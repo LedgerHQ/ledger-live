@@ -5,9 +5,8 @@ import type {
 } from "@ledgerhq/coin-module-framework/api/types";
 import { withDefaults } from "@ledgerhq/coin-module-framework/api/index";
 import { type SuiCoinConfig, type SuiContext, suiDefaults } from "../config";
-import { FIGMENT_SUI_VALIDATOR_ADDRESS } from "../constants";
-import { TRANSACTIONS_LIMIT_PER_QUERY } from "../network/sdk";
 import { STAKE_DELEGATOR } from "../test/fixtures";
+import { DEFAULT_LEDGER_VALIDATOR, LIST_OPERATIONS_PAGE_SIZE } from "../tuning";
 import { createApi } from ".";
 
 describe("Sui Api", () => {
@@ -19,6 +18,7 @@ describe("Sui Api", () => {
     ...suiDefaults.sui,
     status: { type: "active" },
     features: { transport: "grpc" },
+    ledgerClientVersion: "lld/2.124.0-dev",
   };
 
   const context: SuiContext = {
@@ -124,7 +124,7 @@ describe("Sui Api", () => {
         { minHeight: 0, order: "asc" },
       );
 
-      expect(operations.length).toBeLessThan(TRANSACTIONS_LIMIT_PER_QUERY);
+      expect(operations.length).toBeLessThan(LIST_OPERATIONS_PAGE_SIZE);
       expect(operations.length).toBeGreaterThan(0);
 
       expect(cursor).toBeUndefined();
@@ -241,6 +241,30 @@ describe("Sui Api", () => {
       expect(txs.length).toBeGreaterThanOrEqual(minHeightTxs.length);
     });
 
+    it("maps a known incoming transfer of the address to its operation shape", async () => {
+      expect(txs).toContainEqual({
+        id: "3PPknnwqbx8F7EeBCUZMUqC4aKKZmj2fXH3CJFLXdbL6",
+        type: "IN",
+        value: 60_500_000_000n,
+        asset: { type: "native" },
+        senders: ["0x56c8b7ba565a7852265ee23695a0347102d7ad60f0db46091458f55f37424e6c"],
+        recipients: [SENDER],
+        tx: {
+          hash: "3PPknnwqbx8F7EeBCUZMUqC4aKKZmj2fXH3CJFLXdbL6",
+          date: new Date("2025-04-30T22:46:02.473Z"),
+          fees: -13_812_040n,
+          feesAsset: { type: "native" },
+          feesPayer: "0x56c8b7ba565a7852265ee23695a0347102d7ad60f0db46091458f55f37424e6c",
+          failed: false,
+          block: {
+            height: 139910600,
+            hash: "DePxjGdALq6yJ72jN3knNefMvrErmws8tQMdvAbZ58KB",
+            time: new Date("2025-04-30T22:46:02.473Z"),
+          },
+        },
+      });
+    });
+
     it("returns block height as a number", async () => {
       txs.forEach(t => {
         expect(t.tx.block.height).toBeGreaterThan(0);
@@ -311,6 +335,7 @@ describe("Sui Api", () => {
       const senderOp = tx.operations[0];
       const receipientOp = tx.operations[1];
       expect(tx.hash).toEqual("J3ddkv4TRqr4LviCbA3JyJCji5Kg5BcaBTkd6nMY5WXN");
+      expect(tx.feesAsset).toEqual({ type: "native" });
       expect(tx.operations.length).toEqual(2);
       expect(senderOp.address).toEqual(
         "0x2c814ceb68d1cb7168207b16754b1cf57e735685c4e5d87c4f50906edcc57c1c",
@@ -369,7 +394,7 @@ describe("Sui Api", () => {
     it("includes the default Ledger validator", async () => {
       const page = await module.getValidators(context);
 
-      expect(page.items.map(v => v.address)).toContain(FIGMENT_SUI_VALIDATOR_ADDRESS);
+      expect(page.items.map(v => v.address)).toContain(DEFAULT_LEDGER_VALIDATOR);
     });
   });
 

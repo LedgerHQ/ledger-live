@@ -1,12 +1,13 @@
 import { z } from "zod";
 import { DateTimeIsoSchema } from "@shared/schema-primitives";
-import { AccountUUIDSchema, AddressSchema } from "@domain/entity-account-descriptor";
 import { FiatCurrencyTickerSchema, type FiatCurrencyTicker } from "@domain/entity-currency-fiat";
 import { AmountStrSchema } from "@domain/entity-account-balance";
 import {
   CryptoOrTokenCurrencyIdSchema,
   type CryptoOrTokenCurrencyId,
 } from "@domain/entity-currency";
+import { AccountUUIDSchema } from "@domain/entity-account";
+import { AddressSchema } from "@domain/entity-network";
 
 export const OperationIdSchema = z.string().min(1).brand<"OperationId">();
 export const TransactionHashSchema = z.string().min(1).brand<"TransactionHash">();
@@ -91,8 +92,8 @@ export const AccountOperationSchema = z.object({
   fee: AmountStrSchema,
   senders: z.array(AddressSchema),
   recipients: z.array(AddressSchema),
-  /** `null` while the operation is pending. */
-  blockHeight: z.number().int().nonnegative().nullable(),
+  /** Whether the operation is confirmed according to its source at read time (`false` while pending or unconfirmed). */
+  confirmed: z.boolean(),
   date: DateTimeIsoSchema,
   hasFailed: z.boolean().optional(),
   parentId: OperationIdSchema.optional(),

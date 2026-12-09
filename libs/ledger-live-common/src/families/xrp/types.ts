@@ -21,11 +21,23 @@ export type XrpOperationExtra = {
 export type XrpOperation = Operation<XrpOperationExtra>;
 
 /**
- * `isLocked`: the token can only go back to its issuer. IOU only: `limit`, the holder's trust limit
- * in token base units, and `isRippling`, the holder's side of the line lacks No Ripple.
+ * `isLocked`: the token can only go back to its issuer. `isAuthorized`: only stored as false, when
+ * its issuer requires approval and hasn't given it, so the token can't move.
+ * IOU only: `limit`, the holder's trust limit in token base units, and `isRippling`, the holder's
+ * side of the line lacks No Ripple.
  */
-export type XrpTokenResources = { isLocked: boolean; limit?: BigNumber; isRippling?: boolean };
-type XrpTokenResourcesRaw = { isLocked: boolean; limit?: string; isRippling?: boolean };
+export type XrpTokenResources = {
+  isLocked: boolean;
+  isAuthorized?: boolean;
+  limit?: BigNumber;
+  isRippling?: boolean;
+};
+type XrpTokenResourcesRaw = {
+  isLocked: boolean;
+  isAuthorized?: boolean;
+  limit?: string;
+  isRippling?: boolean;
+};
 
 export type XrpTokenAccount = TokenAccount & { xrpResources?: XrpTokenResources };
 export type XrpTokenAccountRaw = TokenAccountRaw & { xrpResources?: XrpTokenResourcesRaw };
@@ -34,11 +46,14 @@ export type XrpTokenAccountRaw = TokenAccountRaw & { xrpResources?: XrpTokenReso
  * `changeTrust` opts in to a token or edits its trust limit, the `amount`. `assetReference` and
  * `assetOwner` name the token, never a `subAccountId`: it adds a pending token sub-operation worth
  * the limit, which locks the token balance until the next sync.
+ * `noRipple: false` lets rippling through the trust line; any other value blocks it.
+ * `optOut` removes the token named the same way, with amount 0 and no recipient.
  */
 type XrpTokenFields = {
-  mode?: "send" | "changeTrust";
+  mode?: "send" | "changeTrust" | "optOut";
   assetReference?: string;
   assetOwner?: string;
+  noRipple?: boolean;
 };
 
 export type Transaction = TransactionCommon &

@@ -1,3 +1,6 @@
+import type { SettingsAssetManagementState } from "@domain/entity-settings-asset-management";
+import type { SettingsNotificationsState } from "@domain/entity-settings-notifications";
+import type { SettingsSecurityState } from "@domain/entity-settings-security";
 import type { Account, DeviceInfo, DeviceModelInfo, PortfolioRange } from "@ledgerhq/types-live";
 import type { FeatureFlagsState } from "@shared/feature-flags";
 import type { LiveConfigOverridesState } from "@shared/live-config-overrides";
@@ -38,15 +41,20 @@ import type { SupportedFiatsState } from "@domain/entity-currency-fiat";
 import type { ContactsState } from "@domain/entity-contact";
 import type { AccountDataState } from "@domain/entity-account-data";
 import type { AccountReceivesState } from "@domain/entity-account-receive";
-import type { AccountStatusState } from "@domain/entity-account-status";
+import type { AccountStakingState } from "@domain/entity-account-staking";
+import type { AccountExistenceState } from "@domain/entity-account-existence";
+import type { AccountGateState } from "@domain/entity-account-gate";
 import type { AccountBalancesState } from "@domain/entity-account-balance";
 import type { AccountOperationsState } from "@domain/entity-account-operation";
 import type { AccountBalanceHistoriesState } from "@domain/entity-account-balance-history";
-import type { AccountsState as AccountEntriesState } from "@domain/entity-account";
+import type {
+  AccountsState as AccountEntriesState,
+  DiscoveredAccountsState,
+} from "@domain/entity-account";
 import type { AppLockState } from "@features/platform-app-lock";
 import type { ReceiveOptionsDrawerState } from "./receiveOptionsDrawer";
 import type { TransferDrawerState } from "./transferDrawer";
-import type { OsUpdateState } from "LLM/features/OsUpdate/state/osUpdateSlice";
+import type { DeviceOsUpdateState } from "@domain/entity-device-os-update";
 import type { SwapTransactionStatusDrawerState } from "./swapTransactionStatusDrawer";
 import type { CurrencyRegionRestrictedDrawerState } from "./currencyRegionRestrictedDrawer";
 import type { PostOnboardingHubDrawerState } from "./postOnboardingHubDrawer";
@@ -263,12 +271,10 @@ export type MockServerSettings = {
 
 export type SettingsState = {
   counterValue: string;
-  counterValueExchange: string | null | undefined;
   reportErrorsEnabled: boolean;
   analyticsEnabled: boolean;
   personalizedRecommendationsEnabled: boolean;
   privacy: Privacy | null | undefined;
-  currenciesSettings: Record<string, CurrencySettings>;
   pairExchanges: Record<string, string | null | undefined>;
   selectedTimeRange: PortfolioRange;
   orderAccounts: string;
@@ -281,27 +287,17 @@ export type SettingsState = {
   hasInstalledAnyApp: boolean;
   readOnlyModeEnabled: boolean;
   hasOrderedNano: boolean;
-  countervalueFirst: boolean;
   graphCountervalueFirst: boolean;
-  hideEmptyTokenAccounts: boolean;
-  filterTokenOperationsZeroAmount: boolean;
-  hideSmallValueTokenOperations: boolean;
-  blacklistedTokenIds: string[];
+  /** Developer toggle: the app acts as if it ran on an Apollo device, until Device XP tells. */
+  simulateApolloDevice: boolean;
   dismissedBanners: string[];
-  hasAvailableUpdate: boolean;
   theme: Theme;
   osTheme: string | null | undefined;
   dismissedDynamicCards: string[];
   // number is the legacy type from LLM V2
-  discreetMode: boolean;
   language: string;
   languageIsSetByUser: boolean;
   locale: string;
-  swap: {
-    hasAcceptedIPSharing: false;
-    acceptedProviders: string[];
-    selectableCurrencies: string[];
-  };
   seenDevices: DeviceModelInfo[];
   knownDeviceModelIds: Record<DeviceModelId, boolean>;
   lastConnectedDevice: Device | null;
@@ -315,9 +311,7 @@ export type SettingsState = {
     size: number;
     hash: string;
   };
-  notifications: NotificationsSettings;
   /** True if user never clicked on the AllowNotifications button in the notifications settings */
-  neverClickedOnAllowNotificationsButton: boolean;
   debugAppLevelDrawerOpened: boolean;
   dateFormat: string;
   /* NB: Protect is the former codename for Ledger Recover */
@@ -333,12 +327,10 @@ export type SettingsState = {
   dismissedContentCards: { [id: string]: number };
   starredMarketCoins: string[];
   fromLedgerSyncOnboarding: boolean;
-  mevProtection: boolean;
   hasDismissedContactsFeatureIntroduction: boolean;
   productTourCompleted: boolean;
   hasSeenQ2WalletV4Tour: boolean;
   hasSeenQ3WalletV4Tour: boolean;
-  doNotAskAgainSkipMemo: boolean;
   deprecationDoNotRemind: string[];
   analyticsConsentInfo: AnalyticsConsentInfo;
   hasClickedRecover: boolean;
@@ -346,14 +338,7 @@ export type SettingsState = {
 
 export type { AnalyticsConsentInfo };
 
-export type NotificationsSettings = {
-  areNotificationsAllowed: boolean;
-  announcementsCategory: boolean;
-  largeMoverCategory: boolean;
-  transactionsAlertsCategory: boolean;
-  totalMarketCap: boolean;
-  topGainersLosers: boolean;
-};
+export type NotificationsSettings = SettingsNotificationsState;
 
 // === WALLET CONNECT STATE ===
 
@@ -495,7 +480,7 @@ export type State = LLMRTKApiState & {
   receiveOptionsDrawer: ReceiveOptionsDrawerState;
   rebornBuyDeviceDrawer: RebornBuyDeviceDrawerState;
   transferDrawer: TransferDrawerState;
-  osUpdate: OsUpdateState;
+  deviceOsUpdate: DeviceOsUpdateState;
   swapTransactionStatusDrawer: SwapTransactionStatusDrawerState;
   currencyRegionRestrictedDrawer: CurrencyRegionRestrictedDrawerState;
   notifications: NotificationsState;
@@ -514,6 +499,9 @@ export type State = LLMRTKApiState & {
   payCardLoginIntro: PayCardLoginIntroState;
   accountAnalyticsIntroduction: AccountAnalyticsIntroductionState;
   settings: SettingsState;
+  settingsSecurity: SettingsSecurityState;
+  settingsAssetManagement: SettingsAssetManagementState;
+  settingsNotifications: SettingsNotificationsState;
   toasts: ToastState;
   trustchain: TrustchainStore;
   wallet: WalletState;
@@ -527,10 +515,13 @@ export type State = LLMRTKApiState & {
   contacts: ContactsState;
   accountData: AccountDataState;
   accountReceives: AccountReceivesState;
-  accountStatus: AccountStatusState;
+  accountStaking: AccountStakingState;
+  accountExistence: AccountExistenceState;
+  accountGate: AccountGateState;
   accountBalances: AccountBalancesState;
   accountOperations: AccountOperationsState;
   accountBalanceHistories: AccountBalanceHistoriesState;
   accountEntries: AccountEntriesState;
+  discoveredAccounts: DiscoveredAccountsState;
   appLock: AppLockState;
 };

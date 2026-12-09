@@ -6,6 +6,7 @@ import BigNumber from "bignumber.js";
 import type { Account, TokenAccount } from "@ledgerhq/types-live";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
+import type { SponsoredEligibility } from "./types";
 import type { SponsoredCoinApi } from "../../../bridge/generic-coin-framework/sponsored";
 import { USDT_CONTRACT, USDT_FEE_ASSET as USDT_ASSET } from "./fixtures/usdt";
 import { useSponsoredFeeQuote } from "./useSponsoredFeeQuote";
@@ -44,17 +45,23 @@ const makeSeam = (overrides: Partial<Record<keyof SponsoredCoinApi, unknown>> = 
 
 const intent = { type: "send" };
 
-const render = (seam: SponsoredCoinApi | null, initialIntent: unknown = intent, refresh = false) =>
+const render = (
+  seam: SponsoredCoinApi | null,
+  initialIntent: unknown = intent,
+  refresh = false,
+  initialEligibility: SponsoredEligibility = "allowed",
+) =>
   renderHook(
-    ({ currentIntent }) =>
+    ({ currentIntent, eligibility }) =>
       useSponsoredFeeQuote({
         mainAccount,
         seam,
         intent: currentIntent,
+        eligibility,
         refresh,
         counterValueCurrency,
       }),
-    { initialProps: { currentIntent: initialIntent } },
+    { initialProps: { currentIntent: initialIntent, eligibility: initialEligibility } },
   );
 
 const quoteOf = (value: bigint) => ({ feeAsset: USDT_ASSET, value, originalValue: 13_000_000n });
@@ -100,7 +107,7 @@ describe("useSponsoredFeeQuote", () => {
     const { result, rerender } = render(makeSeam());
     await waitFor(() => expect(result.current.quote).not.toBeNull());
 
-    rerender({ currentIntent: null });
+    rerender({ currentIntent: null, eligibility: "allowed" });
 
     expect(result.current.available).toBe(true);
     expect(result.current.quote).toBeNull();
@@ -115,6 +122,7 @@ describe("useSponsoredFeeQuote", () => {
           seam,
           intent: null,
           intentFailed,
+          eligibility: "allowed",
           refresh: false,
           counterValueCurrency,
         }),
@@ -137,7 +145,7 @@ describe("useSponsoredFeeQuote", () => {
       .mockResolvedValue({ feeAsset: USDT_ASSET, value: 1_000_000n, originalValue: 13_000_000n });
     const { result, rerender } = render(makeSeam({ listFeeOptions, estimateSponsoredFeeQuote }));
 
-    rerender({ currentIntent: { type: "send", amount: 2 } });
+    rerender({ currentIntent: { type: "send", amount: 2 }, eligibility: "allowed" });
     await waitFor(() => expect(result.current.quote?.value).toBe(1_000_000n));
     await act(async () => resolveOld([{ id: "sponsored", feeAsset: USDT_ASSET }]));
 
@@ -243,6 +251,45 @@ describe("useSponsoredFeeQuote", () => {
       });
 
       expect(seam.estimateSponsoredFeeQuote).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("the eligibility gate", () => {
+    it.each(["pending", "blocked", "notApplicable"] as const)(
+      "offers no Tronify option and requests no quote while %s",
+      async eligibility => {
+        const seam = makeSeam();
+        const { result } = render(seam, intent, false, eligibility);
+
+        await act(async () => {});
+        expect(seam.listFeeOptions).not.toHaveBeenCalled();
+        expect(seam.estimateSponsoredFeeQuote).not.toHaveBeenCalled();
+        expect(result.current.available).toBe(false);
+        expect(result.current.quote).toBeNull();
+        expect(result.current.loading).toBe(false);
+      },
+    );
+
+    it("quotes as soon as the check allows", async () => {
+      const seam = makeSeam();
+      const { result, rerender } = render(seam, intent, false, "pending");
+      await act(async () => {});
+      expect(seam.estimateSponsoredFeeQuote).not.toHaveBeenCalled();
+
+      rerender({ currentIntent: intent, eligibility: "allowed" });
+
+      await waitFor(() => expect(result.current.quote).not.toBeNull());
+      expect(result.current.available).toBe(true);
+    });
+
+    it("withdraws the option if the user turns out blocked", async () => {
+      const { result, rerender } = render(makeSeam());
+      await waitFor(() => expect(result.current.quote).not.toBeNull());
+
+      rerender({ currentIntent: intent, eligibility: "blocked" });
+
+      expect(result.current.available).toBe(false);
+      expect(result.current.quote).toBeNull();
     });
   });
 });

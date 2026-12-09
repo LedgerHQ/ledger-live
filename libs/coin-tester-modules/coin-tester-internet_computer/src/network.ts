@@ -11,8 +11,8 @@ import {
   MAINNET_GOVERNANCE_CANISTER_ID,
   MAINNET_INDEX_CANISTER_ID,
   MAINNET_LEDGER_CANISTER_ID,
-  TRANSFER_FEE,
 } from "@ledgerhq/coin-internet_computer/consts";
+import { DEFAULT_TRANSFER_FEE } from "@ledgerhq/coin-internet_computer/tuning";
 import { AccountIdentifier } from "@ledgerhq/coin-internet_computer/logic/accountIdentifier";
 import { fetchBlockHeight, queryBalance } from "@ledgerhq/coin-internet_computer/network/api";
 import {
@@ -52,7 +52,7 @@ const ANONYMOUS_ACCOUNT = AccountIdentifier.fromPrincipal({
 /** The ledger balance of `address` as the index canister reports it, which lags the ledger. */
 const indexedBalance = async (address: string): Promise<bigint | undefined> => {
   try {
-    return await queryBalance(NODE_URL, address);
+    return await queryBalance(NODE_URL, address, () => {});
   } catch {
     return undefined;
   }
@@ -91,7 +91,7 @@ const waitForIndexedBalance = (address: string, expected: bigint): Promise<bigin
 /**
  * Waits until the index canister has read every ledger block. The account sync takes the ledger tip
  * as its height but reads history from the index, and the local ledger only grows when a test
- * transfers: a sync that ran before the index caught up would skip the tip's transaction for good.
+ * transfers: a sync that ran before the index caught up would miss the tip's transaction.
  */
 export async function waitForIndexSynced(): Promise<void> {
   const index: IndexActor = Actor.createActor(indexIdlFactory, {
@@ -120,7 +120,7 @@ export async function fund(address: string, amount: bigint): Promise<void> {
   const result = await ledger.transfer({
     to: AccountIdentifier.fromHex(address).toUint8Array(),
     amount: { e8s: amount },
-    fee: { e8s: TRANSFER_FEE },
+    fee: { e8s: BigInt(DEFAULT_TRANSFER_FEE) },
     memo: 0n,
     from_subaccount: [],
     created_at_time: [],

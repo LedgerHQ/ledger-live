@@ -3,6 +3,7 @@ import type { AccountLike } from "@ledgerhq/types-live";
 import { flattenAccounts, getAccountCurrency } from "../../../account";
 import getCompleteSwapHistory from "../../../exchange/swap/getCompleteSwapHistory";
 import { swapProviderRequiresOperationId } from "../../../exchange/swap/providersRequiringOperationId";
+import { getSwapStatusNetwork } from "../../../exchange/swap/getSwapStatuses";
 import {
   fetchTransactionSwapStatus,
   getSwapTransactionLegStatusesFromAccounts,
@@ -18,7 +19,7 @@ import type {
   GetTransactionStatusResponse,
   TransactionStatusValue,
 } from "./types";
-import { findWithdrawSwapEntry, mapWithdrawSwapEntry } from "./withdrawSwapEntry";
+import { findSwapHistoryEntry, getSenderOperation, mapSwapHistoryEntry } from "./swapHistoryEntry";
 
 export type GetTransactionStatusContext = {
   accounts: AccountLike[];
@@ -30,11 +31,8 @@ export async function getTransactionStatus(
 ): Promise<GetTransactionStatusResponse> {
   const accounts = flattenAccounts(context.accounts);
   const swapOperation = await findSwapOperation(accounts, args.swapId);
-  // A perps withdraw stays out of the swap history until its payout operation is found on the
-  // receiving account (hash unknown yet, or known but not synced yet): its details come from its
-  // entry meanwhile, e.g. when opened right after signing.
-  const withdrawEntry = swapOperation ? undefined : findWithdrawSwapEntry(accounts, args.swapId);
-  const provider = swapOperation?.provider ?? withdrawEntry?.provider ?? args.provider;
+  const unsyncedEntry = swapOperation ? undefined : findSwapHistoryEntry(accounts, args.swapId);
+  const provider = swapOperation?.provider ?? unsyncedEntry?.entry.provider ?? args.provider;
 
   if (!provider) {
     return {
@@ -47,12 +45,14 @@ export async function getTransactionStatus(
     buildSwapStatusRequest({
       provider,
       swapId: args.swapId,
-      swapOperation,
+      senderOperation:
+        swapOperation?.operation ?? (unsyncedEntry && getSenderOperation(unsyncedEntry.entry)),
     }),
+    getSwapNetwork(accounts, args.swapId, swapOperation),
   );
   const status =
     remoteStatus?.status ??
-    getTransactionStatusValue(swapOperation?.status ?? withdrawEntry?.status);
+    getTransactionStatusValue(swapOperation?.status ?? unsyncedEntry?.entry.status);
   const legStatuses = getSwapTransactionLegStatusesFromAccounts({
     accounts,
     operationHash: swapOperation?.operation.hash,
@@ -64,8 +64,8 @@ export async function getTransactionStatus(
     provider,
     status,
     ...legStatuses,
-    ...(withdrawEntry
-      ? mapWithdrawSwapEntry(withdrawEntry, accounts, remoteStatus)
+    ...(unsyncedEntry
+      ? await mapSwapHistoryEntry(unsyncedEntry, remoteStatus)
       : {
           finalAmount:
             getMagnitudeAwareRemoteFinalAmount(remoteStatus?.finalAmount, swapOperation) ??
@@ -101,6 +101,20 @@ function getTransactionStatusValue(status: string | undefined): TransactionStatu
   return status;
 }
 
+// The swap is missing from the history until its operation is synced: use the entry's account then
+function getSwapNetwork(
+  accounts: AccountLike[],
+  swapId: string,
+  swapOperation: MappedSwapOperation | undefined,
+): string | undefined {
+  if (swapOperation) return getSwapStatusNetwork(swapOperation.fromAccount);
+  const entryAccount = accounts.find(account =>
+    account.swapHistory?.some(entry => entry.swapId === swapId),
+  );
+  if (!entryAccount) return undefined;
+  return getSwapStatusNetwork(entryAccount);
+}
+
 async function findSwapOperation(
   accounts: AccountLike[],
   swapId: string,
@@ -112,26 +126,27 @@ async function findSwapOperation(
 function buildSwapStatusRequest({
   provider,
   swapId,
-  swapOperation,
+  senderOperation,
 }: {
   provider: string;
   swapId: string;
-  swapOperation: MappedSwapOperation | undefined;
+  senderOperation: { id: string; hash: string } | undefined;
 }): SwapStatusRequest {
   const requiresOperationId = swapProviderRequiresOperationId(provider);
   return {
     provider,
     swapId,
-    transactionId: requiresOperationId ? swapOperation?.operation.hash : undefined,
-    ...(requiresOperationId && swapOperation ? { operationId: swapOperation.operation.id } : {}),
+    transactionId: requiresOperationId ? senderOperation?.hash : undefined,
+    ...(requiresOperationId && senderOperation ? { operationId: senderOperation.id } : {}),
   };
 }
 
 async function fetchTransactionStatusSafely(
   request: SwapStatusRequest,
+  network: string | undefined,
 ): Promise<SwapStatus | undefined> {
   try {
-    return await fetchTransactionSwapStatus(request);
+    return await fetchTransactionSwapStatus(request, network);
   } catch {
     return undefined;
   }

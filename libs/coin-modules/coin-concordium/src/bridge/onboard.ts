@@ -2,11 +2,9 @@ import type { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
 import { UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
 import { LockedDeviceError } from "../errors";
 import { ConcordiumPairingExpiredError, ConcordiumSessionExpiredError } from "../types/errors";
-import { log } from "@ledgerhq/logs";
 import type { Account } from "@ledgerhq/types-live";
 import { Observable } from "rxjs";
 import { CONCORDIUM_CHAIN_IDS, CONCORDIUM_ID_APP_MOBILE_HOST } from "../constants";
-import coinConfig from "../config";
 import {
   buildSubmitCredentialData,
   deserializeCredentialDeploymentTransaction,
@@ -15,14 +13,17 @@ import { getWalletConnect } from "../network/walletConnect";
 import { getPublicKey, signCredentialDeployment } from "../signer";
 import {
   type ConcordiumAccount,
+  type ConcordiumBridgeContext,
   type ConcordiumSigner,
   type ConcordiumOnboardProgress,
   type ConcordiumOnboardResult,
   type ConcordiumPairingProgress,
   AccountOnboardStatus,
   ConcordiumPairingStatus,
+  withConfig,
 } from "../types";
 import { submitCredential } from "../network/proxyClient";
+import { nonEmptyString } from "../tuning";
 
 /**
  * Wraps a promise with a 5-minute timeout that automatically cleans up when settled.
@@ -44,7 +45,7 @@ const withTimeout = <T>(promise: Promise<T>, error: Error): Promise<T> => {
 };
 
 export const buildOnboardAccount =
-  (signerContext: SignerContext<ConcordiumSigner>) =>
+  (signerContext: SignerContext<ConcordiumSigner>, context: ConcordiumBridgeContext) =>
   (
     currencyId: string,
     deviceId: string,
@@ -66,7 +67,8 @@ export const buildOnboardAccount =
 
           o.next({ status: AccountOnboardStatus.PREPARE });
 
-          const network = coinConfig.getCoinConfig(currencyId).networkType;
+          const config = await context.config(currencyId);
+          const network = config.networkType;
           const chainId = CONCORDIUM_CHAIN_IDS[network];
 
           const session = await walletConnect.getSession(network);
@@ -126,7 +128,7 @@ export const buildOnboardAccount =
 
           const data = buildSubmitCredentialData(credentialDeploymentTransaction, signature);
 
-          await submitCredential(coinConfig.getCoinConfig(currencyId), currencyId, data);
+          await submitCredential(withConfig(context, config), data);
 
           const onboardResult: ConcordiumOnboardResult = {
             account: {
@@ -150,7 +152,7 @@ export const buildOnboardAccount =
 
           o.next(onboardResult);
         } catch (error: unknown) {
-          log("concordium-onboarding", "Failed to onboard account", { error });
+          context.logger("concordium-onboarding", "Failed to onboard account", { error });
           throw error;
         }
       }
@@ -177,7 +179,7 @@ export const buildOnboardAccount =
     });
 
 export const buildPairWalletConnect =
-  () =>
+  (context: ConcordiumBridgeContext) =>
   (currencyId: string, _deviceId: string): Observable<ConcordiumPairingProgress> =>
     new Observable(o => {
       async function main() {
@@ -189,12 +191,20 @@ export const buildPairWalletConnect =
             throw new Error("WalletConnect context is not available");
           }
 
-          const network = coinConfig.getCoinConfig(currencyId).networkType;
+          const config = await context.config(currencyId);
+          const relayUrl = nonEmptyString("walletConnect.relayUrl", config.walletConnect?.relayUrl);
+          const projectId = nonEmptyString(
+            "walletConnect.projectId",
+            config.walletConnect?.projectId,
+          );
+          const network = config.networkType;
           const chainId = CONCORDIUM_CHAIN_IDS[network];
 
           const { uri: encodedUri, approval } = await walletConnect.initiatePairing(
             network,
             chainId,
+            { relayUrl, projectId },
+            context.logger,
           );
 
           if (!encodedUri) {
@@ -208,7 +218,9 @@ export const buildPairWalletConnect =
 
           o.next({ status: ConcordiumPairingStatus.SUCCESS, sessionTopic: session.topic });
         } catch (error: unknown) {
-          log("concordium-onboarding", "Failed to pair Wallet Connect session", { error });
+          context.logger("concordium-onboarding", "Failed to pair Wallet Connect session", {
+            error,
+          });
           throw error;
         }
       }

@@ -1020,6 +1020,18 @@ describe("buildInstructions edge cases", () => {
 // craftTransaction – staking intents
 // ---------------------------------------------------------------------------
 
+function stakeCreationIntent(amount: bigint, useAllAmount?: boolean): StakingTransactionIntent {
+  return {
+    intentType: "staking",
+    type: "stake.createAccount",
+    sender: TEST_ADDRESS,
+    recipient: TEST_RECIPIENT,
+    amount,
+    useAllAmount,
+    asset: { type: "native" },
+  } as StakingTransactionIntent;
+}
+
 describe("craftTransaction – staking", () => {
   const mockGetLatestBlockhash = jest.fn().mockResolvedValue({
     blockhash: TEST_BLOCKHASH,
@@ -1098,6 +1110,45 @@ describe("craftTransaction – staking", () => {
 
       expect(result.details?.estimatedFee).toBe("42000");
       expect(mockGetFeeForMessage).not.toHaveBeenCalled();
+    });
+
+    describe("the deposit of the stake account, the amount plus the rent", () => {
+      const RENT = 2_282_880n;
+      const LARGEST_SAFE_AMOUNT = BigInt(Number.MAX_SAFE_INTEGER) - RENT;
+
+      it("should craft the largest deposit that a number holds exactly", async () => {
+        await craftTransaction(api, TEST_CONFIG, stakeCreationIntent(LARGEST_SAFE_AMOUNT));
+
+        expect(mockedBuildStakeCreateAccountInstructions).toHaveBeenCalledWith(
+          api,
+          expect.objectContaining({ amount: Number(LARGEST_SAFE_AMOUNT) }),
+          DEFAULT_COMPUTE_UNIT_MARGIN,
+        );
+      });
+
+      it("should craft the whole balance when it is the largest number that holds exactly", async () => {
+        await craftTransaction(
+          api,
+          TEST_CONFIG,
+          stakeCreationIntent(BigInt(Number.MAX_SAFE_INTEGER), true),
+        );
+
+        expect(mockedBuildStakeCreateAccountInstructions).toHaveBeenCalledWith(
+          api,
+          expect.objectContaining({ amount: Number.MAX_SAFE_INTEGER - Number(RENT) }),
+          DEFAULT_COMPUTE_UNIT_MARGIN,
+        );
+      });
+
+      it.each([
+        ["an amount", stakeCreationIntent(LARGEST_SAFE_AMOUNT + 1n)],
+        ["the whole balance", stakeCreationIntent(BigInt(Number.MAX_SAFE_INTEGER) + 1n, true)],
+      ])("should throw rather than round the deposit of %s", async (_name, intent) => {
+        await expect(craftTransaction(api, TEST_CONFIG, intent)).rejects.toThrow(
+          "Amount exceeds safe integer range",
+        );
+        expect(mockedBuildStakeCreateAccountInstructions).not.toHaveBeenCalled();
+      });
     });
   });
 

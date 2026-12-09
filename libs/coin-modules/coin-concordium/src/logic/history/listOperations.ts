@@ -1,8 +1,9 @@
 import type { ListOperationsOptions } from "@ledgerhq/coin-module-framework/api/index";
 import { isPltRejectReason } from "../../network/plt";
 import { getTransactions } from "../../network/proxyClient";
+import { isSameAccount } from "../account/sameAccount";
 import type {
-  ConcordiumCoinConfig,
+  ConcordiumContext,
   RawOperation,
   TransactionQueryParams,
   WalletProxyTransaction,
@@ -18,15 +19,30 @@ const DEFAULT_PAGE_SIZE = 100;
  */
 const TOKEN_UPDATE_DETAILS_TYPE = "tokenUpdate";
 
+const NATIVE_TRANSFER_TYPES: ReadonlySet<string> = new Set(["transfer", "transferWithMemo"]);
+
+const SCHEDULED_TRANSFER_TYPES: ReadonlySet<string> = new Set([
+  "transferWithSchedule",
+  "transferWithScheduleAndMemo",
+]);
+
+type HashedTransaction = WalletProxyTransaction & { transactionHash: string };
+
+const hasHash = (tx: WalletProxyTransaction): tx is HashedTransaction =>
+  Boolean(tx.transactionHash);
+
 export interface RawOperationPage {
   items: RawOperation[];
   next: string | undefined;
 }
 
 function transactionFields(
-  tx: WalletProxyTransaction,
+  tx: HashedTransaction,
   address: string,
-): Pick<RawOperation, "hash" | "date" | "blockHash" | "blockHeight" | "id" | "feesPayer"> {
+): Pick<
+  RawOperation,
+  "hash" | "date" | "blockHash" | "blockHeight" | "id" | "transactionFee" | "feesPayer"
+> {
   const feesPayer = feesPayerOf(tx, address);
 
   return {
@@ -35,43 +51,94 @@ function transactionFields(
     blockHash: tx.blockHash || null,
     blockHeight: tx.blockHeight,
     id: tx.id,
+    // `cost` is only the queried account's share, and 0 for a sponsored sender.
+    // A proxy older than 0.51.0 omits `transactionCost` but sends `sponsor` on
+    // every row; without either, only the payer's view knows the cost.
+    transactionFee: String(tx.transactionCost ?? tx.sponsor?.cost ?? tx.cost ?? 0),
     ...(feesPayer ? { feesPayer } : {}),
   };
 }
 
-/** `cost` is reported only to the payer, so elsewhere it is absent, not zero. */
-function isFeePayer(tx: WalletProxyTransaction): boolean {
+/** Whether the queried account sent the transaction; it paid the cost unless a sponsor did. */
+function isSentByAccount(tx: WalletProxyTransaction): boolean {
   return tx.origin.type === "self";
 }
 
 /**
- * The transaction sender, as `getBlock` reports it. The proxy names the sender
- * as `origin`, replacing the address with `self` when it is the queried account.
+ * Who paid the cost, as `getBlock` reports it: the sponsor of a sponsored
+ * transaction, else the sender. The proxy names the sender as `origin`,
+ * replacing the address with `self` when it is the queried account.
  */
 function feesPayerOf(tx: WalletProxyTransaction, address: string): string | undefined {
-  return isFeePayer(tx) ? address : tx.origin.address;
+  if (tx.sponsor) {
+    return isSameAccount(tx.sponsor.sponsor, address) ? address : tx.sponsor.sponsor;
+  }
+  return isSentByAccount(tx) ? address : tx.origin.address;
 }
 
-function parseNativeTransfer(tx: WalletProxyTransaction, address: string): RawOperation | null {
+/** The microCCD this account paid for the transaction, as its sponsor or its unsponsored sender. */
+function paidCost(tx: WalletProxyTransaction, address: string): bigint {
+  if (tx.sponsor) {
+    return isSameAccount(tx.sponsor.sponsor, address) ? BigInt(tx.sponsor.cost) : 0n;
+  }
+  return isSentByAccount(tx) ? BigInt(tx.cost || 0) : 0n;
+}
+
+function nativeMemo(context: ConcordiumContext, tx: HashedTransaction): string | undefined {
+  return tx.details.memo ? decodeMemo(context, tx.details.memo, tx.transactionHash) : undefined;
+}
+
+/** The fee the account paid for a transaction that moved none of its CCD, if it paid one. */
+function feesOperation(
+  context: ConcordiumContext,
+  tx: HashedTransaction,
+  address: string,
+  failed: boolean,
+): RawOperation | null {
+  const fee = paidCost(tx, address);
+  if (fee === 0n) return null;
+
+  return {
+    ...transactionFields(tx, address),
+    type: "FEES",
+    sender: address,
+    recipient: "",
+    amount: "0",
+    fee: String(fee),
+    value: String(fee),
+    memo: isSentByAccount(tx) ? nativeMemo(context, tx) : undefined,
+    failed,
+  };
+}
+
+function parseNativeTransfer(
+  context: ConcordiumContext,
+  tx: HashedTransaction,
+  address: string,
+): RawOperation | null {
   // A rejection carries none of the transfer fields, so neither party can be
-  // read off it and only the payer's row exists at all. Without this the
-  // transaction disappears and the CCD it cost with it.
+  // read off it and only the sender's and the sponsor's rows exist at all.
   if (tx.details.outcome === "reject") {
-    return isFeePayer(tx) ? feeOnlyOperation(tx, address, true) : null;
+    return isSentByAccount(tx)
+      ? sentWithoutTransfer(tx, address, true)
+      : feesOperation(context, tx, address, true);
   }
 
   const sender = tx.details.transferSource || "";
   const recipient = tx.details.transferDestination || "";
 
-  const isOutgoing = sender === address;
-  const isIncoming = recipient === address;
+  // The proxy lists every alias's transactions under the account but names each
+  // party by the alias used on chain.
+  const isOutgoing = isSameAccount(sender, address);
+  const isIncoming = isSameAccount(recipient, address);
 
   if (!isOutgoing && !isIncoming) {
-    return null;
+    return feesOperation(context, tx, address, false);
   }
 
-  const amount = tx.details.transferAmount || "0";
-  const fee = String(tx.cost || 0);
+  // Between two aliases of the account the amount never leaves it: only the fee does.
+  const amount = isOutgoing && isIncoming ? "0" : tx.details.transferAmount || "0";
+  const fee = paidCost(tx, address);
 
   return {
     ...transactionFields(tx, address),
@@ -79,9 +146,9 @@ function parseNativeTransfer(tx: WalletProxyTransaction, address: string): RawOp
     sender,
     recipient,
     amount,
-    fee,
-    value: isOutgoing ? String(BigInt(amount) + BigInt(fee)) : amount,
-    memo: tx.details.memo ? decodeMemo(tx.details.memo, tx.transactionHash) : undefined,
+    fee: String(fee),
+    value: isOutgoing ? String(BigInt(amount) + fee) : amount,
+    memo: nativeMemo(context, tx),
     failed: false,
   };
 }
@@ -97,16 +164,17 @@ function rejectedTokenId(tx: WalletProxyTransaction): string | undefined {
 }
 
 /**
- * The CCD an unreadable `tokenUpdate` cost. Naming a token keeps it a token
- * operation worth nothing; without one it degrades to a plain CCD cost.
+ * A sent transfer or `tokenUpdate` with no transfer to read: rejected, or a token
+ * update of another kind. Naming a token keeps it a token operation worth
+ * nothing; without one it degrades to a plain CCD cost.
  */
-function feeOnlyOperation(
-  tx: WalletProxyTransaction,
+function sentWithoutTransfer(
+  tx: HashedTransaction,
   address: string,
   failed: boolean,
   tokenId?: string,
 ): RawOperation {
-  const fee = String(tx.cost || 0);
+  const fee = String(paidCost(tx, address));
 
   return {
     ...transactionFields(tx, address),
@@ -124,12 +192,13 @@ function feeOnlyOperation(
 
 /** A rejection carries none of the transfer fields, and only the payer moved anything. */
 function parseRejectedTokenUpdate(
-  tx: WalletProxyTransaction,
+  context: ConcordiumContext,
+  tx: HashedTransaction,
   address: string,
 ): RawOperation | null {
-  if (!isFeePayer(tx)) return null;
+  if (!isSentByAccount(tx)) return feesOperation(context, tx, address, true);
 
-  const operation = feeOnlyOperation(tx, address, true, rejectedTokenId(tx));
+  const operation = sentWithoutTransfer(tx, address, true, rejectedTokenId(tx));
   const rejectCode = pltRejectCode(tx.details.rawRejectReason);
 
   // Set conditionally so a reason this layer cannot narrow leaves the field
@@ -149,9 +218,13 @@ function isTokenDecimals(decimals: unknown): decimals is number {
  * account-to-account `TokenTransfer`; a mint, burn, list update, pause or batch
  * carries only the type and outcome, so none of them are defaulted here.
  */
-function parseTokenUpdate(tx: WalletProxyTransaction, address: string): RawOperation | null {
+function parseTokenUpdate(
+  context: ConcordiumContext,
+  tx: HashedTransaction,
+  address: string,
+): RawOperation | null {
   if (tx.details.outcome === "reject") {
-    return parseRejectedTokenUpdate(tx, address);
+    return parseRejectedTokenUpdate(context, tx, address);
   }
 
   const { transferSource, transferDestination, tokenId, tokenTransferAmount } = tx.details;
@@ -165,41 +238,113 @@ function parseTokenUpdate(tx: WalletProxyTransaction, address: string): RawOpera
   ) {
     // Not a transfer this layer can read, but the CCD it cost still left the
     // payer's account, and dropping it would show up as an unexplained debit.
-    return isFeePayer(tx) ? feeOnlyOperation(tx, address, false) : null;
+    return isSentByAccount(tx)
+      ? sentWithoutTransfer(tx, address, false)
+      : feesOperation(context, tx, address, false);
   }
 
-  const isOutgoing = transferSource === address;
-  if (!isOutgoing && transferDestination !== address) {
-    return null;
+  const isOutgoing = isSameAccount(transferSource, address);
+  const isIncoming = isSameAccount(transferDestination, address);
+  if (!isOutgoing && !isIncoming) {
+    return feesOperation(context, tx, address, false);
   }
+
+  const amount = isOutgoing && isIncoming ? "0" : tokenTransferAmount.value;
 
   return {
     ...transactionFields(tx, address),
     type: isOutgoing ? "OUT" : "IN",
     sender: transferSource,
     recipient: transferDestination,
-    amount: tokenTransferAmount.value,
-    fee: isFeePayer(tx) ? String(tx.cost || 0) : "0",
+    amount,
+    fee: String(paidCost(tx, address)),
     // The token amount alone: the fee is CCD and belongs to the parent
     // operation, so folding it in here would put µCCD into a token balance.
-    value: tokenTransferAmount.value,
-    memo: tx.details.memo ? decodePltMemo(tx.details.memo, tx.transactionHash) : undefined,
+    value: amount,
+    memo: tx.details.memo ? decodePltMemo(context, tx.details.memo, tx.transactionHash) : undefined,
     failed: false,
     tokenId,
     decimals: tokenTransferAmount.decimals,
   };
 }
 
-export function parseTransaction(tx: WalletProxyTransaction, address: string): RawOperation | null {
-  if (tx.details.type === TOKEN_UPDATE_DETAILS_TYPE) {
-    return parseTokenUpdate(tx, address);
+/** Throws rather than defaulting: a wrong amount would be stored for good. */
+function microCcd(value: unknown, tx: HashedTransaction): bigint {
+  if (typeof value === "string" && /^-?\d+$/.test(value)) return BigInt(value);
+  if (typeof value === "number" && Number.isSafeInteger(value)) return BigInt(value);
+
+  throw new Error(`concordium: transaction ${tx.transactionHash} carries no readable amount`);
+}
+
+function scheduledMovement(tx: HashedTransaction, address: string): bigint {
+  const { transferDestination = "", transferAmount } = tx.details;
+
+  if (isSentByAccount(tx)) return -microCcd(transferAmount, tx);
+  return isSameAccount(transferDestination, address) ? microCcd(transferAmount, tx) : 0n;
+}
+
+/** The microCCD the transaction moved in or out of the account, without the fee. */
+function movedAmount(tx: HashedTransaction, address: string): bigint {
+  if (SCHEDULED_TRANSFER_TYPES.has(tx.details.type)) return scheduledMovement(tx, address);
+
+  // Only a contract call pays an account that did not send it. The amounts of any
+  // other type are the sender's, even when the proxy reports them to a sponsor.
+  if (!isSentByAccount(tx) && tx.details.type !== "update") return 0n;
+
+  return tx.cost === undefined ? microCcd(tx.total, tx) : microCcd(tx.subtotal ?? 0, tx);
+}
+
+function parseOtherTransaction(
+  context: ConcordiumContext,
+  tx: HashedTransaction,
+  address: string,
+): RawOperation | null {
+  if (tx.details.outcome === "reject") return feesOperation(context, tx, address, true);
+
+  const moved = movedAmount(tx, address);
+  if (moved === 0n) return feesOperation(context, tx, address, false);
+
+  const fee = paidCost(tx, address);
+  const common = {
+    ...transactionFields(tx, address),
+    fee: String(fee),
+    memo: nativeMemo(context, tx),
+    failed: false,
+  };
+
+  if (moved < 0n) {
+    return {
+      ...common,
+      type: "OUT",
+      sender: address,
+      recipient: tx.details.transferDestination ?? "",
+      amount: String(-moved),
+      value: String(-moved + fee),
+    };
   }
 
-  if (tx.details.type !== "transfer" && tx.details.type !== "transferWithMemo") {
-    return null;
-  }
+  // A contract pays in an `update`, whose origin is only the account that called it.
+  const isScheduled = SCHEDULED_TRANSFER_TYPES.has(tx.details.type);
+  return {
+    ...common,
+    type: "IN",
+    sender: (isScheduled && tx.origin.address) || "",
+    recipient: address,
+    amount: String(moved),
+    value: String(moved),
+  };
+}
 
-  return parseNativeTransfer(tx, address);
+export function parseTransaction(
+  context: ConcordiumContext,
+  tx: WalletProxyTransaction,
+  address: string,
+): RawOperation | null {
+  if (!hasHash(tx)) return null;
+  if (tx.details.type === TOKEN_UPDATE_DETAILS_TYPE) return parseTokenUpdate(context, tx, address);
+  if (NATIVE_TRANSFER_TYPES.has(tx.details.type)) return parseNativeTransfer(context, tx, address);
+
+  return parseOtherTransaction(context, tx, address);
 }
 
 /**
@@ -210,10 +355,9 @@ export function parseTransaction(tx: WalletProxyTransaction, address: string): R
  * the sync watermark past the gap for good.
  */
 export async function listOperations(
-  config: ConcordiumCoinConfig,
+  context: ConcordiumContext,
   address: string,
   options: ListOperationsOptions,
-  currencyId: string,
 ): Promise<RawOperationPage> {
   const limit = options.limit || DEFAULT_PAGE_SIZE;
 
@@ -237,7 +381,7 @@ export async function listOperations(
     params.from = options.cursor;
   }
 
-  const response = await getTransactions(config, currencyId, address, params);
+  const response = await getTransactions(context, address, params);
 
   if (!("transactions" in response) || !Array.isArray(response.transactions)) {
     // Reporting this as an empty page would read as the end of the history, and
@@ -246,7 +390,7 @@ export async function listOperations(
   }
 
   const items = response.transactions
-    .map(tx => parseTransaction(tx, address))
+    .map(tx => parseTransaction(context, tx, address))
     .filter((op): op is RawOperation => op !== null);
 
   // A short page proves the end. Counted from the rows themselves rather than

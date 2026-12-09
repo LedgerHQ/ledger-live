@@ -41,9 +41,9 @@ const initialState = {
     locale: "en-US" as const,
     developerMode: true,
     enablePlatformDevTools: true,
-    discreetMode: false,
     theme: "dark",
   },
+  settingsSecurity: { hideBalance: false },
 };
 
 describe("useBorrowAppViewModel", () => {
@@ -124,7 +124,8 @@ describe("useBorrowAppViewModel", () => {
     const { result } = renderHook(() => useBorrowAppViewModel(), {
       initialState: {
         ...initialState,
-        settings: { ...initialState.settings, discreetMode: true },
+        settings: { ...initialState.settings },
+        settingsSecurity: { hideBalance: true },
       },
     });
 
@@ -146,6 +147,121 @@ describe("useBorrowAppViewModel", () => {
     expect(updateManifests).toHaveBeenCalled();
   });
 
+  describe("borrow entry inputs", () => {
+    const WBTC = "ethereum/erc20/wrapped_bitcoin";
+    const USDC = "ethereum/erc20/usd__coin";
+    const depositState = {
+      source: "deeplink",
+      intent: "deposit",
+      collateralCurrencyId: WBTC,
+      returnTo: "/asset/bitcoin",
+    };
+
+    const mockLocationState = (state: unknown) =>
+      jest.mocked(useLocation).mockReturnValue({
+        pathname: "/borrow",
+        search: "",
+        hash: "",
+        state,
+        key: "default",
+      });
+
+    it("restarts the webview for each opening, even with identical params", () => {
+      mockLocationState({ ...depositState, openId: "1" });
+      const { result, rerender } = renderHook(() => useBorrowAppViewModel(), { initialState });
+      expect(result.current.webviewKey).toBe("1");
+
+      mockLocationState({ ...depositState, openId: "2" });
+      rerender();
+
+      expect(result.current.webviewKey).toBe("2");
+    });
+
+    it("keeps the webview running when the app navigates within the live app", () => {
+      mockLocationState({ ...depositState, openId: "1" });
+      const { result, rerender } = renderHook(() => useBorrowAppViewModel(), { initialState });
+
+      mockLocationState(null);
+      rerender();
+
+      expect(result.current.webviewKey).toBe("1");
+    });
+
+    it("forwards no entry param when the state carries no entry", () => {
+      const { result } = renderHook(() => useBorrowAppViewModel(), { initialState });
+
+      expect(result.current.inputs).not.toHaveProperty("intent");
+      expect(result.current.inputs).not.toHaveProperty("source");
+    });
+
+    it("forwards the deposit entry params but not returnTo", () => {
+      mockLocationState(depositState);
+
+      const { result } = renderHook(() => useBorrowAppViewModel(), { initialState });
+
+      expect(result.current.inputs).toEqual(
+        expect.objectContaining({
+          intent: "deposit",
+          collateralCurrencyId: WBTC,
+          source: "deeplink",
+          platform: "LLD",
+        }),
+      );
+      expect(result.current.inputs).not.toHaveProperty("returnTo");
+    });
+
+    it("keeps the deposit entry when an in-webview navigation overwrites the state", () => {
+      mockLocationState(depositState);
+      const { result, rerender } = renderHook(() => useBorrowAppViewModel(), { initialState });
+
+      mockLocationState({ foo: 1 });
+      rerender();
+
+      expect(result.current.inputs).toEqual(
+        expect.objectContaining({ intent: "deposit", collateralCurrencyId: WBTC }),
+      );
+    });
+
+    it("switches to the params of a new deposit entry", () => {
+      mockLocationState({ ...depositState, openId: "1" });
+      const { result, rerender } = renderHook(() => useBorrowAppViewModel(), { initialState });
+
+      mockLocationState({
+        source: "deeplink",
+        intent: "deposit",
+        loanCurrencyId: USDC,
+        openId: "2",
+      });
+      rerender();
+
+      expect(result.current.inputs).toEqual(expect.objectContaining({ loanCurrencyId: USDC }));
+      expect(result.current.inputs).not.toHaveProperty("collateralCurrencyId");
+    });
+
+    it("keeps the open session when a plain borrow deep link follows a deposit entry", () => {
+      mockLocationState({ ...depositState, openId: "1" });
+      const { result, rerender } = renderHook(() => useBorrowAppViewModel(), { initialState });
+      const depositInputs = result.current.inputs;
+
+      mockLocationState({ source: "deeplink" });
+      rerender();
+
+      expect(result.current.webviewKey).toBe("1");
+      expect(result.current.inputs).toBe(depositInputs);
+      expect(result.current.inputs).toEqual(
+        expect.objectContaining({ intent: "deposit", collateralCurrencyId: WBTC }),
+      );
+    });
+
+    it("keeps the host inputs over entry params of the same name", () => {
+      mockLocationState({ ...depositState, theme: "evil" });
+
+      const { result } = renderHook(() => useBorrowAppViewModel(), { initialState });
+
+      expect(result.current.inputs.theme).toBe("dark");
+    });
+  });
+
   describe("onBack", () => {
     it("navigates to returnTo from location.state when provided", () => {
       jest.mocked(useLocation).mockReturnValue({
@@ -161,6 +277,29 @@ describe("useBorrowAppViewModel", () => {
       act(() => result.current.onBack());
 
       expect(mockNavigate).toHaveBeenCalledWith("/portfolio", { replace: true });
+    });
+
+    it("keeps the first returnTo when a deep link restarts Borrow", () => {
+      jest.mocked(useLocation).mockReturnValue({
+        pathname: "/borrow",
+        search: "",
+        hash: "",
+        state: { source: "asset_page", intent: "deposit", returnTo: "/asset/bitcoin", openId: "1" },
+        key: "default",
+      });
+      const { result, rerender } = renderHook(() => useBorrowAppViewModel(), { initialState });
+
+      jest.mocked(useLocation).mockReturnValue({
+        pathname: "/borrow",
+        search: "",
+        hash: "",
+        state: { source: "deeplink", intent: "deposit", openId: "2" },
+        key: "next",
+      });
+      rerender();
+      act(() => result.current.onBack());
+
+      expect(mockNavigate).toHaveBeenCalledWith("/asset/bitcoin", { replace: true });
     });
 
     it('falls back to "/" when no returnTo is provided', () => {

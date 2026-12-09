@@ -51,13 +51,27 @@ export interface Row extends Difference {
   platform: string;
   scenario: string;
   measure: string;
-  startsDiffer: boolean;
+  /** The start most of each build's launches counted from. */
   bases: Record<Side, DebugBase | null>;
-  offBaseLaunches: Record<Side, number>;
+  /** Launches counted from the first JS import, left out. */
+  jsStartLaunches: Record<Side, number>;
   failed: number;
   launches: number;
   detectable: number | null;
   verdict: string;
+}
+
+const isMeasured = (s: Sample) => !s.warmup;
+
+/** The measured launches of a round, A and B. */
+function rounds(samples: Sample[]): Array<Record<Side, Sample>> {
+  const byKey = new Map<string, Partial<Record<Side, Sample>>>();
+  for (const s of samples) {
+    if (!s.ok || !isMeasured(s)) continue;
+    const key = `${s.platform}|${s.scenario}|${s.phase}|${s.round}`;
+    byKey.set(key, { ...byKey.get(key), [s.side]: s });
+  }
+  return [...byKey.values()].filter((r): r is Record<Side, Sample> => !!r.A && !!r.B);
 }
 
 export interface GateOptions {
@@ -65,18 +79,16 @@ export interface GateOptions {
   thresholdMs: number;
 }
 
+const finite = (value: number | undefined): value is number =>
+  value !== undefined && Number.isFinite(value);
+
 export function pairUp(samples: Sample[], metric: Metric): Pair[] {
-  const byKey = new Map<string, Omit<Pair, Side> & Partial<Pick<Pair, Side>>>();
-  for (const s of samples) {
-    if (!s.ok || s.warmup) continue;
-    const value = metric(s);
-    if (value === undefined || !Number.isFinite(value)) continue;
-    const key = `${s.platform}|${s.scenario}|${s.phase}|${s.round}`;
-    const entry = byKey.get(key) ?? { platform: s.platform, scenario: s.scenario, phase: s.phase };
-    entry[s.side] = value;
-    byKey.set(key, entry);
-  }
-  return [...byKey.values()].filter((p): p is Pair => Number.isFinite(p.A) && Number.isFinite(p.B));
+  return rounds(samples).flatMap(round => {
+    const [A, B] = [metric(round.A), metric(round.B)];
+    if (!finite(A) || !finite(B)) return [];
+    const { platform, scenario, phase } = round.A;
+    return [{ platform, scenario, phase, A, B }];
+  });
 }
 
 export function failedRows(rows: Array<Pick<Row, "verdict">>): boolean {
@@ -113,15 +125,6 @@ function verdictFor({ preset, hl, thresholdMs }: GateOptions & { hl: Interval | 
 const MIN_PAIRS_PER_PHASE = 3;
 
 const jsStartOffset = (s: Sample) => s.events?.["Before js imports"]?.time;
-export const fromJsStart = (s: Sample): number =>
-  (s.appStartupTime ?? Number.NaN) - (jsStartOffset(s) ?? Number.NaN);
-const jsStartEpoch = (s: Sample): number => {
-  const name = Object.keys(s.events ?? {}).find(n => /^JS start epoch \d+$/.test(n));
-  return name ? Number(name.split(" ").pop()) : Number.NaN;
-};
-const harnessNativeStart = (s: Sample): number =>
-  jsStartEpoch(s) - (s.processStartAppClockAt ?? Number.NaN);
-export const fromProcessStart = (s: Sample): number => harnessNativeStart(s) + fromJsStart(s);
 
 export function debugBase(s: Sample): DebugBase | null {
   const offset = jsStartOffset(s);
@@ -177,7 +180,7 @@ export function summarise(samples: Sample[], { preset, thresholdMs }: GateOption
   }
   return [...groups.entries()].flatMap(([key, group]) => {
     const [platform, scenario] = key.split("|");
-    const measured = group.filter(s => !s.warmup);
+    const measured = group.filter(isMeasured);
     const read = measured.filter(s => s.ok);
     const baseOf = (side: Side) =>
       mostCommon(
@@ -187,37 +190,54 @@ export function summarise(samples: Sample[], { preset, thresholdMs }: GateOption
           .filter(base => base !== null),
       );
     const bases = { A: baseOf("A"), B: baseOf("B") };
-    const startsDiffer = bases.A !== null && bases.B !== null && bases.A !== bases.B;
-    const offBase = (s: Sample) => {
-      const base = debugBase(s);
-      return base !== null && base !== bases[s.side];
+    // Every supported build counts from the process start (LIVE-40286): a launch counted from the
+    // first JS import found none and misses the native startup, whatever the build's other launches.
+    const fromJsStart = (s: Sample) => debugBase(s) === "js";
+    const jsStartCount = (side: Side) => read.filter(s => s.side === side && fromJsStart(s)).length;
+    const jsStartLaunches = { A: jsStartCount("A"), B: jsStartCount("B") };
+    const debugValue = difference(group, s => (fromJsStart(s) ? Number.NaN : s.appStartupTime));
+    const verdictOf = (d: Difference): string => {
+      if (d.thinPhase) {
+        return `Not enough pairs: ${d.pairsPerPhase[0]} before the device swap, ${d.pairsPerPhase[1]} after (${MIN_PAIRS_PER_PHASE} needed on each side)`;
+      }
+      return verdictFor({ preset, hl: d.hl, thresholdMs });
     };
-    const offBaseCount = (side: Side) => read.filter(s => s.side === side && offBase(s)).length;
-    const offBaseLaunches = { A: offBaseCount("A"), B: offBaseCount("B") };
-    const debugValue = difference(group, s => (offBase(s) ? Number.NaN : s.appStartupTime));
-    const jsStart = difference(group, fromJsStart);
-    const withNative = difference(group, fromProcessStart);
-    const screen = startsDiffer && jsStart.pairs ? jsStart : debugValue;
-    const row = (measure: string, d: Difference): Row => ({
-      platform,
-      scenario,
-      measure,
-      startsDiffer,
-      bases,
-      offBaseLaunches,
-      ...d,
-      failed: measured.filter(s => !s.ok).length,
-      launches: measured.length,
-      detectable: detectableAt80(d.hl, thresholdMs),
-      verdict: d.thinPhase
-        ? `Not enough pairs: ${d.pairsPerPhase[0]} before the device swap, ${d.pairsPerPhase[1]} after (${MIN_PAIRS_PER_PHASE} needed on each side)`
-        : verdictFor({ preset, hl: d.hl, thresholdMs }),
-    });
     return [
-      row(screen === jsStart ? "Debug screen, from JS start" : "Debug screen", screen),
-      row("With native start", withNative),
+      {
+        platform,
+        scenario,
+        measure: "Debug screen",
+        bases,
+        jsStartLaunches,
+        ...debugValue,
+        failed: measured.filter(s => !s.ok).length,
+        launches: measured.length,
+        detectable: detectableAt80(debugValue.hl, thresholdMs),
+        verdict: verdictOf(debugValue),
+      },
     ];
   });
+}
+
+/** run.json, beside summary.json: what the run compared, for readers of the artifact alone. */
+export interface RunInfo {
+  preset: string;
+  thresholdMs: number;
+  /** The pairs per scenario the plan asked for; summary.json has the pairs each row got. */
+  pairs: number | null;
+  labelA: string;
+  labelB: string;
+}
+
+export function runInfoOf(options: ReportOptions, pairs: string | undefined): RunInfo {
+  const planned = Number(pairs);
+  return {
+    preset: options.preset,
+    thresholdMs: options.thresholdMs,
+    pairs: pairs && Number.isInteger(planned) ? planned : null,
+    labelA: options.labelA,
+    labelB: options.labelB,
+  };
 }
 
 async function main(): Promise<void> {
@@ -228,7 +248,9 @@ async function main(): Promise<void> {
       "threshold-ms": { type: "string", default: "100" },
       "label-a": { type: "string", default: "A" },
       "label-b": { type: "string", default: "B" },
+      pairs: { type: "string" },
       json: { type: "string" },
+      "run-json": { type: "string" },
     },
   });
   const texts = await Promise.all(
@@ -257,6 +279,11 @@ async function main(): Promise<void> {
     const json = insideWorkingDir(values.json);
     await mkdir(path.dirname(json), { recursive: true });
     await writeFile(json, JSON.stringify(rows satisfies ResultRow[], null, 2));
+  }
+  if (values["run-json"]) {
+    const file = insideWorkingDir(values["run-json"]);
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, JSON.stringify(runInfoOf(options, values.pairs), null, 2));
   }
   if (failedRows(rows)) {
     console.error(

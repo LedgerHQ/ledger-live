@@ -1,10 +1,10 @@
 import { getSyncHash as baseGetSyncHash } from "@ledgerhq/ledger-wallet-framework/account/index";
 import { mergeOps } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
-import { isNFTActive } from "@ledgerhq/ledger-wallet-framework/nft/support";
 import { CryptoCurrency } from "@ledgerhq/ledger-wallet-framework/types";
 import { Account, TokenAccount } from "@ledgerhq/types-live";
 import murmurhash from "imurmurhash";
-import { getCoinConfig } from "../config";
+import type { CeloCoinConfig } from "../config";
+import { isTokensEnabled } from "../tuning";
 
 /**
  * List of properties of a sub account that can be updated when 2 "identical" accounts are found
@@ -79,9 +79,15 @@ export const mergeSubAccounts = (
 };
 
 /**
+ * Bumped whenever stored operations go stale, so that every account syncs again from scratch:
+ * 1: fees in their own asset (ADR-068) — token units and `extra.feeAsset`, a FEES operation per
+ * token-paid fee, no fee-transfer operations.
+ */
+const SYNC_VERSION = "1";
+
+/**
  * Method creating a hash that will help triggering or not a full synchronization on an account.
- * As of now, it's checking if a token has been added, removed of changed regarding important properties
- * and if the NFTs are activated/supported on this chain
+ * As of now, it's checking if a token has been added, removed of changed regarding important properties.
  *
  * The hashing algorithm selected to create this hash is murmurhash.
  * It's a fast non cryptographic algorithm with low collisions.
@@ -91,17 +97,25 @@ export const mergeSubAccounts = (
  * and adding it again, now syncing from block 0.
  */
 export const getSyncHash = async (
+  config: CeloCoinConfig,
   currency: CryptoCurrency,
   blacklistedTokenIds: string[] = [],
 ): Promise<string> => {
   const syncHash = await baseGetSyncHash(currency.id, blacklistedTokenIds);
-  const isNftSupported = isNFTActive(currency.id);
 
-  const config = getCoinConfig(currency.id).info;
-  const { node = {}, explorer = {} } = config;
+  // The cache lifetimes change no synced data, so they stay out of the hash.
+  const {
+    node: { registryCacheTtlMs: _registryTtl, voteSignerCacheTtlMs: _voteSignerTtl, ...node },
+    explorer,
+  } = config;
 
-  const stringToHash = syncHash + isNftSupported + JSON.stringify(node) + JSON.stringify(explorer);
-  return `0x${murmurhash(stringToHash).result().toString(16)}`;
+  // A sync with tokens off drops the token accounts, so turning them back on must sync from
+  // scratch to replay their history. Tokens on adds nothing, so existing hashes stay the same.
+  const tokensOff = isTokensEnabled(config) ? "" : "tokensOff";
+
+  const stringToHash =
+    syncHash + JSON.stringify(node) + JSON.stringify(explorer) + tokensOff + SYNC_VERSION;
+  return `0x${murmurhash(stringToHash).result().toString(16).padStart(8, "0")}`;
 };
 
 /**

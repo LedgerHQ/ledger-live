@@ -10,15 +10,17 @@
 
 import type { Spinner } from "yocto-spinner";
 import { z } from "zod";
-import type { Address } from "@domain/entity-account-descriptor";
 import { getCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
+import type { Address } from "@domain/entity-network";
 import { CliProcessExitError } from "./cli-process-exit-error";
 import { type DeviceState, isTerminalDeviceState, renderDeviceState } from "./device/device-state";
+import { type UsbAccessEvidence, usbAccessHint } from "./device/usb-access-evidence";
 import { WalletCliDeviceError } from "./device/wallet-cli-device-error";
 import { KeychainUnavailableError } from "./key-ring/keychain-unavailable-error";
 import { HumanFormatter } from "./wallet/formatter/human";
 import { JsonFormatter } from "./wallet/formatter/json";
 import { makeEnvelope } from "./shared/response";
+import { failedRequestHint, findFailedRequest } from "./shared/failed-request";
 import {
   spinner,
   colors,
@@ -372,13 +374,14 @@ export type AgentIntentRecovered = {
 export type AgentIntentEnrolled = {
   profileId: string;
   trustchainId: string;
-  accountAccessEnvironment: string;
+  accountAccessEnvironment?: string;
   keyStore: AgentIntentProfileMeta["keyStore"];
 };
 
 function formatAccountAccess(profile: AgentIntentProfileMeta): string {
   const access = profile.accountAccess;
-  return access ? `${access.environment} ${access.applicationPath}` : "-";
+  if (access) return `${access.environment} ${access.applicationPath}`;
+  return profile.trustchainId === undefined ? "-" : "not shared";
 }
 
 function redactProfileUrls(profile: AgentIntentProfileMeta): AgentIntentProfileMeta {
@@ -394,6 +397,12 @@ function redactProfileUrls(profile: AgentIntentProfileMeta): AgentIntentProfileM
 // ---------------------------------------------------------------------------
 // HumanCommandOutput
 // ---------------------------------------------------------------------------
+
+function describeUsbAccess(evidence: UsbAccessEvidence): string {
+  const hint = usbAccessHint(evidence.kind);
+  const failure = `USB access failed with ${evidence.error}.`;
+  return hint === undefined ? failure : `${failure} ${hint}`;
+}
 
 class HumanCommandOutput implements CommandOutput {
   private _activeSpin: Spinner | null = null;
@@ -435,6 +444,7 @@ class HumanCommandOutput implements CommandOutput {
       const displayText = HumanCommandOutput._formatErrorForSpinner(err);
       this._activeSpin?.error(displayText);
       this._activeSpin = null;
+      HumanCommandOutput._writeFailedRequestHint(err);
       throw err;
     }
   }
@@ -454,6 +464,11 @@ class HumanCommandOutput implements CommandOutput {
     return HumanFormatter.formatError(err);
   }
 
+  private static _writeFailedRequestHint(err: unknown): void {
+    const failedRequest = findFailedRequest(err);
+    if (failedRequest) writeStderr(failedRequestHint(failedRequest) + "\n");
+  }
+
   private _exitWithDeviceError(err: WalletCliDeviceError): never {
     const displayText = HumanCommandOutput._formatErrorForSpinner(err);
     if (isInteractive() && this._activeSpin) {
@@ -462,6 +477,11 @@ class HumanCommandOutput implements CommandOutput {
       writeStderr(displayText + "\n");
     }
     this._activeSpin = null;
+    if (err.state.code === "unknown" && err.state.usbAccess) {
+      writeStderr(colors.dim(`    ${describeUsbAccess(err.state.usbAccess)}`) + "\n");
+    }
+    // account discover maps every failure, an explorer request too, to a device error.
+    HumanCommandOutput._writeFailedRequestHint(err);
     throw new CliProcessExitError(err.exitCode);
   }
 
@@ -890,7 +910,7 @@ class HumanCommandOutput implements CommandOutput {
         ...(profile.trustchainId === undefined
           ? []
           : [line("Trustchain ID", profile.trustchainId)]),
-        ...(profile.accountAccess === undefined
+        ...(profile.accountAccess === undefined && profile.trustchainId === undefined
           ? []
           : [line("Account access", formatAccountAccess(profile))]),
         line("Created", profile.createdAt),
@@ -953,7 +973,7 @@ class HumanCommandOutput implements CommandOutput {
       fingerprint,
       "Compare this fingerprint with the one shown when the recovery link is opened, before " +
         "approving.",
-      `Profile "${profileId}" keeps its existing key and Ledger Sync access while recovering. ` +
+      `Profile "${profileId}" keeps its existing key while recovering; account access is unchanged. ` +
         `Waiting for approval until ${expiresAt} — keep this process running.`,
     );
   }
@@ -974,7 +994,7 @@ class HumanCommandOutput implements CommandOutput {
   agentIntentRecovered({ profileId, trustchainId }: AgentIntentRecovered): void {
     writeStdout(
       `${colors.green("✔")} Agent Intent profile "${profileId}" recovered. Trustchain ID: ` +
-        `${trustchainId} (existing Ledger Sync access preserved)`,
+        `${trustchainId} (account access unchanged)`,
     );
   }
 
@@ -986,7 +1006,8 @@ class HumanCommandOutput implements CommandOutput {
   }: AgentIntentEnrolled): void {
     writeStdout(
       `${colors.green("✔")} Agent Intent profile "${profileId}" enrolled. Trustchain ID: ` +
-        `${trustchainId} (account access: ${accountAccessEnvironment}, key store: ${keyStore})`,
+        `${trustchainId} (account access: ${accountAccessEnvironment ?? "not shared"}, ` +
+        `key store: ${keyStore})`,
     );
   }
 
@@ -1202,6 +1223,11 @@ function sendIntentSummaryLines(summary: SendIntentSummary): string[] {
 // JsonCommandOutput
 // ---------------------------------------------------------------------------
 
+function usbAccessFields(evidence: UsbAccessEvidence): Record<string, string> {
+  const hint = usbAccessHint(evidence.kind);
+  return { usb_access_error: evidence.error, ...(hint === undefined ? {} : { hint }) };
+}
+
 const BUILT_IN_ERROR_NAMES = new Set([
   "Error",
   "TypeError",
@@ -1230,6 +1256,10 @@ class JsonCommandOutput implements CommandOutput {
   }
 
   private _errorEnvelope(e: unknown): Record<string, unknown> {
+    const failedRequest = findFailedRequest(e);
+    const failedRequestFields = failedRequest
+      ? { host: failedRequest.host, hint: failedRequestHint(failedRequest) }
+      : {};
     if (e instanceof WalletCliDeviceError) {
       const { message } = renderDeviceState(e.state);
       return {
@@ -1238,6 +1268,9 @@ class JsonCommandOutput implements CommandOutput {
           command: this._ctx.command,
           code: e.state.code,
           message,
+          ...(e.state.code === "unknown" && e.state.usbAccess
+            ? usbAccessFields(e.state.usbAccess)
+            : failedRequestFields),
         },
       };
     }
@@ -1257,6 +1290,7 @@ class JsonCommandOutput implements CommandOutput {
         ...(e instanceof CodedCommandError ? { code: e.code } : {}),
         message: HumanFormatter.formatError(e),
         ...(typeof httpStatus === "number" ? { http_status: httpStatus } : {}),
+        ...failedRequestFields,
       },
     };
   }
@@ -1326,7 +1360,7 @@ class JsonCommandOutput implements CommandOutput {
 
   async operations(items: Operation[], currencyId: string, nextCursor?: string): Promise<void> {
     const operations = await this._jsonFmt.operations(items, currencyId, this._ctx.account ?? "");
-    this._writeNdjson(this._envelope({ operations, nextCursor }));
+    this._writeNdjson(this._envelope({ operations, nextCursor: nextCursor ?? null }));
   }
 
   address(addr: Address, verified: boolean): void {

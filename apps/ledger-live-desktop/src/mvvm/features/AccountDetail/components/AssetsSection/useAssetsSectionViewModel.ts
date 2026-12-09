@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from "react";
-import { useNavigate } from "react-router";
+import { useTranslation } from "react-i18next";
 import type { Row, Table } from "@tanstack/react-table";
 import type { Account } from "@ledgerhq/types-live";
 import {
@@ -21,6 +21,12 @@ import { useSelector } from "LLD/hooks/redux";
 import { useMarketDayChange } from "LLD/hooks/useMarketDayChange";
 import { ASSETS_PRICE_REFRESH_INTERVAL_MS } from "LLD/features/Assets/constants";
 import { getAssetDetailPath } from "LLD/utils/marketAssetNavigation";
+import {
+  accountChainPageKey,
+  assetChainPageKey,
+  useAssetAccountChainNavigate,
+} from "LLD/utils/assetAccountChain";
+import type { useLLDCoinFamily } from "~/renderer/families";
 import { useCalculateCountervalueCallback } from "~/renderer/actions/general";
 import {
   blacklistedTokenIdsSelector,
@@ -34,11 +40,17 @@ export type AssetsSectionViewModel = Readonly<{
   onRowClick: (row: Row<AssetTableItem>) => void;
 }>;
 
-export function useAssetsSectionViewModel(account: Account): AssetsSectionViewModel {
-  const navigate = useNavigate();
+export type AssetsSectionFamily = ReturnType<typeof useLLDCoinFamily>;
+
+export function useAssetsSectionViewModel(
+  account: Account,
+  family?: AssetsSectionFamily,
+): AssetsSectionViewModel {
+  const navigate = useAssetAccountChainNavigate();
   const hideEmptyTokenAccounts = useSelector(hideEmptyTokenAccountsSelector);
   const blacklistedTokenIds = useSelector(blacklistedTokenIdsSelector);
   const calculateCountervalue = useCalculateCountervalueCallback();
+  const { t } = useTranslation();
 
   const assetItems = useMemo(
     () =>
@@ -46,8 +58,12 @@ export function useAssetsSectionViewModel(account: Account): AssetsSectionViewMo
         hideEmptyTokenAccounts,
         blacklistedTokenIds: new Set(blacklistedTokenIds),
         calculateCountervalue,
+        getTag: shownAccount => {
+          const key = family?.getAssetTagI18nKey?.(shownAccount, account);
+          return key ? t(key) : undefined;
+        },
       }),
-    [account, hideEmptyTokenAccounts, blacklistedTokenIds, calculateCountervalue],
+    [account, hideEmptyTokenAccounts, blacklistedTokenIds, calculateCountervalue, family, t],
   );
 
   const { ids: stockAssetIds } = useStockAssetIds("lld", __APP_VERSION__);
@@ -87,7 +103,10 @@ export function useAssetsSectionViewModel(account: Account): AssetsSectionViewMo
         accountAssetClickedProps(getAccountTrackingFacts(account), original.currency.ticker),
       );
       setTrackingSource(ACCOUNT_DETAIL_PAGES.account);
-      navigate(getAssetDetailPath(original.currency.id));
+      navigate(getAssetDetailPath(original.currency.id), {
+        from: accountChainPageKey(account.id),
+        to: assetChainPageKey(original.currency.id),
+      });
     },
     [account, navigate],
   );

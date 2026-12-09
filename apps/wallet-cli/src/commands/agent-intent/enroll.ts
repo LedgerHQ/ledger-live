@@ -7,9 +7,14 @@ import {
   formatAgentPublicKeyFingerprint,
   SUPPORTED_AGENT_SOURCES,
   AGENT_ENROLLMENT_CHANNEL_VERSION,
+  AGENT_ENROLLMENT_WITH_ACCOUNT_ACCESS_VERSION,
   AGENT_INTENT_FRONTEND_URLS,
+  AGENT_NAME_MAX_LENGTH,
+  AGENT_DESCRIPTION_MAX_LENGTH,
 } from "@ledgerhq/agent-intent-sdk";
+import { stateDir } from "@bunli/utils";
 import {
+  APP_NAME,
   Session,
   AGENT_INTENT_ENVIRONMENTS,
   withSessionLock,
@@ -29,11 +34,9 @@ import {
 import { assertOsKeychainAvailable } from "../../key-ring/keychain-entry";
 import { KeychainUnavailableError } from "../../key-ring/keychain-unavailable-error";
 import { authenticateEnrollmentCompletion } from "../../agent-intent/completion-auth";
+import { temporaryStateDirWarning } from "../../agent-intent/temp-state-dir";
 import { outputOption, resolveOutputFormat } from "../inputs";
 import { PROFILE_ID_RE, PROFILE_ID_MESSAGE } from "../../agent-intent/profile-format";
-
-const AGENT_NAME_MAX_LENGTH = 64;
-const AGENT_DESCRIPTION_MAX_LENGTH = 256;
 import {
   assertServiceUrl,
   createRelayHost,
@@ -423,6 +426,9 @@ const enrollCommand = defineCommand({
       }
       // Held for the whole run, so `agent-intent wait` can tell a live listener from a dead one.
       await withEnrollListenerLock(flags.profile, async () => {
+        // Before any keychain access, which can block past the time a `--detach` parent relays stderr.
+        const tempStateWarning = temporaryStateDirWarning(stateDir(APP_NAME));
+        if (tempStateWarning) writeStderr(tempStateWarning);
         const startedAt = Date.now();
         const expiresInMs = parseDurationMs(flags["expires-in"]);
 
@@ -556,20 +562,20 @@ const enrollCommand = defineCommand({
                         "approval; refusing to record the completion.",
                     );
                   }
-                  const {
-                    mode,
-                    environment: accessEnvironment,
-                    trustchainId,
-                    applicationPath,
-                  } = relayed.accountAccess;
+                  const access =
+                    relayed.version === AGENT_ENROLLMENT_WITH_ACCOUNT_ACCESS_VERSION
+                      ? relayed.accountAccess
+                      : undefined;
                   session.updateAgentIntentProfile(profileId, {
                     trustchainId: relayed.trustchainId,
-                    accountAccess: {
-                      mode,
-                      environment: accessEnvironment,
-                      trustchainId,
-                      applicationPath,
-                    },
+                    ...(access && {
+                      accountAccess: {
+                        mode: access.mode,
+                        environment: access.environment,
+                        trustchainId: access.trustchainId,
+                        applicationPath: access.applicationPath,
+                      },
+                    }),
                   });
                   session.write();
                 }),
@@ -587,7 +593,9 @@ const enrollCommand = defineCommand({
           out.agentIntentEnrolled({
             profileId,
             trustchainId: completion.trustchainId,
-            accountAccessEnvironment: completion.accountAccess.environment,
+            ...(completion.version === AGENT_ENROLLMENT_WITH_ACCOUNT_ACCESS_VERSION && {
+              accountAccessEnvironment: completion.accountAccess.environment,
+            }),
             keyStore,
           });
         } finally {

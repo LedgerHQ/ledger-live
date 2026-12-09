@@ -1,28 +1,27 @@
 import Base64 from "base64-js";
 import pako from "pako";
-import { TrustchainSDK, Trustchain } from "../trustchain-types";
+import type { CloudSyncKey } from "../cloud-sync-types";
 
-export type Cipher<Data> = {
-  decrypt: (trustchain: Trustchain, base64payload: string) => Promise<Data>;
-  encrypt: (trustchain: Trustchain, data: Data) => Promise<string>;
-};
+/** What `CloudSyncSDK` uses to turn a document into its uploaded payload, and back. */
+export type Cipher<Data> = Readonly<{
+  decrypt: (base64payload: string) => Promise<Data>;
+  encrypt: (data: Data) => Promise<string>;
+}>;
 
-export function makeCipher<Data>(trustchainSdk: TrustchainSDK): Cipher<Data> {
+/** Builds the cipher of one stream from its key, for the SDK or a re-encryption on rotation. */
+export function makeCipher<Data>(key: CloudSyncKey): Cipher<Data> {
   return {
-    decrypt: async (trustchain: Trustchain, base64payload: string): Promise<Data> => {
-      const decrypted = await trustchainSdk.decryptUserData(
-        trustchain,
-        Base64.toByteArray(base64payload),
-      );
+    decrypt: async (base64payload: string): Promise<Data> => {
+      const decrypted = await key.decrypt(Base64.toByteArray(base64payload));
       const decompressed = pako.inflate(decrypted);
       const json = JSON.parse(new TextDecoder().decode(decompressed));
       return json;
     },
-    encrypt: async (trustchain: Trustchain, data: Data): Promise<string> => {
+    encrypt: async (data: Data): Promise<string> => {
       const json = JSON.stringify(data);
       const bytes = new TextEncoder().encode(json);
       const compressed = pako.deflate(bytes);
-      const encrypted = await trustchainSdk.encryptUserData(trustchain, compressed);
+      const encrypted = await key.encrypt(compressed);
       const base64 = Base64.fromByteArray(encrypted);
       return base64;
     },

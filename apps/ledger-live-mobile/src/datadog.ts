@@ -30,12 +30,15 @@ import {
 } from "@features/platform-coin-observability";
 import {
   toDatadogBroadcastLog,
+  toDatadogSettlementLog,
   type LogEvent as TransactionLogEvent,
 } from "@ledgerhq/transaction-observability";
+import { containsIdentifiers, scrubResourceUrl } from "@features/platform-observability-redaction";
 
 type DatadogRemoteParams = NonNullable<Features["llmDatadog"]["params"]>;
 type ErrorEventMapper = NonNullable<RumConfigurationOptions["errorEventMapper"]>;
 type ActionEventMapper = NonNullable<RumConfigurationOptions["actionEventMapper"]>;
+type ResourceEventMapper = NonNullable<RumConfigurationOptions["resourceEventMapper"]>;
 type LogEventMapper = NonNullable<LogsConfigurationOptions["logEventMapper"]>;
 
 const clientTokenVar = Config.DATADOG_CLIENT_TOKEN_VAR;
@@ -44,7 +47,8 @@ const applicationIdVar = Config.DATADOG_APPLICATION_ID_VAR;
 const clientToken = process.env[`${clientTokenVar}`] || Config[`${clientTokenVar}`] || "";
 const applicationId = process.env[`${applicationIdVar}`] || Config[`${applicationIdVar}`] || "";
 
-export const isDatadogEnabled = !!clientToken && !!applicationId && !(Config.MOCK || Config.DETOX);
+export const isDatadogEnabled =
+  !!clientToken && !!applicationId && !(Config.MOCK || Config.E2E || Config.DETOX);
 
 let recording = false;
 /** Identifies the latest initialization: an older one finishing late must not open the gate. */
@@ -236,6 +240,61 @@ export const customLogEventMapper: LogEventMapper = event => {
   };
 };
 
+type RequestType = typeof XMLHttpRequest;
+
+const DATADOG_TRACKING_CONTEXT = "_datadog_xhr";
+const REACT_NATIVE_REQUEST_URL = "_url";
+
+type TrackedRequest = XMLHttpRequest & {
+  [DATADOG_TRACKING_CONTEXT]?: { url?: unknown };
+  [REACT_NATIVE_REQUEST_URL]?: unknown;
+};
+
+const requestTypesWithScrubbing = new WeakSet<RequestType>();
+
+/**
+ * Scrubs the URL the Datadog SDK reports for each tracked request, when the request is sent.
+ * Install it once, before the SDK starts tracking resources.
+ */
+export function scrubTrackedRequestUrls(
+  requestType: RequestType | undefined = globalThis.XMLHttpRequest,
+): void {
+  if (!requestType || requestTypesWithScrubbing.has(requestType)) return;
+  requestTypesWithScrubbing.add(requestType);
+
+  const send = requestType.prototype.send;
+  requestType.prototype.send = function sendWithScrubbedUrl(
+    this: TrackedRequest,
+    ...args: Parameters<XMLHttpRequest["send"]>
+  ) {
+    const tracking = this[DATADOG_TRACKING_CONTEXT];
+    if (tracking && typeof tracking.url === "string") {
+      tracking.url = scrubResourceUrl(tracking.url);
+    }
+    return send.apply(this, args);
+  };
+}
+
+const isKnownUrl = (url: unknown): url is string => typeof url === "string" && url !== "";
+
+const urlOf = (request: TrackedRequest): string | undefined =>
+  [
+    request[DATADOG_TRACKING_CONTEXT]?.url,
+    request.responseURL,
+    request[REACT_NATIVE_REQUEST_URL],
+  ].find(isKnownUrl);
+
+/** Drops a resource whose URL is unknown or still holds an identifier. */
+export const customResourceEventMapper: ResourceEventMapper = event => {
+  try {
+    const request: TrackedRequest | undefined = event.resourceContext;
+    const url = request && urlOf(request);
+    return url !== undefined && !containsIdentifiers(url) ? event : null;
+  } catch {
+    return null;
+  }
+};
+
 export function broadcastLogger(event: LogEvent): void {
   if (!isDatadogEnabled) return;
 
@@ -285,6 +344,29 @@ export function transactionBroadcastLogger(event: TransactionLogEvent): void {
   } else {
     // No error kind, message or stack: the mapper keeps only the error's name and category.
     DdLogs.error(log.message, { broadcast: log.attributes });
+  }
+}
+
+/**
+ * On-chain settlement outcomes once a pending operation settles or expires, for every family and
+ * route. Gated on Datadog enablement and the `coinObservability` flag; never sampled.
+ */
+export function transactionSettlementLogger(event: TransactionLogEvent): void {
+  if (!isDatadogEnabled || !readCoinObservabilityConfig()) return;
+
+  const log = toDatadogSettlementLog(event);
+  if (!log) return;
+
+  switch (log.status) {
+    case "settled_success":
+      DdLogs.info(log.message, { settlement: log.attributes });
+      break;
+    case "expired_unconfirmed":
+      DdLogs.warn(log.message, { settlement: log.attributes });
+      break;
+    case "settled_failed":
+      DdLogs.error(log.message, { settlement: log.attributes });
+      break;
   }
 }
 

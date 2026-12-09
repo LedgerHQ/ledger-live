@@ -14,7 +14,8 @@ import {
   submitTransfer,
   submitCredential,
 } from "./proxyClient";
-import type { ConcordiumCoinConfig } from "../types";
+import { createFixtureConfig, createFixtureContext } from "../test/fixtures";
+import { ConcordiumInvalidConfigError } from "../tuning";
 
 // Mock live-network
 const mockNetwork = jest.fn();
@@ -23,10 +24,10 @@ jest.mock("@ledgerhq/live-network", () => ({
   default: (...args: unknown[]) => mockNetwork(...args),
 }));
 
-const currencyId = "concordium_testnet";
-const config = {
+const config = createFixtureConfig({
   proxyUrl: "https://ccd-wallet-proxy-testnet.coin.ledger-test.com",
-} as ConcordiumCoinConfig;
+});
+const context = createFixtureContext(config);
 
 describe("proxyClient", () => {
   beforeEach(() => {
@@ -38,7 +39,7 @@ describe("proxyClient", () => {
     it("should execute function with client", async () => {
       mockNetwork.mockResolvedValue({ data: "result" });
 
-      const result = await withClient(config, currencyId, async client => {
+      const result = await withClient(context, async client => {
         return client.request({ method: "GET", url: "/test" });
       });
 
@@ -51,10 +52,9 @@ describe("proxyClient", () => {
         .mockResolvedValueOnce({ data: "success" });
 
       const result = await withClient(
-        config,
-        currencyId,
+        context,
         async client => client.request({ method: "GET", url: "/test" }),
-        1,
+        { retries: 1 },
       );
 
       expect(result).toBe("success");
@@ -65,51 +65,121 @@ describe("proxyClient", () => {
       mockNetwork.mockRejectedValue(new Error("Always fails"));
 
       await expect(
-        withClient(
-          config,
-          currencyId,
-          async client => client.request({ method: "GET", url: "/test" }),
-          1,
-        ),
+        withClient(context, async client => client.request({ method: "GET", url: "/test" }), {
+          retries: 1,
+        }),
       ).rejects.toThrow("Always fails");
       expect(mockNetwork).toHaveBeenCalledTimes(2);
     }, 10000);
 
-    it("should use default retries when not specified", async () => {
+    it("should use the retries of the config when not specified", async () => {
       mockNetwork.mockRejectedValue(new Error("Fails"));
 
       await expect(
-        withClient(config, currencyId, async client =>
-          client.request({ method: "GET", url: "/test" }),
-        ),
+        withClient(context, async client => client.request({ method: "GET", url: "/test" })),
       ).rejects.toThrow("Fails");
-      expect(mockNetwork).toHaveBeenCalledTimes(3); // DEFAULT_RETRIES = 2
+      expect(mockNetwork).toHaveBeenCalledTimes(config.gateway.retries + 1);
     }, 10000);
+
+    it("forwards the signal to the retry", async () => {
+      const pendingRequests: Array<(error: Error) => void> = [];
+      mockNetwork.mockImplementation(
+        () => new Promise((_, reject) => pendingRequests.push(reject)),
+      );
+      const controller = new AbortController();
+      const reason = new Error("aborted");
+
+      const result = withClient(
+        context,
+        async client => client.request({ method: "GET", url: "/test" }),
+        { signal: controller.signal },
+      );
+      await Promise.resolve();
+      controller.abort(reason);
+
+      await expect(result).rejects.toBe(reason);
+      pendingRequests.forEach(fail => fail(new Error("network")));
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(mockNetwork).toHaveBeenCalledTimes(1);
+    });
 
     it("should throw when URL is not provided", async () => {
       await expect(
-        withClient(config, currencyId, async client => client.request({ method: "GET" } as any)),
+        withClient(context, async client => client.request({ method: "GET" } as any)),
       ).rejects.toThrow("URL is required for proxy client requests");
     });
 
-    it("should cache client by currency id", async () => {
+    it("sends each call to the proxy of the config it is given", async () => {
       mockNetwork.mockResolvedValue({ data: "result" });
+      const other = createFixtureContext({ ...config, proxyUrl: "https://proxy.example.com" });
 
-      await withClient(config, currencyId, async client =>
-        client.request({ method: "GET", url: "/test1" }),
-      );
-      await withClient(config, currencyId, async client =>
-        client.request({ method: "GET", url: "/test2" }),
-      );
+      await withClient(context, async client => client.request({ method: "GET", url: "/a" }));
+      await withClient(other, async client => client.request({ method: "GET", url: "/b" }));
 
-      // Both calls should use same base URL (client was cached)
-      expect(mockNetwork).toHaveBeenCalledTimes(2);
       expect(mockNetwork.mock.calls[0][0].url).toBe(
-        "https://ccd-wallet-proxy-testnet.coin.ledger-test.com/test1",
+        "https://ccd-wallet-proxy-testnet.coin.ledger-test.com/a",
       );
-      expect(mockNetwork.mock.calls[1][0].url).toBe(
-        "https://ccd-wallet-proxy-testnet.coin.ledger-test.com/test2",
+      expect(mockNetwork.mock.calls[1][0].url).toBe("https://proxy.example.com/b");
+    });
+
+    it("applies the configured timeout", async () => {
+      mockNetwork.mockResolvedValue({ data: "result" });
+      const tuned = createFixtureContext({
+        ...config,
+        gateway: { ...config.gateway, timeoutMs: 1234 },
+      });
+
+      await withClient(tuned, async client => client.request({ method: "GET", url: "/test" }));
+
+      expect(mockNetwork).toHaveBeenCalledWith(expect.objectContaining({ timeout: 1234 }));
+    });
+
+    it.each([0, -1, 1.5])("rejects an unusable timeout of %s", async timeoutMs => {
+      const broken = createFixtureContext({ ...config, gateway: { ...config.gateway, timeoutMs } });
+
+      await expect(
+        withClient(broken, async client => client.request({ method: "GET", url: "/test" })),
+      ).rejects.toThrow(ConcordiumInvalidConfigError);
+      expect(mockNetwork).not.toHaveBeenCalled();
+    });
+
+    it.each([-1, 1.5])("rejects an unusable retry count of %s", async retries => {
+      const broken = createFixtureContext({ ...config, gateway: { ...config.gateway, retries } });
+
+      await expect(
+        withClient(broken, async client => client.request({ method: "GET", url: "/test" })),
+      ).rejects.toThrow(ConcordiumInvalidConfigError);
+      expect(mockNetwork).not.toHaveBeenCalled();
+    });
+
+    it("names the field when the config has no gateway group, as a coin-service config may", async () => {
+      const { gateway: _, ...legacy } = config;
+      const legacyContext = {
+        ...createFixtureContext(),
+        config: async () => legacy as typeof config,
+      };
+
+      await expect(
+        withClient(legacyContext, async client => client.request({ method: "GET", url: "/test" })),
+      ).rejects.toThrow(
+        new ConcordiumInvalidConfigError(
+          "concordium: coin config gateway.timeoutMs must be an integer >= 1, got undefined",
+        ),
       );
+      expect(mockNetwork).not.toHaveBeenCalled();
+    });
+
+    it("retries as many times as the config sets", async () => {
+      mockNetwork.mockRejectedValue(new Error("Fails"));
+      const tuned = createFixtureContext({
+        ...config,
+        gateway: { ...config.gateway, retries: 1, retryDelayMs: 0 },
+      });
+
+      await expect(
+        withClient(tuned, async client => client.request({ method: "GET", url: "/test" })),
+      ).rejects.toThrow("Fails");
+      expect(mockNetwork).toHaveBeenCalledTimes(2);
     });
   });
 
@@ -131,7 +201,7 @@ describe("proxyClient", () => {
       };
       mockNetwork.mockResolvedValue({ data: mockResponse });
 
-      const result = await getConsensusInfo(config, currencyId);
+      const result = await getConsensusInfo(context);
 
       expect(result).toEqual(mockResponse);
       expect(mockNetwork).toHaveBeenCalledWith(
@@ -155,7 +225,7 @@ describe("proxyClient", () => {
       };
       mockNetwork.mockResolvedValue({ data: mockResponse });
 
-      const result = await getBlockInfoByHash(config, currencyId, "abc123");
+      const result = await getBlockInfoByHash(context, "abc123");
 
       expect(result).toEqual(mockResponse);
       expect(mockNetwork).toHaveBeenCalledWith(
@@ -172,7 +242,7 @@ describe("proxyClient", () => {
       const mockResponse = ["abc123", "def456"];
       mockNetwork.mockResolvedValue({ data: mockResponse });
 
-      const result = await getBlocksAtHeight(config, currencyId, 1000);
+      const result = await getBlocksAtHeight(context, 1000);
 
       expect(result).toEqual(mockResponse);
       expect(mockNetwork).toHaveBeenCalledWith(
@@ -196,7 +266,7 @@ describe("proxyClient", () => {
       ];
       mockNetwork.mockResolvedValue({ data: mockResponse });
 
-      const result = await getBlockTransactionEvents(config, currencyId, "abc123");
+      const result = await getBlockTransactionEvents(context, "abc123");
 
       expect(result).toEqual(mockResponse);
       expect(mockNetwork).toHaveBeenCalledWith(
@@ -213,7 +283,7 @@ describe("proxyClient", () => {
       const mockResponse = [{ address: "3a9gh23nNY3kH4k3ajaCqAbM8rcbWMor2VhEzQ6qkn2r17UU7w" }];
       mockNetwork.mockResolvedValue({ data: mockResponse });
 
-      const result = await getAccountsByPublicKey(config, currencyId, "aa".repeat(32));
+      const result = await getAccountsByPublicKey(context, "aa".repeat(32));
 
       expect(result).toEqual(mockResponse);
       expect(mockNetwork).toHaveBeenCalledWith(
@@ -235,7 +305,7 @@ describe("proxyClient", () => {
       };
       mockNetwork.mockResolvedValue({ data: mockResponse });
 
-      const result = await getAccountBalance(config, currencyId, "test-address");
+      const result = await getAccountBalance(context, "test-address");
 
       expect(result).toEqual(mockResponse);
       expect(mockNetwork).toHaveBeenCalledWith(
@@ -252,7 +322,7 @@ describe("proxyClient", () => {
       const mockResponse = { nonce: 5 };
       mockNetwork.mockResolvedValue({ data: mockResponse });
 
-      const result = await getAccountNonce(config, currencyId, "test-address");
+      const result = await getAccountNonce(context, "test-address");
 
       expect(result).toEqual({ nonce: 5 });
       expect(mockNetwork).toHaveBeenCalledWith(
@@ -279,7 +349,7 @@ describe("proxyClient", () => {
       ];
       mockNetwork.mockResolvedValue({ data: mockResponse });
 
-      const result = await getPltTokens(config, currencyId);
+      const result = await getPltTokens(context);
 
       expect(result).toEqual(mockResponse);
       expect(mockNetwork).toHaveBeenCalledWith(
@@ -304,7 +374,7 @@ describe("proxyClient", () => {
       };
       mockNetwork.mockResolvedValue({ data: mockResponse });
 
-      const result = await getPltTokenInfo(config, currencyId, "PLT");
+      const result = await getPltTokenInfo(context, "PLT");
 
       expect(result).toEqual(mockResponse);
       expect(mockNetwork).toHaveBeenCalledWith(
@@ -318,7 +388,7 @@ describe("proxyClient", () => {
     it("should escape a token id that is not URL-safe", async () => {
       mockNetwork.mockResolvedValue({ data: {} });
 
-      await getPltTokenInfo(config, currencyId, "a/b c");
+      await getPltTokenInfo(context, "a/b c");
 
       expect(mockNetwork).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -333,7 +403,7 @@ describe("proxyClient", () => {
       const mockResponse = { transactions: [] };
       mockNetwork.mockResolvedValue({ data: mockResponse });
 
-      const result = await getTransactions(config, currencyId, "test-address");
+      const result = await getTransactions(context, "test-address");
 
       expect(result).toEqual({ transactions: [] });
       expect(mockNetwork).toHaveBeenCalledWith(
@@ -348,7 +418,7 @@ describe("proxyClient", () => {
       const mockResponse = { transactions: [] };
       mockNetwork.mockResolvedValue({ data: mockResponse });
 
-      await getTransactions(config, currencyId, "test-address", { limit: 50, order: "d" });
+      await getTransactions(context, "test-address", { limit: 50, order: "d" });
 
       expect(mockNetwork).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -362,7 +432,7 @@ describe("proxyClient", () => {
     it("should fetch transaction cost", async () => {
       mockNetwork.mockResolvedValue({ data: { cost: "1000", energy: "500" } });
 
-      const result = await getTransactionCost(config, currencyId, {
+      const result = await getTransactionCost(context, {
         type: "simpleTransfer",
         numSignatures: 1,
       });
@@ -380,7 +450,7 @@ describe("proxyClient", () => {
     it("omits memoSize when there is no memo", async () => {
       mockNetwork.mockResolvedValue({ data: { cost: "1000", energy: "500" } });
 
-      await getTransactionCost(config, currencyId, { type: "simpleTransfer", numSignatures: 1 });
+      await getTransactionCost(context, { type: "simpleTransfer", numSignatures: 1 });
 
       const { params } = mockNetwork.mock.calls[0][0];
       expect(params).not.toHaveProperty("memoSize");
@@ -389,7 +459,7 @@ describe("proxyClient", () => {
     it("passes memoSize through for a memo transfer", async () => {
       mockNetwork.mockResolvedValue({ data: { cost: "1200", energy: "600" } });
 
-      await getTransactionCost(config, currencyId, {
+      await getTransactionCost(context, {
         type: "simpleTransfer",
         numSignatures: 1,
         memoSize: 12,
@@ -407,7 +477,7 @@ describe("proxyClient", () => {
     it("serializes tokenOperationTypeCount as JSON", async () => {
       mockNetwork.mockResolvedValue({ data: { cost: "3000", energy: "900" } });
 
-      const result = await getTransactionCost(config, currencyId, {
+      const result = await getTransactionCost(context, {
         type: "tokenUpdate",
         numSignatures: 1,
         tokenId: "t-USDT",
@@ -434,7 +504,7 @@ describe("proxyClient", () => {
     it("never sends memoSize on a tokenUpdate", async () => {
       mockNetwork.mockResolvedValue({ data: { cost: "3000", energy: "900" } });
 
-      await getTransactionCost(config, currencyId, {
+      await getTransactionCost(context, {
         type: "tokenUpdate",
         numSignatures: 1,
         tokenId: "t-USDT",
@@ -451,7 +521,7 @@ describe("proxyClient", () => {
     it("should submit transfer transaction", async () => {
       mockNetwork.mockResolvedValue({ data: { submissionId: "tx-123" } });
 
-      const result = await submitTransfer(config, currencyId, {
+      const result = await submitTransfer(context, {
         transaction: "transaction-body-hex",
         signatures: { "0": { "0": "signature-hex" } },
       });
@@ -481,7 +551,7 @@ describe("proxyClient", () => {
         credential: { value: { credential: {} } },
       } as any;
 
-      const result = await submitCredential(config, currencyId, credentialData);
+      const result = await submitCredential(context, credentialData);
 
       expect(result).toEqual({ submissionId: "cred-123" });
       expect(mockNetwork).toHaveBeenCalledWith(

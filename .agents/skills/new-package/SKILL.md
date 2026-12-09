@@ -1,13 +1,36 @@
 ---
 name: new-package
-description: Scaffold a new package under `shared/`, `domain/` or `features/` with the nx generator, then finish its README, CODEOWNERS line and knip-ready exports. Use when adding a new internal package in the monorepo layers, or when a package still lacks a README status marker or a CODEOWNERS entry.
+description: Land the CODEOWNERS line of a new package under `shared/`, `domain/` or `features/` in its own PR, then scaffold it with the nx generator and finish its README and knip-ready exports. Use when adding a new internal package in the monorepo layers, or when a package still lacks a README status marker or a CODEOWNERS entry.
 ---
 
-# New package: generate, then register
+# New package: own, generate, then register
 
 Pick the layer with [structure-flow](../structure-flow/SKILL.md) before running the generator. The
 generator writes the tool scripts and presets the layer expects; this skill covers what still belongs
-in the first PR.
+in the package PR.
+
+## 0. Ownership PR first
+
+GitHub requests reviewers from the `CODEOWNERS` of the base branch, so the owning team must be set
+before the package code comes in. Danger fails a PR that creates a package nobody owns, or adds its
+rule in the same PR ([codeowners-first](../../../tools/danger/README.md)).
+
+Open a PR with only the rule for the package directory in the root [`CODEOWNERS`](../../../CODEOWNERS)
+and the package `README.md`, so the rule matches a tracked file. Match a neighbour of the same layer
+and team, or resolve owners with [codeownership](../codeownership/SKILL.md):
+
+```bash
+node .agents/skills/codeownership/resolve-codeowners.js <path/to/new/file.ts>
+node .agents/skills/codeownership/resolve-codeowners.js --check
+```
+
+Example:
+
+```text
+domain/entity/contact/    @ledgerhq/wallet-xp
+```
+
+Generate the package once that PR is merged.
 
 ## 1. Generate the package
 
@@ -29,9 +52,13 @@ one line for `package.json` and the README title. Every option is defined in
 The generator creates a placeholder module and test, a pure `export *` barrel, an `internals.ts` stub
 per [package-public-api](../package-public-api/SKILL.md), explicit `exports` (no `./*` wildcard),
 README with an **UNSTABLE** status callout, tsconfig on the right `@support/tsconfig` archetype, a
-one-line jest config on the matching `@support/jest` factory, and `project.json` when the layer uses
-one. Tooling details live in [support-config](../support-config/SKILL.md); change them only when the
+one-line jest config on the matching `@support/jest` factory. It writes no `project.json`: a
+source-only package has no `build` target, and Nx `^build` reaches its dependencies without one.
+Tooling details live in [support-config](../support-config/SKILL.md); change them only when the
 generated preset is wrong for the package.
+
+Before adding an `exports` entry, read the `package.json` items of the
+[package checklist](../../../docs/new-library.md#package-checklist).
 
 ## 2. README and status marker
 
@@ -39,24 +66,7 @@ Replace the generator's one-line description with a short scope: problem solved,
 consumes it. Keep the status callout directly under the `# Title` heading. Templates and when to move
 between STABLE, UNSTABLE and DEPRECATED are in [docs/new-library.md](../../../docs/new-library.md#readme-status-marker).
 
-## 3. CODEOWNERS
-
-Add a rule for the package directory in the root [`CODEOWNERS`](../../../CODEOWNERS). Match a
-neighbour of the same layer and team, or resolve owners with
-[codeownership](../codeownership/SKILL.md):
-
-```bash
-node .agents/skills/codeownership/resolve-codeowners.js <path/to/new/file.ts>
-node .agents/skills/codeownership/resolve-codeowners.js --check
-```
-
-Example:
-
-```text
-domain/entity/contact/    @ledgerhq/wallet-xp
-```
-
-## 4. Knip
+## 3. Knip
 
 New layer packages start knip-clean: explicit `exports` only, no entry in
 [`support/knip/knip.json`](../../../support/knip/knip.json). Dual-platform packages add

@@ -9,4 +9,5 @@ export type Asset = {
   countervalue?: number;
   isPlaceholder?: boolean;
   marketId?: string;
+  tag?: string;
 };

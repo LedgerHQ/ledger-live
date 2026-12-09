@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/coin-ton",
-  "version": "0.42.0",
+  "version": "1.0.0",
   "description": "Ton Coin integration",
   "keywords": [
     "Ledger",
@@ -47,9 +47,7 @@
   "dependencies": {
     "@ledgerhq/coin-module-framework": "catalog:",
     "@ledgerhq/ledger-wallet-framework": "workspace:^",
-    "@ledgerhq/live-env": "catalog:",
     "@ledgerhq/live-network": "catalog:",
-    "@ledgerhq/logs": "catalog:",
     "@ledgerhq/types-live": "workspace:^",
     "@ton-community/ton-ledger": "^7.3.0",
     "@ton/core": "^0.62.0",

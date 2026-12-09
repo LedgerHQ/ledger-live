@@ -45,8 +45,11 @@ import { INITIAL_STATE as RATINGS_INITIAL_STATE } from "~/reducers/ratings";
 import { INITIAL_STATE as RECEIVE_OPTIONS_DRAWER_INITIAL_STATE } from "~/reducers/receiveOptionsDrawer";
 import { INITIAL_STATE as REBORN_BUY_DEVICE_DRAWER_INITIAL_STATE } from "~/reducers/rebornBuyDeviceDrawer";
 import { INITIAL_STATE as TRANSFER_DRAWER_INITIAL_STATE } from "~/reducers/transferDrawer";
-import { INITIAL_STATE as OS_UPDATE_INITIAL_STATE } from "LLM/features/OsUpdate/state/osUpdateSlice";
+import { deviceOsUpdateInitialState } from "@domain/entity-device-os-update";
 import { INITIAL_STATE as SETTINGS_INITIAL_STATE } from "~/reducers/settings";
+import { settingsAssetManagementInitialState } from "@domain/entity-settings-asset-management";
+import { settingsNotificationsInitialState } from "@domain/entity-settings-notifications";
+import { settingsSecurityInitialState } from "@domain/entity-settings-security";
 import { INITIAL_STATE as TOASTS_INITIAL_STATE } from "~/reducers/toast";
 import { State } from "~/reducers/types";
 import { INITIAL_STATE as WALLET_CONNECT_INITIAL_STATE } from "~/reducers/walletconnect";
@@ -92,7 +95,7 @@ const INITIAL_STATE: State = {
   rebornBuyDeviceDrawer: REBORN_BUY_DEVICE_DRAWER_INITIAL_STATE,
   currencyRegionRestrictedDrawer: CURRENCY_REGION_RESTRICTED_DRAWER_INITIAL_STATE,
   transferDrawer: TRANSFER_DRAWER_INITIAL_STATE,
-  osUpdate: OS_UPDATE_INITIAL_STATE,
+  deviceOsUpdate: deviceOsUpdateInitialState,
   notifications: NOTIFICATIONS_INITIAL_STATE,
   postOnboarding: POST_ONBOARDING_INITIAL_STATE,
   postOnboardingHubDrawer: POST_ONBOARDING_HUB_DRAWER_INITIAL_STATE,
@@ -102,6 +105,9 @@ const INITIAL_STATE: State = {
   payCardFeatureTour: payCardFeatureTourInitialState,
   receiveVerifyHint: receiveVerifyHintInitialState,
   settings: SETTINGS_INITIAL_STATE,
+  settingsSecurity: settingsSecurityInitialState,
+  settingsNotifications: settingsNotificationsInitialState,
+  settingsAssetManagement: settingsAssetManagementInitialState,
   toasts: TOASTS_INITIAL_STATE,
   trustchain: TRUSTCHAIN_INITIAL_STATE,
   wallet: WALLET_INITIAL_STATE,

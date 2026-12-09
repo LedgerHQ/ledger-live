@@ -203,9 +203,54 @@ describe("logic/history/listOperations", () => {
     expect(op.tx.hash).toBe("HASH1");
     expect(op.tx.block.height).toBe(100);
     expect(op.tx.fees).toBe(500n);
+    expect(op.tx.feesAsset).toEqual({ type: "native" });
+    expect(op.tx.feesPayer).toBe(ADDR);
     expect(op.tx.failed).toBe(false);
     expect(op.tx.date).toBeInstanceOf(Date);
     expect(page.next).toBe(undefined);
+  });
+
+  describe("feesPayer", () => {
+    const withFee = (fee: Record<string, unknown>): CosmosTx => {
+      const tx = makeTx();
+      return {
+        ...tx,
+        tx: {
+          ...tx.tx,
+          auth_info: { ...tx.tx.auth_info, fee: { ...tx.tx.auth_info.fee, ...fee } },
+        },
+      };
+    };
+
+    it("is the fee granter first, as in getBlock", async () => {
+      const page = await listOperations(
+        config,
+        apiWith([withFee({ granter: "cosmos1granter", payer: "cosmos1payer" })]),
+        ADDR,
+        { minHeight: 0 },
+      );
+      expect(page.items[0].tx.feesPayer).toBe("cosmos1granter");
+    });
+
+    it("is the explicit fee payer when there is no granter", async () => {
+      const page = await listOperations(
+        config,
+        apiWith([withFee({ granter: "", payer: "cosmos1payer" })]),
+        ADDR,
+        { minHeight: 0 },
+      );
+      expect(page.items[0].tx.feesPayer).toBe("cosmos1payer");
+    });
+
+    it("is the signer of the first message when no fee payer is set", async () => {
+      const page = await listOperations(
+        config,
+        apiWith([withFee({ granter: "", payer: "" })]),
+        ADDR,
+        { minHeight: 0 },
+      );
+      expect(page.items[0].tx.feesPayer).toBe(ADDR);
+    });
   });
 
   it("serializes BigNumber amounts in familyExtra to JSON-safe strings", async () => {
@@ -370,6 +415,18 @@ describe("logic/history/listOperations", () => {
     ]);
     const page = await listOperations(config, api, ADDR, { minHeight: 0 });
     expect(page.items.map(o => o.tx.hash)).toEqual(["AAA", "BBB"]);
+  });
+
+  it.each([
+    ["ascending", ["AAA", "BBB", "CCC"]],
+    ["descending", ["CCC", "BBB", "AAA"]],
+    ["shuffled", ["BBB", "CCC", "AAA"]],
+  ])("orders three equal-height operations by hash when fetched %s", async (_name, hashes) => {
+    const api = apiWith(hashes.map(txhash => makeTx({ txhash, height: "100" })));
+
+    const page = await listOperations(config, api, ADDR, { minHeight: 0 });
+
+    expect(page.items.map(o => o.tx.hash)).toEqual(["AAA", "BBB", "CCC"]);
   });
 
   describe("failed transactions", () => {

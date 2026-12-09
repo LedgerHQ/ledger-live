@@ -1,5 +1,81 @@
 # @features/platform-market-countervalues
 
+## 0.6.2
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @domain/api-market-countervalues@0.5.1
+  - @domain/entity-currency@0.5.3
+  - @domain/entity-market-countervalues@0.6.2
+
+## 0.6.2-next.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @domain/api-market-countervalues@0.5.1-next.0
+  - @domain/entity-currency@0.5.3-next.0
+  - @domain/entity-market-countervalues@0.6.2-next.0
+
+## 0.6.1
+
+### Patch Changes
+
+- Updated dependencies [[`8030207`](https://github.com/LedgerHQ/ledger-live/commit/803020759f7f1b66ddeede81a2cd88c4fc36708a)]:
+  - @domain/api-market-countervalues@0.5.0
+  - @domain/entity-currency@0.5.2
+  - @domain/entity-market-countervalues@0.6.1
+
+## 0.6.1-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`8030207`](https://github.com/LedgerHQ/ledger-live/commit/803020759f7f1b66ddeede81a2cd88c4fc36708a)]:
+  - @domain/api-market-countervalues@0.5.0-next.0
+  - @domain/entity-currency@0.5.2-next.0
+  - @domain/entity-market-countervalues@0.6.1-next.0
+
+## 0.6.0
+
+### Minor Changes
+
+- [#24982](https://github.com/LedgerHQ/ledger-live/pull/24982) [`b770536`](https://github.com/LedgerHQ/ledger-live/commit/b77053689b942642434c55e0de68fc987cbb661c) Thanks [@ysitbon](https://github.com/ysitbon)! - Bind the countervalues rates selectors from the rates slice, at the `countervalues.rates` mount point
+
+### Patch Changes
+
+- Updated dependencies [[`b770536`](https://github.com/LedgerHQ/ledger-live/commit/b77053689b942642434c55e0de68fc987cbb661c)]:
+  - @domain/entity-market-countervalues@0.6.0
+  - @domain/api-market-countervalues@0.4.1
+  - @domain/entity-currency@0.5.1
+
+## 0.6.0-next.0
+
+### Minor Changes
+
+- [#24982](https://github.com/LedgerHQ/ledger-live/pull/24982) [`b770536`](https://github.com/LedgerHQ/ledger-live/commit/b77053689b942642434c55e0de68fc987cbb661c) Thanks [@ysitbon](https://github.com/ysitbon)! - Bind the countervalues rates selectors from the rates slice, at the `countervalues.rates` mount point
+
+### Patch Changes
+
+- Updated dependencies [[`b770536`](https://github.com/LedgerHQ/ledger-live/commit/b77053689b942642434c55e0de68fc987cbb661c)]:
+  - @domain/entity-market-countervalues@0.6.0-next.0
+  - @domain/api-market-countervalues@0.4.1-next.0
+  - @domain/entity-currency@0.5.1-next.0
+
+## 0.5.1
+
+### Patch Changes
+
+- Updated dependencies [[`8b743fb`](https://github.com/LedgerHQ/ledger-live/commit/8b743fb4d98b915eac60d3b7a991dbe6a03f2b03)]:
+  - @domain/api-market-countervalues@0.4.0
+
+## 0.5.1-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`8b743fb`](https://github.com/LedgerHQ/ledger-live/commit/8b743fb4d98b915eac60d3b7a991dbe6a03f2b03)]:
+  - @domain/api-market-countervalues@0.4.0-next.0
+
 ## 0.5.0
 
 ### Minor Changes

@@ -5,13 +5,18 @@ import { useAddressDisplayedViewModel } from "./useAddressDisplayedViewModel";
 
 jest.mock("@shared/analytics", () => ({ track: jest.fn() }));
 
+const TRACKING = { asset: "ethereum", network: "ethereum", source: "Portfolio" };
+
 const mockTrack = jest.mocked(track);
 
 function renderViewModel() {
   const onGotIt = jest.fn();
-  const { result } = renderHook(() => useAddressDisplayedViewModel({ onGotIt }), {
-    wrapper: I18nTestProvider,
-  });
+  const { result } = renderHook(
+    () => useAddressDisplayedViewModel({ onGotIt, tracking: TRACKING }),
+    {
+      wrapper: I18nTestProvider,
+    },
+  );
   return { onGotIt, result };
 }
 
@@ -30,15 +35,16 @@ describe("useAddressDisplayedViewModel", () => {
     });
   });
 
-  it("should track the Got it click before acknowledging", () => {
+  it("should track the Got it click before going back to the address", () => {
     const { onGotIt, result } = renderViewModel();
 
     act(() => result.current.onGotIt());
 
     expect(mockTrack).toHaveBeenCalledWith("button_clicked", {
       button: "Got it",
-      page: "Receive Address Verification",
+      page: "Receive - Verify Address Confirmation",
       flow: "receive",
+      ...TRACKING,
     });
     expect(onGotIt).toHaveBeenCalledTimes(1);
     expect(mockTrack.mock.invocationCallOrder[0]).toBeLessThan(onGotIt.mock.invocationCallOrder[0]);

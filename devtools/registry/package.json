@@ -1,6 +1,6 @@
 {
   "name": "@devtools/registry",
-  "version": "0.8.0",
+  "version": "0.12.0",
   "private": true,
   "description": "Static registry of lazy-loaded DevTools modules",
   "main": "src/index.ts",
@@ -24,6 +24,7 @@
     "@devtools/cloud-sync": "workspace:*",
     "@devtools/device-onboarding": "workspace:*",
     "@devtools/account-balance": "workspace:*",
+    "@devtools/account-staking": "workspace:*",
     "@devtools/account-operation": "workspace:*",
     "@devtools/account-balance-history": "workspace:*",
     "@devtools/account-portfolio": "workspace:*",
@@ -33,12 +34,20 @@
     "@devtools/app-config": "workspace:*",
     "@devtools/account-name": "workspace:*",
     "@devtools/account-receive": "workspace:*",
+    "@devtools/account-existence": "workspace:*",
+    "@devtools/account-gate": "workspace:*",
     "@devtools/mock-accounts": "workspace:*",
     "@devtools/account-detail": "workspace:*",
+    "@devtools/account-discovery": "workspace:*",
     "@devtools/coin-config": "workspace:*",
     "@devtools/receive": "workspace:*",
     "@devtools/predictions": "workspace:*",
-    "@devtools/intent-wallet-sync": "workspace:*"
+    "@devtools/intent-wallet-sync": "workspace:*",
+    "@devtools/app-toggles": "workspace:*",
+    "@devtools/modular-drawer": "workspace:*",
+    "@devtools/crypto-assets-list": "workspace:*",
+    "@devtools/wallet-features": "workspace:*",
+    "@devtools/contacts": "workspace:*"
   },
   "peerDependencies": {
     "react": ">=19"

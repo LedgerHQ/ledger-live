@@ -24,6 +24,13 @@ jest.mock("../../ModularDrawer", () => ({
   }),
 }));
 
+jest.mock("../hooks/useReceiveRoute", () => ({
+  useReceiveRoute: () => (params: object) => [
+    "ReceiveFunds",
+    { screen: "ReceiveConfirmation", params },
+  ],
+}));
+
 jest.mock("../useReceiveOptionsDrawerController", () => ({
   useReceiveOptionsDrawerController: () => ({
     openDrawer: mockOpenReceiveOptionsDrawer,
@@ -295,6 +302,7 @@ describe("useOpenReceiveDrawer", () => {
           currency: mockEthCryptoCurrency,
           accountId: mockAccount.id,
           hideBackButton: true,
+          source: "test_screen",
         },
       });
     });
@@ -321,6 +329,7 @@ describe("useOpenReceiveDrawer", () => {
           currency: mockEthCryptoCurrency,
           accountId: mockAccount.id,
           hideBackButton: false,
+          source: "test_screen",
         },
       });
     });
@@ -375,7 +384,6 @@ describe("useOpenReceiveDrawer", () => {
         operationsCount: 0,
         operations: [],
         pendingOperations: [],
-        starred: false,
         balanceHistoryCache: {
           HOUR: { latestDate: null, balances: [] },
           DAY: { latestDate: null, balances: [] },
@@ -403,6 +411,7 @@ describe("useOpenReceiveDrawer", () => {
           currency: mockEthCryptoCurrency,
           accountId: mockTokenAccount.parentId,
           hideBackButton: true,
+          source: "test_screen",
         },
       });
     });

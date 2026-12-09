@@ -1,4 +1,3 @@
-import type { CoinConfig } from "@ledgerhq/coin-module-framework/config";
 import getAddressWrapper from "@ledgerhq/ledger-wallet-framework/bridge/getAddressWrapper";
 import {
   getSerializedAddressParameters,
@@ -9,7 +8,7 @@ import {
 } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
 import type { AccountBridge, CurrencyBridge } from "@ledgerhq/types-live";
-import { type IcpCurrencyConfig, nodeUrl } from "../config";
+import type { IcpContext } from "../config";
 import { ICP_DUMMY_ADDRESS } from "../constants";
 import resolver from "../signer";
 import type {
@@ -23,9 +22,9 @@ import type {
 import { buildGetAccountShape, postSync } from "./bridgeHelpers/account";
 import { buildBroadcast } from "./broadcast";
 import { createTransaction } from "./createTransaction";
-import { estimateMaxSpendable } from "./estimateMaxSpendable";
-import { getTransactionStatus } from "./getTransactionStatus";
-import { prepareTransaction } from "./prepareTransaction";
+import { buildEstimateMaxSpendable } from "./estimateMaxSpendable";
+import { buildGetTransactionStatus } from "./getTransactionStatus";
+import { buildPrepareTransaction } from "./prepareTransaction";
 import {
   assignFromAccountRaw,
   assignToAccountRaw,
@@ -37,12 +36,12 @@ import { validateAddress } from "./validateAddress";
 
 function buildCurrencyBridge(
   signerContext: SignerContext<ICPSigner>,
-  resolveHost: () => string,
+  context: IcpContext,
 ): CurrencyBridge {
   const getAddress = resolver(signerContext);
 
   const scanAccounts = makeScanAccounts({
-    getAccountShape: buildGetAccountShape(resolveHost),
+    getAccountShape: buildGetAccountShape(context),
     getAddressFn: getAddressWrapper(getAddress),
   });
 
@@ -53,7 +52,7 @@ function buildCurrencyBridge(
 
 function buildAccountBridge(
   signerContext: SignerContext<ICPSigner>,
-  resolveHost: () => string,
+  context: IcpContext,
 ): AccountBridge<
   Transaction,
   ICPAccount,
@@ -64,23 +63,23 @@ function buildAccountBridge(
   const getAddress = resolver(signerContext);
 
   const receive = makeAccountBridgeReceive(getAddressWrapper(getAddress));
-  const signOperation = buildSignOperation(signerContext);
-  const sync = makeSync({ getAccountShape: buildGetAccountShape(resolveHost), postSync });
+  const signOperation = buildSignOperation(signerContext, context);
+  const sync = makeSync({ getAccountShape: buildGetAccountShape(context), postSync });
 
   return {
-    estimateMaxSpendable,
+    estimateMaxSpendable: buildEstimateMaxSpendable(context),
     createTransaction,
     updateTransaction,
-    getTransactionStatus,
+    getTransactionStatus: buildGetTransactionStatus(context),
     getEstimationRecipient: () => ICP_DUMMY_ADDRESS,
-    prepareTransaction,
+    prepareTransaction: buildPrepareTransaction(context),
     sync,
     receive,
     signOperation,
     signRawOperation: () => {
       throw new Error("signRawOperation is not supported");
     },
-    broadcast: buildBroadcast(resolveHost),
+    broadcast: buildBroadcast(context),
     getSerializedAddressParameters,
     validateAddress,
     assignToAccountRaw,
@@ -90,15 +89,11 @@ function buildAccountBridge(
   };
 }
 
-// The coin config is held per bridge pair, not in a module-level singleton, so two pairs built
-// against different nodes do not leak into each other. Without one, the bridges reach mainnet.
-export function createBridges(
-  signerContext: SignerContext<ICPSigner>,
-  coinConfig?: CoinConfig<IcpCurrencyConfig>,
-) {
-  const resolveHost = () => nodeUrl(coinConfig?.());
+// The context is held per bridge pair, not in a module-level singleton, so two pairs built
+// against different gateways do not leak into each other.
+export function createBridges(signerContext: SignerContext<ICPSigner>, context: IcpContext) {
   return {
-    currencyBridge: buildCurrencyBridge(signerContext, resolveHost),
-    accountBridge: buildAccountBridge(signerContext, resolveHost),
+    currencyBridge: buildCurrencyBridge(signerContext, context),
+    accountBridge: buildAccountBridge(signerContext, context),
   };
 }

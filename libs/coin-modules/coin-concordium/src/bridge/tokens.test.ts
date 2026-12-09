@@ -22,6 +22,7 @@ import type {
   PltModuleState,
   RawOperation,
 } from "../types";
+import { createFixtureContext } from "../test/fixtures";
 
 const CURRENCY_ID = "concordium";
 const ACCOUNT_ID = "js:2:concordium:pubkey:";
@@ -76,13 +77,14 @@ const useStore = (tokens: Record<string, TokenCurrency | undefined>) =>
     findTokenByAddressInCurrency: jest.fn(async (address: string) => tokens[address]),
   });
 
-const resolve = (over: Partial<Parameters<typeof resolveTokenSubAccounts>[0]> = {}) =>
-  resolveTokenSubAccounts({
+const resolve = (over: Partial<Parameters<typeof resolveTokenSubAccounts>[1]> = {}) =>
+  resolveTokenSubAccounts(createFixtureContext(), {
     enableTokens: true,
     currencyId: CURRENCY_ID,
     accountId: ACCOUNT_ID,
     accountTokens: [makeEntry()],
     initialAccount: undefined,
+    calLookupConcurrency: 4,
     ...over,
   });
 
@@ -548,6 +550,7 @@ const makeRawOp = (over: Partial<RawOperation> = {}): RawOperation => ({
   recipient: "recipient-address",
   amount: "3000000",
   fee: "595400",
+  transactionFee: "595400",
   value: "3000000",
   memo: undefined,
   date: new Date("2026-03-02T00:00:00Z"),
@@ -567,6 +570,8 @@ describe("buildParentOperation", () => {
     expect(op.type).toBe("FEES");
     expect(op.value).toEqual(new BigNumber("595400"));
     expect(op.fee).toEqual(new BigNumber("595400"));
+    expect(op.senders).toEqual([makeRawOp().sender]);
+    expect(op.recipients).toEqual([makeRawOp().recipient]);
   });
 
   it("leaves an incoming transfer worth nothing on the CCD account", () => {
@@ -574,6 +579,18 @@ describe("buildParentOperation", () => {
 
     expect(op.type).toBe("NONE");
     expect(op.value).toEqual(new BigNumber(0));
+  });
+
+  it("names the account that sponsored a transfer it received, not the parties of the transfer", () => {
+    const op = buildParentOperation(
+      makeRawOp({ type: "IN", fee: "595400", feesPayer: "sponsor-address" }),
+      ACCOUNT_ID,
+    );
+
+    expect(op.type).toBe("FEES");
+    expect(op.value).toEqual(new BigNumber("595400"));
+    expect(op.senders).toEqual(["sponsor-address"]);
+    expect(op.recipients).toEqual([]);
   });
 
   it("does not raise a FEES row for a fee of zero", () => {

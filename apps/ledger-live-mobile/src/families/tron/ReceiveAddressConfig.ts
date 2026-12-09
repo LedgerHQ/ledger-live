@@ -1,10 +1,12 @@
-import type { Account } from "@ledgerhq/types-live";
 import type { GetReceiveFamilyConfig } from "@features/flow-receive";
 
-const receiveAddressConfig: GetReceiveFamilyConfig<Account> = ({ asset, legacyAccount }) => {
+const receiveAddressConfig: GetReceiveFamilyConfig = ({ asset, accountExistence }) => {
   const receivesNativeAsset = asset.type === "CryptoCurrency";
-  const isInactiveAccount = legacyAccount?.operationsCount === 0;
-  return receivesNativeAsset && isInactiveAccount ? { notices: ["tronInactiveAccount"] } : {};
+  const isInactiveAccount = accountExistence?.used === false;
+  if (!receivesNativeAsset) return {};
+  return isInactiveAccount
+    ? { readsAccountExistence: true, notices: ["tronInactiveAccount"] }
+    : { readsAccountExistence: true };
 };
 
 export default receiveAddressConfig;

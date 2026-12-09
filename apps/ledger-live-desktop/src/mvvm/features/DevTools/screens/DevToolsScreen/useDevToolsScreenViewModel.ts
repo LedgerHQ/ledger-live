@@ -1,8 +1,12 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
-import { accountsSelector } from "~/renderer/reducers/accounts";
-import { counterValueCurrencySelector } from "~/renderer/reducers/settings";
-import { useNavigate } from "react-router";
+import { accountsSelector, flattenAccountsSelector } from "~/renderer/reducers/accounts";
+import {
+  counterValueCurrencySelector,
+  hasDismissedContactsFeatureIntroductionSelector,
+} from "~/renderer/reducers/settings";
+import { setHasDismissedContactsFeatureIntroduction } from "~/renderer/actions/settings";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { getSdk } from "@ledgerhq/ledger-key-ring-protocol/index";
 import {
   setTrustchain,
@@ -20,6 +24,7 @@ import {
   useTrustchainDevToolProps,
   useCloudSyncDevToolProps,
   useAccountBalanceToolProps,
+  useAccountStakingToolProps,
   useAccountOperationToolProps,
   useAccountBalanceHistoryToolProps,
   useAccountPortfolioToolProps,
@@ -29,20 +34,30 @@ import {
   useAppConfigToolProps,
   useAccountNameToolProps,
   useAccountReceiveToolProps,
+  useAccountExistenceToolProps,
+  useAccountGateToolProps,
   useMockAccountsToolProps,
   useAccountDetailToolProps,
   useReceiveToolProps,
   useCoinConfigToolProps,
   usePredictionsToolProps,
+  useModularDrawerToolProps,
+  useCryptoAssetsListToolProps,
+  useWalletFeaturesToolProps,
+  useContactsToolProps,
   type LiveAppStore,
   type PredictionsSetup,
 } from "@devtools/bindings";
 import { usePredictionsSetupHooks } from "@features/flow-predictions";
 import { PREDICTIONS_SETUP_FAILURE_REASONS } from "@features/platform-predictions";
 import type { DevToolsConfig } from "@devtools/shell";
+import { useAccountDiscoveryTool } from "../../AccountDiscovery/useAccountDiscoveryTool";
 import { useDevToolsRelay } from "./useDevToolsRelay";
+import { useReceiveDevToolTrigger } from "./useReceiveDevToolTrigger";
+import { useModularDrawerDevToolTrigger } from "./useModularDrawerDevToolTrigger";
 import { useDeviceOnboardingTool } from "../../DeviceOnboarding/useDeviceOnboardingTool";
 import { useIntentWalletSyncTool } from "../../IntentWalletSync/useIntentWalletSyncTool";
+import { useAppTogglesTool } from "../../AppToggles/useAppTogglesTool";
 import { useAccountDataRecorder } from "../../accountDataRecorder";
 import { getPortfolioServiceUrl } from "~/config/portfolioService";
 import { getStoreValue, setStoreValue } from "~/renderer/store";
@@ -53,8 +68,15 @@ const getLiveConfigValue = (key: string): unknown => LiveConfig.getValueByKey(ke
 const getLiveConfigDefaultValue = (key: string): unknown => LiveConfig.getDefaultValueByKey(key);
 const LIVE_APP_STORE: LiveAppStore = { get: getStoreValue, set: setStoreValue };
 
-export function useDevToolsScreenViewModel(onCloseOverride?: () => void) {
+type DevToolsScreenInput = Readonly<{ onCloseOverride?: () => void; isInOwnWindow: boolean }>;
+
+export function useDevToolsScreenViewModel({
+  onCloseOverride,
+  isInOwnWindow,
+}: DevToolsScreenInput) {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { state: locationState } = useLocation();
   const dispatch = useDispatch();
   const featureFlagsToolProps = useFeatureFlagsToolProps();
   const payCardToolProps = usePayCardToolProps();
@@ -121,6 +143,7 @@ export function useDevToolsScreenViewModel(onCloseOverride?: () => void) {
   const deviceOnboardingProps = useDeviceOnboardingTool();
   const accountDescriptorToolProps = useAccountDescriptorToolProps();
   const accountBalanceToolProps = useAccountBalanceToolProps();
+  const accountStakingToolProps = useAccountStakingToolProps();
   const counterValueCurrency = useSelector(counterValueCurrencySelector);
   const accountOperationToolProps = useAccountOperationToolProps(counterValueCurrency.ticker);
   const accountBalanceHistoryToolProps = useAccountBalanceHistoryToolProps(
@@ -138,16 +161,39 @@ export function useDevToolsScreenViewModel(onCloseOverride?: () => void) {
   const legacyAccounts = useSelector(accountsSelector);
   const accountNameToolProps = useAccountNameToolProps(legacyAccounts);
   const accountReceiveToolProps = useAccountReceiveToolProps();
+  const accountExistenceToolProps = useAccountExistenceToolProps();
+  const accountGateToolProps = useAccountGateToolProps();
   const mockAccountsToolProps = useMockAccountsToolProps(accountDataRecorder);
   const accountDetailToolProps = useAccountDetailToolProps();
-  const receiveToolProps = useReceiveToolProps();
+  const receiveToolProps = useReceiveToolProps(useReceiveDevToolTrigger());
+  const modularDrawerToolProps = useModularDrawerToolProps(
+    "lldModularDrawer",
+    useModularDrawerDevToolTrigger(),
+  );
+  const cryptoAssetsListToolProps = useCryptoAssetsListToolProps();
   const predictionsSetupHooks = usePredictionsSetupHooks();
   const predictionsSetup = useMemo<PredictionsSetup>(
     () => ({ hooks: predictionsSetupHooks, failureReasons: PREDICTIONS_SETUP_FAILURE_REASONS }),
     [predictionsSetupHooks],
   );
+  const walletFeaturesToolProps = useWalletFeaturesToolProps("lwdWallet40");
+  const flatAccounts = useSelector(flattenAccountsSelector);
+  const contactsIntroductionDismissed = useSelector(
+    hasDismissedContactsFeatureIntroductionSelector,
+  );
+  const setContactsIntroductionDismissed = useCallback(
+    (dismissed: boolean) => dispatch(setHasDismissedContactsFeatureIntroduction(dismissed)),
+    [dispatch],
+  );
+  const contactsToolProps = useContactsToolProps("desktop", {
+    accounts: flatAccounts,
+    introductionDismissed: contactsIntroductionDismissed,
+    setIntroductionDismissed: setContactsIntroductionDismissed,
+  });
   const predictionsToolProps = usePredictionsToolProps(LIVE_APP_STORE, predictionsSetup);
   const intentWalletSync = useIntentWalletSyncTool();
+  const appTogglesToolProps = useAppTogglesTool();
+  const accountDiscovery = useAccountDiscoveryTool();
 
   const config: DevToolsConfig = useMemo(
     () => [
@@ -162,17 +208,26 @@ export function useDevToolsScreenViewModel(onCloseOverride?: () => void) {
       { id: "account-data", config: accountDataToolProps },
       { id: "account-source-portfolio", config: accountSourcePortfolioToolProps },
       { id: "account-descriptor", config: accountDescriptorToolProps },
+      { id: "account-discovery", config: accountDiscovery.toolProps },
       { id: "account-balance", config: accountBalanceToolProps },
+      { id: "account-staking", config: accountStakingToolProps },
       { id: "account-operation", config: accountOperationToolProps },
       { id: "account-balance-history", config: accountBalanceHistoryToolProps },
       { id: "account-name", config: accountNameToolProps },
       { id: "account-receive", config: accountReceiveToolProps },
+      { id: "account-existence", config: accountExistenceToolProps },
+      { id: "account-gate", config: accountGateToolProps },
       { id: "account-portfolio", config: accountPortfolioToolProps },
       { id: "mock-accounts", config: mockAccountsToolProps },
       { id: "account-detail", config: accountDetailToolProps },
       { id: "receive", config: receiveToolProps },
+      { id: "modular-drawer", config: modularDrawerToolProps },
+      { id: "crypto-assets-list", config: cryptoAssetsListToolProps },
+      { id: "wallet-features", config: walletFeaturesToolProps },
+      { id: "contacts", config: contactsToolProps },
       { id: "predictions", config: predictionsToolProps },
       { id: "intent-wallet-sync", config: intentWalletSync.toolProps },
+      { id: "app-toggles", config: appTogglesToolProps },
     ],
     [
       featureFlagsToolProps,
@@ -185,6 +240,7 @@ export function useDevToolsScreenViewModel(onCloseOverride?: () => void) {
       deviceOnboardingProps,
       accountDescriptorToolProps,
       accountBalanceToolProps,
+      accountStakingToolProps,
       accountOperationToolProps,
       accountBalanceHistoryToolProps,
       accountPortfolioToolProps,
@@ -192,19 +248,45 @@ export function useDevToolsScreenViewModel(onCloseOverride?: () => void) {
       accountSourcePortfolioToolProps,
       accountNameToolProps,
       accountReceiveToolProps,
+      accountExistenceToolProps,
+      accountGateToolProps,
       mockAccountsToolProps,
       accountDetailToolProps,
       receiveToolProps,
+      modularDrawerToolProps,
+      cryptoAssetsListToolProps,
+      walletFeaturesToolProps,
+      contactsToolProps,
       predictionsToolProps,
       intentWalletSync.toolProps,
+      appTogglesToolProps,
+      accountDiscovery.toolProps,
     ],
   );
 
+  const requestedToolId = isInOwnWindow ? null : searchParams.get("tool");
+  const [initialToolId, setInitialToolId] = useState(
+    () => config.find(tool => tool.id === requestedToolId)?.id,
+  );
+
+  useEffect(() => {
+    if (requestedToolId === null) return;
+    setInitialToolId(config.find(tool => tool.id === requestedToolId)?.id);
+    setSearchParams(
+      params => {
+        params.delete("tool");
+        return params;
+      },
+      { replace: true, state: locationState },
+    );
+  }, [config, requestedToolId, setSearchParams, locationState]);
+
   const navigateBack = useCallback(() => navigate(-1), [navigate]);
-  const onClose = onCloseOverride ?? navigateBack;
+  const onClose = isInOwnWindow ? undefined : (onCloseOverride ?? navigateBack);
 
   return {
     config,
+    initialToolId,
     onClose,
     transport: wire.transport,
     hubUrl: wireState.hubUrl,
@@ -212,5 +294,8 @@ export function useDevToolsScreenViewModel(onCloseOverride?: () => void) {
     role: wireState.role,
     intentWalletSyncRun: intentWalletSync.run,
     onIntentWalletSyncRunCancelled: intentWalletSync.onRunCancelled,
+    accountDiscoveryRun: accountDiscovery.run,
+    onAccountDiscoveryRunCancelled: accountDiscovery.onRunCancelled,
+    onAccountDiscoveryRunFailed: accountDiscovery.onRunFailed,
   };
 }

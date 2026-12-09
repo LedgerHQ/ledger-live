@@ -35,6 +35,7 @@ import PasswordModifyFlowNavigator from "./PasswordModifyFlowNavigator";
 import SwapNavigator from "./SwapNavigator";
 import SwapSubScreensNavigator from "./SwapSubScreensNavigator";
 import PerpsNavigator from "./PerpsNavigator";
+import { ReceiveNavigator } from "LLM/features/Receive/Navigator";
 import GlobalSearchNavigator from "LLM/features/GlobalSearch/Navigator";
 import NotificationCenterNavigator from "./NotificationCenterNavigator";
 import AnalyticsOperations from "~/screens/Analytics/Operations";
@@ -72,6 +73,7 @@ import PerpsSign from "LLM/features/Perps/screens/PerpsSign/PerpsSignScreen";
 import PerpsDeposit from "LLM/features/Perps/screens/PerpsDeposit/PerpsDepositScreen";
 import PerpsWithdraw from "LLM/features/Perps/screens/PerpsWithdraw/PerpsWithdrawScreen";
 import PerpsTransactionSigned from "LLM/features/Perps/screens/PerpsTransactionSigned/PerpsTransactionSignedScreen";
+import PredictionsOrderResult from "LLM/features/Predictions/screens/PredictionsOrderResult/PredictionsOrderResultScreen";
 import NoFundsFlowNavigator from "./NoFundsFlowNavigator";
 import StakeFlowNavigator from "./StakeFlowNavigator";
 import { RecoverPlayer } from "~/screens/Protect/Player";
@@ -330,6 +332,11 @@ export default function BaseNavigator() {
           {...noNanoBuyNanoWallScreenOptions}
         />
         <Stack.Screen
+          name={ScreenName.DeviceOnboardingRecover}
+          component={RecoverPlayer}
+          options={{ headerShown: false, headerStyle: styles.headerNoShadow }}
+        />
+        <Stack.Screen
           name={NavigatorName.SignMessage}
           component={SignMessageNavigator}
           options={{ headerShown: false }}
@@ -377,6 +384,11 @@ export default function BaseNavigator() {
         <Stack.Screen
           name={NavigatorName.Perps}
           component={PerpsNavigator}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={NavigatorName.Receive}
+          component={ReceiveNavigator}
           options={{ headerShown: false }}
         />
         <Stack.Screen
@@ -612,6 +624,14 @@ export default function BaseNavigator() {
           options={{
             headerShown: false,
             contentStyle: { backgroundColor: lumenBaseColor },
+          }}
+        />
+        <Stack.Screen
+          name={ScreenName.PredictionsOrderResult}
+          component={PredictionsOrderResult}
+          options={{
+            headerShown: false,
+            contentStyle: { backgroundColor: lumenTheme.colors.bg.canvasSheet },
           }}
         />
         <Stack.Screen

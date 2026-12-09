@@ -1,108 +1,36 @@
+import {
+  unseededExit,
+  goBack,
+  listeners,
+  setRouteParams,
+  closeFirmwareHandover,
+  useSession,
+  send,
+  device,
+  session,
+  checksModel,
+  checksOf,
+  setupOf,
+  nanoX,
+  skipFirmwareCheckOf,
+  quitOf,
+  seededContext,
+  returningContext,
+  waitingSession,
+  resetFunnelMocks,
+  recorded,
+} from "./funnelTestKit";
 import { act, renderHook } from "@tests/test-renderer";
 import { DeviceModelId } from "@ledgerhq/types-devices";
-import type { KnownDevice } from "@ledgerhq/live-dmk-shared";
-import type { State } from "~/reducers/types";
-import type { DeviceOnboardingSession } from "LLM/features/DeviceOnboarding/hooks/useDeviceOnboarding";
-import type { DeviceOnboardingHost } from "LLM/features/DeviceOnboarding/hooks/DeviceOnboardingProvider";
-import { useDeviceOnboardingSession } from "LLM/features/DeviceOnboarding/hooks/DeviceOnboardingProvider";
+import { type KnownDevice } from "@ledgerhq/live-dmk-shared";
+import { type State } from "~/reducers/types";
+import { type DeviceOnboardingSession } from "LLM/features/DeviceOnboarding/hooks/useDeviceOnboarding";
+import { giveUpAfterPowerOnMs } from "LLM/features/DeviceOnboarding/utils/deviceOff";
 import { useDeviceOnboardingFunnelViewModel } from "./useDeviceOnboardingFunnelViewModel";
-
-const goBack = jest.fn();
-type RemovalEvent = {
-  preventDefault: () => void;
-  data: { action: { type: string } };
-};
-const listeners = new Map<string, (event: RemovalEvent) => void>();
-let mockRouteParams: { pairedDeviceId?: string; wasReadOnlyAtEntry: boolean } = {
-  wasReadOnlyAtEntry: true,
-};
-
-jest.mock("@react-navigation/native", () => ({
-  ...jest.requireActual<typeof import("@react-navigation/native")>("@react-navigation/native"),
-  useNavigation: () => ({
-    goBack,
-    addListener: (event: string, handler: (event: RemovalEvent) => void) => {
-      listeners.set(event, handler);
-      return jest.fn();
-    },
-  }),
-  useRoute: () => ({ params: mockRouteParams }),
-}));
-
-jest.mock("../../hooks/DeviceOnboardingProvider", () => {
-  const recorded = {
-    host: null as DeviceOnboardingHost | null,
-  };
-  return {
-    recorded,
-    useDeviceOnboardingSession: jest.fn(),
-    useDeviceOnboardingHost: (host: DeviceOnboardingHost) => {
-      recorded.host = host;
-    },
-  };
-});
-
-const { recorded } = jest.requireMock("../../hooks/DeviceOnboardingProvider") as {
-  recorded: { host: DeviceOnboardingHost | null };
-};
-jest.mock("../../hooks/useFirmwareUpdateHandover", () => {
-  const actual = jest.requireActual("../../hooks/useFirmwareUpdateHandover");
-  return {
-    ...actual,
-    useFirmwareUpdateHandover: () => ({ close: closeFirmwareHandover }),
-  };
-});
-
-const closeFirmwareHandover = jest.fn();
-const useSession = jest.mocked(useDeviceOnboardingSession);
-const send = jest.fn();
-
-const device = {
-  deviceId: "device-id",
-  deviceName: "Ledger Stax",
-  modelId: DeviceModelId.stax,
-  wired: false,
-};
-
-function session(overrides: Partial<DeviceOnboardingSession> = {}): DeviceOnboardingSession {
-  return {
-    status: "running",
-    device: null,
-    liveDevice: device,
-    state: "checks.firmwareCheck",
-    context: null,
-    snapshot: null,
-    exit: null,
-    sendableEvents: [],
-    error: null,
-    connect: jest.fn(),
-    adopt: jest.fn(),
-    discard: jest.fn(),
-    send,
-    reset: jest.fn(),
-    reconnectAfterUpdate: jest.fn(),
-    abortFirmwareReconnect: jest.fn(),
-    actorRef: { current: null },
-    portsRef: { current: null },
-    ...overrides,
-  };
-}
-
-function checksModel(model: ReturnType<typeof useDeviceOnboardingFunnelViewModel>) {
-  if (model.status !== "checks") throw new Error(model.status);
-  return model;
-}
-
-function checksOf(model: ReturnType<typeof useDeviceOnboardingFunnelViewModel>) {
-  return checksModel(model).checks;
-}
 
 describe("useDeviceOnboardingFunnelViewModel", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    listeners.clear();
-    mockRouteParams = { wasReadOnlyAtEntry: true };
-    recorded.host = null;
+    resetFunnelMocks();
   });
 
   it.each([
@@ -110,7 +38,7 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
     ["the USB device stored without its compatibility prefix", "usb|paired-id", ["paired-id"]],
     ["every known device when the paired one is unknown", "other-id", ["paired-id", "nearby-id"]],
   ])("should connect to %s", (_, pairedDeviceId, expectedIds) => {
-    mockRouteParams = { pairedDeviceId, wasReadOnlyAtEntry: false };
+    setRouteParams({ pairedDeviceId, wasReadOnlyAtEntry: false });
     useSession.mockReturnValue(session());
 
     renderHook(() => useDeviceOnboardingFunnelViewModel(), {
@@ -145,6 +73,206 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
     const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
 
     expect(checksOf(result.current).error).toEqual(error);
+  });
+
+  function snapshotOf(updateAfterSetup: boolean, isGenuine = true) {
+    return {
+      context: {
+        updateAfterSetup,
+        isOnboarded: true,
+        firmware: null,
+        sessionId: "session",
+        genuineVerdict: { sessionId: "session", isGenuine },
+      },
+    } as DeviceOnboardingSession["snapshot"];
+  }
+
+  /** An unseeded Nano set up in this run; without a held-back update, a seeded device. */
+  function heldBackUpdateSession(state: string, updateAfterSetup: boolean) {
+    return session({
+      state,
+      ...(updateAfterSetup ? { liveDevice: nanoX } : {}),
+      context: {
+        checksPaused: false,
+        onboardedOnEntry: !updateAfterSetup,
+        isOnboarded: true,
+      } as DeviceOnboardingSession["context"],
+      snapshot: snapshotOf(updateAfterSetup),
+    });
+  }
+
+  it.each(["postSetupFirmware.firmwareUpdateOffered", "checks.firmwareUpdateOffered"])(
+    "should offer the held-back update as the last setup stage in %s",
+    state => {
+      useSession.mockReturnValue(heldBackUpdateSession(state, true));
+
+      const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
+
+      const setup = setupOf(result.current);
+      expect(setup.stage).toMatchObject({ kind: "osCheck", index: 4, total: 5 });
+      expect(setup.checks?.state).toBe("updating");
+    },
+  );
+
+  it.each(["postSetupFirmware.firmwareCheckFailed", "checks.firmwareCheckFailed"])(
+    "should let the user skip the failed firmware check after setup in %s",
+    state => {
+      send.mockClear();
+      useSession.mockReturnValue(heldBackUpdateSession(state, true));
+
+      const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
+      skipFirmwareCheckOf(result.current)?.();
+
+      expect(send).toHaveBeenCalledWith({ type: "SKIP" });
+    },
+  );
+
+  it.each([
+    ["checks.firmwareCheckFailed", false],
+    ["checks.genuineFailed", true],
+  ])("should not offer to skip in %s when the update after setup is %s", (state, flag) => {
+    useSession.mockReturnValue(heldBackUpdateSession(state, flag));
+
+    const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
+
+    expect(skipFirmwareCheckOf(result.current)).toBeUndefined();
+  });
+
+  function seededDuringSetupSession(updateAfterSetup: boolean, isGenuine = true) {
+    return session({
+      state: "postSetupFirmware.firmwareUpdateOffered",
+      ...(updateAfterSetup ? { liveDevice: nanoX } : {}),
+      context: {
+        checksPaused: false,
+        onboardedOnEntry: false,
+        isOnboarded: true,
+      } as DeviceOnboardingSession["context"],
+      snapshot: snapshotOf(updateAfterSetup, isGenuine),
+    });
+  }
+
+  it("should end the setup from the close button once only the held-back update is left", () => {
+    send.mockClear();
+    useSession.mockReturnValue(seededDuringSetupSession(true));
+
+    const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
+    act(() => quitOf(result.current)?.());
+
+    expect(send).toHaveBeenCalledWith({ type: "QUIT" });
+    expect(result.current.quitConfirmation?.isOpen).not.toBe(true);
+  });
+
+  it("should end the setup from Android back once only the held-back update is left", () => {
+    send.mockClear();
+    useSession.mockReturnValue(seededDuringSetupSession(true));
+    renderHook(() => useDeviceOnboardingFunnelViewModel());
+    const preventDefault = jest.fn();
+
+    listeners.get("beforeRemove")?.({ preventDefault, data: { action: { type: "GO_BACK" } } });
+
+    expect(preventDefault).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith({ type: "QUIT" });
+  });
+
+  it("should still ask before leaving once the new session is not genuine", () => {
+    send.mockClear();
+    useSession.mockReturnValue(seededDuringSetupSession(true, false));
+
+    const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
+    act(() => quitOf(result.current)?.());
+
+    expect(send).not.toHaveBeenCalledWith({ type: "QUIT" });
+    expect(result.current.quitConfirmation?.isOpen).toBe(true);
+  });
+
+  it("should close the update handover from Setup once only the held-back update is left", () => {
+    send.mockClear();
+    closeFirmwareHandover.mockClear();
+    useSession.mockReturnValue({
+      ...seededDuringSetupSession(true),
+      state: "postSetupFirmware.firmwareUpdateDelegated",
+    });
+
+    const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
+    act(() => quitOf(result.current)?.());
+
+    expect(closeFirmwareHandover).toHaveBeenCalledTimes(1);
+    expect(send).not.toHaveBeenCalledWith({ type: "QUIT" });
+  });
+
+  it("should ask to power on over the last setup step, then offer a retry, when the device switches off", () => {
+    const connect = jest.fn();
+    useSession.mockReturnValue(heldBackUpdateSession("postSetupFirmware.firmwareCheck", true));
+    const { result, rerender } = renderHook(() => useDeviceOnboardingFunnelViewModel());
+    useSession.mockReturnValue({
+      ...heldBackUpdateSession("awaitingSession", true),
+      status: "connecting",
+      connect,
+    });
+    rerender(undefined);
+
+    const poweredOff = result.current;
+    if (poweredOff.status !== "setup") throw new Error(poweredOff.status);
+    expect(poweredOff.setup.stage).toMatchObject({ kind: "osCheck", index: 4, total: 5 });
+    expect(connect).toHaveBeenCalledTimes(1);
+    expect(poweredOff.setup.connection).toBeNull();
+    expect(poweredOff.setup.suspendSheets).toBe(true);
+    expect(poweredOff.powerOnSheet).toMatchObject({ deviceModelId: DeviceModelId.nanoX });
+
+    act(() => jest.advanceTimersByTime(giveUpAfterPowerOnMs));
+
+    const gaveUp = result.current;
+    if (gaveUp.status !== "setup") throw new Error(gaveUp.status);
+    expect(gaveUp.powerOnSheet).toBeNull();
+    expect(gaveUp.reconnectSheet?.connection?.state).toBe("failed");
+
+    connect.mockClear();
+    act(() => gaveUp.reconnectSheet?.connection?.retry());
+    expect(connect).toHaveBeenCalledWith("device-id");
+  });
+
+  it("should stop waiting for the updated Nano from Setup's close button without asking", () => {
+    const abortFirmwareReconnect = jest.fn();
+    send.mockClear();
+    useSession.mockReturnValue({
+      ...seededDuringSetupSession(true),
+      state: "postSetupFirmware.firmwareUpdateDelegated",
+    });
+    const { result, rerender } = renderHook(() => useDeviceOnboardingFunnelViewModel());
+    // The update reboots the device: the machine forgets this session's genuine verdict.
+    useSession.mockReturnValue({
+      ...seededDuringSetupSession(true),
+      state: "awaitingSessionAfterFirmwareUpdate",
+      abortFirmwareReconnect,
+      snapshot: {
+        context: {
+          updateAfterSetup: true,
+          isOnboarded: true,
+          firmware: null,
+          sessionId: "session",
+          genuineVerdict: null,
+          returningFromFirmwareUpdate: true,
+        },
+      } as DeviceOnboardingSession["snapshot"],
+    });
+    rerender(undefined);
+
+    expect(setupOf(result.current).stage).toMatchObject({ kind: "osCheck", index: 4 });
+    act(() => quitOf(result.current)?.());
+
+    expect(abortFirmwareReconnect).toHaveBeenCalledTimes(1);
+    expect(result.current.quitConfirmation?.isOpen).not.toBe(true);
+  });
+
+  it("should still ask before leaving an unseeded device without a held-back update", () => {
+    send.mockClear();
+    useSession.mockReturnValue(seededDuringSetupSession(false));
+
+    const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
+    act(() => checksOf(result.current).onQuit?.());
+
+    expect(send).not.toHaveBeenCalledWith({ type: "QUIT" });
+    expect(checksModel(result.current).quitConfirmation?.isOpen).toBe(true);
   });
 
   it.each([
@@ -222,7 +350,7 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
     expect(send).toHaveBeenCalledWith({ type: "QUIT" });
     expect(goBack).not.toHaveBeenCalled();
 
-    recorded.host?.onLeave?.();
+    recorded.host?.onLeave?.("userQuit", unseededExit);
     back();
     expect(preventDefault).toHaveBeenCalledTimes(1);
   });
@@ -242,7 +370,7 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
     expect(send).not.toHaveBeenCalled();
     expect(goBack).not.toHaveBeenCalled();
 
-    recorded.host?.onLeave?.();
+    recorded.host?.onLeave?.("userQuit", unseededExit);
     back();
     expect(preventDefault).toHaveBeenCalledTimes(2);
   });
@@ -258,7 +386,7 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
     back();
     expect(preventDefault).toHaveBeenCalledTimes(2);
 
-    recorded.host?.onLeave?.();
+    recorded.host?.onLeave?.("userQuit", unseededExit);
     back();
     expect(preventDefault).toHaveBeenCalledTimes(2);
   });
@@ -344,867 +472,201 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
     expect(closeFirmwareHandover).not.toHaveBeenCalled();
   });
 
-  it("should close the firmware handover from the waiting screen", () => {
-    useSession.mockReturnValue(session({ state: "checks.firmwareUpdateDelegated" }));
-
-    const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
-    const checks = checksOf(result.current);
-
-    expect(checks.state).toBe("checking");
-    checks.onQuit?.();
-
-    expect(closeFirmwareHandover).toHaveBeenCalledTimes(1);
-    expect(send).not.toHaveBeenCalled();
-  });
-
-  it("should keep the screen under the unlock sheet when the device locks", () => {
-    const firmware = {
-      firmwareVersion: "1.0.0",
-      availableFirmwareVersion: "1.1.0",
-      checksPaused: false,
-    } as DeviceOnboardingSession["context"];
+  it("should keep the checks screen up while returning from an OS update", () => {
     useSession.mockReturnValue(
-      session({ state: "checks.firmwareUpdateOffered", context: firmware }),
+      session({ state: "checks.firmwareUpdateDelegated", context: seededContext() }),
     );
+
     const { result, rerender } = renderHook(() => useDeviceOnboardingFunnelViewModel());
 
-    expect(checksOf(result.current).state).toBe("updating");
-    expect(checksModel(result.current).unlockSheet).toBeNull();
+    expect(checksOf(result.current).state).toBe("checking");
 
-    useSession.mockReturnValue(session({ state: "deviceLocked", context: firmware }));
-    rerender(undefined as never);
+    for (const state of ["awaitingSessionAfterFirmwareUpdate", "readingState", "routing"]) {
+      useSession.mockReturnValue(session({ state, context: returningContext }));
+      rerender(undefined);
+      expect(result.current.status).toBe("checks");
+      expect(checksOf(result.current).state).toBe("checking");
+    }
 
-    const locked = checksModel(result.current);
-    expect(locked.checks.state).toBe("updating");
-    expect(locked.checks.update).toEqual({ current: "1.0.0", available: "1.1.0" });
-    expect(locked.checks.suspendSheets).toBe(true);
-    expect(locked.unlockSheet).toEqual({
-      deviceModelId: DeviceModelId.stax,
-      deviceName: "Ledger Stax",
-    });
-
-    useSession.mockReturnValue(session({ state: "readingState", context: firmware }));
-    rerender(undefined as never);
-
-    const reading = checksModel(result.current);
-    expect(reading.checks.state).toBe("updating");
-    expect(reading.checks.suspendSheets).toBe(true);
-    expect(reading.unlockSheet).toBeNull();
-
-    useSession.mockReturnValue(session({ state: "checks.checksSucceeded", context: firmware }));
-    rerender(undefined as never);
+    useSession.mockReturnValue(
+      session({ state: "checks.checksSucceeded", context: seededContext() }),
+    );
+    rerender(undefined);
 
     expect(checksOf(result.current).state).toBe("succeeded");
-    expect(checksModel(result.current).unlockSheet).toBeNull();
   });
 
-  it("should drop the locked screen when the connection is lost", () => {
-    const firmware = {
-      firmwareVersion: "1.0.0",
-      availableFirmwareVersion: "1.1.0",
-      checksPaused: false,
-    } as DeviceOnboardingSession["context"];
-    useSession.mockReturnValue(
-      session({ state: "checks.firmwareUpdateOffered", context: firmware }),
-    );
+  it("should keep the checks screen up when the device locks and unlocks while returning from an OS update", () => {
+    useSession.mockReturnValue(session({ state: "readingState", context: returningContext }));
+
     const { result, rerender } = renderHook(() => useDeviceOnboardingFunnelViewModel());
 
-    useSession.mockReturnValue(session({ state: "deviceLocked", context: firmware }));
-    rerender(undefined as never);
-    useSession.mockReturnValue(session({ state: "awaitingSession", liveDevice: null }));
-    rerender(undefined as never);
-
-    expect(result.current.status).toBe("failed");
-
-    useSession.mockReturnValue(session({ state: "deviceLocked", context: null }));
-    rerender(undefined as never);
-
-    const locked = checksModel(result.current);
-    expect(locked.checks.state).toBe("synchronizing");
-    expect(locked.checks.update).toBeNull();
-    expect(locked.unlockSheet).toEqual({
-      deviceModelId: DeviceModelId.stax,
-      deviceName: "Ledger Stax",
-    });
+    for (const state of ["deviceLocked", "readingState", "routing"]) {
+      useSession.mockReturnValue(session({ state, context: returningContext }));
+      rerender(undefined);
+      expect(result.current.status).toBe("checks");
+      expect(checksOf(result.current).state).toBe("checking");
+      expect(checksModel(result.current).unlockSheet !== null).toBe(state === "deviceLocked");
+    }
   });
 
-  it("should show the reconnected device when it locks before its session is ready", () => {
-    const firmware = {
-      firmwareVersion: "1.0.0",
-      availableFirmwareVersion: "1.1.0",
-      checksPaused: false,
-    } as DeviceOnboardingSession["context"];
-    useSession.mockReturnValue(
-      session({ state: "checks.firmwareUpdateOffered", context: firmware }),
-    );
+  it("should not close the firmware handover from the checks screen once the device unlocks after an OS update", () => {
+    useSession.mockReturnValue(session({ state: "readingState", context: returningContext }));
+
     const { result, rerender } = renderHook(() => useDeviceOnboardingFunnelViewModel());
 
-    useSession.mockReturnValue(session({ state: "deviceLocked", context: firmware }));
-    rerender(undefined as never);
-    useSession.mockReturnValue(session({ state: "awaitingSession", liveDevice: null }));
-    rerender(undefined as never);
+    for (const state of ["deviceLocked", "readingState", "routing"]) {
+      useSession.mockReturnValue(session({ state, context: returningContext }));
+      rerender(undefined);
+    }
+    act(() => checksOf(result.current).onQuit?.());
 
-    const reconnected = {
-      deviceId: "other-device",
-      deviceName: "Nano X",
-      modelId: DeviceModelId.nanoX,
-      wired: false,
-    };
-    useSession.mockReturnValue(session({ state: "deviceLocked", liveDevice: reconnected }));
-    rerender(undefined as never);
-
-    const locked = checksModel(result.current);
-    expect(locked.checks.device.deviceId).toBe("other-device");
-    expect(locked.checks.state).toBe("synchronizing");
-    expect(locked.unlockSheet).toEqual({
-      deviceModelId: DeviceModelId.nanoX,
-      deviceName: "Nano X",
-    });
+    expect(result.current.quitConfirmation?.isOpen).toBe(true);
+    expect(closeFirmwareHandover).not.toHaveBeenCalled();
   });
 
-  it("should keep the locked screen's close when the device locks during a check", () => {
-    useSession.mockReturnValue(session({ state: "checks.firmwareUpdateDelegated" }));
-    const { result, rerender } = renderHook(() => useDeviceOnboardingFunnelViewModel());
-
-    useSession.mockReturnValue(session({ state: "deviceLocked" }));
-    rerender(undefined as never);
-
-    checksOf(result.current).onQuit?.();
-
-    expect(closeFirmwareHandover).toHaveBeenCalledTimes(1);
-    expect(send).not.toHaveBeenCalled();
-  });
-
-  it("should hide the firmware offer while the device is locked", () => {
+  it("should abort the firmware reconnect from the checks screen", () => {
+    const abortFirmwareReconnect = jest.fn();
     useSession.mockReturnValue(
       session({
-        state: "deviceLocked",
-        context: {
-          firmwareVersion: "1.0.0",
-          availableFirmwareVersion: "1.1.0",
-          checksPaused: false,
-        } as DeviceOnboardingSession["context"],
+        state: "awaitingSessionAfterFirmwareUpdate",
+        context: returningContext,
+        abortFirmwareReconnect,
       }),
     );
 
     const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
-    const checks = checksOf(result.current);
-
-    expect(checks.state).toBe("synchronizing");
-    expect(checks.update).toBeNull();
-    expect(checks.suspendSheets).toBe(true);
-    expect(checksModel(result.current).unlockSheet).toEqual({
-      deviceModelId: DeviceModelId.stax,
-      deviceName: "Ledger Stax",
-    });
-  });
-
-  it("should quit the machine when closing while the device is locked", () => {
-    const reset = jest.fn();
-    useSession.mockReturnValue(session({ state: "deviceLocked", reset }));
-
-    const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
-
     checksOf(result.current).onQuit?.();
 
-    expect(send).toHaveBeenCalledWith({ type: "QUIT" });
-    expect(reset).not.toHaveBeenCalled();
-    expect(goBack).not.toHaveBeenCalled();
+    expect(abortFirmwareReconnect).toHaveBeenCalledTimes(1);
+    expect(closeFirmwareHandover).not.toHaveBeenCalled();
+    expect(result.current.quitConfirmation?.isOpen).toBe(false);
   });
 
-  it("should leave the funnel when closing before the machine has a state", () => {
-    const reset = jest.fn();
+  it("should quit through the confirmation, not abort the reconnect, once a locked device is read again", () => {
+    const abortFirmwareReconnect = jest.fn();
+    useSession.mockReturnValue(waitingSession({ abortFirmwareReconnect }));
+    const { result, rerender } = renderHook(() => useDeviceOnboardingFunnelViewModel());
+
+    for (const state of ["deviceLocked", "readingState"]) {
+      useSession.mockReturnValue(
+        session({ state, context: returningContext, abortFirmwareReconnect }),
+      );
+      rerender(undefined);
+    }
+    act(() => checksOf(result.current).onQuit?.());
     useSession.mockReturnValue(
-      session({ status: "connecting", state: null, liveDevice: null, reset }),
+      session({ state: "routing", context: returningContext, abortFirmwareReconnect }),
     );
+    rerender(undefined);
 
-    const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
-    if (result.current.status !== "connecting") throw new Error(result.current.status);
-
-    result.current.onQuit();
-
-    expect(reset).toHaveBeenCalledTimes(1);
-    expect(goBack).toHaveBeenCalledTimes(1);
-    expect(send).not.toHaveBeenCalled();
+    expect(abortFirmwareReconnect).not.toHaveBeenCalled();
+    expect(result.current.quitConfirmation?.isOpen).toBe(true);
   });
 
-  it("should leave the funnel when Android back happens before the machine starts", () => {
-    const reset = jest.fn();
+  it("should abort the firmware reconnect when back is pressed on the checks screen", () => {
+    const abortFirmwareReconnect = jest.fn();
     useSession.mockReturnValue(
-      session({ status: "connecting", state: null, liveDevice: null, reset }),
+      session({
+        state: "awaitingSessionAfterFirmwareUpdate",
+        context: returningContext,
+        abortFirmwareReconnect,
+      }),
     );
+
     renderHook(() => useDeviceOnboardingFunnelViewModel());
     const preventDefault = jest.fn();
 
-    listeners.get("beforeRemove")?.({ preventDefault, data: { action: { type: "POP" } } });
+    listeners.get("beforeRemove")?.({ preventDefault, data: { action: { type: "GO_BACK" } } });
 
     expect(preventDefault).toHaveBeenCalledTimes(1);
-    expect(reset).toHaveBeenCalledTimes(1);
-    expect(goBack).toHaveBeenCalledTimes(1);
-    expect(send).not.toHaveBeenCalled();
+    expect(abortFirmwareReconnect).toHaveBeenCalledTimes(1);
+    expect(closeFirmwareHandover).not.toHaveBeenCalled();
   });
 
-  it("should let the machine reset the navigation when onboarding completes", () => {
-    useSession.mockReturnValue(session({ state: "checks.firmwareCheck" }));
-    renderHook(() => useDeviceOnboardingFunnelViewModel());
-    const preventDefault = jest.fn();
-
-    listeners.get("beforeRemove")?.({ preventDefault, data: { action: { type: "RESET" } } });
-
-    expect(preventDefault).not.toHaveBeenCalled();
-    expect(send).not.toHaveBeenCalled();
-  });
-
-  it("should offer a way out when the connection fails", () => {
-    const reset = jest.fn();
+  it("should keep the checks and offer to try again when returning from an OS update fails", () => {
     const connect = jest.fn();
     useSession.mockReturnValue(
-      session({ liveDevice: null, state: null, error: "no-known-device", reset, connect }),
+      session({
+        state: "awaitingSessionAfterFirmwareUpdate",
+        error: "Unable to connect to the device",
+        context: returningContext,
+        connect,
+      }),
     );
 
     const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
-    if (result.current.status !== "failed") throw new Error(result.current.status);
+    const model = checksModel(result.current);
 
-    result.current.onRetry();
-    expect(reset).toHaveBeenCalledTimes(1);
+    expect(model.checks.state).toBe("checking");
+    expect(model.powerOnSheet).toBeNull();
+    expect(model.reconnectSheet?.connection?.state).toBe("failed");
+
+    act(() => model.reconnectSheet?.connection?.retry());
+
     expect(connect).toHaveBeenCalledTimes(1);
-
-    result.current.onQuit();
-    expect(goBack).toHaveBeenCalledTimes(1);
   });
 
-  it.each(["checks.firmwareCheck", "checks.firmwareUpdateOffered", "checks.checksSucceeded"])(
-    "should quit from %s by sending QUIT",
-    state => {
+  it("should keep the checks, ask to power on and reconnect when the device switches off right after returning from an OS update", () => {
+    const connect = jest.fn();
+    useSession.mockReturnValue(session({ state: "readingState", context: returningContext }));
+    const { result, rerender } = renderHook(() => useDeviceOnboardingFunnelViewModel());
+
+    for (const error of [null, "connection-error"]) {
       useSession.mockReturnValue(
         session({
-          state,
-          context: {
-            firmwareVersion: "1.0.0",
-            availableFirmwareVersion: "1.1.0",
-            checksPaused: false,
-          } as DeviceOnboardingSession["context"],
+          state: "awaitingSession",
+          status: "connecting",
+          error,
+          connect,
+          context: returningContext,
         }),
       );
+      rerender(undefined);
 
-      const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
-      const checks = checksOf(result.current);
+      const switchedOff = checksModel(result.current);
+      expect(switchedOff.checks.state).toBe("checking");
+      expect(switchedOff.powerOnSheet).not.toBeNull();
+    }
+    expect(connect).toHaveBeenCalledTimes(1);
+    expect(connect).toHaveBeenCalledWith("device-id");
 
-      checks.onQuit?.();
+    act(() => {
+      jest.advanceTimersByTime(2_000);
+    });
 
-      expect(send).toHaveBeenCalledWith({ type: "QUIT" });
-      expect(checks.update).toEqual({ current: "1.0.0", available: "1.1.0" });
-    },
-  );
+    expect(connect).toHaveBeenCalledTimes(2);
+  });
 
-  it("should resume the machine when the lost session is ready again", () => {
+  it("should keep the checks and offer to try again on an error that needs the user when the device switches off after returning from an OS update", () => {
+    const connect = jest.fn();
+    useSession.mockReturnValue(session({ state: "readingState", context: returningContext }));
+    const { result, rerender } = renderHook(() => useDeviceOnboardingFunnelViewModel());
+
     useSession.mockReturnValue(
       session({
         state: "awaitingSession",
-        liveDevice: null,
-        sendableEvents: [
-          { event: { type: "SESSION_READY" } },
-        ] as DeviceOnboardingSession["sendableEvents"],
+        status: "connecting",
+        error: "bluetooth-disabled-promptable",
+        connect,
+        context: returningContext,
       }),
     );
+    rerender(undefined);
+    const model = checksModel(result.current);
 
-    renderHook(() => useDeviceOnboardingFunnelViewModel());
-
-    expect(send).toHaveBeenCalledWith({ type: "SESSION_READY" });
-  });
-
-  it("should resume a paused check with RETRY", () => {
-    useSession.mockReturnValue(
-      session({
-        state: "checks.checksIdle",
-        context: { checksPaused: true } as DeviceOnboardingSession["context"],
-      }),
-    );
-
-    const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
-
-    checksOf(result.current).onStart();
-
-    expect(send).toHaveBeenCalledWith({ type: "RETRY" });
-  });
-
-  it("should close a failed check with CLOSE", () => {
-    useSession.mockReturnValue(
-      session({
-        state: "checks.genuineFailed",
-        context: {
-          genuineFailureKind: "GENUINE_CHECK_REFUSED",
-          checksPaused: false,
-        } as DeviceOnboardingSession["context"],
-      }),
-    );
-
-    const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
-
-    checksOf(result.current).onCloseSheet();
-
-    expect(send).toHaveBeenCalledWith({ type: "CLOSE" });
-  });
-
-  it("should forward each checks action as the event the machine already understands", () => {
-    useSession.mockReturnValue(
-      session({
-        state: "checks.genuineCheck.awaitingApproval",
-        context: {
-          genuineFailureKind: "GENUINE_CHECK_REFUSED",
-          checksPaused: false,
-        } as DeviceOnboardingSession["context"],
-      }),
-    );
-
-    const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
-    const checks = checksOf(result.current);
-
-    checks.onStart();
-    checks.onRetry();
-    checks.onAcceptUpdate();
-    checks.onDeclineUpdate();
-
-    expect(send.mock.calls).toEqual([
-      [{ type: "CONTINUE" }],
-      [{ type: "RETRY" }],
-      [{ type: "USER_ACCEPT" }],
-      [{ type: "USER_DECLINE" }],
-    ]);
-    expect(checks.state).toBe("awaitingAllow");
-    expect(checks.error).toBeNull();
-    expect(recorded.host?.wasReadOnlyAtEntry).toBe(true);
-  });
-
-  it("should keep the success screen up while a seeded device leaves for Ledger Sync", () => {
-    useSession.mockReturnValue(
-      session({
-        state: "syncOffer",
-        status: "exited",
-        context: {
-          onboardedOnEntry: true,
-          checksPaused: false,
-        } as DeviceOnboardingSession["context"],
-      }),
-    );
-
-    const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
-    const checks = checksOf(result.current);
-
-    expect(checks.state).toBe("succeeded");
-    expect(checks.onContinue).toBeUndefined();
-  });
-
-  it("should show synchronizing when an unseeded device leaves for Ledger Sync", () => {
-    useSession.mockReturnValue(
-      session({
-        state: "syncOffer",
-        status: "exited",
-        context: {
-          onboardedOnEntry: false,
-          checksPaused: false,
-        } as DeviceOnboardingSession["context"],
-      }),
-    );
-
-    const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
-
-    expect(checksOf(result.current).state).toBe("synchronizing");
-  });
-
-  it.each([
-    [true, true],
-    [false, false],
-    [undefined, false],
-  ] as const)(
-    "should tell the success screen the firmware is current only when the machine says so (%s)",
-    (firmwareUpToDate, expected) => {
-      useSession.mockReturnValue(
-        session({
-          state: "checks.checksSucceeded",
-          context: { firmwareUpToDate, checksPaused: false } as DeviceOnboardingSession["context"],
-        }),
-      );
-
-      const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
-
-      expect(checksOf(result.current).firmwareUpToDate).toBe(expected);
-    },
-  );
-
-  it("should leave the success screen when the user continues", () => {
-    useSession.mockReturnValue(session({ state: "checks.checksSucceeded" }));
-
-    const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
-
-    checksOf(result.current).onContinue?.();
-
-    expect(send).toHaveBeenCalledWith({ type: "CONTINUE" });
-  });
-
-  it("should withhold continue while the device is still leaving its check screen", () => {
-    useSession.mockReturnValue(session({ state: "checks.leavingEarlyCheckScreen" }));
-
-    const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
-    const checks = checksOf(result.current);
-
-    expect(checks.state).toBe("succeeded");
-    expect(checks.onContinue).toBeUndefined();
-  });
-
-  it("should show the karaoke close when an unseeded device is waiting to start", () => {
-    useSession.mockReturnValue(
-      session({
-        state: "awaitingStart",
-        context: {
-          onboardedOnEntry: false,
-          checksPaused: false,
-        } as DeviceOnboardingSession["context"],
-      }),
-    );
-
-    const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
-    const screen = result.current;
-    if (screen.status !== "unseededIntroKaraoke") throw new Error(screen.status);
-
-    act(() => screen.unseededIntroKaraoke.onClose());
-
-    expect(send).not.toHaveBeenCalled();
-    expect(result.current.quitConfirmation?.isOpen).toBe(true);
-  });
-
-  it("should send one CONTINUE when the karaoke finishes", () => {
-    useSession.mockReturnValue(
-      session({
-        state: "awaitingStart",
-        context: {
-          onboardedOnEntry: false,
-          checksPaused: false,
-        } as DeviceOnboardingSession["context"],
-      }),
-    );
-
-    const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
-    const screen = result.current;
-    if (screen.status !== "unseededIntroKaraoke") throw new Error(screen.status);
-
-    act(() => screen.unseededIntroKaraoke.onFinish());
-
-    expect(send).toHaveBeenCalledTimes(1);
-    expect(send).toHaveBeenCalledWith({ type: "CONTINUE" });
-  });
-
-  it("should keep the intro under the unlock sheet when the device locks", () => {
-    const unseededContext = {
-      onboardedOnEntry: false,
-      checksPaused: false,
-    } as DeviceOnboardingSession["context"];
-    useSession.mockReturnValue(session({ state: "awaitingStart", context: unseededContext }));
-    const { result, rerender } = renderHook(() => useDeviceOnboardingFunnelViewModel());
-
-    useSession.mockReturnValue(session({ state: "deviceLocked", context: unseededContext }));
-    rerender(undefined as never);
-
-    const locked = result.current;
-    if (locked.status !== "unseededIntroKaraoke") throw new Error(locked.status);
-    expect(locked.unseededIntroKaraoke.suspendSheets).toBe(true);
-    expect(locked.unlockSheet).toEqual({
-      deviceModelId: DeviceModelId.stax,
-      deviceName: "Ledger Stax",
-    });
-    act(() => locked.unseededIntroKaraoke.onFinish());
-    expect(send).not.toHaveBeenCalled();
-
-    useSession.mockReturnValue(session({ state: "readingState", context: unseededContext }));
-    rerender(undefined as never);
-
-    expect(result.current.status).toBe("unseededIntroKaraoke");
-
-    useSession.mockReturnValue(session({ state: "awaitingStart", context: unseededContext }));
-    rerender(undefined as never);
-
-    const unlocked = result.current;
-    if (unlocked.status !== "unseededIntroKaraoke") throw new Error(unlocked.status);
-    expect(unlocked.unlockSheet).toBeNull();
-    act(() => unlocked.unseededIntroKaraoke.onFinish());
-    expect(send).toHaveBeenCalledWith({ type: "CONTINUE" });
-  });
-
-  it("should suspend the intro sheets while the quit confirmation is open", () => {
-    useSession.mockReturnValue(
-      session({
-        state: "awaitingStart",
-        context: {
-          onboardedOnEntry: false,
-          checksPaused: false,
-        } as DeviceOnboardingSession["context"],
-      }),
-    );
-    const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
-    const screen = result.current;
-    if (screen.status !== "unseededIntroKaraoke") throw new Error(screen.status);
-    expect(screen.unseededIntroKaraoke.suspendSheets).toBe(false);
-
-    act(() => screen.unseededIntroKaraoke.onClose());
-
-    const confirming = result.current;
-    if (confirming.status !== "unseededIntroKaraoke") throw new Error(confirming.status);
-    expect(confirming.quitConfirmation?.isOpen).toBe(true);
-    expect(confirming.unseededIntroKaraoke.suspendSheets).toBe(true);
-    expect(send).not.toHaveBeenCalled();
-  });
-
-  it("should keep the checks screen when a seeded device is waiting to start", () => {
-    useSession.mockReturnValue(
-      session({
-        state: "awaitingStart",
-        context: {
-          onboardedOnEntry: true,
-          checksPaused: false,
-        } as DeviceOnboardingSession["context"],
-      }),
-    );
-
-    const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
-
-    expect(checksOf(result.current).state).toBe("idle");
-    expect(result.current.quitConfirmation?.isOpen).toBe(false);
-  });
-
-  it("should ask before the header close leaves a seeded device's checks", () => {
-    useSession.mockReturnValue(
-      session({
-        state: "checks.firmwareCheck",
-        context: {
-          onboardedOnEntry: true,
-          checksPaused: false,
-        } as DeviceOnboardingSession["context"],
-      }),
-    );
-    const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
-
-    act(() => checksOf(result.current).onQuit?.());
-
-    expect(send).not.toHaveBeenCalled();
-    expect(result.current.quitConfirmation?.isOpen).toBe(true);
-  });
-
-  it("should ask before Android back leaves a seeded device's checks", () => {
-    useSession.mockReturnValue(
-      session({
-        state: "checks.firmwareCheck",
-        context: {
-          onboardedOnEntry: true,
-          checksPaused: false,
-        } as DeviceOnboardingSession["context"],
-      }),
-    );
-    const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
-    const preventDefault = jest.fn();
+    expect(model.powerOnSheet).toBeNull();
+    expect(model.reconnectSheet?.connection?.state).toBe("failed");
+    expect(connect).toHaveBeenCalledTimes(1);
 
     act(() => {
-      listeners.get("beforeRemove")?.({ preventDefault, data: { action: { type: "GO_BACK" } } });
+      jest.advanceTimersByTime(10_000);
     });
+    expect(connect).toHaveBeenCalledTimes(1);
 
-    expect(preventDefault).toHaveBeenCalledTimes(1);
-    expect(send).not.toHaveBeenCalled();
-    expect(result.current.quitConfirmation?.isOpen).toBe(true);
-  });
+    act(() => model.reconnectSheet?.connection?.retry());
 
-  it("should release the error sheet while Android back asks to leave a seeded device", () => {
-    useSession.mockReturnValue(
-      session({
-        state: "checks.genuineFailed",
-        context: {
-          onboardedOnEntry: true,
-          genuineFailureKind: "GENUINE_CHECK_REFUSED",
-          checksPaused: false,
-        } as DeviceOnboardingSession["context"],
-      }),
-    );
-    const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
-    const preventDefault = jest.fn();
-    expect(checksOf(result.current).suspendSheets).toBeFalsy();
-
-    act(() => {
-      listeners.get("beforeRemove")?.({ preventDefault, data: { action: { type: "GO_BACK" } } });
-    });
-
-    expect(result.current.quitConfirmation?.isOpen).toBe(true);
-    expect(checksOf(result.current).suspendSheets).toBe(true);
-    expect(send).not.toHaveBeenCalled();
-
-    act(() => result.current.quitConfirmation?.onContinue());
-
-    expect(result.current.quitConfirmation?.isOpen).toBe(false);
-    expect(checksOf(result.current).suspendSheets).toBeFalsy();
-    expect(send).not.toHaveBeenCalled();
-  });
-
-  it("should ask before leaving when an unseeded device's not genuine sheet is closed", () => {
-    useSession.mockReturnValue(
-      session({
-        state: "checks.notGenuineSupport",
-        context: {
-          onboardedOnEntry: false,
-          genuineFailureKind: "DEVICE_NOT_GENUINE",
-          checksPaused: false,
-        } as DeviceOnboardingSession["context"],
-      }),
-    );
-    const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
-
-    act(() => checksOf(result.current).onQuit?.());
-
-    expect(send).not.toHaveBeenCalled();
-    expect(result.current.quitConfirmation?.isOpen).toBe(true);
-    expect(checksOf(result.current).suspendSheets).toBe(true);
-  });
-
-  it("should leave without asking once a seeded device's genuine check has a verdict", () => {
-    useSession.mockReturnValue(
-      session({
-        state: "checks.notGenuineSupport",
-        context: {
-          onboardedOnEntry: true,
-          isGenuine: false,
-          verdictMatchesSession: true,
-          genuineFailureKind: "DEVICE_NOT_GENUINE",
-          checksPaused: false,
-        } as DeviceOnboardingSession["context"],
-      }),
-    );
-    const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
-
-    expect(result.current.quitConfirmation).toBeNull();
-
-    act(() => checksOf(result.current).onQuit?.());
-
-    expect(send).toHaveBeenCalledWith({ type: "QUIT" });
-  });
-
-  it("should still ask when a seeded device's verdict belongs to an older session", () => {
-    useSession.mockReturnValue(
-      session({
-        state: "checks.firmwareCheck",
-        context: {
-          onboardedOnEntry: true,
-          isGenuine: true,
-          verdictMatchesSession: false,
-          checksPaused: false,
-        } as DeviceOnboardingSession["context"],
-      }),
-    );
-    const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
-
-    act(() => checksOf(result.current).onQuit?.());
-
-    expect(send).not.toHaveBeenCalled();
-    expect(result.current.quitConfirmation?.isOpen).toBe(true);
-  });
-
-  it("should name the genuine and OS check when a seeded device asks before leaving", () => {
-    useSession.mockReturnValue(
-      session({
-        state: "awaitingStart",
-        context: {
-          onboardedOnEntry: true,
-          currentSetupStep: null,
-          checksPaused: false,
-        } as DeviceOnboardingSession["context"],
-      }),
-    );
-    const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
-
-    expect(result.current.quitConfirmation?.stepName).toBe("Genuine & OS check");
-  });
-
-  it("should drop an open confirmation when a seeded device's genuine check completes", () => {
-    const context = { onboardedOnEntry: true, verdictMatchesSession: null, checksPaused: false };
-    useSession.mockReturnValue(
-      session({
-        state: "checks.genuineCheck",
-        context: context as DeviceOnboardingSession["context"],
-      }),
-    );
-    const { result, rerender } = renderHook(() => useDeviceOnboardingFunnelViewModel());
-    act(() => checksOf(result.current).onQuit?.());
-    expect(result.current.quitConfirmation?.isOpen).toBe(true);
-
-    useSession.mockReturnValue(
-      session({
-        state: "checks.firmwareCheck",
-        context: {
-          ...context,
-          isGenuine: true,
-          verdictMatchesSession: true,
-        } as DeviceOnboardingSession["context"],
-      }),
-    );
-    rerender(undefined as never);
-
-    expect(result.current.quitConfirmation).toBeNull();
-    expect(checksOf(result.current).suspendSheets).toBeFalsy();
-  });
-
-  it("should send one QUIT when a seeded device confirms leaving", () => {
-    useSession.mockReturnValue(
-      session({
-        state: "checks.firmwareCheck",
-        context: {
-          onboardedOnEntry: true,
-          checksPaused: false,
-        } as DeviceOnboardingSession["context"],
-      }),
-    );
-    const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
-
-    act(() => checksOf(result.current).onQuit?.());
-    act(() => {
-      result.current.quitConfirmation?.onLeave();
-      result.current.quitConfirmation?.onLeave();
-    });
-
-    expect(send).toHaveBeenCalledTimes(1);
-    expect(send).toHaveBeenCalledWith({ type: "QUIT" });
-  });
-
-  it("should ask before Android back leaves an unseeded setup", () => {
-    useSession.mockReturnValue(
-      session({
-        state: "checks.firmwareCheck",
-        context: {
-          onboardedOnEntry: false,
-          checksPaused: false,
-        } as DeviceOnboardingSession["context"],
-      }),
-    );
-    const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
-    const preventDefault = jest.fn();
-
-    act(() => {
-      listeners.get("beforeRemove")?.({ preventDefault, data: { action: { type: "GO_BACK" } } });
-    });
-
-    expect(preventDefault).toHaveBeenCalledTimes(1);
-    expect(send).not.toHaveBeenCalled();
-    expect(result.current.quitConfirmation?.isOpen).toBe(true);
-  });
-
-  it("should hide the quit confirmation while an unseeded device is locked", () => {
-    const context = {
-      onboardedOnEntry: false,
-      checksPaused: false,
-    } as DeviceOnboardingSession["context"];
-    useSession.mockReturnValue(session({ state: "checks.firmwareCheck", context }));
-    const { result, rerender } = renderHook(() => useDeviceOnboardingFunnelViewModel());
-    const preventDefault = jest.fn();
-
-    act(() => {
-      listeners.get("beforeRemove")?.({ preventDefault, data: { action: { type: "GO_BACK" } } });
-    });
-    expect(result.current.quitConfirmation?.isOpen).toBe(true);
-
-    useSession.mockReturnValue(session({ state: "deviceLocked", context }));
-    rerender(undefined as never);
-
-    const locked = result.current;
-    if (locked.status !== "checks") throw new Error(locked.status);
-    expect(locked.unlockSheet).toEqual({
-      deviceModelId: DeviceModelId.stax,
-      deviceName: "Ledger Stax",
-    });
-    expect(locked.quitConfirmation?.isOpen).toBe(false);
-    act(() => locked.quitConfirmation?.onContinue());
-    expect(result.current.quitConfirmation?.isOpen).toBe(false);
-    expect(send).not.toHaveBeenCalled();
-
-    useSession.mockReturnValue(session({ state: "readingState", context }));
-    rerender(undefined as never);
-    expect(result.current.quitConfirmation?.isOpen).toBe(false);
-
-    useSession.mockReturnValue(session({ state: "checks.firmwareCheck", context }));
-    rerender(undefined as never);
-    expect(result.current.quitConfirmation?.isOpen).toBe(true);
-  });
-
-  it("should ask before the allow prompt close leaves an unseeded setup", () => {
-    useSession.mockReturnValue(
-      session({
-        state: "checks.genuineCheck.awaitingApproval",
-        context: {
-          onboardedOnEntry: false,
-          checksPaused: false,
-        } as DeviceOnboardingSession["context"],
-      }),
-    );
-    const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
-
-    act(() => checksOf(result.current).onQuit?.());
-
-    expect(send).not.toHaveBeenCalled();
-    expect(result.current.quitConfirmation?.isOpen).toBe(true);
-  });
-
-  it("should close the confirmation without sending anything", () => {
-    useSession.mockReturnValue(
-      session({
-        state: "awaitingStart",
-        context: {
-          onboardedOnEntry: false,
-          checksPaused: false,
-        } as DeviceOnboardingSession["context"],
-      }),
-    );
-    const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
-    const screen = result.current;
-    if (screen.status !== "unseededIntroKaraoke") throw new Error(screen.status);
-
-    act(() => screen.unseededIntroKaraoke.onClose());
-    act(() => result.current.quitConfirmation?.onContinue());
-
-    expect(send).not.toHaveBeenCalled();
-    expect(result.current.quitConfirmation?.isOpen).toBe(false);
-  });
-
-  it("should send one QUIT when an unseeded device leaves without saving", () => {
-    useSession.mockReturnValue(
-      session({
-        state: "awaitingStart",
-        context: {
-          onboardedOnEntry: false,
-          checksPaused: false,
-        } as DeviceOnboardingSession["context"],
-      }),
-    );
-    const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
-    const screen = result.current;
-    if (screen.status !== "unseededIntroKaraoke") throw new Error(screen.status);
-
-    act(() => screen.unseededIntroKaraoke.onClose());
-    act(() => {
-      result.current.quitConfirmation?.onLeave();
-      result.current.quitConfirmation?.onLeave();
-    });
-
-    expect(send).toHaveBeenCalledTimes(1);
-    expect(send).toHaveBeenCalledWith({ type: "QUIT" });
-  });
-
-  it("should keep the success screen when an unseeded device reaches done", () => {
-    useSession.mockReturnValue(
-      session({
-        state: "done",
-        context: {
-          onboardedOnEntry: false,
-          checksPaused: false,
-        } as DeviceOnboardingSession["context"],
-      }),
-    );
-
-    const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
-
-    expect(checksOf(result.current).state).toBe("succeeded");
-    expect(result.current.status).not.toBe("connecting");
+    expect(connect).toHaveBeenCalledTimes(2);
+    expect(connect).toHaveBeenLastCalledWith("device-id");
   });
 });

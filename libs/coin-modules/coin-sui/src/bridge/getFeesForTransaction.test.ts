@@ -1,8 +1,9 @@
 import BigNumber from "bignumber.js";
 import { createFixtureAccount, createFixtureTransaction } from "../types/bridge.fixture";
-import coinConfig from "../config";
-import getEstimatedFees from "./getFeesForTransaction";
-import { FIGMENT_SUI_VALIDATOR_ADDRESS, SUI_DUMMY_ADDRESS } from "../constants";
+import { SUI_DUMMY_ADDRESS } from "../constants";
+import { makeResolvedContext, makeSuiContext } from "../test/context";
+import { DEFAULT_LEDGER_VALIDATOR } from "../tuning";
+import { makeGetFeesForTransaction } from "./getFeesForTransaction";
 
 const estimateFees = jest.fn();
 
@@ -12,12 +13,12 @@ jest.mock("../logic", () => {
   };
 });
 
-describe("getEstimatedFees", () => {
+describe("getFeesForTransaction", () => {
   const transaction = createFixtureTransaction();
+  const getFeesForTransaction = makeGetFeesForTransaction(makeSuiContext());
 
   beforeEach(() => {
     estimateFees.mockClear();
-    coinConfig.setCoinConfig(() => ({}) as never);
   });
 
   it("returns fees estimation by sui sdk", async () => {
@@ -28,16 +29,60 @@ describe("getEstimatedFees", () => {
     estimateFees.mockResolvedValue({ fees, gasBudget });
 
     // WHEN
-    const result = await getEstimatedFees({
+    const result = await getFeesForTransaction({
       account,
       transaction,
     });
 
     // THEN
     expect(estimateFees).toHaveBeenCalledTimes(1);
-    expect(estimateFees.mock.lastCall).not.toBeNull();
+    expect(estimateFees.mock.lastCall[0]).toEqual(makeResolvedContext());
     expect(result.fees.toString()).toEqual(fees.toString());
     expect(result.gasBudget.toString()).toEqual(gasBudget.toString());
+  });
+
+  it("estimates a token transfer above the token balance with the balance", async () => {
+    const tokenAccount = {
+      type: "TokenAccount",
+      id: "hbtc",
+      token: { contractAddress: "0xabc::btc::BTC" },
+      spendableBalance: new BigNumber(100_000),
+    };
+    const account = createFixtureAccount({ subAccounts: [tokenAccount] });
+    estimateFees.mockResolvedValue({ fees: BigInt("850000"), gasBudget: BigInt("3976000") });
+
+    await getFeesForTransaction({
+      account,
+      transaction: createFixtureTransaction({
+        mode: "token.send",
+        subAccountId: "hbtc",
+        amount: new BigNumber(100_001),
+      }),
+    });
+
+    expect(estimateFees.mock.lastCall[1].amount).toBe(100_000n);
+  });
+
+  it("estimates a token transfer within the token balance with its amount", async () => {
+    const tokenAccount = {
+      type: "TokenAccount",
+      id: "hbtc",
+      token: { contractAddress: "0xabc::btc::BTC" },
+      spendableBalance: new BigNumber(100_000),
+    };
+    const account = createFixtureAccount({ subAccounts: [tokenAccount] });
+    estimateFees.mockResolvedValue({ fees: BigInt("850000"), gasBudget: BigInt("3976000") });
+
+    await getFeesForTransaction({
+      account,
+      transaction: createFixtureTransaction({
+        mode: "token.send",
+        subAccountId: "hbtc",
+        amount: new BigNumber(1000),
+      }),
+    });
+
+    expect(estimateFees.mock.lastCall[1].amount).toBe(1000n);
   });
 
   it("forwards stakedSuiId and useAllAmount when mode is undelegate", async () => {
@@ -53,7 +98,7 @@ describe("getEstimatedFees", () => {
     estimateFees.mockResolvedValue({ fees: BigInt("3976000"), gasBudget: BigInt("3976000") });
 
     // WHEN
-    await getEstimatedFees({ account, transaction: undelegateTransaction });
+    await getFeesForTransaction({ account, transaction: undelegateTransaction });
 
     // THEN
     expect(estimateFees).toHaveBeenCalledTimes(1);
@@ -72,7 +117,7 @@ describe("getEstimatedFees", () => {
     estimateFees.mockResolvedValue({ fees: BigInt("3976000"), gasBudget: BigInt("3976000") });
 
     // WHEN
-    await getEstimatedFees({ account, transaction: sendTransaction });
+    await getFeesForTransaction({ account, transaction: sendTransaction });
 
     // THEN
     const args = estimateFees.mock.lastCall[1];
@@ -85,9 +130,9 @@ describe("getEstimatedFees", () => {
   it("estimates a delegation against the real validator, not the placeholder", async () => {
     const account = createFixtureAccount();
     estimateFees.mockResolvedValue({ fees: BigInt("850000"), gasBudget: BigInt("3976000") });
-    const validator = FIGMENT_SUI_VALIDATOR_ADDRESS;
+    const validator = DEFAULT_LEDGER_VALIDATOR;
 
-    await getEstimatedFees({
+    await getFeesForTransaction({
       account,
       transaction: createFixtureTransaction({ mode: "delegate", recipient: validator }),
     });
@@ -99,7 +144,7 @@ describe("getEstimatedFees", () => {
     const account = createFixtureAccount();
     estimateFees.mockResolvedValue({ fees: BigInt("850000"), gasBudget: BigInt("3976000") });
 
-    await getEstimatedFees({
+    await getFeesForTransaction({
       account,
       transaction: createFixtureTransaction({ mode: "delegate", recipient: "" }),
     });
@@ -112,7 +157,7 @@ describe("getEstimatedFees", () => {
     const account = createFixtureAccount();
     estimateFees.mockResolvedValue({ fees: BigInt("850000"), gasBudget: BigInt("3976000") });
 
-    await getEstimatedFees({
+    await getFeesForTransaction({
       account,
       transaction: createFixtureTransaction({ mode: "send" }),
     });

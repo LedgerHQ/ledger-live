@@ -18,19 +18,6 @@ export const getStableTokenRegistryName = (tokenTicker: string): RegistryContrac
 /** Minimum gas for a simple native transfer (EVM standard). */
 export const MIN_GAS_FOR_NATIVE_TRANSFER = 21000;
 
-export const MAX_FEES_THRESHOLD_MULTIPLIER = 4;
-
-/**
- * Fallback gas limit for staking transactions when `eth_estimateGas` reverts.
- *
- * A Celo staking op can legitimately fail gas estimation when a prerequisite
- * step is not yet on-chain (e.g. estimating a `vote` before the CELO is locked,
- * or an `activate` before pending votes exist). This ceiling is deliberately
- * generous — real Celo staking ops settle well under it — so fee estimation
- * still returns a usable value instead of throwing.
- */
-export const CELO_STAKING_FALLBACK_GAS_LIMIT = 1_000_000n;
-
 /**
  * Celo Fee Abstraction — allowlisted fee currencies.
  *
@@ -179,6 +166,9 @@ export const FEE_CURRENCY_BY_ADAPTER: Map<string, (typeof FEE_CURRENCY_OPTIONS)[
 /** Stored in `feeCurrencyAddress` to mark a tx as confirmed-non-CIP-64, so
  *  subsequent syncs can skip the per-hash RPC for already-inspected native ops. */
 export const NATIVE_FEE_CURRENCY_MARKER = "native";
+
+/** GoldToken, the ERC-20 interface of native CELO: its transfers move the native balance. */
+export const CELO_ERC20_ADDRESS = "0x471EcE3750Da237f93B8E339c536989b8978a438";
 
 export const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
 

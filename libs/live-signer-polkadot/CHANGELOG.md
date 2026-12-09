@@ -1,5 +1,61 @@
 # @ledgerhq/live-signer-polkadot
 
+## 0.1.9
+
+### Patch Changes
+
+- Updated dependencies [[`aa325f1`](https://github.com/LedgerHQ/ledger-live/commit/aa325f17b78f1bf7d04f441853a2ecbda6474c74), [`31b12db`](https://github.com/LedgerHQ/ledger-live/commit/31b12dbf30422587700278413d050f16619bd6d4)]:
+  - @ledgerhq/coin-polkadot@9.6.0
+
+## 0.1.9-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`aa325f1`](https://github.com/LedgerHQ/ledger-live/commit/aa325f17b78f1bf7d04f441853a2ecbda6474c74), [`31b12db`](https://github.com/LedgerHQ/ledger-live/commit/31b12dbf30422587700278413d050f16619bd6d4)]:
+  - @ledgerhq/coin-polkadot@9.6.0-next.0
+
+## 0.1.8
+
+### Patch Changes
+
+- Updated dependencies [[`1049173`](https://github.com/LedgerHQ/ledger-live/commit/1049173dd551ad24deb427d55f2aa5dfc8f28f09)]:
+  - @ledgerhq/coin-polkadot@9.5.0
+
+## 0.1.8-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`1049173`](https://github.com/LedgerHQ/ledger-live/commit/1049173dd551ad24deb427d55f2aa5dfc8f28f09)]:
+  - @ledgerhq/coin-polkadot@9.5.0-next.0
+
+## 0.1.7
+
+### Patch Changes
+
+- Updated dependencies [[`347dbb6`](https://github.com/LedgerHQ/ledger-live/commit/347dbb6c160a61827cfe69b7568426399ee56ae0), [`114ab5f`](https://github.com/LedgerHQ/ledger-live/commit/114ab5f12a49550b01305bd131db441c472b230c)]:
+  - @ledgerhq/coin-polkadot@9.4.0
+
+## 0.1.7-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`347dbb6`](https://github.com/LedgerHQ/ledger-live/commit/347dbb6c160a61827cfe69b7568426399ee56ae0), [`114ab5f`](https://github.com/LedgerHQ/ledger-live/commit/114ab5f12a49550b01305bd131db441c472b230c)]:
+  - @ledgerhq/coin-polkadot@9.4.0-next.0
+
+## 0.1.6
+
+### Patch Changes
+
+- Updated dependencies [[`393695d`](https://github.com/LedgerHQ/ledger-live/commit/393695db90c73639ddf7e8d38dc2cf88dad19064)]:
+  - @ledgerhq/coin-polkadot@9.3.0
+
+## 0.1.6-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`393695d`](https://github.com/LedgerHQ/ledger-live/commit/393695db90c73639ddf7e8d38dc2cf88dad19064)]:
+  - @ledgerhq/coin-polkadot@9.3.0-next.0
+
 ## 0.1.5
 
 ### Patch Changes

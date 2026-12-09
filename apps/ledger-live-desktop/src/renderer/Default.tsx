@@ -26,6 +26,8 @@ import Page from "LLD/components/Page";
 import NightlyLayer from "LLD/components/NightlyLayer";
 import { isFullscreenOverlayRoute, isWallet40Page } from "LLD/components/Page/utils";
 import { useIsAccountDetailPage } from "LLD/features/AccountDetail/hooks/useIsAccountDetailPage";
+import { useIsNewSettingsPage } from "LLD/features/Settings/hooks/useIsNewSettingsPage";
+import { useNewSettingsIdentify } from "LLD/features/Settings/hooks/useNewSettingsIdentify";
 import AnalyticsConsole from "~/renderer/components/AnalyticsConsole";
 import ThemeConsole from "~/renderer/components/ThemeConsole";
 import DebugMock from "~/renderer/components/debug/DebugMock";
@@ -59,10 +61,7 @@ import { useDeviceManagementKit } from "@ledgerhq/live-dmk-desktop";
 import { AppAvailability } from "@features/flow-app-availability";
 import { LiftSplashOnAppAvailability } from "LLD/features/AppBlockers/components/LiftSplashOnAppAvailability";
 import { AppVersionBlocker } from "LLD/features/AppBlockers/components/AppVersionBlocker";
-import {
-  setSolanaLdmkEnabled,
-  setSolanaTxcEnabled,
-} from "@ledgerhq/live-common/families/solana/setup";
+import { setSolanaTxcEnabled } from "@ledgerhq/live-common/families/solana/setup";
 import { setCosmosLdmkEnabled } from "@ledgerhq/live-common/families/cosmos/setup";
 import { setPolkadotLdmkEnabled } from "@ledgerhq/live-common/families/polkadot/setup";
 import { setXrpLdmkEnabled } from "@ledgerhq/live-common/families/xrp/setup";
@@ -80,10 +79,11 @@ import {
   BACKGROUND_SIZE,
   preloadBackgrounds,
 } from "LLD/components/Page/backgrounds";
+import { SettingsRoute } from "LLD/features/Settings";
+import { SETTINGS_ROUTE_PATH } from "LLD/features/Settings/routes";
 const PlatformCatalog = lazy(() => import("~/renderer/screens/platform"));
 const PortfolioPage = lazy(() => import("LLD/features/Portfolio/screens/PortfolioPage"));
 const Settings = lazy(() => import("~/renderer/screens/settings"));
-const Accounts = lazy(() => import("~/renderer/screens/accounts"));
 const DevToolsScreen = lazy(() => import("LLD/features/DevTools/screens/DevToolsScreen"));
 const Card = lazy(() => import("~/renderer/screens/card"));
 const Manager = lazy(() => import("~/renderer/screens/manager"));
@@ -213,9 +213,12 @@ function MainAppContent() {
           <Page>
             <Routes>
               <Route path="/" element={withSuspense(PortfolioPage)({})} />
-              <Route path="/settings/*" element={withSuspense(Settings)({})} />
+              <Route
+                path={SETTINGS_ROUTE_PATH}
+                element={<SettingsRoute legacySettings={withSuspense(Settings)({})} />}
+              />
               <Route path="/devtools" element={withSuspense(DevToolsScreen)({})} />
-              <Route path="/accounts" element={withSuspense(Accounts)({})} />
+              <Route path="/accounts" element={<Navigate to="/cryptos" replace />} />
               <Route path="/cryptos" element={withSuspense(CryptoAddresses)({})} />
               <Route path="/assets" element={withSuspense(CryptoAssets)({})} />
               <Route path="/card-new-wallet" element={withSuspense(CardW40)({})} />
@@ -264,7 +267,8 @@ export const MainAppLayout = () => {
   const backgroundImage = getPageBackground(pathname, theme);
 
   const isAccountDetailPage = useIsAccountDetailPage(pathname);
-  const useWallet40Layout = isAccountDetailPage || isWallet40Page(pathname);
+  const isNewSettingsPage = useIsNewSettingsPage(pathname);
+  const useWallet40Layout = isAccountDetailPage || isNewSettingsPage || isWallet40Page(pathname);
 
   useEffect(() => {
     preloadBackgrounds();
@@ -325,7 +329,6 @@ export default function Default() {
   const themeConsoleActive = useEnv("DEBUG_THEME");
   const providerNumber = useEnv("FORCE_PROVIDER");
   const baseSocketUrl = useEnv("BASE_SOCKET_URL");
-  const ldmkSolanaSignerFeatureFlag = useFeature("ldmkSolanaSigner");
   const ldmkSolanaSignerIsTxcActiveFeatureFlag = useFeature("ldmkSolanaSignerIsTxcActive");
   const ldmkCosmosSignerFeatureFlag = useFeature("ldmkCosmosSigner");
   const ldmkPolkadotSignerFeatureFlag = useFeature("ldmkPolkadotSigner");
@@ -337,6 +340,7 @@ export default function Default() {
   const checkAccountsWithFunds = useCheckAccountWithFunds();
 
   useAccountsWithFundsListener(accounts, updateIdentify, checkAccountsWithFunds);
+  useNewSettingsIdentify();
   useTrackFundsReceived();
   useListenToHidDevices();
   useDeeplink();
@@ -348,12 +352,6 @@ export default function Default() {
   useEnforceSupportedLanguage();
   useSuppressQ2TourForNewUsers();
   useSuppressQ3TourForNewUsers();
-
-  useEffect(() => {
-    if (typeof ldmkSolanaSignerFeatureFlag?.enabled === "boolean") {
-      setSolanaLdmkEnabled(ldmkSolanaSignerFeatureFlag?.enabled);
-    }
-  }, [ldmkSolanaSignerFeatureFlag]);
 
   useEffect(() => {
     if (typeof ldmkSolanaSignerIsTxcActiveFeatureFlag?.enabled === "boolean") {
@@ -491,7 +489,7 @@ export default function Default() {
                     ) : (
                       <>
                         <Route
-                          path="/settings/*"
+                          path={SETTINGS_ROUTE_PATH}
                           element={withSuspense(WelcomeScreenSettings)({})}
                         />
                         <Route

@@ -1,0 +1,81 @@
+/**
+ * Utility functions for managing Appium drivers.
+ * Facilitates delayed installation of drivers to reduce initial node_modules setup.
+ */
+import { execFile } from "node:child_process";
+import path from "node:path";
+import { promisify } from "node:util";
+import logger from "@wdio/logger";
+
+export const APPIUM_HOME = path.resolve(".appium");
+export const APPIUM_BIN = path.join(APPIUM_HOME, "node_modules", ".bin", "appium");
+
+const execFileAsync = promisify(execFile);
+
+const appiumDriversLogger = logger("Appium drivers");
+
+const APPIUM_VERSION = "4.0.1";
+
+type PinnedDriver = { name: string; version: string };
+
+const PINNED_DRIVER_BY_PLATFORM: Record<string, PinnedDriver> = {
+  Android: { name: "uiautomator2", version: "10.1.0" },
+  iOS: { name: "xcuitest", version: "13.7.0" },
+};
+
+async function installedDriverVersion(name: string): Promise<string | undefined> {
+  try {
+    const { stdout } = await execFileAsync(
+      APPIUM_BIN,
+      ["driver", "list", "--installed", "--json"],
+      {
+        env: process.env,
+      },
+    );
+    return JSON.parse(stdout)[name]?.version;
+  } catch {
+    return undefined;
+  }
+}
+
+async function installedAppiumVersion(): Promise<string | undefined> {
+  try {
+    const { stdout } = await execFileAsync(APPIUM_BIN, ["--version"], { env: process.env });
+    return stdout.trim();
+  } catch {
+    return undefined;
+  }
+}
+
+export async function ensureAppiumServer(): Promise<void> {
+  if ((await installedAppiumVersion()) === APPIUM_VERSION) return;
+
+  appiumDriversLogger.info(`Installing appium@${APPIUM_VERSION} into ${APPIUM_HOME}`);
+  await execFileAsync(
+    "npm",
+    ["install", "--prefix", APPIUM_HOME, "--save-exact", "--no-audit", `appium@${APPIUM_VERSION}`],
+    { env: process.env },
+  );
+}
+
+export async function ensureAppiumDriverForPlatform(platformName: string): Promise<void> {
+  const driver = PINNED_DRIVER_BY_PLATFORM[platformName];
+  if (!driver) throw new Error(`No Appium driver is pinned for platform "${platformName}"`);
+
+  const currentVersion = await installedDriverVersion(driver.name);
+  if (currentVersion === driver.version) {
+    appiumDriversLogger.info(`Using cached ${driver.name}@${currentVersion} in ${APPIUM_HOME}`);
+    return;
+  }
+
+  // Appium refuses to install a driver that is already present, so a different version is removed first.
+  if (currentVersion !== undefined) {
+    appiumDriversLogger.info(`Removing ${driver.name}@${currentVersion} from ${APPIUM_HOME}`);
+    await execFileAsync(APPIUM_BIN, ["driver", "uninstall", driver.name], { env: process.env });
+  }
+
+  appiumDriversLogger.info(`Installing ${driver.name}@${driver.version} into ${APPIUM_HOME}`);
+  await execFileAsync(APPIUM_BIN, ["driver", "install", `${driver.name}@${driver.version}`], {
+    env: process.env,
+  });
+}

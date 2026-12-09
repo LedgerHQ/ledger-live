@@ -107,13 +107,13 @@ describe("NotificationsPrompt swap flow", () => {
       ...state.notifications,
       permissionStatus: AuthorizationStatus.NOT_DETERMINED,
     },
+    settingsNotifications: {
+      ...state.settingsNotifications,
+      areNotificationsAllowed: true,
+    },
     settings: {
       ...state.settings,
       readOnlyModeEnabled: false,
-      notifications: {
-        ...state.settings.notifications,
-        areNotificationsAllowed: true,
-      },
     },
   }));
 
@@ -135,12 +135,7 @@ describe("NotificationsPrompt swap flow", () => {
 
       // Keep a parent stack entry under the swap flow so the success screen can go back.
       useEffect(() => {
-        navigation.dispatch(
-          CommonActions.navigate({
-            name: NavigatorName.SwapSubScreens,
-            params: swapParams,
-          }),
-        );
+        navigation.dispatch(CommonActions.navigate(NavigatorName.SwapSubScreens, swapParams));
       }, [navigation, swapParams]);
 
       return <View />;

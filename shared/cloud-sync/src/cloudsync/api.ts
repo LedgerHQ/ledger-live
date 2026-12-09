@@ -1,8 +1,6 @@
 import { z } from "zod";
-import WS from "isomorphic-ws";
-import type { WebSocket } from "ws";
 import { Observable } from "rxjs";
-import { JWT, Trustchain } from "../trustchain-types";
+import type { CloudSyncKey, JWT } from "../cloud-sync-types";
 
 const schemaAtomicGetNoData = z.object({ status: z.literal("no-data") });
 const schemaAtomicGetUpToDate = z.object({ status: z.literal("up-to-date") });
@@ -102,11 +100,11 @@ export function getCloudSyncApi(apiBaseURL: string) {
     jwt: JWT,
     datatype: string,
     version: number | undefined,
-    trustchain: Trustchain,
+    key: CloudSyncKey,
   ): Promise<APISyncResponse> {
     const params = new URLSearchParams({
-      path: trustchain.applicationPath,
-      id: trustchain.rootId,
+      path: key.path,
+      id: key.rootId,
     });
     if (version !== undefined) params.set("version", String(version));
     const data = await apiFetch<unknown>(
@@ -121,12 +119,12 @@ export function getCloudSyncApi(apiBaseURL: string) {
     datatype: string,
     version: number,
     payload: string,
-    trustchain: Trustchain,
+    key: CloudSyncKey,
   ): Promise<APISyncUpdateResponse> {
     const params = new URLSearchParams({
       version: String(version),
-      path: trustchain.applicationPath,
-      id: trustchain.rootId,
+      path: key.path,
+      id: key.rootId,
     });
     const data = await apiFetch<unknown>(
       `${apiBaseURL}/atomic/v1/${datatype}?${params.toString()}`,
@@ -142,10 +140,10 @@ export function getCloudSyncApi(apiBaseURL: string) {
     return schemaAtomicPostResponse.parse(data);
   }
 
-  async function deleteData(jwt: JWT, datatype: string, trustchain: Trustchain): Promise<void> {
+  async function deleteData(jwt: JWT, datatype: string, key: CloudSyncKey): Promise<void> {
     const params = new URLSearchParams({
-      path: trustchain.applicationPath,
-      id: trustchain.rootId,
+      path: key.path,
+      id: key.rootId,
     });
     const url = `${apiBaseURL}/atomic/v1/${datatype}?${params.toString()}`;
     const res = await fetch(url, {
@@ -160,7 +158,7 @@ export function getCloudSyncApi(apiBaseURL: string) {
     datatype: string,
   ): Observable<number> {
     const url = `${apiBaseURL.replace(/^http/, "ws")}/atomic/v1/${datatype}/notifications`;
-    const ws: WebSocket = new WS(url);
+    const ws = new WebSocket(url);
     return new Observable(observer => {
       function sendJwt() {
         getFreshJwt()

@@ -68,7 +68,7 @@ const render = (account: TronAccount, discreet = false) =>
   renderHook(() => useTronDelegationsViewModel(account), {
     overrideInitialState: (state: State): State => ({
       ...state,
-      settings: { ...state.settings, discreetMode: discreet },
+      settingsSecurity: { ...state.settingsSecurity, hideBalance: discreet },
     }),
   }).result.current;
 

@@ -31,6 +31,7 @@ const targets = [
   "AccountBalanceHeader",
   "SendRowsCustom",
   "SendRowsFee",
+  "SendBalanceTypeSync",
   "SendSelectRecipient",
   "AccountBalanceSummaryFooter",
   "AccountDetailBalanceSummary",
@@ -40,6 +41,7 @@ const targets = [
   "ReceiveConfirmationPostAlert",
   "ReceiveConfirmationTokenAlert",
   "ReceiveAddressConfig",
+  "ReceiveGateAction",
   "shouldCreateEmptyTokenAccount",
   "ConnectDevice",
   "VerifyAddress",
@@ -50,8 +52,12 @@ const targets = [
   "ExpiryDurationInput",
   "ShouldUseReceiveOptions",
   "PendingTransferProposals",
+  "StakePositionSheet",
   "customAddAccountFlow",
   "customSendFlow",
+  "manageAssetsAction",
+  "isTransferDisabled",
+  "getAssetTagI18nKey",
 ];
 
 async function genTarget(target) {

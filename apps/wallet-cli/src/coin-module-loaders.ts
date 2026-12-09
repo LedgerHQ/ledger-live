@@ -56,14 +56,7 @@ export const walletCliLoaders: CoinModuleLoader[] = [
     family: "solana",
     supportedCoins: ["solana"],
     accountDescriptorType: "address",
-    loadSetup: () =>
-      import("@ledgerhq/live-common/families/solana/setup").then(setup => {
-        // Set on the resolved instance lazily rather than eagerly at startup,
-        // ensuring the flag is set on the exact instance registerCoinModules will use,
-        // without paying the load cost on subprocesses that never run a Solana command.
-        setup.setSolanaLdmkEnabled(true);
-        return setup;
-      }),
+    loadSetup: () => import("@ledgerhq/live-common/families/solana/setup"),
     loadTransaction: () =>
       import("@ledgerhq/live-common/families/solana/transaction").then(m => m.default),
     loadDeviceTxConfig: () =>

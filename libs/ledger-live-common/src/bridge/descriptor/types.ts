@@ -335,7 +335,7 @@ export type FlowEffect = Readonly<{
 }>;
 
 export type SendAmountDescriptor = Readonly<{
-  canSendMax?: boolean;
+  canSendMax?: boolean | ((currency: CryptoOrTokenCurrency) => boolean);
   /**
    * Generic and family agnostic effects executed by the `useFlowEffects` runner
    * while the Amount step is active. Each effect returns a transaction
@@ -456,6 +456,20 @@ export type SendDescriptor = {
    * transparent vs shielded); omitted by every coin with a single balance.
    */
   balanceType?: BalanceTypeConfig;
+  /**
+   * Lets a coin declare that the recipient is another account of the same seed (e.g.
+   * Zcash, whose device shows a transfer between the user's own accounts differently).
+   * Applied on every recipient write, so editing the recipient clears a stale declaration.
+   * Omitted by every coin that has no such notion.
+   */
+  recipientAccount?: {
+    buildPatch: (params: {
+      account: AccountLike;
+      recipient: string | undefined;
+      accounts: readonly AccountLike[];
+      transaction: unknown;
+    }) => TransactionPatch;
+  };
   /**
    * Family-agnostic key/value attributes appended to every send-flow page event,
    * once computable from the transaction (e.g. Zcash's source-pool privacy).

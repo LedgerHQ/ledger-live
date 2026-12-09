@@ -1,5 +1,53 @@
 # ledger-live-mobile-e2e-tests
 
+## 0.49.0
+
+### Minor Changes
+
+- [#25857](https://github.com/LedgerHQ/ledger-live/pull/25857) [`1049f1e`](https://github.com/LedgerHQ/ledger-live/commit/1049f1efc77365cc07463ce1d72cba9e017f2d48) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Rename the `newReceiveFlow` param `excludedFamilies` to `excludedCurrencyIds` and match it against the main account currency id
+
+- [#25818](https://github.com/LedgerHQ/ledger-live/pull/25818) [`08533ed`](https://github.com/LedgerHQ/ledger-live/commit/08533ed3b5f9317112a16555a434b606c926a1f1) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Add a new-receive preset to desktop and mobile E2E runs and keep the legacy receive flow enabled by default.
+
+## 0.49.0-next.0
+
+### Minor Changes
+
+- [#25857](https://github.com/LedgerHQ/ledger-live/pull/25857) [`1049f1e`](https://github.com/LedgerHQ/ledger-live/commit/1049f1efc77365cc07463ce1d72cba9e017f2d48) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Rename the `newReceiveFlow` param `excludedFamilies` to `excludedCurrencyIds` and match it against the main account currency id
+
+- [#25818](https://github.com/LedgerHQ/ledger-live/pull/25818) [`08533ed`](https://github.com/LedgerHQ/ledger-live/commit/08533ed3b5f9317112a16555a434b606c926a1f1) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Add a new-receive preset to desktop and mobile E2E runs and keep the legacy receive flow enabled by default.
+
+## 0.48.0
+
+### Minor Changes
+
+- [#24857](https://github.com/LedgerHQ/ledger-live/pull/24857) [`0c27a22`](https://github.com/LedgerHQ/ledger-live/commit/0c27a2258495561c27bb7f13713f382cb02f29f1) Thanks [@LucasWerey](https://github.com/LucasWerey)! - The account page object opens Receive and Send through the Transfer drawer when the accountDetail flag is on
+
+- [#25014](https://github.com/LedgerHQ/ledger-live/pull/25014) [`f2177fe`](https://github.com/LedgerHQ/ledger-live/commit/f2177fe626a85a3b394c61f355393db346ce5df2) Thanks [@abdurrahman-ledger](https://github.com/abdurrahman-ledger)! - Skip the mobile add-account tests on Nano S for currencies with no Nano S coverage, such as SUI.
+
+## 0.48.0-next.0
+
+### Minor Changes
+
+- [#24857](https://github.com/LedgerHQ/ledger-live/pull/24857) [`0c27a22`](https://github.com/LedgerHQ/ledger-live/commit/0c27a2258495561c27bb7f13713f382cb02f29f1) Thanks [@LucasWerey](https://github.com/LucasWerey)! - The account page object opens Receive and Send through the Transfer drawer when the accountDetail flag is on
+
+- [#25014](https://github.com/LedgerHQ/ledger-live/pull/25014) [`f2177fe`](https://github.com/LedgerHQ/ledger-live/commit/f2177fe626a85a3b394c61f355393db346ce5df2) Thanks [@abdurrahman-ledger](https://github.com/abdurrahman-ledger)! - Skip the mobile add-account tests on Nano S for currencies with no Nano S coverage, such as SUI.
+
+## 0.47.0
+
+### Minor Changes
+
+- [#24805](https://github.com/LedgerHQ/ledger-live/pull/24805) [`67678ff`](https://github.com/LedgerHQ/ledger-live/commit/67678ffe12a079fefc5d65489da11e59267284ad) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Add an `account-detail` feature flag preset to run the e2e on demand with the accountDetail flag on, the account page object follows the flag
+
+- [#24483](https://github.com/LedgerHQ/ledger-live/pull/24483) [`c5b9753`](https://github.com/LedgerHQ/ledger-live/commit/c5b9753c0f384cfe385cf8add602226401da960f) Thanks [@abdurrahman-ledger](https://github.com/abdurrahman-ledger)! - Wait for a Speculinho slot when it is at capacity instead of failing the test, send the origin of each acquire, and release a desktop Speculos that never became ready
+
+## 0.47.0-next.0
+
+### Minor Changes
+
+- [#24805](https://github.com/LedgerHQ/ledger-live/pull/24805) [`67678ff`](https://github.com/LedgerHQ/ledger-live/commit/67678ffe12a079fefc5d65489da11e59267284ad) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Add an `account-detail` feature flag preset to run the e2e on demand with the accountDetail flag on, the account page object follows the flag
+
+- [#24483](https://github.com/LedgerHQ/ledger-live/pull/24483) [`c5b9753`](https://github.com/LedgerHQ/ledger-live/commit/c5b9753c0f384cfe385cf8add602226401da960f) Thanks [@abdurrahman-ledger](https://github.com/abdurrahman-ledger)! - Wait for a Speculinho slot when it is at capacity instead of failing the test, send the origin of each acquire, and release a desktop Speculos that never became ready
+
 ## 0.46.0
 
 ### Minor Changes
@@ -387,259 +435,5 @@
   Visibility thresholds and timeouts are unchanged. Detox's `scrollTo("top")` is not
   usable here: the list's pull-to-refresh control means the action never reports a top
   edge and force-breaks its loop.
-
-## 0.38.0
-
-### Minor Changes
-
-- [#21206](https://github.com/LedgerHQ/ledger-live/pull/21206) [`750bdd4`](https://github.com/LedgerHQ/ledger-live/commit/750bdd4bbaaf7a1c591c8a8f21479f6c64fc9c95) Thanks [@RobinVncnt](https://github.com/RobinVncnt)! - Add mobile E2E for the post-onboarding hub mock flow (LIVE-31323).
-
-- [#21332](https://github.com/LedgerHQ/ledger-live/pull/21332) [`08201e0`](https://github.com/LedgerHQ/ledger-live/commit/08201e0c9e14ed5436972d544bffc7484fad3703) Thanks [@dilaouid](https://github.com/dilaouid)! - feat(send): open the MAD for the new send flow on LWM
-
-- [#21312](https://github.com/LedgerHQ/ledger-live/pull/21312) [`a6db426`](https://github.com/LedgerHQ/ledger-live/commit/a6db4268cedf2523669ba946a683e1680ea4033e) Thanks [@jeportie](https://github.com/jeportie)! - Wait for the transfer bottom sheet to settle before tapping it (QAA-1522)
-
-  `tapById` does not wait, and `openReceiveDrawer` tapped the sheet's receive button
-  immediately after asking the sheet to open. `toBeVisible()` is satisfied at 75%,
-  which a bottom sheet meets while still sliding, so on Android CI the tap landed
-  either on a moving view — Espresso refusing the action with `target view does not
-match one or more of the following constraints` — or before the button had
-  mounted at all. 3/5 nightlies, still failing in the latest.
-
-  Each of the three sheet taps now waits for the sheet's own container
-  (`transfer-drawer`) at 100% visibility, per
-  [Wait for a sheet's own content anchor at 100% visibility](docs/e2e-mobile-conventions.md#a-sheet-wait-must-use-that-sheets-content-anchor-at-100-visibility)
-  and [Fix the wait](docs/e2e-mobile-conventions.md#a-failing-wait-must-be-fixed):
-  anchor on the state that proves the sheet is at rest rather than adding a
-  retry or lengthening a timeout.
-
-- [#21328](https://github.com/LedgerHQ/ledger-live/pull/21328) [`e9bdc14`](https://github.com/LedgerHQ/ledger-live/commit/e9bdc141bf251f0b94cdf58024386f1842adb7c7) Thanks [@jeportie](https://github.com/jeportie)! - Wait for the portfolio balance to resolve before reading it (QAA-1523)
-
-  `expectTotalBalanceCounterValue` read `portfolio-balance-amount` with no prior
-  wait. The balance section renders a skeleton in place of that element until the
-  counter values resolve, so straight after a counter-value change the element does
-  not exist. `getLabelOfElement` wraps its read in `retryUntilTimeout`, which
-  retries on throw — so it polled a missing element for 60s and failed with
-  `❌ [retryUntilTimeout] Timed out after 60000ms`, naming neither the element nor
-  the reason. 3/5 nightlies on Android.
-
-  The assertion now waits for `portfolio-balance-normal`, which the section carries
-  only once the balance is available, before reading the amount. That puts the
-  budget on the step that is actually slow and separates "the balance never
-  resolved" from "it resolved in the wrong currency".
-
-- [#21313](https://github.com/LedgerHQ/ledger-live/pull/21313) [`42f8610`](https://github.com/LedgerHQ/ledger-live/commit/42f86106adef416c279d7306508d1e454311d565) Thanks [@jeportie](https://github.com/jeportie)! - Wait for the portfolio quick-action row to settle before tapping it (QAA-1524)
-
-  `tapById` does not wait, so the quick-action taps were issued as soon as the
-  portfolio rendered. The row mounts after the portfolio's own data resolves, so on
-  Android CI the tap could land before it existed — `No views in hierarchy found
-matching ... quick-action-buy ... VISIBLE`, 3/5 nightlies.
-
-  Each press now waits for the row's own container at 100% visibility, which proves
-  the row is mounted and laid out. Anchoring the wait rather than lengthening a
-  timeout or adding a retry, per
-  [Wait for a sheet's own content anchor at 100% visibility](docs/e2e-mobile-conventions.md#a-sheet-wait-must-use-that-sheets-content-anchor-at-100-visibility)
-  and [Fix the wait](docs/e2e-mobile-conventions.md#a-failing-wait-must-be-fixed).
-
-- [#21412](https://github.com/LedgerHQ/ledger-live/pull/21412) [`3acaa6d`](https://github.com/LedgerHQ/ledger-live/commit/3acaa6d3038d086d0011100c8695724726bfa029) Thanks [@jeportie](https://github.com/jeportie)! - Make `CommonPage.successViewDetails()` fail on the app's error modal instead of waiting out its full
-  60s budget on a success screen that can no longer appear. The step is shared by every mobile
-  send/delegate/stake spec, and it waited on `validate-success-screen` with a bare `toBeVisible`. When
-  the signing job fails, the flow renders `GenericErrorView` in place of the success screen, so the
-  wait could only ever time out — and reported "success screen never appears", which hid the real
-  error and mis-attributed QAA-1540 for four nightlies.
-
-  The wait now passes `errorElementId: generic-error-modal`, the fail-fast option `waitForElement`
-  already offers and that `swap.page.ts` already uses, so the failure is raised within ~1s of the
-  error modal appearing and names it.
-
-  This does not make the underlying NEAR/Stax delegate failure less frequent — see QAA-1540 for the
-  30s `GeneralDmkError` it exposes.
-
-- [#21449](https://github.com/LedgerHQ/ledger-live/pull/21449) [`b08a530`](https://github.com/LedgerHQ/ledger-live/commit/b08a5308ccad03cdfc95a8f18230a2bc13f80a55) Thanks [@jeportie](https://github.com/jeportie)! - Trim the portfolio page object comments to one line each
-
-  The two settle helpers carried four comment blocks, 15 lines, restating the root
-  cause already recorded in the QAA-1522 and QAA-1524 pull requests. Long comments
-  go stale and the analysis is easier to correct where people look for it.
-
-  The two container id fields lose their comments entirely — the field names already
-  say they are containers. Each settle helper keeps one line, holding only the fact a
-  future reader needs to not remove the wait, plus its ticket reference.
-
-## 0.38.0-next.0
-
-### Minor Changes
-
-- [#21206](https://github.com/LedgerHQ/ledger-live/pull/21206) [`750bdd4`](https://github.com/LedgerHQ/ledger-live/commit/750bdd4bbaaf7a1c591c8a8f21479f6c64fc9c95) Thanks [@RobinVncnt](https://github.com/RobinVncnt)! - Add mobile E2E for the post-onboarding hub mock flow (LIVE-31323).
-
-- [#21332](https://github.com/LedgerHQ/ledger-live/pull/21332) [`08201e0`](https://github.com/LedgerHQ/ledger-live/commit/08201e0c9e14ed5436972d544bffc7484fad3703) Thanks [@dilaouid](https://github.com/dilaouid)! - feat(send): open the MAD for the new send flow on LWM
-
-- [#21312](https://github.com/LedgerHQ/ledger-live/pull/21312) [`a6db426`](https://github.com/LedgerHQ/ledger-live/commit/a6db4268cedf2523669ba946a683e1680ea4033e) Thanks [@jeportie](https://github.com/jeportie)! - Wait for the transfer bottom sheet to settle before tapping it (QAA-1522)
-
-  `tapById` does not wait, and `openReceiveDrawer` tapped the sheet's receive button
-  immediately after asking the sheet to open. `toBeVisible()` is satisfied at 75%,
-  which a bottom sheet meets while still sliding, so on Android CI the tap landed
-  either on a moving view — Espresso refusing the action with `target view does not
-match one or more of the following constraints` — or before the button had
-  mounted at all. 3/5 nightlies, still failing in the latest.
-
-  Each of the three sheet taps now waits for the sheet's own container
-  (`transfer-drawer`) at 100% visibility, per
-  [Wait for a sheet's own content anchor at 100% visibility](docs/e2e-mobile-conventions.md#a-sheet-wait-must-use-that-sheets-content-anchor-at-100-visibility)
-  and [Fix the wait](docs/e2e-mobile-conventions.md#a-failing-wait-must-be-fixed):
-  anchor on the state that proves the sheet is at rest rather than adding a
-  retry or lengthening a timeout.
-
-- [#21328](https://github.com/LedgerHQ/ledger-live/pull/21328) [`e9bdc14`](https://github.com/LedgerHQ/ledger-live/commit/e9bdc141bf251f0b94cdf58024386f1842adb7c7) Thanks [@jeportie](https://github.com/jeportie)! - Wait for the portfolio balance to resolve before reading it (QAA-1523)
-
-  `expectTotalBalanceCounterValue` read `portfolio-balance-amount` with no prior
-  wait. The balance section renders a skeleton in place of that element until the
-  counter values resolve, so straight after a counter-value change the element does
-  not exist. `getLabelOfElement` wraps its read in `retryUntilTimeout`, which
-  retries on throw — so it polled a missing element for 60s and failed with
-  `❌ [retryUntilTimeout] Timed out after 60000ms`, naming neither the element nor
-  the reason. 3/5 nightlies on Android.
-
-  The assertion now waits for `portfolio-balance-normal`, which the section carries
-  only once the balance is available, before reading the amount. That puts the
-  budget on the step that is actually slow and separates "the balance never
-  resolved" from "it resolved in the wrong currency".
-
-- [#21313](https://github.com/LedgerHQ/ledger-live/pull/21313) [`42f8610`](https://github.com/LedgerHQ/ledger-live/commit/42f86106adef416c279d7306508d1e454311d565) Thanks [@jeportie](https://github.com/jeportie)! - Wait for the portfolio quick-action row to settle before tapping it (QAA-1524)
-
-  `tapById` does not wait, so the quick-action taps were issued as soon as the
-  portfolio rendered. The row mounts after the portfolio's own data resolves, so on
-  Android CI the tap could land before it existed — `No views in hierarchy found
-matching ... quick-action-buy ... VISIBLE`, 3/5 nightlies.
-
-  Each press now waits for the row's own container at 100% visibility, which proves
-  the row is mounted and laid out. Anchoring the wait rather than lengthening a
-  timeout or adding a retry, per
-  [Wait for a sheet's own content anchor at 100% visibility](docs/e2e-mobile-conventions.md#a-sheet-wait-must-use-that-sheets-content-anchor-at-100-visibility)
-  and [Fix the wait](docs/e2e-mobile-conventions.md#a-failing-wait-must-be-fixed).
-
-- [#21412](https://github.com/LedgerHQ/ledger-live/pull/21412) [`3acaa6d`](https://github.com/LedgerHQ/ledger-live/commit/3acaa6d3038d086d0011100c8695724726bfa029) Thanks [@jeportie](https://github.com/jeportie)! - Make `CommonPage.successViewDetails()` fail on the app's error modal instead of waiting out its full
-  60s budget on a success screen that can no longer appear. The step is shared by every mobile
-  send/delegate/stake spec, and it waited on `validate-success-screen` with a bare `toBeVisible`. When
-  the signing job fails, the flow renders `GenericErrorView` in place of the success screen, so the
-  wait could only ever time out — and reported "success screen never appears", which hid the real
-  error and mis-attributed QAA-1540 for four nightlies.
-
-  The wait now passes `errorElementId: generic-error-modal`, the fail-fast option `waitForElement`
-  already offers and that `swap.page.ts` already uses, so the failure is raised within ~1s of the
-  error modal appearing and names it.
-
-  This does not make the underlying NEAR/Stax delegate failure less frequent — see QAA-1540 for the
-  30s `GeneralDmkError` it exposes.
-
-- [#21449](https://github.com/LedgerHQ/ledger-live/pull/21449) [`b08a530`](https://github.com/LedgerHQ/ledger-live/commit/b08a5308ccad03cdfc95a8f18230a2bc13f80a55) Thanks [@jeportie](https://github.com/jeportie)! - Trim the portfolio page object comments to one line each
-
-  The two settle helpers carried four comment blocks, 15 lines, restating the root
-  cause already recorded in the QAA-1522 and QAA-1524 pull requests. Long comments
-  go stale and the analysis is easier to correct where people look for it.
-
-  The two container id fields lose their comments entirely — the field names already
-  say they are containers. Each settle helper keeps one line, holding only the fact a
-  future reader needs to not remove the wait, plus its ticket reference.
-
-## 0.37.0
-
-### Minor Changes
-
-- [#21331](https://github.com/LedgerHQ/ledger-live/pull/21331) [`7e9416b`](https://github.com/LedgerHQ/ledger-live/commit/7e9416b629ae3cf4cf6da97b5a50e1197a2a101c) Thanks [@VicAlbr](https://github.com/VicAlbr)! - Remove dead code from the e2e test suites: page-object methods and locators with no callers are deleted, members used only inside their own class are made `private`, and symbols exported but only referenced in their own file lose the `export`. Two empty page classes left behind by the sweep (`portfolioEmptyState.page.ts`, `transferMenu.drawer.ts`) are removed along with their `Application` wiring.
-
-  Also fixes `e2e/mobile/scripts/typecheck.js`, which passed the raw `tsconfig.json` to `parseJsonConfigFileContent` and so never resolved the `extends` chain. It reported 466 phantom errors on a clean tree, which hid real ones — including the `app.<page>.<method>()` calls that break at runtime with `TypeError: ... is not a function` when a page-object method is deleted while a caller in `e2e/mobile/models/` remains. It now uses `getParsedCommandLineOfConfigFile` and reports clean.
-
-- [#20931](https://github.com/LedgerHQ/ledger-live/pull/20931) [`75711a2`](https://github.com/LedgerHQ/ledger-live/commit/75711a26b6a6e23a8ee1e9e34e3e574a08f76a95) Thanks [@VicAlbr](https://github.com/VicAlbr)! - Split the Ledger Wallet Mobile Ledger Sync E2E test into five suites, one per Xray ticket, each
-  booting the app already a member of a freshly created trustchain and destroying it afterwards. The
-  mobile suite now shares the Ledger Sync CLI layer from `live-e2e-shared` instead of keeping a
-  near-verbatim copy, and a `TrustchainPage` asserts trustchain contents through the CLI. On the app
-  side this adds a Detox-only `importTrustchain` bridge message so a test can pre-seed the trustchain,
-  and testIDs on the `TinyCard` CTA and the manage-instances row so the synchronized instances list is
-  reachable from tests — the card's testID sat on a non-touchable container, so taps on it did nothing.
-
-  Also fixes `addAccountAtIndex`, which cleared the selection whenever exactly one account was
-  discovered: it tapped "deselect all" only for multiple accounts but tapped the account row
-  unconditionally, and a lone account arrives already selected, so Confirm was disabled and account
-  discovery timed out.
-
-## 0.37.0-next.0
-
-### Minor Changes
-
-- [#21331](https://github.com/LedgerHQ/ledger-live/pull/21331) [`7e9416b`](https://github.com/LedgerHQ/ledger-live/commit/7e9416b629ae3cf4cf6da97b5a50e1197a2a101c) Thanks [@VicAlbr](https://github.com/VicAlbr)! - Remove dead code from the e2e test suites: page-object methods and locators with no callers are deleted, members used only inside their own class are made `private`, and symbols exported but only referenced in their own file lose the `export`. Two empty page classes left behind by the sweep (`portfolioEmptyState.page.ts`, `transferMenu.drawer.ts`) are removed along with their `Application` wiring.
-
-  Also fixes `e2e/mobile/scripts/typecheck.js`, which passed the raw `tsconfig.json` to `parseJsonConfigFileContent` and so never resolved the `extends` chain. It reported 466 phantom errors on a clean tree, which hid real ones — including the `app.<page>.<method>()` calls that break at runtime with `TypeError: ... is not a function` when a page-object method is deleted while a caller in `e2e/mobile/models/` remains. It now uses `getParsedCommandLineOfConfigFile` and reports clean.
-
-- [#20931](https://github.com/LedgerHQ/ledger-live/pull/20931) [`75711a2`](https://github.com/LedgerHQ/ledger-live/commit/75711a26b6a6e23a8ee1e9e34e3e574a08f76a95) Thanks [@VicAlbr](https://github.com/VicAlbr)! - Split the Ledger Wallet Mobile Ledger Sync E2E test into five suites, one per Xray ticket, each
-  booting the app already a member of a freshly created trustchain and destroying it afterwards. The
-  mobile suite now shares the Ledger Sync CLI layer from `live-e2e-shared` instead of keeping a
-  near-verbatim copy, and a `TrustchainPage` asserts trustchain contents through the CLI. On the app
-  side this adds a Detox-only `importTrustchain` bridge message so a test can pre-seed the trustchain,
-  and testIDs on the `TinyCard` CTA and the manage-instances row so the synchronized instances list is
-  reachable from tests — the card's testID sat on a non-touchable container, so taps on it did nothing.
-
-  Also fixes `addAccountAtIndex`, which cleared the selection whenever exactly one account was
-  discovered: it tapped "deselect all" only for multiple accounts but tapped the account row
-  unconditionally, and a lone account arrives already selected, so Confirm was disabled and account
-  discovery timed out.
-
-## 0.36.0
-
-### Minor Changes
-
-- [#20991](https://github.com/LedgerHQ/ledger-live/pull/20991) [`3bea41d`](https://github.com/LedgerHQ/ledger-live/commit/3bea41dcb6a5ef8d26547be31dee94bc42448e46) Thanks [@jeportie](https://github.com/jeportie)! - Assert the mobile Buy/Sell handoff instead of the partner's checkout page, matching what
-  `e2e/desktop` already does. The app records the `WebPTXPlayer` handoff URL in a
-  `Config.DETOX`-guarded store and exposes it over the e2e bridge as `getPtxHandoff`, so the
-  specs verify the provider and query parameters without ever loading Transak's or MoonPay's
-  site — removing a dependency on a third party's uptime, and the ~70s per test spent waiting
-  on it. Parsing lives in `libs/live-e2e-shared/src/buySellHandoff.ts` and handles the
-  double-encoded URL that made `new URL()` throw, plus provider aliases such as Mercuryo's
-  `mrcr`. Also fixes the sell flow asserting a minimum amount the flow never types, since it
-  taps the 75% button, and makes the "Buy and sell query parameters" test actually assert
-  query parameters.
-
-- [#20964](https://github.com/LedgerHQ/ledger-live/pull/20964) [`183706d`](https://github.com/LedgerHQ/ledger-live/commit/183706d1664336ef9798e3bebc06551803fe00bd) Thanks [@tonykhaov](https://github.com/tonykhaov)! - Disable the large-screen upsell modal in E2E defaults so "Spot scams before signing" cannot cover Wallet 4.0 navigation.
-
-- [#20992](https://github.com/LedgerHQ/ledger-live/pull/20992) [`4fc5ef0`](https://github.com/LedgerHQ/ledger-live/commit/4fc5ef09554a541cbf6a497f227df4373bb06470) Thanks [@jeportie](https://github.com/jeportie)! - Record `fetch` traffic in the e2e network log alongside axios, so RTK Query — and therefore
-  every CAL token lookup — is no longer invisible in CI artifacts, and attach a per-host
-  summary with peak concurrency so a fan-out is legible without reading several hundred
-  entries. Query strings, fragments and any `user:pass@` userinfo are stripped before a URL is
-  recorded, and no bodies or headers are captured.
-
-- [#20959](https://github.com/LedgerHQ/ledger-live/pull/20959) [`6bbb468`](https://github.com/LedgerHQ/ledger-live/commit/6bbb4682ec313ea2d4b8fba2261a05e84386ba7d) Thanks [@VicAlbr](https://github.com/VicAlbr)! - Add the Borrow cold-start E2E test to the Ledger Wallet Mobile suite (B2CQA-6062): the portfolio
-  entry point opens the Borrow live app and shows the "Introducing Crypto Loan" modal. Broadcasts
-  nothing and runs on an isolated seed, so it needs no device and is safe to run in parallel.
-  Verified on Android and iOS. The portfolio entry point taps the card that was scrolled into view
-  rather than the CTA nested inside it — both share the same `onPress`, but only the card is
-  guaranteed on screen after the scroll.
-
-## 0.36.0-next.0
-
-### Minor Changes
-
-- [#20991](https://github.com/LedgerHQ/ledger-live/pull/20991) [`3bea41d`](https://github.com/LedgerHQ/ledger-live/commit/3bea41dcb6a5ef8d26547be31dee94bc42448e46) Thanks [@jeportie](https://github.com/jeportie)! - Assert the mobile Buy/Sell handoff instead of the partner's checkout page, matching what
-  `e2e/desktop` already does. The app records the `WebPTXPlayer` handoff URL in a
-  `Config.DETOX`-guarded store and exposes it over the e2e bridge as `getPtxHandoff`, so the
-  specs verify the provider and query parameters without ever loading Transak's or MoonPay's
-  site — removing a dependency on a third party's uptime, and the ~70s per test spent waiting
-  on it. Parsing lives in `libs/live-e2e-shared/src/buySellHandoff.ts` and handles the
-  double-encoded URL that made `new URL()` throw, plus provider aliases such as Mercuryo's
-  `mrcr`. Also fixes the sell flow asserting a minimum amount the flow never types, since it
-  taps the 75% button, and makes the "Buy and sell query parameters" test actually assert
-  query parameters.
-
-- [#20964](https://github.com/LedgerHQ/ledger-live/pull/20964) [`183706d`](https://github.com/LedgerHQ/ledger-live/commit/183706d1664336ef9798e3bebc06551803fe00bd) Thanks [@tonykhaov](https://github.com/tonykhaov)! - Disable the large-screen upsell modal in E2E defaults so "Spot scams before signing" cannot cover Wallet 4.0 navigation.
-
-- [#20992](https://github.com/LedgerHQ/ledger-live/pull/20992) [`4fc5ef0`](https://github.com/LedgerHQ/ledger-live/commit/4fc5ef09554a541cbf6a497f227df4373bb06470) Thanks [@jeportie](https://github.com/jeportie)! - Record `fetch` traffic in the e2e network log alongside axios, so RTK Query — and therefore
-  every CAL token lookup — is no longer invisible in CI artifacts, and attach a per-host
-  summary with peak concurrency so a fan-out is legible without reading several hundred
-  entries. Query strings, fragments and any `user:pass@` userinfo are stripped before a URL is
-  recorded, and no bodies or headers are captured.
-
-- [#20959](https://github.com/LedgerHQ/ledger-live/pull/20959) [`6bbb468`](https://github.com/LedgerHQ/ledger-live/commit/6bbb4682ec313ea2d4b8fba2261a05e84386ba7d) Thanks [@VicAlbr](https://github.com/VicAlbr)! - Add the Borrow cold-start E2E test to the Ledger Wallet Mobile suite (B2CQA-6062): the portfolio
-  entry point opens the Borrow live app and shows the "Introducing Crypto Loan" modal. Broadcasts
-  nothing and runs on an isolated seed, so it needs no device and is safe to run in parallel.
-  Verified on Android and iOS. The portfolio entry point taps the card that was scrolled into view
-  rather than the CTA nested inside it — both share the same `onPress`, but only the card is
-  guaranteed on screen after the scroll.
 
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

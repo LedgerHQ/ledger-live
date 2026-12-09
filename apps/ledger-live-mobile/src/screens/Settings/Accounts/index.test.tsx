@@ -7,11 +7,7 @@ import {
   TokenCurrencySchema,
   type TokenCurrency,
 } from "@domain/entity-currency-token";
-import { ScreenName } from "~/const";
-import { SettingsNavigatorStackParamList } from "~/components/RootNavigator/types/SettingsNavigator";
-import { StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
 
-const mockNavigate = jest.fn();
 const mockFindTokenById = jest.fn();
 
 jest.mock("@ledgerhq/ledger-wallet-framework/cryptoAssetsStore", () => ({
@@ -72,34 +68,16 @@ const mockPolygonUsdcToken: TokenCurrency = {
   ],
 };
 
-const mockNavigation = {
-  navigate: mockNavigate,
-} as unknown as StackNavigatorProps<
-  SettingsNavigatorStackParamList,
-  ScreenName.AccountsSettings
->["navigation"];
-
-const mockRoute = {
-  key: "AccountsSettings",
-  name: ScreenName.AccountsSettings,
-} as unknown as StackNavigatorProps<
-  SettingsNavigatorStackParamList,
-  ScreenName.AccountsSettings
->["route"];
-
 describe("AccountsSettings - BlacklistedTokens", () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
   it("renders empty list when there are no blacklisted tokens", () => {
-    render(<AccountsSettings navigation={mockNavigation} route={mockRoute} />, {
+    render(<AccountsSettings />, {
       overrideInitialState: state => ({
         ...state,
-        settings: {
-          ...state.settings,
-          blacklistedTokenIds: [],
-        },
+        settingsAssetManagement: { ...state.settingsAssetManagement, blacklistedTokenIds: [] },
         accounts: {
           ...state.accounts,
           active: [],
@@ -114,11 +92,11 @@ describe("AccountsSettings - BlacklistedTokens", () => {
   it("loads and displays blacklisted tokens", async () => {
     mockFindTokenById.mockResolvedValue(mockUsdtToken);
 
-    render(<AccountsSettings navigation={mockNavigation} route={mockRoute} />, {
+    render(<AccountsSettings />, {
       overrideInitialState: state => ({
         ...state,
-        settings: {
-          ...state.settings,
+        settingsAssetManagement: {
+          ...state.settingsAssetManagement,
           blacklistedTokenIds: ["ethereum/erc20/usdt"],
         },
         accounts: {
@@ -146,11 +124,11 @@ describe("AccountsSettings - BlacklistedTokens", () => {
       return null;
     });
 
-    render(<AccountsSettings navigation={mockNavigation} route={mockRoute} />, {
+    render(<AccountsSettings />, {
       overrideInitialState: state => ({
         ...state,
-        settings: {
-          ...state.settings,
+        settingsAssetManagement: {
+          ...state.settingsAssetManagement,
           blacklistedTokenIds: ["ethereum/erc20/usdt", "ethereum/erc20/usdc", "polygon/erc20/usdc"],
         },
         accounts: {
@@ -179,11 +157,11 @@ describe("AccountsSettings - BlacklistedTokens", () => {
   it("dispatches showToken action when pressing remove button", async () => {
     mockFindTokenById.mockResolvedValue(mockUsdtToken);
 
-    render(<AccountsSettings navigation={mockNavigation} route={mockRoute} />, {
+    render(<AccountsSettings />, {
       overrideInitialState: state => ({
         ...state,
-        settings: {
-          ...state.settings,
+        settingsAssetManagement: {
+          ...state.settingsAssetManagement,
           blacklistedTokenIds: ["ethereum/erc20/usdt"],
         },
         accounts: {
@@ -210,11 +188,11 @@ describe("AccountsSettings - BlacklistedTokens", () => {
     });
     const consoleErrorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
 
-    render(<AccountsSettings navigation={mockNavigation} route={mockRoute} />, {
+    render(<AccountsSettings />, {
       overrideInitialState: state => ({
         ...state,
-        settings: {
-          ...state.settings,
+        settingsAssetManagement: {
+          ...state.settingsAssetManagement,
           blacklistedTokenIds: ["ethereum/erc20/invalid"],
         },
         accounts: {
@@ -240,11 +218,11 @@ describe("AccountsSettings - BlacklistedTokens", () => {
       return null; // Return null for other tokens
     });
 
-    render(<AccountsSettings navigation={mockNavigation} route={mockRoute} />, {
+    render(<AccountsSettings />, {
       overrideInitialState: state => ({
         ...state,
-        settings: {
-          ...state.settings,
+        settingsAssetManagement: {
+          ...state.settingsAssetManagement,
           blacklistedTokenIds: ["ethereum/erc20/usdt", "ethereum/erc20/invalid"],
         },
         accounts: {

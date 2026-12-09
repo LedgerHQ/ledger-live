@@ -5,14 +5,15 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Box, Button, NavBar, NavBarBackButton, Text } from "@ledgerhq/lumen-ui-rnative";
 import { ChecksScreen } from "LLM/features/DeviceOnboarding/screens/Checks";
 import { UnseededIntroKaraokeScreen } from "LLM/features/DeviceOnboarding/screens/UnseededIntroKaraoke";
-import { SyncOfferScreen } from "LLM/features/DeviceOnboarding/screens/SyncOffer";
+import { UnseededSuccessScreen } from "@features/flow-device-onboarding/native";
+import { SyncOfferScreen } from "LLM/features/DeviceOnboarding/screens/SyncOffer/SyncOfferScreen";
 import { RecoverKaraokePreview } from "./RecoverKaraokePreview";
-import type { SyncOfferScreenProps } from "LLM/features/DeviceOnboarding/screens/SyncOffer/useSyncOfferScreenViewModel";
+import type { ChecksScreenProps } from "LLM/features/DeviceOnboarding/screens/Checks";
 import type {
-  ChecksScreenProps,
   ChecksScreenState,
   GenuineErrorKind,
-} from "LLM/features/DeviceOnboarding/types";
+  SyncOfferScreenProps,
+} from "@features/flow-device-onboarding";
 
 const checkPreviews: readonly ChecksScreenState[] = [
   "synchronizing",
@@ -25,7 +26,7 @@ const checkPreviews: readonly ChecksScreenState[] = [
 
 const syncPreviews = ["offer"] as const;
 
-const karaokePreviews = ["unseededIntro", "recoverCopy1", "recoverCopy2"] as const;
+const karaokePreviews = ["unseededIntro", "unseededOutro", "recoverCopy1", "recoverCopy2"] as const;
 
 const errorPreviews: readonly GenuineErrorKind[] = [
   "declined",
@@ -73,6 +74,10 @@ export function DeviceOnboardingDebugView({
     );
   }
 
+  if (isScreenOpen && preview === "unseededOutro") {
+    return <UnseededOutroPreview onClose={onClosePreview} />;
+  }
+
   if (isScreenOpen && preview === "recoverCopy1") {
     return <RecoverKaraokePreview variant="copy1" onClose={onClosePreview} />;
   }
@@ -81,14 +86,14 @@ export function DeviceOnboardingDebugView({
     return <RecoverKaraokePreview variant="copy2" onClose={onClosePreview} />;
   }
 
+  if (isScreenOpen && preview === "offer") {
+    return <SyncOfferScreen {...syncOfferProps} />;
+  }
+
   if (isScreenOpen) {
     return (
       <SafeAreaView style={styles.screen}>
-        {preview === "offer" ? (
-          <SyncOfferScreen {...syncOfferProps} />
-        ) : (
-          <ChecksScreen {...screenProps} />
-        )}
+        <ChecksScreen {...screenProps} />
       </SafeAreaView>
     );
   }
@@ -126,6 +131,10 @@ export function DeviceOnboardingDebugView({
       </Box>
     </SafeAreaView>
   );
+}
+
+function UnseededOutroPreview({ onClose }: Readonly<{ onClose: () => void }>) {
+  return <UnseededSuccessScreen onDone={onClose} />;
 }
 
 function PreviewGroup({

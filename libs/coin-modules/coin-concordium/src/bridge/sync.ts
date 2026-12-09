@@ -2,8 +2,7 @@ import BigNumber from "bignumber.js";
 import { encodeAccountId, getSyncHash } from "@ledgerhq/ledger-wallet-framework/account/index";
 import { type GetAccountShape, mergeOps } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import type { Operation } from "@ledgerhq/types-live";
-import { log } from "@ledgerhq/logs";
-import coinConfig from "../config";
+import { nonNegativeInt, positiveInt, boolean } from "../tuning";
 import {
   getAccountBalance,
   getAccountsByPublicKey,
@@ -13,12 +12,14 @@ import { listOperations } from "../logic/history/listOperations";
 import { paginateOperations } from "../logic/history/paginate";
 import type {
   ConcordiumAccount,
+  ConcordiumContext,
   ConcordiumResources,
   PltAccountToken,
   RawOperation,
 } from "../types";
-import { attachSubOperations } from "./operations";
+import { attachSubOperations, splitPaidFee } from "./operations";
 import { mapRawOperationToBridgeOperation } from "./serialization";
+import { HISTORY_VERSION, REFETCH_SYNC_HASH, TOKENS_OFF_SYNC_HASH } from "./syncHash";
 import {
   applyTokensToResources,
   buildParentOperation,
@@ -57,28 +58,30 @@ const valueToBigNumber = (value?: string | number): BigNumber => {
  * sub-accounts on a single bad response.
  */
 export async function getBalance(
-  currencyId: string,
+  context: ConcordiumContext,
   address: string,
 ): Promise<{
   balance: BigNumber;
   spendableBalance: BigNumber;
   accountTokens: PltAccountToken[] | undefined;
 }> {
-  const config = coinConfig.getCoinConfig(currencyId);
   const { finalizedBalance: { accountAmount, accountAtDisposal, accountTokens } = {} } =
-    await getAccountBalance(config, currencyId, address).catch(error => {
-      log("concordium-sync", `Error fetching balance for account with address ${address}`, {
-        error,
-      });
+    await getAccountBalance(context, address).catch(error => {
+      context.logger(
+        "concordium-sync",
+        `Error fetching balance for account with address ${address}`,
+        {
+          error,
+        },
+      );
       return { finalizedBalance: undefined };
     });
 
   const balance = valueToBigNumber(accountAmount);
-  const minReserve = config.minReserve;
 
   let spendableBalance = accountAtDisposal
     ? valueToBigNumber(accountAtDisposal)
-    : balance.minus(minReserve);
+    : balance.minus(nonNegativeInt("minReserve", (await context.config()).minReserve));
   spendableBalance = spendableBalance.isNegative() ? new BigNumber(0) : spendableBalance;
 
   // Normalised rather than passed through, so the declared type holds.
@@ -88,22 +91,6 @@ export async function getBalance(
     accountTokens: Array.isArray(accountTokens) ? accountTokens : undefined,
   };
 }
-
-/** The proxy's documented ceiling; anything larger is silently clamped to it. */
-const PAGE_SIZE = 1000;
-
-const TOKENS_OFF_SYNC_HASH = "tokens=off";
-
-/**
- * Stored by a sync that fetched PLT transfers it could not attribute, so the
- * next one mismatches and re-reads from height zero.
- *
- * It stays set for as long as the cause lasts. The causes are transient by
- * construction — a balance response without its token list, a CAL that will not
- * answer — so the re-read repeats while the fault does and stops when it lifts.
- * Anything permanent is kept out of this marker at the `tokens.ts` end.
- */
-const REFETCH_SYNC_HASH = "refetch-pending";
 
 /**
  * Names the assumptions the stored history was built under. Both flag states
@@ -115,6 +102,7 @@ const REFETCH_SYNC_HASH = "refetch-pending";
  * invalidating on an outage.
  */
 async function computeSyncHash(
+  context: ConcordiumContext,
   currencyId: string,
   enableTokens: boolean,
   blacklistedTokenIds: string[] | undefined,
@@ -123,9 +111,11 @@ async function computeSyncHash(
   if (!enableTokens) return TOKENS_OFF_SYNC_HASH;
 
   try {
-    return `${await getSyncHash(currencyId, blacklistedTokenIds)}:tokens=on`;
+    return `${await getSyncHash(currencyId, blacklistedTokenIds)}:tokens=on:${HISTORY_VERSION}`;
   } catch (error) {
-    log("concordium-sync", "Could not read the CAL sync hash, keeping the stored one", { error });
+    context.logger("concordium-sync", "Could not read the CAL sync hash, keeping the stored one", {
+      error,
+    });
     return previous ?? TOKENS_OFF_SYNC_HASH;
   }
 }
@@ -142,7 +132,7 @@ async function computeSyncHash(
  * their fee; `syncHash` covers the flag, so turning it on re-reads from zero.
  */
 export async function syncOperations(
-  currencyId: string,
+  context: ConcordiumContext,
   address: string,
   accountId: string,
   oldOperations: Operation[],
@@ -154,14 +144,15 @@ export async function syncOperations(
   const fromScratch = refetchAll || lastBlockHeight === 0;
   const minHeight = fromScratch ? 0 : lastBlockHeight + 1;
 
-  const config = coinConfig.getCoinConfig(currencyId);
+  const config = await context.config();
+  const limit = positiveInt("gateway.maxTxQuery", config.gateway?.maxTxQuery);
   const items = await paginateOperations(cursor =>
-    listOperations(
-      config,
-      address,
-      { minHeight, limit: PAGE_SIZE, order: "desc", ...(cursor ? { cursor } : {}) },
-      currencyId,
-    ),
+    listOperations(context, address, {
+      minHeight,
+      limit,
+      order: "desc",
+      ...(cursor ? { cursor } : {}),
+    }),
   );
 
   const nativeItems: RawOperation[] = [];
@@ -176,136 +167,148 @@ export async function syncOperations(
   }
 
   const newOperations = [
-    ...nativeItems.map(op => mapRawOperationToBridgeOperation(op, accountId)),
+    ...nativeItems.flatMap(splitPaidFee).map(op => mapRawOperationToBridgeOperation(op, accountId)),
     ...pltOperations.map(op => buildParentOperation(op, accountId)),
   ];
 
   // Keeping the old copies would resurrect operations this parser no longer
-  // produces, and `sameOp` ignores `hasFailed`, so a stale one would win.
+  // produces: an id embeds the type, so a retyped row does not replace its old copy.
   return { operations: mergeOps(fromScratch ? [] : oldOperations, newOperations), pltOperations };
 }
 
-export const getAccountShape: GetAccountShape<ConcordiumAccount> = async (info, syncConfig) => {
-  const { currency, derivationMode, derivationPath, index, initialAccount, rest = {} } = info;
+/** Takes a context pinned to the config resolved once for this sync, shared with `postSync`. */
+export const makeGetAccountShape =
+  (context: ConcordiumContext): GetAccountShape<ConcordiumAccount> =>
+  async (info, syncConfig) => {
+    const { currency, derivationMode, derivationPath, index, initialAccount, rest = {} } = info;
 
-  const publicKey = rest.publicKey || initialAccount?.concordiumResources?.publicKey;
+    const publicKey = rest.publicKey || initialAccount?.concordiumResources?.publicKey;
 
-  const accountId = encodeAccountId({
-    type: "js",
-    version: "2",
-    currencyId: currency.id,
-    xpubOrAddress: publicKey,
-    derivationMode,
-  });
+    const accountId = encodeAccountId({
+      type: "js",
+      version: "2",
+      currencyId: currency.id,
+      xpubOrAddress: publicKey,
+      derivationMode,
+    });
 
-  const config = coinConfig.getCoinConfig(currency.id);
+    const config = await context.config();
+    const enableTokens = boolean("enableTokens", config.enableTokens);
 
-  try {
-    const accountsResponse = await getAccountsByPublicKey(config, currency.id, publicKey);
+    try {
+      const accountsResponse = await getAccountsByPublicKey(context, publicKey);
 
-    if (!accountsResponse?.length) {
-      // An account that does not exist on chain holds no tokens, so this is
-      // authoritative: clear rather than preserve.
-      //
-      // Its operations are not: nothing removes a transaction from the chain, so
-      // an empty list here is a fault rather than news, and `shouldMergeOps` is
-      // off, meaning whatever this returns is what the account keeps.
-      const storedOperations = initialAccount?.operations ?? [];
+      if (!accountsResponse?.length) {
+        // An account that does not exist on chain holds no tokens, so this is
+        // authoritative: clear rather than preserve.
+        //
+        // Its operations are not: nothing removes a transaction from the chain, so
+        // an empty list here is a fault rather than news, and `shouldMergeOps` is
+        // off, meaning whatever this returns is what the account keeps.
+        const storedOperations = initialAccount?.operations ?? [];
+
+        return {
+          balance: new BigNumber(0),
+          blockHeight: 0,
+          subAccounts: [],
+          concordiumResources: applyTokensToResources(
+            fillConcordiumResources(initialAccount?.concordiumResources, {
+              publicKey,
+              isOnboarded: false,
+            }),
+            { kind: "cleared" },
+          ),
+          derivationMode,
+          derivationPath,
+          id: accountId,
+          index,
+          operations: storedOperations,
+          operationsCount: storedOperations.length,
+          spendableBalance: new BigNumber(0),
+          used: false,
+          xpub: publicKey,
+        };
+      }
+
+      const account = accountsResponse[0];
+
+      const syncHash = await computeSyncHash(
+        context,
+        currency.id,
+        enableTokens,
+        syncConfig?.blacklistedTokenIds,
+        initialAccount?.syncHash,
+      );
+
+      const refetchAll = initialAccount !== undefined && initialAccount.syncHash !== syncHash;
+
+      const [
+        { balance, spendableBalance, accountTokens },
+        { operations, pltOperations },
+        blockHeight,
+      ] = await Promise.all([
+        getBalance(context, account.address),
+        syncOperations(context, account.address, accountId, initialAccount?.operations ?? [], {
+          enableTokens,
+          refetchAll,
+        }),
+        getConsensusInfo(context)
+          .then(consensus => consensus.lastFinalizedBlockHeight)
+          .catch(() => 0),
+      ]);
+
+      const resolvedTokens = await resolveTokenSubAccounts(context, {
+        enableTokens,
+        calLookupConcurrency: config.tokens?.calLookupConcurrency,
+        currencyId: currency.id,
+        accountId,
+        accountTokens,
+        initialAccount,
+        pltOperations,
+        refetchAll,
+        ...(syncConfig?.blacklistedTokenIds
+          ? { blacklistedTokenIds: syncConfig.blacklistedTokenIds }
+          : {}),
+      });
+
+      const unattributed =
+        resolvedTokens.kind !== "cleared" && resolvedTokens.unattributedOperations === true;
+
+      const subAccounts = effectiveSubAccounts(resolvedTokens, initialAccount?.subAccounts);
 
       return {
-        balance: new BigNumber(0),
-        blockHeight: 0,
-        subAccounts: [],
+        balance,
+        blockHeight,
+        ...subAccountsPatch(resolvedTokens),
         concordiumResources: applyTokensToResources(
           fillConcordiumResources(initialAccount?.concordiumResources, {
+            isOnboarded: true,
             publicKey,
-            isOnboarded: false,
           }),
-          { kind: "cleared" },
+          resolvedTokens,
         ),
+        freshAddress: account.address,
+        seedIdentifier: publicKey,
         derivationMode,
         derivationPath,
         id: accountId,
         index,
-        operations: storedOperations,
-        operationsCount: storedOperations.length,
-        spendableBalance: new BigNumber(0),
-        used: false,
+        operations: attachSubOperations(operations, subAccounts),
+        operationsCount: operations.length,
+        spendableBalance,
+        syncHash: unattributed ? REFETCH_SYNC_HASH : syncHash,
+        used: true,
         xpub: publicKey,
       };
+    } catch (error) {
+      context.logger(
+        "concordium-sync",
+        `Error fetching account shape for public key ${publicKey}`,
+        {
+          error,
+        },
+      );
+
+      throw error;
     }
-
-    const account = accountsResponse[0];
-
-    const syncHash = await computeSyncHash(
-      currency.id,
-      config.enableTokens,
-      syncConfig?.blacklistedTokenIds,
-      initialAccount?.syncHash,
-    );
-
-    const refetchAll = initialAccount !== undefined && initialAccount.syncHash !== syncHash;
-
-    const [
-      { balance, spendableBalance, accountTokens },
-      { operations, pltOperations },
-      blockHeight,
-    ] = await Promise.all([
-      getBalance(currency.id, account.address),
-      syncOperations(currency.id, account.address, accountId, initialAccount?.operations ?? [], {
-        enableTokens: config.enableTokens,
-        refetchAll,
-      }),
-      getConsensusInfo(config, currency.id)
-        .then(info => info.lastFinalizedBlockHeight)
-        .catch(() => 0),
-    ]);
-
-    const resolvedTokens = await resolveTokenSubAccounts({
-      enableTokens: config.enableTokens,
-      currencyId: currency.id,
-      accountId,
-      accountTokens,
-      initialAccount,
-      pltOperations,
-      refetchAll,
-      ...(syncConfig?.blacklistedTokenIds
-        ? { blacklistedTokenIds: syncConfig.blacklistedTokenIds }
-        : {}),
-    });
-
-    const unattributed =
-      resolvedTokens.kind !== "cleared" && resolvedTokens.unattributedOperations === true;
-
-    const subAccounts = effectiveSubAccounts(resolvedTokens, initialAccount?.subAccounts);
-
-    return {
-      balance,
-      blockHeight,
-      ...subAccountsPatch(resolvedTokens),
-      concordiumResources: applyTokensToResources(
-        fillConcordiumResources(initialAccount?.concordiumResources, {
-          isOnboarded: true,
-          publicKey,
-        }),
-        resolvedTokens,
-      ),
-      freshAddress: account.address,
-      seedIdentifier: publicKey,
-      derivationMode,
-      derivationPath,
-      id: accountId,
-      index,
-      operations: attachSubOperations(operations, subAccounts),
-      operationsCount: operations.length,
-      spendableBalance,
-      syncHash: unattributed ? REFETCH_SYNC_HASH : syncHash,
-      used: true,
-      xpub: publicKey,
-    };
-  } catch (error) {
-    log("concordium-sync", `Error fetching account shape for public key ${publicKey}`, { error });
-
-    throw error;
-  }
-};
+  };

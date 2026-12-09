@@ -47,12 +47,12 @@ describe("TruncatedText", () => {
   });
 
   it("should render the text with truncation styles and forward className", () => {
-    const { container } = render(<TruncatedText text={TEXT} className="custom-class" />);
+    const { container } = render(<TruncatedText text={TEXT} className="text-muted" />);
     const trigger = getTriggerElement(container);
 
     expect(trigger).toHaveTextContent(TEXT);
     expect(trigger.tagName).toBe("DIV");
-    expect(trigger).toHaveClass("custom-class", "truncate", "min-w-0", "max-w-full");
+    expect(trigger).toHaveClass("text-muted", "truncate", "min-w-0", "max-w-full");
     expect(screen.getByTestId("tooltip-content")).toHaveTextContent(TEXT);
   });
 

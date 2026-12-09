@@ -58,8 +58,8 @@ pnpm e2e:mobile build:android
 pnpm e2e:mobile build:ios:debug
 ```
 
-> `build-e2e-deps` builds the libraries the mobile app
-> and the E2E suite depend on, including @ledgerhq/live-cli.
+> `build-e2e-deps` runs `build` on the dependencies of the E2E suite (`^build`), not of the app,
+> including @ledgerhq/live-cli. Other private libraries are read from source and need no build.
 
 > **Why release for Android?** Android debug builds are broken locally due to a known
 > Detox/Espresso reflection bug (`NoSuchFieldException: eventInjector`). Only release
@@ -157,7 +157,7 @@ To keep a spec out of CI, use a `.skip.spec.ts` suffix. See [Known failures and 
 
 ## Typecheck
 
-Run `pnpm nx typecheck ledger-live-mobile-e2e-tests` to typecheck building workspace libraries first. `pnpm typecheck` in this directory checks the built `lib/` and reports false errors when `libs/live-e2e-shared/src` is newer than that build.
+Run `pnpm nx typecheck ledger-live-mobile-e2e-tests`, which first builds the dependencies of the suite that have a build. Other private libraries such as `libs/live-e2e-shared` are read from `src/` and need no build.
 
 ## Before committing a test change
 
@@ -182,12 +182,6 @@ about a third of the CPU and its own 60s web-element waits expire. Measured on
 failure at `--load 4`. Below that threshold load is indistinguishable from run-to-run noise, so
 raise it until runs slow down, and treat a spec that fails *every* run as a hard limit rather than a
 flake.
-
-## Pay tab
-
-Pay tab specs need `BAANX_TEST_CLIENT_KEY`, `BAANX_TEST_USER_EMAIL`, `BAANX_TEST_USER_PASSWORD`, and `BAANX_TEST_USER_TOTP_SECRET` environment variables. See [@ledgerhq/baanx-test-client](../tooling/baanx-test-client/README.md).
-
-A spec that needs an injected Card session must live under `specs/paytab/`. On CI, `globalSetup` mints once before workers when the selected spec paths include that directory. Locally, `globalSetup` does not mint; authentication happens only when a selected Pay tab test reaches `launchApp`. `launchApp` injects the session when the spec path contains `/paytab/`. A Pay tab spec anywhere else launches signed out.
 
 ## Stall watchdog
 

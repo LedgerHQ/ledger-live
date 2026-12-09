@@ -140,7 +140,7 @@ function withBlacklistedTokens(tokenIds: string[]) {
   return {
     overrideInitialState: (state: State): State => ({
       ...state,
-      settings: { ...state.settings, blacklistedTokenIds: tokenIds },
+      settingsAssetManagement: { ...state.settingsAssetManagement, blacklistedTokenIds: tokenIds },
     }),
   };
 }
@@ -302,7 +302,7 @@ describe("AssetDetail screen layout", () => {
     await waitFor(() =>
       expect(screen.getByTestId(ASSET_DETAIL_TEST_IDS.transactions)).toBeVisible(),
     );
-    expect(screen.getByText("Transactions")).toBeVisible();
+    expect(screen.getByText("Transaction history")).toBeVisible();
   });
 
   describe("floating bar CTAs", () => {
@@ -431,7 +431,7 @@ describe("AssetDetail screen layout", () => {
       await waitFor(() =>
         expect(screen.queryByTestId(ASSET_DETAIL_TEST_IDS.hiddenAssetBanner)).toBeNull(),
       );
-      expect(store.getState().settings.blacklistedTokenIds).not.toContain("bitcoin");
+      expect(store.getState().settingsAssetManagement.blacklistedTokenIds).not.toContain("bitcoin");
     });
   });
 

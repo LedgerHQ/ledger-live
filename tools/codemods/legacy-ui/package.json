@@ -1,0 +1,46 @@
+{
+  "name": "@tools/legacy-ui-codemod",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Codemod engine that moves the legacy mobile UI (native-ui) to Lumen and reanimated, converting only what renders identically.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "nx": {
+    "targets": {
+      "test": {
+        "inputs": [
+          "default",
+          "{workspaceRoot}/libs/ui/packages/native/src/styles/theme.ts",
+          {
+            "externalDependencies": [
+              "typescript"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "scripts": {
+    "codemod": "node src/cli.ts",
+    "test": "jest",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint src test/*.test.ts",
+    "format": "oxfmt src test jest.config.ts",
+    "format:check": "oxfmt src test jest.config.ts --check"
+  },
+  "dependencies": {
+    "typescript": "catalog:"
+  },
+  "devDependencies": {
+    "@jest/globals": "catalog:",
+    "@swc/core": "catalog:",
+    "@swc/jest": "catalog:",
+    "@types/node": "catalog:",
+    "@typescript/native": "catalog:",
+    "jest": "catalog:",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:"
+  }
+}

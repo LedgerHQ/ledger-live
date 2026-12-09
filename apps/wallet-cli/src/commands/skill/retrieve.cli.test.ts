@@ -25,7 +25,7 @@ describe("skill retrieve — human", () => {
     expect(exitCode, `stderr: ${stderr}`).toBe(0);
     expect(stdout).not.toContain("pnpm --silent wallet-cli start");
     expect(stdout).toContain(
-      "Install globally with a user-preferred package manager — `npm i -g @ledgerhq/wallet-cli`",
+      "ask the human before you install it globally with their preferred package manager — `npm i -g @ledgerhq/wallet-cli`",
     );
   });
 

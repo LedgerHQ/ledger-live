@@ -1,7 +1,7 @@
 import React from "react";
 import { act, render } from "@testing-library/react";
 import type { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
-import type { UiHook } from "@ledgerhq/live-common/wallet-api/react";
+import type { UiHook } from "@ledgerhq/live-common/wallet-api/handlers/types";
 import { app } from "~/renderer/bridge";
 import { WalletAPIWebview } from "./WalletAPIWebview";
 import { useWebviewState } from "./helpers";
@@ -16,22 +16,23 @@ const mockSession = { send: jest.fn(), receive: jest.fn(), deliver: jest.fn() };
 const mockAccept = jest.fn();
 let mockOnBridgeMessage: ((message: WebviewBridgeMessage) => void) | undefined;
 
-jest.mock("@ledgerhq/live-common/wallet-api/react", () => ({
-  ...jest.requireActual("@ledgerhq/live-common/wallet-api/react"),
+jest.mock("@ledgerhq/live-common/wallet-api/react/useConfig", () => ({
   useConfig: jest.fn(() => ({})),
+}));
+
+jest.mock("@ledgerhq/live-common/wallet-api/react/useWalletAPIServer", () => ({
   useWalletAPIServer: jest.fn(({ uiHook }: { uiHook: Partial<UiHook> }) => {
     mockUiHook = uiHook;
     return {
       widgetLoaded: true,
       onLoad: mockOnLoad,
       onReload: jest.fn(),
-      onMessage: jest.fn(),
       server: undefined,
     };
   }),
 }));
 
-jest.mock("@ledgerhq/live-common/wallet-api/useDappLogic", () => ({
+jest.mock("@ledgerhq/live-common/wallet-api/react/useDappLogic", () => ({
   useDappLogic: () => ({
     onDappMessage: mockOnDappMessage,
     noAccounts: mockNoAccounts,
@@ -267,5 +268,51 @@ describe("WalletAPIWebview load", () => {
     });
 
     expect(mockOnLoad).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("WalletAPIWebview preloader selection", () => {
+  beforeEach(() => {
+    mockNoAccounts = false;
+    jest.mocked(useWebviewState).mockReturnValue({
+      webviewState: { loading: false, isAppUnavailable: false },
+      webviewRef: { current: null },
+      setWebviewRef: jest.fn(),
+      webviewProps: {},
+      webviewPartition: {},
+      handleRefresh: jest.fn(),
+    } as never);
+  });
+
+  it("uses webviewPreloader for non-dapp manifests", () => {
+    const { container } = render(<WalletAPIWebview manifest={manifest} />);
+
+    expect(container.querySelector("webview")?.getAttribute("preload")).toBe(
+      "file:///fake/path/webviewPreloader.bundle.js",
+    );
+  });
+
+  it("uses webviewDappPreloader for evm dapp manifests", () => {
+    const evmManifest: LiveAppManifest = {
+      ...manifest,
+      dapp: { provider: "evm", networks: [], nanoApp: "Ethereum" },
+    };
+    const { container } = render(<WalletAPIWebview manifest={evmManifest} />);
+
+    expect(container.querySelector("webview")?.getAttribute("preload")).toBe(
+      "file:///fake/path/webviewDappPreloader.bundle.js",
+    );
+  });
+
+  it("falls back to webviewPreloader for providers without a preloader bundle yet", () => {
+    const solanaManifest: LiveAppManifest = {
+      ...manifest,
+      dapp: { provider: "solana", networks: [], nanoApp: "Solana" },
+    };
+    const { container } = render(<WalletAPIWebview manifest={solanaManifest} />);
+
+    expect(container.querySelector("webview")?.getAttribute("preload")).toBe(
+      "file:///fake/path/webviewPreloader.bundle.js",
+    );
   });
 });

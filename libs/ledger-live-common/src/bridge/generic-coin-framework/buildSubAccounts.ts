@@ -10,7 +10,7 @@ import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import { AssetInfo, Balance } from "@ledgerhq/coin-module-framework/api/types";
 import type { FamilyAccountShape } from "@ledgerhq/ledger-wallet-framework/api/types";
 import { mergeOps } from "../jsHelpers";
-import { cleanedOperation } from "./utils";
+import { cleanedOperation, withDistinctOperationIds } from "./utils";
 import { OperationCommon } from "./types";
 
 function buildTokenAccount({
@@ -33,17 +33,19 @@ function buildTokenAccount({
     new BigNumber(assetBalance.locked?.toString() || "0"),
   );
 
-  const tokenOperations = operations.map(op =>
-    cleanedOperation({
-      ...op,
-      id: encodeOperationId(id, op.hash, op.extra?.ledgerOpType),
-      accountId: id,
-      type: op.extra?.ledgerOpType,
-      contract: token.contractAddress,
-      value: op.extra?.assetAmount ? new BigNumber(op.extra?.assetAmount) : op.value,
-      senders: op.extra?.assetSenders ?? op.senders,
-      recipients: op.extra?.assetRecipients ?? op.recipients,
-    }),
+  const tokenOperations = withDistinctOperationIds(
+    operations.map(op =>
+      cleanedOperation({
+        ...op,
+        id: encodeOperationId(id, op.hash, op.extra?.ledgerOpType),
+        accountId: id,
+        type: op.extra?.ledgerOpType,
+        contract: token.contractAddress,
+        value: op.extra?.assetAmount ? new BigNumber(op.extra?.assetAmount) : op.value,
+        senders: op.extra?.assetSenders ?? op.senders,
+        recipients: op.extra?.assetRecipients ?? op.recipients,
+      }),
+    ),
   );
 
   return {
@@ -150,8 +152,9 @@ export async function buildSubAccounts({
   for (const { balance, token } of tokenBalances) {
     // NOTE: for future tokens, will need to check over currencyName/standard(erc20,trc10,trc20, etc)/id
     if (token && !blacklistedTokenIds.includes(token.id)) {
-      const assetReference = balance.asset?.["assetReference"];
-      const assetOwner = balance.asset?.["assetOwner"];
+      const asset = balance.asset;
+      const assetReference = "assetReference" in asset ? asset.assetReference : undefined;
+      const assetOwner = "assetOwner" in asset ? asset.assetOwner : undefined;
       // assetReference compared case-insensitively unless `exactAssetMatch`: a chain's own
       // listOperations output and its balance/getAssetFromToken derivation aren't guaranteed to
       // agree on reference casing (observed on Stacks -- one path lowercases a composite

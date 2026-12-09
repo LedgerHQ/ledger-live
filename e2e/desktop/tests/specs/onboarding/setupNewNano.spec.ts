@@ -12,6 +12,7 @@ test.describe(`Onboarding a new Nano (mock server)`, () => {
       ...FF_DEVICE_ONBOARDING,
       lwdOnboardingCounterfeitWarning: { enabled: true },
     },
+    freshInstall: true,
     settings: FRESH_INSTALL_SETTINGS,
     mockDeviceParams: { onboarded: false },
   });
@@ -41,7 +42,7 @@ test.describe(`Onboarding a new Nano (mock server)`, () => {
       await app.onboarding.completeQuiz();
       await app.onboarding.continueTutorial("quiz-success");
 
-      await mockServer.pinOnboardingStep(ONBOARDING_STEP.ready, true);
+      await mockServer.pinOnboardingStep({ step: ONBOARDING_STEP.ready, onboarded: true });
       await app.onboarding.runGenuineCheck();
       await app.onboarding.continueTutorial("genuine-check");
 
@@ -50,7 +51,7 @@ test.describe(`Onboarding a new Nano (mock server)`, () => {
       await app.onboarding.continueTutorial("welcome-to-wallet-without-funds");
 
       await app.portfolio.expectPortfolioEmptyState();
-      await app.postOnboarding.expectActions(mockDevice.modelId);
+      await app.postOnboarding.expectFinishOnboardingEntry(mockDevice.modelId);
     },
   );
 });

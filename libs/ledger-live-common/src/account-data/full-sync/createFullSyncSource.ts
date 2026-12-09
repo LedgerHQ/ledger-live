@@ -5,13 +5,18 @@ import {
   type AccountTarget,
 } from "@domain/api-account-data";
 import { AccountDataSourceIdSchema } from "@domain/entity-account-data";
-import type { AccountUUID } from "@domain/entity-account-descriptor";
 import { getEnv } from "@shared/env";
+import type { AccountUUID } from "@domain/entity-account";
 import { FullSyncAccountNotFoundError } from "./errors";
 import { toAccountReceive } from "./receive";
 import { toAccountBalances } from "./balance";
 import { toAccountBalanceHistory } from "./balanceHistory";
 import { toAccountOperations } from "./operations";
+import { toAccountStaking } from "./staking";
+import { toAccountExistence } from "./accountExistence";
+import { toAccountGate } from "./accountGate";
+import { toAssetGate } from "./assetGate";
+import { syncDetached } from "./syncDetached";
 import { isFullSyncSupported } from "./supports";
 import { syncLegacyAccount, type SyncLegacyAccountOptions } from "./syncLegacyAccount";
 
@@ -22,6 +27,7 @@ export type FullSyncHost = Pick<
   /** The legacy account behind an account, if the legacy store holds one. */
   findAccount(accountUUID: AccountUUID): Account | undefined;
   blacklistedTokenIds?(): string[];
+  confirmationsNb?(currency: Account["currency"]): number;
 };
 
 export type FullSyncSource = AccountDataSource & {
@@ -32,7 +38,7 @@ export type FullSyncSource = AccountDataSource & {
 const notFound = (accountUUID: AccountUUID) =>
   new FullSyncAccountNotFoundError(`No legacy account in the store for ${accountUUID}`);
 
-/** Every kind from one `AccountBridge.sync()`, the one the background sync runs: the legacy path. */
+/** Every kind from one `AccountBridge.sync()`, the one the background sync runs: the legacy path. `accountExistence` and `accountGate` also answer for accounts the store does not hold (discovery candidates). */
 export function createFullSyncSource(host: FullSyncHost): FullSyncSource {
   const sync = async ({ accountUUID }: AccountTarget): Promise<Account> => {
     const account = host.findAccount(accountUUID);
@@ -51,6 +57,19 @@ export function createFullSyncSource(host: FullSyncHost): FullSyncSource {
     return synced;
   };
 
+  // A discovery candidate the store does not hold yet gets one sync kept out of the store.
+  const syncHeldOrDetached = (target: AccountTarget): Promise<Account> =>
+    host.findAccount(target.accountUUID)
+      ? sync(target)
+      : syncDetached(
+          target.descriptor,
+          {
+            prepareCurrency: host.prepareCurrency,
+            blacklistedTokenIds: host.blacklistedTokenIds?.() ?? [],
+          },
+          target.signal,
+        );
+
   return {
     id: AccountDataSourceIdSchema.parse("full-sync"),
     concurrency: getEnv("SYNC_MAX_CONCURRENT"),
@@ -59,10 +78,16 @@ export function createFullSyncSource(host: FullSyncHost): FullSyncSource {
     read: {
       balance: target => sync(target).then(toAccountBalances),
       operations: (target, query) =>
-        sync(target).then(account => toAccountOperations(account, query)),
+        sync(target).then(account =>
+          toAccountOperations(account, query, host.confirmationsNb?.(account.currency)),
+        ),
       balanceHistory: (target, query) =>
         sync(target).then(account => toAccountBalanceHistory(account, query)),
       receive: target => sync(target).then(toAccountReceive),
+      accountExistence: target => syncHeldOrDetached(target).then(toAccountExistence),
+      accountGate: target => toAccountGate(target, syncHeldOrDetached),
+      assetGate: (target, query) => toAssetGate(target, query, sync),
+      staking: target => sync(target).then(toAccountStaking),
     },
     sync,
   };

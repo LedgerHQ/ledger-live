@@ -416,6 +416,9 @@
       "title" : "Bu hesap için bekleyen bir işlem var",
       "description" : "Lütfen işlemin tamamlanmasını bekleyin"
     },
+    "TokenNonTransferable" : {
+      "title" : "Bu token gönderilemez. Akıllı sözleşmesi transferlere izin vermiyor."
+    },
     "AccountNameRequired" : {
       "title" : "Bir hesap adı gerekiyor",
       "description" : "Lütfen bir hesap adı girin"
@@ -1132,6 +1135,22 @@
       "title" : "Sui uygulamanızı güncelleyin",
       "description" : "Ledger Sui uygulamanız, SUI adres bakiyenizden bir transferi imzalayamıyor. Ledger cihazınızdaki Sui uygulamasını güncelleyin ve tekrar deneyin."
     },
+    "SuiRawTransactionInvalid" : {
+      "title" : "Okunamayan Sui işlemi",
+      "description" : "Uygulama, Ledger Wallet’ın okuyamadığı bir Sui işlemi gönderdi. Uygulama üzerinden tekrar deneyin veya uygulamanın destek ekibiyle iletişime geçin."
+    },
+    "SuiRawTransactionSenderMismatch" : {
+      "title" : "Yanlış Sui hesabı",
+      "description" : "Bu işlem başka bir Sui hesabı için hazırlanmış. Uygulamaya bağlı hesabı seçip tekrar deneyin."
+    },
+    "SuiRawTransactionResolutionFailed" : {
+      "title" : "Sui işlemi hazırlanamadı",
+      "description" : "İşlemde kullanılan varlıkların hâlâ mevcut olduğundan ve hesabın ağ ücretlerini karşılayabildiğinden emin olun, ardından uygulama üzerinden tekrar deneyin."
+    },
+    "SuiSponsoredTransactionBroadcastUnsupported" : {
+      "title" : "Sponsorlu Sui işlemi",
+      "description" : "Bu işlemin ağ ücretleri bir sponsor tarafından ödendiğinden Ledger Wallet işlemi ağa gönderemez. İşlemi uygulamanın kendisi göndermelidir. Sorun devam ederse uygulamanın destek ekibiyle iletişime geçin."
+    },
     "PasswordIncorrect" : {
       "title" : "Yanlış parola",
       "description" : "Lütfen tekrar deneyin."
@@ -1271,6 +1290,14 @@
     "WebsocketConnectionFailed" : {
       "title" : "Üzgünüz, bağlantı başarısız",
       "description" : "Lütfen daha iyi bir ağ bağlantısıyla tekrar deneyin (WebSocket başarısız oldu)."
+    },
+    "WithdrawApiError" : {
+      "title" : "Çekim işleminiz gönderilmedi",
+      "description" : "Sürekli vadeli işlem bakiyenizden hiçbir tutar çıkmadı. Kapatın ve yeni bir fiyat teklifiyle tekrar deneyin."
+    },
+    "WithdrawSubmitUnknownOutcomeError" : {
+      "title" : "Çekim işleminizi onaylayamadık",
+      "description" : "İşlem yine de gerçekleşebilir. Tekrar denemeden önce Takas Geçmişini kontrol edin."
     },
     "WrongDeviceForAccount" : {
       "title" : "Bir hata oluştu",
@@ -1430,8 +1457,20 @@
     "SolanaTxConfirmationTimeout" : {
       "title" : "İşleminiz başarısız olmuş olabilir. Lütfen biraz bekleyin ve tekrar denemeden önce işlem geçmişini kontrol edin."
     },
+    "SolanaTxBlockhashExpired" : {
+      "title" : "İşlemin süresi doldu",
+      "description" : "Ağ bu işlemi artık kabul etmiyor. Lütfen yeni bir işlem oluşturmak için tekrar deneyin."
+    },
     "SolanaRecipientMemoIsRequired" : {
       "title" : "Alıcı adresi için memo gereklidir"
+    },
+    "SolanaNotEnoughSolForRecipientTokenAccount" : {
+      "title" : "Göndermek için {{missingAmount}} {{ticker}} ekleyin: Alıcının token hesabını açmak için {{accountDeposit}} {{ticker}} + {{networkFee}} {{ticker}} ücret. Ayrıca {{lockedReserve}} {{ticker}} rezervde tutulur.",
+      "description" : "Token işlem ücretlerini ödemek için lütfen hesabınıza biraz SOL gönderin."
+    },
+    "SolanaNotEnoughSolForTokenTransfer" : {
+      "title" : "{{networkFee}} {{ticker}} tutarındaki ücreti ödemek için {{missingAmount}} {{ticker}} ekleyin. Ayrıca {{lockedReserve}} {{ticker}} rezervde tutulur.",
+      "description" : "Token işlem ücretlerini ödemek için lütfen hesabınıza biraz SOL gönderin."
     },
     "SolanaTokenNonTransferable" : {
       "title" : "Bu token transfer edilemez",
@@ -1597,6 +1636,96 @@
     "XrpDestinationTagRequired" : {
       "title" : "Bu alıcı için bir hedef etiketi gereklidir"
     },
+    "XrpTokenStandardNotEnabled" : {
+      "title" : "Bu token türü henüz desteklenmiyor"
+    },
+    "XrpAmountPrecisionExceeded" : {
+      "title" : "Tutarda çok fazla basamak var",
+      "description" : "XRP Ledger token’ları en fazla 16 anlamlı basamak kabul eder."
+    },
+    "XrpTrustLimitZero" : {
+      "title" : "Limit 0'ın üzerinde olmalıdır",
+      "description" : "Bu token’ı artık tutmak istemiyorsanız onu kaldırın."
+    },
+    "XrpTokenFrozen" : {
+      "title" : "Token donduruldu",
+      "description" : "İhraççısı bu token'ı dondurdu."
+    },
+    "XrpTokenNotAuthorized" : {
+      "title" : "Hesabınız onaylanmadı",
+      "description" : "Token’ın ihraççısı, hesabınızın bu token’ı tutmasını onaylamadı."
+    },
+    "XrpTokenCannotReceive" : {
+      "title" : "Bu alıcı bu token’ı alamaz",
+      "description" : "Alıcının önce bu token’ı eklemesi gerekiyor olabilir veya ihraççı bu transfere izin vermiyor olabilir."
+    },
+    "XrpTokenAmountNotDeliverable" : {
+      "title" : "Bu tutar teslim edilemiyor",
+      "description" : "Alıcının limiti veya ihraççının transfer ücreti bu işleme izin vermiyor. Daha küçük bir tutar deneyin."
+    },
+    "XrpTokenOptInRefused" : {
+      "title" : "İhraççı bu talebi reddetti",
+      "description" : "İhraççı bu token için yeni sahip kabul etmiyor veya böyle bir token mevcut değil."
+    },
+    "XrpTransactionWouldFail" : {
+      "title" : "Bu işlem başarısız olur",
+      "description" : "XRP Ledger bu işlemi {{code}} hata koduyla reddetti."
+    },
+    "XrpUnsupportedIntent" : {
+      "title" : "Bu işlem desteklenmiyor"
+    },
+    "XrpReserveIncrease" : {
+      "title" : "Bu token hesabınızda ekli olduğu sürece {{amount}} kilitli kalacaktır.",
+      "description" : "Token’ı kaldırdığınızda bu tutarı geri alırsınız."
+    },
+    "XrpAccountNotActivated" : {
+      "title" : "Hesabınız henüz etkinleştirilmedi",
+      "description" : "Hesabınızı etkinleştirmek ve bu token’ı eklemek için en az {{amount}} alın. Bu tutar, hesabın etkinleştirilmesi için gereken miktarı ve token için kilitlenen XRP’yi karşılar."
+    },
+    "XrpTrustLimitTooHigh" : {
+      "title" : "Limit, maksimum değerin üzerinde",
+      "description" : "En yüksek limiti belirlemek için Maks. butonunu kullanın."
+    },
+    "XrpTrustSetUnchanged" : {
+      "title" : "Bu ayarlar zaten uygulanmış durumda",
+      "description" : "Bu token’ı güncellemek için limiti veya rippling ayarını değiştirin."
+    },
+    "XrpRecipientNotActivated" : {
+      "title" : "Bu hesap etkinleştirilmemiş",
+      "description" : "Token alamaz."
+    },
+    "XrpRecipientTokenNotAdded" : {
+      "title" : "Bu alıcı bu token’ı henüz alamaz",
+      "description" : "Öncelikle token'ı eklemesini isteyin."
+    },
+    "XrpRecipientLimitTooLow" : {
+      "title" : "Alıcı limiti çok düşük",
+      "description" : "Alıcı, bu token’dan en fazla {{maxAmount}} alabilir."
+    },
+    "XrpSendToIssuer" : {
+      "title" : "Token ihraççısına gönderiliyor",
+      "description" : "Bu token'lar imha edilecek ve hiç kimseye aktarılmayacaktır."
+    },
+    "XrpOptOutBalanceNotZero" : {
+      "title" : "Bu token'daki bakiyeniz 0 olmalıdır",
+      "description" : "Token'ı kaldırmadan önce tamamını gönderin."
+    },
+    "XrpOptOutTokenInEscrow" : {
+      "title" : "Bu token'ın bir kısmı emanet hesabında",
+      "description" : "Emanet işlemi tamamlandıktan veya iptal edildikten sonra token’ı kaldırın."
+    },
+    "XrpOptOutTokenFrozen" : {
+      "title" : "{{assetCode}} kaldırılamıyor",
+      "description" : "İhraççısı bu token'ı hesabınızda dondurdu."
+    },
+    "XrpOptOutIncomplete" : {
+      "title" : "Bu token kaldırılamıyor",
+      "description" : "XRP Ledger bu token’ı, kilitli XRP’siyle birlikte hesabınızda tutmaya devam eder."
+    },
+    "XrpReserveRelease" : {
+      "title" : "Bu token için kilitlenen {{amount}} serbest bırakılacak.",
+      "description" : "Token kaldırıldıktan sonra bu tutarı harcayabilirsiniz."
+    },
     "HederaMemoExceededSizeError" : {
       "title" : "Geçersiz memo boyutu, en fazla 100 karaktere izin verilir"
     },
@@ -1707,10 +1836,10 @@
       "description" : "Uygulamalarınızı senkronize etmek için her ikisinin de en son sürüme güncellendiğinden emin olun."
     },
     "AppManifestUnknownError" : {
-      "title" : "Takas Live Uygulaması bulunamadı"
+      "title" : "Live App bulunamadı"
     },
     "AppManifestNotFoundError" : {
-      "title" : "Takas Live Uygulaması yüklenemedi"
+      "title" : "Live App yüklenemedi"
     },
     "InvalidMemoMina" : {
       "title" : "Memo metni 32 karakterden uzun olamaz"
@@ -1877,6 +2006,7 @@
     "title" : "Hesap ayarları",
     "menu" : {
       "changeName" : "Adı değiştir",
+      "manageAssets" : "Varlıkları yönetin",
       "viewAdvancedLogs" : "Kapsamlı log'ları görüntüle",
       "viewExplorer" : "Tarayıcıda görüntüle",
       "removeAccount" : "Hesabı portföyden kaldır"
@@ -1885,7 +2015,7 @@
       "title" : "Kapsamlı log'lar",
       "derivationTip" : "Bu bir {{tag}} xpub'ıdır. Bunu bir üçüncü taraf cüzdana aktarırken aynı türev modunu seçin.",
       "synchronised" : "{{date}} senkronize edildi",
-      "copy" : "Log kopyala",
+      "copy" : "Log'ları kopyala",
       "copied" : "Kopyalandı"
     },
     "remove" : {
@@ -2292,6 +2422,92 @@
       }
     }
   },
+  "receiveAddress" : {
+    "title" : "{{asset}} al",
+    "networkHelp" : {
+      "description" : "{{asset}} varlığınızı göndermek için kullandığınız ağın aynısını seçin. <0>Daha fazla bilgi</0>",
+      "title" : "Ağ nasıl seçilir?",
+      "choose" : "Başka bir cüzdandan veya borsadan kripto varlık gönderirken sizden bir ağ seçmeniz istenir. Çoğu durumda dikkate almanız gereken başlıca etkenler ağın kapsamı ve ağ ücretidir. Gönderimde kullanılan ağın aynısını seçmeniz kritik önem taşır. Yanlış ağı seçmek, varlıklarınızın kalıcı olarak kaybolmasına neden olabilir.",
+      "testAmount" : "Emin değilseniz her şeyin doğru çalıştığını teyit etmek için önce küçük bir test tutarı göndermeyi düşünebilirsiniz.",
+      "faq" : "Daha fazla bilgi için lütfen <0>SSS sayfamızı ziyaret edin</0>."
+    },
+    "networkLabel" : "{{network}} ağı",
+    "close" : "Kapat",
+    "back" : "Geri",
+    "addressDisplayed" : {
+      "title" : "Adres güvenli bir şekilde görüntüleniyor",
+      "description" : "Yapıştırdığınız veya paylaştığınız adresin Ledger cihazınızda görünen adresle aynı olduğunu doğrulayın.",
+      "gotItCta" : "Anladım"
+    },
+    "addressMismatch" : {
+      "title" : "Bu adres Ledger cihazınızdaki adresle eşleşmiyor",
+      "description" : "Bu adresi kullanmayın. Bu hesabın kurulu olmadığı bir Ledger cihazı kullanıyor olabilirsiniz. Doğru cihazı bağlayın ve adresi yeniden doğrulayın. Adres hâlâ eşleşmiyorsa Ledger Destek ekibiyle iletişime geçin.",
+      "contactSupportCta" : "Ledger Destek ile iletişime geçin",
+      "closeCta" : "Kapat"
+    },
+    "selectAddress" : {
+      "title" : "Adres seçin"
+    },
+    "addressOptions" : {
+      "transparent" : "Açık adres",
+      "shielded" : "Gizli adres"
+    },
+    "error" : {
+      "title" : "Bu adres yüklenemedi",
+      "description" : "İnternet bağlantınızı kontrol edin, ardından tekrar deneyin.",
+      "retry" : "Tekrar dene"
+    },
+    "actions" : {
+      "copy" : "Kopyala",
+      "copied" : "Kopyalandı",
+      "share" : "Paylaş",
+      "verify" : "Doğrula"
+    },
+    "verifyHint" : {
+      "message" : "Paylaşmadan önce\nLedger cihazınızda\nadresinizi doğrulayın",
+      "gotIt" : "Anladım"
+    },
+    "notices" : {
+      "utxo" : "Gizlilik nedeniyle her işlemden sonra yeni bir adres oluşturulur. Önceki adresler geçerli olmaya devam eder.",
+      "taproot" : "Göndermeden önce gönderenin Taproot adreslerini desteklediğinden emin olun.",
+      "dashStaking" : "Bu adresi staking ödüllerini almak için kullanmayın.",
+      "tronInactiveAccount" : "Bu adresi etkinleştirmek için önce bu adrese en az 0,1 TRX gönderin.",
+      "tezosDelegation" : "Yetki devrinde kullanılmış bir hesaba gelen varlıklar, stake edilen tutara eklenir. Bunun olmasını istemiyorsanız başka bir hesap seçin.",
+      "zcashPrivateNotEnabled" : "Bu hesapta gizli (korumalı) transfer alma henüz etkinleştirilmedi. Gizli bir adrese sahip olmak için bu işlevi hesap sayfasından etkinleştirin.",
+      "unverifiableAddress" : "Ledger cihazınız bu adresi görüntüleyemiyor. Paylaşmadan önce adresi tarayıcıda kontrol edin.",
+      "learnMore" : "Daha fazla bilgi"
+    },
+    "serviceStatus" : {
+      "continue" : "Devam"
+    },
+    "gates" : {
+      "onboarding" : {
+        "title" : "Önce hesabınızı kurun",
+        "description" : "Hesabınızın varlık alabilmesi için öncelikle {{network}} ağında kurulumunun yapılması gerekir.",
+        "action" : "Hesabı kur"
+      },
+      "activation" : {
+        "title" : "Önce hesabınıza {{asset}} ekleyin",
+        "description" : "Hesabınızın {{asset}} varlığını alabilmesi için önce {{network}} ağında bu varlığı etkinleştirmesi gerekir. Bu işlem için küçük bir ağ ücreti ödemeniz gerekebilir.",
+        "action" : "{{asset}} ekle"
+      }
+    },
+    "help" : {
+      "cardTitle" : "Desteğe mi ihtiyacınız var? Yardım",
+      "title" : "Yardım",
+      "receiveFromExchange" : "Borsalardan nasıl transfer alınır?",
+      "receiveSecurely" : "Güvenli bir şekilde nasıl transfer alınır?"
+    },
+    "memoTag" : {
+      "title" : "Etikete/Memo'ya mı ihtiyacınız var?",
+      "description" : "Bu varlığı bir kripto para borsasından almak için bir Etikete/Memo'ya ihtiyacınız olabilir. 1234 gibi herhangi bir sayı kombinasyonunu kullanabilirsiniz.",
+      "gotIt" : "Anladım"
+    },
+    "sanctioned" : {
+      "title" : "Sizi güvende tutuyoruz",
+      "description" : "Bu işlem, yaptırım uygulanan bir cüzdan adresi içerdiğinden işleme koyulamıyor.\n{{address}}"
+    }
+  },
   "ratings" : {
     "init" : {
       "title" : "Uygulamamızı beğendiniz mi?",
@@ -2386,13 +2602,13 @@
       "continue" : "İşleme devam ettiğiniz takdirde sorumluluk size aittir"
     },
     "info" : {
-      "title" : "{{date}} tarihinden itibaren, {{device}}™ cihazında Ledger Live™ üzerinden sağlanan {{coinName}} desteği sona erecektir",
-      "subtitle" : "Tüm Ledger Live sağlayıcılarına ve optimum müşteri desteğine erişebilmek için hemen daha yeni bir Ledger cihazına model yükseltin",
+      "title" : "{{date}} itibarıyla Ledger Wallet™ üzerinden {{device}}™ cihazlarında {{coinName}} desteği sona erecek",
+      "subtitle" : "Tüm Ledger Wallet hizmet sağlayıcılarına ve optimum müşteri desteğine erişebilmek için hemen daha yeni bir Ledger cihazına model yükseltin",
       "reminder" : "Tekrar hatırlatma"
     },
     "error" : {
       "title" : "{{device}}™ bu özelliği desteklemiyor",
-      "subtitle" : "En yeni Ledger Live özelliklerinin hepsine erişebilmek için hemen daha yeni bir Ledger cihazına model yükseltin."
+      "subtitle" : "Ledger Wallet’ın en yeni özelliklerinin tümüne erişmek için hemen daha yeni bir Ledger cihazına geçin."
     },
     "update" : "Model Yükseltme Programınızı keşfedin",
     "learnMore" : "Daha fazla bilgi",
@@ -2569,25 +2785,104 @@
     }
   },
   "deviceOnboarding" : {
+    "karaoke" : {
+      "tapToContinue" : "Devam etmek için dokunun",
+      "intro" : {
+        "takeControl" : "Kontrolü ele almak üzeresiniz.",
+        "keysStayWithYou" : "Anahtarlarınız sizde kalır.",
+        "nothingMoves" : "Sizin onayınız olmadan hiçbir şey hareket etmez.",
+        "setUp" : "Şimdi birlikte kuralım.",
+        "cta" : "Cihazı kontrol et"
+      },
+      "recover" : {
+        "tooManyBackups" : "Yedeklemenin fazlası olmaz.",
+        "encryptedBackup" : "Özellikle de şifrelenmiş bir yedekleme.",
+        "thereWhenYouNeedIt" : "İhtiyaç duyduğunuzda elinizin altında olan bir yedekleme.",
+        "title" : "Ledger Recover ile cüzdan erişiminizi geri yükleyin",
+        "description" : "Fiziksel kurtarma kâğıtları kaybolabilir veya zarar görebilir. Ledger Recover, kimliğinize bağlı şifreli bir yedekleme oluşturur.",
+        "price" : "Bir Coincover Hizmetidir. İlk ay ücretsiz, ardından $9,99/ay. Dilediğiniz zaman iptal edin. Hüküm ve Koşullar geçerlidir.",
+        "protect" : "Ücretsiz denemenizi başlatın",
+        "skip" : "Şimdilik atla",
+        "sheet" : {
+          "title" : "Ledger Recover nasıl çalışır?",
+          "identity" : {
+            "title" : "Kimliğinizle koruma altında",
+            "description" : "Geri yükleme işleminin anahtarı yüzünüz ve kimlik belgenizdir."
+          },
+          "security" : {
+            "title" : "Gelişmiş dijital güvenlik",
+            "description" : "Anahtarlar şifrelenir ve güvenli bir şekilde saklanan üç parçaya bölünür."
+          },
+          "legacy" : {
+            "title" : "Cüzdanınızı dilediğiniz zaman, dilediğiniz yerde kurtarın",
+            "description" : "Kimliğinizi ve bir Ledger cihazını kullanarak cüzdanınızın tamamını geri yükleyin."
+          },
+          "start" : "Hemen başlayın (~10 dk.)",
+          "remindLater" : "Daha sonra hatırlat"
+        }
+      },
+      "success" : {
+        "allSet" : "Kontrol sizde.",
+        "timeToExplore" : "Portföyünüzü keşfetme zamanı.",
+        "cta" : "Keşfetmeye başla",
+        "ready" : "İşte bu kadar.",
+        "walletReady" : "Cüzdanınız hazır."
+      }
+    },
+    "recover" : {
+      "restore" : {
+        "title" : "Ledger Recover ile devam edin",
+        "description" : "Geri yükleme işleminizi tamamlamak için Ledger Recover™ kimlik bilgilerinizle oturum açmalısınız.",
+        "identity" : "Ledger Recover, geri yükleme işleminizin kilidini açmak için kimliğinizi doğrulayacaktır",
+        "phrase" : "Doğrulandıktan sonra, Gizli Kurtarma İfadeniz cihazınıza güvenli bir şekilde geri yüklenecektir",
+        "cta" : "Ledger Recover ile devam et"
+      }
+    },
     "checks" : {
       "close" : "Kapat",
       "synchronizing" : {
         "title" : "Senkronize ediliyor..."
       },
       "idle" : {
-        "title" : "Cihazınızı kontrol edin",
-        "description" : "Ledger cihazınızın orijinal ve güncel olduğunu doğrulayalım.",
-        "cta" : "Cihazımı kontrol et"
+        "title" : "Ledger Orijinallik Denetimi",
+        "description" : "Bu kriptografik kontrol, bu cihazda yüklü olan Ledger OS™'in orijinalliğini doğrular.",
+        "cta" : "Orijinallik Denetimine başla"
       },
       "checking" : {
-        "title" : "Cihazınızı kontrol edin",
-        "description" : "Ledger imzalayıcınızın güvenli ve güncel olduğu doğrulanıyor.",
+        "title" : "Ledger Orijinallik Denetimi",
+        "description" : "Bu, bu cihazda yüklü olan Ledger OS'in orijinal olduğunu doğrulayan kriptografik bir testtir.",
         "cta" : "Kontrol ediliyor..."
       },
+      "updating" : {
+        "title" : "Ledger OS güncellemesi mevcut",
+        "description" : "En güncel Ledger OS’i şimdi yükleyin veya bu adımı atlayıp cihazınızın kontrolünü tamamlayın.",
+        "installCta" : "Ledger OS güncellemesini yükle",
+        "skipCta" : "Ledger OS güncellemesini atla"
+      },
       "succeeded" : {
-        "title" : "Cihaz orijinal ve güncel",
-        "genuineTitle" : "Cihaz orijinal",
+        "title" : "Ledger OS orijinal ve güncel",
+        "genuineTitle" : "Ledger OS orijinal ancak güncel değil",
         "cta" : "Devam"
+      },
+      "network" : {
+        "title" : "Ağ hatası",
+        "description" : "İnternet bağlantınızı kontrol edin. Sorun devam ederse Ledger Destek ile iletişime geçin."
+      }
+    },
+    "quitConfirmation" : {
+      "title" : "Kurulumu şimdilik duraklatmak ister misiniz?",
+      "description" : "Bu adımdaki kaydedilmemiş tüm ilerlemeniz kaybolacak.",
+      "restart" : "Bir dahaki sefere {{step}} üzerinden yeniden başlamanız gerekecek.",
+      "leave" : "Kaydetmeden çık",
+      "continue" : "Kuruluma devam et",
+      "steps" : {
+        "intro" : "Giriş",
+        "checks" : "Orijinallik ve İşletim Sistemi Denetimi",
+        "name" : "Cihaz adı",
+        "pin" : "PIN",
+        "setupChoice" : "Kurulum seçimi",
+        "security" : "Güvenlik kurulumu",
+        "restore" : "Erişimi geri yükle"
       }
     },
     "syncOffer" : {
@@ -2595,7 +2890,125 @@
       "description" : "Telefon değiştirirken veya bilgisayar kullanırken bakiyenizi ve portföyünüzü senkronize tutun.",
       "learnMore" : "Daha fazla bilgi",
       "activate" : "Etkinleştir",
-      "skip" : "Şimdilik atla"
+      "skip" : "Şimdilik atla",
+      "success" : {
+        "title" : "Senkronizasyon tamamlandı",
+        "cta" : "Devam"
+      }
+    },
+    "setup" : {
+      "title" : "Ledger cihazınızda devam edin",
+      "checks" : {
+        "title" : "Orijinallik ve İşletim Sistemi Denetimi",
+        "description" : "Cihazınız denetleniyor",
+        "successDescription" : "Cihazınız orijinal ve kullanımı güvenli",
+        "notUpToDateDescription" : "Cihazınız güncel değil"
+      },
+      "genuine" : {
+        "title" : "Ledger Orijinallik Denetimi",
+        "description" : "Ledger OS'in kullanımının güvenli olduğu doğrulanıyor.",
+        "successDescription" : "Ledger OS sürümünüz orijinal ve kullanımı güvenlidir."
+      },
+      "osCheck" : {
+        "title" : "Ledger OS sürümü denetimi",
+        "description" : "Kontrol ediliyor..."
+      },
+      "naming" : {
+        "title" : "Cihaz adı",
+        "description" : "{{productName}} cihazınıza benzersiz bir isim verin"
+      },
+      "pin" : {
+        "title" : "PIN oluşturun",
+        "description" : "İstenmeyen erişimi engeller"
+      },
+      "setupChoice" : {
+        "title" : "Kurulum seçimi"
+      },
+      "security" : {
+        "title" : "Güvenlik kurulumu",
+        "description" : "Gizli Kurtarma İfadesi",
+        "recoveryKeyDescription" : "Recovery Key"
+      },
+      "restore" : {
+        "title" : "Erişimi geri yükleyin",
+        "recoveryPhraseDescription" : "Gizli Kurtarma İfadesi"
+      },
+      "info" : {
+        "cards" : {
+          "setupChoice" : "Yeni kurulum mu yoksa geri yükleme mi?",
+          "pin" : "Ledger İmzalayıcınızın PIN Kodu: Bilmeniz Gerekenler",
+          "recoveryPhrase" : "Gizli Kurtarma İfadesi nedir?",
+          "restoreChoice" : "Geri yüklemek için bir yedekleme seçin",
+          "recoveryKey" : "Recovery Key nedir?",
+          "restoreRecoveryKey" : "Ledger Recovery Key nedir?"
+        },
+        "faq" : "Tüm SSS'leri görüntüle",
+        "pin" : {
+          "title" : "Ledger İmzalayıcınızın PIN Kodu: Bilmeniz Gerekenler",
+          "description" : "PIN kodunuz, Ledger imzalayıcınızdaki ilk güvenlik katmanıdır. PIN kodu olmadan Ledger imzalayıcısında bir işlemi imzalayamazsınız. İmzalayıcının donanım yazılımını bile güncelleyemezsiniz.",
+          "lostSigner" : "Ledger imzalayıcınızı kaybederseniz, cihazınız çalınırsa veya herhangi bir şekilde kötü niyetli kişilerin eline geçerse endişelenmenize gerek yoktur. PIN kodunuz olmadan kimse imzalayıcınıza erişemez. Üstelik birisi PIN kodunuzu tahmin etmeye çalışırsa imzalayıcınız üç hatalı denemenin ardından fabrika ayarlarına sıfırlanır."
+        },
+        "setupChoice" : {
+          "title" : "Kurulum mu yoksa geri yükleme mi?",
+          "newDevice" : {
+            "title" : "Yeni bir Ledger cihazı olarak kur",
+            "description" : "Gizli Kurtarma İfadenizi oluşturur. Henüz bir ifadeniz yoksa bunu seçin."
+          },
+          "restore" : {
+            "title" : "Yedeklemeyi geri yükle",
+            "description" : "Mevcut bir yedeklemeyi kullanarak geri yükleyin: Gizli Kurtarma İfadesi, Recovery Key veya Ledger Recover.",
+            "descriptionWithoutRecoveryKey" : "Mevcut bir yedeklemeyi kullanarak geri yükleyin: Gizli Kurtarma İfadesi veya Ledger Recover."
+          }
+        },
+        "recoveryPhrase" : {
+          "title" : "Gizli Kurtarma İfadesi",
+          "description" : "Gizli Kurtarma İfadeniz, Ledger cihazınız tarafından güvenli bir şekilde oluşturulan ve 24 kelimeden oluşan benzersiz bir listedir. Bu ifade, cüzdanınızın yedeğidir. Cihazınız kaybolursa, hasar görürse veya değiştirilirse hesaplarınıza yeniden erişmenizi sağlar."
+        },
+        "restoreChoice" : {
+          "recoveryPhrase" : {
+            "title" : "Gizli Kurtarma İfadesi",
+            "description" : "Cüzdanınızı kurarken kaydettiğiniz 12, 18 veya 24 kelimeyi kullanın."
+          },
+          "recoveryKey" : {
+            "title" : "Ledger Recovery Key",
+            "description" : "Çevrim dışı ve PIN korumalı kartınızla tek dokunuşta geri yükleyin."
+          },
+          "recover" : {
+            "title" : "Ledger Recover aboneliği",
+            "description" : "Erişimi geri yüklemek için aktif aboneliğiniz üzerinden kimliğinizi doğrulayın."
+          }
+        },
+        "recoveryKey" : {
+          "title" : "Ledger Recovery Key",
+          "description" : "Cüzdanınız için size özel bir yedek anahtar bulundurun. Gizli Kurtarma İfadeniz şifrelenir ve PIN korumalı bir kartta tamamen çevrim dışı olarak yedeklenir. Ledger cihazınız kaybolursa, hasar alırsa veya değiştirilirse tek dokunuşla erişiminizi geri kazanabilirsiniz.",
+          "inTheBox" : "Cihazınızın kutusunda bir Recovery Key bulunur.",
+          "learnHowToUse" : "Nasıl kullanacağınızı öğrenin"
+        }
+      },
+      "connection" : {
+        "reconnecting" : {
+          "title" : "{{productName}} cihazınıza yeniden bağlanılıyor",
+          "description" : "{{productName}} cihazınızı çalışır durumda, kilidini açık ve telefonunuza yakın tutun."
+        },
+        "failed" : {
+          "title" : "{{productName}} cihazına bağlanılamadı",
+          "description" : "{{productName}} cihazınızın çalışır durumda, kilidinin açık ve telefonunuza yakın olduğundan emin olun, ardından tekrar deneyin.",
+          "retryCta" : "Tekrar dene",
+          "helpCta" : "Yardım"
+        }
+      },
+      "updateOffer" : {
+        "title" : "Ledger OS güncellemesi hazır",
+        "versions" : "İşletim Sistemi {{current}} → İşletim Sistemi {{available}}",
+        "description" : "Hızlı bir güncellemeyle en son güvenlik iyileştirmelerine, yeni özelliklere ve daha sorunsuz bir deneyime kavuşursunuz.",
+        "updateCta" : "Ledger OS™'i güncelleyin",
+        "skip" : {
+          "title" : "Bu Ledger OS güncellemesini atlamak mı istiyorsunuz?",
+          "description" : "Bu güncellemeyi yapmazsanız en son güvenlik düzeltmelerinden ve iyileştirmelerinden yararlanamazsınız.",
+          "updateCta" : "Şimdi güncelle",
+          "skipCta" : "Yine de atla"
+        }
+      }
     },
     "connection" : {
       "connecting" : "Cihazınıza bağlanıyor",
@@ -3648,6 +4061,10 @@
     "borrow" : {
       "title" : "Krediler",
       "description" : "Stabil coin kredisi alın"
+    },
+    "predictions" : {
+      "title" : "Tahminler",
+      "description" : "Gelecek üzerine pozisyon alın"
     }
   },
   "addAccountsModal" : {
@@ -3739,6 +4156,7 @@
       "TRANSFER_WITHDRAWN" : "Transfer geri çekildi",
       "OPT_IN" : "Onaylama",
       "OPT_OUT" : "Reddetme",
+      "OPT_EDIT" : "Token güncellendi",
       "CLOSE_ACCOUNT" : "Hesabı kapama",
       "APPROVE" : "Etkin",
       "BOND" : "Bağlama",
@@ -3772,6 +4190,20 @@
       "crypto" : "Kripto",
       "card" : "Kart",
       "accessibilityLabel" : "İşlem geçmişi türü"
+    },
+    "exportDialog" : {
+      "title" : "İşlem geçmişini dışa aktarın",
+      "disclaimer" : "Yalnızca tahmini değerler. Karşı değerler, Kaiko tarafından yalnızca bilgi amaçlı sağlanmaktadır. Bu verileri vergi, hukuk veya muhasebe amaçlarıyla kullanmayın.",
+      "accountsToInclude" : "Dahil edilecek hesaplar",
+      "selectAll" : "Tümünü seç ({{count}})",
+      "deselectAll" : "Tüm seçimleri kaldır ({{count}})",
+      "export" : "Geçmişi dışa aktar",
+      "successTitle" : "İşlem geçmişi başarıyla kaydedildi",
+      "successDescription" : "İşlem geçmişinizi içeren CSV dosyası, seçilen klasöre başarıyla kaydedildi.",
+      "done" : "Tamam",
+      "errorTitle" : "Bir hata oluştu",
+      "errorDescription" : "İşlem geçmişinizi dışa aktarırken bir hata oluştu. Lütfen tekrar deneyin.",
+      "tryAgain" : "Tekrar deneyin"
     }
   },
   "operationsList" : {
@@ -3783,7 +4215,11 @@
       "hideDustTransactions" : "Toz işlemleri gizle",
       "showDustTransactions" : "Toz işlemleri göster",
       "dustTransactionsHiddenDescription" : "{{threshold}} tutarının altındaki işlemler gizlenecektir.",
-      "dustTransactionsDisplayedDescription" : "{{threshold}} tutarının altındaki işlemler görüntülenecektir."
+      "dustTransactionsDisplayedDescription" : "{{threshold}} tutarının altındaki işlemler görüntülenecektir.",
+      "exportCsv" : {
+        "title" : "İşlem geçmişini dışa aktarın",
+        "description" : "Hesaplarınızın işlemlerini bir CSV dosyası olarak kaydedin."
+      }
     }
   },
   "operationDetails" : {
@@ -3806,6 +4242,7 @@
     "sending" : "Gönderiliyor...",
     "receiving" : "Alınıyor...",
     "tokenOperations" : "Token işlemleri",
+    "tokenOperationsInfo" : "Token işlemleri hakkında",
     "subAccountOperations" : "Alt Hesap işlemleri",
     "internalOperations" : "İç işlemler",
     "tokenModal" : {
@@ -3916,6 +4353,11 @@
         "addTokens" : "Varlık ekle",
         "howTo" : "Stellar hesabınıza varlık ekleyebilirsiniz.",
         "addAsset" : "Varlık ekle"
+      },
+      "xrp" : {
+        "seeMore" : "Daha fazla token gör",
+        "seeLess" : "Daha az token gör",
+        "howTo" : "XRP hesabınıza token ekleyebilirsiniz."
       }
     },
     "subaccounts" : {
@@ -4160,6 +4602,120 @@
     }
   },
   "settings" : {
+    "title" : "Ayarlar",
+    "sections" : {
+      "general" : "Genel",
+      "assetManagement" : "Varlık yönetimi",
+      "security" : "Güvenlik",
+      "notifications" : "Bildirimler",
+      "privacy" : "Gizlilik",
+      "about" : "Hakkında"
+    },
+    "switchToLegacy" : "Önceki ayarlara dön",
+    "security" : {
+      "hideBalance" : {
+        "title" : "Bakiyeyi gizle",
+        "description" : "Tüm bakiyelerdeki tutarları gizleyin. Bu ayara ana ekrandaki bakiye tutarınıza uzun basarak da erişebilirsiniz."
+      },
+      "appLock" : {
+        "title" : "Uygulama kilidi",
+        "description" : "Uygulamayı açmak için bir parola belirleyin."
+      },
+      "changePassword" : {
+        "title" : "Parola değiştir",
+        "description" : "Uygulamayı açan parolayı değiştirin.",
+        "action" : "Değiştir"
+      },
+      "autoLock" : {
+        "title" : "Otomatik kilit",
+        "description" : "Ledger Wallet etkin olmadığında onu otomatik olarak kilitleyin.",
+        "options" : {
+          "oneMinute" : "1 dakika",
+          "tenMinutes" : "10 dakika",
+          "thirtyMinutes" : "30 dakika",
+          "oneHour" : "1 saat",
+          "never" : "Asla"
+        }
+      },
+      "biometrics" : {
+        "description" : "Uygulamayı açmak için {{biometric}} kullanın.",
+        "disabledDescription" : "{{biometric}} özelliğini etkinleştirmek için \"Uygulama kilidi\" seçeneğini açın.",
+        "kind" : {
+          "faceId" : "FaceID",
+          "touchId" : "TouchID",
+          "biometrics" : "Biyometri"
+        }
+      },
+      "mevProtection" : {
+        "title" : "MEV koruması",
+        "description" : "Ethereum'da daha güvenilir işlemler için etkinleştirin.",
+        "learnMore" : "Daha fazla bilgi"
+      }
+    },
+    "privacy" : {
+      "bugReports" : {
+        "title" : "Hata raporları",
+        "description" : "Ledger'ın ürünlerini geliştirmesine yardımcı olmak için raporları otomatik olarak gönderin."
+      },
+      "appPerformance" : {
+        "title" : "Uygulama performansı",
+        "description" : "Deneyimi iyileştirmek için Ledger'ın uygulama kullanım verilerini toplamasına izin verin"
+      },
+      "personalizedExperience" : {
+        "title" : "Kişiselleştirilmiş deneyim",
+        "description" : "Kişiselleştirilmiş öneriler sunmamız için Ledger'ın uygulama kullanım verilerini toplamasına izin verin"
+      },
+      "analytics" : {
+        "title" : "Analiz",
+        "description" : "Ledger'ın kullanıcı deneyimini geliştirmesine yardımcı olmak için analitik verileri etkinleştirin. Bu verilere tıklamalar, sayfa ziyaretleri, sayfa yönlendirmeleri, eylemler (gönderme, alma, kilitleme vb.), sayfa kaydırmalarında durma konumu, yükleme/kaldırma ve uygulama sürümü, hesap sayısı, kripto varlıkları ve işlemleri, oturum süreleri, Ledger cihaz türü ve donanım yazılımı dahildir."
+      },
+      "privacyPolicy" : {
+        "title" : "Gizlilik Politikası",
+        "description" : "Hangi kişisel verilerin toplandığını, neden ve nasıl kullanıldıklarını görün"
+      }
+    },
+    "general" : {
+      "ledgerSync" : {
+        "title" : "Ledger Sync",
+        "description" : "Cüzdanınızı tüm cihazlarınızda güncel tutun",
+        "manage" : "Yönet",
+        "activate" : "Senkronize et"
+      },
+      "theme" : {
+        "title" : "Tema",
+        "description" : "Uygulama temanızı seçin",
+        "sheetTitle" : "Tema seçin",
+        "options" : {
+          "system" : "Sistem",
+          "light" : "Açık",
+          "dark" : "Koyu"
+        }
+      },
+      "language" : {
+        "title" : "Dil",
+        "description" : "Uygulama dilini seçin",
+        "sheetTitle" : "Dil seçin"
+      },
+      "dateFormat" : {
+        "title" : "Tarih formatı",
+        "description" : "Ledger Wallet için tarih formatını ayarlayın",
+        "sheetTitle" : "Tarih formatını seçin",
+        "options" : {
+          "default" : "Varsayılan",
+          "dayFirst" : "GG/AA/YYYY",
+          "monthFirst" : "AA/GG/YYYY"
+        }
+      },
+      "currency" : {
+        "title" : "Para birimi",
+        "description" : "Uygulamada görüntülenen para birimini seçin",
+        "sheetTitle" : "Para birimi seçin"
+      },
+      "search" : {
+        "placeholder" : "Ara",
+        "emptyLabel" : "Sonuç bulunamadı"
+      }
+    },
     "header" : "Ayarlar",
     "resources" : "Ledger kaynakları",
     "display" : {
@@ -4276,6 +4832,25 @@
         "desc" : "Uygulama hakkındaki görüşlerinizi bize iletin",
         "ios" : "App Store'da değerlendir",
         "android" : "Google Play mağazasında değerlendir"
+      },
+      "version" : {
+        "title" : "Sürüm"
+      },
+      "terms" : {
+        "title" : "Hüküm ve Koşullar",
+        "description" : "Ledger Wallet'ı kullanarak hüküm ve koşullarımızı kabul etmiş sayılırsınız."
+      },
+      "feedback" : {
+        "title" : "Uygulama hakkındaki görüşlerinizi bize iletin"
+      },
+      "rate" : {
+        "title" : "Bizi {{storeName}} üzerinde değerlendirin"
+      },
+      "connect" : {
+        "title" : "Bizimle iletişime geçin",
+        "x" : "Bizi X'te takip edin",
+        "instagram" : "Bizi Instagram'da takip edin",
+        "github" : "Github'ımızı inceleyin"
       }
     },
     "notifications" : {
@@ -4286,6 +4861,11 @@
         "desc" : "{{platform}}, Ledger Wallet bildirimlerini engelliyor. Telefonunuza bildirim almak için cihazınızın ayarlar bölümüne gidip Ledger Wallet bildirimlerini açın.",
         "turnOnNotif" : "Bildirimleri aç",
         "goToSettings" : "Sistem ayarlarına git"
+      },
+      "osPermissionBanner" : {
+        "title" : "Bildirimler kapalı",
+        "description" : "Bildirimleri etkinleştirmek için lütfen telefonunuzun ayarlarına gidin ve Ledger Wallet için bildirimleri açın.",
+        "action" : "Bildirimleri aç"
       },
       "allowed" : {
         "title" : "Bildirimlere izin ver",
@@ -4535,6 +5115,14 @@
           "stax" : "Ledger Stax",
           "europa" : "Ledger Flex",
           "apex" : "Ledger Flex Plus"
+        }
+      },
+      "devTools" : {
+        "appToggles" : {
+          "simulateApolloDevice" : {
+            "label" : "Atom cihazını simüle et",
+            "description" : "Uygulamanın Apollo üzerinde çalışıyormuş gibi davranmasını sağlar: Yeni Ayarlar ekranında My Ledger provider ve Mock app update seçenekleri gizlenir."
+          }
         }
       }
     }
@@ -5447,11 +6035,14 @@
         "paidIn" : "{{currency}} ile ödendi",
         "nudge" : "{{provider}} ile {{amount}} tasarruf edebilirsiniz",
         "saved" : "{{provider}} ile tasarruf edildi",
+        "rentArriving" : "Enerji kiralama işleminiz henüz tamamlanmadı. İşlem tamamlandığında ağ ücretleri güncellenecek.",
         "confirm" : "Onayla",
         "disclaimer" : "Üçüncü taraf bir enerji sağlayıcısı olan {{provider}} ile ücretler {{feeCurrency}} olarak ödenir.",
         "insufficientFunds" : "Tutarı ve {{provider}} enerji kiralama ücretini karşılamak için yeterli {{feeCurrency}} bakiyeniz yok."
       },
       "sponsoredRentSignature" : {
+        "title" : "Ağ ücreti sponsorluğunu onaylayın",
+        "terms" : "Bu işlemi imzaladığınızda <0>{{provider}} Hüküm ve Koşullarını</0> kabul etmiş olursunuz.",
         "crafting" : "Enerji kiralama hazırlanıyor…",
         "strategy" : "Enerji kiralama - {{provider}}",
         "fee" : "Kiralama ücreti: {{amount}}",
@@ -5460,9 +6051,12 @@
           "description" : "Kiralama ücreti ödemesini reddettiniz. Fonlarınız etkilenmeyecektir."
         }
       },
+      "sponsoredTransferSignature" : {
+        "title" : "Transferi onaylayın"
+      },
       "sponsoredPolling" : {
-        "title" : "Enerji teslimatı bekleniyor",
-        "waiting" : "{{provider}} kiralanan enerjiyi teslim ediyor. Bu işlem biraz sürebilir.",
+        "title" : "Enerjiniz teslim ediliyor",
+        "waiting" : "Bu, 2 dakika kadar sürebilir...",
         "elapsed" : "Geçen süre: {{time}}"
       },
       "sponsoredFailure" : {
@@ -5909,10 +6503,30 @@
       }
     }
   },
+  "connectKnownOrNewDevice" : {
+    "title" : "Cihazlar",
+    "add" : "Yeni ekle",
+    "addDevice" : "Bir Ledger cihazı ekleyin",
+    "showAll" : "{{count}} cihazın tümünü göster",
+    "showLess" : "Daha az göster",
+    "status" : {
+      "unavailable" : "Bağlı değil",
+      "available" : "Mevcut",
+      "connected" : "Bağlandı"
+    },
+    "menu" : {
+      "accessibilityLabel" : "{{deviceName}} seçenekleri",
+      "disconnect" : "Bağlantıyı kes",
+      "remove" : "Kaldır"
+    },
+    "waitingHint" : {
+      "title" : "Ledger cihazınızı göremiyor musunuz?"
+    }
+  },
   "osUpdates" : {
     "backupBanner" : {
       "title" : "Kayıtlı ayarlar bulundu",
-      "description" : "Uygulamalar ve ayarlar cihazınızda tam olarak geri yüklenmedi.",
+      "description" : "Uygulamalar ve ayarlar cihazınızda tam olarak yeniden kurulamadı.",
       "restore" : "Yeniden yükle",
       "delete" : "Kaldır"
     },
@@ -5920,6 +6534,11 @@
       "title" : "Cihaz Bootloader (önyükleyici) modunda.",
       "description" : "Güncellemek için \"Devam\" butonuna tıklayın.",
       "continue" : "Devam"
+    },
+    "updateOnDesktop" : {
+      "title" : "Bilgisayarınızda güncelleyin",
+      "description" : "{{productName}} cihazınız için yalnızca masaüstü Ledger Wallet uygulamasından yüklenebilen tek seferlik bir güncelleme gerekiyor.",
+      "gotIt" : "Anladım"
     },
     "banner" : {
       "wallet40" : {
@@ -5944,13 +6563,13 @@
       "cancel" : "İptal et"
     },
     "actions" : {
-      "retry" : "Tekrar dene",
-      "cancel" : "İptal et",
-      "close" : "Kapat"
+      "cancelOsUpdate" : "Güncellemeyi iptal et",
+      "close" : "Kapat",
+      "finish" : "Bitir"
     },
     "closeConfirmation" : {
       "title" : "Güncelleme devam ediyor",
-      "description" : "Güncellemeyi şimdi iptal ederseniz ayarlarınız ve uygulamalarınız düzgün bir şekilde geri yüklenmeyebilir.",
+      "description" : "Güncellemeyi şimdi iptal ederseniz ayarlarınız ve uygulamalarınız düzgün bir şekilde yeniden kurulamayabilir.",
       "continue" : "Güncellemeye devam et",
       "cancel" : "Güncellemeyi iptal et"
     },
@@ -5967,17 +6586,24 @@
     },
     "progress" : {
       "updatingTitle" : "Güncelleme {{index}}/{{count}}",
-      "restoringTitle" : "Ayarlarınız yeniden yükleniyor...",
-      "updatingDescription" : "Kurulum sırasında {{productName}} cihazınız otomatik olarak birkaç kez yeniden başlatılacak ve cihazın kilidini PIN’inizle açmanız istenecektir.",
-      "restoringDescription" : "Neredeyse bitti. Ayarlarınız {{productName}} cihazınıza yeniden yükleniyor."
+      "restoringTitle" : "Uygulamalarınız ve ayarlarınız yeniden yükleniyor...",
+      "updatingDescription" : "Kurulum sırasında {{productName}} cihazınız otomatik olarak yeniden başlatılacak ve cihazın kilidini PIN’inizle açmanız istenecektir.\n\nGüncelleme tamamlanıncaya kadar bu ekranda kalın.",
+      "whyUpdatesTitle" : "Neden {{count}} güncelleme?",
+      "whyUpdatesDescription" : "Cihazınızın en son Ledger OS sürümünü yükleyebilmesi için önce daha eski bir ara sürümü yüklemesi gerekiyor. Sonraki güncelleme, bu güncellemenin hemen ardından gelecek.",
+      "restoringDescription" : "Neredeyse bitti. Diliniz, kilit ekranı resminiz ve uygulamalarınız {{productName}} cihazınıza yeniden yükleniyor.",
+      "stayOnScreen" : "Güncelleme tamamlanıncaya kadar bu ekranda kalın."
     },
     "applied" : {
-      "title" : "Güncelleme tamamlandı",
-      "description" : "{{productName}} cihazınız güncel"
+      "title" : "{{productName}} cihazınız artık güncel",
+      "version" : "İşletim sistemi sürümü: {{version}}"
     },
     "restored" : {
-      "title" : "Yedekleme geri yüklendi",
-      "description" : "Uygulamalarınız ve ayarlarınız tekrar {{productName}} cihazınızda."
+      "title" : "Uygulamalar ve ayarlar, {{productName}} cihazınıza yeniden yüklendi",
+      "description" : "Kilitli ekran, dil ve uygulamalar."
+    },
+    "restoreResult" : {
+      "partial" : "Uygulamalarınızı ve kilitli ekranınızı yeniden yüklemediniz. Kriptolarınız güvende. Uygulamalarınızı ve kilitli ekranınızı dilediğiniz zaman yeniden yükleyebilirsiniz.",
+      "outOfMemory" : "Uygulamalarınız ve kilitli ekranınız yeniden yüklenirken yeterli depolama alanı bulunamadı. Kriptolarınız güvende. Uygulamalarınızı ve kilitli ekranınızı dilediğiniz zaman yeniden yükleyebilirsiniz."
     },
     "continueOnDevice" : {
       "title" : "{{productName}} üzerinde devam edin",
@@ -5987,34 +6613,42 @@
       "title" : "{{productName}} kilidini açın"
     },
     "deviceDisconnected" : {
-      "title" : "Cihaz bağlantısı kesildi",
-      "description" : "Devam etmek için Ledger cihazınızı yeniden bağlayın. Güncelleme otomatik olarak devam edecek."
+      "title" : "{{productName}} cihazınızı çalıştırın ve kilidini açın"
+    },
+    "connectionTimedOut" : {
+      "title" : "Bağlantı zaman aşımına uğradı.",
+      "description" : "Güncellemeyi yeniden başlatın.",
+      "restart" : "Güncellemeyi yeniden başlat"
     },
     "unexpectedError" : {
       "title" : "Bir hata oluştu",
-      "description" : "İşletim sistemi güncellemesi devam edemedi. Sorun devam ederse Ledger Destek ile iletişime geçin."
+      "description" : "İşletim sistemi güncellemesi devam edemedi. Sorun devam ederse <supportLink>Ledger Destek</supportLink> ile iletişime geçin."
     },
     "batteryTooLow" : {
-      "title" : "{{productName}} cihazınızı şarj edin",
-      "description" : "Cihazınızın pil seviyesi %{{percentage}}. Devam etmek için fişe takın veya %20'nin üzerinde şarj edin."
+      "title" : "Devam etmek için {{productName}} cihazınızı bağlayın",
+      "description" : "Kurulum, {{productName}} cihazınız bir güç kaynağına bağlandığında veya şarjı en az %20'ye ulaştığında başlayacak.",
+      "batteryLevel" : "Pil seviyesi: %{{percentage}}",
+      "cancel" : "Güncellemeyi iptal et"
     },
     "backupSelection" : {
-      "title" : "Mevcut yedeklemenizi kullanmak ister misiniz?",
-      "description" : "En son yedeklemeniz 24 saatten daha eski. Bunu kullanabilir veya onun yerine geçecek yeni bir yedekleme oluşturabilirsiniz. Security Key kimlik bilgileri yedeğe dahildir.",
-      "useExisting" : "Mevcut yedeklemeyi kullan",
-      "createNew" : "Yeni bir yedekleme oluştur"
+      "title" : "Daha önce kaydedilen ayarlar",
+      "description" : "Önceki bir güncelleme sırasında kaydedilmiş uygulamalar ve ayarlar bulduk. Güncellemeden sonra {{productName}} cihazınıza hangisinin geri yükleneceğini seçin.",
+      "useExisting" : "Önceki ayarları kullan",
+      "createNew" : "Mevcut ayarları koru",
+      "lastSave" : "Son kaydetme",
+      "lastSaveDate" : "{{date}}, {{time}}"
     },
     "secureConnectionRefused" : {
-      "title" : "Güvenli bağlantı reddedildi",
-      "description" : "Cihazınızda güvenli bağlantıyı reddettiniz. Devam etmek için tekrar deneyin."
+      "title" : "Güvenli bağlantı iptal edilsin mi?",
+      "description" : "{{productName}} cihazınızı güncellemeye devam etmek için güvenli bağlantı zorunludur.",
+      "retry" : "Güvenli bağlantıyı yeniden dene",
+      "cancel" : "Güvenli bağlantıyı iptal et"
     },
     "installFirmwareRefused" : {
-      "title" : "Kurulum reddedildi",
-      "description" : "Kurulum cihazınızda reddedildi, bu nedenle güncelleme devam edemiyor."
-    },
-    "outOfMemory" : {
-      "title" : "Cihazınızda yeterli alan yok",
-      "description" : "Devam etmek için cihazınızda yeterli alan yok. Biraz yer açın ve tekrar deneyin."
+      "title" : "{{productName}} işletim sistemi güncelleme yüklemesi iptal edildi",
+      "description" : "Bunu yanlışlıkla yaptıysanız güncellemeyi yeniden başlatın.",
+      "restart" : "Güncellemeyi yeniden başlat",
+      "cancel" : "Güncellemeyi iptal et"
     }
   },
   "deviceIntentExecutor" : {
@@ -6494,6 +7128,7 @@
       "buyDeviceCTA" : "<0>Yeni bir Ledger'a mı ihtiyacınız var? </0><1>Şimdi satın alın</1>",
       "item" : {
         "usb" : "USB ile bağlandı",
+        "mocked" : "Simüle edilmiş",
         "available" : "Mevcut. Bağlanmak için dokunun",
         "unavailable" : "Bağlı değil"
       }
@@ -6703,7 +7338,7 @@
     "updateCancelled" : "{{deviceName}} işletim sistemi güncellemesinin yüklemesi iptal edildi",
     "updateCancelledDescription" : "Bunu yanlışlıkla yaptıysanız güncellemeyi yeniden başlatın.",
     "updateNotYetComplete" : "Güncelleme devam ediyor",
-    "updateNotYetCompleteDescription" : "Güncellemeyi şimdi iptal ederseniz ayarlarınız ve uygulamalarınız düzgün bir şekilde geri yüklenmeyebilir.",
+    "updateNotYetCompleteDescription" : "Güncellemeyi şimdi iptal ederseniz ayarlarınız ve uygulamalarınız düzgün bir şekilde yeniden kurulamayabilir.",
     "restartUpdate" : "Güncellemeyi yeniden başlat",
     "quitUpdate" : "Güncellemeyi iptal et",
     "continueUpdate" : "Güncellemeye devam et",
@@ -8209,6 +8844,123 @@
       "newAddressTRC20" : "Önce bu hesaba en az 0,1 TRX göndererek hesabı etkinleştirmelisiniz."
     }
   },
+  "xrp" : {
+    "token" : "Token'lar",
+    "addToken" : {
+      "cta" : "Token ekle",
+      "title" : "Token ekle",
+      "receiveAlert" : "Bu token'ı almadan önce hesabınıza ekleyin.",
+      "receive" : "Al",
+      "steps" : {
+        "token" : {
+          "title" : "Varlık seçin",
+          "noResults" : "Varlık bulunamadı",
+          "noAssetsTitle" : "Varlık yok",
+          "noAssetsText" : "Şu anda bu hesaba eklemek için kullanılabilir varlık bulunmuyor.",
+          "gotIt" : "Anladım",
+          "loadError" : "Token listesi yüklenemedi."
+        },
+        "settings" : {
+          "title" : "Ayarlar",
+          "limitInfo" : "Güven limiti, hesabınızın tutmayı kabul ettiği en yüksek {{token}} miktarıdır."
+        },
+        "review" : {
+          "title" : "İncele",
+          "tokenType" : "Token türü",
+          "tokenTypeIou" : "Güven Hattı (IOU)",
+          "tokenTypeMpt" : "Çok amaçlı token",
+          "account" : "Hesap adresi",
+          "tokenName" : "Token adı",
+          "issuer" : "İhraççı",
+          "networkFees" : "Ağ ücretleri"
+        },
+        "selectDevice" : {
+          "title" : "Cihaz seçin"
+        },
+        "connectDevice" : {
+          "title" : "Cihazı bağlayın"
+        }
+      },
+      "errors" : {
+        "notEnoughXrp" : "Bu token’ı eklemek için kullanılabilir bakiyenizin en az {{minimumAmount}} olması gerekir.",
+        "notEnoughXrpLocked" : "{{amount}} hesabınızda kilitlenecektir.",
+        "limitZero" : "Güven limiti 0'ın üzerinde olmalıdır."
+      },
+      "success" : {
+        "title" : "{{token}} ekleme talebi gönderildi",
+        "text" : "Ağ işlemi onayladığında geçerli olur."
+      }
+    },
+    "manageAssets" : {
+      "cta" : "Yönet",
+      "title" : "Varlıkları yönetin",
+      "empty" : "Bu hesapta henüz token bulunmuyor.",
+      "tokenType" : "Token türü",
+      "tokenTypeInfo" : "Bu varlığın XRPL'de ihraç edilmesinde kullanılan standart.",
+      "iou" : "Güven Hattı",
+      "mpt" : "Çok Amaçlı Token (Multi-Purpose Token)",
+      "issuer" : "İhraççı",
+      "transferFee" : "İhraççı ücreti",
+      "transferFeeInfo" : "Varlığın ihraççısı tarafından belirlenen ve varlık her transfer edildiğinde bu varlık üzerinden tahsil edilen yüzdelik ücret.",
+      "transferFeeUnavailable" : "Yüklenemedi",
+      "lockedAmount" : "Kilitli tutar",
+      "lockedAmountUnavailable" : "Yüklenemedi",
+      "ripplingInfo" : "Bu özellik etkinleştirilirse bakiyeniz, diğer kullanıcıların ödemelerini yönlendirmek için kullanılabilir. Bu durumda bakiyeniz, farklı bir ihraççıya ait aynı varlıkla takas edilebilir.",
+      "edit" : "Düzenle",
+      "delete" : "Sil",
+      "removalPending" : "Kaldırılması bekleniyor",
+      "frozen" : "Bu token donduruldu",
+      "deleteBlocked" : {
+        "title" : "Kaldırmak için {{ticker}} bakiyenizi boşaltın",
+        "description" : "Bu varlığı kaldırmak için kalan {{ticker}} bakiyenizi gönderin."
+      },
+      "deleteConfirm" : {
+        "title" : "{{ticker}} varlığını silmek istediğinizden emin misiniz?",
+        "description" : "Bu varlık portföyünüzden kaldırılacak ve artık bu varlığı alamayacaksınız. Kilitli tutar {{accountName}} hesabınıza aktarılacak.",
+        "descriptionIou" : "Bu varlık portföyünüzden kaldırılacak ve artık bu varlığı alamayacaksınız. Kilitli tutar {{accountName}} hesabınıza aktarılacak. Cihazınızda güven limiti 0 olarak görünecek. XRP Ledger, token’ları bu şekilde kaldırır."
+      },
+      "deleteSuccess" : {
+        "title" : "{{ticker}} hesabınızdan başarıyla kaldırıldı",
+        "description" : "Bu varlığı istediğiniz zaman tekrar ekleyebilirsiniz."
+      },
+      "deleteError" : {
+        "title" : "Varlık kaldırılamadı",
+        "broadcastError" : "İşleminiz başarısız olmuş olabilir. Lütfen biraz bekleyin ve tekrar denemeden önce işlem geçmişini kontrol edin."
+      }
+    },
+    "tokenSettings" : {
+      "limit" : "Güven limiti",
+      "balanceLimit" : "Bakiye limiti",
+      "maxLimit" : "Maksimum güven limiti",
+      "maxLimitInfo" : "Güven limiti, hesabınızın tutmayı kabul ettiği en yüksek {{token}} miktarıdır. İzin verilen maksimum güven limiti: <amount/>.",
+      "maximum" : "Maksimum",
+      "editTitle" : "Bilgileri düzenleyin",
+      "balanceLimitDescription" : "Hesabınızın bu varlıktan tutabileceği maksimum tutarı seçin.",
+      "balanceLimitInfo" : "Hesabınızın bu varlıktan tutabileceği maksimum miktar.",
+      "setToMaximum" : "Maksimuma ayarla",
+      "currentLimitZero" : "Limitiniz 0: Bu token’ı alamazsınız.",
+      "limitBelowBalance" : "Bakiyeniz ({{balance}}) bu limitin üzerinde. Bu token'ı alamayacaksınız.",
+      "success" : {
+        "title" : "Token ayarları güncellendi",
+        "description" : "Yeni ayarlarınız, işlem onaylandığında uygulanır."
+      },
+      "error" : {
+        "title" : "Token ayarları güncellenemedi",
+        "broadcastError" : "İşleminiz başarısız olmuş olabilir. Lütfen biraz bekleyin ve tekrar denemeden önce işlem geçmişini kontrol edin."
+      }
+    },
+    "send" : {
+      "issuerFee" : "İhraççı ücreti"
+    },
+    "rippling" : {
+      "label" : "Rippling",
+      "activated" : "Etkin",
+      "deactivated" : "Devre dışı",
+      "on" : "Açık",
+      "off" : "Kapalı",
+      "warning" : "Bu ayarı açmak, diğer kullanıcıların ödemelerinin bakiyenizi aynı para birimi koduna sahip token’lar arasında aktarmasına izin verir. Bu ayarı yalnızca ne yaptığınızdan eminseniz açın."
+    }
+  },
   "stellar" : {
     "token" : "Varlıklar",
     "memo" : {
@@ -9552,6 +10304,15 @@
     }
   },
   "ApplicationVersion" : "v{{version}}",
+  "accountAnalytics" : {
+    "assets" : "Varlık filtresi",
+    "accounts" : "Hesap filtresi",
+    "allAssets" : "Tüm varlıklar",
+    "allAccounts" : "Tüm hesaplar",
+    "error" : "Analizler yüklenemiyor. Lütfen tekrar deneyin.",
+    "unavailable" : "Bu seçim için veri mevcut değil.",
+    "noResults" : "Sonuç bulunamadı"
+  },
   "analytics" : {
     "title" : "Analiz",
     "operations" : {
@@ -10506,6 +11267,9 @@
         "swapBuy" : "Takas et veya Satın Al seçeneği aracılığıyla bakiye ekleyerek başlayın."
       }
     },
+    "assetPicker" : {
+      "title" : "Bir varlık seçin"
+    },
     "actions" : {
       "transfer" : "Transfer",
       "receive" : "Al",
@@ -10539,6 +11303,12 @@
     }
   },
   "accountDetail" : {
+    "analyticsIntroduction" : {
+      "title" : "Hesap performansınızı mı arıyorsunuz?",
+      "description" : "Tüm performans verileriniz artık Analiz sayfasında yer alıyor.",
+      "cta" : "Analize git",
+      "dismiss" : "Analiz tanıtımını kapat"
+    },
     "assets" : {
       "title" : "Varlıklar",
       "add" : "Ekle"
@@ -10556,9 +11326,6 @@
       "label" : "Adres adı",
       "submit" : "Adı değiştir"
     }
-  },
-  "accountAssetPicker" : {
-    "title" : "Bir varlık seçin"
   },
   "assetDetail" : {
     "balanceGraph" : {
@@ -10619,7 +11386,7 @@
       "error" : "Fiyat performansı yüklenemiyor"
     },
     "transactions" : {
-      "title" : "İşlemler"
+      "title" : "İşlem geçmişi"
     },
     "fallbackBanner" : {
       "title" : "Takas ve Satın Alma bu varlıkta desteklenmemektedir."
@@ -10846,9 +11613,20 @@
     "depositDetailTitle" : "Yatırma bilgileri",
     "depositAmountLabel" : "Yatırma tutarı",
     "depositReceiveLabel" : "Alıcı hesap",
-    "depositCTA" : "Yatır"
+    "depositCTA" : "Yatır",
+    "withdrawTitle" : "SwapKit aracılığıyla çekin",
+    "withdrawSubtitle" : "Sağlayıcımız SwapKit, takas ve çekim işlemlerinizi tek bir işlem üzerinden yönetir ve tüm bu süreç Ledger cihazınız tarafından güvence altına alınır.",
+    "withdrawDetailTitle" : "Çekim bilgileri",
+    "withdrawReceiveLabel" : "Alıcı hesap",
+    "networkFeesLabel" : "Ağ ücretleri",
+    "totalDebitedLabel" : "Düşülen toplam tutar",
+    "withdrawCTA" : "Çek"
   },
   "perpsDepositSign" : {
+    "genericError" : {
+      "title" : "Bir hata oluştu",
+      "description" : "Lütfen daha sonra tekrar deneyin veya farklı bir varlık seçin."
+    },
     "terms" : "Bu işlemi imzalayarak <termsLink>SwapKit by NEAR Intents Hüküm ve Koşullarını</termsLink> kabul ediyorum."
   },
   "perpsTransactionSigned" : {
@@ -10858,6 +11636,7 @@
   },
   "perpsTransactionStatus" : {
     "title" : "Sürekli Vadeli İşlemlerinizi Fonlayın",
+    "withdrawTitle" : "Çek",
     "currencies" : "{{sendTicker}} → {{receiveTicker}}",
     "returnToPerps" : "Perpetual İşlemlere Dön"
   },
@@ -10870,9 +11649,33 @@
     "selectCurrencyNoAccount" : "Hesap yok",
     "review" : "İncele",
     "keypadDelete" : "Son rakamı sil",
+    "learnMore" : "Daha fazla bilgi",
     "formErrors" : {
+      "offline" : "İnternet bağlantısı sorunu.",
       "amountExceedsBalance" : "Yetersiz bakiye",
+      "feeAccountEmpty" : "Ağ ücretleri için daha fazla {{ticker}} gerekiyor.",
+      "notEnoughFees" : "Ağ ücreti için {{fees}} {{ticker}} gerekiyor.",
+      "amountTooLow" : "En az {{amount}} {{ticker}} girin ve tekrar deneyin.",
+      "amountTooHigh" : "{{amount}} {{ticker}} veya daha az bir tutar girip tekrar deneyin.",
+      "feeEstimationFailed" : "Ücretler şu anda hesaplanamadı. Kripto hesaplarınız senkronize olmayabilir. Ledger Wallet uygulamasını yeniden başlatıp tekrar deneyin.",
+      "accountNotReady" : "Bu hesap henüz gönderim yapmaya hazır değil. Hesabı hesaplarınız arasından açın ve ardından tekrar deneyin.",
+      "seiEvmUnlinked" : "Takas yapmadan önce SEI EVM hesaplarının bağlanması gerekir",
+      "aleoPrivateBalance" : "Takas işlemleri yalnızca herkese açık {{ticker}} için kullanılabilir. Fonlarınız şu anda gizli olduğu için takas edilemez.",
+      "tezosUnrevealed" : "Tezos hesabınız henüz etkinleştirilmedi. Lütfen takas işleminden önce küçük bir tutarda XTZ gönderin.",
+      "dotMinimumBalance" : "Takas sonrasında en az {{minValue}} DOT bakiyesi bulundurun.",
+      "xlmMinimumBalance" : "Takas sonrasında sonra en az {{minValue}} XLM bakiyesi bulundurun.",
       "quoteUnavailable" : "{{provider}} üzerinden fiyat teklifi alamıyoruz. Farklı bir varlıkla deneyin veya daha sonra tekrar deneyin."
+    },
+    "details" : {
+      "notEnoughFees" : {
+        "title" : "Yetersiz {{ticker}}",
+        "description" : "{{account}} hesabınızda ağ ücretlerini karşılayacak kadar bakiye bulunmuyor."
+      },
+      "amountTooLow" : {
+        "title" : "{{ticker}} için gereken alt limit",
+        "description" : "Fiyat teklifi alabilmek için minimum {{amount}} {{ticker}} değerinde bir tutar gereklidir"
+      },
+      "buy" : "{{ticker}} satın al"
     }
   },
   "perpsWithdraw" : {
@@ -11094,6 +11897,9 @@
         "outgoingTitle" : "Giden transfer bilgileri"
       },
       "amount" : "Miktar",
+      "unknownToken" : "Bilinmeyen token",
+      "instrumentId" : "Varlık Kimliği",
+      "instrumentAdmin" : "Yönetici",
       "from" : "Gönderici",
       "to" : "Alıcı",
       "memo" : "Memo",
@@ -11221,7 +12027,15 @@
     "earn" : "Kazan",
     "yield" : "Getiri",
     "card" : "Kart",
-    "paytab" : "Ödeme yap"
+    "paytab" : "Ödeme yap",
+    "agents" : "Ajanlar"
+  },
+  "agentIntent" : {
+    "title" : "Ajanlar",
+    "manageAgents" : {
+      "title" : "Ajanlarınızı yönetin",
+      "description" : "Yapay Zeka ajanlarının varlıklarınızı yönetmesine izin verin."
+    }
   },
   "payTab" : {
     "disclaimer" : "Hizmet sunan: Monavate Onchain",
@@ -11399,42 +12213,6 @@
     "actions" : {
       "deposit" : "Stabil coin ekle",
       "request" : "Talep et"
-    },
-    "request" : {
-      "title" : "{{asset}} talep et",
-      "networkLabel" : "{{network}} ağı",
-      "actions" : {
-        "share" : "Paylaş",
-        "copy" : "Kopyala",
-        "copied" : "Kopyalandı",
-        "save" : "Kaydet",
-        "verify" : "Doğrula"
-      },
-      "verifyHint" : {
-        "message" : "Paylaşmadan önce\nLedger cihazınızda\nadresinizi doğrulayın",
-        "gotIt" : "Anladım"
-      },
-      "verifyAddress" : {
-        "introTitle" : "Adresinizi doğrulayın",
-        "introDescription" : "Adres değiştirme saldırılarına karşı korunmak için adresinizi Ledger cihazınızın Güvenli Ekranında doğrulayın.",
-        "verifyCta" : "Adresi doğrula",
-        "successTitle" : "Adres, cihazınızın Güvenli Ekranında görüntüleniyor",
-        "nextStepsLabel" : "Sonraki adımlar",
-        "nextStepKeepDisplayed" : "Adresinizi Ledger cihazınızın ekranında açık tutun. Henüz onay vermeyin.",
-        "nextStepPaste" : "\"Anladım\" seçeneğine dokunun ve adresinizi paylaşmak istediğiniz uygulamaya yapıştırın.",
-        "nextStepCheckMatch" : "Göndermeden önce, adresin Ledger cihazınızdaki adresle eşleştiğini kontrol edin.",
-        "gotItCta" : "Anladım",
-        "device" : {
-          "cancelledTitle" : "Adres doğrulaması iptal edildi",
-          "cancelledDescription" : "Cihazınızdaki adresi reddettiniz. Doğrulamak için tekrar görüntüleyebilirsiniz.",
-          "mismatchTitle" : "Adresler eşleşmiyor",
-          "mismatchDescription" : "Cihazınızda gösterilen adres, talep edilenden farklı. Bu adresi paylaşmayın.",
-          "unsupportedTitle" : "Doğrulama kullanılamıyor",
-          "unsupportedDescription" : "Bu cihaz uygulaması, cihaz üzerinde doğrulama için adresi görüntüleyemiyor.",
-          "retryCta" : "Adresi tekrar göster",
-          "closeCta" : "Kapat"
-        }
-      }
     },
     "deposit" : {
       "title" : "Stabil coin ekle",
@@ -12165,6 +12943,140 @@
           "title" : "Tüm Ledger cihazlarınızda gizli kalır",
           "description" : "Ledger Sync ile uçtan uca şifrelenir."
         }
+      }
+    }
+  },
+  "predictions" : {
+    "binding" : {
+      "preparing" : "İmza hazırlanıyor",
+      "title" : "{{productName}} cihazınızda hesap mülkiyetini onaylayın",
+      "description" : "Güvenli Ekranınızda gösterilen yönergeleri izleyin.",
+      "settingUp" : {
+        "title" : "Alım satım hesabınız kuruluyor"
+      },
+      "setUp" : {
+        "created" : "Alım satım hesabı oluşturuldu",
+        "found" : "Alım satım hesabı bulundu",
+        "description" : "Alım satım hesabınız kullanıma hazır.",
+        "continue" : "Devam"
+      },
+      "mismatch" : {
+        "title" : "Bu imza hesapla eşleşmiyor",
+        "description" : "Bu hesabın bulunduğu Ledger cihazını bağlayın ve kullanıyorsanız aynı passphrase ile tekrar deneyin."
+      },
+      "setupFailed" : {
+        "title" : "Alım satım hesabınız kurulamadı",
+        "failed-deploy" : "MoonPay, alım satım cüzdanınızı oluşturamadı.",
+        "failed-permission" : "MoonPay, alım satım cüzdanınızın izinlerini belirleyemedi.",
+        "timeout" : "Kurulum çok uzun sürüyor.",
+        "unavailable" : "MoonPay'e ulaşılamadı.",
+        "unknown" : "Kurulum sırasında bir sorun oluştu."
+      }
+    },
+    "order" : {
+      "preparing" : "İmza hazırlanıyor",
+      "title" : "{{productName}} üzerinde devam edin",
+      "description" : "Güvenli Ekranınızda gösterilen yönergeleri izleyin.",
+      "mismatch" : {
+        "title" : "Bu imza hesapla eşleşmiyor",
+        "description" : "Bu hesabın bulunduğu Ledger'ı bağlayın ve passphrase kullanıyorsanız aynı passphrase ile tekrar deneyin."
+      },
+      "placing" : "Emriniz iletiliyor",
+      "filled" : {
+        "title" : "Emir tamamlandı",
+        "fill_one" : "{{amount}} fiyatından {{shares}} pay satın aldınız",
+        "fill_other" : "{{amount}} fiyatından {{shares}} pay satın aldınız",
+        "paid" : "{{amount}} ödediniz"
+      },
+      "notFilled" : {
+        "title" : "Emir gerçekleşmedi",
+        "description" : "Fiyat değişti. Bakiyenizden herhangi bir tutar düşülmedi."
+      },
+      "rejected" : {
+        "title" : "Emir iletilmedi",
+        "expired-signature" : "Emrin yetkilendirme süresi, emir iletilmeden önce doldu.",
+        "insufficient-balance" : "Alım satım bakiyeniz bu emir için çok düşük.",
+        "invalid-tick-size" : "Piyasanın fiyat adımları değişti.",
+        "market-closed" : "Bu piyasa kapalı.",
+        "not-accepted" : "MoonPay emri iletemedi."
+      },
+      "unconfirmed" : {
+        "title" : "Emrinizi onaylayamadık",
+        "description" : "Tekrar denemeden önce pozisyonlarınızı kontrol edin."
+      },
+      "tryAgain" : "Tekrar deneyin"
+    },
+    "sale" : {
+      "preparing" : "İmza hazırlanıyor",
+      "title" : "{{productName}} üzerinde devam edin",
+      "description" : "Güvenli Ekranınızda gösterilen yönergeleri izleyin",
+      "mismatch" : {
+        "title" : "Bu imza hesapla eşleşmiyor",
+        "description" : "Bu hesabın bulunduğu Ledger'ı bağlayın ve passphrase kullanıyorsanız aynı passphrase ile tekrar deneyin."
+      },
+      "placing" : "Paylarınız satılıyor",
+      "filled" : {
+        "title" : "Satış tamamlandı",
+        "fill_one" : "{{amount}} fiyatından {{shares}} pay sattınız",
+        "fill_other" : "{{amount}} fiyatından {{shares}} pay sattınız",
+        "sold_one" : "{{shares}} pay sattınız",
+        "sold_other" : "{{shares}} pay sattınız"
+      },
+      "notFilled" : {
+        "title" : "Satış gerçekleşmedi",
+        "description" : "Hiçbir şey satılmadı. Yeni bir teklifle tekrar deneyin."
+      },
+      "rejected" : {
+        "title" : "Satış iletilemedi",
+        "expired-signature" : "Satışın yetkilendirme süresi, emir iletilmeden önce doldu.",
+        "insufficient-balance" : "Bu satış için yeterli paya sahip değilsiniz.",
+        "invalid-tick-size" : "Piyasanın fiyat adımları değişti.",
+        "market-closed" : "Bu piyasa kapalı.",
+        "not-accepted" : "MoonPay satışı iletemedi."
+      },
+      "unconfirmed" : {
+        "title" : "Satışınızı onaylayamadık",
+        "description" : "Tekrar denemeden önce pozisyonlarınızı kontrol edin."
+      }
+    },
+    "onboarding" : {
+      "intro" : {
+        "title" : "Gelecekteki olaylar üzerine işlem yapın",
+        "subtitle" : "Artık olayların sonuçları üzerine işlem yapabileceğiniz, dünyanın en büyük tahmin piyasasına erişebilirsiniz. Bir MoonPay hizmetidir.",
+        "items" : {
+          "polymarket" : {
+            "title" : "Ledger Wallet’ta Polymarket’e erişin",
+            "subtitle" : "Şimdi Ledger Wallet’ta"
+          },
+          "markets" : {
+            "title" : "Spor, Teknoloji, Kripto, Hava Durumu, Siyaset",
+            "subtitle" : "Ve daha fazlası, tüm piyasaları keşfedin"
+          },
+          "clearSign" : {
+            "title" : "Her şeyi şeffaf bir şekilde imzalayın",
+            "subtitle" : "İşlem yapılacak tutarı siz belirler ve Şeffaf İmzalama ile siz imzalarsınız"
+          }
+        },
+        "discover" : "Tahminleri keşfet",
+        "learnMore" : "Daha fazla bilgi"
+      },
+      "terms" : {
+        "title" : "Hüküm ve Koşullar",
+        "body" : "Tahmin piyasaları spekülatif niteliktedir, önemli riskler taşır ve tüm kullanıcılar için uygun olmayabilir. Bu piyasalarda işlem yapmak; fonların tamamen kaybedilmesi (bir pozisyon, değerinin tamamını kaybedebilir), piyasa ve sonuçlandırma riski (sonuçlar her piyasanın kendi kurallarına göre belirlenir ve bu kurallar beklentilerinizden farklı olabilir), likidite riski (bir pozisyonu istediğiniz fiyattan veya hiç satamayabilirsiniz) ve akıllı sözleşme riski (koddaki güvenlik açıkları) dâhil olmak üzere önemli riskler içerir. Devam etmeden önce bu riskleri dikkatle değerlendirin ve her piyasanın nasıl işlediğini anlayın. Daha fazla bilgi için <termsLink>Kullanım Koşulları</termsLink>’na bakın.",
+        "checkbox" : "Yukarıdaki sorumluluk reddini okuyup anladığınızı ve tahmin piyasalarında işlem yapmanın risklerini kabul ettiğinizi beyan edersiniz.",
+        "cta" : "Kabul et ve devam et"
+      },
+      "consent" : {
+        "title" : "MoonPay aracılığıyla Polymarket’te Şeffaf İmzalama ile imzalanmış işlem",
+        "description" : "İşlemlerinizi imzalamak ve Tahminler bakiyenizi çekmek için bir Ledger Wallet adresi seçin.",
+        "bullets" : {
+          "dedicatedWallet" : "İşlemlere özel cüzdan: MoonPay Trade, Polymarket işlemleriniz için özel bir cüzdan oluşturur. Yalnızca işlem yapmayı planladığınız tutarı yatırın. Polymarket’te doğrudan oturum açma desteklenmemektedir.",
+          "secureSigning" : "Güvenli imzalama: Her işlem talimatı, seçtiğiniz Ledger Wallet adresi kullanılarak Şeffaf İmzalama ile imzalanır.",
+          "withdraw" : "Dilediğiniz zaman çekin: İşlem bakiyenizi istediğiniz zaman Ledger Wallet’ınıza geri aktarabilirsiniz."
+        },
+        "checkbox" : "Devam ederek bir MoonPay Trade cüzdan adresi oluşturmayı ve seçilen Ledger Wallet adresini, işlem talimatlarını imzalamak ve para çekme işlemlerinizde fonlarınızı almak üzere yetkilendirmeyi kabul edersiniz.",
+        "cta" : "Devam",
+        "footer" : "Kripto işlem hizmetleri, üçüncü taraf sağlayıcı MoonPay tarafından sunulmaktadır. Ledger herhangi bir tavsiye veya öneride bulunmaz."
       }
     }
   }

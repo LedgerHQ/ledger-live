@@ -149,7 +149,7 @@ describe("lastSeenDeviceSelector", () => {
     expect(localeSelector(state)).toEqual("en-US");
   });
 
-  it("should fall back to the language when the locale is unknown to regions.json", () => {
+  it("should fall back to the language when the region locale is unknown", () => {
     const state = {
       // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
       ...({} as State),
@@ -449,7 +449,7 @@ describe("filterValidSettings", () => {
       theme: "dark",
       language: "en",
       locale: "en-US",
-      hideEmptyTokenAccounts: true,
+      developerMode: true,
     };
 
     const filtered = filterValidSettings(importedSettings);
@@ -459,7 +459,7 @@ describe("filterValidSettings", () => {
     expect(filtered.theme).toBe("dark");
     expect(filtered.language).toBe("en");
     expect(filtered.locale).toBe("en-US");
-    expect(filtered.hideEmptyTokenAccounts).toBe(true);
+    expect(filtered.developerMode).toBe(true);
   });
 
   it("should filter out unknown/obsolete fields like nftCollectionsStatusByNetwork", () => {
@@ -547,7 +547,7 @@ describe("FETCH_SETTINGS action", () => {
     expect(newState.counterValue).toBe("CHF");
     expect(newState.language).toBe("en");
     expect(newState.locale).toBe("en-GB");
-    expect(newState.hideEmptyTokenAccounts).toBe(false);
+    expect(newState.developerMode).toBe(false);
     expect(newState.loaded).toBe(true);
     expect("oldField" in newState).toBe(false);
   });

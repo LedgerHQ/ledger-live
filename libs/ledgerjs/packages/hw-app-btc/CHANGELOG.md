@@ -1,5 +1,41 @@
 # @ledgerhq/hw-app-btc
 
+## 13.0.0
+
+### Major Changes
+
+- [#25419](https://github.com/LedgerHQ/ledger-live/pull/25419) [`afe8aea`](https://github.com/LedgerHQ/ledger-live/commit/afe8aea94052e7475b17e203028ca7e02e2848e1) Thanks [@qperrot](https://github.com/qperrot)! - Remove the discontinued Horizen (zencash) currency and its bitcoin-family support
+
+## 13.0.0-next.0
+
+### Major Changes
+
+- [#25419](https://github.com/LedgerHQ/ledger-live/pull/25419) [`afe8aea`](https://github.com/LedgerHQ/ledger-live/commit/afe8aea94052e7475b17e203028ca7e02e2848e1) Thanks [@qperrot](https://github.com/qperrot)! - Remove the discontinued Horizen (zencash) currency and its bitcoin-family support
+
+## 12.4.0
+
+### Minor Changes
+
+- [#25012](https://github.com/LedgerHQ/ledger-live/pull/25012) [`c80f5de`](https://github.com/LedgerHQ/ledger-live/commit/c80f5de17b263d8e111ddd3b3247b04f7b9a687a) Thanks [@dilaouid](https://github.com/dilaouid)! - Add Bitcoin Signet currency (bitcoin_signet)
+
+## 12.4.0-next.0
+
+### Minor Changes
+
+- [#25012](https://github.com/LedgerHQ/ledger-live/pull/25012) [`c80f5de`](https://github.com/LedgerHQ/ledger-live/commit/c80f5de17b263d8e111ddd3b3247b04f7b9a687a) Thanks [@dilaouid](https://github.com/dilaouid)! - Add Bitcoin Signet currency (bitcoin_signet)
+
+## 12.3.0
+
+### Minor Changes
+
+- [#24542](https://github.com/LedgerHQ/ledger-live/pull/24542) [`332d615`](https://github.com/LedgerHQ/ledger-live/commit/332d6152b6c11aa923d5fc7f5e16606b5d61a252) Thanks [@may01](https://github.com/may01)! - Use the new Bitcoin protocol for the Hashi and Hashi Test apps derived from the Bitcoin app
+
+## 12.3.0-next.0
+
+### Minor Changes
+
+- [#24542](https://github.com/LedgerHQ/ledger-live/pull/24542) [`332d615`](https://github.com/LedgerHQ/ledger-live/commit/332d6152b6c11aa923d5fc7f5e16606b5d61a252) Thanks [@may01](https://github.com/may01)! - Use the new Bitcoin protocol for the Hashi and Hashi Test apps derived from the Bitcoin app
+
 ## 12.2.0
 
 ### Minor Changes
@@ -191,67 +227,5 @@
 
 - Updated dependencies []:
   - @ledgerhq/hw-transport@6.35.7-next.0
-
-## 11.3.0
-
-### Minor Changes
-
-- [#19550](https://github.com/LedgerHQ/ledger-live/pull/19550) [`d7edc6e`](https://github.com/LedgerHQ/ledger-live/commit/d7edc6ee38776dcbc6da341f734b42d78dc05836) Thanks [@cted-ledger](https://github.com/cted-ledger)! - Add the NU6.3 Zcash consensus branch id (0x37a5165b, mainnet activation height 3,428,143) to the transparent height→branch-id table, so transactions signed through the legacy (non-DMK) Btc path after NU6.3 activation are accepted by the network. Unknown block heights now default to the NU6.3 branch id.
-
-## 11.3.0-next.0
-
-### Minor Changes
-
-- [#19550](https://github.com/LedgerHQ/ledger-live/pull/19550) [`d7edc6e`](https://github.com/LedgerHQ/ledger-live/commit/d7edc6ee38776dcbc6da341f734b42d78dc05836) Thanks [@cted-ledger](https://github.com/cted-ledger)! - Add the NU6.3 Zcash consensus branch id (0x37a5165b, mainnet activation height 3,428,143) to the transparent height→branch-id table, so transactions signed through the legacy (non-DMK) Btc path after NU6.3 activation are accepted by the network. Unknown block heights now default to the NU6.3 branch id.
-
-## 11.2.2
-
-### Patch Changes
-
-- Updated dependencies []:
-  - @ledgerhq/hw-transport@6.35.6
-
-## 11.2.2-next.0
-
-### Patch Changes
-
-- Updated dependencies []:
-  - @ledgerhq/hw-transport@6.35.6-next.0
-
-## 11.2.1
-
-### Patch Changes
-
-- Updated dependencies []:
-  - @ledgerhq/hw-transport@6.35.5
-
-## 11.2.1-next.0
-
-### Patch Changes
-
-- Updated dependencies []:
-  - @ledgerhq/hw-transport@6.35.5-next.0
-
-## 11.2.0
-
-### Minor Changes
-
-- [#18128](https://github.com/LedgerHQ/ledger-live/pull/18128) [`ee80f10`](https://github.com/LedgerHQ/ledger-live/commit/ee80f10ba4367fb76f930164c697318e08b9b186) Thanks [@may01](https://github.com/may01)! - Fix Zcash consensus branch ID by adding NU6.2 activation height
-
-### Patch Changes
-
-- Updated dependencies []:
-  - @ledgerhq/hw-transport@6.35.4
-
-## 11.2.0-next.0
-
-### Minor Changes
-
-- [#18128](https://github.com/LedgerHQ/ledger-live/pull/18128) [`ee80f10`](https://github.com/LedgerHQ/ledger-live/commit/ee80f10ba4367fb76f930164c697318e08b9b186) Thanks [@may01](https://github.com/may01)! - Fix Zcash consensus branch ID by adding NU6.2 activation height
-
-### Patch Changes
-
-- Updated dependencies []:
-  - @ledgerhq/hw-transport@6.35.4-next.0
 
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

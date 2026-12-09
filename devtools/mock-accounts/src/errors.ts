@@ -2,3 +2,8 @@
 export class MockCursorError extends Error {
   override name = "MockCursorError";
 }
+
+/** An `assetGate` read without the asset it asks about. */
+export class MockAssetGateQueryError extends Error {
+  override name = "MockAssetGateQueryError";
+}

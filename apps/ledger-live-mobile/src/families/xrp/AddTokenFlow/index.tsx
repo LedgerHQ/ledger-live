@@ -1,34 +1,27 @@
 import React, { useMemo } from "react";
 import { Platform } from "react-native";
-import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { useTheme } from "@react-navigation/native";
-import { NavigationHeaderBackButton } from "~/components/NavigationHeaderBackButton";
-import { NavigationHeaderCloseButtonAdvanced } from "~/components/NavigationHeaderCloseButton";
+import type { NativeStackNavigationOptions } from "@react-navigation/native-stack";
+import { useTheme } from "@ledgerhq/lumen-ui-rnative/styles";
+import {
+  createLumenNativeStackNavigator,
+  getStackNavigationConfigV4,
+} from "LLM/components/Navigation";
 import { ScreenName } from "~/const";
 import { useTranslation } from "~/context/Locale";
-import { bridgeSuspenseScreenLayout, getStackNavigatorConfig } from "~/navigation/navigatorConfig";
-import ConnectDevice from "~/screens/ConnectDevice";
-import SelectDevice from "~/screens/SelectDevice";
+import { bridgeSuspenseScreenLayout } from "~/navigation/navigatorConfig";
+import BalanceLimit from "./BalanceLimit";
+import Confirmation from "./Confirmation";
 import Review from "./Review";
-import SelectToken from "./SelectToken";
-import Settings from "./Settings";
-import ValidationError from "./ValidationError";
-import ValidationSuccess from "./ValidationSuccess";
 import type { XrpAddTokenFlowParamList } from "./types";
 
-const Stack = createNativeStackNavigator<XrpAddTokenFlowParamList>();
+const Stack = createLumenNativeStackNavigator<XrpAddTokenFlowParamList>();
 
-const options = {
-  headerShown: false,
-};
-
-const renderBackButton = () => <NavigationHeaderBackButton />;
-const renderCloseButton = () => <NavigationHeaderCloseButtonAdvanced />;
+const options: NativeStackNavigationOptions = { headerShown: false };
 
 function AddTokenFlow() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
-  const stackNavigationConfig = useMemo(() => getStackNavigatorConfig(colors, true), [colors]);
+  const { theme } = useTheme();
+  const stackNavigationConfig = useMemo(() => getStackNavigationConfigV4(theme), [theme]);
 
   return (
     <Stack.Navigator
@@ -39,54 +32,27 @@ function AddTokenFlow() {
       screenLayout={bridgeSuspenseScreenLayout}
     >
       <Stack.Screen
-        name={ScreenName.XrpAddTokenSelectToken}
-        component={SelectToken}
-        options={{
-          headerLeft: renderBackButton,
-          headerTitle: t("xrp.addToken.steps.token.title"),
-          headerRight: renderCloseButton,
-        }}
-      />
-      <Stack.Screen
-        name={ScreenName.XrpAddTokenSettings}
-        component={Settings}
-        options={{
-          headerLeft: renderBackButton,
-          headerTitle: t("xrp.addToken.steps.settings.title"),
-          headerRight: renderCloseButton,
-        }}
-      />
-      <Stack.Screen
         name={ScreenName.XrpAddTokenReview}
         component={Review}
         options={{
-          headerLeft: renderBackButton,
-          headerTitle: t("xrp.addToken.steps.review.title"),
-          headerRight: renderCloseButton,
+          title: t("xrp.addToken.steps.review.title"),
+          lumenNavBar: { density: "expanded" },
         }}
       />
       <Stack.Screen
-        name={ScreenName.XrpAddTokenSelectDevice}
-        component={SelectDevice}
-        options={{ headerTitle: t("xrp.addToken.steps.selectDevice.title") }}
-      />
-      <Stack.Screen
-        name={ScreenName.XrpAddTokenConnectDevice}
-        component={ConnectDevice}
+        name={ScreenName.XrpAddTokenBalanceLimit}
+        component={BalanceLimit}
         options={{
-          headerLeft: undefined,
-          gestureEnabled: false,
-          headerTitle: t("xrp.addToken.steps.connectDevice.title"),
+          title: t("xrp.tokenSettings.balanceLimit"),
+          lumenNavBar: {
+            density: "expanded",
+            description: t("xrp.tokenSettings.balanceLimitDescription"),
+          },
         }}
       />
       <Stack.Screen
-        name={ScreenName.XrpAddTokenValidationError}
-        component={ValidationError}
-        options={{ headerShown: false, gestureEnabled: false }}
-      />
-      <Stack.Screen
-        name={ScreenName.XrpAddTokenValidationSuccess}
-        component={ValidationSuccess}
+        name={ScreenName.XrpAddTokenConfirmation}
+        component={Confirmation}
         options={{ headerShown: false, gestureEnabled: false }}
       />
     </Stack.Navigator>

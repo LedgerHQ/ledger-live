@@ -2,6 +2,7 @@ import type { Middleware, Reducer, Tuple } from "@reduxjs/toolkit";
 import { marketApi } from "@ledgerhq/live-common/market/state-manager/api";
 import { aleoApi } from "@ledgerhq/live-common/families/aleo/state-manager/api";
 import { hederaApi } from "@ledgerhq/live-common/families/hedera/state-manager/api";
+import { xrpApi } from "@ledgerhq/live-common/families/xrp/state-manager/api";
 import {
   calService,
   cardService,
@@ -9,6 +10,7 @@ import {
   cvsService,
   dadaService,
   defineApiServices,
+  earnService,
   portfolioService,
   pushDevicesService,
   swapService,
@@ -21,6 +23,7 @@ import {
   readCardSession,
   refreshCardSession,
 } from "@features/platform-card";
+import { getEarnApiBaseUrl } from "~/config/earnService";
 import { getPortfolioServiceUrl } from "~/config/portfolioService";
 
 // Add new RTK Query API here. `@shared/api-services` entries own one backend each; the endpoints are
@@ -40,6 +43,7 @@ export const apiServices = defineApiServices([
   coinMarketCapService(() => ({ coinMarketCapApiUrl: getEnv("CMC_API_URL") })),
   cvsService(() => ({ getCountervaluesServiceUrl: () => getEnv("LEDGER_COUNTERVALUES_API") })),
   dadaService(),
+  earnService(() => ({ earnApiBaseUrl: getEarnApiBaseUrl() })),
   // POC, dev only: empty disables the service.
   portfolioService(() => ({ portfolioServiceUrl: getPortfolioServiceUrl() })),
   pushDevicesService(() => ({ pushDevicesServiceUrl: getEnv("PUSH_DEVICES_SERVICE_URL") })),
@@ -51,6 +55,7 @@ const APIs = {
   [aleoApi.reducerPath]: aleoApi,
   [marketApi.reducerPath]: marketApi,
   [hederaApi.reducerPath]: hederaApi,
+  [xrpApi.reducerPath]: xrpApi,
 };
 
 /*

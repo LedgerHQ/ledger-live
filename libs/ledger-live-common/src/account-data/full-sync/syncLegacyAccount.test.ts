@@ -1,6 +1,14 @@
 import { Subject, concat, of, throwError } from "rxjs";
 import type { Account } from "@ledgerhq/types-live";
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
+import {
+  setCoinObservabilityConfigReader,
+  toCoinObservabilityConfig,
+} from "@features/platform-coin-observability";
+import {
+  resetTransactionObservers,
+  setTransactionObserver,
+} from "@ledgerhq/transaction-observability";
 import { genAccount } from "../../mock/account";
 import { syncLegacyAccount } from "./syncLegacyAccount";
 
@@ -23,6 +31,11 @@ const options = (overrides: Partial<Parameters<typeof syncLegacyAccount>[1]> = {
 });
 
 beforeEach(() => jest.clearAllMocks());
+
+afterEach(() => {
+  resetTransactionObservers();
+  setCoinObservabilityConfigReader(null);
+});
 
 describe("syncLegacyAccount", () => {
   it("applies every update of the bridge sync to the store", async () => {
@@ -151,6 +164,33 @@ describe("syncLegacyAccount", () => {
     await expect(syncLegacyAccount(account, throwing)).rejects.toThrow("reducer");
     await syncLegacyAccount(account, options());
     expect(sync).toHaveBeenCalledTimes(2);
+  });
+
+  it("reports a pending operation the sync settled, after the store update", async () => {
+    const pending = { ...account.operations[0], hash: "0xpending" };
+    let held: Account = { ...account, id: "settling", pendingOperations: [pending] };
+    const settle = (a: Account) => ({
+      ...a,
+      pendingOperations: [],
+      operations: [pending, ...a.operations],
+    });
+    getAccountBridge.mockResolvedValue({ sync: () => of(settle) });
+    const events: unknown[] = [];
+    setTransactionObserver(event => events.push({ ...event, heldPending: held.pendingOperations }));
+    setCoinObservabilityConfigReader(() => toCoinObservabilityConfig({ enabled: true }));
+
+    await syncLegacyAccount(
+      held,
+      options({
+        updateAccountWithUpdater: (_, updater) => {
+          held = updater(held);
+        },
+      }),
+    );
+
+    expect(events).toEqual([
+      expect.objectContaining({ status: "settled_success", stage: "settlement", heldPending: [] }),
+    ]);
   });
 
   it("fails as the bridge sync fails", async () => {

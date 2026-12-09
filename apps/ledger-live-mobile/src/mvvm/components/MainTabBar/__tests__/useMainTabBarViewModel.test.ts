@@ -3,6 +3,7 @@ import { renderHook, act } from "@tests/test-renderer";
 import { NavigatorName } from "~/const";
 import * as stakeLabelHelpers from "~/helpers/getStakeLabelLocaleBased";
 import { scrollToTopEvent } from "../scrollToTopEvent";
+import { getIsTabBarCompact, resetTabBarDensity, setTabBarCompact } from "../tabBarDensityStore";
 import { useMainTabBarViewModel } from "../useMainTabBarViewModel";
 
 jest.mock("~/helpers/getStakeLabelLocaleBased", () => ({
@@ -20,8 +21,8 @@ const TAB_ROUTE_NAMES = [
   NavigatorName.AgentIntentTab,
 ];
 
-function createState(activeIndex: number) {
-  const routes = TAB_ROUTE_NAMES.map((name, i) => ({ name, key: `tab-${i}` }));
+function createState(activeIndex: number, routeNames: readonly string[] = TAB_ROUTE_NAMES) {
+  const routes = routeNames.map((name, i) => ({ name, key: `tab-${i}` }));
   return { routes, index: activeIndex };
 }
 
@@ -32,8 +33,8 @@ function createNavigation() {
   };
 }
 
-function renderOnTab(activeIndex: number) {
-  const state = createState(activeIndex);
+function renderOnTab(activeIndex: number, routeNames?: readonly string[]) {
+  const state = createState(activeIndex, routeNames);
   const navigation = createNavigation();
   return renderHook(() =>
     useMainTabBarViewModel({ state: state as never, navigation: navigation as never }),
@@ -43,6 +44,7 @@ function renderOnTab(activeIndex: number) {
 describe("useMainTabBarViewModel", () => {
   afterEach(() => {
     mockGetEarnOrYieldSuffix.mockReset().mockReturnValue("earn");
+    resetTabBarDensity();
   });
 
   describe("earn/yield tab label", () => {
@@ -157,6 +159,127 @@ describe("useMainTabBarViewModel", () => {
       });
 
       expect(track).toHaveBeenCalledWith("menuentry_clicked", { entry: "Swap", page: "Wallet" });
+    });
+  });
+
+  describe("many tabs layout", () => {
+    it("should not have many tabs with four tabs", () => {
+      const fourTabs = TAB_ROUTE_NAMES.filter(name => name !== NavigatorName.AgentIntentTab);
+
+      const { result } = renderOnTab(0, fourTabs);
+
+      expect(result.current.hasManyTabs).toBe(false);
+    });
+
+    it("should have many tabs with five tabs", () => {
+      const { result } = renderOnTab(0);
+
+      expect(result.current.hasManyTabs).toBe(true);
+    });
+  });
+
+  describe("scroll density", () => {
+    it("should be expanded by default", () => {
+      const { result } = renderOnTab(0);
+
+      expect(result.current.density).toBe("expanded");
+    });
+
+    it("should be compact when a scroll compacts the tab bar", () => {
+      const { result } = renderOnTab(0);
+
+      act(() => setTabBarCompact(true));
+
+      expect(result.current.density).toBe("compact");
+    });
+
+    it("should expand when the active tab is pressed again", () => {
+      const { result } = renderOnTab(1);
+      act(() => setTabBarCompact(true));
+
+      act(() => {
+        result.current.onTabPress(NavigatorName.Swap);
+      });
+
+      expect(result.current.density).toBe("expanded");
+    });
+
+    it("should expand when the active tab changes", () => {
+      let state = createState(0);
+      const navigation = createNavigation();
+      const { result, rerender } = renderHook(() =>
+        useMainTabBarViewModel({ state: state as never, navigation: navigation as never }),
+      );
+      act(() => setTabBarCompact(true));
+
+      state = createState(1);
+      rerender({});
+
+      expect(result.current.density).toBe("expanded");
+    });
+
+    it("should still navigate when a tab is pressed while compact", () => {
+      const navigation = createNavigation();
+      const { result } = renderHook(() =>
+        useMainTabBarViewModel({ state: createState(0) as never, navigation: navigation as never }),
+      );
+      act(() => setTabBarCompact(true));
+
+      act(() => {
+        result.current.onTabPress(NavigatorName.Earn);
+      });
+
+      expect(navigation.navigate).toHaveBeenCalledWith(NavigatorName.Earn);
+    });
+
+    it("should expand before navigating when another tab is pressed", () => {
+      const navigation = createNavigation();
+      const { result } = renderHook(() =>
+        useMainTabBarViewModel({ state: createState(0) as never, navigation: navigation as never }),
+      );
+      act(() => setTabBarCompact(true));
+      let densityWhenNavigating: string | undefined;
+      navigation.navigate.mockImplementation(() => {
+        densityWhenNavigating = getIsTabBarCompact() ? "compact" : "expanded";
+      });
+
+      act(() => {
+        result.current.onTabPress(NavigatorName.Earn);
+      });
+
+      expect(densityWhenNavigating).toBe("expanded");
+    });
+
+    it("should expand when the tab bar shows again after a hidden scroll compacted it", () => {
+      let hideTabBar = true;
+      const { result, rerender } = renderHook(() =>
+        useMainTabBarViewModel({
+          state: createState(1) as never,
+          navigation: createNavigation() as never,
+          hideTabBar,
+        }),
+      );
+      act(() => setTabBarCompact(true));
+
+      hideTabBar = false;
+      rerender({});
+
+      expect(result.current.density).toBe("expanded");
+    });
+
+    it("should stay compact while the tab bar stays visible", () => {
+      const { result, rerender } = renderHook(() =>
+        useMainTabBarViewModel({
+          state: createState(1) as never,
+          navigation: createNavigation() as never,
+          hideTabBar: false,
+        }),
+      );
+      act(() => setTabBarCompact(true));
+
+      rerender({});
+
+      expect(result.current.density).toBe("compact");
     });
   });
 });

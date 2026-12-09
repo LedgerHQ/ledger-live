@@ -8,6 +8,7 @@ type Options = Readonly<{
   hideEmptyTokenAccounts: boolean;
   blacklistedTokenIds: ReadonlySet<string>;
   calculateCountervalue: (currency: Currency, value: BigNumber) => BigNumber | null | undefined;
+  getTag?: (shownAccount: AccountLike) => string | undefined;
 }>;
 
 function isTokenShown(
@@ -18,13 +19,14 @@ function isTokenShown(
   return !hideEmptyTokenAccounts || !tokenAccount.balance.isZero();
 }
 
-function toAsset(account: AccountLike, { calculateCountervalue }: Options): Asset {
+function toAsset(account: AccountLike, { calculateCountervalue, getTag }: Options): Asset {
   const currency = getAccountCurrency(account);
   return {
     currency,
     accounts: [account],
     amount: account.balance.toNumber(),
     countervalue: calculateCountervalue(currency, account.balance)?.toNumber(),
+    tag: getTag?.(account),
   };
 }
 

@@ -1,6 +1,6 @@
 import "LLM/utils/logStartup/beforeJSImports";
 import "LLM/utils/logStartup/claimProcessStartTime";
-// Must run before any module that keeps a reference to the global WebSocket (e.g. isomorphic-ws)
+// Must run before any module that keeps a reference to the global WebSocket (e.g. DMK)
 import "./iosWebsocketFix";
 require("./promise-polyfill");
 import "./polyfill";
@@ -76,7 +76,10 @@ import { setAnalyticsFeatureFlagMethod } from "~/analytics/segment";
 import { getVersionedRedirects } from "LLM/hooks/useStake/useVersionedStakePrograms";
 import { selectFeature, type FeatureId } from "@shared/feature-flags";
 import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
-import { installEarnLifecycleHost } from "@ledgerhq/transaction-observability";
+import {
+  installBorrowLifecycleHost,
+  installEarnLifecycleHost,
+} from "@ledgerhq/transaction-observability";
 import {
   coinObservabilityConfigFor,
   setCoinObservabilityConfigReader,
@@ -101,6 +104,7 @@ import {
   customActionEventMapper,
   customErrorEventMapper,
   customLogEventMapper,
+  customResourceEventMapper,
   initializeDatadogProvider,
   stopDatadogRecording,
 } from "./datadog";
@@ -108,10 +112,7 @@ import { datadogIdSelector, isDummyDatadogId } from "@domain/entity-client-ident
 import { FIRST_PARTY_MAIN_HOST_DOMAIN } from "./utils/constants";
 import { ConfigureDBSaveEffects } from "./components/DBSave";
 import HookDevTools from "./devTools/useDevTools";
-import {
-  setSolanaLdmkEnabled,
-  setSolanaTxcEnabled,
-} from "@ledgerhq/live-common/families/solana/setup";
+import { setSolanaTxcEnabled } from "@ledgerhq/live-common/families/solana/setup";
 import { setCosmosLdmkEnabled } from "@ledgerhq/live-common/families/cosmos/setup";
 import { LinkingProviderWrapper } from "~/components/LinkingProviderWrapper";
 import { setPolkadotLdmkEnabled } from "@ledgerhq/live-common/families/polkadot/setup";
@@ -148,7 +149,22 @@ store.subscribe(
     readStakePrograms: () => selectFeature(store.getState(), "stakePrograms"),
     resolveVersionedRedirects: getVersionedRedirects,
     readAppVersion: () => LiveConfig.instance.appVersion || "0.0.0",
+    readManifestId: () => {
+      const earnFlag = selectFeature(store.getState(), "ptxEarnLiveApp");
+      return earnFlag?.enabled
+        ? earnFlag.params?.manifest_id
+        : process.env.DEFAULT_EARN_MANIFEST_ID;
+    },
     apiBaseUrl: Config.EARN_API_BASE_URL,
+  }),
+);
+store.subscribe(
+  installBorrowLifecycleHost({
+    platform: "mobile",
+    readEnabled: () =>
+      selectFeature(store.getState(), "borrowTxLifecycleMonitoring")?.enabled ?? false,
+    readManifestId: () => selectFeature(store.getState(), "ptxBorrowLiveApp")?.params?.manifest_id,
+    apiBaseUrl: Config.BORROW_API_BASE_URL,
   }),
 );
 setCoinObservabilityConfigReader(() => {
@@ -181,7 +197,6 @@ function App() {
   const isTrackingEnabled = useSelector(trackingEnabledSelector);
   const automaticBugReportingEnabled = useSelector(reportErrorsEnabledSelector);
   const datadogId = useSelector(datadogIdSelector);
-  const ldmkSolanaSignerFeatureFlag = useFeature("ldmkSolanaSigner");
   const ldmkSolanaSignerIsTxcActiveFeatureFlag = useFeature("ldmkSolanaSignerIsTxcActive");
   const ldmkCosmosSignerFeatureFlag = useFeature("ldmkCosmosSigner");
   const ldmkPolkadotSignerFeatureFlag = useFeature("ldmkPolkadotSigner");
@@ -196,6 +211,7 @@ function App() {
         trackResources: datadogFF?.params?.trackResources ?? false,
         errorEventMapper: customErrorEventMapper(!automaticBugReportingEnabled),
         actionEventMapper: customActionEventMapper,
+        resourceEventMapper: customResourceEventMapper,
         firstPartyHosts: [
           {
             match: FIRST_PARTY_MAIN_HOST_DOMAIN,
@@ -209,12 +225,6 @@ function App() {
     }),
     [datadogFF?.params, automaticBugReportingEnabled],
   );
-
-  useEffect(() => {
-    if (typeof ldmkSolanaSignerFeatureFlag?.enabled === "boolean") {
-      setSolanaLdmkEnabled(ldmkSolanaSignerFeatureFlag?.enabled);
-    }
-  }, [ldmkSolanaSignerFeatureFlag]);
 
   useEffect(() => {
     if (typeof ldmkSolanaSignerIsTxcActiveFeatureFlag?.enabled === "boolean") {
@@ -421,7 +431,7 @@ export default class Root extends Component {
   }
 
   onInitFinished = () => {
-    if (Config.DETOX) {
+    if (Config.E2E || Config.DETOX) {
       init();
     }
   };

@@ -13,6 +13,7 @@ export function AddressDisplayedView({
     <InfoState
       preset="spot"
       spotProps={{ icon: ShieldLock, size: 56 }}
+      backgroundTone="info"
       size="hug"
       title={title}
       description={description}

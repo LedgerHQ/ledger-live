@@ -14,7 +14,9 @@ import { handlers as deeplinkHandlers } from "@ledgerhq/live-common/wallet-api/C
 import type { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
 import { WalletAPICustomHandlers } from "@ledgerhq/live-common/wallet-api/types";
 import { openURL } from "~/renderer/linking";
+import { flattenAccountsSelector } from "~/renderer/reducers/accounts";
 import { useSelector } from "LLD/hooks/redux";
+import { useStakeDepositEstimateHandlers } from "LLD/hooks/useStakeDepositEstimateHandlers";
 import useTheme from "~/renderer/hooks/useTheme";
 import {
   counterValueCurrencySelector,
@@ -24,6 +26,7 @@ import {
 import { getParsedSystemDeviceLocale } from "~/helpers/systemLocale";
 import { useDiscreetMode } from "~/renderer/components/Discreet";
 import type { LiveAppModalParams } from "~/renderer/reducers/liveAppModal";
+import { useEarnAppLifecycleMonitoring } from "~/renderer/analytics/useEarnAppLifecycleMonitoring";
 
 export type ExtraInputs = Record<string, string | undefined> | null;
 
@@ -44,6 +47,7 @@ const useLiveAppModalContentViewModel = (
   const remoteManifest = useRemoteLiveAppManifest(manifestId);
   const manifest = localManifest || remoteManifest;
   const { updateManifests } = useRemoteLiveAppContext();
+  useEarnAppLifecycleMonitoring(manifest?.id);
 
   const themeType = useTheme().theme;
   const language = useSelector(languageSelector);
@@ -51,6 +55,8 @@ const useLiveAppModalContentViewModel = (
   const fiatCurrency = useSelector(counterValueCurrencySelector);
   const countryLocale = getParsedSystemDeviceLocale().region;
   const discreetMode = useDiscreetMode();
+  const accounts = useSelector(flattenAccountsSelector);
+  const stakeDepositEstimateHandlers = useStakeDepositEstimateHandlers(accounts);
 
   useEffect(() => {
     registerCloseHandler(requestId, onClose);
@@ -115,8 +121,9 @@ const useLiveAppModalContentViewModel = (
           },
         },
       }),
+      ...stakeDepositEstimateHandlers,
     }),
-    [],
+    [stakeDepositEstimateHandlers],
   );
 
   const inputs = useMemo<Record<string, string | undefined>>(

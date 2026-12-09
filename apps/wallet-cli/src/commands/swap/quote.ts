@@ -1,8 +1,8 @@
 import { defineCommand, option } from "@bunli/core";
 import { z } from "zod";
-import type { Address } from "@domain/entity-account-descriptor";
 import { getCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
 import { getQuotes, type QuotesError } from "@ledgerhq/live-common/wallet-api/Exchange/index";
+import type { Address } from "@domain/entity-network";
 import {
   isWalletCliSupportedCurrencyId,
   listWalletCliSupportedCurrencyIds,
@@ -93,16 +93,15 @@ export default defineCommand({
     const out = createCommandOutput(output, { command: "swap quote", network: flags.from });
 
     const flowId = swapFlowId();
-    trackSwapQuoteRequested({
-      flowId,
-      fromCurrency: flags.from,
-      toCurrency: flags.to,
-      deviceRequired: false,
-    });
-
     await out.run(async () => {
       await assertWalletCliSwapCurrencyId(flags.from, "from");
       await assertWalletCliSwapCurrencyId(flags.to, "to");
+      trackSwapQuoteRequested({
+        flowId,
+        fromCurrency: flags.from,
+        toCurrency: flags.to,
+        deviceRequired: false,
+      });
 
       const wallet = new WalletAdapter();
 

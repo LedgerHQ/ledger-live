@@ -47,7 +47,13 @@ static readonly NEWCOIN = new AppInfos("NewCoin");
 **Ask user for:** name, ticker, currency_id
 
 ```typescript
-static readonly NEWCOIN = new Currency("NewCoin", "TICKER", "currency_id", AppInfos.NEWCOIN, [Network.NEWCOIN]);
+static readonly NEWCOIN = new Currency({
+  name: "NewCoin",
+  ticker: "TICKER",
+  id: "currency_id",
+  speculosApp: AppInfos.NEWCOIN,
+  networks: [Network.NEWCOIN],
+});
 ```
 
 ### Step 4: Set the owning team
@@ -136,7 +142,11 @@ not call `registerNewSendFlowTests` again — the spec already does.
 
 ```typescript
 {
-  transaction: new Transaction(Account.NEWCOIN_1, Account.NEWCOIN_2, "0.001"),
+  transaction: new Transaction({
+    accountToDebit: Account.NEWCOIN_1,
+    accountToCredit: Account.NEWCOIN_2,
+    amount: "0.001",
+  }),
   xrayTicket: "B2CQA-XXXX",
 },
 ```
@@ -194,13 +204,17 @@ SPECULOS_DEVICE=nanoGen5 DISABLE_TRANSACTION_BROADCAST=1 pnpm e2e:desktop test:p
 
 ```typescript
 test.use({
-  userdata: "skip-onboarding",
   speculosApp: transaction.accountToDebit.currency.speculosApp,
   cliCommands: [liveDataWithRecipientAddressCommand(transaction)],
 });
 ```
 
-- **Userdata:** `skip-onboarding`, `1AccountBTC1AccountETH`
+- **App state:** each test starts from `BASE_USERDATA` in `tests/fixtures/baseUserdata.ts`: onboarded, no accounts, a Nano S Plus as last seen device. Merged over it, in order:
+  - `userdata`: a file in `tests/userdata/`, only for accounts the test seed cannot reproduce (another seed, swap history).
+  - `appState`: other `data` slices, e.g. `{ predictions: { hasSeenIntro: true } }`.
+  - `settings`: always wins.
+  - `freshInstall: true` starts from an empty app.json instead.
+- **Accounts:** seed them with `cliCommands`, or with `cliCommandsOnApp: liveDataOnEachApp([...])` for accounts of several coins.
 - **Speculos:** `Account.currency.speculosApp`
 - **CLI commands:** `liveDataCommand`, `liveDataWithAddressCommand`, `liveDataWithRecipientAddressCommand`
 

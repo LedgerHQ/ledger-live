@@ -9,7 +9,6 @@ import {
   accountDataQueryKey,
   accountDataSlice,
 } from "@domain/entity-account-data";
-import { computeAccountUUID } from "@domain/entity-account-descriptor";
 import {
   mockAddressAccountDescriptor,
   mockUtxoAccountDescriptor,
@@ -22,6 +21,7 @@ import {
 import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
 import { FiatCurrencyTickerSchema } from "@domain/entity-currency-fiat";
 import { mockAccountOperation } from "@domain/entity-account-operation/schema.mock";
+import { computeAccountUUID } from "@domain/entity-account/schema.mock";
 import { useAccountOperationToolProps } from "./useAccountOperationToolProps";
 
 const ethereum = mockAddressAccountDescriptor();
@@ -116,7 +116,7 @@ describe("useAccountOperationToolProps", () => {
     await act(async () =>
       reads[0].call.resolve({
         operations: [
-          mockAccountOperation({ id: "pending", blockHeight: null, value: "1500000000000000000" }),
+          mockAccountOperation({ id: "pending", confirmed: false, value: "1500000000000000000" }),
           mockAccountOperation({ id: "child", parentId: "pending", hasFailed: true }),
         ],
       }),

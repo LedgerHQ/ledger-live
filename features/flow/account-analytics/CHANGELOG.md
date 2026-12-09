@@ -1,5 +1,119 @@
 # @features/flow-account-analytics
 
+## 0.4.0
+
+### Minor Changes
+
+- [#25765](https://github.com/LedgerHQ/ledger-live/pull/25765) [`6595a40`](https://github.com/LedgerHQ/ledger-live/commit/6595a407600e05dba0cc943ce9130898a5d9262b) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Validate DADA responses item by item, brand interest rate and aggregated asset currency ids, and move the FetchBaseQueryError helpers to @shared/api-services
+
+### Patch Changes
+
+- Updated dependencies [[`6595a40`](https://github.com/LedgerHQ/ledger-live/commit/6595a407600e05dba0cc943ce9130898a5d9262b), [`b8e15c6`](https://github.com/LedgerHQ/ledger-live/commit/b8e15c664a3487e6e33d1b6a93242c47105c977a), [`acf3c7e`](https://github.com/LedgerHQ/ledger-live/commit/acf3c7e2e5bfa2fd9474df8a0d68a3fb2bd5f8cd)]:
+  - @domain/entity-aggregated-asset@0.5.0
+  - @domain/api-aggregated-assets@0.9.0
+  - @features/platform-aggregated-assets@0.8.0
+  - @shared/ui-queued-bottom-sheet@0.9.0
+  - @domain/entity-currency@0.5.3
+  - @domain/entity-market-countervalues@0.6.2
+
+## 0.4.0-next.0
+
+### Minor Changes
+
+- [#25765](https://github.com/LedgerHQ/ledger-live/pull/25765) [`6595a40`](https://github.com/LedgerHQ/ledger-live/commit/6595a407600e05dba0cc943ce9130898a5d9262b) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Validate DADA responses item by item, brand interest rate and aggregated asset currency ids, and move the FetchBaseQueryError helpers to @shared/api-services
+
+### Patch Changes
+
+- Updated dependencies [[`6595a40`](https://github.com/LedgerHQ/ledger-live/commit/6595a407600e05dba0cc943ce9130898a5d9262b), [`b8e15c6`](https://github.com/LedgerHQ/ledger-live/commit/b8e15c664a3487e6e33d1b6a93242c47105c977a), [`acf3c7e`](https://github.com/LedgerHQ/ledger-live/commit/acf3c7e2e5bfa2fd9474df8a0d68a3fb2bd5f8cd)]:
+  - @domain/entity-aggregated-asset@0.5.0-next.0
+  - @domain/api-aggregated-assets@0.9.0-next.0
+  - @features/platform-aggregated-assets@0.8.0-next.0
+  - @shared/ui-queued-bottom-sheet@0.9.0-next.0
+  - @domain/entity-currency@0.5.3-next.0
+  - @domain/entity-market-countervalues@0.6.2-next.0
+
+## 0.3.2
+
+### Patch Changes
+
+- Updated dependencies [[`59a49df`](https://github.com/LedgerHQ/ledger-live/commit/59a49dfd0974de3bd3ff379ce843a54910ba5a97)]:
+  - @domain/api-aggregated-assets@0.8.0
+  - @domain/entity-currency@0.5.2
+  - @domain/entity-market-countervalues@0.6.1
+  - @features/platform-aggregated-assets@0.7.3
+
+## 0.3.2-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`59a49df`](https://github.com/LedgerHQ/ledger-live/commit/59a49dfd0974de3bd3ff379ce843a54910ba5a97)]:
+  - @domain/api-aggregated-assets@0.8.0-next.0
+  - @domain/entity-currency@0.5.2-next.0
+  - @domain/entity-market-countervalues@0.6.1-next.0
+  - @features/platform-aggregated-assets@0.7.3-next.0
+
+## 0.3.1
+
+### Patch Changes
+
+- Updated dependencies [[`b770536`](https://github.com/LedgerHQ/ledger-live/commit/b77053689b942642434c55e0de68fc987cbb661c), [`74c967e`](https://github.com/LedgerHQ/ledger-live/commit/74c967eb7dda848648df0db683910140b5d6e906)]:
+  - @domain/entity-market-countervalues@0.6.0
+  - @shared/analytics@0.5.0
+  - @domain/api-aggregated-assets@0.7.2
+  - @domain/entity-currency@0.5.1
+  - @features/platform-aggregated-assets@0.7.2
+
+## 0.3.1-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`b770536`](https://github.com/LedgerHQ/ledger-live/commit/b77053689b942642434c55e0de68fc987cbb661c), [`74c967e`](https://github.com/LedgerHQ/ledger-live/commit/74c967eb7dda848648df0db683910140b5d6e906)]:
+  - @domain/entity-market-countervalues@0.6.0-next.0
+  - @shared/analytics@0.5.0-next.0
+  - @domain/api-aggregated-assets@0.7.2-next.0
+  - @domain/entity-currency@0.5.1-next.0
+  - @features/platform-aggregated-assets@0.7.2-next.0
+
+## 0.3.0
+
+### Minor Changes
+
+- [#24558](https://github.com/LedgerHQ/ledger-live/pull/24558) [`dc295d0`](https://github.com/LedgerHQ/ledger-live/commit/dc295d0bf733a21897b23c810b9b9c1f44343f4d) Thanks [@deepyjr](https://github.com/deepyjr)! - Filter the mobile Analytics balance, chart and PnL by asset and account behind the account detail flag. The native filter sheet scrolls when it lists many options, and the chart range pill starts on the selected range.
+
+- [#24646](https://github.com/LedgerHQ/ledger-live/pull/24646) [`ee50575`](https://github.com/LedgerHQ/ledger-live/commit/ee505757f39b870767bb5ee776dd8bd0f19c768f) Thanks [@deepyjr](https://github.com/deepyjr)! - Show the Analytics balance and chart when the countervalue is a crypto
+
+- [#24763](https://github.com/LedgerHQ/ledger-live/pull/24763) [`2734bf4`](https://github.com/LedgerHQ/ledger-live/commit/2734bf48a141d35b8df665e6112bb01c2fc203ec) Thanks [@deepyjr](https://github.com/deepyjr)! - Keep the analytics filter sheet header pinned and stop the list from bouncing
+
+- [#24769](https://github.com/LedgerHQ/ledger-live/pull/24769) [`94bb3b3`](https://github.com/LedgerHQ/ledger-live/commit/94bb3b36d114163b9907dc574344e8bb66945eb5) Thanks [@deepyjr](https://github.com/deepyjr)! - Add a search field to the analytics asset filter on mobile and desktop, and fix the spacing between the filters and the chart on mobile
+
+- [#24636](https://github.com/LedgerHQ/ledger-live/pull/24636) [`1f907a7`](https://github.com/LedgerHQ/ledger-live/commit/1f907a7d358d3778339fedf84e2ba679d214f9c9) Thanks [@deepyjr](https://github.com/deepyjr)! - Show the selected account icon on the analytics account filter
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @domain/api-aggregated-assets@0.7.1
+  - @features/platform-aggregated-assets@0.7.1
+
+## 0.3.0-next.0
+
+### Minor Changes
+
+- [#24558](https://github.com/LedgerHQ/ledger-live/pull/24558) [`dc295d0`](https://github.com/LedgerHQ/ledger-live/commit/dc295d0bf733a21897b23c810b9b9c1f44343f4d) Thanks [@deepyjr](https://github.com/deepyjr)! - Filter the mobile Analytics balance, chart and PnL by asset and account behind the account detail flag. The native filter sheet scrolls when it lists many options, and the chart range pill starts on the selected range.
+
+- [#24646](https://github.com/LedgerHQ/ledger-live/pull/24646) [`ee50575`](https://github.com/LedgerHQ/ledger-live/commit/ee505757f39b870767bb5ee776dd8bd0f19c768f) Thanks [@deepyjr](https://github.com/deepyjr)! - Show the Analytics balance and chart when the countervalue is a crypto
+
+- [#24763](https://github.com/LedgerHQ/ledger-live/pull/24763) [`2734bf4`](https://github.com/LedgerHQ/ledger-live/commit/2734bf48a141d35b8df665e6112bb01c2fc203ec) Thanks [@deepyjr](https://github.com/deepyjr)! - Keep the analytics filter sheet header pinned and stop the list from bouncing
+
+- [#24769](https://github.com/LedgerHQ/ledger-live/pull/24769) [`94bb3b3`](https://github.com/LedgerHQ/ledger-live/commit/94bb3b36d114163b9907dc574344e8bb66945eb5) Thanks [@deepyjr](https://github.com/deepyjr)! - Add a search field to the analytics asset filter on mobile and desktop, and fix the spacing between the filters and the chart on mobile
+
+- [#24636](https://github.com/LedgerHQ/ledger-live/pull/24636) [`1f907a7`](https://github.com/LedgerHQ/ledger-live/commit/1f907a7d358d3778339fedf84e2ba679d214f9c9) Thanks [@deepyjr](https://github.com/deepyjr)! - Show the selected account icon on the analytics account filter
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @domain/api-aggregated-assets@0.7.1-next.0
+  - @features/platform-aggregated-assets@0.7.1-next.0
+
 ## 0.2.0
 
 ### Minor Changes

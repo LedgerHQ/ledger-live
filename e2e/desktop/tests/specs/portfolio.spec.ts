@@ -2,13 +2,14 @@ import { test } from "tests/fixtures/common";
 import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import { Currency } from "@ledgerhq/live-e2e-shared/enum/Currency";
 import { getModularSelector } from "tests/utils/modularSelectorUtils";
-import { FF_LWD_WALLET_40_Q2 } from "tests/utils/featureFlagUtils";
 import { DEVICE_TAGS } from "tests/utils/tagsUtils";
+import { NO_LAST_SEEN_DEVICE_SETTINGS } from "tests/utils/userdata";
+import { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
+import { liveDataOnEachApp, emptyAccountOnEachApp } from "tests/utils/cliFixtureUtils";
 
 test.describe("Portfolio", () => {
   test.use({
     teamOwner: Team.WALLET_XP,
-    userdata: "skip-onboarding-with-last-seen-device",
   });
 
   test(
@@ -42,8 +43,7 @@ test.describe("Portfolio", () => {
   // so this scenario opts into the Q2 feature-flag set (Asset Section ON).
   test.use({
     teamOwner: Team.WALLET_XP,
-    userdata: "1AccountSOL0Balance",
-    featureFlags: FF_LWD_WALLET_40_Q2,
+    cliCommandsOnApp: emptyAccountOnEachApp([Account.SOL_EMPTY]),
   });
 
   test(
@@ -73,7 +73,7 @@ test.describe("Portfolio", () => {
 test.describe("Portfolio", () => {
   test.use({
     teamOwner: Team.WALLET_XP,
-    userdata: "1AccountBTC1AccountETH",
+    cliCommandsOnApp: liveDataOnEachApp([Account.BTC_NATIVE_SEGWIT_1, Account.ETH_1]),
   });
 
   test(
@@ -97,7 +97,7 @@ test.describe("Portfolio", () => {
 test.describe("Portfolio", () => {
   test.use({
     teamOwner: Team.WALLET_XP,
-    userdata: "skip-onboarding",
+    settings: NO_LAST_SEEN_DEVICE_SETTINGS,
   });
 
   test(
@@ -121,7 +121,7 @@ test.describe("Portfolio", () => {
   const currency = Currency.BTC;
   test.use({
     teamOwner: Team.WALLET_XP,
-    userdata: "1AccountSOL0Balance",
+    cliCommandsOnApp: emptyAccountOnEachApp([Account.SOL_EMPTY]),
     speculosApp: currency.speculosApp,
   });
 

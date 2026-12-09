@@ -9,9 +9,10 @@ import type {
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import type { Transaction, ZcashAccount, BtcInputRef, ZcashOperationExtra } from "../types/bridge";
 import { isShieldedTransfer } from "../types/bridge";
-import type { SignerContext } from "../types/signer";
+import type { PcztTransaction, SignerContext } from "../types/signer";
 import type { ZcashContext } from "../config";
 import {
+  OUTPUT_ACCOUNT_NOT_SUPPORTED_ERROR_NAME,
   ZcashNotesNotYetSpendable,
   ZcashShieldedKeyMissing,
   ZcashSignerNotSupported,
@@ -50,6 +51,40 @@ const IRONWOOD_BUNDLE_TRANSFER_TYPES = new Set<Transaction["transferType"]>([
 function isNotePositionPastAnchor(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error);
   return message.includes("compute_ironwood_witnesses") && message.includes("anchor_total_leaves");
+}
+
+function isOutputAccountNotSupported(error: unknown): boolean {
+  return error instanceof Error && error.name === OUTPUT_ACCOUNT_NOT_SUPPORTED_ERROR_NAME;
+}
+
+function hasOutputDerivation(pczt: PcztTransaction): boolean {
+  return [...(pczt.orchardBundle?.actions ?? []), ...(pczt.ironwoodBundle?.actions ?? [])].some(
+    action => action.outputZip32Derivation !== undefined && action.outputZip32Derivation !== null,
+  );
+}
+
+function withoutOutputDerivation<A extends object>(action: A): A {
+  const copy = { ...action };
+  delete (copy as { outputZip32Derivation?: unknown }).outputZip32Derivation;
+  return copy;
+}
+
+function stripOutputDerivations(pczt: PcztTransaction): PcztTransaction {
+  return {
+    ...pczt,
+    ...(pczt.orchardBundle && {
+      orchardBundle: {
+        ...pczt.orchardBundle,
+        actions: pczt.orchardBundle.actions.map(withoutOutputDerivation),
+      },
+    }),
+    ...(pczt.ironwoodBundle && {
+      ironwoodBundle: {
+        ...pczt.ironwoodBundle,
+        actions: pczt.ironwoodBundle.actions.map(withoutOutputDerivation),
+      },
+    }),
+  };
 }
 
 /**
@@ -180,7 +215,21 @@ export const buildSignOperation =
               "Zcash signing requires a signer exposing signPcztTransaction",
             );
           }
-          return signer.signPcztTransaction(pcztTransaction);
+          try {
+            return await signer.signPcztTransaction(pcztTransaction);
+          } catch (error) {
+            // An app too old to take the declaration says so before any transaction
+            // data reaches the device, so signing again without it shows one review.
+            // The declaration is PCZT metadata: the sighash, hence `combine`, is the same.
+            // A device refusal (0x6a80, mapped to ZcashOutputAccountRefused) is fail-closed:
+            // never strip and retry a declaration the app rejected, as that would hide a
+            // mismatch by falling back to an external-address review. (User rejection on
+            // the device is 0x6985 → UserRefusedOnDevice, also never retried.)
+            if (!isOutputAccountNotSupported(error) || !hasOutputDerivation(pcztTransaction)) {
+              throw error;
+            }
+            return signer.signPcztTransaction(stripOutputDerivations(pcztTransaction));
+          }
         });
 
         subscriber.next({ type: "device-signature-granted" });

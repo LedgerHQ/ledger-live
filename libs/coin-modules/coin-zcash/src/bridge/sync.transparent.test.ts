@@ -676,6 +676,858 @@ describe("performTransparentSync", () => {
     ]);
     expect(shape.balance).toEqual(new BigNumber(70_000));
   });
+
+  it("keeps an unspent coin whose funding operation was pruned from persisted history", async () => {
+    const oldHash = "11".repeat(32);
+    const recentHash = "22".repeat(32);
+
+    const oldTx: TX = {
+      ...incomingTx(),
+      id: oldHash,
+      received_at: "2020-01-01T00:00:00.000Z",
+      block: { height: 1_000_000, hash: "12".repeat(32), time: "2020-01-01T00:00:00.000Z" },
+      inputs: [
+        {
+          address: THEIRS,
+          value: "90000",
+          sequence: 0xfffffffe,
+          output_hash: "10".repeat(32),
+          output_index: 0,
+        },
+      ],
+      outputs: [output({ output_hash: oldHash, value: "30000", block_height: 1_000_000 })],
+    };
+    const recentTx: TX = {
+      ...incomingTx(),
+      id: recentHash,
+      received_at: "2026-07-01T00:00:00.000Z",
+      block: { height: 3_425_800, hash: "23".repeat(32), time: "2026-07-01T00:00:00.000Z" },
+      inputs: [
+        {
+          address: THEIRS,
+          value: "90000",
+          sequence: 0xfffffffe,
+          output_hash: "20".repeat(32),
+          output_index: 0,
+        },
+      ],
+      outputs: [output({ output_hash: recentHash, value: "40000", block_height: 3_425_800 })],
+    };
+
+    getAccountTransactions.mockResolvedValue({ txs: [oldTx, recentTx] });
+    getAccountUnspentUtxos.mockResolvedValue([
+      output({ output_hash: oldHash, value: "30000", block_height: 1_000_000 }),
+      output({ output_hash: recentHash, value: "40000", block_height: 3_425_800 }),
+    ]);
+
+    const initialAccount = {
+      id: "js:2:zcash:xpub6DZ:",
+      operations: [
+        {
+          id: `js:2:zcash:xpub6DZ:-${recentHash}-IN`,
+          hash: recentHash,
+          type: "IN",
+          value: new BigNumber(40_000),
+          fee: new BigNumber(0),
+          blockHash: "23".repeat(32),
+          blockHeight: 3_425_800,
+          senders: [THEIRS],
+          recipients: [OWN],
+          accountId: "js:2:zcash:xpub6DZ:",
+          date: new Date("2026-07-01T00:00:00.000Z"),
+          extra: {},
+        },
+      ],
+      bitcoinResources: { utxos: [], walletAccount: walletAccount() },
+    };
+
+    const shape = await performTransparentSync(
+      info({ initialAccount }),
+      signerContext,
+      testContext,
+    );
+
+    expect(shape.bitcoinResources?.utxos.map(u => u.hash)).toEqual([oldHash, recentHash]);
+    expect(shape.balance).toEqual(new BigNumber(70_000));
+  });
+
+  it("excludes only the superseded coin when two operations share the same inputs while keeping coins whose operations were pruned", async () => {
+    const nowSpy = jest
+      .spyOn(Date, "now")
+      .mockReturnValue(new Date("2026-07-01T00:10:00.000Z").getTime());
+    try {
+      const prunedHash = "33".repeat(32);
+      const supersededHash = "44".repeat(32);
+      const winningHash = "55".repeat(32);
+      const sharedInput = {
+        address: THEIRS,
+        value: "90000",
+        sequence: 0xfffffffe,
+        output_hash: "66".repeat(32),
+        output_index: 0,
+      };
+
+      const prunedTx: TX = {
+        ...incomingTx(),
+        id: prunedHash,
+        received_at: "2020-01-01T00:00:00.000Z",
+        block: { height: 1_000_000, hash: "34".repeat(32), time: "2020-01-01T00:00:00.000Z" },
+        outputs: [output({ output_hash: prunedHash, value: "30000", block_height: 1_000_000 })],
+      };
+      const supersededTx: TX = {
+        ...incomingTx(),
+        id: supersededHash,
+        received_at: "2026-07-01T00:00:00.000Z",
+        block: undefined,
+        inputs: [sharedInput],
+        outputs: [output({ output_hash: supersededHash, value: "40000", block_height: null })],
+      } as unknown as TX;
+      const winningTx: TX = {
+        ...incomingTx(),
+        id: winningHash,
+        received_at: "2026-07-01T00:05:00.000Z",
+        block: { height: 3_425_800, hash: "56".repeat(32), time: "2026-07-01T00:05:00.000Z" },
+        inputs: [sharedInput],
+        outputs: [output({ output_hash: winningHash, value: "45000", block_height: 3_425_800 })],
+      };
+
+      getAccountTransactions.mockResolvedValue({ txs: [prunedTx, supersededTx, winningTx] });
+      getAccountUnspentUtxos.mockResolvedValue([
+        output({ output_hash: prunedHash, value: "30000", block_height: 1_000_000 }),
+        output({ output_hash: supersededHash, value: "40000", block_height: null }),
+        output({ output_hash: winningHash, value: "45000", block_height: 3_425_800 }),
+      ]);
+
+      const initialAccount = {
+        id: "js:2:zcash:xpub6DZ:",
+        operations: [
+          {
+            id: `js:2:zcash:xpub6DZ:-${supersededHash}-IN`,
+            hash: supersededHash,
+            type: "IN",
+            value: new BigNumber(40_000),
+            fee: new BigNumber(0),
+            blockHash: null,
+            blockHeight: null,
+            senders: [THEIRS],
+            recipients: [OWN],
+            accountId: "js:2:zcash:xpub6DZ:",
+            date: new Date("2026-07-01T00:00:00.000Z"),
+            extra: { inputs: [`${sharedInput.output_hash}-${sharedInput.output_index}`] },
+          },
+        ],
+        bitcoinResources: { utxos: [], walletAccount: walletAccount() },
+      };
+
+      const shape = await performTransparentSync(
+        info({ initialAccount }),
+        signerContext,
+        testContext,
+      );
+
+      expect(shape.bitcoinResources?.utxos.map(u => u.hash)).toEqual([prunedHash, winningHash]);
+      expect(shape.balance).toEqual(new BigNumber(75_000));
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
+
+  it("drops only the lower-height conflicting coin when two confirmed operations share inputs", async () => {
+    const prunedHash = "77".repeat(32);
+    const lowerHash = "88".repeat(32);
+    const higherHash = "99".repeat(32);
+    const sharedInputs = [
+      {
+        address: OWN,
+        value: "50000",
+        sequence: 0xfffffffe,
+        output_hash: "ab".repeat(32),
+        output_index: 1,
+      },
+      {
+        address: OWN,
+        value: "40000",
+        sequence: 0xfffffffe,
+        output_hash: "aa".repeat(32),
+        output_index: 0,
+      },
+    ];
+
+    const prunedTx: TX = {
+      ...incomingTx(),
+      id: prunedHash,
+      received_at: "2020-01-01T00:00:00.000Z",
+      block: { height: 1_000_000, hash: "78".repeat(32), time: "2020-01-01T00:00:00.000Z" },
+      outputs: [output({ output_hash: prunedHash, value: "30000", block_height: 1_000_000 })],
+    };
+    const lowerTx: TX = {
+      ...outgoingTx(),
+      id: lowerHash,
+      received_at: "2026-07-01T00:00:00.000Z",
+      block: { height: 3_425_800, hash: "89".repeat(32), time: "2026-07-01T00:00:00.000Z" },
+      inputs: sharedInputs,
+      outputs: [
+        output({
+          address: THEIRS,
+          output_hash: lowerHash,
+          output_index: 0,
+          value: "40000",
+          block_height: 3_425_800,
+        }),
+        output({
+          address: CHANGE,
+          output_hash: lowerHash,
+          output_index: 1,
+          value: "40000",
+          block_height: 3_425_800,
+        }),
+      ],
+    };
+    const higherTx: TX = {
+      ...outgoingTx(),
+      id: higherHash,
+      received_at: "2026-07-01T00:05:00.000Z",
+      block: { height: 3_425_801, hash: "9a".repeat(32), time: "2026-07-01T00:05:00.000Z" },
+      inputs: sharedInputs,
+      outputs: [
+        output({
+          address: THEIRS,
+          output_hash: higherHash,
+          output_index: 0,
+          value: "35000",
+          block_height: 3_425_801,
+        }),
+        output({
+          address: CHANGE,
+          output_hash: higherHash,
+          output_index: 1,
+          value: "45000",
+          block_height: 3_425_801,
+        }),
+      ],
+    };
+
+    getAccountTransactions.mockResolvedValue({ txs: [prunedTx, lowerTx, higherTx] });
+    getAccountUnspentUtxos.mockResolvedValue([
+      output({ output_hash: prunedHash, value: "30000", block_height: 1_000_000 }),
+      output({
+        address: CHANGE,
+        output_hash: lowerHash,
+        output_index: 1,
+        value: "40000",
+        block_height: 3_425_800,
+      }),
+      output({
+        address: CHANGE,
+        output_hash: higherHash,
+        output_index: 1,
+        value: "45000",
+        block_height: 3_425_801,
+      }),
+    ]);
+
+    const initialAccount = {
+      id: "js:2:zcash:xpub6DZ:",
+      operations: [
+        {
+          id: `js:2:zcash:xpub6DZ:-${lowerHash}-OUT`,
+          hash: lowerHash,
+          type: "OUT",
+          value: new BigNumber(50_000),
+          fee: new BigNumber(10_000),
+          blockHash: "89".repeat(32),
+          blockHeight: 3_425_800,
+          senders: [OWN],
+          recipients: [THEIRS],
+          accountId: "js:2:zcash:xpub6DZ:",
+          date: new Date("2026-07-01T00:00:00.000Z"),
+          extra: {
+            inputs: [
+              `${sharedInputs[0].output_hash}-${sharedInputs[0].output_index}`,
+              `${sharedInputs[1].output_hash}-${sharedInputs[1].output_index}`,
+            ],
+          },
+        },
+      ],
+      bitcoinResources: { utxos: [], walletAccount: walletAccount() },
+    };
+
+    const shape = await performTransparentSync(
+      info({ initialAccount }),
+      signerContext,
+      testContext,
+    );
+
+    expect(shape.bitcoinResources?.utxos.map(u => u.hash)).toEqual([prunedHash, higherHash]);
+    expect(shape.balance).toEqual(new BigNumber(75_000));
+  });
+
+  it("excludes an older fetched conflicting coin even when only the newer winning operation is persisted", async () => {
+    const nowSpy = jest
+      .spyOn(Date, "now")
+      .mockReturnValue(new Date("2026-07-01T00:10:00.000Z").getTime());
+    try {
+      const prunedHash = "a1".repeat(32);
+      const loserHash = "a2".repeat(32);
+      const winnerHash = "a3".repeat(32);
+      const sharedInputs = [
+        {
+          address: OWN,
+          value: "50000",
+          sequence: 0xfffffffe,
+          output_hash: "b1".repeat(32),
+          output_index: 0,
+        },
+      ];
+
+      const prunedTx: TX = {
+        ...incomingTx(),
+        id: prunedHash,
+        received_at: "2020-01-01T00:00:00.000Z",
+        block: { height: 1_000_000, hash: "c1".repeat(32), time: "2020-01-01T00:00:00.000Z" },
+        outputs: [output({ output_hash: prunedHash, value: "30000", block_height: 1_000_000 })],
+      };
+      const loserTx: TX = {
+        ...outgoingTx(),
+        id: loserHash,
+        received_at: "2026-07-01T00:00:00.000Z",
+        block: undefined,
+        inputs: sharedInputs,
+        outputs: [
+          output({
+            address: THEIRS,
+            output_hash: loserHash,
+            output_index: 0,
+            value: "20000",
+            block_height: null,
+          }),
+          output({
+            address: CHANGE,
+            output_hash: loserHash,
+            output_index: 1,
+            value: "20000",
+            block_height: null,
+          }),
+        ],
+      } as unknown as TX;
+      const winnerTx: TX = {
+        ...outgoingTx(),
+        id: winnerHash,
+        received_at: "2026-07-01T00:05:00.000Z",
+        block: { height: 3_425_801, hash: "c3".repeat(32), time: "2026-07-01T00:05:00.000Z" },
+        inputs: sharedInputs,
+        outputs: [
+          output({
+            address: THEIRS,
+            output_hash: winnerHash,
+            output_index: 0,
+            value: "15000",
+            block_height: 3_425_801,
+          }),
+          output({
+            address: CHANGE,
+            output_hash: winnerHash,
+            output_index: 1,
+            value: "25000",
+            block_height: 3_425_801,
+          }),
+        ],
+      };
+
+      getAccountTransactions.mockResolvedValue({ txs: [prunedTx, loserTx, winnerTx] });
+      getAccountUnspentUtxos.mockResolvedValue([
+        output({ output_hash: prunedHash, value: "30000", block_height: 1_000_000 }),
+        output({
+          address: CHANGE,
+          output_hash: loserHash,
+          output_index: 1,
+          value: "20000",
+          block_height: null,
+        }),
+        output({
+          address: CHANGE,
+          output_hash: winnerHash,
+          output_index: 1,
+          value: "25000",
+          block_height: 3_425_801,
+        }),
+      ]);
+
+      const initialAccount = {
+        id: "js:2:zcash:xpub6DZ:",
+        operations: [
+          {
+            id: `js:2:zcash:xpub6DZ:-${winnerHash}-OUT`,
+            hash: winnerHash,
+            type: "OUT",
+            value: new BigNumber(25_000),
+            fee: new BigNumber(10_000),
+            blockHash: "c3".repeat(32),
+            blockHeight: 3_425_801,
+            senders: [OWN],
+            recipients: [THEIRS],
+            accountId: "js:2:zcash:xpub6DZ:",
+            date: new Date("2026-07-01T00:05:00.000Z"),
+            extra: {
+              inputs: [`${sharedInputs[0].output_hash}-${sharedInputs[0].output_index}`],
+            },
+          },
+        ],
+        bitcoinResources: { utxos: [], walletAccount: walletAccount() },
+      };
+
+      const shape = await performTransparentSync(
+        info({ initialAccount }),
+        signerContext,
+        testContext,
+      );
+
+      expect(shape.bitcoinResources?.utxos.map(u => u.hash)).toEqual([prunedHash, winnerHash]);
+      expect(shape.balance).toEqual(new BigNumber(55_000));
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
+
+  it("excludes a fetched lower-height loser with partially overlapping inputs when only the newer winner is persisted", async () => {
+    const loserHash = "d1".repeat(32);
+    const winnerHash = "d2".repeat(32);
+    const inputA = {
+      address: OWN,
+      value: "50000",
+      sequence: 0xfffffffe,
+      output_hash: "e1".repeat(32),
+      output_index: 0,
+    };
+    const inputB = {
+      address: OWN,
+      value: "40000",
+      sequence: 0xfffffffe,
+      output_hash: "e2".repeat(32),
+      output_index: 1,
+    };
+
+    const loserTx: TX = {
+      ...outgoingTx(),
+      id: loserHash,
+      received_at: "2026-07-01T00:00:00.000Z",
+      block: { height: 3_425_800, hash: "f1".repeat(32), time: "2026-07-01T00:00:00.000Z" },
+      inputs: [inputA, inputB],
+      outputs: [
+        output({
+          address: THEIRS,
+          output_hash: loserHash,
+          output_index: 0,
+          value: "40000",
+          block_height: 3_425_800,
+        }),
+        output({
+          address: CHANGE,
+          output_hash: loserHash,
+          output_index: 1,
+          value: "40000",
+          block_height: 3_425_800,
+        }),
+      ],
+    };
+    const winnerTx: TX = {
+      ...outgoingTx(),
+      id: winnerHash,
+      received_at: "2026-07-01T00:05:00.000Z",
+      block: { height: 3_425_801, hash: "f2".repeat(32), time: "2026-07-01T00:05:00.000Z" },
+      inputs: [inputA],
+      outputs: [
+        output({
+          address: THEIRS,
+          output_hash: winnerHash,
+          output_index: 0,
+          value: "15000",
+          block_height: 3_425_801,
+        }),
+        output({
+          address: CHANGE,
+          output_hash: winnerHash,
+          output_index: 1,
+          value: "25000",
+          block_height: 3_425_801,
+        }),
+      ],
+    };
+
+    getAccountTransactions.mockResolvedValue({ txs: [loserTx, winnerTx] });
+    getAccountUnspentUtxos.mockResolvedValue([
+      output({
+        address: CHANGE,
+        output_hash: loserHash,
+        output_index: 1,
+        value: "40000",
+        block_height: 3_425_800,
+      }),
+      output({
+        address: CHANGE,
+        output_hash: winnerHash,
+        output_index: 1,
+        value: "25000",
+        block_height: 3_425_801,
+      }),
+    ]);
+
+    const initialAccount = {
+      id: "js:2:zcash:xpub6DZ:",
+      operations: [
+        {
+          id: `js:2:zcash:xpub6DZ:-${winnerHash}-OUT`,
+          hash: winnerHash,
+          type: "OUT",
+          value: new BigNumber(25_000),
+          fee: new BigNumber(10_000),
+          blockHash: "f2".repeat(32),
+          blockHeight: 3_425_801,
+          senders: [OWN],
+          recipients: [THEIRS],
+          accountId: "js:2:zcash:xpub6DZ:",
+          date: new Date("2026-07-01T00:05:00.000Z"),
+          extra: {
+            inputs: [`${inputA.output_hash}-${inputA.output_index}`],
+          },
+        },
+      ],
+      bitcoinResources: { utxos: [], walletAccount: walletAccount() },
+    };
+
+    const shape = await performTransparentSync(
+      info({ initialAccount }),
+      signerContext,
+      testContext,
+    );
+
+    expect(shape.bitcoinResources?.utxos.map(u => u.hash)).toEqual([winnerHash]);
+    expect(shape.balance).toEqual(new BigNumber(25_000));
+  });
+
+  it("keeps an aged unconfirmed non-RBF coin when no competing transaction replaces it", async () => {
+    const agedHash = "e5".repeat(32);
+    const agedTx: TX = {
+      ...incomingTx(),
+      id: agedHash,
+      received_at: "2026-07-01T00:00:00.000Z",
+      block: undefined,
+      outputs: [output({ output_hash: agedHash, value: "70000", block_height: null, rbf: false })],
+    } as unknown as TX;
+
+    getAccountTransactions.mockResolvedValue({ txs: [agedTx] });
+    getAccountUnspentUtxos.mockResolvedValue([
+      output({ output_hash: agedHash, value: "70000", block_height: null, rbf: false }),
+    ]);
+
+    const nowSpy = jest
+      .spyOn(Date, "now")
+      .mockReturnValue(new Date("2026-07-01T03:00:00.000Z").getTime());
+    try {
+      const shape = await performTransparentSync(info(), signerContext, testContext);
+
+      expect(shape.bitcoinResources?.utxos.map(u => u.hash)).toEqual([agedHash]);
+      expect(shape.balance).toEqual(new BigNumber(70_000));
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
+
+  it("does not let a rejected conflicting transaction suppress an unrelated unconfirmed transaction", async () => {
+    const nowSpy = jest
+      .spyOn(Date, "now")
+      .mockReturnValue(new Date("2026-07-01T00:10:00.000Z").getTime());
+    try {
+      const confirmedA = "f1".repeat(32);
+      const rejectedB = "f2".repeat(32);
+      const unrelatedC = "f3".repeat(32);
+      const inputX = {
+        address: OWN,
+        value: "50000",
+        sequence: 0xfffffffe,
+        output_hash: "01".repeat(32),
+        output_index: 0,
+      };
+      const inputY = {
+        address: OWN,
+        value: "40000",
+        sequence: 0xfffffffe,
+        output_hash: "02".repeat(32),
+        output_index: 0,
+      };
+
+      const txA: TX = {
+        ...outgoingTx(),
+        id: confirmedA,
+        received_at: "2026-07-01T00:05:00.000Z",
+        block: { height: 3_425_801, hash: "0a".repeat(32), time: "2026-07-01T00:05:00.000Z" },
+        inputs: [inputX],
+        outputs: [
+          output({
+            address: THEIRS,
+            output_hash: confirmedA,
+            output_index: 0,
+            value: "15000",
+            block_height: 3_425_801,
+          }),
+          output({
+            address: CHANGE,
+            output_hash: confirmedA,
+            output_index: 1,
+            value: "25000",
+            block_height: 3_425_801,
+          }),
+        ],
+      };
+      const txB: TX = {
+        ...outgoingTx(),
+        id: rejectedB,
+        received_at: "2026-07-01T00:04:00.000Z",
+        block: undefined,
+        inputs: [inputX, inputY],
+        outputs: [
+          output({
+            address: THEIRS,
+            output_hash: rejectedB,
+            output_index: 0,
+            value: "40000",
+            block_height: null,
+          }),
+          output({
+            address: CHANGE,
+            output_hash: rejectedB,
+            output_index: 1,
+            value: "40000",
+            block_height: null,
+          }),
+        ],
+      } as unknown as TX;
+      const txC: TX = {
+        ...outgoingTx(),
+        id: unrelatedC,
+        received_at: "2026-07-01T00:02:00.000Z",
+        block: undefined,
+        inputs: [inputY],
+        outputs: [
+          output({
+            address: THEIRS,
+            output_hash: unrelatedC,
+            output_index: 0,
+            value: "10000",
+            block_height: null,
+          }),
+          output({
+            address: CHANGE,
+            output_hash: unrelatedC,
+            output_index: 1,
+            value: "20000",
+            block_height: null,
+          }),
+        ],
+      } as unknown as TX;
+
+      getAccountTransactions.mockResolvedValue({ txs: [txA, txB, txC] });
+      getAccountUnspentUtxos.mockResolvedValue([
+        output({
+          address: CHANGE,
+          output_hash: confirmedA,
+          output_index: 1,
+          value: "25000",
+          block_height: 3_425_801,
+        }),
+        output({
+          address: CHANGE,
+          output_hash: rejectedB,
+          output_index: 1,
+          value: "40000",
+          block_height: null,
+        }),
+        output({
+          address: CHANGE,
+          output_hash: unrelatedC,
+          output_index: 1,
+          value: "20000",
+          block_height: null,
+        }),
+      ]);
+
+      const shape = await performTransparentSync(info(), signerContext, testContext);
+
+      expect(shape.bitcoinResources?.utxos.map(u => u.hash)).toEqual([confirmedA, unrelatedC]);
+      expect(shape.balance).toEqual(new BigNumber(45_000));
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
+
+  it("keeps a recent unconfirmed RBF coin when a fetched lower-height loser conflicts with a higher-height winner", async () => {
+    const nowSpy = jest
+      .spyOn(Date, "now")
+      .mockReturnValue(new Date("2026-07-01T00:10:00.000Z").getTime());
+    try {
+      const confirmedA = "0a".repeat(32);
+      const fetchedLoserB = "0b".repeat(32);
+      const unconfirmedRbfC = "0c".repeat(32);
+      const inputX = {
+        address: OWN,
+        value: "50000",
+        sequence: 0xfffffffe,
+        output_hash: "1a".repeat(32),
+        output_index: 0,
+      };
+      const inputY = {
+        address: OWN,
+        value: "40000",
+        sequence: 0xfffffffe,
+        output_hash: "1b".repeat(32),
+        output_index: 0,
+      };
+
+      const txA: TX = {
+        ...outgoingTx(),
+        id: confirmedA,
+        received_at: "2026-07-01T00:05:00.000Z",
+        block: { height: 300, hash: "2a".repeat(32), time: "2026-07-01T00:05:00.000Z" },
+        inputs: [inputX],
+        outputs: [
+          output({
+            address: THEIRS,
+            output_hash: confirmedA,
+            output_index: 0,
+            value: "15000",
+            block_height: 300,
+          }),
+          output({
+            address: CHANGE,
+            output_hash: confirmedA,
+            output_index: 1,
+            value: "25000",
+            block_height: 300,
+          }),
+        ],
+      };
+      const txB: TX = {
+        ...outgoingTx(),
+        id: fetchedLoserB,
+        received_at: "2026-07-01T00:01:00.000Z",
+        block: { height: 200, hash: "2b".repeat(32), time: "2026-07-01T00:01:00.000Z" },
+        inputs: [inputX, inputY],
+        outputs: [
+          output({
+            address: THEIRS,
+            output_hash: fetchedLoserB,
+            output_index: 0,
+            value: "40000",
+            block_height: 200,
+          }),
+          output({
+            address: CHANGE,
+            output_hash: fetchedLoserB,
+            output_index: 1,
+            value: "40000",
+            block_height: 200,
+          }),
+        ],
+      };
+      const txC: TX = {
+        ...outgoingTx(),
+        id: unconfirmedRbfC,
+        received_at: "2026-07-01T00:08:00.000Z",
+        block: undefined,
+        inputs: [inputY],
+        outputs: [
+          output({
+            address: THEIRS,
+            output_hash: unconfirmedRbfC,
+            output_index: 0,
+            value: "10000",
+            block_height: null,
+            rbf: true,
+          }),
+          output({
+            address: CHANGE,
+            output_hash: unconfirmedRbfC,
+            output_index: 1,
+            value: "20000",
+            block_height: null,
+            rbf: true,
+          }),
+        ],
+      } as unknown as TX;
+
+      getAccountTransactions.mockResolvedValue({ txs: [txA, txB, txC] });
+      getAccountUnspentUtxos.mockResolvedValue([
+        output({
+          address: CHANGE,
+          output_hash: confirmedA,
+          output_index: 1,
+          value: "25000",
+          block_height: 300,
+        }),
+        output({
+          address: CHANGE,
+          output_hash: fetchedLoserB,
+          output_index: 1,
+          value: "40000",
+          block_height: 200,
+        }),
+        output({
+          address: CHANGE,
+          output_hash: unconfirmedRbfC,
+          output_index: 1,
+          value: "20000",
+          block_height: null,
+          rbf: true,
+        }),
+      ]);
+
+      const initialAccount = {
+        id: "js:2:zcash:xpub6DZ:",
+        operations: [
+          {
+            id: `js:2:zcash:xpub6DZ:-${unconfirmedRbfC}-OUT`,
+            hash: unconfirmedRbfC,
+            type: "OUT",
+            value: new BigNumber(20_000),
+            fee: new BigNumber(10_000),
+            blockHash: null,
+            blockHeight: null,
+            senders: [OWN],
+            recipients: [THEIRS],
+            accountId: "js:2:zcash:xpub6DZ:",
+            date: new Date("2026-07-01T00:08:00.000Z"),
+            extra: { inputs: [`${inputY.output_hash}-${inputY.output_index}`] },
+          },
+          {
+            id: `js:2:zcash:xpub6DZ:-${confirmedA}-OUT`,
+            hash: confirmedA,
+            type: "OUT",
+            value: new BigNumber(25_000),
+            fee: new BigNumber(10_000),
+            blockHash: "2a".repeat(32),
+            blockHeight: 300,
+            senders: [OWN],
+            recipients: [THEIRS],
+            accountId: "js:2:zcash:xpub6DZ:",
+            date: new Date("2026-07-01T00:05:00.000Z"),
+            extra: { inputs: [`${inputX.output_hash}-${inputX.output_index}`] },
+          },
+        ],
+        bitcoinResources: { utxos: [], walletAccount: walletAccount() },
+      };
+
+      const shape = await performTransparentSync(
+        info({ initialAccount }),
+        signerContext,
+        testContext,
+      );
+
+      expect(shape.bitcoinResources?.utxos.map(u => u.hash)).toEqual([confirmedA, unconfirmedRbfC]);
+      expect(shape.balance).toEqual(new BigNumber(45_000));
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
 });
 
 describe("zcashSyncShielded", () => {

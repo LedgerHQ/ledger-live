@@ -32,6 +32,7 @@ import type {
   SidecarPaymentInfo,
   SidecarRuntimeSpec,
   SidecarBlock,
+  SidecarExtrinsic,
 } from "./types";
 
 /**
@@ -619,10 +620,10 @@ type SubmitExtrinsicDryRunResponse = {
  */
 export const submitExtrinsicDryRun = async (
   config: PolkadotCoinConfig,
+  registry: TypeRegistry,
   extrinsic: string,
   currencyId?: string,
 ): Promise<SubmitExtrinsicDryRunResponse> => {
-  const { registry } = await getRegistry(config, currencyId);
   const decoded = registry.createType("Extrinsic", extrinsic);
   const callHex = decoded.method.toHex();
   const senderAddress = decoded.signer.toString();
@@ -839,6 +840,23 @@ export const getBlock = async (
 ): Promise<SidecarBlock> => {
   const { data } = await callSidecar<SidecarBlock>(config, `/blocks/${blockId}`, currencyId);
   return data;
+};
+
+/**
+ * Get one extrinsic of a block, with its events
+ */
+export const getExtrinsic = async (
+  config: PolkadotCoinConfig,
+  blockId: number | string,
+  extrinsicIndex: number,
+  currencyId?: string,
+): Promise<SidecarExtrinsic> => {
+  const { data } = await callSidecar<{ extrinsics: SidecarExtrinsic }>(
+    config,
+    `/blocks/${blockId}/extrinsics/${extrinsicIndex}?noFees=true`,
+    currencyId,
+  );
+  return data.extrinsics;
 };
 
 /*

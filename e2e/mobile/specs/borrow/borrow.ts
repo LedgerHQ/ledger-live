@@ -17,6 +17,7 @@ import { describeIfNotNanoS } from "@e2e/helpers/commonHelpers";
 import { NANO_APP_CATALOG_PATH } from "@e2e/utils/constants";
 import { FF_BORROW_ENABLED } from "@e2e/utils/featureFlagUtils";
 import { resetCollateralAllowance, resetDebtAllowance } from "@e2e/utils/borrowUtils";
+import { LAST_SEEN_DEVICE_SETTINGS } from "@e2e/utils/userdata";
 
 const loanAccount = Account.ETH_4;
 const collateralAccount = TokenAccount.ETH_WBTC_4;
@@ -35,9 +36,11 @@ export interface BorrowTmsLinks {
   withdraw: string;
 }
 
+type BorrowTestOptions = { tmsLinks: BorrowTmsLinks; tags: string[] };
+
 async function initBorrowApp() {
   await app.init({
-    userdata: "skip-onboarding-with-last-seen-device",
+    settings: LAST_SEEN_DEVICE_SETTINGS,
     speculosApp: loanAccount.currency.speculosApp,
     featureFlags: FF_BORROW_ENABLED,
     cliCommandsOnApp: [
@@ -73,7 +76,8 @@ async function resetBorrowState(flowName: string) {
  * The three flows share the single funded account, so they stay in one file: jest never runs a
  * file's describes in parallel, and one `BroadcastFlow.BORROW` slot keeps them on one platform.
  */
-export function runBorrowTests(tmsLinks: BorrowTmsLinks, tags: string[]) {
+export function runBorrowTests(options: BorrowTestOptions) {
+  const { tmsLinks, tags } = options;
   declareBroadcastAccounts(loanAccount, collateralAccount, debtAccount);
   // Not on LNS, as on Desktop: the nanos Ethereum app blind-signs every Morpho step.
   const describeBorrowFlow = shouldRunBroadcastFlow(BroadcastFlow.BORROW)

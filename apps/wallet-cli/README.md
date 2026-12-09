@@ -52,10 +52,11 @@ wallet-cli skill doctor --fix             # reinstall outdated or missing skills
 ## Prerequisites
 
 - A Ledger on USB, or [Speculos](#speculos), for the commands marked in the Device column. `genuine-check` needs a physical Ledger
-- On Linux, the USB/HID libraries: `sudo apt-get install libudev-dev libusb-1.0-0-dev`
+- On Linux, the Ledger [udev rules](https://github.com/LedgerHQ/udev-rules) so your user can open the device. No system USB library is needed
 
 ## Environment and storage
 
+- wallet-cli sends anonymous usage analytics to Segment under one ID shared by every installation, with the IP address replaced by `0.0.0.0` ([`src/analytics/segment.ts`](src/analytics/segment.ts)). Set `DO_NOT_TRACK=1` to turn them off.
 - `USER_ID` defaults to `wallet-cli`, so the DMK firmware distribution salt stays stable.
 - `swap quote`, `swap execute` and `agent-intent swap` authenticate their quote requests to the Ledger API with a dedicated key. The key is stored in the OS keychain as `api-auth-key-<hash>` (service `ledger-wallet-cli`). Without a usable OS keychain (on Linux: no Secret Service), or when the key can't be saved there, quote requests are sent without a token and a warning is printed on stderr; no throwaway key is generated. It is not the Key Ring key, and `session reset` and `ring destroy` do not remove it. If authentication fails or takes more than 10 s (not counting a keychain dialog waiting for the user), the request is sent without a token.
 - `LEDGER_AUTH_KEYCLOAK_BASE_URL`, `LEDGER_AUTH_KEYCLOAK_REALM` and `LEDGER_AUTH_CLIENT_ID` override the Keycloak defaults for development.

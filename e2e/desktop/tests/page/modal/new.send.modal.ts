@@ -19,12 +19,12 @@ type Eip1559CustomFeesOptions = {
 };
 
 const NUMERIC_INPUT_VALUE = /^\d+([.,]\d+)?$/;
+const BLOCKED_ROW_CLASS = /cursor-not-allowed/;
 
 export class NewSendModal extends Modal {
   readonly dialog = this.page.getByRole("dialog");
-  private readonly backButton = this.dialog
-    .getByTestId("send-dialog-header")
-    .getByRole("button", { name: "Go back" });
+  private readonly header = this.dialog.getByTestId("send-dialog-header");
+  private readonly backButton = this.header.getByRole("button", { name: "Go back" });
 
   readonly recipientInput = this.dialog.getByTestId("send-recipient-input");
   readonly matchedAddressButtons = this.dialog
@@ -41,7 +41,6 @@ export class NewSendModal extends Modal {
   readonly recipientStep = this.dialog.getByTestId("send-recipient-step");
   readonly validationStatusMessage = this.dialog.getByTestId("address-validation-status");
   readonly recipientErrorBanner = this.dialog.getByTestId("recipient-error-banner");
-  readonly recipientWarningBanner = this.dialog.getByTestId("recipient-warning-banner");
   private readonly recentHistoryWarning = this.dialog.getByTestId("send-recent-history-warning");
   readonly memoInput = this.dialog.getByTestId("send-memo-input");
   private readonly memoTypeSelect = this.dialog.getByTestId("send-memo-options-select");
@@ -88,8 +87,8 @@ export class NewSendModal extends Modal {
     "send-confirmation-success-content",
   );
   readonly confirmationErrorContent = this.dialog.getByTestId("send-confirmation-error-content");
-  private readonly confirmationErrorTitle = this.dialog.getByTestId(
-    "send-confirmation-error-title",
+  private readonly deviceDisconnectedError = this.dialog.getByTestId(
+    "device-intent-executor-device-disconnected",
   );
   readonly confirmationInfoContent = this.dialog.getByTestId("send-confirmation-info-content");
   /**
@@ -143,6 +142,9 @@ export class NewSendModal extends Modal {
   private readonly balanceTypeOption = (optionId: string) =>
     this.dialog.getByTestId(`balance-type-${optionId}`);
 
+  private readonly balanceTypeScreen = this.dialog.getByTestId("balance-type-screen");
+  private readonly privateBalanceZero = this.dialog.getByTestId("balance-type-private-zero");
+
   private async readAmount(): Promise<string> {
     return (await this.amountInput.inputValue()).replaceAll(/\s/g, "");
   }
@@ -169,6 +171,30 @@ export class NewSendModal extends Modal {
     await this.balanceTypeOption(optionId).click();
   }
 
+  @step("Verify the balance-type step offers the public and private balances")
+  async expectBalanceTypeOptions() {
+    await expect(this.balanceTypeScreen).toBeVisible();
+    await expect(this.balanceTypeOption("public")).toBeVisible();
+    await expect(this.balanceTypeOption("private")).toBeVisible();
+  }
+
+  @step("Verify the header names the $1 balance of $0")
+  async expectSelectedBalanceType(accountName: string, optionId: "public" | "private") {
+    const poolLabel = optionId === "public" ? "Public balance" : "Private balance";
+    await expect(this.header).toContainText(`${accountName} (${poolLabel})`);
+  }
+
+  @step("Verify the recipient step is shown")
+  async expectRecipientStepVisible() {
+    await expect(this.recipientInput).toBeVisible();
+  }
+
+  @step("Verify the private balance holds spendable funds")
+  async expectPrivateBalanceFunded() {
+    await expect(this.balanceTypeOption("private")).toBeVisible();
+    await expect(this.privateBalanceZero).toBeHidden();
+  }
+
   @step("Type address in search input: $0")
   async typeAddress(address: string) {
     await this.recipientInput.fill(address);
@@ -191,6 +217,7 @@ export class NewSendModal extends Modal {
       ? this.matchedAddressButtons.filter({ hasText: label }).first()
       : this.matchedAddressButtons.first();
 
+    await expect(button).not.toHaveClass(BLOCKED_ROW_CLASS);
     await button.click();
   }
 
@@ -212,8 +239,16 @@ export class NewSendModal extends Modal {
 
   @step("Verify the matched recipient is contact: $0")
   async expectMatchedContact(contactName: string) {
-    await expect(this.recipientCard).toContainText(contactName);
-    await expect(this.recipientCard.getByTestId("send-recipient-card-avatar")).toBeVisible();
+    await expect(this.recipientCard).toBeVisible();
+    await this.softExpect(
+      async soft => {
+        await Promise.all([
+          soft(this.recipientCard).toContainText(contactName),
+          soft(this.recipientCard.getByTestId("send-recipient-card-avatar")).toBeVisible(),
+        ]);
+      },
+      { timeout: TIMEOUT.large },
+    );
   }
 
   @step("Verify the Add contact action is enabled")
@@ -238,25 +273,23 @@ export class NewSendModal extends Modal {
     const row = this.matchedAddressButtons.filter({ hasText: label });
     await expect(row).toHaveCount(1);
     // A bridge error still renders the row, with the click removed and this class applied.
-    await expect(row).not.toHaveClass(/cursor-not-allowed/);
+    await expect(row).not.toHaveClass(BLOCKED_ROW_CLASS);
   }
 
   @step("Verify recipient validation error: $0")
   async expectRecipientError(message: string | RegExp) {
-    await expect(this.recipientErrorBanner).toContainText(message);
+    await expect(this.recipientErrorBanner).toBeVisible();
+    await this.softExpect(
+      async soft => {
+        await soft(this.recipientErrorBanner).toContainText(message);
+      },
+      { timeout: TIMEOUT.large },
+    );
   }
 
-  @step("Verify recipient validation warning: $0")
-  async expectRecipientWarning(message: string | RegExp) {
-    await expect(this.recipientWarningBanner).toContainText(message);
-  }
-
-  @step("Verify recipient validation warning is hidden")
-  async expectRecipientWarningHidden() {
-    // The matched row can render from a local match while the bridge is still in flight.
-    // The warning banner is mounted only once that request settles.
-    await expect(this.recipientStep).toHaveAttribute("data-recipient-validation", "settled");
-    await expect(this.recipientWarningBanner).toBeHidden();
+  @step("Verify recipient validation error is hidden")
+  async expectRecipientErrorHidden() {
+    await expect(this.recipientErrorBanner).toBeHidden();
   }
 
   @step("Verify invalid address feedback")
@@ -265,22 +298,11 @@ export class NewSendModal extends Modal {
     await expect(this.matchedAddressButtons).toHaveCount(0);
   }
 
-  @step("Verify that no recipient is accepted")
-  async expectNoAddressMatched() {
-    await expect(this.matchedAddressButtons).toHaveCount(0);
-  }
-
   @step("Type memo: $0")
   async typeMemo(memo: string) {
     await this.memoInput.waitFor({ state: "visible" });
     await this.memoInput.fill(memo);
     await expect(this.memoInput).toHaveValue(memo);
-  }
-
-  @step("Verify the memo field is empty")
-  async expectMemoEmpty() {
-    await expect(this.memoInput).toBeVisible();
-    await expect(this.memoInput).toHaveValue("");
   }
 
   @step("Confirm sending without memo")
@@ -313,9 +335,13 @@ export class NewSendModal extends Modal {
 
   @step("Verify the memo type selector lists $0")
   async expectMemoTypeOptions(memoTypes: StellarMemoType[]) {
-    for (const memoType of memoTypes) {
-      await expect(this.memoTypeOption(memoType)).toBeVisible();
-    }
+    const [firstMemoType, ...otherMemoTypes] = memoTypes;
+    await expect(this.memoTypeOption(firstMemoType)).toBeVisible();
+    await this.softExpect(async soft => {
+      await Promise.all(
+        otherMemoTypes.map(memoType => soft(this.memoTypeOption(memoType)).toBeVisible()),
+      );
+    });
   }
 
   @step("Select memo type $0")
@@ -434,8 +460,10 @@ export class NewSendModal extends Modal {
   @step("Verify the get funds CTA replaced the review button")
   async expectGetFundsCta() {
     await expect(this.getFundsButton).toBeVisible();
-    await expect(this.getFundsButton).toBeEnabled();
-    await expect(this.reviewButton).toHaveCount(0);
+    await this.softExpect(async soft => {
+      await soft(this.getFundsButton).toBeEnabled();
+      await soft(this.reviewButton).toHaveCount(0);
+    });
   }
 
   @step("Verify review button is enabled")
@@ -445,7 +473,13 @@ export class NewSendModal extends Modal {
 
   @step("Verify amount error: $0")
   async expectAmountError(message: string | RegExp) {
-    await expect(this.amountErrorMessage).toContainText(message);
+    await expect(this.amountErrorMessage).toBeVisible();
+    await this.softExpect(
+      async soft => {
+        await soft(this.amountErrorMessage).toContainText(message);
+      },
+      { timeout: TIMEOUT.large },
+    );
   }
 
   @step("Click review to proceed to signature")
@@ -477,16 +511,22 @@ export class NewSendModal extends Modal {
 
   @step("Verify the fees menu offers the Slow, Medium and Fast presets and custom fees")
   async expectEvmFeesMenuOptions() {
-    await expect(this.getFeePreset(Fee.SLOW)).toBeVisible();
-    await expect(this.getFeePreset(Fee.MEDIUM)).toBeVisible();
-    await expect(this.getFeePreset(Fee.FAST)).toBeVisible();
     await expect(this.customFeesMenuItem).toBeVisible();
+    await this.softExpect(async soft => {
+      await Promise.all(
+        [Fee.SLOW, Fee.MEDIUM, Fee.FAST].map(preset =>
+          soft(this.getFeePreset(preset)).toBeVisible(),
+        ),
+      );
+    });
   }
 
   @step("Verify the fees menu offers custom fees and coin control")
   async expectBitcoinFeesMenuOptions() {
-    await expect(this.customFeesMenuItem).toBeVisible();
     await expect(this.coinControlMenuItem).toBeVisible();
+    await this.softExpect(async soft => {
+      await soft(this.customFeesMenuItem).toBeVisible();
+    });
   }
 
   @step("Open custom fees from the fees menu")
@@ -557,10 +597,16 @@ export class NewSendModal extends Modal {
   @step("Verify the coin control screen")
   async expectCoinControlScreen() {
     await expect(this.coinControlStrategySelect).toBeVisible();
-    await expect(this.coinControlAmountInput).toBeVisible();
-    await expect(this.coinControlChangeToReturn).toBeVisible();
-    await expect(this.coinControlReviewButton).toBeVisible();
-    await expect(this.coinControlFeesMenuTrigger).toBeVisible();
+    await this.softExpect(async soft => {
+      await Promise.all(
+        [
+          this.coinControlAmountInput,
+          this.coinControlChangeToReturn,
+          this.coinControlReviewButton,
+          this.coinControlFeesMenuTrigger,
+        ].map(locator => soft(locator).toBeVisible()),
+      );
+    });
   }
 
   @step("Go back to the previous step")
@@ -603,7 +649,13 @@ export class NewSendModal extends Modal {
 
   @step("Verify sponsored fee error: $0")
   async expectSponsoredFeeError(message: string | RegExp) {
-    await expect(this.sponsoredFeeError).toContainText(message);
+    await expect(this.sponsoredFeeError).toBeVisible();
+    await this.softExpect(
+      async soft => {
+        await soft(this.sponsoredFeeError).toContainText(message);
+      },
+      { timeout: TIMEOUT.large },
+    );
   }
 
   @step("Verify a paid rent is still arriving")
@@ -655,12 +707,17 @@ export class NewSendModal extends Modal {
   @step("Verify Retry is offered as: $0")
   async expectRetryOffered(label: string | RegExp) {
     await expect(this.sponsoredFailureRetry).toBeEnabled();
-    await expect(this.sponsoredFailureRetry).toHaveText(label);
+    await this.softExpect(async soft => {
+      await soft(this.sponsoredFailureRetry).toHaveText(label);
+    });
   }
 
   @step("Verify no message says $0 is short")
   async expectNoFeeTokenShortfall(ticker: string) {
-    await expect(this.notEnoughFeeTokenCopy(ticker)).toHaveCount(0);
+    await expect(this.sponsoredFailure).toBeVisible();
+    await this.softExpect(async soft => {
+      await soft(this.notEnoughFeeTokenCopy(ticker)).toHaveCount(0);
+    });
   }
 
   @step("Cancel the failed sponsored send")
@@ -681,12 +738,9 @@ export class NewSendModal extends Modal {
 
   @step("Verify the send ended on the device disconnected error")
   async expectDeviceDisconnectedError() {
-    await expect(this.confirmationErrorContent).toBeVisible({
+    await expect(this.deviceDisconnectedError).toBeVisible({
       timeout: TIMEOUT.xxlarge,
     });
-    await expect(this.confirmationErrorTitle).toHaveText(
-      /^(GeneralDmkError|Device disconnected|Device connection lost)$/,
-    );
   }
 
   @step("Close the confirmation screen")

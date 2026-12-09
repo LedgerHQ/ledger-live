@@ -1,6 +1,6 @@
 {
   "name": "@devtools/cloud-sync",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "description": "Ledger Live Cloud Sync / Wallet Sync debug DevTool",
   "main": "src/index.ts",
@@ -28,6 +28,7 @@
     "lint": "oxlint src"
   },
   "dependencies": {
+    "@features/platform-wallet-sync": "workspace:^",
     "@shared/cloud-sync": "workspace:^"
   },
   "devDependencies": {

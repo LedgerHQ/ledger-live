@@ -59,7 +59,9 @@ describe("DeviceOnboardingDebug", () => {
     render(<DeviceOnboardingDebug />);
 
     expect(
-      screen.getByText("Let's confirm that your Ledger device is genuine and up-to-date."),
+      screen.getByText(
+        "This cryptographic check verifies the authenticity of Ledger OS™ installed on this device.",
+      ),
     ).toBeVisible();
   });
 
@@ -69,7 +71,7 @@ describe("DeviceOnboardingDebug", () => {
     await user.press(screen.getByRole("button", { name: "Close" }));
     await user.press(screen.getByRole("button", { name: "succeeded" }));
 
-    expect(screen.getByText("Device genuine and up-to-date")).toBeVisible();
+    expect(screen.getByText("Ledger OS is authentic and up to date")).toBeVisible();
   });
 
   it("should show the sync offer when that preview is selected", async () => {
@@ -84,6 +86,21 @@ describe("DeviceOnboardingDebug", () => {
 
     expect(screen.getByText("Sync your wallet")).toBeVisible();
     expect(screen.getByRole("button", { name: "Skip for now" })).toBeVisible();
+  });
+
+  it("should preview the unseeded outro karaoke and close it from its action", async () => {
+    const { user, store } = render(<DeviceOnboardingDebug />);
+
+    await user.press(screen.getByRole("button", { name: "Close" }));
+    await user.press(screen.getByRole("button", { name: "unseededOutro" }));
+
+    expect(screen.getByText("You’re in control.")).toBeOnTheScreen();
+
+    await user.press(screen.getByRole("button", { name: "Tap to continue" }));
+    await user.press(screen.getByRole("button", { name: "Start exploring" }));
+
+    expect(screen.getByText("Karaoke")).toBeVisible();
+    expect(store.getState().settings.hasCompletedOnboarding).toBe(false);
   });
 
   it("should leave the preview from the state list back button", async () => {
@@ -104,7 +121,7 @@ describe("DeviceOnboardingDebug", () => {
 
     await user.press(screen.getByRole("button", { name: "declined" }));
 
-    expect(screen.getByText("Check your device")).toBeVisible();
+    expect(screen.getByText("Ledger Genuine Check")).toBeVisible();
     expect(screen.getByText("Operation rejected on Ledger device")).toBeVisible();
   });
 
@@ -115,15 +132,15 @@ describe("DeviceOnboardingDebug", () => {
     await user.press(screen.getByRole("button", { name: "declined" }));
     await user.press(screen.getByRole("button", { name: "Retry" }));
 
-    expect(screen.getByText("Check your device")).toBeVisible();
+    expect(screen.getByText("Ledger Genuine Check")).toBeVisible();
     expect(screen.queryByText("Operation rejected on Ledger device")).toBeNull();
   });
 
   it("should move to the checking screen when the call to action is pressed", async () => {
     const { user } = render(<DeviceOnboardingDebug />);
 
-    await user.press(screen.getByRole("button", { name: "Check my device" }));
+    await user.press(screen.getByRole("button", { name: "Start Genuine Check" }));
 
-    expect(screen.getByText("Check your device")).toBeVisible();
+    expect(screen.getByText("Ledger Genuine Check")).toBeVisible();
   });
 });

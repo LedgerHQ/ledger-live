@@ -2,8 +2,11 @@ import { useCallback, useMemo, useState } from "react";
 import { Category } from "@devtools/registry";
 import type { Tool, ToolId } from "@devtools/registry";
 
-export const useDevToolsNavigation = (tools: Tool[]) => {
-  const [activeToolId, setActiveToolId] = useState<ToolId | null>(null);
+export const useDevToolsNavigation = (tools: Tool[], initialToolId?: ToolId) => {
+  const [startToolId] = useState<ToolId | null>(() =>
+    initialToolId && tools.some(t => t.id === initialToolId) ? initialToolId : null,
+  );
+  const [activeToolId, setActiveToolId] = useState<ToolId | null>(startToolId);
 
   const categories = useMemo(
     () =>
@@ -23,5 +26,5 @@ export const useDevToolsNavigation = (tools: Tool[]) => {
 
   const clearActiveTool = useCallback(() => setActiveToolId(null), []);
 
-  return { activeToolId, setActiveToolId, clearActiveTool, activeTool, categories };
+  return { activeToolId, setActiveToolId, clearActiveTool, activeTool, categories, startToolId };
 };

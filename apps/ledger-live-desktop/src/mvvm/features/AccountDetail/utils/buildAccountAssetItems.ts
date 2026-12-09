@@ -8,6 +8,7 @@ type Options = Readonly<{
   hideEmptyTokenAccounts: boolean;
   blacklistedTokenIds: ReadonlySet<string>;
   calculateCountervalue: (currency: Currency, value: BigNumber) => BigNumber | null | undefined;
+  getTag?: (shownAccount: AccountLike) => string | undefined;
 }>;
 
 function isTokenShown(
@@ -32,6 +33,7 @@ export function buildAccountAssetItems(account: Account, options: Options): Asse
       value: options.calculateCountervalue(currency, shownAccount.balance)?.toNumber() ?? 0,
       accounts: [shownAccount],
       isPlaceholder: false,
+      tag: options.getTag?.(shownAccount),
     };
   });
 

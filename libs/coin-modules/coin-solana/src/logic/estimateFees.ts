@@ -83,7 +83,7 @@ export async function estimateFees(
   const kind = mapIntentToTxKind(intent);
   // `craftTransaction` reads the program off the mint, so the dummy has to be measured on it too.
   const mint = await getMaybeMintOfIntent(api, intent);
-  const fee = await estimateTxFee(
+  const { fee, isDefault: feeIsDefault } = await priceTxFee(
     api,
     config,
     intent.sender,
@@ -97,9 +97,13 @@ export async function estimateFees(
   if (TOKEN_AUTHORITY_TYPES.has(intent.type)) {
     const ownerTokenAccount = mint && (await ownerAssociatedTokenAccount(intent, mint));
     const ataRent = intent.type === "token.createATA" && mint ? await ownerAtaRent(api, mint) : 0n;
+    const parameters = {
+      ...(ownerTokenAccount ? { ownerTokenAccount } : {}),
+      ...(ataRent > 0n ? { tokenAccountDeposit: ataRent } : {}),
+    };
     return {
       value: BigInt(fee) + ataRent,
-      ...(ownerTokenAccount ? { parameters: { ownerTokenAccount } } : {}),
+      ...(Object.keys(parameters).length > 0 ? { parameters } : {}),
     };
   }
 
@@ -107,10 +111,10 @@ export async function estimateFees(
   if (opensStakeAccount) {
     const isCreation = intent.type === "stake.createAccount";
     const seed = stakeAccountSeedOfIntent(intent);
-    const [stakeAccountAddress, stakeAccountRent, reserve] = await Promise.all([
+    const [stakeAccountAddress, stakeAccountRent, unstake] = await Promise.all([
       seed ? getStakeAccountAddressWithSeed({ fromAddress: intent.sender, seed }) : undefined,
       isCreation ? getStakeAccountMinimumBalanceForRentExemption(api) : undefined,
-      isCreation ? unstakeReserve(api, config, intent.sender) : 0n,
+      isCreation ? priceUnstakeReserve(api, config, intent.sender) : NO_UNSTAKE_RESERVE,
     ]);
     return {
       value: BigInt(fee),
@@ -118,7 +122,8 @@ export async function estimateFees(
         ...(stakeAccountRent !== undefined
           ? {
               stakeAccountRent: BigInt(stakeAccountRent),
-              reserve: BigInt(fee) + reserve,
+              reserve: BigInt(fee) + unstake.reserve,
+              ...(feeIsDefault || unstake.isDefault ? { defaultFeeUsed: true } : {}),
             }
           : {}),
         ...(stakeAccountAddress ? { stakeAccountAddress } : {}),
@@ -137,6 +142,7 @@ export async function estimateFees(
             ? { recipientWalletAddress: destination.walletAddress }
             : {}),
           userInputType: destination.userInputType,
+          ...(destination.ataRent > 0n ? { tokenAccountDeposit: destination.ataRent } : {}),
         }
       : {}),
   };
@@ -146,21 +152,36 @@ export async function estimateFees(
   };
 }
 
+type PricedReserve = { reserve: bigint; isDefault: boolean };
+
+const NO_UNSTAKE_RESERVE: PricedReserve = { reserve: 0n, isDefault: false };
+
+async function priceUnstakeReserve(
+  api: ChainAPI,
+  config: SolanaCoinConfig,
+  sender: string,
+): Promise<PricedReserve> {
+  try {
+    const [undelegate, withdraw] = await Promise.all([
+      priceTxFee(api, config, sender, "stake.undelegate"),
+      priceTxFee(api, config, sender, "stake.withdraw"),
+    ]);
+    return {
+      reserve: BigInt(undelegate.fee + withdraw.fee),
+      isDefault: undelegate.isDefault || withdraw.isDefault,
+    };
+  } catch {
+    return NO_UNSTAKE_RESERVE;
+  }
+}
+
 /** Best-effort: a failure only makes send-max marginally less generous. */
 export async function unstakeReserve(
   api: ChainAPI,
   config: SolanaCoinConfig,
   sender: string,
 ): Promise<bigint> {
-  try {
-    const [undelegateFee, withdrawFee] = await Promise.all([
-      estimateTxFee(api, config, sender, "stake.undelegate"),
-      estimateTxFee(api, config, sender, "stake.withdraw"),
-    ]);
-    return BigInt(undelegateFee + withdrawFee);
-  } catch {
-    return 0n;
-  }
+  return (await priceUnstakeReserve(api, config, sender)).reserve;
 }
 
 async function ownerAtaRent(api: ChainAPI, mint: ParsedOnChainMintWithInfo): Promise<bigint> {
@@ -259,7 +280,21 @@ export async function estimateTxFee(
   tokenProgram?: SolanaTokenProgram,
   mintAddress?: string,
   memo?: string,
-) {
+): Promise<number> {
+  return (await priceTxFee(api, config, address, kind, tokenProgram, mintAddress, memo)).fee;
+}
+
+type PricedFee = { fee: number; isDefault: boolean };
+
+async function priceTxFee(
+  api: ChainAPI,
+  config: SolanaCoinConfig,
+  address: string,
+  kind: TransactionModel["kind"],
+  tokenProgram?: SolanaTokenProgram,
+  mintAddress?: string,
+  memo?: string,
+): Promise<PricedFee> {
   const tx = await createDummyTx(config, address, kind, tokenProgram, mintAddress, memo);
   const [onChainTx] = await buildVersionedTransaction(address, tx, api, config);
 
@@ -270,14 +305,13 @@ export async function estimateTxFee(
     fee = await retryWithNewBlockhash(api, config, onChainTx);
   }
 
-  if (typeof fee !== "number") {
-    log(
-      "error",
-      `Solana unexpected fee: <${fee}>, after retry with a new blockhash. Fallback to the default.`,
-    );
-    fee = feesOf(config).defaultTxFee;
-  }
-  return fee;
+  if (typeof fee === "number") return { fee, isDefault: false };
+
+  log(
+    "error",
+    `Solana unexpected fee: <${fee}>, after retry with a new blockhash. Fallback to the default.`,
+  );
+  return { fee: feesOf(config).defaultTxFee, isDefault: true };
 }
 
 const createDummyTx = (

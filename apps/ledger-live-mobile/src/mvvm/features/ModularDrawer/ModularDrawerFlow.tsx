@@ -13,6 +13,8 @@ import {
 import ModularDrawerFlowManager from "./ModularDrawerFlowManager";
 import { useAssets } from "./hooks/useAssets";
 import { useModularDrawerState } from "./hooks/useModularDrawerState";
+import { useNetworkHelp } from "./hooks/useNetworkHelp";
+import { NetworkHelpSheet } from "./components/NetworkHelpSheet";
 import { shouldRequestModularDrawer } from "./shouldRequestModularDrawer";
 import type { DisabledItemsExplanation } from "./types";
 
@@ -117,6 +119,7 @@ export function ModularDrawerFlow({
   const {
     accountCurrency,
     selectedAssetName,
+    selectedAssetTicker,
     handleAsset,
     handleNetwork,
     handleBackButton,
@@ -138,6 +141,8 @@ export function ModularDrawerFlow({
     selectableNetworkIds,
     isCurrentCatalogReady: isCurrentResultReady,
   });
+
+  const networkHelp = useNetworkHelp(selectedAssetName ?? "");
 
   const [hasPresentedSheet, setHasPresentedSheet] = useState(false);
   if (!isOpen && hasPresentedSheet) setHasPresentedSheet(false);
@@ -179,6 +184,8 @@ export function ModularDrawerFlow({
         disabledNetworkExplanation: disabledItemsExplanation?.network,
         onDisabledNetworkPress: disabledItemsExplanation?.onPress,
         selectedAssetName,
+        selectedAssetTicker,
+        networkHelp,
       }}
       accountsViewModel={{
         onAddNewAccount,
@@ -198,6 +205,7 @@ export function ModularDrawerFlow({
         onBack: handleBackButton,
         onClose: handleCloseButton,
       })}
+      {networkHelp ? <NetworkHelpSheet networkHelp={networkHelp} /> : null}
     </>
   );
 }

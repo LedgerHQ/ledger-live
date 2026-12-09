@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 import { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
 import { DiscoverDB, WalletAPICustomHandlers } from "@ledgerhq/live-common/wallet-api/types";
-import { SetCurrentAccountHistDb } from "@ledgerhq/live-common/wallet-api/react";
+import { SetCurrentAccountHistDb } from "@ledgerhq/live-common/wallet-api/react/types";
 import WebView from "react-native-webview";
 
 export type WebviewProps = {
@@ -12,6 +12,7 @@ export type WebviewProps = {
   inputs?: Record<string, string | undefined>;
   onStateChange?: (webviewState: WebviewState) => void;
   allowsBackForwardNavigationGestures?: boolean;
+  hideKeyboardAccessoryView?: boolean;
   customHandlers?: WalletAPICustomHandlers;
   onWalletApiTransactionBroadcast?: () => void;
   onAccountRequestCancel?: () => void;
@@ -34,10 +35,3 @@ export type WebviewAPI = Pick<WebView, "reload" | "goBack" | "goForward"> & {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   notify: (method: `event.${string}`, params: any) => void;
 };
-
-export enum SwapWebviewAllowedPageNames {
-  AccountSelection = "account-selection",
-  QuotesList = "quotes-list",
-  TwoStepApproval = "two-step-approval",
-  UnknownError = "unknown-error",
-}

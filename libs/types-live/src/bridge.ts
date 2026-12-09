@@ -19,7 +19,7 @@ import type {
 import type { Operation, OperationExtra, OperationExtraRaw } from "./operation";
 import type { DerivationMode } from "./derivation";
 import type { SyncConfig } from "./pagination";
-import { CryptoCurrencyIds, NFTCollectionMetadataResponse, NFTMetadataResponse } from "./nft";
+import { CryptoCurrencyIds } from "./nft";
 
 export type ScanAccountEvent = {
   type: "discovered";
@@ -133,18 +133,7 @@ export interface CurrencyBridge {
   hydrate?(data: unknown, currency: CryptoCurrency): void;
   // Scan all available accounts with a device
   scanAccounts(info: ScanInfo): Observable<ScanAccountEvent>;
-  getPreloadStrategy?: (currency: CryptoCurrency) => PreloadStrategy;
-  nftResolvers?: {
-    nftMetadata: (arg: {
-      contract: string;
-      tokenId: string;
-      currencyId: string;
-    }) => Promise<NFTMetadataResponse>;
-    collectionMetadata: (arg: {
-      contract: string;
-      currencyId: string;
-    }) => Promise<NFTCollectionMetadataResponse>;
-  };
+  getPreloadStrategy?: (currency: CryptoCurrency) => PreloadStrategy | Promise<PreloadStrategy>;
 }
 
 export type AddressValidationCurrencyParameters = {
@@ -153,6 +142,16 @@ export type AddressValidationCurrencyParameters = {
   currencyId: string;
   // ID of the network the address belongs to. Can represent a chain ID or a discrimination between testnet and mainnet.
   networkId: number;
+};
+
+/**
+ * Restricts the balance rows that may fund a transaction, as a Wallet API caller asks for it.
+ * `pools` names the pools to spend from; `private` keeps the private rows (`true`) or the public
+ * ones (`false`). Absent, the bridge funds the transaction as it always did.
+ */
+export type MaxSpendableFilters = {
+  pools?: string[];
+  private?: boolean;
 };
 
 /**
@@ -206,10 +205,13 @@ interface SendReceiveAccountBridge<
   // it returns an amount in the account unit
   // if a transaction is provided, it can be used to precise the information
   // if it not provided, you can assume to take the worst-case scenario (like sending all UTXOs to a legacy address has higher fees resulting in a lower max spendable)
+  // if filters are provided, only the rows of the account balance they select may fund the transaction;
+  // a bridge that cannot honour a filter throws instead of ignoring it
   estimateMaxSpendable(arg0: {
     account: AccountLike<A>;
     parentAccount?: A | null | undefined;
     transaction?: T | null | undefined;
+    filters?: MaxSpendableFilters;
   }): Promise<BigNumber>;
   /**
    * This function mutates the 'account' object to extend it with any extra fields of the coin.
@@ -251,11 +253,12 @@ interface SerializationAccountBridge<
   /**
    * This function mutates the 'account' object in-place to add any extra fields that the coin may need to set.
    * It is called during the deserialization mechanism, for instance bitcoinResources need to be deserialized.
+   * Deserialization awaits a returned promise, so the hook may read async state such as the coin config.
    *
    * @param {AccountRaw} accountRaw - The account in its serialized form.
    * @param {Account} account - The original account object.
    */
-  assignFromAccountRaw: (accountRaw: R, account: A) => void;
+  assignFromAccountRaw: (accountRaw: R, account: A) => void | Promise<void>;
   /**
    * This function mutates the 'tokenAccountRaw' object in-place to add any extra fields that the coin may need to set.
    * It is called during the serialization mechanism
@@ -330,7 +333,6 @@ export interface AccountBridgeExtensions<T extends TransactionCommon = Transacti
     mainAccount: Account;
   }) => boolean;
   isTransactionConfirmed?: (args: { account: AccountLike; hash: string }) => Promise<boolean>;
-  getWalletApiSpendableBalance?: (account: AccountLike) => BigNumber;
 }
 
 export type AccountBridge<

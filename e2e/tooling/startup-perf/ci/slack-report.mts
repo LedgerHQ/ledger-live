@@ -5,6 +5,7 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { ANCHOR_CRON, NIGHTLY_CRON } from "./resolve-refs.mts";
 import {
   insideWorkingDir,
   isFailingVerdict,
@@ -32,11 +33,15 @@ export interface Measurement {
 
 interface PlatformJobs {
   build: string;
+  /** The accounts snapshot's job: skipped when the cache had the snapshot. */
+  snapshot?: string;
   measure: string;
 }
 
 export interface RunReport {
   event: string;
+  /** A scheduled run's cron: the nightly's or the anchor's; the plan fails on any other. */
+  schedule: string;
   preset: string;
   thresholdMs: string;
   /** The pairs per scenario the plan asked for, which the header gives. */
@@ -90,9 +95,6 @@ const markOf = (verdict: string): Mark => {
   return isFailingVerdict(verdict) ? "❌" : "✅";
 };
 
-const worstOf = (marks: Mark[]): Mark =>
-  (["❌", "⚠️"] as const).find(mark => marks.includes(mark)) ?? "✅";
-
 /** The verdict, or which side of the threshold B − A probably is when its interval holds it. */
 function headlineOf(verdict: string, thresholdMs: string): string {
   if (!isInconclusiveVerdict(verdict)) return verdict;
@@ -101,7 +103,7 @@ function headlineOf(verdict: string, thresholdMs: string): string {
     : `Probably within ${thresholdMs} ms`;
 }
 
-// The value the manual check reads; the other measure shows only when its verdict differs.
+// The value the manual check reads, and the only measure.
 const SHOWN_MEASURE = "Debug screen";
 
 function scenarioLine(
@@ -110,20 +112,12 @@ function scenarioLine(
   rows: ResultRow[],
   { thresholdMs, pairs }: Pick<RunReport, "thresholdMs" | "pairs">,
 ): Line {
-  const kindOf = (row: ResultRow) =>
-    `${markOf(row.verdict)} ${headlineOf(row.verdict, thresholdMs).split(":")[0]}`;
-  const resultOf = (row: ResultRow) =>
-    `${markOf(row.verdict)} ${escaped(headlineOf(row.verdict, thresholdMs))} · B − A ${differenceOf(row, pairs)}`;
-  const shown = rows.find(row => row.measure.startsWith(SHOWN_MEASURE)) ?? rows[0];
-  const shownMeasure = shown.measure === SHOWN_MEASURE ? "" : ` (${escaped(shown.measure)})`;
-  const others = rows
-    .filter(row => row !== shown && kindOf(row) !== kindOf(shown))
-    .map(row => ` · ${escaped(row.measure)}: ${resultOf(row)}`);
+  const row = rows.find(r => r.measure === SHOWN_MEASURE) ?? rows[0];
   const label = `${platform.emoji} ${platform.name} · ${escaped(scenario)}`;
   return {
-    mark: worstOf(rows.map(row => markOf(row.verdict))),
-    failing: rows.some(row => isFailingVerdict(row.verdict)),
-    text: `${label} : ${resultOf(shown)}${shownMeasure}${others.join("")}`,
+    mark: markOf(row.verdict),
+    failing: isFailingVerdict(row.verdict),
+    text: `${label} : ${markOf(row.verdict)} ${escaped(headlineOf(row.verdict, thresholdMs))} · B − A ${differenceOf(row, pairs)}`,
   };
 }
 
@@ -167,6 +161,13 @@ function platformLines(report: RunReport, platform: (typeof PLATFORMS)[number]):
     ];
   }
   if (jobs.build !== "success") return [];
+  if (UNFINISHED.has(jobs.snapshot ?? "")) {
+    return [
+      failure(
+        `${platform.emoji} ${platform.name} : ❌ the accounts snapshot could not be made, so nothing was measured`,
+      ),
+    ];
+  }
   const scenarioLines = report.scenarios.map(scenario => {
     const rows = report.rows.filter(r => r.platform === platform.key && r.scenario === scenario);
     if (rows.length) {
@@ -211,7 +212,7 @@ export function outcomeOf(report: RunReport): Outcome {
 
 /** When a preset's run fails, as in the README's preset table. */
 function gateOf(preset: string, thresholdMs: string): string {
-  if (preset === "aa-noise") return "fails only on too few pairs";
+  if (preset === "aa-noise") return "fails on too few pairs";
   if (preset === "known-regression") {
     return `fails when B is not slower by more than ${thresholdMs} ms`;
   }
@@ -221,11 +222,16 @@ function gateOf(preset: string, thresholdMs: string): string {
 // Slack cuts a plain_text header at this length.
 const HEADER_MAX = 150;
 
+// A scheduled run is named by its cron, which a failed plan, writing no preset, does not lose: the
+// nightly, the anchor against a fixed older release, or a schedule the plan refused.
+const SCHEDULED: Partial<Record<string, string>> = {
+  [NIGHTLY_CRON]: " nightly",
+  [ANCHOR_CRON]: " anchor",
+};
+
 function headerOf(report: RunReport): string {
-  const run =
-    report.event === "schedule"
-      ? ":ledger-logo: Ledger Live Mobile startup performance nightly"
-      : ":ledger-logo: Ledger Live Mobile startup performance";
+  const kind = report.event === "schedule" ? (SCHEDULED[report.schedule] ?? " scheduled") : "";
+  const run = `:ledger-logo: Ledger Live Mobile startup performance${kind}`;
   if (report.jobs.plan !== "success") return `${run} results`;
   const pairs = report.pairs ? ` · ${report.pairs} pairs` : "";
   // A/A measures one build twice: there is no B to name.
@@ -343,6 +349,7 @@ export function resultsIn(dir: string): Results {
 export function reportOf(env: NodeJS.ProcessEnv, { rows, measurements }: Results): RunReport {
   return {
     event: env.GITHUB_EVENT_NAME ?? "",
+    schedule: env.SCHEDULE ?? "",
     preset: env.PRESET ?? "",
     thresholdMs: env.THRESHOLD ?? "",
     pairs: env.PAIRS ?? "",
@@ -352,8 +359,16 @@ export function reportOf(env: NodeJS.ProcessEnv, { rows, measurements }: Results
     runUrl: env.RUN_URL ?? "",
     jobs: {
       plan: env.PLAN ?? "",
-      android: { build: env.ANDROID_BUILD ?? "", measure: env.ANDROID_MEASURE ?? "" },
-      ios: { build: env.IOS_BUILD ?? "", measure: env.IOS_MEASURE ?? "" },
+      android: {
+        build: env.ANDROID_BUILD ?? "",
+        snapshot: env.ANDROID_SNAPSHOT ?? "",
+        measure: env.ANDROID_MEASURE ?? "",
+      },
+      ios: {
+        build: env.IOS_BUILD ?? "",
+        snapshot: env.IOS_SNAPSHOT ?? "",
+        measure: env.IOS_MEASURE ?? "",
+      },
     },
     rows,
     measurements,

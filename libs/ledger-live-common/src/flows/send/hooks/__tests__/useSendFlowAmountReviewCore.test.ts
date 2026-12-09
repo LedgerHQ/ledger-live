@@ -8,9 +8,17 @@ import { useSendFlowAmountReviewCore } from "../useSendFlowAmountReviewCore";
 import type { Transaction, TransactionStatus } from "../../../../coin-modules/transaction-types";
 import type { AccountLike } from "@ledgerhq/types-live";
 
-const mockCurrency = { ticker: "BTC", type: "CryptoCurrency" as const };
+const mockCurrency = { id: "bitcoin", ticker: "BTC", type: "CryptoCurrency" as const };
+
+const mockIsCurrencyAvailable = jest.fn((_currencyId: string, _mode: string) => true);
 
 jest.mock("../../../../bridge/impl");
+jest.mock("../../../../platform/providers/RampCatalogProvider/useRampCatalog", () => ({
+  useRampCatalog: () => ({
+    isCurrencyAvailable: mockIsCurrencyAvailable,
+    getSupportedCryptoCurrencyIds: () => null,
+  }),
+}));
 jest.mock("@ledgerhq/ledger-wallet-framework/account/helpers", () => ({
   getMainAccount: jest.fn((acc: AccountLike) => acc),
   getAccountCurrency: jest.fn(() => mockCurrency),
@@ -26,6 +34,14 @@ const createAccount = (): AccountLike =>
     spendableBalance: new BigNumber(900),
     blockHeight: 800000,
     lastSyncDate: new Date(),
+  }) as unknown as AccountLike;
+
+const createTokenAccount = (): AccountLike =>
+  ({
+    type: "TokenAccount",
+    id: "token-account",
+    balance: new BigNumber(10),
+    spendableBalance: new BigNumber(10),
   }) as unknown as AccountLike;
 
 const createTransaction = (overrides?: Partial<Transaction>): Transaction =>
@@ -57,6 +73,7 @@ const mockLabels = {
 describe("useSendFlowAmountReviewCore", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockIsCurrencyAvailable.mockReturnValue(true);
     const getAccountBridge = jest.requireMock("../../../../bridge/impl").getAccountBridge;
     getAccountBridge.mockResolvedValue({
       updateTransaction: (tx: Transaction, patch: Partial<Transaction>) => ({
@@ -147,8 +164,96 @@ describe("useSendFlowAmountReviewCore", () => {
     );
 
     expect(result.current.hasInsufficientFundsError).toBe(true);
+    expect(result.current.showGetFundsCta).toBe(true);
     expect(result.current.reviewLabel).toBe("Get BTC");
     expect(result.current.reviewShowIcon).toBe(false);
+    expect(result.current.reviewDisabled).toBe(false);
+    expect(mockIsCurrencyAvailable).toHaveBeenCalledWith("bitcoin", "onRamp");
+  });
+
+  it("keeps a disabled Review CTA on insufficient funds when Buy is unavailable for the currency", () => {
+    mockIsCurrencyAvailable.mockReturnValue(false);
+    const status = createStatus();
+    (status as { errors?: Record<string, Error> }).errors = {
+      amount: { name: "NotEnoughBalance" } as Error,
+    };
+    const { result } = renderHook(() =>
+      useSendFlowAmountReviewCore({
+        account: createAccount(),
+        parentAccount: null,
+        transaction: createTransaction(),
+        status,
+        bridgePending: false,
+        transactionActions: { updateTransaction: jest.fn() } as never,
+        labels: mockLabels,
+      }),
+    );
+
+    expect(mockIsCurrencyAvailable).toHaveBeenCalledWith("bitcoin", "onRamp");
+    expect(result.current.hasInsufficientFundsError).toBe(true);
+    expect(result.current.showGetFundsCta).toBe(false);
+    expect(result.current.reviewLabel).toBe("Review");
+    expect(result.current.reviewShowIcon).toBe(true);
+    expect(result.current.reviewDisabled).toBe(true);
+  });
+
+  it("keeps a disabled Review CTA when a token account lacks the token itself", () => {
+    const status = createStatus({ errors: { amount: { name: "NotEnoughBalance" } as Error } });
+    const { result } = renderHook(() =>
+      useSendFlowAmountReviewCore({
+        account: createTokenAccount(),
+        parentAccount: null,
+        transaction: createTransaction(),
+        status,
+        bridgePending: false,
+        transactionActions: { updateTransaction: jest.fn() } as never,
+        labels: mockLabels,
+      }),
+    );
+
+    expect(result.current.hasInsufficientFundsError).toBe(true);
+    expect(result.current.showGetFundsCta).toBe(false);
+    expect(result.current.reviewLabel).toBe("Review");
+    expect(result.current.reviewDisabled).toBe(true);
+  });
+
+  it("keeps a disabled Review CTA when the token's transfer fee takes it over the balance", () => {
+    const status = {
+      ...createStatus({ errors: { amount: { name: "NotEnoughBalance" } as Error } }),
+      totalSpent: new BigNumber(11),
+    };
+    const { result } = renderHook(() =>
+      useSendFlowAmountReviewCore({
+        account: createTokenAccount(),
+        parentAccount: null,
+        transaction: createTransaction({ amount: new BigNumber(10) }),
+        status,
+        bridgePending: false,
+        transactionActions: { updateTransaction: jest.fn() } as never,
+        labels: mockLabels,
+      }),
+    );
+
+    expect(result.current.showGetFundsCta).toBe(false);
+    expect(result.current.reviewDisabled).toBe(true);
+  });
+
+  it("offers Get funds when a token account holds the amount, so its parent's coin is short", () => {
+    const status = createStatus({ errors: { amount: { name: "NotEnoughBalance" } as Error } });
+    const { result } = renderHook(() =>
+      useSendFlowAmountReviewCore({
+        account: createTokenAccount(),
+        parentAccount: null,
+        transaction: createTransaction({ amount: new BigNumber(5) }),
+        status,
+        bridgePending: false,
+        transactionActions: { updateTransaction: jest.fn() } as never,
+        labels: mockLabels,
+      }),
+    );
+
+    expect(result.current.showGetFundsCta).toBe(true);
+    expect(result.current.reviewLabel).toBe("Get BTC");
   });
 
   it("sets reviewLabel to reviewCta when no insufficient funds error", () => {
@@ -166,6 +271,7 @@ describe("useSendFlowAmountReviewCore", () => {
     );
 
     expect(result.current.hasInsufficientFundsError).toBe(false);
+    expect(result.current.showGetFundsCta).toBe(false);
     expect(result.current.reviewLabel).toBe("Review");
     expect(result.current.reviewShowIcon).toBe(true);
   });

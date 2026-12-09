@@ -28,6 +28,7 @@ import { parseCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
 import {
   applyGeneratedUserdata,
   getGeneratedAddress,
+  getGeneratedSeedIdentifier,
   hasGeneratedUserdata,
 } from "./generatedUserdata";
 import { getCachedAddress, isUtxoBasedCurrency } from "./addressCache";
@@ -94,7 +95,7 @@ export const liveDataCommand = (
   const cmd = async (userdataPath?: string) => {
     if (!applyGeneratedUserdata(account, userdataPath)) {
       await runCliLiveData({
-        currency: options?.currency ?? account.currency.speculosApp.name,
+        currency: options?.currency ?? account.currency.cliKeyword,
         index: account.index,
         ...(options?.useScheme && account.derivationMode !== undefined
           ? { scheme: account.derivationMode }
@@ -131,6 +132,8 @@ function emptyFamilyExtras(family: string): Record<string, unknown> {
           cacheTransactionInfoById: {},
         },
       };
+    case "solana":
+      return { solanaResources: { stakes: "[]", unstakeReserve: "0" } };
     default:
       return {};
   }
@@ -146,15 +149,16 @@ function emptyFamilyExtras(family: string): Record<string, unknown> {
  * is never emitted when TRX_2 is also empty.
  *
  * This helper:
- *  1. Derives the receive address via Speculos at `account.accountPath`.
- *  2. Derives the device's `seedIdentifier` via Speculos at the currency's
- *     seed-identifier path.
+ *  1. Takes the receive address from the generated address cache, else derives it
+ *     via Speculos at `account.accountPath`.
+ *  2. Takes the `seedIdentifier` from a generated account of the same currency, else
+ *     derives it via Speculos at the currency's seed-identifier path.
  *  3. Writes a minimal `AccountRaw` stub into `data.accounts` of `app.json`.
  *
  * The stub is idempotent (no-op if an account with the same id already exists).
  */
-export const addEmptyAccountCommand = (account: Account, options?: LiveDataCommandOptions) =>
-  named("addEmptyAccountCommand", async (userdataPath?: string) => {
+export const addEmptyAccountCommand = (account: Account, options?: LiveDataCommandOptions) => {
+  const cmd = async (userdataPath?: string) => {
     if (!userdataPath) {
       throw new Error("addEmptyAccountCommand requires a userdataPath");
     }
@@ -165,21 +169,25 @@ export const addEmptyAccountCommand = (account: Account, options?: LiveDataComma
 
     // seedIdentifier = pubkey returned by getAddress at the currency-specific seed-id path
     // (matches `seedIdentifier = result.publicKey` in makeScanAccounts).
-    const seedIdPath = getSeedIdentifierDerivation(
-      cryptoCurrency,
-      derivationMode as DerivationMode,
-    );
-    const { publicKey: seedIdentifier } = await runCliGetAddress({
-      currency: speculosCurrency,
-      path: seedIdPath,
-      derivationMode,
-    });
+    const seedIdentifier =
+      getGeneratedSeedIdentifier(account) ??
+      (
+        await runCliGetAddress({
+          currency: speculosCurrency,
+          path: getSeedIdentifierDerivation(cryptoCurrency, derivationMode as DerivationMode),
+          derivationMode,
+        })
+      ).publicKey;
 
-    const { address } = await runCliGetAddress({
-      currency: speculosCurrency,
-      path: account.accountPath,
-      derivationMode,
-    });
+    const address =
+      getCachedAddress(account) ??
+      (
+        await runCliGetAddress({
+          currency: speculosCurrency,
+          path: account.accountPath,
+          derivationMode,
+        })
+      ).address;
 
     const id = encodeAccountId({
       type: "js",
@@ -193,7 +201,6 @@ export const addEmptyAccountCommand = (account: Account, options?: LiveDataComma
       id,
       seedIdentifier,
       name: account.accountName,
-      starred: false,
       used: false,
       derivationMode,
       index: account.index,
@@ -228,7 +235,11 @@ export const addEmptyAccountCommand = (account: Account, options?: LiveDataComma
       raw.data.accounts.push({ data: stub, version: 1 });
       fs.writeFileSync(userdataPath, JSON.stringify(raw), "utf-8");
     }
-  });
+  };
+  cmd.canUseGeneratedUserdata = () =>
+    getCachedAddress(account) !== null && getGeneratedSeedIdentifier(account) !== null;
+  return named("addEmptyAccountCommand", cmd);
+};
 
 /**
  * Seeds an already-activated Zcash private balance onto the account
@@ -289,37 +300,6 @@ export const liveDataWithAddressCommand = (
     hasGeneratedUserdata(account) &&
     !isUtxoBasedCurrency(account.currency.id);
   return named("liveDataWithAddressCommand", cmd);
-};
-
-export const liveDataWithParentAddressCommand = (
-  liveDataAccount: Account | TokenAccount,
-  accountToAssign: TokenAccount,
-) => {
-  const cmd = async (userdataPath?: string) => {
-    if (!applyGeneratedUserdata(liveDataAccount, userdataPath)) {
-      await runCliLiveData({
-        currency: liveDataAccount.currency.speculosApp.name,
-        index: liveDataAccount.index,
-        add: true,
-        appjson: userdataPath,
-      });
-    }
-
-    if (!accountToAssign.parentAccount) {
-      throw new Error("Parent account is required");
-    }
-
-    const address = await getAccountAddress(accountToAssign.parentAccount);
-
-    accountToAssign.address = address;
-    return address;
-  };
-  cmd.canUseGeneratedUserdata = () =>
-    hasGeneratedUserdata(liveDataAccount) &&
-    !!accountToAssign.parentAccount &&
-    hasGeneratedUserdata(accountToAssign.parentAccount) &&
-    !isUtxoBasedCurrency(accountToAssign.parentAccount.currency.id);
-  return named("liveDataWithParentAddressCommand", cmd);
 };
 
 export const liveDataWithRecipientAddressCommand = (
@@ -385,15 +365,18 @@ export function parseTokenAllowanceCliOutput(output: string): {
   return { allowanceStr, unitMagnitude: magnitudeField };
 }
 
+type TokenAllowanceCheckOptions = {
+  account: TokenAccount;
+  spenderAddress: string;
+  minAmount: string;
+};
+
 /**
- * Returns current allowance as a decimal string if {@link minAmount}
+ * Returns current allowance as a decimal string if `minAmount`
  * is covered, otherwise `0`.
  */
-export const isTokenAllowanceSufficientCommand = async (
-  account: TokenAccount,
-  spenderAddress: string,
-  minAmount: string,
-) => {
+export const isTokenAllowanceSufficientCommand = async (options: TokenAllowanceCheckOptions) => {
+  const { account, spenderAddress, minAmount } = options;
   const ownerAddress = account.parentAccount?.address ?? account.address;
   if (!ownerAddress) throw new Error("Token allowance check requires the main account address");
 
@@ -516,14 +499,23 @@ async function broadcastTokenApproval(
   // Before the CLI starts: once its approve reaches the device, the setting can no longer change.
   await enableBlindSigningOnNanoS();
   return runWithExclusiveLock(
-    [account],
-    `token ${opts.mode}`,
+    {
+      targets: [account],
+      label: `token ${opts.mode}`,
+      waitsForConfirmation: opts.waitConfirmation === true,
+    },
     () => runTokenApprovalWithRetry(opts),
-    { waitsForConfirmation: opts.waitConfirmation === true },
   );
 }
 
-export function approveTokenCommand(account: TokenAccount, spender: string, approveAmount: string) {
+type TokenApproveOptions = {
+  account: TokenAccount;
+  spender: string;
+  approveAmount: string;
+};
+
+export function approveTokenCommand(options: TokenApproveOptions) {
+  const { account, spender, approveAmount } = options;
   return broadcastTokenApproval(account, {
     currency: account.currency.speculosApp.name,
     index: account.index,

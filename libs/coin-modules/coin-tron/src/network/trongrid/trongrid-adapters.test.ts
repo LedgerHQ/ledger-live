@@ -48,6 +48,7 @@ describe("fromTrongridTxInfoToOperation", () => {
         hash: "tx123",
         block: { height: 10, hash: "blockHash123", time: new Date(1627843345000) },
         fees: BigInt(1000),
+        feesAsset: { type: "native" },
         feesPayer: "from",
         date: new Date(1627843345000),
         failed: false,
@@ -69,6 +70,17 @@ describe("fromTrongridTxInfoToOperation", () => {
     );
 
     expect(result.details).toMatchObject({ memo: "ledger-e2e" });
+  });
+
+  it("uses every sender and recipient of summed TRC20 transfers", () => {
+    const result = fromTrongridTxInfoToOperation(
+      { ...mockTrongridTxInfo, senders: ["from", "other"], recipients: ["to", "to2"] },
+      mockBlock,
+      mockUserAddress,
+    );
+
+    expect(result.senders).toEqual(["from", "other"]);
+    expect(result.recipients).toEqual(["to", "to2"]);
   });
 
   it("should return IN operation type when the user address is the recipient", () => {

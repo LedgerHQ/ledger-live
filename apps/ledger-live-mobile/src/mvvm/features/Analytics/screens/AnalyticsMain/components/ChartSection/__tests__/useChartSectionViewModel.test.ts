@@ -91,9 +91,9 @@ describe("useChartSectionViewModel", () => {
     const { result } = renderHook(() => useChartSectionViewModel(), {
       overrideInitialState: state => ({
         ...chartSectionInitialState(state),
-        settings: {
-          ...chartSectionInitialState(state).settings,
-          discreetMode: true,
+        settingsSecurity: {
+          ...chartSectionInitialState(state).settingsSecurity,
+          hideBalance: true,
         },
       }),
     });

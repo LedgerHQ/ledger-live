@@ -1,11 +1,12 @@
 import BigNumber from "bignumber.js";
+import { getOperationAmountNumber } from "@ledgerhq/ledger-wallet-framework/operation";
 import {
   adaptA4OperationToLiveOperation,
   fetchA4Operations,
   parseA4Asset,
   withDcRoamRetry,
 } from "./operations";
-import { A4HttpError } from "./errors";
+import { A4HttpError, A4NonNativeFeeError } from "./errors";
 import { PaginationIntegrityError } from "../../../../errors";
 import { clearA4RegistrationCache, ensureA4Registered } from "./registration";
 import type { A4OperationView } from "./types";
@@ -15,6 +16,8 @@ jest.mock("./registration", () => ({
   ensureA4Registered: jest.fn().mockResolvedValue(undefined),
   clearA4RegistrationCache: jest.fn(),
 }));
+
+const noEventContext = async () => ({ chain: "ethereum" });
 
 describe("parseA4Asset", () => {
   it("returns native for 'native'", () => {
@@ -58,7 +61,55 @@ describe("parseA4Asset", () => {
   });
 });
 
+function feeOnly(
+  overrides: Partial<A4OperationView>,
+  feePart: { address: string; amount: string },
+): A4OperationView {
+  return {
+    block: { hash: "0xblockhash", height: 1000, time: "2024-01-01T00:00:00Z" },
+    tx: { hash: "0xtxhash" },
+    assets: { native: feePart.amount },
+    events: {},
+    failed: false,
+    fees: "21000",
+    feeAsset: "native",
+    feePayer: "0xaddress",
+    senders: ["0xaddress"],
+    recipients: ["0xaddress"],
+    parts: [
+      {
+        type: "event",
+        address: "0xaddress",
+        eventPath: "coin-framework.operations.v0",
+        eventData: {},
+      },
+      { type: "fee", address: feePart.address, asset: "native", amount: feePart.amount },
+    ],
+    ...overrides,
+  };
+}
+
 describe("adaptA4OperationToLiveOperation", () => {
+  it.each([
+    ["a transfer", undefined],
+    ["an NFT transfer", "NFT_OUT"],
+  ])("rejects %s whose fee is paid in a token", (_case, ledgerOpType) => {
+    const op: A4OperationView = {
+      block: { hash: "0xblockhash", height: 1000, time: "2024-01-01T00:00:00Z" },
+      tx: { hash: "0xtxhash", ...(ledgerOpType ? { details: { ledgerOpType } } : {}) },
+      assets: { "token.erc20.0xusdt": "-6601" },
+      events: {},
+      failed: false,
+      fees: "1601",
+      feeAsset: "token.erc20.0xusdt",
+      feePayer: "0xaddress",
+    };
+
+    expect(() => adaptA4OperationToLiveOperation("accountId", "0xaddress", op)).toThrow(
+      A4NonNativeFeeError,
+    );
+  });
+
   it("returns [] for NFT_IN", () => {
     const op: A4OperationView = {
       block: { hash: "0xblockhash", height: 1000, time: "2024-01-01T00:00:00Z" },
@@ -195,6 +246,100 @@ describe("adaptA4OperationToLiveOperation", () => {
       recipients: ["0xrecipient"],
     };
     expect(adaptA4OperationToLiveOperation("accountId", "0xaddress", op)).toEqual([]);
+  });
+
+  describe("a transaction whose only part for the account is a fee", () => {
+    it.each([
+      ["a failed transaction", true],
+      ["a self-send", false],
+    ])("gives one fees operation worth the fee for %s", (_case, failed) => {
+      const result = adaptA4OperationToLiveOperation(
+        "accountId",
+        "0xaddress",
+        feeOnly({ failed }, { address: "0xaddress", amount: "-21000" }),
+      );
+      expect(
+        result.map(({ id, type, value, fee, hasFailed }) => ({
+          id,
+          type,
+          value: value.toFixed(),
+          fee: fee.toFixed(),
+          hasFailed,
+        })),
+      ).toEqual([
+        {
+          id: "accountId-0xtxhash-FEES",
+          type: "FEES",
+          value: "21000",
+          fee: "21000",
+          hasFailed: failed,
+        },
+      ]);
+    });
+
+    it.each([
+      ["a fee paid by another address", { address: "0xother", amount: "-21000" }],
+      ["a fee and its refund cancelling out", { address: "0xaddress", amount: "0" }],
+      ["a fee part without a number", { address: "0xaddress", amount: "not a number" }],
+    ])("gives nothing for %s", (_case, feePart) => {
+      expect(
+        adaptA4OperationToLiveOperation("accountId", "0xaddress", feeOnly({}, feePart)),
+      ).toEqual([]);
+    });
+
+    it.each([
+      ["a fee refunded to the account", [500], "500"],
+      ["a gas fee partly refunded", [-1000, 400], "-600"],
+      ["a fee paid in part by the account", [-10000], "-10000"],
+    ])("debits the balance by the net of the fee parts for %s", (_case, amounts, expected) => {
+      const [result] = adaptA4OperationToLiveOperation("accountId", "0xaddress", {
+        ...feeOnly({ fees: "21000" }, { address: "0xaddress", amount: "0" }),
+        parts: amounts.map(amount => ({
+          type: "fee" as const,
+          address: "0xaddress",
+          asset: "native",
+          amount: String(amount),
+        })),
+      });
+      expect([result.type, getOperationAmountNumber(result).toFixed()]).toEqual(["FEES", expected]);
+    });
+
+    it.each(["DELEGATE", "BOND", "IN", "REWARD", "NONE", "NFT_OUT", "NFT_IN"])(
+      "gives a fees operation whatever the operation type %s of the transaction",
+      ledgerOpType => {
+        const [result] = adaptA4OperationToLiveOperation(
+          "accountId",
+          "0xaddress",
+          feeOnly(
+            { failed: true, tx: { hash: "0xtxhash", details: { ledgerOpType } } },
+            { address: "0xaddress", amount: "-21000" },
+          ),
+        );
+        expect([result.type, getOperationAmountNumber(result).toFixed()]).toEqual([
+          "FEES",
+          "-21000",
+        ]);
+      },
+    );
+
+    it("adds no fee operation next to a transfer", () => {
+      const result = adaptA4OperationToLiveOperation(
+        "accountId",
+        "0xaddress",
+        feeOnly(
+          {
+            parts: [
+              { type: "transfer", address: "0xaddress", asset: "native", amount: "-1000000" },
+              { type: "fee", address: "0xaddress", asset: "native", amount: "-21000" },
+            ],
+          },
+          { address: "0xaddress", amount: "-1021000" },
+        ),
+      );
+      expect(result.map(({ type, value }) => [type, value.toFixed()])).toEqual([
+        ["OUT", "1021000"],
+      ]);
+    });
   });
 
   it("passes through known ledgerOpType regardless of delta sign", () => {
@@ -952,6 +1097,7 @@ describe("fetchA4Operations", () => {
       chain: "ethereum",
       minHeight: 0,
       maxDcRoamRetries: 5,
+      loadEventContext: noEventContext,
     });
 
     expect(ops).toEqual([
@@ -959,6 +1105,28 @@ describe("fetchA4Operations", () => {
       expect.objectContaining({ hash: "0xtx2" }),
     ]);
     expect(bounded).toBe(false);
+  });
+
+  it("fails on a transaction that pays its fee in a token, so the sync reads the coin module", async () => {
+    listOperationsSpy.mockResolvedValueOnce({
+      data: {
+        items: [makeA4Op("0xtx1"), { ...makeA4Op("0xtx2"), feeAsset: "token.erc20.0xusdt" }],
+        nextToken: undefined,
+      },
+      version: undefined,
+    });
+
+    await expect(
+      fetchA4Operations(client, "a4AccountId", {
+        liveAccountId: "liveAccountId",
+        address: "0xaddress",
+        chain: "ethereum",
+        minHeight: 0,
+        maxDcRoamRetries: 5,
+        loadEventContext: noEventContext,
+      }),
+    ).rejects.toThrow("A4 transaction 0xtx2 pays its fee in token.erc20.0xusdt");
+    expect(jest.mocked(clearA4RegistrationCache)).not.toHaveBeenCalled();
   });
 
   it("bounds on adapted operations, not raw transactions, so a fanned-out transaction stops the walk on its own page", async () => {
@@ -995,6 +1163,7 @@ describe("fetchA4Operations", () => {
       chain: "ethereum",
       minHeight: 0,
       maxDcRoamRetries: 5,
+      loadEventContext: noEventContext,
       maxOperations: 3,
     });
 
@@ -1027,6 +1196,7 @@ describe("fetchA4Operations", () => {
       chain: "ethereum",
       minHeight: 0,
       maxDcRoamRetries: 5,
+      loadEventContext: noEventContext,
       maxOperations: 200,
       pageSize: 100,
     });
@@ -1049,6 +1219,7 @@ describe("fetchA4Operations", () => {
       chain: "ethereum",
       minHeight: 0,
       maxDcRoamRetries: 5,
+      loadEventContext: noEventContext,
     });
 
     expect(listOperationsSpy.mock.calls[0][1]).not.toHaveProperty("size");
@@ -1064,6 +1235,7 @@ describe("fetchA4Operations", () => {
         chain: "ethereum",
         minHeight: 0,
         maxDcRoamRetries: 5,
+        loadEventContext: noEventContext,
       }),
     ).rejects.toThrow(A4HttpError);
     expect(jest.mocked(ensureA4Registered)).not.toHaveBeenCalled();
@@ -1079,6 +1251,7 @@ describe("fetchA4Operations", () => {
         chain: "ethereum",
         minHeight: 0,
         maxDcRoamRetries: 5,
+        loadEventContext: noEventContext,
       }),
     ).rejects.toThrow(A4HttpError);
     expect(jest.mocked(ensureA4Registered)).not.toHaveBeenCalled();
@@ -1104,6 +1277,7 @@ describe("fetchA4Operations", () => {
         chain: "ethereum",
         minHeight: 0,
         maxDcRoamRetries: 5,
+        loadEventContext: noEventContext,
       }),
     ).rejects.toBeInstanceOf(PaginationIntegrityError);
     expect(listOperationsSpy).toHaveBeenCalledTimes(2);
@@ -1125,6 +1299,7 @@ describe("fetchA4Operations", () => {
       chain: "ethereum",
       minHeight: 0,
       maxDcRoamRetries: 5,
+      loadEventContext: noEventContext,
     });
 
     expect(jest.mocked(clearA4RegistrationCache)).toHaveBeenCalledTimes(1);
@@ -1150,6 +1325,7 @@ describe("fetchA4Operations", () => {
         chain: "ethereum",
         minHeight: 0,
         maxDcRoamRetries: 1,
+        loadEventContext: noEventContext,
       }),
     ).rejects.toThrow(A4HttpError);
     expect(jest.mocked(clearA4RegistrationCache)).toHaveBeenCalledTimes(1);
@@ -1174,6 +1350,7 @@ describe("fetchA4Operations", () => {
       chain: "ethereum",
       minHeight: 0,
       maxDcRoamRetries: 5,
+      loadEventContext: noEventContext,
     });
 
     expect(listOperationsSpy).toHaveBeenCalledTimes(3);
@@ -1204,6 +1381,7 @@ describe("fetchA4Operations", () => {
       chain: "ethereum",
       minHeight: 0,
       maxDcRoamRetries: 5,
+      loadEventContext: noEventContext,
     });
 
     expect(listOperationsSpy).toHaveBeenCalledTimes(2);
@@ -1225,6 +1403,7 @@ describe("fetchA4Operations", () => {
       chain: "ethereum",
       minHeight: 0,
       maxDcRoamRetries: 5,
+      loadEventContext: noEventContext,
     });
 
     expect(jest.mocked(clearA4RegistrationCache)).toHaveBeenCalledTimes(2);
@@ -1242,6 +1421,7 @@ describe("fetchA4Operations", () => {
         chain: "ethereum",
         minHeight: 0,
         maxDcRoamRetries: 2,
+        loadEventContext: noEventContext,
       }),
     ).rejects.toThrow(A4HttpError);
     expect(jest.mocked(clearA4RegistrationCache)).toHaveBeenCalledTimes(2);

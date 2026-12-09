@@ -11,8 +11,8 @@ import {
   type DeviceIntentTrackingProperties,
   type DeviceIntentExecutorHeaderContextValue,
   type SourceFlow,
-  useDeviceIntentExecutorHeaderOverrideRequests,
 } from "@ledgerhq/live-dmk-shared";
+import { useDeviceIntentExecutorHeaderOverrideRequests } from "@ledgerhq/live-dmk-shared/react";
 import type { DeviceModelId } from "@ledgerhq/types-devices";
 import { useDeviceBlocked } from "~/renderer/components/DeviceAction/DeviceBlocker";
 import type { InitializerConfig } from "./ContextInitializer";
@@ -25,15 +25,15 @@ import {
   trackDeviceflowCompleted,
   trackDeviceflowStarted,
   trackDrawerCloseButtonClicked,
+  trackIntentflowCanceled,
 } from "./utils/trackDeviceIntent";
 
-type Props<JobState, Input, ExtraProps, Result = undefined> = DeviceIntentExecutorProps<
-  JobState,
-  Input,
-  ExtraProps,
-  InitializationInput,
-  Result
+type Props<JobState, Input, ExtraProps, Result = undefined> = Omit<
+  DeviceIntentExecutorProps<JobState, Input, ExtraProps, InitializationInput, Result>,
+  "onUserCancel"
 > & {
+  /** Gets the error screen the user closed, if any. */
+  onUserCancel: (failure: DeviceFlowFailure | null) => void;
   initializerConfig?: InitializerConfig;
   sourceFlow: SourceFlow;
   analyticsProperties?: DeviceIntentTrackingProperties;
@@ -43,8 +43,9 @@ type PreventableEvent = Pick<Event, "preventDefault">;
 
 export type DeviceIntentExecutorViewModel<JobState, Input, ExtraProps, Result = undefined> = {
   /** Always sets `onExecutorStateChanged`, which tracks the flow before calling the caller's. */
-  wrappedProps: Props<JobState, Input, ExtraProps, Result> & {
+  wrappedProps: Omit<Props<JobState, Input, ExtraProps, Result>, "onUserCancel"> & {
     onExecutorStateChanged: (executorState: ExecutorState) => void;
+    onUserCancel: () => void;
   };
   hasHeaderOverride: boolean;
   headerContextValue: DeviceIntentExecutorHeaderContextValue;
@@ -98,6 +99,7 @@ export function useDeviceIntentExecutorViewModel<JobState, Input, ExtraProps, Re
   const cancelTrackedRef = useRef(false);
   const failureRef = useRef<DeviceFlowFailure | null>(null);
   const acceptsScreenFailureReportsRef = useRef(true);
+  const previousStateTypeRef = useRef<ExecutorState["type"] | null>(null);
   const { hasHeaderOverride, headerContextValue } = useDeviceIntentExecutorHeaderOverrideRequests();
   const isDeviceBlocked = useDeviceBlocked();
 
@@ -108,6 +110,7 @@ export function useDeviceIntentExecutorViewModel<JobState, Input, ExtraProps, Re
       cancelTrackedRef.current = false;
       failureRef.current = null;
       acceptsScreenFailureReportsRef.current = true;
+      previousStateTypeRef.current = null;
       return;
     }
 
@@ -119,7 +122,10 @@ export function useDeviceIntentExecutorViewModel<JobState, Input, ExtraProps, Re
 
   const wrappedOnExecutorStateChanged = useCallback(
     (state: ExecutorState) => {
-      failureRef.current = getExecutorStateFailure(state);
+      const isDisconnectAfterIntentEnded =
+        state.type === "deviceDisconnected" && previousStateTypeRef.current === "idle";
+      previousStateTypeRef.current = state.type;
+      failureRef.current = isDisconnectAfterIntentEnded ? null : getExecutorStateFailure(state);
       acceptsScreenFailureReportsRef.current = acceptsScreenFailureReports(state);
       if (enabled && state.type === "executingIntent" && !initializationCompletedRef.current) {
         initializationCompletedRef.current = true;
@@ -159,9 +165,15 @@ export function useDeviceIntentExecutorViewModel<JobState, Input, ExtraProps, Re
           extraProperties: analyticsProperties,
           failure: failureRef.current,
         });
+      } else if (failureRef.current) {
+        trackIntentflowCanceled({
+          sourceFlow,
+          extraProperties: analyticsProperties,
+          failure: failureRef.current,
+        });
       }
     }
-    onUserCancel();
+    onUserCancel(failureRef.current);
   }, [onUserCancel, sourceFlow, analyticsProperties]);
 
   const onOpenChange = useCallback(

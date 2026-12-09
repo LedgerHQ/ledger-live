@@ -3,8 +3,17 @@ import { track } from "@shared/analytics";
 import { DeviceModelId } from "@ledgerhq/devices";
 import { render, screen, withFlagOverrides } from "@tests/test-renderer";
 import { karaokeTestIds } from "@shared/ui-karaoke/native";
-import { unseededIntroKaraokeTestIds } from "LLM/features/DeviceOnboarding/testIds";
-import { UnseededIntroKaraokeScreen } from "./index";
+import { unseededIntroKaraokeTestIds } from "@features/flow-device-onboarding/testing";
+import { WithDeviceOnboardingFlowPorts } from "LLM/features/DeviceOnboarding/ports/WithDeviceOnboardingFlowPorts";
+import { UnseededIntroKaraokeScreen, type UnseededIntroKaraokeScreenProps } from "./index";
+
+function Intro(props: UnseededIntroKaraokeScreenProps) {
+  return (
+    <WithDeviceOnboardingFlowPorts>
+      <UnseededIntroKaraokeScreen {...props} />
+    </WithDeviceOnboardingFlowPorts>
+  );
+}
 
 const introPhrases = [
   "You’re about to take control.",
@@ -20,11 +29,7 @@ function renderIntro({
   const onFinish = jest.fn(() => true);
   const onClose = jest.fn();
   const view = render(
-    <UnseededIntroKaraokeScreen
-      deviceModelId={deviceModelId}
-      onFinish={onFinish}
-      onClose={onClose}
-    />,
+    <Intro deviceModelId={deviceModelId} onFinish={onFinish} onClose={onClose} />,
     {
       overrideInitialState: withFlagOverrides({
         lwmOnboardingCounterfeitWarning: { enabled: warningEnabled },
@@ -130,7 +135,7 @@ describe("UnseededIntroKaraokeScreen", () => {
       jest.mocked(track).mockClear();
 
       rerender(
-        <UnseededIntroKaraokeScreen
+        <Intro
           deviceModelId={DeviceModelId.nanoX}
           suspendSheets
           onFinish={onFinish}

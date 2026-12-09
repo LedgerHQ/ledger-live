@@ -31,24 +31,48 @@ export const sendBTCBasedCoin = withDeviceController(
 
       if (isTouchDevice()) {
         const events = await pressUntilTextFound(DeviceLabels.HOLD_TO_SIGN);
-        expectSpeculosEventsContain(tx.amount, events);
-        expectSpeculosEventsContain(tx.accountToCredit.address, events);
+        expectSpeculosEventsContain({ substring: tx.amount, events });
+        expectSpeculosEventsContain({ substring: tx.accountToCredit.address, events });
         await longPressAndRelease(DeviceLabels.HOLD_TO_SIGN, 3);
       } else {
         const amountStep = await pressUntilTextFound(DeviceLabels.AMOUNT);
-        expectSpeculosEventsContain(tx.amount, amountStep);
+        expectSpeculosEventsContain({ substring: tx.amount, events: amountStep });
 
         const legacyApp = usesLegacyBitcoinApp(currencyId);
         const stepsThroughAllAddressPages = await pressUntilTextFound(
           legacyApp ? DeviceLabels.ACCEPT : DeviceLabels.SIGN_TRANSACTION,
         );
-        expectSpeculosEventsContain(tx.accountToCredit.address, stepsThroughAllAddressPages);
+        expectSpeculosEventsContain({
+          substring: tx.accountToCredit.address,
+          events: stepsThroughAllAddressPages,
+        });
 
         if (legacyApp) {
           await buttons.both();
           await waitFor(DeviceLabels.CONFIRM);
           await pressUntilTextFound(DeviceLabels.ACCEPT);
         }
+        await buttons.both();
+      }
+    },
+);
+
+export const sendZcashShielded = withDeviceController(
+  ({ getButtonsController }) =>
+    async (tx: Transaction, recipientAddress: string) => {
+      const buttons = getButtonsController();
+
+      await waitForSendReviewTransaction(tx);
+
+      const events = await pressUntilTextFound(
+        isTouchDevice() ? DeviceLabels.HOLD_TO_SIGN : DeviceLabels.SIGN_TRANSACTION,
+      );
+      expectSpeculosEventsContain({ substring: tx.amount, events });
+      expectSpeculosEventsContain({ substring: recipientAddress, events });
+
+      if (isTouchDevice()) {
+        await longPressAndRelease(DeviceLabels.HOLD_TO_SIGN, 3);
+      } else {
         await buttons.both();
       }
     },
@@ -62,12 +86,12 @@ export const sendBTC = withDeviceController(
 
       try {
         const events = await getSendEvents(tx);
-        expectSpeculosEventsContain(tx.amount, events);
+        expectSpeculosEventsContain({ substring: tx.amount, events });
 
         if (!tx.accountToCredit.address) {
           throw new Error("Recipient address is not set");
         }
-        expectSpeculosEventsContain(tx.accountToCredit.address, events);
+        expectSpeculosEventsContain({ substring: tx.accountToCredit.address, events });
 
         if (isTouchDevice()) {
           await longPressAndRelease(DeviceLabels.HOLD_TO_SIGN, 3);

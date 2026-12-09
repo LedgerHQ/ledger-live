@@ -6,7 +6,12 @@ import {
 } from "@ledgerhq/device-management-kit";
 import { SignerZcashBuilder } from "@ledgerhq/device-signer-kit-zcash";
 import { DmkSignerZcash } from "../src/DmkSignerZcash";
-import { UnsupportedV6SourceTransaction } from "../src/errors";
+import {
+  UnsupportedV6SourceTransaction,
+  UserAddressRefusedOnDevice,
+  ZcashOutputAccountNotSupported,
+  ZcashOutputAccountRefused,
+} from "../src/errors";
 import type { PcztTransaction, SignerTransactionLike } from "../src/types";
 
 jest.mock("@ledgerhq/device-signer-kit-zcash", () => ({
@@ -496,6 +501,154 @@ describe("DmkSignerZcash", () => {
       await expect(signer.createPaymentTransaction(baseArg)).rejects.toMatchObject({
         name: "UnsupportedV6SourceTransaction",
         message: expect.stringContaining("does not support V6 (Ironwood) source transactions"),
+      });
+    });
+
+    describe("user address refusal", () => {
+      const refusal = {
+        _tag: "UserAddressRefusedError",
+        errorCode: "user_address_refused",
+        message: "The device refused the receivers of the entered address.",
+      };
+
+      it("maps the kit's error code to UserAddressRefusedOnDevice with the kit message", async () => {
+        mockSignerZcash.signTransaction.mockReturnValue({
+          observable: createErrorStatusObservable(refusal),
+        });
+
+        const rejection: unknown = await signer
+          .createPaymentTransaction(baseArg)
+          .then(() => undefined)
+          .catch((reason: unknown) => reason);
+
+        expect(rejection).toBeInstanceOf(UserAddressRefusedOnDevice);
+        expect((rejection as Error).message).toBe(refusal.message);
+      });
+
+      it("falls back to a default message when the kit reports none", async () => {
+        mockSignerZcash.signTransaction.mockReturnValue({
+          observable: createErrorStatusObservable({
+            _tag: refusal._tag,
+            errorCode: refusal.errorCode,
+          }),
+        });
+
+        await expect(signer.createPaymentTransaction(baseArg)).rejects.toMatchObject({
+          name: "UserAddressRefusedOnDevice",
+          message: expect.stringContaining("receivers of the address you entered"),
+        });
+      });
+
+      it("maps a matching tag alone", async () => {
+        mockSignerZcash.signTransaction.mockReturnValue({
+          observable: createErrorStatusObservable({ _tag: refusal._tag }),
+        });
+
+        await expect(signer.createPaymentTransaction(baseArg)).rejects.toBeInstanceOf(
+          UserAddressRefusedOnDevice,
+        );
+      });
+
+      it("maps a matching code alone, and also on the PCZT signing path", async () => {
+        mockSignerZcash.signPcztTransaction.mockReturnValue({
+          observable: createErrorStatusObservable({
+            _tag: "SomethingElse",
+            errorCode: refusal.errorCode,
+          }),
+        });
+
+        await expect(
+          signer.signPcztTransaction({
+            global: {
+              txVersion: 5,
+              versionGroupId: 0x26a7270a,
+              consensusBranchId: 0xc2d6d0b4,
+              fallbackLockTime: null,
+              expiryHeight: 0,
+              coinType: 133,
+              txModifiable: 0,
+            },
+            transparentInputs: [],
+            transparentOutputs: [],
+            orchardBundle: null,
+          }),
+        ).rejects.toBeInstanceOf(UserAddressRefusedOnDevice);
+      });
+
+      it("leaves other tagged errors on their current mapping", async () => {
+        mockSignerZcash.signTransaction.mockReturnValue({
+          observable: createErrorStatusObservable({ _tag: "OtherError", errorCode: "1234" }),
+        });
+
+        await expect(signer.createPaymentTransaction(baseArg)).rejects.toThrow("OtherError");
+      });
+    });
+
+    describe.each([
+      {
+        label: "unsupported output account declaration",
+        tag: "UnsupportedOutputAccountDeclarationError",
+        errorCode: "unsupported_output_account",
+        ErrorClass: ZcashOutputAccountNotSupported,
+        name: "ZcashOutputAccountNotSupported",
+        kitMessage: "The Zcash app 3.9.0 cannot take an output account declaration.",
+        defaultMessage: "does not support declaring a transfer to another account",
+      },
+      {
+        label: "refused output account declaration",
+        tag: "OutputAccountRefusedError",
+        errorCode: "output_account_refused",
+        ErrorClass: ZcashOutputAccountRefused,
+        name: "ZcashOutputAccountRefused",
+        kitMessage: "The device refused the output account declaration.",
+        defaultMessage: "refused the declaration that this transfer goes to another account",
+      },
+    ])("$label", ({ tag, errorCode, ErrorClass, name, kitMessage, defaultMessage }) => {
+      const pczt = {
+        global: {
+          txVersion: 5,
+          versionGroupId: 0x26a7270a,
+          consensusBranchId: 0xc2d6d0b4,
+          fallbackLockTime: null,
+          expiryHeight: 0,
+          coinType: 133,
+          txModifiable: 0,
+        },
+        transparentInputs: [],
+        transparentOutputs: [],
+        orchardBundle: null,
+      };
+
+      const signPczt = (error: Record<string, unknown>) => {
+        mockSignerZcash.signPcztTransaction.mockReturnValue({
+          observable: createErrorStatusObservable(error),
+        });
+        return signer
+          .signPcztTransaction(pczt)
+          .then(() => undefined)
+          .catch((reason: unknown) => reason);
+      };
+
+      it("maps code and tag together and keeps the kit message", async () => {
+        const rejection = await signPczt({ _tag: tag, errorCode, message: kitMessage });
+
+        expect(rejection).toBeInstanceOf(ErrorClass);
+        expect((rejection as Error).name).toBe(name);
+        expect((rejection as Error).message).toBe(kitMessage);
+      });
+
+      it("maps the code alone", async () => {
+        expect(await signPczt({ _tag: "SomethingElse", errorCode })).toBeInstanceOf(ErrorClass);
+      });
+
+      it("maps the tag alone", async () => {
+        expect(await signPczt({ _tag: tag })).toBeInstanceOf(ErrorClass);
+      });
+
+      it("falls back to a default message when the kit reports none", async () => {
+        const rejection = await signPczt({ _tag: tag, errorCode });
+
+        expect((rejection as Error).message).toContain(defaultMessage);
       });
     });
 

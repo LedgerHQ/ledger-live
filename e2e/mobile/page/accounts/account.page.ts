@@ -5,18 +5,22 @@ import { byId, byIdAndText, byText } from "@e2e/helpers/elements/native";
 import { isAccountDetailEnabled } from "@e2e/utils/featureFlagUtils";
 import { TIMEOUT } from "@e2e/utils/timeouts";
 import { Account, AccountType } from "@ledgerhq/live-e2e-shared/enum/Account";
+import type { AssetToPick } from "@e2e/page/drawer/transfer.drawer";
 import AccountDetailPage from "./accountDetail.page";
 
+type TokenAccountNameOptions = {
+  tokenName: string;
+  parentAccountName: string;
+};
+
 const ACCOUNT_GRAPH_PREFIX = "account-graph-";
-const ACCOUNT_NAME_PREFIX = "account-row-name-";
 const OPERATION_ROW_REGEXP = /operation-row-.*/;
 
 export default class AccountPage {
   private readonly accountDetail = new AccountDetailPage();
   private readonly baseLink = "account";
 
-  private readonly accountListTitle = byId("accounts-list-title");
-  private readonly accountsList = byId("accounts-list");
+  private readonly accountsList = byId("CryptoAddressesList");
   private readonly accountScreenScrollView = byId("account-screen-scrollView");
   private readonly accountAdvancedLogs = byId("account-advanced-logs");
   private readonly accountAdvancedLogRow = byId("account-advanced-log-row");
@@ -36,10 +40,7 @@ export default class AccountPage {
   // A sub-account graph id carries the parent and token ids joined by "+".
   private readonly subAccountGraph = (index = 0) =>
     byId(new RegExp(String.raw`^${ACCOUNT_GRAPH_PREFIX}.+\+.+`), index);
-  private readonly accountNameAt = (index: number) =>
-    byId(new RegExp(`${ACCOUNT_NAME_PREFIX}.*`), index);
-  private readonly accountNameRow = (name: string) => byId(`${ACCOUNT_NAME_PREFIX}${name}`);
-  private readonly accountRow = (id: string) => byId(`account-row-${id}`);
+  private readonly accountItem = (id: string) => byId(`account-item-${id}`);
   private readonly accountTitle = (name: string) => byText(name);
   private readonly accountGraph = (accountId: string) =>
     byId(`${ACCOUNT_GRAPH_PREFIX}${accountId}`);
@@ -61,11 +62,30 @@ export default class AccountPage {
     await this.accountTitle(accountName).expectVisible();
   }
 
+  /** With the flag on a token has no account screen of its own: its holding address opens the one of its parent. */
+  @Step(
+    "Wait for the account screen of the token {{{0.tokenName}}} held by {{{0.parentAccountName}}}",
+  )
+  async waitAndVerifyTokenAccountName(options: TokenAccountNameOptions) {
+    const { tokenName, parentAccountName } = options;
+    if (isAccountDetailEnabled()) {
+      await this.accountDetail.waitAndVerifyAccountName(parentAccountName);
+      return;
+    }
+    await this.waitAndVerifyAccountName(tokenName);
+    await this.expectAccountTitleVisible(parentAccountName.toUpperCase());
+  }
+
+  @Step("Expect the account title {{{0}}} to be visible")
+  async expectAccountTitleVisible(accountName: string) {
+    await this.accountTitle(accountName).expectVisible();
+  }
+
   @Step("Open accounts list via deeplink")
   async openViaDeeplink() {
     await openDeeplink(this.baseLink);
-    await this.accountListTitle.waitVisible();
-    await this.accountListTitle.expectVisible();
+    await this.accountsList.waitVisible();
+    await this.accountsList.expectVisible();
   }
 
   @Step("Go back from account detail")
@@ -87,27 +107,25 @@ export default class AccountPage {
 
   @Step("Go to the account with the name {{{0}}}")
   async goToAccountByName(name: string) {
-    await this.accountNameRow(name).scrollTo(this.accountsList);
-    await this.accountNameRow(name).tap();
+    const nameElement = this.accountTitle(name);
+    await nameElement.scrollTo(this.accountsList);
+    const rowId = (await nameElement.getIdentifier()).replace("-name", "");
+    await byId(rowId).tap();
   }
 
   @Step("Go to the account with id {{{0}}}")
   async goToAccountById(id: string) {
-    await this.accountRow(id).scrollTo(this.accountsList);
-    await this.accountRow(id).waitVisible();
-    await this.accountRow(id).expectVisible();
-    await this.accountRow(id).tap();
+    await this.accountItem(id).scrollTo(this.accountsList);
+    await this.accountItem(id).waitVisible();
+    await this.accountItem(id).expectVisible();
+    await this.accountItem(id).tap();
   }
 
   @Step("Expect the account name {{{0}}}")
-  async expectAccountName(accountName: string, index = 0) {
-    await this.accountNameAt(index).waitVisible();
-    await this.accountNameAt(index).expectText(accountName);
-  }
-
-  @Step("Get the account name at index {{{0}}}")
-  async getAccountName(index = 0) {
-    return await this.accountNameAt(index).getText();
+  async expectAccountName(accountName: string) {
+    const nameElement = this.accountTitle(accountName);
+    await nameElement.scrollTo(this.accountsList);
+    await nameElement.expectText(accountName);
   }
 
   @Step("Open account settings")
@@ -195,20 +213,26 @@ export default class AccountPage {
     await this.accountBalance(accountId).expectVisible();
   }
 
-  @Step("Get visible account address label {{{0}}}")
-  async getVisibleAccountAddressLabel(accountId: string) {
+  /**
+   * Both labels keep the first and last 4 characters of the address: the account detail nav bar
+   * shortens it with `formatAddress` (`useAccountDetailViewModel`), the legacy tag holds it whole.
+   */
+  @Step("Expect the address label of {{{0.accountId}}} to show {{{0.address}}}")
+  async expectAccountAddressLabel({ accountId, address }: { accountId: string; address: string }) {
+    const shortenedAddress = new RegExp(`${address.slice(0, 4)}.*${address.slice(-4)}`, "i");
     if (isAccountDetailEnabled()) {
-      return await this.accountDetail.getVisibleAddressLabel();
+      await this.accountDetail.expectAddressLabelMatching(shortenedAddress);
+      return;
     }
-    await this.accountAddress(accountId).scrollTo(this.accountScreenScrollView);
-    await this.accountAddress(accountId).expectVisible();
-    return await this.accountAddress(accountId).getLabel();
+    const addressLabel = this.accountAddress(accountId);
+    await addressLabel.scrollTo(this.accountScreenScrollView);
+    await addressLabel.expectLabelMatching(shortenedAddress);
   }
 
   @Step("Expect account receive and send actions")
   async expectReceiveAndSendActionsVisible() {
     if (isAccountDetailEnabled()) {
-      await this.accountDetail.expectTransferActionVisible();
+      await this.accountDetail.expectReceiveAndSendActionsVisible();
       return;
     }
     await this.receiveButton.scrollTo(this.accountScreenScrollView);
@@ -229,36 +253,111 @@ export default class AccountPage {
 
   @Step("Tap on receive button")
   async tapReceive() {
+    if (isAccountDetailEnabled()) {
+      await this.accountDetail.tapReceive();
+      return;
+    }
     await this.receiveButton.revealForTap(this.accountScreenScrollView);
     await this.receiveButton.tap();
   }
 
   @Step("Tap on send button")
-  async tapSend() {
+  async tapSend(asset?: AssetToPick, isToken = false) {
+    if (isAccountDetailEnabled()) {
+      await this.accountDetail.tapSend(asset, isToken);
+      return;
+    }
     await this.sendButton.revealForTap(this.accountScreenScrollView);
     await this.sendButton.tap();
   }
 
   @Step("Tap on earn button")
   async tapEarn() {
+    if (isAccountDetailEnabled()) {
+      await this.accountDetail.tapEarn();
+      return;
+    }
     await this.earnButton.scrollTo(this.accountScreenScrollView);
     await this.earnButton.tap();
   }
 
   @Step("Tap on swap button")
   async tapSwap() {
+    if (isAccountDetailEnabled()) {
+      await this.accountDetail.tapSwap();
+      return;
+    }
     await this.swapButton.scrollTo(this.accountScreenScrollView);
     await this.swapButton.tap();
   }
 
   @Step("Tap on buy button")
   async tapBuy() {
+    if (isAccountDetailEnabled()) {
+      await this.accountDetail.tapBuy();
+      return;
+    }
     await this.buyButton.scrollTo(this.accountScreenScrollView);
     await this.buyButton.tap();
   }
 
+  /**
+   * The picker names a row by the id of its currency, which some tokens lack: they carry the id of
+   * their chain, which names the native row. Those are picked by the name of their token instead.
+   */
+  @Step("Tap on send for {{{0.accountName}}}")
+  async tapSendOf(account: Account) {
+    const isToken = account.parentAccount !== undefined;
+    const namesChainOnly = account.currency.id === account.parentAccount?.currency.id;
+    await this.tapSend(
+      namesChainOnly ? { tokenName: account.currency.name } : { currencyId: account.currency.id },
+      isToken,
+    );
+  }
+
+  @Step("Open the send of sub account {{{0.accountName}}}")
+  async openSubAccountSend(account: AccountType) {
+    if (isAccountDetailEnabled()) {
+      invariant(account.parentAccount, `${account.accountName} has no parent account`);
+      await this.openViaDeeplink();
+      await this.goToAccountByName(account.parentAccount.accountName);
+      await this.tapSendOf(account);
+      return;
+    }
+    await this.navigateToSubAccount(account);
+    await this.tapSend();
+  }
+
+  @Step("Expect the balance of sub account {{{0.accountName}}} to be visible")
+  async expectSubAccountBalanceVisible(account: AccountType, subAccountId: string) {
+    if (isAccountDetailEnabled()) {
+      await app.assetDetail.expectHoldingBalanceForTicker({
+        accountId: subAccountId,
+        ticker: account.currency.ticker,
+      });
+      return;
+    }
+    await this.expectAccountBalanceVisible(subAccountId);
+  }
+
+  @Step("Scroll to the history of the sub account and click on last operation {{{0}}}")
+  async scrollToSubAccountHistoryAndClickOnLastOperation(
+    operationType: string,
+    received: { amount: string; ticker: string },
+  ) {
+    if (isAccountDetailEnabled()) {
+      await app.assetDetail.openReceivedTransaction(received);
+      return;
+    }
+    await this.scrollToHistoryAndClickOnLastOperation(operationType);
+  }
+
   @Step("Navigate to token in account {{{0.accountName}}}")
   async navigateToTokenInAccount(subAccount: Account) {
+    if (isAccountDetailEnabled()) {
+      await this.accountDetail.openAsset(subAccount.currency.name);
+      return;
+    }
     const subAccountRow = this.subAccountRow(subAccount.currency.ticker);
     await this.accountScreenScrollView.waitVisible();
     try {
@@ -283,6 +382,10 @@ export default class AccountPage {
     await this.openViaDeeplink();
     await this.goToAccountByName(parentAccount.accountName);
     await this.navigateToTokenInAccount(account);
+
+    if (isAccountDetailEnabled()) {
+      return await app.assetDetail.getHoldingAccountIdOf(parentAddress);
+    }
 
     // Several graphs can match the pattern: take the one on screen.
     await this.subAccountGraph().waitExist();

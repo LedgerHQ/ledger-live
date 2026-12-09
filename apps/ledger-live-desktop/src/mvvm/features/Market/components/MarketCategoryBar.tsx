@@ -20,7 +20,7 @@ export function MarketCategoryBar({ categories, t }: Readonly<MarketCategoryBarP
   return (
     // Reserve the row's remaining space and scroll horizontally when the trending chips overflow.
     // Scrolling stays enabled, but the scrollbar itself is hidden across engines.
-    <div className="min-w-0 flex-1 overflow-x-auto mr-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div className="min-w-0 flex-1 overflow-x-auto me-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       <SegmentedControl
         selectedValue={selectedCategory}
         onSelectedChange={onSelectedChange}

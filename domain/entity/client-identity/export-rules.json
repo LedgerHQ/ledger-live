@@ -16,7 +16,8 @@
       "apps/ledger-live-desktop/src/renderer/analytics/segment.ts",
       "apps/ledger-live-desktop/src/renderer/screens/settings/sections/Developer/index.tsx",
       "apps/ledger-live-mobile/src/analytics/segment.ts",
-      "apps/ledger-live-mobile/src/analytics/UserIdPlugin.tsx"
+      "apps/ledger-live-mobile/src/analytics/UserIdPlugin.tsx",
+      "features/flow/settings-debug/src/hooks/useSettingsDebugRows.ts"
     ],
     "exportUserIdForBraze": [
       "apps/ledger-live-desktop/src/mvvm/features/DynamicContent/utils/brazeIdentity.ts",
@@ -37,7 +38,7 @@
     ],
     "exportUserIdForChainwatch": [
       "apps/ledger-live-mobile/src/components/TransactionsAlerts.tsx",
-      "apps/ledger-live-mobile/src/screens/Settings/Debug/Features/TransactionsAlerts.tsx"
+      "apps/ledger-live-mobile/src/mvvm/features/Settings/sections/debug/TransactionsAlertsTool/useTransactionsAlertsAdapter.ts"
     ],
     "exportUserIdForFirmwareSalt": [
       "libs/ledger-live-common/src/device/firmwareDistributionSalt.ts",
@@ -49,7 +50,8 @@
     "exportDatadogIdForRumUser": [
       "apps/ledger-live-desktop/src/datadog/renderer.ts",
       "apps/ledger-live-mobile/src/index.tsx"
-    ]
+    ],
+    "exportDatadogIdForElectronMain": ["apps/ledger-live-desktop/src/datadog/main.ts"]
   },
   "domain/entity/client-identity/src/persistence.ts": {
     "exportIdentitiesForPersistence": [

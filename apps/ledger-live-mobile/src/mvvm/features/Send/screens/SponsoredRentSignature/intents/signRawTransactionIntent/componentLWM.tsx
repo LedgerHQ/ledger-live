@@ -8,8 +8,6 @@ import { useTranslation } from "~/context/Locale";
 import { RentTermsNotice } from "../../components/RentTermsNotice";
 
 export type RentSignatureExtraProps = Readonly<{
-  strategyLabel: string;
-  feeLabel: string | null;
   providerName: string;
   termsUrl: string | null;
 }>;
@@ -45,10 +43,6 @@ export function SignRawTransactionIntentComponentLWM({
             deviceModelId={jobState.deviceModelId}
             title={t("send.newSendFlow.sponsoredRentSignature.title")}
             description={t("send.newSendFlow.sign.description")}
-            banner={{
-              title: extraProps.strategyLabel,
-              description: extraProps.feeLabel ?? undefined,
-            }}
             testID="send-sponsored-rent-signature-prompt"
           />
           {extraProps.termsUrl ? (

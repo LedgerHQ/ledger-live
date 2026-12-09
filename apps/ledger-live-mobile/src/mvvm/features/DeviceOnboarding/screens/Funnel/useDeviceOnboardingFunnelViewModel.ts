@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import {
+  useIsFocused,
   useNavigation,
   useRoute,
   type NavigationProp,
@@ -8,196 +8,66 @@ import {
   type RouteProp,
 } from "@react-navigation/native";
 import { useDeviceManagementKit } from "@ledgerhq/live-dmk-mobile";
+import {
+  type ChecksTracking,
+  checksScreenForPhase,
+  deviceLockedState,
+  isDeviceOffDuringChecks,
+  lastSavedStepName,
+  phaseOf,
+  unseededChecksTracking,
+  useSeededFunnelTracking,
+  useUnseededFunnelTracking,
+  setupQuit,
+  genuineCheckCompleted,
+  leaveRules,
+  quitConfirmationWhileUnlocked,
+  type HeldState,
+  isHoldingLockedScreen,
+  nextHeldState,
+  awaitingSessionAfterFirmwareUpdateState,
+  useRestoreDismissal,
+} from "@features/flow-device-onboarding";
+import {
+  deviceReportsRecoveryKey,
+  updateWaitsForSeed,
+  type DeviceOnboardingContext,
+  type DeviceOnboardingExitReason,
+} from "@features/platform-device-onboarding";
+import { useFeature } from "@features/platform-feature-flags";
 import { useTranslation } from "~/context/Locale";
 import { useSelector } from "~/context/hooks";
+import { ScreenName } from "~/const";
 import { knownDevicesSelector } from "~/reducers/knownDevices";
-import type { ScreenName } from "~/const";
-import type { DeviceOnboardingNavigatorParamList } from "LLM/features/DeviceOnboarding/navigation/types";
+import { type DeviceOnboardingNavigatorParamList } from "LLM/features/DeviceOnboarding/navigation/types";
 import {
   useDeviceOnboardingHost,
   useDeviceOnboardingSession,
 } from "LLM/features/DeviceOnboarding/hooks/DeviceOnboardingProvider";
-import type { DeviceOnboardingSession } from "LLM/features/DeviceOnboarding/hooks/useDeviceOnboarding";
+import { type DeviceOnboardingSession } from "LLM/features/DeviceOnboarding/hooks/useDeviceOnboarding";
+import { useFirmwareUpdateHandoverAdapter } from "LLM/features/DeviceOnboarding/hooks/useFirmwareUpdateHandoverAdapter";
 import { useOfferSync } from "LLM/features/DeviceOnboarding/hooks/useOfferSync";
-import type { ChecksScreenProps } from "LLM/features/DeviceOnboarding/types";
-import type { UnseededIntroKaraokeScreenProps } from "LLM/features/DeviceOnboarding/screens/UnseededIntroKaraoke";
-import { toChecksError, toFirmwareUpdate } from "LLM/features/DeviceOnboarding/utils/checksPhase";
-import { checksScreenForPhase, phaseOf } from "LLM/features/DeviceOnboarding/utils/funnelPhase";
+import { onboardingButtons } from "@features/platform-device-onboarding-analytics";
+import { useUnseededDoneTracking } from "LLM/features/DeviceOnboarding/analytics/useUnseededDoneTracking";
 import { selectPairedKnownDevices } from "LLM/features/DeviceOnboarding/utils/pairedDevice";
-import { useFirmwareUpdateHandover } from "LLM/features/DeviceOnboarding/hooks/useFirmwareUpdateHandover";
-import { lastSavedStepName } from "../../components/QuitConfirmation/lastSavedStep";
+import { useUnseededFunnelViewModel } from "./useUnseededFunnelViewModel";
+import { type DeviceOnboardingFunnelModel } from "./funnelModel";
+import {
+  successScreen,
+  earlyScreen,
+  withUnlockSheet,
+  checksWhileDeviceOff,
+  checksScreen,
+  restoreDismiss,
+  screenForUnseeded,
+} from "./funnelScreens";
+import { useDeviceOffRecovery } from "./useDeviceOffRecovery";
+import { useFunnelLeave } from "./useFunnelLeave";
+import { useFunnelRecover } from "./useFunnelRecover";
+
+export type { DeviceOnboardingFunnelModel } from "./funnelModel";
 
 type FunnelRoute = RouteProp<DeviceOnboardingNavigatorParamList, ScreenName.DeviceOnboardingFunnel>;
-
-const firmwareUpdateDelegatedState = "checks.firmwareUpdateDelegated";
-const awaitingSessionAfterFirmwareUpdateState = "awaitingSessionAfterFirmwareUpdate";
-
-export type QuitConfirmationModel = {
-  isOpen: boolean;
-  stepName: string;
-  onContinue: () => void;
-  onLeave: () => void;
-};
-
-export type UnlockSheetModel = Readonly<{
-  deviceModelId: Device["modelId"];
-  deviceName: string;
-}>;
-
-export type DeviceOnboardingFunnelModel = (
-  | {
-      status: "unseededIntroKaraoke";
-      unseededIntroKaraoke: UnseededIntroKaraokeScreenProps;
-      unlockSheet: UnlockSheetModel | null;
-    }
-  | { status: "checks"; checks: ChecksScreenProps; unlockSheet: UnlockSheetModel | null }
-  | { status: "connecting"; title: string; closeLabel: string; onQuit: () => void }
-  | {
-      status: "failed";
-      title: string;
-      retryLabel: string;
-      closeLabel: string;
-      onRetry: () => void;
-      onQuit: () => void;
-    }
-) & { quitConfirmation: QuitConfirmationModel | null };
-
-type BackEvent = {
-  preventDefault: () => void;
-  data: { action: { type: string } };
-};
-
-type LeaveActions = {
-  allowLeave: boolean;
-  state: string | null;
-  status: string;
-  confirmsQuit: boolean;
-  leaveFirmwareReconnect: () => void;
-  closeFirmwareHandover: () => void;
-  requestQuit: () => void;
-  quitMachine: () => void;
-  leave: () => void;
-};
-
-function blockBack(event: BackEvent, actions: LeaveActions) {
-  if (actions.allowLeave) return;
-  const action = event.data.action.type;
-  if (action !== "GO_BACK" && action !== "POP") return;
-  event.preventDefault();
-  if (actions.state === awaitingSessionAfterFirmwareUpdateState) {
-    actions.leaveFirmwareReconnect();
-    return;
-  }
-  if (actions.status === "running" && actions.state) {
-    if (actions.state === firmwareUpdateDelegatedState) actions.closeFirmwareHandover();
-    else if (actions.confirmsQuit) actions.requestQuit();
-    else actions.quitMachine();
-    return;
-  }
-  actions.leave();
-}
-
-function quitOrLeaveSession(actions: LeaveActions) {
-  if (actions.status === "running" && actions.state) {
-    if (actions.confirmsQuit) {
-      actions.requestQuit();
-      return;
-    }
-    actions.quitMachine();
-    return;
-  }
-  actions.leave();
-}
-
-type ScreenCopy = {
-  failedTitle: string;
-  connectingTitle: string;
-  retryLabel: string;
-  closeLabel: string;
-};
-
-type ScreenActions = {
-  state: string | null;
-  error: string | null;
-  device: ChecksScreenProps["device"] | null;
-  screenState: ChecksScreenProps["state"] | null;
-  phase: ReturnType<typeof phaseOf>;
-  unseeded: boolean;
-  confirmsQuit: boolean;
-  suspendSheets: boolean;
-  quitConfirmation: QuitConfirmationModel | null;
-  copy: ScreenCopy;
-  retry: () => void;
-  reconnect: () => void;
-  leaveFirmwareReconnect: () => void;
-  quitOrLeave: () => void;
-  leaveFromHeader: () => void;
-  requestQuit: () => void;
-  closeFirmwareHandover: () => void;
-  send: (event: {
-    type: "RETRY" | "CONTINUE" | "CLOSE" | "USER_ACCEPT" | "USER_DECLINE";
-  }) => boolean;
-  firmwareVersion: string | null;
-  availableFirmwareVersion: string | null;
-  firmwareUpToDate: boolean;
-  genuineFailureKind: string | null;
-};
-
-function failedScreen(
-  copy: ScreenCopy,
-  onRetry: () => void,
-  onQuit: () => void,
-  quitConfirmation: QuitConfirmationModel | null,
-): DeviceOnboardingFunnelModel {
-  return {
-    status: "failed",
-    title: copy.failedTitle,
-    retryLabel: copy.retryLabel,
-    closeLabel: copy.closeLabel,
-    onRetry,
-    onQuit,
-    quitConfirmation,
-  };
-}
-
-function connectingScreen(
-  copy: ScreenCopy,
-  onQuit: () => void,
-  quitConfirmation: QuitConfirmationModel | null,
-): DeviceOnboardingFunnelModel {
-  return {
-    status: "connecting",
-    title: copy.connectingTitle,
-    closeLabel: copy.closeLabel,
-    onQuit,
-    quitConfirmation,
-  };
-}
-
-function earlyScreen(actions: ScreenActions): DeviceOnboardingFunnelModel | null {
-  const { copy, quitConfirmation } = actions;
-  if (actions.state === awaitingSessionAfterFirmwareUpdateState) {
-    if (actions.error) {
-      return failedScreen(
-        copy,
-        actions.reconnect,
-        actions.leaveFirmwareReconnect,
-        quitConfirmation,
-      );
-    }
-    return connectingScreen(copy, actions.leaveFirmwareReconnect, quitConfirmation);
-  }
-  if (actions.state === "awaitingSession") {
-    return failedScreen(copy, actions.reconnect, actions.leaveFromHeader, quitConfirmation);
-  }
-  if (!actions.device || !actions.screenState) {
-    if (actions.error) {
-      return failedScreen(copy, actions.retry, actions.quitOrLeave, quitConfirmation);
-    }
-    return connectingScreen(copy, actions.quitOrLeave, quitConfirmation);
-  }
-  return null;
-}
 
 function connectWhenIdle(
   started: { current: boolean },
@@ -214,123 +84,6 @@ function connectWhenIdle(
   onboarding.connect();
 }
 
-type HeldState = Readonly<{ state: string; afterLock: boolean }>;
-
-function isHoldingLockedScreen(machineState: string | null, held: HeldState | null) {
-  return (
-    machineState === "deviceLocked" || (machineState === "readingState" && held?.afterLock === true)
-  );
-}
-
-function nextHeldState(
-  held: HeldState | null,
-  machineState: string | null,
-  holding: boolean,
-  holdsScreen: boolean,
-): HeldState | null {
-  if (machineState === null) return null;
-  if (holding) {
-    return held?.afterLock ? held : { state: held?.state ?? machineState, afterLock: true };
-  }
-  if (!holdsScreen) return null;
-  return held?.state === machineState && !held.afterLock
-    ? held
-    : { state: machineState, afterLock: false };
-}
-
-function genuineCheckCompleted(context: DeviceOnboardingSession["context"]): boolean {
-  return context?.verdictMatchesSession === true;
-}
-
-function quitConfirmationWhileUnlocked(
-  confirmsQuit: boolean,
-  open: boolean,
-  holdingLockedScreen: boolean,
-  stepName: string,
-  onContinue: () => void,
-  onLeave: () => void,
-): QuitConfirmationModel | null {
-  if (!confirmsQuit) return null;
-  return {
-    isOpen: open && !holdingLockedScreen,
-    stepName,
-    onContinue: holdingLockedScreen ? () => undefined : onContinue,
-    onLeave,
-  };
-}
-
-function withUnlockSheet(
-  built: DeviceOnboardingFunnelModel,
-  holdingLockedScreen: boolean,
-  locked: boolean,
-  device: ScreenActions["device"],
-): DeviceOnboardingFunnelModel {
-  if (!holdingLockedScreen || !device) return built;
-  const unlockSheet = locked
-    ? { deviceModelId: device.modelId, deviceName: device.deviceName ?? "" }
-    : null;
-  if (built.status === "checks") return { ...built, unlockSheet };
-  if (built.status === "unseededIntroKaraoke") {
-    return {
-      ...built,
-      unseededIntroKaraoke: { ...built.unseededIntroKaraoke, onFinish: () => false },
-      unlockSheet,
-    };
-  }
-  return built;
-}
-
-function checksScreen(actions: ScreenActions): DeviceOnboardingFunnelModel {
-  const device = actions.device;
-  const screenState = actions.screenState;
-  if (!device || !screenState) {
-    return connectingScreen(actions.copy, actions.quitOrLeave, actions.quitConfirmation);
-  }
-  if (actions.unseeded && actions.state === "awaitingStart") {
-    return {
-      status: "unseededIntroKaraoke",
-      unseededIntroKaraoke: {
-        deviceModelId: device.modelId,
-        suspendSheets: actions.suspendSheets,
-        onFinish: () => actions.send({ type: "CONTINUE" }),
-        onClose: actions.requestQuit,
-      },
-      unlockSheet: null,
-      quitConfirmation: actions.quitConfirmation,
-    };
-  }
-  const startEvent = actions.state === "checks.checksIdle" ? "RETRY" : "CONTINUE";
-  return {
-    status: "checks",
-    quitConfirmation: actions.quitConfirmation,
-    unlockSheet: null,
-    checks: {
-      device,
-      suspendSheets: actions.suspendSheets,
-      state: screenState,
-      error: toChecksError(actions.state, actions.genuineFailureKind),
-      update:
-        actions.phase === "checks"
-          ? toFirmwareUpdate(actions.firmwareVersion, actions.availableFirmwareVersion)
-          : null,
-      firmwareUpToDate: actions.firmwareUpToDate,
-      onStart: () => actions.send({ type: startEvent }),
-      onRetry: () => actions.send({ type: "RETRY" }),
-      onCloseSheet: () => actions.send({ type: "CLOSE" }),
-      onAcceptUpdate: () => actions.send({ type: "USER_ACCEPT" }),
-      onDeclineUpdate: () => actions.send({ type: "USER_DECLINE" }),
-      onContinue:
-        actions.state === "checks.checksSucceeded"
-          ? () => actions.send({ type: "CONTINUE" })
-          : undefined,
-      onQuit:
-        actions.state === firmwareUpdateDelegatedState
-          ? actions.closeFirmwareHandover
-          : actions.leaveFromHeader,
-    },
-  };
-}
-
 export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelModel {
   const dmk = useDeviceManagementKit();
   const allKnownDevices = useSelector(knownDevicesSelector);
@@ -342,27 +95,109 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
   const offerSync = useOfferSync();
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
   const { t } = useTranslation();
-  const allowLeave = useRef(false);
-  const quitSent = useRef(false);
-  const [quitConfirmationOpen, setQuitConfirmationOpen] = useState(false);
-  const onLeave = useCallback(() => {
-    allowLeave.current = true;
-  }, []);
+  const [firmwareUpdateStarted, setFirmwareUpdateStarted] = useState(false);
   const onboarding = useDeviceOnboardingSession();
+  const started = useRef(false);
+  const dismissRestoreRef = useRef<(() => void) | null>(null);
+  const [heldState, setHeldState] = useState<HeldState | null>(null);
+  const dismissRestore = useCallback(() => {
+    const dismiss = dismissRestoreRef.current;
+    if (!dismiss) return false;
+    dismiss();
+    return true;
+  }, []);
+  const restoreShown = useCallback(() => dismissRestoreRef.current !== null, []);
+  const onboardedOnEntry = onboarding.context?.onboardedOnEntry ?? null;
+  const { confirmsQuit, heldBackUpdatePending } = leaveRules(
+    onboarding.context,
+    onboarding.snapshot?.context,
+  );
+  const machineState = onboarding.state;
+  const locked = machineState === deviceLockedState;
+  const holdingLockedScreen = isHoldingLockedScreen(machineState, heldState);
+  const returningFromFirmwareUpdate = onboarding.context?.returningFromFirmwareUpdate === true;
+  const deviceOffDuringChecks = isDeviceOffDuringChecks({
+    machineState,
+    heldMachineState: heldState?.state ?? null,
+    onboardedOnEntry,
+    hasLiveDevice: onboarding.liveDevice !== null,
+    returningFromFirmwareUpdate,
+    heldBackUpdatePending,
+  });
+  const holdingPreviousScreen = holdingLockedScreen || deviceOffDuringChecks;
+  const shownState = holdingPreviousScreen ? (heldState?.state ?? machineState) : machineState;
+  const seededTracking = useSeededFunnelTracking({
+    machineState: shownState,
+    machineContext: onboarding.snapshot?.context ?? null,
+    firmwareUpdateStarted,
+  });
+  const { trackClick, trackAbort, trackExit } = seededTracking;
+  const focused = useIsFocused();
+  const recoverInOnboarding = useFeature("deviceOnboarding")?.params?.recover ?? true;
+  const restoreDismissal = useRestoreDismissal(shownState, recoverInOnboarding);
+  const unseededFunnel = useUnseededFunnelTracking({
+    focused,
+    machineState: restoreDismissal.visibleState,
+    machineContext: onboarding.snapshot?.context ?? null,
+  });
+  const trackUnseededDone = useUnseededDoneTracking({
+    funnel: unseededFunnel,
+    firmwareKind: onboarding.snapshot?.context.firmware?.kind ?? null,
+  });
+  const checksTracking = useMemo<ChecksTracking>(
+    () =>
+      unseededFunnel
+        ? unseededChecksTracking(unseededFunnel.props)
+        : {
+            funnelProps: seededTracking.funnelProps,
+            trackClick,
+            screensFor: seededTracking.screensFor,
+          },
+    [unseededFunnel, seededTracking.funnelProps, seededTracking.screensFor, trackClick],
+  );
+  const unseeded = onboardedOnEntry === false;
+  const seedPath = onboarding.snapshot?.context.seedPath ?? null;
+  const { close: closeFirmwareHandover } = useFirmwareUpdateHandoverAdapter({
+    device: onboarding.liveDevice,
+    isDeviceOnboarded: onboarding.context?.isOnboarded ?? false,
+    machineState: onboarding.state,
+    currentSessionId: onboarding.device?.sessionId ?? null,
+    send: onboarding.send,
+    onReconnectRequired: onboarding.reconnectAfterUpdate,
+  });
+  const leaveState = useFunnelLeave({
+    navigation,
+    onboarding,
+    trackAbort,
+    confirmsQuit,
+    unseeded,
+    seedPath,
+    dismissRestore,
+    closeFirmwareHandover,
+  });
+  const {
+    allowLeave,
+    quitConfirmationOpen,
+    leaveFirmwareReconnect,
+    quitMachine,
+    requestQuit,
+    continueSetup,
+    leaveWithoutSaving,
+    quitOrLeave,
+    leaveFromHeader,
+  } = leaveState;
+  const onLeave = useCallback(
+    (reason: DeviceOnboardingExitReason, context: DeviceOnboardingContext) => {
+      allowLeave.current = true;
+      return trackExit(reason, context);
+    },
+    [allowLeave, trackExit],
+  );
   const host = useMemo(
-    () => ({
-      navigation,
-      onLeave,
-      dmk,
-      knownDevices,
-      offerSync,
-      wasReadOnlyAtEntry,
-    }),
+    () => ({ navigation, onLeave, dmk, knownDevices, offerSync, wasReadOnlyAtEntry }),
     [dmk, knownDevices, navigation, offerSync, onLeave, wasReadOnlyAtEntry],
   );
   useDeviceOnboardingHost(host);
-  const started = useRef(false);
-  const [heldState, setHeldState] = useState<HeldState | null>(null);
 
   useEffect(() => {
     connectWhenIdle(started, onboarding);
@@ -378,116 +213,27 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
     send({ type: "SESSION_READY" });
   }, [send, sessionReady]);
 
-  const leave = useCallback(() => {
-    allowLeave.current = true;
-    onboarding.reset();
-    navigation.goBack();
-  }, [navigation, onboarding]);
-
-  const leaveFirmwareReconnect = useCallback(() => {
-    allowLeave.current = true;
-    onboarding.abortFirmwareReconnect();
-  }, [onboarding]);
-
-  const quitMachine = useCallback(() => {
-    send({ type: "QUIT" });
-  }, [send]);
-
-  const { close: closeFirmwareHandover } = useFirmwareUpdateHandover({
-    device: onboarding.liveDevice,
-    isDeviceOnboarded: onboarding.context?.isOnboarded ?? false,
-    machineState: onboarding.state,
-    currentSessionId: onboarding.device?.sessionId ?? null,
-    send: onboarding.send,
-    onReconnectRequired: onboarding.reconnectAfterUpdate,
-  });
-
-  const requestQuit = useCallback(() => {
-    setQuitConfirmationOpen(true);
-  }, []);
-
-  const continueSetup = useCallback(() => {
-    setQuitConfirmationOpen(false);
-  }, []);
-
-  const leaveWithoutSaving = useCallback(() => {
-    if (quitSent.current) return;
-    quitSent.current = true;
-    setQuitConfirmationOpen(false);
-    send({ type: "QUIT" });
-  }, [send]);
-
-  const onboardedOnEntry = onboarding.context?.onboardedOnEntry ?? null;
-  const unseeded = onboardedOnEntry === false;
-  const confirmsQuit =
-    unseeded || (onboardedOnEntry === true && !genuineCheckCompleted(onboarding.context));
-  if (!confirmsQuit && quitConfirmationOpen) setQuitConfirmationOpen(false);
-
-  const quitOrLeave = useCallback(() => {
-    quitOrLeaveSession({
-      allowLeave: allowLeave.current,
-      state: onboarding.state,
-      status: onboarding.status,
-      confirmsQuit,
-      leaveFirmwareReconnect,
-      closeFirmwareHandover,
-      requestQuit,
-      quitMachine,
-      leave,
-    });
-  }, [
-    closeFirmwareHandover,
-    leave,
-    leaveFirmwareReconnect,
-    onboarding.state,
-    onboarding.status,
-    quitMachine,
-    requestQuit,
-    confirmsQuit,
-  ]);
-
+  const updateAfterSetup = onboarding.snapshot?.context.updateAfterSetup === true;
   const retry = useCallback(() => {
     onboarding.reset();
     onboarding.connect();
   }, [onboarding]);
 
-  const reconnect = useCallback(() => {
-    onboarding.connect();
-  }, [onboarding]);
-
-  useEffect(
-    () =>
-      navigation.addListener("beforeRemove", event => {
-        blockBack(event, {
-          allowLeave: allowLeave.current,
-          state: onboarding.state,
-          status: onboarding.status,
-          confirmsQuit,
-          leaveFirmwareReconnect,
-          closeFirmwareHandover,
-          requestQuit,
-          quitMachine,
-          leave,
-        });
-      }),
-    [
-      closeFirmwareHandover,
-      leave,
-      leaveFirmwareReconnect,
-      navigation,
-      onboarding.state,
-      onboarding.status,
-      quitMachine,
-      requestQuit,
-      confirmsQuit,
-    ],
+  const phase = phaseOf(
+    shownState,
+    onboardedOnEntry,
+    returningFromFirmwareUpdate,
+    heldBackUpdatePending,
   );
-
-  const machineState = onboarding.state;
-  const locked = machineState === "deviceLocked";
-  const holdingLockedScreen = isHoldingLockedScreen(machineState, heldState);
-  const shownState = holdingLockedScreen ? (heldState?.state ?? machineState) : machineState;
-  const phase = phaseOf(shownState, onboardedOnEntry);
+  const waitingForUpdatedDevice =
+    phase === "resumingChecks" && machineState === awaitingSessionAfterFirmwareUpdateState;
+  const {
+    reconnect,
+    reconnectToLiveDevice,
+    waitedLongForDeviceAfterUpdate,
+    reconnectFailed,
+    retryAfterFailure,
+  } = useDeviceOffRecovery({ onboarding, deviceOffDuringChecks, waitingForUpdatedDevice });
   const screenState = checksScreenForPhase(
     phase,
     shownState,
@@ -506,17 +252,91 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
     continueSetup,
     leaveWithoutSaving,
   );
-  const leaveFromHeader = confirmsQuit ? requestQuit : quitMachine;
+  const suspendSheets =
+    holdingLockedScreen ||
+    deviceOffDuringChecks ||
+    waitedLongForDeviceAfterUpdate ||
+    reconnectFailed ||
+    quitConfirmation?.isOpen === true;
+  const {
+    showsRecoverDetail,
+    recoverAvailable,
+    pastRecover,
+    skipRecover,
+    continueRestore,
+    openRecover,
+    remindRecoverLater,
+    finishUnseeded,
+  } = useFunnelRecover({
+    navigation,
+    onboarding,
+    focused,
+    recoverInOnboarding,
+    unseeded,
+    seedPath,
+    offerSync,
+    unseededFunnel,
+    wasReadOnlyAtEntry,
+    trackUnseededDone,
+    allowLeave: leaveState.allowLeave,
+    restoreShown,
+  });
+
+  const unseededSetup = useUnseededFunnelViewModel({
+    machineState: shownState,
+    liveMachineState: machineState,
+    restoreDismissal,
+    onboardedOnEntry,
+    updateAfterSetup: holdsUpdateUntilSetup(onboarding.snapshot?.context),
+    seeded: onboarding.snapshot?.context.isOnboarded === true,
+    funnelRecoversDrop: deviceOffDuringChecks,
+    currentStep: onboarding.context?.currentOnboardingStep ?? null,
+    seedPath,
+    pastRecover,
+    recoverAvailable,
+    checksPaused: onboarding.context?.checksPaused === true,
+    genuineFailureKind: readString(onboarding.context?.genuineFailureKind),
+    deviceNotGenuine:
+      genuineCheckCompleted(onboarding.context) &&
+      onboarding.context?.genuineFailureKind === "DEVICE_NOT_GENUINE",
+    firmwareVersion: readString(onboarding.context?.firmwareVersion),
+    availableFirmwareVersion: readString(onboarding.context?.availableFirmwareVersion),
+    firmwareDeclined: onboarding.snapshot?.context.firmware?.kind === "declined",
+    skipNeedsConfirmation: onboarding.snapshot?.context.skipNeedsConfirmation === true,
+    reportsRecoveryKey: deviceReportsRecoveryKey(
+      onboarding.context?.deviceModelId,
+      readString(onboarding.context?.firmwareVersion) ?? "",
+    ),
+    device: onboarding.liveDevice,
+    funnelProps: unseededFunnel?.props ?? null,
+    connectionError: onboarding.error,
+    suspendSheets,
+    reconnect: reconnectToLiveDevice,
+    send,
+    onQuit: setupQuit({
+      confirmsQuit,
+      liveState: machineState,
+      state: onboarding.state,
+      requestQuit,
+      leaveFirmwareReconnect,
+      closeFirmwareHandover,
+      quitMachine,
+    }),
+  });
+  dismissRestoreRef.current = restoreDismiss(unseededSetup);
 
   const screen = {
     state: shownState,
+    liveState: machineState,
     error: onboarding.error,
     device,
     screenState,
     phase,
     unseeded,
+    seedPath,
+    wasReadOnlyAtEntry,
     confirmsQuit,
-    suspendSheets: holdingLockedScreen || quitConfirmation?.isOpen === true,
+    suspendSheets,
     quitConfirmation,
     copy: {
       failedTitle: t("deviceOnboarding.connection.failed"),
@@ -536,17 +356,70 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
     availableFirmwareVersion: readString(onboarding.context?.availableFirmwareVersion),
     firmwareUpToDate: onboarding.context?.firmwareUpToDate === true,
     genuineFailureKind: readString(onboarding.context?.genuineFailureKind),
+    tracking: checksTracking,
+    unseededFunnel,
+    trackUnseededDone,
+    markUpdateAccepted: () => setFirmwareUpdateStarted(true),
+    withCloseClick: (quit: () => void) => () => {
+      checksTracking.trackClick(onboardingButtons.close);
+      quit();
+    },
+    updateAfterSetup,
   };
-  const built = earlyScreen(screen) ?? checksScreen(screen);
+  const built =
+    successScreen(screen) ??
+    screenForUnseeded(unseededSetup, {
+      quitConfirmation,
+      suspendSheets,
+      unseededFunnel,
+      deviceType: device?.modelId ?? null,
+      deviceVersion: readString(onboarding.context?.firmwareVersion),
+      showsDetail: showsRecoverDetail,
+      onSkip: skipRecover,
+      onRemindLater: remindRecoverLater,
+      onOpenLiveApp: openRecover,
+      onContinueRestore: continueRestore,
+      onClose: requestQuit,
+      onFinish: finishUnseeded,
+    }) ??
+    earlyScreen(screen) ??
+    checksScreen(screen);
   const nextHeld = nextHeldState(
     heldState,
     machineState,
-    holdingLockedScreen,
-    built.status === "checks" || built.status === "unseededIntroKaraoke",
+    holdingPreviousScreen,
+    built.status === "checks" ||
+      built.status === "setup" ||
+      built.status === "unseededIntroKaraoke" ||
+      built.status === "recoverRestore" ||
+      built.status === "recoverNewSeed" ||
+      built.status === "success",
   );
   if (nextHeld !== heldState) setHeldState(nextHeld);
 
-  return withUnlockSheet(built, holdingLockedScreen, locked, device);
+  return checksWhileDeviceOff(withUnlockSheet(built, holdingLockedScreen, locked, device), {
+    active: deviceOffDuringChecks || waitedLongForDeviceAfterUpdate || reconnectFailed,
+    device,
+    quitConfirmationOpen: quitConfirmation?.isOpen === true,
+    onQuit: screen.withCloseClick(
+      waitingForUpdatedDevice ? leaveFirmwareReconnect : leaveFromHeader,
+    ),
+    onRetry: reconnectFailed ? retryAfterFailure : null,
+  });
+}
+
+/** An unseeded Nano whose OS can only update once it is seeded. */
+function holdsUpdateUntilSetup(
+  context: NonNullable<DeviceOnboardingSession["snapshot"]>["context"] | undefined,
+): boolean {
+  if (!context) return false;
+  if (context.updateAfterSetup) return true;
+  if (context.firmwareVersion === null || context.onboardedOnEntry !== false) return false;
+  return updateWaitsForSeed({
+    currentVersion: context.firmwareVersion,
+    deviceModelId: context.deviceModelId,
+    isOnboarded: false,
+  });
 }
 
 function readString(value: unknown): string | null {

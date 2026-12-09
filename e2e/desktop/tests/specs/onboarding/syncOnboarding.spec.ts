@@ -7,12 +7,15 @@ import {
 } from "@ledgerhq/live-e2e-shared/mockServer/onboardingFlags";
 import { FF_DEVICE_ONBOARDING } from "tests/utils/featureFlagUtils";
 import { FRESH_INSTALL_SETTINGS } from "tests/utils/userdata";
+import { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
+import { liveDataOnEachApp } from "tests/utils/cliFixtureUtils";
 
 const ONBOARDING_TAGS = ["@onboarding", ...deviceWithScreenTags()];
 
 const FRESH_INSTALL_ONBOARDING = {
   teamOwner: Team.WALLET_XP,
   featureFlags: FF_DEVICE_ONBOARDING,
+  freshInstall: true,
   settings: FRESH_INSTALL_SETTINGS,
 };
 
@@ -29,7 +32,7 @@ test.describe(`Onboarding (mock server)`, () => {
       await app.syncOnboarding.startOnboardingFromFreshInstall(mockDevice.modelId);
 
       await app.syncOnboarding.setUpAsNewDevice(mockServer);
-      await mockServer.pinOnboardingStep(ONBOARDING_STEP.ready, true);
+      await mockServer.pinOnboardingStep({ step: ONBOARDING_STEP.ready, onboarded: true });
 
       await app.syncOnboarding.skipWalletSync();
       await app.syncOnboarding.expectSetupComplete();
@@ -38,7 +41,9 @@ test.describe(`Onboarding (mock server)`, () => {
       await app.syncOnboarding.declineFunding();
       await app.syncOnboarding.expectCompletionScreen(mockDevice.modelId);
       await app.portfolio.expectPortfolioEmptyState();
-      await app.postOnboarding.expectActions(mockDevice.modelId);
+      await app.postOnboarding.expectDialogHidden();
+      await app.postOnboarding.openDialogFromWidget();
+      await app.postOnboarding.expectActions();
     },
   );
 });
@@ -74,7 +79,16 @@ test.describe(`Restore a seed from a configured Ledger Live`, () => {
   test.use({
     teamOwner: Team.WALLET_XP,
     featureFlags: FF_DEVICE_ONBOARDING,
-    userdata: "1AccountBTC1AccountETH",
+    cliCommandsOnApp: liveDataOnEachApp([Account.BTC_NATIVE_SEGWIT_1, Account.ETH_1]),
+    // The restore step offers the apps of the last seen device.
+    settings: {
+      lastSeenDevice: {
+        apps: [
+          { name: "Bitcoin", version: "2.5.1" },
+          { name: "Ethereum", version: "1.22.4" },
+        ],
+      },
+    },
     mockDeviceParams: { onboarded: false },
   });
 
@@ -96,7 +110,7 @@ test.describe(`Restore a seed from a configured Ledger Live`, () => {
       await app.syncOnboarding.passGenuineCheck();
 
       await app.syncOnboarding.restoreFromSeed(mockServer);
-      await mockServer.pinOnboardingStep(ONBOARDING_STEP.ready, true);
+      await mockServer.pinOnboardingStep({ step: ONBOARDING_STEP.ready, onboarded: true });
 
       await app.syncOnboarding.skipWalletSync();
       await app.syncOnboarding.expectSetupComplete();
@@ -105,12 +119,12 @@ test.describe(`Restore a seed from a configured Ledger Live`, () => {
       await app.syncOnboarding.installApps();
       await app.syncOnboarding.expectCompletionScreen(mockDevice.modelId);
       await mockServer.expectInstalledApps(["Bitcoin", "Ethereum"]);
-      await app.postOnboarding.closeFinishOnboardingDialog();
+      await app.postOnboarding.expectDialogHidden();
 
       await app.portfolio.expectBalanceVisibility();
       await app.mainNavigation.openTargetFromMainNavigation("accounts");
-      await app.accounts.expectAccountsCount(6);
-      await app.accounts.expectCryptoAccountRowVisible("Bitcoin 1 (legacy)");
+      await app.accounts.expectAccountsCount(2);
+      await app.accounts.expectCryptoAccountRowVisible("Bitcoin 1");
       await app.accounts.expectCryptoAccountRowVisible("Ethereum 1");
 
       await app.accounts.navigateToAccountByName("Ethereum 1");
@@ -155,17 +169,25 @@ test.describe(`Restore a seed from a Ledger Recovery Key`, () => {
       await app.syncOnboarding.startOnboardingFromFreshInstall(mockDevice.modelId);
       await app.syncOnboarding.continueToSetup();
 
-      await mockServer.pinOnboardingStep(
-        ONBOARDING_STEP.setupChoiceRestore,
-        false,
-        CHARON_STATUS.ready,
-      );
+      await mockServer.pinOnboardingStep({
+        step: ONBOARDING_STEP.setupChoiceRestore,
+        onboarded: false,
+        charonStatus: CHARON_STATUS.ready,
+      });
       await app.syncOnboarding.expectRestoreChoices();
 
-      await mockServer.pinOnboardingStep(ONBOARDING_STEP.restoreCharon, false, CHARON_STATUS.ready);
+      await mockServer.pinOnboardingStep({
+        step: ONBOARDING_STEP.restoreCharon,
+        onboarded: false,
+        charonStatus: CHARON_STATUS.ready,
+      });
       await app.syncOnboarding.expectRestoreFromRecoveryKey();
 
-      await mockServer.pinOnboardingStep(ONBOARDING_STEP.ready, true, CHARON_STATUS.ready);
+      await mockServer.pinOnboardingStep({
+        step: ONBOARDING_STEP.ready,
+        onboarded: true,
+        charonStatus: CHARON_STATUS.ready,
+      });
 
       await app.syncOnboarding.skipWalletSync();
       await app.syncOnboarding.expectSetupComplete();

@@ -5,6 +5,8 @@ export {
   type CommonLogEvent,
   type IntentLogEvent,
   type LogEvent,
+  type SettlementLogEvent,
+  type SettlementOutcome,
   type TransactionLogger,
 } from "./logEvent";
 
@@ -33,6 +35,7 @@ export {
   buildTransactionAbandonedEvent,
   buildTransactionFailureEvent,
   buildTransactionIntentEvent,
+  buildTransactionSettlementEvent,
   buildTransactionSuccessEvent,
   type BuildTransactionFailureParams,
 } from "./eventBuilders";
@@ -46,14 +49,33 @@ export {
 export {
   installEarnLifecycleHost,
   isEarnTxLifecycleMonitoringEnabled,
-  registerTxLifecycleObserver,
   setEarnTxLifecycleFlagReader,
+  setTxLifecycleBaseUrl,
   startDappLifecycleMonitoring,
+  startDappTxLifecycle,
+  startEarnAppLifecycleMonitoring,
 } from "./earnLifecycleHost";
+
+export { isBorrowApp, setBorrowManifestIdReader } from "./borrowApps";
+
+export {
+  installBorrowLifecycleHost,
+  isBorrowTxLifecycleMonitoringEnabled,
+  setBorrowTxLifecycleBaseUrl,
+  setBorrowTxLifecycleFlagReader,
+  startBorrowLifecycleMonitoring,
+} from "./borrowLifecycleHost";
+
+export { registerTxLifecycleObserver, toTxLifecyclePayload } from "./txLifecycleProducts";
 
 export { toSegmentTrackEvent, type SegmentTrackEvent } from "./segmentEvent";
 
-export { toDatadogBroadcastLog, type DatadogBroadcastLog } from "./datadogEvent";
+export {
+  toDatadogBroadcastLog,
+  toDatadogSettlementLog,
+  type DatadogBroadcastLog,
+  type DatadogSettlementLog,
+} from "./datadogEvent";
 
 export { MAX_ERROR_MESSAGE_LENGTH, sanitizeErrorMessage } from "./errorMessage";
 
@@ -61,10 +83,6 @@ export {
   abandonPendingDappTxLifecycle,
   clearPendingDappTxLifecycle,
   clearPendingTxLifecycle,
-  sendTxLifecycle,
-  setTxLifecycleBaseUrl,
-  startDappTxLifecycle,
-  toTxLifecyclePayload,
   type TxLifecycleFailureClass,
   type TxLifecyclePath,
   type TxLifecyclePayload,

@@ -46,9 +46,9 @@ const initialState = {
     locale: "en-US" as const,
     developerMode: false,
     enablePlatformDevTools: false,
-    discreetMode: false,
     theme: "dark",
   },
+  settingsSecurity: { hideBalance: false },
 };
 
 function mockLocationState(state: unknown) {

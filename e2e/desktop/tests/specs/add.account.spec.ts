@@ -56,7 +56,6 @@ for (const currency of currencies) {
   const owner = ownedBy(coinTeamOwner(currency.currency.id), { folder: TestFolder.ACCOUNTS });
   test.describe("Add account", owner, () => {
     test.use({
-      userdata: "skip-onboarding-with-last-seen-device",
       speculosApp: currency.currency.speculosApp,
       featureFlags: currency.featureFlags,
     });
@@ -74,7 +73,7 @@ for (const currency of currencies) {
         },
       },
       async ({ app, userdataFile }) => {
-        const firstAccountName = `${currency.currency.name} 1`;
+        const firstAccountName = `${currency.currency.accountNameOverride ?? currency.currency.name} 1`;
 
         await app.portfolio.expectPortfolioEmptyState();
         await app.portfolio.clickAddAccountButton();
@@ -122,7 +121,6 @@ for (const currency of currencies) {
 
 test.describe("Add account", ownedBy(Team.BST, { folder: TestFolder.ACCOUNTS }), () => {
   test.use({
-    userdata: "skip-onboarding-with-last-seen-device",
     speculosApp: Currency.ALEO.speculosApp,
     featureFlags: {
       // TODO: this can be removed once Aleo is released on production

@@ -19,13 +19,16 @@ import { buildTags } from "tests/utils/tagsUtils";
 import { skipSharedAccountOnSecondaryLeg } from "tests/utils/sharedAccountUtils";
 import { exclusiveLockFor } from "tests/utils/exclusiveLock";
 
-const suiAccount = new Delegate(Account.SUI_1, "1", "Ledger by P2P.ORG");
+const suiAccount = new Delegate({
+  account: Account.SUI_1,
+  amount: "1",
+  provider: "Ledger by P2P.ORG",
+});
 const suiLock = exclusiveLockFor({ broadcastAccounts: [suiAccount.account] });
 
 test.describe("Undelegate", { lock: suiLock.names }, () => {
   test.use({
     teamOwner: Team.EARN,
-    userdata: "skip-onboarding-with-last-seen-device",
     speculosApp: suiAccount.account.currency.speculosApp,
     cliCommands: [liveDataCommand(suiAccount.account)],
     ...suiLock.fixtures,
@@ -75,7 +78,6 @@ test.describe.skip("Undelegate - MINA", minaDetails, () => {
   // Broadcasting is left to the nightly policy: this flow frees the delegated account of the pair,
   // which the delegate flow stakes back.
   test.use({
-    userdata: "skip-onboarding-with-last-seen-device",
     speculosApp: Currency.MINA.speculosApp,
     ...minaPairLock.fixtures,
     // Either account of the pair can be the delegated one, so both are seeded. Seeding also
@@ -94,7 +96,12 @@ test.describe.skip("Undelegate - MINA", minaDetails, () => {
       // Undelegating is a delegation to the account itself, so the account's own address is the
       // target the device renders and the speculos helper asserts against.
       const { account, address } = await pickMinaAccountToUndelegate();
-      const delegation = new Delegate(account, "N/A", "N/A", address);
+      const delegation = new Delegate({
+        account,
+        amount: "N/A",
+        provider: "N/A",
+        validatorAddress: address,
+      });
 
       await app.mainNavigation.openTargetFromMainNavigation("accounts");
       await app.accounts.navigateToAccountByName(account.accountName);

@@ -53,10 +53,8 @@ export function useOsUpdateBannerViewModel({
 
   return {
     variant,
-    version: latestOsUpdate?.finalFirmware.version ?? "",
+    version: latestOsUpdate?.finalFirmware.name ?? "",
     DeviceIcon,
     onClickUpdate,
   };
 }
-
-export type OsUpdateBannerViewProps = ReturnType<typeof useOsUpdateBannerViewModel>;

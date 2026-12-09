@@ -41,12 +41,17 @@ const noCustomFeeConfig: CustomFeeConfig | null = null;
 const noFeeAssetsConfig: FeeAssetsConfig | null = null;
 const noCoinControlConfig: CoinControlConfig | null = null;
 const noBalanceTypeConfig: BalanceTypeConfig | null = null;
+const noRecipientAccountPatch = (): TransactionPatch => ({});
 const noAmountEffects: readonly FlowEffect[] = [];
 const defaultSelfTransferPolicy: SelfTransferPolicy = "impossible";
 const noTrackingAttributes: Record<string, string> = {};
 
 export const sendFeatures = {
-  canSendMax: fromDescriptor(d => d.amount?.canSendMax, true),
+  canSendMax: (currency: CryptoOrTokenCurrency | undefined): boolean => {
+    const canSendMax = getSendDescriptor(currency)?.amount?.canSendMax;
+    if (typeof canSendMax === "function") return currency ? canSendMax(currency) : true;
+    return canSendMax ?? true;
+  },
   hasMemo: fromDescriptor(d => d.inputs.memo != null, false),
   /**
    * Whether to offer a memo input for `recipient`. The recipient is required rather
@@ -133,6 +138,10 @@ export const sendFeatures = {
   hasDefaultStrategy: fromDescriptor(d => d.fees.defaultStrategy != null, false),
   hasBalanceTypeStep: fromDescriptor(d => d.balanceType != null, false),
   getBalanceTypeConfig: fromDescriptor(d => d.balanceType, noBalanceTypeConfig),
+  getRecipientAccountPatchBuilder: (
+    currency: CryptoOrTokenCurrency | undefined,
+  ): NonNullable<SendDescriptor["recipientAccount"]>["buildPatch"] =>
+    getSendDescriptor(currency)?.recipientAccount?.buildPatch ?? noRecipientAccountPatch,
   getDefaultStrategyPatch: (
     currency: CryptoOrTokenCurrency | undefined,
   ): TransactionPatch | null => {

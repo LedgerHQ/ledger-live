@@ -2,7 +2,7 @@
 export type PlatformName = "android" | "ios";
 export type Side = "A" | "B";
 
-/** A row of Settings > Debug > Performance: how often the event was logged, and when. */
+/** A startup event the app writes to the device log: how often it was logged, and when. */
 export interface StartupEvent {
   count: number;
   time: number;
@@ -29,23 +29,12 @@ export interface Sample extends SampleMeta {
   clearedDialogs?: string[];
   screen?: unknown;
   otherPaused?: boolean;
-  /** Epoch ms of the process start on the runner's clock (null when not read). */
-  processStartAt?: number | null;
-  /** The same instant on the clock of the app's "JS start epoch" event. */
-  processStartAppClockAt?: number | null;
   pid?: number | null;
   /** `am start -W` TotalTime, Android only. */
   amStartMs?: number | null;
-  /** The "App startup time" shown on the Debug screen. */
+  /** The App startup time the Debug screen shows, as the app writes it to the device log. */
   appStartupTime?: number;
   events?: Record<string, StartupEvent>;
+  /** From the end of the settle time to the startup lines read from the device log. */
   readMs?: number;
-  maestroCalls?: MaestroCall[];
-}
-
-export interface MaestroCall {
-  command: string;
-  flow: string | null;
-  ms: number;
-  error?: string;
 }

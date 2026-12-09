@@ -3,6 +3,7 @@ import type {
   MemoNotSupported,
   TransactionIntent,
 } from "@ledgerhq/coin-module-framework/api/index";
+import type { CeloCoinConfig } from "../config";
 import { buildCeloTxParams, type CeloTxParams } from "./buildCeloTxParams";
 import { buildStakingTxParams } from "./buildStakingTxParams";
 import { isCeloStakingIntent } from "./stakingIntent";
@@ -15,9 +16,10 @@ import { isCeloStakingIntent } from "./stakingIntent";
  * gas/nonce/serialize/CIP-64 pipeline.
  */
 export const buildTxParams = async (
+  config: CeloCoinConfig,
   intent: TransactionIntent<MemoNotSupported, BufferTxData>,
   feeCurrency?: `0x${string}`,
 ): Promise<CeloTxParams> =>
   isCeloStakingIntent(intent)
-    ? buildStakingTxParams(intent, feeCurrency)
+    ? buildStakingTxParams(config, intent, feeCurrency)
     : buildCeloTxParams(intent, feeCurrency);

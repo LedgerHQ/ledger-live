@@ -15,7 +15,9 @@ const checkCanShow = async (protectId: string) => {
 
     return (
       recoverSubscriptionState !== undefined &&
-      (recoverSubscriptionState in LedgerRecoverSubscriptionStateInProgressEnum ||
+      (Object.values<string>(LedgerRecoverSubscriptionStateInProgressEnum).includes(
+        recoverSubscriptionState,
+      ) ||
         recoverSubscriptionState === LedgerRecoverSubscriptionStateEnum.BACKUP_DONE)
     );
   } catch {
@@ -38,6 +40,7 @@ export function useOpenPostOnboardingCallback() {
         deviceModelId: deviceModelId,
         resetNavigationStack: false,
         canShowRecover,
+        isAutomaticRedirect: true,
       });
     },
     [startPostOnboarding, protectId],

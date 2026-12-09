@@ -19,6 +19,7 @@ const SEI_OPERATIONS_ACTIONS = new Set([
 const SEI_EVM_CHAIN_ID = 1329;
 const SEI_ADDRESS_PRECOMPILE = "0x0000000000000000000000000000000000001004";
 const MOCKED_SEI_LINKED_ADDRESS = "sei1mockassociatedaddress0000000000000000000";
+const MOCKED_SEI_STAKED_LINKED_ADDRESS = "sei1mockstakedaddress000000000000000000000000";
 const MOCKED_NATIVE_BALANCE_HEX = "0x8ac7230489e80000";
 const MOCKED_GAS_LIMIT_HEX = "0x186a0";
 const MOCKED_GAS_PRICE_HEX = "0x3b9aca00";
@@ -64,13 +65,18 @@ const encodeStringResult = (value: string): string => {
   return "0x" + offset + length + paddedData;
 };
 
-function getMockedSeiDelegationResult(params?: unknown[]): string {
-  const callData =
-    params?.[0] && typeof params[0] === "object" && "data" in params[0]
-      ? String((params[0] as { data?: unknown }).data).toLowerCase()
-      : "";
+const getCallData = (params?: unknown[]): string =>
+  params?.[0] && typeof params[0] === "object" && "data" in params[0]
+    ? String((params[0] as { data?: unknown }).data).toLowerCase()
+    : "";
 
-  if (!callData.includes(STAKED_ACCOUNT_ADDRESS.toLowerCase().slice(2))) {
+const isStakedAccountCall = (callData: string) =>
+  callData.includes(STAKED_ACCOUNT_ADDRESS.toLowerCase().slice(2));
+
+function getMockedSeiDelegationResult(params?: unknown[]): string {
+  const callData = getCallData(params);
+
+  if (!isStakedAccountCall(callData)) {
     return EMPTY_SEI_DELEGATION_RESULT;
   }
 
@@ -136,7 +142,10 @@ function handleSeiEvmRpcCall(request: JsonRpcRequest): JsonRpcResponse {
           ? String((params[0] as { to?: unknown }).to).toLowerCase()
           : "";
       if (to === SEI_ADDRESS_PRECOMPILE.toLowerCase()) {
-        return respond(encodeStringResult(MOCKED_SEI_LINKED_ADDRESS));
+        const linkedAddress = isStakedAccountCall(getCallData(params))
+          ? MOCKED_SEI_STAKED_LINKED_ADDRESS
+          : MOCKED_SEI_LINKED_ADDRESS;
+        return respond(encodeStringResult(linkedAddress));
       }
       return respond(getMockedSeiDelegationResult(params));
     }
@@ -204,8 +213,22 @@ async function mockSeiEvmRpc(page: Page) {
 }
 
 const MOCKED_SEI_EMPTY_REDELEGATIONS = { redelegation_responses: [] };
+const MOCKED_SEI_EMPTY_DELEGATIONS = { delegation_responses: [] };
+const MOCKED_SEI_STAKED_DELEGATIONS = {
+  delegation_responses: [
+    {
+      delegation: {
+        delegator_address: MOCKED_SEI_STAKED_LINKED_ADDRESS,
+        validator_address: MOCKED_SEI_VALIDATOR_1,
+      },
+      balance: { denom: "usei", amount: "2500000" },
+    },
+  ],
+};
 const MOCKED_SEI_EMPTY_UNBONDINGS = { unbonding_responses: [] };
 const MOCKED_SEI_EMPTY_REWARDS = { rewards: [], total: [] };
+const MOCKED_SEI_MINTER = { total_mint_amount: "1000000000000" };
+const MOCKED_SEI_POOL = { pool: { bonded_tokens: "2000000000000000" } };
 const MOCKED_SEI_VALIDATORS = {
   validators: [
     {
@@ -246,6 +269,22 @@ async function mockSeiValidatorsApi(page: Page) {
         headers: { ...CORS_HEADERS, teststatus: "mocked" },
         contentType: "application/json",
         body: JSON.stringify(MOCKED_SEI_VALIDATORS),
+      });
+      return;
+    }
+
+    const isDelegationsRequest =
+      request.method() === "GET" && pathname.startsWith("/cosmos/staking/v1beta1/delegations/");
+
+    if (isDelegationsRequest) {
+      await route.fulfill({
+        headers: { ...CORS_HEADERS, teststatus: "mocked" },
+        contentType: "application/json",
+        body: JSON.stringify(
+          pathname.endsWith(`/${MOCKED_SEI_STAKED_LINKED_ADDRESS}`)
+            ? MOCKED_SEI_STAKED_DELEGATIONS
+            : MOCKED_SEI_EMPTY_DELEGATIONS,
+        ),
       });
       return;
     }
@@ -292,7 +331,30 @@ async function mockSeiValidatorsApi(page: Page) {
       return;
     }
 
-    throw new Error(`Unexpected SEI REST staking request: ${request.method()} ${url.toString()}`);
+    const isMinterRequest =
+      request.method() === "GET" && pathname === "/seichain/mint/v1beta1/minter";
+
+    if (isMinterRequest) {
+      await route.fulfill({
+        headers: { ...CORS_HEADERS, teststatus: "mocked" },
+        contentType: "application/json",
+        body: JSON.stringify(MOCKED_SEI_MINTER),
+      });
+      return;
+    }
+
+    const isPoolRequest = request.method() === "GET" && pathname === "/cosmos/staking/v1beta1/pool";
+
+    if (isPoolRequest) {
+      await route.fulfill({
+        headers: { ...CORS_HEADERS, teststatus: "mocked" },
+        contentType: "application/json",
+        body: JSON.stringify(MOCKED_SEI_POOL),
+      });
+      return;
+    }
+
+    throw new Error(`Unexpected SEI REST staking request:${request.method()} ${url.toString()}`);
   });
 }
 
@@ -300,10 +362,13 @@ async function mockSeiOperationsApi(page: Page) {
   await page.route(`${SEI_OPERATIONS_ORIGIN}/**`, async route => {
     const request = route.request();
     const url = new URL(request.url());
-    const isExpectedRequest =
-      request.method() === "GET" &&
+    const isAccountActionRequest =
       url.searchParams.get("module") === "account" &&
       SEI_OPERATIONS_ACTIONS.has(url.searchParams.get("action") ?? "");
+    const isWrapperEventsRequest =
+      url.searchParams.get("module") === "logs" && url.searchParams.get("action") === "getLogs";
+    const isExpectedRequest =
+      request.method() === "GET" && (isAccountActionRequest || isWrapperEventsRequest);
 
     if (!isExpectedRequest) {
       throw new Error(`Unexpected SEI operations request: ${request.method()} ${url.toString()}`);

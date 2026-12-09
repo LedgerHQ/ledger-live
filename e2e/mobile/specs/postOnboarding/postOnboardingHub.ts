@@ -3,8 +3,8 @@ import { setTeamOwner } from "@e2e/helpers/allure/allure-helper";
 
 import type { ApplicationOptions } from "@e2e/page/index";
 import type { PartialFeatures } from "@shared/feature-flags";
+import type { TestMetaOptions } from "@e2e/models/testOptions";
 
-/** Must stay in sync with `postOnboarding.actionsToComplete` in userdata/post-onboarding-hub-flow.json. */
 export const MOCK_ACTIONS = [
   "assetsTransferMock",
   "syncAccountsMock",
@@ -18,14 +18,29 @@ export const POST_ONBOARDING_FLAGS: PartialFeatures = {
   llmLedgerSyncEntryPoints: { enabled: false },
 };
 
-export const POST_ONBOARDING_USERDATA = "post-onboarding-hub-flow";
+const POST_ONBOARDING_IN_PROGRESS_ON_STAX = {
+  appState: {
+    postOnboarding: {
+      deviceModelId: "stax",
+      walletEntryPointDismissed: false,
+      walletEntryPointEligibleForPortfolio: true,
+      entryPointFirstDisplayedDate: null,
+      actionsToComplete: [...MOCK_ACTIONS],
+      actionsCompleted: Object.fromEntries(MOCK_ACTIONS.map(action => [action, false])),
+      lastActionCompleted: null,
+      postOnboardingInProgress: true,
+      onboardingDate: null,
+    },
+  },
+  settings: { hasBeenRedirectedToPostOnboarding: true, preferredDeviceModel: "stax" },
+};
 
 // i18n `postOnboarding.drawer.actionCompletedLabel`
 export const ACTION_COMPLETED_LABEL = "Complete";
 
 async function initApp(options: ApplicationOptions = {}) {
   await app.init({
-    userdata: options.userdata ?? POST_ONBOARDING_USERDATA,
+    ...POST_ONBOARDING_IN_PROGRESS_ON_STAX,
     featureFlags: { ...POST_ONBOARDING_FLAGS, ...options.featureFlags },
   });
   await app.mainNavigation.waitForWallet40Ready();
@@ -35,7 +50,8 @@ async function initApp(options: ApplicationOptions = {}) {
  * B2CQA-6545. Mock post-onboarding hub flow — no Speculos; each step completes via
  * PostOnboardingMockActionScreen.
  */
-export function runPostOnboardingHubFlowTest(tmsLinks: string[], tags: string[]) {
+export function runPostOnboardingHubFlowTest(options: TestMetaOptions) {
+  const { tmsLinks, tags } = options;
   describe("Post-onboarding hub", () => {
     beforeAll(async () => {
       await initApp();
@@ -53,7 +69,10 @@ export function runPostOnboardingHubFlowTest(tmsLinks: string[], tags: string[])
         await app.postOnboardingHub.expectActionPending(actionId);
         await app.postOnboardingHub.tapAction(actionId);
         await app.postOnboardingHub.completeMockActionAndReturnToHub();
-        await app.postOnboardingHub.expectActionCompleted(actionId, ACTION_COMPLETED_LABEL);
+        await app.postOnboardingHub.expectActionCompleted({
+          actionId,
+          completedLabel: ACTION_COMPLETED_LABEL,
+        });
       }
 
       await app.postOnboardingHub.expectAllActionsCompleted();

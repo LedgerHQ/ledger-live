@@ -8,6 +8,7 @@ import {
 } from "@ledgerhq/live-e2e-shared/swapDeeplinkFixtures";
 import { swapSetup } from "@e2e/bridge/server";
 import { setTeamOwner } from "@e2e/helpers/allure/allure-helper";
+import { liveDataOnEachApp } from "@e2e/utils/seedAccounts";
 
 // Fresh session: send defaults to BTC; receive has no default ("Choose asset").
 const DEFAULT_FROM = "BTC";
@@ -37,7 +38,7 @@ describe("Swap - deeplinks", () => {
 
   beforeAll(async () => {
     await app.init({
-      userdata: "swap-deeplinks",
+      cliCommandsOnApp: liveDataOnEachApp([btcAccount, ethAccount, Account.ETH_1]),
       featureFlags: {
         ptxSwapLiveAppMobile: {
           enabled: true,
@@ -121,7 +122,7 @@ describe("Swap - deeplinks", () => {
     await app.swapLiveApp.expectSwapLiveAppForm();
     await app.swapLiveApp.checkAssetFromContains("ETH");
     await app.swapLiveApp.checkAssetToContains("BTC");
-    jestExpect(await app.swapLiveApp.getAmountToSend()).toBe("0.01");
+    await app.swapLiveApp.expectAmountToSend("0.01");
   });
 
   it("Swap deeplink - ETH to BTC with an invalid amountFrom leaves the amount empty", async () => {
@@ -131,7 +132,7 @@ describe("Swap - deeplinks", () => {
     await app.swapLiveApp.expectSwapLiveAppForm();
     await app.swapLiveApp.checkAssetFromContains("ETH");
     await app.swapLiveApp.checkAssetToContains("BTC");
-    jestExpect(await app.swapLiveApp.getAmountToSend()).toMatch(/^(0\.?0*|)$/);
+    await app.swapLiveApp.expectAmountToSend(/^(0\.?0*|)$/);
   });
 
   // ─── With accountIds — no drawer expected ────────────────────────────
@@ -144,7 +145,7 @@ describe("Swap - deeplinks", () => {
     await app.swapLiveApp.expectSwapLiveAppForm();
     await app.swapLiveApp.checkAssetFromMatchesAccount(usdtAccount);
     await app.swapLiveApp.checkAssetToMatchesAccount(btcAccount);
-    jestExpect(await app.swapLiveApp.getAmountToSend()).toBe("20");
+    await app.swapLiveApp.expectAmountToSend("20");
   });
 
   it("Swap deeplink - accountIds only resolve without token params, no drawer", async () => {

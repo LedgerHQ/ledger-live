@@ -9,7 +9,7 @@ import { ScreenName } from "~/const";
 import { getStackNavigatorConfig, bridgeSuspenseScreenLayout } from "~/navigation/navigatorConfig";
 import ConnectDevice from "~/screens/ConnectDevice";
 import SelectDevice from "~/screens/SelectDevice";
-import StakingAmount from "../shared/02-SelectAmount";
+import StakingAmount from "./03-Amount";
 import StakingStarted from "./01-Started";
 import SelectValidator from "./SelectValidator";
 import StakingSummary from "./02-Summary";

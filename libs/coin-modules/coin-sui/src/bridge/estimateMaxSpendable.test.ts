@@ -1,8 +1,10 @@
 import BigNumber from "bignumber.js";
+import { SuiInvalidConfigError } from "../errors";
 import { SuiAccount, Transaction } from "../types";
 import { createFixtureAccount, createFixtureTransaction } from "../types/bridge.fixture";
-import coinConfig from "../config";
-import { estimateMaxSpendable } from "./estimateMaxSpendable";
+import { makeSuiContext } from "../test/context";
+import { makeEstimateMaxSpendable } from "./estimateMaxSpendable";
+import { makeGetFeesForTransaction } from "./getFeesForTransaction";
 
 const mockEstimateFees = jest.fn();
 jest.mock("../logic", () => ({
@@ -10,7 +12,10 @@ jest.mock("../logic", () => ({
 }));
 
 describe("estimateMaxSpendable", () => {
-  beforeEach(() => coinConfig.setCoinConfig(() => ({}) as never));
+  const estimateMaxSpendable = makeEstimateMaxSpendable(
+    makeGetFeesForTransaction(makeSuiContext()),
+  );
+
   it("should return the correct spendable amount when fees are deducted", async () => {
     // GIVEN
     const balance = new BigNumber(100);
@@ -60,5 +65,33 @@ describe("estimateMaxSpendable", () => {
     // THEN
     // After deducting fees (0.1) + gas reserve (0.1) = 0.6 SUI, which is < 1 SUI minimum
     expect(result).toEqual(new BigNumber(0));
+  });
+
+  it("returns zero when the gas budget exceeds the spendable balance", async () => {
+    const account: SuiAccount = createFixtureAccount({ spendableBalance: new BigNumber(10) });
+    mockEstimateFees.mockResolvedValue({ fees: new BigNumber(5), gasBudget: new BigNumber(20) });
+
+    const result = await estimateMaxSpendable({ account, transaction: createFixtureTransaction() });
+
+    expect(result).toEqual(new BigNumber(0));
+  });
+
+  it("returns zero when the fee estimation fails", async () => {
+    const account: SuiAccount = createFixtureAccount();
+    mockEstimateFees.mockRejectedValue(new Error("rpc"));
+
+    const result = await estimateMaxSpendable({ account, transaction: createFixtureTransaction() });
+
+    expect(result).toEqual(new BigNumber(0));
+  });
+
+  it("rejects with the config error rather than answering zero", async () => {
+    const account: SuiAccount = createFixtureAccount();
+    const error = new SuiInvalidConfigError("sui: coin config node.retries must be at most 10");
+    mockEstimateFees.mockRejectedValue(error);
+
+    await expect(
+      estimateMaxSpendable({ account, transaction: createFixtureTransaction() }),
+    ).rejects.toBe(error);
   });
 });

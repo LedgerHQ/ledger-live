@@ -8,12 +8,13 @@ import BigNumber from "bignumber.js";
 import { firstValueFrom, toArray } from "rxjs";
 import { AccountAddress } from "@ledgerhq/concordium-core";
 import {
+  VALID_ADDRESS,
   createFixtureAccount,
+  createFixtureConfig,
+  createFixtureContext,
+  createFixtureOperation,
   createFixtureTokenAccount,
   createFixtureTransaction,
-  createFixtureOperation,
-  setupTestnetCoinConfig,
-  VALID_ADDRESS,
 } from "../test/fixtures";
 import { buildSignOperation } from "./signOperation";
 import { createFixtureSigner, createFixtureSignerContext } from "./bridge.fixture";
@@ -53,26 +54,51 @@ jest.mock("../logic", () => {
 });
 
 jest.mock("./getTransactionStatus", () => ({
-  getTransactionStatus: jest.fn().mockResolvedValue({
-    errors: {},
-    warnings: {},
-    estimatedFees: new BigNumber(1000),
-    amount: new BigNumber(5000000),
-    totalSpent: new BigNumber(5001000),
-  }),
+  buildGetTransactionStatus: jest.fn(() => jest.fn()),
 }));
+
+const context = createFixtureContext();
 
 const sign = async (
   transaction: ReturnType<typeof createFixtureTransaction>,
   account: ReturnType<typeof createFixtureAccount> = createFixtureAccount(),
 ) => {
   const mockSigner = createFixtureSigner();
-  const signOperation = buildSignOperation(createFixtureSignerContext(mockSigner));
+  const signOperation = buildSignOperation(createFixtureSignerContext(mockSigner), context);
   const events = await firstValueFrom(
     signOperation({ account, deviceId: "device-1", transaction }).pipe(toArray()),
   );
   return { mockSigner, events };
 };
+
+describe("signOperation context", () => {
+  it("reads the sequence and the fee against the config of the account's currency", async () => {
+    const { getNextValidSequence, estimateFees } = jest.requireMock("../logic");
+    getNextValidSequence.mockClear();
+    estimateFees.mockClear();
+    const config = jest.fn(async (currencyId?: string) =>
+      createFixtureConfig({ proxyUrl: `https://${currencyId ?? "default"}.test` }),
+    );
+    const signOperation = buildSignOperation(createFixtureSignerContext(createFixtureSigner()), {
+      ...context,
+      config,
+    });
+
+    await firstValueFrom(
+      signOperation({
+        account: createFixtureAccount(),
+        deviceId: "device-1",
+        transaction: createFixtureTransaction({ fee: new BigNumber(1000) }),
+      }).pipe(toArray()),
+    );
+
+    for (const [lowerContext] of [getNextValidSequence.mock.calls[0], estimateFees.mock.calls[0]]) {
+      await expect(lowerContext.config()).resolves.toMatchObject({
+        proxyUrl: "https://concordium_testnet.test",
+      });
+    }
+  });
+});
 
 /** A parent carrying its PLT sub-account, which is what marks a transfer as a token send. */
 const withTokenSubAccount = () => {
@@ -84,7 +110,6 @@ const withTokenSubAccount = () => {
 describe("signOperation", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    setupTestnetCoinConfig();
   });
 
   describe("buildSignOperation", () => {
@@ -92,7 +117,7 @@ describe("signOperation", () => {
       // GIVEN
       const mockSigner = createFixtureSigner();
       const signerContext = createFixtureSignerContext(mockSigner);
-      const signOperation = buildSignOperation(signerContext);
+      const signOperation = buildSignOperation(signerContext, context);
       const account = createFixtureAccount();
       const transaction = createFixtureTransaction();
 
@@ -115,7 +140,7 @@ describe("signOperation", () => {
       // GIVEN
       const mockSigner = createFixtureSigner();
       const signerContext = createFixtureSignerContext(mockSigner);
-      const signOperation = buildSignOperation(signerContext);
+      const signOperation = buildSignOperation(signerContext, context);
       const account = createFixtureAccount();
       const transaction = createFixtureTransaction({ fee: undefined });
 
@@ -134,7 +159,7 @@ describe("signOperation", () => {
       // GIVEN
       const mockSigner = createFixtureSigner();
       const signerContext = createFixtureSignerContext(mockSigner);
-      const signOperation = buildSignOperation(signerContext);
+      const signOperation = buildSignOperation(signerContext, context);
       const derivationPath = "44'/1'/0'/0'/0'/5'";
       const account = createFixtureAccount({ freshAddressPath: derivationPath });
       const transaction = createFixtureTransaction();
@@ -155,7 +180,7 @@ describe("signOperation", () => {
       // GIVEN
       const mockSigner = createFixtureSigner();
       const signerContext = createFixtureSignerContext(mockSigner);
-      const signOperation = buildSignOperation(signerContext);
+      const signOperation = buildSignOperation(signerContext, context);
       const derivationPath = "44'/1'/0'/0'/0'/0'";
       const account = createFixtureAccount({ freshAddressPath: derivationPath });
       const transaction = createFixtureTransaction();
@@ -186,7 +211,7 @@ describe("signOperation", () => {
       // GIVEN
       const mockSigner = createFixtureSigner();
       const signerContext = createFixtureSignerContext(mockSigner);
-      const signOperation = buildSignOperation(signerContext);
+      const signOperation = buildSignOperation(signerContext, context);
       const account = createFixtureAccount();
       const transaction = createFixtureTransaction();
 
@@ -215,7 +240,7 @@ describe("signOperation", () => {
       // GIVEN
       const mockSigner = createFixtureSigner();
       const signerContext = createFixtureSignerContext(mockSigner);
-      const signOperation = buildSignOperation(signerContext);
+      const signOperation = buildSignOperation(signerContext, context);
       const account = createFixtureAccount();
       const transaction = createFixtureTransaction();
 
@@ -238,9 +263,9 @@ describe("signOperation", () => {
     // recipient cache expires well within the time it takes to plug in and
     // unlock a device, so it would usually be a live request.
     it("does not fetch a transaction status while signing", async () => {
-      const { getTransactionStatus } = jest.requireMock("./getTransactionStatus");
+      const { buildGetTransactionStatus } = jest.requireMock("./getTransactionStatus");
       const mockSigner = createFixtureSigner();
-      const signOperation = buildSignOperation(createFixtureSignerContext(mockSigner));
+      const signOperation = buildSignOperation(createFixtureSignerContext(mockSigner), context);
 
       await firstValueFrom(
         signOperation({
@@ -250,14 +275,14 @@ describe("signOperation", () => {
         }).pipe(toArray()),
       );
 
-      expect(getTransactionStatus).not.toHaveBeenCalled();
+      expect(buildGetTransactionStatus).not.toHaveBeenCalled();
     });
 
     it("should set operation fee from estimation", async () => {
       // GIVEN
       const mockSigner = createFixtureSigner();
       const signerContext = createFixtureSignerContext(mockSigner);
-      const signOperation = buildSignOperation(signerContext);
+      const signOperation = buildSignOperation(signerContext, context);
       const account = createFixtureAccount();
       const transaction = createFixtureTransaction();
 
@@ -278,7 +303,7 @@ describe("signOperation", () => {
       // GIVEN
       const mockSigner = createFixtureSigner();
       const signerContext = createFixtureSignerContext(mockSigner);
-      const signOperation = buildSignOperation(signerContext);
+      const signOperation = buildSignOperation(signerContext, context);
       const account = createFixtureAccount({
         pendingOperations: [
           createFixtureOperation({ transactionSequenceNumber: new BigNumber(10) }),
@@ -306,7 +331,7 @@ describe("signOperation", () => {
       // GIVEN
       const mockSigner = createFixtureSigner();
       const signerContext = createFixtureSignerContext(mockSigner);
-      const signOperation = buildSignOperation(signerContext);
+      const signOperation = buildSignOperation(signerContext, context);
       const account = createFixtureAccount({
         pendingOperations: [],
         operations: [createFixtureOperation({ transactionSequenceNumber: new BigNumber(7) })],
@@ -332,7 +357,7 @@ describe("signOperation", () => {
       // GIVEN
       const mockSigner = createFixtureSigner();
       const signerContext = createFixtureSignerContext(mockSigner);
-      const signOperation = buildSignOperation(signerContext);
+      const signOperation = buildSignOperation(signerContext, context);
       const account = createFixtureAccount({
         pendingOperations: [],
         operations: [],
@@ -359,7 +384,7 @@ describe("signOperation", () => {
       const mockSigner = createFixtureSigner();
       mockSigner.signTransaction = jest.fn().mockRejectedValue(new Error("User rejected"));
       const signerContext = createFixtureSignerContext(mockSigner);
-      const signOperation = buildSignOperation(signerContext);
+      const signOperation = buildSignOperation(signerContext, context);
       const account = createFixtureAccount();
       const transaction = createFixtureTransaction();
 
@@ -379,7 +404,7 @@ describe("signOperation", () => {
       const { craftTransaction } = jest.requireMock("../logic");
       const mockSigner = createFixtureSigner();
       const signerContext = createFixtureSignerContext(mockSigner);
-      const signOperation = buildSignOperation(signerContext);
+      const signOperation = buildSignOperation(signerContext, context);
       const account = createFixtureAccount();
       const transaction = createFixtureTransaction({
         amount: new BigNumber(1000000),
@@ -415,7 +440,7 @@ describe("signOperation", () => {
       const { combine } = jest.requireMock("../logic");
       const mockSigner = createFixtureSigner();
       const signerContext = createFixtureSignerContext(mockSigner);
-      const signOperation = buildSignOperation(signerContext);
+      const signOperation = buildSignOperation(signerContext, context);
       const account = createFixtureAccount();
       const transaction = createFixtureTransaction();
 
@@ -439,7 +464,7 @@ describe("signOperation", () => {
       const { craftTransaction } = jest.requireMock("../logic");
       const mockSigner = createFixtureSigner();
       const signerContext = createFixtureSignerContext(mockSigner);
-      const signOperation = buildSignOperation(signerContext);
+      const signOperation = buildSignOperation(signerContext, context);
       const account = createFixtureAccount();
       const transaction = createFixtureTransaction({ memo: "test memo" });
 
@@ -464,7 +489,7 @@ describe("signOperation", () => {
       // GIVEN
       const mockSigner = createFixtureSigner();
       const signerContext = createFixtureSignerContext(mockSigner);
-      const signOperation = buildSignOperation(signerContext);
+      const signOperation = buildSignOperation(signerContext, context);
       const account = createFixtureAccount();
       const transaction = createFixtureTransaction();
       const beforeTime = new Date();
@@ -489,7 +514,7 @@ describe("signOperation", () => {
       // GIVEN
       const mockSigner = createFixtureSigner();
       const signerContext = createFixtureSignerContext(mockSigner);
-      const signOperation = buildSignOperation(signerContext);
+      const signOperation = buildSignOperation(signerContext, context);
       const account = createFixtureAccount({ id: "concordium:test-account" });
       const transaction = createFixtureTransaction();
 

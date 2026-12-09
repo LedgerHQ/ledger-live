@@ -55,7 +55,6 @@ const render = (
         state: current,
         actions: currentActions,
         approvedFee,
-        locale: "en",
       }),
     { initialProps: { state, actions } },
   );
@@ -105,17 +104,5 @@ describe("useSponsoredRentPayment", () => {
 
     expect(actions.startRentPayment).toHaveBeenCalledTimes(1);
     expect(actions.startRentPayment).toHaveBeenCalledWith("sig", "txA");
-  });
-
-  it("formats the rent in its fee asset", () => {
-    const { result } = render(SIGNING_STATE, makeActions());
-
-    expect(result.current.feeAmountLabel).toMatch(/3\.2.*USDT/);
-  });
-
-  it("has no fee label before a rent is crafted", () => {
-    const { result } = render(IDLE_STATE, makeActions());
-
-    expect(result.current.feeAmountLabel).toBeNull();
   });
 });

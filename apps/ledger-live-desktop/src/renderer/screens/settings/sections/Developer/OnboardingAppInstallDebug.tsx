@@ -144,7 +144,9 @@ const OnboardingAppInstallDebugScreen = () => {
   );
 };
 
-const StyledOnboardingAppInstallDebugScreen = withV3StyleProvider(OnboardingAppInstallDebugScreen);
+export const StyledOnboardingAppInstallDebugScreen = withV3StyleProvider(
+  OnboardingAppInstallDebugScreen,
+);
 
 const OnboardingAppInstallDebugButton = () => {
   const { t } = useTranslation();

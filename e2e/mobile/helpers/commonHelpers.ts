@@ -7,11 +7,11 @@ import { Device } from "@ledgerhq/live-e2e-shared/enum/Device";
 import { isCurrencyUnsupportedOnLNS } from "@ledgerhq/live-e2e-shared/nanoSSupport";
 import { readFile } from "fs/promises";
 import { NANO_APP_CATALOG_PATH } from "@e2e/utils/constants";
-import { isPaytabSpec, paytabCardSession } from "@e2e/utils/paytab";
+import { INTERVAL } from "@e2e/utils/timeouts";
+import { isNewReceiveFlowPreset } from "@e2e/utils/featureFlagUtils";
 import { sanitizeError } from "@ledgerhq/live-e2e-shared/index";
 import { ledgerSyncEnvironment } from "@ledgerhq/live-e2e-shared/ledgerSync/environment";
 import { FAKE_TRONIFY_PORT } from "@ledgerhq/live-e2e-shared/tronify/constants";
-import { CARD_SESSION_BOOTSTRAP_ENV } from "@ledgerhq/baanx-test-client";
 
 const BASE_DEEPLINK = "ledgerlive://";
 
@@ -45,6 +45,14 @@ export const describeIfNanoS = (...args: Parameters<typeof describe>) =>
     ? describe(...args)
     : describe.skip("[LNS only] " + args[0], args[1]);
 
+type DescribeFn = (...args: Parameters<typeof describe>) => void;
+
+/** Skips `describeFn` when the run uses the new receive flow: QA covers the cases that need the legacy screens. */
+export const legacyReceiveDescribe = (describeFn: DescribeFn = describe): DescribeFn =>
+  isNewReceiveFlowPreset()
+    ? (...args) => describe.skip("[legacy receive only] " + args[0], args[1])
+    : describeFn;
+
 /** `describeIfNotNanoS` when one of the currencies is not supported on LNS, `describe` otherwise. */
 export const describeIfNanoSSupports = (...currencyIds: string[]) =>
   currencyIds.some(currencyId => isCurrencyUnsupportedOnLNS(currencyId))
@@ -57,6 +65,11 @@ export function isAndroid(): boolean {
 
 export function isIos(): boolean {
   return device.getPlatform() === "ios";
+}
+
+/** With iOS synchronization off, a tap during a screen or sheet transition is lost or half handled. */
+export async function waitForIosTransitionEnd() {
+  if (isIos()) await delay(INTERVAL.long);
 }
 
 export function isSpeculosRemote(): boolean {
@@ -118,10 +131,6 @@ function createDetoxURLBlacklistRegex(): string {
 export const isAppBroadcastDisabled = () => Boolean(getEnv("DISABLE_TRANSACTION_BROADCAST"));
 
 export async function launchApp(customConfig: Detox.DeviceLaunchAppConfig = {}) {
-  const cardSession = isPaytabSpec()
-    ? { [CARD_SESSION_BOOTSTRAP_ENV]: await paytabCardSession() }
-    : {};
-
   const port = await findFreePort();
   await closeBridge();
   const wsToken = initBridge(port);
@@ -135,7 +144,6 @@ export async function launchApp(customConfig: Detox.DeviceLaunchAppConfig = {}) 
       disable_broadcast: isAppBroadcastDisabled() && !broadcastsReachOnlyFakeNodes ? 1 : 0,
       ledger_sync_environment: ledgerSyncEnvironment,
       IS_TEST: true,
-      ...cardSession,
       ...extraLaunchArgs,
     },
     languageAndLocale: {
@@ -219,7 +227,13 @@ export const normalizeText = (text: string) =>
     .replace(/\u202F/g, " ")
     .trim();
 
-export const parseTickerAmount = (text: string, ticker: string) => {
+type TickerAmountOptions = {
+  text: string;
+  ticker: string;
+};
+
+export const parseTickerAmount = (options: TickerAmountOptions) => {
+  const { text, ticker } = options;
   const normalized = normalizeText(text).replace(/,/g, "");
   const tickerAmountRegex = new RegExp(String.raw`(-?\d+(?:\.\d+)?)\s*${escapeRegExp(ticker)}`);
   const match = tickerAmountRegex.exec(normalized);

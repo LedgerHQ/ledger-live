@@ -1,5 +1,61 @@
 # @features/platform-content-ab-tests
 
+## 0.2.8
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @features/platform-feature-flags-firebase@0.1.8
+
+## 0.2.8-next.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @features/platform-feature-flags-firebase@0.1.8-next.0
+
+## 0.2.7
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @features/platform-feature-flags-firebase@0.1.7
+
+## 0.2.7-next.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @features/platform-feature-flags-firebase@0.1.7-next.0
+
+## 0.2.6
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @features/platform-feature-flags-firebase@0.1.6
+
+## 0.2.6-next.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @features/platform-feature-flags-firebase@0.1.6-next.0
+
+## 0.2.5
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @features/platform-feature-flags-firebase@0.1.5
+
+## 0.2.5-next.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @features/platform-feature-flags-firebase@0.1.5-next.0
+
 ## 0.2.4
 
 ### Patch Changes

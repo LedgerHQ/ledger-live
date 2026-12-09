@@ -33,11 +33,21 @@ export const STANDALONE_SKILL_NAME = "wallet-cli-usage";
 export const MONOREPO_RUN_INSTRUCTION =
   "Run from repo root: `pnpm --silent wallet-cli start <command> [flags]`";
 
+function installLine(packageSpec) {
+  return (
+    `If \`wallet-cli\` is missing, ask the human before you install it globally with their ` +
+    `preferred package manager — \`npm i -g ${packageSpec}\`, ` +
+    `\`pnpm add -g ${packageSpec}\`, \`yarn global add ${packageSpec}\`, or ` +
+    `\`bun add -g ${packageSpec}\`. Run: \`wallet-cli [flags]\`.`
+  );
+}
+
+const EMBEDDED_ONLY_REFERENCE_ROUTE =
+  " If you read this skill through `skill retrieve` rather than from disk, load a reference " +
+  "with `wallet-cli skill retrieve wallet-cli-usage --file references/<name>.md`.";
+
 /** What MONOREPO_RUN_INSTRUCTION becomes for a globally-installed binary. */
-export const STANDALONE_INSTALL_LINE =
-  "Install globally with a user-preferred package manager — `npm i -g @ledgerhq/wallet-cli`, " +
-  "`pnpm add -g @ledgerhq/wallet-cli`, `yarn global add @ledgerhq/wallet-cli`, or " +
-  "`bun add -g @ledgerhq/wallet-cli`. Run: `wallet-cli [flags]`.";
+export const STANDALONE_INSTALL_LINE = installLine("@ledgerhq/wallet-cli");
 
 /** Command prefix that only works from a monorepo checkout. */
 const MONOREPO_COMMAND_PREFIX = "pnpm --silent wallet-cli start";
@@ -216,9 +226,12 @@ export function assertSkillVersion(version) {
 }
 
 /**
- * Pin a published SKILL.md to the wallet-cli release it documents, so an agent on an
- * older binary updates it instead of trying flags it rejects. The embedded copy needs no
- * stamp: it always ships with its own binary.
+ * Pin a published SKILL.md to the wallet-cli release it documents: the install commands name
+ * that version, an agent on an older binary has the human update it instead of trying flags it
+ * rejects, and one on a newer binary checks commands against `--help`. It never hands over to
+ * the skill embedded in the binary, nor loads references through it: directory policies forbid
+ * pulling instructions at runtime.
+ * The embedded copy needs no stamp: it always ships with its own binary.
  *
  * @param {string} standaloneSkillMd Output of rewriteSkillMd.
  * @param {string} version
@@ -231,13 +244,15 @@ export function stampSkillVersion(standaloneSkillMd, version) {
   }
   const versionLine =
     `This copy documents wallet-cli ${version}. Before your first command, run ` +
-    "`wallet-cli --version`: if it prints an older version, tell the human to update " +
-    "wallet-cli with the install command above, and until they do, check each command " +
-    "against its `--help`.";
-  return standaloneSkillMd.replace(
-    STANDALONE_INSTALL_LINE,
-    () => `${STANDALONE_INSTALL_LINE}\n\n${versionLine}`,
-  );
+    "`wallet-cli --version`. If it prints an older version, tell the human to update " +
+    "wallet-cli with the install command above. If it prints any other version, check each " +
+    "command against its `--help`, which wins over this copy.";
+  return standaloneSkillMd
+    .replace(EMBEDDED_ONLY_REFERENCE_ROUTE, "")
+    .replace(
+      STANDALONE_INSTALL_LINE,
+      () => `${installLine(`@ledgerhq/wallet-cli@${version}`)}\n\n${versionLine}`,
+    );
 }
 
 /**

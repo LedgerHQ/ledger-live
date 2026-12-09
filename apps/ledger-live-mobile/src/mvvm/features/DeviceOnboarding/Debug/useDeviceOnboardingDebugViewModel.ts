@@ -1,26 +1,30 @@
 import { useState } from "react";
 import { useNavigation } from "@react-navigation/native";
 import { DeviceModelId } from "@ledgerhq/types-devices";
-import type {
-  ChecksScreenProps,
-  ChecksScreenState,
-  GenuineErrorKind,
-} from "LLM/features/DeviceOnboarding/types";
+import type { ChecksScreenProps } from "LLM/features/DeviceOnboarding/screens/Checks";
+import type { ChecksScreenState, GenuineErrorKind } from "@features/flow-device-onboarding";
 
-const screenPreviews = new Set<string>(["offer", "unseededIntro", "recoverCopy1", "recoverCopy2"]);
+const screenPreviews = new Set<string>([
+  "offer",
+  "unseededIntro",
+  "unseededOutro",
+  "recoverCopy1",
+  "recoverCopy2",
+]);
 const errorPreviews = new Set<string>(["declined", "notGenuine", "provider", "network", "unknown"]);
 
 export type DeviceOnboardingPreview =
   | ChecksScreenState
   | "offer"
   | "unseededIntro"
+  | "unseededOutro"
   | "recoverCopy1"
   | "recoverCopy2"
   | GenuineErrorKind;
 
 function isScreenPreview(
   preview: DeviceOnboardingPreview,
-): preview is "offer" | "unseededIntro" | "recoverCopy1" | "recoverCopy2" {
+): preview is "offer" | "unseededIntro" | "unseededOutro" | "recoverCopy1" | "recoverCopy2" {
   return screenPreviews.has(preview);
 }
 

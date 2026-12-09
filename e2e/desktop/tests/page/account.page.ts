@@ -5,6 +5,7 @@ import { AppPage } from "tests/page/abstractClasses";
 import { AccountDetailPage, type EarnOptions } from "tests/page/accountDetail.page";
 import { AccountType } from "@ledgerhq/live-e2e-shared/enum/Account";
 import type { Currency } from "@ledgerhq/live-e2e-shared/enum/Currency";
+import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 import { isAccountDetailEnabled } from "tests/utils/featureFlagUtils";
 import { escapeRegExp } from "tests/utils/regExpUtils";
 
@@ -18,6 +19,7 @@ export class AccountPage extends AppPage {
   private stakeButton = this.page.getByTestId("stake-button");
   private receiveButton = this.page.getByRole("button", { name: "Receive", exact: true });
   private activatePrivateBalanceButton = this.page.getByTestId("show-private-balance-button");
+  private readonly privateBalanceUpToDateButton = this.page.getByTestId("up-to-date-button");
   private sendButton = this.page.getByRole("button", { name: "Send" });
   private buyButton = this.page.getByRole("button", { name: "Buy" });
   private accountName = this.page.locator("#account-header-name");
@@ -63,9 +65,12 @@ export class AccountPage extends AppPage {
 
   @step("Click `Show balance` button")
   async clickShowBalance() {
-    if (await this.activatePrivateBalanceButton.isVisible()) {
-      await this.activatePrivateBalanceButton.click();
-    }
+    await this.activatePrivateBalanceButton.click();
+  }
+
+  @step("Wait for the private balance sync to complete")
+  async waitForPrivateBalanceUpToDate(timeout: number = TIMEOUT.xxxxlarge) {
+    await expect(this.privateBalanceUpToDateButton).toBeVisible({ timeout });
   }
 
   @step("Click on add token button")
@@ -257,8 +262,9 @@ export class AccountPage extends AppPage {
     const operationCount = await this.operationRows.count();
     if (await this.showMoreButton.isVisible()) {
       await this.showMoreButton.click();
-      const operationCountAfterClick = await this.operationRows.count();
-      expect(operationCountAfterClick).toBeGreaterThan(operationCount);
+      await this.softExpect(async soft => {
+        await soft.poll(() => this.operationRows.count()).toBeGreaterThan(operationCount);
+      });
     }
   }
 
@@ -272,7 +278,9 @@ export class AccountPage extends AppPage {
     await this.advancedButton.click();
     const advancedLogsText = await this.accountAdvancedLogs.innerText();
     const advancedLogsJson = advancedLogsText ? JSON.parse(advancedLogsText) : null;
-    expect(advancedLogsJson).toHaveProperty("index", indexNumber);
+    await this.softExpect(soft => {
+      soft(advancedLogsJson).toHaveProperty("index", indexNumber);
+    });
     await this.closeModal.click();
   }
 

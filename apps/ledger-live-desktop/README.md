@@ -34,12 +34,7 @@ mise install
 pnpm install
 ```
 
-USB/HID native dependencies for Linux:
-
-```bash
-sudo apt-get update
-sudo apt-get install libudev-dev libusb-1.0-0-dev
-```
+On Linux, install the Ledger [udev rules](https://github.com/LedgerHQ/udev-rules) so your user can open the device. No system USB library is needed.
 
 ## Development
 
@@ -67,6 +62,8 @@ pnpm desktop lint                                        # lint check
 pnpm desktop lint:guardrails                             # security focused lint check
 pnpm desktop typecheck                                   # typecheck
 ```
+
+The coin-family lint baseline and its accepted exceptions are in [docs/lint.md](docs/lint.md). The Zcash native host (Electron main, preload and renderer IPC client) is an accepted exception, listed in [coin-families-exceptions.json](coin-families-exceptions.json).
 
 ### E2E Testing
 

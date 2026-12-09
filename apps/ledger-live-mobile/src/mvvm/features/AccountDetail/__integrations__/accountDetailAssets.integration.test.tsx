@@ -5,6 +5,7 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { genAccount, genTokenAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { maticEth, usdcToken } from "@ledgerhq/live-common/modularDrawer/__mocks__/currencies.mock";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
 import type { Account, TokenAccount } from "@ledgerhq/types-live";
 import { render, screen, within, withFlagOverrides } from "@tests/test-renderer";
 import type { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
@@ -12,6 +13,12 @@ import { BASE_NAVIGATOR_ID, NavigatorName, ScreenName } from "~/const";
 import type { State } from "~/reducers/types";
 import AccountScreen from "../AccountScreen";
 import { ACCOUNT_DETAIL_TEST_IDS } from "../testIds";
+import {
+  XRP_ACCOUNT,
+  XRP_IOU_TOKEN_ACCOUNT,
+  XRP_MPT_TOKEN_ACCOUNT,
+  makeFrozenTokenAccount,
+} from "~/families/xrp/__mocks__/account.mock";
 
 function withBalance<T extends Account | TokenAccount>(account: T, balance: string): T {
   return { ...account, balance: new BigNumber(balance), spendableBalance: new BigNumber(balance) };
@@ -47,6 +54,22 @@ const stellarAccount = withBalance(
   }),
   "5000000",
 );
+
+const xrpAccount = withBalance(
+  genAccount("account-detail-assets-xrp", {
+    currency: getCryptoCurrencyById("ripple_testnet"),
+    operationsSize: 2,
+  }),
+  "5000000",
+);
+
+const xrpWithFrozenIou: Account = {
+  ...withBalance(XRP_ACCOUNT, "5000000"),
+  subAccounts: [
+    withBalance(makeFrozenTokenAccount(XRP_IOU_TOKEN_ACCOUNT), "5"),
+    withBalance(XRP_MPT_TOKEN_ACCOUNT, "3"),
+  ],
+};
 
 const Stack = createNativeStackNavigator<BaseNavigatorStackParamList, typeof BASE_NAVIGATOR_ID>();
 
@@ -84,16 +107,45 @@ function renderAccount(
           ...withFlag,
           accounts: {
             ...withFlag.accounts,
-            active: [ethAccount, emptyBtcAccount, algorandAccount, stellarAccount],
+            active: [
+              ethAccount,
+              emptyBtcAccount,
+              algorandAccount,
+              stellarAccount,
+              xrpAccount,
+              xrpWithFrozenIou,
+            ],
           },
-          settings: { ...withFlag.settings, blacklistedTokenIds, hideEmptyTokenAccounts },
+          settings: { ...withFlag.settings },
+          settingsAssetManagement: {
+            ...state.settingsAssetManagement,
+            blacklistedTokenIds: blacklistedTokenIds,
+            hideEmptyTokenAccounts: hideEmptyTokenAccounts,
+          },
         };
       },
     },
   );
 }
 
+function enableXrpTokenStandards(enabledTokenStandards: string[]) {
+  LiveConfig.setProvider({
+    getValueByKey: (key: string) =>
+      key === "config_currency_ripple_testnet" ? { enabledTokenStandards } : undefined,
+  });
+}
+
 describe("AccountDetail assets", () => {
+  let savedProvider: typeof LiveConfig.instance.provider;
+
+  beforeEach(() => {
+    savedProvider = LiveConfig.instance.provider;
+  });
+
+  afterEach(() => {
+    LiveConfig.instance.provider = savedProvider;
+  });
+
   it("lists the coin and its tokens with their balances", async () => {
     renderAccount(ethAccount);
 
@@ -159,11 +211,50 @@ describe("AccountDetail assets", () => {
     expect(within(section).getByText("Add")).toBeVisible();
   });
 
+  it("offers to add an asset on an XRP account when a token standard is enabled", () => {
+    enableXrpTokenStandards(["iou"]);
+    renderAccount(xrpAccount);
+
+    const section = screen.getByTestId(ACCOUNT_DETAIL_TEST_IDS.assets);
+    expect(within(section).getByTestId(ACCOUNT_DETAIL_TEST_IDS.addAsset)).toBeVisible();
+  });
+
+  it("does not offer to add an asset on an XRP account when every token standard is off", () => {
+    enableXrpTokenStandards([]);
+    renderAccount(xrpAccount);
+
+    const section = screen.getByTestId(ACCOUNT_DETAIL_TEST_IDS.assets);
+    expect(within(section).queryByTestId(ACCOUNT_DETAIL_TEST_IDS.addAsset)).toBeNull();
+  });
+
   it("does not offer to add an asset where nothing needs to be added, even with tokens", () => {
     renderAccount(ethAccount);
 
     const section = screen.getByTestId(ACCOUNT_DETAIL_TEST_IDS.assets);
     expect(within(section).queryByTestId(ACCOUNT_DETAIL_TEST_IDS.addAsset)).toBeNull();
+  });
+
+  it("tags a frozen XRPL token", async () => {
+    enableXrpTokenStandards(["iou", "mpt"]);
+    renderAccount(xrpWithFrozenIou);
+
+    const section = await screen.findByTestId(ACCOUNT_DETAIL_TEST_IDS.assets);
+    expect(
+      within(section).getByTestId(`assetItem-${XRP_IOU_TOKEN_ACCOUNT.token.name}-tag`),
+    ).toHaveTextContent("Frozen");
+  });
+
+  it("leaves an unfrozen XRPL token untagged", async () => {
+    enableXrpTokenStandards(["iou", "mpt"]);
+    renderAccount(xrpWithFrozenIou);
+
+    const section = await screen.findByTestId(ACCOUNT_DETAIL_TEST_IDS.assets);
+    expect(
+      within(section).getByTestId(`assetItem-${XRP_MPT_TOKEN_ACCOUNT.token.name}`),
+    ).toBeVisible();
+    expect(
+      within(section).queryByTestId(`assetItem-${XRP_MPT_TOKEN_ACCOUNT.token.name}-tag`),
+    ).toBeNull();
   });
 
   it("hides the section when the account has no activity", () => {

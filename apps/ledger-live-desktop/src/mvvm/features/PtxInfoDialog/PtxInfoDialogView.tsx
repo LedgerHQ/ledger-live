@@ -22,7 +22,7 @@ const PtxInfoDialogView = ({
               onClick={onLinkPress}
               appearance="accent"
               underline
-              className="pl-4 cursor-pointer"
+              className="ps-4 cursor-pointer"
             >
               {linkText}
             </Link>

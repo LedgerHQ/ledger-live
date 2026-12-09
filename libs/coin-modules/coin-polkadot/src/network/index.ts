@@ -40,6 +40,7 @@ import {
   verifyValidatorAddresses as sidecarVerifyValidatorAddresses,
   getMetadata as sidecarGetMetadata,
   getBlock,
+  getExtrinsic,
   getLastBlock,
 } from "./sidecar";
 
@@ -221,6 +222,7 @@ export default {
   ): Promise<PolkadotAPIBalanceInfo> => sidecardGetBalances(config, address, currencyId),
   getOperations: bisonGetOperations,
   getBlock,
+  getExtrinsic,
   getLastBlock,
   getMinimumBondBalance,
   getRegistry,
@@ -248,7 +250,10 @@ export default {
     config: PolkadotCoinConfig,
     extrinsic: string,
     currencyId?: string,
-  ) => sidecarSubmitExtrinsicDryRun(config, extrinsic, currencyId),
+  ) => {
+    const { registry } = await getRegistry(config, currencyId);
+    return sidecarSubmitExtrinsicDryRun(config, registry, extrinsic, currencyId);
+  },
 };
 
 /**

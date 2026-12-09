@@ -11,12 +11,15 @@ import { handlers as deeplinkHandlers } from "@ledgerhq/live-common/wallet-api/C
 import type { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
 import { WalletAPICustomHandlers } from "@ledgerhq/live-common/wallet-api/types";
 import { useSelector } from "~/context/hooks";
+import { useStakeDepositEstimateHandlers } from "LLM/hooks/useStake/useStakeDepositEstimateHandlers";
+import { flattenAccountsSelector } from "~/reducers/accounts";
 import { useSettings } from "~/hooks";
 import { counterValueCurrencySelector, discreetModeSelector } from "~/reducers/settings";
 import { getCountryLocale } from "~/helpers/getStakeLabelLocaleBased";
 import { WebviewAPI, WebviewState } from "~/components/Web3AppWebview/types";
 import { initialWebviewState } from "~/components/Web3AppWebview/helpers";
 import type { LiveAppModalParams } from "~/reducers/liveAppModal";
+import { useEarnAppLifecycleMonitoring } from "~/analytics/useEarnAppLifecycleMonitoring";
 
 export type ExtraInputs = Record<string, string | undefined> | null;
 
@@ -40,9 +43,12 @@ const useLiveAppModalContentViewModel = (
   const { ticker: currencyTicker } = useSelector(counterValueCurrencySelector);
   const discreet = useSelector(discreetModeSelector);
   const countryLocale = getCountryLocale();
+  const accounts = useSelector(flattenAccountsSelector);
+  const stakeDepositEstimateHandlers = useStakeDepositEstimateHandlers(accounts);
 
   const manifest = useLiveAppManifest(manifestId);
   const { state: remoteLiveAppState } = useRemoteLiveAppContext();
+  useEarnAppLifecycleMonitoring(manifest?.id);
 
   const webviewAPIRef = useRef<WebviewAPI>(null);
   const [webviewState, setWebviewState] = useState<WebviewState>(initialWebviewState);
@@ -115,8 +121,9 @@ const useLiveAppModalContentViewModel = (
           },
         },
       }),
+      ...stakeDepositEstimateHandlers,
     };
-  }, []);
+  }, [stakeDepositEstimateHandlers]);
 
   const inputs = useMemo<Record<string, string | undefined>>(
     () => ({

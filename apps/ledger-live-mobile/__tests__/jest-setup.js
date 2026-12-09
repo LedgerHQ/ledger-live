@@ -48,7 +48,6 @@ import {
 } from "@shared/network-status";
 import mockGorhomBottomSheet from "@gorhom/bottom-sheet/mock";
 import mockAsyncStorage from "@react-native-async-storage/async-storage/jest/async-storage-mock";
-import mockLocalize from "react-native-localize/mock";
 import { EventEmitter } from "events";
 
 function mockBottomSheetFooter({ children }) {
@@ -61,6 +60,10 @@ EventEmitter.defaultMaxListeners = 0;
 // Needed for react-reanimated https://docs.swmansion.com/react-native-reanimated/docs/3.x/guides/testing#timers
 jest.useFakeTimers();
 jest.runAllTimers();
+
+global.requestIdleCallback = callback =>
+  setTimeout(() => callback({ didTimeout: false, timeRemaining: () => 0 }), 0);
+global.cancelIdleCallback = handle => clearTimeout(handle);
 
 beforeAll(() =>
   server.listen({
@@ -266,9 +269,6 @@ jest.mock("@shared/analytics-react", () => {
     TrackScreen: jest.fn(props => actual.TrackScreen(props)),
   };
 });
-
-// Mock of Native Modules
-jest.mock("react-native-localize", () => mockLocalize);
 
 jest.mock("react-redux", () => {
   const actual = jest.requireActual("react-redux");

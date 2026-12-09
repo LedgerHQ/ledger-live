@@ -1,5 +1,6 @@
 import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import { setTeamOwner } from "@e2e/helpers/allure/allure-helper";
+import { liveDataOnEachApp } from "@e2e/utils/seedAccounts";
 
 const testConfig = {
   tmsLinks: [
@@ -21,7 +22,7 @@ setTeamOwner(Team.WALLET_XP);
 describe("Market banner", () => {
   beforeAll(async () => {
     await app.init({
-      userdata: "1AccountBTC1AccountETHReadOnlyFalse",
+      cliCommandsOnApp: liveDataOnEachApp([Account.BTC_NATIVE_SEGWIT_1, Account.ETH_1]),
     });
     await app.mainNavigation.waitForWallet40Ready();
     await app.wallet40Drawers.closeWallet40BlockingDrawersIfVisible();

@@ -14,11 +14,15 @@ import { _setTestSpinner, installOutputCapture } from "./shared/ui";
 import { FakeSpinners } from "./testing/fake-spinner";
 import { resetTestSeams } from "./shared/test-seam";
 import { ETH_ADDR, SOL_ADDR } from "./shared/accountDescriptor/test-fixtures";
-import { NetworkIdSchema } from "./shared/accountDescriptor";
+import {
+  AccountKeySchema,
+  DerivationPathSchema,
+  NetworkIdSchema,
+} from "./shared/accountDescriptor";
 import type { SendIntentSummary } from "./agent-intent/send-intent";
 import type { SwapIntentSummary } from "./agent-intent/swap-intent";
 
-const XPUB = "xpub6BosfCnifzxcA";
+const XPUB = AccountKeySchema.parse("xpub6BosfCnifzxcA");
 
 const spinners = new FakeSpinners();
 beforeAll(() => _setTestSpinner(spinners.create));
@@ -453,7 +457,7 @@ describe("HumanCommandOutput", () => {
       type: "utxo",
       network: NetworkIdSchema.parse("bitcoin"),
       key: XPUB,
-      path: "m/84h/0h/0h",
+      path: DerivationPathSchema.parse("m/84h/0h/0h"),
     } as const;
     try {
       const out = createCommandOutput("human", {
@@ -752,6 +756,35 @@ describe("HumanCommandOutput", () => {
       expect(writes.join("")).toContain("staging m/0'/16'/0'");
     });
 
+    it("agentIntentProfiles says account access was not shared only for an enrolled profile", () => {
+      createCommandOutput("human", ctx).agentIntentProfiles([
+        { ...baseProfile, profileId: "enrolled-agent", trustchainId: "tc-1" },
+        { ...baseProfile, profileId: "pending-agent" },
+      ]);
+      const [enrolledRow, pendingRow] = ["enrolled-agent", "pending-agent"].map(
+        id =>
+          writes
+            .join("")
+            .split("\n")
+            .find(row => row.includes(id)) ?? "",
+      );
+      expect(enrolledRow).toContain("not shared");
+      expect(pendingRow).not.toContain("not shared");
+    });
+
+    it("agentIntentProfileShow says account access was not shared for an enrolled profile", () => {
+      createCommandOutput("human", ctx).agentIntentProfileShow({
+        ...baseProfile,
+        trustchainId: "tc-1",
+      });
+      expect(writes.join("")).toMatch(/Account access:\s+not shared/);
+    });
+
+    it("agentIntentProfileShow omits the account access line before completion", () => {
+      createCommandOutput("human", ctx).agentIntentProfileShow(baseProfile);
+      expect(writes.join("")).not.toContain("Account access:");
+    });
+
     it("agentIntentProfileShow shows the account access and redacts the Keycloak URL", () => {
       createCommandOutput("human", ctx).agentIntentProfileShow({
         ...baseProfile,
@@ -794,6 +827,15 @@ describe("HumanCommandOutput", () => {
       expect(out).toContain("key store: plaintext-file");
     });
 
+    it("agentIntentEnrolled says account access was not shared when it has no environment", () => {
+      createCommandOutput("human", ctx).agentIntentEnrolled({
+        profileId: "test-agent",
+        trustchainId: "tc-1",
+        keyStore: "os-keychain",
+      });
+      expect(writes.join("")).toContain("(account access: not shared, key store: os-keychain)");
+    });
+
     it("agentIntentRecoveryPending prints the URL, fingerprint and the keep-running hint", () => {
       createCommandOutput("human", ctx).agentIntentRecoveryPending({
         profileId: "test-agent",
@@ -805,6 +847,8 @@ describe("HumanCommandOutput", () => {
       expect(out).toContain("https://example.com/agents/new?recovery=true");
       expect(out).toContain("Ez4f ubY2 TD8k Ve");
       expect(out).toContain("keep this process running");
+      expect(out).toContain("account access is unchanged");
+      expect(out).not.toContain("Ledger Sync access");
     });
 
     it("agentIntentRecovered confirms the profile and trustchain id", () => {
@@ -815,6 +859,8 @@ describe("HumanCommandOutput", () => {
       const out = writes.join("");
       expect(out).toContain('"test-agent" recovered');
       expect(out).toContain("tc-1");
+      expect(out).toContain("(account access unchanged)");
+      expect(out).not.toContain("Ledger Sync access");
     });
 
     it("agentIntentSync reports imported, unchanged, skipped, and invalid entries", () => {
@@ -932,11 +978,54 @@ describe.each(["human", "json"] as const)("%s proposal warnings", format => {
   });
 });
 
+describe("human device error with a failed USB open (LIVE-31394)", () => {
+  let stderrWrites: string[] = [];
+  let restore: () => void;
+
+  beforeEach(() => {
+    stderrWrites = [];
+    restore = installOutputCapture({ stderr: chunk => stderrWrites.push(chunk) });
+  });
+
+  afterEach(() => restore());
+
+  const stderrAfterFailing = (error: WalletCliDeviceError): string => {
+    const out = createCommandOutput("human", { command: "genuine-check", network: "all" });
+    expect(() => out.fail(error)).toThrow();
+    return stderrWrites.join("");
+  };
+
+  it("names the USB error and its likely fixes on one line under the message", () => {
+    const stderr = stderrAfterFailing(
+      new WalletCliDeviceError({
+        code: "unknown",
+        cause: new Error("No Ledger device found. Unlock the device and try again."),
+        usbAccess: { error: "LIBUSB_ERROR_ACCESS", kind: "access_denied" },
+      }),
+    );
+
+    expect(stderr).toContain("No Ledger device found. Unlock the device and try again.");
+    expect(stderr).toContain(
+      "USB access failed with LIBUSB_ERROR_ACCESS. The host refused USB access to the Ledger (sandbox, udev rules or permissions), or another process holds it (Ledger Live, or a browser tab using WebUSB).",
+    );
+  });
+
+  it("adds nothing when no USB open failed", () => {
+    const stderr = stderrAfterFailing(new WalletCliDeviceError({ code: "timeout" }));
+
+    expect(stderr).not.toContain("USB access failed");
+  });
+});
+
 describe("output command handling", () => {
   const ROOT = path.resolve(import.meta.dir, "..");
   const HUMAN_DEVICE_ERROR_EXIT = path.resolve(
     import.meta.dir,
     "./testing/human-device-error-exit.ts",
+  );
+  const HUMAN_DEVICE_ERROR_WITH_REQUEST = path.resolve(
+    import.meta.dir,
+    "./testing/human-device-error-with-request.ts",
   );
   const OUTPUT_LOADS_SOLANA_SDK = path.resolve(
     import.meta.dir,
@@ -970,6 +1059,20 @@ describe("output command handling", () => {
     expect(exitCode).toBe(DEVICE_EXIT_CODES.timeout);
     expect(await new Response(proc.stderr).text()).toContain(
       new WalletCliDeviceError({ code: "timeout" }).message,
+    );
+  });
+
+  it("names the host of a failed request behind a device error", async () => {
+    const proc = Bun.spawn(["bun", "--cwd", ROOT, HUMAN_DEVICE_ERROR_WITH_REQUEST], {
+      env: { ...process.env, CLAUDECODE: "1", NO_COLOR: "1" },
+      stdin: "ignore",
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+
+    expect(await proc.exited).not.toBe(0);
+    expect(await new Response(proc.stderr).text()).toContain(
+      "Could not reach explorers.api.live.ledger.com. If wallet-cli runs in a sandbox, allow explorers.api.live.ledger.com in its network allowlist.",
     );
   });
 });

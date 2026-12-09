@@ -416,6 +416,9 @@
       "title" : "このアカウントに対して保留中の処理があります。",
       "description" : "処理が完了するまでお待ちください。"
     },
+    "TokenNonTransferable" : {
+      "title" : "このトークンは送信できません。そのスマートコントラクトは転送を許可していません。"
+    },
     "AccountNameRequired" : {
       "title" : "アカウント名が必要です。",
       "description" : "アカウント名を入力してください。"
@@ -1132,6 +1135,22 @@
       "title" : "Suiアプリをアップデートしてください。",
       "description" : "お使いのLedgerのSuiアプリでは、SUIアドレスの残高からの送金に署名できません。LedgerデバイスのSuiアプリをアップデートして、再度お試しください。"
     },
+    "SuiRawTransactionInvalid" : {
+      "title" : "読み取り不可能なSuiトランザクション",
+      "description" : "アプリがLedger Walletで読み取れないSuiトランザクションを送信しました。アプリからもう一度試すか、サポートにお問い合わせください。"
+    },
+    "SuiRawTransactionSenderMismatch" : {
+      "title" : "誤ったSuiアカウント",
+      "description" : "このトランザクションは、別のSuiアカウント用に準備されました。アプリに接続されているアカウントを選択し、もう一度お試しください。"
+    },
+    "SuiRawTransactionResolutionFailed" : {
+      "title" : "Suiトランザクションを準備できませんでした",
+      "description" : "使用する資産がまだ存在すること、およびアカウントがネットワーク手数料を支払えることを確認し、アプリからもう一度お試しください。"
+    },
+    "SuiSponsoredTransactionBroadcastUnsupported" : {
+      "title" : "スポンサー付きSuiトランザクション",
+      "description" : "このトランザクションのネットワーク手数料はスポンサーによって支払われるため、Ledger Wallet™はネットワークに送信できません。アプリ自体が送信する必要があります。この状態が続く場合は、アプリのサポートにお問い合わせください。"
+    },
     "PasswordIncorrect" : {
       "title" : "パスワードが間違っています。",
       "description" : "もう一度お試しください。"
@@ -1271,6 +1290,14 @@
     "WebsocketConnectionFailed" : {
       "title" : "接続に失敗しました。",
       "description" : "より良好なネットワーク接続でもう一度お試しください（WebSocket接続失敗）。"
+    },
+    "WithdrawApiError" : {
+      "title" : "出金は送信されませんでした。",
+      "description" : "無期限先物の残高からは何も出金されていません。閉じる、新しい見積もりで再度お試しください。"
+    },
+    "WithdrawSubmitUnknownOutcomeError" : {
+      "title" : "出金を確認できませんでした。",
+      "description" : "まだ処理が完了する可能性があります。再度お試しになる前に、スワップ履歴をご確認ください。"
     },
     "WrongDeviceForAccount" : {
       "title" : "問題が発生しました。",
@@ -1430,8 +1457,20 @@
     "SolanaTxConfirmationTimeout" : {
       "title" : "トランザクションが失敗した可能性があります。しばらく待ってから、取引履歴を確認した上でもう一度やり直してください。"
     },
+    "SolanaTxBlockhashExpired" : {
+      "title" : "トランザクションが期限切れです。",
+      "description" : "ネットワークはこのトランザクションを受け入れなくなりました。もう一度、新しく作成してください。"
+    },
     "SolanaRecipientMemoIsRequired" : {
       "title" : "受取人アドレスにはメモが必要です"
+    },
+    "SolanaNotEnoughSolForRecipientTokenAccount" : {
+      "title" : "{{missingAmount}}{{ticker}}を追加して送信する：受取人のトークンアカウントを開設するための{{accountDeposit}}{{ticker}}+手数料{{networkFee}}{{ticker}}（{{lockedReserve}}{{ticker}}は予備として保持されます）。",
+      "description" : "トークンのトランザクションの支払いに必要なコインをアカウントに送ってください。"
+    },
+    "SolanaNotEnoughSolForTokenTransfer" : {
+      "title" : "手数料{{networkFee}}{{ticker}}を支払うには、{{missingAmount}}{{ticker}}を追加してください（{{lockedReserve}}{{ticker}}は予備として保持されます）。",
+      "description" : "トークンのトランザクションの支払いに必要なコインをアカウントに送ってください。"
     },
     "SolanaTokenNonTransferable" : {
       "title" : "トークンの譲渡はできません",
@@ -1597,6 +1636,96 @@
     "XrpDestinationTagRequired" : {
       "title" : "この受取人には宛先タグが必要です。"
     },
+    "XrpTokenStandardNotEnabled" : {
+      "title" : "このトークンタイプにはまだ対応していません。"
+    },
+    "XrpAmountPrecisionExceeded" : {
+      "title" : "数量の桁数が多すぎます。",
+      "description" : "XRP Ledgerトークンが対応している有効桁数は最大16桁です。"
+    },
+    "XrpTrustLimitZero" : {
+      "title" : "限度額は0より大きくする必要があります",
+      "description" : "このトークンの保有を停止するには、代わりに削除してください。"
+    },
+    "XrpTokenFrozen" : {
+      "title" : "トークンは凍結されています。",
+      "description" : "発行元が凍結しました。"
+    },
+    "XrpTokenNotAuthorized" : {
+      "title" : "アカウントが承認されていません。",
+      "description" : "発行元がアカウントによる保有を承認していません。"
+    },
+    "XrpTokenCannotReceive" : {
+      "title" : "この受取人はこのトークンを受け取ることができません",
+      "description" : "受取人が最初にこのトークンを追加する必要があるか、または発行体がこの送金を許可していない可能性があります。"
+    },
+    "XrpTokenAmountNotDeliverable" : {
+      "title" : "この数量は送金できません",
+      "description" : "受取人の限度額または発行元の送金手数料により許可されていません。数量を減らしてください。"
+    },
+    "XrpTokenOptInRefused" : {
+      "title" : "発行元がこのリクエストを拒否しました",
+      "description" : "このトークンの発行者が新規ホルダーを受け入れていないか、またはトークンが存在しません。"
+    },
+    "XrpTransactionWouldFail" : {
+      "title" : "このトランザクションは失敗します。",
+      "description" : "XRP Ledgerが{{code}}でこれを拒否しました。"
+    },
+    "XrpUnsupportedIntent" : {
+      "title" : "このトランザクションには対応していません。"
+    },
+    "XrpReserveIncrease" : {
+      "title" : "このトークンが追加されている間、アカウントの{{amount}}がロックされます。",
+      "description" : "トークンを削除すると戻ります。"
+    },
+    "XrpAccountNotActivated" : {
+      "title" : "アカウントがまだ有効化されていません",
+      "description" : "有効化してこのトークンを追加するには、少なくとも{{amount}}を受け取る必要があります。これには、アカウントの有効化とトークン用にロックされるXRPが含まれます。"
+    },
+    "XrpTrustLimitTooHigh" : {
+      "title" : "制限が最大値を超えています",
+      "description" : "最も高い制限を設定するには「最大」を使用します。"
+    },
+    "XrpTrustSetUnchanged" : {
+      "title" : "これらの設定はすでに適用されています",
+      "description" : "このトークンを更新するには、制限またはリップリングを変更してください。"
+    },
+    "XrpRecipientNotActivated" : {
+      "title" : "このアカウントは有効化されていません。",
+      "description" : "トークンを受け取ることはできません。"
+    },
+    "XrpRecipientTokenNotAdded" : {
+      "title" : "この受取人はこのトークンを受け取ることができません。",
+      "description" : "まずは追加するよう依頼してください。"
+    },
+    "XrpRecipientLimitTooLow" : {
+      "title" : "受取人の限度額が低すぎます。",
+      "description" : "このトークンは最大{{maxAmount}}までしか受け取ることができません。"
+    },
+    "XrpSendToIssuer" : {
+      "title" : "トークンの発行元へ送信しています。",
+      "description" : "これらのトークンは破棄され、誰にも付与されません。"
+    },
+    "XrpOptOutBalanceNotZero" : {
+      "title" : "このトークンの残高は0である必要があります。",
+      "description" : "トークンを削除する前に、すべて送信してください。"
+    },
+    "XrpOptOutTokenInEscrow" : {
+      "title" : "このトークンの一部はエスクロー内にあります",
+      "description" : "エスクローが終了またはキャンセルされたら、トークンを削除してください。"
+    },
+    "XrpOptOutTokenFrozen" : {
+      "title" : "{{assetCode}}は削除できません",
+      "description" : "発行元がアカウントでそれを凍結しました。"
+    },
+    "XrpOptOutIncomplete" : {
+      "title" : "このトークンは削除できません。",
+      "description" : "XRP Ledgerは、ロックされたXRPとともに、それをアカウントに保持します。"
+    },
+    "XrpReserveRelease" : {
+      "title" : "このトークン用にロックされている{{amount}}が解放されます。",
+      "description" : "トークンが削除されると、それを使用できるようになります。"
+    },
     "HederaMemoExceededSizeError" : {
       "title" : "メモの文字数が制限を超えています。最大100文字までです。"
     },
@@ -1707,10 +1836,10 @@
       "description" : "アプリを同期するには、両方が最新バージョンにアップデートされていることをご確認ください。"
     },
     "AppManifestUnknownError" : {
-      "title" : "スワップLiveアプリが見つかりません"
+      "title" : "Liveアプリが見つかりません"
     },
     "AppManifestNotFoundError" : {
-      "title" : "スワップLiveアプリの読み込みに失敗しました"
+      "title" : "Liveアプリの読み込みに失敗しました"
     },
     "InvalidMemoMina" : {
       "title" : "メモに入力できる文字数は32文字以内です"
@@ -1877,6 +2006,7 @@
     "title" : "アカウント設定",
     "menu" : {
       "changeName" : "名前を変更",
+      "manageAssets" : "資産管理",
       "viewAdvancedLogs" : "詳細ログを表示",
       "viewExplorer" : "エクスプローラーで表示",
       "removeAccount" : "ポートフォリオからアカウントを削除する"
@@ -2292,6 +2422,92 @@
       }
     }
   },
+  "receiveAddress" : {
+    "title" : "{{asset}}を受け取る",
+    "networkHelp" : {
+      "description" : "{{asset}}の送金に使用しているのと同じネットワークを選択してください。<0>詳細を見る</0>",
+      "title" : "ネットワークの選択方法は？",
+      "choose" : "他のウォレットや取引所から暗号資産を送金する際、ネットワークの選択を求められます。ほとんどの場合、考慮すべき主な要素は対応状況とネットワーク手数料です。送信に使用したネットワークと同じネットワークを選択することが極めて重要です。誤ったネットワークを選択すると、資金が永久に失われる可能性があります。",
+      "testAmount" : "ご不明な点がある場合は、すべてが正しく機能することを確認するために、まずはテストとして少額の数量を送信することをご検討ください。",
+      "faq" : "詳細については、<0>FAQページをご覧ください</0>。"
+    },
+    "networkLabel" : "{{network}}ネットワーク",
+    "close" : "閉じる",
+    "back" : "戻る",
+    "addressDisplayed" : {
+      "title" : "アドレスが安全に表示されています",
+      "description" : "貼り付けまたは共有したアドレスが、お使いのLedgerデバイスのアドレスとマッチしていることを認証してください。",
+      "gotItCta" : "了解"
+    },
+    "addressMismatch" : {
+      "title" : "このアドレスは、お使いのLedgerと一致しません",
+      "description" : "このアドレスは使用しないでください。このアカウントで設定されていないLedgerを使用している可能性があります。正しいデバイスを接続し、再度認証してください。それでも一致しない場合は、Ledgerサポートにお問い合わせください。",
+      "contactSupportCta" : "Ledgerサポートへお問い合わせ",
+      "closeCta" : "閉じる"
+    },
+    "selectAddress" : {
+      "title" : "アドレスを選択"
+    },
+    "addressOptions" : {
+      "transparent" : "パブリックアドレス",
+      "shielded" : "プライベートアドレス"
+    },
+    "error" : {
+      "title" : "このアドレスを読み込めませんでした。",
+      "description" : "インターネット接続を確認して、もう一度お試しください。",
+      "retry" : "再試行"
+    },
+    "actions" : {
+      "copy" : "コピー",
+      "copied" : "コピー済み",
+      "share" : "共有する",
+      "verify" : "認証する"
+    },
+    "verifyHint" : {
+      "message" : "共有する前に\nLedgerデバイスで\nアドレスを認証してください",
+      "gotIt" : "了解"
+    },
+    "notices" : {
+      "utxo" : "プライバシー上の理由から、トランザクションごとに新しいアドレスが生成されます。以前のものは引き続き有効です。",
+      "taproot" : "送付する前に、送信者がTaprootアドレスに対応していることを確認してください。",
+      "dashStaking" : "このアドレスは、ステーキング報酬の受け取りに使用しないでください。",
+      "tronInactiveAccount" : "有効化するには、まずこのアドレスに0.1 TRX以上を送信してください。",
+      "tezosDelegation" : "デリゲート済みアカウントで受け取った資金は、ステーキング数量に加算されます。これを回避したい場合は、別のアカウントを選択してください。",
+      "zcashPrivateNotEnabled" : "このアカウントでは、プライベート（シールド）での受け取りはまだ有効化されていません。プライベートアドレスを取得するには、アカウントページから有効にしてください。",
+      "unverifiableAddress" : "お持ちのLedgerデバイスではこのアドレスを表示できません。共有する前に、エクスプローラーで確認してください。",
+      "learnMore" : "詳細はこちら"
+    },
+    "serviceStatus" : {
+      "continue" : "続行"
+    },
+    "gates" : {
+      "onboarding" : {
+        "title" : "まずアカウントを設定してください。",
+        "description" : "資金を受け取る前に、{{network}}ネットワークでアカウントを設定する必要があります。",
+        "action" : "アカウントを設定"
+      },
+      "activation" : {
+        "title" : "まずアカウントに{{asset}}を追加してください。",
+        "description" : "受け取る前に、{{network}}ネットワークでアカウントの{{asset}}を有効にする必要があります。これには少額のネットワーク手数料がかかる場合があります。",
+        "action" : "{{asset}}を追加"
+      }
+    },
+    "help" : {
+      "cardTitle" : "サポートが必要ですか？ヘルプ",
+      "title" : "ヘルプ",
+      "receiveFromExchange" : "取引所から受け取るには？",
+      "receiveSecurely" : "安全に受け取るには？"
+    },
+    "memoTag" : {
+      "title" : "タグ/メモが必要ですか？",
+      "description" : "この資産を取引所から受け取る際に、タグ/メモが必要になる場合があります。その場合、1234などの数値を任意に組み合わせて使用できます。",
+      "gotIt" : "了解"
+    },
+    "sanctioned" : {
+      "title" : "お客様の安全を確保",
+      "description" : "このトランザクションには、制裁ウォレットアドレスが関係しており、処理できません。\n{{address}}"
+    }
+  },
   "ratings" : {
     "init" : {
       "title" : "アプリの使い勝手はいかがですか？",
@@ -2386,13 +2602,13 @@
       "continue" : "以降の操作は自己責任となります"
     },
     "info" : {
-      "title" : "{{date}}をもって、Ledger Live™経由の{{device}}™での{{coinName}}サポートは終了いたします。",
-      "subtitle" : "Ledger Liveの全サービスプロバイダー、最適なサポートをご利用いただくために、最新のLedgerデバイスへのアップグレードをご検討ください",
+      "title" : "{{date}}をもって、Ledger Wallet™経由の{{device}}™での{{coinName}}サポートは終了いたします。",
+      "subtitle" : "Ledger Walletの全サービスプロバイダー、最適なサポートをご利用いただくために、最新のLedgerデバイスへのアップグレードをご検討ください。",
       "reminder" : "今後、このメッセージを表示しない"
     },
     "error" : {
       "title" : "{{device}}™はこの機能をサポートしていません",
-      "subtitle" : "Ledger Liveの最新機能をすべてご利用いただくためにも、最新のLedgerデバイスへのアップグレードをおすすめいたします。"
+      "subtitle" : "Ledger Walletの最新機能をすべてご利用いただくためにも、最新のLedgerデバイスへのアップグレードをご検討ください。"
     },
     "update" : "最適なアップグレードプランをチェック",
     "learnMore" : "詳細はこちら",
@@ -2569,25 +2785,104 @@
     }
   },
   "deviceOnboarding" : {
+    "karaoke" : {
+      "tapToContinue" : "タップして続行",
+      "intro" : {
+        "takeControl" : "今こそ、資産の主導権を握りましょう。",
+        "keysStayWithYou" : "秘密鍵は常にお手元に。",
+        "nothingMoves" : "お客様の承認なしに、資産が動くことはありません。",
+        "setUp" : "さっそく設定しましょう。",
+        "cta" : "デバイスを確認してください"
+      },
+      "recover" : {
+        "tooManyBackups" : "バックアップは、いくらあっても多すぎるということはありません。",
+        "encryptedBackup" : "特に暗号化されたバックアップ。",
+        "thereWhenYouNeedIt" : "必要な時にいつでも使えるバックアップ。",
+        "title" : "Ledger Recoverでウォレットへのアクセスを復元します",
+        "description" : "物理的なリカバリーシートは、紛失や破損の恐れがあります。Ledger Recover™は、お客様のIDと紐付いた暗号化されたバックアップを保管します。",
+        "price" : "サービスはCoincoverが提供。最初の1ヶ月は無料、その後は月額$9.99。いつでもキャンセルできます！利用規約が適用されます。",
+        "protect" : "無料トライアルを開始",
+        "skip" : "今はしない",
+        "sheet" : {
+          "title" : "Ledger Recover™の仕組みとは？",
+          "identity" : {
+            "title" : "アイデンティティにより保護",
+            "description" : "顔と身分証明書が、復元をアンロックするための鍵となります。"
+          },
+          "security" : {
+            "title" : "デジタルセキュリティの強化",
+            "description" : "キーは暗号化され、3つに分割されて安全に保管されます。"
+          },
+          "legacy" : {
+            "title" : "いつでも、どこでもRecover",
+            "description" : "IDとLedgerデバイスを使用して、ウォレット全体を復元します。"
+          },
+          "start" : "今すぐ開始できます（約10分）",
+          "remindLater" : "後で通知"
+        }
+      },
+      "success" : {
+        "allSet" : "大切な資産の主導権を握りましょう。",
+        "timeToExplore" : "ポートフォリオを探索してみましょう。",
+        "cta" : "探索を始める",
+        "ready" : "これで準備完了です。",
+        "walletReady" : "ウォレットの準備が整いました。"
+      }
+    },
+    "recover" : {
+      "restore" : {
+        "title" : "Ledger Recover™で続行します",
+        "description" : "復元を完了するには、Ledger Recover™の認証情報でサインインします。",
+        "identity" : "Ledger Recover™は、復元のロックを解除するために本人認証を行います。",
+        "phrase" : "認証が完了すると、シークレットリカバリーフレーズがデバイスに安全に復元されます。",
+        "cta" : "Ledger Recover™に進む"
+      }
+    },
     "checks" : {
       "close" : "閉じる",
       "synchronizing" : {
         "title" : "同期中..."
       },
       "idle" : {
-        "title" : "デバイスを確認してください",
-        "description" : "お使いのLedgerデバイスが正規品であり、最新の状態であることを確認しましょう。",
-        "cta" : "デバイスを確認する"
+        "title" : "Ledger正規品チェック",
+        "description" : "このクリプトグラフィックチェックは、このデバイスにインストールされているLedger OS™の真正性を認証します。",
+        "cta" : "正規品チェックを開始"
       },
       "checking" : {
-        "title" : "デバイスを確認してください",
-        "description" : "お使いのLedger署名用デバイスが安全に使用でき、最新の状態であることを確認しています。",
+        "title" : "Ledger正規品チェック",
+        "description" : "これは、このデバイスにインストールされているLedger OSが正規のものであることを確認するクリプトグラフィックテストです。",
         "cta" : "確認中..."
       },
+      "updating" : {
+        "title" : "Ledger OSのアップデートをご利用いただけます",
+        "description" : "今すぐ最新のLedger OSをインストールするか、スキップしてデバイスの確認を完了してください。",
+        "installCta" : "Ledger OSのアップデートをインストール",
+        "skipCta" : "Ledger OSのアップデートをスキップ"
+      },
       "succeeded" : {
-        "title" : "デバイスは正規品で最新の状態です",
-        "genuineTitle" : "デバイスは正規品です",
+        "title" : "Ledger OSは正規のものであり、最新です",
+        "genuineTitle" : "Ledger OSは正規のものですが、最新ではありません",
         "cta" : "続行"
+      },
+      "network" : {
+        "title" : "ネットワークエラー",
+        "description" : "インターネット接続を確認してください。問題が解決しない場合は、Ledgerサポートにご連絡ください。"
+      }
+    },
+    "quitConfirmation" : {
+      "title" : "設定を一時停止しますか？",
+      "description" : "このステップで保存されていない進捗状況は失われます。",
+      "restart" : "次回は{{step}}から再起動する必要があります。",
+      "leave" : "保存せずに終了する",
+      "continue" : "設定を続行する",
+      "steps" : {
+        "intro" : "はじめに",
+        "checks" : "正規品 & OSチェック",
+        "name" : "デバイス名",
+        "pin" : "PINコード",
+        "setupChoice" : "設定の選択",
+        "security" : "セキュリティ設定",
+        "restore" : "アクセスを復元"
       }
     },
     "syncOffer" : {
@@ -2595,7 +2890,125 @@
       "description" : "スマートフォンを切り替える際やパソコンを使用する際も、残高とポートフォリオを同期した状態に保ちます。",
       "learnMore" : "詳細はこちら",
       "activate" : "有効化",
-      "skip" : "今はしない"
+      "skip" : "今はしない",
+      "success" : {
+        "title" : "同期完了",
+        "cta" : "続行"
+      }
+    },
+    "setup" : {
+      "title" : "Ledgerデバイスで続行してください",
+      "checks" : {
+        "title" : "正規品&OSチェック",
+        "description" : "デバイスを認証中",
+        "successDescription" : "お使いのデバイスは正規のものであり、安全に使用できます。",
+        "notUpToDateDescription" : "お使いのデバイスは最新の状態ではありません。"
+      },
+      "genuine" : {
+        "title" : "Ledger正規品チェック",
+        "description" : "Ledger OSが安全に使用できることを確認しています。",
+        "successDescription" : "Ledger OSは正規のものであり、安全に使用できます。"
+      },
+      "osCheck" : {
+        "title" : "Ledger OSのバージョン確認",
+        "description" : "確認中..."
+      },
+      "naming" : {
+        "title" : "デバイス名",
+        "description" : "{{productName}}に独自の名前を付ける"
+      },
+      "pin" : {
+        "title" : "PINコードの作成",
+        "description" : "望ましくないアクセスを防ぎます"
+      },
+      "setupChoice" : {
+        "title" : "設定の選択"
+      },
+      "security" : {
+        "title" : "セキュリティ設定",
+        "description" : "シークレットリカバリーフレーズ",
+        "recoveryKeyDescription" : "リカバリーキー"
+      },
+      "restore" : {
+        "title" : "アクセスを復元",
+        "recoveryPhraseDescription" : "シークレットリカバリーフレーズ"
+      },
+      "info" : {
+        "cards" : {
+          "setupChoice" : "セットアップまたは復元？",
+          "pin" : "Ledger署名用デバイスのPINコード：解説",
+          "recoveryPhrase" : "シークレットリカバリーフレーズとは？",
+          "restoreChoice" : "復元に使用するバックアップを選択してください",
+          "recoveryKey" : "リカバリーキーとは？",
+          "restoreRecoveryKey" : "Ledger Recovery Keyとは？"
+        },
+        "faq" : "すべてのFAQを見る",
+        "pin" : {
+          "title" : "Ledger署名用デバイスのPINコード：解説",
+          "description" : "PINコードは、Ledger署名用デバイスにおけるセキュリティの第一段階です。これなしでは、Ledger署名用デバイスでトランザクションに署名することはできません。署名用デバイスのファームウェアをアップデートすることさえできません。",
+          "lostSigner" : "Ledger署名用デバイスを紛失したり、盗まれたり、あるいは第三者の手に渡ってしまったりした場合でも、心配する必要はありません。PINコードがなければ、誰も署名用デバイスにアクセスすることはできません。さらに、第三者がPINコードを推測しようとしても、3回連続で間違えると、署名用デバイスは工場出荷時の状態にリセットされます。"
+        },
+        "setupChoice" : {
+          "title" : "セットアップまたは復元？",
+          "newDevice" : {
+            "title" : "新しいLedgerデバイスとしてセットアップする",
+            "description" : "これにより、シークレットリカバリーフレーズが生成されます。まだお持ちでない場合は、こちらを選択してください。"
+          },
+          "restore" : {
+            "title" : "バックアップから復元",
+            "description" : "既存のバックアップ（シークレットリカバリーフレーズ、リカバリーキー、またはLedger Recover™）を使用して復元。",
+            "descriptionWithoutRecoveryKey" : "既存のバックアップを使用して復元：シークレットリカバリーフレーズまたはLedger Recover。"
+          }
+        },
+        "recoveryPhrase" : {
+          "title" : "シークレットリカバリーフレーズ",
+          "description" : "シークレットリカバリーフレーズは、Ledgerデバイスによって安全に生成される、24単語からなる固有のリストです。これはウォレットのマスターバックアップであり、デバイスの紛失、破損、または交換時にアカウントへのアクセスを復元できます。"
+        },
+        "restoreChoice" : {
+          "recoveryPhrase" : {
+            "title" : "シークレットリカバリーフレーズ",
+            "description" : "ウォレットの初期設定時に保存した12単語、18単語、または24単語を使用してください。"
+          },
+          "recoveryKey" : {
+            "title" : "Ledger Recovery Key",
+            "description" : "オフラインのPINコードで保護されたカードをタップして復元します。"
+          },
+          "recover" : {
+            "title" : "Ledger Recoverサブスクリプション",
+            "description" : "有効なサブスクリプションを通じて本人認証を行い、アクセスを復元します。"
+          }
+        },
+        "recoveryKey" : {
+          "title" : "Ledger Recovery Key",
+          "description" : "ウォレットのプライベートなスペアキーを保管しましょう。シークレットリカバリーフレーズは暗号化され、PINコードで保護されたカードに完全にオフラインでバックアップされるため、Ledgerデバイスを紛失または交換した場合でも、タップするだけでアクセスを復元できます。",
+          "inTheBox" : "Recovery Keyはデバイスの箱に同梱されています。",
+          "learnHowToUse" : "使い方を学ぶ"
+        }
+      },
+      "connection" : {
+        "reconnecting" : {
+          "title" : "{{productName}}に再接続しています",
+          "description" : "{{productName}}の電源をオンにし、ロックを解除した状態で、スマートフォンの近くに置いてください。"
+        },
+        "failed" : {
+          "title" : "{{productName}}に接続できませんでした",
+          "description" : "{{productName}}の電源がオンになっており、ロックが解除され、スマートフォンの近くにあることを確認してから、再度お試しください。",
+          "retryCta" : "再試行",
+          "helpCta" : "ヘルプ"
+        }
+      },
+      "updateOffer" : {
+        "title" : "Ledger OSのアップデートの準備ができました",
+        "versions" : "OS {{current}} → OS {{available}}",
+        "description" : "簡単なアップデートを行うことで、最新のセキュリティ向上、新機能、そしてよりスムーズな操作性を得ることができます。",
+        "updateCta" : "Ledger OSをアップデートする",
+        "skip" : {
+          "title" : "このLedger OSのアップデートをスキップしますか？",
+          "description" : "このアップデートを行わないと、最新のセキュリティ修正や改善によるメリットを得られなくなります。",
+          "updateCta" : "今すぐアップデート",
+          "skipCta" : "スキップする"
+        }
+      }
     },
     "connection" : {
       "connecting" : "デバイスに接続中",
@@ -3648,6 +4061,10 @@
     "borrow" : {
       "title" : "ローン",
       "description" : "ステーブルコインを借りる"
+    },
+    "predictions" : {
+      "title" : "予測",
+      "description" : "未来のポジション"
     }
   },
   "addAccountsModal" : {
@@ -3739,6 +4156,7 @@
       "TRANSFER_WITHDRAWN" : "送金の取り下げ",
       "OPT_IN" : "オプトイン",
       "OPT_OUT" : "オプトアウト",
+      "OPT_EDIT" : "トークンが更新されました",
       "CLOSE_ACCOUNT" : "アカウントを閉じる",
       "APPROVE" : "有効",
       "BOND" : "ボンド",
@@ -3772,6 +4190,20 @@
       "crypto" : "暗号資産",
       "card" : "カード",
       "accessibilityLabel" : "トランザクション履歴のタイプ"
+    },
+    "exportDialog" : {
+      "title" : "トランザクション履歴をエクスポート",
+      "disclaimer" : "推定値のみ。カウンターバリューは、情報提供の目的でKaikoによって提供されます。このデータを税務、法務、または会計の目的に使用しないでください。",
+      "accountsToInclude" : "含まれるアカウント",
+      "selectAll" : "すべてを選択 ({{count}})",
+      "deselectAll" : "全ての選択解除 ({{count}})",
+      "export" : "エクスポート履歴",
+      "successTitle" : "取引履歴が正常に保存されました。",
+      "successDescription" : "取引履歴のCSVファイルは、選択したフォルダに正常に保存されました。",
+      "done" : "完了",
+      "errorTitle" : "問題が発生しました。",
+      "errorDescription" : "トランザクション履歴のエクスポート中にエラーが発生しました。もう一度お試しください。",
+      "tryAgain" : "再試行"
     }
   },
   "operationsList" : {
@@ -3783,7 +4215,11 @@
       "hideDustTransactions" : "ダストトランザクションを非表示にする",
       "showDustTransactions" : "ダストトランザクションを表示する",
       "dustTransactionsHiddenDescription" : "{{threshold}}未満のトランザクションは非表示になります。",
-      "dustTransactionsDisplayedDescription" : "{{threshold}}未満のトランザクションは表示されます。"
+      "dustTransactionsDisplayedDescription" : "{{threshold}}未満のトランザクションは表示されます。",
+      "exportCsv" : {
+        "title" : "トランザクション履歴をエクスポート",
+        "description" : "アカウントのトランザクションをCSVファイルとして保存します。"
+      }
     }
   },
   "operationDetails" : {
@@ -3806,6 +4242,7 @@
     "sending" : "送付しています...",
     "receiving" : "受信しています...",
     "tokenOperations" : "トークンオペレーション",
+    "tokenOperationsInfo" : "トークンのオペレーションについて",
     "subAccountOperations" : "サブアカウントオペレーション",
     "internalOperations" : "インターナルオペレーション",
     "tokenModal" : {
@@ -3916,6 +4353,11 @@
         "addTokens" : "資産を追加",
         "howTo" : "Stellarアカウントに資産を追加できます。",
         "addAsset" : "資産を追加"
+      },
+      "xrp" : {
+        "seeMore" : "トークンをさらに表示",
+        "seeLess" : "表示するトークンを減らす",
+        "howTo" : "アカウントにトークンを追加できます。"
       }
     },
     "subaccounts" : {
@@ -4160,6 +4602,120 @@
     }
   },
   "settings" : {
+    "title" : "設定",
+    "sections" : {
+      "general" : "一般",
+      "assetManagement" : "資産管理",
+      "security" : "セキュリティ",
+      "notifications" : "通知",
+      "privacy" : "プライバシー",
+      "about" : "アプリについて"
+    },
+    "switchToLegacy" : "以前の設定に戻る",
+    "security" : {
+      "hideBalance" : {
+        "title" : "残高を非表示",
+        "description" : "すべての残高の数量を非表示にします。ホーム画面の残高数量を長押しすることでもアクセスできます。"
+      },
+      "appLock" : {
+        "title" : "アプリロック",
+        "description" : "アプリを開くためのパスワードを設定します。"
+      },
+      "changePassword" : {
+        "title" : "パスワードを変更",
+        "description" : "アプリを開くパスワードを変更します。",
+        "action" : "変更"
+      },
+      "autoLock" : {
+        "title" : "オートロック",
+        "description" : "非アクティブ時にLedger Walletを自動的にロックします。",
+        "options" : {
+          "oneMinute" : "1分",
+          "tenMinutes" : "10分",
+          "thirtyMinutes" : "30分",
+          "oneHour" : "1時間",
+          "never" : "なし"
+        }
+      },
+      "biometrics" : {
+        "description" : "{{biometric}}を使用してアプリを開きます。",
+        "disabledDescription" : "{{biometric}}を有効にするには、「アプリロック」をオンにしてください。",
+        "kind" : {
+          "faceId" : "Face ID",
+          "touchId" : "Touch ID",
+          "biometrics" : "生体認証"
+        }
+      },
+      "mevProtection" : {
+        "title" : "MEV保護",
+        "description" : "有効にすると、Ethereumでのトランザクションの信頼性が高まります。",
+        "learnMore" : "詳細はこちら"
+      }
+    },
+    "privacy" : {
+      "bugReports" : {
+        "title" : "バグレポート",
+        "description" : "製品の向上に役立つレポートを、Ledgerに自動的に送信する。"
+      },
+      "appPerformance" : {
+        "title" : "アプリのパフォーマンス",
+        "description" : "Ledgerがアプリの使用状況を収集できるようにして、ユーザー体験を向上させる"
+      },
+      "personalizedExperience" : {
+        "title" : "好みに合わせてコンテンツをカスタマイズ",
+        "description" : "Ledgerがアプリの使用状況を収集して、パーソナライズされたおすすめ情報を提供する"
+      },
+      "analytics" : {
+        "title" : "アナリティクス",
+        "description" : "Ledgerがユーザーエクスペリエンスを改善できるよう、アナリティクスを有効にしてください。クリック、ページの閲覧、リダイレクト、アクション（送金、着金、ロックなど）、ページ末へのスクロール、アプリの（アン）インストール、アプリのバージョン、アカウント数、暗号資産と操作、セッションの持続時間、Ledgerデバイスの種類とファームウェアが含まれます。"
+      },
+      "privacyPolicy" : {
+        "title" : "プライバシーポリシー",
+        "description" : "どのような個人情報が収集され、どのような理由で、どのように使用されるのかをご確認いただけます。"
+      }
+    },
+    "general" : {
+      "ledgerSync" : {
+        "title" : "Ledger Sync",
+        "description" : "すべてのデバイスでウォレットを常に最新の状態に保ってください",
+        "manage" : "管理",
+        "activate" : "Sync"
+      },
+      "theme" : {
+        "title" : "テーマ",
+        "description" : "アプリのテーマを選択",
+        "sheetTitle" : "テーマを選択",
+        "options" : {
+          "system" : "システム",
+          "light" : "ライト",
+          "dark" : "ダーク"
+        }
+      },
+      "language" : {
+        "title" : "言語",
+        "description" : "アプリの言語を選択",
+        "sheetTitle" : "言語を選択"
+      },
+      "dateFormat" : {
+        "title" : "日付形式",
+        "description" : "Ledger Walletの日付形式を設定。",
+        "sheetTitle" : "日付形式を選択してください",
+        "options" : {
+          "default" : "デフォルト",
+          "dayFirst" : "DD/MM/YYYY",
+          "monthFirst" : "MM/DD/YYYY"
+        }
+      },
+      "currency" : {
+        "title" : "通貨",
+        "description" : "アプリに表示される通貨を選択してください",
+        "sheetTitle" : "通貨を選択"
+      },
+      "search" : {
+        "placeholder" : "検索",
+        "emptyLabel" : "結果はありません"
+      }
+    },
     "header" : "設定",
     "resources" : "Ledgerリソース",
     "display" : {
@@ -4276,6 +4832,25 @@
         "desc" : "当アプリに関するご意見をお聞かせください。",
         "ios" : "App Storeでレビュー",
         "android" : "Google Playストアでレビュー"
+      },
+      "version" : {
+        "title" : "バージョン"
+      },
+      "terms" : {
+        "title" : "利用規約",
+        "description" : "Ledger Walletを使用することにより、Ledgerのご利用規約に同意したものとみなされます。"
+      },
+      "feedback" : {
+        "title" : "アプリに関するご意見をお聞かせください"
+      },
+      "rate" : {
+        "title" : "{{storeName}}で評価をお願いします"
+      },
+      "connect" : {
+        "title" : "SNSでつながる",
+        "x" : "Xでフォローする",
+        "instagram" : "Instagramでフォローする",
+        "github" : "GitHubを確認する"
       }
     },
     "notifications" : {
@@ -4286,6 +4861,11 @@
         "desc" : "{{platform}}はLedger Walletからの通知をブロックしています。スマートフォンで通知を受信するには、デバイスの設定からLedger Walletの通知をオンにしてください。",
         "turnOnNotif" : "通知をオンにする",
         "goToSettings" : "設定を開く"
+      },
+      "osPermissionBanner" : {
+        "title" : "通知はオフになっています",
+        "description" : "通知を有効にするには、スマートフォンの設定からLedger Walletの通知をオンにしてください。",
+        "action" : "通知をオンにする"
       },
       "allowed" : {
         "title" : "通知を許可",
@@ -4535,6 +5115,14 @@
           "stax" : "Ledger Stax",
           "europa" : "Ledger Flex",
           "apex" : "Ledger Flex Plus"
+        }
+      },
+      "devTools" : {
+        "appToggles" : {
+          "simulateApolloDevice" : {
+            "label" : "Apolloデバイスをシミュレートする",
+            "description" : "アプリがApollo上で動作しているかのように動作します。新しい設定では、My Ledgerプロバイダーとモックアプリのアップデートが非表示になります。"
+          }
         }
       }
     }
@@ -5447,11 +6035,14 @@
         "paidIn" : "{{currency}}で支払い済み",
         "nudge" : "{{provider}}で{{amount}}を節約できます",
         "saved" : "{{provider}}で保存されました",
+        "rentArriving" : "エネルギーのレンタルは現在処理中です。届き次第、ネットワーク手数料が更新されます。",
         "confirm" : "確認",
         "disclaimer" : "サードパーティのエネルギープロバイダーである{{provider}}では、手数料は{{feeCurrency}}で支払われます。",
         "insufficientFunds" : "数量と{{provider}}のエネルギーレンタル手数料を支払うのに必要な{{feeCurrency}}が不足しています。"
       },
       "sponsoredRentSignature" : {
+        "title" : "ネットワーク手数料のスポンサーシップを承認",
+        "terms" : "このトランザクションへの署名により、<0>{{provider}}の利用規約</0>に同意したことになります。",
         "crafting" : "エネルギーレンタルを準備中…",
         "strategy" : "エネルギーレンタル - {{provider}}",
         "fee" : "レンタル手数料：{{amount}}",
@@ -5460,9 +6051,12 @@
           "description" : "レンタル手数料の支払いを拒否しました。お客様の資金に影響はありません。"
         }
       },
+      "sponsoredTransferSignature" : {
+        "title" : "送金の確認"
+      },
       "sponsoredPolling" : {
-        "title" : "エネルギーの提供を待機中",
-        "waiting" : "{{provider}}はレンタルされたエネルギーを提供しています。少々お時間がかかる場合があります。",
+        "title" : "エネルギーを提供中です。",
+        "waiting" : "最大2分ほどかかる場合があります。",
         "elapsed" : "経過時間：{{time}}"
       },
       "sponsoredFailure" : {
@@ -5909,6 +6503,26 @@
       }
     }
   },
+  "connectKnownOrNewDevice" : {
+    "title" : "デバイス",
+    "add" : "新規追加",
+    "addDevice" : "Ledgerデバイスを追加する",
+    "showAll" : "{{count}}台のデバイスを全て表示",
+    "showLess" : "表示を減らす",
+    "status" : {
+      "unavailable" : "接続されていません",
+      "available" : "利用可能",
+      "connected" : "接続済み"
+    },
+    "menu" : {
+      "accessibilityLabel" : "{{deviceName}}個のオプション",
+      "disconnect" : "接続を切断",
+      "remove" : "削除"
+    },
+    "waitingHint" : {
+      "title" : "Ledgerデバイスが見つかりませんか？"
+    }
+  },
   "osUpdates" : {
     "backupBanner" : {
       "title" : "保存された設定が見つかりました",
@@ -5920,6 +6534,11 @@
       "title" : "デバイスはBootloaderモードです。",
       "description" : "「続行」をクリックしてアップデートします。",
       "continue" : "続行"
+    },
+    "updateOnDesktop" : {
+      "title" : "パソコンでアップデートしてください",
+      "description" : "お使いの{{productName}}には、デスクトップ版のLedger Wallet™からのみインストール可能な、1回限りのアップデートが必要です。",
+      "gotIt" : "了解"
     },
     "banner" : {
       "wallet40" : {
@@ -5944,9 +6563,9 @@
       "cancel" : "キャンセル"
     },
     "actions" : {
-      "retry" : "再試行",
-      "cancel" : "キャンセル",
-      "close" : "閉じる"
+      "cancelOsUpdate" : "OSアップデートをキャンセルする",
+      "close" : "閉じる",
+      "finish" : "終了する"
     },
     "closeConfirmation" : {
       "title" : "OSアップデート中",
@@ -5967,17 +6586,24 @@
     },
     "progress" : {
       "updatingTitle" : "アップデート {{index}}/{{count}}",
-      "restoringTitle" : "設定を再インストールしています...",
-      "updatingDescription" : "インストール中、お使いの{{productName}}は自動的に複数回再起動します。その際、PINコードでのロック解除が求められます。",
-      "restoringDescription" : "まもなく完了します。お使いの{{productName}}に設定を再インストールしています。"
+      "restoringTitle" : "アプリと設定を再インストールしています...",
+      "updatingDescription" : "インストール中、お使いの{{productName}}は自動的に再起動します。その際、PINコードでのロック解除が求められます。\n\nアップデートが完了するまで、この画面を表示したままにしてください。",
+      "whyUpdatesTitle" : "なぜ{{count}}件の更新なのですか？",
+      "whyUpdatesDescription" : "最新バージョンをインストールする前に、お使いのデバイスに以前のバージョンのLedger OSをインストールする必要があります。この更新の直後に、次の更新が行われます。",
+      "restoringDescription" : "まもなく完了します。言語、ロックスクリーン画像、アプリがお使いの{{productName}}に再インストールされています。",
+      "stayOnScreen" : "アップデートが完了するまで、この画面を表示したままにしてください。"
     },
     "applied" : {
-      "title" : "更新完了",
-      "description" : "お客様の{{productName}}は、最新の状態です"
+      "title" : "お使いの{{productName}}は最新の状態です",
+      "version" : "OSバージョン：{{version}}"
     },
     "restored" : {
-      "title" : "バックアップが復元されました",
-      "description" : "{{productName}}にアプリと設定が戻りました。"
+      "title" : "お使いの{{productName}}にアプリと設定が再インストールされました",
+      "description" : "ロック画面、言語、アプリ。"
+    },
+    "restoreResult" : {
+      "partial" : "アプリとロック画面は再インストールされませんでした。暗号資産は安全です。アプリやロック画面は、いつでも再インストール可能です。",
+      "outOfMemory" : "アプリとロック画面の再インストール中に空き容量が不足しました。暗号資産は安全です。アプリやロック画面は、いつでも再インストール可能です。"
     },
     "continueOnDevice" : {
       "title" : "あなたの{{productName}}で続ける",
@@ -5987,34 +6613,42 @@
       "title" : "{{productName}}のロックを解除"
     },
     "deviceDisconnected" : {
-      "title" : "デバイスが切断されました",
-      "description" : "続行するには、Ledgerデバイスを再接続してください。更新は自動的に再開されます。"
+      "title" : "{{productName}}の電源を入れ、ロックを解除してください。"
+    },
+    "connectionTimedOut" : {
+      "title" : "接続がタイムアウトしました。",
+      "description" : "更新を再起動してください。",
+      "restart" : "OSアップデートを再開する"
     },
     "unexpectedError" : {
       "title" : "問題が発生しました。",
-      "description" : "OSの更新を続行できませんでした。Ledgerサポートにお問い合わせください。"
+      "description" : "OSの更新を続行できませんでした。<supportLink>Ledgerサポート</supportLink>にお問い合わせください。"
     },
     "batteryTooLow" : {
-      "title" : "{{productName}}を充電してください",
-      "description" : "デバイスのバッテリー残量は{{percentage}}％です。続行するには、電源に接続するか、20％以上充電してください。"
+      "title" : "続行するには{{productName}}を接続してください",
+      "description" : "お使いの{{productName}}が接続されるか、20％以上充電されるとインストールが開始されます。",
+      "batteryLevel" : "バッテリー残量：{{percentage}}％",
+      "cancel" : "OSアップデートをキャンセルする"
     },
     "backupSelection" : {
-      "title" : "既存のバックアップを使用しますか？",
-      "description" : "最新のバックアップは作成から24時間以上経過しています。これを使用するか、それを置き換える新しいバックアップを作成できます。セキュリティーキーの認証情報はバックアップに含まれます。",
-      "useExisting" : "既存のバックアップを使用する",
-      "createNew" : "新しいバックアップを作成する"
+      "title" : "以前に保存された設定",
+      "description" : "以前の更新時に保存されたアプリと設定定が見つかりました。更新後に{{productName}}に戻すものを選択してください。",
+      "useExisting" : "以前の設定を使用する",
+      "createNew" : "現在の設定を維持する",
+      "lastSave" : "最終保存",
+      "lastSaveDate" : "{{date}}, {{time}}"
     },
     "secureConnectionRefused" : {
-      "title" : "セキュアな接続が拒否されました",
-      "description" : "デバイスでセキュアな接続を拒否しました。続行するには再試行してください。"
+      "title" : "安全な接続をキャンセルしますか？",
+      "description" : "{{productName}}の更新を続行するには、安全な接続が必須です。",
+      "retry" : "安全な接続を再試行する",
+      "cancel" : "安全な接続をキャンセルする"
     },
     "installFirmwareRefused" : {
-      "title" : "インストールが拒否されました",
-      "description" : "デバイスでインストールが拒否されたため、更新を続行できません。"
-    },
-    "outOfMemory" : {
-      "title" : "デバイスの空き容量が不足しています",
-      "description" : "続行するには、デバイスのメモリが不足しています。空き容量を増やしてから、もう一度お試しください。"
+      "title" : "{{productName}}でOS更新のインストールがキャンセルされました",
+      "description" : "誤った操作である場合は、アップデートを再開してください。",
+      "restart" : "OSアップデートを再開する",
+      "cancel" : "OSアップデートをキャンセルする"
     }
   },
   "deviceIntentExecutor" : {
@@ -6494,6 +7128,7 @@
       "buyDeviceCTA" : "<0>新しいLedgerが必要ですか？</0><1>今すぐ購入</1>",
       "item" : {
         "usb" : "USBで接続",
+        "mocked" : "モックされた",
         "available" : "利用可能。タップして接続",
         "unavailable" : "接続されていません"
       }
@@ -8209,6 +8844,123 @@
       "newAddressTRC20" : "有効化するには、こちらのアドレスに0.1 TRX以上を送る必要があります。"
     }
   },
+  "xrp" : {
+    "token" : "トークン",
+    "addToken" : {
+      "cta" : "トークンの追加",
+      "title" : "トークンの追加",
+      "receiveAlert" : "受け取る前に、このトークンをアカウントに追加してください。",
+      "receive" : "受け取る",
+      "steps" : {
+        "token" : {
+          "title" : "暗号資産を選択",
+          "noResults" : "資産が見つかりません",
+          "noAssetsTitle" : "利用可能な資産はありません",
+          "noAssetsText" : "現在、このアカウントに追加可能な資産はありません。",
+          "gotIt" : "了解",
+          "loadError" : "トークンリストを読み込めませんでした。"
+        },
+        "settings" : {
+          "title" : "設定",
+          "limitInfo" : "トラストリミットは、アカウントが保有を受け入れる最大の{{token}}量です。"
+        },
+        "review" : {
+          "title" : "確認",
+          "tokenType" : "トークンタイプ",
+          "tokenTypeIou" : "トラストライン（IOU）",
+          "tokenTypeMpt" : "マルチパーパストークン",
+          "account" : "アカウントアドレス",
+          "tokenName" : "トークン名",
+          "issuer" : "発行者",
+          "networkFees" : "ネットワーク手数料"
+        },
+        "selectDevice" : {
+          "title" : "デバイスを選択"
+        },
+        "connectDevice" : {
+          "title" : "デバイスを接続"
+        }
+      },
+      "errors" : {
+        "notEnoughXrp" : "このトークンを追加するには、少なくとも{{minimumAmount}}が利用可能である必要があります。",
+        "notEnoughXrpLocked" : "アカウントの{{amount}}がロックされます。",
+        "limitZero" : "トラストリミットは、0より大きくする必要があります。"
+      },
+      "success" : {
+        "title" : "{{token}}を追加するリクエストが送信されました。",
+        "text" : "ネットワークによるトランザクションの承認後に適用されます。"
+      }
+    },
+    "manageAssets" : {
+      "cta" : "管理",
+      "title" : "資産管理",
+      "empty" : "このアカウントにはまだトークンがありません。",
+      "tokenType" : "トークンタイプ",
+      "tokenTypeInfo" : "XRPLでこの資産を発行するために使用される規格。",
+      "iou" : "トラストライン",
+      "mpt" : "Multi-Purpose Token (MPT)",
+      "issuer" : "発行者",
+      "transferFee" : "発行者手数料",
+      "transferFeeInfo" : "資産の発行者によって設定された割合の手数料で、送金されるたびにこの資産から徴収されます。",
+      "transferFeeUnavailable" : "読み込みに失敗しました",
+      "lockedAmount" : "ロックされた数量",
+      "lockedAmountUnavailable" : "読み込みに失敗しました",
+      "ripplingInfo" : "有効にすると、残高が他のユーザーの支払いのルーティングに使用され、異なる発行者の同じ資産と交換される可能性があります。",
+      "edit" : "編集",
+      "delete" : "削除",
+      "removalPending" : "削除保留中",
+      "frozen" : "このトークンは凍結されています。",
+      "deleteBlocked" : {
+        "title" : "削除するには、{{ticker}}の残高を空にしてください。",
+        "description" : "この資産を削除するには、残りの{{ticker}}の残高を送信してください。"
+      },
+      "deleteConfirm" : {
+        "title" : "{{ticker}}を削除してもよろしいですか？",
+        "description" : "この資産はポートフォリオから削除され、今後は受け取ることができなくなります。ロックされた数量は、{{accountName}}アカウントに返還されます。",
+        "descriptionIou" : "この資産はポートフォリオから削除され、今後は受け取ることができなくなります。ロックされた数量は、{{accountName}}アカウントに返還されます。デバイスに0のトラスト制限が表示されます。これが、XRP Ledgerがトークンを削除する仕組みです。"
+      },
+      "deleteSuccess" : {
+        "title" : "{{ticker}}がアカウントから正常に削除されました",
+        "description" : "この資産はいつでも再度追加できます。"
+      },
+      "deleteError" : {
+        "title" : "資産の削除に失敗しました",
+        "broadcastError" : "トランザクションが失敗した可能性があります。しばらく待ってから、取引履歴を確認した上でもう一度やり直してください。"
+      }
+    },
+    "tokenSettings" : {
+      "limit" : "信用限度",
+      "balanceLimit" : "残高上限",
+      "maxLimit" : "トラストラインの最大限度額",
+      "maxLimitInfo" : "トラストリミットは、アカウントが保有を受け入れる最大の{{token}}量です。許容されるトラストラインの最大限度額は<amount/>です。",
+      "maximum" : "最大",
+      "editTitle" : "詳細を編集",
+      "balanceLimitDescription" : "アカウントが保有できる、この資産の最大数量を選択してください。",
+      "balanceLimitInfo" : "アカウントが保有できる、この資産の最大数量。",
+      "setToMaximum" : "最大に設定",
+      "currentLimitZero" : "制限は0です。このトークンを受け取ることはできません。",
+      "limitBelowBalance" : "お客様の残高（{{balance}}）がこの制限を超えています。このトークンを受け取ることはできません。",
+      "success" : {
+        "title" : "トークン設定が更新されました。",
+        "description" : "トランザクションが確認されると、新しい設定が適用されます。"
+      },
+      "error" : {
+        "title" : "トークン設定の更新に失敗しました",
+        "broadcastError" : "トランザクションが失敗した可能性があります。しばらく待ってから、取引履歴を確認した上でもう一度やり直してください。"
+      }
+    },
+    "send" : {
+      "issuerFee" : "発行者手数料"
+    },
+    "rippling" : {
+      "label" : "リップリング",
+      "activated" : "有効化されました",
+      "deactivated" : "無効化されました",
+      "on" : "オン",
+      "off" : "オフ",
+      "warning" : "これをオンにすると、他のユーザーによる支払いで、同一の通貨コードを持つトークン間での残高移動が許可されます。自分が何をしているのか理解している場合にのみ、オンにしてください。"
+    }
+  },
   "stellar" : {
     "token" : "資産",
     "memo" : {
@@ -9552,6 +10304,15 @@
     }
   },
   "ApplicationVersion" : "v{{version}}",
+  "accountAnalytics" : {
+    "assets" : "資産フィルター",
+    "accounts" : "アカウントフィルター",
+    "allAssets" : "全資産",
+    "allAccounts" : "すべてのアカウント",
+    "error" : "アナリティクスを読み込めません。もう一度お試しください。",
+    "unavailable" : "この選択に対するデータは利用できません。",
+    "noResults" : "結果はありません"
+  },
   "analytics" : {
     "title" : "アナリティクス",
     "operations" : {
@@ -10506,6 +11267,9 @@
         "swapBuy" : "まずはスワップまたは購入から資金を追加してください。"
       }
     },
+    "assetPicker" : {
+      "title" : "資産を選択"
+    },
     "actions" : {
       "transfer" : "送金",
       "receive" : "受け取る",
@@ -10539,6 +11303,12 @@
     }
   },
   "accountDetail" : {
+    "analyticsIntroduction" : {
+      "title" : "アカウントのパフォーマンスをお探しですか？",
+      "description" : "すべてのパフォーマンスデータは、アナリティクスページでご確認いただけるようになりました。",
+      "cta" : "アナリティクスに移動",
+      "dismiss" : "アナリティクスの紹介を閉じる"
+    },
     "assets" : {
       "title" : "資産",
       "add" : "追加"
@@ -10556,9 +11326,6 @@
       "label" : "アドレス名",
       "submit" : "名前を変更"
     }
-  },
-  "accountAssetPicker" : {
-    "title" : "資産を選択"
   },
   "assetDetail" : {
     "balanceGraph" : {
@@ -10619,7 +11386,7 @@
       "error" : "価格パフォーマンスを読み込むことができません"
     },
     "transactions" : {
-      "title" : "トランザクション"
+      "title" : "取引履歴"
     },
     "fallbackBanner" : {
       "title" : "この資産は、スワップと購入に対応していません。"
@@ -10846,9 +11613,20 @@
     "depositDetailTitle" : "入金の詳細",
     "depositAmountLabel" : "入金数量",
     "depositReceiveLabel" : "受け取るアカウント",
-    "depositCTA" : "入金"
+    "depositCTA" : "入金",
+    "withdrawTitle" : "SwapKit経由で出金",
+    "withdrawSubtitle" : "パートナーであるSwapKitが、1回のトランザクションでスワップと出金を管理します。これらはすべて、Ledgerデバイスによって安全に保護されます。",
+    "withdrawDetailTitle" : "出金の詳細",
+    "withdrawReceiveLabel" : "受け取るアカウント",
+    "networkFeesLabel" : "ネットワーク手数料",
+    "totalDebitedLabel" : "合計出金額",
+    "withdrawCTA" : "出金"
   },
   "perpsDepositSign" : {
+    "genericError" : {
+      "title" : "問題が発生しました。",
+      "description" : "後ほどもう一度お試しいただくか、別の資産を選択してください。"
+    },
     "terms" : "このトランザクションに署名することにより、私は<termsLink>SwapKit by NEAR Intentsの利用規約</termsLink>に同意します。"
   },
   "perpsTransactionSigned" : {
@@ -10858,6 +11636,7 @@
   },
   "perpsTransactionStatus" : {
     "title" : "無期限先物に資金を追加",
+    "withdrawTitle" : "出金",
     "currencies" : "{{sendTicker}} → {{receiveTicker}}",
     "returnToPerps" : "無期限先物に戻る"
   },
@@ -10870,9 +11649,33 @@
     "selectCurrencyNoAccount" : "アカウントがありません",
     "review" : "確認",
     "keypadDelete" : "最後の数字を削除",
+    "learnMore" : "詳細はこちら",
     "formErrors" : {
+      "offline" : "インターネット接続に問題があります。",
       "amountExceedsBalance" : "残高不足",
+      "feeAccountEmpty" : "ネットワーク手数料として、さらに{{ticker}}が必要です。",
+      "notEnoughFees" : "ネットワーク手数料として{{fees}} {{ticker}}が必要です。",
+      "amountTooLow" : "{{amount}} {{ticker}}以上を入力し、もう一度お試しください。",
+      "amountTooHigh" : "{{amount}} {{ticker}}以下を入力し、もう一度お試しください。",
+      "feeEstimationFailed" : "現在、手数料を計算できませんでした。暗号資産アカウントが同期されていない可能性があります。Ledger Walletアプリを再起動して、もう一度お試しください。",
+      "accountNotReady" : "このアカウントは、まだ送金できる状態ではありません。アカウントで開き、もう一度お試しください。",
+      "seiEvmUnlinked" : "スワップを行う前に、SEI EVMアカウントを連携する必要があります",
+      "aleoPrivateBalance" : "スワップは公開の{{ticker}}でのみご利用いただけます。資金が現在非公開であるため、スワップできません。",
+      "tezosUnrevealed" : "Tezosアカウントがまだ有効化されていません。スワップする前に、少ない数量のXTZを送付してください。",
+      "dotMinimumBalance" : "スワップ後、最低{{minValue}} DOTの残高を維持してください。",
+      "xlmMinimumBalance" : "スワップ後、最低{{minValue}} XLMの残高を維持してください。",
       "quoteUnavailable" : "{{provider}}から見積もりを取得できません。別の資産でお試しいただくか、しばらく経ってから再度お試しください。"
+    },
+    "details" : {
+      "notEnoughFees" : {
+        "title" : "{{ticker}}が不足しています",
+        "description" : "アカウント{{account}}には、ネットワーク手数料をカバーするための十分な残高がありません。"
+      },
+      "amountTooLow" : {
+        "title" : "{{ticker}}に必要な最小額",
+        "description" : "見積もりには、最低価値{{amount}} {{ticker}}が必要です"
+      },
+      "buy" : "{{ticker}}を購入する"
     }
   },
   "perpsWithdraw" : {
@@ -11094,6 +11897,9 @@
         "outgoingTitle" : "送金の詳細"
       },
       "amount" : "数量",
+      "unknownToken" : "不明なトークン",
+      "instrumentId" : "インストルメントID",
+      "instrumentAdmin" : "インストルメント管理者",
       "from" : "送付元",
       "to" : "送付先",
       "memo" : "メモ",
@@ -11221,7 +12027,15 @@
     "earn" : "報酬獲得",
     "yield" : "イールド",
     "card" : "カード",
-    "paytab" : "支払う"
+    "paytab" : "支払う",
+    "agents" : "エージェント"
+  },
+  "agentIntent" : {
+    "title" : "エージェント",
+    "manageAgents" : {
+      "title" : "エージェントを管理",
+      "description" : "AIエージェントに資産の管理を任せましょう。"
+    }
   },
   "payTab" : {
     "disclaimer" : "Monavate Onchain提供",
@@ -11399,42 +12213,6 @@
     "actions" : {
       "deposit" : "ステーブルコインを追加",
       "request" : "リクエスト"
-    },
-    "request" : {
-      "title" : "リクエスト{{asset}}",
-      "networkLabel" : "{{network}}ネットワーク",
-      "actions" : {
-        "share" : "共有する",
-        "copy" : "コピー",
-        "copied" : "コピー済み",
-        "save" : "保存",
-        "verify" : "認証する"
-      },
-      "verifyHint" : {
-        "message" : "共有する前に\nLedgerデバイスで\nアドレスを認証してください",
-        "gotIt" : "了解"
-      },
-      "verifyAddress" : {
-        "introTitle" : "アドレスを認証する",
-        "introDescription" : "アドレス置き換え攻撃を防ぐため、Ledgerデバイスのセキュアスクリーンでアドレスを確認してください。",
-        "verifyCta" : "アドレスの認証",
-        "successTitle" : "デバイスのセキュアスクリーンに表示されているアドレス",
-        "nextStepsLabel" : "次のステップ",
-        "nextStepKeepDisplayed" : "Ledgerデバイスにアドレスを表示したままにしてください。まだ確認しないでください。",
-        "nextStepPaste" : "「了解」をタップし、共有先のアプリにアドレスを貼り付けてください。",
-        "nextStepCheckMatch" : "送信する前に、Ledgerデバイスに表示されているアドレスと一致していることを確認してください。",
-        "gotItCta" : "了解",
-        "device" : {
-          "cancelledTitle" : "アドレスの検証がキャンセルされました",
-          "cancelledDescription" : "デバイスでアドレスを拒否しました。再度表示して確認することができます。",
-          "mismatchTitle" : "アドレスが一致しません",
-          "mismatchDescription" : "デバイスに表示されているアドレスが、リクエストされたアドレスと異なります。このアドレスは共有しないでください。",
-          "unsupportedTitle" : "検証は利用できません",
-          "unsupportedDescription" : "このデバイスのアプリでは、デバイス上での検証用アドレスを表示できません。",
-          "retryCta" : "アドレスをもう一度表示",
-          "closeCta" : "閉じる"
-        }
-      }
     },
     "deposit" : {
       "title" : "ステーブルコインを追加する",
@@ -12165,6 +12943,140 @@
           "title" : "Ledgerデバイス間でプライバシーを保護",
           "description" : "Ledger Syncによりエンドツーエンドで暗号化します。"
         }
+      }
+    }
+  },
+  "predictions" : {
+    "binding" : {
+      "preparing" : "署名を準備中",
+      "title" : "{{productName}}でアカウントの所有権を確認してください",
+      "description" : "セキュアタッチスクリーンに表示される指示に従ってください。",
+      "settingUp" : {
+        "title" : "トレードアカウントの設定"
+      },
+      "setUp" : {
+        "created" : "トレードアカウントが作成されました",
+        "found" : "トレードアカウントが見つかりました",
+        "description" : "トレードアカウントが使用できるようになりました。",
+        "continue" : "続行"
+      },
+      "mismatch" : {
+        "title" : "この署名はアカウントとマッチしません",
+        "description" : "このアカウントを保持するLedgerを接続し、パスフレーズを使用している場合は同じパスフレーズを使用して、もう一度お試しください。"
+      },
+      "setupFailed" : {
+        "title" : "トレードアカウントを設定できませんでした",
+        "failed-deploy" : "MoonPayはトレードウォレットをデプロイできませんでした。",
+        "failed-permission" : "MoonPayはトレードウォレットの権限を設定できませんでした。",
+        "timeout" : "設定に時間がかかりすぎています。",
+        "unavailable" : "MoonPayに接続できませんでした。",
+        "unknown" : "設定中に問題が発生しました。"
+      }
+    },
+    "order" : {
+      "preparing" : "Preparing the signature",
+      "title" : "Continue on your {{productName}}",
+      "description" : "Follow the instructions displayed on your Secure Screen",
+      "mismatch" : {
+        "title" : "This signature doesn't match the account",
+        "description" : "Connect the Ledger that holds this account, with the same passphrase if you use one, then try again."
+      },
+      "placing" : "Placing your order",
+      "filled" : {
+        "title" : "Order complete",
+        "fill_one" : "You bought {{shares}} share for {{amount}}",
+        "fill_other" : "You bought {{shares}} shares for {{amount}}",
+        "paid" : "You paid {{amount}}"
+      },
+      "notFilled" : {
+        "title" : "Order not filled",
+        "description" : "The price moved. No funds left your balance."
+      },
+      "rejected" : {
+        "title" : "Order not placed",
+        "expired-signature" : "The order's authorization expired before it was sent.",
+        "insufficient-balance" : "Your trading balance is too low for this order.",
+        "invalid-tick-size" : "The market's price increments changed.",
+        "market-closed" : "This market is closed.",
+        "not-accepted" : "MoonPay couldn't place the order."
+      },
+      "unconfirmed" : {
+        "title" : "We couldn't confirm your order",
+        "description" : "Check your positions before trying again."
+      },
+      "tryAgain" : "Try again"
+    },
+    "sale" : {
+      "preparing" : "署名を準備中...",
+      "title" : "あなたの{{productName}}で続ける",
+      "description" : "セキュアタッチスクリーンに表示される指示に従ってください。",
+      "mismatch" : {
+        "title" : "この署名はアカウントとマッチしません",
+        "description" : "このアカウントを保持するLedgerを接続し、パスフレーズを使用している場合は同じパスフレーズを使用して、もう一度お試しください。"
+      },
+      "placing" : "シェアの売却",
+      "filled" : {
+        "title" : "売却完了",
+        "fill_one" : "{{shares}}株を{{amount}}で売却しました",
+        "fill_other" : "{{shares}}株を{{amount}}で売却しました。",
+        "sold_one" : "{{shares}}シェアを売却しました",
+        "sold_other" : "{{shares}}株を売却しました"
+      },
+      "notFilled" : {
+        "title" : "売却が約定しませんでした",
+        "description" : "何も売却されませんでした。新しい見積もりで再度お試しください。"
+      },
+      "rejected" : {
+        "title" : "売却が発注されませんでした",
+        "expired-signature" : "売却の承認は、送信される前に期限切れになりました。",
+        "insufficient-balance" : "この売却を行うための十分な株数を保有していません。",
+        "invalid-tick-size" : "市場の価格刻み幅が変更されました。",
+        "market-closed" : "このマーケットは閉鎖されています。",
+        "not-accepted" : "MoonPayは売却を発注できませんでした。"
+      },
+      "unconfirmed" : {
+        "title" : "売却を確認できませんでした",
+        "description" : "再試行する前に、ポジションを確認してください。"
+      }
+    },
+    "onboarding" : {
+      "intro" : {
+        "title" : "将来の出来事でトレードする",
+        "subtitle" : "イベントの結果を対象にトレードできる、世界最大の予測市場にアクセスできるようになりました。MoonPay提供。",
+        "items" : {
+          "polymarket" : {
+            "title" : "Ledger WalletでPolymarketにアクセス",
+            "subtitle" : "Ledger Walletでご利用可能になりました"
+          },
+          "markets" : {
+            "title" : "スポーツ、テック、暗号資産、天気、政治",
+            "subtitle" : "さらに、すべての市場を探索する"
+          },
+          "clearSign" : {
+            "title" : "すべてクリア署名する",
+            "subtitle" : "トレードする数量を指定し、クリアサインします。"
+          }
+        },
+        "discover" : "予測をアプリ一覧",
+        "learnMore" : "詳細はこちら"
+      },
+      "terms" : {
+        "title" : "利用規約に同意したものとみなされます",
+        "body" : "予測市場は投機的であり、大きなリスクを伴うため、すべてのユーザーに適しているとは限りません。これらの市場でのトレードには、以下を含む重大なリスクが伴います。資金の全損（ポジションの価値が完全に失われる可能性があります）、市場および解決リスク（結果は各市場のルールに従って決定されますが、お客様の予想と異なる場合があります）、流動性リスク（希望する価格で、またはまったくポジションを売却できない可能性があります）、スマートコントラクトリスク（コードの脆弱性）。先に進む前に、これらのリスクを慎重に評価し、各市場の仕組みを理解してください。詳細については、<termsLink>利用規約</termsLink>をご参照ください。",
+        "checkbox" : "お客様は、上記の免責事項を読んで理解し、予測市場でのトレードに伴うリスクを受け入れることを認めるものとします。",
+        "cta" : "同意して続行"
+      },
+      "consent" : {
+        "title" : "MoonPay経由でPolymarketでのトレードにクリア署名する",
+        "description" : "トレードに署名し、Predictionsの残高を引き出すためのLedger Walletのアドレスを選択してください。",
+        "bullets" : {
+          "dedicatedWallet" : "専用トレードウォレット：MoonPay Tradeは、Polymarketのアクティビティ専用のウォレットを作成します。トレード予定の資金のみを入金してください。Polymarketへの直接ログインはサポートされていません。",
+          "secureSigning" : "安全な署名：すべてのトレード指示は、選択したLedger Walletアドレスを使用してクリア署名されます。",
+          "withdraw" : "いつでも出金可能：お好きな時にトレード残高をLedger Walletに戻すことができます。"
+        },
+        "checkbox" : "続行することにより、お客様はMoonPay Tradeウォレットアドレスを作成し、選択したLedger Walletアドレスがトレード指示に署名し、出金時にお客様の資金を受け取ることを承認することに同意するものとします。",
+        "cta" : "続行",
+        "footer" : "暗号資産トランザクションサービスは、サードパーティプロバイダーであるMoonPayによって提供されます。Ledgerは、アドバイスや推奨を提供しておりません。"
       }
     }
   }

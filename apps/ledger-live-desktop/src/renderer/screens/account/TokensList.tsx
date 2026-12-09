@@ -6,7 +6,6 @@ import styled from "styled-components";
 import { useNavigate } from "react-router";
 import { getAccountUrl } from "~/renderer/utils";
 import { Account, AccountLike } from "@ledgerhq/types-live";
-import { openModal } from "~/renderer/actions/modals";
 import Box from "~/renderer/components/Box";
 import Text from "~/renderer/components/Text";
 import IconPlus from "~/renderer/icons/Plus";
@@ -25,6 +24,7 @@ import { useLLDCoinFamily } from "~/renderer/families";
 import { useTokenTypes } from "~/renderer/families/useTokenTypes";
 import { blacklistedTokenIdsSelector } from "~/renderer/reducers/settings";
 
+import { openReceiveFlow } from "LLD/features/Receive";
 type Props = {
   account: Account;
 };
@@ -48,7 +48,7 @@ function TokensList({ account }: Props) {
   );
   const onReceiveClick = useCallback(() => {
     dispatch(
-      openModal("MODAL_RECEIVE", {
+      openReceiveFlow({
         account,
         receiveTokenMode: true,
         sourcePage: RECEIVE_SOURCE_PAGE.ACCOUNT_PAGE,
@@ -61,7 +61,7 @@ function TokensList({ account }: Props) {
   const family = currency.family;
   // Pass undefined when we're about to bail out so the hook returns the empty fallback instead of
   // triggering a dynamic import + Suspense for a component that immediately renders null.
-  const specific = useLLDCoinFamily(account.subAccounts ? family : undefined)?.tokenList;
+  const specific = useLLDCoinFamily(account.subAccounts ? family : undefined);
   const tokenTypes = useTokenTypes(account.subAccounts ? currency : undefined);
   if (!account.subAccounts) return null;
 
@@ -77,8 +77,8 @@ function TokensList({ account }: Props) {
     ? // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
       supportLinkByTokenType[tokenTypes[0] as keyof typeof supportLinkByTokenType]
     : null;
-  const hasSpecificTokenWording = specific?.hasSpecificTokenWording;
-  const ReceiveButtonComponent = specific?.ReceiveButton || ReceiveButton;
+  const hasSpecificTokenWording = specific.tokenList?.hasSpecificTokenWording;
+  const ReceiveButtonComponent = specific.tokenList?.ReceiveButton || ReceiveButton;
   const titleLabel = t(hasSpecificTokenWording ? `tokensList.${family}.title` : "tokensList.title");
   const placeholderLabel = t(
     hasSpecificTokenWording ? `tokensList.${family}.placeholder` : "tokensList.placeholder",
@@ -126,17 +126,21 @@ function TokensList({ account }: Props) {
           <ReceiveButtonComponent onClick={onReceiveClick} account={account} />
         </EmptyState>
       )}
-      {subAccounts.slice(0, shouldSliceList && collapsed ? 3 : subAccounts.length).map(token => (
-        <AccountContextMenu key={token.id} account={token} parentAccount={account}>
-          <TokenRow
-            range={range}
-            account={token}
-            parentAccount={account}
-            onClick={onAccountClick}
-            disableRounding
-          />
-        </AccountContextMenu>
-      ))}
+      {subAccounts.slice(0, shouldSliceList && collapsed ? 3 : subAccounts.length).map(token => {
+        const tagKey = specific.getAssetTagI18nKey?.(token, account);
+        return (
+          <AccountContextMenu key={token.id} account={token} parentAccount={account}>
+            <TokenRow
+              range={range}
+              account={token}
+              parentAccount={account}
+              onClick={onAccountClick}
+              tag={tagKey ? t(tagKey) : undefined}
+              disableRounding
+            />
+          </AccountContextMenu>
+        );
+      })}
       {shouldSliceList && (
         <TokenShowMoreIndicator
           expanded={!collapsed}

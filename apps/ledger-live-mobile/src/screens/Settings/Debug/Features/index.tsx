@@ -12,9 +12,8 @@ import CustomImage from "./CustomImage";
 import SettingsNavigationScrollView from "../../SettingsNavigationScrollView";
 import { StackNavigatorNavigation } from "~/components/RootNavigator/types/helpers";
 import { SettingsNavigatorStackParamList } from "~/components/RootNavigator/types/SettingsNavigator";
-import { FeatureToggle } from "@features/platform-feature-flags";
-import { InitialRange } from "~/components/RootNavigator/types/LandingPagesNavigator";
 import InfoModal from "~/modals/Info";
+import { LARGE_MOVER_DEBUG_PARAMS } from "LLM/features/LandingPages/screens/LargeMoverLandingPage/const";
 
 const OS_UPDATE_BANNER_OPTIONS: { value: DebugOsUpdateBannerMode; label: string }[] = [
   { value: "off", label: "Off" },
@@ -28,10 +27,7 @@ export default function Features() {
   const dispatch = useDispatch();
   const osUpdateBannerMode = useSelector(debugOsUpdateBannerModeSelector);
   const navigateToLargeMover = () => {
-    navigation.navigate(ScreenName.LargeMoverLandingPage, {
-      initialRange: InitialRange.Day,
-      ledgerIds: "bitcoin,ethereum,solana,ethereum/erc20/usd__coin,ethereum/erc20/wrapped_bitcoin",
-    });
+    navigation.navigate(ScreenName.LargeMoverLandingPage, LARGE_MOVER_DEBUG_PARAMS);
   };
   return (
     <SettingsNavigationScrollView>
@@ -182,22 +178,6 @@ export default function Features() {
         iconLeft={<Icons.Dollar />}
         onPress={navigateToLargeMover}
       />
-
-      <SettingsRow
-        title="Swiper"
-        desc="Swipe cards"
-        iconLeft={<Icons.CreditCard />}
-        onPress={() => navigation.navigate(ScreenName.DebugSwipe)}
-      />
-
-      <FeatureToggle featureId="llmModularDrawer">
-        <SettingsRow
-          title="MAD"
-          desc="Open & Debug Modular Asset Drawer"
-          iconLeft={<Icons.CoinsCrypto />}
-          onPress={() => navigation.navigate(ScreenName.DebugModularAssetDrawer)}
-        />
-      </FeatureToggle>
       <InfoModal
         isOpened={showBaseModalDemo}
         onClose={() => setShowBaseModalDemo(false)}

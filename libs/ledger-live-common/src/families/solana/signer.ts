@@ -4,7 +4,7 @@ import type { GetAddressFn } from "@ledgerhq/ledger-wallet-framework/bridge/getA
 import type { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
 import type { CoinFrameworkSigner } from "../../bridge/generic-coin-framework/types";
 import { CreateSigner, executeWithSigner } from "../../bridge/setup";
-import { canDMKSignerBeUsed, getSolanaSignerInstance } from "./setup";
+import { getSolanaSignerInstance } from "./setup";
 import bs58 from "bs58";
 import { VersionedTransaction } from "@solana/web3.js";
 
@@ -22,7 +22,6 @@ export type SolanaSigner = {
 
 export const createSigner: CreateSigner<SolanaSigner> = (transport: Transport) => {
   const signer = getSolanaSignerInstance(transport);
-  const isDmk = canDMKSignerBeUsed(transport);
   return {
     getAddress: async (path: string, verify?: boolean | { verify?: boolean }) => {
       const display = typeof verify === "boolean" ? verify : !!verify?.verify;
@@ -32,12 +31,10 @@ export const createSigner: CreateSigner<SolanaSigner> = (transport: Transport) =
     signTransaction: async (path: string, txBase64: string, resolution?: Resolution) => {
       // The crafted payload carries the signature vector too; the device signs the message alone.
       const { message } = VersionedTransaction.deserialize(Buffer.from(txBase64, "base64"));
-      // `LegacySignerSolana` throws on a resolution with no `deviceModelId`, which no signing
-      // context reaches this far; the DMK signer resolves the certificate itself — see LIVE-35692.
       const { signature } = await signer.signTransaction(
         path,
         Buffer.from(message.serialize()),
-        isDmk ? resolution : undefined,
+        resolution,
       );
       return signature.toString("hex");
     },

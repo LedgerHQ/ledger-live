@@ -3,6 +3,7 @@ import type { Middleware, Reducer, Tuple } from "@reduxjs/toolkit";
 import { marketApi } from "@ledgerhq/live-common/market/state-manager/api";
 import { aleoApi } from "@ledgerhq/live-common/families/aleo/state-manager/api";
 import { hederaApi } from "@ledgerhq/live-common/families/hedera/state-manager/api";
+import { xrpApi } from "@ledgerhq/live-common/families/xrp/state-manager/api";
 import {
   calService,
   cardService,
@@ -10,6 +11,7 @@ import {
   cvsService,
   dadaService,
   defineApiServices,
+  earnService,
   pushDevicesService,
   swapService,
   type ApiServicesState,
@@ -21,6 +23,7 @@ import {
   readCardSession,
   refreshCardSession,
 } from "@features/platform-card";
+import { getEarnApiBaseUrl } from "~/config/earnService";
 
 /** Matches the `SWAP_API_BASE` default in `shared/env`, kept here at the point of use. */
 const SWAP_API_BASE_DEFAULT = "https://swap.ledger.com/v5";
@@ -42,6 +45,7 @@ export const apiServices = defineApiServices([
   coinMarketCapService(() => ({ coinMarketCapApiUrl: getEnv("CMC_API_URL") })),
   cvsService(() => ({ getCountervaluesServiceUrl: () => getEnv("LEDGER_COUNTERVALUES_API") })),
   dadaService(),
+  earnService(() => ({ earnApiBaseUrl: getEarnApiBaseUrl() })),
   pushDevicesService(() => ({ pushDevicesServiceUrl: getEnv("PUSH_DEVICES_SERVICE_URL") })),
   swapService(() => ({
     // `Config`, not `getEnv`: the `@shared/env` copy only lands after
@@ -54,6 +58,7 @@ const APIs = {
   [aleoApi.reducerPath]: aleoApi,
   [hederaApi.reducerPath]: hederaApi,
   [marketApi.reducerPath]: marketApi,
+  [xrpApi.reducerPath]: xrpApi,
 };
 
 /*
@@ -88,8 +93,10 @@ export const llmRtkApiInitialStates = Object.fromEntries(
   ]),
 ) as LLMRTKApiState;
 
-export function applyLlmRTKApiMiddlewares<M extends Tuple<Middleware[]>>(middleware: M) {
-  return llmRTKApi
-    .reduce<Tuple<Middleware[]>>((middleware, api) => middleware.concat(api.middleware), middleware)
-    .concat(apiServices.middlewares);
+export function applyLlmRTKApiMiddlewares<M extends Middleware[]>(middleware: Tuple<M>) {
+  const apiMiddlewares: Middleware[] = [
+    ...llmRTKApi.map(api => api.middleware),
+    ...apiServices.middlewares,
+  ];
+  return middleware.concat(apiMiddlewares);
 }

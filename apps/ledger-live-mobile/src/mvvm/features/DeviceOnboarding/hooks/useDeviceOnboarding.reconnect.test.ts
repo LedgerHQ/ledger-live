@@ -1,10 +1,18 @@
 import { DeviceModelId, type DeviceManagementKit } from "@ledgerhq/device-management-kit";
 import { OnboardingStep } from "@features/platform-device-onboarding";
-import { rnBleTransportIdentifier } from "@ledgerhq/live-dmk-mobile";
+import * as liveDmkMobile from "@ledgerhq/live-dmk-mobile";
+import {
+  ConnectDeviceUIStateTypes,
+  ConnectionErrorTypes,
+  rnBleTransportIdentifier,
+} from "@ledgerhq/live-dmk-mobile";
+import { Observable } from "rxjs";
+import type { KnownDevice } from "@ledgerhq/live-dmk-shared";
+import { DeviceModelId as LedgerDeviceModelId } from "@ledgerhq/types-devices";
 import { act, renderHook, waitFor, withFlagOverrides } from "@tests/test-renderer";
-import { useDeviceOnboardingToolSession } from "../../DevTools/DeviceOnboarding/useDeviceOnboardingTool";
-import { createScriptedTestDevice } from "../testing/scriptedTestDevice";
-import { knownStax } from "../testing/testDevice";
+import { useDeviceOnboardingToolSession } from "LLM/features/DevTools/DeviceOnboarding/useDeviceOnboardingTool";
+import { createScriptedTestDevice } from "LLM/features/DeviceOnboarding/testing/scriptedTestDevice";
+import { knownStax } from "LLM/features/DeviceOnboarding/testing/testDevice";
 
 type HandoverProps = {
   onReconnectRequired: () => void;
@@ -16,12 +24,19 @@ function mockUseFirmwareUpdateHandover(props: HandoverProps) {
 }
 mockUseFirmwareUpdateHandover.latest = null as HandoverProps | null;
 
-jest.mock("./useFirmwareUpdateHandover", () => ({
-  ...jest.requireActual<typeof import("./useFirmwareUpdateHandover")>(
-    "./useFirmwareUpdateHandover",
+jest.mock("./useFirmwareUpdateHandoverAdapter", () => ({
+  ...jest.requireActual<typeof import("./useFirmwareUpdateHandoverAdapter")>(
+    "./useFirmwareUpdateHandoverAdapter",
   ),
-  useFirmwareUpdateHandover: (props: HandoverProps) => mockUseFirmwareUpdateHandover(props),
+  useFirmwareUpdateHandoverAdapter: (props: HandoverProps) => mockUseFirmwareUpdateHandover(props),
 }));
+
+jest.mock("@ledgerhq/live-dmk-mobile", () => {
+  const actual = jest.requireActual<typeof import("@ledgerhq/live-dmk-mobile")>(
+    "@ledgerhq/live-dmk-mobile",
+  );
+  return { ...actual, connectDevice: jest.fn(actual.connectDevice) };
+});
 
 jest.mock("./useLeaveOnboarding", () => ({
   useLeaveOnboarding: () => jest.fn(),
@@ -72,6 +87,121 @@ describe("useDeviceOnboarding reconnect after an OS update", () => {
     const lostAt = result.current.log.findIndex(row => row.event?.type === "TRANSPORT_LOST");
     expect(readyAt).toBeGreaterThanOrEqual(0);
     expect(readyAt).toBeLessThan(lostAt);
+  });
+
+  it("reconnects to the updated device only, not to another known device", async () => {
+    const device = createScriptedTestDevice();
+    const otherKnownDevice: KnownDevice = {
+      id: "other-id",
+      name: "Ledger Nano X",
+      transport: rnBleTransportIdentifier,
+      deviceModelId: LedgerDeviceModelId.nanoX,
+    };
+    const { result, rerender } = renderHook(
+      () =>
+        useOnboardingWithTool({
+          dmk: device.dmk,
+          knownDevices: [otherKnownDevice, knownStax],
+          offerSync: false,
+        }),
+      {
+        overrideInitialState: withFlagOverrides({
+          deviceOnboarding: { enabled: true, params: { connectUnseededDevice: true } },
+        }),
+      },
+    );
+    await connectStax(result, device);
+    const connectDevice = jest.mocked(liveDmkMobile.connectDevice);
+    connectDevice.mockClear();
+
+    device.dmk.disconnect = jest.fn(async () => undefined) as DeviceManagementKit["disconnect"];
+    device.dmk.listConnectedDevices = (() => []) as DeviceManagementKit["listConnectedDevices"];
+    device.setSession("session-2");
+    device.show();
+    act(() => {
+      mockUseFirmwareUpdateHandover.latest?.onReconnectRequired();
+    });
+    rerender(undefined as never);
+
+    await waitFor(() => expect(connectDevice).toHaveBeenCalled());
+    expect(connectDevice.mock.calls[0][0].knownDevices).toEqual([knownStax]);
+  });
+
+  it("stops restricting the connection to the updated device once the onboarding is reset", async () => {
+    const device = createScriptedTestDevice();
+    const otherKnownDevice: KnownDevice = {
+      id: "other-id",
+      name: "Ledger Nano X",
+      transport: rnBleTransportIdentifier,
+      deviceModelId: LedgerDeviceModelId.nanoX,
+    };
+    const knownDevices = [otherKnownDevice, knownStax];
+    const { result, rerender } = renderHook(
+      () => useOnboardingWithTool({ dmk: device.dmk, knownDevices, offerSync: false }),
+      {
+        overrideInitialState: withFlagOverrides({
+          deviceOnboarding: { enabled: true, params: { connectUnseededDevice: true } },
+        }),
+      },
+    );
+    await connectStax(result, device);
+    const connectDevice = jest.mocked(liveDmkMobile.connectDevice);
+
+    device.dmk.disconnect = jest.fn(
+      () => new Promise<void>(() => undefined),
+    ) as DeviceManagementKit["disconnect"];
+    act(() => {
+      mockUseFirmwareUpdateHandover.latest?.onReconnectRequired();
+    });
+    rerender(undefined as never);
+
+    act(() => result.current.reset());
+    connectDevice.mockClear();
+    act(() => result.current.connect());
+
+    expect(connectDevice.mock.calls[0][0].knownDevices).toEqual(knownDevices);
+  });
+
+  it("opens a new connection after the update even when an earlier connection error left a retry behind", async () => {
+    const device = createScriptedTestDevice();
+    const { result, rerender } = renderHook(
+      () => useOnboardingWithTool({ dmk: device.dmk, knownDevices: [knownStax], offerSync: false }),
+      {
+        overrideInitialState: withFlagOverrides({
+          deviceOnboarding: { enabled: true, params: { connectUnseededDevice: true } },
+        }),
+      },
+    );
+    await connectStax(result, device);
+    const connectDevice = jest.mocked(liveDmkMobile.connectDevice);
+    const staleRetry = jest.fn();
+    connectDevice.mockImplementationOnce(
+      () =>
+        new Observable(subscriber => {
+          subscriber.next({
+            type: ConnectDeviceUIStateTypes.ConnectionError,
+            error: { type: ConnectionErrorTypes.BlePairingRefused },
+            device: knownStax,
+            ignore: jest.fn(),
+            retry: staleRetry,
+          });
+        }),
+    );
+    act(() => result.current.connect());
+    await waitFor(() => expect(result.current.error).toBe(ConnectionErrorTypes.BlePairingRefused));
+    connectDevice.mockClear();
+
+    device.dmk.disconnect = jest.fn(async () => undefined) as DeviceManagementKit["disconnect"];
+    device.dmk.listConnectedDevices = (() => []) as DeviceManagementKit["listConnectedDevices"];
+    device.setSession("session-2");
+    device.show();
+    act(() => {
+      mockUseFirmwareUpdateHandover.latest?.onReconnectRequired();
+    });
+    rerender(undefined as never);
+
+    await waitFor(() => expect(connectDevice).toHaveBeenCalled());
+    expect(staleRetry).not.toHaveBeenCalled();
   });
 
   it("shows an error when the original session is still the only connected device", async () => {

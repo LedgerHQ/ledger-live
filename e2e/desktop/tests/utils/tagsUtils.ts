@@ -44,8 +44,9 @@ export function buildTags(params: {
   extraTags?: string[];
 }): string[] {
   const { currencyId, skipLNS = false, onlyLNS = false, extraTags = [] } = params;
+  const lnsUnsupported = currencyId !== undefined && shouldSkipLNSTag(currencyId);
   return [
-    ...selectedDeviceTags(skipLNS, onlyLNS),
+    ...selectedDeviceTags(skipLNS || lnsUnsupported, onlyLNS),
     ...(currencyId ? currencyTags(currencyId) : []),
     ...extraTags,
   ];
@@ -58,8 +59,9 @@ export function buildSwapTags(params: {
   extraTags?: string[];
 }): string[] {
   const { debitCurrencyId, creditCurrencyId, skipLNS = false, extraTags = [] } = params;
+  const lnsUnsupported = shouldSkipLNSTag(debitCurrencyId) || shouldSkipLNSTag(creditCurrencyId);
   return [
-    ...(skipLNS ? deviceTagsWithoutLNS() : deviceTags()),
+    ...(skipLNS || lnsUnsupported ? deviceTagsWithoutLNS() : deviceTags()),
     ...currencyTags(debitCurrencyId),
     ...currencyTags(creditCurrencyId),
     ...extraTags,

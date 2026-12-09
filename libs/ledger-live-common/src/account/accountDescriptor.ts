@@ -1,12 +1,8 @@
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
-import {
-  currencyIdFromNetwork,
-  AccountDescriptorSchema,
-  AddressSchema,
-  type Address,
-  networkFromCurrencyId,
-  type AccountDescriptor,
-} from "@domain/entity-account-descriptor";
+import type { z } from "zod";
+import { AccountDescriptorSchema, type AccountDescriptor } from "@domain/entity-account-descriptor";
+import type { AccountContext } from "@domain/entity-account-context";
+import type { CompositeAccountKey } from "../coin-modules/types";
 import { CryptoCurrencyIdSchema } from "@domain/entity-currency-crypto";
 import type { Account, DerivationMode } from "@ledgerhq/types-live";
 import {
@@ -19,8 +15,21 @@ import {
   runDerivationScheme,
 } from "@ledgerhq/ledger-wallet-framework/derivation";
 import { decodeAccountId } from "@ledgerhq/ledger-wallet-framework/account/accountId";
-import { getAccountDescriptorType, loadAddressFromKeyForFamily } from "../coin-modules/registry";
-import { resolveFamily } from "../bridge/zcashRouting";
+import {
+  currencyIdFromNetwork,
+  AddressSchema,
+  type Address,
+  networkFromCurrencyId,
+} from "@domain/entity-network";
+import { fromDescriptorPath, toDescriptorPath } from "@domain/entity-derivation-path";
+import {
+  getAccountDescriptorType,
+  getCompositeAccountKey,
+  getLegacyAccountContext,
+  hasAccountReceive,
+  isCoinModuleRegistered,
+  loadAddressFromKeyForFamily,
+} from "../coin-modules/registry";
 
 /** Families keyed on their public key: their address cannot give back what reading the account needs. */
 const PUBLIC_KEY_FAMILIES = new Set([
@@ -36,6 +45,8 @@ const PUBLIC_KEY_FAMILIES = new Set([
 export type LegacyAccountIdentity = Pick<Account, "id" | "derivationMode" | "index" | "xpub"> & {
   currency: Pick<Account["currency"], "id">;
   freshAddress: string;
+  /** Hedera keeps its device public key here, which its descriptor key holds beside the account id. */
+  seedIdentifier?: string;
   /** Canton keeps its public key here: its legacy id holds the party id. */
   cantonResources?: { publicKey?: string };
 };
@@ -46,8 +57,12 @@ export type LegacyAccountFields = {
   index: number;
   xpub?: string;
   freshAddress?: string;
+  /** The last field of the legacy id: the account context a family keeps there (Aleo: the view key). */
+  customData?: string;
   /** The key of a family keyed on its public key, in place of `freshAddress`: see `addressFromKey`. */
   publicKey?: string;
+  /** The seed identifier of a family whose descriptor key holds it beside the address (Hedera: the device public key). */
+  seedIdentifier?: string;
 };
 
 export class UnsupportedDescriptorPathError extends Error {
@@ -97,7 +112,10 @@ export class UnsupportedAddressFromKeyError extends Error {
 
 /** The address an account is read at: its key, or the address its family computes from its public key. */
 export async function addressFromKey(currencyId: string, key: string): Promise<Address> {
-  const family = resolveFamily(getCryptoCurrencyById(currencyId));
+  const family = getCryptoCurrencyById(currencyId).family;
+  const compositeKey = getCompositeAccountKey(family);
+  if (compositeKey)
+    return AddressSchema.parse(compositeKeyParts(compositeKey, key, currencyId).freshAddress);
   if (!PUBLIC_KEY_FAMILIES.has(family)) return AddressSchema.parse(key);
   assertPublicKey(key, currencyId);
   const derive = await loadAddressFromKeyForFamily(family);
@@ -107,12 +125,43 @@ export async function addressFromKey(currencyId: string, key: string): Promise<A
   return AddressSchema.parse(derive(key));
 }
 
-/** A legacy derivation path ("44'/60'/0'/0/0", with or without "m/") as a descriptor path. */
-export const toDescriptorPath = (path: string) =>
-  `m/${path.replace(/^m\//, "").replaceAll("'", "h")}`;
-const fromDescriptorPath = (path: string) => (path.startsWith("m/") ? path.slice(2) : path);
+/** Whether the descriptor key is the address the account receives on, which the device shows at the descriptor path. */
+export function keyIsReceiveAddress({ type, network }: AccountDescriptor): boolean {
+  if (type !== "address") return false;
+  const family = getCryptoCurrencyById(currencyIdFromNetwork(network)).family;
+  return (
+    isCoinModuleRegistered(family) &&
+    !getCompositeAccountKey(family) &&
+    !PUBLIC_KEY_FAMILIES.has(family) &&
+    !hasAccountReceive(family)
+  );
+}
 
-const stripHardened = (segment: string) => (segment.endsWith("h") ? segment.slice(0, -1) : segment);
+function compositeKeyParts(
+  compositeKey: CompositeAccountKey,
+  key: string,
+  currencyId: string,
+): { freshAddress: string; seedIdentifier: string } {
+  const parts = compositeKey.partsOf(key);
+  if (!parts) {
+    throw new InvalidAccountKeyError(
+      `${currencyId} accounts are keyed on their address and public key`,
+    );
+  }
+  return parts;
+}
+
+/** The key of a derived account's descriptor: its public key for a family keyed on it, else its address. */
+export function keyOfDerivedAccount(
+  currencyId: string,
+  { address, publicKey }: { address: string; publicKey: string },
+): string {
+  if (!PUBLIC_KEY_FAMILIES.has(getCryptoCurrencyById(currencyId).family)) return address;
+  assertPublicKey(publicKey, currencyId);
+  return publicKey.toLowerCase();
+}
+
+const stripHardened = (segment: string) => (segment.endsWith("'") ? segment.slice(0, -1) : segment);
 
 /** Account index of `path` if it follows `scheme` (only a utxo path may stop before `<node>/<address>`), else null. */
 function matchSchemeToPath(
@@ -121,7 +170,7 @@ function matchSchemeToPath(
   path: string,
   allowTruncated: boolean,
 ): number | null {
-  const schemeSegments = scheme.split("/").map(s => s.replaceAll("'", "h"));
+  const schemeSegments = scheme.split("/");
   const pathSegments = path.split("/");
   if (pathSegments.length > schemeSegments.length) return null;
 
@@ -133,7 +182,7 @@ function matchSchemeToPath(
       if (!allowTruncated || (base !== "<node>" && base !== "<address>")) return null;
       continue;
     }
-    if (s.endsWith("h") !== p.endsWith("h")) return null;
+    if (s.endsWith("'") !== p.endsWith("'")) return null;
     if (base === "<coin_type>") {
       if (Number.parseInt(stripHardened(p), 10) !== coinType) return null;
     } else if (base === "<account>") {
@@ -149,12 +198,32 @@ export function fromLegacyAccount(account: LegacyAccountIdentity): AccountDescri
   return AccountDescriptorSchema.parse(buildDescriptor(account));
 }
 
-function buildDescriptor(account: LegacyAccountIdentity): AccountDescriptor {
+function descriptorKeyOf(
+  account: LegacyAccountIdentity,
+  family: string,
+  currencyId: string,
+): string {
+  const compositeKey = getCompositeAccountKey(family);
+  if (compositeKey) {
+    const key = compositeKey.keyOf(account);
+    if (!key) {
+      throw new MissingAccountPublicKeyError(
+        `${currencyId} account has no public key to identify it`,
+      );
+    }
+    return key;
+  }
+  return PUBLIC_KEY_FAMILIES.has(family)
+    ? publicKeyOf(account, family, currencyId)
+    : account.freshAddress;
+}
+
+function buildDescriptor(account: LegacyAccountIdentity): z.input<typeof AccountDescriptorSchema> {
   const currency = getCryptoCurrencyById(account.currency.id);
   const network = networkFromCurrencyId(CryptoCurrencyIdSchema.parse(account.currency.id));
   const derivationMode = asDerivationMode(account.derivationMode);
   const scheme = getDerivationScheme({ derivationMode, currency });
-  const family = resolveFamily(currency);
+  const family = currency.family;
 
   if (getAccountDescriptorType(family) === "utxo") {
     if (!account.xpub) {
@@ -176,29 +245,42 @@ function buildDescriptor(account: LegacyAccountIdentity): AccountDescriptor {
     version: "2",
     type: "address",
     network,
-    key: PUBLIC_KEY_FAMILIES.has(family)
-      ? publicKeyOf(account, family, currency.id)
-      : account.freshAddress,
+    key: descriptorKeyOf(account, family, currency.id),
     path: toDescriptorPath(
       runDerivationScheme(scheme, { coinType: currency.coinType }, { account: account.index }),
     ),
   };
 }
 
+function legacyKeyFields(
+  descriptor: AccountDescriptor,
+  family: string,
+  currencyId: string,
+): Pick<LegacyAccountFields, "xpub" | "freshAddress" | "publicKey" | "seedIdentifier"> {
+  if (descriptor.type === "utxo") return { xpub: descriptor.key };
+  const compositeKey = getCompositeAccountKey(family);
+  if (compositeKey) return compositeKeyParts(compositeKey, descriptor.key, currencyId);
+  if (PUBLIC_KEY_FAMILIES.has(family)) return { publicKey: descriptor.key };
+  return { freshAddress: descriptor.key };
+}
+
 /** Lossy for address descriptors: the path is account-level, so `freshAddressPath` is not restored until the next sync. A public-key family gets its key, not its address. */
-export function toLegacyAccount(input: AccountDescriptor): LegacyAccountFields {
+export function toLegacyAccount(
+  input: AccountDescriptor,
+  context?: AccountContext,
+): LegacyAccountFields {
   const descriptor = AccountDescriptorSchema.parse(input);
   const currencyId = currencyIdFromNetwork(descriptor.network);
   const currency = getCryptoCurrencyById(currencyId);
-  const family = resolveFamily(currency);
+  const family = currency.family;
   const expectedType = getAccountDescriptorType(family);
   if (descriptor.type !== expectedType) {
     throw new UnsupportedDescriptorPathError(
       `${currencyId} accounts use ${expectedType} descriptors, got ${descriptor.type}`,
     );
   }
-  const keyedOnPublicKey = PUBLIC_KEY_FAMILIES.has(family);
-  if (keyedOnPublicKey) assertPublicKey(descriptor.key, currencyId);
+  const customData = context && getLegacyAccountContext(family)?.toCustomData(context);
+  if (PUBLIC_KEY_FAMILIES.has(family)) assertPublicKey(descriptor.key, currencyId);
   const path = fromDescriptorPath(descriptor.path);
 
   for (const derivationMode of getDerivationModesForCurrency(currency)) {
@@ -206,13 +288,40 @@ export function toLegacyAccount(input: AccountDescriptor): LegacyAccountFields {
     const index = matchSchemeToPath(scheme, currency.coinType, path, descriptor.type === "utxo");
     if (index === null || !derivationModeSupportsIndex(derivationMode, index)) continue;
     if (index < getDerivationModeStartsAt(derivationMode)) continue;
-    if (descriptor.type === "utxo")
-      return { currencyId, derivationMode, index, xpub: descriptor.key };
-    return keyedOnPublicKey
-      ? { currencyId, derivationMode, index, publicKey: descriptor.key }
-      : { currencyId, derivationMode, index, freshAddress: descriptor.key };
+    const fields: LegacyAccountFields = {
+      currencyId,
+      derivationMode,
+      index,
+      ...legacyKeyFields(descriptor, family, currencyId),
+    };
+    return customData ? { ...fields, customData } : fields;
   }
   throw new UnsupportedDescriptorPathError(
     `No derivation mode of ${currencyId} matches path "${descriptor.path}"`,
   );
+}
+
+const REDACTED = "[redacted]";
+
+/** Fields of a legacy account id before its custom data: type, version, currency, address, derivation mode. */
+const LEGACY_ID_FIELDS = 5;
+
+/** The legacy account id with its custom data hidden (Aleo: the view key), for display only. */
+export function redactAccountId(accountId: string): string {
+  const fields = accountId.split(":");
+  if (fields.length <= LEGACY_ID_FIELDS) return accountId;
+  // Custom data may hold an unescaped "+": a token suffix after it cannot be told apart, so it goes too.
+  return [...fields.slice(0, LEGACY_ID_FIELDS), REDACTED].join(":");
+}
+
+/** The context a legacy account keeps in its id (Aleo: the view key), for its family to read back. */
+export function accountContextOf(
+  account: Pick<LegacyAccountIdentity, "id" | "currency">,
+): AccountContext | undefined {
+  const legacyAccountContext = getLegacyAccountContext(
+    getCryptoCurrencyById(account.currency.id).family,
+  );
+  if (!legacyAccountContext) return undefined;
+  const { customData } = decodeAccountId(account.id);
+  return customData ? legacyAccountContext.fromCustomData(customData) : undefined;
 }

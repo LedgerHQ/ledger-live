@@ -7,7 +7,6 @@ describe("@shared/live-env", () => {
       expect(getEnv("MOCK")).toBe(""); // string seed, empty by default
       expect(getEnv("GET_CALLS_TIMEOUT")).toBe(60 * 1000);
       expect(getEnv("CAL_SERVICE_URL")).toBe("https://global.api.prd.ledger.com/cal");
-      expect(Array.isArray(getEnv("NFT_CURRENCIES"))).toBe(true);
     });
   });
 

@@ -15,19 +15,12 @@ import { buildSubAccounts } from "./buildSubAccounts";
 import { CardanoSigner } from "./signer";
 import { makeGetAccountShape, mapTxToAccountOperation } from "./synchronisation";
 import { BipPath, CardanoAccount, CardanoDelegation, PaymentCredential } from "./types";
-import coinConfig from "./config";
-import { cardanoCoinConfig, cardanoTestnetCoinConfig } from "./fixtures/config";
+import { createMockContext } from "./fixtures/config";
 
 jest.mock("./buildSubAccounts");
 jest.mock("./api/getTransactions");
 jest.mock("./api/getNetworkInfo");
 jest.mock("./api/getDelegationInfo");
-
-beforeAll(() => {
-  coinConfig.setCoinConfig(currencyId =>
-    currencyId === "cardano_testnet" ? cardanoTestnetCoinConfig : cardanoCoinConfig,
-  );
-});
 
 describe("makeGetAccountShape", () => {
   let signerContext: SignerContext<CardanoSigner>;
@@ -47,7 +40,7 @@ describe("makeGetAccountShape", () => {
       getPublicKey: jest.fn().mockResolvedValue(pubKeyMock),
     };
     signerContext = <T>(_: string, fn: (signer: CardanoSigner) => Promise<T>) => fn(fakeSigner);
-    shape = makeGetAccountShape(signerContext);
+    shape = makeGetAccountShape(signerContext, createMockContext());
     accountShapeInfo = {
       currency: { id: "cardano" } as any,
       address: "add",
@@ -240,6 +233,52 @@ describe("mapTxToAccountOperation", () => {
 
   afterEach(() => {
     jest.resetAllMocks();
+  });
+
+  const collateralTx = (status: boolean | undefined): APITransaction => ({
+    status,
+    fees: "4133700",
+    hash: "txHash",
+    inputs: [
+      {
+        index: 0,
+        txId: "collateral",
+        address: accountAddress.getHex(),
+        value: "4133700",
+        tokens: [],
+        paymentKey: paymentCredKey,
+      },
+    ],
+    outputs: [],
+    timestamp: "2024-01-01T00:00:00.000Z",
+    blockHeight: 0,
+    certificate: { stakeRegistrations: [], stakeDeRegistrations: [], stakeDelegations: [] },
+  });
+
+  const mapTx = (tx: APITransaction) =>
+    mapTxToAccountOperation(
+      tx,
+      "accountId",
+      accountCredentialMap,
+      { key: stakeCredKey } as any,
+      [],
+      accountShapeInfo,
+      { stakeKeyDeposit: "1" } as any,
+    );
+
+  describe("phase-2 validity", () => {
+    it("flags a phase-2 invalid transaction as failed", () => {
+      expect(mapTx(collateralTx(false))).toMatchObject({
+        type: "FEES",
+        value: new BigNumber(4133700),
+        fee: new BigNumber(4133700),
+        hasFailed: true,
+      });
+    });
+
+    it.each([true, undefined])("keeps a transaction with status %s successful", status => {
+      expect(mapTx(collateralTx(status)).hasFailed).toBe(false);
+    });
   });
 
   describe("Conway era certificates operation identification", () => {

@@ -11,7 +11,9 @@ import { TransactionType } from "@ledgerhq/live-e2e-shared/models/Transaction";
 import { setTeamOwner } from "@e2e/helpers/allure/allure-helper";
 import { declareBroadcastAccounts } from "@e2e/helpers/exclusiveLock";
 import { importContacts } from "@e2e/bridge/server";
+import type { RunSendTestBaseOptions } from "@e2e/specs/send/send";
 import { FF_LWM_CONTACTS_ENABLED, FF_NEW_SEND_FLOW_ENABLED } from "@e2e/utils/featureFlagUtils";
+import { CONTACTS_INTRODUCTION_DISMISSED_SETTINGS } from "@e2e/utils/userdata";
 
 const SEND_VIA_CONTACT_MAIN_ADDRESS_ID = "e2e-send-via-contact-main";
 
@@ -61,7 +63,7 @@ async function initApp(
 
   await app.init({
     speculosApp: transaction.accountToDebit.currency.speculosApp,
-    userdata: "contacts",
+    settings: CONTACTS_INTRODUCTION_DISMISSED_SETTINGS,
     featureFlags: {
       ...FF_NEW_SEND_FLOW_ENABLED,
       ...FF_LWM_CONTACTS_ENABLED,
@@ -84,13 +86,13 @@ async function initApp(
   return contacts;
 }
 
-export function runNewSendFlowContactsTest(
-  transaction: TransactionType,
-  spareAddress: string,
-  retrievalAccount: Account | TokenAccount,
-  tmsLinks: string[],
-  tags: string[],
-) {
+type RunNewSendFlowContactsTestOptions = RunSendTestBaseOptions & {
+  spareAddress: string;
+  retrievalAccount: Account | TokenAccount;
+};
+
+export function runNewSendFlowContactsTest(options: RunNewSendFlowContactsTestOptions) {
+  const { transaction, spareAddress, retrievalAccount, tmsLinks, tags } = options;
   declareBroadcastAccounts(transaction.accountToDebit);
   setTeamOwner(Team.COIN_INTEGRATION, {
     folder: sendFolder(transaction.accountToDebit),
@@ -110,7 +112,7 @@ export function runNewSendFlowContactsTest(
     it(`[${label}] - Send - via contact`, async () => {
       const { sendViaContact } = contacts;
 
-      await app.send.navigateToSendScreen(transaction.accountToDebit.accountName);
+      await app.send.navigateToSendScreen(transaction.accountToDebit);
       await app.newSend.typeRecipientNewFlow(sendViaContact.name);
       await app.newSend.selectContactFromSearchResults(sendViaContact.id);
       await app.newSend.selectContactAddress(SEND_VIA_CONTACT_MAIN_ADDRESS_ID);
@@ -132,7 +134,7 @@ export function runNewSendFlowContactsTest(
       const retrievalAddress = retrieval.addresses[0]?.address;
       invariant(retrievalAddress, "Retrieval contact address is not set");
 
-      await app.send.navigateToSendScreen(transaction.accountToDebit.accountName);
+      await app.send.navigateToSendScreen(transaction.accountToDebit);
 
       await app.newSend.typeRecipientNewFlow(retrievalAddress);
       await app.newSend.expectMatchedContactCard(retrieval.name);

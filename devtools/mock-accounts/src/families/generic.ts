@@ -1,4 +1,6 @@
+import { AccountKeySchema } from "@domain/entity-account-descriptor";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
+import { DerivationPathSchema } from "@domain/entity-derivation-path";
 import { base58 } from "../encoding";
 import { randomBytes, type Random } from "../random";
 import type { MockFamily } from "./types";
@@ -12,8 +14,8 @@ export const generic: MockFamily = {
     version: "2",
     type: "address",
     network,
-    key: address(currency, random),
-    path: `m/44h/${currency.coinType}h/${index}h/0/0`,
+    key: AccountKeySchema.parse(address(currency, random)),
+    path: DerivationPathSchema.parse(`m/44h/${currency.coinType}h/${index}h/0/0`),
   }),
   address,
 };

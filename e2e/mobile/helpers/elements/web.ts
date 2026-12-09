@@ -10,6 +10,9 @@ import { isHardTimeout, waitHardTimeout, withHardTimeout } from "./hardTimeout";
 const scriptText = (value: unknown): string =>
   String(value != null && typeof value === "object" && "result" in value ? value.result : value);
 
+/** On Android a tap waits for the app to go idle, and a tap that opens a device flow keeps it busy. */
+const TAP_HARD_TIMEOUT = TIMEOUT.xlarge;
+
 /**
  * An element inside a webview (Live App), declared once with its match strategy.
  * Every action waits up to `timeout` (default 60s) for the element, then acts.
@@ -32,7 +35,10 @@ export class WebHandle implements ElementHandle {
   /** Waits until the element exists in the webview and its text can be read (webviews have no visibility check). */
   async waitVisible(timeout = TIMEOUT.xxlarge): Promise<void> {
     await withHardTimeout(
-      retryUntilTimeout(() => this.raw.runScript(el => el.innerText), timeout, INTERVAL.long, {
+      retryUntilTimeout({
+        fn: () => this.raw.runScript(el => el.innerText),
+        timeout,
+        interval: INTERVAL.long,
         messageOnError: `${this.description} not found after ${timeout}ms`,
       }),
       waitHardTimeout(timeout),
@@ -42,7 +48,10 @@ export class WebHandle implements ElementHandle {
   /** Waits until the element no longer exists in the webview (webviews have no visibility check). */
   async waitNotVisible(timeout = TIMEOUT.xxlarge): Promise<void> {
     await withHardTimeout(
-      retryUntilTimeout(() => detoxExpect(this.raw).not.toExist(), timeout, INTERVAL.long, {
+      retryUntilTimeout({
+        fn: () => detoxExpect(this.raw).not.toExist(),
+        timeout,
+        interval: INTERVAL.long,
         messageOnError: `${this.description} still exists after ${timeout}ms`,
       }),
       waitHardTimeout(timeout),
@@ -53,14 +62,14 @@ export class WebHandle implements ElementHandle {
   async waitEnabled(timeout = TIMEOUT.xxlarge): Promise<void> {
     await this.waitVisible(timeout);
     await withHardTimeout(
-      retryUntilTimeout(
-        async () => {
+      retryUntilTimeout({
+        fn: async () => {
           if (!(await this.isEnabled())) throw new Error(`${this.description} is disabled`);
         },
         timeout,
-        INTERVAL.long,
-        { messageOnError: `${this.description} did not become enabled within ${timeout}ms` },
-      ),
+        interval: INTERVAL.long,
+        messageOnError: `${this.description} did not become enabled within ${timeout}ms`,
+      }),
       waitHardTimeout(timeout),
     );
   }
@@ -68,8 +77,8 @@ export class WebHandle implements ElementHandle {
   /** Waits until the element's text matches `pattern`, e.g. an amount that fills in once quotes load. */
   async waitTextMatching(pattern: RegExp, timeout = TIMEOUT.xxlarge): Promise<void> {
     await withHardTimeout(
-      retryUntilTimeout(
-        async () => {
+      retryUntilTimeout({
+        fn: async () => {
           const text = scriptText(
             await this.raw.runScript(el => (el.innerText || el.textContent || "").trim()),
           );
@@ -78,9 +87,9 @@ export class WebHandle implements ElementHandle {
           }
         },
         timeout,
-        INTERVAL.long,
-        { messageOnError: `${this.description} text did not match ${pattern} within ${timeout}ms` },
-      ),
+        interval: INTERVAL.long,
+        messageOnError: `${this.description} text did not match ${pattern} within ${timeout}ms`,
+      }),
       waitHardTimeout(timeout),
     );
   }
@@ -88,16 +97,16 @@ export class WebHandle implements ElementHandle {
   /** Scrolls the webview until the element is in view. */
   async scrollTo(timeout = TIMEOUT.xxlarge): Promise<void> {
     await withHardTimeout(
-      retryUntilTimeout(
-        () =>
+      retryUntilTimeout({
+        fn: () =>
           this.raw.runScript((el: HTMLElement | null) => {
             if (!el?.isConnected) throw new Error("element not ready");
             el.scrollIntoView({ behavior: "smooth" });
           }),
         timeout,
-        INTERVAL.long,
-        { messageOnError: `Failed to scroll to ${this.description}` },
-      ),
+        interval: INTERVAL.long,
+        messageOnError: `Failed to scroll to ${this.description}`,
+      }),
       waitHardTimeout(timeout),
     );
   }
@@ -105,7 +114,7 @@ export class WebHandle implements ElementHandle {
   /** Waits for the element, then taps it. */
   async tap(timeout = TIMEOUT.xxlarge): Promise<void> {
     await this.waitVisible(timeout);
-    await withHardTimeout(this.raw.tap(), TIMEOUT.medium);
+    await withHardTimeout(this.raw.tap(), TAP_HARD_TIMEOUT);
   }
 
   /** Waits until the element is enabled, scrolls it into view, then taps it, e.g. a Live App button below the fold. */
@@ -178,7 +187,7 @@ export class WebHandle implements ElementHandle {
   async getIdentifier(timeout = TIMEOUT.xxlarge): Promise<string> {
     await this.waitVisible(timeout);
     const id = await withHardTimeout(
-      this.raw.runScript((el: HTMLElement) => el.getAttribute("data-testid") ?? ""),
+      this.raw.runScript((el: HTMLElement) => el.dataset.testid ?? ""),
       TIMEOUT.medium,
     );
     return scriptText(id);
@@ -187,7 +196,7 @@ export class WebHandle implements ElementHandle {
   /** Waits for the element, reads its text, then compares it as the options say: equal by default. */
   async expectText(text: string, options: ExpectTextOptions = {}): Promise<void> {
     const actualText = await this.getText();
-    compareText(actualText, text, options);
+    compareText({ actual: actualText, expected: text, ...options });
   }
 
   /** Waits for the element, reads its text, then asserts it matches `pattern`. */
@@ -198,7 +207,12 @@ export class WebHandle implements ElementHandle {
   /** Waits for the input, reads its `value`, then compares it as the options say: equal by default. */
   async expectValue(text: string, options: ExpectTextOptions = {}): Promise<void> {
     const actualValue = await this.getValue();
-    compareText(actualValue, text, options);
+    compareText({ actual: actualValue, expected: text, ...options });
+  }
+
+  /** Waits for the input, reads its `value`, then asserts it matches `pattern`. */
+  async expectValueMatching(pattern: RegExp, timeout = TIMEOUT.xxlarge): Promise<void> {
+    jestExpect(await this.getValue(timeout)).toMatch(pattern);
   }
 
   /** Asserts the element exists in the webview now. A Detox expect: it does not wait. */
@@ -251,8 +265,8 @@ export async function waitForWebviewUrl(
   timeout = TIMEOUT.medium,
 ): Promise<string> {
   return withHardTimeout(
-    retryUntilTimeout(
-      async () => {
+    retryUntilTimeout({
+      fn: async () => {
         const url = scriptText(await readUrl("body").catch(() => readUrl("html")));
         if (!url.toLowerCase().includes(fragment.toLowerCase())) {
           throw new Error(`Webview URL ${url} does not contain "${fragment}"`);
@@ -260,8 +274,8 @@ export async function waitForWebviewUrl(
         return url;
       },
       timeout,
-      INTERVAL.long,
-    ),
+      interval: INTERVAL.long,
+    }),
     waitHardTimeout(timeout),
   );
 }
@@ -284,8 +298,8 @@ type WebviewContent = { height: number; textLength: number; contentElements: num
  */
 export async function waitForWebviewContent(timeout = TIMEOUT.xxlarge): Promise<WebviewContent> {
   return withHardTimeout(
-    retryUntilTimeout(
-      async () => {
+    retryUntilTimeout({
+      fn: async () => {
         const raw = await web.element(by.web.tag("body")).runScript(() => {
           const body = document.body;
           if (!body) return JSON.stringify({ height: 0, textLength: 0, contentElements: 0 });
@@ -311,9 +325,9 @@ export async function waitForWebviewContent(timeout = TIMEOUT.xxlarge): Promise<
         return content;
       },
       timeout,
-      INTERVAL.long,
-      { messageOnError: `Webview content did not render within ${timeout}ms` },
-    ),
+      interval: INTERVAL.long,
+      messageOnError: `Webview content did not render within ${timeout}ms`,
+    }),
     waitHardTimeout(timeout),
   );
 }

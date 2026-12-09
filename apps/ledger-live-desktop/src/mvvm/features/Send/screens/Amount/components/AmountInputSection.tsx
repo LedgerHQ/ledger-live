@@ -35,7 +35,7 @@ export function AmountInputSection({
   onMessageLinkPress,
 }: AmountInputSectionProps) {
   return (
-    <section className="relative flex flex-col items-center pt-56 text-center">
+    <section className="relative flex shrink-0 flex-col items-center text-center">
       <div className="relative flex w-full items-center justify-center">
         <AmountInput
           id="send-amount-input"
@@ -61,7 +61,7 @@ export function AmountInputSection({
             appearance="gray"
             aria-label={toggleLabel}
             data-testid="send-toggle-input-mode-button"
-            className="absolute top-12 right-8"
+            className="absolute top-12 end-8"
             onClick={onToggleInputMode}
           />
         )}

@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
-import { saveSettings } from "~/renderer/actions/settings";
+import { setDoNotAskAgainSkipMemo } from "@domain/entity-settings-asset-management";
 import { doNotAskAgainSkipMemoSelector } from "~/renderer/reducers/settings";
 
 export function useDoNotAskAgainSkipMemo(): [boolean, (doNotAskAgainSkipMemo: boolean) => void] {
@@ -8,11 +8,7 @@ export function useDoNotAskAgainSkipMemo(): [boolean, (doNotAskAgainSkipMemo: bo
   const value = useSelector(doNotAskAgainSkipMemoSelector);
   const setter = useCallback(
     (doNotAskAgainSkipMemo: boolean) => {
-      dispatch(
-        saveSettings({
-          doNotAskAgainSkipMemo,
-        }),
-      );
+      dispatch(setDoNotAskAgainSkipMemo(doNotAskAgainSkipMemo));
     },
     [dispatch],
   );

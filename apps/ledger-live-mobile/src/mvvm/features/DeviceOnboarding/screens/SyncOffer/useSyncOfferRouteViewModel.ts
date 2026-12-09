@@ -10,6 +10,7 @@ import {
 } from "@react-navigation/native";
 import { trustchainSelector } from "@ledgerhq/ledger-key-ring-protocol/store";
 import { useFeature } from "@features/platform-feature-flags";
+import { seededProps, trackSeededDone } from "@features/platform-device-onboarding-analytics";
 import { useCompleteSeededOnboarding } from "LLM/features/DeviceOnboarding/hooks/useCompleteSeededOnboarding";
 import { closeOnboarding } from "LLM/features/DeviceOnboarding/utils/exitActions";
 import { useNotificationsPrompt } from "LLM/features/NotificationsPrompt";
@@ -21,7 +22,7 @@ import { useDispatch, useSelector } from "~/context/hooks";
 import { OnboardingType } from "~/reducers/types";
 import type { DeviceOnboardingNavigatorParamList } from "LLM/features/DeviceOnboarding/navigation/types";
 import { useActivationDeviceIntentStep } from "LLM/features/WalletSync/screens/Activation/useActivationDeviceIntentStep";
-import type { SyncOfferPhase, SyncOfferScreenProps } from "./useSyncOfferScreenViewModel";
+import type { SyncOfferPhase, SyncOfferScreenProps } from "@features/flow-device-onboarding";
 
 const DEFAULT_WATCH_INITIAL_TIMEOUT_MS = 1000;
 const VISUAL_PENDING_TIMEOUT_MS = 1000;
@@ -45,7 +46,13 @@ type SyncOfferRouteViewModel = SyncOfferScreenProps &
 export function useSyncOfferRouteViewModel(): SyncOfferRouteViewModel {
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
   const dispatch = useDispatch();
-  const { device, wasReadOnlyAtEntry } = useRoute<OfferRoute>().params;
+  const {
+    device,
+    wasReadOnlyAtEntry,
+    unseeded = false,
+    seededResult,
+    unseededProps = null,
+  } = useRoute<OfferRoute>().params;
   const hasTrustchain = Boolean(useSelector(trustchainSelector)?.rootId);
   const { visualPending } = useWalletSyncUserState();
   const featureWalletSync = useFeature("llmWalletSync");
@@ -54,6 +61,7 @@ export function useSyncOfferRouteViewModel(): SyncOfferRouteViewModel {
   const [handoverStarted, setHandoverStarted] = useState(false);
   const [watchLoopSettled, setWatchLoopSettled] = useState(false);
   const completedOnSync = useRef(false);
+  const doneTracked = useRef(false);
   const initialSyncDone = useRef(false);
   const allowLeave = useRef(false);
   const complete = useCompleteSeededOnboarding(wasReadOnlyAtEntry);
@@ -84,14 +92,32 @@ export function useSyncOfferRouteViewModel(): SyncOfferRouteViewModel {
     return () => clearTimeout(timeout);
   }, [awaitingSync, initialTimeout]);
 
+  const trackDone = useCallback(
+    (syncDone: boolean) => {
+      if (!seededResult || doneTracked.current) return;
+      doneTracked.current = true;
+      trackSeededDone(seededResult, syncDone);
+    },
+    [seededResult],
+  );
+
+  useEffect(() => {
+    if (phase === "success") trackDone(true);
+  }, [phase, trackDone]);
+
   const finishOnboarding = useCallback(() => {
     if (completedOnSync.current) return;
     completedOnSync.current = true;
     allowLeave.current = true;
+    if (unseeded) {
+      navigation.goBack();
+      return;
+    }
+    trackDone(awaitingSync);
     complete();
     notifyFlowCompleted("onboarding");
     closeOnboarding(navigation);
-  }, [complete, navigation, notifyFlowCompleted]);
+  }, [awaitingSync, complete, navigation, notifyFlowCompleted, trackDone, unseeded]);
 
   const onActivate = useCallback(() => {
     setHandoverStarted(true);
@@ -120,6 +146,8 @@ export function useSyncOfferRouteViewModel(): SyncOfferRouteViewModel {
     onLearnMore,
     onContinue: finishOnboarding,
     phase,
+    showGlow: unseeded,
+    funnelProps: seededResult ? seededProps(seededResult.deviceType) : unseededProps,
     deviceIntentStepElement: deviceIntentStep.element,
   };
 }

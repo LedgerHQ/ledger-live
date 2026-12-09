@@ -1,5 +1,69 @@
 # @domain/entity-account-alias
 
+## 0.3.2
+
+### Patch Changes
+
+- Updated dependencies [[`d46cd80`](https://github.com/LedgerHQ/ledger-live/commit/d46cd80da82beec09a1cf5a6820a338a05903345)]:
+  - @domain/entity-account@0.6.0
+
+## 0.3.2-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`d46cd80`](https://github.com/LedgerHQ/ledger-live/commit/d46cd80da82beec09a1cf5a6820a338a05903345)]:
+  - @domain/entity-account@0.6.0-next.0
+
+## 0.3.1
+
+### Patch Changes
+
+- Updated dependencies [[`8030207`](https://github.com/LedgerHQ/ledger-live/commit/803020759f7f1b66ddeede81a2cd88c4fc36708a), [`d35cf10`](https://github.com/LedgerHQ/ledger-live/commit/d35cf10970da952fb6a760b6c839f28f0ec85758), [`ed3d726`](https://github.com/LedgerHQ/ledger-live/commit/ed3d726cb936e75f9a54bc782bd97103dafbe51f)]:
+  - @domain/entity-account@0.5.0
+
+## 0.3.1-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`8030207`](https://github.com/LedgerHQ/ledger-live/commit/803020759f7f1b66ddeede81a2cd88c4fc36708a), [`d35cf10`](https://github.com/LedgerHQ/ledger-live/commit/d35cf10970da952fb6a760b6c839f28f0ec85758), [`ed3d726`](https://github.com/LedgerHQ/ledger-live/commit/ed3d726cb936e75f9a54bc782bd97103dafbe51f)]:
+  - @domain/entity-account@0.5.0-next.0
+
+## 0.3.0
+
+### Minor Changes
+
+- [#24955](https://github.com/LedgerHQ/ledger-live/pull/24955) [`98fb89f`](https://github.com/LedgerHQ/ledger-live/commit/98fb89f13d32e56709360157f71c67ff1eccd458) Thanks [@ysitbon](https://github.com/ysitbon)! - Nest `accountIdFromAliasSelector` and `resolveAccountIdSelector` in `accountAliasSlice` and export them through `getSelectors()`, keeping their slice-state signature.
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @domain/entity-account@0.4.1
+
+## 0.3.0-next.0
+
+### Minor Changes
+
+- [#24955](https://github.com/LedgerHQ/ledger-live/pull/24955) [`98fb89f`](https://github.com/LedgerHQ/ledger-live/commit/98fb89f13d32e56709360157f71c67ff1eccd458) Thanks [@ysitbon](https://github.com/ysitbon)! - Nest `accountIdFromAliasSelector` and `resolveAccountIdSelector` in `accountAliasSlice` and export them through `getSelectors()`, keeping their slice-state signature.
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @domain/entity-account@0.4.1-next.0
+
+## 0.2.1
+
+### Patch Changes
+
+- Updated dependencies [[`5020021`](https://github.com/LedgerHQ/ledger-live/commit/5020021654f743e0e868cb9c8d011adc97f4ed9a)]:
+  - @domain/entity-account@0.4.0
+
+## 0.2.1-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`5020021`](https://github.com/LedgerHQ/ledger-live/commit/5020021654f743e0e868cb9c8d011adc97f4ed9a)]:
+  - @domain/entity-account@0.4.0-next.0
+
 ## 0.2.0
 
 ### Minor Changes

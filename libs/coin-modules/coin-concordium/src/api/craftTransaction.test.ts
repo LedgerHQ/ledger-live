@@ -7,7 +7,6 @@ import {
 import { createApi } from ".";
 
 const context = createFixtureContext();
-const config = createFixtureConfig();
 
 jest.mock("../logic", () => ({
   craftTransaction: jest.fn(),
@@ -23,7 +22,7 @@ describe("api/craftTransaction", () => {
   });
 
   it("should craft transaction with memo", async () => {
-    const api = createApi("concordium_testnet");
+    const api = createApi();
     getNextValidSequenceMock.mockResolvedValue(5);
     craftTransactionMock.mockResolvedValue({
       type: 22, // TransferWithMemo
@@ -51,10 +50,13 @@ describe("api/craftTransaction", () => {
 
     const result = await api.craftTransaction(context, transactionIntent);
 
+    // A copy pinned to the resolved config, not `context` itself.
     expect(getNextValidSequenceMock).toHaveBeenCalledWith(
-      config,
+      expect.objectContaining({ logger: context.logger }),
       transactionIntent.sender,
-      "concordium_testnet",
+    );
+    await expect(getNextValidSequenceMock.mock.lastCall[0].config()).resolves.toEqual(
+      createFixtureConfig(),
     );
     expect(craftTransactionMock).toHaveBeenCalledWith(
       { address: transactionIntent.sender, nextSequenceNumber: 5 },
@@ -68,7 +70,7 @@ describe("api/craftTransaction", () => {
   });
 
   it("should craft transaction without memo", async () => {
-    const api = createApi("concordium_testnet");
+    const api = createApi();
     getNextValidSequenceMock.mockResolvedValue(10);
     craftTransactionMock.mockResolvedValue({
       type: 3, // Transfer
@@ -103,7 +105,7 @@ describe("api/craftTransaction", () => {
   });
 
   it("should reject a non-native asset instead of crafting a CCD transfer", async () => {
-    const api = createApi("concordium_testnet");
+    const api = createApi();
     const transactionIntent = {
       intentType: "transaction" as const,
       type: "send",

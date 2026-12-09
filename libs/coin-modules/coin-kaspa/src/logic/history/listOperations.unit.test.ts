@@ -247,6 +247,7 @@ describe("listOperations", () => {
       // fee = totalInput(1000000) - totalOutput(950000) = 50000; amount sent = 700000.
       // Framework Operation.value is the pure amount — the generic adapter re-adds fees for OUT.
       expect(op.tx.fees).toBe(50000n);
+      expect(op.tx.feesAsset).toEqual({ type: "native" });
       expect(op.value).toBe(700000n);
       expect(op.asset).toEqual({ type: "native" });
     });

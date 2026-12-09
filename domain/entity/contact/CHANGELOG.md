@@ -1,5 +1,55 @@
 # @domain/entity-contact
 
+## 0.14.0
+
+### Minor Changes
+
+- [#26073](https://github.com/LedgerHQ/ledger-live/pull/26073) [`7758d8f`](https://github.com/LedgerHQ/ledger-live/commit/7758d8f641ace80622387d22134eb95255944cfb) Thanks [@ysitbon](https://github.com/ysitbon)! - Remove the sibling `exports.ts` barrels: each entry now lists its exports directly, and the contact cloud sync module sits next to its test
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @domain/entity-currency@0.5.3
+
+## 0.14.0-next.0
+
+### Minor Changes
+
+- [#26073](https://github.com/LedgerHQ/ledger-live/pull/26073) [`7758d8f`](https://github.com/LedgerHQ/ledger-live/commit/7758d8f641ace80622387d22134eb95255944cfb) Thanks [@ysitbon](https://github.com/ysitbon)! - Remove the sibling `exports.ts` barrels: each entry now lists its exports directly, and the contact cloud sync module sits next to its test
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @domain/entity-currency@0.5.3-next.0
+
+## 0.13.2
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @domain/entity-currency@0.5.2
+
+## 0.13.2-next.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @domain/entity-currency@0.5.2-next.0
+
+## 0.13.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @domain/entity-currency@0.5.1
+
+## 0.13.1-next.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @domain/entity-currency@0.5.1-next.0
+
 ## 0.13.0
 
 ### Minor Changes
@@ -193,71 +243,5 @@
 - Updated dependencies []:
   - @shared/cloud-sync-module@0.4.0
   - @shared/schema-primitives@0.5.0
-
-## 0.9.0-next.0
-
-### Minor Changes
-
-- [#21775](https://github.com/LedgerHQ/ledger-live/pull/21775) [`5b60a96`](https://github.com/LedgerHQ/ledger-live/commit/5b60a968d3292b3897380f2c74c472a51b81e35d) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Reject Latin diacritics in contact names so device add-address does not fail on unsupported glyphs, while still allowing letters from other scripts.
-
-### Patch Changes
-
-- Updated dependencies []:
-  - @shared/cloud-sync-module@0.4.0
-  - @shared/schema-primitives@0.5.0
-
-## 0.8.2
-
-### Patch Changes
-
-- Updated dependencies [[`52f573c`](https://github.com/LedgerHQ/ledger-live/commit/52f573c045c52805d250079dd300870c4468493d), [`2d42e64`](https://github.com/LedgerHQ/ledger-live/commit/2d42e647d55f79cf2eb821ec30a232cc07891219), [`b7d0367`](https://github.com/LedgerHQ/ledger-live/commit/b7d03671db1aa022d3ff375465c7d8470bf2b215), [`a9e389f`](https://github.com/LedgerHQ/ledger-live/commit/a9e389fc59ca30abf53d0ba8decc6290752ba1db)]:
-  - @domain/entity-currency-crypto@0.12.0
-  - @domain/entity-currency-token@0.5.2
-  - @shared/cloud-sync-module@0.4.0
-  - @shared/schema-primitives@0.5.0
-
-## 0.8.2-next.0
-
-### Patch Changes
-
-- Updated dependencies [[`52f573c`](https://github.com/LedgerHQ/ledger-live/commit/52f573c045c52805d250079dd300870c4468493d), [`2d42e64`](https://github.com/LedgerHQ/ledger-live/commit/2d42e647d55f79cf2eb821ec30a232cc07891219), [`b7d0367`](https://github.com/LedgerHQ/ledger-live/commit/b7d03671db1aa022d3ff375465c7d8470bf2b215), [`a9e389f`](https://github.com/LedgerHQ/ledger-live/commit/a9e389fc59ca30abf53d0ba8decc6290752ba1db)]:
-  - @domain/entity-currency-crypto@0.12.0-next.0
-  - @domain/entity-currency-token@0.5.2-next.0
-  - @shared/cloud-sync-module@0.4.0
-  - @shared/schema-primitives@0.5.0
-
-## 0.8.1
-
-### Patch Changes
-
-- Updated dependencies [[`e6d6ed6`](https://github.com/LedgerHQ/ledger-live/commit/e6d6ed6eda460eb614680b31a42ba8067cc28d2a), [`a8c34d0`](https://github.com/LedgerHQ/ledger-live/commit/a8c34d0d9469b4e11339edfbef53445e58194fd8)]:
-  - @domain/entity-currency-crypto@0.11.0
-  - @shared/cloud-sync-module@0.4.0
-  - @shared/schema-primitives@0.5.0
-  - @domain/entity-currency-token@0.5.1
-
-## 0.8.1-next.0
-
-### Patch Changes
-
-- Updated dependencies [[`e6d6ed6`](https://github.com/LedgerHQ/ledger-live/commit/e6d6ed6eda460eb614680b31a42ba8067cc28d2a), [`a8c34d0`](https://github.com/LedgerHQ/ledger-live/commit/a8c34d0d9469b4e11339edfbef53445e58194fd8)]:
-  - @domain/entity-currency-crypto@0.11.0-next.0
-  - @shared/cloud-sync-module@0.4.0-next.0
-  - @shared/schema-primitives@0.5.0-next.0
-  - @domain/entity-currency-token@0.5.1-next.0
-
-## 0.8.0
-
-### Minor Changes
-
-- [#20917](https://github.com/LedgerHQ/ledger-live/pull/20917) [`f427599`](https://github.com/LedgerHQ/ledger-live/commit/f42759916771b6445544255700082ccdaa3466c4) Thanks [@deepyjr](https://github.com/deepyjr)! - Allow numbers in contact names and hide add-contact actions when a Contacts search has no results.
-
-- [#20963](https://github.com/LedgerHQ/ledger-live/pull/20963) [`55b7e6d`](https://github.com/LedgerHQ/ledger-live/commit/55b7e6d50aa1e97da3b1ae3405263e99b5fe5bde) Thanks [@deepyjr](https://github.com/deepyjr)! - Extract the Edit contact journey, share contact-name input primitives through Platform Contacts, and
-  own the contact-name length limit in the Contact entity.
-
-### Patch Changes
-
-- Updated dependencies [[`9e0c703`](https://github.com/LedgerHQ/ledger-live/commit/9e0c703631379409b5a9bee047832e9ac147a249)]:
-  - @shared/cloud-sync-module@0.3.0
 
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

@@ -18,7 +18,6 @@
       "selectedTimeRange": "month",
       "marketIndicator": "western",
       "currenciesSettings": {},
-      "pairExchanges": {},
       "developerMode": false,
       "loaded": true,
       "shareAnalytics": true,
@@ -26,7 +25,6 @@
       "lastUsedVersion": "99.99.99",
       "dismissedBanners": [],
       "accountsViewMode": "list",
-      "showAccountsHelperBanner": true,
       "hideEmptyTokenAccounts": false,
       "sidebarCollapsed": false,
       "discreetMode": false,
@@ -60,10 +58,8 @@
       "blacklistedTokenIds": [],
       "swapAcceptedProviderIds": [],
       "deepLinkUrl": null,
-      "firstTimeLend": false,
       "swapProviders": [],
       "showClearCacheBanner": false,
-      "starredAccountIds": [],
       "hasPassword": false
     },
     "user": {

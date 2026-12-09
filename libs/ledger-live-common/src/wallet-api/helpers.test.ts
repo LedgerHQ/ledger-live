@@ -2,6 +2,7 @@ import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import {
   getInitialURL,
   isAppAllowedInPlaceOfAccountApp,
+  isAppVersionInRange,
   isBitcoinSignPsbtOptionsAllowed,
   resolveInitialURL,
 } from "./helpers";
@@ -650,6 +651,9 @@ describe("wallet-api helpers", () => {
       ["bitcoin", { dependencies: [] }, true],
       ["bitcoin", { hwAppId: "Hashi" }, true],
       ["bitcoin_testnet", { hwAppId: "Hashi Test" }, true],
+      ["bitcoin_signet", { hwAppId: "Hashi Test" }, true],
+      ["bitcoin_signet", { hwAppId: "Hashi" }, false],
+      ["bitcoin_signet", { hwAppId: "Bitcoin Test" }, true],
       ["bitcoin", { hwAppId: "Hashi Test" }, false],
       ["bitcoin_testnet", { hwAppId: "Hashi" }, false],
       ["bitcoin", { hwAppId: "Jibberish" }, false],
@@ -675,6 +679,8 @@ describe("wallet-api helpers", () => {
     it.each([
       ["bitcoin", "Hashi", true],
       ["bitcoin_testnet", "Hashi Test", true],
+      ["bitcoin_signet", "Hashi Test", true],
+      ["bitcoin_signet", "Hashi", false],
       ["bitcoin", undefined, false],
       ["bitcoin", "Bitcoin", false],
       ["bitcoin", "Hashi Test", false],
@@ -690,5 +696,20 @@ describe("wallet-api helpers", () => {
         );
       },
     );
+  });
+
+  describe("isAppVersionInRange", () => {
+    it.each([
+      ["1.12.0", ">=1.10.0", true],
+      ["1.12.0-rc.1", ">=1.10.0", true],
+      ["1.12", ">=1.10.0", true],
+      ["1.12-rc.1", ">=1.10.0", true],
+      ["1.10-rc.1", ">=1.10.0", false],
+      ["1.9.0", ">=1.10.0", false],
+      ["1.9.0-rc.1", ">=1.10.0", false],
+      ["not a version", ">=1.10.0", false],
+    ])("should tell whether %s is in %s (%s)", (version, range, expected) => {
+      expect(isAppVersionInRange(version, range)).toBe(expected);
+    });
   });
 });

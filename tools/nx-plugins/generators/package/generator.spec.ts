@@ -130,7 +130,6 @@ describe.each(PAIRS)("a %s package on %s", (layer, platform) => {
         "README.md",
         "jest.config.js",
         "package.json",
-        "project.json",
         "tsconfig.json",
         ...(dual ? ["tsconfig.native.json", "tsconfig.web.json"] : []),
         "src/index.ts",
@@ -220,13 +219,6 @@ describe.each(PAIRS)("a %s package on %s", (layer, platform) => {
     expect(readme).toContain("TODO: one line on what this package owns.");
   });
 
-  it("writes a project.json with a no-op build", () => {
-    expect(readJson(tree, `${projectRoot}/project.json`)).toEqual({
-      name: packageName,
-      targets: { build: { executor: "nx:noop" } },
-    });
-  });
-
   it("keeps the barrels pure and private code in internals", () => {
     const barrel = 'export * from "./thingBox";\n';
     expect(read(tree, `${projectRoot}/src/index.ts`)).toBe(barrel);
@@ -293,6 +285,33 @@ describe("the options", () => {
         skipFormat: true,
       }),
     ).rejects.toThrow("shared/thing-box already exists.");
+  });
+
+  it("refuses a folder holding files other than the README", async () => {
+    const tree = createTreeWithEmptyWorkspace();
+    tree.write("shared/thing-box/README.md", "# Thing box\n");
+    tree.write("shared/thing-box/src/index.ts", "export {};\n");
+    await expect(
+      packageGenerator(tree, {
+        name: "thing-box",
+        layer: "shared",
+        platform: "logic",
+        skipFormat: true,
+      }),
+    ).rejects.toThrow("shared/thing-box already exists.");
+  });
+
+  it("generates into a folder holding only the ownership README and keeps it", async () => {
+    const tree = createTreeWithEmptyWorkspace();
+    tree.write("shared/thing-box/README.md", "# Thing box\n\nOwned first.\n");
+    await packageGenerator(tree, {
+      name: "thing-box",
+      layer: "shared",
+      platform: "logic",
+      skipFormat: true,
+    });
+    expect(tree.exists("shared/thing-box/package.json")).toBe(true);
+    expect(read(tree, "shared/thing-box/README.md")).toBe("# Thing box\n\nOwned first.\n");
   });
 
   it("writes the given description in the manifest and the README", async () => {

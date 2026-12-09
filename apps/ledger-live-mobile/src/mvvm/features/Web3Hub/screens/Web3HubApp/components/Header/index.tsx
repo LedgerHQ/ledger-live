@@ -11,14 +11,13 @@ import {
   Warning,
 } from "@ledgerhq/lumen-ui-rnative/symbols";
 import type { AppProps } from "LLM/features/Web3Hub/types";
-import type { SetCurrentAccountHistDb } from "@ledgerhq/live-common/wallet-api/react";
+import type { SetCurrentAccountHistDb } from "@ledgerhq/live-common/wallet-api/react/types";
 import type { WebviewAPI, WebviewState } from "~/components/Web3AppWebview/types";
 import type { AppManifest } from "@ledgerhq/live-common/wallet-api/types";
 import SelectAccountButton from "../Web3Player/SelectAccountButton";
 import useHeaderViewModel, { type HeaderViewModelValues } from "./useHeaderViewModel";
 
 const BAR_HEIGHT = 60;
-export const TOTAL_HEADER_HEIGHT = BAR_HEIGHT;
 const URL_BAR_HEIGHT = 40;
 const URL_TEXT_MAX_WIDTH = 128;
 

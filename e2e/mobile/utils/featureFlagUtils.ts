@@ -2,28 +2,8 @@ import { parseExtraFeatureFlags } from "@ledgerhq/live-e2e-shared/featureFlagsJs
 
 import type { PartialFeatures } from "@shared/feature-flags";
 
-const FF_LWM_WALLET_40_Q1 = {
-  lwmWallet40: {
-    enabled: true,
-    params: {
-      lazyOnboarding: true,
-      brazePlacement: true,
-      earnUpselling: false,
-      earnSimulator: false,
-    },
-  },
-} satisfies PartialFeatures;
-
-export const FF_LWM_WALLET_40_Q2 = {
-  lwmWallet40: {
-    enabled: true,
-    params: {
-      lazyOnboarding: true,
-      brazePlacement: true,
-      earnUpselling: true,
-      earnSimulator: true,
-    },
-  },
+export const FF_NEW_RECEIVE_FLOW = {
+  newReceiveFlow: { enabled: true, params: { excludedCurrencyIds: [] } },
 } satisfies PartialFeatures;
 
 const FF_ACCOUNT_DETAIL = {
@@ -32,12 +12,18 @@ const FF_ACCOUNT_DETAIL = {
 
 export const isAccountDetailEnabled = () => globalThis.mergedFeatureFlags?.accountDetail?.enabled;
 
+export const isNewReceiveFlowEnabled = () =>
+  globalThis.mergedFeatureFlags?.newReceiveFlow?.enabled === true;
+
+/** For a spec that decides its scope while defining its tests, before `app.init` merges the flags. */
+export const isNewReceiveFlowPreset = () =>
+  getMergedFeatureFlags().newReceiveFlow?.enabled === true;
+
 export const FF_PASSWORD_REVAMP = {
   lwmPasswordRevamp: { enabled: true },
 } satisfies PartialFeatures;
 
 export const FF_BORROW_ENABLED = {
-  ...FF_LWM_WALLET_40_Q2,
   ptxBorrowLiveApp: {
     enabled: true,
     params: { manifest_id: "borrow" },
@@ -109,17 +95,6 @@ export const FF_CONTACTS_ENABLED = {
   },
 } satisfies PartialFeatures;
 
-export const FF_PAY_TAB = {
-  lwmPayTab: {
-    enabled: true,
-    params: {
-      card_native: true,
-      card_live_app: false,
-      card_disclaimer: false,
-    },
-  },
-} satisfies PartialFeatures;
-
 export const getMergedFeatureFlags = ({
   testFlags,
 }: { testFlags?: PartialFeatures } = {}): PartialFeatures => {
@@ -131,12 +106,13 @@ export const getMergedFeatureFlags = ({
      * This will reduce friction and provide CI stability for any callers of the workflow.
      * PLEASE NOTE: non-existing keys will return 'undefined' which spreads to an empty object.
      */
-    "wallet40-q1": FF_LWM_WALLET_40_Q1,
+    "new-receive": FF_NEW_RECEIVE_FLOW,
     "account-detail": FF_ACCOUNT_DETAIL,
   };
 
   const defaultFlags: PartialFeatures = {
     // explicit defaults
+    newReceiveFlow: { enabled: false },
     onboardingWidget: {
       enabled: true,
     },
@@ -172,8 +148,6 @@ export const getMergedFeatureFlags = ({
         backendEnvironment: "PROD",
       },
     },
-    // default flags for wallet 4.0
-    ...FF_LWM_WALLET_40_Q2,
     // any flags from env variable (if set)
     ...ffPresetMap[process.env.E2E_MOBILE_FEATURE_FLAGS || ""],
   };

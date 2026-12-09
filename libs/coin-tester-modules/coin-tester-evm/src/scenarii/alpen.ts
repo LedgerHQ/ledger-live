@@ -61,7 +61,7 @@ let provider: ethers.JsonRpcProvider;
 let blockscout: ReturnType<typeof blockscoutOf>;
 
 /** Whole units airdropped to the scenario's account: the chain starts with the dealer only. */
-const BTC_AIRDROP = 10_000;
+const BTC_AIRDROP = "10000";
 
 export const scenarioAlpen: Scenario<GenericTransaction, Account> = {
   name: "Ledger Live Basic Alpen Transactions",

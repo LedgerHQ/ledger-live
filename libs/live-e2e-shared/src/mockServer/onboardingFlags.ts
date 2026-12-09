@@ -6,11 +6,13 @@ const ONBOARDING_STEP_FLAG_INDEX = 3;
 
 /** Onboarding steps, as encoded in the fourth flag byte of a GET_VERSION reply. */
 export const ONBOARDING_STEP = {
+  setupChoice: 0x05,
   pin: 0x06,
   newDevice: 0x07,
   newDeviceConfirming: 0x08,
   restoreSeed: 0x09,
   ready: 0x0b,
+  recoverRestore: 0x0d,
   setupChoiceRestore: 0x0e,
   restoreCharon: 0x10,
 } as const;
@@ -57,6 +59,8 @@ export function withCharonState(getVersionReply: string, status: number): string
   return Buffer.concat([body.subarray(0, headLength), ...tlvs, statusWord]).toString("hex");
 }
 
+type OnboardingFlagsOptions = { getVersionReply: string; step: number; onboarded: boolean };
+
 /**
  * Rewrites the onboarding flags inside a real GET_VERSION reply.
  *
@@ -67,11 +71,8 @@ export function withCharonState(getVersionReply: string, status: number): string
  * `onboarded` has to agree with the step: reporting `ready` without it leaves the
  * companion stuck, with no error to explain why.
  */
-export function withOnboardingFlags(
-  getVersionReply: string,
-  step: number,
-  onboarded: boolean,
-): string {
+export function withOnboardingFlags(options: OnboardingFlagsOptions): string {
+  const { getVersionReply, step, onboarded } = options;
   const reply = Buffer.from(getVersionReply, "hex");
 
   const seVersionLength = reply[4]; // after the 4-byte targetId

@@ -5,17 +5,21 @@
  * real node returns a full page whose newest entry is the cursor itself — which is what the inclusive
  * checkpoint bound guarantees on every cursor-fed request. These walk real mainnet history instead.
  */
-import { type SuiCoinConfig, type SuiTransport, suiDefaults } from "../config";
+import { type SuiResolvedContext, type SuiTransport, suiDefaults } from "../config";
 import { STEADY_ACCOUNT as ACCOUNT } from "../test/fixtures";
-import { getListOperations, getOperations, TRANSACTIONS_LIMIT_PER_QUERY } from "./sdk";
+import { makeResolvedContext } from "../test/context";
+import { DEFAULT_MAX_TX_QUERY, LIST_OPERATIONS_PAGE_SIZE } from "../tuning";
+import { getListOperations, getOperations } from "./sdk";
 
-const configFor = (transport: SuiTransport): SuiCoinConfig => ({
-  ...suiDefaults.sui,
-  status: { type: "active" },
-  features: { transport },
-});
+const configFor = (transport: SuiTransport): SuiResolvedContext =>
+  makeResolvedContext({
+    ...suiDefaults.sui,
+    status: { type: "active" },
+    features: { transport },
+    ledgerClientVersion: "lld/2.124.0-dev",
+  });
 
-// Deliberately not a validator: `FIGMENT_SUI_VALIDATOR_ADDRESS` reaches the same capped 300
+// Deliberately not a validator: `DEFAULT_LEDGER_VALIDATOR` reaches the same capped 300
 // operations, but the server scans a far larger affected-address index to get there (~190s of page
 // walks against the 120-180s budgets below, vs ~11s here) and failed on
 // `list_transactions request deadline exceeded`.
@@ -46,7 +50,7 @@ describe("getListOperations pagination (live mainnet)", () => {
       }
 
       expect(pages).toBeGreaterThan(1);
-      expect(seen.size).toBeGreaterThan(TRANSACTIONS_LIMIT_PER_QUERY);
+      expect(seen.size).toBeGreaterThan(LIST_OPERATIONS_PAGE_SIZE);
     },
     180_000,
   );
@@ -69,7 +73,7 @@ describe("getListOperations pagination (live mainnet)", () => {
 
       // A count-based `next` gate stopped this walk at two pages.
       expect(pageSizes.length).toBeGreaterThan(2);
-      expect(seen.size).toBeGreaterThan(2 * TRANSACTIONS_LIMIT_PER_QUERY);
+      expect(seen.size).toBeGreaterThan(2 * LIST_OPERATIONS_PAGE_SIZE);
     },
     120_000,
   );
@@ -82,7 +86,7 @@ describe("getListOperations pagination (live mainnet)", () => {
     async transport => {
       const operations = await getOperations(configFor(transport), "js:2:sui:x:", ACCOUNT);
 
-      expect(operations.length).toBeGreaterThan(TRANSACTIONS_LIMIT_PER_QUERY);
+      expect(operations.length).toBeGreaterThan(DEFAULT_MAX_TX_QUERY);
       expect(new Set(operations.map(op => op.hash)).size).toBe(operations.length);
     },
     180_000,
@@ -94,7 +98,7 @@ describe("getListOperations pagination (live mainnet)", () => {
       const config = configFor(transport);
 
       const first = await getListOperations(config, ACCOUNT, "desc", undefined);
-      expect(first.items).toHaveLength(TRANSACTIONS_LIMIT_PER_QUERY);
+      expect(first.items).toHaveLength(LIST_OPERATIONS_PAGE_SIZE);
       expect(first.next).toEqual(expect.any(String));
 
       const cursorDigest = first.items.at(-1)!.tx.hash;
@@ -103,7 +107,7 @@ describe("getListOperations pagination (live mainnet)", () => {
       // The server re-delivers the cursor's checkpoint by design and the filter drops what was already
       // emitted, so this page is deliberately short and must not repeat the cursor.
       expect(second.items.map(op => op.tx.hash)).not.toContain(cursorDigest);
-      expect(second.items.length).toBeLessThan(TRANSACTIONS_LIMIT_PER_QUERY);
+      expect(second.items.length).toBeLessThan(LIST_OPERATIONS_PAGE_SIZE);
       // ...which is exactly why "does the server have more?" cannot be read off the surviving count.
       expect(second.next).toEqual(expect.any(String));
     },

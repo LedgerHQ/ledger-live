@@ -87,8 +87,14 @@ describe("export-agent-plugin", () => {
     expect(existsSync(path.join(skillDir, "references", "agent-intent.md"))).toBe(true);
   });
 
-  it("stamps the wallet-cli version into the skill", () => {
-    expect(exportedSkillMd(target)).toContain(`This copy documents wallet-cli ${version}.`);
+  it("stamps the wallet-cli version into the skill and pins its install", () => {
+    const skillMd = exportedSkillMd(target);
+    expect(skillMd).toContain(`This copy documents wallet-cli ${version}.`);
+    expect(skillMd).toContain(`\`npm i -g @ledgerhq/wallet-cli@${version}\``);
+  });
+
+  it("reads references from disk, never through the binary", () => {
+    expect(exportedSkillMd(target)).not.toContain("skill retrieve");
   });
 
   it("lists only wallet-cli-usage as the OpenClaw skill root", () => {
@@ -99,6 +105,26 @@ describe("export-agent-plugin", () => {
     const { openclaw } = readJson("package.json") as { openclaw: { extensions: string[] } };
     for (const entry of openclaw.extensions)
       expect(existsSync(path.join(target, entry))).toBe(true);
+  });
+
+  it("copies the icon byte for byte", () => {
+    const rel = "assets/icon.png";
+    expect(readFileSync(path.join(target, rel))).toEqual(
+      readFileSync(path.join(root, "agent-plugin", rel)),
+    );
+  });
+
+  it("points the OpenAI listing icons at shipped files", () => {
+    const { extensions } = readJson("plugin.json") as {
+      extensions: { "com.openai": { interface: { logo: string; composerIcon: string } } };
+    };
+    const { logo, composerIcon } = extensions["com.openai"].interface;
+    for (const icon of [logo, composerIcon]) expect(existsSync(path.join(target, icon))).toBe(true);
+  });
+
+  it("points the Anthropic listing icon at a shipped file", () => {
+    const { icon } = readJson(".claude-plugin/plugin.json") as { icon: string };
+    expect(existsSync(path.join(target, icon))).toBe(true);
   });
 
   it("copies the changelog", () => {
@@ -168,6 +194,7 @@ describe("export-agent-plugin with a version", () => {
       "9.8.7-nightly.1",
     );
     expect(exportedSkillMd(dir)).toContain("This copy documents wallet-cli 9.8.7-nightly.1.");
+    expect(exportedSkillMd(dir)).toContain("`npm i -g @ledgerhq/wallet-cli@9.8.7-nightly.1`");
   });
 
   it("refuses a value that is not a version before writing anything", async () => {

@@ -1,6 +1,7 @@
 import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import { setTeamOwner } from "@e2e/helpers/allure/allure-helper";
-import { FF_LWM_WALLET_40_Q2 } from "@e2e/utils/featureFlagUtils";
+import { liveDataOnEachApp } from "@e2e/utils/seedAccounts";
+import { LAST_SEEN_DEVICE_SETTINGS } from "@e2e/utils/userdata";
 
 const TAGS = ["@NanoSP", "@LNS", "@NanoX", "@Stax", "@Flex", "@NanoGen5"];
 
@@ -12,8 +13,7 @@ setTeamOwner(Team.WALLET_XP);
 describe("Asset discoverability", () => {
   beforeAll(async () => {
     await app.init({
-      userdata: "1AccountBTC1AccountETHReadOnlyFalse",
-      featureFlags: FF_LWM_WALLET_40_Q2,
+      cliCommandsOnApp: liveDataOnEachApp([Account.BTC_NATIVE_SEGWIT_1]),
     });
     await app.portfolio.waitForPortfolioPageToLoad();
   });
@@ -34,10 +34,9 @@ setTeamOwner(Team.WALLET_XP);
 describe("Asset discoverability", () => {
   beforeAll(async () => {
     await app.init({
-      userdata: "skip-onboarding-with-last-seen-device",
+      settings: LAST_SEEN_DEVICE_SETTINGS,
       speculosApp: Account.ETH_1.currency.speculosApp,
       cliCommands: [liveDataCommand(Account.ETH_1)],
-      featureFlags: FF_LWM_WALLET_40_Q2,
     });
     await app.portfolio.waitForPortfolioPageToLoad();
   });
@@ -57,10 +56,7 @@ describe("Asset discoverability", () => {
 setTeamOwner(Team.WALLET_XP);
 describe("Asset discoverability", () => {
   beforeAll(async () => {
-    await app.init({
-      userdata: "skip-onboarding-with-last-seen-device",
-      featureFlags: FF_LWM_WALLET_40_Q2,
-    });
+    await app.init({ settings: LAST_SEEN_DEVICE_SETTINGS });
     await app.portfolio.waitForPortfolioPageToLoad();
   });
 
@@ -83,10 +79,7 @@ describe("Asset discoverability", () => {
 setTeamOwner(Team.WALLET_XP);
 describe("Asset discoverability", () => {
   beforeAll(async () => {
-    await app.init({
-      userdata: "skip-onboarding-with-last-seen-device",
-      featureFlags: FF_LWM_WALLET_40_Q2,
-    });
+    await app.init({ settings: LAST_SEEN_DEVICE_SETTINGS });
     await app.portfolio.waitForPortfolioPageToLoad();
   });
 

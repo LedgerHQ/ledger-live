@@ -12,6 +12,7 @@ import type { ConnectAppEvent, Input as ConnectAppInput } from "../../hw/connect
 import connectApp from "../../hw/connectApp";
 import type { Device } from "../../hw/actions/types";
 import { getAccountBridge } from "../../bridge";
+import { applyAndObserveSettlements } from "../../account-data/full-sync/applyAndObserveSettlements";
 import { getSyncSkipUnderPriority, useAccountSyncState, useBridgeSync } from "../../bridge/react";
 import {
   getAleoCurrencyConfigById,
@@ -29,6 +30,7 @@ import {
   getClaimableStakingBalance,
   getStrategyConfig,
   getUnbondingDisplayState,
+  getUnspentPrivateRecords,
   getUnstakingBalance,
   hasPendingOperationType,
   isAleoAccount,
@@ -43,7 +45,6 @@ import type {
   AleoAccount,
   AleoTokenAccount,
   AleoUnbondingDisplayState,
-  AleoUnspentRecord,
   AleoValidator,
   SigningStrategy,
 } from "./types";
@@ -75,14 +76,6 @@ export interface UseAleoQuickAmountSelectorResult {
   totalSpendableBalance: BigNumber;
   selectedRecordsCount: number;
   selectStrategy: (tile: QuickAmountStrategyTile) => void;
-}
-
-function getUnspentPrivateRecords(account: AleoAccount | AleoTokenAccount): AleoUnspentRecord[] {
-  return (
-    (account.type === "TokenAccount"
-      ? account.unspentPrivateRecords
-      : account.aleoResources?.unspentPrivateRecords) ?? []
-  );
 }
 
 /**
@@ -379,7 +372,9 @@ export const useAleoPrivateSync = ({
         next: updater => {
           const currentAcc = accountRef.current;
           if (currentAcc?.type !== "Account" || !isAleoAccount(currentAcc)) return;
-          dispatch(updateAccountWithUpdaterRef.current(currentAcc.id, updater));
+          applyAndObserveSettlements(currentAcc.id, updater, (accountId, accountUpdater) =>
+            dispatch(updateAccountWithUpdaterRef.current(accountId, accountUpdater)),
+          );
           const updatedAccount = updater(currentAcc);
           if (!isAleoAccount(updatedAccount)) return;
           receivedFinalResult = true;

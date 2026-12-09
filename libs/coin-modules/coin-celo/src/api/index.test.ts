@@ -34,15 +34,11 @@ jest.mock("../network/client", () => {
 });
 
 import { createApi as createEvmApi } from "@ledgerhq/coin-evm/api";
-import type { EvmConfigInfo } from "@ledgerhq/coin-evm/config";
-import type { Context } from "@ledgerhq/coin-module-framework/config";
+import { createMockContext } from "../fixtures/config";
 import { getCeloClient } from "../network/client";
 import { createApi } from "./index";
 
-const mockCtx: Context<EvmConfigInfo> = {
-  config: async () => ({}) as EvmConfigInfo,
-  logger: () => {},
-};
+const mockCtx = createMockContext();
 
 const COIN_MODULE_API_METHODS = [
   "broadcast",
@@ -80,10 +76,31 @@ describe("createApi", () => {
     const api = createApi();
     const evmApi = (createEvmApi as jest.Mock).mock.results[0].value;
 
-    expect(api.listOperations).toBe(evmApi.listOperations);
     expect(api.lastBlock).toBe(evmApi.lastBlock);
     expect(api.getNextSequence).toBe(evmApi.getNextSequence);
     expect(api.validateAddress).toBe(evmApi.validateAddress);
+  });
+
+  it("reports GoldToken transfers of listOperations and getBlock as native CELO", async () => {
+    const api = createApi();
+    const evmApi = (createEvmApi as jest.Mock).mock.results[0].value;
+    const celoErc20 = "0x471EcE3750Da237f93B8E339c536989b8978a438";
+    const transfer = { asset: { type: "erc20", assetReference: celoErc20 } };
+    const options = { minHeight: 0 };
+    evmApi.listOperations.mockResolvedValueOnce({ items: [transfer], next: "cursor" });
+    evmApi.getBlock.mockResolvedValueOnce({
+      transactions: [{ operations: [{ type: "transfer", ...transfer }] }],
+    });
+
+    const page = await api.listOperations(mockCtx, "0xabc", options);
+    const block = await api.getBlock(mockCtx, 1);
+
+    expect(evmApi.listOperations).toHaveBeenCalledWith(mockCtx, "0xabc", options);
+    expect(evmApi.getBlock).toHaveBeenCalledWith(mockCtx, 1);
+    expect(page).toEqual({ items: [{ asset: { type: "native" } }], next: "cursor" });
+    expect(block.transactions[0].operations).toEqual([
+      { type: "transfer", asset: { type: "native" } },
+    ]);
   });
 
   it("overrides the Celo-specific (CIP-64) methods instead of delegating", () => {
@@ -169,6 +186,7 @@ describe("createApi", () => {
     const hash = await api.broadcast(mockCtx, "0xdeadbeef");
 
     const { sendRawTransaction } = (getCeloClient as jest.Mock)();
+    expect(getCeloClient).toHaveBeenCalledWith(await mockCtx.config());
     expect(sendRawTransaction).toHaveBeenCalledWith({ serializedTransaction: "0xdeadbeef" });
     expect(hash).toBe("0xbroadcasthash");
   });

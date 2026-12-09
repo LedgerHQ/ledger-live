@@ -1,149 +1,167 @@
 import React from "react";
 import { ScrollView } from "react-native";
-import { Banner, Box, Button, Text } from "@ledgerhq/lumen-ui-rnative";
+import { Banner, Box, Button, Divider } from "@ledgerhq/lumen-ui-rnative";
+import { LedgerLogo } from "@ledgerhq/lumen-ui-rnative/symbols";
+import { shortAddressPreview } from "@ledgerhq/live-common/account/helpers";
 import { TrackScreen } from "@shared/analytics-react";
-import CurrencyUnitValue from "~/components/CurrencyUnitValue";
+import CurrencyIcon from "~/components/CurrencyIcon";
 import SafeAreaView from "~/components/SafeAreaView";
 import { useTranslation } from "~/context/Locale";
-import { type Props, useReviewViewModel } from "./useReviewViewModel";
+import { ErrorBanner } from "../components/ErrorBanner";
+import { FullTextBanner } from "../components/FullTextBanner";
+import { IssuerLink } from "../components/IssuerLink";
+import { DetailRow } from "../components/DetailRow";
+import { AmountWithCounterValue } from "../components/AmountWithCounterValue";
+import { LockedAmount } from "../components/LockedAmount";
+import { ValueSkeleton } from "../components/ValueSkeleton";
+import { RipplingSheet } from "../components/RipplingSheet";
+import SignSheet from "./SignSheet";
+import { useReviewViewModel } from "./useReviewViewModel";
 
-function Row({ label, children }: Readonly<{ label: string; children: React.ReactNode }>) {
-  return (
-    <Box lx={{ flexDirection: "row", justifyContent: "space-between", gap: "s16" }}>
-      <Text typography="body2" lx={{ color: "muted" }}>
-        {label}
-      </Text>
-      <Box lx={{ flexShrink: 1, alignItems: "flex-end" }}>{children}</Box>
-    </Box>
-  );
-}
-
-function Value({ children }: Readonly<{ children: React.ReactNode }>) {
-  return (
-    <Text typography="body2SemiBold" lx={{ color: "base", textAlign: "right" }}>
-      {children}
-    </Text>
-  );
-}
-
-function ErrorBanner({ error, warning }: Readonly<{ error: Error; warning?: boolean }>) {
-  const { t, i18n } = useTranslation();
-  const values = { ...error, message: error.message };
-  const titleKey = `errors.${error.name}.title`;
-  const descriptionKey = `errors.${error.name}.description`;
-
-  return (
-    <Banner
-      appearance={warning ? "warning" : "error"}
-      title={t(i18n.exists(titleKey) ? titleKey : "errors.generic.title", values)}
-      description={i18n.exists(descriptionKey) ? t(descriptionKey, values) : undefined}
-    />
-  );
-}
-
-export default function Review(props: Props) {
+export default function Review() {
   const { t } = useTranslation();
-  const viewModel = useReviewViewModel(props);
+  const viewModel = useReviewViewModel();
+  const { token, currency } = viewModel;
+
+  const goToSwapButton = (
+    <Button
+      appearance="transparent"
+      size="md"
+      onPress={viewModel.onGoToSwap}
+      testID="xrp-go-to-swap"
+    >
+      {t("xrp.addToken.errors.getXrp")}
+    </Button>
+  );
 
   return (
     <SafeAreaView edges={["left", "right", "bottom"]} isFlex>
       <TrackScreen category="XrpAddTokenFlow" name="Review" />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
-        <Row label={t("xrp.addToken.steps.review.tokenType")}>
-          <Value>
-            {t(
-              viewModel.isIou
-                ? "xrp.addToken.steps.review.tokenTypeIou"
-                : "xrp.addToken.steps.review.tokenTypeMpt",
-            )}
-          </Value>
-        </Row>
-        <Row label={t("xrp.addToken.steps.review.account")}>
-          <Value>{viewModel.accountAddress}</Value>
-        </Row>
-        <Row label={t("xrp.addToken.steps.review.tokenName")}>
-          <Value>{`${viewModel.token.name} (${viewModel.token.ticker})`}</Value>
-        </Row>
-        <Row label={t("xrp.addToken.steps.review.issuer")}>
-          <Value>{viewModel.token.contractAddress}</Value>
-        </Row>
-        <Row label={t("xrp.addToken.steps.review.networkFees")}>
-          <Value>
-            <CurrencyUnitValue
-              unit={viewModel.accountUnit}
-              value={viewModel.estimatedFees}
-              showCode
-            />
-          </Value>
-        </Row>
-
-        {viewModel.settings ? (
-          <>
-            <Row label={t("xrp.tokenSettings.limit")}>
-              <Value>
-                {viewModel.settings.isMaximum ? (
-                  t("xrp.tokenSettings.maximum")
-                ) : (
-                  <CurrencyUnitValue
-                    unit={viewModel.token.units[0]}
-                    value={viewModel.settings.limit}
-                    showCode
-                  />
-                )}
-              </Value>
-            </Row>
-            <Row label={t("xrp.rippling.label")}>
-              <Value>
-                {t(viewModel.settings.isRippling ? "xrp.rippling.on" : "xrp.rippling.off")}
-              </Value>
-            </Row>
-          </>
-        ) : null}
-
-        {viewModel.notEnoughXrp ? (
+      <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 8, gap: 16 }}>
+        {viewModel.isNotEnoughBalance ? (
           <Banner
             appearance="error"
-            title={t("xrp.addToken.errors.notEnoughXrp", {
-              minimumAmount: viewModel.notEnoughXrp.minimumAmount,
+            title={t("xrp.addToken.errors.notEnoughBalance")}
+            description={t("xrp.addToken.errors.notEnoughBalanceText", {
+              amount: viewModel.notEnoughAmount,
             })}
-            description={
-              viewModel.notEnoughXrp.lockedAmount
-                ? t("xrp.addToken.errors.notEnoughXrpLocked", {
-                    amount: viewModel.notEnoughXrp.lockedAmount,
-                  })
-                : undefined
-            }
-            primaryAction={
-              <Button
-                appearance="gray"
-                size="sm"
-                onPress={viewModel.onReceive}
-                testID="xrp-receive"
-              >
-                {t("xrp.addToken.receive")}
-              </Button>
-            }
-            secondaryAction={
-              viewModel.canBuy ? (
-                <Button appearance="gray" size="sm" onPress={viewModel.onBuy} testID="xrp-buy">
-                  {t("account.buy")}
-                </Button>
-              ) : undefined
-            }
-            testID="xrp-not-enough-xrp"
+            primaryAction={goToSwapButton}
+            testID="xrp-not-enough-balance"
+          />
+        ) : null}
+        {viewModel.notActivatedError ? (
+          <ErrorBanner
+            error={viewModel.notActivatedError}
+            primaryAction={goToSwapButton}
+            testID="xrp-not-activated"
           />
         ) : null}
         {viewModel.errors.map(error => (
           <ErrorBanner key={error.name} error={error} />
         ))}
+        <Box lx={{ gap: "s16" }}>
+          <DetailRow
+            label={t("xrp.addToken.steps.review.tokenType")}
+            info={t("xrp.manageAssets.tokenTypeInfo")}
+            testID="xrp-review-token-type"
+          >
+            {t(
+              viewModel.isIou
+                ? "xrp.addToken.steps.review.tokenTypeIou"
+                : "xrp.addToken.steps.review.tokenTypeMpt",
+            )}
+          </DetailRow>
+          <DetailRow
+            label={t("xrp.addToken.steps.review.account")}
+            accessory={<CurrencyIcon currency={currency} size={16} squared />}
+          >
+            {shortAddressPreview(viewModel.accountAddress)}
+          </DetailRow>
+          <DetailRow
+            label={t("xrp.addToken.steps.review.asset")}
+            accessory={<CurrencyIcon currency={token} size={16} hideNetwork />}
+          >
+            <IssuerLink
+              label={token.ticker}
+              explorerUrl={viewModel.explorerUrl}
+              appearance="base"
+              hasIcon={false}
+              testID="xrp-review-issuer-link"
+            />
+          </DetailRow>
+        </Box>
+        <Divider lx={{ marginVertical: "s16" }} />
+        <Box lx={{ gap: "s16" }}>
+          <DetailRow
+            label={t("xrp.manageAssets.transferFee")}
+            info={t("xrp.manageAssets.transferFeeInfo")}
+            testID="xrp-review-transfer-fee"
+          >
+            {viewModel.transferFeeText ?? (
+              <ValueSkeleton testID="xrp-review-transfer-fee-loading" />
+            )}
+          </DetailRow>
+          <DetailRow
+            label={t("xrp.addToken.steps.review.networkFee")}
+            testID="xrp-review-network-fee"
+          >
+            <AmountWithCounterValue
+              currency={currency}
+              value={viewModel.estimatedFees}
+              typography="body2"
+            />
+          </DetailRow>
+          <DetailRow
+            label={t("xrp.manageAssets.lockedAmount")}
+            info={t("xrp.addToken.steps.review.lockedAmountInfo")}
+            testID="xrp-review-locked-amount"
+          >
+            <LockedAmount
+              currency={currency}
+              typography="body2"
+              loadingTestID="xrp-review-locked-amount-loading"
+            />
+          </DetailRow>
+        </Box>
+        {viewModel.isIou ? (
+          <>
+            <Divider lx={{ marginVertical: "s16" }} />
+            <Box lx={{ gap: "s16" }}>
+              <DetailRow
+                label={t("xrp.tokenSettings.balanceLimit")}
+                info={t("xrp.tokenSettings.balanceLimitInfo")}
+                onPress={viewModel.onEditLimit}
+                testID="xrp-review-limit"
+              >
+                {viewModel.limitText}
+              </DetailRow>
+              <DetailRow
+                label={t("xrp.rippling.label")}
+                info={t("xrp.manageAssets.ripplingInfo")}
+                onPress={viewModel.onOpenRipplingSheet}
+                testID="xrp-review-rippling"
+              >
+                {t(viewModel.isRippling ? "xrp.rippling.activated" : "xrp.rippling.deactivated")}
+              </DetailRow>
+            </Box>
+          </>
+        ) : null}
+        {viewModel.isRippling ? (
+          <FullTextBanner
+            appearance="warning"
+            description={t("xrp.rippling.warning")}
+            testID="xrp-rippling-warning"
+          />
+        ) : null}
         {viewModel.warnings.map(warning => (
-          <ErrorBanner key={warning.name} error={warning} warning />
+          <ErrorBanner key={warning.name} error={warning} appearance="warning" />
         ))}
       </ScrollView>
       <Box lx={{ padding: "s16" }}>
         <Button
           appearance="base"
           size="lg"
+          icon={LedgerLogo}
           isFull
           disabled={viewModel.isContinueDisabled}
           loading={viewModel.isContinueLoading}
@@ -153,6 +171,13 @@ export default function Review(props: Props) {
           {t("common.continue")}
         </Button>
       </Box>
+      <SignSheet flow={viewModel.signAndBroadcast} accountId={viewModel.accountId} />
+      <RipplingSheet
+        isOpen={viewModel.isRipplingSheetOpen}
+        isRippling={viewModel.isRippling}
+        onSelect={viewModel.onChangeRippling}
+        onClose={viewModel.onCloseRipplingSheet}
+      />
     </SafeAreaView>
   );
 }

@@ -311,6 +311,16 @@ test("memo puts a memo on the TX-A", async () => {
   });
 });
 
+test("checkEligibility allows the user by default", async () => {
+  const { resCode, data } = await post<Envelope<{ blocked: boolean }>>(
+    "/api/tronRent/checkEligibility",
+    { sourceFlag: "ledger-live" },
+  );
+
+  assert.equal(resCode, 100);
+  assert.deepEqual(data, { blocked: false });
+});
+
 test("quoteError fails the quote", async () => {
   fake.setScenario("quoteError");
   const { resCode, resMsg } = await quote();
@@ -600,9 +610,14 @@ test("should keep each broadcast's raw data until the scenario changes", async (
   assert.deepEqual(fake.broadcasts(), [
     { txid: data.transaction.txID, rawDataHex: data.transaction.raw_data_hex },
   ]);
-  await expectUsdtTransferBroadcastToFake(fake, payee, data.payCoinAmt, 300);
+  await expectUsdtTransferBroadcastToFake({
+    fake,
+    recipient: payee,
+    amount: data.payCoinAmt,
+    timeoutMs: 300,
+  });
   await assert.rejects(
-    expectUsdtTransferBroadcastToFake(fake, payee, "1", 300),
+    expectUsdtTransferBroadcastToFake({ fake, recipient: payee, amount: "1", timeoutMs: 300 }),
     /no broadcast of 1 USDT/,
   );
 

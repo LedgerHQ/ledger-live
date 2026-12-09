@@ -2,6 +2,8 @@ import type BigNumber from "bignumber.js";
 
 export type NearAccountDetails = {
   amount: string;
+  locked?: string;
+  code_hash?: string;
   storage_usage: number;
   block_height: number;
 };
@@ -32,6 +34,22 @@ export type NearTransaction = {
     action: string;
     method: string | null;
   }[];
+};
+
+type NearReceiptAction = {
+  action: string;
+  method: string | null;
+  args?: { deposit?: string; beneficiary_id?: string };
+};
+
+export type NearReceiptNode = {
+  predecessor_account_id: string;
+  receiver_account_id: string;
+  public_key?: string;
+  actions: NearReceiptAction[];
+  outcome: { status: boolean };
+  block?: { block_hash?: string; block_height?: string; block_timestamp?: string };
+  receipts?: NearReceiptNode[];
 };
 
 export type NearBlockHeader = {
@@ -93,4 +111,26 @@ export type NearStakingPosition = {
 export type NearRawValidator = {
   account_id: string;
   stake: string;
+};
+
+export type NearAccountReceipt = {
+  receipt_id: string;
+  transaction_hash: string;
+  predecessor_account_id: string;
+  receiver_account_id: string;
+  included_in_block_timestamp: string;
+  block?: { block_hash?: string; block_height?: string; block_timestamp?: string };
+  actions_agg?: { deposit: string };
+  actions?: { action: string; method: string | null }[];
+  outcome?: { status?: boolean };
+};
+
+export type NearReceiptTransfer = {
+  transactionHash: string;
+  sender: string;
+  /** Yocto. */
+  value: string;
+  blockHeight: number;
+  blockHash: string | undefined;
+  date: Date;
 };

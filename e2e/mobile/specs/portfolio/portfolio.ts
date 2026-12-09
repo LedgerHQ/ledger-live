@@ -1,22 +1,29 @@
 import { ApplicationOptions } from "@e2e/page/index";
 import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import { setTeamOwner } from "@e2e/helpers/allure/allure-helper";
+import type { TestMetaOptions } from "@e2e/models/testOptions";
+import { liveDataOnEachApp } from "@e2e/utils/seedAccounts";
 
 async function beforeAllFunction(options: ApplicationOptions) {
   await app.init({
-    userdata: options.userdata,
     speculosApp: options.speculosApp,
     cliCommands: options.cliCommands,
+    cliCommandsOnApp: options.cliCommandsOnApp,
     speculosForSetupOnly: true,
   });
   await app.mainNavigation.waitForWallet40Ready();
 }
 
-export function runPortfolioChartsAndAssetsTest(tmsLinks: string[], tags: string[]) {
+export function runPortfolioChartsAndAssetsTest(options: TestMetaOptions) {
+  const { tmsLinks, tags } = options;
   describe("Portfolio", () => {
     beforeAll(async () => {
       await beforeAllFunction({
-        userdata: "speculos-tests-app",
+        cliCommandsOnApp: liveDataOnEachApp([
+          Account.ETH_1,
+          Account.BTC_NATIVE_SEGWIT_1,
+          Account.POL_1,
+        ]),
       });
     });
 

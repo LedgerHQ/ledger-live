@@ -36,3 +36,72 @@ export class UnsupportedV6SourceTransaction extends Error {
     );
   }
 }
+
+/**
+ * `errorCode` the Zcash signer kit reports when the device refuses an output that
+ * carries the receivers of the unified address the user entered. Not a device
+ * status word, and a string the kit does not export.
+ */
+export const USER_ADDRESS_REFUSED_ERROR_CODE = "user_address_refused";
+
+/** `_tag` of that same kit error, matched alongside the code like the V6 pair above. */
+export const USER_ADDRESS_REFUSED_ERROR_TAG = "UserAddressRefusedError";
+
+/**
+ * The device refused an output carrying the receivers of the address the user
+ * entered, so it could not display that address as typed.
+ */
+export class UserAddressRefusedOnDevice extends Error {
+  override name = "UserAddressRefusedOnDevice";
+  constructor(message?: string) {
+    super(
+      message ||
+        "The device refused the output that carried the receivers of the address you entered.",
+    );
+  }
+}
+
+/**
+ * `errorCode` the Zcash signer kit reports when the installed Zcash app cannot take
+ * a declared output account. Not a device status word: the kit raises it from the
+ * app version, before any APDU is sent.
+ */
+export const UNSUPPORTED_OUTPUT_ACCOUNT_ERROR_CODE = "unsupported_output_account";
+
+/** `_tag` of that same kit error, matched alongside the code like the pairs above. */
+export const UNSUPPORTED_OUTPUT_ACCOUNT_ERROR_TAG = "UnsupportedOutputAccountDeclarationError";
+
+/**
+ * `errorCode` the Zcash signer kit reports when the device refuses the declaration
+ * that an output goes to another account of the same seed.
+ */
+export const OUTPUT_ACCOUNT_REFUSED_ERROR_CODE = "output_account_refused";
+
+/** `_tag` of that same kit error. */
+export const OUTPUT_ACCOUNT_REFUSED_ERROR_TAG = "OutputAccountRefusedError";
+
+/**
+ * The installed Zcash app cannot take the declaration that an output goes to
+ * another account of the seed. Signing the same transaction without the
+ * declaration is still possible.
+ */
+export class ZcashOutputAccountNotSupported extends Error {
+  override name = "ZcashOutputAccountNotSupported";
+  constructor(message?: string) {
+    super(
+      message ||
+        "The Zcash app version installed on the device does not support declaring a transfer to another account of the seed.",
+    );
+  }
+}
+
+/** The device refused the declaration that an output goes to another account of the seed. */
+export class ZcashOutputAccountRefused extends Error {
+  override name = "ZcashOutputAccountRefused";
+  constructor(message?: string) {
+    super(
+      message ||
+        "The device refused the declaration that this transfer goes to another account of your seed.",
+    );
+  }
+}

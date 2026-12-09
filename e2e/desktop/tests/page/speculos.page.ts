@@ -4,9 +4,11 @@ import { step } from "tests/misc/reporters/step";
 import type { PageLogCollector } from "tests/utils/pageLogCollector";
 import {
   activateLedgerSync,
+  rejectLedgerSync,
   expectValidAddressDevice,
   signSendTransaction,
   signDelegationTransaction,
+  acceptPerpsDeposit,
   verifyAmountsAndAcceptSwap,
   verifyAmountsAndAcceptSwapForDifferentSeed,
   verifyAmountsAndRejectSwap,
@@ -16,14 +18,17 @@ import {
   shareViewKey,
   approveToken,
   signTypedMessage as signTypedMessageDevice,
+  signHyperliquidMessage as signHyperliquidMessageDevice,
   acceptEnableTransactionCheck as acceptEnableTransactionCheckDevice,
   confirmContactAction,
   waitForAppReady,
   enableBlindSigningOnNanoS,
   resetSpeculosEvents,
   waitForSendReviewTransaction,
+  type PerpsDepositReview,
 } from "@ledgerhq/live-e2e-shared/speculos";
 import { signTronRentPayment } from "@ledgerhq/live-e2e-shared/families/tronSponsored";
+import { sendZcashShielded } from "@ledgerhq/live-e2e-shared/families/bitcoin";
 import { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
 import { AppInfos } from "@ledgerhq/live-e2e-shared/enum/AppInfos";
 import { Transaction } from "@ledgerhq/live-e2e-shared/models/Transaction";
@@ -68,9 +73,19 @@ export class SpeculosPage extends AppPage {
     await activateLedgerSync();
   }
 
+  @step("Refuse Ledger Sync on device")
+  async rejectLedgerSync() {
+    await rejectLedgerSync();
+  }
+
   @step("Sign Send Transaction")
   async signSendTransaction(tx: Transaction) {
     await signSendTransaction(tx);
+  }
+
+  @step("Sign Zcash shielded Send Transaction")
+  async signZcashShieldedSend(tx: Transaction, recipientAddress: string) {
+    await sendZcashShielded(tx, recipientAddress);
   }
 
   @step("Wait for the device to show the transaction review")
@@ -102,6 +117,11 @@ export class SpeculosPage extends AppPage {
       if (error instanceof Error) error.message += `\n↳ Swap scenario: ${scenario}`;
       throw error;
     }
+  }
+
+  @step("Accept the Perps deposit on the device")
+  async acceptPerpsDeposit(review: PerpsDepositReview) {
+    await acceptPerpsDeposit(review);
   }
 
   @step("Verify amounts and accept swap for different seed")
@@ -158,6 +178,11 @@ export class SpeculosPage extends AppPage {
   @step("Sign typed message on device")
   async signTypedMessage() {
     await signTypedMessageDevice();
+  }
+
+  @step("Sign the Hyperliquid message on device")
+  async signHyperliquidMessage() {
+    await signHyperliquidMessageDevice();
   }
 
   @step("Check and accept if available enable transaction check")

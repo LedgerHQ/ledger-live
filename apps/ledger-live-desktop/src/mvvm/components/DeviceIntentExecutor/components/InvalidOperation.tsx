@@ -1,7 +1,8 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import type { InvalidOperationComponent } from "@features/platform-device-intent";
-import { useDeviceIntentTracking } from "@ledgerhq/live-dmk-shared";
+import { getErrorName } from "@ledgerhq/live-dmk-shared";
+import { useDeviceIntentTracking } from "@ledgerhq/live-dmk-shared/react";
 import { InfoState } from "@shared/ui-info-state";
 import { TrackDIEScreen } from "./TrackDIEScreen";
 import {
@@ -21,7 +22,7 @@ const devBanner = __DEV__
     } as const)
   : undefined;
 
-export const InvalidOperation: InvalidOperationComponent = ({ onClose }) => {
+export const InvalidOperation: InvalidOperationComponent = ({ error, onClose }) => {
   const { t } = useTranslation();
   const { sourceFlow, analyticsProperties } = useDeviceIntentTracking();
   const handleClose = () => {
@@ -35,7 +36,11 @@ export const InvalidOperation: InvalidOperationComponent = ({ onClose }) => {
 
   return (
     <>
-      <TrackDIEScreen category={PAGE_DEVICE_ACTION.InvalidState} refreshSource />
+      <TrackDIEScreen
+        category={PAGE_DEVICE_ACTION.InvalidState}
+        subError={getErrorName(error)}
+        refreshSource
+      />
       <InfoState
         preset="error"
         size="hug"

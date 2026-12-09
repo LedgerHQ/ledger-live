@@ -89,8 +89,8 @@ let provider: ethers.JsonRpcProvider;
 let atlas: ReturnType<typeof atlasOf>;
 
 /** Whole units airdropped to the scenario's account: the chain starts with the dealer only. */
-const POL_AIRDROP = 10_000;
-const USDC_AIRDROP = 100;
+const POL_AIRDROP = "10000";
+const USDC_AIRDROP = "100";
 
 export const scenarioPolygon: Scenario<GenericTransaction, Account> = {
   name: "Ledger Live Basic Polygon Transactions",
@@ -116,6 +116,7 @@ export const scenarioPolygon: Scenario<GenericTransaction, Account> = {
       },
       gasTracker: {
         type: "ledger",
+        compatibility: { eip1559: true },
         explorerId: "matic",
       },
       explorer: {

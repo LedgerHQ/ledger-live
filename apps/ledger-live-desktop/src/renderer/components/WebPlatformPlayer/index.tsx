@@ -4,7 +4,7 @@ import { useSelector } from "LLD/hooks/redux";
 import { usePerpsHandlers } from "LLD/features/Perps/hooks/usePerpsHandlers";
 import { usePredictionsHandlers } from "LLD/features/Predictions/hooks/usePredictionsHandlers";
 import { WalletAPICustomHandlers } from "@ledgerhq/live-common/wallet-api/types";
-import { CurrentAccountHistDB } from "@ledgerhq/live-common/wallet-api/react";
+import { CurrentAccountHistDB } from "@ledgerhq/live-common/wallet-api/react/types";
 import { handlers as loggerHandlers } from "@ledgerhq/live-common/wallet-api/CustomLogger/server";
 import { Web3AppWebview } from "../Web3AppWebview";
 import { TopBar, TopBarConfig } from "./TopBar";
@@ -65,7 +65,7 @@ export default function WebPlatformPlayer({
   const customLiveAppModalHandlers = useLiveAppModalCustomHandlers(manifest);
   const { mobileView, setMobileView } = useMobileView();
 
-  const customPerpsHandlers = usePerpsHandlers(accounts);
+  const customPerpsHandlers = usePerpsHandlers(accounts, manifest);
   const customPredictionsHandlers = usePredictionsHandlers(onClose);
 
   const customHandlers = useMemo<WalletAPICustomHandlers>(() => {

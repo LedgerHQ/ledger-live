@@ -1,4 +1,10 @@
 {
+  "addAccount" : {
+    "completion" : {
+      "approve" : "Aprove em seu dispositivo…",
+      "pending" : "Concluindo contas…"
+    }
+  },
   "calendar" : {
     "today" : "Hoje",
     "tomorrow" : "Amanhã",
@@ -187,6 +193,7 @@
       "FEES" : "Taxas",
       "OPT_IN" : "Aderir",
       "OPT_OUT" : "Não Aderir",
+      "OPT_EDIT" : "Ativo atualizado",
       "CLOSE_ACCOUNT" : "Fechar Conta",
       "BOND" : "Vincular",
       "UNBOND" : "Desvincular",
@@ -308,6 +315,7 @@
     "title" : "Configurações de conta",
     "menu" : {
       "changeName" : "Alterar nome",
+      "manageAssets" : "Gerenciar ativos",
       "viewAdvancedLogs" : "Visualizar registros avançados",
       "viewExplorer" : "Ver no explorer",
       "removeAccount" : "Remover conta do portfólio"
@@ -340,10 +348,15 @@
     "home" : "Início",
     "refer" : "Indicar",
     "catalog" : "Explorar",
-    "recover" : "[L] Recover"
+    "recover" : "[L] Recover",
+    "agents" : "Agentes"
   },
-  "stars" : {
-    "tooltip" : "Favoritar Conta"
+  "agentIntent" : {
+    "title" : "Agentes",
+    "manageAgents" : {
+      "title" : "Gerenciar seus agentes",
+      "description" : "Deixa que agentes AI gerenciem seus ativos."
+    }
   },
   "bridge" : {
     "modalTitle" : "Ponte do Dispositivo",
@@ -1237,43 +1250,6 @@
           "description" : "Cada transferência aprovada pelo seu autenticador Ledger."
         }
       }
-    },
-    "request" : {
-      "title" : "Solicitar {{asset}}",
-      "networkLabel" : "Rede {{network}}",
-      "saveDialogTitle" : "Salvar cartão de solicitação",
-      "actions" : {
-        "share" : "Compartilhar",
-        "copy" : "Copiar",
-        "copied" : "Copiado",
-        "save" : "Salvar",
-        "verify" : "Verificar"
-      },
-      "verifyHint" : {
-        "message" : "Verifique o endereço no\nseu dispositivo Ledger\nantes de compartilhar",
-        "gotIt" : "Entendi"
-      },
-      "verifyAddress" : {
-        "introTitle" : "Verificar seu endereço",
-        "introDescription" : "Para se proteger contra ataques de substituição de endereço, verifique o seu endereço na tela segura do seu dispositivo Ledger.",
-        "verifyCta" : "Verificar Endereço",
-        "successTitle" : "Endereço exibido na tela segura do dispositivo",
-        "nextStepsLabel" : "Próximos passos",
-        "nextStepKeepDisplayed" : "Mantenha seu endereço exibido no seu dispositivo Ledger. Não confirme ainda.",
-        "nextStepPaste" : "Clique em “Entendi”, depois cole seu endereço no aplicativo com o qual está compartilhando.",
-        "nextStepCheckMatch" : "Antes de enviar, verifique se ele corresponde ao do seu dispositivo Ledger.",
-        "gotItCta" : "Entendi",
-        "device" : {
-          "cancelledTitle" : "Verificação de endereço cancelada",
-          "cancelledDescription" : "O endereço foi recusado em seu dispositivo. É possível exibi-lo novamente para verificá-lo.",
-          "mismatchTitle" : "Os endereços não correspondem",
-          "mismatchDescription" : "O endereço exibido no seu dispositivo é diferente do solicitado. Não compartilhe este endereço.",
-          "unsupportedTitle" : "Verificação não disponível",
-          "unsupportedDescription" : "Este aplicativo de dispositivo não pode tela o endereço para verificação no dispositivo.",
-          "retryCta" : "Mostrar endereço novamente",
-          "closeCta" : "Fechar"
-        }
-      }
     }
   },
   "lend" : {
@@ -1513,29 +1489,7 @@
     }
   },
   "accounts" : {
-    "title" : "Contas",
-    "noResultFound" : "Nenhuma conta encontrada.",
-    "order" : {
-      "name|asc" : "Nome A-Z",
-      "name|desc" : "Nome Z-A",
-      "balance|asc" : "Menor Saldo",
-      "balance|desc" : "Maior Saldo"
-    },
-    "range" : {
-      "day" : "Dia",
-      "week" : "Semana",
-      "month" : "Mês",
-      "year" : "Ano",
-      "all" : "Tudo"
-    },
-    "optionsMenu" : {
-      "title" : "Opções",
-      "exportOperations" : "Exportar histórico de operações",
-      "exportToMobile" : "Exportar para dispositivo móvel",
-      "ledgerSync" : "Sincronize suas contas"
-    },
     "contextMenu" : {
-      "star" : "Favoritar",
       "receive" : "Receber",
       "send" : "Enviar",
       "swap" : "Trocar",
@@ -1838,7 +1792,8 @@
   },
   "banners" : {
     "cleanCache" : {
-      "title" : "Para modificar configurações experimentais, é necessário limpar o cache",
+      "title" : "Limpe o cache para aplicar as alterações",
+      "description" : "As configurações experimentais foram alteradas. Limpar o cache recarrega suas contas, o que pode levar um momento.",
       "cta" : "Limpar Cache"
     },
     "migrate" : "Atualização de contas da Ledger Wallet disponível",
@@ -1950,13 +1905,13 @@
       "continue" : "Prossiga por sua própria conta e risco"
     },
     "info" : {
-      "title" : "A partir de {{date}}, o suporte a {{coinName}} na {{device}}™ via Ledger Live™ será encerrado",
+      "title" : "A partir de {{date}}, o suporte a {{coinName}} na {{device}}™ via Ledger Wallet™ será encerrado",
       "subtitle" : "Faça a atualização para um dispositivo Ledger mais recente hoje mesmo para garantir o acesso a todos os provedores de serviços no Ledger Live e o melhor suporte ao cliente",
       "reminder" : "Não me lembre de novo"
     },
     "error" : {
       "title" : "A {{device}}™ não é compatível com este recurso",
-      "subtitle" : "Faça a atualização para um dispositivo Ledger mais recente hoje mesmo para garantir o acesso a todos os recursos recentes do Ledger Live."
+      "subtitle" : "Faça a atualização para um dispositivo Ledger mais recente hoje mesmo para garantir o acesso a todos os novos recursos da Ledger Wallet."
     },
     "update" : "Descubra o programa de upgrade",
     "learnMore" : "Saiba mais",
@@ -2131,9 +2086,9 @@
     },
     "xrp" : {
       "title" : "Token",
-      "cta" : "Adicionar Token",
+      "cta" : "Adicionar",
       "placeholder" : "É possível adicionar tokens à sua conta {{currencyName}}.",
-      "link" : "Saiba mais sobre tokens do XRP Ledger",
+      "link" : "Saiba mais sobre tokens XRPL",
       "seeTokens" : "Mostrar tokens ({{tokenCount}})",
       "hideTokens" : "Ocultar tokens ({{tokenCount}})"
     }
@@ -2764,6 +2719,95 @@
       }
     }
   },
+  "receiveAddress" : {
+    "title" : "Receber {{asset}}",
+    "networkHelp" : {
+      "description" : "Selecione a mesma rede na qual {{asset}} será enviado. <0>Saiba mais</0>",
+      "title" : "Como selecionar a rede?",
+      "choose" : "{{currencyName}} existe em várias redes e elas não são intercambiáveis. Selecione a mesma rede na qual {{currencyName}} será enviado. Escolher a rede incorreta pode resultar na perda permanente dos fundos.",
+      "testAmount" : "Em caso de dúvida, considere enviar uma pequena quantia de teste primeiro."
+    },
+    "networkLabel" : "Rede {{network}}",
+    "addressDisplayed" : {
+      "title" : "Endereço exibido com segurança",
+      "description" : "Verifique se o endereço, uma vez colado ou compartilhado, corresponde ao do seu dispositivo Ledger.",
+      "gotItCta" : "Entendi"
+    },
+    "addressMismatch" : {
+      "title" : "Este endereço não corresponde ao da sua Ledger",
+      "description" : "Não utilize este endereço. É possível que esteja usando uma Ledger que não esteja configurada com esta conta: conecte a correta e verifique novamente. Se ainda não corresponder, entre em contato com o Suporte Ledger.",
+      "contactSupportCta" : "Contate o Suporte Ledger",
+      "closeCta" : "Fechar"
+    },
+    "selectAddress" : {
+      "title" : "Selecione o endereço"
+    },
+    "addressOptions" : {
+      "transparent" : "Endereço público",
+      "shielded" : "Endereço privado"
+    },
+    "close" : "Fechar",
+    "back" : "Voltar",
+    "error" : {
+      "title" : "Não foi possível carregar este endereço",
+      "description" : "Verifique sua conexão com a internet e tente novamente.",
+      "retry" : "Tentar novamente"
+    },
+    "actions" : {
+      "copy" : "Copiar",
+      "copied" : "Copiado",
+      "share" : "Compartilhar",
+      "verify" : "Verificar"
+    },
+    "verifyHint" : {
+      "message" : "Verifique o endereço no\nseu dispositivo Ledger\nantes de compartilhar",
+      "gotIt" : "Entendi"
+    },
+    "notices" : {
+      "utxo" : "Por motivos de privacidade, um novo endereço é gerado a cada transação. Os anteriores ainda são válidos.",
+      "taproot" : "Certifique-se de que o remetente é compatível com endereços Taproot antes de enviar.",
+      "dashStaking" : "Não utilize este endereço para receber recompensas de staking.",
+      "tronInactiveAccount" : "Primeiro, envie pelo menos 0,1 TRX para este endereço para ativá-lo.",
+      "tezosDelegation" : "Os fundos recebidos em uma conta delegada são adicionados à quantia em staking. Se quiser evitar isso, escolha outra conta.",
+      "zcashPrivateNotEnabled" : "Ainda não é possível receber de forma privada (shielded) nesta conta. Ative isso na página da conta para obter um endereço privado.",
+      "hederaTokenAssociation" : "Para receber tokens HTS, sua conta precisa estar associada. Se ainda não associou sua conta ao token HTS que deseja receber, inicie o processo de associação do token.",
+      "hederaTokenAssociationAction" : "Associar token",
+      "xrpAddToken" : "Para receber um token XRPL Ledger, adicione-o primeiro à sua conta.",
+      "xrpAddTokenAction" : "Adicionar Token",
+      "unverifiableAddress" : "Seu dispositivo Ledger não pode exibir este endereço. Verifique-o no explorador antes de compartilhá-lo.",
+      "learnMore" : "Saiba mais"
+    },
+    "serviceStatus" : {
+      "continue" : "Continuar"
+    },
+    "gates" : {
+      "onboarding" : {
+        "title" : "Configure sua conta primeiro",
+        "description" : "Sua conta deve ser integrada à rede {{network}} antes de poder receber fundos.",
+        "action" : "Integrar conta"
+      },
+      "activation" : {
+        "title" : "Adicione {{asset}} à sua conta primeiro",
+        "description" : "Sua conta deve habilitar o ativo {{asset}} na rede {{network}} antes de poder recebê-lo. Isso pode custar uma pequena taxa de rede.",
+        "action" : "Adicionar {{asset}}"
+      }
+    },
+    "help" : {
+      "cardTitle" : "Precisa de suporte? Obtenha ajuda",
+      "title" : "Obtenha ajuda",
+      "receiveFromExchange" : "Como receber de corretoras?",
+      "receiveSecurely" : "Como receber com segurança?"
+    },
+    "memoTag" : {
+      "title" : "Precisa de uma tag ou memo?",
+      "description" : "Talvez você precise de uma tag ou memo para receber este ativo de uma corretora. Você pode usar qualquer combinação de números, como 1234.",
+      "gotIt" : "Entendi"
+    },
+    "sanctioned" : {
+      "title" : "Mantendo você em segurança",
+      "description" : "Esta transação envolve um endereço de carteira sancionado e não pode ser processada.\n{{address}}"
+    }
+  },
   "send" : {
     "title" : "Enviar",
     "totalSpent" : "Total a debitar",
@@ -2991,7 +3035,13 @@
     "processingTransaction" : "A sua transação está sendo processada",
     "sign" : {
       "title" : "Continue na sua Ledger {{wording}}",
-      "description" : "Siga as instruções exibidas na sua Tela Touch Segura."
+      "description" : "Siga as instruções exibidas na sua Tela Segura.",
+      "cancelled" : {
+        "title" : "Transação cancelada",
+        "description" : "Você rejeitou a transação. Seus fundos não serão afetados.",
+        "close" : "Fechar",
+        "retry" : "Tentar novamente"
+      }
     },
     "gasOptionsSync" : {
       "warningTitle" : "Não foi possível atualizar as taxas de rede",
@@ -3028,10 +3078,8 @@
     },
     "sponsoredRentSignature" : {
       "title" : "Aprovar patrocínio de taxas de rede",
-      "strategy" : "Aluguel de energia - {{provider}}",
       "crafting" : "Preparando o aluguel de energia…",
       "submitting" : "Enviando pagamento do aluguel de energia…",
-      "feeLabel" : "Taxa de aluguel",
       "terms" : "Ao assinar esta transação, você concorda com os <0>Termos e Condições de {{provider}}</0>."
     },
     "sponsoredTransferSignature" : {
@@ -3039,7 +3087,7 @@
     },
     "sponsoredPolling" : {
       "title" : "Sua energia está sendo entregue",
-      "waiting" : "Isso geralmente leva até 30 segundos.",
+      "waiting" : "O processo pode levar até 2 minutos…",
       "elapsed" : "Decorrido: {{time}}"
     },
     "sponsoredFailure" : {
@@ -4282,11 +4330,32 @@
   "xrp" : {
     "addToken" : {
       "title" : "Adicionar Token",
+      "selectAsset" : "Selecionar ativo",
+      "noAssets" : "Nenhum ativo disponível",
+      "review" : {
+        "title" : "Revisar detalhes do ativo",
+        "account" : "Conta",
+        "asset" : "Ativo",
+        "viewIssuer" : "Ver emissor no explorador",
+        "issuerFeeValue" : "{{fee}} por transação",
+        "networkFee" : "Taxas de rede",
+        "lockedAmountTooltip" : "Quantia de XRP adicionada à reserva da sua conta para manter este ativo.",
+        "notEnoughBalance" : {
+          "title" : "Saldo insuficiente",
+          "description" : "É necessário ter pelo menos {{amount}} para adicionar este ativo.",
+          "swap" : "Obter XRP"
+        }
+      },
+      "result" : {
+        "successTitle" : "Ativo adicionado",
+        "successDescription" : "Agora é possível receber, guardar e usar este ativo.",
+        "errorTitle" : "Falha ao adicionar o ativo"
+      },
       "steps" : {
         "token" : {
           "title" : "Token",
           "selectLabel" : "Escolha um token",
-          "allAdded" : "Todos os tokens disponíveis já foram adicionados a esta conta.",
+          "empty" : "Todos os ativos disponíveis na XRPL já foram adicionados a esta conta.",
           "loadError" : "Não foi possível carregar a lista de tokens.",
           "info" : "Adicionar um token envia uma transação que paga uma taxa de rede e reserva XRP enquanto o token for mantido. Aparece no seu histórico de transações."
         },
@@ -4294,12 +4363,18 @@
           "title" : "Configurações",
           "limit" : "Limite de confiança",
           "max" : "Máximo",
-          "limitInfo" : "O limite de confiança é o máximo de {{token}} que sua conta aceita manter."
+          "limitInfo" : "O limite de confiança é o máximo de {{token}} que sua conta aceita manter. Ative o Max para usar o limite máximo que o XRPL permite.",
+          "maximum" : "Máximo"
         },
         "review" : {
           "title" : "Avaliação",
           "token" : "Token",
-          "issuer" : "Emissor"
+          "issuer" : "Emissor",
+          "issuerFee" : "Taxa do emissor",
+          "issuerFeeTooltip" : "Uma taxa percentual definida pelo emissor do ativo, cobrada neste ativo a cada vez que é transferido.",
+          "issuerFeeError" : "Não foi possível buscar os detalhes das taxas do emissor.",
+          "notEnoughReserve" : "É necessário ter pelo menos {{minimumAmount}} disponível para adicionar este token.",
+          "receive" : "Receber"
         },
         "connectDevice" : {
           "title" : "Dispositivo"
@@ -4307,8 +4382,8 @@
         "confirmation" : {
           "title" : "Confirmação",
           "success" : {
-            "title" : "Token {{token}} adicionado com sucesso",
-            "text" : "Agora é possível receber <0>{{token}}</0> em sua conta XRP.",
+            "title" : "Solicitação para adicionar {{token}} enviada",
+            "text" : "Aplica-se assim que a rede confirmar a transação.",
             "cta" : "Ver detalhes"
           },
           "broadcastError" : "Sua transação pode ter falhado. Aguarde um momento e verifique seu histórico de transações antes de tentar novamente."
@@ -4317,19 +4392,107 @@
     },
     "tokenSettings" : {
       "title" : "Configurações de token",
+      "currentLimitZero" : "Seu limite é 0: não é possível receber este token.",
+      "limitBelowBalance" : "Seu saldo ({{balance}}) está acima deste limite. Não será possível receber mais deste ativo.",
       "steps" : {
         "confirmation" : {
           "success" : {
-            "title" : "Limite de confiança de {{token}} atualizar",
-            "text" : "Sua conta XRP agora aceita <0>{{token}}</0> até o novo limite."
+            "title" : "Solicitação para atualizar {{token}} enviada"
+          }
+        }
+      }
+    },
+    "manageAssets" : {
+      "cta" : "Gerenciar",
+      "title" : "Gerenciar ativos",
+      "tokenType" : "Tipo de token",
+      "tokenTypeTooltip" : "O padrão usado para emitir este ativo no XRPL.",
+      "iou" : "Trust Line",
+      "mpt" : "Token multiúso",
+      "issuerFee" : "Taxa do emissor",
+      "transferFeeUnavailable" : "Não foi possível carregar",
+      "lockedAmount" : "Quantia bloqueada",
+      "lockedAmountUnavailable" : "Não foi possível carregar",
+      "balanceLimit" : "Limite de saldo",
+      "balanceLimitTooltip" : "A quantia máxima deste ativo que a sua conta pode manter.",
+      "ripplingTooltip" : "Se ativado, o seu saldo poderá ser usado para rotear pagamentos de outros usuários, o que poderá trocá-lo pelo mesmo ativo de um emissor diferente.",
+      "activated" : "Habilitado",
+      "deactivated" : "Desabilitado",
+      "frozen" : "Congelado",
+      "edit" : "Editar",
+      "delete" : "Remover",
+      "editAsset" : {
+        "title" : "Editar detalhes",
+        "limitDescription" : "Selecione a quantia máxima deste ativo que a sua conta pode conter.",
+        "setMax" : "Definir como máximo",
+        "success" : "Ativo atualizado",
+        "successDescription" : "Suas novas configurações se aplicam a este ativo.",
+        "errorTitle" : "Falha ao atualizar o ativo",
+        "gotIt" : "Entendi"
+      },
+      "deleteBlocked" : {
+        "title" : "Não foi possível remover {{ticker}}",
+        "description" : "O seu saldo deve ser 0 para remover este ativo. Envie ou troque os {{ticker}} restantes primeiro."
+      },
+      "deleteConfirm" : {
+        "title" : "Remover {{ticker}}?",
+        "description" : "Não será mais possível receber este ativo. {{amount}} será desbloqueado para o seu saldo disponível.",
+        "descriptionWithoutAmount" : "Não será mais possível receber este ativo. A quantia bloqueada será adicionada de volta ao seu saldo disponível."
+      },
+      "deleteSuccess" : {
+        "title" : "{{ticker}} foi removido de sua conta.",
+        "description" : "É possível adicioná-lo de volta a qualquer momento."
+      },
+      "deleteError" : {
+        "title" : "Falha ao remover o ativo"
+      },
+      "deleteFeeError" : {
+        "title" : "Saldo insuficiente",
+        "description" : "É necessário ter pelo menos {{minimumAmount}} para remover este ativo.",
+        "swap" : "Trocar"
+      }
+    },
+    "manageToken" : {
+      "title" : "Gerenciar token",
+      "settings" : {
+        "title" : "Configurações avançadas",
+        "description" : "Alterar o limite de confiança ou o rippling."
+      },
+      "remove" : {
+        "description" : "Fechar esta linha de confiança e recuperar sua reserva de XRP."
+      }
+    },
+    "removeToken" : {
+      "title" : "Remover token",
+      "pending" : "Remoção pendente",
+      "frozen" : "Este token está congelado",
+      "notAuthorized" : "Sua conta não está aprovada para enviar este token",
+      "steps" : {
+        "review" : {
+          "unlocked" : "{{amount}} será desbloqueado e estará disponível novamente.",
+          "info" : "Não será mais possível receber este token. Será possível adicioná-lo novamente mais tarde ({{amount}} será bloqueado novamente).",
+          "balanceLeft" : "Você ainda possui {{balance}}. Envie o seu saldo antes de remover este token.",
+          "send" : "Enviar"
+        },
+        "connectDevice" : {
+          "limitZero" : "O seu dispositivo exibirá um limite de confiança de 0. É assim que o XRPL remove um token."
+        },
+        "confirmation" : {
+          "success" : {
+            "title" : "Solicitação para remover {{token}} enviada"
           }
         }
       }
     },
     "tokenAccount" : {
-      "editSettings" : "Editar configurações",
       "trustLimit" : "Limite de confiança",
       "trustLimitTooltip" : "O máximo deste token que sua conta aceita manter."
+    },
+    "frozenBanner" : {
+      "title_one" : "{{tickers}} foi congelado",
+      "title_other" : "{{tickers}} foram congelados",
+      "description_one" : "O emissor congelou este ativo. Não é possível utilizá-lo ou transferi-lo até que o freeze seja removido.",
+      "description_other" : "Os emissores congelaram estes ativos. Não é possível utilizá-los nem transferi-los até que o congelamento seja removido."
     },
     "rippling" : {
       "label" : "Rippling",
@@ -4337,9 +4500,13 @@
       "off" : "Desativado",
       "warning" : "Ativar esta opção permite que pagamentos de outros usuários movimentem seu saldo entre tokens com o mesmo código de moeda. Ative apenas se souber o que está fazendo."
     },
+    "send" : {
+      "issuerFee" : "Taxa do emissor",
+      "issuerFeeTooltip" : "Uma taxa definida pelo emissor do ativo, cobrada neste ativo a cada transferência"
+    },
     "receive" : {
       "addToken" : "Adicionar Token",
-      "addTokenFirst" : "Para receber um token do XRP Ledger, adicione-o primeiro à sua conta.",
+      "addTokenFirst" : "Para receber um token XRPL Ledger, adicione-o primeiro à sua conta.",
       "tokenNotHeld" : "Sua conta não possui mais {{token}}. Adicione-o novamente antes de recebê-lo."
     }
   },
@@ -5509,6 +5676,181 @@
   },
   "settings" : {
     "title" : "Configurações",
+    "sections" : {
+      "general" : "Geral",
+      "assetManagement" : "Gestão de ativos",
+      "security" : "Segurança",
+      "notifications" : "Notificações",
+      "privacy" : "Privacidade",
+      "about" : "Sobre",
+      "developer" : "Desenvolvedor",
+      "debug" : "Debug"
+    },
+    "assetManagement" : {
+      "hideEmptyTokenAccounts" : {
+        "title" : "Ocultar contas vazias",
+        "description" : "Oculte contas com saldo zero."
+      },
+      "filterTokenOperationsZeroAmount" : {
+        "title" : "Esconder transações se o valor for 0",
+        "description" : "Esconder transações de tokens sem valor pode prevenir possíveis ataques de envenenamento de endereço na Ethereum, Polygon, BSC, Tron…"
+      },
+      "hiddenTokens" : {
+        "title" : "Ativos ocultos",
+        "description" : "Você pode ocultar tokens acessando a conta principal, clicando com o botão direito do mouse no token e selecionando “Ocultar token“.",
+        "manage" : "Gerenciar",
+        "sheetTitle" : "Ativos ocultos",
+        "sheetDescription" : "Remova um ativo para exibi-lo na Ledger Wallet.",
+        "empty" : "Não há ativos ocultos.",
+        "showToken" : "Mostrar {{token}}"
+      },
+      "cryptoAssets" : {
+        "title" : "Criptoativos",
+        "description" : "Selecione um criptoativo para editar suas configurações.",
+        "placeholder" : "Selecionar criptoativo",
+        "searchPlaceholder" : "Pesquisar criptoativos",
+        "empty" : "Nenhum criptoativo encontrado",
+        "noSettings" : "Nenhuma configuração para este ativo"
+      },
+      "cryptoAssetConfirmations" : {
+        "title" : "Número de confirmações",
+        "description" : "Defina o número de confirmações de rede para que uma transação seja marcada como confirmada.",
+        "decrease" : "Diminuir o número de confirmações",
+        "increase" : "Aumentar o número de confirmações"
+      },
+      "cryptoAssetUnit" : {
+        "title" : "Unidade",
+        "description" : "Escolha a unidade a usar"
+      }
+    },
+    "security" : {
+      "hideBalance" : {
+        "title" : "Ocultar saldo",
+        "description" : "Ocultar as quantias de todos os saldos. Também é possível acessá-lo a partir da navegação principal superior."
+      },
+      "appLock" : {
+        "title" : "Senha",
+        "description" : "Defina uma senha para abrir o aplicativo."
+      },
+      "changePassword" : {
+        "title" : "Alterar Senha",
+        "description" : "Substitua a senha que abre o aplicativo.",
+        "action" : "Alterar"
+      },
+      "autoLock" : {
+        "title" : "Bloqueio Automático",
+        "description" : "Bloqueie automaticamente a Ledger Wallet quando inativo.",
+        "options" : {
+          "oneMinute" : "1 minuto",
+          "tenMinutes" : "10 minutos",
+          "thirtyMinutes" : "30 minutos",
+          "oneHour" : "1 hora",
+          "never" : "Nunca"
+        }
+      },
+      "biometrics" : {
+        "description" : "Utilize {{biometric}} para abrir o aplicativo.",
+        "disabledDescription" : "Para habilitar {{biometric}}, ative a “Senha”.",
+        "kind" : {
+          "faceId" : "Face ID",
+          "touchId" : "TouchID",
+          "biometrics" : "Biometria"
+        }
+      },
+      "mevProtection" : {
+        "title" : "Proteção MEV",
+        "description" : "Habilite para realizar transações mais confiáveis na Ethereum.",
+        "learnMore" : "Saiba mais"
+      },
+      "passwordDialog" : {
+        "inputLabel" : "Digitar senha",
+        "reveal" : "Mostrar senha",
+        "hide" : "Ocultar senha",
+        "current" : {
+          "title" : "Alterar Senha",
+          "description" : "Digite a sua senha atual.",
+          "submit" : "Continuar"
+        },
+        "set" : {
+          "title" : "Digitar senha",
+          "description" : "Os dados no seu smartphone serão criptografados. Se perder esta senha, será necessário restaurar sua carteira.",
+          "submit" : "Continuar"
+        },
+        "confirm" : {
+          "title" : "Confirmar senha",
+          "description" : "Os dados no seu smartphone serão criptografados. Se perder esta senha, será necessário restaurar sua carteira.",
+          "submit" : "Confirmar"
+        },
+        "remove" : {
+          "title" : "Desativar senha",
+          "description" : "Insira sua senha para desativá-la.",
+          "submit" : "Continuar"
+        },
+        "errors" : {
+          "mismatch" : "As senhas não correspondem",
+          "incorrectPassword" : "Senha incorreta",
+          "failed" : "Algo deu errado. Tente novamente."
+        }
+      }
+    },
+    "privacy" : {
+      "bugReports" : {
+        "title" : "Relatar Bugs",
+        "description" : "Envie automaticamente relatórios para ajudar a Ledger a melhorar seus produtos."
+      },
+      "appPerformance" : {
+        "title" : "Desempenho do aplicativo",
+        "description" : "Permitir que a Ledger colete o uso do aplicativo para aprimorar a experiência"
+      },
+      "personalizedExperience" : {
+        "title" : "Experiência personalizada",
+        "description" : "Permitir que a Ledger colete dados de uso do aplicativo para fornecer recomendações personalizadas"
+      },
+      "analytics" : {
+        "title" : "Métricas",
+        "description" : "Habilite as métricas para ajudar a Ledger a melhorar a experiência de uso. Isso inclui cliques, visitas a páginas, redirecionamentos, ações (enviar, receber, bloquear etc.), rolagem até o fim de páginas, (des)instalações e versão do aplicativo, número de contas, criptoativos e operações, duração de sessões, firmware e tipo de dispositivo Ledger."
+      },
+      "privacyPolicy" : {
+        "title" : "Política de privacidade",
+        "description" : "Veja quais dados pessoais são coletados, o por quê e como são utilizados."
+      }
+    },
+    "general" : {
+      "ledgerSync" : {
+        "title" : "Ledger Sync",
+        "description" : "Mantenha sua carteira atualizada em todos os seus dispositivos",
+        "manage" : "Gerenciar",
+        "activate" : "Sincronizar"
+      },
+      "theme" : {
+        "title" : "Tema",
+        "description" : "Selecione o tema do seu aplicativo",
+        "sheetTitle" : "Selecione o tema",
+        "options" : {
+          "system" : "Sistema",
+          "light" : "Claro",
+          "dark" : "Escuro"
+        }
+      },
+      "language" : {
+        "title" : "Idioma",
+        "description" : "Selecione o idioma do aplicativo",
+        "sheetTitle" : "Selecione o idioma"
+      },
+      "region" : {
+        "title" : "Região",
+        "description" : "Selecione o formato de datas, horas e números"
+      },
+      "currency" : {
+        "title" : "Moeda",
+        "description" : "Selecione a moeda exibida no aplicativo",
+        "sheetTitle" : "Selecione a moeda"
+      },
+      "search" : {
+        "placeholder" : "Pesquisar",
+        "emptyLabel" : "Nenhum resultado"
+      }
+    },
     "discreet" : "Modo discreto",
     "tabs" : {
       "display" : "Geral",
@@ -5556,6 +5898,380 @@
       "mevProtectionDesc" : "Habilite a proteção MEV para transações mais confiáveis.",
       "mevProtectionLearnMore" : "Declaração de privacidade"
     },
+    "developerSection" : {
+      "developerMode" : {
+        "title" : "Modo Desenvolvedor",
+        "description" : "Mostrar aplicativos de testnet e de desenvolvedores em Minha Ledger."
+      },
+      "allowDebugApps" : {
+        "title" : "Permitir debug de aplicativos",
+        "description" : "Exibe e permite a abertura de aplicativos da plataforma marcados como debug"
+      },
+      "allowExperimentalApps" : {
+        "title" : "Permitir aplicativos experimentais",
+        "description" : "Exibe e permite abrir aplicativos da plataforma marcados como “experimentais”."
+      },
+      "mockAppUpdate" : {
+        "title" : "Atualização simulada do aplicativo",
+        "description" : "Exibe a versão atual do aplicativo em Minha Ledger para reinstalar a mesma versão"
+      },
+      "catalogProvider" : {
+        "title" : "Definir o provedor do catálogo de aplicativos",
+        "description" : "Catálogo de aplicativos utilizado pela Ledger Wallet",
+        "production" : "Produção",
+        "custom" : "Personalizado",
+        "placeholder" : "https://…",
+        "apply" : "Aplicar",
+        "checking" : "Verificando…",
+        "invalid" : "Nenhum aplicativo encontrado nesta URL",
+        "valid" : "Este catálogo disponibiliza aplicativos"
+      },
+      "enablePlatformDevTools" : {
+        "title" : "Habilitar ferramentas de desenvolvedor da plataforma",
+        "description" : "Habilite a janela de ferramentas para desenvolvedores de aplicativos da plataforma"
+      },
+      "localApps" : {
+        "title" : "Adicionar um aplicativo local",
+        "description" : "Navegue por arquivos locais e adicione um aplicativo local usando um manifesto local",
+        "browse" : "Navegar",
+        "create" : "Criar",
+        "open" : "Abrir",
+        "more" : "Mais ações",
+        "export" : "Exportar",
+        "delete" : "Excluir"
+      },
+      "exchangeDevMode" : {
+        "title" : "Exchange em Modo Desenvolvedor",
+        "description" : "Informe o provedor de Exchange"
+      },
+      "exchangeProviderInfo" : {
+        "title" : "Informações do provedor de exchange",
+        "description" : "Cole a info do provedor em formato CAL e depois aplique-as",
+        "placeholder" : "Info do provedor (formato CAL) ",
+        "apply" : "Aplicar"
+      },
+      "exchangeTestPartnerMode" : {
+        "title" : "Negociar em Test Partner Mode",
+        "description" : "Habilita o uso da chave pública do partner stage"
+      },
+      "calReference" : {
+        "title" : "Referência CAL personalizada",
+        "description" : "Especificar um branch, commit ou tag personalizado a ser usado para todas as solicitações CAL"
+      }
+    },
+    "debug" : {
+      "userId" : {
+        "title" : "ID de usuário",
+        "copied" : "Copiado"
+      },
+      "jsEngine" : {
+        "title" : "Mecanismo JS"
+      },
+      "analyticsConsole" : {
+        "title" : "Permitir o Analytics Console",
+        "description" : "Exibe e permite a abertura do Analytics Console."
+      },
+      "themeToggle" : {
+        "title" : "Alternar tema",
+        "description" : "Exibir botão flutuante para alternar temas rapidamente."
+      },
+      "appJson" : {
+        "title" : "Carregar app.json",
+        "description" : "Selecione um arquivo app.json para importar contas e configurações",
+        "button" : "Navegar",
+        "importing" : "Importando…",
+        "invalidFileType" : "Tipo de arquivo inválido. Esperava-se um arquivo .json .",
+        "importFailed" : "Falha na importação: {{message}}",
+        "success_one" : "{{count}} conta importada com sucesso.",
+        "success_other" : "{{count}} contas importadas com sucesso.",
+        "failed_one" : "{{count}} conta não pôde ser carregada.",
+        "failed_other" : "{{count}} contas não puderam ser carregadas."
+      },
+      "resetOnboardingState" : {
+        "title" : "Redefinir o estado da integração",
+        "description" : "Define o aplicativo como se a integração nunca tivesse sido concluída"
+      },
+      "skipOnboarding" : {
+        "title" : "Pular onboarding",
+        "description" : "Define o aplicativo como se a integração tivesse sido concluída"
+      },
+      "removeAllAccounts" : {
+        "title" : "Remover todas as contas",
+        "description" : "Remove todas as contas da carteira.",
+        "button" : "Remover",
+        "confirm" : {
+          "title" : "Remover todas as contas?",
+          "description" : "Todas as contas serão apagadas. Não há como reverter esta ação.",
+          "confirm" : "Remover",
+          "cancel" : "Cancelar"
+        }
+      },
+      "recoverDeeplinks" : {
+        "title" : "Ambiente de deeplinks do Ledger Recover",
+        "description" : "Ativar o modo de produção do marcador de recursos do Legacy Recover para ter acesso a deeplinks de prod, em builds de dev ou staging (o ambiente atual é “{{environment}}“)",
+        "noEnvironment" : "não definido"
+      },
+      "customLockScreen" : {
+        "device" : "Dispositivo",
+        "tester" : "Teste de personalização da tela de bloqueio",
+        "launch" : "Testar tela de bloqueio",
+        "assets" : "Ativos gráficos"
+      },
+      "jsThreadMonitor" : {
+        "title" : "Monitor de thread JS",
+        "description" : "Alternar a sobreposição do monitor de travamento de thread JS, exibindo métricas de capacidade de resposta da thread."
+      },
+      "confirmRestoreSettings" : "Restaurar todas as configurações para os valores padrão? Isso não pode ser desfeito.",
+      "confirmForgetDevices" : "Esquecer todos os dispositivos seed? Isso não pode ser desfeito.",
+      "restoreSettings" : "Restaurar todas as configurações para os valores padrão",
+      "forgetDevices" : "Esquecer todos os dispositivos seed",
+      "extendedAccountSearch" : {
+        "title" : "Pesquisa de contas ampliada",
+        "description" : "Procure contas com caminhos de derivação incorretos. Envie os potenciais ativos encontrados para uma conta regular."
+      },
+      "forceProvider" : {
+        "title" : "Provedor Minha Ledger",
+        "description" : "Alterar o provedor de aplicativos da Minha Ledger pode impossibilitar a instalação ou desinstalação de aplicativos no seu dispositivo."
+      },
+      "eip1559MinimumFeesGate" : {
+        "title" : "Desativar taxa de prioridade mínima EIP1559",
+        "description" : "Permite que a transação seja enviada sem esperar qualquer taxa de prioridade mínima. Isso pode fazer a transação ficar presa na mempool para sempre."
+      },
+      "eip1559PriorityFeeLowerGate" : {
+        "title" : "Personalizar a taxa de prioridade mínima",
+        "description" : "Personalize uma parcela da nossa taxa de prioridade mínima estimada permitida para uma transação EIP1559 avançada"
+      },
+      "eip1559BaseFeeMultiplier" : {
+        "title" : "Personalizar multiplicador da taxa básica",
+        "description" : "Define o multiplicador usado sobre a taxa básica que compõe o maxFeePerGas das transações EIP1559"
+      },
+      "networkLogs" : {
+        "title" : "Habilitar registros de rede",
+        "description" : "Habilite os registros de rede no console (os registros de erro estão sempre habilitados)"
+      },
+      "stepper" : {
+        "decrease" : "Diminuir",
+        "increase" : "Aumentar"
+      },
+      "mockServerTransport" : {
+        "title" : "Transporte do servidor de teste",
+        "description" : "Ative o transporte de servidor de teste do Device Management Kit para se conectar a um servidor de teste de dispositivo em vez de um dispositivo físico. Usa o servidor de teste compartilhado, a menos que MOCK_SERVER_TRANSPORT_URL aponte para outro local. Requer reiniciar o aplicativo para entrar em vigor."
+      },
+      "deviceOnboardingQa" : {
+        "title" : "Integração do dispositivo (QA)",
+        "connect" : "Conectar",
+        "machineInputs" : {
+          "offerSync" : "Oferecer o Ledger Sync",
+          "connectSeededDevice" : "Conectar um dispositivo com seed",
+          "connectUnseededDevice" : "Conectar um dispositivo sem seed"
+        },
+        "applyExits" : {
+          "label" : "Aplicar saídas",
+          "hint" : "Desativado: a saída é apenas exibida. Ativado: a saída é aplicada pelo host."
+        },
+        "exit" : {
+          "title" : "Última saída",
+          "none" : "Nenhuma saída ainda",
+          "reason" : "Motivo",
+          "model" : "Modelo",
+          "session" : "Sessão"
+        }
+      },
+      "postOnboarding" : {
+        "devices" : {
+          "stax" : "Stax",
+          "europa" : "Europa",
+          "apex" : "Apex"
+        },
+        "groups" : {
+          "start" : "Começar",
+          "onboardingDate" : "Data do onboarding",
+          "hub" : "Hub",
+          "recover" : "Ledger Recover"
+        },
+        "start" : {
+          "title" : "Testar pós-introdução da {{device}}",
+          "description" : "Abre o hub pós-introdução com as ações da {{device}}.",
+          "mockTitle" : "Testar pós-introdução (simulação) da {{device}}",
+          "mockDescription" : "Abre o hub pós-integração com ações simuladas da {{device}}.",
+          "button" : "Começar"
+        },
+        "onboardingDate" : {
+          "setTitle" : "Definir onboardingDate como hoje",
+          "current" : "Atual: {{date}}",
+          "none" : "null",
+          "setButton" : "Configurar",
+          "resetTitle" : "Redefinir onboardingDate",
+          "resetDescription" : "Limpa a onboardingDate para testar o preenchimento retroativo legado na próxima inicialização.",
+          "resetButton" : "Redefinir"
+        },
+        "openHub" : {
+          "title" : "Abrir hub pós-introdução",
+          "description" : "Abre o hub com o estado atual de pós-introdução."
+        },
+        "recover" : {
+          "noSubscription" : {
+            "title" : "Recover - Sem inscrição",
+            "description" : "Define o estado local do Recover como sem assinatura."
+          },
+          "inProgress" : {
+            "title" : "Recover - Em progresso",
+            "description" : "Define o estado local do Recover como um backup em andamento."
+          },
+          "complete" : {
+            "title" : "Recover - Concluído",
+            "description" : "Define o estado local do Recover como um backup concluído."
+          },
+          "button" : "Aplicar"
+        }
+      },
+      "mockAccounts" : {
+        "description" : "Escolher moedas ou usar uma predefinição. Gerar contas simuladas substitui as contas desta carteira.",
+        "groups" : {
+          "custom" : "Geração personalizada",
+          "presets" : "Predefinições"
+        },
+        "currencies" : {
+          "title" : "Moedas",
+          "description" : "Criar uma conta por moeda selecionada.",
+          "placeholder" : "Escolher moedas…",
+          "selectedCount_one" : "{{count}} moeda selecionada",
+          "selectedCount_other" : "{{count}} moedas selecionadas"
+        },
+        "tokenIds" : {
+          "title" : "IDs de token (opcional)",
+          "description" : "Separar os IDs de token por vírgulas para incluí-los em cada conta.",
+          "placeholder" : "token1, token2, token3",
+          "generate_one" : "Gerar {{count}} conta",
+          "generate_other" : "Gerar {{count}} contas"
+        },
+        "presets" : {
+          "random" : {
+            "title" : "Moedas aleatórias",
+            "description" : "Criar {{accounts}} contas usando moedas selecionadas aleatoriamente.",
+            "button_one" : "Gerar {{count}} conta",
+            "button_other" : "Gerar {{count}} contas"
+          },
+          "empty" : {
+            "title" : "Conta vazia",
+            "description" : "Uma conta Ethereum com saldo zero e sem transações.",
+            "button" : "Criar conta vazia"
+          },
+          "stablecoins" : {
+            "title" : "Stablecoins",
+            "description" : "Até cinco stablecoins por rede em Ethereum, Arbitrum, Optimism, Base, Solana, Tron e Algorand.",
+            "button_one" : "Gerar {{count}} conta stablecoin",
+            "button_other" : "Gerar {{count}} contas stablecoin"
+          },
+          "stocks" : {
+            "title" : "Ações tokenizadas",
+            "description" : "Uma conta por rede, com suas principais ações tokenizadas como subcontas.",
+            "button_one" : "Gerar {{count}} conta de ações",
+            "button_other" : "Gerar {{count}} contas de ações",
+            "loading" : "Carregando dados de ações…"
+          }
+        },
+        "picker" : {
+          "title" : "Escolher moedas",
+          "searchPlaceholder" : "Pesquisar moedas",
+          "empty" : "Nenhuma moeda encontrada",
+          "done" : "Feito"
+        },
+        "confirm" : {
+          "title" : "Substituir suas contas?",
+          "description" : "As contas existentes serão apagadas e substituídas pelas contas simuladas geradas.",
+          "confirm" : "Gerar",
+          "cancel" : "Cancelar"
+        },
+        "result" : {
+          "success_one" : "{{count}} conta simulada gerada.",
+          "success_other" : "{{count}} contas simuladas geradas.",
+          "error" : "Falha ao gerar contas de simulação. Tente novamente.",
+          "close" : "Fechar"
+        }
+      },
+      "lottie" : {
+        "warning" : "Ferramenta para debugar: apenas pré-visualiza as animações do dispositivo, nada é enviado para um dispositivo.",
+        "deviceModel" : "Modelo do dispositivo",
+        "animation" : "Animação",
+        "light" : "Claro",
+        "dark" : "Escuro",
+        "summary" : "Exibindo '{{animationKey}}' para {{deviceModel}}",
+        "sameAnimationAs" : "Mesma animação que {{animationKey}}"
+      },
+      "back" : "Voltar",
+      "layout" : {
+        "grid" : "Grid",
+        "list" : "Lista"
+      },
+      "tags" : {
+        "destructive" : "Apaga dados"
+      },
+      "search" : {
+        "placeholder" : "Pesquisar ferramentas para debugar",
+        "empty" : "Nenhuma ferramenta para debugar corresponde à sua pesquisa.",
+        "category" : "Categoria"
+      },
+      "sections" : {
+        "devtools" : "Ferramentas de desenvolvedor",
+        "featuresAndFlows" : "Recursos e fluxos",
+        "configuration" : "Configuração",
+        "connectivity" : "Conectividade",
+        "debugging" : "Depuração",
+        "information" : "Informações",
+        "performance" : "Desempenho",
+        "generators" : "Contas simuladas"
+      },
+      "entries" : {
+        "devTools" : "DevTools",
+        "swap" : "Trocar",
+        "snackbars" : "Snackbars",
+        "tooltip" : "Info",
+        "termsOfUse" : "Termos de uso",
+        "transactionsAlerts" : "Alertas de transações",
+        "startTour" : "Tours de produto e lançamento",
+        "lottie" : "Lotties",
+        "videos" : "Vídeos",
+        "queuedDrawers" : "Gavetas sucessivas",
+        "payContactSuccess" : "Sucesso ao pagar contato",
+        "sendSuccess" : "Sucesso ao enviar",
+        "deviceIntentExecutor" : "Executor de Intenções do Dispositivo",
+        "infoState" : "Playground de estado informativo",
+        "deviceActionContent" : "Playground de conteúdo de ação do dispositivo",
+        "deviceOnboarding" : "Integração do dispositivo",
+        "osUpdates" : "Atualizações de OS",
+        "firmwareUpdate" : "Atualização de firmware",
+        "installSetOfApps" : "Instalar conjunto de aplicativos",
+        "largeScreenUpsell" : "Upsell de Tela Maior",
+        "customLockScreen" : "Tela de bloqueio personalizada",
+        "postOnboarding" : "Pós-integração",
+        "deviceSimulation" : "Simulação de dispositivo",
+        "productTour" : "Tour do Produto",
+        "contentCards" : "Cards de conteúdo do Braze",
+        "genericAwarenessModal" : "Modal genérico de conscientização",
+        "analyticsConsentQa" : "Consentimento de métricas (QA)",
+        "notificationsPromptQa" : "QA do Prompt de Notificações",
+        "playground" : "Playground",
+        "moreFeatures" : "Mais recursos",
+        "featureFlags" : "Marcadores de Recursos",
+        "appToggles" : "Botões de alternância do aplicativo",
+        "env" : "Variáveis de ambiente",
+        "coinConfig" : "Configuração da moeda",
+        "moreConfiguration" : "Mais configurações",
+        "mockServer" : "Servidor de teste",
+        "httpTransport" : "Transporte HTTP",
+        "logs" : "Registros",
+        "applicationState" : "Estado do aplicativo",
+        "network" : "Conectividade de rede",
+        "crashes" : "Crashes",
+        "storageMigration" : "Migração de armazenamento",
+        "bluetoothAndLocation" : "Bluetooth e localização",
+        "cameraPermission" : "Permissão de câmera",
+        "startupPerformance" : "Desempenho de startup",
+        "mockAccounts" : "Gerar contas simuladas",
+        "mockAccountsByType" : "Contas de teste por tipo"
+      }
+    },
     "developer" : {
       "search" : "Buscar",
       "all" : "Todos",
@@ -5591,7 +6307,14 @@
       },
       "devTools" : {
         "rowTitle" : "DevTools",
-        "rowDesc" : "Abra o shell do DevTools (marcadores de recursos e painel de dev tools)."
+        "rowDesc" : "Abra o shell do DevTools (marcadores de recursos e painel de dev tools).",
+        "appToggles" : {
+          "hideNightlyLayer" : {
+            "label" : "Ocultar sobreposições de pré-lançamento e atalhos de desenvolvedor",
+            "description" : "Ocultar a marca d'água PRERELEASE exibida em versões nightly e os atalhos roxos de desenvolvedor na barra superior, por exemplo, para tirar capturas de tela limpas.",
+            "lockedReason" : "A sobreposição é exibida apenas em versões nightly."
+          }
+        }
       },
       "brazeTools" : {
         "title" : "Ferramentas Braze",
@@ -5666,94 +6389,12 @@
       },
       "mockAccounts" : {
         "title" : "Gerar contas simuladas",
-        "description" : "Gerar contas simuladas para fins de teste. Essas ferramentas permitem que você crie contas de teste com várias moedas e configurações.",
-        "customGenerate" : {
-          "title" : "Geração personalizada",
-          "desc" : "Selecione as moedas e adicione tokens"
-        },
-        "quickGenerate" : {
-          "title" : "Geração rápida",
-          "desc" : "Gerar 10 contas aleatórias com moedas aleatórias"
-        },
-        "emptyGenerate" : {
-          "title" : "Geração vazia",
-          "desc" : "Criar uma conta vazia"
-        },
-        "stablecoinGenerate" : {
-          "title" : "Predefinição Stablecoin",
-          "desc" : "Gere contas Ethereum, Arbitrum, Optimism, Base, Solana, Tron e Algorand com as principais stablecoins (máximo de 5 por rede)."
-        },
-        "stocksGenerate" : {
-          "title" : "Preset de ações",
-          "desc" : "Gerar contas com as principais ações tokenizadas da DADA (category=stocks) como subcontas em sua rede"
-        },
-        "currencySelector" : {
-          "placeholder" : "Escolher moedas…",
-          "searchPlaceholder" : "Buscar",
-          "noCurrenciesFound" : "Nenhuma moeda encontrada",
-          "noCurrenciesAvailable" : "Não há moedas disponíveis",
-          "selectedCount" : "{{count}} moeda selecionada",
-          "selectedCount_other" : "{{count}} moedas selecionadas"
-        },
-        "tokenIds" : {
-          "label" : "IDs de token (opcional)",
-          "placeholder" : "token1, token2, token3"
-        },
-        "buttons" : {
-          "generateAccounts" : "Gerar {{count}} conta",
-          "generateAccounts_other" : "Gerar {{count}} contas",
-          "generateAccountsQuick" : "Gerar {{count}} contas",
-          "generateEmptyAccount" : "Criar conta vazia",
-          "generateStablecoinAccounts" : "Gerar {{count}} conta stablecoin",
-          "generateStablecoinAccounts_other" : "Gerar {{count}} contas stablecoin",
-          "generateStockAccounts" : "Gerar {{count}} conta de ações",
-          "generateStockAccounts_other" : "Gerar {{count}} contas de ações",
-          "loadingStocks" : "Carregando dados de ações…"
-        },
-        "alerts" : {
-          "selectCurrency" : "Selecione pelo menos uma moeda",
-          "confirmErase" : "As contas existentes serão apagadas. Continuar?",
-          "generateError" : "Falha ao gerar contas de simulação. Tente novamente."
-        }
-      },
-      "debugWalletSync" : {
-        "title" : "Debug do Ledger Sync",
-        "description" : "Permite que você inicie um fluxo específico do Ledger Sync ou verifique o estado atual do Ledger Sync",
-        "cta" : "Abrir",
-        "modal" : {
-          "check" : {
-            "title" : "Verificador",
-            "trustchain" : {
-              "name" : "ID da Trustchain: ",
-              "emptyId" : "ID vazio",
-              "applicationPath" : "Caminho do aplicativo: ",
-              "emptyApplicationPath" : "Caminho do aplicativo vazio",
-              "cloudSyncVersion" : "Versão de sincronização na nuvem: ",
-              "lastSyncInfo" : "Informações da sincronização mais recente: ",
-              "uniported" : "Contas não importadas: "
-            },
-            "copied" : "Texto copiado para a área de transferência!",
-            "export" : "Exportar"
-          },
-          "generator" : {
-            "title" : "Gerador",
-            "flow" : "Selecione um Fluxo",
-            "step" : "Selecione uma Etapa",
-            "instance" : "Gerar Membros",
-            "cta" : "Aplicar"
-          }
-        }
-      },
-      "modularDrawerDevTool" : {
-        "title" : "Ferramenta de Desenvolvedor do Menu Modular",
-        "description" : "Permite que você teste o menu modular facilmente",
-        "openDrawer" : "Abrir Painel",
-        "debugDialog" : "Depurar Diálogo",
-        "debugDuplicates" : "Depurar Duplicados"
+        "description" : "Gerar contas simuladas para fins de teste. Essas ferramentas permitem que você crie contas de teste com várias moedas e configurações."
       },
       "featuresAndFlowsDevTool" : {
         "title" : "Recursos e Fluxos",
         "description" : "Ferramentas de desenvolvedor para fluxos relacionados a recursos.",
+        "openDrawer" : "Abrir Painel",
         "productTour" : {
           "title" : "Tour do Produto",
           "label" : "Product Tour",
@@ -5767,43 +6408,6 @@
           "noSubscription" : "Sem inscrição",
           "inProgress" : "Em progresso",
           "backupDone" : "Backup concluído"
-        }
-      },
-      "walletFeaturesDevTool" : {
-        "title" : "Ferramentas de Desenvolvimento de Recursos da Carteira",
-        "description" : "Ative/desative os recursos da Wallet 4.0 para desktop (marcadores de recursos lwdWallet40).",
-        "mainFeatureToggle" : "Botão do recurso principal",
-        "enableAll" : "Habilitar Tudo",
-        "disableAll" : "Desabilitar Tudo",
-        "featureParameters" : "Parâmetros de Recursos",
-        "tourState" : "Estado de tour",
-        "drawerPreview" : "Janela de pré-visualização",
-        "openDrawer" : "Abrir Painel",
-        "showJson" : "Mostrar JSON",
-        "hideJson" : "Ocultar JSON"
-      },
-      "contactsDevTool" : {
-        "title" : "Ferramenta para desenvolvedores do Contatos",
-        "description" : "Alterne configurações de lançamento do Contatos para desktop (marcador de recurso lwdContacts).",
-        "mainFeatureToggle" : "Botão do recurso principal",
-        "featureParameters" : "Parâmetros do Recurso",
-        "eligibleAddressFamilies" : "Famílias de endereços elegíveis",
-        "customFamiliesHint" : "Famílias separadas por vírgula, usadas em testes personalizados com várias famílias.",
-        "customFamiliesPlaceholder" : "evm, stellar, aptos",
-        "apply" : "Aplicar",
-        "newBadge" : "Nova badge",
-        "excludedCurrencyIds" : "IDs de moeda excluídos",
-        "excludedCurrencyIdsPlaceholder" : "(ex: Ethereum, Bitcoin",
-        "contactsData" : "Dados dos contatos",
-        "loadPopulatedContacts" : "Carregar contatos preenchidos",
-        "loadFromSendHistory" : "Carregar contatos do histórico de envios",
-        "resetContacts" : "Redefinir contatos",
-        "resetOverride" : "Redefinir sobreposição",
-        "featureIntroduction" : {
-          "title" : "Introdução de Recursos",
-          "label" : "Introdução ao recurso Mostrar Contatos",
-          "dismissed" : "Dispensado — ative para exibir a introdução novamente em Contatos.",
-          "willShow" : "Será exibido em Contatos até ser dispensado."
         }
       },
       "deviceSimulationDevTool" : {
@@ -5820,54 +6424,6 @@
           "stax" : "Ledger Stax",
           "europa" : "Ledger Flex",
           "apex" : "Ledger Flex Plus"
-        }
-      },
-      "cryptoAssetsList" : {
-        "title" : "Lista de Criptoativos",
-        "description" : "Navegue e gerencie criptoativos a partir do serviço Lista de Criptoativos (CAL).",
-        "openTokenList" : "Abrir lista de tokens",
-        "drawer" : {
-          "title" : "Configuração da lista de tokens",
-          "description" : "Configure e navegue pelos tokens do serviço de Lista de Criptoativos. Selecione uma família de blockchain para visualizar os tokens disponíveis.",
-          "options" : "Opções",
-          "blockchainFamily" : "Família de Blockchain",
-          "selectFamily" : "Selecione uma família de blockchain",
-          "pageSize" : "Tamanho da página",
-          "useStaging" : "Utilizar ambiente de preparação",
-          "useStagingDesc" : "Use o ambiente de preparação em vez do ambiente de produção",
-          "outputFields" : "Campos de saída",
-          "refresh" : "Atualizar",
-          "loading" : "Carregando…",
-          "close" : "Fechar",
-          "availableTokens" : "Tokens disponíveis ({{count}})",
-          "noTokens" : "Nenhum token encontrado para {{family}}",
-          "error" : "Falha ao carregar tokens",
-          "tokenId" : "ID",
-          "contractAddress" : "Endereço do Contrato",
-          "tokenType" : "Tipo de Token",
-          "parentCurrency" : "Moeda Principal",
-          "ledgerSignature" : "Assinatura Ledger",
-          "units" : "Unidades",
-          "delisted" : "Deslistado",
-          "copy" : "Copiar ID",
-          "loadMore" : "Carregar mais",
-          "searchAndFilters" : "Pesquisa e Filtros",
-          "maxResults" : "Resultados Máximos",
-          "maxResultsPlaceholder" : "Sem limite",
-          "pagination" : "Paginação",
-          "advanced" : "Avançado",
-          "calReference" : "Referência CAL",
-          "calReferencePlaceholder" : "(ex: branch:main, tag:tokens-1.11.12, commit:48188c6...",
-          "calReferenceDefault" : "Default: branch:main",
-          "selectAll" : "Todos",
-          "selectNone" : "Nenhum",
-          "reset" : "Redefinir",
-          "tokens" : "Tokens",
-          "resultsCount" : "{{count}} resultados",
-          "collapseAll" : "Recolher todos",
-          "noTokensFound" : "Nenhum token encontrado",
-          "hide" : "Ocultar",
-          "show" : "Mostrar"
         }
       },
       "experimentalApps" : "Permitir aplicativos experimentais",
@@ -5930,8 +6486,6 @@
       },
       "runLocalAppDeleteButton" : "Excluir",
       "runLocalAppOpenButton" : "Abrir",
-      "enableLearnStagingUrl" : "Staging URL da página Aprender",
-      "enableLearnStagingUrlDesc" : "Habilite a staging URL da página Aprender.",
       "enableCountervaluesStaging" : "API de contravalores em staging",
       "enableCountervaluesStagingDesc" : "Utilize a API de contravalores em staging no ambiente de testes, em vez da versão em produção.",
       "enableMockServerTransport" : "Transporte do servidor de teste",
@@ -5971,6 +6525,32 @@
       "launchOnboarding" : "Configurar dispositivo",
       "launchOnboardingDesc" : "Configure um novo dispositivo ou restaure um dispositivo existente. As contas e as configurações serão mantidas."
     },
+    "helpPage" : {
+      "title" : "Ajuda",
+      "groups" : {
+        "supportAndLearning" : "Suporte e aprendizado",
+        "more" : "Mais"
+      },
+      "support" : {
+        "title" : "Suporte Ledger",
+        "description" : "Obtenha ajuda lendo as Perguntas Frequentes ou pelo chat"
+      },
+      "saveLogs" : {
+        "description" : "Salvar os registros pode ser necessário para solução de problemas."
+      },
+      "status" : {
+        "title" : "Status da Ledger"
+      },
+      "clearCache" : {
+        "description" : "Suas transações de rede serão escaneadas e suas contas serão recalculadas."
+      },
+      "viewUserData" : {
+        "description" : "Visualize os dados locais armazenados neste computador, incluindo configurações de conta e informações em cache."
+      },
+      "resetApp" : {
+        "description" : "Apague todos os dados locais deste computador. Seus fundos permanecem seguros na blockchain, mas será necessário reimportar suas contas."
+      }
+    },
     "help" : {
       "version" : "Versão",
       "releaseNotesBtn" : "Detalhes",
@@ -5982,6 +6562,27 @@
       "termsDesc" : "Ao utilizar a Ledger Wallet, considera-se que você aceitou nossos termos de uso.",
       "privacy" : "Política de privacidade",
       "privacyDesc" : "Consulte nossa política de privacidade para saber quais dados pessoais coletamos, o porquê e como os usamos."
+    },
+    "about" : {
+      "version" : {
+        "title" : "Versão"
+      },
+      "terms" : {
+        "title" : "Termos e condições",
+        "description" : "Ao utilizar a Ledger Wallet, você aceita nossos termos e condições."
+      },
+      "feedback" : {
+        "title" : "Dê-nos seu feedback sobre o aplicativo"
+      },
+      "rate" : {
+        "title" : "Avalie-nos no {{storeName}}"
+      },
+      "connect" : {
+        "title" : "Conecte-se conosco",
+        "x" : "Siga-nos no X",
+        "instagram" : "Siga-nos no Instagram",
+        "github" : "Consulte o nosso GitHub"
+      }
     },
     "experimental" : {
       "disclaimer" : "Estes são recursos experimentais que fornecemos \"tal como se encontram\" para serem testados pela nossa comunidade de especialistas em tecnologia. Eles podem mudar, quebrar ou ser removidos a qualquer momento. Ao habilitá-los, você concorda em usá-los por sua conta e risco.",
@@ -6953,6 +7554,7 @@
       "claimRewardCompound" : "validador que receberá as recompensas",
       "compoundReward" : "validador que receberá as recompensas",
       "optIn" : "destinatário",
+      "changeTrust" : "destinatário",
       "tokenAssociate" : "destinatário",
       "nominate" : "validador",
       "stake" : "validador",
@@ -7131,6 +7733,9 @@
         "expiresAt" : "Expira em",
         "expiresIn" : "Expira em",
         "amount" : "Quantia",
+        "unknownToken" : "Token desconhecido",
+        "instrumentId" : "ID do instrumento",
+        "instrumentAdmin" : "Administrador do instrumento",
         "transaction" : "Transação",
         "viewTransaction" : "Ver transação",
         "action" : "Ação",
@@ -7622,7 +8227,7 @@
       "description" : "Por favor, verifique sua conexão com a internet e tente novamente."
     },
     "NotEnoughTransferAmount" : {
-      "title" : "É necessário pelo menos 1 ICP para fazer staking em um neuron."
+      "title" : "A quantia está abaixo do staking mínimo de um neuron."
     },
     "UnstakeNotEnoughStakedBalanceLeft" : {
       "title" : "Se você desaplicar mais do que {{maxAmount}}, sua participação total de {{totalAmount}} será desaplicada de staking",
@@ -7895,6 +8500,10 @@
       "title" : "Erro do número de sequência",
       "description" : "Feche a janela e tente novamente mais tarde"
     },
+    "TonInvalidConfigError" : {
+      "title" : "O TON está indisponível no momento",
+      "description" : "O aplicativo recebeu uma configuração inválida do TON. Tente novamente mais tarde ou contate o Suporte Ledger."
+    },
     "TonCommentInvalid" : {
       "title" : "O comentário não deve exceder 120 caracteres sem caracteres especiais"
     },
@@ -8066,7 +8675,8 @@
       "description" : "Algo deu errado. Tente novamente ou fale com o Suporte Ledger em caso de dúvida."
     },
     "EthAppPleaseEnableContractData" : {
-      "title" : "Habilite a assinatura cega ou os dados de contrato no aplicativo Ethereum"
+      "title" : "Habilite a assinatura cega ou os dados de contrato no aplicativo Ethereum",
+      "description" : "No seu dispositivo, abra as configurações do aplicativo Ethereum, ative a assinatura cega e tente novamente."
     },
     "CeloAppPleaseEnableContractData" : {
       "title" : "Ative os dados do Contrato nas Configurações do aplicativo Celo."
@@ -8082,18 +8692,22 @@
     },
     "XrpAmountPrecisionExceeded" : {
       "title" : "A quantia tem dígitos demais",
-      "description" : "Os tokens do XRP Ledger aceitam no máximo 16 dígitos significativos."
+      "description" : "Este tipo de token comporta no máximo 16 dígitos significativos na XRPL."
     },
     "XrpTrustLimitZero" : {
       "title" : "O limite deve ser superior a 0",
       "description" : "Para deixar de manter este token, remova-o em vez disso."
     },
     "XrpTokenFrozen" : {
-      "title" : "Não é possível enviar este token para este destinatário",
-      "description" : "O emissor o freeze, ou não aprovou sua conta para mantê-lo. Um token congelado ainda pode retornar ao seu emissor."
+      "title" : "O token está congelado",
+      "description" : "O emissor congelou este ativo. Não é possível utilizá-lo ou transferi-lo até que o freeze seja removido."
+    },
+    "XrpTokenNotAuthorized" : {
+      "title" : "Sua conta não está aprovada",
+      "description" : "O emissor não aprovou sua conta para mantê-lo."
     },
     "XrpTokenCannotReceive" : {
-      "title" : "Este destinatário não pode receber {{assetCode}}",
+      "title" : "Este destinatário não pode receber este token",
       "description" : "O destinatário pode precisar adicionar este token primeiro, ou o emissor não permite esta transferência."
     },
     "XrpTokenAmountNotDeliverable" : {
@@ -8106,7 +8720,7 @@
     },
     "XrpTransactionWouldFail" : {
       "title" : "Esta transação falharia",
-      "description" : "O XRP Ledger rejeitou com {{code}}."
+      "description" : "O XRPL o rejeitou com {{code}}."
     },
     "XrpUnsupportedIntent" : {
       "title" : "Esta transação não é suportada"
@@ -8114,6 +8728,54 @@
     "XrpReserveIncrease" : {
       "title" : "Uma quantia de {{amount}} será bloqueada em sua conta enquanto este token for adicionado.",
       "description" : "Ela será devolvida ao remover o token."
+    },
+    "XrpAccountNotActivated" : {
+      "title" : "Sua conta ainda não está ativada",
+      "description" : "Receba pelo menos {{amount}} para ativá-la e adicionar este token. Isso cobre a ativação da conta e o XRP bloqueado para o token."
+    },
+    "XrpTrustLimitTooHigh" : {
+      "title" : "O limite está acima do máximo",
+      "description" : "Use o Max para definir o limite máximo."
+    },
+    "XrpTrustSetUnchanged" : {
+      "title" : "Estas configurações já estão aplicadas",
+      "description" : "Altere o limite ou o rippling para atualizar este token."
+    },
+    "XrpRecipientNotActivated" : {
+      "title" : "Esta conta não está ativada",
+      "description" : "Não pode receber tokens."
+    },
+    "XrpRecipientTokenNotAdded" : {
+      "title" : "Este destinatário ainda não pode receber este token",
+      "description" : "Solicite que eles a adicionem primeiro."
+    },
+    "XrpRecipientLimitTooLow" : {
+      "title" : "O limite do destinatário é muito baixo",
+      "description" : "Eles só podem receber até {{maxAmount}} deste token."
+    },
+    "XrpSendToIssuer" : {
+      "title" : "Enviando para o emissor do token",
+      "description" : "Esses tokens serão destruídos e não serão creditados a ninguém."
+    },
+    "XrpOptOutBalanceNotZero" : {
+      "title" : "O seu saldo deste token deve ser 0",
+      "description" : "Envie todo o saldo antes de remover o token."
+    },
+    "XrpOptOutTokenInEscrow" : {
+      "title" : "Parte deste token está em garantia",
+      "description" : "Remova o token assim que o escrow for concluído ou cancelado."
+    },
+    "XrpOptOutTokenFrozen" : {
+      "title" : "Não é possível remover {{assetCode}}",
+      "description" : "O emissor o congelou em sua conta."
+    },
+    "XrpOptOutIncomplete" : {
+      "title" : "Este token não pode ser removido",
+      "description" : "O XRPL o manteria em sua conta, com seu XRP bloqueado."
+    },
+    "XrpReserveRelease" : {
+      "title" : "A quantia de {{amount}} bloqueada para este token será liberada.",
+      "description" : "Será possível gastá-la assim que o token for removido."
     },
     "InvalidExplorerResponse" : {
       "title" : "Resposta inválida do explorador {{currencyName}}"
@@ -8131,7 +8793,8 @@
       "title" : "Quantidade precisa ser pelo menos 1"
     },
     "NotEnoughSpendableBalance" : {
-      "title" : "O saldo não pode ser inferior a {{minimumAmount}}"
+      "title" : "O saldo não pode ser inferior a {{minimumAmount}}",
+      "description" : "Certifique-se de que a conta tenha fundos suficientes."
     },
     "WrongAppForCurrency" : {
       "title" : "Abra o aplicativo {{expected}}"
@@ -8246,8 +8909,18 @@
     "SolanaTxConfirmationTimeout" : {
       "title" : "Sua transação pode ter falhado. Aguarde um momento e verifique seu histórico de transações antes de tentar novamente."
     },
+    "SolanaTxBlockhashExpired" : {
+      "title" : "A transação expirou",
+      "description" : "A rede não aceita mais esta transação. Por gentileza, tente novamente criar um novo."
+    },
     "SolanaRecipientMemoIsRequired" : {
       "title" : "É necessário um memo para o endereço do destinatário"
+    },
+    "SolanaNotEnoughSolForRecipientTokenAccount" : {
+      "title" : "Adicione {{missingAmount}} {{ticker}} para enviar: {{accountDeposit}} {{ticker}} para abrir a conta de token do destinatário + {{networkFee}} {{ticker}} de taxas, com {{lockedReserve}} {{ticker}} mantidos em reserva."
+    },
+    "SolanaNotEnoughSolForTokenTransfer" : {
+      "title" : "Adicione {{missingAmount}} {{ticker}} para pagar a taxa de {{networkFee}} {{ticker}}, mantendo {{lockedReserve}} {{ticker}} em reserva."
     },
     "SolanaTokenNonTransferable" : {
       "title" : "O token é intransferível",
@@ -8543,13 +9216,13 @@
       "title" : "Estamos enfrentando um problema com a nossa infraestrutura Bitcoin. Tente novamente mais tarde."
     },
     "TonExcessFee" : {
-      "title" : "Isso constitui uma transferência de token. Você pagará 0,1 GRAM em taxas e qualquer extra será devolvido a você."
+      "title" : "Isso constitui uma transferência de token. Você pagará {{amount}} 0,1 GRAM em taxas e qualquer extra será devolvido a você."
     },
     "TonNotEnoughBalanceInParentAccount" : {
-      "title" : "Fundos insuficientes na conta principal (GRAM) para calcular taxas. O saldo mínimo exigido é de 0,1 GRAM."
+      "title" : "Fundos insuficientes na conta principal (GRAM) para calcular taxas. O saldo mínimo exigido é de {{amount}} GRAM."
     },
     "TonMinimumRequired" : {
-      "title" : "Fundos insuficientes. O saldo mínimo exigido é de 0,02 GRAM."
+      "title" : "Fundos insuficientes. O saldo mínimo exigido é de {{amount}} GRAM."
     },
     "AleoAmountRecordRequired" : {
       "title" : "Selecione um registro privado válido para a quantia.",
@@ -8615,7 +9288,7 @@
       "title" : "PIN não definido"
     },
     "TransactionBroadcastError" : {
-      "title" : "Falha na transmissão da transação",
+      "title" : "Transmissão da Transação Malsucedida",
       "description" : "Não foi possível transmitir sua transação à rede {{networkName}}. Seu/sua {{currencyName}} não foi transferido(a) e ainda está em sua conta.",
       "helpCenterTitle" : "Centro de ajuda: ",
       "helpCenterDesc" : "Visite nossa Centro de Ajuda ou fale conosco através do widget para receber assistência.",
@@ -8645,6 +9318,22 @@
     "SuiAddressBalanceAppUpdateRequired" : {
       "title" : "Atualize seu aplicativo Sui",
       "description" : "O aplicativo Sui da sua Ledger não pode assinar uma transferência do saldo do seu endereço SUI. Atualize o aplicativo Sui no seu dispositivo Ledger e tente novamente."
+    },
+    "SuiRawTransactionInvalid" : {
+      "title" : "Transação Sui ilegível",
+      "description" : "O aplicativo enviou uma transação Sui que a Ledger Wallet não consegue ler. Tente novamente pelo aplicativo ou entre em contato com o suporte."
+    },
+    "SuiRawTransactionSenderMismatch" : {
+      "title" : "Conta Sui incorreta",
+      "description" : "Esta transação foi preparada para outra conta Sui. Selecione a conta conectada ao aplicativo e tente novamente."
+    },
+    "SuiRawTransactionResolutionFailed" : {
+      "title" : "Não foi possível preparar a transação Sui",
+      "description" : "Verifique se os ativos utilizados ainda existem e se a conta pode pagar as taxas de rede. Em seguida, tente novamente a partir do aplicativo."
+    },
+    "SuiSponsoredTransactionBroadcastUnsupported" : {
+      "title" : "Transação Sui patrocinada",
+      "description" : "As taxas de rede desta transação são pagas por um patrocinador, de modo que a Ledger Wallet™ não pode enviá-la para a rede. O próprio aplicativo precisa enviá-la. Entre em contato com o suporte do aplicativo se isso continuar acontecendo."
     },
     "NotEnoughBalanceForUnstaking" : {
       "message" : "Atualmente, seu saldo (fora de staking) disponível é de {{currentBalance}}, que é insuficiente para pagar as taxas de rede necessárias para desaplicar {{assetName}}.",
@@ -8824,11 +9513,11 @@
     },
     "ICPSplitNotAllowed" : {
       "title" : "Quantia fora do intervalo que este neuron pode dividir",
-      "description" : "Tanto o neuron original quanto o novo devem manter pelo menos 1 ICP aplicado, além da taxa de rede sobre a quantia transferida."
+      "description" : "Tanto o neuron original quanto o novo devem manter o staking mínimo, além da taxa de rede sobre a quantia transferida."
     },
     "ICPSpawnNotAllowed" : {
       "title" : "Não é possível gerar a partir deste neuron",
-      "description" : "Um neuron que já está gerando não pode gerar novamente, e a maturidade gerada deve deixar pelo menos 1 ICP após o ajuste de maturidade da rede. Sincronize seus neurons para ver o estado atual deles."
+      "description" : "Um neuron que já está gerando não pode gerar novamente, e a maturidade gerada deve deixar pelo menos o staking mínimo após o ajuste de maturidade da rede. Sincronize seus neurons para ver o estado atual deles."
     },
     "ICPStakeMaturityNotAllowed" : {
       "title" : "Não é possível aplicar a maturidade deste neuron",
@@ -8866,17 +9555,25 @@
       "title" : "Não é possível resgatar este neuron",
       "description" : "Um neuron pode ser desembolsado assim que estiver totalmente dissolvido e o seu valor aplicado for maior do que a taxa de rede. Sincronize seus neurons para ver o estado atual deles."
     },
+    "ICPFeeChanged" : {
+      "title" : "A taxa de rede foi alterada",
+      "description" : "A taxa de transferência mudou após esta transação ser preparada. Volte e revise novamente."
+    },
+    "IcpInvalidConfigError" : {
+      "title" : "O Internet Computer está indisponível no momento",
+      "description" : "O aplicativo recebeu uma configuração inválida do Internet Computer. Tente novamente mais tarde ou contate o Suporte Ledger."
+    },
     "ICPTooManyHotKeys" : {
       "title" : "Limite de hot keys atingido",
       "description" : "Um neuron pode conter no máximo {{max}} hot keys. Remova uma para adicionar outra."
     },
     "ICPTopUpBelowMinimumStake" : {
       "title" : "Recarga muito pequena",
-      "description" : "O saldo de um neuron deve atingir 1 ICP após uma recarga. Desde a última sincronização, este neuron precisa de pelo menos mais {{missing}} ICP. Uma transferência menor é liquidada na conta do neuron, mas não é contabilizada até que um aporte posterior atinja o mínimo."
+      "description" : "O saldo de um neuron deve atingir o staking mínimo após uma recarga. Desde a última sincronização, este neuron precisa de pelo menos mais {{missing}} ICP. Uma transferência menor é liquidada na conta do neuron, mas não é contabilizada até que um aporte posterior atinja o mínimo."
     },
     "ICPStakeNotRefreshed" : {
       "title" : "Stake transferido, neuron não atualizado",
-      "description" : "O ICP foi transferido para a conta do neuron, mas a governança do Internet Computer se recusou a atualizar o neuron a partir dele. {{reason}} Nada está perdido: a quantia permanece na conta do neuron e é contabilizada para o próximo aporte que elevar o saldo para pelo menos 1 ICP. A Ledger Wallet ainda não consegue vê-lo lá, por isso o campo de quantia ainda solicita o déficit total exibido na última sincronização."
+      "description" : "O ICP foi transferido para a conta do neuron, mas a governança do Internet Computer se recusou a atualizar o neuron a partir dele. {{reason}} Nada está perdido: a quantia permanece na conta do neuron e é contabilizada para o próximo aporte que elevar o saldo para pelo menos o staking mínimo. A Ledger Wallet ainda não consegue vê-lo lá, por isso o campo de quantia ainda solicita o déficit total exibido na última sincronização."
     },
     "ICPStakeMemoNotRecoverable" : {
       "title" : "Não é possível recarregar este neuron",
@@ -9771,44 +10468,110 @@
         "unknown" : "Algo deu errado ao configurar."
       }
     },
+    "order" : {
+      "preparing" : "Preparando a assinatura",
+      "title" : "Continue na sua {{productName}}",
+      "description" : "Siga as instruções exibidas na sua Tela Touch Segura.",
+      "mismatch" : {
+        "title" : "Esta assinatura não corresponde à conta",
+        "description" : "Conecte a Ledger que contém esta conta, com a mesma passphrase caso utilize uma, e tente novamente."
+      },
+      "placing" : "Fazendo seu pedido",
+      "filled" : {
+        "title" : "Pedido concluído",
+        "fill_one" : "Comprou {{shares}} ação por {{amount}}",
+        "fill_other" : "Foram compradas {{shares}} ações por {{amount}}",
+        "paid" : "Você pagou {{amount}}"
+      },
+      "notFilled" : {
+        "title" : "Ordem não executada",
+        "description" : "O preço mudou. Nenhum fundo foi retirado do seu saldo."
+      },
+      "rejected" : {
+        "title" : "Pedido não realizado",
+        "expired-signature" : "A autorização do pedido expirou antes de ser enviado.",
+        "insufficient-balance" : "Seu saldo de trading é muito baixo para esta ordem.",
+        "invalid-tick-size" : "Os incrementos de preço do mercado foram alterados.",
+        "market-closed" : "Este mercado está fechado.",
+        "not-accepted" : "A MoonPay não pôde enviar a ordem."
+      },
+      "unconfirmed" : {
+        "title" : "Não foi possível confirmar seu pedido",
+        "description" : "Verifique suas posições antes de tentar novamente."
+      },
+      "tryAgain" : "Tentar novamente"
+    },
+    "sale" : {
+      "preparing" : "Preparando a assinatura",
+      "title" : "Continue na sua {{productName}}",
+      "description" : "Siga as instruções exibidas na sua Tela Touch Segura.",
+      "mismatch" : {
+        "title" : "Esta assinatura não corresponde à conta",
+        "description" : "Conecte a Ledger que contém esta conta, com a mesma passphrase caso utilize uma, e tente novamente."
+      },
+      "placing" : "Vender suas ações",
+      "filled" : {
+        "title" : "Venda concluída",
+        "fill_one" : "Vendeu {{shares}} ação por {{amount}}",
+        "fill_other" : "Foram vendidas {{shares}} ações por {{amount}}",
+        "sold_one" : "Vendeu {{shares}} cota",
+        "sold_other" : "Foram vendidas {{shares}} ações"
+      },
+      "notFilled" : {
+        "title" : "Venda não executada",
+        "description" : "Nada foi vendido. Tentar novamente com uma nova cotação."
+      },
+      "rejected" : {
+        "title" : "Venda não realizada",
+        "expired-signature" : "A autorização do pedido expirou antes de ser enviada.",
+        "insufficient-balance" : "Não há ações suficientes para esta venda.",
+        "invalid-tick-size" : "Os incrementos de preço do mercado foram alterados.",
+        "market-closed" : "Este mercado está fechado.",
+        "not-accepted" : "A MoonPay não pôde realizar a venda."
+      },
+      "unconfirmed" : {
+        "title" : "Não foi possível confirmar sua venda",
+        "description" : "Verifique suas posições antes de tentar novamente."
+      }
+    },
     "onboarding" : {
       "intro" : {
-        "title" : "Trade on future events",
-        "subtitle" : "Now you can access the world's largest prediction market, where you can trade on event outcomes. Provided by MoonPay.",
+        "title" : "Faça trade de eventos futuros",
+        "subtitle" : "Agora é possível acessar o maior mercado de previsões do mundo, onde se pode negociar resultados de eventos. Oferecido pela MoonPay.",
         "items" : {
           "polymarket" : {
-            "title" : "Access Polymarket in Ledger Wallet",
-            "subtitle" : "Now available in Ledger Wallet"
+            "title" : "Acessar o Polymarket na Ledger Wallet",
+            "subtitle" : "Agora disponível na Ledger Wallet"
           },
           "markets" : {
-            "title" : "Sports, Tech, Crypto, Weather, Politics",
-            "subtitle" : "And more, discover all markets"
+            "title" : "Esportes, tecnologia, cripto, clima, política",
+            "subtitle" : "E mais, descubra todos os mercados"
           },
           "clearSign" : {
-            "title" : "Clear sign all",
-            "subtitle" : "You define and clear sign the amount to trade"
+            "title" : "Assinar tudo de forma transparente",
+            "subtitle" : "Defina e assine de forma transparente a quantia a negociar"
           }
         },
-        "discover" : "Discover predictions",
-        "learnMore" : "Learn more"
+        "discover" : "Explorar previsões",
+        "learnMore" : "Saiba mais"
       },
       "terms" : {
-        "title" : "Terms & Conditions",
-        "body" : "Prediction markets are speculative, carry substantial risk, and may not be appropriate for all users. Trading in these markets involves significant risks, including: total loss of funds (a position can lose its entire value); market and resolution risk (outcomes are settled under each market's rules, which may differ from your expectations); liquidity risk (you may not be able to sell a position at the price you want, or at all); and smart contract risk (code vulnerabilities). Carefully assess these risks and understand how each market works before proceeding. Refer to the <termsLink>Terms of Use</termsLink> for more information.",
-        "checkbox" : "You acknowledge that you have read and understand the above disclaimer and accept the risks of trading on prediction markets.",
-        "cta" : "Agree and Continue"
+        "title" : "Termos e condições",
+        "body" : "Os mercados de previsão são especulativos, envolvem riscos substanciais e podem não ser adequados para todos os usuários. O trading nesses mercados envolve riscos significativos, incluindo: perda total de fundos (uma posição pode perder todo o seu valor); risco de mercado e de resolução (os resultados são liquidados sob as regras de cada mercado, as quais podem diferir das suas expectativas); risco de liquidez (pode não ser possível vender uma posição pelo preço desejado, ou mesmo vendê-la); e risco de contrato inteligente (vulnerabilidades de código). Avalie cuidadosamente estes riscos e compreenda como funciona cada mercado antes de prosseguir. Consulte os <termsLink>Termos de Uso</termsLink> para obter mais informações.",
+        "checkbox" : "O usuário reconhece que leu e compreendeu o aviso legal acima e aceita os riscos de realizar trading em mercados de previsão.",
+        "cta" : "Concordar e continuar"
       },
       "consent" : {
-        "title" : "Clear signed trade on Polymarket via MoonPay",
-        "description" : "Select a Ledger Wallet address to sign your trades and to withdraw your Predictions balance.",
+        "title" : "Negociação com assinatura transparente no Polymarket via MoonPay",
+        "description" : "Selecione um endereço da Ledger Wallet para assinar suas negociações e para sacar seu saldo de Predictions.",
         "bullets" : {
-          "dedicatedWallet" : "Dedicated trading wallet: MoonPay Trade creates a wallet specifically for your Polymarket activity. Deposit only what you plan to trade. Direct logins on Polymarket are not supported.",
-          "secureSigning" : "Secure signing: Every trade instruction is clear signed using your selected Ledger Wallet address.",
-          "withdraw" : "Withdraw anytime: Transfer your trading balance back to your Ledger Wallet whenever you choose."
+          "dedicatedWallet" : "Carteira de trading dedicada: o MoonPay Trade cria uma carteira especificamente para a sua atividade na Polymarket. Deposite apenas o que planeja negociar. Não há suporte para login direto na Polymarket.",
+          "secureSigning" : "Assinatura segura: cada instrução de negociação é assinada de forma clara utilizando o endereço selecionado da Ledger Wallet.",
+          "withdraw" : "Saque a qualquer momento: transfira o seu saldo de trading de volta para a sua Ledger Wallet™ quando desejar."
         },
-        "checkbox" : "By continuing, you agree to create a MoonPay Trade wallet address and authorize the selected Ledger Wallet address to sign trade instructions and to receive your funds when you withdraw.",
-        "cta" : "Continue",
-        "footer" : "Crypto transaction services are provided by third-party provider MoonPay. Ledger provides no advice or recommendations."
+        "checkbox" : "Ao continuar, concorda em criar um endereço de carteira MoonPay Trade e autoriza o endereço selecionado da Ledger Wallet a assinar instruções de trading e a receber seus fundos quando realizar saques.",
+        "cta" : "Continuar",
+        "footer" : "Os serviços de transações cripto são oferecidos pelo provedor externo MoonPay. A Ledger não fornece conselhos nem recomendações."
       }
     }
   },
@@ -10925,6 +11688,96 @@
       "earnBannerAction" : "Ir para a aba Ganhar"
     }
   },
+  "osUpdates" : {
+    "actions" : {
+      "cancelOsUpdate" : "Cancelar a atualização de OS",
+      "close" : "Fechar",
+      "finish" : "Finalizar"
+    },
+    "closeConfirmation" : {
+      "title" : "Atualização do OS em andamento",
+      "description" : "Se cancelar a atualização agora, seus aplicativos e configurações podem não ser restaurados corretamente.",
+      "continue" : "Continuar a atualização de OS",
+      "cancel" : "Cancelar a atualização de OS"
+    },
+    "whatsNew" : {
+      "productName" : "LedgerOS™",
+      "version" : "Versão {{version}}",
+      "banner" : "Como precaução, certifique-se de que sua frase de recuperação secreta de 24 palavras está anotada na folha de recuperação e disponível.",
+      "title" : "O que tem nesta atualização do sistema operacional?",
+      "releaseNotes" : "Ver as notas de lançamento completas",
+      "start" : "Iniciar Atualização"
+    },
+    "preparing" : {
+      "title" : "Preparando atualização…"
+    },
+    "progress" : {
+      "updatingTitle" : "Atualização {{index}}/{{count}}",
+      "restoringTitle" : "Reinstalando seus aplicativos e configurações…",
+      "updatingDescription" : "Sua {{productName}} será reiniciada automaticamente e você deverá desbloqueá-la com o seu PIN durante a instalação.\n\nFique nesta tela até que a atualização termine.",
+      "whyUpdatesTitle" : "Por que {{count}} atualizações?",
+      "whyUpdatesDescription" : "Seu dispositivo precisa de uma versão anterior do Ledger OS antes de poder instalar a versão mais recente. A próxima atualização ocorre logo após esta.",
+      "restoringDescription" : "Quase pronto. Seu idioma, imagem da tela de bloqueio e aplicativos estão sendo reinstalados no seu {{productName}}.",
+      "stayOnScreen" : "Fique nesta tela até que a atualização termine."
+    },
+    "applied" : {
+      "title" : "A sua {{productName}} agora está atualizada",
+      "version" : "Versão do OS: {{version}}"
+    },
+    "restored" : {
+      "title" : "Aplicativos e configurações reinstalados no seu {{productName}}",
+      "description" : "Tela de bloqueio, idioma e aplicativos."
+    },
+    "restoreResult" : {
+      "partial" : "Os seus aplicativos e a tela de bloqueio não foram reinstalados. Sua cripto está segura. É possível reinstalar seus aplicativos e a tela de bloqueio a qualquer momento.",
+      "outOfMemory" : "Espaço de armazenamento insuficiente ao reinstalar os seus aplicativos e a tela de bloqueio. Sua cripto está segura. Reinstale seus aplicativos e sua tela de bloqueio a qualquer momento."
+    },
+    "continueOnDevice" : {
+      "title" : "Continue na sua {{productName}}",
+      "description" : "Siga as instruções exibidas na sua Tela Segura."
+    },
+    "unlockDevice" : {
+      "title" : "Desbloqueie sua {{productName}}"
+    },
+    "deviceDisconnected" : {
+      "title" : "Ligue e desbloqueie sua {{productName}}"
+    },
+    "connectionTimedOut" : {
+      "title" : "A conexão expirou.",
+      "description" : "Reiniciar a atualização.",
+      "restart" : "Reiniciar atualização do sistema operacional"
+    },
+    "unexpectedError" : {
+      "title" : "Algo deu errado",
+      "description" : "A atualização do OS não pôde continuar. Contate o <supportLink>Suporte Ledger</supportLink> se o problema persistir."
+    },
+    "batteryTooLow" : {
+      "title" : "Conecte sua {{productName}} para continuar",
+      "description" : "A instalação será iniciada quando a sua {{productName}} estiver conectada ou com pelo menos 20% de carga.",
+      "batteryLevel" : "Nível da bateria: {{percentage}}%",
+      "cancel" : "Cancelar a atualização de OS"
+    },
+    "backupSelection" : {
+      "title" : "Configurações salvas anteriormente",
+      "description" : "Encontramos aplicativos e configurações salvos durante uma atualização anterior. Escolha o que deseja de volta em seu {{productName}} após a atualização.",
+      "useExisting" : "Usar configurações anteriores",
+      "createNew" : "Manter configurações atuais",
+      "lastSave" : "Salvo em",
+      "lastSaveDate" : "{{date}}, {{time}}"
+    },
+    "secureConnectionRefused" : {
+      "title" : "Cancelar conexão segura?",
+      "description" : "Uma conexão segura é obrigatória para continuar atualizando seu {{productName}}.",
+      "retry" : "Tentar novamente a conexão segura",
+      "cancel" : "Cancelar conexão segura"
+    },
+    "installFirmwareRefused" : {
+      "title" : "Instalação da atualização do OS cancelada na {{productName}}",
+      "description" : "Se isso foi um engano, reinicie a atualização.",
+      "restart" : "Reiniciar atualização do sistema operacional",
+      "cancel" : "Cancelar a atualização de OS"
+    }
+  },
   "deviceIntentExecutor" : {
     "genericStates" : {
       "retryableDeviceLocked" : {
@@ -11284,7 +12137,7 @@
         "advanced" : {
           "title" : "Avançado",
           "split" : "Dividir este neuron em dois",
-          "splitTooltip" : "Tanto o neuron original quanto o novo devem manter a aplicação mínima de 1 ICP.",
+          "splitTooltip" : "Tanto o neuron original quanto o novo devem manter pelo menos o staking mínimo.",
           "splitAction" : "Neuron dividido"
         }
       },
@@ -11402,9 +12255,33 @@
     "selectCurrencyAccount" : "{{accountName}} · <balance>{{counterValue}}</balance>",
     "selectCurrencyNoAccount" : "Nenhuma conta",
     "review" : "Avaliação",
+    "learnMore" : "Saiba Mais",
     "formErrors" : {
+      "offline" : "Problema de conexão com a internet.",
       "amountExceedsBalance" : "Saldo insuficiente",
+      "feeAccountEmpty" : "É necessário mais {{ticker}} para as taxas de rede.",
+      "notEnoughFees" : "É necessário {{fees}} {{ticker}} para as taxas de rede.",
+      "amountTooLow" : "Insira pelo menos {{amount}} {{ticker}} e tente novamente.",
+      "amountTooHigh" : "Insira {{amount}} {{ticker}} ou menos e tente novamente.",
+      "feeEstimationFailed" : "Não foi possível calcular as taxas no momento. Suas contas cripto podem estar fora de sincronia. Reinicie o aplicativo Ledger Wallet e tente novamente.",
+      "accountNotReady" : "Esta conta ainda não está pronta para enviar. Abra-a em suas contas e tente novamente.",
+      "seiEvmUnlinked" : "As contas SEI EVM devem ser vinculadas antes da troca",
+      "aleoPrivateBalance" : "As trocas estão disponíveis apenas para {{ticker}} públicos. Seus fundos estão atualmente privados e não podem ser trocados.",
+      "tezosUnrevealed" : "Sua conta Tezos ainda não está ativada. Por favor, envie uma pequena quantia de XTZ antes de realizar a troca.",
+      "dotMinimumBalance" : "Mantenha o saldo mínimo de {{minValue}} DOT após a troca.",
+      "xlmMinimumBalance" : "Mantenha o saldo mínimo de {{minValue}} XLM após a troca.",
       "quoteUnavailable" : "Não foi possível obter uma cotação do {{provider}}SwapKit. Tente com um ativo diferente ou volte mais tarde."
+    },
+    "details" : {
+      "notEnoughFees" : {
+        "title" : "{{ticker}} insuficiente",
+        "description" : "Sua conta {{account}} não possui saldo suficiente para cobrir as taxas de rede."
+      },
+      "amountTooLow" : {
+        "title" : "Mínimo necessário para {{ticker}}",
+        "description" : "É necessário um valor mínimo de {{amount}} {{ticker}} para cotações"
+      },
+      "buy" : "Comprar {{ticker}}"
     }
   },
   "actionMenuDialog" : {
@@ -11433,6 +12310,10 @@
   },
   "perpsDepositSign" : {
     "a11yTitle" : "Assinatura de depósito",
+    "genericError" : {
+      "title" : "Algo deu errado",
+      "description" : "Por gentileza, tente novamente mais tarde ou selecione um ativo diferente."
+    },
     "terms" : "Ao assinar esta transação, aceito os <termsLink>T&C do SwapKit by NEAR Intents</termsLink>"
   },
   "perpsTransactionSigned" : {
@@ -11443,7 +12324,9 @@
   "perpsTransactionStatus" : {
     "dialogTitle" : "Detalhes da transação",
     "title" : "Fundos Perpétuos",
-    "currencies" : "{{sendTicker}} → {{receiveTicker}}"
+    "withdrawTitle" : "Sacar",
+    "currencies" : "{{sendTicker}} → {{receiveTicker}}",
+    "returnToPerps" : "Voltar aos perpétuos"
   },
   "accountAnalytics" : {
     "assets" : "Filtro de ativos",
@@ -11451,6 +12334,7 @@
     "allAssets" : "Todos os ativos",
     "allAccounts" : "Todas as contas",
     "error" : "Não foi possível carregar as métricas. Tente novamente.",
-    "unavailable" : "Os dados não estão disponíveis para esta seleção."
+    "unavailable" : "Os dados não estão disponíveis para esta seleção.",
+    "noResults" : "Nenhum resultado"
   }
 }

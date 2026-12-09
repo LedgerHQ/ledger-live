@@ -116,15 +116,26 @@ export type OnboardingEvent =
       };
     }
   | { type: "FIRMWARE_CHECK_FAILED"; output: unknown }
-  | { type: "FIRMWARE_UPDATE_FLOW_CLOSED"; sessionId: DeviceSessionId }
-  | { type: "FIRMWARE_UPDATE_RECONNECT_REQUIRED" }
+  | {
+      type: "FIRMWARE_UPDATE_FLOW_CLOSED";
+      sessionId: DeviceSessionId;
+      reason: FirmwareUpdateFlowCloseReason;
+    }
+  | {
+      type: "FIRMWARE_UPDATE_RECONNECT_REQUIRED";
+      /** Whether the user finished the update. `false` means they left the update flow without it. */
+      updated?: boolean;
+    }
   | { type: "RETRY" }
   | { type: "SKIP" }
   | { type: "CLOSE" }
   | { type: "QUIT" }
   | { type: "CONTINUE" }
   | { type: "USER_ACCEPT" }
-  | { type: "USER_DECLINE" };
+  | { type: "USER_DECLINE" }
+  | { type: "PAUSE_POLLING" }
+  | { type: "RESUME_POLLING" }
+  | { type: "POLLING_PAUSED" };
 
 export type GenuineFailureEvent = Extract<
   OnboardingEvent,
@@ -157,8 +168,14 @@ export type DeviceOnboardingInput = {
   deviceId: string;
   deviceModelId: DeviceModelId;
   offerSync: boolean;
-  hostsSeedSetup?: boolean;
+  /** The host runs the new flow for unseeded devices. Without it, they go to legacy. */
+  connectUnseededDevice?: boolean;
+  /** The host runs the new flow for seeded devices. Without it, they go to legacy. */
+  connectSeededDevice?: boolean;
 };
+
+/** Why the host's update flow ended without a reboot: the user left it after it opened, or it never opened. */
+export type FirmwareUpdateFlowCloseReason = "userClosed" | "neverOpened";
 
 export type AvailableFirmwareUpdate = NonNullable<FirmwareUpdateContext["availableUpdate"]>;
 
@@ -166,10 +183,16 @@ export type FirmwareCheck =
   | { kind: "upToDate" }
   | { kind: "declined" }
   | { kind: "skipped" }
+  /** Held back until the device is seeded: its firmware cannot update before. */
+  | { kind: "deferred" }
   | { kind: "offered"; update: AvailableFirmwareUpdate };
 
-export type DeviceOnboardingContext = Omit<DeviceOnboardingInput, "hostsSeedSetup"> & {
-  hostsSeedSetup: boolean;
+export type DeviceOnboardingContext = Omit<
+  DeviceOnboardingInput,
+  "connectUnseededDevice" | "connectSeededDevice"
+> & {
+  connectUnseededDevice: boolean;
+  connectSeededDevice: boolean;
   lastDeviceState: DeviceOnboardingState | null;
   firmwareVersion: string | null;
   hasStarted: boolean;
@@ -179,9 +202,19 @@ export type DeviceOnboardingContext = Omit<DeviceOnboardingInput, "hostsSeedSetu
   lastGenuineFailure: GenuineFailureReport | null;
   onEarlyCheckScreen: boolean;
   checksPaused: boolean;
+  /** True once seed polling has stopped for the Recover Live App. */
+  pollingPaused: boolean;
   /** Session whose success screen the user already left. A new session asks again. */
   successAcknowledgedOnSession: DeviceSessionId | null;
   firmware: FirmwareCheck | null;
+  returningFromFirmwareUpdate: boolean;
+  /**
+   * The user left the update screen without updating: the next offer asks to confirm the skip.
+   * It stays until the update is answered.
+   */
+  skipNeedsConfirmation: boolean;
+  /** Survives a new session, unlike `firmware`: the update still runs once the device is set up. */
+  updateAfterSetup: boolean;
   currentSetupStep: OnboardingStep | null;
   seedPath: SeedPath | null;
   recoveryKeyBackupOpen: boolean;

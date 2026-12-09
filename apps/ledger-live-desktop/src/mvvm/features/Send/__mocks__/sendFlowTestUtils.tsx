@@ -130,6 +130,7 @@ let mockTransaction: Transaction = createMinimalEvmTransaction();
 let mockStatus: MockTransactionStatus = createResolvedStatus();
 let mockBridgePending = false;
 let mockStatusResolver: ((transaction: Transaction) => MockTransactionStatus) | null = null;
+let mockBridgeStatusResolver: ((transaction: Transaction) => MockTransactionStatus) | null = null;
 
 const getResolvedStatus = (transaction: Transaction) =>
   mockStatusResolver ? mockStatusResolver(transaction) : mockStatus;
@@ -139,6 +140,7 @@ export const resetBridgeState = (family: SupportedMockFamily) => {
   mockStatus = createResolvedStatus();
   mockBridgePending = false;
   mockStatusResolver = null;
+  mockBridgeStatusResolver = null;
 };
 
 export const setMockTransaction = (transaction: Transaction) => {
@@ -153,6 +155,12 @@ export const setMockStatusResolver = (
   resolver: ((transaction: Transaction) => MockTransactionStatus) | null,
 ) => {
   mockStatusResolver = resolver;
+};
+
+export const setMockBridgeStatusResolver = (
+  resolver: ((transaction: Transaction) => MockTransactionStatus) | null,
+) => {
+  mockBridgeStatusResolver = resolver;
 };
 
 export const setMockBridgeRecipientValidation = (
@@ -197,6 +205,8 @@ function fakeSponsoredSeam(overrides: Partial<SponsoredCoinApi> = {}): Sponsored
     estimateSponsoredFeeQuote: jest
       .fn()
       .mockResolvedValue({ feeAsset: TRON_USDT_FEE_ASSET, value: 0n, originalValue: 0n }),
+    checkEligibility: jest.fn().mockResolvedValue("allowed"),
+    paysFeeIn: jest.fn().mockReturnValue(true),
     buildEnergyRentRequest: jest.fn().mockResolvedValue({
       payerAddress: "TPayerAddress",
       receiverAddress: "TReceiverAddress",
@@ -342,7 +352,9 @@ const mockBridgeUpdateTransaction = jest.fn(
   }),
 );
 const mockPrepareTransaction = jest.fn((_account: unknown, tx: Transaction) => Promise.resolve(tx));
-const mockGetTransactionStatus = jest.fn(() => Promise.resolve(mockStatus));
+const mockGetTransactionStatus = jest.fn((_account: unknown, transaction: Transaction) =>
+  Promise.resolve(mockBridgeStatusResolver ? mockBridgeStatusResolver(transaction) : mockStatus),
+);
 
 jest.mock("@ledgerhq/live-common/bridge/index", () => ({
   getAccountBridge: jest.fn(() => {
@@ -564,6 +576,8 @@ export const renderSendFlow = (
       },
       ...(options?.flags ? withFlagOverrides(options.flags) : {}),
     },
+    // Insufficient funds offers Get funds only for a currency the Buy catalog (tests/handlers/buy.ts) lists.
+    withRampCatalog: true,
   });
 
 export async function navigateToAmountScreen(

@@ -1,22 +1,27 @@
 import { isGenericCoinFrameworkFamily } from "../bridge/generic-coin-framework/genericCoinFrameworkFamilies";
 import type { CoinModuleLoader, FamilySetup } from "./types";
+import { aleoLegacyAccountContext } from "../families/aleo/legacyAccountContext";
+import { hederaAccountKey } from "../families/hedera/accountKey";
 
 export const coinModuleLoaders: CoinModuleLoader[] = [
   {
     family: "aleo",
     supportedCoins: ["aleo", "aleo_testnet"],
+    accountCompletion: { kind: "viewKey" },
     accountDescriptorType: "address",
+    legacyAccountContext: aleoLegacyAccountContext,
     loadSetup: () => import("../families/aleo/setup"),
+    loadLocalApi: () => import("../families/aleo/coinModuleApi").then(m => m.createLocalAleoApi),
     loadTransaction: () => import("@ledgerhq/coin-aleo/transaction").then(m => m.default),
     loadDeviceTxConfig: () =>
       import("@ledgerhq/coin-aleo/deviceTransactionConfig").then(m => m.default),
-    loadBridgeExtensions: () => import("../families/aleo/bridgeExtensions").then(m => m.default),
   },
   {
     family: "algorand",
     supportedCoins: ["algorand"],
     accountDescriptorType: "address",
     loadSetup: () => import("../families/algorand/setup"),
+    loadAssetGate: () => import("../families/algorand/assetGate").then(m => m.default),
     loadTransaction: () => import("@ledgerhq/coin-algorand/transaction").then(m => m.default),
     loadDeviceTxConfig: () =>
       import("@ledgerhq/coin-algorand/deviceTransactionConfig").then(m => m.default),
@@ -46,9 +51,9 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
       "qtum",
       "bitcoin_gold",
       "komodo",
-      "zencash",
       "bitcoin_testnet",
       "bitcoin_regtest",
+      "bitcoin_signet",
     ],
     accountDescriptorType: "utxo",
     loadSetup: () => import("../families/bitcoin/setup"),
@@ -61,6 +66,7 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     loadPlatformAdapter: () => import("../families/bitcoin/platformAdapter").then(m => m.default),
     loadAccount: () => import("@ledgerhq/coin-bitcoin/account").then(m => m.default),
     loadMockBridge: () => import("../families/bitcoin/bridge/mock").then(m => m.default),
+    loadBridgeApi: () => import("../families/bitcoin/bridge/api").then(m => m.default),
     loadBridgeExtensions: () => import("../families/bitcoin/bridgeExtensions").then(m => m.default),
   },
   {
@@ -69,6 +75,7 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     accountDescriptorType: "address",
     loadSetup: () => import("../families/canton/setup"),
     loadAccountReceive: () => import("../families/canton/accountReceive").then(m => m.default),
+    loadAccountGate: () => import("../families/canton/accountGate").then(m => m.default),
     loadLocalApi: () =>
       import("../families/canton/coinModuleApi").then(m => m.createLocalCantonApi),
     loadTransaction: () => import("@ledgerhq/coin-canton/transaction").then(m => m.default),
@@ -79,7 +86,7 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
   },
   {
     family: "cardano",
-    supportedCoins: ["cardano"],
+    supportedCoins: ["cardano", "cardano_testnet"],
     accountDescriptorType: "utxo",
     loadSetup: () => import("../families/cardano/setup"),
     loadLocalApi: () =>
@@ -122,6 +129,9 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     accountDescriptorType: "address",
     loadSetup: () => import("../families/concordium/setup"),
     loadAccountReceive: () => import("../families/concordium/accountReceive").then(m => m.default),
+    loadAccountGate: () => import("../families/concordium/accountGate").then(m => m.default),
+    loadLocalApi: () =>
+      import("../families/concordium/coinModuleApi").then(m => m.createLocalConcordiumApi),
     loadTransaction: () => import("@ledgerhq/coin-concordium/transaction").then(m => m.default),
     loadDeviceTxConfig: () =>
       import("@ledgerhq/coin-concordium/deviceTransactionConfig").then(m => m.default),
@@ -248,13 +258,19 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     loadTransaction: () => import("@ledgerhq/coin-filecoin/transaction").then(m => m.default),
     loadDeviceTxConfig: () =>
       import("@ledgerhq/coin-filecoin/deviceTransactionConfig").then(m => m.default),
+    loadLocalApi: () =>
+      import("../families/filecoin/coinModuleApi").then(m => m.createLocalFilecoinApi),
+    // Its getBalance returns FIL only: the ERC-20 balances FullSync reads would go missing.
+    localApiServesAccountData: false,
   },
   {
     family: "hedera",
     supportedCoins: ["hedera", "hedera_testnet"],
     accountDescriptorType: "address",
+    compositeAccountKey: hederaAccountKey,
     loadSetup: () => import("../families/hedera/setup"),
     loadAccountReceive: () => import("../families/hedera/accountReceive").then(m => m.default),
+    loadAssetGate: () => import("../families/hedera/assetGate").then(m => m.default),
     loadTransaction: () =>
       isGenericCoinFrameworkFamily("hedera")
         ? import("../families/hedera/transaction").then(m => m.default)
@@ -312,6 +328,7 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     supportedCoins: ["kaspa"],
     accountDescriptorType: "utxo",
     loadSetup: () => import("../families/kaspa/setup"),
+    loadAccountExistence: () => import("../families/kaspa/accountExistence").then(m => m.default),
     loadTransaction: () => import("@ledgerhq/coin-kaspa/transaction").then(m => m.default),
     loadDeviceTxConfig: () =>
       import("@ledgerhq/coin-kaspa/deviceTransactionConfig").then(m => m.default),
@@ -384,6 +401,8 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     loadBridgeApi: () => import("../families/solana/bridge/api").then(m => m.default),
     loadAccountRawAssign: () => import("../families/solana/accountRawAssign").then(m => m.default),
     loadBridgeExtensions: () => import("../families/solana/bridgeExtensions").then(m => m.default),
+    loadStakeDepositEstimate: () =>
+      import("../families/solana/estimateStakeDeposit").then(m => m.default),
   },
   {
     family: "stacks",
@@ -406,6 +425,7 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     supportedCoins: ["stellar"],
     accountDescriptorType: "address",
     loadSetup: () => import("../families/stellar/setup"),
+    loadAssetGate: () => import("../families/stellar/assetGate").then(m => m.default),
     loadLocalApi: () =>
       import("../families/stellar/coinModuleApi").then(m => m.createLocalStellarApi),
     loadTransaction: () => import("../families/stellar/transaction").then(m => m.default),
@@ -448,7 +468,7 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     loadLocalApi: () => import("../families/ton/coinModuleApi").then(m => m.createLocalTonApi),
     loadTransaction: () => import("@ledgerhq/coin-ton/transaction").then(m => m.default),
     loadDeviceTxConfig: () =>
-      import("@ledgerhq/coin-ton/deviceTransactionConfig").then(m => m.default),
+      import("../families/ton/deviceTransactionConfig").then(m => m.default),
   },
   {
     family: "tron",
@@ -479,6 +499,7 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     loadAccount: () => import("@ledgerhq/coin-vechain/account").then(m => m.default),
     loadMockAccount: () => import("@ledgerhq/coin-vechain/mock").then(m => m.default),
     loadBridgeExtensions: () => import("../families/vechain/bridgeExtensions").then(m => m.default),
+    loadAccountExistence: () => import("../families/vechain/accountExistence").then(m => m.default),
     loadLocalApi: () =>
       import("../families/vechain/coinModuleApi").then(m => m.createLocalVechainApi),
     loadBridgeApi: () => import("../families/vechain/bridge/api").then(m => m.default),
@@ -488,6 +509,7 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     supportedCoins: ["ripple", "ripple_testnet", "ripple_devnet"],
     accountDescriptorType: "address",
     loadSetup: () => import("../families/xrp/setup"),
+    loadAssetGate: () => import("../families/xrp/assetGate").then(m => m.default),
     loadLocalApi: () => import("../families/xrp/coinModuleApi").then(m => m.createLocalXrpApi),
     loadTransaction: () => import("../families/xrp/transaction").then(m => m.default),
     loadDeviceTxConfig: () =>
@@ -502,19 +524,17 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
   },
   {
     // Bespoke loader for the standalone @ledgerhq/coin-zcash coin-module (not
-    // added to genericCoinFrameworkFamilies.json). Every Zcash account is served
-    // by it (bridge/zcashRouting.ts), although the currencies keep
-    // `family: "bitcoin"`.
+    // added to genericCoinFrameworkFamilies.json).
     family: "zcash",
     supportedCoins: ["zcash", "zcash_testnet"],
     accountDescriptorType: "utxo",
     loadSetup: () => import("../families/zcash/setup"),
     loadAccountReceive: () => import("../families/zcash/accountReceive").then(m => m.default),
     loadWalletApiAdapter: () => import("../families/zcash/walletApiAdapter").then(m => m.default),
+    loadPlatformAdapter: () => import("../families/zcash/platformAdapter").then(m => m.default),
     loadTransaction: () => import("@ledgerhq/coin-zcash/transaction").then(m => m.default),
     loadDeviceTxConfig: () =>
       import("@ledgerhq/coin-zcash/deviceTransactionConfig").then(m => m.default),
-    loadBridgeExtensions: () => import("../families/zcash/bridgeExtensions").then(m => m.default),
     loadMockBridge: () => import("../families/zcash/bridge/mock").then(m => m.default),
   },
 ];

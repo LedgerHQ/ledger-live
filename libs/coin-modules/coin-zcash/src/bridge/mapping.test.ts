@@ -90,10 +90,25 @@ describe("mapOutputs", () => {
     expect(mapOutputs(tx())).toEqual([{ address: T_ADDRESS, valueZat: "12345" }]);
   });
 
+  it("passes a 213-character unified address through byte for byte", () => {
+    const ua = `u1${"qpzry9x8gf2tvdw0s3jn54khce6mua7l".repeat(7).slice(0, 211)}`;
+    expect(ua).toHaveLength(213);
+
+    expect(mapOutputs(tx({ recipient: ua }))[0].address).toBe(ua);
+    const padded = ` ${ua.toUpperCase()} `;
+    expect(mapOutputs(tx({ recipient: padded }))[0].address).toBe(padded);
+  });
+
   it("attaches a memo only when there is one", () => {
     expect(mapOutputs(tx({ memo: "hello" }))[0]).toHaveProperty("memo", "hello");
     expect(mapOutputs(tx({ memo: "" }))[0]).toHaveProperty("memo", "");
     expect(mapOutputs(tx())[0]).not.toHaveProperty("memo");
+  });
+
+  it("declares the recipient account only when the transaction carries one", () => {
+    expect(mapOutputs(tx({ recipientAccountIndex: 3 }))[0]).toHaveProperty("account", 3);
+    expect(mapOutputs(tx({ recipientAccountIndex: 0 }))[0]).toHaveProperty("account", 0);
+    expect(mapOutputs(tx())[0]).not.toHaveProperty("account");
   });
 });
 

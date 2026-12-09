@@ -12,7 +12,7 @@ const installAndGetBridge = (): LedgerBridge => {
   jest.mocked(ipcRenderer.sendSync).mockReturnValue({
     version: BOOTSTRAP_VERSION,
     env: { NODE_ENV: "test" },
-    store: { a: { b: 1 } },
+    liveAppStore: { a: { b: 1 } },
   });
 
   installBridge();
@@ -23,7 +23,7 @@ const installAndGetBridge = (): LedgerBridge => {
 describe("installBridge", () => {
   it("should freeze the whole bootstrap snapshot", () => {
     const { bootstrap } = installAndGetBridge();
-    const store = bootstrap.store as Record<string, Bootstrap["store"]>;
+    const store = bootstrap.liveAppStore as Record<string, Bootstrap["liveAppStore"]>;
 
     expect(Object.isFrozen(bootstrap)).toBe(true);
     expect(Object.isFrozen(bootstrap.env)).toBe(true);

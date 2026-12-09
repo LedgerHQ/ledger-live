@@ -1,5 +1,5 @@
 import { track } from "@shared/analytics";
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import {
   Home,
@@ -18,18 +18,22 @@ import { NavigatorName } from "~/const";
 import type { TabItemConfig, MainTabBarViewProps } from "./types";
 import { useTranslation } from "~/context/Locale";
 import {
+  MANY_TABS_COUNT,
   getLabelKey,
   TRACKING_EXTRA_PROPS_MAP,
   TRACKING_LABEL_MAP,
   TRACKING_MENUENTRY_EVENT,
 } from "./constants";
 import { scrollToTopEvent } from "./scrollToTopEvent";
+import { resetTabBarDensity, useIsTabBarCompact } from "./tabBarDensityStore";
 
-type UseMainTabBarViewModelParams = Pick<BottomTabBarProps, "state" | "navigation">;
+type UseMainTabBarViewModelParams = Pick<BottomTabBarProps, "state" | "navigation"> & {
+  readonly hideTabBar?: boolean;
+};
 
 type UseMainTabBarViewModelReturn = Pick<
   MainTabBarViewProps,
-  "activeRouteName" | "tabItems" | "onTabPress"
+  "activeRouteName" | "tabItems" | "hasManyTabs" | "density" | "onTabPress"
 >;
 
 type TabIconConfig = { icon: TabItemConfig["icon"]; activeIcon?: TabItemConfig["activeIcon"] };
@@ -58,8 +62,8 @@ function trackTabNavigation(targetName: string, sourceName: string, value: strin
   track(TRACKING_MENUENTRY_EVENT, { entry, page, ...TRACKING_EXTRA_PROPS_MAP[targetName] });
 }
 
-function handleScrollToTop(value: string, activeRouteName: string) {
-  if (value === NavigatorName.Portfolio && activeRouteName === NavigatorName.Portfolio) {
+function handleScrollToTop(activeRouteName: string) {
+  if (activeRouteName === NavigatorName.Portfolio) {
     scrollToTopEvent.emit();
   }
 }
@@ -67,9 +71,27 @@ function handleScrollToTop(value: string, activeRouteName: string) {
 export const useMainTabBarViewModel = ({
   state,
   navigation,
+  hideTabBar = false,
 }: UseMainTabBarViewModelParams): UseMainTabBarViewModelReturn => {
   const activeRouteName = state.routes[state.index].name;
   const { t } = useTranslation();
+
+  const isTabBarCompact = useIsTabBarCompact();
+
+  const previousRouteName = useRef(activeRouteName);
+  useEffect(() => {
+    if (previousRouteName.current === activeRouteName) return;
+    previousRouteName.current = activeRouteName;
+    resetTabBarDensity();
+  }, [activeRouteName]);
+
+  // A screen that hides the bar can still scroll and compact it, so it reappears expanded.
+  const wasTabBarHidden = useRef(hideTabBar);
+  useEffect(() => {
+    const isShownAgain = wasTabBarHidden.current && !hideTabBar;
+    wasTabBarHidden.current = hideTabBar;
+    if (isShownAgain) resetTabBarDensity();
+  }, [hideTabBar]);
 
   const tabItems: readonly TabItemConfig[] = useMemo(
     () =>
@@ -104,14 +126,19 @@ export const useMainTabBarViewModel = ({
       const targetRoute = state.routes.find(route => route.name === value);
       if (!targetRoute) return;
 
-      handleScrollToTop(value, activeRouteName);
-
-      if (activeRouteName !== value) {
-        navigateToTab(targetRoute, value);
+      resetTabBarDensity();
+      if (activeRouteName === value) {
+        handleScrollToTop(activeRouteName);
+        return;
       }
+
+      navigateToTab(targetRoute, value);
     },
     [state.routes, activeRouteName, navigateToTab],
   );
 
-  return { activeRouteName, tabItems, onTabPress };
+  const hasManyTabs = tabItems.length >= MANY_TABS_COUNT;
+  const density = isTabBarCompact ? "compact" : "expanded";
+
+  return { activeRouteName, tabItems, hasManyTabs, density, onTabPress };
 };

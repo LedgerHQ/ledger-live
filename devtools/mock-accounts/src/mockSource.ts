@@ -5,8 +5,8 @@ import {
   type AccountDataQuery,
   type AccountDataResult,
 } from "@domain/entity-account-data";
-import { currencyIdFromNetwork } from "@domain/entity-account-descriptor";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import { currencyIdFromNetwork } from "@domain/entity-network";
 import { familyOf } from "./families";
 import { kinds } from "./kinds";
 import { operationCountOf } from "./operationCounts";
@@ -57,5 +57,8 @@ export const mockSource: AccountDataSource = {
     operations: (target, query) => answer("operations", target, query),
     balanceHistory: (target, query) => answer("balanceHistory", target, query),
     receive: (target, query) => answer("receive", target, query),
+    accountExistence: (target, query) => answer("accountExistence", target, query),
+    accountGate: (target, query) => answer("accountGate", target, query),
+    assetGate: (target, query) => answer("assetGate", target, query),
   },
 };

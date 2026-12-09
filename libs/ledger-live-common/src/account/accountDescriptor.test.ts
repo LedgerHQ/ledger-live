@@ -1,13 +1,11 @@
 import { listCryptoCurrencies } from "@domain/entity-currency-crypto";
-import {
-  NetworkIdSchema,
-  computeAccountUUID,
-  networkFromCurrencyId,
-  type AccountDescriptor,
-} from "@domain/entity-account-descriptor";
+import { AccountKeySchema, type AccountDescriptor } from "@domain/entity-account-descriptor";
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
 import type { DerivationMode } from "@ledgerhq/types-live";
 import { encodeAccountId } from "@ledgerhq/ledger-wallet-framework/account/accountId";
+import { DerivationPathSchema, toDescriptorPath } from "@domain/entity-derivation-path";
+import { NetworkIdSchema, networkFromCurrencyId } from "@domain/entity-network";
+import { computeAccountUUID } from "@domain/entity-account/schema.mock";
 import {
   InvalidAccountKeyError,
   MissingAccountPublicKeyError,
@@ -16,6 +14,8 @@ import {
   MissingAccountXpubError,
   UnsupportedDescriptorPathError,
   fromLegacyAccount,
+  redactAccountId,
+  accountContextOf,
   toLegacyAccount,
   type LegacyAccountIdentity,
 } from "./accountDescriptor";
@@ -37,14 +37,13 @@ import {
 import { coinModuleLoaders } from "../coin-modules/loaders";
 import { registerAllCoins } from "../coin-modules/load-all-coins";
 import { CurrencyNotSupported } from "../errors";
-import { resolveFamily } from "../bridge/zcashRouting";
 
 const XPUB =
   "xpub6BosfCnifzxcFwrSzQiqu2DBVTshkCXacvNsWGYJVVhhawA7d4R5WSE1S2G4UrqdKFNvJx3bR7MNfYTc4FXnAFzBVNMcJYHx5ENKnG9WNzh";
 const BTC_ADDR = "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq";
 const ETH_ADDR = "0x71C7656EC7ab88b098defB751B7401B5f6d8976F";
 
-const familyOf = (currencyId: string) => resolveFamily(getCryptoCurrencyById(currencyId));
+const familyOf = (currencyId: string) => getCryptoCurrencyById(currencyId).family;
 const descriptorTypeOf = (currencyId: string) => getAccountDescriptorType(familyOf(currencyId));
 
 type RealPublicKey = {
@@ -98,10 +97,15 @@ const PUBLIC_KEYS: Record<string, RealPublicKey> = {
 
 // a currency without a registered coin module cannot hold an account
 const ACCOUNT_CURRENCY_IDS = listCryptoCurrencies(true)
-  .filter(c => isCoinModuleRegistered(resolveFamily(c)))
+  .filter(c => isCoinModuleRegistered(c.family))
   .map(c => c.id);
 
-type Subject = { xpub: string } | { freshAddress: string } | { publicKey: string };
+type Subject =
+  | { xpub: string }
+  | { freshAddress: string; seedIdentifier?: string }
+  | { publicKey: string };
+
+const HEDERA_ACCOUNT = { freshAddress: "0.0.751515", seedIdentifier: "ab".repeat(32) };
 
 /** A legacy account whose id holds its public key, its xpub or its address, as the coin modules encode it. */
 const account = (
@@ -126,6 +130,7 @@ const account = (
     index,
     xpub,
     freshAddress,
+    ...("seedIdentifier" in subject && { seedIdentifier: subject.seedIdentifier }),
     ...(publicKey && { cantonResources: { publicKey } }),
   };
 };
@@ -137,6 +142,7 @@ function subjectOf(currencyId: string): { subject: Subject; back: Record<string,
     const { publicKey } = PUBLIC_KEYS[family];
     return { subject: { publicKey }, back: { publicKey } };
   }
+  if (family === "hedera") return { subject: HEDERA_ACCOUNT, back: HEDERA_ACCOUNT };
   return descriptorTypeOf(currencyId) === "utxo"
     ? { subject: { xpub: XPUB }, back: { xpub: XPUB } }
     : { subject: { freshAddress: ETH_ADDR }, back: { freshAddress: ETH_ADDR } };
@@ -267,15 +273,18 @@ describe("round trip over every currency, derivation mode and index", () => {
   });
 });
 
-const toPath = (scheme: string) => `m/${scheme.replaceAll("'", "h")}`;
-
 describe("descriptor -> legacy -> descriptor over generated descriptors", () => {
   it.each(ACCOUNT_CURRENCY_IDS)("%s", currencyId => {
     const currency = getCryptoCurrencyById(currencyId);
     const network = networkFromCurrencyId(currencyId);
     const isUtxo = descriptorTypeOf(currencyId) === "utxo";
     const { subject } = subjectOf(currencyId);
-    const key = "publicKey" in subject ? subject.publicKey : ETH_ADDR;
+    const key =
+      "publicKey" in subject
+        ? subject.publicKey
+        : "seedIdentifier" in subject
+          ? `${subject.freshAddress}:${subject.seedIdentifier}`
+          : ETH_ADDR;
     const problems: string[] = [];
     for (const mode of getDerivationModesForCurrency(currency)) {
       const scheme = getDerivationScheme({ derivationMode: mode, currency });
@@ -286,22 +295,24 @@ describe("descriptor -> legacy -> descriptor over generated descriptors", () => 
           [1, 7],
         ]) {
           const pathOf = (opts: { node?: number; address?: number }) =>
-            toPath(runDerivationScheme(scheme, currency, { account: index, ...opts }));
+            toDescriptorPath(runDerivationScheme(scheme, currency, { account: index, ...opts }));
           const descriptor: AccountDescriptor = isUtxo
             ? {
                 purpose: "account",
                 version: "2",
                 type: "utxo",
                 network,
-                key: XPUB,
-                path: toPath(runAccountDerivationScheme(scheme, currency, { account: index })),
+                key: AccountKeySchema.parse(XPUB),
+                path: toDescriptorPath(
+                  runAccountDerivationScheme(scheme, currency, { account: index }),
+                ),
               }
             : {
                 purpose: "account",
                 version: "2",
                 type: "address",
                 network,
-                key,
+                key: AccountKeySchema.parse(key),
                 path: pathOf({ node, address }),
               };
           const legacy = toLegacyAccount(descriptor);
@@ -314,6 +325,7 @@ describe("descriptor -> legacy -> descriptor over generated descriptors", () => 
             ),
             xpub: legacy.xpub,
             freshAddress: legacy.freshAddress ?? "",
+            seedIdentifier: legacy.seedIdentifier,
           });
           // node and address are not restored, so an address descriptor comes back normalized
           const expected = isUtxo ? descriptor : { ...descriptor, path: pathOf({}) };
@@ -341,6 +353,7 @@ type RealAccount = {
   freshAddress: string;
   xpub?: string;
   publicKey?: string;
+  seedIdentifier?: string;
 };
 
 // real accounts taken from the coin modules' bridge datasets
@@ -385,6 +398,7 @@ const REAL_ACCOUNTS: RealAccount[] = [
     derivationMode: "hederaBip44",
     index: 0,
     freshAddress: "0.0.751515",
+    seedIdentifier: "f381f94b116a99518739e1bb394d1c8de281055d48b01dbc1625eebb06021ce5",
   },
   ...Object.values(PUBLIC_KEYS).map(({ currencyId, derivationMode, publicKey, address }) => ({
     currencyId,
@@ -397,27 +411,32 @@ const REAL_ACCOUNTS: RealAccount[] = [
 
 describe("legacy -> descriptor -> legacy over real accounts", () => {
   it.each(REAL_ACCOUNTS)("$currencyId $derivationMode", async real => {
-    const { currencyId, derivationMode, index, freshAddress, xpub, publicKey } = real;
+    const { currencyId, derivationMode, index, freshAddress, xpub, publicKey, seedIdentifier } =
+      real;
     const legacy = account(
       currencyId,
       derivationMode,
       index,
       publicKey ? { publicKey } : { freshAddress },
     );
-    const back = toLegacyAccount(fromLegacyAccount({ ...legacy, freshAddress, xpub }));
+    const descriptor = fromLegacyAccount({ ...legacy, freshAddress, xpub, seedIdentifier });
+    const back = toLegacyAccount(descriptor);
     const identity =
       descriptorTypeOf(currencyId) === "utxo"
         ? { xpub }
         : publicKey
           ? { publicKey }
-          : { freshAddress };
+          : { freshAddress, ...(seedIdentifier && { seedIdentifier }) };
     expect(back).toEqual({
       currencyId,
       derivationMode: real.restoredMode ?? derivationMode,
       index,
       ...identity,
     });
-    const address = addressFromKey(currencyId, publicKey ?? freshAddress);
+    const address = addressFromKey(
+      currencyId,
+      publicKey ?? (seedIdentifier ? descriptor.key : freshAddress),
+    );
     if (familyOf(currencyId) === "canton" || familyOf(currencyId) === "concordium") {
       await expect(address).rejects.toThrow(UnsupportedAddressFromKeyError);
     } else {
@@ -483,6 +502,121 @@ describe("fromLegacyAccount of a family identified by its public key", () => {
   });
 });
 
+describe("redactAccountId", () => {
+  // The coin-aleo testnet fixture account.
+  const address = "aleo1uhf67fhy46jvv5hadf586pkdarax6ppuzq8xtpk7jdk9hhujku8sfa39ml";
+  const viewKey = "AViewKey1jyaKC65RhaGN3b6h79hLdwTBk3YAMbRL1MMeCArLDJ6E";
+
+  it("hides the view key an Aleo legacy id carries as its custom data", () => {
+    const id = encodeAccountId({
+      type: "js",
+      version: "2",
+      currencyId: "aleo",
+      xpubOrAddress: address,
+      derivationMode: "aleo",
+      customData: viewKey,
+    });
+    expect(redactAccountId(id)).toBe("js:2:aleo:" + address + ":aleo:[redacted]");
+    expect(redactAccountId(id)).not.toContain(viewKey);
+  });
+
+  it("leaves an id with no custom data as it is", () => {
+    expect(redactAccountId("js:2:ethereum:0x01:")).toBe("js:2:ethereum:0x01:");
+  });
+
+  it("hides custom data that starts with a colon", () => {
+    const id = encodeAccountId({
+      type: "js",
+      version: "2",
+      currencyId: "aleo",
+      xpubOrAddress: address,
+      derivationMode: "aleo",
+      customData: `:${viewKey}`,
+    });
+    expect(redactAccountId(id)).toBe("js:2:aleo:" + address + ":aleo:[redacted]");
+  });
+
+  it("hides custom data holding a +, and the token suffix it cannot be told apart from", () => {
+    expect(redactAccountId(`js:2:aleo:${address}:aleo:${viewKey}+sensitive+tokenId`)).toBe(
+      `js:2:aleo:${address}:aleo:[redacted]`,
+    );
+    expect(redactAccountId(`js:2:aleo:${address}:aleo:${viewKey}+aleo~!underscore!~token`)).toBe(
+      `js:2:aleo:${address}:aleo:[redacted]`,
+    );
+  });
+
+  it("keeps the token suffix of an id with no custom data", () => {
+    expect(redactAccountId("js:2:ethereum:0x01:+ethereum%2Ferc20%2Fusdc")).toBe(
+      "js:2:ethereum:0x01:+ethereum%2Ferc20%2Fusdc",
+    );
+  });
+
+  it("does not throw on an opaque id or an unknown derivation mode", () => {
+    expect(redactAccountId("eth")).toBe("eth");
+    expect(redactAccountId(`js:2:aleo:${address}:unknownmode:${viewKey}`)).toBe(
+      `js:2:aleo:${address}:unknownmode:[redacted]`,
+    );
+  });
+});
+
+describe("an Aleo account, keyed on its address, its view key kept as its context", () => {
+  // The coin-aleo testnet fixture account.
+  const address = "aleo1uhf67fhy46jvv5hadf586pkdarax6ppuzq8xtpk7jdk9hhujku8sfa39ml";
+  const viewKey = "AViewKey1jyaKC65RhaGN3b6h79hLdwTBk3YAMbRL1MMeCArLDJ6E";
+  const legacy: LegacyAccountIdentity = {
+    id: encodeAccountId({
+      type: "js",
+      version: "2",
+      currencyId: "aleo",
+      xpubOrAddress: address,
+      derivationMode: "aleo",
+      customData: viewKey,
+    }),
+    currency: { id: "aleo" },
+    derivationMode: "aleo",
+    index: 2,
+    freshAddress: address,
+  };
+
+  it("keys the account on its address alone", () => {
+    expect(fromLegacyAccount(legacy)).toMatchObject({
+      type: "address",
+      key: address,
+      path: "m/44h/683h/2h/0h",
+    });
+  });
+
+  it("reads the view key of the legacy id as the account context", () => {
+    expect(accountContextOf(legacy)).toEqual({ viewKey });
+  });
+
+  it("gives the context's view key back as the legacy id's custom data", () => {
+    expect(toLegacyAccount(fromLegacyAccount(legacy), { viewKey })).toEqual({
+      currencyId: "aleo",
+      derivationMode: "aleo",
+      index: 2,
+      freshAddress: address,
+      customData: viewKey,
+    });
+  });
+
+  it("has no custom data without a context", () => {
+    expect(toLegacyAccount(fromLegacyAccount(legacy))).not.toHaveProperty("customData");
+  });
+
+  it("has no context for a family that keeps none in its legacy id", () => {
+    expect(
+      accountContextOf({ id: "js:2:ethereum:0x01::extra", currency: { id: "ethereum" } }),
+    ).toBeUndefined();
+  });
+
+  it("never decodes the id of a family that keeps no context", () => {
+    expect(
+      accountContextOf({ id: "not a legacy id", currency: { id: "ethereum" } }),
+    ).toBeUndefined();
+  });
+});
+
 describe("a descriptor of a public-key family keyed on its address", () => {
   // written before these families were keyed on their public key
   const { address } = PUBLIC_KEYS.ton;
@@ -491,8 +625,8 @@ describe("a descriptor of a public-key family keyed on its address", () => {
     version: "2",
     type: "address",
     network: NetworkIdSchema.parse("ton"),
-    key: address,
-    path: "m/44h/607h/0h/0h/0h/0h",
+    key: AccountKeySchema.parse(address),
+    path: DerivationPathSchema.parse("m/44h/607h/0h/0h/0h/0h"),
   };
 
   it("is rejected, not read as a public key", async () => {
@@ -515,8 +649,8 @@ describe("toLegacyAccount", () => {
       version: "2",
       type: "address",
       network: NetworkIdSchema.parse("ethereum"),
-      key: ETH_ADDR,
-      path: "m/44H/60H/2H/0/0",
+      key: AccountKeySchema.parse(ETH_ADDR),
+      path: DerivationPathSchema.parse("m/44H/60H/2H/0/0"),
     });
     expect(back).toMatchObject({ derivationMode: "", index: 2 });
   });
@@ -528,8 +662,8 @@ describe("toLegacyAccount", () => {
         version: "2",
         type: "address",
         network: NetworkIdSchema.parse("bitcoin"),
-        key: BTC_ADDR,
-        path: "m/84h/0h/0h/0/0",
+        key: AccountKeySchema.parse(BTC_ADDR),
+        path: DerivationPathSchema.parse("m/84h/0h/0h/0/0"),
       }),
     ).toThrow(UnsupportedDescriptorPathError);
   });
@@ -541,8 +675,8 @@ describe("toLegacyAccount", () => {
         version: "2",
         type: "utxo",
         network: NetworkIdSchema.parse("tezos"),
-        key: XPUB,
-        path: "m/44h/1729h/0h",
+        key: AccountKeySchema.parse(XPUB),
+        path: DerivationPathSchema.parse("m/44h/1729h/0h"),
       }),
     ).toThrow(UnsupportedDescriptorPathError);
   });
@@ -554,8 +688,8 @@ describe("toLegacyAccount", () => {
         version: "2",
         type: "address",
         network: NetworkIdSchema.parse("ethereum"),
-        key: ETH_ADDR,
-        path: "m/44h/60h/0h",
+        key: AccountKeySchema.parse(ETH_ADDR),
+        path: DerivationPathSchema.parse("m/44h/60h/0h"),
       }),
     ).toThrow(UnsupportedDescriptorPathError);
   });
@@ -570,8 +704,8 @@ describe("toLegacyAccount", () => {
         version: "2",
         type: "utxo",
         network: NetworkIdSchema.parse("bitcoin"),
-        key: XPUB,
-        path,
+        key: AccountKeySchema.parse(XPUB),
+        path: DerivationPathSchema.parse(path),
       }),
     ).toThrow(UnsupportedDescriptorPathError);
   });
@@ -586,9 +720,52 @@ describe("toLegacyAccount", () => {
         version: "2",
         type: "utxo",
         network: NetworkIdSchema.parse("bitcoin"),
-        key: XPUB,
-        path,
+        key: AccountKeySchema.parse(XPUB),
+        path: DerivationPathSchema.parse(path),
       }),
     ).toThrow("hardened segments");
+  });
+});
+
+describe("a Hedera account, keyed on its account id and its device public key", () => {
+  const accountId = "0.0.10096335";
+  const publicKey = "f381f94b116a99518739e1bb394d1c8de281055d48b01dbc1625eebb06021ce5";
+  const legacy = {
+    ...account("hedera", "hederaBip44", 0, { freshAddress: accountId }),
+    freshAddress: accountId,
+    seedIdentifier: publicKey,
+  };
+
+  it("holds both in the descriptor key", () => {
+    expect(fromLegacyAccount(legacy)).toMatchObject({
+      type: "address",
+      key: `${accountId}:${publicKey}`,
+    });
+  });
+
+  it("gives the account id back as the address and the public key back as the seed identifier", () => {
+    expect(toLegacyAccount(fromLegacyAccount(legacy))).toEqual({
+      currencyId: "hedera",
+      derivationMode: "hederaBip44",
+      index: 0,
+      freshAddress: accountId,
+      seedIdentifier: publicKey,
+    });
+  });
+
+  it("reads the account at its id, whatever the public key", async () => {
+    expect(await addressFromKey("hedera", `${accountId}:${publicKey}`)).toBe(accountId);
+  });
+
+  it("rejects an account whose seed identifier is not a public key", () => {
+    expect(() => fromLegacyAccount({ ...legacy, seedIdentifier: accountId })).toThrow(
+      MissingAccountPublicKeyError,
+    );
+  });
+
+  it("rejects a key that is only the account id", () => {
+    expect(() =>
+      toLegacyAccount({ ...fromLegacyAccount(legacy), key: AccountKeySchema.parse(accountId) }),
+    ).toThrow(InvalidAccountKeyError);
   });
 });

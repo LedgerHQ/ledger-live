@@ -1,3 +1,4 @@
+import { settingsAssetManagementInitialState } from "@domain/entity-settings-asset-management";
 import { renderHook, act } from "tests/testSetup";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { usdcToken } from "@ledgerhq/live-common/modularDrawer/__mocks__/currencies.mock";
@@ -7,16 +8,13 @@ import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
 
 const btc = getCryptoCurrencyById("bitcoin");
 
-const createInitialState = (overrides = {}) => ({
-  settings: {
-    counterValue: "USD",
-    blacklistedTokenIds: [],
-    ...overrides,
-  },
+const createInitialState = (blacklistedTokenIds: string[] = []) => ({
+  settings: { counterValue: "USD" },
+  settingsAssetManagement: { ...settingsAssetManagementInitialState, blacklistedTokenIds },
 });
-const renderViewModel = (currency: CryptoOrTokenCurrency, settings = {}) =>
+const renderViewModel = (currency: CryptoOrTokenCurrency, blacklistedTokenIds: string[] = []) =>
   renderHook(() => useHiddenBannerViewModel({ currency }), {
-    initialState: createInitialState(settings),
+    initialState: createInitialState(blacklistedTokenIds),
   });
 
 describe("useHiddenBannerViewModel", () => {
@@ -27,23 +25,23 @@ describe("useHiddenBannerViewModel", () => {
   });
 
   it("reports a coin as hidden when its currency.id is blacklisted", () => {
-    const { result } = renderViewModel(btc, { blacklistedTokenIds: ["bitcoin"] });
+    const { result } = renderViewModel(btc, ["bitcoin"]);
 
     expect(result.current.isHidden).toBe(true);
   });
 
   it("reports a token as hidden when its currency.id is blacklisted", () => {
-    const { result } = renderViewModel(usdcToken, { blacklistedTokenIds: [usdcToken.id] });
+    const { result } = renderViewModel(usdcToken, [usdcToken.id]);
 
     expect(result.current.isHidden).toBe(true);
   });
 
   it("dispatches showToken and tracks analytics when onShowAsset is invoked", () => {
-    const { result, store } = renderViewModel(btc, { blacklistedTokenIds: ["bitcoin"] });
+    const { result, store } = renderViewModel(btc, ["bitcoin"]);
 
     act(() => result.current.onShowAsset());
 
-    expect(store.getState().settings.blacklistedTokenIds).not.toContain("bitcoin");
+    expect(store.getState().settingsAssetManagement.blacklistedTokenIds).not.toContain("bitcoin");
     expect(track).toHaveBeenCalledWith("button_clicked", {
       button: "show_in_portfolio",
       currency: "bitcoin",
