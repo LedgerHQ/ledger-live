@@ -10,6 +10,8 @@ export type FunnelDialogProps = Readonly<{
   ariaLabel: string;
   /** True while another funnel dialog is up: the dialog stays hidden, like the native sheets. */
   suspended?: boolean;
+  /** Takes over the focus the dialog gives back when it closes. */
+  onCloseAutoFocus?: () => void;
   children: React.ReactNode;
   testID?: string;
 }>;
@@ -19,6 +21,7 @@ export function FunnelDialog({
   onClose,
   ariaLabel,
   suspended = false,
+  onCloseAutoFocus,
   children,
   testID,
 }: FunnelDialogProps) {
@@ -29,6 +32,11 @@ export function FunnelDialog({
         aria-labelledby={undefined}
         aria-describedby={undefined}
         data-testid={testID}
+        onCloseAutoFocus={event => {
+          if (!onCloseAutoFocus) return;
+          event.preventDefault();
+          onCloseAutoFocus();
+        }}
       >
         {children}
       </DialogContent>

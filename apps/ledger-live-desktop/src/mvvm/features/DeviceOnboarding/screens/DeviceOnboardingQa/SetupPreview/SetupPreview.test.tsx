@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, within } from "tests/testSetup";
+import { fireEvent, render, screen, waitFor, within } from "tests/testSetup";
 import { SetupPreview } from "./SetupPreview";
 
 jest.mock("@shared/lottie/web", () => ({
@@ -41,5 +41,30 @@ describe("SetupPreview", () => {
     fireEvent.click(screen.getByTestId("device-onboarding-setup-info-card"));
 
     expect(screen.getByTestId("device-onboarding-setup-info-sheet")).toBeVisible();
+  });
+
+  it("should keep the info dialog closed while another dialog is on top", () => {
+    renderPreview();
+    fireEvent.click(screen.getByRole("button", { name: "Set up choice" }));
+    fireEvent.click(screen.getByRole("button", { name: "On" }));
+
+    fireEvent.click(screen.getByTestId("device-onboarding-setup-info-card"));
+
+    expect(screen.queryByTestId("device-onboarding-setup-info-sheet")).toBeNull();
+  });
+
+  it("should give the focus back to the info card when its dialog closes", async () => {
+    renderPreview();
+    fireEvent.click(screen.getByRole("button", { name: "Set up choice" }));
+    const card = screen.getByTestId("device-onboarding-setup-info-card");
+    fireEvent.click(card);
+
+    fireEvent.click(
+      within(screen.getByTestId("device-onboarding-setup-info-sheet")).getByRole("button", {
+        name: "Close",
+      }),
+    );
+
+    await waitFor(() => expect(card).toHaveFocus());
   });
 });

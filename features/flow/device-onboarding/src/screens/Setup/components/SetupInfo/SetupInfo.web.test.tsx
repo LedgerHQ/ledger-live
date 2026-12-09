@@ -12,18 +12,30 @@ import type { SetupInfoProps } from "./types";
 jest.mock("@ledgerhq/lumen-ui-react", () => {
   const React = jest.requireActual<typeof import("react")>("react");
   const lumen = jest.requireActual("@ledgerhq/lumen-ui-react");
-  const RequestClose = React.createContext<(open: boolean) => void>(() => undefined);
+  const DialogState = React.createContext({ open: false, requestClose: (_open: boolean) => {} });
 
   function Dialog(props: { open: boolean; onOpenChange: (open: boolean) => void }) {
+    const state = React.useMemo(
+      () => ({ open: props.open, requestClose: props.onOpenChange }),
+      [props.open, props.onOpenChange],
+    );
     return (
-      <RequestClose.Provider value={props.onOpenChange}>
+      <DialogState.Provider value={state}>
         <lumen.Dialog {...props} />
-      </RequestClose.Provider>
+      </DialogState.Provider>
     );
   }
 
-  function DialogContent(props: Record<string, unknown>) {
-    const requestClose = React.useContext(RequestClose);
+  function DialogContent({
+    onCloseAutoFocus,
+    ...props
+  }: Record<string, unknown> & { onCloseAutoFocus?: (event: Event) => void }) {
+    const { open, requestClose } = React.useContext(DialogState);
+    const wasOpen = React.useRef(false);
+    React.useEffect(() => {
+      if (wasOpen.current && !open) onCloseAutoFocus?.(new Event("focus", { cancelable: true }));
+      wasOpen.current = open;
+    }, [open, onCloseAutoFocus]);
     return (
       <>
         <lumen.DialogContent {...props} />
@@ -40,7 +52,7 @@ jest.mock("@ledgerhq/lumen-ui-react", () => {
   }
 
   function DialogHeader({ title, onClose }: { title?: string; onClose?: () => void }) {
-    const requestClose = React.useContext(RequestClose);
+    const { requestClose } = React.useContext(DialogState);
     return (
       <div>
         {title ? <h2>{title}</h2> : null}
@@ -226,13 +238,14 @@ describe("SetupInfo on the web", () => {
   });
 
   describe("behavior", () => {
-    it("should close from the close button", () => {
+    it("should close from the close button and give the focus back to the card", () => {
       renderSetupInfo();
       fireEvent.click(card());
 
       fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
       expect(sheet()).toBeNull();
+      expect(card()).toHaveFocus();
     });
 
     it("should close when the dialog is dismissed, by Escape or a click outside", () => {

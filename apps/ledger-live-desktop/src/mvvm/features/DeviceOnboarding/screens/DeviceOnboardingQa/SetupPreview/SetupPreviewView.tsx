@@ -57,6 +57,8 @@ export function SetupPreviewView({
   onMachineStateChange,
   recoveryKeySupport,
   onRecoveryKeySupportChange,
+  dialogOnTop,
+  onDialogOnTopChange,
   setup,
   onClose,
 }: SetupPreviewViewProps) {
@@ -90,6 +92,12 @@ export function SetupPreviewView({
           value={recoveryKeySupport}
           options={recoveryKeyOptions}
           onChange={onRecoveryKeySupportChange}
+        />
+        <PreviewOptions
+          label={PREVIEW_COPY.dialogOnTop}
+          value={dialogOnTop}
+          options={toggleOptions}
+          onChange={onDialogOnTopChange}
         />
       </aside>
       <div className="min-w-0 flex-1 overflow-hidden rounded-xl border border-muted">

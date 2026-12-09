@@ -38,13 +38,15 @@ export function InfoSheet({
   linkLabel,
   onOpenLink,
   onClose,
-}: InfoSheetProps) {
+  onCloseAutoFocus,
+}: InfoSheetProps & { onCloseAutoFocus: () => void }) {
   return (
     <FunnelDialog
       isOpen={isOpen}
       onClose={onClose}
       ariaLabel={ariaLabel}
       testID={setupInfoTestIds.sheet}
+      onCloseAutoFocus={onCloseAutoFocus}
     >
       <DialogHeader density="compact" title={title} onClose={onClose} />
       <DialogBody className="flex flex-col gap-16 px-24 pb-24">

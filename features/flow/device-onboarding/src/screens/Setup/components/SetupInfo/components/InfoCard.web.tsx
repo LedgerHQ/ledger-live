@@ -11,9 +11,19 @@ import { ChevronRight } from "@ledgerhq/lumen-ui-react/symbols";
 import { setupInfoTestIds } from "../../../../../testIds";
 import type { InfoCardProps } from "../types";
 
-export function InfoCard({ title, onPress }: InfoCardProps) {
+export function InfoCard({
+  title,
+  onPress,
+  ref,
+}: InfoCardProps & { ref?: React.Ref<HTMLDivElement> }) {
   return (
-    <Card type="interactive" onClick={onPress} className="h-48" data-testid={setupInfoTestIds.card}>
+    <Card
+      ref={ref}
+      type="interactive"
+      onClick={onPress}
+      className="h-48"
+      data-testid={setupInfoTestIds.card}
+    >
       <CardHeader>
         <CardLeading>
           <CardContent>
