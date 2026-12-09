@@ -6,11 +6,11 @@ export const karaokeCopy = {
         karaoke: {
           tapToContinue: "Tap to continue",
           intro: {
-            takeControl: "You're about to take control.",
-            keysStayWithYou: "Your keys stay with you.",
-            nothingMoves: "Nothing moves without your say.",
-            setUp: "Let's set it up.",
-            cta: "Check your device",
+            takeControl: "Your Ledger device is connected.",
+            keysStayWithYou: "Now, let's make it yours.",
+            nothingMoves: "First, a quick Genuine Check.",
+            setUp: "It cryptographically verifies your Ledger OS™ authenticity.",
+            cta: "Start Genuine Check",
           },
           success: {
             ready: "Your device is ready.",
