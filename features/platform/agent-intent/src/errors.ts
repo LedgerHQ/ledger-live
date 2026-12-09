@@ -155,7 +155,7 @@ export class AgentAccountAccessIncompleteError extends AgentIntentError {
   override name = "AgentAccountAccessIncompleteError" as const;
   constructor() {
     super(
-      "Sharing account access with the agent failed and may have been committed: retry it before delivery",
+      "A Ledger Sync grant for this agent may be pending or committed: share account access again before delivery",
     );
   }
 }
@@ -177,5 +177,63 @@ export class AgentEnrollmentRejectedError extends AgentIntentError {
   override name = "AgentEnrollmentRejectedError" as const;
   constructor() {
     super("A rejection of this request started, so the device steps cannot run");
+  }
+}
+
+export class AgentDeviceStepExpiredError extends AgentIntentError {
+  override name = "AgentDeviceStepExpiredError" as const;
+  constructor() {
+    super("The device step took too long, so nothing it signed is sent: start it again");
+  }
+}
+
+export class AgentRequestExpiredError extends AgentIntentError {
+  override name = "AgentRequestExpiredError" as const;
+  constructor() {
+    super("The agent's request expired, so no device step can start for it");
+  }
+}
+
+export class AgentCompletionStartedError extends AgentIntentError {
+  override name = "AgentCompletionStartedError" as const;
+  constructor() {
+    super("The completion delivery started, so the device steps cannot change the agent's access");
+  }
+}
+
+export class AgentDeviceStepsMissingError extends AgentIntentError {
+  override name = "AgentDeviceStepsMissingError" as const;
+  constructor() {
+    super("The device steps must succeed before delivery");
+  }
+}
+
+export class AgentDeviceStepsRunningError extends AgentIntentError {
+  override name = "AgentDeviceStepsRunningError" as const;
+  constructor() {
+    super("The device steps must finish before delivery");
+  }
+}
+
+export class AgentAccessPendingError extends AgentIntentError {
+  override name = "AgentAccessPendingError" as const;
+  constructor() {
+    super("An access this agent may have been given is not listed yet: try again in a few minutes");
+  }
+}
+
+export class AgentEnrollmentInProgressError extends AgentIntentError {
+  override name = "AgentEnrollmentInProgressError" as const;
+  constructor() {
+    super(
+      "Another enrollment or removal of this agent is running, or waits for an answer on the Ledger: finish it, then try again",
+    );
+  }
+}
+
+export class AgentEnrollmentClosedError extends AgentIntentError {
+  override name = "AgentEnrollmentClosedError" as const;
+  constructor() {
+    super("This enrollment was closed: open the agent's request again");
   }
 }

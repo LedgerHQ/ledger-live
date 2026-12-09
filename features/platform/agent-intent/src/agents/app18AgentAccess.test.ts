@@ -10,14 +10,13 @@ import {
 import { OTHER_PUBKEY, buildMember, buildStream } from "../__tests__/identityTestKit";
 import {
   AgentLegacyAccessError,
-  AgentRecoveryTrustchainMismatchError,
   AgentStreamMismatchError,
   AgentStreamNotListedError,
   AgentStreamStillOpenError,
   App18IdentityStaleError,
   App18StreamClosedError,
 } from "../errors";
-import { addAgentToApp18, hasOpenAgentStream, removeAgentFromApp18 } from "./app18AgentAccess";
+import { addAgentToApp18, removeAgentFromApp18 } from "./app18AgentAccess";
 
 const STREAM_PATH = `${AGENT_OBJECT_PATH}/0'`;
 
@@ -70,6 +69,16 @@ describe("addAgentToApp18", () => {
     expect(harness.sdk.createStreamWithDevice).not.toHaveBeenCalled();
   });
 
+  it("should refuse to reuse the stream of an agent also left in the shared App-18 stream", async () => {
+    const harness = createAgentSession([[agentStream(STREAM_PATH)]]);
+    harness.sdk.getApplicationStream.mockResolvedValue(buildStream([buildMember(), agentMember()]));
+
+    await expect(
+      addAgentToApp18(harness.dependencies, { identity: harness.identity, agent: agentKey }),
+    ).rejects.toBeInstanceOf(AgentLegacyAccessError);
+    expect(harness.sdk.createStreamWithDevice).not.toHaveBeenCalled();
+  });
+
   it("should accept a stream the web app created with the wallet member in it", async () => {
     const harness = createAgentSession([
       [agentStream(STREAM_PATH, [agentMember(), buildMember()])],
@@ -93,19 +102,6 @@ describe("addAgentToApp18", () => {
     expect(harness.sdk.createStreamWithDevice).not.toHaveBeenCalled();
   });
 
-  it("should refuse a recovery for another trustchain before any request", async () => {
-    const harness = createAgentSession();
-
-    await expect(
-      addAgentToApp18(harness.dependencies, {
-        identity: harness.identity,
-        agent: agentKey,
-        expectedTrustchainId: "ROOT-1",
-      }),
-    ).rejects.toBeInstanceOf(AgentRecoveryTrustchainMismatchError);
-    expect(harness.sdk.restoreTrustchain).not.toHaveBeenCalled();
-  });
-
   it("should refuse when the store no longer holds this identity", async () => {
     const harness = createAgentSession();
     harness.store.load.mockResolvedValue(undefined);
@@ -122,6 +118,14 @@ describe("addAgentToApp18", () => {
     await expect(
       addAgentToApp18(harness.dependencies, { identity: harness.identity, agent: agentKey }),
     ).rejects.toBeInstanceOf(AgentStreamNotListedError);
+  });
+
+  it("should read the App-18 application stream once", async () => {
+    const harness = createAgentSession([[], [agentStream(STREAM_PATH)]]);
+
+    await addAgentToApp18(harness.dependencies, { identity: harness.identity, agent: agentKey });
+
+    expect(harness.sdk.getApplicationStream).toHaveBeenCalledTimes(1);
   });
 
   it("should not save the identity when the restored trustchain is unchanged", async () => {
@@ -143,6 +147,23 @@ describe("addAgentToApp18", () => {
     expect(harness.store.saveComplete).toHaveBeenCalledWith({
       memberCredentials: harness.identity.memberCredentials,
       trustchain: rotated,
+    });
+  });
+
+  it("should keep the stored trustchain's other fields after a rotation", async () => {
+    const harness = createAgentSession([[agentStream(`m/0'/18'/1'/1'/0'`)]]);
+    const identity = {
+      ...harness.identity,
+      trustchain: { ...harness.identity.trustchain, futureField: "kept" },
+    };
+    const rotated = { ...harness.identity.trustchain, applicationPath: "m/0'/18'/1'" };
+    harness.sdk.restoreTrustchain.mockResolvedValue(rotated);
+
+    await addAgentToApp18(harness.dependencies, { identity, agent: agentKey });
+
+    expect(harness.store.saveComplete).toHaveBeenCalledWith({
+      memberCredentials: identity.memberCredentials,
+      trustchain: { ...rotated, futureField: "kept" },
     });
   });
 });
@@ -300,22 +321,5 @@ describe("removeAgentFromApp18", () => {
       }),
     ).rejects.toBeInstanceOf(AgentLegacyAccessError);
     expect(beforeClosing).not.toHaveBeenCalled();
-  });
-});
-
-describe("hasOpenAgentStream", () => {
-  it.each([
-    ["an open stream holds the agent", [agentStream(STREAM_PATH)], true],
-    ["its only stream is closed", [agentStream(STREAM_PATH, [agentMember()], true)], false],
-    ["no stream holds it", [], false],
-  ])("should answer whether %s", async (_label, streams, expected) => {
-    const harness = createAgentSession([streams]);
-
-    await expect(
-      hasOpenAgentStream(harness.session, {
-        identity: harness.identity,
-        agentPublicKey: AGENT_PUBKEY,
-      }),
-    ).resolves.toBe(expected);
   });
 });

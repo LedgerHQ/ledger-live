@@ -50,26 +50,51 @@ An agent sends a signed link; the wallet adds it to its own App-18 stream and an
 encrypted relay. With the identity `ready`:
 
 1. `validateAgentLink(search, environment)`: an enrollment (v2) or recovery (v3) link with a relay
-   channel and a compressed agent key, for this environment.
-2. `createAgentEnrollment(dependencies, request)`, then in order:
+   channel, a compressed agent key and a name a Ledger device takes (210 bytes in UTF-8 at most),
+   for this environment.
+2. `createAgentEnrollment(dependencies, request)`, then in order. One enrollment or removal runs
+   per agent and `PossibleCommitStorePort` (one per app). An enrollment holds the agent until
+   `close()`, which the app calls when the user leaves it, and the end of its calls still running
+   (device steps, rejection, delivery, profile): the same open link returns it, and another link
+   of the agent, the same one while the closed enrollment finishes, or a removal of the agent is
+   refused (`AgentEnrollmentInProgressError`), so two never run at once. A closed enrollment
+   starts no device step, sends no device write approved after `close()`, and makes no further
+   rejection, profile call or delivery, also when one was already running
+   (`AgentEnrollmentClosedError`):
    - `connect()` before any device work, so an unreachable agent stops the flow early;
    - `runDeviceSteps(session, { identity, environment, ledgerSync, app16 })` in one Device Intent
      session: the agent's App-18 stream, then, for an enrollment the user shares accounts with, its
      Ledger Sync access. A retry skips the steps already done. Without `ledgerSync`, an enrollment
-     needs `app16` (the agents list's status) to be missing: a completion without access would hide
-     access the agent may hold. An agent the web app left in its shared App-18 stream is refused
-     before a stream is created for it;
+     needs `app16` (the agents list's status) to be missing and no Ledger Sync grant started for
+     the agent on this trustchain, by this request or another, also before a restart: a completion
+     without access would hide access the agent may hold. The Ledger Sync context is checked
+     before any device step. An agent the web app left in its shared App-18 stream is refused,
+     with or without its own stream;
    - `saveProfile({ iconRef })`: creates the BFF profile, or updates it for a recovery (and creates
      it when it was deleted). Its failure never undoes the device steps;
-   - `deliver()`: the completion, with account access or without it. It waits for a Ledger Sync
-     access step that failed and may have committed.
+   - `deliver()`: the completion, with account access or without it. Without it, it waits for a
+     Ledger Sync grant that may have committed, also before a restart, and needs the last `app16`
+     to be missing. Its first call fixes the completion and refuses any device step from then on;
+     a retry resends it only when the agent did not acknowledge it.
 
-   `reject({ app18 })` is refused while device steps run, once a device step may have committed the
-   agent, and, for an enrollment, while the agent's App-18 access is present or unknown. Device
-   steps are refused once a rejection started.
+   `reject({ app18, app16 })` is refused while device steps run, once a device step of any link of
+   the agent may have committed, and while either access is present or unknown, for a recovery too.
+   Device steps are refused once a rejection started; overlapping rejections share one attempt. A
+   recovery for another trustchain is refused before the request is marked. Overlapping deliveries
+   share one. No device step starts, and no write the user approves on the device is sent, within
+   30 seconds of the expiry, the time the completion needs to reach the agent, nor more than
+   `DEVICE_STEP_WINDOW_MS` after the step started (`AgentDeviceStepExpiredError`), whatever expiry
+   the agent signed.
 3. Removal: `removeAgentAccess` checks the App-18 side, takes the Ledger Sync access away, then
    closes the agent's App-18 streams; a stream that holds a member other than the agent and this
-   wallet's is refused before anything changes. The profile is deleted on its own with
+   wallet's is refused before anything changes, and so is a removal while an access the agent may
+   have been given is not listed yet, also next to a listed stream: an App-18 record without a
+   stream, or with one the listing lacks (`AgentAccessPendingError`), or while an enrollment or
+   another removal of the agent runs (`AgentEnrollmentInProgressError`): a removal holds the agent
+   until it forgot the records. A record refuses for `POSSIBLE_COMMIT_RETENTION_MS` after a lost
+   response, and for a step that never settled (the app stopped) at most `DEVICE_STEP_WINDOW_MS`
+   plus `POSSIBLE_COMMIT_RETENTION_MS` after the step started. A completed removal forgets the
+   agent's records on this trustchain. The profile is deleted on its own with
    `AgentProfilePort.delete`.
 
 `agentRestoreOffer` says which access the agent screen can restore, `agentFingerprint` the code the
@@ -81,7 +106,11 @@ What the app provides:
   (`buildEnsureAppReadyInput({ minVersion })`).
 - `relayBaseUrl`: the Trustchain API of the link's environment.
 - `AgentProfilePort` over the BFF profile endpoints, `PossibleCommitStorePort` kept across app
-  restarts, and `App16MembershipPort` over the wallet's Ledger Sync.
+  restarts with one record per device step attempt, under the agent's lowercase key: kept past
+  the step's last allowed write while it may still write, then `POSSIBLE_COMMIT_RETENTION_MS` after
+  it settled, with the agent's stream once an App-18 write is known done, and forgotten only by its
+  own attempt when the device never signed anything, the user refused or the expiry stopped it.
+  `App16MembershipPort` over the wallet's Ledger Sync.
 
 The link validation, the relay, the stream paths, the member name and the fingerprint are a
 temporary copy of `@ledgerhq/agent-intent-sdk` in `src/internals/agentIntentSdk`, until the wallet

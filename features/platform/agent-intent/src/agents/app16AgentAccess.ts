@@ -38,15 +38,7 @@ export async function grantApp16Access(
   session: AgentDeviceSession,
   { ledgerSync, app18, agent }: GrantApp16AccessInput,
 ): Promise<App16AccountAccess> {
-  if (!APP_16_APPLICATION_PATH.test(ledgerSync.applicationPath)) {
-    throw new App16ContextError("The Ledger Sync context is not an App-16 stream");
-  }
-  if (ledgerSync.environment !== app18.environment) {
-    throw new App16ContextError("Ledger Sync and Agent Intent run on different environments");
-  }
-  if (!sameId(ledgerSync.rootId, app18.rootId)) {
-    throw new App16ContextError("Ledger Sync and Agent Intent use different trustchains");
-  }
+  assertLedgerSyncContext(ledgerSync, app18);
   const applicationPath = await session.sdk.addMemberToApplicationWithDevice(
     session.deviceId,
     // Names the application only: the SDK resolves its latest stream and reads no key.
@@ -68,4 +60,19 @@ export async function grantApp16Access(
     trustchainId: ledgerSync.rootId,
     applicationPath,
   };
+}
+
+export function assertLedgerSyncContext(
+  ledgerSync: LedgerSyncContext,
+  app18: GrantApp16AccessInput["app18"],
+): void {
+  if (!APP_16_APPLICATION_PATH.test(ledgerSync.applicationPath)) {
+    throw new App16ContextError("The Ledger Sync context is not an App-16 stream");
+  }
+  if (ledgerSync.environment !== app18.environment) {
+    throw new App16ContextError("Ledger Sync and Agent Intent run on different environments");
+  }
+  if (!sameId(ledgerSync.rootId, app18.rootId)) {
+    throw new App16ContextError("Ledger Sync and Agent Intent use different trustchains");
+  }
 }

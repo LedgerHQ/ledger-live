@@ -59,6 +59,21 @@ export const recoverySearch = (withChannel = true) =>
     }),
   );
 
+export const namedEnrollmentSearch = (name: string) =>
+  agentEnrollmentSearch(
+    createAgentEnrollmentRequest(agentIdentity, { ...requestFields, name, channel }),
+  );
+
+export const namedRecoverySearch = (name: string) =>
+  agentRecoverySearch(
+    createAgentRecoveryRequest(agentIdentity, {
+      ...requestFields,
+      name,
+      previousTrustchainId: "root-1",
+      channel,
+    }),
+  );
+
 const UNCOMPRESSED_SECRET = "3".repeat(64);
 
 /** A link signed with the uncompressed form of the agent key, which no wallet-cli produces. */

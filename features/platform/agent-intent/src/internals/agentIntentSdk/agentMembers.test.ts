@@ -48,22 +48,22 @@ describe("Trustchain member names", () => {
     expect(() => encodeAgentMemberName("\uDC00a")).toThrow("must be well-formed Unicode");
   });
 
-  it("accepts an agent name of 212 UTF-8 bytes, the most an LKRP member name holds", () => {
-    const name = `${"中".repeat(70)}ab`;
+  it("accepts an agent name of 210 UTF-8 bytes, the most a Ledger device takes", () => {
+    const name = "中".repeat(70);
 
-    expect(new TextEncoder().encode(name)).toHaveLength(212);
+    expect(new TextEncoder().encode(name)).toHaveLength(210);
     expect(encodeAgentMemberName(name)).toBe(name);
   });
 
   it.each([
-    ["an agent name over 212 UTF-8 bytes", () => encodeAgentMemberName("中".repeat(71))],
+    ["an agent name over 210 UTF-8 bytes", () => encodeAgentMemberName(`${"中".repeat(70)}a`)],
     // 24 bytes of prefix, then 9 per percent-encoded "中": 213.
     [
-      "a browser name whose encoding exceeds 212 bytes",
+      "a browser name whose encoding exceeds 210 bytes",
       () => encodeBrowserMemberName("中".repeat(21)),
     ],
   ])("rejects %s", (_, encode) => {
-    expect(encode).toThrow("at most 212 bytes in UTF-8");
+    expect(encode).toThrow("at most 210 bytes in UTF-8");
     expect(encode).toThrow(AgentIntentSdkError);
   });
 
