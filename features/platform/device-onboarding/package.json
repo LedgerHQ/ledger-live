@@ -21,6 +21,7 @@
     "coverage": "jest --coverage"
   },
   "dependencies": {
+    "@ledgerhq/dmk-ledger-wallet": "catalog:",
     "semver": "catalog:",
     "xstate": "catalog:"
   },

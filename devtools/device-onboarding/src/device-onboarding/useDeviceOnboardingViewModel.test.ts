@@ -387,23 +387,16 @@ describe("useDeviceOnboardingViewModel", () => {
     );
 
     act(() => pickOverride(result, "firmware", FirmwareOverride.UpToDate));
-    expect(send).toHaveBeenCalledWith({
-      type: "FIRMWARE_UP_TO_DATE",
-      output: expect.objectContaining({
-        firmwareVersion: { os: "override", mcu: "override", bootloader: "override" },
-      }),
-    });
+    expect(send).toHaveBeenCalledWith({ type: "FIRMWARE_UP_TO_DATE" });
 
     act(() => pickOverride(result, "firmware", FirmwareOverride.Outdated));
     expect(send).toHaveBeenLastCalledWith({
       type: "FIRMWARE_UPDATE_AVAILABLE",
-      output: expect.objectContaining({
-        firmwareUpdateContext: {
-          availableUpdate: expect.objectContaining({
-            finalFirmware: expect.objectContaining({ version: "override" }),
-          }),
-        },
-      }),
+      output: {
+        availableUpdate: expect.objectContaining({
+          finalFirmware: expect.objectContaining({ version: "override" }),
+        }),
+      },
     });
   });
 

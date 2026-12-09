@@ -1,4 +1,4 @@
-import { isDeviceDisconnected } from "./errors";
+import { isCatalogueUnreachable, isDeviceDisconnected } from "./errors";
 
 describe("isDeviceDisconnected", () => {
   it.each([
@@ -38,4 +38,26 @@ describe("isDeviceDisconnected", () => {
 
     expect(isDeviceDisconnected(cyclic)).toBe(false);
   });
+});
+
+describe("isCatalogueUnreachable", () => {
+  it("should match a fetch error", () => {
+    expect(isCatalogueUnreachable({ _tag: "FetchError" })).toBe(true);
+  });
+
+  it("should match a fetch error the OS update path wraps", () => {
+    expect(
+      isCatalogueUnreachable({
+        _tag: "ResolveOsUpdatePathError",
+        originalError: { _tag: "FetchError" },
+      }),
+    ).toBe(true);
+  });
+
+  it.each([new Error("boom"), undefined, { _tag: "ResolveOsUpdatePathError" }])(
+    "should ignore %p",
+    error => {
+      expect(isCatalogueUnreachable(error)).toBe(false);
+    },
+  );
 });
