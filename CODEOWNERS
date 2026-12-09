@@ -794,6 +794,7 @@ apps/ledger-live-desktop/src/datadog/                 @ledgerhq/platform
 features/platform/observability-redaction/            @ledgerhq/platform
 features/platform/settings-privacy/                        @ledgerhq/wallet-xp
 features/platform/settings-theme/                          @ledgerhq/wallet-xp
+features/platform/settings-language/                       @ledgerhq/wallet-xp
 /features/platform/account-data/                         @ledgerhq/platform
 /features/platform/account-discovery/                    @ledgerhq/platform
 /features/platform/app-update/                           @ledgerhq/platform
