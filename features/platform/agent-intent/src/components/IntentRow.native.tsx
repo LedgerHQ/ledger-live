@@ -11,16 +11,15 @@ import {
   CardLeading,
   CardTrailing,
   DotIcon,
-  Tag,
   Text,
 } from "@ledgerhq/lumen-ui-rnative";
 import { ArrowUp } from "@ledgerhq/lumen-ui-rnative/symbols";
 import type { AgentIntentRecordStatus } from "@domain/entity-agent-intent";
 import { useTranslation } from "@shared/i18n";
 import type { AgentAvatar as AgentAvatarValue } from "../display/agentAvatar";
-import { intentStatusAppearance, isKnownIntentStatus } from "../display/intentStatus";
 import { displayAmount, type AssetAmount, type IntentSummary } from "../display/intentSummary";
 import { AgentAvatar } from "./AgentAvatar";
+import { IntentStatusTag } from "./IntentStatusTag";
 
 const MARK_SIZE = 48;
 const SWAP_ICON_SIZE = 32;
@@ -46,11 +45,7 @@ function StatusRow({ status }: Readonly<{ status: AgentIntentRecordStatus }>) {
       <Text typography="body3" lx={{ color: "muted" }}>
         {t("agentIntent.intent.state")}
       </Text>
-      <Tag
-        size="sm"
-        appearance={intentStatusAppearance(status)}
-        label={isKnownIntentStatus(status) ? t(`agentIntent.status.${status}`) : status}
-      />
+      <IntentStatusTag status={status} />
     </Box>
   );
 }

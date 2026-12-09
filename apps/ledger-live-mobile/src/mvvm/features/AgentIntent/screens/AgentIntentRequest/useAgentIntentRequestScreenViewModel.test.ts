@@ -1,3 +1,4 @@
+import { Linking } from "react-native";
 import { useGetAgentIntentQuery, useRejectAgentIntentMutation } from "@domain/api-agent-intent";
 import type { AgentIntentRecord } from "@domain/entity-agent-intent";
 import type { AgentIntentSignIntentResult } from "@features/platform-intent-agent-intent-sign";
@@ -182,6 +183,15 @@ describe("useAgentIntentRequestScreenViewModel", () => {
     await act(async () => result.current.request.onReject());
 
     expect(rejectIntent).not.toHaveBeenCalled();
+  });
+
+  it("should open a link of the request in the browser", () => {
+    const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+    const { result } = renderViewModel(acceptedSend);
+
+    act(() => result.current.request.onOpenUrl("https://etherscan.io/tx/0xabc"));
+
+    expect(openURL).toHaveBeenCalledWith("https://etherscan.io/tx/0xabc");
   });
 
   it("should track the review click, then the approval page once the drawer opens", () => {
