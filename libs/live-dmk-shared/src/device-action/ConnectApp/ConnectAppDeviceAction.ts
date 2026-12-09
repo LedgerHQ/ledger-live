@@ -1,5 +1,5 @@
 import { Left, Right } from "purify-ts";
-import { assign, setup, fromPromise, and } from "xstate";
+import { assign, setup, fromPromise, and, or } from "xstate";
 import { gte } from "semver";
 
 import type {
@@ -71,9 +71,7 @@ export class ConnectAppDeviceAction extends XStateDeviceAction<
 
     const unlockTimeout = this.input.unlockTimeout ?? 0;
     const allowNonOnboardedDevice = this.input.allowNonOnboardedDevice ?? true;
-    const forceMetadataUpdate = Boolean(
-      this.input.requireSecureConnection || this.input.application.name === "BOLOS",
-    );
+    const requireSecureConnection = Boolean(this.input.requireSecureConnection);
 
     const getStatusMachine = new GetDeviceStatusDeviceAction({
       input: {
@@ -86,7 +84,7 @@ export class ConnectAppDeviceAction extends XStateDeviceAction<
       input: {
         unlockTimeout,
         useSecureChannel: true,
-        forceUpdate: forceMetadataUpdate,
+        forceUpdate: requireSecureConnection,
       },
     }).makeStateMachine(internalApi);
 
@@ -285,11 +283,7 @@ export class ConnectAppDeviceAction extends XStateDeviceAction<
               target: "Error",
             },
             {
-              guard: "shouldCheckDependencies",
-              target: "GetDeviceMetadata",
-            },
-            {
-              guard: "requireSecureConnection",
+              guard: or(["shouldCheckDependencies", "requireSecureConnection"]),
               target: "GetDeviceMetadata",
             },
             {
@@ -377,10 +371,7 @@ export class ConnectAppDeviceAction extends XStateDeviceAction<
             input: _ => ({
               unlockTimeout: _.context.input.unlockTimeout,
               useSecureChannel: true,
-              forceUpdate: Boolean(
-                _.context.input.requireSecureConnection ||
-                _.context.input.application.name === "BOLOS",
-              ),
+              forceUpdate: requireSecureConnection,
             }),
             onSnapshot: {
               actions: assign({

@@ -770,19 +770,25 @@ describe("OpenAppWithDependenciesDeviceAction", () => {
       );
     });
 
-    it("GIVEN BOLOS without requireSecureConnection WHEN device is in another app THEN forces metadata refresh to navigate back to dashboard", async () => {
+    it("GIVEN a non-BOLOS app with requireSecureConnection and requiredDerivation WHEN app is already opened THEN refreshes metadata, reopens app, and runs derivation", async () => {
       const metadataInputSpy = jest.fn();
-      setupGetDeviceStatusSequenceMock([DEVICE_STATUS_ETHEREUM, DEVICE_STATUS_BOLOS]);
+      const statusInputSpy = jest.fn();
+      const requiredDerivation = jest.fn().mockResolvedValue("eth-address");
+      setupGetDeviceStatusMock(DEVICE_STATUS_ETHEREUM, false, statusInputSpy);
       setupGetDeviceMetadataMock(DEVICE_METADATA, false, {
+        requiredUserInteraction: UserInteractionRequired.AllowSecureConnection,
         onInput: metadataInputSpy,
       });
+      setupOpenAppWithDependenciesMock(OPEN_APP_RESULT, OPEN_APP_INTERMEDIATE_VALUE);
 
       const deviceAction = new ConnectAppDeviceAction({
         input: {
-          application: { name: "BOLOS" },
+          application: { name: "Ethereum" },
           dependencies: [],
           requireLatestFirmware: false,
           allowMissingApplication: false,
+          requireSecureConnection: true,
+          requiredDerivation,
         },
       });
 
@@ -794,16 +800,15 @@ describe("OpenAppWithDependenciesDeviceAction", () => {
       expect(metadataInputSpy).toHaveBeenCalledWith(
         expect.objectContaining({ useSecureChannel: true, forceUpdate: true }),
       );
+      expect(requiredDerivation).toHaveBeenCalledTimes(1);
+      expect(statusInputSpy).toHaveBeenCalledTimes(2);
       expect(finalState).toEqual({
         status: DeviceActionStatus.Completed,
         output: {
           deviceMetadata: DEVICE_METADATA,
-          installResult: undefined,
-          derivation: undefined,
-          currentApp: {
-            name: DEVICE_STATUS_BOLOS.currentApp,
-            version: DEVICE_STATUS_BOLOS.currentAppVersion,
-          },
+          installResult: INSTALL_RESULT,
+          derivation: "eth-address",
+          currentApp: CURRENT_APP,
         },
       });
     });
