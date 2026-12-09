@@ -1,6 +1,7 @@
 import { Linking } from "react-native";
 import { useGetAgentIntentQuery, useRejectAgentIntentMutation } from "@domain/api-agent-intent";
 import type { AgentIntentRecord } from "@domain/entity-agent-intent";
+import { SwapBlockedError, type SwapQuote } from "@features/platform-agent-intent/swap";
 import type {
   AgentIntentBroadcastOutcome,
   AgentIntentSignIntentResult,
@@ -11,7 +12,11 @@ import { UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
 import type { Account } from "@ledgerhq/types-live";
 import { act, renderHook } from "@tests/test-renderer";
 import { agentIntents } from "~/mocks/agentIntent/data";
-import { useAgentIntentEstimatedFee } from "./useAgentIntentEstimatedFee";
+import {
+  useAgentIntentEstimatedFee,
+  useAgentIntentEstimatedSwapFee,
+} from "./useAgentIntentEstimatedFee";
+import { useAgentIntentLiveSwapQuote, type LiveSwapQuote } from "./useAgentIntentLiveSwapQuote";
 import { useAgentIntentRequestScreenViewModel } from "./useAgentIntentRequestScreenViewModel";
 import {
   useAgentIntentSigningTarget,
@@ -31,7 +36,11 @@ jest.mock("@domain/api-agent-intent", () => ({
 }));
 jest.mock("@shared/analytics", () => ({ track: jest.fn(), trackPage: jest.fn() }));
 jest.mock("./useAgentIntentSigningTarget", () => ({ useAgentIntentSigningTarget: jest.fn() }));
-jest.mock("./useAgentIntentEstimatedFee", () => ({ useAgentIntentEstimatedFee: jest.fn() }));
+jest.mock("./useAgentIntentEstimatedFee", () => ({
+  useAgentIntentEstimatedFee: jest.fn(),
+  useAgentIntentEstimatedSwapFee: jest.fn(),
+}));
+jest.mock("./useAgentIntentLiveSwapQuote", () => ({ useAgentIntentLiveSwapQuote: jest.fn() }));
 
 const [sendSol, swapEthUsdc, sendEth, acceptedSend] = agentIntents;
 const TARGET: AgentIntentSigningTarget = {
@@ -45,7 +54,28 @@ const SUBMITTED: AgentIntentSignIntentResult = {
   outcome: "success",
 };
 
+const LIVE_QUOTE: SwapQuote = {
+  provider: "oneinch",
+  providerType: "DEX",
+  type: "float",
+  fromAmount: "0.5",
+  toAmount: "1630.2",
+  gasLimit: "180000",
+  approvalRequired: false,
+};
+
 const rejectIntent = jest.fn();
+const refreshLiveQuote = jest.fn();
+
+function watchLiveQuote(liveQuote: LiveSwapQuote | undefined, isFetching = false) {
+  jest
+    .mocked(useAgentIntentLiveSwapQuote)
+    .mockReturnValue({ liveQuote, isFetching, refresh: refreshLiveQuote });
+}
+
+function failSwapReview(error: SwapBlockedError): AgentIntentSignIntentResult {
+  return { type: "failed", error, stage: "craft" };
+}
 
 function renderViewModel(record: AgentIntentRecord) {
   mockIntentId = record.id;
@@ -62,6 +92,9 @@ function rejectWith(outcome: Promise<void>) {
 beforeEach(() => {
   jest.mocked(useAgentIntentSigningTarget).mockReturnValue(TARGET);
   jest.mocked(useAgentIntentEstimatedFee).mockReturnValue("21000000000000");
+  jest.mocked(useAgentIntentEstimatedSwapFee).mockReturnValue("54000000000000");
+  watchLiveQuote(undefined);
+  refreshLiveQuote.mockClear();
   jest
     .mocked(useRejectAgentIntentMutation)
     .mockReturnValue([rejectIntent] as unknown as ReturnType<typeof useRejectAgentIntentMutation>);
@@ -362,5 +395,116 @@ describe("useAgentIntentRequestScreenViewModel", () => {
     await act(async () => result.current.request.onReject());
 
     expect(track).not.toHaveBeenCalled();
+  });
+
+  describe("swap quote", () => {
+    it("should watch the live quote of a pending swap from its account", () => {
+      renderViewModel(swapEthUsdc);
+
+      expect(useAgentIntentLiveSwapQuote).toHaveBeenLastCalledWith(
+        swapEthUsdc.intent,
+        TARGET.account,
+      );
+    });
+
+    it("should not watch a live quote for a send", () => {
+      renderViewModel(sendEth);
+
+      expect(useAgentIntentLiveSwapQuote).toHaveBeenLastCalledWith(undefined, TARGET.account);
+    });
+
+    it("should give the request the fee of the live quote's doubled DEX gas limit", () => {
+      watchLiveQuote({ status: "answered", quote: LIVE_QUOTE, blockReason: undefined });
+      const { result } = renderViewModel(swapEthUsdc);
+
+      expect(useAgentIntentEstimatedSwapFee).toHaveBeenLastCalledWith(
+        TARGET.account,
+        swapEthUsdc.intent.type === "swap" ? swapEthUsdc.intent.sender : undefined,
+        360_000,
+      );
+      expect(result.current.request.estimatedFeeInBaseUnits).toBe("54000000000000");
+    });
+
+    it("should not estimate a swap fee before the live quote answers", () => {
+      watchLiveQuote({ status: "pending" });
+      renderViewModel(swapEthUsdc);
+
+      expect(useAgentIntentEstimatedSwapFee).toHaveBeenLastCalledWith(
+        TARGET.account,
+        expect.any(String),
+        undefined,
+      );
+    });
+
+    it("should hand the live quote to the request with its retry", () => {
+      watchLiveQuote({ status: "answered", quote: LIVE_QUOTE, blockReason: undefined }, true);
+      const { result } = renderViewModel(swapEthUsdc);
+
+      expect(result.current.request.liveSwapQuote).toEqual({
+        status: "answered",
+        toAmount: "1630.2",
+        blockReason: undefined,
+        attemptBlockReason: undefined,
+        isRetrying: true,
+        onRetry: refreshLiveQuote,
+      });
+    });
+
+    it("should hand a failed live quote with its block reason", () => {
+      watchLiveQuote({ status: "failed", blockReason: "no_route" });
+      const { result } = renderViewModel(swapEthUsdc);
+
+      expect(result.current.request.liveSwapQuote).toMatchObject({
+        status: "failed",
+        toAmount: undefined,
+        blockReason: "no_route",
+      });
+    });
+
+    it("should show why a review was blocked until the next review starts", () => {
+      watchLiveQuote({ status: "answered", quote: LIVE_QUOTE, blockReason: undefined });
+      const { result } = renderViewModel(swapEthUsdc);
+
+      act(() => result.current.request.onReview());
+      act(() =>
+        result.current.onSignFinish(failSwapReview(new SwapBlockedError("value_mismatch"))),
+      );
+
+      expect(result.current.request.liveSwapQuote?.attemptBlockReason).toBe("value_mismatch");
+      expect(refreshLiveQuote).not.toHaveBeenCalled();
+
+      act(() => result.current.request.onReview());
+
+      expect(result.current.request.liveSwapQuote?.attemptBlockReason).toBeUndefined();
+    });
+
+    it("should refresh the live quote when the review hit a block the quote decides", () => {
+      watchLiveQuote({ status: "answered", quote: LIVE_QUOTE, blockReason: undefined });
+      const { result } = renderViewModel(swapEthUsdc);
+
+      act(() => result.current.request.onReview());
+      act(() =>
+        result.current.onSignFinish(failSwapReview(new SwapBlockedError("approval_required"))),
+      );
+
+      expect(refreshLiveQuote).toHaveBeenCalledTimes(1);
+    });
+
+    it("should refresh the live quote instead of blaming the review when its quote request failed", () => {
+      watchLiveQuote({ status: "answered", quote: LIVE_QUOTE, blockReason: undefined });
+      const { result } = renderViewModel(swapEthUsdc);
+
+      act(() => result.current.request.onReview());
+      act(() =>
+        result.current.onSignFinish(
+          failSwapReview(
+            new SwapBlockedError("quote_unavailable", undefined, { fromQuoteRequest: true }),
+          ),
+        ),
+      );
+
+      expect(result.current.request.liveSwapQuote?.attemptBlockReason).toBeUndefined();
+      expect(refreshLiveQuote).toHaveBeenCalledTimes(1);
+    });
   });
 });

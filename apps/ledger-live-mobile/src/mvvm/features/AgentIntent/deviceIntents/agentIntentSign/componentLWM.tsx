@@ -3,7 +3,11 @@ import { dmkToLedgerDeviceIdMap } from "@ledgerhq/live-dmk-shared";
 import { Box, Spinner, Text } from "@ledgerhq/lumen-ui-rnative";
 import { ExternalLink } from "@ledgerhq/lumen-ui-rnative/symbols";
 import type { AgentIntentId } from "@domain/entity-agent-intent";
-import type { AgentIntentSignIntentJobState } from "@features/platform-intent-agent-intent-sign";
+import type {
+  AgentIntentBroadcastOutcome,
+  AgentIntentSignIntentJobState,
+} from "@features/platform-intent-agent-intent-sign";
+import { swapBlockReasonOf } from "@features/platform-agent-intent/swap";
 import { InfoState } from "@shared/ui-info-state";
 import { ContinueOnDevice } from "LLM/components/DeviceIntentExecutor";
 import { Trans } from "~/context/Locale";
@@ -79,17 +83,29 @@ export function AgentIntentSignIntentComponentLWM({ jobState, extraProps, onClos
           testID="agent-intent-sign-refused"
         />
       );
-    case "error":
+    case "error": {
+      const swapBlockReason = swapBlockReasonOf(jobState.error);
       return (
         <InfoState
           preset="error"
           size="hug"
-          title={<TranslatedError error={jobState.error} field="title" />}
-          description={<TranslatedError error={jobState.error} field="description" />}
+          title={
+            swapBlockReason ? (
+              <Trans i18nKey={`agentIntent.swap.block.${swapBlockReason}`} />
+            ) : (
+              <TranslatedError error={jobState.error} field="title" />
+            )
+          }
+          description={
+            swapBlockReason ? undefined : (
+              <TranslatedError error={jobState.error} field="description" />
+            )
+          }
           primaryCta={{ label: <Trans i18nKey="common.close" />, onPress: onClose }}
           testID="agent-intent-sign-error"
         />
       );
+    }
     default:
       return assertNever(jobState);
   }
