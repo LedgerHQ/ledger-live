@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import type { HostNode } from "./render.tsx";
 import { normalizeStyle, type FlatStyle } from "./normalize.ts";
@@ -27,7 +28,7 @@ function differencesOf(
 ): readonly StyleDifference[] {
   const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].sort();
   return keys
-    .filter(key => before[key] !== after[key])
+    .filter(key => !isDeepStrictEqual(before[key], after[key]))
     .map(key => ({ kind: "style", node, key, before: before[key], after: after[key] }));
 }
 
