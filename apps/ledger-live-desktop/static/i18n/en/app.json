@@ -8843,7 +8843,16 @@
       "description": "Your device couldn't complete the signature. Please retry. If the problem persists, contact Ledger Support."
     },
     "CeloAppPleaseEnableContractData": {
-      "title": "Please enable Contract data in the Celo app Settings"
+      "title": "The Celo app can't clear-sign this transaction",
+      "description": "Signing it requires Blind signing in the Celo app's settings."
+    },
+    "CeloAppTransactionSigningFailed": {
+      "title": "The Celo app couldn't sign this transaction",
+      "description": "Your device couldn't complete the signature. Please retry. If the problem persists, contact Ledger Support."
+    },
+    "CeloAppFeeCurrencyNotRecognized": {
+      "title": "The Celo app doesn't recognize this fee token",
+      "description": "Your device couldn't get this token's details to sign with it. Retry, or pay the fees in CELO instead."
     },
     "InvalidXRPTag": {
       "title": "Invalid XRP Destination tag"
