@@ -324,6 +324,7 @@ describe("Debug hub with newSettings on", () => {
     ["startTour", "Product and release tours", "Q2 Tour"],
     ["lottie", "Lotties", "Showing 'enterPinCode'"],
     ["deviceIntentExecutor", "Device Intent Executor", "Orchestration mode"],
+    ["connectNewDevice", "Connect new device", "Mount ConnectNewDevice"],
     ["infoState", "Info state playground", "Open tone cycle preview"],
     ["deviceActionContent", "Device action content playground", "Device tag: On"],
     ["largeScreenUpsell", "Large-screen upsell", "Will it show?"],
