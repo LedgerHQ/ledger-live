@@ -5,5 +5,6 @@ import { ScreenName } from "~/const";
 export type AgentIntentNavigatorParamList = {
   [ScreenName.AgentIntent]: { source?: AgentIntentSource };
   [ScreenName.AgentIntentAgent]: { agentPubkey: AgentPubkey; name?: string };
+  [ScreenName.AgentIntentAgentHistory]: { agentPubkey: AgentPubkey };
   [ScreenName.AgentIntentRequest]: { intentId: AgentIntentId };
 };

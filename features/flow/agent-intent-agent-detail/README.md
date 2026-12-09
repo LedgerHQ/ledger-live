@@ -3,7 +3,7 @@
 > [!CAUTION]
 > **Status: UNSTABLE**. New package, in active development.
 
-The Agent Intent agent detail of Ledger Wallet Mobile: the agent's profile, its intent counts from the BFF and its pending proposals.
+The Agent Intent agent detail of Ledger Wallet Mobile: the agent's profile, its intent counts from the BFF, its pending proposals and the history of its resolved requests.
 
 ```tsx
 <AgentDetail
@@ -13,4 +13,8 @@ The Agent Intent agent detail of Ledger Wallet Mobile: the agent's profile, its 
   onViewHistory={openHistory}
   trackUsdRates={trackUsdRates}
 />
+```
+
+```tsx
+<AgentHistory agentPubkey={agentPubkey} onOpenIntent={openIntent} trackUsdRates={trackUsdRates} />
 ```

@@ -2,7 +2,7 @@
   "name": "@features/flow-agent-intent-agent-detail",
   "version": "0.1.0",
   "private": true,
-  "description": "Agent Intent agent detail: profile, intent counts and pending proposals",
+  "description": "Agent Intent agent detail: profile, intent counts, pending proposals and resolved requests",
   "main": "src/index.ts",
   "types": "src/index.ts",
   "exports": {
