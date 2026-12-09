@@ -1,4 +1,6 @@
 import React from "react";
+import { Text } from "react-native";
+import { track } from "@shared/analytics";
 import type { CurrencyResult } from "@features/platform-currencies";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import {
@@ -31,6 +33,11 @@ const mockIsCurrencyAvailable = jest.fn().mockReturnValue(false);
 const mockIsAcceptedCurrency = jest.fn().mockReturnValue(false);
 const mockUseCurrencyById = jest.fn<CurrencyResult, [string]>();
 type TokenCurrency = Extract<NonNullable<CurrencyResult["currency"]>, { type: "TokenCurrency" }>;
+
+jest.mock("@shared/analytics", () => ({
+  ...jest.requireActual("@shared/analytics"),
+  track: jest.fn(),
+}));
 
 jest.mock("@ledgerhq/live-common/platform/providers/RampCatalogProvider/useRampCatalog", () => ({
   useRampCatalog: () => ({ isCurrencyAvailable: mockIsCurrencyAvailable }),
@@ -81,6 +88,10 @@ type NavigatorParams = {
   marketState?: { id: string; ledgerIds?: string[] };
 };
 
+function BorrowRouteProbe({ route }: { route: { params?: object } }) {
+  return <Text testID="borrow-route-params">{JSON.stringify(route.params ?? {})}</Text>;
+}
+
 function AssetDetailTestNavigator({
   params = { currencyId: "bitcoin" },
 }: {
@@ -99,6 +110,7 @@ function AssetDetailTestNavigator({
           options={{ headerShown: false }}
         />
         <Stack.Screen name={ScreenName.MarketList} component={MarketScreen} />
+        <Stack.Screen name={NavigatorName.Borrow} component={BorrowRouteProbe} />
       </Stack.Navigator>
     </NotificationsPromptProvider>
   );
@@ -432,6 +444,114 @@ describe("AssetDetail screen layout", () => {
         expect(screen.queryByTestId(ASSET_DETAIL_TEST_IDS.hiddenAssetBanner)).toBeNull(),
       );
       expect(store.getState().settingsAssetManagement.blacklistedTokenIds).not.toContain("bitcoin");
+    });
+  });
+
+  describe("borrow CTA", () => {
+    const BORROW_CTA = "asset-detail-borrow-cta";
+    const USDC = "ethereum/erc20/usd__coin";
+    const withBorrow = (
+      markets: Record<string, string[]>,
+      { borrowMarketsEnabled = true, balance = 100_000_000 } = {},
+    ) => ({
+      overrideInitialState: withFlagOverrides(
+        {
+          ptxBorrowLiveApp: { enabled: true, params: { manifest_id: "borrow" } },
+          borrowMarkets: { enabled: borrowMarketsEnabled, params: { markets } },
+        },
+        withAccounts([{ seed: "bitcoin-borrow", currencyId: "bitcoin", balance }])
+          .overrideInitialState,
+      ),
+    });
+
+    it("shows the collateral CTA when the funded asset is a borrow collateral", async () => {
+      render(<AssetDetailTestNavigator />, withBorrow({ [USDC]: ["bitcoin"] }));
+
+      const cta = await screen.findByTestId(BORROW_CTA);
+      expect(within(cta).getByText("Crypto Loan")).toBeVisible();
+      expect(within(cta).getByText("Borrow stablecoins")).toBeVisible();
+      expect(within(cta).getByText("Borrow at competitive rates")).toBeVisible();
+      expect(within(cta).getByText("Explore")).toBeVisible();
+      expect(within(cta).getAllByRole("button")).toHaveLength(1);
+    });
+
+    it("shows the loan CTA titled with the ticker when the funded asset is a borrowable stablecoin", async () => {
+      render(
+        <AssetDetailTestNavigator />,
+        withBorrow({ bitcoin: ["ethereum/erc20/wrapped_bitcoin"] }),
+      );
+
+      const cta = await screen.findByTestId(BORROW_CTA);
+      expect(within(cta).getByText("Borrow BTC")).toBeVisible();
+    });
+
+    it("hides the CTA when the asset balance is zero", async () => {
+      render(<AssetDetailTestNavigator />, withBorrow({ [USDC]: ["bitcoin"] }, { balance: 0 }));
+
+      await waitFor(() =>
+        expect(screen.getByTestId(ASSET_DETAIL_TEST_IDS.balanceDetails)).toBeVisible(),
+      );
+      expect(screen.queryByTestId(BORROW_CTA)).toBeNull();
+    });
+
+    it("hides the CTA when the asset is not in the borrow markets", async () => {
+      render(
+        <AssetDetailTestNavigator />,
+        withBorrow({ [USDC]: ["ethereum/erc20/wrapped_bitcoin"] }),
+      );
+
+      await waitFor(() =>
+        expect(screen.getByTestId(ASSET_DETAIL_TEST_IDS.balanceDetails)).toBeVisible(),
+      );
+      expect(screen.queryByTestId(BORROW_CTA)).toBeNull();
+    });
+
+    it("hides the CTA when the borrowMarkets flag is disabled", async () => {
+      render(
+        <AssetDetailTestNavigator />,
+        withBorrow({ [USDC]: ["bitcoin"] }, { borrowMarketsEnabled: false }),
+      );
+
+      await waitFor(() =>
+        expect(screen.getByTestId(ASSET_DETAIL_TEST_IDS.balanceDetails)).toBeVisible(),
+      );
+      expect(screen.queryByTestId(BORROW_CTA)).toBeNull();
+    });
+
+    it("tracks the impression and opens the Borrow deposit flow on Explore", async () => {
+      const { user } = render(<AssetDetailTestNavigator />, withBorrow({ [USDC]: ["bitcoin"] }));
+
+      const cta = await screen.findByTestId(BORROW_CTA);
+      const borrowTracking = {
+        flow: "borrow",
+        page: "Asset Detail",
+        currency: "bitcoin",
+        role: "collateral",
+      };
+      expect(track).toHaveBeenCalledWith(
+        "banner_impression",
+        { banner: "borrow_asset_cta", ...borrowTracking },
+        { mandatory: undefined },
+      );
+
+      await user.press(within(cta).getByRole("button"));
+
+      expect(track).toHaveBeenCalledWith("button_clicked", {
+        button: "borrow_asset_cta",
+        ...borrowTracking,
+      });
+      const routeParams = JSON.parse(
+        String((await screen.findByTestId("borrow-route-params")).props.children),
+      );
+      expect(routeParams).toEqual({
+        screen: ScreenName.Borrow,
+        params: {
+          source: "asset_page",
+          intent: "deposit",
+          collateralCurrencyId: "bitcoin",
+          openId: expect.any(String),
+        },
+      });
     });
   });
 

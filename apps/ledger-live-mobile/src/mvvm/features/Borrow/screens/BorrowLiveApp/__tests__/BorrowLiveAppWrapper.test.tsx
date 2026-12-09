@@ -44,6 +44,7 @@ jest.mock("LLM/features/Borrow/handlers/borrowDialogHandlers", () => ({
 
 jest.mock("LLM/features/Borrow/handlers/borrowErrorBottomSheetStore", () => ({
   createOpenBorrowErrorBottomSheetHandler: jest.fn(),
+  resolveBorrowErrorBottomSheet: jest.fn(),
 }));
 
 const capturedCustomHandlers: { current: WalletAPICustomHandlers | undefined } = {
