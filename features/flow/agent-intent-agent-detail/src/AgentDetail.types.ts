@@ -1,4 +1,8 @@
-import type { AgentIntentId, AgentPubkey } from "@domain/entity-agent-intent";
+import type {
+  AgentIntentId,
+  AgentIntentRecordStatus,
+  AgentPubkey,
+} from "@domain/entity-agent-intent";
 import type { AgentAvatar, IntentSummary, TrackUsdRates } from "@features/platform-agent-intent";
 
 export type AgentDetailProps = Readonly<{
@@ -11,6 +15,7 @@ export type AgentDetailProps = Readonly<{
 
 export type ProposalData = Readonly<{
   id: AgentIntentId;
+  status: AgentIntentRecordStatus;
   summary: Exclude<IntentSummary, { kind: "unknown" }>;
   usdValue?: string;
 }>;
@@ -44,4 +49,23 @@ export type AgentDetailViewProps =
       moreProposals: MoreProposals | undefined;
       onOpenIntent: (intentId: AgentIntentId) => void;
       onViewHistory?: () => void;
+    }>;
+
+export type AgentHistoryProps = Readonly<{
+  agentPubkey: AgentPubkey;
+  onOpenIntent: (intentId: AgentIntentId) => void;
+  trackUsdRates: TrackUsdRates;
+}>;
+
+export type AgentHistoryViewProps =
+  | Readonly<{ status: "loading" }>
+  | Readonly<{ status: "error"; onRetry: () => void }>
+  | Readonly<{
+      status: "ready";
+      name: string;
+      avatar: AgentAvatar | undefined;
+      intents: readonly ProposalData[];
+      unavailableIntentCount: number;
+      moreIntents: MoreProposals | undefined;
+      onOpenIntent: (intentId: AgentIntentId) => void;
     }>;

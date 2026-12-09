@@ -9,7 +9,8 @@ import {
   IntentRow,
   LoadingState,
 } from "@features/platform-agent-intent/native";
-import type { AgentDetailViewProps, MoreProposals } from "./AgentDetail.types";
+import type { AgentDetailViewProps } from "./AgentDetail.types";
+import { MoreProposalsFooter } from "./MoreProposalsFooter";
 
 type ReadyProps = Extract<AgentDetailViewProps, { status: "ready" }>;
 
@@ -49,27 +50,6 @@ function ApprovalRate({ stats }: Readonly<{ stats: ReadyProps["stats"] }>) {
         />
       </Box>
     </Box>
-  );
-}
-
-function MoreProposalsFooter({ isLoading, hasFailed, onLoad }: MoreProposals) {
-  const { t } = useTranslation();
-  if (hasFailed) {
-    return (
-      <Box lx={{ alignItems: "center", gap: "s8" }} testID="agent-intent-more-proposals-failed">
-        <Text typography="body3" lx={{ color: "error" }}>
-          {t("agentIntent.detail.moreProposalsFailed")}
-        </Text>
-        <Button appearance="gray" size="sm" onPress={onLoad}>
-          {t("agentIntent.error.retry")}
-        </Button>
-      </Box>
-    );
-  }
-  return (
-    <Button appearance="gray" size="md" loading={isLoading} onPress={onLoad}>
-      {t("agentIntent.detail.moreProposals")}
-    </Button>
   );
 }
 
