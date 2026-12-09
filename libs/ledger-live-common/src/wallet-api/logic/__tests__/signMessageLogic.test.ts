@@ -5,6 +5,7 @@ import * as signMessage from "../../../hw/signMessage/index";
 import { setCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
 import {
   createContextContainingAccountId,
+  createFixtureAccount,
   createMessageData,
   createTokenAccount,
 } from "./testHelpers";
@@ -257,18 +258,19 @@ describe("signMessageLogic with a path", () => {
   it.each(["m/44'/60'/0'/0/0", "44'/60'/0'/0/0"])(
     "accepts %s when the non-bitcoin account's own path is stored with m/",
     async path => {
-      const ethereumAccount = context.accounts.find(a => a.id === "js:2:ethereum:0x011:");
-      if (ethereumAccount?.type !== "Account") throw new Error("missing ethereum account");
-      const storedPath = ethereumAccount.freshAddressPath;
-      ethereumAccount.freshAddressPath = "m/44'/60'/0'/0/0";
+      const localContext = {
+        ...context,
+        accounts: [
+          {
+            ...createFixtureAccount("11"),
+            freshAddressPath: "m/44'/60'/0'/0/0",
+          },
+        ],
+      };
       mockedGetAccountIdFromWalletAccountId.mockReturnValueOnce("js:2:ethereum:0x011:");
       mockedPrepareMessageToSign.mockResolvedValueOnce(createMessageData());
 
-      try {
-        await signMessageLogic(context, walletAccountId, messageToSign, uiNavigation, path);
-      } finally {
-        ethereumAccount.freshAddressPath = storedPath;
-      }
+      await signMessageLogic(localContext, walletAccountId, messageToSign, uiNavigation, path);
 
       expect(mockedPrepareMessageToSign).toHaveBeenCalledWith(
         expect.objectContaining({ id: "js:2:ethereum:0x011:" }),
