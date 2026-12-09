@@ -3237,6 +3237,18 @@
       }
     },
     "setup": {
+      "connection": {
+        "reconnecting": {
+          "title": "Reconnecting to your {{productName}}",
+          "description": "Keep your {{productName}} on, unlocked, and connected via USB."
+        },
+        "failed": {
+          "title": "Couldn't connect to {{productName}}",
+          "description": "Make sure your {{productName}} is on, unlocked, and connected via USB, then try again.",
+          "retryCta": "Try again",
+          "helpCta": "Get help"
+        }
+      },
       "title": "Continue on your Ledger device",
       "checks": {
         "title": "Genuine & OS check",
