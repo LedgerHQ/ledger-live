@@ -46,19 +46,26 @@ export function useConnectNewDeviceTracking(
     const previousType = previousTypeRef.current;
     previousTypeRef.current = state.type;
 
+    const trackPromptedOnce = () => {
+      if (isPromptedRef.current) return;
+      isPromptedRef.current = true;
+      trackDevicePrompted({
+        sourceFlow,
+        extraProperties: { ...analyticsProperties, scanningMode: SCANNING_MODE },
+      });
+    };
+
     switch (state.type) {
       case ConnectNewDeviceUIStateTypes.Discovering:
         failureRef.current = null;
         // Until discovery runs, the scanned transports are unknown.
-        if (isPromptedRef.current || state.scanningTransports.length === 0) return;
-        isPromptedRef.current = true;
-        trackDevicePrompted({
-          sourceFlow,
-          extraProperties: { ...analyticsProperties, scanningMode: SCANNING_MODE },
-        });
+        if (state.scanningTransports.length === 0) return;
+        trackPromptedOnce();
         return;
       case ConnectNewDeviceUIStateTypes.Connecting:
         failureRef.current = null;
+        // An auto-connect can reach Connecting in the same render as Discovering.
+        trackPromptedOnce();
         if (previousType === ConnectNewDeviceUIStateTypes.Connecting) return;
         trackDeviceConnecting({
           sourceFlow,
