@@ -49,6 +49,26 @@ describe("compareTrees", () => {
     ]);
   });
 
+  it("treats an identical transform array on both sides as no difference", () => {
+    const before = renderHostNodes(<Box style={{ transform: [{ rotate: "45deg" }] }} />);
+    const after = renderHostNodes(<Box style={{ transform: [{ rotate: "45deg" }] }} />);
+    expect(compareTrees(before, after)).toEqual([]);
+  });
+
+  it("reports a different transform array as one difference", () => {
+    const before = renderHostNodes(<Box style={{ transform: [{ rotate: "45deg" }] }} />);
+    const after = renderHostNodes(<Box style={{ transform: [{ rotate: "90deg" }] }} />);
+    expect(compareTrees(before, after)).toEqual([
+      {
+        kind: "style",
+        node: 0,
+        key: "transform",
+        before: [{ rotate: "45deg" }],
+        after: [{ rotate: "90deg" }],
+      },
+    ]);
+  });
+
   it("keeps a flex of 0 as a difference", () => {
     const before = renderHostNodes(<Flex flex={0} />);
     const after = renderHostNodes(<Box lx={{ flex: 0 }} />);
