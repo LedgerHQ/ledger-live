@@ -26,7 +26,6 @@ import type {
   KeyRingHostPairingOptions,
   KeyRingJoinPairingOptions,
   KeyRingLifecycle,
-  KeyRingMember,
   KeyRingRemoveMemberOptions,
   KeyRingSession,
 } from "../../types";
@@ -76,6 +75,12 @@ export type V1ClientSetup = Readonly<{
   generateMemberKey: () => Promise<KeyRingMemberKeyRecord> | KeyRingMemberKeyRecord;
   deviceBridge: V1DeviceBridge;
   lifecycleHub: LifecycleHub;
+  /**
+   * The v1 members behind the last listing, by id. The v1 SDK needs a member's permissions back
+   * when it removes it: shared by every client of the session, so a `forDeviceSession` client
+   * removes what the app client listed. Kept out of the public type.
+   */
+  listedMembers: Map<string, TrustchainMember>;
   createSdk: (deviceAccess: WithDevice) => TrustchainSDK;
 }>;
 
@@ -84,8 +89,6 @@ class V1KeyRingClient implements KeyRingClient {
   readonly #setup: V1ClientSetup;
   readonly #deviceSession: KeyRingDeviceSession | null;
   readonly #sdk: TrustchainSDK;
-  // The v1 SDK needs a member's permissions back when it removes it: kept out of the public type.
-  readonly #listedMembers = new WeakMap<KeyRingMember, TrustchainMember>();
 
   constructor(setup: V1ClientSetup, deviceSession: KeyRingDeviceSession | null) {
     this.#setup = setup;
@@ -155,11 +158,10 @@ class V1KeyRingClient implements KeyRingClient {
       const tree = stateOf(session).trustchain;
       if (!tree) throw new TrustchainNotFound();
       const listed = await this.#sdk.getMembers(tree, memberKey);
-      return listed.map(member => {
-        const publicMember = KeyRingMemberSchema.parse(member);
-        this.#listedMembers.set(publicMember, member);
-        return publicMember;
-      });
+      const members = listed.map(member => KeyRingMemberSchema.parse(member));
+      this.#setup.listedMembers.clear();
+      for (const member of listed) this.#setup.listedMembers.set(member.id, member);
+      return members;
     });
   }
 
@@ -172,7 +174,7 @@ class V1KeyRingClient implements KeyRingClient {
         this.#deviceId(legacyDeviceId),
         requireTree(session),
         requireMemberKey(session),
-        this.#listedMembers.get(member) ?? { ...member, permissions: Permissions.OWNER },
+        this.#setup.listedMembers.get(member.id) ?? { ...member, permissions: Permissions.OWNER },
         callbacks,
       );
       this.#setup.lifecycleHub.emit({ type: "member-removed", memberId: member.id });
@@ -233,7 +235,13 @@ class V1KeyRingClient implements KeyRingClient {
   openStream(session: KeyRingSession) {
     const tree = stateOf(session).trustchain;
     const memberKey = memberKeyOf(session);
-    return tree && memberKey ? v1Stream(this.#sdk, tree, memberKey) : null;
+    if (!tree || !memberKey) return null;
+    return v1Stream(
+      this.#sdk,
+      tree,
+      { treeId: tree.rootId, streamPath: tree.applicationPath },
+      memberKey,
+    );
   }
 
   invalidateAuth() {

@@ -15,14 +15,15 @@ export function streamRefOf(trustchain: Trustchain): KeyRingStreamRef {
   };
 }
 
-/** A `KeyRingStream` on the v1 SDK, bound to `trustchain` as it is now. */
+/** A `KeyRingStream` on the v1 SDK, bound to `trustchain` as it is now and published as `ref`. */
 export function v1Stream(
   sdk: TrustchainSDK,
   trustchain: Trustchain,
+  ref: KeyRingStreamRef,
   memberCredentials: MemberCredentials,
 ): KeyRingStream {
   return {
-    ref: streamRefOf(trustchain),
+    ref,
     withAuth(job, policy) {
       return withKeyRingErrors(() => sdk.withAuth(trustchain, memberCredentials, job, policy));
     },

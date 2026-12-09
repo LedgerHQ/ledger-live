@@ -51,6 +51,7 @@ function setup(
     generateMemberKey,
     deviceBridge: { withDevice: jest.fn(), createSessionTransport },
     lifecycleHub,
+    listedMembers: new Map(),
     createSdk,
   });
   return {
@@ -163,6 +164,29 @@ describe("createV1Client", () => {
     });
     const [listed] = await client.listMembers(session);
     await client.removeMember(session, { legacyDeviceId: "device", member: listed });
+    expect(removeMember).toHaveBeenCalledWith("device", TREE, MEMBER_KEY, V1_MEMBER, undefined);
+  });
+
+  it("removeMember on a device session client hands the SDK the member the app client listed", async () => {
+    const removeMember = jest.fn(async () => NEW_TREE);
+    const { client, session } = setup({
+      getMembers: jest.fn(async () => [V1_MEMBER]),
+      removeMember,
+    });
+    const [listed] = await client.listMembers(session);
+    const sessionClient = client.forDeviceSession({ dmk: {} as never, sessionId: "session-1" });
+    await sessionClient.removeMember(session, { member: listed });
+    expect(removeMember).toHaveBeenCalledWith("session-1", TREE, MEMBER_KEY, V1_MEMBER, undefined);
+  });
+
+  it("removeMember finds the listed member through a copy of it", async () => {
+    const removeMember = jest.fn(async () => NEW_TREE);
+    const { client, session } = setup({
+      getMembers: jest.fn(async () => [V1_MEMBER]),
+      removeMember,
+    });
+    const [listed] = await client.listMembers(session);
+    await client.removeMember(session, { legacyDeviceId: "device", member: { ...listed } });
     expect(removeMember).toHaveBeenCalledWith("device", TREE, MEMBER_KEY, V1_MEMBER, undefined);
   });
 

@@ -10,13 +10,18 @@ export function v1Lifecycle(lifecycleHub: LifecycleHub): TrustchainLifecycle {
       // Sequential on purpose: handlers run in registration order.
       const afterRotation: Array<(next: KeyRingStream) => Promise<void>> = [];
       for (const handler of lifecycleHub.rotationHandlers()) {
-        afterRotation.push(await handler(v1Stream(sdk, oldTrustchain, memberCredentials)));
+        afterRotation.push(
+          await handler(
+            v1Stream(sdk, oldTrustchain, streamRefOf(oldTrustchain), memberCredentials),
+          ),
+        );
       }
       return async newTrustchain => {
+        const newRef = streamRefOf(newTrustchain);
         for (const after of afterRotation) {
-          await after(v1Stream(sdk, newTrustchain, memberCredentials));
+          await after(v1Stream(sdk, newTrustchain, newRef, memberCredentials));
         }
-        lifecycleHub.emit({ type: "key-rotated", tree: streamRefOf(newTrustchain) });
+        lifecycleHub.emit({ type: "key-rotated", tree: newRef });
       };
     },
   };

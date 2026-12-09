@@ -1,4 +1,3 @@
-import { Permissions } from "@ledgerhq/hw-ledger-key-ring-protocol";
 import { DeviceModelId } from "@ledgerhq/device-management-kit";
 import type { DeviceConnectionResult } from "@features/platform-device-intent";
 import type { KeyRingTreeRecord } from "@domain/entity-key-ring";
@@ -22,7 +21,7 @@ import type {
   LedgerSyncProcessingJobState,
 } from "../jobState";
 import { KeyRingMemberSchema } from "../../schema";
-import type { KeyRingTreeUpdate } from "../../types";
+import type { KeyRingClient, KeyRingMember, KeyRingTreeUpdate } from "../../types";
 import { sessionOf, treeRecordOf } from "../../internals/handles";
 import {
   createDeferred,
@@ -39,11 +38,8 @@ type RemoveMember = TrustchainSDK["removeMember"];
 const MEMBER_CREDENTIALS = mockKeyRingMemberKeyRecord();
 const TRUSTCHAIN = mockKeyRingTreeRecord();
 const ROTATED_TRUSTCHAIN = mockKeyRingTreeRecord({ walletSyncEncryptionKey: "rotated" });
-const MEMBER = KeyRingMemberSchema.parse({
-  id: "member-2",
-  name: "Other instance",
-  permissions: 0,
-});
+const LISTED_MEMBER = { id: "member-2", name: "Other instance", permissions: 0 };
+const MEMBER = KeyRingMemberSchema.parse(LISTED_MEMBER);
 
 const PENDING: LedgerSyncPendingJobState = { type: "pending" };
 const AWAITING: LedgerSyncAwaitingDeviceConfirmationJobState = {
@@ -88,15 +84,20 @@ function reportedTrees(onResult: jest.Mock<void, [KeyRingTreeUpdate]>) {
   return onResult.mock.calls.map(([update]) => treeRecordOf(update));
 }
 
-function createJob(removeMember: RemoveMember) {
+type JobOverrides = Readonly<{ client?: KeyRingClient; member?: KeyRingMember }>;
+
+function createJob(
+  removeMember: RemoveMember,
+  { client = fakeAppClient({ removeMember }), member = MEMBER }: JobOverrides = {},
+) {
   const onResult = jest.fn<void, [KeyRingTreeUpdate]>();
   const job$ = removeMemberIntentJob({
     deviceConnectionResult: CONNECTION,
     deviceExtractedContext: {} as never,
     input: {
       session: sessionOf({ trustchain: TRUSTCHAIN, memberCredentials: MEMBER_CREDENTIALS }),
-      member: MEMBER,
-      client: fakeAppClient({ removeMember }),
+      member,
+      client,
       resultOrder: createLedgerSyncResultOrder(),
     },
     onResult,
@@ -104,22 +105,26 @@ function createJob(removeMember: RemoveMember) {
   return { job$, onResult };
 }
 
-function startJob(removeMember: RemoveMember) {
-  const { job$, onResult } = createJob(removeMember);
+function startJob(removeMember: RemoveMember, overrides?: JobOverrides) {
+  const { job$, onResult } = createJob(removeMember, overrides);
   return { ...recordJob(job$), onResult };
 }
 
 describe("removeMemberIntentJob", () => {
   it("should remove the member on the session and report the rotated key tree", async () => {
     const removeMember = deviceCall(() => Promise.resolve(ROTATED_TRUSTCHAIN));
-    const { ended, onResult } = startJob(removeMember);
+    const client = fakeAppClient({ removeMember, getMembers: async () => [LISTED_MEMBER] });
+    const [member] = await client.listMembers(
+      sessionOf({ trustchain: TRUSTCHAIN, memberCredentials: MEMBER_CREDENTIALS }),
+    );
+    const { ended, onResult } = startJob(removeMember, { client, member });
 
     expect(await ended()).toEqual([PENDING, AWAITING, PROCESSING, COMPLETED]);
     expect(removeMember).toHaveBeenCalledWith(
       "session-1",
       TRUSTCHAIN,
       MEMBER_CREDENTIALS,
-      { ...MEMBER, permissions: Permissions.OWNER },
+      LISTED_MEMBER,
       expect.any(Object),
     );
     expect(reportedTrees(onResult)).toEqual([ROTATED_TRUSTCHAIN]);

@@ -50,6 +50,7 @@ export function fakeAppClient(stubs: Partial<TrustchainSDK>): KeyRingClient {
       },
     },
     lifecycleHub: createLifecycleHub(),
+    listedMembers: new Map(),
     createSdk: () => fakeTrustchainSdk(stubs),
   });
 }
