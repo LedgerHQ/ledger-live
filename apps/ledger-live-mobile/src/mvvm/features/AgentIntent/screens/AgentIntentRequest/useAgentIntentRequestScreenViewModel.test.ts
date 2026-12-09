@@ -11,6 +11,7 @@ import { UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
 import type { Account } from "@ledgerhq/types-live";
 import { act, renderHook } from "@tests/test-renderer";
 import { agentIntents } from "~/mocks/agentIntent/data";
+import { useAgentIntentEstimatedFee } from "./useAgentIntentEstimatedFee";
 import { useAgentIntentRequestScreenViewModel } from "./useAgentIntentRequestScreenViewModel";
 import {
   useAgentIntentSigningTarget,
@@ -30,6 +31,7 @@ jest.mock("@domain/api-agent-intent", () => ({
 }));
 jest.mock("@shared/analytics", () => ({ track: jest.fn(), trackPage: jest.fn() }));
 jest.mock("./useAgentIntentSigningTarget", () => ({ useAgentIntentSigningTarget: jest.fn() }));
+jest.mock("./useAgentIntentEstimatedFee", () => ({ useAgentIntentEstimatedFee: jest.fn() }));
 
 const [sendSol, swapEthUsdc, sendEth, acceptedSend] = agentIntents;
 const TARGET: AgentIntentSigningTarget = {
@@ -59,6 +61,7 @@ function rejectWith(outcome: Promise<void>) {
 
 beforeEach(() => {
   jest.mocked(useAgentIntentSigningTarget).mockReturnValue(TARGET);
+  jest.mocked(useAgentIntentEstimatedFee).mockReturnValue("21000000000000");
   jest
     .mocked(useRejectAgentIntentMutation)
     .mockReturnValue([rejectIntent] as unknown as ReturnType<typeof useRejectAgentIntentMutation>);
@@ -73,6 +76,19 @@ describe("useAgentIntentRequestScreenViewModel", () => {
     renderViewModel(sendEth);
 
     expect(useAgentIntentSigningTarget).toHaveBeenLastCalledWith(sendEth.intent);
+  });
+
+  it("should give the request the fee its account would pay for the send", () => {
+    const { result } = renderViewModel(sendEth);
+
+    expect(useAgentIntentEstimatedFee).toHaveBeenLastCalledWith(TARGET.account, sendEth.intent);
+    expect(result.current.request.estimatedFeeInBaseUnits).toBe("21000000000000");
+  });
+
+  it("should not estimate the fee of a settled send", () => {
+    renderViewModel(acceptedSend);
+
+    expect(useAgentIntentEstimatedFee).toHaveBeenLastCalledWith(undefined, undefined);
   });
 
   it("should open the sign drawer for a pending send intent", () => {

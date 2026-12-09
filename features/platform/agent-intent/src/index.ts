@@ -6,3 +6,4 @@ export * from "./display/intentStatus";
 export * from "./display/intentSummary";
 export * from "./countervalues/usdValue";
 export * from "./countervalues/useUsdValueOf";
+export * from "./countervalues/useBaseUnitsAmountOf";

@@ -27,14 +27,17 @@ import {
   mockSolanaSendOperation,
   mockSwapOperation,
 } from "@domain/entity-agent-intent/schema.mock";
+import { useAccountData } from "@features/platform-account-data";
 import { renderWithProviders } from "@features/platform-agent-intent/testing";
 import { useCurrenciesByIds } from "@features/platform-currencies";
 import { IntentRequest } from "./IntentRequest";
+import type { IntentRequestProps } from "./IntentRequest.types";
 
 jest.mock("@features/platform-currencies", () => ({
   ...jest.requireActual("@features/platform-currencies"),
   useCurrenciesByIds: jest.fn(),
 }));
+jest.mock("@features/platform-account-data", () => ({ useAccountData: jest.fn(() => ({})) }));
 
 const USD = getFiatCurrencyByTicker("USD");
 const ETHEREUM = getCryptoCurrencyById("ethereum");
@@ -86,6 +89,7 @@ const server = listenToAgentIntentApi();
 const emptyWallet = {
   accountEntries: initialAccountsState,
   wallet: { accountNames: new Map() },
+  accountBalances: {},
 };
 const recipientAddress = "0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF";
 const senderAccount = LegacyAccountEntrySchema.parse(mockAccountEntry());
@@ -103,12 +107,28 @@ function walletWith(...accounts: { entry: typeof senderAccount; name: string }[]
       legacyAccountsSynced(accounts.map(({ entry }) => entry)),
     ),
     wallet: { accountNames: new Map(accounts.map(({ entry, name }) => [entry.legacyId, name])) },
+    accountBalances: {},
   };
 }
 
 const walletWithSender = walletWith({ entry: senderAccount, name: "Trading" });
 
-function renderRequest(state: Record<string, unknown> = emptyWallet) {
+function senderBalances(balances: Record<string, string>) {
+  return {
+    [senderAccount.accountUUID]: Object.entries(balances).map(([assetId, balance]) => ({
+      assetId,
+      balance,
+      spendableBalance: balance,
+    })),
+  };
+}
+
+const ethSend = mockAgentIntentRecord({ intent: mockEvmSendOperation() });
+
+function renderRequest(
+  state: Record<string, unknown> = emptyWallet,
+  overrides: Partial<IntentRequestProps> = {},
+) {
   const props = {
     intentId: swap.id,
     onTitleChange: jest.fn(),
@@ -116,6 +136,7 @@ function renderRequest(state: Record<string, unknown> = emptyWallet) {
     onReject: jest.fn(),
     onOpenUrl: jest.fn(),
     trackUsdRates: jest.fn(),
+    ...overrides,
   };
   renderWithProviders(<IntentRequest {...props} />, { state });
   return props;
@@ -277,6 +298,70 @@ describe("IntentRequest (Native)", () => {
     const { trackUsdRates } = renderRequest();
 
     await waitFor(() => expect(trackUsdRates).toHaveBeenCalledWith([ETHEREUM, USDC]));
+  });
+
+  it("should show the balance of the sending account beside its name", async () => {
+    renderRequest({
+      ...walletWithSender,
+      accountBalances: senderBalances({ ethereum: "2500000000000000000", [USDC.id]: "12340000" }),
+      countervalues: usdRates([ETHEREUM, 3000], [USDC, 1]),
+    });
+
+    expect(await screen.findByText("2.5 ETH ($7,500.00)")).toBeVisible();
+    expect(screen.getByText("12.34 USDC ($12.34)")).toBeVisible();
+  });
+
+  it("should show a balance with eight decimals at most", async () => {
+    renderRequest({
+      ...walletWithSender,
+      accountBalances: senderBalances({ ethereum: "1234567899999999999" }),
+    });
+
+    expect(await screen.findByText("1.23456789 ETH")).toBeVisible();
+  });
+
+  it("should keep the balance of the sending account read while the request is pending", async () => {
+    renderRequest(walletWithSender);
+
+    expect(await screen.findAllByText("Trading")).toHaveLength(2);
+    expect(useAccountData).toHaveBeenLastCalledWith("balance", senderAccount.accountUUID);
+  });
+
+  it("should show no balance once the request is resolved", async () => {
+    getIntent.mockImplementation(() => HttpResponse.json({ ...swap, status: "success" }));
+    renderRequest({
+      ...walletWithSender,
+      accountBalances: senderBalances({ ethereum: "2500000000000000000" }),
+    });
+
+    expect(await screen.findByText("Accepted")).toBeVisible();
+    expect(screen.queryByTestId("agent-intent-request-send-balance")).toBeNull();
+    expect(useAccountData).toHaveBeenLastCalledWith("balance", undefined);
+  });
+
+  it("should show the estimated fee of a send in USD", async () => {
+    getIntent.mockImplementation(() => HttpResponse.json(ethSend));
+    renderRequest(
+      { ...emptyWallet, countervalues: usdRates([ETHEREUM, 3000]) },
+      { estimatedFeeInBaseUnits: "21000000000000" },
+    );
+
+    expect(await screen.findByText("Estimated fees: $0.06")).toBeVisible();
+  });
+
+  it("should show the estimated fee in the network's coin while its USD rate is unknown", async () => {
+    getIntent.mockImplementation(() => HttpResponse.json(ethSend));
+    renderRequest(emptyWallet, { estimatedFeeInBaseUnits: "21000000000000" });
+
+    expect(await screen.findByText("Estimated fees: 0.000021 ETH")).toBeVisible();
+  });
+
+  it("should show no fee once the send is resolved", async () => {
+    getIntent.mockImplementation(() => HttpResponse.json({ ...ethSend, status: "success" }));
+    renderRequest(emptyWallet, { estimatedFeeInBaseUnits: "21000000000000" });
+
+    expect(await screen.findByText("Accepted")).toBeVisible();
+    expect(screen.queryByTestId("agent-intent-request-estimated-fee")).toBeNull();
   });
 
   it("should show the memo of a send", async () => {
