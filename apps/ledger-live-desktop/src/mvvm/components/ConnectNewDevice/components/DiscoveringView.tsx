@@ -30,10 +30,16 @@ export function DiscoveringView({
       title={t("connectNewDevice.discovering.title")}
       description={t("connectNewDevice.discovering.description")}
       footer={
-        showDeviceNotFound && onDeviceNotFound ? (
-          <Button appearance="no-background" size="md" onClick={onDeviceNotFound}>
-            {t("connectNewDevice.discovering.deviceNotFound")}
-          </Button>
+        onDeviceNotFound ? (
+          // Takes its space from the start, so that the content does not move when it shows.
+          <div
+            className={showDeviceNotFound ? undefined : "invisible"}
+            aria-hidden={!showDeviceNotFound}
+          >
+            <Button appearance="no-background" size="md" onClick={onDeviceNotFound}>
+              {t("connectNewDevice.discovering.deviceNotFound")}
+            </Button>
+          </div>
         ) : null
       }
       testID="connect-new-device-discovering"
