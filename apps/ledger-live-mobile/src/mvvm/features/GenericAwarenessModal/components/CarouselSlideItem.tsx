@@ -1,7 +1,7 @@
 import React from "react";
 import { Box, Text } from "@ledgerhq/lumen-ui-rnative";
 import { StyleSheet } from "react-native";
-import FastImage from "react-native-fast-image";
+import { Image } from "expo-image";
 import type { GenericAwarenessModalCarouselSlide } from "@ledgerhq/live-common/genericAwarenessModal";
 import { useThemedAwarenessModalImage } from "../hooks/useThemedAwarenessModalImage";
 import { CAROUSEL_SLIDE_TEXT_LINE_LIMITS } from "../textLineLimits";
@@ -47,13 +47,11 @@ export function CarouselSlideItem({
         <Box
           lx={{ flex: 1, alignItems: "center", justifyContent: "flex-end", marginBottom: "s20" }}
         >
-          <FastImage
-            source={{
-              uri: imageUrl,
-              priority: isFirstSlide ? FastImage.priority.high : FastImage.priority.normal,
-            }}
+          <Image
+            source={{ uri: imageUrl }}
+            priority={isFirstSlide ? "high" : "normal"}
             style={styles.image}
-            resizeMode={FastImage.resizeMode.cover}
+            contentFit="cover"
           />
         </Box>
       ) : null}

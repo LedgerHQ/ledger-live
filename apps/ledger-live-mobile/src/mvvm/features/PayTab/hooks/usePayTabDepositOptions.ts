@@ -19,7 +19,7 @@ import { useOpenBuySell } from "LLM/features/Buy";
 const DEPOSIT_PAGE = "Pay";
 const FIAT_PROVIDER_MANIFEST_ID = "noah";
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports -- Re.pack FastImage source must be required from the app.
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- Re.pack image source must be required from the app.
 const BANK_TRANSFER_INTRO_HERO_IMAGE = require("../assets/bank-transfer-intro-hero.webp");
 
 export type UsePayTabDepositOptions = UseDepositOptionsAdapter & {

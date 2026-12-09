@@ -198,6 +198,7 @@ module.exports = {
     "^expo-clipboard$": "<rootDir>/__mocks__/expo-clipboard.js",
     "^expo-localization$": "<rootDir>/__mocks__/expo-localization.ts",
     "^expo-image-picker$": "<rootDir>/__mocks__/expo-image-picker.ts",
+    "^expo-image$": "<rootDir>/__mocks__/expo-image.tsx",
     "^@shared/network-status$": "<rootDir>/__mocks__/@shared/network-status.ts",
     // react-native-fast-crypto ships ESM and needs a native runtime; one stub for every copy.
     "^react-native-fast-crypto$": "<rootDir>/__mocks__/react-native-fast-crypto.ts",

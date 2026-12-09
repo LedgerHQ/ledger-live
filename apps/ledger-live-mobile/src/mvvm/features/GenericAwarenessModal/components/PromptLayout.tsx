@@ -5,7 +5,7 @@ import {
   resolveAwarenessModalActionLink,
 } from "@ledgerhq/live-common/genericAwarenessModal";
 import { Linking, StyleSheet } from "react-native";
-import FastImage from "react-native-fast-image";
+import { Image } from "expo-image";
 import { useTranslation } from "~/context/Locale";
 import { useThemedAwarenessModalImage } from "../hooks/useThemedAwarenessModalImage";
 import type {
@@ -58,11 +58,7 @@ export function PromptLayout({ onClose, viewModel }: PromptLayoutProps) {
         <Box
           lx={{ flex: 1, alignItems: "center", justifyContent: "flex-end", marginBottom: "s20" }}
         >
-          <FastImage
-            source={{ uri: imageUrl }}
-            style={styles.image}
-            resizeMode={FastImage.resizeMode.cover}
-          />
+          <Image source={{ uri: imageUrl }} style={styles.image} contentFit="cover" />
         </Box>
       ) : null}
       <Box lx={{ marginBottom: "s24" }}>
