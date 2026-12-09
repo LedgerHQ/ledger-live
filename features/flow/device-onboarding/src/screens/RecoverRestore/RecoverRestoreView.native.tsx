@@ -2,6 +2,7 @@ import React from "react";
 import { Image, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TrackScreen } from "@shared/analytics-react";
+import { deviceVersionProps } from "@features/platform-device-onboarding-analytics";
 import {
   Box,
   Button,
@@ -40,7 +41,7 @@ export function RecoverRestoreView({
   onClose,
   onContinue,
   deviceType,
-  deviceVersion,
+  deviceVersions,
 }: RecoverRestoreViewProps) {
   const { bottom } = useSafeAreaInsets();
 
@@ -51,7 +52,7 @@ export function RecoverRestoreView({
         refreshSource={false}
         {...restoreEventProps}
         {...(deviceType === null ? {} : { deviceType })}
-        {...(deviceVersion === null ? {} : { deviceVersion })}
+        {...deviceVersionProps(deviceVersions)}
       />
       <DeviceOnboardingCloseBar
         label={closeLabel}

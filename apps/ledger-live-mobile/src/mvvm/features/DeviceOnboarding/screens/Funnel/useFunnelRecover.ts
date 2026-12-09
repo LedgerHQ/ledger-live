@@ -134,9 +134,9 @@ export function useFunnelRecover({
 
   const remindRecoverLater = useCallback(() => {
     dispatch(addPostOnboardingAction({ actionId: PostOnboardingActionId.recover }));
-    track(recoverDeferredEvent, { page: "Recover new seed" });
+    track(recoverDeferredEvent, { ...unseededFunnel?.props, page: "Recover new seed" });
     setPastRecover(true);
-  }, [dispatch]);
+  }, [dispatch, unseededFunnel]);
 
   return {
     showsRecoverDetail,

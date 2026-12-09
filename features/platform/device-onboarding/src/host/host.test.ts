@@ -44,6 +44,7 @@ function context(overrides: Partial<DeviceOnboardingContext> = {}): DeviceOnboar
     hasStarted: true,
     isOnboarded: false,
     onboardedOnEntry: false,
+    firmwareVersionOnEntry: null,
     genuineVerdict: null,
     lastGenuineFailure: null,
     onEarlyCheckScreen: false,

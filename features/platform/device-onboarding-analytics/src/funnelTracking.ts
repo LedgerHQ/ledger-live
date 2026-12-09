@@ -76,12 +76,35 @@ export type FunnelProps = Readonly<
   } & Record<string, string>
 >;
 
-export function seededProps(deviceModelId: DeviceModelId): FunnelProps {
+/** The firmware read first, and the one read last: they differ after an OS update. */
+export type DeviceVersions = Readonly<{
+  firmwareVersionOnEntry?: string | null;
+  firmwareVersion?: string | null;
+}>;
+
+export function deviceVersionProps({
+  firmwareVersionOnEntry,
+  firmwareVersion,
+}: DeviceVersions): Record<string, string> {
+  const onEntry = firmwareVersionOnEntry ?? firmwareVersion;
+  if (!onEntry) return {};
+  const updated = firmwareVersion && firmwareVersion !== onEntry ? firmwareVersion : null;
+  return {
+    onboardingDeviceVersion: onEntry,
+    ...(updated ? { updatedDeviceVersion: updated } : {}),
+  };
+}
+
+export function seededProps(
+  deviceModelId: DeviceModelId,
+  versions: DeviceVersions = {},
+): FunnelProps {
   return {
     sourceFlow: "onboarding",
     "onboarding type": "seeded device",
     seedConfiguration: "already_seeded",
     deviceType: deviceModelId,
+    ...deviceVersionProps(versions),
   };
 }
 
@@ -89,6 +112,7 @@ export function seededProps(deviceModelId: DeviceModelId): FunnelProps {
 export function unseededProps(
   deviceModelId: DeviceModelId,
   seedPath: SeedPath | null,
+  versions: DeviceVersions = {},
 ): FunnelProps {
   const seedConfiguration = toSeedConfiguration(seedPath);
   return {
@@ -96,6 +120,7 @@ export function unseededProps(
     "onboarding type": "unseeded device",
     ...(seedConfiguration ? { seedConfiguration } : {}),
     deviceType: deviceModelId,
+    ...deviceVersionProps(versions),
   };
 }
 

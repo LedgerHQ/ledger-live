@@ -1,4 +1,8 @@
 import { track } from "@shared/analytics";
+import {
+  deviceVersionProps,
+  type DeviceVersions,
+} from "@features/platform-device-onboarding-analytics";
 import { useRecoverRestoreCopy } from "../../copy/useRecoverCopy";
 import type { RecoverRestoreScreenProps, RecoverRestoreViewProps } from "./types";
 
@@ -15,20 +19,20 @@ const restoreEventProps = {
 function trackRestoreButton(
   button: string,
   deviceType: string | null,
-  deviceVersion: string | null,
+  deviceVersions: DeviceVersions,
 ) {
   track("button_clicked", {
     button,
     page: restoreWithRecoverPage,
     ...restoreEventProps,
     ...(deviceType === null ? {} : { deviceType }),
-    ...(deviceVersion === null ? {} : { deviceVersion }),
+    ...deviceVersionProps(deviceVersions),
   });
 }
 
 export function useRecoverRestoreViewModel({
   deviceType,
-  deviceVersion,
+  deviceVersions,
   hasExperimentalHeader = false,
   onClose,
   onContinue,
@@ -46,13 +50,13 @@ export function useRecoverRestoreViewModel({
     closeLabel: copy.closeLabel,
     hasExperimentalHeader,
     deviceType,
-    deviceVersion,
+    deviceVersions,
     onClose: () => {
-      trackRestoreButton(closeButton, deviceType, deviceVersion);
+      trackRestoreButton(closeButton, deviceType, deviceVersions);
       onClose();
     },
     onContinue: () => {
-      trackRestoreButton(continueToRecoverButton, deviceType, deviceVersion);
+      trackRestoreButton(continueToRecoverButton, deviceType, deviceVersions);
       onContinue();
     },
   };

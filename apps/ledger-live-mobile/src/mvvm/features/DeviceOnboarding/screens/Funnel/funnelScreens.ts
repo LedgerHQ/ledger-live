@@ -11,6 +11,7 @@ import {
 } from "@features/flow-device-onboarding";
 import { isFirmwareUpdateDelegated, SeedPath } from "@features/platform-device-onboarding";
 import { type ChecksScreenProps } from "LLM/features/DeviceOnboarding/screens/Checks";
+import type { DeviceVersions } from "@features/platform-device-onboarding-analytics";
 import { type UnseededFunnelModel } from "./useUnseededFunnelViewModel";
 import { type DeviceOnboardingFunnelModel } from "./funnelModel";
 
@@ -270,7 +271,7 @@ export function screenForUnseeded(
     showsDetail: boolean;
     unseededFunnel: UnseededFunnel | null;
     deviceType: string | null;
-    deviceVersion: string | null;
+    deviceVersions: DeviceVersions;
     onSkip: () => void;
     onRemindLater: () => void;
     onOpenLiveApp: () => void;
@@ -286,7 +287,7 @@ export function screenForUnseeded(
       unlockSheet: null,
       recoverRestore: {
         deviceType: actions.deviceType,
-        deviceVersion: actions.deviceVersion,
+        deviceVersions: actions.deviceVersions,
         onClose: flow.dismiss,
         onContinue: actions.onContinueRestore,
       },

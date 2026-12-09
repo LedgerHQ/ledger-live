@@ -198,6 +198,7 @@ export type DeviceOnboardingContext = Omit<
   hasStarted: boolean;
   isOnboarded: boolean;
   onboardedOnEntry: boolean | null;
+  firmwareVersionOnEntry: string | null;
   genuineVerdict: GenuineVerdict | null;
   lastGenuineFailure: GenuineFailureReport | null;
   onEarlyCheckScreen: boolean;
