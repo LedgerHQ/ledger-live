@@ -44,6 +44,7 @@ export const db: jest.Mocked<DbBridge> = {
   removeEncryptionKey: jest.fn().mockResolvedValue(undefined),
   isEncryptionKeyCorrect: jest.fn().mockResolvedValue(true),
   hasBeenDecrypted: jest.fn().mockResolvedValue(true),
+  saveNow: jest.fn().mockResolvedValue(undefined),
   resetAll: jest.fn().mockResolvedValue(undefined),
   reload: jest.fn().mockResolvedValue(undefined),
   cleanCache: jest.fn().mockResolvedValue(undefined),

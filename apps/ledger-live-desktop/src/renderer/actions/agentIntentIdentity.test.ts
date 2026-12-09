@@ -4,6 +4,7 @@ import agentIntentIdentityReducer, {
   selectPersistedAgentIntentIdentity,
 } from "@domain/entity-agent-intent-identity";
 import { mockAgentIntentIdentityRecord } from "@domain/entity-agent-intent-identity/schema.mock";
+import logger from "~/renderer/logger";
 import { getKey, hasBeenDecrypted } from "~/renderer/storage";
 import { fetchAgentIntentIdentity } from "./agentIntentIdentity";
 
@@ -12,6 +13,8 @@ jest.mock("~/renderer/storage", () => ({
   hasBeenDecrypted: jest.fn(),
 }));
 
+jest.mock("~/renderer/logger", () => ({ __esModule: true, default: { error: jest.fn() } }));
+
 const records = { production: mockAgentIntentIdentityRecord() };
 
 function setup({ decrypted = true } = {}) {
@@ -19,7 +22,10 @@ function setup({ decrypted = true } = {}) {
   const store = configureStore({
     reducer: { [AGENT_INTENT_IDENTITY_KEY]: agentIntentIdentityReducer },
   });
-  return { store, run: () => fetchAgentIntentIdentity()(store.dispatch, jest.fn(), undefined) };
+  return {
+    store,
+    run: () => fetchAgentIntentIdentity()(store.dispatch, store.getState as never, undefined),
+  };
 }
 
 function mockStored(value: unknown) {
@@ -49,6 +55,31 @@ describe("fetchAgentIntentIdentity", () => {
     expect(selectPersistedAgentIntentIdentity(store.getState())).toEqual(records);
   });
 
+  it.each([
+    [
+      "the identity read",
+      () => jest.mocked(getKey).mockRejectedValueOnce(new Error("read failed")),
+    ],
+    [
+      "the decryption check",
+      () => jest.mocked(hasBeenDecrypted).mockRejectedValueOnce(new Error("read failed")),
+    ],
+  ])(
+    "should leave the slice unread and resolve when %s fails, so start and unlock go on",
+    async (_label, fail) => {
+      const { store, run } = setup();
+      fail();
+
+      await expect(run()).resolves.toBeUndefined();
+
+      expect(selectPersistedAgentIntentIdentity(store.getState())).toBeUndefined();
+      expect(logger.error).toHaveBeenCalledWith(
+        "Agent Intent identity read failed",
+        expect.any(Error),
+      );
+    },
+  );
+
   it("should hydrate the slice with no records when nothing is stored", async () => {
     mockStored(undefined);
     const { store, run } = setup();
@@ -65,5 +96,17 @@ describe("fetchAgentIntentIdentity", () => {
 
     expect(getKey).not.toHaveBeenCalled();
     expect(selectPersistedAgentIntentIdentity(store.getState())).toBeUndefined();
+  });
+
+  it("should not read the key again once the slice is hydrated", async () => {
+    mockStored(records);
+    const { store, run } = setup();
+    await run();
+    jest.mocked(getKey).mockClear();
+
+    await run();
+
+    expect(getKey).not.toHaveBeenCalled();
+    expect(selectPersistedAgentIntentIdentity(store.getState())).toEqual(records);
   });
 });

@@ -460,6 +460,27 @@ describe("db flush", () => {
     expect(writtenFile("app")).toEqual({ settings: { theme: "dark" } });
   });
 
+  it("should write the namespace at once with saveNow and resolve once it is written", async () => {
+    await db.setKey("app", "settings", { theme: "dark" });
+    jest.useFakeTimers();
+
+    const saved = db.saveNow("app");
+    await jest.advanceTimersByTimeAsync(0);
+
+    await expect(saved).resolves.toBeUndefined();
+    expect(writtenFile("app")).toEqual({ settings: { theme: "dark" } });
+  });
+
+  it("should reject saveNow with the write error", async () => {
+    const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
+    const failure = new Error("disk full");
+    writeFileMock.mockRejectedValueOnce(failure);
+    await db.setKey("app", "settings", { theme: "dark" });
+
+    await expect(db.saveNow("app")).rejects.toBe(failure);
+    consoleError.mockRestore();
+  });
+
   it("logs a failed save, as setKey has already resolved", async () => {
     const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
     writeFileMock.mockRejectedValueOnce(new Error("disk full"));

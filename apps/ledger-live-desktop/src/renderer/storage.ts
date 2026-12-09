@@ -246,6 +246,29 @@ export const isEncryptionKeyCorrect = (encryptionKey: string) =>
 
 export const hasBeenDecrypted = () => db.hasBeenDecrypted();
 
+/**
+ * Reads the identity after the debounced writes reached main, so an older value cannot land after
+ * it. A reset meanwhile leaves `app.json` without it, so the write rejects.
+ */
+export async function persistAgentIntentIdentity(
+  read: () => DatabaseValues["agentIntentIdentity"] | undefined,
+): Promise<void> {
+  const generation = writeGeneration;
+  const assertNotReset = () => {
+    if (generation !== writeGeneration) {
+      throw new Error("The database was reset before the Agent Intent identity was written");
+    }
+  };
+  await flushPendingWrites();
+  const value = read();
+  if (value === undefined) return;
+  assertNotReset();
+  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
+  await db.setKey("app", "agentIntentIdentity", value as Serializable);
+  await db.saveNow("app");
+  assertNotReset();
+}
+
 export const resetAll = () => {
   writeGeneration++;
   debouncedSetKeys.forEach(debouncedSetKey => debouncedSetKey.cancel());

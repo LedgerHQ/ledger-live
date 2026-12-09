@@ -1,9 +1,23 @@
-import { importAgentIntentIdentity } from "@domain/entity-agent-intent-identity";
+import {
+  importAgentIntentIdentity,
+  selectIsAgentIntentIdentityHydrated,
+} from "@domain/entity-agent-intent-identity";
+import logger from "~/renderer/logger";
 import { getKey, hasBeenDecrypted } from "~/renderer/storage";
 import { ThunkResult } from "./types";
 
-export const fetchAgentIntentIdentity = (): ThunkResult<Promise<void>> => async dispatch => {
-  const dataIsEncrypted = !(await hasBeenDecrypted());
-  if (dataIsEncrypted) return;
-  dispatch(importAgentIntentIdentity(await getKey("app", "agentIntentIdentity")));
-};
+export const fetchAgentIntentIdentity =
+  (): ThunkResult<Promise<void>> => async (dispatch, getState) => {
+    if (selectIsAgentIntentIdentityHydrated(getState())) return;
+    let stored: unknown;
+    try {
+      const dataIsEncrypted = !(await hasBeenDecrypted());
+      if (dataIsEncrypted) return;
+      stored = await getKey("app", "agentIntentIdentity");
+    } catch (error) {
+      // Left unread, so nothing writes over the stored value; the next unlock or start retries.
+      logger.error("Agent Intent identity read failed", error);
+      return;
+    }
+    dispatch(importAgentIntentIdentity(stored));
+  };

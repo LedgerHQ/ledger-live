@@ -191,6 +191,10 @@ app.on("ready", async () => {
   ipcMain.handle(CHANNELS.hasBeenDecrypted, () => {
     return db.hasBeenDecrypted();
   });
+  ipcMain.handle(CHANNELS.saveNow, (event, { ns }) => {
+    assertRendererNamespace(ns);
+    return db.saveNow(ns);
+  });
   ipcMain.handle(CHANNELS.resetAll, async () => {
     await db.resetAll();
     datadog.setIdentities(undefined);

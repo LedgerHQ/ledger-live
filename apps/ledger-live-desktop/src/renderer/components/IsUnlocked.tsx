@@ -55,10 +55,11 @@ export default function IsUnlocked({ children }: { children: React.ReactNode }):
           await setEncryptionKey(inputValue.password);
           await dispatch(fetchAccounts());
           await dispatch(fetchTrustchain());
-          await dispatch(fetchAgentIntentIdentity());
         } else if (!(await isEncryptionKeyCorrect(inputValue.password))) {
           throw new PasswordIncorrectError();
         }
+        // After both branches, so the next unlock retries a read that failed.
+        await dispatch(fetchAgentIntentIdentity());
         dispatch(unlock());
       } catch {
         setIncorrectPassword(new PasswordIncorrectError());

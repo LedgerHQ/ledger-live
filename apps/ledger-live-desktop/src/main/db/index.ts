@@ -86,6 +86,13 @@ function save(ns: string) {
   return saveNamespace(ns);
 }
 
+/** Writes `ns` now, after any save in flight; resolves once it is on disk and rejects when it fails. */
+function saveNow(ns: string): Promise<void> {
+  const saved = save(ns);
+  void saversByNamespace.get(ns)?.flush();
+  return saved;
+}
+
 /**
  * Write the pending saves of all namespaces now, before the app quits.
  */
@@ -560,4 +567,5 @@ export default {
   cleanCache,
   resetAll,
   flush,
+  saveNow,
 };

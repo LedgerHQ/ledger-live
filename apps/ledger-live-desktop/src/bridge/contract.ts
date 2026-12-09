@@ -43,6 +43,7 @@ export type DbBridge = {
   removeEncryptionKey(currentEncryptionKey?: string): Promise<void>;
   isEncryptionKeyCorrect(encryptionKey: string): Promise<boolean>;
   hasBeenDecrypted(): Promise<boolean>;
+  saveNow(ns: string): Promise<void>;
   resetAll(): Promise<void>;
   reload(): Promise<void>;
   cleanCache(): Promise<void>;
@@ -178,6 +179,7 @@ export const CHANNELS = {
   removeEncryptionKey: "removeEncryptionKey",
   isEncryptionKeyCorrect: "isEncryptionKeyCorrect",
   hasBeenDecrypted: "hasBeenDecrypted",
+  saveNow: "saveNow",
   resetAll: "resetAll",
   reload: "reload",
   cleanCache: "cleanCache",
