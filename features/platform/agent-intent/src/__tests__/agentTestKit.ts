@@ -3,10 +3,10 @@ import type {
   Trustchain,
   TrustchainDeviceCallbacks,
   TrustchainMember,
+  TrustchainStream,
 } from "@ledgerhq/ledger-key-ring-protocol/types";
 import { mockApp18Identity } from "@domain/entity-agent-intent-identity/schema.mock";
 import type { AgentDeviceSession } from "../ports/agentTrustchain";
-import type { TrustchainStreamView } from "../ports/trustchain";
 import { buildCredentials, buildMember, buildStream, createDependencies } from "./identityTestKit";
 
 export const APPLICATION_PATH = "m/0'/18'/0'";
@@ -24,7 +24,7 @@ export function agentStream(
   path: string,
   members: TrustchainMember[] = [agentMember()],
   closed = false,
-): TrustchainStreamView {
+): TrustchainStream {
   return { path, members, closed };
 }
 
@@ -40,7 +40,7 @@ export function walletIdentity() {
 }
 
 /** `getStreams` answers each call with the next listing, then keeps the last one. */
-export function createAgentSession(listings: readonly (readonly TrustchainStreamView[])[] = [[]]) {
+export function createAgentSession(listings: readonly (readonly TrustchainStream[])[] = [[]]) {
   let call = 0;
   const callbacks: TrustchainDeviceCallbacks = {};
   const sdk = {
@@ -49,19 +49,19 @@ export function createAgentSession(listings: readonly (readonly TrustchainStream
       .mockImplementation(trustchain => Promise.resolve(trustchain)),
     getApplicationStream: jest
       .fn<
-        Promise<TrustchainStreamView | undefined>,
+        Promise<TrustchainStream | undefined>,
         [Trustchain, MemberCredentials, { readonly ignorePermissionsChecks?: boolean }?]
       >()
       .mockResolvedValue(buildStream([buildMember()])),
     getStreams: jest
       .fn<
-        Promise<readonly TrustchainStreamView[]>,
+        Promise<TrustchainStream[]>,
         [Trustchain, MemberCredentials, { readonly pathPrefix: string }]
       >()
       .mockImplementation(() => {
         const listing = listings[Math.min(call, listings.length - 1)] ?? [];
         call += 1;
-        return Promise.resolve(listing);
+        return Promise.resolve([...listing]);
       }),
     createStreamWithDevice: jest
       .fn<

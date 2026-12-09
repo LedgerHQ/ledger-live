@@ -12,6 +12,6 @@ export * from "./identity/createApp18Sdk";
 export * from "./identity/createIdentityStore";
 export * from "./identity/resolveApp18Identity";
 export type * from "./ports/agentTrustchain";
-export type * from "./ports/agents";
+export * from "./ports/agents";
 export type * from "./ports/identityStore";
 export type * from "./ports/trustchain";

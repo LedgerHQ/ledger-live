@@ -15,23 +15,59 @@ export interface AgentProfilePort {
   delete(agentPublicKey: string): Promise<void>;
 }
 
+/**
+ * How long a record outlives the device step it stands for: past the time a write whose response
+ * was lost takes to be listed, after which the agents list is the record.
+ */
+export const POSSIBLE_COMMIT_RETENTION_MS = 15 * 60 * 1000;
+
+/** One device step attempt that may have committed. */
 export type PossibleCommit = {
+  /** Unique per attempt: a failure clears only its own record, never another attempt's. */
+  readonly attempt: string;
   readonly signature: string;
   readonly agentKey: string;
-  /** The request's own expiry: the store may drop the mark after it. */
-  readonly expiresAt: string;
+  /** The trustchain the device step ran on. */
+  readonly trustchainId: string;
+  /** Set for a Ledger Sync grant: the agent may hold account access. */
+  readonly accountAccess?: boolean;
+  /** Set on an App-18 record once its write is known done: the stream the agent was added to. */
+  readonly streamPath?: string;
+  /**
+   * The store keeps the record until then, and every query ignores it from then on. While the
+   * step may still write, past its last allowed write (the request's expiry, or
+   * `DEVICE_STEP_WINDOW_MS` after the step started); once it settled,
+   * `POSSIBLE_COMMIT_RETENTION_MS` after that.
+   */
+  readonly keepUntil: string;
 };
 
 /**
- * Requests whose device step may have committed, kept across app restarts: a rejection sent
- * after a commit would tell an agent it has no access while it has.
+ * Device step attempts that may have committed, kept across app restarts: a rejection, or a
+ * completion without account access, sent after a commit would tell an agent it has no access
+ * while it has. Agent keys are lowercase hex, in records and queries.
  */
 export interface PossibleCommitStorePort {
+  /** Writes this attempt's record, over its earlier one. */
   mark(commit: PossibleCommit): Promise<void>;
-  has(signature: string): Promise<boolean>;
-  /** Whether an unexpired mark exists for the agent under any request. */
-  hasForAgent(agentKey: string): Promise<boolean>;
-  forget(signature: string): Promise<void>;
+  /** Forgets this attempt's record only: its device step committed nothing. */
+  forget(attempt: string): Promise<void>;
+  /** Whether a record of the agent, under any request, exists: on this trustchain when given. */
+  hasForAgent(agentKey: string, trustchainId?: string): Promise<boolean>;
+  /** Whether a record of the agent, under any request, on this trustchain has `accountAccess`. */
+  hasAccountAccessForAgent(agentKey: string, trustchainId: string): Promise<boolean>;
+  /**
+   * Whether an App-18 record (without `accountAccess`) of the agent, under any request, on this
+   * trustchain has no `streamPath`, or one outside `listedStreamPaths` (compared exactly, as the
+   * App-18 SDK lists them): a stream may hold the agent that the listing does not show yet.
+   */
+  hasUnlistedStreamForAgent(
+    agentKey: string,
+    trustchainId: string,
+    listedStreamPaths: readonly string[],
+  ): Promise<boolean>;
+  /** Forgets the agent's records on this trustchain, once its removal from it completed. */
+  forgetAgent(agentKey: string, trustchainId: string): Promise<void>;
 }
 
 /** The wallet's Ledger Sync membership, which only its WalletSync flows can change. */

@@ -4,6 +4,8 @@ import {
   recoveryRequest,
   recoverySearch,
   uncompressedKeyEnrollmentSearch,
+  namedEnrollmentSearch,
+  namedRecoverySearch,
 } from "../__tests__/agentLinkKit";
 import { agentEnrollmentSearch } from "../internals/agentIntentSdk/enrollment";
 import { agentRecoverySearch } from "../internals/agentIntentSdk/recovery";
@@ -51,6 +53,31 @@ describe("validateAgentLink", () => {
     expect(validateAgentLink(uncompressedKeyEnrollmentSearch(), "production")).toMatchObject({
       status: "invalid",
       reason: "unsupported-public-key",
+    });
+  });
+
+  describe.each([
+    ["enrollment", namedEnrollmentSearch],
+    ["recovery", namedRecoverySearch],
+  ])("a %s link's agent name", (_kind, namedSearch) => {
+    it("should accept 210 bytes in UTF-8, the most a Ledger device takes", () => {
+      expect(validateAgentLink(namedSearch("漢".repeat(70)), "production")).toMatchObject({
+        status: "valid",
+      });
+    });
+
+    it("should refuse a name with a lone surrogate, which the device would not keep", () => {
+      expect(validateAgentLink(namedSearch("Bot \uD83D"), "production")).toMatchObject({
+        status: "invalid",
+        reason: "unsupported-name",
+      });
+    });
+
+    it("should refuse 211 bytes before any device step", () => {
+      expect(validateAgentLink(namedSearch(`${"漢".repeat(70)}a`), "production")).toMatchObject({
+        status: "invalid",
+        reason: "unsupported-name",
+      });
     });
   });
 
