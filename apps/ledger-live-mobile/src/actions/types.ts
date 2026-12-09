@@ -239,8 +239,6 @@ export enum SettingsActionTypes {
   SETTINGS_SET_SIMULATE_APOLLO_DEVICE = "SETTINGS_SET_SIMULATE_APOLLO_DEVICE",
   SETTINGS_DISMISS_BANNER = "SETTINGS_DISMISS_BANNER",
   DANGEROUSLY_OVERRIDE_STATE = "DANGEROUSLY_OVERRIDE_STATE",
-  SETTINGS_SET_THEME = "SETTINGS_SET_THEME",
-  SETTINGS_SET_OS_THEME = "SETTINGS_SET_OS_THEME",
   SETTINGS_SET_DISMISSED_DYNAMIC_CARDS = "SETTINGS_SET_DISMISSED_DYNAMIC_CARDS",
   SETTINGS_SET_LANGUAGE = "SETTINGS_SET_LANGUAGE",
   SETTINGS_SET_DATE_FORMAT = "SETTINGS_SET_DATE_FORMAT",
@@ -288,8 +286,6 @@ export type SettingsSetHasInstalledAnyAppPayload = SettingsState["hasInstalledAn
 export type SettingsSetReadOnlyModePayload = SettingsState["readOnlyModeEnabled"];
 export type SettingsSetSimulateApolloDevicePayload = SettingsState["simulateApolloDevice"];
 export type SettingsDismissBannerPayload = string;
-export type SettingsSetThemePayload = SettingsState["theme"];
-export type SettingsSetOsThemePayload = SettingsState["osTheme"];
 export type SettingsSetDismissedDynamicCardsPayload = SettingsState["dismissedDynamicCards"];
 export type SettingsSetLanguagePayload = SettingsState["language"];
 export type SettingsSetLastSeenCustomImagePayload = {
@@ -359,8 +355,6 @@ export type SettingsPayload =
   | SettingsSetReadOnlyModePayload
   | SettingsSetSimulateApolloDevicePayload
   | SettingsDismissBannerPayload
-  | SettingsSetThemePayload
-  | SettingsSetOsThemePayload
   | SettingsSetLanguagePayload
   | SettingsLastSeenDevicePayload
   | SettingsLastSeenDeviceLanguagePayload

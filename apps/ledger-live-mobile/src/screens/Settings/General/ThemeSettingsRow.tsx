@@ -6,7 +6,7 @@ import styled from "styled-components/native";
 import SettingsRow from "~/components/SettingsRow";
 import Touchable from "~/components/Touchable";
 import { setTheme } from "~/actions/settings";
-import { Theme } from "~/reducers/types";
+import type { Theme } from "@features/platform-settings-theme";
 import QueuedDrawer from "~/components/QueuedDrawer";
 import { useSettings } from "~/hooks";
 

@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { savedThemeToTheme, setTheme as setThemeAction } from "@features/platform-settings-theme";
 import {
   setFilterTokenOperationsZeroAmount,
   setHideEmptyTokenAccounts,
@@ -93,9 +94,7 @@ export const setLanguage = (language?: Language | null) =>
     language,
   });
 export const setTheme = (theme?: string | null) =>
-  saveSettings({
-    theme,
-  });
+  setThemeAction(savedThemeToTheme(theme, "desktop") ?? "system");
 export const setLocale = (locale: Locale) =>
   saveSettings({
     locale,

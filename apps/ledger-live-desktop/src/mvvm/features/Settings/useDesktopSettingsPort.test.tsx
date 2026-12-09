@@ -21,6 +21,7 @@ import {
 } from "~/renderer/reducers/settings";
 import { walletSyncDrawerVisibilitySelector } from "~/renderer/reducers/walletSync";
 import { restoreSettingsPrivacy } from "@features/platform-settings-privacy";
+import { restoreSettingsTheme } from "@features/platform-settings-theme";
 import {
   restoreSettingsAssetManagement,
   type SettingsAssetManagementState,
@@ -36,6 +37,7 @@ function renderPort(
   security: Partial<SettingsSecurityState> = {},
   assetManagement: Partial<SettingsAssetManagementState> = {},
   privacy: Parameters<typeof restoreSettingsPrivacy>[0] = {},
+  settingsTheme: Parameters<typeof restoreSettingsTheme>[0] = {},
 ) {
   const hook = renderHook(() => useDesktopSettingsPort());
   act(() => {
@@ -43,42 +45,43 @@ function renderPort(
     hook.store.dispatch(restoreSettingsSecurity(security));
     hook.store.dispatch(restoreSettingsAssetManagement(assetManagement));
     hook.store.dispatch(restoreSettingsPrivacy(privacy));
+    hook.store.dispatch(restoreSettingsTheme(settingsTheme));
   });
   return hook;
 }
 
 describe("useDesktopSettingsPort", () => {
   it("reads the theme from the legacy store", () => {
-    const { result } = renderPort({ theme: "dark" });
+    const { result } = renderPort({}, {}, {}, {}, { theme: "dark" });
 
     expect(result.current.values.theme).toBe("dark");
   });
 
   it("reads the system theme when none is stored", () => {
-    const { result } = renderPort({ theme: null });
+    const { result } = renderPort({}, {}, {}, {}, { theme: "system" });
 
     expect(result.current.values.theme).toBe("system");
   });
 
-  it("stores a theme change and stores null for the system theme", () => {
+  it("stores a theme change, and the system theme as system", () => {
     const { result, store } = renderPort();
 
     act(() => {
       result.current.setValue({ key: "theme", value: "light" });
     });
-    expect(store.getState().settings.theme).toBe("light");
+    expect(store.getState().settingsTheme.theme).toBe("light");
 
     act(() => {
       result.current.setValue({ key: "theme", value: "system" });
     });
-    expect(store.getState().settings.theme).toBeNull();
+    expect(store.getState().settingsTheme.theme).toBe("system");
   });
 
   it("re-reads the value after the store changes", () => {
-    const { result, store } = renderPort({ theme: "light" });
+    const { result, store } = renderPort({}, {}, {}, {}, { theme: "light" });
 
     act(() => {
-      store.dispatch(saveSettings({ theme: "dark" }));
+      store.dispatch(restoreSettingsTheme({ theme: "dark" }));
     });
 
     expect(result.current.values.theme).toBe("dark");
@@ -196,7 +199,7 @@ describe("useDesktopSettingsPort, Security section", () => {
   });
 
   it("keeps the General values next to the Security ones", () => {
-    const { result } = renderPort({ theme: "dark" }, { hideBalance: true });
+    const { result } = renderPort({}, { hideBalance: true }, {}, {}, { theme: "dark" });
 
     expect(result.current.values).toMatchObject({ theme: "dark", hideBalance: true });
   });
@@ -232,13 +235,13 @@ describe("useDesktopSettingsPort, Security section", () => {
   });
 
   it("does not touch the theme when a Security setting changes", () => {
-    const { result, store } = renderPort({ theme: "dark" });
+    const { result, store } = renderPort({}, {}, {}, {}, { theme: "dark" });
 
     act(() => {
       result.current.setValue({ key: "hideBalance", value: true });
     });
 
-    expect(store.getState().settings.theme).toBe("dark");
+    expect(store.getState().settingsTheme.theme).toBe("dark");
   });
 
   it("shows a change made elsewhere in the app, as the legacy screens make it", () => {
@@ -365,9 +368,11 @@ describe("useDesktopSettingsPort, Security section", () => {
 
   it("stores each Asset management toggle and nothing else", () => {
     const { result, store } = renderPort(
-      { theme: "dark" },
+      {},
       {},
       { hideEmptyTokenAccounts: false, filterTokenOperationsZeroAmount: false },
+      {},
+      { theme: "dark" },
     );
 
     act(() => {
@@ -379,7 +384,7 @@ describe("useDesktopSettingsPort, Security section", () => {
 
     expect(hideEmptyTokenAccountsSelector(store.getState())).toBe(true);
     expect(filterTokenOperationsZeroAmountSelector(store.getState())).toBe(true);
-    expect(store.getState().settings.theme).toBe("dark");
+    expect(store.getState().settingsTheme.theme).toBe("dark");
   });
 });
 

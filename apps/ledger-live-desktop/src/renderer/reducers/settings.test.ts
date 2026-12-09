@@ -195,8 +195,8 @@ describe("languageSelector", () => {
 });
 
 describe("INITIAL_STATE defaults", () => {
-  it("should default theme to dark", () => {
-    expect(SETTINGS_INITIAL_STATE.theme).toBe("dark");
+  it("should not hold the theme (it lives in settingsTheme)", () => {
+    expect("theme" in SETTINGS_INITIAL_STATE).toBe(false);
   });
 });
 
@@ -402,7 +402,6 @@ describe("filterValidSettings", () => {
   it("should keep valid settings fields", () => {
     const importedSettings: Partial<SettingsState> = {
       counterValue: "EUR",
-      theme: "dark",
       language: "en",
       locale: "en-US",
       developerMode: true,
@@ -412,7 +411,6 @@ describe("filterValidSettings", () => {
 
     expect(filtered).toEqual(importedSettings);
     expect(filtered.counterValue).toBe("EUR");
-    expect(filtered.theme).toBe("dark");
     expect(filtered.language).toBe("en");
     expect(filtered.locale).toBe("en-US");
     expect(filtered.developerMode).toBe(true);
@@ -429,7 +427,7 @@ describe("filterValidSettings", () => {
     const filtered = filterValidSettings(importedSettings as Partial<SettingsState>);
 
     expect(filtered.counterValue).toBe("USD");
-    expect(filtered.theme).toBe("light");
+    expect("theme" in filtered).toBe(false);
     expect("nftCollectionsStatusByNetwork" in filtered).toBe(false);
     expect("someOtherUnknownField" in filtered).toBe(false);
   });
@@ -452,7 +450,7 @@ describe("filterValidSettings", () => {
     const filtered = filterValidSettings(importedSettings as Partial<SettingsState>);
 
     expect(filtered.counterValue).toBe("GBP");
-    expect(filtered.theme).toBe("dark");
+    expect("theme" in filtered).toBe(false);
     expect(filtered.language).toBe("en");
     expect("obsoleteField1" in filtered).toBe(false);
     expect("obsoleteField2" in filtered).toBe(false);
@@ -477,7 +475,7 @@ describe("FETCH_SETTINGS action", () => {
     const newState = reducer(initialState, action);
 
     expect(newState.counterValue).toBe("JPY");
-    expect(newState.theme).toBe("dark");
+    expect("theme" in newState).toBe(false);
     expect(newState.loaded).toBe(true);
     expect("nftCollectionsStatusByNetwork" in newState).toBe(false);
     expect("deprecatedField" in newState).toBe(false);
@@ -544,7 +542,7 @@ describe("SAVE_SETTINGS action", () => {
     const newState = reducer(initialState, action);
 
     expect(newState.counterValue).toBe("AUD");
-    expect(newState.theme).toBe("light");
+    expect("theme" in newState).toBe(false);
     expect("nftCollectionsStatusByNetwork" in newState).toBe(false);
   });
 });

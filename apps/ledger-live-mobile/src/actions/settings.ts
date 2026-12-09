@@ -17,13 +17,11 @@ import {
   SettingsSetHasOrderedNanoPayload,
   SettingsSetLanguagePayload,
   SettingsSetLastConnectedDevicePayload,
-  SettingsSetOsThemePayload,
   SettingsSetPrivacyBiometricsPayload,
   SettingsSetPrivacyPayload,
   SettingsSetReadOnlyModePayload,
   SettingsSetSelectedTimeRangePayload,
   SettingsSetSensitiveAnalyticsPayload,
-  SettingsSetThemePayload,
   SettingsActionTypes,
   SettingsSetDismissedDynamicCardsPayload,
   SettingsSetDebugAppLevelDrawerOpenedPayload,
@@ -115,12 +113,6 @@ export const dismissBanner = createAction<SettingsDismissBannerPayload>(
 );
 export const setDismissedDynamicCards = createAction<SettingsSetDismissedDynamicCardsPayload>(
   SettingsActionTypes.SETTINGS_SET_DISMISSED_DYNAMIC_CARDS,
-);
-export const setTheme = createAction<SettingsSetThemePayload>(
-  SettingsActionTypes.SETTINGS_SET_THEME,
-);
-export const setOsTheme = createAction<SettingsSetOsThemePayload>(
-  SettingsActionTypes.SETTINGS_SET_OS_THEME,
 );
 export const setLanguage = createAction<SettingsSetLanguagePayload>(
   SettingsActionTypes.SETTINGS_SET_LANGUAGE,
@@ -290,3 +282,5 @@ export {
   setBugReports as setReportErrors,
   setPersonalizedRecommendations,
 } from "@features/platform-settings-privacy";
+
+export { setOsTheme, setTheme } from "@features/platform-settings-theme";

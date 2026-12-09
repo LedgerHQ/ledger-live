@@ -35,7 +35,7 @@ describe("ConfigureDBSaveEffects", () => {
   it("saves a change made just before the app goes to the background", async () => {
     const { store } = renderHook(() => ConfigureDBSaveEffects());
     act(() => {
-      store.dispatch(setTheme("dark"));
+      store.dispatch(setTheme("light"));
     });
     expect(saveSettings).not.toHaveBeenCalled();
 
@@ -43,7 +43,7 @@ describe("ConfigureDBSaveEffects", () => {
       appStateListener("background");
     });
 
-    expect(saveSettings).toHaveBeenCalledWith(expect.objectContaining({ theme: "dark" }), true);
+    expect(saveSettings).toHaveBeenCalledWith(expect.objectContaining({ theme: "light" }), true);
   });
 
   it("saves a change made during a save in flight when the app goes to the background", async () => {
@@ -53,13 +53,13 @@ describe("ConfigureDBSaveEffects", () => {
       .mockImplementationOnce(() => new Promise<void>(resolve => (finishFirstSave = resolve)));
     const { store } = renderHook(() => ConfigureDBSaveEffects());
     act(() => {
-      store.dispatch(setTheme("dark"));
+      store.dispatch(setTheme("light"));
     });
     await act(async () => {
       appStateListener("background");
     });
     act(() => {
-      store.dispatch(setTheme("light"));
+      store.dispatch(setTheme("system"));
     });
 
     await act(async () => {
@@ -69,7 +69,7 @@ describe("ConfigureDBSaveEffects", () => {
 
     expect(saveSettings).toHaveBeenCalledTimes(2);
     expect(saveSettings).toHaveBeenLastCalledWith(
-      expect.objectContaining({ theme: "light" }),
+      expect.objectContaining({ theme: "system" }),
       true,
     );
   });

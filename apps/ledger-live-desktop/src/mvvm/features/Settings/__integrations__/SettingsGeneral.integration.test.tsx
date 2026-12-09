@@ -88,7 +88,7 @@ describe("Settings General", () => {
     await screen.findByRole("option", { name: "Light" });
     await user.keyboard("{ArrowUp}{Enter}");
 
-    expect(store.getState().settings.theme).toBe("light");
+    expect(store.getState().settingsTheme.theme).toBe("light");
     expect(track).toHaveBeenCalledWith(
       "setting_changed",
       expect.objectContaining({

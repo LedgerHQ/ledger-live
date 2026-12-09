@@ -1,3 +1,9 @@
+import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
+import {
+  settingsThemeInitialState,
+  type OsTheme,
+  type Theme,
+} from "@features/platform-settings-theme";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { add } from "date-fns";
 import { FEATURE_FLAGS_INITIAL_STATE } from "@shared/feature-flags";
@@ -6,7 +12,6 @@ import reducer, {
   lastSeenDeviceSelector,
   productTourCompletedSelector,
   resolvedThemeSelector,
-  themeSelector,
   trackingEnabledSelector,
   canPushDeviceIdsSelector,
   counterValueCurrencySelector,
@@ -17,12 +22,11 @@ import reducer, {
   INITIAL_STATE as SETTINGS_INITIAL_STATE,
   filterValidSettings,
 } from "./settings";
-import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
-import { State, Theme, SettingsState } from "./types";
+import { State, SettingsState } from "./types";
 import { aDeviceInfoBuilder } from "@ledgerhq/live-common/mock/fixtures/aDeviceInfo";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { getFiatCurrencyByTicker } from "@domain/entity-currency-fiat";
-import { importSettings, setProductTourCompleted, setTheme } from "../actions/settings";
+import { importSettings, setProductTourCompleted } from "../actions/settings";
 const invalidDeviceModelIds = ["nanoFTS", undefined, "whatever"];
 const validDeviceModelIds: DeviceModelId[] = Object.values(DeviceModelId);
 
@@ -400,13 +404,12 @@ describe("lastSeenDeviceSelector", () => {
 });
 
 describe("resolvedThemeSelector", () => {
-  const createState = (theme: Theme, osTheme: string | null | undefined): State => ({
+  const createState = (theme: Theme, osTheme: OsTheme | null): State => ({
     ...({} as State),
     settings: {
       ...SETTINGS_INITIAL_STATE,
-      theme,
-      osTheme,
     },
+    settingsTheme: { ...settingsThemeInitialState, theme, osTheme },
   });
 
   describe("when theme is 'light'", () => {
@@ -414,7 +417,6 @@ describe("resolvedThemeSelector", () => {
       expect(resolvedThemeSelector(createState("light", "dark"))).toBe("light");
       expect(resolvedThemeSelector(createState("light", "light"))).toBe("light");
       expect(resolvedThemeSelector(createState("light", null))).toBe("light");
-      expect(resolvedThemeSelector(createState("light", undefined))).toBe("light");
     });
   });
 
@@ -423,7 +425,6 @@ describe("resolvedThemeSelector", () => {
       expect(resolvedThemeSelector(createState("dark", "light"))).toBe("dark");
       expect(resolvedThemeSelector(createState("dark", "dark"))).toBe("dark");
       expect(resolvedThemeSelector(createState("dark", null))).toBe("dark");
-      expect(resolvedThemeSelector(createState("dark", undefined))).toBe("dark");
     });
   });
 
@@ -436,45 +437,9 @@ describe("resolvedThemeSelector", () => {
       expect(resolvedThemeSelector(createState("system", "dark"))).toBe("dark");
     });
 
-    it("should return 'dark' when osTheme is null or undefined (default)", () => {
+    it("should return 'dark' when osTheme is null (default)", () => {
       expect(resolvedThemeSelector(createState("system", null))).toBe("dark");
-      expect(resolvedThemeSelector(createState("system", undefined))).toBe("dark");
     });
-  });
-});
-
-describe("default theme", () => {
-  it("should have theme set to 'dark' in initial state", () => {
-    expect(SETTINGS_INITIAL_STATE.theme).toBe("dark");
-  });
-});
-
-describe("SETTINGS_SET_THEME", () => {
-  it("should update theme when setTheme action is dispatched", () => {
-    const stateAfterLight = reducer(SETTINGS_INITIAL_STATE, setTheme("light"));
-    expect(stateAfterLight.theme).toBe("light");
-
-    const stateAfterDark = reducer(stateAfterLight, setTheme("dark"));
-    expect(stateAfterDark.theme).toBe("dark");
-
-    const stateAfterSystem = reducer(stateAfterDark, setTheme("system"));
-    expect(stateAfterSystem.theme).toBe("system");
-  });
-
-  it("should reflect theme change in resolvedThemeSelector", () => {
-    const stateWithLight: State = {
-      ...({} as State),
-      settings: reducer(SETTINGS_INITIAL_STATE, setTheme("light")),
-    };
-    expect(themeSelector(stateWithLight)).toBe("light");
-    expect(resolvedThemeSelector(stateWithLight)).toBe("light");
-
-    const stateWithDark: State = {
-      ...({} as State),
-      settings: reducer(SETTINGS_INITIAL_STATE, setTheme("dark")),
-    };
-    expect(themeSelector(stateWithDark)).toBe("dark");
-    expect(resolvedThemeSelector(stateWithDark)).toBe("dark");
   });
 });
 
@@ -482,7 +447,6 @@ describe("filterValidSettings", () => {
   it("should keep valid settings fields", () => {
     const importedSettings: Partial<SettingsState> = {
       counterValue: "EUR",
-      theme: "dark",
       language: "fr",
       locale: "fr-FR",
       hasSeenQ2WalletV4Tour: true,
@@ -493,7 +457,6 @@ describe("filterValidSettings", () => {
 
     expect(filtered).toEqual(importedSettings);
     expect(filtered.counterValue).toBe("EUR");
-    expect(filtered.theme).toBe("dark");
     expect(filtered.language).toBe("fr");
     expect(filtered.locale).toBe("fr-FR");
     expect(filtered.hasSeenQ2WalletV4Tour).toBe(true);
@@ -502,7 +465,6 @@ describe("filterValidSettings", () => {
   it("should filter out unknown/obsolete fields like nftCollectionsStatusByNetwork", () => {
     const importedSettings = {
       counterValue: "USD",
-      theme: "light",
       nftCollectionsStatusByNetwork: { ethereum: { someCollection: true } },
       someOtherUnknownField: "should be filtered",
     };
@@ -510,7 +472,6 @@ describe("filterValidSettings", () => {
     const filtered = filterValidSettings(importedSettings as Partial<SettingsState>);
 
     expect(filtered.counterValue).toBe("USD");
-    expect(filtered.theme).toBe("light");
     expect("nftCollectionsStatusByNetwork" in filtered).toBe(false);
     expect("someOtherUnknownField" in filtered).toBe(false);
   });
@@ -531,7 +492,6 @@ describe("filterValidSettings", () => {
     const importedSettings = {
       counterValue: "GBP",
       obsoleteField1: "value1",
-      theme: "system",
       obsoleteField2: { nested: "value" },
       language: "en",
     };
@@ -539,7 +499,6 @@ describe("filterValidSettings", () => {
     const filtered = filterValidSettings(importedSettings as Partial<SettingsState>);
 
     expect(filtered.counterValue).toBe("GBP");
-    expect(filtered.theme).toBe("system");
     expect(filtered.language).toBe("en");
     expect("obsoleteField1" in filtered).toBe(false);
     expect("obsoleteField2" in filtered).toBe(false);
@@ -570,7 +529,6 @@ describe("SETTINGS_IMPORT action", () => {
     const initialState = SETTINGS_INITIAL_STATE;
     const importedSettings = {
       counterValue: "JPY",
-      theme: "dark",
       nftCollectionsStatusByNetwork: { ethereum: {} },
       deprecatedField: "should be removed",
     };
@@ -579,7 +537,6 @@ describe("SETTINGS_IMPORT action", () => {
     const newState = reducer(initialState, action);
 
     expect(newState.counterValue).toBe("JPY");
-    expect(newState.theme).toBe("dark");
     expect("nftCollectionsStatusByNetwork" in newState).toBe(false);
     expect("deprecatedField" in newState).toBe(false);
   });
@@ -607,7 +564,7 @@ describe("SETTINGS_IMPORT action", () => {
   it.each([null, undefined])(
     "should import nothing when the payload is %p (fresh install)",
     payload => {
-      const currentState: SettingsState = { ...SETTINGS_INITIAL_STATE, theme: "dark" };
+      const currentState: SettingsState = { ...SETTINGS_INITIAL_STATE, language: "fr" };
 
       const newState = reducer(currentState, importSettings(payload));
 

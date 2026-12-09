@@ -7,6 +7,10 @@ import {
   type SettingsPrivacyState,
 } from "@features/platform-settings-privacy";
 import {
+  settingsThemeInitialState,
+  type SettingsThemeState,
+} from "@features/platform-settings-theme";
+import {
   settingsSecurityInitialState,
   type SettingsSecurityState,
 } from "@domain/entity-settings-security";
@@ -106,6 +110,7 @@ const mockedSetKey = jest.mocked(setKey);
 
 const savedSettingsOf = (state: FakeState) => ({
   ...state.settings,
+  theme: "dark",
   discreetMode: state.settingsSecurity.hideBalance,
   mevProtection: state.settingsSecurity.mevProtection,
   autoLockTimeout: state.settingsSecurity.autoLockTimeout,
@@ -122,6 +127,7 @@ type FakeState = {
   accountAnalyticsIntroduction: AccountAnalyticsIntroductionState;
   settings: { loaded: boolean; starredMarketCoins: string[] };
   settingsPrivacy: SettingsPrivacyState;
+  settingsTheme: SettingsThemeState;
   settingsSecurity: SettingsSecurityState;
   settingsAssetManagement: SettingsAssetManagementState;
   market: Record<string, unknown>;
@@ -163,6 +169,7 @@ const baseState = (): FakeState => ({
   accountAnalyticsIntroduction: { hasDismissed: false, isEligible: null },
   settings: { loaded: true, starredMarketCoins: [] },
   settingsPrivacy: settingsPrivacyInitialState,
+  settingsTheme: settingsThemeInitialState,
   settingsSecurity: settingsSecurityInitialState,
   settingsAssetManagement: settingsAssetManagementInitialState,
   market: { currentPage: 1 },
