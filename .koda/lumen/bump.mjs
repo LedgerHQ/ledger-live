@@ -1,9 +1,11 @@
 /**
  * Moves every Lumen dependency and pnpm catalog entry to its newest stable version, keeping `^`/`~`
  * and the file formatting. Skips peerDependencies and never downgrades.
- * A package is held back while its Lumen peers do not match the versions chosen, which happens
- * when a release is only partly published. A held-back package is pinned exactly, even at its
- * declared version, so a fresh install cannot pick the newer release.
+ * A package is held back while its Lumen peers do not match the versions chosen, or a Lumen package
+ * it needs is not on npm, which happens when a release is only partly published. A held-back
+ * package is pinned exactly, even at its declared version, so a fresh install cannot pick the
+ * newer release. An exact spec stays exact on later bumps: one this script pinned looks the same
+ * as one written by hand.
  */
 import { execSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -11,6 +13,7 @@ import { join } from "node:path";
 
 const VERSION = /^([\^~]?)(\d+)\.(\d+)\.(\d+)(\S*)$/;
 const STABLE = /^\d+\.\d+\.\d+$/;
+const LUMEN_PACKAGE = /^@ledgerhq\/lumen-/;
 const LUMEN_DEPENDENCY = /("(@ledgerhq\/lumen-[a-z-]+)"\s*:\s*")([^"]+)"/g;
 const LUMEN_CATALOG_ENTRY =
   /^(\s+["']?(@ledgerhq\/lumen-[a-z-]+)["']?\s*:\s*["']?)([^"'\s#]+)(.*)$/;
@@ -55,10 +58,10 @@ const upperBound = (op, [major, minor, patch]) => {
   return minor > 0 ? [0, minor + 1, 0] : [0, 0, patch + 1];
 };
 
-/** Whether `version` meets an exact, `^`, `~` or `>=` range. Other syntax never blocks. */
+/** Whether `version` meets an exact, `^`, `~` or `>=` range. Other syntax never does, so it holds. */
 const satisfies = (version, range) => {
-  const match = range.trim().match(/^([\^~]|>=)?(\d+\.\d+\.\d+)$/);
-  if (!match) return true;
+  const match = range.trim().match(/^([\^~]|>=)?\s*(\d+\.\d+\.\d+)$/);
+  if (!match) return false;
   const [, op = "", base] = match;
   if (compareVersions(version, base) < 0) return false;
   if (op === ">=") return true;
@@ -79,25 +82,48 @@ const newestStable = name => {
   return STABLE.test(latest ?? "") ? latest : stableVersions(name)[0];
 };
 
-/** Stable versions from `newest` down to `floor`, the version the repo already declares. */
+/**
+ * Stable versions from `newest` down to `floor`, the version the repo already declares. Just
+ * `floor` when it is above them, so the package still constrains its peers' versions.
+ */
 const candidatesOf = (name, floor) => {
   const newest = newestStable(name);
   if (!newest) notes.push(`Skipped ${name}: no stable version on npm.`);
   if (!newest) return [];
-  return stableVersions(name).filter(
+  const versions = stableVersions(name).filter(
     version => compareVersions(version, floor) >= 0 && compareVersions(version, newest) <= 0,
   );
+  return versions.length || !stableVersions(name).includes(floor) ? versions : [floor];
 };
 
-/** The Lumen peers of a package version that are not satisfied by the chosen versions. */
-const unmetPeers = (name, version, chosen) =>
-  Object.entries(npmView(`${name}@${version} peerDependencies`) ?? {}).filter(
-    ([peer, range]) => chosen.has(peer) && !satisfies(chosen.get(peer), range),
+/** Whether npm has a stable version of `name` within `range`. */
+const isPublished = (name, range) =>
+  stableVersions(name).some(version => satisfies(version, range));
+
+/** The `[name, range]` Lumen entries of one dependency field of a published package version. */
+const lumenRequirements = (name, version, field) =>
+  Object.entries(npmView(`${name}@${version} ${field}`) ?? {}).filter(([dep]) =>
+    LUMEN_PACKAGE.test(dep),
   );
+
+/**
+ * The Lumen requirements of a package version that cannot be met: a peer the repo declares must
+ * match the chosen version, any other peer or dependency must be on npm. A dependency is installed
+ * on its own, so the repo's version of it never conflicts.
+ */
+const unmetPeers = (name, version, chosen) => [
+  ...lumenRequirements(name, version, "peerDependencies").filter(([peer, range]) =>
+    chosen.has(peer) ? !satisfies(chosen.get(peer), range) : !isPublished(peer, range),
+  ),
+  ...lumenRequirements(name, version, "dependencies").filter(
+    ([dep, range]) => !isPublished(dep, range),
+  ),
+];
 
 /** Takes an older version that fits the chosen peers, else lowers the unmet peers; false if stuck. */
 const resolveConflict = (options, chosen, [name, version]) => {
-  const older = peer => options.get(peer).filter(v => compareVersions(v, chosen.get(peer)) < 0);
+  const older = peer =>
+    (options.get(peer) ?? []).filter(v => compareVersions(v, chosen.get(peer)) < 0);
   const fitting = older(name).find(v => unmetPeers(name, v, chosen).length === 0);
   if (fitting) return Boolean(chosen.set(name, fitting));
   const lowerable = unmetPeers(name, version, chosen)
