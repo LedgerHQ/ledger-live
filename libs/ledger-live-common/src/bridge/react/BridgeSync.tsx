@@ -11,6 +11,7 @@ import type { Account, TokenAccount } from "@ledgerhq/types-live";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import { createSyncSessionManager } from "../syncSessionManager";
 import { syncLegacyAccount } from "../../account-data/full-sync/syncLegacyAccount";
+import { trackLateOperations } from "../../account-data/full-sync/lateOperations";
 
 export type Props = {
   // this is a wrapping component that you need to put in your tree
@@ -204,6 +205,7 @@ function useSyncQueue({
           prepareCurrency,
           blacklistedTokenIds: blacklistedTokenIds ?? [],
           updateAccountWithUpdater,
+          onLateOperations: trackLateOperations(trackAnalytics, reason),
         }).then(
           () => {
             trackSyncSuccessEnd();

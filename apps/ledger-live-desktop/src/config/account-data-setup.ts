@@ -24,6 +24,7 @@ import {
   createFullSyncSource,
   type FullSyncHost,
 } from "@ledgerhq/live-common/account-data/full-sync/createFullSyncSource";
+import { track } from "@shared/analytics";
 import logger from "~/renderer/logger";
 import { updateAccountWithUpdater } from "~/renderer/actions/accounts";
 import { prepareCurrency } from "~/renderer/bridge/cache";
@@ -103,6 +104,7 @@ export function accountDataSources(
       dispatch(updateAccountWithUpdater(accountId, updater)),
     blacklistedTokenIds,
     confirmationsNb: currency => confirmationsNbForCurrencySelector(getState(), { currency }),
+    trackAnalytics: (event, properties) => void track(event, properties),
   };
   return tapped([
     withCountervalues(
