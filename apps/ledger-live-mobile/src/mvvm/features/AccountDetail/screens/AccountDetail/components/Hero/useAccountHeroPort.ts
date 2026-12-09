@@ -49,7 +49,10 @@ export function useAccountHeroPort(account: Account): AccountHeroPortResult {
   const discreet = useSelector(discreetModeSelector);
   const formatter = useBalanceFormatter();
   const assets = useAccountHeroAssets(account);
-  const countervalue = useAccountCountervalue(assets, useCalculateCountervalueCallback());
+  const resolvedCountervalue = useAccountCountervalue(assets, useCalculateCountervalueCallback());
+  const countervalue = account.currency.isTestnetFor
+    ? (resolvedCountervalue ?? 0)
+    : resolvedCountervalue;
   const { byAction, deactivatedCurrencyIds } = useAssetsByAction(assets);
   const { pickAsset, pickerProps: assetPicker } = usePickAccountAsset();
   const onAction = useAccountHeroActions(account, assets, byAction, pickAsset);

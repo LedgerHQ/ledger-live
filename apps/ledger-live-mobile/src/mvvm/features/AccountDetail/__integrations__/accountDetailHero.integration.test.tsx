@@ -292,6 +292,14 @@ function renderPort(account: Account) {
   return { result, store };
 }
 
+const testnetAccount: Account = withBalance(
+  genAccount("account-detail-hero-testnet", {
+    currency: getCryptoCurrencyById("ethereum_sepolia"),
+    operationsSize: 1,
+  }),
+  "1000000000000000000",
+);
+
 const pickInDrawer = (currency: CryptoOrTokenCurrency) =>
   act(() => mockOpenDrawer.mock.calls[0][0].onCurrencySelected(currency));
 
@@ -300,6 +308,12 @@ describe("useAccountHeroPort actions", () => {
     jest.clearAllMocks();
     mockDeactivated.current = new Set();
     setAvailability();
+  });
+
+  it("falls back to a zero countervalue for a testnet account without quotes", () => {
+    const { result } = renderPort(testnetAccount);
+
+    expect(result.current.port.balance.countervalue).toBe(0);
   });
 
   it("opens the Transfer sheet on the account scope", () => {
