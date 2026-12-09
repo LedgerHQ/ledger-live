@@ -60,6 +60,8 @@ const MOCK_EXCHANGE_PARAMS = {
   amountExpectedTo: 2,
   isEmbeddedSwap: false,
   sponsored: false,
+  sourceCurrencyCategory: ["stablecoins"],
+  targetCurrencyCategory: ["stocks"],
 } as unknown as CompleteExchangeUiRequest;
 
 const MOCK_MANIFEST = { id: "swap" } as never;
@@ -131,6 +133,8 @@ describe("useSwapCustomHandlers", () => {
             },
             isEmbeddedSwap: false,
             sponsored: false,
+            sourceCurrencyCategory: ["stablecoins"],
+            targetCurrencyCategory: ["stocks"],
           },
         }),
       );
@@ -162,6 +166,8 @@ describe("useSwapCustomHandlers", () => {
           },
           isEmbeddedSwap: false,
           sponsored: false,
+          sourceCurrencyCategory: ["stablecoins"],
+          targetCurrencyCategory: ["stocks"],
         },
       });
     });
