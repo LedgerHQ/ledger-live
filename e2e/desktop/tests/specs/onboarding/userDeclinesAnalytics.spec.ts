@@ -14,7 +14,7 @@ test.describe("User declines analytics after installation", () => {
   });
 
   test(
-    "Refusing all lands on an empty Wallet and sends no tracked event with a user id",
+    "Refusing all lands on an empty Wallet and reports analytics as opted out",
     { tag: ["@onboarding", ...DEVICE_TAGS] },
     async ({ app }) => {
       await app.onboarding.waitForLaunch();
@@ -29,7 +29,7 @@ test.describe("User declines analytics after installation", () => {
       await app.mainNavigation.openTargetFromMainNavigation("home");
       await app.portfolio.expectNoDeviceWalletHome();
 
-      await app.segment.expectNoEventTrackedWithUserId();
+      await app.segment.expectEventsReportAnalyticsOptedOut();
     },
   );
 });

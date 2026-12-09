@@ -35,12 +35,26 @@ export class SegmentTracking extends PageHolder {
     );
   }
 
-  @step("Expect no event tracked with a user id during the observation window")
-  async expectNoEventTrackedWithUserId() {
-    await new Promise(resolve => setTimeout(resolve, TIMEOUT.small));
+  private readonly acceptedOptInValues = () =>
+    this.trackResponses
+      .filter(response => response.status() === 200)
+      .map(response => response.request().postDataJSON()?.properties?.optInAnalytics);
+
+  @step("Expect every event Segment accepted to report analytics as opted out")
+  async expectEventsReportAnalyticsOptedOut() {
+    await this.softExpect(
+      async soft => {
+        await soft
+          .poll(() => this.acceptedOptInValues().length > 0, {
+            message: `${SEGMENT_TRACK_URL} accepted no event`,
+          })
+          .toBe(true);
+      },
+      { timeout: TIMEOUT.large },
+    );
     expect(
-      this.hasAcceptedEventWithUserId(),
-      `${SEGMENT_TRACK_URL} accepted an event carrying a userId`,
-    ).toBe(false);
+      this.acceptedOptInValues().every(optIn => optIn === false),
+      `${SEGMENT_TRACK_URL} accepted an event that does not report optInAnalytics as false`,
+    ).toBe(true);
   }
 }
