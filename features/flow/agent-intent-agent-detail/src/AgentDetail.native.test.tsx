@@ -1,5 +1,5 @@
 import React from "react";
-import { act, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { act, screen, userEvent, waitFor, within } from "@testing-library/react-native";
 import { http, HttpResponse } from "msw";
 import { AGENT_INTENT_REFRESH_INTERVAL_MS } from "@domain/api-agent-intent";
 import {
@@ -50,7 +50,7 @@ function renderDetail(state?: Record<string, unknown>) {
     agentPubkey: profile.agentPubkey,
     onTitleChange: jest.fn(),
     onOpenIntent: jest.fn(),
-    onEditDescription: jest.fn(),
+    onViewHistory: jest.fn(),
     trackUsdRates: jest.fn(),
   };
   renderWithProviders(<AgentDetail {...props} />, { state });
@@ -82,11 +82,11 @@ describe("AgentDetail (Native)", () => {
   it("should describe the agent", async () => {
     renderDetail();
 
-    expect(await screen.findByText("22/07/2026")).toBeVisible();
+    expect(await screen.findByText("Active since 22/07/2026")).toBeVisible();
     expect(screen.getByTestId("agent-intent-source-logo-openclaw")).toBeVisible();
     expect(screen.getByText("OpenClaw")).toBeVisible();
     expect(screen.getByText("Trades for Oscar.")).toBeVisible();
-    expect(screen.getByText("ADKZ auWC jphA fx")).toBeVisible();
+    expect(screen.getByText("ID: ADKZ auWC jphA fx")).toBeVisible();
   });
 
   it("should give the name of the agent to the title", async () => {
@@ -96,22 +96,15 @@ describe("AgentDetail (Native)", () => {
     expect(onTitleChange).toHaveBeenCalledTimes(1);
   });
 
-  it("should show how many proposals the user accepted", async () => {
+  it("should show the share of decided proposals the user approved", async () => {
     renderDetail();
 
-    expect(await screen.findByText("Total proposals: 30 \u00b7 Total accepted: 5%")).toBeVisible();
+    const approvalRate = await screen.findByTestId("agent-intent-approval-rate");
+    expect(within(approvalRate).getByText("Approval rate")).toBeVisible();
+    expect(within(approvalRate).getByText("5%")).toBeVisible();
   });
 
-  it("should split the acceptance bar between approved and rejected intents", async () => {
-    renderDetail();
-
-    const approved = await screen.findByTestId("agent-intent-acceptance-approved");
-    const rejected = screen.getByTestId("agent-intent-acceptance-rejected");
-    expect(approved.props.lx).toEqual(expect.objectContaining({ flex: 1 }));
-    expect(rejected.props.lx).toEqual(expect.objectContaining({ flex: 20 }));
-  });
-
-  it("should read out the approved and rejected counts of the acceptance bar", async () => {
+  it("should read out the approved and rejected counts of the approval bar", async () => {
     renderDetail();
 
     expect(await screen.findByLabelText("1 accepted, 20 rejected")).toBeVisible();
@@ -123,20 +116,27 @@ describe("AgentDetail (Native)", () => {
     );
     renderDetail();
 
-    expect(await screen.findByText("Total proposals: 10 \u00b7 Total accepted: 75%")).toBeVisible();
+    expect(await screen.findByText("75%")).toBeVisible();
   });
 
-  it("should show a dash and a neutral bar when no proposal was decided", async () => {
+  it("should show a dash as the approval rate when no proposal was decided", async () => {
     getStats.mockImplementation(() =>
       HttpResponse.json(mockAgentIntentStats({ total: 4, approved: 0, rejected: 0 })),
     );
     renderDetail();
 
-    expect(
-      await screen.findByText("Total proposals: 4 \u00b7 Total accepted: \u2014"),
-    ).toBeVisible();
-    expect(screen.getByTestId("agent-intent-acceptance-undecided")).toBeVisible();
-    expect(screen.queryByTestId("agent-intent-acceptance-approved")).toBeNull();
+    const approvalRate = await screen.findByTestId("agent-intent-approval-rate");
+    expect(within(approvalRate).getByText("\u2014")).toBeVisible();
+  });
+
+  it("should not show an approval rate before the agent proposed anything", async () => {
+    getStats.mockImplementation(() =>
+      HttpResponse.json(mockAgentIntentStats({ total: 0, approved: 0, rejected: 0 })),
+    );
+    renderDetail();
+
+    await screen.findByText("Send SOL");
+    expect(screen.queryByTestId("agent-intent-approval-rate")).toBeNull();
   });
 
   it("should ask only for the pending proposals of this agent", async () => {
@@ -253,6 +253,29 @@ describe("AgentDetail (Native)", () => {
     expect(onOpenIntent).toHaveBeenCalledTimes(1);
   });
 
+  it("should open the history of the agent", async () => {
+    const { onViewHistory } = renderDetail();
+    const user = userEvent.setup();
+
+    await user.press(await screen.findByText("View history"));
+
+    expect(onViewHistory).toHaveBeenCalledTimes(1);
+  });
+
+  it("should not offer the history when the app cannot open it", async () => {
+    renderWithProviders(
+      <AgentDetail
+        agentPubkey={profile.agentPubkey}
+        onTitleChange={jest.fn()}
+        onOpenIntent={jest.fn()}
+        trackUsdRates={jest.fn()}
+      />,
+    );
+
+    await screen.findByText("Send SOL");
+    expect(screen.queryByText("View history")).toBeNull();
+  });
+
   it("should say so when no proposal is pending", async () => {
     listIntents.mockImplementation(() => HttpResponse.json([]));
     renderDetail();
@@ -264,7 +287,7 @@ describe("AgentDetail (Native)", () => {
     getProfile.mockImplementation(() => agentIntentErrorResponse(404, "Agent profile not found."));
     const { onTitleChange } = renderDetail();
 
-    expect(await screen.findByText("Proposals")).toBeVisible();
+    expect(await screen.findByText("Pending intents")).toBeVisible();
     expect(onTitleChange).toHaveBeenCalledWith("02a1b2\u20268f90");
     expect(onTitleChange).toHaveBeenCalledTimes(1);
   });

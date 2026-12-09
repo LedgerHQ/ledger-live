@@ -24,7 +24,6 @@ export function useAgentIntentAgentScreenViewModel(): AgentDetailProps {
     agentPubkey: params.agentPubkey,
     onTitleChange,
     onOpenIntent: doNothing,
-    onEditDescription: doNothing,
     trackUsdRates,
   };
 }

@@ -10,6 +10,6 @@ The Agent Intent agent detail of Ledger Wallet Mobile: the agent's profile, its 
   agentPubkey={agentPubkey}
   onTitleChange={setTitle}
   onOpenIntent={openIntent}
-  onEditDescription={editDescription}
+  onViewHistory={openHistory}
 />
 ```

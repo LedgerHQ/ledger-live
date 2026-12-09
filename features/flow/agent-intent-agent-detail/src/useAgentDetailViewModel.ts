@@ -31,7 +31,7 @@ export function useAgentDetailViewModel({
   agentPubkey,
   onTitleChange,
   onOpenIntent,
-  onEditDescription,
+  onViewHistory,
   trackUsdRates,
 }: AgentDetailProps): AgentDetailViewProps {
   const profileQuery = useGetAgentProfileQuery(agentPubkey);
@@ -88,7 +88,7 @@ export function useAgentDetailViewModel({
     name,
     avatar: parseAgentIconRef(profile?.profile.iconRef),
     agentId: formatAgentId(agentPubkey),
-    verifiedSince: profile ? formatNumericDate(profile.createdAt) : undefined,
+    activeSince: profile ? formatNumericDate(profile.createdAt) : undefined,
     source: profile
       ? { id: profile.profile.source, label: agentSourceLabel(profile.profile.source) }
       : undefined,
@@ -112,6 +112,6 @@ export function useAgentDetailViewModel({
         }
       : undefined,
     onOpenIntent,
-    onEditDescription,
+    onViewHistory,
   };
 }

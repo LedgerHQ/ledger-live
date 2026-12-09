@@ -5,7 +5,7 @@ export type AgentDetailProps = Readonly<{
   agentPubkey: AgentPubkey;
   onTitleChange: (title: string) => void;
   onOpenIntent: (intentId: AgentIntentId) => void;
-  onEditDescription: () => void;
+  onViewHistory?: () => void;
   trackUsdRates: TrackUsdRates;
 }>;
 
@@ -30,7 +30,7 @@ export type AgentDetailViewProps =
       name: string;
       avatar: AgentAvatar | undefined;
       agentId: string;
-      verifiedSince?: string;
+      activeSince?: string;
       source?: Readonly<{ id: string; label: string }>;
       description?: string;
       stats: Readonly<{
@@ -43,5 +43,5 @@ export type AgentDetailViewProps =
       unavailableProposalCount: number;
       moreProposals: MoreProposals | undefined;
       onOpenIntent: (intentId: AgentIntentId) => void;
-      onEditDescription: () => void;
+      onViewHistory?: () => void;
     }>;
