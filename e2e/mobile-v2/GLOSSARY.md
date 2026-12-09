@@ -73,8 +73,11 @@ One reason behind a **Status**, tagged with the platform it applies to when only
 **Status**:
 The migration state of one **Detox spec**, one value for both platforms, the worst of the two.
 
+**pending**:
+The **Detox spec** has no **WDIO spec** yet.
+
 **in sync**:
 The **WDIO spec** has the same **Scope** and the same user data as its **Detox spec**.
 
 **out of sync**:
-The **Pair** differs in **Scope**, misses a **Detox** change or uses stale user data, the **Detox spec** has no **WDIO spec** yet or was deleted or renamed, or the **WDIO spec** is an **Orphan**. Its **Findings** say which.
+The **Pair** differs in **Scope**, misses a **Detox** change or uses stale user data, the **Detox spec** was deleted or renamed, or the **WDIO spec** is an **Orphan**. Its **Findings** say which.

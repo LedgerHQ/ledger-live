@@ -42,9 +42,9 @@ QAA-1888 adds checks 5 to 7 here: artifact parity, Detox leakage, isolation.
 | Status | When |
 | --- | --- |
 | `in sync` | Same scope, no unapplied Detox change, no finding. |
-| `out of sync` | Any finding. The findings explain what differs. |
+| `out of sync` | The WDIO copy exists, with any finding. The findings explain what differs. |
 
-A Detox spec with no WDIO copy is never reviewed: the script marks it `out of sync` with the finding `Not in WDIO yet`. A row with `deterministic` findings stays `out of sync`.
+`pending` comes from the script: the Detox spec has no WDIO copy yet, so there is nothing to review. A row with `deterministic` findings stays `out of sync`.
 
 Write each finding as one short line naming the file and member, prefixed with `[iOS]` or `[Android]` when it applies to one platform only. Example: `flows/swap.flows.ts selectCurrency still skips when the ticker is already selected (Detox removed this in utils/swapUtils.ts)`.
 

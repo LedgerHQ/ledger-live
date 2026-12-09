@@ -42,10 +42,10 @@ function collected({ deterministic = [], uncommitted = [] } = {}) {
         wdioSpec: null,
         area: "send",
         tms: [],
-        status: "out of sync",
+        status: "pending",
         needsReview: false,
         carried: false,
-        deterministic: ["Not in WDIO yet"],
+        deterministic: [],
         candidates: [],
         findings: [],
       },
@@ -73,7 +73,7 @@ describe("report", () => {
     for (const column of ["Detox spec", "WDIO spec", "Area", "TMS", "Status", "Findings"]) {
       assert.match(report, new RegExp(`^\\| ${column} \\| `, "m"));
     }
-    for (const status of ["in sync", "out of sync"]) {
+    for (const status of ["pending", "in sync", "out of sync"]) {
       assert.match(report, new RegExp(`^\\| ${status} \\| [A-Z]`, "m"));
     }
   });
@@ -101,8 +101,8 @@ describe("report", () => {
         detoxSpec: "send/sendBTC.spec.ts",
         wdioSpec: null,
         area: "send",
-        status: "out of sync",
-        findings: ["Not in WDIO yet"],
+        status: "pending",
+        findings: [],
       },
     ]);
   });

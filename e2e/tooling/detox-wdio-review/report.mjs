@@ -1,4 +1,4 @@
-export const STATUSES = Object.freeze(["in sync", "out of sync"]);
+export const STATUSES = Object.freeze(["pending", "in sync", "out of sync"]);
 const NONE = "—";
 const BASELINE_MARKER = /<!--\s*baseline-sha:\s*([0-9a-f]{7,40})\s*-->/;
 const SKILL = "/e2e-mobile-detox-wdio-review";
@@ -171,8 +171,9 @@ One row per Detox spec, plus one per WDIO spec that has no Detox original. Paths
 
 | Status | Meaning |
 | --- | --- |
+| pending | The Detox spec has no WDIO copy yet. |
 | in sync | The WDIO copy covers the same scenarios, steps and assertions, and uses the same user data. |
-| out of sync | The WDIO copy differs. The Findings column says how: a different scope, a Detox change not carried across, stale user data, a Detox spec not in WDIO yet, deleted or renamed, or a WDIO spec with no Detox original. |`;
+| out of sync | The WDIO copy exists but differs. The Findings column says how: a different scope, a Detox change not carried across, stale user data, a Detox spec deleted or renamed, or a WDIO spec with no Detox original. |`;
 
 export function renderReport(meta, rows, notes) {
   return `<!-- baseline-sha: ${meta.sha} -->

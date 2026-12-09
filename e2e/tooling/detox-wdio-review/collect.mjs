@@ -562,10 +562,10 @@ export function collect({
       tms: [
         ...new Set(readSource(path.join(detox.root, SPECS_DIR, detoxSpec)).match(TMS_ID) ?? []),
       ].sort(),
-      status: "out of sync",
+      status: "pending",
       needsReview: false,
       carried: false,
-      deterministic: ["Not in WDIO yet"],
+      deterministic: [],
       candidates: [],
       findings: [],
     });
