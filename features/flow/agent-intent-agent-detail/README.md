@@ -11,5 +11,6 @@ The Agent Intent agent detail of Ledger Wallet Mobile: the agent's profile, its 
   onTitleChange={setTitle}
   onOpenIntent={openIntent}
   onViewHistory={openHistory}
+  trackUsdRates={trackUsdRates}
 />
 ```
