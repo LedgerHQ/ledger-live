@@ -11579,6 +11579,9 @@ importers:
       '@domain/entity-account':
         specifier: workspace:*
         version: link:../../../domain/entity/account
+      '@domain/entity-account-balance':
+        specifier: workspace:*
+        version: link:../../../domain/entity/account-balance
       '@domain/entity-account-name':
         specifier: workspace:*
         version: link:../../../domain/entity/account-name
@@ -11591,6 +11594,9 @@ importers:
       '@domain/entity-network':
         specifier: workspace:*
         version: link:../../../domain/entity/network
+      '@features/platform-account-data':
+        specifier: workspace:*
+        version: link:../../platform/account-data
       '@features/platform-agent-intent':
         specifier: workspace:*
         version: link:../../platform/agent-intent
