@@ -140,4 +140,37 @@ describe("liveBlindSigningReporter live-app context wrapping", () => {
     expect(setContextSpy).toHaveBeenLastCalledWith({ liveAppContext: null });
     expect(liveBlindSigningReporter.getContext().liveAppContext).toBeNull();
   });
+
+  it.each([
+    ["FIFO", [0, 1]],
+    ["LIFO", [1, 0]],
+  ])(
+    "clears the live-app context when overlapping requests settle in %s order",
+    async (_, order) => {
+      const context: WalletAPIContext = {
+        manifest: createAppManifest("ledger-wallet-connect"),
+        accounts: [createFixtureAccount("12")],
+        tracking: {
+          signRawTransactionRequested: jest.fn(),
+          signRawTransactionFail: jest.fn(),
+        } as unknown as TrackingAPI,
+      };
+      mockedGetAccountIdFromWalletAccountId.mockReturnValue("js:2:ethereum:0x012:");
+      const settle: Array<() => void> = [];
+      const uiNavigation = () =>
+        new Promise<ReturnType<typeof createSignedOperation>>(resolve =>
+          settle.push(() => resolve(createSignedOperation())),
+        );
+
+      const first = signRawTransactionLogic(context, "wallet-id", "0xfirst", uiNavigation);
+      const second = signRawTransactionLogic(context, "wallet-id", "0xsecond", uiNavigation);
+      settle[order[0]]();
+      await Promise.race([first, second]);
+      expect(liveBlindSigningReporter.getContext().liveAppContext).toBe("ledger-wallet-connect");
+      settle[order[1]]();
+      await Promise.all([first, second]);
+
+      expect(liveBlindSigningReporter.getContext().liveAppContext).toBeNull();
+    },
+  );
 });
