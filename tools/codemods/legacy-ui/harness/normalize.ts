@@ -1,3 +1,5 @@
+import { rowOf } from "../src/rows.ts";
+
 export type FlatStyle = Readonly<Record<string, unknown>>;
 
 const EDGES = ["Top", "Right", "Bottom", "Left"] as const;
@@ -56,4 +58,32 @@ export function normalizeStyle(style: FlatStyle | null | undefined): FlatStyle {
     }
   }
   return normalized;
+}
+
+const REACT_NATIVE_PROP_DEFAULTS: Readonly<Record<string, unknown>> = { horizontal: false };
+
+const MOVED_TO_STYLE_ROWS = [
+  "layout-passthrough",
+  "spacing-scale",
+  "offset-scale",
+  "radius-scale",
+] as const;
+
+function isTestEnvironmentProp(key: string): boolean {
+  return key === "style" || key === "jestInlineStyle";
+}
+
+/** Drops `style` and what React Native ignores on a host: undefined, defaults, and the props the codemod moves into style, which styled-components forwards to the host. */
+export function normalizeHostProps(
+  props: Readonly<Record<string, unknown>>,
+): Readonly<Record<string, unknown>> {
+  return Object.fromEntries(
+    Object.entries(props).filter(
+      ([key, value]) =>
+        value !== undefined &&
+        !isTestEnvironmentProp(key) &&
+        REACT_NATIVE_PROP_DEFAULTS[key] !== value &&
+        rowOf(key, MOVED_TO_STYLE_ROWS) === undefined,
+    ),
+  );
 }

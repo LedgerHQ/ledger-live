@@ -1,11 +1,11 @@
 import { isDeepStrictEqual } from "node:util";
 import { StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import type { HostNode } from "./render.tsx";
-import { normalizeStyle, type FlatStyle } from "./normalize.ts";
+import { normalizeHostProps, normalizeStyle, type FlatStyle } from "./normalize.ts";
 
-export type StyleDifference =
+export type Difference =
   | {
-      readonly kind: "style";
+      readonly kind: "style" | "prop" | "text";
       readonly node: number;
       readonly key: string;
       readonly before: unknown;
@@ -21,21 +21,31 @@ function describeTree(nodes: readonly HostNode[]): string {
   return nodes.map(node => `${node.path} ${node.type}`).join(", ");
 }
 
+function sameValue(before: unknown, after: unknown): boolean {
+  if (typeof before === "function" && typeof after === "function") return true;
+  return isDeepStrictEqual(before, after);
+}
+
 function differencesOf(
+  kind: "style" | "prop" | "text",
   node: number,
-  before: FlatStyle,
-  after: FlatStyle,
-): readonly StyleDifference[] {
+  before: Readonly<Record<string, unknown>>,
+  after: Readonly<Record<string, unknown>>,
+): readonly Difference[] {
   const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].sort();
   return keys
-    .filter(key => !isDeepStrictEqual(before[key], after[key]))
-    .map(key => ({ kind: "style", node, key, before: before[key], after: after[key] }));
+    .filter(key => !sameValue(before[key], after[key]))
+    .map(key => ({ kind, node, key, before: before[key], after: after[key] }));
+}
+
+function propsOf(node: HostNode): Readonly<Record<string, unknown>> {
+  return normalizeHostProps(node.props);
 }
 
 export function compareTrees(
   before: readonly HostNode[],
   after: readonly HostNode[],
-): readonly StyleDifference[] {
+): readonly Difference[] {
   const sameShape =
     before.length === after.length &&
     before.every(
@@ -44,7 +54,9 @@ export function compareTrees(
   if (!sameShape) {
     return [{ kind: "structure", before: describeTree(before), after: describeTree(after) }];
   }
-  return before.flatMap((node, index) =>
-    differencesOf(index, flattenedStyle(node), flattenedStyle(after[index])),
-  );
+  return before.flatMap((node, index) => [
+    ...differencesOf("style", index, flattenedStyle(node), flattenedStyle(after[index])),
+    ...differencesOf("prop", index, propsOf(node), propsOf(after[index])),
+    ...differencesOf("text", index, node.texts, after[index].texts),
+  ]);
 }
