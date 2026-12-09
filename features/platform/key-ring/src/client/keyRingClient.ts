@@ -31,7 +31,6 @@ export function createKeyRingClient(config: KeyRingClientConfig): KeyRingClient 
     deviceBridge: v1BridgeOf(config.deviceBridge),
     generateMemberKey: runtimePartsOf(config.runtime).generateMemberKey,
     lifecycleHub,
-    listedMembers: new Map(),
     createSdk: v1SdkFactory({
       mock: config.mock,
       instanceName: config.instanceName,

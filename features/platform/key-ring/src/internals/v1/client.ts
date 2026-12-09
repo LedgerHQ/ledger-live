@@ -17,6 +17,7 @@ import {
   type WithDevice,
 } from "@ledgerhq/ledger-key-ring-protocol/types";
 import { defer } from "rxjs";
+import { KeyRingMemberRemovedError } from "../../errors";
 import { KeyRingMemberSchema } from "../../schema";
 import type {
   KeyRingActivateOptions,
@@ -26,7 +27,6 @@ import type {
   KeyRingHostPairingOptions,
   KeyRingJoinPairingOptions,
   KeyRingLifecycle,
-  KeyRingMemberId,
   KeyRingRemoveMemberOptions,
   KeyRingSession,
 } from "../../types";
@@ -76,12 +76,6 @@ export type V1ClientSetup = Readonly<{
   generateMemberKey: () => KeyRingMemberKeyRecord;
   deviceBridge: V1DeviceBridge;
   lifecycleHub: LifecycleHub;
-  /**
-   * The v1 members behind the last listing, by id. The v1 SDK needs a member's permissions back
-   * when it removes it: shared by every client of the session, so a `forDeviceSession` client
-   * removes what the app client listed. Kept out of the public type.
-   */
-  listedMembers: Map<KeyRingMemberId, TrustchainMember>;
   createSdk: (deviceAccess: WithDevice) => TrustchainSDK;
 }>;
 
@@ -159,10 +153,7 @@ class V1KeyRingClient implements KeyRingClient {
       const tree = stateOf(session).trustchain;
       if (!tree) throw new TrustchainNotFound();
       const listed = await this.#sdk.getMembers(tree, memberKey);
-      const members = listed.map(member => KeyRingMemberSchema.parse(member));
-      this.#setup.listedMembers.clear();
-      listed.forEach((raw, index) => this.#setup.listedMembers.set(members[index].id, raw));
-      return members;
+      return listed.map(member => KeyRingMemberSchema.parse(member));
     });
   }
 
@@ -175,7 +166,8 @@ class V1KeyRingClient implements KeyRingClient {
         this.#deviceId(legacyDeviceId),
         requireTree(session),
         requireMemberKey(session),
-        this.#setup.listedMembers.get(member.id) ?? { ...member, permissions: Permissions.OWNER },
+        // The v1 SDK reads only the id of the member to remove.
+        { ...member, permissions: Permissions.OWNER },
         callbacks,
       );
       this.#setup.lifecycleHub.emit({ type: "member-removed", memberId: member.id });
@@ -284,13 +276,13 @@ function memberKeyOf(session: KeyRingSession): KeyRingMemberKeyRecord | null {
 
 function requireMemberKey(session: KeyRingSession): KeyRingMemberKeyRecord {
   const memberKey = memberKeyOf(session);
-  if (!memberKey) throw new Error("memberCredentials is not set");
+  if (!memberKey) throw new KeyRingMemberRemovedError("memberCredentials is not set");
   return memberKey;
 }
 
 function requireTree(session: KeyRingSession): KeyRingTreeRecord {
   const tree = stateOf(session).trustchain;
-  if (!tree) throw new Error("trustchain is not set");
+  if (!tree) throw new KeyRingMemberRemovedError("trustchain is not set");
   return tree;
 }
 

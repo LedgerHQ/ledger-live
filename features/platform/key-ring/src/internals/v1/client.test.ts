@@ -12,10 +12,13 @@ import { Permissions } from "@ledgerhq/hw-ledger-key-ring-protocol";
 import { KeyRingMemberKeyRecordSchema } from "@domain/entity-key-ring";
 import { KeyRingMemberSchema } from "../../schema";
 import {
+  KeyRingMemberRemovedError,
   KeyRingNotAllowedError,
   KeyRingTreeNotFoundError,
+  classifyKeyRingError,
   keyRingErrorForDisplay,
 } from "../../errors";
+import type { KeyRingClient, KeyRingSession } from "../../types";
 import { memberKeyRecordOf, sessionOf, treeRecordOf } from "../handles";
 import { fakeTrustchainSdk } from "../ledgerSyncJobTestKit";
 import { createLifecycleHub } from "../lifecycleHub";
@@ -51,7 +54,6 @@ function setup(
     generateMemberKey,
     deviceBridge: { withDevice: jest.fn(), createSessionTransport },
     lifecycleHub,
-    listedMembers: new Map(),
     createSdk,
   });
   return {
@@ -127,11 +129,32 @@ describe("createV1Client", () => {
     expect(activation.outcome).toBe("restored");
   });
 
-  it("activate needs a member key", async () => {
+  it("activate without a member key fails as member-removed", async () => {
     const { client, session } = setup({}, mockKeyRingState({ memberCredentials: null }));
-    await expect(client.activate(session, { legacyDeviceId: "device" })).rejects.toThrow(
-      "memberCredentials is not set",
-    );
+    const failure = await client
+      .activate(session, { legacyDeviceId: "device" })
+      .catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(KeyRingMemberRemovedError);
+    expect(classifyKeyRingError(failure)).toBe("member-removed");
+  });
+
+  it.each([
+    ["restore", (client: KeyRingClient, session: KeyRingSession) => client.restore(session)],
+    ["destroy", (client: KeyRingClient, session: KeyRingSession) => client.destroy(session)],
+  ])("%s without a key tree fails as member-removed", async (_name, run) => {
+    const { client, session } = setup({}, mockKeyRingState({ trustchain: null }));
+    const failure = await run(client, session).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(KeyRingMemberRemovedError);
+    expect(classifyKeyRingError(failure)).toBe("member-removed");
+  });
+
+  it("removeMember without a member key fails as member-removed", async () => {
+    const { client, session } = setup({}, mockKeyRingState({ memberCredentials: null }));
+    const failure = await client
+      .removeMember(session, { legacyDeviceId: "device", member: MEMBER })
+      .catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(KeyRingMemberRemovedError);
+    expect(classifyKeyRingError(failure)).toBe("member-removed");
   });
 
   it("restore reloads the key tree", async () => {
@@ -156,38 +179,27 @@ describe("createV1Client", () => {
     expect(keyRingErrorForDisplay(failure)).toMatchObject({ name: "TrustchainNotFound" });
   });
 
-  it("removeMember hands the SDK the member it listed, permissions included", async () => {
-    const removeMember = jest.fn(async () => NEW_TREE);
-    const { client, session } = setup({
-      getMembers: jest.fn(async () => [V1_MEMBER]),
-      removeMember,
-    });
-    const [listed] = await client.listMembers(session);
-    await client.removeMember(session, { legacyDeviceId: "device", member: listed });
-    expect(removeMember).toHaveBeenCalledWith("device", TREE, MEMBER_KEY, V1_MEMBER, undefined);
-  });
-
-  it("removeMember on a device session client hands the SDK the member the app client listed", async () => {
-    const removeMember = jest.fn(async () => NEW_TREE);
+  it("removeMember hands the SDK the id of a member listed by another client or copied", async () => {
+    const removeMember = jest.fn<
+      ReturnType<TrustchainSDK["removeMember"]>,
+      Parameters<TrustchainSDK["removeMember"]>
+    >(async () => NEW_TREE);
     const { client, session } = setup({
       getMembers: jest.fn(async () => [V1_MEMBER]),
       removeMember,
     });
     const [listed] = await client.listMembers(session);
     const sessionClient = client.forDeviceSession({ dmk: {} as never, sessionId: "session-1" });
-    await sessionClient.removeMember(session, { member: listed });
-    expect(removeMember).toHaveBeenCalledWith("session-1", TREE, MEMBER_KEY, V1_MEMBER, undefined);
-  });
 
-  it("removeMember finds the listed member through a copy of it", async () => {
-    const removeMember = jest.fn(async () => NEW_TREE);
-    const { client, session } = setup({
-      getMembers: jest.fn(async () => [V1_MEMBER]),
-      removeMember,
-    });
-    const [listed] = await client.listMembers(session);
+    await client.removeMember(session, { legacyDeviceId: "device", member: listed });
+    await sessionClient.removeMember(session, { member: listed });
     await client.removeMember(session, { legacyDeviceId: "device", member: { ...listed } });
-    expect(removeMember).toHaveBeenCalledWith("device", TREE, MEMBER_KEY, V1_MEMBER, undefined);
+
+    expect(removeMember.mock.calls.map(call => [call[0], call[3].id])).toEqual([
+      ["device", V1_MEMBER.id],
+      ["session-1", V1_MEMBER.id],
+      ["device", V1_MEMBER.id],
+    ]);
   });
 
   it("removeMember removes the member, returns the new key tree and emits", async () => {
