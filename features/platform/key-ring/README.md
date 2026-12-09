@@ -21,7 +21,7 @@ kit will replace it without changing the callers.
 | `commitKeyRingTree`, `commitKeyRingMemberKey`, `importPersistedKeyRingState`, `resetKeyRingState`, `selectPersistedKeyRingState` | Store the opaque results, load and save the persisted state (opaque `KeyRingPersistedState`, same JSON as v1) |
 | `KeyRingStream` | Authentication and encryption on one key tree stream, for Cloud Sync |
 | `client.lifecycle` | `onKeyRotation(handler)` for the Cloud Sync re-encryption, `subscribe(listener)` for key rotated, member removed and reset |
-| `createKeyRingIdentityProvider` | The `@ledgerhq/auth` identity provider for API authentication, on the store's runtime |
+| `createKeyRingIdentityProvider` | The `@ledgerhq/auth` identity provider for API authentication, on the store's runtime. It returns `@ledgerhq/auth`'s `IdentityProvider` as is, because the apps' `AuthSDK` takes that type: the third place a library shows in an export, next to `./v1` and `./devtools`. It goes away when an `IdentityProvider` of our own sits in a `shared/` package, or when the apps stop taking it from `@ledgerhq/auth` |
 | `getKeyRingDeviceRequirement`, `getKeyRingDeviceInitialization` | What the device must provide (v1: the Ledger Sync app), and the device initialization: an app request, or an OS feature reported with `ledgerSyncDeviceUnsupportedFailure` |
 | `KeyRingError` and subclasses, `classifyKeyRingError`, `isKeyRingError`, `toKeyRingError`, `keyRingErrorForDisplay` | Typed errors by category, and the error to hand to an error screen |
 | `addMemberIntentDefinition`, `removeMemberIntentDefinition` and their types | Device intents for the Device Intent Executor |
