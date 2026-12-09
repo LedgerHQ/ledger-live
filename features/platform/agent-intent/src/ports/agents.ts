@@ -18,6 +18,11 @@ export interface AgentProfilePort {
 export type PossibleCommit = {
   readonly signature: string;
   readonly agentKey: string;
+  /**
+   * The trustchain the device step ran on: only a listing of it, or a delivery for it, clears the
+   * mark.
+   */
+  readonly trustchainId: string;
   /** The request's own expiry: the store may drop the mark after it. */
   readonly expiresAt: string;
 };
@@ -27,11 +32,14 @@ export type PossibleCommit = {
  * after a commit would tell an agent it has no access while it has.
  */
 export interface PossibleCommitStorePort {
+  /** Keeps the marks of the same request on other trustchains. */
   mark(commit: PossibleCommit): Promise<void>;
-  has(signature: string): Promise<boolean>;
+  /** Whether a mark exists for the request: on this trustchain when given, else on any. */
+  has(signature: string, trustchainId?: string): Promise<boolean>;
   /** Whether an unexpired mark exists for the agent under any request. */
   hasForAgent(agentKey: string): Promise<boolean>;
-  forget(signature: string): Promise<void>;
+  /** Forgets the request's mark on this trustchain only. */
+  forget(signature: string, trustchainId: string): Promise<void>;
 }
 
 /** The wallet's Ledger Sync membership, which only its WalletSync flows can change. */

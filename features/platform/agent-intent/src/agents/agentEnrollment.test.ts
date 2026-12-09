@@ -9,9 +9,12 @@ import { namedError } from "../__tests__/identityTestKit";
 import {
   AgentAccountAccessIncompleteError,
   AgentAccountAccessPossibleError,
+  AgentCompletionStartedError,
   AgentEnrollmentCommittedError,
   AgentEnrollmentRejectedError,
   AgentRecoveryTrustchainMismatchError,
+  AgentRequestExpiredError,
+  AgentStreamNotListedError,
 } from "../errors";
 import { openAgentChannel } from "../internals/agentChannel";
 import type { PossibleCommit } from "../ports/agents";
@@ -39,6 +42,9 @@ type CreateStream = (
   callbacks?: TrustchainDeviceCallbacks,
 ) => Promise<void>;
 
+const markKey = ({ signature, trustchainId }: Pick<PossibleCommit, "signature" | "trustchainId">) =>
+  `${signature}@${trustchainId}`;
+
 function setup(request: AgentLinkRequest = enrollmentRequest()) {
   const harness = createAgentSession();
   let created = false;
@@ -54,12 +60,21 @@ function setup(request: AgentLinkRequest = enrollmentRequest()) {
   });
   const marks = new Map<string, PossibleCommit>();
   const possibleCommits = {
-    mark: jest.fn(async (commit: PossibleCommit) => void marks.set(commit.signature, commit)),
-    has: jest.fn(async (signature: string) => marks.has(signature)),
+    mark: jest.fn(async (commit: PossibleCommit) => void marks.set(markKey(commit), commit)),
+    has: jest.fn(async (signature: string, trustchainId?: string) =>
+      [...marks.values()].some(
+        mark =>
+          mark.signature === signature &&
+          (trustchainId === undefined || mark.trustchainId === trustchainId),
+      ),
+    ),
     hasForAgent: jest.fn(async (agentKey: string) =>
       [...marks.values()].some(mark => mark.agentKey === agentKey),
     ),
-    forget: jest.fn(async (signature: string) => void marks.delete(signature)),
+    forget: jest.fn(
+      async (signature: string, trustchainId: string) =>
+        void marks.delete(markKey({ signature, trustchainId })),
+    ),
   };
   const profiles = {
     create: jest.fn<Promise<void>, [string, unknown]>().mockResolvedValue(undefined),
@@ -143,7 +158,7 @@ describe("createAgentEnrollment", () => {
     expect(deliveredPayload(channel)).toMatchObject({ version: 1 });
   });
 
-  it("should mark the request with the agent and its expiry before the device step", async () => {
+  it("should mark the request with the agent, its expiry and the trustchain before the device step", async () => {
     const { enrollment, session, steps, possibleCommits, request } = setup();
 
     await enrollment.runDeviceSteps(session, steps);
@@ -152,6 +167,7 @@ describe("createAgentEnrollment", () => {
       signature: request.signature,
       agentKey: request.publicKey,
       expiresAt: request.expiresAt,
+      trustchainId: steps.identity.trustchain.rootId,
     });
   });
 
@@ -268,6 +284,66 @@ describe("createAgentEnrollment", () => {
       expect(marks.size).toBe(1);
     });
 
+    it("should keep the mark of another trustchain when a retry on a new root lists no stream", async () => {
+      const { enrollment, session, steps, createStream, marks, sdk } = setup();
+      createStream(async () => {
+        sdk.restoreTrustchain.mockRejectedValueOnce(new Error("offline"));
+        throw new Error("offline");
+      });
+      await expect(enrollment.runDeviceSteps(session, steps)).rejects.toThrow("offline");
+      createStream(async () => {
+        throw new Error("relay down");
+      });
+      const onAnotherRoot = {
+        ...steps,
+        identity: {
+          ...steps.identity,
+          trustchain: { ...steps.identity.trustchain, rootId: "root-2" },
+        },
+      };
+
+      await expect(enrollment.runDeviceSteps(session, onAnotherRoot)).rejects.toThrow("relay down");
+
+      expect([...marks.values()].map(mark => mark.trustchainId)).toEqual([
+        steps.identity.trustchain.rootId,
+      ]);
+      await expect(enrollment.reject({ app18: "missing" })).rejects.toBeInstanceOf(
+        AgentEnrollmentCommittedError,
+      );
+    });
+
+    it("should keep the mark when the device created the stream but the backend does not list it yet", async () => {
+      const { enrollment, session, steps, createStream, marks } = setup();
+      createStream(async () => undefined);
+
+      await expect(enrollment.runDeviceSteps(session, steps)).rejects.toBeInstanceOf(
+        AgentStreamNotListedError,
+      );
+
+      expect(marks.size).toBe(1);
+      await expect(enrollment.reject({ app18: "missing" })).rejects.toBeInstanceOf(
+        AgentEnrollmentCommittedError,
+      );
+    });
+
+    it("should keep an earlier attempt's mark when a retry is refused on the device", async () => {
+      const { enrollment, session, steps, createStream, marks } = setup();
+      createStream(async () => undefined);
+      await expect(enrollment.runDeviceSteps(session, steps)).rejects.toBeInstanceOf(
+        AgentStreamNotListedError,
+      );
+      createStream(async () => {
+        throw namedError("UserRefusedOnDevice");
+      });
+
+      await expect(enrollment.runDeviceSteps(session, steps)).rejects.toThrow();
+
+      expect(marks.size).toBe(1);
+      await expect(enrollment.reject({ app18: "missing" })).rejects.toBeInstanceOf(
+        AgentEnrollmentCommittedError,
+      );
+    });
+
     it("should keep the mark when the backend cannot be read", async () => {
       const { enrollment, session, steps, createStream, marks, sdk } = setup();
       createStream(async () => {
@@ -308,6 +384,7 @@ describe("createAgentEnrollment", () => {
         signature: "earlier-link",
         agentKey: request.publicKey,
         expiresAt: "2099-01-01T00:00:00.000Z",
+        trustchainId: "root-1",
       });
 
       await expect(enrollment.reject({ app18: "missing" })).rejects.toBeInstanceOf(
@@ -320,7 +397,7 @@ describe("createAgentEnrollment", () => {
       const markWritten = deferred<undefined>();
       possibleCommits.mark.mockImplementationOnce(async commit => {
         await markWritten.promise;
-        marks.set(commit.signature, commit);
+        marks.set(markKey(commit), commit);
         return undefined;
       });
 
@@ -443,6 +520,15 @@ describe("createAgentEnrollment", () => {
       });
     });
 
+    it("should refuse a recovery whose trustchain id differs only in case, as the agent would", async () => {
+      const { enrollment, session, steps, sdk } = setup(recoveryRequest("ROOT-1"));
+
+      await expect(enrollment.runDeviceSteps(session, steps)).rejects.toBeInstanceOf(
+        AgentRecoveryTrustchainMismatchError,
+      );
+      expect(sdk.createStreamWithDevice).not.toHaveBeenCalled();
+    });
+
     it("should refuse a recovery for another trustchain and forget the mark", async () => {
       const { enrollment, session, steps, marks } = setup(recoveryRequest("root-9"));
 
@@ -458,5 +544,151 @@ describe("createAgentEnrollment", () => {
 
     await expect(enrollment.deliver()).rejects.toThrow("device steps");
     expect(channel.deliver).not.toHaveBeenCalled();
+  });
+});
+
+describe("createAgentEnrollment review fixes", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("should refuse the device steps once the delivery started, and after its acknowledgement", async () => {
+    const { enrollment, session, steps, sdk, channel } = setup();
+    await enrollment.runDeviceSteps(session, steps);
+    const ack = deferred<void>();
+    channel.deliver.mockReturnValueOnce(ack.promise);
+
+    const delivering = enrollment.deliver();
+
+    await expect(
+      enrollment.runDeviceSteps(session, { ...steps, ledgerSync }),
+    ).rejects.toBeInstanceOf(AgentCompletionStartedError);
+    ack.resolve();
+    await delivering;
+    await expect(
+      enrollment.runDeviceSteps(session, { ...steps, ledgerSync }),
+    ).rejects.toBeInstanceOf(AgentCompletionStartedError);
+    expect(sdk.addMemberToApplicationWithDevice).not.toHaveBeenCalled();
+  });
+
+  it("should start no device step once the request expired", async () => {
+    const { enrollment, session, steps, request, marks, sdk } = setup();
+    jest.spyOn(Date, "now").mockReturnValue(Date.parse(request.expiresAt));
+
+    await expect(enrollment.runDeviceSteps(session, steps)).rejects.toBeInstanceOf(
+      AgentRequestExpiredError,
+    );
+    expect(marks.size).toBe(0);
+    expect(sdk.createStreamWithDevice).not.toHaveBeenCalled();
+  });
+
+  it("should not grant account access once the request expired after the App-18 step", async () => {
+    const { enrollment, session, steps, request, sdk } = setup();
+    await enrollment.runDeviceSteps(session, steps);
+    jest.spyOn(Date, "now").mockReturnValue(Date.parse(request.expiresAt) + 1);
+
+    await expect(
+      enrollment.runDeviceSteps(session, { ...steps, ledgerSync }),
+    ).rejects.toBeInstanceOf(AgentRequestExpiredError);
+    expect(sdk.addMemberToApplicationWithDevice).not.toHaveBeenCalled();
+  });
+
+  it("should not write to the device when the request expires during the reads before it", async () => {
+    const { enrollment, session, steps, request, possibleCommits, marks, sdk } = setup();
+    possibleCommits.mark.mockImplementationOnce(async commit => {
+      marks.set(markKey(commit), commit);
+      jest.spyOn(Date, "now").mockReturnValue(Date.parse(request.expiresAt));
+    });
+
+    await expect(enrollment.runDeviceSteps(session, steps)).rejects.toBeInstanceOf(
+      AgentRequestExpiredError,
+    );
+    expect(sdk.createStreamWithDevice).not.toHaveBeenCalled();
+    expect(marks.size).toBe(0);
+  });
+
+  it("should only clean up on a retry once the agent acknowledged the completion", async () => {
+    const { enrollment, session, steps, channel, possibleCommits } = setup();
+    await enrollment.runDeviceSteps(session, steps);
+    possibleCommits.forget.mockRejectedValueOnce(new Error("storage full"));
+
+    await expect(enrollment.deliver()).rejects.toThrow("storage full");
+    await enrollment.deliver();
+
+    expect(channel.deliver).toHaveBeenCalledTimes(1);
+    expect(possibleCommits.forget).toHaveBeenCalledTimes(2);
+  });
+
+  it("should send the same completion when the relay delivery is retried", async () => {
+    const { enrollment, session, steps, channel } = setup();
+    await enrollment.runDeviceSteps(session, steps);
+    channel.deliver.mockRejectedValueOnce(new Error("relay down"));
+
+    await expect(enrollment.deliver()).rejects.toThrow("relay down");
+    await expect(
+      enrollment.runDeviceSteps(session, { ...steps, ledgerSync }),
+    ).rejects.toBeInstanceOf(AgentCompletionStartedError);
+    await enrollment.deliver();
+
+    expect(channel.deliver.mock.calls[1]?.[0]).toBe(channel.deliver.mock.calls[0]?.[0]);
+  });
+
+  it("should keep refusing the device steps when an overlapping rejection fails", async () => {
+    const { enrollment, session, steps, possibleCommits, channel, sdk } = setup();
+    const ack = deferred<void>();
+    channel.reject.mockReturnValueOnce(ack.promise);
+    possibleCommits.has
+      .mockResolvedValueOnce(false)
+      .mockRejectedValueOnce(new Error("storage unavailable"));
+
+    const first = enrollment.reject({ app18: "missing" });
+    const second = enrollment.reject({ app18: "missing" }).catch((error: unknown) => error);
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    await expect(enrollment.runDeviceSteps(session, steps)).rejects.toBeInstanceOf(
+      AgentEnrollmentRejectedError,
+    );
+    ack.resolve();
+    await expect(second).resolves.toBeUndefined();
+    await first;
+    expect(channel.reject).toHaveBeenCalledTimes(1);
+    expect(sdk.createStreamWithDevice).not.toHaveBeenCalled();
+  });
+
+  it("should keep refusing the device steps when a retried rejection fails reading the marks", async () => {
+    const { enrollment, session, steps, possibleCommits, channel } = setup();
+    channel.reject.mockRejectedValueOnce(new Error("socket closed"));
+    await expect(enrollment.reject({ app18: "missing" })).rejects.toThrow("socket closed");
+    possibleCommits.has.mockRejectedValueOnce(new Error("storage unavailable"));
+
+    await expect(enrollment.reject({ app18: "missing" })).rejects.toThrow("storage unavailable");
+
+    await expect(enrollment.runDeviceSteps(session, steps)).rejects.toBeInstanceOf(
+      AgentEnrollmentRejectedError,
+    );
+  });
+
+  it("should keep an earlier mark when a recovery targets another trustchain", async () => {
+    const { enrollment, session, steps, marks, request, sdk, channel } = setup(
+      recoveryRequest("root-9"),
+    );
+    const earlier = {
+      signature: request.signature,
+      agentKey: request.publicKey,
+      expiresAt: request.expiresAt,
+      trustchainId: "root-9",
+    };
+    marks.set(markKey(earlier), earlier);
+
+    await expect(enrollment.runDeviceSteps(session, steps)).rejects.toBeInstanceOf(
+      AgentRecoveryTrustchainMismatchError,
+    );
+
+    expect(marks.has(markKey(earlier))).toBe(true);
+    expect(sdk.restoreTrustchain).not.toHaveBeenCalled();
+    await expect(enrollment.reject({ app18: "missing" })).rejects.toBeInstanceOf(
+      AgentEnrollmentCommittedError,
+    );
+    expect(channel.reject).not.toHaveBeenCalled();
   });
 });
