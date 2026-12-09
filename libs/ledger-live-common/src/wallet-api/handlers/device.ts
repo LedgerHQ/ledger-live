@@ -49,6 +49,15 @@ export function createDeviceTransportHandler(
       return uiDeviceTransport({
         appName,
         devices,
+        canStart: () => {
+          if (!device.ref.current) return true;
+          if (!done) {
+            done = true;
+            tracking.deviceTransportFail(manifest);
+            reject(new Error("Device already opened"));
+          }
+          return false;
+        },
         onSuccess: ({ device: deviceParam, appAndVersion }) => {
           if (done) return;
           done = true;
@@ -110,6 +119,15 @@ export function createDeviceSelectHandler(
       return uiDeviceSelect({
         appName,
         devices,
+        canStart: () => {
+          if (!device.ref.current) return true;
+          if (!done) {
+            done = true;
+            tracking.deviceSelectFail(manifest);
+            reject(new Error("Device already opened"));
+          }
+          return false;
+        },
         onSuccess: ({ device: deviceParam, appAndVersion }) => {
           if (done) return;
           done = true;
@@ -126,6 +144,11 @@ export function createDeviceSelectHandler(
           if (mismatch) {
             tracking.deviceSelectFail(manifest);
             reject(mismatch);
+            return;
+          }
+          if (device.ref.current) {
+            tracking.deviceSelectFail(manifest);
+            reject(new Error("Device already opened"));
             return;
           }
           tracking.deviceSelectSuccess(manifest);

@@ -12,7 +12,10 @@ import {
   type ConnectDeviceMatchDiscoveredDevices,
   type KnownDevice,
 } from "./types";
-import { filterKnownDevicesByAcceptedModels } from "./utils";
+import {
+  filterConnectedDevicesByAcceptedModels,
+  filterKnownDevicesByAcceptedModels,
+} from "./utils";
 import {
   type BaseConnectionError,
   type BaseDiscoveryError,
@@ -46,7 +49,10 @@ export function connectDeviceUseCase<
   return new Observable<
     ConnectDeviceUIState<TDiscoveryError | UnknownDiscoveryError, TConnectionError>
   >(observer => {
-    const connectedDevices = input.dmk.listConnectedDevices();
+    const connectedDevices = filterConnectedDevicesByAcceptedModels(
+      input.dmk.listConnectedDevices(),
+      input.acceptedDeviceModelIds,
+    );
     const sessionId = connectedDevices.length === 1 ? connectedDevices[0].sessionId : null;
     const knownDevices = filterKnownDevicesByAcceptedModels(
       input.knownDevices,

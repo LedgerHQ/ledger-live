@@ -1,4 +1,7 @@
-import type { DeviceManagementKit } from "@ledgerhq/device-management-kit";
+import {
+  DeviceModelId as DMKDeviceModelId,
+  type DeviceManagementKit,
+} from "@ledgerhq/device-management-kit";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 
 import { connectDeviceUseCase, type ConnectDeviceUseCaseInput } from "./connectDeviceUseCase";
@@ -197,6 +200,80 @@ describe("connectDeviceUseCase", () => {
       type: ConnectDeviceUIStateTypes.WaitingForSelectedDevice,
       device: knownDevice,
     });
+
+    subscription.unsubscribe();
+  });
+
+  it("should ignore an already-connected device whose model is not in acceptedDeviceModelIds", () => {
+    const staxKnownDevice: KnownDevice = {
+      transport: "RN_BLE",
+      deviceModelId: DeviceModelId.stax,
+      id: "known-device-stax",
+      name: "Ledger Stax",
+    };
+    const { deviceDiscoveryService, input } = setupTest({
+      knownDevices: [knownDevice, staxKnownDevice],
+      acceptedDeviceModelIds: [DeviceModelId.stax],
+    });
+    input.dmk = {
+      listConnectedDevices: jest.fn(() => [
+        { sessionId: "nano-x-session", modelId: DMKDeviceModelId.NANO_X },
+      ]),
+      getConnectedDevice: jest.fn(),
+    } as unknown as DeviceManagementKit;
+    const states: Array<ConnectDeviceUIState> = [];
+
+    const subscription = connectDeviceUseCase(input).subscribe(state => states.push(state));
+
+    expect(states).toEqual([
+      {
+        type: ConnectDeviceUIStateTypes.WaitingForSelectedDevice,
+        device: staxKnownDevice,
+      },
+    ]);
+    expect(deviceDiscoveryService.start).toHaveBeenCalledTimes(1);
+    expect(input.onConnected).not.toHaveBeenCalled();
+
+    subscription.unsubscribe();
+  });
+
+  it("should reuse an already-connected device whose model is in acceptedDeviceModelIds", () => {
+    const staxKnownDevice: KnownDevice = {
+      transport: "RN_BLE",
+      deviceModelId: DeviceModelId.stax,
+      id: "known-device-stax",
+      name: "Ledger Stax",
+    };
+    const connectedStax = {
+      sessionId: "stax-session",
+      id: "stax-id",
+      name: "Ledger Stax",
+      modelId: DMKDeviceModelId.STAX,
+      type: "BLE",
+    };
+    const { deviceDiscoveryService, input } = setupTest({
+      knownDevices: [knownDevice, staxKnownDevice],
+      acceptedDeviceModelIds: [DeviceModelId.stax],
+    });
+    input.dmk = {
+      listConnectedDevices: jest.fn(() => [
+        { sessionId: "nano-x-session", modelId: DMKDeviceModelId.NANO_X },
+        connectedStax,
+      ]),
+      getConnectedDevice: jest.fn(() => connectedStax),
+    } as unknown as DeviceManagementKit;
+    const states: Array<ConnectDeviceUIState> = [];
+
+    const subscription = connectDeviceUseCase(input).subscribe(state => states.push(state));
+
+    expect(states).toEqual([{ type: ConnectDeviceUIStateTypes.Connected }]);
+    expect(deviceDiscoveryService.start).not.toHaveBeenCalled();
+    expect(input.onConnected).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sessionId: "stax-session",
+        connectedDevice: connectedStax,
+      }),
+    );
 
     subscription.unsubscribe();
   });

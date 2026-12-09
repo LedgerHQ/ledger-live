@@ -1,5 +1,6 @@
 ---
 "@ledgerhq/live-common": minor
+"@ledgerhq/live-dmk-shared": minor
 "@shared/feature-flags": minor
 "live-mobile": minor
 ---

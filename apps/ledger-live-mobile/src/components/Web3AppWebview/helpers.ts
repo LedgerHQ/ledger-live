@@ -88,6 +88,8 @@ import {
   shouldStartLoadWithManifestDomains,
 } from "./manifestDomainGuard";
 import { acceptWebviewMessage, useBridgeAllowedDomains, useWebviewBridgeSession } from "./bridge";
+const canActivateDeviceConnect = (request: DeviceConnectRequest) => request.canStart?.() ?? true;
+
 export function useWebView(
   {
     manifest,
@@ -187,7 +189,9 @@ export function useWebView(
     closeCurrentDeviceConnect,
     dismissCurrentDeviceConnect,
     clearDeviceConnectRequests,
-  } = useDeviceConnectQueue<DeviceConnectRequest>();
+  } = useDeviceConnectQueue<DeviceConnectRequest>({
+    canActivate: canActivateDeviceConnect,
+  });
   // Read by the UI flows that prepare asynchronously, to not open once their session is closed.
   const bridgeSessionRef = useRef<BridgeSession | undefined>(undefined);
   const uiHook = useUiHook({
@@ -937,7 +941,7 @@ export function useUiHook({
         );
         onTransactionBroadcast?.();
       },
-      "device.transport": ({ appName, devices, onSuccess, onCancel }) => {
+      "device.transport": ({ appName, devices, canStart, onSuccess, onCancel }) => {
         if (deviceIntentConnectEnabled) {
           enqueueDeviceConnect({
             appName,
@@ -945,6 +949,7 @@ export function useUiHook({
             allowNonOnboardedDevice: true,
             manifestId: manifest.id,
             manifestName: manifest.name,
+            canStart,
             onSuccess,
             onCancel,
           });
@@ -958,7 +963,7 @@ export function useUiHook({
           onClose: onCancel,
         });
       },
-      "device.select": ({ appName, devices, onSuccess, onCancel }) => {
+      "device.select": ({ appName, devices, canStart, onSuccess, onCancel }) => {
         if (deviceIntentConnectEnabled) {
           enqueueDeviceConnect({
             appName,
@@ -966,6 +971,7 @@ export function useUiHook({
             allowNonOnboardedDevice: true,
             manifestId: manifest.id,
             manifestName: manifest.name,
+            canStart,
             onSuccess,
             onCancel,
           });

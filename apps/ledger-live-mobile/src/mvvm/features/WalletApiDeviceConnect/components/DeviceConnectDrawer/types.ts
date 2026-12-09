@@ -8,6 +8,7 @@ export type DeviceConnectRequest = {
   requireSecureConnection?: boolean;
   manifestId: string;
   manifestName: string;
+  canStart?: () => boolean;
   onSuccess: (result: AppResult) => void;
   onCancel: () => void;
 };

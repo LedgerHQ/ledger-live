@@ -89,12 +89,14 @@ export interface UiHook {
   "device.transport": (params: {
     appName: string | undefined;
     devices?: Parameters<WalletHandlers["device.select"]>[0]["devices"];
+    canStart?: () => boolean;
     onSuccess: (result: AppResult) => void;
     onCancel: () => void;
   }) => void;
   "device.select": (params: {
     appName: string | undefined;
     devices?: Parameters<WalletHandlers["device.select"]>[0]["devices"];
+    canStart?: () => boolean;
     onSuccess: (result: AppResult) => void;
     onCancel: () => void;
   }) => void;

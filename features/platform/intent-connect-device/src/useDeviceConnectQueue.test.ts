@@ -88,4 +88,44 @@ describe("useDeviceConnectQueue", () => {
 
     expect(result.current.currentDeviceConnect).toBeNull();
   });
+
+  it("skips queued requests rejected by canActivate when advancing after dismissal", () => {
+    const thirdRequest: TestRequest = {
+      appName: "Solana",
+      manifestId: "third",
+    };
+    const canActivate = jest.fn(
+      (request: TestRequest) => request.manifestId !== secondRequest.manifestId,
+    );
+    const { result } = renderHook(() => useDeviceConnectQueue<TestRequest>({ canActivate }));
+
+    act(() => {
+      result.current.enqueueDeviceConnect(firstRequest);
+      result.current.enqueueDeviceConnect(secondRequest);
+      result.current.enqueueDeviceConnect(thirdRequest);
+    });
+
+    expect(canActivate).toHaveBeenCalledTimes(1);
+    expect(canActivate).toHaveBeenLastCalledWith(firstRequest);
+    expect(result.current.currentDeviceConnect?.request).toBe(firstRequest);
+
+    act(() => result.current.dismissCurrentDeviceConnect());
+
+    expect(canActivate).toHaveBeenCalledTimes(3);
+    expect(canActivate).toHaveBeenNthCalledWith(2, secondRequest);
+    expect(canActivate).toHaveBeenNthCalledWith(3, thirdRequest);
+    expect(result.current.currentDeviceConnect?.request).toBe(thirdRequest);
+  });
+
+  it("does not enqueue when the queue is empty and canActivate returns false", () => {
+    const canActivate = jest.fn(() => false);
+    const { result } = renderHook(() => useDeviceConnectQueue<TestRequest>({ canActivate }));
+
+    act(() => {
+      result.current.enqueueDeviceConnect(firstRequest);
+    });
+
+    expect(canActivate).toHaveBeenCalledWith(firstRequest);
+    expect(result.current.currentDeviceConnect).toBeNull();
+  });
 });

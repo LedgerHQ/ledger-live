@@ -973,6 +973,7 @@ describe.each(["device.transport", "device.select"] as const)(
     ) {
       const onSuccess = jest.fn();
       const onCancel = jest.fn();
+      const canStart = jest.fn(() => true);
       const { result } = renderHook(
         () =>
           useUiHook({
@@ -991,10 +992,11 @@ describe.each(["device.transport", "device.select"] as const)(
       result.current[method]!({
         appName: params?.appName ?? "Ethereum",
         devices: params?.devices,
+        canStart,
         onSuccess,
         onCancel,
       });
-      return { onSuccess, onCancel };
+      return { canStart, onSuccess, onCancel };
     }
 
     it("navigates to DeviceConnect screen when the flag is disabled", () => {
@@ -1013,7 +1015,7 @@ describe.each(["device.transport", "device.select"] as const)(
     });
 
     it("enqueues the device-intent connect drawer when enabled and manifest is allowlisted", () => {
-      const { onSuccess, onCancel } = invokeDeviceConnect(
+      const { canStart, onSuccess, onCancel } = invokeDeviceConnect(
         { enabled: true, params: { enabledManifestIds: ["test-app"] } },
         { devices: ["stax", "europa"] },
       );
@@ -1024,6 +1026,7 @@ describe.each(["device.transport", "device.select"] as const)(
         allowNonOnboardedDevice: true,
         manifestId: mockManifest.id,
         manifestName: mockManifest.name,
+        canStart,
         onSuccess,
         onCancel,
       });
