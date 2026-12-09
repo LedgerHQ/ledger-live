@@ -78,7 +78,9 @@ const CONDITIONS = [
   },
 ];
 
-export function loadEquivalences(file = path.join(currentDir, "equivalences.json")) {
+const EQUIVALENCES_FILE = path.join(currentDir, "equivalences.json");
+
+export function loadEquivalences(file = EQUIVALENCES_FILE) {
   return JSON.parse(fs.readFileSync(file, "utf8"));
 }
 
@@ -157,6 +159,7 @@ export function buildClosure(specPath, suite) {
   const included = new Map([[specPath, new Set(["*"])]]);
   const queue = [{ file: specPath, text: readSource(specPath) }];
   const pageMembers = new Map();
+  const pagesUsed = new Set();
 
   const include = (file, name) => {
     const chunk = chunksOf(file).find(c => c.name === name && c.kind !== "header");
@@ -185,9 +188,13 @@ export function buildClosure(specPath, suite) {
       } else {
         include(target, imported);
       }
+      for (const [, member] of code.matchAll(new RegExp(`\\b${local}\\.([\\w$]+)`, "g"))) {
+        include(target, member);
+      }
     }
     const accessor = new RegExp(`\\b${suite.pageAccessor}\\.([\\w$]+)\\.([\\w$]+)`, "g");
     for (const [, page, member] of code.matchAll(accessor)) {
+      pagesUsed.add(page);
       const pageFile = suite.pages.get(page);
       if (!pageFile) continue;
       if (include(pageFile, member)) {
@@ -216,6 +223,7 @@ export function buildClosure(specPath, suite) {
   const code = parts => stripLineComments(parts.join("\n")).replace(IMPORT_LINES, "");
   return {
     included,
+    pagesUsed,
     scopeText: code(texts.scope),
     setupText: code([...texts.scope, ...texts.support]),
   };
@@ -316,6 +324,18 @@ export function jsonDifferences(left, right, prefix = "", limit = 5, found = [])
   return found;
 }
 
+function compareUserdataSelection(detoxFacts, wdioFacts) {
+  if (detoxFacts.dynamicUserdata.length || wdioFacts.dynamicUserdata.length) return [];
+  return [
+    ...setDifference(detoxFacts.userdata, wdioFacts.userdata).map(
+      name => `Detox loads userdata ${name}.json and WDIO does not`,
+    ),
+    ...setDifference(wdioFacts.userdata, detoxFacts.userdata).map(
+      name => `WDIO loads userdata ${name}.json and Detox does not`,
+    ),
+  ];
+}
+
 function compareUserdata(names, detoxSuite, wdioSuite) {
   const findings = [];
   for (const name of [...names].sort()) {
@@ -353,10 +373,9 @@ function changedChunkNames(repoRoot, baselineSha, relativeFile) {
       touched.push(chunkNameAtLine(previousChunks, line));
     }
     for (const name of touched) if (name) names.add(name);
-    const onlyImportsOrBlank = range.lines.every(line =>
-      /^\s*$|^\s*import\b|^\s*\}?\s*from\s|^\s*[\w$]+,?$/.test(line),
-    );
-    if (touched.includes(null) && !onlyImportsOrBlank) headerBehaviourChanged = true;
+    if (touched.includes(null) && range.lines.some(line => line.trim())) {
+      headerBehaviourChanged = true;
+    }
   }
   return { names, headerBehaviourChanged };
 }
@@ -378,6 +397,23 @@ function touchedFiles(closure, suite, context) {
     else if (changed.headerBehaviourChanged) touched.push(`${display} (module scope)`);
   }
   return touched;
+}
+
+function changedPages(suite, context) {
+  const relative = `${suite.relativeRoot}/${suite.registry}`;
+  if (!context.baselineSha || !context.changedPaths.has(relative)) return new Set();
+  const previousText = fileAtCommit(context.repoRoot, context.baselineSha, relative);
+  const previous =
+    previousText === null
+      ? new Map()
+      : parsePageRegistry(suite.registryPath, suite.resolve, previousText);
+  const getters = new Set([...previous.keys(), ...suite.pages.keys()]);
+  return new Set([...getters].filter(getter => previous.get(getter) !== suite.pages.get(getter)));
+}
+
+function touchedRegistry(closure, suite, context) {
+  const pages = [...closure.pagesUsed].filter(page => context.changedPages[suite.name].has(page));
+  return pages.length ? [`${suite.registry} (${pages.sort().join(", ")})`] : [];
 }
 
 function touchedUserdata(names, suite, context) {
@@ -419,7 +455,7 @@ function area(spec) {
   return directory === "." ? "(root)" : directory;
 }
 
-function resolveMode({ full, previous, repoRoot }) {
+function resolveMode({ full, previous, repoRoot, equivalencesFile }) {
   if (!previous) return { mode: "full", reason: "no previous report", baselineSha: null };
   if (!previous.baselineSha) {
     return { mode: "full", reason: "previous report has no recorded commit", baselineSha: null };
@@ -432,6 +468,24 @@ function resolveMode({ full, previous, repoRoot }) {
     };
   }
   if (full) return { mode: "full", reason: "--full requested", baselineSha: previous.baselineSha };
+  if (previous.uncommitted) {
+    return {
+      mode: "full",
+      reason: "previous report was made with uncommitted changes",
+      baselineSha: previous.baselineSha,
+    };
+  }
+  const equivalences = path.relative(repoRoot, equivalencesFile).split(path.sep).join("/");
+  if (
+    !equivalences.startsWith("..") &&
+    changedPathsSince(repoRoot, previous.baselineSha, [equivalences]).size
+  ) {
+    return {
+      mode: "full",
+      reason: "equivalences.json changed",
+      baselineSha: previous.baselineSha,
+    };
+  }
   return {
     mode: "narrowed",
     reason: `changes since ${previous.baselineSha.slice(0, 10)}`,
@@ -446,7 +500,8 @@ export function collect({
   reportPath = `${wdioRoot}/MIGRATION.md`,
   full = false,
   now = new Date(),
-  equivalences = loadEquivalences(),
+  equivalencesFile = EQUIVALENCES_FILE,
+  equivalences = loadEquivalences(equivalencesFile),
 }) {
   clearSourceCache();
   chunkCache.clear();
@@ -458,7 +513,7 @@ export function collect({
   const previous = fs.existsSync(reportFile)
     ? parseReport(fs.readFileSync(reportFile, "utf8"))
     : null;
-  const { mode, reason, baselineSha } = resolveMode({ full, previous, repoRoot });
+  const { mode, reason, baselineSha } = resolveMode({ full, previous, repoRoot, equivalencesFile });
   const context = {
     repoRoot,
     baselineSha,
@@ -466,6 +521,7 @@ export function collect({
       ? changedPathsSince(repoRoot, baselineSha, [detoxRoot, wdioRoot])
       : new Set(),
   };
+  context.changedPages = { detox: changedPages(detox, context), wdio: changedPages(wdio, context) };
   const previousRows = new Map((previous?.rows ?? []).map(row => [row.key, row]));
   const renames = equivalences.assertionRenames ?? {};
 
@@ -485,10 +541,12 @@ export function collect({
     }
 
     const detoxTouched = [
+      ...touchedRegistry(detoxClosure, detox, context),
       ...touchedFiles(detoxClosure, detox, context),
       ...touchedUserdata(detoxFacts.userdata, detox, context),
     ];
     const wdioTouched = [
+      ...touchedRegistry(wdioClosure, wdio, context),
       ...touchedFiles(wdioClosure, wdio, context),
       ...touchedUserdata(wdioFacts.userdata, wdio, context),
     ];
@@ -523,11 +581,10 @@ export function collect({
       continue;
     }
 
-    const deterministic = compareUserdata(
-      new Set([...detoxFacts.userdata, ...wdioFacts.userdata]),
-      detox,
-      wdio,
-    );
+    const deterministic = [
+      ...compareUserdataSelection(detoxFacts, wdioFacts),
+      ...compareUserdata(new Set([...detoxFacts.userdata, ...wdioFacts.userdata]), detox, wdio),
+    ];
     const candidates = compareScope(detoxFacts, wdioFacts);
     if (detoxTouched.length && !wdioTouched.length) {
       candidates.push(

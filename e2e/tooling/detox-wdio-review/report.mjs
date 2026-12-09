@@ -1,6 +1,7 @@
 export const STATUSES = Object.freeze(["pending", "in sync", "out of sync"]);
 const NONE = "—";
 const BASELINE_MARKER = /<!--\s*baseline-sha:\s*([0-9a-f]{7,40})\s*-->/;
+const UNCOMMITTED_LINE = /^\| Uncommitted changes \| (.+?) \|$/m;
 const SKILL = "/e2e-mobile-detox-wdio-review";
 
 function splitRow(line) {
@@ -8,7 +9,7 @@ function splitRow(line) {
     .trim()
     .replace(/^\||\|$/g, "")
     .split(/(?<!\\)\|/)
-    .map(cell => cell.trim().replace(/\\\|/g, "|"));
+    .map(cell => cell.trim().replace(/\\([\\|])/g, "$1"));
 }
 
 function unwrapCode(cell) {
@@ -17,6 +18,7 @@ function unwrapCode(cell) {
 
 export function parseReport(text) {
   const baselineSha = text.match(BASELINE_MARKER)?.[1] ?? null;
+  const uncommitted = (text.match(UNCOMMITTED_LINE)?.[1] ?? "none") !== "none";
   const rows = [];
   const specsSection = text.split(/^## Specs\s*$/m)[1]?.split(/^## /m)[0] ?? "";
   for (const line of specsSection.split("\n")) {
@@ -38,7 +40,7 @@ export function parseReport(text) {
         : [],
     });
   }
-  return { baselineSha, rows };
+  return { baselineSha, uncommitted, rows };
 }
 
 export class VerdictError extends Error {}
@@ -79,7 +81,7 @@ export function applyVerdicts(collected, verdicts = [], { allowProvisional = fal
 }
 
 function escapeCell(value) {
-  return String(value).replace(/\|/g, "\\|").replace(/\n/g, " ");
+  return String(value).replace(/[\\|]/g, "\\$&").replace(/\n/g, " ");
 }
 
 function code(value) {

@@ -68,6 +68,13 @@ describe("report", () => {
     );
   });
 
+  it("reads back whether the report was made with uncommitted changes", () => {
+    const report = render(collected({ uncommitted: ["e2e/mobile-v2/flows/swap.flows.ts"] }), [
+      { key: REVIEWED, status: "in sync" },
+    ]);
+    assert.equal(parseReport(report).uncommitted, true);
+  });
+
   it("explains every column and every status", () => {
     const report = render(collected(), [{ key: REVIEWED, status: "in sync" }]);
     for (const column of ["Detox spec", "WDIO spec", "Area", "TMS", "Status", "Findings"]) {
@@ -82,11 +89,12 @@ describe("report", () => {
     const input = collected({ deterministic: [STALE_USERDATA] });
     const parsed = parseReport(
       render(input, [
-        { key: REVIEWED, status: "out of sync", findings: ["[iOS] a | piped finding"] },
+        { key: REVIEWED, status: "out of sync", findings: ["[iOS] a | piped \\| finding\\"] },
       ]),
     );
 
     assert.equal(parsed.baselineSha, SHA);
+    assert.equal(parsed.uncommitted, false);
     assert.deepEqual(parsed.rows, [
       {
         key: REVIEWED,
@@ -94,7 +102,7 @@ describe("report", () => {
         wdioSpec: "swapETH_SOL.spec.ts",
         area: "swap",
         status: "out of sync",
-        findings: [STALE_USERDATA, "[iOS] a | piped finding"],
+        findings: [STALE_USERDATA, "[iOS] a | piped \\| finding\\"],
       },
       {
         key: "send/sendBTC.spec.ts",

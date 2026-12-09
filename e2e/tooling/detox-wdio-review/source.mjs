@@ -114,8 +114,7 @@ export function identifiersIn(text) {
   return new Set(text.match(IDENTIFIER) ?? []);
 }
 
-export function parsePageRegistry(registryPath, resolveSource) {
-  const text = readSource(registryPath);
+export function parsePageRegistry(registryPath, resolveSource, text = readSource(registryPath)) {
   const classToFile = new Map();
   for (const { source, bindings } of parseImports(text)) {
     const target = resolveSource(registryPath, source);
