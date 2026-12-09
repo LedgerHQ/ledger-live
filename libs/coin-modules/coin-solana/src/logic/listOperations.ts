@@ -4,12 +4,8 @@ import type {
   Operation,
   Page,
 } from "@ledgerhq/coin-module-framework/api/index";
-import {
-  getAssociatedTokenAddressSync,
-  TOKEN_PROGRAM_ID,
-  TOKEN_2022_PROGRAM_ID,
-} from "@solana/spl-token";
-import { PublicKey } from "@solana/web3.js";
+import { PublicKey, StakeProgram, type PartiallyDecodedInstruction } from "@solana/web3.js";
+import bs58 from "bs58";
 import chunk from "lodash/chunk";
 import type {
   ConfirmedSignatureInfo,
@@ -17,7 +13,11 @@ import type {
   SignaturesForAddressOptions,
   TokenBalance,
 } from "@solana/web3.js";
-import { getTokenAccountProgramId } from "../helpers/token";
+import {
+  findAssociatedTokenAddress,
+  TOKEN_2022_PROGRAM_ID,
+  TOKEN_PROGRAM_ID,
+} from "../helpers/token";
 import type { SolanaCoinConfig } from "../config";
 import { DEFAULT_NODE_BATCH_SIZE, DEFAULT_NODE_MAX_TX_QUERY } from "../constants";
 import type { ChainAPI } from "../network";
@@ -93,7 +93,7 @@ export async function listOperations(
       return { items, next: undefined };
     }
 
-    sourced.sort((a, b) => b.signature.slot - a.signature.slot);
+    sourced.sort((a, b) => Number(b.signature.slot - a.signature.slot));
 
     const page = sourced.slice(0, rpcLimit);
     // Before fetching: a signature already below `minHeight` would be downloaded only to be dropped,
@@ -195,25 +195,26 @@ async function signatureSources(
   ]);
   const [splTokenAccounts, token2022Accounts = []] = lookups.map(res => res.value);
   const slots = lookups.map(res => res.context?.slot);
-  const maxSlot = slots.every(slot => typeof slot === "number")
-    ? Math.min(...(slots as number[]))
+  const maxSlot = slots.every(slot => typeof slot === "bigint")
+    ? Math.min(...slots.map(Number))
     : undefined;
 
-  const associated = [
-    ...splTokenAccounts.map(account => ({ account, program: PARSED_PROGRAMS.SPL_TOKEN })),
-    ...token2022Accounts.map(account => ({ account, program: PARSED_PROGRAMS.SPL_TOKEN_2022 })),
-  ].flatMap(({ account, program }) => {
-    const mint = account.account.data.parsed.info.mint as string;
-    const expected = getAssociatedTokenAddressSync(
-      new PublicKey(mint),
-      owner,
-      undefined,
-      getTokenAccountProgramId(program),
-    );
-    return expected.equals(account.pubkey) ? [account.pubkey.toBase58()] : [];
-  });
+  const associatedBatches = await Promise.all(
+    [
+      ...splTokenAccounts.map(account => ({ account, program: PARSED_PROGRAMS.SPL_TOKEN })),
+      ...token2022Accounts.map(account => ({
+        account,
+        program: PARSED_PROGRAMS.SPL_TOKEN_2022,
+      })),
+    ].map(async ({ account, program }) => {
+      const mint = account.account.data.parsed.info.mint as string;
+      const expected = await findAssociatedTokenAddress(new PublicKey(mint), owner, program);
+      return expected.equals(account.pubkey) ? [account.pubkey.toBase58()] : [];
+    }),
+  );
+  const flatAssociated = associatedBatches.flat();
 
-  return { sources: [address, ...associated], maxSlot };
+  return { sources: [address, ...flatAssociated], maxSlot };
 }
 
 /** Versioned cursor shape (`v: 2`), carrying `maxSlot`. A plain source map holds only strings, so `v` tells them apart. */
@@ -301,8 +302,8 @@ function buildTxMeta(sig: ConfirmedSignatureInfo, tx: ParsedTransactionWithMeta)
   return {
     ...(sig.memo ? { memo: dropMemoLengthPrefixIfAny(sig.memo) } : {}),
     hash: sig.signature,
-    slot: sig.slot,
-    blockTime: sig.blockTime!,
+    slot: Number(sig.slot),
+    blockTime: Number(sig.blockTime!),
     fee: BigInt(tx.meta!.fee),
     feesPayer: tx.transaction.message.accountKeys[0]?.pubkey.toBase58(),
     failed: !!sig.err,
@@ -571,10 +572,51 @@ function tokenParties(tx: ParsedTransactionWithMeta, mint?: string): Parties {
 
 type ParsedIx = { program: string; type: string; info: Record<string, unknown> | undefined };
 
+const WITHDRAW_DATA_LENGTH = 12;
+const STAKE_INSTRUCTION_TYPES = new Map([
+  [0, "initialize"],
+  [2, "delegate"],
+  [4, "withdraw"],
+  [5, "deactivate"],
+]);
+
+// The node only parses stake instructions that list the legacy sysvar accounts; the ones built
+// without them (web3.js 3 and Kit based wallets) come back raw, so they are read from their data.
+function decodeUnparsedStakeInstruction(ix: PartiallyDecodedInstruction): ParsedIx | undefined {
+  if (!ix.programId.equals(StakeProgram.programId)) return undefined;
+  const data = bs58.decode(ix.data);
+  if (data.length < 4) return undefined;
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  const type = STAKE_INSTRUCTION_TYPES.get(view.getUint32(0, true));
+  if (!type) return undefined;
+  const [stakeAccount, second] = ix.accounts.map(account => account.toBase58());
+  switch (type) {
+    case "delegate":
+      return { program: PARSED_PROGRAMS.STAKE, type, info: { stakeAccount, voteAccount: second } };
+    case "withdraw":
+      if (data.length < WITHDRAW_DATA_LENGTH) return undefined;
+      return {
+        program: PARSED_PROGRAMS.STAKE,
+        type,
+        info: {
+          stakeAccount,
+          destination: second,
+          lamports: view.getBigUint64(4, true),
+        },
+      };
+    default:
+      return { program: PARSED_PROGRAMS.STAKE, type, info: { stakeAccount } };
+  }
+}
+
 function getParsedInstructions(tx: ParsedTransactionWithMeta): ParsedIx[] {
   const results: ParsedIx[] = [];
   for (const ix of tx.transaction.message.instructions) {
-    if (!("parsed" in ix)) continue;
+    if (!("parsed" in ix)) {
+      const stakeIx = decodeUnparsedStakeInstruction(ix);
+      if (stakeIx) results.push(stakeIx);
+      continue;
+    }
     if ((ix as { program?: string }).program === PARSED_PROGRAMS.SPL_MEMO) continue;
     const raw = ix as { program?: string; parsed?: unknown };
     if (typeof raw.parsed !== "object" || raw.parsed === null) continue;
@@ -639,14 +681,18 @@ function detectStakingOperation(
       return { opType: "UNDELEGATE", value: 0n, details: undefined };
     case "withdraw": {
       const stakeAccount = ix.info?.stakeAccount as string | undefined;
-      const lamports = ix.info?.lamports as number | undefined;
+      const rawLamports = ix.info?.lamports;
+      const lamports =
+        typeof rawLamports === "number" || typeof rawLamports === "bigint"
+          ? BigInt(rawLamports)
+          : undefined;
       const txFee = BigInt(tx.meta!.fee);
       return {
         opType: "WITHDRAW_UNBONDED",
         value: txFee,
         details:
           stakeAccount && lamports
-            ? { stake: { address: stakeAccount, amount: BigInt(lamports) } }
+            ? { stake: { address: stakeAccount, amount: lamports } }
             : undefined,
       };
     }

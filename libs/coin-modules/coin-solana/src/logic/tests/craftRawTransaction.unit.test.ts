@@ -1,3 +1,4 @@
+import { blockhash as toBlockhash } from "@solana/kit";
 import {
   PublicKey,
   SystemProgram,
@@ -6,7 +7,7 @@ import {
 } from "@solana/web3.js";
 import { craftRawTransaction } from "../craftRawTransaction";
 
-const TEST_BLOCKHASH = "EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3";
+const TEST_BLOCKHASH = toBlockhash("EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3");
 const TEST_PAYER = "HxCvgjSbF8HMt3fj8P3j49jmajNCMwKAqBu79HUDPtkM";
 const TEST_CO_SIGNER = "AjmMiagw33Ad4WdPR3y2QWsDXaLxmsiSZEpMfpT1Q9uZ";
 
@@ -19,7 +20,7 @@ function makeSerializedTx(coSigner?: string): string {
           SystemProgram.transfer({
             fromPubkey: new PublicKey(coSigner),
             toPubkey: new PublicKey(TEST_PAYER),
-            lamports: 1,
+            lamports: 1n,
           }),
         ]
       : [],

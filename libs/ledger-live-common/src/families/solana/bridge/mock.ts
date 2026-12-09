@@ -94,7 +94,9 @@ function preprocessArgs(method: keyof ChainAPI, args: unknown[]) {
         instructions?.map?.(instruction => {
           const inst = instruction as Record<string, unknown>;
           return {
-            ...inst,
+            data: ArrayBuffer.isView(inst.data)
+              ? Buffer.from(inst.data.buffer, inst.data.byteOffset, inst.data.byteLength)
+              : inst.data,
             keys:
               (inst.keys as unknown[])?.map?.(key => {
                 const k = key as Record<string, unknown>;

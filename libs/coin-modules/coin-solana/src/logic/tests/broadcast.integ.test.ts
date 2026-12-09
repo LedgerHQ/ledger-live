@@ -13,14 +13,12 @@ describe("broadcast", () => {
   it("should reject an invalid transaction with a deserialization error", async () => {
     const invalidTx = Buffer.from("invalid-transaction-bytes").toString("base64");
 
-    await expect(api.broadcast(context, invalidTx)).rejects.toThrow(
-      /Reached end of buffer unexpectedly/i,
-    );
+    await expect(api.broadcast(context, invalidTx)).rejects.toThrow(/expected 64 bytes, got 24/i);
   });
 
   it("throws on insufficient funds", async () => {
     const connection = new Connection(clusterApiUrl("mainnet-beta"));
-    const from = Keypair.generate();
+    const from = await Keypair.generate();
     const { blockhash } = await connection.getLatestBlockhash();
     const tx = new Transaction({
       recentBlockhash: blockhash,
@@ -29,16 +27,13 @@ describe("broadcast", () => {
       SystemProgram.transfer({
         fromPubkey: from.publicKey,
         toPubkey: from.publicKey,
-        lamports: 1,
+        lamports: 1n,
       }),
     );
 
-    tx.recentBlockhash = blockhash;
-    tx.feePayer = from.publicKey;
+    await tx.sign(from);
 
-    tx.sign(from);
-
-    const raw = tx.serialize().toString("base64");
+    const raw = Buffer.from(await tx.serialize({ verifySignatures: false })).toString("base64");
 
     await expect(api.broadcast(context, raw)).rejects.toThrow(/Transaction simulation failed/);
   });

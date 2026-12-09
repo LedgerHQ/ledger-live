@@ -1,4 +1,4 @@
-import { Keypair } from "@solana/web3.js";
+import { randomPublicKey } from "../../test/randomPublicKey";
 import type {
   Balance,
   MemoNotSupported,
@@ -59,7 +59,7 @@ function makeTokenIntent(
     intentType: "transaction",
     type: "send",
     sender: SENDER,
-    recipient: Keypair.generate().publicKey.toBase58(),
+    recipient: randomPublicKey().toBase58(),
     amount: 1n,
     asset: {
       type: "spl-token",
@@ -155,7 +155,7 @@ describe("validateIntent (integration)", () => {
           intentType: "transaction",
           type: "send",
           sender: SENDER,
-          recipient: Keypair.generate().publicKey.toBase58(),
+          recipient: randomPublicKey().toBase58(),
           amount: 10_000_000_000n,
           asset: { type: "native" } as TransactionIntent["asset"],
         },

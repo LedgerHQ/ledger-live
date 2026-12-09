@@ -172,7 +172,7 @@ describe("createApi", () => {
       transaction: "base64tx",
       details: {
         estimatedFee: "5000",
-        lastValidBlockHeight: 100,
+        lastValidBlockHeight: 100n,
         recentBlockhash: "recentBlockhash",
       },
     };

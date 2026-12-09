@@ -1,7 +1,8 @@
+import { blockhash as toBlockhash } from "@solana/kit";
 import type { ChainAPI } from "../../network";
 import { lastBlock } from "../lastBlock";
 
-const TEST_BLOCKHASH = "EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3";
+const TEST_BLOCKHASH = toBlockhash("EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3");
 
 describe("lastBlock", () => {
   const mockGetLatestBlockhashAndContext = jest.fn();
@@ -21,8 +22,8 @@ describe("lastBlock", () => {
   it("should return block info from context slot", async () => {
     const blockTime = 1700000000;
     mockGetLatestBlockhashAndContext.mockResolvedValue({
-      context: { slot: 250000000 },
-      value: { blockhash: TEST_BLOCKHASH, lastValidBlockHeight: 280064048 },
+      context: { slot: 250000000n },
+      value: { blockhash: TEST_BLOCKHASH, lastValidBlockHeight: 280064048n },
     });
     mockGetBlockTime.mockResolvedValue(blockTime);
 
@@ -37,8 +38,8 @@ describe("lastBlock", () => {
 
   it("should use current date when blockTime is null", async () => {
     mockGetLatestBlockhashAndContext.mockResolvedValue({
-      context: { slot: 100 },
-      value: { blockhash: TEST_BLOCKHASH, lastValidBlockHeight: 200 },
+      context: { slot: 100n },
+      value: { blockhash: TEST_BLOCKHASH, lastValidBlockHeight: 200n },
     });
     mockGetBlockTime.mockResolvedValue(null);
 
@@ -64,8 +65,8 @@ describe("lastBlock", () => {
 
   it("should propagate errors from getBlockTime", async () => {
     mockGetLatestBlockhashAndContext.mockResolvedValue({
-      context: { slot: 250000000 },
-      value: { blockhash: TEST_BLOCKHASH, lastValidBlockHeight: 280064048 },
+      context: { slot: 250000000n },
+      value: { blockhash: TEST_BLOCKHASH, lastValidBlockHeight: 280064048n },
     });
     mockGetBlockTime.mockRejectedValue(new Error("BlockTime error"));
 

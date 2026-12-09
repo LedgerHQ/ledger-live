@@ -1,3 +1,4 @@
+import { blockhash as toBlockhash } from "@solana/kit";
 import type { ParsedInstruction, PartiallyDecodedInstruction } from "@solana/web3.js";
 import { PublicKey } from "@solana/web3.js";
 import { http, HttpResponse } from "msw";
@@ -21,7 +22,7 @@ const rpcHandler: typeof baseRpcHandler = handlers =>
 
 const TEST_ADDRESS = "HxCvgjSbF8HMt3fj8P3j49jmajNCMwKAqBu79HUDPtkM";
 const TEST_RECIPIENT = "AjmMiagw33Ad4WdPR3y2QWsDXaLxmsiSZEpMfpT1Q9uZ";
-const TEST_BLOCKHASH = "EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3";
+const TEST_BLOCKHASH = toBlockhash("EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3");
 
 const api = createTestChainApi();
 
@@ -219,7 +220,7 @@ describe("listOperations (MSW integration)", () => {
     expect(result.items[0].tx.block.height).toBe(200);
   });
 
-  it("should pair operations with their own transaction when the RPC batch is reordered", async () => {
+  it("should pair operations with their own transaction when the RPC answers out of order", async () => {
     const blockTime = 1700000000;
     const txBySignature: Record<string, ReturnType<typeof makeParsedTx>> = {
       sig1: makeParsedTx({
@@ -249,6 +250,16 @@ describe("listOperations (MSW integration)", () => {
           return HttpResponse.json({
             jsonrpc: "2.0",
             result: { context: { slot: TOKEN_ACCOUNTS_READ_SLOT }, value: [] },
+            id: body.id,
+          });
+        }
+
+        if (!Array.isArray(body) && body.method === "getTransaction") {
+          const signature = String(body.params[0]);
+          await new Promise(resolve => setTimeout(resolve, signature === "sig1" ? 20 : 0));
+          return HttpResponse.json({
+            jsonrpc: "2.0",
+            result: withSignature(txBySignature[signature] ?? null, signature),
             id: body.id,
           });
         }

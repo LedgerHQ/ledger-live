@@ -1,5 +1,7 @@
-import { getAssociatedTokenAddressSync } from "@solana/spl-token";
-import { Keypair, PublicKey } from "@solana/web3.js";
+import { randomPublicKey } from "../../test/randomPublicKey";
+import { findAssociatedTokenAddress } from "../../helpers/token";
+import { PARSED_PROGRAMS } from "../../network/chain/program/constants";
+import { PublicKey } from "@solana/web3.js";
 import { getChainAPI } from "../../network";
 import { chainConfigFrom } from "../../utils";
 import { listOperations } from "../listOperations";
@@ -8,14 +10,10 @@ import { solanaDefaults } from "../../config";
 const api = getChainAPI(chainConfigFrom(solanaDefaults.solana));
 
 const ACTIVE_ADDRESS = "7VHUFJHWu2CuExkJcJrzhQPJ2oygupTWkL2A2For4BmE";
-const UNUSED_ADDRESS = Keypair.generate().publicKey.toBase58();
+const UNUSED_ADDRESS = randomPublicKey().toBase58();
 
 const LIVE_35047_WALLET = "4to9dpNnBqvAbgKd17vjeMXiQVbXi2ewn6QbtT3opF8N";
 const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
-const LIVE_35047_USDC_ATA = getAssociatedTokenAddressSync(
-  new PublicKey(USDC_MINT),
-  new PublicKey(LIVE_35047_WALLET),
-).toBase58();
 
 const KNOWN_TYPES = [
   "IN",
@@ -101,7 +99,12 @@ describe("listOperations (integration)", () => {
   // address. Querying by the ATA must surface the token ops, resolved to the
   // wallet owner (not the queried ATA).
   it("surfaces token operations when queried by the token-account (ATA) address (LIVE-35047)", async () => {
-    const result = await listOperations(api, solanaDefaults.solana, LIVE_35047_USDC_ATA, {
+    const usdcAta = await findAssociatedTokenAddress(
+      new PublicKey(USDC_MINT),
+      new PublicKey(LIVE_35047_WALLET),
+      PARSED_PROGRAMS.SPL_TOKEN,
+    );
+    const result = await listOperations(api, solanaDefaults.solana, usdcAta.toBase58(), {
       minHeight: 0,
       order: "desc",
       limit: 100,

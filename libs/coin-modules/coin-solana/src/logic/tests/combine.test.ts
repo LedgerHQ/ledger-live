@@ -1,3 +1,4 @@
+import { blockhash as toBlockhash } from "@solana/kit";
 import {
   PublicKey,
   SystemProgram,
@@ -8,7 +9,7 @@ import { combine } from "../combine";
 
 const TEST_ADDRESS = "HxCvgjSbF8HMt3fj8P3j49jmajNCMwKAqBu79HUDPtkM";
 const TEST_PARTNER = "AjmMiagw33Ad4WdPR3y2QWsDXaLxmsiSZEpMfpT1Q9uZ";
-const TEST_BLOCKHASH = "EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3";
+const TEST_BLOCKHASH = toBlockhash("EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3");
 
 /** A partner pays the fees (index 0) and TEST_ADDRESS signs second, as in a gasless swap. */
 function makeCoSignedTx(): string {
@@ -19,7 +20,7 @@ function makeCoSignedTx(): string {
       SystemProgram.transfer({
         fromPubkey: new PublicKey(TEST_ADDRESS),
         toPubkey: new PublicKey(TEST_PARTNER),
-        lamports: 1,
+        lamports: 1n,
       }),
     ],
   });

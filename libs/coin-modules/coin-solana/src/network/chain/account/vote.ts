@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-redeclare */
 
-import { Infer, enums, number, array, type, nullable, string } from "superstruct";
+import { Infer, enums, array, type, nullable, string } from "superstruct";
+import { IntegerFromRpc } from "../validators/numeric";
 import { PublicKeyFromString } from "../validators/pubkey";
 
 export type VoteAccountType = Infer<typeof VoteAccountType>;
@@ -9,42 +10,42 @@ export const VoteAccountType = enums(["vote"]);
 export type AuthorizedVoter = Infer<typeof AuthorizedVoter>;
 export const AuthorizedVoter = type({
   authorizedVoter: PublicKeyFromString,
-  epoch: number(),
+  epoch: IntegerFromRpc,
 });
 
 export type PriorVoter = Infer<typeof PriorVoter>;
 export const PriorVoter = type({
   authorizedPubkey: PublicKeyFromString,
-  epochOfLastAuthorizedSwitch: number(),
-  targetEpoch: number(),
+  epochOfLastAuthorizedSwitch: IntegerFromRpc,
+  targetEpoch: IntegerFromRpc,
 });
 
 export type EpochCredits = Infer<typeof EpochCredits>;
 export const EpochCredits = type({
-  epoch: number(),
+  epoch: IntegerFromRpc,
   credits: string(),
   previousCredits: string(),
 });
 
 export type Vote = Infer<typeof Vote>;
 export const Vote = type({
-  slot: number(),
-  confirmationCount: number(),
+  slot: IntegerFromRpc,
+  confirmationCount: IntegerFromRpc,
 });
 
 export type VoteAccountInfo = Infer<typeof VoteAccountInfo>;
 export const VoteAccountInfo = type({
   authorizedVoters: array(AuthorizedVoter),
   authorizedWithdrawer: PublicKeyFromString,
-  commission: number(),
+  commission: IntegerFromRpc,
   epochCredits: array(EpochCredits),
   lastTimestamp: type({
-    slot: number(),
-    timestamp: number(),
+    slot: IntegerFromRpc,
+    timestamp: IntegerFromRpc,
   }),
   nodePubkey: PublicKeyFromString,
   priorVoters: array(PriorVoter),
-  rootSlot: nullable(number()),
+  rootSlot: nullable(IntegerFromRpc),
   votes: array(Vote),
 });
 

@@ -18,7 +18,6 @@ module.exports = (path, options) => {
         "@firebase/messaging",
         "@firebase/util",
         "uuid",
-        "rpc-websockets",
         "@solana/codecs",
         "@solana/codecs-core",
         "@solana/errors",

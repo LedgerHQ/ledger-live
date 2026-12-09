@@ -1,3 +1,4 @@
+import { blockhash as toBlockhash } from "@solana/kit";
 import {
   PublicKey,
   SystemProgram,
@@ -33,14 +34,14 @@ describe("utils - chainConfigFrom", () => {
 describe("utils - refreshesBlockhash", () => {
   const SENDER = new PublicKey("HxCvgjSbF8HMt3fj8P3j49jmajNCMwKAqBu79HUDPtkM");
   const OTHER = new PublicKey("AjmMiagw33Ad4WdPR3y2QWsDXaLxmsiSZEpMfpT1Q9uZ");
-  const BLOCKHASH = "EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3";
+  const BLOCKHASH = toBlockhash("EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3");
 
   const transfer = (payer: PublicKey, from: PublicKey) =>
     new VersionedTransaction(
       new TransactionMessage({
         payerKey: payer,
         recentBlockhash: BLOCKHASH,
-        instructions: [SystemProgram.transfer({ fromPubkey: from, toPubkey: OTHER, lamports: 1 })],
+        instructions: [SystemProgram.transfer({ fromPubkey: from, toPubkey: OTHER, lamports: 1n })],
       }).compileToV0Message(),
     );
 

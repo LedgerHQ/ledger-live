@@ -24,6 +24,10 @@
       "why": "The Solana signer and coin module must share one web3.js.",
       "maxVersions": 1
     },
+    "@solana/kit": {
+      "why": "The Solana signer, web3.js and the coin module must share one Kit.",
+      "maxVersions": 1
+    },
     "redux": {
       "why": "Stores, middlewares and enhancers must come from one Redux.",
       "maxVersions": 1

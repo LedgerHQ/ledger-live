@@ -12,17 +12,17 @@ export async function buildSigners(): Promise<Signers> {
   const seed = await mnemonicToSeed(mnemonic);
   const seedHex = seed.toString("hex");
 
-  const keyPair = (path: string) => Keypair.fromSeed(derivePath(`m/${path}`, seedHex).key);
+  const keyPair = async (path: string) => Keypair.fromSeed(derivePath(`m/${path}`, seedHex).key);
 
   const coinframework: CoinFrameworkSolanaSigner = {
     getAddress: async (path: string) => {
-      const { publicKey } = keyPair(path);
-      return { address: publicKey.toBuffer(), publicKey: publicKey.toBase58() };
+      const { publicKey } = await keyPair(path);
+      return { address: Buffer.from(publicKey.toBytes()), publicKey: publicKey.toBase58() };
     },
     signTransaction: async (path: string, txBase64: string) => {
-      const kp = keyPair(path);
+      const kp = await keyPair(path);
       const tx = VersionedTransaction.deserialize(Buffer.from(txBase64, "base64"));
-      tx.sign([kp]);
+      await tx.sign([kp]);
       return Buffer.from(tx.signatures[0] ?? []).toString("hex");
     },
   };

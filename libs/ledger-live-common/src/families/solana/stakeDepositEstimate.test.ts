@@ -116,15 +116,15 @@ const fakeChainApi = {
       throw new Error("RPC unavailable");
     }
     if (answersNoFee(kind)) return null;
-    return chain.baseFee + priorityFeeOf(message) + (chain.feeBump[chain.phase] ?? 0);
+    return BigInt(chain.baseFee + priorityFeeOf(message) + (chain.feeBump[chain.phase] ?? 0));
   },
   getMinimumBalanceForRentExemption: async () => {
     if (failsNow(chain.failing.rent)) throw new Error("RPC unavailable");
-    return chain.rent;
+    return BigInt(chain.rent);
   },
   getStakeMinimumDelegation: async () => {
     if (failsNow(chain.failing.minimumDelegation)) throw new Error("RPC unavailable");
-    return chain.minimumDelegation;
+    return BigInt(chain.minimumDelegation);
   },
 };
 

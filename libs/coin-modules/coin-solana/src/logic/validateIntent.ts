@@ -185,7 +185,7 @@ async function validateUnfundedRecipientAmount(
   if (errors.amount || amount <= 0n || !(warnings.recipient instanceof SolanaAccountNotFunded)) {
     return;
   }
-  const recipientMinAmount = BigInt(await api.getMinimumBalanceForRentExemption(0));
+  const recipientMinAmount = await api.getMinimumBalanceForRentExemption(0);
   if (amount < recipientMinAmount) {
     errors.amount = new SolanaRecipientAccountNotFunded("", {
       minimumAmount: formatAPIValueWithCode(recipientMinAmount),
@@ -664,14 +664,14 @@ async function computeCreateAccountAmount(
   // does not depend on the validator, and mobile asks for the amount before one is picked.
   const fetchStakeMinimumDelegation = async (): Promise<bigint | null> => {
     try {
-      return BigInt(await api.getStakeMinimumDelegation());
+      return await api.getStakeMinimumDelegation();
     } catch {
       return null;
     }
   };
   const fetchStakeAccountRentExempt = async (): Promise<bigint | null> => {
     try {
-      return BigInt(await getStakeAccountMinimumBalanceForRentExemption(api));
+      return await getStakeAccountMinimumBalanceForRentExemption(api);
     } catch {
       return null;
     }
@@ -747,7 +747,7 @@ async function recipientTokenAccountDeposit(
   const reportedDeposit = tokenAccountDepositOf(customFees);
   if (reportedDeposit > 0n) return reportedDeposit;
   try {
-    return BigInt(await api.getMinimumBalanceForRentExemption(getAtaDataLengthForMint(mint)));
+    return await api.getMinimumBalanceForRentExemption(getAtaDataLengthForMint(mint));
   } catch {
     return 0n;
   }
@@ -772,7 +772,7 @@ async function senderReserve(
       api.getMinimumBalanceForRentExemption(0),
       computeUnstakeReserve(api, config, sender, stakeActivations),
     ]);
-    const fullReserve = BigInt(rentExemptMinimum) + BigInt(stakesUnstakeReserve);
+    const fullReserve = rentExemptMinimum + stakesUnstakeReserve;
     return locked > fullReserve ? locked : fullReserve;
   } catch {
     return locked;
@@ -906,7 +906,7 @@ function findBalance(asset: AssetInfo, balances: Balance[]): Balance {
 }
 
 async function isAccountFunded(address: string, api: ChainAPI): Promise<boolean> {
-  return (await api.getBalance(address)) > 0;
+  return (await api.getBalance(address)) > 0n;
 }
 
 function validateAssociatedTokenAccountState(

@@ -1,7 +1,6 @@
-import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { PublicKey } from "@solana/web3.js";
 import type { DeepPartialReturn } from "@ledgerhq/coin-module-framework/test/utils";
-import { getTokenAccountProgramId } from "../../helpers/token";
+import { findAssociatedTokenAddress } from "../../helpers/token";
 import { PARSED_PROGRAMS } from "../../network/chain/program/constants";
 import type { SolanaTokenProgram } from "../../types";
 import type { ChainAPI } from "../../network";
@@ -13,7 +12,7 @@ import { TEST_CONFIG } from "../../test/coinConfig";
 jest.mock("../getStakes", () => ({
   ...jest.requireActual("../getStakes"),
   getStakeAccounts: jest.fn().mockResolvedValue([]),
-  computeUnstakeReserve: jest.fn().mockResolvedValue(0),
+  computeUnstakeReserve: jest.fn().mockResolvedValue(0n),
 }));
 
 const mockGetStakeAccounts = jest.mocked(getStakeAccounts);
@@ -42,7 +41,7 @@ function makeStakeAccountStub(
     account: {
       onChainAcc: {
         pubkey: { toBase58: () => pubkey },
-        account: { lamports },
+        account: { lamports: BigInt(lamports) },
       },
       info: {
         meta: {
@@ -71,13 +70,14 @@ function makeStakeAccountStub(
       },
     },
     activation: { state, active: lamports, inactive: 0 },
+    reward: null,
   };
 }
 
 const TEST_ADDRESS = "HxCvgjSbF8HMt3fj8P3j49jmajNCMwKAqBu79HUDPtkM";
 const OTHER_TOKEN_ACCOUNT = "35npQR1u7vycmAjRS8H2ozoY7uTXPeZqUCJAm34Kidv1";
 
-function parsedTokenAccount(
+async function parsedTokenAccount(
   mint: string,
   amount: string,
   options?: {
@@ -91,12 +91,11 @@ function parsedTokenAccount(
   return {
     pubkey:
       options?.pubkey ??
-      getAssociatedTokenAddressSync(
+      (await findAssociatedTokenAddress(
         new PublicKey(mint),
         new PublicKey(TEST_ADDRESS),
-        undefined,
-        getTokenAccountProgramId(tokenProgram),
-      ),
+        tokenProgram,
+      )),
     account: {
       data: {
         parsed: {
@@ -148,8 +147,8 @@ describe("getBalance", () => {
   });
 
   it("should return native balance with locked rent exemption", async () => {
-    mockGetBalance.mockResolvedValue(1_000_000_000);
-    mockGetMinimumBalanceForRentExemption.mockResolvedValue(890880);
+    mockGetBalance.mockResolvedValue(1_000_000_000n);
+    mockGetMinimumBalanceForRentExemption.mockResolvedValue(890880n);
     mockGetParsedTokenAccountsByOwner.mockResolvedValue({ value: [] });
 
     const result = await getBalance(api, TEST_CONFIG, TEST_ADDRESS);
@@ -167,11 +166,11 @@ describe("getBalance", () => {
   });
 
   it("should include SPL Token balances", async () => {
-    mockGetBalance.mockResolvedValue(1_000_000_000);
-    mockGetMinimumBalanceForRentExemption.mockResolvedValue(890880);
+    mockGetBalance.mockResolvedValue(1_000_000_000n);
+    mockGetMinimumBalanceForRentExemption.mockResolvedValue(890880n);
     const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
     mockGetParsedTokenAccountsByOwner.mockResolvedValue({
-      value: [parsedTokenAccount(USDC_MINT, "5000000")],
+      value: [await parsedTokenAccount(USDC_MINT, "5000000")],
     });
 
     const result = await getBalance(api, TEST_CONFIG, TEST_ADDRESS);
@@ -185,13 +184,13 @@ describe("getBalance", () => {
   });
 
   it("should include Token-2022 balances when enabled", async () => {
-    mockGetBalance.mockResolvedValue(1_000_000_000);
-    mockGetMinimumBalanceForRentExemption.mockResolvedValue(890880);
+    mockGetBalance.mockResolvedValue(1_000_000_000n);
+    mockGetMinimumBalanceForRentExemption.mockResolvedValue(890880n);
     const PYUSD_MINT = "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo";
     mockGetParsedTokenAccountsByOwner.mockResolvedValue({ value: [] });
     mockGetParsedToken2022AccountsByOwner.mockResolvedValue({
       value: [
-        parsedTokenAccount(PYUSD_MINT, "10000000", {
+        await parsedTokenAccount(PYUSD_MINT, "10000000", {
           tokenProgram: PARSED_PROGRAMS.SPL_TOKEN_2022,
         }),
       ],
@@ -208,11 +207,11 @@ describe("getBalance", () => {
   });
 
   it("surfaces a frozen token account so the bridge can block spending", async () => {
-    mockGetBalance.mockResolvedValue(1_000_000_000);
-    mockGetMinimumBalanceForRentExemption.mockResolvedValue(890880);
+    mockGetBalance.mockResolvedValue(1_000_000_000n);
+    mockGetMinimumBalanceForRentExemption.mockResolvedValue(890880n);
     const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
     mockGetParsedTokenAccountsByOwner.mockResolvedValue({
-      value: [parsedTokenAccount(USDC_MINT, "5000000", { state: "frozen" })],
+      value: [await parsedTokenAccount(USDC_MINT, "5000000", { state: "frozen" })],
     });
 
     const result = await getBalance(api, TEST_CONFIG, TEST_ADDRESS);
@@ -222,13 +221,15 @@ describe("getBalance", () => {
   });
 
   it("ignores token accounts that are not the owner's associated one", async () => {
-    mockGetBalance.mockResolvedValue(1_000_000_000);
-    mockGetMinimumBalanceForRentExemption.mockResolvedValue(890880);
+    mockGetBalance.mockResolvedValue(1_000_000_000n);
+    mockGetMinimumBalanceForRentExemption.mockResolvedValue(890880n);
     const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
     mockGetParsedTokenAccountsByOwner.mockResolvedValue({
       value: [
-        parsedTokenAccount(USDC_MINT, "7000000"),
-        parsedTokenAccount(USDC_MINT, "3000000", { pubkey: new PublicKey(OTHER_TOKEN_ACCOUNT) }),
+        await parsedTokenAccount(USDC_MINT, "7000000"),
+        await parsedTokenAccount(USDC_MINT, "3000000", {
+          pubkey: new PublicKey(OTHER_TOKEN_ACCOUNT),
+        }),
       ],
     });
 
@@ -239,12 +240,14 @@ describe("getBalance", () => {
   });
 
   it("reports no balance for a mint held only outside the associated token account", async () => {
-    mockGetBalance.mockResolvedValue(1_000_000_000);
-    mockGetMinimumBalanceForRentExemption.mockResolvedValue(890880);
+    mockGetBalance.mockResolvedValue(1_000_000_000n);
+    mockGetMinimumBalanceForRentExemption.mockResolvedValue(890880n);
     const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
     mockGetParsedTokenAccountsByOwner.mockResolvedValue({
       value: [
-        parsedTokenAccount(USDC_MINT, "3000000", { pubkey: new PublicKey(OTHER_TOKEN_ACCOUNT) }),
+        await parsedTokenAccount(USDC_MINT, "3000000", {
+          pubkey: new PublicKey(OTHER_TOKEN_ACCOUNT),
+        }),
       ],
     });
 
@@ -252,11 +255,11 @@ describe("getBalance", () => {
   });
 
   it("does not lock a healthy token account", async () => {
-    mockGetBalance.mockResolvedValue(1_000_000_000);
-    mockGetMinimumBalanceForRentExemption.mockResolvedValue(890880);
+    mockGetBalance.mockResolvedValue(1_000_000_000n);
+    mockGetMinimumBalanceForRentExemption.mockResolvedValue(890880n);
     const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
     mockGetParsedTokenAccountsByOwner.mockResolvedValue({
-      value: [parsedTokenAccount(USDC_MINT, "5000000")],
+      value: [await parsedTokenAccount(USDC_MINT, "5000000")],
     });
 
     const result = await getBalance(api, TEST_CONFIG, TEST_ADDRESS);
@@ -266,7 +269,7 @@ describe("getBalance", () => {
 
   it("should propagate errors from getBalance", async () => {
     mockGetBalance.mockRejectedValue(new Error("RPC error"));
-    mockGetMinimumBalanceForRentExemption.mockResolvedValue(890880);
+    mockGetMinimumBalanceForRentExemption.mockResolvedValue(890880n);
     mockGetParsedTokenAccountsByOwner.mockResolvedValue({ value: [] });
 
     await expect(getBalance(api, TEST_CONFIG, TEST_ADDRESS)).rejects.toThrow("RPC error");
@@ -274,13 +277,13 @@ describe("getBalance", () => {
 
   describe("stakeAccounts", () => {
     it("should partition the account lamports between the system entry and the stake entries", async () => {
-      mockGetBalance.mockResolvedValue(1_000_000_000);
-      mockGetMinimumBalanceForRentExemption.mockResolvedValue(890880);
+      mockGetBalance.mockResolvedValue(1_000_000_000n);
+      mockGetMinimumBalanceForRentExemption.mockResolvedValue(890880n);
       mockGetParsedTokenAccountsByOwner.mockResolvedValue({ value: [] });
       mockGetStakeAccounts.mockResolvedValue([
         makeStakeAccountStub(2_000_000_000),
       ] as StakeAccount[]);
-      mockComputeUnstakeReserve.mockResolvedValue(0);
+      mockComputeUnstakeReserve.mockResolvedValue(0n);
 
       const result = await getBalance(api, TEST_CONFIG, TEST_ADDRESS);
 
@@ -306,8 +309,8 @@ describe("getBalance", () => {
     });
 
     it("should report zero rewards for a freshly delegated stake with no accrued rewards", async () => {
-      mockGetBalance.mockResolvedValue(1_000_000_000);
-      mockGetMinimumBalanceForRentExemption.mockResolvedValue(890880);
+      mockGetBalance.mockResolvedValue(1_000_000_000n);
+      mockGetMinimumBalanceForRentExemption.mockResolvedValue(890880n);
       mockGetParsedTokenAccountsByOwner.mockResolvedValue({ value: [] });
       const lamports = 2_000_000_000;
       // No-rewards case: delegated stake equals the full account lamports
@@ -315,7 +318,7 @@ describe("getBalance", () => {
       mockGetStakeAccounts.mockResolvedValue([
         makeStakeAccountStub(lamports, { stake: String(lamports) }),
       ] as StakeAccount[]);
-      mockComputeUnstakeReserve.mockResolvedValue(0);
+      mockComputeUnstakeReserve.mockResolvedValue(0n);
 
       const result = await getBalance(api, TEST_CONFIG, TEST_ADDRESS);
 
@@ -327,15 +330,15 @@ describe("getBalance", () => {
     });
 
     it("reports the delegated principal as amount, excluding the rent-exempt reserve", async () => {
-      mockGetBalance.mockResolvedValue(1_000_000_000);
-      mockGetMinimumBalanceForRentExemption.mockResolvedValue(890880);
+      mockGetBalance.mockResolvedValue(1_000_000_000n);
+      mockGetMinimumBalanceForRentExemption.mockResolvedValue(890880n);
       mockGetParsedTokenAccountsByOwner.mockResolvedValue({ value: [] });
       const lamports = 2_050_000_000;
       const delegated = lamports - DEFAULT_RENT_EXEMPT_RESERVE - 10_000_000;
       mockGetStakeAccounts.mockResolvedValue([
         makeStakeAccountStub(lamports, { stake: String(delegated) }),
       ] as StakeAccount[]);
-      mockComputeUnstakeReserve.mockResolvedValue(0);
+      mockComputeUnstakeReserve.mockResolvedValue(0n);
 
       const result = await getBalance(api, TEST_CONFIG, TEST_ADDRESS);
 
@@ -348,13 +351,13 @@ describe("getBalance", () => {
     });
 
     it("should include unstakeReserve in locked", async () => {
-      mockGetBalance.mockResolvedValue(1_000_000_000);
-      mockGetMinimumBalanceForRentExemption.mockResolvedValue(890880);
+      mockGetBalance.mockResolvedValue(1_000_000_000n);
+      mockGetMinimumBalanceForRentExemption.mockResolvedValue(890880n);
       mockGetParsedTokenAccountsByOwner.mockResolvedValue({ value: [] });
       mockGetStakeAccounts.mockResolvedValue([
         makeStakeAccountStub(2_000_000_000),
       ] as StakeAccount[]);
-      mockComputeUnstakeReserve.mockResolvedValue(11000);
+      mockComputeUnstakeReserve.mockResolvedValue(11000n);
 
       const result = await getBalance(api, TEST_CONFIG, TEST_ADDRESS);
 
@@ -366,11 +369,11 @@ describe("getBalance", () => {
     });
 
     it("should clamp the system entry's locked to its own value when rent and reserve exceed it", async () => {
-      mockGetBalance.mockResolvedValue(100);
-      mockGetMinimumBalanceForRentExemption.mockResolvedValue(890880);
+      mockGetBalance.mockResolvedValue(100n);
+      mockGetMinimumBalanceForRentExemption.mockResolvedValue(890880n);
       mockGetParsedTokenAccountsByOwner.mockResolvedValue({ value: [] });
       mockGetStakeAccounts.mockResolvedValue([makeStakeAccountStub(1000)] as StakeAccount[]);
-      mockComputeUnstakeReserve.mockResolvedValue(999_999);
+      mockComputeUnstakeReserve.mockResolvedValue(999_999n);
 
       const result = await getBalance(api, TEST_CONFIG, TEST_ADDRESS);
 
@@ -383,8 +386,8 @@ describe("getBalance", () => {
     });
 
     it("populates stake.actions and the position details the generic bridge reads", async () => {
-      mockGetBalance.mockResolvedValue(1_000_000_000);
-      mockGetMinimumBalanceForRentExemption.mockResolvedValue(890880);
+      mockGetBalance.mockResolvedValue(1_000_000_000n);
+      mockGetMinimumBalanceForRentExemption.mockResolvedValue(890880n);
       mockGetParsedTokenAccountsByOwner.mockResolvedValue({ value: [] });
       const lamports = 2_000_000_000;
       const active = lamports - DEFAULT_RENT_EXEMPT_RESERVE - 5_000_000;
@@ -407,8 +410,8 @@ describe("getBalance", () => {
     });
 
     it("reports a fully deactivated stake as inactive, with nothing delegated", async () => {
-      mockGetBalance.mockResolvedValue(1_000_000_000);
-      mockGetMinimumBalanceForRentExemption.mockResolvedValue(890880);
+      mockGetBalance.mockResolvedValue(1_000_000_000n);
+      mockGetMinimumBalanceForRentExemption.mockResolvedValue(890880n);
       mockGetParsedTokenAccountsByOwner.mockResolvedValue({ value: [] });
       const stakeAccount = makeStakeAccountStub(2_000_000_000, { state: "inactive" });
       stakeAccount.activation.active = 0;
@@ -424,14 +427,14 @@ describe("getBalance", () => {
     });
 
     it("should sum lamports across multiple stake accounts", async () => {
-      mockGetBalance.mockResolvedValue(500_000_000);
-      mockGetMinimumBalanceForRentExemption.mockResolvedValue(890880);
+      mockGetBalance.mockResolvedValue(500_000_000n);
+      mockGetMinimumBalanceForRentExemption.mockResolvedValue(890880n);
       mockGetParsedTokenAccountsByOwner.mockResolvedValue({ value: [] });
       mockGetStakeAccounts.mockResolvedValue([
         makeStakeAccountStub(1_000_000_000, { pubkey: "Stake1" }),
         makeStakeAccountStub(3_000_000_000, { pubkey: "Stake2" }),
       ] as StakeAccount[]);
-      mockComputeUnstakeReserve.mockResolvedValue(0);
+      mockComputeUnstakeReserve.mockResolvedValue(0n);
 
       const result = await getBalance(api, TEST_CONFIG, TEST_ADDRESS);
 

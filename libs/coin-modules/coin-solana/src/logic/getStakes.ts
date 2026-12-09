@@ -93,7 +93,7 @@ function stakeAuthorities(
     hasWithdrawAuth,
     withdrawable: hasWithdrawAuth
       ? withdrawableFromStake({
-          stakeAccBalance: account.onChainAcc.account.lamports,
+          stakeAccBalance: Number(account.onChainAcc.account.lamports),
           activation,
           rentExemptReserve,
         })
@@ -133,8 +133,8 @@ export async function computeUnstakeReserve(
   config: SolanaCoinConfig,
   address: string,
   stakeAccounts: ReadonlyArray<{ activation: { state: string } }>,
-): Promise<number> {
-  if (stakeAccounts.length === 0) return 0;
+): Promise<bigint> {
+  if (stakeAccounts.length === 0) return 0n;
 
   const [undelegateFee, withdrawFee] = await Promise.all([
     estimateTxFee(api, config, address, "stake.undelegate"),
@@ -144,7 +144,7 @@ export async function computeUnstakeReserve(
   const activeStakes = stakeAccounts.filter(
     s => s.activation.state === "active" || s.activation.state === "activating",
   );
-  return stakeAccounts.length * withdrawFee + activeStakes.length * undelegateFee;
+  return BigInt(stakeAccounts.length) * withdrawFee + BigInt(activeStakes.length) * undelegateFee;
 }
 
 /**
@@ -161,7 +161,7 @@ export function mapStakeAccountsToSolanaStakes(
       info: { meta, stake },
     } = account;
     const rentExemptReserve = meta.rentExemptReserve.toNumber();
-    const stakeAccBalance = account.onChainAcc.account.lamports;
+    const stakeAccBalance = Number(account.onChainAcc.account.lamports);
     const hasWithdrawAuth =
       meta.authorized.withdrawer.toBase58() === mainAccAddress &&
       !isStakeLockUpInForce({

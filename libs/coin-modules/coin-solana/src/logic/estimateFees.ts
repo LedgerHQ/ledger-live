@@ -77,7 +77,7 @@ export async function estimateFees(
       message.recentBlockhash = (await api.getLatestBlockhash()).blockhash;
     }
 
-    return { value: BigInt((await api.getFeeForMessage(message)) ?? feesOf(config).defaultTxFee) };
+    return { value: (await api.getFeeForMessage(message)) ?? BigInt(feesOf(config).defaultTxFee) };
   }
 
   const kind = mapIntentToTxKind(intent);
@@ -102,7 +102,7 @@ export async function estimateFees(
       ...(ataRent > 0n ? { tokenAccountDeposit: ataRent } : {}),
     };
     return {
-      value: BigInt(fee) + ataRent,
+      value: fee + ataRent,
       ...(Object.keys(parameters).length > 0 ? { parameters } : {}),
     };
   }
@@ -117,12 +117,12 @@ export async function estimateFees(
       isCreation ? priceUnstakeReserve(api, config, intent.sender) : NO_UNSTAKE_RESERVE,
     ]);
     return {
-      value: BigInt(fee),
+      value: fee,
       parameters: {
         ...(stakeAccountRent !== undefined
           ? {
-              stakeAccountRent: BigInt(stakeAccountRent),
-              reserve: BigInt(fee) + unstake.reserve,
+              stakeAccountRent,
+              reserve: fee + unstake.reserve,
               ...(feeIsDefault || unstake.isDefault ? { defaultFeeUsed: true } : {}),
             }
           : {}),
@@ -147,7 +147,7 @@ export async function estimateFees(
       : {}),
   };
   return {
-    value: BigInt(fee) + (destination?.ataRent ?? 0n),
+    value: fee + (destination?.ataRent ?? 0n),
     ...(Object.keys(parameters).length > 0 ? { parameters } : {}),
   };
 }
@@ -167,7 +167,7 @@ async function priceUnstakeReserve(
       priceTxFee(api, config, sender, "stake.withdraw"),
     ]);
     return {
-      reserve: BigInt(undelegate.fee + withdraw.fee),
+      reserve: undelegate.fee + withdraw.fee,
       isDefault: undelegate.isDefault || withdraw.isDefault,
     };
   } catch {
@@ -185,7 +185,7 @@ export async function unstakeReserve(
 }
 
 async function ownerAtaRent(api: ChainAPI, mint: ParsedOnChainMintWithInfo): Promise<bigint> {
-  return BigInt(await api.getMinimumBalanceForRentExemption(getAtaDataLengthForMint(mint)));
+  return await api.getMinimumBalanceForRentExemption(getAtaDataLengthForMint(mint));
 }
 
 /** The descriptor also feeds the device screen, so it is resolved once and returned whole. */
@@ -221,7 +221,7 @@ async function recipientTokenDestination(
     throw error;
   }
   const ataRent = descriptor.shouldCreateAsAssociatedTokenAccount
-    ? BigInt(await api.getMinimumBalanceForRentExemption(getAtaDataLengthForMint(mint)))
+    ? await api.getMinimumBalanceForRentExemption(getAtaDataLengthForMint(mint))
     : 0n;
 
   // Exclusive, as the device expects: an account that exists is named, one that does not is opened.
@@ -280,11 +280,11 @@ export async function estimateTxFee(
   tokenProgram?: SolanaTokenProgram,
   mintAddress?: string,
   memo?: string,
-): Promise<number> {
+): Promise<bigint> {
   return (await priceTxFee(api, config, address, kind, tokenProgram, mintAddress, memo)).fee;
 }
 
-type PricedFee = { fee: number; isDefault: boolean };
+type PricedFee = { fee: bigint; isDefault: boolean };
 
 async function priceTxFee(
   api: ChainAPI,
@@ -300,18 +300,18 @@ async function priceTxFee(
 
   let fee = await api.getFeeForMessage(onChainTx.message);
 
-  if (typeof fee !== "number") {
+  if (typeof fee !== "bigint") {
     log("debug", `Solana api.getFeeForMessage returned invalid fee: <${fee}>`);
     fee = await retryWithNewBlockhash(api, config, onChainTx);
   }
 
-  if (typeof fee === "number") return { fee, isDefault: false };
+  if (typeof fee === "bigint") return { fee, isDefault: false };
 
   log(
     "error",
     `Solana unexpected fee: <${fee}>, after retry with a new blockhash. Fallback to the default.`,
   );
-  return { fee: feesOf(config).defaultTxFee, isDefault: true };
+  return { fee: BigInt(feesOf(config).defaultTxFee), isDefault: true };
 }
 
 const createDummyTx = (

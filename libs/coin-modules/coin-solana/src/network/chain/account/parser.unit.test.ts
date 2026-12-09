@@ -20,7 +20,7 @@ const voteAccount: ParsedAccountData = {
     type: "vote",
   },
   program: PARSED_PROGRAMS.VOTE,
-  space: 3731,
+  space: 3731n,
 };
 
 describe("tryParseAsVoteAccount", () => {

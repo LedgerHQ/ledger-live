@@ -72,7 +72,7 @@ export function toOffChainMessageV1(
 
   const version = Buffer.from([0x01]);
   const signerCount = Buffer.from([0x01]);
-  const signer = new PublicKey(signerAddress).toBuffer();
+  const signer = Buffer.from(new PublicKey(signerAddress).toBytes());
 
   if (includeLengthPrefix) {
     const messageLength = Buffer.alloc(2);
@@ -122,7 +122,7 @@ export function toOffChainMessage(
 
   messageFormat.writeUInt8(findMessageFormat(messageBuffer, isLegacy));
 
-  const signers = new PublicKey(signerAddress).toBuffer();
+  const signers = Buffer.from(new PublicKey(signerAddress).toBytes());
 
   messageLength.writeUInt16LE(messageBuffer.length);
 

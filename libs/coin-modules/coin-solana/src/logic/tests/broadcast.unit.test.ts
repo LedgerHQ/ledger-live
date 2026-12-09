@@ -1,7 +1,8 @@
+import { blockhash as toBlockhash } from "@solana/kit";
+import { randomPublicKey } from "../../test/randomPublicKey";
 import { InvalidTransactionError } from "@ledgerhq/ledger-wallet-framework/errors";
 import {
   BlockhashWithExpiryBlockHeight,
-  Keypair,
   PublicKey,
   SystemProgram,
   TransactionError,
@@ -13,7 +14,7 @@ import { SolanaTxBlockhashExpired, SolanaTxConfirmationTimeout } from "../../err
 import type { ChainAPI } from "../../network";
 import { broadcast } from "../broadcast";
 
-const RECENT_BLOCKHASH = "EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3";
+const RECENT_BLOCKHASH = toBlockhash("EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3");
 
 jest.spyOn(VersionedTransaction, "deserialize").mockImplementation(
   () =>
@@ -26,7 +27,7 @@ jest.spyOn(VersionedTransaction, "deserialize").mockImplementation(
     }) as unknown as VersionedTransaction,
 );
 
-const OTHER_PROGRAM = Keypair.generate().publicKey;
+const OTHER_PROGRAM = randomPublicKey();
 
 // The next deserialized transaction carries these instructions, each as [programId, data].
 function mockInstructions(...instructions: Array<[PublicKey, number[]]>) {
@@ -118,8 +119,8 @@ describe("broadcast", () => {
 
   it("forwards recentBlockhash to sendRawTransaction", async () => {
     const recentBlockhash: BlockhashWithExpiryBlockHeight = {
-      blockhash: "EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3",
-      lastValidBlockHeight: 280064048,
+      blockhash: RECENT_BLOCKHASH,
+      lastValidBlockHeight: 280064048n,
     };
     const { api, sendRawTransaction } = buildApi({ simulateValues: [{ err: null }] });
 
@@ -292,7 +293,7 @@ describe("broadcast", () => {
   });
 
   it("should throw an error if the simulation fails", async () => {
-    const { api } = buildApi({ simulateValues: [{ err: "Network error" }] });
+    const { api } = buildApi({ simulateValues: [{ err: "ClusterMaintenance" }] });
     await expect(broadcast(api, txBase64)).rejects.toThrow("Transaction simulation failed");
   });
 

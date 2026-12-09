@@ -259,13 +259,19 @@ export function isParsedAccount(entry: {
   return "parsed" in entry.account.data;
 }
 
+type IntegerLike = number | bigint;
+
 interface HistoryEntry {
-  epoch: number;
+  epoch: IntegerLike;
   stakeHistory: {
-    effective: number;
-    activating: number;
-    deactivating: number;
+    effective: IntegerLike;
+    activating: IntegerLike;
+    deactivating: IntegerLike;
   };
+}
+
+function isIntegerLike(value: unknown): value is IntegerLike {
+  return typeof value === "number" || typeof value === "bigint";
 }
 
 type UnknownObject = Record<PropertyKey, unknown>;
@@ -277,10 +283,10 @@ function isUnknownObject(value: unknown): value is UnknownObject {
 export function isHistoryEntry(value: unknown): value is HistoryEntry {
   return (
     isUnknownObject(value) &&
-    typeof value.epoch === "number" &&
+    isIntegerLike(value.epoch) &&
     isUnknownObject(value.stakeHistory) &&
-    typeof value.stakeHistory.effective === "number" &&
-    typeof value.stakeHistory.activating === "number" &&
-    typeof value.stakeHistory.deactivating === "number"
+    isIntegerLike(value.stakeHistory.effective) &&
+    isIntegerLike(value.stakeHistory.activating) &&
+    isIntegerLike(value.stakeHistory.deactivating)
   );
 }

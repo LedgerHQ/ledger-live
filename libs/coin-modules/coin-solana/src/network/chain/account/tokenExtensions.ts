@@ -2,7 +2,6 @@
 
 import {
   Infer,
-  number,
   literal,
   enums,
   union,
@@ -15,6 +14,7 @@ import {
   optional,
   any,
 } from "superstruct";
+import { IntegerFromRpc } from "../validators/numeric";
 import { PublicKeyFromString } from "../validators/pubkey";
 
 // Token2022 extensions guide: https://spl.solana.com/token-2022/extensions
@@ -53,7 +53,7 @@ export const MemoTransferExt = type({
 export type TransferFeeAmountExt = Infer<typeof TransferFeeAmountExt>;
 export type TransferFeeAmountState = Infer<typeof TransferFeeAmountState>;
 export const TransferFeeAmountState = type({
-  withheldAmount: number(),
+  withheldAmount: IntegerFromRpc,
 });
 export const TransferFeeAmountExt = type({
   extension: literal("transferFeeAmount"),
@@ -86,10 +86,10 @@ export const ConfidentialTransferAccountState = type({
   decryptableAvailableBalance: string(),
   allowConfidentialCredits: boolean(),
   allowNonConfidentialCredits: boolean(),
-  pendingBalanceCreditCounter: number(),
-  maximumPendingBalanceCreditCounter: number(),
-  expectedPendingBalanceCreditCounter: number(),
-  actualPendingBalanceCreditCounter: number(),
+  pendingBalanceCreditCounter: IntegerFromRpc,
+  maximumPendingBalanceCreditCounter: IntegerFromRpc,
+  expectedPendingBalanceCreditCounter: IntegerFromRpc,
+  actualPendingBalanceCreditCounter: IntegerFromRpc,
 });
 export const ConfidentialTransferAccountExt = type({
   extension: literal("confidentialTransferAccount"),
@@ -156,9 +156,9 @@ export const MintExtensionType = enums([
 ]);
 
 const TransferFee = type({
-  epoch: number(),
-  maximumFee: number(),
-  transferFeeBasisPoints: number(),
+  epoch: IntegerFromRpc,
+  maximumFee: IntegerFromRpc,
+  transferFeeBasisPoints: IntegerFromRpc,
 });
 export type TransferFeeConfigExt = Infer<typeof TransferFeeConfigExt>;
 export type TransferFeeConfigState = Infer<typeof TransferFeeConfigState>;
@@ -167,7 +167,7 @@ export const TransferFeeConfigState = type({
   olderTransferFee: TransferFee,
   transferFeeConfigAuthority: nullable(PublicKeyFromString),
   withdrawWithheldAuthority: nullable(PublicKeyFromString),
-  withheldAmount: number(),
+  withheldAmount: IntegerFromRpc,
 });
 export const TransferFeeConfigExt = type({
   extension: literal("transferFeeConfig"),
@@ -198,10 +198,10 @@ export type InterestBearingConfigExt = Infer<typeof InterestBearingConfigExt>;
 export type InterestBearingConfigState = Infer<typeof InterestBearingConfigState>;
 export const InterestBearingConfigState = type({
   rateAuthority: nullable(PublicKeyFromString),
-  initializationTimestamp: number(),
-  preUpdateAverageRate: number(),
-  lastUpdateTimestamp: number(),
-  currentRate: number(),
+  initializationTimestamp: IntegerFromRpc,
+  preUpdateAverageRate: IntegerFromRpc,
+  lastUpdateTimestamp: IntegerFromRpc,
+  currentRate: IntegerFromRpc,
 });
 export const InterestBearingConfigExt = type({
   extension: literal("interestBearingConfig"),
@@ -310,9 +310,9 @@ export const GroupMemberPointerExt = type({
 export type TokenGroupExt = Infer<typeof TokenGroupExt>;
 export type TokenGroupState = Infer<typeof TokenGroupState>;
 export const TokenGroupState = type({
-  maxSize: number(),
+  maxSize: IntegerFromRpc,
   mint: PublicKeyFromString,
-  size: number(),
+  size: IntegerFromRpc,
   updateAuthority: nullable(PublicKeyFromString),
 });
 export const TokenGroupExt = type({
@@ -324,7 +324,7 @@ export type TokenGroupMemberExt = Infer<typeof TokenGroupMemberExt>;
 export type TokenGroupMemberState = Infer<typeof TokenGroupMemberState>;
 export const TokenGroupMemberState = type({
   group: PublicKeyFromString,
-  memberNumber: number(),
+  memberNumber: IntegerFromRpc,
   mint: PublicKeyFromString,
 });
 export const TokenGroupMemberExt = type({

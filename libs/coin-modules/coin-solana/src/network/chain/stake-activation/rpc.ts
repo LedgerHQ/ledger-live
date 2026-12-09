@@ -66,7 +66,7 @@ function toStakeAccount(
         deactivating: BigNumber(0),
       };
 
-  const inactive = BigNumber(rawStakeAccount.onChainAcc.account.lamports)
+  const inactive = BigNumber(rawStakeAccount.onChainAcc.account.lamports.toString())
     .minus(effective)
     .minus(parsedStakeAccount?.meta.rentExemptReserve || 0);
 
@@ -103,10 +103,10 @@ export async function getStakeAccounts(
   const sysvarStakeHistoryAccountInfo = sysvarStakeHistoryAccount.data.parsed.info;
   const stakeHistory = Array.isArray(sysvarStakeHistoryAccountInfo)
     ? sysvarStakeHistoryAccountInfo.filter(isHistoryEntry).map(e => ({
-        epoch: BigNumber(e.epoch),
-        effective: BigNumber(e.stakeHistory.effective),
-        activating: BigNumber(e.stakeHistory.activating),
-        deactivating: BigNumber(e.stakeHistory.deactivating),
+        epoch: BigNumber(e.epoch.toString()),
+        effective: BigNumber(e.stakeHistory.effective.toString()),
+        activating: BigNumber(e.stakeHistory.activating.toString()),
+        deactivating: BigNumber(e.stakeHistory.deactivating.toString()),
       }))
     : [];
 

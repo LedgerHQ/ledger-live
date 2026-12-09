@@ -9,8 +9,8 @@ export async function lastBlock(api: ChainAPI): Promise<BlockInfo> {
   const blockTime = await api.connection.getBlockTime(slot);
 
   return {
-    height: slot,
+    height: Number(slot),
     hash: blockhash,
-    time: blockTime ? new Date(blockTime * 1000) : new Date(),
+    time: blockTime ? new Date(Number(blockTime) * 1000) : new Date(),
   };
 }

@@ -20,7 +20,7 @@ import {
   chainConfigFrom,
   transactionHasNonPlaceholderSignatures,
 } from "@ledgerhq/coin-solana/utils";
-import { VersionedTransaction } from "@solana/web3.js";
+import { type Blockhash, VersionedTransaction } from "@solana/web3.js";
 import bs58 from "bs58";
 import { getTokenAccountShapes } from "@ledgerhq/coin-solana/logic/tokenAccountShapes";
 import { getCurrencyConfiguration } from "../../../config";
@@ -150,7 +150,7 @@ function tokenIdOfSubAccount(
 }
 
 // The blockhash a signature was refreshed to, keyed on the options object that carried the callback.
-const refreshedBlockhashes = new WeakMap<object, string>();
+const refreshedBlockhashes = new WeakMap<object, Blockhash>();
 
 /** A raw transaction already carrying a real signature is a co-signed one: its message is final. */
 function hasRealSignatures(raw: unknown): boolean {

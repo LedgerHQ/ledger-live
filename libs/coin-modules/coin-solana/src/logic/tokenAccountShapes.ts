@@ -1,8 +1,7 @@
-import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { PublicKey } from "@solana/web3.js";
 import BigNumber from "bignumber.js";
 import chunk from "lodash/chunk";
-import { getTokenAccountProgramId } from "../helpers/token";
+import { findAssociatedTokenAddress } from "../helpers/token";
 import type { ChainAPI } from "../network";
 import { PARSED_PROGRAMS } from "../network/chain/program/constants";
 import { tryParseAsMintAccount } from "../network/chain/account/parser";
@@ -35,32 +34,35 @@ export async function getTokenAccountShapes(
   const getEpoch = epochOnce(api);
 
   const owner = new PublicKey(address);
-  const entries = [
+  const candidates = [
     ...splTokenAccounts.map(account => ({ account, tokenProgram: PARSED_PROGRAMS.SPL_TOKEN })),
     ...token2022Accounts.map(account => ({
       account,
       tokenProgram: PARSED_PROGRAMS.SPL_TOKEN_2022,
     })),
-  ].flatMap(({ account, tokenProgram }) => {
-    const assocTokenAcc = toTokenAccountWithInfo(account);
-    const associatedAddress = getAssociatedTokenAddressSync(
-      assocTokenAcc.info.mint,
-      owner,
-      undefined,
-      getTokenAccountProgramId(tokenProgram),
-    );
-    return associatedAddress.equals(account.pubkey) ? [{ assocTokenAcc, tokenProgram }] : [];
-  });
+  ];
+  const entryBatches = await Promise.all(
+    candidates.map(async ({ account, tokenProgram }) => {
+      const assocTokenAcc = toTokenAccountWithInfo(account);
+      const associatedAddress = await findAssociatedTokenAddress(
+        assocTokenAcc.info.mint,
+        owner,
+        tokenProgram,
+      );
+      return associatedAddress.equals(account.pubkey) ? [{ assocTokenAcc, tokenProgram }] : [];
+    }),
+  );
+  const flatEntries = entryBatches.flat();
 
   const extensionsByMint = await readMintExtensions(
     api,
-    entries.flatMap(({ assocTokenAcc, tokenProgram }) =>
+    flatEntries.flatMap(({ assocTokenAcc, tokenProgram }) =>
       tokenProgram === PARSED_PROGRAMS.SPL_TOKEN_2022 ? [assocTokenAcc.info.mint.toBase58()] : [],
     ),
   );
 
   await Promise.all(
-    entries.map(async ({ assocTokenAcc, tokenProgram }) => {
+    flatEntries.map(async ({ assocTokenAcc, tokenProgram }) => {
       const { info } = assocTokenAcc;
       const mint = info.mint.toBase58();
 

@@ -1,4 +1,4 @@
-import { Keypair } from "@solana/web3.js";
+import { randomPublicKey } from "../../test/randomPublicKey";
 import { getChainAPI } from "../../network";
 import { chainConfigFrom } from "../../utils";
 import { getBalance } from "../getBalance";
@@ -8,7 +8,7 @@ import { solanaDefaults } from "../../config";
 const api = getChainAPI(chainConfigFrom(solanaDefaults.solana));
 
 const FUNDED_ADDRESS = "248UcgYhsiuWZRRWodL6dH8FqLZQxWkqexMWZjUmUPjL";
-const UNFUNDED_ADDRESS = Keypair.generate().publicKey.toBase58();
+const UNFUNDED_ADDRESS = randomPublicKey().toBase58();
 
 function expectStakeBalance(balance: Balance) {
   expect(balance.value).toBeGreaterThanOrEqual(0n);
