@@ -87,6 +87,9 @@ function sendErrorCode(error: unknown): string {
 
 function buildIntentData(currencyId: string, flags: SendFlags) {
   const { family } = getCryptoCurrencyById(currencyId);
+  if (flags["destination-tag"] !== undefined && family !== "xrp") {
+    throw new Error("--destination-tag is only supported for XRP accounts");
+  }
   const builder = INTENT_BUILDERS[family];
   if (!builder) {
     throw new Error(

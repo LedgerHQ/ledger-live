@@ -15,6 +15,8 @@ wallet-cli send --account ripple_testnet-1 --to rN7n7otQDd6FczFgLdSqtcsAUxDkw6fz
 wallet-cli <command> --help                 # exact flags and defaults
 ```
 
+XRP sends accept classic `r…` recipients and an optional explicit `--destination-tag` from `0` to `4294967295`. X-addresses are unsupported. DMK signing supports secp256k1 only.
+
 Most commands accept `--output json`. `send`, `earn deposit`, `earn withdraw`, `agent-intent send` and `agent-intent swap` accept `--dry-run`, which validates without signing or submitting and needs no device. On a first deposit into an Ethereum vault, it validates only the `approve` step: the deposit itself can't be simulated until the allowance is on-chain.
 
 ## Commands

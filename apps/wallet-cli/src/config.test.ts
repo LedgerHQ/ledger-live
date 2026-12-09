@@ -5,9 +5,7 @@ import { walletCliConfig } from "./config";
 
 describe("wallet CLI XRP setup", () => {
   it("registers XRP Mainnet and Testnet as supported currencies", () => {
-    expect(listWalletCliSupportedCurrencyIds()).toContain(
-      CryptoCurrencyIdSchema.parse("ripple"),
-    );
+    expect(listWalletCliSupportedCurrencyIds()).toContain(CryptoCurrencyIdSchema.parse("ripple"));
     expect(listWalletCliSupportedCurrencyIds()).toContain(
       CryptoCurrencyIdSchema.parse("ripple_testnet"),
     );

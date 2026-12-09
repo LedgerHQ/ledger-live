@@ -77,8 +77,8 @@ describe("currencyIdFromNetwork", () => {
   it.each(["bitcoin", "bitcoin_testnet", "solana_devnet", "ethereum", "ripple", "ripple_testnet"])(
     "round-trips %s",
     id => {
-    const currencyId = CryptoCurrencyIdSchema.parse(id);
-    expect(currencyIdFromNetwork(networkFromCurrencyId(currencyId))).toBe(currencyId);
+      const currencyId = CryptoCurrencyIdSchema.parse(id);
+      expect(currencyIdFromNetwork(networkFromCurrencyId(currencyId))).toBe(currencyId);
     },
   );
 

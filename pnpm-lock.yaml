@@ -3542,6 +3542,9 @@ importers:
       react-redux:
         specifier: 'catalog:'
         version: 9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1)
+      ripple-binary-codec:
+        specifier: ^2.11.0
+        version: 2.11.0(bufferutil@4.1.0)(utf-8-validate@6.0.6)
       rxjs:
         specifier: 'catalog:'
         version: 7.8.2
