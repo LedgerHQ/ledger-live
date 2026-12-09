@@ -15,6 +15,12 @@ const reported: readonly ScannedAccount[] = [
   },
 ];
 
+const setupError = new Error("setup");
+
+function throwSetupError(): never {
+  throw setupError;
+}
+
 function scanIntent(
   onFinished: (items: readonly ScannedAccount[], error?: unknown) => void,
   overrides: Partial<Parameters<typeof createScanIntent>[0]> = {},
@@ -67,6 +73,21 @@ describe("the scan intent", () => {
     expect(onFinished).not.toHaveBeenCalled();
     intent.onJobComplete?.();
     expect(onFinished).toHaveBeenCalledWith([], error);
+  });
+
+  it.each([
+    ["deriving", { derive: throwSetupError }],
+    ["reading existence", { readExistence: throwSetupError }],
+  ])("keeps an error thrown while %s is set up", async (_step, overrides) => {
+    const onFinished = jest.fn();
+    const intent = scanIntent(onFinished, overrides);
+
+    await lastValueFrom(intent.input.startScan({} as DeviceConnectionResult)).catch(
+      () => undefined,
+    );
+
+    intent.onJobComplete?.();
+    expect(onFinished).toHaveBeenCalledWith([], setupError);
   });
 
   it("does not take the outcome from the job state", () => {

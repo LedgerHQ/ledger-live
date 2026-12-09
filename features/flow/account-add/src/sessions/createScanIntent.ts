@@ -1,4 +1,4 @@
-import { EMPTY, tap } from "rxjs";
+import { defer, EMPTY, tap } from "rxjs";
 import {
   discoveredAccountsCleared,
   discoveredAccountsRegistered,
@@ -81,9 +81,11 @@ export function createScanIntent({
       error = undefined;
       remembered.clear();
       dispatch(discoveredAccountsCleared());
-      return discoverAccounts(
-        { derive: derive(connection), readExistence: readExistence() },
-        { ...rules, currencyId },
+      return defer(() =>
+        discoverAccounts(
+          { derive: derive(connection), readExistence: readExistence() },
+          { ...rules, currencyId },
+        ),
       ).pipe(
         tap(account => {
           if (!isCurrent()) return;
