@@ -11,7 +11,9 @@ import {
 import { isAgentIntentBffConfigured } from "./agentIntentBffUrl";
 import { AgentIntentAgentScreen } from "./screens/AgentIntentAgent";
 import { AgentIntentAgentHistoryScreen } from "./screens/AgentIntentAgentHistory";
+import { AgentIntentAddAgentScreen } from "./screens/AgentIntentAddAgent";
 import { AgentIntentAgentsScreen } from "./screens/AgentIntentAgents";
+import { AgentIntentEnrollmentScreen } from "./screens/AgentIntentEnrollment";
 import { AgentIntentPlaceholderScreen } from "./screens/AgentIntentPlaceholder";
 import { AgentIntentRequestScreen } from "./screens/AgentIntentRequest";
 import type { AgentIntentNavigatorParamList } from "./types";
@@ -53,6 +55,16 @@ function AgentIntentStack({ isTabRoot = false }: Readonly<{ isTabRoot?: boolean 
       <Stack.Screen
         name={ScreenName.AgentIntentRequest}
         component={AgentIntentRequestScreen}
+        options={{ headerShown: true, title: "" }}
+      />
+      <Stack.Screen
+        name={ScreenName.AgentIntentAddAgent}
+        component={AgentIntentAddAgentScreen}
+        options={{ headerShown: true, title: "" }}
+      />
+      <Stack.Screen
+        name={ScreenName.AgentIntentEnrollment}
+        component={AgentIntentEnrollmentScreen}
         options={{ headerShown: true, title: "" }}
       />
     </Stack.Navigator>

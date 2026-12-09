@@ -195,6 +195,7 @@ export const linkingOptions = ({
             screens: {
               [ScreenName.AgentIntent]: AGENT_INTENT_DEEP_LINK_PATH,
               [ScreenName.AgentIntentRequest]: `${AGENT_INTENT_DEEP_LINK_PATH}/intents/:intentId`,
+              [ScreenName.AgentIntentEnrollment]: `${AGENT_INTENT_DEEP_LINK_PATH}/agents/new`,
             },
           },
 
@@ -871,6 +872,7 @@ export const DeeplinksProvider = ({
             return handleAgentIntentDeeplink({
               isAgentIntentEnabled: agentIntentFlag?.enabled ?? false,
               pathname,
+              search: url.search,
               config,
             });
           }
