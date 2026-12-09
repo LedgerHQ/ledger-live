@@ -12613,7 +12613,43 @@
         "descriptionWithChange": "You would now receive {{refreshed}}. The agent proposed {{proposed}} ({{change}})."
       },
       "standing": "Amounts may vary and your quote will be refreshed when signing.",
-      "disclaimer": "Crypto transaction services referenced or facilitated through Ledger Agent Intent are provided by third-party service providers. Ledger provides no financial advice or recommendations on the use of these third-party services."
+      "disclaimer": "Crypto transaction services referenced or facilitated through Ledger Agent Intent are provided by third-party service providers. Ledger provides no financial advice or recommendations on the use of these third-party services.",
+      "unofferedApproval": {
+        "sold_token_unavailable": "The details of the token to approve couldn't be loaded.",
+        "sold_token_contract_unknown": "Ledger's asset list gives no contract for {{ticker}}, so this swap can't be sent from here. Reject this swap.",
+        "approves_another_token": "The quote asks to approve a different token from the {{ticker}} you're selling, so the approval can't be sent from here. Reject this swap.",
+        "allowance_unknown": "The quote doesn't say how much {{ticker}} allowance is left, so the approval can't be sent from here. Try again later, or reject this swap.",
+        "allowance_left": "Reset your {{ticker}} allowance to 0 first, then come back."
+      },
+      "approval": {
+        "offer": {
+          "title": "Token approval required before this swap",
+          "description": "{{provider}} can only access {{amount}} {{ticker}}. This allows it to swap on your behalf.",
+          "cta": "Approve {{ticker}}"
+        },
+        "reset": {
+          "title": "Reset your {{ticker}} approval first",
+          "description": "{{provider}} still has some {{ticker}} approved, and {{ticker}} must be reset to 0 before a new amount can be approved. Reset it on your Ledger, then approve this swap.",
+          "cta": "Reset {{ticker}} approval"
+        },
+        "unconfirmed": {
+          "approval": "Approval {{hash}} wasn't confirmed yet. Check it before approving again.",
+          "reset": "Reset {{hash}} wasn't confirmed yet. Check it before resetting again."
+        },
+        "waiting": {
+          "title": "Waiting for onchain confirmation",
+          "approval": "Your {{ticker}} approval was sent. You can close this window and come back to it with Review.",
+          "reset": "Your {{ticker}} reset was sent. You can close this window and come back to it with Review."
+        },
+        "confirmed": {
+          "title": "Approval confirmed",
+          "description": "{{ticker}} is approved for this swap. You can review it now.",
+          "cta": "Review swap"
+        },
+        "sending": "Sending your approval",
+        "learnMore": "Learn more about token approvals",
+        "token": "{{name}} · {{contract}}"
+      }
     },
     "sign": {
       "preparing": "Preparing the transaction…",

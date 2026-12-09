@@ -248,7 +248,7 @@ function requireAggregatorGasLimit(quote: SwapQuote, providers: SwapProviderRegi
   }
 }
 
-async function swapAmountFromUnits(
+export async function swapAmountFromUnits(
   operation: Pick<AgentIntentSwapOperation, "fromAsset" | "fromAmount">,
   ports: Pick<SwapPreparationPorts, "tokenDecimals">,
   signal: AbortSignal,

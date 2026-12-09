@@ -4,6 +4,7 @@ export const urls = {
   faq: "https://support.ledger.com/",
   agentIntentApp: "https://app.agents.ledger.com",
   agentIntentSetup: "https://support.ledger.com/article/Set-up-an-agent-with-Ledger-Agent-Intent",
+  tokenApprovals: "https://support.ledger.com/article/Ethereum-Token-Approvals-Explained",
   chatbot: "https://ledgercustomersuccess.my.salesforce-sites.com/fullscreenbot",
   contact: "https://support.ledger.com/",
   terms: {

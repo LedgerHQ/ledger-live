@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Linking } from "react-native";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
@@ -23,6 +23,7 @@ import {
   type IntentRequestProps,
 } from "@features/flow-agent-intent-review";
 import {
+  APPROVAL_CONFIRMATION_REFRESH_MS,
   isDecidedByLiveQuote,
   SwapBlockedError,
   type SwapBlockReason,
@@ -42,7 +43,11 @@ import {
   useAgentIntentEstimatedFee,
   useAgentIntentEstimatedSwapFee,
 } from "./useAgentIntentEstimatedFee";
-import { useAgentIntentLiveSwapQuote } from "./useAgentIntentLiveSwapQuote";
+import {
+  LIVE_SWAP_QUOTE_REFRESH_MS,
+  useAgentIntentLiveSwapQuote,
+} from "./useAgentIntentLiveSwapQuote";
+import { useAgentIntentSwapApproval, type SwapApprovalSheet } from "./useAgentIntentSwapApproval";
 
 type Props = NativeStackScreenProps<AgentIntentNavigatorParamList, ScreenName.AgentIntentRequest>;
 
@@ -62,6 +67,7 @@ export type AgentIntentRequestScreenViewModel = Readonly<{
   request: IntentRequestProps;
   tracking: AgentIntentReviewTracking | undefined;
   signDrawer: SignDrawer | null;
+  approvalSheet: SwapApprovalSheet;
   onSignOpened: () => void;
   onSignFinish: (result: AgentIntentSignIntentResult) => void;
   onSignInitializationFailed: () => void;
@@ -117,9 +123,11 @@ export function useAgentIntentRequestScreenViewModel(): AgentIntentRequestScreen
   const target = useAgentIntentSigningTarget(operation);
   const signableTarget = isActionable && operation ? target : undefined;
   const reviewableSwap = isActionable ? swap : undefined;
+  const [isAwaitingApproval, setIsAwaitingApproval] = useState(false);
   const { liveQuote, isFetching, refresh } = useAgentIntentLiveSwapQuote(
     reviewableSwap,
     signableTarget?.account,
+    isAwaitingApproval ? APPROVAL_CONFIRMATION_REFRESH_MS : LIVE_SWAP_QUOTE_REFRESH_MS,
   );
   const answeredQuote = liveQuote?.status === "answered" ? liveQuote.quote : undefined;
   const estimatedFeeInBaseUnits = useEstimatedFeeInBaseUnits(
@@ -141,14 +149,31 @@ export function useAgentIntentRequestScreenViewModel(): AgentIntentRequestScreen
     void Linking.openURL(url);
   }, []);
 
-  const onReview = useCallback(() => {
+  const startSigning = useCallback(() => {
     if (!signableTarget) return;
-    if (tracking) trackReviewClicked(tracking);
     isSubmittedRef.current = false;
     isSigningRef.current = true;
     setAttemptBlockReason(undefined);
     setSignDrawer({ target: signableTarget, swap, isOpen: true });
-  }, [signableTarget, swap, tracking]);
+  }, [signableTarget, swap]);
+
+  const approval = useAgentIntentSwapApproval({
+    intentId,
+    swap: reviewableSwap,
+    account: signableTarget?.account,
+    liveQuote,
+    onReviewSwap: startSigning,
+    onSent: refresh,
+  });
+  const { approvalOffered, unofferedApproval, isAwaitingConfirmation, openSheet } = approval;
+  useEffect(() => setIsAwaitingApproval(isAwaitingConfirmation), [isAwaitingConfirmation]);
+
+  const onReview = useCallback(() => {
+    if (!signableTarget) return;
+    if (tracking) trackReviewClicked(tracking);
+    if (approvalOffered) openSheet();
+    else startSigning();
+  }, [approvalOffered, openSheet, signableTarget, startSigning, tracking]);
 
   const onReject = useCallback(() => {
     if (!isActionable) return;
@@ -225,12 +250,15 @@ export function useAgentIntentRequestScreenViewModel(): AgentIntentRequestScreen
         toAmount: answeredQuote?.toAmount,
         blockReason: liveQuote.status === "pending" ? undefined : liveQuote.blockReason,
         attemptBlockReason,
+        approvalOffered,
+        unofferedApproval,
         isRetrying: isFetching,
         onRetry: refresh,
       },
     },
     tracking,
     signDrawer,
+    approvalSheet: approval.sheet,
     onSignOpened,
     onSignFinish,
     onSignInitializationFailed,
