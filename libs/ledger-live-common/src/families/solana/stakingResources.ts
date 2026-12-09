@@ -1,7 +1,7 @@
 import type { StakingDelegation, StakingResources, StakingUnbonding } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
-import type { SolanaAccount, SolanaStake, SolanaStakingPosition, StakeAction } from "../types";
-import { assertUnreachable } from "../utils";
+import type { SolanaAccount, SolanaStake, SolanaStakingPosition, StakeAction } from "./types";
+import { assertUnreachable } from "@ledgerhq/coin-solana/utils";
 
 export function emptyStakingResources(actionFeeReserve?: BigNumber): StakingResources {
   return {

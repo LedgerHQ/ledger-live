@@ -17,7 +17,7 @@ import type { TezosAccount } from "../families/tezos/types";
 import type { TronAccount } from "../families/tron/types";
 import { CardanoAccount, PaymentChain } from "@ledgerhq/coin-cardano/types";
 import { types } from "@stricahq/typhonjs";
-import { SolanaAccount } from "@ledgerhq/coin-solana/types";
+import { SolanaAccount } from "../families/solana/types";
 
 /**
  * @memberof mock/account

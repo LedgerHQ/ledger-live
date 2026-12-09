@@ -20,7 +20,7 @@ import {
   SolanaTokenAccount,
   SolanaTokenAccountRaw,
 } from "./types";
-import { solanaStakesToStakingResources } from "./logic/stakingResources";
+import { solanaStakesToStakingResources } from "./stakingResources";
 
 type LegacyPersistedSolanaStakes = {
   stakes: string;

@@ -9,8 +9,8 @@ import {
   solanaStakesToStakingResources,
   stakeActions,
   stakeActivePercent,
-} from "../stakingResources";
-import type { SolanaAccount, SolanaStake, SolanaStakingPosition } from "../../types";
+} from "./stakingResources";
+import type { SolanaAccount, SolanaStake, SolanaStakingPosition } from "./types";
 
 const activeStake: SolanaStake = {
   stakeAccAddr: "stake-active",

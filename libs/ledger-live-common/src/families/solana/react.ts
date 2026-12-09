@@ -3,9 +3,9 @@ import { useEffect, useMemo, useState } from "react";
 import type { SolanaCoinConfig } from "@ledgerhq/coin-solana/config";
 import { getSolanaValidators } from "@ledgerhq/coin-solana/validators";
 import { buildContext } from "../../bridge/generic-coin-framework/api/context";
-import type { SolanaStakeWithMeta } from "@ledgerhq/coin-solana/types";
+import type { SolanaStakeWithMeta } from "./types";
 import type { StakingResources } from "@ledgerhq/types-live";
-import { listSolanaStakingPositions } from "@ledgerhq/coin-solana/logic";
+import { listSolanaStakingPositions } from "./stakingResources";
 import type { ValidatorsAppValidator } from "@ledgerhq/coin-solana/network/validator-app/index";
 
 // keeps the last fetched validators so remounting a screen does not flash an empty list
