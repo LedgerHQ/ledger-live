@@ -10,7 +10,7 @@ only composes it.
 ## Usage
 
 The root entry holds the types, the pure logic the app calls (`toSetupStage`, `exitOutcome`,
-tracking helpers) and the hooks (`useSessionReconnect`). The views are native for now, and the web side starts with the dialog the funnel sheets share, the checks screen and the Ledger Sync offer:
+tracking helpers) and the hooks (`useSessionReconnect`). The views are native for now, and the web side starts with the dialog the funnel sheets share, the checks screen, the Ledger Sync offer and the Setup screen:
 
 ```tsx
 import { toSetupStage, useSessionReconnect } from "@features/flow-device-onboarding";
@@ -21,7 +21,7 @@ import { ReconnectSheet, SetupStepper } from "@features/flow-device-onboarding/n
 | --- | --- |
 | `.` | Types, logic, hooks, `ChecksScreen`, the genuine check screen on both platforms |
 | `./native` | `ReconnectSheet`, `SetupInfo`, `SetupStepper`, `UpdateOfferSheets` |
-| `./web` | `FunnelDialog`, the Lumen dialog that holds a funnel sheet: `isOpen`, `onClose`, `ariaLabel`, and `suspended` while another funnel dialog is up. `SyncOfferScreen`, the Ledger Sync screen (S9: offer, synchronizing and success phases), and its slot types. Also `exitOutcome`, so Desktop does not load the root entry and its React Native typings |
+| `./web` | `FunnelDialog`, the Lumen dialog that holds a funnel sheet: `isOpen`, `onClose`, `ariaLabel`, and `suspended` while another funnel dialog is up. `SyncOfferScreen`, the Ledger Sync screen (S9: offer, synchronizing and success phases), and its slot types. `SetupScreen` and `SetupStepper`, on the ViewModels they share with `./native`. Also `exitOutcome`, so Desktop does not load the root entry and its React Native typings |
 | `./testing` | Test ids, shared with the app tests and the E2E page objects |
 
 The views open links with `useOpenLink` from `@shared/linking`: mount a `LinkingProvider` above them.

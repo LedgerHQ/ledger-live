@@ -9,6 +9,7 @@ export function useDeviceOnboardingQaToolLabels() {
       title: t("settings.debug.deviceOnboardingQa.title"),
       back: t("settings.debug.back"),
       connect: t("settings.debug.deviceOnboardingQa.connect"),
+      preview: t("settings.debug.deviceOnboardingQa.preview"),
       machineInput: (key: MachineInputKey) =>
         t(`settings.debug.deviceOnboardingQa.machineInputs.${key}`),
       applyExits: {

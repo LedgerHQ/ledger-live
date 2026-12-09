@@ -91,6 +91,7 @@ const resources = {
           deviceOnboardingQa: {
             title: "Device onboarding (QA)",
             connect: "Connect",
+            preview: "Preview Setup screen",
             machineInputs: {
               offerSync: "Offer Ledger Sync",
               connectSeededDevice: "Connect a seeded device",
