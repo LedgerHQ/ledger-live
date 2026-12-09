@@ -1,5 +1,6 @@
 import type { PersistedCAL } from "@domain/api-currency-token";
 import storage from "LLM/storage";
+import mmkvStorageWrapper from "LLM/storage/mmkvStorageWrapper";
 import type { AccountRaw } from "@ledgerhq/types-live";
 import { mockAgentIntentIdentityRecord } from "@domain/entity-agent-intent-identity/schema.mock";
 import {
@@ -13,7 +14,7 @@ import {
 
 describe("saveAgentIntentIdentity", () => {
   beforeEach(async () => {
-    await storage.delete("agentIntentIdentity");
+    await mmkvStorageWrapper.delete("agentIntentIdentity");
   });
 
   afterEach(() => {
@@ -28,8 +29,32 @@ describe("saveAgentIntentIdentity", () => {
     expect(await getAgentIntentIdentity()).toEqual(persisted);
   });
 
+  it("should reject an identity that cannot be read, so the app leaves it unread", async () => {
+    const failure = new SyntaxError("corrupt");
+    jest.spyOn(mmkvStorageWrapper, "getStrict").mockImplementationOnce(() => {
+      throw failure;
+    });
+
+    await expect(getAgentIntentIdentity()).rejects.toBe(failure);
+  });
+
+  it("should read and write the identity in MMKV only, never through the app storage", async () => {
+    const persisted = { production: mockAgentIntentIdentityRecord() };
+    const appStorage = [
+      jest.spyOn(storage, "save"),
+      jest.spyOn(storage, "get"),
+      jest.spyOn(storage, "getString"),
+    ];
+
+    await saveAgentIntentIdentity(persisted);
+
+    expect(await getAgentIntentIdentity()).toEqual(persisted);
+    expect(mmkvStorageWrapper.getStrict("agentIntentIdentity")).toEqual(persisted);
+    appStorage.forEach(spy => expect(spy).not.toHaveBeenCalled());
+  });
+
   it("should not write while the app has not read the identity", async () => {
-    const save = jest.spyOn(storage, "save");
+    const save = jest.spyOn(mmkvStorageWrapper, "save");
 
     await saveAgentIntentIdentity(undefined);
 
