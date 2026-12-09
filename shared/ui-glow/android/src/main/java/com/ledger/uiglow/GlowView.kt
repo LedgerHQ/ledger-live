@@ -183,6 +183,7 @@ class GlowView(context: Context) : GLSurfaceView(context) {
       GLES20.glUniform4f(u.uShape, p.chroma, p.softness, p.width, p.reach)
       GLES20.glUniform4f(u.uTone, p.dark, p.spreadX, p.balance, p.contrast)
       GLES20.glUniform1f(u.uTopReach, p.topReach)
+      GLES20.glUniform1f(u.uCeiling, p.ceiling)
     }
 
     private fun buildProgram() {
@@ -214,6 +215,7 @@ class GlowView(context: Context) : GLSurfaceView(context) {
     val uShape = find("uShape")
     val uTone = find("uTone")
     val uTopReach = find("uTopReach")
+    val uCeiling = find("uCeiling")
 
     private fun find(name: String) = GLES20.glGetUniformLocation(program, name)
   }

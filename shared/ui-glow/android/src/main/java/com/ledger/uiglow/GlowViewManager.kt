@@ -86,6 +86,10 @@ class GlowViewManager : SimpleViewManager<GlowView>(), GlowViewManagerInterface<
     view.params = view.params.copy(contrast = value)
   }
 
+  override fun setGlowCeiling(view: GlowView, value: Float) {
+    view.params = view.params.copy(ceiling = value)
+  }
+
   override fun setShowTop(view: GlowView, value: Boolean) = view.setShowTop(value)
 
   override fun setShowBottom(view: GlowView, value: Boolean) = view.setShowBottom(value)

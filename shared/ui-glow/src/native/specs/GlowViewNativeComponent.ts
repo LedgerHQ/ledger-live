@@ -25,6 +25,7 @@ export interface NativeProps extends ViewProps {
   glowSpreadX: CodegenTypes.Float;
   glowBalance: CodegenTypes.Float;
   glowContrast: CodegenTypes.Float;
+  glowCeiling: CodegenTypes.Float;
   /**
    * The top and bottom glows. A change takes 1 s; both run at once, so a swap is a crossfade.
    * Instant with reduce motion. Never name a prop like a View or Yoga prop (`position`, `top`,

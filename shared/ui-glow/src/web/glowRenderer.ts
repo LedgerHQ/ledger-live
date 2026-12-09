@@ -29,6 +29,7 @@ const UNIFORMS = [
   "uShape",
   "uTone",
   "uTopReach",
+  "uCeiling",
 ] as const;
 
 type UniformName = (typeof UNIFORMS)[number];
@@ -104,6 +105,7 @@ export function createGlowRenderer(gl: WebGLRenderingContext): GlowRenderer {
       gl.uniform4f(uniforms.uShape, params.chroma, params.softness, params.width, params.reach);
       gl.uniform4f(uniforms.uTone, params.dark, params.spreadX, params.balance, params.contrast);
       gl.uniform1f(uniforms.uTopReach, params.topReach);
+      gl.uniform1f(uniforms.uCeiling, params.ceiling);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
     release: releaseResources,

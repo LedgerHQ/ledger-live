@@ -15,4 +15,5 @@ data class GlowParams(
     val spreadX: Float = 0f,
     val balance: Float = 0f,
     val contrast: Float = 0f,
+    val ceiling: Float = 0f,
 )

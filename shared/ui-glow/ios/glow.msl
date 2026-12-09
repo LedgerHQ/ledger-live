@@ -10,7 +10,7 @@
 #include <metal_stdlib>
 using namespace metal;
 
-// Same layout as GlowUniforms in RCTGlowView.mm (88 bytes).
+// Same layout as GlowUniforms in RCTGlowView.mm (96 bytes).
 struct Uniforms {
   float2 res;
   float time;
@@ -31,6 +31,8 @@ struct Uniforms {
   float balance;
   float contrast;
   float topReach;
+  float ceiling;
+  float alignmentPadding;
   float canvasR;
   float canvasG;
   float canvasB;
@@ -49,6 +51,7 @@ struct Uniforms {
 #define P_BALANCE     u.balance
 #define P_CONTRAST    u.contrast
 #define P_TOP_REACH   u.topReach
+#define P_CEILING     u.ceiling
 
 struct VertexOut {
   float4 position [[position]];
@@ -179,6 +182,13 @@ static float3 glowColor(constant Uniforms &u, VertexOut in, float2 uv, float h, 
   v *= 1.0 + gr * dens * P_GRAIN * 0.34;
   float mottle = snoise(px / 88.0) * 0.6 + snoise(px / 34.0) * 0.4;
   v = max(v * (1.0 + mottle * P_GRAIN * 0.055), 0.0);
+  if (P_CEILING > 0.0) {
+    float knee = 0.8 * P_CEILING;
+    if (v > knee) {
+      float span = max(P_CEILING - knee, 1e-3);
+      v = knee + span * (1.0 - exp(-(v - knee) / span));
+    }
+  }
   float3 col = tint * v;
   col += float3(0.90, 0.86, 1.00) * pow(max(v - 0.72, 0.0), 1.7) * 0.30;
   col *= P_INTENSITY;

@@ -46,6 +46,7 @@ export function Glow({
       glowSpreadX={p.spreadX}
       glowBalance={p.balance}
       glowContrast={p.contrast}
+      glowCeiling={p.ceiling}
       showTop={showTop}
       showBottom={showBottom}
       delayMs={delayMs}

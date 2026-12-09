@@ -30,7 +30,7 @@ static const double kMaxFrameSeconds = 0.1;
 
 #pragma mark - Uniforms: the values sent to the shader on each frame
 
-// Same fields, same order as `Uniforms` in glow.msl (88 bytes).
+// Same fields, same order as `Uniforms` in glow.msl (96 bytes).
 typedef struct {
   float res[2];
   float time;
@@ -51,11 +51,13 @@ typedef struct {
   float balance;
   float contrast;
   float topReach;
+  float ceiling;
+  float alignmentPadding;
   float canvasR;
   float canvasG;
   float canvasB;
 } GlowUniforms;
-static_assert(sizeof(GlowUniforms) == 88, "must match `Uniforms` in glow.msl");
+static_assert(sizeof(GlowUniforms) == 96, "must match `Uniforms` in glow.msl");
 
 #pragma mark - Shader: compiled once per app run
 
@@ -288,6 +290,7 @@ struct GlowFade {
   _params.balance = newProps.glowBalance;
   _params.contrast = newProps.glowContrast;
   _params.topReach = newProps.glowTopReach;
+  _params.ceiling = newProps.glowCeiling;
 }
 
 - (void)setCanvasColor:(UIColor *)color

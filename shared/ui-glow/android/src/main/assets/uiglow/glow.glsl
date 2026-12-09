@@ -24,6 +24,7 @@ uniform vec4  uLook;     // intensity, opacity, grain, grainSize
 uniform vec4  uShape;    // chroma, softness, width, reach
 uniform vec4  uTone;     // dark, spreadX, balance, contrast
 uniform float uTopReach; // reach multiplier of the top glow
+uniform float uCeiling;  // soft cap on the core brightness, 0 = off
 
 #define P_INTENSITY   uLook.x
 #define P_OPACITY     uLook.y
@@ -38,6 +39,7 @@ uniform float uTopReach; // reach multiplier of the top glow
 #define P_BALANCE     uTone.z
 #define P_CONTRAST    uTone.w
 #define P_TOP_REACH   uTopReach
+#define P_CEILING     uCeiling
 
 varying vec2 vCenterA;
 varying vec2 vCenterB;
@@ -170,6 +172,13 @@ vec3 glowColor(vec2 uv, float h, vec2 px, float t, float reachScale) {
   v *= 1.0 + gr * dens * P_GRAIN * 0.34;
   float mottle = snoise(px / 88.0) * 0.6 + snoise(px / 34.0) * 0.4;
   v = max(v * (1.0 + mottle * P_GRAIN * 0.055), 0.0);
+  if (P_CEILING > 0.0) {
+    float knee = 0.8 * P_CEILING;
+    if (v > knee) {
+      float span = max(P_CEILING - knee, 1e-3);
+      v = knee + span * (1.0 - exp(-(v - knee) / span));
+    }
+  }
   vec3 col = tint * v;
   col += vec3(0.90, 0.86, 1.00) * pow(max(v - 0.72, 0.0), 1.7) * 0.30;
   col *= P_INTENSITY;

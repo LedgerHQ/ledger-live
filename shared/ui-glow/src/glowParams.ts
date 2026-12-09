@@ -20,6 +20,8 @@ export type GlowParams = Readonly<{
   balance: number;
   /** Separates the bright core from its skirt. */
   contrast: number;
+  /** Soft cap on the brightness of the glow core. 0 = off. */
+  ceiling: number;
 }>;
 
 /** "Final glow" tab of the playground, plus a touch of contrast. */
@@ -37,4 +39,5 @@ export const GLOW_DEFAULTS: GlowParams = {
   spreadX: 1,
   balance: 0.72,
   contrast: 0.35,
+  ceiling: 0,
 };
