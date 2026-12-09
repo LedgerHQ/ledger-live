@@ -716,6 +716,47 @@ describe("stakePositionRequestStore", () => {
       await expect(answer).resolves.toEqual({ action: "deactivate" });
     });
 
+    it("should dismiss a request whose signal aborted during the broadcast when it opens again", async () => {
+      const controller = new AbortController();
+      const { answer, id } = openUntil(controller.signal);
+      act(() => {
+        commitStakePosition(id);
+      });
+      act(() => controller.abort());
+      expect(phaseOf()).toBe("committed");
+
+      act(() => reopenStakePosition(id));
+
+      await expect(answer).resolves.toEqual({ action: null });
+      expect(getStakePositionRequest()).toBeNull();
+    });
+
+    it("should keep a successful result when the signal aborted during the broadcast", async () => {
+      const controller = new AbortController();
+      const { answer, id } = openUntil(controller.signal);
+      act(() => {
+        commitStakePosition(id);
+      });
+      act(() => controller.abort());
+
+      act(() => settleStakePosition(id, "withdraw"));
+
+      await expect(answer).resolves.toEqual({ action: "withdraw" });
+      expect(phaseOf()).toBe("settled");
+    });
+
+    it("should still reopen a request whose signal did not abort", async () => {
+      const controller = new AbortController();
+      const { id } = openUntil(controller.signal);
+      act(() => {
+        commitStakePosition(id);
+      });
+
+      act(() => reopenStakePosition(id));
+
+      expect(phaseOf()).toBe("open");
+    });
+
     it("should open nothing for a signal that already aborted", async () => {
       const controller = new AbortController();
       controller.abort();

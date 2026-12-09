@@ -11,6 +11,8 @@ export type StakePositionRequest = Readonly<{
   shown: ShownStakePositionRequest;
   phase: StakePositionPhase;
   owner: symbol;
+  /** The caller left (its bridge session closed) while the request was committed. */
+  isWithdrawn?: boolean;
   resolve: (result: StakePositionOpenResult) => void;
 }>;
 

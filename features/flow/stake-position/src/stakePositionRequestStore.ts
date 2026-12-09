@@ -54,6 +54,13 @@ export function reopenStakePosition(id: number): void {
   const request = findRequest(id);
   if (request?.phase !== "signing" && request?.phase !== "committed") return;
 
+  // Its caller left while it was broadcast: nobody waits for it, so it must not offer another
+  // signature.
+  if (request.isWithdrawn) {
+    setStakePositionRequest(null);
+    request.resolve({ action: null });
+    return;
+  }
   setStakePositionRequest({ ...request, phase: "open" });
 }
 
@@ -94,7 +101,18 @@ function dismissOwnRequestOf(owner: symbol) {
   }
 }
 
-/** The caller of a request: its end (a closed bridge session) withdraws a request not yet signed. */
+/**
+ * The caller left. A request not yet signed goes away. One signed or being broadcast goes on, so
+ * the broadcast is not interrupted and a success is still shown; it is marked, and goes away
+ * instead of opening again when the broadcast fails.
+ */
+function withdrawStakePosition(id: number): void {
+  const request = findRequest(id);
+  if (request?.phase === "committed") setStakePositionRequest({ ...request, isWithdrawn: true });
+  else dismissStakePosition(id);
+}
+
+/** The caller of a request: its end (a closed bridge session) withdraws its request. */
 export type StakePositionRequestOptions = Readonly<{ signal?: AbortSignal }>;
 
 function requestUntil(
@@ -109,8 +127,7 @@ function requestUntil(
   const id = getLastStakePositionRequestId();
   if (signal === undefined || id === lastId) return result;
 
-  // A request that is signed, or signed and broadcast, is not withdrawn: dismissing ignores it.
-  const onAbort = () => dismissStakePosition(id);
+  const onAbort = () => withdrawStakePosition(id);
   const stopListening = () => signal.removeEventListener("abort", onAbort);
   signal.addEventListener("abort", onAbort);
   result.then(stopListening, stopListening);
