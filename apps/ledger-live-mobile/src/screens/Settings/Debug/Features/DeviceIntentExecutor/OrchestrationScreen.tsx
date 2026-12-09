@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useState } from "react";
 import { ScrollView, StyleSheet } from "react-native";
-import { Text, Flex, Button } from "@ledgerhq/native-ui";
+import { Box, Text, Button } from "@ledgerhq/lumen-ui-rnative";
 import { DeviceIntentExecutor } from "LLM/components/DeviceIntentExecutor";
 import { DEMO_INTENT_DEFS } from "./intents/registry";
 import type { DemoIntentDefinitions } from "./intents/orchestrationTypes";
@@ -30,23 +30,32 @@ export default function DebugDeviceIntentExecutorOrchestration() {
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       {/* --- Hint --- */}
-      <Flex p={3} backgroundColor="primary.c10" borderRadius={8} mb={4}>
-        <Text variant="subtitle" mb={2}>
+      <Box
+        lx={{
+          padding: "s12",
+          backgroundColor: "activeSubtle",
+          borderRadius: "md",
+          marginBottom: "s16",
+        }}
+      >
+        <Text typography="body1" lx={{ color: "base", marginBottom: "s8" }}>
           Device Intent Executor Playground
         </Text>
-        <Text variant="small" color="neutral.c70">
+        <Text typography="body3" lx={{ color: "muted" }}>
           Exercises the DeviceIntentExecutor lifecycle with a sequence of demo intents. Each intent
           demonstrates a different integration pattern: simple observable job, legacy withDevice
           bridge, DMK signer device action, and interactive user prompt with a DMK device action.
         </Text>
-        <Text variant="small" color="neutral.c70" mt={2}>
+        <Text typography="body3" lx={{ color: "muted", marginTop: "s8" }}>
           Tap "Start Orchestration" to connect a device and run the full sequence.
         </Text>
-      </Flex>
+      </Box>
 
       {/* --- State display --- */}
-      <Flex p={3} backgroundColor="neutral.c20" borderRadius={8} mb={4}>
-        <Text variant="subtitle" mb={2}>
+      <Box
+        lx={{ padding: "s12", backgroundColor: "surface", borderRadius: "md", marginBottom: "s16" }}
+      >
+        <Text typography="body1" lx={{ color: "base", marginBottom: "s8" }}>
           Orchestration State
         </Text>
         <StateRow label="Phase" value={orchestration.demoPhase.phase} />
@@ -57,31 +66,46 @@ export default function DebugDeviceIntentExecutorOrchestration() {
         />
         <StateRow label="Job completed" value={orchestration.jobCompleted ? "YES" : "no"} />
         <StateRow label="Job error" value={jobErrorMessage} />
-      </Flex>
+      </Box>
 
       {/* --- Configuration --- */}
-      <Flex mb={4} p={3} backgroundColor="neutral.c20" borderRadius={8}>
-        <Text variant="subtitle" mb={2}>
+      <Box
+        lx={{ marginBottom: "s16", padding: "s12", backgroundColor: "surface", borderRadius: "md" }}
+      >
+        <Text typography="body1" lx={{ color: "base", marginBottom: "s8" }}>
           Configuration
         </Text>
-        <Flex flexDirection="row" alignItems="center" justifyContent="space-between" mb={3}>
-          <Text variant="body">Timer tick count</Text>
-          <Flex flexDirection="row" alignItems="center" columnGap={12}>
-            <Button size="small" type="shade" onPress={decrementTicks} disabled={enabled}>
+        <Box
+          lx={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            marginBottom: "s12",
+          }}
+        >
+          <Text typography="body2" lx={{ color: "base" }}>
+            Timer tick count
+          </Text>
+          <Box lx={{ flexDirection: "row", alignItems: "center", gap: "s12" }}>
+            <Button size="sm" appearance="gray" onPress={decrementTicks} disabled={enabled}>
               –
             </Button>
-            <Text variant="body" fontWeight="semiBold">
+            <Text typography="body2" style={{ fontWeight: "600" }} lx={{ color: "base" }}>
               {tickCount}
             </Text>
-            <Button size="small" type="shade" onPress={incrementTicks} disabled={enabled}>
+            <Button size="sm" appearance="gray" onPress={incrementTicks} disabled={enabled}>
               +
             </Button>
-          </Flex>
-        </Flex>
-      </Flex>
+          </Box>
+        </Box>
+      </Box>
 
       {/* --- CTA --- */}
-      <Button type={enabled ? "error" : "main"} mb={4} onPress={toggleEnabled}>
+      <Button
+        appearance={enabled ? "red" : "base"}
+        onPress={toggleEnabled}
+        lx={{ marginBottom: "s16" }}
+      >
         {enabled ? "Stop Orchestration" : "Start Orchestration"}
       </Button>
 
@@ -95,14 +119,18 @@ export default function DebugDeviceIntentExecutorOrchestration() {
 
 function StateRow({ label, value }: Readonly<{ label: string; value: string }>) {
   return (
-    <Flex flexDirection="row" justifyContent="space-between" mb={1}>
-      <Text variant="small" color="neutral.c70">
+    <Box lx={{ flexDirection: "row", justifyContent: "space-between", marginBottom: "s4" }}>
+      <Text typography="body3" lx={{ color: "muted" }}>
         {label}
       </Text>
-      <Text variant="small" fontWeight="semiBold" flexShrink={1} textAlign="right">
+      <Text
+        typography="body3"
+        style={{ fontWeight: "600", textAlign: "right" }}
+        lx={{ color: "base", flexShrink: 1 }}
+      >
         {value}
       </Text>
-    </Flex>
+    </Box>
   );
 }
 
