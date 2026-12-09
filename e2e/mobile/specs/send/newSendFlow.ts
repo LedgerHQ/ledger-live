@@ -3,7 +3,10 @@ import { coinTeamOwner } from "@ledgerhq/live-e2e-shared/data/coinTeamOwner";
 import { SendScenario, sendFolder } from "@ledgerhq/live-e2e-shared/enum/TestFolder";
 import { setTeamOwner } from "@e2e/helpers/allure/allure-helper";
 import { declareBroadcastAccounts } from "@e2e/helpers/exclusiveLock";
+import { describeIfNanoSSupports } from "@e2e/helpers/commonHelpers";
 import { beforeAllFunction, RunSendTestBaseOptions, SendTestOptions } from "@e2e/specs/send/send";
+import type { BalanceType } from "@e2e/page/trade/newSendFlow.page";
+import { FF_NEW_SEND_FLOW_ENABLED } from "@e2e/utils/featureFlagUtils";
 
 export const beforeAllTokenFunction = async (
   transaction: TransactionType,
@@ -67,8 +70,12 @@ export function runNewSendFlowTokenTest(options: RunNewSendFlowTestOptions) {
   });
 }
 
-export function runNewSendFlowTest(options: RunNewSendFlowTestOptions) {
-  const { transaction, tmsLinks, tags, ...sendOptions } = options;
+type RunNewSendFlowBalanceTestOptions = RunNewSendFlowTestOptions & {
+  balanceType?: BalanceType;
+};
+
+export function runNewSendFlowTest(options: RunNewSendFlowBalanceTestOptions) {
+  const { transaction, tmsLinks, tags, balanceType, ...sendOptions } = options;
   declareBroadcastAccounts(transaction.accountToDebit);
   setTeamOwner(coinTeamOwner(transaction.accountToDebit.currency.id), {
     folder: sendFolder(transaction.accountToDebit),
@@ -76,13 +83,14 @@ export function runNewSendFlowTest(options: RunNewSendFlowTestOptions) {
   });
   tmsLinks.forEach(tmsLink => $TmsLink(tmsLink));
   tags.forEach(tag => $Tag(tag));
-  describe("Send - new flow", () => {
+  describeIfNanoSSupports(transaction.accountToDebit.currency.id)("Send - new flow", () => {
     beforeAll(async () => {
       await beforeAllFunction(transaction, sendOptions);
     });
 
     it(`[${transaction.accountToDebit.currency.testLabel}] - Send`, async () => {
       await app.send.navigateToSendScreen(transaction.accountToDebit);
+      if (balanceType) await app.newSend.selectBalanceType(balanceType);
       await app.newSend.setRecipientAndContinueNewFlow({
         address: transaction.accountToCredit.address,
         memoTag: transaction.memoTag,
@@ -96,6 +104,16 @@ export function runNewSendFlowTest(options: RunNewSendFlowTestOptions) {
       await app.operationDetails.checkRecipientAddress(transaction.accountToCredit);
       await app.operationDetails.checkTransactionType("OUT");
     });
+  });
+}
+
+export function runNewSendFlowAleoTest(
+  options: RunSendTestBaseOptions & { balanceType: BalanceType },
+) {
+  runNewSendFlowTest({
+    ...options,
+    featureFlags: { ...FF_NEW_SEND_FLOW_ENABLED, currencyAleo: { enabled: true } },
+    liveDataOptions: { postSeedHook: shareViewKeyCommand(options.transaction.accountToDebit) },
   });
 }
 

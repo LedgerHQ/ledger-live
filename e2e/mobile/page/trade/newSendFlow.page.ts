@@ -19,6 +19,8 @@ type SetRecipientAndContinueOptions = {
   memoTag?: string;
 };
 
+export type BalanceType = "public" | "private";
+
 type FeePaymentOptionFeeOptions = {
   optionId: string;
   fee: string;
@@ -30,6 +32,8 @@ type ExpectMemoRejectsNonNumericInputOptions = {
 };
 
 export default class NewSendFlowPage {
+  private readonly balanceTypeScreen = byId("balance-type-screen");
+  private readonly balanceTypeOption = (optionId: BalanceType) => byId(`balance-type-${optionId}`);
   private readonly recipientInput = byId("recipient-input");
   private readonly skipMemoContent = byId("send-skip-memo-content");
   private readonly skipMemoConfirm = byId("send-skip-memo-confirm");
@@ -96,6 +100,20 @@ export default class NewSendFlowPage {
     }
     await app.account.navigateToTokenInAccount(tokenAccount);
     await app.account.tapSend();
+  }
+
+  async isBalanceTypeScreenVisible(timeout: number) {
+    return await this.balanceTypeScreen.isVisible(timeout);
+  }
+
+  async isRecipientInputVisible(timeout: number) {
+    return await this.recipientInput.isVisible(timeout);
+  }
+
+  @Step("Select balance type: {{{0}}}")
+  async selectBalanceType(optionId: BalanceType) {
+    await this.balanceTypeOption(optionId).tap();
+    await this.recipientInput.waitVisible();
   }
 
   @Step("Fill recipient address and continue: {{{0.address}}}")
