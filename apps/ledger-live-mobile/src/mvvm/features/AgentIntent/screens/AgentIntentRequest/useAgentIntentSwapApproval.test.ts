@@ -433,4 +433,44 @@ describe("useAgentIntentSwapApproval", () => {
     );
     expect(PORTS.tokenDecimals).not.toHaveBeenCalled();
   });
+
+  it("should show the USDT reset step as current, then unconfirmed once sent, then done once confirmed", async () => {
+    mockFindTokenById.mockResolvedValue({ contractAddress: USDT_CONTRACT, name: "Tether USD" });
+    const resettable: SwapQuote = {
+      ...APPROVAL_QUOTE,
+      allowanceToken: USDT_CONTRACT,
+      allowanceAmount: 5n,
+      approvalAmount: 0n,
+      approvalCalldata: USDT_RESET,
+    };
+    const { result, answer } = renderApproval(
+      swapSelling("ethereum/erc20/usd_tether__erc20_"),
+      resettable,
+    );
+    await waitFor(() =>
+      expect(result.current.allowanceReset).toEqual({ ticker: "USDT", state: "current" }),
+    );
+
+    await act(async () => stageOf(result.current.sheet.stage, "reset").onReset());
+    act(() => lastIntentResult()(SIGNED));
+    await act(async () => result.current.sheet.onIntentJobComplete());
+
+    expect(result.current.allowanceReset?.state).toBe("unconfirmed");
+
+    answer(
+      answered(
+        { ...APPROVAL_QUOTE, allowanceToken: USDT_CONTRACT, allowanceAmount: 0n },
+        Date.now() + 1_000,
+      ),
+    );
+
+    await waitFor(() => expect(result.current.allowanceReset?.state).toBe("done"));
+  });
+
+  it("should not show a reset step when the quote only asks for an approval", async () => {
+    const { result } = renderApproval();
+
+    await waitFor(() => expect(result.current.approvalOffered).toBe(true));
+    expect(result.current.allowanceReset).toBeUndefined();
+  });
 });
