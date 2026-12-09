@@ -1,5 +1,7 @@
 import React from "react";
-import { render, screen } from "tests/testSetup";
+import { act } from "@testing-library/react";
+import { render, screen, withFlagOverrides } from "tests/testSetup";
+import { removeDevice } from "~/renderer/actions/devices";
 import Dashboard from "../Dashboard";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { DeviceInfo } from "@ledgerhq/types-live";
@@ -13,6 +15,35 @@ jest.mock("../DeviceDashboard", () => ({
 jest.mock("../FirmwareUpdate", () => ({
   __esModule: true,
   default: () => <div data-testid="firmware-update">FirmwareUpdate</div>,
+}));
+
+jest.mock("LLD/features/OsUpdate/components/OsUpdateEntry", () => ({
+  OsUpdateEntry: ({
+    setPreventResetOnDeviceChange,
+    setIsOsUpdateFlowOpen,
+  }: {
+    setPreventResetOnDeviceChange: (value: boolean) => void;
+    setIsOsUpdateFlowOpen: (value: boolean) => void;
+  }) => (
+    <>
+      <button
+        onClick={() => {
+          setPreventResetOnDeviceChange(true);
+          setIsOsUpdateFlowOpen(true);
+        }}
+      >
+        open flow
+      </button>
+      <button
+        onClick={() => {
+          setPreventResetOnDeviceChange(false);
+          setIsOsUpdateFlowOpen(false);
+        }}
+      >
+        close flow
+      </button>
+    </>
+  ),
 }));
 
 describe("Dashboard", () => {
@@ -55,5 +86,43 @@ describe("Dashboard", () => {
     render(<Dashboard {...dashboardProps} result={result} />);
     expect(screen.getByTestId("device-dashboard")).toBeInTheDocument();
     expect(screen.queryByTestId("firmware-update")).toBeNull();
+  });
+
+  describe("with the new OS update flow", () => {
+    const device = { deviceId: "test-device", modelId: DeviceModelId.nanoX, wired: true } as Device;
+
+    const setup = () => {
+      const onReset = jest.fn();
+      const utils = render(<Dashboard {...dashboardProps} onReset={onReset} />, {
+        initialState: {
+          devices: { currentDevice: device, devices: [device] },
+          ...withFlagOverrides({ ldmkOsUpdates: { enabled: true } }),
+        },
+      });
+      return { ...utils, onReset };
+    };
+
+    it("does not reset when the device disconnects while the flow is open", async () => {
+      const { user, store, onReset } = setup();
+
+      await user.click(screen.getByText("open flow"));
+      act(() => {
+        store.dispatch(removeDevice(device));
+      });
+
+      expect(onReset).not.toHaveBeenCalled();
+    });
+
+    it("resets once the flow is closed after a disconnection", async () => {
+      const { user, store, onReset } = setup();
+
+      await user.click(screen.getByText("open flow"));
+      act(() => {
+        store.dispatch(removeDevice(device));
+      });
+      await user.click(screen.getByText("close flow"));
+
+      expect(onReset).toHaveBeenCalledTimes(1);
+    });
   });
 });

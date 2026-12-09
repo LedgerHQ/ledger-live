@@ -18,6 +18,7 @@ function renderView(
       step={OsUpdatesSteps.APPLY_UPDATES}
       state={state}
       connectedDevice={stax}
+      osUpdates={[]}
       onUserClose={onClose}
       isCloseConfirmationOpen={isCloseConfirmationOpen}
     />,

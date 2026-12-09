@@ -99,7 +99,9 @@ function SeededOsUpdateStep({
   const [isSeeded, setIsSeeded] = useState(backgroundProps === undefined);
   useEffect(() => setIsSeeded(true), []);
 
-  return <OsUpdateStep {...(isSeeded || !backgroundProps ? props : backgroundProps)} />;
+  return (
+    <OsUpdateStep {...(isSeeded || !backgroundProps ? props : backgroundProps)} osUpdates={[]} />
+  );
 }
 
 function Choices<T>({

@@ -33,6 +33,7 @@ const element = (state: ApplyUpdatesState) => (
     step={OsUpdatesSteps.APPLY_UPDATES}
     state={state}
     connectedDevice={stax}
+    osUpdates={[]}
     onUserClose={jest.fn()}
     isCloseConfirmationOpen={false}
   />

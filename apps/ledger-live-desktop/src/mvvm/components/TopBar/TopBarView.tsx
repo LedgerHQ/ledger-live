@@ -4,7 +4,7 @@ import { LiveAppDrawer } from "~/renderer/components/LiveAppDrawer";
 import { NavBar, NavBarTrailing } from "@ledgerhq/lumen-ui-react";
 import { TopBarViewProps } from "./types";
 import { TopBarActionsList } from "./components/ActionsList";
-import FirmwareUpdateBanner from "~/renderer/components/FirmwareUpdateBanner";
+import { TopBarUpdateBanner } from "LLD/features/OsUpdate/components/TopBarUpdateBanner";
 import Updater from "LLD/features/Updater";
 import { MyWallet } from "LLD/features/MyWallet";
 import { InformationDrawer } from "~/renderer/components/TopBar/NotificationIndicator/InformationDrawer";
@@ -26,7 +26,7 @@ const TopBarView = ({
         <TopBarSearch />
         <NavBarTrailing className="h-48 min-w-0 shrink gap-12">
           <LiveAppDrawer />
-          {shouldShowFirmwareUpdateBanner && <FirmwareUpdateBanner />}
+          {shouldShowFirmwareUpdateBanner && <TopBarUpdateBanner />}
           <Updater />
           <TopBarActionsList slots={slots} />
           <MyWallet />

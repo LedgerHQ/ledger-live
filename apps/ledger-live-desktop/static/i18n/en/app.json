@@ -11859,10 +11859,43 @@
     }
   },
   "osUpdates": {
+    "banner": {
+      "deviceTooOld": {
+        "title": "Device firmware version too old to be updated. Contact Ledger Support for a replacement.",
+        "cta": "Contact support"
+      },
+      "wallet40": {
+        "title": {
+          "default": "OS update available",
+          "manager": "Ledger OS update available"
+        },
+        "version": "Version {{firmwareVersion}}",
+        "removeApps": "Uninstall all apps before updating",
+        "cta": "Update"
+      }
+    },
     "actions": {
       "cancelOsUpdate": "Cancel OS update",
       "close": "Close",
       "finish": "Finish"
+    },
+    "backupBanner": {
+      "title": "Saved settings found",
+      "description": "Apps and settings were not fully reinstalled on your device.",
+      "restore": "Reinstall",
+      "delete": "Discard"
+    },
+    "restoreConfirmation": {
+      "title": "Reinstall your saved settings?",
+      "description": "The apps and settings saved during your OS update will be reinstalled on your device. Any app or data added since then will be removed.",
+      "confirm": "Reinstall",
+      "cancel": "Cancel"
+    },
+    "deleteConfirmation": {
+      "title": "Discard your saved settings?",
+      "description": "The settings saved during your OS update, including Security Key credentials, won't be available anymore. You can still reinstall your apps from My Ledger with their default settings.",
+      "confirm": "Discard",
+      "cancel": "Cancel"
     },
     "closeConfirmation": {
       "title": "OS update is in progress",

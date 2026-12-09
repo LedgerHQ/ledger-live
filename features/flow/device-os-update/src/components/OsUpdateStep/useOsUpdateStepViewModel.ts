@@ -1,6 +1,5 @@
 import { useEffect } from "react";
-import { useSelector } from "react-redux";
-import { selectOsUpdates } from "@domain/entity-device-os-update";
+import type { OsUpdate } from "@domain/entity-device-os-update";
 import { OsUpdatesSteps, type OsUpdateStepProps } from "@features/platform-device-os-update";
 import {
   useFinishingProgress,
@@ -23,6 +22,12 @@ import {
 } from "./descriptors/RestoreBackup/resolveRestoreBackupStep";
 import type { OsUpdateStepDescriptor } from "../../types/OsUpdateStepDescriptor";
 import type { TrackClick } from "../../types/TrackClick";
+
+export type OsUpdateStepContainerProps = OsUpdateStepProps &
+  Readonly<{
+    /** The update path the flow started with, which the store may no longer hold mid-update. */
+    osUpdates: readonly OsUpdate[];
+  }>;
 
 export type OsUpdateStepViewProps = OsUpdateStepDescriptor &
   Readonly<{
@@ -79,10 +84,12 @@ export function resolveOsUpdateStep(
 }
 
 /** Maps the orchestrator progress to the screen and sheet to show, and tracks its pages. */
-export function useOsUpdateStepViewModel(props: OsUpdateStepProps): OsUpdateStepViewProps {
+export function useOsUpdateStepViewModel({
+  osUpdates,
+  ...props
+}: OsUpdateStepContainerProps): OsUpdateStepViewProps {
   const device = useOsUpdateDevice(props.connectedDevice);
   const progress = useFinishingProgress(getProgress(props));
-  const osUpdates = useSelector(selectOsUpdates);
   const { trackPage, trackClick, trackCompleted } = useOsUpdateTracking();
 
   useEffect(() => {
