@@ -16,9 +16,11 @@ import {
   UserInteractionRequired,
   GetDeviceStatusDeviceAction,
   GetDeviceMetadataDeviceAction,
+  GoToDashboardDeviceAction,
   InstallOrUpdateAppsDeviceAction,
   OpenAppWithDependenciesDeviceAction,
   XStateDeviceAction,
+  isDashboardName,
 } from "@ledgerhq/device-management-kit";
 
 import {
@@ -87,6 +89,12 @@ export class ConnectAppDeviceAction extends XStateDeviceAction<
       },
     }).makeStateMachine(internalApi);
 
+    const goToDashboardMachine = new GoToDashboardDeviceAction({
+      input: {
+        unlockTimeout,
+      },
+    }).makeStateMachine(internalApi);
+
     const openAppMachine = new OpenAppWithDependenciesDeviceAction({
       input: {
         unlockTimeout,
@@ -116,6 +124,7 @@ export class ConnectAppDeviceAction extends XStateDeviceAction<
       actors: {
         getStatus: getStatusMachine,
         getMetadata: getMetadataMachine,
+        goToDashboard: goToDashboardMachine,
         openApp: openAppMachine,
         installApps: installAppsMachine,
         getDerivation: fromPromise(async () => {
@@ -138,6 +147,9 @@ export class ConnectAppDeviceAction extends XStateDeviceAction<
       },
       guards: {
         fromDashboard: ({ context }) => context.input.application.name === "BOLOS",
+        shouldGoToDashboard: ({ context }) =>
+          context.input.application.name === "BOLOS" &&
+          !isDashboardName(context._internalState.deviceStatus?.currentApp),
         shouldCheckDependencies: ({ context }) =>
           context.input.dependencies.length > 0 || !!context.input.requireLatestFirmware,
         isAppOpened: ({
@@ -279,6 +291,10 @@ export class ConnectAppDeviceAction extends XStateDeviceAction<
               target: "Error",
             },
             {
+              guard: "shouldGoToDashboard",
+              target: "GoToDashboard",
+            },
+            {
               guard: "shouldCheckDependencies",
               target: "GetDeviceMetadata",
             },
@@ -353,6 +369,57 @@ export class ConnectAppDeviceAction extends XStateDeviceAction<
               actions: "assignErrorFromEvent",
             },
           },
+        },
+        GoToDashboard: {
+          exit: assign({
+            intermediateValue: _ => ({
+              ..._.context.intermediateValue,
+              requiredUserInteraction: UserInteractionRequired.None,
+            }),
+          }),
+          invoke: {
+            src: "goToDashboard",
+            input: _ => ({
+              unlockTimeout: _.context.input.unlockTimeout,
+            }),
+            onSnapshot: {
+              actions: assign({
+                intermediateValue: _ => ({
+                  ..._.context.intermediateValue,
+                  requiredUserInteraction:
+                    _.event.snapshot.context.intermediateValue.requiredUserInteraction,
+                }),
+              }),
+            },
+            onDone: {
+              target: "GoToDashboardCheck",
+              actions: assign({
+                _internalState: _ =>
+                  _.event.output.caseOf<ConnectAppMachineInternalState>({
+                    Right: () => _.context._internalState,
+                    Left: error => ({
+                      ..._.context._internalState,
+                      error,
+                    }),
+                  }),
+              }),
+            },
+            onError: {
+              target: "Error",
+              actions: "assignErrorFromEvent",
+            },
+          },
+        },
+        GoToDashboardCheck: {
+          always: [
+            {
+              guard: "hasError",
+              target: "Error",
+            },
+            {
+              target: "GetDeviceStatus",
+            },
+          ],
         },
         GetDeviceMetadata: {
           exit: assign({
