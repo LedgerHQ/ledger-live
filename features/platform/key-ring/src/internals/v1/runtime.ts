@@ -9,7 +9,10 @@ import { generateV1MemberKey } from "./memberKey";
  */
 export function createV1Runtime(readState: () => KeyRingState): RuntimeParts {
   return {
-    readMemberKey: () => readState().memberCredentials,
+    readIdentity() {
+      const { trustchain, memberCredentials } = readState();
+      return { trustchain, memberCredentials };
+    },
     generateMemberKey: generateV1MemberKey,
     importState(persisted) {
       return keyRingStateImported(v1ImportedState(persisted));

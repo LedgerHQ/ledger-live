@@ -11,7 +11,10 @@ describe("the runtime handle", () => {
     const runtime = toRuntime(createV1Runtime(() => keyRingInitialState));
 
     expect(findRuntime({ other: 1, keyRingRuntime: runtime })).toBe(runtime);
-    expect(runtimePartsOf(runtime).readMemberKey()).toEqual(keyRingInitialState.memberCredentials);
+    expect(runtimePartsOf(runtime).readIdentity()).toEqual({
+      trustchain: keyRingInitialState.trustchain,
+      memberCredentials: keyRingInitialState.memberCredentials,
+    });
   });
 
   it("should not find a runtime this package did not build", () => {

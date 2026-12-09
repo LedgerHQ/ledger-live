@@ -1,5 +1,5 @@
 import type { KeyRingAction, KeyRingRuntime } from "../types";
-import type { KeyRingMemberKeyRecord } from "@domain/entity-key-ring";
+import type { KeyRingMemberKeyRecord, KeyRingTreeRecord } from "@domain/entity-key-ring";
 
 /** Wraps `parts` in the opaque value the store extra, the identity provider and the client take. */
 export function toRuntime(parts: RuntimeParts): KeyRingRuntime {
@@ -22,10 +22,16 @@ export function findRuntime(extra: unknown): KeyRingRuntime | undefined {
   return runtimes.has(runtime) ? runtime : undefined;
 }
 
-/** What a store's runtime does for this package: where the member key is read, and the state transitions the key ring thunks dispatch. */
+/** What a store's runtime does for this package: where the identity is read, and the state transitions the key ring thunks dispatch. */
 export type RuntimeParts = Readonly<{
-  /** The member key of this instance in the store now, or null before it has one. The v1 SDK signs with the raw record. */
-  readMemberKey: () => KeyRingMemberKeyRecord | null;
+  /**
+   * The key tree and the member key of this instance in the store now, read from one state
+   * snapshot so they never come from two moments. The v1 SDK signs with the raw member key record.
+   */
+  readIdentity: () => Readonly<{
+    trustchain: KeyRingTreeRecord | null;
+    memberCredentials: KeyRingMemberKeyRecord | null;
+  }>;
   /** A new member key, not stored: `commitKeyRingMemberKey` stores it. */
   generateMemberKey: () => KeyRingMemberKeyRecord;
   /** The action that loads the persisted state at boot, with a new member key when needed. */

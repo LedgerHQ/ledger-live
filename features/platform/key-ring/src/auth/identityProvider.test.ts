@@ -5,9 +5,10 @@ import { Challenge, crypto } from "@ledgerhq/hw-ledger-key-ring-protocol";
 import { mockKeyRingState } from "@domain/entity-key-ring/slice.mock";
 import { mockKeyRingTreeRecord } from "@domain/entity-key-ring/schema.mock";
 import { initMemberCredentials } from "@ledgerhq/ledger-key-ring-protocol/utils";
+import { configureStore } from "@reduxjs/toolkit";
 import { createKeyRingIdentityProvider } from "./identityProvider";
-import { KeyRingTreeIdSchema, type KeyRingState } from "@domain/entity-key-ring";
-import { selectKeyRingSession } from "../state/session";
+import keyRingReducer, { KeyRingTreeIdSchema, type KeyRingState } from "@domain/entity-key-ring";
+import { resetKeyRingState } from "../state/actions";
 import { keyRingRuntimeExtra } from "../state/runtime";
 import { keyRingAttestationFixture, keyRingAuthChallengeFixture } from "../testing";
 
@@ -52,12 +53,9 @@ async function postedChallenge() {
   return SignedChallengeSchema.parse(await authenticate.mock.calls[0][0].request.json());
 }
 
-// The provider of an app store: the runtime and the session read the same state.
 function providerOn(readState: () => KeyRingState) {
   const { keyRingRuntime } = keyRingRuntimeExtra({ getState: () => ({ trustchain: readState() }) });
-  return createKeyRingIdentityProvider(keyRingRuntime, () =>
-    selectKeyRingSession({ trustchain: readState() }),
-  );
+  return createKeyRingIdentityProvider(keyRingRuntime);
 }
 
 const REQUEST = {
@@ -109,35 +107,35 @@ describe("createKeyRingIdentityProvider", () => {
     expect(body.signature.attestation).toBeUndefined();
   });
 
-  it("signs with the member key of the runtime", async () => {
+  it("signs with the new member key and attests the key tree of the same state after a reset", async () => {
     authenticate.mockReturnValue(HttpResponse.json("auth-code"));
-    const storeKey = initMemberCredentials();
+    const oldKey = initMemberCredentials();
     const tree = mockKeyRingTreeRecord({ rootId: KeyRingTreeIdSchema.parse("ROOTID") });
-    const { keyRingRuntime } = keyRingRuntimeExtra({
-      getState: () => ({
-        trustchain: mockKeyRingState({ trustchain: tree, memberCredentials: storeKey }),
-      }),
+    const keyRing = keyRingRuntimeExtra({ getState: () => store.getState() });
+    const store = configureStore({
+      reducer: { trustchain: keyRingReducer },
+      preloadedState: {
+        trustchain: mockKeyRingState({ trustchain: tree, memberCredentials: oldKey }),
+      },
+      middleware: getDefaultMiddleware =>
+        getDefaultMiddleware({ thunk: { extraArgument: { ...keyRing } } }),
     });
-    const provider = createKeyRingIdentityProvider(keyRingRuntime, () =>
-      selectKeyRingSession({
-        trustchain: mockKeyRingState({ trustchain: tree, memberCredentials: null }),
-      }),
-    );
+    const provider = createKeyRingIdentityProvider(keyRing.keyRingRuntime);
 
+    store.dispatch(resetKeyRingState());
     await provider.authenticate(REQUEST);
 
+    const newKey = store.getState().trustchain.memberCredentials;
     const body = await postedChallenge();
-    expect(body.signature.credential.publicKey).toBe(storeKey.pubkey);
-    expect(body.signature.attestation).toBe(
-      keyRingAttestationFixture(KeyRingTreeIdSchema.parse("ROOTID")),
-    );
+    expect(newKey).not.toBeNull();
+    expect(newKey?.pubkey).not.toBe(oldKey.pubkey);
+    expect(body.signature.credential.publicKey).toBe(newKey?.pubkey);
+    expect(body.signature.attestation).toBeUndefined();
   });
 
   it("refuses a runtime this package did not build", () => {
-    expect(() =>
-      createKeyRingIdentityProvider({ kind: "KeyRingRuntime" }, () =>
-        selectKeyRingSession({ trustchain: mockKeyRingState() }),
-      ),
-    ).toThrow("Unknown key ring runtime");
+    expect(() => createKeyRingIdentityProvider({ kind: "KeyRingRuntime" })).toThrow(
+      "Unknown key ring runtime",
+    );
   });
 });
