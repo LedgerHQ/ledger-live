@@ -16,6 +16,7 @@ import {
 import { useAccountData } from "@features/platform-account-data";
 import { useTranslation } from "@shared/i18n";
 import {
+  decimalAssetAmount,
   displayAmount,
   formatIntentAddress,
   summarizeIntent,
@@ -23,6 +24,14 @@ import {
   useUsdValueOf,
   type AssetAmount,
 } from "@features/platform-agent-intent";
+import {
+  compareSwapAmounts,
+  hasInsufficientSwapBalance,
+  isDecidedByLiveQuote,
+  isRetryableQuoteFailure,
+  swapQuoteChangePercent,
+  type SwapBlockReason,
+} from "@features/platform-agent-intent/swap";
 import { swapProviderDisplay } from "./providers";
 import { transactionExplorerUrl } from "./transactionExplorer";
 import {
@@ -34,8 +43,11 @@ import type {
   DisplayedValue,
   IntentRequestProps,
   IntentRequestViewProps,
+  LiveSwapQuoteProps,
   RequestActions,
   RequestData,
+  SwapBlock,
+  SwapQuoteUpdate,
 } from "./IntentRequest.types";
 
 type WalletAccountNames = Readonly<{ sender?: string; recipient?: string }>;
@@ -48,6 +60,13 @@ type ValueOf = (
 type PendingValues = Readonly<{
   balanceOf: (ledgerId: string) => DisplayedValue | undefined;
   estimatedFee: DisplayedValue | undefined;
+}>;
+type SwapReview = Readonly<{
+  refreshedToAmount?: string;
+  quoteUpdate?: SwapQuoteUpdate;
+  block?: SwapBlock;
+  isReviewDisabled: boolean;
+  isReviewLoading: boolean;
 }>;
 
 const BALANCE_FRACTION_DIGITS = 8;
@@ -64,6 +83,43 @@ function useRefreshWhileInProgress(intentId: AgentIntentId) {
   const { data } = agentIntentReviewerApi.endpoints.getAgentIntent.useQueryState(intentId);
   const isInProgress = data !== undefined && canStillProgress(data.status);
   return { pollingInterval: isInProgress ? AGENT_INTENT_REFRESH_INTERVAL_MS : 0 };
+}
+
+const NO_SWAP_REVIEW: SwapReview = { isReviewDisabled: false, isReviewLoading: false };
+
+function swapQuoteUpdate(proposed: string, refreshed: string | undefined) {
+  if (refreshed === undefined || compareSwapAmounts(proposed, refreshed) === 0) return undefined;
+  return { proposed, refreshed, changePercent: swapQuoteChangePercent(proposed, refreshed) };
+}
+
+function reviewSwap(
+  live: LiveSwapQuoteProps | undefined,
+  hasInsufficientBalance: boolean,
+  proposedToAmount: string,
+): SwapReview {
+  if (!live && !hasInsufficientBalance) return NO_SWAP_REVIEW;
+  const answered = live?.status === "answered" ? live : undefined;
+  const pageBlock: SwapBlockReason | undefined = hasInsufficientBalance
+    ? "insufficient_balance"
+    : answered?.blockReason;
+  const quoteFailure = live?.status === "failed" ? live.blockReason : undefined;
+  const attemptBlock = isDecidedByLiveQuote(live?.attemptBlockReason)
+    ? undefined
+    : live?.attemptBlockReason;
+  const reason = pageBlock ?? quoteFailure ?? attemptBlock;
+  const offersRetry = live && pageBlock === undefined && isRetryableQuoteFailure(quoteFailure);
+  return {
+    refreshedToAmount: answered?.toAmount,
+    quoteUpdate: swapQuoteUpdate(proposedToAmount, answered?.toAmount),
+    block: reason
+      ? {
+          reason,
+          ...(offersRetry ? { retry: { isRetrying: live.isRetrying, onRetry: live.onRetry } } : {}),
+        }
+      : undefined,
+    isReviewDisabled: pageBlock !== undefined || (live !== undefined && !answered),
+    isReviewLoading: live?.status === "pending" && pageBlock === undefined,
+  };
 }
 
 function pricedAssets(record: AgentIntentRecord | undefined): readonly AssetAmount[] {
@@ -111,6 +167,7 @@ function toRequest(
   accountNames: WalletAccountNames,
   usdValueOf: UsdValueOf,
   { balanceOf, estimatedFee }: PendingValues,
+  swapReview: SwapReview,
 ): RequestData {
   const summary = summarizeIntent(record);
   const { intent } = record;
@@ -132,6 +189,9 @@ function toRequest(
   }
   if (summary.kind === "swap" && intent.type === "swap") {
     const account = accountNames.sender ?? formatIntentAddress(intent.sender, intent.network);
+    const to = swapReview.refreshedToAmount
+      ? decimalAssetAmount(intent.toAsset, swapReview.refreshedToAmount)
+      : summary.to;
     return {
       kind: "swap",
       send: {
@@ -141,12 +201,19 @@ function toRequest(
         balance: balanceOf(summary.from.ledgerId),
       },
       receive: {
-        ...summary.to,
+        ...to,
         account,
-        usdValue: usdValueOf(summary.to),
-        balance: balanceOf(summary.to.ledgerId),
+        usdValue: usdValueOf(to),
+        balance: balanceOf(to.ledgerId),
       },
       provider: swapProviderDisplay(intent.provider),
+      estimatedFee,
+      quoteUpdate: swapReview.quoteUpdate && {
+        ...swapReview.quoteUpdate,
+        proposed: displayAmount(summary.to),
+        refreshed: displayAmount(to),
+      },
+      block: swapReview.block,
       description: intent.description,
     };
   }
@@ -161,6 +228,7 @@ export function useIntentRequestViewModel({
   onOpenUrl,
   trackUsdRates,
   estimatedFeeInBaseUnits,
+  liveSwapQuote,
 }: IntentRequestProps): IntentRequestViewProps {
   const { t } = useTranslation();
   const refresh = useRefreshWhileInProgress(intentId);
@@ -176,6 +244,8 @@ export function useIntentRequestViewModel({
   const isPending = data !== undefined && isPendingAgentIntentStatus(data.status);
   const senderAccountUUID = useWalletAccountUUID(transfer?.network, transfer?.sender);
   const senderBalances = useAccountBalances(isPending ? senderAccountUUID : undefined);
+  const swap = data?.intent.type === "swap" ? data.intent : undefined;
+  const exactAmountOf = useBaseUnitsAmountOf(swap ? [swap.fromAsset] : NO_LEDGER_IDS);
   const assets = pricedAssets(data);
   const usdValueOf = useUsdValueOf(assets, trackUsdRates);
   const valueOf = useValueOf(
@@ -202,8 +272,18 @@ export function useIntentRequestViewModel({
   if (isLoading || (isFetching && !data)) return { status: "loading" };
   if (!data) return { status: "error", onRetry: refetch };
   const explorerUrl = transactionExplorerUrl(data);
+  const swapReview =
+    isPending && swap
+      ? reviewSwapOf(swap, liveSwapQuote, senderBalances, exactAmountOf)
+      : NO_SWAP_REVIEW;
   const actions: RequestActions = isPending
-    ? { kind: "pending", onReview, onReject }
+    ? {
+        kind: "pending",
+        onReview,
+        onReject,
+        isReviewDisabled: swapReview.isReviewDisabled,
+        isReviewLoading: swapReview.isReviewLoading,
+      }
     : {
         kind: "resolved",
         status: data.status,
@@ -216,7 +296,24 @@ export function useIntentRequestViewModel({
       { sender: senderAccountName, recipient: recipientAccountName },
       usdValueOf,
       pendingValues,
+      swapReview,
     ),
     actions,
   };
+}
+
+function reviewSwapOf(
+  swap: Readonly<{ fromAsset: string; fromAmount: string; toAmount: string }>,
+  liveSwapQuote: LiveSwapQuoteProps | undefined,
+  senderBalances: ReadonlyArray<Readonly<{ assetId: string; balance: string }>> | undefined,
+  exactAmountOf: ReturnType<typeof useBaseUnitsAmountOf>,
+): SwapReview {
+  const fromBalance = senderBalances?.find(row => row.assetId === swap.fromAsset)?.balance;
+  const fromBalanceAmount =
+    fromBalance === undefined ? undefined : exactAmountOf(swap.fromAsset, fromBalance)?.exactAmount;
+  return reviewSwap(
+    liveSwapQuote,
+    hasInsufficientSwapBalance(swap.fromAsset, swap.fromAmount, fromBalanceAmount),
+    swap.toAmount,
+  );
 }

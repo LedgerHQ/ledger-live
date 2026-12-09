@@ -9,6 +9,7 @@ import {
   mockEvmSendOperation,
 } from "@domain/entity-agent-intent/schema.mock";
 import type { AgentIntentSignIntentJobState } from "@features/platform-intent-agent-intent-sign";
+import { SwapBlockedError } from "@features/platform-agent-intent/swap";
 import { AgentIntentSignIntentComponentLWM } from "./componentLWM";
 
 jest.mock("@domain/api-agent-intent", () => ({
@@ -154,5 +155,15 @@ describe("AgentIntentSignIntentComponentLWM", () => {
     await user.press(screen.getByText("Close"));
 
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("should say why a swap could not be prepared", () => {
+    renderComponent({ type: "error", error: new SwapBlockedError("value_mismatch") });
+
+    expect(
+      screen.getByText(
+        "The provider's transaction would send a different amount than this swap states",
+      ),
+    ).toBeVisible();
   });
 });

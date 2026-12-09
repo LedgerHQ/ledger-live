@@ -1,6 +1,7 @@
 import { mockSwapOperation } from "@domain/entity-agent-intent/schema.mock";
 import { SwapBlockedError } from "./errors";
 import {
+  checkSwapQuote,
   prepareSwap,
   type AggregatorTransaction,
   type DexTransaction,
@@ -692,5 +693,32 @@ describe("prepareSwap through a native DEX", () => {
         (await blocked(prepareSwap(usdtToEthThroughOneinch, swapPorts, NEVER_ABORTED))).reason,
       ).toBe("quote_unavailable");
     });
+  });
+});
+
+describe("checkSwapQuote", () => {
+  it("should give the live quote and why it blocks, without building a transaction", async () => {
+    const swapPorts = ports({}, quoteRow({ tokenAllowanceData: { isApproved: false } }));
+
+    const checked = await checkSwapQuote(ethToUsdcThroughLifi, swapPorts, NEVER_ABORTED);
+
+    expect(checked.blockReason).toBe("approval_required");
+    expect(checked.quote.provider).toBe("lifi");
+    expect(swapPorts.requestAggregatorTransaction).not.toHaveBeenCalled();
+    expect(swapPorts.tokenDecimals).not.toHaveBeenCalled();
+  });
+
+  it("should give no reason for a quote the swap can be signed from", async () => {
+    const checked = await checkSwapQuote(ethToUsdcThroughLifi, ports(), NEVER_ABORTED);
+
+    expect(checked.blockReason).toBeUndefined();
+  });
+
+  it("should mark a quote that could not be loaded as a quote request failure", async () => {
+    const swapPorts = ports({ fetchQuoteRows: () => Promise.reject(new Error("offline")) });
+
+    const error = await blocked(checkSwapQuote(ethToUsdcThroughLifi, swapPorts, NEVER_ABORTED));
+
+    expect(error).toMatchObject({ reason: "quote_unavailable", fromQuoteRequest: true });
   });
 });
