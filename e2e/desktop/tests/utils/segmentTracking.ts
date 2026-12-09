@@ -52,6 +52,7 @@ export class SegmentTracking extends PageHolder {
       },
       { timeout: TIMEOUT.large },
     );
+    await new Promise(resolve => setTimeout(resolve, TIMEOUT.small));
     expect(
       this.acceptedOptInValues().every(optIn => optIn === false),
       `${SEGMENT_TRACK_URL} accepted an event that does not report optInAnalytics as false`,
