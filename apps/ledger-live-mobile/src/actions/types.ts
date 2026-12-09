@@ -224,9 +224,6 @@ export enum SettingsActionTypes {
   SETTINGS_SET_PRIVACY = "SETTINGS_SET_PRIVACY",
   SETTINGS_SET_PRIVACY_BIOMETRICS = "SETTINGS_SET_PRIVACY_BIOMETRICS",
   SETTINGS_DISABLE_PRIVACY = "SETTINGS_DISABLE_PRIVACY",
-  SETTINGS_SET_REPORT_ERRORS = "SETTINGS_SET_REPORT_ERRORS",
-  SETTINGS_SET_ANALYTICS = "SETTINGS_SET_ANALYTICS",
-  SETTINGS_SET_PERSONALIZED_RECOMMENDATIONS = "SETTINGS_SET_PERSONALIZED_RECOMMENDATIONS",
   SETTINGS_SET_COUNTERVALUE = "SETTINGS_SET_COUNTERVALUE",
   SETTINGS_SET_PAIRS = "SETTINGS_SET_PAIRS",
   SETTINGS_SET_SELECTED_TIME_RANGE = "SETTINGS_SET_SELECTED_TIME_RANGE",
@@ -278,17 +275,12 @@ export enum SettingsActionTypes {
   SET_HAS_SEEN_Q2_WALLET_V4_TOUR = "SET_HAS_SEEN_Q2_WALLET_V4_TOUR",
   SET_HAS_SEEN_Q3_WALLET_V4_TOUR = "SET_HAS_SEEN_Q3_WALLET_V4_TOUR",
   DEPRECATION_DO_NOT_REMIND = "DEPRECATION_DO_NOT_REMIND",
-  SET_ANALYTICS_CONSENT_INFO = "SET_ANALYTICS_CONSENT_INFO",
   SET_HAS_CLICKED_RECOVER = "SET_HAS_CLICKED_RECOVER",
 }
 
 export type SettingsImportPayload = Partial<SettingsState> | null | undefined;
 export type SettingsSetPrivacyPayload = Privacy;
 export type SettingsSetPrivacyBiometricsPayload = boolean;
-export type SettingsSetReportErrorsPayload = SettingsState["reportErrorsEnabled"];
-export type SettingsSetAnalyticsPayload = SettingsState["analyticsEnabled"];
-export type SettingsSetPersonalizedRecommendationsPayload =
-  SettingsState["personalizedRecommendationsEnabled"];
 export type SettingsSetCountervaluePayload = SettingsState["counterValue"];
 export type SettingsSetPairsPayload = { pairs: Array<Pair> };
 export type SettingsSetSelectedTimeRangePayload = SettingsState["selectedTimeRange"];
@@ -343,7 +335,6 @@ export type SettingsSetGeneralTermsVersionAccepted = SettingsState["generalTerms
 export type SettingsSetHasSeenAnalyticsOptInPrompt = SettingsState["hasSeenAnalyticsOptInPrompt"];
 export type SettingsSetDebugOsUpdateBannerMode = SettingsState["debugOsUpdateBannerMode"];
 export type SettingsSetMockServerSettingsPayload = SettingsState["mockServer"];
-export type SettingsSetAnalyticsConsentInfoPayload = SettingsState["analyticsConsentInfo"];
 export type SettingsSetHasDismissedContactsFeatureIntroductionPayload =
   SettingsState["hasDismissedContactsFeatureIntroduction"];
 export type SettingsSetProductTourCompletedPayload = SettingsState["productTourCompleted"];
@@ -361,9 +352,6 @@ export type SettingsPayload =
   | SettingsImportPayload
   | SettingsSetPrivacyPayload
   | SettingsSetPrivacyBiometricsPayload
-  | SettingsSetReportErrorsPayload
-  | SettingsSetAnalyticsPayload
-  | SettingsSetPersonalizedRecommendationsPayload
   | SettingsSetCountervaluePayload
   | SettingsSetPairsPayload
   | SettingsSetSelectedTimeRangePayload
@@ -396,7 +384,6 @@ export type SettingsPayload =
   | SettingsSetHasSeenAnalyticsOptInPrompt
   | SettingsSetDebugOsUpdateBannerMode
   | SettingsSetMockServerSettingsPayload
-  | SettingsSetAnalyticsConsentInfoPayload
   | SettingsSetDismissedContentCardsPayload
   | SettingsClearDismissedContentCardsPayload
   | SettingsSetFromLedgerSyncOnboardingPayload

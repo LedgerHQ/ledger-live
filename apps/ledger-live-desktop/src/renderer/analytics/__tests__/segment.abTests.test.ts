@@ -25,6 +25,7 @@ jest.mock("~/renderer/logger", () => ({
   },
 }));
 
+import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
 import { setContentAbTestCopy } from "@features/platform-content-ab-tests";
 import { track, trackPage } from "@shared/analytics";
 import createStore from "~/state-manager/configureStore";
@@ -43,8 +44,11 @@ const createStoreWithAnalytics = (language = "en") =>
       settings: {
         ...SETTINGS_INITIAL_STATE,
         language,
-        shareAnalytics: true,
-        sharePersonalizedRecommandations: false,
+      },
+      settingsPrivacy: {
+        ...settingsPrivacyInitialState,
+        analytics: true,
+        personalizedRecommendations: false,
       },
     } as State,
     fetchRemoteFlags: null,

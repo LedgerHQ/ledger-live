@@ -1,3 +1,4 @@
+import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
 import { renderHook } from "tests/testSetup";
 import { LocationContentCard, type NotificationContentCard } from "~/types/dynamicContent";
 import { useUnseenNotificationsCount } from "../useUnseenNotificationsCount";
@@ -31,7 +32,12 @@ describe("useUnseenNotificationsCount", () => {
     const { result } = renderHook(() => useUnseenNotificationsCount(), {
       initialState: {
         dynamicContent: { notificationsCards: [unreadNotif, readNotif] },
-        settings: { shareAnalytics: true, sharePersonalizedRecommandations: false },
+        settings: {},
+        settingsPrivacy: {
+          ...settingsPrivacyInitialState,
+          analytics: true,
+          personalizedRecommendations: false,
+        },
       },
     });
 
@@ -45,9 +51,12 @@ describe("useUnseenNotificationsCount", () => {
       initialState: {
         dynamicContent: { notificationsCards: [] },
         settings: {
-          shareAnalytics: true,
-          sharePersonalizedRecommandations: false,
           anonymousUserNotifications: {},
+        },
+        settingsPrivacy: {
+          ...settingsPrivacyInitialState,
+          analytics: true,
+          personalizedRecommendations: false,
         },
       },
     });

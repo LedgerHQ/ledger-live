@@ -45,7 +45,7 @@ describe("useBrazeContentCard logImpressionCard - wallet placement", () => {
     const { result } = renderHook(() => useBrazeContentCard([brazeWalletCard("wallet-card-1")]), {
       overrideInitialState: state => ({
         ...state,
-        settings: { ...state.settings, analyticsEnabled: true },
+        settingsPrivacy: { ...state.settingsPrivacy, analytics: true },
       }),
     });
 
@@ -61,7 +61,7 @@ describe("useBrazeContentCard logImpressionCard - wallet placement", () => {
     const { result } = renderHook(() => useBrazeContentCard([]), {
       overrideInitialState: state => ({
         ...state,
-        settings: { ...state.settings, analyticsEnabled: true },
+        settingsPrivacy: { ...state.settingsPrivacy, analytics: true },
         dynamicContent: {
           ...state.dynamicContent,
           localWalletCards: [localWalletCard("local-wallet-card-1")],

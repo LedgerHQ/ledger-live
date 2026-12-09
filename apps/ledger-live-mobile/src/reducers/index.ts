@@ -51,6 +51,7 @@ import { identitiesSlice } from "@domain/entity-client-identity";
 import { predictionsSlice } from "@domain/entity-predictions";
 import settingsAssetManagement from "@domain/entity-settings-asset-management";
 import settingsNotifications from "@domain/entity-settings-notifications";
+import settingsPrivacy from "@features/platform-settings-privacy";
 import settingsSecurity from "@domain/entity-settings-security";
 import { supportedFiatsSlice } from "@domain/entity-currency-fiat";
 import { payCardBalanceSlice } from "@features/flow-pay-balance/state";
@@ -116,6 +117,7 @@ const appReducer = combineReducers({
   ratings,
   settings,
   settingsSecurity,
+  settingsPrivacy,
   settingsNotifications,
   settingsAssetManagement,
   sendFlow,

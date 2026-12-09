@@ -49,6 +49,7 @@ import { deviceOsUpdateInitialState } from "@domain/entity-device-os-update";
 import { INITIAL_STATE as SETTINGS_INITIAL_STATE } from "~/reducers/settings";
 import { settingsAssetManagementInitialState } from "@domain/entity-settings-asset-management";
 import { settingsNotificationsInitialState } from "@domain/entity-settings-notifications";
+import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
 import { settingsSecurityInitialState } from "@domain/entity-settings-security";
 import { INITIAL_STATE as TOASTS_INITIAL_STATE } from "~/reducers/toast";
 import { State } from "~/reducers/types";
@@ -106,6 +107,7 @@ const INITIAL_STATE: State = {
   receiveVerifyHint: receiveVerifyHintInitialState,
   settings: SETTINGS_INITIAL_STATE,
   settingsSecurity: settingsSecurityInitialState,
+  settingsPrivacy: settingsPrivacyInitialState,
   settingsNotifications: settingsNotificationsInitialState,
   settingsAssetManagement: settingsAssetManagementInitialState,
   toasts: TOASTS_INITIAL_STATE,

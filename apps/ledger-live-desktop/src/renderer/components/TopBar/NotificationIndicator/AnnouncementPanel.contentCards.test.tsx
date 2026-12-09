@@ -1,3 +1,4 @@
+import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
 import React from "react";
 import { ClassicCard } from "@braze/web-sdk";
 import { track } from "@shared/analytics";
@@ -34,12 +35,15 @@ const notificationCard = {
 };
 
 const trackingSettings = {
-  shareAnalytics: true,
-  sharePersonalizedRecommandations: true,
-  lastAnalyticsConsentDate: new Date().toISOString(),
-  privacyPolicyVersion: 1,
   devicesModelList: [],
   anonymousUserNotifications: {},
+};
+
+const trackingPrivacy = {
+  ...settingsPrivacyInitialState,
+  analytics: true,
+  personalizedRecommendations: true,
+  consent: { consentDate: new Date().toISOString(), privacyPolicyVersion: 1 },
 };
 
 class VisibleIntersectionObserver {
@@ -89,6 +93,7 @@ describe("AnnouncementPanel content cards", () => {
           notificationsCards: [notificationCard],
         },
         settings: trackingSettings,
+        settingsPrivacy: trackingPrivacy,
       },
     });
 
@@ -119,6 +124,7 @@ describe("AnnouncementPanel content cards", () => {
           notificationsCards: [notificationCard],
         },
         settings: trackingSettings,
+        settingsPrivacy: trackingPrivacy,
       },
     });
 

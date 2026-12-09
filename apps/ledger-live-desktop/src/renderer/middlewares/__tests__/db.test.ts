@@ -3,6 +3,10 @@ import {
   type SettingsAssetManagementState,
 } from "@domain/entity-settings-asset-management";
 import {
+  settingsPrivacyInitialState,
+  type SettingsPrivacyState,
+} from "@features/platform-settings-privacy";
+import {
   settingsSecurityInitialState,
   type SettingsSecurityState,
 } from "@domain/entity-settings-security";
@@ -106,11 +110,18 @@ const savedSettingsOf = (state: FakeState) => ({
   mevProtection: state.settingsSecurity.mevProtection,
   autoLockTimeout: state.settingsSecurity.autoLockTimeout,
   ...state.settingsAssetManagement,
+  shareAnalytics: false,
+  sharePersonalizedRecommandations: false,
+  crashReporting: true,
+  analyticsConsentInfo: { consentDate: null, privacyPolicyVersion: null },
+  lastAnalyticsConsentDate: null,
+  privacyPolicyVersion: null,
 });
 
 type FakeState = {
   accountAnalyticsIntroduction: AccountAnalyticsIntroductionState;
   settings: { loaded: boolean; starredMarketCoins: string[] };
+  settingsPrivacy: SettingsPrivacyState;
   settingsSecurity: SettingsSecurityState;
   settingsAssetManagement: SettingsAssetManagementState;
   market: Record<string, unknown>;
@@ -151,6 +162,7 @@ type FakeState = {
 const baseState = (): FakeState => ({
   accountAnalyticsIntroduction: { hasDismissed: false, isEligible: null },
   settings: { loaded: true, starredMarketCoins: [] },
+  settingsPrivacy: settingsPrivacyInitialState,
   settingsSecurity: settingsSecurityInitialState,
   settingsAssetManagement: settingsAssetManagementInitialState,
   market: { currentPage: 1 },

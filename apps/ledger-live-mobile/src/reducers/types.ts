@@ -1,4 +1,5 @@
 import type { SettingsAssetManagementState } from "@domain/entity-settings-asset-management";
+import type { SettingsPrivacyState } from "@features/platform-settings-privacy";
 import type { SettingsNotificationsState } from "@domain/entity-settings-notifications";
 import type { SettingsSecurityState } from "@domain/entity-settings-security";
 import type { Account, DeviceInfo, DeviceModelInfo, PortfolioRange } from "@ledgerhq/types-live";
@@ -8,7 +9,6 @@ import type { AppConfigState } from "@shared/app-config";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import type { ActionDialogParams } from "@ledgerhq/live-common/wallet-api/validation/actionDialogParams";
 import type { DeviceModelId } from "@ledgerhq/devices";
-import type { AnalyticsConsentInfo } from "@domain/entity-analytics-consent";
 import type { Currency } from "@domain/entity-currency";
 import type { Unit } from "@domain/entity-currency-unit";
 import { MarketListRequestParams } from "@ledgerhq/live-common/market/utils/types";
@@ -271,9 +271,6 @@ export type MockServerSettings = {
 
 export type SettingsState = {
   counterValue: string;
-  reportErrorsEnabled: boolean;
-  analyticsEnabled: boolean;
-  personalizedRecommendationsEnabled: boolean;
   privacy: Privacy | null | undefined;
   pairExchanges: Record<string, string | null | undefined>;
   selectedTimeRange: PortfolioRange;
@@ -332,11 +329,8 @@ export type SettingsState = {
   hasSeenQ2WalletV4Tour: boolean;
   hasSeenQ3WalletV4Tour: boolean;
   deprecationDoNotRemind: string[];
-  analyticsConsentInfo: AnalyticsConsentInfo;
   hasClickedRecover: boolean;
 };
-
-export type { AnalyticsConsentInfo };
 
 export type NotificationsSettings = SettingsNotificationsState;
 
@@ -499,6 +493,7 @@ export type State = LLMRTKApiState & {
   payCardLoginIntro: PayCardLoginIntroState;
   accountAnalyticsIntroduction: AccountAnalyticsIntroductionState;
   settings: SettingsState;
+  settingsPrivacy: SettingsPrivacyState;
   settingsSecurity: SettingsSecurityState;
   settingsAssetManagement: SettingsAssetManagementState;
   settingsNotifications: SettingsNotificationsState;

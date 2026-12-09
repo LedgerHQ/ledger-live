@@ -23,7 +23,10 @@ describe("useHardwareCarouselPageTracking", () => {
             ...state.settings.knownDeviceModelIds,
             [DeviceModelId.nanoX]: true,
           },
-          personalizedRecommendationsEnabled: true,
+        },
+        settingsPrivacy: {
+          ...state.settingsPrivacy,
+          personalizedRecommendations: true,
         },
       }),
     });
@@ -46,7 +49,10 @@ describe("useHardwareCarouselPageTracking", () => {
             ...state.settings.knownDeviceModelIds,
             [DeviceModelId.nanoSP]: true,
           },
-          personalizedRecommendationsEnabled: false,
+        },
+        settingsPrivacy: {
+          ...state.settingsPrivacy,
+          personalizedRecommendations: false,
         },
       }),
     });
@@ -69,7 +75,10 @@ describe("useHardwareCarouselPageTracking", () => {
             ...state.settings.knownDeviceModelIds,
             [DeviceModelId.nanoX]: true,
           },
-          personalizedRecommendationsEnabled: true,
+        },
+        settingsPrivacy: {
+          ...state.settingsPrivacy,
+          personalizedRecommendations: true,
         },
       }),
     });
@@ -88,7 +97,10 @@ describe("useHardwareCarouselPageTracking", () => {
             [DeviceModelId.nanoX]: false,
             [DeviceModelId.nanoSP]: false,
           },
-          personalizedRecommendationsEnabled: true,
+        },
+        settingsPrivacy: {
+          ...state.settingsPrivacy,
+          personalizedRecommendations: true,
         },
       }),
     });
@@ -106,7 +118,10 @@ describe("useHardwareCarouselPageTracking", () => {
             ...state.settings.knownDeviceModelIds,
             [DeviceModelId.nanoX]: true,
           },
-          personalizedRecommendationsEnabled: true,
+        },
+        settingsPrivacy: {
+          ...state.settingsPrivacy,
+          personalizedRecommendations: true,
         },
       }),
     });
@@ -130,7 +145,10 @@ describe("useHardwareCarouselPageTracking", () => {
             [DeviceModelId.nanoX]: false,
             [DeviceModelId.nanoSP]: false,
           },
-          personalizedRecommendationsEnabled: true,
+        },
+        settingsPrivacy: {
+          ...state.settingsPrivacy,
+          personalizedRecommendations: true,
         },
       }),
     });
@@ -149,7 +167,10 @@ describe("useHardwareCarouselPageTracking", () => {
             [DeviceModelId.nanoX]: true,
             [DeviceModelId.nanoSP]: true,
           },
-          personalizedRecommendationsEnabled: true,
+        },
+        settingsPrivacy: {
+          ...state.settingsPrivacy,
+          personalizedRecommendations: true,
         },
       }),
     });

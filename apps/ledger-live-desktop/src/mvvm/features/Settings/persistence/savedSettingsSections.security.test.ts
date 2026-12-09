@@ -1,3 +1,4 @@
+import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
 import settingsSecurity, {
   settingsSecurityInitialState,
   setAutoLockTimeout,

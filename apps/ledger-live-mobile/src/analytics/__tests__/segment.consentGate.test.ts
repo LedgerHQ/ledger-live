@@ -24,8 +24,8 @@ const makeStore = (): AppStore =>
 
 const startWithConsentRefused = async () => {
   const store = makeStore();
-  expect(store.getState().settings.analyticsEnabled).toBe(false);
-  expect(store.getState().settings.personalizedRecommendationsEnabled).toBe(false);
+  expect(store.getState().settingsPrivacy.analytics).toBe(false);
+  expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(false);
 
   await segment.start(store);
   mockTrack.mockClear();

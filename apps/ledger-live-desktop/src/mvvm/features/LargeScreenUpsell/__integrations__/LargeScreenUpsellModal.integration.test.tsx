@@ -1,3 +1,4 @@
+import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
 import React, { useState } from "react";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import {
@@ -59,7 +60,10 @@ const NANO_S_OPTED_IN_ANALYTICS_PROPS = {
 
 const NOW = new Date("2026-07-15T12:00:00.000Z");
 
-function eligibleState(settingsOverrides: Partial<State["settings"]> = {}): DeepPartial<State> {
+function eligibleState(
+  settingsOverrides: Partial<State["settings"]> = {},
+  privacyOverrides: Partial<State["settingsPrivacy"]> = {},
+): DeepPartial<State> {
   return {
     ...withFlagOverrides({
       largeScreenUpsell: {
@@ -75,9 +79,13 @@ function eligibleState(settingsOverrides: Partial<State["settings"]> = {}): Deep
     settings: {
       hasCompletedOnboarding: true,
       hasSeenQ2Tour: true,
-      sharePersonalizedRecommandations: false,
       devicesModelList: [DeviceModelId.nanoS],
       ...settingsOverrides,
+    },
+    settingsPrivacy: {
+      ...settingsPrivacyInitialState,
+      personalizedRecommendations: false,
+      ...privacyOverrides,
     },
     postOnboarding: {
       onboardingDate: "2026-01-01T00:00:00.000Z",
@@ -198,11 +206,7 @@ describe("LargeScreenUpsellModalMount (integration)", () => {
   });
 
   it("should open with opted-in copy when personalized recommendations are on", async () => {
-    renderMount(
-      eligibleState({
-        sharePersonalizedRecommandations: true,
-      }),
-    );
+    renderMount(eligibleState({}, { personalizedRecommendations: true }));
 
     await waitFor(() => {
       expect(screen.getByTestId("large-screen-upsell-modal")).toBeVisible();
@@ -278,9 +282,7 @@ describe("LargeScreenUpsellModalMount (integration)", () => {
 
   it("should open the opted-in shop link with desktop UTMs when the CTA is pressed", async () => {
     const { user } = renderMount({
-      ...eligibleState({
-        sharePersonalizedRecommandations: true,
-      }),
+      ...eligibleState({}, { personalizedRecommendations: true }),
       ...withFlagOverrides({
         largeScreenUpsell: {
           enabled: true,
@@ -457,9 +459,7 @@ describe("LargeScreenUpsellModalMount (integration)", () => {
 
   it("should render opted-in copy with the configured discount", async () => {
     renderMount({
-      ...eligibleState({
-        sharePersonalizedRecommandations: true,
-      }),
+      ...eligibleState({}, { personalizedRecommendations: true }),
       ...withFlagOverrides({
         largeScreenUpsell: {
           enabled: true,
@@ -556,7 +556,7 @@ describe("LargeScreenUpsellModalMount (integration)", () => {
 
   it("should not open when the opted-in variant is disabled", async () => {
     const { store } = renderMount({
-      ...eligibleState({ sharePersonalizedRecommandations: true }),
+      ...eligibleState({}, { personalizedRecommendations: true }),
       ...withFlagOverrides({
         largeScreenUpsell: {
           enabled: true,
@@ -700,9 +700,9 @@ describe("LargeScreenUpsellModalMount (integration)", () => {
       settings: {
         hasCompletedOnboarding: true,
         hasSeenQ2Tour: false,
-        sharePersonalizedRecommandations: false,
         devicesModelList: [DeviceModelId.nanoS],
       },
+      settingsPrivacy: { ...settingsPrivacyInitialState, personalizedRecommendations: false },
       postOnboarding: {
         onboardingDate: "2026-01-01T00:00:00.000Z",
       },
@@ -744,9 +744,9 @@ describe("LargeScreenUpsellModalMount (integration)", () => {
         hasCompletedOnboarding: true,
         hasSeenQ2Tour: true,
         hasSeenQ3Tour: false,
-        sharePersonalizedRecommandations: false,
         devicesModelList: [DeviceModelId.nanoS],
       },
+      settingsPrivacy: { ...settingsPrivacyInitialState, personalizedRecommendations: false },
       postOnboarding: {
         onboardingDate: "2026-01-01T00:00:00.000Z",
       },
@@ -797,9 +797,9 @@ describe("LargeScreenUpsellModalMount (integration)", () => {
       settings: {
         hasCompletedOnboarding: true,
         hasSeenQ2Tour: true,
-        sharePersonalizedRecommandations: false,
         devicesModelList: [DeviceModelId.nanoS],
       },
+      settingsPrivacy: { ...settingsPrivacyInitialState, personalizedRecommendations: false },
     });
 
     await expectModalNotOpen();

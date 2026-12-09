@@ -36,7 +36,10 @@ describe("useHardwareCarouselCloseAll", () => {
             ...state.settings.knownDeviceModelIds,
             [DeviceModelId.nanoX]: true,
           },
-          personalizedRecommendationsEnabled: true,
+        },
+        settingsPrivacy: {
+          ...state.settingsPrivacy,
+          personalizedRecommendations: true,
         },
       }),
     });
@@ -78,7 +81,10 @@ describe("useHardwareCarouselCloseAll", () => {
             [DeviceModelId.nanoX]: false,
             [DeviceModelId.nanoSP]: false,
           },
-          personalizedRecommendationsEnabled: true,
+        },
+        settingsPrivacy: {
+          ...state.settingsPrivacy,
+          personalizedRecommendations: true,
         },
       }),
     });

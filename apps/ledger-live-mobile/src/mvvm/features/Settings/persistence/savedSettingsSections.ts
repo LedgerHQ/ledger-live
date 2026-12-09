@@ -12,6 +12,12 @@ import {
   settingsNotificationsToSaved,
 } from "@domain/entity-settings-notifications";
 import {
+  restoreSettingsPrivacy,
+  settingsPrivacyFromSaved,
+  settingsPrivacySavedKeys,
+  settingsPrivacyToSaved,
+} from "@features/platform-settings-privacy";
+import {
   restoreSettingsSecurity,
   settingsSecurityFromSaved,
   settingsSecuritySavedKeys,
@@ -69,10 +75,18 @@ const assetManagementSection = savedSettingsSection({
   restore: saved => restoreSettingsAssetManagement(settingsAssetManagementFromSaved(saved)),
 });
 
+const privacySection = savedSettingsSection({
+  keys: settingsPrivacySavedKeys("mobile"),
+  selectSlice: state => state.settingsPrivacy,
+  toSaved: slice => settingsPrivacyToSaved(slice, "mobile"),
+  restore: saved => restoreSettingsPrivacy(settingsPrivacyFromSaved(saved, "mobile")),
+});
+
 export const SAVED_SETTINGS_SECTIONS: readonly SavedSettingsSection[] = [
   securitySection,
   notificationsSection,
   assetManagementSection,
+  privacySection,
 ];
 
 /** Gives each section the values of a state tree, for the tools that override the whole state. */

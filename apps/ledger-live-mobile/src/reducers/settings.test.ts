@@ -2,7 +2,6 @@ import { DeviceModelId } from "@ledgerhq/types-devices";
 import { add } from "date-fns";
 import { FEATURE_FLAGS_INITIAL_STATE } from "@shared/feature-flags";
 import reducer, {
-  analyticsConsentInfoSelector,
   lastConnectedDeviceSelector,
   lastSeenDeviceSelector,
   productTourCompletedSelector,
@@ -18,17 +17,12 @@ import reducer, {
   INITIAL_STATE as SETTINGS_INITIAL_STATE,
   filterValidSettings,
 } from "./settings";
+import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
 import { State, Theme, SettingsState } from "./types";
 import { aDeviceInfoBuilder } from "@ledgerhq/live-common/mock/fixtures/aDeviceInfo";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { getFiatCurrencyByTicker } from "@domain/entity-currency-fiat";
-import {
-  importSettings,
-  setAnalyticsConsentInfo,
-  setProductTourCompleted,
-  setTheme,
-} from "../actions/settings";
-import { SettingsActionTypes } from "../actions/types";
+import { importSettings, setProductTourCompleted, setTheme } from "../actions/settings";
 const invalidDeviceModelIds = ["nanoFTS", undefined, "whatever"];
 const validDeviceModelIds: DeviceModelId[] = Object.values(DeviceModelId);
 
@@ -37,10 +31,21 @@ const stateWithSettings = (settingsPatch: Partial<SettingsState>): State => ({
   settings: {
     ...SETTINGS_INITIAL_STATE,
     ...settingsPatch,
-    analyticsConsentInfo: {
-      ...SETTINGS_INITIAL_STATE.analyticsConsentInfo,
-      ...settingsPatch.analyticsConsentInfo,
-    },
+  },
+  settingsPrivacy: settingsPrivacyInitialState,
+});
+
+type SettingsPrivacyPatch = Partial<Omit<State["settingsPrivacy"], "consent">> & {
+  consent?: Partial<State["settingsPrivacy"]["consent"]>;
+};
+
+const stateWithPrivacy = (privacyPatch: SettingsPrivacyPatch): State => ({
+  ...({} as State),
+  settings: SETTINGS_INITIAL_STATE,
+  settingsPrivacy: {
+    ...settingsPrivacyInitialState,
+    ...privacyPatch,
+    consent: { ...settingsPrivacyInitialState.consent, ...privacyPatch.consent },
   },
 });
 
@@ -89,30 +94,30 @@ describe("trackingEnabledSelector", () => {
 
   it("returns false when consentDate is null and analytics opt-in feature is on", () => {
     const state = withAnalyticsOptInResolved(
-      stateWithSettings({
-        analyticsConsentInfo: { consentDate: null, privacyPolicyVersion: 1 },
-        analyticsEnabled: true,
+      stateWithPrivacy({
+        consent: { consentDate: null, privacyPolicyVersion: 1 },
+        analytics: true,
       }),
     );
     expect(trackingEnabledSelector(state)).toBe(false);
   });
 
   it("returns true when analytics opt-in feature is off, consent is incomplete, and analytics is enabled", () => {
-    const state = stateWithSettings({
-      analyticsConsentInfo: { consentDate: null, privacyPolicyVersion: null },
-      analyticsEnabled: true,
+    const state = stateWithPrivacy({
+      consent: { consentDate: null, privacyPolicyVersion: null },
+      analytics: true,
     });
     expect(trackingEnabledSelector(state)).toBe(true);
   });
 
   it("returns false when the stored privacy policy version is missing even though the consent date is valid", () => {
     const state = withAnalyticsOptInResolved(
-      stateWithSettings({
-        analyticsConsentInfo: {
+      stateWithPrivacy({
+        consent: {
           consentDate: FIXED_NOW.toISOString(),
           privacyPolicyVersion: null,
         },
-        analyticsEnabled: true,
+        analytics: true,
       }),
     );
     expect(trackingEnabledSelector(state)).toBe(false);
@@ -120,12 +125,12 @@ describe("trackingEnabledSelector", () => {
 
   it("returns false when the stored privacy policy version cannot be parsed", () => {
     const state = withAnalyticsOptInResolved(
-      stateWithSettings({
-        analyticsConsentInfo: {
+      stateWithPrivacy({
+        consent: {
           consentDate: FIXED_NOW.toISOString(),
           privacyPolicyVersion: "v1",
         },
-        analyticsEnabled: true,
+        analytics: true,
       }),
     );
     expect(trackingEnabledSelector(state)).toBe(false);
@@ -133,12 +138,12 @@ describe("trackingEnabledSelector", () => {
 
   it("returns false when consentDate parses to NaN and analytics opt-in feature is on", () => {
     const state = withAnalyticsOptInResolved(
-      stateWithSettings({
-        analyticsConsentInfo: {
+      stateWithPrivacy({
+        consent: {
           consentDate: "not-a-valid-date",
           privacyPolicyVersion: 1,
         },
-        analyticsEnabled: true,
+        analytics: true,
       }),
     );
     expect(trackingEnabledSelector(state)).toBe(false);
@@ -146,13 +151,13 @@ describe("trackingEnabledSelector", () => {
 
   it("returns false when the major policy version was bumped even though consent is recent", () => {
     const state = withAnalyticsOptInResolved(
-      stateWithSettings({
-        analyticsConsentInfo: {
+      stateWithPrivacy({
+        consent: {
           consentDate: "2025-06-01T00:00:00.000Z",
           privacyPolicyVersion: 1,
         },
-        analyticsEnabled: true,
-        personalizedRecommendationsEnabled: true,
+        analytics: true,
+        personalizedRecommendations: true,
       }),
       { policyVersion: "2.0" },
     );
@@ -161,12 +166,12 @@ describe("trackingEnabledSelector", () => {
 
   it("returns true when only the minor policy version was bumped", () => {
     const state = withAnalyticsOptInResolved(
-      stateWithSettings({
-        analyticsConsentInfo: {
+      stateWithPrivacy({
+        consent: {
           consentDate: "2026-02-01T00:00:00.000Z",
           privacyPolicyVersion: 1,
         },
-        analyticsEnabled: true,
+        analytics: true,
       }),
       { policyVersion: "1.1" },
     );
@@ -175,12 +180,12 @@ describe("trackingEnabledSelector", () => {
 
   it("returns true when the current policy version is invalid and the consent date is still valid", () => {
     const state = withAnalyticsOptInResolved(
-      stateWithSettings({
-        analyticsConsentInfo: {
+      stateWithPrivacy({
+        consent: {
           consentDate: "2026-02-01T00:00:00.000Z",
           privacyPolicyVersion: 1,
         },
-        analyticsEnabled: true,
+        analytics: true,
       }),
       { policyVersion: 1.2 },
     );
@@ -189,9 +194,9 @@ describe("trackingEnabledSelector", () => {
 
   it("returns false when the current policy version is invalid and the consent date is missing", () => {
     const state = withAnalyticsOptInResolved(
-      stateWithSettings({
-        analyticsConsentInfo: { consentDate: null, privacyPolicyVersion: 1 },
-        analyticsEnabled: true,
+      stateWithPrivacy({
+        consent: { consentDate: null, privacyPolicyVersion: 1 },
+        analytics: true,
       }),
       { policyVersion: "v2" },
     );
@@ -200,12 +205,12 @@ describe("trackingEnabledSelector", () => {
 
   it("keeps tracking an ageing consent, since renewal is driven by policy version bumps", () => {
     const state = withAnalyticsOptInResolved(
-      stateWithSettings({
-        analyticsConsentInfo: {
+      stateWithPrivacy({
+        consent: {
           consentDate: add(FIXED_NOW, { days: -3650 }).toISOString(),
           privacyPolicyVersion: 1,
         },
-        analyticsEnabled: true,
+        analytics: true,
       }),
     );
     expect(trackingEnabledSelector(state)).toBe(true);
@@ -213,39 +218,39 @@ describe("trackingEnabledSelector", () => {
 
   it("returns false when consent is valid but analytics and personalized recommendations are off and analytics opt-in feature is on", () => {
     const state = withAnalyticsOptInResolved(
-      stateWithSettings({
-        analyticsConsentInfo: {
+      stateWithPrivacy({
+        consent: {
           consentDate: "2026-02-01T00:00:00.000Z",
           privacyPolicyVersion: 1,
         },
-        analyticsEnabled: false,
-        personalizedRecommendationsEnabled: false,
+        analytics: false,
+        personalizedRecommendations: false,
       }),
     );
     expect(trackingEnabledSelector(state)).toBe(false);
   });
 
   it("returns false when analytics opt-in feature is off and both toggles are off despite valid consent", () => {
-    const state = stateWithSettings({
-      analyticsConsentInfo: {
+    const state = stateWithPrivacy({
+      consent: {
         consentDate: "2026-02-01T00:00:00.000Z",
         privacyPolicyVersion: 1,
       },
-      analyticsEnabled: false,
-      personalizedRecommendationsEnabled: false,
+      analytics: false,
+      personalizedRecommendations: false,
     });
     expect(trackingEnabledSelector(state)).toBe(false);
   });
 
   it("returns true when consent is valid, analytics opt-in feature is on, and analytics is enabled", () => {
     const state = withAnalyticsOptInResolved(
-      stateWithSettings({
-        analyticsConsentInfo: {
+      stateWithPrivacy({
+        consent: {
           consentDate: "2026-02-01T00:00:00.000Z",
           privacyPolicyVersion: 1,
         },
-        analyticsEnabled: true,
-        personalizedRecommendationsEnabled: false,
+        analytics: true,
+        personalizedRecommendations: false,
       }),
     );
     expect(trackingEnabledSelector(state)).toBe(true);
@@ -253,23 +258,23 @@ describe("trackingEnabledSelector", () => {
 
   it("returns true when consent is valid, analytics opt-in feature is on, and personalized recommendations are enabled", () => {
     const state = withAnalyticsOptInResolved(
-      stateWithSettings({
-        analyticsConsentInfo: {
+      stateWithPrivacy({
+        consent: {
           consentDate: "2026-02-01T00:00:00.000Z",
           privacyPolicyVersion: 1,
         },
-        analyticsEnabled: false,
-        personalizedRecommendationsEnabled: true,
+        analytics: false,
+        personalizedRecommendations: true,
       }),
     );
     expect(trackingEnabledSelector(state)).toBe(true);
   });
 
   it("returns true when analytics opt-in feature is off and only personalized recommendations are enabled", () => {
-    const state = stateWithSettings({
-      analyticsConsentInfo: { consentDate: null, privacyPolicyVersion: null },
-      analyticsEnabled: false,
-      personalizedRecommendationsEnabled: true,
+    const state = stateWithPrivacy({
+      consent: { consentDate: null, privacyPolicyVersion: null },
+      analytics: false,
+      personalizedRecommendations: true,
     });
     expect(trackingEnabledSelector(state)).toBe(true);
   });
@@ -287,28 +292,24 @@ describe("canPushDeviceIdsSelector", () => {
 
   const optedInState = (): State =>
     withAnalyticsOptInResolved(
-      stateWithSettings({
-        analyticsConsentInfo: { consentDate: FIXED_NOW.toISOString(), privacyPolicyVersion: 1 },
-        analyticsEnabled: true,
-        personalizedRecommendationsEnabled: true,
+      stateWithPrivacy({
+        consent: { consentDate: FIXED_NOW.toISOString(), privacyPolicyVersion: 1 },
+        analytics: true,
+        personalizedRecommendations: true,
       }),
     );
 
   it("returns false when FF is off (regardless of user opt-in)", () => {
-    const state = withAnalyticsOptInResolved(
-      stateWithSettings({ analyticsEnabled: true }),
-      {},
-      false,
-    );
+    const state = withAnalyticsOptInResolved(stateWithPrivacy({ analytics: true }), {}, false);
     expect(canPushDeviceIdsSelector(state)).toBe(false);
   });
 
   it("returns false when FF is on but user has not opted in", () => {
     const state = withAnalyticsOptInResolved(
-      stateWithSettings({
-        analyticsConsentInfo: { consentDate: FIXED_NOW.toISOString(), privacyPolicyVersion: 1 },
-        analyticsEnabled: false,
-        personalizedRecommendationsEnabled: false,
+      stateWithPrivacy({
+        consent: { consentDate: FIXED_NOW.toISOString(), privacyPolicyVersion: 1 },
+        analytics: false,
+        personalizedRecommendations: false,
       }),
     );
     expect(canPushDeviceIdsSelector(state)).toBe(false);
@@ -448,13 +449,6 @@ describe("default theme", () => {
   });
 });
 
-describe("analytics consent defaults", () => {
-  it("should default analyticsEnabled and personalizedRecommendationsEnabled to false", () => {
-    expect(SETTINGS_INITIAL_STATE.analyticsEnabled).toBe(false);
-    expect(SETTINGS_INITIAL_STATE.personalizedRecommendationsEnabled).toBe(false);
-  });
-});
-
 describe("SETTINGS_SET_THEME", () => {
   it("should update theme when setTheme action is dispatched", () => {
     const stateAfterLight = reducer(SETTINGS_INITIAL_STATE, setTheme("light"));
@@ -552,66 +546,22 @@ describe("filterValidSettings", () => {
   });
 });
 
-describe("analyticsConsentInfo initial state", () => {
-  it("should default consentDate and privacyPolicyVersion to null", () => {
-    expect(SETTINGS_INITIAL_STATE.analyticsConsentInfo).toEqual({
-      consentDate: null,
-      privacyPolicyVersion: null,
-    });
-  });
-
-  it("should set analyticsConsentInfo from action payload", () => {
-    const payload = {
-      consentDate: "2025-03-26T12:00:00.000Z",
-      privacyPolicyVersion: 1,
-    };
-    const action = setAnalyticsConsentInfo(payload);
-
-    expect(action.type).toBe(SettingsActionTypes.SET_ANALYTICS_CONSENT_INFO);
-    expect(action.payload).toEqual(payload);
-
-    const newState = reducer(SETTINGS_INITIAL_STATE, action);
-    expect(newState.analyticsConsentInfo).toEqual(payload);
-  });
-
-  it("should replace analyticsConsentInfo when dispatched again", () => {
-    const first = {
-      consentDate: "2025-01-01T00:00:00.000Z",
-      privacyPolicyVersion: 1,
-    };
-    const second = {
-      consentDate: "2025-06-01T00:00:00.000Z",
-      privacyPolicyVersion: 2,
-    };
-
-    const afterFirst = reducer(SETTINGS_INITIAL_STATE, setAnalyticsConsentInfo(first));
-    const afterSecond = reducer(afterFirst, setAnalyticsConsentInfo(second));
-
-    expect(afterSecond.analyticsConsentInfo).toEqual(second);
-  });
-
-  it("should expose stored value via analyticsConsentInfoSelector", () => {
-    const payload = {
-      consentDate: "2025-03-26T12:00:00.000Z",
-      privacyPolicyVersion: 3,
-    };
-    const settings = reducer(SETTINGS_INITIAL_STATE, setAnalyticsConsentInfo(payload));
-    const state = { ...({} as State), settings };
-
-    expect(analyticsConsentInfoSelector(state)).toEqual(payload);
-  });
-});
-
-describe("filterValidSettings for analyticsConsentInfo", () => {
-  it("should keep analyticsConsentInfo when importing partial settings", () => {
-    const importedSettings: Partial<SettingsState> = {
+describe("filterValidSettings for privacy values", () => {
+  it("should drop the privacy values, which live in the settingsPrivacy slice", () => {
+    const importedSettings = {
+      counterValue: "EUR",
+      analyticsEnabled: true,
+      personalizedRecommendationsEnabled: true,
+      reportErrorsEnabled: false,
       analyticsConsentInfo: {
         consentDate: "2025-02-01T10:00:00.000Z",
         privacyPolicyVersion: 2,
       },
     };
 
-    expect(filterValidSettings(importedSettings)).toEqual(importedSettings);
+    expect(filterValidSettings(importedSettings as Partial<SettingsState>)).toEqual({
+      counterValue: "EUR",
+    });
   });
 });
 
@@ -669,26 +619,6 @@ describe("SETTINGS_IMPORT action", () => {
     const action = importSettings({ productTourCompleted: true });
     const newState = reducer(SETTINGS_INITIAL_STATE, action);
     expect(newState.productTourCompleted).toBe(true);
-  });
-
-  it("preserves persisted analyticsEnabled=true (returning opted-in users not regressed)", () => {
-    const action = importSettings({
-      analyticsEnabled: true,
-      personalizedRecommendationsEnabled: true,
-    });
-    const newState = reducer(SETTINGS_INITIAL_STATE, action);
-    expect(newState.analyticsEnabled).toBe(true);
-    expect(newState.personalizedRecommendationsEnabled).toBe(true);
-  });
-
-  it("preserves persisted analyticsEnabled=false for returning opted-out users", () => {
-    const action = importSettings({
-      analyticsEnabled: false,
-      personalizedRecommendationsEnabled: false,
-    });
-    const newState = reducer(SETTINGS_INITIAL_STATE, action);
-    expect(newState.analyticsEnabled).toBe(false);
-    expect(newState.personalizedRecommendationsEnabled).toBe(false);
   });
 });
 

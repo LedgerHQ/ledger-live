@@ -1,3 +1,4 @@
+import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
 import {
   DUMMY_ID_STR,
   UserId,
@@ -70,10 +71,13 @@ function renderProvider(ui: React.ReactElement, { isTrackedUser }: { isTrackedUs
       },
       settings: {
         ...INITIAL_STATE,
-        shareAnalytics: isTrackedUser,
-        sharePersonalizedRecommandations: false,
         dismissedContentCards: {},
         anonymousUserNotifications: {},
+      },
+      settingsPrivacy: {
+        ...settingsPrivacyInitialState,
+        analytics: isTrackedUser,
+        personalizedRecommendations: false,
       },
     },
   });
