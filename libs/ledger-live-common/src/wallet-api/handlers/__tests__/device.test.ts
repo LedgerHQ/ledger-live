@@ -140,6 +140,107 @@ describe("device.transport handler", () => {
     captured.onCancel();
     await expect(promise).resolves.toBe("1");
   });
+  it("rejects and tracks fail when the UI hook throws synchronously", async () => {
+    const uiDeviceTransport = jest.fn(() => {
+      throw new Error("ui crashed");
+    });
+    const deps = makeHandlerDeps({ device: makeDevice(), uiDeviceTransport });
+    const handler = createDeviceTransportHandler(getDepsFrom(deps));
+
+    await expect(handler({ appName: "Bitcoin" } as never)).rejects.toThrow("ui crashed");
+    expect(deps.tracking.deviceTransportFail).toHaveBeenCalledWith(deps.manifest);
+  });
+
+  it("rejects with an Error when the UI hook throws a non-Error value", async () => {
+    const uiDeviceTransport = jest.fn(() => {
+      throw "ui crashed";
+    });
+    const deps = makeHandlerDeps({ device: makeDevice(), uiDeviceTransport });
+    const handler = createDeviceTransportHandler(getDepsFrom(deps));
+
+    const rejection = handler({ appName: "Bitcoin" } as never);
+    await expect(rejection).rejects.toBeInstanceOf(Error);
+    await expect(rejection).rejects.toThrow("ui crashed");
+  });
+
+  it("keeps the outcome when the UI hook throws after settling", async () => {
+    const uiDeviceTransport = jest.fn(params => {
+      params.onSuccess(okResult);
+      throw new Error("late crash");
+    });
+    const deps = makeHandlerDeps({ device: makeDevice(), uiDeviceTransport });
+    const handler = createDeviceTransportHandler(getDepsFrom(deps));
+
+    await expect(handler({ appName: "Bitcoin" } as never)).resolves.toBe("1");
+    expect(deps.tracking.deviceTransportFail).not.toHaveBeenCalled();
+  });
+  describe("when a callback throws", () => {
+    it("closes the opened transport, rejects and tracks fail when success tracking throws", async () => {
+      let captured: any;
+      const uiDeviceTransport = jest.fn(params => (captured = params));
+      const device = makeDevice();
+      const deps = makeHandlerDeps({ device, uiDeviceTransport });
+      jest.mocked(deps.tracking.deviceTransportSuccess).mockImplementation(() => {
+        throw new Error("tracking failed");
+      });
+      const handler = createDeviceTransportHandler(getDepsFrom(deps));
+
+      const promise = handler({ appName: "Bitcoin" } as never);
+      captured.onSuccess(okResult);
+
+      await expect(promise).rejects.toThrow("tracking failed");
+      expect(device.subscribe).toHaveBeenCalledWith("dev-1");
+      expect(device.close).toHaveBeenCalledTimes(1);
+      expect(deps.tracking.deviceTransportFail).toHaveBeenCalledWith(deps.manifest);
+    });
+
+    it("rejects and tracks fail when device.subscribe throws", async () => {
+      let captured: any;
+      const uiDeviceTransport = jest.fn(params => (captured = params));
+      const device = makeDevice({
+        subscribe: jest.fn(() => {
+          throw new Error("subscribe failed");
+        }),
+      });
+      const deps = makeHandlerDeps({ device, uiDeviceTransport });
+      const handler = createDeviceTransportHandler(getDepsFrom(deps));
+
+      const promise = handler({ appName: "Bitcoin" } as never);
+      captured.onSuccess(okResult);
+
+      await expect(promise).rejects.toThrow("subscribe failed");
+      expect(deps.tracking.deviceTransportFail).toHaveBeenCalledWith(deps.manifest);
+      expect(device.close).not.toHaveBeenCalled();
+      expect(deps.tracking.deviceTransportSuccess).not.toHaveBeenCalled();
+    });
+
+    it("rejects with the cancel error when fail tracking throws", async () => {
+      let captured: any;
+      const uiDeviceTransport = jest.fn(params => (captured = params));
+      const deps = makeHandlerDeps({ device: makeDevice(), uiDeviceTransport });
+      jest.mocked(deps.tracking.deviceTransportFail).mockImplementation(() => {
+        throw new Error("tracking failed");
+      });
+      const handler = createDeviceTransportHandler(getDepsFrom(deps));
+
+      const promise = handler({ appName: "Bitcoin" } as never);
+      captured.onCancel();
+
+      await expect(promise).rejects.toThrow("User cancelled");
+    });
+
+    it("rejects when a callback invoked synchronously by the UI hook throws", async () => {
+      const uiDeviceTransport = jest.fn(params => params.onSuccess(okResult));
+      const deps = makeHandlerDeps({ device: makeDevice(), uiDeviceTransport });
+      jest.mocked(deps.tracking.deviceTransportSuccess).mockImplementation(() => {
+        throw new Error("tracking failed");
+      });
+      const handler = createDeviceTransportHandler(getDepsFrom(deps));
+
+      await expect(handler({ appName: "Bitcoin" } as never)).rejects.toThrow("tracking failed");
+      expect(deps.tracking.deviceTransportFail).toHaveBeenCalledWith(deps.manifest);
+    });
+  });
 });
 
 describe("device.select handler", () => {
@@ -235,6 +336,84 @@ describe("device.select handler", () => {
     captured.onCancel();
     await expect(promise).rejects.toThrow("User cancelled");
     expect(deps.tracking.deviceSelectFail).toHaveBeenCalledWith(deps.manifest);
+  });
+  it("rejects and tracks fail when the UI hook throws synchronously", async () => {
+    const uiDeviceSelect = jest.fn(() => {
+      throw new Error("ui crashed");
+    });
+    const deps = makeHandlerDeps({ device: makeDevice(), uiDeviceSelect });
+    const handler = createDeviceSelectHandler(getDepsFrom(deps));
+
+    await expect(handler({ appName: "Bitcoin" } as never)).rejects.toThrow("ui crashed");
+    expect(deps.tracking.deviceSelectFail).toHaveBeenCalledWith(deps.manifest);
+  });
+
+  it("rejects with an Error when the UI hook throws a non-Error value", async () => {
+    const uiDeviceSelect = jest.fn(() => {
+      throw "ui crashed";
+    });
+    const deps = makeHandlerDeps({ device: makeDevice(), uiDeviceSelect });
+    const handler = createDeviceSelectHandler(getDepsFrom(deps));
+
+    const rejection = handler({ appName: "Bitcoin" } as never);
+    await expect(rejection).rejects.toBeInstanceOf(Error);
+    await expect(rejection).rejects.toThrow("ui crashed");
+  });
+
+  it("keeps the outcome when the UI hook throws after settling", async () => {
+    const uiDeviceSelect = jest.fn(params => {
+      params.onSuccess(okResult);
+      throw new Error("late crash");
+    });
+    const deps = makeHandlerDeps({ device: makeDevice(), uiDeviceSelect });
+    const handler = createDeviceSelectHandler(getDepsFrom(deps));
+
+    await expect(handler({ appName: "Bitcoin" } as never)).resolves.toBe("dev-1");
+    expect(deps.tracking.deviceSelectFail).not.toHaveBeenCalled();
+  });
+  describe("when a callback throws", () => {
+    it("rejects and tracks fail when success tracking throws", async () => {
+      let captured: any;
+      const uiDeviceSelect = jest.fn(params => (captured = params));
+      const deps = makeHandlerDeps({ device: makeDevice(), uiDeviceSelect });
+      jest.mocked(deps.tracking.deviceSelectSuccess).mockImplementation(() => {
+        throw new Error("tracking failed");
+      });
+      const handler = createDeviceSelectHandler(getDepsFrom(deps));
+
+      const promise = handler({ appName: "Bitcoin" } as never);
+      captured.onSuccess(okResult);
+
+      await expect(promise).rejects.toThrow("tracking failed");
+      expect(deps.tracking.deviceSelectFail).toHaveBeenCalledWith(deps.manifest);
+    });
+
+    it("rejects with the cancel error when fail tracking throws", async () => {
+      let captured: any;
+      const uiDeviceSelect = jest.fn(params => (captured = params));
+      const deps = makeHandlerDeps({ device: makeDevice(), uiDeviceSelect });
+      jest.mocked(deps.tracking.deviceSelectFail).mockImplementation(() => {
+        throw new Error("tracking failed");
+      });
+      const handler = createDeviceSelectHandler(getDepsFrom(deps));
+
+      const promise = handler({ appName: "Bitcoin" } as never);
+      captured.onCancel();
+
+      await expect(promise).rejects.toThrow("User cancelled");
+    });
+
+    it("rejects when a callback invoked synchronously by the UI hook throws", async () => {
+      const uiDeviceSelect = jest.fn(params => params.onSuccess(okResult));
+      const deps = makeHandlerDeps({ device: makeDevice(), uiDeviceSelect });
+      jest.mocked(deps.tracking.deviceSelectSuccess).mockImplementation(() => {
+        throw new Error("tracking failed");
+      });
+      const handler = createDeviceSelectHandler(getDepsFrom(deps));
+
+      await expect(handler({ appName: "Bitcoin" } as never)).rejects.toThrow("tracking failed");
+      expect(deps.tracking.deviceSelectFail).toHaveBeenCalledWith(deps.manifest);
+    });
   });
 });
 
