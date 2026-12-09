@@ -12,9 +12,14 @@ import {
 } from "../jsx.ts";
 import { leftInPlaceEntry } from "../reasons.ts";
 import type { Recipe, RecipeContext } from "../recipes.ts";
-import { isColorProp, isGapProp, resolveToken, rowOf, type StyleEntries } from "../rows.ts";
+import { isColorProp, isGapProp, resolveToken, rowOf } from "../rows.ts";
 import type { LeftInPlaceEntry, LeftInPlaceReason, RowId } from "../types.ts";
-import { clashesWithSeen, nonElementReason, objectAttributeText } from "./shared.ts";
+import {
+  clashesWithSeen,
+  nonElementReason,
+  objectAttributeText,
+  styleAttributeText,
+} from "./shared.ts";
 
 const LUMEN = "@ledgerhq/lumen-ui-rnative";
 const LUMEN_BOX = "Box";
@@ -278,13 +283,6 @@ function convertBoxes(context: RecipeContext): void {
         : { ...removalRange(sourceFile, attribute), text: "" },
     );
   }
-}
-
-function styleAttributeText(entries: StyleEntries): string {
-  return objectAttributeText(
-    "style",
-    entries.map(([key, value]) => [key, JSON.stringify(value)] as const),
-  );
 }
 
 function firstRow(rows: ReadonlySet<RowId>): RowId {

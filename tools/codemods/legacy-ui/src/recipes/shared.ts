@@ -1,4 +1,5 @@
 import ts from "typescript";
+import type { StyleEntries } from "../rows.ts";
 import type { LeftInPlaceReason } from "../types.ts";
 
 function isStyledCall(identifier: ts.Identifier): boolean {
@@ -28,4 +29,11 @@ export function objectAttributeText(
 ): string {
   const body = entries.map(([key, value]) => `${key}: ${value}`).join(", ");
   return `${name}={{ ${body} }}`;
+}
+
+export function styleAttributeText(entries: StyleEntries): string {
+  return objectAttributeText(
+    "style",
+    entries.map(([key, value]) => [key, JSON.stringify(value)] as const),
+  );
 }
