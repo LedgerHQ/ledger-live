@@ -398,8 +398,17 @@ describe("createApi", () => {
         ],
         ["at1qfj30cc84vcfdfxpv7prxscs8sxejwa2lny3lsk97u6snm7qdyps4zn0zy", undefined],
         ["at1tpm2ara52q2udq9adaga348wxsrvf8tukgg4mpk7hwm4rnm8l5yql3w8z9", undefined],
+        ["at1jtans5gxd2s56qflg5as59y7u20zh7ddp9j58ankymgzulzyj5pqp873wk", testnetAddress],
+        ["at1gqdrggglu2ak5t7qny7qn8jjzsstx6zf2vmtz9fq3cwawea65gyq4zzpma", testnetAddress],
       ])("sets the fees payer of %s to %s", (id, feesPayer) => {
         expect(getOperation(id).tx.feesPayer).toBe(feesPayer);
+      });
+
+      it.each([
+        "at1wlgw5tdrg6uh6vlzthd4ya4k6909j44umqp2n8lf5y5qjnnedypq38f8vz",
+        "at1qj4nfcu8mauejhdazlse3w90wrmuuhye8v326mrvetyxz426f5gq2zdl7c",
+      ])("leaves out %s, a split with no fee", id => {
+        expect(operationsById.has(id)).toBe(false);
       });
 
       it.each([
