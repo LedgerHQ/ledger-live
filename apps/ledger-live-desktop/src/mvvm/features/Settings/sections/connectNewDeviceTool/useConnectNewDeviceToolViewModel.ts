@@ -1,11 +1,6 @@
 import { useCallback, useState } from "react";
 import type { DeviceConnectionResult } from "@ledgerhq/live-dmk-shared";
 
-import {
-  isMockServerTransportEnabled,
-  setMockServerTransportEnabled,
-} from "~/renderer/mockServerTransport";
-
 export type ConnectNewDeviceToolResult = {
   sessionId: string;
   deviceName: string;
@@ -16,12 +11,10 @@ export type ConnectNewDeviceToolResult = {
 export type ConnectNewDeviceToolViewModel = {
   /** Changes at each start, so that the component mounts again. */
   runId: number | null;
-  isMockServerEnabled: boolean;
   result: ConnectNewDeviceToolResult | null;
   events: Array<string>;
   start: () => void;
   stop: () => void;
-  setMockServerEnabled: (enabled: boolean) => void;
   onConnected: (result: DeviceConnectionResult) => void;
   onClose: () => void;
   onDeviceNotFound: () => void;
@@ -55,17 +48,13 @@ export function useConnectNewDeviceToolViewModel(): ConnectNewDeviceToolViewMode
     [addEvent],
   );
 
-  return {
-    runId,
-    isMockServerEnabled: isMockServerTransportEnabled(),
-    result,
-    events,
-    start,
-    stop,
-    // Reloads the renderer: the transport is set up at boot.
-    setMockServerEnabled: setMockServerTransportEnabled,
-    onConnected,
-    onClose: useCallback(() => addEvent("onClose"), [addEvent]),
-    onDeviceNotFound: useCallback(() => addEvent("onDeviceNotFound"), [addEvent]),
-  };
+  // The flow is over: the screen leaves, as the caller's screen would.
+  const onClose = useCallback(() => {
+    addEvent("onClose");
+    setRunId(null);
+  }, [addEvent]);
+
+  const onDeviceNotFound = useCallback(() => addEvent("onDeviceNotFound"), [addEvent]);
+
+  return { runId, result, events, start, stop, onConnected, onClose, onDeviceNotFound };
 }

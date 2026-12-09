@@ -1,41 +1,25 @@
-import React, { useId } from "react";
-import { Button, Switch } from "@ledgerhq/lumen-ui-react";
+import React from "react";
+import { Button } from "@ledgerhq/lumen-ui-react";
 
 import { ConnectNewDevice } from "LLD/components/ConnectNewDevice";
 import type { ConnectNewDeviceToolViewModel } from "./useConnectNewDeviceToolViewModel";
 
 export function ConnectNewDeviceToolView({
   runId,
-  isMockServerEnabled,
   result,
   events,
   start,
   stop,
-  setMockServerEnabled,
   onConnected,
   onClose,
   onDeviceNotFound,
 }: Readonly<ConnectNewDeviceToolViewModel>) {
-  const mockServerLabelId = useId();
-
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-16 px-4">
       <p className="body-2 text-muted">
-        Mounts the desktop connect screen. With the mock server off, it discovers over USB (WebHID)
-        and Speculos. With the mock server on, it discovers the mock server only.
+        Mounts the desktop connect screen. It discovers over USB (WebHID) and Speculos, or only the
+        mock server when the Mock server transport of Connectivity is on.
       </p>
-
-      <section className="flex w-full items-center justify-between gap-16 rounded-lg bg-surface p-16">
-        <span id={mockServerLabelId} className="body-1-semi-bold text-base">
-          Mock server (reloads the app)
-        </span>
-        <Switch
-          aria-labelledby={mockServerLabelId}
-          selected={isMockServerEnabled}
-          onChange={setMockServerEnabled}
-          data-testid="connect-new-device-tool-mock-server"
-        />
-      </section>
 
       <div className="flex gap-8">
         <Button appearance="base" size="md" onClick={start}>
