@@ -12573,6 +12573,24 @@
     "manageAgents": {
       "title": "Manage your agents",
       "description": "Let AI agents manage your assets."
+    },
+    "error": {
+      "title": "Something went wrong",
+      "description": "We could not load your agents. Check your connection and try again.",
+      "retry": "Try again"
+    },
+    "hub": {
+      "addAgent": "Add an agent",
+      "empty": {
+        "title": "Add your first agent",
+        "description": "Ensure your agent never moves your funds without your approval.",
+        "copy": "Copy prompt",
+        "copyHint": "Copy and paste this prompt to your agent chat.",
+        "howItWorks": "See how it works"
+      },
+      "agentSubtitle": "{{source}} · Active since {{date}}",
+      "unreadable_one": "{{count}} agent could not be displayed.",
+      "unreadable_other": "{{count}} agents could not be displayed."
     }
   },
   "payTab": {
