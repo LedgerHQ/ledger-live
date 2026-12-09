@@ -32,7 +32,6 @@ import type {
   SidecarPaymentInfo,
   SidecarRuntimeSpec,
   SidecarBlock,
-  SidecarExtrinsic,
 } from "./types";
 
 /**
@@ -840,23 +839,6 @@ export const getBlock = async (
 ): Promise<SidecarBlock> => {
   const { data } = await callSidecar<SidecarBlock>(config, `/blocks/${blockId}`, currencyId);
   return data;
-};
-
-/**
- * Get one extrinsic of a block, with its events
- */
-export const getExtrinsic = async (
-  config: PolkadotCoinConfig,
-  blockId: number | string,
-  extrinsicIndex: number,
-  currencyId?: string,
-): Promise<SidecarExtrinsic> => {
-  const { data } = await callSidecar<{ extrinsics: SidecarExtrinsic }>(
-    config,
-    `/blocks/${blockId}/extrinsics/${extrinsicIndex}?noFees=true`,
-    currencyId,
-  );
-  return data.extrinsics;
 };
 
 /*

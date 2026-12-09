@@ -82,11 +82,6 @@ export type PolkadotConfig = {
     safetyBuffer?: number;
   };
   hasBeenMigrated?: boolean;
-  /**
-   * Whether the signer can pay the fee in an asset other than the native one, as on Asset Hub.
-   * @default false
-   */
-  feesPayableInOtherAssets?: boolean;
 };
 
 export type PolkadotCoinConfig = CurrencyConfig & PolkadotConfig;
@@ -136,7 +131,6 @@ export const polkadotDefaults = {
       url: "https://explorers.api.live.ledger.com/blockchain/dot_asset_hub",
     },
     hasBeenMigrated: true,
-    feesPayableInOtherAssets: true,
   },
   westend: {
     status: {
@@ -177,6 +171,5 @@ export const polkadotDefaults = {
     indexer: {
       url: "https://explorers.api.live.ledger.com/blockchain/dot_asset_hub_westend",
     },
-    feesPayableInOtherAssets: true,
   },
 } satisfies Record<string, PolkadotCoinConfig>;

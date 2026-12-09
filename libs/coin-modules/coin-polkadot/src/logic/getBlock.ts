@@ -83,7 +83,7 @@ function toBlockTransaction(extrinsic: SignedExtrinsic): BlockTransaction {
   };
 }
 
-export type AssetFees = { asset: unknown; amount: bigint };
+type AssetFees = { asset: unknown; amount: bigint };
 
 type Fees = {
   fees: bigint;
@@ -126,18 +126,6 @@ function toFees(extrinsic: SignedExtrinsic): Fees {
     throw new Error(`Polkadot extrinsic ${extrinsic.hash} pays fees but reports none`);
   }
   return { fees: BigInt(partialFee) + tip, feesPayer };
-}
-
-export function toAssetFees(extrinsic: SidecarExtrinsic): AssetFees | undefined {
-  if (extrinsic.events.some(isTransactionFeePaid)) {
-    return undefined;
-  }
-  const assetFeePaid = extrinsic.events.find(isAssetTxFeePaid);
-  if (!assetFeePaid) {
-    return undefined;
-  }
-  const { amount, asset } = readAssetTxFeePaid(extrinsic.hash, assetFeePaid);
-  return isNativeLocation(asset) ? undefined : { asset, amount };
 }
 
 function readAssetTxFeePaid(

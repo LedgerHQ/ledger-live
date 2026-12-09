@@ -1,18 +1,27 @@
 import type { Logger } from "@ledgerhq/coin-module-framework/config";
 import { CryptoCurrency } from "@ledgerhq/ledger-wallet-framework/types";
 import BigNumber from "bignumber.js";
-import { type PolkadotCoinConfig } from "../config";
-import type { SidecarEvent, SidecarExtrinsic } from "../network/types";
+import type { PolkadotCoinConfig } from "../config";
+import { polkadotDefaults } from "../config";
 import { PolkadotOperation, PolkadotOperationExtra } from "../types";
 import { listOperations } from "./listOperations";
 
 const config = {} as PolkadotCoinConfig;
+const assetHubConfig: PolkadotCoinConfig = polkadotDefaults.assethub_polkadot;
 const mockGetOperations = jest.fn();
-const mockGetExtrinsic = jest.fn<Promise<Partial<SidecarExtrinsic>>, [number, number]>();
 const mockOperationsLogger = jest.fn();
+const mockOtherNetworkCall = jest.fn();
 const logger = jest.fn();
 jest.mock("../network", () => {
+  const { default: actualNetwork } = jest.requireActual("../network");
+  const recordedNetworkFunctions = Object.fromEntries(
+    Object.keys(actualNetwork).map(name => [
+      name,
+      (...args: unknown[]) => mockOtherNetworkCall(name, ...args),
+    ]),
+  );
   return {
+    ...recordedNetworkFunctions,
     getOperations: (
       logger: Logger,
       _config: PolkadotCoinConfig,
@@ -25,27 +34,7 @@ jest.mock("../network", () => {
       mockOperationsLogger(logger);
       return mockGetOperations(accountId, addr, currency, startAt, limit);
     },
-    getExtrinsic: (_config: PolkadotCoinConfig, blockHeight: number, index: number) =>
-      mockGetExtrinsic(blockHeight, index),
   };
-});
-
-const event = (pallet: string, method: string, data: unknown[]): SidecarEvent => ({
-  method: { pallet, method },
-  data,
-});
-
-const USDC = {
-  parents: "0",
-  interior: { x2: [{ palletInstance: "50" }, { generalIndex: "1337" }] },
-};
-const DOT = { parents: "1", interior: { here: null } };
-
-const assetFeePaid = (asset: unknown, amount: string) => ({
-  events: [
-    event("assets", "Withdrawn", ["1337", "signer", amount]),
-    event("assetTxPayment", "AssetTxFeePaid", ["signer", amount, "0", asset]),
-  ],
 });
 
 const polkadotOperation = (overrides: Partial<PolkadotOperation>): PolkadotOperation => ({
@@ -66,12 +55,6 @@ const polkadotOperation = (overrides: Partial<PolkadotOperation>): PolkadotOpera
 
 describe("listOperations", () => {
   const fakeAddress = "iamamockaddressanddontmatteratall";
-
-  beforeEach(() => {
-    mockGetExtrinsic.mockResolvedValue({
-      events: [event("transactionPayment", "TransactionFeePaid", ["signer", "1", "0"])],
-    });
-  });
 
   afterEach(() => {
     jest.clearAllMocks();
@@ -292,6 +275,37 @@ describe("listOperations", () => {
     expect(result).toEqual([[], 0]);
   });
 
+  it("makes a single indexer request whatever the number of operations", async () => {
+    const operations = Array.from({ length: 50 }, (_, index) =>
+      polkadotOperation({
+        id: String(index),
+        hash: `hash${index}`,
+        value: new BigNumber(42),
+        fee: new BigNumber(42),
+        blockHeight: 1000 + index,
+        extra: { index: 2 } as PolkadotOperationExtra,
+      }),
+    );
+    mockGetOperations.mockResolvedValue(operations);
+
+    const [result] = await listOperations(logger, assetHubConfig, fakeAddress, { startAt: 0 });
+
+    expect(result).toHaveLength(50);
+    expect(mockGetOperations).toHaveBeenCalledTimes(1);
+    expect(mockOtherNetworkCall).not.toHaveBeenCalled();
+  });
+
+  it("keeps the fee the indexer reports, without reading the extrinsic", async () => {
+    mockGetOperations.mockResolvedValue([
+      polkadotOperation({ type: "OUT", value: new BigNumber(42), fee: new BigNumber(42) }),
+    ]);
+
+    const [[operation]] = await listOperations(logger, assetHubConfig, fakeAddress, { startAt: 0 });
+
+    expect(operation.tx.fees).toBe(42n);
+    expect(operation).not.toHaveProperty("details");
+  });
+
   it("should handle operations with missing blockHeight", async () => {
     const limit = 5;
     const startAt = 0;
@@ -402,106 +416,4 @@ describe("listOperations", () => {
       10,
     ]);
   });
-  const assetHubConfig = { feesPayableInOtherAssets: true } as PolkadotCoinConfig;
-  const fromStart = { startAt: 0 };
-
-  describe("when Asset Hub charged the fee in another asset", () => {
-    it("reports no native fee and the fee paid in the other asset", async () => {
-      mockGetOperations.mockResolvedValue([
-        polkadotOperation({
-          type: "OUT",
-          value: new BigNumber("9547608"),
-          fee: new BigNumber("9547608"),
-          blockHeight: 23922051,
-          extra: { index: 2 } as PolkadotOperationExtra,
-        }),
-      ]);
-      mockGetExtrinsic.mockResolvedValue(assetFeePaid(USDC, "614"));
-
-      const [[operation]] = await listOperations(logger, assetHubConfig, fakeAddress, fromStart);
-
-      expect(mockGetExtrinsic).toHaveBeenCalledWith(23922051, 2);
-      expect(operation.value).toBe(0n);
-      expect(operation.tx.fees).toBe(0n);
-      expect(operation.tx.feesPayer).toBe("signer");
-      expect(operation.details).toEqual({ assetFees: { asset: USDC, amount: 614n } });
-    });
-
-    it("reports no native fee for a failed transaction either", async () => {
-      mockGetOperations.mockResolvedValue([
-        polkadotOperation({
-          type: "OUT",
-          value: new BigNumber(42),
-          fee: new BigNumber(42),
-          hasFailed: true,
-        }),
-      ]);
-      mockGetExtrinsic.mockResolvedValue(assetFeePaid(USDC, "3"));
-
-      const [[operation]] = await listOperations(logger, assetHubConfig, fakeAddress, fromStart);
-
-      expect(operation.tx.fees).toBe(0n);
-      expect(operation.tx.failed).toBe(true);
-    });
-
-    it("keeps the native fee when the signer named the native asset", async () => {
-      mockGetOperations.mockResolvedValue([
-        polkadotOperation({ type: "OUT", value: new BigNumber(42), fee: new BigNumber(42) }),
-      ]);
-      mockGetExtrinsic.mockResolvedValue(assetFeePaid(DOT, "42"));
-
-      const [[operation]] = await listOperations(logger, assetHubConfig, fakeAddress, fromStart);
-
-      expect(operation.tx.fees).toBe(42n);
-      expect(operation).not.toHaveProperty("details");
-    });
-  });
-
-  it("keeps the native fee of a transaction that paid it in the native asset", async () => {
-    mockGetOperations.mockResolvedValue([
-      polkadotOperation({ type: "OUT", value: new BigNumber(42), fee: new BigNumber(42) }),
-    ]);
-
-    const [[operation]] = await listOperations(logger, assetHubConfig, fakeAddress, fromStart);
-
-    expect(operation.tx.fees).toBe(42n);
-    expect(operation).not.toHaveProperty("details");
-  });
-
-  it.each([
-    ["an incoming transfer, whose fee the sender paid", { type: "IN" as const }],
-    ["a staking reward, which no account signed", { type: "REWARD_PAYOUT" as const }],
-    ["an operation without fee", { type: "OUT" as const, fee: new BigNumber(0) }],
-    ["an operation without block height", { type: "OUT" as const, blockHeight: undefined }],
-  ])("does not look up the fee of %s", async (_, overrides) => {
-    mockGetOperations.mockResolvedValue([
-      polkadotOperation({ value: new BigNumber(42), fee: new BigNumber(42), ...overrides }),
-    ]);
-
-    await listOperations(logger, assetHubConfig, fakeAddress, fromStart);
-
-    expect(mockGetExtrinsic).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ["the flag is off", { feesPayableInOtherAssets: false }],
-    ["the flag is absent", {}],
-  ])(
-    "does not look up the fee when %s, as the fee can only be paid in the native asset",
-    async (_, networkConfig) => {
-      mockGetOperations.mockResolvedValue([
-        polkadotOperation({ type: "OUT", value: new BigNumber(42), fee: new BigNumber(42) }),
-      ]);
-
-      const [[operation]] = await listOperations(
-        logger,
-        networkConfig as PolkadotCoinConfig,
-        fakeAddress,
-        fromStart,
-      );
-
-      expect(mockGetExtrinsic).not.toHaveBeenCalled();
-      expect(operation.tx.fees).toBe(42n);
-    },
-  );
 });
