@@ -56,6 +56,9 @@ class Xpub {
 
   freshAddressIndex: number;
 
+  /** Per account (0 receive, 1 change), the addresses below this index were fetched by the last sync. */
+  scannedAddressCounts: [number, number] = [0, 0];
+
   // https://github.com/bitcoinjs/bitcoinjs-lib/blob/27a840aac4a12338f1e40c54f3759bbd7a559944/src/bufferutils.js#L24
   // only works with number so we need to be sure to pass correct numbers
   OUTPUT_VALUE_MAX: number = Number.MAX_SAFE_INTEGER;
@@ -184,10 +187,11 @@ class Xpub {
     if (needReorg) {
       this.syncedBlockHeight = -1;
     }
-    await Promise.all([
+    const [receiveGapStart, changeGapStart] = await Promise.all([
       this.syncAccount(logger, 0, needReorg), // for receive addresses
       this.syncAccount(logger, 1, needReorg), // for change addresses
     ]);
+    this.scannedAddressCounts = [receiveGapStart + this.GAP, changeGapStart + this.GAP];
     this.freshAddress = await this.crypto.getAddress(
       this.derivationMode,
       this.xpub,
