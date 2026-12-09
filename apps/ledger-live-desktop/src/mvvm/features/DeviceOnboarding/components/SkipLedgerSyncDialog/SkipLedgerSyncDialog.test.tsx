@@ -12,6 +12,7 @@ function renderDialog(overrides: Partial<SkipLedgerSyncSlotProps> = {}) {
     isOpen: true,
     onClose: jest.fn(),
     onClosePressed: jest.fn(),
+    onGoBackPressed: jest.fn(),
     onActivate: jest.fn(),
     onSkip: jest.fn(),
     ...overrides,
@@ -52,10 +53,11 @@ describe("SkipLedgerSyncDialog", () => {
   });
 
   it("should close without skipping or activating when the user goes back", async () => {
-    const { onSkip, onClose, onActivate, user } = renderDialog();
+    const { onSkip, onClose, onActivate, onGoBackPressed, user } = renderDialog();
 
     await user.click(screen.getByTestId(skipLedgerSyncDialogTestIds.goBack));
 
+    expect(onGoBackPressed).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onSkip).not.toHaveBeenCalled();
     expect(onActivate).not.toHaveBeenCalled();
