@@ -123,6 +123,12 @@ const setupRoute = (
 const setLocation = (state: unknown = null, pathname = "/asset/bitcoin") =>
   useLocation.mockReturnValue({ state, pathname, search: "", hash: "" });
 
+const perpsFlags = (entryPointsEnabled = true) =>
+  withFlagOverrides({
+    entryPointsServices: { enabled: entryPointsEnabled, params: { services: ["perps"] } },
+    ptxPerpsLiveApp: { enabled: true, params: { manifest_id: "perps" } },
+  });
+
 const expectHeader = () => expect(screen.getByTestId(TEST_ID.HEADER)).toBeVisible();
 const expectAssetTicker = (ticker: string) => {
   const header = screen.getByTestId(TEST_ID.HEADER);
@@ -1346,6 +1352,80 @@ describe("AssetDetail integration", () => {
           openId: expect.any(String),
         },
       });
+    });
+  });
+
+  describe("perps CTA", () => {
+    const PERPS_CTA = "asset-detail-perps-cta";
+    const setupHeldBitcoin = () => {
+      mockMarket.withData(MarketMockedResponse.bitcoinDetail);
+      const account = genAccount("asset-detail-perps-account", { currency: btc });
+      const item = buildDistributionItem({ accounts: [account] });
+      setupRoute("bitcoin", { bySlug: { bitcoin: item }, list: [item] });
+    };
+
+    const setupUnheldAsset = (
+      routeId: string,
+      marketResponse: typeof MarketMockedResponse.bitcoinDetail,
+    ) => {
+      mockMarket.withData(marketResponse);
+      setupRoute(routeId, { list: [] });
+    };
+
+    it("shows the banner on a held supported asset", async () => {
+      setupHeldBitcoin();
+
+      renderWithMockedCounterValuesProvider(<AssetDetail />, { initialState: perpsFlags() });
+
+      const cta = await screen.findByTestId(PERPS_CTA);
+      expect(within(cta).getByText("Perpetuals")).toBeVisible();
+      expect(within(cta).getByText("Trade with leverage")).toBeVisible();
+      expect(within(cta).getByText("Go long, go short with up to 40x")).toBeVisible();
+    });
+
+    it("shows the banner on an unheld supported asset", async () => {
+      setupUnheldAsset("bitcoin", MarketMockedResponse.bitcoinDetail);
+
+      renderWithMockedCounterValuesProvider(<AssetDetail />, { initialState: perpsFlags() });
+
+      expect(await screen.findByTestId(PERPS_CTA)).toBeVisible();
+    });
+
+    it("hides the banner on an unsupported asset", async () => {
+      setupUnheldAsset("usd-coin", MarketMockedResponse.usdcDetail);
+
+      renderWithMockedCounterValuesProvider(<AssetDetail />, { initialState: perpsFlags() });
+
+      await waitFor(() => expectHeader());
+      expect(screen.queryByTestId(PERPS_CTA)).not.toBeInTheDocument();
+    });
+
+    it("hides the banner when the entry points services flag is disabled", async () => {
+      setupHeldBitcoin();
+
+      renderWithMockedCounterValuesProvider(<AssetDetail />, { initialState: perpsFlags(false) });
+
+      await waitFor(() => expectHeader());
+      expect(screen.queryByTestId(PERPS_CTA)).not.toBeInTheDocument();
+    });
+
+    it("tracks the click and opens the perps live app", async () => {
+      setupHeldBitcoin();
+
+      const { user } = renderWithMockedCounterValuesProvider(<AssetDetail />, {
+        initialState: perpsFlags(),
+      });
+
+      const cta = await screen.findByTestId(PERPS_CTA);
+      await user.click(within(cta).getByRole("button", { name: /Trade/ }));
+
+      expect(track).toHaveBeenCalledWith("button_clicked", {
+        button: "perps",
+        page: "Asset",
+        asset: "bitcoin",
+      });
+      expect(mockNavigate).toHaveBeenCalledTimes(1);
+      expect(mockNavigate).toHaveBeenCalledWith("/perps");
     });
   });
 
