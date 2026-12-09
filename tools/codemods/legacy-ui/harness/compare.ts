@@ -17,7 +17,7 @@ export function flattenedStyle(node: HostNode): FlatStyle {
 }
 
 function describeTree(nodes: readonly HostNode[]): string {
-  return nodes.map(node => node.type).join(" > ");
+  return nodes.map(node => `${node.path} ${node.type}`).join(", ");
 }
 
 function differencesOf(
@@ -37,7 +37,9 @@ export function compareTrees(
 ): readonly StyleDifference[] {
   const sameShape =
     before.length === after.length &&
-    before.every((node, index) => node.type === after[index].type);
+    before.every(
+      (node, index) => node.type === after[index].type && node.path === after[index].path,
+    );
   if (!sameShape) {
     return [{ kind: "structure", before: describeTree(before), after: describeTree(after) }];
   }

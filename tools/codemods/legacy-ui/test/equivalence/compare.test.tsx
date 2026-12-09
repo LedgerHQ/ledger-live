@@ -21,7 +21,31 @@ describe("compareTrees", () => {
       </Box>,
     );
     expect(compareTrees(before, after)).toEqual([
-      { kind: "structure", before: "View", after: "View > View" },
+      { kind: "structure", before: "0 View", after: "0 View, 0.0 View" },
+    ]);
+  });
+
+  it("reports the same node count with different nesting", () => {
+    const before = renderHostNodes(
+      <Flex>
+        <Flex mt={3} />
+        <Flex />
+      </Flex>,
+    );
+    const after = renderHostNodes(
+      <Box>
+        <Box lx={{ marginTop: "s12" }}>
+          <Box />
+        </Box>
+      </Box>,
+    );
+    expect(before).toHaveLength(after.length);
+    expect(compareTrees(before, after)).toEqual([
+      {
+        kind: "structure",
+        before: "0 View, 0.0 View, 0.1 View",
+        after: "0 View, 0.0 View, 0.0.0 View",
+      },
     ]);
   });
 
