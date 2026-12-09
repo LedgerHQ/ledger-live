@@ -151,6 +151,14 @@ describe("resolveAccountCountervalue", () => {
       resolveAccountCountervalue([valuedAsset("eth", 1), valuedAsset("pol", 5)], calculate),
     ).toBe(2);
   });
+
+  it("is zero for a testnet whose funded assets have no quote", () => {
+    expect(resolveAccountCountervalue([valuedAsset("sepolia", 5)], calculate, true)).toBe(0);
+  });
+
+  it("stays undefined for a mainnet whose funded assets have no quote", () => {
+    expect(resolveAccountCountervalue([valuedAsset("sepolia", 5)], calculate)).toBeUndefined();
+  });
 });
 
 describe("resolveEmptyStateDescription", () => {
