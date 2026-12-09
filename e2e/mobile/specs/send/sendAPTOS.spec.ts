@@ -10,4 +10,5 @@ runSendTest({
   transaction,
   tmsLinks: ["B2CQA-2920"],
   tags: ["@NanoSP", "@NanoX", "@Stax", "@Flex", "@NanoGen5", "@aptos", "@family-aptos"],
+  skipLNS: true,
 });
