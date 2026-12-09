@@ -13,7 +13,8 @@ const COPY = {
       "deviceOnboarding.setup.checks.title": "Ledger Genuine Check",
       "deviceOnboarding.setup.checks.description": "Verifying your device…",
       "deviceOnboarding.setup.checks.successDescription": "Ledger OS checked and up to date",
-      "deviceOnboarding.setup.checks.notUpToDateDescription": "Ledger OS checked but not up to date",
+      "deviceOnboarding.setup.checks.notUpToDateDescription":
+        "Ledger OS checked but not up to date",
       "deviceOnboarding.setup.genuine.title": "Ledger Genuine Check",
       "deviceOnboarding.setup.genuine.description": "Verifying your device…",
       "deviceOnboarding.setup.genuine.successDescription": "Ledger OS checked.",
