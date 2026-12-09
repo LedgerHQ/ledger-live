@@ -12597,7 +12597,11 @@
       "preparing": "Preparing the transaction…",
       "sending": "Sending the transaction…",
       "refused": "You rejected the transaction on your device",
-      "broadcastFailed": "The transaction failed on the network"
+      "broadcastFailed": "The transaction failed on the network",
+      "unconfirmed": {
+        "title": "Transaction not confirmed",
+        "description": "Your Ledger signed this transaction, but the network did not confirm it was sent. It may still go through, so it can no longer be rejected. Check the agent's history before asking the agent to try again."
+      }
     }
   },
   "payTab": {

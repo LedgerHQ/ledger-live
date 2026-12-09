@@ -38,6 +38,7 @@ function renderDrawer(onOpened: () => void) {
       intentId={intent.id}
       target={TARGET}
       isOpen
+      onOpenExplorer={undefined}
       onOpened={onOpened}
       onFinish={jest.fn()}
       onInitializationFailed={jest.fn()}

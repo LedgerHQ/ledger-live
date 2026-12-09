@@ -1,7 +1,10 @@
 import { Linking } from "react-native";
 import { useGetAgentIntentQuery, useRejectAgentIntentMutation } from "@domain/api-agent-intent";
 import type { AgentIntentRecord } from "@domain/entity-agent-intent";
-import type { AgentIntentSignIntentResult } from "@features/platform-intent-agent-intent-sign";
+import type {
+  AgentIntentBroadcastOutcome,
+  AgentIntentSignIntentResult,
+} from "@features/platform-intent-agent-intent-sign";
 import { DeviceFlowFailureType, type DeviceFlowFailure } from "@ledgerhq/live-dmk-shared";
 import { track, trackPage } from "@shared/analytics";
 import { UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
@@ -100,34 +103,36 @@ describe("useAgentIntentRequestScreenViewModel", () => {
     expect(result.current.signDrawer).toBeNull();
   });
 
-  it("should close the drawer, then go back once the signature is submitted", () => {
+  it.each<AgentIntentBroadcastOutcome>(["success", "pending", "failed"])(
+    "should keep the drawer on a %s broadcast, then go back once closed",
+    outcome => {
+      const { result } = renderViewModel(sendEth);
+      act(() => result.current.request.onReview());
+
+      act(() => result.current.onSignFinish({ ...SUBMITTED, outcome }));
+
+      expect(result.current.signDrawer?.isOpen).toBe(true);
+      expect(mockNavigation.goBack).not.toHaveBeenCalled();
+
+      act(() => result.current.onSignCancel(null));
+      act(() => result.current.onSignDismissed());
+
+      expect(result.current.signDrawer).toBeNull();
+      expect(mockNavigation.goBack).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("should open the submitted transaction in the explorer", () => {
+    const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
     const { result } = renderViewModel(sendEth);
     act(() => result.current.request.onReview());
+
+    expect(result.current.onSignOpenExplorer).toBeUndefined();
 
     act(() => result.current.onSignFinish(SUBMITTED));
+    act(() => result.current.onSignOpenExplorer?.());
 
-    expect(result.current.signDrawer?.isOpen).toBe(false);
-    expect(mockNavigation.goBack).not.toHaveBeenCalled();
-
-    act(() => result.current.onSignDismissed());
-
-    expect(result.current.signDrawer).toBeNull();
-    expect(mockNavigation.goBack).toHaveBeenCalledTimes(1);
-  });
-
-  it("should keep the drawer on a failed broadcast, then go back once closed", () => {
-    const { result } = renderViewModel(sendEth);
-    act(() => result.current.request.onReview());
-
-    act(() => result.current.onSignFinish({ ...SUBMITTED, outcome: "failed" }));
-
-    expect(result.current.signDrawer?.isOpen).toBe(true);
-
-    act(() => result.current.onSignCancel(null));
-    act(() => result.current.onSignDismissed());
-
-    expect(result.current.signDrawer).toBeNull();
-    expect(mockNavigation.goBack).toHaveBeenCalledTimes(1);
+    expect(openURL).toHaveBeenCalledWith("https://etherscan.io/tx/0xabc");
   });
 
   it("should drop the drawer when its device initialization fails, so Review can start again", () => {
