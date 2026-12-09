@@ -3,6 +3,7 @@ import { UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
 import type { SignedOperation } from "@ledgerhq/types-live";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { createIntent } from "@features/platform-device-intent";
+import { emitTransactionEvent } from "@ledgerhq/transaction-observability";
 import { buildDeviceInitializationInput } from "LLM/components/DeviceIntentExecutor";
 import { useRawTransactionSignatureDrawerViewModel } from "./useRawTransactionSignatureDrawerViewModel";
 import type { WalletApiDeviceIntentSignRawRequest } from "./types";
@@ -19,12 +20,18 @@ jest.mock("LLM/components/DeviceIntentExecutor", () => ({
   buildDeviceInitializationInput: jest.fn(() => Promise.resolve({ appName: "Hashi" })),
 }));
 
+jest.mock("@ledgerhq/transaction-observability", () => ({
+  ...jest.requireActual("@ledgerhq/transaction-observability"),
+  emitTransactionEvent: jest.fn(),
+}));
+
 jest.mock("./intentDefinition", () => ({
   signRawTransactionIntentPlatformDefinition: { label: "Sign raw transaction" },
 }));
 
 const mockedBuildInput = jest.mocked(buildDeviceInitializationInput);
 const mockedCreateIntent = jest.mocked(createIntent);
+const mockedEmit = jest.mocked(emitTransactionEvent);
 
 /** Reports a result the way the executor forwards the job's onResult to the intent listener. */
 function reportResult(signed: SignedOperation) {
@@ -61,6 +68,18 @@ function setup(apps: { appName?: string; dependencies?: string[] } = { appName: 
 
   const utils = renderHook(() => useRawTransactionSignatureDrawerViewModel({ request, onClose }));
   return { ...utils, onSuccess, onError, onClose };
+}
+
+/** Opens a signing attempt, as the job's first states do. */
+async function startAttempt(promptShown: boolean) {
+  const utils = setup();
+  await waitFor(() => expect(utils.result.current.deviceInitializationInput).not.toBeNull());
+  const onJobState = utils.result.current.onIntentJobStateChanged as (state: unknown) => void;
+  act(() => {
+    onJobState({ type: "pending", deviceModelId: "nanoX" });
+    if (promptShown) onJobState({ type: "device-signature-requested", deviceModelId: "nanoX" });
+  });
+  return { ...utils, onJobState };
 }
 
 describe("useRawTransactionSignatureDrawerViewModel", () => {
@@ -240,5 +259,87 @@ describe("useRawTransactionSignatureDrawerViewModel", () => {
     expect(onSuccess).toHaveBeenCalledTimes(1);
     expect(onError).not.toHaveBeenCalled();
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  describe("sign-attempt drop-off", () => {
+    it("reports a drawer closed after the device prompt as abandoned, once", async () => {
+      const { result, unmount } = await startAttempt(true);
+
+      act(() => {
+        result.current.onUserCancel();
+      });
+      unmount();
+
+      expect(mockedEmit).toHaveBeenCalledTimes(1);
+      expect(mockedEmit.mock.calls[0][0]).toMatchObject({
+        abandoned: true,
+        operationalOnly: false,
+        manifestId: "ledger-wallet-connect",
+        pathway: "wallet-api/transaction.signAndBroadcast",
+      });
+    });
+
+    it("reports a drawer closed before the device prompt as an operational abandon", async () => {
+      const { result, unmount } = await startAttempt(false);
+
+      act(() => {
+        result.current.onUserCancel();
+      });
+      unmount();
+
+      expect(mockedEmit).toHaveBeenCalledTimes(1);
+      expect(mockedEmit.mock.calls[0][0]).toMatchObject({ abandoned: true, operationalOnly: true });
+    });
+
+    it("reports a device lost before any bridge error as an interrupted sign failure, once", async () => {
+      const { result, unmount } = await startAttempt(true);
+
+      act(() => {
+        result.current.onExecutorStateChanged({
+          type: "deviceDisconnected",
+        } as Parameters<typeof result.current.onExecutorStateChanged>[0]);
+      });
+      unmount();
+
+      expect(mockedEmit).toHaveBeenCalledTimes(1);
+      expect(mockedEmit.mock.calls[0][0]).toMatchObject({
+        stage: "sign",
+        operationalOnly: true,
+        error: expect.objectContaining({ name: "DisconnectedDeviceDuringOperation" }),
+      });
+    });
+
+    it.each([
+      [
+        "a signature",
+        (onJobState: (state: unknown) => void) => onJobState({ type: "signed", signedOperation }),
+      ],
+      [
+        "a refusal",
+        (onJobState: (state: unknown) => void) =>
+          onJobState({ type: "cancelled", retry: jest.fn() }),
+      ],
+    ])("reports nothing on close after %s", async (_, settle) => {
+      const { onJobState, unmount } = await startAttempt(true);
+
+      act(() => settle(onJobState));
+      unmount();
+
+      expect(mockedEmit).not.toHaveBeenCalled();
+    });
+
+    it("reports nothing on close after a bridge error, which the bridge reports itself", async () => {
+      const { result, unmount } = await startAttempt(true);
+
+      act(() => {
+        result.current.onIntentJobError(new Error("Invalid PSBT"));
+      });
+      act(() => {
+        result.current.onUserCancel();
+      });
+      unmount();
+
+      expect(mockedEmit).not.toHaveBeenCalled();
+    });
   });
 });

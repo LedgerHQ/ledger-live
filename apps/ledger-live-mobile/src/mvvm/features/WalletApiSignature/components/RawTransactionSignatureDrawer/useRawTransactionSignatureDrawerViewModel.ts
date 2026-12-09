@@ -4,6 +4,10 @@ import type { SignedOperation } from "@ledgerhq/types-live";
 import { createIntent, type ExecutorState } from "@features/platform-device-intent";
 import { getMainAccount } from "@ledgerhq/live-common/account/index";
 import { FlowName } from "@ledgerhq/live-common/device-action/utils";
+import { interruptionErrorOf } from "@ledgerhq/live-common/hw/actions/interruptionError";
+import { useSignAttemptObservability } from "@ledgerhq/live-common/hw/actions/signAttemptObservability";
+import type { SignRawTransactionIntentJobState } from "@ledgerhq/live-common/intents/signRawTransactionIntent";
+import { buildSignCommonEvent, TransactionPathway } from "@ledgerhq/transaction-observability";
 import {
   buildDeviceInitializationInput,
   type InitializationInput,
@@ -114,10 +118,43 @@ export function useRawTransactionSignatureDrawerViewModel({ request, onClose }: 
     };
   }, [request, account, parentAccount, appName, dependencies, onError, onClose]);
 
+  // The sign-attempt drop-off the legacy SignRawTransaction stack reports: closing the drawer
+  // or losing the device is no bridge error, so the bridge cannot see it.
+  const { beginAttempt, failInterruptedAttempt, noteSettled, notePromptShown, resetAttempt } =
+    useSignAttemptObservability(
+      useCallback(
+        () =>
+          buildSignCommonEvent({
+            account,
+            mainAccount: getMainAccount(account, parentAccount ?? undefined),
+            pathway: TransactionPathway.WalletApiSignAndBroadcast,
+            manifestId: request.manifestId,
+          }),
+        [account, parentAccount, request.manifestId],
+      ),
+    );
+
   // A new job state means a new signing attempt: the failure it replaces is no longer current.
-  const onIntentJobStateChanged = useCallback(() => {
-    lastJobErrorRef.current = null;
-  }, []);
+  const onIntentJobStateChanged = useCallback(
+    (jobState: SignRawTransactionIntentJobState) => {
+      lastJobErrorRef.current = null;
+      switch (jobState.type) {
+        case "pending":
+          beginAttempt();
+          return;
+        case "device-signature-requested":
+          notePromptShown();
+          return;
+        case "signed":
+        case "cancelled":
+          noteSettled();
+          return;
+        default:
+          return;
+      }
+    },
+    [beginAttempt, notePromptShown, noteSettled],
+  );
 
   // Settling advances the request queue, which unmounts the executor: the job must have ended.
   const onIntentJobComplete = useCallback(() => {
@@ -130,17 +167,30 @@ export function useRawTransactionSignatureDrawerViewModel({ request, onClose }: 
 
   // A signing failure keeps the executor's error screen open (Retry / Close).
   // A refusal is a `cancelled` job state, not a job error.
-  const onIntentJobError = useCallback((error: unknown) => {
-    lastJobErrorRef.current = normalizeError(error);
-  }, []);
+  // A failure of the bridge call is reported by the bridge itself, not as a drop-off.
+  const onIntentJobError = useCallback(
+    (error: unknown) => {
+      noteSettled();
+      lastJobErrorRef.current = normalizeError(error);
+    },
+    [noteSettled],
+  );
 
   // A retry that reconnects the device emits no job state before it is closed: the failure
   // it replaces must not be returned for a close made during the reconnection.
-  const onExecutorStateChanged = useCallback((executorState: ExecutorState) => {
-    if (RETRY_STARTED_STATE_TYPES.has(executorState.type)) {
-      lastJobErrorRef.current = null;
-    }
-  }, []);
+  const onExecutorStateChanged = useCallback(
+    (executorState: ExecutorState) => {
+      if (RETRY_STARTED_STATE_TYPES.has(executorState.type)) {
+        lastJobErrorRef.current = null;
+      }
+      if (executorState.type === "deviceDisconnected") {
+        failInterruptedAttempt(interruptionErrorOf(null, undefined));
+        // A retry on the disconnected screen opens a new attempt, never reported as a dismissal.
+        resetAttempt();
+      }
+    },
+    [failInterruptedAttempt, resetAttempt],
+  );
 
   // transaction.signRaw has no cancel channel: a dismiss without a failure is reported as
   // UserRefusedOnDevice, the conventional "user backed out" signal.
