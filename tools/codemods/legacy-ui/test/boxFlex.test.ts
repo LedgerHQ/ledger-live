@@ -51,6 +51,13 @@ const TOKEN_KEYS = new Set([
 
 const TOKEN_VALUE = /^-?(s\d+|none|xs|sm)$/;
 
+const NUMERIC_KEYS = new Set(["flex", "zIndex", "opacity"]);
+
+function isNumericLiteral(node: ts.Expression): boolean {
+  if (ts.isPrefixUnaryExpression(node)) return ts.isNumericLiteral(node.operand);
+  return ts.isNumericLiteral(node);
+}
+
 function lxObjects(code: string): ts.ObjectLiteralExpression[] {
   const sourceFile = ts.createSourceFile(
     "expected.tsx",
@@ -97,6 +104,32 @@ describe("lx values", () => {
         expect((property.initializer as ts.StringLiteral).text).toMatch(TOKEN_VALUE);
       }
     }
+  });
+
+  it.each(outputs)(
+    "$label: flex, zIndex and opacity hold a numeric literal, never a string",
+    ({ code }) => {
+      for (const object of lxObjects(code)) {
+        for (const property of object.properties) {
+          if (!ts.isPropertyAssignment(property) || !ts.isIdentifier(property.name)) continue;
+          if (!NUMERIC_KEYS.has(property.name.text)) continue;
+          expect(isNumericLiteral(property.initializer)).toBe(true);
+        }
+      }
+    },
+  );
+
+  it("sees a numeric key in an lx object", () => {
+    const keys = outputs.flatMap(({ code }) =>
+      lxObjects(code).flatMap(object =>
+        object.properties.flatMap(property =>
+          ts.isPropertyAssignment(property) && ts.isIdentifier(property.name)
+            ? [property.name.text]
+            : [],
+        ),
+      ),
+    );
+    for (const key of NUMERIC_KEYS) expect(keys).toContain(key);
   });
 });
 
