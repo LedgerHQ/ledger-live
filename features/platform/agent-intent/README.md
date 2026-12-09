@@ -20,8 +20,12 @@ with the member credentials, none needs the device) and an `IdentityStorePort`:
    ejection).
 2. The device step: `getOrCreateTrustchain` as a Device Intent on the app's device session, with
    the SDK `createApp18Sdk` builds: application 18, member added with KEY_READER | KEY_CREATOR.
+   Pass `onInitialResponse: app18SeedGuard(deviceStep)`: with a known Ledger Sync root, another
+   seed is refused before the device creates a trustchain or adds the member, and the pending
+   credentials stay for a retry with the right device.
 3. `completeApp18Identity` with that `App18DeviceStep` and the device step's result. It clears the
-   credentials when the device joined another seed's trustchain, so the next resolve starts over.
+   credentials when the device joined another seed's trustchain anyway, so the next resolve starts
+   over.
 
 What to know when wiring it:
 - A resolve during the device step returns the same pending credentials and starts a second
@@ -34,5 +38,9 @@ What to know when wiring it:
   so a retry gets the same permissions. It means the device step did not use `createApp18Sdk`.
 
 `createIdentityStore(host, environment)` is the `IdentityStorePort` of one environment over the
-entity's slice. The store holds the member private key and the application encryption key: keep
-them encrypted at rest where the app can, out of dumps and out of Ledger Sync.
+entity's slice. Writing the slice to disk is the app's job: the pending credentials must be on disk
+before the device step adds them. `clear` takes the record the caller read and refuses with
+`App18IdentityStaleError` when another one replaced it, and `saveComplete` refuses the same way
+unless the store still holds those credentials. The store holds the member private key and
+the application encryption key: keep them encrypted at rest where the app can, out of dumps and out
+of Ledger Sync.

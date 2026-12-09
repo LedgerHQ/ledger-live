@@ -3,6 +3,7 @@ import {
   mockApp18Trustchain,
 } from "@domain/entity-agent-intent-identity/schema.mock";
 import {
+  App18IdentityStaleError,
   IdentityStoreConflictError,
   IdentityStoreCorruptError,
   IdentityStoreInvalidRecordError,
@@ -42,7 +43,7 @@ describe("createIdentityStore", () => {
       ["load", (store: Store) => store.load()],
       ["savePending", (store: Store) => store.savePending(credentials)],
       ["saveComplete", (store: Store) => store.saveComplete(identity)],
-      ["clear", (store: Store) => store.clear()],
+      ["clear", (store: Store) => store.clear(credentials)],
     ])("should reject %s as locked", async (_name, call) => {
       const { production } = setup(undefined, false);
 
@@ -146,7 +147,9 @@ describe("createIdentityStore", () => {
     });
 
     it("should save only the credentials and the trustchain", async () => {
-      const { production, persisted } = setup();
+      const { production, persisted } = setup({
+        production: { memberCredentials: identity.memberCredentials, trustchain: null },
+      });
 
       const withExtraField = { ...identity, extra: "x" };
       await production.saveComplete(withExtraField);
@@ -157,7 +160,7 @@ describe("createIdentityStore", () => {
     it("should forget the record on clear", async () => {
       const { production } = setup({ production: pendingRecord });
 
-      await production.clear();
+      await production.clear(credentials);
 
       await expect(production.load()).resolves.toBeUndefined();
     });
@@ -165,7 +168,7 @@ describe("createIdentityStore", () => {
     it("should let a corrupt record be cleared and saved again", async () => {
       const { production } = setup({ production: "x" });
 
-      await production.clear();
+      await production.clear("corrupt");
       await production.savePending(credentials);
 
       await expect(production.load()).resolves.toMatchObject({ status: "pending" });
@@ -175,10 +178,62 @@ describe("createIdentityStore", () => {
       const { production, staging, persisted } = setup();
 
       await production.savePending(credentials);
+      await staging.savePending(identity.memberCredentials);
       await staging.saveComplete(identity);
-      await staging.clear();
+      await staging.clear(identity.memberCredentials);
 
       expect(persisted()).toEqual({ production: pendingRecord });
+    });
+  });
+
+  describe("saveComplete of credentials no longer stored", () => {
+    const other = buildCredentials({ pubkey: OTHER_PUBKEY });
+
+    it.each([
+      ["cleared", {}],
+      ["replaced", { production: { memberCredentials: other, trustchain: null } }],
+      ["unreadable", { production: "x" }],
+    ])("should not write over a record %s since it was read", async (_label, stored) => {
+      const { production, persisted } = setup(stored);
+
+      await expect(production.saveComplete(identity)).rejects.toBeInstanceOf(
+        App18IdentityStaleError,
+      );
+
+      expect(persisted()).toEqual(stored);
+    });
+  });
+
+  describe("clear of a record replaced since it was read", () => {
+    const other = buildCredentials({ pubkey: OTHER_PUBKEY });
+
+    it.each([
+      ["pending credentials", { production: { memberCredentials: other, trustchain: null } }],
+      ["a complete identity", { production: { ...completeRecord, memberCredentials: other } }],
+      ["an unreadable record", { production: "x" }],
+      ["nothing", {}],
+    ])("should keep %s that replaced the credentials it read", async (_label, stored) => {
+      const { production, persisted } = setup(stored);
+
+      await expect(production.clear(credentials)).rejects.toBeInstanceOf(App18IdentityStaleError);
+
+      expect(persisted()).toEqual(stored);
+    });
+
+    it("should keep a readable record that replaced the unreadable one it read", async () => {
+      const { production, persisted } = setup({ production: pendingRecord });
+
+      await expect(production.clear("corrupt")).rejects.toBeInstanceOf(App18IdentityStaleError);
+
+      expect(persisted()).toEqual({ production: pendingRecord });
+    });
+
+    it("should clear the same member's record whatever the case of its key", async () => {
+      const { production } = setup({ production: pendingRecord });
+
+      await production.clear({ ...credentials, pubkey: credentials.pubkey.toUpperCase() });
+
+      await expect(production.load()).resolves.toBeUndefined();
     });
   });
 });

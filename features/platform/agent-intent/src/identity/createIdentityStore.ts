@@ -12,11 +12,13 @@ import {
 } from "@domain/entity-agent-intent-identity";
 import type { UnknownAction } from "@reduxjs/toolkit";
 import {
+  App18IdentityStaleError,
   IdentityStoreConflictError,
   IdentityStoreCorruptError,
   IdentityStoreInvalidRecordError,
   IdentityStoreLockedError,
 } from "../errors";
+import { sameId } from "../internals/storedIdentity";
 import type { IdentityStorePort, RecoveredApp18Identity } from "../ports/identityStore";
 
 export type IdentityStoreHost = {
@@ -77,14 +79,26 @@ export function createIdentityStore(
 
     saveComplete: ({ memberCredentials, trustchain }) =>
       rejectOnThrow(() => {
-        hydratedState();
+        const stored = selectAgentIntentIdentityRecord(hydratedState(), environment);
+        if (
+          stored === undefined ||
+          !sameId(stored.memberCredentials.pubkey, memberCredentials.pubkey)
+        ) {
+          throw new App18IdentityStaleError();
+        }
         const record = readableRecord({ memberCredentials, trustchain });
         host.dispatch(setAgentIntentIdentityRecord({ environment, record }));
       }),
 
-    clear: () =>
+    clear: expected =>
       rejectOnThrow(() => {
-        hydratedState();
+        const state = hydratedState();
+        const record = selectAgentIntentIdentityRecord(state, environment);
+        const holdsExpected =
+          expected === "corrupt"
+            ? selectIsAgentIntentIdentityCorrupt(state, environment)
+            : record !== undefined && sameId(record.memberCredentials.pubkey, expected.pubkey);
+        if (!holdsExpected) throw new App18IdentityStaleError();
         host.dispatch(clearAgentIntentIdentityRecord(environment));
       }),
   };

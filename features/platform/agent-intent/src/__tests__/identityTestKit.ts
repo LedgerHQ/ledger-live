@@ -41,7 +41,7 @@ export function createDependencies() {
     load: jest.fn<Promise<RecoveredApp18Identity | undefined>, []>().mockResolvedValue(undefined),
     savePending: jest.fn<Promise<void>, [MemberCredentials]>().mockResolvedValue(undefined),
     saveComplete: jest.fn<Promise<void>, [App18Identity]>().mockResolvedValue(undefined),
-    clear: jest.fn<Promise<void>, []>().mockResolvedValue(undefined),
+    clear: jest.fn<Promise<void>, [MemberCredentials | "corrupt"]>().mockResolvedValue(undefined),
   };
   const trustchain = {
     initMemberCredentials: jest

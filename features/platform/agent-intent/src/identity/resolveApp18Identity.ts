@@ -48,7 +48,7 @@ export async function resolveApp18Identity(
     ledgerSyncRootId !== undefined &&
     !sameId(recovered.identity.trustchain.rootId, ledgerSyncRootId)
   ) {
-    await store.clear();
+    await store.clear(recovered.identity.memberCredentials);
     recovered = undefined;
     discarded = "other-seed";
   }
@@ -57,8 +57,7 @@ export async function resolveApp18Identity(
     const ready = await restoreStoredIdentity(dependencies, recovered.identity);
     if (ready) return { type: "ready", identity: ready };
     // Like Ledger Sync after an ejection: a removed member comes back only with new credentials.
-    await assertStoredFor(store, recovered.identity.memberCredentials);
-    await store.clear();
+    await store.clear(recovered.identity.memberCredentials);
     discarded = "removed";
   }
   if (recovered?.status === "pending") {
@@ -93,7 +92,7 @@ async function loadRecoveredIdentity(
 
 async function clearCorruptRecord(store: IdentityStorePort, corruption: unknown): Promise<void> {
   try {
-    await store.clear();
+    await store.clear("corrupt");
   } catch (error) {
     throw new App18IdentityCleanupError(corruption, error);
   }
@@ -115,9 +114,10 @@ async function restoreStoredIdentity(
   }
   assertMemberPermissions(member);
 
+  // The SDK returns only the fields it knows: keep the ones the stored record holds besides.
   const refreshed: App18Identity = {
     memberCredentials: identity.memberCredentials,
-    trustchain: restored,
+    trustchain: { ...identity.trustchain, ...restored },
   };
   await assertStoredFor(store, identity.memberCredentials);
   if (!isSameTrustchain(identity.trustchain, restored)) await store.saveComplete(refreshed);

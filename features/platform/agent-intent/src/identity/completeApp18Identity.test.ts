@@ -181,6 +181,7 @@ describe("completeApp18Identity", () => {
       ).rejects.toBeInstanceOf(App18IdentitySeedMismatchError);
 
       expect(harness.store.clear).toHaveBeenCalledTimes(1);
+      expect(harness.store.clear).toHaveBeenCalledWith(memberCredentials);
       expect(harness.store.saveComplete).not.toHaveBeenCalled();
       expect(harness.trustchain.restoreTrustchain).not.toHaveBeenCalled();
     });

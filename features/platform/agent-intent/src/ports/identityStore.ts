@@ -10,6 +10,11 @@ export interface IdentityStorePort {
   load(): Promise<RecoveredApp18Identity | undefined>;
   /** Rejects with `IdentityStoreConflictError` when a record is stored: clear it first. */
   savePending(memberCredentials: MemberCredentials): Promise<void>;
+  /** Rejects with `App18IdentityStaleError` unless the store still holds these credentials. */
   saveComplete(identity: App18Identity): Promise<void>;
-  clear(): Promise<void>;
+  /**
+   * Clears only the record the caller read: these credentials, or the unreadable record
+   * (`"corrupt"`). Rejects with `App18IdentityStaleError` when another record replaced it.
+   */
+  clear(expected: MemberCredentials | "corrupt"): Promise<void>;
 }

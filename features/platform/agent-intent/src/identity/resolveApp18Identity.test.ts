@@ -85,6 +85,7 @@ describe("resolveApp18Identity", () => {
       const resolved = await resolveApp18Identity(harness.dependencies);
 
       expect(harness.store.clear).toHaveBeenCalledTimes(1);
+      expect(harness.store.clear).toHaveBeenCalledWith("corrupt");
       expect(resolved).toEqual({
         type: "device-step",
         memberCredentials: generated,
@@ -169,6 +170,24 @@ describe("resolveApp18Identity", () => {
       expect(harness.store.saveComplete).toHaveBeenCalledWith(refreshed);
     });
 
+    it("should keep the stored trustchain's other fields when the restored path changed", async () => {
+      const harness = createDependencies();
+      const stored = mockApp18Identity();
+      const withExtraField = { ...stored.trustchain, futureField: "kept" };
+      withStored(harness, { ...stored, trustchain: withExtraField });
+      const restored = mockApp18Trustchain({ applicationPath: "m/0'/18'/1'" });
+      harness.trustchain.restoreTrustchain.mockResolvedValue(restored);
+
+      const resolved = await resolveApp18Identity(harness.dependencies);
+
+      const refreshed = {
+        memberCredentials: stored.memberCredentials,
+        trustchain: { ...restored, futureField: "kept" },
+      };
+      expect(resolved).toEqual({ type: "ready", identity: refreshed });
+      expect(harness.store.saveComplete).toHaveBeenCalledWith(refreshed);
+    });
+
     it.each([
       ["a changed", mockApp18Trustchain({ applicationPath: "m/0'/18'/1'" })],
       ["an unchanged", mockApp18Trustchain()],
@@ -238,16 +257,15 @@ describe("resolveApp18Identity", () => {
 
     it("should clear the identity of another seed, generate credentials and say so", async () => {
       const harness = createDependencies();
-      harness.store.load.mockResolvedValueOnce({
-        status: "unverified",
-        identity: mockApp18Identity(),
-      });
+      const stored = mockApp18Identity();
+      harness.store.load.mockResolvedValueOnce({ status: "unverified", identity: stored });
 
       const resolved = await resolveApp18Identity(harness.dependencies, {
         ledgerSyncRootId: "root-2",
       });
 
       expect(harness.store.clear).toHaveBeenCalledTimes(1);
+      expect(harness.store.clear).toHaveBeenCalledWith(stored.memberCredentials);
       expect(harness.trustchain.restoreTrustchain).not.toHaveBeenCalled();
       expect(resolved).toEqual({
         type: "device-step",
@@ -274,7 +292,7 @@ describe("resolveApp18Identity", () => {
       "should clear a removed member and ask for the device step with new credentials when restoring fails with %p",
       async failure => {
         const harness = createDependencies();
-        withStored(harness);
+        const stored = withStored(harness);
         harness.trustchain.restoreTrustchain.mockRejectedValue(failure);
 
         const resolved = await resolveApp18Identity(harness.dependencies);
@@ -285,6 +303,7 @@ describe("resolveApp18Identity", () => {
           discarded: "removed",
         });
         expect(harness.store.clear).toHaveBeenCalledTimes(1);
+        expect(harness.store.clear).toHaveBeenCalledWith(stored.memberCredentials);
         expect(harness.store.savePending).toHaveBeenCalledTimes(1);
         expect(harness.store.savePending).toHaveBeenCalledWith(generated);
       },
@@ -306,20 +325,18 @@ describe("resolveApp18Identity", () => {
       expect(harness.store.savePending).toHaveBeenCalledWith(generated);
     });
 
-    it("should not clear a removed member's record that changed while restoring", async () => {
+    it("should not go on when the removed member's record changed while restoring", async () => {
       const harness = createDependencies();
-      harness.store.load.mockResolvedValueOnce({
-        status: "unverified",
-        identity: mockApp18Identity(),
-      });
-      harness.store.load.mockResolvedValueOnce(undefined);
+      withStored(harness);
       harness.trustchain.restoreTrustchain.mockRejectedValue(namedError("TrustchainEjected"));
+      harness.store.clear.mockRejectedValue(new App18IdentityStaleError());
 
       await expect(resolveApp18Identity(harness.dependencies)).rejects.toBeInstanceOf(
         App18IdentityStaleError,
       );
 
-      expectStoreUntouched(harness);
+      expect(harness.store.savePending).not.toHaveBeenCalled();
+      expect(harness.trustchain.initMemberCredentials).not.toHaveBeenCalled();
     });
 
     describe("a restore that fails otherwise", () => {

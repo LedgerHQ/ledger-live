@@ -18,7 +18,7 @@ export async function completeApp18Identity(
   await assertStoredFor(store, memberCredentials);
 
   if (ledgerSyncRootId !== undefined && !sameId(result.trustchain.rootId, ledgerSyncRootId)) {
-    await store.clear();
+    await store.clear(memberCredentials);
     throw new App18IdentitySeedMismatchError();
   }
 

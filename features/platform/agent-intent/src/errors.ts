@@ -88,6 +88,6 @@ export class App18IdentityStaleError extends AgentIntentError {
 export class App18IdentitySeedMismatchError extends AgentIntentError {
   override name = "App18IdentitySeedMismatchError" as const;
   constructor() {
-    super("The device joined another trustchain than the Ledger Sync one");
+    super("The device trustchain is not the Ledger Sync trustchain of this wallet");
   }
 }
