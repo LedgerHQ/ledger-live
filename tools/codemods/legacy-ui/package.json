@@ -12,12 +12,22 @@
       "test": {
         "inputs": [
           "default",
+          "^default",
+          "tsConfig",
           "{workspaceRoot}/libs/ui/packages/native/src/styles/theme.ts",
           {
             "externalDependencies": [
               "typescript",
               "@ledgerhq/lumen-design-core",
-              "@ledgerhq/lumen-ui-rnative"
+              "@ledgerhq/lumen-ui-rnative",
+              "react-native",
+              "react-native-reanimated",
+              "react-native-svg",
+              "styled-components",
+              "styled-system",
+              "react-test-renderer",
+              "@react-native/jest-preset",
+              "@react-native/babel-preset"
             ]
           }
         ]
@@ -26,25 +36,48 @@
   },
   "scripts": {
     "codemod": "node src/cli.ts",
-    "test": "jest",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.lumen.json",
-    "lint": "oxlint src test/*.test.ts",
-    "format": "oxfmt src test jest.config.ts",
-    "format:check": "oxfmt src test jest.config.ts --check"
+    "test": "jest && jest -c jest.equivalence.config.ts",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.lumen.json && tsc --noEmit -p tsconfig.equivalence.json",
+    "lint": "oxlint src test/*.test.ts harness test/equivalence __mocks__ jest.equivalence.config.ts babel.config.cjs",
+    "format": "oxfmt src test jest.config.ts harness __mocks__ jest.equivalence.config.ts babel.config.cjs",
+    "format:check": "oxfmt src test jest.config.ts harness __mocks__ jest.equivalence.config.ts babel.config.cjs --check"
   },
   "dependencies": {
     "typescript": "catalog:"
   },
   "devDependencies": {
+    "@babel/core": "7.28.5",
+    "@babel/plugin-transform-export-namespace-from": "7.27.1",
+    "@babel/preset-react": "7.28.5",
+    "@gorhom/bottom-sheet": "catalog:",
     "@jest/globals": "catalog:",
     "@ledgerhq/lumen-design-core": "catalog:",
     "@ledgerhq/lumen-ui-rnative": "catalog:",
+    "@ledgerhq/native-ui": "workspace:^",
+    "@react-native/babel-preset": "catalog:",
+    "@react-native/jest-preset": "catalog:",
+    "@sbaiahmed1/react-native-blur": "4.5.5",
     "@swc/core": "catalog:",
     "@swc/jest": "catalog:",
     "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-test-renderer": "19.0.0",
     "@typescript/native": "catalog:",
+    "babel-jest": "catalog:",
+    "expo": "catalog:",
+    "expo-clipboard": "catalog:",
+    "expo-haptics": "catalog:",
     "jest": "catalog:",
     "oxfmt": "catalog:",
-    "oxlint": "catalog:"
+    "oxlint": "catalog:",
+    "react": "catalog:",
+    "react-native": "catalog:",
+    "react-native-gesture-handler": "catalog:",
+    "react-native-reanimated": "catalog:",
+    "react-native-safe-area-context": "catalog:",
+    "react-native-svg": "catalog:",
+    "react-native-worklets": "catalog:",
+    "react-test-renderer": "catalog:",
+    "styled-components": "catalog:"
   }
 }
