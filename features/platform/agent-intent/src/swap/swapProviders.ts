@@ -1,13 +1,15 @@
 import { SwapBlockedError } from "./errors";
-import type { SwapQuote } from "./swapQuote";
+import type { DexTransactionRequest, SwapQuote } from "./swapQuote";
 
 export type DexQuoteCheck = (quote: SwapQuote, sender: string) => void;
+
+export type DexSwapBody = (request: DexTransactionRequest) => Record<string, unknown>;
 
 export type SwapProvider = Readonly<{
   displayName: string;
   iconSlug?: string;
   aliases?: readonly string[];
-  dex?: Readonly<{ checkQuote: DexQuoteCheck }>;
+  dex?: Readonly<{ checkQuote: DexQuoteCheck; swapBody: DexSwapBody }>;
   pluginAppName?: string;
   approvesProxy?: boolean;
   answersWithCalldata?: boolean;
@@ -19,19 +21,23 @@ export type KnownSwapProvider = Readonly<{ key: string; provider: SwapProvider }
 
 const PROVIDER_ICONS_BASE_URL = "https://cdn.live.ledger.com/icons/providers/boxed";
 
-const requireSlippage: DexQuoteCheck = quote => {
+function slippageOf(quote: SwapQuote): number {
   if (typeof quote.slippage !== "number" || !Number.isFinite(quote.slippage)) {
     throw new SwapBlockedError("quote_unavailable", `${quote.provider} quoted no slippage.`);
   }
-};
+  return quote.slippage;
+}
 
-const requireVeloraRoute: DexQuoteCheck = (quote, sender) => {
-  requireSlippage(quote, sender);
-  const raw = quote.customFields?.priceRoute;
-  let route: unknown = raw;
-  if (typeof raw === "string") {
+function veloraRouteOf(quote: SwapQuote): {
+  priceRoute: unknown;
+  srcToken: string;
+  destToken: string;
+} {
+  const priceRoute = quote.customFields?.priceRoute;
+  let route: unknown = priceRoute;
+  if (typeof priceRoute === "string") {
     try {
-      route = JSON.parse(raw);
+      route = JSON.parse(priceRoute);
     } catch (cause) {
       throw new SwapBlockedError("quote_unavailable", "The Velora route is malformed.", { cause });
     }
@@ -43,9 +49,10 @@ const requireVeloraRoute: DexQuoteCheck = (quote, sender) => {
   ) {
     throw new SwapBlockedError("quote_unavailable", "The Velora quote carries no usable route.");
   }
-};
+  return { priceRoute, srcToken: route.srcToken, destToken: route.destToken };
+}
 
-const requireOkxRouteForSender: DexQuoteCheck = (quote, sender) => {
+function okxRouteFor(quote: SwapQuote, sender: string): Record<string, unknown> {
   const fields = quote.customFields;
   if (!isRecord(fields) || !isRecord(fields.quoteData)) {
     throw new SwapBlockedError("quote_unavailable", "The OKX quote carries no usable route.");
@@ -56,6 +63,51 @@ const requireOkxRouteForSender: DexQuoteCheck = (quote, sender) => {
   if (!outputGoesToThisWallet) {
     throw new SwapBlockedError("quote_unavailable", "The OKX quote was not built for this wallet.");
   }
+  return { ...fields };
+}
+
+const ONEINCH: SwapProvider["dex"] = {
+  checkQuote: quote => {
+    slippageOf(quote);
+  },
+  swapBody: ({ from, to, sender, amountFrom, quote }) => ({
+    "@type": "OneInchSwapCustomFields",
+    ledgerIdFrom: from,
+    ledgerIdTo: to,
+    address: sender,
+    amount: amountFrom,
+    slippage: slippageOf(quote),
+  }),
+};
+
+const VELORA: SwapProvider["dex"] = {
+  checkQuote: quote => {
+    slippageOf(quote);
+    veloraRouteOf(quote);
+  },
+  swapBody: ({ from, sender, amountFrom, quote }) => {
+    const { priceRoute, srcToken, destToken } = veloraRouteOf(quote);
+    return {
+      "@type": "VeloraSwapCustomFields",
+      ledgerIdFrom: from,
+      srcToken,
+      destToken,
+      userAddress: sender,
+      receiverAddress: sender,
+      originAddress: null,
+      amountFrom,
+      slippage: slippageOf(quote),
+      priceRoute,
+      swapResponse: null,
+    };
+  },
+};
+
+const OKX: SwapProvider["dex"] = {
+  checkQuote: (quote, sender) => {
+    okxRouteFor(quote, sender);
+  },
+  swapBody: ({ sender, quote }) => okxRouteFor(quote, sender),
 };
 
 export const SWAP_PROVIDERS: SwapProviderRegistry = {
@@ -63,19 +115,19 @@ export const SWAP_PROVIDERS: SwapProviderRegistry = {
     displayName: "1inch",
     iconSlug: "oneinch",
     aliases: ["1inch"],
-    dex: { checkQuote: requireSlippage },
+    dex: ONEINCH,
     pluginAppName: "1inch",
   },
   velora: {
     displayName: "Velora",
     iconSlug: "velora",
-    dex: { checkQuote: requireVeloraRoute },
+    dex: VELORA,
     pluginAppName: "Velora",
   },
   okx: {
     displayName: "OKX",
     iconSlug: "okx",
-    dex: { checkQuote: requireOkxRouteForSender },
+    dex: OKX,
     approvesProxy: true,
   },
   paraswap: { displayName: "ParaSwap", iconSlug: "velora" },
@@ -123,11 +175,11 @@ export function swapsWithCalldata(
   return findSwapProvider(quote.provider, registry)?.provider.answersWithCalldata === true;
 }
 
-export function quotePluginAppName(
-  quote: Pick<SwapQuote, "provider" | "providerType">,
+export function swapProviderPluginAppName(
+  name: string,
   registry: SwapProviderRegistry = SWAP_PROVIDERS,
 ): string | undefined {
-  return quoteDexProvider(quote, registry)?.provider.pluginAppName;
+  return findSwapProvider(name, registry)?.provider.pluginAppName;
 }
 
 export function swapProviderIconUrl(name: string): string | undefined {

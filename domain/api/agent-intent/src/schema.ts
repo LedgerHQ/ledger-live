@@ -40,6 +40,20 @@ export const AgentIntentSwapCraftParametersSchema = z.object({
   gasLimit: z.int().positive(),
 });
 
+export const AgentIntentDexSwapArgsSchema = z.object({
+  provider: z.string().regex(/^[a-z0-9]+$/, "Expected a Swap API provider key"),
+  body: z.record(z.string(), z.unknown()),
+});
+
+export const AgentIntentSwapTransactionArgsSchema = z.object({
+  provider: z.string().min(1),
+  from: z.string().min(1),
+  to: z.string().min(1),
+  sender: z.string().regex(/^0x[0-9a-fA-F]{40}$/, "Expected a 0x-prefixed EVM address"),
+  amountFrom: z.string().regex(/^\d+(?:\.\d+)?$/, "Expected a decimal amount"),
+  amountFromUnits: z.bigint().positive(),
+});
+
 export const AgentIntentCraftArgsSchema = z.object({
   intentId: AgentIntentIdArgSchema,
   swap: AgentIntentSwapCraftParametersSchema.optional(),
