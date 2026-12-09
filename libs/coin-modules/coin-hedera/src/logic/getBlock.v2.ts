@@ -327,6 +327,10 @@ export async function getBlockV2({
           });
         }
       });
+
+      if (mirrorTx.name === HEDERA_TRANSACTION_NAMES.UpdateAccount) {
+        operations.push({ type: "other", ledgerOpType: "UPDATE_ACCOUNT", familyExtra });
+      }
     }
 
     // add staking reward operations if present (can occur on any transaction type)

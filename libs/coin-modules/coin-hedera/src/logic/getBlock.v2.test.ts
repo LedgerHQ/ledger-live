@@ -981,6 +981,16 @@ describe("getBlockV2", () => {
         asset: { type: "native" },
         amount: BigInt(1000),
       },
+      {
+        type: "other",
+        ledgerOpType: "UPDATE_ACCOUNT",
+        familyExtra: {
+          pagingToken: mockTx.consensus_timestamp,
+          consensusTimestamp: mockTx.consensus_timestamp,
+          transactionId: mockTx.transaction_id,
+          feesPayer: "0.0.999",
+        },
+      },
     ]);
     expect(result.transactions[0].details).toEqual({
       ledgerOpType: "UPDATE_ACCOUNT",
