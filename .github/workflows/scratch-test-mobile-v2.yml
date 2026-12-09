@@ -14,8 +14,8 @@ jobs:
       contents: read
     uses: ./.github/workflows/test-mobile-v2-e2e-reusable.yml
     with:
-      build_mode: split
-      tests_type: "iOS only"
+      build_mode: full
+      tests_type: "Android & iOS"
       test_filter: ""
       wdio_instances: "3"
       avd_cores: "2"
