@@ -11,11 +11,13 @@ import {
   Home,
   HomeFill,
   Wallet,
+  WalletFill,
   Exchange,
   ExchangeFill,
   Chart5,
   Chart5Fill,
   Compass,
+  CompassFill,
   DollarFill,
   Dollar,
   Robot,
@@ -58,7 +60,7 @@ export function SideBarView({ viewModel }: SideBarViewProps) {
             <SideBarItem
               value="accounts"
               icon={Wallet}
-              activeIcon={Wallet}
+              activeIcon={WalletFill}
               label={t("sidebar.accounts")}
               disabled={viewModel.isAccountsDisabled}
             />
@@ -77,7 +79,7 @@ export function SideBarView({ viewModel }: SideBarViewProps) {
             <SideBarItem
               value="discover"
               icon={Compass}
-              activeIcon={Compass}
+              activeIcon={CompassFill}
               label={t("sidebar.catalog")}
             />
             {viewModel.isPayTabEnabled ? (
