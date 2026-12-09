@@ -19,9 +19,18 @@ import {
 } from "@features/platform-agent-intent/native";
 import { ProviderMark } from "./ProviderMark/ProviderMark";
 import { displayAmount } from "@features/platform-agent-intent";
-import type { IntentRequestViewProps, RequestActions, RequestLeg } from "./IntentRequest.types";
+import type {
+  DisplayedValue,
+  IntentRequestViewProps,
+  RequestActions,
+  RequestLeg,
+} from "./IntentRequest.types";
 
 type ReadyProps = Extract<IntentRequestViewProps, { status: "ready" }>;
+
+function withUsdValue({ amount, usdValue }: DisplayedValue): string {
+  return usdValue ? `${amount} (${usdValue})` : amount;
+}
 
 function LegCard({
   title,
@@ -53,15 +62,31 @@ function LegCard({
       </Box>
       <Box
         lx={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: "s8",
           paddingHorizontal: "s12",
           paddingVertical: "s10",
           borderTopWidth: "s1",
           borderColor: "mutedSubtle",
         }}
       >
-        <Text typography="body2SemiBold" lx={{ color: "base" }}>
+        <Text typography="body2SemiBold" lx={{ color: "base", flexShrink: 1 }} numberOfLines={1}>
           {leg.account}
         </Text>
+        {leg.balance ? (
+          <>
+            <Box lx={{ height: "s12", borderLeftWidth: "s1", borderColor: "mutedSubtle" }} />
+            <Text
+              typography="body2"
+              lx={{ color: "muted", flexShrink: 1 }}
+              numberOfLines={1}
+              testID={`${testID}-balance`}
+            >
+              {withUsdValue(leg.balance)}
+            </Text>
+          </>
+        ) : null}
       </Box>
     </Box>
   );
@@ -244,6 +269,17 @@ function ReadyRequest({ request, actions }: ReadyProps) {
                 {t("agentIntent.request.recipient", { address: request.recipient })}
               </Text>
             )}
+            {request.estimatedFee ? (
+              <Text
+                typography="body2"
+                lx={{ color: "muted" }}
+                testID="agent-intent-request-estimated-fee"
+              >
+                {t("agentIntent.request.estimatedFees", {
+                  fee: request.estimatedFee.usdValue ?? request.estimatedFee.amount,
+                })}
+              </Text>
+            ) : null}
             {request.memo ? (
               <Text typography="body2" lx={{ color: "muted" }}>
                 {t("agentIntent.request.memo", { memo: request.memo })}

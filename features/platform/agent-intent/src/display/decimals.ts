@@ -34,7 +34,18 @@ export function baseUnitsToDecimal(amount: string, decimals: number): string | u
   return fraction ? `${whole}.${fraction}` : whole;
 }
 
-export function formatBaseUnits(amount: string, decimals: number): string | undefined {
+export function formatBaseUnits(
+  amount: string,
+  decimals: number,
+  maxFractionDigits = decimals,
+): string | undefined {
   const decimal = baseUnitsToDecimal(amount, decimals);
-  return decimal === undefined ? undefined : formatDecimal(decimal);
+  return decimal === undefined
+    ? undefined
+    : formatDecimal(truncateFraction(decimal, maxFractionDigits));
+}
+
+function truncateFraction(decimal: string, maxFractionDigits: number): string {
+  const [whole, fraction = ""] = decimal.split(".");
+  return fraction ? `${whole}.${fraction.slice(0, maxFractionDigits)}` : decimal;
 }
