@@ -48,14 +48,6 @@ on:
         required: true
       AWS_CACHE_ROLE_NAME:
         required: true
-      CARD_BAANX_API_URL:
-        required: false
-      CARD_BAANX_CLIENT_KEY:
-        required: false
-      CARD_BAANX_HOSTED_UI:
-        required: false
-      CARD_OAUTH_REDIRECT_URI:
-        required: false
       NX_KEY:
         required: true
   workflow_dispatch:
@@ -207,10 +199,6 @@ jobs:
         uses: LedgerHQ/ledger-live/tools/actions/composites/nx-step@develop
         env:
           E2E_ANDROID_ABI: x86_64
-          CARD_BAANX_API_URL: ${{ secrets.CARD_BAANX_API_URL }}
-          CARD_BAANX_CLIENT_KEY: ${{ secrets.CARD_BAANX_CLIENT_KEY }}
-          CARD_BAANX_HOSTED_UI: ${{ secrets.CARD_BAANX_HOSTED_UI }}
-          CARD_OAUTH_REDIRECT_URI: ${{ secrets.CARD_OAUTH_REDIRECT_URI }}
         with:
           command: GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run live-mobile:${{ env.ANDROID_BUILD_TARGET }}
           disable_cache: ${{ inputs.disable-nx-cache || false }}
@@ -285,10 +273,6 @@ jobs:
         env:
           E2E_ANDROID_ABI: x86_64
           SKIP_JS_BUNDLING: "true"
-          CARD_BAANX_API_URL: ${{ secrets.CARD_BAANX_API_URL }}
-          CARD_BAANX_CLIENT_KEY: ${{ secrets.CARD_BAANX_CLIENT_KEY }}
-          CARD_BAANX_HOSTED_UI: ${{ secrets.CARD_BAANX_HOSTED_UI }}
-          CARD_OAUTH_REDIRECT_URI: ${{ secrets.CARD_OAUTH_REDIRECT_URI }}
         with:
           command: GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run live-mobile:${{ env.ANDROID_BUILD_TARGET }}
           disable_cache: ${{ inputs.disable-nx-cache || false }}

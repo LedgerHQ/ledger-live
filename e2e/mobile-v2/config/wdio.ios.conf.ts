@@ -1,5 +1,6 @@
 import { baseConfig } from "@e2e-mobile/config/wdio.shared.conf";
 import { createBridgeToken } from "@e2e-mobile/bridge/server";
+import { WDA_RUNNER_APP_PATH } from "@e2e-mobile/utils/AppiumDrivers";
 import { findFreePort } from "@e2e-mobile/utils/FindFreePort";
 import { WorkerPool } from "@e2e-mobile/workers/WorkerPool";
 
@@ -29,6 +30,8 @@ const workerConfigs: WebdriverIO.Capabilities[] = Array.from(
       "appium:automationName": "XCUITest",
       "appium:wdaLaunchTimeout": 120_000,
       "appium:wdaStartupRetries": 1,
+      "appium:usePreinstalledWDA": true,
+      "appium:prebuiltWDAPath": WDA_RUNNER_APP_PATH,
       "custom:state": { switchedWebview: undefined },
       "appium:app": getAppPath(),
     }) satisfies WebdriverIO.Capabilities,

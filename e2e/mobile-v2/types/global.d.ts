@@ -5,6 +5,8 @@ declare global {
     interface Capabilities {
       /** Set by Appium UiAutomator2 in returned session caps */
       deviceUDID?: string;
+      /** Official appium capability but not in the WebdriverIO types yet */
+      "appium:prebuiltWDAPath"?: string;
       "custom:capa": {
         websocketPort: number;
         wsToken: string;

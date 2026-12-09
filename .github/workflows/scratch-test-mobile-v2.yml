@@ -17,7 +17,7 @@ jobs:
       build_mode: split
       tests_type: "iOS only"
       test_filter: ""
-      wdio_instances: "1"
+      wdio_instances: "3"
       avd_cores: "2"
       force_rebuild: false
       disable_nx_cache: false

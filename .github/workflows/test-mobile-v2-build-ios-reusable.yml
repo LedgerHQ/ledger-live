@@ -53,14 +53,6 @@ on:
         required: true
       AWS_CACHE_ROLE_NAME:
         required: true
-      CARD_BAANX_API_URL:
-        required: false
-      CARD_BAANX_CLIENT_KEY:
-        required: false
-      CARD_BAANX_HOSTED_UI:
-        required: false
-      CARD_OAUTH_REDIRECT_URI:
-        required: false
       NX_KEY:
         required: true
       S3_DIRECTCONNECT_ENDPOINT:
@@ -211,11 +203,6 @@ jobs:
 
       - name: Build iOS full app for Mobile E2E
         uses: LedgerHQ/ledger-live/tools/actions/composites/nx-step@develop
-        env:
-          CARD_BAANX_API_URL: ${{ secrets.CARD_BAANX_API_URL }}
-          CARD_BAANX_CLIENT_KEY: ${{ secrets.CARD_BAANX_CLIENT_KEY }}
-          CARD_BAANX_HOSTED_UI: ${{ secrets.CARD_BAANX_HOSTED_UI }}
-          CARD_OAUTH_REDIRECT_URI: ${{ secrets.CARD_OAUTH_REDIRECT_URI }}
         with:
           command: GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run live-mobile:${{ env.IOS_BUILD_TARGET }}
           disable_cache: ${{ inputs.disable-nx-cache || false }}
@@ -285,10 +272,6 @@ jobs:
         uses: LedgerHQ/ledger-live/tools/actions/composites/nx-step@develop
         env:
           SKIP_JS_BUNDLING: "true"
-          CARD_BAANX_API_URL: ${{ secrets.CARD_BAANX_API_URL }}
-          CARD_BAANX_CLIENT_KEY: ${{ secrets.CARD_BAANX_CLIENT_KEY }}
-          CARD_BAANX_HOSTED_UI: ${{ secrets.CARD_BAANX_HOSTED_UI }}
-          CARD_OAUTH_REDIRECT_URI: ${{ secrets.CARD_OAUTH_REDIRECT_URI }}
         with:
           command: GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run live-mobile:${{ env.IOS_BUILD_TARGET }}
           disable_cache: ${{ inputs.disable-nx-cache || false }}
