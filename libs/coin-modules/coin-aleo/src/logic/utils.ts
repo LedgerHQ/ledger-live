@@ -37,6 +37,7 @@ import {
   PRIVATE_TRANSFER_FUNCTIONS,
   PROGRAM_ID,
   SINGLE_CALL_SIGNING_TIME,
+  SPLIT_FEE_MICROCREDITS,
   STAKING_OPERATION_TYPE,
   TOKEN_RECORD_NAME,
   TRANSACTION_TYPE,
@@ -306,7 +307,8 @@ function getFeePublicPayer(transition: AleoTransition): string | undefined {
  * The operation's `fees` and `feesPayer`. `fee_private` takes the paying record as its first input
  * and hides its payer on-chain, but its change record always goes back to the payer, so the account
  * paid exactly when the record scanner returned it a `fee_private` record for this transaction
- * (`hasOwnedFeeRecord`).
+ * (`hasOwnedFeeRecord`). A `split` has no fee transition but burns a fixed fee from the record it
+ * splits, and both its outputs go back to that record's owner, so the same flag names its payer.
  */
 export function getFees({
   details,
@@ -317,7 +319,15 @@ export function getFees({
   address: string;
   hasOwnedFeeRecord: boolean;
 }): { fees: bigint; feesPayer?: string } {
-  if (!details.fee) return { fees: 0n };
+  if (!details.fee) {
+    const isSplit = details.execution?.transitions.some(
+      ts => ts.program === PROGRAM_ID.CREDITS && ts.function === EXPLORER_TRANSFER_TYPES.SPLIT,
+    );
+
+    if (!isSplit) return { fees: 0n };
+
+    return { fees: SPLIT_FEE_MICROCREDITS, ...(hasOwnedFeeRecord && { feesPayer: address }) };
+  }
 
   const isFeePublic = details.fee.transition.function === EXPLORER_TRANSFER_TYPES.FEE_PUBLIC;
   const isFeePrivate = details.fee.transition.function === EXPLORER_TRANSFER_TYPES.FEE_PRIVATE;
