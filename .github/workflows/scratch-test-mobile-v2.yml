@@ -14,11 +14,11 @@ jobs:
       contents: read
     uses: ./.github/workflows/test-mobile-v2-e2e-reusable.yml
     with:
-      build_mode: full
-      tests_type: "Android Only"
-      test_filter: wapETH_ETH_USDT.spec.ts
+      build_mode: split
+      tests_type: "iOS & Android"
+      test_filter: ""
       wdio_instances: "3"
       avd_cores: "2"
-      force_rebuild: false
-      disable_nx_cache: false
+      force_rebuild: true
+      disable_nx_cache: true
     secrets: inherit
