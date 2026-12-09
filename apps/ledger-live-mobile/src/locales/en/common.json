@@ -12612,7 +12612,26 @@
     "intent": {
       "send": "Send {{ticker}}",
       "swap": "Swap {{from}} / {{to}}",
-      "agent": "Agent"
+      "agent": "Agent",
+      "state": "State"
+    },
+    "status": {
+      "created": "Pending your approval",
+      "crafted": "Pending your approval",
+      "signed": "Signed",
+      "broadcast": "Broadcasted",
+      "success": "Accepted",
+      "failed": "Failed",
+      "rejected": "Rejected",
+      "expired": "Expired",
+      "cancelled": "Cancelled by the agent"
+    },
+    "history": {
+      "title": "Resolved requests history",
+      "loadFailed": "We could not load the history of this agent.",
+      "empty": "No resolved requests yet",
+      "unavailable_one": "{{count}} request could not be displayed.",
+      "unavailable_other": "{{count}} requests could not be displayed."
     },
     "request": {
       "swapTitle": "Swap request",
@@ -12627,6 +12646,7 @@
       "writtenByAgent": "Written by the agent",
       "review": "Review",
       "reject": "Reject",
+      "viewInExplorer": "View in explorer",
       "unsupported": "This request type is not supported yet."
     },
     "sign": {

@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useSelector } from "react-redux";
 import { useGetAgentIntentQuery } from "@domain/api-agent-intent";
-import type { AgentIntentRecord } from "@domain/entity-agent-intent";
+import { isPendingAgentIntentStatus, type AgentIntentRecord } from "@domain/entity-agent-intent";
 import { useTranslation } from "@shared/i18n";
 import {
   formatIntentAddress,
@@ -10,10 +10,12 @@ import {
   type AssetAmount,
 } from "@features/platform-agent-intent";
 import { swapProviderDisplay } from "./providers";
+import { transactionExplorerUrl } from "./transactionExplorer";
 import { selectWalletAccountName, type WalletAccountState } from "./walletAccountName";
 import type {
   IntentRequestProps,
   IntentRequestViewProps,
+  RequestActions,
   RequestData,
 } from "./IntentRequest.types";
 
@@ -85,6 +87,7 @@ export function useIntentRequestViewModel({
   onTitleChange,
   onReview,
   onReject,
+  onOpenUrl,
   trackUsdRates,
 }: IntentRequestProps): IntentRequestViewProps {
   const { t } = useTranslation();
@@ -106,6 +109,14 @@ export function useIntentRequestViewModel({
 
   if (isLoading || (isFetching && !data)) return { status: "loading" };
   if (!data) return { status: "error", onRetry: refetch };
+  const explorerUrl = transactionExplorerUrl(data);
+  const actions: RequestActions = isPendingAgentIntentStatus(data.status)
+    ? { kind: "pending", onReview, onReject }
+    : {
+        kind: "resolved",
+        status: data.status,
+        onOpenExplorer: explorerUrl ? () => onOpenUrl(explorerUrl) : undefined,
+      };
   return {
     status: "ready",
     request: toRequest(
@@ -113,7 +124,6 @@ export function useIntentRequestViewModel({
       { sender: senderAccountName, recipient: recipientAccountName },
       usdValueOf,
     ),
-    onReview,
-    onReject,
+    actions,
   };
 }

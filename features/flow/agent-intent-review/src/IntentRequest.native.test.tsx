@@ -1,5 +1,5 @@
 import React from "react";
-import { screen, userEvent, waitFor } from "@testing-library/react-native";
+import { screen, userEvent, waitFor, within } from "@testing-library/react-native";
 import { http, HttpResponse } from "msw";
 import {
   AGENT_INTENT_URL,
@@ -113,6 +113,7 @@ function renderRequest(state: Record<string, unknown> = emptyWallet) {
     onTitleChange: jest.fn(),
     onReview: jest.fn(),
     onReject: jest.fn(),
+    onOpenUrl: jest.fn(),
     trackUsdRates: jest.fn(),
   };
   renderWithProviders(<IntentRequest {...props} />, { state });
@@ -316,6 +317,37 @@ describe("IntentRequest (Native)", () => {
 
     expect(onReject).toHaveBeenCalledTimes(1);
     expect(onReview).not.toHaveBeenCalled();
+  });
+
+  it("should show the state of a resolved request instead of the review", async () => {
+    getIntent.mockImplementation(() => HttpResponse.json({ ...swap, status: "success" }));
+    renderRequest();
+
+    const status = await screen.findByTestId("agent-intent-request-status");
+    expect(within(status).getByText("Accepted")).toBeVisible();
+    expect(screen.queryByTestId("agent-intent-request-review")).toBeNull();
+    expect(screen.queryByTestId("agent-intent-request-reject")).toBeNull();
+  });
+
+  it("should open the transaction of a resolved request in the explorer", async () => {
+    const hash = "0x5c504ed432cb51138bcf09aa5e8a410dd4a1e204ef84bfed1be16dfba1b22060";
+    getIntent.mockImplementation(() =>
+      HttpResponse.json({ ...swap, status: "success", context: { transactionId: hash } }),
+    );
+    const user = userEvent.setup();
+    const { onOpenUrl } = renderRequest();
+
+    await user.press(await screen.findByText("View in explorer"));
+
+    expect(onOpenUrl).toHaveBeenCalledWith(`https://etherscan.io/tx/${hash}`);
+  });
+
+  it("should not offer the explorer for a request that has no transaction", async () => {
+    getIntent.mockImplementation(() => HttpResponse.json({ ...swap, status: "rejected" }));
+    renderRequest();
+
+    expect(await screen.findByText("Rejected")).toBeVisible();
+    expect(screen.queryByTestId("agent-intent-request-explorer")).toBeNull();
   });
 
   it("should offer to retry when the request cannot be loaded", async () => {

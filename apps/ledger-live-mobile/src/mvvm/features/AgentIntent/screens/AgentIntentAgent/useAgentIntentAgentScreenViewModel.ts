@@ -21,11 +21,17 @@ export function useAgentIntentAgentScreenViewModel(): AgentDetailProps {
     intentId => navigation.navigate(ScreenName.AgentIntentRequest, { intentId }),
     [navigation],
   );
+  const onViewHistory = useCallback(
+    () =>
+      navigation.navigate(ScreenName.AgentIntentAgentHistory, { agentPubkey: params.agentPubkey }),
+    [navigation, params.agentPubkey],
+  );
 
   return {
     agentPubkey: params.agentPubkey,
     onTitleChange,
     onOpenIntent,
+    onViewHistory,
     trackUsdRates,
   };
 }
