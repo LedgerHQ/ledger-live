@@ -128,7 +128,7 @@ Done when `wait` reports `status` `"success"`, `enrolled: true` and `trustchainI
 
 ## 6. Sync the human's accounts (when the human asks to import them)
 
-When the human shares account access during enrollment (step 5), the agent gets read access to their Ledger Sync account list: the accounts of their Ledger Wallet desktop and mobile apps, public data only. `sync` imports them as session labels on a machine that never ran `account discover`. Imported labels work like `account discover` labels, and steps 7 and 8 offer them as senders. A profile enrolled without account access has nothing to sync: `wait` and `show` report no `accountAccessEnvironment` / `accountAccess`, and senders for steps 7 and 8 come from the human.
+When the human shares account access during enrollment (step 5), the agent gets read access to their Ledger Sync account list: the accounts of their Ledger Wallet desktop and mobile apps, public data only. `sync` imports them as session labels on a machine that never ran `account discover`. Imported labels work like `account discover` labels. Steps 7 and 8 offer eligible imported accounts as senders. XRP accounts can be imported, and XRP payment proposals remain unsupported. For XRP payments, use the direct hardware-wallet send flow in [SKILL.md](../SKILL.md). A profile enrolled without account access has nothing to sync: `wait` and `show` report no `accountAccessEnvironment` / `accountAccess`, and senders for steps 7 and 8 come from the human.
 
 ```bash
 pnpm --silent wallet-cli start agent-intent sync --profile <id> --output json
@@ -140,7 +140,7 @@ The JSON has four arrays:
 |---|---|---|
 | `imported` | `label`, `network` | new session labels |
 | `unchanged` | `label`, `network` | already in the session; never relabeled or duplicated |
-| `skipped` | `id`, `reason` | currency family Agent Intent account sync does not support (it supports bitcoin, evm and solana; evm includes chains such as Base and BSC). Native XRP is supported by the separate Wallet CLI hardware flow in `SKILL.md`, not by Agent Intent proposals. |
+| `skipped` | `id`, `reason` | currency family Agent Intent account sync does not support. Supported families are Bitcoin, EVM (including chains such as Base and BSC), Solana, and XRP. |
 | `invalid` | `id`, `reason` | malformed synced entry; the rest still imports. `id` `<account list>` means the whole synced document was unreadable |
 
 All four empty means nothing changed since the last sync.
