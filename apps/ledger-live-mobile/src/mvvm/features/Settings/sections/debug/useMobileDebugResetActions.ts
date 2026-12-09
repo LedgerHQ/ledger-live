@@ -13,6 +13,7 @@ import {
   restoreSettingsPrivacy,
   settingsPrivacyInitialState,
 } from "@features/platform-settings-privacy";
+import { restoreSettingsTheme, settingsThemeInitialState } from "@features/platform-settings-theme";
 import {
   restoreSettingsSecurity,
   settingsSecurityInitialState,
@@ -44,6 +45,7 @@ export function useMobileDebugResetActions() {
           dispatch(setNotifications(settingsNotificationsInitialState));
           dispatch(restoreSettingsAssetManagement(settingsAssetManagementInitialState));
           dispatch(restoreSettingsPrivacy(settingsPrivacyInitialState));
+          dispatch(restoreSettingsTheme(settingsThemeInitialState));
         }),
       forgetDevices: () => confirmDestructiveOperation(() => dispatch(forgetAllKnownDevices())),
     }),

@@ -50,7 +50,7 @@ describe("privacy section of the saved settings", () => {
       analyticsConsentInfo: { consentDate: "2026-01-01T00:00:00.000Z", privacyPolicyVersion: 3 },
     };
 
-    expect(splitSavedSettings(saved).legacy).toEqual({ theme: "dark" });
+    expect(splitSavedSettings(saved).legacy).toEqual({});
     expect(restore(saved)).toEqual({
       analytics: true,
       personalizedRecommendations: true,

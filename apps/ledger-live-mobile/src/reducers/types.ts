@@ -1,3 +1,4 @@
+import type { SettingsThemeState } from "@features/platform-settings-theme";
 import type { SettingsAssetManagementState } from "@domain/entity-settings-asset-management";
 import type { SettingsPrivacyState } from "@features/platform-settings-privacy";
 import type { SettingsNotificationsState } from "@domain/entity-settings-notifications";
@@ -251,8 +252,6 @@ export type Pair = {
   exchange?: string | null;
 };
 
-export type Theme = "system" | "light" | "dark";
-
 export type supportedCountervaluesData = {
   value: string;
   ticker: string;
@@ -288,8 +287,6 @@ export type SettingsState = {
   /** Developer toggle: the app acts as if it ran on an Apollo device, until Device XP tells. */
   simulateApolloDevice: boolean;
   dismissedBanners: string[];
-  theme: Theme;
-  osTheme: string | null | undefined;
   dismissedDynamicCards: string[];
   // number is the legacy type from LLM V2
   language: string;
@@ -495,6 +492,7 @@ export type State = LLMRTKApiState & {
   settings: SettingsState;
   settingsPrivacy: SettingsPrivacyState;
   settingsSecurity: SettingsSecurityState;
+  settingsTheme: SettingsThemeState;
   settingsAssetManagement: SettingsAssetManagementState;
   settingsNotifications: SettingsNotificationsState;
   toasts: ToastState;

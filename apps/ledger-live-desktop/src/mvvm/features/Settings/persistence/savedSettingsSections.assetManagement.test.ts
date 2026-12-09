@@ -47,7 +47,7 @@ describe("asset management section of the saved settings", () => {
       doNotAskAgainSkipMemo: true,
     };
 
-    expect(splitSavedSettings(saved).legacy).toEqual({ theme: "dark" });
+    expect(splitSavedSettings(saved).legacy).toEqual({});
     expect(restore(saved)).toEqual({
       ...settingsAssetManagementInitialState,
       hideEmptyTokenAccounts: true,

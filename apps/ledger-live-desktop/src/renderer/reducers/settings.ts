@@ -7,6 +7,7 @@ import {
   selectHideSmallValueTokenOperations,
   type SettingsAssetManagementState,
 } from "@domain/entity-settings-asset-management";
+import { selectTheme } from "@features/platform-settings-theme";
 import {
   selectAnalytics,
   selectBugReports,
@@ -83,7 +84,6 @@ export type SettingsState = {
   lastSeenDevice: DeviceModelInfo | undefined | null;
   devicesModelList: DeviceModelId[];
   latestFirmware: FirmwareUpdateContext | null;
-  theme: string | undefined | null;
   language: Language | undefined | null;
   locale: Locale | undefined | null;
   /** DEPRECATED, use field `locale` instead */
@@ -162,7 +162,6 @@ export const INITIAL_STATE: SettingsState = {
   hasCompletedOnboarding: false,
   counterValue: DEFAULT_COUNTERVALUE_TICKER,
   ...getInitialLanguageAndLocale(),
-  theme: "dark",
   region: null,
   orderAccounts: "balance|desc",
   countervalueFirst: false,
@@ -608,9 +607,8 @@ export const countervalueFirstSelector = createSelector(
 export const developerModeSelector = (state: State): boolean => state.settings.developerMode;
 export const lastUsedVersionSelector = (state: State): string => state.settings.lastUsedVersion;
 export const userThemeSelector = (state: State): "dark" | "light" | null => {
-  const savedVal = state.settings.theme;
-  if (savedVal === "dark" || savedVal === "light") return savedVal;
-  return null;
+  const theme = selectTheme(state);
+  return theme === "system" ? null : theme;
 };
 
 /** Use this for translations */

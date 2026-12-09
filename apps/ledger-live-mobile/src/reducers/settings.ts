@@ -9,6 +9,12 @@ import {
 } from "@domain/entity-settings-asset-management";
 import { selectNotifications } from "@domain/entity-settings-notifications";
 import {
+  selectOsTheme,
+  selectTheme,
+  type OsTheme,
+  type Theme,
+} from "@features/platform-settings-theme";
+import {
   selectAnalytics,
   selectBugReports,
   selectConsent,
@@ -33,7 +39,7 @@ import { createSelector } from "~/context/selectors";
 import { getAccountCurrency } from "@ledgerhq/live-common/account/helpers";
 import type { AccountLike } from "@ledgerhq/types-live";
 import { DeviceModelId } from "@ledgerhq/types-devices";
-import type { CurrencySettings, SettingsState, State, Theme } from "./types";
+import type { CurrencySettings, SettingsState, State } from "./types";
 import { currencySettingsDefaults } from "../helpers/CurrencySettingsDefaults";
 import { getDefaultLanguageLocale, getDefaultLocale } from "../languages";
 import { selectDustFilteringEnabled } from "@features/platform-feature-flags";
@@ -50,14 +56,12 @@ import type {
   SettingsSetLanguagePayload,
   SettingsSetLastConnectedDevicePayload,
   SettingsSetLastSeenCustomImagePayload,
-  SettingsSetOsThemePayload,
   SettingsSetPairsPayload,
   SettingsSetPrivacyBiometricsPayload,
   SettingsSetPrivacyPayload,
   SettingsSetReadOnlyModePayload,
   SettingsSetSelectedTimeRangePayload,
   SettingsSetSensitiveAnalyticsPayload,
-  SettingsSetThemePayload,
   SettingsSetDismissedDynamicCardsPayload,
   DangerouslyOverrideStatePayload,
   SettingsLastSeenDeviceLanguagePayload,
@@ -111,8 +115,6 @@ export const INITIAL_STATE: SettingsState = {
   graphCountervalueFirst: true,
   simulateApolloDevice: false,
   dismissedBanners: [],
-  theme: "dark",
-  osTheme: undefined,
   customLockScreenType: null,
   lastSeenCustomImage: {
     size: 0,
@@ -330,16 +332,6 @@ const handlers: ReducerMap<SettingsState, SettingsPayload> = {
   [SettingsActionTypes.DANGEROUSLY_OVERRIDE_STATE]: (state, action): SettingsState => ({
     ...state,
     ...(action as Action<DangerouslyOverrideStatePayload>).payload.settings,
-  }),
-
-  [SettingsActionTypes.SETTINGS_SET_THEME]: (state, action) => ({
-    ...state,
-    theme: (action as Action<SettingsSetThemePayload>).payload,
-  }),
-
-  [SettingsActionTypes.SETTINGS_SET_OS_THEME]: (state, action) => ({
-    ...state,
-    osTheme: (action as Action<SettingsSetOsThemePayload>).payload,
   }),
 
   [SettingsActionTypes.SETTINGS_SET_DISMISSED_DYNAMIC_CARDS]: (state, action) => ({
@@ -729,11 +721,8 @@ export const dismissedBannersSelector = (state: State) => state.settings.dismiss
 export const dismissedDynamicCardsSelector = (state: State) => state.settings.dismissedDynamicCards;
 export const discreetModeSelector = (state: State): boolean => selectHideBalance(state);
 
-export const themeSelector = (state: State) => {
-  const val = state.settings.theme;
-  return val;
-};
-export const osThemeSelector = (state: State) => state.settings.osTheme;
+export const themeSelector = (state: State) => selectTheme(state);
+export const osThemeSelector = (state: State) => selectOsTheme(state);
 
 /**
  * Selector that computes the resolved theme based on user preference and OS theme.
@@ -743,7 +732,7 @@ export const osThemeSelector = (state: State) => state.settings.osTheme;
 export const resolvedThemeSelector = createSelector(
   themeSelector,
   osThemeSelector,
-  (theme: Theme, osTheme: SettingsState["osTheme"]): "light" | "dark" => {
+  (theme: Theme, osTheme: OsTheme | null): "light" | "dark" => {
     if (theme === "system") {
       return osTheme === "light" ? "light" : "dark";
     }

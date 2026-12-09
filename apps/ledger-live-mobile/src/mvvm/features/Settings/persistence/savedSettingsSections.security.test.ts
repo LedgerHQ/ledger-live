@@ -31,7 +31,7 @@ describe("security section of the saved settings", () => {
     const { legacy, sectionActions } = splitSavedSettings(saved);
     const restored = sectionActions.reduce(settingsSecurity, settingsSecurityInitialState);
 
-    expect(legacy).toEqual({ theme: "dark" });
+    expect(legacy).toEqual({});
     expect(restored).toMatchObject({ hideBalance: true, mevProtection: false });
   });
 

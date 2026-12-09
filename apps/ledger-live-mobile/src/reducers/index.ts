@@ -53,6 +53,7 @@ import settingsAssetManagement from "@domain/entity-settings-asset-management";
 import settingsNotifications from "@domain/entity-settings-notifications";
 import settingsPrivacy from "@features/platform-settings-privacy";
 import settingsSecurity from "@domain/entity-settings-security";
+import settingsTheme from "@features/platform-settings-theme";
 import { supportedFiatsSlice } from "@domain/entity-currency-fiat";
 import { payCardBalanceSlice } from "@features/flow-pay-balance/state";
 import { payCardFeatureTourSlice } from "@features/flow-pay-feature-tour/state";
@@ -117,6 +118,7 @@ const appReducer = combineReducers({
   ratings,
   settings,
   settingsSecurity,
+  settingsTheme,
   settingsPrivacy,
   settingsNotifications,
   settingsAssetManagement,

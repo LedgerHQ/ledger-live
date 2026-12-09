@@ -397,7 +397,7 @@ const StylesProvider = ({ children }: { children: React.ReactNode }) => {
       const currentOsTheme = Appearance.getColorScheme();
       // Only dispatch if the OS theme is different from what's stored in Redux
       if (currentOsTheme && osThemeRef.current !== currentOsTheme) {
-        dispatch(setOsTheme(currentOsTheme));
+        dispatch(setOsTheme(currentOsTheme === "unspecified" ? null : currentOsTheme));
       }
     };
 

@@ -1,3 +1,4 @@
+import { settingsThemeInitialState } from "@features/platform-settings-theme";
 import { act, renderHook, withFlagOverrides } from "tests/testSetup";
 import type { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
 import { useLocation } from "react-router";
@@ -41,8 +42,8 @@ const initialState = {
     locale: "en-US" as const,
     developerMode: true,
     enablePlatformDevTools: true,
-    theme: "dark",
   },
+  settingsTheme: { ...settingsThemeInitialState, theme: "dark" as const },
   settingsSecurity: { hideBalance: false },
 };
 

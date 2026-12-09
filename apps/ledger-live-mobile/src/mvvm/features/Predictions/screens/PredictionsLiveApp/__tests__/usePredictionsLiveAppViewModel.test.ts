@@ -1,3 +1,4 @@
+import { settingsThemeInitialState } from "@features/platform-settings-theme";
 import { BackHandler, type HardwareBackPressEvent } from "react-native";
 import { act, renderHook, withFlagOverrides } from "@tests/test-renderer";
 import { useNetworkState, type NetworkState } from "@shared/network-status";
@@ -142,7 +143,8 @@ describe("usePredictionsLiveAppViewModel", () => {
     const { result } = renderHook(() => usePredictionsLiveAppViewModel(), {
       overrideInitialState: state => ({
         ...state,
-        settings: { ...state.settings, theme: "light" },
+        settings: { ...state.settings },
+        settingsTheme: { ...settingsThemeInitialState, theme: "light" as const },
       }),
     });
 
