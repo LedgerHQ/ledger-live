@@ -23,8 +23,8 @@ describe("safeGetRefValue", () => {
     expect(() => safeGetRefValue(ref)).toThrow("Ref object doesn't have a current value");
   });
 
-  it("throws when current is a falsy value (0)", () => {
-    const ref = { current: 0 } as RefObject<number>;
-    expect(() => safeGetRefValue(ref)).toThrow("Ref object doesn't have a current value");
+  it.each([0, "", false])("returns the falsy but defined value %p", value => {
+    const ref = { current: value } as RefObject<typeof value>;
+    expect(safeGetRefValue(ref)).toBe(value);
   });
 });
