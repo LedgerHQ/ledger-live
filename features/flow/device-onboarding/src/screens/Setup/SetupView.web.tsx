@@ -19,20 +19,22 @@ export function SetupView({
   reportsRecoveryKey,
 }: SetupViewProps) {
   return (
-    <div className="relative flex size-full flex-col bg-canvas" data-testid={setupTestIds.screen}>
-      <div className="flex h-48 shrink-0 items-center justify-end px-16 pt-8">
-        {onAskLeave ? (
-          <IconButton
-            appearance="no-background"
-            size="md"
-            icon={Close}
-            aria-label={closeLabel}
-            data-testid={setupTestIds.close}
-            onClick={onAskLeave}
-          />
-        ) : null}
+    <div className="flex size-full flex-col bg-canvas" data-testid={setupTestIds.screen}>
+      <div className="flex-1 basis-0">
+        <div className="flex h-48 items-center justify-end px-16 pt-8">
+          {onAskLeave ? (
+            <IconButton
+              appearance="no-background"
+              size="md"
+              icon={Close}
+              aria-label={closeLabel}
+              data-testid={setupTestIds.close}
+              onClick={onAskLeave}
+            />
+          ) : null}
+        </div>
       </div>
-      <div className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 flex-col items-center px-16">
+      <div className="flex shrink-0 flex-col items-center px-16">
         <DeviceActionContent
           action="continue"
           deviceModelId={actionModelId}
@@ -40,13 +42,15 @@ export function SetupView({
           title={title}
         />
       </div>
-      <div className="absolute inset-x-0 bottom-64 mx-auto flex w-full max-w-[432px] flex-col gap-16 px-16">
-        <SetupInfo
-          card={infoCard}
-          suspendSheets={suspendInfoSheet}
-          reportsRecoveryKey={reportsRecoveryKey}
-        />
-        <SetupStepper {...stepper} />
+      <div className="flex flex-1 basis-0 flex-col justify-end pb-64">
+        <div className="mx-auto flex w-full max-w-[432px] flex-col gap-16 px-16">
+          <SetupInfo
+            card={infoCard}
+            suspendSheets={suspendInfoSheet}
+            reportsRecoveryKey={reportsRecoveryKey}
+          />
+          <SetupStepper {...stepper} />
+        </div>
       </div>
     </div>
   );
