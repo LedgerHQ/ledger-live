@@ -12,6 +12,7 @@ import {
   useBottomSheetRef,
 } from "@ledgerhq/lumen-ui-rnative";
 import React, { useCallback, useMemo } from "react";
+import { Keyboard } from "react-native";
 import { useTranslation } from "~/context/Locale";
 
 type MemoTypeSelectProps = Readonly<{
@@ -37,6 +38,7 @@ function MemoTypeSelectComponent({ currencyId, options, value, onChange }: MemoT
   const selectedItem = useMemo(() => items.find(item => item.value === value), [items, value]);
 
   const handleOpenSheet = useCallback(() => {
+    Keyboard.dismiss();
     bottomSheetRef.current?.present();
   }, [bottomSheetRef]);
 

@@ -1,5 +1,5 @@
 import React, { useCallback } from "react";
-import { Pressable } from "react-native";
+import { Keyboard, Pressable } from "react-native";
 import {
   BottomSheet,
   BottomSheetHeader,
@@ -50,6 +50,7 @@ function MemoValueInputComponent({
   );
 
   const openHelp = useCallback(() => {
+    Keyboard.dismiss();
     helpSheetRef.current?.present();
   }, [helpSheetRef]);
 
