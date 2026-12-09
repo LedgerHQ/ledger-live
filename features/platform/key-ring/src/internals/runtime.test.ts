@@ -20,6 +20,6 @@ describe("the runtime handle", () => {
   it("should not find a runtime this package did not build", () => {
     expect(findRuntime({ keyRingRuntime: { kind: "KeyRingRuntime" } })).toBeUndefined();
     expect(findRuntime(null)).toBeUndefined();
-    expect(() => runtimePartsOf({ kind: "KeyRingRuntime" })).toThrow("Unknown key ring runtime");
+    expect(() => runtimePartsOf({ kind: "KeyRingRuntime" })).toThrow("Unknown KeyRingRuntime");
   });
 });

@@ -19,8 +19,11 @@ describe("selectKeyRingSession", () => {
     );
   });
 
-  it("exposes nothing of the state it stands for", () => {
-    expect(Object.keys(selectKeyRingSession({ trustchain: mockKeyRingState() }))).toEqual(["kind"]);
+  it("exposes nothing of the state but a kind and a debug id", () => {
+    expect(Object.keys(selectKeyRingSession({ trustchain: mockKeyRingState() }))).toEqual([
+      "kind",
+      "handleId",
+    ]);
   });
 });
 

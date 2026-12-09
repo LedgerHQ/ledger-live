@@ -1,25 +1,23 @@
 import type { KeyRingAction, KeyRingRuntime } from "../types";
 import type { KeyRingMemberKeyRecord, KeyRingTreeRecord } from "@domain/entity-key-ring";
+import { hasOwnKey } from "./hasOwnKey";
+import { createOpaqueHandleKind } from "./opaqueHandle";
 
 /** Wraps `parts` in the opaque value the store extra, the identity provider and the client take. */
 export function toRuntime(parts: RuntimeParts): KeyRingRuntime {
-  const runtime: KeyRingRuntime = Object.freeze({ kind: "KeyRingRuntime" });
-  runtimes.set(runtime, parts);
-  return runtime;
+  return runtimeHandles.wrap(parts);
 }
 
 /** What `runtime` holds. Throws on a runtime this package did not build. */
 export function runtimePartsOf(runtime: KeyRingRuntime): RuntimeParts {
-  const parts = runtimes.get(runtime);
-  if (!parts) throw new Error("Unknown key ring runtime");
-  return parts;
+  return runtimeHandles.unwrap(runtime);
 }
 
 /** The runtime of a thunk `extraArgument`, or undefined when it holds none this package built. */
 export function findRuntime(extra: unknown): KeyRingRuntime | undefined {
-  if (typeof extra !== "object" || extra === null || !("keyRingRuntime" in extra)) return undefined;
-  const runtime = extra.keyRingRuntime as KeyRingRuntime;
-  return runtimes.has(runtime) ? runtime : undefined;
+  if (!hasOwnKey(extra, "keyRingRuntime")) return undefined;
+  const { keyRingRuntime } = extra;
+  return runtimeHandles.is(keyRingRuntime) ? keyRingRuntime : undefined;
 }
 
 /** What a store's runtime does for this package: where the identity is read, and the state transitions the key ring thunks dispatch. */
@@ -40,4 +38,4 @@ export type RuntimeParts = Readonly<{
   reset: () => KeyRingAction;
 }>;
 
-const runtimes = new WeakMap<KeyRingRuntime, RuntimeParts>();
+const runtimeHandles = createOpaqueHandleKind<"KeyRingRuntime", RuntimeParts>("KeyRingRuntime");

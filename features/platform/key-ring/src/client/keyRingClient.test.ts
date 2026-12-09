@@ -35,7 +35,7 @@ describe("createKeyRingClient", () => {
 
   it("refuses a runtime this package did not build", () => {
     expect(() => createKeyRingClient({ ...CONFIG, runtime: { kind: "KeyRingRuntime" } })).toThrow(
-      "Unknown key ring runtime",
+      "Unknown KeyRingRuntime",
     );
   });
 
@@ -51,6 +51,6 @@ describe("createKeyRingClient", () => {
   it("refuses a device bridge this package did not build", () => {
     expect(() =>
       createKeyRingClient({ ...CONFIG, deviceBridge: { kind: "KeyRingDeviceBridge" } }),
-    ).toThrow("Unknown key ring device bridge");
+    ).toThrow("Unknown KeyRingDeviceBridge");
   });
 });

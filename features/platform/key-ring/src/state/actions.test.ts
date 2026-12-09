@@ -157,7 +157,7 @@ describe("key ring actions match the v1 store handlers", () => {
 
   it("rejects an update this package did not issue", () => {
     expect(() => commitKeyRingTree({ kind: "KeyRingTreeUpdate" })).toThrow(
-      "Unknown key ring tree update",
+      "Unknown KeyRingTreeUpdate",
     );
   });
 });

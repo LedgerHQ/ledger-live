@@ -135,7 +135,7 @@ describe("createKeyRingIdentityProvider", () => {
 
   it("refuses a runtime this package did not build", () => {
     expect(() => createKeyRingIdentityProvider({ kind: "KeyRingRuntime" })).toThrow(
-      "Unknown key ring runtime",
+      "Unknown KeyRingRuntime",
     );
   });
 });
