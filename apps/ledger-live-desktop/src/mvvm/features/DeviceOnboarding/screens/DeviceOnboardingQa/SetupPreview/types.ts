@@ -6,6 +6,8 @@ export type SetupPreviewProps = Readonly<{
   onCloseAutoFocus?: () => void;
 }>;
 
+export type PreviewToggle = "on" | "off";
+
 export type SetupPreviewOption<TValue extends string> = Readonly<{ value: TValue; label: string }>;
 
 export type SetupPreviewViewProps = Readonly<{
@@ -15,5 +17,10 @@ export type SetupPreviewViewProps = Readonly<{
   machineStates: readonly SetupPreviewOption<string>[];
   machineState: string;
   onMachineStateChange: (machineState: string) => void;
+  recoveryKeySupport: PreviewToggle;
+  dialogOnTop: PreviewToggle;
+  onDialogOnTopChange: (value: PreviewToggle) => void;
+  onRecoveryKeySupportChange: (support: PreviewToggle) => void;
   setup: SetupScreenProps | null;
+  onClose: () => void;
 }>;

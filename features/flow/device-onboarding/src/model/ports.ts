@@ -59,6 +59,7 @@ export type DeviceOnboardingFlowPorts = Readonly<{
   getDeviceModel: (modelId: DeviceModelId) => OnboardingDeviceModel;
   /** The localized "contact support" article the support webview opens. */
   getContactSupportUrl: (locale: string) => string;
+  setupInfoUrls: Readonly<{ faq: string; recoveryPhrase: string }>;
   isBleUpdateSupported: (device: OnboardingDevice, firmwareVersion: string) => boolean;
   isNewFirmwareUpdateUxSupported: (device: OnboardingDevice, firmwareVersion: string) => boolean;
   /** Android cannot update every device over Bluetooth: it then asks for a USB cable. */

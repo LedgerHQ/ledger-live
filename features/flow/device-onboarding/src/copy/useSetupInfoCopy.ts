@@ -7,7 +7,10 @@ export type InfoSheetKind = "setupChoice" | "recoveryPhrase" | "restoreChoice" |
 
 type Translate = ReturnType<typeof useTranslation>["t"];
 
-type InfoSheetText = Omit<InfoSheetProps, "isOpen" | "illustration" | "onOpenLink" | "onClose">;
+type InfoSheetText = Omit<
+  InfoSheetProps,
+  "isOpen" | "ariaLabel" | "illustration" | "onOpenLink" | "onClose"
+>;
 
 function cardTitle(t: Translate, card: SetupInfoCard) {
   return t(`deviceOnboarding.setup.info.cards.${card}`);

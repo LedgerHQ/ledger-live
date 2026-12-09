@@ -1,4 +1,5 @@
 import { DeviceModelId } from "@ledgerhq/device-management-kit";
+import { urls } from "~/config/urls";
 import { toDeviceActionModelId } from "@features/platform-device-action-content";
 import type { DeviceOnboardingFlowPorts } from "@features/flow-device-onboarding";
 
@@ -19,6 +20,7 @@ export const previewPorts: DeviceOnboardingFlowPorts = {
     };
   },
   getContactSupportUrl: () => "https://support.ledger.com",
+  setupInfoUrls: { faq: urls.faq, recoveryPhrase: urls.whatIsARecoveryPhrase },
   isBleUpdateSupported: () => true,
   isNewFirmwareUpdateUxSupported: () => true,
   isAndroid: false,

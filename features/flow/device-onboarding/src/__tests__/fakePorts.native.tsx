@@ -83,6 +83,11 @@ export function createFakePorts(
     }),
     getContactSupportUrl: locale =>
       `https://support.ledger.com/${locale === "en" ? "" : `${locale}/`}article/4423020306705-zd`,
+    setupInfoUrls: {
+      faq: "https://support.ledger.com/",
+      recoveryPhrase:
+        "https://www.ledger.com/academy/crypto/what-is-a-recovery-phrase?utm_source=ledger_live_mobile&utm_medium=self_referral&utm_content=onboarding",
+    },
     // Nano S, S Plus and X update over Bluetooth only from 2.4.0.
     isBleUpdateSupported: (device, version) =>
       !productNames[device.modelId]?.includes("Nano") || isAtLeast(version, bluetoothUpdateMinimum),

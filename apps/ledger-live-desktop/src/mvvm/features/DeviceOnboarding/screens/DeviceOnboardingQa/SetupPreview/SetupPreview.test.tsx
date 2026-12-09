@@ -33,4 +33,13 @@ describe("SetupPreview", () => {
 
     expect(onClose).toHaveBeenCalledTimes(2);
   });
+
+  it("should open the info dialog from the card of a stage", () => {
+    renderPreview();
+
+    fireEvent.click(screen.getByRole("button", { name: "Set up choice" }));
+    fireEvent.click(screen.getByTestId("device-onboarding-setup-info-card"));
+
+    expect(screen.getByTestId("device-onboarding-setup-info-sheet")).toBeVisible();
+  });
 });

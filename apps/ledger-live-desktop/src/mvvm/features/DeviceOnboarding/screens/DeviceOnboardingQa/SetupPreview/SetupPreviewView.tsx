@@ -1,10 +1,21 @@
 import React from "react";
-import { Button, DialogHeader } from "@ledgerhq/lumen-ui-react";
+import { Button, IconButton } from "@ledgerhq/lumen-ui-react";
+import { Close } from "@ledgerhq/lumen-ui-react/symbols";
 import { DeviceOnboardingFlowPortsProvider } from "@features/flow-device-onboarding";
 import { SetupScreen } from "@features/flow-device-onboarding/web";
 import { PREVIEW_COPY } from "./copy";
 import { previewPorts } from "./previewPorts";
-import type { SetupPreviewOption, SetupPreviewViewProps } from "./types";
+import type { PreviewToggle, SetupPreviewOption, SetupPreviewViewProps } from "./types";
+
+const toggleOptions: readonly SetupPreviewOption<PreviewToggle>[] = [
+  { value: "on", label: PREVIEW_COPY.on },
+  { value: "off", label: PREVIEW_COPY.off },
+];
+
+const recoveryKeyOptions: readonly SetupPreviewOption<PreviewToggle>[] = [
+  { value: "on", label: PREVIEW_COPY.recoveryKeyOn },
+  { value: "off", label: PREVIEW_COPY.recoveryKeyOff },
+];
 
 function PreviewOptions<TValue extends string>({
   label,
@@ -44,12 +55,24 @@ export function SetupPreviewView({
   machineStates,
   machineState,
   onMachineStateChange,
+  recoveryKeySupport,
+  onRecoveryKeySupportChange,
   setup,
+  onClose,
 }: SetupPreviewViewProps) {
   return (
     <div className="flex h-full gap-16 p-16" data-testid="device-onboarding-qa-setup-preview">
       <aside className="flex w-320 shrink-0 flex-col gap-16 overflow-y-auto rounded-xl bg-surface p-16">
-        <DialogHeader density="expanded" title={PREVIEW_COPY.title} />
+        <div className="flex items-center justify-between gap-8">
+          <h2 className="heading-4-semi-bold text-base">{PREVIEW_COPY.title}</h2>
+          <IconButton
+            appearance="no-background"
+            size="md"
+            icon={Close}
+            aria-label={PREVIEW_COPY.close}
+            onClick={onClose}
+          />
+        </div>
         <PreviewOptions
           label={PREVIEW_COPY.model}
           value={modelId}
@@ -61,6 +84,12 @@ export function SetupPreviewView({
           value={machineState}
           options={machineStates}
           onChange={onMachineStateChange}
+        />
+        <PreviewOptions
+          label={PREVIEW_COPY.recoveryKey}
+          value={recoveryKeySupport}
+          options={recoveryKeyOptions}
+          onChange={onRecoveryKeySupportChange}
         />
       </aside>
       <div className="min-w-0 flex-1 overflow-hidden rounded-xl border border-muted">

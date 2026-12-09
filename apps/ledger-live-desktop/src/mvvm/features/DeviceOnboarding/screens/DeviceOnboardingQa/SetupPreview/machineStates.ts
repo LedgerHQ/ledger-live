@@ -10,4 +10,5 @@ export const PREVIEW_MACHINE_STATES: readonly SetupPreviewOption<string>[] = [
   { value: "deviceSetup.backupRecoveryKey", label: "Recovery Key backup" },
   { value: "deviceSetup.restoreChoice", label: "Restore choice" },
   { value: "deviceSetup.restoreWords", label: "Restore, words entry" },
+  { value: "deviceSetup.restoreRecoveryKey", label: "Restore, Recovery Key" },
 ];
