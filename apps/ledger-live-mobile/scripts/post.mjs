@@ -226,7 +226,9 @@ function formatPodInstallFailure(error) {
   const stderr = error?.stderr ?? "";
   const output = stripAnsi(getProcessOutput(error));
   const cocoaPodsError = extractCocoaPodsError(stdout) || extractCocoaPodsError(stderr);
+  const isDeploymentTargetError = /required a higher minimum deployment target/i.test(output);
   const isLockfileMismatch =
+    !isDeploymentTargetError &&
     /Podfile\.lock|deployment mode|could not find compatible versions|You have requested a deployment install|changed the version of the dependency/i.test(
       output,
     );
