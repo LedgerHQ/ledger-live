@@ -98,6 +98,10 @@ const RESOURCES = {
             value_mismatch:
               "The provider's transaction would send a different amount than this swap states",
           },
+          unofferedApproval: {
+            sold_token_unavailable: "The details of the token to approve couldn't be loaded.",
+            allowance_left: "Reset your {{ticker}} allowance to 0 first, then come back.",
+          },
           retryDescription:
             "This is usually temporary. Try again in a moment, or reject this swap.",
           tryAgain: "Try again",

@@ -65,6 +65,7 @@ describe("useAgentIntentLiveSwapQuote", () => {
         status: "answered",
         quote: QUOTE,
         blockReason: undefined,
+        answeredAt: expect.any(Number),
       }),
     );
     expect(result.current.isFetching).toBe(false);
@@ -162,5 +163,17 @@ describe("useAgentIntentLiveSwapQuote", () => {
 
     expect(signal.aborted).toBe(true);
     expect(checkSwapQuote).toHaveBeenCalledTimes(1);
+  });
+
+  it("should ask the provider again at the pace it is given", async () => {
+    jest.useFakeTimers();
+    renderHook(() => useAgentIntentLiveSwapQuote(OPERATION, ACCOUNT, 5_000));
+    await act(async () => undefined);
+
+    await act(async () => {
+      jest.advanceTimersByTime(5_000);
+    });
+
+    expect(checkSwapQuote).toHaveBeenCalledTimes(2);
   });
 });

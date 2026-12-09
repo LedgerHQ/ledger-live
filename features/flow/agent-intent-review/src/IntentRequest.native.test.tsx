@@ -416,6 +416,57 @@ describe("IntentRequest (Native)", () => {
       expect(onRetry).toHaveBeenCalledTimes(1);
     });
 
+    it("should let the user review a swap whose token approval this app can send", async () => {
+      renderRequest(
+        emptyWallet,
+        liveQuote({ toAmount: "1643.31", blockReason: "approval_required", approvalOffered: true }),
+      );
+
+      expect(await screen.findByTestId("agent-intent-request-review")).toBeEnabled();
+      expect(screen.queryByTestId("agent-intent-request-swap-block")).toBeNull();
+    });
+
+    it("should say why a token approval cannot be sent from here", async () => {
+      renderRequest(
+        emptyWallet,
+        liveQuote({
+          toAmount: "1643.31",
+          blockReason: "approval_required",
+          unofferedApproval: { reason: "allowance_left" },
+        }),
+      );
+
+      expect(await screen.findByText("Token approval required before this swap")).toBeVisible();
+      expect(
+        screen.getByText("Reset your ETH allowance to 0 first, then come back."),
+      ).toBeVisible();
+      expect(screen.getByTestId("agent-intent-request-review")).toBeDisabled();
+    });
+
+    it("should offer to load the token to approve again", async () => {
+      const user = userEvent.setup();
+      const onRetrySoldToken = jest.fn();
+      renderRequest(
+        emptyWallet,
+        liveQuote({
+          toAmount: "1643.31",
+          blockReason: "approval_required",
+          unofferedApproval: {
+            reason: "sold_token_unavailable",
+            retry: { isRetrying: false, onRetry: onRetrySoldToken },
+          },
+        }),
+      );
+
+      expect(
+        await screen.findByText("The details of the token to approve couldn't be loaded."),
+      ).toBeVisible();
+      await user.press(screen.getByText("Try again"));
+
+      expect(onRetrySoldToken).toHaveBeenCalledTimes(1);
+      expect(onRetry).not.toHaveBeenCalled();
+    });
+
     it("should block a swap that needs a token approval, without a retry", async () => {
       renderRequest(
         emptyWallet,
