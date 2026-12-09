@@ -171,7 +171,7 @@ runs:
 
     - name: Load AVD configuration
       id: avd-config
-      uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-avd@feature/QAA-1883_test
+      uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-avd@develop
       with:
         config_only: "true"
         avd_cores: ${{ inputs.avd_cores }}
@@ -219,7 +219,7 @@ runs:
           --smoke-tests "$SMOKE_TESTS_INPUT" \
           --team "$TEAM_INPUT" \
           --check-dir "${TEST_DIRECTORY}/specs" \
-          --runner detox \
+          --runner mobile \
           --github-output >> "$GITHUB_OUTPUT"
 
     - name: Generate shards matrix and test files
