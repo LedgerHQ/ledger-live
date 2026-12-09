@@ -403,4 +403,33 @@ describe("stringify", () => {
   it("should returns the storage content as a JSON string", () => {
     expect(result).toBe(JSON.stringify(getResults));
   });
+
+  describe("getStrict", () => {
+    it("should resolve undefined for a missing key", () => {
+      jest.spyOn(mmkv, "getString").mockReturnValue(undefined);
+
+      expect(storage.getStrict("identity")).toBeUndefined();
+    });
+
+    it("should parse a stored value", () => {
+      jest.spyOn(mmkv, "getString").mockReturnValue(JSON.stringify({ a: 1 }));
+
+      expect(storage.getStrict("identity")).toEqual({ a: 1 });
+    });
+
+    it("should throw for a value that is not JSON", () => {
+      jest.spyOn(mmkv, "getString").mockReturnValue("{corrupt");
+
+      expect(() => storage.getStrict("identity")).toThrow(SyntaxError);
+    });
+
+    it("should keep the value it reads off the startup read monitor", () => {
+      jest.spyOn(mmkv, "getString").mockReturnValue(JSON.stringify({ secret: "key" }));
+      storage.monitor(true);
+
+      storage.getStrict("identity");
+
+      expect(storage.flushAccessedKeys()).toEqual([]);
+    });
+  });
 });

@@ -35,6 +35,14 @@ const storageWrapper = {
     monitoredData.enabled = keepMonitoring;
     return read;
   },
+  /**
+   * One key, kept off the startup read monitor, which keeps the values it sees: for a secret such
+   * as the Agent Intent identity. A value that is not JSON throws.
+   */
+  getStrict<T>(key: string): T | undefined {
+    const value = mmkv.getString(key);
+    return value !== undefined ? (JSON.parse(value) as T) : undefined;
+  },
 
   /**
    * Get a one or more value for a key or array of keys from MMKV

@@ -9,6 +9,7 @@ import type {
 import { StateDB, useDBRaw } from "@ledgerhq/live-common/hooks/useDBRaw";
 import { useCallback } from "react";
 import storage from "LLM/storage";
+import mmkvStorageWrapper from "LLM/storage/mmkvStorageWrapper";
 import type { User } from "./types/store";
 import type {
   MarketListConfigState,
@@ -377,9 +378,12 @@ export async function saveTrustchainState(obj: TrustchainStore): Promise<void> {
   await storage.save("trustchain", obj);
 }
 
+// Always in MMKV, whichever backend the storage migration selects: switching, resetting or purging
+// that backend must never lose the key a trustchain member was added with.
 const agentIntentIdentityStorage = {
-  get: (key: string) => storage.get(key),
-  set: (key: string, value: unknown) => storage.save(key, value),
+  get: (key: string) => Promise.resolve().then(() => mmkvStorageWrapper.getStrict(key)),
+  set: (key: string, value: unknown) =>
+    Promise.resolve().then(() => mmkvStorageWrapper.save(key, value)),
 };
 
 export function getAgentIntentIdentity(): Promise<unknown> {

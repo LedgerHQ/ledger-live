@@ -5,6 +5,7 @@ import { AGENT_INTENT_IDENTITY_KEY } from "@domain/entity-agent-intent-identity"
 import { mmkv } from "LLM/storage/mmkvStorageWrapper";
 import { CONFIG_PARAMS } from "LLM/storage/mmkvStorageWrapper/constants";
 import { navigationRef } from "~/rootnavigation";
+import { protectStorageKey } from "./protectStorageKey";
 
 const config = {
   inspectors: {
@@ -15,10 +16,13 @@ const config = {
 };
 
 const storages = [
-  createMMKVStorageAdapter({
-    storages: { [CONFIG_PARAMS.ID]: mmkv },
-    blacklist: new RegExp(`^${AGENT_INTENT_IDENTITY_KEY}$`),
-  }),
+  protectStorageKey(
+    createMMKVStorageAdapter({
+      storages: { [CONFIG_PARAMS.ID]: mmkv },
+      blacklist: new RegExp(`^${AGENT_INTENT_IDENTITY_KEY}$`),
+    }),
+    AGENT_INTENT_IDENTITY_KEY,
+  ),
 ];
 
 const HookDevTools = () => {

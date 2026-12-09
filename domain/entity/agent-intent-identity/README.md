@@ -18,7 +18,8 @@ The app:
 
 Over a key-value storage, `readStoredAgentIntentIdentity` reads the value for step 2 and
 `writeStoredAgentIntentIdentity` does step 3; `hasPersistedAgentIntentIdentityChanged` tells whether a
-store change needs a write.
+store change needs a write. The storage's `get` rejects a value it cannot read or parse instead of
+returning undefined: the slice then stays unread, and no later write replaces the stored value.
 
 A record that fails the schema is flagged corrupt until cleared, and entries this version cannot read
 are kept in the persisted value.
