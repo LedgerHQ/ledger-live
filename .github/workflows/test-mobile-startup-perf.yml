@@ -107,9 +107,18 @@ jobs:
         with:
           node-version: 24
 
+      # The previous run's production release, for when the App Store does not answer.
+      - name: Restore the previous production release
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: startup-perf-production
+          key: startup-perf-production-${{ github.run_id }}
+          restore-keys: startup-perf-production-
+
       - name: Resolve refs
         id: plan
         env:
+          PRODUCTION_FILE: startup-perf-production
           PRESET: ${{ inputs.preset }}
           REF_A: ${{ inputs.ref_a }}
           REF_B: ${{ inputs.ref_b }}
@@ -124,6 +133,14 @@ jobs:
           # Reads a release tag's commit, which a run from develop, release or main checks.
           GH_TOKEN: ${{ github.token }}
         run: node e2e/tooling/startup-perf/ci/resolve-refs.mts
+
+      # From develop only: every branch's runs restore develop's, which stays the nightly's.
+      - name: Save the production release
+        if: ${{ github.ref_name == 'develop' && steps.plan.outputs.app_store_release != '' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: startup-perf-production
+          key: startup-perf-production-${{ github.run_id }}
 
   # Restores what the mobile E2E builds' S3 cache keeps for this run (develop/, which only runs
   # from develop write): build A of a release tag and the release's accounts snapshot, so the jobs
