@@ -47,6 +47,7 @@ const RESOURCES = {
           unavailableProposals_other: "{{count}} proposals could not be displayed.",
           moreProposals: "Show more",
           moreProposalsFailed: "Could not load more proposals.",
+          removeAgent: "Remove agent",
         },
         intent: {
           send: "Send {{ticker}}",

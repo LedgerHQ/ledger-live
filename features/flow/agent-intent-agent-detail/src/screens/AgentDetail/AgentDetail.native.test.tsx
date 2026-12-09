@@ -51,6 +51,7 @@ function renderDetail(state?: Record<string, unknown>) {
     onTitleChange: jest.fn(),
     onOpenIntent: jest.fn(),
     onViewHistory: jest.fn(),
+    onRemove: jest.fn(),
     trackUsdRates: jest.fn(),
   };
   renderWithProviders(<AgentDetail {...props} />, { state });
@@ -274,6 +275,29 @@ describe("AgentDetail (Native)", () => {
 
     await screen.findByText("Send SOL");
     expect(screen.queryByText("View history")).toBeNull();
+  });
+
+  it("should start the removal of the agent", async () => {
+    const { onRemove } = renderDetail();
+    const user = userEvent.setup();
+
+    await user.press(await screen.findByText("Remove agent"));
+
+    expect(onRemove).toHaveBeenCalledTimes(1);
+  });
+
+  it("should not offer to remove the agent when the app cannot remove it", async () => {
+    renderWithProviders(
+      <AgentDetail
+        agentPubkey={profile.agentPubkey}
+        onTitleChange={jest.fn()}
+        onOpenIntent={jest.fn()}
+        trackUsdRates={jest.fn()}
+      />,
+    );
+
+    await screen.findByText("Send SOL");
+    expect(screen.queryByText("Remove agent")).toBeNull();
   });
 
   it("should say so when no proposal is pending", async () => {
