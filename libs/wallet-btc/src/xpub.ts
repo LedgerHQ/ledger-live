@@ -3,7 +3,7 @@ import maxBy from "lodash/maxBy";
 import range from "lodash/range";
 import BigNumber from "bignumber.js";
 import type { Logger } from "@ledgerhq/coin-module-framework/config";
-import { NotEnoughBalance, RbfBuildError } from "./errors";
+import { NotEnoughBalance, RbfBuildError, RbfInsufficientFunds } from "./errors";
 import { TX, Address, IStorage } from "./storage/types";
 import { IExplorer } from "./explorer/types";
 import { DEFAULT_EXPLORER_BATCH_SIZE } from "./explorer";
@@ -29,6 +29,8 @@ type BuildTxParams = {
   originalTxId?: string;
   /** For RBF: minimum total fee (sats) so replacement pays more than original (avoids "less fees than conflicting" reject) */
   minReplacementFeeSat?: number;
+  /** For RBF: fees (sats) of the unconfirmed descendants the replacement evicts with the original */
+  evictedDescendantsFeeSat?: number;
   relayFeePerByteSatVb?: BigNumber;
 };
 
@@ -252,6 +254,7 @@ class Xpub {
       sequence,
       originalTxId,
       minReplacementFeeSat,
+      evictedDescendantsFeeSat,
       relayFeePerByteSatVb,
     } = params;
 
@@ -272,6 +275,7 @@ class Xpub {
       } catch (error) {
         throw new RbfBuildError(
           "Failed to build RBF transaction: " + (error instanceof Error ? error.message : error),
+          { cause: error },
         );
       }
     } else {
@@ -327,10 +331,13 @@ class Xpub {
             this.derivationMode,
           ),
           fallbackReducibleAddress: changeAddress.address,
+          ...(minReplacementFeeSat === undefined ? {} : { minReplacementFeeSat }),
+          ...(evictedDescendantsFeeSat === undefined ? {} : { evictedDescendantsFeeSat }),
         });
       } catch (error) {
         throw new RbfBuildError(
           "Failed to build RBF transaction: " + (error instanceof Error ? error.message : error),
+          { cause: error },
         );
       }
     }
@@ -584,6 +591,8 @@ class Xpub {
     dustLimit,
     replacementVsizeEstimate,
     fallbackReducibleAddress,
+    minReplacementFeeSat,
+    evictedDescendantsFeeSat,
   }: {
     originalTxObj: Transaction;
     total: BigNumber;
@@ -592,6 +601,8 @@ class Xpub {
     dustLimit: number;
     replacementVsizeEstimate?: number;
     fallbackReducibleAddress?: string;
+    minReplacementFeeSat?: number;
+    evictedDescendantsFeeSat?: number;
   }): Promise<void> {
     // Calculate original transaction's fee
     const originalInputValues = await Promise.all(
@@ -614,16 +625,18 @@ class Xpub {
       .integerValue(BigNumber.ROUND_CEIL)
       .toNumber();
 
+    // BIP125 rule 3 and 4: every evicted fee, plus relay fee for the replacement's size.
+    const evictedFee = originalFee + (evictedDescendantsFeeSat ?? 0);
+    const requiredFee = Math.max(evictedFee + minAbsoluteFeeIncrease, minReplacementFeeSat ?? 0);
     const actualFee = total.minus(outputsValue).toNumber();
-    const actualFeeIncrease = actualFee - originalFee;
-    if (actualFeeIncrease >= minAbsoluteFeeIncrease) {
+    if (actualFee >= requiredFee) {
       return;
     }
 
     // We need to increase the fee by reducing a wallet-controlled output.
     // Prefer explicit change output, but for cancel/send-max-like replacements
     // the wallet-controlled output can be the main recipient output to self.
-    const additionalFeeNeeded = minAbsoluteFeeIncrease - actualFeeIncrease;
+    const additionalFeeNeeded = requiredFee - actualFee;
     const changeOutput = outputs.find(o => o.isChange);
     const fallbackReducibleOutput =
       !changeOutput && fallbackReducibleAddress
@@ -631,13 +644,19 @@ class Xpub {
         : undefined;
     const reducibleOutput = changeOutput ?? fallbackReducibleOutput;
     if (!reducibleOutput) {
-      throw new Error(
+      throw new RbfInsufficientFunds(
         `RBF requires an additional ${additionalFeeNeeded} sats fee increase but there is no change output to reduce (e.g. send-max). Cannot build a valid replacement.`,
       );
     }
 
     const newChangeValue = reducibleOutput.value.minus(additionalFeeNeeded);
     if (newChangeValue.lt(dustLimit)) {
+      // Dropping the output must still cover the fee and leave at least one output.
+      if (newChangeValue.lt(0) || outputs.length === 1) {
+        throw new RbfInsufficientFunds(
+          `RBF requires an additional ${additionalFeeNeeded} sats fee increase, more than the ${reducibleOutput.value.toFixed()} sats output it can be taken from can pay. Cannot build a valid replacement.`,
+        );
+      }
       const changeIndex = outputs.indexOf(reducibleOutput);
       outputs.splice(changeIndex, 1);
     } else {

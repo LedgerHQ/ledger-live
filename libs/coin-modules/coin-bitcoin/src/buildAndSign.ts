@@ -7,7 +7,7 @@ import type { TransactionInfo } from "@ledgerhq/wallet-btc/types";
 import type { Address } from "@ledgerhq/wallet-btc/storage/types";
 import type { PickingStrategy } from "@ledgerhq/wallet-btc/pickingstrategies/types";
 import * as utils from "@ledgerhq/wallet-btc/utils";
-import { getMinReplacementFeeSat, getTxInputOutpoints } from "./rbfFees";
+import { getReplacementFeeRequirement, getTxInputOutpoints } from "./rbfFees";
 import { BitcoinSigner, SignerTransaction } from "./signer";
 import type { BitcoinCoinConfig } from "./config";
 import type { Logger } from "@ledgerhq/coin-module-framework/config";
@@ -25,6 +25,8 @@ export type BuildAccountTxParams = {
   /** Pending operations (hash + extra.inputs) to detect conflicting txs; when set with originalTxId, min fee is max over all conflicting */
   pendingOperations?: Array<{ hash: string; extra?: { inputs?: string[] } }>;
   relayFeePerByteSatVb?: BigNumber;
+  /** Looks the original's descendants up again instead of reusing a recent lookup; for the build that gets signed. */
+  freshDescendants?: boolean;
 };
 
 async function validateAndGetChangeAddress(params: BuildAccountTxParams): Promise<Address> {
@@ -52,31 +54,46 @@ async function getConflictingTxIds(
   return conflictingTxIds;
 }
 
-async function getMaxMinReplacementFeeSat(
+type ReplacementFeeParams = { minReplacementFeeSat: number; evictedDescendantsFeeSat: number };
+
+async function getReplacementFeeParams(
   config: BitcoinCoinConfig,
   fromAccount: Account,
+  originalTxId: string,
   txIds: Set<string>,
-): Promise<number> {
-  let maxMinFee = 0;
-  for (const txId of txIds) {
-    try {
-      const minFee = await getMinReplacementFeeSat(config, fromAccount, txId);
-      const n = minFee.integerValue().toNumber();
-      if (n > maxMinFee) maxMinFee = n;
-    } catch {
-      // Ignore missing conflicting tx fee context and continue with available conflicts.
+  freshDescendants: boolean,
+): Promise<ReplacementFeeParams> {
+  const requirements = await Promise.all(
+    [...txIds].map(txId =>
+      Promise.resolve()
+        .then(() => getReplacementFeeRequirement(config, fromAccount, txId, { freshDescendants }))
+        .then(requirement => ({ txId, requirement }))
+        // Ignore missing conflicting tx fee context and continue with available conflicts.
+        .catch(() => null),
+    ),
+  );
+
+  let minReplacementFeeSat = 0;
+  let evictedDescendantsFeeSat = 0;
+  for (const found of requirements) {
+    if (!found) continue;
+    const { minFeeSat, descendantsFeeSat } = found.requirement;
+    minReplacementFeeSat = Math.max(minReplacementFeeSat, minFeeSat.integerValue().toNumber());
+    if (found.txId === originalTxId) {
+      evictedDescendantsFeeSat = descendantsFeeSat.integerValue().toNumber();
     }
   }
-  return maxMinFee;
+  return { minReplacementFeeSat, evictedDescendantsFeeSat };
 }
 
-async function getMinReplacementFeeSatFromOriginalTx(
+async function getReplacementFeeParamsFromOriginalTx(
   config: BitcoinCoinConfig,
   fromAccount: Account,
   originalTxId?: string,
   pendingOperations?: Array<{ hash: string; extra?: { inputs?: string[] } }>,
-): Promise<number | undefined> {
-  if (!originalTxId) return undefined;
+  freshDescendants = false,
+): Promise<Partial<ReplacementFeeParams>> {
+  if (!originalTxId) return {};
 
   try {
     const conflictingTxIds = await getConflictingTxIds(
@@ -84,12 +101,21 @@ async function getMinReplacementFeeSatFromOriginalTx(
       originalTxId,
       pendingOperations,
     );
-    const maxMinFee = await getMaxMinReplacementFeeSat(config, fromAccount, conflictingTxIds);
-    return maxMinFee > 0 ? maxMinFee : undefined;
+    const { minReplacementFeeSat, evictedDescendantsFeeSat } = await getReplacementFeeParams(
+      config,
+      fromAccount,
+      originalTxId,
+      conflictingTxIds,
+      freshDescendants,
+    );
+    return {
+      ...(minReplacementFeeSat > 0 ? { minReplacementFeeSat } : {}),
+      ...(evictedDescendantsFeeSat > 0 ? { evictedDescendantsFeeSat } : {}),
+    };
   } catch {
     // Continue with best-effort replacement building.
     // xpub.buildTx still enforces absolute fee-increase constraints from the original tx.
-    return undefined;
+    return {};
   }
 }
 
@@ -99,11 +125,12 @@ export async function buildAccountTx(
   params: BuildAccountTxParams,
 ): Promise<TransactionInfo> {
   const changeAddress = await validateAndGetChangeAddress(params);
-  const minReplacementFeeSat = await getMinReplacementFeeSatFromOriginalTx(
+  const replacementFeeParams = await getReplacementFeeParamsFromOriginalTx(
     config,
     params.fromAccount,
     params.originalTxId,
     params.pendingOperations,
+    params.freshDescendants,
   );
 
   const txInfo = await params.fromAccount.xpub.buildTx(logger, {
@@ -115,7 +142,7 @@ export async function buildAccountTx(
     sequence: params.sequence,
     opReturnData: params.opReturnData,
     ...(params.originalTxId === undefined ? {} : { originalTxId: params.originalTxId }),
-    ...(minReplacementFeeSat === undefined ? {} : { minReplacementFeeSat }),
+    ...replacementFeeParams,
     ...(params.relayFeePerByteSatVb === undefined
       ? {}
       : { relayFeePerByteSatVb: params.relayFeePerByteSatVb }),

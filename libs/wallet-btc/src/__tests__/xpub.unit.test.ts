@@ -1,4 +1,5 @@
 import BigNumber from "bignumber.js";
+import { Transaction } from "bitcoinjs-lib";
 import Xpub from "../xpub";
 import { Output } from "../storage/types";
 import { DerivationModes } from "../types";
@@ -260,6 +261,7 @@ describe("Xpub", () => {
     ).rejects.toMatchObject({
       name: "RbfBuildError",
       message: expect.stringContaining("inner rbf failure"),
+      cause: expect.objectContaining({ message: "inner rbf failure" }),
     });
   });
 
@@ -306,6 +308,147 @@ describe("Xpub", () => {
 
     expect(error).toBeInstanceOf(RbfBuildError);
     expect(error.message).toContain("RBF requires an additional 522 sats fee increase");
+    expect(error.cause).toBeInstanceOf(Error);
+  });
+  describe("enforceRbfAbsoluteFeeIncrease", () => {
+    type Enforce = (params: {
+      originalTxObj: Transaction;
+      total: BigNumber;
+      outputs: { script: Buffer; value: BigNumber; address: string; isChange: boolean }[];
+      outputsValue: BigNumber;
+      dustLimit: number;
+      replacementVsizeEstimate?: number;
+      fallbackReducibleAddress?: string;
+      minReplacementFeeSat?: number;
+      evictedDescendantsFeeSat?: number;
+    }) => Promise<void>;
+
+    const fundingValue = 7176747;
+    const originalFee = 627;
+
+    const buildCancel = () => {
+      const funding = new Transaction();
+      funding.addInput(Buffer.alloc(32, 9), 0);
+      funding.addOutput(Buffer.alloc(22, 1), BigInt(fundingValue));
+      mockExplorer.getTxHex.mockResolvedValue(funding.toHex());
+
+      const original = new Transaction();
+      original.addInput(funding.getHash(), 0);
+      original.addOutput(Buffer.alloc(22, 2), BigInt(fundingValue - originalFee));
+
+      const recipient = {
+        script: Buffer.alloc(22, 3),
+        value: new BigNumber(fundingValue - originalFee),
+        address: "selfAddress",
+        isChange: false,
+      };
+      return { original, recipient };
+    };
+
+    const enforce = (params: Parameters<Enforce>[0]) =>
+      (xpub as unknown as { enforceRbfAbsoluteFeeIncrease: Enforce }).enforceRbfAbsoluteFeeIncrease(
+        params,
+      );
+
+    it("raises the fee to the caller's minimum, which covers the evicted descendants", async () => {
+      const { original, recipient } = buildCancel();
+
+      await enforce({
+        originalTxObj: original,
+        total: new BigNumber(fundingValue),
+        outputs: [recipient],
+        outputsValue: recipient.value,
+        dustLimit: 50,
+        replacementVsizeEstimate: 141,
+        fallbackReducibleAddress: "selfAddress",
+        minReplacementFeeSat: 878,
+      });
+
+      expect(fundingValue - recipient.value.toNumber()).toBe(878);
+    });
+
+    it("keeps the relay increase when it exceeds the caller's minimum", async () => {
+      const { original, recipient } = buildCancel();
+
+      await enforce({
+        originalTxObj: original,
+        total: new BigNumber(fundingValue),
+        outputs: [recipient],
+        outputsValue: recipient.value,
+        dustLimit: 50,
+        replacementVsizeEstimate: 141,
+        fallbackReducibleAddress: "selfAddress",
+        minReplacementFeeSat: 700,
+      });
+
+      expect(fundingValue - recipient.value.toNumber()).toBe(originalFee + 141);
+    });
+
+    it("pays the evicted fees plus the relay fee of a replacement larger than the original", async () => {
+      const { original, recipient } = buildCancel();
+      const originalVsize = original.virtualSize();
+      const replacementVsize = originalVsize + 30;
+      const descendantsFee = 141;
+
+      await enforce({
+        originalTxObj: original,
+        total: new BigNumber(fundingValue),
+        outputs: [recipient],
+        outputsValue: recipient.value,
+        dustLimit: 50,
+        replacementVsizeEstimate: replacementVsize,
+        fallbackReducibleAddress: "selfAddress",
+        minReplacementFeeSat: originalFee + descendantsFee + originalVsize,
+        evictedDescendantsFeeSat: descendantsFee,
+      });
+
+      expect(fundingValue - recipient.value.toNumber()).toBe(
+        originalFee + descendantsFee + replacementVsize,
+      );
+    });
+
+    it("refuses a replacement whose only output cannot pay the evicted descendants", async () => {
+      const { original, recipient } = buildCancel();
+
+      await expect(
+        enforce({
+          originalTxObj: original,
+          total: new BigNumber(fundingValue),
+          outputs: [recipient],
+          outputsValue: recipient.value,
+          dustLimit: 50,
+          replacementVsizeEstimate: 141,
+          fallbackReducibleAddress: "selfAddress",
+          evictedDescendantsFeeSat: fundingValue,
+        }),
+      ).rejects.toMatchObject({
+        name: "RbfInsufficientFunds",
+        message: expect.stringContaining("Cannot build a valid replacement"),
+      });
+      expect(recipient.value.toNumber()).toBe(fundingValue - originalFee);
+    });
+
+    it("refuses to drop the only output of a replacement below the dust limit", async () => {
+      const { original, recipient } = buildCancel();
+      const dustLimit = 50;
+      const leftOver = 10;
+
+      await expect(
+        enforce({
+          originalTxObj: original,
+          total: new BigNumber(fundingValue),
+          outputs: [recipient],
+          outputsValue: recipient.value,
+          dustLimit,
+          replacementVsizeEstimate: 141,
+          fallbackReducibleAddress: "selfAddress",
+          minReplacementFeeSat: fundingValue - leftOver,
+        }),
+      ).rejects.toMatchObject({
+        name: "RbfInsufficientFunds",
+        message: expect.stringContaining("Cannot build a valid replacement"),
+      });
+    });
   });
 });
 
