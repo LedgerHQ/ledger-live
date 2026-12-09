@@ -19,6 +19,7 @@ type Props = Readonly<{
   intentId: AgentIntentId;
   target: AgentIntentSigningTarget;
   isOpen: boolean;
+  onOpenExplorer: (() => void) | undefined;
   onOpened: () => void;
   onFinish: (result: AgentIntentSignIntentResult) => void;
   onInitializationFailed: () => void;
@@ -33,6 +34,7 @@ export function AgentIntentSignDrawer({
   intentId,
   target,
   isOpen,
+  onOpenExplorer,
   onOpened,
   onFinish,
   onInitializationFailed,
@@ -78,7 +80,7 @@ export function AgentIntentSignDrawer({
         deviceConnectionParams={AGENT_INTENT_SIGN_DEVICE_CONNECTION_PARAMS}
         deviceInitializationInput={deviceInitializationInput}
         intent={intent}
-        intentComponentExtraProps={undefined}
+        intentComponentExtraProps={{ onOpenExplorer }}
         onExecutorStateChanged={noop}
         onIntentJobComplete={onIntentJobComplete}
         cancelIntentRequestId={isOpen ? undefined : DRAWER_CLOSED_CANCEL_ID}

@@ -123,7 +123,7 @@ describe("agentIntentSignIntentJob", () => {
       { type: "crafting" },
       { type: "signing", deviceModelId: DeviceModelId.FLEX, deviceName: "Ledger Flex" },
       { type: "submitting" },
-      { type: "submitted", outcome: "pending" },
+      { type: "broadcasting" },
       { type: "submitted", outcome: "success" },
     ]);
     const [, path, transaction] = signer.signTransaction.mock.calls[0];
