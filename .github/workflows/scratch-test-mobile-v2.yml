@@ -15,10 +15,10 @@ jobs:
     uses: ./.github/workflows/test-mobile-v2-e2e-reusable.yml
     with:
       build_mode: split
-      tests_type: "iOS & Android"
+      tests_type: "iOS only"
       test_filter: ""
-      wdio_instances: "3"
+      wdio_instances: "1"
       avd_cores: "2"
-      force_rebuild: true
-      disable_nx_cache: true
+      force_rebuild: false
+      disable_nx_cache: false
     secrets: inherit
