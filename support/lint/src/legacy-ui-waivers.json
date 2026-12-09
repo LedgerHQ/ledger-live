@@ -1131,7 +1131,6 @@
     "apps/ledger-live-mobile/src/components/ChangeDeviceLanguagePrompt.tsx",
     "apps/ledger-live-mobile/src/components/CheckBox.tsx",
     "apps/ledger-live-mobile/src/components/CheckLanguageAvailability.tsx",
-    "apps/ledger-live-mobile/src/components/CheckTermOfUseUpdate.tsx",
     "apps/ledger-live-mobile/src/components/CounterValue.tsx",
     "apps/ledger-live-mobile/src/components/CurrencyBackgroundGradient.tsx",
     "apps/ledger-live-mobile/src/components/CurrencyGradient.tsx",
