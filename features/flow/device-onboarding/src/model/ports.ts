@@ -35,6 +35,8 @@ export type SkipLedgerSyncSlotProps = Readonly<{
   onClose: () => void;
   /** The user closed it (header or backdrop), not code. */
   onClosePressed: () => void;
+  /** The user chose "No, go back" (desktop dialog); the mobile drawer has no such button. */
+  onGoBackPressed?: () => void;
   onActivate: () => void;
   onSkip: () => void;
   /** Set in a tracked funnel: the drawer then sends its pages with these. */

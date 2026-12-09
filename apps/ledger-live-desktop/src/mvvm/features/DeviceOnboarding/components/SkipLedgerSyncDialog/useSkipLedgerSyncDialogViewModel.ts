@@ -5,6 +5,7 @@ export function useSkipLedgerSyncDialogViewModel({
   isOpen,
   onClose,
   onClosePressed,
+  onGoBackPressed,
   onSkip,
   trackingProps,
 }: SkipLedgerSyncDialogProps): SkipLedgerSyncDialogViewProps {
@@ -22,7 +23,10 @@ export function useSkipLedgerSyncDialogViewModel({
       onClosePressed();
       onClose();
     },
-    onGoBack: onClose,
+    onGoBack: () => {
+      onGoBackPressed?.();
+      onClose();
+    },
     onConfirmSkip: onSkip,
   };
 }
