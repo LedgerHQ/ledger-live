@@ -204,6 +204,18 @@
     "ticket": "LIVE-40918"
   },
   {
+    "path": "apps/ledger-live-desktop/src/mvvm/components/DeviceConnection/",
+    "reason": "Shared device connection states until they move with the Device Intent Executor",
+    "target": "@features/platform-device-intent",
+    "ticket": "LIVE-40918"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/components/ConnectNewDevice/",
+    "reason": "Connectivity screen until it moves with the Device Intent Executor",
+    "target": "@features/platform-device-intent",
+    "ticket": "LIVE-40918"
+  },
+  {
     "path": "apps/ledger-live-mobile/src/mvvm/features/MyWallet/views/MyWalletDeviceList/",
     "reason": "My Wallet device list until it moves with the Device Intent Executor",
     "target": "@features/platform-device-intent",
