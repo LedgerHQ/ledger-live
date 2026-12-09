@@ -1,4 +1,5 @@
 import React from "react";
+import { ScrollView } from "react-native";
 import { Box, SegmentedControl, SegmentedControlButton } from "@ledgerhq/lumen-ui-rnative";
 import type { LumenViewStyle } from "@ledgerhq/lumen-ui-rnative/styles";
 import { LineChart as LumenLineChart } from "@ledgerhq/lumen-ui-rnative/visualization";
@@ -36,19 +37,26 @@ export function LineChartView<TRange extends string>({
   plotContent,
 }: Props<TRange>) {
   const segmentedControl = (
-    <SegmentedControl
-      selectedValue={selectedRange}
-      onSelectedChange={handleSelectedChange}
-      accessibilityLabel={accessibilityLabel}
-      tabLayout="fit"
-      lx={rangeSelectorStyle}
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      alwaysBounceHorizontal={false}
+      contentContainerStyle={rangeSelectorScrollContentStyle}
     >
-      {ranges.map(({ value, label }) => (
-        <SegmentedControlButton key={value} value={value} lx={rangeButtonStyle}>
-          {label}
-        </SegmentedControlButton>
-      ))}
-    </SegmentedControl>
+      <SegmentedControl
+        selectedValue={selectedRange}
+        onSelectedChange={handleSelectedChange}
+        accessibilityLabel={accessibilityLabel}
+        tabLayout="fit"
+        lx={rangeSelectorStyle}
+      >
+        {ranges.map(({ value, label }) => (
+          <SegmentedControlButton key={value} value={value} lx={rangeButtonStyle}>
+            {label}
+          </SegmentedControlButton>
+        ))}
+      </SegmentedControl>
+    </ScrollView>
   );
 
   return (
@@ -117,12 +125,15 @@ const rangeSelectorControlStyle: LumenViewStyle = {
   minWidth: "s0",
 };
 
+const rangeSelectorScrollContentStyle = { flexGrow: 1 } as const;
+
 // "fit" places the pill from each button's measured layout; "fixed" can miss the initial index.
 const rangeSelectorStyle: LumenViewStyle = {
-  alignSelf: "stretch",
+  flexGrow: 1,
 };
 
 const rangeButtonStyle: LumenViewStyle = {
-  flex: 1,
+  flexGrow: 1,
+  minWidth: "s36",
   paddingHorizontal: "s8",
 };

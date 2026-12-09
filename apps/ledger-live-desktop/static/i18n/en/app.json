@@ -1975,8 +1975,8 @@
     "marketTable": {
       "crypto": "Name",
       "price": "Market price",
-      "volume": "Volume",
-      "change": "Change",
+      "volume": "Volume 1D",
+      "change": "Price change",
       "marketCap": "Market cap",
       "actions": "Actions",
       "menu": {

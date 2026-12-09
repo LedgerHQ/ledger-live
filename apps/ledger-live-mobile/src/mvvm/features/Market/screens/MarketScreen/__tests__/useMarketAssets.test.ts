@@ -6,7 +6,7 @@ import {
   type MarketListRequestResult,
 } from "@ledgerhq/live-common/market/utils/types";
 import { createMockMarketListResult } from "@ledgerhq/live-common/market/utils/fixtures";
-import type { State } from "~/reducers/types";
+import type { MarketListFilterTimeframe, State } from "~/reducers/types";
 import { createMarketCurrencyData } from "../../../__tests__/helpers";
 import { useMarketAssets } from "../useMarketAssets";
 
@@ -156,10 +156,10 @@ describe("useMarketAssets", () => {
     expectMarketDataLastCalledWith({ order: Order.VolumeDesc });
   });
 
-  it("maps the six-month timeframe to the market request params", () => {
-    renderHook(() => useMarketAssets({ timeframe: "6M" }));
+  it("falls back to the one-day range for a persisted six-month timeframe", () => {
+    renderHook(() => useMarketAssets({ timeframe: "6M" as MarketListFilterTimeframe }));
 
-    expectMarketDataLastCalledWith({ range: "6m" });
+    expectMarketDataLastCalledWith({ range: "24h" });
   });
 
   it("requests favorite assets with the starred ids", () => {
