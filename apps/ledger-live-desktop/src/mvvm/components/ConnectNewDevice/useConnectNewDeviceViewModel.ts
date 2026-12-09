@@ -4,6 +4,7 @@ import {
   ConnectNewDeviceUIStateTypes,
   useDeviceManagementKit,
 } from "@ledgerhq/live-dmk-desktop";
+import { connectedDeviceToDevice } from "@ledgerhq/live-dmk-shared";
 import {
   getConnectedDeviceTrackingProperties,
   trackDeviceConnected,
@@ -14,7 +15,7 @@ import type {
   ConnectNewDeviceProps,
   ConnectNewDeviceViewProps,
 } from "./types";
-import { useCheckIsNewConnectedDevice, useCheckIsNewDevice } from "./useCheckIsNewDevice";
+import { useCheckIsNewDevice } from "./useCheckIsNewDevice";
 import { useConnectNewDeviceTracking } from "./useConnectNewDeviceTracking";
 import { isErrorState } from "./utils/isErrorState";
 
@@ -37,17 +38,16 @@ export function useConnectNewDeviceViewModel({
 }: ConnectNewDeviceProps): ConnectNewDeviceViewProps {
   const dmk = useDeviceManagementKit();
   const checkIsNewDevice = useCheckIsNewDevice();
-  const checkIsNewConnectedDevice = useCheckIsNewConnectedDevice();
   const [viewState, setViewState] = useState<ViewState>({
     state: INITIAL_STATE,
     lastNonErrorState: INITIAL_STATE,
   });
 
   // The flow starts once per mount: callers can pass new callbacks without restarting it.
-  const callbacksRef = useRef({ onConnected, onClose, sourceFlow, checkIsNewConnectedDevice });
+  const callbacksRef = useRef({ onConnected, onClose, sourceFlow, checkIsNewDevice });
   useEffect(() => {
-    callbacksRef.current = { onConnected, onClose, sourceFlow, checkIsNewConnectedDevice };
-  }, [onConnected, onClose, sourceFlow, checkIsNewConnectedDevice]);
+    callbacksRef.current = { onConnected, onClose, sourceFlow, checkIsNewDevice };
+  }, [onConnected, onClose, sourceFlow, checkIsNewDevice]);
   const initialDelaysRef = useRef(delays);
 
   useEffect(() => {
@@ -59,7 +59,9 @@ export function useConnectNewDeviceViewModel({
           sourceFlow: callbacksRef.current.sourceFlow,
           ...getConnectedDeviceTrackingProperties(connectedDevice),
           extraProperties: {
-            isNewDevice: callbacksRef.current.checkIsNewConnectedDevice(connectedDevice),
+            isNewDevice: callbacksRef.current.checkIsNewDevice(
+              connectedDeviceToDevice(connectedDevice),
+            ),
           },
         });
         callbacksRef.current.onConnected(result);

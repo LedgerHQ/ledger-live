@@ -1,6 +1,5 @@
 import { useCallback, useRef } from "react";
-import type { ConnectedDevice } from "@ledgerhq/device-management-kit";
-import { connectedDeviceToDevice, type Device } from "@ledgerhq/live-dmk-shared";
+import type { Device } from "@ledgerhq/live-dmk-shared";
 
 import { useSelector } from "LLD/hooks/redux";
 import { knownDevicesSelector } from "~/renderer/reducers/knownDevices";
@@ -20,16 +19,5 @@ export function useCheckIsNewDevice(): (device: Device) => boolean {
         knownDevice => knownDevice.deviceModelId === device.deviceModelId,
       ),
     [],
-  );
-}
-
-/** `useCheckIsNewDevice` for the device of a DMK connection. */
-export function useCheckIsNewConnectedDevice(): (connectedDevice: ConnectedDevice) => boolean {
-  const checkIsNewDevice = useCheckIsNewDevice();
-
-  return useCallback(
-    (connectedDevice: ConnectedDevice) =>
-      checkIsNewDevice(connectedDeviceToDevice(connectedDevice)),
-    [checkIsNewDevice],
   );
 }
