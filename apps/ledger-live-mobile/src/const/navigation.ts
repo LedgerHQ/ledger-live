@@ -153,6 +153,7 @@ export enum ScreenName {
   MyWalletContacts = "MyWalletContacts",
   AgentIntent = "AgentIntent",
   AgentIntentAgent = "AgentIntentAgent",
+  AgentIntentAgentHistory = "AgentIntentAgentHistory",
   AgentIntentRequest = "AgentIntentRequest",
   BackupHub = "BackupHub",
   NotificationsSettings = "NotificationsSettings",

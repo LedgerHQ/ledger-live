@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import {
   AGENT_INTENT_REFRESH_INTERVAL_MS,
   useGetAgentIntentStatsQuery,
@@ -12,20 +12,14 @@ import {
   agentSourceLabel,
   formatAgentId,
   formatNumericDate,
-  summarizeIntent,
-  useUsdValueOf,
-  type AssetAmount,
 } from "@features/platform-agent-intent";
 import { acceptedPercent } from "./agentStats";
-import type { AgentDetailProps, AgentDetailViewProps, ProposalData } from "./AgentDetail.types";
+import type { AgentDetailProps, AgentDetailViewProps } from "./AgentDetail.types";
+import { useReadableIntents } from "./useReadableIntents";
 
 const PENDING_STATUSES = [...AGENT_INTENT_PENDING_STATUSES];
 const PROPOSALS_PAGE_SIZE = 50;
 const REFRESH = { pollingInterval: AGENT_INTENT_REFRESH_INTERVAL_MS };
-
-function pricedAsset({ summary }: ProposalData): AssetAmount {
-  return summary.kind === "send" ? summary.asset : summary.from;
-}
 
 export function useAgentDetailViewModel({
   agentPubkey,
@@ -48,21 +42,10 @@ export function useAgentDetailViewModel({
     if (isProfileSettled) onTitleChange(name);
   }, [isProfileSettled, name, onTitleChange]);
 
-  const { proposals, unavailableProposalCount } = useMemo(() => {
-    const pages = intentsQuery.data?.pages ?? [];
-    const summaries = pages.flatMap(page =>
-      page.intents.map(record => ({ id: record.id, summary: summarizeIntent(record) })),
-    );
-    const readable = summaries.filter(
-      (proposal): proposal is ProposalData => proposal.summary.kind !== "unknown",
-    );
-    const unreadableCount = pages.reduce((count, page) => count + page.unreadable.length, 0);
-    return {
-      proposals: readable,
-      unavailableProposalCount: summaries.length - readable.length + unreadableCount,
-    };
-  }, [intentsQuery.data]);
-  const usdValueOf = useUsdValueOf(proposals.map(pricedAsset), trackUsdRates);
+  const { intents: proposals, unavailableCount: unavailableProposalCount } = useReadableIntents(
+    intentsQuery.data?.pages,
+    trackUsdRates,
+  );
 
   if (profileQuery.isLoading || statsQuery.isLoading || intentsQuery.isLoading) {
     return { status: "loading" };
@@ -99,10 +82,7 @@ export function useAgentDetailViewModel({
       rejected: stats.rejected,
       acceptedPercent: acceptedPercent(stats),
     },
-    proposals: proposals.map(proposal => ({
-      ...proposal,
-      usdValue: usdValueOf(pricedAsset(proposal)),
-    })),
+    proposals,
     unavailableProposalCount,
     moreProposals: intentsQuery.hasNextPage
       ? {
