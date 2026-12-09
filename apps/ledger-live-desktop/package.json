@@ -373,7 +373,7 @@
     "@types/qrcode": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "@types/react-transition-group": "4.4.10",
+    "@types/react-transition-group": "4.4.12",
     "@types/redux-actions": "2.6.5",
     "@types/semver": "catalog:",
     "@types/styled-system": "5.1.22",

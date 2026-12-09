@@ -2023,8 +2023,8 @@ importers:
         specifier: 19.2.7
         version: 19.2.7(@types/react@19.2.17)
       '@types/react-transition-group':
-        specifier: 4.4.10
-        version: 4.4.10
+        specifier: 4.4.12
+        version: 4.4.12(@types/react@19.2.17)
       '@types/redux-actions':
         specifier: 2.6.5
         version: 2.6.5
@@ -27755,8 +27755,8 @@ importers:
         specifier: 19.2.7
         version: 19.2.7(@types/react@19.2.17)
       '@types/react-transition-group':
-        specifier: 4.4.10
-        version: 4.4.10
+        specifier: 4.4.12
+        version: 4.4.12(@types/react@19.2.17)
       '@types/styled-components':
         specifier: 5.1.34
         version: 5.1.34
@@ -38457,8 +38457,10 @@ packages:
   '@types/react-test-renderer@19.3.1':
     resolution: {integrity: sha512-9AwMfeBOcXsN5kC4oAauNTOKEwqLHtc69tkJC2CihQ5fCELDwzfQvookvtyaxm6i+vc5LLD0V5OLB8arzY8Smw==}
 
-  '@types/react-transition-group@4.4.10':
-    resolution: {integrity: sha512-hT/+s0VQs2ojCX823m60m5f0sL5idt9SO6Tj6Dg+rdphGPIeJbJ6CxvBYkgkGKrYeDjvIpKTR38UzmtHJOGW3Q==}
+  '@types/react-transition-group@4.4.12':
+    resolution: {integrity: sha512-8TV6R3h2j7a91c+1DXdJi3Syo69zzIZbz7Lg5tORM5LEJG7X/E6a1V3drRyBRZq7/utz7A+c4OgYLiLcYGHG6w==}
+    peerDependencies:
+      '@types/react': 19.2.17
 
   '@types/react@19.2.17':
     resolution: {integrity: sha512-MXfmqaVPEVgkBT/aY0aGCkRWWtByiYQXo3xdQ8r5RzuFrPiRn8Gar2tQdXSUQ2GKV3bkXckek89V8wQBY2Q/Aw==}
@@ -58698,7 +58700,7 @@ snapshots:
     dependencies:
       '@types/react': 19.2.17
 
-  '@types/react-transition-group@4.4.10':
+  '@types/react-transition-group@4.4.12(@types/react@19.2.17)':
     dependencies:
       '@types/react': 19.2.17
 
@@ -67731,7 +67733,7 @@ snapshots:
       '@emotion/cache': 11.14.0
       '@emotion/react': 11.14.0(@types/react@19.2.17)(react@19.2.3)
       '@floating-ui/dom': 1.8.0
-      '@types/react-transition-group': 4.4.10
+      '@types/react-transition-group': 4.4.12(@types/react@19.2.17)
       memoize-one: 6.0.0
       prop-types: 15.8.1
       react: 19.2.3
