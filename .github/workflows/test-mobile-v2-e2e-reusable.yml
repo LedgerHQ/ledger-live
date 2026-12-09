@@ -534,7 +534,7 @@ jobs:
     permissions:
       id-token: write
       contents: read
-    runs-on: ["${{ inputs.macos_runner_label || 'general-pool' }}", macOS, ARM64]
+    runs-on: ${{ fromJSON(inputs.macos_runner_label && format('["{0}","macOS","ARM64"]', inputs.macos_runner_label) || '["qaa","macOS","ARM64","performance-pool"]') }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
