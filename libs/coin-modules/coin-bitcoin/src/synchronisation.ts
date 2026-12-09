@@ -61,6 +61,23 @@ export const fromWalletUtxo = (utxo: WalletOutput, changeAddresses: Set<string>)
   };
 };
 
+const isSyncDebug = () => Boolean(process.env.BTC_SYNC_DEBUG);
+const summarizeOps = (ops: BtcOperation[]) =>
+  ops.map(op => ({
+    hash: op.hash.slice(0, 12),
+    type: op.type,
+    value: op.value.toFixed(),
+    date: new Date(op.date).toISOString(),
+    blockHeight: op.blockHeight ?? null,
+    inputs: (op.extra?.inputs ?? []).map(
+      input => input.slice(0, 12) + input.slice(input.lastIndexOf("-")),
+    ),
+  }));
+const debugSync = (label: string, payload: unknown) => {
+  if (!isSyncDebug()) return;
+  console.log(`[BTC-SYNC-DEBUG] ${label} ${JSON.stringify(payload, null, 1)}`);
+};
+
 export async function performTransparentSync(
   info: AccountShapeInfo<BitcoinAccount>,
   signerContext: SignerContext,
@@ -122,6 +139,25 @@ export async function performTransparentSync(
   await wallet.syncAccount(context.logger, walletAccount, blockHeight);
 
   const { txs: transactions } = await wallet.getAccountTransactions(walletAccount);
+  debugSync("context", {
+    now: new Date().toISOString(),
+    blockHeight,
+    currentBlock,
+    pendingOperations: summarizeOps((initialAccount?.pendingOperations ?? []) as BtcOperation[]),
+    oldOperations: summarizeOps(oldOperations),
+  });
+  debugSync(
+    "explorerTransactions",
+    (transactions ?? []).map(tx => ({
+      hash: (tx.hash ?? tx.id).slice(0, 12),
+      block: tx.block ?? null,
+      received_at: tx.received_at,
+      inputs: tx.inputs.map(
+        i => `${i.output_hash?.slice(0, 12)}-${i.output_index} ${i.address} ${i.value}`,
+      ),
+      outputs: tx.outputs.map(o => `${o.output_index} ${o.address} ${o.value}`),
+    })),
+  );
 
   const accountAddresses: Set<string> = new Set<string>();
   const accountAddressesWithInfo = await walletAccount.xpub.getXpubAddresses();
@@ -140,6 +176,8 @@ export async function performTransparentSync(
   const newUniqueOperations = deduplicateOperations(newOperations);
 
   const _operations = mergeOpsKeepingOlder(oldOperations, newUniqueOperations);
+  debugSync("newUniqueOperations", summarizeOps(newUniqueOperations as BtcOperation[]));
+  debugSync("mergedOperations", summarizeOps(_operations as BtcOperation[]));
   const expiryMs = config.sync?.replacedOperationExpiryMs ?? DEFAULT_REPLACED_OPERATION_EXPIRY_MS;
   const reportedHashes = new Set(newUniqueOperations.map(op => op.hash));
   const accountSpentOutpoints = new Set(
@@ -167,6 +205,16 @@ export async function performTransparentSync(
       .map(op => op.hash),
   );
 
+  debugSync("selectLiveOperations", {
+    reportedHashes: [...reportedHashes].map(hash => hash.slice(0, 12)),
+    accountSpentOutpoints: [...accountSpentOutpoints].map(
+      o => o.slice(0, 12) + o.slice(o.lastIndexOf("-")),
+    ),
+    historyOperations: summarizeOps(operations),
+    balanceOperations: summarizeOps(balanceOperations),
+    orphanedHashes: [...orphanedHashes].map(hash => hash.slice(0, 12)),
+    removedOperationHashes: [...removedOperationHashes].map(hash => hash.slice(0, 12)),
+  });
   const rawUtxos = await wallet.getAccountUnspentUtxos(walletAccount);
   const filteredRawUtxos = rawUtxos.filter(utxo => {
     if (utxo.block_height !== null) return true;
@@ -222,6 +270,18 @@ export async function performTransparentSync(
       : utxos;
 
   const balance = finalUtxos.reduce((total, utxo) => total.plus(utxo.value), new BigNumber(0));
+  debugSync("utxos", {
+    rawUtxos: rawUtxos.map(
+      u =>
+        `${u.output_hash.slice(0, 12)}-${u.output_index} h=${u.block_height} rbf=${u.rbf} ${u.value}`,
+    ),
+    utxos: utxos.map(
+      u => `${u.hash.slice(0, 12)}-${u.outputIndex} h=${u.blockHeight} ${u.value.toFixed()}`,
+    ),
+    finalOperationsOfUtxos: summarizeOps(finalOperationsOfUtxos),
+    finalUtxos: finalUtxos.map(u => `${u.hash.slice(0, 12)}-${u.outputIndex} ${u.value.toFixed()}`),
+    balance: balance.toFixed(),
+  });
 
   return {
     id: accountId,

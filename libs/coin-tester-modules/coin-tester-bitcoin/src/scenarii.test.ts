@@ -5,6 +5,7 @@ import { scenarioBitcoinGeneric } from "./scenarii/bitcoinGeneric";
 import { scenarioBitcoinGenericRbf } from "./scenarii/bitcoinGenericRbf";
 
 global.console = console;
+process.env.BTC_SYNC_DEBUG = "1";
 jest.setTimeout(1_000_000);
 
 async function run(execute: () => Promise<void>) {
