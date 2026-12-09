@@ -179,3 +179,17 @@ export class AgentEnrollmentRejectedError extends AgentIntentError {
     super("A rejection of this request started, so the device steps cannot run");
   }
 }
+
+export class AgentRequestExpiredError extends AgentIntentError {
+  override name = "AgentRequestExpiredError" as const;
+  constructor() {
+    super("The agent's request expired, so no device step can start for it");
+  }
+}
+
+export class AgentCompletionStartedError extends AgentIntentError {
+  override name = "AgentCompletionStartedError" as const;
+  constructor() {
+    super("The completion delivery started, so the device steps cannot change the agent's access");
+  }
+}

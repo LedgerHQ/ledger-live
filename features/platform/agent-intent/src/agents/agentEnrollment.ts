@@ -2,8 +2,12 @@ import type { AgentIntentEnvironment, App18Identity } from "@domain/entity-agent
 import {
   AgentAccountAccessIncompleteError,
   AgentAccountAccessPossibleError,
+  AgentCompletionStartedError,
   AgentEnrollmentCommittedError,
   AgentEnrollmentRejectedError,
+  AgentRecoveryTrustchainMismatchError,
+  AgentRequestExpiredError,
+  AgentStreamNotListedError,
 } from "../errors";
 import { agentCompletionPayload, openAgentChannel } from "../internals/agentChannel";
 import type { EnrollmentChannelWebSocketFactory } from "../internals/agentIntentSdk/enrollmentChannel";
@@ -70,12 +74,31 @@ export function createAgentEnrollment(
   let accountAccessPending = false;
   let running: Promise<AgentDeviceStepsResult> | undefined;
   let rejecting = false;
+  let rejectionSent = false;
+  let rejection: Promise<void> | undefined;
+  // Set at the first delivery attempt: from then on the device steps cannot change it.
+  let completion: string | undefined;
+  let delivered = false;
+
+  // The agent refuses a completion after the expiry, so no access is granted past it.
+  const assertNotExpired = () => {
+    if (Date.parse(request.expiresAt) <= Date.now()) throw new AgentRequestExpiredError();
+  };
 
   const runApp18Step = async (session: AgentDeviceSession, identity: App18Identity) => {
+    // Before the mark: a listing on another root cannot show what the signed root holds. Exact,
+    // as the agent compares the completion's root with the one it signed.
+    if (recovery && identity.trustchain.rootId !== request.previousTrustchainId) {
+      throw new AgentRecoveryTrustchainMismatchError();
+    }
+    // A refusal or an empty listing proves only that this attempt committed nothing: an earlier
+    // attempt's mark on this trustchain stays, also across restarts.
+    const markedBefore = await possibleCommits.has(request.signature, identity.trustchain.rootId);
     await possibleCommits.mark({
       signature: request.signature,
       agentKey: request.publicKey,
       expiresAt: request.expiresAt,
+      trustchainId: identity.trustchain.rootId,
     });
     try {
       return await addAgentToApp18(
@@ -83,12 +106,14 @@ export function createAgentEnrollment(
         {
           identity,
           agent,
-          ...(recovery && { expectedTrustchainId: request.previousTrustchainId }),
+          beforeDeviceWrite: assertNotExpired,
         },
       );
     } catch (error) {
-      if (await nothingCommitted(error, session, identity)) {
-        await possibleCommits.forget(request.signature);
+      // The device write returned, so the stream may exist even when a listing does not show it.
+      if (error instanceof AgentStreamNotListedError) throw error;
+      if (!markedBefore && (await nothingCommitted(error, session, identity))) {
+        await possibleCommits.forget(request.signature, identity.trustchain.rootId);
       }
       throw error;
     }
@@ -119,8 +144,12 @@ export function createAgentEnrollment(
     const mayHideAccountAccess =
       !recovery && ledgerSync === undefined && accountAccess === undefined && app16 !== "missing";
     if (mayHideAccountAccess) throw new AgentAccountAccessPossibleError();
-    app18 ??= await runApp18Step(session, identity);
+    if (app18 === undefined) {
+      assertNotExpired();
+      app18 = await runApp18Step(session, identity);
+    }
     if (!recovery && ledgerSync !== undefined && accountAccess === undefined) {
+      assertNotExpired();
       accountAccessPending = true;
       accountAccess = await grantApp16Access(session, {
         ledgerSync,
@@ -132,12 +161,29 @@ export function createAgentEnrollment(
     return { app18, ...(accountAccess && { accountAccess }) };
   };
 
+  const rejectOnce = async (agentStatus: AgentAccessStatus): Promise<void> => {
+    // Checked and set before any await, so device steps cannot start in between.
+    if (running !== undefined || app18 !== undefined) throw new AgentEnrollmentCommittedError();
+    rejecting = true;
+    const mayHaveCommitted = await possibleCommitFor(agentStatus).catch((error: unknown) => {
+      rejecting = rejectionSent;
+      throw error;
+    });
+    if (mayHaveCommitted) {
+      rejecting = rejectionSent;
+      throw new AgentEnrollmentCommittedError();
+    }
+    rejectionSent = true;
+    await channel.reject();
+  };
+
   return {
     request,
     connect: () => channel.connect(),
 
     runDeviceSteps(session, input) {
       if (rejecting) return Promise.reject(new AgentEnrollmentRejectedError());
+      if (completion !== undefined) return Promise.reject(new AgentCompletionStartedError());
       running ??= run(session, input).finally(() => {
         running = undefined;
       });
@@ -158,23 +204,22 @@ export function createAgentEnrollment(
     async deliver() {
       if (app18 === undefined) throw new Error("The device steps must succeed before delivery");
       if (accountAccessPending) throw new AgentAccountAccessIncompleteError();
-      await channel.deliver(agentCompletionPayload(request, app18.trustchainId, accountAccess));
-      await possibleCommits.forget(request.signature);
+      if (running !== undefined) throw new Error("The device steps must finish before delivery");
+      completion ??= agentCompletionPayload(request, app18.trustchainId, accountAccess);
+      // The channel takes one delivery: after the agent acknowledged it, a retry only cleans up.
+      if (!delivered) {
+        await channel.deliver(completion);
+        delivered = true;
+      }
+      await possibleCommits.forget(request.signature, app18.trustchainId);
     },
 
-    async reject({ app18: agentStatus }) {
-      // Checked and set before any await, so device steps cannot start in between.
-      if (running !== undefined || app18 !== undefined) throw new AgentEnrollmentCommittedError();
-      rejecting = true;
-      const mayHaveCommitted = await possibleCommitFor(agentStatus).catch((error: unknown) => {
-        rejecting = false;
-        throw error;
+    reject({ app18: agentStatus }) {
+      // Overlapping calls share one attempt, so a failing one cannot release another's guard.
+      rejection ??= rejectOnce(agentStatus).finally(() => {
+        rejection = undefined;
       });
-      if (mayHaveCommitted) {
-        rejecting = false;
-        throw new AgentEnrollmentCommittedError();
-      }
-      await channel.reject();
+      return rejection;
     },
 
     close: () => channel.close(),

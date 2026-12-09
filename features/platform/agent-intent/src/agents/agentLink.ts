@@ -4,6 +4,7 @@ import {
   validateAgentEnrollment,
   type AgentEnrollmentValidation,
 } from "../internals/agentIntentSdk/enrollment";
+import { MEMBER_NAME_MAX_BYTES } from "../internals/agentIntentSdk/agentMembers";
 import type { AgentEnrollmentChannelRequest } from "../internals/agentIntentSdk/enrollmentChannel";
 import {
   AGENT_RECOVERY_VERSION,
@@ -23,7 +24,8 @@ export type AgentLinkValidation =
         | Extract<AgentEnrollmentValidation, { status: "invalid" }>["reason"]
         | "channel-required"
         | "environment-mismatch"
-        | "unsupported-public-key";
+        | "unsupported-public-key"
+        | "unsupported-name";
       readonly message: string;
     };
 
@@ -67,6 +69,21 @@ export function validateAgentLink(
       status: "invalid",
       reason: "environment-mismatch",
       message: `This ${kind} link is for the ${channelRequest.channel.environment} Agent Intent environment, not ${environment}`,
+    };
+  }
+  if (new TextEncoder().encode(request.name).length > MEMBER_NAME_MAX_BYTES) {
+    return {
+      status: "invalid",
+      reason: "unsupported-name",
+      message: `This ${kind} link names the agent with more than ${MEMBER_NAME_MAX_BYTES} bytes, which a Ledger device can't take: ask the agent for a shorter name`,
+    };
+  }
+  // The device would store a lone surrogate, such as a name cut inside an emoji, as U+FFFD.
+  if (/\p{Surrogate}/u.test(request.name)) {
+    return {
+      status: "invalid",
+      reason: "unsupported-name",
+      message: `This ${kind} link names the agent with malformed Unicode: ask the agent for a new link`,
     };
   }
   return { status: "valid", request: channelRequest };

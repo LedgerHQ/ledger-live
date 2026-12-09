@@ -8,8 +8,8 @@ const MEMBER_NAME_NAMESPACE = "agent-intent";
 const MEMBER_NAME_VERSION = "v1";
 // LKRP's identify-only `Permissions.MEMBER`, which App-18 gives every agent.
 const AGENT_MEMBER_PERMISSIONS = 0;
-// LKRP writes each TLV length in one byte, and an AddMember command holds 43 bytes besides the name.
-const MEMBER_NAME_MAX_BYTES = 212;
+// The device takes an AddMember APDU of 255 bytes at most, and the command adds 45 to the name.
+export const MEMBER_NAME_MAX_BYTES = 210;
 
 export function encodeBrowserMemberName(name: string): string {
   assertDisplayName(name);

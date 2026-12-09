@@ -2,7 +2,6 @@ import type { App18Identity } from "@domain/entity-agent-intent-identity";
 import type { Trustchain, TrustchainMember } from "@ledgerhq/ledger-key-ring-protocol/types";
 import {
   AgentLegacyAccessError,
-  AgentRecoveryTrustchainMismatchError,
   AgentStreamMismatchError,
   AgentStreamNotListedError,
   AgentStreamStillOpenError,
@@ -33,8 +32,8 @@ export type AgentKey = { readonly publicKey: string; readonly name: string };
 export type AddAgentInput = {
   readonly identity: App18Identity;
   readonly agent: AgentKey;
-  /** A recovery request's `previousTrustchainId`: the agent refuses any other trustchain. */
-  readonly expectedTrustchainId?: string;
+  /** Runs right before the device writes, after every read; throws to stop the step. */
+  readonly beforeDeviceWrite?: () => void;
 };
 
 export type App18AgentAccess = { readonly trustchainId: string; readonly streamPath: string };
@@ -42,28 +41,26 @@ export type App18AgentAccess = { readonly trustchainId: string; readonly streamP
 /** Idempotent: an agent already holding its open stream needs no device step. */
 export async function addAgentToApp18(
   { store, session }: AgentAccessDependencies,
-  { identity, agent, expectedTrustchainId }: AddAgentInput,
+  { identity, agent, beforeDeviceWrite }: AddAgentInput,
 ): Promise<App18AgentAccess> {
   const { memberCredentials } = identity;
-  if (expectedTrustchainId !== undefined && identity.trustchain.rootId !== expectedTrustchainId) {
-    throw new AgentRecoveryTrustchainMismatchError();
-  }
   await assertStoredFor(store, memberCredentials);
 
   const { sdk, deviceId, callbacks } = session;
   const trustchain = await sdk.restoreTrustchain(identity.trustchain, memberCredentials);
   const currentMember = await findOwnMember(sdk, trustchain, memberCredentials);
+  await assertNotInSharedStream(sdk, trustchain, identity, agent.publicKey);
   const streams = await listAgentStreams(session, trustchain, identity);
   let stream = findOpenAgentSubtreeStream(trustchain.applicationPath, streams, agent.publicKey);
 
   if (stream === undefined) {
-    await assertNotInSharedStream(sdk, trustchain, identity, agent.publicKey);
     const path = nextAgentSubtreePath(trustchain.applicationPath, agent.publicKey, streams);
     const member: TrustchainMember = {
       id: agent.publicKey,
       name: encodeAgentMemberName(agent.name),
       permissions: APP_18_AGENT_PERMISSIONS,
     };
+    beforeDeviceWrite?.();
     await sdk.createStreamWithDevice(deviceId, trustchain, path, member, callbacks);
     stream = findOpenAgentSubtreeStream(
       trustchain.applicationPath,
@@ -203,5 +200,8 @@ async function saveRestoredTrustchain(
     trustchain.walletSyncEncryptionKey === identity.trustchain.walletSyncEncryptionKey;
   if (unchanged) return;
   await assertStoredFor(store, identity.memberCredentials);
-  await store.saveComplete({ memberCredentials: identity.memberCredentials, trustchain });
+  await store.saveComplete({
+    memberCredentials: identity.memberCredentials,
+    trustchain: { ...identity.trustchain, ...trustchain },
+  });
 }
