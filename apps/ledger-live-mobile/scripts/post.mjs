@@ -178,8 +178,12 @@ function isStaleLocalPodspecsError(output) {
   return /Pods\/Local Podspecs/i.test(output);
 }
 
+function stripAnsi(text) {
+  return text.replace(/\x1b\[[0-9;]*m/g, "");
+}
+
 function extractCocoaPodsError(output) {
-  const cleanLines = output.replace(/\x1b\[[0-9;]*m/g, "").split("\n");
+  const cleanLines = stripAnsi(output).split("\n");
   const lastErrorIndex = cleanLines.findLastIndex(line => line.trimStart().startsWith("[!]"));
   if (lastErrorIndex === -1) return "";
   return cleanLines
@@ -218,8 +222,10 @@ function renderClippySpeechBubble(lines) {
 }
 
 function formatPodInstallFailure(error) {
-  const output = getProcessOutput(error);
-  const cocoaPodsError = extractCocoaPodsError(output);
+  const stdout = error?.stdout ?? "";
+  const stderr = error?.stderr ?? "";
+  const output = stripAnsi(getProcessOutput(error));
+  const cocoaPodsError = extractCocoaPodsError(stdout) || extractCocoaPodsError(stderr);
   const isLockfileMismatch =
     /Podfile\.lock|deployment mode|could not find compatible versions|You have requested a deployment install|changed the version of the dependency/i.test(
       output,
@@ -227,7 +233,7 @@ function formatPodInstallFailure(error) {
   const isBundlerError =
     /Bundler::|Could not find gem|Your Ruby version|bundle: command not found/i.test(output);
   const isNetworkError =
-    /CDN: trunk|Unable to add a source|Failed to connect|timed out|Could not resolve host/i.test(
+    /CDN: [^\n]*Repo update failed|\[!\]\s*CDN: [^\n]*couldn't be downloaded|Unable to add a source|Failed to connect|timed out|Could not resolve host/i.test(
       output,
     );
 
