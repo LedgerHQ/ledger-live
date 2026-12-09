@@ -2,6 +2,7 @@ import type { Account, AccountLike } from "@ledgerhq/types-live";
 import perFamilyGetAssetTagI18nKey from "~/generated/getAssetTagI18nKey";
 import perFamilyIsTransferDisabled from "~/generated/isTransferDisabled";
 import perFamilyWithoutReplacedOperations from "~/generated/withoutReplacedOperations";
+import perFamilyPrivateOperationExtraKeys from "~/generated/privateOperationExtraKeys";
 
 /** An account the family blocks from sending, such as a frozen XRPL token */
 export type IsTransferDisabled = (
@@ -29,6 +30,9 @@ export type WithoutReplacedOperations = <
 >(
   operations: T[],
 ) => T[];
+
+/** The keys of an operation's extra that hold private data, kept with the account's private info */
+export type PrivateOperationExtraKeys = readonly string[];
 
 function getAccountFamily(
   account: AccountLike,
@@ -71,4 +75,17 @@ export const withoutReplacedOperations = <
 ): T[] => {
   if (!family || !hasWithoutReplacedOperations(family)) return operations;
   return perFamilyWithoutReplacedOperations[family](operations);
+};
+
+function hasPrivateOperationExtraKeys(
+  family: string,
+): family is keyof typeof perFamilyPrivateOperationExtraKeys {
+  return Object.hasOwn(perFamilyPrivateOperationExtraKeys, family);
+}
+
+export const privateOperationExtraKeys = (
+  family: string | undefined,
+): PrivateOperationExtraKeys => {
+  if (!family || !hasPrivateOperationExtraKeys(family)) return [];
+  return perFamilyPrivateOperationExtraKeys[family];
 };

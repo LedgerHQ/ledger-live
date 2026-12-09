@@ -59,6 +59,7 @@ const targets = [
   "isTransferDisabled",
   "getAssetTagI18nKey",
   "withoutReplacedOperations",
+  "privateOperationExtraKeys",
 ];
 
 async function genTarget(target) {

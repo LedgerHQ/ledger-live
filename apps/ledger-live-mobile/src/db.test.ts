@@ -2,6 +2,7 @@ import type { PersistedCAL } from "@domain/api-currency-token";
 import storage from "LLM/storage";
 import type { AccountRaw } from "@ledgerhq/types-live";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { createMMKV } from "react-native-mmkv";
 import asyncStorageWrapper, { CHUNK_SIZE, CHUNKED_KEY } from "LLM/storage/asyncStorageWrapper";
 import { STORAGE_TYPE } from "LLM/storage/constants";
 import mmkvStorageWrapper from "LLM/storage/mmkvStorageWrapper";
@@ -255,6 +256,23 @@ describe("account private info", () => {
 
     expect(active).toHaveLength(1);
     expect(active[0].data).toEqual(makeAccount("acc-1", false));
+  });
+
+  it("loads every account when one private entry cannot be parsed", async () => {
+    await saveAccounts({
+      active: [
+        { data: makeAccount("acc-1"), version: 1 },
+        { data: makeAccount("acc-2"), version: 1 },
+      ],
+    });
+    createMMKV({ id: "account-private-info" }).set("acc-1", "{not json");
+
+    const { active } = await getAccounts();
+
+    expect(active.map(({ data }) => data)).toEqual([
+      makeAccount("acc-1", false),
+      makeAccount("acc-2"),
+    ]);
   });
 
   it("moves a legacy plain copy to the private store", async () => {
@@ -1444,14 +1462,41 @@ describe("account private info", () => {
     expect(removeSpy).not.toHaveBeenCalledWith(expect.arrayContaining(["acc-1"]));
   });
 
-  it("throws before saving any record when the private store cannot be written", async () => {
+  it("saves no record of an account whose private info cannot be written", async () => {
     jest.spyOn(accountPrivateInfoStore, "set").mockRejectedValueOnce(new Error("unavailable"));
 
-    await expect(
-      saveAccounts({ active: [{ data: makeAccount("acc-1"), version: 1 }] }),
-    ).rejects.toThrow("unavailable");
+    await saveAccounts({ active: [{ data: makeAccount("acc-1"), version: 1 }] });
 
     expect(await storage.get("accounts.active.acc-1")).toBeFalsy();
     expect(await plainStorageDump()).not.toContain("uview");
+  });
+
+  it("saves the other accounts when the private store cannot be written", async () => {
+    const bitcoinAccount = { id: "btc-1", currencyId: "bitcoin", balance: "3" } as AccountRaw;
+    jest.spyOn(accountPrivateInfoStore, "set").mockRejectedValueOnce(new Error("unavailable"));
+
+    await saveAccounts({
+      active: [
+        { data: makeAccount("acc-1"), version: 1 },
+        { data: bitcoinAccount, version: 1 },
+      ],
+    });
+
+    expect(await storage.get("accounts.active.btc-1")).toEqual({
+      data: bitcoinAccount,
+      version: 1,
+    });
+    expect(await plainStorageDump()).not.toContain("uview");
+  });
+
+  it("keeps the last record of an account whose private info cannot be written", async () => {
+    await saveAccounts({ active: [{ data: makeAccount("acc-1"), version: 1 }] });
+    const recordBefore = await storage.get("accounts.active.acc-1");
+    jest.spyOn(accountPrivateInfoStore, "set").mockRejectedValueOnce(new Error("unavailable"));
+
+    await saveAccounts({ active: [{ data: makeAccount("acc-1"), version: 2 }] });
+
+    expect(await storage.get("accounts.active.acc-1")).toEqual(recordBefore);
+    expect((await getAccounts()).active[0].data).toEqual(makeAccount("acc-1"));
   });
 });

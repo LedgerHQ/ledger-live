@@ -40,6 +40,8 @@
 		F99BEAC629E8441C83104922 /* FontAwesome5_Pro_Light.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 6D891D99F1084D459DBF667F /* FontAwesome5_Pro_Light.ttf */; };
 		RED1A38082EDF3E62005A0FBB /* ReduceTransparencyModule.m in Sources */ = {isa = PBXBuildFile; fileRef = RED1A38072EDF3E62005A0FBB /* ReduceTransparencyModule.m */; };
 		RED1B38082EDF3E62005A0FBC /* ReduceTransparencyModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = RED1B38072EDF3E62005A0FBC /* ReduceTransparencyModule.swift */; };
+		BAC0E2A82F1C3E62005A0FC2 /* BackupExcludedDirectoryModule.m in Sources */ = {isa = PBXBuildFile; fileRef = BAC0E2A72F1C3E62005A0FC2 /* BackupExcludedDirectoryModule.m */; };
+		BAC0E1A82F1C3E62005A0FC1 /* BackupExcludedDirectoryModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAC0E1A72F1C3E62005A0FC1 /* BackupExcludedDirectoryModule.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -95,6 +97,8 @@
 		F837348622721A48009D747A /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 		RED1A38072EDF3E62005A0FBB /* ReduceTransparencyModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ReduceTransparencyModule.m; sourceTree = "<group>"; };
 		RED1B38072EDF3E62005A0FBC /* ReduceTransparencyModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReduceTransparencyModule.swift; sourceTree = "<group>"; };
+		BAC0E2A72F1C3E62005A0FC2 /* BackupExcludedDirectoryModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = BackupExcludedDirectoryModule.m; sourceTree = "<group>"; };
+		BAC0E1A72F1C3E62005A0FC1 /* BackupExcludedDirectoryModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupExcludedDirectoryModule.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -133,6 +137,8 @@
 				CA0B38072EDF3E62005A0FAA /* BluetoothHelperModule.m */,
 				RED1B38072EDF3E62005A0FBC /* ReduceTransparencyModule.swift */,
 				RED1A38072EDF3E62005A0FBB /* ReduceTransparencyModule.m */,
+				BAC0E1A72F1C3E62005A0FC1 /* BackupExcludedDirectoryModule.swift */,
+				BAC0E2A72F1C3E62005A0FC2 /* BackupExcludedDirectoryModule.m */,
 				2402D074219C2E6600276138 /* ledgerlivemobile.entitlements */,
 				CA33C2502ED88BBB003C128E /* AppDelegate.swift */,
 				CA3D2EB52EDDA670008E836E /* FirebaseConfigurator.swift */,
@@ -566,6 +572,8 @@
 				CA3D2EC22EDE0D9B008E836E /* BluetoothHelperModule.swift in Sources */,
 				RED1A38082EDF3E62005A0FBB /* ReduceTransparencyModule.m in Sources */,
 				RED1B38082EDF3E62005A0FBC /* ReduceTransparencyModule.swift in Sources */,
+				BAC0E2A82F1C3E62005A0FC2 /* BackupExcludedDirectoryModule.m in Sources */,
+				BAC0E1A82F1C3E62005A0FC1 /* BackupExcludedDirectoryModule.swift in Sources */,
 				F45A09B01925C0C58A9D40CE /* ExpoModulesProvider.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

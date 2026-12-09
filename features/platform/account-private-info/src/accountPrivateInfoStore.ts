@@ -1,13 +1,14 @@
-import { createMMKV, deleteMMKV, existsMMKV, type MMKV } from "react-native-mmkv";
+import { createMMKV, type MMKV } from "react-native-mmkv";
 import { log } from "@ledgerhq/logs";
 import { createEncryptionKey, readEncryptionKey } from "./internals/encryptionKey";
+import { storeLocation } from "./internals/storeLocation";
 
 const STORE_ID = "account-private-info";
 
 export type AccountPrivateInfoStore = {
   /** Whether the encrypted file can be opened. It is decided once, on first use, for the session. */
   isAvailable(): Promise<boolean>;
-  /** Resolves `undefined` when the account has no entry or the store is unavailable. */
+  /** Resolves `undefined` when the account has no readable entry or the store is unavailable. */
   get(accountId: string): Promise<unknown>;
   /** Rejects when the store is unavailable, so a caller never falls back to plain storage. */
   set(entries: [accountId: string, privateInfo: unknown][]): Promise<void>;
@@ -22,12 +23,10 @@ export type AccountPrivateInfoStore = {
  */
 async function open(): Promise<MMKV | null> {
   try {
-    let key = await readEncryptionKey();
-    if (key === null) {
-      if (existsMMKV(STORE_ID)) deleteMMKV(STORE_ID);
-      key = await createEncryptionKey();
-    }
-    return createMMKV({ id: STORE_ID, encryptionKey: key, encryptionType: "AES-256" });
+    const storedKey = await readEncryptionKey();
+    const location = await storeLocation(STORE_ID, { emptied: storedKey === null });
+    const key = storedKey ?? (await createEncryptionKey());
+    return createMMKV({ id: STORE_ID, encryptionKey: key, encryptionType: "AES-256", ...location });
   } catch (error) {
     log("db", "account private info store unavailable", { error: String(error) });
     return null;
@@ -45,7 +44,13 @@ export function createAccountPrivateInfoStore(): AccountPrivateInfoStore {
 
     async get(accountId) {
       const raw = (await getInstance())?.getString(accountId);
-      return raw === undefined ? undefined : JSON.parse(raw);
+      if (raw === undefined) return undefined;
+      try {
+        return JSON.parse(raw);
+      } catch {
+        log("db", "account private info entry unreadable", { accountId });
+        return undefined;
+      }
     },
 
     async set(entries) {

@@ -15,7 +15,11 @@ import asyncStorageWrapper from "LLM/storage/asyncStorageWrapper";
 import { STORAGE_TYPE } from "LLM/storage/constants";
 import { accountPrivateInfoStore } from "@features/platform-account-private-info";
 import { findCryptoCurrencyById } from "@domain/entity-currency-crypto";
-import { withoutReplacedOperations } from "LLM/utils/familyAccountSlots";
+import {
+  privateOperationExtraKeys,
+  withoutReplacedOperations,
+  type PrivateOperationExtraKeys,
+} from "LLM/utils/familyAccountSlots";
 import type { User } from "./types/store";
 import type {
   MarketListConfigState,
@@ -244,12 +248,13 @@ type OperationRawList = AccountRaw["operations"];
 
 type OperationRaw = OperationRawList[number];
 
-const PRIVATE_EXTRA_KEYS = ["memo", "zcashPrivate", "zcashShielded", "shieldedNullifiers"] as const;
-
-const privateExtraOf = (operation: OperationRaw): Record<string, unknown> => {
+const privateExtraOf = (
+  operation: OperationRaw,
+  privateExtraKeys: PrivateOperationExtraKeys,
+): Record<string, unknown> => {
   const extra = (operation.extra ?? {}) as Record<string, unknown>;
   return Object.fromEntries(
-    PRIVATE_EXTRA_KEYS.filter(key => extra[key] !== undefined).map(key => [key, extra[key]]),
+    privateExtraKeys.filter(key => extra[key] !== undefined).map(key => [key, extra[key]]),
   );
 };
 
@@ -257,8 +262,12 @@ const privateExtraOf = (operation: OperationRaw): Record<string, unknown> => {
  * The record's copy of an operation, with the private metadata its stored copy has and it lacks:
  * a sync without the encrypted store recreates the operation from public data only.
  */
-const withStoredPrivateExtra = (saved: OperationRaw, stored: OperationRaw): OperationRaw => {
-  const storedPrivateExtra = privateExtraOf(stored);
+const withStoredPrivateExtra = (
+  saved: OperationRaw,
+  stored: OperationRaw,
+  privateExtraKeys: PrivateOperationExtraKeys,
+): OperationRaw => {
+  const storedPrivateExtra = privateExtraOf(stored, privateExtraKeys);
   const savedExtra = (saved.extra ?? {}) as Record<string, unknown>;
   const missing = Object.entries(storedPrivateExtra).filter(
     ([key]) => savedExtra[key] === undefined,
@@ -274,8 +283,12 @@ const withStoredPrivateExtra = (saved: OperationRaw, stored: OperationRaw): Oper
  * public data only, losing its private extra and listing the transparent change address instead of
  * its shielded recipient.
  */
-const withStoredPrivateMetadata = (saved: OperationRaw, stored: OperationRaw): OperationRaw => {
-  const withExtra = withStoredPrivateExtra(saved, stored);
+const withStoredPrivateMetadata = (
+  saved: OperationRaw,
+  stored: OperationRaw,
+  privateExtraKeys: PrivateOperationExtraKeys,
+): OperationRaw => {
+  const withExtra = withStoredPrivateExtra(saved, stored, privateExtraKeys);
   if (withExtra === saved || saved.type.endsWith("IN") || !stored.recipients?.length) {
     return withExtra;
   }
@@ -286,12 +299,18 @@ const withStoredPrivateMetadata = (saved: OperationRaw, stored: OperationRaw): O
  * Both lists, the record's copy of an operation winning but for the private metadata it lacks,
  * newest first.
  */
-const mergeOperations = (stored: OperationRawList, saved: OperationRawList): OperationRawList => {
+const mergeOperations = (
+  stored: OperationRawList,
+  saved: OperationRawList,
+  privateExtraKeys: PrivateOperationExtraKeys,
+): OperationRawList => {
   const storedById = new Map(stored.map(operation => [operation.id, operation]));
   const savedIds = new Set(saved.map(({ id }) => id));
   const reconciledSaved = saved.map(operation => {
     const storedOperation = storedById.get(operation.id);
-    return storedOperation ? withStoredPrivateMetadata(operation, storedOperation) : operation;
+    return storedOperation
+      ? withStoredPrivateMetadata(operation, storedOperation, privateExtraKeys)
+      : operation;
   });
   return [...reconciledSaved, ...stored.filter(({ id }) => !savedIds.has(id))].sort((a, b) =>
     b.date.localeCompare(a.date),
@@ -307,6 +326,7 @@ const mergeOperations = (stored: OperationRawList, saved: OperationRawList): Ope
 const withPendingMetadata = (
   operations: OperationRawList,
   pendingOperations: OperationRawList,
+  privateExtraKeys: PrivateOperationExtraKeys,
 ): OperationRawList => {
   if (pendingOperations.length === 0) {
     return operations;
@@ -317,7 +337,7 @@ const withPendingMetadata = (
     if (!pending || operation.type.endsWith("IN")) {
       return operation;
     }
-    const withExtra = withStoredPrivateExtra(operation, pending);
+    const withExtra = withStoredPrivateExtra(operation, pending, privateExtraKeys);
     return pending.recipients?.length
       ? { ...withExtra, recipients: pending.recipients }
       : withExtra;
@@ -374,18 +394,24 @@ const withPrivateAccountData = (
   const savedOperations = data.operations ?? [];
   const savedPendingOperations = data.pendingOperations ?? [];
   const family = findCryptoCurrencyById(data.currencyId)?.family;
+  const privateExtraKeys = privateOperationExtraKeys(family);
   const mergedOperations = withoutReplacedOperations(
     family,
     savedOperations.length > 0
-      ? mergeOperations(privateData.operations, savedOperations)
+      ? mergeOperations(privateData.operations, savedOperations, privateExtraKeys)
       : privateData.operations,
   );
   const addedOperations = mergedOperations.length - privateData.operations.length;
   const mergedPendingOperations = mergeOperations(
     privateData.pendingOperations,
     savedPendingOperations,
+    privateExtraKeys,
   );
-  const operations = withPendingMetadata(mergedOperations, mergedPendingOperations);
+  const operations = withPendingMetadata(
+    mergedOperations,
+    mergedPendingOperations,
+    privateExtraKeys,
+  );
   const confirmedHashes = new Set(operations.map(({ hash }) => hash));
   const unconfirmedPendingOperations = mergedPendingOperations.filter(
     ({ hash }) => !confirmedHashes.has(hash),
@@ -814,19 +840,33 @@ async function unsafeSaveAccounts(
     },
   );
 
-  // The private store is written first: a failed write throws here, before any record is saved.
-  if (privateInfoToSet.length > 0) {
-    await accountPrivateInfoStore.set(privateInfoToSet);
-  }
+  // Written before the records: on failure, its accounts keep their last record and the others save.
+  const privateInfoSaved =
+    privateInfoToSet.length === 0 ||
+    (await accountPrivateInfoStore.set(privateInfoToSet).then(
+      () => true,
+      error => {
+        log("db", "could not save account private info, those accounts keep their last record", {
+          error: String(error),
+        });
+        return false;
+      },
+    ));
+  const unsavedKeys = new Set(
+    privateInfoSaved ? [] : privateInfoToSet.map(([id]) => formatAccountDBKey(id)),
+  );
+  const savedChanges = persistedChanges.filter(([key]) => !unsavedKeys.has(key));
 
   const asyncStorageCleanupKeys =
-    storage.getState().storageType === STORAGE_TYPE.ASYNC_STORAGE && privateInfoToSet.length > 0
+    privateInfoSaved &&
+    storage.getState().storageType === STORAGE_TYPE.ASYNC_STORAGE &&
+    privateInfoToSet.length > 0
       ? await markAsyncStorageCleanup(privateInfoToSet.map(([id]) => formatAccountDBKey(id)))
       : [];
 
   /** persist store data to DB */
   await storage.save<StoredAccountRecord | string[]>([
-    ...persistedChanges, // also store an index of ids to keep sort in memory
+    ...savedChanges, // also store an index of ids to keep sort in memory
     [ACCOUNTS_KEY_SORT, newAccounts.map(a => a.data.id)],
   ]);
 
