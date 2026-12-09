@@ -1,7 +1,8 @@
 import React, { useEffect, useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import type { DeviceFlowFailure } from "@ledgerhq/live-dmk-shared";
-import type { AgentIntentId } from "@domain/entity-agent-intent";
+import type { AgentIntentId, AgentIntentSwapOperation } from "@domain/entity-agent-intent";
+import { swapProviderPluginAppName } from "@features/platform-agent-intent/swap";
 import {
   AGENT_INTENT_SIGN_DEVICE_CONNECTION_PARAMS,
   type AgentIntentSignIntentResult,
@@ -14,10 +15,12 @@ import {
 import { FlowName } from "@ledgerhq/live-common/device-action/utils";
 import type { AgentIntentSigningTarget } from "../../screens/AgentIntentRequest/useAgentIntentSigningTarget";
 import { agentIntentSignIntentLWMDefinition } from "../../deviceIntents/agentIntentSign/intentLWMDefinition";
+import { useAgentIntentSwapPreparation } from "./useAgentIntentSwapPreparation";
 
 type Props = Readonly<{
   intentId: AgentIntentId;
   target: AgentIntentSigningTarget;
+  swap: AgentIntentSwapOperation | undefined;
   isOpen: boolean;
   onOpened: () => void;
   onFinish: (result: AgentIntentSignIntentResult) => void;
@@ -32,6 +35,7 @@ const DRAWER_CLOSED_CANCEL_ID = "agent-intent-sign-drawer-closed";
 export function AgentIntentSignDrawer({
   intentId,
   target,
+  swap,
   isOpen,
   onOpened,
   onFinish,
@@ -39,6 +43,8 @@ export function AgentIntentSignDrawer({
   onCancel,
   onDismissed,
 }: Props) {
+  const prepareSwap = useAgentIntentSwapPreparation(swap, target.account);
+  const pluginAppName = swap && swapProviderPluginAppName(swap.provider);
   const { deviceInitializationInput, intent, onIntentJobComplete, onUserCancel } =
     useAgentIntentSignOrchestration({
       intentId,
@@ -47,9 +53,12 @@ export function AgentIntentSignDrawer({
       platformDefinition: agentIntentSignIntentLWMDefinition,
       buildDeviceInitializationInput: () =>
         buildDeviceInitializationInput({
-          appRequest: { account: target.account },
-          flow: FlowName.send,
+          appRequest: pluginAppName
+            ? { account: target.account, dependencies: [{ appName: pluginAppName }] }
+            : { account: target.account },
+          flow: swap ? FlowName.swap : FlowName.send,
         }),
+      prepareSwap,
       onFinish,
       onInitializationFailed,
       onCancel,
@@ -74,7 +83,7 @@ export function AgentIntentSignDrawer({
         enabled
         isRequestingToBeOpened={isOpen}
         onDeviceSheetDismissed={onDismissed}
-        sourceFlow="send"
+        sourceFlow={swap ? "swap" : "send"}
         deviceConnectionParams={AGENT_INTENT_SIGN_DEVICE_CONNECTION_PARAMS}
         deviceInitializationInput={deviceInitializationInput}
         intent={intent}

@@ -1,7 +1,10 @@
 import { shallowEqual } from "react-redux";
 import { accountsSlice, type AccountUUID } from "@domain/entity-account";
 import { selectAccountReceive } from "@domain/entity-account-receive";
-import type { AgentIntentSendOperation } from "@domain/entity-agent-intent";
+import type {
+  AgentIntentSendOperation,
+  AgentIntentSwapOperation,
+} from "@domain/entity-agent-intent";
 import { fromDescriptorPath } from "@domain/entity-derivation-path";
 import { useAccountDataBatch } from "@features/platform-account-data";
 import type { AgentIntentTransactionSigner } from "@features/platform-intent-agent-intent-sign";
@@ -24,7 +27,7 @@ const { selectAccountEntries, selectAccountLegacyId } = accountsSlice.getSelecto
 const NO_ACCOUNTS: AccountUUID[] = [];
 
 export function useAgentIntentSigningTarget(
-  operation: AgentIntentSendOperation | undefined,
+  operation: AgentIntentSendOperation | AgentIntentSwapOperation | undefined,
 ): AgentIntentSigningTarget | undefined {
   const network = operation?.network;
   const accountUUIDs = useSelector(

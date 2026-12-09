@@ -23,6 +23,14 @@ A send crafts with no body. A swap passes `swap`: the router, calldata, native v
 from the Swap API, which the BFF crafts as they are. `amount` is a `bigint` sent as a decimal
 string, since wei go past what a JSON number holds exactly.
 
+## Swap transactions
+
+`agentIntentSwapApi` adds two endpoints to the Swap API's `swapApi`, for a swap's craft parameters:
+`buildAgentIntentDexSwap` posts to a native DEX's `/{provider}/swap` and
+`requestAgentIntentSwapTransaction` to the aggregators' `/swap`. Both answers are read with integers
+past 2^53 kept as digit strings, since a transaction's `value` in wei would lose its last digits as a
+JSON number.
+
 ## Lists and counts
 
 The intent list reads one page per request: the first carries the filters, each next page only the

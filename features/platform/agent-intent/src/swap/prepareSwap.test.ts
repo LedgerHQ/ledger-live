@@ -425,7 +425,7 @@ describe("prepareSwap through a native DEX", () => {
   it("should build at the endpoint of a provider the injected registry gives one", async () => {
     const providers: SwapProviderRegistry = {
       ...SWAP_PROVIDERS,
-      newdex: { displayName: "NewDex", dex: { checkQuote: () => undefined } },
+      newdex: { displayName: "NewDex", dex: { checkQuote: () => undefined, swapBody: () => ({}) } },
     };
     const swapPorts = {
       ...ports({}, dexQuoteRow({ provider: "newdex", tokenAllowanceData: undefined })),

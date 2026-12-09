@@ -17,9 +17,7 @@ import {
   type KnownSwapProvider,
   type SwapProviderRegistry,
 } from "./swapProviders";
-import type { SwapQuote, SwapQuoteRequest } from "./swapQuote";
-
-export type DexTransactionRequest = SwapQuoteRequest & Readonly<{ quote: SwapQuote }>;
+import type { DexTransactionRequest, SwapQuote, SwapQuoteRequest } from "./swapQuote";
 
 export type DexTransaction = Readonly<{
   recipient: string;
