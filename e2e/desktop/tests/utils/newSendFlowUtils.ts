@@ -91,11 +91,14 @@ export function requireRecipientAddress(tx: Transaction): string {
   return requireAccountAddress(tx.accountToCredit);
 }
 
-export async function openNewSendFromAccount(
-  app: Application,
-  tx: Transaction,
-  balanceType?: BalanceType,
-) {
+type OpenNewSendOptions = {
+  app: Application;
+  tx: Transaction;
+  balanceType?: BalanceType;
+};
+
+export async function openNewSendFromAccount(options: OpenNewSendOptions) {
+  const { app, tx, balanceType } = options;
   await app.mainNavigation.openTargetFromMainNavigation("accounts");
   await app.accounts.navigateToAccountByName(getParentAccountName(tx.accountToDebit));
   if (tx.accountToDebit instanceof TokenAccount) {
@@ -108,12 +111,9 @@ export async function openNewSendFromAccount(
   }
 }
 
-export async function reachAmountStep(
-  app: Application,
-  tx: Transaction,
-  balanceType?: BalanceType,
-) {
-  await openNewSendFromAccount(app, tx, balanceType);
+export async function reachAmountStep(options: OpenNewSendOptions) {
+  const { app, tx, balanceType } = options;
+  await openNewSendFromAccount({ app, tx, balanceType });
   await passRecipientStep({ app, tx });
 }
 
@@ -226,7 +226,7 @@ export function registerNewSendFlowTests(entries: NewSendFlowEntry[]) {
           ],
         },
         async ({ app }) => {
-          await openNewSendFromAccount(app, tx, entry.balanceType);
+          await openNewSendFromAccount({ app, tx, balanceType: entry.balanceType });
           await passRecipientStep({ app, tx, recipientStepHook: entry.recipientStepHook });
 
           await app.newSendFlow.fillCryptoAmount(tx.amount);

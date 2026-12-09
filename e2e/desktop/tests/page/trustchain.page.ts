@@ -7,6 +7,18 @@ import {
 } from "@ledgerhq/live-e2e-shared/ledgerSync/pulledData";
 import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 
+type ExpectToHoldAccountOptions = {
+  accountId: string;
+  currencyId: string;
+  timeout?: number;
+};
+
+type ExpectAccountNameOptions = {
+  accountId: string;
+  accountName: string;
+  timeout?: number;
+};
+
 /**
  * Assertions on what a Ledger Sync trustchain holds, read through the CLI rather than the UI.
  * Every method pulls a fresh copy, so callers never juggle pulled payloads themselves.
@@ -34,8 +46,9 @@ export class TrustchainPage {
     ).rejects.toThrow();
   }
 
-  @step("Expect trustchain to hold account $0 on $1")
-  async expectToHoldAccount(accountId: string, currencyId: string, timeout = TIMEOUT.xxlarge) {
+  @step("Expect trustchain to hold account $0.accountId on $0.currencyId")
+  async expectToHoldAccount(options: ExpectToHoldAccountOptions) {
+    const { accountId, currencyId, timeout = TIMEOUT.xxlarge } = options;
     await expect
       .poll(async () => this.getAccounts(), { timeout })
       .toEqual([expect.objectContaining({ id: accountId, currencyId })]);
@@ -62,8 +75,9 @@ export class TrustchainPage {
     ).toBeUndefined();
   }
 
-  @step("Expect account $0 to be named $1 in the trustchain")
-  async expectAccountName(accountId: string, accountName: string, timeout = TIMEOUT.xxlarge) {
+  @step("Expect account $0.accountId to be named $0.accountName in the trustchain")
+  async expectAccountName(options: ExpectAccountNameOptions) {
+    const { accountId, accountName, timeout = TIMEOUT.xxlarge } = options;
     await expect.poll(async () => this.getAccountName(accountId), { timeout }).toBe(accountName);
   }
 }

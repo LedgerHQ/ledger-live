@@ -57,12 +57,15 @@ test.describe("Send - new flow - fee paid in USDT with Tronify", owner, () => {
       `[${label}] - Send - fee paid in USDT - rent then transfer`,
       testOptions("B2CQA-6705"),
       async ({ app, tronify }) => {
-        await reachAmountStep(app, tx);
+        await reachAmountStep({ app, tx });
         await app.newSendFlow.fillCryptoAmount(tx.amount);
         await app.newSendFlow.expectSponsoredNudgeVisible();
 
         await app.newSendFlow.openFeePayment();
-        await app.newSendFlow.expectFeePaymentOptionFee(TRONIFY_OPTION_ID, QUOTED_RENT_SHOWN);
+        await app.newSendFlow.expectFeePaymentOptionFee({
+          optionId: TRONIFY_OPTION_ID,
+          fee: QUOTED_RENT_SHOWN,
+        });
         await app.newSendFlow.selectFeePaymentOption(TRONIFY_OPTION_ID);
         await app.newSendFlow.confirmFeePayment();
         await app.newSendFlow.expectSponsoredFeeSelected();
@@ -70,7 +73,7 @@ test.describe("Send - new flow - fee paid in USDT with Tronify", owner, () => {
 
         // TX-A: the device shows the payee of the app's one rent order.
         const payee = await tronify.expectRentOrdered();
-        await app.speculos.signTronRentPayment(FAKE_TRONIFY_RENT.quoted, payee);
+        await app.speculos.signTronRentPayment({ amount: FAKE_TRONIFY_RENT.quoted, payee });
         await app.speculos.resetSpeculosEvents();
         await app.newSendFlow.waitForSponsoredPolling();
         await tronify.expectRentPaidOnce();
@@ -79,7 +82,10 @@ test.describe("Send - new flow - fee paid in USDT with Tronify", owner, () => {
         await app.newSendFlow.waitForSignature();
         await app.speculos.signSendTransaction(tx);
         await app.newSendFlow.waitForSuccessConfirmation();
-        await tronify.expectUsdtTransferBroadcast(tx.accountToCredit.address, tx.amount);
+        await tronify.expectUsdtTransferBroadcast({
+          recipient: tx.accountToCredit.address,
+          amount: tx.amount,
+        });
 
         // Back on the USDT account, its latest operation is the transfer just sent.
         await app.newSendFlow.closeConfirmation();
@@ -101,7 +107,7 @@ test.describe("Send - new flow - fee paid in USDT with Tronify", owner, () => {
       `[${label}] - Send - fee paid in USDT - blocked when USDT can't cover amount and rent`,
       testOptions("B2CQA-6706"),
       async ({ app }) => {
-        await reachAmountStep(app, tx);
+        await reachAmountStep({ app, tx });
         await app.newSendFlow.fillCryptoAmount(tx.amount);
 
         await app.newSendFlow.openFeePayment();
@@ -123,7 +129,7 @@ test.describe("Send - new flow - fee paid in USDT with Tronify", owner, () => {
       `[${label}] - Send - fee paid in USDT - retry locked until energy arrives`,
       testOptions("B2CQA-6707"),
       async ({ app, tronify }) => {
-        await reachAmountStep(app, tx);
+        await reachAmountStep({ app, tx });
         await app.newSendFlow.fillCryptoAmount(tx.amount);
 
         await app.newSendFlow.openFeePayment();
@@ -133,7 +139,7 @@ test.describe("Send - new flow - fee paid in USDT with Tronify", owner, () => {
         await app.newSendFlow.clickReview();
 
         const payee = await tronify.expectRentOrdered();
-        await app.speculos.signTronRentPayment(FAKE_TRONIFY_RENT.quoted, payee);
+        await app.speculos.signTronRentPayment({ amount: FAKE_TRONIFY_RENT.quoted, payee });
         await app.newSendFlow.waitForSponsoredPolling();
 
         await app.newSendFlow.expectSponsoredFailure("Energy was not delivered.");
@@ -163,7 +169,7 @@ test.describe("Send - new flow - fee paid in USDT with Tronify", owner, () => {
       `[${label}] - Send - fee paid in USDT - new price when the order costs more`,
       testOptions("B2CQA-6708"),
       async ({ app }) => {
-        await reachAmountStep(app, tx);
+        await reachAmountStep({ app, tx });
         await app.newSendFlow.fillCryptoAmount(tx.amount);
 
         await app.newSendFlow.openFeePayment();

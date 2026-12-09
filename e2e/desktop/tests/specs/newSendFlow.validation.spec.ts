@@ -83,7 +83,7 @@ for (const entry of invalidAmounts) {
         annotation: { type: "TMS", description: entry.xrayTicket },
       },
       async ({ app }) => {
-        await reachAmountStep(app, tx);
+        await reachAmountStep({ app, tx });
         await app.newSendFlow.fillCryptoAmount(tx.amount);
         await app.newSendFlow.expectAmountError(entry.expectedErrorMessage);
         if (entry.expectsGetFundsCta) {
@@ -125,7 +125,7 @@ test.describe("Send - new flow - max amount", ethSendFlow(SendScenario.MAX_AMOUN
     },
     async ({ app, speculos, userdataFile }) => {
       await app.layout.syncAccountsAndWaitForSync();
-      await reachAmountStep(app, tx);
+      await reachAmountStep({ app, tx });
       const spendableBalance = await getSavedSpendableBalance(userdataFile, tx.accountToDebit);
       for (const action of Object.values(AmountQuickAction)) {
         await app.newSendFlow.clickQuickAction(action);
@@ -172,7 +172,7 @@ test.describe("Send - new flow - fee strategy", btcFeeStrategy, () => {
       annotation: { type: "TMS", description: "B2CQA-2368, B2CQA-6036" },
     },
     async ({ app }) => {
-      await reachAmountStep(app, tx);
+      await reachAmountStep({ app, tx });
       await app.newSendFlow.switchToCryptoInput();
       await app.newSendFlow.selectMaxAmount();
 
@@ -227,7 +227,7 @@ test.describe(
         const senderAddress = requireAccountAddress(tx.accountToDebit);
         const recipientAddress = requireRecipientAddress(tx);
 
-        await openNewSendFromAccount(app, tx);
+        await openNewSendFromAccount({ app, tx });
         await app.newSendFlow.typeAddress(senderAddress);
         await app.newSendFlow.expectAddressMatched(senderAddress);
         await app.newSendFlow.clickOnSendToButton(tx.accountToDebit);
@@ -255,10 +255,10 @@ test.describe(
         await app.newSendFlow.fillEip1559CustomFees(EIP1559_CUSTOM_FEES);
         await app.newSendFlow.confirmCustomFees();
         await app.newSendFlow.expectCustomFeesApplied();
-        await app.newSendFlow.expectNetworkFee(
-          EIP1559_CUSTOM_FEES.expectedNetworkFee,
-          tx.accountToDebit.currency.ticker,
-        );
+        await app.newSendFlow.expectNetworkFee({
+          fee: EIP1559_CUSTOM_FEES.expectedNetworkFee,
+          ticker: tx.accountToDebit.currency.ticker,
+        });
         await app.newSendFlow.clickReview();
         await app.newSendFlow.waitForSignature();
         await app.speculos.signSendTransaction(tx);
@@ -294,7 +294,7 @@ test.describe(
         annotation: { type: "TMS", description: "B2CQA-2709" },
       },
       async ({ app }) => {
-        await openNewSendFromAccount(app, tx);
+        await openNewSendFromAccount({ app, tx });
         await app.newSendFlow.typeAddress(Addresses.BTC_NATIVE_SEGWIT_1);
         await app.newSendFlow.expectInvalidAddress();
       },
@@ -324,7 +324,7 @@ test.describe("Send - new flow - ENS address", ethSendFlow(SendScenario.ENS_ADDR
       annotation: { type: "TMS", description: "B2CQA-2202, B2CQA-6027" },
     },
     async ({ app }) => {
-      await openNewSendFromAccount(app, tx);
+      await openNewSendFromAccount({ app, tx });
       await app.newSendFlow.typeAddress(Addresses.VITALIK_ENS);
       await app.newSendFlow.expectRecentHistoryWarning();
       await app.newSendFlow.typeAddress(tx.accountToCredit.ensName ?? "");

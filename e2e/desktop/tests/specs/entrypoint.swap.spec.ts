@@ -73,14 +73,14 @@ test.describe("Swap - entry points", () => {
     async ({ app }) => {
       const { currency, accountName } = accountToDebit;
       // Registered first: the app caches the sanctioned list on its first fetch.
-      await overrideNetworkPayload(
-        app,
-        getEnv("SANCTIONED_ADDRESSES_URL"),
-        (json: Record<string, string[]>) => ({
+      await overrideNetworkPayload({
+        pageHolder: app,
+        url: getEnv("SANCTIONED_ADDRESSES_URL"),
+        updatePayload: (json: Record<string, string[]>) => ({
           ...json,
           bannedAddresses: [accountToCredit.address],
         }),
-      );
+      });
 
       await app.swap.goAndWaitForSwapToBeReady(() =>
         app.mainNavigation.openTargetFromMainNavigation("swap"),
@@ -121,7 +121,10 @@ test.describe("Swap - entry points", () => {
       await app.swap.clearSwapState();
 
       await app.mainNavigation.openTargetFromMainNavigation("home");
-      const minAmount = await app.swap.getMinimumAmount(accountToCredit, accountToDebit);
+      const minAmount = await app.swap.getMinimumAmount({
+        accountFrom: accountToCredit,
+        accountTo: accountToDebit,
+      });
       const blacklistedSwap = new Swap({
         accountToDebit: accountToCredit,
         accountToCredit: accountToDebit,
@@ -215,7 +218,7 @@ for (const { fromAccount, toAccount, xrayTicket } of swapMax) {
           await selector.selectAccountByName(toAccount);
         } else {
           const networkName = fromAccount.parentAccount?.currency.name;
-          await app.swap.selectAsset(fromAccount.currency.name, networkName);
+          await app.swap.selectAsset({ assetName: fromAccount.currency.name, networkName });
           await app.swapDrawer.selectAccountByName(fromAccount);
           await app.swap.selectAssetTo(toAccount.currency.name);
           await app.swapDrawer.selectAccountByName(toAccount);
@@ -292,14 +295,18 @@ test.describe("Swap - history", () => {
         app.mainNavigation.openTargetFromMainNavigation("swap"),
       );
       await app.swap.goToSwapHistory();
-      await app.swap.checkSwapOperation(swapHistory.swapId, swapHistory.provider, swapHistory.swap);
+      await app.swap.checkSwapOperation({
+        swapId: swapHistory.swapId,
+        provider: swapHistory.provider,
+        swap: swapHistory.swap,
+      });
 
       await app.swap.clickExportOperations();
-      await app.swap.checkExportedFileContents(
-        swapHistory.swap,
-        swapHistory.provider,
-        swapHistory.swapId,
-      );
+      await app.swap.checkExportedFileContents({
+        swap: swapHistory.swap,
+        provider: swapHistory.provider,
+        id: swapHistory.swapId,
+      });
 
       await app.swap.openSelectedOperation(swapHistory.swapId);
       await app.swapTransactionStatusDialog.expectSwapTransactionStatusDialogInfos(

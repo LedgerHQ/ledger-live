@@ -20,6 +20,20 @@ import BigNumber from "bignumber.js";
 import { withTemporarySpeculos } from "tests/utils/speculosUtils";
 import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 
+type HandleSwapErrorOrSuccessOptions = {
+  app: Application;
+  swap: Swap;
+  minAmount: string;
+  errorMessage: string | null;
+  expectedErrorPerDevice?: { [deviceId: string]: string };
+};
+
+type TokenApprovalOptions = {
+  fromAccount: Account | TokenAccount;
+  provider: SwapProvider;
+  minAmount: string;
+};
+
 export function setupEnv(disableBroadcast: boolean = false): void {
   test.use({
     env: {
@@ -114,13 +128,8 @@ export async function selectAccountFromDeeplinkDrawer(app: Application, account:
   }
 }
 
-export async function handleSwapErrorOrSuccess(
-  app: Application,
-  swap: Swap,
-  minAmount: string,
-  errorMessage: string | null,
-  expectedErrorPerDevice?: { [deviceId: string]: string },
-) {
+export async function handleSwapErrorOrSuccess(options: HandleSwapErrorOrSuccessOptions) {
+  const { app, swap, minAmount, errorMessage, expectedErrorPerDevice } = options;
   const provider = await app.swap.selectExchangeWithoutKyc(swap);
   await app.swap.checkQuoteCardCtaPresence(provider.uiName);
   await app.swap.clickExchangeButton(provider.name);
@@ -136,7 +145,11 @@ export async function handleSwapErrorOrSuccess(
     );
   } else {
     await app.swap.waitForPageDomContentLoadedState();
-    await app.speculos.verifyAmountsAndAcceptSwapForDifferentSeed(swap, minAmount, errorMessage);
+    await app.speculos.verifyAmountsAndAcceptSwapForDifferentSeed({
+      swap,
+      amount: minAmount,
+      errorMessage,
+    });
     await app.swapDrawer.verifyExchangeCompletedTextContent(swap.accountToCredit.currency.name);
   }
 }
@@ -151,11 +164,8 @@ export const tokenApprovalBroadcastAccounts = (
  * For a test whose exclusive lock fixture holds `fromAccount` in its `cliBroadcastAccounts`, so the
  * check, the approval and the swap all run under the lock.
  */
-export async function ensureTokenApproval(
-  fromAccount: Account | TokenAccount,
-  provider: SwapProvider,
-  minAmount: string,
-) {
+export async function ensureTokenApproval(options: TokenApprovalOptions) {
+  const { fromAccount, provider, minAmount } = options;
   if (!needsTokenAllowance(fromAccount, provider)) return;
 
   const currentAllowance = await isTokenAllowanceSufficientCommand({

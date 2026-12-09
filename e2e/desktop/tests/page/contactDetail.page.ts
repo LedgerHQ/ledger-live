@@ -6,6 +6,16 @@ import { step } from "tests/misc/reporters/step";
 
 const TRUNCATED_ADDRESS_VISIBLE_LENGTH = 8 + 3 + 8;
 
+type ExpectAddressSavedOptions = {
+  address: string;
+  networkId: string;
+};
+
+type ExpectAddressLabelOptions = {
+  address: string;
+  expectedLabel: string;
+};
+
 export class ContactDetailPage extends AppPage {
   private readonly screen = this.page.getByTestId("contacts-detail-screen");
   private readonly expandedHeader = this.page.locator(
@@ -96,15 +106,17 @@ export class ContactDetailPage extends AppPage {
     await expect(this.deviceIntentDialog).toBeHidden();
   }
 
-  @step("Expect $0 saved under $1")
-  async expectAddressSaved(address: string, networkId: string) {
+  @step("Expect $0.address saved under $0.networkId")
+  async expectAddressSaved(options: ExpectAddressSavedOptions) {
+    const { address, networkId } = options;
     const networkGroup = this.networkGroup(networkId);
     await expect(networkGroup).toBeVisible();
     await expect(networkGroup.getByText(this.truncatedAddress(address))).toBeVisible();
   }
 
-  @step("Expect $0 to be labelled $1")
-  async expectAddressLabel(address: string, expectedLabel: string) {
+  @step("Expect $0.address to be labelled $0.expectedLabel")
+  async expectAddressLabel(options: ExpectAddressLabelOptions) {
+    const { address, expectedLabel } = options;
     const label = this.addressRow(address).locator("[data-testid$='-label']");
     await expect(label).toBeVisible();
     await this.softExpect(async soft => {

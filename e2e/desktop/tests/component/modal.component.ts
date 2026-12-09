@@ -2,6 +2,11 @@ import { Locator } from "@playwright/test";
 import { step } from "tests/misc/reporters/step";
 import { Component } from "tests/page/abstractClasses";
 
+type ScrollUntilOptionIsDisplayedOptions = {
+  dropdown: Locator;
+  element: Locator;
+};
+
 export class Modal extends Component {
   readonly container = this.page.locator(
     '[data-testid=modal-container][style*="opacity: 1"][style*="transform: scale(1)"]',
@@ -35,7 +40,8 @@ export class Modal extends Component {
   }
 
   @step("continue until option is displayed")
-  async scrollUntilOptionIsDisplayed(dropdown: Locator, element: Locator) {
+  async scrollUntilOptionIsDisplayed(options: ScrollUntilOptionIsDisplayedOptions) {
+    const { dropdown, element } = options;
     let isVisible = await element.isVisible();
 
     while (!isVisible) {

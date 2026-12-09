@@ -88,25 +88,32 @@ async function activatePrivateBalance(app: Application) {
   await app.speculos.waitForAppReady(currency.speculosApp);
 }
 
-async function reachRecipientStep(app: Application, tx: Transaction, entry: ZcashSendEntry) {
+type ReachRecipientStepOptions = {
+  app: Application;
+  tx: Transaction;
+  entry: ZcashSendEntry;
+};
+
+type PassRecipientStepOptions = ReachRecipientStepOptions & {
+  recipientAddress: string;
+};
+
+async function reachRecipientStep(options: ReachRecipientStepOptions) {
+  const { app, tx, entry } = options;
   await activatePrivateBalance(app);
   await app.layout.syncAccounts();
   if (entry.balanceType === "private") {
     await app.account.waitForPrivateBalanceUpToDate(PRIVATE_BALANCE_SYNC_TIMEOUT);
   }
-  await openNewSendFromAccount(app, tx);
+  await openNewSendFromAccount({ app, tx });
   if (entry.balanceType === "private") {
     await app.newSendFlow.expectPrivateBalanceFunded();
   }
   await app.newSendFlow.selectBalanceType(entry.balanceType);
 }
 
-async function passRecipientStep(
-  app: Application,
-  tx: Transaction,
-  entry: ZcashSendEntry,
-  recipientAddress: string,
-) {
+async function passRecipientStep(options: PassRecipientStepOptions) {
+  const { app, tx, entry, recipientAddress } = options;
   if (entry.recipient === "transparent") {
     await app.newSendFlow.typeAddress(recipientAddress);
     await app.newSendFlow.clickOnSendToButton(tx.accountToCredit);
@@ -131,7 +138,7 @@ test.describe("Send - new flow - Zcash balance type", owner, () => {
     { tag: tags, annotation: { type: "TMS", description: "B2CQA-6556" } },
     async ({ app }) => {
       await activatePrivateBalance(app);
-      await openNewSendFromAccount(app, tx);
+      await openNewSendFromAccount({ app, tx });
       await app.newSendFlow.expectBalanceTypeOptions();
 
       await app.newSendFlow.selectBalanceType("public");
@@ -181,10 +188,10 @@ for (const entry of zcashSends) {
             ? requireRecipientAddress(tx)
             : Addresses.ZEC_1_SHIELDED_ADDRESS;
         if (signsTransparentSend) {
-          await reachAmountStep(app, tx, entry.balanceType);
+          await reachAmountStep({ app, tx, balanceType: entry.balanceType });
         } else {
-          await reachRecipientStep(app, tx, entry);
-          await passRecipientStep(app, tx, entry, recipientAddress);
+          await reachRecipientStep({ app, tx, entry });
+          await passRecipientStep({ app, tx, entry, recipientAddress });
         }
 
         await app.newSendFlow.fillCryptoAmount(tx.amount);

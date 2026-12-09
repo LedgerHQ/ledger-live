@@ -16,7 +16,14 @@ const isDeferred = (test: TestCase) => {
   );
 };
 
-const testListLine = (rootDir: string, test: TestCase, file: string) => {
+type TestListLineOptions = {
+  rootDir: string;
+  test: TestCase;
+  file: string;
+};
+
+const testListLine = (options: TestListLineOptions) => {
+  const { rootDir, test, file } = options;
   const [, projectName, , ...titles] = test.titlePath();
   const project = projectName ? `[${projectName}] › ` : "";
   return `${project}${[path.relative(rootDir, file).replaceAll("\\", "/"), ...titles].join(" › ")}`;
@@ -28,7 +35,8 @@ const specFileOf = (test: TestCase) => {
   return suite?.location?.file ?? test.location.file;
 };
 
-const testIdOf = (rootDir: string, test: TestCase) => testListLine(rootDir, test, specFileOf(test));
+const testIdOf = (rootDir: string, test: TestCase) =>
+  testListLine({ rootDir, test, file: specFileOf(test) });
 
 /**
  * The `--test-list` lines that select this test. Playwright loads only the files they name, then
@@ -38,8 +46,8 @@ const deferredTest = (rootDir: string, test: TestCase) => ({
   id: testIdOf(rootDir, test),
   testListLines: [
     ...new Set([
-      testListLine(rootDir, test, test.location.file),
-      testListLine(rootDir, test, specFileOf(test)),
+      testListLine({ rootDir, test, file: test.location.file }),
+      testListLine({ rootDir, test, file: specFileOf(test) }),
     ]),
   ],
 });

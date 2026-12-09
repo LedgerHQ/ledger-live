@@ -18,6 +18,7 @@ import { resolveFromRoot } from "scripts/generate/shared";
 
 type AccountToDerive = { index: number; derivationMode: string; accountPath: string };
 type CoinGroup = { currency: Currency; accounts: AccountToDerive[] };
+type GenerateCoinOptions = { coinId: string; group: CoinGroup; cache: AddressCacheFile };
 
 const DEFAULT_OUTPUT_DIR = "e2e/userdata/generated";
 
@@ -50,11 +51,8 @@ function groupAccountsByCoin(
   return groups;
 }
 
-async function generateCoin(
-  coinId: string,
-  group: CoinGroup,
-  cache: AddressCacheFile,
-): Promise<string> {
+async function generateCoin(options: GenerateCoinOptions): Promise<string> {
+  const { coinId, group, cache } = options;
   let device: SpeculosDevice | undefined;
   try {
     const specKey = group.currency.speculosApp.name.replace(/ /g, "_");
@@ -111,10 +109,9 @@ export async function generateAddressCache(opts: {
   const outPath = path.join(outDir, opts.outFile);
   const cache: AddressCacheFile = { version: 1, addresses: {} };
 
-  const results: string[] = [];
-  for (const [coinId, group] of groups) {
-    results.push(await generateCoin(coinId, group, cache));
-  }
+  const results = await Array.fromAsync(groups, ([coinId, group]) =>
+    generateCoin({ coinId, group, cache }),
+  );
 
   fs.writeFileSync(outPath, JSON.stringify(cache), "utf-8");
   results.push(`-> ${outPath}`);
