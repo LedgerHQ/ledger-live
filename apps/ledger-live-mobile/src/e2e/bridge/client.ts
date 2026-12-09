@@ -26,6 +26,7 @@ import { acceptGeneralTerms } from "~/logic/terms";
 import { navigate } from "~/rootnavigation";
 import { addKnownBleDevice, removeKnownBleDevice, removeKnownBleDevices } from "~/actions/ble";
 import { LaunchArguments } from "react-native-launch-arguments";
+import { mocksCountervalues } from "~/e2e/bootRules";
 import logReport from "~/log-report";
 import { webviewLogStore } from "~/e2e/webviewLogStore";
 import { ptxHandoffStore } from "~/e2e/ptxHandoffStore";
@@ -147,7 +148,7 @@ export function init() {
 
   if (mock == "0") {
     setEnv("MOCK", "");
-    setEnv("MOCK_COUNTERVALUES", "");
+    if (!mocksCountervalues(process.env.E2E_HTTP_MOCKS)) setEnv("MOCK_COUNTERVALUES", "");
     Config.MOCK = "";
   }
   setEnv("DISABLE_TRANSACTION_BROADCAST", disable_broadcast != "0");
@@ -267,6 +268,13 @@ async function onMessage(event: WebSocketMessageEvent) {
       }
       case "overrideLiveConfig": {
         LiveConfig.setAllOverrides(msg.payload);
+        break;
+      }
+      case "setHttpMocks": {
+        if (process.env.DETOX === "1") {
+          const { applyHttpMocks, parseHttpMockRules } = await import("~/e2e/httpMocks");
+          applyHttpMocks(parseHttpMockRules(msg.payload));
+        }
         break;
       }
       case "navigate":
