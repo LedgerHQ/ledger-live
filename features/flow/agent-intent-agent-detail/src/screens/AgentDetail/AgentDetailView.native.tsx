@@ -66,82 +66,92 @@ function ReadyDetail({
   moreProposals,
   onOpenIntent,
   onViewHistory,
+  onRemove,
 }: ReadyProps) {
   const { t } = useTranslation();
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 32 }}>
-      <Box lx={{ alignItems: "center", gap: "s16" }}>
-        <AgentAvatar avatar={avatar} size={96} />
-        <Box lx={{ alignItems: "center", gap: "s16", paddingVertical: "s12" }}>
-          <Box lx={{ alignItems: "center", gap: "s4" }}>
-            {source ? (
-              <Box lx={{ flexDirection: "row", alignItems: "center", gap: "s4" }}>
-                <AgentSourceLogo source={source.id} size={20} />
-                <Text typography="body2SemiBold" lx={{ color: "base" }}>
-                  {source.label}
-                </Text>
-              </Box>
-            ) : null}
-            <Text typography="body2" lx={{ color: "base", textAlign: "center" }}>
-              {t("agentIntent.detail.agentId", { id: agentId })}
-            </Text>
+    <Box lx={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 32 }}>
+        <Box lx={{ alignItems: "center", gap: "s16" }}>
+          <AgentAvatar avatar={avatar} size={96} />
+          <Box lx={{ alignItems: "center", gap: "s16", paddingVertical: "s12" }}>
+            <Box lx={{ alignItems: "center", gap: "s4" }}>
+              {source ? (
+                <Box lx={{ flexDirection: "row", alignItems: "center", gap: "s4" }}>
+                  <AgentSourceLogo source={source.id} size={20} />
+                  <Text typography="body2SemiBold" lx={{ color: "base" }}>
+                    {source.label}
+                  </Text>
+                </Box>
+              ) : null}
+              <Text typography="body2" lx={{ color: "base", textAlign: "center" }}>
+                {t("agentIntent.detail.agentId", { id: agentId })}
+              </Text>
+            </Box>
+            {stats.total > 0 ? <ApprovalRate stats={stats} /> : null}
           </Box>
-          {stats.total > 0 ? <ApprovalRate stats={stats} /> : null}
         </Box>
-      </Box>
-      <Box lx={{ gap: "s12" }} testID="agent-intent-about">
-        <Text typography="heading5SemiBold" lx={{ color: "base" }}>
-          {t("agentIntent.detail.about")}
-        </Text>
-        {description ? (
-          <Text typography="body2" lx={{ color: "muted" }}>
-            {description}
+        <Box lx={{ gap: "s12" }} testID="agent-intent-about">
+          <Text typography="heading5SemiBold" lx={{ color: "base" }}>
+            {t("agentIntent.detail.about")}
           </Text>
-        ) : null}
-        {activeSince ? (
-          <Text typography="body2" lx={{ color: "muted" }}>
-            {t("agentIntent.detail.activeSince", { date: activeSince })}
-          </Text>
-        ) : null}
-      </Box>
-      <Box lx={{ gap: "s16" }}>
-        <Box lx={{ flexDirection: "row", alignItems: "center", gap: "s16" }}>
-          <Text typography="heading5SemiBold" lx={{ flex: 1, color: "base" }}>
-            {t("agentIntent.detail.proposals")}
-          </Text>
-          {onViewHistory ? (
-            <Button appearance="gray" size="sm" onPress={onViewHistory}>
-              {t("agentIntent.detail.viewHistory")}
-            </Button>
+          {description ? (
+            <Text typography="body2" lx={{ color: "muted" }}>
+              {description}
+            </Text>
+          ) : null}
+          {activeSince ? (
+            <Text typography="body2" lx={{ color: "muted" }}>
+              {t("agentIntent.detail.activeSince", { date: activeSince })}
+            </Text>
           ) : null}
         </Box>
-        {unavailableProposalCount > 0 ? (
-          <Banner
-            appearance="warning"
-            title={t("agentIntent.detail.unavailableProposals", {
-              count: unavailableProposalCount,
-            })}
-          />
-        ) : null}
-        {proposals.length === 0 && unavailableProposalCount === 0 && !moreProposals ? (
-          <Text typography="body2" lx={{ color: "muted" }} testID="agent-intent-no-proposals">
-            {t("agentIntent.detail.noProposals")}
-          </Text>
-        ) : (
-          proposals.map(({ id, summary, usdValue }) => (
-            <IntentRow
-              key={id}
-              summary={summary}
-              usdValue={usdValue}
-              agentName={name}
-              agentAvatar={avatar}
-              onPress={() => onOpenIntent(id)}
+        <Box lx={{ gap: "s16" }}>
+          <Box lx={{ flexDirection: "row", alignItems: "center", gap: "s16" }}>
+            <Text typography="heading5SemiBold" lx={{ flex: 1, color: "base" }}>
+              {t("agentIntent.detail.proposals")}
+            </Text>
+            {onViewHistory ? (
+              <Button appearance="gray" size="sm" onPress={onViewHistory}>
+                {t("agentIntent.detail.viewHistory")}
+              </Button>
+            ) : null}
+          </Box>
+          {unavailableProposalCount > 0 ? (
+            <Banner
+              appearance="warning"
+              title={t("agentIntent.detail.unavailableProposals", {
+                count: unavailableProposalCount,
+              })}
             />
-          ))
-        )}
-        {moreProposals ? <MoreProposalsFooter {...moreProposals} /> : null}
-      </Box>
-    </ScrollView>
+          ) : null}
+          {proposals.length === 0 && unavailableProposalCount === 0 && !moreProposals ? (
+            <Text typography="body2" lx={{ color: "muted" }} testID="agent-intent-no-proposals">
+              {t("agentIntent.detail.noProposals")}
+            </Text>
+          ) : (
+            proposals.map(({ id, summary, usdValue }) => (
+              <IntentRow
+                key={id}
+                summary={summary}
+                usdValue={usdValue}
+                agentName={name}
+                agentAvatar={avatar}
+                onPress={() => onOpenIntent(id)}
+              />
+            ))
+          )}
+          {moreProposals ? <MoreProposalsFooter {...moreProposals} /> : null}
+        </Box>
+      </ScrollView>
+      {onRemove ? (
+        <Box lx={{ padding: "s16" }}>
+          <Button appearance="red" size="lg" isFull onPress={onRemove}>
+            {t("agentIntent.detail.removeAgent")}
+          </Button>
+        </Box>
+      ) : null}
+    </Box>
   );
 }
 
