@@ -3,25 +3,25 @@ import { getConnectDeviceSubError, type ConnectionErrorUIState } from "@ledgerhq
 import { useDeviceIntentTracking } from "@ledgerhq/live-dmk-shared/react";
 import { BaseConnectionErrorTypes, type ConnectionError } from "@ledgerhq/live-dmk-desktop";
 
-import { ConnectionErrorState as ConnectionErrorContent } from "LLD/components/DeviceConnection";
-import { TrackDIEScreen } from "../../components/TrackDIEScreen";
+import { ConnectionErrorState as ConnectionErrorContent } from "./ConnectionErrorState";
+import { TrackDIEScreen } from "LLD/components/DeviceIntentExecutor/components/TrackDIEScreen";
 import {
   CONNECT_DEVICE_BUTTON,
   getTrackingTransport,
   PAGE_CONNECT_DEVICE,
   trackConnectDeviceButtonClicked,
-} from "../../utils/trackDeviceIntent";
+} from "LLD/components/DeviceIntentExecutor/utils/trackDeviceIntent";
 
-type ConnectionErrorStateProps = {
+type TrackedConnectionErrorStateProps = {
   state: ConnectionErrorUIState<ConnectionError>;
   /** Sent with the page when the flow knows it. The DIE does not send it. */
   isNewDevice?: boolean;
 };
 
-export function ConnectionErrorState({
+export function TrackedConnectionErrorState({
   state,
   isNewDevice,
-}: Readonly<ConnectionErrorStateProps>): React.ReactNode {
+}: Readonly<TrackedConnectionErrorStateProps>): React.ReactNode {
   const { sourceFlow, analyticsProperties } = useDeviceIntentTracking();
 
   if (state.error.type !== BaseConnectionErrorTypes.Unknown) {

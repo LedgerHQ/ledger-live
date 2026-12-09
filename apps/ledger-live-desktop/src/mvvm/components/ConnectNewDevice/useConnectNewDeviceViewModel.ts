@@ -15,7 +15,7 @@ import type {
   ConnectNewDeviceProps,
   ConnectNewDeviceViewProps,
 } from "./types";
-import { useCheckIsNewDevice } from "./useCheckIsNewDevice";
+import { useCheckIsNewDevice } from "LLD/components/DeviceConnection";
 import { useConnectNewDeviceTracking } from "./useConnectNewDeviceTracking";
 import { isErrorState } from "./utils/isErrorState";
 

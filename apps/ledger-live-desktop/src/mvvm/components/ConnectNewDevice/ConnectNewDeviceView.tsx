@@ -5,9 +5,11 @@ import { getConnectDeviceSubError } from "@ledgerhq/live-dmk-shared";
 import { useDeviceIntentTracking } from "@ledgerhq/live-dmk-shared/react";
 import { DialogTitleIdProvider } from "@shared/ui-info-state/web";
 
-import { ConnectionErrorState } from "LLD/components/DeviceIntentExecutor/Connection/components/ConnectionErrorState";
-import { DiscoveryErrorState } from "LLD/components/DeviceIntentExecutor/Connection/components/DiscoveryErrorState";
-import { UnknownErrorState } from "LLD/components/DeviceIntentExecutor/Connection/components/UnknownErrorState";
+import {
+  TrackedConnectionErrorState,
+  TrackedDiscoveryErrorState,
+  TrackedUnknownErrorState,
+} from "LLD/components/DeviceConnection";
 import {
   CONNECT_DEVICE_BUTTON,
   trackConnectDeviceButtonClicked,
@@ -83,11 +85,13 @@ function ErrorStateView({
 }>) {
   switch (state.type) {
     case ConnectNewDeviceUIStateTypes.DiscoveryError:
-      return <DiscoveryErrorState state={state} />;
+      return <TrackedDiscoveryErrorState state={state} />;
     case ConnectNewDeviceUIStateTypes.ConnectionError:
-      return <ConnectionErrorState state={state} isNewDevice={checkIsNewDevice(state.device)} />;
+      return (
+        <TrackedConnectionErrorState state={state} isNewDevice={checkIsNewDevice(state.device)} />
+      );
     case ConnectNewDeviceUIStateTypes.UnknownError:
-      return <UnknownErrorState state={state} />;
+      return <TrackedUnknownErrorState state={state} />;
     default:
       return assertNever(state);
   }
