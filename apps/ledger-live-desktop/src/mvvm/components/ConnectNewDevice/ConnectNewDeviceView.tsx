@@ -16,7 +16,6 @@ import type {
   ConnectNewDeviceNonErrorUIState,
   ConnectNewDeviceViewProps,
 } from "./types";
-import type { AnimationTheme } from "./animations";
 import { isErrorState } from "./utils/isErrorState";
 
 function assertNever(value: never): never {
@@ -25,11 +24,9 @@ function assertNever(value: never): never {
 
 function NonErrorStateView({
   state,
-  theme,
   onDeviceNotFound,
 }: Readonly<{
   state: ConnectNewDeviceNonErrorUIState;
-  theme: AnimationTheme;
   onDeviceNotFound?: () => void;
 }>): React.ReactNode {
   switch (state.type) {
@@ -39,15 +36,14 @@ function NonErrorStateView({
           devices={state.devices}
           showDeviceNotFound={state.showDeviceNotFound}
           onDeviceNotFound={onDeviceNotFound}
-          theme={theme}
         />
       );
     case ConnectNewDeviceUIStateTypes.Connecting:
-      return <ConnectingView theme={theme} />;
+      return <ConnectingView />;
     // Done keeps the success view until the caller shows its next screen.
     case ConnectNewDeviceUIStateTypes.Connected:
     case ConnectNewDeviceUIStateTypes.Done:
-      return <ConnectedView deviceModelId={state.device.deviceModelId} theme={theme} />;
+      return <ConnectedView deviceModelId={state.device.deviceModelId} />;
     case ConnectNewDeviceUIStateTypes.Terminated:
       return null;
     default:
@@ -71,7 +67,6 @@ function ErrorStateView({ state }: Readonly<{ state: ConnectNewDeviceErrorUIStat
 export function ConnectNewDeviceView({
   state,
   lastNonErrorState,
-  theme,
   onDeviceNotFound,
   onCloseErrorDialog,
 }: Readonly<ConnectNewDeviceViewProps>) {
@@ -87,12 +82,7 @@ export function ConnectNewDeviceView({
   return (
     <div className="flex size-full bg-canvas" data-testid="connect-new-device">
       {/* The key restarts the fade-in at each new view. */}
-      <NonErrorStateView
-        key={viewKey}
-        state={nonErrorState}
-        theme={theme}
-        onDeviceNotFound={onDeviceNotFound}
-      />
+      <NonErrorStateView key={viewKey} state={nonErrorState} onDeviceNotFound={onDeviceNotFound} />
       <Dialog
         open={errorState !== null}
         onOpenChange={isOpen => {

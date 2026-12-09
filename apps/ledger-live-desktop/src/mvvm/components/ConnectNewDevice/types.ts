@@ -4,8 +4,6 @@ import type {
 } from "@ledgerhq/live-dmk-desktop";
 import type { DeviceConnectionResult } from "@ledgerhq/live-dmk-shared";
 
-import type { AnimationTheme } from "./animations";
-
 export type ConnectNewDeviceProps = {
   /** Called once, after the success view, with the open DMK session. */
   onConnected: (result: DeviceConnectionResult) => void;
@@ -36,8 +34,6 @@ export type ConnectNewDeviceViewProps = {
   state: ConnectNewDeviceUIState;
   /** The state under the error dialog. */
   lastNonErrorState: ConnectNewDeviceNonErrorUIState;
-  /** The app theme, which picks the animation files. */
-  theme: AnimationTheme;
   onDeviceNotFound?: () => void;
   onCloseErrorDialog: () => void;
 };
