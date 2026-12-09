@@ -89,6 +89,27 @@ const RESOURCES = {
           estimatedFees: "Estimated fees: {{fee}}",
           unsupported: "This request type is not supported yet.",
         },
+        swap: {
+          block: {
+            no_route: "No route available",
+            quote_unavailable: "Quote unavailable",
+            insufficient_balance: "Balance no longer sufficient",
+            approval_required: "Token approval required before this swap",
+            value_mismatch:
+              "The provider's transaction would send a different amount than this swap states",
+          },
+          retryDescription:
+            "This is usually temporary. Try again in a moment, or reject this swap.",
+          tryAgain: "Try again",
+          quoteUpdated: {
+            title: "Quote updated",
+            description: "You would now receive {{refreshed}}. The agent proposed {{proposed}}.",
+            descriptionWithChange:
+              "You would now receive {{refreshed}}. The agent proposed {{proposed}} ({{change}}).",
+          },
+          standing: "Amounts may vary and your quote will be refreshed when signing.",
+          disclaimer: "Crypto transaction services are provided by third-party service providers.",
+        },
       },
     },
   },

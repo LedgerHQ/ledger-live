@@ -1,7 +1,7 @@
 import type { AgentIntentSwapCraftParameters } from "@domain/api-agent-intent";
 import type { AgentIntentSwapOperation } from "@domain/entity-agent-intent";
 import { EVM_NATIVE_DECIMALS, isNativeAssetId, normalizeAssetId } from "../display/assets";
-import { SwapBlockedError } from "./errors";
+import { SwapBlockedError, type SwapBlockReason } from "./errors";
 import { selectSwapQuote } from "./internals/selectSwapQuote";
 import { decimalToUnits } from "./internals/swapAmounts";
 import {
@@ -44,6 +44,11 @@ export type SwapPreparationPorts = Readonly<{
   providers?: SwapProviderRegistry;
 }>;
 
+export type CheckedSwapQuote = Readonly<{
+  quote: SwapQuote;
+  blockReason: SwapBlockReason | undefined;
+}>;
+
 export type PreparedSwap = Readonly<{
   quote: SwapQuote;
   craftParameters: AgentIntentSwapCraftParameters;
@@ -54,22 +59,37 @@ function toPrefixedEvmAddress(address: string): string {
   return lowercase.startsWith("0x") ? lowercase : `0x${lowercase}`;
 }
 
-export async function prepareSwap(
-  operation: AgentIntentSwapOperation,
-  ports: SwapPreparationPorts,
-  signal: AbortSignal,
-): Promise<PreparedSwap> {
-  const providers = ports.providers ?? SWAP_PROVIDERS;
-  const request: SwapQuoteRequest = {
+function swapQuoteRequest(operation: AgentIntentSwapOperation): SwapQuoteRequest {
+  return {
     from: normalizeAssetId(operation.fromAsset),
     to: normalizeAssetId(operation.toAsset),
     amountFrom: operation.fromAmount,
     sender: toPrefixedEvmAddress(operation.sender),
     provider: findSwapProvider(operation.provider, providers)?.key ?? operation.provider,
   };
+}
 
-  const quote = await fetchQuote(request, ports, signal);
-  const blockReason = quoteBlockReason(quote, isSupportedQuoteProvider(quote, providers));
+export async function checkSwapQuote(
+  operation: AgentIntentSwapOperation,
+  ports: Pick<SwapPreparationPorts, "fetchQuoteRows" | "providers">,
+  signal: AbortSignal,
+): Promise<CheckedSwapQuote> {
+  const providers = ports.providers ?? SWAP_PROVIDERS;
+  const quote = await fetchQuote(swapQuoteRequest(operation), ports, signal);
+  return {
+    quote,
+    blockReason: quoteBlockReason(quote, isSupportedQuoteProvider(quote, providers)),
+  };
+}
+
+export async function prepareSwap(
+  operation: AgentIntentSwapOperation,
+  ports: SwapPreparationPorts,
+  signal: AbortSignal,
+): Promise<PreparedSwap> {
+  const providers = ports.providers ?? SWAP_PROVIDERS;
+  const request = swapQuoteRequest(operation);
+  const { quote, blockReason } = await checkSwapQuote(operation, ports, signal);
   if (blockReason) throw new SwapBlockedError(blockReason);
 
   const dex = quoteDexProvider(quote, providers);
@@ -137,7 +157,7 @@ async function blockedIfFailed<T>(
 
 async function fetchQuote(
   request: SwapQuoteRequest,
-  ports: SwapPreparationPorts,
+  ports: Pick<SwapPreparationPorts, "fetchQuoteRows">,
   signal: AbortSignal,
 ): Promise<SwapQuote> {
   try {

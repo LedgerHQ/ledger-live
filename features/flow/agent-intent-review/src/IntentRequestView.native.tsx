@@ -1,7 +1,7 @@
 import React from "react";
 import { ScrollView, View } from "react-native";
 import CryptoIcon from "@ledgerhq/crypto-icons/native";
-import { Box, Button, Tag, Text } from "@ledgerhq/lumen-ui-rnative";
+import { Banner, Box, Button, Tag, Text } from "@ledgerhq/lumen-ui-rnative";
 import { useTheme } from "@ledgerhq/lumen-ui-rnative/styles";
 import {
   ArrowDown,
@@ -24,12 +24,67 @@ import type {
   IntentRequestViewProps,
   RequestActions,
   RequestLeg,
+  SwapBlock,
+  SwapQuoteUpdate,
 } from "./IntentRequest.types";
 
 type ReadyProps = Extract<IntentRequestViewProps, { status: "ready" }>;
 
 function withUsdValue({ amount, usdValue }: DisplayedValue): string {
   return usdValue ? `${amount} (${usdValue})` : amount;
+}
+
+function signedPercent(change: number): string {
+  return `${change > 0 ? "+" : ""}${change}%`;
+}
+
+function SwapBlockBanner({ block }: Readonly<{ block: SwapBlock }>) {
+  const { t } = useTranslation();
+  const { retry } = block;
+  return (
+    <Banner
+      appearance="error"
+      title={t(`agentIntent.swap.block.${block.reason}`)}
+      description={retry ? t("agentIntent.swap.retryDescription") : undefined}
+      primaryAction={
+        retry ? (
+          <Button
+            appearance="gray"
+            size="sm"
+            loading={retry.isRetrying}
+            onPress={retry.onRetry}
+            testID="agent-intent-request-swap-retry"
+          >
+            {t("agentIntent.swap.tryAgain")}
+          </Button>
+        ) : undefined
+      }
+      testID="agent-intent-request-swap-block"
+    />
+  );
+}
+
+function QuoteUpdateNotice({ update }: Readonly<{ update: SwapQuoteUpdate }>) {
+  const { t } = useTranslation();
+  const amounts = { refreshed: update.refreshed, proposed: update.proposed };
+  return (
+    <Box
+      lx={{ gap: "s4", padding: "s16", borderRadius: "lg", backgroundColor: "muted" }}
+      testID="agent-intent-request-quote-update"
+    >
+      <Text typography="body2SemiBold" lx={{ color: "base" }}>
+        {t("agentIntent.swap.quoteUpdated.title")}
+      </Text>
+      <Text typography="body2" lx={{ color: "muted" }}>
+        {update.changePercent === undefined
+          ? t("agentIntent.swap.quoteUpdated.description", amounts)
+          : t("agentIntent.swap.quoteUpdated.descriptionWithChange", {
+              ...amounts,
+              change: signedPercent(update.changePercent),
+            })}
+      </Text>
+    </Box>
+  );
 }
 
 function LegCard({
@@ -183,6 +238,8 @@ function RequestFooter({ actions }: Readonly<{ actions: RequestActions }>) {
         size="lg"
         isFull
         icon={LedgerLogo}
+        disabled={actions.isReviewDisabled}
+        loading={actions.isReviewLoading}
         onPress={actions.onReview}
         testID="agent-intent-request-review"
       >
@@ -216,6 +273,9 @@ function ReadyRequest({ request, actions }: ReadyProps) {
     <Box lx={{ flex: 1 }}>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
         {actions.kind === "resolved" ? <ResolvedStatus status={actions.status} /> : null}
+        {request.kind === "swap" && request.block ? (
+          <SwapBlockBanner block={request.block} />
+        ) : null}
         <Box style={{ gap: LEG_GAP }}>
           <LegCard
             title={t("agentIntent.request.send")}
@@ -234,22 +294,36 @@ function ReadyRequest({ request, actions }: ReadyProps) {
           ) : null}
         </Box>
         {request.kind === "swap" ? (
-          <Box
-            lx={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: "s8",
-              padding: "s16",
-              borderRadius: "lg",
-              backgroundColor: "muted",
-            }}
-            testID="agent-intent-request-provider"
-          >
-            <ProviderMark provider={request.provider} />
-            <Text typography="body2" lx={{ color: "muted" }}>
-              {t("agentIntent.request.provider", { provider: request.provider.label })}
-            </Text>
-          </Box>
+          <>
+            <Box
+              lx={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: "s8",
+                padding: "s16",
+                borderRadius: "lg",
+                backgroundColor: "muted",
+              }}
+              testID="agent-intent-request-provider"
+            >
+              <ProviderMark provider={request.provider} />
+              <Text typography="body2" lx={{ color: "muted", flex: 1 }} numberOfLines={1}>
+                {t("agentIntent.request.provider", { provider: request.provider.label })}
+              </Text>
+              {request.estimatedFee ? (
+                <Text
+                  typography="body2"
+                  lx={{ color: "muted" }}
+                  testID="agent-intent-request-estimated-fee"
+                >
+                  {t("agentIntent.request.estimatedFees", {
+                    fee: request.estimatedFee.usdValue ?? request.estimatedFee.amount,
+                  })}
+                </Text>
+              ) : null}
+            </Box>
+            {request.quoteUpdate ? <QuoteUpdateNotice update={request.quoteUpdate} /> : null}
+          </>
         ) : (
           <Box
             lx={{ gap: "s4", padding: "s16", borderRadius: "lg", backgroundColor: "muted" }}
@@ -288,6 +362,16 @@ function ReadyRequest({ request, actions }: ReadyProps) {
           </Box>
         )}
         {request.description ? <AgentDescription description={request.description} /> : null}
+        {request.kind === "swap" && actions.kind === "pending" ? (
+          <Text typography="body3" lx={{ color: "muted" }} testID="agent-intent-request-standing">
+            {t("agentIntent.swap.standing")}
+          </Text>
+        ) : null}
+        {request.kind === "swap" ? (
+          <Text typography="body4" lx={{ color: "muted" }} testID="agent-intent-request-disclaimer">
+            {t("agentIntent.swap.disclaimer")}
+          </Text>
+        ) : null}
       </ScrollView>
       <RequestFooter actions={actions} />
     </Box>

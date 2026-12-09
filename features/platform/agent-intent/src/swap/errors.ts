@@ -27,3 +27,11 @@ export class SwapBlockedError extends Error {
 export function swapBlockReasonOf(error: unknown): SwapBlockReason | undefined {
   return error instanceof SwapBlockedError ? error.reason : undefined;
 }
+
+export function isRetryableQuoteFailure(reason: SwapBlockReason | undefined): boolean {
+  return reason === "no_route" || reason === "quote_unavailable";
+}
+
+export function isDecidedByLiveQuote(reason: SwapBlockReason | undefined): boolean {
+  return reason === "approval_required" || reason === "permit_required";
+}
