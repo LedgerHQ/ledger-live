@@ -11,6 +11,13 @@ export const PAGE_BACKGROUNDS: Record<string, string> = {
   "/paytab": cardBg,
   "/swap": swapBg,
   "/exchange": swapBg,
+  "/cryptos": homeBg,
+  "/assets": homeBg,
+  "/history": homeBg,
+  "/settings": homeBg,
+  "/asset": homeBg,
+  "/account": homeBg,
+  "/market": homeBg,
 } as const;
 
 export const BACKGROUND_SIZE = "460px 285px";
