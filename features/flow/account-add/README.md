@@ -1,4 +1,4 @@
-# @features/flow-add-account
+# @features/flow-account-add
 
 > [!CAUTION]
 > **Status: UNSTABLE**. New package, in active development.
