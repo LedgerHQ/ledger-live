@@ -2,6 +2,7 @@ import { SwapBlockedError } from "../errors";
 import type { SwapQuote, SwapQuoteRequest } from "../swapQuote";
 import { isSwapApprovalRequired, parseBaseUnits, parseErc20Approval } from "./agentIntentSdk";
 import { numberToDecimal } from "./swapAmounts";
+import { ABI_WORD_HEX_LENGTH, ERC20_APPROVE_SELECTOR } from "./erc20Approve";
 
 const AMOUNT_LIMIT_ERROR_CODES: ReadonlySet<string> = new Set([
   "amount_off_limits",
@@ -9,8 +10,6 @@ const AMOUNT_LIMIT_ERROR_CODES: ReadonlySet<string> = new Set([
   "amount_too_high",
 ]);
 
-const ERC20_APPROVE_SELECTOR = "0x095ea7b3";
-const ABI_WORD_HEX_LENGTH = 64;
 const EVM_ADDRESS_PATTERN = /^0x[0-9a-f]{40}$/;
 
 export function selectSwapQuote(

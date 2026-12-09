@@ -1,13 +1,22 @@
 import type { AgentIntentId, AgentIntentRecordStatus } from "@domain/entity-agent-intent";
 import type { AssetAmount, TrackUsdRates } from "@features/platform-agent-intent";
-import type { SwapBlockReason } from "@features/platform-agent-intent/swap";
+import type {
+  SwapBlockReason,
+  UnofferedApprovalReason,
+} from "@features/platform-agent-intent/swap";
 import type { SwapProviderDisplay } from "./providers";
+
+export type SwapRetry = Readonly<{ isRetrying: boolean; onRetry: () => void }>;
+
+export type UnofferedApproval = Readonly<{ reason: UnofferedApprovalReason; retry?: SwapRetry }>;
 
 export type LiveSwapQuoteProps = Readonly<{
   status: "pending" | "failed" | "answered";
   toAmount?: string;
   blockReason?: SwapBlockReason;
   attemptBlockReason?: SwapBlockReason;
+  approvalOffered?: boolean;
+  unofferedApproval?: UnofferedApproval;
   isRetrying: boolean;
   onRetry: () => void;
 }>;
@@ -36,7 +45,8 @@ export type SwapQuoteUpdate = Readonly<{
 
 export type SwapBlock = Readonly<{
   reason: SwapBlockReason;
-  retry?: Readonly<{ isRetrying: boolean; onRetry: () => void }>;
+  retry?: SwapRetry;
+  unofferedApproval?: UnofferedApprovalReason;
 }>;
 
 export type RequestData =

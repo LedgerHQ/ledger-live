@@ -101,7 +101,8 @@ function swapPageBlock(
   hasInsufficientBalance: boolean,
 ): SwapBlockReason | undefined {
   if (hasInsufficientBalance) return "insufficient_balance";
-  return live?.status === "answered" ? live.blockReason : undefined;
+  if (live?.status !== "answered" || live.approvalOffered === true) return undefined;
+  return live.blockReason;
 }
 
 function quoteRetry(
@@ -123,8 +124,13 @@ function swapBlock(
     : live?.attemptBlockReason;
   const reason = pageBlock ?? quoteFailure ?? attemptBlock;
   if (!reason) return undefined;
-  const retry = quoteRetry(live, pageBlock);
-  return retry ? { reason, retry } : { reason };
+  const unoffered = reason === "approval_required" ? live?.unofferedApproval : undefined;
+  const retry = unoffered ? unoffered.retry : quoteRetry(live, pageBlock);
+  return {
+    reason,
+    ...(retry ? { retry } : {}),
+    ...(unoffered ? { unofferedApproval: unoffered.reason } : {}),
+  };
 }
 
 function reviewSwap(

@@ -17,6 +17,7 @@ import {
   useAgentIntentEstimatedSwapFee,
 } from "./useAgentIntentEstimatedFee";
 import { useAgentIntentLiveSwapQuote, type LiveSwapQuote } from "./useAgentIntentLiveSwapQuote";
+import { useAgentIntentSwapApproval } from "./useAgentIntentSwapApproval";
 import { useAgentIntentRequestScreenViewModel } from "./useAgentIntentRequestScreenViewModel";
 import {
   useAgentIntentSigningTarget,
@@ -40,7 +41,11 @@ jest.mock("./useAgentIntentEstimatedFee", () => ({
   useAgentIntentEstimatedFee: jest.fn(),
   useAgentIntentEstimatedSwapFee: jest.fn(),
 }));
-jest.mock("./useAgentIntentLiveSwapQuote", () => ({ useAgentIntentLiveSwapQuote: jest.fn() }));
+jest.mock("./useAgentIntentLiveSwapQuote", () => ({
+  ...jest.requireActual("./useAgentIntentLiveSwapQuote"),
+  useAgentIntentLiveSwapQuote: jest.fn(),
+}));
+jest.mock("./useAgentIntentSwapApproval", () => ({ useAgentIntentSwapApproval: jest.fn() }));
 
 const [sendSol, swapEthUsdc, sendEth, acceptedSend] = agentIntents;
 const TARGET: AgentIntentSigningTarget = {
@@ -64,6 +69,13 @@ const LIVE_QUOTE: SwapQuote = {
   approvalRequired: false,
 };
 
+const ANSWERED: LiveSwapQuote = {
+  status: "answered",
+  quote: LIVE_QUOTE,
+  blockReason: undefined,
+  answeredAt: 2_000,
+};
+
 const rejectIntent = jest.fn();
 const refreshLiveQuote = jest.fn();
 
@@ -71,6 +83,27 @@ function watchLiveQuote(liveQuote: LiveSwapQuote | undefined, isFetching = false
   jest
     .mocked(useAgentIntentLiveSwapQuote)
     .mockReturnValue({ liveQuote, isFetching, refresh: refreshLiveQuote });
+}
+
+const openApprovalSheet = jest.fn();
+const APPROVAL_SHEET = {
+  isOpen: false,
+  stage: undefined,
+  signing: undefined,
+  onClose: jest.fn(),
+  onIntentJobComplete: jest.fn(),
+  onUserCancel: jest.fn(),
+};
+
+function offerApproval(overrides: Partial<ReturnType<typeof useAgentIntentSwapApproval>> = {}) {
+  jest.mocked(useAgentIntentSwapApproval).mockReturnValue({
+    approvalOffered: false,
+    unofferedApproval: undefined,
+    isAwaitingConfirmation: false,
+    sheet: APPROVAL_SHEET,
+    openSheet: openApprovalSheet,
+    ...overrides,
+  });
 }
 
 function failSwapReview(error: SwapBlockedError): AgentIntentSignIntentResult {
@@ -95,6 +128,8 @@ beforeEach(() => {
   jest.mocked(useAgentIntentEstimatedSwapFee).mockReturnValue("54000000000000");
   watchLiveQuote(undefined);
   refreshLiveQuote.mockClear();
+  openApprovalSheet.mockClear();
+  offerApproval();
   jest
     .mocked(useRejectAgentIntentMutation)
     .mockReturnValue([rejectIntent] as unknown as ReturnType<typeof useRejectAgentIntentMutation>);
@@ -404,17 +439,22 @@ describe("useAgentIntentRequestScreenViewModel", () => {
       expect(useAgentIntentLiveSwapQuote).toHaveBeenLastCalledWith(
         swapEthUsdc.intent,
         TARGET.account,
+        30_000,
       );
     });
 
     it("should not watch a live quote for a send", () => {
       renderViewModel(sendEth);
 
-      expect(useAgentIntentLiveSwapQuote).toHaveBeenLastCalledWith(undefined, TARGET.account);
+      expect(useAgentIntentLiveSwapQuote).toHaveBeenLastCalledWith(
+        undefined,
+        TARGET.account,
+        30_000,
+      );
     });
 
     it("should give the request the fee of the live quote's doubled DEX gas limit", () => {
-      watchLiveQuote({ status: "answered", quote: LIVE_QUOTE, blockReason: undefined });
+      watchLiveQuote(ANSWERED);
       const { result } = renderViewModel(swapEthUsdc);
 
       expect(useAgentIntentEstimatedSwapFee).toHaveBeenLastCalledWith(
@@ -437,7 +477,7 @@ describe("useAgentIntentRequestScreenViewModel", () => {
     });
 
     it("should hand the live quote to the request with its retry", () => {
-      watchLiveQuote({ status: "answered", quote: LIVE_QUOTE, blockReason: undefined }, true);
+      watchLiveQuote(ANSWERED, true);
       const { result } = renderViewModel(swapEthUsdc);
 
       expect(result.current.request.liveSwapQuote).toEqual({
@@ -445,6 +485,8 @@ describe("useAgentIntentRequestScreenViewModel", () => {
         toAmount: "1630.2",
         blockReason: undefined,
         attemptBlockReason: undefined,
+        approvalOffered: false,
+        unofferedApproval: undefined,
         isRetrying: true,
         onRetry: refreshLiveQuote,
       });
@@ -462,7 +504,7 @@ describe("useAgentIntentRequestScreenViewModel", () => {
     });
 
     it("should show why a review was blocked until the next review starts", () => {
-      watchLiveQuote({ status: "answered", quote: LIVE_QUOTE, blockReason: undefined });
+      watchLiveQuote(ANSWERED);
       const { result } = renderViewModel(swapEthUsdc);
 
       act(() => result.current.request.onReview());
@@ -479,7 +521,7 @@ describe("useAgentIntentRequestScreenViewModel", () => {
     });
 
     it("should refresh the live quote when the review hit a block the quote decides", () => {
-      watchLiveQuote({ status: "answered", quote: LIVE_QUOTE, blockReason: undefined });
+      watchLiveQuote(ANSWERED);
       const { result } = renderViewModel(swapEthUsdc);
 
       act(() => result.current.request.onReview());
@@ -491,7 +533,7 @@ describe("useAgentIntentRequestScreenViewModel", () => {
     });
 
     it("should refresh the live quote instead of blaming the review when its quote request failed", () => {
-      watchLiveQuote({ status: "answered", quote: LIVE_QUOTE, blockReason: undefined });
+      watchLiveQuote(ANSWERED);
       const { result } = renderViewModel(swapEthUsdc);
 
       act(() => result.current.request.onReview());
@@ -505,6 +547,69 @@ describe("useAgentIntentRequestScreenViewModel", () => {
 
       expect(result.current.request.liveSwapQuote?.attemptBlockReason).toBeUndefined();
       expect(refreshLiveQuote).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("token approval", () => {
+    it("should open the approval sheet instead of signing when the quote offers an approval", () => {
+      offerApproval({ approvalOffered: true });
+      const { result } = renderViewModel(swapEthUsdc);
+
+      act(() => result.current.request.onReview());
+
+      expect(openApprovalSheet).toHaveBeenCalledTimes(1);
+      expect(result.current.signDrawer).toBeNull();
+      expect(track).toHaveBeenCalled();
+    });
+
+    it("should hand the request why no approval is offered", () => {
+      watchLiveQuote(ANSWERED);
+      offerApproval({ unofferedApproval: { reason: "allowance_left" } });
+      const { result } = renderViewModel(swapEthUsdc);
+
+      expect(result.current.request.liveSwapQuote).toMatchObject({
+        approvalOffered: false,
+        unofferedApproval: { reason: "allowance_left" },
+      });
+    });
+
+    it("should review the swap once the approval sheet asks for it", () => {
+      const { result } = renderViewModel(swapEthUsdc);
+      const { onReviewSwap } = jest.mocked(useAgentIntentSwapApproval).mock.lastCall![0];
+
+      act(() => onReviewSwap());
+
+      expect(result.current.signDrawer).toEqual({
+        target: TARGET,
+        swap: swapEthUsdc.intent,
+        isOpen: true,
+      });
+    });
+
+    it("should refresh the live quote once an approval is sent", () => {
+      renderViewModel(swapEthUsdc);
+      const { onSent } = jest.mocked(useAgentIntentSwapApproval).mock.lastCall![0];
+
+      onSent();
+
+      expect(refreshLiveQuote).toHaveBeenCalledTimes(1);
+    });
+
+    it("should ask for a quote every 5 seconds while an approval waits for its confirmation", () => {
+      offerApproval({ isAwaitingConfirmation: true });
+      renderViewModel(swapEthUsdc);
+
+      expect(useAgentIntentLiveSwapQuote).toHaveBeenLastCalledWith(
+        swapEthUsdc.intent,
+        TARGET.account,
+        5_000,
+      );
+    });
+
+    it("should give the screen the approval sheet", () => {
+      const { result } = renderViewModel(swapEthUsdc);
+
+      expect(result.current.approvalSheet).toBe(APPROVAL_SHEET);
     });
   });
 });

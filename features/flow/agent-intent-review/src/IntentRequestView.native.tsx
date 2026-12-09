@@ -41,14 +41,24 @@ function signedPercent(change: number): string {
   return `${change > 0 ? "+" : ""}${change}%`;
 }
 
-function SwapBlockBanner({ block }: Readonly<{ block: SwapBlock }>) {
+function swapBlockDescription(
+  { retry, unofferedApproval }: SwapBlock,
+  ticker: string,
+  t: ReturnType<typeof useTranslation>["t"],
+): string | undefined {
+  if (unofferedApproval)
+    return t(`agentIntent.swap.unofferedApproval.${unofferedApproval}`, { ticker });
+  return retry ? t("agentIntent.swap.retryDescription") : undefined;
+}
+
+function SwapBlockBanner({ block, ticker }: Readonly<{ block: SwapBlock; ticker: string }>) {
   const { t } = useTranslation();
   const { retry } = block;
   return (
     <Banner
       appearance="error"
       title={t(`agentIntent.swap.block.${block.reason}`)}
-      description={retry ? t("agentIntent.swap.retryDescription") : undefined}
+      description={swapBlockDescription(block, ticker, t)}
       primaryAction={
         retry ? (
           <Button
@@ -359,7 +369,7 @@ function ReadyRequest({ request, actions }: ReadyProps) {
       <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
         {actions.kind === "resolved" ? <ResolvedStatus status={actions.status} /> : null}
         {request.kind === "swap" && request.block ? (
-          <SwapBlockBanner block={request.block} />
+          <SwapBlockBanner block={request.block} ticker={request.send.ticker} />
         ) : null}
         <Box style={{ gap: LEG_GAP }}>
           <LegCard
