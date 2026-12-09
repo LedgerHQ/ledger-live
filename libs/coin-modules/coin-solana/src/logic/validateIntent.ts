@@ -1,3 +1,4 @@
+import type { Logger } from "@ledgerhq/coin-module-framework/config";
 import type {
   TransactionValidation,
   TransactionIntent,
@@ -77,6 +78,7 @@ import type { ChainAPI } from "../network";
 import type { SolanaCoinConfig } from "../config";
 
 export async function validateIntent(
+  logger: Logger,
   api: ChainAPI,
   config: SolanaCoinConfig,
   transactionIntent: TransactionIntent<StringMemo | MemoNotSupported, SolanaTransactionIntentData>,
@@ -100,6 +102,7 @@ export async function validateIntent(
     transactionIntent.type === "stake.split"
   ) {
     return validateStakingIntent(
+      logger,
       api,
       config,
       transactionIntent,
@@ -146,6 +149,7 @@ export async function validateIntent(
 
   if (isTokenTransfer && transactionIntent.recipient && !errors.recipient) {
     await validateTokenTransfer(
+      logger,
       api,
       config,
       transactionIntent,
@@ -209,6 +213,7 @@ function validateTransactionMemo(
 }
 
 async function validateTokenTransfer(
+  logger: Logger,
   api: ChainAPI,
   config: SolanaCoinConfig,
   intent: TransactionIntent<StringMemo | MemoNotSupported>,
@@ -271,7 +276,7 @@ async function validateTokenTransfer(
       recipientHasNoTokenAccount
         ? recipientTokenAccountDeposit(api, mintOrError, customFees)
         : Promise.resolve(0n),
-      senderReserve(api, config, intent.sender, balances),
+      senderReserve(logger, api, config, intent.sender, balances),
     ]);
     const deposit = minBigInt(tokenAccountDeposit, requiredSol);
     const breakdown = lamportBreakdown({
@@ -402,6 +407,7 @@ async function validateTokenAuthorityIntent(
 }
 
 async function validateStakingIntent(
+  logger: Logger,
   api: ChainAPI,
   config: SolanaCoinConfig,
   intent: TransactionIntent,
@@ -424,6 +430,7 @@ async function validateStakingIntent(
     case "stake.createAccount": {
       await validateValidator(intent.recipient, errors, api);
       const created = await computeCreateAccountAmount(
+        logger,
         api,
         config,
         intent,
@@ -642,6 +649,7 @@ function validateStakingRecipient(
 }
 
 async function computeCreateAccountAmount(
+  logger: Logger,
   api: ChainAPI,
   config: SolanaCoinConfig,
   intent: TransactionIntent,
@@ -677,7 +685,7 @@ async function computeCreateAccountAmount(
   };
 
   const [reserve, rent] = await Promise.all([
-    unstakeReserve(api, config, intent.sender),
+    unstakeReserve(logger, api, config, intent.sender),
     fetchStakeAccountRentExempt().then(value => value ?? 0n),
   ]);
 
@@ -754,6 +762,7 @@ async function recipientTokenAccountDeposit(
 
 /** `locked` is capped at the balance, so an account below its reserve understates it. */
 async function senderReserve(
+  logger: Logger,
   api: ChainAPI,
   config: SolanaCoinConfig,
   sender: string,
@@ -769,7 +778,7 @@ async function senderReserve(
   try {
     const [rentExemptMinimum, stakesUnstakeReserve] = await Promise.all([
       api.getMinimumBalanceForRentExemption(0),
-      computeUnstakeReserve(api, config, sender, stakeActivations),
+      computeUnstakeReserve(logger, api, config, sender, stakeActivations),
     ]);
     const fullReserve = BigInt(rentExemptMinimum) + BigInt(stakesUnstakeReserve);
     return locked > fullReserve ? locked : fullReserve;

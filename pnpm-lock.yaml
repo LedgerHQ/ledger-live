@@ -21330,9 +21330,6 @@ importers:
       '@ledgerhq/live-network':
         specifier: 'catalog:'
         version: 3.4.1(axios@1.21.1(debug@4.4.3))
-      '@ledgerhq/logs':
-        specifier: 'catalog:'
-        version: 6.20.0
       '@solana/spl-token':
         specifier: 'catalog:'
         version: 0.4.14(@solana/web3.js@1.99.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(encoding@0.1.13)(utf-8-validate@6.0.6))(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(encoding@0.1.13)(utf-8-validate@6.0.6)

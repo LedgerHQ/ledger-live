@@ -1,3 +1,4 @@
+import { TEST_LOGGER } from "../../test/logger";
 import { Keypair } from "@solana/web3.js";
 import type {
   Balance,
@@ -23,7 +24,7 @@ const validateIntent = (
   balances: Balance[],
   customFees: FeeEstimation | undefined,
   chainApi: ChainAPI,
-) => validateIntentRaw(chainApi, config, intent, balances, customFees);
+) => validateIntentRaw(TEST_LOGGER, chainApi, config, intent, balances, customFees);
 
 const VIBECODOOR_MINT = "Aj1mSpD4vJDN5r3xptnHsjHQgGWDLge8bRQi2W6pump";
 const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
@@ -76,7 +77,7 @@ describe("validateIntent (integration)", () => {
   describe("SPL Token-2022 transfer to recipient without ATA", () => {
     it("packs the recipient token account error when spendable balance equals classic ATA rent + fee (the regression scenario)", async () => {
       const intent = makeTokenIntent(VIBECODOOR_MINT);
-      const estimation = await estimateFees(api, solanaDefaults.solana, intent);
+      const estimation = await estimateFees(TEST_LOGGER, api, solanaDefaults.solana, intent);
       const classicAtaRent = BigInt(await api.getMinimumBalanceForRentExemption(CLASSIC_ATA_SIZE));
 
       const result = await validateIntent(
@@ -93,7 +94,7 @@ describe("validateIntent (integration)", () => {
 
     it("does not pack an insufficient SOL error when spendable balance comfortably covers mint-aware ATA rent + fee", async () => {
       const intent = makeTokenIntent(VIBECODOOR_MINT);
-      const estimation = await estimateFees(api, solanaDefaults.solana, intent);
+      const estimation = await estimateFees(TEST_LOGGER, api, solanaDefaults.solana, intent);
 
       const result = await validateIntent(
         intent,

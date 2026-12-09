@@ -1,3 +1,4 @@
+import { TEST_LOGGER } from "../../test/logger";
 import type {
   StakingTransactionIntent,
   TransactionIntent,
@@ -715,6 +716,7 @@ describe("buildVersionedTransaction", () => {
     const rawTransaction = transaction({ raw: "test" });
     const [solanaTransaction, recentBlockhash, addSignatureCallback] =
       await buildVersionedTransaction(
+        TEST_LOGGER,
         ADDRESS,
         rawTransaction,
         createMockChainApi(BLOCKHASH, LAST_VALID_BLOCK_HEIGHT),
@@ -743,6 +745,7 @@ describe("buildVersionedTransaction", () => {
     const nonRawTransaction = transaction();
     const [solanaTransaction, recentBlockhash, addSignatureCallback] =
       await buildVersionedTransaction(
+        TEST_LOGGER,
         ADDRESS,
         nonRawTransaction,
         createMockChainApi(BLOCKHASH, LAST_VALID_BLOCK_HEIGHT),
@@ -774,6 +777,7 @@ describe("buildVersionedTransaction", () => {
     const rawTransaction = transaction({ raw: "test" });
     const [solanaTransaction, recentBlockhash, addSignatureCallback] =
       await buildVersionedTransaction(
+        TEST_LOGGER,
         ADDRESS,
         rawTransaction,
         createMockChainApi(BLOCKHASH, LAST_VALID_BLOCK_HEIGHT),
@@ -806,6 +810,7 @@ describe("buildVersionedTransaction", () => {
     const rawTransaction = transaction({ raw: "test" });
     const [solanaTransaction, recentBlockhash, addSignatureCallback] =
       await buildVersionedTransaction(
+        TEST_LOGGER,
         ADDRESS,
         rawTransaction,
         createMockChainApi(BLOCKHASH, LAST_VALID_BLOCK_HEIGHT),
@@ -838,6 +843,7 @@ describe("buildVersionedTransaction", () => {
     const rawTransaction = transaction({ raw: "test" });
     const [solanaTransaction, recentBlockhash, addSignatureCallback] =
       await buildVersionedTransaction(
+        TEST_LOGGER,
         ADDRESS,
         rawTransaction,
         createMockChainApi(BLOCKHASH, LAST_VALID_BLOCK_HEIGHT),
@@ -870,6 +876,7 @@ describe("buildVersionedTransaction", () => {
     const rawTransaction = transaction({ raw: "test" });
     const [solanaTransaction, recentBlockhash, addSignatureCallback] =
       await buildVersionedTransaction(
+        TEST_LOGGER,
         ADDRESS,
         rawTransaction,
         createMockChainApi(BLOCKHASH, LAST_VALID_BLOCK_HEIGHT),
@@ -901,6 +908,7 @@ describe("buildVersionedTransaction", () => {
 
     const rawTransaction = transaction({ raw: "test" });
     const [solanaTransaction, , addSignatureCallback] = await buildVersionedTransaction(
+      TEST_LOGGER,
       ADDRESS,
       rawTransaction,
       createMockChainApi(BLOCKHASH, LAST_VALID_BLOCK_HEIGHT),
@@ -935,7 +943,13 @@ describe("buildInstructions edge cases", () => {
     } as unknown as Transaction;
 
     await expect(
-      buildVersionedTransaction(ADDRESS, tx, createMockChainApi(BLOCKHASH, 1), TEST_CONFIG),
+      buildVersionedTransaction(
+        TEST_LOGGER,
+        ADDRESS,
+        tx,
+        createMockChainApi(BLOCKHASH, 1),
+        TEST_CONFIG,
+      ),
     ).rejects.toThrow("missing command descriptor");
   });
 
@@ -955,10 +969,21 @@ describe("buildInstructions edge cases", () => {
         },
       },
     } as unknown as Transaction;
+    const logger = jest.fn();
 
     await expect(
-      buildVersionedTransaction(ADDRESS, tx, createMockChainApi(BLOCKHASH, 1), TEST_CONFIG),
+      buildVersionedTransaction(logger, ADDRESS, tx, createMockChainApi(BLOCKHASH, 1), TEST_CONFIG),
     ).rejects.toThrow("can not build invalid command");
+
+    expect(logger).toHaveBeenCalledTimes(1);
+    expect(logger).toHaveBeenCalledWith(
+      "solana/buildTransaction",
+      "can not build invalid command",
+      {
+        data: { amount: "Amount too low" },
+        context: { commandKind: "transfer" },
+      },
+    );
   });
 
   it("should throw for raw command kind", async () => {
@@ -979,7 +1004,13 @@ describe("buildInstructions edge cases", () => {
     } as unknown as Transaction;
 
     await expect(
-      buildVersionedTransaction(ADDRESS, tx, createMockChainApi(BLOCKHASH, 1), TEST_CONFIG),
+      buildVersionedTransaction(
+        TEST_LOGGER,
+        ADDRESS,
+        tx,
+        createMockChainApi(BLOCKHASH, 1),
+        TEST_CONFIG,
+      ),
     ).rejects.toThrow("Raw transactions should not be built with this function");
   });
 
@@ -1005,6 +1036,7 @@ describe("buildInstructions edge cases", () => {
     } as unknown as Transaction;
 
     const [solTx] = await buildVersionedTransaction(
+      TEST_LOGGER,
       ADDRESS,
       tx,
       createMockChainApi(BLOCKHASH, 1),

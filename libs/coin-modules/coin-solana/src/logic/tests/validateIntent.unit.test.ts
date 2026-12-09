@@ -1,3 +1,4 @@
+import { TEST_LOGGER } from "../../test/logger";
 import type {
   Balance,
   Stake,
@@ -130,9 +131,9 @@ const CONFIG: SolanaCoinConfig = {
   unit: { name: "SOL", code: "SOL", magnitude: 9 },
 };
 
-type IntentArg = Parameters<typeof validateIntentRaw>[2];
-type BalancesArg = Parameters<typeof validateIntentRaw>[3];
-type FeesArg = Parameters<typeof validateIntentRaw>[4];
+type IntentArg = Parameters<typeof validateIntentRaw>[3];
+type BalancesArg = Parameters<typeof validateIntentRaw>[4];
+type FeesArg = Parameters<typeof validateIntentRaw>[5];
 
 const validateIntent = (
   intent: IntentArg,
@@ -141,7 +142,7 @@ const validateIntent = (
   api?: ChainAPI,
 ): ReturnType<typeof validateIntentRaw> => {
   const resolvedApi = api ?? (intent.intentType === "staking" ? makeApi() : makeTransferApi());
-  return validateIntentRaw(resolvedApi, CONFIG, intent, balances, customFees);
+  return validateIntentRaw(TEST_LOGGER, resolvedApi, CONFIG, intent, balances, customFees);
 };
 
 function makeTransferApi(): ChainAPI {
@@ -519,6 +520,7 @@ describe("validateIntent", () => {
 
       it("should error when amount is below the stake minimum delegation", async () => {
         const result = await validateIntentRaw(
+          TEST_LOGGER,
           makeApi(1_000_000_000),
           CONFIG,
           makeStakeIntent({ amount: 999_999_999n }),
@@ -534,6 +536,7 @@ describe("validateIntent", () => {
 
       it("should error when useAllAmount yields a value below the stake minimum delegation", async () => {
         const result = await validateIntentRaw(
+          TEST_LOGGER,
           makeApi(1_000_000_000),
           CONFIG,
           makeStakeIntent({ amount: 0n, useAllAmount: true }),
@@ -546,6 +549,7 @@ describe("validateIntent", () => {
 
       it("should error when useAllAmount minus rent-exempt drops below the stake minimum delegation", async () => {
         const result = await validateIntentRaw(
+          TEST_LOGGER,
           makeApi(1_000_000_000, STAKE_ACC_RENT_EXEMPT),
           CONFIG,
           makeStakeIntent({ amount: 0n, useAllAmount: true }),
@@ -558,6 +562,7 @@ describe("validateIntent", () => {
 
       it("should pass when amount is at or above the stake minimum delegation", async () => {
         const result = await validateIntentRaw(
+          TEST_LOGGER,
           makeApi(1_000_000_000),
           CONFIG,
           makeStakeIntent({ amount: 1_000_000_000n }),
@@ -571,6 +576,7 @@ describe("validateIntent", () => {
       it("should fetch the minimum delegation from the chain api", async () => {
         const api = makeApi(2_500_000_000);
         const result = await validateIntentRaw(
+          TEST_LOGGER,
           api,
           CONFIG,
           makeStakeIntent({ amount: 2_000_000_000n }),
@@ -584,6 +590,7 @@ describe("validateIntent", () => {
 
       it("should report an amount below the minimum before a validator is picked", async () => {
         const result = await validateIntentRaw(
+          TEST_LOGGER,
           makeApi(1_000_000_000),
           CONFIG,
           makeStakeIntent({ recipient: "", amount: 10_000_000n }),
@@ -597,6 +604,7 @@ describe("validateIntent", () => {
 
       it("should report an amount below the minimum alongside an invalid validator", async () => {
         const result = await validateIntentRaw(
+          TEST_LOGGER,
           makeApi(1_000_000_000),
           CONFIG,
           makeStakeIntent({ recipient: "not-valid!!!", amount: 10_000_000n }),
@@ -610,6 +618,7 @@ describe("validateIntent", () => {
 
       it("should report a send-max below the minimum before a validator is picked", async () => {
         const result = await validateIntentRaw(
+          TEST_LOGGER,
           makeApi(1_000_000_000),
           CONFIG,
           makeStakeIntent({ recipient: "", amount: 0n, useAllAmount: true }),
@@ -628,6 +637,7 @@ describe("validateIntent", () => {
 
         await expect(
           validateIntentRaw(
+            TEST_LOGGER,
             api,
             CONFIG,
             makeStakeIntent({ recipient: "not-valid!!!" }),
@@ -645,6 +655,7 @@ describe("validateIntent", () => {
         } as unknown as ChainAPI;
 
         const result = await validateIntentRaw(
+          TEST_LOGGER,
           api,
           CONFIG,
           makeStakeIntent({ amount: 1n }),

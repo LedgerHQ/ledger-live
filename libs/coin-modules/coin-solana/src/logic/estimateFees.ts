@@ -4,7 +4,7 @@ import type {
   StringMemo,
   TransactionIntent,
 } from "@ledgerhq/coin-module-framework/api/index";
-import { log } from "@ledgerhq/logs";
+import type { Logger } from "@ledgerhq/coin-module-framework/config";
 import { SolanaTokenAccountHoldsAnotherToken } from "../errors";
 import { VersionedTransaction as OnChainTransaction } from "@solana/web3.js";
 import BigNumber from "bignumber.js";
@@ -52,12 +52,14 @@ const BASE_TRANSACTION: Transaction = {
 
 /**
  *
+ * @param logger - The logger injected by the caller
  * @param api - The Solana API client
  * @param intent - The transaction intent
  * @param _customFeesParameters - The custom fees parameters (not used in this implementation)
  * @returns The estimated fees as a FeeEstimation object
  */
 export async function estimateFees(
+  logger: Logger,
   api: ChainAPI,
   config: SolanaCoinConfig,
   intent: TransactionIntent<StringMemo | MemoNotSupported, SolanaTransactionIntentData>,
@@ -84,6 +86,7 @@ export async function estimateFees(
   // `craftTransaction` reads the program off the mint, so the dummy has to be measured on it too.
   const mint = await getMaybeMintOfIntent(api, intent);
   const { fee, isDefault: feeIsDefault } = await priceTxFee(
+    logger,
     api,
     config,
     intent.sender,
@@ -114,7 +117,7 @@ export async function estimateFees(
     const [stakeAccountAddress, stakeAccountRent, unstake] = await Promise.all([
       seed ? getStakeAccountAddressWithSeed({ fromAddress: intent.sender, seed }) : undefined,
       isCreation ? getStakeAccountMinimumBalanceForRentExemption(api) : undefined,
-      isCreation ? priceUnstakeReserve(api, config, intent.sender) : NO_UNSTAKE_RESERVE,
+      isCreation ? priceUnstakeReserve(logger, api, config, intent.sender) : NO_UNSTAKE_RESERVE,
     ]);
     return {
       value: BigInt(fee),
@@ -157,14 +160,15 @@ type PricedReserve = { reserve: bigint; isDefault: boolean };
 const NO_UNSTAKE_RESERVE: PricedReserve = { reserve: 0n, isDefault: false };
 
 async function priceUnstakeReserve(
+  logger: Logger,
   api: ChainAPI,
   config: SolanaCoinConfig,
   sender: string,
 ): Promise<PricedReserve> {
   try {
     const [undelegate, withdraw] = await Promise.all([
-      priceTxFee(api, config, sender, "stake.undelegate"),
-      priceTxFee(api, config, sender, "stake.withdraw"),
+      priceTxFee(logger, api, config, sender, "stake.undelegate"),
+      priceTxFee(logger, api, config, sender, "stake.withdraw"),
     ]);
     return {
       reserve: BigInt(undelegate.fee + withdraw.fee),
@@ -177,11 +181,12 @@ async function priceUnstakeReserve(
 
 /** Best-effort: a failure only makes send-max marginally less generous. */
 export async function unstakeReserve(
+  logger: Logger,
   api: ChainAPI,
   config: SolanaCoinConfig,
   sender: string,
 ): Promise<bigint> {
-  return (await priceUnstakeReserve(api, config, sender)).reserve;
+  return (await priceUnstakeReserve(logger, api, config, sender)).reserve;
 }
 
 async function ownerAtaRent(api: ChainAPI, mint: ParsedOnChainMintWithInfo): Promise<bigint> {
@@ -273,6 +278,7 @@ async function getMaybeTransferFee(
 }
 
 export async function estimateTxFee(
+  logger: Logger,
   api: ChainAPI,
   config: SolanaCoinConfig,
   address: string,
@@ -281,12 +287,14 @@ export async function estimateTxFee(
   mintAddress?: string,
   memo?: string,
 ): Promise<number> {
-  return (await priceTxFee(api, config, address, kind, tokenProgram, mintAddress, memo)).fee;
+  return (await priceTxFee(logger, api, config, address, kind, tokenProgram, mintAddress, memo))
+    .fee;
 }
 
 type PricedFee = { fee: number; isDefault: boolean };
 
 async function priceTxFee(
+  logger: Logger,
   api: ChainAPI,
   config: SolanaCoinConfig,
   address: string,
@@ -296,18 +304,18 @@ async function priceTxFee(
   memo?: string,
 ): Promise<PricedFee> {
   const tx = await createDummyTx(config, address, kind, tokenProgram, mintAddress, memo);
-  const [onChainTx] = await buildVersionedTransaction(address, tx, api, config);
+  const [onChainTx] = await buildVersionedTransaction(logger, address, tx, api, config);
 
   let fee = await api.getFeeForMessage(onChainTx.message);
 
   if (typeof fee !== "number") {
-    log("debug", `Solana api.getFeeForMessage returned invalid fee: <${fee}>`);
-    fee = await retryWithNewBlockhash(api, config, onChainTx);
+    logger("debug", `Solana api.getFeeForMessage returned invalid fee: <${fee}>`);
+    fee = await retryWithNewBlockhash(logger, api, config, onChainTx);
   }
 
   if (typeof fee === "number") return { fee, isDefault: false };
 
-  log(
+  logger(
     "error",
     `Solana unexpected fee: <${fee}>, after retry with a new blockhash. Fallback to the default.`,
   );
@@ -630,6 +638,7 @@ const randomAddresses = [
 ];
 
 async function retryWithNewBlockhash(
+  logger: Logger,
   api: ChainAPI,
   config: SolanaCoinConfig,
   onChainTx: OnChainTransaction,
@@ -639,6 +648,7 @@ async function retryWithNewBlockhash(
   }
 
   onChainTx.message.recentBlockhash = await waitNextBlockhash(
+    logger,
     api,
     config,
     onChainTx.message.recentBlockhash,
@@ -652,20 +662,21 @@ function sleep(durationMS: number): Promise<void> {
 }
 
 async function waitNextBlockhash(
+  logger: Logger,
   api: ChainAPI,
   config: SolanaCoinConfig,
   currentBlockhash: string,
 ) {
   const { blockhashRetries, blockhashRetryDelayMs: sleepTimeMS } = feesOf(config);
   for (let i = 0; i < blockhashRetries; i++) {
-    log("info", `sleeping for ${sleepTimeMS} ms, waiting for a new blockhash`);
+    logger("info", `sleeping for ${sleepTimeMS} ms, waiting for a new blockhash`);
     await sleep(sleepTimeMS);
     const blockhash = await api.getLatestBlockhash();
     if (blockhash.blockhash !== currentBlockhash) {
-      log("info", "got a new blockhash");
+      logger("info", "got a new blockhash");
       return blockhash.blockhash;
     }
-    log("info", "got same blockhash");
+    logger("info", "got same blockhash");
   }
 
   throw new Error("next blockhash timeout");

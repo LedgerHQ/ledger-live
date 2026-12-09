@@ -1,5 +1,5 @@
 import { InvalidTransactionError } from "@ledgerhq/ledger-wallet-framework/errors";
-import { log } from "@ledgerhq/logs";
+import type { Logger } from "@ledgerhq/coin-module-framework/config";
 import {
   BlockhashWithExpiryBlockHeight,
   SystemProgram,
@@ -86,23 +86,29 @@ function usesDurableNonce(message: VersionedMessage): boolean {
 }
 
 // Checked at `processed`, the node's latest view, so a blockhash not yet confirmed is not called expired.
-async function isBlockhashExpired(api: ChainAPI, blockhash: string): Promise<boolean> {
+async function isBlockhashExpired(
+  logger: Logger,
+  api: ChainAPI,
+  blockhash: string,
+): Promise<boolean> {
   try {
     return !(await api.isBlockhashValid(blockhash, "processed"));
   } catch (error) {
-    log("solana", "blockhash validity check failed", { error });
+    logger("solana", "blockhash validity check failed", { error });
     return false;
   }
 }
 
 /**
  *
+ * @param logger - The logger injected by the caller
  * @param api - The Solana API client
  * @param tx - The transaction to broadcast in base64 format
  * @param options - The broadcast options
  * @returns The transaction hash
  */
 export async function broadcast(
+  logger: Logger,
   api: ChainAPI,
   tx: string,
   options?: BroadcastOptions,
@@ -112,7 +118,10 @@ export async function broadcast(
   const { message } = signedTx;
 
   // An expired blockhash cannot pass the simulation, so it is not run.
-  if (!usesDurableNonce(message) && (await isBlockhashExpired(api, message.recentBlockhash))) {
+  if (
+    !usesDurableNonce(message) &&
+    (await isBlockhashExpired(logger, api, message.recentBlockhash))
+  ) {
     throw new SolanaTxBlockhashExpired();
   }
 
@@ -120,13 +129,13 @@ export async function broadcast(
 
   if (getTransactionErrorKey(value.err) === "BlockhashNotFound") {
     // Valid at `processed`, or not checked: this node may not have confirmed the blockhash yet.
-    log("solana", "blockhash not found, simulating again", { logs: value.logs });
+    logger("solana", "blockhash not found, simulating again", { logs: value.logs });
     await new Promise(resolve => setTimeout(resolve, BLOCKHASH_RETRY_DELAY_MS));
     ({ value } = await simulate(api, signedTx));
   }
 
   if (value.err !== null) {
-    log("solana", "transaction simulation failed", { err: value.err, logs: value.logs });
+    logger("solana", "transaction simulation failed", { err: value.err, logs: value.logs });
     throw classifySimulationError(value.err);
   }
 
