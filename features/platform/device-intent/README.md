@@ -635,7 +635,7 @@ You almost never want to build the `deviceInitializationInput` by hand. Most
 Ledger Wallet flows already construct an **`AppRequest`** — the same domain
 object historically passed to the legacy `connectApp` device-action (`account`,
 `currency`, `tokenCurrency`, `appName`, `dependencies`, `requireLatestFirmware`,
-`allowPartialDependencies`). Each platform LWM/LWD wrapper re-exports a scoped
+`allowPartialDependencies`, `allowNonOnboardedDevice`, `requireSecureConnection`). Each platform LWM/LWD wrapper re-exports a scoped
 helper that does the canonical translation from that shape into the structured
 input the executor expects — for LWM that's
 [`buildDeviceInitializationInput`][build-input-lwm]. It derives `appName`,
