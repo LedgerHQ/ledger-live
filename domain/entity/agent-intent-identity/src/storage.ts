@@ -1,7 +1,5 @@
 import { AGENT_INTENT_IDENTITY_KEY, selectPersistedAgentIntentIdentity } from "./slice";
 
-type RootState = Parameters<typeof selectPersistedAgentIntentIdentity>[0];
-
 export type PersistedAgentIntentIdentity = NonNullable<
   ReturnType<typeof selectPersistedAgentIntentIdentity>
 >;
@@ -23,11 +21,4 @@ export async function writeStoredAgentIntentIdentity(
 ): Promise<void> {
   if (persisted === undefined) return;
   await storage.set(AGENT_INTENT_IDENTITY_KEY, persisted);
-}
-
-export function hasPersistedAgentIntentIdentityChanged(
-  before: RootState,
-  after: RootState,
-): boolean {
-  return selectPersistedAgentIntentIdentity(before) !== selectPersistedAgentIntentIdentity(after);
 }
