@@ -18012,6 +18012,9 @@ importers:
 
   features/platform/device-onboarding:
     dependencies:
+      '@ledgerhq/dmk-ledger-wallet':
+        specifier: 'catalog:'
+        version: 0.10.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))
       semver:
         specifier: 'catalog:'
         version: 7.8.5

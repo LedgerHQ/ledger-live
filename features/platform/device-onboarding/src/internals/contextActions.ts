@@ -170,7 +170,7 @@ export const contextActions = {
     }
 
     return {
-      firmware: { kind: "offered", update: event.output.firmwareUpdateContext.availableUpdate },
+      firmware: { kind: "offered", update: event.output.availableUpdate },
     };
   }),
   forgetFirmwareCheck: update({ firmware: null }),
