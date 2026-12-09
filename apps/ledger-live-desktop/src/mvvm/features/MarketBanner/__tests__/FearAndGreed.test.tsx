@@ -99,6 +99,51 @@ describe("ArcGaugeIndicator", () => {
     expect(cx).toBeCloseTo(21.5814, 1);
   });
 
+  it.each([
+    [0, 3.3757, 28.8056],
+    [100, 39.7877, 28.8056],
+  ])("places the circle on the arc endpoint for value %i", (value, expectedX, expectedY) => {
+    const { container } = render(
+      <ArcGaugeIndicator value={value} startColor={FEAR_COLOR} endColor={GREED_COLOR} />,
+    );
+
+    act(() => {
+      jest.advanceTimersByTime(1200);
+    });
+
+    const circle = container.querySelector("circle");
+    expect(parseFloat(circle?.getAttribute("cx") || "0")).toBeCloseTo(expectedX, 1);
+    expect(parseFloat(circle?.getAttribute("cy") || "0")).toBeCloseTo(expectedY, 1);
+  });
+
+  it.each([0, 25, 50, 75, 100])(
+    "keeps the circle and its stroke inside the viewBox for value %i",
+    value => {
+      const { container } = render(
+        <ArcGaugeIndicator value={value} startColor={FEAR_COLOR} endColor={GREED_COLOR} />,
+      );
+
+      act(() => {
+        jest.advanceTimersByTime(1200);
+      });
+
+      const [minX, minY, width, height] = (
+        container.querySelector("svg")?.getAttribute("viewBox") || ""
+      )
+        .split(" ")
+        .map(Number);
+      const circle = container.querySelector("circle");
+      const cx = parseFloat(circle?.getAttribute("cx") || "0");
+      const cy = parseFloat(circle?.getAttribute("cy") || "0");
+      const extent = parseFloat(circle?.getAttribute("r") || "0") + 0.5;
+
+      expect(cx - extent).toBeGreaterThanOrEqual(minX);
+      expect(cy - extent).toBeGreaterThanOrEqual(minY);
+      expect(cx + extent).toBeLessThanOrEqual(minX + width);
+      expect(cy + extent).toBeLessThanOrEqual(minY + height);
+    },
+  );
+
   it("displays rounded value during animation", () => {
     const { container } = render(
       <ArcGaugeIndicator value={50} startColor={FEAR_COLOR} endColor={GREED_COLOR} />,
