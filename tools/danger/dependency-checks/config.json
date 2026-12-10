@@ -125,6 +125,10 @@
           "reason": "Replaced on mobile (LIVE-38981).",
           "use": "@shared/network-status"
         },
+        "react-native-fast-image": {
+          "reason": "Replaced on mobile (LIVE-42960).",
+          "use": "expo-image, through @shared/ui-image"
+        },
         "unimported": {
           "reason": "Mishandles dynamic import(), so every package needs an exception list to suppress its false positives. Pulls typescript@4.9.5 and @typescript-eslint@5 into node_modules.",
           "use": "knip"

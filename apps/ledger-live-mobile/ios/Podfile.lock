@@ -173,6 +173,13 @@ PODS:
     - ExpoModulesCore
   - ExpoHaptics (57.0.3):
     - ExpoModulesCore
+  - ExpoImage (57.0.5):
+    - ExpoModulesCore
+    - libavif/libdav1d
+    - SDWebImage (~> 5.21.0)
+    - SDWebImageAVIFCoder (~> 0.11.0)
+    - SDWebImageSVGCoder (~> 1.7.0)
+    - SDWebImageWebPCoder (~> 0.14.6)
   - ExpoImageManipulator (57.0.21):
     - ExpoModulesCore
     - SDWebImageWebPCoder
@@ -319,6 +326,11 @@ PODS:
     - KSCrash/Core
   - KSCrash/ReportingCore (2.5.1):
     - KSCrash/Core
+  - libavif/core (1.0.0)
+  - libavif/libdav1d (1.0.0):
+    - libavif/core
+    - libdav1d (>= 0.6.0)
+  - libdav1d (1.2.0)
   - libwebp (1.6.0):
     - libwebp/demux (= 1.6.0)
     - libwebp/mux (= 1.6.0)
@@ -3398,10 +3410,6 @@ PODS:
     - ReactCommon/turbomodule/core
     - SocketRocket
     - Yoga
-  - RNFastImage (8.6.3):
-    - React-Core
-    - SDWebImage (~> 5.11.1)
-    - SDWebImageWebPCoder (~> 0.8.4)
   - RNFBApp (26.4.1):
     - boost
     - DoubleConversion
@@ -3905,12 +3913,17 @@ PODS:
     - ReactCommon/turbomodule/core
     - SocketRocket
     - Yoga
-  - SDWebImage (5.11.1):
-    - SDWebImage/Core (= 5.11.1)
-  - SDWebImage/Core (5.11.1)
-  - SDWebImageWebPCoder (0.8.5):
+  - SDWebImage (5.21.7):
+    - SDWebImage/Core (= 5.21.7)
+  - SDWebImage/Core (5.21.7)
+  - SDWebImageAVIFCoder (0.11.1):
+    - libavif/core (>= 0.11.0)
+    - SDWebImage (~> 5.10)
+  - SDWebImageSVGCoder (1.7.0):
+    - SDWebImage/Core (~> 5.6)
+  - SDWebImageWebPCoder (0.14.6):
     - libwebp (~> 1.0)
-    - SDWebImage/Core (~> 5.10)
+    - SDWebImage/Core (~> 5.17)
   - segment-analytics-react-native (2.24.2):
     - React-Core
     - sovran-react-native
@@ -3978,6 +3991,7 @@ DEPENDENCIES:
   - "ExpoFileSystem (from `../../../node_modules/.pnpm/expo-file-system@57.0.7_expo@57.0.31_patch_hash_f719d0e1f452ed1b0be30b70049d3fb8/node_modules/expo-file-system/ios`)"
   - "ExpoFont (from `../../../node_modules/.pnpm/expo-font@57.0.4_expo@57.0.31_patch_hash=62f975_3c03d807730f11a74080328c13c59b49/node_modules/expo-font/ios`)"
   - "ExpoHaptics (from `../../../node_modules/.pnpm/expo-haptics@57.0.3_expo@57.0.31_patch_hash=62f_9c5286d8aa4c78123f2d43e0b450e1ca/node_modules/expo-haptics/ios`)"
+  - "ExpoImage (from `../../../node_modules/.pnpm/expo-image@57.0.5_expo@57.0.31_patch_hash=62f97_66c776070417678600c65116c3a93d99/node_modules/expo-image/ios`)"
   - "ExpoImageManipulator (from `../../../node_modules/.pnpm/expo-image-manipulator@57.0.21_expo@57.0.31_pat_61e01a9e6c4d55cc0fd2df8787e61e26/node_modules/expo-image-manipulator/ios`)"
   - "ExpoImagePicker (from `../../../node_modules/.pnpm/expo-image-picker@57.0.20_expo@57.0.31_patch_ha_2809c9f230e119e26d6a304e03f39759/node_modules/expo-image-picker/ios`)"
   - "ExpoKeepAwake (from `../../../node_modules/.pnpm/expo-keep-awake@57.0.2_expo@57.0.31_patch_hash=_e38a6cd9500dd1509aef9ed5ba6a2bec/node_modules/expo-keep-awake/ios`)"
@@ -4088,7 +4102,6 @@ DEPENDENCIES:
   - "ReactNativeBlur (from `../../../node_modules/.pnpm/@sbaiahmed1+react-native-blur@4.5.5_react-nativ_eedc121880fb435b6cc432500eb0541f/node_modules/@sbaiahmed1/react-native-blur`)"
   - "RNCAsyncStorage (from `../../../node_modules/.pnpm/@react-native-async-storage+async-storage@2.2.0_b9fec7e6185924cfa2750452ded00b51/node_modules/@react-native-async-storage/async-storage`)"
   - "RNCMaskedView (from `../../../node_modules/.pnpm/@react-native-masked-view+masked-view@0.3.2_rea_f4fe03f50a350192230035bde7a01fcf/node_modules/@react-native-masked-view/masked-view`)"
-  - "RNFastImage (from `../../../node_modules/.pnpm/react-native-fast-image@8.6.3_react-native@0.86_d43f92e636909b707297b081c1488f7a/node_modules/react-native-fast-image`)"
   - "RNFBApp (from `../../../node_modules/.pnpm/@react-native-firebase+app@26.4.1_expo@57.0.31__860d1d882e3bc5301de3fa53becf86b2/node_modules/@react-native-firebase/app`)"
   - "RNFBMessaging (from `../../../node_modules/.pnpm/@react-native-firebase+messaging@26.4.1_@react-_5a3ba271f28814884582c5d87ac65999/node_modules/@react-native-firebase/messaging`)"
   - "RNFBRemoteConfig (from `../../../node_modules/.pnpm/@react-native-firebase+remote-config@26.4.1_@re_6ab707c4e32b3f426bc72d67e6cde1d8/node_modules/@react-native-firebase/remote-config`)"
@@ -4136,6 +4149,8 @@ SPEC REPOS:
     - GoogleUtilities
     - JWTDecode
     - KSCrash
+    - libavif
+    - libdav1d
     - libwebp
     - lottie-ios
     - MMKVCore
@@ -4144,6 +4159,8 @@ SPEC REPOS:
     - OpenTelemetry-Swift-Api
     - PromisesObjC
     - SDWebImage
+    - SDWebImageAVIFCoder
+    - SDWebImageSVGCoder
     - SDWebImageWebPCoder
     - SocketRocket
     - SwiftyRSA
@@ -4182,6 +4199,8 @@ EXTERNAL SOURCES:
     :path: "../../../node_modules/.pnpm/expo-font@57.0.4_expo@57.0.31_patch_hash=62f975_3c03d807730f11a74080328c13c59b49/node_modules/expo-font/ios"
   ExpoHaptics:
     :path: "../../../node_modules/.pnpm/expo-haptics@57.0.3_expo@57.0.31_patch_hash=62f_9c5286d8aa4c78123f2d43e0b450e1ca/node_modules/expo-haptics/ios"
+  ExpoImage:
+    :path: "../../../node_modules/.pnpm/expo-image@57.0.5_expo@57.0.31_patch_hash=62f97_66c776070417678600c65116c3a93d99/node_modules/expo-image/ios"
   ExpoImageManipulator:
     :path: "../../../node_modules/.pnpm/expo-image-manipulator@57.0.21_expo@57.0.31_pat_61e01a9e6c4d55cc0fd2df8787e61e26/node_modules/expo-image-manipulator/ios"
   ExpoImagePicker:
@@ -4401,8 +4420,6 @@ EXTERNAL SOURCES:
     :path: "../../../node_modules/.pnpm/@react-native-async-storage+async-storage@2.2.0_b9fec7e6185924cfa2750452ded00b51/node_modules/@react-native-async-storage/async-storage"
   RNCMaskedView:
     :path: "../../../node_modules/.pnpm/@react-native-masked-view+masked-view@0.3.2_rea_f4fe03f50a350192230035bde7a01fcf/node_modules/@react-native-masked-view/masked-view"
-  RNFastImage:
-    :path: "../../../node_modules/.pnpm/react-native-fast-image@8.6.3_react-native@0.86_d43f92e636909b707297b081c1488f7a/node_modules/react-native-fast-image"
   RNFBApp:
     :path: "../../../node_modules/.pnpm/@react-native-firebase+app@26.4.1_expo@57.0.31__860d1d882e3bc5301de3fa53becf86b2/node_modules/@react-native-firebase/app"
   RNFBMessaging:
@@ -4467,6 +4484,7 @@ SPEC CHECKSUMS:
   ExpoFileSystem: 28778f942725170102f7c6cf4dee05a526ddacd0
   ExpoFont: f8198a952ba2ff53c9b393b5269ea435f232cfc3
   ExpoHaptics: 32efd02d88953d30a5c2ff796c0fce692e7bcd2e
+  ExpoImage: abe60c6c68d08d837b2c51fb9e8b6c6e320b9125
   ExpoImageManipulator: 9dc637d77a29941bbbff5ec9cfc6ef3d6772d875
   ExpoImagePicker: 661e13a7616fbcea630cfb9409b7483094978e02
   ExpoKeepAwake: 72af0b3be3615e59bc819d26061ff4e06b155ee0
@@ -4498,6 +4516,8 @@ SPEC CHECKSUMS:
   hermes-engine: f950618e994e43d007f013c66a7666906b11ed29
   JWTDecode: 2eed97c2fa46ccaf3049a787004eedf0be474a87
   KSCrash: 8c4464fd5da7de520f2ce4a00fdf63f169a80f18
+  libavif: 5f8e715bea24debec477006f21ef9e95432e254d
+  libdav1d: 23581a4d8ec811ff171ed5e2e05cd27bad64c39f
   libwebp: af5937a13536ef73f3784d69cc342b98961acf33
   lottie-ios: 8f959969761e9c45d70353667d00af0e5b9cadb3
   lottie-react-native: 7696ee54db539844f215c7e1f37372ae3138f37d
@@ -4597,7 +4617,6 @@ SPEC CHECKSUMS:
   ReactNativeBlur: c9fb0b7d56e1899dabe6d6d980be597f533645f6
   RNCAsyncStorage: fd44f4b03e007e642e98df6726737bc66e9ba609
   RNCMaskedView: d707a83784c67099b54b37d056ababb2767ce15e
-  RNFastImage: 462a183c4b0b6b26fdfd639e1ed6ba37536c3b87
   RNFBApp: 5c6a44428dd4909fa63dfaed47fa38bc17ef0408
   RNFBMessaging: a15976ccf79192d392a4aea535957c685a338bdc
   RNFBRemoteConfig: f0131d05043d271b3b87fa4d97a14440c5e966b6
@@ -4608,8 +4627,10 @@ SPEC CHECKSUMS:
   RNShare: 81b8cfb58b1460c4a197d5379934bdf70980c124
   RNSVG: 1eecd65673a4735fead92da0e79441f09ec2d77a
   RNWorklets: 45944bd59da7acf518b45d17d615b16d5c4b685e
-  SDWebImage: a7f831e1a65eb5e285e3fb046a23fcfbf08e696d
-  SDWebImageWebPCoder: 908b83b6adda48effe7667cd2b7f78c897e5111d
+  SDWebImage: e9fc87c1aab89a8ab1bbd74eba378c6f53be8abf
+  SDWebImageAVIFCoder: afe194a084e851f70228e4be35ef651df0fc5c57
+  SDWebImageSVGCoder: 15a300a97ec1c8ac958f009c02220ac0402e936c
+  SDWebImageWebPCoder: e38c0a70396191361d60c092933e22c20d5b1380
   segment-analytics-react-native: 556a3bdd0a28ed4c6110a6c17322cf641d4ef704
   SharedNativePerformance: ca26343c7cd7d0cc316fdcaa45d54b6b1a1484f4
   SharedUiAnimatedQrCode: 479466ea9bd45709391f1adce5573359b6a37d51
