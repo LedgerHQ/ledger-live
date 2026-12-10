@@ -1041,7 +1041,7 @@ describe("getBlock", () => {
     });
     const internalTx = (
       callValueInfo: { callValue?: number; tokenId?: string }[],
-      extra: { rejected?: boolean } = {},
+      extra: { rejected?: boolean; note?: string } = {},
     ) => ({
       hash: "internal1",
       caller_address: contractHex,
@@ -1173,6 +1173,51 @@ describe("getBlock", () => {
         {
           id: "tx1",
           internal_transactions: [internalTx([{ callValue: 1000 }], { rejected: true })],
+        },
+      ]);
+
+      const result = await getBlock(mockLogger, mockConfig, 100);
+
+      expect(internalTransfersOf(result.transactions[0].operations)).toEqual([]);
+    });
+
+    it.each(["create", "suicide"])(
+      "credits the value a %s internal transaction moves",
+      async note => {
+        (getBlockWithTransactions as jest.Mock).mockResolvedValue(contractCallBlock());
+        mockGetTransactionInfoByBlockNum.mockResolvedValue([
+          {
+            id: "tx1",
+            internal_transactions: [
+              internalTx([{ callValue: 1000 }], { note: Buffer.from(note).toString("hex") }),
+            ],
+          },
+        ]);
+
+        const result = await getBlock(mockLogger, mockConfig, 100);
+
+        expect(internalTransfersOf(result.transactions[0].operations)).toEqual(
+          pair(encode58Check(contractHex), encode58Check(recipientHex), { type: "native" }, 1000n),
+        );
+      },
+    );
+
+    it.each([
+      "delegateResourceOfENERGY",
+      "unDelegateResourceOfBANDWIDTH",
+      "freezeForENERGY",
+      "unfreezeForBANDWIDTH",
+      "freezeBalanceV2ForENERGY",
+      "withdrawReward",
+      "withdrawExpireUnfreezeWhileSuiciding",
+    ])("ignores the value of a %s internal transaction, which no account sent", async note => {
+      (getBlockWithTransactions as jest.Mock).mockResolvedValue(contractCallBlock());
+      mockGetTransactionInfoByBlockNum.mockResolvedValue([
+        {
+          id: "tx1",
+          internal_transactions: [
+            internalTx([{ callValue: 1000 }], { note: Buffer.from(note).toString("hex") }),
+          ],
         },
       ]);
 

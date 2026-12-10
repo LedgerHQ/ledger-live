@@ -16,6 +16,17 @@ export type InternalTransfer = {
 };
 
 /**
+ * The notes of the internal transactions that move value between accounts. TVM freeze, delegate,
+ * vote and withdraw operations are internal transactions too, but their value is staked, delegated
+ * or withdrawn rather than sent to the address they name.
+ * @see https://github.com/tronprotocol/java-tron/blob/71654e1700b56712815d922e781538d18a648953/chainbase/src/main/java/org/tron/core/capsule/utils/TransactionUtil.java#L127-L139
+ */
+const VALUE_TRANSFER_NOTES = new Set(["call", "create", "suicide"]);
+
+const isValueTransfer = (note: string | undefined): boolean =>
+  VALUE_TRANSFER_NOTES.has(Buffer.from(note ?? "", "hex").toString("utf8"));
+
+/**
  * Every value moved by the contracts a transaction called: TRX sent by a contract (a DEX payout,
  * an exchange withdrawal, a refund), or TRC10. They appear in neither the transaction's
  * `raw_data` nor its event logs, only in the receipt's internal transactions.
@@ -36,7 +47,7 @@ export function readInternalTransfers(
   for (const internalTx of receipt?.internal_transactions ?? []) {
     for (const { callValue, tokenId } of internalTx.callValueInfo ?? []) {
       const position = index++;
-      if (internalTx.rejected || !callValue) continue;
+      if (internalTx.rejected || !callValue || !isValueTransfer(internalTx.note)) continue;
       if (!Number.isSafeInteger(callValue) || callValue < 0) {
         logger("tron/internalTransfers", "skipping internal transfer with an unreadable amount", {
           txID: receipt?.id,
