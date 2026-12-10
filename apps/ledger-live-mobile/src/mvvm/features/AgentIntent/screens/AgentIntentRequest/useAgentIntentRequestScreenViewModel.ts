@@ -119,10 +119,8 @@ export function useAgentIntentRequestScreenViewModel(): AgentIntentRequestScreen
       if (tracking) trackSignResult(tracking.properties.intent, result);
       if (result.type !== "submitted") return;
       isSubmittedRef.current = true;
-      const isBroadcastFailed = result.outcome === "failed";
-      if (!isBroadcastFailed) closeSignDrawer();
     },
-    [closeSignDrawer, tracking],
+    [tracking],
   );
 
   const onSignOpened = useCallback(() => {

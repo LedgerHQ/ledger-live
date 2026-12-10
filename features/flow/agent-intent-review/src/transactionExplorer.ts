@@ -5,8 +5,10 @@ import {
   getTransactionExplorer,
 } from "@domain/entity-currency-crypto";
 
-export function transactionExplorerUrl({ intent, context }: AgentIntentRecord): string | undefined {
-  const transactionId = context?.transactionId;
+export function transactionExplorerUrl(
+  { intent, context }: AgentIntentRecord,
+  transactionId = context?.transactionId,
+): string | undefined {
   if (!transactionId || (intent.type !== "send" && intent.type !== "swap")) return undefined;
   const currency = findCryptoCurrencyById(intent.network);
   return currency

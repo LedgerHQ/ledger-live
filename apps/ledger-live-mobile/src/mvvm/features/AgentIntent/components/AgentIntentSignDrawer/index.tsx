@@ -78,7 +78,7 @@ export function AgentIntentSignDrawer({
         deviceConnectionParams={AGENT_INTENT_SIGN_DEVICE_CONNECTION_PARAMS}
         deviceInitializationInput={deviceInitializationInput}
         intent={intent}
-        intentComponentExtraProps={undefined}
+        intentComponentExtraProps={{ intentId }}
         onExecutorStateChanged={noop}
         onIntentJobComplete={onIntentJobComplete}
         cancelIntentRequestId={isOpen ? undefined : DRAWER_CLOSED_CANCEL_ID}
