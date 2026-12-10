@@ -23,7 +23,6 @@ export type AgentDetailViewProps =
       source?: Readonly<{ id: string; label: string }>;
       description?: string;
       stats: Readonly<{
-        total: number;
         approved: number;
         rejected: number;
         acceptedPercent: number | undefined;

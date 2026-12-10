@@ -211,11 +211,41 @@ export const AGENT_MARK_SHAPES: readonly (readonly AgentMarkCircle[])[] = [
 
 type MarkColours = readonly [highlight: string, rest: string];
 
-export const AGENT_MARK_PALETTES: readonly Readonly<{ light: MarkColours; dark: MarkColours }>[] = [
-  { light: ["#CFEDC9", "#86D177"], dark: ["#25431F", "#86D177"] },
-  { light: ["#B380DD", "#DDB3FF"], dark: ["#6A3794", "#DDB3FF"] },
-  { light: ["#FF702A", "#FFC2A4"], dark: ["#FF702A", "#7F2900"] },
-  { light: ["#2B9484", "#C1E5DC"], dark: ["#2B9484", "#C1E5DC"] },
-  { light: ["#678697", "#D6DFE6"], dark: ["#678697", "#D6DFE6"] },
-  { light: ["#D46986", "#FBCFD8"], dark: ["#D46986", "#FBCFD8"] },
+type HalftoneColours = Readonly<{ light: string; dark: string }>;
+
+export const AGENT_MARK_PALETTES: readonly Readonly<{
+  light: MarkColours;
+  dark: MarkColours;
+  halftone: HalftoneColours;
+}>[] = [
+  {
+    light: ["#CFEDC9", "#86D177"],
+    dark: ["#25431F", "#86D177"],
+    halftone: { light: "#CFEDC9", dark: "#25431F" },
+  },
+  {
+    light: ["#B380DD", "#DDB3FF"],
+    dark: ["#6A3794", "#DDB3FF"],
+    halftone: { light: "#DDB3FF", dark: "#6A3794" },
+  },
+  {
+    light: ["#FF702A", "#FFC2A4"],
+    dark: ["#FF702A", "#7F2900"],
+    halftone: { light: "#FFC2A4", dark: "#7F2900" },
+  },
+  {
+    light: ["#2B9484", "#C1E5DC"],
+    dark: ["#2B9484", "#C1E5DC"],
+    halftone: { light: "#C1E5DC", dark: "#2B9484" },
+  },
+  {
+    light: ["#678697", "#D6DFE6"],
+    dark: ["#678697", "#D6DFE6"],
+    halftone: { light: "#D6DFE6", dark: "#678697" },
+  },
+  {
+    light: ["#D46986", "#FBCFD8"],
+    dark: ["#D46986", "#FBCFD8"],
+    halftone: { light: "#FBCFD8", dark: "#D46986" },
+  },
 ];
