@@ -107,7 +107,7 @@ function answered(quote: SwapQuote, answeredAt = 1): LiveSwapQuote {
 function renderApproval(swap = swapSelling("ethereum/erc20/usd__coin"), quote = APPROVAL_QUOTE) {
   const onReviewSwap = jest.fn();
   const onSent = jest.fn();
-  let props: { swap: AgentIntentSwapOperation; liveQuote: LiveSwapQuote } = {
+  let props: { swap: AgentIntentSwapOperation | undefined; liveQuote: LiveSwapQuote } = {
     swap,
     liveQuote: answered(quote),
   };
@@ -300,6 +300,20 @@ describe("useAgentIntentSwapApproval", () => {
     await act(async () => result.current.sheet.onIntentJobComplete());
     expect(result.current.sheet.stage?.step).toBe("waiting");
     expect(result.current.sheet.isOpen).toBe(true);
+  });
+
+  it("should leave the signature unsent when the request stops being pending meanwhile", async () => {
+    const { result, update, onSent } = renderApproval();
+    await waitFor(() => expect(result.current.approvalOffered).toBe(true));
+    await act(async () => stageOf(result.current.sheet.stage, "offer").onApprove());
+    update({ swap: undefined });
+
+    act(() => lastIntentResult()(SIGNED));
+    await act(async () => result.current.sheet.onIntentJobComplete());
+
+    expect(mockBroadcast).not.toHaveBeenCalled();
+    expect(onSent).not.toHaveBeenCalled();
+    expect(result.current.sheet.signing).toBeUndefined();
   });
 
   it("should keep waiting for a sent approval through a failed quote refresh", async () => {
