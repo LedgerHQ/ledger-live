@@ -11,9 +11,16 @@ export type AgentLinkRequest = Readonly<{
   recovery?: true;
 }>;
 
+export type AgentLinkInvalidReason =
+  | "outdated"
+  | "incomplete"
+  | "unsupportedKey"
+  | "expired"
+  | "invalid";
+
 export type AgentLinkValidation =
   | Readonly<{ status: "valid"; request: AgentLinkRequest }>
-  | Readonly<{ status: "invalid"; message: string }>;
+  | Readonly<{ status: "invalid"; reason: AgentLinkInvalidReason; recovery: boolean }>;
 
 export type AgentEnrollmentSteps = Readonly<{
   connect: () => Promise<void>;
@@ -61,7 +68,12 @@ export type EnrollmentAgent = Readonly<{
 export type AgentEnrollmentViewProps =
   | Readonly<{ status: "loading" }>
   | Readonly<{ status: "error"; onRetry: () => void }>
-  | Readonly<{ status: "invalid"; message: string; onDone: () => void }>
+  | Readonly<{
+      status: "invalid";
+      reason: AgentLinkInvalidReason;
+      recovery: boolean;
+      onDone: () => void;
+    }>
   | Readonly<{
       status: "alreadyAdded";
       name: string;
