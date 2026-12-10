@@ -29,6 +29,14 @@ const wire = buildTransport(
 wire.setTarget("mobile");
 ```
 
+### Private slices
+
+A slice that holds secrets stays on the device: pass its key in `privateSlices`. It is left out of the snapshots sent, a received snapshot cannot replace it, and its actions (`<key>/…`) are neither relayed nor dispatched. Replace actions (`COPY_STORE_REPLACE`) are neither relayed nor dispatched either, since they carry a whole state.
+
+```ts
+buildCopyStoreProtocol(store, listenerMiddleware, ROLE, { privateSlices: ["agentIntentIdentity"] });
+```
+
 ### Multiple protocols
 
 ```ts

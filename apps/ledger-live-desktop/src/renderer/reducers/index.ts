@@ -28,6 +28,11 @@ import sendFlow, { SendFlowState } from "./sendFlow";
 import onboarding, { OnboardingState } from "./onboarding";
 import { lldRTKApiReducers, LLDRTKApiState } from "./rtkQueryApi";
 import { accountAliasSlice, type AccountAliasState } from "@domain/entity-account-alias";
+import agentIntentIdentityReducer, {
+  AGENT_INTENT_IDENTITY_KEY,
+  redactAgentIntentIdentityAction,
+  type AgentIntentIdentityState,
+} from "@domain/entity-agent-intent-identity";
 import { identitiesSlice, type IdentitiesState } from "@domain/entity-client-identity";
 import { predictionsSlice, type PredictionsState } from "@domain/entity-predictions";
 import settingsAssetManagement, {
@@ -153,6 +158,7 @@ export type State = LLDRTKApiState & {
   settingsLanguage: SettingsLanguageState;
   settingsTheme: SettingsThemeState;
   trustchain: TrustchainStore;
+  [AGENT_INTENT_IDENTITY_KEY]: AgentIntentIdentityState;
   UI: UIState;
   wallet: WalletState;
   walletSync: WalletSyncState;
@@ -241,6 +247,7 @@ const appReducer = combineReducers({
   wallet,
   walletSync,
   trustchain,
+  [AGENT_INTENT_IDENTITY_KEY]: agentIntentIdentityReducer,
   dialogs,
   dialogsWithData,
   ptxInfoDialog,
@@ -278,7 +285,7 @@ const appReducer = combineReducers({
   payCardLoginIntro: payCardLoginIntroSlice.reducer,
   ...lldRTKApiReducers,
   ...(getEnv("PLAYWRIGHT_RUN") && {
-    lastAction: (_: unknown, action: PayloadAction) => action,
+    lastAction: (_: unknown, action: PayloadAction) => redactAgentIntentIdentityAction(action),
   }),
 });
 

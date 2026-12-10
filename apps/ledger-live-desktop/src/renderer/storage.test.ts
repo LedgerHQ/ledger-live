@@ -1,6 +1,7 @@
 import { db } from "~/renderer/bridge";
+import { mockAgentIntentIdentityRecord } from "@domain/entity-agent-intent-identity/schema.mock";
 import * as flushInRoundsModule from "~/helpers/flushInRounds";
-import { flushPendingWrites, resetAll, setKey } from "./storage";
+import { flushPendingWrites, persistAgentIntentIdentity, resetAll, setKey } from "./storage";
 
 jest.mock("~/helpers/flushInRounds", () => ({
   __esModule: true,
@@ -144,5 +145,94 @@ describe("renderer storage", () => {
 
     expect(db.setKey).toHaveBeenCalledTimes(1);
     expect(db.setKey).toHaveBeenCalledWith("app", "ptx", { lastScreen: "earn" });
+  });
+});
+
+describe("persistAgentIntentIdentity", () => {
+  const records = { production: mockAgentIntentIdentityRecord() };
+
+  beforeEach(() => {
+    jest.mocked(db.setKey).mockClear();
+    jest.mocked(db.saveNow).mockClear();
+  });
+
+  it("should send the identity to main, then wait for app.json to be written", async () => {
+    await persistAgentIntentIdentity(() => records);
+
+    expect(db.setKey).toHaveBeenCalledWith("app", "agentIntentIdentity", records);
+    expect(db.saveNow).toHaveBeenCalledWith("app");
+    expect(jest.mocked(db.setKey).mock.invocationCallOrder[0]).toBeLessThan(
+      jest.mocked(db.saveNow).mock.invocationCallOrder[0],
+    );
+  });
+
+  it("should send the debounced writes first, so an older identity cannot land after it", async () => {
+    jest.useFakeTimers();
+    const older = { production: mockAgentIntentIdentityRecord({ trustchain: null }) };
+    setKey("app", "agentIntentIdentity", older);
+
+    await persistAgentIntentIdentity(() => records);
+
+    expect(jest.mocked(db.setKey).mock.calls.map(([, , value]) => value)).toEqual([older, records]);
+    jest.useRealTimers();
+  });
+
+  it("should read the identity once the debounced writes reached main", async () => {
+    jest.useFakeTimers();
+    let current = { production: mockAgentIntentIdentityRecord({ trustchain: null }) };
+    setKey("app", "agentIntentIdentity", current);
+    const answerMain = blockNextMainWrite();
+
+    const persisting = persistAgentIntentIdentity(() => current);
+    await jest.advanceTimersByTimeAsync(0);
+    current = records;
+    answerMain();
+    await persisting;
+
+    expect(jest.mocked(db.setKey).mock.calls.at(-1)).toEqual([
+      "app",
+      "agentIntentIdentity",
+      records,
+    ]);
+    jest.useRealTimers();
+  });
+
+  it("should write nothing before the identity was read", async () => {
+    await persistAgentIntentIdentity(() => undefined);
+
+    expect(db.setKey).not.toHaveBeenCalled();
+    expect(db.saveNow).not.toHaveBeenCalled();
+  });
+
+  it("should reject without writing when the database is reset while the writes flush", async () => {
+    jest.useFakeTimers();
+    setKey("app", "agentIntentIdentity", records);
+    const answerMain = blockNextMainWrite();
+
+    const persisting = persistAgentIntentIdentity(() => records);
+    await jest.advanceTimersByTimeAsync(0);
+    await resetAll();
+    answerMain();
+
+    await expect(persisting).rejects.toThrow("reset before the Agent Intent identity was written");
+    expect(db.setKey).toHaveBeenCalledTimes(1);
+    jest.useRealTimers();
+  });
+
+  it("should reject when the database is reset before app.json is written", async () => {
+    jest.mocked(db.saveNow).mockImplementationOnce(async () => {
+      await resetAll();
+    });
+
+    await expect(persistAgentIntentIdentity(() => records)).rejects.toThrow(
+      "reset before the Agent Intent identity was written",
+    );
+  });
+
+  it("should reject when app.json could not be written", async () => {
+    const failure = new Error("disk full");
+    jest.mocked(db.saveNow).mockRejectedValueOnce(failure);
+
+    await expect(persistAgentIntentIdentity(() => records)).rejects.toBe(failure);
   });
 });
