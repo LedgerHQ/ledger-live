@@ -104,7 +104,7 @@ platform :ios do
   private_lane :refresh_ios_profiles do
     match(
       type: "adhoc",
-      app_identifier: ["com.ledger.live", "com.ledger.live.dev"],
+      app_identifier: ["com.ledger.live", "com.ledger.live.MarketWidgets", "com.ledger.live.dev", "com.ledger.live.dev.MarketWidgets"],
       force: true,
       force_for_new_devices: true,
       generate_apple_certs: true,
@@ -116,7 +116,7 @@ platform :ios do
     )
     match(
       type: "appstore",
-      app_identifier: "com.ledger.live",
+      app_identifier: ["com.ledger.live", "com.ledger.live.MarketWidgets"],
       force: true,
       generate_apple_certs: true,
       git_url: ENV["GIT_REPO_URL"],
@@ -127,7 +127,7 @@ platform :ios do
     )
     match(
       type: "appstore",
-      app_identifier: "com.ledger.live.nightly",
+      app_identifier: ["com.ledger.live.nightly", "com.ledger.live.nightly.MarketWidgets"],
       force: true,
       generate_apple_certs: true,
       git_url: ENV["GIT_REPO_URL"],
@@ -138,7 +138,7 @@ platform :ios do
     )
     match(
       type: "appstore",
-      app_identifier: "com.ledger.live.prerelease",
+      app_identifier: ["com.ledger.live.prerelease", "com.ledger.live.prerelease.MarketWidgets"],
       force: true,
       generate_apple_certs: true,
       git_url: ENV["GIT_REPO_URL"],
@@ -156,13 +156,16 @@ platform :ios do
     MY_APP_BUNDLE_ID = ENV["MY_APP_BUNDLE_ID"]
     MY_APP_ID = ENV["APP_IDENTIFIER"]
 
-    MY_PROFILE = (options[:adhoc] ? "match AdHoc #{MY_APP_BUNDLE_ID}" : "match AppStore #{MY_APP_BUNDLE_ID}")
+    profile_type = options[:adhoc] ? "AdHoc" : "AppStore"
+    MY_PROFILE = "match #{profile_type} #{MY_APP_BUNDLE_ID}"
+    widget_profile_bundle_id = "#{MY_APP_BUNDLE_ID}.MarketWidgets"
+    widget_profile = "match #{profile_type} #{widget_profile_bundle_id}"
     MY_TEAM = ENV["DEVELOPER_TEAM_ID"]
 
     if (!options[:local])
       settings_to_override = {
         :BUNDLE_IDENTIFIER => MY_APP_ID,
-        :PROVISIONING_PROFILE_SPECIFIER => MY_PROFILE,
+        :LEDGER_APP_BUNDLE_IDENTIFIER => MY_APP_ID,
         :DEVELOPMENT_TEAM => MY_TEAM,
       }
 
@@ -190,7 +193,7 @@ platform :ios do
 
     if (options[:ci])
       match(
-        app_identifier: MY_APP_BUNDLE_ID,
+        app_identifier: [MY_APP_BUNDLE_ID, widget_profile_bundle_id],
         git_url: ENV["GIT_REPO_URL"],
         type: (options[:adhoc] ? "adhoc" : "appstore"),
         team_id: ENV["DEVELOPER_TEAM_ID"],
@@ -216,7 +219,7 @@ platform :ios do
     else
       if (!options[:local])
         match(
-          app_identifier: MY_APP_BUNDLE_ID,
+          app_identifier: [MY_APP_BUNDLE_ID, widget_profile_bundle_id],
           git_url: ENV["GIT_REPO_URL"],
           type: (options[:adhoc] ? "adhoc" : "appstore"),
           team_id: ENV["DEVELOPER_TEAM_ID"],
@@ -237,9 +240,16 @@ platform :ios do
       update_code_signing_settings(
         use_automatic_signing: false,
         path: XCODE_PROJECT,
+        targets: [PROJECT_NAME],
         code_sign_identity: code_sign_identity,
-        bundle_identifier: MY_APP_ID,
         profile_name: MY_PROFILE
+      )
+      update_code_signing_settings(
+        use_automatic_signing: false,
+        path: XCODE_PROJECT,
+        targets: ["MarketWidgets"],
+        code_sign_identity: code_sign_identity,
+        profile_name: widget_profile
       )
     end
 

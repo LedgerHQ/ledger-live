@@ -46,6 +46,8 @@ import SyncNewAccounts from "~/bridge/SyncNewAccounts";
 import SegmentSetup from "~/analytics/SegmentSetup";
 import EvmAddressBookSetup from "~/components/EvmAddressBookSetup";
 import TronAddressBookSetup from "~/components/TronAddressBookSetup";
+import { MarketWidgetSettingsSync } from "~/components/MarketWidgetSettingsSync";
+import { MarketWidgetInstallTracking } from "~/components/MarketWidgetInstallTracking";
 import HookNotifications from "~/notifications/HookNotifications";
 import RootNavigator from "~/components/RootNavigator";
 import SetEnvsFromSettings from "~/components/SetEnvsFromSettings";
@@ -444,7 +446,9 @@ export default class Root extends Component {
           ready ? (
             <RebootProvider>
               <SetEnvsFromSettings />
+              {currencyInitialized && <MarketWidgetSettingsSync />}
               <SegmentSetup />
+              {currencyInitialized && <MarketWidgetInstallTracking />}
               <EvmAddressBookSetup />
               <TronAddressBookSetup />
               <BrazeContentCardsProvider>
