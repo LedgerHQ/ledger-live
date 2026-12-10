@@ -62,6 +62,12 @@
   "dependencies": {
     "@ledgerhq/coin-module-framework": "catalog:",
     "@ledgerhq/live-network": "catalog:",
+    "@noble/hashes": "catalog:",
+    "@solana-program/compute-budget": "catalog:",
+    "@solana-program/stake": "catalog:",
+    "@solana-program/system": "catalog:",
+    "@solana-program/token-2022": "catalog:",
+    "@solana/kit": "catalog:",
     "@solana/spl-token": "catalog:",
     "@solana/web3.js": "catalog:",
     "axios": "catalog:",
