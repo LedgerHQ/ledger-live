@@ -1,5 +1,6 @@
 import { BottomSheetModalProvider, GlobalTooltipBottomSheet } from "@ledgerhq/lumen-ui-rnative";
 import { DeviceManagementKitProvider } from "@ledgerhq/live-dmk-mobile";
+import { ActiveDeviceProvider } from "LLM/components/ActiveDevice";
 import { useSelector } from "~/context/hooks";
 import { mockServerConfigSelector } from "~/reducers/settings";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -27,19 +28,21 @@ function AppProviders({ children }: Readonly<AppProvidersProps>) {
     <QueryClientProvider client={queryClient}>
       <WalletSyncProvider>
         <DeviceManagementKitProvider mockServerConfig={mockServerConfig}>
-          <BottomSheetModalProvider>
-            <AppLockProvider>
-              <PostOnboardingProviderWrapped>
-                <NotificationsProvider>
-                  <SnackbarContainer />
-                  <InViewProvider>
-                    <GlobalDrawers>{children}</GlobalDrawers>
-                  </InViewProvider>
-                </NotificationsProvider>
-              </PostOnboardingProviderWrapped>
-              <GlobalTooltipBottomSheet />
-            </AppLockProvider>
-          </BottomSheetModalProvider>
+          <ActiveDeviceProvider>
+            <BottomSheetModalProvider>
+              <AppLockProvider>
+                <PostOnboardingProviderWrapped>
+                  <NotificationsProvider>
+                    <SnackbarContainer />
+                    <InViewProvider>
+                      <GlobalDrawers>{children}</GlobalDrawers>
+                    </InViewProvider>
+                  </NotificationsProvider>
+                </PostOnboardingProviderWrapped>
+                <GlobalTooltipBottomSheet />
+              </AppLockProvider>
+            </BottomSheetModalProvider>
+          </ActiveDeviceProvider>
         </DeviceManagementKitProvider>
       </WalletSyncProvider>
     </QueryClientProvider>

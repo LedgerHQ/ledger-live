@@ -8,6 +8,7 @@ import {
   connectKnownOrNewDevice,
   ConnectKnownOrNewDeviceUIStateTypes,
   ConnectNewDeviceUIStateTypes,
+  DeviceListItemStatuses,
   mockserverIdentifier,
   rnHidTransportIdentifier,
   useDeviceManagementKit,
@@ -26,6 +27,7 @@ import {
   useCheckIsNewDevice,
   useSaveConnectedDevice,
 } from "LLM/components/DeviceConnection";
+import { useActiveDeviceState, useActiveDeviceStore } from "LLM/components/ActiveDevice";
 import { useDeviceIntentTracking } from "LLM/components/DeviceIntentExecutor/utils/DeviceIntentTrackingContext";
 import {
   getConnectedDeviceTrackingProperties,
@@ -158,6 +160,8 @@ export function useConnectKnownOrNewDeviceViewModel({
   const knownDevices = useSelector(knownDevicesSelector);
   const lastConnectedDevice = useSelector(lastConnectedDeviceSelector);
   const saveConnectedDevice = useSaveConnectedDevice();
+  const keepOtherSessions = useActiveDeviceStore() !== null;
+  const { connectedDevices, activeSessionId } = useActiveDeviceState();
   const checkIsNewConnectedDevice = useCheckIsNewConnectedDevice();
   const checkIsNewDevice = useCheckIsNewDevice();
   const { analyticsProperties } = useDeviceIntentTracking();
@@ -244,7 +248,7 @@ export function useConnectKnownOrNewDeviceViewModel({
         }
         saveConnectedDevice(connectedDevice);
         dispatch(setReadOnlyMode(false));
-        latestRef.current.onConnected(result);
+        latestRef.current.onConnected(result, { isNewConnection });
       },
       onAddNewDevice: hasOnAddDevice
         ? hasDevices => latestRef.current.onAddDevice?.(hasDevices)
@@ -253,6 +257,7 @@ export function useConnectKnownOrNewDeviceViewModel({
       getMockServerDevices: () => latestRef.current.mockServerDevices,
       isPaused: latestRef.current.shouldPause,
       delays: toLibraryDelays(initialDelaysRef.current),
+      keepOtherSessions,
     });
     flowRef.current = flow;
     const subscription = flow.uiStates.subscribe({
@@ -271,6 +276,7 @@ export function useConnectKnownOrNewDeviceViewModel({
     dmk,
     hasOnAddDevice,
     isMockServerEnabled,
+    keepOtherSessions,
     knownDevices$,
     removeDevice,
     restartCount,
@@ -385,8 +391,19 @@ export function useConnectKnownOrNewDeviceViewModel({
     }
   }, [state]);
 
+  const activeDevice = connectedDevices.find(({ sessionId }) => sessionId === activeSessionId);
+  const activeDeviceKey = activeDevice
+    ? viewState.devices.find(
+        ({ status, device }) =>
+          status === DeviceListItemStatuses.Connected &&
+          device.id === activeDevice.id &&
+          device.transport === activeDevice.transport,
+      )?.key
+    : undefined;
+
   return {
     ...viewState,
+    activeDeviceKey,
     platform,
     onDeviceNotFound,
     onCloseErrorSheet,

@@ -8,6 +8,7 @@ import {
   ListItemLeading,
   ListItemTitle,
   ListItemTrailing,
+  Tag,
 } from "@ledgerhq/lumen-ui-rnative";
 import { MoreVertical } from "@ledgerhq/lumen-ui-rnative/symbols";
 import {
@@ -34,12 +35,14 @@ export const getDeviceName = ({ device }: DeviceRowItem): string =>
 type DeviceRowProps = {
   item: DeviceRowItem;
   onOpenMenu: () => void;
+  isActive?: boolean;
   disabled?: boolean;
 };
 
 export function DeviceRow({
   item,
   onOpenMenu,
+  isActive,
   disabled,
 }: Readonly<DeviceRowProps>): React.JSX.Element {
   const { t } = useTranslation();
@@ -56,7 +59,15 @@ export function DeviceRow({
         <DevicePackshot deviceModelId={item.device.deviceModelId} />
         <ListItemContent lx={{ gap: "s4" }}>
           <ListItemTitle>{deviceName}</ListItemTitle>
-          <Box lx={{ alignSelf: "flex-start" }}>
+          <Box lx={{ alignSelf: "flex-start", flexDirection: "row", gap: "s4" }}>
+            {isActive && (
+              <Tag
+                size="sm"
+                appearance="accent"
+                label={t("connectKnownOrNewDevice.status.active")}
+                testID={`connect-known-or-new-device-active-${item.key}`}
+              />
+            )}
             <DeviceStatusTag status={item.status} />
           </Box>
         </ListItemContent>

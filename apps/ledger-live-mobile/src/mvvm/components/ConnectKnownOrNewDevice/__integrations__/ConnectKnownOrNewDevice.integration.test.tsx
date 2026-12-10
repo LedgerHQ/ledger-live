@@ -144,7 +144,7 @@ describe("ConnectKnownOrNewDevice", () => {
 
     // THEN
     expect(connect).toHaveBeenCalledTimes(1);
-    expect(onConnected).toHaveBeenCalledWith(connectionResult);
+    expect(onConnected).toHaveBeenCalledWith(connectionResult, { isNewConnection: false });
   });
 
   it("GIVEN no device, WHEN Add a Ledger device is pressed and then the Add mode is closed, THEN it should open the Add mode, show the pairing flow and close it", async () => {

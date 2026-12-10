@@ -4,7 +4,11 @@ import { ConnectKnownOrNewDeviceView } from "./ConnectKnownOrNewDeviceView";
 import type { ConnectKnownOrNewDeviceProps } from "./types";
 import { useConnectKnownOrNewDeviceViewModel } from "./useConnectKnownOrNewDeviceViewModel";
 
-export type { ConnectKnownOrNewDeviceProps } from "./types";
+export type {
+  ConnectKnownOrNewDeviceConnectedDetails,
+  ConnectKnownOrNewDeviceProps,
+} from "./types";
+export { useConnectKnownOrNewDeviceViewModel } from "./useConnectKnownOrNewDeviceViewModel";
 
 /**
  * The device section of My Wallet: lists the known, connected and discovered devices, connects

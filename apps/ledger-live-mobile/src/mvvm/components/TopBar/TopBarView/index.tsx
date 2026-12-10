@@ -15,7 +15,10 @@ const syncIcon: IconButtonProps["icon"] = ({ size, style }) => (
 const filterIcons = (icons: (TopBarActionIcon | false)[]): TopBarActionIcon[] =>
   icons.filter((icon): icon is TopBarActionIcon => Boolean(icon));
 
-type TopBarViewProps = ReturnType<typeof useTopBarViewModel>;
+type TopBarViewProps = ReturnType<typeof useTopBarViewModel> & {
+  /** The device status avatar, before the trailing icons. */
+  trailingElement?: React.ReactNode;
+};
 
 export function TopBarView({
   onMyWalletPress,
@@ -33,6 +36,7 @@ export function TopBarView({
   openSyncDrawer,
   closeSyncDrawer,
   onTryRefresh,
+  trailingElement,
 }: Readonly<TopBarViewProps>) {
   const leadingElement = (
     <MyWalletTopBarAction onPress={onMyWalletPress} showNotification={hasUnreadNotifications} />
@@ -96,6 +100,7 @@ export function TopBarView({
       <CustomTopBar
         leadingElement={leadingElement}
         leadingIcons={getLeadingIcons()}
+        trailingElement={trailingElement}
         trailingIcons={getTrailingIcons()}
       />
 
