@@ -1,6 +1,8 @@
 import { Step } from "jest-allure2-reporter/api";
-import { byId } from "@e2e/helpers/elements/native";
+import { byId, byIdWithDescendantText } from "@e2e/helpers/elements/native";
 import { isNewSettingsEnabled } from "@e2e/utils/featureFlagUtils";
+
+const DEVICE_ROW_ID_PREFIX = "connect-known-or-new-device-row-";
 
 export default class MyWalletPage {
   private readonly addDeviceEntry = byId("select-device-add-new");
@@ -11,6 +13,11 @@ export default class MyWalletPage {
   private readonly headerBackButton = byId("navigation-header-back-button");
   private readonly helpScreen = byId("my-wallet-help-screen");
   private readonly settingsScreen = byId("general-settings-card");
+  private readonly deviceRow = (name: string | RegExp) =>
+    byIdWithDescendantText({ id: new RegExp(`^${DEVICE_ROW_ID_PREFIX}.+$`), text: name });
+  private readonly anyActiveCheck = byId(/^connect-known-or-new-device-active-.+$/);
+  private readonly activeCheck = (deviceKey: string) =>
+    byId(`connect-known-or-new-device-active-${deviceKey}`);
 
   @Step("Expect My Wallet screen visible")
   async expectScreenVisible() {
@@ -28,6 +35,19 @@ export default class MyWalletPage {
   async openContacts() {
     await this.contactsButton.tap();
     await app.contacts.expectScreenVisible();
+  }
+
+  @Step("Tap the device {{0}}")
+  async tapDevice(name: string | RegExp) {
+    await this.deviceRow(name).tap();
+  }
+
+  /** The row key changes once the device is known, so it is read after the check shows. */
+  @Step("Expect {{0}} to be the active device")
+  async expectDeviceActive(name: string | RegExp) {
+    await this.anyActiveCheck.waitVisible();
+    const rowId = await this.deviceRow(name).getIdentifier();
+    await this.activeCheck(rowId.slice(DEVICE_ROW_ID_PREFIX.length)).expectVisible();
   }
 
   @Step("Tap Help quick action")
