@@ -55,7 +55,8 @@ export function DeviceOnboardingFunnel({ funnel, host }: DeviceOnboardingFunnelP
 
   return (
     <DeviceOnboardingFlowPortsProvider ports={deviceOnboardingQaPorts}>
-      {device && screenState ? (
+      {/* A reconnection error keeps the placeholder, which shows the error and the retry. */}
+      {device && screenState && !funnel.error ? (
         <ChecksScreen
           {...toChecksScreenProps({
             machineState,

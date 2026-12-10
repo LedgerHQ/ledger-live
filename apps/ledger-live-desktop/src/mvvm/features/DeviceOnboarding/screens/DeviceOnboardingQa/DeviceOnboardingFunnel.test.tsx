@@ -34,6 +34,7 @@ const nanoSession: DeviceOnboardingSessionDevice = {
 function funnelElement(
   flow: FirmwareUpdateWithAppsRestore,
   sessionDevice: DeviceOnboardingSessionDevice | null,
+  error: string | null = null,
 ) {
   const host: DeviceOnboardingRunHost = {
     machineState: null,
@@ -46,7 +47,7 @@ function funnelElement(
     wasReadOnlyAtEntry: false,
     applyExits: false,
     status: "connecting",
-    error: null,
+    error,
     canContinue: false,
     onContinue: jest.fn(),
     onRetry: jest.fn(),
@@ -58,11 +59,21 @@ function funnelElement(
 function renderFunnel(
   flow: FirmwareUpdateWithAppsRestore,
   sessionDevice: DeviceOnboardingSessionDevice | null = null,
+  error: string | null = null,
 ) {
-  return render(funnelElement(flow, sessionDevice));
+  return render(funnelElement(flow, sessionDevice, error));
 }
 
 describe("DeviceOnboardingFunnel", () => {
+  it("shows the reconnect error and the retry instead of the checks while the device is not back", () => {
+    renderFunnel(updateFlow(), nanoSession, "Unable to reconnect to the device");
+
+    expect(screen.getByTestId("device-onboarding-qa-error")).toHaveTextContent(
+      "Unable to reconnect to the device",
+    );
+    expect(screen.getByRole("button", { name: "Retry" })).toBeVisible();
+  });
+
   it("shows neither the allow manager nor the apps restore while the OS update is not running", () => {
     renderFunnel(updateFlow());
 

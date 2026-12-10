@@ -29,18 +29,21 @@ export function DeviceOnboardingUpdateDialogs({
     updateFlow.phase === "reconnecting" ||
     (updateFlow.phase === "listing" && (updateFlow.isLocked || updateFlow.listingError !== null));
   const listing = updateFlow.phase === "listing";
+  // A locked device must be unlocked and retried first: the manager prompt cannot be answered then.
+  const allowManagerOpen =
+    updateFlow.isAllowManagerOpen && !updateFlow.isLocked && updateFlow.listingError === null;
 
   return (
     <>
       <AllowManagerDialog
-        isOpen={updateFlow.isAllowManagerOpen}
+        isOpen={allowManagerOpen}
         deviceModel={deviceModel}
         deviceName={device?.name ?? ""}
         onClose={listing ? updateFlow.cancel : undefined}
       />
       <AppsRestoreDialog
         isOpen={restoreOpen}
-        suspended={updateFlow.isAllowManagerOpen}
+        suspended={allowManagerOpen}
         productName={deviceModel.productName}
         apps={updateFlow.apps}
         isLocked={updateFlow.isLocked}
