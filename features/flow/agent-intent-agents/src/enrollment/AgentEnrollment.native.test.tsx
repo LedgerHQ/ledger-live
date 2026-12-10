@@ -167,6 +167,18 @@ describe("AgentEnrollment (Native)", () => {
     expect(steps.connect).not.toHaveBeenCalled();
   });
 
+  it("should not offer to add an agent whose profile cannot be read", async () => {
+    server.use(
+      http.get(AGENT_PROFILES_URL, () =>
+        HttpResponse.json([existingProfile, { agentPubkey: NEW_AGENT_KEY }]),
+      ),
+    );
+    renderEnrollment({ steps: fakeSteps() });
+
+    expect(await screen.findByText("Agent already added")).toBeVisible();
+    expect(screen.queryByTestId("agent-intent-enrollment-approve")).toBeNull();
+  });
+
   it("should review the recovery of an agent that is already added", async () => {
     renderEnrollment({
       search: enrollmentLink({ v: "3", publicKey: existingProfile.agentPubkey }),
