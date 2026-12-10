@@ -6,7 +6,7 @@ import type {
   StringMemo,
   TransactionIntent,
 } from "@ledgerhq/coin-module-framework/api/types";
-import { InvalidAddress, NotEnoughBalance } from "@ledgerhq/ledger-wallet-framework/errors";
+import { InvalidAddress, NotEnoughBalance } from "@ledgerhq/coin-module-framework/errors";
 import { SolanaNotEnoughSolForRecipientTokenAccount } from "../../errors";
 import { getChainAPI } from "../../network";
 import { chainConfigFrom } from "../../utils";

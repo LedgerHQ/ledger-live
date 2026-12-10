@@ -1,6 +1,6 @@
 import BigNumber from "bignumber.js";
 import type { StakingTransactionIntent } from "@ledgerhq/coin-module-framework/api/types";
-import { NotEnoughBalance } from "@ledgerhq/ledger-wallet-framework/errors";
+import { NotEnoughBalance } from "@ledgerhq/coin-module-framework/errors";
 import { validateIntent } from "@ledgerhq/coin-solana/logic/validateIntent";
 import type { ChainAPI } from "@ledgerhq/coin-solana/network/index";
 import type { SolanaCoinConfig } from "@ledgerhq/coin-solana/config";
