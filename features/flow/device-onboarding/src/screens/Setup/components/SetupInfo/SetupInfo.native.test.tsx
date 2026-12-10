@@ -70,7 +70,7 @@ describe("SetupInfo", () => {
   it("should show a chevron in the card's trailing slot", () => {
     renderSetupInfo();
 
-    expect(screen.getByTestId(setupInfoTestIds.cardChevron)).toBeTruthy();
+    expect(screen.getByTestId(setupInfoTestIds.cardChevron)).toBeVisible();
   });
 
   it("should open the stage's sheet from its card", async () => {

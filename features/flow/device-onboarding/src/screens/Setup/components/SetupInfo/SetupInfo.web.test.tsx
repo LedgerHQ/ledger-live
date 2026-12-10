@@ -158,7 +158,7 @@ describe("SetupInfo on the web", () => {
   it("should show a chevron in the card's trailing slot", () => {
     renderSetupInfo();
 
-    expect(screen.getByTestId(setupInfoTestIds.cardChevron)).toBeInTheDocument();
+    expect(screen.getByTestId(setupInfoTestIds.cardChevron)).toBeVisible();
   });
 
   describe("set up or restore", () => {
