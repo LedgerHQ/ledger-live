@@ -1,3 +1,4 @@
+import { settingsLanguageInitialState } from "@features/platform-settings-language";
 import { renderHook } from "tests/testSetup";
 import { useEnforceSupportedLanguage } from "./useEnforceSupportedLanguage";
 import { languageSelector } from "../reducers/settings";
@@ -7,9 +8,8 @@ describe("useEnforceSupportedLanguage", () => {
   it("useEnforceSupportedLanguage should keep language to th", async () => {
     const { store } = renderHook(() => useEnforceSupportedLanguage(), {
       initialState: {
-        settings: {
-          language: "th",
-        },
+        settings: {},
+        settingsLanguage: { ...settingsLanguageInitialState, language: "th" },
       },
     });
 
@@ -19,7 +19,9 @@ describe("useEnforceSupportedLanguage", () => {
   it("useEnforceSupportedLanguage should set language to en if the persisted language is no longer supported", async () => {
     const { store } = renderHook(() => useEnforceSupportedLanguage(), {
       initialState: {
-        settings: {
+        settings: {},
+        settingsLanguage: {
+          ...settingsLanguageInitialState,
           language: "ar" as unknown as Language,
         },
       },

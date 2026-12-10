@@ -81,11 +81,13 @@ function renderOffer(hasTrustchain: boolean, language?: string, ledgerSyncDie = 
         ...state,
         settings: {
           ...state.settings,
-          ...(language ? { language } : {}),
           readOnlyModeEnabled: true,
           hasCompletedOnboarding: false,
           hasBeenRedirectedToPostOnboarding: true,
         },
+        settingsLanguage: language
+          ? { ...state.settingsLanguage, language }
+          : state.settingsLanguage,
         trustchain: {
           ...state.trustchain,
           trustchain: hasTrustchain ? trustchain : null,

@@ -46,7 +46,10 @@ import { INITIAL_STATE as RECEIVE_OPTIONS_DRAWER_INITIAL_STATE } from "~/reducer
 import { INITIAL_STATE as REBORN_BUY_DEVICE_DRAWER_INITIAL_STATE } from "~/reducers/rebornBuyDeviceDrawer";
 import { INITIAL_STATE as TRANSFER_DRAWER_INITIAL_STATE } from "~/reducers/transferDrawer";
 import { deviceOsUpdateInitialState } from "@domain/entity-device-os-update";
-import { INITIAL_STATE as SETTINGS_INITIAL_STATE } from "~/reducers/settings";
+import {
+  INITIAL_STATE as SETTINGS_INITIAL_STATE,
+  initialSettingsLanguageState,
+} from "~/reducers/settings";
 import { settingsAssetManagementInitialState } from "@domain/entity-settings-asset-management";
 import { settingsNotificationsInitialState } from "@domain/entity-settings-notifications";
 import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
@@ -109,6 +112,7 @@ const INITIAL_STATE: State = {
   settings: SETTINGS_INITIAL_STATE,
   settingsSecurity: settingsSecurityInitialState,
   settingsTheme: settingsThemeInitialState,
+  settingsLanguage: initialSettingsLanguageState(),
   settingsPrivacy: settingsPrivacyInitialState,
   settingsNotifications: settingsNotificationsInitialState,
   settingsAssetManagement: settingsAssetManagementInitialState,

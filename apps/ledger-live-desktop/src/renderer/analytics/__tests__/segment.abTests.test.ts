@@ -25,6 +25,7 @@ jest.mock("~/renderer/logger", () => ({
   },
 }));
 
+import { settingsLanguageInitialState } from "@features/platform-settings-language";
 import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
 import { setContentAbTestCopy } from "@features/platform-content-ab-tests";
 import { track, trackPage } from "@shared/analytics";
@@ -43,8 +44,8 @@ const createStoreWithAnalytics = (language = "en") =>
     state: {
       settings: {
         ...SETTINGS_INITIAL_STATE,
-        language,
       },
+      settingsLanguage: { ...settingsLanguageInitialState, language: language },
       settingsPrivacy: {
         ...settingsPrivacyInitialState,
         analytics: true,

@@ -40,12 +40,14 @@ describe("theme section of the saved settings", () => {
   });
 
   it("keeps the defaults for a user who never chose", () => {
-    expect(restore({ language: "en" })).toEqual(settingsThemeInitialState);
+    expect(restore({ dateFormat: "default" })).toEqual(settingsThemeInitialState);
   });
 
   it("leaves neither value in the legacy settings", () => {
-    expect(splitSavedSettings({ theme: "light", osTheme: "dark", language: "en" }).legacy).toEqual({
-      language: "en",
+    expect(
+      splitSavedSettings({ theme: "light", osTheme: "dark", dateFormat: "default" }).legacy,
+    ).toEqual({
+      dateFormat: "default",
     });
   });
 

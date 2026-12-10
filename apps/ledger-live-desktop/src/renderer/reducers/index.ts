@@ -8,7 +8,7 @@ import dynamicContent, { DynamicContentState } from "./dynamicContent";
 import history, { HistoryState } from "./history";
 import modals, { ModalsState } from "./modals";
 import UI, { UIState } from "./UI";
-import settings, { SettingsState } from "./settings";
+import settings, { SettingsState, initialSettingsLanguageState } from "./settings";
 import { PostOnboardingState } from "@ledgerhq/types-live";
 import postOnboarding from "@ledgerhq/live-common/postOnboarding/reducer";
 import market, { MarketState } from "./market";
@@ -38,6 +38,7 @@ import settingsPrivacy, {
   settingsPrivacyInitialState,
   type SettingsPrivacyState,
 } from "@features/platform-settings-privacy";
+import settingsLanguage, { type SettingsLanguageState } from "@features/platform-settings-language";
 import settingsTheme, {
   settingsThemeInitialState,
   type SettingsThemeState,
@@ -149,6 +150,7 @@ export type State = LLDRTKApiState & {
   settingsAssetManagement: SettingsAssetManagementState;
   settingsPrivacy: SettingsPrivacyState;
   settingsSecurity: SettingsSecurityState;
+  settingsLanguage: SettingsLanguageState;
   settingsTheme: SettingsThemeState;
   trustchain: TrustchainStore;
   UI: UIState;
@@ -217,6 +219,13 @@ const appReducer = combineReducers({
     restoreDebugSettings.match(action)
       ? settingsPrivacyInitialState
       : settingsPrivacy(state, action),
+  settingsLanguage: (state: SettingsLanguageState | undefined, action: UnknownAction) =>
+    settingsLanguage(
+      restoreDebugSettings.match(action)
+        ? initialSettingsLanguageState()
+        : (state ?? initialSettingsLanguageState()),
+      action,
+    ),
   settingsTheme: (state: SettingsThemeState | undefined, action: UnknownAction) =>
     restoreDebugSettings.match(action) ? settingsThemeInitialState : settingsTheme(state, action),
   settingsSecurity: (state: SettingsSecurityState | undefined, action: UnknownAction) =>

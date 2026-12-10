@@ -2,6 +2,7 @@
  * @jest-environment jsdom
  */
 
+import { settingsLanguageInitialState } from "@features/platform-settings-language";
 import {
   settingsPrivacyInitialState,
   type SettingsPrivacyState,
@@ -11,6 +12,11 @@ import { aDeviceInfoBuilder } from "@ledgerhq/live-common/mock/fixtures/aDeviceI
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { FEATURE_FLAGS_INITIAL_STATE, type Features } from "@shared/feature-flags";
 import { State } from ".";
+
+jest.mock("~/helpers/systemLocale", () => ({
+  ...jest.requireActual("~/helpers/systemLocale"),
+  getAppLocale: () => "en-US",
+}));
 import {
   clearDismissedContentCards,
   purgeExpiredAnonymousUserNotifications,
@@ -115,6 +121,7 @@ describe("lastSeenDeviceSelector", () => {
       settings: {
         ...SETTINGS_INITIAL_STATE,
       },
+      settingsLanguage: settingsLanguageInitialState,
     };
     expect(localeSelector(state)).toEqual("en-US");
   });
@@ -125,8 +132,8 @@ describe("lastSeenDeviceSelector", () => {
       ...({} as State),
       settings: {
         ...SETTINGS_INITIAL_STATE,
-        locale: "fr-FR",
       },
+      settingsLanguage: { ...settingsLanguageInitialState, locale: "fr-FR" },
     };
     expect(localeSelector(state)).toEqual("fr-FR");
   });
@@ -137,8 +144,8 @@ describe("lastSeenDeviceSelector", () => {
       ...({} as State),
       settings: {
         ...SETTINGS_INITIAL_STATE,
-        locale: "fa-AF",
       },
+      settingsLanguage: { ...settingsLanguageInitialState, locale: "fa-AF" },
     };
     expect(localeSelector(state)).toEqual("en-US");
   });
@@ -149,6 +156,9 @@ describe("lastSeenDeviceSelector", () => {
       ...({} as State),
       settings: {
         ...SETTINGS_INITIAL_STATE,
+      },
+      settingsLanguage: {
+        ...settingsLanguageInitialState,
         language: "en" as const,
         locale: "xx-YY",
       },
@@ -158,38 +168,23 @@ describe("lastSeenDeviceSelector", () => {
 });
 
 describe("languageSelector", () => {
-  const buildState = (settings: Partial<SettingsState>): State => ({
+  const buildState = (language: string | null): State => ({
     // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
     ...({} as State),
-    settings: {
-      ...SETTINGS_INITIAL_STATE,
-      ...settings,
-    },
+    settings: SETTINGS_INITIAL_STATE,
+    settingsLanguage: { ...settingsLanguageInitialState, language },
   });
 
   it.each([
     { case: "supported language", language: "fr", expected: "fr" },
-    {
-      case: "unsupported language",
-      language: "xx",
-      expected: SETTINGS_INITIAL_STATE.language,
-    },
-    {
-      case: "missing language",
-      language: undefined,
-      expected: SETTINGS_INITIAL_STATE.language,
-    },
+    { case: "unsupported language", language: "xx", expected: "en" },
+    { case: "missing language", language: null, expected: "en" },
   ])("should resolve to $expected for $case", ({ language, expected }) => {
-    expect(
-      languageSelector(
-        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
-        buildState({ language: language as SettingsState["language"] }),
-      ),
-    ).toBe(expected);
+    expect(languageSelector(buildState(language))).toBe(expected);
   });
 
   it("should return a stable primitive across calls (no new reference allocated)", () => {
-    const state = buildState({ language: "fr" });
+    const state = buildState("fr");
     expect(languageSelector(state)).toBe(languageSelector(state));
   });
 });
@@ -402,8 +397,7 @@ describe("filterValidSettings", () => {
   it("should keep valid settings fields", () => {
     const importedSettings: Partial<SettingsState> = {
       counterValue: "EUR",
-      language: "en",
-      locale: "en-US",
+      orderAccounts: "name|asc",
       developerMode: true,
     };
 
@@ -411,9 +405,21 @@ describe("filterValidSettings", () => {
 
     expect(filtered).toEqual(importedSettings);
     expect(filtered.counterValue).toBe("EUR");
-    expect(filtered.language).toBe("en");
-    expect(filtered.locale).toBe("en-US");
+    expect(filtered.orderAccounts).toBe("name|asc");
     expect(filtered.developerMode).toBe(true);
+  });
+
+  it("should filter out language, locale and region (they live in settingsLanguage)", () => {
+    const importedSettings = {
+      counterValue: "EUR",
+      language: "fr",
+      locale: "fr-FR",
+      region: "FR",
+    };
+
+    const filtered = filterValidSettings(importedSettings as Partial<SettingsState>);
+
+    expect(filtered).toEqual({ counterValue: "EUR" });
   });
 
   it("should filter out unknown/obsolete fields like nftCollectionsStatusByNetwork", () => {
@@ -444,14 +450,14 @@ describe("filterValidSettings", () => {
       obsoleteField1: "value1",
       theme: "dark",
       obsoleteField2: { nested: "value" },
-      language: "en",
+      orderAccounts: "name|asc",
     };
 
     const filtered = filterValidSettings(importedSettings as Partial<SettingsState>);
 
     expect(filtered.counterValue).toBe("GBP");
     expect("theme" in filtered).toBe(false);
-    expect(filtered.language).toBe("en");
+    expect(filtered.orderAccounts).toBe("name|asc");
     expect("obsoleteField1" in filtered).toBe(false);
     expect("obsoleteField2" in filtered).toBe(false);
   });
@@ -486,8 +492,7 @@ describe("FETCH_SETTINGS action", () => {
     const importedSettings = {
       ...SETTINGS_INITIAL_STATE,
       counterValue: "CHF",
-      language: "en",
-      locale: "en-GB",
+      orderAccounts: "name|asc",
       oldField: "removed",
       hideEmptyTokenAccounts: false,
     };
@@ -499,8 +504,7 @@ describe("FETCH_SETTINGS action", () => {
     const newState = reducer(initialState, action);
 
     expect(newState.counterValue).toBe("CHF");
-    expect(newState.language).toBe("en");
-    expect(newState.locale).toBe("en-GB");
+    expect(newState.orderAccounts).toBe("name|asc");
     expect(newState.developerMode).toBe(false);
     expect(newState.loaded).toBe(true);
     expect("oldField" in newState).toBe(false);

@@ -1,3 +1,4 @@
+import { settingsLanguageInitialState } from "@features/platform-settings-language";
 import { renderHook } from "@tests/test-renderer";
 import { State } from "~/reducers/types";
 import { Format } from "~/components/DateFormat/formatter.util";
@@ -14,9 +15,9 @@ describe("useFormatDate", () => {
           ...state,
           settings: {
             ...state.settings,
-            language: "en",
             dateFormat: Format.default,
           },
+          settingsLanguage: { ...settingsLanguageInitialState, language: "en" },
         }),
       });
 
@@ -33,14 +34,16 @@ describe("useFormatDate", () => {
       const { result: enResult } = renderHook(() => useFormatDate(), {
         overrideInitialState: (state: State) => ({
           ...state,
-          settings: { ...state.settings, language: "en", dateFormat: Format.default },
+          settings: { ...state.settings, dateFormat: Format.default },
+          settingsLanguage: { ...settingsLanguageInitialState, language: "en" },
         }),
       });
 
       const { result: frResult } = renderHook(() => useFormatDate(), {
         overrideInitialState: (state: State) => ({
           ...state,
-          settings: { ...state.settings, language: "fr", dateFormat: Format.default },
+          settings: { ...state.settings, dateFormat: Format.default },
+          settingsLanguage: { ...settingsLanguageInitialState, language: "fr" },
         }),
       });
 
@@ -58,9 +61,9 @@ describe("useFormatDate", () => {
           ...state,
           settings: {
             ...state.settings,
-            language: "en",
             dateFormat: Format.ddmmyyyy,
           },
+          settingsLanguage: { ...settingsLanguageInitialState, language: "en" },
         }),
       });
 
@@ -94,9 +97,9 @@ describe("useFormatDate", () => {
           ...state,
           settings: {
             ...state.settings,
-            language: "fr",
             dateFormat: Format.mmddyyyy,
           },
+          settingsLanguage: { ...settingsLanguageInitialState, language: "fr" },
         }),
       });
 
@@ -153,7 +156,8 @@ describe("useFormatDaySection", () => {
     const { result } = renderHook(() => useFormatDaySection(), {
       overrideInitialState: (state: State) => ({
         ...state,
-        settings: { ...state.settings, language: "en" },
+        settings: { ...state.settings },
+        settingsLanguage: { ...settingsLanguageInitialState, language: "en" },
       }),
     });
     const expected = new Intl.DateTimeFormat("en", {
@@ -170,7 +174,8 @@ describe("useFormatDaySection", () => {
     const { result } = renderHook(() => useFormatDaySection(), {
       overrideInitialState: (state: State) => ({
         ...state,
-        settings: { ...state.settings, language: "en" },
+        settings: { ...state.settings },
+        settingsLanguage: { ...settingsLanguageInitialState, language: "en" },
       }),
     });
 
@@ -188,7 +193,8 @@ describe("useFormatDaySection", () => {
     const { result } = renderHook(() => useFormatDaySection(), {
       overrideInitialState: (state: State) => ({
         ...state,
-        settings: { ...state.settings, language: "en" },
+        settings: { ...state.settings },
+        settingsLanguage: { ...settingsLanguageInitialState, language: "en" },
       }),
     });
 
@@ -207,14 +213,16 @@ describe("useFormatDaySection", () => {
     const { result: enResult } = renderHook(() => useFormatDaySection(), {
       overrideInitialState: (state: State) => ({
         ...state,
-        settings: { ...state.settings, language: "en" },
+        settings: { ...state.settings },
+        settingsLanguage: { ...settingsLanguageInitialState, language: "en" },
       }),
     });
 
     const { result: frResult } = renderHook(() => useFormatDaySection(), {
       overrideInitialState: (state: State) => ({
         ...state,
-        settings: { ...state.settings, language: "fr" },
+        settings: { ...state.settings },
+        settingsLanguage: { ...settingsLanguageInitialState, language: "fr" },
       }),
     });
 

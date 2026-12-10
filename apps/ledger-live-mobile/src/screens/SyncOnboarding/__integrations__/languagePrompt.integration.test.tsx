@@ -1,3 +1,4 @@
+import { settingsLanguageInitialState } from "@features/platform-settings-language";
 import React from "react";
 import { act, render, screen, waitFor } from "@tests/test-renderer";
 import { server, http, HttpResponse } from "@tests/server";
@@ -84,7 +85,8 @@ function useManagerApi() {
 
 const inFrench = (state: State): State => ({
   ...state,
-  settings: { ...state.settings, language: "fr" },
+  settings: { ...state.settings },
+  settingsLanguage: { ...settingsLanguageInitialState, language: "fr" },
 });
 
 function renderPrompt(onDone: jest.Mock) {

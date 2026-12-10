@@ -1,3 +1,4 @@
+import { settingsLanguageInitialState } from "@features/platform-settings-language";
 import React from "react";
 import { Text } from "react-native";
 import BigNumber from "bignumber.js";
@@ -181,7 +182,11 @@ function renderManageAssets(account: Account, language = "en") {
     overrideInitialState: state => {
       const stateWithAccounts = overrideWithAccounts(account)(state);
 
-      return { ...stateWithAccounts, settings: { ...stateWithAccounts.settings, language } };
+      return {
+        ...stateWithAccounts,
+        settings: { ...stateWithAccounts.settings },
+        settingsLanguage: { ...settingsLanguageInitialState, language: language },
+      };
     },
   });
 }

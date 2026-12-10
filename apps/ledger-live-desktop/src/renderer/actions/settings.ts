@@ -1,4 +1,8 @@
 import { useCallback } from "react";
+import {
+  setLanguage as setLanguageAction,
+  setLocale as setLocaleAction,
+} from "@features/platform-settings-language";
 import { savedThemeToTheme, setTheme as setThemeAction } from "@features/platform-settings-theme";
 import {
   setFilterTokenOperationsZeroAmount,
@@ -89,16 +93,10 @@ export const setCounterValue = (counterValue: string) =>
   saveSettings({
     counterValue,
   });
-export const setLanguage = (language?: Language | null) =>
-  saveSettings({
-    language,
-  });
+export const setLanguage = (language?: Language | null) => setLanguageAction(language ?? null);
 export const setTheme = (theme?: string | null) =>
   setThemeAction(savedThemeToTheme(theme, "desktop") ?? "system");
-export const setLocale = (locale: Locale) =>
-  saveSettings({
-    locale,
-  });
+export const setLocale = (locale: Locale) => setLocaleAction(locale);
 export const setUSBTroubleshootingIndex = (USBTroubleshootingIndex?: number) =>
   saveSettings({
     USBTroubleshootingIndex,
