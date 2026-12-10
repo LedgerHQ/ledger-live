@@ -14,8 +14,8 @@ jobs:
       contents: read
     uses: ./.github/workflows/test-mobile-v2-e2e-reusable.yml
     with:
-      build_mode: full
-      # test_filter: swapETH
-      force_rebuild: false
+      build_mode: split
+      test_filter: "swapBTC_NATIVE_SEGWIT_ETH_USDT.spec.ts,specs/swapBTC_NATIVE_SEGWIT_ETH.spec.ts"
+      force_rebuild: true
       wdio_instances: 3
     secrets: inherit
