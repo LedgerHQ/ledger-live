@@ -14,7 +14,7 @@ import type {
   AgentEnrollmentPort,
   AgentEnrollmentSteps,
   AgentLinkRequest,
-} from "./AgentEnrollment.types";
+} from "./types";
 import { previewAgentLink } from "./agentLinkPreview";
 
 const NEW_AGENT_KEY = `03${"ab".repeat(32)}`;

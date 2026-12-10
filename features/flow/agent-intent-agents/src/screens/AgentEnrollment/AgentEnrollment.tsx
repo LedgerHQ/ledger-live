@@ -1,5 +1,5 @@
 import React from "react";
-import type { AgentEnrollmentProps } from "./AgentEnrollment.types";
+import type { AgentEnrollmentProps } from "./types";
 import { AgentEnrollmentView } from "./AgentEnrollmentView";
 import { useAgentEnrollmentViewModel } from "./useAgentEnrollmentViewModel";
 

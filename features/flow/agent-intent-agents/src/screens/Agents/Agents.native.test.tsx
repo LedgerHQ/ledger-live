@@ -9,7 +9,7 @@ import {
 import { mockAgentProfileRecord } from "@domain/entity-agent-intent/schema.mock";
 import { renderWithProviders } from "@features/platform-agent-intent/testing";
 import { Agents } from "./Agents";
-import { buildAgentSetupPrompt } from "./agentSetupPrompt";
+import { buildAgentSetupPrompt } from "../../agentSetupPrompt";
 
 const AGENT_APP_URL = "https://app.agents.ledger.com";
 

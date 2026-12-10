@@ -14,7 +14,7 @@ import type {
   AgentEnrollmentViewProps,
   EnrollmentAgent,
   EnrollmentProblem,
-} from "./AgentEnrollment.types";
+} from "./types";
 
 type ReviewProps = Extract<AgentEnrollmentViewProps, { status: "review" }>;
 type DeliveryProps = Extract<AgentEnrollmentViewProps, { status: "delivery" }>;
