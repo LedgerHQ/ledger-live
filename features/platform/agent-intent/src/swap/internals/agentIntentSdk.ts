@@ -45,11 +45,11 @@ export function isSwapApprovalRequired(flags: {
 
 type SwapApprovalQuote = {
   approvalRequired: boolean;
-  permitRequired?: boolean | undefined;
-  allowanceSpender?: string | undefined;
-  allowanceToken?: string | undefined;
-  allowanceAmount?: bigint | undefined;
-  approvalAmount?: bigint | undefined;
+  permitRequired?: boolean;
+  allowanceSpender?: string;
+  allowanceToken?: string;
+  allowanceAmount?: bigint;
+  approvalAmount?: bigint;
 };
 
 type SwapApprovalContext = {

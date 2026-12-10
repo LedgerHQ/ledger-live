@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import BigNumber from "bignumber.js";
 import type { AgentIntentId, AgentIntentSwapOperation } from "@domain/entity-agent-intent";
 import type { UnofferedApproval } from "@features/flow-agent-intent-review";
-import { decimalAssetAmount } from "@features/platform-agent-intent";
+import { decimalAssetAmount, type AssetAmount } from "@features/platform-agent-intent";
 import {
   allowanceResetCall,
   APPROVAL_CONFIRMATION_TIMEOUT_MS,
@@ -21,6 +21,8 @@ import {
   type SentSwapApproval,
   type SwapApprovalCall,
   type SwapApprovalKind,
+  type SwapPreparationPorts,
+  type SwapQuote,
 } from "@features/platform-agent-intent/swap";
 import { createIntent, type Intent } from "@features/platform-device-intent";
 import { addPendingOperation } from "@ledgerhq/live-common/account/index";
@@ -45,7 +47,7 @@ import { broadcastLogger } from "~/datadog";
 import { swapApprovalSignIntentLWMDefinition } from "../../deviceIntents/swapApprovalSign/intentLWMDefinition";
 import { recordSentSwapApproval, useSentSwapApproval } from "../../hooks/sentSwapApprovals";
 import { useAgentIntentSwapPorts } from "../../hooks/useAgentIntentSwapPorts";
-import { useSoldToken } from "../../hooks/useSoldToken";
+import { useSoldToken, type SoldToken } from "../../hooks/useSoldToken";
 import type { LiveSwapQuote } from "./useAgentIntentLiveSwapQuote";
 
 type TokenIdentity = Readonly<{ contract: string; name?: string }>;
@@ -102,12 +104,46 @@ type PreparedApproval = Readonly<{ key: string; transaction: Transaction; units:
 
 type Phase = "idle" | "preparing" | "signing" | "sending" | "failed";
 
+type AllowanceIdentity = Pick<SwapQuote, "allowanceToken" | "allowanceSpender">;
+
+type RetainedQuote = Readonly<{
+  swapKey: string;
+  quote: SwapQuote;
+  allowance: AllowanceIdentity | undefined;
+}>;
+
+type OfferableQuotes = Readonly<{
+  approvable?: ApprovableQuote;
+  resettable?: ResettableQuote;
+}>;
+
+type StageInputs = Readonly<{
+  phase: Phase;
+  failure: Error | undefined;
+  sold: AssetAmount | undefined;
+  approvalStatus: SwapApprovalStatus | undefined;
+  resetStatus: SwapApprovalStatus | undefined;
+  approvalConfirmed: boolean;
+  offerable: OfferableQuotes;
+  tokenName: string | undefined;
+  onReviewSwap: () => void;
+  onApprove: (quote: ApprovableQuote) => void;
+  onReset: (quote: ResettableQuote) => void;
+}>;
+
 type Params = Readonly<{
   intentId: AgentIntentId;
   swap: AgentIntentSwapOperation | undefined;
   account: Account | undefined;
   liveQuote: LiveSwapQuote | undefined;
   onReviewSwap: () => void;
+  onSent: () => void;
+}>;
+
+type SigningParams = Readonly<{
+  intentId: AgentIntentId;
+  swap: AgentIntentSwapOperation | undefined;
+  account: Account | undefined;
   onSent: () => void;
 }>;
 
@@ -130,12 +166,167 @@ async function approvalTransaction(account: Account, call: SwapApprovalCall): Pr
   return bridge.prepareTransaction(account, transaction);
 }
 
+async function approvalCallOf(
+  request: ApprovalRequest,
+  swap: AgentIntentSwapOperation,
+  ports: SwapPreparationPorts,
+): Promise<Readonly<{ units: bigint; call: SwapApprovalCall }>> {
+  if (request.kind === "reset") return { units: 0n, call: allowanceResetCall(request.quote) };
+  const units = await swapAmountFromUnits(swap, ports, new AbortController().signal);
+  return { units, call: swapApprovalCall(request.quote, units) };
+}
+
 function statusOf(sent: SentSwapApproval | undefined, now: number): SwapApprovalStatus | undefined {
   if (!sent) return undefined;
   return {
     hash: unconfirmedApprovalHash(sent),
     awaitingConfirmation: awaitsApprovalConfirmation(sent, now),
   };
+}
+
+function answeredQuoteOf(liveQuote: LiveSwapQuote | undefined): SwapQuote | undefined {
+  return liveQuote?.status === "answered" ? liveQuote.quote : undefined;
+}
+
+function swapKeyOf(intentId: AgentIntentId, swap: AgentIntentSwapOperation): string {
+  const { sender, network, provider, fromAsset, toAsset, fromAmount } = swap;
+  return [intentId, sender, network, provider, fromAsset, toAsset, fromAmount].join(":");
+}
+
+function allowanceIdentityOf(quote: SwapQuote | undefined): AllowanceIdentity | undefined {
+  if (!quote) return undefined;
+  const { allowanceToken, allowanceSpender } = quote;
+  if (allowanceToken === undefined && allowanceSpender === undefined) return undefined;
+  return { allowanceToken, allowanceSpender };
+}
+
+function retainedFor(
+  retained: RetainedQuote | undefined,
+  swapKey: string | undefined,
+): RetainedQuote | undefined {
+  return swapKey !== undefined && retained?.swapKey === swapKey ? retained : undefined;
+}
+
+function useLastAnsweredQuote(
+  intentId: AgentIntentId,
+  swap: AgentIntentSwapOperation | undefined,
+  answered: SwapQuote | undefined,
+) {
+  const swapKey = swap && swapKeyOf(intentId, swap);
+  const [retained, setRetained] = useState<RetainedQuote>();
+
+  useEffect(() => {
+    if (!swapKey || !answered) return;
+    setRetained(current => ({
+      swapKey,
+      quote: answered,
+      allowance: allowanceIdentityOf(answered) ?? retainedFor(current, swapKey)?.allowance,
+    }));
+  }, [swapKey, answered]);
+
+  const earlier = retainedFor(retained, swapKey);
+  return {
+    quote: answered ?? earlier?.quote,
+    allowance: allowanceIdentityOf(answered) ?? earlier?.allowance,
+  };
+}
+
+function sentApprovalKeysOf(
+  swap: AgentIntentSwapOperation | undefined,
+  allowance: AllowanceIdentity | undefined,
+) {
+  if (!swap || !allowance) return { approval: undefined, reset: undefined };
+  return {
+    approval: sentSwapApprovalKey(swap.sender, allowance, "approval"),
+    reset: sentSwapApprovalKey(swap.sender, allowance, "reset"),
+  };
+}
+
+function offerableQuotesOf(
+  quote: SwapQuote | undefined,
+  network: string,
+  soldContract: string | undefined,
+): OfferableQuotes {
+  if (!quote) return {};
+  return {
+    approvable: canApproveQuote(quote, network, soldContract) ? quote : undefined,
+    resettable: canResetAllowance(quote, network, soldContract) ? quote : undefined,
+  };
+}
+
+function isApprovalOffered(
+  liveQuote: LiveSwapQuote | undefined,
+  { approvable, resettable }: OfferableQuotes,
+  resetStatus: SwapApprovalStatus | undefined,
+): boolean {
+  if (liveQuote?.status !== "answered") return false;
+  if (liveQuote.blockReason === "approval_required") {
+    return (approvable ?? resettable) !== undefined;
+  }
+  return liveQuote.blockReason === undefined && resetStatus?.awaitingConfirmation === true;
+}
+
+function unofferedApprovalOf(
+  quote: SwapQuote | undefined,
+  swap: AgentIntentSwapOperation | undefined,
+  soldToken: SoldToken,
+): UnofferedApproval | undefined {
+  if (!quote || !swap) return undefined;
+  const reason = unofferedApprovalReason(quote, swap.network, soldToken.lookup);
+  if (!reason) return undefined;
+  if (reason !== "sold_token_unavailable") return { reason };
+  return { reason, retry: { isRetrying: soldToken.isRetrying, onRetry: soldToken.retry } };
+}
+
+function tokenOf(contract: string, name: string | undefined): TokenIdentity {
+  return name ? { contract, name } : { contract };
+}
+
+function unconfirmedHashOf(status: SwapApprovalStatus | undefined) {
+  return status?.hash ? { unconfirmedHash: status.hash } : {};
+}
+
+function sentStageOf(inputs: StageInputs, ticker: string): SwapApprovalStage | undefined {
+  if (inputs.resetStatus?.awaitingConfirmation) return { step: "waiting", ticker, resetting: true };
+  if (inputs.approvalConfirmed) {
+    return { step: "confirmed", ticker, onReviewSwap: inputs.onReviewSwap };
+  }
+  if (inputs.approvalStatus?.awaitingConfirmation) {
+    return { step: "waiting", ticker, resetting: false };
+  }
+  return undefined;
+}
+
+function offerStageOf(inputs: StageInputs, sold: AssetAmount): SwapApprovalStage | undefined {
+  const { approvable, resettable } = inputs.offerable;
+  if (resettable) {
+    return {
+      step: "reset",
+      provider: swapProviderDisplayName(resettable.provider),
+      ticker: sold.ticker,
+      token: tokenOf(resettable.allowanceToken, inputs.tokenName),
+      ...unconfirmedHashOf(inputs.resetStatus),
+      onReset: () => inputs.onReset(resettable),
+    };
+  }
+  if (!approvable) return undefined;
+  return {
+    step: "offer",
+    provider: swapProviderDisplayName(approvable.provider),
+    amount: sold.amount,
+    ticker: sold.ticker,
+    token: tokenOf(approvable.allowanceToken, inputs.tokenName),
+    ...unconfirmedHashOf(inputs.approvalStatus),
+    onApprove: () => inputs.onApprove(approvable),
+  };
+}
+
+function approvalStageOf(inputs: StageInputs): SwapApprovalStage | undefined {
+  const { phase, failure, sold } = inputs;
+  if (phase === "preparing" || phase === "sending") return { step: "sending" };
+  if (phase === "failed" && failure) return { step: "failed", error: failure };
+  if (!sold) return undefined;
+  return sentStageOf(inputs, sold.ticker) ?? offerStageOf(inputs, sold);
 }
 
 function useNow(...sent: ReadonlyArray<SentSwapApproval | undefined>): number {
@@ -171,33 +362,14 @@ function useSentApprovalConfirmation(
   }, [isConfirmed, key, sent]);
 }
 
-export function useAgentIntentSwapApproval({
-  intentId,
-  swap,
-  account,
-  liveQuote,
-  onReviewSwap,
-  onSent,
-}: Params) {
+function useSwapApprovalSigning({ intentId, swap, account, onSent }: SigningParams) {
   const dispatch = useDispatch();
   const ports = useAgentIntentSwapPorts(account);
-  const soldToken = useSoldToken(swap?.fromAsset);
-  const quote = liveQuote?.status === "answered" ? liveQuote.quote : undefined;
-  const approvalKey =
-    swap && quote ? sentSwapApprovalKey(swap.sender, quote, "approval") : undefined;
-  const resetKey = swap && quote ? sentSwapApprovalKey(swap.sender, quote, "reset") : undefined;
-  const sentApproval = useSentSwapApproval(approvalKey);
-  const sentReset = useSentSwapApproval(resetKey);
-  const now = useNow(sentApproval, sentReset);
-  useSentApprovalConfirmation(approvalKey, sentApproval, liveQuote, swap?.fromAmount, "approval");
-  useSentApprovalConfirmation(resetKey, sentReset, liveQuote, swap?.fromAmount, "reset");
-
   const [phase, setPhase] = useState<Phase>("idle");
   const phaseRef = useRef<Phase>("idle");
   const [failure, setFailure] = useState<Error>();
   const [prepared, setPrepared] = useState<PreparedApproval>();
   const [signing, setSigning] = useState<SwapApprovalSigning>();
-  const [isSheetRequested, setIsSheetRequested] = useState(false);
   const signedOperationRef = useRef<SignedOperation | undefined>(undefined);
 
   const goTo = useCallback((next: Phase) => {
@@ -226,14 +398,7 @@ export function useAgentIntentSwapApproval({
       if (!swap || !account || !ports || phaseRef.current !== "idle") return;
       goTo("preparing");
       try {
-        const units =
-          request.kind === "reset"
-            ? 0n
-            : await swapAmountFromUnits(swap, ports, new AbortController().signal);
-        const call =
-          request.kind === "reset"
-            ? allowanceResetCall(request.quote)
-            : swapApprovalCall(request.quote, units);
+        const { units, call } = await approvalCallOf(request, swap, ports);
         const transaction = await approvalTransaction(account, call);
         const deviceInitializationInput = await buildDeviceInitializationInput({
           appRequest: { account },
@@ -294,90 +459,99 @@ export function useAgentIntentSwapApproval({
     goTo("idle");
   }, [goTo]);
 
-  const network = swap?.network ?? "";
-  const soldContract =
-    soldToken.lookup.status === "resolved" ? soldToken.lookup.contract : undefined;
-  const approvable =
-    quote && account && canApproveQuote(quote, network, soldContract) ? quote : undefined;
-  const resettable =
-    quote && account && canResetAllowance(quote, network, soldContract) ? quote : undefined;
-  const approvalStatus = statusOf(sentApproval, now);
-  const resetStatus = statusOf(sentReset, now);
-  const blockReason = liveQuote?.status === "answered" ? liveQuote.blockReason : undefined;
-  const approvalOffered =
-    liveQuote?.status === "answered" &&
-    ((blockReason === "approval_required" && (approvable ?? resettable) !== undefined) ||
-      (blockReason === undefined && resetStatus?.awaitingConfirmation === true));
-  const unofferedReason =
-    quote && swap ? unofferedApprovalReason(quote, network, soldToken.lookup) : undefined;
-  const unofferedApproval: UnofferedApproval | undefined = unofferedReason && {
-    reason: unofferedReason,
-    ...(unofferedReason === "sold_token_unavailable"
-      ? { retry: { isRetrying: soldToken.isRetrying, onRetry: soldToken.retry } }
-      : {}),
-  };
-  const isAwaitingConfirmation =
-    quote?.approvalRequired === true &&
-    (approvalStatus?.awaitingConfirmation === true || resetStatus?.awaitingConfirmation === true);
-  const approvalConfirmed = approvalStatus !== undefined && quote?.approvalRequired === false;
+  const isSigning = useCallback(() => phaseRef.current === "signing", []);
 
-  const sold = swap && decimalAssetAmount(swap.fromAsset, swap.fromAmount);
-  const ticker = sold?.ticker ?? "";
-  const tokenOf = (contract: string): TokenIdentity => ({
-    contract,
-    ...(soldToken.name ? { name: soldToken.name } : {}),
-  });
-
-  const reviewSwap = () => {
-    setIsSheetRequested(false);
-    onReviewSwap();
-  };
-
-  const stage = ((): SwapApprovalStage | undefined => {
-    if (phase === "preparing" || phase === "sending") return { step: "sending" };
-    if (phase === "failed" && failure) return { step: "failed", error: failure };
-    if (!sold) return undefined;
-    if (resetStatus?.awaitingConfirmation) return { step: "waiting", ticker, resetting: true };
-    if (approvalConfirmed) return { step: "confirmed", ticker, onReviewSwap: reviewSwap };
-    if (approvalStatus?.awaitingConfirmation) return { step: "waiting", ticker, resetting: false };
-    if (resettable) {
-      return {
-        step: "reset",
-        provider: swapProviderDisplayName(resettable.provider),
-        ticker,
-        token: tokenOf(resettable.allowanceToken),
-        ...(resetStatus?.hash ? { unconfirmedHash: resetStatus.hash } : {}),
-        onReset: () => void send({ kind: "reset", quote: resettable }),
-      };
-    }
-    if (!approvable) return undefined;
-    return {
-      step: "offer",
-      provider: swapProviderDisplayName(approvable.provider),
-      amount: sold.amount,
-      ticker,
-      token: tokenOf(approvable.allowanceToken),
-      ...(approvalStatus?.hash ? { unconfirmedHash: approvalStatus.hash } : {}),
-      onApprove: () => void send({ kind: "approval", quote: approvable }),
-    };
-  })();
-
-  const openSheet = useCallback(() => setIsSheetRequested(true), []);
-  const onClose = useCallback(() => {
-    setIsSheetRequested(false);
+  const dismissFailure = useCallback(() => {
     if (phaseRef.current !== "failed") return;
     setFailure(undefined);
     goTo("idle");
   }, [goTo]);
 
-  const sheet: SwapApprovalSheet = {
-    isOpen: isSheetRequested && stage !== undefined && phase !== "signing",
-    stage,
+  return {
+    phase,
+    failure,
     signing,
-    onClose,
+    send,
     onIntentJobComplete,
     onUserCancel,
+    isSigning,
+    dismissFailure,
+  };
+}
+
+export function useAgentIntentSwapApproval({
+  intentId,
+  swap,
+  account,
+  liveQuote,
+  onReviewSwap,
+  onSent,
+}: Params) {
+  const soldToken = useSoldToken(swap?.fromAsset);
+  const quote = answeredQuoteOf(liveQuote);
+  const lastQuote = useLastAnsweredQuote(intentId, swap, quote);
+  const keys = sentApprovalKeysOf(swap, lastQuote.allowance);
+  const sentApproval = useSentSwapApproval(keys.approval);
+  const sentReset = useSentSwapApproval(keys.reset);
+  const now = useNow(sentApproval, sentReset);
+  useSentApprovalConfirmation(keys.approval, sentApproval, liveQuote, swap?.fromAmount, "approval");
+  useSentApprovalConfirmation(keys.reset, sentReset, liveQuote, swap?.fromAmount, "reset");
+
+  const approvalSigning = useSwapApprovalSigning({ intentId, swap, account, onSent });
+  const { send, isSigning, dismissFailure } = approvalSigning;
+  const [isSheetRequested, setIsSheetRequested] = useState(false);
+
+  const soldContract =
+    soldToken.lookup.status === "resolved" ? soldToken.lookup.contract : undefined;
+  const offerable = offerableQuotesOf(
+    account ? quote : undefined,
+    swap?.network ?? "",
+    soldContract,
+  );
+  const approvalStatus = statusOf(sentApproval, now);
+  const resetStatus = statusOf(sentReset, now);
+  const isSentAwaitingConfirmation =
+    approvalStatus?.awaitingConfirmation === true || resetStatus?.awaitingConfirmation === true;
+  const stillNeedsApproval = lastQuote.quote?.approvalRequired === true;
+
+  const stage = approvalStageOf({
+    phase: approvalSigning.phase,
+    failure: approvalSigning.failure,
+    sold: swap && decimalAssetAmount(swap.fromAsset, swap.fromAmount),
+    approvalStatus,
+    resetStatus,
+    approvalConfirmed: approvalStatus !== undefined && lastQuote.quote?.approvalRequired === false,
+    offerable,
+    tokenName: soldToken.name,
+    onReviewSwap: () => {
+      setIsSheetRequested(false);
+      onReviewSwap();
+    },
+    onApprove: approvable => void send({ kind: "approval", quote: approvable }),
+    onReset: resettable => void send({ kind: "reset", quote: resettable }),
+  });
+
+  const openSheet = useCallback(() => setIsSheetRequested(true), []);
+  const onClose = useCallback(() => {
+    if (isSigning()) return;
+    setIsSheetRequested(false);
+    dismissFailure();
+  }, [dismissFailure, isSigning]);
+
+  const sheet: SwapApprovalSheet = {
+    isOpen: isSheetRequested && stage !== undefined && approvalSigning.phase !== "signing",
+    stage,
+    signing: approvalSigning.signing,
+    onClose,
+    onIntentJobComplete: approvalSigning.onIntentJobComplete,
+    onUserCancel: approvalSigning.onUserCancel,
   };
 
-  return { approvalOffered, unofferedApproval, isAwaitingConfirmation, sheet, openSheet };
+  return {
+    approvalOffered: isApprovalOffered(liveQuote, offerable, resetStatus),
+    unofferedApproval: unofferedApprovalOf(quote, swap, soldToken),
+    isAwaitingConfirmation: stillNeedsApproval && isSentAwaitingConfirmation,
+    sheet,
+    openSheet,
+  };
 }
