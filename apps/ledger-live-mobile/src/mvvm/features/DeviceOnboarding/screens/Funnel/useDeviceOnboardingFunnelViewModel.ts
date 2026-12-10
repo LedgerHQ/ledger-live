@@ -626,7 +626,7 @@ function useRestoreRecoverHandoff({
 export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelModel {
   const dmk = useDeviceManagementKit();
   const allKnownDevices = useSelector(knownDevicesSelector);
-  const { pairedDeviceId, wasReadOnlyAtEntry } = useRoute<FunnelRoute>().params;
+  const { pairedDeviceId, wasReadOnlyAtEntry, initialHeldState } = useRoute<FunnelRoute>().params;
   const knownDevices = useMemo(
     () => selectPairedKnownDevices(allKnownDevices, pairedDeviceId),
     [allKnownDevices, pairedDeviceId],
@@ -641,7 +641,7 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
   const onboarding = useDeviceOnboardingSession();
   const started = useRef(false);
   const dismissRestoreRef = useRef<(() => void) | null>(null);
-  const [heldState, setHeldState] = useState<HeldState | null>(null);
+  const [heldState, setHeldState] = useState<HeldState | null>(initialHeldState ?? null);
   const dismissRestore = useCallback(() => {
     const dismiss = dismissRestoreRef.current;
     if (!dismiss) return false;

@@ -19,7 +19,12 @@ import { useOfferSync } from "../../hooks/useOfferSync";
 import type { DeviceUnlockSheetProps } from "../../types";
 import { toDeviceUnlockSheetProps } from "../../utils/deviceLocked";
 import { selectPairedKnownDevices } from "../../utils/pairedDevice";
-import { deviceLockedState, shouldRevealFunnel } from "@features/flow-device-onboarding";
+import {
+  deviceLockedState,
+  type HeldState,
+  nextStartupLockHold,
+  shouldRevealFunnel,
+} from "@features/flow-device-onboarding";
 
 export type DeviceOnboardingConnectModel = Readonly<{
   closeLabel: string;
@@ -43,6 +48,7 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectMo
   const [pairedDevice, setPairedDevice] = useState<Device>();
   const [languageDone, setLanguageDone] = useState(false);
   const revealed = useRef(false);
+  const [startupHold, setStartupHold] = useState<HeldState | null>(null);
 
   const pairedKnownDevices = useMemo(
     () => selectPairedKnownDevices(knownDevices, pairedDevice?.deviceId),
@@ -60,6 +66,8 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectMo
   );
   useDeviceOnboardingHost(host);
   const { adopt, discard, state, error, context } = useDeviceOnboardingSession();
+  const nextHold = nextStartupLockHold(startupHold, state);
+  if (nextHold !== startupHold) setStartupHold(nextHold);
 
   // At `awaitingStart` the machine waits for the user, so the prompt does not race its exchanges.
   const offerLanguage =
@@ -76,11 +84,22 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectMo
     if (!shouldRevealFunnel(state, error)) return;
     if (offerLanguage && !languageDone) return;
     revealed.current = true;
+    const startupLock = state === "awaitingSession" && error === null ? startupHold : null;
     navigation.replace(ScreenName.DeviceOnboardingFunnel, {
       pairedDeviceId: pairedDevice.deviceId,
       wasReadOnlyAtEntry,
+      ...(startupLock ? { initialHeldState: startupLock } : {}),
     });
-  }, [error, languageDone, navigation, offerLanguage, pairedDevice, state, wasReadOnlyAtEntry]);
+  }, [
+    error,
+    languageDone,
+    navigation,
+    offerLanguage,
+    pairedDevice,
+    startupHold,
+    state,
+    wasReadOnlyAtEntry,
+  ]);
 
   const onConnected = useCallback(
     (result: DeviceConnectionResult) => {

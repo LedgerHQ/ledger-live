@@ -106,6 +106,23 @@ describe("useDeviceOnboarding", () => {
     expect(result.current.state).toBe("awaitingSession");
   });
 
+  // The pairing screen hands the funnel the same session, so its live device must survive the drop.
+  it("keeps the live device after a locked device is unplugged, so the next screen can reconnect it", async () => {
+    const device = createTestDevice();
+    const { result } = renderHook(() =>
+      useOnboardingWithTool({ dmk: device.dmk, knownDevices: [knownStax], offerSync: false }),
+    );
+
+    await connectStax(result, device);
+    act(() => device.lock());
+    await waitFor(() => expect(result.current.state).toBe("deviceLocked"));
+
+    act(() => device.unplug());
+    await waitFor(() => expect(result.current.state).toBe("awaitingSession"));
+    expect(result.current.device).toBeNull();
+    expect(result.current.liveDevice).not.toBeNull();
+  });
+
   // The device id can change between connections (for example a new Bluetooth address).
   // The next screen must get the id of the last connection.
   it("passes the last connection's device when the id changes on reconnect", async () => {

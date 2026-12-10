@@ -54,7 +54,11 @@ type RemovalEvent = {
   data: { action: { type: string } };
 };
 const listeners = new Map<string, (event: RemovalEvent) => void>();
-let mockRouteParams: { pairedDeviceId?: string; wasReadOnlyAtEntry: boolean } = {
+let mockRouteParams: {
+  pairedDeviceId?: string;
+  wasReadOnlyAtEntry: boolean;
+  initialHeldState?: { state: string; afterLock: boolean };
+} = {
   wasReadOnlyAtEntry: true,
 };
 
@@ -1447,10 +1451,10 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
 
       const timedOut = checksModel(result.current);
       expect(timedOut.powerOnSheet).toBeNull();
-      expect(timedOut.reconnectSheet?.connection.state).toBe("failed");
+      expect(timedOut.reconnectSheet?.connection?.state).toBe("failed");
 
       act(() => {
-        timedOut.reconnectSheet?.connection.retry();
+        timedOut.reconnectSheet?.connection?.retry();
       });
 
       expect(connect).toHaveBeenCalledTimes(2);
@@ -1469,6 +1473,73 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
       act(() => checksModel(result.current).powerOnSheet?.onQuit());
 
       expect(send).toHaveBeenCalledWith({ type: "QUIT" });
+    });
+
+    describe("dropped from the pairing screen", () => {
+      const startupLock = { state: "deviceLocked", afterLock: true };
+
+      it("should show the power on sheet and reconnect on the first frame when seeded with the lock", () => {
+        const connect = jest.fn();
+        const statuses: string[] = [];
+        mockRouteParams = { wasReadOnlyAtEntry: true, initialHeldState: startupLock };
+        useSession.mockReturnValue(session({ state: "awaitingSession", context: null, connect }));
+        const { result } = renderHook(() => {
+          const model = useDeviceOnboardingFunnelViewModel();
+          statuses.push(model.status);
+          return model;
+        });
+
+        expect(statuses).not.toContain("failed");
+        expect(checksModel(result.current).powerOnSheet).not.toBeNull();
+        expect(connect).toHaveBeenCalledTimes(1);
+        expect(connect).toHaveBeenCalledWith("device-id");
+      });
+
+      it("should still show failed when the funnel mounts at awaitingSession without the lock", () => {
+        useSession.mockReturnValue(session({ state: "awaitingSession", context: null }));
+
+        const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
+
+        expect(result.current.status).toBe("failed");
+      });
+
+      it("should still show failed when the seeded funnel has no live device", () => {
+        mockRouteParams = { wasReadOnlyAtEntry: true, initialHeldState: startupLock };
+        useSession.mockReturnValue(
+          session({ state: "awaitingSession", context: null, liveDevice: null }),
+        );
+
+        const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
+
+        expect(result.current.status).toBe("failed");
+      });
+
+      it("should still show failed when the device was set up unseeded", () => {
+        mockRouteParams = { wasReadOnlyAtEntry: true, initialHeldState: startupLock };
+        useSession.mockReturnValue(
+          session({
+            state: "awaitingSession",
+            context: { onboardedOnEntry: false } as DeviceOnboardingSession["context"],
+          }),
+        );
+
+        const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
+
+        expect(result.current.status).toBe("failed");
+      });
+
+      it("should read the lock only when the funnel mounts", () => {
+        const connect = jest.fn();
+        useSession.mockReturnValue(session({ state: "awaitingSession", context: null, connect }));
+        const { result, rerender } = renderHook(() => useDeviceOnboardingFunnelViewModel());
+        expect(result.current.status).toBe("failed");
+
+        mockRouteParams = { wasReadOnlyAtEntry: true, initialHeldState: startupLock };
+        rerender(undefined);
+
+        expect(result.current.status).toBe("failed");
+        expect(connect).not.toHaveBeenCalled();
+      });
     });
   });
 

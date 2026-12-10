@@ -162,4 +162,61 @@ describe("useDeviceOnboardingConnectViewModel", () => {
       expect(replace).toHaveBeenCalledTimes(1);
     });
   });
+
+  describe("startup lock carried to the funnel", () => {
+    const lockedHold = { state: "deviceLocked", afterLock: true };
+
+    function pairThrough(states: string[]) {
+      const { result, rerender } = renderHook(() => useDeviceOnboardingConnectViewModel());
+      act(() => {
+        result.current.onConnected(connection);
+      });
+      for (const state of states) {
+        useSession.mockReturnValue(session({ state }));
+        rerender(undefined);
+      }
+      return result;
+    }
+
+    it.each([
+      ["deviceLocked", "awaitingSession"],
+      ["readingState", "deviceLocked", "awaitingSession"],
+      ["deviceLocked", "readingState", "awaitingSession"],
+    ])("should pass the lock when the device drops through %s", (...states) => {
+      pairThrough(states);
+
+      expect(replace).toHaveBeenCalledTimes(1);
+      expect(replace).toHaveBeenCalledWith(ScreenName.DeviceOnboardingFunnel, {
+        pairedDeviceId: "device-id",
+        wasReadOnlyAtEntry: true,
+        initialHeldState: lockedHold,
+      });
+    });
+
+    it("should open the funnel once even when the pairing screen re-renders on the drop", () => {
+      pairThrough(["deviceLocked", "awaitingSession", "awaitingSession"]);
+
+      expect(replace).toHaveBeenCalledTimes(1);
+      expect(replace).toHaveBeenCalledWith(ScreenName.DeviceOnboardingFunnel, {
+        pairedDeviceId: "device-id",
+        wasReadOnlyAtEntry: true,
+        initialHeldState: lockedHold,
+      });
+    });
+
+    it.each([
+      [
+        "routing between the lock and the drop",
+        ["deviceLocked", "readingState", "routing", "awaitingSession"],
+      ],
+      ["a drop with no lock before", ["readingState", "awaitingSession"]],
+      ["a normal unlock to awaitingStart", ["deviceLocked", "awaitingStart"]],
+      ["a normal unlock to checks", ["deviceLocked", "checks.checksIdle"]],
+    ])("should not pass a lock after %s", (_, states) => {
+      pairThrough(states);
+
+      expect(replace).toHaveBeenCalledTimes(1);
+      expect(replace.mock.calls[0]?.[1]).not.toHaveProperty("initialHeldState");
+    });
+  });
 });
