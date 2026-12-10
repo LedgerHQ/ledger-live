@@ -82,7 +82,9 @@ export type ChainAPI = Readonly<{
 
   getInflationReward: (addresses: string[]) => ReturnType<Connection["getInflationReward"]>;
 
-  getVoteAccounts: () => ReturnType<Connection["getVoteAccounts"]>;
+  getVoteAccounts: () => Promise<{
+    current: Array<{ activatedStake: number; commission: number; votePubkey: string }>;
+  }>;
 
   getSignaturesForAddress: (
     address: string,
@@ -344,7 +346,18 @@ export function getChainAPI(
     getInflationReward: (addresses: string[]) =>
       connection.getInflationReward(addresses.map(addr => new PublicKey(addr))).catch(remapErrors),
 
-    getVoteAccounts: () => connection.getVoteAccounts().catch(remapErrors),
+    getVoteAccounts: () =>
+      rpc
+        .getVoteAccounts({ commitment: DEFAULT_COMMITMENT })
+        .send()
+        .then(({ current }) => ({
+          current: current.map(({ activatedStake, commission, votePubkey }) => ({
+            activatedStake: Number(activatedStake),
+            commission,
+            votePubkey,
+          })),
+        }))
+        .catch(remapErrors),
 
     getSignaturesForAddress: (address: string, opts?: SignaturesForAddressOptions) => {
       const callback = () => {
