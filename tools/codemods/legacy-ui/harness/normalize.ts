@@ -53,10 +53,11 @@ export function normalizeStyle(style: FlatStyle | null | undefined): FlatStyle {
   for (const group of EDGE_GROUPS) expandEdges(normalized, group);
   expandCorners(normalized);
   expandFlex(normalized);
+  const keepsZeroShrink = typeof normalized.flex === "number" && normalized.flex < 0;
   for (const [key, value] of Object.entries(normalized)) {
-    if (value === undefined || value === null || REACT_NATIVE_DEFAULTS[key] === value) {
-      delete normalized[key];
-    }
+    const isDefault =
+      REACT_NATIVE_DEFAULTS[key] === value && !(keepsZeroShrink && key === "flexShrink");
+    if (value === undefined || value === null || isDefault) delete normalized[key];
   }
   return normalized;
 }
