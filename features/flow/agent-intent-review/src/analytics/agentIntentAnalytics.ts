@@ -17,6 +17,7 @@ export const AGENT_INTENT_PAGE = {
 
 type IntentKind = "send" | "swap";
 type IntentErrorSource = "craft" | "device refused" | "device" | "broadcast";
+export type DeviceErrorSource = Extract<IntentErrorSource, "device refused" | "device">;
 
 export type AgentIntentReviewTracking = Readonly<{
   page: typeof AGENT_INTENT_PAGE.reviewSend | typeof AGENT_INTENT_PAGE.reviewSwap;
@@ -51,6 +52,10 @@ export function trackSignResult(intent: IntentKind, result: AgentIntentSignInten
     return;
   }
   trackIntentFailed(intent, errorSourceOf(result));
+}
+
+export function trackSignDeviceFailed(intent: IntentKind, errorSource: DeviceErrorSource) {
+  trackIntentFailed(intent, errorSource);
 }
 
 export function trackSignCancelled(intent: IntentKind) {

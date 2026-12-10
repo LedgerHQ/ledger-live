@@ -1,6 +1,7 @@
 import { useGetAgentIntentQuery, useRejectAgentIntentMutation } from "@domain/api-agent-intent";
 import type { AgentIntentRecord } from "@domain/entity-agent-intent";
 import type { AgentIntentSignIntentResult } from "@features/platform-intent-agent-intent-sign";
+import { DeviceFlowFailureType, type DeviceFlowFailure } from "@ledgerhq/live-dmk-shared";
 import { track, trackPage } from "@shared/analytics";
 import { UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
 import type { Account } from "@ledgerhq/types-live";
@@ -121,7 +122,7 @@ describe("useAgentIntentRequestScreenViewModel", () => {
 
     expect(result.current.signDrawer?.isOpen).toBe(true);
 
-    act(() => result.current.onSignCancel());
+    act(() => result.current.onSignCancel(null));
     act(() => result.current.onSignDismissed());
 
     expect(result.current.signDrawer).toBeNull();
@@ -150,7 +151,7 @@ describe("useAgentIntentRequestScreenViewModel", () => {
 
     expect(result.current.signDrawer?.isOpen).toBe(true);
 
-    act(() => result.current.onSignCancel());
+    act(() => result.current.onSignCancel(null));
     act(() => result.current.onSignDismissed());
 
     expect(result.current.signDrawer).toBeNull();
@@ -218,7 +219,7 @@ describe("useAgentIntentRequestScreenViewModel", () => {
     act(() => result.current.request.onReview());
 
     act(() => result.current.onSignFinish(SUBMITTED));
-    act(() => result.current.onSignCancel());
+    act(() => result.current.onSignCancel(null));
 
     expect(track).toHaveBeenCalledWith(
       "intent_signed",
@@ -239,20 +240,51 @@ describe("useAgentIntentRequestScreenViewModel", () => {
     act(() => result.current.request.onReview());
     jest.mocked(track).mockClear();
 
-    act(() => result.current.onSignCancel());
-    act(() => result.current.onSignCancel());
+    act(() => result.current.onSignCancel(null));
+    act(() => result.current.onSignCancel(null));
 
     expect(jest.mocked(track).mock.calls).toEqual([
       ["button_clicked", expect.objectContaining({ button: "cancel" })],
     ]);
   });
 
+  it.each<Readonly<{ closedFailure: DeviceFlowFailure; errorSource: string }>>([
+    {
+      closedFailure: {
+        failureType: DeviceFlowFailureType.UserRefusedOnDevice,
+        countsAsFailure: false,
+      },
+      errorSource: "device refused",
+    },
+    {
+      closedFailure: {
+        failureType: DeviceFlowFailureType.DeviceDisconnected,
+        countsAsFailure: true,
+      },
+      errorSource: "device",
+    },
+  ])(
+    "should track closing the $closedFailure.failureType screen while signing as a failure, not a cancel",
+    ({ closedFailure, errorSource }) => {
+      const { result } = renderViewModel(sendEth);
+      act(() => result.current.request.onReview());
+      jest.mocked(track).mockClear();
+
+      act(() => result.current.onSignCancel(closedFailure));
+
+      expect(jest.mocked(track).mock.calls).toEqual([
+        ["intent_failed", expect.objectContaining({ intent: "send", errorSource })],
+      ]);
+      expect(result.current.signDrawer?.isOpen).toBe(false);
+    },
+  );
+
   it("should not track a cancel when the drawer closes after a refusal", () => {
     const { result } = renderViewModel(sendEth);
     act(() => result.current.request.onReview());
 
     act(() => result.current.onSignFinish({ type: "refused", error: new UserRefusedOnDevice() }));
-    act(() => result.current.onSignCancel());
+    act(() => result.current.onSignCancel(null));
 
     expect(track).not.toHaveBeenCalledWith(
       "button_clicked",
@@ -264,11 +296,11 @@ describe("useAgentIntentRequestScreenViewModel", () => {
     const { result } = renderViewModel(sendEth);
     act(() => result.current.request.onReview());
     act(() => result.current.onSignFinish({ type: "refused", error: new UserRefusedOnDevice() }));
-    act(() => result.current.onSignCancel());
+    act(() => result.current.onSignCancel(null));
     act(() => result.current.onSignDismissed());
 
     act(() => result.current.request.onReview());
-    act(() => result.current.onSignCancel());
+    act(() => result.current.onSignCancel(null));
 
     expect(track).toHaveBeenCalledWith(
       "button_clicked",

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { StyleSheet, View } from "react-native";
+import type { DeviceFlowFailure } from "@ledgerhq/live-dmk-shared";
 import type { AgentIntentId } from "@domain/entity-agent-intent";
 import {
   AGENT_INTENT_SIGN_DEVICE_CONNECTION_PARAMS,
@@ -21,7 +22,7 @@ type Props = Readonly<{
   onOpened: () => void;
   onFinish: (result: AgentIntentSignIntentResult) => void;
   onInitializationFailed: () => void;
-  onCancel: () => void;
+  onCancel: (closedFailure: DeviceFlowFailure | null) => void;
   onDismissed: () => void;
 }>;
 

@@ -14,6 +14,7 @@ import {
   trackIntentRejected,
   trackReviewClicked,
   trackSignCancelled,
+  trackSignDeviceFailed,
   trackSignResult,
 } from "./agentIntentAnalytics";
 
@@ -75,6 +76,19 @@ describe("review events", () => {
       page: APPROVAL,
     });
   });
+});
+
+describe("trackSignDeviceFailed", () => {
+  it.each(["device refused", "device"] as const)(
+    "should track a device step that failed with %s as its source",
+    errorSource => {
+      trackSignDeviceFailed("send", errorSource);
+
+      expect(jest.mocked(track).mock.calls).toEqual([
+        ["intent_failed", { intent: "send", errorSource, page: APPROVAL }],
+      ]);
+    },
+  );
 });
 
 describe("trackSignResult", () => {

@@ -3,14 +3,17 @@ import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useGetAgentIntentQuery, useRejectAgentIntentMutation } from "@domain/api-agent-intent";
 import { isPendingAgentIntentStatus } from "@domain/entity-agent-intent";
+import { DeviceFlowFailureType, type DeviceFlowFailure } from "@ledgerhq/live-dmk-shared";
 import {
   AGENT_INTENT_PAGE,
   getReviewTracking,
   trackIntentRejected,
   trackReviewClicked,
   trackSignCancelled,
+  trackSignDeviceFailed,
   trackSignResult,
   type AgentIntentReviewTracking,
+  type DeviceErrorSource,
   type IntentRequestProps,
 } from "@features/flow-agent-intent-review";
 import type { AgentIntentSignIntentResult } from "@features/platform-intent-agent-intent-sign";
@@ -27,6 +30,12 @@ type Props = NativeStackScreenProps<AgentIntentNavigatorParamList, ScreenName.Ag
 
 type SignDrawer = Readonly<{ target: AgentIntentSigningTarget; isOpen: boolean }>;
 
+function deviceErrorSourceOf(failure: DeviceFlowFailure): DeviceErrorSource {
+  return failure.failureType === DeviceFlowFailureType.UserRefusedOnDevice
+    ? "device refused"
+    : "device";
+}
+
 export type AgentIntentRequestScreenViewModel = Readonly<{
   request: IntentRequestProps;
   tracking: AgentIntentReviewTracking | undefined;
@@ -34,7 +43,7 @@ export type AgentIntentRequestScreenViewModel = Readonly<{
   onSignOpened: () => void;
   onSignFinish: (result: AgentIntentSignIntentResult) => void;
   onSignInitializationFailed: () => void;
-  onSignCancel: () => void;
+  onSignCancel: (closedFailure: DeviceFlowFailure | null) => void;
   onSignDismissed: () => void;
 }>;
 
@@ -87,11 +96,18 @@ export function useAgentIntentRequestScreenViewModel(): AgentIntentRequestScreen
     [],
   );
 
-  const onSignCancel = useCallback(() => {
-    if (tracking && isSigningRef.current) trackSignCancelled(tracking.properties.intent);
-    isSigningRef.current = false;
-    closeSignDrawer();
-  }, [tracking, closeSignDrawer]);
+  const onSignCancel = useCallback(
+    (closedFailure: DeviceFlowFailure | null) => {
+      const intent = tracking?.properties.intent;
+      if (intent && isSigningRef.current) {
+        if (closedFailure) trackSignDeviceFailed(intent, deviceErrorSourceOf(closedFailure));
+        else trackSignCancelled(intent);
+      }
+      isSigningRef.current = false;
+      closeSignDrawer();
+    },
+    [tracking, closeSignDrawer],
+  );
 
   const onSignFinish = useCallback(
     (result: AgentIntentSignIntentResult) => {
