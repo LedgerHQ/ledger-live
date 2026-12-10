@@ -46,6 +46,17 @@ export async function releaseTransport(transport: DeviceManagementKitTransport):
   await transport.dmk.disconnect({ sessionId: transport.sessionId });
 }
 
+/**
+ * Releases a connection rejected before it was opened. Only a session this host created is
+ * disconnected: a session another owner reused stays connected and published.
+ */
+export async function releaseUnopenedConnection(
+  connection: DeviceOnboardingConnection<Device>,
+): Promise<void> {
+  if (!hostCreatedSessionIds.delete(connection.sessionId)) return;
+  await connection.dmk.disconnect({ sessionId: connection.sessionId }).catch(() => undefined);
+}
+
 export function createDeviceOnboardingPorts(
   connection: DeviceOnboardingConnection<Device>,
 ): DeviceOnboardingPorts {

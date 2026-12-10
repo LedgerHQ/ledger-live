@@ -15,7 +15,7 @@ import {
   type DeviceOnboardingRunHost,
 } from "LLD/hooks/useDeviceOnboardingRunHost";
 import { createDeviceOnboardingConnector } from "../../utils/deviceConnector";
-import { createDeviceOnboardingPorts } from "../../utils/ports";
+import { createDeviceOnboardingPorts, releaseUnopenedConnection } from "../../utils/ports";
 
 const defaultDeviceOnboardingParams = flagRegistry.deviceOnboarding.parse(undefined).params;
 
@@ -56,6 +56,7 @@ export function useDeviceOnboardingQaToolAdapter(): DeviceOnboardingQaToolPort<
       dmk,
       connector,
       createPorts: createDeviceOnboardingPorts,
+      releaseRejectedConnection: releaseUnopenedConnection,
       initialMachineInputs,
       isReadOnly,
       useRunHost: useDeviceOnboardingRunHost,

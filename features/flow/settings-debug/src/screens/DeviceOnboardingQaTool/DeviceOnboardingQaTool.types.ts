@@ -42,6 +42,7 @@ export type DeviceOnboardingQaToolPort<
   dmk: UseDeviceOnboardingRunInput<TDevice>["dmk"];
   connector: UseDeviceOnboardingRunInput<TDevice>["connector"];
   createPorts: UseDeviceOnboardingRunInput<TDevice>["createPorts"];
+  releaseRejectedConnection: UseDeviceOnboardingRunInput<TDevice>["releaseRejectedConnection"];
   initialMachineInputs: MachineInputs;
   isReadOnly: boolean;
   /**

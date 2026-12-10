@@ -4,6 +4,7 @@ import type { DeviceInfo, FirmwareUpdateContext } from "@ledgerhq/types-live";
 import type { DeviceOnboardingConnector } from "@features/platform-device-onboarding";
 import { Subject } from "rxjs";
 import { act, renderHook } from "tests/testSetup";
+import { createDeviceOnboardingPorts, releaseUnopenedConnection } from "../utils/ports";
 import { useFirmwareUpdateHandoverAdapter } from "./useFirmwareUpdateHandoverAdapter";
 
 const firmwareLookup: {
@@ -28,6 +29,15 @@ jest.mock("@ledgerhq/live-common/deviceSDK/hooks/useGetLatestAvailableFirmware",
 const mockUseUpdateFlow = jest.fn();
 jest.mock("./useFirmwareUpdateWithAppsRestore", () => ({
   useFirmwareUpdateWithAppsRestore: (input: unknown) => mockUseUpdateFlow(input),
+}));
+
+jest.mock("../utils/ports", () => ({
+  createDeviceOnboardingPorts: jest.fn((connection: { sessionId: string }) => ({
+    openSession: jest.fn(async () => ({ sessionId: connection.sessionId, deviceModelId: 1 })),
+    currentSessionId: () => connection.sessionId,
+    closeSession: jest.fn(async () => undefined),
+  })),
+  releaseUnopenedConnection: jest.fn(async () => undefined),
 }));
 
 const delegated = "checks.firmwareUpdateDelegated";
@@ -122,6 +132,19 @@ function renderAdapter(
   };
 }
 
+/** The ports the adapter created for the connection with this session id, in creation order. */
+function portsCreatedFor(sessionId: string) {
+  const mockCreate = createDeviceOnboardingPorts as unknown as jest.Mock;
+  const index = mockCreate.mock.calls.findIndex(
+    ([connection]) => connection.sessionId === sessionId,
+  );
+  if (index === -1) return undefined;
+  return mockCreate.mock.results[index].value as {
+    openSession: jest.Mock;
+    closeSession: jest.Mock;
+  };
+}
+
 describe("useFirmwareUpdateHandoverAdapter", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -208,7 +231,7 @@ describe("useFirmwareUpdateHandoverAdapter", () => {
   });
 
   describe("reconnections of the apps restore", () => {
-    it("connects the expected device through the connector and hands the restored device to the flow", () => {
+    it("opens the session of the device that rebooted and hands it to the flow", async () => {
       const { connector, connections, lastUpdateFlowInput } = renderAdapter();
       const expected = nanoDevice();
       const restored = { ...nanoDevice(), deviceId: "restored-id" };
@@ -216,32 +239,40 @@ describe("useFirmwareUpdateHandoverAdapter", () => {
       act(() => lastUpdateFlowInput().connect(expected));
       expect(connector.connect).toHaveBeenCalledWith({ expectedDevice: expected });
 
-      act(() =>
+      await act(async () => {
         connections.next({
           type: "connected",
-          connection: { device: restored, sessionId: "session-2" },
-        }),
-      );
+          connection: { device: restored, sessionId: "session-2", dmk: {}, reportedName: null },
+        });
+      });
 
+      expect(portsCreatedFor("session-2")?.openSession).toHaveBeenCalledTimes(1);
       expect(lastUpdateFlowInput().device).toEqual(restored);
-      expect(connections.observed).toBe(true);
+      expect(releaseUnopenedConnection).not.toHaveBeenCalled();
     });
 
-    it("ignores a connected device that is not the one that rebooted", () => {
-      const { connections, lastUpdateFlowInput } = renderAdapter();
+    it("releases a connected device that is not the one that rebooted, and keeps the flow on the expected device", async () => {
+      const { connector, connections, lastUpdateFlowInput } = renderAdapter();
+      const stax = { ...nanoDevice(), modelId: DeviceModelId.stax, deviceName: "Stax" };
       act(() => lastUpdateFlowInput().connect(nanoDevice()));
 
-      act(() =>
+      await act(async () => {
         connections.next({
           type: "connected",
-          connection: {
-            device: { ...nanoDevice(), modelId: DeviceModelId.stax, deviceName: "Stax" },
-            sessionId: "session-2",
-          },
-        }),
-      );
+          connection: { device: stax, sessionId: "session-2", dmk: {}, reportedName: null },
+        });
+      });
 
       expect(lastUpdateFlowInput().device).toEqual(nanoDevice());
+      expect(portsCreatedFor("session-2")).toBeUndefined();
+      expect(releaseUnopenedConnection).toHaveBeenCalledWith(
+        expect.objectContaining({ sessionId: "session-2" }),
+      );
+      expect(connections.observed).toBe(false);
+
+      // The rejected attempt does not block the next one, which can then connect the expected device.
+      act(() => lastUpdateFlowInput().connect(nanoDevice()));
+      expect(connector.connect).toHaveBeenCalledTimes(2);
     });
 
     it("drops a failed attempt, so the next one can connect", () => {
@@ -263,6 +294,42 @@ describe("useFirmwareUpdateHandoverAdapter", () => {
       act(() => lastUpdateFlowInput().connect(nanoDevice()));
 
       expect(connector.connect).toHaveBeenCalledTimes(1);
+    });
+
+    it("closes the restored session when the flow stops", async () => {
+      const { connections, lastUpdateFlowInput, rerenderWith } = renderAdapter();
+      act(() => lastUpdateFlowInput().connect(nanoDevice()));
+      await act(async () => {
+        connections.next({
+          type: "connected",
+          connection: { device: nanoDevice(), sessionId: "session-2", dmk: {}, reportedName: null },
+        });
+      });
+      const ports = portsCreatedFor("session-2");
+
+      rerenderWith({ machineState: "checks.checksIdle" });
+
+      expect(ports?.closeSession).toHaveBeenCalledTimes(1);
+    });
+
+    it("closes a session that finishes opening after the flow stopped", async () => {
+      const { connections, lastUpdateFlowInput, unmount } = renderAdapter();
+      act(() => lastUpdateFlowInput().connect(nanoDevice()));
+
+      await act(async () => {
+        connections.next({
+          type: "connected",
+          connection: {
+            device: nanoDevice(),
+            sessionId: "session-late",
+            dmk: {},
+            reportedName: null,
+          },
+        });
+        unmount();
+      });
+
+      expect(portsCreatedFor("session-late")?.closeSession).toHaveBeenCalledTimes(1);
     });
 
     it("unsubscribes the reconnections when the host unmounts", () => {

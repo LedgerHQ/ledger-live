@@ -30,7 +30,15 @@ export function useDeviceOnboardingQaToolViewModel<
   onBack,
   testID,
 }: DeviceOnboardingQaToolProps<TDevice, THostState>): DeviceOnboardingQaToolViewProps {
-  const { dmk, connector, createPorts, initialMachineInputs, isReadOnly, useRunHost } = port;
+  const {
+    dmk,
+    connector,
+    createPorts,
+    releaseRejectedConnection,
+    initialMachineInputs,
+    isReadOnly,
+    useRunHost,
+  } = port;
   const labels = useDeviceOnboardingQaToolLabels();
   const [machineInputs, setMachineInputs] = useState<MachineInputs>(initialMachineInputs);
   const [applyExits, setApplyExits] = useState(false);
@@ -47,6 +55,7 @@ export function useDeviceOnboardingQaToolViewModel<
     dmk,
     connector,
     createPorts,
+    releaseRejectedConnection,
     leaveOnboarding,
     flags: machineInputs,
   });

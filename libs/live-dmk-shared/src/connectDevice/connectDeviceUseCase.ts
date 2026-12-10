@@ -1,4 +1,4 @@
-import type { DeviceManagementKit } from "@ledgerhq/device-management-kit";
+import type { ConnectedDevice, DeviceManagementKit } from "@ledgerhq/device-management-kit";
 import { log } from "@ledgerhq/logs";
 import type { DeviceModelId } from "@ledgerhq/types-devices";
 import { Observable, of } from "rxjs";
@@ -35,6 +35,12 @@ export type ConnectDeviceUseCaseInput<
   mapConnectionError: ConnectDeviceMapConnectionError<TConnectionError>;
   onConnected: (result: DeviceConnectionResult) => void;
   buildCompatDeviceId?: (device: DeviceConnectionResult["connectedDevice"]) => string;
+  /**
+   * Decides whether the single connected session can be taken as the connection without discovery.
+   * Defaults to reusing it. A session the host does not accept is left to discovery, so a device
+   * that is not the expected one never ends the connection.
+   */
+  canReuseConnectedSession?: (session: ConnectedDevice) => boolean;
 };
 
 export function connectDeviceUseCase<
@@ -47,7 +53,11 @@ export function connectDeviceUseCase<
     ConnectDeviceUIState<TDiscoveryError | UnknownDiscoveryError, TConnectionError>
   >(observer => {
     const connectedDevices = input.dmk.listConnectedDevices();
-    const sessionId = connectedDevices.length === 1 ? connectedDevices[0].sessionId : null;
+    const [onlyConnectedDevice] = connectedDevices;
+    const reusable =
+      connectedDevices.length === 1 &&
+      (input.canReuseConnectedSession?.(onlyConnectedDevice) ?? true);
+    const sessionId = reusable ? onlyConnectedDevice.sessionId : null;
     const knownDevices = filterKnownDevicesByAcceptedModels(
       input.knownDevices,
       input.acceptedDeviceModelIds,

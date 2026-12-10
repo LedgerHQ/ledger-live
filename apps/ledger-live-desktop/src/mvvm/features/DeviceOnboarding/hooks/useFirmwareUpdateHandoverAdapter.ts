@@ -3,14 +3,16 @@ import { Subscription } from "rxjs";
 import { useGetLatestAvailableFirmware } from "@ledgerhq/live-common/deviceSDK/hooks/useGetLatestAvailableFirmware";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import {
+  adoptRebootedSession,
   isFirmwareUpdateDelegated,
-  isRebootedDevice,
   useFirmwareUpdateHandover,
   type DeviceOnboardingConnector,
+  type DeviceOnboardingPorts,
   type FirmwareUpdateFlowHandlers,
   type HostOnboardingEvent,
   type LatestFirmware,
 } from "@features/platform-device-onboarding";
+import { createDeviceOnboardingPorts, releaseUnopenedConnection } from "../utils/ports";
 import {
   useFirmwareUpdateWithAppsRestore,
   type FirmwareUpdateWithAppsRestore,
@@ -69,6 +71,10 @@ export function useFirmwareUpdateHandoverAdapter({
   // Reconnections of the apps restore. Each is kept until the flow is reset: one may be connected.
   const reconnectSubsRef = useRef(new Set<Subscription>());
   const attemptPendingRef = useRef(false);
+  // The session the restore runs on. It is closed with the flow: see `stopReconnects`.
+  const restoredPortsRef = useRef<DeviceOnboardingPorts | null>(null);
+  // Bumped when the flow stops, so an adoption still opening a session closes it on settling.
+  const adoptGenerationRef = useRef(0);
 
   if (delegated !== trackedDelegated) {
     setTrackedDelegated(delegated);
@@ -93,10 +99,12 @@ export function useFirmwareUpdateHandoverAdapter({
       if (attemptPendingRef.current) return;
       attemptPendingRef.current = true;
       // Declared before subscribing, so an event emitted synchronously can still drop the attempt.
+      const generation = adoptGenerationRef.current;
+      let adopting = false;
       const attempt = new Subscription();
       reconnectSubsRef.current.add(attempt);
       const dropFailedAttempt = () => {
-        attemptPendingRef.current = false;
+        if (generation === adoptGenerationRef.current) attemptPendingRef.current = false;
         attempt.unsubscribe();
         reconnectSubsRef.current.delete(attempt);
       };
@@ -107,15 +115,35 @@ export function useFirmwareUpdateHandoverAdapter({
               dropFailedAttempt();
               return;
             }
-            // A connected attempt keeps its connection alive until the flow is reset.
-            attemptPendingRef.current = false;
-            const { device: reconnected } = event.connection;
-            // Only the device that rebooted is the one the update flow continues with.
-            if (isRebootedDevice(expectedDevice, reconnected)) setRestoredDevice(reconnected);
+            // The attempt stays pending until its session is adopted: no second adoption overlaps it.
+            adopting = true;
+            adoptRebootedSession({
+              connection: event.connection,
+              createPorts: createDeviceOnboardingPorts,
+              expectation: { expectedDevice, releasedSessionId: null },
+              releaseRejected: releaseUnopenedConnection,
+              isStale: () => generation !== adoptGenerationRef.current,
+            }).then(adopted => {
+              if (adopted.status === "stale") return;
+              if (adopted.status === "rejected") {
+                dropFailedAttempt();
+                return;
+              }
+              attemptPendingRef.current = false;
+              // A connection that replaces the restored session closes the previous one.
+              const previous = restoredPortsRef.current;
+              restoredPortsRef.current = adopted.ports;
+              if (previous && previous.currentSessionId() !== adopted.ports.currentSessionId()) {
+                void previous.closeSession().catch(() => undefined);
+              }
+              setRestoredDevice(adopted.device);
+            }, dropFailedAttempt);
           },
           error: dropFailedAttempt,
           complete: () => {
-            attemptPendingRef.current = false;
+            if (!adopting && generation === adoptGenerationRef.current) {
+              attemptPendingRef.current = false;
+            }
           },
         }),
       );
@@ -130,9 +158,13 @@ export function useFirmwareUpdateHandoverAdapter({
   const { reset: resetUpdateFlow, openFirmwareUpdate: openUpdate } = updateFlow;
 
   const stopReconnects = useCallback(() => {
+    adoptGenerationRef.current += 1;
     reconnectSubsRef.current.forEach(subscription => subscription.unsubscribe());
     reconnectSubsRef.current.clear();
     attemptPendingRef.current = false;
+    const ports = restoredPortsRef.current;
+    restoredPortsRef.current = null;
+    void ports?.closeSession().catch(() => undefined);
   }, []);
 
   const openFirmwareUpdate = useCallback(

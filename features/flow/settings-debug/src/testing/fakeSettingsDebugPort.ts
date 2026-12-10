@@ -78,6 +78,7 @@ export function createFakeDeviceOnboardingQaToolPort(
     dmk: null,
     connector: { connect: jest.fn() },
     createPorts: jest.fn(),
+    releaseRejectedConnection: jest.fn(),
     initialMachineInputs: {
       offerSync: false,
       connectSeededDevice: false,

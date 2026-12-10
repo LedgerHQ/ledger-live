@@ -9,7 +9,10 @@ import { getDeviceManagementKit } from "@ledgerhq/live-dmk-desktop";
 import { useDeviceOnboardingRunHost } from "LLD/hooks/useDeviceOnboardingRunHost";
 import { createDeviceOnboardingConnector } from "LLD/features/DeviceOnboarding/utils/deviceConnector";
 import { DeviceOnboardingUpdateDialogs } from "LLD/features/DeviceOnboarding/components/DeviceOnboardingUpdateDialogs";
-import { createDeviceOnboardingPorts } from "LLD/features/DeviceOnboarding/utils/ports";
+import {
+  createDeviceOnboardingPorts,
+  releaseUnopenedConnection,
+} from "LLD/features/DeviceOnboarding/utils/ports";
 import { isMockServerTransportEnabled } from "~/renderer/mockServerTransport";
 
 type DeviceOnboardingToolProps = Extract<
@@ -37,6 +40,7 @@ export function useDeviceOnboardingToolSession() {
     dmk,
     connector,
     createPorts: createDeviceOnboardingPorts,
+    releaseRejectedConnection: releaseUnopenedConnection,
     leaveOnboarding,
     flags,
     inspect,
@@ -57,7 +61,10 @@ export function useDeviceOnboardingTool(): DeviceOnboardingToolProps {
   const props = useDeviceOnboardingToolProps({ session, toolState });
   // The run waits on the allow manager and the apps restore, so the tool mounts them.
   const updateDialogs = (
-    <DeviceOnboardingUpdateDialogs sessionDevice={host.sessionDevice} updateFlow={host.updateFlow} />
+    <DeviceOnboardingUpdateDialogs
+      sessionDevice={host.sessionDevice}
+      updateFlow={host.updateFlow}
+    />
   );
   return { ...props, updateDialogs };
 }

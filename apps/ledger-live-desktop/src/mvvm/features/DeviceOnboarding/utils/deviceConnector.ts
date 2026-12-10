@@ -118,6 +118,10 @@ export function createDeviceOnboardingConnector({
         dmk: getDeviceManagementKit(),
         knownDevices: [toKnownDevice(expected, transport)],
         isMockServerEnabled,
+        // Only the expected model may be taken from a session already connected. Another device is
+        // left to discovery, which only offers the expected device.
+        canReuseConnectedSession: session =>
+          dmkToLedgerDeviceIdMap[session.modelId] === expected.modelId,
         onConnected: result => {
           if (!sessionsBefore.has(result.sessionId)) markHostCreatedSession(result.sessionId);
           remember(result.connectedDevice);
