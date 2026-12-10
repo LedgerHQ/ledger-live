@@ -3,6 +3,7 @@ import { Button, IconButton, useTheme } from "@ledgerhq/lumen-ui-react";
 import { Close } from "@ledgerhq/lumen-ui-react/symbols";
 import { TrackScreen } from "@shared/analytics-react";
 import { Lottie } from "@shared/lottie/web";
+import { TopGlow } from "../../components/TopGlow/TopGlow";
 import { syncOfferTestIds } from "../../testIds";
 import type { SyncOfferPhase, SyncOfferViewProps } from "./types";
 import { syncOfferAnimations } from "./syncOfferAnimations";
@@ -11,6 +12,7 @@ const illustrationSize = 96;
 
 type SyncOfferLayoutProps = Readonly<{
   phase: SyncOfferPhase;
+  showGlow: boolean;
   title: string;
   closeLabel: string;
   onQuit: () => void;
@@ -21,6 +23,7 @@ type SyncOfferLayoutProps = Readonly<{
 
 function SyncOfferLayout({
   phase,
+  showGlow,
   title,
   closeLabel,
   onQuit,
@@ -32,7 +35,11 @@ function SyncOfferLayout({
   const animation = syncOfferAnimations[colorScheme === "dark" ? "dark" : "light"][phase];
 
   return (
-    <div className="flex h-full flex-col bg-canvas" data-testid={syncOfferTestIds.screen}>
+    <div
+      className="relative isolate flex h-full flex-col bg-canvas"
+      data-testid={syncOfferTestIds.screen}
+    >
+      {showGlow ? <TopGlow testID={syncOfferTestIds.glow} /> : null}
       <div className="flex justify-end p-16">
         <IconButton
           appearance="transparent"
@@ -69,6 +76,7 @@ export function SyncOfferView(props: SyncOfferViewProps) {
       return (
         <SyncOfferLayout
           phase="synchronizing"
+          showGlow={props.showGlow}
           title={props.title}
           closeLabel={props.closeLabel}
           onQuit={props.onQuit}
@@ -78,6 +86,7 @@ export function SyncOfferView(props: SyncOfferViewProps) {
       return (
         <SyncOfferLayout
           phase="success"
+          showGlow={props.showGlow}
           title={props.title}
           closeLabel={props.closeLabel}
           onQuit={props.onQuit}
@@ -99,6 +108,7 @@ export function SyncOfferView(props: SyncOfferViewProps) {
       return (
         <SyncOfferLayout
           phase="offer"
+          showGlow={props.showGlow}
           title={props.title}
           closeLabel={props.closeLabel}
           onQuit={props.onQuit}

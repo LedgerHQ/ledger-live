@@ -31,7 +31,7 @@ const copy = {
   },
 };
 
-function renderOffer(phase: SyncOfferPhase = "offer") {
+function renderOffer(phase: SyncOfferPhase = "offer", showGlow = false) {
   const onActivate = jest.fn();
   const onSkip = jest.fn();
   const onQuit = jest.fn();
@@ -45,6 +45,7 @@ function renderOffer(phase: SyncOfferPhase = "offer") {
         onQuit={onQuit}
         onContinue={onContinue}
         phase={phase}
+        showGlow={showGlow}
         renderSkipLedgerSync={props => {
           skipSlot = props;
           return null;
@@ -56,6 +57,24 @@ function renderOffer(phase: SyncOfferPhase = "offer") {
 }
 
 describe("SyncOfferScreen (web)", () => {
+  it.each<SyncOfferPhase>(["offer", "synchronizing", "success"])(
+    "shows the top glow in the %s phase for an unseeded device",
+    phase => {
+      renderOffer(phase, true);
+
+      expect(screen.getByTestId(syncOfferTestIds.glow)).toBeInTheDocument();
+    },
+  );
+
+  it.each<SyncOfferPhase>(["offer", "synchronizing", "success"])(
+    "shows no glow in the %s phase for a seeded device",
+    phase => {
+      renderOffer(phase);
+
+      expect(screen.queryByTestId(syncOfferTestIds.glow)).toBeNull();
+    },
+  );
+
   it("offers the Figma wording without a learn more link", () => {
     renderOffer();
 
