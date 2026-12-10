@@ -181,6 +181,8 @@ export default class NewSendFlowPage {
   @Step("Open the fee payment options")
   async openFeePayment() {
     // The entry shows, disabled, while the eligibility check is out: a tap then opens nothing.
+    // Before the check starts neither the entry nor its spinner exists, so wait for the entry first.
+    await this.feePaymentEntry.waitVisible();
     await this.feePaymentPendingSpinner.waitNotVisible();
     await this.feePaymentEntry.tap();
     await this.feePaymentOptionsContent.waitFullyVisible();
