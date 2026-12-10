@@ -1,17 +1,20 @@
 import BigNumber from "bignumber.js";
 import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
 import type { Account } from "@ledgerhq/types-live";
-import { mockEvmSendOperation } from "@domain/entity-agent-intent/schema.mock";
+import {
+  mockEvmSendOperation,
+  mockSolanaSendOperation,
+} from "@domain/entity-agent-intent/schema.mock";
 import { renderHook, waitFor } from "@tests/test-renderer";
 import { useAgentIntentEstimatedFee } from "./useAgentIntentEstimatedFee";
 
 jest.mock("@ledgerhq/live-common/bridge/index", () => ({ getAccountBridge: jest.fn() }));
 
 const ACCOUNT = { id: "js:2:ethereum:0x71C7" } as Account;
-const OPERATION = mockEvmSendOperation({ amount: "1500000000000000000" });
+const OPERATION = mockEvmSendOperation({ amount: "1500000000000000000", feeStrategy: "fast" });
 
 const bridge = {
-  createTransaction: jest.fn(() => ({ family: "evm" })),
+  createTransaction: jest.fn(),
   updateTransaction: jest.fn((transaction: object, patch: object) => ({
     ...transaction,
     ...patch,
@@ -23,11 +26,12 @@ const bridge = {
 beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(getAccountBridge).mockResolvedValue(bridge as never);
+  bridge.createTransaction.mockReturnValue({ family: "evm" });
   bridge.getTransactionStatus.mockResolvedValue({ estimatedFees: new BigNumber("21000000000000") });
 });
 
 describe("useAgentIntentEstimatedFee", () => {
-  it("should estimate what the account's bridge charges to send the amount to the recipient", async () => {
+  it("should estimate the send to the recipient at the fee strategy the agent requested", async () => {
     const { result } = renderHook(() => useAgentIntentEstimatedFee(ACCOUNT, OPERATION));
 
     await waitFor(() => expect(result.current).toBe("21000000000000"));
@@ -35,6 +39,22 @@ describe("useAgentIntentEstimatedFee", () => {
       family: "evm",
       recipient: OPERATION.recipient,
       amount: new BigNumber("1500000000000000000"),
+      feesStrategy: "fast",
+    });
+  });
+
+  it("should estimate a Solana send with its memo, as the send flow attaches it", async () => {
+    bridge.createTransaction.mockReturnValue({ family: "solana" });
+    const operation = mockSolanaSendOperation({ memo: "invoice 42" });
+    const { result } = renderHook(() => useAgentIntentEstimatedFee(ACCOUNT, operation));
+
+    await waitFor(() => expect(result.current).toBe("21000000000000"));
+    expect(bridge.getTransactionStatus).toHaveBeenCalledWith(ACCOUNT, {
+      family: "solana",
+      recipient: operation.recipient,
+      amount: new BigNumber(operation.amount),
+      memoType: "TEXT",
+      memoValue: "invoice 42",
     });
   });
 
