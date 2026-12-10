@@ -3,7 +3,7 @@ import type {
   DeviceOnboardingContext,
   DeviceOnboardingExitReason,
 } from "@features/platform-device-onboarding";
-import { act, renderHook } from "tests/testSetup";
+import { act, renderHook, withFlagOverrides } from "tests/testSetup";
 import { OnboardingUseCase } from "~/renderer/components/Onboarding/OnboardingUseCase";
 import { isRouteAllowedBeforeOnboarding } from "LLD/utils/isRouteAllowedBeforeOnboarding";
 import { useFunnelExits } from "./useFunnelExits";
@@ -44,11 +44,13 @@ function render({
   applyExits = true,
   currentDevice = device,
   runDevice,
+  osUpdatesEnabled = false,
 }: {
   wasReadOnlyAtEntry?: boolean;
   applyExits?: boolean;
   currentDevice?: typeof device;
   runDevice?: typeof device;
+  osUpdatesEnabled?: boolean;
 } = {}) {
   const onExit = jest.fn();
   const onOfferLedgerSync = jest.fn();
@@ -56,6 +58,7 @@ function render({
     () => useFunnelExits({ runDevice, wasReadOnlyAtEntry, applyExits, onExit, onOfferLedgerSync }),
     {
       initialState: {
+        ...withFlagOverrides({ ldmkOsUpdates: { enabled: osUpdatesEnabled } }),
         devices: { currentDevice, devices: [currentDevice] },
         settings: {
           hasCompletedOnboarding: false,
@@ -169,6 +172,16 @@ describe("useFunnelExits", () => {
       expect(mockNavigate).toHaveBeenCalledWith(
         "/onboarding/firmware-recovery?firmwareUpdate=true",
       );
+    });
+
+    it("hands the update to the legacy sync onboarding, which hosts the OS update recovery, when ldmkOsUpdates is on", () => {
+      mockExitOutcome.mockReturnValue("aborted");
+      const { leave, store } = render({ osUpdatesEnabled: true });
+
+      leave("resumeFirmwareUpdate");
+
+      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/sync/stax");
+      expect(settings(store).hasCompletedOnboarding).toBe(false);
     });
 
     it("lands on a route the onboarding guard lets through and does not complete onboarding", () => {

@@ -225,10 +225,12 @@ How each host wires it:
   per run, `useOfferSync` reads the `deviceOnboarding` flag, `lldWalletSync` and the trustchain,
   and `useLedgerSyncActivation` runs the Ledger Sync add member intent on DIE without the Wallet Sync
   drawer.
-  `useFunnelExits` sends `resumeFirmwareUpdate` to `/onboarding/firmware-recovery`
-  (`screens/FirmwareRecovery`), a route the routing guard lets through before onboarding completes. It
-  reuses the Manager connection and renders the Manager `FirmwareUpdate` entry directly (the screen
-  looks up the firmware itself), and goes back to the funnel when the update ends or is cancelled. It never completes onboarding.
+  `useFunnelExits` sends `resumeFirmwareUpdate` by the `ldmkOsUpdates` flag. Off, it goes to
+  `/onboarding/firmware-recovery` (`screens/FirmwareRecovery`), a route the routing guard lets through
+  before onboarding completes. It reuses the Manager connection and renders the Manager `FirmwareUpdate`
+  entry directly (the screen looks up the firmware itself), and goes back to the funnel when the update
+  ends or is cancelled. On, it goes to the legacy sync onboarding, where `OsUpdateRecoveryHost` recovers
+  a device in bootloader or OSU mode with the OS update flow. Neither path completes onboarding.
 
 ## Validation
 

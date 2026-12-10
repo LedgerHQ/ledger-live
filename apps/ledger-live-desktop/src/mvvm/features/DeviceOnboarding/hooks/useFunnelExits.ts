@@ -3,6 +3,7 @@ import { UNSAFE_NavigationContext, useNavigate } from "react-router";
 import { isSyncOnboardingSupported } from "@ledgerhq/live-common/device/use-cases/isSyncOnboardingSupported";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { exitOutcome } from "@features/flow-device-onboarding/web";
+import { useFeature } from "@features/platform-feature-flags";
 import type {
   DeviceOnboardingContext,
   DeviceOnboardingExitReason,
@@ -49,6 +50,7 @@ export function useFunnelExits({
   const currentDevice = useSelector(getCurrentDevice);
   const lastSeenDevice = useSelector(lastSeenDeviceSelector);
   const redirectToPostOnboarding = useRedirectToPostOnboardingCallback();
+  const isOsUpdatesEnabled = useFeature("ldmkOsUpdates")?.enabled ?? false;
   const hasCompletedRef = useRef(false);
   const hasLandedRef = useRef(false);
   const [hasCompleted, setHasCompleted] = useState(false);
@@ -95,7 +97,9 @@ export function useFunnelExits({
           onOfferLedgerSync();
           return;
         case "resumeFirmwareUpdate":
-          navigate(FIRMWARE_RECOVERY_UPDATE_ROUTE);
+          navigate(
+            isOsUpdatesEnabled ? legacyOnboardingRoute(device) : FIRMWARE_RECOVERY_UPDATE_ROUTE,
+          );
           return;
         case "legacyFallback":
           if (outcome === "done") complete();
@@ -108,6 +112,6 @@ export function useFunnelExits({
           return;
       }
     },
-    [applyExits, complete, device, goBack, navigate, onExit, onOfferLedgerSync],
+    [applyExits, complete, device, goBack, isOsUpdatesEnabled, navigate, onExit, onOfferLedgerSync],
   );
 }
