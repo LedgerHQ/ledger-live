@@ -3668,6 +3668,9 @@ importers:
       '@domain/entity-currency-token':
         specifier: workspace:^
         version: link:../../domain/entity/currency-token
+      '@domain/entity-key-ring':
+        specifier: workspace:^
+        version: link:../../domain/entity/key-ring
       '@domain/entity-market-countervalues':
         specifier: workspace:^
         version: link:../../domain/entity/market-countervalues
@@ -5084,6 +5087,9 @@ importers:
       '@domain/entity-derivation-path':
         specifier: workspace:*
         version: link:../../domain/entity/derivation-path
+      '@domain/entity-key-ring':
+        specifier: workspace:*
+        version: link:../../domain/entity/key-ring
       '@domain/entity-network':
         specifier: workspace:*
         version: link:../../domain/entity/network
@@ -5144,6 +5150,9 @@ importers:
       '@features/platform-intent-wallet-sync':
         specifier: workspace:*
         version: link:../../features/platform/intent-wallet-sync
+      '@features/platform-key-ring':
+        specifier: workspace:*
+        version: link:../../features/platform/key-ring
       '@features/platform-predictions':
         specifier: workspace:*
         version: link:../../features/platform/predictions
@@ -6012,9 +6021,9 @@ importers:
 
   devtools/intent-wallet-sync:
     dependencies:
-      '@features/platform-intent-wallet-sync':
+      '@features/platform-key-ring':
         specifier: workspace:*
-        version: link:../../features/platform/intent-wallet-sync
+        version: link:../../features/platform/key-ring
     devDependencies:
       '@ledgerhq/lumen-design-core':
         specifier: 'catalog:'
