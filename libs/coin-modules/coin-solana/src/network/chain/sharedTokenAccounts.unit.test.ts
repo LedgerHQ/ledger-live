@@ -112,7 +112,7 @@ describe("sharedTokenAccounts", () => {
   it("gives each caller its own copy, so parsing one does not change the others", async () => {
     const pubkey = new PublicKey(OWNER);
     const response = {
-      context: { slot: 1 },
+      context: { slot: 1n },
       value: [
         {
           pubkey,

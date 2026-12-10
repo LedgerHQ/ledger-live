@@ -1,5 +1,6 @@
 import type { DeepPartial, DeepPartialReturn } from "@ledgerhq/coin-module-framework/test/utils";
-import { PublicKey, type StakeActivationData } from "@solana/web3.js";
+import { PublicKey } from "@solana/web3.js";
+import type { StakeActivationData } from "../../network/chain/stake-activation/rpc";
 import BigNumber from "bignumber.js";
 import type { ChainAPI } from "../../network";
 import { getStakeAccounts } from "../../network/chain/stake-activation/rpc";
@@ -32,13 +33,13 @@ const api = {
 
 function makeStakeAccount(overrides?: {
   state?: StakeActivationData["state"];
-  lamports?: number;
+  lamports?: bigint;
   active?: number;
   inactive?: number;
 }): DeepPartial<StakeAccount> {
   const {
     state = "active",
-    lamports = 5_000_000_000,
+    lamports = 5_000_000_000n,
     active = 4_997_717_120,
     inactive = 0,
   } = overrides ?? {};
@@ -130,7 +131,7 @@ describe("getStakes", () => {
       [
         ["withdraw", "undelegate"],
         "active with inactive lamports",
-        { state: "active", lamports: 5_000_000_000, active: 4_000_000_000 },
+        { state: "active", lamports: 5_000_000_000n, active: 4_000_000_000 },
       ],
       [
         ["undelegate"],
@@ -140,7 +141,7 @@ describe("getStakes", () => {
       [
         ["withdraw", "delegate"],
         "deactivating with inactive lamports",
-        { state: "deactivating", lamports: 5_000_000_000, active: 2_000_000_000 },
+        { state: "deactivating", lamports: 5_000_000_000n, active: 2_000_000_000 },
       ],
       [
         ["withdraw", "delegate"],
@@ -194,14 +195,14 @@ describe("computeUnstakeReserve", () => {
 
   it("should return 0 when there are no stake accounts", async () => {
     const result = await computeUnstakeReserve(api, TEST_CONFIG, TEST_ADDRESS, []);
-    expect(result).toBe(0);
+    expect(result).toBe(0n);
     expect(mockEstimateTxFee).not.toHaveBeenCalled();
   });
 
   it("should compute reserve for a single active stake", async () => {
     mockEstimateTxFee.mockImplementation(
       async (_api: ChainAPI, _config: unknown, _addr: string, kind: string) =>
-        kind === "stake.undelegate" ? 5000 : 6000,
+        kind === "stake.undelegate" ? 5000n : 6000n,
     );
 
     const stakeAccounts = [makeStakeAccount({ state: "active" })];
@@ -213,11 +214,11 @@ describe("computeUnstakeReserve", () => {
     );
 
     // 1 * withdrawFee + 1 * undelegateFee = 6000 + 5000
-    expect(result).toBe(11000);
+    expect(result).toBe(11000n);
   });
 
   it("should compute reserve for mixed activation states", async () => {
-    mockEstimateTxFee.mockResolvedValue(5000);
+    mockEstimateTxFee.mockResolvedValue(5000n);
 
     const stakeAccounts = [
       makeStakeAccount({ state: "active" }),
@@ -234,11 +235,11 @@ describe("computeUnstakeReserve", () => {
 
     // 4 * withdrawFee + 2 * undelegateFee (active + activating)
     // = 4 * 5000 + 2 * 5000 = 30000
-    expect(result).toBe(30000);
+    expect(result).toBe(30000n);
   });
 
   it("should compute reserve for only inactive/deactivating stakes", async () => {
-    mockEstimateTxFee.mockResolvedValue(5000);
+    mockEstimateTxFee.mockResolvedValue(5000n);
 
     const stakeAccounts = [
       makeStakeAccount({ state: "inactive" }),
@@ -252,7 +253,7 @@ describe("computeUnstakeReserve", () => {
     );
 
     // 2 * withdrawFee + 0 * undelegateFee = 10000
-    expect(result).toBe(10000);
+    expect(result).toBe(10000n);
   });
 });
 

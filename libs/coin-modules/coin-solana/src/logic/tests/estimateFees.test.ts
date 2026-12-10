@@ -1,10 +1,11 @@
+import { blockhash as toBlockhash } from "@solana/kit";
 import { estimateFees } from "../estimateFees";
 import { server, rpcHandler, createTestChainApi } from "./helpers/msw-rpc.mock";
 import { TEST_CONFIG } from "../../test/coinConfig";
 
 const TEST_ADDRESS = "HxCvgjSbF8HMt3fj8P3j49jmajNCMwKAqBu79HUDPtkM";
 const TEST_RECIPIENT = "AjmMiagw33Ad4WdPR3y2QWsDXaLxmsiSZEpMfpT1Q9uZ";
-const TEST_BLOCKHASH = "EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3";
+const TEST_BLOCKHASH = toBlockhash("EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3");
 
 const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 

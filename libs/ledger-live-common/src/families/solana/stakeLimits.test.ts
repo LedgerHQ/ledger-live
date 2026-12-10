@@ -115,8 +115,8 @@ describe("reading the stake amount inputs", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    mockChainApi.getMinimumBalanceForRentExemption.mockResolvedValue(1_666_240);
-    mockChainApi.getStakeMinimumDelegation.mockResolvedValue(1_000_000_000);
+    mockChainApi.getMinimumBalanceForRentExemption.mockResolvedValue(1_666_240n);
+    mockChainApi.getStakeMinimumDelegation.mockResolvedValue(1_000_000_000n);
     estimateMaxSpendable.mockResolvedValue(lamports(50_909_500));
   });
 

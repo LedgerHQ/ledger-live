@@ -29,7 +29,7 @@ export function logged(api: ChainAPI, file: string): ChainAPI {
               // getFeeForMessage arg message must be serialized since it's a class
               if (args.length === 1 && args[0] instanceof Message) {
                 args[0].recentBlockhash = LATEST_BLOCKHASH_MOCK;
-                (args as any) = [args[0].serialize().toString("base64")];
+                (args as any) = [Buffer.from(args[0].serialize()).toString("base64")];
               } else {
                 throw new Error("unexpected getFeeForMessage function signature");
               }

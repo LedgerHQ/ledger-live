@@ -1,3 +1,5 @@
+import { blockhash as toBlockhash } from "@solana/kit";
+import type { Blockhash } from "@solana/web3.js";
 import type {
   StakingTransactionIntent,
   TransactionIntent,
@@ -40,7 +42,7 @@ function stakeAccountFixture({
   activation = { state: "inactive", active: 0, activating: 0 },
 }: {
   address: string;
-  lamports: number;
+  lamports: bigint;
   rentExemptReserve: number;
   activation?: { state: string; active: number; activating: number };
 }): StakeAccount {
@@ -64,7 +66,7 @@ jest.mock("../../network/chain/web3", () => ({
   getStakeAccountAddressWithSeed: jest
     .fn()
     .mockResolvedValue("StakeAccAddr1111111111111111111111111111111"),
-  getStakeAccountMinimumBalanceForRentExemption: jest.fn().mockResolvedValue(2_282_880),
+  getStakeAccountMinimumBalanceForRentExemption: jest.fn().mockResolvedValue(2_282_880n),
   getMaybeMintAccount: jest.fn(),
   getMaybeTokenMint: jest.fn(),
   getMaybeTokenAccount: jest.fn(),
@@ -99,7 +101,7 @@ const mockedFindAssociatedTokenAccountPubkey = jest.mocked(findAssociatedTokenAc
 
 const TEST_ADDRESS = "HxCvgjSbF8HMt3fj8P3j49jmajNCMwKAqBu79HUDPtkM";
 const TEST_RECIPIENT = "AjmMiagw33Ad4WdPR3y2QWsDXaLxmsiSZEpMfpT1Q9uZ";
-const TEST_BLOCKHASH = "EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3";
+const TEST_BLOCKHASH = toBlockhash("EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3");
 
 // ---------------------------------------------------------------------------
 // craftTransaction
@@ -131,9 +133,9 @@ describe("craftTransaction — partner-built transaction", () => {
     jest.clearAllMocks();
     mockGetLatestBlockhash.mockResolvedValue({
       blockhash: TEST_BLOCKHASH,
-      lastValidBlockHeight: 280064048,
+      lastValidBlockHeight: 280064048n,
     });
-    mockGetFeeForMessage.mockResolvedValue(5000);
+    mockGetFeeForMessage.mockResolvedValue(5000n);
   });
 
   it("signs the partner's bytes rather than crafting from the intent", async () => {
@@ -181,7 +183,7 @@ describe("craftTransaction — partner-built transaction", () => {
 
   // The partner pays the fees (index 0) and TEST_ADDRESS signs second, as in a gasless swap;
   // TEST_RECIPIENT is in the transaction without signing it.
-  const partnerBlockhash = "BNrsuybC7PXC2KLaUB9XK9LLqcP3odbiUX13PmumJMas";
+  const partnerBlockhash = toBlockhash("BNrsuybC7PXC2KLaUB9XK9LLqcP3odbiUX13PmumJMas");
   const coSignedIntent = (sender: string) => {
     const coSigned = new VersionedTransaction(
       new TransactionMessage({
@@ -191,7 +193,7 @@ describe("craftTransaction — partner-built transaction", () => {
           SystemProgram.transfer({
             fromPubkey: new PublicKey(TEST_ADDRESS),
             toPubkey: new PublicKey(TEST_RECIPIENT),
-            lamports: 1,
+            lamports: 1n,
           }),
         ],
       }).compileToV0Message(),
@@ -254,9 +256,9 @@ describe("craftTransaction", () => {
   it("should craft a valid base64-encoded transaction with correct payer and blockhash", async () => {
     mockGetLatestBlockhash.mockResolvedValue({
       blockhash: TEST_BLOCKHASH,
-      lastValidBlockHeight: 280064048,
+      lastValidBlockHeight: 280064048n,
     });
-    mockGetFeeForMessage.mockResolvedValue(5000);
+    mockGetFeeForMessage.mockResolvedValue(5000n);
 
     const result = await craftTransaction(api, TEST_CONFIG, {
       intentType: "transaction",
@@ -280,7 +282,7 @@ describe("craftTransaction", () => {
   it("should use custom fees when provided and skip getFeeForMessage", async () => {
     mockGetLatestBlockhash.mockResolvedValue({
       blockhash: TEST_BLOCKHASH,
-      lastValidBlockHeight: 280064048,
+      lastValidBlockHeight: 280064048n,
     });
 
     const result = await craftTransaction(
@@ -356,7 +358,7 @@ describe("craftTransaction", () => {
   it("should fallback to default fee (5000) when getFeeForMessage returns null", async () => {
     mockGetLatestBlockhash.mockResolvedValue({
       blockhash: TEST_BLOCKHASH,
-      lastValidBlockHeight: 280064048,
+      lastValidBlockHeight: 280064048n,
     });
     mockGetFeeForMessage.mockResolvedValue(null);
 
@@ -375,9 +377,9 @@ describe("craftTransaction", () => {
   it("should pass memo through to transfer command", async () => {
     mockGetLatestBlockhash.mockResolvedValue({
       blockhash: TEST_BLOCKHASH,
-      lastValidBlockHeight: 280064048,
+      lastValidBlockHeight: 280064048n,
     });
-    mockGetFeeForMessage.mockResolvedValue(5000);
+    mockGetFeeForMessage.mockResolvedValue(5000n);
 
     await craftTransaction(api, TEST_CONFIG, {
       intentType: "transaction",
@@ -463,9 +465,9 @@ describe("craftTransaction", () => {
 
       mockGetLatestBlockhash.mockResolvedValue({
         blockhash: TEST_BLOCKHASH,
-        lastValidBlockHeight: 280064048,
+        lastValidBlockHeight: 280064048n,
       });
-      mockGetFeeForMessage.mockResolvedValue(5000);
+      mockGetFeeForMessage.mockResolvedValue(5000n);
 
       return mockApi;
     }
@@ -670,7 +672,7 @@ function setDeserialize(
   return jest.spyOn(VersionedTransaction, "deserialize").mockReturnValue(tx);
 }
 
-function createMockChainApi(blockhash: string, lastValidBlockHeight: number): ChainAPI {
+function createMockChainApi(blockhash: Blockhash, lastValidBlockHeight: bigint): ChainAPI {
   const mockBlockhash: BlockhashWithExpiryBlockHeight = {
     blockhash,
     lastValidBlockHeight,
@@ -685,10 +687,10 @@ function createMockChainApi(blockhash: string, lastValidBlockHeight: number): Ch
 
 describe("buildVersionedTransaction", () => {
   const ADDRESS = "Hj69wRzkrFuf1Nby4yzPEFHdsmQdMoVYjvDKZSLjZFEp";
-  const BLOCKHASH = "DJRuRgQP3BeBNH8WVdF9cppBDj7pQNiVr4ZDnqupRtTC";
-  const LAST_VALID_BLOCK_HEIGHT = 1;
+  const BLOCKHASH = toBlockhash("DJRuRgQP3BeBNH8WVdF9cppBDj7pQNiVr4ZDnqupRtTC");
+  const LAST_VALID_BLOCK_HEIGHT = 1n;
   const SIGNATURE = Buffer.from("any random value");
-  const OLD_BLOCKHASH = "8RgQBB8zzKkv4iuHMo5F9Ku3rRDGjXbQxd1FgiFzqQ97";
+  const OLD_BLOCKHASH = toBlockhash("8RgQBB8zzKkv4iuHMo5F9Ku3rRDGjXbQxd1FgiFzqQ97");
   const VALID_SIGNATURE = Buffer.from(
     "validSignatureData12345678901234567890123456789012345678901234567890123456789012345678901234567890",
   );
@@ -910,8 +912,8 @@ describe("buildVersionedTransaction", () => {
     expect(solanaTransaction.message.recentBlockhash).toBe(OLD_BLOCKHASH);
 
     const fresher: BlockhashWithExpiryBlockHeight = {
-      blockhash: "9nQbnEqWiU9q9vcYf81hS7zDkk1klF6jS1MJr5LSrRRST",
-      lastValidBlockHeight: 9_999_999,
+      blockhash: TEST_BLOCKHASH,
+      lastValidBlockHeight: 9_999_999n,
     };
 
     addSignatureCallback(SIGNATURE, fresher);
@@ -924,7 +926,7 @@ describe("buildVersionedTransaction", () => {
 
 describe("buildInstructions edge cases", () => {
   const ADDRESS = "Hj69wRzkrFuf1Nby4yzPEFHdsmQdMoVYjvDKZSLjZFEp";
-  const BLOCKHASH = "DJRuRgQP3BeBNH8WVdF9cppBDj7pQNiVr4ZDnqupRtTC";
+  const BLOCKHASH = toBlockhash("DJRuRgQP3BeBNH8WVdF9cppBDj7pQNiVr4ZDnqupRtTC");
 
   it("should throw when commandDescriptor is undefined", async () => {
     const tx = {
@@ -935,7 +937,7 @@ describe("buildInstructions edge cases", () => {
     } as unknown as Transaction;
 
     await expect(
-      buildVersionedTransaction(ADDRESS, tx, createMockChainApi(BLOCKHASH, 1), TEST_CONFIG),
+      buildVersionedTransaction(ADDRESS, tx, createMockChainApi(BLOCKHASH, 1n), TEST_CONFIG),
     ).rejects.toThrow("missing command descriptor");
   });
 
@@ -949,7 +951,7 @@ describe("buildInstructions edge cases", () => {
         uiState: {},
         commandDescriptor: {
           command: { kind: "transfer", sender: ADDRESS, recipient: ADDRESS, amount: 0 },
-          fee: 0,
+          fee: 0n,
           warnings: {},
           errors: { amount: new Error("Amount too low") },
         },
@@ -957,7 +959,7 @@ describe("buildInstructions edge cases", () => {
     } as unknown as Transaction;
 
     await expect(
-      buildVersionedTransaction(ADDRESS, tx, createMockChainApi(BLOCKHASH, 1), TEST_CONFIG),
+      buildVersionedTransaction(ADDRESS, tx, createMockChainApi(BLOCKHASH, 1n), TEST_CONFIG),
     ).rejects.toThrow("can not build invalid command");
   });
 
@@ -971,7 +973,7 @@ describe("buildInstructions edge cases", () => {
         uiState: {},
         commandDescriptor: {
           command: { kind: "raw" },
-          fee: 0,
+          fee: 0n,
           warnings: {},
           errors: {},
         },
@@ -979,7 +981,7 @@ describe("buildInstructions edge cases", () => {
     } as unknown as Transaction;
 
     await expect(
-      buildVersionedTransaction(ADDRESS, tx, createMockChainApi(BLOCKHASH, 1), TEST_CONFIG),
+      buildVersionedTransaction(ADDRESS, tx, createMockChainApi(BLOCKHASH, 1n), TEST_CONFIG),
     ).rejects.toThrow("Raw transactions should not be built with this function");
   });
 
@@ -1007,7 +1009,7 @@ describe("buildInstructions edge cases", () => {
     const [solTx] = await buildVersionedTransaction(
       ADDRESS,
       tx,
-      createMockChainApi(BLOCKHASH, 1),
+      createMockChainApi(BLOCKHASH, 1n),
       TEST_CONFIG,
     );
 
@@ -1035,7 +1037,7 @@ function stakeCreationIntent(amount: bigint, useAllAmount?: boolean): StakingTra
 describe("craftTransaction – staking", () => {
   const mockGetLatestBlockhash = jest.fn().mockResolvedValue({
     blockhash: TEST_BLOCKHASH,
-    lastValidBlockHeight: 280064048,
+    lastValidBlockHeight: 280064048n,
   }) as jest.MockedFunction<ChainAPI["getLatestBlockhash"]>;
   const mockGetFeeForMessage = jest.fn().mockResolvedValue(5000) as jest.MockedFunction<
     ChainAPI["getFeeForMessage"]
@@ -1225,7 +1227,7 @@ describe("craftTransaction – staking", () => {
       jest.mocked(getStakeAccounts).mockResolvedValueOnce([
         stakeAccountFixture({
           address: "StakeAccAddr1111111111111111111111111111111",
-          lamports: 2_282_880 + 1_000_000_000,
+          lamports: 2_282_880n + 1_000_000_000n,
           rentExemptReserve: 2_282_880,
           activation: { state: "active", active: 1_000_000_000, activating: 0 },
         }),
@@ -1266,7 +1268,7 @@ describe("craftTransaction – staking", () => {
       jest.mocked(getStakeAccounts).mockResolvedValueOnce([
         stakeAccountFixture({
           address: "StakeAccAddr1111111111111111111111111111111",
-          lamports: 24_552_851,
+          lamports: 24_552_851n,
           rentExemptReserve: 2_282_880,
         }),
       ]);
@@ -1291,7 +1293,7 @@ describe("craftTransaction – staking", () => {
       jest.mocked(getStakeAccounts).mockResolvedValueOnce([
         stakeAccountFixture({
           address: "StakeAccAddr1111111111111111111111111111111",
-          lamports: 24_552_851,
+          lamports: 24_552_851n,
           rentExemptReserve: 2_282_880,
           activation: { state: "active", active: 20_000_000, activating: 0 },
         }),
@@ -1322,7 +1324,7 @@ describe("craftTransaction – staking", () => {
 describe("craftTransaction – token edge cases", () => {
   const mockGetLatestBlockhash = jest.fn().mockResolvedValue({
     blockhash: TEST_BLOCKHASH,
-    lastValidBlockHeight: 280064048,
+    lastValidBlockHeight: 280064048n,
   }) as jest.MockedFunction<ChainAPI["getLatestBlockhash"]>;
   const mockGetFeeForMessage = jest.fn().mockResolvedValue(5000) as jest.MockedFunction<
     ChainAPI["getFeeForMessage"]

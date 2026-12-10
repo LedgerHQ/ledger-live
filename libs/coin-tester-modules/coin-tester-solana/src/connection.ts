@@ -19,7 +19,7 @@ function getConnection() {
   if (rpcUrl === undefined) throw new Error("the Solana RPC is not set: is the sandbox up?");
   return new Connection(rpcUrl, "confirmed");
 }
-export const STAKE_ACCOUNT = Keypair.generate();
+export let STAKE_ACCOUNT: Keypair | null = null;
 export let VOTE_ACCOUNT: VoteAccountInfo | null = null;
 
 export async function initVoteAccount() {
@@ -31,18 +31,22 @@ export async function initVoteAccount() {
 // and withdrawer. `payer` funds it and pays the fees.
 export async function initStakeAccount(payer: Keypair, address: string, amount: number) {
   const connection = getConnection();
+  const stakeAccount = await Keypair.generate();
+  STAKE_ACCOUNT = stakeAccount;
   const authority = new PublicKey(address);
   const transaction = StakeProgram.createAccount({
     fromPubkey: payer.publicKey,
-    stakePubkey: STAKE_ACCOUNT.publicKey,
+    stakePubkey: stakeAccount.publicKey,
     authorized: new Authorized(authority, authority),
-    lamports: amount,
+    lamports: BigInt(amount),
   });
   const latest = await connection.getLatestBlockhash();
   transaction.feePayer = payer.publicKey;
   transaction.recentBlockhash = latest.blockhash;
   transaction.lastValidBlockHeight = latest.lastValidBlockHeight;
-  transaction.sign(payer, STAKE_ACCOUNT);
-  const signature = await connection.sendRawTransaction(transaction.serialize());
+  await transaction.sign(payer, stakeAccount);
+  const signature = await connection.sendRawTransaction(
+    Buffer.from(await transaction.serialize({ verifySignatures: false })),
+  );
   await connection.confirmTransaction({ signature, ...latest });
 }

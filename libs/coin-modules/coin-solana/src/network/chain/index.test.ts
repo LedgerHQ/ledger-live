@@ -1,7 +1,8 @@
+import { blockhash as toBlockhash } from "@solana/kit";
 import { NetworkError } from "../../errors";
 import { Config, getChainAPI } from ".";
 import { clearSharedTokenAccounts } from "./sharedTokenAccounts";
-import { TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID } from "@solana/spl-token";
+import { TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID } from "../../helpers/token";
 import {
   ComputeBudgetInstruction,
   ComputeBudgetProgram,
@@ -110,11 +111,15 @@ describe("index", () => {
         afterAll(() => mockServer.close());
 
         it.each([
-          ["with", ["Program 11111111111111111111111111111111 failed: insufficient lamports"]],
-          ["without", undefined],
+          [
+            "with",
+            ["Program 11111111111111111111111111111111 failed: insufficient lamports"],
+            "insufficient lamports",
+          ],
+          ["without", undefined, "Transaction simulation failed"],
         ])(
           "keeps the rejection reason %s logs, without a lookup by empty signature",
-          async (_n, logs) => {
+          async (_n, logs, expectedMessage) => {
             const { Connection: RealConnection } = jest.requireActual("@solana/web3.js");
             jest
               .mocked(Connection)
@@ -143,7 +148,7 @@ describe("index", () => {
 
             expect(error).toBeInstanceOf(NetworkError);
             expect(error).toMatchObject({
-              message: expect.stringContaining("insufficient lamports"),
+              message: expect.stringContaining(expectedMessage),
               logs,
             });
             expect(methods).toEqual(["sendTransaction"]);
@@ -301,7 +306,10 @@ describe("index", () => {
         await api.getParsedTokenAccountsByOwner(OWNER);
 
         await api
-          .sendRawTransaction(Buffer.alloc(0), { blockhash: "b", lastValidBlockHeight: 1 })
+          .sendRawTransaction(Buffer.alloc(0), {
+            blockhash: toBlockhash("EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3"),
+            lastValidBlockHeight: 1n,
+          })
           .catch(() => undefined);
         await api.getParsedTokenAccountsByOwner(OWNER);
 

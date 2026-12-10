@@ -62,7 +62,7 @@ async function readAmountInputs(
     bridge.estimateMaxSpendable({ account, transaction }),
   ]);
   return {
-    rent: new BigNumber(rent),
+    rent: new BigNumber(rent.toString()),
     spendableBalance: account.spendableBalance,
     pendingDebits: getPendingNativeSpent(account.pendingOperations ?? []),
     maxSpendable,
@@ -87,5 +87,5 @@ export async function readSolanaStakeLimitInputs(
     api.getStakeMinimumDelegation(),
     readAmountInputs(account, bridge, transaction, api),
   ]);
-  return { ...amountInputs, minimumDelegation: new BigNumber(minimumDelegation) };
+  return { ...amountInputs, minimumDelegation: new BigNumber(minimumDelegation.toString()) };
 }

@@ -1,4 +1,4 @@
-import { TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID } from "@solana/spl-token";
+import { TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID } from "../../helpers/token";
 import {
   ComputeBudgetInstruction,
   ComputeBudgetProgram,
@@ -80,7 +80,7 @@ describe("appendMaybePriorityFeeInstructions", () => {
     SystemProgram.transfer({
       fromPubkey: new PublicKey(OWNER),
       toPubkey: new PublicKey(ATA),
-      lamports: 1,
+      lamports: 1n,
     });
 
   it.each([

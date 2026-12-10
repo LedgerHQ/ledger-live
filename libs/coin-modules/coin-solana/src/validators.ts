@@ -120,7 +120,7 @@ export const getSolanaValidators = Object.assign(
 async function fetchDevnetValidators(api: ChainAPI): Promise<ValidatorsAppValidator[]> {
   const voteAccs = await api.getVoteAccounts();
   return voteAccs.current.map(acc => ({
-    activeStake: acc.activatedStake,
+    activeStake: Number(acc.activatedStake),
     commission: acc.commission,
     totalScore: 0,
     voteAccount: acc.votePubkey,

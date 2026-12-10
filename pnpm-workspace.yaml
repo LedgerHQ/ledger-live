@@ -178,8 +178,9 @@ catalog:
   ethers: 6.15.0
   "@noble/curves": 2.4.0
   "@noble/hashes": 1.8.0
-  "@solana/spl-token": ^0.4.14
-  "@solana/web3.js": ^1.99.0
+  "@solana-program/token-2022": 0.19.0
+  "@solana/kit": ^8.6.0
+  "@solana/web3.js": 3.0.0
   "@polkadot/api": 16.5.6
   "@polkadot/api-augment": 16.5.6
   "@polkadot/api-derive": 16.5.6
@@ -292,6 +293,11 @@ ignoredOptionalDependencies:
   - "@substrate/connect"
 
 overrides:
+  # PoC: simulate the merged DMK signer (device-sdk-ts#2218), remove once the signer catalog entry is bumped
+  "@solana/web3.js": 3.0.0
+  "@solana/transaction-messages": ^8.6.0
+  # token-2022 pulls zk-elgamal-proof, which asks system ^0.14 while web3.js 3.0.0 asks ^0.15
+  "@solana-program/zk-elgamal-proof>@solana-program/system": 0.15.0
   # pnpm 11 re-resolution picks undeclared optional peers from elsewhere in the graph and splits their dependents
   "debug>supports-color": "-"
   "@hiero-ledger/cryptography>expo-crypto": "-"

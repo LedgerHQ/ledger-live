@@ -1,3 +1,4 @@
+import { unixTimestamp } from "@solana/kit";
 import {
   AccountInfo,
   ParsedAccountData,
@@ -24,7 +25,7 @@ export function parsedAccountInfo({
   executable,
   type,
 }: {
-  lamports?: number;
+  lamports?: bigint;
   program: "stake" | "sysvar" | "spl-token" | "spl-token-2022";
   owner?: PublicKey;
   info?: unknown;
@@ -32,13 +33,14 @@ export function parsedAccountInfo({
   type: "account" | "delegated" | "stakeHistory";
 }): AccountInfo<ParsedAccountData> {
   return {
+    rentEpoch: 0n,
     executable: executable ?? false,
     owner: owner ?? publicKeyOf("owner"),
-    lamports: lamports ?? 20,
+    lamports: lamports ?? 20n,
     data: {
       program,
       parsed: { info, type },
-      space: 200,
+      space: 200n,
     },
   };
 }
@@ -134,14 +136,14 @@ export function parsedTransaction({
   signature,
   blockTime,
 }: {
-  slot?: number;
+  slot?: bigint;
   meta?: ParsedTransactionMeta;
   signature: string;
   blockTime?: Date;
 }): ParsedTransactionWithMeta {
   return {
-    blockTime: blockTime ? Math.floor(blockTime.getTime() / 1000) : NaN,
-    slot: slot ?? 0,
+    blockTime: blockTime ? unixTimestamp(BigInt(Math.floor(blockTime.getTime() / 1000))) : null,
+    slot: slot ?? 0n,
     meta: meta ?? null,
     transaction: {
       signatures: [signature],
@@ -185,7 +187,7 @@ export function transaction(options?: {
           recipient: "DwRL6XkPAtM1bfuySJKZGn2t9WeG25RC39isAu2nwak4",
           amount: 0,
         },
-        fee: 0,
+        fee: 0n,
         warnings: {},
         errors: {},
       },

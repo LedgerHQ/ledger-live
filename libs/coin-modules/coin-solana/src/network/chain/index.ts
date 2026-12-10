@@ -1,11 +1,5 @@
 import { NetworkError } from "../../errors";
 import {
-  TOKEN_2022_PROGRAM_ID,
-  TOKEN_PROGRAM_ID,
-  getAssociatedTokenAddress,
-  getMinimumBalanceForRentExemptAccount,
-} from "@solana/spl-token";
-import {
   TransactionExpiredBlockheightExceededError,
   TransactionExpiredTimeoutError,
   ConfirmedSignatureInfo,
@@ -20,6 +14,7 @@ import {
   VersionedTransaction,
   TransactionMessage,
   SendTransactionError,
+  Blockhash,
   BlockhashWithExpiryBlockHeight,
   Commitment,
   GetLatestBlockhashConfig,
@@ -30,8 +25,14 @@ import {
   SignatureResult,
   TransactionConfirmationStatus,
 } from "@solana/web3.js";
+import { blockhash as toBlockhash } from "@solana/kit";
 import ky from "ky";
-import { getTokenAccountProgramId } from "../../helpers/token";
+import {
+  ACCOUNT_SIZE,
+  findAssociatedTokenAddress,
+  TOKEN_2022_PROGRAM_ID,
+  TOKEN_PROGRAM_ID,
+} from "../../helpers/token";
 import { paginatedProgramAccounts } from "./rpc/program-accounts";
 import { clearSharedTokenAccounts, sharedTokenAccounts } from "./sharedTokenAccounts";
 import { Awaited } from "../../logic";
@@ -42,7 +43,7 @@ import {
   DEFAULT_NODE_RETRY_DELAY_MS,
 } from "../../constants";
 
-export const LATEST_BLOCKHASH_MOCK = "EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3";
+export const LATEST_BLOCKHASH_MOCK = toBlockhash("EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3");
 export const LAST_VALID_BLOCK_HEIGHT_MOCK = 280064048;
 
 export type Config = {
@@ -54,15 +55,15 @@ export type Config = {
 };
 
 export type ChainAPI = Readonly<{
-  getBalance: (address: string) => Promise<number>;
+  getBalance: (address: string) => Promise<bigint>;
 
   getLatestBlockhash: (
     commitmentOrConfig?: Commitment | GetLatestBlockhashConfig,
   ) => Promise<BlockhashWithExpiryBlockHeight>;
 
-  isBlockhashValid: (blockhash: string, commitment: Commitment) => Promise<boolean>;
+  isBlockhashValid: (blockhash: Blockhash, commitment: Commitment) => Promise<boolean>;
 
-  getFeeForMessage: (message: VersionedMessage) => Promise<number | null>;
+  getFeeForMessage: (message: VersionedMessage) => Promise<bigint | null>;
 
   getParsedTokenAccountsByOwner: (
     address: string,
@@ -115,13 +116,13 @@ export type ChainAPI = Readonly<{
     program: SolanaTokenProgram,
   ) => Promise<string>;
 
-  getAssocTokenAccMinNativeBalance: () => Promise<number>;
+  getAssocTokenAccMinNativeBalance: () => Promise<bigint>;
 
-  getMinimumBalanceForRentExemption: (dataLength: number) => Promise<number>;
+  getMinimumBalanceForRentExemption: (dataLength: number) => Promise<bigint>;
 
-  getStakeMinimumDelegation: () => Promise<number>;
+  getStakeMinimumDelegation: () => Promise<bigint>;
 
-  getEpochInfo: () => ReturnType<Connection["getEpochInfo"]>;
+  getEpochInfo: () => Promise<{ epoch: number }>;
 
   getRecentPrioritizationFees: (
     accounts: string[],
@@ -166,6 +167,7 @@ const hasLandedSuccessfully = async (connection: Connection, signature: string) 
       value !== null &&
       value.err === null &&
       value.confirmationStatus !== undefined &&
+      value.confirmationStatus !== null &&
       LANDED_CONFIRMATION_STATUSES.has(value.confirmationStatus)
     );
   } catch {
@@ -269,7 +271,7 @@ export function getChainAPI(
     getLatestBlockhash: (commitmentOrConfig?: Commitment | GetLatestBlockhashConfig) =>
       connection.getLatestBlockhash(commitmentOrConfig).catch(remapErrors),
 
-    isBlockhashValid: (blockhash: string, commitment: Commitment) =>
+    isBlockhashValid: (blockhash: Blockhash, commitment: Commitment) =>
       connection
         .isBlockhashValid(blockhash, { commitment })
         .then(r => r.value)
@@ -455,18 +457,13 @@ export function getChainAPI(
     },
 
     findAssocTokenAccAddress: (owner: string, mint: string, program: SolanaTokenProgram) => {
-      return getAssociatedTokenAddress(
-        new PublicKey(mint),
-        new PublicKey(owner),
-        undefined,
-        getTokenAccountProgramId(program),
-      )
+      return findAssociatedTokenAddress(new PublicKey(mint), new PublicKey(owner), program)
         .then(r => r.toBase58())
         .catch(remapErrors);
     },
 
     getAssocTokenAccMinNativeBalance: () =>
-      getMinimumBalanceForRentExemptAccount(connection).catch(remapErrors),
+      connection.getMinimumBalanceForRentExemption(ACCOUNT_SIZE).catch(remapErrors),
 
     getMinimumBalanceForRentExemption: (dataLength: number) =>
       connection.getMinimumBalanceForRentExemption(dataLength).catch(remapErrors),
@@ -477,7 +474,11 @@ export function getChainAPI(
         .then(res => res.value)
         .catch(remapErrors),
 
-    getEpochInfo: () => connection.getEpochInfo().catch(remapErrors),
+    getEpochInfo: () =>
+      connection
+        .getEpochInfo()
+        .then(({ epoch }) => ({ epoch: Number(epoch) }))
+        .catch(remapErrors),
 
     getRecentPrioritizationFees: (accounts: string[]) => {
       return connection
@@ -505,14 +506,14 @@ export function getChainAPI(
           payerKey: payer,
           // RecentBlockhash can by any public key during simulation
           // since 'replaceRecentBlockhash' is set to 'true' below
-          recentBlockhash: PublicKey.default.toString(),
+          recentBlockhash: toBlockhash(PublicKey.default.toBase58()),
         }).compileToLegacyMessage(),
       );
       const rpcResponse = await connection.simulateTransaction(testTransaction, {
         replaceRecentBlockhash: true,
         sigVerify: false,
       });
-      return rpcResponse.value.err ? null : rpcResponse.value.unitsConsumed || null;
+      return rpcResponse.value.err ? null : Number(rpcResponse.value.unitsConsumed) || null;
     },
 
     config,

@@ -157,13 +157,13 @@ async function craftPrebuiltTransaction(
 
   const fee = customFees
     ? customFees.value
-    : BigInt((await api.getFeeForMessage(transaction.message)) ?? feesOf(config).defaultTxFee);
+    : ((await api.getFeeForMessage(transaction.message)) ?? BigInt(feesOf(config).defaultTxFee));
 
   return {
     transaction: Buffer.from(transaction.serialize()).toString("base64"),
     details: {
       recentBlockhash: transaction.message.recentBlockhash,
-      ...(fresh && { lastValidBlockHeight: fresh.lastValidBlockHeight }),
+      ...(fresh && { lastValidBlockHeight: Number(fresh.lastValidBlockHeight) }),
       estimatedFee: fee.toString(),
     },
   };
@@ -183,7 +183,7 @@ async function liveWithdrawable(
   return Math.max(
     0,
     withdrawableFromStake({
-      stakeAccBalance: account.onChainAcc.account.lamports,
+      stakeAccBalance: Number(account.onChainAcc.account.lamports),
       activation,
       rentExemptReserve: account.info.meta.rentExemptReserve.toNumber(),
     }),
@@ -227,14 +227,14 @@ async function craftWithdrawTransaction(
     fee = customFees.value;
   } else {
     const feeForMsg = await api.getFeeForMessage(transaction.message);
-    fee = BigInt(feeForMsg ?? feesOf(config).defaultTxFee);
+    fee = feeForMsg ?? BigInt(feesOf(config).defaultTxFee);
   }
 
   return {
     transaction: Buffer.from(transaction.serialize()).toString("base64"),
     details: {
       recentBlockhash: recentBlockhash.blockhash,
-      lastValidBlockHeight: recentBlockhash.lastValidBlockHeight,
+      lastValidBlockHeight: Number(recentBlockhash.lastValidBlockHeight),
       estimatedFee: fee.toString(),
     },
   };
@@ -254,12 +254,12 @@ async function craftCreateStakeAccountFromIntent(
   const stakeAccRentExemptAmount = await getStakeAccountMinimumBalanceForRentExemption(api);
   const lamportsToSend = intent.useAllAmount
     ? intent.amount
-    : intent.amount + BigInt(stakeAccRentExemptAmount);
+    : intent.amount + stakeAccRentExemptAmount;
   if (lamportsToSend > BigInt(Number.MAX_SAFE_INTEGER)) {
     throw new Error("Amount exceeds safe integer range");
   }
   const delegationAmount = intent.useAllAmount
-    ? Math.max(0, Number(intent.amount) - stakeAccRentExemptAmount)
+    ? Math.max(0, Number(intent.amount - stakeAccRentExemptAmount))
     : Number(intent.amount);
   const command: StakeCreateAccountCommand = {
     kind: "stake.createAccount",
@@ -267,7 +267,7 @@ async function craftCreateStakeAccountFromIntent(
     stakeAccAddress,
     seed,
     amount: delegationAmount,
-    stakeAccRentExemptAmount,
+    stakeAccRentExemptAmount: Number(stakeAccRentExemptAmount),
     delegate: { voteAccAddress: intent.recipient },
   };
   return craftCommandToTransaction(api, config, command, intent.sender, customFees);
@@ -421,14 +421,14 @@ async function craftSendTransactionFromIntent(
     fee = customFees.value;
   } else {
     const feeForMsg = await api.getFeeForMessage(transaction.message);
-    fee = BigInt(feeForMsg ?? feesOf(config).defaultTxFee);
+    fee = feeForMsg ?? BigInt(feesOf(config).defaultTxFee);
   }
 
   return {
     transaction: Buffer.from(transaction.serialize()).toString("base64"),
     details: {
       recentBlockhash: recentBlockhash.blockhash,
-      lastValidBlockHeight: recentBlockhash.lastValidBlockHeight,
+      lastValidBlockHeight: Number(recentBlockhash.lastValidBlockHeight),
       estimatedFee: fee.toString(),
     },
   };
@@ -454,13 +454,13 @@ async function craftCommandToTransaction(
     fee = customFees.value;
   } else {
     const feeForMsg = await api.getFeeForMessage(transaction.message);
-    fee = BigInt(feeForMsg ?? feesOf(config).defaultTxFee);
+    fee = feeForMsg ?? BigInt(feesOf(config).defaultTxFee);
   }
   return {
     transaction: Buffer.from(transaction.serialize()).toString("base64"),
     details: {
       recentBlockhash: recentBlockhash.blockhash,
-      lastValidBlockHeight: recentBlockhash.lastValidBlockHeight,
+      lastValidBlockHeight: Number(recentBlockhash.lastValidBlockHeight),
       estimatedFee: fee.toString(),
     },
   };

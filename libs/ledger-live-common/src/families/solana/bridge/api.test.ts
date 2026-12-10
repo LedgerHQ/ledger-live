@@ -6,7 +6,10 @@ import type { TokenCurrency } from "@domain/entity-currency-token";
 import type { Account, CryptoAssetsStore, StakingDelegation } from "@ledgerhq/types-live";
 import { encodeTokenAccountId } from "@ledgerhq/ledger-wallet-framework/account/accountId";
 import { log } from "@ledgerhq/logs";
+import { randomBytes } from "node:crypto";
+import { blockhash as toBlockhash } from "@solana/kit";
 import {
+  type Blockhash,
   PublicKey,
   SystemProgram,
   TransactionMessage,
@@ -378,15 +381,16 @@ describe("solana bridge", () => {
     });
 
     describe("delayed signing", () => {
-      const payer = PublicKey.unique();
-      const [crafted, refreshed] = [PublicKey.unique().toBase58(), PublicKey.unique().toBase58()];
-      const transactionWith = (blockhash: string, signature?: Buffer) => {
+      const randomBlockhash = () => toBlockhash(new PublicKey(randomBytes(32)).toBase58());
+      const payer = new PublicKey(randomBytes(32));
+      const [crafted, refreshed] = [randomBlockhash(), randomBlockhash()];
+      const transactionWith = (blockhash: Blockhash, signature?: Buffer) => {
         const transaction = new VersionedTransaction(
           new TransactionMessage({
             payerKey: payer,
             recentBlockhash: blockhash,
             instructions: [
-              SystemProgram.transfer({ fromPubkey: payer, toPubkey: payer, lamports: 1 }),
+              SystemProgram.transfer({ fromPubkey: payer, toPubkey: payer, lamports: 1n }),
             ],
           }).compileToLegacyMessage(),
         );

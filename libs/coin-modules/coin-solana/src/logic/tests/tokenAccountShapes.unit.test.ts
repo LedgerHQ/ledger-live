@@ -1,8 +1,7 @@
-import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { PublicKey } from "@solana/web3.js";
 import type { ChainAPI } from "../../network";
 import { PARSED_PROGRAMS } from "../../network/chain/program/constants";
-import { getTokenAccountProgramId } from "../../helpers/token";
+import { findAssociatedTokenAddress } from "../../helpers/token";
 import type { SolanaTokenProgram } from "../../types";
 import { getTokenAccountShapes } from "../tokenAccountShapes";
 
@@ -10,12 +9,7 @@ const OWNER = "HxCvgjSbF8HMt3fj8P3j49jmajNCMwKAqBu79HUDPtkM";
 const MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 
 const ataOf = (mint: string, program: SolanaTokenProgram = PARSED_PROGRAMS.SPL_TOKEN) =>
-  getAssociatedTokenAddressSync(
-    new PublicKey(mint),
-    new PublicKey(OWNER),
-    undefined,
-    getTokenAccountProgramId(program),
-  );
+  findAssociatedTokenAddress(new PublicKey(mint), new PublicKey(OWNER), program);
 
 function tokenAccount(pubkey: PublicKey, state: string, extensions?: unknown[]) {
   return {
@@ -76,7 +70,7 @@ function makeApi(
 
 describe("getTokenAccountShapes", () => {
   it("reports the frozen state of an associated token account", async () => {
-    const api = makeApi([tokenAccount(ataOf(MINT), "frozen")]);
+    const api = makeApi([tokenAccount(await ataOf(MINT), "frozen")]);
 
     const shapes = await getTokenAccountShapes(api, OWNER);
 
@@ -86,7 +80,7 @@ describe("getTokenAccountShapes", () => {
   it("ignores a token account that is not the associated one", async () => {
     const stranger = new PublicKey("9ZNTfG4NyQgxy2SWjSiQoUyBPEvXT2xo7fKc5hPYYJ7b");
     const api = makeApi([
-      tokenAccount(ataOf(MINT), "initialized"),
+      tokenAccount(await ataOf(MINT), "initialized"),
       tokenAccount(stranger, "frozen"),
     ]);
 
@@ -96,7 +90,7 @@ describe("getTokenAccountShapes", () => {
   });
 
   it("reports no extensions for a classic SPL account", async () => {
-    const api = makeApi([tokenAccount(ataOf(MINT), "initialized")]);
+    const api = makeApi([tokenAccount(await ataOf(MINT), "initialized")]);
 
     const shapes = await getTokenAccountShapes(api, OWNER);
 
@@ -115,11 +109,11 @@ describe("getTokenAccountShapes", () => {
     const api = makeApi(
       [],
       [
-        tokenAccount(ataOf(MINT, PARSED_PROGRAMS.SPL_TOKEN_2022), "initialized", [
+        tokenAccount(await ataOf(MINT, PARSED_PROGRAMS.SPL_TOKEN_2022), "initialized", [
           transferFeeConfig,
         ]),
         {
-          ...tokenAccount(ataOf(otherMint, PARSED_PROGRAMS.SPL_TOKEN_2022), "initialized", [
+          ...tokenAccount(await ataOf(otherMint, PARSED_PROGRAMS.SPL_TOKEN_2022), "initialized", [
             transferFeeConfig,
           ]),
         },
@@ -132,7 +126,7 @@ describe("getTokenAccountShapes", () => {
   });
 
   it("never reads the epoch for an account with no transfer-fee extension", async () => {
-    const api = makeApi([tokenAccount(ataOf(MINT), "initialized")]);
+    const api = makeApi([tokenAccount(await ataOf(MINT), "initialized")]);
 
     await getTokenAccountShapes(api, OWNER);
 
@@ -141,7 +135,7 @@ describe("getTokenAccountShapes", () => {
 
   it("maps a token account extension through the parser", async () => {
     const api = makeApi([
-      tokenAccount(ataOf(MINT), "initialized", [
+      tokenAccount(await ataOf(MINT), "initialized", [
         { extension: "memoTransfer", state: { requireIncomingTransferMemos: true } },
       ]),
     ]);
@@ -157,7 +151,7 @@ describe("getTokenAccountShapes", () => {
   ])("selects the mint transfer fee $when", async ({ epoch, expected }) => {
     const api = makeApi(
       [],
-      [tokenAccount(ataOf(MINT, PARSED_PROGRAMS.SPL_TOKEN_2022), "initialized")],
+      [tokenAccount(await ataOf(MINT, PARSED_PROGRAMS.SPL_TOKEN_2022), "initialized")],
       {
         mints: [
           mintAccount([
@@ -191,8 +185,8 @@ describe("getTokenAccountShapes", () => {
 
   it("reads every Token-2022 mint in one batch rather than one request each", async () => {
     const secondMint = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263";
-    const t22 = (mint: string) => ({
-      pubkey: ataOf(mint, PARSED_PROGRAMS.SPL_TOKEN_2022),
+    const t22 = async (mint: string) => ({
+      pubkey: await ataOf(mint, PARSED_PROGRAMS.SPL_TOKEN_2022),
       account: {
         data: {
           parsed: {
@@ -210,7 +204,7 @@ describe("getTokenAccountShapes", () => {
         },
       },
     });
-    const api = makeApi([], [t22(MINT), t22(secondMint)]);
+    const api = makeApi([], await Promise.all([t22(MINT), t22(secondMint)]));
 
     await getTokenAccountShapes(api, OWNER);
 

@@ -1,11 +1,10 @@
-import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { PublicKey } from "@solana/web3.js";
 import type { Balance } from "@ledgerhq/coin-module-framework/api/index";
 import type { SolanaCoinConfig } from "../config";
 import type { ChainAPI } from "../network";
 import { PARSED_PROGRAMS } from "../network/chain/program/constants";
 import type { ParsedOnChainTokenAccount } from "../network/chain/web3";
-import { getTokenAccountProgramId } from "../helpers/token";
+import { findAssociatedTokenAddress } from "../helpers/token";
 import type { SolanaTokenProgram } from "../types";
 import {
   computeUnstakeReserve,
@@ -42,26 +41,19 @@ export async function getBalance(
 
   const unstakeReserve = await computeUnstakeReserve(api, config, address, stakeAccounts);
 
-  const balanceLamportBigInt = BigInt(balanceLamports);
-  const rawLocked = BigInt(rentExemptMin) + BigInt(unstakeReserve);
+  const rawLocked = rentExemptMin + unstakeReserve;
   const nativeBalance: Balance = {
-    value: balanceLamportBigInt,
+    value: balanceLamports,
     asset: { type: "native" },
-    locked: rawLocked > balanceLamportBigInt ? balanceLamportBigInt : rawLocked,
+    locked: rawLocked > balanceLamports ? balanceLamports : rawLocked,
   };
 
   const stakeBalances = mapStakeAccountsToBalances(stakeAccounts, address, epoch);
 
-  const splBalances = mapTokenAccountsToBalances(
-    splTokenAccounts,
-    PARSED_PROGRAMS.SPL_TOKEN,
-    address,
-  );
-  const token2022Balances = mapTokenAccountsToBalances(
-    token2022Accounts,
-    PARSED_PROGRAMS.SPL_TOKEN_2022,
-    address,
-  );
+  const [splBalances, token2022Balances] = await Promise.all([
+    mapTokenAccountsToBalances(splTokenAccounts, PARSED_PROGRAMS.SPL_TOKEN, address),
+    mapTokenAccountsToBalances(token2022Accounts, PARSED_PROGRAMS.SPL_TOKEN_2022, address),
+  ]);
 
   return [nativeBalance, ...stakeBalances, ...splBalances, ...token2022Balances];
 }
@@ -82,35 +74,37 @@ function mapStakeAccountsToBalances(
   });
 }
 
-function mapTokenAccountsToBalances(
+async function mapTokenAccountsToBalances(
   accounts: ReadonlyArray<ParsedOnChainTokenAccount>,
   tokenProgram: SolanaTokenProgram,
   ownerAddress: string,
-): Balance[] {
+): Promise<Balance[]> {
   const owner = new PublicKey(ownerAddress);
-  const programId = getTokenAccountProgramId(tokenProgram);
 
-  return accounts.flatMap(({ pubkey, account }) => {
-    const { mint, tokenAmount, state } = account.data.parsed.info;
-    const associatedAddress = getAssociatedTokenAddressSync(
-      new PublicKey(mint),
-      owner,
-      undefined,
-      programId,
-    );
-    if (!associatedAddress.equals(pubkey)) return [];
+  const balances = await Promise.all(
+    accounts.map(async ({ pubkey, account }) => {
+      const { mint, tokenAmount, state } = account.data.parsed.info;
+      const associatedAddress = await findAssociatedTokenAddress(
+        new PublicKey(mint),
+        owner,
+        tokenProgram,
+      );
+      if (!associatedAddress.equals(pubkey)) return [];
 
-    const value = BigInt(tokenAmount.amount);
-    return [
-      {
-        value,
-        asset: {
-          type: tokenProgram,
-          assetReference: mint,
-          assetOwner: ownerAddress,
+      const value = BigInt(tokenAmount.amount);
+      return [
+        {
+          value,
+          asset: {
+            type: tokenProgram,
+            assetReference: mint,
+            assetOwner: ownerAddress,
+          },
+          ...(state === "frozen" ? { locked: value } : {}),
         },
-        ...(state === "frozen" ? { locked: value } : {}),
-      },
-    ];
-  });
+      ];
+    }),
+  );
+
+  return balances.flat();
 }

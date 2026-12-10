@@ -110,6 +110,7 @@ describe("getBalance (MSW integration)", () => {
           lamports: 2039280,
           owner: new PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"),
           rentEpoch: 0,
+          space: 165,
         },
       };
     }
@@ -189,6 +190,7 @@ describe("getBalance (MSW integration)", () => {
           owner: "Stake11111111111111111111111111111111111111",
           executable: false,
           rentEpoch: 0,
+          space: 165,
         },
       };
     }
@@ -214,6 +216,7 @@ describe("getBalance (MSW integration)", () => {
           owner: "SysvarStakeHistory1111111111111111111111111",
           executable: false,
           rentEpoch: 0,
+          space: 165,
         },
       };
     }
@@ -291,6 +294,7 @@ describe("getBalance (MSW integration)", () => {
           lamports: 2039280,
           owner: new PublicKey("TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"),
           rentEpoch: 0,
+          space: 165,
         },
       };
     }

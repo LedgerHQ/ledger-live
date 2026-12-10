@@ -1,13 +1,13 @@
 import { AccountLike } from "@ledgerhq/types-live";
 import {
-  ACCOUNT_SIZE,
-  ExtensionType,
-  getAccountLen,
-  getAccountTypeOfMintType,
-  TOKEN_2022_PROGRAM_ID,
-  TOKEN_PROGRAM_ID,
-} from "@solana/spl-token";
-import type { PublicKey } from "@solana/web3.js";
+  extension,
+  findAssociatedTokenPda,
+  getTokenSize,
+  TOKEN_2022_PROGRAM_ADDRESS,
+  TOKEN_PROGRAM_ADDRESS,
+  type ExtensionArgs,
+} from "@solana-program/token-2022";
+import { PublicKey } from "@solana/web3.js";
 import BigNumber from "bignumber.js";
 import { TransferFeeConfigExt } from "../network/chain/account/tokenExtensions";
 import type { ParsedOnChainMintWithInfo } from "../network/chain/web3";
@@ -37,40 +37,77 @@ export function tokenProgramOfMint(mint: ParsedOnChainMintWithInfo): SolanaToken
     : PARSED_PROGRAMS.SPL_TOKEN;
 }
 
+export const TOKEN_PROGRAM_ID = new PublicKey(TOKEN_PROGRAM_ADDRESS);
+export const TOKEN_2022_PROGRAM_ID = new PublicKey(TOKEN_2022_PROGRAM_ADDRESS);
+
 export function getTokenAccountProgramId(program: SolanaTokenProgram): PublicKey {
   return program === PARSED_PROGRAMS.SPL_TOKEN_2022 ? TOKEN_2022_PROGRAM_ID : TOKEN_PROGRAM_ID;
+}
+
+export async function findAssociatedTokenAddress(
+  mint: PublicKey,
+  owner: PublicKey,
+  program: SolanaTokenProgram,
+): Promise<PublicKey> {
+  const [address] = await findAssociatedTokenPda({
+    mint: mint.toBase58(),
+    owner: owner.toBase58(),
+    tokenProgram: getTokenAccountProgramId(program).toBase58(),
+  });
+  return new PublicKey(address);
 }
 
 export function isTokenProgram(program: string): boolean {
   return program === PARSED_PROGRAMS.SPL_TOKEN || program === PARSED_PROGRAMS.SPL_TOKEN_2022;
 }
 
-// Only mint extensions that add an account-side extension affect ATA size.
-const PARSED_MINT_EXTENSION_TO_TYPE: Record<string, ExtensionType> = {
-  transferFeeConfig: ExtensionType.TransferFeeConfig,
-  confidentialTransferMint: ExtensionType.ConfidentialTransferMint,
-  nonTransferable: ExtensionType.NonTransferable,
-  transferHook: ExtensionType.TransferHook,
+export const ACCOUNT_SIZE = getTokenSize();
+
+const ZERO_CIPHERTEXT = new Uint8Array(64);
+const ZERO_DECRYPTABLE_BALANCE = new Uint8Array(36);
+
+// The token account extension each mint extension adds to every token account.
+const ACCOUNT_EXTENSION_BY_MINT_EXTENSION: Record<string, ExtensionArgs> = {
+  transferFeeConfig: extension("TransferFeeAmount", { withheldAmount: 0n }),
+  confidentialTransferMint: extension("ConfidentialTransferAccount", {
+    approved: false,
+    elgamalPubkey: PublicKey.default.toBase58(),
+    pendingBalanceLow: ZERO_CIPHERTEXT,
+    pendingBalanceHigh: ZERO_CIPHERTEXT,
+    availableBalance: ZERO_CIPHERTEXT,
+    decryptableAvailableBalance: ZERO_DECRYPTABLE_BALANCE,
+    allowConfidentialCredits: false,
+    allowNonConfidentialCredits: false,
+    pendingBalanceCreditCounter: 0n,
+    maximumPendingBalanceCreditCounter: 0n,
+    expectedPendingBalanceCreditCounter: 0n,
+    actualPendingBalanceCreditCounter: 0n,
+  }),
+  nonTransferable: extension("NonTransferableAccount", {}),
+  transferHook: extension("TransferHookAccount", { transferring: false }),
 };
+
+// A Token-2022 account of exactly this length would be read as a multisig, so the SPL
+// Token-2022 program pads it by one extension type (spl-token getAccountLen).
+const MULTISIG_SIZE = 355;
+const EXTENSION_TYPE_SIZE = 2;
 
 export function getAtaDataLengthForMint(mint: ParsedOnChainMintWithInfo): number {
   if (mint.onChainAcc.data.program !== PARSED_PROGRAMS.SPL_TOKEN_2022) {
     return ACCOUNT_SIZE;
   }
 
-  // The SPL Associated Token Account program always initializes ImmutableOwner
-  // on Token-2022 ATAs, so every Token-2022 ATA — even when the mint declares
-  // no extensions — is larger than the classic 165-byte account.
-  const accountExtensions: ExtensionType[] = [ExtensionType.ImmutableOwner];
-
-  for (const ext of mint.info.extensions ?? []) {
-    const mintExtensionType = PARSED_MINT_EXTENSION_TO_TYPE[ext.extension];
-    if (mintExtensionType !== undefined) {
-      accountExtensions.push(getAccountTypeOfMintType(mintExtensionType));
+  // The Associated Token Account program always initializes ImmutableOwner on Token-2022 ATAs.
+  const accountExtensions: ExtensionArgs[] = [extension("ImmutableOwner", {})];
+  for (const { extension } of mint.info.extensions ?? []) {
+    const accountExtension = ACCOUNT_EXTENSION_BY_MINT_EXTENSION[extension];
+    if (accountExtension !== undefined) {
+      accountExtensions.push(accountExtension);
     }
   }
 
-  return getAccountLen(accountExtensions);
+  const length = getTokenSize(accountExtensions);
+  return length === MULTISIG_SIZE ? length + EXTENSION_TYPE_SIZE : length;
 }
 
 export function bpsToPercent(bps: number): number {

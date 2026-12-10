@@ -1,7 +1,8 @@
+import { blockhash as toBlockhash } from "@solana/kit";
 import { lastBlock } from "../lastBlock";
 import { server, rpcHandler, createTestChainApi } from "../tests/helpers/msw-rpc.mock";
 
-const TEST_BLOCKHASH = "EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3";
+const TEST_BLOCKHASH = toBlockhash("EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3");
 
 const api = createTestChainApi();
 

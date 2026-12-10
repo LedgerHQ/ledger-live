@@ -1,6 +1,7 @@
 import type {
   BlockhashWithExpiryBlockHeight,
   Connection,
+  PublicKey,
   TransactionSignature,
 } from "@solana/web3.js";
 import { http, HttpResponse } from "msw";
@@ -39,15 +40,29 @@ type RpcToConnection = {
   getSlot: "getSlot";
 };
 
+type RawJson<T> = T extends bigint
+  ? number
+  : T extends PublicKey
+    ? PublicKey
+    : T extends string
+      ? string
+      : T extends readonly (infer U)[]
+        ? RawJson<U>[]
+        : T extends object
+          ? { -readonly [K in keyof T]: RawJson<T[K]> }
+          : T;
+
 type ConnectionResult<M extends keyof Connection> = Connection[M] extends (
   ...args: never[]
 ) => Promise<infer R>
-  ? R
+  ? RawJson<R>
   : never;
 
 type RpcMethodHandlers = Partial<
   {
-    [K in keyof RpcToConnection]: (params: unknown[]) => ConnectionResult<RpcToConnection[K]>;
+    [K in keyof RpcToConnection]: (
+      params: unknown[],
+    ) => ConnectionResult<RpcToConnection[K]> | null;
   } & {
     // Raw RPC encoding (string[] for base64 / parsed object) doesn't map
     // cleanly to Connection's typed return values, so we use loose types.

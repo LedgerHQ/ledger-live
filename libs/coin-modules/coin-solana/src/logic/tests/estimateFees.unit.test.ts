@@ -1,3 +1,4 @@
+import { blockhash as toBlockhash } from "@solana/kit";
 import type {
   StakingTransactionIntent,
   TransactionIntent,
@@ -50,7 +51,7 @@ function mintAccountInfo(program: string, extensions?: unknown[]) {
       space: 82,
     },
     executable: false,
-    lamports: 1461600,
+    lamports: 1461600n,
     owner: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
     rentEpoch: 0,
   };
@@ -68,15 +69,15 @@ function createMockApi(feeResponses: (number | null)[] = [5000]): ChainAPI {
           ? feeResponses[callIdx]
           : feeResponses[feeResponses.length - 1];
       callIdx++;
-      return Promise.resolve(val);
+      return Promise.resolve(val === null ? null : BigInt(val));
     }),
     getLatestBlockhash: jest.fn().mockResolvedValue({
       blockhash: "newBlockhash",
-      lastValidBlockHeight: 100,
+      lastValidBlockHeight: 100n,
     }),
     getAccountInfo: jest.fn().mockResolvedValue(null),
     getEpochInfo: jest.fn().mockResolvedValue({ epoch: 0 }),
-    getMinimumBalanceForRentExemption: jest.fn().mockResolvedValue(0),
+    getMinimumBalanceForRentExemption: jest.fn().mockResolvedValue(0n),
   } as unknown as ChainAPI;
 }
 
@@ -297,7 +298,7 @@ describe("estimateFees", () => {
 
   it("prices a transaction another signer still signs on the partner's blockhash", async () => {
     const api = createMockApi([7000]);
-    const partnerBlockhash = "BNrsuybC7PXC2KLaUB9XK9LLqcP3odbiUX13PmumJMas";
+    const partnerBlockhash = toBlockhash("BNrsuybC7PXC2KLaUB9XK9LLqcP3odbiUX13PmumJMas");
     const coSigned = new VersionedTransaction(
       new TransactionMessage({
         payerKey: new PublicKey(TEST_RECIPIENT),
@@ -306,7 +307,7 @@ describe("estimateFees", () => {
           SystemProgram.transfer({
             fromPubkey: new PublicKey(TEST_ADDRESS),
             toPubkey: new PublicKey(TEST_RECIPIENT),
-            lamports: 1,
+            lamports: 1n,
           }),
         ],
       }).compileToV0Message(),
@@ -330,7 +331,7 @@ describe("estimateFees", () => {
   it("adds the recipient's ATA rent when the transfer has to create it", async () => {
     const api = createMockApi([5000]);
     (api.getAccountInfo as jest.Mock).mockResolvedValue(mintAccountInfo("spl-token"));
-    (api.getMinimumBalanceForRentExemption as jest.Mock).mockResolvedValue(2_039_280);
+    (api.getMinimumBalanceForRentExemption as jest.Mock).mockResolvedValue(2_039_280n);
     setupBuildMock();
 
     const result = await estimateFees(api, TEST_CONFIG, {
@@ -349,7 +350,7 @@ describe("estimateFees", () => {
   it("charges the rent of the token account it opens and reports it apart", async () => {
     const api = createMockApi([5000]);
     (api.getAccountInfo as jest.Mock).mockResolvedValue(mintAccountInfo("spl-token"));
-    (api.getMinimumBalanceForRentExemption as jest.Mock).mockResolvedValue(2_039_280);
+    (api.getMinimumBalanceForRentExemption as jest.Mock).mockResolvedValue(2_039_280n);
     setupBuildMock();
 
     const result = await estimateFees(api, TEST_CONFIG, {
@@ -409,7 +410,7 @@ describe("estimateFees", () => {
     function mockedApi(): ChainAPI {
       const api = createMockApi([5000]);
       (api.getAccountInfo as jest.Mock).mockResolvedValue(mintAccountInfo("spl-token"));
-      (api.getMinimumBalanceForRentExemption as jest.Mock).mockResolvedValue(2_039_280);
+      (api.getMinimumBalanceForRentExemption as jest.Mock).mockResolvedValue(2_039_280n);
       setupBuildMock();
       return api;
     }
@@ -445,7 +446,7 @@ describe("estimateFees", () => {
   it("charges no rent to approve", async () => {
     const api = createMockApi([5000]);
     (api.getAccountInfo as jest.Mock).mockResolvedValue(mintAccountInfo("spl-token"));
-    (api.getMinimumBalanceForRentExemption as jest.Mock).mockResolvedValue(2_039_280);
+    (api.getMinimumBalanceForRentExemption as jest.Mock).mockResolvedValue(2_039_280n);
     setupBuildMock();
 
     const result = await estimateFees(api, TEST_CONFIG, {
@@ -525,7 +526,7 @@ describe("estimateFees", () => {
 
   it("holds back the future undelegate and withdraw on a creation", async () => {
     const api = createMockApi([5000]);
-    (api.getMinimumBalanceForRentExemption as jest.Mock).mockResolvedValue(2_282_880);
+    (api.getMinimumBalanceForRentExemption as jest.Mock).mockResolvedValue(2_282_880n);
     setupBuildMock();
 
     const result = await estimateFees(api, TEST_CONFIG, {
@@ -608,7 +609,7 @@ describe("estimateTxFee", () => {
 
     const fee = await estimateTxFee(api, TEST_CONFIG, TEST_ADDRESS, "transfer");
 
-    expect(fee).toBe(5000);
+    expect(fee).toBe(5000n);
     expect(api.getFeeForMessage).toHaveBeenCalledTimes(1);
   });
 
@@ -621,7 +622,7 @@ describe("estimateTxFee", () => {
     await jest.advanceTimersByTimeAsync(6000);
     const fee = await feePromise;
 
-    expect(fee).toBe(7000);
+    expect(fee).toBe(7000n);
     expect(api.getFeeForMessage).toHaveBeenCalledTimes(2);
     expect(onChainTx.message.recentBlockhash).toBe("newBlockhash");
     jest.useRealTimers();
@@ -636,7 +637,7 @@ describe("estimateTxFee", () => {
     await jest.advanceTimersByTimeAsync(6000);
     const fee = await feePromise;
 
-    expect(fee).toBe(5000);
+    expect(fee).toBe(5000n);
     jest.useRealTimers();
   });
 
@@ -657,7 +658,7 @@ describe("estimateTxFee", () => {
 
     const fee = await estimateTxFee(api, TEST_CONFIG, TEST_ADDRESS, kind);
 
-    expect(fee).toBe(5000);
+    expect(fee).toBe(5000n);
     const tx = buildVersionedTransaction.mock.calls[0][1];
     expect(tx.model.kind).toBe(kind);
   });
@@ -677,7 +678,7 @@ describe("estimateTxFee", () => {
       getFeeForMessage: jest.fn().mockResolvedValue(null),
       getLatestBlockhash: jest.fn().mockResolvedValue({
         blockhash: "oldBlockhash",
-        lastValidBlockHeight: 100,
+        lastValidBlockHeight: 100n,
       }),
     } as unknown as ChainAPI;
     setupBuildMock("oldBlockhash");
@@ -697,12 +698,12 @@ describe("estimateTxFee", () => {
     jest.useFakeTimers();
     let blockhashCallCount = 0;
     const api = {
-      getFeeForMessage: jest.fn().mockResolvedValueOnce(null).mockResolvedValueOnce(8000),
+      getFeeForMessage: jest.fn().mockResolvedValueOnce(null).mockResolvedValueOnce(8000n),
       getLatestBlockhash: jest.fn().mockImplementation(() => {
         blockhashCallCount++;
         return Promise.resolve({
           blockhash: blockhashCallCount >= 2 ? "freshBlockhash" : "oldBlockhash",
-          lastValidBlockHeight: 100,
+          lastValidBlockHeight: 100n,
         });
       }),
     } as unknown as ChainAPI;
@@ -714,7 +715,7 @@ describe("estimateTxFee", () => {
     }
     const fee = await feePromise;
 
-    expect(fee).toBe(8000);
+    expect(fee).toBe(8000n);
     jest.useRealTimers();
   });
 
@@ -747,13 +748,15 @@ describe("estimateFees of a stake creation, when the network gives no fee", () =
         const attempt = asked[message.kind] ?? 0;
         asked[message.kind] = attempt + 1;
         const answer = sequence[Math.min(attempt, sequence.length - 1)];
-        return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
+        return answer instanceof Error
+          ? Promise.reject(answer)
+          : Promise.resolve(answer === null ? null : BigInt(answer));
       }),
       getLatestBlockhash: jest.fn().mockResolvedValue({
         blockhash: "newBlockhash",
-        lastValidBlockHeight: 100,
+        lastValidBlockHeight: 100n,
       }),
-      getMinimumBalanceForRentExemption: jest.fn().mockResolvedValue(RENT),
+      getMinimumBalanceForRentExemption: jest.fn().mockResolvedValue(BigInt(RENT)),
     } as unknown as ChainAPI;
   }
 

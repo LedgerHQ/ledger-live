@@ -54,7 +54,7 @@ const STAKE_ACC_RENT_EXEMPT = 2_282_880;
 
 const UNSTAKE_TX_FEE = 5000;
 jest.mock("../estimateFees", () => ({
-  estimateTxFee: jest.fn().mockResolvedValue(5000),
+  estimateTxFee: jest.fn().mockResolvedValue(5000n),
   unstakeReserve: jest.fn().mockResolvedValue(10000n),
 }));
 
@@ -85,9 +85,9 @@ function makeApi(
   stakeAccRentExempt: number = STAKE_ACC_RENT_EXEMPT,
 ): ChainAPI {
   return {
-    getStakeMinimumDelegation: jest.fn().mockResolvedValue(stakeMinimumDelegation),
-    getMinimumBalanceForRentExemption: jest.fn().mockResolvedValue(stakeAccRentExempt),
-    getBalance: jest.fn().mockResolvedValue(STAKE_ACC_RENT_EXEMPT + 1_000_000_000),
+    getStakeMinimumDelegation: jest.fn().mockResolvedValue(BigInt(stakeMinimumDelegation)),
+    getMinimumBalanceForRentExemption: jest.fn().mockResolvedValue(BigInt(stakeAccRentExempt)),
+    getBalance: jest.fn().mockResolvedValue(BigInt(STAKE_ACC_RENT_EXEMPT + 1_000_000_000)),
   } as unknown as ChainAPI;
 }
 
@@ -146,9 +146,9 @@ const validateIntent = (
 
 function makeTransferApi(): ChainAPI {
   return {
-    getBalance: jest.fn().mockResolvedValue(1),
+    getBalance: jest.fn().mockResolvedValue(1n),
     findAssocTokenAccAddress: jest.fn().mockResolvedValue("sender-ata"),
-    getMinimumBalanceForRentExemption: jest.fn().mockResolvedValue(2_039_280),
+    getMinimumBalanceForRentExemption: jest.fn().mockResolvedValue(2_039_280n),
   } as unknown as ChainAPI;
 }
 
@@ -1026,9 +1026,9 @@ describe("validateIntent", () => {
 
       const unfundedRecipientApi = () =>
         ({
-          getBalance: jest.fn().mockResolvedValue(0),
+          getBalance: jest.fn().mockResolvedValue(0n),
           findAssocTokenAccAddress: jest.fn().mockResolvedValue("FakeAtaAddress"),
-          getMinimumBalanceForRentExemption: jest.fn().mockResolvedValue(890_880),
+          getMinimumBalanceForRentExemption: jest.fn().mockResolvedValue(890_880n),
         }) as unknown as ChainAPI;
 
       it("warns when the recipient wallet is not funded, and rejects a dust amount", async () => {
@@ -1124,9 +1124,9 @@ describe("validateIntent", () => {
           info: { extensions: [] },
         } as unknown as Awaited<ReturnType<typeof getMaybeTokenMint>>);
         const api = {
-          getBalance: jest.fn().mockResolvedValue(1),
+          getBalance: jest.fn().mockResolvedValue(1n),
           findAssocTokenAccAddress: jest.fn().mockResolvedValue(RECIPIENT),
-          getMinimumBalanceForRentExemption: jest.fn().mockResolvedValue(2_039_280),
+          getMinimumBalanceForRentExemption: jest.fn().mockResolvedValue(2_039_280n),
         } as unknown as ChainAPI;
 
         const result = await validateIntent(
@@ -1259,9 +1259,9 @@ describe("validateIntent", () => {
           getBalance: jest.fn(async () => (opts.ataExists ? 1n : 0n)),
           getMinimumBalanceForRentExemption: jest.fn(async (dataLength: number) => {
             if (opts.rentByDataLength && dataLength in opts.rentByDataLength) {
-              return opts.rentByDataLength[dataLength];
+              return BigInt(opts.rentByDataLength[dataLength]);
             }
-            if (opts.rentLamports !== undefined) return opts.rentLamports;
+            if (opts.rentLamports !== undefined) return BigInt(opts.rentLamports);
             throw new Error(`unexpected dataLength ${dataLength} in test`);
           }),
         } as unknown as ChainAPI;
@@ -1777,7 +1777,7 @@ describe("validateIntent", () => {
       );
       const api = {
         ...makeTransferApi(),
-        getBalance: jest.fn().mockResolvedValue(2_039_280),
+        getBalance: jest.fn().mockResolvedValue(2_039_280n),
         findAssocTokenAccAddress: jest.fn(async (owner: string) =>
           owner === SENDER ? "sender-ata" : "occupied-ata",
         ),

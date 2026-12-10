@@ -1,32 +1,32 @@
+import bs58 from "bs58";
+import { blockhash as toBlockhash } from "@solana/kit";
 import type { DeepPartialReturn } from "@ledgerhq/coin-module-framework/test/utils";
-import {
-  getAssociatedTokenAddressSync,
-  TOKEN_2022_PROGRAM_ID,
-  TOKEN_PROGRAM_ID,
-} from "@solana/spl-token";
+import { findAssociatedTokenAddress, TOKEN_PROGRAM_ID } from "../../helpers/token";
+import { PARSED_PROGRAMS } from "../../network/chain/program/constants";
+import type { TransactionError } from "@solana/web3.js";
 import { PublicKey } from "@solana/web3.js";
 import type { ChainAPI } from "../../network";
 import { dropMemoLengthPrefixIfAny, listOperations } from "../listOperations";
 import { TEST_CONFIG } from "../../test/coinConfig";
+import { randomPublicKey } from "../../test/randomPublicKey";
 
 const TEST_ADDRESS = "HxCvgjSbF8HMt3fj8P3j49jmajNCMwKAqBu79HUDPtkM";
 const TEST_RECIPIENT = "AjmMiagw33Ad4WdPR3y2QWsDXaLxmsiSZEpMfpT1Q9uZ";
-const TEST_BLOCKHASH = "EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3";
+const TEST_BLOCKHASH = toBlockhash("EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3");
 
-function ataFixture(mint: string) {
+async function ataFixture(mint: string) {
   return {
-    pubkey: getAssociatedTokenAddressSync(new PublicKey(mint), new PublicKey(TEST_ADDRESS)),
+    pubkey: await findAssociatedTokenAddress(
+      new PublicKey(mint),
+      new PublicKey(TEST_ADDRESS),
+      PARSED_PROGRAMS.SPL_TOKEN,
+    ),
     account: { data: { parsed: { info: { mint } } } },
   };
 }
-const ataAddressOf = (mint: string) => ataFixture(mint).pubkey.toBase58();
+const ataAddressOf = async (mint: string) => (await ataFixture(mint)).pubkey.toBase58();
 const USDC_MINT_FIXTURE = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
-const MANY_MINTS_FIXTURE = Array.from({ length: 20 }, (_, i) =>
-  PublicKey.findProgramAddressSync(
-    [Buffer.from(`mint${i}`)],
-    new PublicKey("11111111111111111111111111111111"),
-  )[0].toBase58(),
-);
+const MANY_MINTS_FIXTURE = Array.from({ length: 20 }, () => randomPublicKey().toBase58());
 
 describe("listOperations", () => {
   const mockGetSignaturesForAddress = jest.fn() as jest.MockedFunction<
@@ -61,19 +61,18 @@ describe("listOperations", () => {
   });
 
   describe("signature sources", () => {
-    const token2022Ata = () => ({
-      pubkey: getAssociatedTokenAddressSync(
+    const token2022Ata = async () => ({
+      pubkey: await findAssociatedTokenAddress(
         new PublicKey(USDC_MINT_FIXTURE),
         new PublicKey(TEST_ADDRESS),
-        undefined,
-        TOKEN_2022_PROGRAM_ID,
+        PARSED_PROGRAMS.SPL_TOKEN_2022,
       ),
       account: { data: { parsed: { info: { mint: USDC_MINT_FIXTURE } } } },
     });
 
     it("skips the Token-2022 accounts when Token-2022 is disabled, as getBalance does", async () => {
       mockGetSignaturesForAddress.mockResolvedValue([]);
-      mockGetParsedToken2022AccountsByOwner.mockResolvedValue({ value: [token2022Ata()] });
+      mockGetParsedToken2022AccountsByOwner.mockResolvedValue({ value: [await token2022Ata()] });
 
       await listOperations(api, { ...TEST_CONFIG, token2022Enabled: false }, TEST_ADDRESS, {
         minHeight: 0,
@@ -89,7 +88,7 @@ describe("listOperations", () => {
 
     it("walks the Token-2022 associated accounts when Token-2022 is enabled", async () => {
       mockGetSignaturesForAddress.mockResolvedValue([]);
-      mockGetParsedToken2022AccountsByOwner.mockResolvedValue({ value: [token2022Ata()] });
+      mockGetParsedToken2022AccountsByOwner.mockResolvedValue({ value: [await token2022Ata()] });
 
       await listOperations(api, { ...TEST_CONFIG, token2022Enabled: true }, TEST_ADDRESS, {
         minHeight: 0,
@@ -99,7 +98,7 @@ describe("listOperations", () => {
       expect(mockGetParsedToken2022AccountsByOwner).toHaveBeenCalledTimes(1);
       expect(mockGetSignaturesForAddress.mock.calls.map(([source]) => source)).toEqual([
         TEST_ADDRESS,
-        token2022Ata().pubkey.toBase58(),
+        (await token2022Ata()).pubkey.toBase58(),
       ]);
     });
   });
@@ -111,10 +110,10 @@ describe("listOperations", () => {
       JSON.parse(Buffer.from(cursor as string, "base64").toString("utf8"));
 
     it("leaves the signatures above the token account read to the next sync", async () => {
-      mockGetParsedTokenAccountsByOwner.mockResolvedValue({ context: { slot: 100 }, value: [] });
+      mockGetParsedTokenAccountsByOwner.mockResolvedValue({ context: { slot: 100n }, value: [] });
       mockGetSignaturesForAddress.mockResolvedValue([
-        { signature: "newer", slot: 120, blockTime: 1700000000, err: null },
-        { signature: "older", slot: 90, blockTime: 1700000000, err: null },
+        { signature: "newer", slot: 120n, blockTime: 1700000000n, err: null },
+        { signature: "older", slot: 90n, blockTime: 1700000000n, err: null },
       ]);
       mockGetParsedTransactions.mockResolvedValue([]);
 
@@ -127,14 +126,14 @@ describe("listOperations", () => {
     });
 
     it("caps at the older of the two token program reads", async () => {
-      mockGetParsedTokenAccountsByOwner.mockResolvedValue({ context: { slot: 100 }, value: [] });
+      mockGetParsedTokenAccountsByOwner.mockResolvedValue({ context: { slot: 100n }, value: [] });
       mockGetParsedToken2022AccountsByOwner.mockResolvedValue({
-        context: { slot: 95 },
+        context: { slot: 95n },
         value: [],
       });
       mockGetSignaturesForAddress.mockResolvedValue([
-        { signature: "between", slot: 98, blockTime: 1700000000, err: null },
-        { signature: "older", slot: 90, blockTime: 1700000000, err: null },
+        { signature: "between", slot: 98n, blockTime: 1700000000n, err: null },
+        { signature: "older", slot: 90n, blockTime: 1700000000n, err: null },
       ]);
       mockGetParsedTransactions.mockResolvedValue([]);
 
@@ -148,7 +147,7 @@ describe("listOperations", () => {
 
     it("does not cap when a token account read reports no slot", async () => {
       mockGetSignaturesForAddress.mockResolvedValue([
-        { signature: "newer", slot: 120, blockTime: 1700000000, err: null },
+        { signature: "newer", slot: 120n, blockTime: 1700000000n, err: null },
       ]);
       mockGetParsedTransactions.mockResolvedValue([]);
 
@@ -161,8 +160,8 @@ describe("listOperations", () => {
       mockGetSignaturesForAddress.mockImplementation(async (_source, options) =>
         options?.before === "prev"
           ? [
-              { signature: "newer", slot: 120, blockTime: 1700000000, err: null },
-              { signature: "older", slot: 90, blockTime: 1700000000, err: null },
+              { signature: "newer", slot: 120n, blockTime: 1700000000n, err: null },
+              { signature: "older", slot: 90n, blockTime: 1700000000n, err: null },
             ]
           : [],
       );
@@ -181,7 +180,7 @@ describe("listOperations", () => {
     it("writes the cap back into the next cursor", async () => {
       // A page that moves no cursor returns it as is: here, through the capped shape.
       mockGetSignaturesForAddress.mockResolvedValue([
-        { signature: "prev", slot: 90, blockTime: null, err: null },
+        { signature: "prev", slot: 90n, blockTime: null, err: null },
       ]);
       mockGetParsedTransactions.mockResolvedValue([]);
 
@@ -202,7 +201,7 @@ describe("listOperations", () => {
     it("reads a plain source map cursor, from before the cap, without a cap", async () => {
       mockGetSignaturesForAddress.mockImplementation(async (_source, options) =>
         options?.before === "prev"
-          ? [{ signature: "newer", slot: 10_000, blockTime: 1700000000, err: null }]
+          ? [{ signature: "newer", slot: 10_000n, blockTime: 1700000000n, err: null }]
           : [],
       );
       mockGetParsedTransactions.mockResolvedValue([]);
@@ -218,12 +217,12 @@ describe("listOperations", () => {
     });
 
     it("reads a bare owner signature cursor, and caps from a new token account read", async () => {
-      mockGetParsedTokenAccountsByOwner.mockResolvedValue({ context: { slot: 100 }, value: [] });
+      mockGetParsedTokenAccountsByOwner.mockResolvedValue({ context: { slot: 100n }, value: [] });
       mockGetSignaturesForAddress.mockImplementation(async (_source, options) =>
         options?.before === "bareSig"
           ? [
-              { signature: "newer", slot: 120, blockTime: 1700000000, err: null },
-              { signature: "older", slot: 90, blockTime: 1700000000, err: null },
+              { signature: "newer", slot: 120n, blockTime: 1700000000n, err: null },
+              { signature: "older", slot: 90n, blockTime: 1700000000n, err: null },
             ]
           : [],
       );
@@ -253,18 +252,18 @@ describe("listOperations", () => {
   });
 
   it("keeps a native operation whose signature the owner and an ATA both report, whatever the source order", async () => {
-    const ata = ataAddressOf(USDC_MINT_FIXTURE);
+    const ata = await ataAddressOf(USDC_MINT_FIXTURE);
     // The cursor decides the order the sources are asked in; put the ATA first.
     const cursor = Buffer.from(
       JSON.stringify({ [ata]: "ataSig", [TEST_ADDRESS]: "ownerSig" }),
       "utf8",
     ).toString("base64");
     mockGetSignaturesForAddress.mockResolvedValue([
-      { signature: "shared", slot: 100, blockTime: 1700000000, err: null },
+      { signature: "shared", slot: 100n, blockTime: 1700000000n, err: null },
     ]);
     mockGetParsedTransactions.mockResolvedValue([
       {
-        slot: 100,
+        slot: 100n,
         transaction: {
           signatures: ["shared"],
           message: {
@@ -272,7 +271,7 @@ describe("listOperations", () => {
             instructions: [],
           },
         },
-        meta: { fee: 5000, preBalances: [1_000_000], postBalances: [994_000], err: null },
+        meta: { fee: 5000n, preBalances: [1_000_000n], postBalances: [994_000n], err: null },
       },
     ] as never);
 
@@ -287,7 +286,7 @@ describe("listOperations", () => {
 
   it("does not fetch a transaction already below minHeight", async () => {
     mockGetSignaturesForAddress.mockResolvedValue([
-      { signature: "old", slot: 50, blockTime: 1700000000, err: null },
+      { signature: "old", slot: 50n, blockTime: 1700000000n, err: null },
     ]);
     mockGetParsedTransactions.mockResolvedValue([]);
 
@@ -301,14 +300,14 @@ describe("listOperations", () => {
   });
 
   it("keeps the cursor of a source whose page came back empty while another progressed", async () => {
-    const ata = ataAddressOf(USDC_MINT_FIXTURE);
+    const ata = await ataAddressOf(USDC_MINT_FIXTURE);
     const cursor = Buffer.from(
       JSON.stringify({ [TEST_ADDRESS]: "ownerSig", [ata]: "ataSig" }),
       "utf8",
     ).toString("base64");
     mockGetSignaturesForAddress.mockImplementation(async address =>
       address === TEST_ADDRESS
-        ? [{ signature: "sig1", slot: 100, blockTime: null, err: null }]
+        ? [{ signature: "sig1", slot: 100n, blockTime: null, err: null }]
         : [],
     );
     mockGetParsedTransactions.mockResolvedValue([]);
@@ -328,7 +327,7 @@ describe("listOperations", () => {
   it("names every account the transaction credited", async () => {
     const second = "4iWtrn54zi89sHQv6xHyYwDsrPJvqcSKRJGBLrbErCsx";
     mockGetSignaturesForAddress.mockResolvedValue([
-      { signature: "sig1", slot: 100, blockTime: 1700000000, err: null },
+      { signature: "sig1", slot: 100n, blockTime: 1700000000n, err: null },
     ]);
     mockGetParsedTransactions.mockResolvedValue([
       {
@@ -345,9 +344,9 @@ describe("listOperations", () => {
           },
         },
         meta: {
-          fee: 5000,
-          preBalances: [1_000_000_000, 0, 0],
-          postBalances: [799_995_000, 100_000_000, 100_000_000],
+          fee: 5000n,
+          preBalances: [1_000_000_000n, 0n, 0n],
+          postBalances: [799_995_000n, 100_000_000n, 100_000_000n],
         },
       },
     ]);
@@ -367,7 +366,7 @@ describe("listOperations", () => {
   describe("account operations beyond transfers", () => {
     function singleInstruction(program: string, type: string) {
       mockGetSignaturesForAddress.mockResolvedValue([
-        { signature: "sig1", slot: 100, blockTime: 1700000000, err: null },
+        { signature: "sig1", slot: 100n, blockTime: 1700000000n, err: null },
       ]);
       mockGetParsedTransactions.mockResolvedValue([
         {
@@ -379,7 +378,7 @@ describe("listOperations", () => {
               instructions: [{ program, parsed: { type, info: {} } }],
             },
           },
-          meta: { fee: 5000, preBalances: [1_000_000_000], postBalances: [999_995_000] },
+          meta: { fee: 5000n, preBalances: [1_000_000_000n], postBalances: [999_995_000n] },
         },
       ]);
     }
@@ -415,7 +414,7 @@ describe("listOperations", () => {
 
     it("types a stake split as the fee it costs the owner, as its optimistic operation does", async () => {
       mockGetSignaturesForAddress.mockResolvedValue([
-        { signature: "sig1", slot: 100, blockTime: 1700000000, err: null },
+        { signature: "sig1", slot: 100n, blockTime: 1700000000n, err: null },
       ]);
       mockGetParsedTransactions.mockResolvedValue([
         {
@@ -432,7 +431,7 @@ describe("listOperations", () => {
               ],
             },
           },
-          meta: { fee: 5000, preBalances: [1_000_000_000], postBalances: [999_995_000] },
+          meta: { fee: 5000n, preBalances: [1_000_000_000n], postBalances: [999_995_000n] },
         },
       ]);
 
@@ -446,7 +445,7 @@ describe("listOperations", () => {
 
     it("ignores a memo when counting instructions", async () => {
       mockGetSignaturesForAddress.mockResolvedValue([
-        { signature: "sig1", slot: 100, blockTime: 1700000000, err: null },
+        { signature: "sig1", slot: 100n, blockTime: 1700000000n, err: null },
       ]);
       mockGetParsedTransactions.mockResolvedValue([
         {
@@ -461,7 +460,7 @@ describe("listOperations", () => {
               ],
             },
           },
-          meta: { fee: 5000, preBalances: [1_000_000_000], postBalances: [999_995_000] },
+          meta: { fee: 5000n, preBalances: [1_000_000_000n], postBalances: [999_995_000n] },
         },
       ]);
 
@@ -477,7 +476,7 @@ describe("listOperations", () => {
   it("should return OUT operations from parsed transactions", async () => {
     const blockTime = 1700000000;
     mockGetSignaturesForAddress.mockResolvedValue([
-      { signature: "sig1", slot: 100, blockTime, err: null },
+      { signature: "sig1", slot: 100n, blockTime, err: null },
     ]);
 
     mockGetParsedTransactions.mockResolvedValue([
@@ -494,9 +493,9 @@ describe("listOperations", () => {
           },
         },
         meta: {
-          fee: 5000,
-          preBalances: [1_000_000_000, 0],
-          postBalances: [899_995_000, 100_000_000],
+          fee: 5000n,
+          preBalances: [1_000_000_000n, 0n],
+          postBalances: [899_995_000n, 100_000_000n],
         },
       },
     ]);
@@ -533,7 +532,7 @@ describe("listOperations", () => {
   it("should detect IN operations", async () => {
     const blockTime = 1700000000;
     mockGetSignaturesForAddress.mockResolvedValue([
-      { signature: "sig1", slot: 100, blockTime, err: null },
+      { signature: "sig1", slot: 100n, blockTime, err: null },
     ]);
 
     mockGetParsedTransactions.mockResolvedValue([
@@ -550,9 +549,9 @@ describe("listOperations", () => {
           },
         },
         meta: {
-          fee: 5000,
-          preBalances: [1_000_000_000, 0],
-          postBalances: [899_995_000, 100_000_000],
+          fee: 5000n,
+          preBalances: [1_000_000_000n, 0n],
+          postBalances: [899_995_000n, 100_000_000n],
         },
       },
     ]);
@@ -572,11 +571,11 @@ describe("listOperations", () => {
   it("finds an incoming token transfer through the token account's own history", async () => {
     const blockTime = 1700000000;
     const mint = USDC_MINT_FIXTURE;
-    const ata = ataAddressOf(mint);
+    const ata = await ataAddressOf(mint);
 
-    mockGetParsedTokenAccountsByOwner.mockResolvedValue({ value: [ataFixture(mint)] });
+    mockGetParsedTokenAccountsByOwner.mockResolvedValue({ value: [await ataFixture(mint)] });
     mockGetSignaturesForAddress.mockImplementation(async (source: string) =>
-      source === ata ? [{ signature: "sig-ata", slot: 100, blockTime, err: null }] : [],
+      source === ata ? [{ signature: "sig-ata", slot: 100n, blockTime, err: null }] : [],
     );
 
     mockGetParsedTransactions.mockResolvedValue([
@@ -593,9 +592,9 @@ describe("listOperations", () => {
           },
         },
         meta: {
-          fee: 5000,
-          preBalances: [1_000_000_000, 2_039_280],
-          postBalances: [999_995_000, 2_039_280],
+          fee: 5000n,
+          preBalances: [1_000_000_000n, 2_039_280n],
+          postBalances: [999_995_000n, 2_039_280n],
           preTokenBalances: [
             {
               accountIndex: 1,
@@ -630,13 +629,13 @@ describe("listOperations", () => {
 
   it("emits a transaction reaching both streams only once", async () => {
     const blockTime = 1700000000;
-    const ata = ataAddressOf(USDC_MINT_FIXTURE);
+    const ata = await ataAddressOf(USDC_MINT_FIXTURE);
 
     mockGetParsedTokenAccountsByOwner.mockResolvedValue({
-      value: [ataFixture(USDC_MINT_FIXTURE)],
+      value: [await ataFixture(USDC_MINT_FIXTURE)],
     });
     mockGetSignaturesForAddress.mockResolvedValue([
-      { signature: "sig1", slot: 100, blockTime, err: null },
+      { signature: "sig1", slot: 100n, blockTime, err: null },
     ]);
     mockGetParsedTransactions.mockResolvedValue([
       {
@@ -648,7 +647,7 @@ describe("listOperations", () => {
             instructions: [],
           },
         },
-        meta: { fee: 5000, preBalances: [1_000_000, 0], postBalances: [995_000, 0] },
+        meta: { fee: 5000n, preBalances: [1_000_000n, 0n], postBalances: [995_000n, 0n] },
       },
     ]);
 
@@ -663,7 +662,7 @@ describe("listOperations", () => {
   it("should detect FEES operations when fee payer has zero net change", async () => {
     const blockTime = 1700000000;
     mockGetSignaturesForAddress.mockResolvedValue([
-      { signature: "sig1", slot: 100, blockTime, err: null },
+      { signature: "sig1", slot: 100n, blockTime, err: null },
     ]);
 
     mockGetParsedTransactions.mockResolvedValue([
@@ -677,9 +676,9 @@ describe("listOperations", () => {
           },
         },
         meta: {
-          fee: 5000,
-          preBalances: [1_000_000_000],
-          postBalances: [999_995_000],
+          fee: 5000n,
+          preBalances: [1_000_000_000n],
+          postBalances: [999_995_000n],
         },
       },
     ]);
@@ -712,7 +711,7 @@ describe("listOperations", () => {
     const blockTime = 1700000000;
     const sigs = Array.from({ length: 100 }, (_, i) => ({
       signature: `sig-${i}`,
-      slot: 200 - i,
+      slot: BigInt(200 - i),
       blockTime,
       err: null,
     }));
@@ -727,7 +726,7 @@ describe("listOperations", () => {
           instructions: [],
         },
       },
-      meta: { fee: 5000, preBalances: [1000000], postBalances: [995000] },
+      meta: { fee: 5000n, preBalances: [1000000n], postBalances: [995000n] },
     }));
     mockGetParsedTransactions.mockResolvedValue(txs);
 
@@ -752,7 +751,7 @@ describe("listOperations", () => {
     const blockTime = 1700000000;
     const sigs = Array.from({ length: 100 }, (_, i) => ({
       signature: `sig-${i}`,
-      slot: 200 - i,
+      slot: BigInt(200 - i),
       blockTime,
       err: null,
     }));
@@ -776,7 +775,7 @@ describe("listOperations", () => {
 
   it("should not set next cursor when result count is less than limit", async () => {
     mockGetSignaturesForAddress.mockResolvedValue([
-      { signature: "sig1", slot: 100, blockTime: 1700000000, err: null },
+      { signature: "sig1", slot: 100n, blockTime: 1700000000n, err: null },
     ]);
     mockGetParsedTransactions.mockResolvedValue([
       {
@@ -788,7 +787,7 @@ describe("listOperations", () => {
             instructions: [],
           },
         },
-        meta: { fee: 5000, preBalances: [1000000], postBalances: [995000] },
+        meta: { fee: 5000n, preBalances: [1000000n], postBalances: [995000n] },
       },
     ]);
 
@@ -803,8 +802,8 @@ describe("listOperations", () => {
   it("should filter by minHeight", async () => {
     const blockTime = 1700000000;
     mockGetSignaturesForAddress.mockResolvedValue([
-      { signature: "sig-low", slot: 50, blockTime, err: null },
-      { signature: "sig-high", slot: 200, blockTime, err: null },
+      { signature: "sig-low", slot: 50n, blockTime, err: null },
+      { signature: "sig-high", slot: 200n, blockTime, err: null },
     ]);
 
     mockGetParsedTransactions.mockResolvedValue([
@@ -817,7 +816,7 @@ describe("listOperations", () => {
             instructions: [],
           },
         },
-        meta: { fee: 5000, preBalances: [1000000], postBalances: [995000] },
+        meta: { fee: 5000n, preBalances: [1000000n], postBalances: [995000n] },
       },
       {
         transaction: {
@@ -828,7 +827,7 @@ describe("listOperations", () => {
             instructions: [],
           },
         },
-        meta: { fee: 5000, preBalances: [1000000], postBalances: [995000] },
+        meta: { fee: 5000n, preBalances: [1000000n], postBalances: [995000n] },
       },
     ]);
 
@@ -845,7 +844,7 @@ describe("listOperations", () => {
     const blockTime = 1700000000;
     const sigs = Array.from({ length: 100 }, (_, i) => ({
       signature: `sig-${i}`,
-      slot: 10 + i,
+      slot: BigInt(10 + i),
       blockTime,
       err: null,
     }));
@@ -860,7 +859,7 @@ describe("listOperations", () => {
           instructions: [],
         },
       },
-      meta: { fee: 5000, preBalances: [1000000], postBalances: [995000] },
+      meta: { fee: 5000n, preBalances: [1000000n], postBalances: [995000n] },
     }));
     mockGetParsedTransactions.mockResolvedValue(txs);
 
@@ -876,7 +875,12 @@ describe("listOperations", () => {
   it("should mark failed transactions", async () => {
     const blockTime = 1700000000;
     mockGetSignaturesForAddress.mockResolvedValue([
-      { signature: "sig1", slot: 100, blockTime, err: { InstructionError: [0, "Custom"] } },
+      {
+        signature: "sig1",
+        slot: 100n,
+        blockTime,
+        err: { InstructionError: [0, { Custom: 1 }] },
+      },
     ]);
 
     mockGetParsedTransactions.mockResolvedValue([
@@ -889,7 +893,7 @@ describe("listOperations", () => {
             instructions: [],
           },
         },
-        meta: { fee: 5000, preBalances: [1000000], postBalances: [995000] },
+        meta: { fee: 5000n, preBalances: [1000000n], postBalances: [995000n] },
       },
     ]);
 
@@ -905,8 +909,8 @@ describe("listOperations", () => {
   it("should skip transactions with null meta", async () => {
     const blockTime = 1700000000;
     mockGetSignaturesForAddress.mockResolvedValue([
-      { signature: "sig1", slot: 101, blockTime, err: null },
-      { signature: "sig2", slot: 100, blockTime, err: null },
+      { signature: "sig1", slot: 101n, blockTime, err: null },
+      { signature: "sig2", slot: 100n, blockTime, err: null },
     ]);
 
     mockGetParsedTransactions.mockResolvedValue([
@@ -920,7 +924,7 @@ describe("listOperations", () => {
             instructions: [],
           },
         },
-        meta: { fee: 5000, preBalances: [1000000], postBalances: [995000] },
+        meta: { fee: 5000n, preBalances: [1000000n], postBalances: [995000n] },
       },
     ]);
 
@@ -940,13 +944,13 @@ describe("listOperations", () => {
 
     // A transfer reaching the owner's USDC account only, the owner absent from the account keys:
     // the shape of a 0-token address-poisoning transfer, or of a failed one.
-    function transferToOwnerAta(amountAfter: string, err: string | object | null = null) {
-      const ata = ataAddressOf(USDC_MINT_FIXTURE);
+    async function transferToOwnerAta(amountAfter: string, err: TransactionError | null = null) {
+      const ata = await ataAddressOf(USDC_MINT_FIXTURE);
       mockGetParsedTokenAccountsByOwner.mockResolvedValue({
-        value: [ataFixture(USDC_MINT_FIXTURE)],
+        value: [await ataFixture(USDC_MINT_FIXTURE)],
       });
       mockGetSignaturesForAddress.mockImplementation(async address =>
-        address === ata ? [{ signature: "spam1", slot: 100, blockTime, err }] : [],
+        address === ata ? [{ signature: "spam1", slot: 100n, blockTime, err }] : [],
       );
       const usdcBalance = (amount: string) => ({
         accountIndex: 1,
@@ -966,10 +970,10 @@ describe("listOperations", () => {
             },
           },
           meta: {
-            fee: 5000,
+            fee: 5000n,
             err,
-            preBalances: [1_000_000, 2_039_280],
-            postBalances: [995_000, 2_039_280],
+            preBalances: [1_000_000n, 2_039_280n],
+            postBalances: [995_000n, 2_039_280n],
             preTokenBalances: [usdcBalance("1000")],
             postTokenBalances: [usdcBalance(amountAfter)],
           },
@@ -977,13 +981,13 @@ describe("listOperations", () => {
       ]);
     }
 
-    it.each([
+    it.each<[string, string, TransactionError | null]>([
       ["a transfer of 0 tokens", "1000", null],
-      ["a failed transfer", "1000", { InstructionError: [0, "Custom"] }],
+      ["a failed transfer", "1000", { InstructionError: [0, { Custom: 1 }] }],
     ])(
       "records %s as a hidden NONE row, so a caller resuming from its newest row does not fetch it again",
       async (_, amountAfter, err) => {
-        transferToOwnerAta(amountAfter, err);
+        await transferToOwnerAta(amountAfter, err);
 
         const result = await listOperations(api, TEST_CONFIG, TEST_ADDRESS, {
           minHeight: 0,
@@ -1008,7 +1012,7 @@ describe("listOperations", () => {
     );
 
     it("adds no NONE row next to a real change", async () => {
-      transferToOwnerAta("1500");
+      await transferToOwnerAta("1500");
 
       const result = await listOperations(api, TEST_CONFIG, TEST_ADDRESS, {
         minHeight: 0,
@@ -1022,7 +1026,7 @@ describe("listOperations", () => {
     });
 
     it("keeps the resume point moving: the next walk from above it fetches nothing", async () => {
-      transferToOwnerAta("1000");
+      await transferToOwnerAta("1000");
       const first = await listOperations(api, TEST_CONFIG, TEST_ADDRESS, {
         minHeight: 0,
         order: "desc",
@@ -1043,7 +1047,7 @@ describe("listOperations", () => {
   it("should detect NONE type for non-fee-payer with zero balance delta", async () => {
     const blockTime = 1700000000;
     mockGetSignaturesForAddress.mockResolvedValue([
-      { signature: "sig1", slot: 100, blockTime, err: null },
+      { signature: "sig1", slot: 100n, blockTime, err: null },
     ]);
 
     mockGetParsedTransactions.mockResolvedValue([
@@ -1060,9 +1064,9 @@ describe("listOperations", () => {
           },
         },
         meta: {
-          fee: 5000,
-          preBalances: [1_000_000_000, 500_000],
-          postBalances: [999_995_000, 500_000],
+          fee: 5000n,
+          preBalances: [1_000_000_000n, 500_000n],
+          postBalances: [999_995_000n, 500_000n],
         },
       },
     ]);
@@ -1081,7 +1085,7 @@ describe("listOperations", () => {
   it("should detect IN operation when fee payer receives funds (deltaWithoutFee > 0)", async () => {
     const blockTime = 1700000000;
     mockGetSignaturesForAddress.mockResolvedValue([
-      { signature: "sig1", slot: 100, blockTime, err: null },
+      { signature: "sig1", slot: 100n, blockTime, err: null },
     ]);
 
     mockGetParsedTransactions.mockResolvedValue([
@@ -1098,9 +1102,9 @@ describe("listOperations", () => {
           },
         },
         meta: {
-          fee: 5000,
-          preBalances: [500_000_000, 600_000_000],
-          postBalances: [699_995_000, 400_000_000],
+          fee: 5000n,
+          preBalances: [500_000_000n, 600_000_000n],
+          postBalances: [699_995_000n, 400_000_000n],
         },
       },
     ]);
@@ -1120,7 +1124,7 @@ describe("listOperations", () => {
     const blockTime = 1700000000;
     const THIRD_ADDRESS = "9ZNTfG4NyQgxy2SWjSiQoUyBPEvXT2xo7fKc5hPYYJ7b";
     mockGetSignaturesForAddress.mockResolvedValue([
-      { signature: "sig1", slot: 100, blockTime, err: null },
+      { signature: "sig1", slot: 100n, blockTime, err: null },
     ]);
 
     mockGetParsedTransactions.mockResolvedValue([
@@ -1137,9 +1141,9 @@ describe("listOperations", () => {
           },
         },
         meta: {
-          fee: 5000,
-          preBalances: [500_000_000, 300_000_000],
-          postBalances: [699_995_000, 100_000_000],
+          fee: 5000n,
+          preBalances: [500_000_000n, 300_000_000n],
+          postBalances: [699_995_000n, 100_000_000n],
         },
       },
     ]);
@@ -1159,7 +1163,7 @@ describe("listOperations", () => {
     const blockTime = 1700000000;
     const OTHER = "9ZNTfG4NyQgxy2SWjSiQoUyBPEvXT2xo7fKc5hPYYJ7b";
     mockGetSignaturesForAddress.mockResolvedValue([
-      { signature: "sig1", slot: 100, blockTime, err: null },
+      { signature: "sig1", slot: 100n, blockTime, err: null },
     ]);
 
     mockGetParsedTransactions.mockResolvedValue([
@@ -1176,9 +1180,9 @@ describe("listOperations", () => {
           },
         },
         meta: {
-          fee: 5000,
-          preBalances: [1_000_000_000, 500_000],
-          postBalances: [899_995_000, 500_000],
+          fee: 5000n,
+          preBalances: [1_000_000_000n, 500_000n],
+          postBalances: [899_995_000n, 500_000n],
         },
       },
     ]);
@@ -1196,7 +1200,7 @@ describe("listOperations", () => {
 
   it("should skip transactions with null blockTime", async () => {
     mockGetSignaturesForAddress.mockResolvedValue([
-      { signature: "sig1", slot: 100, blockTime: null, err: null },
+      { signature: "sig1", slot: 100n, blockTime: null, err: null },
     ]);
 
     mockGetParsedTransactions.mockResolvedValue([
@@ -1209,7 +1213,7 @@ describe("listOperations", () => {
             instructions: [],
           },
         },
-        meta: { fee: 5000, preBalances: [1000000], postBalances: [995000] },
+        meta: { fee: 5000n, preBalances: [1000000n], postBalances: [995000n] },
       },
     ]);
 
@@ -1232,8 +1236,8 @@ describe("listOperations", () => {
   it("should match each signature with its own transaction when the RPC batch is reordered", async () => {
     const blockTime = 1700000000;
     mockGetSignaturesForAddress.mockResolvedValue([
-      { signature: "sig1", slot: 101, blockTime, err: null },
-      { signature: "sig2", slot: 100, blockTime, err: null },
+      { signature: "sig1", slot: 101n, blockTime, err: null },
+      { signature: "sig2", slot: 100n, blockTime, err: null },
     ]);
 
     const txSig1 = {
@@ -1249,9 +1253,9 @@ describe("listOperations", () => {
         },
       },
       meta: {
-        fee: 5000,
-        preBalances: [1_000_000_000, 0],
-        postBalances: [899_995_000, 100_000_000],
+        fee: 5000n,
+        preBalances: [1_000_000_000n, 0n],
+        postBalances: [899_995_000n, 100_000_000n],
       },
     };
     const txSig2 = {
@@ -1264,9 +1268,9 @@ describe("listOperations", () => {
         },
       },
       meta: {
-        fee: 5000,
-        preBalances: [1_000_000_000],
-        postBalances: [1_672_400_000],
+        fee: 5000n,
+        preBalances: [1_000_000_000n],
+        postBalances: [1_672_400_000n],
       },
     };
 
@@ -1294,8 +1298,8 @@ describe("listOperations", () => {
   it("should skip signatures missing from the parsed transactions batch", async () => {
     const blockTime = 1700000000;
     mockGetSignaturesForAddress.mockResolvedValue([
-      { signature: "sig1", slot: 101, blockTime, err: null },
-      { signature: "sig2", slot: 100, blockTime, err: null },
+      { signature: "sig1", slot: 101n, blockTime, err: null },
+      { signature: "sig2", slot: 100n, blockTime, err: null },
     ]);
 
     mockGetParsedTransactions.mockResolvedValue([
@@ -1308,7 +1312,7 @@ describe("listOperations", () => {
             instructions: [],
           },
         },
-        meta: { fee: 5000, preBalances: [1_000_000], postBalances: [995_000] },
+        meta: { fee: 5000n, preBalances: [1_000_000n], postBalances: [995_000n] },
       },
     ]);
 
@@ -1325,7 +1329,7 @@ describe("listOperations", () => {
     const blockTime = 1700000000;
     const sigs = Array.from({ length: 100 }, (_, i) => ({
       signature: `sig-${i}`,
-      slot: 200 - i,
+      slot: BigInt(200 - i),
       blockTime,
       err: null,
     }));
@@ -1367,9 +1371,9 @@ describe("listOperations", () => {
     function makeStakingTx(
       instructions: object[],
       {
-        preBalance = 10_000_000_000,
-        postBalance = 7_000_000_000,
-        fee = 5000,
+        preBalance = 10_000_000_000n,
+        postBalance = 7_000_000_000n,
+        fee = 5000n,
         signature = "sig1",
       } = {},
     ) {
@@ -1393,7 +1397,7 @@ describe("listOperations", () => {
     it("should detect DELEGATE via create+delegate (3 instructions)", async () => {
       const blockTime = 1700000000;
       mockGetSignaturesForAddress.mockResolvedValue([
-        { signature: "sig-delegate-create", slot: 100, blockTime, err: null },
+        { signature: "sig-delegate-create", slot: 100n, blockTime, err: null },
       ]);
       mockGetParsedTransactions.mockResolvedValue([
         makeStakingTx(
@@ -1420,16 +1424,140 @@ describe("listOperations", () => {
       });
     });
 
+    describe("stake instructions the node returns unparsed", () => {
+      const STAKE_PROGRAM = "Stake11111111111111111111111111111111111111";
+
+      function makeRawStakeIx(discriminator: number, accounts: string[]) {
+        return {
+          programId: new PublicKey(STAKE_PROGRAM),
+          accounts: accounts.map(account => new PublicKey(account)),
+          data: bs58.encode(Uint8Array.of(discriminator, 0, 0, 0)),
+        };
+      }
+
+      it("detects DELEGATE from a create, initialize and delegate without the sysvar accounts", async () => {
+        mockGetSignaturesForAddress.mockResolvedValue([
+          { signature: "sig-raw-create", slot: 100n, blockTime: 1700000000, err: null },
+        ]);
+        mockGetParsedTransactions.mockResolvedValue([
+          makeStakingTx(
+            [
+              makeParsedIx("system", "createAccountWithSeed"),
+              makeRawStakeIx(0, [STAKE_ACCOUNT]),
+              makeRawStakeIx(2, [STAKE_ACCOUNT, VOTE_ACCOUNT, TEST_ADDRESS]),
+            ],
+            { signature: "sig-raw-create" },
+          ),
+        ]);
+
+        const result = await listOperations(api, TEST_CONFIG, TEST_ADDRESS, {
+          minHeight: 0,
+          order: "desc",
+        });
+
+        expect(result.items[0]).toMatchObject({
+          type: "DELEGATE",
+          details: { stake: { address: VOTE_ACCOUNT, amount: 3_000_000_000n } },
+        });
+      });
+
+      it("detects UNDELEGATE from a deactivate without the clock account", async () => {
+        mockGetSignaturesForAddress.mockResolvedValue([
+          { signature: "sig-raw-deactivate", slot: 100n, blockTime: 1700000000, err: null },
+        ]);
+        mockGetParsedTransactions.mockResolvedValue([
+          makeStakingTx([makeRawStakeIx(5, [STAKE_ACCOUNT, TEST_ADDRESS])], {
+            signature: "sig-raw-deactivate",
+          }),
+        ]);
+
+        const result = await listOperations(api, TEST_CONFIG, TEST_ADDRESS, {
+          minHeight: 0,
+          order: "desc",
+        });
+
+        expect(result.items[0].type).toBe("UNDELEGATE");
+      });
+
+      it("keeps a raw withdraw amount above 2^53 exact", async () => {
+        const data = new Uint8Array(12);
+        const view = new DataView(data.buffer);
+        view.setUint32(0, 4, true);
+        view.setBigUint64(4, 9007199254740993n, true);
+        mockGetSignaturesForAddress.mockResolvedValue([
+          { signature: "sig-raw-big-withdraw", slot: 100n, blockTime: 1700000000, err: null },
+        ]);
+        mockGetParsedTransactions.mockResolvedValue([
+          makeStakingTx(
+            [
+              {
+                programId: new PublicKey(STAKE_PROGRAM),
+                accounts: [new PublicKey(STAKE_ACCOUNT), new PublicKey(TEST_ADDRESS)],
+                data: bs58.encode(data),
+              },
+            ],
+            { signature: "sig-raw-big-withdraw" },
+          ),
+        ]);
+
+        const result = await listOperations(api, TEST_CONFIG, TEST_ADDRESS, {
+          minHeight: 0,
+          order: "desc",
+        });
+
+        expect(result.items[0]).toMatchObject({
+          type: "WITHDRAW_UNBONDED",
+          details: { stake: { address: STAKE_ACCOUNT, amount: 9007199254740993n } },
+        });
+      });
+
+      it("ignores a withdraw whose data is too short to hold its amount", async () => {
+        mockGetSignaturesForAddress.mockResolvedValue([
+          { signature: "sig-raw-short-withdraw", slot: 100n, blockTime: 1700000000, err: null },
+        ]);
+        mockGetParsedTransactions.mockResolvedValue([
+          makeStakingTx([makeRawStakeIx(4, [STAKE_ACCOUNT, TEST_ADDRESS])], {
+            signature: "sig-raw-short-withdraw",
+          }),
+        ]);
+
+        const result = await listOperations(api, TEST_CONFIG, TEST_ADDRESS, {
+          minHeight: 0,
+          order: "desc",
+        });
+
+        expect(result.items).toHaveLength(1);
+      });
+
+      it("ignores a stake instruction it does not know", async () => {
+        mockGetSignaturesForAddress.mockResolvedValue([
+          { signature: "sig-raw-other", slot: 100n, blockTime: 1700000000, err: null },
+        ]);
+        mockGetParsedTransactions.mockResolvedValue([
+          makeStakingTx([makeRawStakeIx(3, [STAKE_ACCOUNT, TEST_ADDRESS])], {
+            signature: "sig-raw-other",
+          }),
+        ]);
+
+        const result = await listOperations(api, TEST_CONFIG, TEST_ADDRESS, {
+          minHeight: 0,
+          order: "desc",
+        });
+
+        expect(result.items[0].type).not.toBe("UNDELEGATE");
+      });
+    });
+
     it("should detect DELEGATE via standalone delegate (1 instruction)", async () => {
       const blockTime = 1700000000;
       mockGetSignaturesForAddress.mockResolvedValue([
-        { signature: "sig-delegate-solo", slot: 100, blockTime, err: null },
+        { signature: "sig-delegate-solo", slot: 100n, blockTime, err: null },
       ]);
       mockGetParsedTransactions.mockResolvedValue([
         makeStakingTx([makeParsedIx("stake", "delegate", { voteAccount: VOTE_ACCOUNT })], {
           signature: "sig-delegate-solo",
-          preBalance: 5_000_000_000,
-          postBalance: 4_999_995_000,
+          preBalance: 5_000_000_000n,
+          postBalance: 4_999_995_000n,
         }),
       ]);
 
@@ -1450,13 +1578,13 @@ describe("listOperations", () => {
     it("should detect UNDELEGATE via deactivate", async () => {
       const blockTime = 1700000000;
       mockGetSignaturesForAddress.mockResolvedValue([
-        { signature: "sig-undelegate", slot: 100, blockTime, err: null },
+        { signature: "sig-undelegate", slot: 100n, blockTime, err: null },
       ]);
       mockGetParsedTransactions.mockResolvedValue([
         makeStakingTx([makeParsedIx("stake", "deactivate")], {
           signature: "sig-undelegate",
-          preBalance: 5_000_000_000,
-          postBalance: 4_999_995_000,
+          preBalance: 5_000_000_000n,
+          postBalance: 4_999_995_000n,
         }),
       ]);
 
@@ -1476,7 +1604,7 @@ describe("listOperations", () => {
       const blockTime = 1700000000;
       const withdrawLamports = 2_000_000_000;
       mockGetSignaturesForAddress.mockResolvedValue([
-        { signature: "sig-withdraw", slot: 100, blockTime, err: null },
+        { signature: "sig-withdraw", slot: 100n, blockTime, err: null },
       ]);
       mockGetParsedTransactions.mockResolvedValue([
         makeStakingTx(
@@ -1488,9 +1616,9 @@ describe("listOperations", () => {
           ],
           {
             signature: "sig-withdraw",
-            preBalance: 5_000_000_000,
-            postBalance: 6_999_995_000,
-            fee: 5000,
+            preBalance: 5_000_000_000n,
+            postBalance: 6_999_995_000n,
+            fee: 5000n,
           },
         ),
       ]);
@@ -1512,7 +1640,7 @@ describe("listOperations", () => {
     it("should detect DELEGATE via createAccount (not createAccountWithSeed)", async () => {
       const blockTime = 1700000000;
       mockGetSignaturesForAddress.mockResolvedValue([
-        { signature: "sig-delegate-create2", slot: 100, blockTime, err: null },
+        { signature: "sig-delegate-create2", slot: 100n, blockTime, err: null },
       ]);
       mockGetParsedTransactions.mockResolvedValue([
         makeStakingTx(
@@ -1537,7 +1665,7 @@ describe("listOperations", () => {
     it("should not set feesPayer on DELEGATE operation", async () => {
       const blockTime = 1700000000;
       mockGetSignaturesForAddress.mockResolvedValue([
-        { signature: "sig-delegate", slot: 100, blockTime, err: null },
+        { signature: "sig-delegate", slot: 100n, blockTime, err: null },
       ]);
       mockGetParsedTransactions.mockResolvedValue([
         makeStakingTx([makeParsedIx("stake", "delegate", { voteAccount: VOTE_ACCOUNT })], {
@@ -1557,7 +1685,7 @@ describe("listOperations", () => {
     it("should not set feesPayer on UNDELEGATE operation", async () => {
       const blockTime = 1700000000;
       mockGetSignaturesForAddress.mockResolvedValue([
-        { signature: "sig-undelegate", slot: 100, blockTime, err: null },
+        { signature: "sig-undelegate", slot: 100n, blockTime, err: null },
       ]);
       mockGetParsedTransactions.mockResolvedValue([
         makeStakingTx([makeParsedIx("stake", "deactivate")], {
@@ -1577,14 +1705,14 @@ describe("listOperations", () => {
     it("should not set feesPayer on WITHDRAW_UNBONDED operation", async () => {
       const blockTime = 1700000000;
       mockGetSignaturesForAddress.mockResolvedValue([
-        { signature: "sig-withdraw", slot: 100, blockTime, err: null },
+        { signature: "sig-withdraw", slot: 100n, blockTime, err: null },
       ]);
       mockGetParsedTransactions.mockResolvedValue([
         makeStakingTx(
           [
             makeParsedIx("stake", "withdraw", {
               stakeAccount: STAKE_ACCOUNT,
-              lamports: 1_000_000_000,
+              lamports: 1_000_000_000n,
             }),
           ],
           { signature: "sig-withdraw" },
@@ -1603,7 +1731,7 @@ describe("listOperations", () => {
     it("should set feesPayer on native OUT operation (non-staking)", async () => {
       const blockTime = 1700000000;
       mockGetSignaturesForAddress.mockResolvedValue([
-        { signature: "sig-out", slot: 100, blockTime, err: null },
+        { signature: "sig-out", slot: 100n, blockTime, err: null },
       ]);
       mockGetParsedTransactions.mockResolvedValue([
         {
@@ -1619,9 +1747,9 @@ describe("listOperations", () => {
             },
           },
           meta: {
-            fee: 5000,
-            preBalances: [1_000_000_000, 0],
-            postBalances: [899_995_000, 100_000_000],
+            fee: 5000n,
+            preBalances: [1_000_000_000n, 0n],
+            postBalances: [899_995_000n, 100_000_000n],
           },
         },
       ]);
@@ -1656,9 +1784,9 @@ describe("listOperations", () => {
           },
         },
         meta: {
-          fee: 5000,
-          preBalances: accountKeys.map(() => 1_000_000),
-          postBalances: accountKeys.map(() => 1_000_000),
+          fee: 5000n,
+          preBalances: accountKeys.map(() => 1_000_000n),
+          postBalances: accountKeys.map(() => 1_000_000n),
           preTokenBalances,
           postTokenBalances,
         },
@@ -1667,7 +1795,7 @@ describe("listOperations", () => {
 
     it("types a lone burn instruction as BURN", async () => {
       mockGetSignaturesForAddress.mockResolvedValue([
-        { signature: "sig1", slot: 100, blockTime: 1700000000, err: null },
+        { signature: "sig1", slot: 100n, blockTime: 1700000000n, err: null },
       ]);
       const tx = makeTxWithTokenBalances(
         [
@@ -1709,7 +1837,7 @@ describe("listOperations", () => {
       ["thawAccount", "UNFREEZE"],
     ])("emits %s on the token account as %s", async (type, expected) => {
       mockGetSignaturesForAddress.mockResolvedValue([
-        { signature: "sig1", slot: 100, blockTime: 1700000000, err: null },
+        { signature: "sig1", slot: 100n, blockTime: 1700000000n, err: null },
       ]);
       const balance = {
         accountIndex: 0,
@@ -1735,7 +1863,7 @@ describe("listOperations", () => {
 
     it("still skips a token account the transaction left untouched", async () => {
       mockGetSignaturesForAddress.mockResolvedValue([
-        { signature: "sig1", slot: 100, blockTime: 1700000000, err: null },
+        { signature: "sig1", slot: 100n, blockTime: 1700000000n, err: null },
       ]);
       const balance = {
         accountIndex: 0,
@@ -1757,7 +1885,7 @@ describe("listOperations", () => {
     it("should detect a fully spent token (present in pre, absent from post)", async () => {
       const blockTime = 1700000000;
       mockGetSignaturesForAddress.mockResolvedValue([
-        { signature: "sig1", slot: 100, blockTime, err: null },
+        { signature: "sig1", slot: 100n, blockTime, err: null },
       ]);
       mockGetParsedTransactions.mockResolvedValue([
         makeTxWithTokenBalances(
@@ -1795,7 +1923,7 @@ describe("listOperations", () => {
       const blockTime = 1700000000;
       const TOKEN_ACCOUNT = "AVHhsobqNw3b3XD43fz7Crq3d3UxFYZfHAByh7ogZoeN";
       mockGetSignaturesForAddress.mockResolvedValue([
-        { signature: "sig1", slot: 100, blockTime, err: null },
+        { signature: "sig1", slot: 100n, blockTime, err: null },
       ]);
       mockGetParsedTransactions.mockResolvedValue([
         makeTxWithTokenBalances(
@@ -1849,7 +1977,7 @@ describe("listOperations", () => {
     it("should skip tokens with zero delta", async () => {
       const blockTime = 1700000000;
       mockGetSignaturesForAddress.mockResolvedValue([
-        { signature: "sig1", slot: 100, blockTime, err: null },
+        { signature: "sig1", slot: 100n, blockTime, err: null },
       ]);
       mockGetParsedTransactions.mockResolvedValue([
         makeTxWithTokenBalances(
@@ -1886,7 +2014,7 @@ describe("listOperations", () => {
     it("should fall back to spl-token for unknown programId", async () => {
       const blockTime = 1700000000;
       mockGetSignaturesForAddress.mockResolvedValue([
-        { signature: "sig1", slot: 100, blockTime, err: null },
+        { signature: "sig1", slot: 100n, blockTime, err: null },
       ]);
       mockGetParsedTransactions.mockResolvedValue([
         makeTxWithTokenBalances(
@@ -1926,7 +2054,7 @@ describe("listOperations", () => {
     it("names no recipient when none appears in the token balances", async () => {
       const blockTime = 1700000000;
       mockGetSignaturesForAddress.mockResolvedValue([
-        { signature: "sig1", slot: 100, blockTime, err: null },
+        { signature: "sig1", slot: 100n, blockTime, err: null },
       ]);
       mockGetParsedTransactions.mockResolvedValue([
         makeTxWithTokenBalances(
@@ -1967,7 +2095,7 @@ describe("listOperations", () => {
     it("should handle token operation with no counterparty (single account)", async () => {
       const blockTime = 1700000000;
       mockGetSignaturesForAddress.mockResolvedValue([
-        { signature: "sig1", slot: 100, blockTime, err: null },
+        { signature: "sig1", slot: 100n, blockTime, err: null },
       ]);
       mockGetParsedTransactions.mockResolvedValue([
         makeTxWithTokenBalances(
@@ -2000,7 +2128,7 @@ describe("listOperations", () => {
     it("should handle multiple token changes in a single transaction", async () => {
       const blockTime = 1700000000;
       mockGetSignaturesForAddress.mockResolvedValue([
-        { signature: "sig1", slot: 100, blockTime, err: null },
+        { signature: "sig1", slot: 100n, blockTime, err: null },
       ]);
       mockGetParsedTransactions.mockResolvedValue([
         makeTxWithTokenBalances(
@@ -2056,7 +2184,7 @@ describe("listOperations", () => {
     it("should find counterparty in postTokenBalances when absent from preTokenBalances (new ATA)", async () => {
       const blockTime = 1700000000;
       mockGetSignaturesForAddress.mockResolvedValue([
-        { signature: "sig1", slot: 100, blockTime, err: null },
+        { signature: "sig1", slot: 100n, blockTime, err: null },
       ]);
       mockGetParsedTransactions.mockResolvedValue([
         makeTxWithTokenBalances(
@@ -2103,7 +2231,7 @@ describe("listOperations", () => {
     it("should not flag token operations as internal", async () => {
       const blockTime = 1700000000;
       mockGetSignaturesForAddress.mockResolvedValue([
-        { signature: "sig1", slot: 100, blockTime, err: null },
+        { signature: "sig1", slot: 100n, blockTime, err: null },
       ]);
       mockGetParsedTransactions.mockResolvedValue([
         makeTxWithTokenBalances(
@@ -2135,7 +2263,7 @@ describe("listOperations", () => {
       const usdcPool = "4iWtrn54zi89sHQv6xHyYwDsrPJvqcSKRJGBLrbErCsx";
       const bonkPool = "8vCyX7oB6Pc3pbWMGYYZF5pbSnAdQ7Gyr32JqxqCy8ZR";
       mockGetSignaturesForAddress.mockResolvedValue([
-        { signature: "sig1", slot: 100, blockTime: 1700000000, err: null },
+        { signature: "sig1", slot: 100n, blockTime: 1700000000n, err: null },
       ]);
       const balance = (accountIndex: number, mint: string, owner: string, amount: string) => ({
         accountIndex,
@@ -2192,7 +2320,7 @@ describe("listOperations", () => {
     it("names the wallet, not its token account, when the account is gone from the post balances", async () => {
       const ownerAta = "4Nd1mBQtrMJVYVfKf2PJy9NZUZdTAsp7D4xWLs4gDB4T";
       mockGetSignaturesForAddress.mockResolvedValue([
-        { signature: "sig1", slot: 100, blockTime: 1700000000, err: null },
+        { signature: "sig1", slot: 100n, blockTime: 1700000000n, err: null },
       ]);
       mockGetParsedTransactions.mockResolvedValue([
         {
@@ -2208,9 +2336,9 @@ describe("listOperations", () => {
             },
           },
           meta: {
-            fee: 5000,
-            preBalances: [1_000_000, 1_000_000],
-            postBalances: [1_000_000, 1_000_000],
+            fee: 5000n,
+            preBalances: [1_000_000n, 1_000_000n],
+            postBalances: [1_000_000n, 1_000_000n],
             preTokenBalances: [
               {
                 accountIndex: 0,
@@ -2244,7 +2372,7 @@ describe("listOperations", () => {
       const ataA = "4Nd1mBQtrMJVYVfKf2PJy9NZUZdTAsp7D4xWLs4gDB4T";
       const ataB = "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM";
       mockGetSignaturesForAddress.mockResolvedValue([
-        { signature: "sig1", slot: 100, blockTime: 1700000000, err: null },
+        { signature: "sig1", slot: 100n, blockTime: 1700000000n, err: null },
       ]);
       const bal = (accountIndex: number, amount: string) => ({
         accountIndex,
@@ -2264,9 +2392,9 @@ describe("listOperations", () => {
             },
           },
           meta: {
-            fee: 5000,
-            preBalances: [1_000_000, 1_000_000],
-            postBalances: [1_000_000, 1_000_000],
+            fee: 5000n,
+            preBalances: [1_000_000n, 1_000_000n],
+            postBalances: [1_000_000n, 1_000_000n],
             preTokenBalances: [bal(0, "100"), bal(1, "0")],
             postTokenBalances: [bal(0, "0"), bal(1, "100")],
           },
@@ -2283,7 +2411,7 @@ describe("listOperations", () => {
 
     it("rediscovers the token streams a pre-change cursor never knew about", async () => {
       mockGetParsedTokenAccountsByOwner.mockResolvedValue({
-        value: [ataFixture(USDC_MINT_FIXTURE)],
+        value: [await ataFixture(USDC_MINT_FIXTURE)],
       });
       mockGetSignaturesForAddress.mockResolvedValue([]);
 
@@ -2294,17 +2422,20 @@ describe("listOperations", () => {
       });
 
       const asked = mockGetSignaturesForAddressBatch.mock.calls[0][0];
-      expect(asked.map(r => r.address)).toEqual([TEST_ADDRESS, ataAddressOf(USDC_MINT_FIXTURE)]);
+      expect(asked.map(r => r.address)).toEqual([
+        TEST_ADDRESS,
+        await ataAddressOf(USDC_MINT_FIXTURE),
+      ]);
       expect(asked[0].opts).toMatchObject({ before: "bareSig" });
       expect(asked[1].opts).not.toHaveProperty("before");
     });
 
     it("does not strand a token account whose signatures are all shared with the owner", async () => {
-      const ata = ataAddressOf(USDC_MINT_FIXTURE);
+      const ata = await ataAddressOf(USDC_MINT_FIXTURE);
       mockGetParsedTokenAccountsByOwner.mockResolvedValue({
-        value: [ataFixture(USDC_MINT_FIXTURE)],
+        value: [await ataFixture(USDC_MINT_FIXTURE)],
       });
-      const shared = { signature: "shared", slot: 100, blockTime: 1700000000, err: null };
+      const shared = { signature: "shared", slot: 100n, blockTime: 1700000000n, err: null };
       mockGetSignaturesForAddress.mockImplementation(async (source: string) =>
         source === TEST_ADDRESS || source === ata ? [shared] : [],
       );
@@ -2321,7 +2452,7 @@ describe("listOperations", () => {
               instructions: [],
             },
           },
-          meta: { fee: 5000, preBalances: [1_000_000, 0], postBalances: [794_000, 200_000] },
+          meta: { fee: 5000n, preBalances: [1_000_000n, 0n], postBalances: [794_000n, 200_000n] },
         },
       ]);
 
@@ -2337,11 +2468,11 @@ describe("listOperations", () => {
     });
 
     it("keeps a token-account signature the owner's own stream never returned", async () => {
-      const ata = ataAddressOf(USDC_MINT_FIXTURE);
+      const ata = await ataAddressOf(USDC_MINT_FIXTURE);
       mockGetParsedTokenAccountsByOwner.mockResolvedValue({
-        value: [ataFixture(USDC_MINT_FIXTURE)],
+        value: [await ataFixture(USDC_MINT_FIXTURE)],
       });
-      const onlyOnAta = { signature: "ataOnly", slot: 100, blockTime: 1700000000, err: null };
+      const onlyOnAta = { signature: "ataOnly", slot: 100n, blockTime: 1700000000n, err: null };
       mockGetSignaturesForAddress.mockImplementation(async (source: string) =>
         source === ata ? [onlyOnAta] : [],
       );
@@ -2358,7 +2489,7 @@ describe("listOperations", () => {
               instructions: [],
             },
           },
-          meta: { fee: 5000, preBalances: [1_000_000, 0], postBalances: [794_000, 200_000] },
+          meta: { fee: 5000n, preBalances: [1_000_000n, 0n], postBalances: [794_000n, 200_000n] },
         },
       ]);
 
@@ -2373,7 +2504,7 @@ describe("listOperations", () => {
     it("asks every token account for its signatures in a single batched request", async () => {
       const mints = MANY_MINTS_FIXTURE.slice(0, 20);
       mockGetParsedTokenAccountsByOwner.mockResolvedValue({
-        value: mints.map(ataFixture),
+        value: await Promise.all(mints.map(ataFixture)),
       });
       mockGetSignaturesForAddress.mockResolvedValue([]);
 
@@ -2386,7 +2517,7 @@ describe("listOperations", () => {
     it("splits the parsed-transaction request into batches the RPC payload can carry", async () => {
       const signatures = Array.from({ length: 150 }, (_, i) => ({
         signature: `sig${i}`,
-        slot: 1000 - i,
+        slot: BigInt(1000 - i),
         blockTime: 1700000000,
         err: null,
       }));
@@ -2408,7 +2539,7 @@ describe("listOperations", () => {
     it("reads the page and batch sizes from the coin config", async () => {
       const signatures = Array.from({ length: 70 }, (_, i) => ({
         signature: `sig${i}`,
-        slot: 1000 - i,
+        slot: BigInt(1000 - i),
         blockTime: 1700000000,
         err: null,
       }));
@@ -2431,13 +2562,13 @@ describe("listOperations", () => {
     it("keeps reading when a whole batch yields no operation, instead of ending the sync", async () => {
       const firstPage = Array.from({ length: 100 }, (_, i) => ({
         signature: `old${i}`,
-        slot: 1000 - i,
+        slot: BigInt(1000 - i),
         blockTime: 1700000000,
         err: null,
       }));
       mockGetSignaturesForAddress.mockImplementation(async (_source, options) =>
         options?.before
-          ? [{ signature: "recent", slot: 500, blockTime: 1700000100, err: null }]
+          ? [{ signature: "recent", slot: 500n, blockTime: 1700000100n, err: null }]
           : firstPage,
       );
       mockGetParsedTransactions.mockImplementation(async (sigs: string[]) =>
@@ -2455,7 +2586,11 @@ describe("listOperations", () => {
                     instructions: [],
                   },
                 },
-                meta: { fee: 5000, preBalances: [1_000_000, 0], postBalances: [794_000, 200_000] },
+                meta: {
+                  fee: 5000n,
+                  preBalances: [1_000_000n, 0n],
+                  postBalances: [794_000n, 200_000n],
+                },
               },
             ]
           : sigs.map(() => null),
@@ -2473,15 +2608,15 @@ describe("listOperations", () => {
 
   describe("ordering across signature sources", () => {
     it("returns operations newest-first even when the older one comes from the owner stream", async () => {
-      const ata = ataAddressOf(USDC_MINT_FIXTURE);
+      const ata = await ataAddressOf(USDC_MINT_FIXTURE);
       const sender = "4iWtrn54zi89sHQv6xHyYwDsrPJvqcSKRJGBLrbErCsx";
       mockGetParsedTokenAccountsByOwner.mockResolvedValue({
-        value: [ataFixture(USDC_MINT_FIXTURE)],
+        value: [await ataFixture(USDC_MINT_FIXTURE)],
       });
       mockGetSignaturesForAddress.mockImplementation(async (source: string) =>
         source === TEST_ADDRESS
-          ? [{ signature: "sig-old", slot: 100, blockTime: 1700000000, err: null }]
-          : [{ signature: "sig-new", slot: 200, blockTime: 1700000100, err: null }],
+          ? [{ signature: "sig-old", slot: 100n, blockTime: 1700000000n, err: null }]
+          : [{ signature: "sig-new", slot: 200n, blockTime: 1700000100n, err: null }],
       );
       mockGetParsedTransactions.mockResolvedValue([
         {
@@ -2496,7 +2631,7 @@ describe("listOperations", () => {
               instructions: [],
             },
           },
-          meta: { fee: 5000, preBalances: [1_000_000, 0], postBalances: [794_000, 200_000] },
+          meta: { fee: 5000n, preBalances: [1_000_000n, 0n], postBalances: [794_000n, 200_000n] },
         },
         {
           transaction: {
@@ -2508,9 +2643,9 @@ describe("listOperations", () => {
             },
           },
           meta: {
-            fee: 5000,
-            preBalances: [1_000_000, 1_000_000],
-            postBalances: [1_000_000, 1_000_000],
+            fee: 5000n,
+            preBalances: [1_000_000n, 1_000_000n],
+            postBalances: [1_000_000n, 1_000_000n],
             preTokenBalances: [
               {
                 accountIndex: 0,

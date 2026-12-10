@@ -75,7 +75,7 @@ Issued At: now`,
   ];
 
   const address = "8DpKDisipx6f76cEmuGvCX9TrA3SjeR76HaTRePxHBDe";
-  const addressHex = new PublicKey(address).toBuffer().toString("hex");
+  const addressHex = Buffer.from(new PublicKey(address).toBytes()).toString("hex");
   const emptyApplicationDomain = "0000000000000000000000000000000000000000000000000000000000000000";
 
   // V0 layout: header(32) + version(2) + appDomain(64) + format(2) + signerCount(2) + signer(64) + length(4) + body

@@ -1,13 +1,19 @@
 import {
-  createAmountToUiAmountInstruction,
-  createApproveCheckedInstruction,
-  createAssociatedTokenAccountInstruction,
-  createRevokeInstruction,
-  createTransferCheckedInstruction,
-  createTransferCheckedWithFeeAndTransferHookInstruction,
-  getAssociatedTokenAddress,
-  TOKEN_2022_PROGRAM_ID,
-} from "@solana/spl-token";
+  getAmountToUiAmountInstruction,
+  getApproveCheckedInstruction,
+  getCreateAssociatedTokenInstruction,
+  getMintDecoder,
+  getRevokeInstruction,
+  getTransferCheckedInstruction,
+  getTransferCheckedWithFeeInstruction,
+  resolveExtraAccountMetasForExecute,
+} from "@solana-program/token-2022";
+import {
+  blockhash as toBlockhash,
+  createNoopSigner,
+  createSolanaRpc,
+  unwrapOption,
+} from "@solana/kit";
 import {
   Connection,
   PublicKey,
@@ -19,10 +25,11 @@ import {
   ParsedAccountData,
   VersionedTransaction,
   TransactionMessage,
+  Transaction,
 } from "@solana/web3.js";
 import BigNumber from "bignumber.js";
 import uniq from "lodash/uniq";
-import { getTokenAccountProgramId } from "../../helpers/token";
+import { findAssociatedTokenAddress, getTokenAccountProgramId } from "../../helpers/token";
 import { Awaited } from "../../logic";
 import {
   SolanaTokenProgram,
@@ -124,6 +131,66 @@ export const buildTransferInstructions = async (
   return appendMaybePriorityFeeInstructions(api, instructions, fromPublicKey, computeUnitMargin);
 };
 
+const toTransactionInstructions = (
+  ...instructions: Parameters<Transaction["add"]>
+): TransactionInstruction[] => new Transaction().add(...instructions).instructions;
+
+const signerOf = (pubkey: PublicKey) => createNoopSigner(pubkey.toBase58());
+
+const SYSTEM_PROGRAM_ADDRESS = "11111111111111111111111111111111";
+
+async function getTransferHookProgramAddress(api: ChainAPI, mint: PublicKey) {
+  const mintAccount = await api.connection.getAccountInfo(mint, "confirmed");
+  if (!mintAccount) return undefined;
+  const extensions = unwrapOption(getMintDecoder().decode(mintAccount.data).extensions) ?? [];
+  for (const extension of extensions) {
+    if (extension.__kind === "TransferHook" && extension.programId !== SYSTEM_PROGRAM_ADDRESS) {
+      return extension.programId;
+    }
+  }
+  return undefined;
+}
+
+async function buildToken2022TransferInstructions(
+  api: ChainAPI,
+  transfer: {
+    source: PublicKey;
+    mint: PublicKey;
+    destination: PublicKey;
+    authority: PublicKey;
+    amount: bigint;
+    decimals: number;
+    fee: bigint;
+  },
+): Promise<TransactionInstruction[]> {
+  const { source, mint, destination, authority, amount, decimals, fee } = transfer;
+  const transferIx = getTransferCheckedWithFeeInstruction({
+    source: source.toBase58(),
+    mint: mint.toBase58(),
+    destination: destination.toBase58(),
+    authority: signerOf(authority),
+    amount,
+    decimals,
+    fee,
+  });
+  const hookProgramAddress = await getTransferHookProgramAddress(api, mint);
+  if (!hookProgramAddress) return toTransactionInstructions(transferIx);
+
+  const hookAccounts = await resolveExtraAccountMetasForExecute({
+    rpc: createSolanaRpc(api.connection.rpcEndpoint),
+    transferHookProgramAddress: hookProgramAddress,
+    source: source.toBase58(),
+    mint: mint.toBase58(),
+    destination: destination.toBase58(),
+    owner: authority.toBase58(),
+    amount,
+  });
+  return toTransactionInstructions({
+    ...transferIx,
+    accounts: [...transferIx.accounts, ...hookAccounts],
+  });
+}
+
 export const buildTokenTransferInstructions = async (
   api: ChainAPI,
   command: TokenTransferCommand,
@@ -154,44 +221,45 @@ export const buildTokenTransferInstructions = async (
 
   if (recipientDescriptor.shouldCreateAsAssociatedTokenAccount) {
     instructions.push(
-      createAssociatedTokenAccountInstruction(
-        ownerPubkey,
-        destinationPubkey,
-        destinationOwnerPubkey,
-        mintPubkey,
-        programId,
+      ...toTransactionInstructions(
+        getCreateAssociatedTokenInstruction({
+          payer: signerOf(ownerPubkey),
+          ata: destinationPubkey.toBase58(),
+          owner: destinationOwnerPubkey.toBase58(),
+          mint: mintPubkey.toBase58(),
+          tokenProgram: programId.toBase58(),
+        }),
       ),
     );
   }
 
   const transferFeeCalculated = extensions?.transferFee;
-  const transferIx =
+  const transferIxs =
     tokenProgram === PARSED_PROGRAMS.SPL_TOKEN_2022
-      ? await createTransferCheckedWithFeeAndTransferHookInstruction(
-          api.connection,
-          new PublicKey(ownerAssociatedTokenAccountAddress),
-          mintPubkey,
-          destinationPubkey,
-          ownerPubkey,
-          BigInt(transferFeeCalculated?.transferAmountIncludingFee || amount),
-          mintDecimals,
-          BigInt(transferFeeCalculated?.transferFee ?? 0),
-          undefined,
-          "confirmed",
-          programId,
-        )
-      : createTransferCheckedInstruction(
-          new PublicKey(ownerAssociatedTokenAccountAddress),
-          mintPubkey,
-          destinationPubkey,
-          ownerPubkey,
-          amount,
-          mintDecimals,
-          undefined,
-          programId,
+      ? await buildToken2022TransferInstructions(api, {
+          source: new PublicKey(ownerAssociatedTokenAccountAddress),
+          mint: mintPubkey,
+          destination: destinationPubkey,
+          authority: ownerPubkey,
+          amount: BigInt(transferFeeCalculated?.transferAmountIncludingFee || amount),
+          decimals: mintDecimals,
+          fee: BigInt(transferFeeCalculated?.transferFee ?? 0),
+        })
+      : toTransactionInstructions(
+          getTransferCheckedInstruction(
+            {
+              source: new PublicKey(ownerAssociatedTokenAccountAddress).toBase58(),
+              mint: mintPubkey.toBase58(),
+              destination: destinationPubkey.toBase58(),
+              authority: signerOf(ownerPubkey),
+              amount,
+              decimals: mintDecimals,
+            },
+            { programAddress: programId.toBase58() },
+          ),
         );
 
-  instructions.push(transferIx);
+  instructions.push(...transferIxs);
 
   if (memo) {
     instructions.push(
@@ -229,15 +297,18 @@ export const buildApproveTransactionInstructions = async (
   const mintPubkey = new PublicKey(mintAddress);
 
   instructions.push(
-    createApproveCheckedInstruction(
-      accountPubKey,
-      mintPubkey,
-      destinationOwnerPubkey,
-      ownerPubKey,
-      amount,
-      decimals,
-      undefined,
-      programId,
+    ...toTransactionInstructions(
+      getApproveCheckedInstruction(
+        {
+          source: accountPubKey.toBase58(),
+          mint: mintPubkey.toBase58(),
+          delegate: destinationOwnerPubkey.toBase58(),
+          owner: signerOf(ownerPubKey),
+          amount,
+          decimals,
+        },
+        { programAddress: programId.toBase58() },
+      ),
     ),
   );
 
@@ -256,7 +327,14 @@ export const buildRevokeTransactionInstructions = async (
   const accountPubKey = new PublicKey(account);
   const ownerPubKey = new PublicKey(owner);
 
-  instructions.push(createRevokeInstruction(accountPubKey, ownerPubKey, undefined, programId));
+  instructions.push(
+    ...toTransactionInstructions(
+      getRevokeInstruction(
+        { source: accountPubKey.toBase58(), owner: signerOf(ownerPubKey) },
+        { programAddress: programId.toBase58() },
+      ),
+    ),
+  );
 
   return appendMaybePriorityFeeInstructions(api, instructions, ownerPubKey, computeUnitMargin);
 };
@@ -269,12 +347,7 @@ export async function findAssociatedTokenAccountPubkey(
   const ownerPubKey = new PublicKey(ownerAddress);
   const mintPubkey = new PublicKey(mintAddress);
 
-  return getAssociatedTokenAddress(
-    mintPubkey,
-    ownerPubKey,
-    undefined,
-    getTokenAccountProgramId(tokenProgram),
-  );
+  return findAssociatedTokenAddress(mintPubkey, ownerPubKey, tokenProgram);
 }
 
 // TODO update to a shared method with getMaybeTokenMint
@@ -350,13 +423,14 @@ export async function getTokenAccruedInterestDelta(
   const transaction = new VersionedTransaction(
     new TransactionMessage({
       instructions: [
-        createAmountToUiAmountInstruction(
-          new PublicKey(mint),
-          amount.toNumber(),
-          TOKEN_2022_PROGRAM_ID,
+        ...toTransactionInstructions(
+          getAmountToUiAmountInstruction({
+            mint: new PublicKey(mint).toBase58(),
+            amount: BigInt(amount.toFixed(0)),
+          }),
         ),
       ],
-      recentBlockhash: PublicKey.default.toString(),
+      recentBlockhash: toBlockhash(PublicKey.default.toBase58()),
       payerKey: new PublicKey(payerAddress),
     }).compileToV0Message(),
   );
@@ -381,7 +455,7 @@ export async function getStakeAccountAddressWithSeed({
 }: {
   fromAddress: string;
   seed: string;
-}) {
+}): Promise<string> {
   const pubkey = await PublicKey.createWithSeed(
     new PublicKey(fromAddress),
     seed,
@@ -400,7 +474,7 @@ export async function getPriorityFee(api: ChainAPI, accounts: string[]): Promise
       : DEFAULT_MIN_PRIORITY_FEE;
   // setComputeUnitPrice encodes a u64 through BigInt, which throws on the .5 an even-count
   // median can produce.
-  return Math.ceil(Math.max(median(recentFees.map(item => item.prioritizationFee)), floor));
+  return Math.ceil(Math.max(median(recentFees.map(item => Number(item.prioritizationFee))), floor));
 }
 
 const NANO_S_MAX_INSTRUCTIONS = 4;
@@ -468,12 +542,14 @@ export function buildCreateAssociatedTokenAccountInstruction(
 
   const instructions: TransactionInstruction[] = [
     // The address was derived with this program, so the ATA program would reject a PDA mismatch.
-    createAssociatedTokenAccountInstruction(
-      ownerPubKey,
-      associatedTokenAccPubkey,
-      ownerPubKey,
-      mintPubkey,
-      getTokenAccountProgramId(tokenProgram),
+    ...toTransactionInstructions(
+      getCreateAssociatedTokenInstruction({
+        payer: signerOf(ownerPubKey),
+        ata: associatedTokenAccPubkey.toBase58(),
+        owner: ownerPubKey.toBase58(),
+        mint: mintPubkey.toBase58(),
+        tokenProgram: getTokenAccountProgramId(tokenProgram).toBase58(),
+      }),
     ),
   ];
 

@@ -6,7 +6,9 @@ import { SolanaSigner } from "../../signer";
 describe("hw-getAddress", () => {
   it("returns the device public key, base58-encoded, as both address and public key", async () => {
     const address = "EvnRmnMrd69kFdbLMxWkTn1icZ7DCceRhvmb2SJXqDo4";
-    const getAddress = jest.fn().mockResolvedValue({ address: new PublicKey(address).toBuffer() });
+    const getAddress = jest
+      .fn()
+      .mockResolvedValue({ address: Buffer.from(new PublicKey(address).toBytes()) });
     const signerContext: SignerContext<SolanaSigner> = (_deviceId, fn) =>
       fn({ getAddress } as unknown as SolanaSigner);
 

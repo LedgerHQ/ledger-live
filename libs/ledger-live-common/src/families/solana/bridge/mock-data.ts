@@ -606,34 +606,34 @@ export const getMockedMethods = (): {
     params: [
       "AQABAovE0+UHwFUOPQL/tfba8HciQK+KCeMtI2YVtKInJDcCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADEo5CuDJaGJc0T3H9cHZMfm+dwqUYAVMIHcpPpz8+/EAEBAgAADAIAAAAAAAAAAAAAAA==",
     ],
-    answer: 5000,
+    answer: 5000n,
   },
   {
     method: "getBalance",
     params: ["ARRKL4FT4LMwpkhUw4xNbfiHqR7UdePtzGLvkszgydqZ"],
-    answer: 1000000,
+    answer: 1000000n,
   },
   {
     method: "getBalance",
     params: ["7b6Q3ap8qRzfyvDw1Qce3fUV8C7WgFNzJQwYNTJm3KQo"],
-    answer: 0,
+    answer: 0n,
   },
   {
     method: "getBalance",
     params: ["6D8GtWkKJgToM5UoiByHqjQCCC9Dq1Hh7iNmU4jKSs14"],
-    answer: 0,
+    answer: 0n,
   },
   {
     method: "getFeeForMessage",
     params: [
       "AQAHCYvE0+UHwFUOPQL/tfba8HciQK+KCeMtI2YVtKInJDcCkK27LLNY6eC4Oopo9T5pT6ilPbrKrCQzbBTnjc6Is6AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPvfa23MtQtiianuC7I04dS2mXOSDF52Lml8O1EQGGoOBqHYF5E3VCqYNDe9/ip6slV/U1yKeHIraKSdwAAAAAAGodgXpQIFC2gHkebObbiOHltxUPYfxnkKTrTRAAAAAAan1RcYx3TJKFZjmGkdXraLXrijm0ttXHNVWyEAAAAABqfVFxksXFEhjMlMPUrxf1ja7gibof1E49vZigAAAAAGp9UXGTWE0P7tm7NDHRMga+VEKBtXuFZsxTdf9AAAAMSjkK4MloYlzRPcf1wdkx+b53CpRgBUwgdyk+nPz78QAwICAAFcAwAAAIvE0+UHwFUOPQL/tfba8HciQK+KCeMtI2YVtKInJDcCAAAAAAAAAAAAAAAAAAAAAMgAAAAAAAAABqHYF5E3VCqYNDe9/ip6slV/U1yKeHIraKSdwAAAAAAEAgEHdAAAAACLxNPlB8BVDj0C/7X22vB3IkCvignjLSNmFbSiJyQ3AovE0+UHwFUOPQL/tfba8HciQK+KCeMtI2YVtKInJDcCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAYBAwYIBQAEAgAAAA==",
     ],
-    answer: 5000,
+    answer: 5000n,
   },
   {
     method: "getMinimumBalanceForRentExemption",
     params: [200],
-    answer: 2282880,
+    answer: 2282880n,
   },
   {
     method: "getAccountInfo",
@@ -844,7 +844,7 @@ export const getMockedMethods = (): {
     params: [
       "AQAHCYvE0+UHwFUOPQL/tfba8HciQK+KCeMtI2YVtKInJDcCkK27LLNY6eC4Oopo9T5pT6ilPbrKrCQzbBTnjc6Is6AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPvfa23MtQtiianuC7I04dS2mXOSDF52Lml8O1EQGGoOBqHYF5E3VCqYNDe9/ip6slV/U1yKeHIraKSdwAAAAAAGodgXpQIFC2gHkebObbiOHltxUPYfxnkKTrTRAAAAAAan1RcYx3TJKFZjmGkdXraLXrijm0ttXHNVWyEAAAAABqfVFxksXFEhjMlMPUrxf1ja7gibof1E49vZigAAAAAGp9UXGTWE0P7tm7NDHRMga+VEKBtXuFZsxTdf9AAAAMSjkK4MloYlzRPcf1wdkx+b53CpRgBUwgdyk+nPz78QAwICAAFcAwAAAIvE0+UHwFUOPQL/tfba8HciQK+KCeMtI2YVtKInJDcCAAAAAAAAAAAAAAAAAAAAAMgAAAAAAAAABqHYF5E3VCqYNDe9/ip6slV/U1yKeHIraKSdwAAAAAAEAgEHdAAAAACLxNPlB8BVDj0C/7X22vB3IkCvignjLSNmFbSiJyQ3AovE0+UHwFUOPQL/tfba8HciQK+KCeMtI2YVtKInJDcCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAYBAwYIBQAEAgAAAA==",
     ],
-    answer: 5000,
+    answer: 5000n,
   },
   {
     method: "getAccountInfo",
@@ -862,28 +862,28 @@ export const getMockedMethods = (): {
     params: [
       "AQAFB4vE0+UHwFUOPQL/tfba8HciQK+KCeMtI2YVtKInJDcC+99rbcy1C2KJqe4LsjTh1LaZc5IMXnYuaXw7URAYag6Qrbsss1jp4Lg6imj1PmlPqKU9usqsJDNsFOeNzoizoAah2BeRN1QqmDQ3vf4qerJVf1NcinhyK2ikncAAAAAABqHYF6UCBQtoB5Hmzm24jh5bcVD2H8Z5Ck600QAAAAAGp9UXGMd0yShWY5hpHV62i164o5tLbVxzVVshAAAAAAan1RcZNYTQ/u2bs0MdEyBr5UQoG1e4VmzFN1/0AAAAxKOQrgyWhiXNE9x/XB2TH5vncKlGAFTCB3KT6c/PvxABAwYBAgUGBAAEAgAAAA==",
     ],
-    answer: 5000,
+    answer: 5000n,
   },
   {
     method: "getFeeForMessage",
     params: [
       "AQACBIvE0+UHwFUOPQL/tfba8HciQK+KCeMtI2YVtKInJDcC+99rbcy1C2KJqe4LsjTh1LaZc5IMXnYuaXw7URAYag4GodgXkTdUKpg0N73+KnqyVX9TXIp4citopJ3AAAAAAAan1RcYx3TJKFZjmGkdXraLXrijm0ttXHNVWyEAAAAAxKOQrgyWhiXNE9x/XB2TH5vncKlGAFTCB3KT6c/PvxABAgMBAwAEBQAAAA==",
     ],
-    answer: 5000,
+    answer: 5000n,
   },
   {
     method: "getFeeForMessage",
     params: [
       "AQADBovE0+UHwFUOPQL/tfba8HciQK+KCeMtI2YVtKInJDcCkK27LLNY6eC4Oopo9T5pT6ilPbrKrCQzbBTnjc6Is6D732ttzLULYomp7guyNOHUtplzkgxedi5pfDtREBhqDgah2BeRN1QqmDQ3vf4qerJVf1NcinhyK2ikncAAAAAABqfVFxjHdMkoVmOYaR1etoteuKObS21cc1VbIQAAAAAGp9UXGTWE0P7tm7NDHRMga+VEKBtXuFZsxTdf9AAAAMSjkK4MloYlzRPcf1wdkx+b53CpRgBUwgdyk+nPz78QAQMFAgEEBQAMBAAAAAAAAAAAAAAA",
     ],
-    answer: 5000,
+    answer: 5000n,
   },
   {
     method: "getFeeForMessage",
     params: [
       "AQADBovE0+UHwFUOPQL/tfba8HciQK+KCeMtI2YVtKInJDcCkK27LLNY6eC4Oopo9T5pT6ilPbrKrCQzbBTnjc6Is6D732ttzLULYomp7guyNOHUtplzkgxedi5pfDtREBhqDgah2BeRN1QqmDQ3vf4qerJVf1NcinhyK2ikncAAAAAABqfVFxjHdMkoVmOYaR1etoteuKObS21cc1VbIQAAAAAGp9UXGTWE0P7tm7NDHRMga+VEKBtXuFZsxTdf9AAAAMSjkK4MloYlzRPcf1wdkx+b53CpRgBUwgdyk+nPz78QAQMFAgEEBQAMBAAAAAAAAAAAAAAA",
     ],
-    answer: 5000,
+    answer: 5000n,
   },
   // manual
   {
@@ -926,7 +926,7 @@ export const getMockedMethods = (): {
   {
     method: "getBalance",
     params: ["63M7kPJvLsG46jbR2ZriEU8xwPqkMNKNoBBQ46pobbvo"],
-    answer: 19449267,
+    answer: 19449267n,
   },
   {
     method: "getAccountInfo",
@@ -975,7 +975,7 @@ export const getMockedMethods = (): {
     params: [
       "AQACAzc1rOIrIJkfixB2PGXIAQSzJwuHJA9YroUmtv2PuvSPAwZGb+UhFzL/7K26csOb57yM5bvF9xJrLEObOkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMSjkK4MloYlzRPcf1wdkx+b53CpRgBUwgdyk+nPz78QAgEABQJKAQAAAgIAAAwCAAAAAAAAAAAAAAA=",
     ],
-    answer: 5000,
+    answer: 5000n,
   },
   {
     method: "getRecentPrioritizationFees",
@@ -1017,27 +1017,27 @@ export const getMockedMethods = (): {
     params: [
       "gAEAAwo3NaziKyCZH4sQdjxlyAEEsycLhyQPWK6FJrb9j7r0jyRhB0FkC3pA/3bwHKZzD9v7Rt2mGOXiT8AiHUK2gDwsRJgSfTDFH6xNF2pMhFGZxLZWMl8EsYB3Ro87lHwnuWJUb9EWTtCgOsaT9mU8t4D2GHpAPhkXU2fcZBXT6D+pjfj05KOdlS9AiDNsbZdFpLzbJQ+lmsMa+8nfR2JZTeC89UIrAvAD7ZOgJ4wimZg0XyXSOCz2YXE8kINJuux17h3+Z4YL4MPru92uqdoO9qUoSbP2t3tFyBv0piXrLPXBPgMGRm/lIRcy/+ytunLDm+e8jOW7xfcSayxDmzpAAAAABHnVW/IxwG7udMVuzmgVB/2xst6j9I5RArHNola8E48G3fbh12Whk9nL4UbO63msHLSF7V9bN5E6jPWFfv8AqRa6MXuFOieWIcE2CMOB5dDllphXzarmndZ4yX86tmlPBQcABQL1qAQABwAJA5PxAgAAAAAACAUFAB0JGAmT8Xtk9ISudv0IPwkbAAMKCwUaHQgIGQghGwoLDA4NDyAiHycJJhsaKQoEExIQESQlIycJHioXKhUUBAsdKRYqGwkJKCoGAgEIHCzBIJszQdacgQADAAAAOV0AA08HAAImZAIDgIQeAAAAAAAxibAAAAAAADIAAAkDBQAAAQkEKb+VBypPvwTfcXWT5zi8zCEnKBXCRxqA2fn1VbDUhCUCKRgHEwAoAwIXFVl9OSuqqDQaRb6IYUBogcRuGRFfhgIEuha8cjU4fZPaBGAGBWUEAwkCAX3AxxcCHMtm5xM+0XoyZnzQ09ar0YPXd26YYBeNqWxqBHj0dPIF8W95dfO3dNOoPmZnmihT46QbLY1Y/HoBFLJX/wryNAMqjbbuHQTj5MrHA87Gyw==",
     ],
-    answer: 5126,
+    answer: 5126n,
   },
   {
     method: "getFeeForMessage",
     params: [
       "AQABAzc1rOIrIJkfixB2PGXIAQSzJwuHJA9YroUmtv2PuvSPdaMhhWgGf/cOLK4MfSqKoh7TzOlbq+4eA+l1aEoKxIQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC7eSTZPjADfAV2K5ZMTBC9Qv7DN/mRWMGcOHqHwTiqeAQICAAEMAgAAAICWmAAAAAAA",
     ],
-    answer: 5000,
+    answer: 5000n,
   },
   {
     method: "getFeeForMessage",
     params: [
       "gAEAAQM3NaziKyCZH4sQdjxlyAEEsycLhyQPWK6FJrb9j7r0j3WjIYVoBn/3DiyuDH0qiqIe08zpW6vuHgPpdWhKCsSEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAXy8ypDosdfEh+2iQdH7SMOBblSXabBjQnkjkz87PSigECAgABDAIAAACAlpgAAAAAAAA=",
     ],
-    answer: 5000,
+    answer: 5000n,
   },
   {
     method: "getFeeForMessage",
     params: [
       "AgAHDjc1rOIrIJkfixB2PGXIAQSzJwuHJA9YroUmtv2PuvSPP+8OPBqVxmRDx/Y75aPMpYwLwXOcvyV/U0x7nko+EO0SBFGvLZ0NYneO32pug1iWWcHAu3j2ZtDx1LCKrAYFoiSCOgVw4vJ15CezszuME15jz9Dg/Bi25syF3OAtN5lhbEv97TDG68Oluwjq10I/k9yP1JbVfNOF4vOLIAq5nZCJB31VpbsTMHY+t2f1XsB3tBoNB1994dc/uso8Y9VUcQLsVE9HDck59M2MuvGmoFz06Gte/oDTVSycPUq+bb8nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACMlyWPTiSJ8bs9ECkUjg2DC1oTmdr/EIQEjnvY2+n4WQMGRm/lIRcy/+ytunLDm+e8jOW7xfcSayxDmzpAAAAAC0PMCi3T8KLzvCS5ybFyitIXec9h5Iog+RBxXKqC+3oG3fbh12Whk9nL4UbO63msHLSF7V9bN5E6jPWFfv8AqQcowx/Lp2T6I5NWJlk9KDhksV8W/Y4smwWoasmtC9eGB1KXA+nRSCQN7RPXU1jOZSh4bUHdu8NydguyoXRQ/33sHqkza0G2zsD3DxIUPVABI7l4d6+kz6Cj9qnT58WDQgYHAQEMCAAAAAAAAAAAAAAACQAFAkANAwAJAAkDmDoAAAAAAAAHAgAFDAIAAADoAwAAAAAAAAgGAAIDCgcLAQENCgwGAwIABAELBw0JDBiCewAAAAAA",
     ],
-    answer: 5000,
+    answer: 5000n,
   },
 ];

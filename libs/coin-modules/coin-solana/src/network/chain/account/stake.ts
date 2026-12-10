@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-redeclare */
 
-import { Infer, number, nullable, enums, type } from "superstruct";
+import { Infer, nullable, enums, type } from "superstruct";
+import { IntegerFromRpc } from "../validators/numeric";
 import { BigNumFromNumber, BigNumFromString } from "../validators/bignum";
 import { PublicKeyFromString } from "../validators/pubkey";
 
@@ -15,8 +16,8 @@ export const StakeMeta = type({
     withdrawer: PublicKeyFromString,
   }),
   lockup: type({
-    unixTimestamp: number(),
-    epoch: number(),
+    unixTimestamp: IntegerFromRpc,
+    epoch: IntegerFromRpc,
     custodian: PublicKeyFromString,
   }),
 });
@@ -43,7 +44,7 @@ export const StakeAccountInfo = type({
   stake: nullable(
     type({
       delegation: Delegation,
-      creditsObserved: number(),
+      creditsObserved: IntegerFromRpc,
     }),
   ),
 });

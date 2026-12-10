@@ -8,6 +8,7 @@ import {
   TransactionExpiredTimeoutError,
   VersionedMessage,
   VersionedTransaction,
+  type Blockhash,
 } from "@solana/web3.js";
 import type { ChainAPI } from "../network";
 import { SolanaTxBlockhashExpired, SolanaTxConfirmationTimeout } from "../errors";
@@ -86,7 +87,7 @@ function usesDurableNonce(message: VersionedMessage): boolean {
 }
 
 // Checked at `processed`, the node's latest view, so a blockhash not yet confirmed is not called expired.
-async function isBlockhashExpired(api: ChainAPI, blockhash: string): Promise<boolean> {
+async function isBlockhashExpired(api: ChainAPI, blockhash: Blockhash): Promise<boolean> {
   try {
     return !(await api.isBlockhashValid(blockhash, "processed"));
   } catch (error) {
