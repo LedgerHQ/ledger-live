@@ -1,5 +1,5 @@
 import React from "react";
-import { screen, userEvent, within } from "@testing-library/react-native";
+import { act, screen, userEvent, waitFor, within } from "@testing-library/react-native";
 import { http, HttpResponse } from "msw";
 import {
   AGENT_PROFILES_URL,
@@ -22,9 +22,20 @@ const profile = mockAgentProfileRecord({
   },
   createdAt: "2026-04-16T09:00:00Z",
 });
+const enrolledLater = mockAgentProfileRecord({
+  agentPubkey: "02b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1",
+  profile: { name: "Enrolled from the web", description: "d", source: "openclaw" },
+  createdAt: "2026-05-01T09:00:00Z",
+});
 const listProfiles = jest.fn<Response, []>();
 
 const server = listenToAgentIntentApi();
+
+function pullToRefresh(scrollViewTestId: string) {
+  const { refreshControl } = screen.getByTestId(scrollViewTestId).props;
+  act(() => refreshControl.props.onRefresh());
+  return () => screen.getByTestId(scrollViewTestId).props.refreshControl.props.refreshing;
+}
 
 function renderAgents() {
   const props = {
@@ -158,6 +169,43 @@ describe("Agents (Native)", () => {
     await user.press(await screen.findByTestId("agent-intent-how-it-works"));
 
     expect(onHowItWorks).toHaveBeenCalledTimes(1);
+  });
+
+  it("should show an agent enrolled elsewhere when the list is pulled", async () => {
+    renderAgents();
+    await screen.findByText("Oscar\u2019s agent");
+    listProfiles.mockImplementation(() => HttpResponse.json([profile, enrolledLater]));
+
+    const isRefreshing = pullToRefresh("agent-intent-agents");
+
+    expect(isRefreshing()).toBe(true);
+    expect(await screen.findByText("Enrolled from the web")).toBeVisible();
+    expect(isRefreshing()).toBe(false);
+    expect(listProfiles).toHaveBeenCalledTimes(2);
+  });
+
+  it("should show a first agent enrolled elsewhere when the empty state is pulled", async () => {
+    listProfiles.mockImplementation(() => HttpResponse.json([]));
+    renderAgents();
+    await screen.findByText("Add your first agent");
+    listProfiles.mockImplementation(() => HttpResponse.json([enrolledLater]));
+
+    pullToRefresh("agent-intent-empty");
+
+    expect(await screen.findByText("Enrolled from the web")).toBeVisible();
+    expect(screen.queryByText("Add your first agent")).toBeNull();
+  });
+
+  it("should keep the list and stop the spinner when a pull fails", async () => {
+    renderAgents();
+    await screen.findByText("Oscar\u2019s agent");
+    listProfiles.mockImplementation(() => agentIntentErrorResponse(500, "Boom"));
+
+    const isRefreshing = pullToRefresh("agent-intent-agents");
+
+    await waitFor(() => expect(isRefreshing()).toBe(false));
+    expect(screen.getByText("Oscar\u2019s agent")).toBeVisible();
+    expect(listProfiles).toHaveBeenCalledTimes(2);
   });
 
   it("should offer to retry when the agents cannot be loaded", async () => {

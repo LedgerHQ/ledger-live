@@ -17,18 +17,22 @@ export type AgentCardData = Readonly<{
   activeSince: string;
 }>;
 
+type PullToRefresh = Readonly<{ isRefreshing: boolean; onRefresh: () => void }>;
+
 export type AgentsViewProps =
   | Readonly<{ status: "loading" }>
   | Readonly<{ status: "error"; onRetry: () => void }>
-  | Readonly<{
-      status: "empty";
-      prompt: string;
-      onCopyPrompt: () => void;
-      onHowItWorks: () => void;
-    }>
-  | Readonly<{
-      status: "ready";
-      agents: readonly AgentCardData[];
-      unreadableCount: number;
-      onOpenAgent: (agentPubkey: AgentPubkey, name: string) => void;
-    }>;
+  | (PullToRefresh &
+      Readonly<{
+        status: "empty";
+        prompt: string;
+        onCopyPrompt: () => void;
+        onHowItWorks: () => void;
+      }>)
+  | (PullToRefresh &
+      Readonly<{
+        status: "ready";
+        agents: readonly AgentCardData[];
+        unreadableCount: number;
+        onOpenAgent: (agentPubkey: AgentPubkey, name: string) => void;
+      }>);
