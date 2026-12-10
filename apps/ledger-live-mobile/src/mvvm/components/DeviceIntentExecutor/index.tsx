@@ -51,6 +51,7 @@ type Props<JobState, Input, ExtraProps, Result = undefined> = Omit<
   isRequestingToBeOpened?: boolean;
   /** Fires once the sheet has left the screen, including when it never opened. */
   onDeviceSheetDismissed?: () => void;
+  contentWhileDisabled?: React.ReactNode;
 };
 
 const platformConfig: ExecutorPlatformConfiguration<InitializationInput, InitializerConfig> = {
@@ -71,7 +72,8 @@ export function DeviceIntentExecutor<JobState, Input, ExtraProps, Result = undef
   const { top: topInset, bottom: bottomInset } = useSafeAreaInsets();
   // Lumen's static preset can force Android dynamic sheets full height, so use the live window cap.
   const maxDynamicContentSize = Platform.OS === "ios" ? "fullWithOffset" : windowHeight - topInset;
-  const { isRequestingToBeOpened, onDeviceSheetDismissed, ...executorProps } = props;
+  const { isRequestingToBeOpened, onDeviceSheetDismissed, contentWhileDisabled, ...executorProps } =
+    props;
   const {
     wrappedProps,
     hasHeaderOverride,
@@ -80,11 +82,16 @@ export function DeviceIntentExecutor<JobState, Input, ExtraProps, Result = undef
     onHeaderClosePressed,
     onBackdropPress,
   } = useDeviceIntentExecutorViewModel(executorProps);
+  const showsContentWhileDisabled = !executorProps.enabled && contentWhileDisabled !== undefined;
 
   return (
     <QueuedBottomSheet
       isRequestingToBeOpened={isRequestingToBeOpened ?? wrappedProps.enabled}
-      onClose={wrappedProps.onUserCancel}
+      onClose={
+        showsContentWhileDisabled
+          ? () => executorProps.onUserCancel(null)
+          : wrappedProps.onUserCancel
+      }
       onModalHide={onDeviceSheetDismissed}
       onHeaderClosePressed={onHeaderClosePressed}
       onBackdropPress={onBackdropPress}
@@ -101,11 +108,15 @@ export function DeviceIntentExecutor<JobState, Input, ExtraProps, Result = undef
             showsVerticalScrollIndicator={false}
           >
             {!hasHeaderOverride && <BottomSheetHeader density="expanded" />}
-            <BaseDeviceIntentExecutor
-              {...wrappedProps}
-              platformConfig={platformConfig}
-              initializerConfig={wrappedProps.initializerConfig}
-            />
+            {showsContentWhileDisabled ? (
+              contentWhileDisabled
+            ) : (
+              <BaseDeviceIntentExecutor
+                {...wrappedProps}
+                platformConfig={platformConfig}
+                initializerConfig={wrappedProps.initializerConfig}
+              />
+            )}
           </BottomSheetScrollView>
         </DeviceIntentExecutorHeaderContext.Provider>
       </DeviceIntentTrackingProvider>
