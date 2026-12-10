@@ -12,7 +12,9 @@ import { concat, merge, Observable, of } from "rxjs";
 import { concatMap } from "rxjs/operators";
 import type { TokenCurrency } from "@ledgerhq/ledger-wallet-framework/types";
 import { SyncConfig, SYNC_TYPE_SHIELDED, SYNC_TYPE_TRANSPARENT } from "@ledgerhq/types-live";
-import type { TokenAccount } from "@ledgerhq/types-live";
+import type { Operation, TokenAccount } from "@ledgerhq/types-live";
+import { promiseAllBatched } from "@ledgerhq/coin-module-framework/promises";
+import { apiClient } from "../network/api";
 import invariant from "invariant";
 import { AleoApiConfigurationResetError } from "../errors";
 import { lastBlock } from "../logic";
@@ -237,6 +239,45 @@ export async function performPublicSync(
   };
 }
 
+export async function tagRejectedBroadcasts(
+  info: AccountShapeInfo<AleoAccount>,
+  shape: Partial<AleoAccount>,
+): Promise<Partial<AleoAccount>> {
+  const operations = shape.operations as AleoOperation[] | undefined;
+  if (!operations) return shape;
+
+  const listedHashes = new Set(operations.map(op => op.hash));
+  const unlistedHashes = new Set(
+    (info.initialAccount?.pendingOperations ?? [])
+      .map(op => op.hash)
+      .filter(hash => !listedHashes.has(hash)),
+  );
+  if (unlistedHashes.size === 0) return shape;
+
+  const config = resolveConfig(info.currency.id);
+
+  const broadcastHashByConfirmedHash = new Map<string, string>();
+  await promiseAllBatched(4, [...unlistedHashes], async hash => {
+    try {
+      const { id } = await apiClient.getTransactionById(config, hash);
+      if (id !== hash) broadcastHashByConfirmedHash.set(id, hash);
+    } catch (error) {
+      log("aleo/tagRejectedBroadcasts", `Pending transaction ${hash} lookup failed`, { error });
+    }
+  });
+
+  if (broadcastHashByConfirmedHash.size === 0) return shape;
+
+  return {
+    ...shape,
+    operations: operations.map(op => {
+      const broadcastHash = broadcastHashByConfirmedHash.get(op.hash);
+
+      return broadcastHash ? { ...op, extra: { ...op.extra, broadcastHash } } : op;
+    }),
+  };
+}
+
 export function createPublicSyncObservable(
   info: AccountShapeInfo<AleoAccount>,
   syncConfig: SyncConfig,
@@ -245,6 +286,7 @@ export function createPublicSyncObservable(
   log("aleo/createPublicSyncObservable", `Initiating public sync for ${currencyId}`);
   return new Observable<Partial<AleoAccount>>(subscriber => {
     performPublicSync(info, syncConfig)
+      .then(result => tagRejectedBroadcasts(info, result))
       .then(result => {
         log("aleo/createPublicSyncObservable", `Public sync completed for ${currencyId}`, {
           blockHeight: result.blockHeight,
@@ -657,6 +699,7 @@ export function createPrivateSyncObservable(
       ...(publicSubAccounts !== undefined && { publicSubAccounts }),
       ...(freshSyncHash !== undefined && { freshSyncHash }),
     })
+      .then(result => result && tagRejectedBroadcasts(info, result))
       .then(result => {
         releaseLock();
         if (result) {
@@ -874,6 +917,7 @@ function keepNewerSyncFields(initialAccount: AleoAccount, syncedAccount: AleoAcc
  * Instead pending operations are removed here by matching on operation id:
  * once a confirmed operation with the same id appears in the confirmed list,
  * the corresponding pending operation is no longer needed.
+ * A rejected transaction is listed under another hash, so it matches through `extra.broadcastHash`.
  */
 function removeConfirmedPendingOperations(synced: AleoAccount): AleoAccount {
   const pendingOperations = synced.pendingOperations ?? [];
@@ -883,18 +927,27 @@ function removeConfirmedPendingOperations(synced: AleoAccount): AleoAccount {
     return synced;
   }
 
-  const confirmedIds = new Set([
-    ...synced.operations.map(o => o.id),
-    ...(synced.subAccounts ?? []).flatMap(sa => sa.operations.map(o => o.id)),
-  ]);
+  const confirmedOperations = [
+    ...synced.operations,
+    ...(synced.subAccounts ?? []).flatMap(sa => sa.operations),
+  ] as AleoOperation[];
+
+  const confirmedIds = new Set(confirmedOperations.map(o => o.id));
+
+  const rejectedBroadcastHashes = new Set(
+    confirmedOperations.flatMap(o => o.extra?.broadcastHash ?? []),
+  );
+
+  const isPending = (po: Operation) =>
+    !confirmedIds.has(po.id) && !rejectedBroadcastHashes.has(po.hash);
 
   return {
     ...synced,
-    pendingOperations: pendingOperations.filter(po => !confirmedIds.has(po.id)),
+    pendingOperations: pendingOperations.filter(isPending),
     ...(synced.subAccounts && {
       subAccounts: synced.subAccounts.map(sa => ({
         ...sa,
-        pendingOperations: (sa.pendingOperations ?? []).filter(po => !confirmedIds.has(po.id)),
+        pendingOperations: (sa.pendingOperations ?? []).filter(isPending),
       })),
     }),
   };
