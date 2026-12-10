@@ -656,7 +656,7 @@ async function generateXpubIfNeeded(
   }
   // Both keys come from a single device session: two concurrent signerContext
   // acquisitions on the same deviceId contend for the transport.
-  return signerContext(deviceId, signer => deriveAccountXpub(signer, accountPath));
+  return await signerContext(deviceId, signer => deriveAccountXpub(signer, accountPath));
 }
 
 // ── Shielded sync ────────────────────────────────────────────────────────
