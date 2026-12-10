@@ -15,7 +15,7 @@ jobs:
     uses: ./.github/workflows/test-mobile-v2-e2e-reusable.yml
     with:
       build_mode: full
-      test_filter: swapETH
+      # test_filter: swapETH
       force_rebuild: false
       wdio_instances: 3
     secrets: inherit
