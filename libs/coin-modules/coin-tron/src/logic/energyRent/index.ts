@@ -15,7 +15,9 @@ import {
   ENERGY_RENT_POLL_MAX_CONSECUTIVE_ERRORS,
   ENERGY_RENT_POLL_TIMEOUT_MS,
   TRONIFY_PAY_ASSET,
+  parseRentPayCoin,
   payAssetBaseUnits,
+  type RentPayCoin,
 } from "../constants";
 import { getTronifyConfig } from "../../network/tronify";
 import { decode58Check } from "../../network/format";
@@ -75,19 +77,25 @@ export async function checkEnergyRentEligibility(
 const rejected = (rule: string, message: string, fields?: Record<string, unknown>) =>
   new TronifyApiError(message, { ...fields, rule });
 
-type ApprovedCost = { amount: BigNumber; code: string };
+type ApprovedCost = { amount: BigNumber; payCoin: RentPayCoin };
 
 // The ceiling and its coin code bind the order to the fee approved on Review.
-function approvedCost({ maxPayCoinAmt, maxPayCoinCode }: EnergyRentRequest): ApprovedCost {
+function approvedCost({ maxPayCoinAmt, maxPayCoinCode, payCoin }: EnergyRentRequest): ApprovedCost {
   // No coin code with a ceiling fails closed: an amount alone can't rule out a cheaper-denomination underprice.
   if (maxPayCoinAmt === undefined || maxPayCoinCode === undefined) {
     throw rejected("ceiling", "Energy-rent request carries no approved cost ceiling and coin code");
+  }
+  if (maxPayCoinCode.toUpperCase() !== payCoin) {
+    throw rejected(
+      "payCoin",
+      `Energy-rent request pays in ${payCoin}, but ${maxPayCoinCode} was approved`,
+    );
   }
   const amount = new BigNumber(maxPayCoinAmt);
   if (!amount.isFinite()) {
     throw rejected("ceiling", `Energy-rent cost ceiling "${maxPayCoinAmt}" is not a number`);
   }
-  return { amount, code: maxPayCoinCode };
+  return { amount, payCoin };
 }
 
 // getQuote and createOrder price independently; unchecked, the device could be handed payment
@@ -97,10 +105,10 @@ function assertOrderWithinApprovedCost(
   order: EnergyRentOrder,
   cap: BigNumber,
 ): void {
-  if (String(order.payCoinCode).toUpperCase() !== approved.code.toUpperCase()) {
+  if (parseRentPayCoin(order.payCoinCode) !== approved.payCoin) {
     throw rejected(
       "payCoin",
-      `Energy-rent order is priced in ${String(order.payCoinCode)}, but ${approved.code} was approved`,
+      `Energy-rent order is priced in ${String(order.payCoinCode)}, but ${approved.payCoin} was approved`,
     );
   }
 
@@ -113,11 +121,12 @@ function assertOrderWithinApprovedCost(
     );
   }
   if (charged.isGreaterThan(approved.amount)) {
-    const withinCap = payAssetBaseUnits(order.payCoinAmt).isLessThanOrEqualTo(cap);
+    const charge = payAssetBaseUnits(order.payCoinAmt, approved.payCoin);
+    const withinCap = charge.isLessThanOrEqualTo(cap);
     throw rejected(
       "ceiling",
       `Energy-rent order costs ${order.payCoinAmt}, above the approved ${approved.amount.toFixed()}`,
-      withinCap ? { payCoinAmt: order.payCoinAmt } : undefined,
+      withinCap ? { payCoinAmt: order.payCoinAmt, payCoinCode: approved.payCoin } : undefined,
     );
   }
 }
@@ -185,7 +194,7 @@ function assertTransferAmount(
   order: EnergyRentOrder,
   cap: BigNumber,
 ): void {
-  const approved = payAssetBaseUnits(order.payCoinAmt);
+  const approved = payAssetBaseUnits(order.payCoinAmt, "USDT");
   if (!approved.isFinite() || !approved.isGreaterThan(0)) {
     throw rejected(
       "amount",
@@ -316,7 +325,10 @@ export async function craftEnergyRentTransaction(
   request: EnergyRentRequest,
 ): Promise<VerifiedEnergyRentOrder> {
   // Read before ordering, so a missing payee list never leaves an order behind.
-  const limits = { payees: tronifyPaymentAddresses(config), cap: maxRentBaseUnits(logger, config) };
+  const limits = {
+    payees: tronifyPaymentAddresses(config),
+    cap: maxRentBaseUnits(logger, config, request.payCoin),
+  };
   let orderId: string | undefined;
   try {
     const approved = approvedCost(request);
