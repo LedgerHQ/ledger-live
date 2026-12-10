@@ -80,12 +80,14 @@ export function createDeviceOnboardingConnector({
       DeviceManagementKitTransport.open()
         .then(async transport => {
           // open() reuses a session that is already connected: that one is not ours to close.
-          if (!sessionsBefore.has(transport.sessionId)) markHostCreatedTransport(transport);
+          const isHostCreated = !sessionsBefore.has(transport.sessionId);
+          if (isHostCreated) markHostCreatedTransport(transport);
           if (cancelled) {
             // The user left before the discovery finished: do not keep a session nobody owns.
             await releaseTransport(transport);
             return;
           }
+          if (isHostCreated) markHostCreatedSession(transport.sessionId);
           const dmk = getDeviceManagementKit();
           const device = dmk.getConnectedDevice({ sessionId: transport.sessionId });
           remember(device);
