@@ -36,7 +36,10 @@ export function useReadableIntents(
       unavailableCount: summaries.length - readableIntents.length + unreadableCount,
     };
   }, [pages]);
-  const usdValueOf = useUsdValueOf(readable.map(pricedAsset), trackUsdRates);
+  const usdValueOf = useUsdValueOf(
+    readable.map(intent => pricedAsset(intent).ledgerId),
+    trackUsdRates,
+  );
 
   return {
     intents: readable.map(intent => ({ ...intent, usdValue: usdValueOf(pricedAsset(intent)) })),
