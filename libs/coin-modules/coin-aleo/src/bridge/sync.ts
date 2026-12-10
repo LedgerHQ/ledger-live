@@ -247,10 +247,13 @@ export async function tagRejectedBroadcasts(
   if (!operations) return shape;
 
   const listedHashes = new Set(operations.map(op => op.hash));
+
+  const pendingOperations = [
+    ...(info.initialAccount?.pendingOperations ?? []),
+    ...(info.initialAccount?.subAccounts ?? []).flatMap(sa => sa.pendingOperations),
+  ];
   const unlistedHashes = new Set(
-    (info.initialAccount?.pendingOperations ?? [])
-      .map(op => op.hash)
-      .filter(hash => !listedHashes.has(hash)),
+    pendingOperations.map(op => op.hash).filter(hash => !listedHashes.has(hash)),
   );
   if (unlistedHashes.size === 0) return shape;
 

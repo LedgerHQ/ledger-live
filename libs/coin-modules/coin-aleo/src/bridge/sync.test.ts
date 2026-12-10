@@ -3041,6 +3041,32 @@ describe("sync.ts", () => {
       expect(result).toBe(shape);
     });
 
+    it("looks up a token sub-account pending hash once the parent pending operation has expired", async () => {
+      mockApiClient.getTransactionById.mockResolvedValueOnce(
+        getMockedTransactionDetails("at1confirmed", { status: "Rejected" }),
+      );
+      const tokenSubAccount = getMockedTokenAccount(undefined, {
+        pendingOperations: [pendingBroadcastOp],
+      });
+      const info = {
+        ...infoWithPending([]),
+        initialAccount: {
+          ...mockInitialAccount,
+          pendingOperations: [],
+          subAccounts: [tokenSubAccount],
+        },
+      };
+
+      const result = await tagRejectedBroadcasts(info, shape);
+
+      expect(mockApiClient.getTransactionById).toHaveBeenCalledWith(mockConfig, "at1broadcast");
+      expect(result.operations).toEqual([
+        expect.objectContaining({
+          extra: expect.objectContaining({ broadcastHash: "at1broadcast" }),
+        }),
+      ]);
+    });
+
     it("tags the shape emitted by makeGetAccountShape", async () => {
       mockListOperations.mockResolvedValueOnce({
         operations: [listedConfirmedOp],
