@@ -1,5 +1,9 @@
 import type { App18Identity } from "@domain/entity-agent-intent-identity";
-import type { Trustchain, TrustchainMember } from "@ledgerhq/ledger-key-ring-protocol/types";
+import type {
+  Trustchain,
+  TrustchainMember,
+  TrustchainStream,
+} from "@ledgerhq/ledger-key-ring-protocol/types";
 import {
   AgentLegacyAccessError,
   AgentStreamMismatchError,
@@ -17,7 +21,6 @@ import { findOwnMember } from "../internals/ownMember";
 import { assertStoredFor, sameId } from "../internals/storedIdentity";
 import type { AgentDeviceSession } from "../ports/agentTrustchain";
 import type { IdentityStorePort } from "../ports/identityStore";
-import type { TrustchainStreamView } from "../ports/trustchain";
 
 // The first Ledger Sync app version that signs App-18 agent streams.
 export const AGENT_LEDGER_SYNC_MIN_VERSION = "1.3.0";
@@ -153,7 +156,7 @@ function listAgentStreams(
   { sdk }: Pick<AgentDeviceSession, "sdk">,
   trustchain: Trustchain,
   identity: App18Identity,
-): Promise<readonly TrustchainStreamView[]> {
+): Promise<readonly TrustchainStream[]> {
   return sdk.getStreams(trustchain, identity.memberCredentials, {
     pathPrefix: `${trustchain.applicationPath}/`,
     ignorePermissionsChecks: true,
@@ -161,9 +164,9 @@ function listAgentStreams(
 }
 
 function openStreamsHolding(
-  streams: readonly TrustchainStreamView[],
+  streams: readonly TrustchainStream[],
   agentPublicKey: string,
-): TrustchainStreamView[] {
+): TrustchainStream[] {
   return streams.filter(
     stream => !stream.closed && stream.members.some(({ id }) => sameId(id, agentPublicKey)),
   );
@@ -171,7 +174,7 @@ function openStreamsHolding(
 
 /** The agent alone, or with this wallet's member for streams the web app created before. */
 function assertAgentStream(
-  stream: TrustchainStreamView,
+  stream: TrustchainStream,
   agentPublicKey: string,
   currentMember: TrustchainMember,
 ): void {

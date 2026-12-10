@@ -24,7 +24,7 @@ import type { PersistedCAL } from "@domain/api-currency-token";
 import type { PersistedIdentities } from "@domain/entity-client-identity";
 import type { PredictionsState } from "@domain/entity-predictions";
 import type { FeatureFlagsState } from "@shared/feature-flags";
-import type { selectPersistedAgentIntentIdentity } from "@domain/entity-agent-intent-identity";
+import type { PersistedAgentIntentIdentity } from "@domain/entity-agent-intent-identity";
 import type { RestorableLargeScreenUpsellModalState } from "@features/flow-large-screen-upsell";
 import type { PayCardBalanceState } from "@features/flow-pay-balance/state";
 import type { AccountAnalyticsIntroductionState } from "@features/flow-account-detail-analytics-notice/state";
@@ -69,9 +69,7 @@ type DatabaseValues = {
   postOnboarding: PostOnboarding;
   settings: Settings;
   trustchain: TrustchainStore;
-  agentIntentIdentity:
-    | NonNullable<ReturnType<typeof selectPersistedAgentIntentIdentity>>
-    | EncryptedUntilUnlocked;
+  agentIntentIdentity: PersistedAgentIntentIdentity | EncryptedUntilUnlocked;
   wallet: ExportedWalletState;
   market: Market;
   marketBanner: MarketBanner;
@@ -252,8 +250,8 @@ export const hasBeenDecrypted = () => db.hasBeenDecrypted();
  */
 export async function persistAgentIntentIdentity(
   read: () => DatabaseValues["agentIntentIdentity"] | undefined,
+  generation = writeGeneration,
 ): Promise<void> {
-  const generation = writeGeneration;
   const assertNotReset = () => {
     if (generation !== writeGeneration) {
       throw new Error("The database was reset before the Agent Intent identity was written");
@@ -268,6 +266,9 @@ export async function persistAgentIntentIdentity(
   await db.saveNow("app");
   assertNotReset();
 }
+
+/** Changes with each reset: a step that started before one can tell it and stop. */
+export const currentWriteGeneration = () => writeGeneration;
 
 export const resetAll = () => {
   writeGeneration++;

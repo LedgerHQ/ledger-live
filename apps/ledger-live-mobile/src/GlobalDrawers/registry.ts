@@ -13,6 +13,7 @@ import {
   PredictionsSheet,
 } from "@features/flow-predictions";
 import PredictionsSigningRoot from "LLM/features/Predictions/signingIntent/PredictionsSigningRoot";
+import { App18IdentityStepHost } from "LLM/features/AgentIntent/identity/App18IdentityStepHost";
 
 /**
  * Registry of all global drawers in the application.
@@ -56,6 +57,9 @@ export const DRAWER_REGISTRY = {
   },
   predictionsSigning: {
     component: PredictionsSigningRoot,
+  },
+  app18IdentityStep: {
+    component: App18IdentityStepHost,
   },
   predictionsSetup: {
     component: PredictionsSetupSheet,

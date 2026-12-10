@@ -9,3 +9,11 @@ export class AuthProviderMissingError extends Error {
     );
   }
 }
+
+export class AuthIdentityChangedError extends Error {
+  override name = "AuthIdentityChangedError";
+
+  constructor(options?: ErrorOptions) {
+    super("The identity changed while the request waited for its token", options);
+  }
+}
