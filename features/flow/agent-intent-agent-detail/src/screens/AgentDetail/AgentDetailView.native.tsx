@@ -4,6 +4,7 @@ import { Banner, Box, Button, ProgressBar, Text } from "@ledgerhq/lumen-ui-rnati
 import { useTranslation } from "@shared/i18n";
 import {
   AgentAvatar,
+  AgentHalftone,
   AgentSourceLogo,
   ErrorState,
   IntentRow,
@@ -74,6 +75,7 @@ function ReadyDetail({
   return (
     <Box lx={{ flex: 1 }}>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 32 }}>
+        <AgentHalftone avatar={avatar} />
         <Box lx={{ alignItems: "center", gap: "s16" }}>
           <AgentAvatar avatar={avatar} size={96} />
           <Box lx={{ alignItems: "center", gap: "s16", paddingVertical: "s12" }}>
@@ -90,7 +92,7 @@ function ReadyDetail({
                 {t("agentIntent.detail.agentId", { id: agentId })}
               </Text>
             </Box>
-            {stats.total > 0 ? <ApprovalRate stats={stats} /> : null}
+            <ApprovalRate stats={stats} />
           </Box>
         </Box>
         <Box lx={{ gap: "s12" }} testID="agent-intent-about">

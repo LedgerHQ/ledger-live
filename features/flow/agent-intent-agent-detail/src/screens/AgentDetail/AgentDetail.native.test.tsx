@@ -129,14 +129,27 @@ describe("AgentDetail (Native)", () => {
     expect(within(approvalRate).getByText("\u2014")).toBeVisible();
   });
 
-  it("should not show an approval rate before the agent proposed anything", async () => {
+  it("should show a dash as the approval rate before the agent proposed anything", async () => {
     getStats.mockImplementation(() =>
       HttpResponse.json(mockAgentIntentStats({ total: 0, approved: 0, rejected: 0 })),
     );
     renderDetail();
 
+    const approvalRate = await screen.findByTestId("agent-intent-approval-rate");
+    expect(within(approvalRate).getByText("—")).toBeVisible();
+  });
+
+  it("should draw the halftone of the agent behind its profile", async () => {
+    getProfile.mockImplementation(() =>
+      HttpResponse.json({
+        ...profile,
+        profile: { ...profile.profile, iconRef: "agent-mark:v1:2:1" },
+      }),
+    );
+    renderDetail();
+
     await screen.findByText("Send SOL");
-    expect(screen.queryByTestId("agent-intent-approval-rate")).toBeNull();
+    expect(screen.getByTestId("agent-intent-halftone")).toBeOnTheScreen();
   });
 
   it("should ask only for the pending proposals of this agent", async () => {
