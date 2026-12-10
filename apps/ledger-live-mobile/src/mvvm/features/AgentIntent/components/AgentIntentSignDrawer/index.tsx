@@ -1,9 +1,10 @@
-import React, { useEffect, useRef } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import type { DeviceFlowFailure } from "@ledgerhq/live-dmk-shared";
 import type { AgentIntentId } from "@domain/entity-agent-intent";
 import {
   AGENT_INTENT_SIGN_DEVICE_CONNECTION_PARAMS,
+  type AgentIntentSignIntentJobState,
   type AgentIntentSignIntentResult,
 } from "@features/platform-intent-agent-intent-sign";
 import { useAgentIntentSignOrchestration } from "@features/platform-intent-agent-intent-sign/react";
@@ -14,6 +15,7 @@ import {
 import { FlowName } from "@ledgerhq/live-common/device-action/utils";
 import type { AgentIntentSigningTarget } from "../../screens/AgentIntentRequest/useAgentIntentSigningTarget";
 import { agentIntentSignIntentLWMDefinition } from "../../deviceIntents/agentIntentSign/intentLWMDefinition";
+import { AgentIntentSignIntentComponentLWM } from "../../deviceIntents/agentIntentSign/componentLWM";
 
 type Props = Readonly<{
   intentId: AgentIntentId;
@@ -55,6 +57,16 @@ export function AgentIntentSignDrawer({
       onCancel,
     });
 
+  const lastJobStateRef = useRef<AgentIntentSignIntentJobState | undefined>(undefined);
+  const [finishedJobState, setFinishedJobState] = useState<AgentIntentSignIntentJobState>();
+  const onIntentJobStateChanged = useCallback((jobState: AgentIntentSignIntentJobState) => {
+    lastJobStateRef.current = jobState;
+  }, []);
+  const onJobComplete = useCallback(() => {
+    setFinishedJobState(lastJobStateRef.current);
+    onIntentJobComplete();
+  }, [onIntentJobComplete]);
+
   const hasOpenedRef = useRef(false);
   useEffect(() => {
     if (!deviceInitializationInput || hasOpenedRef.current) return;
@@ -71,7 +83,7 @@ export function AgentIntentSignDrawer({
       testID="agent-intent-sign-drawer"
     >
       <DeviceIntentExecutor
-        enabled
+        enabled={!finishedJobState}
         isRequestingToBeOpened={isOpen}
         onDeviceSheetDismissed={onDismissed}
         sourceFlow="send"
@@ -80,9 +92,19 @@ export function AgentIntentSignDrawer({
         intent={intent}
         intentComponentExtraProps={{ intentId }}
         onExecutorStateChanged={noop}
-        onIntentJobComplete={onIntentJobComplete}
+        onIntentJobStateChanged={onIntentJobStateChanged}
+        onIntentJobComplete={onJobComplete}
         cancelIntentRequestId={isOpen ? undefined : DRAWER_CLOSED_CANCEL_ID}
         onUserCancel={onUserCancel}
+        contentWhileDisabled={
+          finishedJobState && (
+            <AgentIntentSignIntentComponentLWM
+              jobState={finishedJobState}
+              extraProps={{ intentId }}
+              onClose={() => onUserCancel(null)}
+            />
+          )
+        }
       />
     </View>
   );
