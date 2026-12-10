@@ -5,9 +5,9 @@ description: Compare every Detox mobile e2e spec with its WDIO copy in e2e/mobil
 
 # Detox to WDIO diff-review
 
-Produce `e2e/mobile-v2/MIGRATION.md`: one row per Detox spec, with its status. The words used here (Pair, Baseline SHA, Full check, Finding, the statuses) are defined in [the migration glossary](GLOSSARY.md).
+Produce `e2e/mobile-v2/MIGRATION.md`: one row per Detox spec, with its status. The words used here (Pair, Runner, Baseline SHA, Full check, Finding, the statuses) are defined in [the migration glossary](GLOSSARY.md).
 
-**Report only.** Never edit a spec, a page object, a flow, a `userdata/` file or `equivalences.json`. The only file this skill writes is `MIGRATION.md`, and only through `render.mjs`. Do not commit it: the person who ran the skill decides.
+**Report only.** Never edit a spec, a page object, a flow or a `userdata/` file. The only file this skill writes is `MIGRATION.md`. Do not commit it: the person who ran the skill decides.
 
 ## Invocation
 
@@ -15,61 +15,80 @@ Produce `e2e/mobile-v2/MIGRATION.md`: one row per Detox spec, with its status. T
 /e2e-mobile-detox-wdio-review [--full]
 ```
 
-Without `--full`, a previous report narrows the review to the Pairs whose files changed since its recorded commit. `--full` reviews every Pair. The script falls back to a Full check by itself when there is no report or its commit is not in the current history.
+Without `--full`, a previous report narrows the review to the Pairs whose files changed since its recorded commit. `--full` reviews every Pair.
 
-## 1. Collect the facts
+## 1. Pick the check
+
+The Baseline SHA is the `<!-- baseline-sha: … -->` marker on the first line of the current `MIGRATION.md`. Run a Full check when any of these holds, and say which one in the report:
+
+- `--full` was asked for;
+- there is no report, or it has no marker;
+- the Baseline SHA is not in the current history: `git merge-base --is-ancestor <sha> HEAD` fails;
+- the previous report's "Uncommitted changes" line is not `none`;
+- this skill changed since then: `git diff --quiet <sha> -- .agents/skills/e2e-mobile-detox-wdio-review` fails.
+
+Otherwise run a Narrowed check on the files changed since the Baseline SHA:
 
 ```bash
-mkdir -p "$TMPDIR/detox-wdio-review"
-node e2e/tooling/detox-wdio-review/collect.mjs [--full] --out "$TMPDIR/detox-wdio-review/collected.json"
+git diff --name-only <sha> -- e2e/mobile e2e/mobile-v2
+git ls-files --others --exclude-standard -- e2e/mobile e2e/mobile-v2
 ```
 
-Read `meta` (mode, Baseline SHA, uncommitted paths) and the rows where `needsReview` is true. For each one, `review.detoxFiles` and `review.wdioFiles` list the files and members its spec really runs, `deterministic` lists findings you cannot clear, and `candidates` lists differences the script suspects.
+## 2. Pair the specs
 
-## 2. Review each Pair, checks in order
+```bash
+(cd e2e/mobile/specs && find . -name '*.spec.ts' | sed 's|^\./||' | sort)
+(cd e2e/mobile-v2/specs && find . -name '*.spec.ts' | sed 's|^\./||' | sort)
+```
 
-Pairs that share a Runner usually share findings: review the Runner once, then check what each spec passes to it.
+- A Detox spec pairs with the WDIO spec at the same path, otherwise with the only WDIO spec of the same file name. Two candidates or more: report the WDIO spec as `out of sync`.
+- A Detox spec with no WDIO spec is `pending`. There is nothing to review.
+- A WDIO spec with no Detox spec is `out of sync`. Look it up in `git log --diff-filter=DR --name-status --format= -- e2e/mobile/specs` to say whether the Detox spec was deleted, renamed, or never existed.
 
-1. **Same scope.** The WDIO copy covers the same scenarios, steps and assertions as the Detox spec: same tests, same checks, same device and platform conditions, same TMS ids and tags. Read the listed members on both sides. A difference on the closed list in [`equivalences.json`](../../../e2e/tooling/detox-wdio-review/equivalences.json) is not a finding; anything else is, including a weaker check, a dropped device gate and a skipped test. A candidate you can trace to an allowed difference is cleared.
-2. **Detox changes carried across.** When the Detox side changed since the Baseline SHA (`review.detoxChanged`), check the WDIO copy carries the same change.
-3. **`userdata/` current.** Already settled by the script, as `deterministic` findings.
-4. **Removed specs.** Already settled by the script, as `deterministic` findings on WDIO copies whose Detox spec was deleted or renamed.
+## 3. Review each Pair, checks in order
+
+In a Narrowed check, review only the Pairs whose spec, Runner, flows, page objects, page registry (`page/index.ts`, `pages/pages.ts`) or `userdata/` files appear in the changed files. Every other Pair keeps its status from the previous report.
+
+Follow each spec into the code it runs: its Runner, then the flows, page object methods and setup it calls. Pairs that share a Runner usually share findings: review the Runner once, then check what each spec passes to it.
+
+1. **Same scope.** The WDIO copy covers the same scenarios, steps and assertions as the Detox spec: same tests, same checks, same device and platform conditions, same TMS ids and tags. A difference in the [closed list](#allowed-differences) below is not a finding; anything else is, including a weaker check, a dropped device gate and a skipped test.
+2. **Detox changes carried across.** In a Narrowed check, read `git diff <sha> -- <the Detox files of the Pair>` and check the WDIO copy carries the same change.
+3. **`userdata/` current.** Both sides load the same user data names (`userdata:` in `app.init` and `InitializationManager.initialize`, `skip-onboarding` when none is given), and each file has the same content on both sides: `diff <(jq -S . e2e/mobile/userdata/<name>.json) <(jq -S . e2e/mobile-v2/userdata/<name>.json)`. When a spec picks its user data at runtime, say so in the Notes instead.
+4. **Removed specs.** The WDIO copies whose Detox spec was deleted or renamed, found in step 2.
 
 QAA-1888 adds checks 5 to 7 here: artifact parity, Detox leakage, isolation.
 
-## 3. Decide the status
+## 4. Decide the status
 
 | Status | When |
 | --- | --- |
-| `in sync` | Same scope, no unapplied Detox change, no finding. |
-| `out of sync` | The WDIO copy exists, with any finding. The findings explain what differs. |
+| `pending` | The Detox spec has no WDIO copy yet. |
+| `in sync` | Same scope, no Detox change left behind, same user data. |
+| `out of sync` | The WDIO copy exists, with any finding. |
 
-`pending` comes from the script: the Detox spec has no WDIO copy yet, so there is nothing to review. A row with `deterministic` findings stays `out of sync`.
+The status is one value for both platforms, the worst of the two. Write each finding as one short line naming the file and member, prefixed with `[iOS]` or `[Android]` when it applies to one platform only. Example: `flows/swap.flows.ts selectCurrency still skips when the ticker is already selected (Detox removed this in utils/swapUtils.ts)`. Findings go in your summary, not in the report.
 
-The report shows only the status. Findings go in the verdicts and in your summary to the person who ran the skill. Write each finding as one short line naming the file and member, prefixed with `[iOS]` or `[Android]` when it applies to one platform only. Example: `flows/swap.flows.ts selectCurrency still skips when the ticker is already selected (Detox removed this in utils/swapUtils.ts)`.
+## 5. Write the report
 
-If you believe a candidate is a renamed method with the same locators and the same check, keep it as a finding and list it in your summary: a human adds confirmed renames to `assertionRenames`.
+Rewrite `e2e/mobile-v2/MIGRATION.md` from [the template](report-template.md): one row per Detox spec, plus one per WDIO spec without a Detox original, sorted by area then spec.
 
-## 4. Render the report
+## 6. Report back
 
-Write the verdicts, one per reviewed row, without repeating its `deterministic` findings:
+Give the counts per status, the findings by area, the renames you would add to the [closed list](#allowed-differences), and the path of the report. Do not offer to fix the findings in the same run.
 
-```json
-[{ "key": "swap/swapETH_SOL.spec.ts", "status": "out of sync", "findings": ["…"] }]
-```
+## Allowed differences
 
-```bash
-node e2e/tooling/detox-wdio-review/render.mjs \
-  --collected "$TMPDIR/detox-wdio-review/collected.json" \
-  --verdicts "$TMPDIR/detox-wdio-review/verdicts.json"
-```
+The closed list of ways a WDIO spec may differ from its Detox spec without changing its scope. Only a human adds to it.
 
-It refuses a missing verdict, an unknown status, or a status that clears a deterministic finding: fix the verdicts and run it again.
+| Detox | WDIO | Same scope when |
+| --- | --- | --- |
+| Imports through `@e2e/` and the Detox globals (`app`, `$TmsLink`, `Account`, …) | Explicit imports through `@e2e-mobile/` | Always: where a symbol comes from never changes scope. |
+| `setTeamOwner`, `$TmsLink`, `$Tag`, `$Owner` | `addOwner`, `addTestId`, `addTag` from `@wdio/allure-reporter` | Same owner, TMS ids and tags. |
+| The `@Step` decorator on a page object method | `step()` wrapping the method body | Same step title. |
+| `beforeAll` / `afterAll` | `before` / `after` | Always: Mocha names for the same hooks. |
+| `app.init(...)` in `beforeAll` | `InitializationManager.initialize(...)` at the start of `it(...)` | Same user data, Speculos app, CLI commands and feature flags. |
+| `app.<page>.<method>()` | `pages.<page>.<method>()` | Same page and method. |
+| One options object passed to the Runner | Positional arguments | The same values reach the Runner. |
+| A page object or flow method | The same method under another name | It uses the same locators and makes the same check, and is listed in the confirmed renames. |
 
-## 5. Report back
-
-Give the counts per status, the most important findings by area, the renames you would add to `equivalences.json`, and the path of the report. Do not offer to fix the findings in the same run.
-
-## Checking this skill
-
-`pnpm --filter @ledgerhq/e2e-detox-wdio-review test` checks how the report is written and read back, and the verdict guards.
+Confirmed renames (Detox name → WDIO name): none yet.
