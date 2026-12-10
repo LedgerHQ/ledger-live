@@ -72,7 +72,10 @@ export interface KeyRingFailureJobState {
   readonly error: Error;
 }
 
-/** Why a key ring device call failed, from the category of the key ring error. */
+/**
+ * Why a key ring device call failed, from the category of the key ring error. The values are the
+ * ones the apps' error screens pick today (v1 vocabulary), kept as they are for compatibility.
+ */
 export type KeyRingFailureReason =
   /** `already-member`: this instance is already in the key tree of this seed. */
   | "already-secured-same-seed"

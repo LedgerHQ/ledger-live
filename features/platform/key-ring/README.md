@@ -3,7 +3,7 @@
 > [!CAUTION]
 > **Status: UNSTABLE.** New package, not published yet. No app uses it yet.
 
-This package is the trust part of the key ring stack: with `@features/platform-wallet-sync` (data) and the product package of the host (product logic), on `@domain/entity-key-ring` and `@domain/entity-wallet-sync` (state). Dependency direction: the data and product packages depend on it; among those packages it depends only on `@domain/entity-key-ring`.
+This package is the trust part of the key ring stack: with `@features/platform-wallet-sync` (data) and `@features/platform-ledger-sync` (product logic), on `@domain/entity-key-ring` and `@domain/entity-wallet-sync` (state). Dependency direction: the data and product packages depend on it; among those packages it depends only on `@domain/entity-key-ring`.
 
 The trust package of Ledger Wallet: the only package that talks to the Ledger Key Ring Protocol.
 Apps and features reach the key ring through its protocol-agnostic API; today one adapter
@@ -51,7 +51,7 @@ Subpaths:
 
 ## Rules
 
-- Key material never leaves this package. The member key and the key tree sit in the
+- Key material never leaves this package. The member key, the key tree and its stream encryption key sit in the
   `trustchain` slice of `@domain/entity-key-ring` (v1 storage), read only here through
   `selectKeyRingSecrets`. Results that change the key tree are opaque values the app stores with
   `commitKeyRingTree`.
