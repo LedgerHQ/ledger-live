@@ -17,7 +17,44 @@ import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { getFiatCurrencyByTicker } from "@domain/entity-currency-fiat";
 import { buildMultiCV } from "@domain/entity-market-countervalues/mock";
 import { renderWithProviders } from "@features/platform-agent-intent/testing";
+import { FlatList } from "react-native";
 import { AgentHistory } from "./AgentHistory";
+
+type StubListProps<T> = Readonly<{
+  data: readonly T[];
+  renderItem: (info: { item: T; index: number }) => React.ReactElement;
+  keyExtractor: (item: T) => string;
+  ListHeaderComponent?: React.ReactElement | null;
+  ListEmptyComponent?: React.ReactElement | null;
+  ListFooterComponent?: React.ReactElement | null;
+  testID?: string;
+}>;
+
+jest.mock("react-native", () => {
+  const { createElement, Fragment } = jest.requireActual<typeof import("react")>("react");
+  const reactNative = jest.requireActual<typeof import("react-native")>("react-native");
+  function StubFlatList<T>({
+    data,
+    renderItem,
+    keyExtractor,
+    ListHeaderComponent,
+    ListEmptyComponent,
+    ListFooterComponent,
+    testID,
+  }: StubListProps<T>) {
+    const rows = data.map((item, index) =>
+      createElement(Fragment, { key: keyExtractor(item) }, renderItem({ item, index })),
+    );
+    return createElement(
+      reactNative.View,
+      { testID },
+      ListHeaderComponent,
+      data.length === 0 ? ListEmptyComponent : rows,
+      ListFooterComponent,
+    );
+  }
+  return { ...reactNative, FlatList: StubFlatList };
+});
 
 const profile = mockAgentProfileRecord({
   profile: { name: "Oscar’s agent", description: "Trades for Oscar.", source: "openclaw" },
@@ -148,6 +185,30 @@ describe("AgentHistory (Native)", () => {
 
     expect(await screen.findByText("2 requests could not be displayed.")).toBeVisible();
     expect(screen.queryByTestId("agent-intent-history-empty")).toBeNull();
+  });
+
+  it("should refresh the history when it opens again", async () => {
+    listIntents.mockImplementation(() => HttpResponse.json([acceptedSend]));
+    const props = {
+      agentPubkey: profile.agentPubkey,
+      onOpenIntent: jest.fn(),
+      trackUsdRates: jest.fn(),
+    };
+    const { rerender } = renderWithProviders(<AgentHistory {...props} />);
+    await screen.findByText("Send SOL");
+    listIntents.mockImplementation(() => HttpResponse.json([acceptedSend, rejectedSwap]));
+
+    rerender(<React.Fragment />);
+    rerender(<AgentHistory {...props} />);
+
+    expect(await screen.findByText("Swap ETH / USDC")).toBeVisible();
+  });
+
+  it("should render the history in a virtualized list", async () => {
+    renderHistory();
+
+    await screen.findByTestId(`agent-intent-row-${acceptedSend.id}`);
+    expect(screen.UNSAFE_getByType(FlatList).props.data).toHaveLength(2);
   });
 
   it("should say so when no request is resolved yet", async () => {

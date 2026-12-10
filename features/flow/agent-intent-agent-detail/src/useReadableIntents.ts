@@ -6,7 +6,7 @@ import {
   type AssetAmount,
   type TrackUsdRates,
 } from "@features/platform-agent-intent";
-import type { ProposalData } from "./AgentDetail.types";
+import type { ProposalData } from "./types";
 
 type ReadableIntent = Omit<ProposalData, "usdValue">;
 

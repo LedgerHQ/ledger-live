@@ -1,5 +1,5 @@
 import React from "react";
-import type { AgentDetailProps } from "./AgentDetail.types";
+import type { AgentDetailProps } from "./types";
 import { AgentDetailView } from "./AgentDetailView";
 import { useAgentDetailViewModel } from "./useAgentDetailViewModel";
 

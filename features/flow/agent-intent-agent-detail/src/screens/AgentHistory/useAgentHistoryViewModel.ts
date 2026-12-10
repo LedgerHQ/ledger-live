@@ -1,11 +1,12 @@
 import { useGetAgentIntentsInfiniteQuery, useGetAgentProfileQuery } from "@domain/api-agent-intent";
 import { AGENT_INTENT_HISTORY_STATUSES } from "@domain/entity-agent-intent";
 import { agentName, parseAgentIconRef } from "@features/platform-agent-intent";
-import type { AgentHistoryProps, AgentHistoryViewProps } from "./AgentDetail.types";
-import { useReadableIntents } from "./useReadableIntents";
+import type { AgentHistoryProps, AgentHistoryViewProps } from "./types";
+import { useReadableIntents } from "../../useReadableIntents";
 
 const HISTORY_STATUSES = [...AGENT_INTENT_HISTORY_STATUSES];
 const HISTORY_PAGE_SIZE = 50;
+const REFRESH_ON_OPEN = { refetchOnMountOrArgChange: true };
 
 export function useAgentHistoryViewModel({
   agentPubkey,
@@ -13,11 +14,10 @@ export function useAgentHistoryViewModel({
   trackUsdRates,
 }: AgentHistoryProps): AgentHistoryViewProps {
   const profileQuery = useGetAgentProfileQuery(agentPubkey);
-  const intentsQuery = useGetAgentIntentsInfiniteQuery({
-    status: HISTORY_STATUSES,
-    agentPubkey,
-    pageSize: HISTORY_PAGE_SIZE,
-  });
+  const intentsQuery = useGetAgentIntentsInfiniteQuery(
+    { status: HISTORY_STATUSES, agentPubkey, pageSize: HISTORY_PAGE_SIZE },
+    REFRESH_ON_OPEN,
+  );
   const { intents, unavailableCount } = useReadableIntents(intentsQuery.data?.pages, trackUsdRates);
 
   if (profileQuery.isLoading || intentsQuery.isLoading) return { status: "loading" };
