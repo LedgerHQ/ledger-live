@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { AgentIntentSwapOperation } from "@domain/entity-agent-intent";
 import {
   checkSwapQuote,
@@ -15,7 +15,12 @@ export const LIVE_SWAP_QUOTE_REFRESH_MS = 30_000;
 export type LiveSwapQuote =
   | Readonly<{ status: "pending" }>
   | Readonly<{ status: "failed"; blockReason: SwapBlockReason }>
-  | Readonly<{ status: "answered"; quote: SwapQuote; blockReason: SwapBlockReason | undefined }>;
+  | Readonly<{
+      status: "answered";
+      quote: SwapQuote;
+      blockReason: SwapBlockReason | undefined;
+      answeredAt: number;
+    }>;
 
 export type LiveSwapQuoteState = Readonly<{
   liveQuote: LiveSwapQuote | undefined;
@@ -45,8 +50,13 @@ function liveQuoteOf(
 export function useAgentIntentLiveSwapQuote(
   operation: AgentIntentSwapOperation | undefined,
   account: Account | undefined,
+  refreshMs: number = LIVE_SWAP_QUOTE_REFRESH_MS,
 ): LiveSwapQuoteState {
   const ports = useAgentIntentSwapPorts(account);
+  const refreshMsRef = useRef(refreshMs);
+  useEffect(() => {
+    refreshMsRef.current = refreshMs;
+  }, [refreshMs]);
   const [watched, setWatched] = useState<WatchedQuote>();
   const [isFetching, setIsFetching] = useState(false);
   const [refreshCount, setRefreshCount] = useState(0);
@@ -60,7 +70,7 @@ export function useAgentIntentLiveSwapQuote(
     const load = async () => {
       setIsFetching(true);
       const next = await checkSwapQuote(operation, ports, controller.signal).then(
-        (checked): LiveSwapQuote => ({ status: "answered", ...checked }),
+        (checked): LiveSwapQuote => ({ status: "answered", ...checked, answeredAt: Date.now() }),
         (error: unknown): LiveSwapQuote => ({
           status: "failed",
           blockReason: swapBlockReasonOf(error) ?? "quote_unavailable",
@@ -69,7 +79,7 @@ export function useAgentIntentLiveSwapQuote(
       if (controller.signal.aborted) return;
       setWatched({ operation, ports, liveQuote: next });
       setIsFetching(false);
-      nextRefresh = setTimeout(load, LIVE_SWAP_QUOTE_REFRESH_MS);
+      nextRefresh = setTimeout(load, refreshMsRef.current);
     };
 
     void load();
