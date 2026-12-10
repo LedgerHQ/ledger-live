@@ -10,6 +10,7 @@ import {
   LoadingState,
 } from "@features/platform-agent-intent/native";
 import type { AgentDetailViewProps } from "./types";
+import { AgentRemovalSheetView } from "./AgentRemovalSheetView";
 import { MoreProposalsFooter } from "../../MoreProposalsFooter";
 
 type ReadyProps = Extract<AgentDetailViewProps, { status: "ready" }>;
@@ -67,6 +68,7 @@ function ReadyDetail({
   onOpenIntent,
   onViewHistory,
   onRemove,
+  removalSheet,
 }: ReadyProps) {
   const { t } = useTranslation();
   return (
@@ -151,6 +153,7 @@ function ReadyDetail({
           </Button>
         </Box>
       ) : null}
+      {removalSheet ? <AgentRemovalSheetView {...removalSheet} /> : null}
     </Box>
   );
 }
