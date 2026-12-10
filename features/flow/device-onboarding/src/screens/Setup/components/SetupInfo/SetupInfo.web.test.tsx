@@ -155,6 +155,12 @@ describe("SetupInfo on the web", () => {
     expect(sheet()).toBeNull();
   });
 
+  it("should show a chevron in the card's trailing slot", () => {
+    renderSetupInfo();
+
+    expect(screen.getByTestId(setupInfoTestIds.cardChevron)).toBeInTheDocument();
+  });
+
   describe("set up or restore", () => {
     it("should list the two rows, with the Recovery Key in the restore row", () => {
       renderSetupInfo();

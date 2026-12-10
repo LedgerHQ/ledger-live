@@ -7,7 +7,7 @@ import {
   CardLeading,
   CardTrailing,
 } from "@ledgerhq/lumen-ui-rnative";
-import { Information } from "@ledgerhq/lumen-ui-rnative/symbols";
+import { ChevronRight } from "@ledgerhq/lumen-ui-rnative/symbols";
 import { setupInfoTestIds } from "../../../../../testIds";
 import type { InfoCardProps } from "../types";
 
@@ -21,7 +21,7 @@ export function InfoCard({ title, onPress }: InfoCardProps) {
           </CardContent>
         </CardLeading>
         <CardTrailing>
-          <Information size={16} color="muted" />
+          <ChevronRight size={24} color="muted" testID={setupInfoTestIds.cardChevron} />
         </CardTrailing>
       </CardHeader>
     </Card>

@@ -31,7 +31,7 @@ export function InfoCard({
           </CardContent>
         </CardLeading>
         <CardTrailing>
-          <ChevronRight size={24} />
+          <ChevronRight size={24} data-testid={setupInfoTestIds.cardChevron} />
         </CardTrailing>
       </CardHeader>
     </Card>

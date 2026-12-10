@@ -67,6 +67,12 @@ describe("SetupInfo", () => {
     expect(screen.queryByTestId(setupInfoTestIds.sheet)).toBeNull();
   });
 
+  it("should show a chevron in the card's trailing slot", () => {
+    renderSetupInfo();
+
+    expect(screen.getByTestId(setupInfoTestIds.cardChevron)).toBeTruthy();
+  });
+
   it("should open the stage's sheet from its card", async () => {
     const { user } = renderSetupInfo();
 
