@@ -15,7 +15,7 @@ import { streamCloudSyncKey } from "../internals/streamCloudSyncKey";
  *   getCurrentVersion: () => latestDistantVersionSelector(store.getState()),
  *   saveNewUpdate,
  * });
- * const stream = keyRing.openStream(session);
+ * const stream = keyRing.getStream(session);
  * if (stream) await cloudSync.pull(stream);
  * ```
  */
@@ -50,7 +50,7 @@ export function createKeyRingCloudSync<Data extends Record<string, unknown>>({
 
 /**
  * Cloud Sync on the stream of a key tree: the key ring authenticates and encrypts. Each call
- * takes the stream from `KeyRingClient.openStream`; key ring errors reach the caller unchanged,
+ * takes the stream from `KeyRingClient.getStream`; key ring errors reach the caller unchanged,
  * for `classifyKeyRingError`.
  */
 export interface KeyRingCloudSync<Data> {

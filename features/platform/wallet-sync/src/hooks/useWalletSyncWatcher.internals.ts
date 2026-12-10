@@ -39,5 +39,5 @@ export function openWatchedStream(
   session: KeyRingSession,
   enabled: boolean | undefined,
 ): KeyRingStream | null {
-  return enabled ? keyRing.openStream(session) : null;
+  return enabled ? keyRing.getStream(session) : null;
 }

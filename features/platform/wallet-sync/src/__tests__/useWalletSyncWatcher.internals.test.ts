@@ -86,24 +86,24 @@ describe("openWatchedStream", () => {
   };
 
   it("opens no stream while the flag is off", () => {
-    const openStream = jest.fn(() => stream);
-    const keyRing = fakeKeyRingClient({ openStream });
+    const getStream = jest.fn(() => stream);
+    const keyRing = fakeKeyRingClient({ getStream });
 
     expect(openWatchedStream(keyRing, session, false)).toBeNull();
     expect(openWatchedStream(keyRing, session, undefined)).toBeNull();
-    expect(openStream).not.toHaveBeenCalled();
+    expect(getStream).not.toHaveBeenCalled();
   });
 
   it("returns the stream of the session while the flag is on", () => {
-    const openStream = jest.fn(() => stream);
-    const keyRing = fakeKeyRingClient({ openStream });
+    const getStream = jest.fn(() => stream);
+    const keyRing = fakeKeyRingClient({ getStream });
 
     expect(openWatchedStream(keyRing, session, true)).toBe(stream);
-    expect(openStream).toHaveBeenCalledWith(session);
+    expect(getStream).toHaveBeenCalledWith(session);
   });
 
   it("returns null when the session opens no stream", () => {
-    const keyRing = fakeKeyRingClient({ openStream: () => null });
+    const keyRing = fakeKeyRingClient({ getStream: () => null });
 
     expect(openWatchedStream(keyRing, session, true)).toBeNull();
   });

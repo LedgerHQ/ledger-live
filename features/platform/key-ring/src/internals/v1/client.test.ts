@@ -259,12 +259,12 @@ describe("createV1Client", () => {
     expect(generateMemberKey).not.toHaveBeenCalled();
   });
 
-  it("openStream binds the stream to the key tree and the member key", async () => {
+  it("getStream binds the stream to the key tree and the member key", async () => {
     const withAuth = jest.fn(async (_t, _k, job) => job({ accessToken: "token" }));
     const encryptUserData = jest.fn(async () => new Uint8Array([1]));
     const decryptUserData = jest.fn(async () => new Uint8Array([2]));
     const { client, session } = setup({ withAuth, encryptUserData, decryptUserData });
-    const stream = client.openStream(session);
+    const stream = client.getStream(session);
     if (!stream) throw new Error("expected a stream");
 
     expect(stream.ref).toEqual({ treeId: TREE.rootId, streamPath: TREE.applicationPath });
@@ -276,9 +276,9 @@ describe("createV1Client", () => {
     expect(decryptUserData).toHaveBeenCalledWith(TREE, new Uint8Array([0]));
   });
 
-  it("openStream returns null when this instance is not a member", () => {
+  it("getStream returns null when this instance is not a member", () => {
     const { client, session } = setup({}, mockKeyRingState({ trustchain: null }));
-    expect(client.openStream(session)).toBeNull();
+    expect(client.getStream(session)).toBeNull();
   });
 
   it("hostPairing adds the scanning instance to the key tree", async () => {

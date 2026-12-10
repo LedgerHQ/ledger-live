@@ -25,7 +25,7 @@ export function keyRingAttestationFixture(treeId: KeyRingTreeId): string {
  * ```ts
  * const client = fakeKeyRingClient({
  *   listMembers: jest.fn().mockResolvedValue([member]),
- *   openStream: () => null,
+ *   getStream: () => null,
  * });
  * ```
  */
@@ -41,7 +41,7 @@ export function fakeKeyRingClient(stubs: Partial<KeyRingClient> = {}): KeyRingCl
     destroy: notStubbed,
     hostPairing: notStubbed,
     joinPairing: notStubbed,
-    openStream: notStubbed,
+    getStream: notStubbed,
     invalidateAuth: notStubbed,
     serviceStatus: notStubbed,
     ...stubs,

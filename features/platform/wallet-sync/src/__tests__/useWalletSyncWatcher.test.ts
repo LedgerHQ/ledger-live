@@ -83,8 +83,8 @@ function setup(pull: () => Promise<void>) {
     dispatched.push(action);
     return action;
   }
-  const openStream = jest.fn((_session: KeyRingSession) => fakeStream());
-  const keyRing = fakeKeyRingClient({ openStream });
+  const getStream = jest.fn((_session: KeyRingSession) => fakeStream());
+  const keyRing = fakeKeyRingClient({ getStream });
   const cloudSync: KeyRingCloudSync<Doc> = {
     pull: jest.fn(pull),
     push: jest.fn(async () => undefined),
@@ -118,7 +118,7 @@ function setup(pull: () => Promise<void>) {
       }),
     { initialProps: { session: firstSession, walletSyncFeature: ENABLED } },
   );
-  return { hook, dispatched, openStream, cloudSync, onRefreshNeeded, firstSession };
+  return { hook, dispatched, getStream, cloudSync, onRefreshNeeded, firstSession };
 }
 
 describe("useWalletSyncWatcher", () => {
@@ -162,14 +162,14 @@ describe("useWalletSyncWatcher", () => {
   });
 
   it("restarts the loop on the stream of a new session", async () => {
-    const { hook, cloudSync, openStream } = setup(async () => undefined);
+    const { hook, cloudSync, getStream } = setup(async () => undefined);
     await waitFor(() => expect(cloudSync.pull).toHaveBeenCalledTimes(1));
 
     const nextSession = selectKeyRingSession({ trustchain: memberState() });
     hook.rerender({ session: nextSession, walletSyncFeature: ENABLED });
 
     await waitFor(() => expect(cloudSync.pull).toHaveBeenCalledTimes(2));
-    expect(openStream).toHaveBeenLastCalledWith(nextSession);
+    expect(getStream).toHaveBeenLastCalledWith(nextSession);
     hook.unmount();
   });
 });

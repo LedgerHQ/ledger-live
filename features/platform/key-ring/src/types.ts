@@ -125,7 +125,7 @@ export type KeyRingDeviceCallbacks = Readonly<{
 
 /**
  * Encryption and authentication on one stream of the key tree, bound to this instance's key.
- * Get one with `KeyRingClient.openStream`, or from a `KeyRingRotationHandler`. It is bound to the
+ * Get one with `KeyRingClient.getStream`, or from a `KeyRingRotationHandler`. It is bound to the
  * key it was opened with: open a new one after a rotation.
  */
 export interface KeyRingStream {
@@ -261,7 +261,7 @@ export type KeyRingJoinPairingOptions = Readonly<{
  * }
  *
  * // Read the new session and open the Cloud Sync stream.
- * const stream = client.openStream(selectKeyRingSession(store.getState()));
+ * const stream = client.getStream(selectKeyRingSession(store.getState()));
  * if (stream) {
  *   const encrypted = await stream.encrypt(payload);
  *   await stream.withAuth(({ accessToken }) => upload(stream.ref, encrypted, accessToken));
@@ -320,7 +320,7 @@ export interface KeyRingClient {
     options: KeyRingJoinPairingOptions,
   ) => Promise<KeyRingTreeUpdate | null>;
   /** The Cloud Sync stream of the session, or null when this instance is not a member. */
-  openStream: (session: KeyRingSession) => KeyRingStream | null;
+  getStream: (session: KeyRingSession) => KeyRingStream | null;
   /** Drops the cached access token: the next authenticated call asks a new one. */
   invalidateAuth: () => void;
   /**

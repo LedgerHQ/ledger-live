@@ -225,7 +225,7 @@ class V1KeyRingClient implements KeyRingClient {
     });
   }
 
-  openStream(session: KeyRingSession) {
+  getStream(session: KeyRingSession) {
     const tree = stateOf(session).trustchain;
     const memberKey = memberKeyOf(session);
     if (!tree || !memberKey) return null;
