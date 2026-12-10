@@ -47,5 +47,6 @@ export function formatBaseUnits(
 
 function truncateFraction(decimal: string, maxFractionDigits: number): string {
   const [whole, fraction = ""] = decimal.split(".");
-  return fraction ? `${whole}.${fraction.slice(0, maxFractionDigits)}` : decimal;
+  const kept = fraction.slice(0, maxFractionDigits);
+  return kept ? `${whole}.${kept}` : whole;
 }
