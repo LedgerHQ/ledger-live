@@ -888,6 +888,9 @@ describe("StakePosition", () => {
       await user.press(await screen.findByRole("button", { name: CONFIRMATIONS.Withdraw.cta }));
 
       await screen.findByRole("button", { name: "Sign on device" });
+      const transaction = mockSignedTransactions.at(-1);
+      expect(transaction).toMatchObject({ mode: "unstake", recipient: STAKE_ACCOUNT });
+      expect(transaction?.amount).toEqual(new BigNumber(1.5 * SOL));
     });
 
     it("should open the details when the position cannot be withdrawn yet", async () => {
