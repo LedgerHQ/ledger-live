@@ -20,19 +20,20 @@ export function createOpaqueHandleKind<Kind extends string, Parts>(
   const partsByHandle = new WeakMap<object, Parts>();
   let lastHandleId = 0;
   return {
-    wrap: parts => {
+    wrap(parts) {
       lastHandleId += 1;
       const handle: OpaqueHandle<Kind> = Object.freeze({ kind, handleId: lastHandleId });
       partsByHandle.set(handle, parts);
       return handle;
     },
-    unwrap: handle => {
+    unwrap(handle) {
       const parts = partsByHandle.get(handle);
       if (parts === undefined) throw new Error(`Unknown ${kind} ${describeHandle(handle)}`);
       return parts;
     },
-    is: (value): value is OpaqueHandle<Kind> =>
-      typeof value === "object" && value !== null && partsByHandle.has(value),
+    is(value): value is OpaqueHandle<Kind> {
+      return typeof value === "object" && value !== null && partsByHandle.has(value);
+    },
   };
 }
 
