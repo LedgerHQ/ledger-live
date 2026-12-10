@@ -312,6 +312,15 @@ domain/api/market-chart/                                 @ledgerhq/wallet-xp
 features/flow/fear-and-greed/                            @ledgerhq/wallet-xp
 /features/flow/market-banner/                            @ledgerhq/wallet-xp
 
+### ... market asset news and about => @ledgerhq/wallet-xp ... ###
+shared/ui-horizontal-scroll/                             @ledgerhq/wallet-xp
+domain/entity/market-asset-news/                         @ledgerhq/wallet-xp
+domain/entity/market-asset-about/                        @ledgerhq/wallet-xp
+domain/api/market-asset-news/                            @ledgerhq/wallet-xp
+domain/api/market-asset-about/                           @ledgerhq/wallet-xp
+features/flow/asset-detail-news/                         @ledgerhq/wallet-xp
+features/flow/asset-detail-about/                        @ledgerhq/wallet-xp
+
 ### ... market trending categories => @ledgerhq/wallet-xp ... ###
 domain/entity/market-trending-categories/                @ledgerhq/wallet-xp
 /domain/entity/account-balance/                          @ledgerhq/wallet-xp
