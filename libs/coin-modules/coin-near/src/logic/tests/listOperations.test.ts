@@ -49,6 +49,7 @@ describe("listOperations (MSW)", () => {
       id: "hash-1",
       type: "OUT",
       value: 1_000_000_000_000_000_000_000_000n,
+      tx: { feesPayer: ADDRESS, feesAsset: { type: "native" } },
     });
   });
 

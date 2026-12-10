@@ -451,6 +451,7 @@ function makeScenarioTransactions(address: string): SolanaScenarioTransaction[] 
       expect(latestOperation.senders).toStrictEqual([]);
       expect(latestOperation.recipients).toStrictEqual([]);
       expect(latestOperation.extra).toStrictEqual({
+        feePayer: address,
         stake: { address: VOTE_ACCOUNT?.votePubkey, amount: latestOperation.value },
       });
       expect(currentAccount.balance).toStrictEqual(
@@ -495,6 +496,7 @@ function makeScenarioTransactions(address: string): SolanaScenarioTransaction[] 
       expect(latestOperation.senders).toStrictEqual([]);
       expect(latestOperation.recipients).toStrictEqual([]);
       expect(latestOperation.extra).toStrictEqual({
+        feePayer: address,
         stake: {
           address: STAKE_ACCOUNT?.publicKey.toBase58(),
           amount: new BigNumber(WITHDRAWABLE_AMOUNT),
