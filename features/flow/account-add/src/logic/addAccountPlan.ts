@@ -8,16 +8,15 @@ import {
   type NeedsCompletion,
 } from "@features/platform-account-discovery/descriptor";
 import { freshAccounts, scanDeadEnd, type FoundAccount } from "./addAccountJourney";
+import { errorName, scanErrorKind, type ScanErrorKind } from "./scanError";
 
 export type SelectedDiscoveredAccount = {
   readonly descriptor: AccountDescriptor;
   readonly context?: AccountContext;
 };
 
-const REGION_RESTRICTED = "CurrencyRegionRestrictedError";
-
 export function isRegionRestricted(error: unknown): boolean {
-  return errorName(error) === REGION_RESTRICTED;
+  return scanErrorKind(error) === "region-restricted";
 }
 
 export function asError(error: unknown): Error {
@@ -89,14 +88,44 @@ export function asDiscovered(account: FoundAccount<AccountDescriptor>): Discover
   };
 }
 
-export type ScanNotice = "nothing-to-add" | "already-empty" | "region-restricted" | "scan-failed";
+export type ScanFailureNotice =
+  | "scan-failed"
+  | "scan-server-error"
+  | "scan-network-error"
+  | "scan-unsupported-currency";
 
-export type ScanOutcome = "nothing_to_add" | "already_empty_account" | "region_restricted";
+export type ScanNotice =
+  | "nothing-to-add"
+  | "already-empty"
+  | "region-restricted"
+  | "scan-unsupported-derivation"
+  | ScanFailureNotice;
+
+export type ScanOutcome =
+  | "nothing_to_add"
+  | "already_empty_account"
+  | "region_restricted"
+  | "unsupported";
 
 export type SettledScan =
   | { readonly type: "choose" }
   | { readonly type: "succeed"; readonly outcome: ScanOutcome; readonly notice: ScanNotice }
-  | { readonly type: "fail"; readonly error: unknown; readonly notice: "scan-failed" };
+  | { readonly type: "fail"; readonly error: unknown; readonly notice: ScanFailureNotice };
+
+function failureNotice(
+  kind: Exclude<ScanErrorKind, "region-restricted" | "unsupported-derivation">,
+): ScanFailureNotice {
+  switch (kind) {
+    case "server":
+      return "scan-server-error";
+    case "network":
+      return "scan-network-error";
+    case "unsupported-currency":
+      return "scan-unsupported-currency";
+    case "unknown":
+      return "scan-failed";
+  }
+}
 
 export function settleScan<Descriptor>(
   found: readonly FoundAccount<Descriptor>[],
@@ -104,10 +133,14 @@ export function settleScan<Descriptor>(
   error: unknown,
 ): SettledScan {
   if (error !== undefined) {
-    if (isRegionRestricted(error)) {
+    const kind = scanErrorKind(error);
+    if (kind === "region-restricted") {
       return { type: "succeed", outcome: "region_restricted", notice: "region-restricted" };
     }
-    return { type: "fail", error, notice: "scan-failed" };
+    if (kind === "unsupported-derivation") {
+      return { type: "succeed", outcome: "unsupported", notice: "scan-unsupported-derivation" };
+    }
+    return { type: "fail", error, notice: failureNotice(kind) };
   }
   if (freshAccounts(found, isHeld).length > 0) return { type: "choose" };
   const outcome = scanDeadEnd(found, isHeld);
@@ -124,9 +157,4 @@ function contextOf(
 ): AccountContext | undefined {
   const state = states.get(accountDescriptorKey(descriptor));
   return state?.type === "completed" ? state.context : undefined;
-}
-
-function errorName(error: unknown): string | undefined {
-  if (typeof error !== "object" || error === null || !("name" in error)) return undefined;
-  return typeof error.name === "string" ? error.name : undefined;
 }

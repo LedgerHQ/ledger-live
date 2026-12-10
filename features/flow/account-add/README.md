@@ -20,3 +20,18 @@ Every journey ends with exactly one `onComplete` or `onCancel`. A caller that re
 `add_account` starts when the flow mounts. Desktop reads `source` and mobile reads `context`, so both attributes carry `sourceFlow`. The journey stays open until it ends, including when tracking does not start. A rescan during that attempt keeps the attempt. A rescan after it ended is the next attempt.
 
 The accounts the app receives are the descriptors the user selected, plus the context a completion run produced.
+
+## How a scan ends
+
+The `add_account` operation ends once per attempt. An expected dead end succeeds with an `outcome`, since `ERROR` counts against availability. A technical failure fails with `toErrorAttributes` of the original error, so `error_name` stays the real one.
+
+| Scan ends with                                           | Operation                       | Message shown               |
+| -------------------------------------------------------- | ------------------------------- | --------------------------- |
+| Fresh accounts to choose from                            | keeps running                   | none                        |
+| Nothing found, or only accounts already held and empty   | succeeds, `outcome` says which  | nothing to add, already empty |
+| Asset restricted in the region                           | succeeds, `region_restricted`   | region restricted           |
+| Unsupported derivation                                   | succeeds, `unsupported`         | unsupported derivation      |
+| Server (5xx), network, or unknown discovery currency     | `ERROR`                         | its own message             |
+| Any other scan error                                     | `ERROR`                         | generic scan failure        |
+
+`logic/scanError.ts` sorts an error by its `name`, `code` and message, so the flow never imports `live-common` classes. A device disconnect is not a scan error: it fails the job, and the executor shows its Disconnected screen. Every other error, device errors included, reaches the flow as the job state, and shows the generic message unless it is one of those above.

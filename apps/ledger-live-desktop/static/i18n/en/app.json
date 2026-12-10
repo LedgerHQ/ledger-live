@@ -19,6 +19,10 @@
       "alreadyEmpty": "This account is already in your wallet",
       "regionRestricted": "This asset is not available in your region",
       "scanFailed": "The scan could not finish",
+      "scanServerError": "Sorry, try again. The server could not handle your request. Please try again later or contact Ledger Support.",
+      "scanNetworkError": "Sorry, internet seems to be down. Please check your internet connection.",
+      "scanUnsupportedDerivation": "This account type is not supported for this asset.",
+      "scanUnsupportedCurrency": "This asset cannot be added yet.",
       "completionFailed": "The accounts could not be completed",
       "addFailed": "The accounts could not be added"
     }

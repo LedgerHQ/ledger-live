@@ -97,6 +97,26 @@ describe("what the scan settles as", () => {
       notice: "scan-failed",
     });
   });
+
+  it.each([
+    ["LedgerAPI5xx", "scan-server-error"],
+    ["NetworkDown", "scan-network-error"],
+    ["UnknownDiscoveryCurrencyError", "scan-unsupported-currency"],
+  ])("explains a %s failure with the %s notice", (name, notice) => {
+    const error = Object.assign(new Error(name), { name });
+
+    expect(settleScan([], () => false, error)).toEqual({ type: "fail", error, notice });
+  });
+
+  it("ends an unsupported derivation as an expected dead end, not a failure", () => {
+    const error = Object.assign(new Error("nope"), { name: "UnsupportedDerivation" });
+
+    expect(settleScan([], () => false, error)).toEqual({
+      type: "succeed",
+      outcome: "unsupported",
+      notice: "scan-unsupported-derivation",
+    });
+  });
 });
 
 describe("the accounts the user can go on with", () => {
