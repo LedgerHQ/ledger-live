@@ -18,6 +18,12 @@ import {
   settingsPrivacyToSaved,
 } from "@features/platform-settings-privacy";
 import {
+  restoreSettingsCurrency,
+  settingsCurrencyFromSaved,
+  settingsCurrencySavedKeys,
+  settingsCurrencyToSaved,
+} from "@features/platform-settings-currency";
+import {
   restoreSettingsLanguage,
   settingsLanguageFromSaved,
   settingsLanguageSavedKeys,
@@ -108,6 +114,13 @@ const languageSection = savedSettingsSection({
   restore: saved => restoreSettingsLanguage(settingsLanguageFromSaved(saved, "mobile")),
 });
 
+const currencySection = savedSettingsSection({
+  keys: settingsCurrencySavedKeys(),
+  selectSlice: state => state.settingsCurrency,
+  toSaved: settingsCurrencyToSaved,
+  restore: saved => restoreSettingsCurrency(settingsCurrencyFromSaved(saved)),
+});
+
 export const SAVED_SETTINGS_SECTIONS: readonly SavedSettingsSection[] = [
   securitySection,
   notificationsSection,
@@ -115,6 +128,7 @@ export const SAVED_SETTINGS_SECTIONS: readonly SavedSettingsSection[] = [
   privacySection,
   themeSection,
   languageSection,
+  currencySection,
 ];
 
 /** Gives each section the values of a state tree, for the tools that override the whole state. */

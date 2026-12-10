@@ -1,0 +1,4 @@
+{
+  "extends": ["./tsconfig.json", "@support/tsconfig/native"],
+  "exclude": ["${configDir}/node_modules", "${configDir}/src/**/*.web.*", "${configDir}/src/web/**"]
+}

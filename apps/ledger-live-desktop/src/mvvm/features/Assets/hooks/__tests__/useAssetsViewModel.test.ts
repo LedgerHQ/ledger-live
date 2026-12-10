@@ -1,4 +1,5 @@
 import { renderHook, act } from "tests/testSetup";
+import { track } from "@shared/analytics";
 import { useNavigate } from "react-router";
 import { useAssetsViewModel } from "../useAssetsViewModel";
 import { padItems } from "../../utils/assetTableHelpers";
@@ -319,6 +320,40 @@ describe("useAssetsViewModel", () => {
     });
 
     expect(mockNavigate).toHaveBeenCalledWith("/asset/bitcoin");
+  });
+
+  it("should track asset_clicked with the portfolio flow when onItemClick is called with a real item", () => {
+    const { result } = renderHook(() => useAssetsViewModel());
+    const realItem: AssetTableItem = { ...BITCOIN_ASSET, isPlaceholder: false };
+
+    act(() => {
+      result.current.sections[0].onItemClick(realItem);
+    });
+
+    expect(track).toHaveBeenCalledWith("asset_clicked", {
+      asset: BITCOIN_ASSET.currency.name,
+      page: "Portfolio",
+      flow: "portfolio",
+    });
+  });
+
+  it("should track asset_clicked with the portfolio flow when onItemClick is called with a placeholder item", () => {
+    const { result } = renderHook(() => useAssetsViewModel());
+    const placeholderItem: AssetTableItem = {
+      ...BITCOIN_ASSET,
+      isPlaceholder: true,
+      marketId: "bitcoin",
+    };
+
+    act(() => {
+      result.current.sections[1].onItemClick(placeholderItem);
+    });
+
+    expect(track).toHaveBeenCalledWith("asset_clicked", {
+      asset: BITCOIN_ASSET.currency.name,
+      page: "Portfolio",
+      flow: "portfolio",
+    });
   });
 
   it("should navigate to /asset using marketId when onItemClick is called with a placeholder item", () => {

@@ -22,7 +22,7 @@ const mockedUseCalculate = jest.mocked(useCalculate);
 const mockCurrency = getCryptoCurrencyById("bitcoin");
 
 const initialState = {
-  settings: { counterValue: "USD" },
+  settingsCurrency: { counterValue: "USD" },
   settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
   settingsSecurity: { hideBalance: false },
 };
@@ -73,7 +73,7 @@ describe("useCounterValueCellViewModel", () => {
 
     const { result } = renderHook(() => useCounterValueCellViewModel(mockCurrency, 150000000), {
       initialState: {
-        settings: { counterValue: "USD" },
+        settingsCurrency: { counterValue: "USD" },
         settingsLanguage: { ...settingsLanguageInitialState, locale: "fr-FR" },
         settingsSecurity: { hideBalance: true },
       },

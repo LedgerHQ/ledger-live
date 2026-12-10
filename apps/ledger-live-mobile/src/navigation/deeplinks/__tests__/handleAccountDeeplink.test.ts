@@ -101,7 +101,7 @@ describe("handleAccountDeeplink", () => {
     });
   });
 
-  it("opens the currency page when the address does not match an account", () => {
+  it("opens the asset detail when the address does not match an account", () => {
     const result = handleAccountDeeplink({
       currency: "bitcoin",
       address: "bc1q-not-this-wallet",
@@ -109,13 +109,42 @@ describe("handleAccountDeeplink", () => {
       ...onboarded,
     });
 
-    expect(screenRoute(result)).toEqual({
-      name: ScreenName.Asset,
-      params: { currency: bitcoin },
+    expect(result?.routes[0].state?.routes).toEqual([
+      { name: NavigatorName.Main },
+      {
+        name: NavigatorName.AssetDetail,
+        state: {
+          routes: [
+            {
+              name: ScreenName.AssetDetail,
+              params: {
+                currencyId: "bitcoin",
+                source: "deeplink_account",
+                marketState: { id: "bitcoin", ledgerIds: ["bitcoin"] },
+              },
+            },
+          ],
+        },
+      },
+    ]);
+  });
+
+  it("hints the ledger id so a currency grouped under another asset still resolves", () => {
+    const result = handleAccountDeeplink({
+      currency: "base",
+      address: null,
+      accounts: [],
+      ...onboarded,
+    });
+
+    expect(screenRoute(result)?.params).toEqual({
+      currencyId: "base",
+      source: "deeplink_account",
+      marketState: { id: "base", ledgerIds: ["base"] },
     });
   });
 
-  it("opens the currency page when only the currency is provided", () => {
+  it("opens the asset detail when only the currency is provided", () => {
     const result = handleAccountDeeplink({
       currency: "BTC",
       address: null,
@@ -123,10 +152,24 @@ describe("handleAccountDeeplink", () => {
       ...onboarded,
     });
 
-    expect(screenRoute(result)).toEqual({
-      name: ScreenName.Asset,
-      params: { currency: bitcoin },
-    });
+    expect(result?.routes[0].state?.routes).toEqual([
+      { name: NavigatorName.Main },
+      {
+        name: NavigatorName.AssetDetail,
+        state: {
+          routes: [
+            {
+              name: ScreenName.AssetDetail,
+              params: {
+                currencyId: "bitcoin",
+                source: "deeplink_account",
+                marketState: { id: "bitcoin", ledgerIds: ["bitcoin"] },
+              },
+            },
+          ],
+        },
+      },
+    ]);
   });
 
   it("places Main behind the destination so back returns to the portfolio", () => {

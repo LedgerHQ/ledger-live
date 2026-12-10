@@ -52,7 +52,7 @@ describe("language section of the saved settings", () => {
   });
 
   it("keeps the values of a user who never chose, so the system default still applies", () => {
-    expect(restore({ counterValue: "USD" })).toEqual(settingsLanguageInitialState);
+    expect(restore({ developerMode: true })).toEqual(settingsLanguageInitialState);
     expect(restore({ language: null, locale: null })).toEqual(settingsLanguageInitialState);
   });
 
@@ -62,9 +62,9 @@ describe("language section of the saved settings", () => {
 
   it("leaves the three values out of the legacy settings", () => {
     expect(
-      splitSavedSettings({ language: "fr", locale: "fr-BE", region: "BE", counterValue: "USD" })
+      splitSavedSettings({ language: "fr", locale: "fr-BE", region: "BE", developerMode: true })
         .legacy,
-    ).toEqual({ counterValue: "USD" });
+    ).toEqual({ developerMode: true });
   });
 
   it("saves again when only the language changes", () => {

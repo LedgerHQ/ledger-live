@@ -1,6 +1,6 @@
 import BigNumber from "bignumber.js";
 import type { StakingTransactionIntent } from "@ledgerhq/coin-module-framework/api/types";
-import { NotEnoughBalance } from "@ledgerhq/ledger-wallet-framework/errors";
+import { NotEnoughBalance } from "@ledgerhq/coin-module-framework/errors";
 import { validateIntent } from "@ledgerhq/coin-solana/logic/validateIntent";
 import type { ChainAPI } from "@ledgerhq/coin-solana/network/index";
 import type { SolanaCoinConfig } from "@ledgerhq/coin-solana/config";
@@ -59,6 +59,7 @@ function accountHoldingLamports(systemLamports: number): Account {
 describe("validateIntent on the balances rebuilt from a synced Solana account", () => {
   it("does not let the stake account's lamports pay the undelegate fee when the wallet account holds 3000", async () => {
     const result = await validateIntent(
+      () => {},
       {} as unknown as ChainAPI,
       config,
       undelegate,
@@ -71,6 +72,7 @@ describe("validateIntent on the balances rebuilt from a synced Solana account", 
 
   it("accepts the undelegate fee when the wallet account holds enough to pay it", async () => {
     const result = await validateIntent(
+      () => {},
       {} as unknown as ChainAPI,
       config,
       undelegate,

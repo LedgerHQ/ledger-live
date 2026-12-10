@@ -224,7 +224,6 @@ export enum SettingsActionTypes {
   SETTINGS_SET_PRIVACY = "SETTINGS_SET_PRIVACY",
   SETTINGS_SET_PRIVACY_BIOMETRICS = "SETTINGS_SET_PRIVACY_BIOMETRICS",
   SETTINGS_DISABLE_PRIVACY = "SETTINGS_DISABLE_PRIVACY",
-  SETTINGS_SET_COUNTERVALUE = "SETTINGS_SET_COUNTERVALUE",
   SETTINGS_SET_PAIRS = "SETTINGS_SET_PAIRS",
   SETTINGS_SET_SELECTED_TIME_RANGE = "SETTINGS_SET_SELECTED_TIME_RANGE",
   SETTINGS_COMPLETE_ONBOARDING = "SETTINGS_COMPLETE_ONBOARDING",
@@ -278,7 +277,6 @@ export enum SettingsActionTypes {
 export type SettingsImportPayload = Partial<SettingsState> | null | undefined;
 export type SettingsSetPrivacyPayload = Privacy;
 export type SettingsSetPrivacyBiometricsPayload = boolean;
-export type SettingsSetCountervaluePayload = SettingsState["counterValue"];
 export type SettingsSetPairsPayload = { pairs: Array<Pair> };
 export type SettingsSetSelectedTimeRangePayload = SettingsState["selectedTimeRange"];
 export type SettingsSetHasInstalledAnyAppPayload = SettingsState["hasInstalledAnyApp"];
@@ -346,7 +344,6 @@ export type SettingsPayload =
   | SettingsImportPayload
   | SettingsSetPrivacyPayload
   | SettingsSetPrivacyBiometricsPayload
-  | SettingsSetCountervaluePayload
   | SettingsSetPairsPayload
   | SettingsSetSelectedTimeRangePayload
   | SettingsSetHasInstalledAnyAppPayload

@@ -13,7 +13,7 @@ import useEnv from "@features/platform-env";
 import { useDistribution, useRefreshAccountsOrdering } from "~/actions/general";
 import { isUpToDateSelector } from "~/reducers/accounts";
 import { withDiscreetMode } from "~/context/DiscreetModeContext";
-import AssetRow from "../WalletCentricAsset/AssetRow";
+import AssetRow from "./AssetRow";
 
 import Spinning from "~/components/Spinning";
 import AssetsNavigationHeader from "./AssetsNavigationHeader";

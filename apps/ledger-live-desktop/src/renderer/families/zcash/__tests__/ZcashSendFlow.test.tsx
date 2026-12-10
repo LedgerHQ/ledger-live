@@ -97,9 +97,9 @@ describe("Zcash shielded send flow", () => {
       initialState: {
         accounts: [account],
         settings: {
-          counterValue: "USD",
           counterValueExchange: "BINANCE",
         },
+        settingsCurrency: { counterValue: "USD" },
         settingsAssetManagement: { ...settingsAssetManagementInitialState, currenciesSettings: {} },
         ...withFlagOverrides({ zcashShielded: { enabled: shieldedEnabled } }),
       },

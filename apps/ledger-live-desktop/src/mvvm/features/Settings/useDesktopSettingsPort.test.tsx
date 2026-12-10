@@ -23,6 +23,7 @@ import { walletSyncDrawerVisibilitySelector } from "~/renderer/reducers/walletSy
 import { restoreSettingsPrivacy } from "@features/platform-settings-privacy";
 import { restoreSettingsLanguage } from "@features/platform-settings-language";
 import { restoreSettingsTheme } from "@features/platform-settings-theme";
+import { restoreSettingsCurrency } from "@features/platform-settings-currency";
 import {
   restoreSettingsAssetManagement,
   type SettingsAssetManagementState,
@@ -40,6 +41,7 @@ function renderPort(
   privacy: Parameters<typeof restoreSettingsPrivacy>[0] = {},
   settingsTheme: Parameters<typeof restoreSettingsTheme>[0] = {},
   settingsLanguage: Parameters<typeof restoreSettingsLanguage>[0] = {},
+  settingsCurrency: Parameters<typeof restoreSettingsCurrency>[0] = {},
 ) {
   const hook = renderHook(() => useDesktopSettingsPort());
   act(() => {
@@ -49,6 +51,7 @@ function renderPort(
     hook.store.dispatch(restoreSettingsPrivacy(privacy));
     hook.store.dispatch(restoreSettingsTheme(settingsTheme));
     hook.store.dispatch(restoreSettingsLanguage(settingsLanguage));
+    hook.store.dispatch(restoreSettingsCurrency(settingsCurrency));
   });
   return hook;
 }
@@ -92,12 +95,13 @@ describe("useDesktopSettingsPort", () => {
 
   it("reads the language, region and currency from the legacy store", () => {
     const { result } = renderPort(
-      { counterValue: "EUR" },
+      {},
       {},
       {},
       {},
       {},
       { language: "fr", locale: "fr-FR" },
+      { counterValue: "EUR" },
     );
 
     expect(result.current.values).toMatchObject({
@@ -136,17 +140,17 @@ describe("useDesktopSettingsPort", () => {
   });
 
   it("stores a currency change by the countervalue id, and ignores an unknown one", () => {
-    const { result, store } = renderPort({ counterValue: "USD" });
+    const { result, store } = renderPort({}, {}, {}, {}, {}, {}, { counterValue: "USD" });
 
     act(() => {
       result.current.setValue({ key: "currency", value: "BTC" });
     });
-    expect(store.getState().settings.counterValue).toBe("bitcoin");
+    expect(store.getState().settingsCurrency.counterValue).toBe("bitcoin");
 
     act(() => {
       result.current.setValue({ key: "currency", value: "NOPE" });
     });
-    expect(store.getState().settings.counterValue).toBe("bitcoin");
+    expect(store.getState().settingsCurrency.counterValue).toBe("bitcoin");
   });
 
   it("offers the supported countervalues as currencies", () => {

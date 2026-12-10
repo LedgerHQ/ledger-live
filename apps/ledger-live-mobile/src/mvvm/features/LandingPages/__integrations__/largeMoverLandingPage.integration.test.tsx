@@ -77,7 +77,8 @@ const renderLargeMover = ({
     {
       overrideInitialState: (state: State) => ({
         ...state,
-        settings: { ...state.settings, counterValue },
+        settings: state.settings,
+        settingsCurrency: { counterValue },
         largeMover: { tutorial: false },
       }),
     },

@@ -25,6 +25,7 @@ import {
   EMPTY_STATE_STABLECOINS,
   MAX_ITEM_DISPLAYED,
 } from "../constants";
+import { PORTFOLIO_TRACKING_FLOW, PORTFOLIO_TRACKING_PAGE_NAME } from "LLD/utils/constants";
 import { buildAssetsPagePath } from "../utils/buildAssetsPagePath";
 import { padItems } from "../utils/assetTableHelpers";
 import { parseMarketRef, toMarketId } from "@domain/api-aggregated-assets";
@@ -97,6 +98,11 @@ export function useAssetsViewModel(): AssetsViewModelResult {
 
   const onItemClick = useCallback(
     (item: AssetTableItem) => {
+      track("asset_clicked", {
+        asset: item.currency.name,
+        page: PORTFOLIO_TRACKING_PAGE_NAME,
+        flow: PORTFOLIO_TRACKING_FLOW,
+      });
       setTrackingSource("asset allocation");
       const rawId = item.marketId ?? item.currency.id;
       navigate(

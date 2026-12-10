@@ -1,3 +1,4 @@
+import type { Logger } from "@ledgerhq/coin-module-framework/config";
 import type { Cursor, Page, Stake, StakeAction } from "@ledgerhq/coin-module-framework/api/types";
 import { isStakeLockUpInForce, withdrawableFromStake } from "../logic";
 import type { SolanaCoinConfig } from "../config";
@@ -129,6 +130,7 @@ function computeFrameworkStakeActions(
  * "inactive" and "deactivating" stakes require withdrawing only.
  */
 export async function computeUnstakeReserve(
+  logger: Logger,
   api: ChainAPI,
   config: SolanaCoinConfig,
   address: string,
@@ -137,8 +139,8 @@ export async function computeUnstakeReserve(
   if (stakeAccounts.length === 0) return 0;
 
   const [undelegateFee, withdrawFee] = await Promise.all([
-    estimateTxFee(api, config, address, "stake.undelegate"),
-    estimateTxFee(api, config, address, "stake.withdraw"),
+    estimateTxFee(logger, api, config, address, "stake.undelegate"),
+    estimateTxFee(logger, api, config, address, "stake.withdraw"),
   ]);
 
   const activeStakes = stakeAccounts.filter(

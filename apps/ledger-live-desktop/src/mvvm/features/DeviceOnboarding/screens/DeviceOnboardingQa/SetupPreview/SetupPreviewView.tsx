@@ -56,6 +56,9 @@ export function SetupPreviewView({
   onMachineStateChange,
   recoveryKeySupport,
   onRecoveryKeySupportChange,
+  checkOptions,
+  check,
+  onCheckChange,
   dialogOnTop,
   onDialogOnTopChange,
   setup,
@@ -81,6 +84,12 @@ export function SetupPreviewView({
           value={recoveryKeySupport}
           options={recoveryKeyOptions}
           onChange={onRecoveryKeySupportChange}
+        />
+        <PreviewOptions
+          label={PREVIEW_COPY.genuineCheck}
+          value={check}
+          options={checkOptions}
+          onChange={onCheckChange}
         />
         <PreviewOptions
           label={PREVIEW_COPY.dialogOnTop}

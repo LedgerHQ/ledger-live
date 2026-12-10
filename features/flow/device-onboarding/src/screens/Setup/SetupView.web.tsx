@@ -2,6 +2,7 @@ import React from "react";
 import { IconButton } from "@ledgerhq/lumen-ui-react";
 import { Close } from "@ledgerhq/lumen-ui-react/symbols";
 import { DeviceActionContent } from "@features/platform-device-action-content";
+import { ChecksDrawers } from "../../components/ChecksDrawers/ChecksDrawers";
 import { setupTestIds } from "../../testIds";
 import { SetupInfo } from "./components/SetupInfo/SetupInfo";
 import { SetupStepper } from "./components/SetupStepper/SetupStepper";
@@ -14,6 +15,9 @@ export function SetupView({
   stepper,
   closeLabel,
   onAskLeave,
+  unsupportedUpdate,
+  errorDrawer,
+  notGenuineDrawer,
   infoCard,
   suspendInfoSheet,
   reportsRecoveryKey,
@@ -52,6 +56,13 @@ export function SetupView({
           <SetupStepper {...stepper} />
         </div>
       </div>
+      <ChecksDrawers
+        testIds={setupTestIds}
+        dismissible={false}
+        unsupportedUpdate={unsupportedUpdate}
+        errorDrawer={errorDrawer}
+        notGenuineDrawer={notGenuineDrawer}
+      />
     </div>
   );
 }

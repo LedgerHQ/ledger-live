@@ -14,6 +14,10 @@ import {
   settingsLanguageInitialState,
   type SettingsLanguageState,
 } from "@features/platform-settings-language";
+import {
+  DEFAULT_COUNTERVALUE_TICKER,
+  selectCounterValue,
+} from "@features/platform-settings-currency";
 import { selectTheme } from "@features/platform-settings-theme";
 import {
   selectAnalytics,
@@ -85,7 +89,6 @@ export type SettingsState = {
   loaded: boolean;
   // is the settings loaded from db (if not we don't save them)
   hasCompletedOnboarding: boolean;
-  counterValue: string;
   preferredDeviceModel: DeviceModelId;
   hasInstalledApps: boolean;
   lastSeenDevice: DeviceModelInfo | undefined | null;
@@ -165,11 +168,8 @@ export const initialSettingsLanguageState = (): SettingsLanguageState => ({
   ...getInitialLanguageAndLocale(),
 });
 
-const DEFAULT_COUNTERVALUE_TICKER = "USD";
-
 export const INITIAL_STATE: SettingsState = {
   hasCompletedOnboarding: false,
-  counterValue: DEFAULT_COUNTERVALUE_TICKER,
   orderAccounts: "balance|desc",
   countervalueFirst: false,
   selectedTimeRange: "day",
@@ -592,20 +592,20 @@ export const settingsStoreSelector = (state: State): SettingsState => state.sett
 export const discreetModeSelector = (state: State): boolean => selectHideBalance(state);
 export const lastSeenCustomImageSelector = (state: State) => state.settings.lastSeenCustomImage;
 export const deepLinkUrlSelector = (state: State) => state.settings.deepLinkUrl;
-export const counterValueCurrencyLocalSelector = (state: SettingsState): Currency => {
-  if (isSanctionedFiatTicker(state.counterValue)) {
+const counterValueCurrencyOf = (counterValue: string): Currency => {
+  if (isSanctionedFiatTicker(counterValue)) {
     return getFiatCurrencyByTicker(DEFAULT_COUNTERVALUE_TICKER);
   }
   return (
-    findFiatCurrencyByTicker(state.counterValue) ||
-    findCryptoCurrencyById(state.counterValue) ||
+    findFiatCurrencyByTicker(counterValue) ||
+    findCryptoCurrencyById(counterValue) ||
     getFiatCurrencyByTicker(DEFAULT_COUNTERVALUE_TICKER)
   );
 };
 
 export const counterValueCurrencySelector = createSelector(
-  settingsStoreSelector,
-  counterValueCurrencyLocalSelector,
+  (state: State) => selectCounterValue(state),
+  counterValueCurrencyOf,
 );
 export const countervalueFirstSelector = createSelector(
   settingsStoreSelector,

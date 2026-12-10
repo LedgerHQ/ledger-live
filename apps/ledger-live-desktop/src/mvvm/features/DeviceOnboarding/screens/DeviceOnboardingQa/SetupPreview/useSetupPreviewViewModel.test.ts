@@ -73,4 +73,36 @@ describe("useSetupPreviewViewModel", () => {
 
     expect(result.current.setup?.suspendSheets).toBe(true);
   });
+
+  it("should send no check props until a genuine check state is picked", () => {
+    const { result } = renderViewModel();
+    expect(result.current.setup?.checks).toBeNull();
+
+    act(() => result.current.onCheckChange("checking"));
+
+    expect(result.current.setup?.checks?.state).toBe("checking");
+  });
+
+  it("should open the error of the picked check state", () => {
+    const { result } = renderViewModel();
+
+    act(() => result.current.onCheckChange("network"));
+
+    expect(result.current.setup?.checks?.error).toEqual({ kind: "network" });
+  });
+
+  it("should clear the check when its dialog is closed and restart it from Retry", () => {
+    const { result } = renderViewModel();
+    act(() => result.current.onCheckChange("unknown"));
+
+    act(() => result.current.setup?.checks?.onRetry());
+
+    expect(result.current.setup?.checks?.state).toBe("checking");
+    expect(result.current.setup?.checks?.error).toBeNull();
+
+    act(() => result.current.onCheckChange("unknown"));
+    act(() => result.current.setup?.checks?.onCloseSheet());
+
+    expect(result.current.setup?.checks).toBeNull();
+  });
 });

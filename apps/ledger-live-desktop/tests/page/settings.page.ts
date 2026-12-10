@@ -1,6 +1,7 @@
 import { AppPage } from "tests/page/abstractClasses";
 import { step } from "tests/misc/reporters/step";
 import { expect } from "@playwright/test";
+import { Toaster } from "tests/component/toaster.component";
 
 export class SettingsPage extends AppPage {
   private accountsTab = this.page.getByTestId("settings-accounts-tab");
@@ -116,6 +117,7 @@ export class SettingsPage extends AppPage {
     for (let i = 0; i < 10; i++) {
       await this.versionRow.click();
     }
+    await new Toaster(this.page).closeAll();
     await this.developerTab.click();
   }
 }

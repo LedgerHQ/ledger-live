@@ -12,6 +12,7 @@
 
 #import <React/RCTBridgeModule.h>
 #import <React/RCTHTTPRequestHandler.h>
+#import "URLSessionWebSocketProvider.h"
 
 
 // Environment variables:

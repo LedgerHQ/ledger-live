@@ -1,4 +1,5 @@
 import { settingsAssetManagementInitialState } from "@domain/entity-settings-asset-management";
+import { settingsCurrencyInitialState } from "@features/platform-settings-currency";
 import BigNumber from "bignumber.js";
 import { genAccount, genTokenAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { initialState as countervaluesInitialState } from "@domain/entity-market-countervalues";
@@ -41,6 +42,7 @@ function makeUnreadTestState(lastSeenDate: string | null, accounts: Account[]): 
     accounts,
     history: { lastSeenOperationDate: lastSeenDate },
     settings: {},
+    settingsCurrency: settingsCurrencyInitialState,
     settingsAssetManagement: settingsUnreadBase,
     featureFlags: FEATURE_FLAGS_INITIAL_STATE,
   } as unknown as State;

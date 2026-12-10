@@ -14,7 +14,7 @@ export function ScanAccountsIntentView({ jobState, extraProps }: Props) {
   return (
     <Box testID="add-account-scanning">
       <ListItemTitle>{extraProps.title}</ListItemTitle>
-      <ListItemDescription>{extraProps.foundLabel(count)}</ListItemDescription>
+      {count > 0 ? <ListItemDescription>{extraProps.foundLabel(count)}</ListItemDescription> : null}
       {jobState?.type === "scanning" ? (
         <Button
           appearance="gray"

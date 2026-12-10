@@ -4,7 +4,7 @@ import { useMarketDataSectionCurrencyData } from "../hooks/useMarketDataSectionC
 
 const hookOptions = () => ({
   minimal: false as const,
-  initialState: { settings: { counterValue: "USD" } },
+  initialState: { settingsCurrency: { counterValue: "USD" } },
 });
 
 describe("useMarketDataSectionCurrencyData", () => {

@@ -495,7 +495,8 @@ describe("useBalanceGraphViewModel", () => {
     const withBtcCounterValue: StateOption = {
       overrideInitialState: (state: State): State => ({
         ...state,
-        settings: { ...state.settings, counterValue: "bitcoin" },
+        settings: state.settings,
+        settingsCurrency: { counterValue: "bitcoin" },
       }),
     };
 

@@ -3,6 +3,7 @@ import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { getDeviceManagementKit } from "@ledgerhq/live-dmk-desktop";
 import { useFeature } from "@features/platform-feature-flags";
 import {
+  type DeviceOnboardingQaExitHandlerInput,
   type DeviceOnboardingQaToolPort,
   type MachineInputs,
 } from "@features/flow-settings-debug/web";
@@ -11,8 +12,26 @@ import { useSelector } from "LLD/hooks/redux";
 import { isMockServerTransportEnabled } from "~/renderer/mockServerTransport";
 import { hasOnboardedDeviceSelector } from "~/renderer/reducers/settings";
 import { useDeviceOnboardingRunHost } from "LLD/hooks/useDeviceOnboardingRunHost";
+import { useFunnelExits } from "../../hooks/useFunnelExits";
 import { createDeviceOnboardingConnector } from "../../utils/deviceConnector";
 import { createDeviceOnboardingPorts } from "../../utils/ports";
+
+const noLedgerSyncOffer = () => undefined;
+
+function useQaExitHandler({
+  applyExits,
+  wasReadOnlyAtEntry,
+  runDevice,
+  onExit,
+}: DeviceOnboardingQaExitHandlerInput<Device>) {
+  return useFunnelExits({
+    runDevice,
+    wasReadOnlyAtEntry,
+    applyExits,
+    onExit: ({ reason, context }) => onExit(reason, context),
+    onOfferLedgerSync: noLedgerSyncOffer,
+  });
+}
 
 const defaultDeviceOnboardingParams = flagRegistry.deviceOnboarding.parse(undefined).params;
 
@@ -53,6 +72,7 @@ export function useDeviceOnboardingQaToolAdapter(): DeviceOnboardingQaToolPort<D
       initialMachineInputs,
       isReadOnly,
       useRunHost: useDeviceOnboardingRunHost,
+      useExitHandler: useQaExitHandler,
     }),
     [dmk, connector, initialMachineInputs, isReadOnly],
   );

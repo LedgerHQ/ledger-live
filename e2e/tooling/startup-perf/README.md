@@ -55,8 +55,8 @@ and `flows/` the snapshot's Maestro flow. Each test sits next to its module.
 
 | Preset             | A                              | B                          | Fails when                        |
 | ------------------ | ------------------------------ | -------------------------- | --------------------------------- |
-| `prod-vs-release`  | latest `live-mobile@X.Y.Z` tag | `release` branch           | B is slower by > threshold_ms     |
-| `prod-vs-develop`  | latest `live-mobile@X.Y.Z` tag | `develop` or `ref_b`       | same                              |
+| `prod-vs-release`  | production's tag (below)       | `release` branch           | B is slower by > threshold_ms     |
+| `prod-vs-develop`  | production's tag (below)       | `develop` or `ref_b`       | same                              |
 | `anchor`           | `ANCHOR_TAG` or `ref_a`        | `develop` or `ref_b`       | same                              |
 | `custom`           | any branch or tag              | any branch or tag          | same                              |
 | `aa-noise`         | one build                      | the same binary            | `Not enough pairs`                |
@@ -67,13 +67,21 @@ whether the gate still catches LIVE-36190 on today's code: B no longer saves the
 start, so every launch generates its keypair again, the cost #21001 removed (its other half, a zod
 check of the keypair, no longer exists).
 
+Production is the version the App Store serves (Apple's public
+[lookup](https://itunes.apple.com/lookup?bundleId=com.ledger.live)), as its `live-mobile@X.Y.Z` tag,
+rather than the newest tag, which can be a release still in review or shipped on desktop only. It
+follows iOS: it moves when the iOS release goes live, while Android's can follow days later. When
+the App Store does not answer, or with a version that has no tag, the plan job takes the previous
+nightly's, which a run from develop saves to the Actions cache, and warns; without one, the newest
+tag. The summary says which.
+
 Every weekday at 03:17 UTC the workflow runs `prod-vs-develop` with the settings of `NIGHTLY` in
 `ci/resolve-refs.mts` (both platforms and scenarios, 20 pairs, 100 ms), as a scheduled run has no
 inputs; the plan job passes the settings on to the other jobs.
 
 Every weekday at 03:47 UTC, after the nightly, it runs `anchor` with the settings of `ANCHOR`:
 develop against `ANCHOR_TAG`, a fixed older release (`live-mobile@4.29.0`, the oldest ref a run
-builds). The nightly compares develop with the newest release, so a slowdown spread over several
+builds). The nightly compares develop with production, so a slowdown spread over several
 releases can pass each of them; the anchor run measures the whole drift since that release, against
 the same threshold. Move `ANCHOR_TAG` on by pull request, to a release whose startup time is
 understood. The plan job tells the two schedules apart by their cron (`NIGHTLY_CRON` or
@@ -183,10 +191,10 @@ this run may write it (`save`).
 
 The accounts scenario starts from accounts added through the app's UI, as a user adds them:
 
-- **Made**: by `src/snapshot/run.ts` on the E2E build of A's `live-mobile@X.Y.Z` release, or of the
-  latest one when A is not a release tag, as built for E2E (not made prod-like), one snapshot per
+- **Made**: by `src/snapshot/run.ts` on the E2E build of A's `live-mobile@X.Y.Z` release, or of
+  production's when A is not a release tag, as built for E2E (not made prod-like), one snapshot per
   platform. So A never reads the storage of a newer app than itself (the anchor's A is older than
-  the latest release), and B starts from the storage of the release it is compared with, as a user
+  production), and B starts from the storage of the release it is compared with, as a user
   who updates from it. It writes the no-accounts userdata
   (`skip-onboarding`) with the release's tours marked as seen (their sheet would cover the deep
   link, and a user who adds accounts has seen them), then launches the app with `wsPort`, `wsToken`

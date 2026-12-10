@@ -2,6 +2,7 @@ import React from "react";
 import { render, screen, waitFor, within } from "tests/testSetup";
 import { t } from "~/renderer/i18n/init";
 import { PREVIEW_COPY } from "./copy";
+import { PREVIEW_CHECKS } from "./checks";
 import { PREVIEW_MACHINE_STATES } from "./machineStates";
 import { SetupPreview } from "./SetupPreview";
 
@@ -21,7 +22,15 @@ function previewStateLabel(value: string) {
   return state.label;
 }
 
+function previewCheckLabel(value: string) {
+  const check = PREVIEW_CHECKS.find(option => option.value === value);
+  if (!check) throw new Error(`No preview check "${value}"`);
+  return check.label;
+}
+
 const copy = {
+  genuineCheckErrorTitle: t("earlySecurityCheck.genuineCheckErrorDrawer.title"),
+  genuineCheckErrorRetry: t("earlySecurityCheck.genuineCheckErrorDrawer.retryCta"),
   checksTitle: t("deviceOnboarding.setup.checks.title"),
   setupChoiceStage: previewStateLabel("deviceSetup.setupChoice"),
   setupChoiceCard: t("deviceOnboarding.setup.info.cards.setupChoice"),
@@ -111,5 +120,18 @@ describe("SetupPreview", () => {
     await user.keyboard("{Escape}");
 
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("should open the error dialog of a genuine check state and retry from it", async () => {
+    const { user } = renderPreview();
+
+    await user.click(screen.getByRole("button", { name: previewCheckLabel("unknown") }));
+    const dialog = screen.getByTestId("device-onboarding-setup-unknown-sheet");
+    expect(within(dialog).getByText(copy.genuineCheckErrorTitle)).toBeVisible();
+
+    await user.click(within(dialog).getByText(copy.genuineCheckErrorRetry));
+
+    expect(screen.queryByTestId("device-onboarding-setup-unknown-sheet")).toBeNull();
+    expect(screen.getByTestId("device-onboarding-setup-stage-loading")).toBeVisible();
   });
 });

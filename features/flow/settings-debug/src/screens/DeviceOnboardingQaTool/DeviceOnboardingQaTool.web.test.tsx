@@ -11,6 +11,7 @@ import { I18nWrapper } from "../../testing/i18nWrapper";
 import { DeviceOnboardingQaTool } from "./DeviceOnboardingQaTool";
 import { useDeviceOnboardingQaToolViewModel } from "./useDeviceOnboardingQaToolViewModel";
 import type {
+  DeviceOnboardingQaExitHandlerInput,
   DeviceOnboardingQaFunnelProps,
   DeviceOnboardingQaToolPort,
 } from "./DeviceOnboardingQaTool.types";
@@ -23,11 +24,14 @@ jest.mock("@features/platform-device-onboarding", () => ({
 const mockRun = {
   connect: jest.fn(),
   reset: jest.fn(),
+  abortFirmwareReconnect: jest.fn(),
   send: jest.fn(),
   actorRef: { current: null as object | null },
   status: "idle" as DeviceOnboardingStatus,
+  state: null as string | null,
   error: null as string | null,
   sendableEvents: [] as Array<{ event: { type: string } }>,
+  liveDevice: null as { deviceId: string; modelId: string; wired: boolean } | null,
 };
 
 let lastRunInput: { leaveOnboarding: DeviceOnboardingLeave; flags: unknown } | undefined;
@@ -35,9 +39,11 @@ let lastRunInput: { leaveOnboarding: DeviceOnboardingLeave; flags: unknown } | u
 beforeEach(() => {
   jest.clearAllMocks();
   mockRun.status = "idle";
+  mockRun.state = null;
   mockRun.error = null;
   mockRun.actorRef.current = null;
   mockRun.sendableEvents = [];
+  mockRun.liveDevice = null;
   lastRunInput = undefined;
   jest.mocked(useDeviceOnboardingRun).mockImplementation(input => {
     lastRunInput = input as typeof lastRunInput;
@@ -216,6 +222,66 @@ describe("DeviceOnboardingQaTool", () => {
     expect(mockRun.connect).toHaveBeenCalledTimes(1);
   });
 
+  it("hands the run's exits to the port's exit handler with the apply exits switch", () => {
+    const leave = jest.fn();
+    const useExitHandler = jest.fn(() => leave);
+    const { result } = renderViewModel({ port: { useExitHandler } });
+
+    act(() => result.current.applyExits.onChange(true));
+    act(() => result.current.onStart());
+
+    expect(useExitHandler).toHaveBeenLastCalledWith(
+      expect.objectContaining({ applyExits: true, wasReadOnlyAtEntry: true }),
+    );
+    expect(lastRunInput?.leaveOnboarding).toBe(leave);
+  });
+
+  it("reports an exit in the panel, applied or not", () => {
+    const reporters: DeviceOnboardingLeave[] = [];
+    const useExitHandler: DeviceOnboardingQaToolPort["useExitHandler"] = ({ onExit }) => {
+      reporters.push(onExit);
+      return jest.fn();
+    };
+    const { result } = renderViewModel({ port: { useExitHandler } });
+    act(() => result.current.onStart());
+
+    const context = { deviceModelId: "stax", sessionId: "session-1" };
+    act(() => reporters[0]("completed", context as Parameters<DeviceOnboardingLeave>[1]));
+
+    expect(result.current.exit.exit).toEqual({
+      reason: "completed",
+      deviceModelId: "stax",
+      sessionId: "session-1",
+    });
+    expect(result.current.funnel).toBeNull();
+  });
+
+  it("keeps the read-only entry after the funnel exits, for the completion to redirect", () => {
+    const useExitHandler = jest.fn((_input: DeviceOnboardingQaExitHandlerInput) => jest.fn());
+    const { result } = renderViewModel({ port: { useExitHandler } });
+    act(() => result.current.onStart());
+    const { onExit } = useExitHandler.mock.calls[0][0];
+
+    act(() => onExit("completed", { deviceModelId: "stax", sessionId: "session-1" } as never));
+
+    expect(useExitHandler).toHaveBeenLastCalledWith(
+      expect.objectContaining({ wasReadOnlyAtEntry: true }),
+    );
+    expect(result.current.funnel).toBeNull();
+  });
+
+  it("hands the Ledger of the run to the exit handler, not the selected one", () => {
+    const useExitHandler = jest.fn((_input: DeviceOnboardingQaExitHandlerInput) => jest.fn());
+    const stax = { deviceId: "stax-1", modelId: "stax", wired: true };
+    const { result, rerender } = renderViewModel({ port: { useExitHandler } });
+    act(() => result.current.onStart());
+
+    mockRun.liveDevice = stax;
+    rerender();
+
+    expect(useExitHandler).toHaveBeenLastCalledWith(expect.objectContaining({ runDevice: stax }));
+  });
+
   it("passes the apply exits switch to the funnel", () => {
     const { result } = renderViewModel();
 
@@ -299,7 +365,7 @@ describe("DeviceOnboardingQaTool", () => {
   });
 
   it("shows the exit reason, model and session id, and leaves the funnel, when the run leaves", async () => {
-    renderTool();
+    renderTool({ port: { useExitHandler: ({ onExit }) => onExit } });
     await clickConnect();
 
     act(() => {
@@ -313,6 +379,19 @@ describe("DeviceOnboardingQaTool", () => {
     expect(exit).toHaveTextContent("Reason: userQuit");
     expect(exit).toHaveTextContent("Model: nanoX");
     expect(exit).toHaveTextContent("Session: session-9");
+    expect(screen.getByRole("button", { name: "Connect" })).toBeVisible();
+  });
+
+  it("aborts firmware reconnect and closes the funnel when closing while awaiting the updated device", async () => {
+    mockRun.actorRef.current = {};
+    mockRun.state = "awaitingSessionAfterFirmwareUpdate";
+    renderTool();
+
+    await clickConnect();
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+
+    expect(mockRun.abortFirmwareReconnect).toHaveBeenCalledTimes(1);
+    expect(mockRun.send).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Connect" })).toBeVisible();
   });
 

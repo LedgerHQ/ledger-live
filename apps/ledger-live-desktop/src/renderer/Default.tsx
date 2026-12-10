@@ -37,7 +37,7 @@ import { DebugWrapper } from "~/renderer/components/debug/shared";
 import useDeeplink from "~/renderer/hooks/useDeeplinking";
 import useUSBTroubleshooting from "~/renderer/hooks/useUSBTroubleshooting";
 import ModalsLayer from "./ModalsLayer";
-import { ToastOverlay } from "~/renderer/components/ToastOverlay";
+import { AppToaster } from "LLD/components/AppToaster";
 import Drawer from "~/renderer/drawers/Drawer";
 import { updateIdentify } from "./analytics/segment";
 import { useFeature, FeatureToggle } from "@features/platform-feature-flags";
@@ -251,7 +251,7 @@ function MainAppContent() {
             </Routes>
           </Page>
           <Drawer />
-          <ToastOverlay />
+          <AppToaster />
         </>
       )}
     </>

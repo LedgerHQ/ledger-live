@@ -4,7 +4,7 @@ import { useTrendViewModel } from "../useTrendViewModel";
 
 describe("useTrendViewModel", () => {
   const initialState = {
-    settings: { counterValue: "USD" },
+    settingsCurrency: { counterValue: "USD" },
     settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
     settingsSecurity: { hideBalance: false },
   };
@@ -62,7 +62,7 @@ describe("useTrendViewModel", () => {
       () => useTrendViewModel({ valueChange: { percentage: 0.0523, value: 1000 } }),
       {
         initialState: {
-          settings: { counterValue: "USD" },
+          settingsCurrency: { counterValue: "USD" },
           settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
           settingsSecurity: { hideBalance: true },
         },
@@ -84,7 +84,7 @@ describe("useTrendViewModel", () => {
         }),
       {
         initialState: {
-          settings: { counterValue: "USD" },
+          settingsCurrency: { counterValue: "USD" },
           settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
           settingsSecurity: { hideBalance: true },
         },

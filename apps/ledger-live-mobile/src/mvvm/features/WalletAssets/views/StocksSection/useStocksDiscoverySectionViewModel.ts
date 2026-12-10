@@ -29,7 +29,7 @@ export function useStocksDiscoverySectionViewModel(): StocksDiscoverySectionView
 
   const onItemPress = useCallback(
     (stock: StockSuggestion) => {
-      track("asset_clicked", { asset: stock.name, page: "Wallet" });
+      track("asset_clicked", { asset: stock.name, page: "Wallet", flow: "portfolio" });
       openFromMarket({
         marketCurrencyId: stock.navigationId,
         ledgerCurrencyIds: [stock.ledgerId],

@@ -1,3 +1,4 @@
+import { TEST_LOGGER } from "../../test/logger";
 import type { DeepPartial, DeepPartialReturn } from "@ledgerhq/coin-module-framework/test/utils";
 import { PublicKey, type StakeActivationData } from "@solana/web3.js";
 import BigNumber from "bignumber.js";
@@ -193,19 +194,20 @@ describe("computeUnstakeReserve", () => {
   afterEach(() => jest.clearAllMocks());
 
   it("should return 0 when there are no stake accounts", async () => {
-    const result = await computeUnstakeReserve(api, TEST_CONFIG, TEST_ADDRESS, []);
+    const result = await computeUnstakeReserve(TEST_LOGGER, api, TEST_CONFIG, TEST_ADDRESS, []);
     expect(result).toBe(0);
     expect(mockEstimateTxFee).not.toHaveBeenCalled();
   });
 
   it("should compute reserve for a single active stake", async () => {
     mockEstimateTxFee.mockImplementation(
-      async (_api: ChainAPI, _config: unknown, _addr: string, kind: string) =>
+      async (_logger: unknown, _api: ChainAPI, _config: unknown, _addr: string, kind: string) =>
         kind === "stake.undelegate" ? 5000 : 6000,
     );
 
     const stakeAccounts = [makeStakeAccount({ state: "active" })];
     const result = await computeUnstakeReserve(
+      TEST_LOGGER,
       api,
       TEST_CONFIG,
       TEST_ADDRESS,
@@ -226,6 +228,7 @@ describe("computeUnstakeReserve", () => {
       makeStakeAccount({ state: "inactive" }),
     ];
     const result = await computeUnstakeReserve(
+      TEST_LOGGER,
       api,
       TEST_CONFIG,
       TEST_ADDRESS,
@@ -245,6 +248,7 @@ describe("computeUnstakeReserve", () => {
       makeStakeAccount({ state: "deactivating" }),
     ];
     const result = await computeUnstakeReserve(
+      TEST_LOGGER,
       api,
       TEST_CONFIG,
       TEST_ADDRESS,

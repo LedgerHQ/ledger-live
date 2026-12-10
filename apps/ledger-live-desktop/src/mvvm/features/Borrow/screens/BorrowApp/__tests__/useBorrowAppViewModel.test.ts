@@ -38,10 +38,10 @@ const localManifest = { id: "borrow-local", url: "https://local.example" } as Li
 
 const initialState = {
   settings: {
-    counterValue: "USD",
     developerMode: true,
     enablePlatformDevTools: true,
   },
+  settingsCurrency: { counterValue: "USD" },
   settingsLanguage: {
     ...settingsLanguageInitialState,
     language: "en" as const,

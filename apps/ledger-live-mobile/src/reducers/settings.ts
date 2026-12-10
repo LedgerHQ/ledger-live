@@ -58,7 +58,6 @@ import type {
   SettingsSetHasInstalledAnyAppPayload,
   SettingsLastSeenDeviceInfoPayload,
   SettingsPayload,
-  SettingsSetCountervaluePayload,
   SettingsSetHasOrderedNanoPayload,
   SettingsSetLastConnectedDevicePayload,
   SettingsSetLastSeenCustomImagePayload,
@@ -101,12 +100,13 @@ import type {
   SettingsSetHasClickedRecoverPayload,
 } from "../actions/types";
 import { SettingsActionTypes } from "../actions/types";
+import {
+  DEFAULT_COUNTERVALUE_TICKER,
+  selectCounterValue,
+} from "@features/platform-settings-currency";
 import { isTrackingEnabled } from "@features/flow-analytics-consent";
 
-const DEFAULT_COUNTERVALUE_TICKER = "USD";
-
 export const INITIAL_STATE: SettingsState = {
-  counterValue: DEFAULT_COUNTERVALUE_TICKER,
   privacy: null,
   pairExchanges: {},
   selectedTimeRange: "day",
@@ -225,11 +225,6 @@ const handlers: ReducerMap<SettingsState, SettingsPayload> = {
       hasPassword: false,
       biometricsEnabled: false,
     },
-  }),
-
-  [SettingsActionTypes.SETTINGS_SET_COUNTERVALUE]: (state, action) => ({
-    ...state,
-    counterValue: (action as Action<SettingsSetCountervaluePayload>).payload,
   }),
 
   [SettingsActionTypes.SETTINGS_SET_PAIRS]: (state, action) => {
@@ -568,19 +563,19 @@ export const migrateLegacyStarredMarketCoins = (starredMarketCoins: readonly str
     new Set(starredMarketCoins.map(id => (id === LEGACY_DAI_V2_FAVORITE_ID ? DAI_MARKET_ID : id))),
   );
 
-const counterValueCurrencyLocalSelector = (state: SettingsState): Currency => {
-  if (isSanctionedFiatTicker(state.counterValue))
+const counterValueCurrencyOf = (counterValue: string): Currency => {
+  if (isSanctionedFiatTicker(counterValue))
     return getFiatCurrencyByTicker(DEFAULT_COUNTERVALUE_TICKER);
   return (
-    findFiatCurrencyByTicker(state.counterValue) ||
-    findCryptoCurrencyById(state.counterValue) ||
+    findFiatCurrencyByTicker(counterValue) ||
+    findCryptoCurrencyById(counterValue) ||
     getFiatCurrencyByTicker(DEFAULT_COUNTERVALUE_TICKER)
   );
 };
 
 export const counterValueCurrencySelector = createSelector(
-  settingsStoreSelector,
-  counterValueCurrencyLocalSelector,
+  (state: State) => selectCounterValue(state),
+  counterValueCurrencyOf,
 );
 
 const defaultCurrencySettingsForCurrency: (_: Currency) => CurrencySettings = crypto => {

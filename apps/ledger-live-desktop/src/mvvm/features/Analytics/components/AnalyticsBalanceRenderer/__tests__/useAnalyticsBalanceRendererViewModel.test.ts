@@ -36,7 +36,10 @@ const baseProps = {
 function renderRendererViewModel(balance: Balance, contextKey = "first") {
   return renderHook(props => useAnalyticsBalanceRendererViewModel({ ...baseProps, ...props }), {
     initialProps: { balance, contextKey },
-    initialState: { settings: { ...AFTER_ONBOARDING_STATE, counterValue: "USD" } },
+    initialState: {
+      settings: { ...AFTER_ONBOARDING_STATE },
+      settingsCurrency: { counterValue: "USD" },
+    },
   });
 }
 

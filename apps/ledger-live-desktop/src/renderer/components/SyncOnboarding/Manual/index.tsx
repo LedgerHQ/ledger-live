@@ -26,6 +26,7 @@ import { FinalFirmware } from "@ledgerhq/types-live";
 import { useConnectManagerAction } from "~/renderer/hooks/useConnectAppAction";
 import InstallSetOfApps from "~/renderer/components/OnboardingAppInstall/InstallSetOfApps";
 import { resolveAppsRestoreTrigger } from "./EarlySecurityChecks/firmwareUpdateAppsRestore";
+import { OsUpdateRecoveryHost } from "LLD/features/OsUpdate/components/OsUpdateRecoveryHost";
 
 const POLLING_PERIOD_MS = 1000;
 const DESYNC_TIMEOUT_MS = 20000;
@@ -466,7 +467,9 @@ const SyncOnboardingScreen: React.FC<SyncOnboardingScreenProps> = ({
          * Bootloader mode, we display this device action which will prompt the
          * user to finish the update.
          * */
-        <DeviceAction onResult={onDeviceActionResult} action={action} request={null} />
+        <OsUpdateRecoveryHost>
+          <DeviceAction onResult={onDeviceActionResult} action={action} request={null} />
+        </OsUpdateRecoveryHost>
       ) : (
         <>
           <Header

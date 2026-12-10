@@ -1,10 +1,11 @@
 import { useCallback } from "react";
 import { useNavigate } from "react-router";
-import { setTrackingSource } from "@shared/analytics";
+import { setTrackingSource, track } from "@shared/analytics";
 import type { AssetNavigationMarketState } from "LLD/features/Assets/types";
 import { getAssetDetailPath } from "LLD/utils/marketAssetNavigation";
 import { setMarketCategory } from "~/renderer/actions/market";
 import { useDispatch } from "LLD/hooks/redux";
+import { PORTFOLIO_TRACKING_FLOW, PORTFOLIO_TRACKING_PAGE_NAME } from "LLD/utils/constants";
 
 const TRACKING_SOURCE = "Portfolio";
 
@@ -13,7 +14,12 @@ export function useStocksSectionViewModel() {
   const dispatch = useDispatch();
 
   const navigateToAsset = useCallback(
-    (currencyId: string, marketState?: AssetNavigationMarketState) => {
+    (currencyId: string, marketState: AssetNavigationMarketState, assetName: string) => {
+      track("asset_clicked", {
+        asset: assetName,
+        page: PORTFOLIO_TRACKING_PAGE_NAME,
+        flow: PORTFOLIO_TRACKING_FLOW,
+      });
       setTrackingSource(TRACKING_SOURCE);
       navigate(getAssetDetailPath(currencyId), {
         state: marketState,
@@ -23,6 +29,11 @@ export function useStocksSectionViewModel() {
   );
 
   const onSeeAll = useCallback(() => {
+    track("button_clicked", {
+      button: "explore_all",
+      type: "stocks",
+      page: PORTFOLIO_TRACKING_PAGE_NAME,
+    });
     setTrackingSource(TRACKING_SOURCE);
     dispatch(setMarketCategory("stocks"));
     navigate("/market");

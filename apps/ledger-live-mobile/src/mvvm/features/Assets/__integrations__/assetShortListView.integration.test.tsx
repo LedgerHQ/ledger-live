@@ -121,7 +121,8 @@ describe("AssetShortListView", () => {
       return {
         ...state,
         accounts: { ...state.accounts, active: [mockEthAccountWithUSDC] },
-        settings: { ...state.settings, counterValue: "USD" },
+        settings: state.settings,
+        settingsCurrency: { counterValue: "USD" },
         settingsAssetManagement: {
           ...state.settingsAssetManagement,
           blacklistedTokenIds: [usdcToken.id],
@@ -133,7 +134,8 @@ describe("AssetShortListView", () => {
       return {
         ...state,
         accounts: { ...state.accounts, active: [mockEthAccountWithUSDC] },
-        settings: { ...state.settings, counterValue: "USD" },
+        settings: state.settings,
+        settingsCurrency: { counterValue: "USD" },
         settingsAssetManagement: { ...state.settingsAssetManagement, blacklistedTokenIds: [] },
       };
     };
@@ -160,7 +162,8 @@ describe("AssetShortListView", () => {
         return {
           ...state,
           accounts: { ...state.accounts, active: [mockEthAccountWithUSDC] },
-          settings: { ...state.settings, counterValue: "USD" },
+          settings: state.settings,
+          settingsCurrency: { counterValue: "USD" },
           settingsAssetManagement: {
             ...state.settingsAssetManagement,
             blacklistedTokenIds: ["ethereum"],
