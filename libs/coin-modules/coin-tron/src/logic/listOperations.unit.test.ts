@@ -6,7 +6,6 @@ import {
   fetchTronAccountTxsPage,
   FetchTxsPageParams,
   getBlock,
-  getTransactionById,
   getTransactionInfoById,
   TxEndpoint,
   TxEndpointPage,
@@ -20,7 +19,6 @@ jest.mock("../network", () => ({
   fetchTronAccountTxsPage: jest.fn(),
   fetchTronAccountTxsEndpointPage: jest.fn(),
   getBlock: jest.fn(),
-  getTransactionById: jest.fn(),
   getTransactionInfoById: jest.fn(),
 }));
 
@@ -158,18 +156,6 @@ describe("listOperations", () => {
     (getTransactionInfoById as jest.Mock).mockImplementation(async (_logger, _config, txID) => ({
       id: txID,
       blockNumber: 1,
-    }));
-    (getTransactionById as jest.Mock).mockImplementation(async (_logger, _config, txID) => ({
-      txID,
-      ret: [{ contractRet: "SUCCESS" }],
-      raw_data: {
-        contract: [
-          {
-            type: "TriggerSmartContract",
-            parameter: { value: { owner_address: "419e98493d2914612d9a3510d6f5af5f57aff89057" } },
-          },
-        ],
-      },
     }));
   });
 
@@ -497,6 +483,60 @@ describe("listOperations", () => {
         cursor: "5000",
       }),
     ).rejects.toThrow(TronEmptyPage);
+  });
+
+  it("throws TronEmptyPage when the native and TRC20 endpoints return nothing for a cursor that expects them, even with internal records", async () => {
+    fakeTronGrid([internal("i4", 4000)]);
+
+    await expect(
+      listOperations(logger, config, address, {
+        limit: 3,
+        minTimestamp: 0,
+        order: "desc",
+        cursor: "5000",
+      }),
+    ).rejects.toThrow(TronEmptyPage);
+  });
+
+  it("throws TronEmptyPage when no endpoint returns a record for a cursor where only internal records remain", async () => {
+    fakeTronGrid([]);
+
+    await expect(
+      listOperations(logger, config, address, {
+        limit: 3,
+        minTimestamp: 0,
+        order: "desc",
+        cursor: "5000-internal",
+      }),
+    ).rejects.toThrow(TronEmptyPage);
+  });
+
+  it("walks a stretch only the internal-transactions endpoint lists with cursors that say so", async () => {
+    fakeTronGrid([
+      native("n9", 9000),
+      native("n8", 8000),
+      internal("i7", 7000),
+      internal("i6", 6000),
+      internal("i5", 5000),
+      internal("i4", 4000),
+    ]);
+    const cursors: string[] = [];
+    const ids: string[] = [];
+    let cursor: string | undefined;
+    do {
+      const result = await listOperations(logger, config, address, {
+        limit: 2,
+        minTimestamp: 0,
+        order: "desc",
+        cursor,
+      });
+      ids.push(...result.items.map(op => op.id));
+      cursor = result.next;
+      if (cursor) cursors.push(cursor);
+    } while (cursor);
+
+    expect(ids).toEqual(["n9", "n8", "i7:internal", "i6:internal", "i5:internal", "i4:internal"]);
+    expect(cursors).toEqual(["8000", "6000-internal", "5000-internal", "4000-internal"]);
   });
 
   it("throws TronPageServedTwice when a next link leads back to an already read page", async () => {

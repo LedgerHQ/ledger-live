@@ -12,7 +12,7 @@ import { listOperations } from "./listOperations";
 jest.mock("@ledgerhq/live-network/network");
 
 const mockedNetwork = network as jest.MockedFunction<typeof network>;
-const logger: Logger = jest.fn();
+const logger = jest.fn() as jest.MockedFunction<Logger>;
 const config = {
   status: { type: "active" },
   explorer: { url: "https://tron-test.example.com" },
@@ -60,7 +60,6 @@ function serve({ native, trc20, internal, receipts = {} }: Routes) {
     if (url.includes("/internal-transactions?")) return respond(internal ?? emptyPage);
     if (url.endsWith("/wallet/gettransactioninfobyid"))
       return respond(receipts[data?.value ?? ""] ?? {});
-    if (url.endsWith("/wallet/gettransactionbyid")) throw new Error(`unexpected request ${url}`);
     if (url.endsWith("/wallet/getblock")) {
       const height = Number(data?.id_or_num);
       return respond({
@@ -107,6 +106,7 @@ function nativeBalanceOf(operations: Operation[], address: string): bigint {
 describe("listOperations — value moved by contracts (internal transactions)", () => {
   beforeEach(() => {
     mockedNetwork.mockReset();
+    logger.mockClear();
   });
 
   describe("recorded: contracts destroyed with the account as beneficiary (BACK-11812)", () => {
@@ -437,12 +437,53 @@ describe("listOperations — value moved by contracts (internal transactions)", 
       expect(items.map(op => op.id)).toEqual(["tx1", "tx1-internal-0", "tx1-internal-1"]);
     });
 
-    it("fails the page with TronMissingReceipt when the node does not know the transaction yet", async () => {
+    it("fails the page with TronMissingReceipt when the node does not know a recent transaction yet", async () => {
+      const now = jest.spyOn(Date, "now").mockReturnValue(ts + 60_000);
       serve({ internal: page([internalRecord("tx1")]) });
 
       await expect(listOperations(logger, config, account, options)).rejects.toThrow(
         TronMissingReceipt,
       );
+      now.mockRestore();
+    });
+
+    it("logs and skips an old transaction the node has no receipt for", async () => {
+      serve({
+        internal: page([internalRecord("tx1"), internalRecord("tx2")]),
+        receipts: {
+          tx2: receiptOf("tx2", [internalTx(contractHex, accountHex, [{ callValue: 700 }])]),
+        },
+      });
+
+      const { items } = await listOperations(logger, config, account, options);
+
+      expect(items.map(op => op.id)).toEqual(["tx2-internal-0"]);
+      expect(logger).toHaveBeenCalledWith("tron-error", expect.any(String), { txID: "tx1" });
+    });
+
+    it("logs a successful transaction TronGrid lists whose receipt moves nothing for the account", async () => {
+      serve({
+        internal: page([internalRecord("tx1")]),
+        receipts: {
+          tx1: receiptOf("tx1", [internalTx(contractHex, otherHex, [{ callValue: 5 }])]),
+        },
+      });
+
+      const { items } = await listOperations(logger, config, account, options);
+
+      expect(items).toEqual([]);
+      expect(logger).toHaveBeenCalledWith("tron-error", expect.any(String), { txID: "tx1" });
+    });
+
+    it("logs nothing for a failed transaction, whose revert undid what it moved", async () => {
+      serve({
+        internal: page([internalRecord("tx1")]),
+        receipts: { tx1: receiptOf("tx1", [], "REVERT") },
+      });
+
+      await listOperations(logger, config, account, options);
+
+      expect(logger).not.toHaveBeenCalledWith("tron-error", expect.anything(), expect.anything());
     });
   });
 });

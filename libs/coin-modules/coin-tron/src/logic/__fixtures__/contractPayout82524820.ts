@@ -202,27 +202,3 @@ export const internalPage = {
     page_size: 1,
   },
 };
-
-/** `POST /wallet/gettransactionbyid` of the call. */
-export const transaction = {
-  txID: "65c351b2a787dd278b4d9425a67cefa41199b9110bfa82450d925fd29348148a",
-  ret: [
-    {
-      contractRet: "SUCCESS",
-    },
-  ],
-  raw_data: {
-    contract: [
-      {
-        parameter: {
-          value: {
-            data: "224ee04f",
-            owner_address: "419f6ba6d6084d49a7ff9bdbc5a2eaf9760a59f0d6",
-            contract_address: "41c498c9d3060e7ee29629f4d6f4ce01e92d09125b",
-          },
-        },
-        type: "TriggerSmartContract",
-      },
-    ],
-  },
-};

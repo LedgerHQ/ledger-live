@@ -20,6 +20,7 @@ import { Block } from "../network/types";
 import { TrongridTxInfo } from "../types";
 import {
   compareTxsByTimestamp,
+  formatCursor,
   Order,
   pageBoundary,
   parseCursor,
@@ -33,6 +34,9 @@ import { InternalTransfer, readInternalTransfers } from "./internalTransfers";
 // A page is cut only between block timestamps, so a transaction is never split across pages.
 
 const TX_ENDPOINTS: readonly TxEndpoint[] = ["native", "trc20", "internal"];
+const ACCOUNT_TX_ENDPOINTS: readonly TxEndpoint[] = ["native", "trc20"];
+
+const RECEIPT_GRACE_PERIOD_MS = 10 * 60 * 1000;
 
 export type ListOperationsOptions = {
   limit: number;
@@ -52,16 +56,19 @@ export async function listOperations(
 
   const firstPages = await fetchTronAccountTxsPage(logger, config, address, {
     limit,
-    minTimestamp: order === "asc" ? (start ?? options.minTimestamp) : options.minTimestamp,
-    maxTimestamp: order === "asc" ? undefined : (start ?? undefined),
+    minTimestamp:
+      order === "asc" ? (start?.timestamp ?? options.minTimestamp) : options.minTimestamp,
+    maxTimestamp: order === "asc" ? undefined : start?.timestamp,
     order,
   });
   const pages = await mapEndpoints(endpoint =>
     skipEmptyLinkedPages(logger, config, endpoint, firstPages[endpoint], new Set()),
   );
 
+  const endpointsWithRecordsLeft = start?.onlyInternalRemains ? TX_ENDPOINTS : ACCOUNT_TX_ENDPOINTS;
   const cursorPageIsEmpty =
-    start !== null && TX_ENDPOINTS.every(endpoint => pages[endpoint].rawTimestamps.length === 0);
+    start !== null &&
+    endpointsWithRecordsLeft.every(endpoint => pages[endpoint].rawTimestamps.length === 0);
   if (cursorPageIsEmpty) {
     throw new TronEmptyPage(
       `TronGrid returned empty page for cursor ${cursor} — transient failure, retry required`,
@@ -126,7 +133,14 @@ async function readInternalTransfersOf(
   const perTx = await promiseAllBatched(3, [...txsById.values()], async ({ txID, date }) => {
     const receipt = await getTransactionInfoById(logger, config, txID);
     if (!receipt || receipt.blockNumber === undefined) {
-      throw new TronMissingReceipt(`No receipt yet for transaction ${txID}, retry required`);
+      const mayStillBeIndexed = Date.now() - date.getTime() < RECEIPT_GRACE_PERIOD_MS;
+      if (mayStillBeIndexed) {
+        throw new TronMissingReceipt(`No receipt yet for transaction ${txID}, retry required`);
+      }
+      logger("tron-error", "skipping internal transfers of a transaction without receipt", {
+        txID,
+      });
+      return [];
     }
     // A failed transaction's revert undoes every value its contracts moved.
     if (receipt.receipt?.result !== undefined && receipt.receipt.result !== "SUCCESS") return [];
@@ -140,8 +154,16 @@ async function readInternalTransfersOf(
       type: listed?.type === "CreateSmartContract" ? "CreateSmartContract" : "TriggerSmartContract",
       ...(sender ? { feesPayer: sender } : {}),
     };
-    return readInternalTransfers(logger, receipt)
-      .filter(({ from, to }) => from !== to && (from === address || to === address))
+    const accountTransfers = readInternalTransfers(logger, receipt).filter(
+      ({ from, to }) => from === address || to === address,
+    );
+    if (accountTransfers.length === 0) {
+      logger("tron-error", "receipt has no internal transfer of the account TronGrid listed", {
+        txID,
+      });
+    }
+    return accountTransfers
+      .filter(({ from, to }) => from !== to)
       .map(transfer => toInternalTxInfo(parent, transfer));
   });
   return perTx.flat();
@@ -186,6 +208,9 @@ async function cutPage(
       internal: pageContent(pages.internal, keep),
     });
 
+  const onlyInternalRemains = (hasRecordsLeft: (endpoint: TxEndpoint) => boolean) =>
+    !ACCOUNT_TX_ENDPOINTS.some(hasRecordsLeft);
+
   const boundary = pageBoundary(
     order,
     TX_ENDPOINTS.map(endpoint => pages[endpoint]),
@@ -196,7 +221,16 @@ async function cutPage(
 
   const isBeforeBoundary = (ts: number) => walksBefore(order, ts, boundary);
   if (TX_ENDPOINTS.some(endpoint => pages[endpoint].rawTimestamps.some(isBeforeBoundary))) {
-    return { ...cut(isBeforeBoundary), next: String(boundary) };
+    const hasRecordsLeft = (endpoint: TxEndpoint) =>
+      pages[endpoint].next !== undefined ||
+      pages[endpoint].rawTimestamps.some(ts => !isBeforeBoundary(ts));
+    return {
+      ...cut(isBeforeBoundary),
+      next: formatCursor({
+        timestamp: boundary,
+        onlyInternalRemains: onlyInternalRemains(hasRecordsLeft),
+      }),
+    };
   }
 
   const groups = await mapEndpoints(endpoint =>
@@ -205,7 +239,12 @@ async function cutPage(
   const hasMore = TX_ENDPOINTS.some(endpoint => groups[endpoint].hasMore);
   return {
     ...merge(groups),
-    next: hasMore ? String(stepPast(order, boundary)) : undefined,
+    next: hasMore
+      ? formatCursor({
+          timestamp: stepPast(order, boundary),
+          onlyInternalRemains: onlyInternalRemains(endpoint => groups[endpoint].hasMore),
+        })
+      : undefined,
   };
 }
 

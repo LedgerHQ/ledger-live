@@ -30,7 +30,6 @@ import {
   getLastBlock,
   getNextVotingDate,
   getTransactionInfoByBlockNum,
-  getTransactionById,
   getTransactionInfoById,
   getTronAccountNetwork,
   getTronSuperRepresentativeData,
@@ -657,25 +656,6 @@ describe("getLastBlock / getBlock / getBlockWithTransactions / getTransactionInf
       getTransactionInfoById(mockLogger, mockConfig, "unknown"),
     ).resolves.toBeUndefined();
   });
-
-  it("getTransactionById returns a known transaction", async () => {
-    const tx = { txID: "tx1", ret: [{ contractRet: "SUCCESS" }], raw_data: { contract: [] } };
-    mockedNetwork.mockResolvedValueOnce(mockResponse(tx));
-
-    await expect(getTransactionById(mockLogger, mockConfig, "tx1")).resolves.toEqual(tx);
-    expect(mockedNetwork).toHaveBeenCalledWith(
-      expect.objectContaining({
-        url: `${TRON_BASE_URL}/wallet/gettransactionbyid`,
-        data: { value: "tx1" },
-      }),
-    );
-  });
-
-  it("getTransactionById returns undefined for the empty body of an unknown transaction", async () => {
-    mockedNetwork.mockResolvedValueOnce(mockResponse({}));
-
-    await expect(getTransactionById(mockLogger, mockConfig, "unknown")).resolves.toBeUndefined();
-  });
 });
 
 describe("fetchTronAccountTxs / fetchTronAccountTxsPage", () => {
@@ -1117,6 +1097,15 @@ describe("fetchTronAccountTxs / fetchTronAccountTxsPage", () => {
     );
     expect(await nextOf("https://apiXtrongrid.io/v1/page-2")).toBe(
       "https://apiXtrongrid.io/v1/page-2",
+    );
+    expect(await nextOf("https://api.trongrid.io:443/v1/page-2")).toBe(
+      `${TRON_BASE_URL}/v1/page-2`,
+    );
+    expect(await nextOf("https://api.trongrid.io.example.org/v1/page-2")).toBe(
+      "https://api.trongrid.io.example.org/v1/page-2",
+    );
+    expect(await nextOf("https://api..trongrid.io/v1/page-2")).toBe(
+      "https://api..trongrid.io/v1/page-2",
     );
   });
 
