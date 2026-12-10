@@ -1,4 +1,5 @@
-import { withdrawableFromStake } from "./logic";
+import { PublicKey } from "@solana/web3.js";
+import { isEd25519Address, withdrawableFromStake } from "./logic";
 import { SolanaStake } from "./types";
 
 describe("withdrawableFromStake", () => {
@@ -190,5 +191,21 @@ describe("withdrawableFromStake", () => {
       // Should be able to withdraw the small reward
       expect(withdrawable).toBe(1000);
     });
+  });
+});
+
+describe("isEd25519Address", () => {
+  it.each([
+    ["3Wga6r7yBhshmEnNwTScK1GsAyE5ZkoV6TiheQAhEs6D", true],
+    ["2SKNEcAnVCiKtFwWhYvj3QjSLepR4eh8rDpHab3xPtRD", true],
+    ["8czYjmTuzoZEBC5dXDExuUrKMzHei6uwij6WmMnWoW4o", false],
+    ["BwhZU7ufcbevBa2GfYjgS7Lf98rB8irdqAD8iZRAK6yt", false],
+  ])("tells whether %s is on the curve like web3.js", (address, onCurve) => {
+    expect(PublicKey.isOnCurve(new PublicKey(address).toBytes())).toEqual(onCurve);
+    expect(isEd25519Address(address)).toEqual(onCurve);
+  });
+
+  it("rejects a malformed address", () => {
+    expect(() => isEd25519Address("not an address")).toThrow(Error);
   });
 });

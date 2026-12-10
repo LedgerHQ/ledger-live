@@ -1,9 +1,5 @@
 import { NetworkError } from "../../errors";
-import {
-  TOKEN_2022_PROGRAM_ID,
-  TOKEN_PROGRAM_ID,
-  getAssociatedTokenAddress,
-} from "@solana/spl-token";
+import { TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import { getTokenSize } from "@solana-program/token-2022";
 import {
   address as toAddress,
@@ -37,7 +33,7 @@ import {
   TransactionConfirmationStatus,
 } from "@solana/web3.js";
 import ky from "ky";
-import { getTokenAccountProgramId } from "../../helpers/token";
+import { findAssociatedTokenAccountAddress } from "../../helpers/token";
 import { paginatedProgramAccounts } from "./rpc/program-accounts";
 import { clearSharedTokenAccounts, sharedTokenAccounts } from "./sharedTokenAccounts";
 import { createKitRpc } from "./kitRpc";
@@ -544,16 +540,10 @@ export function getChainAPI(
       return sent;
     },
 
-    findAssocTokenAccAddress: (owner: string, mint: string, program: SolanaTokenProgram) => {
-      return getAssociatedTokenAddress(
-        new PublicKey(mint),
-        new PublicKey(owner),
-        undefined,
-        getTokenAccountProgramId(program),
-      )
-        .then(r => r.toBase58())
-        .catch(remapErrors);
-    },
+    findAssocTokenAccAddress: (owner: string, mint: string, program: SolanaTokenProgram) =>
+      Promise.resolve()
+        .then(() => findAssociatedTokenAccountAddress({ owner, mint, program }))
+        .catch(remapErrors),
 
     getAssocTokenAccMinNativeBalance: () => getMinimumBalanceForRentExemption(getTokenSize()),
 

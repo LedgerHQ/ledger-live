@@ -3,6 +3,7 @@ import {
   ComputeBudgetInstruction,
   ComputeBudgetProgram,
   PublicKey,
+  StakeProgram,
   SystemProgram,
   TransactionInstruction,
 } from "@solana/web3.js";
@@ -13,6 +14,7 @@ import {
   buildCreateAssociatedTokenAccountInstruction,
   buildStakeCreateAccountInstructions,
   getPriorityFee,
+  getStakeAccountAddressWithSeed,
 } from "./web3";
 
 const OWNER = "7V4CBuNyQaAhZVHf3fgsNxpk32bR61XRVZuAdR7isRu9";
@@ -127,5 +129,28 @@ describe("appendMaybePriorityFeeInstructions", () => {
 
     expect(instructions).toHaveLength(4);
     expect(computeBudgetOf(instructions)).toEqual(["SetComputeUnitPrice"]);
+  });
+});
+
+describe("getStakeAccountAddressWithSeed", () => {
+  it.each(["", "stake:0", "a".repeat(32), "é".repeat(16)])(
+    "derives the same address as PublicKey.createWithSeed for the seed %j",
+    async seed => {
+      const expected = await PublicKey.createWithSeed(
+        new PublicKey(OWNER),
+        seed,
+        StakeProgram.programId,
+      );
+
+      expect(await getStakeAccountAddressWithSeed({ fromAddress: OWNER, seed })).toEqual(
+        expected.toBase58(),
+      );
+    },
+  );
+
+  it("rejects a seed longer than 32 bytes", async () => {
+    await expect(
+      getStakeAccountAddressWithSeed({ fromAddress: OWNER, seed: "a".repeat(33) }),
+    ).rejects.toThrow("Max seed length exceeded");
   });
 });

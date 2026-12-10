@@ -1,12 +1,10 @@
 import type { Logger } from "@ledgerhq/coin-module-framework/config";
-import { getAssociatedTokenAddressSync } from "@solana/spl-token";
-import { PublicKey } from "@solana/web3.js";
 import type { Balance } from "@ledgerhq/coin-module-framework/api/index";
 import type { SolanaCoinConfig } from "../config";
 import type { ChainAPI } from "../network";
 import { PARSED_PROGRAMS } from "../network/chain/program/constants";
 import type { ParsedOnChainTokenAccount } from "../network/chain/web3";
-import { getTokenAccountProgramId } from "../helpers/token";
+import { findAssociatedTokenAccountAddress } from "../helpers/token";
 import type { SolanaTokenProgram } from "../types";
 import {
   computeUnstakeReserve,
@@ -89,18 +87,14 @@ function mapTokenAccountsToBalances(
   tokenProgram: SolanaTokenProgram,
   ownerAddress: string,
 ): Balance[] {
-  const owner = new PublicKey(ownerAddress);
-  const programId = getTokenAccountProgramId(tokenProgram);
-
   return accounts.flatMap(({ pubkey, account }) => {
     const { mint, tokenAmount, state } = account.data.parsed.info;
-    const associatedAddress = getAssociatedTokenAddressSync(
-      new PublicKey(mint),
-      owner,
-      undefined,
-      programId,
-    );
-    if (!associatedAddress.equals(pubkey)) return [];
+    const associatedAddress = findAssociatedTokenAccountAddress({
+      owner: ownerAddress,
+      mint,
+      program: tokenProgram,
+    });
+    if (associatedAddress !== pubkey.toBase58()) return [];
 
     const value = BigInt(tokenAmount.amount);
     return [

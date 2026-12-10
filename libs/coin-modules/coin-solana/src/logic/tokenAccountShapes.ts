@@ -1,8 +1,6 @@
-import { getAssociatedTokenAddressSync } from "@solana/spl-token";
-import { PublicKey } from "@solana/web3.js";
 import BigNumber from "bignumber.js";
 import chunk from "lodash/chunk";
-import { getTokenAccountProgramId } from "../helpers/token";
+import { findAssociatedTokenAccountAddress } from "../helpers/token";
 import type { ChainAPI } from "../network";
 import { PARSED_PROGRAMS } from "../network/chain/program/constants";
 import { tryParseAsMintAccount } from "../network/chain/account/parser";
@@ -34,7 +32,6 @@ export async function getTokenAccountShapes(
   const shapes: Record<string, TokenAccountShape> = {};
   const getEpoch = epochOnce(api);
 
-  const owner = new PublicKey(address);
   const entries = [
     ...splTokenAccounts.map(account => ({ account, tokenProgram: PARSED_PROGRAMS.SPL_TOKEN })),
     ...token2022Accounts.map(account => ({
@@ -43,13 +40,12 @@ export async function getTokenAccountShapes(
     })),
   ].flatMap(({ account, tokenProgram }) => {
     const assocTokenAcc = toTokenAccountWithInfo(account);
-    const associatedAddress = getAssociatedTokenAddressSync(
-      assocTokenAcc.info.mint,
-      owner,
-      undefined,
-      getTokenAccountProgramId(tokenProgram),
-    );
-    return associatedAddress.equals(account.pubkey) ? [{ assocTokenAcc, tokenProgram }] : [];
+    const associatedAddress = findAssociatedTokenAccountAddress({
+      owner: address,
+      mint: assocTokenAcc.info.mint.toBase58(),
+      program: tokenProgram,
+    });
+    return associatedAddress === account.pubkey.toBase58() ? [{ assocTokenAcc, tokenProgram }] : [];
   });
 
   const extensionsByMint = await readMintExtensions(

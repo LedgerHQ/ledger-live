@@ -4,12 +4,7 @@ import type {
   Operation,
   Page,
 } from "@ledgerhq/coin-module-framework/api/index";
-import {
-  getAssociatedTokenAddressSync,
-  TOKEN_PROGRAM_ID,
-  TOKEN_2022_PROGRAM_ID,
-} from "@solana/spl-token";
-import { PublicKey } from "@solana/web3.js";
+import { TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID } from "@solana/spl-token";
 import chunk from "lodash/chunk";
 import type {
   ConfirmedSignatureInfo,
@@ -17,7 +12,7 @@ import type {
   SignaturesForAddressOptions,
   TokenBalance,
 } from "@solana/web3.js";
-import { getTokenAccountProgramId } from "../helpers/token";
+import { findAssociatedTokenAccountAddress } from "../helpers/token";
 import type { SolanaCoinConfig } from "../config";
 import { DEFAULT_NODE_BATCH_SIZE, DEFAULT_NODE_MAX_TX_QUERY } from "../constants";
 import type { ChainAPI } from "../network";
@@ -188,7 +183,6 @@ async function signatureSources(
   address: string,
   token2022Enabled: boolean,
 ): Promise<{ sources: string[]; maxSlot: number | undefined }> {
-  const owner = new PublicKey(address);
   const lookups = await Promise.all([
     api.getParsedTokenAccountsByOwner(address),
     ...(token2022Enabled ? [api.getParsedToken2022AccountsByOwner(address)] : []),
@@ -204,13 +198,8 @@ async function signatureSources(
     ...token2022Accounts.map(account => ({ account, program: PARSED_PROGRAMS.SPL_TOKEN_2022 })),
   ].flatMap(({ account, program }) => {
     const mint = account.account.data.parsed.info.mint as string;
-    const expected = getAssociatedTokenAddressSync(
-      new PublicKey(mint),
-      owner,
-      undefined,
-      getTokenAccountProgramId(program),
-    );
-    return expected.equals(account.pubkey) ? [account.pubkey.toBase58()] : [];
+    const expected = findAssociatedTokenAccountAddress({ owner: address, mint, program });
+    return expected === account.pubkey.toBase58() ? [account.pubkey.toBase58()] : [];
   });
 
   return { sources: [address, ...associated], maxSlot };
