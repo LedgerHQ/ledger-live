@@ -184,6 +184,17 @@ describe("useFunnelExits", () => {
       expect(settings(store).hasCompletedOnboarding).toBe(false);
     });
 
+    it("keeps a Nano on the firmware recovery route when ldmkOsUpdates is on, since it has no sync onboarding", () => {
+      mockExitOutcome.mockReturnValue("aborted");
+      const { leave } = render({ osUpdatesEnabled: true, currentDevice: nano });
+
+      leave("resumeFirmwareUpdate");
+
+      expect(mockNavigate).toHaveBeenCalledWith(
+        "/onboarding/firmware-recovery?firmwareUpdate=true",
+      );
+    });
+
     it("lands on a route the onboarding guard lets through and does not complete onboarding", () => {
       mockExitOutcome.mockReturnValue("aborted");
       const { leave, store } = render();

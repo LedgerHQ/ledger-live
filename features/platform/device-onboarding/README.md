@@ -229,8 +229,9 @@ How each host wires it:
   `/onboarding/firmware-recovery` (`screens/FirmwareRecovery`), a route the routing guard lets through
   before onboarding completes. It reuses the Manager connection and renders the Manager `FirmwareUpdate`
   entry directly (the screen looks up the firmware itself), and goes back to the funnel when the update
-  ends or is cancelled. On, it goes to the legacy sync onboarding, where `OsUpdateRecoveryHost` recovers
-  a device in bootloader or OSU mode with the OS update flow. Neither path completes onboarding.
+  ends or is cancelled. On, a Stax, Flex or Nano Gen5 goes to the legacy sync onboarding, where `OsUpdateRecoveryHost`
+  recovers a device in bootloader or OSU mode with the OS update flow; a Nano S Plus or Nano X has no
+  sync onboarding and keeps the firmware recovery route. Neither path completes onboarding.
 
 ## Validation
 

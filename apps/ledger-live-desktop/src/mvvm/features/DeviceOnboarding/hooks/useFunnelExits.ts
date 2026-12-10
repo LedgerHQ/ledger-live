@@ -37,6 +37,12 @@ function legacyOnboardingRoute(device: Device | null): string {
     : NANO_ONBOARDING_ROUTE;
 }
 
+function firmwareRecoveryRoute(device: Device | null, isOsUpdatesEnabled: boolean): string {
+  return isOsUpdatesEnabled && device && isSyncOnboardingSupported(device.modelId)
+    ? legacyOnboardingRoute(device)
+    : FIRMWARE_RECOVERY_UPDATE_ROUTE;
+}
+
 export function useFunnelExits({
   runDevice,
   wasReadOnlyAtEntry,
@@ -97,9 +103,7 @@ export function useFunnelExits({
           onOfferLedgerSync();
           return;
         case "resumeFirmwareUpdate":
-          navigate(
-            isOsUpdatesEnabled ? legacyOnboardingRoute(device) : FIRMWARE_RECOVERY_UPDATE_ROUTE,
-          );
+          navigate(firmwareRecoveryRoute(device, isOsUpdatesEnabled));
           return;
         case "legacyFallback":
           if (outcome === "done") complete();

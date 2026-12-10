@@ -2,4 +2,4 @@
 "ledger-live-desktop": minor
 ---
 
-Add an onboarding firmware recovery route so a device in bootloader or OSU mode resumes its update before onboarding completes. With `ldmkOsUpdates` on, the OS update recovery handles it instead
+Add an onboarding firmware recovery route so a device in bootloader or OSU mode resumes its update before onboarding completes. With `ldmkOsUpdates` on, the OS update recovery handles Stax, Flex and Nano Gen5 instead
