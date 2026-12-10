@@ -58,6 +58,16 @@ describe("useAgentIntentEstimatedFee", () => {
     });
   });
 
+  it("should include the fees beyond gas the network charges, such as an L1 data fee", async () => {
+    bridge.getTransactionStatus.mockResolvedValue({
+      estimatedFees: new BigNumber("21000000000000"),
+      totalFees: new BigNumber("21000000450000"),
+    });
+    const { result } = renderHook(() => useAgentIntentEstimatedFee(ACCOUNT, OPERATION));
+
+    await waitFor(() => expect(result.current).toBe("21000000450000"));
+  });
+
   it("should give no fee without an account to send from", () => {
     const { result } = renderHook(() => useAgentIntentEstimatedFee(undefined, OPERATION));
 
