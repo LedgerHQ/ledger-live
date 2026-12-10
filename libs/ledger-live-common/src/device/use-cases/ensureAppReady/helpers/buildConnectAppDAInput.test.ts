@@ -134,6 +134,82 @@ describe("buildConnectAppDeviceActionInput", () => {
     });
   });
 
+  it("applies the flow's floor to the app it opens on every model, keeping a higher configured floor", () => {
+    mockGetMinVersion.mockImplementation((appName, model) =>
+      appName === "Ledger Sync" && model === DeviceModelId.STAX ? "1.4.0" : undefined,
+    );
+
+    const result = buildConnectAppDeviceActionInput({
+      dmk: makeDmk(),
+      sessionId: "session-1",
+      ensureAppReadyInput: makeInput({ appName: "Ledger Sync", minVersion: "1.3.0" }),
+      getDeprecationConfig: mockGetDeprecationConfig,
+      getMinVersion: mockGetMinVersion,
+      unlockTimeout: 0,
+    });
+
+    const floors = Object.fromEntries(
+      result.application.constraints?.map(({ applicableModels, minVersion }) => [
+        applicableModels?.[0],
+        minVersion,
+      ]) ?? [],
+    );
+    expect(floors[DeviceModelId.STAX]).toBe("1.4.0-0");
+    expect(floors[DeviceModelId.NANO_X]).toBe("1.3.0-0");
+    expect(Object.keys(floors)).toHaveLength(Object.values(DeviceModelId).length);
+    expect(result.dependencies).toEqual([{ name: "1inch", constraints: [] }]);
+  });
+
+  it("raises a configured floor lower than the flow's own", () => {
+    mockGetMinVersion.mockReturnValue("1.2.0");
+
+    const result = buildConnectAppDeviceActionInput({
+      dmk: makeDmk(),
+      sessionId: "session-1",
+      ensureAppReadyInput: makeInput({ appName: "Ledger Sync", minVersion: "1.3.0" }),
+      getDeprecationConfig: mockGetDeprecationConfig,
+      getMinVersion: mockGetMinVersion,
+      unlockTimeout: 0,
+    });
+
+    expect(
+      result.application.constraints?.every(({ minVersion }) => minVersion === "1.3.0-0"),
+    ).toBe(true);
+  });
+
+  it.each([
+    ["a prerelease floor at the same version", "1.3.0-rc2", "1.3.0-rc2"],
+    ["the latest version", "latest", "latest"],
+  ])("keeps a configured floor that names %s", (_, configured, expected) => {
+    mockGetMinVersion.mockReturnValue(configured);
+
+    const result = buildConnectAppDeviceActionInput({
+      dmk: makeDmk(),
+      sessionId: "session-1",
+      ensureAppReadyInput: makeInput({ appName: "Ledger Sync", minVersion: "1.3.0" }),
+      getDeprecationConfig: mockGetDeprecationConfig,
+      getMinVersion: mockGetMinVersion,
+      unlockTimeout: 0,
+    });
+
+    expect(result.application.constraints?.every(({ minVersion }) => minVersion === expected)).toBe(
+      true,
+    );
+  });
+
+  it.each(["1.3", "v1.3.0"])("refuses a flow floor %s the device kit cannot take", minVersion => {
+    expect(() =>
+      buildConnectAppDeviceActionInput({
+        dmk: makeDmk(),
+        sessionId: "session-1",
+        ensureAppReadyInput: makeInput({ appName: "Ledger Sync", minVersion }),
+        getDeprecationConfig: mockGetDeprecationConfig,
+        getMinVersion: mockGetMinVersion,
+        unlockTimeout: 0,
+      }),
+    ).toThrow("not a semver version");
+  });
+
   it("builds a required derivation callback when derivation is requested", async () => {
     // GIVEN
     const dmk = makeDmk();

@@ -3,10 +3,9 @@
 > [!CAUTION]
 > **Status: UNSTABLE**. New package, in active development.
 
-Headless Agent Intent logic shared by Ledger Wallet Desktop and Mobile. It starts with the App-18
-identity of this instance; enrollment, recovery and removal of agents come next, each with the ports
-it needs. It holds no UI: each app implements the ports. The identity itself and its slice live in
-`@domain/entity-agent-intent-identity`.
+Headless Agent Intent logic shared by Ledger Wallet Desktop and Mobile: the App-18 identity of this
+instance, and the enrollment, recovery and removal of agents. It holds no UI: each app implements
+the ports. The identity itself and its slice live in `@domain/entity-agent-intent-identity`.
 
 ## App-18 identity
 
@@ -44,3 +43,52 @@ before the device step adds them. `clear` takes the record the caller read and r
 unless the store still holds those credentials. The store holds the member private key and
 the application encryption key: keep them encrypted at rest where the app can, out of dumps and out
 of Ledger Sync.
+
+## Agents
+
+An agent sends a signed link; the wallet adds it to its own App-18 stream and answers over an
+encrypted relay. With the identity `ready`:
+
+1. `validateAgentLink(search, environment)`: an enrollment (v2) or recovery (v3) link with a relay
+   channel, a compressed agent key and a name a Ledger device takes (210 bytes in UTF-8 at most),
+   for this environment.
+2. `createAgentEnrollment(dependencies, request)`, then in order:
+   - `connect()` before any device work, so an unreachable agent stops the flow early;
+   - `runDeviceSteps(session, { identity, environment, ledgerSync, app16 })` in one Device Intent
+     session: the agent's App-18 stream, then, for an enrollment the user shares accounts with, its
+     Ledger Sync access. A retry skips the steps already done. Without `ledgerSync`, an enrollment
+     needs `app16` (the agents list's status) to be missing: a completion without access would hide
+     access the agent may hold. An agent the web app left in its shared App-18 stream is refused,
+     with or without its own stream;
+   - `saveProfile({ iconRef })`: creates the BFF profile, or updates it for a recovery (and creates
+     it when it was deleted). Its failure never undoes the device steps;
+   - `deliver()`: the completion, with account access or without it. It waits for a Ledger Sync
+     access step that failed and may have committed. Its first call fixes the completion and
+     refuses any device step from then on; a retry resends it only when the agent did not
+     acknowledge it, and otherwise only clears the mark.
+
+   `reject({ app18 })` is refused while device steps run, once a device step may have committed the
+   agent, and, for an enrollment, while the agent's App-18 access is present or unknown. Device
+   steps are refused once a rejection started; overlapping rejections share one attempt. A recovery
+   for another trustchain is refused before the request is marked, and no device step starts once
+   the request expired.
+3. Removal: `removeAgentAccess` checks the App-18 side, takes the Ledger Sync access away, then
+   closes the agent's App-18 streams; a stream that holds a member other than the agent and this
+   wallet's is refused before anything changes. The profile is deleted on its own with
+   `AgentProfilePort.delete`.
+
+`agentRestoreOffer` says which access the agent screen can restore, `agentFingerprint` the code the
+agent shows for its key, and `findSenderAccount` the wallet account an intent is sent from.
+
+What the app provides:
+- `AgentDeviceSession`: the App-18 SDK `createApp18Sdk` builds on the Device Intent session, with
+  the Ledger Sync app at `AGENT_LEDGER_SYNC_MIN_VERSION` or later
+  (`buildEnsureAppReadyInput({ minVersion })`).
+- `relayBaseUrl`: the Trustchain API of the link's environment.
+- `AgentProfilePort` over the BFF profile endpoints, `PossibleCommitStorePort` kept across app
+  restarts with one mark per request and trustchain, and `App16MembershipPort` over the wallet's
+  Ledger Sync.
+
+The link validation, the relay, the stream paths, the member name and the fingerprint are a
+temporary copy of `@ledgerhq/agent-intent-sdk` in `src/internals/agentIntentSdk`, until the wallet
+depends on the SDK.
