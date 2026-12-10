@@ -217,7 +217,7 @@ describe("prepareSwap through an aggregator", () => {
 
       const error = await blocked(prepareSwap(ethToUsdcThroughLifi, swapPorts, NEVER_ABORTED));
 
-      expect(error.reason).toBe("quote_unavailable");
+      expect(error).toMatchObject({ reason: "quote_unavailable", fromQuoteRequest: true });
       expect(swapPorts.requestAggregatorTransaction).not.toHaveBeenCalled();
     },
   );
@@ -710,6 +710,22 @@ describe("checkSwapQuote", () => {
 
   it("should give no reason for a quote the swap can be signed from", async () => {
     const checked = await checkSwapQuote(ethToUsdcThroughLifi, ports(), NEVER_ABORTED);
+
+    expect(checked.blockReason).toBeUndefined();
+  });
+
+  it("should fail an aggregator quote without a usable gas limit as a quote request failure", async () => {
+    const swapPorts = ports({}, quoteRow({ networkFees: {} }));
+
+    const error = await blocked(checkSwapQuote(ethToUsdcThroughLifi, swapPorts, NEVER_ABORTED));
+
+    expect(error).toMatchObject({ reason: "quote_unavailable", fromQuoteRequest: true });
+  });
+
+  it("should not need a gas limit from a DEX quote, which its own endpoint estimates", async () => {
+    const swapPorts = ports({}, dexQuoteRow({ networkFees: {} }));
+
+    const checked = await checkSwapQuote(usdtToEthThroughOneinch, swapPorts, NEVER_ABORTED);
 
     expect(checked.blockReason).toBeUndefined();
   });

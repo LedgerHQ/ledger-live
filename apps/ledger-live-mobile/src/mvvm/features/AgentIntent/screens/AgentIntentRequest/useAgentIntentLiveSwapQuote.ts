@@ -4,6 +4,7 @@ import {
   checkSwapQuote,
   swapBlockReasonOf,
   type SwapBlockReason,
+  type SwapPreparationPorts,
   type SwapQuote,
 } from "@features/platform-agent-intent/swap";
 import type { Account } from "@ledgerhq/types-live";
@@ -22,14 +23,31 @@ export type LiveSwapQuoteState = Readonly<{
   refresh: () => void;
 }>;
 
+type WatchedQuote = Readonly<{
+  operation: AgentIntentSwapOperation;
+  ports: SwapPreparationPorts;
+  liveQuote: LiveSwapQuote;
+}>;
+
 const PENDING: LiveSwapQuote = { status: "pending" };
+
+function liveQuoteOf(
+  operation: AgentIntentSwapOperation | undefined,
+  ports: SwapPreparationPorts | undefined,
+  watched: WatchedQuote | undefined,
+): LiveSwapQuote | undefined {
+  if (!operation) return undefined;
+  if (!watched) return PENDING;
+  const answersThisSwap = watched.operation === operation && watched.ports === ports;
+  return answersThisSwap ? watched.liveQuote : PENDING;
+}
 
 export function useAgentIntentLiveSwapQuote(
   operation: AgentIntentSwapOperation | undefined,
   account: Account | undefined,
 ): LiveSwapQuoteState {
   const ports = useAgentIntentSwapPorts(account);
-  const [liveQuote, setLiveQuote] = useState<LiveSwapQuote>(PENDING);
+  const [watched, setWatched] = useState<WatchedQuote>();
   const [isFetching, setIsFetching] = useState(false);
   const [refreshCount, setRefreshCount] = useState(0);
   const isWatching = operation !== undefined && ports !== undefined;
@@ -49,7 +67,7 @@ export function useAgentIntentLiveSwapQuote(
         }),
       );
       if (controller.signal.aborted) return;
-      setLiveQuote(next);
+      setWatched({ operation, ports, liveQuote: next });
       setIsFetching(false);
       nextRefresh = setTimeout(load, LIVE_SWAP_QUOTE_REFRESH_MS);
     };
@@ -62,12 +80,10 @@ export function useAgentIntentLiveSwapQuote(
   }, [operation, ports, refreshCount]);
 
   useEffect(() => {
-    if (isWatching) return;
-    setLiveQuote(PENDING);
-    setIsFetching(false);
+    if (!isWatching) setIsFetching(false);
   }, [isWatching]);
 
   const refresh = useCallback(() => setRefreshCount(count => count + 1), []);
 
-  return { liveQuote: isWatching ? liveQuote : undefined, isFetching, refresh };
+  return { liveQuote: liveQuoteOf(operation, ports, watched), isFetching, refresh };
 }
