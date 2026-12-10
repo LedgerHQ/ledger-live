@@ -6480,6 +6480,9 @@
             "description": "Hide the PRERELEASE watermark shown on nightly builds and the purple developer shortcuts in the top bar, for example to take clean screenshots.",
             "lockedReason": "The overlay only shows on nightly builds."
           }
+        },
+        "toasts": {
+          "noOperation": "Add an account that has at least one operation to open its details."
         }
       },
       "brazeTools": {

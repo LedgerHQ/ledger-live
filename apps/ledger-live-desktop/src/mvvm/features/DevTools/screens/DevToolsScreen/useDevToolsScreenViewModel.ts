@@ -58,6 +58,7 @@ import { useModularDrawerDevToolTrigger } from "./useModularDrawerDevToolTrigger
 import { useDeviceOnboardingTool } from "../../DeviceOnboarding/useDeviceOnboardingTool";
 import { useIntentWalletSyncTool } from "../../IntentWalletSync/useIntentWalletSyncTool";
 import { useAppTogglesTool } from "../../AppToggles/useAppTogglesTool";
+import { useToastsTool } from "../../Toasts/useToastsTool";
 import { useAccountDataRecorder } from "../../accountDataRecorder";
 import { getPortfolioServiceUrl } from "~/config/portfolioService";
 import { getStoreValue, setStoreValue } from "~/renderer/store";
@@ -193,6 +194,7 @@ export function useDevToolsScreenViewModel({
   const predictionsToolProps = usePredictionsToolProps(LIVE_APP_STORE, predictionsSetup);
   const intentWalletSync = useIntentWalletSyncTool();
   const appTogglesToolProps = useAppTogglesTool();
+  const toastsToolProps = useToastsTool();
   const accountDiscovery = useAccountDiscoveryTool();
 
   const config: DevToolsConfig = useMemo(
@@ -228,6 +230,7 @@ export function useDevToolsScreenViewModel({
       { id: "predictions", config: predictionsToolProps },
       { id: "intent-wallet-sync", config: intentWalletSync.toolProps },
       { id: "app-toggles", config: appTogglesToolProps },
+      { id: "toasts", config: toastsToolProps },
     ],
     [
       featureFlagsToolProps,
@@ -260,6 +263,7 @@ export function useDevToolsScreenViewModel({
       predictionsToolProps,
       intentWalletSync.toolProps,
       appTogglesToolProps,
+      toastsToolProps,
       accountDiscovery.toolProps,
     ],
   );
