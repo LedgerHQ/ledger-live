@@ -73,11 +73,17 @@ const createConnectNewDeviceStateMachine = <
     actors: {
       connectDevice: fromPromise(
         async ({
-          input: { dmk, discoveredDevice },
+          input: { dmk, discoveredDevice, keepOtherSessions },
         }: {
-          input: { dmk: DeviceManagementKit; discoveredDevice: DiscoveredDevice };
+          input: {
+            dmk: DeviceManagementKit;
+            discoveredDevice: DiscoveredDevice;
+            keepOtherSessions?: boolean;
+          };
         }): Promise<string> => {
-          disconnectOtherSessions(dmk, discoveredDevice);
+          if (!keepOtherSessions) {
+            disconnectOtherSessions(dmk, discoveredDevice);
+          }
           const existingSession = dmk
             .listConnectedDevices()
             .find(
@@ -454,6 +460,7 @@ const createConnectNewDeviceStateMachine = <
           input: ({ context }) => ({
             dmk: context.dmk,
             discoveredDevice: context.selectedDevice!,
+            keepOtherSessions: context.keepOtherSessions,
           }),
           onDone: [
             {

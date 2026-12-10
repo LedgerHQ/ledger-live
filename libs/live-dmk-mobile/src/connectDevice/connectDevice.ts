@@ -1,4 +1,8 @@
-import type { DeviceManagementKit, TransportIdentifier } from "@ledgerhq/device-management-kit";
+import type {
+  ConnectedDevice,
+  DeviceManagementKit,
+  TransportIdentifier,
+} from "@ledgerhq/device-management-kit";
 import { mockserverIdentifier } from "@ledgerhq/device-transport-kit-mockserver";
 import {
   connectDeviceUseCase,
@@ -24,6 +28,10 @@ export type ConnectDeviceInput = {
   dmk: DeviceManagementKit;
   onConnected: (result: DeviceConnectionResult) => void;
   isMockServerEnabled: boolean;
+  /** `true` keeps the other devices' DMK sessions open when it connects a device. Defaults to `false`. */
+  keepOtherSessions?: boolean;
+  /** Decides whether a connected session can be taken without discovery. Defaults to reusing it. */
+  canReuseConnectedSession?: (session: ConnectedDevice) => boolean;
 };
 
 export function connectDevice(input: ConnectDeviceInput): Observable<MobileConnectDeviceUIState> {

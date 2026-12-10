@@ -96,7 +96,8 @@ stateDiagram-v2
   (`DEFAULT_DEVICE_NOT_FOUND_DELAY`, 8 s, or `delays.deviceNotFoundDelay`), it
   emits `showDeviceNotFound: true`. `addNewDevice` opens the Add mode.
 - `Connecting` stops discovery, starts the disconnection of the other devices'
-  sessions without waiting for it (`disconnectOtherSessions`), then calls
+  sessions without waiting for it (`disconnectOtherSessions`, skipped with
+  `keepOtherSessions`), then calls
   `dmk.connect` with the session refresher disabled. A slow or failed
   disconnection does not delay or fail the connection. Close goes back to the
   list without a disconnect: `onConnected` is just not called, and the list

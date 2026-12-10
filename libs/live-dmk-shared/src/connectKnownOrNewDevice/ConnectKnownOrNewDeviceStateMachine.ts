@@ -169,9 +169,12 @@ const createConnectKnownOrNewDeviceStateMachine = <
           input: {
             dmk: DeviceManagementKit;
             discoveredDevice: DiscoveredDevice;
+            keepOtherSessions?: boolean;
           };
         }): Promise<string> => {
-          disconnectOtherSessions(input.dmk, input.discoveredDevice);
+          if (!input.keepOtherSessions) {
+            disconnectOtherSessions(input.dmk, input.discoveredDevice);
+          }
           return await input.dmk.connect({
             device: input.discoveredDevice,
             sessionRefresherOptions: { isRefresherDisabled: true },
@@ -588,6 +591,7 @@ const createConnectKnownOrNewDeviceStateMachine = <
           input: ({ context }) => ({
             dmk: context.dmk,
             discoveredDevice: context.selectedEntry!.discoveredDevice!,
+            keepOtherSessions: context.keepOtherSessions,
           }),
           onDone: {
             target: "Discovering",
@@ -703,6 +707,7 @@ const createConnectKnownOrNewDeviceStateMachine = <
           src: "connectNewDevice",
           input: ({ context }) => ({
             dmk: context.dmk,
+            keepOtherSessions: context.keepOtherSessions,
             deviceDiscoveryService: context.deviceDiscoveryService,
             mapConnectionError: context.mapConnectionError,
             getDiscoveredDeviceKey: context.getDiscoveredDeviceKey,

@@ -21,6 +21,8 @@ export type ConnectNewDeviceInput = {
   isMockServerEnabled: boolean;
   deviceNotFoundDelay?: number;
   successDelay?: number;
+  /** `true` keeps the other devices' DMK sessions open when it connects a device. Defaults to `false`. */
+  keepOtherSessions?: boolean;
 };
 
 export function connectNewDevice(

@@ -1,4 +1,8 @@
-import type { DiscoveredDevice } from "@ledgerhq/device-management-kit";
+import {
+  DeviceModelId as DmkDeviceModelId,
+  type ConnectedDevice,
+  type DiscoveredDevice,
+} from "@ledgerhq/device-management-kit";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import {
   ConnectDeviceStateMachineEventTypes,
@@ -10,6 +14,7 @@ import {
   buildDisplayedDevices,
   filterKnownDevicesByAcceptedModels,
   findMatchedDevice,
+  findReusableSession,
   getFirstMatchedDeviceFromDiscoveryEvent,
   getMatchedDevicesFromDiscoveryEvent,
   getSelectedMatchedDeviceFromDiscoveryEvent,
@@ -315,5 +320,36 @@ describe("Utils", () => {
         knownDevice: knownDeviceA,
       });
     });
+  });
+});
+
+describe("findReusableSession", () => {
+  const nanoX = { sessionId: "nano-x", modelId: DmkDeviceModelId.NANO_X } as ConnectedDevice;
+  const stax = { sessionId: "stax", modelId: DmkDeviceModelId.STAX } as ConnectedDevice;
+
+  it("reuses the only open session", () => {
+    expect(findReusableSession([nanoX])).toBe(nanoX);
+  });
+
+  it("reuses no session when several are open", () => {
+    expect(findReusableSession([nanoX, stax])).toBeNull();
+  });
+
+  it("reuses the only session the host accepts among several open sessions", () => {
+    expect(findReusableSession([nanoX, stax], [], ({ sessionId }) => sessionId === "nano-x")).toBe(
+      nanoX,
+    );
+  });
+
+  it("reuses no session when the host accepts none", () => {
+    expect(findReusableSession([nanoX], [], () => false)).toBeNull();
+  });
+
+  it("reuses no session when its model is not accepted", () => {
+    expect(findReusableSession([nanoX], [DeviceModelId.stax])).toBeNull();
+  });
+
+  it("reuses the only session of an accepted model", () => {
+    expect(findReusableSession([nanoX, stax], [DeviceModelId.stax])).toBe(stax);
   });
 });

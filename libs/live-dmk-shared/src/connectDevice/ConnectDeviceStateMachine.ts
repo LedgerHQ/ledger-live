@@ -58,10 +58,13 @@ const createConnectDeviceStateMachine = <
           input: {
             dmk: DeviceManagementKit;
             matchedDevice: MatchedDevice;
+            keepOtherSessions?: boolean;
           };
           signal: AbortSignal;
         }): Promise<string> => {
-          disconnectOtherSessions(input.dmk, input.matchedDevice.discoveredDevice);
+          if (!input.keepOtherSessions) {
+            disconnectOtherSessions(input.dmk, input.matchedDevice.discoveredDevice);
+          }
           const sessionId = await input.dmk.connect({
             device: input.matchedDevice.discoveredDevice,
             sessionRefresherOptions: { isRefresherDisabled: true },
@@ -398,6 +401,7 @@ const createConnectDeviceStateMachine = <
           input: ({ context }) => ({
             dmk: context.dmk,
             matchedDevice: context.selectedMatchedDevice!,
+            keepOtherSessions: context.keepOtherSessions,
           }),
           onDone: {
             target: "Connected",
