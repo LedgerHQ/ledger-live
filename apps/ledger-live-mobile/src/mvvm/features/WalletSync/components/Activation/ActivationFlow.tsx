@@ -22,7 +22,7 @@ import SyncError from "../../screens/Synchronize/SyncError";
 import ScannedInvalidQrCode from "../../screens/Synchronize/ScannedInvalidQrCode";
 import ScannedOldImportQrCode from "../../screens/Synchronize/ScannedOldImportQrCode";
 import { useInitMemberCredentials } from "../../hooks/useInitMemberCredentials";
-import { useSyncWithQrCode } from "../../hooks/useSyncWithQrCode";
+import type { useSyncWithQrCode } from "../../hooks/useSyncWithQrCode";
 import { SpecificError } from "../Error/SpecificError";
 import { ErrorReason } from "../../hooks/useSpecificError";
 import { useCurrentStep } from "../../hooks/useCurrentStep";
@@ -37,6 +37,7 @@ type Props = Readonly<{
     isLoading: boolean;
     pinCode: string | null;
   };
+  qrCandidate: ReturnType<typeof useSyncWithQrCode>;
   onQrCodeScanned: () => void;
   currentOption: Options;
   setOption: (option: Options) => void;
@@ -49,6 +50,7 @@ const ActivationFlow = ({
   navigateToQrCodeMethod,
   navigateToWalletSyncActivationProcess,
   qrProcess,
+  qrCandidate,
   currentOption,
   setOption,
   onQrCodeScanned,
@@ -59,7 +61,7 @@ const ActivationFlow = ({
   const { memberCredentials } = useInitMemberCredentials();
   const lwmLedgerSyncOptimisation = useFeature("lwmLedgerSyncOptimisation");
 
-  const { handleStart, handleSendDigits, nbDigits } = useSyncWithQrCode();
+  const { handleStart, handleSendDigits, nbDigits } = qrCandidate;
 
   const handleQrCodeScanned = (data: string) => {
     onQrCodeScanned();

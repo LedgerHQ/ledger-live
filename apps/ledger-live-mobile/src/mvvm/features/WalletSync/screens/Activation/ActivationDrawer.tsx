@@ -35,6 +35,7 @@ function View({
   handleClose,
   onCloseDrawer,
   qrProcess,
+  qrCandidate,
   currentOption,
   setCurrentOption,
   deviceIntentStepElement,
@@ -49,6 +50,7 @@ function View({
       navigateToQrCodeMethod={navigateToQrCodeMethod}
       navigateToWalletSyncActivationProcess={navigateToWalletSyncActivationProcess}
       qrProcess={qrProcess}
+      qrCandidate={qrCandidate}
       currentOption={currentOption}
       setOption={setCurrentOption}
       onQrCodeScanned={onQrCodeScanned}

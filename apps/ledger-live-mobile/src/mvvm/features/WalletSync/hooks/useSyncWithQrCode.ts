@@ -74,6 +74,8 @@ export const useSyncWithQrCode = () => {
 
   const handleStart = useCallback(
     async (url: string, memberCredentials: MemberCredentials) => {
+      setDigits(null);
+      inputCallbackRef.current = null;
       try {
         const newTrustchain = await createQRCodeCandidateInstance({
           memberCredentials,

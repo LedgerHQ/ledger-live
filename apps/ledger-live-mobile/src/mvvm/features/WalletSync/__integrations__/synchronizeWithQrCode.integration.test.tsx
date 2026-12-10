@@ -211,3 +211,50 @@ describe("Ledger Sync code step layout", () => {
     },
   );
 });
+
+type MockedSheetModal = typeof React.Component<{ enableContentPanningGesture?: boolean }>;
+const DraggableContent = ({ children }: Readonly<{ children: React.ReactNode }>) => <>{children}</>;
+const StaticContent = ({ children }: Readonly<{ children: React.ReactNode }>) => <>{children}</>;
+
+function remountSheetContentWhenItsPanToggles() {
+  const { BottomSheetModal } = jest.requireMock<{ BottomSheetModal: MockedSheetModal }>(
+    "@gorhom/bottom-sheet",
+  );
+  const renderContent = BottomSheetModal.prototype.render;
+  return jest.spyOn(BottomSheetModal.prototype, "render").mockImplementation(function (
+    this: InstanceType<MockedSheetModal>,
+  ) {
+    const Content =
+      this.props.enableContentPanningGesture === false ? StaticContent : DraggableContent;
+    return <Content>{renderContent.call(this)}</Content>;
+  });
+}
+
+describe("Ledger Sync code typed from the other app", () => {
+  let sheetRender: jest.SpyInstance | undefined;
+  afterEach(() => sheetRender?.mockRestore());
+
+  it("should send the code typed after the sheet remounted its content on the scan, when the flag is on", async () => {
+    sheetRender = remountSheetContentWhenItsPanToggles();
+    let requestCode: Parameters<typeof createQRCodeCandidateInstance>[0]["onRequestQRCodeInput"];
+    jest.mocked(createQRCodeCandidateInstance).mockImplementation(({ onRequestQRCodeInput }) => {
+      requestCode = onRequestQRCodeInput;
+      return new Promise<never>(() => {});
+    });
+    const sendCodeToOtherApp = jest.fn();
+    const user = await openActivationQrCodeStep(true);
+
+    await act(() => {
+      mockSimulateBarcodeScanned(MOCK_CODE);
+    });
+    await act(() => {
+      requestCode?.({ digits: 3, connected: false }, sendCodeToOtherApp);
+    });
+    const inputs = within(await screen.findByTestId(CODE_INPUT)).getAllByDisplayValue("");
+    await user.type(inputs[0], "1");
+    await user.type(inputs[1], "2");
+    await user.type(inputs[2], "3");
+
+    expect(sendCodeToOtherApp).toHaveBeenCalledWith("123");
+  });
+});

@@ -6,6 +6,7 @@ import {
   useLedgerSyncAnalytics,
 } from "../../hooks/useLedgerSyncAnalytics";
 import { useQRCodeHost } from "../../hooks/useQRCodeHost";
+import { useSyncWithQrCode } from "../../hooks/useSyncWithQrCode";
 import { Options } from "LLM/features/WalletSync/types/Activation";
 import { NavigatorName, ScreenName } from "~/const";
 import { useNavigation } from "@react-navigation/native";
@@ -44,6 +45,7 @@ const useActivationDrawerModel = ({
   const dispatch = useDispatch();
   const readOnlyModeEnabled = useSelector(readOnlyModeEnabledSelector);
   const deviceIntentStep = useActivationDeviceIntentStep();
+  const qrCandidate = useSyncWithQrCode();
 
   useEffect(() => {
     setCurrentStep(startingStep);
@@ -139,6 +141,7 @@ const useActivationDrawerModel = ({
     handleClose,
     goBackToPreviousStep,
     qrProcess: { url, error, isLoading, pinCode },
+    qrCandidate,
     currentOption,
     setCurrentOption,
     onCreateKey,
