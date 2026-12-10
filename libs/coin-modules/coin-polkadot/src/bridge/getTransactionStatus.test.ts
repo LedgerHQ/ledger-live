@@ -40,6 +40,7 @@ const apiStubs = [
 ];
 
 const HOLDER_ADDRESS = "12YA86tRQhHgwU3SSj56aesUKB7GKvdnZTTTXRop4vd3YgDV";
+const HOLDER_ADDRESS_PREFIX_42 = "5DbrymdMYv2DVw2vV626SW3KTZ7cdd5eUxiyN8pTWqbXNN4o";
 const OTHER_ADDRESS = "15oodc5d8DWJodZhTD6qsxxSQRYWhdkWCrwqNHajDirXRrAD";
 const VALIDATOR_ADDRESS = "13jAJfhpFkRZj1TSSdFopaiFeKnof2q7g4GNdcxcg8Lvx6QN";
 const WESTEND_ADDRESS = "5CWxM4P2jSh17EBBscV9XNmxynnEsAP4B5qSYTBNiU8XD7XZ";
@@ -202,6 +203,26 @@ describe("getTransactionStatus", () => {
         const status = await statusOf(account, buildTransaction({ recipient: WESTEND_ADDRESS }));
 
         expect(status.errors).toEqual({});
+      },
+    );
+
+    it.each(["westend", "assethub_westend"])(
+      "rejects the account itself encoded with prefix 42 as recipient on %s",
+      async currencyId => {
+        const account = {
+          ...buildAccount(),
+          freshAddress: HOLDER_ADDRESS,
+          currency: getCryptoCurrencyById(currencyId),
+        };
+
+        const status = await statusOf(
+          account,
+          buildTransaction({ recipient: HOLDER_ADDRESS_PREFIX_42 }),
+        );
+
+        expect(status.errors).toEqual({
+          recipient: "InvalidAddressBecauseDestinationIsAlsoSource",
+        });
       },
     );
 
