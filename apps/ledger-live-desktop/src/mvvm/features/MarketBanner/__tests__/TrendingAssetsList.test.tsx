@@ -4,7 +4,7 @@ import { TrendingAssetsList } from "../components/TrendingAssetsList";
 import { useNavigate } from "react-router";
 import { MOCK_MARKET_PERFORMERS } from "@ledgerhq/live-common/market/utils/fixtures";
 import { useHorizontalScroll } from "LLD/components/HorizontalScroll/hooks/useHorizontalScroll";
-import { setTrackingSource } from "@shared/analytics";
+import { setTrackingSource, track } from "@shared/analytics";
 import { MARKET_BANNER_TRACKING_SOURCE } from "../utils/constants";
 
 jest.mock("react-router", () => ({
@@ -69,6 +69,24 @@ describe("TrendingAssetsList", () => {
     expect(mockNavigate).toHaveBeenCalledWith("/asset/bitcoin", {
       state: { id: "bitcoin", ledgerIds: ["bitcoin"] },
     });
+  });
+
+  it("should track asset_clicked with the portfolio flow when asset is clicked", async () => {
+    const { user } = render(
+      <TrendingAssetsList items={MOCK_MARKET_PERFORMERS} isLoading={false} isError={false} />,
+    );
+
+    await user.click(screen.getByTestId("market-banner-asset-bitcoin"));
+
+    expect(track).toHaveBeenCalledWith("asset_clicked", {
+      asset: "Bitcoin",
+      page: "Portfolio",
+      flow: "portfolio",
+    });
+    expect(track).not.toHaveBeenCalledWith(
+      "button_clicked",
+      expect.objectContaining({ button: "Market Tile" }),
+    );
   });
 
   it("should show left arrow and handle scroll left when not at start", async () => {
