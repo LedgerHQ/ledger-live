@@ -2,20 +2,19 @@ import React from "react";
 import { dmkToLedgerDeviceIdMap } from "@ledgerhq/live-dmk-shared";
 import { Box, Spinner, Text } from "@ledgerhq/lumen-ui-rnative";
 import { ExternalLink } from "@ledgerhq/lumen-ui-rnative/symbols";
-import type {
-  AgentIntentBroadcastOutcome,
-  AgentIntentSignIntentJobState,
-} from "@features/platform-intent-agent-intent-sign";
+import type { AgentIntentId } from "@domain/entity-agent-intent";
+import type { AgentIntentSignIntentJobState } from "@features/platform-intent-agent-intent-sign";
 import { InfoState } from "@shared/ui-info-state";
 import { ContinueOnDevice } from "LLM/components/DeviceIntentExecutor";
 import { Trans } from "~/context/Locale";
 import ModalLock from "~/components/ModalLock";
 import PreventNativeBack from "~/components/PreventNativeBack";
 import TranslatedError from "~/components/TranslatedError";
+import { useTransactionExplorer } from "./useTransactionExplorer";
 
-export type AgentIntentSignExtraProps = Readonly<{
-  onOpenExplorer: (() => void) | undefined;
-}>;
+export type AgentIntentSignExtraProps = Readonly<{ intentId: AgentIntentId }>;
+
+type SubmittedJobState = Extract<AgentIntentSignIntentJobState, { type: "submitted" }>;
 
 type Props = Readonly<{
   jobState: AgentIntentSignIntentJobState | undefined;
@@ -69,13 +68,7 @@ export function AgentIntentSignIntentComponentLWM({ jobState, extraProps, onClos
     case "broadcasting":
       return <Progress i18nKey="agentIntent.sign.sending" testID="agent-intent-sign-sending" />;
     case "submitted":
-      return (
-        <Submitted
-          outcome={jobState.outcome}
-          onOpenExplorer={extraProps.onOpenExplorer}
-          onClose={onClose}
-        />
-      );
+      return <Submitted jobState={jobState} intentId={extraProps.intentId} onClose={onClose} />;
     case "refused":
       return (
         <InfoState
@@ -102,37 +95,42 @@ export function AgentIntentSignIntentComponentLWM({ jobState, extraProps, onClos
   }
 }
 
-function Submitted({
-  outcome,
-  onOpenExplorer,
-  onClose,
-}: Readonly<{
-  outcome: AgentIntentBroadcastOutcome;
-  onOpenExplorer: (() => void) | undefined;
+type SubmittedProps = Readonly<{
+  jobState: SubmittedJobState;
+  intentId: AgentIntentId;
   onClose: () => void;
-}>) {
+}>;
+
+function Sent({ jobState, intentId, onClose }: SubmittedProps) {
+  const onOpenExplorer = useTransactionExplorer(intentId, jobState.transactionId);
   const closeCta = { label: <Trans i18nKey="common.close" />, onPress: onClose };
-  switch (outcome) {
+  return (
+    <InfoState
+      preset="success"
+      size="hug"
+      title={<Trans i18nKey="send.validation.sent" />}
+      description={<Trans i18nKey="send.validation.confirm" />}
+      primaryCta={
+        onOpenExplorer
+          ? {
+              label: <Trans i18nKey="agentIntent.request.viewInExplorer" />,
+              onPress: onOpenExplorer,
+              icon: ExternalLink,
+            }
+          : closeCta
+      }
+      secondaryCta={onOpenExplorer ? closeCta : undefined}
+      testID="agent-intent-sign-sent"
+    />
+  );
+}
+
+function Submitted(props: SubmittedProps) {
+  const { jobState, onClose } = props;
+  const closeCta = { label: <Trans i18nKey="common.close" />, onPress: onClose };
+  switch (jobState.outcome) {
     case "success":
-      return (
-        <InfoState
-          preset="success"
-          size="hug"
-          title={<Trans i18nKey="send.validation.sent" />}
-          description={<Trans i18nKey="send.validation.confirm" />}
-          primaryCta={
-            onOpenExplorer
-              ? {
-                  label: <Trans i18nKey="agentIntent.request.viewInExplorer" />,
-                  onPress: onOpenExplorer,
-                  icon: ExternalLink,
-                }
-              : closeCta
-          }
-          secondaryCta={onOpenExplorer ? closeCta : undefined}
-          testID="agent-intent-sign-sent"
-        />
-      );
+      return <Sent {...props} />;
     case "pending":
       return (
         <InfoState
@@ -155,7 +153,7 @@ function Submitted({
         />
       );
     default:
-      return assertNever(outcome);
+      return assertNever(jobState.outcome);
   }
 }
 

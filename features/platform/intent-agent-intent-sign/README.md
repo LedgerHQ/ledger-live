@@ -13,7 +13,7 @@
 | `signing`    | —                                        | The crafted bytes are on the device.                       |
 | `submitting`   | —                                        | The signature is sent to the BFF.                          |
 | `broadcasting` | —                                        | Accepted; the intent status is read until it settles.      |
-| `submitted`    | `submitted { transactionId?, outcome }`  | Final; `outcome` is `success`, `failed` or `pending`.      |
+| `submitted`    | `submitted { transactionId?, outcome }`  | Final, with `transactionId?`; `outcome` is `success`, `failed` or `pending`. |
 | `refused`    | `refused { error }`                      | Refused on the device; the intent stays pending.           |
 | `error`      | `failed { error, stage }`                | Any other failure; `stage` is `craft`, `sign` or `submit`. |
 
