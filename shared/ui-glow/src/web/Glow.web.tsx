@@ -15,6 +15,11 @@ const FILL_PARENT_WITHOUT_BLOCKING_CLICKS: CSSProperties = {
   pointerEvents: "none",
 };
 
+const HIDDEN_BEHIND_FALLBACK: CSSProperties = {
+  ...FILL_PARENT_WITHOUT_BLOCKING_CLICKS,
+  visibility: "hidden",
+};
+
 const colorScopeOf = (canvas: HTMLCanvasElement | null): Element =>
   canvas?.parentElement ?? document.body;
 
@@ -61,6 +66,7 @@ export function Glow({
           console.warn(`[Glow] ${message}`);
           setHasFailed(true);
         },
+        onRecover: () => setHasFailed(false),
       });
       return () => {
         canvasRef.current = null;
@@ -70,19 +76,18 @@ export function Glow({
     [state],
   );
 
-  if (hasFailed) {
-    return (
-      <div style={FILL_PARENT_WITHOUT_BLOCKING_CLICKS} data-testid={testID} aria-hidden="true">
-        {fallback}
-      </div>
-    );
-  }
-
   return (
-    <canvas
-      ref={startGlowOnCanvas}
-      style={FILL_PARENT_WITHOUT_BLOCKING_CLICKS}
-      data-testid={testID}
-    />
+    <>
+      <canvas
+        ref={startGlowOnCanvas}
+        style={hasFailed ? HIDDEN_BEHIND_FALLBACK : FILL_PARENT_WITHOUT_BLOCKING_CLICKS}
+        data-testid={hasFailed ? undefined : testID}
+      />
+      {hasFailed && (
+        <div style={FILL_PARENT_WITHOUT_BLOCKING_CLICKS} data-testid={testID} aria-hidden="true">
+          {fallback}
+        </div>
+      )}
+    </>
   );
 }

@@ -9,6 +9,7 @@ type Phase =
   | { name: "idle"; renderer: GlowRenderer }
   | { name: "frameRequested"; renderer: GlowRenderer; animationFrameId: number }
   | { name: "waitingForContextRestore"; timeoutId: ReturnType<typeof setTimeout> }
+  | { name: "showingFallbackUntilRestore" }
   | { name: "releasedWhileHidden" }
   | { name: "stopped" };
 
@@ -28,10 +29,12 @@ export function startGlowEngine({
   canvas,
   state,
   onFail,
+  onRecover,
 }: {
   canvas: HTMLCanvasElement;
   state: GlowState;
   onFail: (message: string) => void;
+  onRecover: () => void;
 }): () => void {
   const reduceMotionQuery = getReduceMotionQuery();
   let phase: Phase = { name: "starting" };
@@ -150,11 +153,14 @@ export function startGlowEngine({
   function waitForContextRestore() {
     enterPhase({
       name: "waitingForContextRestore",
-      timeoutId: setTimeout(
-        () => stopAndReportFailure(new Error("WebGL context lost")),
-        CONTEXT_RESTORE_TIMEOUT_MS,
-      ),
+      timeoutId: setTimeout(showFallbackUntilRestore, CONTEXT_RESTORE_TIMEOUT_MS),
     });
+  }
+
+  function showFallbackUntilRestore() {
+    enterPhase({ name: "showingFallbackUntilRestore" });
+    state.forgetLastFrame();
+    onFail("WebGL context lost");
   }
 
   function handleContextLost(event: Event) {
@@ -172,18 +178,22 @@ export function startGlowEngine({
   }
 
   function handleContextRestored() {
-    if (phase.name !== "waitingForContextRestore") return;
-    startDrawingWithNewRenderer();
+    if (phase.name === "waitingForContextRestore") {
+      startDrawingWithNewRenderer();
+    } else if (phase.name === "showingFallbackUntilRestore" && startDrawingWithNewRenderer()) {
+      onRecover();
+    }
   }
 
-  function startDrawingWithNewRenderer() {
+  function startDrawingWithNewRenderer(): boolean {
     try {
       enterPhase({ name: "idle", renderer: createRendererOnCanvas() });
     } catch (error) {
       stopAndReportFailure(error);
-      return;
+      return false;
     }
     requestFrameIfIdle();
+    return true;
   }
 
   function handleVisibilityChange() {
@@ -192,7 +202,13 @@ export function startGlowEngine({
   }
 
   function releaseGpuWhileHidden() {
-    if (phase.name === "stopped" || phase.name === "releasedWhileHidden") return;
+    if (
+      phase.name === "stopped" ||
+      phase.name === "releasedWhileHidden" ||
+      phase.name === "showingFallbackUntilRestore"
+    ) {
+      return;
+    }
     enterPhase({ name: "releasedWhileHidden" });
     state.forgetLastFrame();
     if (webGlContext && !webGlContext.isContextLost()) loseContextExtension?.loseContext();

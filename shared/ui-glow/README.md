@@ -25,7 +25,7 @@ On web, `Glow` fills its parent: the parent must be positioned (`position: relat
 - `showTop` / `showBottom`: the glow at each edge (default: top only). The first value shows at once, with no fade. A later change waits `delayMs`, then takes 1 s. Both glows fade (ease in and out) at the same time, so a swap is a crossfade.
 - `canvasColor`: the screen color behind the glow (default black). Pass the theme canvas (Lumen `bg.canvas`). On a dark canvas the glow is added as light. On a light canvas it tints the canvas with lavender (`#D4A0FF`, at most 25%, so it stays light), as in the light mode design. On web any CSS color works, `var(--…)` included: it is read when the props change.
 - `params`: overrides of `GLOW_DEFAULTS`, the knobs from the designer's playground (`GlowParams`).
-- `fallback`: a static glow, shown only if the shader cannot run. On web that means no WebGL context, a shader compile error, or a lost context that does not come back within 2 s.
+- `fallback`: a static glow, shown only if the shader cannot run. On web that means no WebGL context, a shader compile error, or a lost context that does not come back within 2 s. If that context comes back later, the glow shows again.
 - `testID`: the native `testID`, or `data-testid` on web.
 
 Each glow keeps its height and only drifts side to side. Reduce motion (the OS setting, `prefers-reduced-motion` on web) stops the clock and makes fades instant.

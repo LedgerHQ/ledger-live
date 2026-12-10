@@ -393,6 +393,52 @@ describe("Glow on web", () => {
       expect(mocks.createProgram).toHaveBeenCalledTimes(2);
       expect(countDraws()).toBeGreaterThan(drawsBefore);
     });
+
+    it("should go away and draw again when a lost context comes back after the wait", () => {
+      render(<Glow fallback={fallback} testID="glow" />);
+      advanceTime(ONE_FRAME_MS);
+      const canvas = screen.getByTestId("glow");
+      act(() => void canvas.dispatchEvent(new Event("webglcontextlost")));
+      advanceTime(CONTEXT_RESTORE_TIMEOUT_MS);
+      expect(screen.getByText("Static glow")).toBeInTheDocument();
+
+      act(() => void canvas.dispatchEvent(new Event("webglcontextrestored")));
+      advanceTime(ONE_FRAME_MS);
+
+      expect(screen.queryByText("Static glow")).toBeNull();
+      expect(screen.getByTestId("glow")).toBe(canvas);
+      expect(browser.contexts[0].mocks.createProgram).toHaveBeenCalledTimes(2);
+    });
+
+    it("should keep waiting for the late restore while the tab is hidden", () => {
+      render(<Glow fallback={fallback} testID="glow" />);
+      advanceTime(ONE_FRAME_MS);
+      const canvas = screen.getByTestId("glow");
+      act(() => void canvas.dispatchEvent(new Event("webglcontextlost")));
+      advanceTime(CONTEXT_RESTORE_TIMEOUT_MS);
+
+      act(() => browser.setTabHidden(true));
+      act(() => browser.setTabHidden(false));
+      act(() => void canvas.dispatchEvent(new Event("webglcontextrestored")));
+      advanceTime(ONE_FRAME_MS);
+
+      expect(browser.contexts[0].loseContext.loseContext).not.toHaveBeenCalled();
+      expect(screen.queryByText("Static glow")).toBeNull();
+    });
+
+    it("should stay when a shader error comes after a late restore", () => {
+      render(<Glow fallback={fallback} testID="glow" />);
+      advanceTime(ONE_FRAME_MS);
+      const canvas = screen.getByTestId("glow");
+      act(() => void canvas.dispatchEvent(new Event("webglcontextlost")));
+      advanceTime(CONTEXT_RESTORE_TIMEOUT_MS);
+      browser.contexts[0].mocks.getShaderParameter.mockReturnValue(false);
+
+      act(() => void canvas.dispatchEvent(new Event("webglcontextrestored")));
+      advanceTime(ONE_FRAME_MS);
+
+      expect(screen.getByText("Static glow")).toBeInTheDocument();
+    });
   });
 
   describe("hidden tab", () => {
