@@ -1,22 +1,16 @@
-import { SkipReason } from "@ledgerhq/live-common/apps/types";
-import { toAppRestoreProgress } from "./toAppRestoreProgress";
+import { toAppRestoreProgress } from "./appRestoreProgress";
 
 describe("toAppRestoreProgress", () => {
-  it("should map the skip reasons of the action to the shared reasons", () => {
+  it("should map the action state to the restore progress and keep the skipped reasons shown", () => {
     const progress = toAppRestoreProgress({
       opened: false,
       listedApps: true,
-      currentAppOp: { type: "install", name: "Ethereum" },
+      currentAppOp: { name: "Ethereum" },
       installQueue: ["Ethereum"],
       skippedAppOps: [
-        {
-          appOp: { type: "install", name: "Bitcoin" },
-          reason: SkipReason.NoSuchAppOnProvider,
-        },
-        {
-          appOp: { type: "install", name: "Solana" },
-          reason: SkipReason.AppAlreadyInstalled,
-        },
+        { appOp: { name: "Bitcoin" }, reason: "noSuchAppOnProvider" },
+        { appOp: { name: "Solana" }, reason: "alreadyInstalled" },
+        { appOp: { name: "Tezos" }, reason: null },
       ],
     });
 

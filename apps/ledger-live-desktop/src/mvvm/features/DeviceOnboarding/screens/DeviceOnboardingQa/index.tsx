@@ -2,7 +2,7 @@ import React, { useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { useFeature } from "@features/platform-feature-flags";
 import { DebugToolPage, DeviceOnboardingQaTool } from "@features/flow-settings-debug/web";
-import { DeviceOnboardingFunnelPlaceholder } from "./DeviceOnboardingFunnelPlaceholder";
+import { DeviceOnboardingFunnel } from "./DeviceOnboardingFunnel";
 import { SetupPreview } from "./SetupPreview/SetupPreview";
 import { useDeviceOnboardingQaToolAdapter } from "./useDeviceOnboardingQaToolAdapter";
 
@@ -21,7 +21,7 @@ export default function DeviceOnboardingQa() {
     <>
       <DeviceOnboardingQaTool
         port={port}
-        renderFunnel={funnel => <DeviceOnboardingFunnelPlaceholder {...funnel} />}
+        renderFunnel={(funnel, host) => <DeviceOnboardingFunnel funnel={funnel} host={host} />}
         onOpenPreview={openPreview}
       />
       {isPreviewOpen ? (

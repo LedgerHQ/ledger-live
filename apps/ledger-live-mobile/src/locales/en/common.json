@@ -2838,6 +2838,27 @@
       "skipped": "Not yet available for {{ productName }}"
     }
   },
+  "onboardingAppInstall": {
+    "default": {
+      "title": "{{ productName }} has its own apps. You need them to transact."
+    },
+    "progress": {
+      "progress": "Stay in Ledger Wallet while apps are installing.",
+      "app": "{{appName}} app",
+      "skipped": "Not yet available for {{ productName }}"
+    },
+    "cancelled": {
+      "title": "App installation was cancelled on {{productName}}",
+      "subtitle": "{{productName}} needs blockchain apps to approve your crypto and NFT transactions.",
+      "installCTA": "Install now",
+      "skipCTA": "I'll do this later"
+    },
+    "locked": {
+      "title": "Your {{productName}} is locked",
+      "subtitle": "Unlock your {{productName}} and restart the installation.",
+      "installCTA": "Restart installation"
+    }
+  },
   "deviceOnboarding": {
     "continueOnDevice": {
       "title": "Continue on your {{productName}}",

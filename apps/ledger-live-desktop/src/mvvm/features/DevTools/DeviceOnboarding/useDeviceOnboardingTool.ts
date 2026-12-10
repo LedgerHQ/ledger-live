@@ -40,7 +40,7 @@ export function useDeviceOnboardingToolSession() {
     flags,
     inspect,
   });
-  useDeviceOnboardingRunHost(session);
+  useDeviceOnboardingRunHost(session, connector);
   const toolState = useDeviceOnboardingToolState({
     snapshot: session.snapshot,
     portsRef: session.portsRef,

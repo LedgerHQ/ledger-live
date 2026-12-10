@@ -1,21 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import manager from "@ledgerhq/live-common/manager/index";
+import type { Subscription } from "rxjs";
 import { useGetLatestAvailableFirmware } from "@ledgerhq/live-common/deviceSDK/hooks/useGetLatestAvailableFirmware";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import {
   isFirmwareUpdateDelegated,
   useFirmwareUpdateHandover,
+  type DeviceOnboardingConnector,
   type FirmwareUpdateFlowHandlers,
   type HostOnboardingEvent,
   type LatestFirmware,
 } from "@features/platform-device-onboarding";
-import { setDrawer } from "~/renderer/drawers/Provider";
-import { useKeepScreenAwake } from "~/renderer/hooks/useKeepScreenAwake";
-import UpdateFirmwareModal from "~/renderer/modals/UpdateFirmwareModal";
-import { initialStepId } from "~/renderer/screens/manager/FirmwareUpdate";
+import {
+  useFirmwareUpdateWithAppsRestore,
+  type FirmwareUpdateWithAppsRestore,
+} from "./useFirmwareUpdateWithAppsRestore";
 
 type UseFirmwareUpdateHandoverInput = {
   device: Device | null;
+  /** Opens the reconnections of the apps restore, which the run does not own. */
+  connector: DeviceOnboardingConnector<Device>;
   machineState: string | null;
   currentSessionId: string | null;
   send: (event: HostOnboardingEvent) => void;
@@ -29,6 +32,11 @@ type DesktopFirmwareUpdate = {
   firmwareUpdateContext: NonNullable<FirmwareAvailable["firmwareUpdateContext"]>;
 };
 
+export type FirmwareUpdateHandoverAdapter = Readonly<{
+  close: () => void;
+  updateFlow: FirmwareUpdateWithAppsRestore;
+}>;
+
 function toLatestFirmware(
   status: FirmwareAvailable["status"],
   deviceInfo: FirmwareAvailable["deviceInfo"],
@@ -41,25 +49,30 @@ function toLatestFirmware(
   return { status: "pending" };
 }
 
+/**
+ * Hands the OS update to the apps restore flow, which lists the apps, runs the update, and restores
+ * the apps. The run is told when it is done, and a replacement session resumes the run.
+ */
 export function useFirmwareUpdateHandoverAdapter({
   device,
+  connector,
   machineState,
   currentSessionId,
   send,
   onReconnectRequired,
-}: UseFirmwareUpdateHandoverInput) {
+}: UseFirmwareUpdateHandoverInput): FirmwareUpdateHandoverAdapter {
   const delegated = isFirmwareUpdateDelegated(machineState);
-  const ownsDrawerRef = useRef(false);
-  const generationRef = useRef(0);
   const [drawerOpened, setDrawerOpened] = useState(false);
   const [trackedDelegated, setTrackedDelegated] = useState(delegated);
-  const [holdingDrawer, setHoldingDrawer] = useState(false);
-  useKeepScreenAwake(holdingDrawer);
+  const [restoredDevice, setRestoredDevice] = useState<Device | null>(null);
+  // Reconnections of the apps restore. Each is kept until the flow is reset: one may be connected.
+  const reconnectSubsRef = useRef(new Set<Subscription>());
+  const attemptPendingRef = useRef(false);
 
   if (delegated !== trackedDelegated) {
     setTrackedDelegated(delegated);
     setDrawerOpened(false);
-    if (!delegated) setHoldingDrawer(false);
+    if (!delegated) setRestoredDevice(null);
   }
 
   const {
@@ -74,68 +87,59 @@ export function useFirmwareUpdateHandoverAdapter({
     [deviceInfo, firmwareUpdateContext, status],
   );
 
-  const dismissDrawer = useCallback(() => {
-    if (!ownsDrawerRef.current) return;
-    ownsDrawerRef.current = false;
-    setHoldingDrawer(false);
-    setDrawer();
-  }, []);
+  const reconnect = useCallback(
+    (expectedDevice: Device) => {
+      if (attemptPendingRef.current) return;
+      attemptPendingRef.current = true;
+      const subscription = connector.connect({ expectedDevice }).subscribe({
+        next: event => {
+          attemptPendingRef.current = false;
+          if (event.type === "connected") setRestoredDevice(event.connection.device);
+        },
+        error: () => {
+          attemptPendingRef.current = false;
+        },
+        complete: () => {
+          attemptPendingRef.current = false;
+        },
+      });
+      reconnectSubsRef.current.add(subscription);
+    },
+    [connector],
+  );
 
-  const releaseDrawer = useCallback(() => {
-    generationRef.current += 1;
-    dismissDrawer();
-  }, [dismissDrawer]);
+  const updateFlow = useFirmwareUpdateWithAppsRestore({
+    device: restoredDevice ?? device,
+    connect: reconnect,
+  });
+  const { reset: resetUpdateFlow, openFirmwareUpdate: openUpdate } = updateFlow;
+
+  const stopReconnects = useCallback(() => {
+    reconnectSubsRef.current.forEach(subscription => subscription.unsubscribe());
+    reconnectSubsRef.current.clear();
+    attemptPendingRef.current = false;
+  }, []);
 
   const openFirmwareUpdate = useCallback(
     (update: DesktopFirmwareUpdate, handlers: FirmwareUpdateFlowHandlers) => {
-      if (!device) return;
-      const generation = generationRef.current;
-      let completed = false;
-      const leaveUpdateFlow = () => {
-        if (generation !== generationRef.current) return;
-        handlers.onLeaveUpdateFlow({ updated: completed }, dismissDrawer);
-      };
-      ownsDrawerRef.current = true;
       setDrawerOpened(true);
-      setHoldingDrawer(true);
-      setDrawer(
-        UpdateFirmwareModal,
-        {
-          withAppsToReinstall: false,
-          withResetStep: manager.firmwareUpdateNeedsLegacyBlueResetInstructions(
-            update.deviceInfo,
-            device.modelId,
-          ),
-          onDrawerClose: leaveUpdateFlow,
-          onRequestClose: leaveUpdateFlow,
-          firmware: update.firmwareUpdateContext,
-          stepId: initialStepId({ deviceInfo: update.deviceInfo, device }),
-          deviceModelId: device.modelId,
-          deviceInfo: update.deviceInfo,
-          device,
-          installed: [],
-          setFirmwareUpdateCompleted: (isCompleted: boolean) => {
-            completed = isCompleted;
-          },
-        },
-        {
-          preventBackdropClick: true,
-          forceDisableFocusTrap: true,
-          withPaddingTop: false,
-          onRequestClose: undefined,
-        },
+      openUpdate(
+        { deviceInfo: update.deviceInfo, firmwareUpdateContext: update.firmwareUpdateContext },
+        ({ updated }) => handlers.onLeaveUpdateFlow({ updated }),
       );
     },
-    [device, dismissDrawer],
+    [openUpdate],
   );
 
   useEffect(() => {
-    if (!delegated) releaseDrawer();
-  }, [delegated, releaseDrawer]);
+    if (delegated) return;
+    resetUpdateFlow();
+    stopReconnects();
+  }, [delegated, resetUpdateFlow, stopReconnects]);
 
-  useEffect(() => releaseDrawer, [releaseDrawer]);
+  useEffect(() => stopReconnects, [stopReconnects]);
 
-  return useFirmwareUpdateHandover({
+  const handover = useFirmwareUpdateHandover({
     machineState,
     currentSessionId,
     hasDevice: device !== null,
@@ -144,4 +148,6 @@ export function useFirmwareUpdateHandoverAdapter({
     send,
     onReconnectRequired,
   });
+
+  return { close: handover.close, updateFlow };
 }

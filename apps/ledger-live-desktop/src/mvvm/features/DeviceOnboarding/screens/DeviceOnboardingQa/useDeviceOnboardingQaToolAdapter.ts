@@ -10,7 +10,10 @@ import { flagRegistry } from "@shared/feature-flags";
 import { useSelector } from "LLD/hooks/redux";
 import { isMockServerTransportEnabled } from "~/renderer/mockServerTransport";
 import { hasOnboardedDeviceSelector } from "~/renderer/reducers/settings";
-import { useDeviceOnboardingRunHost } from "LLD/hooks/useDeviceOnboardingRunHost";
+import {
+  useDeviceOnboardingRunHost,
+  type DeviceOnboardingRunHost,
+} from "LLD/hooks/useDeviceOnboardingRunHost";
 import { createDeviceOnboardingConnector } from "../../utils/deviceConnector";
 import { createDeviceOnboardingPorts } from "../../utils/ports";
 
@@ -30,7 +33,10 @@ function toMachineInputs(params: DeviceOnboardingParams | undefined): MachineInp
   };
 }
 
-export function useDeviceOnboardingQaToolAdapter(): DeviceOnboardingQaToolPort<Device> {
+export function useDeviceOnboardingQaToolAdapter(): DeviceOnboardingQaToolPort<
+  Device,
+  DeviceOnboardingRunHost
+> {
   const isReadOnly = useSelector(state => !hasOnboardedDeviceSelector(state));
   const isMockServerEnabled = isMockServerTransportEnabled();
   const feature = useFeature("deviceOnboarding");

@@ -65,7 +65,7 @@ describe("useDeviceOnboardingToolSession", () => {
   it("runs the desktop wiring around the session through the run host", () => {
     renderHook(() => useDeviceOnboardingToolSession());
 
-    expect(useDeviceOnboardingRunHost).toHaveBeenCalledWith(session);
+    expect(useDeviceOnboardingRunHost).toHaveBeenCalledWith(session, expect.anything());
   });
 
   it("lets the tool watch every machine update from the actor's creation", () => {

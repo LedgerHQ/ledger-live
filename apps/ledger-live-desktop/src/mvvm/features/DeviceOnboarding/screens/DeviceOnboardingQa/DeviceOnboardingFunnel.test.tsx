@@ -1,0 +1,107 @@
+import React from "react";
+import { fireEvent, render, screen, within } from "tests/testSetup";
+import type { DeviceOnboardingQaFunnelProps } from "@features/flow-settings-debug/web";
+import type { DeviceOnboardingRunHost } from "LLD/hooks/useDeviceOnboardingRunHost";
+import type { FirmwareUpdateWithAppsRestore } from "LLD/features/DeviceOnboarding/hooks/useFirmwareUpdateWithAppsRestore";
+import { DeviceOnboardingFunnel } from "./DeviceOnboardingFunnel";
+
+function updateFlow(
+  overrides: Partial<FirmwareUpdateWithAppsRestore> = {},
+): FirmwareUpdateWithAppsRestore {
+  return {
+    phase: "idle",
+    isAllowManagerOpen: false,
+    isLocked: false,
+    retry: jest.fn(),
+    cancel: jest.fn(),
+    apps: [],
+    listingError: null,
+    restoreError: null,
+    openFirmwareUpdate: jest.fn(),
+    reset: jest.fn(),
+    ...overrides,
+  };
+}
+
+function renderFunnel(flow: FirmwareUpdateWithAppsRestore) {
+  const host: DeviceOnboardingRunHost = {
+    machineState: null,
+    context: null,
+    sessionDevice: null,
+    send: jest.fn(() => true),
+    updateFlow: flow,
+  };
+  const funnel: DeviceOnboardingQaFunnelProps = {
+    wasReadOnlyAtEntry: false,
+    applyExits: false,
+    status: "connecting",
+    error: null,
+    canContinue: false,
+    onContinue: jest.fn(),
+    onRetry: jest.fn(),
+    onClose: jest.fn(),
+  };
+  render(<DeviceOnboardingFunnel funnel={funnel} host={host} />);
+}
+
+describe("DeviceOnboardingFunnel", () => {
+  it("shows neither the allow manager nor the apps restore while the OS update is not running", () => {
+    renderFunnel(updateFlow());
+
+    expect(screen.queryByTestId("allow-manager-dialog")).toBeNull();
+    expect(screen.queryByTestId("apps-restore-dialog")).toBeNull();
+  });
+
+  it("asks the user to allow the manager while the apps are listed", () => {
+    renderFunnel(updateFlow({ phase: "listing", isAllowManagerOpen: true }));
+
+    expect(screen.getByTestId("allow-manager-dialog")).toBeVisible();
+    expect(screen.queryByTestId("apps-restore-dialog")).toBeNull();
+  });
+
+  it("lists the apps as the update reinstalls them, with the skipped ones noted", () => {
+    renderFunnel(
+      updateFlow({
+        phase: "restoring",
+        apps: [
+          { name: "Bitcoin", state: "installing" },
+          { name: "Dogecoin", state: "skipped" },
+        ],
+      }),
+    );
+
+    const list = within(screen.getByTestId("apps-restore-list"));
+    expect(list.getAllByRole("listitem").map(item => item.getAttribute("data-state"))).toEqual([
+      "installing",
+      "skipped",
+    ]);
+    expect(list.getByText("Bitcoin app")).toBeVisible();
+  });
+
+  it("hides the apps restore while the allow manager asks for the device during a reconnect", () => {
+    renderFunnel(updateFlow({ phase: "reconnecting", isAllowManagerOpen: true }));
+
+    expect(screen.getByTestId("allow-manager-dialog")).toBeVisible();
+    expect(screen.queryByTestId("apps-restore-dialog")).toBeNull();
+  });
+
+  it("asks the user to unlock the device while it is locked, and restarts the install from there", () => {
+    const flow = updateFlow({ phase: "listing", isLocked: true });
+    renderFunnel(flow);
+
+    fireEvent.click(screen.getByRole("button", { name: "Restart installation" }));
+
+    expect(screen.getByTestId("apps-restore-dialog")).toBeVisible();
+    expect(flow.retry).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers to retry a failed listing, and to leave it without reinstalling the apps", () => {
+    const flow = updateFlow({ phase: "listing", listingError: new Error("listing failed") });
+    renderFunnel(flow);
+
+    fireEvent.click(screen.getByRole("button", { name: "I'll do this later" }));
+
+    expect(flow.cancel).toHaveBeenCalledTimes(1);
+    expect(flow.retry).not.toHaveBeenCalled();
+  });
+});

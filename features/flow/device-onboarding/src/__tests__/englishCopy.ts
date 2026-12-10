@@ -254,6 +254,13 @@ export const englishCopy = {
     },
   },
   earlySecurityCheck: {
+    firmwareUpdateAvailableDrawer: {
+      description:
+        "Update your {{productName}} to benefit from the latest security and functionality.",
+      descriptionVersion: "Version {{firmwareVersion}}",
+      title: "{{productName}} OS update available",
+      updateCta: "Update now",
+    },
     genuineCheckErrorDrawer: {
       cancelCta: "Cancel set up",
       description: "An error occurred while running the Ledger Genuine Check on {{productName}}.",
@@ -270,6 +277,28 @@ export const englishCopy = {
       description: "This {{productName}} is not safe to use. Please contact Ledger Support.",
       supportCta: "Contact Ledger Support",
       title: "This {{ productName }} failed the Ledger Genuine Check",
+    },
+  },
+  onboardingAppInstall: {
+    cancelled: {
+      installCTA: "Install now",
+      skipCTA: "I'll do this later",
+      subtitle:
+        "{{productName}} needs blockchain apps to approve your crypto and NFT transactions.",
+      title: "App installation was cancelled on {{productName}}",
+    },
+    default: {
+      title: "{{ productName }} has its own apps. You need them to transact.",
+    },
+    locked: {
+      installCTA: "Restart installation",
+      subtitle: "Unlock your {{productName}} and restart the installation.",
+      title: "Your {{productName}} is locked",
+    },
+    progress: {
+      app: "{{appName}} app",
+      progress: "Stay in Ledger Wallet while apps are installing.",
+      skipped: "Not yet available for {{ productName }}",
     },
   },
 } as const;

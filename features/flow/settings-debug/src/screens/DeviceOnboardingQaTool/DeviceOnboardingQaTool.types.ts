@@ -31,23 +31,36 @@ export type DeviceOnboardingQaFunnelProps = Readonly<{
   onClose: () => void;
 }>;
 
-/** What the app provides to the device onboarding QA tool, desktop only. */
-export type DeviceOnboardingQaToolPort<TDevice extends OnboardingDevice = OnboardingDevice> =
-  Readonly<{
-    dmk: UseDeviceOnboardingRunInput<TDevice>["dmk"];
-    connector: UseDeviceOnboardingRunInput<TDevice>["connector"];
-    createPorts: UseDeviceOnboardingRunInput<TDevice>["createPorts"];
-    initialMachineInputs: MachineInputs;
-    isReadOnly: boolean;
-    /** A stable hook the tool calls every render with the run, for what the app does around it. */
-    useRunHost: (run: OnboardingRun<TDevice>) => void;
-  }>;
+/**
+ * What the app provides to the device onboarding QA tool, desktop only. `THostState` is what the
+ * app's run host returns: the tool passes it to the funnel, and does not read it.
+ */
+export type DeviceOnboardingQaToolPort<
+  TDevice extends OnboardingDevice = OnboardingDevice,
+  THostState = void,
+> = Readonly<{
+  dmk: UseDeviceOnboardingRunInput<TDevice>["dmk"];
+  connector: UseDeviceOnboardingRunInput<TDevice>["connector"];
+  createPorts: UseDeviceOnboardingRunInput<TDevice>["createPorts"];
+  initialMachineInputs: MachineInputs;
+  isReadOnly: boolean;
+  /**
+   * A stable hook the tool calls every render with the run and its connector, for what the app
+   * does around it.
+   */
+  useRunHost: (
+    run: OnboardingRun<TDevice>,
+    connector: UseDeviceOnboardingRunInput<TDevice>["connector"],
+  ) => THostState;
+}>;
 
-export type DeviceOnboardingQaToolProps<TDevice extends OnboardingDevice = OnboardingDevice> =
-  Readonly<{
-    port: DeviceOnboardingQaToolPort<TDevice>;
-    renderFunnel: (funnel: DeviceOnboardingQaFunnelProps) => ReactNode;
-    onOpenPreview?: () => void;
-    onBack?: () => void;
-    testID?: string;
-  }>;
+export type DeviceOnboardingQaToolProps<
+  TDevice extends OnboardingDevice = OnboardingDevice,
+  THostState = void,
+> = Readonly<{
+  port: DeviceOnboardingQaToolPort<TDevice, THostState>;
+  renderFunnel: (funnel: DeviceOnboardingQaFunnelProps, host: THostState) => ReactNode;
+  onOpenPreview?: () => void;
+  onBack?: () => void;
+  testID?: string;
+}>;
