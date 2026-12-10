@@ -67,6 +67,30 @@ pnpm mobile pod              # iOS: run before first build and after changing na
 pnpm mobile android:clean    # Android: clean storage like a fresh app install
 ```
 
+## iOS Market widgets
+
+On iOS 17 or later, enable `widgets` in Settings → Debug → Feature flags, then add **Market Asset** or **Market Rankings** from the Home Screen widget gallery. Use **Edit Widget** to select the asset for the small widget. Select the medium size for three assets, or the large size (including extra large on iPad) for six. The flag controls widget data after the wallet opens and syncs it; iOS can still list the widgets in the gallery while the flag is off.
+
+### Widget analytics
+
+The widget extension never sends analytics itself, so every event carries the same Segment user as the rest of the app and follows the same tracking consent. The app sends them:
+
+| Event | When | Properties |
+| --- | --- | --- |
+| `deeplink_clicked` | The user taps a widget or one of its rows | `deeplinkSource: "widget"`, `deeplinkCampaign: "market"`, `widget`, `size`, `asset` (asset taps only) |
+| `widget_added` | The app opens or returns to the foreground and finds a new widget | `widget`, `size` |
+| `widget_removed` | The app opens or returns to the foreground and a widget is gone | `widget`, `size` |
+
+`size` is `small`, `large` or `xlarge`, matching the product spec: the iPhone medium widget is `large`, and the iPhone large and iPad extra-large widgets are `xlarge`. iOS has no install callback, so install and removal events arrive the next time the app is active, not at the moment the user adds or removes the widget. WidgetKit also lists widgets with identical settings once, so adding or removing a second widget of the same size and asset is not reported.
+
+Widget links must keep `ajs_prop_source=widget`. Without it the app treats the link as internal and skips the password lock while it opens.
+
+For local Simulator testing, build and run with the `ledgerlivemobile` Xcode scheme and leave code signing enabled. Building with `CODE_SIGNING_ALLOWED=NO` can still install the widget, but the app and widget cannot share settings. If **Open Ledger Wallet to set up Market** persists after the app launches, rebuild and reinstall with signing enabled and make sure Metro is running for Debug builds.
+
+Physical-device builds require an App Group named `group.<app bundle identifier>.widgets` and a `<app bundle identifier>.MarketWidgets` App ID. Both the app and extension profiles must include the group. Configure them in Apple Developer before refreshing the Fastlane Match profiles.
+
+Run native widget data tests with `xcrun swift test --package-path apps/ledger-live-mobile/ios/MarketWidgets` from the repository root.
+
 ## Testing
 
 Within LWD, use the following commands for TDD and validatiion checks:
