@@ -113,7 +113,7 @@ describe("agentIntentSignIntentJob", () => {
   it("should sign the crafted bytes, submit with the craft revision and follow the broadcast", async () => {
     const signer = evmSigner();
     const requests = requestsMock({
-      readStatus: jest.fn().mockResolvedValueOnce("broadcast").mockResolvedValue("success"),
+      readStatus: jest.fn().mockResolvedValueOnce("signed").mockResolvedValue("broadcast"),
     });
 
     const job = startJob(signer, requests);
@@ -143,8 +143,20 @@ describe("agentIntentSignIntentJob", () => {
     expect(job.isCompleted()).toBe(true);
   });
 
-  it("should report a pending outcome when the broadcast does not settle while polling", async () => {
+  it("should report a success as soon as the network has the transaction", async () => {
     const requests = requestsMock({ readStatus: jest.fn().mockResolvedValue("broadcast") });
+
+    const job = startJob(evmSigner(), requests);
+    await runPendingWork();
+
+    expect(requests.readStatus).toHaveBeenCalledTimes(1);
+    expect(job.results).toEqual([
+      { type: "submitted", transactionId: RECEIPT.transactionId, outcome: "success" },
+    ]);
+  });
+
+  it("should report a pending outcome when the signed transaction is not broadcast while polling", async () => {
+    const requests = requestsMock({ readStatus: jest.fn().mockResolvedValue("signed") });
 
     const job = startJob(evmSigner(), requests);
     await runPendingWork();
@@ -401,7 +413,7 @@ describe("agentIntentSignIntentJob", () => {
 
   it("should resume the polling without signing again when restarted after the submit", async () => {
     const submission: AgentIntentSubmission = { current: null, inFlight: null };
-    const requests = requestsMock({ readStatus: jest.fn().mockResolvedValue("broadcast") });
+    const requests = requestsMock({ readStatus: jest.fn().mockResolvedValue("signed") });
     const firstRun = startJob(evmSigner(), requests, submission);
     await jest.advanceTimersByTimeAsync(BROADCAST_POLL_INTERVAL_MS);
     firstRun.subscription.unsubscribe();
