@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useEffect } from "react";
+import { BackHandler } from "react-native";
 import {
   BottomSheetHeader,
   BottomSheetScrollView,
@@ -130,9 +131,21 @@ function SheetContent({ testID, info }: Readonly<{ testID: string; info: InfoSta
   );
 }
 
+function useAndroidBackClosesSheet(isOpen: boolean, pending: boolean, onClose: () => void) {
+  useEffect(() => {
+    if (!isOpen) return;
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (!pending) onClose();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [isOpen, pending, onClose]);
+}
+
 export function AgentRemovalSheetView({ isOpen, name, stage, onClose }: AgentRemovalSheetProps) {
   const { t } = useTranslation();
   const pending = isPending(stage);
+  useAndroidBackClosesSheet(isOpen, pending, onClose);
 
   return (
     <QueuedBottomSheet
