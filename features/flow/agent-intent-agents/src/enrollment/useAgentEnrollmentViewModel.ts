@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useGetAgentProfilesQuery } from "@domain/api-agent-intent";
-import { type AgentProfileRecord, AgentPubkeySchema } from "@domain/entity-agent-intent";
+import { type AgentProfileList, useGetAgentProfilesQuery } from "@domain/api-agent-intent";
+import { AgentPubkeySchema } from "@domain/entity-agent-intent";
 import {
   type AgentAvatar,
   agentSourceLabel,
@@ -28,14 +28,14 @@ const isSameAgent = (a: string, b: string) => a.toLowerCase() === b.toLowerCase(
 
 function readKnownAgents(
   request: AgentLinkRequest,
-  profiles: readonly AgentProfileRecord[],
+  { profiles, unreadable }: AgentProfileList,
 ): KnownAgents {
-  const others = profiles.filter(({ agentPubkey }) => !isSameAgent(agentPubkey, request.publicKey));
+  const isRequested = (agentPubkey: string | undefined) =>
+    agentPubkey !== undefined && isSameAgent(agentPubkey, request.publicKey);
+  const others = profiles.filter(({ agentPubkey }) => !isRequested(agentPubkey));
   const taken = others.flatMap(({ profile }) => parseAgentIconRef(profile.iconRef) ?? []);
-  return {
-    avatar: pickAgentAvatar(taken),
-    alreadyAdded: !request.recovery && others.length < profiles.length,
-  };
+  const isAdded = others.length < profiles.length || unreadable.some(({ id }) => isRequested(id));
+  return { avatar: pickAgentAvatar(taken), alreadyAdded: !request.recovery && isAdded };
 }
 
 const hasExpired = (request: AgentLinkRequest) => Date.parse(request.expiresAt) <= Date.now();
@@ -94,7 +94,7 @@ export function useAgentEnrollmentViewModel({
   const mounted = useRef(true);
 
   if (request && !knownAgents && data && isFetchedSinceOpened && !isFetching) {
-    setKnownAgents(readKnownAgents(request, data.profiles));
+    setKnownAgents(readKnownAgents(request, data));
   }
 
   useEffect(() => {
