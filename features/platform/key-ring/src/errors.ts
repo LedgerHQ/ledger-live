@@ -158,8 +158,8 @@ export function keyRingErrorForDisplay(error: unknown): unknown {
   const typed = toKeyRingError(error);
   if (!typed) return error;
   const { cause } = typed;
-  // A serialized key ring error is its own cause: it has no v1 error behind it to show.
-  if (cause instanceof Error && categoryOfKeyRingError(cause) === undefined) return cause;
+  // A key ring error rebuilt from its name or category has no v1 error behind it to show.
+  if (cause instanceof Error && !hasKeyRingName(cause)) return cause;
   const translated = new Error(typed.message);
   translated.name = TRANSLATION_NAMES[typed.category];
   return translated;
@@ -175,6 +175,12 @@ const TYPED_ERRORS: Partial<
   network: KeyRingNetworkError,
   "device-unsupported": KeyRingDeviceUnsupportedError,
 };
+
+function hasKeyRingName(error: unknown): boolean {
+  return (
+    categoryOfKeyRingError(error) !== undefined || !!getErrorName(error)?.startsWith("KeyRing")
+  );
+}
 
 function categoryOfKeyRingError(error: unknown): KeyRingErrorCategory | undefined {
   if (typeof error !== "object" || error === null || !("category" in error)) return undefined;

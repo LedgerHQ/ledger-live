@@ -159,6 +159,16 @@ describe("keyRingErrorForDisplay", () => {
     expect(shown).toMatchObject({ name: "TrustchainEjected" });
   });
 
+  it("names an error rebuilt with only a key ring name after the translation of its category", () => {
+    const rebuilt = named("KeyRingMemberRemovedError");
+    const shown = keyRingErrorForDisplay(rebuilt);
+    expect(shown).not.toBe(rebuilt);
+    expect(shown).toMatchObject({
+      name: "TrustchainEjected",
+      message: "KeyRingMemberRemovedError",
+    });
+  });
+
   it("leaves any other error unchanged", () => {
     const other = new Error("boom");
     expect(keyRingErrorForDisplay(other)).toBe(other);
