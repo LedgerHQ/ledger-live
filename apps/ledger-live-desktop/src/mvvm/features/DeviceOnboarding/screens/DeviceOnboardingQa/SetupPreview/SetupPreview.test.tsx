@@ -34,6 +34,21 @@ describe("SetupPreview", () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
+  it("should restore focus only after unmounting in StrictMode", () => {
+    const onCloseAutoFocus = jest.fn();
+    const { unmount } = render(
+      <SetupPreview onClose={jest.fn()} onCloseAutoFocus={onCloseAutoFocus} />,
+      { reactStrictMode: true },
+    );
+
+    expect(screen.getByRole("dialog", { name: "Setup screen preview" })).toHaveFocus();
+    expect(onCloseAutoFocus).not.toHaveBeenCalled();
+
+    unmount();
+
+    expect(onCloseAutoFocus).toHaveBeenCalledTimes(1);
+  });
+
   it("should open the info dialog from the card of a stage", () => {
     renderPreview();
 

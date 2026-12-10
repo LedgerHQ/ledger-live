@@ -4,6 +4,7 @@ import type { SetupInfoCard } from "../../../../types";
 import type { InfoSheetIllustration, SetupInfoProps, SetupInfoViewProps } from "./types";
 import { useSetupInfoCopy, type InfoSheetKind } from "../../../../copy/useSetupInfoCopy";
 import { useDeviceOnboardingFlowPorts } from "../../../../hooks/DeviceOnboardingFlowPortsProvider";
+import type { DeviceOnboardingFlowPorts } from "../../../../model/ports";
 
 const sheetByCard = {
   setupChoice: "setupChoice",
@@ -12,6 +13,13 @@ const sheetByCard = {
   recoveryKey: "recoveryKey",
   restoreRecoveryKey: "recoveryKey",
 } as const satisfies Record<SetupInfoCard, InfoSheetKind>;
+
+const linkKeyBySheet = {
+  setupChoice: "faq",
+  recoveryPhrase: "recoveryPhrase",
+  restoreChoice: "faq",
+  recoveryKey: "faq",
+} as const satisfies Record<InfoSheetKind, keyof DeviceOnboardingFlowPorts["setupInfoUrls"]>;
 
 const illustrationBySheet: Partial<Record<InfoSheetKind, InfoSheetIllustration>> = {
   recoveryPhrase: { kind: "recoveryPhrase" },
@@ -26,12 +34,6 @@ export function useSetupInfoViewModel({
   const copy = useSetupInfoCopy();
   const openLink = useOpenLink();
   const { setupInfoUrls } = useDeviceOnboardingFlowPorts();
-  const linkBySheet = {
-    setupChoice: setupInfoUrls.faq,
-    recoveryPhrase: setupInfoUrls.recoveryPhrase,
-    restoreChoice: setupInfoUrls.faq,
-    recoveryKey: setupInfoUrls.faq,
-  } as const satisfies Record<InfoSheetKind, string>;
   const [openedCard, setOpenedCard] = useState<SetupInfoCard | null>(null);
   const [shownCard, setShownCard] = useState(card);
 
@@ -53,7 +55,7 @@ export function useSetupInfoViewModel({
       ariaLabel: sheetText.title ?? cardTitle,
       ...(illustrationBySheet[sheet] ? { illustration: illustrationBySheet[sheet] } : {}),
       isOpen: openedCard === card && !suspendSheets,
-      onOpenLink: () => openLink(linkBySheet[sheet]),
+      onOpenLink: () => openLink(setupInfoUrls[linkKeyBySheet[sheet]]),
       onClose: () => {
         if (!suspendSheets) setOpenedCard(null);
       },

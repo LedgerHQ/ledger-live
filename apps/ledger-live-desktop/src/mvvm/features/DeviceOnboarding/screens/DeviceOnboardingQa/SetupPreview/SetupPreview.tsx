@@ -8,7 +8,7 @@ import { PREVIEW_COPY } from "./copy";
 // Not a Lumen dialog: its centering transform would trap the screen's own dialogs inside it.
 export function SetupPreview({ onClose, onCloseAutoFocus }: SetupPreviewProps) {
   const viewModel = useSetupPreviewViewModel({ onClose });
-  const layer = useRef<HTMLDialogElement>(null);
+  const layerRef = useRef<HTMLDialogElement>(null);
   const callbacks = useRef({ onClose, onCloseAutoFocus });
 
   useEffect(() => {
@@ -16,12 +16,20 @@ export function SetupPreview({ onClose, onCloseAutoFocus }: SetupPreviewProps) {
   });
 
   useEffect(() => {
-    layer.current?.focus();
-    const covered = [...document.body.children].filter(
-      (element): element is HTMLElement =>
-        element instanceof HTMLElement && element !== layer.current,
-    );
-    covered.forEach(element => {
+    const layer = layerRef.current;
+    if (!layer) return;
+
+    layer.focus();
+    const covered = [...document.body.children]
+      .filter(
+        (element): element is HTMLElement => element instanceof HTMLElement && element !== layer,
+      )
+      .map(element => ({
+        element,
+        inert: element.inert,
+        ariaHidden: element.getAttribute("aria-hidden"),
+      }));
+    covered.forEach(({ element }) => {
       element.inert = true;
       element.setAttribute("aria-hidden", "true");
     });
@@ -31,17 +39,18 @@ export function SetupPreview({ onClose, onCloseAutoFocus }: SetupPreviewProps) {
     document.addEventListener("keydown", closeOnEscape);
     return () => {
       document.removeEventListener("keydown", closeOnEscape);
-      covered.forEach(element => {
-        element.inert = false;
-        element.removeAttribute("aria-hidden");
+      covered.forEach(({ element, inert, ariaHidden }) => {
+        element.inert = inert;
+        if (ariaHidden === null) element.removeAttribute("aria-hidden");
+        else element.setAttribute("aria-hidden", ariaHidden);
       });
-      callbacks.current.onCloseAutoFocus?.();
+      if (!layer.isConnected) callbacks.current.onCloseAutoFocus?.();
     };
   }, []);
 
   return createPortal(
     <dialog
-      ref={layer}
+      ref={layerRef}
       open
       aria-modal="true"
       aria-label={PREVIEW_COPY.title}
