@@ -23,6 +23,7 @@ export function useSetupViewModel({
   suspendSheets = false,
   reportsRecoveryKey = false,
   connection = null,
+  onLeaveReconnection,
   firmwareDeclined = false,
   funnelProps = null,
   hasExperimentalHeader = false,
@@ -34,6 +35,7 @@ export function useSetupViewModel({
   const checksIdle = checks?.state === "idle";
   const pausedNotGenuine = checksIdle && checks.deviceNotGenuine;
   const productName = deviceModel.productName || device.modelId;
+  const dialogsSuspended = suspendSheets || connection !== null;
   const closeSheet = () => checks?.onCloseSheet();
   const quitAfterClosingError = () => {
     closeSheet();
@@ -51,7 +53,7 @@ export function useSetupViewModel({
     onNotGenuineClose: closeSheet,
     onOpenExperimentalSettings,
     funnelProps,
-    suspendSheets,
+    suspendSheets: dialogsSuspended,
   });
   const offeredUpdate = checks?.state === "updating" ? checks.update : null;
   const { requestUpdate, unsupportedUpdate } = useFirmwareUpdateRequest({
@@ -61,20 +63,21 @@ export function useSetupViewModel({
     onUnsupportedClosePressed: () => {
       if (funnelProps) trackOnboardingClick(onboardingButtons.close, funnelProps);
     },
-    suspendSheets,
+    suspendSheets: dialogsSuspended,
     updateAfterSetup: stage.kind === "osCheck",
   });
   useUnsupportedUpdatePage(unsupportedUpdate.isOpen, unsupportedUpdate.isUsbRequired, funnelProps);
 
   return {
     infoCard: stage.infoCard,
-    suspendInfoSheet: suspendSheets || connection !== null,
+    suspendInfoSheet: dialogsSuspended,
     reportsRecoveryKey,
     connection,
+    onCloseReconnection: onLeaveReconnection ?? onQuit,
     updateOffer: {
       update: offeredUpdate,
       confirmSkip: checks?.confirmSkipUpdate === true,
-      suspendSheets: suspendSheets || connection !== null || unsupportedUpdate.mounted,
+      suspendSheets: dialogsSuspended || unsupportedUpdate.mounted,
       onUpdate: requestUpdate,
       onSkip: () => checks?.onDeclineUpdate(),
       ...(funnelProps ? { onTrack: event => trackUpdateOfferEvent(event, funnelProps) } : {}),

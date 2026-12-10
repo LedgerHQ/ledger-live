@@ -3,6 +3,7 @@ import { IconButton } from "@ledgerhq/lumen-ui-react";
 import { Close } from "@ledgerhq/lumen-ui-react/symbols";
 import { DeviceActionContent } from "@features/platform-device-action-content";
 import { ChecksDrawers } from "../../components/ChecksDrawers/ChecksDrawers";
+import { ReconnectSheet } from "../../components/ReconnectSheet/ReconnectSheet";
 import { setupTestIds } from "../../testIds";
 import { SetupInfo } from "./components/SetupInfo/SetupInfo";
 import { SetupStepper } from "./components/SetupStepper/SetupStepper";
@@ -21,6 +22,10 @@ export function SetupView({
   infoCard,
   suspendInfoSheet,
   reportsRecoveryKey,
+  connection,
+  onCloseReconnection,
+  productName,
+  suspendSheets,
 }: SetupViewProps) {
   return (
     <div className="flex size-full flex-col bg-canvas" data-testid={setupTestIds.screen}>
@@ -62,6 +67,12 @@ export function SetupView({
         unsupportedUpdate={unsupportedUpdate}
         errorDrawer={errorDrawer}
         notGenuineDrawer={notGenuineDrawer}
+      />
+      <ReconnectSheet
+        connection={connection}
+        productName={productName}
+        suspendSheets={suspendSheets}
+        onQuit={onCloseReconnection}
       />
     </div>
   );

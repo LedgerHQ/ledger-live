@@ -6,7 +6,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { englishCopy } from "../../__tests__/englishCopy";
 import { createFakePorts } from "../../__tests__/fakePorts";
 import { DeviceOnboardingFlowPortsProvider } from "../../hooks/DeviceOnboardingFlowPortsProvider";
-import { setupStepperTestIds, setupTestIds } from "../../testIds";
+import { reconnectSheetTestIds, setupStepperTestIds, setupTestIds } from "../../testIds";
 import type { OnboardingDevice } from "../../types";
 import { SetupScreen } from "./Setup";
 import type { SetupChecksProps, SetupScreenProps } from "./types";
@@ -222,6 +222,83 @@ describe("SetupScreen on the web", () => {
 
       expect(props.onCloseSheet).toHaveBeenCalledTimes(1);
       expect(onQuit).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("reconnection dialogs", () => {
+    const reconnectDialog = (state: "reconnecting" | "failed") =>
+      screen.getByTestId(reconnectSheetTestIds[state]);
+
+    const retry = jest.fn();
+    const reconnecting = { state: "reconnecting", retry } as const;
+    const failed = { state: "failed", retry } as const;
+
+    it("should show nothing while the device is connected", () => {
+      renderSetup({ connection: null });
+
+      expect(screen.queryByTestId(reconnectSheetTestIds.reconnecting)).toBeNull();
+      expect(screen.queryByTestId(reconnectSheetTestIds.failed)).toBeNull();
+    });
+
+    it("should show the reconnecting dialog over the screen when the connection drops", () => {
+      renderSetup({ connection: reconnecting });
+
+      expect(screen.getByTestId(reconnectSheetTestIds.reconnecting)).toBeVisible();
+      expect(screen.getByText("Reconnecting to your Ledger Stax")).toBeVisible();
+    });
+
+    it("should show the failed dialog with its retry and help actions", () => {
+      renderSetup({ connection: failed });
+
+      expect(screen.getByTestId(reconnectSheetTestIds.failed)).toBeVisible();
+      expect(screen.getByTestId(reconnectSheetTestIds.retry)).toBeVisible();
+      expect(screen.getByTestId(reconnectSheetTestIds.help)).toBeVisible();
+    });
+
+    it("should restart the wait when the user presses try again", () => {
+      renderSetup({ connection: failed });
+
+      fireEvent.click(screen.getByTestId(reconnectSheetTestIds.retry));
+
+      expect(retry).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([reconnecting, failed])(
+      "should ask to leave when the $state dialog is closed",
+      connection => {
+        const { onQuit } = renderSetup({ connection });
+
+        fireEvent.click(
+          within(reconnectDialog(connection.state)).getByRole("button", { name: /close/i }),
+        );
+
+        expect(onQuit).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it("should leave without asking when the dialog is closed during the wait after an OS update", () => {
+      const onLeaveReconnection = jest.fn();
+      const { onQuit } = renderSetup({ connection: reconnecting, onLeaveReconnection });
+
+      fireEvent.click(
+        within(reconnectDialog("reconnecting")).getByRole("button", { name: /close/i }),
+      );
+
+      expect(onLeaveReconnection).toHaveBeenCalledTimes(1);
+      expect(onQuit).not.toHaveBeenCalled();
+    });
+
+    it("should hide the genuine check dialogs while a reconnection dialog is on top", () => {
+      renderSetup({ checks: checks({ error: { kind: "unknown" } }), connection: reconnecting });
+
+      expect(screen.queryByTestId(setupTestIds.unknownSheet)).toBeNull();
+      expect(screen.getByTestId(reconnectSheetTestIds.reconnecting)).toBeVisible();
+    });
+
+    it("should hide the dialog while the quit confirmation is open", () => {
+      renderSetup({ connection: failed, suspendSheets: true });
+
+      expect(screen.queryByTestId(reconnectSheetTestIds.failed)).toBeNull();
     });
   });
 });

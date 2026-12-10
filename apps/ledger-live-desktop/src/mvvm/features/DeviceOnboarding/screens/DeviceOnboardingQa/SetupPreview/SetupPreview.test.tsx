@@ -109,4 +109,15 @@ describe("SetupPreview", () => {
     expect(screen.queryByTestId("device-onboarding-setup-unknown-sheet")).toBeNull();
     expect(screen.getByTestId("device-onboarding-setup-stage-loading")).toBeVisible();
   });
+
+  it("should show the failed reconnection dialog and leave when it is closed", async () => {
+    const { onClose, user } = renderPreview();
+
+    await user.click(screen.getByRole("button", { name: "Failed" }));
+    const dialog = screen.getByTestId("device-onboarding-reconnect-failed-sheet");
+    await user.click(within(dialog).getByRole("button", { name: "Close" }));
+
+    expect(within(dialog).getByRole("button", { name: "Try again" })).toBeVisible();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });

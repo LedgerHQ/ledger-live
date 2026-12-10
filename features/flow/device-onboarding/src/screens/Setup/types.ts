@@ -40,6 +40,8 @@ export type SetupScreenProps = {
   suspendSheets?: boolean;
   reportsRecoveryKey?: boolean;
   connection?: SessionReconnect | null;
+  /** Closes the reconnection dialog without asking to leave, for the wait after an OS update. */
+  onLeaveReconnection?: () => void;
   firmwareDeclined?: boolean;
   /** Set for a tracked funnel: the checks and update sheets send their events with these. */
   funnelProps?: FunnelProps | null;
@@ -54,6 +56,7 @@ export type SetupViewProps = Omit<ChecksDrawerProps, "allowSheet" | "firmwareUpd
     suspendInfoSheet: boolean;
     reportsRecoveryKey: boolean;
     connection: SessionReconnect | null;
+    onCloseReconnection: () => void;
     updateOffer: UpdateOfferSheetsProps;
     productName: string;
     suspendSheets: boolean;
