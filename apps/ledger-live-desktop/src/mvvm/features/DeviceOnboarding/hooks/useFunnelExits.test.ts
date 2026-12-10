@@ -5,7 +5,7 @@ import type {
 } from "@features/platform-device-onboarding";
 import { act, renderHook } from "tests/testSetup";
 import { OnboardingUseCase } from "~/renderer/components/Onboarding/OnboardingUseCase";
-import { isRouteAllowedBeforeOnboarding } from "~/renderer/utils/isRouteAllowedBeforeOnboarding";
+import { isRouteAllowedBeforeOnboarding } from "LLD/utils/isRouteAllowedBeforeOnboarding";
 import { useFunnelExits } from "./useFunnelExits";
 
 const mockNavigate = jest.fn();

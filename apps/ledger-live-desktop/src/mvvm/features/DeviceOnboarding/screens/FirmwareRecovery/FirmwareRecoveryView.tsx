@@ -1,17 +1,15 @@
 import React from "react";
 import { Trans } from "react-i18next";
 import { Button } from "@ledgerhq/lumen-ui-react";
-import type { DeviceInfo } from "@ledgerhq/types-live";
 import type { Result } from "@ledgerhq/live-common/hw/actions/manager";
 import DeviceAction from "~/renderer/components/DeviceAction";
 import { HOOKS_TRACKING_LOCATIONS } from "~/renderer/analytics/hooks/variables";
-import Dashboard from "~/renderer/screens/manager/Dashboard";
+import FirmwareUpdate from "~/renderer/screens/manager/FirmwareUpdate";
 import type { useFirmwareRecoveryViewModel } from "./useFirmwareRecoveryViewModel";
 
 type Props = Readonly<ReturnType<typeof useFirmwareRecoveryViewModel>>;
 
-const NO_APPS_TO_RESTORE: string[] = [];
-const NO_REFRESH = () => undefined;
+const NO_OP = () => undefined;
 
 export function FirmwareRecoveryView({
   action,
@@ -19,10 +17,9 @@ export function FirmwareRecoveryView({
   onResult,
   onRecoveryEnd,
   onError,
+  firmware,
   firmwareError,
-  attempt,
   connectionKey,
-  onFirmwareError,
   onRetryFirmware,
 }: Props) {
   if (recovery && firmwareError) {
@@ -47,18 +44,15 @@ export function FirmwareRecoveryView({
   }
   if (recovery) {
     return (
-      <Dashboard
-        key={attempt}
+      <FirmwareUpdate
         device={recovery.device}
-        deviceInfo={recovery.deviceInfo as DeviceInfo & { languageId: number }}
-        result={null}
+        deviceInfo={recovery.deviceInfo}
+        firmware={firmware}
+        error={firmwareError}
+        setPreventResetOnDeviceChange={NO_OP}
         onReset={onRecoveryEnd}
         onUpdateCancelled={onRecoveryEnd}
         shouldReloadManagerOnUpdateRefused={false}
-        forceLegacyFirmwareUpdate
-        onFirmwareError={onFirmwareError}
-        appsToRestore={NO_APPS_TO_RESTORE}
-        onRefreshDeviceInfo={NO_REFRESH}
       />
     );
   }

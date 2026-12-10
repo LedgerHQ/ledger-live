@@ -227,8 +227,8 @@ How each host wires it:
   drawer.
   `useFunnelExits` sends `resumeFirmwareUpdate` to `/onboarding/firmware-recovery`
   (`screens/FirmwareRecovery`), a route the routing guard lets through before onboarding completes. It
-  reuses the Manager connection and firmware update drawer, forces the legacy updater, and goes back to
-  the funnel when the update ends or is cancelled. It never completes onboarding.
+  reuses the Manager connection and renders the Manager `FirmwareUpdate` entry directly (the screen
+  looks up the firmware itself), and goes back to the funnel when the update ends or is cancelled. It never completes onboarding.
 
 ## Validation
 

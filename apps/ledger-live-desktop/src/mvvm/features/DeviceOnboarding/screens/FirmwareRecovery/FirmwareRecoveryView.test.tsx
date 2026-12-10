@@ -10,10 +10,10 @@ jest.mock("~/renderer/components/DeviceAction", () => ({
   ),
 }));
 
-jest.mock("~/renderer/screens/manager/Dashboard", () => ({
+jest.mock("~/renderer/screens/manager/FirmwareUpdate", () => ({
   __esModule: true,
-  default: ({ forceLegacyFirmwareUpdate }: { forceLegacyFirmwareUpdate?: boolean }) => (
-    <div data-testid="dashboard" data-legacy-updater={String(!!forceLegacyFirmwareUpdate)} />
+  default: ({ onUpdateCancelled }: { onUpdateCancelled: () => void }) => (
+    <button onClick={onUpdateCancelled}>cancel update</button>
   ),
 }));
 
@@ -26,10 +26,9 @@ function renderView(overrides: Partial<React.ComponentProps<typeof FirmwareRecov
     onResult: jest.fn(),
     onRecoveryEnd: jest.fn(),
     onError: jest.fn(),
+    firmware: null,
     firmwareError: null,
-    attempt: 0,
     connectionKey: 0,
-    onFirmwareError: jest.fn(),
     onRetryFirmware: jest.fn(),
     ...overrides,
   };
@@ -38,16 +37,18 @@ function renderView(overrides: Partial<React.ComponentProps<typeof FirmwareRecov
 }
 
 describe("FirmwareRecoveryView", () => {
-  it("shows the update while the firmware lookup works", () => {
+  it("shows the firmware update once the device is in recovery", () => {
     renderView();
 
-    expect(screen.getByTestId("dashboard")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "cancel update" })).toBeInTheDocument();
   });
 
-  it("keeps the legacy updater, which resumes an OSU device without Manager state", () => {
-    renderView();
+  it("returns to the funnel when the update is cancelled", async () => {
+    const { props, user } = renderView();
 
-    expect(screen.getByTestId("dashboard")).toHaveAttribute("data-legacy-updater", "true");
+    await user.click(screen.getByRole("button", { name: "cancel update" }));
+
+    expect(props.onRecoveryEnd).toHaveBeenCalledTimes(1);
   });
 
   it("offers to retry or go back when the firmware lookup failed", async () => {
@@ -56,7 +57,7 @@ describe("FirmwareRecoveryView", () => {
     await user.click(screen.getByRole("button", { name: "Retry" }));
     await user.click(screen.getByRole("button", { name: "Back" }));
 
-    expect(screen.queryByTestId("dashboard")).toBeNull();
+    expect(screen.queryByRole("button", { name: "cancel update" })).toBeNull();
     expect(props.onRetryFirmware).toHaveBeenCalledTimes(1);
     expect(props.onRecoveryEnd).toHaveBeenCalledTimes(1);
   });

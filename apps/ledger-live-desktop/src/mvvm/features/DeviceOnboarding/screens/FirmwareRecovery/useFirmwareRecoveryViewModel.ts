@@ -1,9 +1,11 @@
-import { useCallback, useContext, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { UNSAFE_NavigationContext, useNavigate } from "react-router";
-import { firstValueFrom, from } from "rxjs";
+import { from, type Subscription } from "rxjs";
 import { withDevice } from "@ledgerhq/live-common/hw/deviceAccess";
 import getDeviceInfo from "@ledgerhq/live-common/hw/getDeviceInfo";
 import type { Result } from "@ledgerhq/live-common/hw/actions/manager";
+import { getLatestFirmwareForDeviceUseCase } from "@ledgerhq/live-common/device/use-cases/getLatestFirmwareForDeviceUseCase";
+import type { FirmwareUpdateContext } from "@ledgerhq/types-live";
 import { isDeviceNotOnboardedError } from "~/renderer/components/DeviceAction/utils";
 import { context as drawerContext } from "~/renderer/drawers/Provider";
 import { useConnectManagerAction } from "~/renderer/hooks/useConnectAppAction";
@@ -18,8 +20,30 @@ export function useFirmwareRecoveryViewModel() {
   const [recovery, setRecovery] = useState<Result | null>(null);
   const [connectionKey, setConnectionKey] = useState(0);
   const [firmwareError, setFirmwareError] = useState<Error | null>(null);
+  const [firmware, setFirmware] = useState<FirmwareUpdateContext | null>(null);
   const [attempt, setAttempt] = useState(0);
   const hasReturnedRef = useRef(false);
+  const deviceInfoSubscriptionRef = useRef<Subscription | null>(null);
+
+  useEffect(() => () => deviceInfoSubscriptionRef.current?.unsubscribe(), []);
+
+  useEffect(() => {
+    if (!recovery) return;
+    let cancelled = false;
+    getLatestFirmwareForDeviceUseCase(recovery.deviceInfo).then(
+      latestFirmware => {
+        if (cancelled) return;
+        if (latestFirmware) setFirmware(latestFirmware);
+        else setFirmwareError(new Error("No firmware found for this device"));
+      },
+      (error: Error) => {
+        if (!cancelled) setFirmwareError(error);
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [recovery, attempt]);
 
   const returnToFunnel = useCallback(() => {
     if (hasReturnedRef.current) return;
@@ -37,13 +61,17 @@ export function useFirmwareRecoveryViewModel() {
         setRecovery(connected);
         return;
       }
-      firstValueFrom(
-        withDevice(connected.device.deviceId)(transport => from(getDeviceInfo(transport))),
-      ).then(freshInfo => {
-        if (freshInfo.isOSU) setRecovery({ ...connected, deviceInfo: freshInfo });
-        else if (freshInfo.isBootloader) restartConnection();
-        else returnToFunnel();
-      }, restartConnection);
+      deviceInfoSubscriptionRef.current?.unsubscribe();
+      deviceInfoSubscriptionRef.current = withDevice(connected.device.deviceId)(transport =>
+        from(getDeviceInfo(transport)),
+      ).subscribe({
+        next: freshInfo => {
+          if (freshInfo.isOSU) setRecovery({ ...connected, deviceInfo: freshInfo });
+          else if (freshInfo.isBootloader) restartConnection();
+          else returnToFunnel();
+        },
+        error: restartConnection,
+      });
     },
     [restartConnection, returnToFunnel],
   );
@@ -62,9 +90,8 @@ export function useFirmwareRecoveryViewModel() {
 
   return {
     action,
+    firmware,
     firmwareError,
-    attempt,
-    onFirmwareError: setFirmwareError,
     onRetryFirmware,
     recovery,
     connectionKey,

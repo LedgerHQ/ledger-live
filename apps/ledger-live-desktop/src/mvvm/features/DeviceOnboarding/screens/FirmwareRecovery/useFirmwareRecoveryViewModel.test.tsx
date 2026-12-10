@@ -20,6 +20,11 @@ jest.mock("react-router", () => {
   };
 });
 
+const mockGetLatestFirmware = jest.fn();
+jest.mock("@ledgerhq/live-common/device/use-cases/getLatestFirmwareForDeviceUseCase", () => ({
+  getLatestFirmwareForDeviceUseCase: (info: unknown) => mockGetLatestFirmware(info),
+}));
+
 const mockGetDeviceInfo = jest.fn();
 jest.mock("@ledgerhq/live-common/hw/getDeviceInfo", () => ({
   __esModule: true,
@@ -39,6 +44,7 @@ const resultWith = (deviceInfo: { isOSU: boolean }) =>
 describe("useFirmwareRecoveryViewModel", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockGetLatestFirmware.mockResolvedValue({ final: {} });
     mockHistoryIndex = 1;
   });
 
@@ -123,16 +129,50 @@ describe("useFirmwareRecoveryViewModel", () => {
     expect(mockNavigate).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps a firmware lookup failure until it is retried", () => {
-    const { result } = renderHook(() => useFirmwareRecoveryViewModel());
-    const attemptBefore = result.current.attempt;
+  describe("firmware lookup", () => {
+    const recover = () => {
+      const view = renderHook(() => useFirmwareRecoveryViewModel());
+      act(() => view.result.current.onResult(resultWith({ isOSU: true })));
+      return view;
+    };
 
-    act(() => result.current.onFirmwareError(new Error("offline")));
-    expect(result.current.firmwareError).toEqual(new Error("offline"));
+    it("loads the latest firmware for the recovering device", async () => {
+      const { result } = recover();
 
-    act(() => result.current.onRetryFirmware());
-    expect(result.current.firmwareError).toBeNull();
-    expect(result.current.attempt).toBe(attemptBefore + 1);
+      await waitFor(() => expect(result.current.firmware).toEqual({ final: {} }));
+      expect(result.current.firmwareError).toBeNull();
+    });
+
+    it("keeps a lookup failure until it is retried, then looks again", async () => {
+      mockGetLatestFirmware.mockRejectedValueOnce(new Error("offline"));
+      const { result } = recover();
+      await waitFor(() => expect(result.current.firmwareError).toEqual(new Error("offline")));
+
+      act(() => result.current.onRetryFirmware());
+
+      expect(result.current.firmwareError).toBeNull();
+      await waitFor(() => expect(result.current.firmware).toEqual({ final: {} }));
+      expect(mockGetLatestFirmware).toHaveBeenCalledTimes(2);
+    });
+
+    it("reports a missing firmware as a lookup failure", async () => {
+      mockGetLatestFirmware.mockResolvedValue(null);
+      const { result } = recover();
+
+      await waitFor(() => expect(result.current.firmwareError).not.toBeNull());
+    });
+  });
+
+  it("does not navigate when the screen unmounts before the device info is read", async () => {
+    let resolveInfo: (info: unknown) => void = () => undefined;
+    mockGetDeviceInfo.mockReturnValue(new Promise(resolve => (resolveInfo = resolve)));
+    const { result, unmount } = renderHook(() => useFirmwareRecoveryViewModel());
+    act(() => result.current.onResult(resultWith({ isOSU: false })));
+
+    unmount();
+    await act(async () => resolveInfo({ isOSU: false, isBootloader: false }));
+
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
   it("falls back to the device selection without a previous screen", () => {

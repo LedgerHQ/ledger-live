@@ -1,4 +1,4 @@
-import { isRouteAllowedBeforeOnboarding } from "./isRouteAllowedBeforeOnboarding";
+import { isRouteAllowedBeforeOnboarding } from "LLD/utils/isRouteAllowedBeforeOnboarding";
 
 describe("isRouteAllowedBeforeOnboarding", () => {
   it.each([
