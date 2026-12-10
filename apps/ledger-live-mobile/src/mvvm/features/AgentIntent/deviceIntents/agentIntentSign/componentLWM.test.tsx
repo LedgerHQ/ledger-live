@@ -36,14 +36,18 @@ describe("AgentIntentSignIntentComponentLWM", () => {
     expect(store.getState().appstate.modalLock).toBe(true);
   });
 
-  it.each<AgentIntentSignIntentJobState>([
-    { type: "submitting" },
-    { type: "submitted", outcome: "pending" },
-  ])("should lock the drawer while the $type transaction is sent", jobState => {
-    const { store } = renderComponent(jobState);
+  it("should lock the drawer while the signature is submitted", () => {
+    const { store } = renderComponent({ type: "submitting" });
 
     expect(screen.getByText("Sending the transaction…")).toBeVisible();
     expect(store.getState().appstate.modalLock).toBe(true);
+  });
+
+  it("should leave the drawer dismissible while the broadcast is followed", () => {
+    const { store } = renderComponent({ type: "submitted", outcome: "pending" });
+
+    expect(screen.getByText("Sending the transaction…")).toBeVisible();
+    expect(store.getState().appstate.modalLock).toBe(false);
   });
 
   it("should let the user close after the transaction failed on the network", async () => {

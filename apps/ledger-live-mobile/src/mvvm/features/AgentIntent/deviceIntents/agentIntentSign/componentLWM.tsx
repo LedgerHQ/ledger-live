@@ -64,11 +64,7 @@ export function AgentIntentSignIntentComponentLWM({ jobState, onClose }: Props) 
           />
         );
       }
-      return (
-        <Locked>
-          <Progress i18nKey="agentIntent.sign.sending" testID="agent-intent-sign-sending" />
-        </Locked>
-      );
+      return <Progress i18nKey="agentIntent.sign.sending" testID="agent-intent-sign-sending" />;
     case "submitting":
       return (
         <Locked>

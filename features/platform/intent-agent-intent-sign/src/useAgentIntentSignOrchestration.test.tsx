@@ -201,4 +201,38 @@ describe("useAgentIntentSignOrchestration", () => {
 
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
+
+  it("should finish as a pending broadcast, then cancel, when the user closes after the submit was accepted", async () => {
+    const { result, onFinish, onCancel } = await renderReadyOrchestration();
+    result.current.intent.input.submission.current = { transactionId: "0xabc" };
+
+    act(() => result.current.onUserCancel());
+
+    expect(onFinish).toHaveBeenCalledWith({
+      type: "submitted",
+      transactionId: "0xabc",
+      outcome: "pending",
+    });
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("should not finish again when the user closes the result of a completed job", async () => {
+    const { result, onFinish, onCancel } = await renderReadyOrchestration();
+    const jobResult: AgentIntentSignIntentResult = {
+      type: "submitted",
+      transactionId: "0xabc",
+      outcome: "success",
+    };
+    result.current.intent.input.submission.current = { transactionId: "0xabc" };
+
+    act(() => {
+      result.current.intent.onResult?.(jobResult);
+      result.current.onIntentJobComplete();
+    });
+    act(() => result.current.onUserCancel());
+
+    expect(onFinish).toHaveBeenCalledTimes(1);
+    expect(onFinish).toHaveBeenCalledWith(jobResult);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
 });

@@ -496,6 +496,46 @@ describe("agentIntentSignIntentJob", () => {
     expect(job.results).toEqual([]);
   });
 
+  it("should abort the craft request when the job is torn down", async () => {
+    let craftSignal: AbortSignal | undefined;
+    const signer = evmSigner();
+    const job = startJob(
+      signer,
+      requestsMock({
+        craft: jest.fn((signal: AbortSignal) => {
+          craftSignal = signal;
+          return new Promise(() => {});
+        }),
+      }),
+    );
+    await runPendingWork();
+
+    job.subscription.unsubscribe();
+
+    expect(craftSignal?.aborted).toBe(true);
+    expect(signer.signTransaction).not.toHaveBeenCalled();
+    expect(job.results).toEqual([]);
+  });
+
+  it("should keep the submit request running when the job is torn down", async () => {
+    let submitSignal: AbortSignal | undefined;
+    const job = startJob(
+      evmSigner(),
+      requestsMock({
+        submit: jest.fn((_signature, _revision, signal: AbortSignal) => {
+          submitSignal = signal;
+          return new Promise(() => {});
+        }),
+      }),
+    );
+    await runPendingWork();
+
+    job.subscription.unsubscribe();
+
+    expect(submitSignal).toBeDefined();
+    expect(submitSignal?.aborted).toBe(false);
+  });
+
   describe("when the job restarts while the submit is still in flight", () => {
     function deferredSubmit() {
       let resolve: (receipt: typeof RECEIPT) => void = () => {};
