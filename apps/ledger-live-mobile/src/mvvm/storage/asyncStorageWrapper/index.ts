@@ -33,6 +33,22 @@ const deviceStorage = {
     return Promise.all(data).then(array => array.filter(item => item != null) as T[]);
   },
 
+  /**
+   * Reads the value of a key, telling a value that cannot be parsed, which stays so, from one that
+   * is absent. A read that fails rejects, unlike {@link deviceStorage.get}, so it can be retried.
+   */
+  async read<T>(key: string): Promise<StoredRead<T>> {
+    const head = await AsyncStorage.getItem(key);
+    if (head === null) return { status: "absent" };
+    const text = head.includes(CHUNKED_KEY) ? await readChunks(key, head) : head;
+    if (text === undefined) return { status: "malformed" };
+    try {
+      return { status: "found", value: JSON.parse(text) as T };
+    } catch {
+      return { status: "malformed" };
+    }
+  },
+
   async getString(key: string): Promise<string | null> {
     const value = await getCompressedString(key);
     return value;
@@ -103,6 +119,20 @@ const deviceStorage = {
     }
 
     return AsyncStorage.multiRemove(keys);
+  },
+
+  /**
+   * Delete the values of these exact keys and their chunks, unlike {@link deviceStorage.delete},
+   * which also deletes every key that contains one of them.
+   */
+  async deleteExact(keys: string[]) {
+    const existingKeys = await AsyncStorage.getAllKeys();
+    const toRemove = existingKeys.filter(existingKey =>
+      keys.some(key => existingKey === key || existingKey.startsWith(key + CHUNKED_KEY)),
+    );
+    if (toRemove.length > 0) {
+      await AsyncStorage.multiRemove(toRemove);
+    }
   },
 
   /**
@@ -177,6 +207,26 @@ const deviceStorage = {
 };
 
 export default deviceStorage;
+
+export type StoredRead<T> =
+  | { status: "found"; value: T }
+  | { status: "absent" }
+  | { status: "malformed" };
+
+/** The chunks of a value joined, or `undefined` when one of them is missing. */
+async function readChunks(key: string, head: string): Promise<string | undefined> {
+  const keys = Array.from(
+    { length: Number(head.replace(CHUNKED_KEY, "")) },
+    (_, i) => key + CHUNKED_KEY + i,
+  );
+  const values: KeyValuePair[] = [];
+  while (keys.length) {
+    values.push(...(await AsyncStorage.multiGet(keys.splice(0, 5))));
+  }
+  return values.some(([, value]) => value === null)
+    ? undefined
+    : values.map(([, value]) => value).join("");
+}
 
 function stringifyPairs<T>(pairs: [string, T][]): [string, string][] {
   return pairs.reduce((acc: [string, string][], current) => {

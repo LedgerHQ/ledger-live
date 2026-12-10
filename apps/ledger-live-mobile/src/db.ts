@@ -185,8 +185,9 @@ type AccountRawWithPrivateInfo = AccountRaw & { privateInfo?: unknown };
  * What the encrypted store keeps for an account with private info: the private info, the
  * operations, pending ones included, since they carry the decrypted shielded history (amounts,
  * memos), and the balances, which include the shielded total and its breakdown by pool. The block
- * height they were computed at is kept with them. A new revision is given on every write, so a record
- * can tell which version of the entry it was saved against.
+ * height they were computed at is kept with them, and so are the family resources, such as the UTXOs
+ * the balance counts. A new revision is given on every write, so a record can tell which version of
+ * the entry it was saved against.
  */
 type PrivateAccountData = Pick<
   AccountRaw,
@@ -198,7 +199,15 @@ type PrivateAccountData = Pick<
   | "balances"
   | "balanceHistoryCache"
   | "blockHeight"
-> & { privateInfo: unknown; revision?: string };
+> & { privateInfo: unknown; revision?: string; resources?: FamilyResources };
+
+/** The `<family>Resources` fields of an account, such as `bitcoinResources`. */
+type FamilyResources = Record<string, unknown>;
+
+const familyResourcesOf = (data: AccountRaw): FamilyResources | undefined => {
+  const entries = Object.entries(data).filter(([key]) => key.endsWith("Resources"));
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+};
 
 const hasPrivateInfo = (data: AccountRawWithPrivateInfo) => data.privateInfo != null;
 
@@ -208,20 +217,24 @@ const isPrivateAccountData = (value: unknown): value is PrivateAccountData =>
 const toPrivateAccountData = (
   data: AccountRawWithPrivateInfo,
   revision: string,
-): PrivateAccountData => ({
-  revision,
-  privateInfo: data.privateInfo,
-  operations: data.operations ?? [],
-  pendingOperations: data.pendingOperations ?? [],
-  ...(data.operationsCount === undefined ? {} : { operationsCount: data.operationsCount }),
-  balance: data.balance,
-  ...(data.spendableBalance === undefined ? {} : { spendableBalance: data.spendableBalance }),
-  ...(data.balances === undefined ? {} : { balances: data.balances }),
-  ...(data.balanceHistoryCache === undefined
-    ? {}
-    : { balanceHistoryCache: data.balanceHistoryCache }),
-  blockHeight: data.blockHeight,
-});
+): PrivateAccountData => {
+  const resources = familyResourcesOf(data);
+  return {
+    revision,
+    ...(resources && { resources }),
+    privateInfo: data.privateInfo,
+    operations: data.operations ?? [],
+    pendingOperations: data.pendingOperations ?? [],
+    ...(data.operationsCount === undefined ? {} : { operationsCount: data.operationsCount }),
+    balance: data.balance,
+    ...(data.spendableBalance === undefined ? {} : { spendableBalance: data.spendableBalance }),
+    ...(data.balances === undefined ? {} : { balances: data.balances }),
+    ...(data.balanceHistoryCache === undefined
+      ? {}
+      : { balanceHistoryCache: data.balanceHistoryCache }),
+    blockHeight: data.blockHeight,
+  };
+};
 
 /**
  * The record kept in plain storage for an account with private info. Without the encrypted entry
@@ -314,8 +327,8 @@ const reconcileBalances = (
 };
 
 /**
- * The account with its private data. The entry is the snapshot to restore, balances and block
- * height included, unless the record says it holds newer public state: it was saved while the store
+ * The account with its private data. The entry is the snapshot to restore, balances, block height
+ * and family resources included, unless the record says it holds newer public state: it was saved while the store
  * could not be opened, such as after a transparent sync or send made meanwhile, and against this
  * very entry. That public state is merged with the stored private data rather than replaced by it.
  * The merged operations get the filtering a sync applies: a transaction a confirmed one replaced
@@ -328,11 +341,11 @@ const reconcileBalances = (
  */
 const withPrivateAccountData = (
   data: AccountRaw,
-  { revision: _revision, ...privateData }: PrivateAccountData,
+  { revision: _revision, resources, ...privateData }: PrivateAccountData,
   publicState: PublicStateMark | undefined,
 ): AccountRaw => {
   if (!publicState) {
-    return { ...data, ...privateData } as AccountRaw;
+    return { ...data, ...privateData, ...resources } as AccountRaw;
   }
   const savedOperations = data.operations ?? [];
   const savedPendingOperations = data.pendingOperations ?? [];
@@ -591,35 +604,66 @@ async function cleanUpAsyncStorage(keys: string[]): Promise<void> {
   }
 }
 
+/** The AsyncStorage copy without the account's private data, claiming its entry in the store. */
+const scrubbedCopy = (record: StoredAccountRecord): StoredAccountRecord => ({
+  ...record,
+  data: withoutPrivateAccountData(record.data),
+  privateDataInStore: true,
+});
+
 /**
- * Scrubs the AsyncStorage copies it can read, and returns the keys of those it cannot: the wrapper
- * reads a record it cannot parse as `undefined`, and such a copy may still hold private info.
+ * Scrubs the AsyncStorage copies, and returns the keys of those it could not, to retry: a copy whose
+ * read failed may still hold private info. A copy that cannot be parsed never will be: it is replaced
+ * by the scrubbed primary record, or deleted with its chunks once the account is gone.
  */
 async function scrubRetainedAsyncStorageRecords(keys: string[]): Promise<string[]> {
   const retainedKeys = new Set(await asyncStorageWrapper.keys());
-  const read = await Promise.all(
+  const reads = await Promise.all(
     keys
       .filter(key => retainedKeys.has(key))
-      .map(async key => [key, await asyncStorageWrapper.get<StoredAccountRecord>(key)] as const),
+      .map(async key => {
+        const read = await asyncStorageWrapper
+          .read<StoredAccountRecord>(key)
+          .catch(() => ({ status: "failed" }) as const);
+        return [key, read] as const;
+      }),
   );
-  const unreadKeys = read.filter(([, record]) => record === undefined).map(([key]) => key);
-  const records = read.filter(
-    (entry): entry is readonly [string, StoredAccountRecord] => entry[1] !== undefined,
-  );
+  const unreadKeys = reads.filter(([, read]) => read.status === "failed").map(([key]) => key);
+
   // Every key here belongs to an account with private data, so whatever the copy still holds of it
   // goes, private info or not: a copy written after the private info moved out keeps the history.
   // The copy also claims the entry, so a session that falls back to AsyncStorage keeps it.
-  const scrubbed = records.flatMap<[string, StoredAccountRecord]>(([key, record]) => {
-    if (!record.data) return [];
-    const data = withoutPrivateAccountData(record.data);
-    const claimed = record.privateDataInStore === true;
-    return claimed && JSON.stringify(data) === JSON.stringify(record.data)
+  const scrubbed = reads.flatMap<[string, StoredAccountRecord]>(([key, read]) => {
+    if (read.status !== "found" || !read.value?.data) return [];
+    const record = read.value;
+    const copy = scrubbedCopy(record);
+    return record.privateDataInStore === true &&
+      JSON.stringify(copy.data) === JSON.stringify(record.data)
       ? []
-      : [[key, { ...record, data, privateDataInStore: true }]];
+      : [[key, copy]];
+  });
+
+  const malformedKeys = reads.filter(([, read]) => read.status === "malformed").map(([key]) => key);
+  const primaryKeys = new Set(malformedKeys.length > 0 ? await storage.keys() : []);
+  const removedAccountKeys = malformedKeys.filter(key => !primaryKeys.has(key));
+  const replacements = await Promise.all(
+    malformedKeys
+      .filter(key => primaryKeys.has(key))
+      .map(async key => [key, await storage.get<StoredAccountRecord>(key)] as const),
+  );
+  replacements.forEach(([key, primary]) => {
+    if (primary && !Array.isArray(primary) && primary.data) {
+      scrubbed.push([key, scrubbedCopy(primary)]);
+    } else {
+      unreadKeys.push(key);
+    }
   });
 
   if (scrubbed.length > 0) {
     await asyncStorageWrapper.save(scrubbed);
+  }
+  if (removedAccountKeys.length > 0) {
+    await asyncStorageWrapper.deleteExact(removedAccountKeys);
   }
   return unreadKeys;
 }

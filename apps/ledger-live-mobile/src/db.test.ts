@@ -130,6 +130,9 @@ const saveWhileUnavailable = async (change: Partial<AccountRaw>) => {
   jest.restoreAllMocks();
 };
 
+const withUtxos = (data: AccountRaw, utxos: unknown[]) =>
+  ({ ...data, bitcoinResources: { utxos } }) as unknown as AccountRaw;
+
 describe("account private info", () => {
   const VIEWING_KEY = "uview1testfixture0123456789";
   const MEMO = "memo that must stay private";
@@ -581,18 +584,21 @@ describe("account private info", () => {
       expect(await storage.get("accounts.asyncStorageCleanup")).toBeFalsy();
     });
 
-    it("scrubs the readable AsyncStorage copies when another cannot be read", async () => {
+    it("scrubs the readable AsyncStorage copies when the read of another fails", async () => {
       await storage.save([
         ["accounts.active.acc-1", { data: makeAccount("acc-1"), version: 1 }],
         ["accounts.active.acc-2", { data: makeAccount("acc-2"), version: 1 }],
       ]);
-      await AsyncStorage.setItem(
-        "accounts.active.acc-1",
-        `{"data":{"privateInfo":"${VIEWING_KEY}"`,
-      );
       await asyncStorageWrapper.save([
+        ["accounts.active.acc-1", { data: makeAccount("acc-1"), version: 1 }],
         ["accounts.active.acc-2", { data: makeAccount("acc-2"), version: 1 }],
       ]);
+      const read = asyncStorageWrapper.read.bind(asyncStorageWrapper);
+      jest
+        .spyOn(asyncStorageWrapper, "read")
+        .mockImplementation(key =>
+          key === "accounts.active.acc-1" ? Promise.reject(new Error("io")) : read(key),
+        );
 
       await getAccounts();
 
@@ -630,7 +636,25 @@ describe("account private info", () => {
       expect(await storage.get("accounts.asyncStorageCleanup")).toBeFalsy();
     });
 
-    it("keeps the cleanup list while an AsyncStorage copy cannot be read", async () => {
+    it("keeps the cleanup list while the read of an AsyncStorage copy fails", async () => {
+      const legacy = { data: makeAccount("acc-1"), version: 1 };
+      await storage.save([["accounts.active.acc-1", legacy]]);
+      await asyncStorageWrapper.save([["accounts.active.acc-1", legacy]]);
+      jest.spyOn(asyncStorageWrapper, "read").mockRejectedValueOnce(new Error("io"));
+
+      const { active } = await getAccounts();
+
+      expect(active[0].data).toEqual(makeAccount("acc-1"));
+      expect(await rawAsyncStorageDump()).toContain("uview");
+      expect(await storage.get("accounts.asyncStorageCleanup")).toEqual(["accounts.active.acc-1"]);
+
+      await getAccounts();
+
+      expect(await rawAsyncStorageDump()).not.toContain("uview");
+      expect(await storage.get("accounts.asyncStorageCleanup")).toBeFalsy();
+    });
+
+    it("replaces a malformed AsyncStorage copy with the scrubbed primary record", async () => {
       await storage.save([["accounts.active.acc-1", { data: makeAccount("acc-1"), version: 1 }]]);
       await AsyncStorage.setItem(
         "accounts.active.acc-1",
@@ -640,7 +664,63 @@ describe("account private info", () => {
       const { active } = await getAccounts();
 
       expect(active[0].data).toEqual(makeAccount("acc-1"));
+      expect(await rawAsyncStorageDump()).not.toContain("uview");
+      expect(await asyncStorageWrapper.get("accounts.active.acc-1")).toMatchObject({
+        data: makeAccount("acc-1", false),
+        privateDataInStore: true,
+      });
+      expect(await storage.get("accounts.asyncStorageCleanup")).toBeFalsy();
+    });
+
+    it("keeps a malformed AsyncStorage copy queued while its primary record cannot be read", async () => {
+      await storage.save([["accounts.active.acc-1", { data: makeAccount("acc-1"), version: 1 }]]);
+      await getAccounts();
+      await AsyncStorage.setItem(
+        "accounts.active.acc-1",
+        `{"data":{"privateInfo":"${VIEWING_KEY}"`,
+      );
+      await storage.save("accounts.asyncStorageCleanup", ["accounts.active.acc-1"]);
+      const get = storage.get.bind(storage);
+      jest
+        .spyOn(storage, "get")
+        .mockImplementation(key =>
+          key === "accounts.active.acc-1" ? Promise.resolve(undefined) : get(key),
+        );
+
+      await getAccounts();
+
       expect(await storage.get("accounts.asyncStorageCleanup")).toEqual(["accounts.active.acc-1"]);
+    });
+
+    it("replaces a chunked AsyncStorage copy that lost a chunk, and removes its chunks", async () => {
+      await storage.save([["accounts.active.acc-1", { data: makeAccount("acc-1"), version: 1 }]]);
+      await AsyncStorage.multiSet([
+        ["accounts.active.acc-1", `${CHUNKED_KEY}2`],
+        [`accounts.active.acc-1${CHUNKED_KEY}0`, `{"data":{"privateInfo":"${VIEWING_KEY}"`],
+      ]);
+
+      await getAccounts();
+
+      expect(await rawAsyncStorageDump()).not.toContain("uview");
+      expect(await AsyncStorage.getAllKeys()).not.toContain(`accounts.active.acc-1${CHUNKED_KEY}0`);
+      expect(await storage.get("accounts.asyncStorageCleanup")).toBeFalsy();
+    });
+
+    it("deletes the malformed AsyncStorage copy of an account removed since, chunks included", async () => {
+      await asyncStorageWrapper.save([
+        ["accounts.active.acc-10", { data: makeAccount("acc-10", false), version: 1 }],
+      ]);
+      await AsyncStorage.multiSet([
+        ["accounts.active.acc-1", `${CHUNKED_KEY}2`],
+        [`accounts.active.acc-1${CHUNKED_KEY}0`, `{"data":{"privateInfo":"${VIEWING_KEY}"`],
+        [`accounts.active.acc-1${CHUNKED_KEY}1`, "not json"],
+      ]);
+
+      expect(await getAccounts()).toEqual({ active: [] });
+
+      expect(await rawAsyncStorageDump()).not.toContain("uview");
+      expect(await AsyncStorage.getAllKeys()).toEqual(["accounts.active.acc-10"]);
+      expect(await storage.get("accounts.asyncStorageCleanup")).toBeFalsy();
     });
 
     it("scrubs, once, the copy of an account removed since the move to MMKV", async () => {
@@ -853,6 +933,47 @@ describe("account private info", () => {
     expect(data.blockHeight).toBe(BLOCK_HEIGHT + 1);
     expect(data.balance).toBe("7100");
     expect(data.spendableBalance).toBe("6100");
+  });
+
+  describe("with family resources", () => {
+    const utxo = (hash: string, value: string) => ({ hash, outputIndex: 0, value });
+
+    it("restores the entry's UTXOs with its balance when the record write after it failed", async () => {
+      await saveAccounts({
+        active: [{ data: withUtxos(makeAccount("acc-1"), [utxo("a", "40")]), version: 1 }],
+      });
+      const recordBeforeReceive = await storage.get("accounts.active.acc-1");
+      const received = withUtxos(
+        { ...makeAccount("acc-1"), blockHeight: BLOCK_HEIGHT + 1, balance: "7030" } as AccountRaw,
+        [utxo("a", "40"), utxo("b", "30")],
+      );
+      await saveAccounts({ active: [{ data: received, version: 1 }] });
+      await storage.save([["accounts.active.acc-1", recordBeforeReceive]]);
+
+      const { data } = (await getAccounts()).active[0];
+
+      expect(data.balance).toBe("7030");
+      expect(data).toMatchObject({
+        bitcoinResources: { utxos: [utxo("a", "40"), utxo("b", "30")] },
+      });
+    });
+
+    it("keeps the record's UTXOs when it holds public state saved while the store was unavailable", async () => {
+      await saveAccounts({
+        active: [{ data: withUtxos(makeAccount("acc-1"), [utxo("a", "40")]), version: 1 }],
+      });
+
+      await saveWhileUnavailable({
+        balance: "70",
+        spendableBalance: "70",
+        bitcoinResources: { utxos: [utxo("a", "40"), utxo("b", "30")] },
+      } as unknown as Partial<AccountRaw>);
+
+      const { data } = (await getAccounts()).active[0];
+      expect(data).toMatchObject({
+        bitcoinResources: { utxos: [utxo("a", "40"), utxo("b", "30")] },
+      });
+    });
   });
 
   describe("with public state saved while the store was unavailable", () => {
