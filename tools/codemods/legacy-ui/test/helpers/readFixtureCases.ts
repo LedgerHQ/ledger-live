@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import type { RecipeId } from "../src/types.ts";
+import type { RecipeId } from "../../src/types.ts";
 
 export const DEFAULT_RECIPES: readonly RecipeId[] = ["scroll-container"];
 

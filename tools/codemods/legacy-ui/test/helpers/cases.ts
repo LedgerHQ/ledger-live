@@ -1,5 +1,5 @@
 import path from "node:path";
-import { readFixtureCases, type FixtureLocation } from "../../harness/readFixtureCases.ts";
+import { readFixtureCases, type FixtureLocation } from "./readFixtureCases.ts";
 import type { RecipeId } from "../../src/types.ts";
 
 export const FIXTURES = path.join(import.meta.dirname, "..", "fixtures");

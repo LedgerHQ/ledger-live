@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { ComponentType } from "react";
 import type { FileReport, RowId } from "../src/types.ts";
-import { readFixtureCases, type FixtureLocation } from "./readFixtureCases.ts";
+import { readFixtureCases, type FixtureLocation } from "../test/helpers/readFixtureCases.ts";
 
 const FIXTURES = path.join(__dirname, "..", "test", "fixtures");
 
