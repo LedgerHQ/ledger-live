@@ -27,18 +27,36 @@ export function useDeviceOnboardingQaToolViewModel<TDevice extends OnboardingDev
   onBack,
   testID,
 }: DeviceOnboardingQaToolProps<TDevice>): DeviceOnboardingQaToolViewProps {
-  const { dmk, connector, createPorts, initialMachineInputs, isReadOnly, useRunHost } = port;
+  const {
+    dmk,
+    connector,
+    createPorts,
+    initialMachineInputs,
+    isReadOnly,
+    useRunHost,
+    useExitHandler,
+  } = port;
   const labels = useDeviceOnboardingQaToolLabels();
   const [machineInputs, setMachineInputs] = useState<MachineInputs>(initialMachineInputs);
   const [applyExits, setApplyExits] = useState(false);
   const [exit, setExit] = useState<QaExit | null>(null);
-  const [wasReadOnlyAtEntry, setWasReadOnlyAtEntry] = useState<boolean | null>(null);
+  const [isFunnelOpen, setIsFunnelOpen] = useState(false);
+  // Kept after the funnel closes: the exit handler still reads it when the completion lands.
+  const [wasReadOnlyAtEntry, setWasReadOnlyAtEntry] = useState(false);
+  const [runDevice, setRunDevice] = useState<TDevice | null>(null);
   const startRequestedRef = useRef(false);
 
-  const leaveOnboarding = useCallback<DeviceOnboardingLeave>((reason, context) => {
+  const reportExit = useCallback<DeviceOnboardingLeave>((reason, context) => {
     setExit({ reason, deviceModelId: context.deviceModelId, sessionId: context.sessionId });
-    setWasReadOnlyAtEntry(null);
+    setIsFunnelOpen(false);
   }, []);
+
+  const leaveOnboarding = useExitHandler({
+    applyExits,
+    wasReadOnlyAtEntry,
+    runDevice,
+    onExit: reportExit,
+  });
 
   const run = useDeviceOnboardingRun({
     dmk,
@@ -48,9 +66,27 @@ export function useDeviceOnboardingQaToolViewModel<TDevice extends OnboardingDev
     flags: machineInputs,
   });
   useRunHost(run);
-  const { connect, reset, status, error, actorRef, send, sendableEvents } = run;
+  const {
+    connect,
+    reset,
+    abortFirmwareReconnect,
+    status,
+    error,
+    actorRef,
+    send,
+    sendableEvents,
+    state,
+    context,
+    snapshot,
+    liveDevice,
+  } = run;
 
   const canContinue = sendableEvents.some(sendable => sendable.event.type === "CONTINUE");
+
+  // The exit handler is built before the run exists, so it reads the device from the state.
+  useEffect(() => {
+    setRunDevice(liveDevice);
+  }, [liveDevice]);
 
   useEffect(() => {
     if (!startRequestedRef.current || status !== "idle") return;
@@ -61,6 +97,7 @@ export function useDeviceOnboardingQaToolViewModel<TDevice extends OnboardingDev
   const onStart = useCallback(() => {
     setExit(null);
     setWasReadOnlyAtEntry(isReadOnly);
+    setIsFunnelOpen(true);
     if (status === "idle") {
       connect();
       return;
@@ -79,34 +116,47 @@ export function useDeviceOnboardingQaToolViewModel<TDevice extends OnboardingDev
   }, [connect]);
 
   const onCloseFunnel = useCallback(() => {
+    if (state === "awaitingSessionAfterFirmwareUpdate") {
+      abortFirmwareReconnect();
+      setIsFunnelOpen(false);
+      return;
+    }
     if (actorRef.current) {
       send({ type: "QUIT" });
       return;
     }
     reset();
-    setWasReadOnlyAtEntry(null);
-  }, [actorRef, reset, send]);
+    setIsFunnelOpen(false);
+  }, [abortFirmwareReconnect, actorRef, reset, send, state]);
 
   const funnel = useMemo<DeviceOnboardingQaFunnelProps | null>(
     () =>
-      wasReadOnlyAtEntry === null
-        ? null
-        : {
+      isFunnelOpen
+        ? {
             wasReadOnlyAtEntry,
             applyExits,
             status,
             error,
             canContinue,
+            run: { state, context, snapshot, liveDevice, status, error, send, connect },
             onContinue,
             onRetry,
             onClose: onCloseFunnel,
-          },
+          }
+        : null,
     [
+      isFunnelOpen,
       wasReadOnlyAtEntry,
       applyExits,
       status,
       error,
       canContinue,
+      state,
+      context,
+      snapshot,
+      liveDevice,
+      send,
+      connect,
       onContinue,
       onRetry,
       onCloseFunnel,

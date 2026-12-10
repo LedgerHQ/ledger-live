@@ -51,7 +51,10 @@ export function useReconnectWhileDeviceOff<TDevice>({
     if (!deviceOff) return;
 
     const deadline = Date.now() + reconnectTimeoutMs;
-    if (attempt > 0 || !requiresUserRetryRef.current) reconnectNow();
+    // An explicit retry always restarts; the first attempt waits for any connection already running.
+    const startsNow =
+      attempt > 0 || (!requiresUserRetryRef.current && !connectionPendingRef.current);
+    if (startsNow) reconnectNow();
     const interval = setInterval(() => {
       if (!requiresUserRetryRef.current && !connectionPendingRef.current && Date.now() < deadline) {
         reconnectNow();

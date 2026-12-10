@@ -1,5 +1,5 @@
 import React from "react";
-import type { ReconnectSheetProps } from "./types";
+import type { ReconnectSheetProps } from "./ReconnectSheet.types";
 import { ReconnectSheetView } from "./ReconnectSheetView";
 import { useReconnectSheetViewModel } from "./useReconnectSheetViewModel";
 
