@@ -1,13 +1,15 @@
 import type { AgentIntentId, AgentPubkey } from "@domain/entity-agent-intent";
 import type { AgentAvatar, TrackUsdRates } from "@features/platform-agent-intent";
+import type { AgentRemovalPorts } from "../../model/ports";
 import type { MoreProposals, ProposalData } from "../../types";
+import type { AgentRemovalSheetProps } from "./AgentRemoval.types";
 
 export type AgentDetailProps = Readonly<{
   agentPubkey: AgentPubkey;
   onTitleChange: (title: string) => void;
   onOpenIntent: (intentId: AgentIntentId) => void;
   onViewHistory?: () => void;
-  onRemove?: () => void;
+  removal?: AgentRemovalPorts;
   trackUsdRates: TrackUsdRates;
 }>;
 
@@ -35,4 +37,5 @@ export type AgentDetailViewProps =
       onOpenIntent: (intentId: AgentIntentId) => void;
       onViewHistory?: () => void;
       onRemove?: () => void;
+      removalSheet?: AgentRemovalSheetProps;
     }>;

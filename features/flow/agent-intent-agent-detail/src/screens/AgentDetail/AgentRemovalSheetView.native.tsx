@@ -1,6 +1,4 @@
 import React from "react";
-import { Platform, useWindowDimensions } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   BottomSheetHeader,
   BottomSheetScrollView,
@@ -8,13 +6,12 @@ import {
   Checkbox,
   Spinner,
 } from "@ledgerhq/lumen-ui-rnative";
+import { useTranslation } from "@shared/i18n";
 import { InfoState, type InfoStateProps } from "@shared/ui-info-state";
-import { QueuedBottomSheet } from "@shared/ui-queued-bottom-sheet";
-import { useTranslation } from "~/context/Locale";
-import type {
-  AgentRemovalSheet,
-  AgentRemovalStage,
-} from "../../screens/AgentIntentAgent/useAgentIntentAgentRemoval";
+import { QueuedBottomSheet, useBottomSheetBottomInset } from "@shared/ui-queued-bottom-sheet";
+import type { AgentRemovalSheetProps, AgentRemovalStage } from "./AgentRemoval.types";
+
+const CONTENT_BOTTOM_SPACING = 24;
 
 type Translate = ReturnType<typeof useTranslation>["t"];
 
@@ -118,37 +115,40 @@ function infoStateOf(
   }
 }
 
-export function AgentIntentRemoveAgentSheet({ sheet }: Readonly<{ sheet: AgentRemovalSheet }>) {
+function SheetContent({ testID, info }: Readonly<{ testID: string; info: InfoStateProps }>) {
+  const bottomInset = useBottomSheetBottomInset();
+  return (
+    <BottomSheetScrollView
+      contentContainerStyle={{ paddingBottom: bottomInset + CONTENT_BOTTOM_SPACING }}
+      showsVerticalScrollIndicator={false}
+    >
+      <BottomSheetHeader />
+      <Box lx={{ paddingHorizontal: "s16" }}>
+        <InfoState size="hug" testID={testID} {...info} />
+      </Box>
+    </BottomSheetScrollView>
+  );
+}
+
+export function AgentRemovalSheetView({ isOpen, name, stage, onClose }: AgentRemovalSheetProps) {
   const { t } = useTranslation();
-  const { height: windowHeight } = useWindowDimensions();
-  const { top: topInset, bottom: bottomInset } = useSafeAreaInsets();
-  const maxDynamicContentSize = Platform.OS === "ios" ? "fullWithOffset" : windowHeight - topInset;
-  const pending = isPending(sheet.stage);
+  const pending = isPending(stage);
 
   return (
     <QueuedBottomSheet
-      isRequestingToBeOpened={sheet.isOpen}
-      onClose={sheet.onClose}
+      isRequestingToBeOpened={isOpen}
+      onClose={onClose}
       noCloseButton={pending}
       preventBackdropClick={pending}
       enableDynamicSizing
-      maxDynamicContentSize={maxDynamicContentSize}
+      maxDynamicContentSize="fullWithOffset"
       contentHasBottomSpace
       testID="agent-intent-removal-sheet"
     >
-      <BottomSheetScrollView
-        contentContainerStyle={{ paddingBottom: bottomInset + 24 }}
-        showsVerticalScrollIndicator={false}
-      >
-        <BottomSheetHeader />
-        <Box lx={{ paddingHorizontal: "s16" }}>
-          <InfoState
-            size="hug"
-            testID={`agent-intent-removal-${sheet.stage.step}`}
-            {...infoStateOf(sheet.stage, sheet.name, sheet.onClose, t)}
-          />
-        </Box>
-      </BottomSheetScrollView>
+      <SheetContent
+        testID={`agent-intent-removal-${stage.step}`}
+        info={infoStateOf(stage, name, onClose, t)}
+      />
     </QueuedBottomSheet>
   );
 }
