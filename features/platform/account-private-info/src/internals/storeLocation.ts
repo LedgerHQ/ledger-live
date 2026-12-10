@@ -19,7 +19,7 @@ function backupExcludedDirectory(): BackupExcludedDirectoryModule {
 /**
  * Where MMKV keeps the store file, emptied first when its key is gone. On iOS it is a directory
  * excluded from backups, and a copy at the default location, which is backed up, is deleted. Android
- * keeps the default location: the app turns off backups in its manifest.
+ * keeps the default location: the app's data extraction rules exclude it from backups and transfers.
  */
 export async function storeLocation(
   id: string,

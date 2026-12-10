@@ -14,8 +14,10 @@ the next sync rebuilds the private info.
 
 The file never goes into a backup. On iOS it lives in `Library/Application Support/account-private-info/`,
 which the app's `BackupExcludedDirectoryModule` excludes from iCloud and computer backups; without that
-module the store is unavailable. Android keeps MMKV's default location, as the app sets
-`android:allowBackup="false"`.
+module the store is unavailable. Android keeps MMKV's default location. The app sets
+`android:allowBackup="false"`, and its `android:dataExtractionRules` exclude all app data from cloud
+backup and from device-to-device transfer, which `allowBackup="false"` alone does not stop on some
+Android 12+ devices.
 
 The mobile app reads and writes account records through this store, so the plain record of an
 account never holds its private info.
