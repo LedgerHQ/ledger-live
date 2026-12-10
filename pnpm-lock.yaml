@@ -247,8 +247,8 @@ catalogs:
       specifier: 14.3.6
       version: 14.3.6
     '@ledgerhq/coin-xrp':
-      specifier: 13.11.4
-      version: 13.11.4
+      specifier: 13.11.6
+      version: 13.11.6
     '@ledgerhq/crypto-icons':
       specifier: 2.0.8
       version: 2.0.8
@@ -24171,7 +24171,7 @@ importers:
         version: link:../coin-modules/coin-vechain
       '@ledgerhq/coin-xrp':
         specifier: 'catalog:'
-        version: 13.11.4(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 13.11.6(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
       '@ledgerhq/coin-zcash':
         specifier: workspace:^
         version: link:../coin-modules/coin-zcash
@@ -33618,6 +33618,9 @@ packages:
   '@ledgerhq/coin-module-framework@13.7.0':
     resolution: {integrity: sha512-j0kQtvptnUbQp43q130XxWO1Lvnq2ikewk0uTolc0C7KEkMupc93RrLkNBvK1iIrXnoStKGXoyPYddj509WaYA==}
 
+  '@ledgerhq/coin-module-framework@13.8.0':
+    resolution: {integrity: sha512-gdX2/1TwGpnq32QDNSKQYw4auppjEL8Qq6laiXNVbD4R1YApX8PBzsP8gBlY3FIEojFkc3osunSS4PS9GSZUgw==}
+
   '@ledgerhq/coin-stellar@12.3.8':
     resolution: {integrity: sha512-k9RAuapgVlhbAIvT/xI7LBXUSCtl43+bGQXsCOmKpgLwds9FB6kPLvcrWG3CfhkgG75br8Imko5H8MobpDMUKg==}
     peerDependencies:
@@ -33628,8 +33631,8 @@ packages:
     peerDependencies:
       '@ledgerhq/live-network': ^3.1.0
 
-  '@ledgerhq/coin-xrp@13.11.4':
-    resolution: {integrity: sha512-vjIEpotPNAV2CLPPH6uHzvY7CXqxkOodHCXOAshWw3ER1cLaa7dbz3KXNxYqJ/B8ftwwQ7A0fbk5WP/8UFsnMA==}
+  '@ledgerhq/coin-xrp@13.11.6':
+    resolution: {integrity: sha512-8tmodpdj8eyLSgXiPLWoZ7yAW6l5b3ERqRhrEoYDj83KcCg6BsELZzD8QaneU2UkLBYx1E7jxriIWsbyLuoAHg==}
     peerDependencies:
       '@ledgerhq/live-network': ^3.1.0
 
@@ -53182,6 +53185,10 @@ snapshots:
     dependencies:
       bignumber.js: 9.1.2
 
+  '@ledgerhq/coin-module-framework@13.8.0':
+    dependencies:
+      bignumber.js: 9.1.2
+
   '@ledgerhq/coin-stellar@12.3.8(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(debug@4.4.3)':
     dependencies:
       '@exodus/patch-broken-hermes-typed-arrays': 1.0.0-alpha.1(patch_hash=7deb6c5bd39ee007fca03da7609b2e0dee99dbb9962c3c8715edfd026da0a732)
@@ -53203,9 +53210,9 @@ snapshots:
     transitivePeerDependencies:
       - encoding
 
-  '@ledgerhq/coin-xrp@13.11.4(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(utf-8-validate@6.0.6)':
+  '@ledgerhq/coin-xrp@13.11.6(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(utf-8-validate@6.0.6)':
     dependencies:
-      '@ledgerhq/coin-module-framework': 13.7.0
+      '@ledgerhq/coin-module-framework': 13.8.0
       '@ledgerhq/live-network': 3.4.1(axios@1.21.1(debug@4.4.3))
       bignumber.js: 9.1.2
       invariant: 2.2.4
