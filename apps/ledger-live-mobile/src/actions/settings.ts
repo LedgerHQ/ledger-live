@@ -11,22 +11,16 @@ import {
   SettingsImportPayload,
   SettingsSetHasInstalledAnyAppPayload,
   SettingsLastSeenDeviceInfoPayload,
-  SettingsSetAnalyticsPayload,
-  SettingsSetPersonalizedRecommendationsPayload,
   SettingsSetLastSeenCustomImagePayload,
   SettingsSetCountervaluePayload,
   SettingsSetOnboardingHasDevicePayload,
   SettingsSetHasOrderedNanoPayload,
-  SettingsSetLanguagePayload,
   SettingsSetLastConnectedDevicePayload,
-  SettingsSetOsThemePayload,
   SettingsSetPrivacyBiometricsPayload,
   SettingsSetPrivacyPayload,
   SettingsSetReadOnlyModePayload,
-  SettingsSetReportErrorsPayload,
   SettingsSetSelectedTimeRangePayload,
   SettingsSetSensitiveAnalyticsPayload,
-  SettingsSetThemePayload,
   SettingsActionTypes,
   SettingsSetDismissedDynamicCardsPayload,
   SettingsSetDebugAppLevelDrawerOpenedPayload,
@@ -56,7 +50,6 @@ import {
   SettingsSetProductTourCompletedPayload,
   SettingsSetHasSeenQ2WalletV4TourPayload,
   SettingsSetHasSeenQ3WalletV4TourPayload,
-  SettingsSetAnalyticsConsentInfoPayload,
   SettingsSetHasClickedRecoverPayload,
 } from "./types";
 import { ImageType } from "~/components/CustomImage/types";
@@ -75,16 +68,6 @@ export const importSettings = createAction<SettingsImportPayload>(
   SettingsActionTypes.SETTINGS_IMPORT,
 );
 
-export const setReportErrors = createAction<SettingsSetReportErrorsPayload>(
-  SettingsActionTypes.SETTINGS_SET_REPORT_ERRORS,
-);
-export const setAnalytics = createAction<SettingsSetAnalyticsPayload>(
-  SettingsActionTypes.SETTINGS_SET_ANALYTICS,
-);
-export const setPersonalizedRecommendations =
-  createAction<SettingsSetPersonalizedRecommendationsPayload>(
-    SettingsActionTypes.SETTINGS_SET_PERSONALIZED_RECOMMENDATIONS,
-  );
 export const setReadOnlyMode = createAction<SettingsSetReadOnlyModePayload>(
   SettingsActionTypes.SETTINGS_SET_READONLY_MODE,
 );
@@ -129,15 +112,6 @@ export const dismissBanner = createAction<SettingsDismissBannerPayload>(
 );
 export const setDismissedDynamicCards = createAction<SettingsSetDismissedDynamicCardsPayload>(
   SettingsActionTypes.SETTINGS_SET_DISMISSED_DYNAMIC_CARDS,
-);
-export const setTheme = createAction<SettingsSetThemePayload>(
-  SettingsActionTypes.SETTINGS_SET_THEME,
-);
-export const setOsTheme = createAction<SettingsSetOsThemePayload>(
-  SettingsActionTypes.SETTINGS_SET_OS_THEME,
-);
-export const setLanguage = createAction<SettingsSetLanguagePayload>(
-  SettingsActionTypes.SETTINGS_SET_LANGUAGE,
 );
 export const setLastSeenDeviceInfo = createAction<SettingsLastSeenDeviceInfoPayload>(
   SettingsActionTypes.LAST_SEEN_DEVICE_INFO,
@@ -216,10 +190,6 @@ export const setDebugOsUpdateBannerMode = createAction<SettingsSetDebugOsUpdateB
 );
 export const setMockServerSettings = createAction<SettingsSetMockServerSettingsPayload>(
   SettingsActionTypes.SET_MOCK_SERVER_SETTINGS,
-);
-
-export const setAnalyticsConsentInfo = createAction<SettingsSetAnalyticsConsentInfoPayload>(
-  SettingsActionTypes.SET_ANALYTICS_CONSENT_INFO,
 );
 
 export const setDismissedContentCard = createAction<SettingsSetDismissedContentCardsPayload>(
@@ -301,3 +271,14 @@ export function useTimeRange() {
   }));
   return [val, setter, options] as const;
 }
+
+export {
+  saveConsent as setAnalyticsConsentInfo,
+  setAnalytics,
+  setBugReports as setReportErrors,
+  setPersonalizedRecommendations,
+} from "@features/platform-settings-privacy";
+
+export { setOsTheme, setTheme } from "@features/platform-settings-theme";
+
+export { setLanguage } from "@features/platform-settings-language";

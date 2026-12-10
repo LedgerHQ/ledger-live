@@ -1,3 +1,4 @@
+import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
 import React from "react";
 import { render, screen } from "tests/testSetup";
 import { useRefreshAccountsOrderingEffect } from "~/renderer/actions/general";
@@ -18,11 +19,14 @@ jest.mock("~/renderer/actions/general", () => ({
 const mockedUseRefreshAccountsOrderingEffect = jest.mocked(useRefreshAccountsOrderingEffect);
 
 const trackingSettings = {
-  shareAnalytics: true,
-  sharePersonalizedRecommandations: true,
-  lastAnalyticsConsentDate: new Date().toISOString(),
-  privacyPolicyVersion: 1,
   orderAccounts: "balance|desc",
+};
+
+const trackingPrivacy = {
+  ...settingsPrivacyInitialState,
+  analytics: true,
+  personalizedRecommendations: true,
+  consent: { consentDate: new Date().toISOString(), privacyPolicyVersion: 1 },
 };
 
 const emptyDynamicContent = {
@@ -39,6 +43,7 @@ function initialStateWithActionCards(actionCards: ActionContentCard[]) {
       actionCards,
     },
     settings: trackingSettings,
+    settingsPrivacy: trackingPrivacy,
   };
 }
 

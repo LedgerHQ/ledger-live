@@ -13,6 +13,7 @@ import {
   sendTransaction,
   replaceTransaction,
   getRawMempool,
+  waitForClockPastTipBlock,
 } from "../helpers";
 import { makeAccount } from "../fixtures";
 import { killSandbox, spawnSandbox } from "../sandbox";
@@ -94,14 +95,8 @@ const makeScenarioTransactions = (): BitcoinScenarioTransaction[] => {
     amount: new BigNumber(1e8),
     recipient: "bcrt1qajglhjtctn88f5l6rajzz52fy78fhxspjajjwz",
     expect: (previousAccount, currentAccount) => {
-      const [latestOperation] = currentAccount.operations;
-
-      expect(currentAccount.operations.length - previousAccount.operations.length).toBe(1);
-      expect(latestOperation.type).toBe("OUT");
+      const latestOperation = assertCommonTxProperties(previousAccount, currentAccount);
       expect(latestOperation.value.toFixed()).toBe(latestOperation.fee.plus(1e8).toFixed());
-      expect(currentAccount.balance.toFixed()).toBe(
-        previousAccount.balance.minus(latestOperation.value).toFixed(),
-      );
     },
   };
   const scenarioSendFastFeesStrategyBtcTransaction: BitcoinScenarioTransaction = {
@@ -111,13 +106,7 @@ const makeScenarioTransactions = (): BitcoinScenarioTransaction[] => {
     amount: new BigNumber(1e6),
     recipient: "bcrt1qajglhjtctn88f5l6rajzz52fy78fhxspjajjwz",
     expect: (previousAccount, currentAccount) => {
-      const [latestOperation] = currentAccount.operations;
-
-      expect(currentAccount.operations.length - previousAccount.operations.length).toBe(1);
-      expect(latestOperation.type).toBe("OUT");
-      expect(currentAccount.balance.toFixed()).toBe(
-        previousAccount.balance.minus(latestOperation.value).toFixed(),
-      );
+      assertCommonTxProperties(previousAccount, currentAccount);
     },
   };
   const scenarioSendSlowFeesStrategyBtcTransaction: BitcoinScenarioTransaction = {
@@ -127,13 +116,7 @@ const makeScenarioTransactions = (): BitcoinScenarioTransaction[] => {
     amount: new BigNumber(1e6),
     recipient: "bcrt1qajglhjtctn88f5l6rajzz52fy78fhxspjajjwz",
     expect: (previousAccount, currentAccount) => {
-      const [latestOperation] = currentAccount.operations;
-
-      expect(currentAccount.operations.length - previousAccount.operations.length).toBe(1);
-      expect(latestOperation.type).toBe("OUT");
-      expect(currentAccount.balance.toFixed()).toBe(
-        previousAccount.balance.minus(latestOperation.value).toFixed(),
-      );
+      assertCommonTxProperties(previousAccount, currentAccount);
     },
   };
   const scenarioSendFIFOBtcTransaction: BitcoinScenarioTransaction = {
@@ -143,13 +126,7 @@ const makeScenarioTransactions = (): BitcoinScenarioTransaction[] => {
     amount: new BigNumber(1e6),
     recipient: "bcrt1qajglhjtctn88f5l6rajzz52fy78fhxspjajjwz",
     expect: (previousAccount, currentAccount) => {
-      const [latestOperation] = currentAccount.operations;
-
-      expect(currentAccount.operations.length - previousAccount.operations.length).toBe(1);
-      expect(latestOperation.type).toBe("OUT");
-      expect(currentAccount.balance.toFixed()).toBe(
-        previousAccount.balance.minus(latestOperation.value).toFixed(),
-      );
+      assertCommonTxProperties(previousAccount, currentAccount);
     },
   };
   const scenarioSendOptimizeSizeBtcTransaction: BitcoinScenarioTransaction = {
@@ -162,13 +139,7 @@ const makeScenarioTransactions = (): BitcoinScenarioTransaction[] => {
     amount: new BigNumber(1e6),
     recipient: "bcrt1qajglhjtctn88f5l6rajzz52fy78fhxspjajjwz",
     expect: (previousAccount, currentAccount) => {
-      const [latestOperation] = currentAccount.operations;
-
-      expect(currentAccount.operations.length - previousAccount.operations.length).toBe(1);
-      expect(latestOperation.type).toBe("OUT");
-      expect(currentAccount.balance.toFixed()).toBe(
-        previousAccount.balance.minus(latestOperation.value).toFixed(),
-      );
+      assertCommonTxProperties(previousAccount, currentAccount);
     },
   };
   const scenarioSendMergeCoinsBtcTransaction: BitcoinScenarioTransaction = {
@@ -178,13 +149,7 @@ const makeScenarioTransactions = (): BitcoinScenarioTransaction[] => {
     amount: new BigNumber(1e6),
     recipient: "bcrt1qajglhjtctn88f5l6rajzz52fy78fhxspjajjwz",
     expect: (previousAccount, currentAccount) => {
-      const [latestOperation] = currentAccount.operations;
-
-      expect(currentAccount.operations.length - previousAccount.operations.length).toBe(1);
-      expect(latestOperation.type).toBe("OUT");
-      expect(currentAccount.balance.toFixed()).toBe(
-        previousAccount.balance.minus(latestOperation.value).toFixed(),
-      );
+      assertCommonTxProperties(previousAccount, currentAccount);
     },
   };
   const scenarioSendMaxBtcTransaction: BitcoinScenarioTransaction = {
@@ -193,13 +158,7 @@ const makeScenarioTransactions = (): BitcoinScenarioTransaction[] => {
     useAllAmount: true,
     recipient: "bcrt1qajglhjtctn88f5l6rajzz52fy78fhxspjajjwz",
     expect: (previousAccount, currentAccount) => {
-      const [latestOperation] = currentAccount.operations;
-
-      expect(currentAccount.operations.length - previousAccount.operations.length).toBe(1);
-      expect(latestOperation.type).toBe("OUT");
-      expect(currentAccount.balance.toFixed()).toBe(
-        previousAccount.balance.minus(latestOperation.value).toFixed(),
-      );
+      assertCommonTxProperties(previousAccount, currentAccount);
     },
   };
   return [
@@ -329,6 +288,9 @@ export const scenarioBitcoin: Scenario<BtcTransaction, BitcoinAccount> = {
     firstUtxoOutputIndex = account.bitcoinResources.utxos[0].outputIndex;
     secondUtxoHash = account.bitcoinResources.utxos[1].hash;
     secondUtxoOutputIndex = account.bitcoinResources.utxos[1].outputIndex;
+
+    // A send dated before the blocks that funded it is dropped by the legacy sync
+    await waitForClockPastTipBlock();
   },
   afterEach: async () => {
     // Mine 2 blocks after each transaction to confirm it

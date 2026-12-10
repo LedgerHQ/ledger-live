@@ -1,3 +1,4 @@
+import { settingsLanguageInitialState } from "@features/platform-settings-language";
 import type { Account } from "@ledgerhq/types-live";
 import type { WalletState } from "~/renderer/reducers/wallet";
 import { parseAnyAccountId } from "@domain/entity-account";
@@ -16,7 +17,8 @@ const walletStateWithAccountName = (accountId: string, name: string): WalletStat
 });
 
 const initialState = {
-  settings: { counterValue: "USD", locale: "en-US" },
+  settings: { counterValue: "USD" },
+  settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
   settingsSecurity: { hideBalance: false },
 };
 

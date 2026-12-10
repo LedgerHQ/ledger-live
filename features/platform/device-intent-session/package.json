@@ -1,6 +1,6 @@
 {
   "name": "@features/platform-device-intent-session",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Session hook that mounts the app Device Intent Executor for one feature intent",
   "main": "src/index.ts",

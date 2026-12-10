@@ -45,10 +45,10 @@ const withTrackingEnabled =
   (state: State): State => ({
     ...state,
     identities: { ...state.identities, userId: REAL_USER_ID },
-    settings: {
-      ...state.settings,
-      analyticsEnabled: enabled,
-      personalizedRecommendationsEnabled: false,
+    settingsPrivacy: {
+      ...state.settingsPrivacy,
+      analytics: enabled,
+      personalizedRecommendations: false,
     },
   });
 

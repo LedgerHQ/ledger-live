@@ -1,5 +1,19 @@
 # @ledgerhq/live-signer-canton
 
+## 0.9.31
+
+### Patch Changes
+
+- Updated dependencies [[`2716dee`](https://github.com/LedgerHQ/ledger-live/commit/2716deeacc968bfedd0bad72c422ec6eeb479aed)]:
+  - @ledgerhq/coin-canton@4.1.0
+
+## 0.9.31-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`2716dee`](https://github.com/LedgerHQ/ledger-live/commit/2716deeacc968bfedd0bad72c422ec6eeb479aed)]:
+  - @ledgerhq/coin-canton@4.1.0-next.0
+
 ## 0.9.30
 
 ### Patch Changes
@@ -152,21 +166,5 @@
 - Updated dependencies [[`387619d`](https://github.com/LedgerHQ/ledger-live/commit/387619d7be17b3d7cd86031430769c6bb6638a68)]:
   - @ledgerhq/coin-canton@1.2.0
   - @ledgerhq/hw-app-canton@0.14.0
-
-## 0.9.21-next.0
-
-### Patch Changes
-
-- Updated dependencies [[`387619d`](https://github.com/LedgerHQ/ledger-live/commit/387619d7be17b3d7cd86031430769c6bb6638a68)]:
-  - @ledgerhq/coin-canton@1.2.0-next.0
-  - @ledgerhq/hw-app-canton@0.14.0-next.0
-
-## 0.9.20
-
-### Patch Changes
-
-- Updated dependencies [[`da3d09d`](https://github.com/LedgerHQ/ledger-live/commit/da3d09d75d7dcae659611cd371c48d75c03f7ae4)]:
-  - @ledgerhq/hw-app-canton@0.13.0
-  - @ledgerhq/coin-canton@1.1.2
 
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

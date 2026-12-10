@@ -102,6 +102,23 @@ describe("toSeededResult", () => {
 });
 
 describe("events", () => {
+  it("should send the firmware on entry and the updated one after an OS update", () => {
+    const result = toSeededResult(
+      context({ firmwareVersionOnEntry: "2.6.1", firmwareVersion: "2.8.0" }),
+      true,
+    );
+
+    trackSeededDone(result!);
+
+    expect(track).toHaveBeenCalledWith(
+      "onboarding_done",
+      expect.objectContaining({
+        onboardingDeviceVersion: "2.6.1",
+        updatedDeviceVersion: "2.8.0",
+      }),
+    );
+  });
+
   it("should send a page with the shared properties", () => {
     trackOnboardingPage(onboardingPages.ledgerSync, seededProps(DeviceModelId.STAX));
 

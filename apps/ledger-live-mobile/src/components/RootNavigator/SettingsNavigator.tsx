@@ -61,7 +61,7 @@ import DebugSettings from "~/screens/Settings/Debug";
 import DebugAnalyticsConsentQA from "~/screens/Settings/Debug/AnalyticsConsentQA";
 import DebugNotificationsPromptQA from "~/screens/Settings/Debug/NotificationsPromptQA";
 import DebugDeviceActionContentScreen from "~/screens/Settings/Debug/Features/DeviceIntentExecutor/DeviceActionContentScreen";
-import DebugInfoStateScreen from "~/screens/Settings/Debug/Features/DeviceIntentExecutor/InfoStateScreen";
+import DebugInfoStateScreen from "LLM/features/Settings/sections/debug/InfoStateTool/InfoStateToolScreen";
 import DebugConnectDeviceScreen from "~/screens/Settings/Debug/Features/DeviceIntentExecutor/ConnectDeviceScreen";
 import DebugConnectNewDeviceScreen from "~/screens/Settings/Debug/Features/DeviceIntentExecutor/ConnectNewDeviceScreen";
 import DebugConnectNewDeviceAnimationsScreen from "~/screens/Settings/Debug/Features/DeviceIntentExecutor/ConnectNewDeviceAnimationsScreen";
@@ -320,7 +320,7 @@ export default function SettingsNavigator() {
         component={DebugAnalyticsConsentQA}
         options={{
           ...settingsNavConfig,
-          title: "Analytics consent QA",
+          title: t("settings.debug.entries.analyticsConsentQa"),
         }}
       />
       <Stack.Screen
@@ -328,7 +328,7 @@ export default function SettingsNavigator() {
         component={DebugNotificationsPromptQA}
         options={{
           ...settingsNavConfig,
-          title: "Notifications prompt — QA",
+          title: t("settings.debug.entries.notificationsPromptQa"),
         }}
       />
       <Stack.Screen
@@ -372,7 +372,7 @@ export default function SettingsNavigator() {
         component={DebugContentCards}
         options={{
           ...settingsNavConfig,
-          title: t("settings.debug.contentCards.title"),
+          title: t("settings.debug.entries.contentCards"),
         }}
       />
       <Stack.Screen
@@ -408,7 +408,7 @@ export default function SettingsNavigator() {
         component={DebugDeviceIntentExecutor}
         options={{
           ...settingsNavConfig,
-          title: "Device Intent Executor",
+          title: t("settings.debug.entries.deviceIntentExecutor"),
         }}
       />
       <Stack.Screen
@@ -416,7 +416,7 @@ export default function SettingsNavigator() {
         component={DebugDeviceActionContentScreen}
         options={{
           ...settingsNavConfig,
-          title: "DIE Device Action Content",
+          title: t("settings.debug.entries.deviceActionContent"),
         }}
       />
       <Stack.Screen
@@ -424,7 +424,7 @@ export default function SettingsNavigator() {
         component={DebugInfoStateScreen}
         options={{
           ...settingsNavConfig,
-          title: "DIE Info State",
+          title: t("settings.debug.entries.infoState"),
         }}
       />
       <Stack.Screen
@@ -503,7 +503,7 @@ export default function SettingsNavigator() {
         component={DebugLargeScreenUpsell}
         options={{
           ...settingsNavConfig,
-          title: "Large-screen upsell",
+          title: t("settings.debug.entries.largeScreenUpsell"),
         }}
       />
       <Stack.Screen
@@ -524,7 +524,7 @@ export default function SettingsNavigator() {
         component={DebugOsUpdates}
         options={{
           ...settingsNavConfig,
-          title: "OS Updates",
+          title: t("settings.debug.entries.osUpdates"),
         }}
       />
       <Stack.Screen
@@ -572,7 +572,7 @@ export default function SettingsNavigator() {
         component={DebugPlayground}
         options={{
           ...settingsNavConfig,
-          title: "Playground",
+          title: t("settings.debug.entries.playground"),
         }}
       />
       <Stack.Screen

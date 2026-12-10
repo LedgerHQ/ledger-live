@@ -1,5 +1,21 @@
 # ledger-live-mobile-e2e-tests
 
+## 0.49.0
+
+### Minor Changes
+
+- [#25857](https://github.com/LedgerHQ/ledger-live/pull/25857) [`1049f1e`](https://github.com/LedgerHQ/ledger-live/commit/1049f1efc77365cc07463ce1d72cba9e017f2d48) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Rename the `newReceiveFlow` param `excludedFamilies` to `excludedCurrencyIds` and match it against the main account currency id
+
+- [#25818](https://github.com/LedgerHQ/ledger-live/pull/25818) [`08533ed`](https://github.com/LedgerHQ/ledger-live/commit/08533ed3b5f9317112a16555a434b606c926a1f1) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Add a new-receive preset to desktop and mobile E2E runs and keep the legacy receive flow enabled by default.
+
+## 0.49.0-next.0
+
+### Minor Changes
+
+- [#25857](https://github.com/LedgerHQ/ledger-live/pull/25857) [`1049f1e`](https://github.com/LedgerHQ/ledger-live/commit/1049f1efc77365cc07463ce1d72cba9e017f2d48) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Rename the `newReceiveFlow` param `excludedFamilies` to `excludedCurrencyIds` and match it against the main account currency id
+
+- [#25818](https://github.com/LedgerHQ/ledger-live/pull/25818) [`08533ed`](https://github.com/LedgerHQ/ledger-live/commit/08533ed3b5f9317112a16555a434b606c926a1f1) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Add a new-receive preset to desktop and mobile E2E runs and keep the legacy receive flow enabled by default.
+
 ## 0.48.0
 
 ### Minor Changes

@@ -77,6 +77,7 @@ function toOperation(op: CosmosParsedOperation, feesPayer: string | undefined): 
         time: op.date,
       },
       fees: BigInt(op.fee.integerValue().toFixed()),
+      feesAsset: { type: "native" },
       ...(feesPayer ? { feesPayer } : {}),
       date: op.date,
       failed: op.hasFailed,

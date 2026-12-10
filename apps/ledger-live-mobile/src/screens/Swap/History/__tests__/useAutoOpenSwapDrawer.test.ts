@@ -1,91 +1,91 @@
 import { renderHook } from "@tests/test-renderer";
-import type {
-  MappedSwapOperation,
-  SwapHistorySection,
-} from "@ledgerhq/live-common/exchange/swap/types";
+import type { AccountLike, SwapOperation } from "@ledgerhq/types-live";
 import { useAutoOpenSwapDrawer } from "../useAutoOpenSwapDrawer";
 import { closeSwapTransactionStatusDrawer } from "~/reducers/swapTransactionStatusDrawer";
 
-const makeOperation = (swapId: string): MappedSwapOperation =>
-  ({ swapId, provider: "changelly" }) as unknown as MappedSwapOperation;
+const makeEntry = (swapId: string, receiverAccountId = "usdc"): SwapOperation =>
+  ({ swapId, provider: "oneinchfusion", receiverAccountId }) as unknown as SwapOperation;
 
-const makeSections = (swapIds: string[]): SwapHistorySection[] =>
-  swapIds.length
-    ? [{ day: new Date(), data: swapIds.map(makeOperation) } as SwapHistorySection]
-    : [];
+const makeAccounts = (swapIds: string[]): AccountLike[] => [
+  {
+    type: "TokenAccount",
+    id: "usdc",
+    swapHistory: swapIds.map(swapId => makeEntry(swapId)),
+  } as unknown as AccountLike,
+];
 
 describe("useAutoOpenSwapDrawer", () => {
   let swapId: string | undefined;
-  let sections: SwapHistorySection[];
+  let accounts: AccountLike[];
 
-  const render = () => renderHook(() => useAutoOpenSwapDrawer(swapId, sections));
+  const render = () => renderHook(() => useAutoOpenSwapDrawer(swapId, accounts));
 
   beforeEach(() => {
     swapId = undefined;
-    sections = [];
+    accounts = makeAccounts([]);
   });
 
-  it("opens the drawer for the operation matching the swapId", () => {
+  it("opens the drawer for the saved swap before its operation is synced", () => {
     swapId = "swap-1";
-    sections = makeSections(["swap-0", "swap-1"]);
+    accounts = makeAccounts(["swap-0", "swap-1"]);
 
     const { store } = render();
 
     expect(store.getState().swapTransactionStatusDrawer).toEqual({
       isOpen: true,
-      params: { swapId: "swap-1", provider: "changelly" },
+      params: { swapId: "swap-1", provider: "oneinchfusion" },
     });
   });
 
   it("does nothing when no swapId is passed", () => {
-    sections = makeSections(["swap-1"]);
+    accounts = makeAccounts(["swap-1"]);
 
     const { store } = render();
 
     expect(store.getState().swapTransactionStatusDrawer.isOpen).toBe(false);
   });
 
-  it("does nothing when the history is still empty", () => {
-    swapId = "swap-1";
-
-    const { store } = render();
-
-    expect(store.getState().swapTransactionStatusDrawer.isOpen).toBe(false);
-  });
-
-  it("does nothing when no operation matches the swapId", () => {
+  it("does nothing when no saved swap matches the swapId", () => {
     swapId = "missing";
-    sections = makeSections(["swap-1"]);
+    accounts = makeAccounts(["swap-1"]);
 
     const { store } = render();
 
     expect(store.getState().swapTransactionStatusDrawer.isOpen).toBe(false);
   });
 
-  it("retries on later syncs until the swap operation appears", () => {
+  it("does nothing when the receiving account of the saved swap is gone", () => {
     swapId = "swap-1";
-    sections = [];
+    accounts = [{ ...makeAccounts([])[0], swapHistory: [makeEntry("swap-1", "removed")] }];
+
+    const { store } = render();
+
+    expect(store.getState().swapTransactionStatusDrawer.isOpen).toBe(false);
+  });
+
+  it("retries on account updates until the swap is saved", () => {
+    swapId = "swap-1";
 
     const { store, rerender } = render();
     expect(store.getState().swapTransactionStatusDrawer.isOpen).toBe(false);
 
-    sections = makeSections(["swap-1"]);
+    accounts = makeAccounts(["swap-1"]);
     rerender({});
 
     expect(store.getState().swapTransactionStatusDrawer).toEqual({
       isOpen: true,
-      params: { swapId: "swap-1", provider: "changelly" },
+      params: { swapId: "swap-1", provider: "oneinchfusion" },
     });
   });
 
   it("re-opens when a different swapId is passed to an already-mounted screen", () => {
-    sections = makeSections(["swap-1", "swap-2"]);
+    accounts = makeAccounts(["swap-1", "swap-2"]);
     swapId = "swap-1";
 
     const { store, rerender } = render();
     expect(store.getState().swapTransactionStatusDrawer.params).toEqual({
       swapId: "swap-1",
-      provider: "changelly",
+      provider: "oneinchfusion",
     });
 
     swapId = "swap-2";
@@ -93,12 +93,12 @@ describe("useAutoOpenSwapDrawer", () => {
 
     expect(store.getState().swapTransactionStatusDrawer.params).toEqual({
       swapId: "swap-2",
-      provider: "changelly",
+      provider: "oneinchfusion",
     });
   });
 
   it("does not re-open for the same swapId once it has already been opened", () => {
-    sections = makeSections(["swap-1"]);
+    accounts = makeAccounts(["swap-1"]);
     swapId = "swap-1";
 
     const { store, rerender } = render();

@@ -1,5 +1,31 @@
 # @domain/api-account-data
 
+## 0.8.0
+
+### Minor Changes
+
+- [#25408](https://github.com/LedgerHQ/ledger-live/pull/25408) [`70848c8`](https://github.com/LedgerHQ/ledger-live/commit/70848c8490dd8499962c7ee78607242c16713e2c) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Brand the account descriptor key as AccountKey; wallet-cli rejects an empty or whitespace account key
+
+### Patch Changes
+
+- Updated dependencies [[`70848c8`](https://github.com/LedgerHQ/ledger-live/commit/70848c8490dd8499962c7ee78607242c16713e2c), [`d46cd80`](https://github.com/LedgerHQ/ledger-live/commit/d46cd80da82beec09a1cf5a6820a338a05903345)]:
+  - @domain/entity-account-descriptor@0.9.0
+  - @domain/entity-account@0.6.0
+  - @domain/entity-account-data@0.7.1
+
+## 0.8.0-next.0
+
+### Minor Changes
+
+- [#25408](https://github.com/LedgerHQ/ledger-live/pull/25408) [`70848c8`](https://github.com/LedgerHQ/ledger-live/commit/70848c8490dd8499962c7ee78607242c16713e2c) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Brand the account descriptor key as AccountKey; wallet-cli rejects an empty or whitespace account key
+
+### Patch Changes
+
+- Updated dependencies [[`70848c8`](https://github.com/LedgerHQ/ledger-live/commit/70848c8490dd8499962c7ee78607242c16713e2c), [`d46cd80`](https://github.com/LedgerHQ/ledger-live/commit/d46cd80da82beec09a1cf5a6820a338a05903345)]:
+  - @domain/entity-account-descriptor@0.9.0-next.0
+  - @domain/entity-account@0.6.0-next.0
+  - @domain/entity-account-data@0.7.1-next.0
+
 ## 0.7.0
 
 ### Minor Changes

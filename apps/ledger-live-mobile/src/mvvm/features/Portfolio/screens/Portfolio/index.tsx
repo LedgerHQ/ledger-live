@@ -6,7 +6,7 @@ import { ProductTourPortfolioMount } from "LLM/features/ProductTour";
 import { useQ2WalletV4TourDrawer, Q2WalletV4TourDrawer } from "LLM/features/Q2WalletV4Tour/Drawer";
 import { useQ3WalletV4TourDrawer, Q3WalletV4TourDrawer } from "LLM/features/Q3WalletV4Tour/Drawer";
 import CheckLanguageAvailability from "~/components/CheckLanguageAvailability";
-import CheckTermOfUseUpdate from "~/components/CheckTermOfUseUpdate";
+import { TermsOfUseUpdate } from "LLM/features/TermsOfUseUpdate";
 import CollapsibleHeaderFlatList from "~/components/WalletTab/CollapsibleHeaderFlatList";
 import globalSyncRefreshControl from "~/components/globalSyncRefreshControl";
 import { renderItem } from "LLM/utils/renderItem";
@@ -148,7 +148,7 @@ export const PortfolioScreen = ({ navigation }: NavigationProps) => {
   return (
     <>
       <CheckLanguageAvailability />
-      <CheckTermOfUseUpdate />
+      <TermsOfUseUpdate />
       <Animated.View testID="portfolio-screen" style={{ flex: 1 }}>
         <RefreshableCollapsibleHeaderFlatList
           onFlatListRef={handleFlatListRef}

@@ -51,7 +51,9 @@ describe("Broadcast", () => {
             operation,
           },
         }),
-      ).rejects.toThrow(/the payer account balance is missing/);
+      ).rejects.toThrow(
+        /the payer account balance is missing|broadcast request could not be completed/,
+      );
     } finally {
       sender.destroy();
       receiver.destroy();

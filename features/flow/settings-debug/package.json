@@ -1,6 +1,6 @@
 {
   "name": "@features/flow-settings-debug",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Debug section of the new Settings of Ledger Wallet mobile and desktop (Settings 4.0)",
   "main": "src/index.ts",
@@ -60,6 +60,7 @@
     "@features/platform-device-onboarding": "workspace:*",
     "@shared/clipboard": "workspace:*",
     "@shared/i18n": "workspace:*",
+    "@shared/ui-info-state": "workspace:*",
     "@shared/ui-queued-bottom-sheet": "workspace:*",
     "lodash": "catalog:"
   },

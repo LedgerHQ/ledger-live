@@ -1,0 +1,36 @@
+import React from "react";
+import { fireEvent, render, screen, within } from "tests/testSetup";
+import { SetupPreview } from "./SetupPreview";
+
+jest.mock("@shared/lottie/web", () => ({
+  Lottie: () => <div data-testid="lottie" />,
+}));
+
+function renderPreview() {
+  const onClose = jest.fn();
+  render(<SetupPreview onClose={onClose} />);
+  return { onClose };
+}
+
+describe("SetupPreview", () => {
+  it("should show the first of five stages of a Stax", () => {
+    renderPreview();
+
+    expect(screen.getByTestId("device-onboarding-setup-stepper")).toHaveTextContent(
+      "Genuine & OS check",
+    );
+    expect(screen.getByTestId("device-onboarding-setup-stepper")).toHaveTextContent("1/5");
+  });
+
+  it("should leave the preview from its Close button and from the screen's close button", () => {
+    const { onClose } = renderPreview();
+
+    const preview = screen.getByRole("dialog", { name: "Setup screen preview" });
+    const controls = within(preview).getByRole("complementary");
+
+    fireEvent.click(within(controls).getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByTestId("device-onboarding-setup-close"));
+
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+});

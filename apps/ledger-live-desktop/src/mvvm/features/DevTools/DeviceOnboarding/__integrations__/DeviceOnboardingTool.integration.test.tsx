@@ -2,6 +2,7 @@ import {
   DeviceActionStatus,
   DeviceModelId as DmkDeviceModelId,
   DeviceStatus,
+  GenuineCheckDeviceAction,
 } from "@ledgerhq/device-management-kit";
 import { OnboardingStep, type DeviceOnboardingState } from "@features/platform-device-onboarding";
 import { activeDeviceSessionSubject } from "@ledgerhq/live-dmk-shared";
@@ -24,14 +25,13 @@ const mockDmk = {
   getDeviceSessionState: () => mockSessionState.asObservable(),
   sendCommand: () => new Promise(() => undefined),
   disconnect: (input: { sessionId: string }) => mockDisconnect(input),
-  executeDeviceAction: () => ({
+  executeDeviceAction: ({ deviceAction }: { deviceAction: object }) => ({
     observable: of({
       status: DeviceActionStatus.Completed,
-      output: {
-        isGenuine: true,
-        firmwareVersion: { os: "1.4.0", mcu: "1.0", bootloader: "1.0" },
-        firmwareUpdateContext: { availableUpdate: { finalFirmware: { version: "1.5.0" } } },
-      },
+      output:
+        deviceAction instanceof GenuineCheckDeviceAction
+          ? { isGenuine: true }
+          : [{ finalFirmware: { version: "1.5.0" } }],
     }),
     cancel: () => undefined,
   }),

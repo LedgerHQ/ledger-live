@@ -1,5 +1,5 @@
 import { Left, Right } from "purify-ts";
-import { assign, setup, fromPromise, and } from "xstate";
+import { assign, setup, fromPromise, and, or } from "xstate";
 import { gte } from "semver";
 
 import type {
@@ -71,6 +71,7 @@ export class ConnectAppDeviceAction extends XStateDeviceAction<
 
     const unlockTimeout = this.input.unlockTimeout ?? 0;
     const allowNonOnboardedDevice = this.input.allowNonOnboardedDevice ?? true;
+    const requireSecureConnection = Boolean(this.input.requireSecureConnection);
 
     const getStatusMachine = new GetDeviceStatusDeviceAction({
       input: {
@@ -83,7 +84,7 @@ export class ConnectAppDeviceAction extends XStateDeviceAction<
       input: {
         unlockTimeout,
         useSecureChannel: true,
-        forceUpdate: false,
+        forceUpdate: requireSecureConnection,
       },
     }).makeStateMachine(internalApi);
 
@@ -138,8 +139,10 @@ export class ConnectAppDeviceAction extends XStateDeviceAction<
       },
       guards: {
         fromDashboard: ({ context }) => context.input.application.name === "BOLOS",
+        hasDependencies: ({ context }) => context.input.dependencies.length > 0,
         shouldCheckDependencies: ({ context }) =>
           context.input.dependencies.length > 0 || !!context.input.requireLatestFirmware,
+        requireSecureConnection: ({ context }) => !!context.input.requireSecureConnection,
         isAppOpened: ({
           context: {
             input: { application },
@@ -201,6 +204,7 @@ export class ConnectAppDeviceAction extends XStateDeviceAction<
             unlockTimeout: _.input.unlockTimeout,
             allowMissingApplication: _.input.allowMissingApplication,
             allowNonOnboardedDevice: _.input.allowNonOnboardedDevice ?? true,
+            requireSecureConnection: _.input.requireSecureConnection ?? false,
             requiredDerivation: _.input.requiredDerivation,
             deprecationConfig: _.input.deprecationConfig,
           },
@@ -279,7 +283,7 @@ export class ConnectAppDeviceAction extends XStateDeviceAction<
               target: "Error",
             },
             {
-              guard: "shouldCheckDependencies",
+              guard: or(["shouldCheckDependencies", "requireSecureConnection"]),
               target: "GetDeviceMetadata",
             },
             {
@@ -367,7 +371,7 @@ export class ConnectAppDeviceAction extends XStateDeviceAction<
             input: _ => ({
               unlockTimeout: _.context.input.unlockTimeout,
               useSecureChannel: true,
-              forceUpdate: false,
+              forceUpdate: requireSecureConnection,
             }),
             onSnapshot: {
               actions: assign({
@@ -423,8 +427,16 @@ export class ConnectAppDeviceAction extends XStateDeviceAction<
               guard: "hasError",
             },
             {
-              guard: "fromDashboard",
+              guard: and(["fromDashboard", "hasDependencies"]),
               target: "InstallDependencies",
+            },
+            {
+              guard: and(["fromDashboard", "isAppOpened"]),
+              target: "Success",
+            },
+            {
+              guard: "fromDashboard",
+              target: "RefreshDeviceStatus",
             },
             {
               target: "OpenApp",

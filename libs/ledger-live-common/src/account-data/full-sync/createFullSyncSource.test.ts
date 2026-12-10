@@ -9,9 +9,11 @@ import { createFixtureTokenAccount } from "../../mock/fixtures/cryptoCurrencies"
 import { fromLegacyAccount } from "../../account/accountDescriptor";
 import { createFullSyncSource } from "./createFullSyncSource";
 import { FullSyncAccountNotFoundError } from "./errors";
+import type { LateOperationsEvent } from "./lateOperations";
+import type { SyncLegacyAccountOptions } from "./syncLegacyAccount";
 
 const syncLegacyAccount = jest.fn(
-  async (_account: Account, _options: unknown, _maxAge?: number) => {},
+  async (_account: Account, _options: SyncLegacyAccountOptions, _maxAge?: number) => {},
 );
 const syncDetached = jest.fn(async (..._args: unknown[]): Promise<Account> => account);
 jest.mock("./syncDetached", () => ({
@@ -19,7 +21,7 @@ jest.mock("./syncDetached", () => ({
 }));
 
 jest.mock("./syncLegacyAccount", () => ({
-  syncLegacyAccount: (account: Account, options: unknown, maxAge?: number) =>
+  syncLegacyAccount: (account: Account, options: SyncLegacyAccountOptions, maxAge?: number) =>
     syncLegacyAccount(account, options, maxAge),
 }));
 
@@ -51,6 +53,36 @@ describe("createFullSyncSource", () => {
       { prepareCurrency, updateAccountWithUpdater, blacklistedTokenIds: ["blacklisted"] },
       DEFAULT_ACCOUNT_DATA_MAX_AGE,
     );
+  });
+
+  it("tracks the late operations a read-initiated sync found", async () => {
+    const trackAnalytics = jest.fn();
+    const findAccount = jest.fn(() => account);
+    await createFullSyncSource({
+      findAccount,
+      prepareCurrency,
+      updateAccountWithUpdater,
+      trackAnalytics,
+    }).sync(target);
+    const event: LateOperationsEvent = {
+      currencyName: "Ethereum",
+      derivationMode: "",
+      lateOperationsCount: 1,
+      lateTokenOperationsCount: 0,
+      olderThanHistoryCount: 0,
+      minMissedBySeconds: 60,
+      maxMissedBySeconds: 60,
+      secondsSincePreviousSync: 120,
+      baseline: "stored",
+      operationTypes: ["IN"],
+    };
+
+    syncLegacyAccount.mock.calls[0][1].onLateOperations?.(event);
+
+    expect(trackAnalytics).toHaveBeenCalledWith("SyncLateOperations", {
+      ...event,
+      reason: "account-data",
+    });
   });
 
   it("reads the balances of the synced account, native coin first, then its tokens", async () => {

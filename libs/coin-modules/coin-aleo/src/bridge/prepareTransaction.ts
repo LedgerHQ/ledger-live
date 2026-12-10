@@ -93,12 +93,17 @@ function preparePublicTransaction({
   estimatedFees: BigNumber;
   isSelfTransfer: boolean;
 }): AleoTransaction {
-  const calculatedAmount = calculateAmount({ transaction, account, estimatedFees });
+  const transactionWithMode = updateTransaction(transaction, { mode: derivedTransactionMode });
 
-  return updateTransaction(transaction, {
+  const calculatedAmount = calculateAmount({
+    account,
+    estimatedFees,
+    transaction: transactionWithMode,
+  });
+
+  return updateTransaction(transactionWithMode, {
     amount: calculatedAmount.amount,
     fees: estimatedFees,
-    mode: derivedTransactionMode,
     ...(isSelfTransfer && { recipient: account.freshAddress }),
   });
 }
@@ -134,6 +139,7 @@ function preparePrivateTransaction({
   });
 
   const transactionWithRecords = updateTransaction(transaction, {
+    mode: derivedTransactionMode,
     properties: {
       ...transaction.properties,
       amountRecordCommitments: newAmountRecordCommitments,
@@ -162,7 +168,6 @@ function preparePrivateTransaction({
   return updateTransaction(transactionWithRecords, {
     amount: calculatedAmount.amount,
     fees: estimatedFees,
-    mode: derivedTransactionMode,
     properties: {
       ...transactionWithRecords.properties,
       feeRecordCommitment,

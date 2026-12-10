@@ -3,6 +3,7 @@ import * as converters from "../../converters";
 import type { Transaction as EvmTransaction } from "../../../families/evm/types";
 import type { WalletAPITransaction } from "../../types";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import { TokenCurrencyIdSchema } from "@domain/entity-currency-token";
 import BigNumber from "bignumber.js";
 import { setCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
 import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
@@ -347,6 +348,120 @@ describe("completeExchangeLogic", () => {
       }).rejects.toThrow("Account and transaction must be from the same family");
 
       expect(uiNavigation).toHaveBeenCalledTimes(0);
+    });
+  });
+
+  describe("when a tokenCurrency is requested", () => {
+    const token = createFixtureTokenAccount().token;
+
+    beforeEach(() => {
+      uiNavigation.mockResolvedValueOnce("Function called");
+      setCryptoAssetsStore({
+        findTokenById: async () => token,
+        findTokenByAddressInCurrency: async () => undefined,
+        getTokensSyncHash: async () => "",
+      });
+    });
+
+    afterEach(() => {
+      setCryptoAssetsStore({
+        findTokenById: async () => undefined,
+        findTokenByAddressInCurrency: async () => undefined,
+        getTokensSyncHash: async () => "",
+      });
+    });
+
+    it("creates an empty token account under the to account", async () => {
+      const fromAccount = createFixtureAccount("18");
+      const toAccount = createFixtureAccount("43");
+      context.accounts = [...context.accounts, fromAccount, toAccount];
+      const completeExchangeRequest = {
+        provider: "provider",
+        fromAccountId: "806ea21d-f5f0-425a-add3-39d4b78209f1",
+        toAccountId: "806ea21d-f5f0-425a-add3-39d4b78209f2",
+        transaction: createWalletAPIEthereumTransaction(),
+        binaryPayload: "binaryPayload",
+        signature: "signature",
+        feesStrategy: "medium",
+        exchangeType: 0x00,
+        tokenCurrency: token.id,
+      };
+
+      mockedGetAccountIdFromWalletAccountId
+        .mockReturnValueOnce(fromAccount.id)
+        .mockReturnValueOnce(toAccount.id);
+
+      await completeExchangeLogic(context, completeExchangeRequest, uiNavigation);
+
+      const { exchange } = uiNavigation.mock.calls[0][0];
+      expect(exchange.toAccount).toMatchObject({
+        type: "TokenAccount",
+        parentId: toAccount.id,
+        token,
+      });
+      expect(exchange.toParentAccount).toBe(toAccount);
+      expect(exchange.toCurrency).toBe(token);
+    });
+
+    it("creates the requested token account under the parent of a to token account", async () => {
+      const fromAccount = createFixtureAccount("20");
+      const otherToken = {
+        ...token,
+        id: TokenCurrencyIdSchema.parse("ethereum/erc20/other_token"),
+      };
+      const toAccount = createFixtureTokenAccount("44", otherToken);
+      const toParentAccount = createFixtureAccount("44");
+      context.accounts = [...context.accounts, fromAccount, toAccount, toParentAccount];
+      const completeExchangeRequest = {
+        provider: "provider",
+        fromAccountId: "806ea21d-f5f0-425a-add3-39d4b78209f1",
+        toAccountId: "806ea21d-f5f0-425a-add3-39d4b78209f2",
+        transaction: createWalletAPIEthereumTransaction(),
+        binaryPayload: "binaryPayload",
+        signature: "signature",
+        feesStrategy: "medium",
+        exchangeType: 0x00,
+        tokenCurrency: token.id,
+      };
+
+      mockedGetAccountIdFromWalletAccountId
+        .mockReturnValueOnce(fromAccount.id)
+        .mockReturnValueOnce(toAccount.id);
+
+      await completeExchangeLogic(context, completeExchangeRequest, uiNavigation);
+
+      const { exchange } = uiNavigation.mock.calls[0][0];
+      expect(exchange.toAccount).toMatchObject({
+        type: "TokenAccount",
+        parentId: toParentAccount.id,
+        token,
+      });
+      expect(exchange.toParentAccount).toBe(toParentAccount);
+      expect(exchange.toCurrency).toBe(token);
+    });
+
+    it("leaves the to account empty when no to account is provided", async () => {
+      const fromAccount = createFixtureAccount("19");
+      context.accounts = [...context.accounts, fromAccount];
+      const completeExchangeRequest = {
+        provider: "provider",
+        fromAccountId: "806ea21d-f5f0-425a-add3-39d4b78209f1",
+        transaction: createWalletAPIEthereumTransaction(),
+        binaryPayload: "binaryPayload",
+        signature: "signature",
+        feesStrategy: "medium",
+        exchangeType: 0x01,
+        tokenCurrency: token.id,
+      };
+
+      mockedGetAccountIdFromWalletAccountId.mockReturnValueOnce(fromAccount.id);
+
+      await completeExchangeLogic(context, completeExchangeRequest, uiNavigation);
+
+      const { exchange } = uiNavigation.mock.calls[0][0];
+      expect(exchange.toAccount).toBeUndefined();
+      expect(exchange.toParentAccount).toBeUndefined();
+      expect(exchange.toCurrency).toBeUndefined();
     });
   });
 

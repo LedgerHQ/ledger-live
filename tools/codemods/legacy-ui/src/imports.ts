@@ -1,6 +1,7 @@
 import ts from "typescript";
 import type { Edit } from "./edits.ts";
-import { lineOf, type JsxElementNode } from "./jsx.ts";
+import type { JsxElementNode } from "./jsx.ts";
+import { leftInPlaceEntry } from "./reasons.ts";
 import { endOfLineComments, wholeLineRange, type Range } from "./lines.ts";
 import type { LeftInPlaceEntry } from "./types.ts";
 
@@ -188,13 +189,9 @@ export function excludeShadowedElements(
     const bindingReferences = remaining.get(binding.local) ?? [];
     for (const reference of bindingReferences) {
       if (reference.kind !== "element") continue;
-      conflicts.push({
-        component: binding.component,
-        prop: "*",
-        line: lineOf(sourceFile, reference.element),
-        reason: "name-conflict",
-        action: "kept",
-      });
+      conflicts.push(
+        leftInPlaceEntry(sourceFile, reference.element, binding.component, "*", "name-conflict"),
+      );
     }
     remaining.set(
       binding.local,
@@ -230,14 +227,54 @@ function namedOnlyImport(sourceFile: ts.SourceFile, module: string): ts.ImportCl
   );
 }
 
+function namedSpecifier(
+  sourceFile: ts.SourceFile,
+  module: string,
+  imported: string,
+): ts.ImportSpecifier | undefined {
+  for (const clause of moduleImports(sourceFile, module)) {
+    const bindings = clause.namedBindings;
+    if (!bindings || !ts.isNamedImports(bindings)) continue;
+    const found = bindings.elements.find(
+      element => !element.isTypeOnly && (element.propertyName ?? element.name).text === imported,
+    );
+    if (found) return found;
+  }
+  return undefined;
+}
+
+function extendableNamedImports(
+  sourceFile: ts.SourceFile,
+  module: string,
+): ts.NamedImports | undefined {
+  for (const clause of moduleImports(sourceFile, module)) {
+    const bindings = clause.namedBindings;
+    if (bindings && ts.isNamedImports(bindings) && bindings.elements.length > 0) return bindings;
+  }
+  return undefined;
+}
+
+function specifierText(imported: string, local: string): string {
+  return imported === local ? imported : `${imported} as ${local}`;
+}
+
 type SpecifierEntry = {
   readonly specifier: ts.ImportSpecifier;
   readonly comma: ts.Node | undefined;
 };
 
+type NamedImportRequest = {
+  readonly module: string;
+  readonly imported: string;
+  readonly locals: readonly string[];
+  readonly releasing?: ReadonlySet<string>;
+};
+
 export type ImportPlan = {
   readonly resolveDefault: (module: string, preferredLocal: string) => string | undefined;
   readonly bindDefault: (module: string, preferredLocal: string) => string | undefined;
+  readonly resolveNamed: (request: NamedImportRequest) => string | undefined;
+  readonly bindNamed: (request: NamedImportRequest) => string | undefined;
   readonly markConverted: (binding: ComponentBinding) => void;
   readonly edits: () => readonly Edit[];
 };
@@ -331,6 +368,7 @@ export function createImportPlan(
 ): ImportPlan {
   const converted = new Map<ComponentBinding, number>();
   const requested = new Map<string, string>();
+  const requestedNamed = new Map<string, Map<string, string>>();
 
   const resolveDefault = (module: string, preferredLocal: string): string | undefined => {
     const existing = defaultImport(sourceFile, module)?.name;
@@ -346,8 +384,29 @@ export function createImportPlan(
     return local;
   };
 
+  const resolveNamed = ({ module, imported, locals, releasing }: NamedImportRequest) => {
+    const existing = namedSpecifier(sourceFile, module, imported)?.name;
+    if (existing) {
+      return countDeclarations(sourceFile, existing.text) > 1 ? undefined : existing.text;
+    }
+    return locals.find(local => {
+      const declarations = countDeclarations(sourceFile, local);
+      return declarations === 0 || (declarations === 1 && releasing?.has(local) === true);
+    });
+  };
+
+  const bindNamed = (request: NamedImportRequest): string | undefined => {
+    const local = resolveNamed(request);
+    if (local !== undefined) {
+      const byImported = requestedNamed.get(request.module) ?? new Map<string, string>();
+      byImported.set(request.imported, local);
+      requestedNamed.set(request.module, byImported);
+    }
+    return local;
+  };
+
   const edits = (): Edit[] => {
-    if (converted.size === 0 && requested.size === 0) return [];
+    if (converted.size === 0 && requested.size === 0 && requestedNamed.size === 0) return [];
     const result: Edit[] = [];
 
     const droppedByDeclaration = new Map<ts.ImportDeclaration, Set<ts.Node>>();
@@ -370,6 +429,20 @@ export function createImportPlan(
         });
       } else {
         newImports.push(`import ${local} from "${module}";`);
+      }
+    }
+    for (const [module, byImported] of requestedNamed) {
+      const missing = [...byImported].filter(
+        ([imported]) => !namedSpecifier(sourceFile, module, imported),
+      );
+      if (missing.length === 0) continue;
+      const specifiers = missing.map(([imported, local]) => specifierText(imported, local));
+      const existing = extendableNamedImports(sourceFile, module);
+      if (existing) {
+        const start = existing.elements[0].getStart(sourceFile);
+        result.push({ start, end: start, text: `${specifiers.join(", ")}, ` });
+      } else {
+        newImports.push(`import { ${specifiers.join(", ")} } from "${module}";`);
       }
     }
     const newImport = newImports.length > 0 ? newImports.join("\n") : undefined;
@@ -408,6 +481,8 @@ export function createImportPlan(
   return {
     resolveDefault,
     bindDefault,
+    resolveNamed,
+    bindNamed,
     markConverted: binding => converted.set(binding, (converted.get(binding) ?? 0) + 1),
     edits,
   };

@@ -27,7 +27,7 @@ import {
   reportRejectedLoadURL,
 } from "./domainCheckReport";
 import { WebviewAPI, WebviewState, WebviewTag } from "./types";
-import { useDappCurrentAccount } from "@ledgerhq/live-common/wallet-api/useDappLogic";
+import { useDappCurrentAccount } from "@ledgerhq/live-common/wallet-api/react/useDappCurrentAccount";
 import { AccountLike } from "@ledgerhq/types-live";
 import { useDispatch } from "LLD/hooks/redux";
 import { setFlowValue, setSourceValue } from "~/renderer/reducers/modularDialog";

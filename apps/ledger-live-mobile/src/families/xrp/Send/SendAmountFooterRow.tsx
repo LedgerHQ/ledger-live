@@ -1,5 +1,6 @@
 import React, { useCallback } from "react";
 import { Pressable } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   BottomSheet,
   BottomSheetHeader,
@@ -35,6 +36,7 @@ export function SendAmountFooterRow({
   const counterValueCurrency = useSelector(counterValueCurrencySelector);
   const calculateCountervalue = useCalculateCountervalueCallback({ to: counterValueCurrency });
   const infoBottomSheetRef = useBottomSheetRef();
+  const { bottom: bottomInset } = useSafeAreaInsets();
   const styles = useStyleSheet(
     theme => ({
       row: {
@@ -46,8 +48,11 @@ export function SendAmountFooterRow({
         alignItems: "center",
         gap: theme.spacings.s4,
       },
+      infoSheetContent: {
+        paddingBottom: bottomInset,
+      },
     }),
-    [],
+    [bottomInset],
   );
 
   const handleOpenInfo = useCallback(() => {
@@ -109,7 +114,7 @@ export function SendAmountFooterRow({
         snapPoints={null}
         backgroundComponent={BottomSheetInfoGradient}
       >
-        <BottomSheetView>
+        <BottomSheetView style={styles.infoSheetContent}>
           <BottomSheetHeader density="compact" />
           <InfoState
             preset="info"

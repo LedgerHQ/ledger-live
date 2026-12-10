@@ -1,8 +1,7 @@
 import React from "react";
 import { useTranslation } from "~/context/Locale";
-import { Flex, Text, Switch } from "@ledgerhq/native-ui";
-import { Button as LumenButton } from "@ledgerhq/lumen-ui-rnative";
-import SettingsRow from "~/components/SettingsRow";
+import { Box, Button, Text } from "@ledgerhq/lumen-ui-rnative";
+import { SettingsRow } from "@features/flow-settings";
 import { formatCurrentHistoryDisplay } from "./deviceSimulationLabels";
 import { useDeviceSimulationDevToolViewModel } from "./useDeviceSimulationDevToolViewModel";
 
@@ -21,38 +20,33 @@ const DeviceSimulationDevToolContent = () => {
 
   return (
     <>
-      <Flex px={6} pb={4} pt={2}>
-        <Text variant="bodyLineHeight" color="neutral.c70" mb={4}>
+      <Box lx={{ paddingHorizontal: "s24", paddingBottom: "s16", paddingTop: "s8", gap: "s16" }}>
+        <Text typography="body2" lx={{ color: "muted" }}>
           {t("settings.debug.deviceSimulationDevTool.description")}
         </Text>
-        <Text
-          variant="bodyLineHeight"
-          color="neutral.c70"
-          mb={4}
-          testID="device-simulation-current-history"
-        >
+        <Text typography="body2" lx={{ color: "muted" }} testID="device-simulation-current-history">
           {t("settings.debug.deviceSimulationDevTool.currentHistory", {
             devices: currentHistoryDisplay,
           })}
         </Text>
-        <Text variant="bodyLineHeight" color="neutral.c70">
+        <Text typography="body2" lx={{ color: "muted" }}>
           {t("settings.debug.deviceSimulationDevTool.resetWarning")}
         </Text>
-      </Flex>
+      </Box>
       {deviceModels.map(model => (
         <SettingsRow
           key={model.id}
           title={t(`settings.debug.deviceSimulationDevTool.devices.${model.labelKey}`)}
-          desc={t("settings.debug.deviceSimulationDevTool.deviceDesc")}
-        >
-          <Switch
-            checked={isDeviceSeen(model.id)}
-            onChange={enabled => toggleDevice(model.id, enabled)}
-          />
-        </SettingsRow>
+          description={t("settings.debug.deviceSimulationDevTool.deviceDesc")}
+          trailing={{
+            type: "toggle",
+            value: isDeviceSeen(model.id),
+            onToggle: enabled => toggleDevice(model.id, enabled),
+          }}
+        />
       ))}
-      <Flex px={6} py={4}>
-        <LumenButton
+      <Box lx={{ paddingHorizontal: "s24", paddingVertical: "s16" }}>
+        <Button
           appearance="accent"
           size="md"
           onPress={resetDevices}
@@ -60,8 +54,8 @@ const DeviceSimulationDevToolContent = () => {
           testID="device-simulation-reset"
         >
           {t("settings.debug.deviceSimulationDevTool.reset")}
-        </LumenButton>
-      </Flex>
+        </Button>
+      </Box>
     </>
   );
 };

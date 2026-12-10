@@ -6,7 +6,7 @@ import { toMaxSpendableFilters } from "../maxSpendableFilters";
 import type { HandlerDeps } from "./types";
 
 export function createAccountGetMaxSpendableHandler(
-  getDeps: () => HandlerDeps,
+  getDeps: () => Pick<HandlerDeps, "accounts">,
 ): WalletHandlers["account.getMaxSpendable"] {
   return async ({ accountId, pools, private: isPrivate }) => {
     const { accounts } = getDeps();

@@ -1,5 +1,45 @@
 # @ledgerhq/transaction-observability
 
+## 0.9.0
+
+### Minor Changes
+
+- [#24999](https://github.com/LedgerHQ/ledger-live/pull/24999) [`acf3c7e`](https://github.com/LedgerHQ/ledger-live/commit/acf3c7e2e5bfa2fd9474df8a0d68a3fb2bd5f8cd) Thanks [@alexstapenka-ledger](https://github.com/alexstapenka-ledger)! - Report the staking action of every native Solana transaction signed with a mode: stake, delegate, undelegate, unstake and split
+
+- [#25934](https://github.com/LedgerHQ/ledger-live/pull/25934) [`c2acaf1`](https://github.com/LedgerHQ/ledger-live/commit/c2acaf186c57a214ca91fecfa766c2144f9b22b2) Thanks [@beths-ledger](https://github.com/beths-ledger)! - Report `earn_transaction_*` for the Lombard and Midas stake programs (LIVE-42920).
+
+  `lombard` and `midas` are now on the staking-app allow list and in the built-in stake-program list. The Earn live-app redirects BTC deposits to Lombard and Midas deposits to Midas, and never signs them, so no event existed for them. A Bitcoin transaction has no staking action, and the Midas calls are not mapped yet. They report `transaction_type: unknown`, with the selector in `raw_transaction_type` for contract calls. Neither app reports a `staking_method`.
+
+- [#25751](https://github.com/LedgerHQ/ledger-live/pull/25751) [`60571b4`](https://github.com/LedgerHQ/ledger-live/commit/60571b4d76df717df29f26679ece96e4d8ba6bfc) Thanks [@cted-ledger](https://github.com/cted-ledger)! - Send `pathway` and `source_type` in lowercase in the `tx_broadcast` Datadog log, so log searches match the values of the log-based metric tags
+
+- [#26058](https://github.com/LedgerHQ/ledger-live/pull/26058) [`18fa6d8`](https://github.com/LedgerHQ/ledger-live/commit/18fa6d8c1847859a1131e0017f9b90936abdf5f6) Thanks [@alexstapenka-ledger](https://github.com/alexstapenka-ledger)! - Serve native SOL deposit estimates to the Earn live app behind ptxEarnSolStaking
+
+### Patch Changes
+
+- Updated dependencies [[`efc9f19`](https://github.com/LedgerHQ/ledger-live/commit/efc9f196110599cb42c98f798911de69157d9faa), [`2073c81`](https://github.com/LedgerHQ/ledger-live/commit/2073c81c5d18082d7b677a7ed13e115ace5784cb), [`c7e2a80`](https://github.com/LedgerHQ/ledger-live/commit/c7e2a802baa52ec9c1690feb93e5509cb558d5bd), [`5582f6c`](https://github.com/LedgerHQ/ledger-live/commit/5582f6c15e08b77b539eef0ac6ed065fadfa5f9c), [`472ef37`](https://github.com/LedgerHQ/ledger-live/commit/472ef3774e950329b7c7b240ccb5406af5add0a9), [`1455846`](https://github.com/LedgerHQ/ledger-live/commit/1455846d5ab1c28e8d6c03cc2ee22717c25e957f), [`ce46fe6`](https://github.com/LedgerHQ/ledger-live/commit/ce46fe6a6e9bd34cc3a0640963c25cd2cd2dfc93), [`688af58`](https://github.com/LedgerHQ/ledger-live/commit/688af589ee2bbef39b3e5bb1181480d2ceccbf48), [`5fb18d3`](https://github.com/LedgerHQ/ledger-live/commit/5fb18d3a3a86f56a7d6bab244c54334476c6782c)]:
+  - @shared/env@0.15.0
+  - @ledgerhq/types-live@7.0.0
+
+## 0.9.0-next.0
+
+### Minor Changes
+
+- [#24999](https://github.com/LedgerHQ/ledger-live/pull/24999) [`acf3c7e`](https://github.com/LedgerHQ/ledger-live/commit/acf3c7e2e5bfa2fd9474df8a0d68a3fb2bd5f8cd) Thanks [@alexstapenka-ledger](https://github.com/alexstapenka-ledger)! - Report the staking action of every native Solana transaction signed with a mode: stake, delegate, undelegate, unstake and split
+
+- [#25934](https://github.com/LedgerHQ/ledger-live/pull/25934) [`c2acaf1`](https://github.com/LedgerHQ/ledger-live/commit/c2acaf186c57a214ca91fecfa766c2144f9b22b2) Thanks [@beths-ledger](https://github.com/beths-ledger)! - Report `earn_transaction_*` for the Lombard and Midas stake programs (LIVE-42920).
+
+  `lombard` and `midas` are now on the staking-app allow list and in the built-in stake-program list. The Earn live-app redirects BTC deposits to Lombard and Midas deposits to Midas, and never signs them, so no event existed for them. A Bitcoin transaction has no staking action, and the Midas calls are not mapped yet. They report `transaction_type: unknown`, with the selector in `raw_transaction_type` for contract calls. Neither app reports a `staking_method`.
+
+- [#25751](https://github.com/LedgerHQ/ledger-live/pull/25751) [`60571b4`](https://github.com/LedgerHQ/ledger-live/commit/60571b4d76df717df29f26679ece96e4d8ba6bfc) Thanks [@cted-ledger](https://github.com/cted-ledger)! - Send `pathway` and `source_type` in lowercase in the `tx_broadcast` Datadog log, so log searches match the values of the log-based metric tags
+
+- [#26058](https://github.com/LedgerHQ/ledger-live/pull/26058) [`18fa6d8`](https://github.com/LedgerHQ/ledger-live/commit/18fa6d8c1847859a1131e0017f9b90936abdf5f6) Thanks [@alexstapenka-ledger](https://github.com/alexstapenka-ledger)! - Serve native SOL deposit estimates to the Earn live app behind ptxEarnSolStaking
+
+### Patch Changes
+
+- Updated dependencies [[`efc9f19`](https://github.com/LedgerHQ/ledger-live/commit/efc9f196110599cb42c98f798911de69157d9faa), [`2073c81`](https://github.com/LedgerHQ/ledger-live/commit/2073c81c5d18082d7b677a7ed13e115ace5784cb), [`c7e2a80`](https://github.com/LedgerHQ/ledger-live/commit/c7e2a802baa52ec9c1690feb93e5509cb558d5bd), [`5582f6c`](https://github.com/LedgerHQ/ledger-live/commit/5582f6c15e08b77b539eef0ac6ed065fadfa5f9c), [`472ef37`](https://github.com/LedgerHQ/ledger-live/commit/472ef3774e950329b7c7b240ccb5406af5add0a9), [`1455846`](https://github.com/LedgerHQ/ledger-live/commit/1455846d5ab1c28e8d6c03cc2ee22717c25e957f), [`ce46fe6`](https://github.com/LedgerHQ/ledger-live/commit/ce46fe6a6e9bd34cc3a0640963c25cd2cd2dfc93), [`688af58`](https://github.com/LedgerHQ/ledger-live/commit/688af589ee2bbef39b3e5bb1181480d2ceccbf48), [`5fb18d3`](https://github.com/LedgerHQ/ledger-live/commit/5fb18d3a3a86f56a7d6bab244c54334476c6782c)]:
+  - @shared/env@0.15.0-next.0
+  - @ledgerhq/types-live@7.0.0-next.0
+
 ## 0.8.0
 
 ### Minor Changes
@@ -259,23 +299,5 @@
   - @shared/env@0.8.0-next.0
   - @ledgerhq/evm-tools@1.15.0-next.0
   - @ledgerhq/types-live@6.125.0-next.0
-
-## 0.3.1
-
-### Patch Changes
-
-- Updated dependencies [[`85e01c4`](https://github.com/LedgerHQ/ledger-live/commit/85e01c449dab75d75851631a56d292f2cb0c5b36), [`da3d09d`](https://github.com/LedgerHQ/ledger-live/commit/da3d09d75d7dcae659611cd371c48d75c03f7ae4), [`dc204a7`](https://github.com/LedgerHQ/ledger-live/commit/dc204a7633e6f7c9acb66fbb18a6aeaa2e75c4bb)]:
-  - @ledgerhq/types-live@6.124.0
-  - @shared/env@0.7.0
-  - @ledgerhq/evm-tools@1.14.3
-
-## 0.3.1-next.0
-
-### Patch Changes
-
-- Updated dependencies [[`85e01c4`](https://github.com/LedgerHQ/ledger-live/commit/85e01c449dab75d75851631a56d292f2cb0c5b36), [`da3d09d`](https://github.com/LedgerHQ/ledger-live/commit/da3d09d75d7dcae659611cd371c48d75c03f7ae4), [`dc204a7`](https://github.com/LedgerHQ/ledger-live/commit/dc204a7633e6f7c9acb66fbb18a6aeaa2e75c4bb)]:
-  - @ledgerhq/types-live@6.124.0-next.0
-  - @shared/env@0.7.0-next.0
-  - @ledgerhq/evm-tools@1.14.3
 
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

@@ -199,18 +199,10 @@ export const FirmwareOverride = {
 
 export type FirmwareOverride = (typeof FirmwareOverride)[keyof typeof FirmwareOverride];
 
-type FirmwareAnswer = Extract<OnboardingEvent, { type: "FIRMWARE_UP_TO_DATE" }>["output"];
-
-// The machine reads only the update, so the made-up answer carries no more than its versions.
-const overrideFirmware = {
-  firmwareVersion: { os: "override", mcu: "override", bootloader: "override" },
-  firmwareUpdateContext: {},
-} as FirmwareAnswer;
-
 type FirmwareUpdate = Extract<
   OnboardingEvent,
   { type: "FIRMWARE_UPDATE_AVAILABLE" }
->["output"]["firmwareUpdateContext"]["availableUpdate"];
+>["output"]["availableUpdate"];
 
 const overrideUpdate = { finalFirmware: { version: "override" } } as FirmwareUpdate;
 
@@ -227,19 +219,10 @@ function overrideEvent(
     return { type: "DEVICE_NOT_GENUINE", failure: { isGenuine: false } };
   }
   if (state === "checks.firmwareCheck" && firmware === FirmwareOverride.UpToDate) {
-    return { type: "FIRMWARE_UP_TO_DATE", output: overrideFirmware };
+    return { type: "FIRMWARE_UP_TO_DATE" };
   }
   if (state === "checks.firmwareCheck" && firmware === FirmwareOverride.Outdated) {
-    return {
-      type: "FIRMWARE_UPDATE_AVAILABLE",
-      output: {
-        ...overrideFirmware,
-        firmwareUpdateContext: {
-          ...overrideFirmware.firmwareUpdateContext,
-          availableUpdate: overrideUpdate,
-        },
-      },
-    };
+    return { type: "FIRMWARE_UPDATE_AVAILABLE", output: { availableUpdate: overrideUpdate } };
   }
   return null;
 }

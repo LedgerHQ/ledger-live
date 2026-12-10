@@ -232,6 +232,7 @@ describe("listOperations", () => {
           type: "trc20",
           assetReference: "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
         },
+        tx: expect.objectContaining({ feesAsset: { type: "native" } }),
       });
     }, 60000);
   });

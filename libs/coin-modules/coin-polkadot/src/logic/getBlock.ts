@@ -74,6 +74,7 @@ function toBlockTransaction(extrinsic: SignedExtrinsic): BlockTransaction {
           .flatMap(toTransferOperations)
       : [],
     fees,
+    feesAsset: NATIVE_ASSET,
     feesPayer,
     details: {
       palletMethod: `${extrinsic.method.pallet}.${extrinsic.method.method}`,
@@ -82,7 +83,7 @@ function toBlockTransaction(extrinsic: SignedExtrinsic): BlockTransaction {
   };
 }
 
-export type AssetFees = { asset: unknown; amount: bigint };
+type AssetFees = { asset: unknown; amount: bigint };
 
 type Fees = {
   fees: bigint;
@@ -104,7 +105,9 @@ function toFees(extrinsic: SignedExtrinsic): Fees {
     if (isNativeLocation(asset)) {
       return { fees: amount, feesPayer };
     }
-    // Asset Hub lets the signer pay fees in another asset, leaving the native balance untouched
+    // Asset Hub lets the signer pay fees in another asset, leaving the native balance untouched.
+    // That asset is not reported as feesAsset yet: the fee stays native, at 0, and the paid asset
+    // goes in details.
     return { fees: 0n, feesPayer, assetFees: { asset, amount } };
   }
 
@@ -123,18 +126,6 @@ function toFees(extrinsic: SignedExtrinsic): Fees {
     throw new Error(`Polkadot extrinsic ${extrinsic.hash} pays fees but reports none`);
   }
   return { fees: BigInt(partialFee) + tip, feesPayer };
-}
-
-export function toAssetFees(extrinsic: SidecarExtrinsic): AssetFees | undefined {
-  if (extrinsic.events.some(isTransactionFeePaid)) {
-    return undefined;
-  }
-  const assetFeePaid = extrinsic.events.find(isAssetTxFeePaid);
-  if (!assetFeePaid) {
-    return undefined;
-  }
-  const { amount, asset } = readAssetTxFeePaid(extrinsic.hash, assetFeePaid);
-  return isNativeLocation(asset) ? undefined : { asset, amount };
 }
 
 function readAssetTxFeePaid(

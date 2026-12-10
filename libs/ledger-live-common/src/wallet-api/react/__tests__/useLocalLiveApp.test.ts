@@ -41,6 +41,13 @@ describe("useLocalLiveApp", () => {
     });
   });
 
+  it("returns an empty state when the db value is undefined", () => {
+    const { db } = createDb(undefined);
+    const { result } = renderHook(() => useLocalLiveApp(db));
+
+    expect(result.current.state).toEqual([]);
+  });
+
   it("does not initialize when the db value is defined", () => {
     const { db, setState } = createDb([]);
     renderHook(() => useLocalLiveApp(db));
@@ -70,6 +77,17 @@ describe("useLocalLiveApp", () => {
       const next = updater({ localLiveApp: [liveApp("dup")] });
       expect(next.localLiveApp.map((m: LiveAppManifest) => m.id)).toEqual(["dup"]);
     });
+
+    it("adds the manifest when the stored list is undefined", () => {
+      const { db, setState } = createDb(undefined);
+      const { result } = renderHook(() => useLocalLiveApp(db));
+
+      act(() => result.current.addLocalManifest(liveApp("new")));
+
+      const updater = setState.mock.calls.at(-1)[0];
+      const next = updater({ localLiveApp: undefined });
+      expect(next.localLiveApp.map((m: LiveAppManifest) => m.id)).toEqual(["new"]);
+    });
   });
 
   describe("removeLocalManifestById", () => {
@@ -82,6 +100,16 @@ describe("useLocalLiveApp", () => {
       const updater = setState.mock.calls[0][0];
       const next = updater({ localLiveApp: [liveApp("a"), liveApp("b")] });
       expect(next.localLiveApp.map((m: LiveAppManifest) => m.id)).toEqual(["b"]);
+    });
+
+    it("returns an empty list when the stored list is undefined", () => {
+      const { db, setState } = createDb(undefined);
+      const { result } = renderHook(() => useLocalLiveApp(db));
+
+      act(() => result.current.removeLocalManifestById("a"));
+
+      const updater = setState.mock.calls.at(-1)[0];
+      expect(updater({ localLiveApp: undefined }).localLiveApp).toEqual([]);
     });
   });
 
@@ -98,6 +126,13 @@ describe("useLocalLiveApp", () => {
       const { result } = renderHook(() => useLocalLiveApp(db));
 
       expect(result.current.getLocalLiveAppManifestById("missing")).toBeUndefined();
+    });
+
+    it("returns undefined when the db value is undefined", () => {
+      const { db } = createDb(undefined);
+      const { result } = renderHook(() => useLocalLiveApp(db));
+
+      expect(result.current.getLocalLiveAppManifestById("a")).toBeUndefined();
     });
   });
 });

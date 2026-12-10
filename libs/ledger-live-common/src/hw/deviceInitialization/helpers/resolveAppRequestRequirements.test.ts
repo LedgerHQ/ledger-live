@@ -171,4 +171,30 @@ describe("deviceInitialization requirements", () => {
       requiresDerivation: undefined,
     });
   });
+
+  it("preserves allowNonOnboardedDevice and requireSecureConnection in ensureAppReady input", async () => {
+    const resolved = await resolveAppRequestRequirements({
+      appName: "BOLOS",
+      allowNonOnboardedDevice: true,
+      requireSecureConnection: true,
+    });
+
+    expect(resolved).toEqual({
+      appName: "BOLOS",
+      dependencies: undefined,
+      requireLatestFirmware: undefined,
+      allowPartialDependencies: false,
+      allowNonOnboardedDevice: true,
+      requireSecureConnection: true,
+    });
+
+    expect(toEnsureAppReadyInput(resolved)).toEqual({
+      appName: "BOLOS",
+      dependencies: [],
+      requireLatestFirmware: false,
+      allowNonOnboardedDevice: true,
+      requireSecureConnection: true,
+      requiresDerivation: undefined,
+    });
+  });
 });

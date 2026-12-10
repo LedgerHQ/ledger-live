@@ -34,6 +34,7 @@ export type DeviceOnboardingQaToolViewProps = Readonly<{
   exit: DeviceOnboardingQaExitViewProps;
   funnel: DeviceOnboardingQaFunnelProps | null;
   renderFunnel: (funnel: DeviceOnboardingQaFunnelProps) => ReactNode;
+  preview?: Readonly<{ label: string; onOpen: () => void }>;
   onStart: () => void;
   testID?: string;
 }>;

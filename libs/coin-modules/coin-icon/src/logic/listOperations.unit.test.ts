@@ -49,6 +49,7 @@ describe("listOperations", () => {
           hash: "0xhash",
           block: { height: 12345, hash: "", time: date },
           fees: 10n,
+          feesAsset: { type: "native" },
           date,
           failed: false,
         },

@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/consistent-type-assertions */
+import { settingsLanguageInitialState } from "@features/platform-settings-language";
 import BigNumber from "bignumber.js";
 import { renderHook } from "tests/testSetup";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
@@ -24,7 +25,8 @@ jest.mock("~/renderer/hooks/useAccountUnit", () => ({
   useMaybeAccountUnit: jest.fn(() => ({ magnitude: 8, code: "BTC", name: "Bitcoin" })),
 }));
 const defaultInitialState = {
-  settings: { ...INITIAL_STATE_SETTINGS, counterValue: "USD", locale: "en" as const },
+  settings: { ...INITIAL_STATE_SETTINGS, counterValue: "USD" },
+  settingsLanguage: { ...settingsLanguageInitialState, locale: "en" as const },
 };
 
 const mockUpdateTransaction = jest.fn();

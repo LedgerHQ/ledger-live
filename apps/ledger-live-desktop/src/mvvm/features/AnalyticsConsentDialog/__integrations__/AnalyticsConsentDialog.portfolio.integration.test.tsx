@@ -1,3 +1,7 @@
+import {
+  settingsPrivacyInitialState,
+  type SettingsPrivacyState,
+} from "@features/platform-settings-privacy";
 import React from "react";
 import { Route, Routes } from "react-router";
 import { render, screen, waitFor } from "tests/testSetup";
@@ -28,17 +32,24 @@ const featureFlagsWithAnalyticsOptIn = {
   resolved: { ...FEATURE_FLAGS_DEFAULTS, ...analyticsOptInOverrides },
 };
 
-function baseSettings(overrides: Record<string, unknown> = {}) {
+type PrivacyOverrides = Partial<Omit<SettingsPrivacyState, "consent">> & {
+  consent?: SettingsPrivacyState["consent"];
+};
+
+function baseState(overrides: PrivacyOverrides = {}) {
   return {
-    ...INITIAL_STATE,
-    hasCompletedOnboarding: true,
-    shareAnalytics: false,
-    sharePersonalizedRecommandations: false,
-    analyticsConsentInfo: {
-      consentDate: null,
-      privacyPolicyVersion: 1,
+    settings: {
+      ...INITIAL_STATE,
+      hasCompletedOnboarding: true,
     },
-    ...overrides,
+    settingsPrivacy: {
+      ...settingsPrivacyInitialState,
+      consent: {
+        consentDate: null,
+        privacyPolicyVersion: 1,
+      },
+      ...overrides,
+    },
   };
 }
 
@@ -96,9 +107,9 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
           initialRoute: "/",
           initialState: {
             featureFlags: featureFlagsWithAnalyticsOptIn,
-            settings: baseSettings({
-              shareAnalytics: false,
-              sharePersonalizedRecommandations: false,
+            ...baseState({
+              analytics: false,
+              personalizedRecommendations: false,
             }),
           },
         });
@@ -122,8 +133,8 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
         await waitFor(() => {
           expect(title).not.toBeInTheDocument();
         });
-        expect(store.getState().settings.shareAnalytics).toBe(true);
-        expect(store.getState().settings.sharePersonalizedRecommandations).toBe(true);
+        expect(store.getState().settingsPrivacy.analytics).toBe(true);
+        expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(true);
         expect(store.getState().settings.hasSeenAnalyticsOptInPrompt).toBe(true);
         expect(updateIdentify).toHaveBeenCalledWith({ force: true });
       });
@@ -133,9 +144,9 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
           initialRoute: "/",
           initialState: {
             featureFlags: featureFlagsWithAnalyticsOptIn,
-            settings: baseSettings({
-              shareAnalytics: false,
-              sharePersonalizedRecommandations: false,
+            ...baseState({
+              analytics: false,
+              personalizedRecommendations: false,
             }),
           },
         });
@@ -158,8 +169,8 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
         await waitFor(() => {
           expect(title).not.toBeInTheDocument();
         });
-        expect(store.getState().settings.shareAnalytics).toBe(false);
-        expect(store.getState().settings.sharePersonalizedRecommandations).toBe(false);
+        expect(store.getState().settingsPrivacy.analytics).toBe(false);
+        expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(false);
         expect(store.getState().settings.hasSeenAnalyticsOptInPrompt).toBe(true);
         expect(updateIdentify).toHaveBeenCalledWith({ force: true });
       });
@@ -169,9 +180,9 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
           initialRoute: "/",
           initialState: {
             featureFlags: featureFlagsWithAnalyticsOptIn,
-            settings: baseSettings({
-              shareAnalytics: false,
-              sharePersonalizedRecommandations: false,
+            ...baseState({
+              analytics: false,
+              personalizedRecommendations: false,
             }),
           },
         });
@@ -202,9 +213,9 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
           initialRoute: "/",
           initialState: {
             featureFlags: featureFlagsWithAnalyticsOptIn,
-            settings: baseSettings({
-              shareAnalytics: false,
-              sharePersonalizedRecommandations: true,
+            ...baseState({
+              analytics: false,
+              personalizedRecommendations: true,
             }),
           },
         });
@@ -227,8 +238,8 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
         await waitFor(() => {
           expect(title).not.toBeInTheDocument();
         });
-        expect(store.getState().settings.shareAnalytics).toBe(true);
-        expect(store.getState().settings.sharePersonalizedRecommandations).toBe(true);
+        expect(store.getState().settingsPrivacy.analytics).toBe(true);
+        expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(true);
         expect(store.getState().settings.hasSeenAnalyticsOptInPrompt).toBe(true);
         expect(updateIdentify).toHaveBeenCalledWith({ force: true });
       });
@@ -238,9 +249,9 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
           initialRoute: "/",
           initialState: {
             featureFlags: featureFlagsWithAnalyticsOptIn,
-            settings: baseSettings({
-              shareAnalytics: false,
-              sharePersonalizedRecommandations: true,
+            ...baseState({
+              analytics: false,
+              personalizedRecommendations: true,
             }),
           },
         });
@@ -263,8 +274,8 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
         await waitFor(() => {
           expect(title).not.toBeInTheDocument();
         });
-        expect(store.getState().settings.shareAnalytics).toBe(false);
-        expect(store.getState().settings.sharePersonalizedRecommandations).toBe(false);
+        expect(store.getState().settingsPrivacy.analytics).toBe(false);
+        expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(false);
         expect(store.getState().settings.hasSeenAnalyticsOptInPrompt).toBe(true);
         expect(updateIdentify).toHaveBeenCalledWith({ force: true });
       });
@@ -274,9 +285,9 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
           initialRoute: "/",
           initialState: {
             featureFlags: featureFlagsWithAnalyticsOptIn,
-            settings: baseSettings({
-              shareAnalytics: false,
-              sharePersonalizedRecommandations: true,
+            ...baseState({
+              analytics: false,
+              personalizedRecommendations: true,
             }),
           },
         });
@@ -309,9 +320,9 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
           initialRoute: "/",
           initialState: {
             featureFlags: featureFlagsWithAnalyticsOptIn,
-            settings: baseSettings({
-              shareAnalytics: true,
-              sharePersonalizedRecommandations: false,
+            ...baseState({
+              analytics: true,
+              personalizedRecommendations: false,
             }),
           },
         });
@@ -334,8 +345,8 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
         await waitFor(() => {
           expect(title).not.toBeInTheDocument();
         });
-        expect(store.getState().settings.shareAnalytics).toBe(true);
-        expect(store.getState().settings.sharePersonalizedRecommandations).toBe(true);
+        expect(store.getState().settingsPrivacy.analytics).toBe(true);
+        expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(true);
         expect(store.getState().settings.hasSeenAnalyticsOptInPrompt).toBe(true);
         expect(updateIdentify).toHaveBeenCalledWith({ force: true });
       });
@@ -345,9 +356,9 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
           initialRoute: "/",
           initialState: {
             featureFlags: featureFlagsWithAnalyticsOptIn,
-            settings: baseSettings({
-              shareAnalytics: true,
-              sharePersonalizedRecommandations: false,
+            ...baseState({
+              analytics: true,
+              personalizedRecommendations: false,
             }),
           },
         });
@@ -370,8 +381,8 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
         await waitFor(() => {
           expect(title).not.toBeInTheDocument();
         });
-        expect(store.getState().settings.shareAnalytics).toBe(false);
-        expect(store.getState().settings.sharePersonalizedRecommandations).toBe(false);
+        expect(store.getState().settingsPrivacy.analytics).toBe(false);
+        expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(false);
         expect(store.getState().settings.hasSeenAnalyticsOptInPrompt).toBe(true);
         expect(updateIdentify).toHaveBeenCalledWith({ force: true });
       });
@@ -381,9 +392,9 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
           initialRoute: "/",
           initialState: {
             featureFlags: featureFlagsWithAnalyticsOptIn,
-            settings: baseSettings({
-              shareAnalytics: true,
-              sharePersonalizedRecommandations: false,
+            ...baseState({
+              analytics: true,
+              personalizedRecommendations: false,
             }),
           },
         });
@@ -414,9 +425,9 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
           initialRoute: "/",
           initialState: {
             featureFlags: featureFlagsWithAnalyticsOptIn,
-            settings: baseSettings({
-              shareAnalytics: true,
-              sharePersonalizedRecommandations: true,
+            ...baseState({
+              analytics: true,
+              personalizedRecommendations: true,
             }),
           },
         });
@@ -439,8 +450,8 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
         await waitFor(() => {
           expect(title).not.toBeInTheDocument();
         });
-        expect(store.getState().settings.shareAnalytics).toBe(true);
-        expect(store.getState().settings.sharePersonalizedRecommandations).toBe(true);
+        expect(store.getState().settingsPrivacy.analytics).toBe(true);
+        expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(true);
         expect(store.getState().settings.hasSeenAnalyticsOptInPrompt).toBe(true);
         expect(updateIdentify).toHaveBeenCalledWith({ force: true });
       });
@@ -450,9 +461,9 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
           initialRoute: "/",
           initialState: {
             featureFlags: featureFlagsWithAnalyticsOptIn,
-            settings: baseSettings({
-              shareAnalytics: true,
-              sharePersonalizedRecommandations: true,
+            ...baseState({
+              analytics: true,
+              personalizedRecommendations: true,
             }),
           },
         });
@@ -475,8 +486,8 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
         await waitFor(() => {
           expect(title).not.toBeInTheDocument();
         });
-        expect(store.getState().settings.shareAnalytics).toBe(false);
-        expect(store.getState().settings.sharePersonalizedRecommandations).toBe(false);
+        expect(store.getState().settingsPrivacy.analytics).toBe(false);
+        expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(false);
         expect(store.getState().settings.hasSeenAnalyticsOptInPrompt).toBe(true);
         expect(updateIdentify).toHaveBeenCalledWith({ force: true });
       });
@@ -486,9 +497,9 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
           initialRoute: "/",
           initialState: {
             featureFlags: featureFlagsWithAnalyticsOptIn,
-            settings: baseSettings({
-              shareAnalytics: true,
-              sharePersonalizedRecommandations: true,
+            ...baseState({
+              analytics: true,
+              personalizedRecommendations: true,
             }),
           },
         });
@@ -546,10 +557,10 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
         initialRoute: "/",
         initialState: {
           featureFlags: featureFlagsWithMinorBump,
-          settings: baseSettings({
-            shareAnalytics: true,
-            sharePersonalizedRecommandations: true,
-            analyticsConsentInfo: {
+          ...baseState({
+            analytics: true,
+            personalizedRecommendations: true,
+            consent: {
               consentDate,
               privacyPolicyVersion: "1.0",
             },
@@ -575,8 +586,8 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
       await waitFor(() => {
         expect(title).not.toBeInTheDocument();
       });
-      expect(store.getState().settings.analyticsConsentInfo.consentDate).toBe(consentDate);
-      expect(store.getState().settings.analyticsConsentInfo.privacyPolicyVersion).toBe("1.1");
+      expect(store.getState().settingsPrivacy.consent.consentDate).toBe(consentDate);
+      expect(store.getState().settingsPrivacy.consent.privacyPolicyVersion).toBe("1.1");
       expect(store.getState().settings.hasSeenAnalyticsOptInPrompt).toBe(true);
       expect(updateIdentify).toHaveBeenCalledWith({ force: true });
     });

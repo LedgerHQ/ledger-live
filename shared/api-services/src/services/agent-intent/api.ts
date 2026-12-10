@@ -36,10 +36,10 @@ const agentIntentBaseQuery: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQu
   }
 
   // An empty baseUrl would otherwise resolve `fetch` against the app's own origin instead of failing.
-  const baseUrl = parsed.data.getAgentIntentBffUrl();
+  const baseUrl = parsed.data.agentIntentBffUrl;
   if (!baseUrl) {
     return {
-      error: { status: "CUSTOM_ERROR", error: "getAgentIntentBffUrl() resolved to an empty value" },
+      error: { status: "CUSTOM_ERROR", error: "agentIntentBffUrl is empty" },
     };
   }
 

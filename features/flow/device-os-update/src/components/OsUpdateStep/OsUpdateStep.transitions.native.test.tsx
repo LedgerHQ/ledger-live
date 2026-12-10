@@ -60,7 +60,7 @@ const props: OsUpdatesOrchestratorProps = {
   connectedDevice: stax,
   osUpdates: [],
   backupStorage: {} as OsUpdatesOrchestratorProps["backupStorage"],
-  renderStep: stepProps => <OsUpdateStep {...stepProps} />,
+  renderStep: stepProps => <OsUpdateStep {...stepProps} osUpdates={[]} />,
   onStop: jest.fn(),
   renderCloseConfirmation: closeProps => <CloseConfirmation {...closeProps} />,
 };

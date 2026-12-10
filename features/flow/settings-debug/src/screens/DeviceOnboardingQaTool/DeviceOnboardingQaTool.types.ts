@@ -47,6 +47,7 @@ export type DeviceOnboardingQaToolProps<TDevice extends OnboardingDevice = Onboa
   Readonly<{
     port: DeviceOnboardingQaToolPort<TDevice>;
     renderFunnel: (funnel: DeviceOnboardingQaFunnelProps) => ReactNode;
+    onOpenPreview?: () => void;
     onBack?: () => void;
     testID?: string;
   }>;

@@ -23,6 +23,29 @@ const updateAccountWithUpdater = jest.fn();
 const first = (a: Account) => ({ ...a, blockHeight: a.blockHeight + 1 });
 const second = (a: Account) => ({ ...a, blockHeight: a.blockHeight + 2 });
 
+const HOUR = 60 * 60 * 1000;
+const missed = {
+  ...account.operations[0],
+  id: "missed",
+  hash: "0xmissed",
+  date: new Date(Date.now() - 24 * HOUR),
+};
+const syncedAnHourAgo = (id: string): Account => ({
+  ...account,
+  id,
+  lastSyncDate: new Date(Date.now() - HOUR),
+  operations: [],
+  pendingOperations: [],
+});
+const stampSyncDate = (a: Account): Account => ({ ...a, lastSyncDate: new Date() });
+const addMissed = (a: Account): Account => ({ ...stampSyncDate(a), operations: [missed] });
+const storeHolding = (initial: Account) => {
+  let stored = initial;
+  return (_id: string, updater: (a: Account) => Account) => {
+    stored = updater(stored);
+  };
+};
+
 const options = (overrides: Partial<Parameters<typeof syncLegacyAccount>[1]> = {}) => ({
   prepareCurrency: async () => undefined,
   blacklistedTokenIds: [],
@@ -41,11 +64,16 @@ describe("syncLegacyAccount", () => {
   it("applies every update of the bridge sync to the store", async () => {
     const sync = jest.fn(() => of(first, second));
     getAccountBridge.mockResolvedValue({ sync });
-    await syncLegacyAccount(account, options({ blacklistedTokenIds: ["blacklisted"] }));
-    expect(updateAccountWithUpdater.mock.calls).toEqual([
-      [account.id, first],
-      [account.id, second],
-    ]);
+    let stored = account;
+    const store = (id: string, updater: (a: Account) => Account) => {
+      expect(id).toBe(account.id);
+      stored = updater(stored);
+    };
+    await syncLegacyAccount(
+      account,
+      options({ blacklistedTokenIds: ["blacklisted"], updateAccountWithUpdater: store }),
+    );
+    expect(stored.blockHeight).toBe(account.blockHeight + 3);
     expect(sync).toHaveBeenCalledWith(account, {
       paginationConfig: {},
       blacklistedTokenIds: ["blacklisted"],
@@ -164,6 +192,120 @@ describe("syncLegacyAccount", () => {
     await expect(syncLegacyAccount(account, throwing)).rejects.toThrow("reducer");
     await syncLegacyAccount(account, options());
     expect(sync).toHaveBeenCalledTimes(2);
+  });
+
+  it("reports late operations once, to the caller that started the sync", async () => {
+    const started = syncedAnHourAgo("late-shared");
+    const updates = new Subject<(a: Account) => Account>();
+    getAccountBridge.mockResolvedValue({ sync: () => updates });
+    const starterTracks = jest.fn();
+    const joinerTracks = jest.fn();
+    const starter = syncLegacyAccount(
+      started,
+      options({ updateAccountWithUpdater: storeHolding(started), onLateOperations: starterTracks }),
+    );
+    const joiner = syncLegacyAccount(started, options({ onLateOperations: joinerTracks }));
+    await new Promise(resolve => setTimeout(resolve, 0));
+    updates.next(addMissed);
+    updates.complete();
+    await Promise.all([starter, joiner]);
+
+    expect(starterTracks).toHaveBeenCalledTimes(1);
+    expect(starterTracks).toHaveBeenCalledWith(
+      expect.objectContaining({
+        currencyName: started.currency.name,
+        lateOperationsCount: 1,
+        baseline: "stored",
+      }),
+    );
+    expect(joinerTracks).not.toHaveBeenCalled();
+  });
+
+  it("measures lateness from the last successful sync across a failed resync", async () => {
+    const flaky = syncedAnHourAgo("late-flaky");
+    const store = storeHolding(flaky);
+    jest.spyOn(Date, "now").mockReturnValueOnce(Date.now() - 2 * HOUR);
+    getAccountBridge.mockResolvedValue({ sync: () => of(first) });
+    await syncLegacyAccount(flaky, options({ updateAccountWithUpdater: store }));
+    getAccountBridge.mockResolvedValue({
+      sync: () =>
+        concat(
+          of(stampSyncDate),
+          throwError(() => new Error("network")),
+        ),
+    });
+    await expect(
+      syncLegacyAccount(flaky, options({ updateAccountWithUpdater: store })),
+    ).rejects.toThrow("network");
+    const onLateOperations = jest.fn();
+    getAccountBridge.mockResolvedValue({ sync: () => of(addMissed) });
+    await syncLegacyAccount(flaky, options({ updateAccountWithUpdater: store, onLateOperations }));
+
+    expect(onLateOperations).toHaveBeenCalledWith(
+      expect.objectContaining({ baseline: "session", lateOperationsCount: 1 }),
+    );
+  });
+
+  it("reports nothing until a sync succeeds once one updated the store then failed", async () => {
+    const failedFirst = syncedAnHourAgo("late-failed-first");
+    const store = storeHolding(failedFirst);
+    getAccountBridge.mockResolvedValue({
+      sync: () =>
+        concat(
+          of(stampSyncDate),
+          throwError(() => new Error("network")),
+        ),
+    });
+    await expect(
+      syncLegacyAccount(failedFirst, options({ updateAccountWithUpdater: store })),
+    ).rejects.toThrow("network");
+    const onLateOperations = jest.fn();
+    getAccountBridge.mockResolvedValue({ sync: () => of(addMissed) });
+    await syncLegacyAccount(
+      failedFirst,
+      options({ updateAccountWithUpdater: store, onLateOperations }),
+    );
+
+    expect(onLateOperations).not.toHaveBeenCalled();
+  });
+
+  it("reports nothing on the retry of a sync that failed while rebuilding a cleared cache", async () => {
+    const rebuilt = syncedAnHourAgo("late-rebuilt");
+    getAccountBridge.mockResolvedValue({ sync: () => of(first) });
+    await syncLegacyAccount(rebuilt, options({ updateAccountWithUpdater: storeHolding(rebuilt) }));
+    const clearedStore = storeHolding({ ...rebuilt, lastSyncDate: new Date(0) });
+    getAccountBridge.mockResolvedValue({
+      sync: () =>
+        concat(
+          of(stampSyncDate),
+          throwError(() => new Error("network")),
+        ),
+    });
+    await expect(
+      syncLegacyAccount(rebuilt, options({ updateAccountWithUpdater: clearedStore })),
+    ).rejects.toThrow("network");
+    const onLateOperations = jest.fn();
+    getAccountBridge.mockResolvedValue({ sync: () => of(addMissed) });
+    await syncLegacyAccount(
+      rebuilt,
+      options({ updateAccountWithUpdater: clearedStore, onLateOperations }),
+    );
+
+    expect(onLateOperations).not.toHaveBeenCalled();
+  });
+
+  it("still reports late operations after a sync that failed before updating the store", async () => {
+    const offline = syncedAnHourAgo("late-offline");
+    getAccountBridge.mockResolvedValue({ sync: () => throwError(() => new Error("offline")) });
+    await expect(syncLegacyAccount(offline, options())).rejects.toThrow("offline");
+    const onLateOperations = jest.fn();
+    getAccountBridge.mockResolvedValue({ sync: () => of(addMissed) });
+    await syncLegacyAccount(
+      offline,
+      options({ updateAccountWithUpdater: storeHolding(offline), onLateOperations }),
+    );
+
+    expect(onLateOperations).toHaveBeenCalledTimes(1);
   });
 
   it("reports a pending operation the sync settled, after the store update", async () => {

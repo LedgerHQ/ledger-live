@@ -64,7 +64,10 @@ test.describe("Swap - default currency and rejection", () => {
       await app.swap.checkAssetFromContains(Currency.BTC.ticker);
       await app.swap.checkAssetToContains("Choose asset");
 
-      const minAmount = await app.swap.getMinimumAmount(fromAccount, toAccount);
+      const minAmount = await app.swap.getMinimumAmount({
+        accountFrom: fromAccount,
+        accountTo: toAccount,
+      });
       if (!minAmount) {
         throw new Error("Test failed: No quotes retrieved from swap API.");
       }
@@ -187,20 +190,20 @@ for (const {
         swap.accountToDebit.address = addressFrom;
         swap.accountToCredit.address = addressTo;
 
-        const minAmount = await app.swap.getMinimumAmount(
-          swap.accountToDebit,
-          swap.accountToCredit,
-        );
+        const minAmount = await app.swap.getMinimumAmount({
+          accountFrom: swap.accountToDebit,
+          accountTo: swap.accountToCredit,
+        });
 
         await performSwapUntilQuoteSelectionStep({ app, swap, minAmount });
 
-        await handleSwapErrorOrSuccess(
+        await handleSwapErrorOrSuccess({
           app,
           swap,
           minAmount,
-          errorMessage ?? null,
+          errorMessage: errorMessage ?? null,
           expectedErrorPerDevice,
-        );
+        });
       },
     );
   });

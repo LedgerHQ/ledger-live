@@ -15,8 +15,8 @@ export const loadAppConfig = (storage: AppConfigStorage, profile: "prod" | "stag
     storage,
     default: profile,
     switches: {
-      // WARNING: only Keycloak reads this switch so far. Ledger Sync still picks its backend from its
-      // feature-flag parameter, so the two can disagree until LIVE-39065.
+      // WARNING: Keycloak and the Agent Intent App-18 identity read this switch. Ledger Sync still picks
+      // its backend from its feature-flag parameter, so the two can disagree until LIVE-39065.
       ledgerKeyRing: {
         label: "Ledger Key Ring backends",
         options: {
@@ -32,9 +32,18 @@ export const loadAppConfig = (storage: AppConfigStorage, profile: "prod" | "stag
           },
         },
       },
+      agentIntent: {
+        label: "Agent Intent backend",
+        options: {
+          prod: { agentIntentBffUrl: "https://global.api.prd.ledger.com/agent-intent" },
+          staging: { agentIntentBffUrl: "https://global.api.stg.ledger-test.com/agent-intent" },
+        },
+      },
     },
     fixed: {
       keycloakClientId: "ledger-keycloak",
       keycloakRealm: "ledger-bc-customers",
+      agentIntentKeycloakClientId: "agentic-client",
+      agentIntentKeycloakRealm: "agent-intent-customers",
     },
   });

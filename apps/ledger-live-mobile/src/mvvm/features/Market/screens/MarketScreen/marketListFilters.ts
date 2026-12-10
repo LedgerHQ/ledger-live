@@ -2,7 +2,7 @@ import { KeysPriceChange, Order } from "@ledgerhq/live-common/market/utils/types
 import type { MarketListFilterTimeframe, MarketListSorting } from "~/reducers/types";
 
 const SUPPORTED_SORTINGS = new Set<MarketListSorting>(["marketCap", "volume", "gainers", "losers"]);
-const SUPPORTED_TIMEFRAMES = new Set<MarketListFilterTimeframe>(["1D", "7D", "30D", "6M", "1Y"]);
+const SUPPORTED_TIMEFRAMES = new Set<MarketListFilterTimeframe>(["1D", "7D", "30D", "1Y"]);
 
 export function isMarketListSortingSupported(sorting: MarketListSorting): boolean {
   return SUPPORTED_SORTINGS.has(sorting);
@@ -42,8 +42,6 @@ export function getMarketListDisplayRange(timeframe: MarketListFilterTimeframe):
       return KeysPriceChange.week;
     case "30D":
       return KeysPriceChange.month;
-    case "6M":
-      return KeysPriceChange.sixMonths;
     case "1Y":
       return KeysPriceChange.year;
     case "1D":

@@ -5,6 +5,7 @@ import {
   type FetchBaseQueryArgs,
   type FetchBaseQueryError,
 } from "@reduxjs/toolkit/query";
+import { AuthIdentityChangedError } from "./errors";
 import { getAuthProvider } from "./middleware";
 import type { AuthenticatedBaseQueryExtraOptions } from "./types";
 
@@ -57,6 +58,10 @@ export function createAuthenticatedBaseQuery(
           },
         });
       } catch (error) {
+        // Sent without a token, a request meant for another identity would act as no one.
+        if (error instanceof AuthIdentityChangedError) {
+          return { error: { status: "CUSTOM_ERROR", error: error.message } };
+        }
         // Authentication failed; fall back to an unauthenticated request.
         console?.warn("AuthenticatedBaseQuery failed to authenticate:", error);
       }

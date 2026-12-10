@@ -138,6 +138,7 @@ features/flow/pay-contact/                               @ledgerhq/wallet-xp
 features/platform/pay-analytics/                         @ledgerhq/wallet-xp
 
 # Wallet — Account Detail
+features/flow/account-add/                               @ledgerhq/wallet-xp
 features/flow/account-analytics/                         @ledgerhq/wallet-xp
 features/flow/account-detail/                            @ledgerhq/wallet-xp
 features/flow/account-detail-analytics-notice/      @ledgerhq/wallet-xp
@@ -165,6 +166,7 @@ features/platform/quick-actions/                         @ledgerhq/wallet-xp
 features/flow/receive/                                   @ledgerhq/wallet-xp
 
 # Wallet — Portfolio
+features/flow/perps-asset-entry-points/                  @ledgerhq/wallet-xp
 features/flow/portfolio-services-entry-points/           @ledgerhq/wallet-xp
 features/platform/assets-table/                          @ledgerhq/wallet-xp
 
@@ -181,7 +183,6 @@ features/platform/intent-wallet-sync/                    @ledgerhq/wallet-xp
 # Wallet: Ledger Sync key ring
 domain/entity/key-ring/                                  @ledgerhq/platform
 features/platform/key-ring/                              @ledgerhq/platform
-shared/key-store/                                        @ledgerhq/platform
 features/platform/ledger-sync/                           @ledgerhq/platform
 
 # Wallet — App lock
@@ -291,7 +292,6 @@ features/flow/large-screen-upsell/                       @ledgerhq/engagement
 domain/entity/analytics-consent/                         @ledgerhq/engagement
 domain/entity/settings-asset-management/                   @ledgerhq/wallet-xp
 domain/entity/settings-notifications/                      @ledgerhq/engagement
-domain/entity/settings-privacy/                            @ledgerhq/wallet-xp
 domain/entity/settings-security/                           @ledgerhq/wallet-xp
 features/flow/analytics-consent/                         @ledgerhq/engagement
 features/flow/lazy-onboarding-banner/                    @ledgerhq/engagement
@@ -489,6 +489,7 @@ apps/ledger-live-mobile/src/screens/Discover/            @ledgerhq/coin-integrat
 apps/ledger-live-mobile/src/screens/Platform/            @ledgerhq/coin-integration
 libs/ledger-live-common/src/platform/                    @ledgerhq/coin-integration
 libs/ledger-live-common/src/wallet-api/                  @ledgerhq/coin-integration
+features/platform/intent-connect-device/                 @ledgerhq/coin-integration
 features/platform/wallet-api-signature-cancel/           @ledgerhq/coin-integration
 /features/platform/currencies/                           @ledgerhq/coin-integration
 libs/deeplink-module/                                    @ledgerhq/coin-integration
@@ -521,6 +522,8 @@ apps/ledger-live-mobile/src/mvvm/components/ConnectNewDevice/       @ledgerhq/li
 apps/ledger-live-mobile/src/mvvm/components/ConnectKnownOrNewDevice/ @ledgerhq/live-devices
 apps/ledger-live-mobile/src/mvvm/components/DeviceActionContent/   @ledgerhq/live-devices
 apps/ledger-live-desktop/src/mvvm/components/DeviceIntentExecutor/ @ledgerhq/live-devices
+apps/ledger-live-desktop/src/mvvm/components/DeviceConnection/     @ledgerhq/live-devices
+apps/ledger-live-desktop/src/mvvm/components/ConnectNewDevice/     @ledgerhq/live-devices
 apps/ledger-live-desktop/src/mvvm/components/DeviceActionContent/  @ledgerhq/live-devices
 apps/ledger-live-mobile/src/mvvm/features/Contacts/deviceIntents/  @ledgerhq/live-devices
 apps/ledger-live-desktop/src/mvvm/features/Contacts/deviceIntents/ @ledgerhq/live-devices
@@ -790,6 +793,9 @@ mise.toml                                             @ledgerhq/platform
 # Monitoring
 apps/ledger-live-desktop/src/datadog/                 @ledgerhq/platform
 features/platform/observability-redaction/            @ledgerhq/platform
+features/platform/settings-privacy/                        @ledgerhq/wallet-xp
+features/platform/settings-theme/                          @ledgerhq/wallet-xp
+features/platform/settings-language/                       @ledgerhq/wallet-xp
 /features/platform/account-data/                         @ledgerhq/platform
 /features/platform/account-discovery/                    @ledgerhq/platform
 /features/platform/app-update/                           @ledgerhq/platform

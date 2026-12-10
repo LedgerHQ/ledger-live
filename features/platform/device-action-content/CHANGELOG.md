@@ -1,5 +1,19 @@
 # @features/platform-device-action-content
 
+## 0.6.1
+
+### Patch Changes
+
+- Updated dependencies [[`9a56695`](https://github.com/LedgerHQ/ledger-live/commit/9a56695a39b505b710ac081dbe33b14807e33f72)]:
+  - @features/platform-style@0.7.0
+
+## 0.6.1-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`9a56695`](https://github.com/LedgerHQ/ledger-live/commit/9a56695a39b505b710ac081dbe33b14807e33f72)]:
+  - @features/platform-style@0.7.0-next.0
+
 ## 0.6.0
 
 ### Minor Changes

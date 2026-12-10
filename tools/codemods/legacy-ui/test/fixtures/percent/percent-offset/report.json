@@ -1,0 +1,24 @@
+{
+  "converted": [
+    {
+      "row": "layout-passthrough",
+      "line": 5
+    }
+  ],
+  "leftInPlace": [
+    {
+      "component": "Flex",
+      "prop": "top",
+      "line": 5,
+      "reason": "percent",
+      "action": "moved-to-style"
+    },
+    {
+      "component": "Flex",
+      "prop": "ml",
+      "line": 5,
+      "reason": "percent",
+      "action": "moved-to-style"
+    }
+  ]
+}

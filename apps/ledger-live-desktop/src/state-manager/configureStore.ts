@@ -4,15 +4,7 @@ import { getEnv } from "@shared/env";
 import { createAppConfigMiddleware } from "@shared/app-config";
 import { createLiveConfigOverridesMiddleware } from "@shared/live-config-overrides";
 import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
-import {
-  cardApi,
-  redactCardApiAction,
-  redactCardApiState,
-  redactEarnApiAction,
-  redactEarnApiState,
-  redactPortfolioApiAction,
-  redactPortfolioApiState,
-} from "@shared/api-services";
+import { cardApi } from "@shared/api-services";
 import { configureCardSessionRenewal } from "@features/platform-card";
 import { setSignedIn } from "@features/flow-pay-card-auth/state";
 import {
@@ -21,12 +13,13 @@ import {
 } from "~/renderer/middlewares/accountAlias";
 import logger from "~/renderer/middlewares/logger";
 import reducers, { State } from "~/renderer/reducers";
-import { apiServices, applyLldRTKApiMiddlewares } from "~/renderer/reducers/rtkQueryApi";
+import { applyLldRTKApiMiddlewares, createApiServices } from "~/renderer/reducers/rtkQueryApi";
 import { createIdentitiesSyncMiddleware } from "@domain/api-push-devices";
 import { accountDataExtra } from "@domain/api-account-data";
 import { accountDataSources, accountDataTaps } from "~/config/account-data-setup";
 import { canPushDeviceIdsSelector } from "~/renderer/reducers/settings";
 import { loadAppConfig } from "~/setup";
+import { sanitizeDevToolsAction, sanitizeDevToolsState } from "./devToolsSanitizers";
 import { sleepingListener } from "./sleepingListener";
 import {
   createDesktopFeatureFlagsMiddleware,
@@ -36,7 +29,11 @@ import {
   createDesktopCountervaluesMiddleware,
   type CountervaluesSources,
 } from "./middleware/countervalues";
-import { createDesktopAuthMiddleware } from "./middleware/auth";
+import { agentIntentEnvironmentOfSession } from "@features/platform-agent-intent";
+import {
+  createDesktopAgentIntentAuthMiddleware,
+  createDesktopAuthMiddleware,
+} from "./middleware/auth";
 
 type Props = FeatureFlagsSources & {
   state?: State;
@@ -72,13 +69,21 @@ const customCreateStore = ({
                   (action): unknown => store.dispatch(action),
                 ),
               ),
-              ...apiServices.createExtra({ ledgerClientVersion: getEnv("LEDGER_CLIENT_VERSION") }),
+              ...createApiServices(appConfig).createExtra({
+                ledgerClientVersion: getEnv("LEDGER_CLIENT_VERSION"),
+              }),
             },
           },
         }),
       )
         // Before the app's middlewares, so the provider request stops here instead of reaching the logger and db.
         .concat(createDesktopAuthMiddleware(appConfig))
+        .concat(
+          createDesktopAgentIntentAuthMiddleware(
+            appConfig,
+            agentIntentEnvironmentOfSession(appConfigSession),
+          ),
+        )
         .concat(logger)
         .concat(createAccountAliasMiddleware())
         .concat(analyticsMiddleware ? [analyticsMiddleware] : [])
@@ -106,12 +111,7 @@ const customCreateStore = ({
         .concat(createDesktopCountervaluesMiddleware(countervalues))
         .concat(accountDataTaps.middleware),
     devTools: __DEV__
-      ? {
-          actionSanitizer: action =>
-            redactEarnApiAction(redactPortfolioApiAction(redactCardApiAction(action))),
-          stateSanitizer: state =>
-            redactEarnApiState(redactPortfolioApiState(redactCardApiState(state))),
-        }
+      ? { actionSanitizer: sanitizeDevToolsAction, stateSanitizer: sanitizeDevToolsState }
       : false,
   });
 

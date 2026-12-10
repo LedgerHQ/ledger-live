@@ -2,11 +2,21 @@
  * @jest-environment jsdom
  */
 
+import { settingsLanguageInitialState } from "@features/platform-settings-language";
+import {
+  settingsPrivacyInitialState,
+  type SettingsPrivacyState,
+} from "@features/platform-settings-privacy";
 import { getBrazeCampaignCutoff } from "@ledgerhq/live-common/braze/anonymousUsers";
 import { aDeviceInfoBuilder } from "@ledgerhq/live-common/mock/fixtures/aDeviceInfo";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { FEATURE_FLAGS_INITIAL_STATE, type Features } from "@shared/feature-flags";
 import { State } from ".";
+
+jest.mock("~/helpers/systemLocale", () => ({
+  ...jest.requireActual("~/helpers/systemLocale"),
+  getAppLocale: () => "en-US",
+}));
 import {
   clearDismissedContentCards,
   purgeExpiredAnonymousUserNotifications,
@@ -35,43 +45,33 @@ import type { FiatCurrency } from "@domain/entity-currency-fiat";
 const invalidDeviceModelIds = ["nanoFTS", undefined, "whatever"];
 const validDeviceModelIds: DeviceModelId[] = Object.values(DeviceModelId);
 
-const mockStateWithSettings = (
-  settings: Partial<SettingsState>,
-  analyticsOptInPatch: Partial<Features["analyticsOptIn"]> = {},
-): State => {
-  const analyticsConsentInfo = settings.analyticsConsentInfo ?? {
-    consentDate:
-      settings.lastAnalyticsConsentDate !== undefined
-        ? settings.lastAnalyticsConsentDate
-        : SETTINGS_INITIAL_STATE.analyticsConsentInfo.consentDate,
-    privacyPolicyVersion:
-      settings.privacyPolicyVersion !== undefined
-        ? settings.privacyPolicyVersion
-        : SETTINGS_INITIAL_STATE.analyticsConsentInfo.privacyPolicyVersion,
-  };
+type PrivacyOverrides = Partial<Omit<SettingsPrivacyState, "consent">> & {
+  consent?: Partial<SettingsPrivacyState["consent"]>;
+};
 
-  return {
-    ...({} as State),
-    featureFlags: {
-      ...FEATURE_FLAGS_INITIAL_STATE,
-      resolved: {
-        ...FEATURE_FLAGS_INITIAL_STATE.resolved,
-        analyticsOptIn: {
-          ...FEATURE_FLAGS_INITIAL_STATE.resolved.analyticsOptIn,
-          enabled: true,
-          ...analyticsOptInPatch,
-        },
+const mockStateWithSettings = (
+  privacy: PrivacyOverrides,
+  analyticsOptInPatch: Partial<Features["analyticsOptIn"]> = {},
+): State => ({
+  ...({} as State),
+  featureFlags: {
+    ...FEATURE_FLAGS_INITIAL_STATE,
+    resolved: {
+      ...FEATURE_FLAGS_INITIAL_STATE.resolved,
+      analyticsOptIn: {
+        ...FEATURE_FLAGS_INITIAL_STATE.resolved.analyticsOptIn,
+        enabled: true,
+        ...analyticsOptInPatch,
       },
     },
-    settings: {
-      ...SETTINGS_INITIAL_STATE,
-      ...settings,
-      analyticsConsentInfo,
-      lastAnalyticsConsentDate: analyticsConsentInfo.consentDate,
-      privacyPolicyVersion: analyticsConsentInfo.privacyPolicyVersion,
-    },
-  };
-};
+  },
+  settings: SETTINGS_INITIAL_STATE,
+  settingsPrivacy: {
+    ...settingsPrivacyInitialState,
+    ...privacy,
+    consent: { ...settingsPrivacyInitialState.consent, ...privacy.consent },
+  },
+});
 
 describe("lastSeenDeviceSelector", () => {
   it("should return the last seen device if the deviceModelId is valid", () => {
@@ -121,6 +121,7 @@ describe("lastSeenDeviceSelector", () => {
       settings: {
         ...SETTINGS_INITIAL_STATE,
       },
+      settingsLanguage: settingsLanguageInitialState,
     };
     expect(localeSelector(state)).toEqual("en-US");
   });
@@ -131,8 +132,8 @@ describe("lastSeenDeviceSelector", () => {
       ...({} as State),
       settings: {
         ...SETTINGS_INITIAL_STATE,
-        locale: "fr-FR",
       },
+      settingsLanguage: { ...settingsLanguageInitialState, locale: "fr-FR" },
     };
     expect(localeSelector(state)).toEqual("fr-FR");
   });
@@ -143,8 +144,8 @@ describe("lastSeenDeviceSelector", () => {
       ...({} as State),
       settings: {
         ...SETTINGS_INITIAL_STATE,
-        locale: "fa-AF",
       },
+      settingsLanguage: { ...settingsLanguageInitialState, locale: "fa-AF" },
     };
     expect(localeSelector(state)).toEqual("en-US");
   });
@@ -155,6 +156,9 @@ describe("lastSeenDeviceSelector", () => {
       ...({} as State),
       settings: {
         ...SETTINGS_INITIAL_STATE,
+      },
+      settingsLanguage: {
+        ...settingsLanguageInitialState,
         language: "en" as const,
         locale: "xx-YY",
       },
@@ -164,83 +168,30 @@ describe("lastSeenDeviceSelector", () => {
 });
 
 describe("languageSelector", () => {
-  const buildState = (settings: Partial<SettingsState>): State => ({
+  const buildState = (language: string | null): State => ({
     // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
     ...({} as State),
-    settings: {
-      ...SETTINGS_INITIAL_STATE,
-      ...settings,
-    },
+    settings: SETTINGS_INITIAL_STATE,
+    settingsLanguage: { ...settingsLanguageInitialState, language },
   });
 
   it.each([
     { case: "supported language", language: "fr", expected: "fr" },
-    {
-      case: "unsupported language",
-      language: "xx",
-      expected: SETTINGS_INITIAL_STATE.language,
-    },
-    {
-      case: "missing language",
-      language: undefined,
-      expected: SETTINGS_INITIAL_STATE.language,
-    },
+    { case: "unsupported language", language: "xx", expected: "en" },
+    { case: "missing language", language: null, expected: "en" },
   ])("should resolve to $expected for $case", ({ language, expected }) => {
-    expect(
-      languageSelector(
-        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
-        buildState({ language: language as SettingsState["language"] }),
-      ),
-    ).toBe(expected);
+    expect(languageSelector(buildState(language))).toBe(expected);
   });
 
   it("should return a stable primitive across calls (no new reference allocated)", () => {
-    const state = buildState({ language: "fr" });
+    const state = buildState("fr");
     expect(languageSelector(state)).toBe(languageSelector(state));
   });
 });
 
 describe("INITIAL_STATE defaults", () => {
-  it("should default theme to dark", () => {
-    expect(SETTINGS_INITIAL_STATE.theme).toBe("dark");
-  });
-
-  it("should default analytics consent flags to false", () => {
-    expect(SETTINGS_INITIAL_STATE.shareAnalytics).toBe(false);
-    expect(SETTINGS_INITIAL_STATE.sharePersonalizedRecommandations).toBe(false);
-  });
-});
-
-describe("FETCH_SETTINGS preserves persisted analytics consent", () => {
-  it("should keep persisted shareAnalytics=true (returning opted-in users not regressed)", () => {
-    const initialState = SETTINGS_INITIAL_STATE;
-    const action = {
-      type: "FETCH_SETTINGS" as const,
-      payload: {
-        shareAnalytics: true,
-        sharePersonalizedRecommandations: true,
-      } as Partial<SettingsState>,
-    };
-    const newState = reducer(initialState, action);
-
-    expect(newState.shareAnalytics).toBe(true);
-    expect(newState.sharePersonalizedRecommandations).toBe(true);
-    expect(newState.loaded).toBe(true);
-  });
-
-  it("should keep persisted shareAnalytics=false for returning opted-out users", () => {
-    const initialState = SETTINGS_INITIAL_STATE;
-    const action = {
-      type: "FETCH_SETTINGS" as const,
-      payload: {
-        shareAnalytics: false,
-        sharePersonalizedRecommandations: false,
-      } as Partial<SettingsState>,
-    };
-    const newState = reducer(initialState, action);
-
-    expect(newState.shareAnalytics).toBe(false);
-    expect(newState.sharePersonalizedRecommandations).toBe(false);
+  it("should not hold the theme (it lives in settingsTheme)", () => {
+    expect("theme" in SETTINGS_INITIAL_STATE).toBe(false);
   });
 });
 
@@ -446,9 +397,7 @@ describe("filterValidSettings", () => {
   it("should keep valid settings fields", () => {
     const importedSettings: Partial<SettingsState> = {
       counterValue: "EUR",
-      theme: "dark",
-      language: "en",
-      locale: "en-US",
+      orderAccounts: "name|asc",
       developerMode: true,
     };
 
@@ -456,10 +405,21 @@ describe("filterValidSettings", () => {
 
     expect(filtered).toEqual(importedSettings);
     expect(filtered.counterValue).toBe("EUR");
-    expect(filtered.theme).toBe("dark");
-    expect(filtered.language).toBe("en");
-    expect(filtered.locale).toBe("en-US");
+    expect(filtered.orderAccounts).toBe("name|asc");
     expect(filtered.developerMode).toBe(true);
+  });
+
+  it("should filter out language, locale and region (they live in settingsLanguage)", () => {
+    const importedSettings = {
+      counterValue: "EUR",
+      language: "fr",
+      locale: "fr-FR",
+      region: "FR",
+    };
+
+    const filtered = filterValidSettings(importedSettings as Partial<SettingsState>);
+
+    expect(filtered).toEqual({ counterValue: "EUR" });
   });
 
   it("should filter out unknown/obsolete fields like nftCollectionsStatusByNetwork", () => {
@@ -473,7 +433,7 @@ describe("filterValidSettings", () => {
     const filtered = filterValidSettings(importedSettings as Partial<SettingsState>);
 
     expect(filtered.counterValue).toBe("USD");
-    expect(filtered.theme).toBe("light");
+    expect("theme" in filtered).toBe(false);
     expect("nftCollectionsStatusByNetwork" in filtered).toBe(false);
     expect("someOtherUnknownField" in filtered).toBe(false);
   });
@@ -490,14 +450,14 @@ describe("filterValidSettings", () => {
       obsoleteField1: "value1",
       theme: "dark",
       obsoleteField2: { nested: "value" },
-      language: "en",
+      orderAccounts: "name|asc",
     };
 
     const filtered = filterValidSettings(importedSettings as Partial<SettingsState>);
 
     expect(filtered.counterValue).toBe("GBP");
-    expect(filtered.theme).toBe("dark");
-    expect(filtered.language).toBe("en");
+    expect("theme" in filtered).toBe(false);
+    expect(filtered.orderAccounts).toBe("name|asc");
     expect("obsoleteField1" in filtered).toBe(false);
     expect("obsoleteField2" in filtered).toBe(false);
   });
@@ -521,7 +481,7 @@ describe("FETCH_SETTINGS action", () => {
     const newState = reducer(initialState, action);
 
     expect(newState.counterValue).toBe("JPY");
-    expect(newState.theme).toBe("dark");
+    expect("theme" in newState).toBe(false);
     expect(newState.loaded).toBe(true);
     expect("nftCollectionsStatusByNetwork" in newState).toBe(false);
     expect("deprecatedField" in newState).toBe(false);
@@ -532,8 +492,7 @@ describe("FETCH_SETTINGS action", () => {
     const importedSettings = {
       ...SETTINGS_INITIAL_STATE,
       counterValue: "CHF",
-      language: "en",
-      locale: "en-GB",
+      orderAccounts: "name|asc",
       oldField: "removed",
       hideEmptyTokenAccounts: false,
     };
@@ -545,56 +504,29 @@ describe("FETCH_SETTINGS action", () => {
     const newState = reducer(initialState, action);
 
     expect(newState.counterValue).toBe("CHF");
-    expect(newState.language).toBe("en");
-    expect(newState.locale).toBe("en-GB");
+    expect(newState.orderAccounts).toBe("name|asc");
     expect(newState.developerMode).toBe(false);
     expect(newState.loaded).toBe(true);
     expect("oldField" in newState).toBe(false);
   });
 });
 
-describe("SAVE_SETTINGS and analytics consent", () => {
-  it("should not apply analyticsConsentInfo via SAVE_SETTINGS (use SAVE_ANALYTICS_CONSENT_INFO)", () => {
+describe("SAVE_SETTINGS and privacy fields", () => {
+  it("should ignore privacy fields in SAVE_SETTINGS (they live in settingsPrivacy)", () => {
     const initialState = SETTINGS_INITIAL_STATE;
     const action = {
       type: "SAVE_SETTINGS" as const,
       payload: {
+        shareAnalytics: true,
         analyticsConsentInfo: {
           consentDate: "2099-01-01T00:00:00.000Z",
           privacyPolicyVersion: 99,
         },
-      },
+      } as unknown as Partial<SettingsState>,
     };
     const newState = reducer(initialState, action);
 
     expect(newState).toBe(initialState);
-  });
-});
-
-describe("SAVE_ANALYTICS_CONSENT_INFO action", () => {
-  it("should merge into analyticsConsentInfo and sync legacy consent fields", () => {
-    const initialState = SETTINGS_INITIAL_STATE;
-    const action = {
-      type: "SAVE_ANALYTICS_CONSENT_INFO" as const,
-      payload: { privacyPolicyVersion: 2 },
-    };
-    const newState = reducer(initialState, action);
-
-    expect(newState.analyticsConsentInfo.privacyPolicyVersion).toBe(2);
-    expect(newState.analyticsConsentInfo.consentDate).toBe(
-      initialState.analyticsConsentInfo.consentDate,
-    );
-    expect(newState.privacyPolicyVersion).toBe(2);
-    expect(newState.lastAnalyticsConsentDate).toBe(initialState.analyticsConsentInfo.consentDate);
-  });
-
-  it("should be a no-op when merged values are unchanged", () => {
-    const initialState = SETTINGS_INITIAL_STATE;
-    const action = {
-      type: "SAVE_ANALYTICS_CONSENT_INFO" as const,
-      payload: {},
-    };
-    expect(reducer(initialState, action)).toBe(initialState);
   });
 });
 
@@ -614,7 +546,7 @@ describe("SAVE_SETTINGS action", () => {
     const newState = reducer(initialState, action);
 
     expect(newState.counterValue).toBe("AUD");
-    expect(newState.theme).toBe("light");
+    expect("theme" in newState).toBe(false);
     expect("nftCollectionsStatusByNetwork" in newState).toBe(false);
   });
 });
@@ -638,8 +570,7 @@ describe("trackingEnabledSelector", () => {
     expect(
       trackingEnabledSelector(
         mockStateWithSettings({
-          lastAnalyticsConsentDate: null,
-          privacyPolicyVersion: 1,
+          consent: { consentDate: null, privacyPolicyVersion: 1 },
         }),
       ),
     ).toBe(false);
@@ -649,10 +580,9 @@ describe("trackingEnabledSelector", () => {
     expect(
       trackingEnabledSelector(
         mockStateWithSettings({
-          lastAnalyticsConsentDate: FIXED_NOW.toISOString(),
-          privacyPolicyVersion: null,
-          shareAnalytics: true,
-          sharePersonalizedRecommandations: true,
+          consent: { consentDate: FIXED_NOW.toISOString(), privacyPolicyVersion: null },
+          analytics: true,
+          personalizedRecommendations: true,
         }),
       ),
     ).toBe(false);
@@ -663,10 +593,9 @@ describe("trackingEnabledSelector", () => {
       expect(
         trackingEnabledSelector(
           mockStateWithSettings({
-            lastAnalyticsConsentDate: FIXED_NOW.toISOString(),
-            privacyPolicyVersion: 1,
-            shareAnalytics: true,
-            sharePersonalizedRecommandations: true,
+            consent: { consentDate: FIXED_NOW.toISOString(), privacyPolicyVersion: 1 },
+            analytics: true,
+            personalizedRecommendations: true,
           }),
         ),
       ).toBe(true);
@@ -677,10 +606,9 @@ describe("trackingEnabledSelector", () => {
         trackingEnabledSelector(
           mockStateWithSettings(
             {
-              shareAnalytics: true,
-              sharePersonalizedRecommandations: true,
-              lastAnalyticsConsentDate: FIXED_NOW.toISOString(),
-              privacyPolicyVersion: "1.0",
+              analytics: true,
+              personalizedRecommendations: true,
+              consent: { consentDate: FIXED_NOW.toISOString(), privacyPolicyVersion: "1.0" },
             },
             { params: { policyVersion: "2.0" } },
           ),
@@ -693,10 +621,9 @@ describe("trackingEnabledSelector", () => {
         trackingEnabledSelector(
           mockStateWithSettings(
             {
-              shareAnalytics: true,
-              sharePersonalizedRecommandations: true,
-              lastAnalyticsConsentDate: FIXED_NOW.toISOString(),
-              privacyPolicyVersion: "1.0",
+              analytics: true,
+              personalizedRecommendations: true,
+              consent: { consentDate: FIXED_NOW.toISOString(), privacyPolicyVersion: "1.0" },
             },
             { params: { policyVersion: "1.1" } },
           ),
@@ -709,10 +636,9 @@ describe("trackingEnabledSelector", () => {
         trackingEnabledSelector(
           mockStateWithSettings(
             {
-              shareAnalytics: true,
-              sharePersonalizedRecommandations: true,
-              lastAnalyticsConsentDate: FIXED_NOW.toISOString(),
-              privacyPolicyVersion: "1.0",
+              analytics: true,
+              personalizedRecommendations: true,
+              consent: { consentDate: FIXED_NOW.toISOString(), privacyPolicyVersion: "1.0" },
             },
             { params: { policyVersion: "not-a-version" } },
           ),
@@ -722,14 +648,13 @@ describe("trackingEnabledSelector", () => {
   });
 
   describe("opt-out analytics", () => {
-    it("should not track even if lastAnalyticsConsentDate is set and consent metadata is complete", () => {
+    it("should not track even if consentDate is set and consent metadata is complete", () => {
       expect(
         trackingEnabledSelector(
           mockStateWithSettings({
-            lastAnalyticsConsentDate: FIXED_NOW.toISOString(),
-            privacyPolicyVersion: 1,
-            shareAnalytics: false,
-            sharePersonalizedRecommandations: false,
+            consent: { consentDate: FIXED_NOW.toISOString(), privacyPolicyVersion: 1 },
+            analytics: false,
+            personalizedRecommendations: false,
           }),
         ),
       ).toBe(false);
@@ -737,7 +662,7 @@ describe("trackingEnabledSelector", () => {
   });
 
   describe("when analyticsOptIn feature flag is disabled (legacy)", () => {
-    const legacyMockState = (settings: Partial<SettingsState>): State => ({
+    const legacyMockState = (privacy: PrivacyOverrides): State => ({
       ...({} as State),
       featureFlags: {
         ...FEATURE_FLAGS_INITIAL_STATE,
@@ -749,9 +674,11 @@ describe("trackingEnabledSelector", () => {
           },
         },
       },
-      settings: {
-        ...SETTINGS_INITIAL_STATE,
-        ...settings,
+      settings: SETTINGS_INITIAL_STATE,
+      settingsPrivacy: {
+        ...settingsPrivacyInitialState,
+        ...privacy,
+        consent: { ...settingsPrivacyInitialState.consent, ...privacy.consent },
       },
     });
 
@@ -759,9 +686,8 @@ describe("trackingEnabledSelector", () => {
       expect(
         trackingEnabledSelector(
           legacyMockState({
-            lastAnalyticsConsentDate: null,
-            shareAnalytics: true,
-            sharePersonalizedRecommandations: false,
+            analytics: true,
+            personalizedRecommendations: false,
           }),
         ),
       ).toBe(true);
@@ -771,10 +697,9 @@ describe("trackingEnabledSelector", () => {
       expect(
         trackingEnabledSelector(
           legacyMockState({
-            lastAnalyticsConsentDate: FIXED_NOW.toISOString(),
-            privacyPolicyVersion: 1,
-            shareAnalytics: false,
-            sharePersonalizedRecommandations: false,
+            consent: { consentDate: FIXED_NOW.toISOString(), privacyPolicyVersion: 1 },
+            analytics: false,
+            personalizedRecommendations: false,
           }),
         ),
       ).toBe(false);
@@ -785,11 +710,11 @@ describe("trackingEnabledSelector", () => {
     expect(
       trackingEnabledSelector({
         ...({} as State),
-        settings: {
-          ...SETTINGS_INITIAL_STATE,
-          lastAnalyticsConsentDate: null,
-          shareAnalytics: true,
-          sharePersonalizedRecommandations: false,
+        settings: SETTINGS_INITIAL_STATE,
+        settingsPrivacy: {
+          ...settingsPrivacyInitialState,
+          analytics: true,
+          personalizedRecommendations: false,
         },
       }),
     ).toBe(true);
@@ -861,11 +786,10 @@ describe("canPushDeviceIdsSelector", () => {
   afterAll(() => jest.useRealTimers());
   beforeEach(() => jest.setSystemTime(FIXED_NOW));
 
-  const optedInSettings: Partial<SettingsState> = {
-    lastAnalyticsConsentDate: FIXED_NOW.toISOString(),
-    privacyPolicyVersion: 1,
-    shareAnalytics: true,
-    sharePersonalizedRecommandations: true,
+  const optedInSettings: PrivacyOverrides = {
+    consent: { consentDate: FIXED_NOW.toISOString(), privacyPolicyVersion: 1 },
+    analytics: true,
+    personalizedRecommendations: true,
   };
 
   it("returns false when FF is off (regardless of user opt-in)", () => {
@@ -878,10 +802,9 @@ describe("canPushDeviceIdsSelector", () => {
     expect(
       canPushDeviceIdsSelector(
         mockStateWithSettings({
-          lastAnalyticsConsentDate: FIXED_NOW.toISOString(),
-          privacyPolicyVersion: 1,
-          shareAnalytics: false,
-          sharePersonalizedRecommandations: false,
+          consent: { consentDate: FIXED_NOW.toISOString(), privacyPolicyVersion: 1 },
+          analytics: false,
+          personalizedRecommendations: false,
         }),
       ),
     ).toBe(false);

@@ -1,6 +1,6 @@
 {
   "name": "@devtools/account-staking",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "DevTools page for the staking kind: read it per account, see its summary, positions and read status",
   "main": "src/index.ts",

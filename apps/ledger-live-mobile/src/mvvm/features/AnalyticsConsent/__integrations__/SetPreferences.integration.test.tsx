@@ -65,8 +65,8 @@ describe("SetPreferences", () => {
     fireEvent(switches[1], "valueChange", true);
     await user.press(screen.getByTestId("proceed-button"));
 
-    expect(store.getState().settings.analyticsEnabled).toBe(true);
-    expect(store.getState().settings.personalizedRecommendationsEnabled).toBe(true);
+    expect(store.getState().settingsPrivacy.analytics).toBe(true);
+    expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(true);
     expect(store.getState().settings.hasSeenAnalyticsOptInPrompt).toBe(true);
     expect(track).toHaveBeenCalledWith(
       "button_clicked",
@@ -84,8 +84,8 @@ describe("SetPreferences", () => {
 
     await user.press(screen.getByTestId("proceed-button"));
 
-    expect(store.getState().settings.analyticsEnabled).toBe(false);
-    expect(store.getState().settings.personalizedRecommendationsEnabled).toBe(false);
+    expect(store.getState().settingsPrivacy.analytics).toBe(false);
+    expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(false);
     expect(store.getState().settings.hasSeenAnalyticsOptInPrompt).toBe(true);
     expect(track).toHaveBeenCalledWith(
       "button_clicked",
@@ -105,8 +105,8 @@ describe("SetPreferences", () => {
     fireEvent(switches[0], "valueChange", true);
     await user.press(screen.getByTestId("proceed-button"));
 
-    expect(store.getState().settings.analyticsEnabled).toBe(true);
-    expect(store.getState().settings.personalizedRecommendationsEnabled).toBe(false);
+    expect(store.getState().settingsPrivacy.analytics).toBe(true);
+    expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(false);
     expect(track).toHaveBeenCalledWith(
       "button_clicked",
       {

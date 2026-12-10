@@ -119,7 +119,7 @@ test.describe("Receive", zecOwner, () => {
   });
 
   test(
-    `[${account.currency.testLabel}] - Verify address - blocked on Nano S`,
+    `[${account.currency.testLabel}] - Verify address - deprecation warning on Nano S`,
     {
       tag: buildTags({ currencyId: account.currency.id, onlyLNS: true }),
       annotation: {
@@ -137,7 +137,12 @@ test.describe("Receive", zecOwner, () => {
       await app.account.expectAccountVisibility(account.accountName);
       await app.account.clickReceive();
       await app.receive.continue();
-      await app.receive.expectDeviceDeprecationError("Ledger Nano S");
+      await app.receive.expectDeviceDeprecationWarning("Ledger Nano S");
+      await app.receive.continueDeviceDeprecationWarning();
+      const displayedAddress = await app.receive.getAddressDisplayed();
+      await app.receive.expectValidReceiveAddress(displayedAddress);
+      await app.speculos.expectValidAddressDevice(account, displayedAddress);
+      await app.receive.expectApproveLabel();
     },
   );
 });

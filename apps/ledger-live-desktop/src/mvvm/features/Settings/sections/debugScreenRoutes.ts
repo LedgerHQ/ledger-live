@@ -1,20 +1,16 @@
 import { toDebugPath, type DebugScreenId } from "@features/flow-settings-debug";
 import { setDrawer } from "~/renderer/drawers/Provider";
-import type { ModalData } from "~/renderer/modals/types";
 import { StyledOnboardingAppInstallDebugScreen } from "~/renderer/screens/settings/sections/Developer/OnboardingAppInstallDebug";
 import { isDesktopDebugPage, type DesktopDebugPageId } from "./debugPages";
 
-type DatalessModalName = {
-  [Name in keyof ModalData]: undefined extends ModalData[Name] ? Name : never;
-}[keyof ModalData];
+/** The tools that open a dialog over the Debug section, by the id of the dialog. */
+export const DESKTOP_DEBUG_SCREEN_DIALOGS = {
+  contentCards: "brazeTools",
+} as const satisfies Partial<Record<Exclude<DebugScreenId<"desktop">, DesktopDebugPageId>, string>>;
 
-export const DESKTOP_DEBUG_SCREEN_MODALS = {
-  contentCards: "MODAL_BRAZE_TOOLS",
-} as const satisfies Partial<
-  Record<Exclude<DebugScreenId<"desktop">, DesktopDebugPageId>, DatalessModalName>
->;
+type DesktopDebugDialogScreen = keyof typeof DESKTOP_DEBUG_SCREEN_DIALOGS;
 
-type DesktopDebugModalScreen = keyof typeof DESKTOP_DEBUG_SCREEN_MODALS;
+export type DesktopDebugDialogId = (typeof DESKTOP_DEBUG_SCREEN_DIALOGS)[DesktopDebugDialogScreen];
 
 function openOnboardingAppInstallDebug() {
   setDrawer(
@@ -29,7 +25,7 @@ export const DESKTOP_DEBUG_SCREEN_DRAWERS = {
   installSetOfApps: openOnboardingAppInstallDebug,
 } as const satisfies Partial<
   Record<
-    Exclude<DebugScreenId<"desktop">, DesktopDebugPageId | DesktopDebugModalScreen>,
+    Exclude<DebugScreenId<"desktop">, DesktopDebugPageId | DesktopDebugDialogScreen>,
     () => void
   >
 >;
@@ -50,14 +46,15 @@ export const DESKTOP_DEBUG_SCREEN_ROUTES = {
 } as const satisfies Record<
   Exclude<
     DebugScreenId<"desktop">,
-    DesktopDebugPageId | DesktopDebugModalScreen | DesktopDebugDrawerScreen
+    DesktopDebugPageId | DesktopDebugDialogScreen | DesktopDebugDrawerScreen
   >,
   string
 >;
 
-export function getDesktopDebugModal(screen: DebugScreenId): DatalessModalName | undefined {
-  const modals: Partial<Record<DebugScreenId, DatalessModalName>> = DESKTOP_DEBUG_SCREEN_MODALS;
-  return modals[screen];
+export function getDesktopDebugDialog(screen: DebugScreenId): DesktopDebugDialogId | undefined {
+  const dialogs: Partial<Record<DebugScreenId, DesktopDebugDialogId>> =
+    DESKTOP_DEBUG_SCREEN_DIALOGS;
+  return dialogs[screen];
 }
 
 export function getDesktopDebugDrawer(screen: DebugScreenId): (() => void) | undefined {

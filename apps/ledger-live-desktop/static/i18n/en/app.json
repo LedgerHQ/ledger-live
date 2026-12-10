@@ -3,6 +3,24 @@
     "completion": {
       "approve": "Approve on your device…",
       "pending": "Completing accounts…"
+    },
+    "flow": {
+      "scanning": "Looking for accounts…",
+      "selecting": "Select accounts",
+      "found": "{{count}} accounts",
+      "continue": "Continue",
+      "rescan": "Scan again",
+      "back": "Back",
+      "stop": "Stop",
+      "used": "Used",
+      "new": "New",
+      "selected": "Selected",
+      "nothingToAdd": "No accounts to add",
+      "alreadyEmpty": "This account is already in your wallet",
+      "regionRestricted": "This asset is not available in your region",
+      "scanFailed": "The scan could not finish",
+      "completionFailed": "The accounts could not be completed",
+      "addFailed": "The accounts could not be added"
     }
   },
   "calendar": {
@@ -1975,8 +1993,8 @@
     "marketTable": {
       "crypto": "Name",
       "price": "Market price",
-      "volume": "Volume",
-      "change": "Change",
+      "volume": "1D Volume",
+      "change": "Price change",
       "marketCap": "Market cap",
       "actions": "Actions",
       "menu": {
@@ -3208,6 +3226,23 @@
       "title": "Continue on your {{productName}}",
       "description": "Follow the instructions displayed on your Secure Screen."
     },
+    "syncOffer": {
+      "title": "Sync your wallet",
+      "description": "Keep your balance and portfolio in sync when switching phones or using a computer.",
+      "learnMore": "Learn more",
+      "activate": "Activate",
+      "skip": "Skip for now",
+      "success": {
+        "title": "Sync complete",
+        "cta": "Continue"
+      }
+    },
+    "skipLedgerSync": {
+      "title": "Skip enabling sync?",
+      "description": "If you skip, you'll have to manually re-add all your crypto accounts if you ever switch to a new phone or computer. You can always enable it later from your Ledger Wallet settings.",
+      "confirm": "Yes, skip",
+      "goBack": "No, go back"
+    },
     "quitConfirmation": {
       "steps": {
         "intro": "Introduction",
@@ -3217,6 +3252,44 @@
         "setupChoice": "Setup choice",
         "security": "Security setup",
         "restore": "Restore access"
+      }
+    },
+    "setup": {
+      "title": "Continue on your Ledger device",
+      "checks": {
+        "title": "Genuine & OS check",
+        "description": "Verifying your device",
+        "successDescription": "Your device is genuine and safe to use",
+        "notUpToDateDescription": "Your device is not up-to-date"
+      },
+      "genuine": {
+        "title": "Ledger Genuine Check",
+        "description": "Confirming Ledger OS is safe to use.",
+        "successDescription": "Ledger OS is genuine and safe to use."
+      },
+      "osCheck": {
+        "title": "Ledger OS version check",
+        "description": "Checking..."
+      },
+      "naming": {
+        "title": "Device name",
+        "description": "Give your {{productName}} a unique name"
+      },
+      "pin": {
+        "title": "PIN creation",
+        "description": "It prevents unwanted access"
+      },
+      "setupChoice": {
+        "title": "Set up choice"
+      },
+      "security": {
+        "title": "Security setup",
+        "description": "Secret Recovery Phrase",
+        "recoveryKeyDescription": "Recovery Key"
+      },
+      "restore": {
+        "title": "Restore access",
+        "recoveryPhraseDescription": "Secret Recovery Phrase"
       }
     }
   },
@@ -6100,6 +6173,7 @@
       "deviceOnboardingQa": {
         "title": "Device onboarding (QA)",
         "connect": "Connect",
+        "preview": "Preview Setup screen",
         "machineInputs": {
           "offerSync": "Offer Ledger Sync",
           "connectSeededDevice": "Connect a seeded device",
@@ -6239,6 +6313,58 @@
         "summary": "Showing '{{animationKey}}' for {{deviceModel}}",
         "sameAnimationAs": "Same animation as {{animationKey}}"
       },
+      "infoState": {
+        "intro": "Local playground for the reusable info-state component.",
+        "controls": "Playground controls",
+        "sections": {
+          "preset": "Preset",
+          "size": "Size",
+          "visibility": "Visibility",
+          "copyStress": "Copy stress"
+        },
+        "presets": {
+          "illustration": "Illustration",
+          "spot": "Spot",
+          "success": "Success",
+          "error": "Error",
+          "info": "Info",
+          "text": "Text"
+        },
+        "visibility": {
+          "title": "Title",
+          "description": "Description",
+          "banner": "Banner",
+          "primaryCta": "Primary CTA",
+          "secondaryCta": "Secondary CTA"
+        },
+        "copyStress": {
+          "longTitle": "Long title",
+          "longDescription": "Long description"
+        },
+        "toggle": {
+          "on": "{{label}}: On",
+          "off": "{{label}}: Off"
+        },
+        "openPreview": "Open preview",
+        "openCyclePreview": "Open tone cycle preview",
+        "preview": {
+          "title": "{{preset}} state title",
+          "description": "Use this component for focused feedback and next-step guidance.",
+          "longTitle": "A longer title that validates the centered heading behavior when the info state is used in compact desktop surfaces",
+          "longDescription": "This longer description intentionally spans several lines in constrained desktop dialogs. It helps validate the body copy line height, centered alignment, vertical rhythm, and the transition into banners and actions.",
+          "banner": {
+            "title": "Important information",
+            "description": "This optional banner sits before the action stack."
+          },
+          "primaryCta": "Primary action",
+          "secondaryCta": "Secondary action"
+        },
+        "cycle": {
+          "title": "{{preset}} state",
+          "description": "Tap the primary action to cycle to the next tone without closing the preview.",
+          "next": "Next: {{preset}}"
+        }
+      },
       "back": "Back",
       "layout": {
         "grid": "Grid",
@@ -6363,6 +6489,14 @@
         "open": "Open",
         "modal": {
           "title": "Generate Local Braze Card",
+          "tabs": {
+            "inspect": "Inspect",
+            "notification": "Notification card",
+            "action": "Action card",
+            "portfolio": "Portfolio card",
+            "bottomPortfolio": "Bottom portfolio card",
+            "carousel": "Small card carousel"
+          },
           "add": "Add",
           "dismiss": "Dismiss all cards",
           "inspect": {
@@ -8722,8 +8856,21 @@
       "title": "Enable Blind signing or Contract data in Ethereum app",
       "description": "On your device, open the Ethereum app's settings, turn on Blind signing, then retry."
     },
+    "EthAppTransactionSigningFailed": {
+      "title": "The Ethereum app couldn't sign this transaction",
+      "description": "Your device couldn't complete the signature. Please retry. If the problem persists, contact Ledger Support."
+    },
     "CeloAppPleaseEnableContractData": {
-      "title": "Please enable Contract data in the Celo app Settings"
+      "title": "The Celo app can't clear-sign this transaction",
+      "description": "Signing it requires Blind signing in the Celo app's settings."
+    },
+    "CeloAppTransactionSigningFailed": {
+      "title": "The Celo app couldn't sign this transaction",
+      "description": "Your device couldn't complete the signature. Please retry. If the problem persists, contact Ledger Support."
+    },
+    "CeloAppFeeCurrencyNotRecognized": {
+      "title": "The Celo app doesn't recognize this fee token",
+      "description": "Your device couldn't get this token's details to sign with it. Retry, or pay the fees in CELO instead."
     },
     "InvalidXRPTag": {
       "title": "Invalid XRP Destination tag"
@@ -10644,6 +10791,15 @@
   "borrowAssetCta": {
     "loanTitle": "Borrow {{ticker}}"
   },
+  "perpsAssetEntryPoints": {
+    "title": "Perpetuals",
+    "leverageUpTo": "Up to x{{leverage}}",
+    "banner": {
+      "title": "Trade with leverage",
+      "description": "Go long, go short with up to {{leverage}}x",
+      "cta": "Trade"
+    }
+  },
   "servicesEntryPoints": {
     "perps": {
       "title": "Perps",
@@ -10708,7 +10864,6 @@
     "receive": "Receive",
     "buy": "Buy",
     "sell": "Sell",
-    "swap": "Swap",
     "connect": "Connect",
     "buyALedger": "Buy a Ledger"
   },
@@ -11739,10 +11894,43 @@
     }
   },
   "osUpdates": {
+    "banner": {
+      "deviceTooOld": {
+        "title": "Device firmware version too old to be updated. Contact Ledger Support for a replacement.",
+        "cta": "Contact support"
+      },
+      "wallet40": {
+        "title": {
+          "default": "OS update available",
+          "manager": "Ledger OS update available"
+        },
+        "version": "Version {{firmwareVersion}}",
+        "removeApps": "Uninstall all apps before updating",
+        "cta": "Update"
+      }
+    },
     "actions": {
       "cancelOsUpdate": "Cancel OS update",
       "close": "Close",
       "finish": "Finish"
+    },
+    "backupBanner": {
+      "title": "Saved settings found",
+      "description": "Apps and settings were not fully reinstalled on your device.",
+      "restore": "Reinstall",
+      "delete": "Discard"
+    },
+    "restoreConfirmation": {
+      "title": "Reinstall your saved settings?",
+      "description": "The apps and settings saved during your OS update will be reinstalled on your device. Any app or data added since then will be removed.",
+      "confirm": "Reinstall",
+      "cancel": "Cancel"
+    },
+    "deleteConfirmation": {
+      "title": "Discard your saved settings?",
+      "description": "The settings saved during your OS update, including Security Key credentials, won't be available anymore. You can still reinstall your apps from My Ledger with their default settings.",
+      "confirm": "Discard",
+      "cancel": "Cancel"
     },
     "closeConfirmation": {
       "title": "OS update is in progress",

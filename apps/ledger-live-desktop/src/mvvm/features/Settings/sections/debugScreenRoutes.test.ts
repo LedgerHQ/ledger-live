@@ -3,11 +3,11 @@ import { setDrawer } from "~/renderer/drawers/Provider";
 import { StyledOnboardingAppInstallDebugScreen } from "~/renderer/screens/settings/sections/Developer/OnboardingAppInstallDebug";
 import { isDesktopDebugPage } from "./debugPages";
 import {
+  DESKTOP_DEBUG_SCREEN_DIALOGS,
   DESKTOP_DEBUG_SCREEN_DRAWERS,
-  DESKTOP_DEBUG_SCREEN_MODALS,
   DESKTOP_DEBUG_SCREEN_ROUTES,
+  getDesktopDebugDialog,
   getDesktopDebugDrawer,
-  getDesktopDebugModal,
   getDesktopDebugRoute,
 } from "./debugScreenRoutes";
 
@@ -32,9 +32,9 @@ describe("the desktop Debug screen routes", () => {
     });
   });
 
-  it("open the Braze tools modal for Braze content cards instead of a page", () => {
-    expect(DESKTOP_DEBUG_SCREEN_MODALS).toEqual({ contentCards: "MODAL_BRAZE_TOOLS" });
-    expect(getDesktopDebugModal("contentCards")).toBe("MODAL_BRAZE_TOOLS");
+  it("open the Braze tools dialog for Braze content cards instead of a page", () => {
+    expect(DESKTOP_DEBUG_SCREEN_DIALOGS).toEqual({ contentCards: "brazeTools" });
+    expect(getDesktopDebugDialog("contentCards")).toBe("brazeTools");
     expect(getDesktopDebugRoute("contentCards")).toBeUndefined();
   });
 
@@ -47,15 +47,15 @@ describe("the desktop Debug screen routes", () => {
       { style: { maxWidth: "640px" }, forceDisableFocusTrap: true },
     );
     expect(getDesktopDebugRoute("installSetOfApps")).toBeUndefined();
-    expect(getDesktopDebugModal("installSetOfApps")).toBeUndefined();
+    expect(getDesktopDebugDialog("installSetOfApps")).toBeUndefined();
   });
 
   it.each(desktopScreens)(
-    "give %s exactly one target among pages, modals, drawers and routes",
+    "give %s exactly one target among pages, dialogs, drawers and routes",
     screen => {
       const targets = [
         isDesktopDebugPage(screen),
-        screen in DESKTOP_DEBUG_SCREEN_MODALS,
+        screen in DESKTOP_DEBUG_SCREEN_DIALOGS,
         screen in DESKTOP_DEBUG_SCREEN_DRAWERS,
         screen in DESKTOP_DEBUG_SCREEN_ROUTES,
       ].filter(Boolean);
@@ -64,8 +64,8 @@ describe("the desktop Debug screen routes", () => {
     },
   );
 
-  it("have no route nor modal for a tool that only exists on mobile", () => {
+  it("have no route nor dialog for a tool that only exists on mobile", () => {
     expect(getDesktopDebugRoute("logs")).toBeUndefined();
-    expect(getDesktopDebugModal("logs")).toBeUndefined();
+    expect(getDesktopDebugDialog("logs")).toBeUndefined();
   });
 });

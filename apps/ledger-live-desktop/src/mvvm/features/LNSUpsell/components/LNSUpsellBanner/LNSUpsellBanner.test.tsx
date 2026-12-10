@@ -2,6 +2,7 @@
  * @jest-environment jsdom
  */
 
+import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
 import { FEATURE_FLAGS_DEFAULTS } from "@shared/feature-flags";
 import { LARGE_SCREEN_UPSELL_UTM } from "@features/flow-large-screen-upsell";
 import React from "react";
@@ -330,10 +331,13 @@ describe("LNSUpsellBanner", () => {
             lwdWallet40: { enabled: true, params: { brazePlacement } },
           }),
           settings: {
-            shareAnalytics: true,
-            sharePersonalizedRecommandations: isOptIn,
             devicesModelList,
             anonymousUserNotifications: {},
+          },
+          settingsPrivacy: {
+            ...settingsPrivacyInitialState,
+            analytics: true,
+            personalizedRecommendations: isOptIn,
           },
           postOnboarding: {
             onboardingDate,
@@ -375,10 +379,13 @@ describe("LNSUpsellBanner", () => {
           },
         }),
         settings: {
-          shareAnalytics: true,
-          sharePersonalizedRecommandations: true,
           devicesModelList: [DeviceModelId.nanoS],
           anonymousUserNotifications: {},
+        },
+        settingsPrivacy: {
+          ...settingsPrivacyInitialState,
+          analytics: true,
+          personalizedRecommendations: true,
         },
         postOnboarding: {
           onboardingDate: daysAgoIso(0),

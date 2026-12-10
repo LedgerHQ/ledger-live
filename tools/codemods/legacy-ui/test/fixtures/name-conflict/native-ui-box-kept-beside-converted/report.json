@@ -1,0 +1,17 @@
+{
+  "converted": [
+    {
+      "row": "spacing-scale",
+      "line": 5
+    }
+  ],
+  "leftInPlace": [
+    {
+      "component": "Box",
+      "prop": "bg",
+      "line": 6,
+      "reason": "color",
+      "action": "kept"
+    }
+  ]
+}

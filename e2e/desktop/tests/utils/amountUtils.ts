@@ -12,14 +12,17 @@ export function expectAmountCloseTo(actual: number, expected: number, relativeTo
   expect(Math.abs(actual - expected)).toBeLessThanOrEqual(tolerance);
 }
 
+type ExpectFormattedAmountOptions = {
+  soft: SoftExpectMatcher;
+  text: string | null;
+  separators: NumberSeparators;
+  context: string;
+};
+
 // Matches on the full numeric token (not a loose substring) so a wrongly-formatted number
 // can't slip through. `context` also names the Allure step, so each call site fails independently.
-export async function expectFormattedAmount(
-  soft: SoftExpectMatcher,
-  text: string | null,
-  separators: NumberSeparators,
-  context: string,
-): Promise<void> {
+export async function expectFormattedAmount(options: ExpectFormattedAmountOptions): Promise<void> {
+  const { soft, text, separators, context } = options;
   await allure.step(context, () => {
     const label = ` (${context})`;
     const value = text?.trim() ?? "";

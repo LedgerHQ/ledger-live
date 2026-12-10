@@ -1,5 +1,31 @@
 # @domain/api-market-countervalues
 
+## 0.5.1
+
+### Patch Changes
+
+- Updated dependencies [[`6595a40`](https://github.com/LedgerHQ/ledger-live/commit/6595a407600e05dba0cc943ce9130898a5d9262b), [`25df6b6`](https://github.com/LedgerHQ/ledger-live/commit/25df6b66fd9c90f3c517f1f8189065987592aa45), [`157e1e9`](https://github.com/LedgerHQ/ledger-live/commit/157e1e9970d46284f1e7cfe9a8d3a2e76666f0ac), [`b34078b`](https://github.com/LedgerHQ/ledger-live/commit/b34078b612dd1ee3798c1022131122d48a245dd3), [`70848c8`](https://github.com/LedgerHQ/ledger-live/commit/70848c8490dd8499962c7ee78607242c16713e2c)]:
+  - @shared/api-services@0.15.0
+  - @domain/entity-account-operation@0.5.0
+  - @domain/entity-account-balance@0.5.0
+  - @domain/api-account-data@0.8.0
+  - @domain/entity-account-balance-history@0.4.1
+  - @domain/entity-currency@0.5.3
+  - @domain/entity-market-countervalues@0.6.2
+
+## 0.5.1-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`6595a40`](https://github.com/LedgerHQ/ledger-live/commit/6595a407600e05dba0cc943ce9130898a5d9262b), [`25df6b6`](https://github.com/LedgerHQ/ledger-live/commit/25df6b66fd9c90f3c517f1f8189065987592aa45), [`157e1e9`](https://github.com/LedgerHQ/ledger-live/commit/157e1e9970d46284f1e7cfe9a8d3a2e76666f0ac), [`b34078b`](https://github.com/LedgerHQ/ledger-live/commit/b34078b612dd1ee3798c1022131122d48a245dd3), [`70848c8`](https://github.com/LedgerHQ/ledger-live/commit/70848c8490dd8499962c7ee78607242c16713e2c)]:
+  - @shared/api-services@0.15.0-next.0
+  - @domain/entity-account-operation@0.5.0-next.0
+  - @domain/entity-account-balance@0.5.0-next.0
+  - @domain/api-account-data@0.8.0-next.0
+  - @domain/entity-account-balance-history@0.4.1-next.0
+  - @domain/entity-currency@0.5.3-next.0
+  - @domain/entity-market-countervalues@0.6.2-next.0
+
 ## 0.5.0
 
 ### Minor Changes

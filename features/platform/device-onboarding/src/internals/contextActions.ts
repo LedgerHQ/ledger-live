@@ -26,6 +26,7 @@ export function initialContext(input: DeviceOnboardingInput): DeviceOnboardingCo
     hasStarted: false,
     isOnboarded: false,
     onboardedOnEntry: null,
+    firmwareVersionOnEntry: null,
     genuineVerdict: null,
     lastGenuineFailure: null,
     onEarlyCheckScreen: false,
@@ -94,6 +95,7 @@ export const contextActions = {
       isOnboarded: event.state.isOnboarded,
       onboardedOnEntry: context.onboardedOnEntry ?? event.state.isOnboarded,
       firmwareVersion: event.firmwareVersion,
+      firmwareVersionOnEntry: context.firmwareVersionOnEntry ?? event.firmwareVersion,
       recoveryKeyBackupOpen: recoveryKeyBackupStillOpen(
         context.recoveryKeyBackupOpen,
         event.state.recoveryKeyStatus,
@@ -110,6 +112,7 @@ export const contextActions = {
       isOnboarded: event.isOnboarded,
       onboardedOnEntry: context.onboardedOnEntry ?? event.isOnboarded,
       firmwareVersion: event.firmwareVersion,
+      firmwareVersionOnEntry: context.firmwareVersionOnEntry ?? event.firmwareVersion,
     };
   }),
   rememberStart: update({ hasStarted: true }),
@@ -167,7 +170,7 @@ export const contextActions = {
     }
 
     return {
-      firmware: { kind: "offered", update: event.output.firmwareUpdateContext.availableUpdate },
+      firmware: { kind: "offered", update: event.output.availableUpdate },
     };
   }),
   forgetFirmwareCheck: update({ firmware: null }),

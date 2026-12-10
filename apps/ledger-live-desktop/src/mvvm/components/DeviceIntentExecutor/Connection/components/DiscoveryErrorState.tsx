@@ -6,9 +6,8 @@ import {
   ConnectDeviceUIStateTypes,
   type ConnectDeviceUIState,
 } from "@ledgerhq/live-dmk-desktop";
-import { useTranslation } from "react-i18next";
 
-import { InfoState } from "@shared/ui-info-state";
+import { DiscoveryErrorState as DiscoveryErrorContent } from "LLD/components/DeviceConnection";
 import { TrackDIEScreen } from "../../components/TrackDIEScreen";
 import {
   CONNECT_DEVICE_BUTTON,
@@ -24,13 +23,14 @@ type DiscoveryErrorStateProps = {
 export function DiscoveryErrorState({
   state,
 }: Readonly<DiscoveryErrorStateProps>): React.ReactNode {
-  const { t } = useTranslation();
   const { sourceFlow, analyticsProperties } = useDeviceIntentTracking();
   const trackingTransport = getTrackingTransport(state.error.transportId);
 
   if (state.error.type !== BaseDiscoveryErrorTypes.Unknown) {
     return null;
   }
+
+  const { retry } = state;
 
   return (
     <>
@@ -40,31 +40,20 @@ export function DiscoveryErrorState({
         subError={getConnectDeviceSubError(state.error)}
         refreshSource
       />
-      <InfoState
-        preset="error"
-        size="hug"
-        title={t("deviceIntentExecutor.connectDevice.states.discoveryError.errors.unknown.title")}
-        description={t(
-          "deviceIntentExecutor.connectDevice.states.discoveryError.errors.unknown.description",
-        )}
-        primaryCta={
-          state.retry
-            ? {
-                label: t(
-                  "deviceIntentExecutor.connectDevice.states.discoveryError.errors.unknown.cta.retry",
-                ),
-                onPress: () => {
-                  trackConnectDeviceButtonClicked({
-                    sourceFlow,
-                    button: CONNECT_DEVICE_BUTTON.Retry,
-                    extraProperties: analyticsProperties,
-                  });
-                  state.retry?.();
-                },
+      <DiscoveryErrorContent
+        state={{
+          ...state,
+          retry: retry
+            ? () => {
+                trackConnectDeviceButtonClicked({
+                  sourceFlow,
+                  button: CONNECT_DEVICE_BUTTON.Retry,
+                  extraProperties: analyticsProperties,
+                });
+                retry();
               }
-            : undefined
-        }
-        testID="device-intent-executor-connect-device-discovery-error"
+            : undefined,
+        }}
       />
     </>
   );

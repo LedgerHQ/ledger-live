@@ -111,12 +111,12 @@ describe("useAnalyticsConsentDrawerViewModel", () => {
         await result.current.applyOptIn();
       });
 
-      const s = store.getState().settings;
-      expect(s.analyticsEnabled).toBe(true);
-      expect(s.personalizedRecommendationsEnabled).toBe(true);
-      expect(s.hasSeenAnalyticsOptInPrompt).toBe(true);
-      expect(s.analyticsConsentInfo.privacyPolicyVersion).toBe("1.0");
-      expect(s.analyticsConsentInfo.consentDate).not.toBeNull();
+      const { settings, settingsPrivacy } = store.getState();
+      expect(settingsPrivacy.analytics).toBe(true);
+      expect(settingsPrivacy.personalizedRecommendations).toBe(true);
+      expect(settings.hasSeenAnalyticsOptInPrompt).toBe(true);
+      expect(settingsPrivacy.consent.privacyPolicyVersion).toBe("1.0");
+      expect(settingsPrivacy.consent.consentDate).not.toBeNull();
       expect(result.current.phase).toBe("closed");
       expect(track).toHaveBeenCalledWith(
         "button_clicked",
@@ -143,10 +143,10 @@ describe("useAnalyticsConsentDrawerViewModel", () => {
         await result.current.applyOptOut();
       });
 
-      const s = store.getState().settings;
-      expect(s.analyticsEnabled).toBe(false);
-      expect(s.personalizedRecommendationsEnabled).toBe(false);
-      expect(s.hasSeenAnalyticsOptInPrompt).toBe(true);
+      const { settings, settingsPrivacy } = store.getState();
+      expect(settingsPrivacy.analytics).toBe(false);
+      expect(settingsPrivacy.personalizedRecommendations).toBe(false);
+      expect(settings.hasSeenAnalyticsOptInPrompt).toBe(true);
       expect(result.current.phase).toBe("closed");
       expect(track).toHaveBeenCalledWith(
         "button_clicked",
@@ -234,10 +234,10 @@ describe("useAnalyticsConsentDrawerViewModel", () => {
         await result.current.applyOptIn();
       });
 
-      const s = store.getState().settings;
-      expect(s.analyticsEnabled).toBe(true);
-      expect(s.personalizedRecommendationsEnabled).toBe(true);
-      expect(s.hasSeenAnalyticsOptInPrompt).toBe(true);
+      const { settings, settingsPrivacy } = store.getState();
+      expect(settingsPrivacy.analytics).toBe(true);
+      expect(settingsPrivacy.personalizedRecommendations).toBe(true);
+      expect(settings.hasSeenAnalyticsOptInPrompt).toBe(true);
       expect(result.current.phase).toBe("closed");
       expect(track).toHaveBeenCalledWith(
         "button_clicked",
@@ -269,8 +269,8 @@ describe("useAnalyticsConsentDrawerViewModel", () => {
         await result.current.applyOptOut();
       });
 
-      expect(store.getState().settings.analyticsEnabled).toBe(false);
-      expect(store.getState().settings.personalizedRecommendationsEnabled).toBe(false);
+      expect(store.getState().settingsPrivacy.analytics).toBe(false);
+      expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(false);
       expect(store.getState().settings.hasSeenAnalyticsOptInPrompt).toBe(true);
       expect(result.current.phase).toBe("closed");
       expect(track).toHaveBeenCalledWith(
@@ -320,7 +320,7 @@ describe("useAnalyticsConsentDrawerViewModel", () => {
 
       expect(result.current.phase).toBe("closed");
       expect(store.getState().settings.hasSeenAnalyticsOptInPrompt).toBe(true);
-      expect(store.getState().settings.analyticsConsentInfo).toEqual({
+      expect(store.getState().settingsPrivacy.consent).toEqual({
         consentDate,
         privacyPolicyVersion: "1.1",
       });
@@ -385,7 +385,7 @@ describe("useAnalyticsConsentDrawerViewModel", () => {
         await result.current.applyOptIn();
       });
 
-      expect(store.getState().settings.analyticsConsentInfo.privacyPolicyVersion).toBe("2.1");
+      expect(store.getState().settingsPrivacy.consent.privacyPolicyVersion).toBe("2.1");
     });
   });
 

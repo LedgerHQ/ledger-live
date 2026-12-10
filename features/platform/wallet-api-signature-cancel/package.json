@@ -1,6 +1,6 @@
 {
   "name": "@features/platform-wallet-api-signature-cancel",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Wallet API custom.signature.cancel handler: lets a Live App cancel its pending sign requests by request group",
   "main": "src/index.ts",

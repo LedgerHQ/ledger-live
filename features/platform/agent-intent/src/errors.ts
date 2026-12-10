@@ -1,0 +1,209 @@
+export class AgentIntentError extends Error {
+  override name: string = "AgentIntentError";
+}
+
+export class IdentityStoreLockedError extends AgentIntentError {
+  override name = "IdentityStoreLockedError" as const;
+  constructor(message = "The Agent Intent identity cannot be read yet") {
+    super(message);
+  }
+}
+
+export class IdentityStoreCorruptError extends AgentIntentError {
+  override name = "IdentityStoreCorruptError" as const;
+  constructor(message = "The stored Agent Intent identity is unreadable") {
+    super(message);
+  }
+}
+
+export class IdentityStoreConflictError extends AgentIntentError {
+  override name = "IdentityStoreConflictError" as const;
+  constructor() {
+    super("An Agent Intent identity is already stored: new pending credentials cannot replace it");
+  }
+}
+
+export class IdentityStoreInvalidRecordError extends AgentIntentError {
+  override name = "IdentityStoreInvalidRecordError" as const;
+  constructor() {
+    super("The Agent Intent identity to save would not be readable on the next start");
+  }
+}
+
+export class App18IdentityRestoreError extends AgentIntentError {
+  override name = "App18IdentityRestoreError" as const;
+  constructor(cause: unknown) {
+    super("The stored Agent Intent identity could not be restored, try again later", { cause });
+  }
+}
+
+export class App18IdentityCleanupError extends AgentIntentError {
+  override name = "App18IdentityCleanupError" as const;
+  readonly cleanupCause: unknown;
+  constructor(cause: unknown, cleanupCause: unknown) {
+    super("The unreadable Agent Intent identity could not be cleared", { cause });
+    this.cleanupCause = cleanupCause;
+  }
+}
+
+export class App18StreamMissingError extends AgentIntentError {
+  override name = "App18StreamMissingError" as const;
+  constructor() {
+    super("The App-18 stream is missing");
+  }
+}
+
+export class App18StreamClosedError extends AgentIntentError {
+  override name = "App18StreamClosedError" as const;
+  constructor() {
+    super("The App-18 stream is closed");
+  }
+}
+
+export class App18MemberMissingError extends AgentIntentError {
+  override name = "App18MemberMissingError" as const;
+  constructor() {
+    super("This instance is not a member of the App-18 stream");
+  }
+}
+
+export class App18MemberPermissionsError extends AgentIntentError {
+  override name = "App18MemberPermissionsError" as const;
+  readonly permissions: number;
+  constructor(permissions: number, expected: number) {
+    super(
+      `The App-18 member has permissions 0x${permissions.toString(16)}, expected 0x${expected.toString(16)}`,
+    );
+    this.permissions = permissions;
+  }
+}
+
+export class App18IdentityStaleError extends AgentIntentError {
+  override name = "App18IdentityStaleError" as const;
+  constructor() {
+    super("The stored Agent Intent identity changed while this step ran");
+  }
+}
+
+export class App18IdentitySeedMismatchError extends AgentIntentError {
+  override name = "App18IdentitySeedMismatchError" as const;
+  constructor() {
+    super("The device trustchain is not the Ledger Sync trustchain of this wallet");
+  }
+}
+
+export class App18IdentityCancelledError extends AgentIntentError {
+  override name = "App18IdentityCancelledError" as const;
+  constructor() {
+    super("The App-18 identity step was cancelled or replaced by a new one");
+  }
+}
+
+export class App18IdentityMockUnsupportedError extends AgentIntentError {
+  override name = "App18IdentityMockUnsupportedError" as const;
+  constructor() {
+    super("The mock Ledger Sync SDK creates keys an App-18 identity cannot store");
+  }
+}
+
+export class AgentRecoveryTrustchainMismatchError extends AgentIntentError {
+  override name = "AgentRecoveryTrustchainMismatchError" as const;
+  constructor() {
+    super("The recovery request belongs to another trustchain than this wallet's");
+  }
+}
+
+export class AgentStreamMismatchError extends AgentIntentError {
+  override name = "AgentStreamMismatchError" as const;
+  readonly path: string;
+  constructor(path: string) {
+    super(`The agent stream ${path} has unexpected members`);
+    this.path = path;
+  }
+}
+
+export class AgentStreamNotListedError extends AgentIntentError {
+  override name = "AgentStreamNotListedError" as const;
+  readonly path: string;
+  constructor(path: string) {
+    super(`The agent stream ${path} was created but the backend does not list it`);
+    this.path = path;
+  }
+}
+
+export class AgentStreamStillOpenError extends AgentIntentError {
+  override name = "AgentStreamStillOpenError" as const;
+  readonly path: string;
+  constructor(path: string) {
+    super(`The agent stream ${path} is still open after closing it`);
+    this.path = path;
+  }
+}
+
+export class AgentLegacyAccessError extends AgentIntentError {
+  override name = "AgentLegacyAccessError" as const;
+  constructor() {
+    super(
+      "This agent still uses the shared App-18 stream of the web app, which the wallet cannot manage",
+    );
+  }
+}
+
+export class AgentEnrollmentCommittedError extends AgentIntentError {
+  override name = "AgentEnrollmentCommittedError" as const;
+  constructor() {
+    super("The device may have added this agent already, so the request can no longer be rejected");
+  }
+}
+
+export class AgentApp16AccessError extends AgentIntentError {
+  override name = "AgentApp16AccessError" as const;
+  constructor() {
+    super(
+      "Ledger Sync is off or unreadable in this wallet, so the agent's account access cannot be checked",
+    );
+  }
+}
+
+export class AgentAccountAccessIncompleteError extends AgentIntentError {
+  override name = "AgentAccountAccessIncompleteError" as const;
+  constructor() {
+    super(
+      "Sharing account access with the agent failed and may have been committed: retry it before delivery",
+    );
+  }
+}
+
+export class App16ContextError extends AgentIntentError {
+  override name = "App16ContextError" as const;
+}
+
+export class AgentAccountAccessPossibleError extends AgentIntentError {
+  override name = "AgentAccountAccessPossibleError" as const;
+  constructor() {
+    super(
+      "The agent may already hold account access: share it again before completing, or remove the agent",
+    );
+  }
+}
+
+export class AgentEnrollmentRejectedError extends AgentIntentError {
+  override name = "AgentEnrollmentRejectedError" as const;
+  constructor() {
+    super("A rejection of this request started, so the device steps cannot run");
+  }
+}
+
+export class AgentRequestExpiredError extends AgentIntentError {
+  override name = "AgentRequestExpiredError" as const;
+  constructor() {
+    super("The agent's request expired, so no device step can start for it");
+  }
+}
+
+export class AgentCompletionStartedError extends AgentIntentError {
+  override name = "AgentCompletionStartedError" as const;
+  constructor() {
+    super("The completion delivery started, so the device steps cannot change the agent's access");
+  }
+}

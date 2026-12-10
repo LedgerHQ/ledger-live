@@ -6,7 +6,7 @@ import {
   osThemeSelector,
   resolvedThemeSelector,
 } from "~/reducers/settings";
-import type { SettingsState, Theme } from "~/reducers/types";
+import type { OsTheme, Theme } from "@features/platform-settings-theme";
 
 type ResolvedTheme = "light" | "dark";
 
@@ -14,7 +14,7 @@ interface UseSettingsResult {
   language: string;
   locale: string;
   theme: Theme;
-  osTheme: SettingsState["osTheme"];
+  osTheme: OsTheme | null;
   resolvedTheme: ResolvedTheme;
 }
 

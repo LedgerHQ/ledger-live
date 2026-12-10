@@ -31,8 +31,9 @@ entry of their platform: `@features/flow-device-os-update/native` on Mobile and
 The Desktop entry renders the whole journey as one modal, from What's new to the result, with the
 same states, copy keys and analytics events as Mobile (the `platform` property is `lwd`). Its views
 and their view models are the same as the native ones: only what is drawn differs. It exports
-`OsUpdateFlow`, `OsUpdateStep`, `CloseConfirmation` and `WhatsNewScreen`. The entry points
-(banners, bootloader prompt) are native only for now.
+`OsUpdateFlow`, `OsUpdateStep`, `CloseConfirmation`, `WhatsNewScreen`, `OsUpdateBanner`,
+`DeviceTooOldBanner` and `BackupBanner`, which take the same props as the native ones (its
+confirmations are dialogs instead of sheets). The bootloader prompt is native only for now.
 
 The `osUpdates.*` copy of the Desktop views lives in the Desktop English catalog
 (`apps/ledger-live-desktop/static/i18n/en/app.json`), as Mobile's lives in its own.

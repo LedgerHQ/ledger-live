@@ -34,7 +34,11 @@ export function ToolList({ groups, layout, isSearchActive, query, onSelectTool }
             <ul className="flex flex-col list-none">
               {tools.map(tool => (
                 <li key={tool.id}>
-                  <ToolRowItem tool={tool} onSelect={() => onSelectTool(tool.id)} />
+                  <ToolRowItem
+                    tool={tool}
+                    showDescription={isSearchActive}
+                    onSelect={() => onSelectTool(tool.id)}
+                  />
                 </li>
               ))}
             </ul>

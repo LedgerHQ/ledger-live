@@ -125,7 +125,7 @@ export type MarketItemResponse = {
   priceChangePercentage24h: number;
   priceChangePercentage30d: number;
   priceChangePercentage7d: number;
-  priceChangePercentage6m?: number;
+  priceChangePercentage200d?: number;
   priceChangePercentage1y: number;
   ticker: string;
   totalSupply: number;

@@ -5,8 +5,6 @@ import { lastBlock } from "./lastBlock";
 import type { AleoCoinConfig } from "../types";
 
 export async function getStakes(config: AleoCoinConfig, address: string): Promise<Page<Stake>> {
-  if (!config.enableStaking) return { items: [] };
-
   const position = await getStakingPosition(config, address);
   const stakes: Stake[] = [];
 

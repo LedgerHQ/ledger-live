@@ -7,9 +7,8 @@ const mockUnaccept = jest.fn();
 jest.mock("~/logic/terms", () => ({
   useUnacceptGeneralTerms: () => mockUnaccept,
 }));
-jest.mock("~/components/CheckTermOfUseUpdate", () => ({
-  __esModule: true,
-  default: () => <Text>terms update modal</Text>,
+jest.mock("LLM/features/TermsOfUseUpdate", () => ({
+  TermsOfUseUpdate: () => <Text>terms update modal</Text>,
 }));
 
 describe("TermsOfUseToolScreen", () => {

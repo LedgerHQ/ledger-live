@@ -1,5 +1,23 @@
 # @ledgerhq/live-signer-celo
 
+## 1.2.18
+
+### Patch Changes
+
+- Updated dependencies [[`2073c81`](https://github.com/LedgerHQ/ledger-live/commit/2073c81c5d18082d7b677a7ed13e115ace5784cb), [`5582f6c`](https://github.com/LedgerHQ/ledger-live/commit/5582f6c15e08b77b539eef0ac6ed065fadfa5f9c), [`14846e5`](https://github.com/LedgerHQ/ledger-live/commit/14846e5fb90ccefefafcc5b8e289e69fdfa88518)]:
+  - @ledgerhq/coin-celo@5.0.0
+  - @ledgerhq/hw-app-eth@7.14.2
+  - @ledgerhq/hw-app-celo@7.3.6
+
+## 1.2.18-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`2073c81`](https://github.com/LedgerHQ/ledger-live/commit/2073c81c5d18082d7b677a7ed13e115ace5784cb), [`5582f6c`](https://github.com/LedgerHQ/ledger-live/commit/5582f6c15e08b77b539eef0ac6ed065fadfa5f9c), [`14846e5`](https://github.com/LedgerHQ/ledger-live/commit/14846e5fb90ccefefafcc5b8e289e69fdfa88518)]:
+  - @ledgerhq/coin-celo@5.0.0-next.0
+  - @ledgerhq/hw-app-eth@7.14.2-next.0
+  - @ledgerhq/hw-app-celo@7.3.6-next.0
+
 ## 1.2.17
 
 ### Patch Changes
@@ -177,23 +195,5 @@
   - @ledgerhq/coin-celo@3.3.0
   - @ledgerhq/hw-app-celo@7.2.0
   - @ledgerhq/hw-app-eth@7.9.0
-
-## 1.2.8-next.0
-
-### Patch Changes
-
-- Updated dependencies [[`387619d`](https://github.com/LedgerHQ/ledger-live/commit/387619d7be17b3d7cd86031430769c6bb6638a68), [`d6739d7`](https://github.com/LedgerHQ/ledger-live/commit/d6739d7fdc0b02ea26d2a29f6512f28b45c4ac38)]:
-  - @ledgerhq/coin-celo@3.3.0-next.0
-  - @ledgerhq/hw-app-celo@7.2.0-next.0
-  - @ledgerhq/hw-app-eth@7.9.0-next.0
-
-## 1.2.7
-
-### Patch Changes
-
-- Updated dependencies [[`d1a8cb2`](https://github.com/LedgerHQ/ledger-live/commit/d1a8cb2403bbe6771dfee3e43fbc4c4df61d4c7c)]:
-  - @ledgerhq/coin-celo@3.2.0
-  - @ledgerhq/hw-app-eth@7.8.19
-  - @ledgerhq/hw-app-celo@7.1.16
 
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

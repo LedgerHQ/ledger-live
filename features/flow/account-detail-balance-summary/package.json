@@ -1,6 +1,6 @@
 {
   "name": "@features/flow-account-detail-balance-summary",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Account balance breakdown cards (available, delegated, frozen...) of the Account Detail page for Ledger Wallet",
   "main": "src/index.ts",

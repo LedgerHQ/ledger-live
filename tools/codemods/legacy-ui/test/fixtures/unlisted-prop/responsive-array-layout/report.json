@@ -1,0 +1,12 @@
+{
+  "converted": [],
+  "leftInPlace": [
+    {
+      "component": "Flex",
+      "prop": "alignItems",
+      "line": 5,
+      "reason": "unlisted-prop",
+      "action": "kept"
+    }
+  ]
+}

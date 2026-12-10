@@ -19,8 +19,19 @@ describe("backgrounds", () => {
     });
 
     it("should return undefined for unknown routes", () => {
-      expect(getPageBackground("/settings", "dark")).toBeUndefined();
-      expect(getPageBackground("/accounts", "dark")).toBeUndefined();
+      expect(getPageBackground("/unknown", "dark")).toBeUndefined();
+      expect(getPageBackground("/discover", "dark")).toBeUndefined();
+    });
+
+    it.each([
+      "/cryptos",
+      "/assets",
+      "/history",
+      "/settings/general",
+      "/asset/bitcoin",
+      "/account/abc",
+    ])("should use the home background for %s", route => {
+      expect(getPageBackground(route, "dark")).toBe(getPageBackground("/", "dark"));
     });
 
     it("should match route by first segment", () => {

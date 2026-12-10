@@ -8,6 +8,25 @@ import {
   type SettingsAssetManagementState,
 } from "@domain/entity-settings-asset-management";
 import { selectNotifications } from "@domain/entity-settings-notifications";
+import {
+  selectLanguage,
+  selectLanguageIsSetByUser,
+  selectLocale,
+  settingsLanguageInitialState,
+  type SettingsLanguageState,
+} from "@features/platform-settings-language";
+import {
+  selectOsTheme,
+  selectTheme,
+  type OsTheme,
+  type Theme,
+} from "@features/platform-settings-theme";
+import {
+  selectAnalytics,
+  selectBugReports,
+  selectConsent,
+  selectPersonalizedRecommendations,
+} from "@features/platform-settings-privacy";
 import { selectHideBalance, selectMevProtection } from "@domain/entity-settings-security";
 import { handleActions, ReducerMap } from "redux-actions";
 import type { Action } from "redux-actions";
@@ -27,7 +46,7 @@ import { createSelector } from "~/context/selectors";
 import { getAccountCurrency } from "@ledgerhq/live-common/account/helpers";
 import type { AccountLike } from "@ledgerhq/types-live";
 import { DeviceModelId } from "@ledgerhq/types-devices";
-import type { CurrencySettings, SettingsState, State, Theme } from "./types";
+import type { CurrencySettings, SettingsState, State } from "./types";
 import { currencySettingsDefaults } from "../helpers/CurrencySettingsDefaults";
 import { getDefaultLanguageLocale, getDefaultLocale } from "../languages";
 import { selectDustFilteringEnabled } from "@features/platform-feature-flags";
@@ -39,22 +58,16 @@ import type {
   SettingsSetHasInstalledAnyAppPayload,
   SettingsLastSeenDeviceInfoPayload,
   SettingsPayload,
-  SettingsSetAnalyticsPayload,
-  SettingsSetPersonalizedRecommendationsPayload,
   SettingsSetCountervaluePayload,
   SettingsSetHasOrderedNanoPayload,
-  SettingsSetLanguagePayload,
   SettingsSetLastConnectedDevicePayload,
   SettingsSetLastSeenCustomImagePayload,
-  SettingsSetOsThemePayload,
   SettingsSetPairsPayload,
   SettingsSetPrivacyBiometricsPayload,
   SettingsSetPrivacyPayload,
   SettingsSetReadOnlyModePayload,
-  SettingsSetReportErrorsPayload,
   SettingsSetSelectedTimeRangePayload,
   SettingsSetSensitiveAnalyticsPayload,
-  SettingsSetThemePayload,
   SettingsSetDismissedDynamicCardsPayload,
   DangerouslyOverrideStatePayload,
   SettingsLastSeenDeviceLanguagePayload,
@@ -85,23 +98,16 @@ import type {
   SettingsSetProductTourCompletedPayload,
   SettingsSetHasSeenQ2WalletV4TourPayload,
   SettingsSetHasSeenQ3WalletV4TourPayload,
-  SettingsSetAnalyticsConsentInfoPayload,
   SettingsSetHasClickedRecoverPayload,
 } from "../actions/types";
 import { SettingsActionTypes } from "../actions/types";
-import {
-  getAnalyticsConsentDecision,
-  resolveAnalyticsOptInParams,
-} from "@features/flow-analytics-consent";
+import { isTrackingEnabled } from "@features/flow-analytics-consent";
 
 const DEFAULT_COUNTERVALUE_TICKER = "USD";
 
 export const INITIAL_STATE: SettingsState = {
   counterValue: DEFAULT_COUNTERVALUE_TICKER,
   privacy: null,
-  reportErrorsEnabled: true,
-  analyticsEnabled: false,
-  personalizedRecommendationsEnabled: false,
   pairExchanges: {},
   selectedTimeRange: "day",
   orderAccounts: "balance|desc",
@@ -115,17 +121,12 @@ export const INITIAL_STATE: SettingsState = {
   graphCountervalueFirst: true,
   simulateApolloDevice: false,
   dismissedBanners: [],
-  theme: "dark",
-  osTheme: undefined,
   customLockScreenType: null,
   lastSeenCustomImage: {
     size: 0,
     hash: "",
   },
   dismissedDynamicCards: [],
-  language: getDefaultLanguageLocale(),
-  languageIsSetByUser: false,
-  locale: getDefaultLocale(),
   seenDevices: [],
   knownDeviceModelIds: {
     blue: false,
@@ -164,10 +165,6 @@ export const INITIAL_STATE: SettingsState = {
   hasSeenQ3WalletV4Tour: false,
   hasClickedRecover: false,
   deprecationDoNotRemind: [],
-  analyticsConsentInfo: {
-    consentDate: null,
-    privacyPolicyVersion: null,
-  },
 };
 
 const pairHash = (from: { ticker: string }, to: { ticker: string }) =>
@@ -197,16 +194,9 @@ const handlers: ReducerMap<SettingsState, SettingsPayload> = {
   [SettingsActionTypes.SETTINGS_IMPORT]: (state, action) => {
     const payload = (action as Action<SettingsImportPayload>).payload;
     const filteredPayload = filterValidSettings(payload);
-    const analyticsConsentInfo =
-      filteredPayload.analyticsConsentInfo === undefined
-        ? state.analyticsConsentInfo
-        : { ...state.analyticsConsentInfo, ...filteredPayload.analyticsConsentInfo };
-
     return {
       ...state,
       ...filteredPayload,
-      analyticsConsentInfo,
-      locale: filteredPayload.locale ?? state.locale ?? getDefaultLocale(),
       ...(filteredPayload.selectedTimeRange === undefined && { selectedTimeRange: "day" }),
     };
   },
@@ -235,23 +225,6 @@ const handlers: ReducerMap<SettingsState, SettingsPayload> = {
       hasPassword: false,
       biometricsEnabled: false,
     },
-  }),
-
-  [SettingsActionTypes.SETTINGS_SET_REPORT_ERRORS]: (state, action) => ({
-    ...state,
-    reportErrorsEnabled: (action as Action<SettingsSetReportErrorsPayload>).payload,
-  }),
-
-  [SettingsActionTypes.SETTINGS_SET_ANALYTICS]: (state, action) => ({
-    ...state,
-    analyticsEnabled: (action as Action<SettingsSetAnalyticsPayload>).payload,
-  }),
-
-  [SettingsActionTypes.SETTINGS_SET_PERSONALIZED_RECOMMENDATIONS]: (state, action) => ({
-    ...state,
-    personalizedRecommendationsEnabled: (
-      action as Action<SettingsSetPersonalizedRecommendationsPayload>
-    ).payload,
   }),
 
   [SettingsActionTypes.SETTINGS_SET_COUNTERVALUE]: (state, action) => ({
@@ -363,27 +336,11 @@ const handlers: ReducerMap<SettingsState, SettingsPayload> = {
     ...(action as Action<DangerouslyOverrideStatePayload>).payload.settings,
   }),
 
-  [SettingsActionTypes.SETTINGS_SET_THEME]: (state, action) => ({
-    ...state,
-    theme: (action as Action<SettingsSetThemePayload>).payload,
-  }),
-
-  [SettingsActionTypes.SETTINGS_SET_OS_THEME]: (state, action) => ({
-    ...state,
-    osTheme: (action as Action<SettingsSetOsThemePayload>).payload,
-  }),
-
   [SettingsActionTypes.SETTINGS_SET_DISMISSED_DYNAMIC_CARDS]: (state, action) => ({
     ...state,
     dismissedDynamicCards: Array.from(
       new Set((action as Action<SettingsSetDismissedDynamicCardsPayload>).payload),
     ),
-  }),
-
-  [SettingsActionTypes.SETTINGS_SET_LANGUAGE]: (state, action) => ({
-    ...state,
-    language: (action as Action<SettingsSetLanguagePayload>).payload,
-    languageIsSetByUser: true,
   }),
 
   [SettingsActionTypes.LAST_SEEN_DEVICE_INFO]: (state, action) => {
@@ -559,13 +516,6 @@ const handlers: ReducerMap<SettingsState, SettingsPayload> = {
     };
   },
 
-  [SettingsActionTypes.SET_ANALYTICS_CONSENT_INFO]: (state: SettingsState, action) => {
-    return {
-      ...state,
-      analyticsConsentInfo: (action as Action<SettingsSetAnalyticsConsentInfoPayload>).payload,
-    };
-  },
-
   [SettingsActionTypes.SET_HAS_DISMISSED_CONTACTS_FEATURE_INTRODUCTION]: (state, action) => ({
     ...state,
     hasDismissedContactsFeatureIntroduction: (
@@ -681,33 +631,17 @@ export const accountUnitSelector = (state: State, account: AccountLike): Unit =>
 };
 
 export const privacySelector = createSelector(settingsStoreSelector, s => s.privacy);
-export const reportErrorsEnabledSelector = createSelector(
-  settingsStoreSelector,
-  s => s.reportErrorsEnabled,
-);
-export const analyticsEnabledSelector = createSelector(
-  settingsStoreSelector,
-  s => s.analyticsEnabled,
-);
-export const personalizedRecommendationsEnabledSelector = createSelector(
-  settingsStoreSelector,
-  s => s.personalizedRecommendationsEnabled,
-);
-export const trackingEnabledSelector = (state: State) => {
-  const settings = state.settings;
-  const analyticsOptIn = state.featureFlags?.resolved?.analyticsOptIn;
-  const analyticsOptInEnabled = analyticsOptIn?.enabled ?? false;
-  if (analyticsOptInEnabled) {
-    const decision = getAnalyticsConsentDecision(
-      settings.analyticsConsentInfo,
-      resolveAnalyticsOptInParams(analyticsOptIn),
-    );
-    if (decision.kind === "renewal") {
-      return false;
-    }
-  }
-  return settings.analyticsEnabled || settings.personalizedRecommendationsEnabled;
-};
+export const reportErrorsEnabledSelector = (state: State) => selectBugReports(state);
+export const analyticsEnabledSelector = (state: State) => selectAnalytics(state);
+export const personalizedRecommendationsEnabledSelector = (state: State) =>
+  selectPersonalizedRecommendations(state);
+export const trackingEnabledSelector = (state: State) =>
+  isTrackingEnabled({
+    analytics: selectAnalytics(state),
+    personalizedRecommendations: selectPersonalizedRecommendations(state),
+    consent: selectConsent(state),
+    analyticsOptIn: state.featureFlags?.resolved?.analyticsOptIn,
+  });
 export const canPushDeviceIdsSelector = (state: State) =>
   !!selectFeature(state, "analyticsOptIn")?.enabled && trackingEnabledSelector(state);
 export const lastSeenCustomImageSelector = createSelector(
@@ -783,11 +717,8 @@ export const dismissedBannersSelector = (state: State) => state.settings.dismiss
 export const dismissedDynamicCardsSelector = (state: State) => state.settings.dismissedDynamicCards;
 export const discreetModeSelector = (state: State): boolean => selectHideBalance(state);
 
-export const themeSelector = (state: State) => {
-  const val = state.settings.theme;
-  return val;
-};
-export const osThemeSelector = (state: State) => state.settings.osTheme;
+export const themeSelector = (state: State) => selectTheme(state);
+export const osThemeSelector = (state: State) => selectOsTheme(state);
 
 /**
  * Selector that computes the resolved theme based on user preference and OS theme.
@@ -797,17 +728,24 @@ export const osThemeSelector = (state: State) => state.settings.osTheme;
 export const resolvedThemeSelector = createSelector(
   themeSelector,
   osThemeSelector,
-  (theme: Theme, osTheme: SettingsState["osTheme"]): "light" | "dark" => {
+  (theme: Theme, osTheme: OsTheme | null): "light" | "dark" => {
     if (theme === "system") {
       return osTheme === "light" ? "light" : "dark";
     }
     return theme === "light" ? "light" : "dark";
   },
 );
+/** The state the language slice starts with: the system language and locale, as before the move. */
+export const initialSettingsLanguageState = (): SettingsLanguageState => ({
+  ...settingsLanguageInitialState,
+  language: getDefaultLanguageLocale(),
+  locale: getDefaultLocale(),
+});
+
 export const languageSelector = (state: State) =>
-  state.settings.language || getDefaultLanguageLocale();
-export const languageIsSetByUserSelector = (state: State) => state.settings.languageIsSetByUser;
-export const localeSelector = (state: State) => state.settings.locale || getDefaultLocale();
+  selectLanguage(state) || getDefaultLanguageLocale();
+export const languageIsSetByUserSelector = (state: State) => selectLanguageIsSetByUser(state);
+export const localeSelector = (state: State) => selectLocale(state) || getDefaultLocale();
 export const knownDeviceModelIdsSelector = (state: State) => state.settings.knownDeviceModelIds;
 export const customImageTypeSelector = (state: State) => state.settings.customLockScreenType;
 
@@ -874,5 +812,5 @@ export const doNotAskAgainSkipMemoSelector = (state: State) => selectDoNotAskAga
 export const productTourCompletedSelector = (state: State) => state.settings.productTourCompleted;
 export const hasSeenQ2WalletV4TourSelector = (state: State) => state.settings.hasSeenQ2WalletV4Tour;
 export const hasSeenQ3WalletV4TourSelector = (state: State) => state.settings.hasSeenQ3WalletV4Tour;
-export const analyticsConsentInfoSelector = (state: State) => state.settings.analyticsConsentInfo;
+export const analyticsConsentInfoSelector = (state: State) => selectConsent(state);
 export const hasClickedRecoverSelector = (state: State) => state.settings.hasClickedRecover;

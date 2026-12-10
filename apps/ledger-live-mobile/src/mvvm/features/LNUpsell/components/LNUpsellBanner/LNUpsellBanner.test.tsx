@@ -465,9 +465,11 @@ function renderLNUpsellBanner({
       merge({}, state, {
         settings: {
           shareAnalytics: true,
-          personalizedRecommendationsEnabled: isOptIn,
           knownDeviceModelIds: Object.fromEntries(devicesModelList.map(model => [model, true])),
           anonymousUserNotifications: {},
+        },
+        settingsPrivacy: {
+          personalizedRecommendations: isOptIn,
         },
         featureFlags: {
           overrides: {

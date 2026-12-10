@@ -40,7 +40,6 @@ import {
   verifyValidatorAddresses as sidecarVerifyValidatorAddresses,
   getMetadata as sidecarGetMetadata,
   getBlock,
-  getExtrinsic,
   getLastBlock,
 } from "./sidecar";
 
@@ -222,7 +221,6 @@ export default {
   ): Promise<PolkadotAPIBalanceInfo> => sidecardGetBalances(config, address, currencyId),
   getOperations: bisonGetOperations,
   getBlock,
-  getExtrinsic,
   getLastBlock,
   getMinimumBondBalance,
   getRegistry,

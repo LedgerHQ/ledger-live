@@ -12,6 +12,7 @@ export type WebviewProps = {
   inputs?: Record<string, string | undefined>;
   onStateChange?: (webviewState: WebviewState) => void;
   allowsBackForwardNavigationGestures?: boolean;
+  hideKeyboardAccessoryView?: boolean;
   customHandlers?: WalletAPICustomHandlers;
   onWalletApiTransactionBroadcast?: () => void;
   onAccountRequestCancel?: () => void;

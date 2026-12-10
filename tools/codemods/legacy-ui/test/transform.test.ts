@@ -12,19 +12,12 @@ import {
 } from "../src/imports.ts";
 import { resolveSpace } from "../src/rows.ts";
 import { transform } from "../src/index.ts";
-import type { FileReport } from "../src/index.ts";
+import type { FileReport, RecipeId } from "../src/index.ts";
 
-const FIXTURES = path.join(import.meta.dirname, "fixtures");
+import { cases, casesOf } from "./helpers/cases.ts";
 
-const cases = fs.readdirSync(FIXTURES).flatMap(group =>
-  fs.readdirSync(path.join(FIXTURES, group)).map(name => ({
-    label: `${group}/${name}`,
-    dir: path.join(FIXTURES, group, name),
-  })),
-);
-
-function run(source: string) {
-  return transform(source, { recipes: ["scroll-container"], fileName: "input.tsx" });
+function run(source: string, recipes: readonly RecipeId[] = ["scroll-container"]) {
+  return transform(source, { recipes, fileName: "input.tsx" });
 }
 
 function convert(attributes: string) {
@@ -48,16 +41,16 @@ function rewrite(specifiers: string) {
 }
 
 describe("fixtures", () => {
-  it.each(cases)("$label", ({ dir }) => {
+  it.each(cases)("$label", ({ dir, recipes }) => {
     const input = fs.readFileSync(path.join(dir, "input.tsx"), "utf8");
     const expected = fs.readFileSync(path.join(dir, "expected.tsx"), "utf8");
     const report: FileReport = JSON.parse(fs.readFileSync(path.join(dir, "report.json"), "utf8"));
 
-    const result = run(input);
+    const result = run(input, recipes);
     expect(result.code).toBe(expected);
     expect(result.report).toEqual(report);
 
-    const again = run(result.code);
+    const again = run(result.code, recipes);
     expect(again.code).toBe(result.code);
     expect(again.report.converted).toEqual([]);
   });
@@ -93,15 +86,21 @@ describe("fixtures", () => {
     expect(diagnostics ?? []).toEqual([]);
   });
 
-  it("covers every reason of the recipe", () => {
-    const reasons = new Set(
-      cases.flatMap(({ dir }) =>
-        (
-          JSON.parse(fs.readFileSync(path.join(dir, "report.json"), "utf8")) as FileReport
-        ).leftInPlace.map(entry => entry.reason),
-      ),
+  function reportsOf(recipe: RecipeId): FileReport[] {
+    return casesOf(recipe).map(
+      ({ dir }) => JSON.parse(fs.readFileSync(path.join(dir, "report.json"), "utf8")) as FileReport,
     );
-    expect([...reasons].sort()).toEqual(
+  }
+
+  function reasonsOf(recipe: RecipeId): string[] {
+    const reasons = reportsOf(recipe).flatMap(report =>
+      report.leftInPlace.map(entry => entry.reason),
+    );
+    return [...new Set(reasons)].sort();
+  }
+
+  it("covers every reason of scroll-container", () => {
+    expect(reasonsOf("scroll-container")).toEqual(
       [
         "auto",
         "children-as-items",
@@ -115,6 +114,38 @@ describe("fixtures", () => {
         "style-and-system-prop",
         "styled-wrapper",
         "unlisted-prop",
+      ].sort(),
+    );
+  });
+
+  it("covers every reason of box-flex", () => {
+    expect(reasonsOf("box-flex")).toEqual(
+      [
+        "auto",
+        "color",
+        "gap-unverified",
+        "name-conflict",
+        "non-jsx-reference",
+        "off-scale",
+        "percent",
+        "props-type-import",
+        "spread",
+        "style-and-system-prop",
+        "styled-wrapper",
+        "unlisted-prop",
+      ].sort(),
+    );
+  });
+
+  it("converts at least one element for every row of box-flex", () => {
+    const rows = reportsOf("box-flex").flatMap(report => report.converted.map(entry => entry.row));
+    expect([...new Set(rows)].sort()).toEqual(
+      [
+        "layout-passthrough",
+        "offset-scale",
+        "radius-scale",
+        "rn-passthrough",
+        "spacing-scale",
       ].sort(),
     );
   });
@@ -166,6 +197,16 @@ describe("transform", () => {
       transform(source, { recipes: ["scroll-container"], fileName }).report.leftInPlace.length;
     expect(["a.ts", "a.mts", "a.cts"].map(reported)).toEqual([1, 1, 1]);
     expect(["a.d.ts", "a.d.mts", "a.d.cts", "a.js"].map(reported)).toEqual([0, 0, 0, 0]);
+  });
+
+  it("still leaves onTouchEnd on a ScrollContainer in place", () => {
+    const source =
+      'import { ScrollContainer } from "@ledgerhq/native-ui";\nexport const Fixture = () => <ScrollContainer onTouchEnd={() => undefined} />;\n';
+    const result = run(source);
+    expect(result.code).toBe(source);
+    expect(result.report.leftInPlace.map(entry => [entry.prop, entry.reason])).toEqual([
+      ["onTouchEnd", "unlisted-prop"],
+    ]);
   });
 
   it("converts nothing when no recipe is named", () => {

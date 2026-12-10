@@ -1,0 +1,12 @@
+{
+  "converted": [],
+  "leftInPlace": [
+    {
+      "component": "Flex",
+      "prop": "*",
+      "line": 4,
+      "reason": "styled-wrapper",
+      "action": "kept"
+    }
+  ]
+}

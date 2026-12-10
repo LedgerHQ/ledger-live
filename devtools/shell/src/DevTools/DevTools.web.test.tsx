@@ -39,9 +39,9 @@ beforeEach(() => {
 });
 
 describe("DevTools (web)", () => {
-  it("counts every tool in the header", () => {
+  it("counts every tool in the search placeholder", () => {
     render(<DevTools config={twoCategoriesConfig} />);
-    expect(screen.getByTestId("devtools-header")).toHaveTextContent("(2)");
+    expect(screen.getByPlaceholderText("Search 2 tools")).toBeInTheDocument();
   });
 
   it("drops the header above the tool list when the host hides it", () => {

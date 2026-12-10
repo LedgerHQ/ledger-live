@@ -7,7 +7,8 @@ import { useDappSessionUiHook } from "@ledgerhq/live-common/wallet-api/react/use
 import { useWalletAPIServer } from "@ledgerhq/live-common/wallet-api/react/useWalletAPIServer";
 import trackingWrapper, { TrackingAPI } from "@ledgerhq/live-common/wallet-api/tracking";
 import { AppManifest, WalletAPIServer } from "@ledgerhq/live-common/wallet-api/types";
-import { useDappLogic } from "@ledgerhq/live-common/wallet-api/useDappLogic";
+import type { DappProviders } from "@ledgerhq/live-common/platform/types";
+import { useDappLogic } from "@ledgerhq/live-common/wallet-api/react/useDappLogic";
 import { Operation } from "@ledgerhq/types-live";
 import React, {
   type RefObject,
@@ -509,7 +510,7 @@ export const WalletAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
     );
 
     const isDapp = !!manifest.dapp;
-    const preloader = isDapp ? "webviewDappPreloader" : "webviewPreloader";
+    const preloader = getWebviewPreloader(manifest.dapp?.provider);
 
     if (isDapp && noAccounts && setCurrentAccountHistDb) {
       return (
@@ -553,6 +554,14 @@ export const WalletAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
     );
   },
 );
+
+const DAPP_PRELOADER_BY_PROVIDER: Partial<Record<DappProviders, string>> = {
+  evm: "webviewDappPreloader",
+};
+
+export function getWebviewPreloader(provider: DappProviders | undefined): string {
+  return (provider && DAPP_PRELOADER_BY_PROVIDER[provider]) ?? "webviewPreloader";
+}
 
 function DefaultLoader({ isLoading }: { isLoading: boolean }) {
   if (!isLoading) return null;

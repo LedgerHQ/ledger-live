@@ -114,8 +114,8 @@ choice, not a limitation to work around:
 
 So the store never re-reads a configuration value on a request to follow a runtime change, and a
 debug tool that changes one saves it, then reloads when the developer asks: a reload can be slow
-under a debugger or on an emulator, so several changes take a single one. Only Keycloak reads the configuration so
-far: the other services keep their `@shared/env` reads until they move to it.
+under a debugger or on an emulator, so several changes take a single one. Only Keycloak and the Agent Intent BFF
+read the configuration so far: the other services keep their `@shared/env` reads until they move to it.
 
 ## Selecting an option
 

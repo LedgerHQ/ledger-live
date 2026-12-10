@@ -30,14 +30,20 @@ describe("handleAgentIntentDeeplink", () => {
     expect(result).toBe(state);
   });
 
-  it.each(["", "/", "/agents/new", "/intents", "/intents/", "/intents/not-a-uuid", "/other"])(
-    "should open the Agent Intent screen for %p",
-    pathname => {
-      handleAgentIntentDeeplink({ isAgentIntentEnabled: true, pathname, config });
+  it.each([
+    "",
+    "/",
+    "/agents",
+    "/agents/new/extra",
+    "/intents",
+    "/intents/",
+    "/intents/not-a-uuid",
+    "/other",
+  ])("should open the Agent Intent screen for %p", pathname => {
+    handleAgentIntentDeeplink({ isAgentIntentEnabled: true, pathname, config });
 
-      expect(mockGetStateFromPath).toHaveBeenCalledWith("agent-intent", config);
-    },
-  );
+    expect(mockGetStateFromPath).toHaveBeenCalledWith("agent-intent", config);
+  });
 
   it.each([`/intents/${INTENT_ID}`, `/intents/${INTENT_ID}/`])(
     "should open the request for %p",
@@ -50,4 +56,18 @@ describe("handleAgentIntentDeeplink", () => {
       );
     },
   );
+
+  it.each(["/agents/new", "/agents/new/"])("should open the enrollment review for %p", pathname => {
+    handleAgentIntentDeeplink({
+      isAgentIntentEnabled: true,
+      pathname,
+      search: "?v=2&publicKey=02ab&name=Portfolio%20Bot",
+      config,
+    });
+
+    expect(mockGetStateFromPath).toHaveBeenCalledWith(
+      "agent-intent/agents/new?v=2&publicKey=02ab&name=Portfolio%20Bot",
+      config,
+    );
+  });
 });

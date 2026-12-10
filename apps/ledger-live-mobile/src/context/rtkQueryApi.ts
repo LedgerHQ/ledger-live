@@ -34,7 +34,7 @@ const SWAP_API_BASE_DEFAULT = "https://swap.ledger.com/v5";
 // injected by the `@domain/api-*` use-case package that owns them, which the view-models import
 // directly.
 export const apiServices = defineApiServices([
-  agentIntentService(() => ({ getAgentIntentBffUrl })),
+  agentIntentService(() => ({ agentIntentBffUrl: getAgentIntentBffUrl() })),
   calService(() => ({ calServiceUrl: getEnv("CAL_SERVICE_URL") })),
   cardService(() => ({
     // Read on every request, so the debug settings can change them without a restart.

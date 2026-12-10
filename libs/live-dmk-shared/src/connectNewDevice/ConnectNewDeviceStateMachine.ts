@@ -10,6 +10,7 @@ import {
   type ConnectNewDeviceStateMachineContext,
   type ConnectNewDeviceStateMachineEvent,
   type ConnectNewDeviceStateMachineInput,
+  type ListedDevice,
 } from "./types";
 import { buildSelectableDevices, getScanningTransports, toDevice } from "./utils";
 import {
@@ -26,6 +27,30 @@ type ConnectNewDeviceStateMachineDiscoveryError<TDiscoveryError extends BaseDisc
   | UnknownDiscoveryError;
 
 const LOG_TYPE = "ConnectNewDeviceStateMachine";
+
+const getAvailableShownDevices = (
+  context: Pick<ConnectNewDeviceStateMachineContext, "filterListedDevices">,
+  listedDevices: Array<ListedDevice>,
+): Array<ListedDevice> =>
+  (context.filterListedDevices?.(listedDevices) ?? listedDevices).filter(
+    ({ isAvailable }) => isAvailable,
+  );
+
+const countMergedAvailableDevices = (
+  context: Pick<
+    ConnectNewDeviceStateMachineContext,
+    "filterListedDevices" | "listedDevices" | "getDiscoveredDeviceKey"
+  >,
+  discoveredDevices: Array<DiscoveredDevice>,
+): number =>
+  getAvailableShownDevices(
+    context,
+    mergeDiscoveredDevices(
+      context.listedDevices,
+      discoveredDevices,
+      context.getDiscoveredDeviceKey,
+    ),
+  ).length;
 
 const createConnectNewDeviceStateMachine = <
   TDiscoveryError extends BaseDiscoveryError = BaseDiscoveryError,
@@ -86,6 +111,11 @@ const createConnectNewDeviceStateMachine = <
       retryOutputIsTrue: (_, params: { output: true | BaseDiscoveryError }) =>
         params.output === true,
       isEmbedded: ({ context }) => context.embedded,
+      isAutoConnectEnabled: ({ context }) => context.autoConnect,
+      hasOneAvailableDevice: ({ context }, params: { devices: Array<DiscoveredDevice> }) =>
+        countMergedAvailableDevices(context, params.devices) === 1,
+      hasAvailableDevices: ({ context }, params: { devices: Array<DiscoveredDevice> }) =>
+        countMergedAvailableDevices(context, params.devices) > 0,
     },
     actions: {
       updateListedDevices: assign({
@@ -98,6 +128,10 @@ const createConnectNewDeviceStateMachine = <
       }),
       clearListedDevices: assign({
         listedDevices: () => [],
+      }),
+      assignOnlyAvailableDevice: assign({
+        selectedDevice: ({ context }) =>
+          getAvailableShownDevices(context, context.listedDevices)[0].discoveredDevice,
       }),
       assignSelectedDevice: assign({
         selectedDevice: (_, params: { discoveredDevice: DiscoveredDevice }) =>
@@ -249,6 +283,7 @@ const createConnectNewDeviceStateMachine = <
       deviceNotFoundDelay: input.deviceNotFoundDelay ?? DEFAULT_DEVICE_NOT_FOUND_DELAY,
       successDelay: input.successDelay ?? DEFAULT_SUCCESS_DELAY,
       embedded: input.embedded ?? false,
+      autoConnect: input.autoConnect ?? false,
       listedDevices: [],
       selectedDevice: null,
       sessionId: null,
@@ -272,16 +307,72 @@ const createConnectNewDeviceStateMachine = <
             actions: ["showDeviceNotFound", "emitDiscovering"],
           },
         },
-        on: {
-          [ConnectNewDeviceStateMachineEventTypes.DevicesDiscovered]: {
-            actions: [
-              {
-                type: "updateListedDevices",
-                params: ({ event }) => ({ devices: event.devices }),
-              },
-              "emitDiscovering",
+        initial: "ChoosingSelectionMode",
+        states: {
+          ChoosingSelectionMode: {
+            always: [
+              { guard: "isAutoConnectEnabled", target: "WaitingForFirstDevice" },
+              { target: "ListingDevices" },
             ],
           },
+          WaitingForFirstDevice: {
+            on: {
+              [ConnectNewDeviceStateMachineEventTypes.DevicesDiscovered]: [
+                {
+                  guard: {
+                    type: "hasOneAvailableDevice",
+                    params: ({ event }) => ({ devices: event.devices }),
+                  },
+                  target: "#ConnectNewDeviceStateMachine.Connecting",
+                  actions: [
+                    {
+                      type: "updateListedDevices",
+                      params: ({ event }) => ({ devices: event.devices }),
+                    },
+                    "assignOnlyAvailableDevice",
+                  ],
+                },
+                {
+                  guard: {
+                    type: "hasAvailableDevices",
+                    params: ({ event }) => ({ devices: event.devices }),
+                  },
+                  target: "ListingDevices",
+                  actions: [
+                    {
+                      type: "updateListedDevices",
+                      params: ({ event }) => ({ devices: event.devices }),
+                    },
+                    "emitDiscovering",
+                  ],
+                },
+                {
+                  actions: [
+                    {
+                      type: "updateListedDevices",
+                      params: ({ event }) => ({ devices: event.devices }),
+                    },
+                    "emitDiscovering",
+                  ],
+                },
+              ],
+            },
+          },
+          ListingDevices: {
+            on: {
+              [ConnectNewDeviceStateMachineEventTypes.DevicesDiscovered]: {
+                actions: [
+                  {
+                    type: "updateListedDevices",
+                    params: ({ event }) => ({ devices: event.devices }),
+                  },
+                  "emitDiscovering",
+                ],
+              },
+            },
+          },
+        },
+        on: {
           [ConnectNewDeviceStateMachineEventTypes.DiscoveryError]: {
             target: "DiscoveryError",
             actions: {
@@ -386,10 +477,10 @@ const createConnectNewDeviceStateMachine = <
             target: "Connecting",
           },
           [ConnectNewDeviceStateMachineEventTypes.UserTapsConnectionIgnore]: {
-            target: "Discovering",
+            target: "Discovering.ListingDevices",
           },
           [ConnectNewDeviceStateMachineEventTypes.UserClosesConnectionError]: {
-            target: "Discovering",
+            target: "Discovering.ListingDevices",
           },
         },
       },

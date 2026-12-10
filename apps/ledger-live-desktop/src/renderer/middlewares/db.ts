@@ -23,6 +23,13 @@ import {
   trustchainStoreSelector,
 } from "@ledgerhq/ledger-key-ring-protocol/store";
 import {
+  importAgentIntentIdentity,
+  isAgentIntentIdentityAction,
+  selectPersistedAgentIntentIdentity,
+  writeStoredAgentIntentIdentity,
+} from "@domain/entity-agent-intent-identity";
+import { agentIntentIdentityStorage } from "~/renderer/agentIntentIdentityStorage";
+import {
   cryptoAssetsApi,
   extractPersistedCALFromState,
   persistedCALContentEqual,
@@ -114,6 +121,17 @@ const DBMiddleware: Middleware<object, State> = store => next => action => {
     const state = store.getState();
     if (!state.application.isLocked) {
       setKey("app", "trustchain", trustchainStoreSelector(state));
+    }
+    return res;
+  }
+
+  if (isAgentIntentIdentityAction(action)) {
+    const res = next(action);
+    if (!importAgentIntentIdentity.match(action)) {
+      void writeStoredAgentIntentIdentity(
+        agentIntentIdentityStorage,
+        selectPersistedAgentIntentIdentity(store.getState()),
+      );
     }
     return res;
   }

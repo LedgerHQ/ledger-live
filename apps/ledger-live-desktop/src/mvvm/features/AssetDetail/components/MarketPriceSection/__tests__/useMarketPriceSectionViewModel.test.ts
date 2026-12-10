@@ -1,3 +1,4 @@
+import { settingsLanguageInitialState } from "@features/platform-settings-language";
 import React from "react";
 import type { AssetMarketData } from "@ledgerhq/asset-detail";
 import { createMockMarketCurrencyData } from "@ledgerhq/live-common/market/utils/fixtures";
@@ -82,7 +83,12 @@ describe("useMarketPriceSectionViewModel", () => {
           isDistributionLoading: false,
           selectedRange: "all",
         }),
-      { initialState: { settings: { counterValue: "USD", locale: "en-US" } } },
+      {
+        initialState: {
+          settings: { counterValue: "USD" },
+          settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
+        },
+      },
     );
 
     expect(result.current.percentageText).toBe("+300.00%");
@@ -100,7 +106,8 @@ describe("useMarketPriceSectionViewModel", () => {
         }),
       {
         initialState: {
-          settings: { counterValue: "USD", locale: "en-US" },
+          settings: { counterValue: "USD" },
+          settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
           settingsSecurity: { hideBalance: true },
         },
       },
@@ -135,7 +142,12 @@ describe("useMarketPriceSectionViewModel", () => {
           isDistributionLoading: false,
           selectedRange: "1d",
         }),
-      { initialState: { settings: { counterValue: "USD", locale: "en-US" } } },
+      {
+        initialState: {
+          settings: { counterValue: "USD" },
+          settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
+        },
+      },
     );
 
     expect(result.current.percentageText).toBe("-5.41%");
@@ -158,7 +170,12 @@ describe("useMarketPriceSectionViewModel", () => {
           isDistributionLoading: false,
           selectedRange: "1d",
         }),
-      { initialState: { settings: { counterValue: "USD", locale: "en-US" } } },
+      {
+        initialState: {
+          settings: { counterValue: "USD" },
+          settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
+        },
+      },
     );
 
     expect(result.current.percentageText).toBe("+2.00%");
@@ -173,7 +190,12 @@ describe("useMarketPriceSectionViewModel", () => {
           isDistributionLoading: false,
           selectedRange: "1d",
         }),
-      { initialState: { settings: { counterValue: "USD", locale: "en-US" } } },
+      {
+        initialState: {
+          settings: { counterValue: "USD" },
+          settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
+        },
+      },
     );
 
     expect(mockedUseAssetDetailChartSeries).toHaveBeenCalledWith(
@@ -190,7 +212,12 @@ describe("useMarketPriceSectionViewModel", () => {
           isDistributionLoading: false,
           selectedRange: "1d",
         }),
-      { initialState: { settings: { counterValue: "USD", locale: "en-US" } } },
+      {
+        initialState: {
+          settings: { counterValue: "USD" },
+          settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
+        },
+      },
     );
 
     expect(result.current.isScrubbing).toBe(false);
@@ -208,7 +235,10 @@ describe("useMarketPriceSectionViewModel", () => {
           selectedRange: "1y",
         }),
       {
-        initialState: { settings: { counterValue: "USD", locale: "en-US" } },
+        initialState: {
+          settings: { counterValue: "USD" },
+          settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
+        },
         wrapper: makeScrubWrapper({
           price: 250,
           timestamp: Date.UTC(2024, 0, 2),
@@ -233,7 +263,10 @@ describe("useMarketPriceSectionViewModel", () => {
           selectedRange: "1w",
         }),
       {
-        initialState: { settings: { counterValue: "USD", locale: "en-US" } },
+        initialState: {
+          settings: { counterValue: "USD" },
+          settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
+        },
         wrapper: makeScrubWrapper({
           price: 250,
           timestamp: Date.UTC(2024, 0, 2, 13, 45),
@@ -257,7 +290,10 @@ describe("useMarketPriceSectionViewModel", () => {
           selectedRange: "6m",
         }),
       {
-        initialState: { settings: { counterValue: "USD", locale: "en-US" } },
+        initialState: {
+          settings: { counterValue: "USD" },
+          settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
+        },
         wrapper: makeScrubWrapper({
           price: 250,
           timestamp: Date.UTC(2024, 0, 2, 13, 45),
@@ -281,7 +317,10 @@ describe("useMarketPriceSectionViewModel", () => {
           selectedRange: "1d",
         }),
       {
-        initialState: { settings: { counterValue: "USD", locale: "en-US" } },
+        initialState: {
+          settings: { counterValue: "USD" },
+          settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
+        },
         wrapper: makeScrubWrapper({
           price: 250,
           timestamp: Date.UTC(2024, 0, 2, 13, 45),
@@ -305,7 +344,10 @@ describe("useMarketPriceSectionViewModel", () => {
           selectedRange: "1y",
         }),
       {
-        initialState: { settings: { counterValue: "USD", locale: "en-US" } },
+        initialState: {
+          settings: { counterValue: "USD" },
+          settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
+        },
         wrapper: makeScrubWrapper({
           price: 250,
           timestamp: Date.UTC(2024, 0, 2, 13, 45),
@@ -329,7 +371,10 @@ describe("useMarketPriceSectionViewModel", () => {
           selectedRange: "1d",
         }),
       {
-        initialState: { settings: { counterValue: "USD", locale: "en-US" } },
+        initialState: {
+          settings: { counterValue: "USD" },
+          settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
+        },
         wrapper: makeScrubWrapper({
           price: 0,
           timestamp: Date.UTC(2024, 0, 2),
@@ -355,7 +400,12 @@ describe("useMarketPriceSectionViewModel", () => {
           isDistributionLoading: false,
           selectedRange: "1d",
         }),
-      { initialState: { settings: { counterValue: "USD", locale: "en-US" } } },
+      {
+        initialState: {
+          settings: { counterValue: "USD" },
+          settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
+        },
+      },
     );
 
     expect(result.current.hasPriceData).toBe(false);
@@ -374,7 +424,10 @@ describe("useMarketPriceSectionViewModel", () => {
           selectedRange: "1d",
         }),
       {
-        initialState: { settings: { counterValue: "USD", locale: "en-US" } },
+        initialState: {
+          settings: { counterValue: "USD" },
+          settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
+        },
         wrapper: makeScrubWrapper({
           price: 120,
           timestamp: Date.UTC(2024, 5, 1),

@@ -2,9 +2,11 @@ import semver from "semver";
 import type { WalletHandlers } from "@ledgerhq/wallet-api-server";
 import type { AppResult } from "../../hw/actions/app";
 import { isAppVersionInRange } from "../helpers";
+import { promisifyUiHandler } from "./promisifyUiHandler";
 import type { HandlerDeps } from "./types";
 
 type DeviceRequestParams = Parameters<WalletHandlers["device.select"]>[0];
+type DeviceSessionHandlerDeps = Pick<HandlerDeps, "device" | "tracking" | "manifest">;
 
 function getDeviceMismatchError(
   modelId: NonNullable<AppResult["device"]>["modelId"],
@@ -24,116 +26,83 @@ function getDeviceMismatchError(
   return undefined;
 }
 
+function toValidatedDeviceId(
+  { device: deviceParam, appAndVersion }: AppResult,
+  range: Pick<DeviceRequestParams, "appVersionRange" | "devices">,
+): string {
+  if (!deviceParam) {
+    throw new Error("No device");
+  }
+  const mismatch = getDeviceMismatchError(deviceParam.modelId, appAndVersion, range);
+  if (mismatch) {
+    throw mismatch;
+  }
+  return deviceParam.deviceId;
+}
+
 export function createDeviceTransportHandler(
-  getDeps: () => HandlerDeps,
+  getDeps: () => Pick<HandlerDeps, "uiDeviceTransport" | "device" | "tracking" | "manifest">,
 ): WalletHandlers["device.transport"] {
-  return ({ appName, appVersionRange, devices }) =>
-    new Promise((resolve, reject) => {
-      const { uiDeviceTransport, device, tracking, manifest } = getDeps();
-      if (!uiDeviceTransport) {
-        reject(new Error("device.transport UI handler not configured"));
-        return;
-      }
+  return async ({ appName, appVersionRange, devices }) => {
+    const { uiDeviceTransport, device, tracking, manifest } = getDeps();
+    if (!uiDeviceTransport) {
+      throw new Error("device.transport UI handler not configured");
+    }
+    if (device.ref.current) {
+      throw new Error("Device already opened");
+    }
+    if (appVersionRange && !semver.validRange(appVersionRange)) {
+      throw new Error("Invalid appVersionRange");
+    }
 
-      if (device.ref.current) {
-        return reject(new Error("Device already opened"));
-      }
-      if (appVersionRange && !semver.validRange(appVersionRange)) {
-        return reject(new Error("Invalid appVersionRange"));
-      }
+    tracking.deviceTransportRequested(manifest);
 
-      tracking.deviceTransportRequested(manifest);
-
-      let done = false;
-      return uiDeviceTransport({
-        appName,
-        onSuccess: ({ device: deviceParam, appAndVersion }) => {
-          if (done) return;
-          done = true;
-
-          if (!deviceParam) {
-            tracking.deviceTransportFail(manifest);
-            reject(new Error("No device"));
-            return;
-          }
-          const mismatch = getDeviceMismatchError(deviceParam.modelId, appAndVersion, {
-            appVersionRange,
-            devices,
-          });
-          if (mismatch) {
-            tracking.deviceTransportFail(manifest);
-            reject(mismatch);
-            return;
-          }
-          tracking.deviceTransportSuccess(manifest);
-          device.subscribe(deviceParam.deviceId);
-          resolve("1");
-        },
-        onCancel: () => {
-          if (done) return;
-          done = true;
-          tracking.deviceTransportFail(manifest);
-          reject(new Error("User cancelled"));
-        },
-      });
+    let openedTransport = false;
+    return promisifyUiHandler<AppResult, string>({
+      invokeUi: ({ onSuccess, onCancel }) => uiDeviceTransport({ appName, onSuccess, onCancel }),
+      mapResult: result => {
+        device.subscribe(toValidatedDeviceId(result, { appVersionRange, devices }));
+        openedTransport = true;
+        return "1";
+      },
+      onSuccess: () => tracking.deviceTransportSuccess(manifest),
+      onFail: () => {
+        if (openedTransport) device.close();
+        tracking.deviceTransportFail(manifest);
+      },
     });
+  };
 }
 
 export function createDeviceSelectHandler(
-  getDeps: () => HandlerDeps,
+  getDeps: () => Pick<HandlerDeps, "uiDeviceSelect" | "device" | "tracking" | "manifest">,
 ): WalletHandlers["device.select"] {
-  return ({ appName, appVersionRange, devices }) =>
-    new Promise((resolve, reject) => {
-      const { uiDeviceSelect, device, tracking, manifest } = getDeps();
-      if (!uiDeviceSelect) {
-        reject(new Error("device.select UI handler not configured"));
-        return;
-      }
+  return async ({ appName, appVersionRange, devices }) => {
+    const { uiDeviceSelect, device, tracking, manifest } = getDeps();
+    if (!uiDeviceSelect) {
+      throw new Error("device.select UI handler not configured");
+    }
+    if (device.ref.current) {
+      throw new Error("Device already opened");
+    }
+    if (appVersionRange && !semver.validRange(appVersionRange)) {
+      throw new Error("Invalid appVersionRange");
+    }
 
-      if (device.ref.current) {
-        return reject(new Error("Device already opened"));
-      }
-      if (appVersionRange && !semver.validRange(appVersionRange)) {
-        return reject(new Error("Invalid appVersionRange"));
-      }
+    tracking.deviceSelectRequested(manifest);
 
-      tracking.deviceSelectRequested(manifest);
-
-      let done = false;
-      return uiDeviceSelect({
-        appName,
-        onSuccess: ({ device: deviceParam, appAndVersion }) => {
-          if (done) return;
-          done = true;
-
-          if (!deviceParam) {
-            tracking.deviceSelectFail(manifest);
-            reject(new Error("No device"));
-            return;
-          }
-          const mismatch = getDeviceMismatchError(deviceParam.modelId, appAndVersion, {
-            appVersionRange,
-            devices,
-          });
-          if (mismatch) {
-            tracking.deviceSelectFail(manifest);
-            reject(mismatch);
-            return;
-          }
-          tracking.deviceSelectSuccess(manifest);
-          resolve(deviceParam.deviceId);
-        },
-        onCancel: () => {
-          if (done) return;
-          done = true;
-          tracking.deviceSelectFail(manifest);
-          reject(new Error("User cancelled"));
-        },
-      });
+    return promisifyUiHandler<AppResult, string>({
+      invokeUi: ({ onSuccess, onCancel }) => uiDeviceSelect({ appName, onSuccess, onCancel }),
+      mapResult: result => toValidatedDeviceId(result, { appVersionRange, devices }),
+      onSuccess: () => tracking.deviceSelectSuccess(manifest),
+      onFail: () => tracking.deviceSelectFail(manifest),
     });
+  };
 }
 
-export function createDeviceOpenHandler(getDeps: () => HandlerDeps): WalletHandlers["device.open"] {
+export function createDeviceOpenHandler(
+  getDeps: () => DeviceSessionHandlerDeps,
+): WalletHandlers["device.open"] {
   return params => {
     const { device, tracking, manifest } = getDeps();
 
@@ -149,23 +118,30 @@ export function createDeviceOpenHandler(getDeps: () => HandlerDeps): WalletHandl
 }
 
 export function createDeviceExchangeHandler(
-  getDeps: () => HandlerDeps,
+  getDeps: () => DeviceSessionHandlerDeps,
 ): WalletHandlers["device.exchange"] {
-  return params => {
+  return async params => {
     const { device, tracking, manifest } = getDeps();
 
     if (!device.ref.current) {
-      return Promise.reject(new Error("No device opened"));
+      throw new Error("No device opened");
     }
 
     tracking.deviceExchangeRequested(manifest);
 
-    return device.exchange(params);
+    try {
+      const data = await device.exchange(params);
+      tracking.deviceExchangeSuccess(manifest);
+      return data;
+    } catch (error) {
+      tracking.deviceExchangeFail(manifest);
+      throw error;
+    }
   };
 }
 
 export function createDeviceCloseHandler(
-  getDeps: () => HandlerDeps,
+  getDeps: () => DeviceSessionHandlerDeps,
 ): WalletHandlers["device.close"] {
   return ({ transportId }) => {
     const { device, tracking, manifest } = getDeps();

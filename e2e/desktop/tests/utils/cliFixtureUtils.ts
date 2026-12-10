@@ -67,12 +67,17 @@ export const emptyAccountOnEachApp = (
   { scope: "test" },
 ];
 
+type RunCliCommandsOnLaunchedAppsOptions = {
+  commands: CliCommandOnApp[];
+  testTitle: string;
+  userdataDestinationPath?: string;
+};
+
 /** Each app's Speculos is released once its commands ran: the test gets no device from here. */
 export async function runCliCommandsOnLaunchedApps(
-  commands: CliCommandOnApp[],
-  testTitle: string,
-  userdataDestinationPath?: string,
+  options: RunCliCommandsOnLaunchedAppsOptions,
 ): Promise<void> {
+  const { commands, testTitle, userdataDestinationPath } = options;
   const commandsByApp = new Map<string, { app: AppInfos; cmds: CliCommand[] }>();
   for (const { app, cmd } of commands) {
     const grouped = commandsByApp.get(app.name);
@@ -88,7 +93,7 @@ export async function runCliCommandsOnLaunchedApps(
       await executeCliCommands(cmds, userdataDestinationPath);
       return;
     }
-    const device = await launchSpeculos(app.name, testTitle);
+    const device = await launchSpeculos({ appName: app.name, testTitle });
     try {
       await executeCliCommands(cmds, userdataDestinationPath);
     } finally {

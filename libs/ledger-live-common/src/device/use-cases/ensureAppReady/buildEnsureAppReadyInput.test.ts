@@ -96,6 +96,18 @@ describe("ensureAppReady buildEnsureAppReadyInput", () => {
     });
   });
 
+  it("passes the flow's own app version floor through, and omits it when the flow has none", async () => {
+    expect(
+      await buildEnsureAppReadyInput({
+        appRequest: { appName: "Ledger Sync" },
+        minVersion: "1.3.0",
+      }),
+    ).toMatchObject({ appName: "Ledger Sync", minVersion: "1.3.0" });
+    expect(
+      await buildEnsureAppReadyInput({ appRequest: { appName: "Ledger Sync" } }),
+    ).not.toHaveProperty("minVersion");
+  });
+
   it("uses an explicit currency name override over request fallbacks", async () => {
     const tokenCurrency = createFixtureTokenAccount("11").token;
 
@@ -149,6 +161,27 @@ describe("ensureAppReady buildEnsureAppReadyInput", () => {
     expect(currencyInput.deprecation).toEqual({
       flow: FlowName.addAccount,
       currencyName: "Ethereum",
+    });
+  });
+
+  it("threads allowNonOnboardedDevice and requireSecureConnection through from appRequest", async () => {
+    expect(
+      await buildEnsureAppReadyInput({
+        appRequest: {
+          appName: "BOLOS",
+          allowNonOnboardedDevice: true,
+          requireSecureConnection: true,
+        },
+      }),
+    ).toEqual({
+      appName: "BOLOS",
+      dependencies: [],
+      requireLatestFirmware: false,
+      allowNonOnboardedDevice: true,
+      requireSecureConnection: true,
+      requiresDerivation: undefined,
+      expectedAccount: undefined,
+      deprecation: undefined,
     });
   });
 });

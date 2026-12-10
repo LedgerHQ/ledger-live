@@ -23,6 +23,7 @@ const MACHINE_INPUT_KEYS = [
 export function useDeviceOnboardingQaToolViewModel<TDevice extends OnboardingDevice>({
   port,
   renderFunnel,
+  onOpenPreview,
   onBack,
   testID,
 }: DeviceOnboardingQaToolProps<TDevice>): DeviceOnboardingQaToolViewProps {
@@ -141,6 +142,7 @@ export function useDeviceOnboardingQaToolViewModel<TDevice extends OnboardingDev
     },
     funnel,
     renderFunnel,
+    ...(onOpenPreview ? { preview: { label: labels.preview, onOpen: onOpenPreview } } : {}),
     onStart,
     testID,
   };

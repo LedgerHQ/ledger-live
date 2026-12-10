@@ -6,6 +6,7 @@ import type { ToolTab } from "../../utils/toolTabs";
 
 type ToolFiltersProps = Readonly<{
   tabs: readonly ToolTab[];
+  toolCount: number;
   selectedTab: ToolTab | null;
   onSelectTab: (tab: ToolTab) => void;
   layout: ToolLayout;
@@ -17,6 +18,7 @@ type ToolFiltersProps = Readonly<{
 
 export function ToolFilters({
   tabs,
+  toolCount,
   selectedTab,
   onSelectTab,
   layout,
@@ -32,7 +34,7 @@ export function ToolFilters({
           <SearchInput
             value={query}
             onChange={event => onQueryChange(event.target.value)}
-            placeholder="Search tools"
+            placeholder={`Search ${toolCount} tools`}
             data-testid="devtools-search"
           />
         </div>

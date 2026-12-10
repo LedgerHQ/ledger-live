@@ -20,6 +20,14 @@ import SectionDeveloper from "~/renderer/screens/settings/sections/Developer";
 import { within } from "@testing-library/react";
 import { fireEvent, render, screen, withFlagOverrides } from "tests/testSetup";
 
+jest.mock("LLD/features/DynamicContent/components/BrazeProvider", () => ({
+  useBraze: () => ({
+    lastFetchedCards: null,
+    eligibilityEvaluations: [],
+    eligibilityContext: { hasFunds: false, isOnboarded: true, hasStax: false },
+    injectDebugContentCard: () => {},
+  }),
+}));
 jest.mock("@shared/clipboard", () => ({ copyToClipboard: jest.fn() }));
 
 const mockSetProvider = jest.fn();
@@ -282,12 +290,12 @@ describe("Debug hub with newSettings on", () => {
     ].forEach(title => expect(screen.getByText(title)).toBeVisible());
   });
 
-  it("opens the Braze tools modal from Braze content cards and stays on the section", async () => {
-    const { user, store } = renderDebug({ route: "/settings/debug/featuresAndFlows" });
+  it("opens the Braze tools dialog from Braze content cards and stays on the section", async () => {
+    const { user } = renderDebug({ route: "/settings/debug/featuresAndFlows" });
 
     await user.click(screen.getByTestId("settings-debug-entry-contentCards"));
 
-    expect(store.getState().modals.MODAL_BRAZE_TOOLS?.isOpened).toBe(true);
+    expect(await screen.findByTestId("braze-tools-dialog")).toBeVisible();
     expect(screen.getByTestId("current-path")).toHaveTextContent(
       "/settings/debug/featuresAndFlows",
     );

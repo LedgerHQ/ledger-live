@@ -1,5 +1,33 @@
 # @ledgerhq/coin-concordium
 
+## 3.0.0
+
+### Major Changes
+
+- [#25634](https://github.com/LedgerHQ/ledger-live/pull/25634) [`5fb18d3`](https://github.com/LedgerHQ/ledger-live/commit/5fb18d3a3a86f56a7d6bab244c54334476c6782c) Thanks [@lysyi3m](https://github.com/lysyi3m)! - Read every Concordium tuning value and the WalletConnect project id from the coin config, and inject the config and the logger through the context
+
+  **Breaking change**: the logic and network functions take a `ConcordiumContext` as their first argument instead of a resolved `ConcordiumCoinConfig`, and log through `context.logger`; `withConfig(context, config)` pins a context to one config. The tuning fields of `ConcordiumConfig` are required and their values live in `concordiumDefaults`; the `DEFAULT_*` constants are removed, and an invalid or missing value throws `ConcordiumInvalidConfigError`. `ConcordiumBridgeConfig.walletConnect` gains `projectId`, replacing the removed `WALLETCONNECT_PROJECT_ID` env. A consumer that builds its own config, such as the coin-service, spreads `concordiumDefaults`.
+
+### Patch Changes
+
+- Updated dependencies [[`f1b932e`](https://github.com/LedgerHQ/ledger-live/commit/f1b932e384ba25b89d38cffd0ce892f471cd9598), [`c7e2a80`](https://github.com/LedgerHQ/ledger-live/commit/c7e2a802baa52ec9c1690feb93e5509cb558d5bd), [`5582f6c`](https://github.com/LedgerHQ/ledger-live/commit/5582f6c15e08b77b539eef0ac6ed065fadfa5f9c), [`1a83531`](https://github.com/LedgerHQ/ledger-live/commit/1a835316792bd5b68bed6fddd4ac2f933ff56bdb), [`472ef37`](https://github.com/LedgerHQ/ledger-live/commit/472ef3774e950329b7c7b240ccb5406af5add0a9), [`1455846`](https://github.com/LedgerHQ/ledger-live/commit/1455846d5ab1c28e8d6c03cc2ee22717c25e957f), [`ce46fe6`](https://github.com/LedgerHQ/ledger-live/commit/ce46fe6a6e9bd34cc3a0640963c25cd2cd2dfc93), [`688af58`](https://github.com/LedgerHQ/ledger-live/commit/688af589ee2bbef39b3e5bb1181480d2ceccbf48)]:
+  - @ledgerhq/ledger-wallet-framework@4.0.0
+  - @ledgerhq/types-live@7.0.0
+
+## 3.0.0-next.0
+
+### Major Changes
+
+- [#25634](https://github.com/LedgerHQ/ledger-live/pull/25634) [`5fb18d3`](https://github.com/LedgerHQ/ledger-live/commit/5fb18d3a3a86f56a7d6bab244c54334476c6782c) Thanks [@lysyi3m](https://github.com/lysyi3m)! - Read every Concordium tuning value and the WalletConnect project id from the coin config, and inject the config and the logger through the context
+
+  **Breaking change**: the logic and network functions take a `ConcordiumContext` as their first argument instead of a resolved `ConcordiumCoinConfig`, and log through `context.logger`; `withConfig(context, config)` pins a context to one config. The tuning fields of `ConcordiumConfig` are required and their values live in `concordiumDefaults`; the `DEFAULT_*` constants are removed, and an invalid or missing value throws `ConcordiumInvalidConfigError`. `ConcordiumBridgeConfig.walletConnect` gains `projectId`, replacing the removed `WALLETCONNECT_PROJECT_ID` env. A consumer that builds its own config, such as the coin-service, spreads `concordiumDefaults`.
+
+### Patch Changes
+
+- Updated dependencies [[`f1b932e`](https://github.com/LedgerHQ/ledger-live/commit/f1b932e384ba25b89d38cffd0ce892f471cd9598), [`c7e2a80`](https://github.com/LedgerHQ/ledger-live/commit/c7e2a802baa52ec9c1690feb93e5509cb558d5bd), [`5582f6c`](https://github.com/LedgerHQ/ledger-live/commit/5582f6c15e08b77b539eef0ac6ed065fadfa5f9c), [`1a83531`](https://github.com/LedgerHQ/ledger-live/commit/1a835316792bd5b68bed6fddd4ac2f933ff56bdb), [`472ef37`](https://github.com/LedgerHQ/ledger-live/commit/472ef3774e950329b7c7b240ccb5406af5add0a9), [`1455846`](https://github.com/LedgerHQ/ledger-live/commit/1455846d5ab1c28e8d6c03cc2ee22717c25e957f), [`ce46fe6`](https://github.com/LedgerHQ/ledger-live/commit/ce46fe6a6e9bd34cc3a0640963c25cd2cd2dfc93), [`688af58`](https://github.com/LedgerHQ/ledger-live/commit/688af589ee2bbef39b3e5bb1181480d2ceccbf48)]:
+  - @ledgerhq/ledger-wallet-framework@4.0.0-next.0
+  - @ledgerhq/types-live@7.0.0-next.0
+
 ## 2.0.0
 
 ### Major Changes
@@ -321,154 +349,5 @@
   - @ledgerhq/ledger-wallet-framework@3.5.0
   - @ledgerhq/types-live@6.125.0
   - @ledgerhq/live-env@4.1.0
-
-## 1.4.0-next.0
-
-### Minor Changes
-
-- [#22129](https://github.com/LedgerHQ/ledger-live/pull/22129) [`ea94dd0`](https://github.com/LedgerHQ/ledger-live/commit/ea94dd00d64bae6b7fd9c792da77ffba751a9f01) Thanks [@lysyi3m](https://github.com/lysyi3m)! - fix(concordium): drop the PLT error surface nothing can reach
-
-  `mapPltRejectReason` turned a chain reject reason into a typed `Error` and had no
-  caller. It could not gain one: an `Error` is what the pre-send checks return and
-  what the signer throws, and neither ever sees a reject reason. A reject reason
-  exists only on the wallet-proxy history response, and history renders an
-  `Operation`, which carries `failed: true` and no cause. Surfacing the cause means
-  a code in `Operation.extra` and a renderer for it, not this function.
-
-  Removed with it: `ConcordiumNonExistentTokenId` and `ConcordiumPltTransferRejected`,
-  whose only producer it was, and `ConcordiumAccountNotAllowed` and
-  `ConcordiumAccountDenied`, which never had one — `getAccountListStatus` folds both
-  list verdicts into one, so reporting the cause means widening the stored
-  `transferStatus` first.
-
-  A test in each app now pins that every PLT error a producer can raise has copy of
-  its own, so the next one added without it fails rather than reaching a user as a
-  class name.
-
-- [#22087](https://github.com/LedgerHQ/ledger-live/pull/22087) [`736a0d5`](https://github.com/LedgerHQ/ledger-live/commit/736a0d5ba692e2342df4fc503056524359d35d65) Thanks [@lysyi3m](https://github.com/lysyi3m)! - Carry a PLT memo as CBOR, the way a CCD memo already is
-
-  A PLT memo went on chain as raw UTF-8 while a CCD memo went as a CBOR text
-  string. The chain types them identically — a CBOR value in `Memo` under one
-  256-byte cap — and only the envelope differs, so the codec is now shared.
-
-  `encodePltMemo` emits `tag 24(byte string(CBOR text string))`; tag 24 declares
-  the content to be CBOR, which the previous untagged bytes denied. Both paths
-  bound the memo with `MAX_MEMO_LENGTH` (254), leaving room for the CBOR header;
-  `PLT_MAX_MEMO_SIZE` is gone. The device app's PLT screen does not decode the
-  content yet, so the wallet side lands first and the two ship together.
-
-  `decodeMemoFromCbor` now requires the value to fill the buffer and reads
-  integers as well as text strings. Without the first, `616263` decoded to `"b"`.
-
-  PLT reads try CBOR and fall back to printable text, since the node strips the
-  tag and the proxy reports bare bytes either way — so earlier memos still
-  display. Integers are excluded there: `"0"` through `"7"` are `0x30`-`0x37`,
-  CBOR major type 1, so a single-digit reference would read as `-17` through
-  `-24`. The reverse holds for the rarer case, a negative integer reading as its
-  printable head byte. Nothing separates the two, and text is what senders write.
-
-- [#22139](https://github.com/LedgerHQ/ledger-live/pull/22139) [`7848066`](https://github.com/LedgerHQ/ledger-live/commit/7848066f6ba1b803b5a8d3df02ce6d35e46b370e) Thanks [@lysyi3m](https://github.com/lysyi3m)! - feat(concordium): show why the chain rejected a PLT transfer
-
-  A rejected PLT transfer read as a failed row with no explanation. Operation
-  details now name the cause, on desktop and mobile.
-
-- [#22147](https://github.com/LedgerHQ/ledger-live/pull/22147) [`1648042`](https://github.com/LedgerHQ/ledger-live/commit/164804200fcd3486d9f364a31b065cb7f7d2a170) Thanks [@lysyi3m](https://github.com/lysyi3m)! - fix(concordium): say which list refused a PLT sender
-
-  A blocked sender was told to contact the issuer for access, which is wrong for a
-  deny list. The send flow now reports the two causes separately.
-
-  Removes the unused `PltListStatus` type.
-
-- [#22186](https://github.com/LedgerHQ/ledger-live/pull/22186) [`eb2a2a5`](https://github.com/LedgerHQ/ledger-live/commit/eb2a2a598787555cc05ed7ae105dd1648fbe43f5) Thanks [@lysyi3m](https://github.com/lysyi3m)! - feat(concordium): surface PLT pause and sender restrictions
-
-- [#22343](https://github.com/LedgerHQ/ledger-live/pull/22343) [`387619d`](https://github.com/LedgerHQ/ledger-live/commit/387619d7be17b3d7cd86031430769c6bb6638a68) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Drop the `documentation` doc-gen CLI: remove the `doc` script and `documentation` devDependency, and the related `micromark` patch in `.pnpmfile.cjs`
-
-### Patch Changes
-
-- Updated dependencies [[`736a0d5`](https://github.com/LedgerHQ/ledger-live/commit/736a0d5ba692e2342df4fc503056524359d35d65), [`387619d`](https://github.com/LedgerHQ/ledger-live/commit/387619d7be17b3d7cd86031430769c6bb6638a68), [`a62ad28`](https://github.com/LedgerHQ/ledger-live/commit/a62ad28e4900a887567fb61fb8f197af4fa5a23b), [`5d2f40f`](https://github.com/LedgerHQ/ledger-live/commit/5d2f40f470f859960e43a2a08755a962796f6beb), [`d59d123`](https://github.com/LedgerHQ/ledger-live/commit/d59d123a2ba037b44507b1f5424e31f05309ec26), [`40251b4`](https://github.com/LedgerHQ/ledger-live/commit/40251b41a62b2381c5c79410073a5f0b3c1fe629), [`e2134f5`](https://github.com/LedgerHQ/ledger-live/commit/e2134f5cffe4669ff5896e2b52904fe22218461b)]:
-  - @ledgerhq/concordium-core@0.8.0-next.0
-  - @ledgerhq/ledger-wallet-framework@3.5.0-next.0
-  - @ledgerhq/types-live@6.125.0-next.0
-  - @ledgerhq/live-env@4.1.0-next.0
-
-## 1.3.0
-
-### Minor Changes
-
-- [#21630](https://github.com/LedgerHQ/ledger-live/pull/21630) [`738c0d8`](https://github.com/LedgerHQ/ledger-live/commit/738c0d8a1357e96713bfc0d7a40ca403b5290c35) Thanks [@amaslakov](https://github.com/amaslakov)! - Report PLT transfers in the history of the token sub-account they moved
-
-  `tokenUpdate` transactions were parsed away, so a PLT transfer showed nowhere.
-  They now become operations on the token sub-account, valued in the token rather
-  than in the CCD a native transfer folds its fee into. The fee stays on the
-  parent account as a separate operation, typed from whether the account actually
-  paid one, so that an outgoing transfer is charged for it exactly once and an
-  incoming one is charged nothing. A `tokenUpdate` that is not a transfer, such as
-  a mint or a pause, still records the CCD it cost the account that paid. The
-  `api/` surface describes these operations as the token they moved instead of as
-  the native asset. Accounts now carry a `syncHash` covering the CAL and the token
-  flag, so enabling tokens re-reads the history rather than leaving earlier
-  transfers behind the sync watermark.
-
-  Reading that history now follows the proxy's cursor to the end instead of
-  stopping at the first page, so an account with more transactions than one page
-  holds no longer loses the rest of them, and a failed page reports the failure
-  rather than passing for the end of the history. Pages are read at the size the
-  proxy actually allows, and rewards are excluded from the request, having only
-  ever been fetched and discarded. The account keeps what a re-read returns rather
-  than merging it over what was already stored, which is what lets a correction
-  reach an operation recorded by an earlier version.
-
-  A rejected transfer is recorded rather than dropped. The proxy reports one
-  without any of its transfer fields, so it used to parse to nothing and the CCD
-  it cost the sender went unaccounted for; it now appears as a failed operation
-  worth its fee, matching what a rejected token transfer already did. Neither
-  reports an empty address as a counterparty any more.
-
-- [#21720](https://github.com/LedgerHQ/ledger-live/pull/21720) [`05cb97c`](https://github.com/LedgerHQ/ledger-live/commit/05cb97c6986755d87d4c0b3df3d8b4daf9ba77df) Thanks [@lysyi3m](https://github.com/lysyi3m)! - Craft and sign PLT transfers
-
-  `craftPltTransaction` builds a `TokenUpdate` payload from the CAL-resolved token id, the
-  CAL unit magnitude as the amount's exponent, and the energy persisted at estimation time,
-  and `signOperation` routes a transaction carrying a token sub-account to it. The signer
-  interface widens to `AnyTransaction`; its body already serialized both kinds. A PLT send
-  now reports the CCD fee on the parent account and the token amount on the sub-account,
-  matching the pair sync builds once the transfer is indexed. `updateTransaction` drops the
-  persisted energy alongside the fee, so a re-selected token cannot inherit the previous
-  token's energy limit. Adds the English error strings for the two signer failures this path
-  can surface.
-
-  Signing on a device needs the PLT-capable Concordium app; until it ships, an attempt
-  surfaces as a translated "update your Concordium app" error. PLT sub-accounts remain behind
-  the `enableTokens` config switch.
-
-- [#21679](https://github.com/LedgerHQ/ledger-live/pull/21679) [`251af57`](https://github.com/LedgerHQ/ledger-live/commit/251af57e7412e493deaecddf627e3967ba044c09) Thanks [@lysyi3m](https://github.com/lysyi3m)! - Report Concordium fee errors under a key the send flow renders
-
-  `getTransactionStatus` filed fee errors under `errors.fee`, which no file in the
-  desktop `modals/Send/` tree reads, so an unpriced transfer greyed out Continue with
-  no message. They are now reported under `amount`, after the checks for the states
-  that leave a PLT fee unset, so the specific cause still wins.
-
-- [#21634](https://github.com/LedgerHQ/ledger-live/pull/21634) [`b30f903`](https://github.com/LedgerHQ/ledger-live/commit/b30f903f592c0bafba74a1784d98b9d605c18ccb) Thanks [@lysyi3m](https://github.com/lysyi3m)! - Validate PLT transfers and fix estimateMaxSpendable for tokens
-
-  `getTransactionStatus` checks a PLT amount against the token sub-account and its fee
-  against the CCD at the parent's disposal, and blocks on token state and device limits.
-  `estimateMaxSpendable` returns the full token balance instead of subtracting µCCD fees.
-  A PLT fee is priced from the buffered energy, so it covers the deposit the chain
-  requires. `concordium-core` lowers the PLT decimals ceiling to 18. Adds the English
-  error strings.
-
-- [#21869](https://github.com/LedgerHQ/ledger-live/pull/21869) [`4c314f4`](https://github.com/LedgerHQ/ledger-live/commit/4c314f4035581de1affaba8419cd062359251c2f) Thanks [@amaslakov](https://github.com/amaslakov)! - Check a PLT recipient against the token's allow and deny lists before signing
-
-  A transfer the lists refuse is rejected on chain after the user has signed and paid the
-  fee, so `getTransactionStatus` now resolves the recipient's standing and reports it under
-  the recipient field. The token's own state is read first, and a token declaring neither
-  list never looks the recipient up. An undecodable state or a failed lookup blocks as
-  unverifiable rather than passing as allowed. Adds the English error strings.
-
-### Patch Changes
-
-- Updated dependencies [[`85e01c4`](https://github.com/LedgerHQ/ledger-live/commit/85e01c449dab75d75851631a56d292f2cb0c5b36), [`b30f903`](https://github.com/LedgerHQ/ledger-live/commit/b30f903f592c0bafba74a1784d98b9d605c18ccb), [`dc204a7`](https://github.com/LedgerHQ/ledger-live/commit/dc204a7633e6f7c9acb66fbb18a6aeaa2e75c4bb), [`5ddb9ab`](https://github.com/LedgerHQ/ledger-live/commit/5ddb9ab2874a6715d706042701e8b2242b1c14b9)]:
-  - @ledgerhq/types-live@6.124.0
-  - @ledgerhq/concordium-core@0.7.0
-  - @ledgerhq/ledger-wallet-framework@3.4.0
 
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

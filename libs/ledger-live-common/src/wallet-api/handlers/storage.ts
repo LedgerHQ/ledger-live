@@ -2,7 +2,9 @@ import type { WalletHandlers } from "@ledgerhq/wallet-api-server";
 import { protectStorageLogic } from "../logic/storage";
 import type { HandlerDeps } from "./types";
 
-export function createStorageGetHandler(getDeps: () => HandlerDeps): WalletHandlers["storage.get"] {
+export function createStorageGetHandler(
+  getDeps: () => Pick<HandlerDeps, "uiStorageGet" | "manifest">,
+): WalletHandlers["storage.get"] {
   return params => {
     const { uiStorageGet, manifest } = getDeps();
     if (!uiStorageGet) {
@@ -12,7 +14,9 @@ export function createStorageGetHandler(getDeps: () => HandlerDeps): WalletHandl
   };
 }
 
-export function createStorageSetHandler(getDeps: () => HandlerDeps): WalletHandlers["storage.set"] {
+export function createStorageSetHandler(
+  getDeps: () => Pick<HandlerDeps, "uiStorageSet" | "manifest">,
+): WalletHandlers["storage.set"] {
   return params => {
     const { uiStorageSet, manifest } = getDeps();
     if (!uiStorageSet) {

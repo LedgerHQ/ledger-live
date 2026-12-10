@@ -1,0 +1,33 @@
+# @features/flow-stake-position
+
+## 0.2.0
+
+### Minor Changes
+
+- [#24999](https://github.com/LedgerHQ/ledger-live/pull/24999) [`acf3c7e`](https://github.com/LedgerHQ/ledger-live/commit/acf3c7e2e5bfa2fd9474df8a0d68a3fb2bd5f8cd) Thanks [@alexstapenka-ledger](https://github.com/alexstapenka-ledger)! - Add the stake position flow, the ptxEarnSolStaking feature flag and the useAreBottomSheetsLocked hook
+
+- [#26029](https://github.com/LedgerHQ/ledger-live/pull/26029) [`bd5af8f`](https://github.com/LedgerHQ/ledger-live/commit/bd5af8f35efeeece13fca0699ae29c7839910ae4) Thanks [@ysitbon](https://github.com/ysitbon)! - Export the public API of the stake position package straight from each entry, without the sibling `exports.ts` barrel
+
+### Patch Changes
+
+- Updated dependencies [[`25df6b6`](https://github.com/LedgerHQ/ledger-live/commit/25df6b66fd9c90f3c517f1f8189065987592aa45), [`9a56695`](https://github.com/LedgerHQ/ledger-live/commit/9a56695a39b505b710ac081dbe33b14807e33f72), [`acf3c7e`](https://github.com/LedgerHQ/ledger-live/commit/acf3c7e2e5bfa2fd9474df8a0d68a3fb2bd5f8cd), [`cf65630`](https://github.com/LedgerHQ/ledger-live/commit/cf65630b99b102028ac216cc29e49587e32bc967)]:
+  - @domain/entity-earn-position@0.2.0
+  - @domain/api-earn-positions@0.2.0
+  - @shared/ui-info-state@0.10.0
+  - @shared/ui-queued-bottom-sheet@0.9.0
+
+## 0.2.0-next.0
+
+### Minor Changes
+
+- [#24999](https://github.com/LedgerHQ/ledger-live/pull/24999) [`acf3c7e`](https://github.com/LedgerHQ/ledger-live/commit/acf3c7e2e5bfa2fd9474df8a0d68a3fb2bd5f8cd) Thanks [@alexstapenka-ledger](https://github.com/alexstapenka-ledger)! - Add the stake position flow, the ptxEarnSolStaking feature flag and the useAreBottomSheetsLocked hook
+
+- [#26029](https://github.com/LedgerHQ/ledger-live/pull/26029) [`bd5af8f`](https://github.com/LedgerHQ/ledger-live/commit/bd5af8f35efeeece13fca0699ae29c7839910ae4) Thanks [@ysitbon](https://github.com/ysitbon)! - Export the public API of the stake position package straight from each entry, without the sibling `exports.ts` barrel
+
+### Patch Changes
+
+- Updated dependencies [[`25df6b6`](https://github.com/LedgerHQ/ledger-live/commit/25df6b66fd9c90f3c517f1f8189065987592aa45), [`9a56695`](https://github.com/LedgerHQ/ledger-live/commit/9a56695a39b505b710ac081dbe33b14807e33f72), [`acf3c7e`](https://github.com/LedgerHQ/ledger-live/commit/acf3c7e2e5bfa2fd9474df8a0d68a3fb2bd5f8cd), [`cf65630`](https://github.com/LedgerHQ/ledger-live/commit/cf65630b99b102028ac216cc29e49587e32bc967)]:
+  - @domain/entity-earn-position@0.2.0-next.0
+  - @domain/api-earn-positions@0.2.0-next.0
+  - @shared/ui-info-state@0.10.0-next.0
+  - @shared/ui-queued-bottom-sheet@0.9.0-next.0

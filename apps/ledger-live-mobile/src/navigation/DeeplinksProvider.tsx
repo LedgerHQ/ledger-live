@@ -62,6 +62,7 @@ import { handleProductTourDeeplink } from "./deeplinks/handleProductTourDeeplink
 import { handleBackupHubDeeplink } from "./deeplinks/handleBackupHubDeeplink";
 import { getProxyURL, isWalletConnectUrl } from "./deeplinks/getProxyURL";
 import { handleLiveAppDeeplink } from "./deeplinks/handleLiveAppDeeplink";
+import { getBorrowDeeplinkPath } from "./deeplinks/getBorrowDeeplinkPath";
 import { parseDeeplinkPath } from "./deeplinks/parseDeeplinkPath";
 import { SplashScreenHandle } from "LLM/features/LaunchScreen/SplashScreenHandle";
 import { useDeeplinkDrawerCleanup } from "./deeplinks/useDeeplinkDrawerCleanup";
@@ -195,6 +196,7 @@ export const linkingOptions = ({
             screens: {
               [ScreenName.AgentIntent]: AGENT_INTENT_DEEP_LINK_PATH,
               [ScreenName.AgentIntentRequest]: `${AGENT_INTENT_DEEP_LINK_PATH}/intents/:intentId`,
+              [ScreenName.AgentIntentEnrollment]: `${AGENT_INTENT_DEEP_LINK_PATH}/agents/new`,
             },
           },
 
@@ -459,6 +461,7 @@ export const DeeplinksProvider = ({
                       }),
                       /**
                        * ie: "ledgerlive://borrow" will open the borrow screen
+                       * ie: "ledgerlive://borrow?intent=deposit&collateralCurrencyId=XXXX" will open the borrow deposit flow
                        */
                       [NavigatorName.Borrow]: {
                         screens: {
@@ -871,8 +874,13 @@ export const DeeplinksProvider = ({
             return handleAgentIntentDeeplink({
               isAgentIntentEnabled: agentIntentFlag?.enabled ?? false,
               pathname,
+              search: url.search,
               config,
             });
+          }
+
+          if (hostname === "borrow") {
+            return getStateFromPath(getBorrowDeeplinkPath(query), config);
           }
 
           if (hostname === "product-tour") {

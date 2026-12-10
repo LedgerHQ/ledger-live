@@ -32,6 +32,8 @@ export type AppRequestInput = {
   withInlineInstallProgress?: boolean;
   requireLatestFirmware?: boolean;
   allowPartialDependencies?: boolean;
+  allowNonOnboardedDevice?: boolean;
+  requireSecureConnection?: boolean;
 };
 
 /**
@@ -39,8 +41,12 @@ export type AppRequestInput = {
  */
 export type EnsureAppReadyInput = {
   appName: string;
+  /** A floor for `appName` in this flow only, on top of the configured one. */
+  minVersion?: string;
   dependencies: string[];
   requireLatestFirmware: boolean;
+  allowNonOnboardedDevice?: boolean;
+  requireSecureConnection?: boolean;
   requiresDerivation?: RequiresDerivation;
   expectedAccount?: ExpectedAccountIdentity;
   deprecation?: DeprecationPresentationInput;

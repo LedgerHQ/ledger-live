@@ -61,7 +61,10 @@ test.describe("Settings", () => {
       const countBeforeLock = await app.accounts.countAccounts();
       await app.mainNavigation.openSettings();
       await app.password.toggle();
-      await app.password.enablePassword("SpeculosPassword", "SpeculosPassword");
+      await app.password.enablePassword({
+        newPassword: "SpeculosPassword",
+        confirmPassword: "SpeculosPassword",
+      });
       await app.settings.goToHelpTab();
       await app.settings.clearCache();
       await app.LockscreenPage.login("bad password");
@@ -163,7 +166,10 @@ test.describe("Settings", () => {
       await app.settings.resetApp();
       await app.settingsModal.checkResetModal();
       await app.settingsModal.clickOnConfirmButton();
-      await app.settingsModal.expectIdentitiesRegenerated(userdataFile, userIdBefore);
+      await app.settingsModal.expectIdentitiesRegenerated({
+        userdataFile,
+        previousUserId: userIdBefore,
+      });
       await app.settingsModal.expectStaleBackupRemoved(staleAppJsonBackup);
     },
   );

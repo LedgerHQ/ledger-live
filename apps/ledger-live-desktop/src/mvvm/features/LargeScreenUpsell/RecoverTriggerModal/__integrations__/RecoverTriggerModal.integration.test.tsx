@@ -1,3 +1,4 @@
+import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
 import React from "react";
 import { Route, Routes } from "react-router";
 import { FEATURE_FLAGS_DEFAULTS } from "@shared/feature-flags";
@@ -64,9 +65,8 @@ function renderModal({
           },
         },
       }),
-      settings: {
-        sharePersonalizedRecommandations: isOptIn,
-      },
+      settings: {},
+      settingsPrivacy: { ...settingsPrivacyInitialState, personalizedRecommendations: isOptIn },
     },
   });
 }

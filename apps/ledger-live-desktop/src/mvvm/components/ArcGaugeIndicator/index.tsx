@@ -3,6 +3,14 @@ import React, { useId, useState, useEffect } from "react";
 
 const ANIMATION_DURATION = 1200;
 
+const CENTER = 21.5814;
+const RADIUS = 19.5814;
+const ARC_END_Y = 28.8056;
+const ARC_END_X_OFFSET = 18.20568;
+const ARC_DROP_DEG = (Math.atan2(ARC_END_Y - CENTER, ARC_END_X_OFFSET) * 180) / Math.PI;
+const ARC_START_ANGLE_DEG = 180 + ARC_DROP_DEG;
+const ARC_SWEEP_DEG = 180 + 2 * ARC_DROP_DEG;
+
 type ArcGaugeIndicatorProps = {
   value: number;
   startColor: string;
@@ -45,15 +53,12 @@ export const ArcGaugeIndicator = ({ value, startColor, endColor }: ArcGaugeIndic
     };
   }, [value]);
 
-  // Calculate angle based on value (0-100)
-  // Arc goes from 180° (left) to 0° (right)
-  const angle = 180 - (animatedValue / 100) * 180;
+  const angle = ARC_START_ANGLE_DEG - (animatedValue / 100) * ARC_SWEEP_DEG;
   const angleRad = (angle * Math.PI) / 180;
 
-  // Center point and radius of the arc
-  const centerX = 21.5814;
-  const centerY = 21.5814;
-  const radius = 19.5814; // Distance from center to the arc
+  const centerX = CENTER;
+  const centerY = CENTER;
+  const radius = RADIUS;
 
   // Calculate circle position
   const circleX = centerX + radius * Math.cos(angleRad);
@@ -64,7 +69,7 @@ export const ArcGaugeIndicator = ({ value, startColor, endColor }: ArcGaugeIndic
       xmlns="http://www.w3.org/2000/svg"
       width="48"
       height="48"
-      viewBox="-2 -2 47 35"
+      viewBox="-3 -3 49 40"
       fill="none"
     >
       <path

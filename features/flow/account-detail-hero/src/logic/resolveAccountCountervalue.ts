@@ -17,10 +17,12 @@ export type CalculateCountervalue<TCurrency, TBalance extends Balance> = (
 export function resolveAccountCountervalue<TCurrency, TBalance extends Balance>(
   assets: readonly ValuedAsset<TCurrency, TBalance>[],
   calculateCountervalue: CalculateCountervalue<TCurrency, TBalance>,
+  isTestnet = false,
 ): number | undefined {
-  return sumAssetValues(
+  const countervalue = sumAssetValues(
     assets,
     ({ account }) => !account.balance.isZero(),
     ({ currency, account }) => calculateCountervalue(currency, account.balance)?.toNumber(),
   );
+  return isTestnet ? (countervalue ?? 0) : countervalue;
 }

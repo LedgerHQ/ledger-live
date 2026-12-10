@@ -3,7 +3,7 @@ import { useCallback, useEffect } from "react";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { StockSuggestion } from "@features/platform-aggregated-assets";
-import { ScreenName } from "~/const";
+import { NavigatorName, ScreenName } from "~/const";
 import type { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
 import type { MarketAssetDisplayData } from "LLM/components/AssetListItem";
 import { useAssetDetailNavigation } from "LLM/features/AssetDetail/hooks/useAssetDetailNavigation";
@@ -31,6 +31,7 @@ export type GlobalSearchViewModel = {
   onSeeAll: (category: GlobalSearchCategory) => void;
   onAssetPress: (asset: MarketAssetDisplayData) => void;
   onStockPress: (stock: StockSuggestion) => void;
+  onOpenPerps: () => void;
 };
 
 export function useGlobalSearchViewModel(): GlobalSearchViewModel {
@@ -111,6 +112,10 @@ export function useGlobalSearchViewModel(): GlobalSearchViewModel {
     [openFromMarket, source],
   );
 
+  const onOpenPerps = useCallback(() => {
+    navigation.navigate(NavigatorName.Perps, { screen: ScreenName.PerpsTab });
+  }, [navigation]);
+
   return {
     search,
     setSearch,
@@ -126,5 +131,6 @@ export function useGlobalSearchViewModel(): GlobalSearchViewModel {
     onSeeAll,
     onAssetPress,
     onStockPress,
+    onOpenPerps,
   };
 }

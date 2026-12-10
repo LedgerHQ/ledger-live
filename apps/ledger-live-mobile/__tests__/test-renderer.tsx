@@ -46,9 +46,14 @@ import { INITIAL_STATE as RECEIVE_OPTIONS_DRAWER_INITIAL_STATE } from "~/reducer
 import { INITIAL_STATE as REBORN_BUY_DEVICE_DRAWER_INITIAL_STATE } from "~/reducers/rebornBuyDeviceDrawer";
 import { INITIAL_STATE as TRANSFER_DRAWER_INITIAL_STATE } from "~/reducers/transferDrawer";
 import { deviceOsUpdateInitialState } from "@domain/entity-device-os-update";
-import { INITIAL_STATE as SETTINGS_INITIAL_STATE } from "~/reducers/settings";
+import {
+  INITIAL_STATE as SETTINGS_INITIAL_STATE,
+  initialSettingsLanguageState,
+} from "~/reducers/settings";
 import { settingsAssetManagementInitialState } from "@domain/entity-settings-asset-management";
 import { settingsNotificationsInitialState } from "@domain/entity-settings-notifications";
+import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
+import { settingsThemeInitialState } from "@features/platform-settings-theme";
 import { settingsSecurityInitialState } from "@domain/entity-settings-security";
 import { INITIAL_STATE as TOASTS_INITIAL_STATE } from "~/reducers/toast";
 import { State } from "~/reducers/types";
@@ -68,12 +73,14 @@ import {
   calApiExtra,
   coinMarketCapApiExtra,
   cvsApiExtra,
+  earnApiExtra,
 } from "@shared/api-services";
 import { AGENT_INTENT_MOCK_BFF_URL } from "LLM/features/AgentIntent/agentIntentBffUrl";
 import { LinkingProvider } from "@shared/linking";
 import StyleProvider from "~/StyleProvider";
 import CustomLiveAppProvider from "./CustomLiveAppProvider";
 import { llmRtkApiInitialStates, applyLlmRTKApiMiddlewares } from "~/context/rtkQueryApi";
+import { getEarnApiBaseUrl } from "~/config/earnService";
 
 const INITIAL_STATE: State = {
   accounts: ACCOUNTS_INITIAL_STATE,
@@ -112,6 +119,9 @@ const INITIAL_STATE: State = {
   receiveVerifyHint: receiveVerifyHintInitialState,
   settings: SETTINGS_INITIAL_STATE,
   settingsSecurity: settingsSecurityInitialState,
+  settingsTheme: settingsThemeInitialState,
+  settingsLanguage: initialSettingsLanguageState(),
+  settingsPrivacy: settingsPrivacyInitialState,
   settingsNotifications: settingsNotificationsInitialState,
   settingsAssetManagement: settingsAssetManagementInitialState,
   toasts: TOASTS_INITIAL_STATE,
@@ -170,7 +180,7 @@ function createStore({ overrideInitialState }: { overrideInitialState: (state: S
           immutableCheck: false,
           thunk: {
             extraArgument: {
-              ...agentIntentApiExtra({ getAgentIntentBffUrl: () => AGENT_INTENT_MOCK_BFF_URL }),
+              ...agentIntentApiExtra({ agentIntentBffUrl: AGENT_INTENT_MOCK_BFF_URL }),
               ...calApiExtra({
                 calServiceUrl: getEnv("CAL_SERVICE_URL"),
                 ledgerClientVersion: getEnv("LEDGER_CLIENT_VERSION"),
@@ -179,6 +189,7 @@ function createStore({ overrideInitialState }: { overrideInitialState: (state: S
                 getCountervaluesServiceUrl: () => getEnv("LEDGER_COUNTERVALUES_API"),
               }),
               ...coinMarketCapApiExtra({ coinMarketCapApiUrl: getEnv("CMC_API_URL") }),
+              ...earnApiExtra({ earnApiBaseUrl: getEarnApiBaseUrl() }),
             },
           },
         }),

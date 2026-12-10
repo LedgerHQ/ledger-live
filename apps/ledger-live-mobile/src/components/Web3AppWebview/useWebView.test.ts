@@ -30,8 +30,7 @@ jest.mock("@ledgerhq/live-common/wallet-api/react/useCacheBustedLiveApps", () =>
   useCacheBustedLiveApps: () => ({ edit: jest.fn(), getLatest: jest.fn() }),
 }));
 
-jest.mock("@ledgerhq/live-common/wallet-api/useDappLogic", () => ({
-  ...jest.requireActual("@ledgerhq/live-common/wallet-api/useDappLogic"),
+jest.mock("@ledgerhq/live-common/wallet-api/react/useDappLogic", () => ({
   useDappLogic: () => ({
     onDappMessage: mockOnDappMessage,
     noAccounts: false,

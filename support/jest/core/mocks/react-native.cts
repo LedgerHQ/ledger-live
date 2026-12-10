@@ -29,6 +29,9 @@ module.exports = {
     currentState: "active",
     addEventListener: jest.fn(() => ({ remove: jest.fn() })),
   },
+  BackHandler: {
+    addEventListener: jest.fn(() => ({ remove: jest.fn() })),
+  },
   Linking: {
     openURL: jest.fn(() => Promise.resolve()),
     sendIntent: jest.fn(() => Promise.resolve()),

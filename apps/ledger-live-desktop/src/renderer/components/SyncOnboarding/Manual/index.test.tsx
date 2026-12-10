@@ -182,6 +182,70 @@ describe("SyncOnboardingScreen (Manual)", () => {
     expect(lastRenderedDeviceProp()?.deviceId).toBe("device-b");
   });
 
+  describe("when the OS update flow leaves", () => {
+    function startOsUpdateOnVerifiedDevice() {
+      const rendered = renderScreen(deviceA, OnboardingStep.SetupChoice);
+      act(() => {
+        lastEarlySecurityChecksProps().onGenuineCheckPassed("device-a");
+      });
+      act(() => {
+        lastEarlySecurityChecksProps().onOsUpdateRunningChange(true);
+      });
+      act(() => {
+        rendered.store.dispatch(addDevice(deviceB));
+      });
+      return rendered;
+    }
+
+    it("verifies the reconnected device again after a completed update, without a reset", () => {
+      const { resetStates } = startOsUpdateOnVerifiedDevice();
+
+      act(() => {
+        lastEarlySecurityChecksProps().onOsUpdateRunningChange(false, true);
+      });
+      act(() => {
+        lastEarlySecurityChecksProps().onComplete();
+      });
+      expect(resetStates).not.toHaveBeenCalled();
+      expect(companionDeviceIds()).not.toContain("device-b");
+
+      act(() => {
+        lastEarlySecurityChecksProps().onGenuineCheckPassed("device-b");
+      });
+      act(() => {
+        lastEarlySecurityChecksProps().onComplete();
+      });
+      expect(companionDeviceIds()).toContain("device-b");
+    });
+
+    it("does not let a device swapped in on the success screen skip the genuine check", () => {
+      const { store } = startOsUpdateOnVerifiedDevice();
+      const swappedDevice: Device = { ...deviceB, deviceId: "device-swapped" };
+
+      mockOnboardingStep(OnboardingStep.Pin);
+      act(() => {
+        store.dispatch(addDevice(swappedDevice));
+      });
+      act(() => {
+        lastEarlySecurityChecksProps().onOsUpdateRunningChange(false, true);
+      });
+
+      expect(companionDeviceIds()).not.toContain("device-swapped");
+    });
+
+    it("does not verify a replacement device when leaving without completing the update", () => {
+      const { resetStates } = startOsUpdateOnVerifiedDevice();
+
+      mockOnboardingStep(OnboardingStep.Pin, resetStates);
+      act(() => {
+        lastEarlySecurityChecksProps().onOsUpdateRunningChange(false, false);
+      });
+
+      expect(resetStates).toHaveBeenCalled();
+      expect(companionDeviceIds()).not.toContain("device-b");
+    });
+  });
+
   it("only restores apps after a firmware update on a verified device", () => {
     renderScreen(deviceA);
 

@@ -45,6 +45,8 @@ export type SoldTokenLookup =
 
 export type SwapApprovalKind = "approval" | "reset";
 
+export type AllowanceResetStepState = "current" | "unconfirmed" | "done";
+
 export type SwapApprovalCall = Readonly<{ to: string; data: string }>;
 
 export type SentSwapApproval = Readonly<{
@@ -141,6 +143,16 @@ export function awaitsApprovalConfirmation(
   return (
     sent !== undefined && !sent.confirmed && now - sent.sentAt < APPROVAL_CONFIRMATION_TIMEOUT_MS
   );
+}
+
+export function allowanceResetStepState(
+  sentReset: SentSwapApproval | undefined,
+  { intentId, now, resettable }: Readonly<{ intentId: string; now: number; resettable: boolean }>,
+): AllowanceResetStepState | undefined {
+  if (awaitsApprovalConfirmation(sentReset, now)) return "unconfirmed";
+  if (resettable) return "current";
+  const isConfirmedForThisIntent = sentReset?.confirmed === true && sentReset.intentId === intentId;
+  return isConfirmedForThisIntent ? "done" : undefined;
 }
 
 export function unconfirmedApprovalHash(sent: SentSwapApproval | undefined): string | undefined {

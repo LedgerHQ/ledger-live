@@ -11,6 +11,7 @@
  * `onCancel`, some no `onError`); this keeps each call site type-safe.
  */
 import type { BridgeSession } from "../bridgeSession";
+import { toError } from "./toError";
 
 export type UiCallbacks<R> = {
   onSuccess: (value: R) => void;
@@ -33,6 +34,15 @@ export type PromisifyUiHandlerOptions<UiResult, Result> = {
   session?: BridgeSession;
 };
 
+function buildCancelError(cancelError?: () => Error): unknown {
+  if (!cancelError) return new Error("User cancelled");
+  try {
+    return cancelError();
+  } catch (error) {
+    return error;
+  }
+}
+
 export function promisifyUiHandler<UiResult, Result = UiResult>({
   invokeUi,
   onSuccess,
@@ -46,34 +56,41 @@ export function promisifyUiHandler<UiResult, Result = UiResult>({
     const settle = (action: () => void) => {
       if (done) return;
       done = true;
-      action();
+      try {
+        action();
+      } catch (error) {
+        reject(toError(error));
+      }
+    };
+    const fail = (error: unknown) => {
+      try {
+        onFail?.();
+      } finally {
+        reject(toError(error));
+      }
     };
 
     try {
       invokeUi({
         onSuccess: value =>
           settle(() => {
-            onSuccess?.();
-            resolve(mapResult ? mapResult(value) : (value as unknown as Result));
+            let result: Result;
+            try {
+              result = mapResult ? mapResult(value) : (value as unknown as Result);
+              onSuccess?.();
+            } catch (error) {
+              fail(error);
+              return;
+            }
+            resolve(result);
           }),
-        onError: error =>
-          settle(() => {
-            onFail?.();
-            reject(error);
-          }),
-        onCancel: () =>
-          settle(() => {
-            onFail?.();
-            reject(cancelError ? cancelError() : new Error("User cancelled"));
-          }),
+        onError: error => settle(() => fail(error)),
+        onCancel: () => settle(() => fail(buildCancelError(cancelError))),
       });
     } catch (error) {
       // A UI hook that throws synchronously must still go through the single-shot
       // fail path so failure tracking (onFail) runs and non-Error throws are normalized.
-      settle(() => {
-        onFail?.();
-        reject(error instanceof Error ? error : new Error(String(error)));
-      });
+      settle(() => fail(error));
     }
   });
 

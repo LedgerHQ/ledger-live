@@ -14,14 +14,15 @@ import { sanitizeError } from "@ledgerhq/live-e2e-shared/index";
 import { CLI } from "tests/utils/cliUtils";
 import { unregisterTransportModule } from "@ledgerhq/live-common/hw/index";
 
-export async function launchSpeculos(
-  appName: string,
-  testTitle?: string,
-  previousDevice?: SpeculosDevice,
-): Promise<SpeculosDevice> {
-  if (testTitle) {
-    testTitle = testTitle.replace(/ /g, "_");
-  }
+type LaunchSpeculosOptions = {
+  appName: string;
+  testTitle?: string;
+  previousDevice?: SpeculosDevice;
+};
+
+export async function launchSpeculos(options: LaunchSpeculosOptions): Promise<SpeculosDevice> {
+  const { appName, previousDevice } = options;
+  const testTitle = options.testTitle?.replaceAll(" ", "_");
 
   if (previousDevice) {
     await cleanSpeculos(previousDevice);
@@ -52,7 +53,11 @@ export async function launchSpeculos(
 
   setEnv("SPECULOS_API_PORT", device.port);
   process.env.SPECULOS_API_PORT = device.port.toString();
-  CLI.registerSpeculosTransport(device.id, device.port.toString(), getSpeculosAddress());
+  CLI.registerSpeculosTransport({
+    deviceId: device.id,
+    apiPort: device.port.toString(),
+    speculosAddress: getSpeculosAddress(),
+  });
 
   await allure.description("SPECULOS\n" + describeSpeculosApps(device));
 
@@ -69,7 +74,13 @@ export async function cleanSpeculos(speculos: SpeculosDevice): Promise<boolean> 
   return released;
 }
 
-function restoreProcessEnv(name: string, value: string | undefined) {
+type RestoreProcessEnvOptions = {
+  name: string;
+  value: string | undefined;
+};
+
+function restoreProcessEnv(options: RestoreProcessEnvOptions) {
+  const { name, value } = options;
   if (value === undefined) {
     delete process.env[name];
   } else {
@@ -90,7 +101,7 @@ export async function withTemporarySpeculos<T>(
   const previousPort = process.env.SPECULOS_API_PORT;
   const previousAddress = process.env.SPECULOS_ADDRESS;
   const previousSessionToken = process.env.SPECULOS_SESSION_TOKEN;
-  const speculos = await launchSpeculos(appName);
+  const speculos = await launchSpeculos({ appName });
   try {
     return await work();
   } finally {
@@ -98,9 +109,9 @@ export async function withTemporarySpeculos<T>(
     await cleanSpeculos(speculos).catch(error =>
       console.warn(`Could not release temporary Speculos ${speculos.id}: ${sanitizeError(error)}`),
     );
-    restoreProcessEnv("SPECULOS_ADDRESS", previousAddress);
-    restoreProcessEnv("SPECULOS_SESSION_TOKEN", previousSessionToken);
-    restoreProcessEnv("SPECULOS_API_PORT", previousPort);
+    restoreProcessEnv({ name: "SPECULOS_ADDRESS", value: previousAddress });
+    restoreProcessEnv({ name: "SPECULOS_SESSION_TOKEN", value: previousSessionToken });
+    restoreProcessEnv({ name: "SPECULOS_API_PORT", value: previousPort });
     setEnv("SPECULOS_API_PORT", Number(previousPort) || 0);
   }
 }

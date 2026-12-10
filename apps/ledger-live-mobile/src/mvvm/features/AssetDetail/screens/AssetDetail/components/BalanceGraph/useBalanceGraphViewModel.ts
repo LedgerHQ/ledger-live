@@ -42,6 +42,7 @@ import {
 import { getPriceChangeKeyForRange } from "@ledgerhq/live-common/market/utils/rangePriceChangeKey";
 import {
   BALANCE_GRAPH_RANGES,
+  RANGE_PRICE_CHANGE_KEY_EXTENSIONS,
   RANGE_TARGET_INTERVAL_MS,
   isRangeKey,
   type RangeKey,
@@ -64,8 +65,7 @@ const TRANSACTION_DOTS_MAX_OPERATIONS = 1000;
 
 const MIN_X_AXIS_TICKS = 5;
 const MIN_X_AXIS_TICKS_1D = 8;
-// Keep formatter mapping aligned with desktop. Mobile currently surfaces
-// 1d/1w/1m/1y/all, but we keep 6m in the formatter bucket for parity.
+// Keep formatter mapping aligned with desktop.
 const HOVER_RANGE_WITH_TIME_AND_DATE: ReadonlySet<string> = new Set(["1w", "1m", "6m"]);
 
 /**
@@ -246,7 +246,7 @@ export function useBalanceGraphViewModel({
     if (isChartDerivedPriceChangeRange(range)) {
       return computeChartRangeChangePercentage(prices);
     }
-    const key = getPriceChangeKeyForRange(range);
+    const key = getPriceChangeKeyForRange(range, RANGE_PRICE_CHANGE_KEY_EXTENSIONS);
     return key != null ? marketCurrency?.priceChangePercentage[key] : undefined;
   }, [range, prices, marketCurrency?.priceChangePercentage]);
 

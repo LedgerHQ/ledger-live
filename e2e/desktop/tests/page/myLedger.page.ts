@@ -7,6 +7,7 @@ import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 type CatalogFilter = "all" | "not_installed" | "supported";
 type CatalogSort = "marketcap_desc" | "name_asc" | "name_desc";
 type StorageSnapshot = { used: string; free: string };
+type AppWithDependencyOptions = { app: AppInfos; dependency: AppInfos };
 
 const FILTER_LABEL: Record<CatalogFilter, string> = {
   all: "All",
@@ -304,16 +305,18 @@ export class MyLedgerPage extends AppPage {
   }
 
   /** Installing a child app opens the shared ConfirmModal, naming the parent it pulls in. */
-  @step("Install $0 together with the app it depends on")
-  async installAppWithDependency(app: AppInfos, dependency: AppInfos) {
+  @step("Install the app together with the app it depends on")
+  async installAppWithDependency(options: AppWithDependencyOptions) {
+    const { app, dependency } = options;
     await this.installButton(app).click();
-    await this.expectDependencyInstallModal(app, dependency);
+    await this.expectDependencyInstallModal({ app, dependency });
     await this.confirmModalButton.click();
   }
 
   /** The two images are the app icons the modal links together. */
-  @step("Expect the modal to ask to install the app $0 depends on")
-  async expectDependencyInstallModal(app: AppInfos, dependency: AppInfos) {
+  @step("Expect the modal to ask to install the app it depends on")
+  async expectDependencyInstallModal(options: AppWithDependencyOptions) {
+    const { app, dependency } = options;
     await expect(this.modal).toBeVisible();
     await this.softExpect(async soft => {
       await soft(this.modal).toContainText(`${dependency.name} app is required`);

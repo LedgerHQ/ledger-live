@@ -35,7 +35,9 @@ import type { HandlerDeps } from "./types";
  */
 export const TOKEN_LOOKUP_CONCURRENCY = 10;
 
-export function createCurrencyListHandler(getDeps: () => HandlerDeps) {
+export function createCurrencyListHandler(
+  getDeps: () => Pick<HandlerDeps, "manifest" | "deactivatedCurrencyIds" | "dispatch">,
+) {
   return async ({ currencyIds }: { currencyIds?: string[] }) => {
     const { manifest, deactivatedCurrencyIds, dispatch } = getDeps();
 

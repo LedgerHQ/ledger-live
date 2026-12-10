@@ -11,6 +11,11 @@ import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 
 const FAKE_TIMEOUT_MS = TIMEOUT.xlarge;
 
+type ExpectUsdtTransferBroadcastOptions = {
+  recipient: string | undefined;
+  amount: string;
+};
+
 /** Checks on the local fake standing in for Tronify and TronGrid: what the app sent it. */
 export class FakeTronifyChecks {
   constructor(private readonly fake: FakeTronify) {}
@@ -65,8 +70,9 @@ export class FakeTronifyChecks {
     return Promise.resolve();
   }
 
-  @step("Expect a $1 USDT transfer to $0 broadcast to the fake TronGrid")
-  async expectUsdtTransferBroadcast(recipient: string | undefined, amount: string) {
+  @step("Expect a $0.amount USDT transfer to $0.recipient broadcast to the fake TronGrid")
+  async expectUsdtTransferBroadcast(options: ExpectUsdtTransferBroadcastOptions) {
+    const { recipient, amount } = options;
     await expect
       .poll(() => hasUsdtTransferBroadcast({ fake: this.fake, recipient, amount }), {
         timeout: FAKE_TIMEOUT_MS,

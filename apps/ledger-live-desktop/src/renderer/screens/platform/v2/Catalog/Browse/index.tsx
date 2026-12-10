@@ -1,5 +1,5 @@
 import React from "react";
-import { Flex } from "@ledgerhq/react-ui";
+import { Globe } from "@ledgerhq/lumen-ui-react/symbols";
 import { DisclaimerRaw, Categories } from "@ledgerhq/live-common/wallet-api/react/types";
 import { Search as SearchType } from "../../hooks";
 import { SectionHeader } from "../SectionHeader";
@@ -17,11 +17,11 @@ export function Browse({ categories, search, disclaimer }: Props) {
   const { t } = useTranslation();
 
   return (
-    <Flex flexDirection="column">
-      <SectionHeader iconLeft="Globe">{t("platform.catalog.section.browse")}</SectionHeader>
+    <div className="flex flex-col">
+      <SectionHeader icon={Globe}>{t("platform.catalog.section.browse")}</SectionHeader>
 
       <Search categories={categories} search={search} />
       <Result search={search} disclaimer={disclaimer} />
-    </Flex>
+    </div>
   );
 }

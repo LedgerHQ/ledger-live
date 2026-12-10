@@ -57,6 +57,7 @@ import useEnv from "@features/platform-env";
 import { useEnforceSupportedLanguage } from "./hooks/useEnforceSupportedLanguage";
 import { useSuppressQ2TourForNewUsers } from "LLD/features/Q2Tour/hooks/useSuppressQ2TourForNewUsers";
 import { useSuppressQ3TourForNewUsers } from "LLD/features/Q3Tour/hooks/useSuppressQ3TourForNewUsers";
+import { useClearOsUpdatesOnDeviceChange } from "LLD/features/OsUpdate/hooks/useClearOsUpdatesOnDeviceChange";
 import { useDeviceManagementKit } from "@ledgerhq/live-dmk-desktop";
 import { AppAvailability } from "@features/flow-app-availability";
 import { LiftSplashOnAppAvailability } from "LLD/features/AppBlockers/components/LiftSplashOnAppAvailability";
@@ -352,6 +353,7 @@ export default function Default() {
   useEnforceSupportedLanguage();
   useSuppressQ2TourForNewUsers();
   useSuppressQ3TourForNewUsers();
+  useClearOsUpdatesOnDeviceChange();
 
   useEffect(() => {
     if (typeof ldmkSolanaSignerIsTxcActiveFeatureFlag?.enabled === "boolean") {

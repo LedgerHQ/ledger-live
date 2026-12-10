@@ -1,7 +1,11 @@
+import { settingsLanguageInitialState } from "@features/platform-settings-language";
 import { renderHook } from "tests/testSetup";
 import { useActivityIndicatorTooltip } from "../useActivityIndicatorTooltip";
 
-const enUsState = { settings: { locale: "en-US" } };
+const enUsState = {
+  settings: {},
+  settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
+};
 
 describe("useActivityIndicatorTooltip", () => {
   it("returns Refreshing... when isRotating is true", () => {

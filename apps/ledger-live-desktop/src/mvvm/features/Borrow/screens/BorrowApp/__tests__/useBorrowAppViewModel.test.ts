@@ -1,3 +1,5 @@
+import { settingsLanguageInitialState } from "@features/platform-settings-language";
+import { settingsThemeInitialState } from "@features/platform-settings-theme";
 import { act, renderHook, withFlagOverrides } from "tests/testSetup";
 import type { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
 import { useLocation } from "react-router";
@@ -37,12 +39,15 @@ const localManifest = { id: "borrow-local", url: "https://local.example" } as Li
 const initialState = {
   settings: {
     counterValue: "USD",
-    language: "en" as const,
-    locale: "en-US" as const,
     developerMode: true,
     enablePlatformDevTools: true,
-    theme: "dark",
   },
+  settingsLanguage: {
+    ...settingsLanguageInitialState,
+    language: "en" as const,
+    locale: "en-US" as const,
+  },
+  settingsTheme: { ...settingsThemeInitialState, theme: "dark" as const },
   settingsSecurity: { hideBalance: false },
 };
 

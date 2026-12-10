@@ -1,13 +1,21 @@
 import React, { useMemo } from "react";
-import { Flex, Text } from "@ledgerhq/react-ui";
+import {
+  Card,
+  CardContent,
+  CardContentDescription,
+  CardContentTitle,
+  CardHeader,
+  CardLeading,
+  CardTrailing,
+  Tag,
+} from "@ledgerhq/lumen-ui-react";
+import { cn } from "LLD/utils/cn";
 import { Logo } from "./Logo";
 import { PropsCard } from "./types";
 import { useCard } from "./hooks";
-import { Container, Subtitle } from "./Layout";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "LLD/hooks/redux";
 import { languageSelector } from "~/renderer/reducers/settings";
-import { useTheme } from "styled-components";
 import { Cta } from "./Cta";
 import { translateContent } from "@ledgerhq/live-common/wallet-api/logic/context";
 import { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
@@ -15,12 +23,10 @@ import { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
 export function FullCard(props: PropsCard<LiveAppManifest>) {
   const language = useSelector(languageSelector);
   const { t } = useTranslation();
-  const theme = useTheme();
   const { hostname, disabled, onClick } = useCard(props);
 
   const { manifest } = props;
   const highlighted = !!manifest.highlight;
-  const textColor = highlighted ? "white" : theme.colors.neutral.c100;
 
   const subtitle = useMemo(
     () =>
@@ -33,62 +39,37 @@ export function FullCard(props: PropsCard<LiveAppManifest>) {
   );
 
   return (
-    <Container
+    <Card
+      type="interactive"
       data-testid={`platform-catalog-app-${manifest.id}`}
-      highlighted={highlighted}
       disabled={disabled}
       onClick={onClick}
-      flex={1}
+      className={cn(highlighted && "bg-gradient-to-br from-accent/30 to-accent/10")}
     >
-      <Flex alignItems="center">
-        <Logo icon={manifest.icon} name={manifest.name} size="medium" disabled={disabled} />
-
-        <Flex flex={1} flexDirection="column">
-          <Flex>
-            <Text
-              color={textColor}
-              flex={1}
-              whiteSpace="nowrap"
-              textOverflow="ellipsis"
-              overflowX="hidden"
-            >
-              {manifest.name}
-            </Text>
-
-            {manifest.branch !== "stable" && (
-              <Text
-                fontSize={13}
-                color="opacityDefault.c50"
-                whiteSpace="nowrap"
-                borderStyle="solid"
-                borderColor="opacityDefault.c10"
-                borderRadius={4}
-                // Why padding 1 is set to 5px? So odd.
-                paddingX={"6px"}
-                paddingY={"4px"}
-              >
-                {t(`platform.catalog.branch.${manifest.branch}`)}
-              </Text>
-            )}
-          </Flex>
-          <Subtitle>{subtitle || hostname}</Subtitle>
-        </Flex>
-      </Flex>
-      <Flex
-        flexDirection={"column"}
-        rowGap={20}
-        justifyContent={"space-between"}
-        columnGap={20}
-        mt={20}
-        mb={0}
-      >
-        <Flex flex={3} minWidth={100}>
-          <Text fontSize={13} flex={3} color={highlighted ? "white" : "opacityDefault.c70"}>
-            {manifest.content.shortDescription[language] ?? manifest.content.shortDescription.en}
-          </Text>
-        </Flex>
+      <CardHeader>
+        <CardLeading>
+          <Logo icon={manifest.icon} name={manifest.name} size="medium" disabled={disabled} />
+          <CardContent>
+            <CardContentTitle>{manifest.name}</CardContentTitle>
+            <CardContentDescription>{subtitle || hostname}</CardContentDescription>
+          </CardContent>
+        </CardLeading>
+        {manifest.branch !== "stable" && (
+          <CardTrailing>
+            <Tag
+              label={t(`platform.catalog.branch.${manifest.branch}`)}
+              appearance="gray"
+              size="sm"
+            />
+          </CardTrailing>
+        )}
+      </CardHeader>
+      <div className="flex flex-col gap-16 px-12 pb-12">
+        <span className="body-3 text-muted">
+          {manifest.content.shortDescription[language] ?? manifest.content.shortDescription.en}
+        </span>
         {cta && <Cta text={cta} />}
-      </Flex>
-    </Container>
+      </div>
+    </Card>
   );
 }

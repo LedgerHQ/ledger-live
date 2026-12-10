@@ -1,5 +1,37 @@
 # @domain/entity-account-operation
 
+## 0.5.0
+
+### Minor Changes
+
+- [#25744](https://github.com/LedgerHQ/ledger-live/pull/25744) [`157e1e9`](https://github.com/LedgerHQ/ledger-live/commit/157e1e9970d46284f1e7cfe9a8d3a2e76666f0ac) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Replace AccountOperation.blockHeight with inline confirmed boolean
+
+### Patch Changes
+
+- Updated dependencies [[`b34078b`](https://github.com/LedgerHQ/ledger-live/commit/b34078b612dd1ee3798c1022131122d48a245dd3), [`70848c8`](https://github.com/LedgerHQ/ledger-live/commit/70848c8490dd8499962c7ee78607242c16713e2c), [`d46cd80`](https://github.com/LedgerHQ/ledger-live/commit/d46cd80da82beec09a1cf5a6820a338a05903345)]:
+  - @domain/entity-account-balance@0.5.0
+  - @domain/entity-account-descriptor@0.9.0
+  - @domain/entity-account@0.6.0
+  - @domain/entity-currency@0.5.3
+  - @domain/entity-network@0.2.1
+  - @domain/entity-account-data@0.7.1
+
+## 0.5.0-next.0
+
+### Minor Changes
+
+- [#25744](https://github.com/LedgerHQ/ledger-live/pull/25744) [`157e1e9`](https://github.com/LedgerHQ/ledger-live/commit/157e1e9970d46284f1e7cfe9a8d3a2e76666f0ac) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Replace AccountOperation.blockHeight with inline confirmed boolean
+
+### Patch Changes
+
+- Updated dependencies [[`b34078b`](https://github.com/LedgerHQ/ledger-live/commit/b34078b612dd1ee3798c1022131122d48a245dd3), [`70848c8`](https://github.com/LedgerHQ/ledger-live/commit/70848c8490dd8499962c7ee78607242c16713e2c), [`d46cd80`](https://github.com/LedgerHQ/ledger-live/commit/d46cd80da82beec09a1cf5a6820a338a05903345)]:
+  - @domain/entity-account-balance@0.5.0-next.0
+  - @domain/entity-account-descriptor@0.9.0-next.0
+  - @domain/entity-account@0.6.0-next.0
+  - @domain/entity-currency@0.5.3-next.0
+  - @domain/entity-network@0.2.1-next.0
+  - @domain/entity-account-data@0.7.1-next.0
+
 ## 0.4.0
 
 ### Minor Changes

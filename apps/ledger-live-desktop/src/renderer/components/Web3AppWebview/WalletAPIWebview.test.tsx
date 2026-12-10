@@ -32,7 +32,7 @@ jest.mock("@ledgerhq/live-common/wallet-api/react/useWalletAPIServer", () => ({
   }),
 }));
 
-jest.mock("@ledgerhq/live-common/wallet-api/useDappLogic", () => ({
+jest.mock("@ledgerhq/live-common/wallet-api/react/useDappLogic", () => ({
   useDappLogic: () => ({
     onDappMessage: mockOnDappMessage,
     noAccounts: mockNoAccounts,
@@ -268,5 +268,51 @@ describe("WalletAPIWebview load", () => {
     });
 
     expect(mockOnLoad).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("WalletAPIWebview preloader selection", () => {
+  beforeEach(() => {
+    mockNoAccounts = false;
+    jest.mocked(useWebviewState).mockReturnValue({
+      webviewState: { loading: false, isAppUnavailable: false },
+      webviewRef: { current: null },
+      setWebviewRef: jest.fn(),
+      webviewProps: {},
+      webviewPartition: {},
+      handleRefresh: jest.fn(),
+    } as never);
+  });
+
+  it("uses webviewPreloader for non-dapp manifests", () => {
+    const { container } = render(<WalletAPIWebview manifest={manifest} />);
+
+    expect(container.querySelector("webview")?.getAttribute("preload")).toBe(
+      "file:///fake/path/webviewPreloader.bundle.js",
+    );
+  });
+
+  it("uses webviewDappPreloader for evm dapp manifests", () => {
+    const evmManifest: LiveAppManifest = {
+      ...manifest,
+      dapp: { provider: "evm", networks: [], nanoApp: "Ethereum" },
+    };
+    const { container } = render(<WalletAPIWebview manifest={evmManifest} />);
+
+    expect(container.querySelector("webview")?.getAttribute("preload")).toBe(
+      "file:///fake/path/webviewDappPreloader.bundle.js",
+    );
+  });
+
+  it("falls back to webviewPreloader for providers without a preloader bundle yet", () => {
+    const solanaManifest: LiveAppManifest = {
+      ...manifest,
+      dapp: { provider: "solana", networks: [], nanoApp: "Solana" },
+    };
+    const { container } = render(<WalletAPIWebview manifest={solanaManifest} />);
+
+    expect(container.querySelector("webview")?.getAttribute("preload")).toBe(
+      "file:///fake/path/webviewPreloader.bundle.js",
+    );
   });
 });

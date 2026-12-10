@@ -56,7 +56,7 @@ describe("Settings General (mobile)", () => {
     await user.press(screen.getByTestId("settings-general-theme"));
     await user.press(await screen.findByText("Light"));
 
-    expect(store.getState().settings.theme).toBe("light");
+    expect(store.getState().settingsTheme.theme).toBe("light");
   });
 
   it("stores the date format picked in its sheet", async () => {

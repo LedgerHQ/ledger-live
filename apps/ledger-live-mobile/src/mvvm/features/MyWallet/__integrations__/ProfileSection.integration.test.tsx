@@ -10,11 +10,14 @@ const withNanoProfileUpsell = withFlagOverrides(
     ...state,
     settings: {
       ...state.settings,
-      personalizedRecommendationsEnabled: true,
       knownDeviceModelIds: {
         ...state.settings.knownDeviceModelIds,
         [DeviceModelId.nanoS]: true,
       },
+    },
+    settingsPrivacy: {
+      ...state.settingsPrivacy,
+      personalizedRecommendations: true,
     },
   }),
 );

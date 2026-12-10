@@ -1,3 +1,4 @@
+import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
 import React from "react";
 import { act, renderHook } from "@testing-library/react";
 import { Provider } from "react-redux";
@@ -29,9 +30,11 @@ const createTestState = (overrides: Partial<State> = {}): State =>
       actionCards: [],
       notificationsCards: [],
     },
-    settings: {
-      shareAnalytics: true,
-      sharePersonalizedRecommandations: false,
+    settings: {},
+    settingsPrivacy: {
+      ...settingsPrivacyInitialState,
+      analytics: true,
+      personalizedRecommendations: false,
     },
     ...overrides,
   }) as State;
@@ -89,10 +92,12 @@ describe("useGenericAwarenessModalBrazeLogging", () => {
       contentCardId: CARD_ID,
       isOpen: true,
       stateOverrides: {
-        settings: {
-          shareAnalytics: false,
-          sharePersonalizedRecommandations: false,
-        } as State["settings"],
+        settings: {} as State["settings"],
+        settingsPrivacy: {
+          ...settingsPrivacyInitialState,
+          analytics: false,
+          personalizedRecommendations: false,
+        },
       },
     });
 

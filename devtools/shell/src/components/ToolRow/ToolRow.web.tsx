@@ -5,19 +5,21 @@ import {
   ListItemLeading,
   ListItemTitle,
   ListItemTrailing,
-  Tag,
 } from "@ledgerhq/lumen-ui-react";
 import { ChevronRight } from "@ledgerhq/lumen-ui-react/symbols";
+import type { ReactNode } from "react";
 import type { ToolKind } from "@devtools/registry";
+import { KindTag } from "../ToolTags/ToolTags";
 
 type ToolRowProps = Readonly<{
   title: string;
   description?: string;
   kind?: ToolKind;
+  hint?: ReactNode;
   onClick?: () => void;
 }>;
 
-export function ToolRow({ title, description, kind, onClick }: ToolRowProps) {
+export function ToolRow({ title, description, kind, hint, onClick }: ToolRowProps) {
   return (
     <ListItem onClick={onClick} className="h-auto min-h-64 py-12">
       <ListItemLeading>
@@ -28,7 +30,8 @@ export function ToolRow({ title, description, kind, onClick }: ToolRowProps) {
       </ListItemLeading>
       <ListItemTrailing>
         <div className="flex items-center gap-8">
-          {kind && <Tag label={kind} size="sm" appearance="gray" />}
+          {kind && <KindTag kind={kind} />}
+          {hint}
           <ChevronRight size={20} className="text-muted" />
         </div>
       </ListItemTrailing>

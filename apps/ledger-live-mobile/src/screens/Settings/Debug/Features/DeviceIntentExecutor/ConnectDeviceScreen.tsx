@@ -8,7 +8,7 @@ import {
   type DisplayedDevice,
   useDeviceManagementKit,
 } from "@ledgerhq/live-dmk-mobile";
-import { Text, Flex, Button } from "@ledgerhq/native-ui";
+import { Box, Text, Button } from "@ledgerhq/lumen-ui-rnative";
 import type { Subscription } from "rxjs";
 import { useSelector } from "~/context/hooks";
 import { knownDevicesSelector } from "~/reducers/knownDevices";
@@ -98,19 +98,28 @@ export default function DebugConnectDeviceScreen() {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Flex p={3} backgroundColor="primary.c10" borderRadius={8} mb={4}>
-        <Text variant="subtitle" mb={2}>
+      <Box
+        lx={{
+          padding: "s12",
+          backgroundColor: "activeSubtle",
+          borderRadius: "md",
+          marginBottom: "s16",
+        }}
+      >
+        <Text typography="body1" lx={{ color: "base", marginBottom: "s8" }}>
           Connect Device Playground
         </Text>
-        <Text variant="small" color="neutral.c70">
+        <Text typography="body3" lx={{ color: "muted" }}>
           Exercises connectDevice, the connect-device flow used by Device Intent Executor. It uses
           the persisted known devices from Redux, starts real DMK discovery, and exposes the
           callbacks emitted to the UI.
         </Text>
-      </Flex>
+      </Box>
 
-      <Flex p={3} backgroundColor="neutral.c20" borderRadius={8} mb={4}>
-        <Text variant="subtitle" mb={2}>
+      <Box
+        lx={{ padding: "s12", backgroundColor: "surface", borderRadius: "md", marginBottom: "s16" }}
+      >
+        <Text typography="body1" lx={{ color: "base", marginBottom: "s8" }}>
           Controls
         </Text>
         <StateRow label="DMK" value={dmk ? "ready" : "unavailable"} />
@@ -118,131 +127,156 @@ export default function DebugConnectDeviceScreen() {
         <StateRow label="Known devices" value={String(knownDevices.length)} />
         <StateRow label="Current UI state" value={currentState?.type ?? "-"} />
         <StateRow label="Last error" value={formatUnknown(lastError)} />
-        <Flex flexDirection="row" columnGap={12} mt={3}>
-          <Button type="main" flex={1} onPress={start} disabled={!dmk || isRunning}>
+        <Box lx={{ flexDirection: "row", gap: "s12", marginTop: "s12" }}>
+          <Button appearance="base" onPress={start} disabled={!dmk || isRunning} lx={{ flex: 1 }}>
             Start
           </Button>
-          <Button type="error" flex={1} onPress={stop} disabled={!isRunning}>
+          <Button appearance="red" onPress={stop} disabled={!isRunning} lx={{ flex: 1 }}>
             Stop
           </Button>
-        </Flex>
-      </Flex>
+        </Box>
+      </Box>
 
-      <Flex p={3} backgroundColor="neutral.c20" borderRadius={8} mb={4}>
-        <Text variant="subtitle" mb={2}>
+      <Box
+        lx={{ padding: "s12", backgroundColor: "surface", borderRadius: "md", marginBottom: "s16" }}
+      >
+        <Text typography="body1" lx={{ color: "base", marginBottom: "s8" }}>
           Known Devices
         </Text>
         {knownDevices.length === 0 ? (
-          <Text variant="body" color="neutral.c70">
+          <Text typography="body2" lx={{ color: "muted" }}>
             No BLE known devices are stored. Starting the flow should emit no-known-device.
           </Text>
         ) : (
           knownDevices.map(device => <KnownDeviceCard key={device.id} device={device} />)
         )}
-      </Flex>
+      </Box>
 
-      <Flex p={3} backgroundColor="neutral.c20" borderRadius={8} mb={4}>
-        <Text variant="subtitle" mb={2}>
+      <Box
+        lx={{ padding: "s12", backgroundColor: "surface", borderRadius: "md", marginBottom: "s16" }}
+      >
+        <Text typography="body1" lx={{ color: "base", marginBottom: "s8" }}>
           Current UI State: {currentState?.type ?? "-"}
         </Text>
         {currentState ? (
           <>
             {renderConnectDeviceState(currentState)}
-            <Text variant="small" color="neutral.c70" mt={3} mb={1}>
+            <Text typography="body3" lx={{ color: "muted", marginTop: "s12", marginBottom: "s4" }}>
               Serializable state
             </Text>
-            <Text variant="small" fontFamily="monospace" color="neutral.c70">
+            <Text typography="body3" style={{ fontFamily: "monospace" }} lx={{ color: "muted" }}>
               {JSON.stringify(toSerializableState(currentState), null, 2)}
             </Text>
           </>
         ) : (
-          <Text variant="body" color="neutral.c70">
+          <Text typography="body2" lx={{ color: "muted" }}>
             Start the playground to receive connect-device UI states.
           </Text>
         )}
-      </Flex>
+      </Box>
 
       {connectionResult ? (
-        <Flex p={3} backgroundColor="success.c10" borderRadius={8} mb={4}>
-          <Text variant="subtitle" mb={2}>
+        <Box
+          lx={{
+            padding: "s12",
+            backgroundColor: "successTransparent",
+            borderRadius: "md",
+            marginBottom: "s16",
+          }}
+        >
+          <Text typography="body1" lx={{ color: "base", marginBottom: "s8" }}>
             Connection Result
           </Text>
-          <Text variant="small" fontFamily="monospace" color="neutral.c70">
+          <Text typography="body3" style={{ fontFamily: "monospace" }} lx={{ color: "muted" }}>
             {JSON.stringify(toSerializableConnectionResult(connectionResult), null, 2)}
           </Text>
-        </Flex>
+        </Box>
       ) : null}
 
-      <Flex p={3} backgroundColor="neutral.c20" borderRadius={8}>
-        <Text variant="subtitle" mb={2}>
+      <Box lx={{ padding: "s12", backgroundColor: "surface", borderRadius: "md" }}>
+        <Text typography="body1" lx={{ color: "base", marginBottom: "s8" }}>
           State History
         </Text>
         {stateHistory.length === 0 ? (
-          <Text variant="body" color="neutral.c70">
+          <Text typography="body2" lx={{ color: "muted" }}>
             No state emitted yet.
           </Text>
         ) : (
           stateHistory.map(entry => <StateHistoryCard key={entry.id} entry={entry} />)
         )}
-      </Flex>
+      </Box>
     </ScrollView>
   );
 }
 
 function KnownDeviceCard({ device }: Readonly<{ device: KnownDevice }>) {
   return (
-    <Flex p={3} backgroundColor="neutral.c30" borderRadius={8} mb={3}>
-      <Text variant="body" fontWeight="semiBold" mb={2}>
+    <Box lx={{ padding: "s12", backgroundColor: "muted", borderRadius: "md", marginBottom: "s12" }}>
+      <Text
+        typography="body2"
+        style={{ fontWeight: "600" }}
+        lx={{ color: "base", marginBottom: "s8" }}
+      >
         {device.name || "Unnamed device"}
       </Text>
       <StateRow label="ID" value={device.id} />
       <StateRow label="Model" value={String(device.deviceModelId)} />
       <StateRow label="Transport" value={device.transport} />
-    </Flex>
+    </Box>
   );
 }
 
 function DisplayedDeviceCard({ device }: Readonly<{ device: DisplayedDevice }>) {
   return (
-    <Flex p={3} backgroundColor="neutral.c30" borderRadius={8} mb={3}>
-      <Text variant="body" fontWeight="semiBold" mb={2}>
+    <Box lx={{ padding: "s12", backgroundColor: "muted", borderRadius: "md", marginBottom: "s12" }}>
+      <Text
+        typography="body2"
+        style={{ fontWeight: "600" }}
+        lx={{ color: "base", marginBottom: "s8" }}
+      >
         {device.knownDevice.name || "Unnamed device"}
       </Text>
       <StateRow label="Availability" value={device.type} />
       <StateRow label="ID" value={device.knownDevice.id} />
       <StateRow label="Model" value={String(device.knownDevice.deviceModelId)} />
       <Button
-        type={device.type === "available" ? "main" : "shade"}
-        mt={3}
+        appearance={device.type === "available" ? "base" : "gray"}
         onPress={device.onSelect}
+        lx={{ marginTop: "s12" }}
       >
         Select
       </Button>
-    </Flex>
+    </Box>
   );
 }
 
 function StateHistoryCard({ entry }: Readonly<{ entry: StateHistoryEntry }>) {
   return (
-    <Flex p={2} backgroundColor="neutral.c30" borderRadius={4} mb={2}>
+    <Box lx={{ padding: "s8", backgroundColor: "muted", borderRadius: "sm", marginBottom: "s8" }}>
       <StateRow label={entry.timestamp} value={entry.type} />
-      <Text variant="small" color="neutral.c70">
+      <Text typography="body3" lx={{ color: "muted" }}>
         {entry.details}
       </Text>
-    </Flex>
+    </Box>
   );
 }
 
 function StateRow({ label, value }: Readonly<{ label: string; value: string }>) {
   return (
-    <Flex flexDirection="row" justifyContent="space-between" mb={1} columnGap={12}>
-      <Text variant="small" color="neutral.c70" flexShrink={0}>
+    <Box
+      lx={{ flexDirection: "row", justifyContent: "space-between", marginBottom: "s4", gap: "s12" }}
+    >
+      <Text typography="body3" lx={{ color: "muted", flexShrink: 0 }}>
         {label}
       </Text>
-      <Text variant="small" fontWeight="semiBold" flexShrink={1} textAlign="right">
+      <Text
+        typography="body3"
+        style={{ fontWeight: "600", textAlign: "right" }}
+        lx={{ color: "base", flexShrink: 1 }}
+      >
         {value}
       </Text>
-    </Flex>
+    </Box>
   );
 }
 
@@ -250,13 +284,13 @@ function renderConnectDeviceState(state: ConnectDeviceUIState): React.ReactNode 
   switch (state.type) {
     case ConnectDeviceUIStateTypes.Loading:
       return (
-        <Text variant="body" color="neutral.c70">
+        <Text typography="body2" lx={{ color: "muted" }}>
           Loading connect-device state.
         </Text>
       );
     case ConnectDeviceUIStateTypes.NoKnownDevice:
       return (
-        <Text variant="body" color="neutral.c70">
+        <Text typography="body2" lx={{ color: "muted" }}>
           The connect-device flow has no known device to match against discovery.
         </Text>
       );
@@ -268,78 +302,82 @@ function renderConnectDeviceState(state: ConnectDeviceUIState): React.ReactNode 
           ))}
         </>
       ) : (
-        <Text variant="body" color="neutral.c70">
+        <Text typography="body2" lx={{ color: "muted" }}>
           Discovering, but no known device is currently displayed.
         </Text>
       );
     case ConnectDeviceUIStateTypes.WaitingForSelectedDevice:
       return (
-        <Flex p={3} backgroundColor="neutral.c30" borderRadius={8}>
-          <Text variant="body" fontWeight="semiBold" mb={2}>
+        <Box lx={{ padding: "s12", backgroundColor: "muted", borderRadius: "md" }}>
+          <Text
+            typography="body2"
+            style={{ fontWeight: "600" }}
+            lx={{ color: "base", marginBottom: "s8" }}
+          >
             Waiting for selected device
           </Text>
           <StateRow label="Name" value={state.device.name ?? "Discovered Device"} />
           <StateRow label="ID" value={state.device.id} />
           <StateRow label="Model" value={String(state.device.deviceModelId)} />
-        </Flex>
+        </Box>
       );
     case ConnectDeviceUIStateTypes.DiscoveryError:
       return (
-        <Flex p={3} backgroundColor="error.c10" borderRadius={8}>
+        <Box lx={{ padding: "s12", backgroundColor: "errorTransparent", borderRadius: "md" }}>
           <StateRow label="Type" value={state.error.type} />
           <StateRow label="Transport" value={state.error.transportId ?? "-"} />
           <StateRow label="Resolution" value={state.error.resolution?.type ?? "none"} />
-          <Flex flexDirection="row" columnGap={12} mt={3}>
+          <Box lx={{ flexDirection: "row", gap: "s12", marginTop: "s12" }}>
             {state.retry ? (
-              <Button type="main" flex={1} onPress={state.retry}>
+              <Button appearance="base" onPress={state.retry} lx={{ flex: 1 }}>
                 Retry
               </Button>
             ) : null}
-            <Button type="shade" flex={1} onPress={state.ignore}>
+            <Button appearance="gray" onPress={state.ignore} lx={{ flex: 1 }}>
               Ignore
             </Button>
-          </Flex>
-        </Flex>
+          </Box>
+        </Box>
       );
     case ConnectDeviceUIStateTypes.Connecting:
       return (
-        <Text variant="body" color="neutral.c70">
+        <Text typography="body2" lx={{ color: "muted" }}>
           Connecting to the selected matched device.
         </Text>
       );
     case ConnectDeviceUIStateTypes.ConnectionError:
       return (
-        <Flex p={3} backgroundColor="error.c10" borderRadius={8}>
+        <Box lx={{ padding: "s12", backgroundColor: "errorTransparent", borderRadius: "md" }}>
           <StateRow label="Type" value={state.error.type} />
-          <Text variant="small" color="neutral.c70" mt={2}>
+          <Text typography="body3" lx={{ color: "muted", marginTop: "s8" }}>
             {formatUnknown("error" in state.error ? state.error.error : null)}
           </Text>
-          <Flex flexDirection="row" columnGap={12} mt={3}>
-            <Button type="main" flex={1} onPress={state.retry}>
+          <Box lx={{ flexDirection: "row", gap: "s12", marginTop: "s12" }}>
+            <Button appearance="base" onPress={state.retry} lx={{ flex: 1 }}>
               Retry
             </Button>
-            <Button type="shade" flex={1} onPress={state.ignore}>
+            <Button appearance="gray" onPress={state.ignore} lx={{ flex: 1 }}>
               Ignore
             </Button>
-          </Flex>
-        </Flex>
+          </Box>
+        </Box>
       );
     case ConnectDeviceUIStateTypes.Connected:
       return (
-        <Text variant="body" color="neutral.c70">
+        <Text typography="body2" lx={{ color: "muted" }}>
           Connected. The onConnected callback should have received the connection result.
         </Text>
       );
     case ConnectDeviceUIStateTypes.UnknownError:
       return (
-        <Flex p={3} backgroundColor="error.c10" borderRadius={8}>
-          <Text variant="small" color="neutral.c70">
+        <Box lx={{ padding: "s12", backgroundColor: "errorTransparent", borderRadius: "md" }}>
+          <Text typography="body3" lx={{ color: "muted" }}>
             Unknown error escaped the connect-device state machine.
           </Text>
-          <Text variant="small" color="neutral.c70" mt={2}>
+          <Text typography="body3" lx={{ color: "muted", marginTop: "s8" }}>
             {formatUnknown(state.error)}
           </Text>
-        </Flex>
+        </Box>
       );
     default:
       return assertNever(state);

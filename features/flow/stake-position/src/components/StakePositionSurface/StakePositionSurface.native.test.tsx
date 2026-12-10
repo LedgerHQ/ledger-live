@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { Text } from "react-native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { QueuedBottomSheet } from "@shared/ui-queued-bottom-sheet";
@@ -78,9 +78,10 @@ function renderSurface({
   isDismissible?: boolean;
 } = {}) {
   const onDismiss = jest.fn();
+  let isShown = isOpen;
   const surface = () => (
     <StakePositionSurface
-      isOpen={isOpen}
+      isOpen={isShown}
       heading={heading}
       ticker="SOL"
       currencyName="Solana"
@@ -92,7 +93,14 @@ function renderSurface({
     </StakePositionSurface>
   );
   const { rerender } = render(surface(), { wrapper: I18nWrapper });
-  return { onDismiss, rerender: () => rerender(surface()) };
+  return {
+    onDismiss,
+    rerender: () => rerender(surface()),
+    setIsOpen: (next: boolean) => {
+      isShown = next;
+      rerender(surface());
+    },
+  };
 }
 
 const isSheetOpen = () =>
@@ -112,6 +120,23 @@ const pressAndroidBack = () => {
 };
 
 const lastSheetProps = () => jest.mocked(QueuedBottomSheet).mock.lastCall?.[0];
+
+// The real sheet closes from a passive-effect cleanup, which runs before the passive effects of the
+// surface: what the surface knows by then must already be up to date.
+function ClosingSheet({
+  isRequestingToBeOpened,
+  onClose,
+}: Readonly<{ isRequestingToBeOpened: boolean; onClose?: () => void }>) {
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+  useEffect(() => {
+    if (!isRequestingToBeOpened) return undefined;
+    return () => onCloseRef.current?.();
+  }, [isRequestingToBeOpened]);
+  return null;
+}
 
 describe("StakePositionSurface (native)", () => {
   afterEach(() => {
@@ -156,13 +181,40 @@ describe("StakePositionSurface (native)", () => {
   it("should dismiss whenever the sheet closes: header, backdrop, or the queue forcing another sheet", () => {
     const { onDismiss } = renderSurface();
 
-    expect(lastSheetProps()).toMatchObject({ onClose: onDismiss });
+    expect(lastSheetProps()?.onClose).toBeDefined();
     expect(lastSheetProps()?.onHeaderClosePressed).toBeUndefined();
     expect(lastSheetProps()?.onBackdropPress).toBeUndefined();
 
     pressControl("dismiss");
 
     expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it("should not dismiss for the close its own request to close causes", () => {
+    const { onDismiss, setIsOpen } = renderSurface();
+    const reportClose = lastSheetProps()?.onClose;
+
+    setIsOpen(false);
+    act(() => reportClose?.());
+    act(() => lastSheetProps()?.onClose?.());
+
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it("should not dismiss when the sheet reports its close from the cleanup of its own effect", () => {
+    const realSheet = jest.mocked(QueuedBottomSheet).getMockImplementation();
+    jest
+      .mocked(QueuedBottomSheet)
+      .mockImplementation(ClosingSheet as unknown as typeof QueuedBottomSheet);
+    try {
+      const { onDismiss, setIsOpen } = renderSurface();
+
+      setIsOpen(false);
+
+      expect(onDismiss).not.toHaveBeenCalled();
+    } finally {
+      jest.mocked(QueuedBottomSheet).mockImplementation(realSheet);
+    }
   });
 
   it("should offer no close or backdrop control once the transaction is signed", () => {

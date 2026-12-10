@@ -1,3 +1,4 @@
+import { settingsLanguageInitialState } from "@features/platform-settings-language";
 import { renderHook } from "@tests/test-renderer";
 import { State } from "~/reducers/types";
 import { useFormatPrivateSyncDate } from "./useFormatPrivateSyncDate";
@@ -17,7 +18,8 @@ function renderWithLocale(locale: string) {
   return renderHook(() => useFormatPrivateSyncDate(), {
     overrideInitialState: (state: State) => ({
       ...state,
-      settings: { ...state.settings, locale },
+      settings: { ...state.settings },
+      settingsLanguage: { ...settingsLanguageInitialState, locale: locale },
     }),
   });
 }

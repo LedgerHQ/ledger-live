@@ -239,9 +239,9 @@ export class SettingsPage extends AppPage {
   // Electron writes the logs to process.cwd(); move them under tests/artifacts so Playwright/CI collects them and the repo root stays clean (same pattern as swap.page.ts and history.page.ts).
   @step("Move exported logs to artifacts folder")
   async moveExportedLogsToArtifacts() {
-    await FileUtils.waitForFileAndMove(
-      SettingsPage.EXPORT_LOGS_SOURCE_PATH,
-      SettingsPage.EXPORT_LOGS_ARTIFACT_PATH,
-    );
+    await FileUtils.waitForFileAndMove({
+      sourcePath: SettingsPage.EXPORT_LOGS_SOURCE_PATH,
+      targetPath: SettingsPage.EXPORT_LOGS_ARTIFACT_PATH,
+    });
   }
 }

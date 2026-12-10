@@ -99,6 +99,7 @@ function offerApproval(overrides: Partial<ReturnType<typeof useAgentIntentSwapAp
   jest.mocked(useAgentIntentSwapApproval).mockReturnValue({
     approvalOffered: false,
     unofferedApproval: undefined,
+    allowanceReset: undefined,
     isAwaitingConfirmation: false,
     sheet: APPROVAL_SHEET,
     openSheet: openApprovalSheet,
@@ -570,6 +571,17 @@ describe("useAgentIntentRequestScreenViewModel", () => {
       expect(result.current.request.liveSwapQuote).toMatchObject({
         approvalOffered: false,
         unofferedApproval: { reason: "allowance_left" },
+      });
+    });
+
+    it("should hand the request the allowance reset step", () => {
+      watchLiveQuote(ANSWERED);
+      offerApproval({ allowanceReset: { ticker: "USDT", state: "unconfirmed" } });
+      const { result } = renderViewModel(swapEthUsdc);
+
+      expect(result.current.request.liveSwapQuote?.allowanceReset).toEqual({
+        ticker: "USDT",
+        state: "unconfirmed",
       });
     });
 

@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/ledger-trust-service",
-  "version": "0.8.24",
+  "version": "0.8.25",
   "private": true,
   "description": "Ledger Trust service client",
   "keywords": [

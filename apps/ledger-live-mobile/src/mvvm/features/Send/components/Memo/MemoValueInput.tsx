@@ -1,5 +1,6 @@
 import React, { useCallback } from "react";
-import { Pressable } from "react-native";
+import { Keyboard, Pressable } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   BottomSheet,
   BottomSheetHeader,
@@ -37,6 +38,7 @@ function MemoValueInputComponent({
 }: MemoValueInputProps) {
   const { t } = useTranslation();
   const helpSheetRef = useBottomSheetRef();
+  const { bottom: bottomInset } = useSafeAreaInsets();
   const translatedError = useTranslatedBridgeError(transactionError);
   const errorMessage = translatedError?.title;
 
@@ -50,6 +52,7 @@ function MemoValueInputComponent({
   );
 
   const openHelp = useCallback(() => {
+    Keyboard.dismiss();
     helpSheetRef.current?.present();
   }, [helpSheetRef]);
 
@@ -78,7 +81,7 @@ function MemoValueInputComponent({
         }
       />
       <BottomSheet ref={helpSheetRef} enableDynamicSizing snapPoints={null}>
-        <BottomSheetView>
+        <BottomSheetView style={{ paddingBottom: bottomInset }}>
           <BottomSheetHeader />
           <Box lx={{ paddingHorizontal: "s16", paddingBottom: "s24", gap: "s12" }}>
             <Text typography="heading4SemiBold" lx={{ color: "base" }}>

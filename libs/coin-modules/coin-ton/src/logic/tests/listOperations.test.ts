@@ -150,6 +150,7 @@ describe("listOperations", () => {
           block: { height: 40170315, hash: "", time: new Date(1725542832000) },
           // total_fees plus the forward fee of the message sent
           fees: 2600565n + 535471n,
+          feesAsset: { type: "native" },
           date: new Date(1725542832000),
           failed: false,
         },
@@ -168,7 +169,11 @@ describe("listOperations", () => {
         senders: [bounceable(PEER_JETTON_WALLET_RAW)],
         recipients: [OWNER],
         value: 89965561n,
-        tx: expect.objectContaining({ fees: 396410n, failed: false }),
+        tx: expect.objectContaining({
+          fees: 396410n,
+          feesAsset: { type: "native" },
+          failed: false,
+        }),
       }),
     ]);
   });
@@ -315,6 +320,7 @@ describe("listOperations", () => {
             hash: tx.in_msg.hash,
             block: { height: tx.mc_block_seqno, hash: "", time: new Date(tx.now * 1000) },
             fees: BigInt(tx.total_fees),
+            feesAsset: { type: "native" },
             date: new Date(tx.now * 1000),
             failed: true,
           },
@@ -364,6 +370,7 @@ describe("listOperations", () => {
           hash: jettonSendTx.in_msg.hash,
           block: { height: 40170319, hash: "", time: new Date(1725542848000) },
           fees: 0n,
+          feesAsset: { type: "native" },
           date: new Date(1725542848000),
           failed: false,
         },
@@ -391,6 +398,7 @@ describe("listOperations", () => {
           hash: jettonIn.transaction_hash,
           block: { height: 40170273, hash: "", time: new Date(1725542663000) },
           fees: 0n,
+          feesAsset: { type: "native" },
         }),
       }),
     ]);
@@ -476,6 +484,7 @@ describe("listOperations", () => {
           hash: jettonSendTx.in_msg.hash,
           block: { height: 40170315, hash: "", time: new Date(1725542832000) },
           fees: 0n,
+          feesAsset: { type: "native" },
           date: new Date(1725542832000),
           failed: true,
         },

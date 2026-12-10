@@ -86,6 +86,13 @@ function save(ns: string) {
   return saveNamespace(ns);
 }
 
+/** Writes `ns` now, after any save in flight; resolves once it is on disk and rejects when it fails. */
+function saveNow(ns: string): Promise<void> {
+  const saved = save(ns);
+  void saversByNamespace.get(ns)?.flush();
+  return saved;
+}
+
 /**
  * Write the pending saves of all namespaces now, before the app quits.
  */
@@ -116,6 +123,7 @@ const APP_NAMESPACE_ALLOWED_KEY_PATHS: ReadonlySet<string> = new Set([
   "postOnboarding",
   "settings",
   "trustchain",
+  "agentIntentIdentity",
   "wallet",
   "market",
   "marketBanner",
@@ -147,8 +155,10 @@ const APP_NAMESPACE_TOP_LEVEL_KEYS: readonly string[] = [
 ];
 const APP_NAMESPACE_SETTABLE_TOP_KEYS: ReadonlySet<string> = new Set(APP_NAMESPACE_TOP_LEVEL_KEYS);
 
+const topKeyOf = (keyPath: string) => keyPath.split(".")[0] ?? keyPath;
+
 function assertAppNamespaceSetKeyAllowed(keyPath: string): void {
-  const top = keyPath.split(".")[0] ?? keyPath;
+  const top = topKeyOf(keyPath);
   if (!APP_NAMESPACE_SETTABLE_TOP_KEYS.has(top)) {
     throw new Error(
       `[db] setKey("app", …): unknown key path "${keyPath}" (top-level "${top}"). ` +
@@ -167,6 +177,7 @@ function init(_DBPath: string) {
   DBPath = _DBPath;
   memoryNamespaces = {};
   encryptionKeys = {};
+  unreadablePaths = new Set();
   saveTriggers.clear();
   loadingNamespaces.clear();
 }
@@ -242,15 +253,23 @@ function waitForReload(): Promise<void> {
 const encryptedDataPaths = [
   ["app", "accounts"],
   ["app", "trustchain"],
+  ["app", "agentIntentIdentity"],
   ["app", "wallet"],
 ] as const;
 
 type EncryptedAppKeyPath = (typeof encryptedDataPaths)[number][1];
 
+/** A failure to decrypt them alone keeps their ciphertext and does not fail the unlock. */
+const OPTIONAL_ENCRYPTED_PATHS: ReadonlySet<EncryptedAppKeyPath> = new Set(["agentIntentIdentity"]);
+
+let unreadablePaths = new Set<string>();
+const pathId = (ns: string, keyPath: string) => `${ns}.${keyPath}`;
+
 // Empty payloads encrypted when password lock is enabled before any account exists.
 const ENCRYPTION_PATH_DEFAULTS: Record<EncryptedAppKeyPath, unknown> = {
   accounts: [],
   trustchain: trustchainInitialState,
+  agentIntentIdentity: {},
   wallet: exportWalletState({ wallet: walletInitialState, contacts: contactsInitialState }),
 };
 
@@ -297,6 +316,36 @@ function decryptEncryptedPathInMemory(
   set(memory, keyPath, decryptPath(ns, keyPath, val, encryptionKey));
 }
 
+type UnlockRead = {
+  readonly decrypted: Array<[string, EncryptedAppKeyPath, unknown]>;
+  readonly missing: Array<[string, EncryptedAppKeyPath]>;
+  readonly unreadable: string[];
+  readableRequiredPaths: number;
+};
+
+function readPathForUnlock(
+  read: UnlockRead,
+  ns: string,
+  keyPath: EncryptedAppKeyPath,
+  val: unknown,
+  encryptionKey: string,
+): void {
+  const optional = OPTIONAL_ENCRYPTED_PATHS.has(keyPath);
+  if (val === null || val === undefined) read.missing.push([ns, keyPath]);
+  else if (typeof val !== "string" && !optional) read.readableRequiredPaths++;
+
+  // no need to decode if already decoded; "" is corrupt ciphertext, not a decoded value
+  if (typeof val !== "string") return;
+  try {
+    read.decrypted.push([ns, keyPath, decryptPath(ns, keyPath, val, encryptionKey)]);
+    if (!optional) read.readableRequiredPaths++;
+  } catch (err) {
+    log("db", "setEncryptionKey failure: " + String(err));
+    if (!optional) throw new DBWrongPassword();
+    read.unreadable.push(pathId(ns, keyPath));
+  }
+}
+
 /**
  * Register a keyPath in db that is encrypted
  * This will decrypt the keyPath at this moment, and will be used
@@ -311,25 +360,19 @@ async function setEncryptionKey(
   if (typeof encryptionKey !== "string" || !encryptionKey) throw new DBWrongPassword();
   const replacesHeldKey = assertHeldKey(currentEncryptionKey);
 
-  const decrypted: Array<[string, EncryptedAppKeyPath, unknown]> = [];
-  const missing: Array<[string, EncryptedAppKeyPath]> = [];
-
+  const read: UnlockRead = { decrypted: [], missing: [], unreadable: [], readableRequiredPaths: 0 };
   for (const [ns, keyPath] of encryptedDataPaths) {
     const val = await getKey(ns, keyPath, null);
-    if (val === null || val === undefined) missing.push([ns, keyPath]);
-
-    // no need to decode if already decoded; "" is corrupt ciphertext, not a decoded value
-    if (typeof val !== "string") continue;
-    try {
-      decrypted.push([ns, keyPath, decryptPath(ns, keyPath, val, encryptionKey)]);
-    } catch (err) {
-      log("db", "setEncryptionKey failure: " + String(err));
-      throw new DBWrongPassword();
-    }
+    readPathForUnlock(read, ns, keyPath, val, encryptionKey);
+  }
+  const { decrypted, missing, unreadable } = read;
+  // An optional path proves nothing: another path must show that this key is the password.
+  if (unreadable.length > 0 && !replacesHeldKey && read.readableRequiredPaths === 0) {
+    throw new DBWrongPassword();
   }
 
-  // Nothing changes until every path decrypts: a partial unlock would leave plaintext that the
-  // next save writes out unencrypted, and a wrong key that passes isEncryptionKeyCorrect.
+  // Nothing changes until every required path decrypts: a partial unlock would leave plaintext
+  // that the next save writes out unencrypted, and a wrong key that passes isEncryptionKeyCorrect.
   const nsToSave = new Set<string>();
   for (const [ns, keyPath] of encryptedDataPaths) {
     nsToSave.add(ns);
@@ -338,6 +381,8 @@ async function setEncryptionKey(
   }
   for (const [ns, keyPath, value] of decrypted) set(memoryNamespaces[ns]!, keyPath, value);
   for (const [ns, keyPath] of missing) ensureEncryptedPathInMemory(ns, keyPath);
+  // A path that decrypts now is saved encrypted again, whatever an earlier unlock found.
+  unreadablePaths = new Set(unreadable);
 
   for (const ns of nsToSave) {
     await save(ns);
@@ -352,7 +397,7 @@ async function removeEncryptionKey(currentEncryptionKey?: string): Promise<boole
     nsToSave.add(ns);
     await ensureNSLoaded(ns);
     const encryptionKey = encryptionKeys[ns]?.[keyPath];
-    if (encryptionKey) {
+    if (encryptionKey && !unreadablePaths.has(pathId(ns, keyPath))) {
       try {
         decryptEncryptedPathInMemory(ns, keyPath, encryptionKey);
       } catch (err) {
@@ -391,6 +436,9 @@ async function setKey<K>(ns: string, keyPath: string, value: K): Promise<void> {
 async function setKeyAndSave<K>(ns: string, keyPath: string, value: K): Promise<void> {
   if (ns === "app") {
     assertAppNamespaceSetKeyAllowed(keyPath);
+  }
+  if (unreadablePaths.has(pathId(ns, topKeyOf(keyPath)))) {
+    throw new Error(`[db] setKey("${ns}", "${keyPath}"): its ciphertext is unreadable and kept`);
   }
   await ensureNSLoaded(ns);
   set(memoryNamespaces[ns]!, keyPath, value);
@@ -476,6 +524,7 @@ async function saveToDisk(ns: string) {
       if (namespacedEncryptionKeys.hasOwnProperty(keyPath)) {
         const encryptionKey = namespacedEncryptionKeys[keyPath];
         if (!encryptionKey) continue; // eslint-disable-line no-continue
+        if (unreadablePaths.has(pathId(ns, keyPath))) continue; // eslint-disable-line no-continue
         const val = get(clone, keyPath);
         const payload = val ?? ENCRYPTION_PATH_DEFAULTS[keyPath as EncryptedAppKeyPath];
         if (val === undefined || val === null) {
@@ -516,6 +565,7 @@ async function deleteAppNamespace(dbPath: string) {
   await loadingNamespaces.get("app")?.catch(() => undefined);
   memoryNamespaces.app = null;
   encryptionKeys = {}; // Clear encryption keys to prevent re-encryption of old data
+  unreadablePaths = new Set();
   // A write already in progress would put the old data back after the unlink.
   await saversByNamespace.get("app")?.inFlight();
   await fs.unlink(path.resolve(dbPath, "app.json")).catch((e: NodeJS.ErrnoException) => {
@@ -557,4 +607,5 @@ export default {
   cleanCache,
   resetAll,
   flush,
+  saveNow,
 };

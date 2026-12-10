@@ -1,4 +1,7 @@
+import type { SettingsLanguageState } from "@features/platform-settings-language";
+import type { SettingsThemeState } from "@features/platform-settings-theme";
 import type { SettingsAssetManagementState } from "@domain/entity-settings-asset-management";
+import type { SettingsPrivacyState } from "@features/platform-settings-privacy";
 import type { SettingsNotificationsState } from "@domain/entity-settings-notifications";
 import type { SettingsSecurityState } from "@domain/entity-settings-security";
 import type { Account, DeviceInfo, DeviceModelInfo, PortfolioRange } from "@ledgerhq/types-live";
@@ -8,7 +11,6 @@ import type { AppConfigState } from "@shared/app-config";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import type { ActionDialogParams } from "@ledgerhq/live-common/wallet-api/validation/actionDialogParams";
 import type { DeviceModelId } from "@ledgerhq/devices";
-import type { AnalyticsConsentInfo } from "@domain/entity-analytics-consent";
 import type { Currency } from "@domain/entity-currency";
 import type { Unit } from "@domain/entity-currency-unit";
 import { MarketListRequestParams } from "@ledgerhq/live-common/market/utils/types";
@@ -30,6 +32,10 @@ import { ProtectStateNumberEnum } from "../components/ServicesWidget/types";
 import { ImageType } from "../components/CustomImage/types";
 import type { WalletState } from "./wallet";
 import type { TrustchainStore } from "@ledgerhq/ledger-key-ring-protocol/store";
+import type {
+  AGENT_INTENT_IDENTITY_KEY,
+  AgentIntentIdentityState,
+} from "@domain/entity-agent-intent-identity";
 import { Steps } from "LLM/features/WalletSync/types/Activation";
 import type { BorrowState } from "./borrow";
 import type { CountervaluesStoreState } from "@features/platform-market-countervalues";
@@ -251,8 +257,6 @@ export type Pair = {
   exchange?: string | null;
 };
 
-export type Theme = "system" | "light" | "dark";
-
 export type supportedCountervaluesData = {
   value: string;
   ticker: string;
@@ -271,9 +275,6 @@ export type MockServerSettings = {
 
 export type SettingsState = {
   counterValue: string;
-  reportErrorsEnabled: boolean;
-  analyticsEnabled: boolean;
-  personalizedRecommendationsEnabled: boolean;
   privacy: Privacy | null | undefined;
   pairExchanges: Record<string, string | null | undefined>;
   selectedTimeRange: PortfolioRange;
@@ -291,13 +292,8 @@ export type SettingsState = {
   /** Developer toggle: the app acts as if it ran on an Apollo device, until Device XP tells. */
   simulateApolloDevice: boolean;
   dismissedBanners: string[];
-  theme: Theme;
-  osTheme: string | null | undefined;
   dismissedDynamicCards: string[];
   // number is the legacy type from LLM V2
-  language: string;
-  languageIsSetByUser: boolean;
-  locale: string;
   seenDevices: DeviceModelInfo[];
   knownDeviceModelIds: Record<DeviceModelId, boolean>;
   lastConnectedDevice: Device | null;
@@ -332,11 +328,8 @@ export type SettingsState = {
   hasSeenQ2WalletV4Tour: boolean;
   hasSeenQ3WalletV4Tour: boolean;
   deprecationDoNotRemind: string[];
-  analyticsConsentInfo: AnalyticsConsentInfo;
   hasClickedRecover: boolean;
 };
-
-export type { AnalyticsConsentInfo };
 
 export type NotificationsSettings = SettingsNotificationsState;
 
@@ -407,7 +400,7 @@ export type MarketState = {
 // === ASSET LIST CONFIG STATE (V4) ===
 
 export type MarketListSorting = "marketCap" | "volume" | "gainers" | "losers";
-export type MarketListFilterTimeframe = "1D" | "7D" | "30D" | "6M" | "1Y";
+export type MarketListFilterTimeframe = "1D" | "7D" | "30D" | "1Y";
 export type { MarketListCategory };
 
 export type MarketListConfigState = {
@@ -499,11 +492,15 @@ export type State = LLMRTKApiState & {
   payCardLoginIntro: PayCardLoginIntroState;
   accountAnalyticsIntroduction: AccountAnalyticsIntroductionState;
   settings: SettingsState;
+  settingsPrivacy: SettingsPrivacyState;
   settingsSecurity: SettingsSecurityState;
+  settingsLanguage: SettingsLanguageState;
+  settingsTheme: SettingsThemeState;
   settingsAssetManagement: SettingsAssetManagementState;
   settingsNotifications: SettingsNotificationsState;
   toasts: ToastState;
   trustchain: TrustchainStore;
+  [AGENT_INTENT_IDENTITY_KEY]: AgentIntentIdentityState;
   wallet: WalletState;
   walletconnect: WalletConnectState;
   walletSync: WalletSyncState;

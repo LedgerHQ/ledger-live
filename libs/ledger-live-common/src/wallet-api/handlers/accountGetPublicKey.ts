@@ -6,7 +6,10 @@ import { AccountPublicKeyUnavailable } from "../../errors";
 import type { HandlerDeps } from "./types";
 
 export function createAccountGetPublicKeyHandler(
-  getDeps: () => HandlerDeps,
+  getDeps: () => Pick<
+    HandlerDeps,
+    "manifest" | "accounts" | "tracking" | "uiAccountPublicKeyUnavailable"
+  >,
 ): WalletHandlers["account.getPublicKey"] {
   return ({ accountId }) => {
     const { manifest, accounts, tracking, uiAccountPublicKeyUnavailable } = getDeps();

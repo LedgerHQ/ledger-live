@@ -37,7 +37,7 @@ describe("notifications section of the saved settings", () => {
       notifications: { areNotificationsAllowed: false, largeMoverCategory: false },
     };
 
-    expect(splitSavedSettings(saved).legacy).toEqual({ theme: "dark" });
+    expect(splitSavedSettings(saved).legacy).toEqual({});
     expect(restore(saved)).toEqual({
       ...settingsNotificationsInitialState,
       areNotificationsAllowed: false,

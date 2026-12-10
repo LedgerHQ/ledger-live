@@ -3,7 +3,11 @@ import { INITIAL_PLATFORM_STATE } from "../constants";
 import type { LiveAppManifest } from "../../platform/types";
 import type { LocalLiveApp, LocalLiveAppDB } from "./types";
 
+const NO_LOCAL_LIVE_APPS: LiveAppManifest[] = [];
+
 export function useLocalLiveApp([LocalLiveAppDb, setState]: LocalLiveAppDB): LocalLiveApp {
+  const localLiveApps = LocalLiveAppDb ?? NO_LOCAL_LIVE_APPS;
+
   useEffect(() => {
     if (LocalLiveAppDb === undefined) {
       setState(discoverDB => {
@@ -15,7 +19,7 @@ export function useLocalLiveApp([LocalLiveAppDb, setState]: LocalLiveAppDB): Loc
   const addLocalManifest = useCallback(
     (newLocalManifest: LiveAppManifest) => {
       setState(discoverDB => {
-        const newLocalLiveAppList = discoverDB.localLiveApp?.filter(
+        const newLocalLiveAppList = (discoverDB.localLiveApp ?? []).filter(
           manifest => manifest.id !== newLocalManifest.id,
         );
 
@@ -29,7 +33,7 @@ export function useLocalLiveApp([LocalLiveAppDb, setState]: LocalLiveAppDB): Loc
   const removeLocalManifestById = useCallback(
     (manifestId: string) => {
       setState(discoverDB => {
-        const newLocalLiveAppList = discoverDB.localLiveApp.filter(
+        const newLocalLiveAppList = (discoverDB.localLiveApp ?? []).filter(
           manifest => manifest.id !== manifestId,
         );
 
@@ -41,13 +45,13 @@ export function useLocalLiveApp([LocalLiveAppDb, setState]: LocalLiveAppDB): Loc
 
   const getLocalLiveAppManifestById = useCallback(
     (manifestId: string): LiveAppManifest | undefined => {
-      return LocalLiveAppDb.find(manifest => manifest.id === manifestId);
+      return localLiveApps.find(manifest => manifest.id === manifestId);
     },
-    [LocalLiveAppDb],
+    [localLiveApps],
   );
 
   return {
-    state: LocalLiveAppDb,
+    state: localLiveApps,
     addLocalManifest,
     removeLocalManifestById,
     getLocalLiveAppManifestById,

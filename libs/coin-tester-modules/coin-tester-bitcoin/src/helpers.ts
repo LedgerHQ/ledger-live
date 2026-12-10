@@ -88,6 +88,26 @@ export const getCurrentBlock = async () => {
   return await client.command("getblockcount");
 };
 
+// Bitcoin Core stamps a block at least one second past the median of the previous 11, so a burst
+// of mined blocks carries timestamps ahead of the clock
+export async function waitForClockPastTipBlock(timeoutMs: number = 60_000): Promise<void> {
+  const startedAt = Date.now();
+  for (;;) {
+    const tipHash = await client.command("getbestblockhash");
+    const { time } = await client.command("getblockheader", tipHash);
+    const tipTimeMs = time * 1000;
+    const remainingMs = tipTimeMs + 1000 - Date.now();
+    if (remainingMs <= 0) {
+      console.log(`🕓 Clock past the tip block after ${Date.now() - startedAt}ms`);
+      return;
+    }
+    if (Date.now() - startedAt > timeoutMs) {
+      throw new Error(`the tip block is still ${remainingMs}ms ahead after ${timeoutMs}ms`);
+    }
+    await sleep(Math.min(remainingMs, 1000));
+  }
+}
+
 // The client refuses `waitfornewblock` (not in its 0.24.1 method list): polls the height instead
 async function waitForNewBlock(timeoutMs: number): Promise<void> {
   const start = await getCurrentBlock();

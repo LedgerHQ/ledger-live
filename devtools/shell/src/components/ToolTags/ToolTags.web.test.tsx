@@ -3,10 +3,10 @@ import { ToolKind } from "@devtools/registry";
 import { KIND_TAG_APPEARANCE, ToolTags } from "./ToolTags";
 
 describe("ToolTags", () => {
-  it("colors each layer differently", () => {
-    const layers = [ToolKind.FEATURE, ToolKind.ENTITY, ToolKind.SHARED, ToolKind.TOOL];
-    const appearances = new Set(layers.map(kind => KIND_TAG_APPEARANCE[kind]));
-    expect(appearances.size).toBe(layers.length);
+  it("tells the product, entity, API and infrastructure families apart", () => {
+    const families = [ToolKind.FEATURE, ToolKind.ENTITY, ToolKind.API, ToolKind.SHARED];
+    const appearances = new Set(families.map(kind => KIND_TAG_APPEARANCE[kind]));
+    expect(appearances.size).toBe(families.length);
   });
 
   it("shows the kind as a tag", () => {

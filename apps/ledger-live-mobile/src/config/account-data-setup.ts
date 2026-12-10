@@ -23,6 +23,7 @@ import {
   createFullSyncSource,
   type FullSyncHost,
 } from "@ledgerhq/live-common/account-data/full-sync/createFullSyncSource";
+import { track } from "@shared/analytics";
 import { DdRum, ErrorSource } from "@datadog/mobile-react-native";
 import { updateAccountWithUpdater } from "~/actions/accounts";
 import { prepareCurrency } from "~/bridge/cache";
@@ -59,6 +60,7 @@ export function accountDataSources(
       dispatch(updateAccountWithUpdater({ accountId, updater })),
     blacklistedTokenIds,
     confirmationsNb: currency => confirmationsNbForCurrencySelector(getState(), { currency }),
+    trackAnalytics: (event, properties) => void track(event, properties),
   };
   return [
     withCountervalues(

@@ -19,6 +19,7 @@ const WALLET_40_PAGES = new Set<string>([
   "/cryptos",
   "/assets",
   "/earn",
+  "/platform",
   "/perps",
   "/borrow",
   "/predictions",
@@ -38,7 +39,8 @@ const WALLET_40_PREFIXES: readonly string[] = ["/asset", "/card", "/swap", "/exc
  * Check if a pathname uses the Wallet 4.0 layout.
  */
 export const isWallet40Page = (pathname: string): boolean => {
-  if (WALLET_40_PAGES.has(pathname)) return true;
+  const normalizedPathname = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  if (WALLET_40_PAGES.has(normalizedPathname)) return true;
   return WALLET_40_PREFIXES.some(prefix => pathname.startsWith(prefix));
 };
 
@@ -78,7 +80,7 @@ const RIGHT_PANEL_PAGES = new Set<string>(["/", "/analytics"]);
  */
 const CARD_RIGHT_PANEL_PAGES = new Set<string>(["/paytab"]);
 
-export const isAggregatedAssetDetailPath = (pathname: string): boolean =>
+const isAggregatedAssetDetailPath = (pathname: string): boolean =>
   pathname === "/asset" || pathname.startsWith("/asset/");
 
 export const isAccountDetailPath = (pathname: string): boolean => pathname.startsWith("/account/");

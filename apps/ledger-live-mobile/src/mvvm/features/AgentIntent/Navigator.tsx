@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import { Platform } from "react-native";
+import { useNavigation } from "@react-navigation/native";
 import { useTheme as useLumenTheme } from "@ledgerhq/lumen-ui-rnative/styles";
 import { AGENT_INTENT_SOURCE } from "@features/flow-agent-intent-entry-points";
 import { ScreenName } from "~/const";
@@ -9,9 +10,12 @@ import {
   getStackNavigationConfigV4,
 } from "LLM/components/Navigation";
 import { isAgentIntentBffConfigured } from "./agentIntentBffUrl";
+import { AgentIntentIdentityGate } from "./identity/AgentIntentIdentityGate";
 import { AgentIntentAgentScreen } from "./screens/AgentIntentAgent";
 import { AgentIntentAgentHistoryScreen } from "./screens/AgentIntentAgentHistory";
+import { AgentIntentAddAgentScreen } from "./screens/AgentIntentAddAgent";
 import { AgentIntentAgentsScreen } from "./screens/AgentIntentAgents";
+import { AgentIntentEnrollmentScreen } from "./screens/AgentIntentEnrollment";
 import { AgentIntentPlaceholderScreen } from "./screens/AgentIntentPlaceholder";
 import { AgentIntentRequestScreen } from "./screens/AgentIntentRequest";
 import type { AgentIntentNavigatorParamList } from "./types";
@@ -25,8 +29,10 @@ function AgentIntentStack({ isTabRoot = false }: Readonly<{ isTabRoot?: boolean 
   const { theme } = useLumenTheme();
   const stackNavigationConfig = useMemo(() => getStackNavigationConfigV4(theme), [theme]);
   const isBffConfigured = isAgentIntentBffConfigured();
+  const navigation = useNavigation();
+  const onLeave = isTabRoot ? undefined : () => navigation.goBack();
 
-  return (
+  const navigator = (
     <Stack.Navigator
       screenOptions={{ ...stackNavigationConfig, gestureEnabled: Platform.OS === "ios" }}
     >
@@ -55,7 +61,23 @@ function AgentIntentStack({ isTabRoot = false }: Readonly<{ isTabRoot?: boolean 
         component={AgentIntentRequestScreen}
         options={{ headerShown: true, title: "" }}
       />
+      <Stack.Screen
+        name={ScreenName.AgentIntentAddAgent}
+        component={AgentIntentAddAgentScreen}
+        options={{ headerShown: true, title: "" }}
+      />
+      <Stack.Screen
+        name={ScreenName.AgentIntentEnrollment}
+        component={AgentIntentEnrollmentScreen}
+        options={{ headerShown: true, title: "" }}
+      />
     </Stack.Navigator>
+  );
+
+  return isBffConfigured ? (
+    <AgentIntentIdentityGate onLeave={onLeave}>{navigator}</AgentIntentIdentityGate>
+  ) : (
+    navigator
   );
 }
 

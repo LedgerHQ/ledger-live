@@ -6,6 +6,24 @@ import {
   settingsAssetManagementToSaved,
 } from "@domain/entity-settings-asset-management";
 import {
+  restoreSettingsPrivacy,
+  settingsPrivacyFromSaved,
+  settingsPrivacySavedKeys,
+  settingsPrivacyToSaved,
+} from "@features/platform-settings-privacy";
+import {
+  restoreSettingsLanguage,
+  settingsLanguageFromSaved,
+  settingsLanguageSavedKeys,
+  settingsLanguageToSaved,
+} from "@features/platform-settings-language";
+import {
+  restoreSettingsTheme,
+  settingsThemeFromSaved,
+  settingsThemeSavedKeys,
+  settingsThemeToSaved,
+} from "@features/platform-settings-theme";
+import {
   restoreSettingsSecurity,
   settingsSecurityFromSaved,
   settingsSecuritySavedKeys,
@@ -57,9 +75,33 @@ const assetManagementSection = savedSettingsSection({
   restore: saved => restoreSettingsAssetManagement(settingsAssetManagementFromSaved(saved)),
 });
 
+const privacySection = savedSettingsSection({
+  keys: settingsPrivacySavedKeys("desktop"),
+  selectSlice: state => state.settingsPrivacy,
+  toSaved: slice => settingsPrivacyToSaved(slice, "desktop"),
+  restore: saved => restoreSettingsPrivacy(settingsPrivacyFromSaved(saved, "desktop")),
+});
+
+const themeSection = savedSettingsSection({
+  keys: settingsThemeSavedKeys("desktop"),
+  selectSlice: state => state.settingsTheme,
+  toSaved: slice => settingsThemeToSaved(slice, "desktop"),
+  restore: saved => restoreSettingsTheme(settingsThemeFromSaved(saved, "desktop")),
+});
+
+const languageSection = savedSettingsSection({
+  keys: settingsLanguageSavedKeys("desktop"),
+  selectSlice: state => state.settingsLanguage,
+  toSaved: slice => settingsLanguageToSaved(slice, "desktop"),
+  restore: saved => restoreSettingsLanguage(settingsLanguageFromSaved(saved, "desktop")),
+});
+
 export const SAVED_SETTINGS_SECTIONS: readonly SavedSettingsSection[] = [
   securitySection,
   assetManagementSection,
+  privacySection,
+  themeSection,
+  languageSection,
 ];
 
 export function composeSavedSettings(

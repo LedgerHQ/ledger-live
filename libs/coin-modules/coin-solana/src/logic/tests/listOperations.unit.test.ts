@@ -522,6 +522,7 @@ describe("listOperations", () => {
           time: new Date(blockTime * 1000),
         },
         fees: 5000n,
+        feesAsset: { type: "native" },
         feesPayer: TEST_ADDRESS,
         date: new Date(blockTime * 1000),
         failed: false,
@@ -1700,6 +1701,7 @@ describe("listOperations", () => {
 
       const tokenOp = result.items.find(op => op.asset.type !== "native");
       expect(tokenOp).toMatchObject({ type: "BURN", value: 600n });
+      expect(tokenOp?.tx.feesAsset).toEqual({ type: "native" });
     });
 
     it.each([

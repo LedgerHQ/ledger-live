@@ -1,7 +1,8 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-// Expo fingerprint of the native projects: the cache key of the e2e native builds (scripts/native-fingerprint.mjs).
+// Expo fingerprint of the native projects: the cache key of the e2e native builds (mobile-e2e-hashes action).
+// The action's script adds itself to the sources, and reads `platformIgnorePaths` below.
 //
 // Fingerprint ignores nested node_modules, so under pnpm the store dir name (name@version[_patch_hash=...]_<peers>)
 // in the autolinking config is its only signal for npm native modules. Keep the version and patch, drop the peer
@@ -80,8 +81,16 @@ const e2eBuildScripts = JSON.stringify(
     .map(name => [name, scripts[name] ?? null]),
 );
 
+// Fingerprint hashes a workspace native module's whole dir for each platform: leave out the other platform's sources.
+const NATIVE_PERFORMANCE = "../../shared/native-performance";
+const platformIgnorePaths = {
+  ios: [`${NATIVE_PERFORMANCE}/android/**`],
+  android: [`${NATIVE_PERFORMANCE}/ios/**`, `${NATIVE_PERFORMANCE}/*.podspec`],
+};
+
 /** @type {import('@expo/fingerprint').Config} */
 module.exports = {
+  platformIgnorePaths,
   // Detox builds read the app version from the JS bundle (DETOX_APP_VERSION), so a version bump keeps the binary.
   sourceSkips: ["PackageJsonScriptsAll", "ExpoConfigVersions"],
   ignorePaths: [
@@ -98,7 +107,6 @@ module.exports = {
     e2eBuildFile("react-native.config.js"),
     e2eBuildFile(".env.mock"),
     e2eBuildFile(".env.mock.prerelease"),
-    e2eBuildFile("scripts/native-fingerprint.mjs"),
     e2eBuildFile("scripts/e2e-build.mjs"),
     e2eBuildFile("scripts/e2e-binaries.cjs"),
     e2eBuildFile("../../e2e/mobile/detox.config.js"),

@@ -12,6 +12,7 @@ import type {
 } from "../../../bridge/generic-coin-framework/sponsored";
 import type { GenericTransaction } from "../../../bridge/generic-coin-framework/types";
 import type { Transaction } from "../../../generated/types";
+import { failureCategory } from "./failureCategory";
 import { findFeeTokenAccount } from "./feeAsset";
 import { markPendingRentDelivered, recordPendingRent } from "./pendingRents";
 import type { PendingRent } from "./pendingRents";
@@ -31,22 +32,6 @@ function sentAsset(account: AccountLike | null | undefined): AssetInfo | null {
   return account.type === "TokenAccount"
     ? { type: account.token.tokenType, assetReference: account.token.contractAddress }
     : { type: "native" };
-}
-
-// A refusal's message can name the user's country, so only these plain fields are logged.
-function failureCategory(error: unknown): {
-  errorName: string;
-  status?: number;
-  rule?: string;
-  resCode?: string | number;
-} {
-  const { status, rule, resCode } = (error ?? {}) as Record<string, unknown>;
-  return {
-    errorName: error instanceof Error ? error.name : typeof error,
-    ...(typeof status === "number" ? { status } : {}),
-    ...(typeof rule === "string" ? { rule } : {}),
-    ...(typeof resCode === "string" || typeof resCode === "number" ? { resCode } : {}),
-  };
 }
 
 export type SponsoredSendIntent = Awaited<ReturnType<typeof buildGenericTransactionIntent>>;

@@ -9,7 +9,7 @@ import type { HandlerDeps } from "./types";
 import { promisifyUiHandler } from "./promisifyUiHandler";
 
 export function createExchangeStartHandler(
-  getDeps: () => HandlerDeps,
+  getDeps: () => Pick<HandlerDeps, "uiExchangeStart" | "manifest" | "accounts" | "tracking">,
 ): WalletHandlers["exchange.start"] {
   return ({ exchangeType }) => {
     const { uiExchangeStart, manifest, accounts, tracking } = getDeps();
@@ -22,14 +22,14 @@ export function createExchangeStartHandler(
         invokeUi: ({ onSuccess, onError }) =>
           uiExchangeStart({ exchangeType, onSuccess, onCancel: onError }),
         onSuccess: () => tracking.startExchangeSuccess(manifest),
-        onFail: () => tracking.completeExchangeFail(manifest),
+        onFail: () => tracking.startExchangeFail(manifest),
       }),
     );
   };
 }
 
 export function createExchangeCompleteHandler(
-  getDeps: () => HandlerDeps,
+  getDeps: () => Pick<HandlerDeps, "uiExchangeComplete" | "manifest" | "accounts" | "tracking">,
 ): WalletHandlers["exchange.complete"] {
   return params => {
     const { uiExchangeComplete, manifest, accounts, tracking } = getDeps();

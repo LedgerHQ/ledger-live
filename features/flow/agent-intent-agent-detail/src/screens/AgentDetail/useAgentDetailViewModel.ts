@@ -15,6 +15,7 @@ import {
 } from "@features/platform-agent-intent";
 import { acceptedPercent } from "./agentStats";
 import type { AgentDetailProps, AgentDetailViewProps } from "./types";
+import { useAgentRemovalViewModel } from "./useAgentRemovalViewModel";
 import { useReadableIntents } from "../../useReadableIntents";
 
 const PENDING_STATUSES = [...AGENT_INTENT_PENDING_STATUSES];
@@ -26,6 +27,7 @@ export function useAgentDetailViewModel({
   onTitleChange,
   onOpenIntent,
   onViewHistory,
+  removal,
   trackUsdRates,
 }: AgentDetailProps): AgentDetailViewProps {
   const profileQuery = useGetAgentProfileQuery(agentPubkey);
@@ -41,6 +43,11 @@ export function useAgentDetailViewModel({
   useEffect(() => {
     if (isProfileSettled) onTitleChange(name);
   }, [isProfileSettled, name, onTitleChange]);
+  const { onRemove, sheet: removalSheet } = useAgentRemovalViewModel({
+    agentPubkey,
+    name,
+    removal,
+  });
 
   const { intents: proposals, unavailableCount: unavailableProposalCount } = useReadableIntents(
     intentsQuery.data?.pages,
@@ -93,5 +100,7 @@ export function useAgentDetailViewModel({
       : undefined,
     onOpenIntent,
     onViewHistory,
+    onRemove,
+    removalSheet,
   };
 }

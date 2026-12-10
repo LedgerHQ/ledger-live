@@ -4,6 +4,7 @@ import type { ConnectAppDAInput } from "@ledgerhq/live-dmk-shared";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import {
   buildApplicationDependency,
+  withMinVersionFloor,
   type GetMinVersion,
 } from "../../../buildApplicationDependency";
 import getAddress from "../../../../hw/getAddress";
@@ -64,13 +65,17 @@ export function buildConnectAppDeviceActionInput(params: {
   } = params;
 
   return {
-    application: buildApplicationDependency(ensureAppReadyInput.appName, getMinVersion),
+    application: buildApplicationDependency(
+      ensureAppReadyInput.appName,
+      withMinVersionFloor(getMinVersion, ensureAppReadyInput.minVersion),
+    ),
     dependencies: ensureAppReadyInput.dependencies.map(appName =>
       buildApplicationDependency(appName, getMinVersion),
     ),
     requireLatestFirmware: ensureAppReadyInput.requireLatestFirmware,
     allowMissingApplication: false,
-    allowNonOnboardedDevice: false,
+    allowNonOnboardedDevice: ensureAppReadyInput.allowNonOnboardedDevice ?? false,
+    requireSecureConnection: ensureAppReadyInput.requireSecureConnection ?? false,
     unlockTimeout,
     requiredDerivation: createRequiredDerivation({
       dmk,

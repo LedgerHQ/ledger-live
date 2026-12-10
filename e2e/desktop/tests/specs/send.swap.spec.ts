@@ -231,7 +231,10 @@ for (const {
         },
       },
       async ({ app, speculos }) => {
-        const minAmount = await app.swap.getMinimumAmount(fromAccount, toAccount);
+        const minAmount = await app.swap.getMinimumAmount({
+          accountFrom: fromAccount,
+          accountTo: toAccount,
+        });
         const swap = new Swap({
           accountToDebit: fromAccount,
           accountToCredit: toAccount,

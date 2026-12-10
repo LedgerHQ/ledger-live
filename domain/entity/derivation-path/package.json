@@ -1,6 +1,6 @@
 {
   "name": "@domain/entity-derivation-path",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "BIP32 derivation paths: the path types and the bridges from and to the legacy path spelling",
   "main": "src/index.ts",

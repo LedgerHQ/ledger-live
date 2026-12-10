@@ -44,7 +44,7 @@ describe("useMobileSettingsPort", () => {
       result.current.setValue({ key: "theme", value: "light" });
     });
 
-    expect(store.getState().settings.theme).toBe("light");
+    expect(store.getState().settingsTheme.theme).toBe("light");
   });
 
   it("keeps the system theme as a value", () => {
@@ -54,7 +54,7 @@ describe("useMobileSettingsPort", () => {
       result.current.setValue({ key: "theme", value: "system" });
     });
 
-    expect(store.getState().settings.theme).toBe("system");
+    expect(store.getState().settingsTheme.theme).toBe("system");
     expect(result.current.values.theme).toBe("system");
   });
 
@@ -115,12 +115,12 @@ describe("useMobileSettingsPort", () => {
     act(() => {
       result.current.setValue({ key: "language", value: "fr" });
     });
-    expect(store.getState().settings.language).toBe("fr");
+    expect(store.getState().settingsLanguage.language).toBe("fr");
 
     act(() => {
       result.current.setValue({ key: "language", value: "xx" });
     });
-    expect(store.getState().settings.language).toBe("fr");
+    expect(store.getState().settingsLanguage.language).toBe("fr");
   });
 
   it("stores a currency change by the countervalue id, and ignores an unknown one", () => {
@@ -204,6 +204,6 @@ describe("useMobileSettingsPort", () => {
 
     expect(hideEmptyTokenAccountsEnabledSelector(store.getState())).toBe(true);
     expect(filterTokenOperationsZeroAmountEnabledSelector(store.getState())).toBe(true);
-    expect(store.getState().settings.theme).toBe("dark");
+    expect(store.getState().settingsTheme.theme).toBe("dark");
   });
 });

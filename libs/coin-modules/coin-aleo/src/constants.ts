@@ -113,6 +113,9 @@ export const SINGLE_CALL_SIGNING_TIME = 12500;
 
 export const MICROCREDITS_PER_CREDIT = 1_000_000;
 
+// Hardcoded in credits.aleo `split` (`sub r2 10_000u64`): the API returns no fee for a split.
+export const SPLIT_FEE_MICROCREDITS = 10_000n;
+
 // Below this bonded total the protocol pays a delegator nothing at all.
 export const MIN_DELEGATOR_STAKE_MICROCREDITS = 10_000 * MICROCREDITS_PER_CREDIT;
 

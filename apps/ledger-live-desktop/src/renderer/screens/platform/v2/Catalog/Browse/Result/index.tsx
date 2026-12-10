@@ -1,5 +1,5 @@
 import React from "react";
-import { Flex, Grid, InfiniteLoader } from "@ledgerhq/react-ui";
+import { Spinner } from "@ledgerhq/lumen-ui-react";
 import { DisclaimerRaw } from "@ledgerhq/live-common/wallet-api/react/types";
 import { FullCard } from "../../Card";
 import { NoResult } from "./NoResult";
@@ -14,9 +14,9 @@ export function Result({
 }) {
   if (search.isSearching) {
     return (
-      <Flex height={400} alignItems="center" justifyContent="center">
-        <InfiniteLoader />
-      </Flex>
+      <div className="flex h-[400px] items-center justify-center">
+        <Spinner size={48} />
+      </div>
     );
   }
 
@@ -25,10 +25,10 @@ export function Result({
   }
 
   return (
-    <Grid columns={3} columnGap={4} rowGap={4}>
+    <div className="grid grid-cols-3 gap-16">
       {search.result.map(m => (
         <FullCard key={m.id} manifest={m} onClick={disclaimer.onSelect} />
       ))}
-    </Grid>
+    </div>
   );
 }

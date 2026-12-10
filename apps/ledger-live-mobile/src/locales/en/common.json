@@ -3,6 +3,24 @@
     "completion": {
       "approve": "Approve on your device…",
       "pending": "Completing accounts…"
+    },
+    "flow": {
+      "scanning": "Looking for accounts…",
+      "selecting": "Select accounts",
+      "found": "{{count}} accounts",
+      "continue": "Continue",
+      "rescan": "Scan again",
+      "back": "Back",
+      "stop": "Stop",
+      "used": "Used",
+      "new": "New",
+      "selected": "Selected",
+      "nothingToAdd": "No accounts to add",
+      "alreadyEmpty": "This account is already in your wallet",
+      "regionRestricted": "This asset is not available in your region",
+      "scanFailed": "The scan could not finish",
+      "completionFailed": "The accounts could not be completed",
+      "addFailed": "The accounts could not be added"
     }
   },
   "internetComputer": {
@@ -900,6 +918,22 @@
     },
     "EthAppPleaseEnableContractData": {
       "title": "Enable Blind signing or Contract data in Ethereum app"
+    },
+    "EthAppTransactionSigningFailed": {
+      "title": "The Ethereum app couldn't sign this transaction",
+      "description": "Your device couldn't complete the signature. Please retry. If the problem persists, contact Ledger Support."
+    },
+    "CeloAppPleaseEnableContractData": {
+      "title": "The Celo app can't clear-sign this transaction",
+      "description": "Signing it requires Blind signing in the Celo app's settings."
+    },
+    "CeloAppTransactionSigningFailed": {
+      "title": "The Celo app couldn't sign this transaction",
+      "description": "Your device couldn't complete the signature. Please retry. If the problem persists, contact Ledger Support."
+    },
+    "CeloAppFeeCurrencyNotRecognized": {
+      "title": "The Celo app doesn't recognize this fee token",
+      "description": "Your device couldn't get this token's details to sign with it. Retry, or pay the fees in CELO instead."
     },
     "HardResetFail": {
       "title": "Sorry, could not reset",
@@ -2830,11 +2864,11 @@
     "karaoke": {
       "tapToContinue": "Tap to continue",
       "intro": {
-        "takeControl": "You’re about to take control.",
-        "keysStayWithYou": "Your keys stay with you.",
-        "nothingMoves": "Nothing moves without your say.",
-        "setUp": "Let’s set it up.",
-        "cta": "Check your device"
+        "takeControl": "Your Ledger device is connected.",
+        "keysStayWithYou": "Now, let’s make it yours.",
+        "nothingMoves": "First, a quick Genuine Check.",
+        "setUp": "It cryptographically verifies your Ledger OS™ authenticity.",
+        "cta": "Start Genuine Check"
       },
       "recover": {
         "tooManyBackups": "There’s no such thing as too many backups.",
@@ -2941,15 +2975,15 @@
     "setup": {
       "title": "Continue on your Ledger device",
       "checks": {
-        "title": "Genuine & OS check",
-        "description": "Verifying your device",
-        "successDescription": "Your device is genuine and safe to use",
-        "notUpToDateDescription": "Your device is not up-to-date"
+        "title": "Ledger Genuine Check",
+        "description": "Verifying your device…",
+        "successDescription": "Ledger OS checked and up to date",
+        "notUpToDateDescription": "Ledger OS checked but not up to date"
       },
       "genuine": {
         "title": "Ledger Genuine Check",
-        "description": "Confirming Ledger OS is safe to use.",
-        "successDescription": "Ledger OS is genuine and safe to use."
+        "description": "Verifying your device…",
+        "successDescription": "Ledger OS checked."
       },
       "osCheck": {
         "title": "Ledger OS version check",
@@ -4089,6 +4123,18 @@
       "offline": "You’re offline. Please check your connection"
     }
   },
+  "borrowAssetCta": {
+    "loanTitle": "Borrow {{ticker}}"
+  },
+  "perpsAssetEntryPoints": {
+    "title": "Perpetuals",
+    "leverageUpTo": "Up to x{{leverage}}",
+    "banner": {
+      "title": "Trade with leverage",
+      "description": "Go long, go short with up to {{leverage}}x",
+      "cta": "Trade"
+    }
+  },
   "servicesEntryPoints": {
     "perps": {
       "title": "Perps",
@@ -5154,6 +5200,58 @@
       "userId": {
         "title": "User ID",
         "copied": "Copied"
+      },
+      "infoState": {
+        "intro": "Local playground for the reusable info-state component.",
+        "controls": "Playground controls",
+        "sections": {
+          "preset": "Preset",
+          "size": "Size",
+          "visibility": "Visibility",
+          "copyStress": "Copy stress"
+        },
+        "presets": {
+          "illustration": "Illustration",
+          "spot": "Spot",
+          "success": "Success",
+          "error": "Error",
+          "info": "Info",
+          "text": "Text"
+        },
+        "visibility": {
+          "title": "Title",
+          "description": "Description",
+          "banner": "Banner",
+          "primaryCta": "Primary CTA",
+          "secondaryCta": "Secondary CTA"
+        },
+        "copyStress": {
+          "longTitle": "Long title",
+          "longDescription": "Long description"
+        },
+        "toggle": {
+          "on": "{{label}}: On",
+          "off": "{{label}}: Off"
+        },
+        "openPreview": "Open preview",
+        "openCyclePreview": "Open tone cycle preview",
+        "preview": {
+          "title": "{{preset}} state title",
+          "description": "Use this component for focused feedback and next-step guidance.",
+          "longTitle": "A longer title that validates the centered heading behavior when the info state is used in compact desktop surfaces",
+          "longDescription": "This longer description intentionally spans several lines in constrained desktop dialogs. It helps validate the body copy line height, centered alignment, vertical rhythm, and the transition into banners and actions.",
+          "banner": {
+            "title": "Important information",
+            "description": "This optional banner sits before the action stack."
+          },
+          "primaryCta": "Primary action",
+          "secondaryCta": "Secondary action"
+        },
+        "cycle": {
+          "title": "{{preset}} state",
+          "description": "Tap the primary action to cycle to the next tone without closing the preview.",
+          "next": "Next: {{preset}}"
+        }
       },
       "jsEngine": {
         "title": "JS Engine"
@@ -10698,7 +10796,6 @@
           "1D": "1 day",
           "7D": "1 week",
           "30D": "1 month",
-          "6M": "6 months",
           "1Y": "1 year"
         }
       },
@@ -11819,6 +11916,7 @@
         "1m": "1 month",
         "6m": "6 months",
         "1y": "1 year",
+        "5y": "5 years",
         "all": "All time"
       },
       "range": {
@@ -11827,6 +11925,7 @@
         "1m": "1M",
         "6m": "6M",
         "1y": "1Y",
+        "5y": "5Y",
         "all": "ALL"
       },
       "chart": {
@@ -12523,8 +12622,16 @@
       "description": "We could not load your agents. Check your connection and try again.",
       "retry": "Try again"
     },
+    "identity": {
+      "title": "Connect your Ledger",
+      "description": "Approve once on your Ledger device so agents can send you requests.",
+      "failed": "We could not set up Agent Intent. Check your connection and your Ledger, then try again.",
+      "start": "Continue",
+      "leave": "Not now"
+    },
     "hub": {
       "addAgent": "Add an agent",
+      "register": "Register a new agent",
       "empty": {
         "title": "Add your first agent",
         "description": "Ensure your agent never moves your funds without your approval.",
@@ -12535,6 +12642,97 @@
       "agentSubtitle": "{{source}} · Active since {{date}}",
       "unreadable_one": "{{count}} agent could not be displayed.",
       "unreadable_other": "{{count}} agents could not be displayed."
+    },
+    "enrollment": {
+      "newTitle": "New agent",
+      "recoverTitle": "Recover agent",
+      "pending": "Pending your approval",
+      "role": "Role",
+      "cannotDo": {
+        "title": "What this agent cannot do",
+        "funds": "Agent cannot move your funds without your signature.",
+        "keys": "Agent cannot access your private keys."
+      },
+      "agentId": "Agent ID: {{id}}",
+      "agentIdDescription": "This is your agent's unique cryptographic identity. Every proposal is authenticated against this ID, ensuring only your agent can send you proposals.",
+      "accounts": {
+        "title": "Accounts shared with the agent",
+        "description": "Your agent can see your Ledger Sync accounts, so it can propose payments from them. You still sign every payment on your Ledger."
+      },
+      "disclaimer": "Any AI agent used in connection with Ledger Agent Intent is a third-party tool and is not provided, operated, or endorsed by Ledger. Ledger provides no recommendations on the use of any AI agent.",
+      "nextSteps": "Next steps:",
+      "proposedBy": "Proposed by",
+      "approveStep": "Approve or reject adding agent",
+      "recoverStep": "Review and approve agent",
+      "deviceAction": "Device action",
+      "approveDescription": "When you approve, your agent's ID is registered by your Ledger device, ensuring only your agent can send you proposals.",
+      "recoverDescription": "Approving restores this existing agent key in its dedicated trust chain scope. It can then propose payments from the listed wallets - you still sign every payment on your Ledger.",
+      "review": "Review",
+      "connecting": "Connecting to agent…",
+      "confirmOnDevice": "Confirm on Ledger…",
+      "savingProfile": "Saving the agent profile…",
+      "reject": "Reject",
+      "rejecting": "Rejecting…",
+      "unavailable": "Approving agents in Ledger Wallet is coming soon.",
+      "unreachable": {
+        "title": "Your agent isn't reachable",
+        "description": "Make sure its enroll command is still running, then approve again."
+      },
+      "declined": {
+        "title": "Declined on your Ledger",
+        "description": "Reject this agent, or try again to approve it.",
+        "recoveryDescription": "Reject this recovery, or try again to recover the agent."
+      },
+      "failed": {
+        "expired": "This request has expired. Start again from your agent.",
+        "otherTrustchain": "This recovery link belongs to a different Agent Intent Trustchain. Open a recovery link created for the currently connected Ledger Sync identity.",
+        "unknown": "The agent could not be added. Check your connection and try again."
+      },
+      "profileFailed": {
+        "title": "Your agent is added and ready to use.",
+        "description": "Its name and description could not be saved.",
+        "continue": "Continue",
+        "retry": "Retry"
+      },
+      "rejectRefused": {
+        "title": "This agent can no longer be rejected",
+        "description": "Your Ledger may have added it already. Approve it to finish adding it."
+      },
+      "delivery": {
+        "enrolled": "Agent enrolled",
+        "recovered": "Agent recovered",
+        "delivering": "Your Ledger approved the agent. Sending the encrypted result to your agent…",
+        "delivered": "The encrypted result was delivered and acknowledged by your agent.",
+        "failed": "Your agent hasn't confirmed the result yet. Make sure its enroll command is still running, then retry. Your agent can't send intents until it receives this result. If you leave now, remove the agent and enroll it again.",
+        "expiredTitle": "Agent not confirmed",
+        "expiredEnrolled": "Your agent is enrolled, but it never confirmed the result and this request has expired. Remove the agent, then start a new enrollment from your agent.",
+        "expiredRecovered": "Your agent is recovered, but it never confirmed the result and this request has expired. Remove the agent, then start a new enrollment from your agent.",
+        "continue": "Continue",
+        "retry": "Retry delivery",
+        "goToAgent": "Go to agent"
+      },
+      "invalidTitle": "Agent link not valid",
+      "invalidReason": {
+        "enrollment": {
+          "outdated": "This enrollment link comes from an outdated agent CLI. Update your agent's wallet-cli, then start enrollment again.",
+          "incomplete": "This enrollment link is incomplete. Ask your agent for a new link.",
+          "unsupportedKey": "This enrollment link has an agent key Ledger Wallet can't add. Ask your agent for a new link.",
+          "expired": "This enrollment link has expired. Start enrollment again from your agent.",
+          "invalid": "This enrollment link isn't valid. Ask your agent for a new link."
+        },
+        "recovery": {
+          "outdated": "This recovery link comes from an outdated agent CLI. Update your agent's wallet-cli, then start recovery again.",
+          "incomplete": "This recovery link is incomplete. Ask your agent for a new link.",
+          "unsupportedKey": "This recovery link has an agent key Ledger Wallet can't add. Ask your agent for a new link.",
+          "expired": "This recovery link has expired. Start recovery again from your agent.",
+          "invalid": "This recovery link isn't valid. Ask your agent for a new link."
+        }
+      },
+      "goToAgents": "Go to Agents",
+      "alreadyAdded": {
+        "title": "Agent already added",
+        "description": "{{name}} is already one of your agents, so this link can't add it again."
+      }
     },
     "detail": {
       "agentId": "ID: {{id}}",
@@ -12551,7 +12749,29 @@
       "unavailableProposals_one": "{{count}} proposal could not be displayed.",
       "unavailableProposals_other": "{{count}} proposals could not be displayed.",
       "moreProposals": "Show more",
-      "moreProposalsFailed": "Could not load more proposals."
+      "moreProposalsFailed": "Could not load more proposals.",
+      "removeAgent": "Remove agent"
+    },
+    "removal": {
+      "title": "Remove {{name}}? (step {{step}}/2)",
+      "access": {
+        "description": "Confirm on your Ledger to remove this agent’s read access to your accounts and its Agent Intent access.",
+        "cta": "Remove access"
+      },
+      "accountAccessUnknown": {
+        "description": "Couldn’t check account access: Ledger Sync is off or can’t be read in this wallet. Continue only if this agent never had access to your accounts.",
+        "confirm": "This agent never had access to my accounts"
+      },
+      "removingAccess": "Removing this agent’s access…",
+      "finish": {
+        "withAccountAccess": "Your agent’s read access to your accounts and its Agent Intent access have been removed. Tap “Finish removal” to delete its profile.",
+        "withoutAccountAccess": "Your agent’s Agent Intent access has been removed. Tap “Finish removal” to delete its profile.",
+        "cta": "Finish removal"
+      },
+      "deletingProfile": "Deleting the agent profile…",
+      "failedTitle": "Remove agent",
+      "accessFailed": "Removing access failed. The profile was kept; retry to remove access and delete it.",
+      "profileFailed": "Deleting the profile failed. Agent access is removed; retry deletes only the profile."
     },
     "intent": {
       "send": "Send {{ticker}}",
@@ -12620,6 +12840,15 @@
         "approves_another_token": "The quote asks to approve a different token from the {{ticker}} you're selling, so the approval can't be sent from here. Reject this swap.",
         "allowance_unknown": "The quote doesn't say how much {{ticker}} allowance is left, so the approval can't be sent from here. Try again later, or reject this swap.",
         "allowance_left": "Reset your {{ticker}} allowance to 0 first, then come back."
+      },
+      "allowanceReset": {
+        "title": "Reset {{ticker}} approval",
+        "description": "{{ticker}} must be reset to 0 before a new amount can be approved.",
+        "state": {
+          "current": "Step in progress",
+          "unconfirmed": "Step not confirmed",
+          "done": "Step completed"
+        }
       },
       "approval": {
         "offer": {
