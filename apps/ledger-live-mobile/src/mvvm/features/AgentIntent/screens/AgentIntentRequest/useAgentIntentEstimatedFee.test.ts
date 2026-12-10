@@ -5,6 +5,7 @@ import {
   mockEvmSendOperation,
   mockSolanaSendOperation,
 } from "@domain/entity-agent-intent/schema.mock";
+import type { SwapQuote } from "@features/platform-agent-intent/swap";
 import { renderHook, waitFor } from "@tests/test-renderer";
 import {
   useAgentIntentEstimatedFee,
@@ -101,29 +102,40 @@ describe("useAgentIntentEstimatedFee", () => {
 
 describe("useAgentIntentEstimatedSwapFee", () => {
   const SENDER = "0x71C7656EC7ab88b098defB751B7401B5f6d8976F";
+  const quote = (): SwapQuote => ({
+    provider: "lifi",
+    providerType: "CEX",
+    type: "float",
+    fromAmount: "0.1",
+    toAmount: "266.4",
+    gasLimit: "300000",
+    approvalRequired: false,
+  });
 
-  it("should estimate the fee of the swap's gas limit at the network's gas price", async () => {
-    const { result } = renderHook(() => useAgentIntentEstimatedSwapFee(ACCOUNT, SENDER, 360_000));
+  it("should estimate the fee of the quote's gas limit, with the craft's margin, at the network's gas price", async () => {
+    const answered = quote();
+    const { result } = renderHook(() => useAgentIntentEstimatedSwapFee(ACCOUNT, SENDER, answered));
 
     await waitFor(() => expect(result.current).toBe("21000000000000"));
     expect(bridge.getTransactionStatus).toHaveBeenCalledWith(ACCOUNT, {
       family: "evm",
       recipient: SENDER,
       amount: new BigNumber(0),
-      customGasLimit: new BigNumber(360_000),
+      customGasLimit: new BigNumber(390_000),
     });
   });
 
-  it("should give no fee before the live quote gives a gas limit", () => {
+  it("should give no fee before the live quote answers", () => {
     const { result } = renderHook(() => useAgentIntentEstimatedSwapFee(ACCOUNT, SENDER, undefined));
 
     expect(result.current).toBeUndefined();
     expect(getAccountBridge).not.toHaveBeenCalled();
   });
 
-  it("should not estimate again while the gas limit stays the same", async () => {
+  it("should not estimate again while the quote stays the same", async () => {
+    const answered = quote();
     const { result, rerender } = renderHook(() =>
-      useAgentIntentEstimatedSwapFee(ACCOUNT, SENDER, 360_000),
+      useAgentIntentEstimatedSwapFee(ACCOUNT, SENDER, answered),
     );
     await waitFor(() => expect(result.current).toBe("21000000000000"));
 
@@ -131,5 +143,38 @@ describe("useAgentIntentEstimatedSwapFee", () => {
 
     expect(result.current).toBe("21000000000000");
     expect(bridge.getTransactionStatus).toHaveBeenCalledTimes(1);
+  });
+
+  it("should estimate again on each quote refresh, showing the previous fee meanwhile", async () => {
+    let answered = quote();
+    const { result, rerender } = renderHook(() =>
+      useAgentIntentEstimatedSwapFee(ACCOUNT, SENDER, answered),
+    );
+    await waitFor(() => expect(result.current).toBe("21000000000000"));
+    bridge.getTransactionStatus.mockResolvedValue({
+      estimatedFees: new BigNumber("42000000000000"),
+    });
+
+    answered = quote();
+    rerender({});
+
+    expect(result.current).toBe("21000000000000");
+    await waitFor(() => expect(result.current).toBe("42000000000000"));
+    expect(bridge.getTransactionStatus).toHaveBeenCalledTimes(2);
+  });
+
+  it("should recover from a failed estimate on the next quote refresh", async () => {
+    bridge.getTransactionStatus.mockRejectedValueOnce(new Error("network down"));
+    let answered = quote();
+    const { result, rerender } = renderHook(() =>
+      useAgentIntentEstimatedSwapFee(ACCOUNT, SENDER, answered),
+    );
+    await waitFor(() => expect(bridge.getTransactionStatus).toHaveBeenCalledTimes(1));
+    expect(result.current).toBeUndefined();
+
+    answered = quote();
+    rerender({});
+
+    await waitFor(() => expect(result.current).toBe("21000000000000"));
   });
 });

@@ -24,7 +24,6 @@ import {
 } from "@features/flow-agent-intent-review";
 import {
   isDecidedByLiveQuote,
-  swapFeeGasLimit,
   SwapBlockedError,
   type SwapBlockReason,
   type SwapQuote,
@@ -100,7 +99,7 @@ function useEstimatedFeeInBaseUnits(
   const swapFee = useAgentIntentEstimatedSwapFee(
     account,
     isActionable && operation?.type === "swap" ? operation.sender : undefined,
-    answeredQuote ? swapFeeGasLimit(answeredQuote) : undefined,
+    answeredQuote,
   );
   return operation?.type === "swap" ? swapFee : sendFee;
 }

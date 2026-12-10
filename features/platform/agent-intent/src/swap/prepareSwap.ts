@@ -78,9 +78,13 @@ export async function checkSwapQuote(
   signal: AbortSignal,
 ): Promise<CheckedSwapQuote> {
   const providers = ports.providers ?? SWAP_PROVIDERS;
-  const quote = await fetchQuote(swapQuoteRequest(operation, providers), ports, signal);
+  const request = swapQuoteRequest(operation, providers);
+  const quote = await fetchQuote(request, ports, signal);
   const blockReason = quoteBlockReason(quote, isSupportedQuoteProvider(quote, providers));
-  if (!blockReason) requireAggregatorGasLimit(quote, providers);
+  if (!blockReason) {
+    requireAggregatorGasLimit(quote, providers);
+    checkDexQuote(quote, request.sender, providers);
+  }
   return { quote, blockReason };
 }
 
@@ -125,7 +129,6 @@ async function prepareDexSwap(
   signal: AbortSignal,
 ): Promise<PreparedSwap> {
   const amountFromUnits = await swapAmountFromUnits(operation, ports, signal);
-  provider.dex?.checkQuote(quote, request.sender);
   const transaction = await blockedIfFailed(
     ports.buildDexTransaction({ ...request, provider: key, quote }, signal),
     `${quote.provider} could not build this swap.`,
@@ -166,16 +169,27 @@ async function fetchQuote(
     return selectSwapQuote(await ports.fetchQuoteRows(request, signal), request);
   } catch (error) {
     if (signal.aborted) throw error;
-    if (error instanceof SwapBlockedError) {
-      throw new SwapBlockedError(error.reason, error.message, {
-        cause: error,
-        fromQuoteRequest: true,
-      });
-    }
+    if (error instanceof SwapBlockedError) throw asQuoteRequestFailure(error);
     throw new SwapBlockedError("quote_unavailable", "The Swap quote could not be loaded.", {
       cause: error,
       fromQuoteRequest: true,
     });
+  }
+}
+
+function asQuoteRequestFailure(error: SwapBlockedError): SwapBlockedError {
+  return new SwapBlockedError(error.reason, error.message, {
+    cause: error,
+    fromQuoteRequest: true,
+  });
+}
+
+function checkDexQuote(quote: SwapQuote, sender: string, providers: SwapProviderRegistry): void {
+  try {
+    quoteDexProvider(quote, providers)?.provider.dex?.checkQuote(quote, sender);
+  } catch (error) {
+    if (error instanceof SwapBlockedError) throw asQuoteRequestFailure(error);
+    throw error;
   }
 }
 

@@ -413,14 +413,14 @@ describe("useAgentIntentRequestScreenViewModel", () => {
       expect(useAgentIntentLiveSwapQuote).toHaveBeenLastCalledWith(undefined, TARGET.account);
     });
 
-    it("should give the request the fee of the live quote's doubled DEX gas limit", () => {
+    it("should give the request the fee of the live quote", () => {
       watchLiveQuote({ status: "answered", quote: LIVE_QUOTE, blockReason: undefined });
       const { result } = renderViewModel(swapEthUsdc);
 
       expect(useAgentIntentEstimatedSwapFee).toHaveBeenLastCalledWith(
         TARGET.account,
         swapEthUsdc.intent.type === "swap" ? swapEthUsdc.intent.sender : undefined,
-        360_000,
+        LIVE_QUOTE,
       );
       expect(result.current.request.estimatedFeeInBaseUnits).toBe("54000000000000");
     });

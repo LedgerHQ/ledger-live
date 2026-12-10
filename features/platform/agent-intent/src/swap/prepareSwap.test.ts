@@ -730,6 +730,28 @@ describe("checkSwapQuote", () => {
     expect(checked.blockReason).toBeUndefined();
   });
 
+  it.each([
+    ["1inch without slippage", usdtToEthThroughOneinch, dexQuoteRow({ slippage: undefined })],
+    [
+      "Velora without a route",
+      { ...usdtToEthThroughOneinch, provider: "velora" },
+      dexQuoteRow({ provider: "velora", tokenAllowanceData: allowanceFor(VELORA_ROUTER) }),
+    ],
+    [
+      "OKX built for another wallet",
+      { ...usdtToEthThroughOneinch, provider: "okx" },
+      dexQuoteRow({
+        provider: "okx",
+        tokenAllowanceData: allowanceFor(OKX_APPROVAL_PROXY),
+        customFields: { quoteData: {}, userWalletAddress: AGGREGATOR_ROUTER },
+      }),
+    ],
+  ])("should fail a quote from %s as a quote request failure", async (_, operation, row) => {
+    const error = await blocked(checkSwapQuote(operation, ports({}, row), NEVER_ABORTED));
+
+    expect(error).toMatchObject({ reason: "quote_unavailable", fromQuoteRequest: true });
+  });
+
   it("should mark a quote that could not be loaded as a quote request failure", async () => {
     const swapPorts = ports({ fetchQuoteRows: () => Promise.reject(new Error("offline")) });
 
