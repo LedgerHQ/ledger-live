@@ -2,7 +2,7 @@ import { GetAddressFn } from "@ledgerhq/ledger-wallet-framework/bridge/getAddres
 import { GetAddressOptions } from "@ledgerhq/ledger-wallet-framework/derivation";
 import { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
 import bs58 from "bs58";
-import { SolanaSigner } from "./signer";
+import type { SolanaSigner } from "@ledgerhq/live-signer-solana/types";
 
 const resolver = (signerContext: SignerContext<SolanaSigner>): GetAddressFn => {
   return async (deviceId: string, { path, verify }: GetAddressOptions) => {

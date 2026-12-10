@@ -3,9 +3,12 @@ import { Account, AnyMessage, DeviceId } from "@ledgerhq/types-live";
 import bs58 from "bs58";
 import invariant from "invariant";
 import semver from "semver";
-import type { SolanaContext } from "./config";
-import { toOffChainMessage, toOffChainMessageV1 } from "./offchainMessage/format";
-import { SolanaSigner } from "./signer";
+import type { SolanaContext } from "@ledgerhq/coin-solana/config";
+import {
+  toOffChainMessage,
+  toOffChainMessageV1,
+} from "@ledgerhq/coin-solana/offchainMessage/format";
+import type { SolanaSigner } from "@ledgerhq/live-signer-solana/types";
 
 // Returns true for device rejections that should trigger a format fallback
 // (e.g. firmware does not support this OCM layout). Propagates user refusals

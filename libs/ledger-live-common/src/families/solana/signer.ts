@@ -1,5 +1,5 @@
 import Transport from "@ledgerhq/hw-transport";
-import type { Resolution } from "@ledgerhq/coin-solana/signer";
+import type { Resolution } from "@ledgerhq/live-signer-solana/types";
 import type { GetAddressFn } from "@ledgerhq/ledger-wallet-framework/bridge/getAddressWrapper";
 import type { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
 import type { CoinFrameworkSigner } from "../../bridge/generic-coin-framework/types";

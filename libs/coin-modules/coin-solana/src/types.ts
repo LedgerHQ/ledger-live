@@ -16,7 +16,15 @@ import type {
 import BigNumber from "bignumber.js";
 import { TokenAccountState } from "./network/chain/account/token";
 import { PARSED_PROGRAMS } from "./network/chain/program/constants";
-import { UserInputType } from "./signer";
+
+/**
+ * Enum for user input type in transaction resolution.
+ * Values are compatible with the UserInputType enum from @ledgerhq/device-signer-kit-solana.
+ */
+export enum UserInputType {
+  SOL = "sol",
+  ATA = "ata",
+}
 
 export type TransferCommand = {
   kind: "transfer";

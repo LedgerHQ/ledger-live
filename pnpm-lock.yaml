@@ -21324,9 +21324,6 @@ importers:
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
         version: 13.7.0
-      '@ledgerhq/devices':
-        specifier: 8.19.1
-        version: 8.19.1
       '@ledgerhq/ledger-wallet-framework':
         specifier: workspace:^
         version: link:../../ledger-wallet-framework
@@ -27233,6 +27230,9 @@ importers:
       '@ledgerhq/device-signer-kit-solana':
         specifier: 'catalog:'
         version: 1.17.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(encoding@0.1.13)(utf-8-validate@6.0.6)
+      '@ledgerhq/devices':
+        specifier: 8.19.1
+        version: 8.19.1
       '@ledgerhq/hw-transport':
         specifier: 6.37.1
         version: 6.37.1

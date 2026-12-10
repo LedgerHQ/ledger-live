@@ -1,3 +1,4 @@
+import type { UserInputType } from "@ledgerhq/coin-solana/types";
 import { DeviceModelId } from "@ledgerhq/devices";
 
 export type SolanaAddress = {
@@ -6,15 +7,6 @@ export type SolanaAddress = {
 export type SolanaSignature = {
   signature: Buffer;
 };
-
-/**
- * Enum for user input type in transaction resolution.
- * Values are compatible with the UserInputType enum from @ledgerhq/device-signer-kit-solana.
- */
-export enum UserInputType {
-  SOL = "sol",
-  ATA = "ata",
-}
 
 export type Resolution = {
   deviceModelId?: DeviceModelId | undefined;

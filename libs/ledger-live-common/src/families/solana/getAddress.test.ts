@@ -1,7 +1,7 @@
 import { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
 import { PublicKey } from "@solana/web3.js";
-import resolver from "../../hw-getAddress";
-import { SolanaSigner } from "../../signer";
+import type { SolanaSigner } from "@ledgerhq/live-signer-solana/types";
+import resolver from "./getAddress";
 
 describe("hw-getAddress", () => {
   it("returns the device public key, base58-encoded, as both address and public key", async () => {
