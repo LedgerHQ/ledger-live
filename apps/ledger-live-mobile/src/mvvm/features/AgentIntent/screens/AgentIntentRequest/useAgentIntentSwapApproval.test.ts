@@ -1,4 +1,5 @@
 import BigNumber from "bignumber.js";
+import type { AgentIntentSwapOperation } from "@domain/entity-agent-intent";
 import { mockSwapOperation } from "@domain/entity-agent-intent/schema.mock";
 import type { SwapPreparationPorts, SwapQuote } from "@features/platform-agent-intent/swap";
 import { createIntent } from "@features/platform-device-intent";
@@ -38,6 +39,7 @@ jest.mock("@features/platform-device-intent", () => ({
 jest.mock("../../hooks/useAgentIntentSwapPorts", () => ({ useAgentIntentSwapPorts: jest.fn() }));
 
 const ROUTER = "0x111111125421ca6dc452d289314280a0f8842a65";
+const OTHER_ROUTER = "0x2222222222222222222222222222222222222222";
 const USDC_CONTRACT = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
 const USDT_CONTRACT = "0xdac17f958d2ee523a2206206994597c13d831ec7";
 const USDT_RESET = `0x095ea7b3${ROUTER.slice(2).padStart(64, "0")}${"0".repeat(64)}`;
@@ -55,6 +57,17 @@ const APPROVAL_QUOTE: SwapQuote = {
   allowanceSpender: ROUTER,
   allowanceToken: USDC_CONTRACT,
 };
+
+const APPROVED_QUOTE_WITHOUT_ALLOWANCE: SwapQuote = {
+  provider: "oneinch",
+  providerType: "DEX",
+  type: "float",
+  fromAmount: "10",
+  toAmount: "0.003",
+  approvalRequired: false,
+};
+
+const FAILED_REFRESH: LiveSwapQuote = { status: "failed", blockReason: "quote_unavailable" };
 
 const bridge = {
   createTransaction: jest.fn(() => ({ family: "evm" })),
@@ -91,22 +104,26 @@ function answered(quote: SwapQuote, answeredAt = 1): LiveSwapQuote {
 function renderApproval(swap = swapSelling("ethereum/erc20/usd__coin"), quote = APPROVAL_QUOTE) {
   const onReviewSwap = jest.fn();
   const onSent = jest.fn();
-  let liveQuote = answered(quote);
+  let props: { swap: AgentIntentSwapOperation; liveQuote: LiveSwapQuote } = {
+    swap,
+    liveQuote: answered(quote),
+  };
   const rendered = renderHook(() =>
     useAgentIntentSwapApproval({
       intentId: "intent-1" as never,
-      swap,
+      swap: props.swap,
       account: ACCOUNT,
-      liveQuote,
+      liveQuote: props.liveQuote,
       onReviewSwap,
       onSent,
     }),
   );
-  const answer = (next: LiveSwapQuote) => {
-    liveQuote = next;
+  const update = (next: Partial<typeof props>) => {
+    props = { ...props, ...next };
     rendered.rerender({});
   };
-  return { ...rendered, onReviewSwap, onSent, answer };
+  const answer = (liveQuote: LiveSwapQuote) => update({ liveQuote });
+  return { ...rendered, onReviewSwap, onSent, answer, update };
 }
 
 function stageOf<Step extends SwapApprovalStage["step"]>(
@@ -122,6 +139,13 @@ function lastIntentResult() {
     onResult: (signed: SignedOperation) => void;
   };
   return options.onResult;
+}
+
+async function sendApproval(result: { current: ReturnType<typeof useAgentIntentSwapApproval> }) {
+  await waitFor(() => expect(result.current.approvalOffered).toBe(true));
+  await act(async () => stageOf(result.current.sheet.stage, "offer").onApprove());
+  act(() => lastIntentResult()(SIGNED));
+  await act(async () => result.current.sheet.onIntentJobComplete());
 }
 
 beforeEach(() => {
@@ -235,16 +259,78 @@ describe("useAgentIntentSwapApproval", () => {
     expect(result.current.sheet.isOpen).toBe(false);
   });
 
-  it("should go back to the offer when the user cancels the signature", async () => {
+  it("should reopen the offer when the user cancels the signature", async () => {
     const { result } = renderApproval();
     await waitFor(() => expect(result.current.approvalOffered).toBe(true));
+    act(() => result.current.openSheet());
     await act(async () => stageOf(result.current.sheet.stage, "offer").onApprove());
+    act(() => result.current.sheet.onClose());
 
     act(() => result.current.sheet.onUserCancel());
 
     expect(result.current.sheet.signing).toBeUndefined();
     expect(result.current.sheet.stage?.step).toBe("offer");
+    expect(result.current.sheet.isOpen).toBe(true);
     expect(mockBroadcast).not.toHaveBeenCalled();
+  });
+
+  it("should keep the sheet requested while the signature hides it, then show the wait", async () => {
+    const { result } = renderApproval();
+    await waitFor(() => expect(result.current.approvalOffered).toBe(true));
+    act(() => result.current.openSheet());
+    await act(async () => stageOf(result.current.sheet.stage, "offer").onApprove());
+
+    act(() => result.current.sheet.onClose());
+
+    expect(result.current.sheet.isOpen).toBe(false);
+    act(() => lastIntentResult()(SIGNED));
+    await act(async () => result.current.sheet.onIntentJobComplete());
+    expect(result.current.sheet.stage?.step).toBe("waiting");
+    expect(result.current.sheet.isOpen).toBe(true);
+  });
+
+  it("should keep waiting for a sent approval through a failed quote refresh", async () => {
+    const { result, answer } = renderApproval();
+    await sendApproval(result);
+
+    answer(FAILED_REFRESH);
+
+    expect(result.current.sheet.stage).toEqual({
+      step: "waiting",
+      ticker: "USDC",
+      resetting: false,
+    });
+    expect(result.current.isAwaitingConfirmation).toBe(true);
+  });
+
+  it("should confirm the approval when the approved quote no longer names the allowance", async () => {
+    const { result, answer } = renderApproval();
+    await sendApproval(result);
+
+    answer(answered(APPROVED_QUOTE_WITHOUT_ALLOWANCE, Date.now() + 1_000));
+
+    await waitFor(() => expect(result.current.sheet.stage?.step).toBe("confirmed"));
+    expect(result.current.isAwaitingConfirmation).toBe(false);
+  });
+
+  it("should not take an approval sent to one spender for a quote through another", async () => {
+    const { result, answer } = renderApproval();
+    await sendApproval(result);
+
+    answer(answered({ ...APPROVAL_QUOTE, allowanceSpender: OTHER_ROUTER }, Date.now() + 1_000));
+
+    expect(stageOf(result.current.sheet.stage, "offer").unconfirmedHash).toBeUndefined();
+    expect(result.current.isAwaitingConfirmation).toBe(false);
+  });
+
+  it("should forget the sent approval when the swap changes", async () => {
+    const { result, update } = renderApproval();
+    await sendApproval(result);
+
+    update({ swap: swapSelling("ethereum/erc20/usd__coin"), liveQuote: FAILED_REFRESH });
+
+    expect(result.current.sheet.stage).toBeUndefined();
+    expect(result.current.isAwaitingConfirmation).toBe(false);
   });
 
   it("should show a failed broadcast, then offer the approval again once closed", async () => {
