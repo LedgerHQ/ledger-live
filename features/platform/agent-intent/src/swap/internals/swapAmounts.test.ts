@@ -14,6 +14,14 @@ describe("decimalToUnits", () => {
     expect(() => decimalToUnits("0.0000001", 6)).toThrow(RangeError);
   });
 
+  it("should accept trailing zeros beyond the asset's decimals, which change no base unit", () => {
+    expect(decimalToUnits("1.0000000", 6)).toBe(1_000_000n);
+  });
+
+  it("should still refuse a nonzero digit beyond the asset's decimals behind trailing zeros", () => {
+    expect(() => decimalToUnits("1.0000001000", 6)).toThrow(RangeError);
+  });
+
   it.each(["", "1e3", "-1", "01", "1.", ".5", " 1"])(
     "should refuse %j, which is not a plain decimal",
     amount => {
