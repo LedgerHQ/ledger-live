@@ -15,7 +15,7 @@ const EVM_ADDRESS_PATTERN = /^0x[0-9a-f]{40}$/;
 
 export function selectSwapQuote(
   rows: unknown,
-  { provider }: Pick<SwapQuoteRequest, "provider">,
+  { provider, amountFrom }: Pick<SwapQuoteRequest, "provider" | "amountFrom">,
 ): SwapQuote {
   if (!Array.isArray(rows)) {
     throw new SwapBlockedError("quote_unavailable", "The Swap quote response is malformed.");
@@ -38,23 +38,62 @@ export function selectSwapQuote(
       typeof chosen.message === "string" ? chosen.message : undefined,
     );
   }
-  return decodeSwapQuote(chosen);
+  return decodeSwapQuote(chosen, amountFrom);
 }
 
-function decodeSwapQuote(entry: Record<string, unknown>): SwapQuote {
+function decodeSwapQuote(entry: Record<string, unknown>, requestedAmountFrom: string): SwapQuote {
   if (
     typeof entry.provider !== "string" ||
     typeof entry.providerType !== "string" ||
-    typeof entry.amountTo !== "number" ||
-    typeof entry.amountFrom !== "number"
+    typeof entry.amountTo !== "number"
   ) {
     throw new SwapBlockedError("quote_unavailable", "The Swap quote response is malformed.");
   }
 
+  const customFields = isRecord(entry.customFields) ? entry.customFields : undefined;
+  return {
+    provider: entry.provider,
+    providerType: entry.providerType,
+    type: typeof entry.type === "string" ? entry.type : "float",
+    fromAmount:
+      typeof entry.amountFrom === "number"
+        ? numberToDecimal(entry.amountFrom)
+        : requestedAmountFrom,
+    toAmount: numberToDecimal(entry.amountTo),
+    ...pricingOf(entry),
+    ...(customFields?.permitData ? { permitRequired: true } : {}),
+    ...(customFields ? { customFields } : {}),
+    ...allowanceOf(entry),
+  };
+}
+
+function pricingOf(
+  entry: Record<string, unknown>,
+): Pick<SwapQuote, "exchangeRate" | "slippage" | "gasLimit"> {
   const networkFees = isRecord(entry.networkFees) ? entry.networkFees : undefined;
+  return {
+    ...(typeof entry.exchangeRate === "number"
+      ? { exchangeRate: numberToDecimal(entry.exchangeRate) }
+      : {}),
+    ...(typeof entry.slippage === "number" ? { slippage: entry.slippage } : {}),
+    ...(typeof networkFees?.gasLimit === "string" ? { gasLimit: networkFees.gasLimit } : {}),
+  };
+}
+
+function allowanceOf(
+  entry: Record<string, unknown>,
+): Pick<
+  SwapQuote,
+  | "approvalRequired"
+  | "allowanceSpender"
+  | "allowanceToken"
+  | "allowanceAmount"
+  | "approvalAmount"
+  | "approvalCalldata"
+  | "pullsThroughAllowance"
+> {
   const allowance = isRecord(entry.tokenAllowanceData) ? entry.tokenAllowanceData : undefined;
   const tags = isRecord(entry.tags) ? entry.tags : undefined;
-  const customFields = isRecord(entry.customFields) ? entry.customFields : undefined;
   const approvalTransaction = isRecord(allowance?.approvalTransaction)
     ? allowance.approvalTransaction
     : undefined;
@@ -63,22 +102,10 @@ function decodeSwapQuote(entry: Record<string, unknown>): SwapQuote {
   const allowanceAmount = parseBaseUnits(allowance?.approvedAmount);
 
   return {
-    provider: entry.provider,
-    providerType: entry.providerType,
-    type: typeof entry.type === "string" ? entry.type : "float",
-    fromAmount: numberToDecimal(entry.amountFrom),
-    toAmount: numberToDecimal(entry.amountTo),
-    ...(typeof entry.exchangeRate === "number"
-      ? { exchangeRate: numberToDecimal(entry.exchangeRate) }
-      : {}),
-    ...(typeof entry.slippage === "number" ? { slippage: entry.slippage } : {}),
-    ...(typeof networkFees?.gasLimit === "string" ? { gasLimit: networkFees.gasLimit } : {}),
     approvalRequired: isSwapApprovalRequired({
       isApproved: allowance?.isApproved,
       isTokenApprovalRequired: tags?.isTokenApprovalRequired,
     }),
-    ...(customFields?.permitData ? { permitRequired: true } : {}),
-    ...(customFields ? { customFields } : {}),
     ...(approval?.spender ? { allowanceSpender: approval.spender } : {}),
     ...(approval?.token ? { allowanceToken: approval.token } : {}),
     ...(approvalAmount !== undefined && typeof approvalTransaction?.calldata === "string"

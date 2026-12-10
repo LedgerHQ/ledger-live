@@ -10,6 +10,7 @@ import {
   usableGasLimit,
 } from "./internals/swapGas";
 import {
+  findSwapProvider,
   isSupportedQuoteProvider,
   quoteDexProvider,
   SWAP_PROVIDERS,
@@ -66,7 +67,7 @@ export async function prepareSwap(
     to: normalizeAssetId(operation.toAsset),
     amountFrom: operation.fromAmount,
     sender: toPrefixedEvmAddress(operation.sender),
-    provider: operation.provider,
+    provider: findSwapProvider(operation.provider, providers)?.key ?? operation.provider,
   };
 
   const quote = await fetchQuote(request, ports, signal);
