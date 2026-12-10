@@ -161,7 +161,7 @@ describe("productionOf", () => {
 });
 
 describe("planBuilds", () => {
-  it("defaults prod-vs-release to the latest prod tag against release", () => {
+  it("defaults prod-vs-release to production against release", () => {
     const plan = planBuilds(
       { ...INPUTS, preset: "prod-vs-release", refA: "", refB: "" },
       fakeLsRemote(),
@@ -191,7 +191,7 @@ describe("planBuilds", () => {
     assert.deepEqual(plan.warnings, ["develop and develop are the same commit"]);
   });
 
-  it("defaults prod-vs-develop to the latest prod tag against develop, from any branch", () => {
+  it("defaults prod-vs-develop to production against develop, from any branch", () => {
     const plan = planBuilds(
       { ...INPUTS, preset: "prod-vs-develop", refA: "", refB: "" },
       fakeLsRemote(),
@@ -219,7 +219,7 @@ describe("planBuilds", () => {
     assert.deepEqual(plan.warnings, ["develop and develop are the same commit"]);
   });
 
-  it("defaults anchor to ANCHOR_TAG against develop, not the latest prod tag", () => {
+  it("defaults anchor to ANCHOR_TAG against develop, not production", () => {
     const plan = planBuilds({ ...INPUTS, preset: "anchor", refA: "", refB: "" }, ANCHORED);
     assert.deepEqual([plan.shaA, plan.shaB], [SHA(8), SHA(1)]);
     assert.equal(plan.labelA, `${ANCHOR_TAG} (${SHA(8).slice(0, 10)})`);

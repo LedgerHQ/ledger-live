@@ -21,7 +21,7 @@ on:
         options: [prod-vs-release, prod-vs-develop, anchor, custom, aa-noise, known-regression]
         default: prod-vs-release
       ref_a:
-        description: "Build A, a branch or tag of this repository (live-mobile@4.29.0 or later). Blank: the latest live-mobile@X.Y.Z tag (prod-vs-release, prod-vs-develop), the anchor release in ci/resolve-refs.mts (anchor) or this branch (aa-noise, known-regression)"
+        description: "Build A, a branch or tag of this repository (live-mobile@4.29.0 or later). Blank: the App Store's release (prod-vs-release, prod-vs-develop), the anchor release in ci/resolve-refs.mts (anchor) or this branch (aa-noise, known-regression)"
         required: false
         type: string
       ref_b:
