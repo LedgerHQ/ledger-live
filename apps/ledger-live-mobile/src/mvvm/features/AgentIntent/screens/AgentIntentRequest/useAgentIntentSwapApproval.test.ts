@@ -76,6 +76,7 @@ const bridge = {
     ...patch,
   })),
   prepareTransaction: jest.fn(async (_account: Account, transaction: object) => transaction),
+  getTransactionStatus: jest.fn(async () => ({ errors: {} as Record<string, Error> })),
 };
 
 let senderCount = 0;
@@ -362,6 +363,25 @@ describe("useAgentIntentSwapApproval", () => {
     act(() => result.current.sheet.onClose());
 
     expect(result.current.sheet.stage?.step).toBe("offer");
+  });
+
+  it("should not sign an approval whose fees could not be estimated, and offer it again once closed", async () => {
+    bridge.getTransactionStatus.mockResolvedValueOnce({
+      errors: { gasPrice: new Error("FeeNotLoaded") },
+    });
+    const { result } = renderApproval();
+    await waitFor(() => expect(result.current.approvalOffered).toBe(true));
+
+    await act(async () => stageOf(result.current.sheet.stage, "offer").onApprove());
+
+    expect(createIntent).not.toHaveBeenCalled();
+    expect(result.current.sheet.stage?.step).toBe("failed");
+
+    act(() => result.current.sheet.onClose());
+    await act(async () => stageOf(result.current.sheet.stage, "offer").onApprove());
+
+    expect(bridge.prepareTransaction).toHaveBeenCalledTimes(2);
+    expect(createIntent).toHaveBeenCalledTimes(1);
   });
 
   it("should reset a USDT allowance with the quote's own reset before approving", async () => {
