@@ -124,7 +124,7 @@ describe("agentIntentSignIntentJob", () => {
       { type: "signing", deviceModelId: DeviceModelId.FLEX, deviceName: "Ledger Flex" },
       { type: "submitting" },
       { type: "broadcasting" },
-      { type: "submitted", outcome: "success" },
+      { type: "submitted", transactionId: RECEIPT.transactionId, outcome: "success" },
     ]);
     const [, path, transaction] = signer.signTransaction.mock.calls[0];
     expect(path).toBe(EVM_PATH);

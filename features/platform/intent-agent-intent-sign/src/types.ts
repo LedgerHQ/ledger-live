@@ -65,7 +65,7 @@ export type AgentIntentSignIntentJobState =
   | Readonly<{ type: "signing"; deviceModelId: DeviceModelId; deviceName: string }>
   | Readonly<{ type: "submitting" }>
   | Readonly<{ type: "broadcasting" }>
-  | Readonly<{ type: "submitted"; outcome: AgentIntentBroadcastOutcome }>
+  | Readonly<{ type: "submitted"; transactionId?: string; outcome: AgentIntentBroadcastOutcome }>
   | Readonly<{ type: "refused" }>
   | Readonly<{ type: "error"; error: Error }>;
 

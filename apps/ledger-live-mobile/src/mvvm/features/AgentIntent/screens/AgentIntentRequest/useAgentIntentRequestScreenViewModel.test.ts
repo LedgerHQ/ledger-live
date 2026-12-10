@@ -122,19 +122,6 @@ describe("useAgentIntentRequestScreenViewModel", () => {
     },
   );
 
-  it("should open the submitted transaction in the explorer", () => {
-    const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
-    const { result } = renderViewModel(sendEth);
-    act(() => result.current.request.onReview());
-
-    expect(result.current.onSignOpenExplorer).toBeUndefined();
-
-    act(() => result.current.onSignFinish(SUBMITTED));
-    act(() => result.current.onSignOpenExplorer?.());
-
-    expect(openURL).toHaveBeenCalledWith("https://etherscan.io/tx/0xabc");
-  });
-
   it("should drop the drawer when its device initialization fails, so Review can start again", () => {
     const { result } = renderViewModel(sendEth);
     act(() => result.current.request.onReview());

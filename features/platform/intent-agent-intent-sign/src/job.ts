@@ -174,8 +174,9 @@ export const agentIntentSignIntentJob: Job<
 
     const finish = (outcome: AgentIntentBroadcastOutcome) => {
       ensureRunning();
-      onResult({ type: "submitted", transactionId: submission.current?.transactionId, outcome });
-      subscriber.next({ type: "submitted", outcome });
+      const transactionId = submission.current?.transactionId;
+      onResult({ type: "submitted", transactionId, outcome });
+      subscriber.next({ type: "submitted", transactionId, outcome });
       subscriber.complete();
     };
 
