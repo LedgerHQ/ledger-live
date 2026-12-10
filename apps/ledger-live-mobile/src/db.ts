@@ -514,12 +514,8 @@ async function attachPrivateInfo(
   // Until the store holds the legacy copies, their AsyncStorage copies are the only other ones, so no
   // cleanup runs: the list keeps every key queued for the next load.
   const legacyKeys = legacyCopies.map(({ account }) => formatAccountDBKey(account.data.id));
-  const cleanupKeys = legacyCopiesProtected ? await markAsyncStorageCleanup(legacyKeys) : [];
-
-  if (scrubbed.length > 0) {
-    await storage.save(scrubbed);
-  }
-  if (legacyCopiesProtected && cleanupKeys.length > 0) {
+  const cleanupKeys = legacyCopiesProtected ? await scrubLegacyRecords(legacyKeys, scrubbed) : [];
+  if (cleanupKeys.length > 0) {
     await cleanUpAsyncStorage(cleanupKeys);
   }
 
@@ -549,6 +545,27 @@ async function attachPrivateInfo(
       data: withPrivateAccountData(base.data, stored, publicStateOf(record, stored)),
     };
   });
+}
+
+/**
+ * Queues the AsyncStorage cleanup, then rewrites the legacy records without their private info, and
+ * returns the keys to clean up. A write that fails keeps the legacy records for the next load to
+ * take over again, and never stops the accounts from loading.
+ */
+async function scrubLegacyRecords(
+  legacyKeys: string[],
+  scrubbed: [string, StoredAccountRecord][],
+): Promise<string[]> {
+  try {
+    const cleanupKeys = await markAsyncStorageCleanup(legacyKeys);
+    if (scrubbed.length > 0) {
+      await storage.save(scrubbed);
+    }
+    return cleanupKeys;
+  } catch (e) {
+    log("db", "could not rewrite the legacy account records without their private info", e);
+    return [];
+  }
 }
 
 /** Removes the entries no record claims. A removal that fails is retried on the next load. */

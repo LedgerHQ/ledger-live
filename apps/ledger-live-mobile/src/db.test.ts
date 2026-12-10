@@ -351,6 +351,43 @@ describe("account private info", () => {
     expect(record?.data).toHaveProperty("privateInfo");
   });
 
+  it("loads the accounts and keeps the legacy record when rewriting it fails, then scrubs it on the next load", async () => {
+    await storage.save([["accounts.active.acc-1", { data: makeAccount("acc-1"), version: 1 }]]);
+    const save = storage.save.bind(storage);
+    jest
+      .spyOn(storage, "save")
+      .mockImplementation((key, value) =>
+        Array.isArray(key) ? Promise.reject(new Error("io")) : save(key as string, value),
+      );
+
+    const { active } = await getAccounts();
+
+    expect(active[0].data).toEqual(makeAccount("acc-1"));
+    expect(await storage.get("accounts.active.acc-1")).toMatchObject({
+      data: expect.objectContaining({ privateInfo: expect.anything() }),
+    });
+    expect(await accountPrivateInfoStore.keys()).toEqual(["acc-1"]);
+
+    jest.restoreAllMocks();
+    expect((await getAccounts()).active[0].data).toEqual(makeAccount("acc-1"));
+    expect(await storage.get("accounts.active.acc-1")).toMatchObject({ privateDataInStore: true });
+    expect(await storage.get("accounts.active.acc-1")).not.toMatchObject({
+      data: expect.objectContaining({ privateInfo: expect.anything() }),
+    });
+  });
+
+  it("loads the accounts and keeps the legacy record when queueing the AsyncStorage cleanup fails", async () => {
+    await storage.save([["accounts.active.acc-1", { data: makeAccount("acc-1"), version: 1 }]]);
+    jest.spyOn(storage, "save").mockRejectedValue(new Error("io"));
+
+    const { active } = await getAccounts();
+
+    expect(active[0].data).toEqual(makeAccount("acc-1"));
+    expect(await storage.get("accounts.active.acc-1")).toMatchObject({
+      data: expect.objectContaining({ privateInfo: expect.anything() }),
+    });
+  });
+
   describe("with a copy left in AsyncStorage by the move to MMKV", () => {
     beforeEach(async () => {
       await AsyncStorage.clear();
