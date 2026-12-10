@@ -55,9 +55,10 @@ import { ChainAccount, ChainAPI } from ".";
 
 const MEMO_PROGRAM_ID = "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr";
 
-export type ParsedOnChainTokenAccount = Awaited<
-  ReturnType<Connection["getParsedTokenAccountsByOwner"]>
->["value"][number];
+export type ParsedOnChainTokenAccount = {
+  pubkey: string;
+  account: ChainAccount & { data: ParsedAccountData };
+};
 
 type ParsedOnChainStakeAccount = Awaited<
   ReturnType<Connection["getParsedProgramAccounts"]>

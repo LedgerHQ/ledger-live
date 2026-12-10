@@ -3,7 +3,6 @@ import { Config, getChainAPI, LATEST_BLOCKHASH_MOCK } from ".";
 import { clearSharedTokenAccounts } from "./sharedTokenAccounts";
 import { tryParseAsMintAccount, tryParseAsVoteAccount } from "./account";
 import { isHistoryEntry } from "../../utils";
-import { TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import {
   ComputeBudgetInstruction,
   ComputeBudgetProgram,
@@ -254,26 +253,168 @@ describe("index", () => {
 
     describe("token accounts by owner", () => {
       const OWNER = "HxCvgjSbF8HMt3fj8P3j49jmajNCMwKAqBu79HUDPtkM";
-      const getParsedTokenAccountsByOwner = jest.fn();
+      const mockServer = setupServer();
+      const requests: Array<{ method: string; params: unknown[] }> = [];
 
-      beforeEach(() => {
-        clearSharedTokenAccounts();
-        getParsedTokenAccountsByOwner.mockResolvedValue({ context: { slot: 1 }, value: [] });
+      const mockBroadcast = (sendRawTransaction: jest.Mock) =>
         jest.mocked(Connection).mockImplementation(
           () =>
             ({
-              getParsedTokenAccountsByOwner,
-              sendRawTransaction: jest.fn().mockResolvedValue("sig"),
+              sendRawTransaction,
               confirmTransaction: jest.fn().mockResolvedValue({ value: { err: null } }),
             }) as unknown as Connection,
         );
+
+      beforeAll(() => mockServer.listen({ onUnhandledRequest: "error" }));
+      beforeEach(() => {
+        clearSharedTokenAccounts();
+        requests.length = 0;
+        mockServer.use(
+          http.post(FAKE_CONFIG.endpoint, async ({ request }) => {
+            const { id, method, params } = (await request.json()) as {
+              id: string;
+              method: string;
+              params: unknown[];
+            };
+            requests.push({ method, params });
+            return rpcJson({ id, result: { context: { slot: 1 }, value: [] } });
+          }),
+        );
+        mockBroadcast(jest.fn().mockResolvedValue("sig"));
       });
+      afterEach(() => mockServer.resetHandlers());
+      afterAll(() => mockServer.close());
 
       const programsRead = () =>
-        getParsedTokenAccountsByOwner.mock.calls.map(([, { programId }]) => programId.toBase58());
+        requests.map(({ params }) => (params[1] as { programId: string }).programId);
+
+      const tokenAccount = {
+        account: {
+          data: {
+            parsed: {
+              info: {
+                isNative: false,
+                mint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+                owner: OWNER,
+                state: "initialized",
+                tokenAmount: { amount: "5000000", decimals: 6, uiAmount: 5, uiAmountString: "5" },
+              },
+              type: "account",
+            },
+            program: "spl-token",
+            space: 165,
+          },
+          executable: false,
+          lamports: 2_039_280,
+          owner: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+          space: 165,
+        },
+        pubkey: "BwhZU7ufcbevBa2GfYjgS7Lf98rB8irdqAD8iZRAK6yt",
+      };
+
+      it("reads the parsed token accounts of an owner with number fields", async () => {
+        mockServer.use(
+          http.post(FAKE_CONFIG.endpoint, async ({ request }) => {
+            const { id, method, params } = (await request.json()) as {
+              id: string;
+              method: string;
+              params: unknown[];
+            };
+            requests.push({ method, params });
+            return rpcJson({ id, result: { context: { slot: 77 }, value: [tokenAccount] } });
+          }),
+        );
+
+        const result = await getChainAPI(FAKE_CONFIG).getParsedTokenAccountsByOwner(OWNER);
+
+        expect(result).toEqual({
+          context: { slot: 77 },
+          value: [
+            {
+              pubkey: tokenAccount.pubkey,
+              account: {
+                data: tokenAccount.account.data,
+                executable: false,
+                lamports: 2_039_280,
+                owner: tokenAccount.account.owner,
+              },
+            },
+          ],
+        });
+        expect(requests).toEqual([
+          {
+            method: "getTokenAccountsByOwner",
+            params: [
+              OWNER,
+              { programId: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA" },
+              { commitment: "confirmed", encoding: "jsonParsed" },
+            ],
+          },
+        ]);
+      });
+
+      describe.each([
+        ["development", "test"],
+        ["production", "production"],
+      ])("with the %s formatting of Kit errors", (_name, nodeEnv) => {
+        const initialNodeEnv = process.env.NODE_ENV;
+        beforeEach(() => {
+          process.env.NODE_ENV = nodeEnv;
+        });
+        afterEach(() => {
+          process.env.NODE_ENV = initialNodeEnv;
+        });
+
+        const failOnceThenRead = (error: { code: number; message: string }) => {
+          let attempts = 0;
+          mockServer.use(
+            http.post(FAKE_CONFIG.endpoint, async ({ request }) => {
+              const { id, method, params } = (await request.json()) as {
+                id: string;
+                method: string;
+                params: unknown[];
+              };
+              requests.push({ method, params });
+              attempts += 1;
+              return attempts === 1
+                ? rpcJson({ id, error })
+                : rpcJson({ id, result: { context: { slot: 5 }, value: [] } });
+            }),
+          );
+        };
+
+        it.each([
+          [
+            "long term storage is unreachable",
+            { code: -32019, message: "Failed to query long-term storage; please try again" },
+          ],
+          ["the proxy rate limits", { code: -32603, message: "Upstream returned 429" }],
+        ])("retries when %s", async (_reason, error) => {
+          failOnceThenRead(error);
+
+          const result = await getChainAPI({
+            ...FAKE_CONFIG,
+            retryDelayMs: 1,
+          }).getParsedTokenAccountsByOwner(OWNER);
+
+          expect(result).toEqual({ context: { slot: 5 }, value: [] });
+          expect(requests).toHaveLength(2);
+        });
+
+        it("does not retry another error", async () => {
+          failOnceThenRead({ code: -32603, message: "Node is unhealthy" });
+
+          const error = await getChainAPI({ ...FAKE_CONFIG, retryDelayMs: 1 })
+            .getParsedTokenAccountsByOwner(OWNER)
+            .catch((e: unknown) => e);
+
+          expect(error).toBeInstanceOf(NetworkError);
+          expect((error as NetworkError).message).toContain("Node is unhealthy");
+          expect(requests).toHaveLength(1);
+        });
+      });
 
       it("reads each token program once per sync, across ChainAPI instances", async () => {
-        // getBalance, the token account shapes and listOperations each build their own instance.
         for (let i = 0; i < 3; i++) {
           const api = getChainAPI(FAKE_CONFIG);
           await Promise.all([
@@ -283,8 +424,8 @@ describe("index", () => {
         }
 
         expect(programsRead()).toEqual([
-          TOKEN_PROGRAM_ID.toBase58(),
-          TOKEN_2022_PROGRAM_ID.toBase58(),
+          "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+          "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
         ]);
       });
 
@@ -292,14 +433,7 @@ describe("index", () => {
         ["lands", jest.fn().mockResolvedValue("sig")],
         ["fails", jest.fn().mockRejectedValue(new Error("rpc down"))],
       ])("reads them again after a broadcast that %s", async (_outcome, sendRawTransaction) => {
-        jest.mocked(Connection).mockImplementation(
-          () =>
-            ({
-              getParsedTokenAccountsByOwner,
-              sendRawTransaction,
-              confirmTransaction: jest.fn().mockResolvedValue({ value: { err: null } }),
-            }) as unknown as Connection,
-        );
+        mockBroadcast(sendRawTransaction);
         const api = getChainAPI(FAKE_CONFIG);
         await api.getParsedTokenAccountsByOwner(OWNER);
 
@@ -308,7 +442,7 @@ describe("index", () => {
           .catch(() => undefined);
         await api.getParsedTokenAccountsByOwner(OWNER);
 
-        expect(getParsedTokenAccountsByOwner).toHaveBeenCalledTimes(2);
+        expect(programsRead()).toHaveLength(2);
       });
     });
 

@@ -45,7 +45,7 @@ export async function getTokenAccountShapes(
       mint: assocTokenAcc.info.mint.toBase58(),
       program: tokenProgram,
     });
-    return associatedAddress === account.pubkey.toBase58() ? [{ assocTokenAcc, tokenProgram }] : [];
+    return associatedAddress === account.pubkey ? [{ assocTokenAcc, tokenProgram }] : [];
   });
 
   const extensionsByMint = await readMintExtensions(

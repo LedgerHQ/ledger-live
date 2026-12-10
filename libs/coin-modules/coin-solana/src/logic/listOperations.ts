@@ -199,7 +199,7 @@ async function signatureSources(
   ].flatMap(({ account, program }) => {
     const mint = account.account.data.parsed.info.mint as string;
     const expected = findAssociatedTokenAccountAddress({ owner: address, mint, program });
-    return expected === account.pubkey.toBase58() ? [account.pubkey.toBase58()] : [];
+    return expected === account.pubkey ? [account.pubkey] : [];
   });
 
   return { sources: [address, ...associated], maxSlot };

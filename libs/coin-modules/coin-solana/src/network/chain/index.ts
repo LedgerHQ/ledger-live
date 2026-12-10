@@ -1,10 +1,16 @@
 import { NetworkError } from "../../errors";
-import { TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID } from "@solana/spl-token";
-import { getTokenSize } from "@solana-program/token-2022";
+import type { ParsedOnChainTokenAccount } from "./web3";
 import {
+  getTokenSize,
+  TOKEN_2022_PROGRAM_ADDRESS,
+  TOKEN_PROGRAM_ADDRESS,
+} from "@solana-program/token-2022";
+import {
+  type Address,
   address as toAddress,
   blockhash as toBlockhash,
   isSolanaError,
+  SOLANA_ERROR__JSON_RPC__SERVER_ERROR_LONG_TERM_STORAGE_UNREACHABLE,
   type Commitment,
   type TransactionMessageBytesBase64,
 } from "@solana/kit";
@@ -88,6 +94,11 @@ function toChainAccount({ data, executable, lamports, owner }: KitAccount): Chai
   };
 }
 
+export type TokenAccountsByOwner = {
+  context: { slot: number };
+  value: ParsedOnChainTokenAccount[];
+};
+
 export type InflationReward = {
   amount: number;
   commission: number | null;
@@ -105,13 +116,9 @@ export type ChainAPI = Readonly<{
 
   getFeeForMessage: (message: VersionedMessage) => Promise<number | null>;
 
-  getParsedTokenAccountsByOwner: (
-    address: string,
-  ) => ReturnType<Connection["getParsedTokenAccountsByOwner"]>;
+  getParsedTokenAccountsByOwner: (address: string) => Promise<TokenAccountsByOwner>;
 
-  getParsedToken2022AccountsByOwner: (
-    address: string,
-  ) => ReturnType<Connection["getParsedTokenAccountsByOwner"]>;
+  getParsedToken2022AccountsByOwner: (address: string) => Promise<TokenAccountsByOwner>;
 
   getStakeAccountsByWithdrawAuth: (
     authAddr: string,
@@ -242,7 +249,8 @@ const remapErrorsWithRetry = <P extends Promise<T>, T>(
     if (
       attempt < policy.retries &&
       e instanceof Error &&
-      RETRYABLE_MESSAGES.some(m => describeError(e).includes(m))
+      (isSolanaError(e, SOLANA_ERROR__JSON_RPC__SERVER_ERROR_LONG_TERM_STORAGE_UNREACHABLE) ||
+        RETRYABLE_MESSAGES.some(m => describeError(e).includes(m)))
     ) {
       const wait = policy.retryDelayMs * 2 ** attempt;
       return new Promise<void>(resolve => setTimeout(resolve, wait)).then(() =>
@@ -315,11 +323,24 @@ export function getChainAPI(
   // the token account shapes and `listOperations`, each with its own instance.
   const getTokenAccountsByOwner = (
     address: string,
-    programId: PublicKey,
-  ): ReturnType<Connection["getParsedTokenAccountsByOwner"]> => {
+    programId: Address,
+  ): Promise<TokenAccountsByOwner> => {
     const callback = () =>
-      connection.getParsedTokenAccountsByOwner(new PublicKey(address), { programId });
-    return sharedTokenAccounts(config.endpoint, programId.toBase58(), address, () =>
+      rpc
+        .getTokenAccountsByOwner(
+          toAddress(address),
+          { programId },
+          { commitment: DEFAULT_COMMITMENT, encoding: "jsonParsed" },
+        )
+        .send()
+        .then(({ context, value }) => ({
+          context: { slot: Number(context.slot) },
+          value: value.map(({ pubkey, account }) => ({
+            pubkey,
+            account: toChainAccount(account) as ParsedOnChainTokenAccount["account"],
+          })),
+        }));
+    return sharedTokenAccounts(config.endpoint, programId, address, () =>
       callback().catch(remapErrorsWithRetry(callback, retryPolicy)),
     );
   };
@@ -360,10 +381,10 @@ export function getChainAPI(
         .catch(remapErrors),
 
     getParsedTokenAccountsByOwner: (address: string) =>
-      getTokenAccountsByOwner(address, TOKEN_PROGRAM_ID),
+      getTokenAccountsByOwner(address, TOKEN_PROGRAM_ADDRESS),
 
     getParsedToken2022AccountsByOwner: (address: string) =>
-      getTokenAccountsByOwner(address, TOKEN_2022_PROGRAM_ID),
+      getTokenAccountsByOwner(address, TOKEN_2022_PROGRAM_ADDRESS),
 
     getStakeAccountsByWithdrawAuth: (authAddr: string) => {
       const callback = () =>
