@@ -1,7 +1,7 @@
 import React from "react";
 import { Box, Button, Text } from "@ledgerhq/lumen-ui-rnative";
 import { useTranslation } from "@shared/i18n";
-import type { MoreProposals } from "./AgentDetail.types";
+import type { MoreProposals } from "./types";
 
 export function MoreProposalsFooter({ isLoading, hasFailed, onLoad }: MoreProposals) {
   const { t } = useTranslation();

@@ -1,6 +1,7 @@
 import React from "react";
-import { screen, userEvent, waitFor, within } from "@testing-library/react-native";
+import { act, screen, userEvent, waitFor, within } from "@testing-library/react-native";
 import { http, HttpResponse } from "msw";
+import { AGENT_INTENT_REFRESH_INTERVAL_MS } from "@domain/api-agent-intent";
 import {
   AGENT_INTENT_URL,
   agentIntentErrorResponse,
@@ -348,6 +349,42 @@ describe("IntentRequest (Native)", () => {
 
     expect(await screen.findByText("Rejected")).toBeVisible();
     expect(screen.queryByTestId("agent-intent-request-explorer")).toBeNull();
+  });
+
+  it("should offer the explorer once a later read of the request brings its transaction", async () => {
+    jest.useFakeTimers();
+    try {
+      const hash = "0x5c504ed432cb51138bcf09aa5e8a410dd4a1e204ef84bfed1be16dfba1b22060";
+      getIntent.mockImplementation(() => HttpResponse.json({ ...swap, status: "broadcast" }));
+      renderRequest();
+      expect(await screen.findByText("Broadcasted")).toBeVisible();
+      expect(screen.queryByTestId("agent-intent-request-explorer")).toBeNull();
+      getIntent.mockImplementation(() =>
+        HttpResponse.json({ ...swap, status: "success", context: { transactionId: hash } }),
+      );
+
+      await act(() => jest.advanceTimersByTimeAsync(AGENT_INTENT_REFRESH_INTERVAL_MS));
+
+      expect(await screen.findByTestId("agent-intent-request-explorer")).toBeVisible();
+      expect(screen.getByText("Accepted")).toBeVisible();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("should stop reading again a request that can no longer change", async () => {
+    jest.useFakeTimers();
+    try {
+      getIntent.mockImplementation(() => HttpResponse.json({ ...swap, status: "rejected" }));
+      renderRequest();
+      await screen.findByText("Rejected");
+
+      await act(() => jest.advanceTimersByTimeAsync(AGENT_INTENT_REFRESH_INTERVAL_MS * 3));
+
+      expect(getIntent).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("should offer to retry when the request cannot be loaded", async () => {

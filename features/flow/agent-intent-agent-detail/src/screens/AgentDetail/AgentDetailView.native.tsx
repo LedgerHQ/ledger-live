@@ -9,8 +9,8 @@ import {
   IntentRow,
   LoadingState,
 } from "@features/platform-agent-intent/native";
-import type { AgentDetailViewProps } from "./AgentDetail.types";
-import { MoreProposalsFooter } from "./MoreProposalsFooter";
+import type { AgentDetailViewProps } from "./types";
+import { MoreProposalsFooter } from "../../MoreProposalsFooter";
 
 type ReadyProps = Extract<AgentDetailViewProps, { status: "ready" }>;
 

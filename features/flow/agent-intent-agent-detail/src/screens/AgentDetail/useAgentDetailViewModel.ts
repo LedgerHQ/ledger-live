@@ -14,8 +14,8 @@ import {
   formatNumericDate,
 } from "@features/platform-agent-intent";
 import { acceptedPercent } from "./agentStats";
-import type { AgentDetailProps, AgentDetailViewProps } from "./AgentDetail.types";
-import { useReadableIntents } from "./useReadableIntents";
+import type { AgentDetailProps, AgentDetailViewProps } from "./types";
+import { useReadableIntents } from "../../useReadableIntents";
 
 const PENDING_STATUSES = [...AGENT_INTENT_PENDING_STATUSES];
 const PROPOSALS_PAGE_SIZE = 50;
