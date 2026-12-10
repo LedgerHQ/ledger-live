@@ -94,6 +94,14 @@ describe("compareTrees", () => {
     expect(compareTrees(before, after)).not.toEqual([]);
   });
 
+  it("reports an explicit zero flexShrink next to a negative flex as a difference", () => {
+    const before = renderHostNodes(<Box style={{ flex: -1, width: 100 }} />);
+    const after = renderHostNodes(<Box style={{ flex: -1, width: 100, flexShrink: 0 }} />);
+    expect(compareTrees(before, after)).toEqual([
+      { kind: "style", node: 0, key: "flexShrink", before: undefined, after: 0 },
+    ]);
+  });
+
   it("reports a testID missing on one side as one difference", () => {
     const before = renderHostNodes(<Box testID="card" />);
     const after = renderHostNodes(<Box />);

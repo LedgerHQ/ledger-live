@@ -93,7 +93,7 @@ pnpm exec jest -c jest.equivalence.config.ts
 Both sides go through `harness/normalize.ts` before they are compared:
 
 - Shorthands are expanded on both sides: `margin`, `padding`, their `Horizontal` and `Vertical` forms, and `borderRadius` (native-ui sends the four corners, Lumen one value).
-- React Native defaults are dropped: `display: "flex"`, `flexDirection: "column"`, `flexShrink: 0`, and `undefined` values.
+- React Native defaults are dropped: `display: "flex"`, `flexDirection: "column"`, `flexShrink: 0` (kept next to a negative `flex`, where it changes the layout), and `undefined` values.
 - A positive `flex` is the same on both sides. native-ui sends layout through CSS text, so `flex={n}` becomes `flexGrow: n, flexShrink: 1, flexBasis: 0`, while React Native's `flex: n` is one value. Both are normalized to `flexGrow: n, flexBasis: 0`: with a zero basis the `flexShrink` has no effect, so the layout is the same. An explicit `flexGrow` or `flexBasis` in the same style wins over `flex`, as in Yoga, so it is kept and a difference in it is reported. A `flex` of 0 or below is not normalized and stays a real difference; the engine leaves it in place.
 
 Host props other than `style` are compared as well, through `normalizeHostProps`: the same keys, primitive and object values deeply equal, function values matched by type only. Text children are compared by child index. Three things are left out, all inert on a host `View`:
