@@ -6,7 +6,6 @@ import type { MarketCurrencyData } from "@ledgerhq/live-common/market/utils/type
 import { flattenAccounts, isTokenAccount } from "@ledgerhq/live-common/account/index";
 import { getAvailableAccountsById } from "@ledgerhq/live-common/exchange/swap/utils/index";
 import { useRampCatalog } from "@ledgerhq/live-common/platform/providers/RampCatalogProvider/useRampCatalog";
-import { useTradeAvailability } from "@ledgerhq/asset-detail";
 import useEnv from "@features/platform-env";
 import { useFeatureFlaggedCurrencies } from "@features/platform-currencies";
 import {
@@ -22,8 +21,6 @@ import { useTranslation } from "react-i18next";
 import { setTrackingSource, track } from "@shared/analytics";
 import { useBuyNavigation } from "LLD/features/Market/hooks/useBuyNavigation";
 import { useSellNavigation } from "LLD/features/Market/hooks/useSellNavigation";
-import { useSwapNavigation } from "LLD/features/Market/hooks/useSwapNavigation";
-import { useSwapConsoleAbtest } from "LLD/features/AssetDetail/hooks/useSwapConsoleAbtest";
 import { resolveRampLedgerIds } from "LLD/features/AssetDetail/utils/resolveRampLedgerIds";
 
 import { openReceiveFlow } from "LLD/features/Receive";
@@ -37,7 +34,7 @@ type UseActionBarViewModelProps = Readonly<{
   isMarketLoading: boolean;
 }>;
 
-export type ActionBarActionId = "swap" | "receive" | "buy" | "sell" | "send";
+export type ActionBarActionId = "receive" | "buy" | "sell" | "send";
 
 export type ActionBarAction = Readonly<{
   id: ActionBarActionId;
@@ -97,8 +94,6 @@ export function useActionBarViewModel({
   const openSendFlow = useOpenSendFlow();
   const { navigateToBuy } = useBuyNavigation();
   const { navigateToSell } = useSellNavigation();
-  const { navigateToSwap } = useSwapNavigation();
-  const { isQuickActionEnabled } = useSwapConsoleAbtest();
   const { isCurrencyAvailable } = useRampCatalog();
   const { deactivatedCurrencyIds } = useFeatureFlaggedCurrencies(!!useEnv("MOCK"));
 
@@ -127,9 +122,6 @@ export function useActionBarViewModel({
     () => isAvailableOnSell(rampMarketCurrencyRef, isCurrencyAvailable),
     [rampMarketCurrencyRef, isCurrencyAvailable],
   );
-
-  const { availableOnSwap } = useTradeAvailability(rampActiveLedgerIds);
-  const isSwapVisible = isQuickActionEnabled && availableOnSwap && ledgerCurrency !== undefined;
 
   const primaryAccount = useMemo(
     () => resolvePrimaryAccount(distributionItem, ledgerCurrency, allAccounts),
@@ -224,32 +216,14 @@ export function useActionBarViewModel({
     );
   }, [assetCurrencyIds, dispatch, primaryAccount, primaryParentAccount, trackingCurrencyId]);
 
-  const onSwap = useCallback(() => {
-    if (!ledgerCurrency) return;
-    track("button_clicked", {
-      button: "swap",
-      currency: trackingCurrencyId,
-      page: ASSET_DETAIL_TRACKING_PAGE_NAME,
-    });
-    setTrackingSource(ASSET_DETAIL_TRACKING_PAGE_NAME);
-    void navigateToSwap(ledgerCurrency, { source: ASSET_DETAIL_TRACKING_PAGE_NAME, ledgerIds });
-  }, [ledgerCurrency, ledgerIds, navigateToSwap, trackingCurrencyId]);
-
   const actions = useMemo(() => {
     const candidates: Array<ActionBarAction | false> = [
-      isSwapVisible && {
-        id: "swap",
-        label: t("quickActions.swap"),
-        isDisabled: false,
-        onClick: onSwap,
-        isHighlighted: true,
-      },
       {
         id: "receive",
         label: t("quickActions.receive"),
         isDisabled: false,
         onClick: onReceive,
-        isHighlighted: !isSwapVisible,
+        isHighlighted: true,
       },
       canBuyOnRamp && {
         id: "buy",
@@ -274,18 +248,7 @@ export function useActionBarViewModel({
       },
     ];
     return candidates.filter((action): action is ActionBarAction => action !== false);
-  }, [
-    t,
-    isSwapVisible,
-    canBuyOnRamp,
-    canSellOnRamp,
-    walletAllowsSellSend,
-    onSwap,
-    onReceive,
-    onBuy,
-    onSell,
-    onSend,
-  ]);
+  }, [t, canBuyOnRamp, canSellOnRamp, walletAllowsSellSend, onReceive, onBuy, onSell, onSend]);
 
   return {
     showSkeleton: isPageLoading,
