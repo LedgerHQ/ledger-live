@@ -1,7 +1,9 @@
+import { SHIELDED_ADDRESS_FORMAT } from "@ledgerhq/ledger-wallet-framework/derivation";
 import resolver from "./getAddress";
 import type { SignerContext } from "../types/signer";
 
 const PATH = "44'/133'/0'/0/0";
+const UNIFIED_ADDRESS = "u1shieldedaddress";
 
 const signer = {
   getAddress: jest.fn(async () => ({
@@ -9,6 +11,7 @@ const signer = {
     publicKey: "02aa",
     chainCode: "cc".repeat(32),
   })),
+  getShieldedAddress: jest.fn(async () => ({ address: UNIFIED_ADDRESS })),
 };
 
 const signerContext = ((_deviceId: string, fn: (s: typeof signer) => unknown) =>
@@ -44,5 +47,26 @@ describe("getAddress resolver", () => {
     expect(await resolver(signerContext)("deviceId", { path: PATH } as never)).not.toHaveProperty(
       "chainCode",
     );
+  });
+
+  it("asks the device for the shielded address at the BIP-44 path when the format is shielded", async () => {
+    const result = await resolver(signerContext)("deviceId", {
+      path: PATH,
+      verify: true,
+      forceFormat: SHIELDED_ADDRESS_FORMAT,
+    } as never);
+
+    expect(result).toEqual({ address: UNIFIED_ADDRESS, path: PATH, publicKey: "" });
+    expect(signer.getShieldedAddress).toHaveBeenCalledWith(PATH, true);
+    expect(signer.getAddress).not.toHaveBeenCalled();
+  });
+
+  it("asks for the shielded address without display when verify is not set", async () => {
+    await resolver(signerContext)("deviceId", {
+      path: PATH,
+      forceFormat: SHIELDED_ADDRESS_FORMAT,
+    } as never);
+
+    expect(signer.getShieldedAddress).toHaveBeenCalledWith(PATH, false);
   });
 });
