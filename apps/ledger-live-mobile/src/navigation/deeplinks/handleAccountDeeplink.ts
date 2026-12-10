@@ -78,5 +78,9 @@ export function handleAccountDeeplink({
     });
   }
 
-  return handleAssetDetailDeeplink({ currencyId: paramCurrency.id, source: "deeplink_account" });
+  return handleAssetDetailDeeplink({
+    currencyId: paramCurrency.id,
+    source: "deeplink_account",
+    marketState: { id: paramCurrency.id, ledgerIds: [paramCurrency.id] },
+  });
 }

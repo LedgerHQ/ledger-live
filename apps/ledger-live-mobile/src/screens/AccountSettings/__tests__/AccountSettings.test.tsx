@@ -6,14 +6,23 @@ import { genAccount } from "@ledgerhq/live-common/mock/account";
 import AccountSettings, { type NavigationProps } from "../index";
 import { NavigatorName, ScreenName } from "~/const";
 
-const bitcoin = getCryptoCurrencyById("bitcoin");
-const account = { ...genAccount("AccSettings1", { currency: bitcoin }), index: 0 };
+const bitcoinAccount = {
+  ...genAccount("AccSettings1", { currency: getCryptoCurrencyById("bitcoin") }),
+  index: 0,
+};
+const baseAccount = {
+  ...genAccount("AccSettings2", { currency: getCryptoCurrencyById("base") }),
+  index: 0,
+};
 
 const navigation = { navigate: jest.fn(), replace: jest.fn() };
 
 const Stack = createNativeStackNavigator();
 
-function renderAccountSettings(hasOtherAccountsForThisCrypto: boolean) {
+function renderAccountSettings(
+  account: typeof bitcoinAccount,
+  hasOtherAccountsForThisCrypto: boolean,
+) {
   const route = {
     key: "AccountSettingsMain",
     name: ScreenName.AccountSettingsMain,
@@ -37,8 +46,11 @@ function renderAccountSettings(hasOtherAccountsForThisCrypto: boolean) {
   );
 }
 
-async function deleteAccount(hasOtherAccountsForThisCrypto: boolean) {
-  const { getByTestId, user } = renderAccountSettings(hasOtherAccountsForThisCrypto);
+async function deleteAccount(
+  account: typeof bitcoinAccount,
+  hasOtherAccountsForThisCrypto: boolean,
+) {
+  const { getByTestId, user } = renderAccountSettings(account, hasOtherAccountsForThisCrypto);
   await user.press(getByTestId("account-settings-delete-row"));
   await user.press(getByTestId("delete-account-confirmation-button"));
 }
@@ -47,16 +59,33 @@ describe("AccountSettings delete account", () => {
   beforeEach(() => jest.clearAllMocks());
 
   it("opens the asset detail when the user has other accounts for that crypto", async () => {
-    await deleteAccount(true);
+    await deleteAccount(bitcoinAccount, true);
 
     expect(navigation.navigate).toHaveBeenCalledWith(NavigatorName.AssetDetail, {
       screen: ScreenName.AssetDetail,
-      params: { currencyId: "bitcoin", source: "account_settings" },
+      params: {
+        currencyId: "bitcoin",
+        source: "account_settings",
+        marketState: { id: "bitcoin", ledgerIds: ["bitcoin"] },
+      },
+    });
+  });
+
+  it("hints the ledger id so a currency grouped under another asset still resolves", async () => {
+    await deleteAccount(baseAccount, true);
+
+    expect(navigation.navigate).toHaveBeenCalledWith(NavigatorName.AssetDetail, {
+      screen: ScreenName.AssetDetail,
+      params: {
+        currencyId: "base",
+        source: "account_settings",
+        marketState: { id: "base", ledgerIds: ["base"] },
+      },
     });
   });
 
   it("goes back to the base navigator when it was the last account of that crypto", async () => {
-    await deleteAccount(false);
+    await deleteAccount(bitcoinAccount, false);
 
     expect(navigation.replace).toHaveBeenCalledWith(NavigatorName.Base);
     expect(navigation.navigate).not.toHaveBeenCalled();

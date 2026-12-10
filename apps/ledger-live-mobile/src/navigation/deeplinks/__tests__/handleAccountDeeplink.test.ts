@@ -117,12 +117,31 @@ describe("handleAccountDeeplink", () => {
           routes: [
             {
               name: ScreenName.AssetDetail,
-              params: { currencyId: "bitcoin", source: "deeplink_account" },
+              params: {
+                currencyId: "bitcoin",
+                source: "deeplink_account",
+                marketState: { id: "bitcoin", ledgerIds: ["bitcoin"] },
+              },
             },
           ],
         },
       },
     ]);
+  });
+
+  it("hints the ledger id so a currency grouped under another asset still resolves", () => {
+    const result = handleAccountDeeplink({
+      currency: "base",
+      address: null,
+      accounts: [],
+      ...onboarded,
+    });
+
+    expect(screenRoute(result)?.params).toEqual({
+      currencyId: "base",
+      source: "deeplink_account",
+      marketState: { id: "base", ledgerIds: ["base"] },
+    });
   });
 
   it("opens the asset detail when only the currency is provided", () => {
@@ -141,7 +160,11 @@ describe("handleAccountDeeplink", () => {
           routes: [
             {
               name: ScreenName.AssetDetail,
-              params: { currencyId: "bitcoin", source: "deeplink_account" },
+              params: {
+                currencyId: "bitcoin",
+                source: "deeplink_account",
+                marketState: { id: "bitcoin", ledgerIds: ["bitcoin"] },
+              },
             },
           ],
         },

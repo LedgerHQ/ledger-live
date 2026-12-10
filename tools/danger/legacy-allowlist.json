@@ -1380,12 +1380,6 @@
     "ticket": "LIVE-40899"
   },
   {
-    "path": "apps/ledger-live-mobile/src/screens/WalletCentricAsset/",
-    "reason": "Moves to the new layers with the Asset details migration epic (monorepo architecture 2027)",
-    "target": "@features/flow-asset-detail",
-    "ticket": "LIVE-40899"
-  },
-  {
     "path": "apps/ledger-live-desktop/src/mvvm/features/MarketBanner/",
     "reason": "Moves to the new layers with the Market banner flow epic (monorepo architecture 2027)",
     "target": "@features/flow-market-banner",

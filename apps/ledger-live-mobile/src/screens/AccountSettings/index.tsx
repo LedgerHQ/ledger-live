@@ -44,7 +44,11 @@ function AccountSettings({ navigation, route }: NavigationProps) {
       const currency = getAccountCurrency(account);
       navigation.navigate(NavigatorName.AssetDetail, {
         screen: ScreenName.AssetDetail,
-        params: { currencyId: currency.id, source: "account_settings" },
+        params: {
+          currencyId: currency.id,
+          source: "account_settings",
+          marketState: { id: currency.id, ledgerIds: [currency.id] },
+        },
       });
     } else {
       // @ts-expect-error The bindings seem to be wrong here
