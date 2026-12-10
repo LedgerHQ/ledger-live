@@ -36,6 +36,7 @@ import {
   type StakePositionFormatter,
   type StakePositionResultProps,
   type StakePositionSnapshot,
+  type StakePositionStep,
   type StakePositionSurfaceProps,
   type StakePositionTrackedButton,
 } from "@features/flow-stake-position";
@@ -44,7 +45,7 @@ import type { RootStackParamList } from "~/components/RootNavigator/types/RootNa
 import { NavigatorName, ScreenName } from "~/const";
 import { getCountryLocale } from "~/helpers/getStakeLabelLocaleBased";
 import { useMaybeAccountName } from "~/reducers/wallet";
-import type { ExitTransactionProps, ExitTransactionStage, PreparedExit } from "./ExitTransaction";
+import type { ExitTransactionProps, PreparedExit } from "./ExitTransaction";
 import { toStakePositionSnapshot } from "./solanaStakePosition";
 import { useExitReconciliation } from "./useExitReconciliation";
 import { useStakePositionFormatter } from "./useStakePositionFormatter";
@@ -56,8 +57,6 @@ type ExitToSign = Readonly<{
   position: SolanaStakingPosition;
   validatorName: string;
 }>;
-
-type TransactionStage = Exclude<ExitTransactionStage, "ended">;
 
 type SheetContent = StakePositionContent<ExitToSign>;
 
@@ -191,6 +190,55 @@ function bodyOf(content: SheetContent, actions: BodyActions): SolanaStakePositio
   }
 }
 
+type ShownContentInputs = Readonly<{
+  step: StakePositionStep;
+  data: StakePositionData;
+  account: SolanaAccount;
+  position: SolanaStakingPosition | undefined;
+  snapshot: StakePositionSnapshot | undefined;
+  attempt: number;
+  isSyncing: boolean;
+  isClosed: boolean;
+  isAccountRemoved: boolean;
+  isSigned: boolean;
+  exitToSign: ExitToSign | null;
+}>;
+
+function shownContentOf({
+  step,
+  data,
+  account,
+  position,
+  snapshot,
+  attempt,
+  isSyncing,
+  isClosed,
+  isAccountRemoved,
+  isSigned,
+  exitToSign,
+}: ShownContentInputs): SheetContent {
+  // A removed account is only the snapshot the request first saw: nothing in it can be shown.
+  if (isAccountRemoved && !isSigned) return { view: "notFound" };
+
+  return stakePositionContentOf(step, {
+    data,
+    snapshot,
+    isSyncing,
+    isClosed,
+    whenUnavailable: "loading",
+    detailsExtra: {},
+    confirmableExit: position
+      ? validatorName => ({
+          transactionKey: `${attempt}:${stakePositionRevisionOf(account, snapshot)}`,
+          account,
+          position,
+          validatorName,
+        })
+      : null,
+    exitToSign,
+  });
+}
+
 /**
  * One SOL stake position, from its details to its full deactivation or withdrawal signed on the
  * device. Every figure of the details comes from the Earn backend; the account state builds,
@@ -238,27 +286,19 @@ export function useSolanaStakePositionSheetViewModel({
   const snapshot = useMemo(() => position && toStakePositionSnapshot(position), [position]);
   const exitAction = snapshot ? getExitAction(snapshot) : null;
 
-  // A removed account is only the snapshot the request first saw: nothing in it can be shown.
-  const shownContent: SheetContent =
-    isAccountRemoved && !isSigned
-      ? { view: "notFound" }
-      : stakePositionContentOf(step, {
-          data,
-          snapshot,
-          isSyncing,
-          isClosed,
-          whenUnavailable: "loading",
-          detailsExtra: {},
-          confirmableExit: position
-            ? validatorName => ({
-                transactionKey: `${attempt}:${stakePositionRevisionOf(account, snapshot)}`,
-                account,
-                position,
-                validatorName,
-              })
-            : null,
-          exitToSign,
-        });
+  const shownContent = shownContentOf({
+    step,
+    data,
+    account,
+    position,
+    snapshot,
+    attempt,
+    isSyncing,
+    isClosed,
+    isAccountRemoved,
+    isSigned,
+    exitToSign,
+  });
   // The Earn live app shows its own menu for a position the host cannot show, instead of a sheet.
   const isUnavailableToEarn =
     request.origin === "earn" && !isAccountRemoved && shownContent.view === "notFound";
