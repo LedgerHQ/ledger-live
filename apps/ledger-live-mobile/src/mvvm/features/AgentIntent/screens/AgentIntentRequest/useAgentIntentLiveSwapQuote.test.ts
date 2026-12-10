@@ -48,11 +48,11 @@ describe("useAgentIntentLiveSwapQuote", () => {
     expect(checkSwapQuote).not.toHaveBeenCalled();
   });
 
-  it("should not watch a quote without an account to swap from", () => {
+  it("should stay pending, without asking, while the account to swap from resolves", () => {
     jest.mocked(useAgentIntentSwapPorts).mockReturnValue(undefined);
     const { result } = renderHook(() => useAgentIntentLiveSwapQuote(OPERATION, undefined));
 
-    expect(result.current.liveQuote).toBeUndefined();
+    expect(result.current.liveQuote).toEqual({ status: "pending" });
     expect(checkSwapQuote).not.toHaveBeenCalled();
   });
 
@@ -69,6 +69,43 @@ describe("useAgentIntentLiveSwapQuote", () => {
     );
     expect(result.current.isFetching).toBe(false);
     expect(checkSwapQuote).toHaveBeenCalledWith(OPERATION, PORTS, expect.any(AbortSignal));
+  });
+
+  it("should be pending again for another swap until the provider answers it", async () => {
+    let operation = OPERATION;
+    const { result, rerender } = renderHook(() => useAgentIntentLiveSwapQuote(operation, ACCOUNT));
+    await waitFor(() => expect(result.current.liveQuote?.status).toBe("answered"));
+    jest.mocked(checkSwapQuote).mockReturnValue(new Promise<never>(() => undefined));
+
+    operation = mockSwapOperation({ fromAmount: "2" });
+    rerender({});
+
+    expect(result.current.liveQuote).toEqual({ status: "pending" });
+  });
+
+  it("should be pending again once the account to swap from changes", async () => {
+    let account = ACCOUNT;
+    const { result, rerender } = renderHook(() => useAgentIntentLiveSwapQuote(OPERATION, account));
+    await waitFor(() => expect(result.current.liveQuote?.status).toBe("answered"));
+    jest.mocked(checkSwapQuote).mockReturnValue(new Promise<never>(() => undefined));
+    jest
+      .mocked(useAgentIntentSwapPorts)
+      .mockReturnValue({ fetchQuoteRows: jest.fn() } as unknown as SwapPreparationPorts);
+
+    account = { id: "js:2:ethereum:0x2B5A" } as Account;
+    rerender({});
+
+    expect(result.current.liveQuote).toEqual({ status: "pending" });
+  });
+
+  it("should keep the answered quote while the same swap refreshes", async () => {
+    const { result } = renderHook(() => useAgentIntentLiveSwapQuote(OPERATION, ACCOUNT));
+    await waitFor(() => expect(result.current.liveQuote?.status).toBe("answered"));
+    jest.mocked(checkSwapQuote).mockReturnValue(new Promise<never>(() => undefined));
+
+    act(() => result.current.refresh());
+
+    expect(result.current.liveQuote?.status).toBe("answered");
   });
 
   it("should give the block reason of a quote request that fails", async () => {

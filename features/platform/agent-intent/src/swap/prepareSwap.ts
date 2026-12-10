@@ -59,7 +59,10 @@ function toPrefixedEvmAddress(address: string): string {
   return lowercase.startsWith("0x") ? lowercase : `0x${lowercase}`;
 }
 
-function swapQuoteRequest(operation: AgentIntentSwapOperation): SwapQuoteRequest {
+function swapQuoteRequest(
+  operation: AgentIntentSwapOperation,
+  providers: SwapProviderRegistry,
+): SwapQuoteRequest {
   return {
     from: normalizeAssetId(operation.fromAsset),
     to: normalizeAssetId(operation.toAsset),
@@ -75,11 +78,10 @@ export async function checkSwapQuote(
   signal: AbortSignal,
 ): Promise<CheckedSwapQuote> {
   const providers = ports.providers ?? SWAP_PROVIDERS;
-  const quote = await fetchQuote(swapQuoteRequest(operation), ports, signal);
-  return {
-    quote,
-    blockReason: quoteBlockReason(quote, isSupportedQuoteProvider(quote, providers)),
-  };
+  const quote = await fetchQuote(swapQuoteRequest(operation, providers), ports, signal);
+  const blockReason = quoteBlockReason(quote, isSupportedQuoteProvider(quote, providers));
+  if (!blockReason) requireAggregatorGasLimit(quote, providers);
+  return { quote, blockReason };
 }
 
 export async function prepareSwap(
@@ -88,7 +90,7 @@ export async function prepareSwap(
   signal: AbortSignal,
 ): Promise<PreparedSwap> {
   const providers = ports.providers ?? SWAP_PROVIDERS;
-  const request = swapQuoteRequest(operation);
+  const request = swapQuoteRequest(operation, providers);
   const { quote, blockReason } = await checkSwapQuote(operation, ports, signal);
   if (blockReason) throw new SwapBlockedError(blockReason);
 
@@ -218,7 +220,18 @@ function verifyDexTransaction(
 }
 
 function noGasLimit(quote: SwapQuote): SwapBlockedError {
-  return new SwapBlockedError("quote_unavailable", `${quote.provider} quoted no usable gas limit.`);
+  return new SwapBlockedError(
+    "quote_unavailable",
+    `${quote.provider} quoted no usable gas limit.`,
+    { fromQuoteRequest: true },
+  );
+}
+
+function requireAggregatorGasLimit(quote: SwapQuote, providers: SwapProviderRegistry): void {
+  const buildsAtItsOwnEndpoint = quoteDexProvider(quote, providers) !== undefined;
+  if (!buildsAtItsOwnEndpoint && usableGasLimit(quote.gasLimit) === undefined) {
+    throw noGasLimit(quote);
+  }
 }
 
 async function swapAmountFromUnits(

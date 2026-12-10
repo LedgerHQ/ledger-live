@@ -19,6 +19,7 @@ import {
   decimalAssetAmount,
   displayAmount,
   formatIntentAddress,
+  normalizeAssetId,
   summarizeIntent,
   useBaseUnitsAmountOf,
   useUsdValueOf,
@@ -51,6 +52,9 @@ import type {
 } from "./IntentRequest.types";
 
 type WalletAccountNames = Readonly<{ sender?: string; recipient?: string }>;
+type SenderBalances = ReadonlyArray<Readonly<{ assetId: string; balance: string }>> | undefined;
+type ReviewedSwap = Readonly<{ fromAsset: string; fromAmount: string; toAmount: string }>;
+type RequestCallbacks = Pick<IntentRequestProps, "onReview" | "onReject" | "onOpenUrl">;
 type UsdValueOf = (asset: AssetAmount) => string | undefined;
 type ValueOf = (
   ledgerId: string,
@@ -92,6 +96,37 @@ function swapQuoteUpdate(proposed: string, refreshed: string | undefined) {
   return { proposed, refreshed, changePercent: swapQuoteChangePercent(proposed, refreshed) };
 }
 
+function swapPageBlock(
+  live: LiveSwapQuoteProps | undefined,
+  hasInsufficientBalance: boolean,
+): SwapBlockReason | undefined {
+  if (hasInsufficientBalance) return "insufficient_balance";
+  return live?.status === "answered" ? live.blockReason : undefined;
+}
+
+function quoteRetry(
+  live: LiveSwapQuoteProps | undefined,
+  pageBlock: SwapBlockReason | undefined,
+): SwapBlock["retry"] {
+  if (live?.status !== "failed" || pageBlock !== undefined) return undefined;
+  if (!isRetryableQuoteFailure(live.blockReason)) return undefined;
+  return { isRetrying: live.isRetrying, onRetry: live.onRetry };
+}
+
+function swapBlock(
+  live: LiveSwapQuoteProps | undefined,
+  pageBlock: SwapBlockReason | undefined,
+): SwapBlock | undefined {
+  const quoteFailure = live?.status === "failed" ? live.blockReason : undefined;
+  const attemptBlock = isDecidedByLiveQuote(live?.attemptBlockReason)
+    ? undefined
+    : live?.attemptBlockReason;
+  const reason = pageBlock ?? quoteFailure ?? attemptBlock;
+  if (!reason) return undefined;
+  const retry = quoteRetry(live, pageBlock);
+  return retry ? { reason, retry } : { reason };
+}
+
 function reviewSwap(
   live: LiveSwapQuoteProps | undefined,
   hasInsufficientBalance: boolean,
@@ -99,27 +134,81 @@ function reviewSwap(
 ): SwapReview {
   if (!live && !hasInsufficientBalance) return NO_SWAP_REVIEW;
   const answered = live?.status === "answered" ? live : undefined;
-  const pageBlock: SwapBlockReason | undefined = hasInsufficientBalance
-    ? "insufficient_balance"
-    : answered?.blockReason;
-  const quoteFailure = live?.status === "failed" ? live.blockReason : undefined;
-  const attemptBlock = isDecidedByLiveQuote(live?.attemptBlockReason)
-    ? undefined
-    : live?.attemptBlockReason;
-  const reason = pageBlock ?? quoteFailure ?? attemptBlock;
-  const offersRetry = live && pageBlock === undefined && isRetryableQuoteFailure(quoteFailure);
+  const pageBlock = swapPageBlock(live, hasInsufficientBalance);
   return {
     refreshedToAmount: answered?.toAmount,
     quoteUpdate: swapQuoteUpdate(proposedToAmount, answered?.toAmount),
-    block: reason
-      ? {
-          reason,
-          ...(offersRetry ? { retry: { isRetrying: live.isRetrying, onRetry: live.onRetry } } : {}),
-        }
-      : undefined,
+    block: swapBlock(live, pageBlock),
     isReviewDisabled: pageBlock !== undefined || (live !== undefined && !answered),
     isReviewLoading: live?.status === "pending" && pageBlock === undefined,
   };
+}
+
+function transferOf(record: AgentIntentRecord | undefined) {
+  const intent = record?.intent;
+  return intent?.type === "send" || intent?.type === "swap" ? intent : undefined;
+}
+
+function swapSourceIds(swap: ReviewedSwap | undefined): readonly string[] {
+  return swap ? [normalizeAssetId(swap.fromAsset)] : NO_LEDGER_IDS;
+}
+
+function pricedLedgerIds(
+  network: string | undefined,
+  assets: readonly AssetAmount[],
+): readonly string[] {
+  return network ? [network, ...assets.map(asset => asset.ledgerId)] : NO_LEDGER_IDS;
+}
+
+function balanceIn(senderBalances: SenderBalances, ledgerId: string): string | undefined {
+  return senderBalances?.find(row => row.assetId === ledgerId)?.balance;
+}
+
+function pendingValuesOf(
+  valueOf: ValueOf,
+  senderBalances: SenderBalances,
+  network: string | undefined,
+  estimatedFeeInBaseUnits: string | undefined,
+): PendingValues {
+  return {
+    balanceOf: ledgerId =>
+      valueOf(ledgerId, balanceIn(senderBalances, ledgerId), BALANCE_FRACTION_DIGITS),
+    estimatedFee: network ? valueOf(network, estimatedFeeInBaseUnits) : undefined,
+  };
+}
+
+function requestActionsOf(
+  record: AgentIntentRecord,
+  isPending: boolean,
+  swapReview: SwapReview,
+  { onReview, onReject, onOpenUrl }: RequestCallbacks,
+): RequestActions {
+  if (isPending) {
+    return {
+      kind: "pending",
+      onReview,
+      onReject,
+      isReviewDisabled: swapReview.isReviewDisabled,
+      isReviewLoading: swapReview.isReviewLoading,
+    };
+  }
+  const explorerUrl = transactionExplorerUrl(record);
+  return {
+    kind: "resolved",
+    status: record.status,
+    onOpenExplorer: explorerUrl ? () => onOpenUrl(explorerUrl) : undefined,
+  };
+}
+
+function useRequestTitle(
+  intentType: string | undefined,
+  onTitleChange: IntentRequestProps["onTitleChange"],
+) {
+  const { t } = useTranslation();
+  useEffect(() => {
+    if (intentType === "swap") onTitleChange(t("agentIntent.request.swapTitle"));
+    else if (intentType === "send") onTitleChange(t("agentIntent.request.sendTitle"));
+  }, [intentType, onTitleChange, t]);
 }
 
 function pricedAssets(record: AgentIntentRecord | undefined): readonly AssetAmount[] {
@@ -230,12 +319,9 @@ export function useIntentRequestViewModel({
   estimatedFeeInBaseUnits,
   liveSwapQuote,
 }: IntentRequestProps): IntentRequestViewProps {
-  const { t } = useTranslation();
   const refresh = useRefreshWhileInProgress(intentId);
   const { data, isLoading, isFetching, refetch } = useGetAgentIntentQuery(intentId, refresh);
-  const intentType = data?.intent.type;
-  const transfer =
-    data?.intent.type === "send" || data?.intent.type === "swap" ? data.intent : undefined;
+  const transfer = transferOf(data);
   const senderAccountName = useWalletAccountName(transfer?.network, transfer?.sender);
   const recipientAccountName = useWalletAccountName(
     transfer?.network,
@@ -244,51 +330,22 @@ export function useIntentRequestViewModel({
   const isPending = data !== undefined && isPendingAgentIntentStatus(data.status);
   const senderAccountUUID = useWalletAccountUUID(transfer?.network, transfer?.sender);
   const senderBalances = useAccountBalances(isPending ? senderAccountUUID : undefined);
-  const swap = data?.intent.type === "swap" ? data.intent : undefined;
-  const exactAmountOf = useBaseUnitsAmountOf(swap ? [swap.fromAsset] : NO_LEDGER_IDS);
+  const swap = transfer?.type === "swap" ? transfer : undefined;
+  const exactAmountOf = useBaseUnitsAmountOf(swapSourceIds(swap));
   const assets = pricedAssets(data);
   const usdValueOf = useUsdValueOf(assets, trackUsdRates);
-  const valueOf = useValueOf(
-    transfer ? [transfer.network, ...assets.map(asset => asset.ledgerId)] : NO_LEDGER_IDS,
-    usdValueOf,
-  );
-  const pendingValues: PendingValues = isPending
-    ? {
-        balanceOf: ledgerId =>
-          valueOf(
-            ledgerId,
-            senderBalances?.find(row => row.assetId === ledgerId)?.balance,
-            BALANCE_FRACTION_DIGITS,
-          ),
-        estimatedFee: transfer ? valueOf(transfer.network, estimatedFeeInBaseUnits) : undefined,
-      }
-    : NO_PENDING_VALUES;
-
-  useEffect(() => {
-    if (intentType === "swap") onTitleChange(t("agentIntent.request.swapTitle"));
-    else if (intentType === "send") onTitleChange(t("agentIntent.request.sendTitle"));
-  }, [intentType, onTitleChange, t]);
+  const valueOf = useValueOf(pricedLedgerIds(transfer?.network, assets), usdValueOf);
+  useRequestTitle(data?.intent.type, onTitleChange);
 
   if (isLoading || (isFetching && !data)) return { status: "loading" };
   if (!data) return { status: "error", onRetry: refetch };
-  const explorerUrl = transactionExplorerUrl(data);
+  const pendingValues = isPending
+    ? pendingValuesOf(valueOf, senderBalances, transfer?.network, estimatedFeeInBaseUnits)
+    : NO_PENDING_VALUES;
   const swapReview =
     isPending && swap
       ? reviewSwapOf(swap, liveSwapQuote, senderBalances, exactAmountOf)
       : NO_SWAP_REVIEW;
-  const actions: RequestActions = isPending
-    ? {
-        kind: "pending",
-        onReview,
-        onReject,
-        isReviewDisabled: swapReview.isReviewDisabled,
-        isReviewLoading: swapReview.isReviewLoading,
-      }
-    : {
-        kind: "resolved",
-        status: data.status,
-        onOpenExplorer: explorerUrl ? () => onOpenUrl(explorerUrl) : undefined,
-      };
   return {
     status: "ready",
     request: toRequest(
@@ -298,22 +355,23 @@ export function useIntentRequestViewModel({
       pendingValues,
       swapReview,
     ),
-    actions,
+    actions: requestActionsOf(data, isPending, swapReview, { onReview, onReject, onOpenUrl }),
   };
 }
 
 function reviewSwapOf(
-  swap: Readonly<{ fromAsset: string; fromAmount: string; toAmount: string }>,
+  swap: ReviewedSwap,
   liveSwapQuote: LiveSwapQuoteProps | undefined,
-  senderBalances: ReadonlyArray<Readonly<{ assetId: string; balance: string }>> | undefined,
+  senderBalances: SenderBalances,
   exactAmountOf: ReturnType<typeof useBaseUnitsAmountOf>,
 ): SwapReview {
-  const fromBalance = senderBalances?.find(row => row.assetId === swap.fromAsset)?.balance;
+  const fromAsset = normalizeAssetId(swap.fromAsset);
+  const fromBalance = balanceIn(senderBalances, fromAsset);
   const fromBalanceAmount =
-    fromBalance === undefined ? undefined : exactAmountOf(swap.fromAsset, fromBalance)?.exactAmount;
+    fromBalance === undefined ? undefined : exactAmountOf(fromAsset, fromBalance)?.exactAmount;
   return reviewSwap(
     liveSwapQuote,
-    hasInsufficientSwapBalance(swap.fromAsset, swap.fromAmount, fromBalanceAmount),
+    hasInsufficientSwapBalance(fromAsset, swap.fromAmount, fromBalanceAmount),
     swap.toAmount,
   );
 }
