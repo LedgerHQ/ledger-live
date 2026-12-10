@@ -59,7 +59,6 @@ export async function getBlock(
     getBlockWithTransactions(logger, config, height),
     getTransactionInfoByBlockNum(logger, config, height).catch((error: unknown) => ({ error })),
   ]);
-  const txInfos = readTxInfos(logger, height, data.transactions ?? [], txInfosOrError);
   const header = data.block_header.raw_data;
   const blockTimestamp = header.timestamp ?? 0;
 
@@ -74,7 +73,7 @@ export async function getBlock(
   }
 
   const rawTxs = data.transactions ?? [];
-  const txInfoById = buildTxInfoMap(txInfos);
+  const txInfoById = readReceipts(logger, height, rawTxs, txInfosOrError);
 
   const transactions: BlockTransaction[] = rawTxs
     .map(tx => toBlockTransaction(logger, tx, blockTimestamp, info.height, txInfoById))
@@ -84,28 +83,35 @@ export async function getBlock(
 }
 
 /**
- * Without receipts, a successful contract call loses the TRC20 transfers, internal transfers and
- * creation endowment only they hold, so its block must be retried rather than served unbalanced.
+ * Without its receipt, a successful contract call loses the TRC20 transfers, internal transfers and
+ * creation endowment only the receipt holds, so its block must be retried rather than served
+ * unbalanced. A node that lacks the block's receipts serves an empty or partial list, not an error.
  */
-function readTxInfos(
+function readReceipts(
   logger: Logger,
   height: number,
   rawTxs: BlockTransactionAPI[],
   txInfosOrError: TransactionInfoByBlockNumAPI[] | { error: unknown },
-): TransactionInfoByBlockNumAPI[] {
-  if (Array.isArray(txInfosOrError)) return txInfosOrError;
-  const { error } = txInfosOrError;
-  if (rawTxs.some(isSuccessfulContractCall)) {
+): Map<string, TransactionInfoByBlockNumAPI> {
+  const fetched = Array.isArray(txInfosOrError);
+  const fetchError = fetched ? undefined : txInfosOrError.error;
+  const txInfoById = buildTxInfoMap(fetched ? txInfosOrError : []);
+  const hasCallWithoutReceipt = rawTxs.some(
+    tx => isSuccessfulContractCall(tx) && !txInfoById.has(tx.txID),
+  );
+  if (hasCallWithoutReceipt) {
     throw new TronMissingBlockReceipts(
-      `No receipts for block ${height}, which has contract calls: retry required`,
-      { height, cause: error },
+      `No receipts for the contract calls of block ${height}: retry required`,
+      { height, cause: fetchError },
     );
   }
-  logger("tron/getBlock", "Failed to fetch transaction info, falling back to ret fees", {
-    height,
-    error,
-  });
-  return [];
+  if (!fetched) {
+    logger("tron/getBlock", "Failed to fetch transaction info, falling back to ret fees", {
+      height,
+      error: fetchError,
+    });
+  }
+  return txInfoById;
 }
 
 function isSuccessfulContractCall(tx: BlockTransactionAPI): boolean {

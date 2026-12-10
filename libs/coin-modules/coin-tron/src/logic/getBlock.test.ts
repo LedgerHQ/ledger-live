@@ -203,54 +203,6 @@ describe("getBlock", () => {
     });
   });
 
-  it("should map TRC20 transfer to transfer operations", async () => {
-    const contractAddress = "41aabbccdd11223344556677889900aabbccdd1122";
-    const recipientHex = "f6e5d4c3b2a1f6e5d4c3b2a1f6e5d4c3b2a1f6e5";
-    const amountHex = "00000000000000000000000000000000000000000000000000000000000f4240";
-    const transferData = "a9059cbb" + recipientHex.padStart(64, "0") + amountHex;
-
-    (getBlockWithTransactions as jest.Mock).mockResolvedValue({
-      blockID: "blockhash",
-      block_header: { raw_data: { number: 100, timestamp: 1700000000000 } },
-      transactions: [
-        {
-          txID: "tx1",
-          raw_data: {
-            contract: [
-              {
-                type: "TriggerSmartContract",
-                parameter: {
-                  value: {
-                    owner_address: "41a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2",
-                    contract_address: contractAddress,
-                    data: transferData,
-                  },
-                },
-              },
-            ],
-          },
-          ret: [{ contractRet: "SUCCESS" }],
-        },
-      ],
-    });
-
-    const result = await getBlock(mockLogger, mockConfig, 100);
-    const expectedAssetReference = encode58Check(contractAddress);
-
-    expect(result.transactions).toHaveLength(1);
-    expect(result.transactions[0].operations).toHaveLength(2);
-    expect(result.transactions[0].operations[0]).toMatchObject({
-      type: "transfer",
-      asset: { type: "trc20", assetReference: expectedAssetReference },
-      amount: BigInt(-1000000),
-    });
-    expect(result.transactions[0].operations[1]).toMatchObject({
-      type: "transfer",
-      asset: { type: "trc20", assetReference: expectedAssetReference },
-      amount: BigInt(1000000),
-    });
-  });
-
   // Same transaction as the /operations regression: block 85277401 holds a TRC20 deployed and
   // minted in one go, whose transfer exists only as an event log.
   it("should map a TRC20 minted by a contract creation to transfer operations", async () => {
@@ -408,6 +360,8 @@ describe("getBlock", () => {
       ],
     });
 
+    mockGetTransactionInfoByBlockNum.mockResolvedValue([{ id: "tx1" }]);
+
     const result = await getBlock(mockLogger, mockConfig, 100);
 
     expect(result.transactions[0].operations).toEqual([
@@ -440,6 +394,8 @@ describe("getBlock", () => {
         },
       ],
     });
+
+    mockGetTransactionInfoByBlockNum.mockResolvedValue([{ id: "tx1" }]);
 
     const result = await getBlock(mockLogger, mockConfig, 100);
 
@@ -654,20 +610,6 @@ describe("getBlock", () => {
 
       expect(result.transactions[0].operations).toEqual([
         { type: "other", operationType: "NONE", contractType: "TriggerSmartContract" },
-      ]);
-    });
-
-    it("should map an approve() call with no receipt from its call data", async () => {
-      const approveData = "095ea7b3" + slot(routerHex.slice(2)) + "f".repeat(64);
-      (getBlockWithTransactions as jest.Mock).mockResolvedValue(
-        triggerSmartContractBlock(tokenAHex, approveData),
-      );
-      mockGetTransactionInfoByBlockNum.mockResolvedValue([]);
-
-      const result = await getBlock(mockLogger, mockConfig, 100);
-
-      expect(result.transactions[0].operations).toEqual([
-        expect.objectContaining({ type: "other", operationType: "APPROVE" }),
       ]);
     });
   });
@@ -994,6 +936,20 @@ describe("getBlock", () => {
 
     it("fails with TronMissingBlockReceipts a block with a successful contract call", async () => {
       (getBlockWithTransactions as jest.Mock).mockResolvedValue(callBlock("SUCCESS"));
+
+      await expect(getBlock(mockLogger, mockConfig, 100)).rejects.toThrow(TronMissingBlockReceipts);
+    });
+
+    it("fails with TronMissingBlockReceipts when the node serves an empty receipt list", async () => {
+      (getBlockWithTransactions as jest.Mock).mockResolvedValue(callBlock("SUCCESS"));
+      mockGetTransactionInfoByBlockNum.mockResolvedValue([]);
+
+      await expect(getBlock(mockLogger, mockConfig, 100)).rejects.toThrow(TronMissingBlockReceipts);
+    });
+
+    it("fails with TronMissingBlockReceipts when a successful call's receipt is missing", async () => {
+      (getBlockWithTransactions as jest.Mock).mockResolvedValue(callBlock("SUCCESS"));
+      mockGetTransactionInfoByBlockNum.mockResolvedValue([{ id: "another-tx" }]);
 
       await expect(getBlock(mockLogger, mockConfig, 100)).rejects.toThrow(TronMissingBlockReceipts);
     });
@@ -1355,7 +1311,7 @@ describe("getBlock", () => {
           token_id: 1002000,
         }),
       );
-      mockGetTransactionInfoByBlockNum.mockResolvedValue([]);
+      mockGetTransactionInfoByBlockNum.mockResolvedValue([{ id: "tx1" }]);
 
       expect(await transfersOf()).toEqual([
         ...pair(caller, contract, { type: "native" }, 5n),
@@ -1383,11 +1339,11 @@ describe("getBlock", () => {
       expect(await transfersOf()).toEqual(pair(caller, contract, { type: "native" }, 9n));
     });
 
-    it("reports no endowment when no receipt names the created contract", async () => {
+    it("reports no endowment when its receipt names no created contract", async () => {
       (getBlockWithTransactions as jest.Mock).mockResolvedValue(
         blockOf("CreateSmartContract", { new_contract: { call_value: 9 } }),
       );
-      mockGetTransactionInfoByBlockNum.mockResolvedValue([]);
+      mockGetTransactionInfoByBlockNum.mockResolvedValue([{ id: "tx1" }]);
 
       expect(await transfersOf()).toEqual([]);
     });
@@ -1414,7 +1370,7 @@ describe("getBlock", () => {
           token_id: 1002000,
         }),
       );
-      mockGetTransactionInfoByBlockNum.mockResolvedValue([]);
+      mockGetTransactionInfoByBlockNum.mockResolvedValue([{ id: "tx1" }]);
 
       expect(await transfersOf()).toEqual(pair(caller, contract, { type: "native" }, 5n));
     });
@@ -1423,7 +1379,7 @@ describe("getBlock", () => {
       (getBlockWithTransactions as jest.Mock).mockResolvedValue(
         blockOf("TriggerSmartContract", { contract_address: contractHex, call_value: 2 ** 60 }),
       );
-      mockGetTransactionInfoByBlockNum.mockResolvedValue([]);
+      mockGetTransactionInfoByBlockNum.mockResolvedValue([{ id: "tx1" }]);
 
       expect(await transfersOf()).toEqual([]);
       expect(mockLogger).toHaveBeenCalledWith(
