@@ -1,9 +1,8 @@
 import React, { forwardRef, useCallback, useEffect, useMemo, useState } from "react";
-import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
 import { UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
 import { Operation, SignedOperation } from "@ledgerhq/types-live";
-import { useToasts } from "@ledgerhq/live-common/notifications/ToastProvider/index";
+import { useBroadcastOperationToast } from "LLD/hooks/useBroadcastOperationToast";
 import {
   receiveOnAccountLogic,
   signTransactionLogic,
@@ -100,8 +99,7 @@ export const PlatformAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
     const dispatch = useDispatch();
     const accounts = useSelector(flattenAccountsSelector);
     const mevProtected = useSelector(mevProtectionSelector);
-    const { pushToast } = useToasts();
-    const { t } = useTranslation();
+    const showBroadcastToast = useBroadcastOperationToast();
 
     const [widgetLoaded, setWidgetLoaded] = useState(false);
 
@@ -257,12 +255,11 @@ export const PlatformAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
           { manifest, dispatch, accounts, tracking, mevProtected },
           accountId,
           signedTransaction,
-          pushToast,
-          t,
+          showBroadcastToast,
           session,
         );
       },
-      [manifest, accounts, pushToast, dispatch, t, tracking, mevProtected],
+      [manifest, accounts, showBroadcastToast, dispatch, tracking, mevProtected],
     );
 
     const startExchange = useCallback(

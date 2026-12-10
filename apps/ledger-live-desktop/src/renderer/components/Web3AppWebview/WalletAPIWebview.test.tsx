@@ -59,8 +59,8 @@ jest.mock("@ledgerhq/live-common/wallet-api/ModularDrawer/useDrawerConfiguration
   useDrawerConfiguration: () => ({ createDrawerConfiguration: jest.fn() }),
 }));
 
-jest.mock("@ledgerhq/live-common/notifications/ToastProvider/index", () => ({
-  useToasts: () => ({ pushToast: jest.fn() }),
+jest.mock("LLD/hooks/useBroadcastOperationToast", () => ({
+  useBroadcastOperationToast: () => jest.fn(),
 }));
 
 jest.mock("./helpers", () => ({

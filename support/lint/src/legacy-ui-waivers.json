@@ -351,8 +351,6 @@
     "apps/ledger-live-desktop/src/renderer/components/TabBar.tsx",
     "apps/ledger-live-desktop/src/renderer/components/TableContainer.tsx",
     "apps/ledger-live-desktop/src/renderer/components/Text.ts",
-    "apps/ledger-live-desktop/src/renderer/components/ToastOverlay/Toast.tsx",
-    "apps/ledger-live-desktop/src/renderer/components/ToastOverlay/index.tsx",
     "apps/ledger-live-desktop/src/renderer/components/ToggleButton.tsx",
     "apps/ledger-live-desktop/src/renderer/components/TokenRow.tsx",
     "apps/ledger-live-desktop/src/renderer/components/Tooltip.tsx",

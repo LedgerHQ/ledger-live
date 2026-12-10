@@ -1,10 +1,9 @@
 import { Dispatch } from "redux";
-import { TFunction } from "i18next";
 import { Account, AccountLike, Operation, SignedOperation } from "@ledgerhq/types-live";
 import { addPendingOperation, getMainAccount } from "@ledgerhq/live-common/account/index";
 import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
 import { getEnv } from "@shared/env";
-import { ToastData } from "@ledgerhq/live-common/notifications/ToastProvider/types";
+import type { ShowBroadcastToast } from "LLD/hooks/useBroadcastOperationToast";
 import { accountToPlatformAccount } from "@ledgerhq/live-common/platform/converters";
 import { broadcastTransactionLogic as broadcastTransactionCommonLogic } from "@ledgerhq/live-common/platform/logic";
 import { RawPlatformSignedTransaction } from "@ledgerhq/live-common/platform/rawTypes";
@@ -16,8 +15,6 @@ import type { BridgeSession } from "@ledgerhq/live-common/wallet-api/bridgeSessi
 import { listSupportedCurrencies } from "@ledgerhq/live-common/currencies/index";
 import { isPlatformSupportedCurrency } from "@ledgerhq/live-common/platform/helpers";
 import { updateAccountWithUpdater } from "../../actions/accounts";
-import { OperationDetails } from "~/renderer/drawers/OperationDetails";
-import { setDrawer } from "~/renderer/drawers/Provider";
 import { track } from "@shared/analytics";
 import { type AccountNamesState } from "@domain/entity-account-name";
 import { AssetAndAccountResult } from "LLD/features/ModularDialog/hooks/useOpenAssetAndAccount";
@@ -74,8 +71,7 @@ export const broadcastTransactionLogic = (
   { manifest, dispatch, accounts, tracking, mevProtected }: WebPlatformContext,
   accountId: string,
   signedTransaction: RawPlatformSignedTransaction,
-  pushToast: (data: ToastData) => void,
-  t: TFunction,
+  showBroadcastToast: ShowBroadcastToast,
   session: BridgeSession,
 ): Promise<string> =>
   broadcastTransactionCommonLogic(
@@ -118,20 +114,11 @@ export const broadcastTransactionLogic = (
         ),
       );
 
-      pushToast({
-        id: optimisticOperation.id,
-        type: "operation",
-        title: t("platform.flows.broadcast.toast.title"),
-        text: t("platform.flows.broadcast.toast.text"),
-        icon: "info",
-        callback: () => {
-          tracking.platformBroadcastOperationDetailsClick(manifest);
-          setDrawer(OperationDetails, {
-            operationId: optimisticOperation.id,
-            accountId: account.id,
-            parentId: parentAccount?.id,
-          });
-        },
+      showBroadcastToast({
+        operationId: optimisticOperation.id,
+        accountId: account.id,
+        parentId: parentAccount?.id,
+        onDetailsClick: () => tracking.platformBroadcastOperationDetailsClick(manifest),
       });
 
       return optimisticOperation.hash;

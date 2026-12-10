@@ -36,8 +36,8 @@
       },
       "broadcast": {
         "toast": {
-          "title": "Transaction sent !",
-          "text": "Click here to see operation details"
+          "title": "Transaction sent!",
+          "cta": "View details"
         }
       }
     },
@@ -6447,8 +6447,7 @@
       "hide": "Hide",
       "show": "Show",
       "toast": {
-        "title": "You are now a developer !",
-        "text": "Welcome to wonderland"
+        "title": "You are now a developer!"
       },
       "userId": "User ID",
       "debugApps": "Allow debug apps",
@@ -6985,17 +6984,6 @@
     "light": "Light",
     "dusk": "Dusk",
     "dark": "Dark"
-  },
-  "toastOverlay": {
-    "toastType": {
-      "announcement": "News",
-      "operation": "Operation",
-      "achievement": "Achievement Unlocked"
-    },
-    "groupedToast": {
-      "text": "You have {{count}} unread notifications",
-      "cta": "See details"
-    }
   },
   "informationCenter": {
     "tabs": {
