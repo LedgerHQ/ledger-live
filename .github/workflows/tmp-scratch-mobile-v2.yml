@@ -18,4 +18,5 @@ jobs:
       test_filter: swap
       force_rebuild: false
       disable_nx_cache: true
+      wdio_instances: 3
     secrets: inherit
