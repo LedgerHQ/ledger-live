@@ -17,7 +17,7 @@ const DESKTOP_GLOW_PARAMS: Partial<GlowParams> = {
   chroma: 0.07,
   dark: 0,
   softness: 1.43,
-  width: 0.9,
+  width: 1.1,
   reach: 0.11,
   topReach: 1.47,
   contrast: 0.16,
