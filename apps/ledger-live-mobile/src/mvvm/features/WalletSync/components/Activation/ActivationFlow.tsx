@@ -27,7 +27,7 @@ import { SpecificError } from "../Error/SpecificError";
 import { ErrorReason } from "../../hooks/useSpecificError";
 import { useCurrentStep } from "../../hooks/useCurrentStep";
 
-type Props = {
+type Props = Readonly<{
   navigateToChooseSyncMethod: () => void;
   navigateToQrCodeMethod: () => void;
   navigateToWalletSyncActivationProcess: () => void;
@@ -42,7 +42,7 @@ type Props = {
   setOption: (option: Options) => void;
   onCreateKey: () => void;
   isInLumenSheet: boolean;
-};
+}>;
 
 const ActivationFlow = ({
   navigateToChooseSyncMethod,
