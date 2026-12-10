@@ -13,6 +13,10 @@ import { I18nTestProvider } from "@shared/i18n/testing";
 const RESOURCES = {
   en: {
     translation: {
+      common: {
+        cancel: "Cancel",
+        retry: "Retry",
+      },
       agentIntent: {
         error: {
           title: "Something went wrong",
@@ -47,6 +51,34 @@ const RESOURCES = {
           unavailableProposals_other: "{{count}} proposals could not be displayed.",
           moreProposals: "Show more",
           moreProposalsFailed: "Could not load more proposals.",
+          removeAgent: "Remove agent",
+        },
+        removal: {
+          title: "Remove {{name}}? (step {{step}}/2)",
+          access: {
+            description:
+              "Confirm on your Ledger to remove this agent’s read access to your accounts and its Agent Intent access.",
+            cta: "Remove access",
+          },
+          accountAccessUnknown: {
+            description:
+              "Couldn’t check account access: Ledger Sync is off or can’t be read in this wallet. Continue only if this agent never had access to your accounts.",
+            confirm: "This agent never had access to my accounts",
+          },
+          removingAccess: "Removing this agent’s access…",
+          finish: {
+            withAccountAccess:
+              "Your agent’s read access to your accounts and its Agent Intent access have been removed. Tap “Finish removal” to delete its profile.",
+            withoutAccountAccess:
+              "Your agent’s Agent Intent access has been removed. Tap “Finish removal” to delete its profile.",
+            cta: "Finish removal",
+          },
+          deletingProfile: "Deleting the agent profile…",
+          failedTitle: "Remove agent",
+          accessFailed:
+            "Removing access failed. The profile was kept; retry to remove access and delete it.",
+          profileFailed:
+            "Deleting the profile failed. Agent access is removed; retry deletes only the profile.",
         },
         intent: {
           send: "Send {{ticker}}",
