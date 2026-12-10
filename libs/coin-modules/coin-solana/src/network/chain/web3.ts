@@ -15,7 +15,6 @@ import {
   SystemProgram,
   TransactionInstruction,
   ComputeBudgetProgram,
-  AccountInfo,
   ParsedAccountData,
   VersionedTransaction,
   TransactionMessage,
@@ -50,7 +49,7 @@ import { StakeAccountInfo } from "./account/stake";
 import { MintAccountInfo, TokenAccountInfo } from "./account/token";
 import { VoteAccountInfo } from "./account/vote";
 import { PARSED_PROGRAMS } from "./program/constants";
-import { ChainAPI } from ".";
+import { ChainAccount, ChainAPI } from ".";
 
 const MEMO_PROGRAM_ID = "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr";
 
@@ -68,7 +67,7 @@ export type ParsedOnChainTokenAccountWithInfo = {
 };
 
 export type ParsedOnChainMintWithInfo = {
-  onChainAcc: AccountInfo<ParsedAccountData>;
+  onChainAcc: ChainAccount & { data: ParsedAccountData };
   info: MintAccountInfo;
 };
 

@@ -21,6 +21,7 @@ import {
   VersionedMessage,
   PublicKey,
   SignaturesForAddressOptions,
+  ParsedAccountData,
   StakeProgram,
   TransactionInstruction,
   ComputeBudgetProgram,
@@ -39,7 +40,6 @@ import ky from "ky";
 import { getTokenAccountProgramId } from "../../helpers/token";
 import { paginatedProgramAccounts } from "./rpc/program-accounts";
 import { clearSharedTokenAccounts, sharedTokenAccounts } from "./sharedTokenAccounts";
-import { Awaited } from "../../logic";
 import { createKitRpc } from "./kitRpc";
 import { SolanaTokenProgram } from "../../types";
 import {
@@ -58,6 +58,38 @@ export type Config = {
   readonly retryDelayMs?: number | undefined;
   readonly minPriorityFee?: number;
 };
+
+export type ChainAccount = {
+  data: ParsedAccountData | [string, "base64"];
+  executable: boolean;
+  lamports: number;
+  owner: string;
+};
+
+type KitAccount = {
+  data: { parsed: unknown; program: string; space: bigint } | [string, "base64"];
+  executable: boolean;
+  lamports: bigint;
+  owner: string;
+};
+
+function bigIntsToNumbers(value: unknown): unknown {
+  if (typeof value === "bigint") return Number(value);
+  if (Array.isArray(value)) return value.map(bigIntsToNumbers);
+  if (value !== null && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([key, v]) => [key, bigIntsToNumbers(v)]));
+  }
+  return value;
+}
+
+function toChainAccount({ data, executable, lamports, owner }: KitAccount): ChainAccount {
+  return {
+    data: bigIntsToNumbers(data) as ChainAccount["data"],
+    executable,
+    lamports: Number(lamports),
+    owner,
+  };
+}
 
 export type ChainAPI = Readonly<{
   getBalance: (address: string) => Promise<number>;
@@ -97,13 +129,9 @@ export type ChainAPI = Readonly<{
 
   getParsedTransactions: (signatures: string[]) => ReturnType<Connection["getParsedTransactions"]>;
 
-  getAccountInfo: (
-    address: string,
-  ) => Promise<Awaited<ReturnType<Connection["getParsedAccountInfo"]>>["value"]>;
+  getAccountInfo: (address: string) => Promise<ChainAccount | null>;
 
-  getMultipleAccounts: (
-    addresses: string[],
-  ) => Promise<Awaited<ReturnType<Connection["getMultipleParsedAccounts"]>>["value"]>;
+  getMultipleAccounts: (addresses: string[]) => Promise<Array<ChainAccount | null>>;
 
   sendRawTransaction: (
     buffer: Buffer,
@@ -428,15 +456,25 @@ export function getChainAPI(
         .catch(remapErrors),
 
     getAccountInfo: (address: string) =>
-      connection
-        .getParsedAccountInfo(new PublicKey(address))
-        .then(r => r.value)
+      rpc
+        .getAccountInfo(toAddress(address), {
+          commitment: DEFAULT_COMMITMENT,
+          encoding: "jsonParsed",
+        })
+        .send()
+        .then(({ value }) => (value === null ? null : toChainAccount(value)))
         .catch(remapErrors),
 
     getMultipleAccounts: (addresses: string[]) =>
-      connection
-        .getMultipleParsedAccounts(addresses.map(address => new PublicKey(address)))
-        .then(r => r.value)
+      rpc
+        .getMultipleAccounts(addresses.map(toAddress), {
+          commitment: DEFAULT_COMMITMENT,
+          encoding: "jsonParsed",
+        })
+        .send()
+        .then(({ value }) =>
+          value.map(account => (account === null ? null : toChainAccount(account))),
+        )
         .catch(remapErrors),
 
     simulateTransaction: (transaction: VersionedTransaction, config?: SimulateTransactionConfig) =>
