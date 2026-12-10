@@ -3,15 +3,21 @@ import { screen, userEvent } from "@testing-library/react-native";
 import { http, HttpResponse } from "msw";
 import {
   AGENT_PROFILES_URL,
+  agentIntentErrorResponse,
   listenToAgentIntentApi,
 } from "@domain/api-agent-intent/mock/agent-intent-api";
 import { mockAgentProfileRecord } from "@domain/entity-agent-intent/schema.mock";
 import { renderWithProviders } from "@features/platform-agent-intent/testing";
 import { AgentEnrollment } from "./AgentEnrollment";
-import type { AgentEnrollmentPort, AgentEnrollmentSteps } from "./AgentEnrollment.types";
+import type {
+  AgentEnrollmentPort,
+  AgentEnrollmentSteps,
+  AgentLinkRequest,
+} from "./AgentEnrollment.types";
 import { previewAgentLink } from "./agentLinkPreview";
 
 const NEW_AGENT_KEY = `03${"ab".repeat(32)}`;
+const OTHER_AGENT_KEY = `03${"cd".repeat(32)}`;
 
 const existingProfile = mockAgentProfileRecord({
   profile: {
@@ -50,6 +56,12 @@ function fakeSteps(overrides: Partial<AgentEnrollmentSteps> = {}) {
 function refusedOnDevice() {
   const error = new Error("Refused");
   error.name = "UserRefusedOnDevice";
+  return error;
+}
+
+function rejectionRefused() {
+  const error = new Error("The device may have added this agent already");
+  error.name = "AgentEnrollmentCommittedError";
   return error;
 }
 
@@ -256,5 +268,102 @@ describe("AgentEnrollment (Native)", () => {
     await user.press(await screen.findByTestId("agent-intent-enrollment-reject"));
 
     expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("should offer to retry when the agents cannot be loaded, then check the link against them", async () => {
+    const user = userEvent.setup();
+    server.use(http.get(AGENT_PROFILES_URL, () => agentIntentErrorResponse(500, "Boom")));
+    renderEnrollment({ search: enrollmentLink({ publicKey: existingProfile.agentPubkey }) });
+
+    expect(await screen.findByText("We could not load your agents.")).toBeVisible();
+    expect(screen.queryByText("Portfolio Bot")).toBeNull();
+    server.use(http.get(AGENT_PROFILES_URL, () => HttpResponse.json([existingProfile])));
+    await user.press(screen.getByText("Try again"));
+
+    expect(await screen.findByText("Agent already added")).toBeVisible();
+  });
+
+  it("should start over with the new agent when another link opens on the same screen", async () => {
+    const user = userEvent.setup();
+    const firstSteps = fakeSteps({ connect: jest.fn(() => new Promise<never>(() => undefined)) });
+    const secondSteps = fakeSteps();
+    const startEnrollment = jest
+      .fn<AgentEnrollmentSteps, [AgentLinkRequest]>()
+      .mockReturnValueOnce(firstSteps)
+      .mockReturnValueOnce(secondSteps);
+    const props = {
+      port: { validateLink: previewAgentLink, startEnrollment },
+      onDone: jest.fn(),
+      onOpenAgent: jest.fn(),
+    };
+    const { rerender } = renderWithProviders(
+      <AgentEnrollment search={enrollmentLink()} {...props} />,
+    );
+    await user.press(await screen.findByTestId("agent-intent-enrollment-approve"));
+    expect(await screen.findByText("Connecting to agent\u2026")).toBeVisible();
+
+    rerender(
+      <AgentEnrollment
+        search={enrollmentLink({ publicKey: OTHER_AGENT_KEY, name: "Other Bot" })}
+        {...props}
+      />,
+    );
+
+    expect(await screen.findByText("Other Bot")).toBeVisible();
+    expect(screen.queryByText("Portfolio Bot")).toBeNull();
+    expect(firstSteps.close).toHaveBeenCalledTimes(1);
+    await user.press(screen.getByText("Review"));
+    expect(
+      await screen.findByText("The encrypted result was delivered and acknowledged by your agent."),
+    ).toBeVisible();
+    expect(startEnrollment).toHaveBeenLastCalledWith(
+      expect.objectContaining({ publicKey: OTHER_AGENT_KEY }),
+    );
+    expect(secondSteps.connect).toHaveBeenCalledTimes(1);
+    expect(firstSteps.runDeviceSteps).not.toHaveBeenCalled();
+  });
+
+  it("should not offer to reject once the device added the agent", async () => {
+    const user = userEvent.setup();
+    const steps = fakeSteps({ saveProfile: jest.fn().mockRejectedValue(new Error("500")) });
+    renderEnrollment({ steps });
+
+    await user.press(await screen.findByTestId("agent-intent-enrollment-approve"));
+
+    expect(await screen.findByText("Your agent is added and ready to use.")).toBeVisible();
+    expect(screen.queryByTestId("agent-intent-enrollment-reject")).toBeNull();
+    expect(screen.getByTestId("agent-intent-enrollment-continue")).toBeVisible();
+  });
+
+  it("should retry only the profile once the device added the agent", async () => {
+    const user = userEvent.setup();
+    const steps = fakeSteps({
+      saveProfile: jest.fn().mockRejectedValueOnce(new Error("500")).mockResolvedValue(undefined),
+    });
+    renderEnrollment({ steps });
+
+    await user.press(await screen.findByTestId("agent-intent-enrollment-approve"));
+    await user.press(await screen.findByText("Retry"));
+
+    expect(
+      await screen.findByText("The encrypted result was delivered and acknowledged by your agent."),
+    ).toBeVisible();
+    expect(steps.connect).toHaveBeenCalledTimes(1);
+    expect(steps.runDeviceSteps).toHaveBeenCalledTimes(1);
+    expect(steps.saveProfile).toHaveBeenCalledTimes(2);
+    expect(steps.deliver).toHaveBeenCalledTimes(1);
+  });
+
+  it("should stay and explain when the rejection is refused because the agent may already be added", async () => {
+    const user = userEvent.setup();
+    const steps = fakeSteps({ reject: jest.fn().mockRejectedValue(rejectionRefused()) });
+    const { onDone } = renderEnrollment({ steps });
+
+    await user.press(await screen.findByTestId("agent-intent-enrollment-reject"));
+
+    expect(await screen.findByText("This agent can no longer be rejected")).toBeVisible();
+    expect(onDone).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("agent-intent-enrollment-reject")).toBeNull();
+    expect(screen.getByTestId("agent-intent-enrollment-approve")).toBeEnabled();
   });
 });

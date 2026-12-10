@@ -14,12 +14,15 @@ import type {
   AgentEnrollmentSteps,
   AgentEnrollmentViewProps,
   AgentLinkRequest,
+  EnrollmentCommit,
   EnrollmentDelivery,
   EnrollmentProblem,
   EnrollmentStep,
 } from "./AgentEnrollment.types";
 
 type KnownAgents = Readonly<{ avatar: AgentAvatar; alreadyAdded: boolean }>;
+
+type RejectionOutcome = "sent" | "refused" | "unsent";
 
 const isSameAgent = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
@@ -37,14 +40,25 @@ function readKnownAgents(
 
 const hasExpired = (request: AgentLinkRequest) => Date.parse(request.expiresAt) <= Date.now();
 
+const errorName = (error: unknown) => (error instanceof Error ? error.name : "");
+
 function deviceStepProblem(error: unknown): EnrollmentProblem {
-  const name = error instanceof Error ? error.name : "";
+  const name = errorName(error);
   if (name === "UserRefusedOnDevice") return { kind: "declined" };
   if (name === "AgentRequestExpiredError") return { kind: "failed", reason: "expired" };
   if (name === "AgentRecoveryTrustchainMismatchError") {
     return { kind: "failed", reason: "otherTrustchain" };
   }
   return { kind: "failed", reason: "unknown" };
+}
+
+async function sendRejection(enrollment: AgentEnrollmentSteps): Promise<RejectionOutcome> {
+  try {
+    await enrollment.reject();
+    return "sent";
+  } catch (error) {
+    return errorName(error) === "AgentEnrollmentCommittedError" ? "refused" : "unsent";
+  }
 }
 
 export function useAgentEnrollmentViewModel({
@@ -58,16 +72,16 @@ export function useAgentEnrollmentViewModel({
   const { data, isLoading, isFetching, refetch } = useGetAgentProfilesQuery(undefined, {
     skip: !request,
   });
-  const profilesSettled = !isLoading && !(isFetching && !data);
   const [knownAgents, setKnownAgents] = useState<KnownAgents>();
   const [step, setStep] = useState<EnrollmentStep>("review");
   const [problem, setProblem] = useState<EnrollmentProblem>();
+  const [commit, setCommit] = useState<EnrollmentCommit>("none");
   const [delivery, setDelivery] = useState<EnrollmentDelivery>();
   const steps = useRef<AgentEnrollmentSteps | undefined>(undefined);
   const mounted = useRef(true);
 
-  if (request && !knownAgents && profilesSettled) {
-    setKnownAgents(readKnownAgents(request, data?.profiles ?? []));
+  if (request && !knownAgents && data) {
+    setKnownAgents(readKnownAgents(request, data.profiles));
   }
 
   useEffect(() => {
@@ -85,6 +99,12 @@ export function useAgentEnrollmentViewModel({
     },
     [port],
   );
+
+  const failApproval = useCallback((approvalProblem: EnrollmentProblem) => {
+    if (!mounted.current) return;
+    setStep("review");
+    setProblem(approvalProblem);
+  }, []);
 
   const deliver = useCallback(async () => {
     const enrollment = request && steps.current;
@@ -105,57 +125,77 @@ export function useAgentEnrollmentViewModel({
     void refetch();
   }, [refetch, request]);
 
+  const runDeviceApproval = useCallback(
+    async (enrollment: AgentEnrollmentSteps): Promise<boolean> => {
+      setStep("connecting");
+      try {
+        await enrollment.connect();
+      } catch {
+        failApproval({ kind: "unreachable" });
+        return false;
+      }
+      if (!mounted.current) return false;
+      setStep("device");
+      try {
+        await enrollment.runDeviceSteps();
+      } catch (error) {
+        failApproval(deviceStepProblem(error));
+        return false;
+      }
+      if (!mounted.current) return false;
+      setCommit("known");
+      return true;
+    },
+    [failApproval],
+  );
+
+  const saveProfileThenDeliver = useCallback(
+    async (enrollment: AgentEnrollmentSteps) => {
+      setStep("saving");
+      try {
+        await enrollment.saveProfile(
+          knownAgents ? { iconRef: formatAgentIconRef(knownAgents.avatar) } : undefined,
+        );
+      } catch {
+        failApproval({ kind: "profile" });
+        return;
+      }
+      if (!mounted.current) return;
+      setStep("review");
+      await deliver();
+    },
+    [deliver, failApproval, knownAgents],
+  );
+
   const approve = useCallback(async () => {
     const enrollment = request && stepsFor(request);
     if (!enrollment) return;
     setProblem(undefined);
-    setStep("connecting");
-    try {
-      await enrollment.connect();
-    } catch {
-      if (!mounted.current) return;
-      setStep("review");
-      setProblem({ kind: "unreachable" });
-      return;
-    }
-    if (!mounted.current) return;
-    setStep("device");
-    try {
-      await enrollment.runDeviceSteps();
-    } catch (error) {
-      if (!mounted.current) return;
-      setStep("review");
-      setProblem(deviceStepProblem(error));
-      return;
-    }
-    try {
-      await enrollment.saveProfile(
-        knownAgents ? { iconRef: formatAgentIconRef(knownAgents.avatar) } : undefined,
-      );
-    } catch {
-      if (!mounted.current) return;
-      setStep("review");
-      setProblem({ kind: "profile" });
-      return;
-    }
-    if (!mounted.current) return;
-    setStep("review");
-    await deliver();
-  }, [deliver, knownAgents, request, stepsFor]);
+    const approved = commit === "known" || (await runDeviceApproval(enrollment));
+    if (approved) await saveProfileThenDeliver(enrollment);
+  }, [commit, request, runDeviceApproval, saveProfileThenDeliver, stepsFor]);
 
   const reject = useCallback(async () => {
     const enrollment = request && stepsFor(request);
     if (enrollment) {
       setStep("rejecting");
-      await enrollment.reject().catch(() => undefined);
+      const outcome = await sendRejection(enrollment);
+      if (outcome === "refused") {
+        setCommit(current => (current === "known" ? current : "possible"));
+        failApproval({ kind: "rejectRefused" });
+        return;
+      }
     }
     if (mounted.current) onDone();
-  }, [onDone, request, stepsFor]);
+  }, [failApproval, onDone, request, stepsFor]);
 
   if (validation.status === "invalid") {
     return { status: "invalid", message: validation.message, onDone };
   }
-  if (!knownAgents) return { status: "loading" };
+  if (!knownAgents) {
+    if (isLoading || isFetching) return { status: "loading" };
+    return { status: "error", onRetry: () => void refetch() };
+  }
 
   const { publicKey, name, description, source } = validation.request;
   const agentPubkey = AgentPubkeySchema.safeParse(publicKey);
@@ -185,6 +225,7 @@ export function useAgentEnrollmentViewModel({
     },
     recovery,
     step,
+    commit,
     problem,
     canApprove: port.startEnrollment !== undefined,
     onApprove: () => void approve(),

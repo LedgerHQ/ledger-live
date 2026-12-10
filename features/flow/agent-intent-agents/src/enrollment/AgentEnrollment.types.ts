@@ -38,13 +38,16 @@ export type AgentEnrollmentProps = Readonly<{
 
 export type EnrollmentDelivery = "delivering" | "delivered" | "failed" | "expired";
 
-export type EnrollmentStep = "review" | "connecting" | "device" | "rejecting";
+export type EnrollmentStep = "review" | "connecting" | "device" | "saving" | "rejecting";
+
+export type EnrollmentCommit = "none" | "possible" | "known";
 
 export type EnrollmentProblem =
   | Readonly<{ kind: "unreachable" }>
   | Readonly<{ kind: "declined" }>
   | Readonly<{ kind: "failed"; reason: "expired" | "otherTrustchain" | "unknown" }>
-  | Readonly<{ kind: "profile" }>;
+  | Readonly<{ kind: "profile" }>
+  | Readonly<{ kind: "rejectRefused" }>;
 
 export type EnrollmentAgent = Readonly<{
   name: string;
@@ -57,6 +60,7 @@ export type EnrollmentAgent = Readonly<{
 
 export type AgentEnrollmentViewProps =
   | Readonly<{ status: "loading" }>
+  | Readonly<{ status: "error"; onRetry: () => void }>
   | Readonly<{ status: "invalid"; message: string; onDone: () => void }>
   | Readonly<{
       status: "alreadyAdded";
@@ -68,6 +72,7 @@ export type AgentEnrollmentViewProps =
       agent: EnrollmentAgent;
       recovery: boolean;
       step: EnrollmentStep;
+      commit: EnrollmentCommit;
       problem: EnrollmentProblem | undefined;
       canApprove: boolean;
       onApprove: () => void;
