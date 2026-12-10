@@ -184,6 +184,23 @@ describe("useAgentIntentSignOrchestration", () => {
     expect(craft).not.toHaveBeenCalled();
   });
 
+  it("should not post the craft when the swap is prepared after the craft was aborted", async () => {
+    const craft = jest.fn(() => HttpResponse.json(mockEvmAgentIntentCraft()));
+    server.use(http.post(AGENT_INTENT_CRAFT_URL, craft));
+    const craftTimeout = new AbortController();
+    const { result } = await renderReadyOrchestration(() => {
+      craftTimeout.abort();
+      return Promise.resolve({ ...SWAP, gasLimit: 300000 });
+    });
+
+    const error = await settleInAct(() =>
+      result.current.intent.input.requests.craft(craftTimeout.signal).catch((e: unknown) => e),
+    );
+
+    expect(error).toBeInstanceOf(AgentIntentRequestError);
+    expect(craft).not.toHaveBeenCalled();
+  });
+
   it("should reject with the BFF error type", async () => {
     server.use(
       http.post(AGENT_INTENT_CRAFT_URL, () =>

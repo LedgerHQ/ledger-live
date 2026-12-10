@@ -6,6 +6,7 @@ import {
   readAgentIntentFailure,
   useCraftAgentIntentMutation,
   useSubmitAgentIntentSignatureMutation,
+  type AgentIntentFailure,
   type AgentIntentSwapCraftParameters,
 } from "@domain/api-agent-intent";
 import type { AgentIntentId } from "@domain/entity-agent-intent";
@@ -56,6 +57,8 @@ function toRequestError(error: FetchBaseQueryError | SerializedError): never {
   );
 }
 
+const ABORTED_REQUEST: AgentIntentFailure = { kind: "unknown", message: "Aborted" };
+
 type AbortableRequest<T> = Readonly<{ abort: () => void; unwrap: () => Promise<T> }>;
 
 function unwrapUntilAborted<T>(request: AbortableRequest<T>, signal: AbortSignal): Promise<T> {
@@ -74,6 +77,7 @@ function useAgentIntentSignRequests(
   return {
     craft: async signal => {
       const swap = await prepareSwap?.(signal);
+      if (signal.aborted) throw new AgentIntentRequestError(ABORTED_REQUEST);
       return unwrapUntilAborted(craft({ intentId, swap }), signal).catch(toRequestError);
     },
     submit: (signature, revision, signal) =>
