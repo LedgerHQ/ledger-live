@@ -16,10 +16,10 @@ import { STORAGE_TYPE } from "LLM/storage/constants";
 import { accountPrivateInfoStore } from "@features/platform-account-private-info";
 import { findCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import {
-  privateOperationExtraKeys,
+  privateOperationMetadata,
   reconcileOperations,
   withoutReplacedOperations,
-  type PrivateOperationExtraKeys,
+  type PrivateOperationMetadata,
 } from "LLM/utils/familyAccountSlots";
 import type { User } from "./types/store";
 import type {
@@ -247,71 +247,20 @@ const withoutPrivateAccountData = (data: AccountRawWithPrivateInfo): AccountRaw 
 
 type OperationRawList = AccountRaw["operations"];
 
-type OperationRaw = OperationRawList[number];
-
-const privateExtraOf = (
-  operation: OperationRaw,
-  privateExtraKeys: PrivateOperationExtraKeys,
-): Record<string, unknown> => {
-  const extra = (operation.extra ?? {}) as Record<string, unknown>;
-  return Object.fromEntries(
-    privateExtraKeys.filter(key => extra[key] !== undefined).map(key => [key, extra[key]]),
-  );
-};
-
-/**
- * The record's copy of an operation, with the private metadata its stored copy has and it lacks:
- * a sync without the encrypted store recreates the operation from public data only.
- */
-const withStoredPrivateExtra = (
-  saved: OperationRaw,
-  stored: OperationRaw,
-  privateExtraKeys: PrivateOperationExtraKeys,
-): OperationRaw => {
-  const storedPrivateExtra = privateExtraOf(stored, privateExtraKeys);
-  const savedExtra = (saved.extra ?? {}) as Record<string, unknown>;
-  const missing = Object.entries(storedPrivateExtra).filter(
-    ([key]) => savedExtra[key] === undefined,
-  );
-  return missing.length === 0
-    ? saved
-    : ({ ...saved, extra: { ...savedExtra, ...Object.fromEntries(missing) } } as OperationRaw);
-};
-
-/**
- * The record's copy of a matched operation, with the private metadata its stored copy has and it
- * lacks: a transparent sync without the encrypted store recreates a confirmed shielding send from
- * public data only, losing its private extra and listing the transparent change address instead of
- * its shielded recipient.
- */
-const withStoredPrivateMetadata = (
-  saved: OperationRaw,
-  stored: OperationRaw,
-  privateExtraKeys: PrivateOperationExtraKeys,
-): OperationRaw => {
-  const withExtra = withStoredPrivateExtra(saved, stored, privateExtraKeys);
-  if (withExtra === saved || saved.type.endsWith("IN") || !stored.recipients?.length) {
-    return withExtra;
-  }
-  return { ...withExtra, recipients: stored.recipients };
-};
-
 /**
  * Both lists, the record's copy of an operation winning but for the private metadata it lacks,
- * newest first.
+ * newest first. A sync without the encrypted store recreates an operation from public data only.
  */
 const mergeOperations = (
   stored: OperationRawList,
   saved: OperationRawList,
-  privateExtraKeys: PrivateOperationExtraKeys,
+  metadata: PrivateOperationMetadata,
 ): OperationRawList => {
   const storedById = new Map(stored.map(operation => [operation.id, operation]));
   const savedIds = new Set(saved.map(({ id }) => id));
   const reconciledSaved = saved.map(operation => {
     const storedOperation = storedById.get(operation.id);
-    return storedOperation
-      ? withStoredPrivateMetadata(operation, storedOperation, privateExtraKeys)
-      : operation;
+    return storedOperation ? metadata.fromStored(operation, storedOperation) : operation;
   });
   return [...reconciledSaved, ...stored.filter(({ id }) => !savedIds.has(id))].sort((a, b) =>
     b.date.localeCompare(a.date),
@@ -319,15 +268,14 @@ const mergeOperations = (
 };
 
 /**
- * The operations, each send that confirms a pending operation taking from it what only the pending
- * operation holds: the address the user entered and the private metadata. The transaction hash
- * links them, as the confirmed id embeds a type the optimistic one lacks. An incoming operation
- * shares the hash of the send that produced it but did not pay the entered address.
+ * The operations, each one that confirms a pending operation taking from it what only the pending
+ * operation holds. The transaction hash links them, as the confirmed id embeds a type the optimistic
+ * one lacks.
  */
 const withPendingMetadata = (
   operations: OperationRawList,
   pendingOperations: OperationRawList,
-  privateExtraKeys: PrivateOperationExtraKeys,
+  metadata: PrivateOperationMetadata,
 ): OperationRawList => {
   if (pendingOperations.length === 0) {
     return operations;
@@ -335,13 +283,7 @@ const withPendingMetadata = (
   const pendingByHash = new Map(pendingOperations.map(operation => [operation.hash, operation]));
   return operations.map(operation => {
     const pending = pendingByHash.get(operation.hash);
-    if (!pending || operation.type.endsWith("IN")) {
-      return operation;
-    }
-    const withExtra = withStoredPrivateExtra(operation, pending, privateExtraKeys);
-    return pending.recipients?.length
-      ? { ...withExtra, recipients: pending.recipients }
-      : withExtra;
+    return pending ? metadata.fromPending(operation, pending) : operation;
   });
 };
 
@@ -380,8 +322,8 @@ const reconcileBalances = (
  * and an unconfirmed one that expired are dropped, and the operation count follows.
  * The balances are reconciled only when the save changed them. A record that does not say so, or
  * that names another revision of the entry, is one whose write failed after the entry's. A pending
- * operation the merged operations confirm is dropped, after handing its recipients and private
- * metadata to the operation that confirms it. One that a confirmed operation replaced, by spending
+ * operation the merged operations confirm is dropped, after handing what it holds to the operation
+ * that confirms it. One that a confirmed operation replaced, by spending
  * the same inputs under another hash, or that expired is dropped too.
  */
 const withPrivateAccountData = (
@@ -395,26 +337,22 @@ const withPrivateAccountData = (
   const savedOperations = data.operations ?? [];
   const savedPendingOperations = data.pendingOperations ?? [];
   const family = findCryptoCurrencyById(data.currencyId)?.family;
-  const privateExtraKeys = privateOperationExtraKeys(family);
+  const metadata = privateOperationMetadata(family);
   const mergedOperations = withoutReplacedOperations(
     family,
     savedOperations.length > 0
       ? reconcileOperations(
           family,
-          mergeOperations(privateData.operations, savedOperations, privateExtraKeys),
+          mergeOperations(privateData.operations, savedOperations, metadata),
         )
       : privateData.operations,
   );
   const addedOperations = mergedOperations.length - privateData.operations.length;
   const mergedPendingOperations = reconcileOperations(
     family,
-    mergeOperations(privateData.pendingOperations, savedPendingOperations, privateExtraKeys),
+    mergeOperations(privateData.pendingOperations, savedPendingOperations, metadata),
   );
-  const operations = withPendingMetadata(
-    mergedOperations,
-    mergedPendingOperations,
-    privateExtraKeys,
-  );
+  const operations = withPendingMetadata(mergedOperations, mergedPendingOperations, metadata);
   const confirmedHashes = new Set(operations.map(({ hash }) => hash));
   const unconfirmedPendingOperations = mergedPendingOperations.filter(
     ({ hash }) => !confirmedHashes.has(hash),

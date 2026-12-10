@@ -3,7 +3,12 @@ import { usdcToken } from "@ledgerhq/live-common/modularDrawer/__mocks__/currenc
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import perFamilyGetAssetTagI18nKey from "~/generated/getAssetTagI18nKey";
 import perFamilyIsTransferDisabled from "~/generated/isTransferDisabled";
-import { getAssetTagI18nKey, isTransferDisabled } from "../familyAccountSlots";
+import {
+  getAssetTagI18nKey,
+  isTransferDisabled,
+  privateOperationMetadata,
+  type OperationWithMetadata,
+} from "../familyAccountSlots";
 
 jest.mock("~/generated/isTransferDisabled", () => ({
   __esModule: true,
@@ -58,5 +63,75 @@ describe("getAssetTagI18nKey", () => {
 
   it("leaves an account of a family without the slot untagged", () => {
     expect(getAssetTagI18nKey(bitcoinAccount, null)).toBeUndefined();
+  });
+});
+
+describe("privateOperationMetadata", () => {
+  const publicSend: OperationWithMetadata = { type: "OUT", recipients: ["t1change"], extra: {} };
+  const privateSend: OperationWithMetadata = {
+    type: "OUT",
+    recipients: ["u1shielded"],
+    extra: { memo: "rent", zcashPrivate: true },
+  };
+
+  it("keeps the public copy of an operation of a family without the slot", () => {
+    const metadata = privateOperationMetadata("bitcoin");
+
+    expect(metadata.fromStored(publicSend, privateSend)).toBe(publicSend);
+    expect(metadata.fromPending(publicSend, privateSend)).toBe(publicSend);
+  });
+
+  it("keeps the public copy when the account has no family", () => {
+    expect(privateOperationMetadata(undefined).fromStored(publicSend, privateSend)).toBe(
+      publicSend,
+    );
+  });
+
+  it("gives a zcash send rebuilt from public data its private extra and shielded recipient", () => {
+    expect(privateOperationMetadata("zcash").fromStored(publicSend, privateSend)).toEqual(
+      privateSend,
+    );
+  });
+
+  it("keeps the recipients of a zcash send that already has its private extra", () => {
+    const synced: OperationWithMetadata = { ...publicSend, extra: privateSend.extra };
+
+    expect(privateOperationMetadata("zcash").fromStored(synced, privateSend)).toBe(synced);
+  });
+
+  it("keeps the recipients of a zcash receive, adding only its private extra", () => {
+    const publicReceive: OperationWithMetadata = { type: "IN", recipients: ["t1mine"] };
+    const privateReceive: OperationWithMetadata = {
+      type: "IN",
+      recipients: ["u1mine"],
+      extra: { memo: "thanks" },
+    };
+
+    expect(privateOperationMetadata("zcash").fromStored(publicReceive, privateReceive)).toEqual({
+      type: "IN",
+      recipients: ["t1mine"],
+      extra: { memo: "thanks" },
+    });
+  });
+
+  it("gives a confirmed zcash send the recipient and private extra of its pending copy", () => {
+    expect(privateOperationMetadata("zcash").fromPending(publicSend, privateSend)).toEqual(
+      privateSend,
+    );
+  });
+
+  it("keeps the recipients of a confirmed zcash send whose pending copy has none", () => {
+    const pending: OperationWithMetadata = { type: "OUT", extra: { memo: "rent" } };
+
+    expect(privateOperationMetadata("zcash").fromPending(publicSend, pending)).toEqual({
+      ...publicSend,
+      extra: { memo: "rent" },
+    });
+  });
+
+  it("leaves a confirmed zcash receive as it is", () => {
+    const receive: OperationWithMetadata = { type: "IN", recipients: ["t1mine"] };
+
+    expect(privateOperationMetadata("zcash").fromPending(receive, privateSend)).toBe(receive);
   });
 });

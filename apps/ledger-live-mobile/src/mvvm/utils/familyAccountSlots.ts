@@ -3,7 +3,7 @@ import perFamilyGetAssetTagI18nKey from "~/generated/getAssetTagI18nKey";
 import perFamilyIsTransferDisabled from "~/generated/isTransferDisabled";
 import perFamilyWithoutReplacedOperations from "~/generated/withoutReplacedOperations";
 import perFamilyReconcileOperations from "~/generated/reconcileOperations";
-import perFamilyPrivateOperationExtraKeys from "~/generated/privateOperationExtraKeys";
+import perFamilyPrivateOperationMetadata from "~/generated/privateOperationMetadata";
 
 /** An account the family blocks from sending, such as a frozen XRPL token */
 export type IsTransferDisabled = (
@@ -32,8 +32,23 @@ export type WithoutReplacedOperations = <
   operations: T[],
 ) => T[];
 
-/** The keys of an operation's extra that hold private data, kept with the account's private info */
-export type PrivateOperationExtraKeys = readonly string[];
+/** The parts of an operation that can hold private data */
+export type OperationWithMetadata = {
+  type: string;
+  recipients?: string[];
+  extra?: unknown;
+};
+
+/**
+ * How a copy of an operation rebuilt from public data, while the account's private info could not
+ * be read, gets back what only the private copy holds
+ */
+export type PrivateOperationMetadata = {
+  /** The record's copy of an operation, with what its stored copy holds and it lacks */
+  fromStored: <T extends OperationWithMetadata>(saved: T, stored: T) => T;
+  /** The operation that confirms a pending one, with what the pending one holds */
+  fromPending: <T extends OperationWithMetadata>(confirmed: T, pending: T) => T;
+};
 
 /** Reconciles same-hash, same-direction cross-pool operations when merging outside a sync */
 export type ReconcileOperations = <
@@ -104,15 +119,18 @@ export const reconcileOperations = <T extends Parameters<ReconcileOperations>[0]
   return perFamilyReconcileOperations[family](operations);
 };
 
-function hasPrivateOperationExtraKeys(
+function hasPrivateOperationMetadata(
   family: string,
-): family is keyof typeof perFamilyPrivateOperationExtraKeys {
-  return Object.hasOwn(perFamilyPrivateOperationExtraKeys, family);
+): family is keyof typeof perFamilyPrivateOperationMetadata {
+  return Object.hasOwn(perFamilyPrivateOperationMetadata, family);
 }
 
-export const privateOperationExtraKeys = (
-  family: string | undefined,
-): PrivateOperationExtraKeys => {
-  if (!family || !hasPrivateOperationExtraKeys(family)) return [];
-  return perFamilyPrivateOperationExtraKeys[family];
+const keepPublicCopy: PrivateOperationMetadata = {
+  fromStored: saved => saved,
+  fromPending: confirmed => confirmed,
+};
+
+export const privateOperationMetadata = (family: string | undefined): PrivateOperationMetadata => {
+  if (!family || !hasPrivateOperationMetadata(family)) return keepPublicCopy;
+  return perFamilyPrivateOperationMetadata[family];
 };

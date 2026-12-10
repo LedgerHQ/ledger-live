@@ -60,7 +60,7 @@ const targets = [
   "getAssetTagI18nKey",
   "withoutReplacedOperations",
   "reconcileOperations",
-  "privateOperationExtraKeys",
+  "privateOperationMetadata",
 ];
 
 async function genTarget(target) {
