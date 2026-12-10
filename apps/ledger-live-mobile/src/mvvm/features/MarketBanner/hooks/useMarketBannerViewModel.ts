@@ -29,11 +29,10 @@ const useMarketBannerViewModel = (): UseMarketBannerViewModelResult => {
 
   const onTilePress = useCallback(
     (item: MarketItemPerformer) => {
-      track("button_clicked", {
-        button: "Market Tile",
+      track("asset_clicked", {
+        asset: item.name,
         page: PAGE_NAME,
-        coin: item.name,
-        banner: BANNER_NAME,
+        flow: "portfolio",
       });
       openFromMarket({
         marketCurrencyId: item.id,

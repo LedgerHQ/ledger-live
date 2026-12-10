@@ -54,6 +54,7 @@ export function usePortfolioSectionActions(
       track("asset_clicked", {
         asset: asset.currency.name,
         page: "Wallet",
+        flow: "portfolio",
       });
       openFromAsset({
         currency: asset.currency,
