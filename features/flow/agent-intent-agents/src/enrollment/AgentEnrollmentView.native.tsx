@@ -409,7 +409,9 @@ export function AgentEnrollmentView(props: AgentEnrollmentViewProps) {
       return (
         <StateMessage
           title={t("agentIntent.enrollment.invalidTitle")}
-          description={props.message}
+          description={t(
+            `agentIntent.enrollment.invalidReason.${props.recovery ? "recovery" : "enrollment"}.${props.reason}`,
+          )}
           actionLabel={t("agentIntent.enrollment.goToAgents")}
           onAction={props.onDone}
           testID="agent-intent-enrollment-invalid"

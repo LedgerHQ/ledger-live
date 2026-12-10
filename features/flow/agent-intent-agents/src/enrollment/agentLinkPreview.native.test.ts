@@ -37,8 +37,8 @@ describe("previewAgentLink", () => {
   it("should refuse a link from an outdated agent CLI", () => {
     expect(previewAgentLink({ ...enrollmentLink, v: "1" }, NOW)).toEqual({
       status: "invalid",
-      message:
-        "This enrollment link comes from an outdated agent CLI. Update your agent's wallet-cli, then start enrollment again.",
+      reason: "outdated",
+      recovery: false,
     });
   });
 
@@ -47,7 +47,8 @@ describe("previewAgentLink", () => {
     field => {
       expect(previewAgentLink({ ...enrollmentLink, [field]: " " }, NOW)).toEqual({
         status: "invalid",
-        message: "This enrollment link is incomplete. Ask your agent for a new link.",
+        reason: "incomplete",
+        recovery: false,
       });
     },
   );
@@ -57,8 +58,8 @@ describe("previewAgentLink", () => {
     publicKey => {
       expect(previewAgentLink({ ...enrollmentLink, publicKey }, NOW)).toEqual({
         status: "invalid",
-        message:
-          "This enrollment link has an agent key Ledger Wallet can't add. Ask your agent for a new link.",
+        reason: "unsupportedKey",
+        recovery: false,
       });
     },
   );
@@ -66,7 +67,8 @@ describe("previewAgentLink", () => {
   it.each(["2026-12-09T10:00:00Z", "not a date"])("should refuse a link expiring at %p", expiry => {
     expect(previewAgentLink({ ...enrollmentLink, v: "3", expiresAt: expiry }, NOW)).toEqual({
       status: "invalid",
-      message: "This recovery link has expired. Start recovery again from your agent.",
+      reason: "expired",
+      recovery: true,
     });
   });
 });

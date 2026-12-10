@@ -52,8 +52,9 @@ export function pickAgentAvatar(
       count(avatar => avatar.shape === candidate.shape),
     ],
   }));
-  const lowest = scored.reduce((min, entry) =>
-    compareScores(entry.score, min.score) < 0 ? entry : min,
+  const lowest = scored.reduce(
+    (min, entry) => (compareScores(entry.score, min.score) < 0 ? entry : min),
+    scored[0],
   ).score;
   const leastUsed = scored.filter(entry => compareScores(entry.score, lowest) === 0);
   return leastUsed[Math.min(Math.floor(random() * leastUsed.length), leastUsed.length - 1)].avatar;

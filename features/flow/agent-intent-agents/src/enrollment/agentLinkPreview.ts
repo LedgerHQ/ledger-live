@@ -23,34 +23,21 @@ export function previewAgentLink(
   now: Date = new Date(),
 ): AgentLinkValidation {
   const recovery = search.v === RECOVERY_VERSION;
-  const kind = recovery ? "recovery" : "enrollment";
   if (!recovery && search.v !== ENROLLMENT_VERSION) {
-    return {
-      status: "invalid",
-      message: `This ${kind} link comes from an outdated agent CLI. Update your agent's wallet-cli, then start ${kind} again.`,
-    };
+    return { status: "invalid", reason: "outdated", recovery };
   }
   const [publicKey, name, description, source, expiresAt, signature] = REQUIRED_FIELDS.map(field =>
     readText(search, field),
   );
   if (!publicKey || !name || !description || !source || !expiresAt || !signature) {
-    return {
-      status: "invalid",
-      message: `This ${kind} link is incomplete. Ask your agent for a new link.`,
-    };
+    return { status: "invalid", reason: "incomplete", recovery };
   }
   if (!COMPRESSED_PUBLIC_KEY.test(publicKey)) {
-    return {
-      status: "invalid",
-      message: `This ${kind} link has an agent key Ledger Wallet can't add. Ask your agent for a new link.`,
-    };
+    return { status: "invalid", reason: "unsupportedKey", recovery };
   }
   const expiry = Date.parse(expiresAt);
   if (Number.isNaN(expiry) || expiry <= now.getTime()) {
-    return {
-      status: "invalid",
-      message: `This ${kind} link has expired. Start ${kind} again from your agent.`,
-    };
+    return { status: "invalid", reason: "expired", recovery };
   }
   return {
     status: "valid",

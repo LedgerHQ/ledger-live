@@ -1,6 +1,7 @@
 import React from "react";
-import { screen, userEvent } from "@testing-library/react-native";
+import { screen, userEvent, waitFor } from "@testing-library/react-native";
 import { http, HttpResponse } from "msw";
+import { useGetAgentProfilesQuery } from "@domain/api-agent-intent";
 import {
   AGENT_PROFILES_URL,
   agentIntentErrorResponse,
@@ -67,6 +68,17 @@ function rejectionRefused() {
 
 const server = listenToAgentIntentApi();
 
+function expireTheLink() {
+  const later = Date.now() + 60 * 60_000;
+  return jest.spyOn(Date, "now").mockReturnValue(later);
+}
+
+function failingToStart(): AgentEnrollmentPort["startEnrollment"] {
+  return () => {
+    throw new Error("The enrollment channel has expired.");
+  };
+}
+
 function renderEnrollment({
   search = enrollmentLink(),
   steps,
@@ -124,6 +136,16 @@ describe("AgentEnrollment (Native)", () => {
     await user.press(screen.getByText("Go to Agents"));
 
     expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("should explain in the recovery wording why a recovery link is not valid", () => {
+    renderEnrollment({
+      search: enrollmentLink({ v: "3", recovery: "true", expiresAt: "2020-01-01T00:00:00Z" }),
+    });
+
+    expect(
+      screen.getByText("This recovery link has expired. Start recovery again from your agent."),
+    ).toBeVisible();
   });
 
   it("should not offer to add an agent that is already added", async () => {
@@ -187,6 +209,59 @@ describe("AgentEnrollment (Native)", () => {
     expect(await screen.findByText("Your agent isn't reachable")).toBeVisible();
     expect(steps.runDeviceSteps).not.toHaveBeenCalled();
     expect(screen.getByTestId("agent-intent-enrollment-approve")).toBeEnabled();
+  });
+
+  it("should tell the request expired when the agent can no longer be reached after its expiry", async () => {
+    const user = userEvent.setup();
+    const steps = fakeSteps({ connect: jest.fn().mockRejectedValue(new Error("expired")) });
+    renderEnrollment({ steps });
+    const approveButton = await screen.findByTestId("agent-intent-enrollment-approve");
+    const now = expireTheLink();
+
+    await user.press(approveButton);
+
+    expect(
+      await screen.findByText("This request has expired. Start again from your agent."),
+    ).toBeVisible();
+    expect(screen.queryByText("Your agent isn't reachable")).toBeNull();
+    now.mockRestore();
+  });
+
+  it("should tell the request expired when the enrollment can no longer be opened", async () => {
+    const user = userEvent.setup();
+    const props = {
+      search: enrollmentLink(),
+      port: { validateLink: previewAgentLink, startEnrollment: failingToStart() },
+      onDone: jest.fn(),
+      onOpenAgent: jest.fn(),
+    };
+    renderWithProviders(<AgentEnrollment {...props} />);
+    const approveButton = await screen.findByTestId("agent-intent-enrollment-approve");
+    const now = expireTheLink();
+
+    await user.press(approveButton);
+
+    expect(
+      await screen.findByText("This request has expired. Start again from your agent."),
+    ).toBeVisible();
+    now.mockRestore();
+  });
+
+  it("should leave on reject when the enrollment can no longer be opened", async () => {
+    const user = userEvent.setup();
+    const onDone = jest.fn();
+    renderWithProviders(
+      <AgentEnrollment
+        search={enrollmentLink()}
+        port={{ validateLink: previewAgentLink, startEnrollment: failingToStart() }}
+        onDone={onDone}
+        onOpenAgent={jest.fn()}
+      />,
+    );
+
+    await user.press(await screen.findByTestId("agent-intent-enrollment-reject"));
+
+    expect(onDone).toHaveBeenCalledTimes(1);
   });
 
   it("should offer to try again or reject once the device declines", async () => {
@@ -279,6 +354,39 @@ describe("AgentEnrollment (Native)", () => {
     expect(screen.queryByText("Portfolio Bot")).toBeNull();
     server.use(http.get(AGENT_PROFILES_URL, () => HttpResponse.json([existingProfile])));
     await user.press(screen.getByText("Try again"));
+
+    expect(await screen.findByText("Agent already added")).toBeVisible();
+  });
+
+  it("should check the link against the agents loaded when it opens, not an older list", async () => {
+    let profileRequests = 0;
+    server.use(
+      http.get(AGENT_PROFILES_URL, () => {
+        profileRequests += 1;
+        return HttpResponse.json([existingProfile]);
+      }),
+    );
+    const props = {
+      search: enrollmentLink({ publicKey: NEW_AGENT_KEY }),
+      port: { validateLink: previewAgentLink },
+      onDone: jest.fn(),
+      onOpenAgent: jest.fn(),
+    };
+    function AgentsThenLink({ showsLink }: Readonly<{ showsLink: boolean }>) {
+      useGetAgentProfilesQuery();
+      return showsLink ? <AgentEnrollment {...props} /> : null;
+    }
+    const { rerender } = renderWithProviders(<AgentsThenLink showsLink={false} />);
+    await waitFor(() => expect(profileRequests).toBe(1));
+    const addedElsewhere = mockAgentProfileRecord({
+      agentPubkey: NEW_AGENT_KEY,
+      profile: { name: "Portfolio Bot", description: "d", source: "hermes" },
+    });
+    server.use(
+      http.get(AGENT_PROFILES_URL, () => HttpResponse.json([existingProfile, addedElsewhere])),
+    );
+
+    rerender(<AgentsThenLink showsLink />);
 
     expect(await screen.findByText("Agent already added")).toBeVisible();
   });
