@@ -61,9 +61,9 @@ function withUnconfirmedNote(
   hash: string | undefined,
   t: Translate,
 ): string {
-  return hash
-    ? `${description} ${t(`agentIntent.swap.approval.unconfirmed.${what}`, { hash })}`
-    : description;
+  if (!hash) return description;
+  const unconfirmedNote = t(`agentIntent.swap.approval.unconfirmed.${what}`, { hash });
+  return `${description} ${unconfirmedNote}`;
 }
 
 function infoStateOf(stage: SwapApprovalStage, onClose: () => void, t: Translate): InfoStateProps {
