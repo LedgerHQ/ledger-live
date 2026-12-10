@@ -36,7 +36,7 @@ type ApiServicesConfig = Pick<AppConfig, "agentIntentBffUrl">;
 // directly.
 export const createApiServices = ({ agentIntentBffUrl }: ApiServicesConfig) =>
   defineApiServices([
-    agentIntentService(() => ({ getAgentIntentBffUrl: () => agentIntentBffUrl })),
+    agentIntentService(() => ({ agentIntentBffUrl })),
     calService(() => ({ calServiceUrl: getEnv("CAL_SERVICE_URL") })),
     cardService(() => ({
       // Read on every request, so the debug settings can change them without a restart.

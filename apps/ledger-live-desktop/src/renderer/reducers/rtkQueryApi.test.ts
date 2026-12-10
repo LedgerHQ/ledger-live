@@ -129,6 +129,6 @@ describe("createApiServices", () => {
       ledgerClientVersion: "1.0.0",
     });
 
-    expect(Reflect.get(extra, "getAgentIntentBffUrl")()).toBe(AGENT_INTENT_BFF_URL);
+    expect(Reflect.get(extra, "agentIntentBffUrl")).toBe(AGENT_INTENT_BFF_URL);
   });
 });
