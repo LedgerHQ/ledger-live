@@ -537,6 +537,9 @@ catalogs:
     '@solana/kit':
       specifier: ^8.6.0
       version: 8.6.0
+    '@solana/rpc-spec-types':
+      specifier: ^8.6.0
+      version: 8.6.0
     '@solana/spl-token':
       specifier: ^0.4.14
       version: 0.4.14
@@ -21778,6 +21781,9 @@ importers:
       '@solana/kit':
         specifier: 'catalog:'
         version: 8.6.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+      '@solana/rpc-spec-types':
+        specifier: 'catalog:'
+        version: 8.6.0(@typescript/typescript6@6.0.2)
       '@solana/spl-token':
         specifier: 'catalog:'
         version: 0.4.14(@solana/web3.js@1.99.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(encoding@0.1.13)(utf-8-validate@6.0.6))(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(encoding@0.1.13)(utf-8-validate@6.0.6)
