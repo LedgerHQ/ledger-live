@@ -1,9 +1,9 @@
 import test from "tests/fixtures/mockServerDevice";
 import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
-import { deviceWithScreenTags } from "tests/utils/tagsUtils";
+import { deviceTagsWithoutLNS } from "tests/utils/tagsUtils";
 import { deviceOnboardingFunnelFlags } from "tests/utils/featureFlagUtils";
 
-const FUNNEL_TAGS = ["@onboarding", ...deviceWithScreenTags()];
+const FUNNEL_TAGS = ["@onboarding", ...deviceTagsWithoutLNS()];
 
 // The Developer settings route, which holds the QA screen, exists only in developer mode.
 const DEVELOPER_MODE_SETTINGS = {
