@@ -509,6 +509,75 @@ describe("index", () => {
         ]);
       });
 
+      describe("fees and rewards", () => {
+        const payer = new PublicKey("7VHUFJHWu2CuExkJcJrzhQPJ2oygupTWkL2A2For4BmE");
+        const message = new TransactionMessage({
+          payerKey: payer,
+          recentBlockhash: LATEST_BLOCKHASH_MOCK,
+          instructions: [
+            SystemProgram.transfer({
+              fromPubkey: payer,
+              toPubkey: new PublicKey("GE6atKoWiQ2pt3zL7N13pjNHjdLVys8LinG8qeJLcAiL"),
+              lamports: 1,
+            }),
+          ],
+        }).compileToV0Message();
+
+        it.each([
+          ["a number", 5000, 5000],
+          ["null when the blockhash is unknown", null, null],
+        ])("reads the fee of a message as %s", async (_name, value, expected) => {
+          answer({ context: { slot: 1 }, value });
+
+          const fee = await getChainAPI(FAKE_CONFIG).getFeeForMessage(message);
+
+          expect(fee).toEqual(expected);
+          expect(requests).toEqual([
+            {
+              method: "getFeeForMessage",
+              params: [
+                Buffer.from(message.serialize()).toString("base64"),
+                { commitment: "confirmed" },
+              ],
+            },
+          ]);
+        });
+
+        it("reads inflation rewards as numbers, keeping the addresses without reward as null", async () => {
+          const rewarded = "GE6atKoWiQ2pt3zL7N13pjNHjdLVys8LinG8qeJLcAiL";
+          const other = "7VHUFJHWu2CuExkJcJrzhQPJ2oygupTWkL2A2For4BmE";
+          answer([
+            {
+              amount: 2_500_000,
+              commission: null,
+              effectiveSlot: 432_000,
+              epoch: 880,
+              postBalance: 1_002_500_000,
+            },
+            null,
+          ]);
+
+          const rewards = await getChainAPI(FAKE_CONFIG).getInflationReward([rewarded, other]);
+
+          expect(rewards).toEqual([
+            {
+              amount: 2_500_000,
+              commission: null,
+              effectiveSlot: 432_000,
+              epoch: 880,
+              postBalance: 1_002_500_000,
+            },
+            null,
+          ]);
+          expect(requests).toEqual([
+            {
+              method: "getInflationReward",
+              params: [[rewarded, other], { commitment: "confirmed" }],
+            },
+          ]);
+        });
+      });
+
       describe("accounts", () => {
         const mint = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
         const mintAccount = {
