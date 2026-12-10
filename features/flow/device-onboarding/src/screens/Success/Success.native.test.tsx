@@ -15,7 +15,7 @@ describe("SuccessScreen", () => {
       </TestProviders>,
     );
 
-    expect(screen.getByText("Your device is ready.")).toBeOnTheScreen();
+    expect(screen.getByText("You’re all set.")).toBeOnTheScreen();
     expect(onFinish).not.toHaveBeenCalled();
 
     await user.press(screen.getByTestId(karaokeTestIds.advance));

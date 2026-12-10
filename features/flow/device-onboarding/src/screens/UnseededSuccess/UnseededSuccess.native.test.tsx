@@ -16,9 +16,9 @@ describe("UnseededSuccessScreen", () => {
       </TestProviders>,
     );
 
-    expect(screen.getByText("You're all set.")).toBeOnTheScreen();
+    expect(screen.getByText("You’re in control.")).toBeOnTheScreen();
     await user.press(screen.getByTestId(karaokeTestIds.advance));
-    expect(screen.getByText("Time to explore.")).toBeOnTheScreen();
+    expect(screen.getByText("Time to explore your portfolio.")).toBeOnTheScreen();
 
     await user.press(screen.getByTestId(unseededSuccessKaraokeTestIds.action));
 
