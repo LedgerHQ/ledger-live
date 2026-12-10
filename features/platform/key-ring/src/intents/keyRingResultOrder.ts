@@ -6,16 +6,16 @@
  * @example
  * ```ts
  * // Module scope of the host: one order for both intents.
- * const ledgerSyncResultOrder = createLedgerSyncResultOrder();
+ * const keyRingResultOrder = createKeyRingResultOrder();
  *
  * createIntent(addMemberIntentLWMDefinition, {
  *   session,
  *   client: keyRing,
- *   resultOrder: ledgerSyncResultOrder,
+ *   resultOrder: keyRingResultOrder,
  * });
  * ```
  */
-export function createLedgerSyncResultOrder(): LedgerSyncResultOrder {
+export function createKeyRingResultOrder(): KeyRingResultOrder {
   let issued = 0;
   let delivered = 0;
   return {
@@ -31,8 +31,8 @@ export function createLedgerSyncResultOrder(): LedgerSyncResultOrder {
   };
 }
 
-/** The tickets of `createLedgerSyncResultOrder`. The Ledger Sync jobs call it; apps only pass it. */
-export type LedgerSyncResultOrder = Readonly<{
+/** The tickets of `createKeyRingResultOrder`. The key ring jobs call it; apps only pass it. */
+export type KeyRingResultOrder = Readonly<{
   /** Called when a run starts. Returns its ticket, newer than every ticket taken before. */
   take: () => number;
   /** True when a newer ticket was already delivered: the result of this one must be dropped. */

@@ -20,7 +20,7 @@ import {
 } from "../../errors";
 import type { KeyRingClient, KeyRingSession } from "../../types";
 import { memberKeyRecordOf, sessionOf, treeRecordOf } from "../handles/handles";
-import { fakeTrustchainSdk } from "../job/ledgerSyncJobTestKit";
+import { fakeTrustchainSdk } from "../job/keyRingJobTestKit";
 import { createLifecycleHub } from "../lifecycleHub";
 import { createV1Client } from "./client";
 import { generateV1MemberKey } from "./memberKey";

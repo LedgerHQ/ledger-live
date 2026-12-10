@@ -17,8 +17,8 @@ import type { RemoveMemberIntentDefinition } from "./types";
  *
  * const intent = createIntent(
  *   removeMemberIntentLWMDefinition,
- *   { session, member, client: keyRing, resultOrder: ledgerSyncResultOrder },
- *   { onResult: tree => dispatch(acceptLedgerSyncResult(commitKeyRingTree(tree), session)) },
+ *   { session, member, client: keyRing, resultOrder: keyRingResultOrder },
+ *   { onResult: tree => dispatch(acceptKeyRingResult(commitKeyRingTree(tree), session)) },
  * );
  * ```
  */

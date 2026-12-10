@@ -3,10 +3,10 @@
 > [!CAUTION]
 > **Status: UNSTABLE.** New package, not published yet. No app uses it yet.
 
-Ledger Sync = `@features/platform-key-ring` (trust) + `@features/platform-wallet-sync` (data) + `@features/platform-ledger-sync` (product logic), with `@domain/entity-key-ring` and `@domain/entity-wallet-sync` (state). This package is the trust part. Dependency direction: `@features/platform-wallet-sync` and `@features/platform-ledger-sync` depend on it; among the Ledger Sync packages it depends only on `@domain/entity-key-ring`.
+This package is the trust part of the key ring stack: with `@features/platform-wallet-sync` (data) and the product package of the host (product logic), on `@domain/entity-key-ring` and `@domain/entity-wallet-sync` (state). Dependency direction: the data and product packages depend on it; among those packages it depends only on `@domain/entity-key-ring`.
 
 The trust package of Ledger Wallet: the only package that talks to the Ledger Key Ring Protocol.
-Apps and features reach Ledger Sync trust through its protocol-agnostic API; today one adapter
+Apps and features reach the key ring through its protocol-agnostic API; today one adapter
 runs it on the v1 SDK (`@ledgerhq/ledger-key-ring-protocol`), and a v2 adapter on the device-sdk
 kit will replace it without changing the callers.
 
@@ -22,7 +22,7 @@ kit will replace it without changing the callers.
 | `KeyRingStream` | Authentication and encryption on one key tree stream, for Cloud Sync |
 | `client.lifecycle` | `onKeyRotation(handler)` for the Cloud Sync re-encryption, `subscribe(listener)` for key rotated, member removed and reset |
 | `createKeyRingIdentityProvider` | The `@ledgerhq/auth` identity provider for API authentication. It takes the store's runtime only and reads the member key and the key tree from the same state in one read. It returns `@ledgerhq/auth`'s `IdentityProvider` as is, because the apps' `AuthSDK` takes that type: the third place a library shows in an export, next to `./v1` and `./devtools`. It goes away when an `IdentityProvider` of our own sits in a `shared/` package, or when the apps stop taking it from `@ledgerhq/auth` |
-| `getKeyRingDeviceRequirement`, `getKeyRingDeviceInitialization` | What the device must provide (v1: the Ledger Sync app), and the device initialization: an app request, or an OS feature reported with `ledgerSyncDeviceUnsupportedFailure` |
+| `getKeyRingDeviceRequirement`, `getKeyRingDeviceInitialization` | What the device must provide (v1: the device app of the key ring backend), and the device initialization: an app request, or an OS feature reported with `keyRingDeviceUnsupportedFailure` |
 | `KeyRingError` and subclasses, `classifyKeyRingError`, `isKeyRingError`, `toKeyRingError`, `keyRingErrorForDisplay` | Typed errors by category, and the error to hand to an error screen |
 | `addMemberIntentDefinition`, `removeMemberIntentDefinition` and their types | Device intents for the Device Intent Executor |
 
@@ -51,7 +51,7 @@ Subpaths:
 
 ## Rules
 
-- Key material never leaves this package. The member key and the Ledger Sync key sit in the
+- Key material never leaves this package. The member key and the key tree sit in the
   `trustchain` slice of `@domain/entity-key-ring` (v1 storage), read only here through
   `selectKeyRingSecrets`. Results that change the key tree are opaque values the app stores with
   `commitKeyRingTree`.

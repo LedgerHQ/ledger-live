@@ -4,7 +4,7 @@ import {
   mockKeyRingTreeRecord,
 } from "@domain/entity-key-ring/schema.mock";
 import { sessionOf } from "../internals/handles/handles";
-import { acceptLedgerSyncResult } from "./acceptLedgerSyncResult";
+import { acceptKeyRingResult } from "./acceptKeyRingResult";
 
 const RUN_MEMBER_KEY = mockKeyRingMemberKeyRecord();
 const ROTATED_MEMBER_KEY = mockKeyRingMemberKeyRecord({
@@ -21,11 +21,11 @@ function stateWith(memberCredentials: KeyRingMemberKeyRecord | null) {
   return () => ({ trustchain: { trustchain: null, memberCredentials } });
 }
 
-describe("acceptLedgerSyncResult", () => {
+describe("acceptKeyRingResult", () => {
   it("should dispatch the action and return true when the store still holds the run's member key", () => {
     const dispatch = jest.fn();
 
-    const dispatched = acceptLedgerSyncResult(ACTION, runSessionWith(RUN_MEMBER_KEY))(
+    const dispatched = acceptKeyRingResult(ACTION, runSessionWith(RUN_MEMBER_KEY))(
       dispatch,
       stateWith({ ...RUN_MEMBER_KEY }),
     );
@@ -38,7 +38,7 @@ describe("acceptLedgerSyncResult", () => {
   it("should dispatch nothing and return false when a reset rotated the member key", () => {
     const dispatch = jest.fn();
 
-    const dispatched = acceptLedgerSyncResult(ACTION, runSessionWith(RUN_MEMBER_KEY))(
+    const dispatched = acceptKeyRingResult(ACTION, runSessionWith(RUN_MEMBER_KEY))(
       dispatch,
       stateWith(ROTATED_MEMBER_KEY),
     );
@@ -50,7 +50,7 @@ describe("acceptLedgerSyncResult", () => {
   it("should dispatch nothing and return false when the store holds no member key", () => {
     const dispatch = jest.fn();
 
-    const dispatched = acceptLedgerSyncResult(ACTION, runSessionWith(RUN_MEMBER_KEY))(
+    const dispatched = acceptKeyRingResult(ACTION, runSessionWith(RUN_MEMBER_KEY))(
       dispatch,
       stateWith(null),
     );
@@ -67,7 +67,7 @@ describe("acceptLedgerSyncResult", () => {
     (_, storedMemberKey) => {
       const dispatch = jest.fn();
 
-      const dispatched = acceptLedgerSyncResult(ACTION, runSessionWith(null))(
+      const dispatched = acceptKeyRingResult(ACTION, runSessionWith(null))(
         dispatch,
         stateWith(storedMemberKey),
       );

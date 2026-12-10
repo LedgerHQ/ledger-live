@@ -4,8 +4,8 @@ import type {
   IntentPlatformDefinition,
 } from "@features/platform-device-intent";
 import type { KeyRingClient, KeyRingMember, KeyRingSession, KeyRingTreeUpdate } from "../../types";
-import type { LedgerSyncJobState } from "../jobState";
-import type { LedgerSyncResultOrder } from "../ledgerSyncResultOrder";
+import type { KeyRingJobState } from "../jobState";
+import type { KeyRingResultOrder } from "../keyRingResultOrder";
 
 /** What the app passes to remove another instance from the key tree. */
 export type RemoveMemberIntentInput = Readonly<{
@@ -16,11 +16,11 @@ export type RemoveMemberIntentInput = Readonly<{
   /** The app's key ring client; the job binds it to the DIE session of each run. */
   client: KeyRingClient;
   /** The host's one result order, shared by add member and remove member runs. */
-  resultOrder: LedgerSyncResultOrder;
+  resultOrder: KeyRingResultOrder;
 }>;
 
 /** The states the remove member job emits. */
-export type RemoveMemberJobState = LedgerSyncJobState;
+export type RemoveMemberJobState = KeyRingJobState;
 
 /** The intent this package exports, without a renderer. It delivers the new key tree to `onResult`. */
 export type RemoveMemberIntentDefinition = IntentDefinition<

@@ -9,9 +9,9 @@ import {
   type Subscription,
 } from "rxjs";
 import type {
-  LedgerSyncFailureJobState,
-  LedgerSyncFailureReason,
-  LedgerSyncJobState,
+  KeyRingFailureJobState,
+  KeyRingFailureReason,
+  KeyRingJobState,
 } from "../../intents/jobState";
 import type { KeyRingClient } from "../../types";
 import { createLifecycleHub } from "../lifecycleHub";
@@ -55,18 +55,18 @@ export function fakeAppClient(stubs: Partial<TrustchainSDK>): KeyRingClient {
 }
 
 /** Narrows a job state to the variant of `type`. */
-export function isState<T extends LedgerSyncJobStateType>(
-  state: LedgerSyncJobState,
+export function isState<T extends KeyRingJobStateType>(
+  state: KeyRingJobState,
   type: T,
-): state is LedgerSyncJobStateOf<T> {
+): state is KeyRingJobStateOf<T> {
   return state.type === type;
 }
 
 /** Fails on the state itself, not later with a TypeError on a wrong variant. */
-export function expectState<T extends LedgerSyncJobStateType>(
-  state: LedgerSyncJobState | undefined,
+export function expectState<T extends KeyRingJobStateType>(
+  state: KeyRingJobState | undefined,
   type: T,
-): LedgerSyncJobStateOf<T> {
+): KeyRingJobStateOf<T> {
   if (state === undefined || !isState(state, type)) {
     throw new Error(`Expected a "${type}" state, got ${JSON.stringify(state?.type)}`);
   }
@@ -85,10 +85,7 @@ export function createDeferred<T>() {
 }
 
 /** The `failed` state the job emits for `reason` and `error`. */
-export function failedState(
-  reason: LedgerSyncFailureReason,
-  error: Error,
-): LedgerSyncFailureJobState {
+export function failedState(reason: KeyRingFailureReason, error: Error): KeyRingFailureJobState {
   return { type: "failed", reason, error };
 }
 
@@ -100,14 +97,14 @@ export function namedError(name: string): Error {
 }
 
 /** Lets a test await the state or the end it expects instead of an arbitrary tick. */
-export function recordJob(job$: Observable<LedgerSyncJobState>): {
-  states: LedgerSyncJobState[];
+export function recordJob(job$: Observable<KeyRingJobState>): {
+  states: KeyRingJobState[];
   subscription: Subscription;
-  waitFor: <T extends LedgerSyncJobStateType>(type: T) => Promise<LedgerSyncJobStateOf<T>>;
-  ended: () => Promise<LedgerSyncJobState[]>;
+  waitFor: <T extends KeyRingJobStateType>(type: T) => Promise<KeyRingJobStateOf<T>>;
+  ended: () => Promise<KeyRingJobState[]>;
 } {
-  const states: LedgerSyncJobState[] = [];
-  const replay = new ReplaySubject<LedgerSyncJobState>();
+  const states: KeyRingJobState[] = [];
+  const replay = new ReplaySubject<KeyRingJobState>();
   const subscription = job$.subscribe({
     next: state => {
       states.push(state);
@@ -123,7 +120,7 @@ export function recordJob(job$: Observable<LedgerSyncJobState>): {
     waitFor: type =>
       firstValueFrom(
         replay.pipe(
-          filter((state): state is LedgerSyncJobStateOf<typeof type> => isState(state, type)),
+          filter((state): state is KeyRingJobStateOf<typeof type> => isState(state, type)),
         ),
       ),
     ended: () => lastValueFrom(replay.pipe(toArray())),
@@ -134,8 +131,5 @@ function notStubbed(): never {
   throw new Error("TrustchainSDK method not stubbed in this test");
 }
 
-type LedgerSyncJobStateType = LedgerSyncJobState["type"];
-type LedgerSyncJobStateOf<T extends LedgerSyncJobStateType> = Extract<
-  LedgerSyncJobState,
-  { type: T }
->;
+type KeyRingJobStateType = KeyRingJobState["type"];
+type KeyRingJobStateOf<T extends KeyRingJobStateType> = Extract<KeyRingJobState, { type: T }>;

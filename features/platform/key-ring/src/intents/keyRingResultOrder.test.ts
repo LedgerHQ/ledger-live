@@ -1,8 +1,8 @@
-import { createLedgerSyncResultOrder } from "./ledgerSyncResultOrder";
+import { createKeyRingResultOrder } from "./keyRingResultOrder";
 
-describe("createLedgerSyncResultOrder", () => {
+describe("createKeyRingResultOrder", () => {
   it("should keep a late ticket when no newer one was delivered", () => {
-    const order = createLedgerSyncResultOrder();
+    const order = createKeyRingResultOrder();
     const older = order.take();
     order.take();
 
@@ -10,7 +10,7 @@ describe("createLedgerSyncResultOrder", () => {
   });
 
   it("should mark a ticket stale once a newer one was delivered", () => {
-    const order = createLedgerSyncResultOrder();
+    const order = createKeyRingResultOrder();
     const older = order.take();
     const newer = order.take();
 
@@ -21,7 +21,7 @@ describe("createLedgerSyncResultOrder", () => {
   });
 
   it("should not move back when an older ticket is delivered after a newer one", () => {
-    const order = createLedgerSyncResultOrder();
+    const order = createKeyRingResultOrder();
     const older = order.take();
     const newer = order.take();
     const newest = order.take();
@@ -34,8 +34,8 @@ describe("createLedgerSyncResultOrder", () => {
   });
 
   it("should keep two orders independent", () => {
-    const first = createLedgerSyncResultOrder();
-    const second = createLedgerSyncResultOrder();
+    const first = createKeyRingResultOrder();
+    const second = createKeyRingResultOrder();
     const firstTicket = first.take();
     second.take();
     const secondNewer = second.take();

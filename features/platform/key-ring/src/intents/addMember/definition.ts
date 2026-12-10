@@ -17,10 +17,10 @@ import type { AddMemberIntentDefinition } from "./types";
  *
  * const intent = createIntent(
  *   addMemberIntentLWMDefinition,
- *   { session, client: keyRing, resultOrder: ledgerSyncResultOrder },
+ *   { session, client: keyRing, resultOrder: keyRingResultOrder },
  *   {
  *     onResult: activation =>
- *       dispatch(acceptLedgerSyncResult(commitKeyRingTree(activation.tree), session)),
+ *       dispatch(acceptKeyRingResult(commitKeyRingTree(activation.tree), session)),
  *   },
  * );
  * ```

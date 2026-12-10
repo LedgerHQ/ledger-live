@@ -14,12 +14,12 @@ import {
 } from "@ledgerhq/ledger-key-ring-protocol/errors";
 import type { TrustchainSDK } from "@ledgerhq/ledger-key-ring-protocol/types";
 import { lastValueFrom } from "rxjs";
-import { createLedgerSyncResultOrder } from "../ledgerSyncResultOrder";
+import { createKeyRingResultOrder } from "../keyRingResultOrder";
 import type {
-  LedgerSyncAwaitingDeviceConfirmationJobState,
-  LedgerSyncCompletedJobState,
-  LedgerSyncPendingJobState,
-  LedgerSyncProcessingJobState,
+  KeyRingAwaitingDeviceConfirmationJobState,
+  KeyRingCompletedJobState,
+  KeyRingPendingJobState,
+  KeyRingProcessingJobState,
 } from "../jobState";
 import { KeyRingMemberSchema } from "../../schema";
 import type { KeyRingClient, KeyRingMember, KeyRingTreeUpdate } from "../../types";
@@ -31,7 +31,7 @@ import {
   fakeAppClient,
   namedError,
   recordJob,
-} from "../../internals/job/ledgerSyncJobTestKit";
+} from "../../internals/job/keyRingJobTestKit";
 import { removeMemberIntentJob } from "./job";
 
 type RemoveMember = TrustchainSDK["removeMember"];
@@ -42,14 +42,14 @@ const ROTATED_TRUSTCHAIN = mockKeyRingTreeRecord({ walletSyncEncryptionKey: "rot
 const LISTED_MEMBER = { id: "member-2", name: "Other instance", permissions: 0 };
 const MEMBER = KeyRingMemberSchema.parse(LISTED_MEMBER);
 
-const PENDING: LedgerSyncPendingJobState = { type: "pending" };
-const AWAITING: LedgerSyncAwaitingDeviceConfirmationJobState = {
+const PENDING: KeyRingPendingJobState = { type: "pending" };
+const AWAITING: KeyRingAwaitingDeviceConfirmationJobState = {
   type: "awaiting-device-confirmation",
   deviceModelId: DeviceModelId.FLEX,
   deviceName: "Ledger Flex",
 };
-const PROCESSING: LedgerSyncProcessingJobState = { type: "processing" };
-const COMPLETED: LedgerSyncCompletedJobState = { type: "completed" };
+const PROCESSING: KeyRingProcessingJobState = { type: "processing" };
+const COMPLETED: KeyRingCompletedJobState = { type: "completed" };
 
 const CONNECTION = {
   dmk: {} as never,
@@ -99,7 +99,7 @@ function createJob(
       session: sessionOf({ trustchain: TRUSTCHAIN, memberCredentials: MEMBER_CREDENTIALS }),
       member,
       client,
-      resultOrder: createLedgerSyncResultOrder(),
+      resultOrder: createKeyRingResultOrder(),
     },
     onResult,
   });

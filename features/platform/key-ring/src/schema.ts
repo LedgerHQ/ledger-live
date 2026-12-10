@@ -59,7 +59,7 @@ export const KeyRingErrorCategorySchema = z.enum([
 
 /**
  * What `KeyRingLifecycle.subscribe` reports: the key rotated (`tree` is the new stream), a member
- * was removed, or this instance left Ledger Sync (`reset`).
+ * was removed, or this instance left the key tree (`reset`).
  */
 export const KeyRingLifecycleEventSchema = z.discriminatedUnion("type", [
   z.object({
@@ -73,7 +73,7 @@ export const KeyRingLifecycleEventSchema = z.discriminatedUnion("type", [
     memberId: KeyRingMemberIdSchema,
   }),
   z.object({
-    /** This instance left Ledger Sync: the app resets its state with `resetKeyRingState`. */
+    /** This instance left the key tree: the app resets its state with `resetKeyRingState`. */
     type: z.literal("reset"),
   }),
 ]);

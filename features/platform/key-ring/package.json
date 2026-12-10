@@ -2,7 +2,7 @@
   "name": "@features/platform-key-ring",
   "version": "0.1.0",
   "private": true,
-  "description": "Ledger Sync trust: the key ring client port, its v1 adapter, device intents, API auth identity and lifecycle",
+  "description": "Key ring trust: the key ring client port, its v1 adapter, device intents, API auth identity and lifecycle",
   "main": "src/index.ts",
   "types": "src/index.ts",
   "exports": {

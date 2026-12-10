@@ -1,6 +1,6 @@
 import type { Job } from "@features/platform-device-intent";
 import type { KeyRingTreeUpdate } from "../../types";
-import { createLedgerSyncJob } from "../../internals/job/createLedgerSyncJob";
+import { createKeyRingJob } from "../../internals/job/createKeyRingJob";
 import type { RemoveMemberIntentInput, RemoveMemberJobState } from "./types";
 
 /**
@@ -15,7 +15,6 @@ export const removeMemberIntentJob: Job<
   RemoveMemberJobState,
   RemoveMemberIntentInput,
   KeyRingTreeUpdate
-> = createLedgerSyncJob<RemoveMemberIntentInput, KeyRingTreeUpdate>(
-  ({ client, input, callbacks }) =>
-    client.removeMember(input.session, { member: input.member, callbacks }),
+> = createKeyRingJob<RemoveMemberIntentInput, KeyRingTreeUpdate>(({ client, input, callbacks }) =>
+  client.removeMember(input.session, { member: input.member, callbacks }),
 );

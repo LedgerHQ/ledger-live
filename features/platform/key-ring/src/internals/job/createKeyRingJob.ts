@@ -5,21 +5,21 @@ import {
 } from "@features/platform-device-intent";
 import { Observable, type Subscriber } from "rxjs";
 import type { KeyRingClient, KeyRingDeviceCallbacks } from "../../types";
-import type { LedgerSyncResultOrder } from "../../intents/ledgerSyncResultOrder";
-import { isUserRefusedOnDevice, mapLedgerSyncErrorToFailure } from "../../intents/failure";
+import type { KeyRingResultOrder } from "../../intents/keyRingResultOrder";
+import { isUserRefusedOnDevice, mapKeyRingErrorToFailure } from "../../intents/failure";
 import type {
-  LedgerSyncAwaitingDeviceConfirmationJobState,
-  LedgerSyncCompletedJobState,
-  LedgerSyncDeviceRejectedJobState,
-  LedgerSyncJobState,
-  LedgerSyncPendingJobState,
-  LedgerSyncProcessingJobState,
+  KeyRingAwaitingDeviceConfirmationJobState,
+  KeyRingCompletedJobState,
+  KeyRingDeviceRejectedJobState,
+  KeyRingJobState,
+  KeyRingPendingJobState,
+  KeyRingProcessingJobState,
 } from "../../intents/jobState";
 import { toError } from "../errors";
 
 /** Emits the terminal `failed` state for `error` and completes the job. */
 export function failJob(subscriber: JobSubscriber, error: unknown): void {
-  subscriber.next(mapLedgerSyncErrorToFailure(error));
+  subscriber.next(mapKeyRingErrorToFailure(error));
   subscriber.complete();
 }
 
@@ -75,7 +75,7 @@ export function createDeviceCallbacks(
   return {
     onStartRequestUserInteraction() {
       if (!isCurrentRun()) return;
-      const awaiting: LedgerSyncAwaitingDeviceConfirmationJobState = {
+      const awaiting: KeyRingAwaitingDeviceConfirmationJobState = {
         type: "awaiting-device-confirmation",
         deviceModelId: connectedDevice.modelId,
         deviceName: compatDeviceName,
@@ -99,7 +99,7 @@ export function handleCallError(
     return;
   }
   if (isUserRefusedOnDevice(error)) {
-    const rejected: LedgerSyncDeviceRejectedJobState = {
+    const rejected: KeyRingDeviceRejectedJobState = {
       type: "device-rejected",
       error: toError(error),
       retry,
@@ -111,7 +111,7 @@ export function handleCallError(
 }
 
 /** The state of one job subscription: what its runs share, and the token of the latest run. */
-export type LedgerSyncRunContext<Input extends LedgerSyncJobInput, Result> = {
+export type KeyRingRunContext<Input extends KeyRingJobInput, Result> = {
   readonly subscriber: JobSubscriber;
   readonly client: KeyRingClient;
   readonly input: Input;
@@ -122,28 +122,28 @@ export type LedgerSyncRunContext<Input extends LedgerSyncJobInput, Result> = {
 };
 
 /** The context of one job subscription, before its first run. */
-export function createLedgerSyncRunContext<Input extends LedgerSyncJobInput, Result>(
+export function createKeyRingRunContext<Input extends KeyRingJobInput, Result>(
   subscriber: JobSubscriber,
   client: KeyRingClient,
   input: Input,
   onResult: (result: Result) => void,
   connection: DeviceConnectionResult,
-): LedgerSyncRunContext<Input, Result> {
+): KeyRingRunContext<Input, Result> {
   return { subscriber, client, input, onResult, connection, latestRunToken: 0 };
 }
 
 /** True while the run of `token` is the latest one and the executor still watches the job. */
 export function isCurrentRun(
-  context: LedgerSyncRunContext<LedgerSyncJobInput, never>,
+  context: KeyRingRunContext<KeyRingJobInput, never>,
   token: number,
 ): boolean {
   return !context.subscriber.closed && token === context.latestRunToken;
 }
 
 /** Starts a run: takes its ticket, emits `pending`, then settles the device call. */
-export function startRun<Input extends LedgerSyncJobInput, Result>(
-  context: LedgerSyncRunContext<Input, Result>,
-  call: LedgerSyncDeviceCall<Input, Result>,
+export function startRun<Input extends KeyRingJobInput, Result>(
+  context: KeyRingRunContext<Input, Result>,
+  call: KeyRingDeviceCall<Input, Result>,
 ): void {
   const { subscriber, client, input, connection } = context;
   const token = ++context.latestRunToken;
@@ -168,8 +168,8 @@ export function startRun<Input extends LedgerSyncJobInput, Result>(
  * Settles the result of the run of `token`: dropped when a newer run started, completes the job
  * while it is watched, and reaches `onResult` as a late result unless a newer result was delivered.
  */
-export function settleResult<Input extends LedgerSyncJobInput, Result>(
-  context: LedgerSyncRunContext<Input, Result>,
+export function settleResult<Input extends KeyRingJobInput, Result>(
+  context: KeyRingRunContext<Input, Result>,
   ticket: number,
   token: number,
   result: Result,
@@ -187,18 +187,18 @@ export function settleResult<Input extends LedgerSyncJobInput, Result>(
 }
 
 /**
- * The DIE job of one Ledger Sync device call. Builds the client once per run, so a retry after a
+ * The DIE job of one key ring device call. Builds the client once per run, so a retry after a
  * refusal reuses it and its access token. The body only wires: the run steps are the functions
  * above.
  */
-export function createLedgerSyncJob<Input extends LedgerSyncJobInput, Result>(
-  call: LedgerSyncDeviceCall<Input, Result>,
-): Job<LedgerSyncJobState, Input, Result> {
+export function createKeyRingJob<Input extends KeyRingJobInput, Result>(
+  call: KeyRingDeviceCall<Input, Result>,
+): Job<KeyRingJobState, Input, Result> {
   return ({ deviceConnectionResult, input, onResult }) =>
-    new Observable<LedgerSyncJobState>(subscriber => {
+    new Observable<KeyRingJobState>(subscriber => {
       const client = tryCreateSessionClient(input.client, deviceConnectionResult, subscriber);
       if (!client) return;
-      const context = createLedgerSyncRunContext(
+      const context = createKeyRingRunContext(
         subscriber,
         client,
         input,
@@ -209,19 +209,19 @@ export function createLedgerSyncJob<Input extends LedgerSyncJobInput, Result>(
     });
 }
 
-const PENDING: LedgerSyncPendingJobState = { type: "pending" };
-const PROCESSING: LedgerSyncProcessingJobState = { type: "processing" };
-const COMPLETED: LedgerSyncCompletedJobState = { type: "completed" };
+const PENDING: KeyRingPendingJobState = { type: "pending" };
+const PROCESSING: KeyRingProcessingJobState = { type: "processing" };
+const COMPLETED: KeyRingCompletedJobState = { type: "completed" };
 
-type LedgerSyncDeviceCall<Input, Result> = (params: {
+type KeyRingDeviceCall<Input, Result> = (params: {
   client: KeyRingClient;
   input: Input;
   callbacks: KeyRingDeviceCallbacks;
 }) => Promise<Result>;
 
-type JobSubscriber = Subscriber<LedgerSyncJobState>;
+type JobSubscriber = Subscriber<KeyRingJobState>;
 
-type LedgerSyncJobInput = Readonly<{
+type KeyRingJobInput = Readonly<{
   client: KeyRingClient;
-  resultOrder: LedgerSyncResultOrder;
+  resultOrder: KeyRingResultOrder;
 }>;

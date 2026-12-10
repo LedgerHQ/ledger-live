@@ -87,7 +87,7 @@ async function seedTrustchain(seed: Device): Promise<Record<string, string>> {
   return tree.serialize();
 }
 
-/** The seed's device: a software device in place of the Ledger Sync app. */
+/** The seed's device: a software device in place of the device app. */
 function seedDevice(): SeedDevice {
   const seed = device.software();
   return Object.assign(seed, {

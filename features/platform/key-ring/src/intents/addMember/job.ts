@@ -1,6 +1,6 @@
 import type { Job } from "@features/platform-device-intent";
 import type { KeyRingActivation } from "../../types";
-import { createLedgerSyncJob } from "../../internals/job/createLedgerSyncJob";
+import { createKeyRingJob } from "../../internals/job/createKeyRingJob";
 import type { AddMemberIntentInput, AddMemberJobState } from "./types";
 
 /**
@@ -12,7 +12,7 @@ import type { AddMemberIntentInput, AddMemberJobState } from "./types";
  * `failed`. A device disconnection errors the observable so DIE shows its Disconnected screen.
  */
 export const addMemberIntentJob: Job<AddMemberJobState, AddMemberIntentInput, KeyRingActivation> =
-  createLedgerSyncJob<AddMemberIntentInput, KeyRingActivation>(({ client, input, callbacks }) =>
+  createKeyRingJob<AddMemberIntentInput, KeyRingActivation>(({ client, input, callbacks }) =>
     client.activate(input.session, {
       callbacks,
       allowTreeCreation: input.allowTreeCreation,

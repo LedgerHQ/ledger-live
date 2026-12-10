@@ -57,7 +57,7 @@ export function setDebugKeyRingMemberKey(memberKey: KeyRingMemberKeyRecord) {
 }
 
 /**
- * The raw key tree of this instance, Ledger Sync key included, for the debug tools that drive the
+ * The raw key tree of this instance, key ring key included, for the debug tools that drive the
  * protocol SDK themselves. Debug screens only.
  *
  * @example

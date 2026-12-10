@@ -3,23 +3,23 @@ import { DeviceModelId } from "@ledgerhq/device-management-kit";
 import { TrustchainNotAllowed } from "@ledgerhq/ledger-key-ring-protocol/errors";
 import { config, lastValueFrom, Observable, toArray, type Subscriber } from "rxjs";
 import {
-  createLedgerSyncResultOrder,
-  type LedgerSyncResultOrder,
-} from "../../intents/ledgerSyncResultOrder";
+  createKeyRingResultOrder,
+  type KeyRingResultOrder,
+} from "../../intents/keyRingResultOrder";
 import type {
-  LedgerSyncAwaitingDeviceConfirmationJobState,
-  LedgerSyncCompletedJobState,
-  LedgerSyncDeviceRejectedJobState,
-  LedgerSyncJobState,
-  LedgerSyncPendingJobState,
-  LedgerSyncProcessingJobState,
+  KeyRingAwaitingDeviceConfirmationJobState,
+  KeyRingCompletedJobState,
+  KeyRingDeviceRejectedJobState,
+  KeyRingJobState,
+  KeyRingPendingJobState,
+  KeyRingProcessingJobState,
 } from "../../intents/jobState";
 import { fakeKeyRingClient } from "../../testing";
 import {
   completeJob,
   createDeviceCallbacks,
-  createLedgerSyncJob,
-  createLedgerSyncRunContext,
+  createKeyRingJob,
+  createKeyRingRunContext,
   deliverLateResult,
   failJob,
   handleCallError,
@@ -27,14 +27,14 @@ import {
   settleResult,
   startRun,
   tryCreateSessionClient,
-} from "./createLedgerSyncJob";
+} from "./createKeyRingJob";
 import {
   createDeferred,
   expectState,
   failedState,
   namedError,
   recordJob,
-} from "./ledgerSyncJobTestKit";
+} from "./keyRingJobTestKit";
 
 const CONNECTION = {
   dmk: {} as never,
@@ -47,20 +47,20 @@ const CONNECTION = {
 
 const CLIENT = fakeKeyRingClient();
 
-const PENDING: LedgerSyncPendingJobState = { type: "pending" };
-const AWAITING: LedgerSyncAwaitingDeviceConfirmationJobState = {
+const PENDING: KeyRingPendingJobState = { type: "pending" };
+const AWAITING: KeyRingAwaitingDeviceConfirmationJobState = {
   type: "awaiting-device-confirmation",
   deviceModelId: DeviceModelId.NANO_X,
   deviceName: "Ledger Nano X",
 };
-const PROCESSING: LedgerSyncProcessingJobState = { type: "processing" };
-const COMPLETED: LedgerSyncCompletedJobState = { type: "completed" };
+const PROCESSING: KeyRingProcessingJobState = { type: "processing" };
+const COMPLETED: KeyRingCompletedJobState = { type: "completed" };
 
 // A real subscriber whose notifications land in jest mocks.
 function fakeSubscriber() {
   const observer = { next: jest.fn(), complete: jest.fn(), error: jest.fn() };
-  let captured: Subscriber<LedgerSyncJobState> | undefined;
-  new Observable<LedgerSyncJobState>(subscriber => {
+  let captured: Subscriber<KeyRingJobState> | undefined;
+  new Observable<KeyRingJobState>(subscriber => {
     captured = subscriber;
   }).subscribe(observer);
   if (!captured) throw new Error("The observable did not hand over its subscriber");
@@ -73,10 +73,10 @@ const flushPromises = () => new Promise(resolve => setTimeout(resolve, 0));
 function startJob(
   call: () => Promise<string>,
   onResult: (result: string) => void,
-  resultOrder: LedgerSyncResultOrder = createLedgerSyncResultOrder(),
+  resultOrder: KeyRingResultOrder = createKeyRingResultOrder(),
 ) {
   return recordJob(
-    createLedgerSyncJob(call)({
+    createKeyRingJob(call)({
       deviceConnectionResult: CONNECTION,
       deviceExtractedContext: {} as never,
       input: { client: CLIENT, resultOrder },
@@ -246,7 +246,7 @@ describe("handleCallError", () => {
 
     handleCallError(subscriber.asSubscriber, refusal, retry);
 
-    const rejected: LedgerSyncDeviceRejectedJobState = {
+    const rejected: KeyRingDeviceRejectedJobState = {
       type: "device-rejected",
       error: refusal,
       retry,
@@ -269,11 +269,11 @@ describe("handleCallError", () => {
 });
 
 function runContext(
-  subscriber: Subscriber<LedgerSyncJobState>,
+  subscriber: Subscriber<KeyRingJobState>,
   onResult: (result: string) => void = jest.fn(),
-  resultOrder: LedgerSyncResultOrder = createLedgerSyncResultOrder(),
+  resultOrder: KeyRingResultOrder = createKeyRingResultOrder(),
 ) {
-  return createLedgerSyncRunContext(
+  return createKeyRingRunContext(
     subscriber,
     CLIENT,
     { client: CLIENT, resultOrder },
@@ -282,11 +282,11 @@ function runContext(
   );
 }
 
-describe("createLedgerSyncRunContext", () => {
+describe("createKeyRingRunContext", () => {
   it("should hold what the runs share, with no run started yet", () => {
     const subscriber = fakeSubscriber().asSubscriber;
     const onResult = jest.fn();
-    const resultOrder = createLedgerSyncResultOrder();
+    const resultOrder = createKeyRingResultOrder();
 
     expect(runContext(subscriber, onResult, resultOrder)).toEqual({
       subscriber,
@@ -328,7 +328,7 @@ describe("startRun", () => {
   it("should take a ticket, emit pending and settle the result of the call", async () => {
     const subscriber = fakeSubscriber();
     const onResult = jest.fn();
-    const resultOrder = createLedgerSyncResultOrder();
+    const resultOrder = createKeyRingResultOrder();
     const take = jest.spyOn(resultOrder, "take");
     const context = runContext(subscriber.asSubscriber, onResult, resultOrder);
 
@@ -395,7 +395,7 @@ describe("settleResult", () => {
   it("should complete the job with the result of the latest run, and mark it delivered", () => {
     const subscriber = fakeSubscriber();
     const onResult = jest.fn();
-    const resultOrder = createLedgerSyncResultOrder();
+    const resultOrder = createKeyRingResultOrder();
     const markDelivered = jest.spyOn(resultOrder, "markDelivered");
     const context = runContext(subscriber.asSubscriber, onResult, resultOrder);
     context.latestRunToken = 3;
@@ -411,7 +411,7 @@ describe("settleResult", () => {
   it("should drop the result of a run a newer one replaced", () => {
     const subscriber = fakeSubscriber();
     const onResult = jest.fn();
-    const resultOrder = createLedgerSyncResultOrder();
+    const resultOrder = createKeyRingResultOrder();
     const markDelivered = jest.spyOn(resultOrder, "markDelivered");
     const context = runContext(subscriber.asSubscriber, onResult, resultOrder);
     context.latestRunToken = 3;
@@ -426,7 +426,7 @@ describe("settleResult", () => {
   it("should deliver the result once unsubscribed, without emitting a state", () => {
     const subscriber = fakeSubscriber();
     const onResult = jest.fn();
-    const resultOrder = createLedgerSyncResultOrder();
+    const resultOrder = createKeyRingResultOrder();
     const markDelivered = jest.spyOn(resultOrder, "markDelivered");
     const context = runContext(subscriber.asSubscriber, onResult, resultOrder);
     context.latestRunToken = 1;
@@ -442,7 +442,7 @@ describe("settleResult", () => {
   it("should drop the late result once a newer ticket was delivered", () => {
     const subscriber = fakeSubscriber();
     const onResult = jest.fn();
-    const resultOrder = createLedgerSyncResultOrder();
+    const resultOrder = createKeyRingResultOrder();
     const older = resultOrder.take();
     resultOrder.markDelivered(resultOrder.take());
     const context = runContext(subscriber.asSubscriber, onResult, resultOrder);
@@ -455,18 +455,18 @@ describe("settleResult", () => {
   });
 });
 
-describe("createLedgerSyncJob", () => {
+describe("createKeyRingJob", () => {
   it("should call the device call with the session client, the input and the callbacks", async () => {
     const call = jest.fn(async () => "result");
     const onResult = jest.fn();
     const input = {
       client: CLIENT,
-      resultOrder: createLedgerSyncResultOrder(),
+      resultOrder: createKeyRingResultOrder(),
       value: 42,
     };
 
     const states = await lastValueFrom(
-      createLedgerSyncJob(call)({
+      createKeyRingJob(call)({
         deviceConnectionResult: CONNECTION,
         deviceExtractedContext: {} as never,
         input,
@@ -578,7 +578,7 @@ describe("createLedgerSyncJob", () => {
     it("should ignore the late result of a disconnected job once the job that replaced it delivered", async () => {
       const disconnectedDevice = createDeferred<string>();
       const onDisconnectedResult = jest.fn();
-      const resultOrder = createLedgerSyncResultOrder();
+      const resultOrder = createKeyRingResultOrder();
       const disconnected = startJob(
         () => disconnectedDevice.promise,
         onDisconnectedResult,
@@ -603,7 +603,7 @@ describe("createLedgerSyncJob", () => {
     it("should keep the late result of a disconnected job when the job that replaced it has not delivered", async () => {
       const disconnectedDevice = createDeferred<string>();
       const onDisconnectedResult = jest.fn();
-      const resultOrder = createLedgerSyncResultOrder();
+      const resultOrder = createKeyRingResultOrder();
       const disconnected = startJob(
         () => disconnectedDevice.promise,
         onDisconnectedResult,

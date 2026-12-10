@@ -17,12 +17,12 @@ import {
   type TrustchainSDK,
 } from "@ledgerhq/ledger-key-ring-protocol/types";
 import { lastValueFrom } from "rxjs";
-import { createLedgerSyncResultOrder } from "../ledgerSyncResultOrder";
+import { createKeyRingResultOrder } from "../keyRingResultOrder";
 import type {
-  LedgerSyncAwaitingDeviceConfirmationJobState,
-  LedgerSyncCompletedJobState,
-  LedgerSyncPendingJobState,
-  LedgerSyncProcessingJobState,
+  KeyRingAwaitingDeviceConfirmationJobState,
+  KeyRingCompletedJobState,
+  KeyRingPendingJobState,
+  KeyRingProcessingJobState,
 } from "../jobState";
 import type { KeyRingActivation } from "../../types";
 import { sessionOf, treeRecordOf } from "../../internals/handles/handles";
@@ -33,7 +33,7 @@ import {
   fakeAppClient,
   namedError,
   recordJob,
-} from "../../internals/job/ledgerSyncJobTestKit";
+} from "../../internals/job/keyRingJobTestKit";
 import { fakeKeyRingClient } from "../../testing";
 import { addMemberIntentJob } from "./job";
 
@@ -44,14 +44,14 @@ const TRUSTCHAIN = mockKeyRingTreeRecord();
 const RESULT: TrustchainResult = { type: TrustchainResultType.created, trustchain: TRUSTCHAIN };
 const REPORTED = { outcome: "created", tree: TRUSTCHAIN };
 
-const PENDING: LedgerSyncPendingJobState = { type: "pending" };
-const AWAITING: LedgerSyncAwaitingDeviceConfirmationJobState = {
+const PENDING: KeyRingPendingJobState = { type: "pending" };
+const AWAITING: KeyRingAwaitingDeviceConfirmationJobState = {
   type: "awaiting-device-confirmation",
   deviceModelId: DeviceModelId.STAX,
   deviceName: "Ledger Stax",
 };
-const PROCESSING: LedgerSyncProcessingJobState = { type: "processing" };
-const COMPLETED: LedgerSyncCompletedJobState = { type: "completed" };
+const PROCESSING: KeyRingProcessingJobState = { type: "processing" };
+const COMPLETED: KeyRingCompletedJobState = { type: "completed" };
 
 const CONNECTION = {
   dmk: {} as never,
@@ -107,7 +107,7 @@ function createJob(
         memberCredentials: MEMBER_CREDENTIALS,
       }),
       client,
-      resultOrder: createLedgerSyncResultOrder(),
+      resultOrder: createKeyRingResultOrder(),
       ...(allowTreeCreation !== undefined && { allowTreeCreation }),
     },
     onResult,
@@ -305,7 +305,7 @@ describe("addMemberIntentJob", () => {
               throw error;
             },
           }),
-          resultOrder: createLedgerSyncResultOrder(),
+          resultOrder: createKeyRingResultOrder(),
         },
         onResult,
       }),

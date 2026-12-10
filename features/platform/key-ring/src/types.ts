@@ -64,7 +64,7 @@ export type KeyRingMemberKeyUpdate = Readonly<{ kind: "KeyRingMemberKeyUpdate" }
 /**
  * The key ring state as the app writes it to disk and reads it back, from
  * `selectPersistedKeyRingState` to `importPersistedKeyRingState`. Opaque: the app serializes it
- * as is and never reads its fields; the JSON stays the one Ledger Sync always wrote.
+ * as is and never reads its fields; the JSON stays the one v1 always wrote.
  */
 export type KeyRingPersistedState = Readonly<{ kind: "KeyRingPersistedState" }>;
 
@@ -299,7 +299,7 @@ export interface KeyRingClient {
     options: KeyRingRemoveMemberOptions,
   ) => Promise<KeyRingTreeUpdate>;
   /**
-   * Leaves Ledger Sync for good on this instance, and destroys the key tree if it was the last.
+   * Leaves the key tree for good on this instance, and destroys the key tree if it was the last.
    * Emits a `reset` lifecycle event; the app then resets with `resetKeyRingState`.
    */
   destroy: (session: KeyRingSession) => Promise<Readonly<{ treeDestroyed: boolean }>>;
@@ -324,7 +324,7 @@ export interface KeyRingClient {
   /** Drops the cached access token: the next authenticated call asks a new one. */
   invalidateAuth: () => void;
   /**
-   * The name and version of the key ring backend, for the Ledger Sync status screens. Rejects with
+   * The name and version of the key ring backend, for the status screens of the host product. Rejects with
    * the transport error as is when the backend cannot be reached, and on an unexpected shape.
    */
   serviceStatus: () => Promise<KeyRingServiceStatus>;

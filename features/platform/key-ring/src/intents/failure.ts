@@ -1,4 +1,4 @@
-import type { LedgerSyncFailureJobState, LedgerSyncFailureReason } from "./jobState";
+import type { KeyRingFailureJobState, KeyRingFailureReason } from "./jobState";
 import type { KeyRingDeviceInitialization, KeyRingErrorCategory } from "../types";
 import { classifyKeyRingError, KeyRingDeviceUnsupportedError } from "../errors";
 import { toError } from "../internals/errors";
@@ -10,7 +10,7 @@ import { toError } from "../internals/errors";
  * bridge, or thrown by another copy of the SDK) still maps to its reason. Any other error maps
  * to `unknown`. Call {@link isUserRefusedOnDevice} first: a refusal is not a failure.
  */
-export function mapLedgerSyncErrorToFailure(error: unknown): LedgerSyncFailureJobState {
+export function mapKeyRingErrorToFailure(error: unknown): KeyRingFailureJobState {
   const category = classifyKeyRingError(error);
   const reason = (category && FAILURE_REASON_BY_CATEGORY.get(category)) || "unknown";
   return { type: "failed", reason, error: toError(error) };
@@ -29,17 +29,17 @@ export function mapLedgerSyncErrorToFailure(error: unknown): LedgerSyncFailureJo
  * @example
  * ```ts
  * if (initialization.kind === "os-feature") {
- *   intent.onJobStateChanged?.(ledgerSyncDeviceUnsupportedFailure(initialization));
+ *   intent.onJobStateChanged?.(keyRingDeviceUnsupportedFailure(initialization));
  * }
  * ```
  */
-export function ledgerSyncDeviceUnsupportedFailure(
+export function keyRingDeviceUnsupportedFailure(
   initialization: Extract<KeyRingDeviceInitialization, { kind: "os-feature" }>,
-): LedgerSyncFailureJobState {
+): KeyRingFailureJobState {
   const minimum = initialization.minimumOsVersion
     ? ` from OS ${initialization.minimumOsVersion}`
     : "";
-  return mapLedgerSyncErrorToFailure(
+  return mapKeyRingErrorToFailure(
     new KeyRingDeviceUnsupportedError(`The device needs ${initialization.feature}${minimum}`),
   );
 }
@@ -52,11 +52,12 @@ export function isUserRefusedOnDevice(error: unknown): boolean {
   return classifyKeyRingError(error) === "user-refused";
 }
 
-const FAILURE_REASON_BY_CATEGORY: ReadonlyMap<KeyRingErrorCategory, LedgerSyncFailureReason> =
-  new Map([
+const FAILURE_REASON_BY_CATEGORY: ReadonlyMap<KeyRingErrorCategory, KeyRingFailureReason> = new Map(
+  [
     ["already-member", "already-secured-same-seed"],
     ["member-of-other-tree", "already-secured-other-seed"],
     ["not-allowed", "not-allowed"],
     ["no-tree-for-seed", "no-trustchain"],
     ["device-unsupported", "device-unsupported"],
-  ]);
+  ],
+);
