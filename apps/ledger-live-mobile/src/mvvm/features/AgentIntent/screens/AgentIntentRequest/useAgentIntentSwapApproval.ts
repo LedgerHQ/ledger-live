@@ -397,6 +397,11 @@ function useSwapApprovalSigning({ intentId, swap, account, onSent }: SigningPara
     [goTo],
   );
 
+  const leaveSigning = useCallback(() => {
+    setSigning(undefined);
+    goTo("idle");
+  }, [goTo]);
+
   const broadcast = useBroadcast({
     account,
     transaction: prepared?.transaction,
@@ -438,7 +443,10 @@ function useSwapApprovalSigning({ intentId, swap, account, onSent }: SigningPara
   const onIntentJobComplete = useCallback(() => {
     const signedOperation = signedOperationRef.current;
     signedOperationRef.current = undefined;
-    if (!signedOperation || !prepared || !swap || !account) return;
+    if (!signedOperation || !prepared || !swap || !account) {
+      leaveSigning();
+      return;
+    }
 
     goTo("sending");
     setSigning(undefined);
@@ -462,13 +470,12 @@ function useSwapApprovalSigning({ intentId, swap, account, onSent }: SigningPara
       },
       error => fail(toBroadcastError(error)),
     );
-  }, [account, broadcast, dispatch, fail, goTo, intentId, onSent, prepared, swap]);
+  }, [account, broadcast, dispatch, fail, goTo, intentId, leaveSigning, onSent, prepared, swap]);
 
   const onUserCancel = useCallback(() => {
     if (phaseRef.current !== "signing") return;
-    setSigning(undefined);
-    goTo("idle");
-  }, [goTo]);
+    leaveSigning();
+  }, [leaveSigning]);
 
   const isSigning = useCallback(() => phaseRef.current === "signing", []);
 
