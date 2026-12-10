@@ -20,6 +20,8 @@
 		B116B48438CB416C980DD0E7 /* Inter-SemiBold.otf in Resources */ = {isa = PBXBuildFile; fileRef = F3993D7FF61549FE9270BC06 /* Inter-SemiBold.otf */; };
 		BA451DE927CE516700AAB209 /* GoogleService-Info-Production.plist in Resources */ = {isa = PBXBuildFile; fileRef = BA451DE627CE516700AAB209 /* GoogleService-Info-Production.plist */; };
 		BA451DEA27CE516700AAB209 /* GoogleService-Info-Staging.plist in Resources */ = {isa = PBXBuildFile; fileRef = BA451DE727CE516700AAB209 /* GoogleService-Info-Staging.plist */; };
+		BAC0E1A82F1C3E62005A0FC1 /* BackupExcludedDirectoryModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAC0E1A72F1C3E62005A0FC1 /* BackupExcludedDirectoryModule.swift */; };
+		BAC0E2A82F1C3E62005A0FC2 /* BackupExcludedDirectoryModule.m in Sources */ = {isa = PBXBuildFile; fileRef = BAC0E2A72F1C3E62005A0FC2 /* BackupExcludedDirectoryModule.m */; };
 		BAE7949027D7C46A00C465F5 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = BAE7948F27D7C46A00C465F5 /* GoogleService-Info.plist */; };
 		BC25CCBE6BEA4D62BE203C17 /* libz.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 5F63C9E4AC284203A95B417E /* libz.tbd */; };
 		BC26C23ED1C649E7849FF99A /* HMAlphaMono-Medium.otf in Resources */ = {isa = PBXBuildFile; fileRef = 1EA470840B7C44A3BF38FA4A /* HMAlphaMono-Medium.otf */; };
@@ -65,6 +67,8 @@
 		ADB2A550442C64936574B49B /* Pods-ledgerlivemobile.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ledgerlivemobile.debug.xcconfig"; path = "Target Support Files/Pods-ledgerlivemobile/Pods-ledgerlivemobile.debug.xcconfig"; sourceTree = "<group>"; };
 		BA451DE627CE516700AAB209 /* GoogleService-Info-Production.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = "GoogleService-Info-Production.plist"; sourceTree = "<group>"; };
 		BA451DE727CE516700AAB209 /* GoogleService-Info-Staging.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = "GoogleService-Info-Staging.plist"; sourceTree = "<group>"; };
+		BAC0E1A72F1C3E62005A0FC1 /* BackupExcludedDirectoryModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupExcludedDirectoryModule.swift; sourceTree = "<group>"; };
+		BAC0E2A72F1C3E62005A0FC2 /* BackupExcludedDirectoryModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = BackupExcludedDirectoryModule.m; sourceTree = "<group>"; };
 		BAE7948F27D7C46A00C465F5 /* GoogleService-Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		C900DA4D404CF00B311DC501 /* Pods-ledgerlivemobile.nightly.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ledgerlivemobile.nightly.xcconfig"; path = "Target Support Files/Pods-ledgerlivemobile/Pods-ledgerlivemobile.nightly.xcconfig"; sourceTree = "<group>"; };
 		CA0B38072EDF3E62005A0FAA /* BluetoothHelperModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = BluetoothHelperModule.m; sourceTree = "<group>"; };
@@ -133,6 +137,8 @@
 				CA0B38072EDF3E62005A0FAA /* BluetoothHelperModule.m */,
 				RED1B38072EDF3E62005A0FBC /* ReduceTransparencyModule.swift */,
 				RED1A38072EDF3E62005A0FBB /* ReduceTransparencyModule.m */,
+				BAC0E1A72F1C3E62005A0FC1 /* BackupExcludedDirectoryModule.swift */,
+				BAC0E2A72F1C3E62005A0FC2 /* BackupExcludedDirectoryModule.m */,
 				2402D074219C2E6600276138 /* ledgerlivemobile.entitlements */,
 				CA33C2502ED88BBB003C128E /* AppDelegate.swift */,
 				CA3D2EB52EDDA670008E836E /* FirebaseConfigurator.swift */,
@@ -566,6 +572,8 @@
 				CA3D2EC22EDE0D9B008E836E /* BluetoothHelperModule.swift in Sources */,
 				RED1A38082EDF3E62005A0FBB /* ReduceTransparencyModule.m in Sources */,
 				RED1B38082EDF3E62005A0FBC /* ReduceTransparencyModule.swift in Sources */,
+				BAC0E2A82F1C3E62005A0FC2 /* BackupExcludedDirectoryModule.m in Sources */,
+				BAC0E1A82F1C3E62005A0FC1 /* BackupExcludedDirectoryModule.swift in Sources */,
 				F45A09B01925C0C58A9D40CE /* ExpoModulesProvider.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

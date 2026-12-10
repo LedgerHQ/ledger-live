@@ -166,6 +166,11 @@ NativeModules.ReduceTransparencyModule = {
   getReduceTransparencyEnabled: () => Promise.resolve(false),
 };
 
+NativeModules.BackupExcludedDirectoryModule = {
+  prepare: name => Promise.resolve(`/Library/Application Support/${name}`),
+  clear: name => Promise.resolve(`/Library/Application Support/${name}`),
+};
+
 // react-native-keychain reads this module when it loads, and every call goes straight to it. The app
 // password needs it (see AuthPass), and so does the Pay Card session, which any suite that builds
 // the real store pulls in through cardApiExtra. One entry per service, in memory, is a device with

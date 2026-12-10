@@ -33,6 +33,22 @@ const deviceStorage = {
     return Promise.all(data).then(array => array.filter(item => item != null) as T[]);
   },
 
+  /**
+   * Reads the value of a key, telling a value that cannot be parsed, which stays so, from one that
+   * is absent. A read that fails rejects, unlike {@link deviceStorage.get}, so it can be retried.
+   */
+  async read<T>(key: string): Promise<StoredRead<T>> {
+    const head = await AsyncStorage.getItem(key);
+    if (head === null) return { status: "absent" };
+    const text = head.includes(CHUNKED_KEY) ? await readChunks(key, head) : head;
+    if (text === undefined) return { status: "malformed" };
+    try {
+      return { status: "found", value: JSON.parse(text) as T };
+    } catch {
+      return { status: "malformed" };
+    }
+  },
+
   async getString(key: string): Promise<string | null> {
     const value = await getCompressedString(key);
     return value;
@@ -106,6 +122,46 @@ const deviceStorage = {
   },
 
   /**
+   * Delete the values of these exact keys and their chunks, unlike {@link deviceStorage.delete},
+   * which also deletes every key that contains one of them.
+   */
+  async deleteExact(keys: string[]) {
+    const existingKeys = await AsyncStorage.getAllKeys();
+    const toRemove = existingKeys.filter(existingKey =>
+      keys.some(key => existingKey === key || existingKey.startsWith(key + CHUNKED_KEY)),
+    );
+    if (toRemove.length > 0) {
+      await AsyncStorage.multiRemove(toRemove);
+    }
+  },
+
+  /**
+   * Removes the chunks that no longer belong to the value of each key. A value saved over a longer
+   * one leaves the extra chunks of the old value behind, and {@link deviceStorage.keys} never lists
+   * them.
+   *
+   * @param keys
+   * The keys whose stale chunks are removed
+   */
+  async removeStaleChunks(keys: string[]) {
+    const existingKeys = await AsyncStorage.getAllKeys();
+    const heads = await AsyncStorage.multiGet(keys);
+    const staleChunks = heads.flatMap(([key, head]) => {
+      const chunkCount = head?.startsWith(CHUNKED_KEY) ? Number(head.slice(CHUNKED_KEY.length)) : 0;
+      const chunkPrefix = key + CHUNKED_KEY;
+      return existingKeys.filter(
+        existingKey =>
+          existingKey.startsWith(chunkPrefix) &&
+          Number(existingKey.slice(chunkPrefix.length)) >= chunkCount,
+      );
+    });
+
+    if (staleChunks.length > 0) {
+      await AsyncStorage.multiRemove(staleChunks);
+    }
+  },
+
+  /**
    * Delete all the `AsyncStorage` instance.
    */
   async deleteAll() {
@@ -151,6 +207,32 @@ const deviceStorage = {
 };
 
 export default deviceStorage;
+
+export type StoredRead<T> =
+  | { status: "found"; value: T }
+  | { status: "absent" }
+  | { status: "malformed" };
+
+/** A multiGet of many large chunks fails, so they are read a few at a time. */
+async function readInBatches(keys: string[]): Promise<KeyValuePair[]> {
+  if (keys.length === 0) return [];
+  const batch = await AsyncStorage.multiGet(keys.slice(0, CHUNK_READ_BATCH));
+  return [...batch, ...(await readInBatches(keys.slice(CHUNK_READ_BATCH)))];
+}
+
+const CHUNK_READ_BATCH = 5;
+
+/** The chunks of a value joined, or `undefined` when one of them is missing. */
+async function readChunks(key: string, head: string): Promise<string | undefined> {
+  const keys = Array.from(
+    { length: Number(head.replace(CHUNKED_KEY, "")) },
+    (_, i) => key + CHUNKED_KEY + i,
+  );
+  const values = await readInBatches(keys);
+  return values.some(([, value]) => value === null)
+    ? undefined
+    : values.map(([, value]) => value).join("");
+}
 
 function stringifyPairs<T>(pairs: [string, T][]): [string, string][] {
   return pairs.reduce((acc: [string, string][], current) => {

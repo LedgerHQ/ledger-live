@@ -588,3 +588,111 @@ describe("stringify", () => {
     expect(result).toBe(JSON.stringify(Object.fromEntries(multiGetResults)));
   });
 });
+
+const chunk = (key: string, index: number) => `${key}${CHUNKED_KEY}${index}`;
+
+describe("removeStaleChunks", () => {
+  let multiRemoveMethod: jest.SpyInstance;
+
+  const arrange = (heads: KeyValuePair[], allKeys: string[]) => {
+    jest.spyOn(AsyncStorage, "getAllKeys").mockResolvedValue(allKeys);
+    jest.spyOn(AsyncStorage, "multiGet").mockResolvedValue(heads);
+    multiRemoveMethod = jest.spyOn(AsyncStorage, "multiRemove").mockResolvedValue();
+  };
+
+  it("removes the chunks past the count that the current value holds", async () => {
+    arrange([["a", `${CHUNKED_KEY}1`]], ["a", chunk("a", 0), chunk("a", 1), chunk("a", 2)]);
+
+    await storage.removeStaleChunks(["a"]);
+
+    expect(multiRemoveMethod).toHaveBeenCalledWith([chunk("a", 1), chunk("a", 2)]);
+  });
+
+  it("removes every chunk of a value that is no longer chunked", async () => {
+    arrange([["a", `{"value": 1}`]], ["a", chunk("a", 0), chunk("a", 1), "b", chunk("b", 0)]);
+
+    await storage.removeStaleChunks(["a"]);
+
+    expect(multiRemoveMethod).toHaveBeenCalledWith([chunk("a", 0), chunk("a", 1)]);
+  });
+
+  it("removes nothing when every chunk belongs to the current value", async () => {
+    arrange([["a", `${CHUNKED_KEY}2`]], ["a", chunk("a", 0), chunk("a", 1)]);
+
+    await storage.removeStaleChunks(["a"]);
+
+    expect(multiRemoveMethod).not.toHaveBeenCalled();
+  });
+});
+
+describe("read", () => {
+  const arrange = (items: Record<string, string>) => {
+    jest
+      .spyOn(AsyncStorage, "getItem")
+      .mockImplementation(key => Promise.resolve(items[key] ?? null));
+    jest
+      .spyOn(AsyncStorage, "multiGet")
+      .mockImplementation(keys =>
+        Promise.resolve(keys.map<KeyValuePair>(key => [key, items[key] ?? null])),
+      );
+  };
+
+  it("reads a value", async () => {
+    arrange({ a: `{"value":1}` });
+
+    expect(await storage.read("a")).toEqual({ status: "found", value: { value: 1 } });
+  });
+
+  it("reads a chunked value", async () => {
+    arrange({ a: `${CHUNKED_KEY}2`, [chunk("a", 0)]: `{"value"`, [chunk("a", 1)]: ":1}" });
+
+    expect(await storage.read("a")).toEqual({ status: "found", value: { value: 1 } });
+  });
+
+  it("tells an absent value", async () => {
+    arrange({});
+
+    expect(await storage.read("a")).toEqual({ status: "absent" });
+  });
+
+  it("tells a value that cannot be parsed", async () => {
+    arrange({ a: `{"value":` });
+
+    expect(await storage.read("a")).toEqual({ status: "malformed" });
+  });
+
+  it("tells a chunked value that lost a chunk", async () => {
+    arrange({ a: `${CHUNKED_KEY}2`, [chunk("a", 0)]: `{"value":1}` });
+
+    expect(await storage.read("a")).toEqual({ status: "malformed" });
+  });
+
+  it("rejects when a chunk cannot be read", async () => {
+    arrange({ a: `${CHUNKED_KEY}2` });
+    jest.spyOn(AsyncStorage, "multiGet").mockRejectedValue(new Error("io"));
+
+    await expect(storage.read("a")).rejects.toThrow("io");
+  });
+});
+
+describe("deleteExact", () => {
+  it("deletes the keys and their chunks, and no key that only contains one of them", async () => {
+    jest
+      .spyOn(AsyncStorage, "getAllKeys")
+      .mockResolvedValue(["a", chunk("a", 0), "ab", chunk("ab", 0), "b"]);
+    const multiRemoveMethod = jest.spyOn(AsyncStorage, "multiRemove").mockResolvedValue();
+
+    await storage.deleteExact(["a"]);
+
+    expect(multiRemoveMethod).toHaveBeenCalledWith(["a", chunk("a", 0)]);
+  });
+
+  it("removes nothing when no key matches", async () => {
+    jest.spyOn(AsyncStorage, "getAllKeys").mockResolvedValue(["b"]);
+    const multiRemoveMethod = jest.spyOn(AsyncStorage, "multiRemove").mockResolvedValue();
+
+    await storage.deleteExact(["a"]);
+
+    expect(multiRemoveMethod).not.toHaveBeenCalled();
+  });
+});
