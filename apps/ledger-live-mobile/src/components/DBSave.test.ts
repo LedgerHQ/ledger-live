@@ -1,10 +1,13 @@
 import { AppState, type AppStateStatus } from "react-native";
 import { act, renderHook } from "@tests/test-renderer";
-import { saveSettings } from "~/db";
+import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
+import { saveAccounts, saveSettings } from "~/db";
+import { replaceAccounts } from "~/actions/accounts";
 import { setTheme } from "~/actions/settings";
 import {
   ConfigureDBSaveEffects,
   featureFlagsLense,
+  flushAll,
   payCardDbSaveSliceSelector,
   payCardPersistedSelector,
 } from "./DBSave";
@@ -72,6 +75,34 @@ describe("ConfigureDBSaveEffects", () => {
       expect.objectContaining({ theme: "light" }),
       true,
     );
+  });
+
+  it("saves an account whose save failed again with the next account change", async () => {
+    const failed = genAccount("failed-save");
+    const added = genAccount("added-later");
+    jest.mocked(saveAccounts).mockClear();
+    jest.mocked(saveAccounts).mockRejectedValueOnce(new Error("write failed"));
+    const { store } = renderHook(() => ConfigureDBSaveEffects());
+    act(() => {
+      store.dispatch(replaceAccounts([failed]));
+    });
+    let firstFlush: unknown;
+    await act(async () => {
+      firstFlush = await flushAll().catch((error: unknown) => error);
+    });
+    expect(firstFlush).toEqual(new Error("write failed"));
+
+    act(() => {
+      store.dispatch(replaceAccounts([failed, added]));
+    });
+    await act(async () => {
+      await flushAll();
+    });
+
+    expect(saveAccounts).toHaveBeenCalledTimes(2);
+    expect(saveAccounts).toHaveBeenLastCalledWith(expect.anything(), {
+      changed: [failed.id, added.id],
+    });
   });
 });
 
