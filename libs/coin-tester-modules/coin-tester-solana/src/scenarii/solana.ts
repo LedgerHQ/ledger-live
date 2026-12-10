@@ -12,8 +12,11 @@ import {
   initMSW,
   makeAccount,
 } from "../fixtures";
-import type { SolanaAccount, SolanaStakingPosition } from "@ledgerhq/coin-solana/types";
-import { listSolanaStakingPositions } from "@ledgerhq/coin-solana/logic";
+import type {
+  SolanaAccount,
+  SolanaStakingPosition,
+} from "@ledgerhq/live-common/families/solana/types";
+import { listSolanaStakingPositions } from "@ledgerhq/live-common/families/solana/logic";
 import BigNumber from "bignumber.js";
 import { Keypair } from "@solana/web3.js";
 import { startSandbox } from "@ledgerhq/coin-tester/sandbox";
