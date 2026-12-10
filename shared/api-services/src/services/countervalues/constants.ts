@@ -9,3 +9,18 @@ export const COUNTERVALUES_REDUCER_PATH = "countervaluesApi";
 
 /** Max retries for transient Countervalues Service request failures. */
 export const MAX_RETRIES = 3;
+
+/** CVS answers 400 to any language outside this list. */
+export const CVS_LANGUAGES = [
+  "en",
+  "fr",
+  "es",
+  "de",
+  "ja",
+  "ko",
+  "zh",
+  "ru",
+  "pt-br",
+  "it",
+  "tr",
+] as const;
