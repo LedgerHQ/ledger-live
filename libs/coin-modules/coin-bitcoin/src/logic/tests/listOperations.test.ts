@@ -46,6 +46,7 @@ describe("listOperations (explorer wire format)", () => {
     });
     expect(page.next).toBe("next-page");
     expect(page.items.map(op => [op.type, op.value])).toEqual([["IN", 9623n]]);
+    expect(page.items[0].tx.feesAsset).toEqual({ type: "native" });
   });
 
   it("reads newest first from the start by default, and ends when the explorer has no next page", async () => {

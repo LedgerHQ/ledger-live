@@ -33,6 +33,7 @@ describe("toBlockTransaction", () => {
     );
     expect(amounts(tx)).toEqual({ [A]: -30000n, [B]: 30000n });
     expect(tx.fees).toBe(1000n);
+    expect(tx.feesAsset).toEqual({ type: "native" });
     // Fees are excluded from the amounts: they balance out, and the payer's balance change
     // (19000 - 50000) is its amount minus the fees.
     expect(sum(tx)).toBe(0n);
@@ -83,6 +84,7 @@ describe("toBlockTransaction", () => {
       }),
     );
     expect(tx.fees).toBe(0n);
+    expect(tx.feesAsset).toEqual({ type: "native" });
     expect(amounts(tx)).toEqual({ [A]: 5000000000n });
     expect(tx).not.toHaveProperty("feesPayer");
   });
@@ -127,6 +129,10 @@ describe("getBlock", () => {
     const block = await getBlock(testContext(), "bitcoin", 42);
     expect(block.info.height).toBe(42);
     expect(block.transactions.map(tx => tx.hash)).toEqual(["07".repeat(32), "08".repeat(32)]);
+    expect(block.transactions.map(tx => tx.feesAsset)).toEqual([
+      { type: "native" },
+      { type: "native" },
+    ]);
   });
 
   it("identifies a transaction by its txid, not the explorer's legacy hash", async () => {
