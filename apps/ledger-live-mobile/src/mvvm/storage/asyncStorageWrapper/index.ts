@@ -213,16 +213,22 @@ export type StoredRead<T> =
   | { status: "absent" }
   | { status: "malformed" };
 
+/** A multiGet of many large chunks fails, so they are read a few at a time. */
+async function readInBatches(keys: string[]): Promise<KeyValuePair[]> {
+  if (keys.length === 0) return [];
+  const batch = await AsyncStorage.multiGet(keys.slice(0, CHUNK_READ_BATCH));
+  return [...batch, ...(await readInBatches(keys.slice(CHUNK_READ_BATCH)))];
+}
+
+const CHUNK_READ_BATCH = 5;
+
 /** The chunks of a value joined, or `undefined` when one of them is missing. */
 async function readChunks(key: string, head: string): Promise<string | undefined> {
   const keys = Array.from(
     { length: Number(head.replace(CHUNKED_KEY, "")) },
     (_, i) => key + CHUNKED_KEY + i,
   );
-  const values: KeyValuePair[] = [];
-  while (keys.length) {
-    values.push(...(await AsyncStorage.multiGet(keys.splice(0, 5))));
-  }
+  const values = await readInBatches(keys);
   return values.some(([, value]) => value === null)
     ? undefined
     : values.map(([, value]) => value).join("");
