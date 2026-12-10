@@ -12606,6 +12606,22 @@
         "goToAgent": "Go to agent"
       },
       "invalidTitle": "Agent link not valid",
+      "invalidReason": {
+        "enrollment": {
+          "outdated": "This enrollment link comes from an outdated agent CLI. Update your agent's wallet-cli, then start enrollment again.",
+          "incomplete": "This enrollment link is incomplete. Ask your agent for a new link.",
+          "unsupportedKey": "This enrollment link has an agent key Ledger Wallet can't add. Ask your agent for a new link.",
+          "expired": "This enrollment link has expired. Start enrollment again from your agent.",
+          "invalid": "This enrollment link isn't valid. Ask your agent for a new link."
+        },
+        "recovery": {
+          "outdated": "This recovery link comes from an outdated agent CLI. Update your agent's wallet-cli, then start recovery again.",
+          "incomplete": "This recovery link is incomplete. Ask your agent for a new link.",
+          "unsupportedKey": "This recovery link has an agent key Ledger Wallet can't add. Ask your agent for a new link.",
+          "expired": "This recovery link has expired. Start recovery again from your agent.",
+          "invalid": "This recovery link isn't valid. Ask your agent for a new link."
+        }
+      },
       "goToAgents": "Go to Agents",
       "alreadyAdded": {
         "title": "Agent already added",
