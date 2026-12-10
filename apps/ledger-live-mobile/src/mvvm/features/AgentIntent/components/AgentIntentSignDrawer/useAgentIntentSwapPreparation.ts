@@ -12,13 +12,24 @@ import type { Account } from "@ledgerhq/types-live";
 import { useDispatch } from "~/context/hooks";
 
 type AbortableRequest<T> = Readonly<{ abort: () => void; unwrap: () => Promise<T> }>;
+type SubscribedRequest<T> = AbortableRequest<T> & Readonly<{ unsubscribe: () => void }>;
 
 const QUOTE_COUNTER_VALUE_CURRENCY = "USD";
+const UNTRACKED = { track: false } as const;
 
-async function unwrapUntilAborted<T>(
-  request: AbortableRequest<T>,
+function unsubscribedOnceSettled<T>(request: SubscribedRequest<T>): AbortableRequest<T> {
+  return {
+    abort: () => request.abort(),
+    unwrap: () => request.unwrap().finally(() => request.unsubscribe()),
+  };
+}
+
+async function dispatchUntilAborted<T>(
+  dispatchRequest: () => AbortableRequest<T>,
   signal: AbortSignal,
 ): Promise<T> {
+  if (signal.aborted) throw new Error("The swap preparation was aborted.");
+  const request = dispatchRequest();
   const abort = () => request.abort();
   signal.addEventListener("abort", abort, { once: true });
   try {
@@ -49,40 +60,50 @@ export function useAgentIntentSwapPreparation(
     if (!operation) return undefined;
     const ports: SwapPreparationPorts = {
       fetchQuoteRows: async (request, signal) => {
-        const quotes = dispatch(
-          swapQuotesApi.endpoints.fetchQuotes.initiate(
-            {
-              providers: [request.provider],
-              quotesInput: {
-                amount: request.amountFrom,
-                sendAccountId: account.id,
-                receiveAccountId: account.id,
-                sendAddress: request.sender,
-                receiveAddress: request.sender,
-                sendCurrencyId: request.from,
-                receiveCurrencyId: request.to,
-              },
-              counterValueCurrency: QUOTE_COUNTER_VALUE_CURRENCY,
-            },
-            { forceRefetch: true },
-          ),
+        const { rawQuotes, providerErrors } = await dispatchUntilAborted(
+          () =>
+            unsubscribedOnceSettled(
+              dispatch(
+                swapQuotesApi.endpoints.fetchQuotes.initiate(
+                  {
+                    providers: [request.provider],
+                    quotesInput: {
+                      amount: request.amountFrom,
+                      sendAccountId: account.id,
+                      receiveAccountId: account.id,
+                      sendAddress: request.sender,
+                      receiveAddress: request.sender,
+                      sendCurrencyId: request.from,
+                      receiveCurrencyId: request.to,
+                    },
+                    counterValueCurrency: QUOTE_COUNTER_VALUE_CURRENCY,
+                  },
+                  { forceRefetch: true },
+                ),
+              ),
+            ),
+          signal,
         );
-        try {
-          const { rawQuotes, providerErrors } = await unwrapUntilAborted(quotes, signal);
-          return [...rawQuotes, ...providerErrors];
-        } finally {
-          quotes.unsubscribe();
-        }
+        return [...rawQuotes, ...providerErrors];
       },
       ...swapTransactionPorts({
         buildDexSwap: (args, signal) =>
-          unwrapUntilAborted(
-            dispatch(agentIntentSwapApi.endpoints.buildAgentIntentDexSwap.initiate(args)),
+          dispatchUntilAborted(
+            () =>
+              dispatch(
+                agentIntentSwapApi.endpoints.buildAgentIntentDexSwap.initiate(args, UNTRACKED),
+              ),
             signal,
           ),
         requestSwapTransaction: (args, signal) =>
-          unwrapUntilAborted(
-            dispatch(agentIntentSwapApi.endpoints.requestAgentIntentSwapTransaction.initiate(args)),
+          dispatchUntilAborted(
+            () =>
+              dispatch(
+                agentIntentSwapApi.endpoints.requestAgentIntentSwapTransaction.initiate(
+                  args,
+                  UNTRACKED,
+                ),
+              ),
             signal,
           ),
       }),

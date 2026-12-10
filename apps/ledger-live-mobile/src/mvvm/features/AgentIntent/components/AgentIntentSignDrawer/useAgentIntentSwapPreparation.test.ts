@@ -122,6 +122,40 @@ describe("useAgentIntentSwapPreparation", () => {
     expect(transaction.abort).toHaveBeenCalled();
   });
 
+  it("should not start a Swap API request once the signing was aborted", async () => {
+    const ports = await preparedPorts();
+    const controller = new AbortController();
+    controller.abort();
+
+    await expect(
+      ports.requestAggregatorTransaction(
+        { ...QUOTE_REQUEST, amountFromUnits: 500_000_000_000_000_000n },
+        controller.signal,
+      ),
+    ).rejects.toThrow("aborted");
+    expect(mockDispatch).not.toHaveBeenCalled();
+  });
+
+  it("should request the aggregator's transaction without keeping it in the store", async () => {
+    const initiate = jest.spyOn(
+      agentIntentSwapApi.endpoints.requestAgentIntentSwapTransaction,
+      "initiate",
+    );
+    mockDispatch.mockReturnValue(request({}));
+    const ports = await preparedPorts();
+
+    await ports
+      .requestAggregatorTransaction(
+        { ...QUOTE_REQUEST, amountFromUnits: 500_000_000_000_000_000n },
+        NEVER_ABORTED,
+      )
+      .catch(() => undefined);
+
+    expect(initiate).toHaveBeenCalledWith(expect.objectContaining({ provider: "lifi" }), {
+      track: false,
+    });
+  });
+
   it("should ask the provider's own endpoint for a native DEX transaction", async () => {
     const initiate = jest.spyOn(agentIntentSwapApi.endpoints.buildAgentIntentDexSwap, "initiate");
     mockDispatch.mockReturnValue(
@@ -153,7 +187,9 @@ describe("useAgentIntentSwapPreparation", () => {
       NEVER_ABORTED,
     );
 
-    expect(initiate).toHaveBeenCalledWith(expect.objectContaining({ provider: "oneinch" }));
+    expect(initiate).toHaveBeenCalledWith(expect.objectContaining({ provider: "oneinch" }), {
+      track: false,
+    });
   });
 
   it("should read a token's decimals from the asset store", async () => {
