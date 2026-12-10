@@ -69,6 +69,20 @@ const APPROVED_QUOTE_WITHOUT_ALLOWANCE: SwapQuote = {
   approvalRequired: false,
 };
 
+const USDT_RESETTABLE_QUOTE: SwapQuote = {
+  ...APPROVAL_QUOTE,
+  allowanceToken: USDT_CONTRACT,
+  allowanceAmount: 5n,
+  approvalAmount: 0n,
+  approvalCalldata: USDT_RESET,
+};
+
+const USDT_RESET_CONFIRMING_QUOTE: SwapQuote = {
+  ...APPROVAL_QUOTE,
+  allowanceToken: USDT_CONTRACT,
+  allowanceAmount: 0n,
+};
+
 const FAILED_REFRESH: LiveSwapQuote = { status: "failed", blockReason: "quote_unavailable" };
 
 const bridge = {
@@ -149,6 +163,20 @@ async function sendApproval(result: { current: ReturnType<typeof useAgentIntentS
   await act(async () => stageOf(result.current.sheet.stage, "offer").onApprove());
   act(() => lastIntentResult()(SIGNED));
   await act(async () => result.current.sheet.onIntentJobComplete());
+}
+
+async function renderSentUsdtReset() {
+  mockFindTokenById.mockResolvedValue({ contractAddress: USDT_CONTRACT, name: "Tether USD" });
+  const rendered = renderApproval(
+    swapSelling("ethereum/erc20/usd_tether__erc20_"),
+    USDT_RESETTABLE_QUOTE,
+  );
+  const { result } = rendered;
+  await waitFor(() => expect(result.current.sheet.stage?.step).toBe("reset"));
+  await act(async () => stageOf(result.current.sheet.stage, "reset").onReset());
+  act(() => lastIntentResult()(SIGNED));
+  await act(async () => result.current.sheet.onIntentJobComplete());
+  return rendered;
 }
 
 beforeEach(() => {
@@ -436,16 +464,9 @@ describe("useAgentIntentSwapApproval", () => {
 
   it("should show the USDT reset step as current, then unconfirmed once sent, then done once confirmed", async () => {
     mockFindTokenById.mockResolvedValue({ contractAddress: USDT_CONTRACT, name: "Tether USD" });
-    const resettable: SwapQuote = {
-      ...APPROVAL_QUOTE,
-      allowanceToken: USDT_CONTRACT,
-      allowanceAmount: 5n,
-      approvalAmount: 0n,
-      approvalCalldata: USDT_RESET,
-    };
     const { result, answer } = renderApproval(
       swapSelling("ethereum/erc20/usd_tether__erc20_"),
-      resettable,
+      USDT_RESETTABLE_QUOTE,
     );
     await waitFor(() =>
       expect(result.current.allowanceReset).toEqual({ ticker: "USDT", state: "current" }),
@@ -457,14 +478,32 @@ describe("useAgentIntentSwapApproval", () => {
 
     expect(result.current.allowanceReset?.state).toBe("unconfirmed");
 
-    answer(
-      answered(
-        { ...APPROVAL_QUOTE, allowanceToken: USDT_CONTRACT, allowanceAmount: 0n },
-        Date.now() + 1_000,
-      ),
-    );
+    answer(answered(USDT_RESET_CONFIRMING_QUOTE, Date.now() + 1_000));
 
     await waitFor(() => expect(result.current.allowanceReset?.state).toBe("done"));
+  });
+
+  it("should keep a sent reset unconfirmed through a failed quote refresh", async () => {
+    const { result, answer } = await renderSentUsdtReset();
+
+    answer(FAILED_REFRESH);
+
+    expect(result.current.allowanceReset).toEqual({ ticker: "USDT", state: "unconfirmed" });
+    expect(result.current.sheet.stage).toEqual({
+      step: "waiting",
+      ticker: "USDT",
+      resetting: true,
+    });
+  });
+
+  it("should keep a confirmed reset done through a failed quote refresh", async () => {
+    const { result, answer } = await renderSentUsdtReset();
+    answer(answered(USDT_RESET_CONFIRMING_QUOTE, Date.now() + 1_000));
+    await waitFor(() => expect(result.current.allowanceReset?.state).toBe("done"));
+
+    answer(FAILED_REFRESH);
+
+    expect(result.current.allowanceReset).toEqual({ ticker: "USDT", state: "done" });
   });
 
   it("should not show a reset step when the quote only asks for an approval", async () => {
