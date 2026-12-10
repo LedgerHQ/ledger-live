@@ -4,7 +4,7 @@ Write `e2e/mobile-v2/MIGRATION.md` exactly in this shape. Replace each `<…>` a
 
 - `<commit>`: the full `git rev-parse HEAD`.
 - `<generated>`: the UTC time, as `date -u +%Y-%m-%dT%H:%M:%SZ` prints it.
-- `<uncommitted>`: `none`, or `yes, compared as on disk:` followed by the changed paths under `e2e/mobile` and `e2e/mobile-v2`, each in backticks, from `git status --porcelain -- e2e/mobile e2e/mobile-v2`, leaving out `MIGRATION.md` itself.
+- `<uncommitted>`: `none`, or `yes, compared as on disk:` followed by the changed paths, each in backticks, from `git status --porcelain -- e2e/mobile e2e/mobile-v2 libs/live-e2e-shared .agents/skills/e2e-mobile-detox-wdio-review`, leaving out `MIGRATION.md` itself.
 - `<check>`: `Full check (<reason>)` or `Narrowed check (changes since <first 10 characters of the Baseline SHA>)`.
 - Summary: the number of specs per status, then the same counts per area, leaving zero cells empty.
 - Specs: paths relative to each suite's `specs/` folder, in backticks. `—` for a missing spec or TMS id. Area is the Detox subfolder, `(root)` for none. TMS lists the spec's `B2CQA-` ids, sorted, comma-separated.

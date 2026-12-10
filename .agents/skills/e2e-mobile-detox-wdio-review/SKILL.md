@@ -19,20 +19,23 @@ Without `--full`, a previous report narrows the review to the Pairs whose files 
 
 ## 1. Pick the check
 
-The Baseline SHA is the `<!-- baseline-sha: … -->` marker on the first line of the current `MIGRATION.md`. Run a Full check when any of these holds, and say which one in the report:
+The Baseline SHA is the `<!-- baseline-sha: … -->` marker on the first line of the current `MIGRATION.md`. The changed files are those since the Baseline SHA:
+
+```bash
+git diff --name-only <sha> -- e2e/mobile e2e/mobile-v2 libs/live-e2e-shared
+git ls-files --others --exclude-standard -- e2e/mobile e2e/mobile-v2 libs/live-e2e-shared
+```
+
+Run a Full check when any of these holds, and say which one in the report:
 
 - `--full` was asked for;
 - there is no report, or it has no marker;
 - the Baseline SHA is not in the current history: `git merge-base --is-ancestor <sha> HEAD` fails;
 - the previous report's "Uncommitted changes" line is not `none`;
-- this skill changed since then: `git diff --quiet <sha> -- .agents/skills/e2e-mobile-detox-wdio-review` fails.
+- this skill changed since then: `git diff --quiet <sha> -- .agents/skills/e2e-mobile-detox-wdio-review` fails;
+- a changed file is not a spec, Runner, flow, page object, page registry or `userdata/` file: a helper, a setup file or anything in `libs/live-e2e-shared` can change any Pair.
 
-Otherwise run a Narrowed check on the files changed since the Baseline SHA:
-
-```bash
-git diff --name-only <sha> -- e2e/mobile e2e/mobile-v2
-git ls-files --others --exclude-standard -- e2e/mobile e2e/mobile-v2
-```
+Otherwise run a Narrowed check on the changed files.
 
 ## 2. Pair the specs
 
