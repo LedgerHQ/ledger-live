@@ -6,7 +6,7 @@ import { AGENT_INTENT_AUTH_PROVIDER_KEY, agentIntentApi, agentIntentApiExtra } f
 
 const BFF_URL = "https://bff.agent-intent.test";
 const PROBE_URL = `${BFF_URL}/v1/probe`;
-const valid = { getAgentIntentBffUrl: () => BFF_URL };
+const valid = { agentIntentBffUrl: BFF_URL };
 
 const OWN_ENDPOINT_NAMES = Object.keys(agentIntentApi.endpoints);
 
@@ -54,10 +54,10 @@ describe("agentIntentApiExtra", () => {
     expect(agentIntentApiExtra(valid)).toEqual(valid);
   });
 
-  it("should throw when the url getter is not a function", () => {
-    // @ts-expect-error the url must be a getter
-    expect(() => agentIntentApiExtra({ getAgentIntentBffUrl: BFF_URL })).toThrow(
-      "getAgentIntentBffUrl must be a function",
+  it("should throw when the url is not a string", () => {
+    // @ts-expect-error the url must be a string
+    expect(() => agentIntentApiExtra({ agentIntentBffUrl: () => BFF_URL })).toThrow(
+      "expected string, received function",
     );
   });
 });
@@ -130,13 +130,13 @@ describe("agentIntentBaseQuery", () => {
   });
 
   it("should fail without a request when the BFF url is empty", async () => {
-    const store = makeStore(agentIntentApiExtra({ getAgentIntentBffUrl: () => "" }));
+    const store = makeStore(agentIntentApiExtra({ agentIntentBffUrl: "" }));
 
     const result = await store.dispatch(probeApi.endpoints.probe.initiate());
 
     expect(result.error).toEqual({
       status: "CUSTOM_ERROR",
-      error: "getAgentIntentBffUrl() resolved to an empty value",
+      error: "agentIntentBffUrl is empty",
     });
     expect(probe).not.toHaveBeenCalled();
   });
