@@ -99,6 +99,7 @@ function DeviceOnboarding(props: DeviceOnboardingToolProps) {
       ) : null}
 
       {tab === "config" ? <ConfigTab vm={vm} /> : <LogTab vm={vm} />}
+      {props.updateDialogs}
     </div>
   );
 }

@@ -67,6 +67,7 @@ function createHarness({ script = welcomeScript, openSession }: HarnessOptions =
     currentSessionId: () => connection.sessionId,
     closeSession,
   });
+  const releaseRejected = jest.fn(async (_connection: DeviceOnboardingConnection) => undefined);
   const leaveOnboarding = jest.fn();
   const connection: DeviceOnboardingConnection = {
     dmk: fake.dmk,
@@ -80,6 +81,7 @@ function createHarness({ script = welcomeScript, openSession }: HarnessOptions =
       dmk: fake.dmk,
       connector,
       createPorts,
+      releaseRejectedConnection: releaseRejected,
       leaveOnboarding,
       flags: { offerSync: false, connectUnseededDevice: true, connectSeededDevice: false },
     }),
@@ -104,6 +106,7 @@ function createHarness({ script = welcomeScript, openSession }: HarnessOptions =
     emit,
     closeSession,
     disconnect,
+    releaseRejected,
     leaveOnboarding,
     fake,
   };
@@ -215,6 +218,7 @@ describe("useDeviceOnboardingRun", () => {
           currentSessionId: () => "session-1",
           closeSession: jest.fn(),
         }),
+        releaseRejectedConnection: jest.fn(async () => undefined),
         leaveOnboarding: jest.fn(),
         flags: { offerSync: false, connectUnseededDevice: true, connectSeededDevice: false },
       }),
@@ -428,8 +432,8 @@ describe("useDeviceOnboardingRun", () => {
       expect(result.current.state).toBe("awaitingSessionAfterFirmwareUpdate");
     });
 
-    it("refuses another device", async () => {
-      const { result, emit, connectionTo, disconnect } = await handedOver();
+    it("refuses another device and releases it through the host", async () => {
+      const { result, emit, connectionTo, releaseRejected, fake } = await handedOver();
       act(() => result.current.reconnectAfterUpdate());
       await act(() => settle());
 
@@ -444,7 +448,10 @@ describe("useDeviceOnboardingRun", () => {
       });
 
       expect(result.current.error).toBe("Unable to reconnect to the device");
-      expect(disconnect).toHaveBeenCalledWith({ sessionId: "session-2" });
+      expect(releaseRejected).toHaveBeenCalledWith(
+        expect.objectContaining({ sessionId: "session-2" }),
+      );
+      expect(fake.dmk.disconnect).not.toHaveBeenCalledWith({ sessionId: "session-2" });
     });
 
     it("drops the run when the user leaves while the update reconnection is pending", async () => {

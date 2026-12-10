@@ -3404,6 +3404,13 @@
     "header": "Account allocation ({{count}})"
   },
   "earlySecurityCheck": {
+    "firmwareUpdateAvailableDrawer": {
+      "title": "{{productName}} OS update available",
+      "description": "Update your {{productName}} to benefit from the latest security and functionality.",
+      "descriptionVersion": "Version {{firmwareVersion}}",
+      "updateCta": "Update now",
+      "seeWhatsInUpdateCta": "See what's in the update"
+    },
     "genuineCheckErrorDrawer": {
       "title": "Ledger Genuine Check error",
       "description": "An error occurred while running the Ledger Genuine Check on {{productName}}.",
@@ -10198,7 +10205,10 @@
       "disclaimer": "Add or remove apps at any time from Ledger Wallet.",
       "skippedInfo": "Some apps aren’t available. They are yet to be developed for {{ productName }}.",
       "skipped": "Not yet available for {{ productName }}",
-      "app": "{{appName}} app"
+      "app": "{{appName}} app",
+      "queued": "Queued",
+      "installing": "Installing...",
+      "installed": "Installed"
     },
     "cancelled": {
       "title": "App installation was cancelled on {{productName}}",

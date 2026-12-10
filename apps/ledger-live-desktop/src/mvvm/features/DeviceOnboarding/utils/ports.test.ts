@@ -1,7 +1,12 @@
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { DeviceManagementKitTransport } from "@ledgerhq/live-dmk-desktop";
 import { activeDeviceSessionSubject } from "@ledgerhq/live-dmk-shared";
-import { createDeviceOnboardingPorts, markHostCreatedSession, releaseTransport } from "./ports";
+import {
+  createDeviceOnboardingPorts,
+  markHostCreatedSession,
+  releaseTransport,
+  releaseUnopenedConnection,
+} from "./ports";
 
 const transportConstructor = jest.fn();
 const dmkDisconnect = jest.fn();
@@ -166,6 +171,27 @@ describe("createDeviceOnboardingPorts", () => {
     const ports = createDeviceOnboardingPorts(connection);
 
     await ports.closeSession();
+
+    expect(dmkDisconnect).not.toHaveBeenCalled();
+  });
+});
+
+describe("releaseUnopenedConnection", () => {
+  it("should disconnect a host-created session rejected or stale before opening", async () => {
+    markHostCreatedSession("session-1");
+
+    await releaseUnopenedConnection(connection);
+
+    expect(dmkDisconnect).toHaveBeenCalledWith({ sessionId: "session-1" });
+
+    // A second release is a no-op once the session marker has been consumed.
+    await releaseUnopenedConnection(connection);
+
+    expect(dmkDisconnect).toHaveBeenCalledTimes(1);
+  });
+
+  it("should leave a reused session connected when released before opening", async () => {
+    await releaseUnopenedConnection(connection);
 
     expect(dmkDisconnect).not.toHaveBeenCalled();
   });

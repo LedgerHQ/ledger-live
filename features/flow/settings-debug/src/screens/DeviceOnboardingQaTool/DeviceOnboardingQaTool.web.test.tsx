@@ -117,6 +117,7 @@ describe("DeviceOnboardingQaTool", () => {
     expect(result.current.funnel).toBeNull();
     expect(useRunHost).toHaveBeenCalledWith(
       expect.objectContaining({ status: "idle", send: expect.any(Function) }),
+      expect.anything(),
     );
   });
 
