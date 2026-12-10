@@ -20,6 +20,16 @@ describe("DeviceOnboarding", () => {
     expect(screen.queryByText(logCopy.noEvent)).not.toBeInTheDocument();
   });
 
+  it("renders the OS update dialogs the host mounts, on either tab", () => {
+    render(
+      <DeviceOnboarding
+        {...buildProps({ updateDialogs: <div data-testid="os-update-dialogs" /> })}
+      />,
+    );
+
+    expect(screen.getByTestId("os-update-dialogs")).toBeInTheDocument();
+  });
+
   it("renders the state and one button per offered event", () => {
     render(
       <DeviceOnboarding

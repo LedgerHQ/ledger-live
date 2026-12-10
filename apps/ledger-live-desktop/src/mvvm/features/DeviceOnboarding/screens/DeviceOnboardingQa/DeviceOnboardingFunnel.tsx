@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import {
   ChecksScreen,
   DeviceOnboardingFlowPortsProvider,
@@ -7,10 +7,11 @@ import {
   toChecksScreenProps,
   type OnboardingDevice,
 } from "@features/flow-device-onboarding";
-import { AllowManagerDialog, AppsRestoreDialog } from "@features/flow-device-onboarding/web";
 import type { DeviceModelId } from "@ledgerhq/device-management-kit";
 import type { DeviceOnboardingQaFunnelProps } from "@features/flow-settings-debug/web";
 import type { DeviceOnboardingRunHost } from "LLD/hooks/useDeviceOnboardingRunHost";
+import { DeviceOnboardingUpdateDialogs } from "../../components/DeviceOnboardingUpdateDialogs";
+import { useKnownSessionDevice } from "../../hooks/useKnownSessionDevice";
 import { deviceOnboardingQaPorts } from "./deviceOnboardingFlowPorts";
 import { DeviceOnboardingFunnelPlaceholder } from "./DeviceOnboardingFunnelPlaceholder";
 
@@ -32,9 +33,6 @@ const noTracking = {
  */
 export function DeviceOnboardingFunnel({ funnel, host }: DeviceOnboardingFunnelProps) {
   const { machineState, context, sessionDevice, send, updateFlow } = host;
-  // The session has no device while the OS update reboots it: the dialogs keep naming the last one.
-  const [lastSessionDevice, setLastSessionDevice] = useState(sessionDevice);
-  if (sessionDevice && sessionDevice !== lastSessionDevice) setLastSessionDevice(sessionDevice);
   const onboardedOnEntry = context?.onboardedOnEntry ?? null;
   const returningFromFirmwareUpdate = context?.returningFromFirmwareUpdate === true;
   const phase = phaseOf(machineState, onboardedOnEntry, returningFromFirmwareUpdate);
@@ -45,24 +43,15 @@ export function DeviceOnboardingFunnel({ funnel, host }: DeviceOnboardingFunnelP
     onboardedOnEntry === true,
   );
 
-  const shownSessionDevice = sessionDevice ?? lastSessionDevice;
-  const device: OnboardingDevice | null = shownSessionDevice
+  const shownDevice = useKnownSessionDevice(sessionDevice);
+  const device: OnboardingDevice | null = shownDevice
     ? {
-        id: shownSessionDevice.sessionId,
-        name: shownSessionDevice.name,
-        modelId: shownSessionDevice.modelId as DeviceModelId,
-        wired: shownSessionDevice.wired,
+        id: shownDevice.sessionId,
+        name: shownDevice.name,
+        modelId: shownDevice.modelId as DeviceModelId,
+        wired: shownDevice.wired,
       }
     : null;
-  const deviceModel = device
-    ? deviceOnboardingQaPorts.getDeviceModel(device.modelId)
-    : { productName: "", actionModelId: null };
-
-  const restoreOpen =
-    updateFlow.phase === "restoring" ||
-    updateFlow.phase === "reconnecting" ||
-    (updateFlow.phase === "listing" && (updateFlow.isLocked || updateFlow.listingError !== null));
-  const listing = updateFlow.phase === "listing";
 
   return (
     <DeviceOnboardingFlowPortsProvider ports={deviceOnboardingQaPorts}>
@@ -89,22 +78,7 @@ export function DeviceOnboardingFunnel({ funnel, host }: DeviceOnboardingFunnelP
       ) : (
         <DeviceOnboardingFunnelPlaceholder {...funnel} />
       )}
-      <AllowManagerDialog
-        isOpen={updateFlow.isAllowManagerOpen}
-        deviceModel={deviceModel}
-        deviceName={device?.name ?? ""}
-        onClose={listing ? updateFlow.cancel : undefined}
-      />
-      <AppsRestoreDialog
-        isOpen={restoreOpen}
-        suspended={updateFlow.isAllowManagerOpen}
-        productName={deviceModel.productName}
-        apps={updateFlow.apps}
-        isLocked={updateFlow.isLocked}
-        error={updateFlow.listingError ?? updateFlow.restoreError}
-        onRetry={updateFlow.retry}
-        onCancel={listing ? updateFlow.cancel : undefined}
-      />
+      <DeviceOnboardingUpdateDialogs sessionDevice={sessionDevice} updateFlow={updateFlow} />
     </DeviceOnboardingFlowPortsProvider>
   );
 }

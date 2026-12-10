@@ -1,9 +1,7 @@
 import React from "react";
-import { getDeviceModel } from "@ledgerhq/devices";
-import { dmkToLedgerDeviceIdMap } from "@ledgerhq/live-dmk-shared";
-import { toDeviceActionModelId } from "@features/platform-device-action-content";
 import type { DeviceOnboardingFlowPorts } from "@features/flow-device-onboarding";
 import { FirmwareUpdateAvailableDialog } from "@features/flow-device-onboarding/web";
+import { deviceOnboardingDeviceModel } from "../../utils/deviceOnboardingDeviceModel";
 import { previewPorts } from "./SetupPreview/previewPorts";
 
 /**
@@ -12,12 +10,6 @@ import { previewPorts } from "./SetupPreview/previewPorts";
  */
 export const deviceOnboardingQaPorts: DeviceOnboardingFlowPorts = {
   ...previewPorts,
-  getDeviceModel: modelId => {
-    const walletModelId = dmkToLedgerDeviceIdMap[modelId];
-    return {
-      productName: getDeviceModel(walletModelId).productName,
-      actionModelId: toDeviceActionModelId(walletModelId),
-    };
-  },
+  getDeviceModel: deviceOnboardingDeviceModel,
   renderFirmwareUpdateAvailable: props => <FirmwareUpdateAvailableDialog {...props} />,
 };
