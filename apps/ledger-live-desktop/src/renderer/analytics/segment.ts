@@ -257,6 +257,8 @@ const getMandatoryProperties = (store: ReduxStore) => {
   const language = languageSelector(state);
   const abTests = getContentAbTestTracking(language);
   const newSettings = getNewSettingsTrackingValue(analyticsFeatureFlagMethod?.("newSettings"));
+  const addAccountDeviceIntent =
+    analyticsFeatureFlagMethod?.("addAccountDeviceIntent")?.enabled ?? false;
   return {
     devModeEnabled,
     optInAnalytics: analyticsEnabled,
@@ -266,6 +268,7 @@ const getMandatoryProperties = (store: ReduxStore) => {
     analyticsInfo,
     ab_tests: abTests,
     newSettings,
+    addAccountDeviceIntent,
   };
 };
 
