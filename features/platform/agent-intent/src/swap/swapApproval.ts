@@ -1,4 +1,5 @@
 import { erc20ApproveCalldata } from "./internals/erc20Approve";
+import { toPrefixedEvmAddress } from "./internals/evmAddress";
 import {
   canResetSwapAllowance,
   swapApprovalRefusal,
@@ -130,7 +131,7 @@ export function sentSwapApprovalKey(
   { allowanceToken, allowanceSpender }: AllowanceOf,
   kind: SwapApprovalKind,
 ): string {
-  return [sender.toLowerCase(), allowanceToken, allowanceSpender, kind].join(":");
+  return [toPrefixedEvmAddress(sender), allowanceToken, allowanceSpender, kind].join(":");
 }
 
 export function awaitsApprovalConfirmation(
@@ -157,7 +158,10 @@ export function confirmsSentApproval(
   if (kind === "reset") return quote.allowanceAmount === 0n;
   const allowanceCoversApproval =
     quote.allowanceAmount !== undefined && quote.allowanceAmount >= sent.units;
+  const swapLargerThanApproved = (compareSwapAmounts(fromAmount, sent.amount) ?? 1) > 0;
+  const allowanceConfirmsApproval =
+    allowanceCoversApproval && (!quote.approvalRequired || swapLargerThanApproved);
   const swapAtLeastAsLargeNeedsNoApproval =
     !quote.approvalRequired && (compareSwapAmounts(fromAmount, sent.amount) ?? -1) >= 0;
-  return allowanceCoversApproval || swapAtLeastAsLargeNeedsNoApproval;
+  return allowanceConfirmsApproval || swapAtLeastAsLargeNeedsNoApproval;
 }

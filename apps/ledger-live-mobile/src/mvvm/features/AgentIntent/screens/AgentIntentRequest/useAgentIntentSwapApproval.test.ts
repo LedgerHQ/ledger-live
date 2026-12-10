@@ -303,6 +303,20 @@ describe("useAgentIntentSwapApproval", () => {
     expect(result.current.isAwaitingConfirmation).toBe(true);
   });
 
+  it("should keep waiting, not offer again, while the quote still asks for the approval its allowance covers", async () => {
+    const { result, answer } = renderApproval();
+    await sendApproval(result);
+
+    answer(answered({ ...APPROVAL_QUOTE, allowanceAmount: 10_000_000n }, Date.now() + 1_000));
+
+    expect(result.current.sheet.stage).toEqual({
+      step: "waiting",
+      ticker: "USDC",
+      resetting: false,
+    });
+    expect(result.current.isAwaitingConfirmation).toBe(true);
+  });
+
   it("should confirm the approval when the approved quote no longer names the allowance", async () => {
     const { result, answer } = renderApproval();
     await sendApproval(result);

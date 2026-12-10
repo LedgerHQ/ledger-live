@@ -177,9 +177,12 @@ describe("allowanceResetCall", () => {
 });
 
 describe("sentSwapApprovalKey", () => {
-  it("should name an approval by its owner, token, spender and kind, whatever the owner's case", () => {
+  it("should name an approval by its owner, token, spender and kind, whatever the owner's spelling", () => {
     expect(sentSwapApprovalKey("0xABC", quote(), "approval")).toBe(
       sentSwapApprovalKey("0xabc", quote(), "approval"),
+    );
+    expect(sentSwapApprovalKey("abc", quote(), "approval")).toBe(
+      sentSwapApprovalKey("0xABC", quote(), "approval"),
     );
     expect(sentSwapApprovalKey("0xabc", quote(), "reset")).not.toBe(
       sentSwapApprovalKey("0xabc", quote(), "approval"),
@@ -209,19 +212,31 @@ describe("confirmsSentApproval", () => {
     approvalRequired,
   });
 
-  it("should confirm an approval once a later quote's allowance covers it", () => {
-    expect(confirmsSentApproval(sent(), allowance(10_000_000n), 2_000, "10", "approval")).toBe(
-      true,
-    );
-    expect(confirmsSentApproval(sent(), allowance(9_999_999n), 2_000, "10", "approval")).toBe(
+  it("should confirm an approval once a later quote's allowance covers it and needs no approval", () => {
+    expect(
+      confirmsSentApproval(sent(), allowance(10_000_000n, false), 2_000, "9", "approval"),
+    ).toBe(true);
+    expect(confirmsSentApproval(sent(), allowance(9_999_999n, false), 2_000, "9", "approval")).toBe(
       false,
     );
   });
 
-  it("should not confirm with a quote fetched before the approval was sent", () => {
-    expect(confirmsSentApproval(sent(), allowance(10_000_000n), 1_000, "10", "approval")).toBe(
+  it("should keep waiting while a later quote still asks to approve the amount just approved", () => {
+    expect(confirmsSentApproval(sent(), allowance(10_000_000n), 2_000, "10", "approval")).toBe(
       false,
     );
+  });
+
+  it("should confirm an approval covered by the allowance when a larger swap needs a new one", () => {
+    expect(confirmsSentApproval(sent(), allowance(10_000_000n), 2_000, "11", "approval")).toBe(
+      true,
+    );
+  });
+
+  it("should not confirm with a quote fetched before the approval was sent", () => {
+    expect(
+      confirmsSentApproval(sent(), allowance(10_000_000n, false), 1_000, "10", "approval"),
+    ).toBe(false);
   });
 
   it("should confirm an approval once a later quote needs none for a swap at least as large", () => {
