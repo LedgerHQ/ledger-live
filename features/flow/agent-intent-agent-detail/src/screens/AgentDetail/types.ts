@@ -8,6 +8,7 @@ export type AgentDetailProps = Readonly<{
   onOpenIntent: (intentId: AgentIntentId) => void;
   onViewHistory?: () => void;
   trackUsdRates: TrackUsdRates;
+  headerHeight?: number;
 }>;
 
 export type AgentDetailViewProps =
