@@ -169,6 +169,7 @@ export function useAssetDetailViewModel() {
     hideReceiveInBalanceGraph,
     showFallbackBanner,
     showStockDisclaimerBanner,
+    hasPositiveBalance,
     coinOptions,
     isLoading,
     ledgerIds: receiveLedgerIds,
