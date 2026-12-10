@@ -1308,7 +1308,13 @@ describe("Stake position dialog", () => {
       expect(screen.queryByText(CONFIRMATIONS.Withdraw.title)).not.toBeInTheDocument();
       expect(within(dialog).getByRole("button", { name: "Withdraw" })).toBeDisabled();
       expect(mockSignedTransactions).toHaveLength(1);
+
       await act(async () => broadcast.reject(new Error("The network refused the transaction")));
+
+      await waitFor(() =>
+        expect(within(dialog).getByRole("button", { name: "Withdraw" })).toBeEnabled(),
+      );
+      expect(screen.queryByText(CONFIRMATIONS.Withdraw.title)).not.toBeInTheDocument();
     });
   });
 
