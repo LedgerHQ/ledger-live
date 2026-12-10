@@ -59,6 +59,7 @@ function accountHoldingLamports(systemLamports: number): Account {
 describe("validateIntent on the balances rebuilt from a synced Solana account", () => {
   it("does not let the stake account's lamports pay the undelegate fee when the wallet account holds 3000", async () => {
     const result = await validateIntent(
+      () => {},
       {} as unknown as ChainAPI,
       config,
       undelegate,
@@ -71,6 +72,7 @@ describe("validateIntent on the balances rebuilt from a synced Solana account", 
 
   it("accepts the undelegate fee when the wallet account holds enough to pay it", async () => {
     const result = await validateIntent(
+      () => {},
       {} as unknown as ChainAPI,
       config,
       undelegate,
