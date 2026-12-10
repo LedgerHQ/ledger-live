@@ -9,16 +9,18 @@ type Args = Parameters<typeof useStakePositionIntent>[0];
 
 function setup(overrides: Partial<Args> = {}) {
   const dispatchStep = jest.fn();
+  const onApplied = jest.fn();
   const initialProps: Args = {
     intent: "withdraw" as StakePositionIntent,
     isSettled: true,
     exitAction: "withdraw",
     step: DETAILS,
     dispatchStep,
+    onApplied,
     ...overrides,
   };
   const view = renderHook((props: Args) => useStakePositionIntent(props), { initialProps });
-  return { dispatchStep, initialProps, ...view };
+  return { dispatchStep, onApplied, initialProps, ...view };
 }
 
 describe("useStakePositionIntent", () => {
@@ -26,6 +28,21 @@ describe("useStakePositionIntent", () => {
     const { dispatchStep } = setup();
 
     expect(dispatchStep).toHaveBeenCalledWith({ type: "selectExit", action: "withdraw" });
+  });
+
+  it("should tell once that the intent was applied, even when the chain does not allow it", () => {
+    const { onApplied, rerender, initialProps } = setup({ exitAction: "deactivate" });
+    expect(onApplied).toHaveBeenCalledTimes(1);
+
+    rerender({ ...initialProps, exitAction: "withdraw" });
+
+    expect(onApplied).toHaveBeenCalledTimes(1);
+  });
+
+  it("should not tell before the position is settled", () => {
+    const { onApplied } = setup({ isSettled: false });
+
+    expect(onApplied).not.toHaveBeenCalled();
   });
 
   it("should wait until the position is settled", () => {

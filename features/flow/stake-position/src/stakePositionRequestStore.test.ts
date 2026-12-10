@@ -3,6 +3,7 @@ import {
   abandonStakePosition,
   answerStakePositionUnavailable,
   commitStakePosition,
+  consumeStakePositionIntent,
   dismissStakePosition,
   releaseStakePosition,
   reopenStakePosition,
@@ -65,6 +66,22 @@ describe("stakePositionRequestStore", () => {
       phase: "open",
     });
     expect(request.onResult).not.toHaveBeenCalled();
+  });
+
+  it("should drop the intent of the request once it is consumed, and keep it through a reopen", () => {
+    const owner = Symbol("requester");
+    act(() => {
+      void requestStakePosition({ ...INPUT, origin: "earn", intent: "withdraw" }, owner);
+    });
+    const id = getStakePositionRequest()?.shown.id ?? -1;
+    expect(getStakePositionRequest()?.shown.intent).toBe("withdraw");
+
+    act(() => consumeStakePositionIntent(id));
+    act(() => startSigningStakePosition(id));
+    act(() => reopenStakePosition(id));
+
+    expect(getStakePositionRequest()?.shown.intent).toBeUndefined();
+    expect(phaseOf()).toBe("open");
   });
 
   it("should answer null and remove the request when the user dismisses it", async () => {

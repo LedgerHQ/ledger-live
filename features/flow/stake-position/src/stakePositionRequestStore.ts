@@ -64,6 +64,17 @@ export function reopenStakePosition(id: number): void {
   setStakePositionRequest({ ...request, phase: "open" });
 }
 
+/**
+ * The intent of a request is spent once the dialog applied it. A dialog mounted again over the
+ * same request (the wallet locked and unlocked) must not apply it a second time.
+ */
+export function consumeStakePositionIntent(id: number): void {
+  const request = findRequest(id);
+  if (request?.shown.intent === undefined) return;
+
+  setStakePositionRequest({ ...request, shown: { ...request.shown, intent: undefined } });
+}
+
 export function settleStakePosition(id: number, action: StakePositionAction): void {
   const request = findRequest(id);
   if (request === null || request.phase === "settled") return;

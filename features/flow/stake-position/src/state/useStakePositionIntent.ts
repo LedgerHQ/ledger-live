@@ -9,6 +9,8 @@ type StakePositionIntentArgs = Readonly<{
   exitAction: StakePositionExitAction | null;
   step: StakePositionStep;
   dispatchStep: (event: StakePositionStepEvent) => void;
+  /** Called once the intent applied (or could not): the request must not offer it again. */
+  onApplied: () => void;
 }>;
 
 /**
@@ -21,14 +23,16 @@ export function useStakePositionIntent({
   exitAction,
   step,
   dispatchStep,
+  onApplied,
 }: StakePositionIntentArgs) {
   const isApplied = useRef(false);
 
   useEffect(() => {
     if (isApplied.current || intent !== "withdraw" || !isSettled) return;
     isApplied.current = true;
+    onApplied();
     if (exitAction === "withdraw" && step.name === "details") {
       dispatchStep({ type: "selectExit", action: "withdraw" });
     }
-  }, [dispatchStep, exitAction, intent, isSettled, step.name]);
+  }, [dispatchStep, exitAction, intent, isSettled, onApplied, step.name]);
 }
