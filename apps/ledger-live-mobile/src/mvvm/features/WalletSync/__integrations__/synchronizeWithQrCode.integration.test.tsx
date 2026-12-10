@@ -7,7 +7,7 @@ import {
   createQRCodeHostInstance,
 } from "@ledgerhq/ledger-key-ring-protocol/qrcode/index";
 import { Code } from "react-native-vision-camera";
-import { TestButtonPage } from "../../Accounts/__integrations__/shared";
+import { TestButtonPage } from "LLM/features/Accounts/__integrations__/shared";
 
 import { mockSimulateBarcodeScanned } from "@tests/jest-setup";
 
