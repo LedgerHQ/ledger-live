@@ -1,4 +1,4 @@
-import type { KeyRingState } from "@domain/entity-key-ring";
+import { selectKeyRingSecrets, type KeyRingState } from "@domain/entity-key-ring";
 import type { KeyRingRuntime, KeyRingRuntimeExtra } from "../types";
 import { KeyRingRuntimeMissingError } from "./runtimeError";
 import { findRuntime, toRuntime } from "../internals/runtime";
@@ -22,7 +22,7 @@ import { createV1Runtime } from "../internals/v1/runtime";
  * ```
  */
 export function keyRingRuntimeExtra({ getState }: KeyRingRuntimeSources): KeyRingRuntimeExtra {
-  return { keyRingRuntime: toRuntime(createV1Runtime(() => getState().trustchain)) };
+  return { keyRingRuntime: toRuntime(createV1Runtime(() => selectKeyRingSecrets(getState()))) };
 }
 
 /**
