@@ -2,6 +2,7 @@ import { mockAgentIntentIdentityRecord } from "./schema.mock";
 import {
   isAgentIntentIdentityAction,
   redactAgentIntentIdentityAction,
+  redactAgentIntentIdentityJson,
   redactAgentIntentIdentityState,
 } from "./redaction";
 import {
@@ -79,5 +80,21 @@ describe("redactAgentIntentIdentityState", () => {
     const state = { accounts: [1] };
 
     expect(redactAgentIntentIdentityState(state)).toBe(state);
+  });
+});
+
+describe("redactAgentIntentIdentityJson", () => {
+  it("should redact the identity and keep every other key", () => {
+    const stored = JSON.stringify({
+      settings: { theme: "dark" },
+      trustchain: { rootId: "root" },
+      [AGENT_INTENT_IDENTITY_KEY]: { production: complete },
+    });
+
+    expect(JSON.parse(redactAgentIntentIdentityJson(stored))).toEqual({
+      settings: { theme: "dark" },
+      trustchain: { rootId: "root" },
+      [AGENT_INTENT_IDENTITY_KEY]: "[redacted]",
+    });
   });
 });

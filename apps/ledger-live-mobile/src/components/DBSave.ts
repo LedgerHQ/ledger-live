@@ -30,8 +30,13 @@ import {
   savePostOnboardingState,
   saveSettings,
   saveTrustchainState,
+  saveAgentIntentIdentity,
   saveWalletExportState,
 } from "~/db";
+import {
+  hasPersistedAgentIntentIdentityChanged,
+  selectPersistedAgentIntentIdentity,
+} from "@domain/entity-agent-intent-identity";
 import { exportSelector as accountsExportSelector } from "~/reducers/accounts";
 import { countervaluesStateSelector } from "@features/platform-market-countervalues";
 import { exportSelector as bleSelector } from "~/reducers/ble";
@@ -387,6 +392,14 @@ export const ConfigureDBSaveEffects = () => {
     getChangesStats: trustchainNotEquals,
     lense: trustchainStoreSelector,
     saveAtStart: true,
+  });
+
+  useDBSaveEffect({
+    stateSelector: (state: State) => state.agentIntentIdentity,
+    save: saveAgentIntentIdentity,
+    throttle: 500,
+    getChangesStats: hasPersistedAgentIntentIdentityChanged,
+    lense: selectPersistedAgentIntentIdentity,
   });
 
   useDBSaveEffect({

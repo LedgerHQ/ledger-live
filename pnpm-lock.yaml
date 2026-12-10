@@ -2242,6 +2242,9 @@ importers:
       '@domain/entity-account-staking':
         specifier: workspace:*
         version: link:../../domain/entity/account-staking
+      '@domain/entity-agent-intent-identity':
+        specifier: workspace:*
+        version: link:../../domain/entity/agent-intent-identity
       '@domain/entity-analytics-consent':
         specifier: workspace:*
         version: link:../../domain/entity/analytics-consent
