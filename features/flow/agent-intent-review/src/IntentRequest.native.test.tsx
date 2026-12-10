@@ -515,6 +515,27 @@ describe("IntentRequest (Native)", () => {
       expect(await screen.findByText("Estimated fees: $12.60")).toBeVisible();
     });
 
+    it("should show the estimated fee of a token swap in USD", async () => {
+      getIntent.mockImplementation(() =>
+        HttpResponse.json(
+          mockAgentIntentRecord({
+            intent: mockSwapOperation({
+              fromAsset: USDC.id,
+              toAsset: "ethereum/erc20/usd_tether__erc20_",
+              fromAmount: "100",
+              toAmount: "99.9",
+            }),
+          }),
+        ),
+      );
+      renderRequest(
+        { ...emptyWallet, countervalues: usdRates([ETHEREUM, 3000], [USDC, 1]) },
+        { ...liveQuote({ toAmount: "99.9" }), estimatedFeeInBaseUnits: "4200000000000000" },
+      );
+
+      expect(await screen.findByText("Estimated fees: $12.60")).toBeVisible();
+    });
+
     it("should warn that a pending swap's amounts may vary, with the providers' disclaimer", async () => {
       getIntent.mockImplementation(() =>
         HttpResponse.json({ ...swap, intent: { ...swap.intent, description: undefined } }),

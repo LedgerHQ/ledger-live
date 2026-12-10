@@ -333,8 +333,9 @@ export function useIntentRequestViewModel({
   const swap = transfer?.type === "swap" ? transfer : undefined;
   const exactAmountOf = useBaseUnitsAmountOf(swapSourceIds(swap));
   const assets = pricedAssets(data);
-  const usdValueOf = useUsdValueOf(assets, trackUsdRates);
-  const valueOf = useValueOf(pricedLedgerIds(transfer?.network, assets), usdValueOf);
+  const ledgerIds = pricedLedgerIds(transfer?.network, assets);
+  const usdValueOf = useUsdValueOf(ledgerIds, trackUsdRates);
+  const valueOf = useValueOf(ledgerIds, usdValueOf);
   useRequestTitle(data?.intent.type, onTitleChange);
 
   if (isLoading || (isFetching && !data)) return { status: "loading" };
