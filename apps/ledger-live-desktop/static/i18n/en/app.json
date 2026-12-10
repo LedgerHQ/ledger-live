@@ -6202,6 +6202,10 @@
         "launch": "Test lock screen",
         "assets": "Graphical assets"
       },
+      "hideExperimentalHeader": {
+        "title": "Hide Developer mode banner",
+        "description": "Hide the banner shown when experimental features are active."
+      },
       "jsThreadMonitor": {
         "title": "JS thread monitor",
         "description": "Toggle JS thread stall monitor overlay, showing thread responsiveness metrics."

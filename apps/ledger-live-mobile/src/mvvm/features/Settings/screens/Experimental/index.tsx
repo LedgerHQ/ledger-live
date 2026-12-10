@@ -3,10 +3,10 @@ import React from "react";
 import { useTranslation } from "~/context/Locale";
 import { isEnvDefault } from "@shared/env";
 
-import { Alert } from "@ledgerhq/native-ui";
-import { experimentalFeatures } from "../../../experimental";
+import { Banner } from "@ledgerhq/lumen-ui-rnative";
+import { experimentalFeatures } from "~/experimental";
 import FeatureRow from "./FeatureRow";
-import SettingsNavigationScrollView from "../SettingsNavigationScrollView";
+import SettingsNavigationScrollView from "~/screens/Settings/SettingsNavigationScrollView";
 
 export default function ExperimentalSettings() {
   const { t } = useTranslation();
@@ -14,7 +14,7 @@ export default function ExperimentalSettings() {
   return (
     <SettingsNavigationScrollView>
       <TrackScreen category="Settings" name="Experimental" />
-      <Alert title={t("settings.experimental.disclaimer")} showIcon={false} />
+      <Banner appearance="warning" title={t("settings.experimental.disclaimer")} />
       {experimentalFeatures.map(feat =>
         !feat.shadow || (feat.shadow && !isEnvDefault(feat.name)) ? (
           <FeatureRow key={feat.name} feature={feat} />

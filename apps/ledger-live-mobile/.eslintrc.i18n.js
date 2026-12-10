@@ -35,7 +35,7 @@ module.exports = {
         "src/mvvm/features/**/Debug/**/*",
         "src/screens/FeatureFlagsSettings/**/*",
         "src/components/AnalyticsConsole/**/*",
-        "src/screens/Settings/Experimental/**/*",
+        "src/mvvm/features/Settings/screens/Experimental/**/*",
         "src/components/PerformanceConsole/**/*",
         "src/components/CustomImage/TestImage.tsx",
         /**

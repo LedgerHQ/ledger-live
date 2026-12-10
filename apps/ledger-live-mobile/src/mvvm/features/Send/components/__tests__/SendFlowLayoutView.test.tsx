@@ -5,7 +5,7 @@ import { render, screen } from "@testing-library/react-native";
 
 import { SendFlowLayoutView } from "../SendFlowLayoutView";
 
-jest.mock("~/screens/Settings/Experimental/ExperimentalHeader", () => ({
+jest.mock("LLM/features/Settings/components/ExperimentalHeader", () => ({
   useIsExperimentalHeaderVisible: jest.fn(() => false),
 }));
 
@@ -87,7 +87,7 @@ describe("SendFlowLayoutView", () => {
 
   it("should omit the top safe area when the experimental header is visible", () => {
     const { useIsExperimentalHeaderVisible } = jest.requireMock(
-      "~/screens/Settings/Experimental/ExperimentalHeader",
+      "LLM/features/Settings/components/ExperimentalHeader",
     );
     useIsExperimentalHeaderVisible.mockReturnValue(true);
 

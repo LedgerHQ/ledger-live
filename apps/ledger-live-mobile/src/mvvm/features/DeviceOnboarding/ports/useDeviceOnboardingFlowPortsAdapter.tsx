@@ -28,7 +28,7 @@ import { PowerOnSheet } from "LLM/features/DeviceOnboarding/components/PowerOnSh
 import { QuitConfirmation } from "LLM/features/DeviceOnboarding/components/QuitConfirmation";
 import { useOpenExperimentalSettings } from "LLM/features/DeviceOnboarding/hooks/useOpenExperimentalSettings";
 import { useFeature } from "@features/platform-feature-flags";
-import { useExperimental } from "~/experimental";
+import { useIsExperimentalHeaderVisible } from "LLM/features/Settings/components/ExperimentalHeader";
 import { urls } from "~/utils/urls";
 import { toLiveDevice } from "./onboardingDevice";
 
@@ -109,7 +109,7 @@ function renderQuitConfirmation(props: QuitConfirmationModel) {
 
 /** Mobile implementation of the device onboarding flow ports. */
 export function useDeviceOnboardingFlowPortsAdapter(): DeviceOnboardingFlowPorts {
-  const hasExperimentalHeader = useExperimental();
+  const hasExperimentalHeader = useIsExperimentalHeaderVisible();
   const onOpenExperimentalSettings = useOpenExperimentalSettings();
   const counterfeitWarningEnabled = useFeature("lwmOnboardingCounterfeitWarning")?.enabled === true;
 

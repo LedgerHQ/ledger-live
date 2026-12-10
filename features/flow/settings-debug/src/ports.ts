@@ -26,6 +26,8 @@ export type SettingsDebugValues = Readonly<{
   mockServerTransport?: boolean;
   /** Whether the JS thread monitor overlay is shown. Undefined when the app has none: the row is hidden. */
   jsThreadMonitor?: boolean;
+  /** Whether the experimental header is hidden. Undefined when the app has none: the row is hidden. */
+  hideExperimentalHeader?: boolean;
   /** `SCAN_FOR_INVALID_PATHS`. Undefined when the app has none: the row is hidden. */
   extendedAccountSearch?: boolean;
   /** `FORCE_PROVIDER`, the My Ledger app provider. */
@@ -46,6 +48,7 @@ export type SettingsDebugUpdate = UpdateOf<{
   recoverDeeplinks: boolean;
   mockServerTransport: boolean;
   jsThreadMonitor: boolean;
+  hideExperimentalHeader: boolean;
   extendedAccountSearch: boolean;
   forceProvider: number;
   eip1559MinimumFeesGate: boolean;

@@ -3,7 +3,7 @@ import { setEnvUnsafe, isEnvDefault, getEnv } from "@shared/env";
 import { useDeviceManagementKit } from "@ledgerhq/live-dmk-mobile";
 import { useFeature } from "@features/platform-feature-flags";
 import type { FeatureId } from "@shared/feature-flags";
-import { Feature, isReadOnly } from "../../../experimental";
+import { Feature, isReadOnly } from "~/experimental";
 import SettingsRow from "~/components/SettingsRow";
 import FeatureSwitch from "./FeatureSwitch";
 import FeatureInteger from "./FeatureInteger";
