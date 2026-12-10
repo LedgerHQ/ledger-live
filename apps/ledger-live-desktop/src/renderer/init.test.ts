@@ -12,11 +12,37 @@ jest.mock("~/config/bridge-setup", () => ({
   setupRateLookups: jest.fn(),
 }));
 
+jest.mock("@ledgerhq/live-common/network/explorerStatusTransport", () => ({
+  setExplorerStatusTransport: jest.fn(),
+}));
+jest.mock("~/renderer/bridge", () => ({
+  ...jest.requireActual("~/renderer/bridge"),
+  system: { fetchExplorerStatus: jest.fn() },
+}));
+
 describe("renderer init", () => {
+  beforeEach(() => {
+    jest.resetModules();
+  });
+
   it("registers the rate lookups when the renderer boots", () => {
     expect(() => require("./init")).not.toThrow();
     const { setupRateLookups } = require("~/config/bridge-setup");
 
     expect(setupRateLookups).toHaveBeenCalledTimes(1);
+  });
+
+  it("routes the explorer status transport through the main process when the renderer boots", async () => {
+    expect(() => require("./init")).not.toThrow();
+    const {
+      setExplorerStatusTransport,
+    } = require("@ledgerhq/live-common/network/explorerStatusTransport");
+    const { system } = require("~/renderer/bridge");
+    jest.mocked(system.fetchExplorerStatus).mockResolvedValue(403);
+
+    expect(setExplorerStatusTransport).toHaveBeenCalledTimes(1);
+    const [transport] = setExplorerStatusTransport.mock.calls[0];
+    await expect(transport("https://explorer.test/api")).resolves.toBe(403);
+    expect(system.fetchExplorerStatus).toHaveBeenCalledWith("https://explorer.test/api");
   });
 });
