@@ -1,6 +1,13 @@
 import type { TxEndpointPage } from "../network";
 import { TrongridTxInfo } from "../types";
-import { compareTxsByTimestamp, pageBoundary, parseCursor, stepPast, walksBefore } from "./cursor";
+import {
+  compareTxsByTimestamp,
+  formatCursor,
+  pageBoundary,
+  parseCursor,
+  stepPast,
+  walksBefore,
+} from "./cursor";
 
 const page = (rawTimestamps: number[], next?: string): TxEndpointPage => ({
   rawTimestamps,
@@ -11,7 +18,15 @@ const page = (rawTimestamps: number[], next?: string): TxEndpointPage => ({
 describe("cursor", () => {
   describe("parseCursor", () => {
     it("round-trips a timestamp", () => {
-      expect(parseCursor(String(1717419792000))).toBe(1717419792000);
+      const cursor = { timestamp: 1717419792000, onlyInternalRemains: false };
+      expect(formatCursor(cursor)).toBe("1717419792000");
+      expect(parseCursor(formatCursor(cursor))).toEqual(cursor);
+    });
+
+    it("round-trips a timestamp after which only internal records remain", () => {
+      const cursor = { timestamp: 1717419792000, onlyInternalRemains: true };
+      expect(formatCursor(cursor)).toBe("1717419792000-internal");
+      expect(parseCursor(formatCursor(cursor))).toEqual(cursor);
     });
 
     it("reads no cursor as null", () => {
@@ -19,9 +34,12 @@ describe("cursor", () => {
       expect(parseCursor("")).toBeNull();
     });
 
-    it.each(["invalid", "12:abc", "-5", "1.5", "99999999999999999999"])("rejects %s", cursor => {
-      expect(() => parseCursor(cursor)).toThrow("Invalid cursor format");
-    });
+    it.each(["invalid", "12:abc", "-internal", "12-other", "-5", "1.5", "99999999999999999999"])(
+      "rejects %s",
+      cursor => {
+        expect(() => parseCursor(cursor)).toThrow("Invalid cursor format");
+      },
+    );
   });
 
   describe("walksBefore / stepPast", () => {

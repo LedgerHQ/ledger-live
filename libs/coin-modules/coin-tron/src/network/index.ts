@@ -626,23 +626,6 @@ export async function getTransactionInfoById(
   return info?.id ? info : undefined;
 }
 
-export type TransactionByIdAPI = Pick<TransactionTronAPI, "txID" | "ret" | "raw_data">;
-
-/** The transaction as signed, with its result, or undefined when the node does not know it yet. */
-export async function getTransactionById(
-  logger: Logger,
-  config: TronCoinConfig,
-  txId: string,
-): Promise<TransactionByIdAPI | undefined> {
-  const tx = await post<{ value: string }, TransactionByIdAPI>(
-    logger,
-    config,
-    `/wallet/gettransactionbyid`,
-    { value: txId },
-  );
-  return tx?.txID ? tx : undefined;
-}
-
 /**
  * A TRC20 transfer minted inside a contract's constructor reaches us with no token address at all:
  * TronGrid has no `token_info` for a contract created in that very transaction, and a
@@ -732,7 +715,7 @@ async function getAllTransactions<T>(
   return all;
 }
 
-const TRONGRID_ORIGIN = /^https:\/\/api(\.[a-z]*)?\.trongrid\.io/;
+const TRONGRID_ORIGIN = /^https:\/\/api(\.[a-z]+)?\.trongrid\.io(:\d+)?(?=[/?]|$)/;
 
 /** TronGrid's next-page link, on the configured explorer host. */
 function toConfiguredHost(config: TronCoinConfig, url: string | undefined): string | undefined {
