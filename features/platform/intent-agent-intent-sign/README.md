@@ -17,6 +17,7 @@
 | `refused`    | `refused { error }`                      | Refused on the device; the intent stays pending.           |
 | `error`      | `failed { error, stage }`                | Any other failure; `stage` is `craft`, `sign` or `submit`. |
 
+- A swap passes `prepareSwap`, which returns the craft parameters from a fresh quote. It runs before every craft, retries included, and counts in that craft's 15 s; its errors end the job as `failed` at the `craft` stage, as they were thrown.
 - EVM signatures are sent as `0x` + r‖s‖v with v 27/28; Solana signatures as 64-byte lowercase hex.
 - A `stale_revision` or `duplicate_event` from craft, and a `stale_revision` from submit, craft and sign once more.
 - A Solana transaction signed more than 45 s after its craft is crafted and signed again before submit; if that is too slow again, the job fails without submitting.
