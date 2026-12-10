@@ -52,7 +52,6 @@ export function useSetupPreviewViewModel({ onClose }: SetupPreviewProps): SetupP
     onRecoveryKeySupportChange: setRecoveryKeySupport,
     dialogOnTop,
     onDialogOnTopChange: setDialogOnTop,
-    onClose,
     setup: stage
       ? {
           device,

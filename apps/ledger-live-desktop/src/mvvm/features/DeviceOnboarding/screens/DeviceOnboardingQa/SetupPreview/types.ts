@@ -22,5 +22,4 @@ export type SetupPreviewViewProps = Readonly<{
   onDialogOnTopChange: (value: PreviewToggle) => void;
   onRecoveryKeySupportChange: (support: PreviewToggle) => void;
   setup: SetupScreenProps | null;
-  onClose: () => void;
 }>;

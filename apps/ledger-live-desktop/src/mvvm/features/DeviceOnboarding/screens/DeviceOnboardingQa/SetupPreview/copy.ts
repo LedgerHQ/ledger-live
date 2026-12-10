@@ -1,6 +1,5 @@
 export const PREVIEW_COPY = {
   title: "Setup screen preview",
-  close: "Close",
   model: "Device model",
   machineState: "Machine state",
   recoveryKey: "Recovery Key support",
