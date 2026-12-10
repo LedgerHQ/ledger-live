@@ -5,10 +5,10 @@ import { Flex, Text } from "@ledgerhq/native-ui";
 import styled, { useTheme } from "styled-components/native";
 import { AnalyticsPage } from "../../hooks/useLedgerSyncAnalytics";
 
-type Props = {
+type Props = Readonly<{
   pinCode: string;
   isInLumenSheet?: boolean;
-};
+}>;
 
 export default function PinCodeDisplay({ pinCode, isInLumenSheet = false }: Props) {
   const { t } = useTranslation();

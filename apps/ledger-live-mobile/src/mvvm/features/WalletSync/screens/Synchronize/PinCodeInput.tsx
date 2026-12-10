@@ -7,12 +7,12 @@ import { AnalyticsPage } from "../../hooks/useLedgerSyncAnalytics";
 import { NativeSyntheticEvent, TextInput, TextInputKeyPressEventData } from "react-native";
 import { useBottomSheetKeyboardAwareInput } from "@shared/ui-queued-bottom-sheet/keyboard";
 
-type Props = {
+type Props = Readonly<{
   handleSendDigits: (input: string) => void;
   nbDigits: number;
   focusOnMount?: boolean;
   isInLumenSheet?: boolean;
-};
+}>;
 
 export default function PinCodeInput({
   nbDigits,
