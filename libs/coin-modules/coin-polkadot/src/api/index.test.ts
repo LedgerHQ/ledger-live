@@ -233,16 +233,15 @@ describe("index", () => {
   });
 
   describe("validateAddress", () => {
-    it("validates against the network the api was created with", async () => {
+    it("validates against the currency passed by the caller", async () => {
       const westendAddress = "5CWxM4P2jSh17EBBscV9XNmxynnEsAP4B5qSYTBNiU8XD7XZ";
+      const api = createApi("polkadot");
 
       await expect(
-        createApi("assethub_westend").validateAddress(context, westendAddress, {}),
+        api.validateAddress(context, westendAddress, { currencyId: "assethub_westend" }),
       ).resolves.toBe(true);
       await expect(
-        createApi("polkadot").validateAddress(context, westendAddress, {
-          currencyId: "assethub_westend",
-        }),
+        api.validateAddress(context, westendAddress, { currencyId: "polkadot" }),
       ).resolves.toBe(false);
     });
   });
