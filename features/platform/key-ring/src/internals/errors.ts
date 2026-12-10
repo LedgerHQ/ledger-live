@@ -11,9 +11,7 @@ export function toError(error: unknown): Error {
   if (typeof error === "string") return new Error(error);
 
   const message = (error as { message?: unknown } | null)?.message;
-  const mapped = new Error(
-    typeof message === "string" ? message : "Ledger Sync device call failed",
-  );
+  const mapped = new Error(typeof message === "string" ? message : "Key ring device call failed");
   const name = getErrorName(error);
   if (name) mapped.name = name;
   return mapped;

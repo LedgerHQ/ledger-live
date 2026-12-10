@@ -48,7 +48,7 @@ export function deliverLateResult<Result>(
     onResult(result);
   } catch (error) {
     // The subscriber is closed, so the throw cannot end the job: only the log reports it.
-    console.error("Ledger Sync: storing a late result failed", error);
+    console.error("Key ring: storing a late result failed", error);
   }
 }
 

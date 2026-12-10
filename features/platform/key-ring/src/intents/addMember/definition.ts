@@ -26,7 +26,7 @@ import type { AddMemberIntentDefinition } from "./types";
  * ```
  */
 export const addMemberIntentDefinition: AddMemberIntentDefinition = {
-  label: "Ledger Sync add member",
+  label: "Key ring add member",
   requiresConnectedDevice: true,
   delegateDeviceLockStateHandlingToExecutor: true,
   job: addMemberIntentJob,

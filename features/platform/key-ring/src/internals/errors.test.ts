@@ -52,6 +52,6 @@ describe("toError", () => {
 
     expect(error).toBeInstanceOf(Error);
     expect(error.name).toBe("Error");
-    expect(error.message).toBe("Ledger Sync device call failed");
+    expect(error.message).toBe("Key ring device call failed");
   });
 });
