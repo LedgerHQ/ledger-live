@@ -170,7 +170,7 @@ export async function refreshOperations(
   return refreshedOperationsOrNull.filter((op): op is LiveOperation => !!op);
 }
 
-const CURRENCIES_WITH_READINESS: string[] = ["sei_evm", "adi"];
+const CURRENCIES_WITH_READINESS: ReadonlySet<string> = new Set(["sei_evm", "adi"]);
 
 /**
  * A Sei account can only transact (swap included) once its EVM (0x) address is
@@ -257,7 +257,7 @@ export default function evmBridge(currency: CryptoCurrency): BridgeApi {
         : stake.amount,
     ...(getStakingContract(currency.id) ? { stakingSupported: true } : {}),
     // Sei (activation) and ADI (region) have a readiness; elsewhere it stays undefined (= ready).
-    ...(CURRENCIES_WITH_READINESS.includes(currency.id) ? { getAccountReadiness } : {}),
+    ...(CURRENCIES_WITH_READINESS.has(currency.id) ? { getAccountReadiness } : {}),
     // Config comes from `getCurrencyConfiguration` (the live-common config source), available at
     // bridge-assembly time. Only expose refreshOperations
     // for explorer-less chains (e.g. core) — explorer-backed chains rely on the explorer's results.

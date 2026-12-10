@@ -21,7 +21,10 @@ export function getExplorerProbeUrl(currencyId: string): string {
   if (!uri?.startsWith("https://")) {
     throw new Error(`no https explorer uri configured for ${currencyId}`);
   }
-  const origin = uri.replace(/\/+$/, "").replace(/\/api$/, "");
+  let end = uri.length;
+  while (end > 0 && uri[end - 1] === "/") end--;
+  let origin = uri.slice(0, end);
+  if (origin.endsWith("/api")) origin = origin.slice(0, -"/api".length);
   return `${origin}${PROBE_PATH}`;
 }
 
