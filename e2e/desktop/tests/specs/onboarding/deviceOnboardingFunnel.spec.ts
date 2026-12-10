@@ -5,9 +5,17 @@ import { deviceOnboardingFunnelFlags } from "tests/utils/featureFlagUtils";
 
 const FUNNEL_TAGS = ["@onboarding", ...deviceWithScreenTags()];
 
+// The Developer settings route, which holds the QA screen, exists only in developer mode.
+const DEVELOPER_MODE_SETTINGS = {
+  shareAnalytics: false,
+  hasSeenAnalyticsOptInPrompt: true,
+  developerMode: true,
+};
+
 test.describe("Device onboarding funnel - seeded device", () => {
   test.use({
     teamOwner: Team.ENGAGEMENT,
+    settings: DEVELOPER_MODE_SETTINGS,
     featureFlags: deviceOnboardingFunnelFlags(),
     mockDeviceParams: { onboarded: true },
   });
@@ -26,6 +34,7 @@ test.describe("Device onboarding funnel - seeded device", () => {
 test.describe("Device onboarding funnel - unseeded device", () => {
   test.use({
     teamOwner: Team.ENGAGEMENT,
+    settings: DEVELOPER_MODE_SETTINGS,
     featureFlags: deviceOnboardingFunnelFlags({ connectUnseededDevice: false }),
     mockDeviceParams: { onboarded: false },
   });
