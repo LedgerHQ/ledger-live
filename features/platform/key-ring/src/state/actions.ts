@@ -1,5 +1,10 @@
 import { keyRingMemberKeySet, keyRingTreeSet } from "@domain/entity-key-ring";
-import type { KeyRingMemberKeyUpdate, KeyRingThunk, KeyRingTreeUpdate } from "../types";
+import type {
+  KeyRingAction,
+  KeyRingMemberKeyUpdate,
+  KeyRingThunk,
+  KeyRingTreeUpdate,
+} from "../types";
 import { memberKeyRecordOf, treeRecordOf } from "../internals/handles/handles";
 import { runtimePartsOf } from "../internals/runtime";
 import { readKeyRingRuntime } from "./runtime";
@@ -45,7 +50,7 @@ export function resetKeyRingState(): KeyRingThunk {
  * dispatch(commitKeyRingTree(tree));
  * ```
  */
-export function commitKeyRingTree(update: KeyRingTreeUpdate) {
+export function commitKeyRingTree(update: KeyRingTreeUpdate): KeyRingAction {
   return keyRingTreeSet(treeRecordOf(update));
 }
 
@@ -58,6 +63,6 @@ export function commitKeyRingTree(update: KeyRingTreeUpdate) {
  * dispatch(commitKeyRingMemberKey(await client.createMemberKey()));
  * ```
  */
-export function commitKeyRingMemberKey(update: KeyRingMemberKeyUpdate) {
+export function commitKeyRingMemberKey(update: KeyRingMemberKeyUpdate): KeyRingAction {
   return keyRingMemberKeySet(memberKeyRecordOf(update));
 }
