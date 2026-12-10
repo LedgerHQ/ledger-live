@@ -1,4 +1,4 @@
-import type { AgentLinkValidation } from "./AgentEnrollment.types";
+import type { AgentLinkValidation } from "./types";
 
 const ENROLLMENT_VERSION = "2";
 const RECOVERY_VERSION = "3";

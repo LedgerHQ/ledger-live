@@ -18,7 +18,7 @@ import type {
   EnrollmentDelivery,
   EnrollmentProblem,
   EnrollmentStep,
-} from "./AgentEnrollment.types";
+} from "./types";
 
 type KnownAgents = Readonly<{ avatar: AgentAvatar; alreadyAdded: boolean }>;
 
