@@ -3,6 +3,7 @@ import { ConnectDeviceUIStateTypes } from "@ledgerhq/live-dmk-desktop";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { firstValueFrom } from "rxjs";
 import { createDeviceOnboardingConnector } from "./deviceConnector";
+import { releaseUnopenedConnection } from "./ports";
 
 const openTransport = jest.fn();
 const disconnectTransport = jest.fn();
@@ -25,6 +26,7 @@ jest.mock("@ledgerhq/live-dmk-desktop", () => ({
   getDeviceManagementKit: () => ({
     getConnectedDevice: (input: { sessionId: string }) => getConnectedDevice(input),
     listConnectedDevices: () => listConnectedDevices(),
+    disconnect: (input: { sessionId: string }) => disconnectTransport(input),
   }),
   mockserverIdentifier: "mockserver",
   webHidTransportIdentifier: "web-hid",
@@ -122,6 +124,33 @@ describe("createDeviceOnboardingConnector", () => {
       subscription.unsubscribe();
       completeDiscovery();
       await flushPromises();
+
+      expect(disconnectTransport).not.toHaveBeenCalled();
+    });
+
+    it("should release a host-created first connection when rejected before opening", async () => {
+      disconnectTransport.mockResolvedValue(undefined);
+      const connector = createDeviceOnboardingConnector({ isMockServerEnabled: false });
+
+      const event = await firstValueFrom(connector.connect({ expectedDevice: undefined }));
+      expect(event.type).toBe("connected");
+      if (event.type !== "connected") return;
+
+      await releaseUnopenedConnection(event.connection);
+
+      expect(disconnectTransport).toHaveBeenCalledWith({ sessionId: "session-1" });
+    });
+
+    it("should leave a reused first connection connected when rejected before opening", async () => {
+      disconnectTransport.mockResolvedValue(undefined);
+      listConnectedDevices.mockReturnValue([{ sessionId: "session-1" }]);
+      const connector = createDeviceOnboardingConnector({ isMockServerEnabled: false });
+
+      const event = await firstValueFrom(connector.connect({ expectedDevice: undefined }));
+      expect(event.type).toBe("connected");
+      if (event.type !== "connected") return;
+
+      await releaseUnopenedConnection(event.connection);
 
       expect(disconnectTransport).not.toHaveBeenCalled();
     });
