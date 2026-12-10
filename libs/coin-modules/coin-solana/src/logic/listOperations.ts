@@ -283,7 +283,7 @@ type TxMeta = {
   slot: number;
   blockTime: number;
   fee: bigint;
-  feesPayer: string;
+  feesPayer: string | undefined;
   failed: boolean;
 };
 
@@ -319,13 +319,19 @@ type MakeOperationParams = {
   meta: TxMeta;
   operationIndex: number;
   details?: Record<string, unknown>;
-  feesPayer?: string | undefined;
 };
 
-function makeOperation(params: MakeOperationParams): Operation {
-  const { address, opType, value, senders, recipients, asset, meta, operationIndex, details } =
-    params;
-  const feesPayer = "feesPayer" in params ? params.feesPayer : meta.feesPayer;
+function makeOperation({
+  address,
+  opType,
+  value,
+  senders,
+  recipients,
+  asset,
+  meta,
+  operationIndex,
+  details,
+}: MakeOperationParams): Operation {
   return {
     id: `${address}-${meta.hash}-${opType}-${operationIndex}`,
     type: opType,
@@ -345,7 +351,7 @@ function makeOperation(params: MakeOperationParams): Operation {
       },
       fees: meta.fee,
       feesAsset: { type: "native" },
-      ...(feesPayer ? { feesPayer } : {}),
+      ...(meta.feesPayer ? { feesPayer: meta.feesPayer } : {}),
       date: new Date(meta.blockTime * 1000),
       failed: meta.failed,
     },
@@ -408,7 +414,6 @@ function parseNativeOperations(
         asset: { type: "native" },
         meta,
         operationIndex: 0,
-        feesPayer: undefined,
         ...(stakingOp.details ? { details: stakingOp.details } : {}),
       }),
     ];
