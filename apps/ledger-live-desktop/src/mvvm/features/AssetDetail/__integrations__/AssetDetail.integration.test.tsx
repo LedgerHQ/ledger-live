@@ -52,7 +52,6 @@ const TEST_ID = {
   ACTION_RECEIVE: "asset-detail-action-receive",
   ACTION_SELL: "asset-detail-action-sell",
   ACTION_SEND: "asset-detail-action-send",
-  ACTION_SWAP: "asset-detail-action-swap",
   HEADER_OPTIONS: "asset-detail-header-options-trigger",
   STAKING_SECTION: "asset-detail-staking-section",
   EARN_BANNER: "asset-detail-earn-banner",
@@ -122,6 +121,12 @@ const setupRoute = (
 
 const setLocation = (state: unknown = null, pathname = "/asset/bitcoin") =>
   useLocation.mockReturnValue({ state, pathname, search: "", hash: "" });
+
+const perpsFlags = (entryPointsEnabled = true) =>
+  withFlagOverrides({
+    entryPointsServices: { enabled: entryPointsEnabled, params: { services: ["perps"] } },
+    ptxPerpsLiveApp: { enabled: true, params: { manifest_id: "perps" } },
+  });
 
 const expectHeader = () => expect(screen.getByTestId(TEST_ID.HEADER)).toBeVisible();
 const expectAssetTicker = (ticker: string) => {
@@ -1090,66 +1095,6 @@ describe("AssetDetail integration", () => {
     });
   });
 
-  describe("swap console A/B test", () => {
-    const actionTestIds = () =>
-      within(screen.getByTestId(TEST_ID.ACTION_BAR))
-        .getAllByRole("button")
-        .map(button => button.dataset.testid);
-
-    it("does not show the swap action when the A/B test is disabled", async () => {
-      mockMarket.withData(MarketMockedResponse.bitcoinDetail);
-      setupRoute("bitcoin", { list: [] });
-
-      render(<AssetDetail />);
-
-      await waitFor(() => {
-        expect(screen.getByTestId(TEST_ID.ACTION_BUY)).toBeEnabled();
-      });
-
-      expect(screen.queryByTestId(TEST_ID.ACTION_SWAP)).not.toBeInTheDocument();
-    });
-
-    it("shows the swap action first when the quick action param is on", async () => {
-      mockMarket.withData(MarketMockedResponse.bitcoinDetail);
-      setupRoute("bitcoin", { list: [] });
-
-      render(<AssetDetail />, {
-        initialState: withFlagOverrides({
-          lwdSwapConsoleAbtest: { enabled: true, params: { console: false, quickAction: true } },
-        }),
-      });
-
-      await waitFor(() => {
-        expect(screen.getByTestId(TEST_ID.ACTION_SWAP)).toBeEnabled();
-      });
-
-      expect(actionTestIds()).toEqual([
-        TEST_ID.ACTION_SWAP,
-        TEST_ID.ACTION_RECEIVE,
-        TEST_ID.ACTION_BUY,
-        TEST_ID.ACTION_SELL,
-        TEST_ID.ACTION_SEND,
-      ]);
-    });
-
-    it("does not show the swap action when the quick action param is off", async () => {
-      mockMarket.withData(MarketMockedResponse.bitcoinDetail);
-      setupRoute("bitcoin", { list: [] });
-
-      render(<AssetDetail />, {
-        initialState: withFlagOverrides({
-          lwdSwapConsoleAbtest: { enabled: true, params: { console: true, quickAction: false } },
-        }),
-      });
-
-      await waitFor(() => {
-        expect(screen.getByTestId(TEST_ID.ACTION_BUY)).toBeEnabled();
-      });
-
-      expect(screen.queryByTestId(TEST_ID.ACTION_SWAP)).not.toBeInTheDocument();
-    });
-  });
-
   describe("route params", () => {
     it("resolves a token when route id is URL-encoded", async () => {
       mockMarket.withData(MarketMockedResponse.bitcoinDetail);
@@ -1346,6 +1291,80 @@ describe("AssetDetail integration", () => {
           openId: expect.any(String),
         },
       });
+    });
+  });
+
+  describe("perps CTA", () => {
+    const PERPS_CTA = "asset-detail-perps-cta";
+    const setupHeldBitcoin = () => {
+      mockMarket.withData(MarketMockedResponse.bitcoinDetail);
+      const account = genAccount("asset-detail-perps-account", { currency: btc });
+      const item = buildDistributionItem({ accounts: [account] });
+      setupRoute("bitcoin", { bySlug: { bitcoin: item }, list: [item] });
+    };
+
+    const setupUnheldAsset = (
+      routeId: string,
+      marketResponse: typeof MarketMockedResponse.bitcoinDetail,
+    ) => {
+      mockMarket.withData(marketResponse);
+      setupRoute(routeId, { list: [] });
+    };
+
+    it("shows the banner on a held supported asset", async () => {
+      setupHeldBitcoin();
+
+      renderWithMockedCounterValuesProvider(<AssetDetail />, { initialState: perpsFlags() });
+
+      const cta = await screen.findByTestId(PERPS_CTA);
+      expect(within(cta).getByText("Perpetuals")).toBeVisible();
+      expect(within(cta).getByText("Trade with leverage")).toBeVisible();
+      expect(within(cta).getByText("Go long, go short with up to 40x")).toBeVisible();
+    });
+
+    it("shows the banner on an unheld supported asset", async () => {
+      setupUnheldAsset("bitcoin", MarketMockedResponse.bitcoinDetail);
+
+      renderWithMockedCounterValuesProvider(<AssetDetail />, { initialState: perpsFlags() });
+
+      expect(await screen.findByTestId(PERPS_CTA)).toBeVisible();
+    });
+
+    it("hides the banner on an unsupported asset", async () => {
+      setupUnheldAsset("usd-coin", MarketMockedResponse.usdcDetail);
+
+      renderWithMockedCounterValuesProvider(<AssetDetail />, { initialState: perpsFlags() });
+
+      await waitFor(() => expectHeader());
+      expect(screen.queryByTestId(PERPS_CTA)).not.toBeInTheDocument();
+    });
+
+    it("hides the banner when the entry points services flag is disabled", async () => {
+      setupHeldBitcoin();
+
+      renderWithMockedCounterValuesProvider(<AssetDetail />, { initialState: perpsFlags(false) });
+
+      await waitFor(() => expectHeader());
+      expect(screen.queryByTestId(PERPS_CTA)).not.toBeInTheDocument();
+    });
+
+    it("tracks the click and opens the perps live app", async () => {
+      setupHeldBitcoin();
+
+      const { user } = renderWithMockedCounterValuesProvider(<AssetDetail />, {
+        initialState: perpsFlags(),
+      });
+
+      const cta = await screen.findByTestId(PERPS_CTA);
+      await user.click(within(cta).getByRole("button", { name: /Trade/ }));
+
+      expect(track).toHaveBeenCalledWith("button_clicked", {
+        button: "perps",
+        page: "Asset",
+        asset: "bitcoin",
+      });
+      expect(mockNavigate).toHaveBeenCalledTimes(1);
+      expect(mockNavigate).toHaveBeenCalledWith("/perps");
     });
   });
 

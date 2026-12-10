@@ -1,9 +1,11 @@
 import React from "react";
 import { ScrollView } from "react-native";
+import { PerpsSearchSection } from "@features/flow-perps-asset-entry-points";
 import type { StockSuggestion } from "@features/platform-aggregated-assets";
 import { Box } from "@ledgerhq/lumen-ui-rnative";
 import { Warning } from "@ledgerhq/lumen-ui-rnative/symbols";
 import type { LumenViewStyle } from "@ledgerhq/lumen-ui-rnative/styles";
+import { ScreenName } from "~/const";
 import { useTranslation } from "~/context/Locale";
 import type { MarketAssetDisplayData } from "LLM/components/AssetListItem";
 import { AssetRowsSection } from "../AssetRowsSection";
@@ -20,6 +22,7 @@ type Props = Readonly<{
   onSeeAll: (category: GlobalSearchCategory) => void;
   onAssetPress: (asset: MarketAssetDisplayData) => void;
   onStockPress: (stock: StockSuggestion) => void;
+  onOpenPerps: () => void;
 }>;
 
 export function DefaultSections({
@@ -29,6 +32,7 @@ export function DefaultSections({
   onSeeAll,
   onAssetPress,
   onStockPress,
+  onOpenPerps,
 }: Props) {
   const { t } = useTranslation();
 
@@ -69,6 +73,7 @@ export function DefaultSections({
           onSeeAll={onSeeAll}
           onStockPress={onStockPress}
         />
+        <PerpsSearchSection page={ScreenName.GlobalSearch} onOpenPerps={onOpenPerps} />
       </Box>
     </ScrollView>
   );

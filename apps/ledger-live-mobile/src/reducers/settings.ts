@@ -9,6 +9,13 @@ import {
 } from "@domain/entity-settings-asset-management";
 import { selectNotifications } from "@domain/entity-settings-notifications";
 import {
+  selectLanguage,
+  selectLanguageIsSetByUser,
+  selectLocale,
+  settingsLanguageInitialState,
+  type SettingsLanguageState,
+} from "@features/platform-settings-language";
+import {
   selectOsTheme,
   selectTheme,
   type OsTheme,
@@ -53,7 +60,6 @@ import type {
   SettingsPayload,
   SettingsSetCountervaluePayload,
   SettingsSetHasOrderedNanoPayload,
-  SettingsSetLanguagePayload,
   SettingsSetLastConnectedDevicePayload,
   SettingsSetLastSeenCustomImagePayload,
   SettingsSetPairsPayload,
@@ -121,9 +127,6 @@ export const INITIAL_STATE: SettingsState = {
     hash: "",
   },
   dismissedDynamicCards: [],
-  language: getDefaultLanguageLocale(),
-  languageIsSetByUser: false,
-  locale: getDefaultLocale(),
   seenDevices: [],
   knownDeviceModelIds: {
     blue: false,
@@ -194,7 +197,6 @@ const handlers: ReducerMap<SettingsState, SettingsPayload> = {
     return {
       ...state,
       ...filteredPayload,
-      locale: filteredPayload.locale ?? state.locale ?? getDefaultLocale(),
       ...(filteredPayload.selectedTimeRange === undefined && { selectedTimeRange: "day" }),
     };
   },
@@ -339,12 +341,6 @@ const handlers: ReducerMap<SettingsState, SettingsPayload> = {
     dismissedDynamicCards: Array.from(
       new Set((action as Action<SettingsSetDismissedDynamicCardsPayload>).payload),
     ),
-  }),
-
-  [SettingsActionTypes.SETTINGS_SET_LANGUAGE]: (state, action) => ({
-    ...state,
-    language: (action as Action<SettingsSetLanguagePayload>).payload,
-    languageIsSetByUser: true,
   }),
 
   [SettingsActionTypes.LAST_SEEN_DEVICE_INFO]: (state, action) => {
@@ -739,10 +735,17 @@ export const resolvedThemeSelector = createSelector(
     return theme === "light" ? "light" : "dark";
   },
 );
+/** The state the language slice starts with: the system language and locale, as before the move. */
+export const initialSettingsLanguageState = (): SettingsLanguageState => ({
+  ...settingsLanguageInitialState,
+  language: getDefaultLanguageLocale(),
+  locale: getDefaultLocale(),
+});
+
 export const languageSelector = (state: State) =>
-  state.settings.language || getDefaultLanguageLocale();
-export const languageIsSetByUserSelector = (state: State) => state.settings.languageIsSetByUser;
-export const localeSelector = (state: State) => state.settings.locale || getDefaultLocale();
+  selectLanguage(state) || getDefaultLanguageLocale();
+export const languageIsSetByUserSelector = (state: State) => selectLanguageIsSetByUser(state);
+export const localeSelector = (state: State) => selectLocale(state) || getDefaultLocale();
 export const knownDeviceModelIdsSelector = (state: State) => state.settings.knownDeviceModelIds;
 export const customImageTypeSelector = (state: State) => state.settings.customLockScreenType;
 

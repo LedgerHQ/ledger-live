@@ -46,12 +46,10 @@ function renderAccountPage({
   account = btcAccount,
   isAccountDetailEnabled = true,
   initialRoute = getAccountUrl(account.id),
-  lwdSwapConsoleAbtest,
 }: {
   account?: Account;
   isAccountDetailEnabled?: boolean;
   initialRoute?: string;
-  lwdSwapConsoleAbtest?: { enabled: boolean; params: { console: boolean; quickAction: boolean } };
 } = {}) {
   return render(
     <Page>
@@ -64,7 +62,6 @@ function renderAccountPage({
           accountDetail: { enabled: isAccountDetailEnabled },
           ptxSwapLiveAppOnPortfolio: { enabled: true },
           currencyHypercore: { enabled: true },
-          ...(lwdSwapConsoleAbtest ? { lwdSwapConsoleAbtest } : {}),
         }),
         accounts: [account],
       },
@@ -140,27 +137,6 @@ describe("AccountDetail swap console", () => {
     "keeps the swap console on %s when account detail is on",
     async route => {
       renderAccountPage({ initialRoute: route });
-
-      expect(await screen.findByTestId(SWAP_CONSOLE)).toBeVisible();
-    },
-  );
-
-  it("hides the asset page swap console when the A/B test turns it off", () => {
-    renderAccountPage({
-      initialRoute: "/asset/bitcoin",
-      lwdSwapConsoleAbtest: { enabled: true, params: { console: false, quickAction: true } },
-    });
-
-    expect(screen.queryByTestId(SWAP_CONSOLE)).toBeNull();
-  });
-
-  it.each(["/", "/analytics"])(
-    "keeps the swap console on %s when the asset page A/B test turns the console off",
-    async route => {
-      renderAccountPage({
-        initialRoute: route,
-        lwdSwapConsoleAbtest: { enabled: true, params: { console: false, quickAction: true } },
-      });
 
       expect(await screen.findByTestId(SWAP_CONSOLE)).toBeVisible();
     },

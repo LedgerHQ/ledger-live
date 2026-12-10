@@ -74,7 +74,7 @@ describe("Settings General", () => {
     }
     await user.keyboard("{Enter}");
 
-    expect(store.getState().settings.locale).toBe("fr-FR");
+    expect(store.getState().settingsLanguage.locale).toBe("fr-FR");
     expect(track).toHaveBeenCalledWith(
       "setting_changed",
       expect.objectContaining({ setting: "region", value: "fr-FR", page: "Page Settings General" }),

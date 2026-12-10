@@ -55,7 +55,6 @@ import {
 } from "../errors";
 import type { TokenAccountInfo } from "../network/chain/account/token";
 import type { MemoTransferExt } from "../network/chain/account/tokenExtensions";
-import { UserInputType } from "../signer";
 import {
   getMaybeMintAccount,
   getMaybeTokenAccount,
@@ -68,12 +67,12 @@ import { getAtaDataLengthForMint } from "../helpers/token";
 import { unstakeReserve } from "./estimateFees";
 import { computeUnstakeReserve } from "./getStakes";
 import type {
-  SolanaTokenAccount,
   SolanaTokenProgram,
   SolanaTransactionIntentData,
   TokenRecipientDescriptor,
   TransferFeeCalculated,
 } from "../types";
+import { UserInputType } from "../types";
 import type { ChainAPI } from "../network";
 import type { SolanaCoinConfig } from "../config";
 
@@ -909,13 +908,11 @@ async function isAccountFunded(address: string, api: ChainAPI): Promise<boolean>
   return (await api.getBalance(address)) > 0;
 }
 
-function validateAssociatedTokenAccountState(
-  tokenAcc: SolanaTokenAccount | TokenAccountInfo,
-): undefined | Error {
+function validateAssociatedTokenAccountState(tokenAcc: TokenAccountInfo): undefined | Error {
   if (tokenAcc.state === "frozen") {
     return new SolanaTokenAccountFrozen();
   }
-  if (!("id" in tokenAcc) && tokenAcc.state !== "initialized") {
+  if (tokenAcc.state !== "initialized") {
     return new SolanaTokenAccounNotInitialized();
   }
 }

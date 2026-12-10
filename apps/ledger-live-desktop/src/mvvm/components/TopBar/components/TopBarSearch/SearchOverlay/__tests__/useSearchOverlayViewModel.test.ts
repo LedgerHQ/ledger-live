@@ -186,5 +186,15 @@ describe("useSearchOverlayViewModel", () => {
         expect(mockNavigate).toHaveBeenCalledWith("/market", { replace: true });
       },
     );
+
+    it("navigateToPerps navigates to /perps and forwards the replace flag", () => {
+      const { result } = renderHook(() => useSearchOverlayViewModel(), {
+        initialRoute: "/asset/bitcoin",
+      });
+
+      act(() => result.current.contextValue.navigateToPerps());
+
+      expect(mockNavigate).toHaveBeenCalledWith("/perps", { replace: true });
+    });
   });
 });

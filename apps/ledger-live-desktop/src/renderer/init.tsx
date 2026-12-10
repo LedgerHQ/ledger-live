@@ -80,6 +80,7 @@ import { importMarketState } from "./actions/market";
 import { importMarketBannerState } from "./reducers/marketBanner";
 import { restorePredictionsState } from "@domain/entity-predictions";
 import { importKnownDevices, mapPersistedKnownDeviceToKnownDevice } from "./reducers/knownDevices";
+import { fetchAgentIntentIdentity } from "./actions/agentIntentIdentity";
 import { fetchTrustchain } from "./actions/trustchain";
 import { connectRecentAddressesStore } from "@domain/entity-recent-addresses";
 import { recentAddressesSelector } from "~/renderer/reducers/wallet";
@@ -443,6 +444,7 @@ async function init() {
   r(<ReactRoot store={store} language={language} />);
 
   await dispatch(fetchTrustchain());
+  await dispatch(fetchAgentIntentIdentity());
 
   const marketState = await getKey("app", "market");
   if (marketState) {

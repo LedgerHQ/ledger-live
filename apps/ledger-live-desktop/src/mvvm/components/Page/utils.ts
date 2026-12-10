@@ -80,7 +80,7 @@ const RIGHT_PANEL_PAGES = new Set<string>(["/", "/analytics"]);
  */
 const CARD_RIGHT_PANEL_PAGES = new Set<string>(["/paytab"]);
 
-export const isAggregatedAssetDetailPath = (pathname: string): boolean =>
+const isAggregatedAssetDetailPath = (pathname: string): boolean =>
   pathname === "/asset" || pathname.startsWith("/asset/");
 
 export const isAccountDetailPath = (pathname: string): boolean => pathname.startsWith("/account/");

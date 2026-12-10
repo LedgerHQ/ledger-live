@@ -35,7 +35,7 @@ A host error keeps its name in the answer: `StakePositionAccountNotFound`, `Stak
 | `dismissStakePosition` | answers `null`, removed | answers `null`, removed | ignored | removed |
 | `startSigningStakePosition` | becomes `signing` | ignored | ignored | ignored |
 | `commitStakePosition` | becomes `committed` | becomes `committed` | ignored | ignored |
-| `reopenStakePosition` | ignored | becomes `open`, the device step ended unsigned | becomes `open`, for a retry or a dismissal | ignored |
+| `reopenStakePosition` | ignored | becomes `open`, the device step ended unsigned | becomes `open`, for a retry or a dismissal; answers `null`, removed when its caller left (the signal aborted) during the broadcast | ignored |
 | `settleStakePosition` | answers the action, becomes `settled` | answers the action, becomes `settled` | answers the action, becomes `settled` | ignored |
 | `answerStakePositionUnavailable` | answers `null`, with `reason: "unavailable"` for origin `earn`, removed | ignored | ignored | ignored |
 | `abandonStakePosition` | answers `null`, removed | answers `null`, removed | answers `null`, removed | removed |

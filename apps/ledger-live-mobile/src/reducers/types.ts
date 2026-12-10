@@ -1,3 +1,4 @@
+import type { SettingsLanguageState } from "@features/platform-settings-language";
 import type { SettingsThemeState } from "@features/platform-settings-theme";
 import type { SettingsAssetManagementState } from "@domain/entity-settings-asset-management";
 import type { SettingsPrivacyState } from "@features/platform-settings-privacy";
@@ -289,9 +290,6 @@ export type SettingsState = {
   dismissedBanners: string[];
   dismissedDynamicCards: string[];
   // number is the legacy type from LLM V2
-  language: string;
-  languageIsSetByUser: boolean;
-  locale: string;
   seenDevices: DeviceModelInfo[];
   knownDeviceModelIds: Record<DeviceModelId, boolean>;
   lastConnectedDevice: Device | null;
@@ -492,6 +490,7 @@ export type State = LLMRTKApiState & {
   settings: SettingsState;
   settingsPrivacy: SettingsPrivacyState;
   settingsSecurity: SettingsSecurityState;
+  settingsLanguage: SettingsLanguageState;
   settingsTheme: SettingsThemeState;
   settingsAssetManagement: SettingsAssetManagementState;
   settingsNotifications: SettingsNotificationsState;

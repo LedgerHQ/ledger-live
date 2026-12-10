@@ -30,7 +30,6 @@ import {
   transferFeeForIntent,
   tokenProgramOfMint,
 } from "../helpers/token";
-import { UserInputType } from "../signer";
 import { validateMemo } from "./validateMemo";
 import type {
   SolanaTokenProgram,
@@ -40,6 +39,7 @@ import type {
   TransactionModel,
   TransferFeeCalculated,
 } from "../types";
+import { UserInputType } from "../types";
 import { defaultLedgerValidatorOf, feesOf, refreshesBlockhash, assertUnreachable } from "../utils";
 
 const BASE_TRANSACTION: Transaction = {

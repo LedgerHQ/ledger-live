@@ -15,7 +15,6 @@ import {
   SettingsSetCountervaluePayload,
   SettingsSetOnboardingHasDevicePayload,
   SettingsSetHasOrderedNanoPayload,
-  SettingsSetLanguagePayload,
   SettingsSetLastConnectedDevicePayload,
   SettingsSetPrivacyBiometricsPayload,
   SettingsSetPrivacyPayload,
@@ -113,9 +112,6 @@ export const dismissBanner = createAction<SettingsDismissBannerPayload>(
 );
 export const setDismissedDynamicCards = createAction<SettingsSetDismissedDynamicCardsPayload>(
   SettingsActionTypes.SETTINGS_SET_DISMISSED_DYNAMIC_CARDS,
-);
-export const setLanguage = createAction<SettingsSetLanguagePayload>(
-  SettingsActionTypes.SETTINGS_SET_LANGUAGE,
 );
 export const setLastSeenDeviceInfo = createAction<SettingsLastSeenDeviceInfoPayload>(
   SettingsActionTypes.LAST_SEEN_DEVICE_INFO,
@@ -284,3 +280,5 @@ export {
 } from "@features/platform-settings-privacy";
 
 export { setOsTheme, setTheme } from "@features/platform-settings-theme";
+
+export { setLanguage } from "@features/platform-settings-language";

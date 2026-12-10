@@ -17,8 +17,11 @@ import type {
   TransactionCommon,
 } from "@ledgerhq/types-live";
 import type { DeviceModelId } from "@ledgerhq/types-devices";
-import { listSolanaStakingPositions, solanaActivationState } from "@ledgerhq/coin-solana/logic";
-import type { SolanaAccount } from "@ledgerhq/coin-solana/types";
+import {
+  listSolanaStakingPositions,
+  solanaActivationState,
+} from "@ledgerhq/live-common/families/solana/logic";
+import type { SolanaAccount } from "@ledgerhq/live-common/families/solana/types";
 import {
   computeSolanaStakeAmounts,
   readSolanaStakeLimitInputs,

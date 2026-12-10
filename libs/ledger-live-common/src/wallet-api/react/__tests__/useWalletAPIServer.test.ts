@@ -94,7 +94,7 @@ jest.mock("../../../currencies", () => ({
 }));
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires, @typescript-eslint/no-require-imports
-const { useWalletAPIServer } = require("../useWalletAPIServer");
+const { useWalletAPIServer, withSessionSignal } = require("../useWalletAPIServer");
 
 function createDefaultOptions(
   overrides?: Partial<useWalletAPIServerOptions>,
@@ -498,6 +498,36 @@ describe("useWalletAPIServer", () => {
       act(() => result.current.onLoadError());
       expect(updatedTracking.loadFail).toHaveBeenCalledWith(updatedManifest);
     });
+  });
+});
+
+describe("withSessionSignal", () => {
+  const request = { method: "custom.test", params: {} } as never;
+  const context = { config: {} } as never;
+
+  it("hands each custom handler the signal of its session next to the wallet context", () => {
+    const session = new BridgeSession("https://app.example.com", jest.fn());
+    const handler = jest.fn();
+
+    withSessionSignal(session, { "custom.test": handler })["custom.test"](request, context, {});
+
+    expect(handler).toHaveBeenCalledWith(request, { config: {}, signal: session.signal }, {});
+  });
+
+  it("aborts that signal once the session is closed", () => {
+    const session = new BridgeSession("https://app.example.com", jest.fn());
+    let received: AbortSignal | undefined;
+    const handlers = withSessionSignal(session, {
+      "custom.test": (_request: unknown, handlerContext: unknown) => {
+        received = (handlerContext as { signal: AbortSignal }).signal;
+      },
+    });
+
+    handlers["custom.test"](request, context, {});
+    expect(received?.aborted).toBe(false);
+    session.close();
+
+    expect(received?.aborted).toBe(true);
   });
 });
 

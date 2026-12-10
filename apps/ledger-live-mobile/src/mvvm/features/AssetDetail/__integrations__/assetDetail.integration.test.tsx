@@ -92,6 +92,10 @@ function BorrowRouteProbe({ route }: { route: { params?: object } }) {
   return <Text testID="borrow-route-params">{JSON.stringify(route.params ?? {})}</Text>;
 }
 
+function PerpsRouteProbe({ route }: { route: { params?: object } }) {
+  return <Text testID="perps-route-params">{JSON.stringify(route.params ?? {})}</Text>;
+}
+
 function AssetDetailTestNavigator({
   params = { currencyId: "bitcoin" },
 }: {
@@ -111,6 +115,7 @@ function AssetDetailTestNavigator({
         />
         <Stack.Screen name={ScreenName.MarketList} component={MarketScreen} />
         <Stack.Screen name={NavigatorName.Borrow} component={BorrowRouteProbe} />
+        <Stack.Screen name={NavigatorName.Perps} component={PerpsRouteProbe} />
       </Stack.Navigator>
     </NotificationsPromptProvider>
   );
@@ -147,6 +152,30 @@ function withBtcAccounts(count: number, operationsSize = 0) {
     })),
   );
 }
+
+const withPerps = ({
+  entryPointsEnabled = true,
+  accountCurrencyId,
+}: {
+  entryPointsEnabled?: boolean;
+  accountCurrencyId?: string;
+} = {}) => ({
+  overrideInitialState: withFlagOverrides(
+    {
+      entryPointsServices: { enabled: entryPointsEnabled, params: { services: ["perps"] } },
+      ptxPerpsLiveAppMobile: { enabled: true, params: { manifest_id: "perps" } },
+    },
+    accountCurrencyId
+      ? withAccounts([
+          {
+            seed: `${accountCurrencyId}-perps`,
+            currencyId: accountCurrencyId,
+            balance: 100_000_000,
+          },
+        ]).overrideInitialState
+      : undefined,
+  ),
+});
 
 function withBlacklistedTokens(tokenIds: string[]) {
   return {
@@ -552,6 +581,68 @@ describe("AssetDetail screen layout", () => {
           openId: expect.any(String),
         },
       });
+    });
+  });
+
+  describe("perps CTA", () => {
+    const PERPS_CTA = "asset-detail-perps-cta";
+    it("shows the banner on a held supported asset", async () => {
+      render(<AssetDetailTestNavigator />, withPerps({ accountCurrencyId: "bitcoin" }));
+
+      const cta = await screen.findByTestId(PERPS_CTA);
+      expect(within(cta).getByText("Perpetuals")).toBeVisible();
+      expect(within(cta).getByText("Trade with leverage")).toBeVisible();
+      expect(within(cta).getByText("Go long, go short with up to 40x")).toBeVisible();
+    });
+
+    it("shows the banner on an unheld supported asset", async () => {
+      render(<AssetDetailTestNavigator />, withPerps());
+
+      expect(await screen.findByTestId(PERPS_CTA)).toBeVisible();
+    });
+
+    it("hides the banner on an unsupported asset", async () => {
+      render(
+        <AssetDetailTestNavigator params={{ currencyId: "litecoin" }} />,
+        withPerps({ accountCurrencyId: "litecoin" }),
+      );
+
+      await waitFor(() =>
+        expect(screen.getByTestId(ASSET_DETAIL_TEST_IDS.balanceDetails)).toBeVisible(),
+      );
+      expect(screen.queryByTestId(PERPS_CTA)).toBeNull();
+    });
+
+    it("hides the banner when the entry points services flag is disabled", async () => {
+      render(
+        <AssetDetailTestNavigator />,
+        withPerps({ entryPointsEnabled: false, accountCurrencyId: "bitcoin" }),
+      );
+
+      await waitFor(() =>
+        expect(screen.getByTestId(ASSET_DETAIL_TEST_IDS.balanceDetails)).toBeVisible(),
+      );
+      expect(screen.queryByTestId(PERPS_CTA)).toBeNull();
+    });
+
+    it("tracks the press and opens the perps live app", async () => {
+      const { user } = render(
+        <AssetDetailTestNavigator />,
+        withPerps({ accountCurrencyId: "bitcoin" }),
+      );
+
+      const cta = await screen.findByTestId(PERPS_CTA);
+      await user.press(within(cta).getByRole("button"));
+
+      expect(track).toHaveBeenCalledWith("button_clicked", {
+        button: "perps",
+        page: "Asset",
+        asset: "bitcoin",
+      });
+      const routeParams = JSON.parse(
+        String((await screen.findByTestId("perps-route-params")).props.children),
+      );
+      expect(routeParams).toEqual({ screen: ScreenName.PerpsTab });
     });
   });
 

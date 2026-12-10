@@ -29,6 +29,7 @@ export function GlobalSearchView({
   onSeeAll,
   onAssetPress,
   onStockPress,
+  onOpenPerps,
 }: Props) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -98,6 +99,7 @@ export function GlobalSearchView({
           onSeeAll={onSeeAll}
           onAssetPress={onAssetPress}
           onStockPress={onStockPress}
+          onOpenPerps={onOpenPerps}
         />
       )}
     </View>

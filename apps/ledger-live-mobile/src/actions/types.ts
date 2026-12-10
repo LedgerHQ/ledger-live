@@ -240,7 +240,6 @@ export enum SettingsActionTypes {
   SETTINGS_DISMISS_BANNER = "SETTINGS_DISMISS_BANNER",
   DANGEROUSLY_OVERRIDE_STATE = "DANGEROUSLY_OVERRIDE_STATE",
   SETTINGS_SET_DISMISSED_DYNAMIC_CARDS = "SETTINGS_SET_DISMISSED_DYNAMIC_CARDS",
-  SETTINGS_SET_LANGUAGE = "SETTINGS_SET_LANGUAGE",
   SETTINGS_SET_DATE_FORMAT = "SETTINGS_SET_DATE_FORMAT",
   LAST_SEEN_DEVICE_INFO = "LAST_SEEN_DEVICE_INFO",
   LAST_SEEN_DEVICE_LANGUAGE_ID = "LAST_SEEN_DEVICE_LANGUAGE_ID",
@@ -287,7 +286,6 @@ export type SettingsSetReadOnlyModePayload = SettingsState["readOnlyModeEnabled"
 export type SettingsSetSimulateApolloDevicePayload = SettingsState["simulateApolloDevice"];
 export type SettingsDismissBannerPayload = string;
 export type SettingsSetDismissedDynamicCardsPayload = SettingsState["dismissedDynamicCards"];
-export type SettingsSetLanguagePayload = SettingsState["language"];
 export type SettingsSetLastSeenCustomImagePayload = {
   imageSize: number;
   imageHash: string;
@@ -355,7 +353,6 @@ export type SettingsPayload =
   | SettingsSetReadOnlyModePayload
   | SettingsSetSimulateApolloDevicePayload
   | SettingsDismissBannerPayload
-  | SettingsSetLanguagePayload
   | SettingsLastSeenDevicePayload
   | SettingsLastSeenDeviceLanguagePayload
   | SettingsLastSeenDeviceInfoPayload

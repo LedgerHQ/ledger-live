@@ -21,6 +21,7 @@ import {
 } from "~/renderer/reducers/settings";
 import { walletSyncDrawerVisibilitySelector } from "~/renderer/reducers/walletSync";
 import { restoreSettingsPrivacy } from "@features/platform-settings-privacy";
+import { restoreSettingsLanguage } from "@features/platform-settings-language";
 import { restoreSettingsTheme } from "@features/platform-settings-theme";
 import {
   restoreSettingsAssetManagement,
@@ -38,6 +39,7 @@ function renderPort(
   assetManagement: Partial<SettingsAssetManagementState> = {},
   privacy: Parameters<typeof restoreSettingsPrivacy>[0] = {},
   settingsTheme: Parameters<typeof restoreSettingsTheme>[0] = {},
+  settingsLanguage: Parameters<typeof restoreSettingsLanguage>[0] = {},
 ) {
   const hook = renderHook(() => useDesktopSettingsPort());
   act(() => {
@@ -46,6 +48,7 @@ function renderPort(
     hook.store.dispatch(restoreSettingsAssetManagement(assetManagement));
     hook.store.dispatch(restoreSettingsPrivacy(privacy));
     hook.store.dispatch(restoreSettingsTheme(settingsTheme));
+    hook.store.dispatch(restoreSettingsLanguage(settingsLanguage));
   });
   return hook;
 }
@@ -88,7 +91,14 @@ describe("useDesktopSettingsPort", () => {
   });
 
   it("reads the language, region and currency from the legacy store", () => {
-    const { result } = renderPort({ language: "fr", locale: "fr-FR", counterValue: "EUR" });
+    const { result } = renderPort(
+      { counterValue: "EUR" },
+      {},
+      {},
+      {},
+      {},
+      { language: "fr", locale: "fr-FR" },
+    );
 
     expect(result.current.values).toMatchObject({
       language: "fr",
@@ -98,17 +108,17 @@ describe("useDesktopSettingsPort", () => {
   });
 
   it("stores a language change and ignores an unsupported language", () => {
-    const { result, store } = renderPort({ language: "en" });
+    const { result, store } = renderPort({}, {}, {}, {}, {}, { language: "en" });
 
     act(() => {
       result.current.setValue({ key: "language", value: "fr" });
     });
-    expect(store.getState().settings.language).toBe("fr");
+    expect(store.getState().settingsLanguage.language).toBe("fr");
 
     act(() => {
       result.current.setValue({ key: "language", value: "xx" });
     });
-    expect(store.getState().settings.language).toBe("fr");
+    expect(store.getState().settingsLanguage.language).toBe("fr");
   });
 
   it("stores a region change and replaces a sanctioned region by en-US", () => {
@@ -117,12 +127,12 @@ describe("useDesktopSettingsPort", () => {
     act(() => {
       result.current.setValue({ key: "region", value: "fr-FR" });
     });
-    expect(store.getState().settings.locale).toBe("fr-FR");
+    expect(store.getState().settingsLanguage.locale).toBe("fr-FR");
 
     act(() => {
       result.current.setValue({ key: "region", value: "ru-RU" });
     });
-    expect(store.getState().settings.locale).toBe("en-US");
+    expect(store.getState().settingsLanguage.locale).toBe("en-US");
   });
 
   it("stores a currency change by the countervalue id, and ignores an unknown one", () => {

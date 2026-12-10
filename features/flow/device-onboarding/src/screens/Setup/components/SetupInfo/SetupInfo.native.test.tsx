@@ -2,6 +2,8 @@ import React from "react";
 import { Linking } from "react-native";
 import { TestProviders } from "../../../../__tests__/TestProviders";
 import { render, screen, userEvent } from "@testing-library/react-native";
+import { createFakePorts } from "../../../../__tests__/fakePorts";
+import { DeviceOnboardingFlowPortsProvider } from "../../../../hooks/DeviceOnboardingFlowPortsProvider";
 import { SetupInfo } from "./SetupInfo";
 import type { SetupInfoProps } from "./types";
 import { setupInfoTestIds } from "../../../../testIds";
@@ -36,13 +38,17 @@ function renderSetupInfo(props: Partial<SetupInfoProps> = {}) {
   };
   const view = render(
     <TestProviders resources={COPY}>
-      <SetupInfo {...allProps} />
+      <DeviceOnboardingFlowPortsProvider ports={createFakePorts()}>
+        <SetupInfo {...allProps} />
+      </DeviceOnboardingFlowPortsProvider>
     </TestProviders>,
   );
   const rerender = (next: Partial<SetupInfoProps>) =>
     view.rerender(
       <TestProviders resources={COPY}>
-        <SetupInfo {...allProps} {...next} />
+        <DeviceOnboardingFlowPortsProvider ports={createFakePorts()}>
+          <SetupInfo {...allProps} {...next} />
+        </DeviceOnboardingFlowPortsProvider>
       </TestProviders>,
     );
 

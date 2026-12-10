@@ -19,6 +19,10 @@ export function createFakePorts(
       actionModelId: null,
     }),
     getContactSupportUrl: () => "https://support.ledger.com",
+    setupInfoUrls: {
+      faq: "https://support.ledger.com",
+      recoveryPhrase: "https://www.ledger.com/academy/crypto/what-is-a-recovery-phrase",
+    },
     isBleUpdateSupported: () => true,
     isNewFirmwareUpdateUxSupported: () => true,
     isAndroid: false,

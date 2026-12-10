@@ -115,12 +115,12 @@ describe("useMobileSettingsPort", () => {
     act(() => {
       result.current.setValue({ key: "language", value: "fr" });
     });
-    expect(store.getState().settings.language).toBe("fr");
+    expect(store.getState().settingsLanguage.language).toBe("fr");
 
     act(() => {
       result.current.setValue({ key: "language", value: "xx" });
     });
-    expect(store.getState().settings.language).toBe("fr");
+    expect(store.getState().settingsLanguage.language).toBe("fr");
   });
 
   it("stores a currency change by the countervalue id, and ignores an unknown one", () => {

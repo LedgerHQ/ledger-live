@@ -12,6 +12,12 @@ import {
   settingsPrivacyToSaved,
 } from "@features/platform-settings-privacy";
 import {
+  restoreSettingsLanguage,
+  settingsLanguageFromSaved,
+  settingsLanguageSavedKeys,
+  settingsLanguageToSaved,
+} from "@features/platform-settings-language";
+import {
   restoreSettingsTheme,
   settingsThemeFromSaved,
   settingsThemeSavedKeys,
@@ -83,11 +89,19 @@ const themeSection = savedSettingsSection({
   restore: saved => restoreSettingsTheme(settingsThemeFromSaved(saved, "desktop")),
 });
 
+const languageSection = savedSettingsSection({
+  keys: settingsLanguageSavedKeys("desktop"),
+  selectSlice: state => state.settingsLanguage,
+  toSaved: slice => settingsLanguageToSaved(slice, "desktop"),
+  restore: saved => restoreSettingsLanguage(settingsLanguageFromSaved(saved, "desktop")),
+});
+
 export const SAVED_SETTINGS_SECTIONS: readonly SavedSettingsSection[] = [
   securitySection,
   assetManagementSection,
   privacySection,
   themeSection,
+  languageSection,
 ];
 
 export function composeSavedSettings(

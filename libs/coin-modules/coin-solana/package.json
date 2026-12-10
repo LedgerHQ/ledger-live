@@ -61,12 +61,9 @@
   "license": "Apache-2.0",
   "dependencies": {
     "@ledgerhq/coin-module-framework": "catalog:",
-    "@ledgerhq/devices": "catalog:",
     "@ledgerhq/ledger-wallet-framework": "workspace:^",
-    "@ledgerhq/live-env": "catalog:",
     "@ledgerhq/live-network": "catalog:",
     "@ledgerhq/logs": "catalog:",
-    "@ledgerhq/types-live": "workspace:^",
     "@solana/spl-token": "catalog:",
     "@solana/web3.js": "catalog:",
     "axios": "catalog:",

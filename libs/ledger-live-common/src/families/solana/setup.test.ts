@@ -1,7 +1,7 @@
 import { DmkSignerSol } from "@ledgerhq/live-signer-solana";
 import Transport from "@ledgerhq/hw-transport";
 import { Account, AnyMessage } from "@ledgerhq/types-live";
-import { PubKeyDisplayMode } from "@ledgerhq/coin-solana/signer";
+import { PubKeyDisplayMode } from "@ledgerhq/live-signer-solana/types";
 import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
 import { messageSigner } from "./setup";
 import { solanaConfig } from "./config";

@@ -491,6 +491,7 @@ apps/ledger-live-mobile/src/screens/Platform/            @ledgerhq/coin-integrat
 libs/ledger-live-common/src/platform/                    @ledgerhq/coin-integration
 libs/ledger-live-common/src/wallet-api/                  @ledgerhq/coin-integration
 features/platform/intent-connect-device/                 @ledgerhq/coin-integration
+features/platform/wallet-api-sign/                       @ledgerhq/coin-integration
 features/platform/wallet-api-signature-cancel/           @ledgerhq/coin-integration
 /features/platform/currencies/                           @ledgerhq/coin-integration
 libs/deeplink-module/                                    @ledgerhq/coin-integration
@@ -798,6 +799,7 @@ features/platform/observability-redaction/            @ledgerhq/platform
 features/platform/settings-privacy/                        @ledgerhq/wallet-xp
 features/platform/settings-theme/                          @ledgerhq/wallet-xp
 features/platform/settings-language/                       @ledgerhq/wallet-xp
+features/platform/settings-currency/                       @ledgerhq/wallet-xp
 /features/platform/account-data/                         @ledgerhq/platform
 /features/platform/account-discovery/                    @ledgerhq/platform
 /features/platform/app-update/                           @ledgerhq/platform

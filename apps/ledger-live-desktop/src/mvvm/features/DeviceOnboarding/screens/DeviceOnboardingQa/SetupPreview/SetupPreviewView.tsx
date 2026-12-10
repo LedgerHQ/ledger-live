@@ -4,7 +4,17 @@ import { DeviceOnboardingFlowPortsProvider } from "@features/flow-device-onboard
 import { SetupScreen } from "@features/flow-device-onboarding/web";
 import { PREVIEW_COPY } from "./copy";
 import { previewPorts } from "./previewPorts";
-import type { SetupPreviewOption, SetupPreviewViewProps } from "./types";
+import type { PreviewToggle, SetupPreviewOption, SetupPreviewViewProps } from "./types";
+
+const toggleOptions: readonly SetupPreviewOption<PreviewToggle>[] = [
+  { value: "on", label: PREVIEW_COPY.on },
+  { value: "off", label: PREVIEW_COPY.off },
+];
+
+const recoveryKeyOptions: readonly SetupPreviewOption<PreviewToggle>[] = [
+  { value: "on", label: PREVIEW_COPY.recoveryKeyOn },
+  { value: "off", label: PREVIEW_COPY.recoveryKeyOff },
+];
 
 function PreviewOptions<TValue extends string>({
   label,
@@ -44,6 +54,10 @@ export function SetupPreviewView({
   machineStates,
   machineState,
   onMachineStateChange,
+  recoveryKeySupport,
+  onRecoveryKeySupportChange,
+  dialogOnTop,
+  onDialogOnTopChange,
   setup,
 }: SetupPreviewViewProps) {
   return (
@@ -61,6 +75,18 @@ export function SetupPreviewView({
           value={machineState}
           options={machineStates}
           onChange={onMachineStateChange}
+        />
+        <PreviewOptions
+          label={PREVIEW_COPY.recoveryKey}
+          value={recoveryKeySupport}
+          options={recoveryKeyOptions}
+          onChange={onRecoveryKeySupportChange}
+        />
+        <PreviewOptions
+          label={PREVIEW_COPY.dialogOnTop}
+          value={dialogOnTop}
+          options={toggleOptions}
+          onChange={onDialogOnTopChange}
         />
       </aside>
       <div className="min-w-0 flex-1 overflow-hidden rounded-xl border border-muted">

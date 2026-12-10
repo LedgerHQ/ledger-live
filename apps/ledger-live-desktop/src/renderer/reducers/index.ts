@@ -8,7 +8,7 @@ import dynamicContent, { DynamicContentState } from "./dynamicContent";
 import history, { HistoryState } from "./history";
 import modals, { ModalsState } from "./modals";
 import UI, { UIState } from "./UI";
-import settings, { SettingsState } from "./settings";
+import settings, { SettingsState, initialSettingsLanguageState } from "./settings";
 import { PostOnboardingState } from "@ledgerhq/types-live";
 import postOnboarding from "@ledgerhq/live-common/postOnboarding/reducer";
 import market, { MarketState } from "./market";
@@ -28,6 +28,11 @@ import sendFlow, { SendFlowState } from "./sendFlow";
 import onboarding, { OnboardingState } from "./onboarding";
 import { lldRTKApiReducers, LLDRTKApiState } from "./rtkQueryApi";
 import { accountAliasSlice, type AccountAliasState } from "@domain/entity-account-alias";
+import agentIntentIdentityReducer, {
+  AGENT_INTENT_IDENTITY_KEY,
+  redactAgentIntentIdentityAction,
+  type AgentIntentIdentityState,
+} from "@domain/entity-agent-intent-identity";
 import { identitiesSlice, type IdentitiesState } from "@domain/entity-client-identity";
 import { predictionsSlice, type PredictionsState } from "@domain/entity-predictions";
 import settingsAssetManagement, {
@@ -38,6 +43,7 @@ import settingsPrivacy, {
   settingsPrivacyInitialState,
   type SettingsPrivacyState,
 } from "@features/platform-settings-privacy";
+import settingsLanguage, { type SettingsLanguageState } from "@features/platform-settings-language";
 import settingsTheme, {
   settingsThemeInitialState,
   type SettingsThemeState,
@@ -149,8 +155,10 @@ export type State = LLDRTKApiState & {
   settingsAssetManagement: SettingsAssetManagementState;
   settingsPrivacy: SettingsPrivacyState;
   settingsSecurity: SettingsSecurityState;
+  settingsLanguage: SettingsLanguageState;
   settingsTheme: SettingsThemeState;
   trustchain: TrustchainStore;
+  [AGENT_INTENT_IDENTITY_KEY]: AgentIntentIdentityState;
   UI: UIState;
   wallet: WalletState;
   walletSync: WalletSyncState;
@@ -217,6 +225,13 @@ const appReducer = combineReducers({
     restoreDebugSettings.match(action)
       ? settingsPrivacyInitialState
       : settingsPrivacy(state, action),
+  settingsLanguage: (state: SettingsLanguageState | undefined, action: UnknownAction) =>
+    settingsLanguage(
+      restoreDebugSettings.match(action)
+        ? initialSettingsLanguageState()
+        : (state ?? initialSettingsLanguageState()),
+      action,
+    ),
   settingsTheme: (state: SettingsThemeState | undefined, action: UnknownAction) =>
     restoreDebugSettings.match(action) ? settingsThemeInitialState : settingsTheme(state, action),
   settingsSecurity: (state: SettingsSecurityState | undefined, action: UnknownAction) =>
@@ -232,6 +247,7 @@ const appReducer = combineReducers({
   wallet,
   walletSync,
   trustchain,
+  [AGENT_INTENT_IDENTITY_KEY]: agentIntentIdentityReducer,
   dialogs,
   dialogsWithData,
   ptxInfoDialog,
@@ -269,7 +285,7 @@ const appReducer = combineReducers({
   payCardLoginIntro: payCardLoginIntroSlice.reducer,
   ...lldRTKApiReducers,
   ...(getEnv("PLAYWRIGHT_RUN") && {
-    lastAction: (_: unknown, action: PayloadAction) => action,
+    lastAction: (_: unknown, action: PayloadAction) => redactAgentIntentIdentityAction(action),
   }),
 });
 
