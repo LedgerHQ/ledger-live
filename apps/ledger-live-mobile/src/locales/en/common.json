@@ -12526,6 +12526,7 @@
     "hub": {
       "addAgent": "Add an agent",
       "register": "Register a new agent",
+      "promptCopied": "Prompt copied",
       "empty": {
         "title": "Add your first agent",
         "description": "Ensure your agent never moves your funds without your approval.",
