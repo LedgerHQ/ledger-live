@@ -375,19 +375,15 @@ export function transactionSettlementLogger(event: TransactionLogEvent): void {
  *
  * This function modifies the view name based on the current route and its parameters.
  * If the route is the Portfolio screen, it returns null to stop tracking.
- * For the Asset screen, it appends the currency ID to the tracked name.
  *
  * @param route - The current navigation route.
  * @param trackedName - The base name to be tracked.
  * @returns The modified view name or null if tracking should be stopped.
  */
-export const viewNamePredicate: ViewNamePredicate = ({ name, params }, trackedName) => {
+export const viewNamePredicate: ViewNamePredicate = ({ name }, trackedName) => {
   // If the route is the Portfolio screen, we stop the native navigation tracking as we will manually track the view
   if ([ScreenName.Portfolio, ScreenName.MarketList].includes(name as ScreenName)) {
     return null;
-  }
-  if ([ScreenName.Asset].includes(name as ScreenName) && params?.currency?.id) {
-    return `${trackedName}/${params?.currency?.id}`;
   }
   // For other routes,
   return trackedName;
