@@ -13,6 +13,8 @@ type ChecksDialogProps = Readonly<{
   isOpen: boolean;
   ariaLabel: string;
   testID: string;
+  dismissible: boolean;
+  showCloseButton: boolean;
   onDismiss?: () => void;
   onHeaderClosePressed?: () => void;
   children: React.ReactNode;
@@ -22,24 +24,38 @@ function ChecksDialog({
   isOpen,
   ariaLabel,
   testID,
+  dismissible,
+  showCloseButton,
   onDismiss = ignoreDismissal,
   onHeaderClosePressed,
   children,
 }: ChecksDialogProps) {
   return (
-    <FunnelDialog isOpen={isOpen} onClose={onDismiss} ariaLabel={ariaLabel} testID={testID}>
+    <FunnelDialog
+      isOpen={isOpen}
+      onClose={onDismiss}
+      ariaLabel={ariaLabel}
+      testID={testID}
+      dismissible={dismissible}
+    >
       <DialogBackgroundToneProvider>
-        <DialogHeader density="compact" onClose={onHeaderClosePressed} />
-        <DialogBody className="flex flex-col px-24 pb-24">{children}</DialogBody>
+        {showCloseButton ? <DialogHeader density="compact" onClose={onHeaderClosePressed} /> : null}
+        <DialogBody
+          className={showCloseButton ? "flex flex-col px-24 pb-24" : "flex flex-col p-24"}
+        >
+          {children}
+        </DialogBody>
       </DialogBackgroundToneProvider>
     </FunnelDialog>
   );
 }
 
 function ChecksInfoDialog({
+  dismissible,
   isOpen,
   onDismiss,
   onHeaderClosePressed,
+  showCloseButton,
   testID,
   trackName,
   trackCategory,
@@ -49,12 +65,14 @@ function ChecksInfoDialog({
   description,
   primaryCta,
   secondaryCta,
-}: ChecksInfoSheetModel) {
+}: ChecksInfoSheetModel & Readonly<{ dismissible: boolean }>) {
   return (
     <ChecksDialog
       isOpen={isOpen}
       ariaLabel={title}
       testID={testID}
+      dismissible={dismissible}
+      showCloseButton={dismissible || showCloseButton === true}
       onDismiss={onDismiss}
       onHeaderClosePressed={onHeaderClosePressed}
     >
@@ -81,6 +99,7 @@ function ChecksInfoDialog({
 
 export function ChecksDrawersView({
   testIds,
+  dismissible = true,
   allowSheet,
   firmwareUpdate,
   unsupportedUpdate,
@@ -98,6 +117,8 @@ export function ChecksDrawersView({
           isOpen={allowSheet.isOpen}
           ariaLabel={copy.continueOnDeviceTitle}
           testID={testIds.allowSheet}
+          dismissible={dismissible}
+          showCloseButton
           onHeaderClosePressed={allowSheet.onClose}
         >
           <DeviceActionContent
@@ -109,7 +130,7 @@ export function ChecksDrawersView({
           />
         </ChecksDialog>
       ) : null}
-      <ChecksInfoDialog key={errorSheet.testID} {...errorSheet} />
+      <ChecksInfoDialog key={errorSheet.testID} dismissible={dismissible} {...errorSheet} />
       {firmwareUpdate ? renderFirmwareUpdateAvailable(firmwareUpdate) : null}
       {unsupportedUpdate.mounted
         ? renderUnsupportedUpdate({
@@ -120,7 +141,7 @@ export function ChecksDrawersView({
             onClosePressed: unsupportedUpdate.onClosePressed,
           })
         : null}
-      <ChecksInfoDialog {...notGenuineSheet} />
+      <ChecksInfoDialog dismissible={dismissible} {...notGenuineSheet} />
     </>
   );
 }

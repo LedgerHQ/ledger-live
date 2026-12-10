@@ -8,6 +8,8 @@ export type FunnelDialogProps = Readonly<{
   onClose: () => void;
   /** Names the dialog for assistive technologies. */
   ariaLabel: string;
+  /** False keeps the dialog open on Escape and on a click outside: only its own controls close it. */
+  dismissible?: boolean;
   /** True while another funnel dialog is up: the dialog stays hidden, like the native sheets. */
   suspended?: boolean;
   /** Takes over the focus the dialog gives back when it closes. */
@@ -20,6 +22,7 @@ export function FunnelDialog({
   isOpen,
   onClose,
   ariaLabel,
+  dismissible = true,
   suspended = false,
   onCloseAutoFocus,
   children,
@@ -32,6 +35,8 @@ export function FunnelDialog({
         aria-labelledby={undefined}
         aria-describedby={undefined}
         data-testid={testID}
+        onEscapeKeyDown={dismissible ? undefined : event => event.preventDefault()}
+        onInteractOutside={dismissible ? undefined : event => event.preventDefault()}
         onCloseAutoFocus={event => {
           if (!onCloseAutoFocus) return;
           event.preventDefault();

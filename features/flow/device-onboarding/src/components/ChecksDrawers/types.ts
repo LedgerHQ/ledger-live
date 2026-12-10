@@ -21,6 +21,8 @@ export type ChecksDrawersProps = Omit<ChecksDrawerProps, "allowSheet" | "firmwar
     allowSheet?: ChecksDrawerProps["allowSheet"];
     firmwareUpdate?: ChecksDrawerProps["firmwareUpdate"];
     testIds: ChecksDrawerTestIds;
+    /** Web only: false removes the error dialogs' close control and ignores Escape and outside clicks. */
+    dismissible?: boolean;
   }>;
 
 export type ChecksInfoSheet = DrawerTracking &
