@@ -232,8 +232,8 @@ catalogs:
       specifier: 0.4.0
       version: 0.4.0
     '@ledgerhq/coin-evm':
-      specifier: 19.3.12
-      version: 19.3.12
+      specifier: 19.3.13
+      version: 19.3.13
     '@ledgerhq/coin-hypercore':
       specifier: 4.2.5
       version: 4.2.5
@@ -583,8 +583,8 @@ catalogs:
       specifier: ^8.5.10
       version: 8.5.10
     '@typescript-eslint/parser':
-      specifier: 8.72.1
-      version: 8.72.1
+      specifier: 8.75.0
+      version: 8.75.0
     '@typescript/native':
       specifier: npm:typescript@^7.0.2
       version: 7.0.2
@@ -935,7 +935,7 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-lint-plugin':
         specifier: 'catalog:'
-        version: 0.1.8(@typescript-eslint/parser@8.72.1(@typescript/typescript6@6.0.2)(eslint@8.57.0))(@typescript/typescript6@6.0.2)(eslint@8.57.0)(oxlint@1.94.0)(tailwindcss@4.2.2)
+        version: 0.1.8(@typescript-eslint/parser@8.75.0(@typescript/typescript6@6.0.2)(eslint@8.57.0))(@typescript/typescript6@6.0.2)(eslint@8.57.0)(oxlint@1.94.0)(tailwindcss@4.2.2)
       '@nx/devkit':
         specifier: 'catalog:'
         version: 24.0.6(nx@24.0.6(@swc/core@1.15.11(@swc/helpers@0.5.23)))
@@ -962,7 +962,7 @@ importers:
         version: 3.3.0
       '@typescript-eslint/parser':
         specifier: 'catalog:'
-        version: 8.72.1(@typescript/typescript6@6.0.2)(eslint@8.57.0)
+        version: 8.75.0(@typescript/typescript6@6.0.2)(eslint@8.57.0)
       chalk:
         specifier: 'catalog:'
         version: 4.1.2
@@ -1561,7 +1561,7 @@ importers:
         version: link:../../libs/coin-modules/coin-concordium
       '@ledgerhq/coin-evm':
         specifier: 'catalog:'
-        version: 19.3.12(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
+        version: 19.3.13(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
       '@ledgerhq/coin-filecoin':
         specifier: workspace:^
         version: link:../../libs/coin-modules/coin-filecoin
@@ -2048,7 +2048,7 @@ importers:
         version: 4.0.3
       '@typescript-eslint/parser':
         specifier: 'catalog:'
-        version: 8.72.1(@typescript/typescript6@6.0.2)(eslint@8.57.0)
+        version: 8.75.0(@typescript/typescript6@6.0.2)(eslint@8.57.0)
       allure-playwright:
         specifier: 'catalog:'
         version: 3.13.0(@playwright/test@1.63.0)
@@ -2607,7 +2607,7 @@ importers:
         version: link:../../libs/coin-modules/coin-concordium
       '@ledgerhq/coin-evm':
         specifier: 'catalog:'
-        version: 19.3.12(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
+        version: 19.3.13(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
       '@ledgerhq/coin-filecoin':
         specifier: workspace:^
         version: link:../../libs/coin-modules/coin-filecoin
@@ -3304,7 +3304,7 @@ importers:
         version: 5.1.22
       '@typescript-eslint/parser':
         specifier: 'catalog:'
-        version: 8.72.1(@typescript/typescript6@6.0.2)(eslint@8.57.0)
+        version: 8.75.0(@typescript/typescript6@6.0.2)(eslint@8.57.0)
       babel-jest:
         specifier: 'catalog:'
         version: 30.5.2(@babel/core@7.28.5)
@@ -3451,7 +3451,7 @@ importers:
         version: link:../../libs/coin-modules/coin-bitcoin
       '@ledgerhq/coin-evm':
         specifier: 'catalog:'
-        version: 19.3.12(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
+        version: 19.3.13(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
         version: 13.7.0
@@ -20206,7 +20206,7 @@ importers:
         version: 14.0.1
       '@ledgerhq/coin-evm':
         specifier: 'catalog:'
-        version: 19.3.12(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
+        version: 19.3.13(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
         version: 13.7.0
@@ -21330,12 +21330,6 @@ importers:
       '@ledgerhq/live-network':
         specifier: 'catalog:'
         version: 3.4.1(axios@1.21.1(debug@4.4.3))
-      '@ledgerhq/logs':
-        specifier: 'catalog:'
-        version: 6.20.0
-      '@ledgerhq/types-live':
-        specifier: workspace:^
-        version: link:../../types-live
       '@solana/spl-token':
         specifier: 'catalog:'
         version: 0.4.14(@solana/web3.js@1.99.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(encoding@0.1.13)(utf-8-validate@6.0.6))(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(encoding@0.1.13)(utf-8-validate@6.0.6)
@@ -21555,15 +21549,15 @@ importers:
         specifier: 9.1.2
         version: 9.1.2
       gql.tada:
-        specifier: ^1.9.2
-        version: 1.11.3(@typescript/typescript6@6.0.2)(graphql@16.14.2)
+        specifier: ^1.11.6
+        version: 1.11.6(@typescript/typescript6@6.0.2)(graphql@16.14.2)
       rxjs:
         specifier: 'catalog:'
         version: 7.8.2
     devDependencies:
       '@gql.tada/internal':
-        specifier: 1.0.9
-        version: 1.0.9(@typescript/typescript6@6.0.2)(graphql@16.14.2)
+        specifier: 1.3.0
+        version: 1.3.0(@typescript/typescript6@6.0.2)(graphql@16.14.2)
       '@ledgerhq/devices':
         specifier: 8.19.1
         version: 8.19.1
@@ -22395,7 +22389,7 @@ importers:
         version: link:../../../features/platform/currencies
       '@ledgerhq/coin-evm':
         specifier: 'catalog:'
-        version: 19.3.12(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
+        version: 19.3.13(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
       '@ledgerhq/coin-tester':
         specifier: workspace:^
         version: link:../../coin-tester
@@ -24117,7 +24111,7 @@ importers:
         version: link:../coin-modules/coin-cosmos
       '@ledgerhq/coin-evm':
         specifier: 'catalog:'
-        version: 19.3.12(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
+        version: 19.3.13(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
       '@ledgerhq/coin-filecoin':
         specifier: workspace:^
         version: link:../coin-modules/coin-filecoin
@@ -30236,7 +30230,7 @@ importers:
     devDependencies:
       '@ledgerhq/lumen-lint-plugin':
         specifier: 'catalog:'
-        version: 0.1.8(@typescript-eslint/parser@8.72.1(@typescript/typescript6@6.0.2)(eslint@8.57.0))(@typescript/typescript6@6.0.2)(eslint@8.57.0)(oxlint@1.94.0)(tailwindcss@4.2.2)
+        version: 0.1.8(@typescript-eslint/parser@8.75.0(@typescript/typescript6@6.0.2)(eslint@8.57.0))(@typescript/typescript6@6.0.2)(eslint@8.57.0)(oxlint@1.94.0)(tailwindcss@4.2.2)
       '@types/node':
         specifier: 'catalog:'
         version: 24.12.4
@@ -30565,8 +30559,8 @@ importers:
         specifier: 'catalog:'
         version: 24.12.4
       danger:
-        specifier: 14.1.0
-        version: 14.1.0
+        specifier: 14.2.0
+        version: 14.2.0
       yaml:
         specifier: 2.8.3
         version: 2.8.3
@@ -33028,8 +33022,8 @@ packages:
       react: 19.2.3
       react-native: '*'
 
-  '@gql.tada/cli-utils@1.9.3':
-    resolution: {integrity: sha512-P1TiXErpJwIi73sei5fzwGA/SOeCaIHFWFR4RdZPLwqxZzQN0T6MAUivzXBgKCORL67rvYnLaaPoWeqWq/61ug==}
+  '@gql.tada/cli-utils@1.9.6':
+    resolution: {integrity: sha512-kCtYP36vQbeMJgHtp8baoZTXUObuq6GPu+eHPoS05u2J9pmnfETEicorEQpOJxB1klqQRC+4JA/8TZVMeCA9rQ==}
     peerDependencies:
       '@0no-co/graphqlsp': ^1.16.0
       '@gql.tada/svelte-support': 1.0.3
@@ -33042,14 +33036,8 @@ packages:
       '@gql.tada/vue-support':
         optional: true
 
-  '@gql.tada/internal@1.0.9':
-    resolution: {integrity: sha512-Bp8yi+kLrzIJ3l5Dfxhz48H4OCH2LCX+pShaPcJgh+oiBt6clrjUKDYNDD3Z78aDQ3+Tyrxe4dd0MfLgpSLPPg==}
-    peerDependencies:
-      graphql: ^15.5.0 || ^16.0.0 || ^17.0.0
-      typescript: ^5.0.0 || ^6.0.0
-
-  '@gql.tada/internal@1.2.2':
-    resolution: {integrity: sha512-4lZcElPP6MC8Ct8KN70LR2WQsHjbAsyAmTGG09VsOPhx738UFIYaL0S1XiI2pqq2tj/sDs/y3b9jvKoWGL7iuQ==}
+  '@gql.tada/internal@1.3.0':
+    resolution: {integrity: sha512-PDxUsI+EVBZlD1orBYuyQ9aDDOB0InQSskATFTfloVID4+BMTvk1HLOW/X12sOftR3rw+0XSdt3uVT7A756Jvg==}
     peerDependencies:
       graphql: ^15.5.0 || ^16.0.0 || ^17.0.0
       typescript: ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0
@@ -33617,8 +33605,8 @@ packages:
   '@ledgerhq/auth@0.4.0':
     resolution: {integrity: sha512-0y6WV35qZrxLbsVSRCBfGJhw1kqUvMZIsOxd1NVJrwqYwsQZybKENZzBeRIAYHBv+t4MqToeeCedmuzJo1xseQ==}
 
-  '@ledgerhq/coin-evm@19.3.12':
-    resolution: {integrity: sha512-pNNzzsmydXPiHh/TOvMk5JbrdNOaysmdIjwJSGBsv6YEslGgU57TKjraOsBS2PajVThonP9gYjI5RK4LPTd4jg==}
+  '@ledgerhq/coin-evm@19.3.13':
+    resolution: {integrity: sha512-X1e3pPNrsnkcRx+F+Zh9aNQytV8knhfkELNtLrTENWElWLP+OkmoDT9ipkokeU31vvumu/gC2WIYaCMubKTVZQ==}
     peerDependencies:
       '@ledgerhq/live-network': ^3.1.0
 
@@ -38817,41 +38805,45 @@ packages:
   '@types/yargs@17.0.35':
     resolution: {integrity: sha512-qUHkeCyQFxMXg79wQfTtfndEC+N9ZZg76HJftDJp+qH2tV7Gj4OJi7l+PiWwJ+pWtW8GwSmqsDj/oymhrTWXjg==}
 
-  '@typescript-eslint/parser@8.72.1':
-    resolution: {integrity: sha512-ZGwZP4OCfyA0AQTpEAMWz+rtX01DRhQWW5hB0ucKDEIX5U7jdmPSaMx94rQfaPAQzIYz2BimOgKOJtjfpRFQ9g==}
+  '@typescript-eslint/parser@8.75.0':
+    resolution: {integrity: sha512-mhMAw99nJSrdPR+UWSy7UDvBGpfMGE9hPujCEY1vmYKj4QHos5numYOkRn+5qRmHyKX5LVjBtHVNZZNU+rmHJQ==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
     peerDependencies:
       eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
       typescript: '>=4.8.4 <6.1.0'
 
-  '@typescript-eslint/project-service@8.72.1':
-    resolution: {integrity: sha512-fAuVMkwdO/huI8nyo/WKnNKf6Gag93S56Rh3Ts5mGcavwSdaN8tRg1gCeIGX8PF+nzp1BjGfO4gHhGzW1J6jTg==}
+  '@typescript-eslint/project-service@8.75.0':
+    resolution: {integrity: sha512-3D9zcinMobQCS9X/hdSJORXEgdzG57172peZak1I3bJiHQaZqBFyhDWdf+oUUcnOtytrL/vCZGUqGF40QsfEIQ==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
     peerDependencies:
       typescript: '>=4.8.4 <6.1.0'
 
-  '@typescript-eslint/scope-manager@8.72.1':
-    resolution: {integrity: sha512-lC/t6eMCZZQAAKZEYGL6RDVSuFehpdmMT6h+nJIjIa6oylN/PwDgDVtEIbB7O9xFfZYtZAYLoLlDNWKJhtF+uQ==}
+  '@typescript-eslint/scope-manager@8.75.0':
+    resolution: {integrity: sha512-c3F79eSLeoPUA1fHaazW9yaGGWms685tI776J97YYaQhcf+k5FggeOeQdc8TAkXixsSOMSbwFkCzCG21Dc/xeg==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
 
-  '@typescript-eslint/tsconfig-utils@8.72.1':
-    resolution: {integrity: sha512-e4D5R5vpeAEPBxT2BAzsFQL3sbwyeeeo5+aczgNSRK1V734jE7pTqaGFU+fXapWEQwnZbpFaTn32+Z8DwS6OTg==}
-    engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
-    peerDependencies:
-      typescript: '>=4.8.4 <6.1.0'
-
-  '@typescript-eslint/types@8.72.1':
-    resolution: {integrity: sha512-LmE5IhQet1BWOWEXqBrVtBPsMAOQ6Nzk35d+WLh3mk4EUF33sqlfxjio1MdYeSvKSG5skactKKuixBIKXhL4Rw==}
-    engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
-
-  '@typescript-eslint/typescript-estree@8.72.1':
-    resolution: {integrity: sha512-DAlUoUV93hIvrtIQLwCbmZQYVZwOMhiHJrOVUUIWicFZaIYjTRqlY3I/NZevfkLmSqkNHRu2qYDcq9lrn16oOQ==}
+  '@typescript-eslint/tsconfig-utils@8.75.0':
+    resolution: {integrity: sha512-e5qNxB9FM2WS11K68FG6wG8IOqu7chP+UF8a9iRE3qqUCn3xyJfTYtwV9UGkkjeYnIfRRhEKgAKLUuEJw/Wb5A==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
     peerDependencies:
       typescript: '>=4.8.4 <6.1.0'
 
-  '@typescript-eslint/visitor-keys@8.72.1':
-    resolution: {integrity: sha512-SB8xqipSzZHUePCCLNeYxqnxq83X61/qzNhjQGbTfjxGZIeOEP7tBgWYX05Tcd6CgE02WdTJnh5b8kMZJ/+bnQ==}
+  '@typescript-eslint/types@8.75.0':
+    resolution: {integrity: sha512-bDZr54iF5Mv8+sgb4bMmR/mnEDW2MC8Ge0ZtCTWyHNOtNgYWrV4QzJsw6/pTXmpduX6TSKKExuX/ylh4rFIePg==}
+    engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+
+  '@typescript-eslint/typescript-estree@8.75.0':
+    resolution: {integrity: sha512-/YV664D7yeU8cQDrEFZTBJQYJVHcCBS1KF5SvpxBdrLlSxC1Y/UYFZ63sg5EvsKa4ttmyVtWJ6esDn0oiShwiw==}
+    engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+    peerDependencies:
+      '@typescript/native': npm:typescript@>=7.1.0-dev.20261009.1 || >=7.1.0-beta <7.1.0-dev
+      typescript: '>=4.8.4 <6.1.0'
+    peerDependenciesMeta:
+      '@typescript/native':
+        optional: true
+
+  '@typescript-eslint/visitor-keys@8.75.0':
+    resolution: {integrity: sha512-uuz/zMKujKQzgU4k5ehS/H85l1tWgRq6W4Lk2YsQqPeNwM4YuiP1ri/jlhow3UZvGOdbVuphzKLojMml5YTEJQ==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
 
   '@typescript/typescript-aix-ppc64@7.0.2':
@@ -40996,12 +40988,12 @@ packages:
     resolution: {integrity: sha512-VqKjzBLejbSMT4IgbmVgDjpkYrNWUYJnbCGo874u7MMKIWsILRX+OpX/gTk8MqjpT1A/c6HY2dCA77ZN0lkQ2Q==}
     engines: {node: '>=12'}
 
-  danger@14.1.0:
-    resolution: {integrity: sha512-t4VuJuRK52l3bReEGN2yaMYuNAw4riJMr9v1NQ24PkN6a9M7V2geqiy8JIjN/LVEIAB0nFslqw5rTSx1hNia2w==}
+  danger@14.2.0:
+    resolution: {integrity: sha512-AyaizE2lFxb0wIhjW3W+35dmTDtBdACpLU62iVB8agwLfQXa5qaX09+xBPyQDtqJJzjT95/mlJpMTe5N2dpy1A==}
     engines: {node: '>=18.17'}
     hasBin: true
     peerDependencies:
-      undici: ^6.28.0 || ^7
+      undici: ^6.28.0 || ^7 || ^8
     peerDependenciesMeta:
       undici:
         optional: true
@@ -42549,8 +42541,8 @@ packages:
     resolution: {integrity: sha512-6tfZ91bOr7bOXnK7PRDCGBLa1H4U080YHNaAQ2KsMGlLEzRbk44nsZF2E1IeRc3vtJHPVbKCYgdFbaGO2ljd8g==}
     engines: {node: '>=10.19.0'}
 
-  gql.tada@1.11.3:
-    resolution: {integrity: sha512-5JCI4j2f0nug8ILaCQys/yjOP78QqqjVUf47OQsME63rZfemsHT3e5vcfbHsnZiG6vxyqpKUJArtXEVwSefUhw==}
+  gql.tada@1.11.6:
+    resolution: {integrity: sha512-MEYdfHwkO7wrFwDQhV925ESNGwSuMaOYmM471AlJORGt7Zu0/ytbquVq9pbn16RpH1LUjinhYInhju2ItJQd4g==}
     hasBin: true
     peerDependencies:
       typescript: ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0
@@ -48663,7 +48655,7 @@ snapshots:
 
   '@0no-co/graphqlsp@1.17.3(@typescript/typescript6@6.0.2)(graphql@16.14.2)':
     dependencies:
-      '@gql.tada/internal': 1.2.2(@typescript/typescript6@6.0.2)(graphql@16.14.2)
+      '@gql.tada/internal': 1.3.0(@typescript/typescript6@6.0.2)(graphql@16.14.2)
       graphql: 16.14.2
       typescript: '@typescript/typescript6@6.0.2'
 
@@ -52433,23 +52425,18 @@ snapshots:
       react: 19.2.3
       react-native: 0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6)
 
-  '@gql.tada/cli-utils@1.9.3(@typescript/typescript6@6.0.2)(graphql@16.14.2)':
+  '@gql.tada/cli-utils@1.9.6(@typescript/typescript6@6.0.2)(graphql@16.14.2)':
     dependencies:
       '@0no-co/graphqlsp': 1.17.3(@typescript/typescript6@6.0.2)(graphql@16.14.2)
-      '@gql.tada/internal': 1.2.2(@typescript/typescript6@6.0.2)(graphql@16.14.2)
+      '@gql.tada/internal': 1.3.0(@typescript/typescript6@6.0.2)(graphql@16.14.2)
       graphql: 16.14.2
       typescript: '@typescript/typescript6@6.0.2'
 
-  '@gql.tada/internal@1.0.9(@typescript/typescript6@6.0.2)(graphql@16.14.2)':
+  '@gql.tada/internal@1.3.0(@typescript/typescript6@6.0.2)(graphql@16.14.2)':
     dependencies:
       '@0no-co/graphql.web': 1.3.3(graphql@16.14.2)
       graphql: 16.14.2
-      typescript: '@typescript/typescript6@6.0.2'
-
-  '@gql.tada/internal@1.2.2(@typescript/typescript6@6.0.2)(graphql@16.14.2)':
-    dependencies:
-      '@0no-co/graphql.web': 1.3.3(graphql@16.14.2)
-      graphql: 16.14.2
+      jsonc-parser: 3.3.1
       typescript: '@typescript/typescript6@6.0.2'
 
   '@graphql-typed-document-node/core@3.2.0(graphql@16.14.2)':
@@ -53170,7 +53157,7 @@ snapshots:
       jwt-decode: 4.0.0
       zod: 4.6.7
 
-  '@ledgerhq/coin-evm@19.3.12(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)':
+  '@ledgerhq/coin-evm@19.3.13(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)':
     dependencies:
       '@ethersproject/shims': 5.7.0
       '@ledgerhq/coin-module-framework': 13.7.0
@@ -53595,9 +53582,9 @@ snapshots:
       tailwindcss: 4.2.2
       tslib: 2.6.2
 
-  '@ledgerhq/lumen-lint-plugin@0.1.8(@typescript-eslint/parser@8.72.1(@typescript/typescript6@6.0.2)(eslint@8.57.0))(@typescript/typescript6@6.0.2)(eslint@8.57.0)(oxlint@1.94.0)(tailwindcss@4.2.2)':
+  '@ledgerhq/lumen-lint-plugin@0.1.8(@typescript-eslint/parser@8.75.0(@typescript/typescript6@6.0.2)(eslint@8.57.0))(@typescript/typescript6@6.0.2)(eslint@8.57.0)(oxlint@1.94.0)(tailwindcss@4.2.2)':
     dependencies:
-      '@shadcn/lint': 0.2.3(@typescript-eslint/parser@8.72.1(@typescript/typescript6@6.0.2)(eslint@8.57.0))(eslint@8.57.0)
+      '@shadcn/lint': 0.2.3(@typescript-eslint/parser@8.75.0(@typescript/typescript6@6.0.2)(eslint@8.57.0))(eslint@8.57.0)
       eslint-plugin-better-tailwindcss: 4.7.0(@typescript/typescript6@6.0.2)(eslint@8.57.0)(oxlint@1.94.0)(tailwindcss@4.2.2)
     optionalDependencies:
       eslint: 8.57.0
@@ -53922,7 +53909,7 @@ snapshots:
       '@scure/base': 2.3.0
       '@scure/bip32': 2.3.0
       '@scure/bip39': 2.3.0
-      gql.tada: 1.11.3(@typescript/typescript6@6.0.2)(graphql@16.14.2)
+      gql.tada: 1.11.6(@typescript/typescript6@6.0.2)(graphql@16.14.2)
       graphql: 16.14.2
       poseidon-lite: 0.2.1
       valibot: 1.4.2(@typescript/typescript6@6.0.2)
@@ -56548,12 +56535,12 @@ snapshots:
       '@sentry/types': 6.19.7
       tslib: 2.6.2
 
-  '@shadcn/lint@0.2.3(@typescript-eslint/parser@8.72.1(@typescript/typescript6@6.0.2)(eslint@8.57.0))(eslint@8.57.0)':
+  '@shadcn/lint@0.2.3(@typescript-eslint/parser@8.75.0(@typescript/typescript6@6.0.2)(eslint@8.57.0))(eslint@8.57.0)':
     dependencies:
       '@eslint/core': 0.17.0
       cn: 0.4.0
     optionalDependencies:
-      '@typescript-eslint/parser': 8.72.1(@typescript/typescript6@6.0.2)(eslint@8.57.0)
+      '@typescript-eslint/parser': 8.75.0(@typescript/typescript6@6.0.2)(eslint@8.57.0)
       eslint: 8.57.0
       oxc-parser: 0.148.0
 
@@ -59059,50 +59046,52 @@ snapshots:
     dependencies:
       '@types/yargs-parser': 21.0.3
 
-  '@typescript-eslint/parser@8.72.1(@typescript/typescript6@6.0.2)(eslint@8.57.0)':
+  '@typescript-eslint/parser@8.75.0(@typescript/typescript6@6.0.2)(eslint@8.57.0)':
     dependencies:
-      '@typescript-eslint/scope-manager': 8.72.1
-      '@typescript-eslint/types': 8.72.1
-      '@typescript-eslint/typescript-estree': 8.72.1(@typescript/typescript6@6.0.2)
-      '@typescript-eslint/visitor-keys': 8.72.1
+      '@typescript-eslint/scope-manager': 8.75.0
+      '@typescript-eslint/types': 8.75.0
+      '@typescript-eslint/typescript-estree': 8.75.0(@typescript/typescript6@6.0.2)
+      '@typescript-eslint/visitor-keys': 8.75.0
       debug: 4.4.3
       eslint: 8.57.0
       typescript: '@typescript/typescript6@6.0.2'
+    transitivePeerDependencies:
+      - '@typescript/native'
 
-  '@typescript-eslint/project-service@8.72.1(@typescript/typescript6@6.0.2)':
+  '@typescript-eslint/project-service@8.75.0(@typescript/typescript6@6.0.2)':
     dependencies:
-      '@typescript-eslint/tsconfig-utils': 8.72.1(@typescript/typescript6@6.0.2)
-      '@typescript-eslint/types': 8.72.1
+      '@typescript-eslint/tsconfig-utils': 8.75.0(@typescript/typescript6@6.0.2)
+      '@typescript-eslint/types': 8.75.0
       debug: 4.4.3
       typescript: '@typescript/typescript6@6.0.2'
 
-  '@typescript-eslint/scope-manager@8.72.1':
+  '@typescript-eslint/scope-manager@8.75.0':
     dependencies:
-      '@typescript-eslint/types': 8.72.1
-      '@typescript-eslint/visitor-keys': 8.72.1
+      '@typescript-eslint/types': 8.75.0
+      '@typescript-eslint/visitor-keys': 8.75.0
 
-  '@typescript-eslint/tsconfig-utils@8.72.1(@typescript/typescript6@6.0.2)':
+  '@typescript-eslint/tsconfig-utils@8.75.0(@typescript/typescript6@6.0.2)':
     dependencies:
       typescript: '@typescript/typescript6@6.0.2'
 
-  '@typescript-eslint/types@8.72.1': {}
+  '@typescript-eslint/types@8.75.0': {}
 
-  '@typescript-eslint/typescript-estree@8.72.1(@typescript/typescript6@6.0.2)':
+  '@typescript-eslint/typescript-estree@8.75.0(@typescript/typescript6@6.0.2)':
     dependencies:
-      '@typescript-eslint/project-service': 8.72.1(@typescript/typescript6@6.0.2)
-      '@typescript-eslint/tsconfig-utils': 8.72.1(@typescript/typescript6@6.0.2)
-      '@typescript-eslint/types': 8.72.1
-      '@typescript-eslint/visitor-keys': 8.72.1
+      '@typescript-eslint/project-service': 8.75.0(@typescript/typescript6@6.0.2)
+      '@typescript-eslint/tsconfig-utils': 8.75.0(@typescript/typescript6@6.0.2)
+      '@typescript-eslint/types': 8.75.0
+      '@typescript-eslint/visitor-keys': 8.75.0
       debug: 4.4.3
-      minimatch: 10.2.6
-      semver: 7.8.5
+      minimatch: 11.0.8
+      semver: 7.8.6
       tinyglobby: 0.2.17
       ts-api-utils: 2.5.0(@typescript/typescript6@6.0.2)
       typescript: '@typescript/typescript6@6.0.2'
 
-  '@typescript-eslint/visitor-keys@8.72.1':
+  '@typescript-eslint/visitor-keys@8.75.0':
     dependencies:
-      '@typescript-eslint/types': 8.72.1
+      '@typescript-eslint/types': 8.75.0
       eslint-visitor-keys: 5.0.1
 
   '@typescript/typescript-aix-ppc64@7.0.2':
@@ -61827,7 +61816,7 @@ snapshots:
     dependencies:
       d3-array: 3.2.4
 
-  danger@14.1.0:
+  danger@14.2.0:
     dependencies:
       '@gitbeaker/rest': 38.12.1
       '@octokit/rest': 20.1.2
@@ -63613,12 +63602,12 @@ snapshots:
       p-cancelable: 2.1.1
       responselike: 2.0.1
 
-  gql.tada@1.11.3(@typescript/typescript6@6.0.2)(graphql@16.14.2):
+  gql.tada@1.11.6(@typescript/typescript6@6.0.2)(graphql@16.14.2):
     dependencies:
       '@0no-co/graphql.web': 1.3.3(graphql@16.14.2)
       '@0no-co/graphqlsp': 1.17.3(@typescript/typescript6@6.0.2)(graphql@16.14.2)
-      '@gql.tada/cli-utils': 1.9.3(@typescript/typescript6@6.0.2)(graphql@16.14.2)
-      '@gql.tada/internal': 1.2.2(@typescript/typescript6@6.0.2)(graphql@16.14.2)
+      '@gql.tada/cli-utils': 1.9.6(@typescript/typescript6@6.0.2)(graphql@16.14.2)
+      '@gql.tada/internal': 1.3.0(@typescript/typescript6@6.0.2)(graphql@16.14.2)
       typescript: '@typescript/typescript6@6.0.2'
     transitivePeerDependencies:
       - '@gql.tada/svelte-support'

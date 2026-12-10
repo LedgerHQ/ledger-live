@@ -60,7 +60,6 @@ const handlers: ReducerMap<MarketState, MarketPayload> = {
 
 // Selectors
 
-export const marketParamsSelector = (state: State) => state.market.marketParams;
 export const hideTransactionsOnChartSelector = (state: State) =>
   state.market.hideTransactionsOnChart === true;
 export const exportMarketSelector = (s: State) => s.market;

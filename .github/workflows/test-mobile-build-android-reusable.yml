@@ -258,7 +258,7 @@ jobs:
       contents: read
     runs-on: ledger-wallet-8cpu-aws-public-cached
     timeout-minutes: 20
-    if: ${{ inputs.build-android-js == true && inputs.build-mode != 'full' }}
+    if: ${{ inputs.build-android-js == true && (inputs.test-framework != 'wdio' || inputs.build-mode != 'full') }}
     steps:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@e6de054238d6b7531b4efff3b6587d9aade6a06c # v6
@@ -309,7 +309,7 @@ jobs:
       - name: Build JS bundle
         uses: LedgerHQ/ledger-live/tools/actions/composites/nx-step@develop
         env:
-          DETOX: ${{ inputs.test-framework == 'detox' && '1' || '' }}
+          DETOX: ${{ inputs.test-framework == 'detox' && '1' || '0' }}
           ENVFILE: ${{ inputs.test-framework == 'wdio' && (inputs.production_firebase == true && '.env.e2e.prerelease' || '.env.e2e') || '' }}
         with:
           command: GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run live-mobile:e2e:bundle:android

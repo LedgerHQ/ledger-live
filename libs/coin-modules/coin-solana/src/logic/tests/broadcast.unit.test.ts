@@ -1,3 +1,4 @@
+import { TEST_LOGGER } from "../../test/logger";
 import { InvalidTransactionError } from "@ledgerhq/ledger-wallet-framework/errors";
 import {
   BlockhashWithExpiryBlockHeight,
@@ -99,7 +100,7 @@ describe("broadcast", () => {
       simulateValues: [{ err: null }],
     });
 
-    const result = await broadcast(api, txBase64);
+    const result = await broadcast(TEST_LOGGER, api, txBase64);
 
     expect(result).toBe("sig");
     expect(isBlockhashValid).toHaveBeenCalledTimes(1);
@@ -123,7 +124,7 @@ describe("broadcast", () => {
     };
     const { api, sendRawTransaction } = buildApi({ simulateValues: [{ err: null }] });
 
-    const result = await broadcast(api, txBase64, { recentBlockhash });
+    const result = await broadcast(TEST_LOGGER, api, txBase64, { recentBlockhash });
     expect(result).toBe("sig");
     expect(sendRawTransaction).toHaveBeenCalledWith(
       Buffer.from(txBase64, "base64"),
@@ -137,7 +138,9 @@ describe("broadcast", () => {
       blockhashStillValid: false,
     });
 
-    await expect(broadcast(api, txBase64)).rejects.toBeInstanceOf(SolanaTxBlockhashExpired);
+    await expect(broadcast(TEST_LOGGER, api, txBase64)).rejects.toBeInstanceOf(
+      SolanaTxBlockhashExpired,
+    );
     expect(isBlockhashValid).toHaveBeenCalledWith(RECENT_BLOCKHASH, "processed");
     expect(simulateTransaction).not.toHaveBeenCalled();
     expect(sendRawTransaction).not.toHaveBeenCalled();
@@ -157,7 +160,7 @@ describe("broadcast", () => {
     });
     isBlockhashValid.mockImplementationOnce(check);
 
-    await expect(broadcast(api, txBase64)).resolves.toBe("sig");
+    await expect(broadcast(TEST_LOGGER, api, txBase64)).resolves.toBe("sig");
     expect(simulateTransaction).toHaveBeenCalledTimes(1);
   });
 
@@ -169,7 +172,7 @@ describe("broadcast", () => {
         blockhashStillValid: false,
       });
 
-      await expect(broadcast(api, txBase64)).resolves.toBe("sig");
+      await expect(broadcast(TEST_LOGGER, api, txBase64)).resolves.toBe("sig");
       expect(isBlockhashValid).not.toHaveBeenCalled();
       expect(simulateTransaction).toHaveBeenCalledTimes(1);
     });
@@ -193,7 +196,9 @@ describe("broadcast", () => {
         blockhashStillValid: false,
       });
 
-      await expect(broadcast(api, txBase64)).rejects.toBeInstanceOf(SolanaTxBlockhashExpired);
+      await expect(broadcast(TEST_LOGGER, api, txBase64)).rejects.toBeInstanceOf(
+        SolanaTxBlockhashExpired,
+      );
       expect(isBlockhashValid).toHaveBeenCalledTimes(1);
       expect(simulateTransaction).not.toHaveBeenCalled();
     });
@@ -213,7 +218,7 @@ describe("broadcast", () => {
         simulateValues: [{ err: "BlockhashNotFound" }, { err: null }],
       });
 
-      const promise = broadcast(api, txBase64);
+      const promise = broadcast(TEST_LOGGER, api, txBase64);
       await jest.advanceTimersByTimeAsync(499);
       expect(isBlockhashValid).toHaveBeenCalledWith(RECENT_BLOCKHASH, "processed");
       expect(simulateTransaction).toHaveBeenCalledTimes(1);
@@ -235,7 +240,7 @@ describe("broadcast", () => {
         simulateValues: [{ err: "BlockhashNotFound" }, { err: "BlockhashNotFound" }],
       });
 
-      const error = await settle(broadcast(api, txBase64)).catch(e => e);
+      const error = await settle(broadcast(TEST_LOGGER, api, txBase64)).catch(e => e);
       expect(error).toBeInstanceOf(InvalidTransactionError);
       expect(error.message).toBe("Blockhash not found");
       expect(error).not.toHaveProperty("err");
@@ -251,7 +256,10 @@ describe("broadcast", () => {
         simulateValues: [{ err: "BlockhashNotFound" }, { err: "BlockhashNotFound" }],
       });
 
-      await expectInvalidTransactionError(settle(broadcast(api, txBase64)), "Blockhash not found");
+      await expectInvalidTransactionError(
+        settle(broadcast(TEST_LOGGER, api, txBase64)),
+        "Blockhash not found",
+      );
       expect(isBlockhashValid).not.toHaveBeenCalled();
       expect(simulateTransaction).toHaveBeenCalledTimes(2);
       expect(sendRawTransaction).not.toHaveBeenCalled();
@@ -264,7 +272,7 @@ describe("broadcast", () => {
       const original = new Error("node unreachable");
       simulateTransaction.mockRejectedValueOnce(original);
 
-      await expect(settle(broadcast(api, txBase64))).rejects.toBe(original);
+      await expect(settle(broadcast(TEST_LOGGER, api, txBase64))).rejects.toBe(original);
       expect(sendRawTransaction).not.toHaveBeenCalled();
     });
 
@@ -273,7 +281,10 @@ describe("broadcast", () => {
         simulateValues: [{ err: "BlockhashNotFound" }, { err: "AccountInUse" }],
       });
 
-      await expectInvalidTransactionError(settle(broadcast(api, txBase64)), "Account in use");
+      await expectInvalidTransactionError(
+        settle(broadcast(TEST_LOGGER, api, txBase64)),
+        "Account in use",
+      );
       expect(isBlockhashValid).toHaveBeenCalledTimes(1);
       expect(sendRawTransaction).not.toHaveBeenCalled();
     });
@@ -286,14 +297,16 @@ describe("broadcast", () => {
   ])("checks the blockhash once and does not simulate again on $label", async ({ err }) => {
     const { api, isBlockhashValid, simulateTransaction } = buildApi({ simulateValues: [{ err }] });
 
-    await broadcast(api, txBase64).catch(() => undefined);
+    await broadcast(TEST_LOGGER, api, txBase64).catch(() => undefined);
     expect(isBlockhashValid).toHaveBeenCalledTimes(1);
     expect(simulateTransaction).toHaveBeenCalledTimes(1);
   });
 
   it("should throw an error if the simulation fails", async () => {
     const { api } = buildApi({ simulateValues: [{ err: "Network error" }] });
-    await expect(broadcast(api, txBase64)).rejects.toThrow("Transaction simulation failed");
+    await expect(broadcast(TEST_LOGGER, api, txBase64)).rejects.toThrow(
+      "Transaction simulation failed",
+    );
   });
 
   it.each<{ label: string; err: TransactionError; message: string }>([
@@ -337,7 +350,7 @@ describe("broadcast", () => {
   ])("throws InvalidTransactionError on $label", async ({ err, message }) => {
     const { api, sendRawTransaction } = buildApi({ simulateValues: [{ err }] });
 
-    await expectInvalidTransactionError(broadcast(api, txBase64), message);
+    await expectInvalidTransactionError(broadcast(TEST_LOGGER, api, txBase64), message);
     expect(sendRawTransaction).not.toHaveBeenCalled();
   });
 
@@ -349,7 +362,7 @@ describe("broadcast", () => {
   ])("attaches no context fields on $label", async ({ err }) => {
     const { api } = buildApi({ simulateValues: [{ err }] });
 
-    const error = await broadcast(api, txBase64).catch(e => e);
+    const error = await broadcast(TEST_LOGGER, api, txBase64).catch(e => e);
     expect(error).not.toHaveProperty("err");
     expect(error).not.toHaveProperty("instructionIndex");
   });
@@ -378,7 +391,7 @@ describe("broadcast", () => {
   ])("attaches err and instructionIndex on InstructionError $label", async ({ err, message }) => {
     const { api } = buildApi({ simulateValues: [{ err }] });
 
-    const error = await broadcast(api, txBase64).catch(e => e);
+    const error = await broadcast(TEST_LOGGER, api, txBase64).catch(e => e);
     expect(error).toBeInstanceOf(InvalidTransactionError);
     expect(error.message).toBe(message);
     expect(error).toMatchObject({ err, instructionIndex: 2 });
@@ -388,7 +401,7 @@ describe("broadcast", () => {
     const err = { SomethingNew: { foo: 1 } } as unknown as TransactionError;
     const { api } = buildApi({ simulateValues: [{ err }] });
 
-    const error = await broadcast(api, txBase64).catch(e => e);
+    const error = await broadcast(TEST_LOGGER, api, txBase64).catch(e => e);
     expect(error.message).toBe("Transaction simulation failed");
     expect(error).toMatchObject({ err });
     expect(error).not.toHaveProperty("instructionIndex");
@@ -401,7 +414,9 @@ describe("broadcast", () => {
     const { api, sendRawTransaction } = buildApi({ simulateValues: [{ err: null }] });
     sendRawTransaction.mockRejectedValueOnce(makeError());
 
-    await expect(broadcast(api, txBase64)).rejects.toThrow(SolanaTxConfirmationTimeout);
+    await expect(broadcast(TEST_LOGGER, api, txBase64)).rejects.toThrow(
+      SolanaTxConfirmationTimeout,
+    );
   });
 
   it("lets any other broadcast failure through untouched", async () => {
@@ -409,6 +424,6 @@ describe("broadcast", () => {
     const original = new Error("node unreachable");
     sendRawTransaction.mockRejectedValueOnce(original);
 
-    await expect(broadcast(api, txBase64)).rejects.toBe(original);
+    await expect(broadcast(TEST_LOGGER, api, txBase64)).rejects.toBe(original);
   });
 });

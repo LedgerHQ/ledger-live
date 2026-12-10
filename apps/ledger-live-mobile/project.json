@@ -123,10 +123,10 @@
       },
       "configurations": {
         "ios": {
-          "command": "pnpm bundle:ios --dev false --minify false"
+          "command": "DETOX=${DETOX:-1} pnpm bundle:ios --dev false --minify false"
         },
         "android": {
-          "command": "pnpm bundle:android --dev false --minify false"
+          "command": "DETOX=${DETOX:-1} pnpm bundle:android --dev false --minify false"
         }
       }
     },

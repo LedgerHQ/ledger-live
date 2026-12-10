@@ -85,6 +85,7 @@ export function createFakeDeviceOnboardingQaToolPort(
     },
     isReadOnly: true,
     useRunHost: () => undefined,
+    useExitHandler: () => () => undefined,
     ...overrides,
   };
 }

@@ -155,7 +155,6 @@ function getNavigatorParams<T extends TransactionCommon>({
   switch (parentRoute.name) {
     // since we have to go to different navigators
     case ScreenName.Account:
-    case ScreenName.Asset:
       return [NavigatorName.Accounts, params];
     default:
       return [NavigatorName.Base, params];

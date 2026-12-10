@@ -296,6 +296,7 @@ domain/entity/settings-security/                           @ledgerhq/wallet-xp
 features/flow/analytics-consent/                         @ledgerhq/engagement
 features/flow/lazy-onboarding-banner/                    @ledgerhq/engagement
 features/flow/device-onboarding/                         @ledgerhq/engagement
+features/flow/settings-debug/src/screens/DeviceOnboardingQaTool/ @ledgerhq/engagement
 shared/ui-glow/                                          @ledgerhq/engagement
 shared/ui-karaoke/                                       @ledgerhq/engagement
 
@@ -490,6 +491,7 @@ apps/ledger-live-mobile/src/screens/Platform/            @ledgerhq/coin-integrat
 libs/ledger-live-common/src/platform/                    @ledgerhq/coin-integration
 libs/ledger-live-common/src/wallet-api/                  @ledgerhq/coin-integration
 features/platform/intent-connect-device/                 @ledgerhq/coin-integration
+features/platform/wallet-api-sign/                       @ledgerhq/coin-integration
 features/platform/wallet-api-signature-cancel/           @ledgerhq/coin-integration
 /features/platform/currencies/                           @ledgerhq/coin-integration
 libs/deeplink-module/                                    @ledgerhq/coin-integration
@@ -648,6 +650,7 @@ apps/ledger-live-desktop/src/mvvm/features/ProductTour/                         
 apps/ledger-live-desktop/src/mvvm/features/BackupHub/                                          @ledgerhq/engagement
 apps/ledger-live-desktop/src/mvvm/features/BuyDevice/                                          @ledgerhq/engagement
 apps/ledger-live-desktop/src/mvvm/features/Onboarding/                                         @ledgerhq/engagement
+apps/ledger-live-desktop/src/mvvm/features/DeviceOnboarding/                                   @ledgerhq/engagement
 apps/ledger-live-desktop/src/mvvm/features/DevTools/DeviceOnboarding/                          @ledgerhq/engagement
 apps/ledger-live-desktop/src/mvvm/features/GenericAwarenessModal/                              @ledgerhq/engagement
 apps/ledger-live-desktop/src/renderer/hooks/useRecoverRestoreOnboarding.ts                     @ledgerhq/engagement

@@ -1,3 +1,4 @@
+import { TEST_LOGGER } from "../../test/logger";
 import { getChainAPI } from "../../network";
 import { chainConfigFrom } from "../../utils";
 import { estimateFees } from "../estimateFees";
@@ -10,7 +11,7 @@ const TEST_RECIPIENT = "HYe4vSaEGqQKnDrxWDrk3o5H2gznv7qtij5G6NNG8WHd";
 
 describe("estimateFees (integration)", () => {
   it("returns a positive fee estimation for a transfer intent", async () => {
-    const result = await estimateFees(api, solanaDefaults.solana, {
+    const result = await estimateFees(TEST_LOGGER, api, solanaDefaults.solana, {
       intentType: "transaction",
       type: "send",
       sender: TEST_ADDRESS,

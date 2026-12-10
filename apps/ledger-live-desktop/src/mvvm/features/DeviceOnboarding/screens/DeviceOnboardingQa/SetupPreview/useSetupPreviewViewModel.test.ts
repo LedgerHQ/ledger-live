@@ -45,4 +45,32 @@ describe("useSetupPreviewViewModel", () => {
     expect(result.current.setup).not.toBeNull();
     expect(stateValues(result)).toContain(result.current.machineState);
   });
+
+  it("should show the info card of the picked stage", () => {
+    const { result } = renderViewModel();
+
+    act(() => result.current.onMachineStateChange("deviceSetup.setupChoice"));
+
+    expect(result.current.setup?.stage.infoCard).toBe("setupChoice");
+  });
+
+  it("should hide the Recovery Key cards when the device does not support it", () => {
+    const { result } = renderViewModel();
+    act(() => result.current.onMachineStateChange("deviceSetup.backupRecoveryKey"));
+    expect(result.current.setup?.stage.infoCard).toBe("recoveryKey");
+
+    act(() => result.current.onRecoveryKeySupportChange("off"));
+
+    expect(result.current.setup?.reportsRecoveryKey).toBe(false);
+    expect(result.current.setup?.stage.infoCard).toBeUndefined();
+  });
+
+  it("should suspend the sheets while another dialog is on top", () => {
+    const { result } = renderViewModel();
+    expect(result.current.setup?.suspendSheets).toBe(false);
+
+    act(() => result.current.onDialogOnTopChange("on"));
+
+    expect(result.current.setup?.suspendSheets).toBe(true);
+  });
 });

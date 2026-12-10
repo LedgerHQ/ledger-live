@@ -27,7 +27,6 @@ const workerConfigs: WebdriverIO.Capabilities[] = Array.from(
       "appium:systemPort": 8201 + i,
       "appium:chromedriverPort": 8210 + i,
       "custom:capa": { websocketPort: 8098 + i, wsToken: createBridgeToken() },
-      "appium:platformVersion": process.env.E2E_WDIO_ANDROID_VERSION || "16.0",
       "appium:automationName": "UiAutomator2",
       "appium:adbExecTimeout": 30_000,
       "appium:ensureWebviewsHavePages": true,
@@ -35,6 +34,9 @@ const workerConfigs: WebdriverIO.Capabilities[] = Array.from(
       "appium:autoGrantPermissions": true,
       "custom:state": { switchedWebview: undefined },
       "appium:app": getAppPath(),
+      ...(process.env.E2E_WDIO_ANDROID_VERSION
+        ? { "appium:platformVersion": process.env.E2E_WDIO_ANDROID_VERSION }
+        : {}),
     }) satisfies WebdriverIO.Capabilities,
 );
 

@@ -13,8 +13,6 @@ import { getStackNavigatorConfig } from "~/navigation/navigatorConfig";
 import { getStackNavigationConfigV4 } from "LLM/components/Navigation/getStackNavigationConfigV4";
 import ReadOnlyAssets from "~/screens/Portfolio/ReadOnlyAssets";
 
-import Asset from "~/screens/WalletCentricAsset";
-import ReadOnlyAsset from "~/screens/WalletCentricAsset/ReadOnly";
 import Assets from "~/screens/Assets";
 
 import ReadOnlyAccount from "~/screens/Account/ReadOnly/ReadOnlyAccount";
@@ -100,14 +98,6 @@ export default function AccountsNavigator() {
         name={ScreenName.Crypto}
         component={CryptoScreen}
         options={getCryptoScreenOptions}
-      />
-      <Stack.Screen
-        name={ScreenName.Asset}
-        component={readOnlyModeEnabled ? ReadOnlyAsset : Asset}
-        options={{
-          ...stackNavConfig,
-          headerShown: false,
-        }}
       />
     </Stack.Navigator>
   );

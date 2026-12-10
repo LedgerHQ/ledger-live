@@ -27,6 +27,15 @@ type ConnectEvent =
   | { type: "connected"; connection: DeviceOnboardingConnection<Device> }
   | { type: "failed"; reason: string; retry?: () => void };
 
+function toLedgerDevice(device: Pick<ConnectedDevice, "id" | "name" | "modelId">): Device {
+  return {
+    deviceId: device.id,
+    deviceName: device.name ?? null,
+    modelId: dmkToLedgerDeviceIdMap[device.modelId],
+    wired: true,
+  };
+}
+
 function toConnection(
   dmk: ReturnType<typeof getDeviceManagementKit>,
   sessionId: string,
@@ -36,13 +45,15 @@ function toConnection(
     dmk,
     sessionId,
     reportedName: device.name ?? null,
-    device: {
-      deviceId: device.id,
-      deviceName: device.name ?? null,
-      modelId: dmkToLedgerDeviceIdMap[device.modelId],
-      wired: true,
-    },
+    device: toLedgerDevice(device),
   };
+}
+
+function noKnownDevice(): Observable<ConnectEvent> {
+  return new Observable<ConnectEvent>(subscriber => {
+    subscriber.next({ type: "failed", reason: "no-known-device" });
+    subscriber.complete();
+  });
 }
 
 function connectedSessionIds(): Set<string> {
@@ -67,9 +78,12 @@ export function createDeviceOnboardingConnector({
 }: CreateDeviceConnectorInput): DeviceOnboardingConnector<Device> {
   // Transport each device connected through, so a reconnection targets the same transport.
   const transportByDeviceId = new Map<string, TransportIdentifier>();
+  // The Ledger each device was connected as, so a reconnection can target it by id alone.
+  const deviceById = new Map<string, Device>();
 
   function remember(device: ConnectedDevice) {
     transportByDeviceId.set(device.id, device.transport);
+    deviceById.set(device.id, toLedgerDevice(device));
   }
 
   function firstConnection(): Observable<ConnectEvent> {
@@ -105,7 +119,12 @@ export function createDeviceOnboardingConnector({
     });
   }
 
-  function reconnect(expected: Device): Observable<ConnectEvent> {
+  // `sameDeviceOnly`: a paired device must answer as itself. An update may reboot the device with a
+  // new id, so that reconnection is validated by the run instead (isRebootedDevice).
+  function reconnect(
+    expected: Device,
+    { sameDeviceOnly }: { sameDeviceOnly: boolean },
+  ): Observable<ConnectEvent> {
     return new Observable<ConnectEvent>(subscriber => {
       const selectedDevices = new Set<string>();
       const fallbackTransport = isMockServerEnabled
@@ -119,11 +138,33 @@ export function createDeviceOnboardingConnector({
         knownDevices: [toKnownDevice(expected, transport)],
         isMockServerEnabled,
         onConnected: result => {
+          const sameModel =
+            dmkToLedgerDeviceIdMap[result.connectedDevice.modelId] === expected.modelId;
+          const sameTransport = result.connectedDevice.transport === transport;
+          const matchesByModelOnly =
+            transport === webHidTransportIdentifier && sameTransport && sameModel;
+          // Non-WebHID transports have stable ids: reject another Ledger of the same model.
+          if (
+            sameDeviceOnly &&
+            !matchesByModelOnly &&
+            (!sameModel || !sameTransport || result.connectedDevice.id !== expected.deviceId)
+          ) {
+            if (!sessionsBefore.has(result.sessionId)) {
+              void result.dmk.disconnect({ sessionId: result.sessionId }).catch(() => undefined);
+            }
+            subscriber.next({ type: "failed", reason: "wrong-device" });
+            return;
+          }
           if (!sessionsBefore.has(result.sessionId)) markHostCreatedSession(result.sessionId);
-          remember(result.connectedDevice);
+          // WebHID assigns a new random UUID on replug; keep the paired id so the run recognizes the same Ledger.
+          const connectedDevice =
+            sameDeviceOnly && matchesByModelOnly
+              ? { ...result.connectedDevice, id: expected.deviceId }
+              : result.connectedDevice;
+          remember(connectedDevice);
           subscriber.next({
             type: "connected",
-            connection: toConnection(result.dmk, result.sessionId, result.connectedDevice),
+            connection: toConnection(result.dmk, result.sessionId, connectedDevice),
           });
         },
       }).subscribe({
@@ -163,9 +204,14 @@ export function createDeviceOnboardingConnector({
   }
 
   return {
-    connect({ expectedDevice }) {
+    connect({ expectedDevice, pairedDeviceId }) {
       if (expectedDevice) {
-        return reconnect(expectedDevice);
+        return reconnect(expectedDevice, { sameDeviceOnly: false });
+      }
+      // A paired id names one device: when it is not known, no other device may stand in for it.
+      if (pairedDeviceId !== undefined) {
+        const knownDevice = deviceById.get(pairedDeviceId);
+        return knownDevice ? reconnect(knownDevice, { sameDeviceOnly: true }) : noKnownDevice();
       }
       return firstConnection();
     },

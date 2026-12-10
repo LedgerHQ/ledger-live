@@ -237,7 +237,7 @@ jobs:
     permissions:
       id-token: write
       contents: read
-    if: ${{ inputs.build-ios-js == true && inputs.build-mode != 'full' }}
+    if: ${{ inputs.build-ios-js == true && (inputs.test-framework != 'wdio' || inputs.build-mode != 'full') }}
     timeout-minutes: 20
     env:
       NODE_OPTIONS: "--max-old-space-size=7168"
@@ -295,7 +295,7 @@ jobs:
       - name: Build JS bundle
         uses: LedgerHQ/ledger-live/tools/actions/composites/nx-step@develop
         env:
-          DETOX: ${{ inputs.test-framework == 'detox' && '1' || '' }}
+          DETOX: ${{ inputs.test-framework == 'detox' && '1' || '0' }}
           ENVFILE: ${{ inputs.test-framework == 'wdio' && (inputs.production_firebase == true && '.env.e2e.prerelease' || '.env.e2e') || '' }}
         with:
           command: GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run live-mobile:e2e:bundle:ios

@@ -249,6 +249,7 @@ jobs:
       - name: Compute build hashes
         id: hashes
         env:
+          DETOX: "0"
           ENVFILE: ${{ inputs.production_firebase == true && '.env.e2e.prerelease' || '.env.e2e' }}
         uses: LedgerHQ/ledger-live/tools/actions/composites/mobile-e2e-hashes@develop
 
@@ -371,7 +372,6 @@ jobs:
         with:
           use-mise: true
           skip-pod-cache: "true"
-          skip-nx-cache: "true"
           gh-token: ${{ secrets.GITHUB_TOKEN }}
           cache-develop-role-arn: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_DEVELOP }}
           cache-branch-role-arn: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_BRANCH }}
@@ -527,7 +527,6 @@ jobs:
         with:
           use-mise: true
           skip-pod-cache: "true"
-          skip-nx-cache: "true"
           gh-token: ${{ secrets.GITHUB_TOKEN }}
           cache-develop-role-arn: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_DEVELOP }}
           cache-branch-role-arn: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_BRANCH }}

@@ -26,7 +26,6 @@ const workerConfigs: WebdriverIO.Capabilities[] = Array.from(
       "appium:deviceName": i === 0 ? "iOS Simulator" : `iOS Simulator ${i + 1}`,
       "appium:wdaLocalPort": 8203 + i,
       "custom:capa": { websocketPort: 8098 + i, wsToken: createBridgeToken() },
-      "appium:platformVersion": process.env.E2E_WDIO_IOS_VERSION || "26.4",
       "appium:automationName": "XCUITest",
       "appium:wdaLaunchTimeout": 120_000,
       "appium:wdaStartupRetries": 1,
@@ -34,6 +33,9 @@ const workerConfigs: WebdriverIO.Capabilities[] = Array.from(
       "appium:prebuiltWDAPath": WDA_RUNNER_APP_PATH,
       "custom:state": { switchedWebview: undefined },
       "appium:app": getAppPath(),
+      ...(process.env.E2E_WDIO_IOS_VERSION
+        ? { "appium:platformVersion": process.env.E2E_WDIO_IOS_VERSION }
+        : {}),
     }) satisfies WebdriverIO.Capabilities,
 );
 

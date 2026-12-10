@@ -3,7 +3,7 @@
  * Facilitates delayed installation of drivers to reduce initial node_modules setup.
  */
 import { execFile } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
 import logger from "@wdio/logger";
@@ -28,6 +28,8 @@ const WDA_DERIVED_DATA = path.join(
   APPIUM_HOME,
   `wda-derived-data-${PINNED_DRIVER_BY_PLATFORM.iOS.version}`,
 );
+
+const WDA_PREBUILD_SUCCESS = path.join(WDA_DERIVED_DATA, ".prebuilt-success");
 
 export const WDA_RUNNER_APP_PATH = path.join(
   WDA_DERIVED_DATA,
@@ -95,10 +97,12 @@ export async function ensureAppiumDriverForPlatform(platformName: string): Promi
 }
 
 export async function ensurePrebuiltWda(): Promise<void> {
-  if (existsSync(WDA_RUNNER_APP_PATH)) {
+  if (existsSync(WDA_PREBUILD_SUCCESS) && existsSync(WDA_RUNNER_APP_PATH)) {
     appiumDriversLogger.info(`Using cached WebDriverAgent at ${WDA_RUNNER_APP_PATH}`);
     return;
   }
+
+  rmSync(WDA_DERIVED_DATA, { recursive: true, force: true });
 
   const wdaProject = path.join(
     APPIUM_HOME,
@@ -108,6 +112,7 @@ export async function ensurePrebuiltWda(): Promise<void> {
     "appium-webdriveragent",
     "WebDriverAgent.xcodeproj",
   );
+
   appiumDriversLogger.info(`Prebuilding WebDriverAgent into ${WDA_DERIVED_DATA}`);
   await execFileAsync(
     "xcodebuild",
@@ -125,4 +130,5 @@ export async function ensurePrebuiltWda(): Promise<void> {
     ],
     { env: process.env, maxBuffer: 50 * 1024 * 1024 },
   );
+  writeFileSync(WDA_PREBUILD_SUCCESS, "");
 }

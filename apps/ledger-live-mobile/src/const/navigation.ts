@@ -21,7 +21,6 @@ export enum ScreenName {
   AddAccountsSuccess = "AddAccountsSuccess",
   AddAccountsTokenCurrencyDisclaimer = "AddAccountsTokenCurrencyDisclaimer",
   AdvancedLogs = "AdvancedLogs",
-  Asset = "Asset",
   AssetDetail = "AssetDetail",
   Assets = "Assets",
   AssetsList = "AssetsList",

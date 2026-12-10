@@ -5,17 +5,22 @@ import {
   ANCHOR,
   ANCHOR_CRON,
   ANCHOR_TAG,
+  APP_STORE_LOOKUP,
+  appStoreRelease,
   checkReleaseTags,
   type GitHubGet,
   inputsOf,
   isRateLimited,
   latestProdTag,
   type LsRemote,
+  needsProduction,
   NIGHTLY,
   NIGHTLY_CRON,
   outputsOf,
   planBuilds,
   type PlanInputs,
+  type Production,
+  productionOf,
   resolveRef,
   retried,
   summaryOf,
@@ -103,8 +108,60 @@ describe("latestProdTag", () => {
   });
 });
 
+describe("appStoreRelease", () => {
+  const answering =
+    (answer: unknown) =>
+    async (url: string): Promise<unknown> => {
+      assert.equal(url, APP_STORE_LOOKUP);
+      return answer;
+    };
+
+  it("gives the tag of the version the App Store serves", async () => {
+    const answer = { resultCount: 1, results: [{ version: "4.27.0" }] };
+    assert.equal(await appStoreRelease(answering(answer), fakeLsRemote()), "live-mobile@4.27.0");
+  });
+
+  for (const answer of [{ resultCount: 0, results: [] }, { results: [{ version: "4.27" }] }, {}]) {
+    it(`fails without an X.Y.Z version: ${JSON.stringify(answer)}`, async () => {
+      await assert.rejects(appStoreRelease(answering(answer), fakeLsRemote()), /no X.Y.Z version/);
+    });
+  }
+
+  it("fails on a version with no tag, which A could not build", async () => {
+    await assert.rejects(
+      appStoreRelease(answering({ results: [{ version: "4.30.0" }] }), fakeLsRemote()),
+      /live-mobile@4\.30\.0 is not a tag of this repository/,
+    );
+  });
+});
+
+describe("productionOf", () => {
+  const offline = new Error("HTTP 503");
+
+  it("is the App Store's release, without a warning", () => {
+    assert.deepEqual(productionOf("live-mobile@4.27.0", "", fakeLsRemote())(), {
+      tag: "live-mobile@4.27.0",
+      source: "the App Store's",
+    });
+  });
+
+  it("falls back on the previous nightly's, so A does not jump to an unreleased tag", () => {
+    const production = productionOf(offline, "live-mobile@4.27.0", fakeLsRemote())();
+    assert.equal(production.tag, "live-mobile@4.27.0");
+    assert.match(production.warning ?? "", /\(HTTP 503\): A is live-mobile@4\.27\.0, the previous/);
+  });
+
+  for (const previous of ["", "live-mobile@4.30.0", "develop"]) {
+    it(`falls back on the newest tag without a previous release: '${previous}'`, () => {
+      const production = productionOf(offline, previous, fakeLsRemote())();
+      assert.equal(production.tag, "live-mobile@4.27.1");
+      assert.match(production.warning ?? "", /nor a previous nightly: .*may not be released yet/);
+    });
+  }
+});
+
 describe("planBuilds", () => {
-  it("defaults prod-vs-release to the latest prod tag against release", () => {
+  it("defaults prod-vs-release to production against release", () => {
     const plan = planBuilds(
       { ...INPUTS, preset: "prod-vs-release", refA: "", refB: "" },
       fakeLsRemote(),
@@ -134,7 +191,7 @@ describe("planBuilds", () => {
     assert.deepEqual(plan.warnings, ["develop and develop are the same commit"]);
   });
 
-  it("defaults prod-vs-develop to the latest prod tag against develop, from any branch", () => {
+  it("defaults prod-vs-develop to production against develop, from any branch", () => {
     const plan = planBuilds(
       { ...INPUTS, preset: "prod-vs-develop", refA: "", refB: "" },
       fakeLsRemote(),
@@ -162,7 +219,7 @@ describe("planBuilds", () => {
     assert.deepEqual(plan.warnings, ["develop and develop are the same commit"]);
   });
 
-  it("defaults anchor to ANCHOR_TAG against develop, not the latest prod tag", () => {
+  it("defaults anchor to ANCHOR_TAG against develop, not production", () => {
     const plan = planBuilds({ ...INPUTS, preset: "anchor", refA: "", refB: "" }, ANCHORED);
     assert.deepEqual([plan.shaA, plan.shaB], [SHA(8), SHA(1)]);
     assert.equal(plan.labelA, `${ANCHOR_TAG} (${SHA(8).slice(0, 10)})`);
@@ -306,6 +363,39 @@ describe("planBuilds", () => {
     assert.equal(release({ refA: "release" }), "live-mobile@4.27.1");
     assert.equal(release({ preset: "aa-noise", refA: "" }), "live-mobile@4.27.1");
     assert.equal(release({ preset: "aa-noise", refA: "live-mobile@4.27.0" }), "live-mobile@4.27.0");
+  });
+
+  it("measures against the release in production, for A and the snapshot, looked up once", () => {
+    let lookups = 0;
+    const appStore = (): Production => {
+      lookups += 1;
+      return { tag: "live-mobile@4.27.0", source: "the App Store's", warning: "offline" };
+    };
+    const nightly = { ...INPUTS, ...NIGHTLY, branchName: "develop" };
+    const plan = planBuilds(nightly, fakeLsRemote(), appStore);
+    assert.deepEqual([plan.shaA, plan.snapshotRelease, lookups], [SHA(6), "live-mobile@4.27.0", 1]);
+    assert.equal(plan.production?.tag, "live-mobile@4.27.0");
+    assert.deepEqual(plan.warnings, ["offline"]);
+  });
+
+  it("neither looks production up nor warns about it when the run does not measure it", () => {
+    const unused = (): Production => assert.fail("looked up");
+    const plan = planBuilds(INPUTS, fakeLsRemote(), unused);
+    assert.deepEqual([plan.production, plan.warnings], [undefined, []]);
+  });
+
+  it("tells, before any lookup, which runs measure against production", () => {
+    const needs = (inputs: Partial<PlanInputs>) =>
+      needsProduction({ ...INPUTS, ...inputs }, ANCHORED);
+    assert.equal(needs({ ...NIGHTLY }), true);
+    assert.equal(needs({ ...NIGHTLY, refA: "live-mobile@4.27.0" }), false);
+    assert.equal(needs({ ...NIGHTLY, scenarios: "no-accounts" }), true);
+    assert.equal(needs({ ...ANCHOR }), false);
+    assert.equal(needs({}), false);
+    assert.equal(needs({ refA: "release" }), true);
+    assert.equal(needs({ refA: "release", scenarios: "no-accounts" }), false);
+    assert.equal(needs({ preset: "aa-noise", refA: "" }), true);
+    assert.throws(() => needs({ preset: "unknown" }), /unknown preset/);
   });
 
   it("gives each build matrix entry its commit, and B of known-regression its regression", () => {
@@ -681,6 +771,16 @@ describe("outputsOf and summaryOf", () => {
       /^### Startup performance: custom\n\n- A: `live-mobile@4\.27\.0/,
     );
     assert.match(summaryOf(plan, INPUTS, "4"), /- Accounts: the snapshot live-mobile@4\.27\.0's/);
+  });
+
+  it("says in the summary which release is production, and where it comes from", () => {
+    const nightly = { ...INPUTS, ...NIGHTLY };
+    const production = productionOf("live-mobile@4.27.0", "", fakeLsRemote());
+    assert.match(
+      summaryOf(planBuilds(nightly, fakeLsRemote(), production), nightly, "4"),
+      /- Production: `live-mobile@4\.27\.0`, the App Store's\n/,
+    );
+    assert.doesNotMatch(summaryOf(planBuilds(INPUTS, fakeLsRemote()), INPUTS, "4"), /Production/);
   });
 
   it("names no snapshot release when the run has no accounts scenario", () => {

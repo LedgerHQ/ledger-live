@@ -5,17 +5,6 @@ import { StakeMeta } from "./network/chain/account/stake";
 import { SolanaStake } from "./types";
 import { assertUnreachable } from "./utils";
 
-export {
-  emptyStakingResources,
-  findSolanaStakingPosition,
-  listSolanaStakingPositions,
-  requireStakePositionId,
-  solanaActivationState,
-  solanaStakesToStakingResources,
-  stakeActions,
-  stakeActivePercent,
-} from "./logic/stakingResources";
-
 export function isSolanaStakingTransactionIntent(intent: TransactionIntent): boolean {
   // Solana's own stake kinds do not all map to the framework's `intentType: "staking"`.
   return isStakingTransactionIntent(intent) || intent.type.startsWith("stake.");
