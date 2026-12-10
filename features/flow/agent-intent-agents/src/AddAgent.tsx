@@ -1,24 +1,8 @@
 import React from "react";
-import { useTranslation } from "@shared/i18n";
-import { buildAgentSetupPrompt } from "./agentSetupPrompt";
+import type { AddAgentProps } from "./AddAgent.types";
 import { AgentSetupPromptView } from "./AgentSetupPromptView";
+import { useAddAgentViewModel } from "./useAddAgentViewModel";
 
-export type AddAgentProps = Readonly<{
-  agentAppUrl: string;
-  onCopyPrompt: (prompt: string) => void;
-  onHowItWorks: () => void;
-}>;
-
-export function AddAgent({ agentAppUrl, onCopyPrompt, onHowItWorks }: AddAgentProps) {
-  const { t } = useTranslation();
-  const prompt = buildAgentSetupPrompt(agentAppUrl);
-  return (
-    <AgentSetupPromptView
-      title={t("agentIntent.hub.register")}
-      prompt={prompt}
-      onCopyPrompt={() => onCopyPrompt(prompt)}
-      onHowItWorks={onHowItWorks}
-      testID="agent-intent-add-agent-prompt"
-    />
-  );
+export function AddAgent(props: AddAgentProps) {
+  return <AgentSetupPromptView {...useAddAgentViewModel(props)} />;
 }

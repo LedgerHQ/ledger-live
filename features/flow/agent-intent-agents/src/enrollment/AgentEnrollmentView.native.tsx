@@ -6,6 +6,7 @@ import { useTranslation } from "@shared/i18n";
 import {
   AgentAvatar,
   AgentSourceLogo,
+  ErrorState,
   LoadingState,
   StateMessage,
 } from "@features/platform-agent-intent/native";
@@ -199,22 +200,36 @@ function ProblemBanner({
           testID="agent-intent-enrollment-profile-failed"
         />
       );
+    case "rejectRefused":
+      return (
+        <Banner
+          appearance="warning"
+          title={t("agentIntent.enrollment.rejectRefused.title")}
+          description={t("agentIntent.enrollment.rejectRefused.description")}
+          testID="agent-intent-enrollment-reject-refused"
+        />
+      );
   }
 }
 
-function approveLabelKey(step: ReviewProps["step"]) {
+function approveLabelKey(step: ReviewProps["step"], commit: ReviewProps["commit"]) {
   switch (step) {
     case "connecting":
       return "agentIntent.enrollment.connecting";
     case "device":
       return "agentIntent.enrollment.confirmOnDevice";
+    case "saving":
+      return "agentIntent.enrollment.savingProfile";
     default:
-      return "agentIntent.enrollment.review";
+      return commit === "known"
+        ? "agentIntent.enrollment.profileFailed.retry"
+        : "agentIntent.enrollment.review";
   }
 }
 
 function ReviewFooter({
   step,
+  commit,
   problem,
   recovery,
   canApprove,
@@ -224,6 +239,9 @@ function ReviewFooter({
 }: ReviewProps) {
   const { t } = useTranslation();
   const busy = step !== "review";
+  const approving = busy && step !== "rejecting";
+  const rejectLabelKey =
+    step === "rejecting" ? "agentIntent.enrollment.rejecting" : "agentIntent.enrollment.reject";
   return (
     <Box lx={{ gap: "s16", paddingHorizontal: "s16", paddingVertical: "s24" }}>
       {problem ? (
@@ -244,27 +262,25 @@ function ReviewFooter({
         isFull
         icon={LedgerLogo}
         disabled={!canApprove || busy}
-        loading={step === "connecting" || step === "device"}
+        loading={approving}
         onPress={onApprove}
         testID="agent-intent-enrollment-approve"
       >
-        {t(approveLabelKey(step))}
+        {t(approveLabelKey(step, commit))}
       </Button>
-      <Button
-        appearance="red"
-        size="lg"
-        isFull
-        disabled={busy}
-        loading={step === "rejecting"}
-        onPress={onReject}
-        testID="agent-intent-enrollment-reject"
-      >
-        {t(
-          step === "rejecting"
-            ? "agentIntent.enrollment.rejecting"
-            : "agentIntent.enrollment.reject",
-        )}
-      </Button>
+      {commit === "none" ? (
+        <Button
+          appearance="red"
+          size="lg"
+          isFull
+          disabled={busy}
+          loading={step === "rejecting"}
+          onPress={onReject}
+          testID="agent-intent-enrollment-reject"
+        >
+          {t(rejectLabelKey)}
+        </Button>
+      ) : null}
     </Box>
   );
 }
@@ -385,6 +401,10 @@ export function AgentEnrollmentView(props: AgentEnrollmentViewProps) {
   switch (props.status) {
     case "loading":
       return <LoadingState />;
+    case "error":
+      return (
+        <ErrorState description={t("agentIntent.error.description")} onRetry={props.onRetry} />
+      );
     case "invalid":
       return (
         <StateMessage
