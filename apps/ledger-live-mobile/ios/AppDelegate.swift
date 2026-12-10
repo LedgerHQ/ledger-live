@@ -48,6 +48,9 @@ class AppDelegate: ExpoAppDelegate, UNUserNotificationCenterDelegate {
       return config
     }
 
+    // SocketRocket's NSStream transport cannot negotiate TLS 1.3.
+    URLSessionWebSocketProvider.install()
+
     FirebaseConfigurator.configure()
 
     var pushAutoEnabled = true
