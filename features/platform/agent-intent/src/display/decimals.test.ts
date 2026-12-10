@@ -38,6 +38,10 @@ describe("formatBaseUnits", () => {
   it("should show a whole amount when every kept digit is zero", () => {
     expect(formatBaseUnits("2000000001", 9, 8)).toBe("2");
   });
+
+  it("should keep only the whole part when no fraction digit is asked for", () => {
+    expect(formatBaseUnits("1500000000000000000", 18, 0)).toBe("1");
+  });
 });
 
 describe("formatDecimal", () => {
