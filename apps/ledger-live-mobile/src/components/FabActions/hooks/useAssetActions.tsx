@@ -19,7 +19,6 @@ import { useFeature } from "@features/platform-feature-flags";
 import { NavigatorName, ScreenName } from "~/const";
 import { readOnlyModeEnabledSelector } from "~/reducers/settings";
 import { ActionButtonEvent } from "..";
-import { getCustomSendFlow } from "~/screens/SendFunds/utils/customSendFlow";
 import perFamilyAccountActions from "~/generated/accountActions";
 import ZeroBalanceDisabledModalContent from "../modals/ZeroBalanceDisabledModalContent";
 import { sharedSwapTracking } from "~/screens/Swap/utils";
@@ -32,6 +31,7 @@ import { useOpenStakeDrawer } from "LLM/features/Stake";
 import { useOpenReceiveDrawer } from "LLM/features/Receive";
 import { useModularDrawerController } from "LLM/features/ModularDrawer";
 import { useOpenSwap } from "LLM/features/Swap";
+import { useOpenSendFlow } from "LLM/features/Send/hooks/useOpenSendFlow";
 
 type useAssetActionsProps = {
   currency?: CryptoCurrency | TokenCurrency;
@@ -113,9 +113,9 @@ export default function useAssetActions({ currency, accounts }: useAssetActionsP
     currency,
   });
 
-  const { openDrawer } = useModularDrawerController();
+  const { openSendFlowForAccount } = useOpenSendFlow({ currency, sourceScreenName: route.name });
 
-  const familySendFlow = family ? getCustomSendFlow(family) : null;
+  const { openDrawer } = useModularDrawerController();
 
   const familyAccountActions = family
     ? perFamilyAccountActions[family as keyof typeof perFamilyAccountActions]
@@ -141,27 +141,6 @@ export default function useAssetActions({ currency, accounts }: useAssetActionsP
             parentAccount,
           })
         : [];
-
-    const getScreenDescriptor = () => {
-      if (defaultAccount && familySendFlow?.buildSendEntrypoint) {
-        return familySendFlow.buildSendEntrypoint({ account: defaultAccount, parentAccount });
-      }
-
-      if (defaultAccount) {
-        return {
-          screen: ScreenName.SendSelectRecipient,
-          params: {
-            accountId: defaultAccount.id,
-            parentId: defaultAccount.type === "TokenAccount" ? defaultAccount.parentId : undefined,
-          },
-        };
-      }
-
-      return {
-        screen: ScreenName.SendCoin,
-        params: { selectedCurrency: currency },
-      };
-    };
 
     return [
       ...(canBeBought
@@ -268,7 +247,20 @@ export default function useAssetActions({ currency, accounts }: useAssetActionsP
                     id: "send",
                     label: t("transfer.send.title"),
                     Icon: iconSend,
-                    navigationParams: [NavigatorName.SendFunds, getScreenDescriptor()] as const,
+                    ...(defaultAccount
+                      ? {
+                          customHandler: () =>
+                            openSendFlowForAccount(defaultAccount, parentAccount),
+                        }
+                      : {
+                          navigationParams: [
+                            NavigatorName.SendFunds,
+                            {
+                              screen: ScreenName.SendCoin,
+                              params: { selectedCurrency: currency },
+                            },
+                          ] as const,
+                        }),
                     disabled: areAccountsBalanceEmpty,
                     modalOnDisabledClick: {
                       component: ZeroBalanceDisabledModalContent,
@@ -312,7 +304,7 @@ export default function useAssetActions({ currency, accounts }: useAssetActionsP
     assetId,
     stakeLabel,
     accountCurrency?.ticker,
-    familySendFlow,
+    openSendFlowForAccount,
     familyAccountActions,
     handleOpenStakeDrawer,
     handleOpenReceiveDrawer,

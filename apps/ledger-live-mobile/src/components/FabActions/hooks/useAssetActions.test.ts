@@ -1,14 +1,17 @@
-import { renderHook } from "@tests/test-renderer";
+import { renderHook, withFlagOverrides } from "@tests/test-renderer";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import type { State } from "~/reducers/types";
-import { ScreenName } from "~/const";
+import { NavigatorName, ScreenName } from "~/const";
 import useAssetActions from "./useAssetActions";
 import { getCustomSendFlow } from "~/screens/SendFunds/utils/customSendFlow";
 import { aleoTokenCurrency } from "~/families/aleo/__mocks__/currency.mock";
 
+const mockNavigate = jest.fn();
+
 jest.mock("@react-navigation/native", () => ({
   ...jest.requireActual("@react-navigation/native"),
+  useNavigation: () => ({ navigate: mockNavigate }),
   useRoute: () => ({ name: "Asset", key: "asset-key", params: {} }),
 }));
 
@@ -28,7 +31,6 @@ jest.mock("~/generated/accountActions", () => ({
 jest.mock("~/screens/SendFunds/utils/customSendFlow", () => ({
   getCustomSendFlow: jest.fn(() => null),
 }));
-
 const mockGetCustomSendFlow = jest.mocked(getCustomSendFlow);
 const currencyAleo = getCryptoCurrencyById("aleo");
 const ALEO_ACCOUNT_1 = genAccount("asset-actions-aleo-1", {
@@ -52,13 +54,33 @@ const withTwoAccounts = (state: State): State => ({
   accounts: { active: [ALEO_ACCOUNT_1, ALEO_ACCOUNT_2] },
 });
 
+const withNewSendFlowFor = (families: string[], withAccounts = withSingleAccount) =>
+  withFlagOverrides(
+    { newSendFlow: { enabled: true, params: { families, excludedCurrencyIds: [] } } },
+    withAccounts,
+  );
+
 describe("useAssetActions - custom send flow", () => {
   beforeEach(() => {
+    mockNavigate.mockClear();
     mockGetCustomSendFlow.mockClear();
     mockGetCustomSendFlow.mockReturnValue(null);
   });
 
-  it("uses buildSendEntrypoint when the family has a custom send flow", () => {
+  it("opens the new send flow for a single account when it is enabled for the family", () => {
+    const { result } = renderHook(
+      () => useAssetActions({ currency: currencyAleo, accounts: [ALEO_ACCOUNT_1] }),
+      { overrideInitialState: withNewSendFlowFor(["aleo"]) },
+    );
+
+    result.current.mainActions.find(a => a.id === "send")?.customHandler?.();
+
+    expect(mockNavigate).toHaveBeenCalledWith(NavigatorName.SendFlow, {
+      params: expect.objectContaining({ account: ALEO_ACCOUNT_1 }),
+    });
+  });
+
+  it("uses buildSendEntrypoint for a single account when the new send flow is disabled for the family", () => {
     mockGetCustomSendFlow.mockReturnValue({
       screens: [],
       buildSendEntrypoint: jest.fn(() => ({
@@ -69,25 +91,26 @@ describe("useAssetActions - custom send flow", () => {
 
     const { result } = renderHook(
       () => useAssetActions({ currency: currencyAleo, accounts: [ALEO_ACCOUNT_1] }),
-      { overrideInitialState: withSingleAccount },
+      { overrideInitialState: withNewSendFlowFor(["evm"]) },
     );
 
-    const sendAction = result.current.mainActions.find(a => a.id === "send");
+    result.current.mainActions.find(a => a.id === "send")?.customHandler?.();
 
-    expect(sendAction?.navigationParams?.[1]).toMatchObject({
-      screen: ScreenName.AleoSendBalanceSelection,
-    });
+    expect(mockNavigate).toHaveBeenCalledWith(
+      NavigatorName.SendFunds,
+      expect.objectContaining({ screen: ScreenName.AleoSendBalanceSelection }),
+    );
   });
 
-  it("uses SendSelectRecipient with accountId when 1 account and no custom flow", () => {
+  it("uses SendSelectRecipient for a single account when there is no custom flow", () => {
     const { result } = renderHook(
       () => useAssetActions({ currency: currencyAleo, accounts: [ALEO_ACCOUNT_1] }),
-      { overrideInitialState: withSingleAccount },
+      { overrideInitialState: withNewSendFlowFor(["evm"]) },
     );
 
-    const sendAction = result.current.mainActions.find(a => a.id === "send");
+    result.current.mainActions.find(a => a.id === "send")?.customHandler?.();
 
-    expect(sendAction?.navigationParams?.[1]).toMatchObject({
+    expect(mockNavigate).toHaveBeenCalledWith(NavigatorName.SendFunds, {
       screen: ScreenName.SendSelectRecipient,
       params: expect.objectContaining({ accountId: ALEO_ACCOUNT_1.id }),
     });
@@ -107,12 +130,26 @@ describe("useAssetActions - custom send flow", () => {
     });
   });
 
-  it("resolves family from the parent currency when currency is a token", () => {
-    renderHook(() => useAssetActions({ currency: aleoTokenCurrency, accounts: [ALEO_ACCOUNT_1] }), {
-      overrideInitialState: withSingleAccount,
-    });
+  it("uses SendCoin when there is no single default account even if the new send flow is enabled", () => {
+    const { result } = renderHook(
+      () => useAssetActions({ currency: currencyAleo, accounts: [ALEO_ACCOUNT_1, ALEO_ACCOUNT_2] }),
+      { overrideInitialState: withNewSendFlowFor(["aleo"], withTwoAccounts) },
+    );
 
-    expect(mockGetCustomSendFlow).toHaveBeenCalledWith("aleo");
+    const sendAction = result.current.mainActions.find(a => a.id === "send");
+
+    expect(sendAction?.navigationParams?.[1]).toMatchObject({ screen: ScreenName.SendCoin });
+  });
+
+  it("resolves family from the parent currency when currency is a token", () => {
+    const { result } = renderHook(
+      () => useAssetActions({ currency: aleoTokenCurrency, accounts: [ALEO_ACCOUNT_1] }),
+      { overrideInitialState: withSingleAccount },
+    );
+
+    expect(result.current.mainActions).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: "custom-action" })]),
+    );
   });
 
   it("includes additional family actions from getAdditionalAssetActions", () => {
