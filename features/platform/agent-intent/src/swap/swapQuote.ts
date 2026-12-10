@@ -25,3 +25,5 @@ export type SwapQuoteRequest = Readonly<{
   sender: string;
   provider: string;
 }>;
+
+export type DexTransactionRequest = SwapQuoteRequest & Readonly<{ quote: SwapQuote }>;

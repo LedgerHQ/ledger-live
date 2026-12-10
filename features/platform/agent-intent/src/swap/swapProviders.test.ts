@@ -2,10 +2,10 @@ import {
   findSwapProvider,
   isSupportedQuoteProvider,
   quoteDexProvider,
-  quotePluginAppName,
   SWAP_PROVIDERS,
   swapProviderDisplayName,
   swapProviderIconUrl,
+  swapProviderPluginAppName,
   swapsWithCalldata,
   type SwapProviderRegistry,
 } from "./swapProviders";
@@ -56,10 +56,12 @@ describe("the built-in registry", () => {
     expect(withEndpoint).toEqual(["oneinch", "velora", "okx"]);
   });
 
-  it("should sign 1inch and Velora quotes with their plugin, and OKX with the Ethereum app", () => {
-    expect(quotePluginAppName(dexQuote("oneinch"))).toBe("1inch");
-    expect(quotePluginAppName(dexQuote("velora"))).toBe("Velora");
-    expect(quotePluginAppName(dexQuote("okx"))).toBeUndefined();
+  it("should sign 1inch and Velora swaps with their plugin, and OKX and LI.FI with the Ethereum app", () => {
+    expect(swapProviderPluginAppName("oneinch")).toBe("1inch");
+    expect(swapProviderPluginAppName("1inch")).toBe("1inch");
+    expect(swapProviderPluginAppName("velora")).toBe("Velora");
+    expect(swapProviderPluginAppName("okx")).toBeUndefined();
+    expect(swapProviderPluginAppName("lifi")).toBeUndefined();
   });
 
   it("should give a plugin or an approval proxy only to a provider that builds at its own endpoint", () => {

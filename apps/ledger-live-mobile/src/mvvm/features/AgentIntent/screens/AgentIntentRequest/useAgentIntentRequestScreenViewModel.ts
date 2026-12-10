@@ -3,7 +3,10 @@ import { Linking } from "react-native";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useGetAgentIntentQuery, useRejectAgentIntentMutation } from "@domain/api-agent-intent";
-import { isPendingAgentIntentStatus } from "@domain/entity-agent-intent";
+import {
+  isPendingAgentIntentStatus,
+  type AgentIntentSwapOperation,
+} from "@domain/entity-agent-intent";
 import { DeviceFlowFailureType, type DeviceFlowFailure } from "@ledgerhq/live-dmk-shared";
 import {
   AGENT_INTENT_PAGE,
@@ -30,7 +33,11 @@ import { useAgentIntentEstimatedFee } from "./useAgentIntentEstimatedFee";
 
 type Props = NativeStackScreenProps<AgentIntentNavigatorParamList, ScreenName.AgentIntentRequest>;
 
-type SignDrawer = Readonly<{ target: AgentIntentSigningTarget; isOpen: boolean }>;
+type SignDrawer = Readonly<{
+  target: AgentIntentSigningTarget;
+  swap: AgentIntentSwapOperation | undefined;
+  isOpen: boolean;
+}>;
 
 function deviceErrorSourceOf(failure: DeviceFlowFailure): DeviceErrorSource {
   return failure.failureType === DeviceFlowFailureType.UserRefusedOnDevice
@@ -58,13 +65,15 @@ export function useAgentIntentRequestScreenViewModel(): AgentIntentRequestScreen
   const trackUsdRates = useTrackUsdRates();
 
   const tracking = record ? getReviewTracking(record) : undefined;
-  const operation = record?.intent.type === "send" ? record.intent : undefined;
+  const operation =
+    record?.intent.type === "send" || record?.intent.type === "swap" ? record.intent : undefined;
+  const swap = operation?.type === "swap" ? operation : undefined;
   const isActionable = record !== undefined && isPendingAgentIntentStatus(record.status);
   const target = useAgentIntentSigningTarget(operation);
   const signableTarget = isActionable && operation ? target : undefined;
   const estimatedFeeInBaseUnits = useAgentIntentEstimatedFee(
     signableTarget?.account,
-    isActionable ? operation : undefined,
+    isActionable && operation?.type === "send" ? operation : undefined,
   );
 
   const [signDrawer, setSignDrawer] = useState<SignDrawer | null>(null);
@@ -84,8 +93,8 @@ export function useAgentIntentRequestScreenViewModel(): AgentIntentRequestScreen
     if (tracking) trackReviewClicked(tracking);
     isSubmittedRef.current = false;
     isSigningRef.current = true;
-    setSignDrawer({ target: signableTarget, isOpen: true });
-  }, [signableTarget, tracking]);
+    setSignDrawer({ target: signableTarget, swap, isOpen: true });
+  }, [signableTarget, swap, tracking]);
 
   const onReject = useCallback(() => {
     if (!isActionable) return;

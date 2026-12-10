@@ -25,6 +25,7 @@ export function AgentIntentRequestScreen() {
         <AgentIntentSignDrawer
           intentId={request.intentId}
           target={signDrawer.target}
+          swap={signDrawer.swap}
           isOpen={signDrawer.isOpen}
           onOpened={onSignOpened}
           onFinish={onSignFinish}

@@ -90,6 +90,7 @@
     "@devtools/wire": "workspace:*",
     "@domain/api-account-data": "workspace:*",
     "@domain/api-agent-intent": "workspace:*",
+    "@domain/api-swap-quotes": "workspace:*",
     "@domain/api-aggregated-assets": "workspace:*",
     "@domain/api-card-management": "workspace:^",
     "@domain/api-currency-fiat": "workspace:^",
