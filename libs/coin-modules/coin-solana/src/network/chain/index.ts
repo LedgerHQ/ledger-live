@@ -3,8 +3,15 @@ import {
   TOKEN_2022_PROGRAM_ID,
   TOKEN_PROGRAM_ID,
   getAssociatedTokenAddress,
-  getMinimumBalanceForRentExemptAccount,
 } from "@solana/spl-token";
+import { getTokenSize } from "@solana-program/token-2022";
+import {
+  address as toAddress,
+  blockhash as toBlockhash,
+  isSolanaError,
+  type Commitment,
+} from "@solana/kit";
+import { stringifyJsonWithBigInts } from "@solana/rpc-spec-types";
 import {
   TransactionExpiredBlockheightExceededError,
   TransactionExpiredTimeoutError,
@@ -21,8 +28,6 @@ import {
   TransactionMessage,
   SendTransactionError,
   BlockhashWithExpiryBlockHeight,
-  Commitment,
-  GetLatestBlockhashConfig,
   SolanaJSONRPCError,
   SimulateTransactionConfig,
   RpcResponseAndContext,
@@ -35,6 +40,7 @@ import { getTokenAccountProgramId } from "../../helpers/token";
 import { paginatedProgramAccounts } from "./rpc/program-accounts";
 import { clearSharedTokenAccounts, sharedTokenAccounts } from "./sharedTokenAccounts";
 import { Awaited } from "../../logic";
+import { createKitRpc } from "./kitRpc";
 import { SolanaTokenProgram } from "../../types";
 import {
   DEFAULT_BROADCAST_TIMEOUT_MS,
@@ -56,9 +62,7 @@ export type Config = {
 export type ChainAPI = Readonly<{
   getBalance: (address: string) => Promise<number>;
 
-  getLatestBlockhash: (
-    commitmentOrConfig?: Commitment | GetLatestBlockhashConfig,
-  ) => Promise<BlockhashWithExpiryBlockHeight>;
+  getLatestBlockhash: (commitment?: Commitment) => Promise<BlockhashWithExpiryBlockHeight>;
 
   isBlockhashValid: (blockhash: string, commitment: Commitment) => Promise<boolean>;
 
@@ -136,6 +140,18 @@ export type ChainAPI = Readonly<{
   connection: Connection;
 }>;
 
+// Production builds of Kit replace the message with decoding instructions: rebuild a readable
+// reason from the context instead.
+const describeError = (e: unknown): string => {
+  if (!isSolanaError(e)) return e instanceof Error ? e.message : "Unknown Solana error";
+  const context: Record<string, unknown> = e.context;
+  const { __code, __serverMessage, statusCode, message, headers: _headers, ...details } = context;
+  if (typeof __serverMessage === "string") return __serverMessage;
+  if (typeof statusCode === "number") return `HTTP ${statusCode} ${String(message ?? "")}`.trim();
+  const detail = Object.keys(details).length > 0 ? ` ${stringifyJsonWithBigInts(details)}` : "";
+  return `Solana error #${String(__code)}${detail}`;
+};
+
 // Naive mode, allow us to filter in sentry all this error coming from Sol RPC node
 const remapErrors = (e: unknown) => {
   // An expired confirmation is an outcome, not a transport failure: flattening it would hide it
@@ -148,7 +164,7 @@ const remapErrors = (e: unknown) => {
     throw e;
   }
 
-  throw new NetworkError(e instanceof Error ? e.message : "Unknown Solana error");
+  throw new NetworkError(describeError(e), undefined, { cause: e });
 };
 
 // Same bar as the regular confirmation path: a "processed" transaction can still be dropped by a fork.
@@ -191,7 +207,7 @@ const remapErrorsWithRetry = <P extends Promise<T>, T>(
     if (
       attempt < policy.retries &&
       e instanceof Error &&
-      RETRYABLE_MESSAGES.some(m => e.message.includes(m))
+      RETRYABLE_MESSAGES.some(m => describeError(e).includes(m))
     ) {
       const wait = policy.retryDelayMs * 2 ** attempt;
       return new Promise<void>(resolve => setTimeout(resolve, wait)).then(() =>
@@ -218,6 +234,8 @@ const kyNoTimeout = ky.create({
 // https://github.com/anza-xyz/agave/blob/abfc33086c3eda73f89c0105e329a31c6b147ed0/rpc-client-api/src/custom_error.rs#L31
 const JSON_RPC_SERVER_ERROR_FILTER_TRANSACTION_NOT_FOUND = -32020;
 
+const DEFAULT_COMMITMENT: Commitment = "confirmed";
+
 export function getChainAPI(
   config: Config,
   logger?: (url: string, options: any) => void,
@@ -237,6 +255,8 @@ export function getChainAPI(
     confirmTransactionInitialTimeout: config.confirmationTimeoutMs ?? DEFAULT_BROADCAST_TIMEOUT_MS,
   });
 
+  const rpc = createKitRpc({ endpoint: config.endpoint, httpClient: kyNoTimeout, logger });
+
   const retryPolicy: RetryPolicy = {
     retries: config.retries ?? DEFAULT_NODE_RETRIES,
     retryDelayMs: config.retryDelayMs ?? DEFAULT_NODE_RETRY_DELAY_MS,
@@ -248,6 +268,13 @@ export function getChainAPI(
     kyNoTimeout,
     logger,
   );
+
+  const getMinimumBalanceForRentExemption = (dataLength: number) =>
+    rpc
+      .getMinimumBalanceForRentExemption(BigInt(dataLength), { commitment: DEFAULT_COMMITMENT })
+      .send()
+      .then(Number)
+      .catch(remapErrors);
 
   // Shared across `ChainAPI` instances: one sync reads the same token accounts from `getBalance`,
   // the token account shapes and `listOperations`, each with its own instance.
@@ -264,15 +291,27 @@ export function getChainAPI(
 
   return {
     getBalance: (address: string) =>
-      connection.getBalance(new PublicKey(address)).catch(remapErrors),
+      rpc
+        .getBalance(toAddress(address), { commitment: DEFAULT_COMMITMENT })
+        .send()
+        .then(({ value }) => Number(value))
+        .catch(remapErrors),
 
-    getLatestBlockhash: (commitmentOrConfig?: Commitment | GetLatestBlockhashConfig) =>
-      connection.getLatestBlockhash(commitmentOrConfig).catch(remapErrors),
+    getLatestBlockhash: (commitment: Commitment = DEFAULT_COMMITMENT) =>
+      rpc
+        .getLatestBlockhash({ commitment })
+        .send()
+        .then(({ value }) => ({
+          blockhash: value.blockhash,
+          lastValidBlockHeight: Number(value.lastValidBlockHeight),
+        }))
+        .catch(remapErrors),
 
     isBlockhashValid: (blockhash: string, commitment: Commitment) =>
-      connection
-        .isBlockhashValid(blockhash, { commitment })
-        .then(r => r.value)
+      rpc
+        .isBlockhashValid(toBlockhash(blockhash), { commitment })
+        .send()
+        .then(({ value }) => value)
         .catch(remapErrors),
 
     getFeeForMessage: (msg: VersionedMessage) =>
@@ -465,27 +504,44 @@ export function getChainAPI(
         .catch(remapErrors);
     },
 
-    getAssocTokenAccMinNativeBalance: () =>
-      getMinimumBalanceForRentExemptAccount(connection).catch(remapErrors),
+    getAssocTokenAccMinNativeBalance: () => getMinimumBalanceForRentExemption(getTokenSize()),
 
-    getMinimumBalanceForRentExemption: (dataLength: number) =>
-      connection.getMinimumBalanceForRentExemption(dataLength).catch(remapErrors),
+    getMinimumBalanceForRentExemption,
 
     getStakeMinimumDelegation: () =>
-      connection
-        .getStakeMinimumDelegation()
-        .then(res => res.value)
+      rpc
+        .getStakeMinimumDelegation({ commitment: DEFAULT_COMMITMENT })
+        .send()
+        .then(({ value }) => Number(value))
         .catch(remapErrors),
 
-    getEpochInfo: () => connection.getEpochInfo().catch(remapErrors),
+    getEpochInfo: () =>
+      rpc
+        .getEpochInfo({ commitment: DEFAULT_COMMITMENT })
+        .send()
+        .then(info => ({
+          epoch: Number(info.epoch),
+          slotIndex: Number(info.slotIndex),
+          slotsInEpoch: Number(info.slotsInEpoch),
+          absoluteSlot: Number(info.absoluteSlot),
+          blockHeight: Number(info.blockHeight),
+          ...(info.transactionCount === null
+            ? {}
+            : { transactionCount: Number(info.transactionCount) }),
+        }))
+        .catch(remapErrors),
 
-    getRecentPrioritizationFees: (accounts: string[]) => {
-      return connection
-        .getRecentPrioritizationFees({
-          lockedWritableAccounts: accounts.map(acc => new PublicKey(acc)),
-        })
-        .catch(remapErrors);
-    },
+    getRecentPrioritizationFees: (accounts: string[]) =>
+      rpc
+        .getRecentPrioritizationFees(accounts.map(toAddress))
+        .send()
+        .then(fees =>
+          fees.map(({ slot, prioritizationFee }) => ({
+            slot: Number(slot),
+            prioritizationFee: Number(prioritizationFee),
+          })),
+        )
+        .catch(remapErrors),
 
     getSimulationComputeUnits: async (instructions, payer) => {
       // https://solana.com/developers/guides/advanced/how-to-request-optimal-compute

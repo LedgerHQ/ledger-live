@@ -1,5 +1,5 @@
 import { NetworkError } from "../../errors";
-import { Config, getChainAPI } from ".";
+import { Config, getChainAPI, LATEST_BLOCKHASH_MOCK } from ".";
 import { clearSharedTokenAccounts } from "./sharedTokenAccounts";
 import { TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import {
@@ -306,6 +306,260 @@ describe("index", () => {
         await api.getParsedTokenAccountsByOwner(OWNER);
 
         expect(getParsedTokenAccountsByOwner).toHaveBeenCalledTimes(2);
+      });
+    });
+
+    describe("reads through the Kit rpc", () => {
+      const mockServer = setupServer();
+      const requests: Array<{ method: string; params: unknown[] }> = [];
+      const answer = (result: unknown) => {
+        mockServer.use(
+          http.post(FAKE_CONFIG.endpoint, async ({ request }) => {
+            const { id, method, params } = (await request.json()) as {
+              id: string;
+              method: string;
+              params: unknown[];
+            };
+            requests.push({ method, params });
+            return rpcJson({ id, result });
+          }),
+        );
+      };
+
+      beforeAll(() => mockServer.listen({ onUnhandledRequest: "error" }));
+      beforeEach(() => {
+        requests.length = 0;
+      });
+      afterEach(() => mockServer.resetHandlers());
+      afterAll(() => mockServer.close());
+
+      it("reads the balance as a number at the confirmed commitment", async () => {
+        answer({ context: { slot: 1 }, value: 1_500_000_000 });
+
+        const balance = await getChainAPI(FAKE_CONFIG).getBalance(
+          "7VHUFJHWu2CuExkJcJrzhQPJ2oygupTWkL2A2For4BmE",
+        );
+
+        expect(balance).toEqual(1_500_000_000);
+        expect(requests).toEqual([
+          {
+            method: "getBalance",
+            params: ["7VHUFJHWu2CuExkJcJrzhQPJ2oygupTWkL2A2For4BmE", { commitment: "confirmed" }],
+          },
+        ]);
+      });
+
+      it.each([
+        [undefined, [{ commitment: "confirmed" }]],
+        ["finalized", []],
+      ] as const)(
+        "reads the latest blockhash with a number height for the commitment %s",
+        async (commitment, sentParams) => {
+          answer({
+            context: { slot: 1 },
+            value: { blockhash: LATEST_BLOCKHASH_MOCK, lastValidBlockHeight: 280064048 },
+          });
+
+          const latest = await getChainAPI(FAKE_CONFIG).getLatestBlockhash(commitment);
+
+          expect(latest).toEqual({
+            blockhash: LATEST_BLOCKHASH_MOCK,
+            lastValidBlockHeight: 280064048,
+          });
+          expect(requests).toEqual([{ method: "getLatestBlockhash", params: sentParams }]);
+        },
+      );
+
+      it("tells whether a blockhash is still valid", async () => {
+        answer({ context: { slot: 1 }, value: false });
+
+        const valid = await getChainAPI(FAKE_CONFIG).isBlockhashValid(
+          LATEST_BLOCKHASH_MOCK,
+          "processed",
+        );
+
+        expect(valid).toEqual(false);
+        expect(requests).toEqual([
+          {
+            method: "isBlockhashValid",
+            params: [LATEST_BLOCKHASH_MOCK, { commitment: "processed" }],
+          },
+        ]);
+      });
+
+      it("reads the rent exemption for a data length", async () => {
+        answer(890880);
+
+        const rent = await getChainAPI(FAKE_CONFIG).getMinimumBalanceForRentExemption(0);
+
+        expect(rent).toEqual(890880);
+        expect(requests).toEqual([
+          { method: "getMinimumBalanceForRentExemption", params: [0, { commitment: "confirmed" }] },
+        ]);
+      });
+
+      it("reads the rent exemption of a base token account", async () => {
+        answer(2039280);
+
+        const rent = await getChainAPI(FAKE_CONFIG).getAssocTokenAccMinNativeBalance();
+
+        expect(rent).toEqual(2039280);
+        expect(requests).toEqual([
+          {
+            method: "getMinimumBalanceForRentExemption",
+            params: [165, { commitment: "confirmed" }],
+          },
+        ]);
+      });
+
+      it("reads the stake minimum delegation", async () => {
+        answer({ context: { slot: 1 }, value: 1_000_000_000 });
+
+        const minimum = await getChainAPI(FAKE_CONFIG).getStakeMinimumDelegation();
+
+        expect(minimum).toEqual(1_000_000_000);
+        expect(requests).toEqual([
+          { method: "getStakeMinimumDelegation", params: [{ commitment: "confirmed" }] },
+        ]);
+      });
+
+      it.each([
+        [6, { transactionCount: 6 }],
+        [null, {}],
+      ])("reads the epoch info with a transaction count of %s", async (transactionCount, extra) => {
+        answer({
+          absoluteSlot: 1000,
+          blockHeight: 900,
+          epoch: 3,
+          slotIndex: 40,
+          slotsInEpoch: 432000,
+          transactionCount,
+        });
+
+        const info = await getChainAPI(FAKE_CONFIG).getEpochInfo();
+
+        expect(info).toEqual({
+          absoluteSlot: 1000,
+          blockHeight: 900,
+          epoch: 3,
+          slotIndex: 40,
+          slotsInEpoch: 432000,
+          ...extra,
+        });
+        expect(requests).toEqual([
+          { method: "getEpochInfo", params: [{ commitment: "confirmed" }] },
+        ]);
+      });
+
+      it("reads the recent prioritization fees of the accounts as numbers", async () => {
+        answer([
+          { slot: 10, prioritizationFee: 0 },
+          { slot: 11, prioritizationFee: 2500 },
+        ]);
+
+        const fees = await getChainAPI(FAKE_CONFIG).getRecentPrioritizationFees([
+          "7VHUFJHWu2CuExkJcJrzhQPJ2oygupTWkL2A2For4BmE",
+        ]);
+
+        expect(fees).toEqual([
+          { slot: 10, prioritizationFee: 0 },
+          { slot: 11, prioritizationFee: 2500 },
+        ]);
+        expect(requests).toEqual([
+          {
+            method: "getRecentPrioritizationFees",
+            params: [["7VHUFJHWu2CuExkJcJrzhQPJ2oygupTWkL2A2For4BmE"]],
+          },
+        ]);
+      });
+
+      describe("with the production formatting of Kit errors", () => {
+        const initialNodeEnv = process.env.NODE_ENV;
+
+        beforeEach(() => {
+          process.env.NODE_ENV = "production";
+        });
+        afterEach(() => {
+          process.env.NODE_ENV = initialNodeEnv;
+        });
+
+        it.each([
+          ["a server message", { code: -32602, message: "Invalid param: WrongSize" }],
+          [
+            "a known code",
+            { code: -32005, message: "Node is behind", data: { numSlotsBehind: 7 } },
+          ],
+        ])("keeps a readable reason and the original error for %s", async (_name, rpcError) => {
+          mockServer.use(
+            http.post(FAKE_CONFIG.endpoint, () => rpcJson({ id: "0", error: rpcError })),
+          );
+
+          const error = await getChainAPI(FAKE_CONFIG)
+            .getEpochInfo()
+            .catch((e: unknown) => e);
+
+          expect(error).toBeInstanceOf(NetworkError);
+          expect((error as NetworkError).message).not.toContain("npx @solana/errors decode");
+          expect((error as NetworkError).cause).toMatchObject({ name: "SolanaError" });
+        });
+
+        it("reports the server message of an invalid parameters error", async () => {
+          mockServer.use(
+            http.post(FAKE_CONFIG.endpoint, () =>
+              rpcJson({ id: "0", error: { code: -32602, message: "Invalid param: WrongSize" } }),
+            ),
+          );
+
+          const error = await getChainAPI(FAKE_CONFIG)
+            .getEpochInfo()
+            .catch((e: unknown) => e);
+
+          expect(error).toMatchObject({ message: "Invalid param: WrongSize" });
+        });
+
+        it("reports the numeric details of a known code without a server message", async () => {
+          mockServer.use(
+            http.post(FAKE_CONFIG.endpoint, () =>
+              rpcJson({
+                id: "0",
+                error: { code: -32005, message: "Node is behind", data: { numSlotsBehind: 7 } },
+              }),
+            ),
+          );
+
+          const error = await getChainAPI(FAKE_CONFIG)
+            .getEpochInfo()
+            .catch((e: unknown) => e);
+
+          expect(error).toMatchObject({ message: expect.stringContaining("7") });
+        });
+
+        it("reports the status of an HTTP failure", async () => {
+          mockServer.use(
+            http.post(FAKE_CONFIG.endpoint, () => new HttpResponse(null, { status: 400 })),
+          );
+
+          const error = await getChainAPI(FAKE_CONFIG)
+            .getEpochInfo()
+            .catch((e: unknown) => e);
+
+          expect(error).toMatchObject({ message: expect.stringContaining("HTTP 400") });
+        });
+      });
+
+      it("maps an RPC error to a NetworkError carrying the server message", async () => {
+        mockServer.use(
+          http.post(FAKE_CONFIG.endpoint, () =>
+            rpcJson({ id: "0", error: { code: -32603, message: "Node is unhealthy" } }),
+          ),
+        );
+
+        const error = await getChainAPI(FAKE_CONFIG)
+          .getEpochInfo()
+          .catch((e: unknown) => e);
+
+        expect(error).toBeInstanceOf(NetworkError);
+        expect(error).toMatchObject({ message: expect.stringContaining("Node is unhealthy") });
       });
     });
 
