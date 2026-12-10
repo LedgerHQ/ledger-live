@@ -17173,6 +17173,9 @@ importers:
 
   features/platform/agent-intent:
     dependencies:
+      '@domain/api-agent-intent':
+        specifier: workspace:*
+        version: link:../../../domain/api/agent-intent
       '@domain/entity-agent-intent':
         specifier: workspace:*
         version: link:../../../domain/entity/agent-intent
@@ -17201,9 +17204,6 @@ importers:
         specifier: 9.1.2
         version: 9.1.2
     devDependencies:
-      '@domain/api-agent-intent':
-        specifier: workspace:*
-        version: link:../../../domain/api/agent-intent
       '@ledgerhq/lumen-design-core':
         specifier: 'catalog:'
         version: 0.1.38
