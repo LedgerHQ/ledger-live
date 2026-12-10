@@ -1,6 +1,7 @@
 import { settingsAssetManagementInitialState } from "@domain/entity-settings-asset-management";
 
 import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
+import { settingsCurrencyInitialState } from "@features/platform-settings-currency";
 import { settingsLanguageInitialState } from "@features/platform-settings-language";
 import { settingsThemeInitialState } from "@features/platform-settings-theme";
 import { settingsSecurityInitialState } from "@domain/entity-settings-security";
@@ -12,6 +13,7 @@ export const savedSectionsState = (overrides: Record<string, unknown> = {}) =>
     settings: {},
     settingsTheme: settingsThemeInitialState,
     settingsLanguage: settingsLanguageInitialState,
+    settingsCurrency: settingsCurrencyInitialState,
     settingsSecurity: settingsSecurityInitialState,
 
     settingsAssetManagement: settingsAssetManagementInitialState,

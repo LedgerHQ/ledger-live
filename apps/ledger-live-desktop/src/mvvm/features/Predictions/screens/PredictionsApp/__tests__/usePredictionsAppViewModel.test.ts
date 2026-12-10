@@ -43,10 +43,10 @@ const localManifest = { id: "predictions-local" } as LiveAppManifest;
 
 const initialState = {
   settings: {
-    counterValue: "USD",
     developerMode: false,
     enablePlatformDevTools: false,
   },
+  settingsCurrency: { counterValue: "USD" },
   settingsLanguage: {
     ...settingsLanguageInitialState,
     language: "en" as const,

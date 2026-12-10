@@ -41,12 +41,12 @@ describe("theme section of the saved settings", () => {
   });
 
   it("keeps the default theme when none is saved", () => {
-    expect(restore({ counterValue: "USD" })).toEqual(settingsThemeInitialState);
+    expect(restore({ developerMode: true })).toEqual(settingsThemeInitialState);
   });
 
   it("leaves the theme out of the legacy settings", () => {
-    expect(splitSavedSettings({ theme: "light", counterValue: "USD" }).legacy).toEqual({
-      counterValue: "USD",
+    expect(splitSavedSettings({ theme: "light", developerMode: true }).legacy).toEqual({
+      developerMode: true,
     });
   });
 

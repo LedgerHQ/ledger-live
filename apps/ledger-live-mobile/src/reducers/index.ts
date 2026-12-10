@@ -54,6 +54,7 @@ import settingsNotifications from "@domain/entity-settings-notifications";
 import settingsPrivacy from "@features/platform-settings-privacy";
 import settingsSecurity from "@domain/entity-settings-security";
 import settingsLanguage, { type SettingsLanguageState } from "@features/platform-settings-language";
+import settingsCurrency from "@features/platform-settings-currency";
 import settingsTheme from "@features/platform-settings-theme";
 import { supportedFiatsSlice } from "@domain/entity-currency-fiat";
 import { payCardBalanceSlice } from "@features/flow-pay-balance/state";
@@ -120,6 +121,7 @@ const appReducer = combineReducers({
   settings,
   settingsSecurity,
   settingsTheme,
+  settingsCurrency,
   settingsLanguage: (state: SettingsLanguageState | undefined, action: UnknownAction) =>
     settingsLanguage(state ?? initialSettingsLanguageState(), action),
   settingsPrivacy,

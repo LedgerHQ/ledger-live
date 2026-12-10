@@ -85,7 +85,7 @@ describe("useMarketPriceSectionViewModel", () => {
         }),
       {
         initialState: {
-          settings: { counterValue: "USD" },
+          settingsCurrency: { counterValue: "USD" },
           settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
         },
       },
@@ -106,7 +106,7 @@ describe("useMarketPriceSectionViewModel", () => {
         }),
       {
         initialState: {
-          settings: { counterValue: "USD" },
+          settingsCurrency: { counterValue: "USD" },
           settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
           settingsSecurity: { hideBalance: true },
         },
@@ -144,7 +144,7 @@ describe("useMarketPriceSectionViewModel", () => {
         }),
       {
         initialState: {
-          settings: { counterValue: "USD" },
+          settingsCurrency: { counterValue: "USD" },
           settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
         },
       },
@@ -172,7 +172,7 @@ describe("useMarketPriceSectionViewModel", () => {
         }),
       {
         initialState: {
-          settings: { counterValue: "USD" },
+          settingsCurrency: { counterValue: "USD" },
           settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
         },
       },
@@ -192,7 +192,7 @@ describe("useMarketPriceSectionViewModel", () => {
         }),
       {
         initialState: {
-          settings: { counterValue: "USD" },
+          settingsCurrency: { counterValue: "USD" },
           settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
         },
       },
@@ -214,7 +214,7 @@ describe("useMarketPriceSectionViewModel", () => {
         }),
       {
         initialState: {
-          settings: { counterValue: "USD" },
+          settingsCurrency: { counterValue: "USD" },
           settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
         },
       },
@@ -236,7 +236,7 @@ describe("useMarketPriceSectionViewModel", () => {
         }),
       {
         initialState: {
-          settings: { counterValue: "USD" },
+          settingsCurrency: { counterValue: "USD" },
           settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
         },
         wrapper: makeScrubWrapper({
@@ -264,7 +264,7 @@ describe("useMarketPriceSectionViewModel", () => {
         }),
       {
         initialState: {
-          settings: { counterValue: "USD" },
+          settingsCurrency: { counterValue: "USD" },
           settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
         },
         wrapper: makeScrubWrapper({
@@ -291,7 +291,7 @@ describe("useMarketPriceSectionViewModel", () => {
         }),
       {
         initialState: {
-          settings: { counterValue: "USD" },
+          settingsCurrency: { counterValue: "USD" },
           settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
         },
         wrapper: makeScrubWrapper({
@@ -318,7 +318,7 @@ describe("useMarketPriceSectionViewModel", () => {
         }),
       {
         initialState: {
-          settings: { counterValue: "USD" },
+          settingsCurrency: { counterValue: "USD" },
           settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
         },
         wrapper: makeScrubWrapper({
@@ -345,7 +345,7 @@ describe("useMarketPriceSectionViewModel", () => {
         }),
       {
         initialState: {
-          settings: { counterValue: "USD" },
+          settingsCurrency: { counterValue: "USD" },
           settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
         },
         wrapper: makeScrubWrapper({
@@ -372,7 +372,7 @@ describe("useMarketPriceSectionViewModel", () => {
         }),
       {
         initialState: {
-          settings: { counterValue: "USD" },
+          settingsCurrency: { counterValue: "USD" },
           settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
         },
         wrapper: makeScrubWrapper({
@@ -402,7 +402,7 @@ describe("useMarketPriceSectionViewModel", () => {
         }),
       {
         initialState: {
-          settings: { counterValue: "USD" },
+          settingsCurrency: { counterValue: "USD" },
           settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
         },
       },
@@ -425,7 +425,7 @@ describe("useMarketPriceSectionViewModel", () => {
         }),
       {
         initialState: {
-          settings: { counterValue: "USD" },
+          settingsCurrency: { counterValue: "USD" },
           settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
         },
         wrapper: makeScrubWrapper({

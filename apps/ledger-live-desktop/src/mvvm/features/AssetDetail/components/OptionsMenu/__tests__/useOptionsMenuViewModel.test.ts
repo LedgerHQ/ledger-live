@@ -54,7 +54,8 @@ function renderViewModel({
     () => useOptionsMenuViewModel({ distributionItem, marketData, currency: btc }),
     {
       initialState: {
-        settings: { counterValue: "USD", starredMarketCoins: [], ...settings },
+        settings: { starredMarketCoins: [], ...settings },
+        settingsCurrency: { counterValue: "USD" },
         settingsAssetManagement,
       },
     },
@@ -130,7 +131,7 @@ describe("useOptionsMenuViewModel", () => {
           marketData: bitcoinMarket,
           currency: btc,
         }),
-      { initialState: { settings: { counterValue: "USD" } } },
+      { initialState: { settingsCurrency: { counterValue: "USD" } } },
     );
 
     expect(result.current.isHideFromPortfolioEnabled).toBe(true);
@@ -146,7 +147,7 @@ describe("useOptionsMenuViewModel", () => {
           marketData: usdcMarket,
           currency: usdcToken,
         }),
-      { initialState: { settings: { counterValue: "USD" } } },
+      { initialState: { settingsCurrency: { counterValue: "USD" } } },
     );
 
     expect(result.current.isHideFromPortfolioEnabled).toBe(true);
@@ -160,7 +161,7 @@ describe("useOptionsMenuViewModel", () => {
           marketData: bitcoinMarket,
           currency: btc,
         }),
-      { initialState: { settings: { counterValue: "USD" } } },
+      { initialState: { settingsCurrency: { counterValue: "USD" } } },
     );
 
     expect(result.current.isHideFromPortfolioEnabled).toBe(false);

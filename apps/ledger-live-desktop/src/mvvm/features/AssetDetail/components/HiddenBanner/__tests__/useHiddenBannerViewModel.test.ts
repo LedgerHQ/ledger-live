@@ -9,7 +9,7 @@ import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
 const btc = getCryptoCurrencyById("bitcoin");
 
 const createInitialState = (blacklistedTokenIds: string[] = []) => ({
-  settings: { counterValue: "USD" },
+  settingsCurrency: { counterValue: "USD" },
   settingsAssetManagement: { ...settingsAssetManagementInitialState, blacklistedTokenIds },
 });
 const renderViewModel = (currency: CryptoOrTokenCurrency, blacklistedTokenIds: string[] = []) =>

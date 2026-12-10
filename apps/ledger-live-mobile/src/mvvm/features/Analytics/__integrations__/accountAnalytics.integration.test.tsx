@@ -42,7 +42,9 @@ function withAnalytics({ enabled = true, priced = [eth, usdc, btc], countervalue
       settings: {
         ...state.settings,
         selectedTimeRange: "month",
-        counterValue: countervalue?.id ?? state.settings.counterValue,
+      },
+      settingsCurrency: {
+        counterValue: countervalue?.id ?? state.settingsCurrency.counterValue,
       },
       countervalues: {
         ...state.countervalues,

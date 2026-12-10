@@ -15,7 +15,7 @@ const mockStockAssetIds = ({ ids = [] as string[], isLoading = false, isError = 
   mockedUseStockAssetIds.mockReturnValue({ ids: new Set(ids), isLoading, isError });
 
 const initialState = {
-  settings: { counterValue: "USD" },
+  settingsCurrency: { counterValue: "USD" },
 };
 
 beforeEach(() => {
@@ -84,7 +84,7 @@ describe("useCategorizedAssetsFromPortfolio", () => {
   ])("$name", async ({ blacklistedTokenIds, expectedCryptoIds, expectedStablecoinTickers }) => {
     const { result } = renderHook(() => useCategorizedAssetsFromPortfolio(), {
       initialState: {
-        settings: { counterValue: "USD" },
+        settingsCurrency: { counterValue: "USD" },
         settingsAssetManagement: {
           ...settingsAssetManagementInitialState,
           blacklistedTokenIds: blacklistedTokenIds,
@@ -109,7 +109,7 @@ describe("useCategorizedAssetsFromPortfolio", () => {
     const renderWithStocks = ({ blacklistedTokenIds }: { blacklistedTokenIds?: string[] } = {}) =>
       renderHook(() => useCategorizedAssetsFromPortfolio(), {
         initialState: {
-          settings: { counterValue: "USD" },
+          settingsCurrency: { counterValue: "USD" },
           settingsAssetManagement: {
             ...settingsAssetManagementInitialState,
             ...(blacklistedTokenIds ? { blacklistedTokenIds } : {}),
