@@ -7,7 +7,8 @@ runs:
     - name: Check Android emulators
       shell: bash
       run: |
-        for serial in emulator-5554 emulator-5556 emulator-5558; do
+        # Same serials as tools/scripts/boot-android-emulators-ci.sh.
+        for serial in ${EMULATOR_SERIALS:-emulator-5554 emulator-5556 emulator-5558}; do
           timeout 60 adb -s "$serial" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done' \
             || { echo "::error::${serial} did not boot within 60 s"; exit 1; }
           guest=$(adb -s "$serial" shell date -u +%s)
