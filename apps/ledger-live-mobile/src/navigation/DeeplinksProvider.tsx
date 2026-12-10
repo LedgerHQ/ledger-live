@@ -562,11 +562,6 @@ export const DeeplinksProvider = ({
                       [NavigatorName.Accounts]: {
                         screens: {
                           /**
-                           * @params currencyId: string (path parameter)
-                           * ie: "ledgerlive://asset/bitcoin" will open the Bitcoin Asset screen.
-                           */
-                          [ScreenName.Asset]: "asset/:currencyId",
-                          /**
                            * @params ?sourceScreenName: string
                            * ie: "ledgerlive://crypto-addresses" or "ledgerlive://accounts" will open the crypto addresses screen.
                            */

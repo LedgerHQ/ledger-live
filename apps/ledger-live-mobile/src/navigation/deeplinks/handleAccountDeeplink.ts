@@ -2,6 +2,7 @@ import type { getStateFromPath } from "@react-navigation/native";
 import { findCryptoCurrencyByKeyword } from "@domain/entity-currency-crypto";
 import type { Account } from "@ledgerhq/types-live";
 import { NavigatorName, ScreenName } from "~/const";
+import { handleAssetDetailDeeplink } from "./handleAssetDetailDeeplink";
 
 type DeeplinkState = ReturnType<typeof getStateFromPath>;
 
@@ -77,8 +78,5 @@ export function handleAccountDeeplink({
     });
   }
 
-  return accountsScreenState({
-    name: ScreenName.Asset,
-    params: { currency: paramCurrency },
-  });
+  return handleAssetDetailDeeplink({ currencyId: paramCurrency.id, source: "deeplink_account" });
 }
