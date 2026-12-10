@@ -224,6 +224,36 @@ describe("useFirmwareUpdateHandoverAdapter", () => {
       );
 
       expect(lastUpdateFlowInput().device).toEqual(restored);
+      expect(connections.observed).toBe(true);
+    });
+
+    it("ignores a connected device that is not the one that rebooted", () => {
+      const { connections, lastUpdateFlowInput } = renderAdapter();
+      act(() => lastUpdateFlowInput().connect(nanoDevice()));
+
+      act(() =>
+        connections.next({
+          type: "connected",
+          connection: {
+            device: { ...nanoDevice(), modelId: DeviceModelId.stax, deviceName: "Stax" },
+            sessionId: "session-2",
+          },
+        }),
+      );
+
+      expect(lastUpdateFlowInput().device).toEqual(nanoDevice());
+    });
+
+    it("drops a failed attempt, so the next one can connect", () => {
+      const { connector, connections, lastUpdateFlowInput } = renderAdapter();
+      act(() => lastUpdateFlowInput().connect(nanoDevice()));
+      expect(connections.observed).toBe(true);
+
+      act(() => connections.next({ type: "failed", reason: "no-known-device" }));
+      expect(connections.observed).toBe(false);
+
+      act(() => lastUpdateFlowInput().connect(nanoDevice()));
+      expect(connector.connect).toHaveBeenCalledTimes(2);
     });
 
     it("keeps one attempt in flight at a time", () => {

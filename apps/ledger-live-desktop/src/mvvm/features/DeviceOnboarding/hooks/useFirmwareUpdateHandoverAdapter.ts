@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { Subscription } from "rxjs";
+import { Subscription } from "rxjs";
 import { useGetLatestAvailableFirmware } from "@ledgerhq/live-common/deviceSDK/hooks/useGetLatestAvailableFirmware";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import {
   isFirmwareUpdateDelegated,
+  isRebootedDevice,
   useFirmwareUpdateHandover,
   type DeviceOnboardingConnector,
   type FirmwareUpdateFlowHandlers,
@@ -91,19 +92,33 @@ export function useFirmwareUpdateHandoverAdapter({
     (expectedDevice: Device) => {
       if (attemptPendingRef.current) return;
       attemptPendingRef.current = true;
-      const subscription = connector.connect({ expectedDevice }).subscribe({
-        next: event => {
-          attemptPendingRef.current = false;
-          if (event.type === "connected") setRestoredDevice(event.connection.device);
-        },
-        error: () => {
-          attemptPendingRef.current = false;
-        },
-        complete: () => {
-          attemptPendingRef.current = false;
-        },
-      });
-      reconnectSubsRef.current.add(subscription);
+      // Declared before subscribing, so an event emitted synchronously can still drop the attempt.
+      const attempt = new Subscription();
+      reconnectSubsRef.current.add(attempt);
+      const dropFailedAttempt = () => {
+        attemptPendingRef.current = false;
+        attempt.unsubscribe();
+        reconnectSubsRef.current.delete(attempt);
+      };
+      attempt.add(
+        connector.connect({ expectedDevice }).subscribe({
+          next: event => {
+            if (event.type !== "connected") {
+              dropFailedAttempt();
+              return;
+            }
+            // A connected attempt keeps its connection alive until the flow is reset.
+            attemptPendingRef.current = false;
+            const { device: reconnected } = event.connection;
+            // Only the device that rebooted is the one the update flow continues with.
+            if (isRebootedDevice(expectedDevice, reconnected)) setRestoredDevice(reconnected);
+          },
+          error: dropFailedAttempt,
+          complete: () => {
+            attemptPendingRef.current = false;
+          },
+        }),
+      );
     },
     [connector],
   );

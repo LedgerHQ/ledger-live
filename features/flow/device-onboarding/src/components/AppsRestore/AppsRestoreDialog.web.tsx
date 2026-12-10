@@ -33,6 +33,11 @@ export function AppsRestoreDialog({
         <Button size="lg" appearance="accent" className="mt-24 w-full" onClick={onRetry}>
           {copy.lockedCta}
         </Button>
+        {onCancel ? (
+          <Button size="lg" appearance="base" className="mt-8 w-full" onClick={onCancel}>
+            {copy.failedCancelCta}
+          </Button>
+        ) : null}
       </ChecksDialog>
     );
   }
@@ -72,9 +77,9 @@ export function AppsRestoreDialog({
         {apps.map(app => (
           <li key={app.name} data-state={app.state} className="flex flex-col">
             <span className="body-2 text-base">{copy.appName(app.name)}</span>
-            {app.state === "skipped" ? (
-              <span className="body-3 text-muted">{copy.skipped}</span>
-            ) : null}
+            <span className="body-3 text-muted">
+              {app.state === "skipped" ? copy.skipped : copy.stateLabel[app.state]}
+            </span>
           </li>
         ))}
       </ul>

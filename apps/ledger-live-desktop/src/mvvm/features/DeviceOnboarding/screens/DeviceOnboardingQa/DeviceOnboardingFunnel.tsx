@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   ChecksScreen,
   DeviceOnboardingFlowPortsProvider,
@@ -32,6 +32,9 @@ const noTracking = {
  */
 export function DeviceOnboardingFunnel({ funnel, host }: DeviceOnboardingFunnelProps) {
   const { machineState, context, sessionDevice, send, updateFlow } = host;
+  // The session has no device while the OS update reboots it: the dialogs keep naming the last one.
+  const [lastSessionDevice, setLastSessionDevice] = useState(sessionDevice);
+  if (sessionDevice && sessionDevice !== lastSessionDevice) setLastSessionDevice(sessionDevice);
   const onboardedOnEntry = context?.onboardedOnEntry ?? null;
   const returningFromFirmwareUpdate = context?.returningFromFirmwareUpdate === true;
   const phase = phaseOf(machineState, onboardedOnEntry, returningFromFirmwareUpdate);
@@ -42,12 +45,13 @@ export function DeviceOnboardingFunnel({ funnel, host }: DeviceOnboardingFunnelP
     onboardedOnEntry === true,
   );
 
-  const device: OnboardingDevice | null = sessionDevice
+  const shownSessionDevice = sessionDevice ?? lastSessionDevice;
+  const device: OnboardingDevice | null = shownSessionDevice
     ? {
-        id: sessionDevice.sessionId,
-        name: sessionDevice.name,
-        modelId: sessionDevice.modelId as DeviceModelId,
-        wired: sessionDevice.wired,
+        id: shownSessionDevice.sessionId,
+        name: shownSessionDevice.name,
+        modelId: shownSessionDevice.modelId as DeviceModelId,
+        wired: shownSessionDevice.wired,
       }
     : null;
   const deviceModel = device

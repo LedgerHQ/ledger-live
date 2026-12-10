@@ -297,7 +297,10 @@ export const englishCopy = {
     },
     progress: {
       app: "{{appName}} app",
+      installed: "Installed",
+      installing: "Installing...",
       progress: "Stay in Ledger Wallet while apps are installing.",
+      queued: "Queued",
       skipped: "Not yet available for {{ productName }}",
     },
   },

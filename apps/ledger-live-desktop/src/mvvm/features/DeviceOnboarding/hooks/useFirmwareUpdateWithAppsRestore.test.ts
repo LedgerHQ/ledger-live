@@ -98,6 +98,12 @@ function drawerProps(): DrawerProps {
   return call?.[1];
 }
 
+// The drawer of the latest `setDrawer` call that opens one, not the first one.
+function latestDrawerProps(): DrawerProps {
+  const opened = mockSetDrawer.mock.calls.filter(([component]) => component !== undefined);
+  return opened[opened.length - 1]?.[1];
+}
+
 function listAppsThenCompleteUpdate(
   hook: ReturnType<typeof renderUpdate>,
   installed: string[],
@@ -556,6 +562,30 @@ describe("useFirmwareUpdateWithAppsRestore reset", () => {
     });
 
     expect(hook.onReturn).not.toHaveBeenCalled();
+    expect(hook.result.current.phase).toBe("idle");
+  });
+
+  it("ignores a late completion of the dropped drawer, so the next update is not completed", () => {
+    const hook = renderUpdate();
+    act(() => hook.result.current.openFirmwareUpdate(update, hook.onReturn));
+    managerState = { ...idleManagerState, result: installedApps("Bitcoin") };
+    hook.rerender();
+    const droppedDrawer = drawerProps();
+    act(() => hook.result.current.reset());
+
+    const nextReturn = jest.fn();
+    act(() => hook.result.current.openFirmwareUpdate(update, nextReturn));
+    managerState = { ...idleManagerState, result: installedApps("Bitcoin") };
+    hook.rerender();
+    expect(hook.result.current.phase).toBe("updating");
+    const nextDrawer = latestDrawerProps();
+
+    act(() => {
+      droppedDrawer.setFirmwareUpdateCompleted(true);
+      nextDrawer.onDrawerClose();
+    });
+
+    expect(nextReturn).toHaveBeenCalledWith({ updated: false });
     expect(hook.result.current.phase).toBe("idle");
   });
 });

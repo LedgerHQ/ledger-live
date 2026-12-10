@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useTranslation } from "@shared/i18n";
+import type { AppRestoreState } from "../logic/appRestoreItems";
 
 export type AppsRestoreCopy = Readonly<{
   title: string;
@@ -12,6 +13,8 @@ export type AppsRestoreCopy = Readonly<{
   failedRetryCta: string;
   failedCancelCta: string;
   appName: (appName: string) => string;
+  /** The state of an app the restore has not skipped. */
+  stateLabel: Readonly<Record<Exclude<AppRestoreState, "skipped">, string>>;
   skipped: string;
 }>;
 
@@ -30,6 +33,11 @@ export function useAppsRestoreCopy(productName: string): AppsRestoreCopy {
       failedRetryCta: t("onboardingAppInstall.cancelled.installCTA"),
       failedCancelCta: t("onboardingAppInstall.cancelled.skipCTA"),
       appName: appName => t("onboardingAppInstall.progress.app", { appName }),
+      stateLabel: {
+        waiting: t("onboardingAppInstall.progress.queued"),
+        installing: t("onboardingAppInstall.progress.installing"),
+        done: t("onboardingAppInstall.progress.installed"),
+      },
       skipped: t("onboardingAppInstall.progress.skipped", { productName }),
     }),
     [t, productName],

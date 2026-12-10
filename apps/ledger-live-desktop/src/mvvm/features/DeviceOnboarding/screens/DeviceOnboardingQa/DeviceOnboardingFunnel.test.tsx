@@ -1,6 +1,7 @@
 import React from "react";
 import { fireEvent, render, screen, within } from "tests/testSetup";
 import type { DeviceOnboardingQaFunnelProps } from "@features/flow-settings-debug/web";
+import type { DeviceOnboardingSessionDevice } from "@features/platform-device-onboarding";
 import type { DeviceOnboardingRunHost } from "LLD/hooks/useDeviceOnboardingRunHost";
 import type { FirmwareUpdateWithAppsRestore } from "LLD/features/DeviceOnboarding/hooks/useFirmwareUpdateWithAppsRestore";
 import { DeviceOnboardingFunnel } from "./DeviceOnboardingFunnel";
@@ -23,11 +24,21 @@ function updateFlow(
   };
 }
 
-function renderFunnel(flow: FirmwareUpdateWithAppsRestore) {
+const nanoSession: DeviceOnboardingSessionDevice = {
+  name: "My Nano",
+  modelId: "nanoX",
+  sessionId: "session-1",
+  wired: true,
+};
+
+function funnelElement(
+  flow: FirmwareUpdateWithAppsRestore,
+  sessionDevice: DeviceOnboardingSessionDevice | null,
+) {
   const host: DeviceOnboardingRunHost = {
     machineState: null,
     context: null,
-    sessionDevice: null,
+    sessionDevice,
     send: jest.fn(() => true),
     updateFlow: flow,
   };
@@ -41,7 +52,14 @@ function renderFunnel(flow: FirmwareUpdateWithAppsRestore) {
     onRetry: jest.fn(),
     onClose: jest.fn(),
   };
-  render(<DeviceOnboardingFunnel funnel={funnel} host={host} />);
+  return <DeviceOnboardingFunnel funnel={funnel} host={host} />;
+}
+
+function renderFunnel(
+  flow: FirmwareUpdateWithAppsRestore,
+  sessionDevice: DeviceOnboardingSessionDevice | null = null,
+) {
+  return render(funnelElement(flow, sessionDevice));
 }
 
 describe("DeviceOnboardingFunnel", () => {
@@ -93,6 +111,26 @@ describe("DeviceOnboardingFunnel", () => {
 
     expect(screen.getByTestId("apps-restore-dialog")).toBeVisible();
     expect(flow.retry).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps naming the device while it reboots and leaves the session", () => {
+    const flow = updateFlow({ phase: "listing", isAllowManagerOpen: true });
+    const { rerender } = renderFunnel(flow, nanoSession);
+    expect(screen.getByText("My Nano")).toBeVisible();
+
+    rerender(funnelElement(flow, null));
+
+    expect(screen.getByText("My Nano")).toBeVisible();
+  });
+
+  it("lets the user leave a locked listing without restarting the installation", () => {
+    const flow = updateFlow({ phase: "listing", isLocked: true });
+    renderFunnel(flow);
+
+    fireEvent.click(screen.getByRole("button", { name: "I'll do this later" }));
+
+    expect(flow.cancel).toHaveBeenCalledTimes(1);
+    expect(flow.retry).not.toHaveBeenCalled();
   });
 
   it("offers to retry a failed listing, and to leave it without reinstalling the apps", () => {

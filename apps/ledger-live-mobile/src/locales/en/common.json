@@ -2845,7 +2845,10 @@
     "progress": {
       "progress": "Stay in Ledger Wallet while apps are installing.",
       "app": "{{appName}} app",
-      "skipped": "Not yet available for {{ productName }}"
+      "skipped": "Not yet available for {{ productName }}",
+      "queued": "Queued",
+      "installing": "Installing...",
+      "installed": "Installed"
     },
     "cancelled": {
       "title": "App installation was cancelled on {{productName}}",

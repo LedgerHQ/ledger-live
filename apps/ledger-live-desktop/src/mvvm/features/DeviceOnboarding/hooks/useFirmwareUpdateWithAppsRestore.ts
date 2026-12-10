@@ -190,6 +190,8 @@ export function useFirmwareUpdateWithAppsRestore({
           device: target,
           installed,
           setFirmwareUpdateCompleted: (completed: boolean) => {
+            // A dropped drawer may still report: that must not mark the update that replaced it.
+            if (generation !== generationRef.current) return;
             completedRef.current = completed;
           },
         },

@@ -10141,7 +10141,10 @@
       "disclaimer": "Add or remove apps at any time from Ledger Wallet.",
       "skippedInfo": "Some apps aren’t available. They are yet to be developed for {{ productName }}.",
       "skipped": "Not yet available for {{ productName }}",
-      "app": "{{appName}} app"
+      "app": "{{appName}} app",
+      "queued": "Queued",
+      "installing": "Installing...",
+      "installed": "Installed"
     },
     "cancelled": {
       "title": "App installation was cancelled on {{productName}}",
