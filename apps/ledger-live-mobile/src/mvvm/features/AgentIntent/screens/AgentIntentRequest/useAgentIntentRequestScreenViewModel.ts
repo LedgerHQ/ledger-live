@@ -26,6 +26,7 @@ import {
   type AgentIntentSigningTarget,
 } from "./useAgentIntentSigningTarget";
 import { useTrackUsdRates } from "../../hooks/useTrackUsdRates";
+import { useAgentIntentEstimatedFee } from "./useAgentIntentEstimatedFee";
 
 type Props = NativeStackScreenProps<AgentIntentNavigatorParamList, ScreenName.AgentIntentRequest>;
 
@@ -61,6 +62,10 @@ export function useAgentIntentRequestScreenViewModel(): AgentIntentRequestScreen
   const isActionable = record !== undefined && isPendingAgentIntentStatus(record.status);
   const target = useAgentIntentSigningTarget(operation);
   const signableTarget = isActionable && operation ? target : undefined;
+  const estimatedFeeInBaseUnits = useAgentIntentEstimatedFee(
+    signableTarget?.account,
+    isActionable ? operation : undefined,
+  );
 
   const [signDrawer, setSignDrawer] = useState<SignDrawer | null>(null);
   const isSubmittedRef = useRef(false);
@@ -139,7 +144,15 @@ export function useAgentIntentRequestScreenViewModel(): AgentIntentRequestScreen
   }, [navigation]);
 
   return {
-    request: { intentId, onTitleChange, onReview, onReject, onOpenUrl, trackUsdRates },
+    request: {
+      intentId,
+      onTitleChange,
+      onReview,
+      onReject,
+      onOpenUrl,
+      trackUsdRates,
+      estimatedFeeInBaseUnits,
+    },
     tracking,
     signDrawer,
     onSignOpened,
