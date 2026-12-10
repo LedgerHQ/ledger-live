@@ -2,6 +2,7 @@ import type { AgentIntentSwapCraftParameters } from "@domain/api-agent-intent";
 import type { AgentIntentSwapOperation } from "@domain/entity-agent-intent";
 import { EVM_NATIVE_DECIMALS, isNativeAssetId, normalizeAssetId } from "../display/assets";
 import { SwapBlockedError, type SwapBlockReason } from "./errors";
+import { toPrefixedEvmAddress } from "./internals/evmAddress";
 import { selectSwapQuote } from "./internals/selectSwapQuote";
 import { decimalToUnits } from "./internals/swapAmounts";
 import {
@@ -53,11 +54,6 @@ export type PreparedSwap = Readonly<{
   quote: SwapQuote;
   craftParameters: AgentIntentSwapCraftParameters;
 }>;
-
-function toPrefixedEvmAddress(address: string): string {
-  const lowercase = address.trim().toLowerCase();
-  return lowercase.startsWith("0x") ? lowercase : `0x${lowercase}`;
-}
 
 function swapQuoteRequest(
   operation: AgentIntentSwapOperation,
