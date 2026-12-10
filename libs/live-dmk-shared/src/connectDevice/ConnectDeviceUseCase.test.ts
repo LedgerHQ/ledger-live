@@ -128,6 +128,48 @@ describe("connectDeviceUseCase", () => {
     subscription.unsubscribe();
   });
 
+  it("should not take a connected session the host does not accept", () => {
+    // Arrange
+    const { input } = setupTest();
+    input.dmk = {
+      listConnectedDevices: jest.fn(() => [{ sessionId: "unrelated-session" }]),
+      getConnectedDevice: jest.fn(() => ({ id: "device-id", name: "Ledger Nano X", type: "BLE" })),
+    } as unknown as DeviceManagementKit;
+    input.canReuseConnectedSession = jest.fn(() => false);
+    const states: Array<ConnectDeviceUIState> = [];
+
+    // Act
+    const subscription = connectDeviceUseCase(input).subscribe(state => states.push(state));
+    jest.runOnlyPendingTimers();
+
+    // Assert
+    expect(input.canReuseConnectedSession).toHaveBeenCalledWith({ sessionId: "unrelated-session" });
+    expect(states).not.toContainEqual({ type: ConnectDeviceUIStateTypes.Connected });
+    expect(input.onConnected).not.toHaveBeenCalled();
+
+    subscription.unsubscribe();
+  });
+
+  it("should take a connected session the host accepts", () => {
+    // Arrange
+    const { input } = setupTest();
+    input.dmk = {
+      listConnectedDevices: jest.fn(() => [{ sessionId: "session-id" }]),
+      getConnectedDevice: jest.fn(() => ({ id: "device-id", name: "Ledger Nano X", type: "BLE" })),
+    } as unknown as DeviceManagementKit;
+    input.canReuseConnectedSession = jest.fn(() => true);
+    const states: Array<ConnectDeviceUIState> = [];
+
+    // Act
+    const subscription = connectDeviceUseCase(input).subscribe(state => states.push(state));
+    jest.runOnlyPendingTimers();
+
+    // Assert
+    expect(states).toContainEqual({ type: ConnectDeviceUIStateTypes.Connected });
+
+    subscription.unsubscribe();
+  });
+
   it("should emit UnknownError when onConnected throws", () => {
     // Arrange
     const { input } = setupTest();

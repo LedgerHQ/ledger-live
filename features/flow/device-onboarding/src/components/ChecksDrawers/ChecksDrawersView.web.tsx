@@ -1,40 +1,9 @@
 import React from "react";
-import { DialogBody, DialogHeader } from "@ledgerhq/lumen-ui-react";
 import { TrackScreen } from "@shared/analytics-react";
 import { InfoState } from "@shared/ui-info-state";
-import { DialogBackgroundToneProvider } from "@shared/ui-info-state/web";
 import { DeviceActionContent } from "@features/platform-device-action-content";
-import { FunnelDialog } from "../FunnelDialog/FunnelDialog";
+import { ChecksDialog } from "./ChecksDialog";
 import type { ChecksDrawersViewProps, ChecksInfoSheet as ChecksInfoSheetModel } from "./types";
-
-const ignoreDismissal = () => undefined;
-
-type ChecksDialogProps = Readonly<{
-  isOpen: boolean;
-  ariaLabel: string;
-  testID: string;
-  onDismiss?: () => void;
-  onHeaderClosePressed?: () => void;
-  children: React.ReactNode;
-}>;
-
-function ChecksDialog({
-  isOpen,
-  ariaLabel,
-  testID,
-  onDismiss = ignoreDismissal,
-  onHeaderClosePressed,
-  children,
-}: ChecksDialogProps) {
-  return (
-    <FunnelDialog isOpen={isOpen} onClose={onDismiss} ariaLabel={ariaLabel} testID={testID}>
-      <DialogBackgroundToneProvider>
-        <DialogHeader density="compact" onClose={onHeaderClosePressed} />
-        <DialogBody className="flex flex-col px-24 pb-24">{children}</DialogBody>
-      </DialogBackgroundToneProvider>
-    </FunnelDialog>
-  );
-}
 
 function ChecksInfoDialog({
   isOpen,
