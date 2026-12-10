@@ -1,7 +1,7 @@
 import { useTranslation } from "@shared/i18n";
-import type { AddAgentProps } from "./AddAgent.types";
-import { buildAgentSetupPrompt } from "./agentSetupPrompt";
-import type { AgentSetupPromptViewProps } from "./AgentSetupPromptView";
+import type { AddAgentProps } from "./types";
+import { buildAgentSetupPrompt } from "../../agentSetupPrompt";
+import type { AgentSetupPromptViewProps } from "../../AgentSetupPromptView";
 
 export function useAddAgentViewModel({
   agentAppUrl,

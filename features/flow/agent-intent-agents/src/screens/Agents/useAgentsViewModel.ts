@@ -6,8 +6,8 @@ import {
   agentSourceLabel,
   formatShortDate,
 } from "@features/platform-agent-intent";
-import type { AgentCardData, AgentsProps, AgentsViewProps } from "./Agents.types";
-import { buildAgentSetupPrompt } from "./agentSetupPrompt";
+import type { AgentCardData, AgentsProps, AgentsViewProps } from "./types";
+import { buildAgentSetupPrompt } from "../../agentSetupPrompt";
 
 function toAgentCard({ agentPubkey, profile, createdAt }: AgentProfileRecord): AgentCardData {
   return {

@@ -1,7 +1,7 @@
-export * from "./Agents";
-export type * from "./Agents.types";
-export * from "./AddAgent";
-export type * from "./AddAgent.types";
-export * from "./enrollment/AgentEnrollment";
-export type * from "./enrollment/AgentEnrollment.types";
-export * from "./enrollment/agentLinkPreview";
+export * from "./screens/Agents/Agents";
+export type * from "./screens/Agents/types";
+export * from "./screens/AddAgent/AddAgent";
+export type * from "./screens/AddAgent/types";
+export * from "./screens/AgentEnrollment/AgentEnrollment";
+export type * from "./screens/AgentEnrollment/types";
+export * from "./screens/AgentEnrollment/agentLinkPreview";
