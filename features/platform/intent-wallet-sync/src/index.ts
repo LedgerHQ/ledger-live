@@ -11,3 +11,6 @@ export * from "./intents/addMember/definition";
 export * from "./intents/removeMember/types";
 export * from "./intents/removeMember/job";
 export * from "./intents/removeMember/definition";
+export * from "./intents/trustchainSession/types";
+export * from "./intents/trustchainSession/job";
+export * from "./intents/trustchainSession/definition";

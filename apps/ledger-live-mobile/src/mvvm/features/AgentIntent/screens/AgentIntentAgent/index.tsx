@@ -8,10 +8,12 @@ import { useAgentIntentAgentScreenViewModel } from "./useAgentIntentAgentScreenV
 export function AgentIntentAgentScreen({
   removeAgentAccess,
 }: Readonly<{ removeAgentAccess?: RemoveAgentAccess }>) {
+  const { detail, deviceStep } = useAgentIntentAgentScreenViewModel(removeAgentAccess);
   return (
     <SafeAreaView isFlex edges={["bottom"]}>
       <TrackScreen category={AGENT_INTENT_PAGE.agentDetail} />
-      <AgentDetail {...useAgentIntentAgentScreenViewModel(removeAgentAccess)} />
+      <AgentDetail {...detail} />
+      {deviceStep}
     </SafeAreaView>
   );
 }

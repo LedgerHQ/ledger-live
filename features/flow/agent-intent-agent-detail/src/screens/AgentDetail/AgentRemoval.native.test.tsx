@@ -124,22 +124,31 @@ describe("Agent removal (Native)", () => {
     expect(screen.queryByTestId("removal-sheet-open")).toBeNull();
   });
 
-  it("should show the access removal in progress without a way to cancel it", async () => {
+  it("should leave the screen to the device step while the access is being removed", async () => {
     const { user } = await startRemoval(() => new Promise<never>(() => undefined));
 
     await user.press(screen.getByText("Remove access"));
 
-    expect(await screen.findByText("Removing this agent\u2019s access\u2026")).toBeVisible();
-    expect(screen.queryByText("Cancel")).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId("removal-sheet-open")).toBeNull());
   });
 
   it("should keep the agent screen on Android Back while the access is being removed", async () => {
     const { user } = await startRemoval(() => new Promise<never>(() => undefined));
     await user.press(screen.getByText("Remove access"));
-    await screen.findByText("Removing this agent\u2019s access\u2026");
+    await waitFor(() => expect(screen.queryByTestId("removal-sheet-open")).toBeNull());
 
     expect(pressAndroidBack()).toBe(true);
-    expect(screen.getByText("Removing this agent\u2019s access\u2026")).toBeVisible();
+  });
+
+  it("should open the removal sheet again once the device step removed the access", async () => {
+    let finishDeviceStep: ((result: AgentAccessRemovalResult) => void) | undefined;
+    const { user } = await startRemoval(() => new Promise(resolve => (finishDeviceStep = resolve)));
+    await user.press(screen.getByText("Remove access"));
+    await waitFor(() => expect(screen.queryByTestId("removal-sheet-open")).toBeNull());
+
+    act(() => finishDeviceStep?.(ACCESS_REMOVED));
+
+    expect(await screen.findByText("Remove Oscar\u2019s agent? (step 2/2)")).toBeVisible();
   });
 
   it("should close only the removal sheet on Android Back when nothing is running", async () => {

@@ -145,12 +145,13 @@ function useAndroidBackClosesSheet(isOpen: boolean, pending: boolean, onClose: (
 export function AgentRemovalSheetView({ isOpen, name, stage, onClose }: AgentRemovalSheetProps) {
   const { t } = useTranslation();
   const pending = isPending(stage);
+  const isDeviceStepShown = stage.step === "removing-access";
   useAndroidBackClosesSheet(isOpen, pending, onClose);
 
   return (
     <QueuedBottomSheet
-      isRequestingToBeOpened={isOpen}
-      onClose={onClose}
+      isRequestingToBeOpened={isOpen && !isDeviceStepShown}
+      onClose={isDeviceStepShown ? undefined : onClose}
       noCloseButton={pending}
       preventBackdropClick={pending}
       enableDynamicSizing

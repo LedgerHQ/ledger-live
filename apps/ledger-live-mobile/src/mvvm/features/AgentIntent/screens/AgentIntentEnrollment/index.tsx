@@ -4,9 +4,11 @@ import SafeAreaView from "~/components/SafeAreaView";
 import { useAgentIntentEnrollmentScreenViewModel } from "./useAgentIntentEnrollmentScreenViewModel";
 
 export function AgentIntentEnrollmentScreen() {
+  const { enrollment, deviceStep } = useAgentIntentEnrollmentScreenViewModel();
   return (
     <SafeAreaView isFlex edges={["bottom"]}>
-      <AgentEnrollment {...useAgentIntentEnrollmentScreenViewModel()} />
+      <AgentEnrollment {...enrollment} />
+      {deviceStep}
     </SafeAreaView>
   );
 }

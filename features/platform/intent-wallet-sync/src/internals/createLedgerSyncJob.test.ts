@@ -255,7 +255,7 @@ describe("handleCallError", () => {
 });
 
 describe("createLedgerSyncJob", () => {
-  it("should call the device call with the session SDK, the compat device id, the input and the callbacks", async () => {
+  it("should call the device call with the session SDK, the compat device id, the input, the callbacks and the connection", async () => {
     const call = jest.fn(async () => "result");
     const onResult = jest.fn();
     const input = {
@@ -281,6 +281,7 @@ describe("createLedgerSyncJob", () => {
         onStartRequestUserInteraction: expect.any(Function),
         onEndRequestUserInteraction: expect.any(Function),
       },
+      connection: CONNECTION,
     });
     expect(onResult).toHaveBeenCalledWith("result");
     expect(states).toEqual([PENDING, COMPLETED]);

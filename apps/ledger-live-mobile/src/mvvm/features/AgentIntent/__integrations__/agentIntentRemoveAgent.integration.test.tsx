@@ -3,15 +3,26 @@ import { Pressable, Text } from "react-native";
 import { http, HttpResponse } from "msw";
 import { useNavigation } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { render, screen } from "@tests/test-renderer";
+import { act, render, screen } from "@tests/test-renderer";
 import { server } from "@tests/server";
+import {
+  importAgentIntentIdentity,
+  setAgentIntentIdentityRecord,
+} from "@domain/entity-agent-intent-identity";
+import { mockAgentIntentIdentityRecord } from "@domain/entity-agent-intent-identity/schema.mock";
 import type {
   AgentAccessRemovalResult,
   RemoveAgentAccess,
 } from "@features/flow-agent-intent-agent-detail";
+import {
+  agentIntentEnvironmentOfSession,
+  removeAgentAccess as removeAgentAccessOnDevice,
+} from "@features/platform-agent-intent";
+import type { TrustchainSession } from "@features/platform-intent-wallet-sync";
 import { ScreenName } from "~/const";
 import agentIntentHandlers from "~/mocks/agentIntent/handler";
 import { agentProfiles } from "~/mocks/agentIntent/data";
+import { appConfigSession } from "~/setup";
 import { AGENT_INTENT_MOCK_BFF_URL } from "../agentIntentBffUrl";
 import { AgentIntentAgentScreen } from "../screens/AgentIntentAgent";
 import type { AgentIntentNavigatorParamList } from "../types";
@@ -38,7 +49,23 @@ jest.mock("@ledgerhq/lumen-ui-rnative", () => {
   };
 });
 
+jest.mock("@features/platform-agent-intent", () => ({
+  ...jest.requireActual("@features/platform-agent-intent"),
+  removeAgentAccess: jest.fn(),
+}));
+
+const mockSession = { deviceId: "compat-1" } as TrustchainSession;
+
+jest.mock("../agents/useAgentDeviceStep", () => ({
+  useAgentDeviceStep: () => ({
+    runOnDevice: (work: (session: TrustchainSession) => Promise<unknown>) => work(mockSession),
+    deviceStep: null,
+  }),
+}));
+
 const Stack = createNativeStackNavigator<AgentIntentNavigatorParamList>();
+const ENVIRONMENT = agentIntentEnvironmentOfSession(appConfigSession);
+const IDENTITY = mockAgentIntentIdentityRecord();
 const [oscar] = agentProfiles;
 const PROFILE_URL = `${AGENT_INTENT_MOCK_BFF_URL}/v1/agent-profiles/:agentPubkey`;
 const ACCESS_REMOVED: AgentAccessRemovalResult = {
@@ -61,7 +88,7 @@ function AgentsScreen() {
   );
 }
 
-async function openAgent(removeAgentAccess?: RemoveAgentAccess) {
+async function openAgent(removeAgentAccess?: RemoveAgentAccess, withIdentity = false) {
   const rendered = render(
     <Stack.Navigator>
       <Stack.Screen name={ScreenName.AgentIntent} component={AgentsScreen} />
@@ -70,6 +97,14 @@ async function openAgent(removeAgentAccess?: RemoveAgentAccess) {
       </Stack.Screen>
     </Stack.Navigator>,
   );
+  await act(async () => {
+    rendered.store.dispatch(importAgentIntentIdentity(undefined));
+    if (withIdentity) {
+      rendered.store.dispatch(
+        setAgentIntentIdentityRecord({ environment: ENVIRONMENT, record: IDENTITY }),
+      );
+    }
+  });
   await rendered.user.press(screen.getByText("Open the agent"));
   await screen.findByText("About this agent");
   return rendered;
@@ -126,5 +161,26 @@ describe("Agent Intent agent removal", () => {
     expect(await screen.findByText("Open the agent")).toBeVisible();
     expect(deleteProfile).toHaveBeenCalledTimes(1);
     expect(deleteProfile.mock.calls[0][0].params.agentPubkey).toBe(oscar.agentPubkey);
+  });
+
+  it("should remove the access on the device with the wallet's Agent Intent identity", async () => {
+    jest.mocked(removeAgentAccessOnDevice).mockResolvedValue(ACCESS_REMOVED);
+    const { user } = await openAgent(undefined, true);
+
+    await user.press(screen.getByText("Remove agent"));
+    await user.press(screen.getByText("Remove access"));
+
+    expect(await screen.findByText("Remove Oscar’s agent? (step 2/2)")).toBeVisible();
+    expect(removeAgentAccessOnDevice).toHaveBeenCalledWith(
+      {
+        store: expect.objectContaining({ load: expect.any(Function) }),
+        session: mockSession,
+        app16: expect.objectContaining({
+          hasMember: expect.any(Function),
+          removeMember: expect.any(Function),
+        }),
+      },
+      { identity: IDENTITY, agentPublicKey: oscar.agentPubkey, withoutAccountAccess: false },
+    );
   });
 });
