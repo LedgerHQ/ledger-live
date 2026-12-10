@@ -1,7 +1,5 @@
 import React from "react";
-import { Linking } from "react-native";
 import { render, screen } from "@tests/test-renderer";
-import { urls } from "~/utils/urls";
 import type { SwapApprovalSheet } from "../../screens/AgentIntentRequest/useAgentIntentSwapApproval";
 import { AgentIntentSwapApprovalSheet } from "./index";
 
@@ -58,6 +56,7 @@ describe("AgentIntentSwapApprovalSheet", () => {
             ticker: "USDC",
             token: TOKEN,
             onApprove,
+            onLearnMore: jest.fn(),
           },
         })}
       />,
@@ -86,6 +85,7 @@ describe("AgentIntentSwapApprovalSheet", () => {
             token: TOKEN,
             unconfirmedHash: "0xabc",
             onApprove: jest.fn(),
+            onLearnMore: jest.fn(),
           },
         })}
       />,
@@ -98,8 +98,8 @@ describe("AgentIntentSwapApprovalSheet", () => {
     ).toBeVisible();
   });
 
-  it("should open the article on token approvals", async () => {
-    const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+  it("should ask for the article on token approvals", async () => {
+    const onLearnMore = jest.fn();
     const { user } = render(
       <AgentIntentSwapApprovalSheet
         sheet={sheetWith({
@@ -110,6 +110,7 @@ describe("AgentIntentSwapApprovalSheet", () => {
             ticker: "USDC",
             token: TOKEN,
             onApprove: jest.fn(),
+            onLearnMore,
           },
         })}
       />,
@@ -117,7 +118,7 @@ describe("AgentIntentSwapApprovalSheet", () => {
 
     await user.press(screen.getByText("Learn more about token approvals"));
 
-    expect(openURL).toHaveBeenCalledWith(urls.tokenApprovals);
+    expect(onLearnMore).toHaveBeenCalledTimes(1);
   });
 
   it("should ask to reset a USDT allowance first", async () => {

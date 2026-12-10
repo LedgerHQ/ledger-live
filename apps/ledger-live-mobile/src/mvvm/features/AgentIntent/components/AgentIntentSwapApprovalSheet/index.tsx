@@ -1,5 +1,5 @@
 import React from "react";
-import { Linking, Platform, useWindowDimensions } from "react-native";
+import { Platform, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   BottomSheetHeader,
@@ -15,7 +15,6 @@ import { DeviceIntentExecutor } from "LLM/components/DeviceIntentExecutor";
 import type { SignatureExtraProps } from "LLM/features/Send/screens/Signature/intents/signTransactionIntent/types";
 import TranslatedError from "~/components/TranslatedError";
 import { useTranslation } from "~/context/Locale";
-import { urls } from "~/utils/urls";
 import type {
   SwapApprovalSheet,
   SwapApprovalStage,
@@ -24,10 +23,6 @@ import type {
 type Translate = ReturnType<typeof useTranslation>["t"];
 
 const SIGNATURE_EXTRA_PROPS: SignatureExtraProps = { sponsoredTransfer: false };
-
-function openTokenApprovalsArticle() {
-  void Linking.openURL(urls.tokenApprovals);
-}
 
 function TokenDetails({ name, contract }: Readonly<{ name?: string; contract: string }>) {
   return (
@@ -90,7 +85,7 @@ function infoStateOf(stage: SwapApprovalStage, onClose: () => void, t: Translate
         },
         secondaryCta: {
           label: t("agentIntent.swap.approval.learnMore"),
-          onPress: openTokenApprovalsArticle,
+          onPress: stage.onLearnMore,
         },
       };
     case "reset":

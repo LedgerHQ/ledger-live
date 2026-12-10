@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import BigNumber from "bignumber.js";
+import { Linking } from "react-native";
 import type { AgentIntentId, AgentIntentSwapOperation } from "@domain/entity-agent-intent";
 import type { UnofferedApproval } from "@features/flow-agent-intent-review";
 import { decimalAssetAmount, type AssetAmount } from "@features/platform-agent-intent";
@@ -44,10 +44,12 @@ import type { SignatureExtraProps } from "LLM/features/Send/screens/Signature/in
 import { updateAccountWithUpdater } from "~/actions/accounts";
 import { useDispatch } from "~/context/hooks";
 import { broadcastLogger } from "~/datadog";
+import { urls } from "~/utils/urls";
 import { swapApprovalSignIntentLWMDefinition } from "../../deviceIntents/swapApprovalSign/intentLWMDefinition";
 import { recordSentSwapApproval, useSentSwapApproval } from "../../hooks/sentSwapApprovals";
 import { useAgentIntentSwapPorts } from "../../hooks/useAgentIntentSwapPorts";
 import { useSoldToken, type SoldToken } from "../../hooks/useSoldToken";
+import { getAgentIntentSigning } from "../../utils/agentIntentSigning";
 import type { LiveSwapQuote } from "./useAgentIntentLiveSwapQuote";
 
 type TokenIdentity = Readonly<{ contract: string; name?: string }>;
@@ -61,6 +63,7 @@ export type SwapApprovalStage =
       token: TokenIdentity;
       unconfirmedHash?: string;
       onApprove: () => void;
+      onLearnMore: () => void;
     }>
   | Readonly<{
       step: "reset";
@@ -156,13 +159,16 @@ function toError(rejection: unknown): Error {
   return rejection instanceof Error ? rejection : new Error(String(rejection));
 }
 
+function openTokenApprovalsArticle() {
+  void Linking.openURL(urls.tokenApprovals);
+}
+
 async function approvalTransaction(account: Account, call: SwapApprovalCall): Promise<Transaction> {
+  const { family } = account.currency;
+  const contractCallTransaction = getAgentIntentSigning(family)?.contractCallTransaction;
+  if (!contractCallTransaction) throw new Error(`Token approvals are not supported on ${family}`);
   const bridge = await getAccountBridge(account);
-  const transaction = bridge.updateTransaction(bridge.createTransaction(account), {
-    recipient: call.to,
-    amount: new BigNumber(0),
-    data: Buffer.from(call.data.slice(2), "hex"),
-  });
+  const transaction = await contractCallTransaction(account, call);
   const prepared = await bridge.prepareTransaction(account, transaction);
   const status = await bridge.getTransactionStatus(account, prepared);
   const [invalidity] = Object.values(status.errors);
@@ -322,6 +328,7 @@ function offerStageOf(inputs: StageInputs, sold: AssetAmount): SwapApprovalStage
     token: tokenOf(approvable.allowanceToken, inputs.tokenName),
     ...unconfirmedHashOf(inputs.approvalStatus),
     onApprove: () => inputs.onApprove(approvable),
+    onLearnMore: openTokenApprovalsArticle,
   };
 }
 
