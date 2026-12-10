@@ -466,6 +466,22 @@ describe("IntentRequest (Native)", () => {
       expect(screen.getByTestId("agent-intent-request-review")).toBeDisabled();
     });
 
+    it("should block a sale of <network>/native the sending account can no longer pay for", async () => {
+      getIntent.mockImplementation(() =>
+        HttpResponse.json({ ...swap, intent: { ...swap.intent, fromAsset: "ethereum/native" } }),
+      );
+      renderRequest(
+        {
+          ...walletWithSender,
+          accountBalances: senderBalances({ ethereum: "500000000000000000" }),
+        },
+        liveQuote({ toAmount: "1643.31" }),
+      );
+
+      expect(await screen.findByText("Balance no longer sufficient")).toBeVisible();
+      expect(screen.getByTestId("agent-intent-request-review")).toBeDisabled();
+    });
+
     it("should say why the last review was blocked and let the user review again", async () => {
       renderRequest(
         emptyWallet,
