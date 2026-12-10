@@ -40,12 +40,17 @@ import type {
 
 type WalletAccountNames = Readonly<{ sender?: string; recipient?: string }>;
 type UsdValueOf = (asset: AssetAmount) => string | undefined;
-type ValueOf = (ledgerId: string, baseUnits: string | undefined) => DisplayedValue | undefined;
+type ValueOf = (
+  ledgerId: string,
+  baseUnits: string | undefined,
+  maxFractionDigits?: number,
+) => DisplayedValue | undefined;
 type PendingValues = Readonly<{
   balanceOf: (ledgerId: string) => DisplayedValue | undefined;
   estimatedFee: DisplayedValue | undefined;
 }>;
 
+const BALANCE_FRACTION_DIGITS = 8;
 const NO_ASSETS: readonly AssetAmount[] = [];
 const NO_LEDGER_IDS: readonly string[] = [];
 const NO_PENDING_VALUES: PendingValues = { balanceOf: () => undefined, estimatedFee: undefined };
@@ -86,8 +91,9 @@ function useAccountBalances(accountUUID: AccountUUID | undefined) {
 
 function useValueOf(ledgerIds: readonly string[], usdValueOf: UsdValueOf): ValueOf {
   const amountOf = useBaseUnitsAmountOf(ledgerIds);
-  return (ledgerId, baseUnits) => {
-    const asset = baseUnits === undefined ? undefined : amountOf(ledgerId, baseUnits);
+  return (ledgerId, baseUnits, maxFractionDigits) => {
+    const asset =
+      baseUnits === undefined ? undefined : amountOf(ledgerId, baseUnits, maxFractionDigits);
     return asset ? { amount: displayAmount(asset), usdValue: usdValueOf(asset) } : undefined;
   };
 }
@@ -179,7 +185,11 @@ export function useIntentRequestViewModel({
   const pendingValues: PendingValues = isPending
     ? {
         balanceOf: ledgerId =>
-          valueOf(ledgerId, senderBalances?.find(row => row.assetId === ledgerId)?.balance),
+          valueOf(
+            ledgerId,
+            senderBalances?.find(row => row.assetId === ledgerId)?.balance,
+            BALANCE_FRACTION_DIGITS,
+          ),
         estimatedFee: transfer ? valueOf(transfer.network, estimatedFeeInBaseUnits) : undefined,
       }
     : NO_PENDING_VALUES;

@@ -2,17 +2,31 @@ import { useEffect, useState } from "react";
 import BigNumber from "bignumber.js";
 import type { AgentIntentSendOperation } from "@domain/entity-agent-intent";
 import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
+import { buildRecipientTransactionPatch } from "@ledgerhq/live-common/bridge/descriptor/send/memo";
+import type { Transaction } from "@ledgerhq/live-common/generated/types";
 import type { Account } from "@ledgerhq/types-live";
+
+function sendTransactionPatch(
+  transaction: Transaction,
+  { recipient, memo, amount, feeStrategy }: AgentIntentSendOperation,
+): Record<string, unknown> {
+  return {
+    ...buildRecipientTransactionPatch(transaction, {
+      address: recipient,
+      ...(memo ? { memo: { value: memo } } : {}),
+    }),
+    amount: new BigNumber(amount),
+    ...(feeStrategy ? { feesStrategy: feeStrategy } : {}),
+  };
+}
 
 export async function estimateSendFee(
   account: Account,
   operation: AgentIntentSendOperation,
 ): Promise<string> {
   const bridge = await getAccountBridge(account);
-  const transaction = bridge.updateTransaction(bridge.createTransaction(account), {
-    recipient: operation.recipient,
-    amount: new BigNumber(operation.amount),
-  });
+  const created = bridge.createTransaction(account);
+  const transaction = bridge.updateTransaction(created, sendTransactionPatch(created, operation));
   const prepared = await bridge.prepareTransaction(account, transaction);
   const status = await bridge.getTransactionStatus(account, prepared);
   return status.estimatedFees.toFixed();

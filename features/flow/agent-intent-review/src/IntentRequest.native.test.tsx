@@ -356,6 +356,13 @@ describe("IntentRequest (Native)", () => {
     expect(await screen.findByText("Estimated fees: 0.000021 ETH")).toBeVisible();
   });
 
+  it("should keep every decimal of a fee smaller than the balance precision", async () => {
+    getIntent.mockImplementation(() => HttpResponse.json(ethSend));
+    renderRequest(emptyWallet, { estimatedFeeInBaseUnits: "1000000000" });
+
+    expect(await screen.findByText("Estimated fees: 0.000000001 ETH")).toBeVisible();
+  });
+
   it("should show no fee once the send is resolved", async () => {
     getIntent.mockImplementation(() => HttpResponse.json({ ...ethSend, status: "success" }));
     renderRequest(emptyWallet, { estimatedFeeInBaseUnits: "21000000000000" });
