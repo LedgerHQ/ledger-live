@@ -95,5 +95,32 @@
     "react-test-renderer": "catalog:",
     "rxjs": "catalog:",
     "typescript": "catalog:"
+  },
+  "nx": {
+    "targets": {
+      "test": {
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "env": "CI_OS"
+          },
+          {
+            "externalDependencies": []
+          },
+          "{workspaceRoot}/apps/ledger-live-mobile/src/locales/en/common.json"
+        ]
+      },
+      "coverage": {
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "externalDependencies": []
+          },
+          "{workspaceRoot}/apps/ledger-live-mobile/src/locales/en/common.json"
+        ]
+      }
+    }
   }
 }

@@ -35,7 +35,7 @@ describe("EligibilityInspect", () => {
   it("injects a debug card with trimmed requiredStates", async () => {
     const { user } = render(<EligibilityInspect />);
 
-    await user.click(screen.getByRole("button", { name: modalCopy("inspect.injectTitle") }));
+    await user.click(screen.getByRole("button", { name: modalCopy("inspect.inject") }));
 
     expect(injectDebugContentCard).toHaveBeenCalledWith({
       extras: { title: "Debug eligibility card", location: "portfolio", requiredStates: "hasStax" },

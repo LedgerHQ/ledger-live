@@ -2,6 +2,7 @@ import React from "react";
 import { render, screen, waitFor, within } from "tests/testSetup";
 import { t } from "~/renderer/i18n/init";
 import { PREVIEW_COPY } from "./copy";
+import { PREVIEW_MACHINE_STATES } from "./machineStates";
 import { SetupPreview } from "./SetupPreview";
 
 jest.mock("@shared/lottie/web", () => ({
@@ -16,7 +17,8 @@ function renderPreview() {
 
 const copy = {
   checksTitle: t("deviceOnboarding.setup.checks.title"),
-  setupChoiceStage: t("deviceOnboarding.setup.setupChoice.title"),
+  setupChoiceStage: PREVIEW_MACHINE_STATES.find(({ value }) => value === "deviceSetup.setupChoice")
+    ?.label,
   setupChoiceCard: t("deviceOnboarding.setup.info.cards.setupChoice"),
   setupChoiceInfoTitle: t("deviceOnboarding.setup.info.setupChoice.title"),
 };

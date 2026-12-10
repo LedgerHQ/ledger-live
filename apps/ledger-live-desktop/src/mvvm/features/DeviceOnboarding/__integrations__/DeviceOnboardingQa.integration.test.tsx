@@ -5,6 +5,7 @@ import { render, screen, waitFor, withFlagOverrides, within } from "tests/testSe
 import { DeviceOnboardingQa } from "..";
 import { COPY } from "../screens/DeviceOnboardingQa/copy";
 import { PREVIEW_COPY } from "../screens/DeviceOnboardingQa/SetupPreview/copy";
+import { PREVIEW_MACHINE_STATES } from "../screens/DeviceOnboardingQa/SetupPreview/machineStates";
 import { PREVIEW_MODELS } from "../screens/DeviceOnboardingQa/SetupPreview/previewPorts";
 import { t } from "~/renderer/i18n/init";
 
@@ -27,7 +28,7 @@ const copy = {
   preview: t("settings.debug.deviceOnboardingQa.preview"),
   connect: t("settings.debug.deviceOnboardingQa.connect"),
   setupTitle: t("deviceOnboarding.setup.title"),
-  pinTitle: t("deviceOnboarding.setup.pin.title"),
+  pinStage: PREVIEW_MACHINE_STATES.find(({ value }) => value === "deviceSetup.pin")?.label,
   pinDescription: t("deviceOnboarding.setup.pin.description"),
 };
 const nanoXProductName = PREVIEW_MODELS.find(
@@ -90,7 +91,7 @@ describe("DeviceOnboardingQa", () => {
     const preview = within(screen.getByRole("dialog", { name: PREVIEW_COPY.title }));
 
     await user.click(preview.getByRole("button", { name: nanoXProductName }));
-    await user.click(preview.getByRole("button", { name: copy.pinTitle }));
+    await user.click(preview.getByRole("button", { name: copy.pinStage }));
 
     expect(preview.getByText("3/4")).toBeVisible();
     expect(preview.getByText(copy.pinDescription)).toBeVisible();

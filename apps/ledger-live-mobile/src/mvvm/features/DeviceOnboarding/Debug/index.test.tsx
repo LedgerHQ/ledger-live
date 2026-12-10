@@ -58,7 +58,7 @@ jest.mock("@react-navigation/native", () => ({
 const copy = {
   close: () => i18n.t("deviceOnboarding.checks.close"),
   idleCta: () => i18n.t("deviceOnboarding.checks.idle.cta"),
-  idleTitle: () => i18n.t("deviceOnboarding.checks.idle.title"),
+  checkingTitle: () => i18n.t("deviceOnboarding.checks.checking.title"),
   idleDescription: () => i18n.t("deviceOnboarding.checks.idle.description"),
   succeededTitle: () => i18n.t("deviceOnboarding.checks.succeeded.title"),
   declinedTitle: () => i18n.t("deviceIntentExecutor.initialization.retryable.userRefused.title"),
@@ -133,7 +133,7 @@ describe("DeviceOnboardingDebug", () => {
 
     await user.press(screen.getByRole("button", { name: "declined" }));
 
-    expect(screen.getByText(copy.idleTitle())).toBeVisible();
+    expect(screen.getByText(copy.checkingTitle())).toBeVisible();
     expect(screen.getByText(copy.declinedTitle())).toBeVisible();
   });
 
@@ -144,7 +144,7 @@ describe("DeviceOnboardingDebug", () => {
     await user.press(screen.getByRole("button", { name: "declined" }));
     await user.press(screen.getByRole("button", { name: copy.retry() }));
 
-    expect(screen.getByText(copy.idleTitle())).toBeVisible();
+    expect(screen.getByText(copy.checkingTitle())).toBeVisible();
     expect(screen.queryByText(copy.declinedTitle())).toBeNull();
   });
 
@@ -153,6 +153,6 @@ describe("DeviceOnboardingDebug", () => {
 
     await user.press(screen.getByRole("button", { name: copy.idleCta() }));
 
-    expect(screen.getByText(copy.idleTitle())).toBeVisible();
+    expect(screen.getByText(copy.checkingTitle())).toBeVisible();
   });
 });

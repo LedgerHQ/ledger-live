@@ -91,7 +91,7 @@ describe("Q2WalletV4TourDrawer integration", () => {
     resizeScreenWidth();
 
     const firstSlideTitle = await screen.findByText(SLIDES[0].title);
-    await user.press(screen.getByRole("button", { name: i18n.t("common.gotit") }));
+    await user.press(screen.getByRole("button", { name: i18n.t("q2WalletV4Tour.cta.done") }));
 
     expect(firstSlideTitle).not.toBeOnTheScreen();
 
