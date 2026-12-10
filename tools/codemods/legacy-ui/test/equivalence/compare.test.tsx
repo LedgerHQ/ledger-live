@@ -82,6 +82,18 @@ describe("compareTrees", () => {
     expect(compareTrees(before, after)).toEqual([]);
   });
 
+  it("reports a flex with an explicit flexBasis as a difference", () => {
+    const before = renderHostNodes(<Flex flex={2} />);
+    const after = renderHostNodes(<Box lx={{ flex: 2 }} style={{ flexBasis: 40 }} />);
+    expect(compareTrees(before, after)).not.toEqual([]);
+  });
+
+  it("reports a flex with an explicit flexGrow as a difference", () => {
+    const before = renderHostNodes(<Flex flex={1} />);
+    const after = renderHostNodes(<Box lx={{ flex: 1 }} style={{ flexGrow: 3 }} />);
+    expect(compareTrees(before, after)).not.toEqual([]);
+  });
+
   it("reports a testID missing on one side as one difference", () => {
     const before = renderHostNodes(<Box testID="card" />);
     const after = renderHostNodes(<Box />);

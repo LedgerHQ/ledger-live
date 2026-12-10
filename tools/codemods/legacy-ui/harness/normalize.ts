@@ -37,12 +37,13 @@ function expandCorners(style: Record<string, unknown>): void {
 }
 
 function expandFlex(style: Record<string, unknown>): void {
-  const { flex, flexGrow, flexBasis } = style;
+  const { flex } = style;
   if (typeof flex === "number" && flex > 0) {
     delete style.flex;
-    style.flexGrow = flex;
-    style.flexBasis = 0;
+    style.flexGrow ??= flex;
+    style.flexBasis ??= 0;
   }
+  const { flexGrow, flexBasis } = style;
   if (typeof flexGrow === "number" && flexGrow > 0 && flexBasis === 0) delete style.flexShrink;
 }
 
