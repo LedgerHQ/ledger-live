@@ -30562,8 +30562,8 @@ importers:
         specifier: 'catalog:'
         version: 24.12.4
       danger:
-        specifier: 14.1.0
-        version: 14.1.0
+        specifier: 14.2.0
+        version: 14.2.0
       yaml:
         specifier: 2.8.3
         version: 2.8.3
@@ -40991,12 +40991,12 @@ packages:
     resolution: {integrity: sha512-VqKjzBLejbSMT4IgbmVgDjpkYrNWUYJnbCGo874u7MMKIWsILRX+OpX/gTk8MqjpT1A/c6HY2dCA77ZN0lkQ2Q==}
     engines: {node: '>=12'}
 
-  danger@14.1.0:
-    resolution: {integrity: sha512-t4VuJuRK52l3bReEGN2yaMYuNAw4riJMr9v1NQ24PkN6a9M7V2geqiy8JIjN/LVEIAB0nFslqw5rTSx1hNia2w==}
+  danger@14.2.0:
+    resolution: {integrity: sha512-AyaizE2lFxb0wIhjW3W+35dmTDtBdACpLU62iVB8agwLfQXa5qaX09+xBPyQDtqJJzjT95/mlJpMTe5N2dpy1A==}
     engines: {node: '>=18.17'}
     hasBin: true
     peerDependencies:
-      undici: ^6.28.0 || ^7
+      undici: ^6.28.0 || ^7 || ^8
     peerDependenciesMeta:
       undici:
         optional: true
@@ -61819,7 +61819,7 @@ snapshots:
     dependencies:
       d3-array: 3.2.4
 
-  danger@14.1.0:
+  danger@14.2.0:
     dependencies:
       '@gitbeaker/rest': 38.12.1
       '@octokit/rest': 20.1.2
