@@ -218,6 +218,8 @@ export default function tronBridge(currency: CryptoCurrency): BridgeApi {
     forwardsFeeParametersToCraft: true,
     // Resync to recover dropped history: LIVE-41088, LIVE-41093
     // and to decode failed TRC20 transfers: LIVE-41633
-    syncVersion: "2",
+    // and to read the TRX contracts move and calls attach, with distinct ids for repeated
+    // operations of a transaction: BACK-11812
+    syncVersion: "3",
   };
 }

@@ -143,6 +143,18 @@ export class TronPageServedTwice extends Error {
 }
 
 /**
+ * The node does not know yet a transaction TronGrid listed internal transfers for — it lags behind.
+ * Its receipt holds the TRX its contracts moved, so the page cannot be served without it: retry it.
+ */
+export class TronMissingReceipt extends Error {
+  override name = "TronMissingReceipt";
+  constructor(message?: string, fields?: Record<string, unknown>) {
+    super(message || "TronMissingReceipt");
+    if (fields) Object.assign(this, fields);
+  }
+}
+
+/**
  * The node did not serve the receipts of a block with contract calls: the value they moved is only
  * in the receipts, so the block cannot be served without them. Retry it.
  */
