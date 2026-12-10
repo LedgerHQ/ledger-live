@@ -39,6 +39,7 @@ import { useManageKeyDrawer } from "../screens/ManageKey/useManageKeyDrawer";
 import { QueuedBottomSheet } from "@shared/ui-queued-bottom-sheet";
 import { Steps } from "../types/Activation";
 import { AnalyticsEvents } from "../Analytics/enums";
+import { LEGACY_DRAWER } from "./shared";
 
 const mockGetOrCreateTrustchain = jest.fn();
 const mockRemoveMember = jest.fn();
@@ -445,7 +446,6 @@ describe("Ledger Sync device steps on DIE, opened over the entry screen", () => 
   });
 
   describe("Ledger Sync drawers", () => {
-    const LEGACY_DRAWER = "drawer-backdrop";
     const activationSheet = () =>
       screen
         .UNSAFE_getAllByType(QueuedBottomSheet)

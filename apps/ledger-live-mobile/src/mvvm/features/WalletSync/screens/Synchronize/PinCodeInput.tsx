@@ -11,9 +11,15 @@ type Props = {
   handleSendDigits: (input: string) => void;
   nbDigits: number;
   focusOnMount?: boolean;
+  isInLumenSheet?: boolean;
 };
 
-export default function PinCodeInput({ nbDigits, handleSendDigits, focusOnMount = false }: Props) {
+export default function PinCodeInput({
+  nbDigits,
+  handleSendDigits,
+  focusOnMount = false,
+  isInLumenSheet = false,
+}: Props) {
   const { t } = useTranslation();
 
   // Dynamically create refs based on the number of digits
@@ -54,7 +60,13 @@ export default function PinCodeInput({ nbDigits, handleSendDigits, focusOnMount 
   };
 
   return (
-    <Flex flexDirection="column" justifyContent="center" alignItems="center" height="100%">
+    <Flex
+      flexDirection="column"
+      justifyContent="center"
+      alignItems="center"
+      height={isInLumenSheet ? undefined : "100%"}
+      testID="ws-pin-code-input"
+    >
       <TrackScreen category={AnalyticsPage.PinCode} />
       <Text variant="h4" fontWeight="semiBold" color="neutral.c100" textAlign="center">
         {t("walletSync.synchronize.qrCode.pinCode.title")}

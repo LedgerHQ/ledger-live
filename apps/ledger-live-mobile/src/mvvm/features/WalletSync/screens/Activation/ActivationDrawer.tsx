@@ -53,6 +53,7 @@ function View({
       setOption={setCurrentOption}
       onQrCodeScanned={onQrCodeScanned}
       onCreateKey={onCreateKey}
+      isInLumenSheet={isLumenSheet}
     />
   );
 

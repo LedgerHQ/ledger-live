@@ -50,6 +50,8 @@ export function WalletSyncSharedNavigator() {
   );
 }
 
+export const LEGACY_DRAWER = "drawer-backdrop";
+
 export const simpleTrustChain = {
   rootId: "rootId",
   deviceId: "deviceId",

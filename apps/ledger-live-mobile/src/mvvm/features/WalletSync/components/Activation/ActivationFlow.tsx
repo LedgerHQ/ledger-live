@@ -41,6 +41,7 @@ type Props = {
   currentOption: Options;
   setOption: (option: Options) => void;
   onCreateKey: () => void;
+  isInLumenSheet: boolean;
 };
 
 const ActivationFlow = ({
@@ -52,6 +53,7 @@ const ActivationFlow = ({
   setOption,
   onQrCodeScanned,
   onCreateKey,
+  isInLumenSheet,
 }: Props) => {
   const { currentStep, setCurrentStep } = useCurrentStep();
   const { memberCredentials } = useInitMemberCredentials();
@@ -115,11 +117,18 @@ const ActivationFlow = ({
         );
 
       case Steps.PinDisplay:
-        return qrProcess.pinCode ? <PinCodeDisplay pinCode={qrProcess.pinCode} /> : null;
+        return qrProcess.pinCode ? (
+          <PinCodeDisplay pinCode={qrProcess.pinCode} isInLumenSheet={isInLumenSheet} />
+        ) : null;
 
       case Steps.PinInput:
         return nbDigits ? (
-          <PinCodeInput handleSendDigits={handlePinCodeSubmit} nbDigits={nbDigits} focusOnMount />
+          <PinCodeInput
+            handleSendDigits={handlePinCodeSubmit}
+            nbDigits={nbDigits}
+            focusOnMount
+            isInLumenSheet={isInLumenSheet}
+          />
         ) : null;
 
       case Steps.SyncError:
