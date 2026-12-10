@@ -64,6 +64,8 @@ export type ConnectDeviceStateMachineInput<
   buildCompatDeviceId?: (device: ConnectedDevice) => string;
   matchDiscoveredDevices: ConnectDeviceMatchDiscoveredDevices;
   mapConnectionError: ConnectDeviceMapConnectionError<TConnectionError>;
+  /** `true` keeps the other devices' DMK sessions open when it connects a device. Defaults to `false`. */
+  keepOtherSessions?: boolean;
 };
 
 export type ConnectDeviceStateMachineContext<

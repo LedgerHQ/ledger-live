@@ -1,3 +1,4 @@
+import type { ConnectedDevice } from "@ledgerhq/device-management-kit";
 import type { DeviceModelId } from "@ledgerhq/types-devices";
 
 import {
@@ -8,6 +9,30 @@ import {
   type MatchedDevice,
 } from "./types";
 import type { BaseDiscoveryError } from "../deviceConnectivity/types";
+import { dmkToLedgerDeviceIdMap } from "../config/dmkToLedgerDeviceIdMap";
+
+/**
+ * The open session that a device flow reuses instead of discovering a device. Without an active
+ * session, it is the only open session. With one, it is the active session, if it is still open and
+ * its model is accepted.
+ */
+export const findReusableSessionId = (
+  connectedDevices: ReadonlyArray<ConnectedDevice>,
+  activeSessionId: string | null | undefined,
+  acceptedDeviceModelIds: Array<DeviceModelId> = [],
+): string | null => {
+  if (activeSessionId === undefined) {
+    return connectedDevices.length === 1 ? connectedDevices[0].sessionId : null;
+  }
+  const activeDevice = connectedDevices.find(({ sessionId }) => sessionId === activeSessionId);
+  if (!activeDevice) {
+    return null;
+  }
+  const isAcceptedModel =
+    acceptedDeviceModelIds.length === 0 ||
+    acceptedDeviceModelIds.includes(dmkToLedgerDeviceIdMap[activeDevice.modelId]);
+  return isAcceptedModel ? activeDevice.sessionId : null;
+};
 
 export const filterKnownDevicesByAcceptedModels = (
   knownDevices: Array<KnownDevice>,

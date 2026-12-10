@@ -68,6 +68,8 @@ export type ConnectNewDeviceStateMachineInput<
    * has exactly one available device. Defaults to `false`.
    */
   autoConnect?: boolean;
+  /** `true` keeps the other devices' DMK sessions open when it connects a device. Defaults to `false`. */
+  keepOtherSessions?: boolean;
 };
 
 export type ConnectNewDeviceStateMachineContext<

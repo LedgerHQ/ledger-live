@@ -12,6 +12,7 @@ export type SourceFlow =
   | "add_account"
   | "my_ledger"
   | "my_wallet"
+  | "device_status"
   | "wallet_connect"
   | "wallet_api"
   | "onboarding"
