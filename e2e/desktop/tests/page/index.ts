@@ -35,6 +35,7 @@ import { PredictionsConsentDialog } from "tests/page/dialog/predictionsConsent.d
 import { OnboardingPage } from "tests/page/onboarding.page";
 import { PostOnboardingPage } from "tests/page/postOnboarding.page";
 import { SyncOnboardingPage } from "tests/page/syncOnboarding.page";
+import { DeviceOnboardingQaPage } from "tests/page/deviceOnboardingQa.page";
 import { ReceiveModal } from "tests/page/modal/receive.modal";
 import { ReceiveAddressDialog } from "tests/page/dialog/receive.address.dialog";
 import { Redux } from "tests/utils/redux";
@@ -116,6 +117,7 @@ export class Application extends PageHolder {
   public onboarding = new OnboardingPage(this.page);
   public postOnboarding = new PostOnboardingPage(this.page);
   public syncOnboarding = new SyncOnboardingPage(this.page);
+  public deviceOnboardingQa = new DeviceOnboardingQaPage(this.page);
   public receive = new ReceiveModal(this.page);
   public receiveAddress = new ReceiveAddressDialog(this.page, this.electronApp);
   public privateBalance = new PrivateBalanceModal(this.page);
