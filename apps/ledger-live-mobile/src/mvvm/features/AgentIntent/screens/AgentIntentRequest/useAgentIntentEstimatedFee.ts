@@ -4,7 +4,7 @@ import type { AgentIntentSendOperation } from "@domain/entity-agent-intent";
 import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
 import { buildRecipientTransactionPatch } from "@ledgerhq/live-common/bridge/descriptor/send/memo";
 import type { Transaction } from "@ledgerhq/live-common/generated/types";
-import type { Account } from "@ledgerhq/types-live";
+import type { Account, TransactionStatusCommon } from "@ledgerhq/types-live";
 
 function sendTransactionPatch(
   transaction: Transaction,
@@ -20,6 +20,12 @@ function sendTransactionPatch(
   };
 }
 
+function chargedFees(status: TransactionStatusCommon): BigNumber {
+  return "totalFees" in status && BigNumber.isBigNumber(status.totalFees)
+    ? status.totalFees
+    : status.estimatedFees;
+}
+
 export async function estimateSendFee(
   account: Account,
   operation: AgentIntentSendOperation,
@@ -29,7 +35,7 @@ export async function estimateSendFee(
   const transaction = bridge.updateTransaction(created, sendTransactionPatch(created, operation));
   const prepared = await bridge.prepareTransaction(account, transaction);
   const status = await bridge.getTransactionStatus(account, prepared);
-  return status.estimatedFees.toFixed();
+  return chargedFees(status).toFixed();
 }
 
 type Estimate = Readonly<{ account: Account; operation: AgentIntentSendOperation; fee: string }>;
