@@ -36,6 +36,7 @@ export const tools = {
   "crypto-assets-list": walletXp.cryptoAssetsList,
   "wallet-features": walletXp.walletFeatures,
   contacts: walletXp.contacts,
+  toasts: walletXp.toasts,
 } as const;
 
 /**
@@ -84,4 +85,5 @@ export type DevToolConfig =
   | { id: "crypto-assets-list"; config: walletXp.CryptoAssetsListToolProps }
   | { id: "wallet-features"; config: walletXp.WalletFeaturesToolProps }
   | { id: "account-discovery"; config: platform.AccountDiscoveryToolProps }
-  | { id: "contacts"; config: walletXp.ContactsToolProps };
+  | { id: "contacts"; config: walletXp.ContactsToolProps }
+  | { id: "toasts"; config: walletXp.ToastsToolProps };

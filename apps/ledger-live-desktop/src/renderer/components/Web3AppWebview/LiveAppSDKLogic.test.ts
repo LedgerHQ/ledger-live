@@ -31,7 +31,6 @@ const broadcastWith = (session: BridgeSession) =>
     "account",
     {} as never,
     jest.fn(),
-    ((key: string) => key) as never,
     session,
   );
 

@@ -27,7 +27,6 @@
     "./modularDrawer/modules/__tests__/fixtures": "./src/modularDrawer/modules/__tests__/fixtures.tsx",
     "./modularDrawer/utils/sortByBalance": "./src/modularDrawer/utils/sortByBalance.tsx",
     "./notifications/ServiceStatusProvider/index": "./src/notifications/ServiceStatusProvider/index.tsx",
-    "./notifications/ToastProvider/index": "./src/notifications/ToastProvider/index.tsx",
     "./platform/providers/RampCatalogProvider/index": "./src/platform/providers/RampCatalogProvider/index.tsx",
     "./platform/providers/RemoteLiveAppProvider/index": "./src/platform/providers/RemoteLiveAppProvider/index.tsx",
     "./portfolio/portfolioReact": "./src/portfolio/portfolioReact.tsx",

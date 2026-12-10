@@ -47,7 +47,8 @@
     "@devtools/modular-drawer": "workspace:*",
     "@devtools/crypto-assets-list": "workspace:*",
     "@devtools/wallet-features": "workspace:*",
-    "@devtools/contacts": "workspace:*"
+    "@devtools/contacts": "workspace:*",
+    "@devtools/toasts": "workspace:*"
   },
   "peerDependencies": {
     "react": ">=19"
