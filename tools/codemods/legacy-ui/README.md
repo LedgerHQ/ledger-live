@@ -117,7 +117,8 @@ The value is in pixels, with no scale: `rowGap={4}` is 4px, where `mt={4}` is 12
 
 - `babel.config.cjs` and the `transformIgnorePatterns` and `moduleNameMapper` of `jest.equivalence.config.ts` follow `apps/ledger-live-mobile`. The mocks in `__mocks__` are copies of the ones in `support/jest/devtools/mocks/` and of the app's worklets mock; update them when a Lumen bump adds a native peer.
 - native-ui is consumed from source, so `@ledgerhq/icons-ui` must be built (`pnpm build:libs`, or the `^build` of Nx). It is a new dependency of the tool, removed with the legacy library in phase T11.
-- `tsconfig.equivalence.json` maps `@ledgerhq/native-ui` to `harness/types/*.d.ts` so `tsc` does not typecheck native-ui source under this package's options. The harness uses native-ui through those loose types; Lumen RN is fully typed.
+- `tsconfig.equivalence.json` maps `@ledgerhq/native-ui` and `@ledgerhq/native-ui/styles/index` to the stubs in `harness/types/*.d.ts`. Ten native-ui files import `src/...` bare, which only resolves through native-ui's own `paths`, and native-ui is removed in T11, so its source is not changed here. This is an accepted exception, not a design choice. The stubs and the two `paths` entries are deleted with native-ui in T11.
+- Through the stubs, `tsc` does not check the props the harness gives native-ui: a prop native-ui does not accept is not caught by `tsc` here, and the render comparison is what catches it. Lumen RN is fully typed.
 
 ## Test
 
