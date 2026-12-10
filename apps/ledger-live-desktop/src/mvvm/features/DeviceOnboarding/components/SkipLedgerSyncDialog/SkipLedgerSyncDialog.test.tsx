@@ -41,7 +41,7 @@ describe("SkipLedgerSyncDialog", () => {
     expect(screen.queryByTestId(skipLedgerSyncDialogTestIds.dialog)).toBeNull();
   });
 
-  it("should skip, and only skip, on confirm", async () => {
+  it("should only skip when the user confirms", async () => {
     const { onSkip, onClose, onActivate, user } = renderDialog();
 
     await user.click(screen.getByTestId(skipLedgerSyncDialogTestIds.confirm));
@@ -51,7 +51,7 @@ describe("SkipLedgerSyncDialog", () => {
     expect(onActivate).not.toHaveBeenCalled();
   });
 
-  it("should close without skipping or activating on go back", async () => {
+  it("should close without skipping or activating when the user goes back", async () => {
     const { onSkip, onClose, onActivate, user } = renderDialog();
 
     await user.click(screen.getByTestId(skipLedgerSyncDialogTestIds.goBack));

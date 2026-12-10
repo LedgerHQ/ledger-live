@@ -57,7 +57,7 @@ describe("AnalyticsConsentScreen", () => {
     jest.clearAllMocks();
   });
 
-  it("should enable analytics + recommendations and track when the accept button is pressed", async () => {
+  it("should enable analytics and recommendations and track when the accept button is pressed", async () => {
     const { user, store } = renderScreen();
 
     await user.press(screen.getByRole("button", { name: i18n.t("analyticsConsent.acceptCTA") }));
@@ -77,7 +77,7 @@ describe("AnalyticsConsentScreen", () => {
     expect(analytics.updateIdentify).toHaveBeenCalledTimes(1);
   });
 
-  it("should disable analytics + recommendations and track when the refuse button is pressed", async () => {
+  it("should disable analytics and recommendations and track when the refuse button is pressed", async () => {
     const { user, store } = renderScreen();
 
     await user.press(screen.getByRole("button", { name: i18n.t("analyticsConsent.refuseCTA") }));

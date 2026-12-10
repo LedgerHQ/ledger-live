@@ -23,12 +23,18 @@ jest.mock("@shared/lottie/web", () => ({
   Lottie: () => <div data-testid="lottie" />,
 }));
 
+function previewStateLabel(value: string) {
+  const state = PREVIEW_MACHINE_STATES.find(option => option.value === value);
+  if (!state) throw new Error(`No preview state "${value}"`);
+  return state.label;
+}
+
 const copy = {
   applyExits: t("settings.debug.deviceOnboardingQa.applyExits.label"),
   preview: t("settings.debug.deviceOnboardingQa.preview"),
   connect: t("settings.debug.deviceOnboardingQa.connect"),
   setupTitle: t("deviceOnboarding.setup.title"),
-  pinStage: PREVIEW_MACHINE_STATES.find(({ value }) => value === "deviceSetup.pin")?.label,
+  pinStage: previewStateLabel("deviceSetup.pin"),
   pinDescription: t("deviceOnboarding.setup.pin.description"),
 };
 const nanoXProductName = PREVIEW_MODELS.find(

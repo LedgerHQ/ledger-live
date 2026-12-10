@@ -15,10 +15,15 @@ function renderPreview() {
   return { onClose, user };
 }
 
+function previewStateLabel(value: string) {
+  const state = PREVIEW_MACHINE_STATES.find(option => option.value === value);
+  if (!state) throw new Error(`No preview state "${value}"`);
+  return state.label;
+}
+
 const copy = {
   checksTitle: t("deviceOnboarding.setup.checks.title"),
-  setupChoiceStage: PREVIEW_MACHINE_STATES.find(({ value }) => value === "deviceSetup.setupChoice")
-    ?.label,
+  setupChoiceStage: previewStateLabel("deviceSetup.setupChoice"),
   setupChoiceCard: t("deviceOnboarding.setup.info.cards.setupChoice"),
   setupChoiceInfoTitle: t("deviceOnboarding.setup.info.setupChoice.title"),
 };

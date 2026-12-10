@@ -169,7 +169,7 @@ describe("Recover LNS block", () => {
     );
   });
 
-  it("should return to the previous route after the CTA opens the shop", async () => {
+  it("should return to the previous route after the call to action opens the shop", async () => {
     const { user } = renderRecoverLns({
       devicesModelList: [DeviceModelId.nanoS],
       initialRoute: "/accounts",
@@ -193,7 +193,7 @@ describe("Recover LNS block", () => {
     );
   });
 
-  it("should leave accounts after the CTA from Backup Hub Recover, without remounting Recover", async () => {
+  it("should leave accounts when the call to action of Backup Hub Recover is pressed, without remounting Recover", async () => {
     const { user } = renderRecoverLns({
       devicesModelList: [DeviceModelId.nanoS],
       backupHub: true,
