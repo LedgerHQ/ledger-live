@@ -85,7 +85,7 @@ function parsedTokenAccount(
     state?: string;
     extensions?: unknown[];
     tokenProgram?: SolanaTokenProgram;
-    pubkey?: PublicKey;
+    pubkey?: string;
   },
 ) {
   const tokenProgram = options?.tokenProgram ?? PARSED_PROGRAMS.SPL_TOKEN;
@@ -97,7 +97,7 @@ function parsedTokenAccount(
         new PublicKey(TEST_ADDRESS),
         undefined,
         getTokenAccountProgramId(tokenProgram),
-      ),
+      ).toBase58(),
     account: {
       data: {
         parsed: {
@@ -231,7 +231,7 @@ describe("getBalance", () => {
     mockGetParsedTokenAccountsByOwner.mockResolvedValue({
       value: [
         parsedTokenAccount(USDC_MINT, "7000000"),
-        parsedTokenAccount(USDC_MINT, "3000000", { pubkey: new PublicKey(OTHER_TOKEN_ACCOUNT) }),
+        parsedTokenAccount(USDC_MINT, "3000000", { pubkey: OTHER_TOKEN_ACCOUNT }),
       ],
     });
 
@@ -246,9 +246,7 @@ describe("getBalance", () => {
     mockGetMinimumBalanceForRentExemption.mockResolvedValue(890880);
     const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
     mockGetParsedTokenAccountsByOwner.mockResolvedValue({
-      value: [
-        parsedTokenAccount(USDC_MINT, "3000000", { pubkey: new PublicKey(OTHER_TOKEN_ACCOUNT) }),
-      ],
+      value: [parsedTokenAccount(USDC_MINT, "3000000", { pubkey: OTHER_TOKEN_ACCOUNT })],
     });
 
     expect(await getBalance(TEST_LOGGER, api, TEST_CONFIG, TEST_ADDRESS)).toHaveLength(1);

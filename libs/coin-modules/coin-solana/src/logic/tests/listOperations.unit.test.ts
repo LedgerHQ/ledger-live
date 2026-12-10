@@ -15,11 +15,14 @@ const TEST_BLOCKHASH = "EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3";
 
 function ataFixture(mint: string) {
   return {
-    pubkey: getAssociatedTokenAddressSync(new PublicKey(mint), new PublicKey(TEST_ADDRESS)),
+    pubkey: getAssociatedTokenAddressSync(
+      new PublicKey(mint),
+      new PublicKey(TEST_ADDRESS),
+    ).toBase58(),
     account: { data: { parsed: { info: { mint } } } },
   };
 }
-const ataAddressOf = (mint: string) => ataFixture(mint).pubkey.toBase58();
+const ataAddressOf = (mint: string) => ataFixture(mint).pubkey;
 const USDC_MINT_FIXTURE = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 const MANY_MINTS_FIXTURE = Array.from({ length: 20 }, (_, i) =>
   PublicKey.findProgramAddressSync(
@@ -67,7 +70,7 @@ describe("listOperations", () => {
         new PublicKey(TEST_ADDRESS),
         undefined,
         TOKEN_2022_PROGRAM_ID,
-      ),
+      ).toBase58(),
       account: { data: { parsed: { info: { mint: USDC_MINT_FIXTURE } } } },
     });
 
@@ -99,7 +102,7 @@ describe("listOperations", () => {
       expect(mockGetParsedToken2022AccountsByOwner).toHaveBeenCalledTimes(1);
       expect(mockGetSignaturesForAddress.mock.calls.map(([source]) => source)).toEqual([
         TEST_ADDRESS,
-        token2022Ata().pubkey.toBase58(),
+        token2022Ata().pubkey,
       ]);
     });
   });

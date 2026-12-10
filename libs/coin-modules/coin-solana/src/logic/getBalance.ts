@@ -94,7 +94,7 @@ function mapTokenAccountsToBalances(
       mint,
       program: tokenProgram,
     });
-    if (associatedAddress !== pubkey.toBase58()) return [];
+    if (associatedAddress !== pubkey) return [];
 
     const value = BigInt(tokenAmount.amount);
     return [
