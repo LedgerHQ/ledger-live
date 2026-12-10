@@ -40,6 +40,8 @@ function getOnboardingDeviceModel(modelId: OnboardingDevice["modelId"]) {
   };
 }
 
+const setupInfoUrls = { faq: urls.faq, recoveryPhrase: urls.recoveryPhraseInfo };
+
 function getContactSupportUrl(locale: string): string {
   const table = urls.contactSupportWebview;
   return locale in table ? table[locale as keyof typeof table] : table.en;
@@ -115,6 +117,7 @@ export function useDeviceOnboardingFlowPortsAdapter(): DeviceOnboardingFlowPorts
     () => ({
       getDeviceModel: getOnboardingDeviceModel,
       getContactSupportUrl,
+      setupInfoUrls,
       isBleUpdateSupported: (device, version) =>
         isBleUpdateSupported(...withFirmware(device, version)),
       isNewFirmwareUpdateUxSupported: (device, version) =>

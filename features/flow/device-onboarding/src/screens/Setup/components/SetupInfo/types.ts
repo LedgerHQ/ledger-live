@@ -19,6 +19,7 @@ export type InfoCardProps = Readonly<{ title: string; onPress: () => void }>;
 
 export type InfoSheetProps = Readonly<{
   isOpen: boolean;
+  ariaLabel: string;
   title?: string;
   illustration?: InfoSheetIllustration;
   rows: readonly InfoSheetRow[];

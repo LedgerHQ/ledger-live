@@ -3,7 +3,8 @@ import { useOpenLink } from "@shared/linking";
 import type { SetupInfoCard } from "../../../../types";
 import type { InfoSheetIllustration, SetupInfoProps, SetupInfoViewProps } from "./types";
 import { useSetupInfoCopy, type InfoSheetKind } from "../../../../copy/useSetupInfoCopy";
-import { setupInfoUrls } from "./urls";
+import { useDeviceOnboardingFlowPorts } from "../../../../hooks/DeviceOnboardingFlowPortsProvider";
+import type { DeviceOnboardingFlowPorts } from "../../../../model/ports";
 
 const sheetByCard = {
   setupChoice: "setupChoice",
@@ -13,12 +14,12 @@ const sheetByCard = {
   restoreRecoveryKey: "recoveryKey",
 } as const satisfies Record<SetupInfoCard, InfoSheetKind>;
 
-const linkBySheet = {
-  setupChoice: setupInfoUrls.faq,
-  recoveryPhrase: setupInfoUrls.recoveryPhrase,
-  restoreChoice: setupInfoUrls.faq,
-  recoveryKey: setupInfoUrls.faq,
-} as const satisfies Record<InfoSheetKind, string>;
+const linkKeyBySheet = {
+  setupChoice: "faq",
+  recoveryPhrase: "recoveryPhrase",
+  restoreChoice: "faq",
+  recoveryKey: "faq",
+} as const satisfies Record<InfoSheetKind, keyof DeviceOnboardingFlowPorts["setupInfoUrls"]>;
 
 const illustrationBySheet: Partial<Record<InfoSheetKind, InfoSheetIllustration>> = {
   recoveryPhrase: { kind: "recoveryPhrase" },
@@ -32,6 +33,7 @@ export function useSetupInfoViewModel({
 }: SetupInfoProps): SetupInfoViewProps {
   const copy = useSetupInfoCopy();
   const openLink = useOpenLink();
+  const { setupInfoUrls } = useDeviceOnboardingFlowPorts();
   const [openedCard, setOpenedCard] = useState<SetupInfoCard | null>(null);
   const [shownCard, setShownCard] = useState(card);
 
@@ -43,14 +45,17 @@ export function useSetupInfoViewModel({
   if (!card) return { infoCard: null, infoSheet: null };
 
   const sheet = sheetByCard[card];
+  const cardTitle = copy.cardTitle(card);
+  const sheetText = copy.sheetText(sheet, reportsRecoveryKey);
 
   return {
-    infoCard: { title: copy.cardTitle(card), onPress: () => setOpenedCard(card) },
+    infoCard: { title: cardTitle, onPress: () => setOpenedCard(card) },
     infoSheet: {
-      ...copy.sheetText(sheet, reportsRecoveryKey),
+      ...sheetText,
+      ariaLabel: sheetText.title ?? cardTitle,
       ...(illustrationBySheet[sheet] ? { illustration: illustrationBySheet[sheet] } : {}),
       isOpen: openedCard === card && !suspendSheets,
-      onOpenLink: () => openLink(linkBySheet[sheet]),
+      onOpenLink: () => openLink(setupInfoUrls[linkKeyBySheet[sheet]]),
       onClose: () => {
         if (!suspendSheets) setOpenedCard(null);
       },

@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, within } from "tests/testSetup";
+import { render, screen, waitFor, within } from "tests/testSetup";
 import { SetupPreview } from "./SetupPreview";
 
 jest.mock("@shared/lottie/web", () => ({
@@ -8,8 +8,8 @@ jest.mock("@shared/lottie/web", () => ({
 
 function renderPreview() {
   const onClose = jest.fn();
-  render(<SetupPreview onClose={onClose} />);
-  return { onClose };
+  const { user } = render(<SetupPreview onClose={onClose} />);
+  return { onClose, user };
 }
 
 describe("SetupPreview", () => {
@@ -22,15 +22,78 @@ describe("SetupPreview", () => {
     expect(screen.getByTestId("device-onboarding-setup-stepper")).toHaveTextContent("1/5");
   });
 
-  it("should leave the preview from its Close button and from the screen's close button", () => {
-    const { onClose } = renderPreview();
+  it("should leave the preview from its Close button and from the screen's close button", async () => {
+    const { onClose, user } = renderPreview();
 
     const preview = screen.getByRole("dialog", { name: "Setup screen preview" });
     const controls = within(preview).getByRole("complementary");
 
-    fireEvent.click(within(controls).getByRole("button", { name: "Close" }));
-    fireEvent.click(screen.getByTestId("device-onboarding-setup-close"));
+    await user.click(within(controls).getByRole("button", { name: "Close" }));
+    await user.click(screen.getByTestId("device-onboarding-setup-close"));
 
     expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it("should restore focus only after unmounting in StrictMode", async () => {
+    const onCloseAutoFocus = jest.fn();
+    const { unmount, user } = render(
+      <SetupPreview onClose={jest.fn()} onCloseAutoFocus={onCloseAutoFocus} />,
+      { reactStrictMode: true },
+    );
+
+    const preview = screen.getByRole("dialog", { name: "Setup screen preview" });
+    await user.click(within(preview).getByRole("button", { name: "Set up choice" }));
+    expect(onCloseAutoFocus).not.toHaveBeenCalled();
+
+    unmount();
+
+    await waitFor(() => expect(onCloseAutoFocus).toHaveBeenCalledTimes(1));
+  });
+
+  it("should open the info dialog from the card of a stage", async () => {
+    const { user } = renderPreview();
+
+    await user.click(screen.getByRole("button", { name: "Set up choice" }));
+    await user.click(screen.getByRole("button", { name: "Set up or restore?" }));
+
+    expect(screen.getByRole("dialog", { name: "Set up or restore?" })).toBeVisible();
+  });
+
+  it("should keep the info dialog closed while another dialog is on top", async () => {
+    const { user } = renderPreview();
+    await user.click(screen.getByRole("button", { name: "Set up choice" }));
+    await user.click(screen.getByRole("button", { name: "On" }));
+
+    await user.click(screen.getByRole("button", { name: "Set up or restore?" }));
+
+    expect(screen.queryByRole("dialog", { name: "Set up or restore?" })).toBeNull();
+  });
+
+  it("should give the focus back to the info card when its dialog closes", async () => {
+    const { user } = renderPreview();
+    await user.click(screen.getByRole("button", { name: "Set up choice" }));
+    const card = screen.getByRole("button", { name: "Set up or restore?" });
+    await user.click(card);
+
+    const infoDialog = screen.getByRole("dialog", { name: "Set up or restore?" });
+    await user.click(within(infoDialog).getByRole("button", { name: "Close" }));
+
+    await waitFor(() => expect(card).toHaveFocus());
+  });
+
+  it("should dismiss the info dialog before the preview when pressing Escape", async () => {
+    const { onClose, user } = renderPreview();
+    await user.click(screen.getByRole("button", { name: "Set up choice" }));
+    await user.click(screen.getByRole("button", { name: "Set up or restore?" }));
+
+    await user.keyboard("{Escape}");
+
+    expect(screen.queryByRole("dialog", { name: "Set up or restore?" })).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Setup screen preview" })).toBeVisible();
+    expect(onClose).not.toHaveBeenCalled();
+
+    await user.keyboard("{Escape}");
+
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
