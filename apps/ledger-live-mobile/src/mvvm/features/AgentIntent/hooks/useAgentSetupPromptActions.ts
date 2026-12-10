@@ -1,12 +1,25 @@
 import { useCallback } from "react";
 import { Linking } from "react-native";
 import { copyToClipboard } from "@shared/clipboard";
+import { useToastsActions } from "~/actions/toast";
+import { useTranslation } from "~/context/Locale";
 import { urls } from "~/utils/urls";
 
 export function useAgentSetupPromptActions() {
-  const onCopyPrompt = useCallback((prompt: string) => {
-    void copyToClipboard(prompt);
-  }, []);
+  const { t } = useTranslation();
+  const { pushToast } = useToastsActions();
+  const onCopyPrompt = useCallback(
+    async (prompt: string) => {
+      if (!(await copyToClipboard(prompt))) return;
+      pushToast({
+        id: "agent-intent-prompt-copied",
+        type: "success",
+        icon: "success",
+        title: t("agentIntent.hub.promptCopied"),
+      });
+    },
+    [pushToast, t],
+  );
   const onHowItWorks = useCallback(() => {
     void Linking.openURL(urls.agentIntentSetup);
   }, []);

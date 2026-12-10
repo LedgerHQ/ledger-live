@@ -144,6 +144,32 @@ describe("Agent Intent", () => {
       expect(openURL).toHaveBeenCalledTimes(1);
     });
 
+    it("should confirm the copied prompt from the empty list", async () => {
+      server.use(
+        http.get(`${AGENT_INTENT_MOCK_BFF_URL}/v1/agent-profiles`, () => HttpResponse.json([])),
+      );
+      const { user, store } = render(<AgentIntentNavigator />);
+
+      await user.press(await screen.findByTestId("agent-intent-copy-prompt"));
+
+      expect(store.getState().toasts.toasts).toEqual([
+        expect.objectContaining({ id: "agent-intent-prompt-copied", title: "Prompt copied" }),
+      ]);
+    });
+
+    it("should not confirm the prompt when the copy fails", async () => {
+      jest.mocked(copyToClipboard).mockResolvedValueOnce(false);
+      server.use(
+        http.get(`${AGENT_INTENT_MOCK_BFF_URL}/v1/agent-profiles`, () => HttpResponse.json([])),
+      );
+      const { user, store } = render(<AgentIntentNavigator />);
+
+      await user.press(await screen.findByTestId("agent-intent-copy-prompt"));
+
+      expect(copyToClipboard).toHaveBeenCalled();
+      expect(store.getState().toasts.toasts).toEqual([]);
+    });
+
     it("should open an agent and list its pending proposals", async () => {
       const { user } = render(<AgentIntentNavigator />);
 
@@ -164,7 +190,7 @@ describe("Agent Intent", () => {
     });
 
     it("should copy the setup prompt and open the guide from the add agent screen", async () => {
-      const { user } = render(<AgentIntentNavigator />);
+      const { user, store } = render(<AgentIntentNavigator />);
       const [addAgent] = await screen.findAllByRole("button", { name: "Add an agent" });
 
       await user.press(addAgent);
@@ -174,6 +200,9 @@ describe("Agent Intent", () => {
       expect(copyToClipboard).toHaveBeenCalledWith(
         expect.stringContaining(new URL(urls.agentIntentApp).host),
       );
+      expect(store.getState().toasts.toasts).toEqual([
+        expect.objectContaining({ id: "agent-intent-prompt-copied", title: "Prompt copied" }),
+      ]);
       expect(openURL).toHaveBeenCalledWith(urls.agentIntentSetup);
     });
   });
