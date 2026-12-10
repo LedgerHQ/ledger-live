@@ -95,7 +95,7 @@ export function useAgentIntentSignOrchestration<InitInput, ExtraProps = undefine
     buildDeviceInitializationInput,
   });
 
-  const [{ intent, readResult, updateRequests }] = useState(() => {
+  const [{ intent, readResult, readAcceptedSubmission, updateRequests }] = useState(() => {
     let lastResult: AgentIntentSignIntentResult | null = null;
     let currentRequests = requests;
     const submission: AgentIntentSubmission = { current: null, inFlight: null };
@@ -120,6 +120,7 @@ export function useAgentIntentSignOrchestration<InitInput, ExtraProps = undefine
         },
       ),
       readResult: () => lastResult,
+      readAcceptedSubmission: () => submission.current,
       updateRequests: (next: AgentIntentSignRequests) => {
         currentRequests = next;
       },
@@ -154,12 +155,25 @@ export function useAgentIntentSignOrchestration<InitInput, ExtraProps = undefine
     };
   }, []);
 
+  const hasFinishedRef = useRef(false);
+  const finish = useCallback((result: AgentIntentSignIntentResult) => {
+    if (hasFinishedRef.current) return;
+    hasFinishedRef.current = true;
+    latestRef.current.onFinish(result);
+  }, []);
+
   const onIntentJobComplete = useCallback(() => {
     const result = readResult();
-    if (result) latestRef.current.onFinish(result);
-  }, [readResult]);
+    if (result) finish(result);
+  }, [readResult, finish]);
 
-  const onUserCancel = useCallback(() => latestRef.current.onCancel(), []);
+  const onUserCancel = useCallback(() => {
+    const accepted = readAcceptedSubmission();
+    if (accepted) {
+      finish({ type: "submitted", transactionId: accepted.transactionId, outcome: "pending" });
+    }
+    latestRef.current.onCancel();
+  }, [readAcceptedSubmission, finish]);
 
   return { deviceInitializationInput, intent, onIntentJobComplete, onUserCancel };
 }

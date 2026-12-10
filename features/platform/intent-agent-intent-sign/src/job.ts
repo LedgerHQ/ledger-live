@@ -39,8 +39,14 @@ class JobTornDown extends Error {}
 
 class RequestTimeout extends Error {}
 
-function withTimeout<T>(request: (signal: AbortSignal) => Promise<T>): Promise<T> {
+function withTimeout<T>(
+  request: (signal: AbortSignal) => Promise<T>,
+  jobSignal?: AbortSignal,
+): Promise<T> {
   const controller = new AbortController();
+  const abortRequest = () => controller.abort();
+  if (jobSignal?.aborted) abortRequest();
+  jobSignal?.addEventListener("abort", abortRequest, { once: true });
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
@@ -48,7 +54,10 @@ function withTimeout<T>(request: (signal: AbortSignal) => Promise<T>): Promise<T
       reject(new RequestTimeout("Agent Intent request timed out"));
     }, REQUEST_TIMEOUT_MS);
   });
-  return Promise.race([request(controller.signal), timeout]).finally(() => clearTimeout(timer));
+  return Promise.race([request(controller.signal), timeout]).finally(() => {
+    clearTimeout(timer);
+    jobSignal?.removeEventListener("abort", abortRequest);
+  });
 }
 
 function mayHaveReachedTheBff(error: unknown): boolean {
@@ -120,11 +129,11 @@ export const agentIntentSignIntentJob: Job<
 
     const craft = async (): Promise<AgentIntentCraft> => {
       try {
-        return await withTimeout(requests.craft);
+        return await withTimeout(requests.craft, controller.signal);
       } catch (error) {
         if (!hasErrorType(error, RETRYABLE_CRAFT_ERRORS)) throw error;
         ensureRunning();
-        return withTimeout(requests.craft);
+        return withTimeout(requests.craft, controller.signal);
       }
     };
 
