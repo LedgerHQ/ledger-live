@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { AgentIntentSwapOperation } from "@domain/entity-agent-intent";
 import {
   checkSwapQuote,
@@ -53,10 +53,6 @@ export function useAgentIntentLiveSwapQuote(
   refreshMs: number = LIVE_SWAP_QUOTE_REFRESH_MS,
 ): LiveSwapQuoteState {
   const ports = useAgentIntentSwapPorts(account);
-  const refreshMsRef = useRef(refreshMs);
-  useEffect(() => {
-    refreshMsRef.current = refreshMs;
-  }, [refreshMs]);
   const [watched, setWatched] = useState<WatchedQuote>();
   const [isFetching, setIsFetching] = useState(false);
   const [refreshCount, setRefreshCount] = useState(0);
@@ -79,7 +75,7 @@ export function useAgentIntentLiveSwapQuote(
       if (controller.signal.aborted) return;
       setWatched({ operation, ports, liveQuote: next });
       setIsFetching(false);
-      nextRefresh = setTimeout(load, refreshMsRef.current);
+      nextRefresh = setTimeout(load, refreshMs);
     };
 
     void load();
@@ -87,7 +83,7 @@ export function useAgentIntentLiveSwapQuote(
       controller.abort();
       clearTimeout(nextRefresh);
     };
-  }, [operation, ports, refreshCount]);
+  }, [operation, ports, refreshMs, refreshCount]);
 
   useEffect(() => {
     if (!isWatching) setIsFetching(false);

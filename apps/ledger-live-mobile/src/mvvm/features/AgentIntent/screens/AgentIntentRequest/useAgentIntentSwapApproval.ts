@@ -163,7 +163,11 @@ async function approvalTransaction(account: Account, call: SwapApprovalCall): Pr
     amount: new BigNumber(0),
     data: Buffer.from(call.data.slice(2), "hex"),
   });
-  return bridge.prepareTransaction(account, transaction);
+  const prepared = await bridge.prepareTransaction(account, transaction);
+  const status = await bridge.getTransactionStatus(account, prepared);
+  const [invalidity] = Object.values(status.errors);
+  if (invalidity) throw invalidity;
+  return prepared;
 }
 
 async function approvalCallOf(
