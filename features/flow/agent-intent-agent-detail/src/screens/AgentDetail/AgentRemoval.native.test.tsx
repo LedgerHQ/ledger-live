@@ -1,5 +1,6 @@
 import React from "react";
-import { fireEvent, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { BackHandler, type HardwareBackPressEvent } from "react-native";
 import { http, HttpResponse } from "msw";
 import {
   AGENT_INTENT_STATS_URL,
@@ -51,6 +52,17 @@ class AgentApp16AccessError extends Error {
 const deleteProfile = jest.fn<Response, [{ params: Record<string, unknown> }]>();
 
 const server = listenToAgentIntentApi();
+
+const BACK_PRESS: HardwareBackPressEvent = { type: "hardwareBackPress", timeStamp: 0 };
+
+function pressAndroidBack(): boolean | null | undefined {
+  const [, onBackPress] = jest.mocked(BackHandler.addEventListener).mock.calls.at(-1) ?? [];
+  let handled: boolean | null | undefined;
+  act(() => {
+    handled = onBackPress?.(BACK_PRESS);
+  });
+  return handled;
+}
 
 function mockRemoveAgentAccess() {
   return jest.fn<ReturnType<RemoveAgentAccess>, Parameters<RemoveAgentAccess>>();
@@ -119,6 +131,22 @@ describe("Agent removal (Native)", () => {
 
     expect(await screen.findByText("Removing this agent\u2019s access\u2026")).toBeVisible();
     expect(screen.queryByText("Cancel")).toBeNull();
+  });
+
+  it("should keep the agent screen on Android Back while the access is being removed", async () => {
+    const { user } = await startRemoval(() => new Promise<never>(() => undefined));
+    await user.press(screen.getByText("Remove access"));
+    await screen.findByText("Removing this agent\u2019s access\u2026");
+
+    expect(pressAndroidBack()).toBe(true);
+    expect(screen.getByText("Removing this agent\u2019s access\u2026")).toBeVisible();
+  });
+
+  it("should close only the removal sheet on Android Back when nothing is running", async () => {
+    await startRemoval(mockRemoveAgentAccess());
+
+    expect(pressAndroidBack()).toBe(true);
+    expect(screen.queryByTestId("removal-sheet-open")).toBeNull();
   });
 
   it("should say when the agent had no account access to remove", async () => {
