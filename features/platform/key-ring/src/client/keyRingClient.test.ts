@@ -1,7 +1,7 @@
 import { keyRingInitialState, KeyRingMemberKeyRecordSchema } from "@domain/entity-key-ring";
 import { createKeyRingV1DeviceBridge } from "../v1";
 import { createKeyRingClient } from "./keyRingClient";
-import { memberKeyRecordOf } from "../internals/handles";
+import { memberKeyRecordOf } from "../internals/handles/handles";
 import { keyRingRuntimeExtra } from "../state/runtime";
 
 const CONFIG = {

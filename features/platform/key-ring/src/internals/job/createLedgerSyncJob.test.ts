@@ -5,7 +5,7 @@ import { config, lastValueFrom, Observable, toArray, type Subscriber } from "rxj
 import {
   createLedgerSyncResultOrder,
   type LedgerSyncResultOrder,
-} from "../intents/ledgerSyncResultOrder";
+} from "../../intents/ledgerSyncResultOrder";
 import type {
   LedgerSyncAwaitingDeviceConfirmationJobState,
   LedgerSyncCompletedJobState,
@@ -13,8 +13,8 @@ import type {
   LedgerSyncJobState,
   LedgerSyncPendingJobState,
   LedgerSyncProcessingJobState,
-} from "../intents/jobState";
-import { fakeKeyRingClient } from "../testing";
+} from "../../intents/jobState";
+import { fakeKeyRingClient } from "../../testing";
 import {
   completeJob,
   createDeviceCallbacks,

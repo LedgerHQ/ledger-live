@@ -3,7 +3,7 @@ import { CHALLENGE } from "@ledgerhq/ledger-key-ring-protocol/__mocks__/challeng
 import { liveAuthentication } from "@ledgerhq/ledger-key-ring-protocol/utils";
 import type { KeyRingTreeId, KeyRingTreeRecord } from "@domain/entity-key-ring";
 import type { KeyRingClient, KeyRingTreeUpdate } from "./types";
-import { treeUpdateOf } from "./internals/handles";
+import { treeUpdateOf } from "./internals/handles/handles";
 
 /** A valid Keycloak challenge of the key ring broker, for API auth tests. */
 export const keyRingAuthChallengeFixture = Object.freeze({

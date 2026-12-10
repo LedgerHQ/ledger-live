@@ -1,6 +1,6 @@
 import type { Job } from "@features/platform-device-intent";
 import type { KeyRingActivation } from "../../types";
-import { createLedgerSyncJob } from "../../internals/createLedgerSyncJob";
+import { createLedgerSyncJob } from "../../internals/job/createLedgerSyncJob";
 import type { AddMemberIntentInput, AddMemberJobState } from "./types";
 
 /**

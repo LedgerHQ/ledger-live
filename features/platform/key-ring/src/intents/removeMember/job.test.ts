@@ -23,7 +23,7 @@ import type {
 } from "../jobState";
 import { KeyRingMemberSchema } from "../../schema";
 import type { KeyRingClient, KeyRingMember, KeyRingTreeUpdate } from "../../types";
-import { sessionOf, treeRecordOf } from "../../internals/handles";
+import { sessionOf, treeRecordOf } from "../../internals/handles/handles";
 import {
   createDeferred,
   expectState,
@@ -31,7 +31,7 @@ import {
   fakeAppClient,
   namedError,
   recordJob,
-} from "../../internals/ledgerSyncJobTestKit";
+} from "../../internals/job/ledgerSyncJobTestKit";
 import { removeMemberIntentJob } from "./job";
 
 type RemoveMember = TrustchainSDK["removeMember"];

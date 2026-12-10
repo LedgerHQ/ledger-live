@@ -1,6 +1,6 @@
 import type { WithDevice } from "@ledgerhq/ledger-key-ring-protocol/types";
 import type { KeyRingDeviceBridge, KeyRingDeviceSession } from "../../types";
-import { createOpaqueHandleKind } from "../opaqueHandle";
+import { createOpaqueHandleKind } from "../handles/opaqueHandle";
 
 /** How the v1 SDK reaches devices: the app's device access, and a transport per DMK session. */
 export type V1DeviceBridge = Readonly<{

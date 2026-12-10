@@ -19,8 +19,8 @@ import {
   keyRingErrorForDisplay,
 } from "../../errors";
 import type { KeyRingClient, KeyRingSession } from "../../types";
-import { memberKeyRecordOf, sessionOf, treeRecordOf } from "../handles";
-import { fakeTrustchainSdk } from "../ledgerSyncJobTestKit";
+import { memberKeyRecordOf, sessionOf, treeRecordOf } from "../handles/handles";
+import { fakeTrustchainSdk } from "../job/ledgerSyncJobTestKit";
 import { createLifecycleHub } from "../lifecycleHub";
 import { createV1Client } from "./client";
 import { generateV1MemberKey } from "./memberKey";

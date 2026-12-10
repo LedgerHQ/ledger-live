@@ -1,6 +1,6 @@
 import type { Job } from "@features/platform-device-intent";
 import type { KeyRingTreeUpdate } from "../../types";
-import { createLedgerSyncJob } from "../../internals/createLedgerSyncJob";
+import { createLedgerSyncJob } from "../../internals/job/createLedgerSyncJob";
 import type { RemoveMemberIntentInput, RemoveMemberJobState } from "./types";
 
 /**

@@ -3,7 +3,7 @@ import type {
   KeyRingState,
   KeyRingTreeRecord,
 } from "@domain/entity-key-ring";
-import type { KeyRingMemberKeyUpdate, KeyRingSession, KeyRingTreeUpdate } from "../types";
+import type { KeyRingMemberKeyUpdate, KeyRingSession, KeyRingTreeUpdate } from "../../types";
 import { createOpaqueHandleKind } from "./opaqueHandle";
 
 /** The session of `state`: one per slice state, so a selector returns the same session until the slice changes. */

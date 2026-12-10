@@ -30,7 +30,7 @@ import type {
   KeyRingRemoveMemberOptions,
   KeyRingSession,
 } from "../../types";
-import { memberKeyUpdateOf, stateOf, treeUpdateOf } from "../handles";
+import { memberKeyUpdateOf, stateOf, treeUpdateOf } from "../handles/handles";
 import type { LifecycleHub } from "../lifecycleHub";
 import { treeRecordOfTrustchain } from "./tree";
 import { LEDGER_SYNC_APPLICATION_ID } from "./constants";

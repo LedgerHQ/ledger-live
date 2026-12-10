@@ -1,6 +1,6 @@
 import { keyRingMemberKeySet, keyRingTreeSet } from "@domain/entity-key-ring";
 import type { KeyRingMemberKeyUpdate, KeyRingThunk, KeyRingTreeUpdate } from "../types";
-import { memberKeyRecordOf, treeRecordOf } from "../internals/handles";
+import { memberKeyRecordOf, treeRecordOf } from "../internals/handles/handles";
 import { runtimePartsOf } from "../internals/runtime";
 import { readKeyRingRuntime } from "./runtime";
 

@@ -15,7 +15,7 @@ import {
   type TrustchainHandlers,
   type TrustchainStore,
 } from "@ledgerhq/ledger-key-ring-protocol/store";
-import { treeUpdateOf, memberKeyUpdateOf } from "../internals/handles";
+import { treeUpdateOf, memberKeyUpdateOf } from "../internals/handles/handles";
 import type { KeyRingAction, KeyRingThunk } from "../types";
 import {
   commitKeyRingMemberKey,

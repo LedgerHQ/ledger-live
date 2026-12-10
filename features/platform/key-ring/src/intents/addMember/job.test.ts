@@ -25,7 +25,7 @@ import type {
   LedgerSyncProcessingJobState,
 } from "../jobState";
 import type { KeyRingActivation } from "../../types";
-import { sessionOf, treeRecordOf } from "../../internals/handles";
+import { sessionOf, treeRecordOf } from "../../internals/handles/handles";
 import {
   createDeferred,
   expectState,
@@ -33,7 +33,7 @@ import {
   fakeAppClient,
   namedError,
   recordJob,
-} from "../../internals/ledgerSyncJobTestKit";
+} from "../../internals/job/ledgerSyncJobTestKit";
 import { fakeKeyRingClient } from "../../testing";
 import { addMemberIntentJob } from "./job";
 

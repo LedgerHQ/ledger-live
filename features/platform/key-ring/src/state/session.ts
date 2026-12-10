@@ -5,7 +5,7 @@ import {
 } from "@domain/entity-key-ring";
 import type { KeyRingMemberId, KeyRingSession } from "../types";
 import { KeyRingMemberRemovedError } from "../errors";
-import { sessionOf, stateOf } from "../internals/handles";
+import { sessionOf, stateOf } from "../internals/handles/handles";
 
 /**
  * The session of this instance, to pass to `KeyRingClient` methods. Opaque, and the same value

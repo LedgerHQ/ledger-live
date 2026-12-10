@@ -3,7 +3,7 @@ import {
   mockKeyRingMemberKeyRecord,
   mockKeyRingTreeRecord,
 } from "@domain/entity-key-ring/schema.mock";
-import { sessionOf } from "../internals/handles";
+import { sessionOf } from "../internals/handles/handles";
 import { acceptLedgerSyncResult } from "./acceptLedgerSyncResult";
 
 const RUN_MEMBER_KEY = mockKeyRingMemberKeyRecord();

@@ -12,11 +12,11 @@ import type {
   LedgerSyncFailureJobState,
   LedgerSyncFailureReason,
   LedgerSyncJobState,
-} from "../intents/jobState";
-import type { KeyRingClient } from "../types";
-import { createLifecycleHub } from "./lifecycleHub";
-import { createV1Client } from "./v1/client";
-import { generateV1MemberKey } from "./v1/memberKey";
+} from "../../intents/jobState";
+import type { KeyRingClient } from "../../types";
+import { createLifecycleHub } from "../lifecycleHub";
+import { createV1Client } from "../v1/client";
+import { generateV1MemberKey } from "../v1/memberKey";
 
 /**
  * A v1 SDK whose every method throws unless the test stubs it, so a test fails on the first call

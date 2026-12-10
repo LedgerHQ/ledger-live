@@ -4,9 +4,9 @@ import {
   type Job,
 } from "@features/platform-device-intent";
 import { Observable, type Subscriber } from "rxjs";
-import type { KeyRingClient, KeyRingDeviceCallbacks } from "../types";
-import type { LedgerSyncResultOrder } from "../intents/ledgerSyncResultOrder";
-import { isUserRefusedOnDevice, mapLedgerSyncErrorToFailure } from "../intents/failure";
+import type { KeyRingClient, KeyRingDeviceCallbacks } from "../../types";
+import type { LedgerSyncResultOrder } from "../../intents/ledgerSyncResultOrder";
+import { isUserRefusedOnDevice, mapLedgerSyncErrorToFailure } from "../../intents/failure";
 import type {
   LedgerSyncAwaitingDeviceConfirmationJobState,
   LedgerSyncCompletedJobState,
@@ -14,8 +14,8 @@ import type {
   LedgerSyncJobState,
   LedgerSyncPendingJobState,
   LedgerSyncProcessingJobState,
-} from "../intents/jobState";
-import { toError } from "./errors";
+} from "../../intents/jobState";
+import { toError } from "../errors";
 
 /** Emits the terminal `failed` state for `error` and completes the job. */
 export function failJob(subscriber: JobSubscriber, error: unknown): void {

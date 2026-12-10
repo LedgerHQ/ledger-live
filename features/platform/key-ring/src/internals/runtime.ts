@@ -1,7 +1,7 @@
 import type { KeyRingAction, KeyRingRuntime } from "../types";
 import type { KeyRingMemberKeyRecord, KeyRingTreeRecord } from "@domain/entity-key-ring";
-import { hasOwnKey } from "./hasOwnKey";
-import { createOpaqueHandleKind } from "./opaqueHandle";
+import { hasOwnKey } from "./handles/hasOwnKey";
+import { createOpaqueHandleKind } from "./handles/opaqueHandle";
 
 /** Wraps `parts` in the opaque value the store extra, the identity provider and the client take. */
 export function toRuntime(parts: RuntimeParts): KeyRingRuntime {

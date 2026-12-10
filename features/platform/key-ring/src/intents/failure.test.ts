@@ -12,7 +12,7 @@ import {
   ledgerSyncDeviceUnsupportedFailure,
   mapLedgerSyncErrorToFailure,
 } from "./failure";
-import { failedState, namedError } from "../internals/ledgerSyncJobTestKit";
+import { failedState, namedError } from "../internals/job/ledgerSyncJobTestKit";
 
 describe("mapLedgerSyncErrorToFailure", () => {
   it.each([
