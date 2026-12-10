@@ -19,6 +19,8 @@ import {
 } from "~/renderer/reducers/settings";
 import { DeviceModelId, getDeviceModel } from "@ledgerhq/devices";
 import AutoRepair from "~/renderer/components/AutoRepair";
+import { BootloaderRecoveryEntry } from "LLD/features/OsUpdate/components/BootloaderRecoveryEntry";
+import { useFeature } from "@features/platform-feature-flags";
 import TransactionConfirm from "~/renderer/components/TransactionConfirm";
 import TransactionRawConfirm from "~/renderer/components/TransactionRawConfirm";
 import SignMessageConfirm from "~/renderer/components/SignMessageConfirm";
@@ -253,6 +255,7 @@ export const DeviceActionDefaultRendering = <R, H extends States, P>({
   } = hookState;
 
   const dispatch = useDispatch();
+  const isOsUpdateRecoveryEnabled = useFeature("ldmkOsUpdates")?.enabled ?? false;
   const preferredDeviceModel = useSelector(preferredDeviceModelSelector);
   const swapDefaultTrack = useGetSwapTrackingProperties();
   const stateSettings = useSelector(settingsSelector);
@@ -713,6 +716,9 @@ export const DeviceActionDefaultRendering = <R, H extends States, P>({
   }
 
   if (deviceInfo?.isBootloader && onAutoRepair) {
+    if (isOsUpdateRecoveryEnabled && device) {
+      return <BootloaderRecoveryEntry device={device} />;
+    }
     return renderBootloaderStep({ onAutoRepair });
   }
 

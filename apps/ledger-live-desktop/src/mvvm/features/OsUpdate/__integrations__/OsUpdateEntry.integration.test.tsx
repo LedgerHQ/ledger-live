@@ -10,7 +10,9 @@ import type { OsUpdate } from "@domain/entity-device-os-update";
 import { act } from "@testing-library/react";
 import { render, screen, within } from "tests/testSetup";
 import { removeDevice } from "~/renderer/actions/devices";
+import { OsUpdateFlowMode } from "@features/flow-device-os-update";
 import { OsUpdateEntry } from "../components/OsUpdateEntry";
+import { OsUpdateRecoveryProvider } from "../components/OsUpdateRecovery";
 
 const connectedDevice = {
   id: "device-1",
@@ -63,8 +65,9 @@ function setup({
   const setPreventResetOnDeviceChange = jest.fn();
   const setIsOsUpdateFlowOpen = jest.fn();
   const onReset = jest.fn();
+  const startRecovery = jest.fn();
   const utils = render(
-    <>
+    <OsUpdateRecoveryProvider value={startRecovery}>
       <Search />
       <OsUpdateEntry
         device={entryDevice}
@@ -75,7 +78,7 @@ function setup({
         setIsOsUpdateFlowOpen={setIsOsUpdateFlowOpen}
         onReset={onReset}
       />
-    </>,
+    </OsUpdateRecoveryProvider>,
     {
       initialRoute: openOnMount ? "/manager?firmwareUpdate=true" : "/manager",
       initialState: {
@@ -85,10 +88,22 @@ function setup({
       },
     },
   );
-  return { ...utils, setPreventResetOnDeviceChange, setIsOsUpdateFlowOpen, onReset };
+  return { ...utils, setPreventResetOnDeviceChange, setIsOsUpdateFlowOpen, onReset, startRecovery };
 }
 
 describe("OsUpdateEntry", () => {
+  it("asks My Ledger to resume the update of a device in OSU mode", () => {
+    const { startRecovery } = setup({ entryDeviceInfo: { ...deviceInfo, isOSU: true } });
+
+    expect(startRecovery).toHaveBeenCalledWith({ device, mode: OsUpdateFlowMode.OSU_RESUME });
+  });
+
+  it("leaves a device not in OSU mode to the banner", () => {
+    const { startRecovery } = setup();
+
+    expect(startRecovery).not.toHaveBeenCalled();
+  });
+
   it("shows nothing when the device has no OS update", () => {
     setup({ osUpdates: [] });
 

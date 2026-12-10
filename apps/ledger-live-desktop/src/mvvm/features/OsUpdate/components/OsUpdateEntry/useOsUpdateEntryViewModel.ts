@@ -7,6 +7,7 @@ import { OsUpdateFlowMode, type OsUpdateDevice } from "@features/flow-device-os-
 import { selectHasOsUpdates } from "@domain/entity-device-os-update";
 import { useSelector } from "LLD/hooks/redux";
 import { toOsUpdateDevice } from "../../ports/osUpdateDevice";
+import { useStartOsUpdateRecovery } from "../OsUpdateRecovery";
 import { OPEN_OS_UPDATE_PARAM } from "../../utils/myLedgerOsUpdateUrl";
 
 export type OsUpdateEntryProps = Readonly<{
@@ -75,6 +76,12 @@ export function useOsUpdateEntryViewModel({
       { replace: true },
     );
   }, [openOnMount, hasOsUpdates, onOpen, setSearchParams]);
+
+  const startOsUpdateRecovery = useStartOsUpdateRecovery();
+  const isOsuMode = deviceInfo.isOSU;
+  useEffect(() => {
+    if (isOsuMode) startOsUpdateRecovery({ device, mode: OsUpdateFlowMode.OSU_RESUME });
+  }, [isOsuMode, startOsUpdateRecovery, device]);
 
   const isDeviceTooOld = manager.firmwareUnsupported(device.modelId, deviceInfo);
 

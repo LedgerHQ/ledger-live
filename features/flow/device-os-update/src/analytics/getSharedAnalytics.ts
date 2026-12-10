@@ -15,6 +15,8 @@ function getOsUpdateMode(mode: OsUpdateFlowMode | undefined): OsUpdateMode {
       return OsUpdateMode.BOOTLOADER_REPAIR;
     case OsUpdateFlowMode.RESTORE_BACKUP:
       return OsUpdateMode.RESTORE_BACKUP;
+    case OsUpdateFlowMode.OSU_RESUME:
+      return OsUpdateMode.OSU_RESUME;
     case undefined:
       return OsUpdateMode.UPDATE;
     default: {
