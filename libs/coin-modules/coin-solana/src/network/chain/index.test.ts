@@ -473,6 +473,39 @@ describe("index", () => {
         ]);
       });
 
+      it("reads the current vote accounts with a number stake", async () => {
+        answer({
+          current: [
+            {
+              activatedStake: 4_000_000_000,
+              commission: 7,
+              epochCredits: [[1, 2, 1]],
+              epochVoteAccount: true,
+              lastVote: 99,
+              nodePubkey: "7VHUFJHWu2CuExkJcJrzhQPJ2oygupTWkL2A2For4BmE",
+              rootSlot: 98,
+              votePubkey: "GE6atKoWiQ2pt3zL7N13pjNHjdLVys8LinG8qeJLcAiL",
+            },
+          ],
+          delinquent: [],
+        });
+
+        const voteAccounts = await getChainAPI(FAKE_CONFIG).getVoteAccounts();
+
+        expect(voteAccounts).toEqual({
+          current: [
+            {
+              activatedStake: 4_000_000_000,
+              commission: 7,
+              votePubkey: "GE6atKoWiQ2pt3zL7N13pjNHjdLVys8LinG8qeJLcAiL",
+            },
+          ],
+        });
+        expect(requests).toEqual([
+          { method: "getVoteAccounts", params: [{ commitment: "confirmed" }] },
+        ]);
+      });
+
       describe("with the production formatting of Kit errors", () => {
         const initialNodeEnv = process.env.NODE_ENV;
 
