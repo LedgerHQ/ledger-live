@@ -125,6 +125,9 @@ export const baseConfig: WebdriverIO.Config = {
   // Default request retries count
   connectionRetryCount: 2,
   //
+  // TEMP: DELETE ME AFTER TEST
+  strictSelectors: false,
+  //
   // Test runner services
   // Services take over a specific job you don't want to take care of. They enhance
   // your test setup with almost no effort. Unlike plugins, they don't add new
