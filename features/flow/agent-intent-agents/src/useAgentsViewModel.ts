@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useGetAgentProfilesQuery } from "@domain/api-agent-intent";
 import type { AgentProfileRecord } from "@domain/entity-agent-intent";
 import {
@@ -34,6 +34,11 @@ export function useAgentsViewModel({
     () => (data ? [...data.profiles].sort(byOldestFirst).map(toAgentCard) : []),
     [data],
   );
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const onRefresh = useCallback(() => {
+    setIsRefreshing(true);
+    void refetch().finally(() => setIsRefreshing(false));
+  }, [refetch]);
   const isEmpty = agents.length === 0 && data?.unreadable.length === 0;
   const hasList = data !== undefined && !isEmpty;
 
@@ -45,7 +50,21 @@ export function useAgentsViewModel({
   if (!data) return { status: "error", onRetry: refetch };
   if (isEmpty) {
     const prompt = buildAgentSetupPrompt(agentAppUrl);
-    return { status: "empty", prompt, onCopyPrompt: () => onCopyPrompt(prompt), onHowItWorks };
+    return {
+      status: "empty",
+      prompt,
+      onCopyPrompt: () => onCopyPrompt(prompt),
+      onHowItWorks,
+      isRefreshing,
+      onRefresh,
+    };
   }
-  return { status: "ready", agents, unreadableCount: data.unreadable.length, onOpenAgent };
+  return {
+    status: "ready",
+    agents,
+    unreadableCount: data.unreadable.length,
+    onOpenAgent,
+    isRefreshing,
+    onRefresh,
+  };
 }
