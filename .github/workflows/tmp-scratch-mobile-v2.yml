@@ -1,0 +1,21 @@
+name: "[TMP] Scratch - Mobile v2 E2E (delete before merge)"
+
+on:
+  push:
+    branches: [feature/QAA-1883_b-test]
+
+permissions:
+  contents: read
+
+jobs:
+  mobile-v2-e2e:
+    permissions:
+      id-token: write
+      contents: read
+    uses: ./.github/workflows/test-mobile-v2-e2e-reusable.yml
+    with:
+      build_mode: split
+      test_filter: swapETH_BTC
+      force_rebuild: true
+      disable_nx_cache: true
+    secrets: inherit

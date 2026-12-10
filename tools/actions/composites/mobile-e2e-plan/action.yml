@@ -184,7 +184,7 @@ runs:
 
     - name: Load AVD configuration
       id: avd-config
-      uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-avd@develop
+      uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-avd@feature/QAA-1883_b-test
       with:
         config_only: "true"
         avd_cores: ${{ inputs.avd_cores }}
