@@ -12,13 +12,17 @@ const AccountHeaderActions: SolanaFamily["accountHeaderManageActions"] = ({
   account,
   parentAccount,
   source,
+  fromAccountPage,
 }) => {
   const dispatch = useDispatch();
   const bridge = useAccountBridge(account, parentAccount);
   const label = useGetStakeLabelLocaleBased();
   const mainAccount = getMainAccount(account, parentAccount);
   const { stakingResources } = mainAccount;
-  const startEarning = useSolanaEarnEntry(mainAccount);
+  const earnEntry = useSolanaEarnEntry(mainAccount);
+  // The native staking handoffs (the stake modal of a deep link or of Earn itself) keep the native
+  // flow: sending them back to Earn would loop.
+  const startEarning = fromAccountPage ? earnEntry : undefined;
 
   const onClick = useCallback(() => {
     if (bridge.isAccountEmpty(account)) {
