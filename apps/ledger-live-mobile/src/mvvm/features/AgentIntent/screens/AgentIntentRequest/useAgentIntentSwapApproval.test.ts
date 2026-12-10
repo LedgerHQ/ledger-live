@@ -1,4 +1,5 @@
 import BigNumber from "bignumber.js";
+import { Linking } from "react-native";
 import type { AgentIntentSwapOperation } from "@domain/entity-agent-intent";
 import { mockSwapOperation } from "@domain/entity-agent-intent/schema.mock";
 import type { SwapPreparationPorts, SwapQuote } from "@features/platform-agent-intent/swap";
@@ -6,6 +7,7 @@ import { createIntent } from "@features/platform-device-intent";
 import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
 import type { Account, SignedOperation } from "@ledgerhq/types-live";
 import { act, renderHook, waitFor } from "@tests/test-renderer";
+import { urls } from "~/utils/urls";
 import { useAgentIntentSwapPorts } from "../../hooks/useAgentIntentSwapPorts";
 import type { LiveSwapQuote } from "./useAgentIntentLiveSwapQuote";
 import { useAgentIntentSwapApproval, type SwapApprovalStage } from "./useAgentIntentSwapApproval";
@@ -43,7 +45,7 @@ const OTHER_ROUTER = "0x2222222222222222222222222222222222222222";
 const USDC_CONTRACT = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
 const USDT_CONTRACT = "0xdac17f958d2ee523a2206206994597c13d831ec7";
 const USDT_RESET = `0x095ea7b3${ROUTER.slice(2).padStart(64, "0")}${"0".repeat(64)}`;
-const ACCOUNT = { id: "js:2:ethereum:0x71C7" } as Account;
+const ACCOUNT = { id: "js:2:ethereum:0x71C7", currency: { family: "evm" } } as Account;
 const SIGNED = { operation: { id: "signed" } } as unknown as SignedOperation;
 const PORTS = { tokenDecimals: jest.fn(async () => 6) } as unknown as SwapPreparationPorts;
 
@@ -168,6 +170,16 @@ describe("useAgentIntentSwapApproval", () => {
       ticker: "USDC",
       token: { contract: USDC_CONTRACT, name: "USD Coin" },
     });
+  });
+
+  it("should open the article on token approvals from the offer", async () => {
+    const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+    const { result } = renderApproval();
+    await waitFor(() => expect(result.current.approvalOffered).toBe(true));
+
+    act(() => stageOf(result.current.sheet.stage, "offer").onLearnMore());
+
+    expect(openURL).toHaveBeenCalledWith(urls.tokenApprovals);
   });
 
   it("should open the sheet on request", async () => {
