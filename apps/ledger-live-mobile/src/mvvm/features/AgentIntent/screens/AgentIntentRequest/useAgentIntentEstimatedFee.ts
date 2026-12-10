@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import BigNumber from "bignumber.js";
 import type { AgentIntentSendOperation } from "@domain/entity-agent-intent";
+import { swapFeeGasLimit, type SwapQuote } from "@features/platform-agent-intent/swap";
 import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
 import { buildRecipientTransactionPatch } from "@ledgerhq/live-common/bridge/descriptor/send/memo";
 import type { Transaction } from "@ledgerhq/live-common/generated/types";
@@ -60,6 +61,7 @@ function useFeeEstimate<Request>(
   account: Account | undefined,
   request: Request | undefined,
   estimate: (account: Account, request: Request) => Promise<string>,
+  isSameRequest: (estimated: Request, current: Request) => boolean = Object.is,
 ): string | undefined {
   const [latest, setLatest] = useState<Estimate<Request>>();
 
@@ -77,14 +79,21 @@ function useFeeEstimate<Request>(
     };
   }, [account, request, estimate]);
 
-  const isForThisRequest = latest?.account.id === account?.id && latest?.request === request;
-  return isForThisRequest ? latest?.fee : undefined;
+  const isForThisRequest =
+    latest !== undefined &&
+    request !== undefined &&
+    latest.account.id === account?.id &&
+    isSameRequest(latest.request, request);
+  return isForThisRequest ? latest.fee : undefined;
 }
 
 type SwapFeeRequest = Readonly<{ sender: string; gasLimit: number }>;
 
 const estimateSwapFeeOf = (account: Account, { sender, gasLimit }: SwapFeeRequest) =>
   estimateSwapFee(account, sender, gasLimit);
+
+const isSameSwapFee = (estimated: SwapFeeRequest, current: SwapFeeRequest) =>
+  estimated.sender === current.sender && estimated.gasLimit === current.gasLimit;
 
 export function useAgentIntentEstimatedFee(
   account: Account | undefined,
@@ -96,11 +105,11 @@ export function useAgentIntentEstimatedFee(
 export function useAgentIntentEstimatedSwapFee(
   account: Account | undefined,
   sender: string | undefined,
-  gasLimit: number | undefined,
+  quote: SwapQuote | undefined,
 ): string | undefined {
-  const request = useMemo(
-    () => (sender && gasLimit !== undefined ? { sender, gasLimit } : undefined),
-    [sender, gasLimit],
-  );
-  return useFeeEstimate(account, request, estimateSwapFeeOf);
+  const request = useMemo(() => {
+    const gasLimit = quote && swapFeeGasLimit(quote);
+    return sender && gasLimit !== undefined ? { sender, gasLimit } : undefined;
+  }, [sender, quote]);
+  return useFeeEstimate(account, request, estimateSwapFeeOf, isSameSwapFee);
 }
