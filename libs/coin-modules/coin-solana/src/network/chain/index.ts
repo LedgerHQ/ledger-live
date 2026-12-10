@@ -6,6 +6,7 @@ import {
   blockhash as toBlockhash,
   isSolanaError,
   type Commitment,
+  type TransactionMessageBytesBase64,
 } from "@solana/kit";
 import { stringifyJsonWithBigInts } from "@solana/rpc-spec-types";
 import {
@@ -87,6 +88,14 @@ function toChainAccount({ data, executable, lamports, owner }: KitAccount): Chai
   };
 }
 
+export type InflationReward = {
+  amount: number;
+  commission: number | null;
+  effectiveSlot: number;
+  epoch: number;
+  postBalance: number;
+};
+
 export type ChainAPI = Readonly<{
   getBalance: (address: string) => Promise<number>;
 
@@ -108,7 +117,7 @@ export type ChainAPI = Readonly<{
     authAddr: string,
   ) => ReturnType<Connection["getParsedProgramAccounts"]>;
 
-  getInflationReward: (addresses: string[]) => ReturnType<Connection["getInflationReward"]>;
+  getInflationReward: (addresses: string[]) => Promise<Array<InflationReward | null>>;
 
   getVoteAccounts: () => Promise<{
     current: Array<{ activatedStake: number; commission: number; votePubkey: string }>;
@@ -341,9 +350,13 @@ export function getChainAPI(
         .catch(remapErrors),
 
     getFeeForMessage: (msg: VersionedMessage) =>
-      connection
-        .getFeeForMessage(msg)
-        .then(r => r.value)
+      rpc
+        .getFeeForMessage(
+          Buffer.from(msg.serialize()).toString("base64") as TransactionMessageBytesBase64,
+          { commitment: DEFAULT_COMMITMENT },
+        )
+        .send()
+        .then(({ value }) => (value === null ? null : Number(value)))
         .catch(remapErrors),
 
     getParsedTokenAccountsByOwner: (address: string) =>
@@ -368,7 +381,23 @@ export function getChainAPI(
     },
 
     getInflationReward: (addresses: string[]) =>
-      connection.getInflationReward(addresses.map(addr => new PublicKey(addr))).catch(remapErrors),
+      rpc
+        .getInflationReward(addresses.map(toAddress), { commitment: DEFAULT_COMMITMENT })
+        .send()
+        .then(rewards =>
+          rewards.map(reward =>
+            reward === null
+              ? null
+              : {
+                  amount: Number(reward.amount),
+                  commission: reward.commission,
+                  effectiveSlot: Number(reward.effectiveSlot),
+                  epoch: Number(reward.epoch),
+                  postBalance: Number(reward.postBalance),
+                },
+          ),
+        )
+        .catch(remapErrors),
 
     getVoteAccounts: () =>
       rpc
