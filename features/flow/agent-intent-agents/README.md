@@ -15,7 +15,7 @@ The Agent Intent agents list of Ledger Wallet Mobile, with its empty state. It r
 />
 ```
 
-The empty state shows the agent setup prompt of `@ledgerhq/agent-intent-sdk` for `agentAppUrl`.
+The empty state shows the agent setup prompt for `agentAppUrl`, which asks the agent for the enrollment link with the `ledgerwallet://agent-intent` base so it opens in Ledger Wallet.
 
 `AddAgent` shows the same prompt behind the list's "+" button.
 
