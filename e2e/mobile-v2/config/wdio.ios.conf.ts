@@ -28,6 +28,7 @@ const workerConfigs: WebdriverIO.Capabilities[] = Array.from(
       "custom:capa": { websocketPort: 8098 + i, wsToken: createBridgeToken() },
       "appium:automationName": "XCUITest",
       "appium:wdaLaunchTimeout": 120_000,
+      "appium:newCommandTimeout": 180, // this is in seconds
       "appium:wdaStartupRetries": 1,
       "appium:usePreinstalledWDA": true,
       "appium:prebuiltWDAPath": WDA_RUNNER_APP_PATH,
