@@ -490,6 +490,7 @@ apps/ledger-live-mobile/src/screens/Platform/            @ledgerhq/coin-integrat
 libs/ledger-live-common/src/platform/                    @ledgerhq/coin-integration
 libs/ledger-live-common/src/wallet-api/                  @ledgerhq/coin-integration
 features/platform/intent-connect-device/                 @ledgerhq/coin-integration
+features/platform/wallet-api-sign/                       @ledgerhq/coin-integration
 features/platform/wallet-api-signature-cancel/           @ledgerhq/coin-integration
 /features/platform/currencies/                           @ledgerhq/coin-integration
 libs/deeplink-module/                                    @ledgerhq/coin-integration
