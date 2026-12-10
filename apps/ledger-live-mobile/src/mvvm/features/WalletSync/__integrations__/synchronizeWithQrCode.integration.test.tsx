@@ -1,7 +1,5 @@
 import React from "react";
 import { StyleSheet } from "react-native";
-import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, act, within, withFlagOverrides } from "@tests/test-renderer";
 import { INITIAL_TEST, LEGACY_DRAWER, WalletSyncSettingsNavigator } from "./shared";
 import {
@@ -9,7 +7,7 @@ import {
   createQRCodeHostInstance,
 } from "@ledgerhq/ledger-key-ring-protocol/qrcode/index";
 import { Code } from "react-native-vision-camera";
-import AddAccountDrawer from "LLM/features/Accounts/screens/AddAccount";
+import { TestButtonPage } from "../../Accounts/__integrations__/shared";
 
 import { mockSimulateBarcodeScanned } from "@tests/jest-setup";
 
@@ -151,20 +149,6 @@ async function scanQrCodeOfOtherApp() {
   await screen.findByTestId(CODE_INPUT);
 }
 
-const AddAccountStack = createNativeStackNavigator<{ AddAccountHost: undefined }>();
-
-function AddAccountNavigator() {
-  return (
-    <QueryClientProvider client={new QueryClient()}>
-      <AddAccountStack.Navigator>
-        <AddAccountStack.Screen name="AddAccountHost">
-          {() => <AddAccountDrawer isOpened onClose={() => {}} />}
-        </AddAccountStack.Screen>
-      </AddAccountStack.Navigator>
-    </QueryClientProvider>
-  );
-}
-
 describe("Ledger Sync code step layout", () => {
   beforeEach(() => {
     jest.mocked(createQRCodeHostInstance).mockReset();
@@ -210,9 +194,10 @@ describe("Ledger Sync code step layout", () => {
   it.each(codeSteps)(
     "should center the %s in the full height of the Add account drawer when the flag is on",
     async (_, codeStep, reachCodeStep) => {
-      const { user } = render(<AddAccountNavigator />, {
+      const { user } = render(<TestButtonPage />, {
         overrideInitialState: withLedgerSyncDie(true),
       });
+      await user.press(await screen.findByText(/add asset/i));
       await user.press(await screen.findByTestId("add-accounts-modal-wallet-sync-button"));
       await user.press(await screen.findByText(/scan qr code/i));
 
