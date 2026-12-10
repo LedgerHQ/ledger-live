@@ -19,7 +19,11 @@ import type {
   AgentIntentTransactionSigner,
 } from "./types";
 
-export type UseAgentIntentSignOrchestrationParams<InitInput, ExtraProps = undefined> = Readonly<{
+export type UseAgentIntentSignOrchestrationParams<
+  InitInput,
+  ExtraProps = undefined,
+  CancelReason = void,
+> = Readonly<{
   intentId: AgentIntentId;
   derivationPath: string;
   signer: AgentIntentTransactionSigner;
@@ -27,14 +31,18 @@ export type UseAgentIntentSignOrchestrationParams<InitInput, ExtraProps = undefi
   buildDeviceInitializationInput: () => Promise<InitInput>;
   onFinish: (result: AgentIntentSignIntentResult) => void;
   onInitializationFailed: (error: Error) => void;
-  onCancel: () => void;
+  onCancel: (reason: CancelReason) => void;
 }>;
 
-export type AgentIntentSignOrchestration<InitInput, ExtraProps = undefined> = Readonly<{
+export type AgentIntentSignOrchestration<
+  InitInput,
+  ExtraProps = undefined,
+  CancelReason = void,
+> = Readonly<{
   deviceInitializationInput: InitInput | null;
   intent: AgentIntentSignIntent<ExtraProps>;
   onIntentJobComplete: () => void;
-  onUserCancel: () => void;
+  onUserCancel: (reason: CancelReason) => void;
 }>;
 
 function toRequestError(error: FetchBaseQueryError | SerializedError): never {
@@ -69,7 +77,11 @@ function useAgentIntentSignRequests(intentId: AgentIntentId): AgentIntentSignReq
   };
 }
 
-export function useAgentIntentSignOrchestration<InitInput, ExtraProps = undefined>({
+export function useAgentIntentSignOrchestration<
+  InitInput,
+  ExtraProps = undefined,
+  CancelReason = void,
+>({
   intentId,
   derivationPath,
   signer,
@@ -78,10 +90,11 @@ export function useAgentIntentSignOrchestration<InitInput, ExtraProps = undefine
   onFinish,
   onInitializationFailed,
   onCancel,
-}: UseAgentIntentSignOrchestrationParams<InitInput, ExtraProps>): AgentIntentSignOrchestration<
+}: UseAgentIntentSignOrchestrationParams<
   InitInput,
-  ExtraProps
-> {
+  ExtraProps,
+  CancelReason
+>): AgentIntentSignOrchestration<InitInput, ExtraProps, CancelReason> {
   const requests = useAgentIntentSignRequests(intentId);
   const [deviceInitializationInput, setDeviceInitializationInput] = useState<InitInput | null>(
     null,
@@ -167,13 +180,16 @@ export function useAgentIntentSignOrchestration<InitInput, ExtraProps = undefine
     if (result) finish(result);
   }, [readResult, finish]);
 
-  const onUserCancel = useCallback(() => {
-    const accepted = readAcceptedSubmission();
-    if (accepted) {
-      finish({ type: "submitted", transactionId: accepted.transactionId, outcome: "pending" });
-    }
-    latestRef.current.onCancel();
-  }, [readAcceptedSubmission, finish]);
+  const onUserCancel = useCallback(
+    (reason: CancelReason) => {
+      const accepted = readAcceptedSubmission();
+      if (accepted) {
+        finish({ type: "submitted", transactionId: accepted.transactionId, outcome: "pending" });
+      }
+      latestRef.current.onCancel(reason);
+    },
+    [readAcceptedSubmission, finish],
+  );
 
   return { deviceInitializationInput, intent, onIntentJobComplete, onUserCancel };
 }
