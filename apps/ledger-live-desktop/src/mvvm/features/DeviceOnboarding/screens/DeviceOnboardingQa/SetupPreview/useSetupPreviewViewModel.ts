@@ -5,10 +5,16 @@ import {
   toSetupStage,
   type OnboardingDevice,
 } from "@features/flow-device-onboarding";
+import { PREVIEW_CHECKS, toPreviewChecks } from "./checks";
 import { PREVIEW_COPY } from "./copy";
 import { PREVIEW_MACHINE_STATES } from "./machineStates";
 import { PREVIEW_MODELS } from "./previewPorts";
-import type { PreviewToggle, SetupPreviewProps, SetupPreviewViewProps } from "./types";
+import type {
+  PreviewCheck,
+  PreviewToggle,
+  SetupPreviewProps,
+  SetupPreviewViewProps,
+} from "./types";
 
 const models = PREVIEW_MODELS.map(({ id, productName }) => ({ value: id, label: productName }));
 
@@ -16,6 +22,7 @@ export function useSetupPreviewViewModel({ onClose }: SetupPreviewProps): SetupP
   const [modelId, setModelId] = useState<DeviceModelId>(DeviceModelId.STAX);
   const [selectedMachineState, setSelectedMachineState] = useState(PREVIEW_MACHINE_STATES[0].value);
 
+  const [check, setCheck] = useState<PreviewCheck>("none");
   const [dialogOnTop, setDialogOnTop] = useState<PreviewToggle>("off");
   const [recoveryKeySupport, setRecoveryKeySupport] = useState<PreviewToggle>("on");
 
@@ -50,13 +57,16 @@ export function useSetupPreviewViewModel({ onClose }: SetupPreviewProps): SetupP
     onMachineStateChange: setSelectedMachineState,
     recoveryKeySupport,
     onRecoveryKeySupportChange: setRecoveryKeySupport,
+    checkOptions: PREVIEW_CHECKS,
+    check,
+    onCheckChange: setCheck,
     dialogOnTop,
     onDialogOnTopChange: setDialogOnTop,
     setup: stage
       ? {
           device,
           stage: { ...stage, infoCard: toSetupInfoCard(machineState, reportsRecoveryKey) },
-          checks: null,
+          checks: toPreviewChecks(check, setCheck),
           reportsRecoveryKey,
           suspendSheets: dialogOnTop === "on",
           onQuit: onClose,

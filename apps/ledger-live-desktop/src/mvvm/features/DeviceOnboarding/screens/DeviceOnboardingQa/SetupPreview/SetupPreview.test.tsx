@@ -96,4 +96,17 @@ describe("SetupPreview", () => {
 
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it("should open the error dialog of a genuine check state and retry from it", async () => {
+    const { user } = renderPreview();
+
+    await user.click(screen.getByRole("button", { name: "Error, unknown" }));
+    const dialog = screen.getByTestId("device-onboarding-setup-unknown-sheet");
+    expect(within(dialog).getByText("Ledger Genuine Check error")).toBeVisible();
+
+    await user.click(within(dialog).getByText("Try again"));
+
+    expect(screen.queryByTestId("device-onboarding-setup-unknown-sheet")).toBeNull();
+    expect(screen.getByTestId("device-onboarding-setup-stage-loading")).toBeVisible();
+  });
 });

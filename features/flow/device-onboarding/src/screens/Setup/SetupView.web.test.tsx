@@ -2,16 +2,49 @@ import React from "react";
 import { DeviceModelId } from "@ledgerhq/device-management-kit";
 import { I18nTestProvider } from "@shared/i18n/testing";
 import { LinkingProvider } from "@shared/linking";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { englishCopy } from "../../__tests__/englishCopy";
 import { createFakePorts } from "../../__tests__/fakePorts";
 import { DeviceOnboardingFlowPortsProvider } from "../../hooks/DeviceOnboardingFlowPortsProvider";
 import { setupStepperTestIds, setupTestIds } from "../../testIds";
 import type { OnboardingDevice } from "../../types";
 import { SetupScreen } from "./Setup";
-import type { SetupScreenProps } from "./types";
+import type { SetupChecksProps, SetupScreenProps } from "./types";
 
-jest.mock("@ledgerhq/lumen-ui-react", () => require("../../__tests__/mocks/lumenStepper"));
+// The Lumen stub's dialog header closes nothing; this one closes the dialog like the real one.
+jest.mock("@ledgerhq/lumen-ui-react", () => {
+  const React = jest.requireActual<typeof import("react")>("react");
+  const lumen = jest.requireActual("../../__tests__/mocks/lumenStepper");
+  const RequestClose = React.createContext<(open: boolean) => void>(() => undefined);
+
+  function Dialog(props: { open: boolean; onOpenChange: (open: boolean) => void }) {
+    return (
+      <RequestClose.Provider value={props.onOpenChange}>
+        <lumen.Dialog {...props} />
+      </RequestClose.Provider>
+    );
+  }
+
+  function DialogHeader({ onClose }: { onClose?: () => void }) {
+    const requestClose = React.useContext(RequestClose);
+    return (
+      <button
+        type="button"
+        aria-label="Close"
+        onClick={() => {
+          onClose?.();
+          requestClose(false);
+        }}
+      />
+    );
+  }
+
+  const overrides: Record<string, unknown> = { Dialog, DialogHeader };
+  return new Proxy(lumen, {
+    get: (target, name: string) =>
+      name in overrides ? overrides[name] : Reflect.get(target, name),
+  });
+});
 
 jest.mock("@shared/lottie/web", () => ({
   Lottie: () => <div data-testid="lottie" />,
@@ -36,6 +69,22 @@ function Providers({ children }: Readonly<{ children: React.ReactNode }>) {
       </LinkingProvider>
     </I18nTestProvider>
   );
+}
+
+function checks(overrides: Partial<SetupChecksProps> = {}): SetupChecksProps {
+  return {
+    state: "checking",
+    error: null,
+    deviceNotGenuine: false,
+    update: null,
+    confirmSkipUpdate: false,
+    onStart: jest.fn(),
+    onRetry: jest.fn(),
+    onCloseSheet: jest.fn(),
+    onAcceptUpdate: jest.fn(),
+    onDeclineUpdate: jest.fn(),
+    ...overrides,
+  };
 }
 
 function renderSetup(overrides: Partial<SetupScreenProps> = {}) {
@@ -84,5 +133,95 @@ describe("SetupScreen on the web", () => {
     expect(screen.getByTestId(setupStepperTestIds.stepper)).toHaveTextContent(
       "Give your Ledger Stax a unique name",
     );
+  });
+
+  describe("genuine check", () => {
+    it("should show the spinner and no dialog while the device asks to allow the check", () => {
+      renderSetup({ checks: checks({ state: "awaitingAllow" }) });
+
+      expect(screen.getByText("Continue on your Ledger device")).toBeVisible();
+      expect(screen.getByTestId(setupTestIds.stageLoading)).toBeVisible();
+      expect(screen.queryByTestId(setupTestIds.allowSheet)).toBeNull();
+    });
+
+    it("should show the spinner and the verification while the check runs", () => {
+      renderSetup({ checks: checks() });
+
+      expect(screen.getByTestId(setupTestIds.stageLoading)).toBeVisible();
+      expect(screen.getByText("Verifying your device…")).toBeVisible();
+      expect(screen.queryByTestId(setupTestIds.start)).toBeNull();
+    });
+
+    it("should show the check mark and no button once the device is genuine", () => {
+      renderSetup({
+        stage: { index: 0, total: 5, kind: "checks", indicator: "success" },
+        checks: null,
+      });
+
+      expect(screen.getByTestId(setupTestIds.stageSuccess)).toBeVisible();
+      expect(screen.queryByTestId(setupTestIds.stageLoading)).toBeNull();
+    });
+
+    it.each([
+      { kind: "declined" as const, testId: setupTestIds.declinedSheet, retry: "Retry" },
+      { kind: "unknown" as const, testId: setupTestIds.unknownSheet, retry: "Try again" },
+    ])("should retry the check from the $kind dialog", ({ kind, testId, retry }) => {
+      const props = checks({ error: { kind } });
+      renderSetup({ checks: props });
+
+      fireEvent.click(within(screen.getByTestId(testId)).getByText(retry));
+
+      expect(props.onRetry).toHaveBeenCalledTimes(1);
+    });
+
+    it("should open the network dialog with its support and close buttons", () => {
+      renderSetup({ checks: checks({ error: { kind: "network" } }) });
+
+      const dialog = within(screen.getByTestId(setupTestIds.networkSheet));
+      expect(dialog.getByText("Network error")).toBeVisible();
+      expect(dialog.getByText("Contact Ledger support")).toBeVisible();
+      expect(dialog.getByText("Close")).toBeVisible();
+    });
+
+    it.each([
+      { kind: "declined" as const, testId: setupTestIds.declinedSheet },
+      { kind: "network" as const, testId: setupTestIds.networkSheet },
+      { kind: "unknown" as const, testId: setupTestIds.unknownSheet },
+    ])("should give the $kind dialog no close control", ({ kind, testId }) => {
+      renderSetup({ checks: checks({ error: { kind } }) });
+
+      expect(within(screen.getByTestId(testId)).queryByLabelText("Close")).toBeNull();
+    });
+
+    it("should pause the check and ask to leave when the unknown dialog is cancelled", () => {
+      const props = checks({ error: { kind: "unknown" } });
+      const { onQuit } = renderSetup({ checks: props });
+
+      fireEvent.click(
+        within(screen.getByTestId(setupTestIds.unknownSheet)).getByText("Cancel set up"),
+      );
+
+      expect(props.onCloseSheet).toHaveBeenCalledTimes(1);
+      expect(onQuit).toHaveBeenCalledTimes(1);
+    });
+
+    it("should hide the error dialog while the sheets are suspended", () => {
+      renderSetup({ checks: checks({ error: { kind: "unknown" } }), suspendSheets: true });
+
+      expect(screen.queryByTestId(setupTestIds.unknownSheet)).toBeNull();
+    });
+
+    it("should open the not genuine dialog and pause the check from its close control", () => {
+      const props = checks({ error: { kind: "notGenuine" } });
+      const { onQuit } = renderSetup({ checks: props });
+
+      const dialog = within(screen.getByTestId(setupTestIds.notGenuineSheet));
+      expect(dialog.getByText("This Ledger Stax failed the Ledger Genuine Check")).toBeVisible();
+
+      fireEvent.click(dialog.getByLabelText("Close"));
+
+      expect(props.onCloseSheet).toHaveBeenCalledTimes(1);
+      expect(onQuit).not.toHaveBeenCalled();
+    });
   });
 });

@@ -8,6 +8,15 @@ export type SetupPreviewProps = Readonly<{
 
 export type PreviewToggle = "on" | "off";
 
+export type PreviewCheck =
+  | "none"
+  | "awaitingAllow"
+  | "checking"
+  | "declined"
+  | "network"
+  | "unknown"
+  | "notGenuine";
+
 export type SetupPreviewOption<TValue extends string> = Readonly<{ value: TValue; label: string }>;
 
 export type SetupPreviewViewProps = Readonly<{
@@ -18,6 +27,9 @@ export type SetupPreviewViewProps = Readonly<{
   machineState: string;
   onMachineStateChange: (machineState: string) => void;
   recoveryKeySupport: PreviewToggle;
+  checkOptions: readonly SetupPreviewOption<PreviewCheck>[];
+  check: PreviewCheck;
+  onCheckChange: (check: PreviewCheck) => void;
   dialogOnTop: PreviewToggle;
   onDialogOnTopChange: (value: PreviewToggle) => void;
   onRecoveryKeySupportChange: (support: PreviewToggle) => void;
