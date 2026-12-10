@@ -269,6 +269,7 @@ module.exports = new Proxy(
     get(target, prop) {
       if (prop in target) return target[prop];
       if (typeof prop !== "string") return undefined;
+      if (prop === "useTheme") return () => ({ colorScheme: "light" });
       return getPassthroughComponent(prop);
     },
   },

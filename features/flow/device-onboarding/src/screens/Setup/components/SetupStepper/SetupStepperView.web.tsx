@@ -12,6 +12,7 @@ import {
 } from "@ledgerhq/lumen-ui-react";
 import { CheckmarkCircleFill } from "@ledgerhq/lumen-ui-react/symbols";
 import { setupStepperTestIds, stageDescriptionTestId, stageTitleTestId } from "../../../../testIds";
+import { SETUP_CARD_CLASS_NAME } from "../../../../logic/setupCardClassNames";
 import type { SetupIndicator } from "../../../../logic/toSetupStage";
 import type { SetupStepperViewProps } from "./types";
 
@@ -42,7 +43,11 @@ export function SetupStepperView({
   status,
 }: SetupStepperViewProps) {
   return (
-    <Card type="info" className="w-full" data-testid={setupStepperTestIds.stepper}>
+    <Card
+      type="info"
+      className={`w-full ${SETUP_CARD_CLASS_NAME}`}
+      data-testid={setupStepperTestIds.stepper}
+    >
       <CardHeader>
         <CardLeading>
           <Stepper currentStep={completedSteps} totalSteps={totalSteps} label={label} />
