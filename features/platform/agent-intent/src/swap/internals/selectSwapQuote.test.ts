@@ -3,7 +3,7 @@ import { selectSwapQuote } from "./selectSwapQuote";
 
 const ONEINCH_ROUTER = "0x111111125421ca6dc452d289314280a0f8842a65";
 const USDT_CONTRACT = "0xdac17f958d2ee523a2206206994597c13d831ec7";
-const request = { provider: "lifi" };
+const request = { provider: "lifi", amountFrom: "0.1" };
 
 const approveCalldata = (spender: string, amount = 1_000_000n) =>
   `0x095ea7b3${spender.slice(2).padStart(64, "0")}${amount.toString(16).padStart(64, "0")}`;
@@ -74,7 +74,7 @@ describe("selectSwapQuote against a production response", () => {
   });
 
   it("should keep the DEX type of a native DEX quote", () => {
-    expect(selectSwapQuote(production, { provider: "oneinch" })).toMatchObject({
+    expect(selectSwapQuote(production, { ...request, provider: "oneinch" })).toMatchObject({
       providerType: "DEX",
       toAmount: "266.400747",
     });
@@ -93,7 +93,7 @@ describe("selectSwapQuote", () => {
   });
 
   it("should match the provider whatever its case", () => {
-    expect(selectSwapQuote([rawQuote()], { provider: "LiFi" }).provider).toBe("lifi");
+    expect(selectSwapQuote([rawQuote()], { ...request, provider: "LiFi" }).provider).toBe("lifi");
   });
 
   it("should prefer the float rate, which is the one /swap prices", () => {
@@ -103,6 +103,13 @@ describe("selectSwapQuote", () => {
     );
 
     expect(quote.toAmount).toBe("8");
+  });
+
+  it("should take the requested amount when the quote omits the amount it sells", () => {
+    expect(
+      selectSwapQuote([rawQuote({ amountFrom: undefined })], { ...request, amountFrom: "0.25" })
+        .fromAmount,
+    ).toBe("0.25");
   });
 
   it("should write a tiny amount as plain decimal text, not in exponent notation", () => {

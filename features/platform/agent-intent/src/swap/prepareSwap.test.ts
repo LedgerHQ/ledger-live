@@ -376,11 +376,15 @@ describe("prepareSwap through a native DEX", () => {
     expect(swapPorts.requestAggregatorTransaction).not.toHaveBeenCalled();
   });
 
-  it("should give the DEX the registry key of a provider the agent spelled differently", async () => {
-    const swapPorts = ports({}, dexQuoteRow({ provider: "1inch" }));
+  it("should quote and build with the registry key of a provider the agent spelled differently", async () => {
+    const swapPorts = ports({}, dexQuoteRow({ provider: "oneinch" }));
 
     await prepareSwap({ ...usdtToEthThroughOneinch, provider: "1inch" }, swapPorts, NEVER_ABORTED);
 
+    expect(swapPorts.fetchQuoteRows).toHaveBeenCalledWith(
+      expect.objectContaining({ provider: "oneinch" }),
+      NEVER_ABORTED,
+    );
     expect(swapPorts.buildDexTransaction).toHaveBeenCalledWith(
       expect.objectContaining({ provider: "oneinch" }),
       NEVER_ABORTED,
