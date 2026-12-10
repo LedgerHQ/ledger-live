@@ -232,23 +232,23 @@ catalogs:
       specifier: 0.4.0
       version: 0.4.0
     '@ledgerhq/coin-evm':
-      specifier: 19.3.11
-      version: 19.3.11
+      specifier: 19.3.12
+      version: 19.3.12
     '@ledgerhq/coin-hypercore':
-      specifier: 4.2.4
-      version: 4.2.4
+      specifier: 4.2.5
+      version: 4.2.5
     '@ledgerhq/coin-module-framework':
-      specifier: 13.6.0
-      version: 13.6.0
+      specifier: 13.7.0
+      version: 13.7.0
     '@ledgerhq/coin-stellar':
-      specifier: 12.3.7
-      version: 12.3.7
+      specifier: 12.3.8
+      version: 12.3.8
     '@ledgerhq/coin-tezos':
-      specifier: 14.3.5
-      version: 14.3.5
+      specifier: 14.3.6
+      version: 14.3.6
     '@ledgerhq/coin-xrp':
-      specifier: 13.11.3
-      version: 13.11.3
+      specifier: 13.11.4
+      version: 13.11.4
     '@ledgerhq/crypto-icons':
       specifier: 2.0.8
       version: 2.0.8
@@ -1555,13 +1555,13 @@ importers:
         version: link:../../libs/coin-modules/coin-concordium
       '@ledgerhq/coin-evm':
         specifier: 'catalog:'
-        version: 19.3.11(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
+        version: 19.3.12(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
       '@ledgerhq/coin-filecoin':
         specifier: workspace:^
         version: link:../../libs/coin-modules/coin-filecoin
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/coin-stacks':
         specifier: workspace:^
         version: link:../../libs/coin-modules/coin-stacks
@@ -2598,13 +2598,13 @@ importers:
         version: link:../../libs/coin-modules/coin-concordium
       '@ledgerhq/coin-evm':
         specifier: 'catalog:'
-        version: 19.3.11(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
+        version: 19.3.12(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
       '@ledgerhq/coin-filecoin':
         specifier: workspace:^
         version: link:../../libs/coin-modules/coin-filecoin
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/coin-multiversx':
         specifier: workspace:^
         version: link:../../libs/coin-modules/coin-multiversx
@@ -3442,10 +3442,10 @@ importers:
         version: link:../../libs/coin-modules/coin-bitcoin
       '@ledgerhq/coin-evm':
         specifier: 'catalog:'
-        version: 19.3.11(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
+        version: 19.3.12(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/coin-solana':
         specifier: workspace:^
         version: link:../../libs/coin-modules/coin-solana
@@ -3676,7 +3676,7 @@ importers:
         version: link:../../features/platform/wallet-sync
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/crypto-icons':
         specifier: 'catalog:'
         version: 2.0.8(cb974f4bee106b0b1f6338d87a6d20fc)
@@ -5134,7 +5134,7 @@ importers:
         version: link:../../features/platform/predictions
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@reduxjs/toolkit':
         specifier: 'catalog:'
         version: 2.13.0(react-redux@9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1))(react@19.2.3)
@@ -16948,7 +16948,7 @@ importers:
         version: link:../../../domain/entity/network
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
     devDependencies:
       '@domain/entity-account':
         specifier: workspace:*
@@ -17618,7 +17618,7 @@ importers:
         version: link:../../../domain/entity/currency
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/device-management-kit':
         specifier: 'catalog:'
         version: 1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6)
@@ -19336,7 +19336,7 @@ importers:
     devDependencies:
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/disable-network-setup':
         specifier: workspace:^
         version: link:../disable-network-setup
@@ -19399,7 +19399,7 @@ importers:
     dependencies:
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/ledger-wallet-framework':
         specifier: workspace:^
         version: link:../../ledger-wallet-framework
@@ -19481,7 +19481,7 @@ importers:
     dependencies:
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/ledger-wallet-framework':
         specifier: workspace:^
         version: link:../../ledger-wallet-framework
@@ -19569,7 +19569,7 @@ importers:
         version: 3.1.3(got@11.8.5)
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/ledger-wallet-framework':
         specifier: workspace:^
         version: link:../../ledger-wallet-framework
@@ -19660,7 +19660,7 @@ importers:
     dependencies:
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/ledger-wallet-framework':
         specifier: workspace:^
         version: link:../../ledger-wallet-framework
@@ -19778,7 +19778,7 @@ importers:
     dependencies:
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/hw-app-canton':
         specifier: workspace:^
         version: link:../../ledgerjs/packages/hw-app-canton
@@ -19854,7 +19854,7 @@ importers:
     dependencies:
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/ledger-wallet-framework':
         specifier: workspace:^
         version: link:../../ledger-wallet-framework
@@ -19951,7 +19951,7 @@ importers:
     dependencies:
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/ledger-wallet-framework':
         specifier: workspace:^
         version: link:../../ledger-wallet-framework
@@ -20039,10 +20039,10 @@ importers:
         version: 14.0.1
       '@ledgerhq/coin-evm':
         specifier: 'catalog:'
-        version: 19.3.11(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
+        version: 19.3.12(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/hw-app-eth':
         specifier: workspace:^
         version: link:../../ledgerjs/packages/hw-app-eth
@@ -20124,7 +20124,7 @@ importers:
     dependencies:
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/concordium-core':
         specifier: workspace:^
         version: link:../../concordium-core
@@ -20221,7 +20221,7 @@ importers:
         version: 0.37.0(bufferutil@4.1.0)(utf-8-validate@6.0.6)
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/ledger-wallet-framework':
         specifier: workspace:^
         version: link:../../ledger-wallet-framework
@@ -20318,7 +20318,7 @@ importers:
     dependencies:
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/ledger-wallet-framework':
         specifier: workspace:^
         version: link:../../ledger-wallet-framework
@@ -20415,7 +20415,7 @@ importers:
         version: 2.90.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/ledger-wallet-framework':
         specifier: workspace:^
         version: link:../../ledger-wallet-framework
@@ -20500,7 +20500,7 @@ importers:
     dependencies:
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/ledger-wallet-framework':
         specifier: workspace:^
         version: link:../../ledger-wallet-framework
@@ -20576,7 +20576,7 @@ importers:
         version: 6.1.1
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/ledger-wallet-framework':
         specifier: workspace:^
         version: link:../../ledger-wallet-framework
@@ -20655,7 +20655,7 @@ importers:
         version: 2.0.0
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/ledger-wallet-framework':
         specifier: workspace:^
         version: link:../../ledger-wallet-framework
@@ -20737,7 +20737,7 @@ importers:
     dependencies:
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/ledger-wallet-framework':
         specifier: workspace:^
         version: link:../../ledger-wallet-framework
@@ -20822,7 +20822,7 @@ importers:
     dependencies:
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/ledger-wallet-framework':
         specifier: workspace:^
         version: link:../../ledger-wallet-framework
@@ -20886,7 +20886,7 @@ importers:
     dependencies:
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/ledger-wallet-framework':
         specifier: workspace:^
         version: link:../../ledger-wallet-framework
@@ -20977,7 +20977,7 @@ importers:
     dependencies:
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/ledger-wallet-framework':
         specifier: workspace:^
         version: link:../../ledger-wallet-framework
@@ -21056,7 +21056,7 @@ importers:
     dependencies:
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/ledger-wallet-framework':
         specifier: workspace:^
         version: link:../../ledger-wallet-framework
@@ -21156,7 +21156,7 @@ importers:
     dependencies:
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/devices':
         specifier: 8.19.1
         version: 8.19.1
@@ -21268,7 +21268,7 @@ importers:
     dependencies:
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/ledger-wallet-framework':
         specifier: workspace:^
         version: link:../../ledger-wallet-framework
@@ -21365,7 +21365,7 @@ importers:
         version: 1.3.3(graphql@16.14.2)
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/hw-app-sui':
         specifier: workspace:^
         version: link:../../ledgerjs/packages/hw-app-sui
@@ -21456,7 +21456,7 @@ importers:
     dependencies:
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/ledger-wallet-framework':
         specifier: workspace:^
         version: link:../../ledger-wallet-framework
@@ -21544,7 +21544,7 @@ importers:
     dependencies:
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/live-network':
         specifier: 'catalog:'
         version: 3.4.1(axios@1.21.1(debug@4.4.3))
@@ -21617,7 +21617,7 @@ importers:
     dependencies:
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/ledger-wallet-framework':
         specifier: workspace:^
         version: link:../../ledger-wallet-framework
@@ -21696,7 +21696,7 @@ importers:
     dependencies:
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/device-signer-kit-zcash':
         specifier: 'catalog:'
         version: 0.11.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))
@@ -22119,7 +22119,7 @@ importers:
     devDependencies:
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/wallet-framework-test-setup':
         specifier: workspace:^
         version: link:../../wallet-framework-test-setup
@@ -22170,7 +22170,7 @@ importers:
         version: link:../../coin-modules/coin-cosmos
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/coin-tester':
         specifier: workspace:^
         version: link:../../coin-tester
@@ -22234,7 +22234,7 @@ importers:
         version: link:../../../features/platform/currencies
       '@ledgerhq/coin-evm':
         specifier: 'catalog:'
-        version: 19.3.11(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
+        version: 19.3.12(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
       '@ledgerhq/coin-tester':
         specifier: workspace:^
         version: link:../../coin-tester
@@ -22657,7 +22657,7 @@ importers:
     dependencies:
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/coin-polkadot':
         specifier: workspace:^
         version: link:../../coin-modules/coin-polkadot
@@ -23956,7 +23956,7 @@ importers:
         version: link:../coin-modules/coin-cosmos
       '@ledgerhq/coin-evm':
         specifier: 'catalog:'
-        version: 19.3.11(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
+        version: 19.3.12(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
       '@ledgerhq/coin-filecoin':
         specifier: workspace:^
         version: link:../coin-modules/coin-filecoin
@@ -23965,7 +23965,7 @@ importers:
         version: link:../coin-modules/coin-hedera
       '@ledgerhq/coin-hypercore':
         specifier: 'catalog:'
-        version: 4.2.4(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))
+        version: 4.2.5(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))
       '@ledgerhq/coin-icon':
         specifier: workspace:^
         version: link:../coin-modules/coin-icon
@@ -23980,7 +23980,7 @@ importers:
         version: link:../coin-modules/coin-mina
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/coin-multiversx':
         specifier: workspace:^
         version: link:../coin-modules/coin-multiversx
@@ -23998,13 +23998,13 @@ importers:
         version: link:../coin-modules/coin-stacks
       '@ledgerhq/coin-stellar':
         specifier: 'catalog:'
-        version: 12.3.7(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(debug@4.4.3)
+        version: 12.3.8(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(debug@4.4.3)
       '@ledgerhq/coin-sui':
         specifier: workspace:^
         version: link:../coin-modules/coin-sui
       '@ledgerhq/coin-tezos':
         specifier: 'catalog:'
-        version: 14.3.5(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(encoding@0.1.13)
+        version: 14.3.6(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(encoding@0.1.13)
       '@ledgerhq/coin-ton':
         specifier: workspace:^
         version: link:../coin-modules/coin-ton
@@ -24016,7 +24016,7 @@ importers:
         version: link:../coin-modules/coin-vechain
       '@ledgerhq/coin-xrp':
         specifier: 'catalog:'
-        version: 13.11.3(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 13.11.4(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
       '@ledgerhq/coin-zcash':
         specifier: workspace:^
         version: link:../coin-modules/coin-zcash
@@ -24601,7 +24601,7 @@ importers:
     dependencies:
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/devices':
         specifier: 8.19.1
         version: 8.19.1
@@ -27439,7 +27439,7 @@ importers:
     devDependencies:
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../support/test-quarantine
@@ -28010,7 +28010,7 @@ importers:
     dependencies:
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
-        version: 13.6.0
+        version: 13.7.0
       '@ledgerhq/live-network':
         specifier: 'catalog:'
         version: 3.4.1(axios@1.21.1(debug@4.4.3))
@@ -33453,31 +33453,31 @@ packages:
   '@ledgerhq/auth@0.4.0':
     resolution: {integrity: sha512-0y6WV35qZrxLbsVSRCBfGJhw1kqUvMZIsOxd1NVJrwqYwsQZybKENZzBeRIAYHBv+t4MqToeeCedmuzJo1xseQ==}
 
-  '@ledgerhq/coin-evm@19.3.11':
-    resolution: {integrity: sha512-DO4GXshGvmw8CllEtm37S2WIrV9JlqU/5a7BulIPNTxNqD027A1FpO6t3MVVS3k4wc5CL/O5rgTC7PadW2xk1g==}
+  '@ledgerhq/coin-evm@19.3.12':
+    resolution: {integrity: sha512-pNNzzsmydXPiHh/TOvMk5JbrdNOaysmdIjwJSGBsv6YEslGgU57TKjraOsBS2PajVThonP9gYjI5RK4LPTd4jg==}
     peerDependencies:
       '@ledgerhq/live-network': ^3.1.0
 
-  '@ledgerhq/coin-hypercore@4.2.4':
-    resolution: {integrity: sha512-6vk+zMgiUoYn8a9hra9vEFrhXcmAyRwzu9bmdcdFbtjQu5bS/O5pGwjIaHAO9NOpMhm06iW7s54jwoRb3BMU8Q==}
+  '@ledgerhq/coin-hypercore@4.2.5':
+    resolution: {integrity: sha512-juMnrASieuMo73Tl4iDw7rMVjSyTltoa7jnBUMS57JX/n4iG1TmABWWvZopdNqRRT69NNihnE5fbslqpskfiyw==}
     peerDependencies:
       '@ledgerhq/live-network': ^3.1.0
 
-  '@ledgerhq/coin-module-framework@13.6.0':
-    resolution: {integrity: sha512-E5Qy6Mt9l6f8PLGLgdJPU5jPWjKXroYBOeT9yg2QC/KzyTAregBEcFZgE1zKx2wtG8K2IovPArsZx0AMprPc/A==}
+  '@ledgerhq/coin-module-framework@13.7.0':
+    resolution: {integrity: sha512-j0kQtvptnUbQp43q130XxWO1Lvnq2ikewk0uTolc0C7KEkMupc93RrLkNBvK1iIrXnoStKGXoyPYddj509WaYA==}
 
-  '@ledgerhq/coin-stellar@12.3.7':
-    resolution: {integrity: sha512-IdD3ZaQN0ABMNBmsCZqI8BFsBpDKLtJGID8WAR8fXFHpYbUHGYOOpCRnvJ2kSzzyABUEEydKMSWU7kQrEo8VFQ==}
+  '@ledgerhq/coin-stellar@12.3.8':
+    resolution: {integrity: sha512-k9RAuapgVlhbAIvT/xI7LBXUSCtl43+bGQXsCOmKpgLwds9FB6kPLvcrWG3CfhkgG75br8Imko5H8MobpDMUKg==}
     peerDependencies:
       '@ledgerhq/live-network': ^3.1.0
 
-  '@ledgerhq/coin-tezos@14.3.5':
-    resolution: {integrity: sha512-hOR8/dZ1beyVZMqgGsN2BZpZpsO1QjBQZ3hS5oTStE4odnfNXmg1v7BDIn+Aj08frt1MA+EHbM5KrKtKlu95gg==}
+  '@ledgerhq/coin-tezos@14.3.6':
+    resolution: {integrity: sha512-ddJ7Q2Jr4i4zPDlBdp5bBxGjQa17G+YoDAPidmpKSt7/uvpjX/p7PhEDnQMgIgjf0lw2tTENTTenZ157aS1r3Q==}
     peerDependencies:
       '@ledgerhq/live-network': ^3.1.0
 
-  '@ledgerhq/coin-xrp@13.11.3':
-    resolution: {integrity: sha512-LHWg1DKj9pYGhgs2O/c2zw2A0veMovGfj88NleL6+uJaROrtk/ChDOj8N3OXDY04pKso8CJ0Mgp3ouxhkMJxrA==}
+  '@ledgerhq/coin-xrp@13.11.4':
+    resolution: {integrity: sha512-vjIEpotPNAV2CLPPH6uHzvY7CXqxkOodHCXOAshWw3ER1cLaa7dbz3KXNxYqJ/B8ftwwQ7A0fbk5WP/8UFsnMA==}
     peerDependencies:
       '@ledgerhq/live-network': ^3.1.0
 
@@ -53006,10 +53006,10 @@ snapshots:
       jwt-decode: 4.0.0
       zod: 4.6.7
 
-  '@ledgerhq/coin-evm@19.3.11(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)':
+  '@ledgerhq/coin-evm@19.3.12(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)':
     dependencies:
       '@ethersproject/shims': 5.7.0
-      '@ledgerhq/coin-module-framework': 13.6.0
+      '@ledgerhq/coin-module-framework': 13.7.0
       '@ledgerhq/live-network': 3.4.1(axios@1.21.1(debug@4.4.3))
       axios: 1.21.1(debug@4.4.3)
       bignumber.js: 9.1.2
@@ -53022,28 +53022,28 @@ snapshots:
       - react-native
       - utf-8-validate
 
-  '@ledgerhq/coin-hypercore@4.2.4(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))':
+  '@ledgerhq/coin-hypercore@4.2.5(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))':
     dependencies:
-      '@ledgerhq/coin-module-framework': 13.6.0
+      '@ledgerhq/coin-module-framework': 13.7.0
       '@ledgerhq/live-network': 3.4.1(axios@1.21.1(debug@4.4.3))
 
-  '@ledgerhq/coin-module-framework@13.6.0':
+  '@ledgerhq/coin-module-framework@13.7.0':
     dependencies:
       bignumber.js: 9.1.2
 
-  '@ledgerhq/coin-stellar@12.3.7(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(debug@4.4.3)':
+  '@ledgerhq/coin-stellar@12.3.8(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(debug@4.4.3)':
     dependencies:
       '@exodus/patch-broken-hermes-typed-arrays': 1.0.0-alpha.1(patch_hash=7deb6c5bd39ee007fca03da7609b2e0dee99dbb9962c3c8715edfd026da0a732)
-      '@ledgerhq/coin-module-framework': 13.6.0
+      '@ledgerhq/coin-module-framework': 13.7.0
       '@ledgerhq/live-network': 3.4.1(axios@1.21.1(debug@4.4.3))
       '@stellar/stellar-sdk': 14.0.0(debug@4.4.3)
       bignumber.js: 9.1.2
     transitivePeerDependencies:
       - debug
 
-  '@ledgerhq/coin-tezos@14.3.5(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(encoding@0.1.13)':
+  '@ledgerhq/coin-tezos@14.3.6(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(encoding@0.1.13)':
     dependencies:
-      '@ledgerhq/coin-module-framework': 13.6.0
+      '@ledgerhq/coin-module-framework': 13.7.0
       '@ledgerhq/live-network': 3.4.1(axios@1.21.1(debug@4.4.3))
       '@taquito/ledger-signer': 23.0.1(encoding@0.1.13)
       '@taquito/rpc': 23.0.1(encoding@0.1.13)
@@ -53052,9 +53052,9 @@ snapshots:
     transitivePeerDependencies:
       - encoding
 
-  '@ledgerhq/coin-xrp@13.11.3(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(utf-8-validate@6.0.6)':
+  '@ledgerhq/coin-xrp@13.11.4(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(utf-8-validate@6.0.6)':
     dependencies:
-      '@ledgerhq/coin-module-framework': 13.6.0
+      '@ledgerhq/coin-module-framework': 13.7.0
       '@ledgerhq/live-network': 3.4.1(axios@1.21.1(debug@4.4.3))
       bignumber.js: 9.1.2
       invariant: 2.2.4
