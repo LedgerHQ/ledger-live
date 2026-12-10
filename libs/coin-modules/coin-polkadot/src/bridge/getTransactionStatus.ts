@@ -11,6 +11,7 @@ import {
 import { AccountBridge } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import type { PolkadotContext } from "../config";
+import { isSameAccount } from "../common";
 import { loadPolkadotCrypto } from "../logic/polkadot-crypto";
 import { validateAddress } from "../logic/validateAddress";
 import polkadotAPI from "../network";
@@ -55,7 +56,7 @@ const getSendTransactionStatus = async (
 
   if (!transaction.recipient) {
     errors.recipient = new RecipientRequired("");
-  } else if (account.freshAddress === transaction.recipient) {
+  } else if (isSameAccount(account.freshAddress, transaction.recipient)) {
     errors.recipient = new InvalidAddressBecauseDestinationIsAlsoSource();
   } else if (!(await validateAddress(transaction.recipient, { currencyId: account.currency.id }))) {
     errors.recipient = new InvalidAddress("", {
