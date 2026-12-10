@@ -11,6 +11,7 @@ export type AgentDetailProps = Readonly<{
   onViewHistory?: () => void;
   removal?: AgentRemovalPorts;
   trackUsdRates: TrackUsdRates;
+  headerHeight?: number;
 }>;
 
 export type AgentDetailViewProps =

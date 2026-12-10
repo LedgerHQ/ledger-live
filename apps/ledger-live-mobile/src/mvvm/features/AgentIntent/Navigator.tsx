@@ -49,7 +49,12 @@ function AgentIntentStack({ isTabRoot = false }: Readonly<{ isTabRoot?: boolean 
       <Stack.Screen
         name={ScreenName.AgentIntentAgent}
         component={AgentIntentAgentScreen}
-        options={({ route }) => ({ headerShown: true, title: route.params.name ?? "" })}
+        options={({ route }) => ({
+          headerShown: true,
+          headerTransparent: true,
+          headerStyle: { backgroundColor: "transparent" },
+          title: route.params.name ?? "",
+        })}
       />
       <Stack.Screen
         name={ScreenName.AgentIntentAgentHistory}

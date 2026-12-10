@@ -1,5 +1,5 @@
 import React from "react";
-import { ScrollView } from "react-native";
+import { ScrollView, View } from "react-native";
 import { Banner, Box, Button, ProgressBar, Text } from "@ledgerhq/lumen-ui-rnative";
 import { useTranslation } from "@shared/i18n";
 import {
@@ -75,7 +75,6 @@ function ReadyDetail({
   return (
     <Box lx={{ flex: 1 }}>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 32 }}>
-        <AgentHalftone avatar={avatar} />
         <Box lx={{ alignItems: "center", gap: "s16" }}>
           <AgentAvatar avatar={avatar} size={96} />
           <Box lx={{ alignItems: "center", gap: "s16", paddingVertical: "s12" }}>
@@ -160,7 +159,7 @@ function ReadyDetail({
   );
 }
 
-export function AgentDetailView(props: AgentDetailViewProps) {
+function AgentDetailContent(props: AgentDetailViewProps) {
   const { t } = useTranslation();
   switch (props.status) {
     case "loading":
@@ -172,4 +171,15 @@ export function AgentDetailView(props: AgentDetailViewProps) {
     case "ready":
       return <ReadyDetail {...props} />;
   }
+}
+
+export function AgentDetailView(props: AgentDetailViewProps & Readonly<{ headerHeight: number }>) {
+  return (
+    <Box lx={{ flex: 1 }}>
+      {props.status === "ready" ? <AgentHalftone avatar={props.avatar} /> : null}
+      <View style={{ flex: 1, marginTop: props.headerHeight }}>
+        <AgentDetailContent {...props} />
+      </View>
+    </Box>
+  );
 }
