@@ -3,19 +3,19 @@
     "path": "libs/ledger-live-common/src/account-data/full-sync/",
     "reason": "Transitional until every dependency on the former Account type is released",
     "target": "domain/entity/account-* and features/platform/account-*",
-    "ticket": "LIVE-38772"
+    "ticket": "LIVE-40894"
   },
   {
     "path": "libs/ledger-live-common/src/account-data/coin-module/",
     "reason": "Transitional until every dependency on the former Account type is released",
     "target": "domain/entity/account-* and features/platform/account-*",
-    "ticket": "LIVE-38772"
+    "ticket": "LIVE-40903"
   },
   {
     "path": "libs/ledger-live-common/src/account-data/discovery/",
     "reason": "Transitional until each family derives its descriptor with a DMK signer kit",
     "target": "features/platform/account-discovery",
-    "ticket": "LIVE-38772"
+    "ticket": "LIVE-40901"
   },
   {
     "path": "libs/ledger-live-common/src/bridge/generic-coin-framework/",
@@ -114,12 +114,6 @@
     "ticket": "LIVE-38740"
   },
   {
-    "path": "libs/ledger-live-common/src/wallet-api/converters.ts",
-    "reason": "Wallet API server core until it moves to the feature platform",
-    "target": "@features/platform-wallet-api-server",
-    "ticket": "LIVE-40913"
-  },
-  {
     "path": "libs/ledger-live-common/src/wallet-api/logic/",
     "reason": "Wallet API business logic until it moves to the feature platform",
     "target": "@features/platform-wallet-api-server",
@@ -169,21 +163,21 @@
   },
   {
     "path": "libs/ledger-live-common/src/account/",
-    "reason": "Legacy account serialization and persistence until apps store account descriptors",
+    "reason": "Legacy account serialization, deleted with the live-common bridge once apps read the account entities (account data, monorepo architecture 2027)",
     "target": "@domain/entity-account-*",
-    "ticket": "LIVE-40895"
+    "ticket": "LIVE-40894"
   },
   {
     "path": "libs/types-live/",
     "reason": "Legacy Account and bridge types until every dependency on the former Account type is released",
     "target": "domain/entity/account-*",
-    "ticket": "LIVE-38772"
+    "ticket": "LIVE-40894"
   },
   {
     "path": "libs/ledger-live-common/src/market/",
-    "reason": "Market client until CVS becomes the single market data source",
+    "reason": "Market client until marketApi moves to the market domain APIs (monorepo architecture 2027)",
     "target": "@domain/entity-market, @domain/api-market",
-    "ticket": "LIVE-40896"
+    "ticket": "LIVE-42171"
   },
   {
     "path": "apps/ledger-live-mobile/src/mvvm/components/DeviceIntentExecutor/",
@@ -378,28 +372,1522 @@
     "ticket": "LIVE-40922"
   },
   {
-    "path": "apps/ledger-live-desktop/src/mvvm/features/Settings/sections/debug.tsx",
-    "reason": "Desktop adapters of the Debug hub ports (navigation, user id, env toggles) until the Settings flow provides them",
-    "target": "features/flow/settings-debug",
-    "ticket": "LIVE-42774"
+    "path": "apps/ledger-live-desktop/src/mvvm/features/AccountDetail/",
+    "reason": "Account pages, moving to features/flow on the account entities, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-account-detail* (packages already exist), a new @features/flow-accounts",
+    "ticket": "LIVE-43548"
   },
   {
-    "path": "apps/ledger-live-desktop/src/mvvm/features/Settings/sections/debugScreenRoutes.ts",
-    "reason": "Maps each Debug tool to a desktop route or modal until the tools move into the package",
-    "target": "features/flow/settings-debug",
-    "ticket": "LIVE-42774"
+    "path": "apps/ledger-live-desktop/src/renderer/screens/account/",
+    "reason": "Account pages, moving to features/flow on the account entities, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-account-detail* (packages already exist), a new @features/flow-accounts",
+    "ticket": "LIVE-43548"
   },
   {
-    "path": "apps/ledger-live-desktop/src/mvvm/features/Settings/sections/debugPages.tsx",
-    "reason": "Maps each Debug tool shown inside the Debug section to its desktop content until the tools move into the package",
-    "target": "features/flow/settings-debug",
-    "ticket": "LIVE-42798"
+    "path": "apps/ledger-live-desktop/src/renderer/screens/accounts/",
+    "reason": "Account pages, moving to features/flow on the account entities, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-account-detail* (packages already exist), a new @features/flow-accounts",
+    "ticket": "LIVE-43548"
   },
   {
-    "path": "apps/ledger-live-mobile/src/mvvm/features/Settings/sections/debug/",
-    "reason": "Mobile adapters of the Debug hub ports and the map of each tool to a route, until the Settings flow provides them",
-    "target": "features/flow/settings-debug",
-    "ticket": "LIVE-42774"
+    "path": "apps/ledger-live-desktop/src/renderer/components/AccountsList/",
+    "reason": "Account pages, moving to features/flow on the account entities, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-account-detail* (packages already exist), a new @features/flow-accounts",
+    "ticket": "LIVE-43548"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/CryptoAddresses/",
+    "reason": "Account pages, moving to features/flow on the account entities, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-account-detail* (packages already exist), a new @features/flow-accounts",
+    "ticket": "LIVE-43548"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/modals/SettingsAccount/",
+    "reason": "Account pages, moving to features/flow on the account entities, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-account-detail* (packages already exist), a new @features/flow-accounts",
+    "ticket": "LIVE-43548"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/Accounts/",
+    "reason": "Account pages, moving to features/flow on the account entities, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-account-detail* (packages already exist), a new @features/flow-accounts",
+    "ticket": "LIVE-43548"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/features/AccountDetail/",
+    "reason": "Account pages, moving to features/flow on the account entities, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-account-detail* (packages already exist), a new @features/flow-accounts",
+    "ticket": "LIVE-43548"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/screens/Account/",
+    "reason": "Account pages, moving to features/flow on the account entities, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-account-detail* (packages already exist), a new @features/flow-accounts",
+    "ticket": "LIVE-43548"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/screens/Accounts/",
+    "reason": "Account pages, moving to features/flow on the account entities, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-account-detail* (packages already exist), a new @features/flow-accounts",
+    "ticket": "LIVE-43548"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/features/CryptoAddresses/",
+    "reason": "Account pages, moving to features/flow on the account entities, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-account-detail* (packages already exist), a new @features/flow-accounts",
+    "ticket": "LIVE-43548"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/screens/AccountSettings/",
+    "reason": "Account pages, moving to features/flow on the account entities, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-account-detail* (packages already exist), a new @features/flow-accounts",
+    "ticket": "LIVE-43548"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/screens/Settings/Accounts/",
+    "reason": "Account pages, moving to features/flow on the account entities, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-account-detail* (packages already exist), a new @features/flow-accounts",
+    "ticket": "LIVE-43548"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/features/Accounts/screens/AddAccount/",
+    "reason": "Moves to the new layers with the Add account flow epic (monorepo architecture 2027)",
+    "target": "@features/flow-add-account",
+    "ticket": "LIVE-40901"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/features/Accounts/screens/ScanDeviceAccounts/",
+    "reason": "Moves to the new layers with the Add account flow epic (monorepo architecture 2027)",
+    "target": "@features/flow-add-account",
+    "ticket": "LIVE-40901"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/features/Accounts/screens/AddAccountSuccess/",
+    "reason": "Moves to the new layers with the Add account flow epic (monorepo architecture 2027)",
+    "target": "@features/flow-add-account",
+    "ticket": "LIVE-40901"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/features/Accounts/screens/AddAccountWarning/",
+    "reason": "Moves to the new layers with the Add account flow epic (monorepo architecture 2027)",
+    "target": "@features/flow-add-account",
+    "ticket": "LIVE-40901"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/features/Accounts/",
+    "reason": "Account pages, moving to features/flow on the account entities, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-account-detail* (packages already exist), a new @features/flow-accounts",
+    "ticket": "LIVE-43548"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/components/AccountTagDerivationMode.tsx",
+    "reason": "Account pages, moving to features/flow on the account entities, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-account-detail* (packages already exist), a new @features/flow-accounts",
+    "ticket": "LIVE-43548"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/components/BalanceInfos/",
+    "reason": "Account pages, moving to features/flow on the account entities, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-account-detail* (packages already exist), a new @features/flow-accounts",
+    "ticket": "LIVE-43548"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/hooks/useAccountIdFromRoute.ts",
+    "reason": "Account pages, moving to features/flow on the account entities, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-account-detail* (packages already exist), a new @features/flow-accounts",
+    "ticket": "LIVE-43548"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/hooks/useAccountUnit.ts",
+    "reason": "Account pages, moving to features/flow on the account entities, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-account-detail* (packages already exist), a new @features/flow-accounts",
+    "ticket": "LIVE-43548"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/hooks/useAccountSettingsAdapter.ts",
+    "reason": "Account pages, moving to features/flow on the account entities, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-account-detail* (packages already exist), a new @features/flow-accounts",
+    "ticket": "LIVE-43548"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/hooks/useAccountStatus.ts",
+    "reason": "Account pages, moving to features/flow on the account entities, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-account-detail* (packages already exist), a new @features/flow-accounts",
+    "ticket": "LIVE-43548"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/hooks/useAreAccountsEmpty.ts",
+    "reason": "Account pages, moving to features/flow on the account entities, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-account-detail* (packages already exist), a new @features/flow-accounts",
+    "ticket": "LIVE-43548"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/components/AccountBanner.tsx",
+    "reason": "Account pages, moving to features/flow on the account entities, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-account-detail* (packages already exist), a new @features/flow-accounts",
+    "ticket": "LIVE-43548"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/components/AccountCard.tsx",
+    "reason": "Account pages, moving to features/flow on the account entities, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-account-detail* (packages already exist), a new @features/flow-accounts",
+    "ticket": "LIVE-43548"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/components/AccountDelegationInfo.tsx",
+    "reason": "Account pages, moving to features/flow on the account entities, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-account-detail* (packages already exist), a new @features/flow-accounts",
+    "ticket": "LIVE-43548"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/components/AccountGraphCard.tsx",
+    "reason": "Account pages, moving to features/flow on the account entities, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-account-detail* (packages already exist), a new @features/flow-accounts",
+    "ticket": "LIVE-43548"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/components/AccountList.tsx",
+    "reason": "Account pages, moving to features/flow on the account entities, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-account-detail* (packages already exist), a new @features/flow-accounts",
+    "ticket": "LIVE-43548"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/components/AccountSectionLabel.tsx",
+    "reason": "Account pages, moving to features/flow on the account entities, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-account-detail* (packages already exist), a new @features/flow-accounts",
+    "ticket": "LIVE-43548"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/components/SubAccountRow.tsx",
+    "reason": "Account pages, moving to features/flow on the account entities, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-account-detail* (packages already exist), a new @features/flow-accounts",
+    "ticket": "LIVE-43548"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/components/BalanceSummaryInfoItem.tsx",
+    "reason": "Account pages, moving to features/flow on the account entities, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-account-detail* (packages already exist), a new @features/flow-accounts",
+    "ticket": "LIVE-43548"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/hooks/useAccountScreen.ts",
+    "reason": "Account pages, moving to features/flow on the account entities, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-account-detail* (packages already exist), a new @features/flow-accounts",
+    "ticket": "LIVE-43548"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/hooks/useAccountUnit.ts",
+    "reason": "Account pages, moving to features/flow on the account entities, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-account-detail* (packages already exist), a new @features/flow-accounts",
+    "ticket": "LIVE-43548"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/hooks/useAccountsByCryptoCurrency.ts",
+    "reason": "Account pages, moving to features/flow on the account entities, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-account-detail* (packages already exist), a new @features/flow-accounts",
+    "ticket": "LIVE-43548"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/hooks/useCurrencySettingsForAccount.ts",
+    "reason": "Account pages, moving to features/flow on the account entities, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-account-detail* (packages already exist), a new @features/flow-accounts",
+    "ticket": "LIVE-43548"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/hooks/useFormattedAccountBalance.ts",
+    "reason": "Account pages, moving to features/flow on the account entities, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-account-detail* (packages already exist), a new @features/flow-accounts",
+    "ticket": "LIVE-43548"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/hooks/useParentAccount.ts",
+    "reason": "Account pages, moving to features/flow on the account entities, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-account-detail* (packages already exist), a new @features/flow-accounts",
+    "ticket": "LIVE-43548"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/History/",
+    "reason": "History and operation details, moving to features/flow on account-operation, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-history-export (exists), a new @features/flow-operation-details",
+    "ticket": "LIVE-43549"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/drawers/OperationDetails/",
+    "reason": "History and operation details, moving to features/flow on account-operation, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-history-export (exists), a new @features/flow-operation-details",
+    "ticket": "LIVE-43549"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/components/OperationsList/",
+    "reason": "History and operation details, moving to features/flow on account-operation, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-history-export (exists), a new @features/flow-operation-details",
+    "ticket": "LIVE-43549"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/modals/ExportOperations/",
+    "reason": "History and operation details, moving to features/flow on account-operation, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-history-export (exists), a new @features/flow-operation-details",
+    "ticket": "LIVE-43549"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/OperationDetails/",
+    "reason": "History and operation details, moving to features/flow on account-operation, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-history-export (exists), a new @features/flow-operation-details",
+    "ticket": "LIVE-43549"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/hooks/useExportOperationsCsv.ts",
+    "reason": "History and operation details, moving to features/flow on account-operation, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-history-export (exists), a new @features/flow-operation-details",
+    "ticket": "LIVE-43549"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/hooks/useOperationsCsvExporter.ts",
+    "reason": "History and operation details, moving to features/flow on account-operation, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-history-export (exists), a new @features/flow-operation-details",
+    "ticket": "LIVE-43549"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/components/TransactionalIcon/",
+    "reason": "History and operation details, moving to features/flow on account-operation, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-history-export (exists), a new @features/flow-operation-details",
+    "ticket": "LIVE-43549"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/features/OperationsHistory/",
+    "reason": "History and operation details, moving to features/flow on account-operation, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-history-export (exists), a new @features/flow-operation-details",
+    "ticket": "LIVE-43549"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/screens/OperationDetails/",
+    "reason": "History and operation details, moving to features/flow on account-operation, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-history-export (exists), a new @features/flow-operation-details",
+    "ticket": "LIVE-43549"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/components/OperationRow/",
+    "reason": "History and operation details, moving to features/flow on account-operation, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-history-export (exists), a new @features/flow-operation-details",
+    "ticket": "LIVE-43549"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/features/OperationDetails/",
+    "reason": "History and operation details, moving to features/flow on account-operation, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-history-export (exists), a new @features/flow-operation-details",
+    "ticket": "LIVE-43549"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/screens/WalletCentricSections/OperationsHistory/",
+    "reason": "History and operation details, moving to features/flow on account-operation, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-history-export (exists), a new @features/flow-operation-details",
+    "ticket": "LIVE-43549"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/icons/OperationStatusIcon/",
+    "reason": "History and operation details, moving to features/flow on account-operation, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-history-export (exists), a new @features/flow-operation-details",
+    "ticket": "LIVE-43549"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/components/OperationIcon.tsx",
+    "reason": "History and operation details, moving to features/flow on account-operation, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-history-export (exists), a new @features/flow-operation-details",
+    "ticket": "LIVE-43549"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/components/OperationRowDate.tsx",
+    "reason": "History and operation details, moving to features/flow on account-operation, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-history-export (exists), a new @features/flow-operation-details",
+    "ticket": "LIVE-43549"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/components/NoMoreOperationFooter.tsx",
+    "reason": "History and operation details, moving to features/flow on account-operation, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-history-export (exists), a new @features/flow-operation-details",
+    "ticket": "LIVE-43549"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/components/NoOperationFooter.tsx",
+    "reason": "History and operation details, moving to features/flow on account-operation, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-history-export (exists), a new @features/flow-operation-details",
+    "ticket": "LIVE-43549"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/components/TransactionalIcon/",
+    "reason": "History and operation details, moving to features/flow on account-operation, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-history-export (exists), a new @features/flow-operation-details",
+    "ticket": "LIVE-43549"
+  },
+  {
+    "path": "libs/ledger-live-common/src/hideSmallValueTokenOperations/",
+    "reason": "History and operation details, moving to features/flow on account-operation, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-history-export (exists), a new @features/flow-operation-details",
+    "ticket": "LIVE-43549"
+  },
+  {
+    "path": "libs/ledger-live-common/src/csvExport.ts",
+    "reason": "History and operation details, moving to features/flow on account-operation, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-history-export (exists), a new @features/flow-operation-details",
+    "ticket": "LIVE-43549"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/modals/Receive/",
+    "reason": "Legacy Receive, deleted once flow-receive is rolled out (account data, monorepo architecture 2027)",
+    "target": "@features/flow-receive (ships behind newReceiveFlow)",
+    "ticket": "LIVE-43547"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/Receive/",
+    "reason": "Legacy Receive, deleted once flow-receive is rolled out (account data, monorepo architecture 2027)",
+    "target": "@features/flow-receive (ships behind newReceiveFlow)",
+    "ticket": "LIVE-43547"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/AccountPublicKeyUnavailableDialog/",
+    "reason": "Legacy Receive, deleted once flow-receive is rolled out (account data, monorepo architecture 2027)",
+    "target": "@features/flow-receive (ships behind newReceiveFlow)",
+    "ticket": "LIVE-43547"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/components/Receive2NoDevice.tsx",
+    "reason": "Legacy Receive, deleted once flow-receive is rolled out (account data, monorepo architecture 2027)",
+    "target": "@features/flow-receive (ships behind newReceiveFlow)",
+    "ticket": "LIVE-43547"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/screens/ReceiveFunds/",
+    "reason": "Legacy Receive, deleted once flow-receive is rolled out (account data, monorepo architecture 2027)",
+    "target": "@features/flow-receive (ships behind newReceiveFlow)",
+    "ticket": "LIVE-43547"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/features/Receive/",
+    "reason": "Legacy Receive, deleted once flow-receive is rolled out (account data, monorepo architecture 2027)",
+    "target": "@features/flow-receive (ships behind newReceiveFlow)",
+    "ticket": "LIVE-43547"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/screens/VerifyAccount/",
+    "reason": "Legacy Receive, deleted once flow-receive is rolled out (account data, monorepo architecture 2027)",
+    "target": "@features/flow-receive (ships behind newReceiveFlow)",
+    "ticket": "LIVE-43547"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/reducers/accounts.ts",
+    "reason": "Legacy Account store and sync, deleted once the apps read the account entities (account data, monorepo architecture 2027)",
+    "target": "domain/entity/account-* and the account descriptors store",
+    "ticket": "LIVE-40894"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/actions/accounts.ts",
+    "reason": "Legacy Account store and sync, deleted once the apps read the account entities (account data, monorepo architecture 2027)",
+    "target": "domain/entity/account-* and the account descriptors store",
+    "ticket": "LIVE-40894"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/bridge/",
+    "reason": "Legacy Account store and sync, deleted once the apps read the account entities (account data, monorepo architecture 2027)",
+    "target": "domain/entity/account-* and the account descriptors store",
+    "ticket": "LIVE-40894"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/middlewares/accountAlias.ts",
+    "reason": "Legacy Account store and sync, deleted once the apps read the account entities (account data, monorepo architecture 2027)",
+    "target": "domain/entity/account-* and the account descriptors store",
+    "ticket": "LIVE-40894"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/hooks/useSyncAccountsById.ts",
+    "reason": "Legacy Account store and sync, deleted once the apps read the account entities (account data, monorepo architecture 2027)",
+    "target": "domain/entity/account-* and the account descriptors store",
+    "ticket": "LIVE-40894"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/reducers/accounts.ts",
+    "reason": "Legacy Account store and sync, deleted once the apps read the account entities (account data, monorepo architecture 2027)",
+    "target": "domain/entity/account-* and the account descriptors store",
+    "ticket": "LIVE-40894"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/actions/accounts.ts",
+    "reason": "Legacy Account store and sync, deleted once the apps read the account entities (account data, monorepo architecture 2027)",
+    "target": "domain/entity/account-* and the account descriptors store",
+    "ticket": "LIVE-40894"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/logic/accountModel.ts",
+    "reason": "Legacy Account store and sync, deleted once the apps read the account entities (account data, monorepo architecture 2027)",
+    "target": "domain/entity/account-* and the account descriptors store",
+    "ticket": "LIVE-40894"
+  },
+  {
+    "path": "libs/ledger-live-common/src/hooks/useAccountsWithFundsListener.ts",
+    "reason": "Legacy Account store and sync, deleted once the apps read the account entities (account data, monorepo architecture 2027)",
+    "target": "domain/entity/account-* and the account descriptors store",
+    "ticket": "LIVE-40894"
+  },
+  {
+    "path": "libs/ledger-live-common/src/analytics/fundsReceived.ts",
+    "reason": "Legacy Account store and sync, deleted once the apps read the account entities (account data, monorepo architecture 2027)",
+    "target": "domain/entity/account-* and the account descriptors store",
+    "ticket": "LIVE-40894"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/screens/Settings/",
+    "reason": "Legacy Settings, deleted once the flow-settings packages are rolled out (monorepo architecture 2027)",
+    "target": "@features/flow-settings* (settings, general, security, debug, developer… already exist)",
+    "ticket": "LIVE-43550"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/screens/settings/",
+    "reason": "Legacy Settings, deleted once the flow-settings packages are rolled out (monorepo architecture 2027)",
+    "target": "@features/flow-settings* (settings, general, security, debug, developer… already exist)",
+    "ticket": "LIVE-43550"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/Settings/",
+    "reason": "Legacy Settings, deleted once the flow-settings packages are rolled out (monorepo architecture 2027)",
+    "target": "@features/flow-settings* (settings, general, security, debug, developer… already exist)",
+    "ticket": "LIVE-43550"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/features/Settings/",
+    "reason": "Legacy Settings, deleted once the flow-settings packages are rolled out (monorepo architecture 2027)",
+    "target": "@features/flow-settings* (settings, general, security, debug, developer… already exist)",
+    "ticket": "LIVE-43550"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/components/debug/",
+    "reason": "Legacy Settings, deleted once the flow-settings packages are rolled out (monorepo architecture 2027)",
+    "target": "@features/flow-settings* (settings, general, security, debug, developer… already exist)",
+    "ticket": "LIVE-43550"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/modals/LottieDebugger/",
+    "reason": "Legacy Settings, deleted once the flow-settings packages are rolled out (monorepo architecture 2027)",
+    "target": "@features/flow-settings* (settings, general, security, debug, developer… already exist)",
+    "ticket": "LIVE-43550"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/components/FloatingDebugButton.tsx",
+    "reason": "Legacy Settings, deleted once the flow-settings packages are rolled out (monorepo architecture 2027)",
+    "target": "@features/flow-settings* (settings, general, security, debug, developer… already exist)",
+    "ticket": "LIVE-43550"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/components/DebugTheme.tsx",
+    "reason": "Legacy Settings, deleted once the flow-settings packages are rolled out (monorepo architecture 2027)",
+    "target": "@features/flow-settings* (settings, general, security, debug, developer… already exist)",
+    "ticket": "LIVE-43550"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/actions/debugSettings.ts",
+    "reason": "Legacy Settings, deleted once the flow-settings packages are rolled out (monorepo architecture 2027)",
+    "target": "@features/flow-settings* (settings, general, security, debug, developer… already exist)",
+    "ticket": "LIVE-43550"
+  },
+  {
+    "path": "libs/ledger-live-common/src/modularDrawer/",
+    "reason": "Moves to the new layers with the Modular drawer flow epic (monorepo architecture 2027)",
+    "target": "@features/flow-modular-drawer",
+    "ticket": "LIVE-40898"
+  },
+  {
+    "path": "libs/ledger-live-common/src/wallet-api/ModularDrawer/",
+    "reason": "Moves to the new layers with the Modular drawer flow epic (monorepo architecture 2027)",
+    "target": "@features/flow-modular-drawer",
+    "ticket": "LIVE-40898"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/features/ModularDrawer/",
+    "reason": "Moves to the new layers with the Modular drawer flow epic (monorepo architecture 2027)",
+    "target": "@features/flow-modular-drawer",
+    "ticket": "LIVE-40898"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/ModularDialog/",
+    "reason": "Moves to the new layers with the Modular drawer flow epic (monorepo architecture 2027)",
+    "target": "@features/flow-modular-drawer",
+    "ticket": "LIVE-40898"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/reducers/modularDialog.ts",
+    "reason": "Moves to the new layers with the Modular drawer flow epic (monorepo architecture 2027)",
+    "target": "@features/flow-modular-drawer",
+    "ticket": "LIVE-40898"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/screens/exchange/",
+    "reason": "Moves to the new layers with the Swap and perps UI flows epic (monorepo architecture 2027)",
+    "target": "@features/flow-swap, flow-ramp, flow-exchange-confirm, platform-ptx-player",
+    "ticket": "LIVE-40924"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/screens/swapWeb/",
+    "reason": "Moves to the new layers with the Swap and perps UI flows epic (monorepo architecture 2027)",
+    "target": "@features/flow-swap, flow-ramp, flow-exchange-confirm, platform-ptx-player",
+    "ticket": "LIVE-40924"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/components/RightPanel/Swap/",
+    "reason": "Moves to the new layers with the Swap and perps UI flows epic (monorepo architecture 2027)",
+    "target": "@features/flow-swap, flow-ramp, flow-exchange-confirm, platform-ptx-player",
+    "ticket": "LIVE-40924"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/screens/Swap/",
+    "reason": "Moves to the new layers with the Swap and perps UI flows epic (monorepo architecture 2027)",
+    "target": "@features/flow-swap, flow-ramp, flow-exchange-confirm, platform-ptx-player",
+    "ticket": "LIVE-40924"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/features/Swap/",
+    "reason": "Moves to the new layers with the Swap and perps UI flows epic (monorepo architecture 2027)",
+    "target": "@features/flow-swap, flow-ramp, flow-exchange-confirm, platform-ptx-player",
+    "ticket": "LIVE-40924"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/screens/PTX/",
+    "reason": "Moves to the new layers with the Swap and perps UI flows epic (monorepo architecture 2027)",
+    "target": "@features/flow-swap, flow-ramp, flow-exchange-confirm, platform-ptx-player",
+    "ticket": "LIVE-40924"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/modals/Platform/Exchange/",
+    "reason": "Moves to the new layers with the Swap and perps UI flows epic (monorepo architecture 2027)",
+    "target": "@features/flow-swap, flow-ramp, flow-exchange-confirm, platform-ptx-player",
+    "ticket": "LIVE-40924"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/modals/ExchangeDeviceConfirm/",
+    "reason": "Moves to the new layers with the Swap and perps UI flows epic (monorepo architecture 2027)",
+    "target": "@features/flow-swap, flow-ramp, flow-exchange-confirm, platform-ptx-player",
+    "ticket": "LIVE-40924"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/screens/Platform/exchange/",
+    "reason": "Moves to the new layers with the Swap and perps UI flows epic (monorepo architecture 2027)",
+    "target": "@features/flow-swap, flow-ramp, flow-exchange-confirm, platform-ptx-player",
+    "ticket": "LIVE-40924"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/components/WebPTXPlayer/",
+    "reason": "Moves to the new layers with the Swap and perps UI flows epic (monorepo architecture 2027)",
+    "target": "@features/flow-swap, flow-ramp, flow-exchange-confirm, platform-ptx-player",
+    "ticket": "LIVE-40924"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/components/WebPTXPlayer/",
+    "reason": "Moves to the new layers with the Swap and perps UI flows epic (monorepo architecture 2027)",
+    "target": "@features/flow-swap, flow-ramp, flow-exchange-confirm, platform-ptx-player",
+    "ticket": "LIVE-40924"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/features/Exchange/",
+    "reason": "Moves to the new layers with the Merge duplicates in platform-exchange epic (monorepo architecture 2027)",
+    "target": "@features/platform-exchange",
+    "ticket": "LIVE-43276"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/Exchange/",
+    "reason": "Moves to the new layers with the Merge duplicates in platform-exchange epic (monorepo architecture 2027)",
+    "target": "@features/platform-exchange",
+    "ticket": "LIVE-43276"
+  },
+  {
+    "path": "libs/ledger-live-common/src/exchange/sell/",
+    "reason": "Moves to the new layers with the Headless swap epic (monorepo architecture 2027)",
+    "target": "@features/platform-exchange",
+    "ticket": "LIVE-40923"
+  },
+  {
+    "path": "libs/ledger-live-common/src/exchange/index.ts",
+    "reason": "Moves to the new layers with the Headless swap epic (monorepo architecture 2027)",
+    "target": "@features/platform-exchange",
+    "ticket": "LIVE-40923"
+  },
+  {
+    "path": "libs/ledger-live-common/src/exchange/types.ts",
+    "reason": "Moves to the new layers with the Headless swap epic (monorepo architecture 2027)",
+    "target": "@features/platform-exchange",
+    "ticket": "LIVE-40923"
+  },
+  {
+    "path": "libs/ledger-live-common/src/exchange/isNotEnoughBalance.ts",
+    "reason": "Moves to the new layers with the Headless swap epic (monorepo architecture 2027)",
+    "target": "@features/platform-exchange",
+    "ticket": "LIVE-40923"
+  },
+  {
+    "path": "libs/ledger-live-common/src/exchange/platform/",
+    "reason": "Moves to the new layers with the Live-app handlers epic (monorepo architecture 2027)",
+    "target": "Wallet API team packages",
+    "ticket": "LIVE-40925"
+  },
+  {
+    "path": "libs/ledger-live-common/src/exchange/error.ts",
+    "reason": "Moves to the new layers with the Live-app handlers epic (monorepo architecture 2027)",
+    "target": "Wallet API team packages",
+    "ticket": "LIVE-40925"
+  },
+  {
+    "path": "libs/ledger-live-common/src/wallet-api/Borrow/",
+    "reason": "Moves to the new layers with the Live-app handlers epic (monorepo architecture 2027)",
+    "target": "Wallet API team packages",
+    "ticket": "LIVE-40925"
+  },
+  {
+    "path": "libs/ledger-live-common/src/wallet-api/LiveAppModal/",
+    "reason": "Moves to the new layers with the Live-app handlers epic (monorepo architecture 2027)",
+    "target": "Wallet API team packages",
+    "ticket": "LIVE-40925"
+  },
+  {
+    "path": "libs/ledger-live-common/src/exchange/providers/",
+    "reason": "Moves to the new layers with the Migrate exchange providers, partners and ramp epic (monorepo architecture 2027)",
+    "target": "@domain/api-exchange-provider, @features/platform-ramp-catalog",
+    "ticket": "LIVE-40926"
+  },
+  {
+    "path": "libs/ledger-live-common/src/platform/providers/RampCatalogProvider/",
+    "reason": "Moves to the new layers with the Migrate exchange providers, partners and ramp epic (monorepo architecture 2027)",
+    "target": "@domain/api-exchange-provider, @features/platform-ramp-catalog",
+    "ticket": "LIVE-40926"
+  },
+  {
+    "path": "libs/ledger-services/cal/",
+    "reason": "Moves to the new layers with the Migrate exchange providers, partners and ramp epic (monorepo architecture 2027)",
+    "target": "@domain/api-exchange-provider, @features/platform-ramp-catalog",
+    "ticket": "LIVE-40926"
+  },
+  {
+    "path": "libs/ledger-live-common/src/apps/",
+    "reason": "Deleted by the Migrate or sunset live-common manager epic (monorepo architecture 2027)",
+    "target": "none: deleted",
+    "ticket": "LIVE-40917"
+  },
+  {
+    "path": "libs/ledger-live-common/src/manager/",
+    "reason": "Deleted by the Migrate or sunset live-common manager epic (monorepo architecture 2027)",
+    "target": "none: deleted",
+    "ticket": "LIVE-40917"
+  },
+  {
+    "path": "libs/ledger-live-common/src/hw/actions/manager.ts",
+    "reason": "Deleted by the Migrate or sunset live-common manager epic (monorepo architecture 2027)",
+    "target": "none: deleted",
+    "ticket": "LIVE-40917"
+  },
+  {
+    "path": "libs/ledger-live-common/src/hw/connectManager.ts",
+    "reason": "Deleted by the Migrate or sunset live-common manager epic (monorepo architecture 2027)",
+    "target": "none: deleted",
+    "ticket": "LIVE-40917"
+  },
+  {
+    "path": "libs/ledger-live-common/src/hw/installLanguage.ts",
+    "reason": "Deleted by the Migrate or sunset live-common manager epic (monorepo architecture 2027)",
+    "target": "none: deleted",
+    "ticket": "LIVE-40917"
+  },
+  {
+    "path": "libs/ledger-live-common/src/hw/actions/installLanguage.ts",
+    "reason": "Deleted by the Migrate or sunset live-common manager epic (monorepo architecture 2027)",
+    "target": "none: deleted",
+    "ticket": "LIVE-40917"
+  },
+  {
+    "path": "libs/device-core/src/managerApi/",
+    "reason": "Deleted by the Migrate or sunset live-common manager epic (monorepo architecture 2027)",
+    "target": "none: deleted",
+    "ticket": "LIVE-40917"
+  },
+  {
+    "path": "libs/ledger-live-common/src/hw/firmwareUpdate-main.ts",
+    "reason": "Deleted by the Migrate OS update epic (monorepo architecture 2027)",
+    "target": "@features/platform-device-os-update (LIVE-32315)",
+    "ticket": "LIVE-40919"
+  },
+  {
+    "path": "libs/ledger-live-common/src/hw/firmwareUpdate-prepare.ts",
+    "reason": "Deleted by the Migrate OS update epic (monorepo architecture 2027)",
+    "target": "@features/platform-device-os-update (LIVE-32315)",
+    "ticket": "LIVE-40919"
+  },
+  {
+    "path": "libs/ledger-live-common/src/hw/firmwareUpdate-repair.ts",
+    "reason": "Deleted by the Migrate OS update epic (monorepo architecture 2027)",
+    "target": "@features/platform-device-os-update (LIVE-32315)",
+    "ticket": "LIVE-40919"
+  },
+  {
+    "path": "libs/ledger-live-common/src/hw/flash.ts",
+    "reason": "Deleted by the Migrate OS update epic (monorepo architecture 2027)",
+    "target": "@features/platform-device-os-update (LIVE-32315)",
+    "ticket": "LIVE-40919"
+  },
+  {
+    "path": "libs/ledger-live-common/src/hw/installFinalFirmware.ts",
+    "reason": "Deleted by the Migrate OS update epic (monorepo architecture 2027)",
+    "target": "@features/platform-device-os-update (LIVE-32315)",
+    "ticket": "LIVE-40919"
+  },
+  {
+    "path": "libs/ledger-live-common/src/hw/installOsuFirmware.ts",
+    "reason": "Deleted by the Migrate OS update epic (monorepo architecture 2027)",
+    "target": "@features/platform-device-os-update (LIVE-32315)",
+    "ticket": "LIVE-40919"
+  },
+  {
+    "path": "libs/ledger-live-common/src/hw/hasFinalFirmware.ts",
+    "reason": "Deleted by the Migrate OS update epic (monorepo architecture 2027)",
+    "target": "@features/platform-device-os-update (LIVE-32315)",
+    "ticket": "LIVE-40919"
+  },
+  {
+    "path": "libs/ledger-live-common/src/hw/isDevFirmware.ts",
+    "reason": "Deleted by the Migrate OS update epic (monorepo architecture 2027)",
+    "target": "@features/platform-device-os-update (LIVE-32315)",
+    "ticket": "LIVE-40919"
+  },
+  {
+    "path": "libs/ledger-live-common/src/hw/isFirmwareUpdateVersionSupported.ts",
+    "reason": "Deleted by the Migrate OS update epic (monorepo architecture 2027)",
+    "target": "@features/platform-device-os-update (LIVE-32315)",
+    "ticket": "LIVE-40919"
+  },
+  {
+    "path": "libs/ledger-live-common/src/device/hooks/useLatestFirmware.ts",
+    "reason": "Deleted by the Migrate OS update epic (monorepo architecture 2027)",
+    "target": "@features/platform-device-os-update (LIVE-32315)",
+    "ticket": "LIVE-40919"
+  },
+  {
+    "path": "libs/ledger-live-common/src/device/use-cases/getLatestFirmwareForDeviceUseCase.ts",
+    "reason": "Deleted by the Migrate OS update epic (monorepo architecture 2027)",
+    "target": "@features/platform-device-os-update (LIVE-32315)",
+    "ticket": "LIVE-40919"
+  },
+  {
+    "path": "libs/device-core/src/firmwareUpdate/",
+    "reason": "Deleted by the Migrate OS update epic (monorepo architecture 2027)",
+    "target": "@features/platform-device-os-update (LIVE-32315)",
+    "ticket": "LIVE-40919"
+  },
+  {
+    "path": "libs/ledger-live-common/src/hw/customLockScreenLoad.ts",
+    "reason": "Deleted by the Migrate custom lock screen epic (monorepo architecture 2027)",
+    "target": "@features/flow-custom-lock-screen (My Ledger revamp)",
+    "ticket": "LIVE-40920"
+  },
+  {
+    "path": "libs/ledger-live-common/src/hw/customLockScreenFetch.ts",
+    "reason": "Deleted by the Migrate custom lock screen epic (monorepo architecture 2027)",
+    "target": "@features/flow-custom-lock-screen (My Ledger revamp)",
+    "ticket": "LIVE-40920"
+  },
+  {
+    "path": "libs/ledger-live-common/src/hw/customLockScreenFetchHash.ts",
+    "reason": "Deleted by the Migrate custom lock screen epic (monorepo architecture 2027)",
+    "target": "@features/flow-custom-lock-screen (My Ledger revamp)",
+    "ticket": "LIVE-40920"
+  },
+  {
+    "path": "libs/ledger-live-common/src/hw/customLockScreenFetchSize.ts",
+    "reason": "Deleted by the Migrate custom lock screen epic (monorepo architecture 2027)",
+    "target": "@features/flow-custom-lock-screen (My Ledger revamp)",
+    "ticket": "LIVE-40920"
+  },
+  {
+    "path": "libs/ledger-live-common/src/hw/customLockScreenRemove.ts",
+    "reason": "Deleted by the Migrate custom lock screen epic (monorepo architecture 2027)",
+    "target": "@features/flow-custom-lock-screen (My Ledger revamp)",
+    "ticket": "LIVE-40920"
+  },
+  {
+    "path": "libs/ledger-live-common/src/hw/actions/customLockScreenLoad.ts",
+    "reason": "Deleted by the Migrate custom lock screen epic (monorepo architecture 2027)",
+    "target": "@features/flow-custom-lock-screen (My Ledger revamp)",
+    "ticket": "LIVE-40920"
+  },
+  {
+    "path": "libs/ledger-live-common/src/hw/actions/customLockScreenFetch.ts",
+    "reason": "Deleted by the Migrate custom lock screen epic (monorepo architecture 2027)",
+    "target": "@features/flow-custom-lock-screen (My Ledger revamp)",
+    "ticket": "LIVE-40920"
+  },
+  {
+    "path": "libs/ledger-live-common/src/hw/actions/customLockScreenRemove.ts",
+    "reason": "Deleted by the Migrate custom lock screen epic (monorepo architecture 2027)",
+    "target": "@features/flow-custom-lock-screen (My Ledger revamp)",
+    "ticket": "LIVE-40920"
+  },
+  {
+    "path": "libs/ledger-live-common/src/hw/",
+    "reason": "Legacy device actions and hw helpers, replaced by DMK device intents (monorepo architecture 2027)",
+    "target": "@features/platform-device-intent",
+    "ticket": "LIVE-40918"
+  },
+  {
+    "path": "libs/ledger-live-common/src/customImage/",
+    "reason": "Deleted by the Migrate custom lock screen epic (monorepo architecture 2027)",
+    "target": "@features/flow-custom-lock-screen (My Ledger revamp)",
+    "ticket": "LIVE-40920"
+  },
+  {
+    "path": "libs/types-devices/",
+    "reason": "Deleted by the Sunset types-devices epic (monorepo architecture 2027)",
+    "target": "@domain/entity-device",
+    "ticket": "LIVE-40915"
+  },
+  {
+    "path": "libs/live-signer-solana/",
+    "reason": "Moves to the new layers with the Migrate signers epic (monorepo architecture 2027)",
+    "target": "@features/platform-coin-signers",
+    "ticket": "LIVE-40921"
+  },
+  {
+    "path": "libs/live-signer-xrp/",
+    "reason": "Moves to the new layers with the Migrate signers epic (monorepo architecture 2027)",
+    "target": "@features/platform-coin-signers",
+    "ticket": "LIVE-40921"
+  },
+  {
+    "path": "libs/ledger-live-common/src/earn/",
+    "reason": "Moves to the new layers with the Migrate earn epic (monorepo architecture 2027)",
+    "target": "@features/platform-earn and earn flows",
+    "ticket": "LIVE-40927"
+  },
+  {
+    "path": "libs/ledger-live-common/src/deposit/",
+    "reason": "Moves to the new layers with the Migrate earn epic (monorepo architecture 2027)",
+    "target": "@features/platform-earn and earn flows",
+    "ticket": "LIVE-40927"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/LiveAppModal/",
+    "reason": "Moves to the new layers with the Live-app handlers epic (monorepo architecture 2027)",
+    "target": "Wallet API team packages",
+    "ticket": "LIVE-40925"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/features/LiveAppModal/",
+    "reason": "Moves to the new layers with the Live-app handlers epic (monorepo architecture 2027)",
+    "target": "Wallet API team packages",
+    "ticket": "LIVE-40925"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/screens/earn/",
+    "reason": "Moves to the new layers with the Migrate earn epic (monorepo architecture 2027)",
+    "target": "@features/platform-earn and earn flows",
+    "ticket": "LIVE-40927"
+  },
+  {
+    "path": "libs/wallet-pnl/",
+    "reason": "Moves to the new layers with the Portfolio & PnL epic (monorepo architecture 2027)",
+    "target": "@features/platform-portfolio, platform-pnl",
+    "ticket": "LIVE-40976"
+  },
+  {
+    "path": "libs/asset-aggregation/",
+    "reason": "Moves to the new layers with the Portfolio & PnL epic (monorepo architecture 2027)",
+    "target": "@features/platform-portfolio, platform-pnl",
+    "ticket": "LIVE-40976"
+  },
+  {
+    "path": "libs/wallet-analytics/",
+    "reason": "Moves to the new layers with the Portfolio & PnL epic (monorepo architecture 2027)",
+    "target": "@features/platform-portfolio, platform-pnl",
+    "ticket": "LIVE-40976"
+  },
+  {
+    "path": "libs/ledger-live-common/src/portfolio/",
+    "reason": "Moves to the new layers with the Portfolio & PnL epic (monorepo architecture 2027)",
+    "target": "@features/platform-portfolio, platform-pnl",
+    "ticket": "LIVE-40976"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/Portfolio/",
+    "reason": "Moves to the new layers with the Portfolio & PnL epic (monorepo architecture 2027)",
+    "target": "@features/platform-portfolio, platform-pnl",
+    "ticket": "LIVE-40976"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/features/Portfolio/",
+    "reason": "Moves to the new layers with the Portfolio & PnL epic (monorepo architecture 2027)",
+    "target": "@features/platform-portfolio, platform-pnl",
+    "ticket": "LIVE-40976"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/Analytics/",
+    "reason": "Moves to the new layers with the Portfolio & PnL epic (monorepo architecture 2027)",
+    "target": "@features/platform-portfolio, platform-pnl",
+    "ticket": "LIVE-40976"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/features/Analytics/",
+    "reason": "Moves to the new layers with the Portfolio & PnL epic (monorepo architecture 2027)",
+    "target": "@features/platform-portfolio, platform-pnl",
+    "ticket": "LIVE-40976"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/PnL/",
+    "reason": "Moves to the new layers with the Portfolio & PnL epic (monorepo architecture 2027)",
+    "target": "@features/platform-portfolio, platform-pnl",
+    "ticket": "LIVE-40976"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/features/Pnl/",
+    "reason": "Moves to the new layers with the Portfolio & PnL epic (monorepo architecture 2027)",
+    "target": "@features/platform-portfolio, platform-pnl",
+    "ticket": "LIVE-40976"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/screens/dashboard/",
+    "reason": "Moves to the new layers with the Portfolio & PnL epic (monorepo architecture 2027)",
+    "target": "@features/platform-portfolio, platform-pnl",
+    "ticket": "LIVE-40976"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/screens/Portfolio/",
+    "reason": "Moves to the new layers with the Portfolio & PnL epic (monorepo architecture 2027)",
+    "target": "@features/platform-portfolio, platform-pnl",
+    "ticket": "LIVE-40976"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/screens/Analytics/",
+    "reason": "Moves to the new layers with the Portfolio & PnL epic (monorepo architecture 2027)",
+    "target": "@features/platform-portfolio, platform-pnl",
+    "ticket": "LIVE-40976"
+  },
+  {
+    "path": "libs/asset-detail/",
+    "reason": "Moves to the new layers with the Asset details migration epic (monorepo architecture 2027)",
+    "target": "@features/flow-asset-detail",
+    "ticket": "LIVE-40899"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/AssetDetail/",
+    "reason": "Moves to the new layers with the Asset details migration epic (monorepo architecture 2027)",
+    "target": "@features/flow-asset-detail",
+    "ticket": "LIVE-40899"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/features/AssetDetail/",
+    "reason": "Moves to the new layers with the Asset details migration epic (monorepo architecture 2027)",
+    "target": "@features/flow-asset-detail",
+    "ticket": "LIVE-40899"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/screens/WalletCentricAsset/",
+    "reason": "Moves to the new layers with the Asset details migration epic (monorepo architecture 2027)",
+    "target": "@features/flow-asset-detail",
+    "ticket": "LIVE-40899"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/MarketBanner/",
+    "reason": "Moves to the new layers with the Market banner flow epic (monorepo architecture 2027)",
+    "target": "@features/flow-market-banner",
+    "ticket": "LIVE-40897"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/features/MarketBanner/",
+    "reason": "Moves to the new layers with the Market banner flow epic (monorepo architecture 2027)",
+    "target": "@features/flow-market-banner",
+    "ticket": "LIVE-40897"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/Market/",
+    "reason": "Moves to the new layers with the Market banner flow epic (monorepo architecture 2027)",
+    "target": "@features/flow-market-banner",
+    "ticket": "LIVE-40897"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/features/Market/",
+    "reason": "Moves to the new layers with the Market banner flow epic (monorepo architecture 2027)",
+    "target": "@features/flow-market-banner",
+    "ticket": "LIVE-40897"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/screens/market/",
+    "reason": "Moves to the new layers with the Market banner flow epic (monorepo architecture 2027)",
+    "target": "@features/flow-market-banner",
+    "ticket": "LIVE-40897"
+  },
+  {
+    "path": "libs/live-wallet/",
+    "reason": "Moves to the new layers with the Sunset live-wallet epic (monorepo architecture 2027)",
+    "target": "@features/platform-accounts",
+    "ticket": "LIVE-40892"
+  },
+  {
+    "path": "libs/ledger-live-common/src/bridge/",
+    "reason": "Deleted by the Sunset the live-common bridge epic (monorepo architecture 2027)",
+    "target": "none: deleted",
+    "ticket": "LIVE-40894"
+  },
+  {
+    "path": "libs/ledger-services/",
+    "reason": "Moves to the new layers with the Sunset ledger-services epic (monorepo architecture 2027)",
+    "target": "@domain/api-device-trust, api-exchange, api-currency-token",
+    "ticket": "LIVE-40909"
+  },
+  {
+    "path": "libs/ledger-live-common/src/wallet-api/",
+    "reason": "Moves to the new layers with the Wallet API server host epic (monorepo architecture 2027)",
+    "target": "@features/platform-wallet-api-server",
+    "ticket": "LIVE-40913"
+  },
+  {
+    "path": "libs/ledger-live-common/src/platform/",
+    "reason": "Moves to the new layers with the Wallet API server host epic (monorepo architecture 2027)",
+    "target": "@features/platform-wallet-api-server",
+    "ticket": "LIVE-40913"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/components/Web3AppWebview/",
+    "reason": "Moves to the new layers with the Wallet API server host epic (monorepo architecture 2027)",
+    "target": "@features/platform-wallet-api-server",
+    "ticket": "LIVE-40913"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/screens/platform/",
+    "reason": "Moves to the new layers with the Wallet API server host epic (monorepo architecture 2027)",
+    "target": "@features/platform-wallet-api-server",
+    "ticket": "LIVE-40913"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/screens/Platform/",
+    "reason": "Moves to the new layers with the Wallet API server host epic (monorepo architecture 2027)",
+    "target": "@features/platform-wallet-api-server",
+    "ticket": "LIVE-40913"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/features/Web3Hub/",
+    "reason": "Moves to the new layers with the dApp browser host epic (monorepo architecture 2027)",
+    "target": "@features/platform-dapp-browser",
+    "ticket": "LIVE-40914"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/modals/SignTransaction/",
+    "reason": "Moves to the new layers with the Sign intent epic (monorepo architecture 2027)",
+    "target": "@features/platform-sign-*-intent",
+    "ticket": "LIVE-40908"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/modals/SignMessage/",
+    "reason": "Moves to the new layers with the Sign intent epic (monorepo architecture 2027)",
+    "target": "@features/platform-sign-*-intent",
+    "ticket": "LIVE-40908"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/screens/SignTransaction/",
+    "reason": "Moves to the new layers with the Sign intent epic (monorepo architecture 2027)",
+    "target": "@features/platform-sign-*-intent",
+    "ticket": "LIVE-40908"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/screens/SignMessage/",
+    "reason": "Moves to the new layers with the Sign intent epic (monorepo architecture 2027)",
+    "target": "@features/platform-sign-*-intent",
+    "ticket": "LIVE-40908"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/modals/Send/",
+    "reason": "Moves to the new layers with the Send flow epic (monorepo architecture 2027)",
+    "target": "@features/flow-send",
+    "ticket": "LIVE-40907"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/screens/SendFunds/",
+    "reason": "Moves to the new layers with the Send flow epic (monorepo architecture 2027)",
+    "target": "@features/flow-send",
+    "ticket": "LIVE-40907"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/screens/Fees/",
+    "reason": "Moves to the new layers with the Send flow epic (monorepo architecture 2027)",
+    "target": "@features/flow-send",
+    "ticket": "LIVE-40907"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/screens/stake/",
+    "reason": "Moves to the new layers with the Migrate earn epic (monorepo architecture 2027)",
+    "target": "@features/platform-earn",
+    "ticket": "LIVE-40927"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/modals/StartStake/",
+    "reason": "Moves to the new layers with the Migrate earn epic (monorepo architecture 2027)",
+    "target": "@features/platform-earn",
+    "ticket": "LIVE-40927"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/modals/NoFundsStake/",
+    "reason": "Moves to the new layers with the Migrate earn epic (monorepo architecture 2027)",
+    "target": "@features/platform-earn",
+    "ticket": "LIVE-40927"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/features/Stake/",
+    "reason": "Moves to the new layers with the Migrate earn epic (monorepo architecture 2027)",
+    "target": "@features/platform-earn",
+    "ticket": "LIVE-40927"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/screens/ClaimRewards/",
+    "reason": "Moves to the new layers with the Migrate earn epic (monorepo architecture 2027)",
+    "target": "@features/platform-earn",
+    "ticket": "LIVE-40927"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/DynamicContent/",
+    "reason": "Moves to the new layers with the Dynamic content epic (monorepo architecture 2027)",
+    "target": "@features/platform-dynamic-content",
+    "ticket": "LIVE-40928"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/features/DynamicContent/",
+    "reason": "Moves to the new layers with the Dynamic content epic (monorepo architecture 2027)",
+    "target": "@features/platform-dynamic-content",
+    "ticket": "LIVE-40928"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/GenericAwarenessModal/",
+    "reason": "Moves to the new layers with the Dynamic content epic (monorepo architecture 2027)",
+    "target": "@features/platform-dynamic-content",
+    "ticket": "LIVE-40928"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/features/GenericAwarenessModal/",
+    "reason": "Moves to the new layers with the Dynamic content epic (monorepo architecture 2027)",
+    "target": "@features/platform-dynamic-content",
+    "ticket": "LIVE-40928"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/dynamicContent/",
+    "reason": "Moves to the new layers with the Dynamic content epic (monorepo architecture 2027)",
+    "target": "@features/platform-dynamic-content",
+    "ticket": "LIVE-40928"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/components/TopBar/NotificationIndicator/",
+    "reason": "Moves to the new layers with the Dynamic content epic (monorepo architecture 2027)",
+    "target": "@features/platform-dynamic-content",
+    "ticket": "LIVE-40928"
+  },
+  {
+    "path": "libs/ledger-live-common/src/postOnboarding/",
+    "reason": "Moves to the new layers with the Post-onboarding epic (monorepo architecture 2027)",
+    "target": "@features/platform-post-onboarding",
+    "ticket": "LIVE-40929"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/components/PostOnboardingHub/",
+    "reason": "Moves to the new layers with the Post-onboarding epic (monorepo architecture 2027)",
+    "target": "@features/platform-post-onboarding",
+    "ticket": "LIVE-40929"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/screens/PostOnboarding/",
+    "reason": "Moves to the new layers with the Post-onboarding epic (monorepo architecture 2027)",
+    "target": "@features/platform-post-onboarding",
+    "ticket": "LIVE-40929"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/logic/postOnboarding/",
+    "reason": "Moves to the new layers with the Post-onboarding epic (monorepo architecture 2027)",
+    "target": "@features/platform-post-onboarding",
+    "ticket": "LIVE-40929"
+  },
+  {
+    "path": "libs/ledger-live-common/src/onboarding/",
+    "reason": "Moves to the new layers with the Device onboarding epic (monorepo architecture 2027)",
+    "target": "@features/platform-device-onboarding",
+    "ticket": "LIVE-40930"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/Onboarding/",
+    "reason": "Moves to the new layers with the Device onboarding epic (monorepo architecture 2027)",
+    "target": "@features/platform-device-onboarding",
+    "ticket": "LIVE-40930"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/components/SyncOnboarding/",
+    "reason": "Moves to the new layers with the Device onboarding epic (monorepo architecture 2027)",
+    "target": "@features/platform-device-onboarding",
+    "ticket": "LIVE-40930"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/features/Onboarding/",
+    "reason": "Moves to the new layers with the Device onboarding epic (monorepo architecture 2027)",
+    "target": "@features/platform-device-onboarding",
+    "ticket": "LIVE-40930"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/screens/Onboarding/",
+    "reason": "Moves to the new layers with the Device onboarding epic (monorepo architecture 2027)",
+    "target": "@features/platform-device-onboarding",
+    "ticket": "LIVE-40930"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/screens/SyncOnboarding/",
+    "reason": "Moves to the new layers with the Device onboarding epic (monorepo architecture 2027)",
+    "target": "@features/platform-device-onboarding",
+    "ticket": "LIVE-40930"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/screens/manager/",
+    "reason": "Deleted by the Migrate or sunset live-common manager epic (monorepo architecture 2027)",
+    "target": "none: deleted",
+    "ticket": "LIVE-40917"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/screens/MyLedgerDevice/",
+    "reason": "Deleted by the Migrate or sunset live-common manager epic (monorepo architecture 2027)",
+    "target": "none: deleted",
+    "ticket": "LIVE-40917"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/screens/MyLedgerChooseDevice/",
+    "reason": "Deleted by the Migrate or sunset live-common manager epic (monorepo architecture 2027)",
+    "target": "none: deleted",
+    "ticket": "LIVE-40917"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/modals/UpdateFirmwareModal/",
+    "reason": "Deleted by the Migrate OS update epic (monorepo architecture 2027)",
+    "target": "@features/platform-device-os-update (LIVE-32315)",
+    "ticket": "LIVE-40919"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/OsUpdate/",
+    "reason": "Deleted by the Migrate OS update epic (monorepo architecture 2027)",
+    "target": "@features/platform-device-os-update (LIVE-32315)",
+    "ticket": "LIVE-40919"
+  },
+  {
+    "path": "libs/ledger-live-common/src/deviceSDK/",
+    "reason": "Deleted by the Migrate OS update epic (monorepo architecture 2027)",
+    "target": "@features/platform-device-os-update (LIVE-32315)",
+    "ticket": "LIVE-40919"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/components/CustomImage/",
+    "reason": "Deleted by the Migrate custom lock screen epic (monorepo architecture 2027)",
+    "target": "@features/flow-custom-lock-screen (My Ledger revamp)",
+    "ticket": "LIVE-40920"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/screens/CustomImage/",
+    "reason": "Deleted by the Migrate custom lock screen epic (monorepo architecture 2027)",
+    "target": "@features/flow-custom-lock-screen (My Ledger revamp)",
+    "ticket": "LIVE-40920"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/components/CustomImage/",
+    "reason": "Deleted by the Migrate custom lock screen epic (monorepo architecture 2027)",
+    "target": "@features/flow-custom-lock-screen (My Ledger revamp)",
+    "ticket": "LIVE-40920"
+  },
+  {
+    "path": "libs/ledger-live-common/src/transaction/",
+    "reason": "Moves to the new layers with the Send flow epic, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-send",
+    "ticket": "LIVE-40907"
+  },
+  {
+    "path": "libs/ledger-live-common/src/hooks/useBroadcast.ts",
+    "reason": "Moves to the new layers with the Send flow epic, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-send",
+    "ticket": "LIVE-40907"
+  },
+  {
+    "path": "libs/ledger-live-common/src/hooks/useDeviceTransactionConfig.ts",
+    "reason": "Moves to the new layers with the Send flow epic, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-send",
+    "ticket": "LIVE-40907"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/logic/screenTransactionHooks.ts",
+    "reason": "Moves to the new layers with the Send flow epic, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-send",
+    "ticket": "LIVE-40907"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/components/SpeedUpCancel/",
+    "reason": "Moves to the new layers with the Send flow epic, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-send",
+    "ticket": "LIVE-40907"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/components/EditTransaction/",
+    "reason": "Moves to the new layers with the Send flow epic, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-send",
+    "ticket": "LIVE-40907"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/components/EditOperationCard.tsx",
+    "reason": "Moves to the new layers with the Send flow epic, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-send",
+    "ticket": "LIVE-40907"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/components/TransactionsPendingConfirmationWarning.tsx",
+    "reason": "Moves to the new layers with the Send flow epic, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-send",
+    "ticket": "LIVE-40907"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/components/TransactionsPendingConfirmationWarning.tsx",
+    "reason": "Moves to the new layers with the Send flow epic, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-send",
+    "ticket": "LIVE-40907"
+  },
+  {
+    "path": "libs/ledger-live-common/src/transactionsAlerts/",
+    "reason": "Moves to the new layers with the Send flow epic, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-send",
+    "ticket": "LIVE-40907"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/components/TransactionsAlerts.tsx",
+    "reason": "Moves to the new layers with the Send flow epic, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-send",
+    "ticket": "LIVE-40907"
+  },
+  {
+    "path": "libs/ledger-live-common/src/intents/",
+    "reason": "Moves to the new layers with the Sign intent epic, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/platform-sign-*-intent",
+    "ticket": "LIVE-40908"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/components/TransactionConfirm/",
+    "reason": "Moves to the new layers with the Sign intent epic, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/platform-sign-*-intent",
+    "ticket": "LIVE-40908"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/components/TransactionRawConfirm/",
+    "reason": "Moves to the new layers with the Sign intent epic, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/platform-sign-*-intent",
+    "ticket": "LIVE-40908"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/components/SignMessageConfirm/",
+    "reason": "Moves to the new layers with the Sign intent epic, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/platform-sign-*-intent",
+    "ticket": "LIVE-40908"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/components/SelectAccount.tsx",
+    "reason": "Moves to the new layers with the Modular drawer flow epic, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-modular-drawer",
+    "ticket": "LIVE-40898"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/screens/SelectAccount.tsx",
+    "reason": "Moves to the new layers with the Modular drawer flow epic, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-modular-drawer",
+    "ticket": "LIVE-40898"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/components/AccountSelector.tsx",
+    "reason": "Moves to the new layers with the Modular drawer flow epic, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-modular-drawer",
+    "ticket": "LIVE-40898"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/components/SelectableAccountsList.tsx",
+    "reason": "Moves to the new layers with the Modular drawer flow epic, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-modular-drawer",
+    "ticket": "LIVE-40898"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/hooks/usePickAccountAsset.ts",
+    "reason": "Moves to the new layers with the Modular drawer flow epic, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/flow-modular-drawer",
+    "ticket": "LIVE-40898"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/screens/RequestAccount/",
+    "reason": "Moves to the new layers with the Wallet API server host epic, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/platform-wallet-api-server",
+    "ticket": "LIVE-40913"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/screens/FreezeFunds/",
+    "reason": "Moves to the new layers with the Drop Account from app families epic, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "app families on the account entities",
+    "ticket": "LIVE-40906"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/screens/UnfreezeFunds/",
+    "reason": "Moves to the new layers with the Drop Account from app families epic, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "app families on the account entities",
+    "ticket": "LIVE-40906"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/components/NoFunds/",
+    "reason": "Moves to the new layers with the Migrate earn epic, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/platform-earn",
+    "ticket": "LIVE-40927"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/components/NotEnoughFundsToUnstake/",
+    "reason": "Moves to the new layers with the Migrate earn epic, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/platform-earn",
+    "ticket": "LIVE-40927"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/hooks/useNavigateToStakeForAccount.ts",
+    "reason": "Moves to the new layers with the Migrate earn epic, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/platform-earn",
+    "ticket": "LIVE-40927"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/hooks/usePortfolioBalance.ts",
+    "reason": "Moves to the new layers with the Portfolio & PnL epic, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/platform-portfolio, platform-pnl",
+    "ticket": "LIVE-40976"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/hooks/usePortfolioBalanceDisplayState.ts",
+    "reason": "Moves to the new layers with the Portfolio & PnL epic, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/platform-portfolio, platform-pnl",
+    "ticket": "LIVE-40976"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/hooks/usePortfolioBalance.ts",
+    "reason": "Moves to the new layers with the Portfolio & PnL epic, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/platform-portfolio, platform-pnl",
+    "ticket": "LIVE-40976"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/hooks/usePortfolioBalanceForDisplay.ts",
+    "reason": "Moves to the new layers with the Portfolio & PnL epic, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/platform-portfolio, platform-pnl",
+    "ticket": "LIVE-40976"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/reducers/portfolioBalanceDisplay.ts",
+    "reason": "Moves to the new layers with the Portfolio & PnL epic, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/platform-portfolio, platform-pnl",
+    "ticket": "LIVE-40976"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/hooks/portfolio.ts",
+    "reason": "Moves to the new layers with the Portfolio & PnL epic, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/platform-portfolio, platform-pnl",
+    "ticket": "LIVE-40976"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/actions/portfolio.ts",
+    "reason": "Moves to the new layers with the Portfolio & PnL epic, off the legacy Account (account data, monorepo architecture 2027)",
+    "target": "@features/platform-portfolio, platform-pnl",
+    "ticket": "LIVE-40976"
   },
   {
     "path": "apps/ledger-live-desktop/src/mvvm/features/Borrow/",
