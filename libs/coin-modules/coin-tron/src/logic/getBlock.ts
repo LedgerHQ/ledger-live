@@ -23,6 +23,7 @@ import {
   decodeTrc20TransferLog,
 } from "../network/utils";
 import type { TrongridTxInfo, TrongridTxType } from "../types";
+import { TronMissingBlockReceipts } from "../types/errors";
 import { readCallValues } from "../network/callValue";
 import { readInternalTransfers } from "./internalTransfers";
 
@@ -54,16 +55,11 @@ export async function getBlock(
     throw new Error(`Invalid block height: ${height}`);
   }
 
-  const [data, txInfos] = await Promise.all([
+  const [data, txInfosOrError] = await Promise.all([
     getBlockWithTransactions(logger, config, height),
-    getTransactionInfoByBlockNum(logger, config, height).catch(error => {
-      logger("tron/getBlock", "Failed to fetch transaction info, falling back to ret fees", {
-        height,
-        error,
-      });
-      return [];
-    }),
+    getTransactionInfoByBlockNum(logger, config, height).catch((error: unknown) => ({ error })),
   ]);
+  const txInfos = readTxInfos(logger, height, data.transactions ?? [], txInfosOrError);
   const header = data.block_header.raw_data;
   const blockTimestamp = header.timestamp ?? 0;
 
@@ -85,6 +81,37 @@ export async function getBlock(
     .filter((tx): tx is BlockTransaction => tx !== null);
 
   return { info, transactions };
+}
+
+/**
+ * Without receipts, a successful contract call loses the TRC20 transfers, internal transfers and
+ * creation endowment only they hold, so its block must be retried rather than served unbalanced.
+ */
+function readTxInfos(
+  logger: Logger,
+  height: number,
+  rawTxs: BlockTransactionAPI[],
+  txInfosOrError: TransactionInfoByBlockNumAPI[] | { error: unknown },
+): TransactionInfoByBlockNumAPI[] {
+  if (Array.isArray(txInfosOrError)) return txInfosOrError;
+  const { error } = txInfosOrError;
+  if (rawTxs.some(isSuccessfulContractCall)) {
+    throw new TronMissingBlockReceipts(
+      `No receipts for block ${height}, which has contract calls: retry required`,
+      { height, cause: error },
+    );
+  }
+  logger("tron/getBlock", "Failed to fetch transaction info, falling back to ret fees", {
+    height,
+    error,
+  });
+  return [];
+}
+
+function isSuccessfulContractCall(tx: BlockTransactionAPI): boolean {
+  const type = tx.raw_data.contract[0]?.type;
+  const succeeded = (tx.ret?.[0]?.contractRet ?? "SUCCESS") === "SUCCESS";
+  return succeeded && (type === "TriggerSmartContract" || type === "CreateSmartContract");
 }
 
 function buildTxInfoMap(
@@ -130,10 +157,6 @@ function toBlockTransaction(
   };
 }
 
-/**
- * The debit/credit pair of every value the sender attached to a smart contract call (to the called
- * contract) or creation (to the created contract, which only the receipt names).
- */
 function contractAddressOf(
   contract: BlockTransactionAPI["raw_data"]["contract"][number],
   txDetail: TransactionInfoByBlockNumAPI | undefined,
@@ -143,6 +166,10 @@ function contractAddressOf(
   return undefined;
 }
 
+/**
+ * The debit/credit pair of every value the sender attached to a smart contract call (to the called
+ * contract) or creation (to the created contract, which only the receipt names).
+ */
 function toCallValueOperations(
   logger: Logger,
   tx: BlockTransactionAPI,
