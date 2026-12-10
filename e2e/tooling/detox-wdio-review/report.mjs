@@ -23,7 +23,7 @@ export function parseReport(text) {
   const specsSection = text.split(/^## Specs\s*$/m)[1]?.split(/^## /m)[0] ?? "";
   for (const line of specsSection.split("\n")) {
     if (!line.startsWith("|") || /^\|\s*-/.test(line) || line.startsWith("| Detox spec")) continue;
-    const [detoxSpec, wdioSpec, area, , status, findings = ""] = splitRow(line);
+    const [detoxSpec, wdioSpec, area, , status] = splitRow(line);
     const detox = unwrapCode(detoxSpec);
     const wdio = unwrapCode(wdioSpec);
     rows.push({
@@ -32,12 +32,6 @@ export function parseReport(text) {
       wdioSpec: wdio,
       area,
       status,
-      findings: findings
-        ? findings
-            .split("<br>")
-            .map(f => f.trim())
-            .filter(Boolean)
-        : [],
     });
   }
   return { baselineSha, uncommitted, rows };
@@ -113,12 +107,12 @@ function areaTable(rows) {
 
 function specsTable(rows) {
   const lines = [
-    "| Detox spec | WDIO spec | Area | TMS | Status | Findings |",
-    "| --- | --- | --- | --- | --- | --- |",
+    "| Detox spec | WDIO spec | Area | TMS | Status |",
+    "| --- | --- | --- | --- | --- |",
   ];
   for (const row of rows) {
     lines.push(
-      `| ${code(row.detoxSpec)} | ${code(row.wdioSpec)} | ${row.area} | ${row.tms.join(", ") || NONE} | ${row.status} | ${row.findings.map(escapeCell).join("<br>")} |`,
+      `| ${code(row.detoxSpec)} | ${code(row.wdioSpec)} | ${row.area} | ${row.tms.join(", ") || NONE} | ${row.status} |`,
     );
   }
   return lines.join("\n");
@@ -169,13 +163,12 @@ One row per Detox spec, plus one per WDIO spec that has no Detox original. Paths
 | Area | The Detox subfolder the spec sits in. |
 | TMS | The B2CQA test ids the spec reports to. |
 | Status | One value for both platforms, the worst of the two. |
-| Findings | Why the status is not \`in sync\`. \`[iOS]\` or \`[Android]\` marks a finding that applies to one platform only. |
 
 | Status | Meaning |
 | --- | --- |
 | pending | The Detox spec has no WDIO copy yet. |
 | in sync | The WDIO copy covers the same scenarios, steps and assertions, and uses the same user data. |
-| out of sync | The WDIO copy exists but differs. The Findings column says how: a different scope, a Detox change not carried across, stale user data, a Detox spec deleted or renamed, or a WDIO spec with no Detox original. |`;
+| out of sync | The WDIO copy exists but differs: a different scope, a Detox change not carried across, stale user data, a Detox spec deleted or renamed, or a WDIO spec with no Detox original. Ask an agent to investigate the spec for details. |`;
 
 export function renderReport(meta, rows, notes) {
   return `<!-- baseline-sha: ${meta.sha} -->

@@ -77,7 +77,7 @@ describe("report", () => {
 
   it("explains every column and every status", () => {
     const report = render(collected(), [{ key: REVIEWED, status: "in sync" }]);
-    for (const column of ["Detox spec", "WDIO spec", "Area", "TMS", "Status", "Findings"]) {
+    for (const column of ["Detox spec", "WDIO spec", "Area", "TMS", "Status"]) {
       assert.match(report, new RegExp(`^\\| ${column} \\| `, "m"));
     }
     for (const status of ["pending", "in sync", "out of sync"]) {
@@ -88,9 +88,7 @@ describe("report", () => {
   it("reads back the rows and the commit it wrote", () => {
     const input = collected({ deterministic: [STALE_USERDATA] });
     const parsed = parseReport(
-      render(input, [
-        { key: REVIEWED, status: "out of sync", findings: ["[iOS] a | piped \\| finding\\"] },
-      ]),
+      render(input, [{ key: REVIEWED, status: "out of sync", findings: ["[iOS] a finding"] }]),
     );
 
     assert.equal(parsed.baselineSha, SHA);
@@ -102,7 +100,6 @@ describe("report", () => {
         wdioSpec: "swapETH_SOL.spec.ts",
         area: "swap",
         status: "out of sync",
-        findings: [STALE_USERDATA, "[iOS] a | piped \\| finding\\"],
       },
       {
         key: "send/sendBTC.spec.ts",
@@ -110,7 +107,6 @@ describe("report", () => {
         wdioSpec: null,
         area: "send",
         status: "pending",
-        findings: [],
       },
     ]);
   });

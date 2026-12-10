@@ -6,7 +6,7 @@ This folder contains the end-to-end tests for the **Ledger Wallet Mobile** app.
 
 ## Migration from Detox
 
-[`MIGRATION.md`](MIGRATION.md) shows how far each Detox spec has come. Refresh it with the `/e2e-mobile-detox-wdio-review` skill, never by hand. The words it uses are in [`GLOSSARY.md`](GLOSSARY.md).
+[`MIGRATION.md`](MIGRATION.md) shows how far each Detox spec has come. Refresh it with the `/e2e-mobile-detox-wdio-review` skill, never by hand. The words it uses are in the skill's [glossary](../../.agents/skills/e2e-mobile-detox-wdio-review/GLOSSARY.md).
 
 ## Running tests
 

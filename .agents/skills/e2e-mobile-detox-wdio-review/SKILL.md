@@ -5,7 +5,7 @@ description: Compare every Detox mobile e2e spec with its WDIO copy in e2e/mobil
 
 # Detox to WDIO diff-review
 
-Produce `e2e/mobile-v2/MIGRATION.md`: one row per Detox spec, with a status and the findings behind it. The words used here (Pair, Runner, Baseline SHA, Full check, the statuses) are defined in [the glossary](../../../e2e/mobile-v2/GLOSSARY.md).
+Produce `e2e/mobile-v2/MIGRATION.md`: one row per Detox spec, with its status. The words used here (Pair, Baseline SHA, Full check, Finding, the statuses) are defined in [the migration glossary](GLOSSARY.md).
 
 **Report only.** Never edit a spec, a page object, a flow, a `userdata/` file or `equivalences.json`. The only file this skill writes is `MIGRATION.md`, and only through `render.mjs`. Do not commit it: the person who ran the skill decides.
 
@@ -46,7 +46,7 @@ QAA-1888 adds checks 5 to 7 here: artifact parity, Detox leakage, isolation.
 
 `pending` comes from the script: the Detox spec has no WDIO copy yet, so there is nothing to review. A row with `deterministic` findings stays `out of sync`.
 
-Write each finding as one short line naming the file and member, prefixed with `[iOS]` or `[Android]` when it applies to one platform only. Example: `flows/swap.flows.ts selectCurrency still skips when the ticker is already selected (Detox removed this in utils/swapUtils.ts)`.
+The report shows only the status. Findings go in the verdicts and in your summary to the person who ran the skill. Write each finding as one short line naming the file and member, prefixed with `[iOS]` or `[Android]` when it applies to one platform only. Example: `flows/swap.flows.ts selectCurrency still skips when the ticker is already selected (Detox removed this in utils/swapUtils.ts)`.
 
 If you believe a candidate is a renamed method with the same locators and the same check, keep it as a finding and list it in your summary: a human adds confirmed renames to `assertionRenames`.
 

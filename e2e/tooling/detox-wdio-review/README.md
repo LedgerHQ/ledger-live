@@ -1,6 +1,6 @@
 # e2e/tooling/detox-wdio-review
 
-Node CLIs behind the [`e2e-mobile-detox-wdio-review`](../../../.agents/skills/e2e-mobile-detox-wdio-review/SKILL.md) skill. They compare each Detox mobile spec with its WDIO copy and write [`e2e/mobile-v2/MIGRATION.md`](../../mobile-v2/MIGRATION.md). Words such as Pair, Baseline SHA and the statuses are defined in the [glossary](../../mobile-v2/GLOSSARY.md).
+Node CLIs behind the [`e2e-mobile-detox-wdio-review`](../../../.agents/skills/e2e-mobile-detox-wdio-review/SKILL.md) skill. They compare each Detox mobile spec with its WDIO copy and write [`e2e/mobile-v2/MIGRATION.md`](../../mobile-v2/MIGRATION.md). Words such as Pair, Baseline SHA and the statuses are defined in the skill's [glossary](../../../.agents/skills/e2e-mobile-detox-wdio-review/GLOSSARY.md).
 
 | File | Role |
 | --- | --- |

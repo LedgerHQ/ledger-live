@@ -576,7 +576,7 @@ export function collect({
         carried: true,
         deterministic: [],
         candidates: [],
-        findings: previousRow.findings,
+        findings: [],
       });
       continue;
     }
