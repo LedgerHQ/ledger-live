@@ -64,6 +64,7 @@ const RESOURCES = {
           review: "Review",
           connecting: "Connecting to agent…",
           confirmOnDevice: "Confirm on Ledger…",
+          savingProfile: "Saving the agent profile…",
           reject: "Reject",
           rejecting: "Rejecting…",
           unavailable: "Approving agents in Ledger Wallet is coming soon.",
@@ -86,6 +87,11 @@ const RESOURCES = {
             title: "Your agent is added and ready to use.",
             description: "Its name and description could not be saved.",
             continue: "Continue",
+            retry: "Retry",
+          },
+          rejectRefused: {
+            title: "This agent can no longer be rejected",
+            description: "Your Ledger may have added it already. Approve it to finish adding it.",
           },
           delivery: {
             enrolled: "Agent enrolled",

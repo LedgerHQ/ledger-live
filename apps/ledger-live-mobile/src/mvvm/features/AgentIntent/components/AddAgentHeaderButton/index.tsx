@@ -1,22 +1,19 @@
 import React from "react";
-import { useNavigation } from "@react-navigation/native";
-import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { IconButton } from "@ledgerhq/lumen-ui-rnative";
 import { Plus } from "@ledgerhq/lumen-ui-rnative/symbols";
-import { ScreenName } from "~/const";
 import { useTranslation } from "~/context/Locale";
-import type { AgentIntentNavigatorParamList } from "../../types";
+import { useAddAgentHeaderButtonViewModel } from "./useAddAgentHeaderButtonViewModel";
 
 export function AddAgentHeaderButton() {
   const { t } = useTranslation();
-  const navigation = useNavigation<NativeStackNavigationProp<AgentIntentNavigatorParamList>>();
+  const { onAddAgent } = useAddAgentHeaderButtonViewModel();
   return (
     <IconButton
       icon={Plus}
       appearance="no-background"
       size="md"
       accessibilityLabel={t("agentIntent.hub.addAgent")}
-      onPress={() => navigation.navigate(ScreenName.AgentIntentAddAgent)}
+      onPress={onAddAgent}
       testID="agent-intent-add-agent"
     />
   );

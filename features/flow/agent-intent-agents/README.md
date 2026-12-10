@@ -30,4 +30,4 @@ The empty state shows the agent setup prompt of `@ledgerhq/agent-intent-sdk` for
 />
 ```
 
-The steps follow `createAgentEnrollment` of `@features/platform-agent-intent`, with `runDeviceSteps` and `reject` already bound to the device session and the agent's access by the app. Without `startEnrollment` the approval stays disabled. `previewAgentLink` reads a link without checking its signature: only for display until `validateAgentLink` is available.
+The steps follow `createAgentEnrollment` of `@features/platform-agent-intent`, with `runDeviceSteps` and `reject` already bound to the device session and the agent's access by the app. Without `startEnrollment` the approval stays disabled. Once the device steps succeed, Reject is no longer offered and the approval only retries the profile; a `reject` refused with `AgentEnrollmentCommittedError` keeps the review open instead of leaving. `previewAgentLink` reads a link without checking its signature: only for display until `validateAgentLink` is available.

@@ -3,6 +3,7 @@ import { Linking } from "react-native";
 import { http, HttpResponse } from "msw";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { track } from "@shared/analytics";
+import { copyToClipboard } from "@shared/clipboard";
 import { render, screen, withFlagOverrides } from "@tests/test-renderer";
 import { server } from "@tests/server";
 import { NavigatorName, ScreenName } from "~/const";
@@ -12,6 +13,11 @@ import { agentIntents } from "~/mocks/agentIntent/data";
 import { ManageAgentsButton } from "LLM/features/MyWallet/views/ManageAgentsButton";
 import { AgentIntentNavigator, AgentIntentTabNavigator } from "../Navigator";
 import { AGENT_INTENT_MOCK_BFF_URL } from "../agentIntentBffUrl";
+
+jest.mock("@shared/clipboard", () => ({
+  ...jest.requireActual("@shared/clipboard"),
+  copyToClipboard: jest.fn().mockResolvedValue(true),
+}));
 
 const Stack = createNativeStackNavigator();
 
@@ -155,6 +161,20 @@ describe("Agent Intent", () => {
 
       expect(await screen.findByText("1,643.31 USDC")).toBeVisible();
       expect(screen.getByText("with 1inch")).toBeVisible();
+    });
+
+    it("should copy the setup prompt and open the guide from the add agent screen", async () => {
+      const { user } = render(<AgentIntentNavigator />);
+      const [addAgent] = await screen.findAllByRole("button", { name: "Add an agent" });
+
+      await user.press(addAgent);
+      await user.press(await screen.findByTestId("agent-intent-copy-prompt"));
+      await user.press(screen.getByText("See how it works"));
+
+      expect(copyToClipboard).toHaveBeenCalledWith(
+        expect.stringContaining(new URL(urls.agentIntentApp).host),
+      );
+      expect(openURL).toHaveBeenCalledWith(urls.agentIntentSetup);
     });
   });
 });
