@@ -1297,6 +1297,181 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
     });
   });
 
+  describe("locked at startup and unplugged", () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it("should show the power on sheet and reconnect without a failed frame when unplugged from deviceLocked", () => {
+      const connect = jest.fn();
+      const statuses: string[] = [];
+      useSession.mockReturnValue(session({ state: "deviceLocked", context: null, connect }));
+      const { result, rerender } = renderHook(() => {
+        const model = useDeviceOnboardingFunnelViewModel();
+        statuses.push(model.status);
+        return model;
+      });
+
+      useSession.mockReturnValue(session({ state: "awaitingSession", context: null, connect }));
+      rerender(undefined);
+
+      expect(statuses).not.toContain("failed");
+      const poweredOff = checksModel(result.current);
+      expect(poweredOff.checks.state).toBe("synchronizing");
+      expect(poweredOff.unlockSheet).toBeNull();
+      expect(poweredOff.powerOnSheet).toEqual({
+        deviceModelId: DeviceModelId.stax,
+        deviceName: "Ledger Stax",
+        onQuit: expect.any(Function),
+      });
+      expect(connect).toHaveBeenCalledTimes(1);
+      expect(connect).toHaveBeenCalledWith("device-id");
+    });
+
+    it("should recover without a failed frame when readingState renders before deviceLocked", () => {
+      const connect = jest.fn();
+      const statuses: string[] = [];
+      useSession.mockReturnValue(session({ state: "readingState", context: null, connect }));
+      const { result, rerender } = renderHook(() => {
+        const model = useDeviceOnboardingFunnelViewModel();
+        statuses.push(model.status);
+        return model;
+      });
+
+      useSession.mockReturnValue(session({ state: "deviceLocked", context: null, connect }));
+      rerender(undefined);
+      useSession.mockReturnValue(session({ state: "awaitingSession", context: null, connect }));
+      rerender(undefined);
+
+      expect(statuses).not.toContain("failed");
+      const poweredOff = checksModel(result.current);
+      expect(poweredOff.checks.state).toBe("synchronizing");
+      expect(poweredOff.unlockSheet).toBeNull();
+      expect(poweredOff.powerOnSheet).not.toBeNull();
+      expect(connect).toHaveBeenCalledTimes(1);
+      expect(connect).toHaveBeenCalledWith("device-id");
+    });
+
+    it("should swap powerOnSheet back to unlockSheet without a failed frame when replugged while still locked", () => {
+      const connect = jest.fn();
+      const statuses: string[] = [];
+      useSession.mockReturnValue(session({ state: "deviceLocked", context: null, connect }));
+      const { result, rerender } = renderHook(() => {
+        const model = useDeviceOnboardingFunnelViewModel();
+        statuses.push(model.status);
+        return model;
+      });
+
+      useSession.mockReturnValue(session({ state: "awaitingSession", context: null, connect }));
+      rerender(undefined);
+      useSession.mockReturnValue(session({ state: "deviceLocked", context: null, connect }));
+      rerender(undefined);
+
+      expect(statuses).not.toContain("failed");
+      const locked = checksModel(result.current);
+      expect(locked.checks.state).toBe("synchronizing");
+      expect(locked.powerOnSheet).toBeNull();
+      expect(locked.unlockSheet).toEqual({
+        deviceModelId: DeviceModelId.stax,
+        deviceName: "Ledger Stax",
+      });
+    });
+
+    it("should resume cleanly into seeded checks when replugged and unlocked", () => {
+      const connect = jest.fn();
+      useSession.mockReturnValue(session({ state: "deviceLocked", context: null, connect }));
+      const { result, rerender } = renderHook(() => useDeviceOnboardingFunnelViewModel());
+
+      useSession.mockReturnValue(session({ state: "awaitingSession", context: null, connect }));
+      rerender(undefined);
+      useSession.mockReturnValue(session({ state: "readingState", context: null, connect }));
+      rerender(undefined);
+      expect(checksModel(result.current).powerOnSheet).toBeNull();
+      expect(checksModel(result.current).unlockSheet).toBeNull();
+
+      useSession.mockReturnValue(
+        session({
+          state: "checks.checksIdle",
+          context: { onboardedOnEntry: true } as DeviceOnboardingSession["context"],
+          connect,
+        }),
+      );
+      rerender(undefined);
+
+      const resumed = checksModel(result.current);
+      expect(resumed.checks.state).toBe("checking");
+      expect(resumed.powerOnSheet).toBeNull();
+      expect(resumed.unlockSheet).toBeNull();
+    });
+
+    it("should transition cleanly to unseeded intro when replugged and resolved as unseeded", () => {
+      const connect = jest.fn();
+      const statuses: string[] = [];
+      useSession.mockReturnValue(session({ state: "deviceLocked", context: null, connect }));
+      const { result, rerender } = renderHook(() => {
+        const model = useDeviceOnboardingFunnelViewModel();
+        statuses.push(model.status);
+        return model;
+      });
+
+      useSession.mockReturnValue(session({ state: "awaitingSession", context: null, connect }));
+      rerender(undefined);
+      useSession.mockReturnValue(
+        session({
+          state: "awaitingStart",
+          context: { onboardedOnEntry: false } as DeviceOnboardingSession["context"],
+          connect,
+        }),
+      );
+      rerender(undefined);
+
+      expect(statuses).not.toContain("failed");
+      expect(result.current.status).toBe("unseededIntroKaraoke");
+    });
+
+    it("should show the reconnect sheet after 30 s and restart the wait on retry", () => {
+      const connect = jest.fn();
+      useSession.mockReturnValue(session({ state: "deviceLocked", context: null, connect }));
+      const { result, rerender } = renderHook(() => useDeviceOnboardingFunnelViewModel());
+
+      useSession.mockReturnValue(session({ state: "awaitingSession", context: null, connect }));
+      rerender(undefined);
+
+      act(() => {
+        jest.advanceTimersByTime(30_000);
+      });
+
+      const timedOut = checksModel(result.current);
+      expect(timedOut.powerOnSheet).toBeNull();
+      expect(timedOut.reconnectSheet?.connection.state).toBe("failed");
+
+      act(() => {
+        timedOut.reconnectSheet?.connection.retry();
+      });
+
+      expect(connect).toHaveBeenCalledTimes(2);
+      expect(checksModel(result.current).reconnectSheet).toBeNull();
+      expect(checksModel(result.current).powerOnSheet).not.toBeNull();
+    });
+
+    it("should quit the machine without confirmation when closed while off from startup lock", () => {
+      const connect = jest.fn();
+      useSession.mockReturnValue(session({ state: "deviceLocked", context: null, connect }));
+      const { result, rerender } = renderHook(() => useDeviceOnboardingFunnelViewModel());
+
+      useSession.mockReturnValue(session({ state: "awaitingSession", context: null, connect }));
+      rerender(undefined);
+
+      act(() => checksModel(result.current).powerOnSheet?.onQuit());
+
+      expect(send).toHaveBeenCalledWith({ type: "QUIT" });
+    });
+  });
+
   it("should drop the locked screen when the connection is lost", () => {
     const firmware = {
       firmwareVersion: "1.0.0",

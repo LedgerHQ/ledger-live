@@ -14,8 +14,13 @@ import { getDeviceModel } from "@ledgerhq/devices";
 import { useDeviceManagementKit } from "@ledgerhq/live-dmk-mobile";
 import {
   type ChecksTracking,
-  type ReconnectSheetProps,
+  deviceLockedState,
+  type HeldState,
+  isDeviceOffDuringChecks,
+  isHoldingLockedScreen,
   lastSavedStepName,
+  nextHeldState,
+  type ReconnectSheetProps,
   unseededChecksTracking,
 } from "@features/flow-device-onboarding";
 import {
@@ -70,14 +75,10 @@ import { toChecksError, toFirmwareUpdate } from "LLM/features/DeviceOnboarding/u
 import {
   canRetryWithoutUser,
   giveUpAfterPowerOnMs,
-  isDeviceOffDuringChecks,
   powerOnAfterUpdateDelayMs,
 } from "LLM/features/DeviceOnboarding/utils/deviceOff";
 import { checksScreenForPhase, phaseOf } from "LLM/features/DeviceOnboarding/utils/funnelPhase";
-import {
-  deviceLockedState,
-  toDeviceUnlockSheetProps,
-} from "LLM/features/DeviceOnboarding/utils/deviceLocked";
+import { toDeviceUnlockSheetProps } from "LLM/features/DeviceOnboarding/utils/deviceLocked";
 import { selectPairedKnownDevices } from "LLM/features/DeviceOnboarding/utils/pairedDevice";
 import {
   useRestoreDismissal,
@@ -358,31 +359,6 @@ function connectWhenIdle(
   started.current = true;
   if (onboarding.status !== "idle" || onboarding.state !== null || onboarding.error) return;
   onboarding.connect();
-}
-
-type HeldState = Readonly<{ state: string; afterLock: boolean }>;
-
-function isHoldingLockedScreen(machineState: string | null, held: HeldState | null) {
-  return (
-    machineState === deviceLockedState ||
-    (machineState === "readingState" && held?.afterLock === true)
-  );
-}
-
-function nextHeldState(
-  held: HeldState | null,
-  machineState: string | null,
-  holding: boolean,
-  holdsScreen: boolean,
-): HeldState | null {
-  if (machineState === null) return null;
-  if (holding) {
-    return held?.afterLock ? held : { state: held?.state ?? machineState, afterLock: true };
-  }
-  if (!holdsScreen) return null;
-  return held?.state === machineState && !held.afterLock
-    ? held
-    : { state: machineState, afterLock: false };
 }
 
 function checksQuit(actions: ScreenActions): () => void {
@@ -684,7 +660,7 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
   const returningFromFirmwareUpdate = onboarding.context?.returningFromFirmwareUpdate === true;
   const deviceOffDuringChecks = isDeviceOffDuringChecks({
     machineState,
-    heldMachineState: heldState?.state ?? null,
+    held: heldState,
     onboardedOnEntry,
     hasLiveDevice: onboarding.liveDevice !== null,
     returningFromFirmwareUpdate,

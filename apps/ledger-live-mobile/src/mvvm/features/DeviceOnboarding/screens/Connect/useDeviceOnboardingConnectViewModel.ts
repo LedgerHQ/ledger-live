@@ -17,9 +17,9 @@ import {
 } from "../../hooks/DeviceOnboardingProvider";
 import { useOfferSync } from "../../hooks/useOfferSync";
 import type { DeviceUnlockSheetProps } from "../../types";
-import { deviceLockedState, toDeviceUnlockSheetProps } from "../../utils/deviceLocked";
+import { toDeviceUnlockSheetProps } from "../../utils/deviceLocked";
 import { selectPairedKnownDevices } from "../../utils/pairedDevice";
-import { shouldRevealFunnel } from "@features/flow-device-onboarding";
+import { deviceLockedState, shouldRevealFunnel } from "@features/flow-device-onboarding";
 
 export type DeviceOnboardingConnectModel = Readonly<{
   closeLabel: string;

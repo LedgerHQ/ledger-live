@@ -1,4 +1,4 @@
-import type { ChecksScreenState } from "@features/flow-device-onboarding";
+import { isResumingChecks, type ChecksScreenState } from "@features/flow-device-onboarding";
 import { toChecksScreenState } from "./checksPhase";
 
 export type FunnelPhase = "connecting" | "failed" | "checks" | "resumingChecks" | "synchronizing";
@@ -22,32 +22,6 @@ const topLevel = {
 } as const satisfies Record<string, FunnelPhase>;
 
 const seededSuccessExits = new Set(["syncOffer", "done"]);
-
-const statesBeforeChecksResume = new Set([
-  "awaitingSessionAfterFirmwareUpdate",
-  "readingState",
-  "routing",
-]);
-
-export function isResumingChecks({
-  machineState,
-  onboardedOnEntry,
-  returningFromFirmwareUpdate,
-  heldBackUpdatePending = false,
-}: Readonly<{
-  machineState: string | null;
-  onboardedOnEntry: boolean | null;
-  returningFromFirmwareUpdate: boolean;
-  /** A device set up in this run comes back from its held-back update like a seeded one. */
-  heldBackUpdatePending?: boolean;
-}>): boolean {
-  return (
-    returningFromFirmwareUpdate &&
-    (onboardedOnEntry === true || heldBackUpdatePending) &&
-    machineState !== null &&
-    statesBeforeChecksResume.has(machineState)
-  );
-}
 
 export function phaseOf(
   machineState: string | null,
