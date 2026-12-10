@@ -113,6 +113,7 @@ export function ConnectKnownOrNewDeviceView({
   onCloseDeviceStateSheet,
   onCloseAddModeErrorSheet,
   checkIsNewDevice,
+  activeDeviceKey,
   listFooter,
   children,
 }: Readonly<ConnectKnownOrNewDeviceViewProps>): React.JSX.Element {
@@ -145,7 +146,12 @@ export function ConnectKnownOrNewDeviceView({
 
   return (
     <>
-      <DeviceSection {...listProps} checkIsNewDevice={checkIsNewDevice} listFooter={listFooter}>
+      <DeviceSection
+        {...listProps}
+        checkIsNewDevice={checkIsNewDevice}
+        activeDeviceKey={activeDeviceKey}
+        listFooter={listFooter}
+      >
         {children}
       </DeviceSection>
       <DeviceStateSheet

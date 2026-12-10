@@ -29,12 +29,15 @@ function renderIconButton(item: TopBarActionIcon, appearance: IconButtonProps["a
 type CustomTopBarProps = {
   leadingElement?: React.ReactNode;
   leadingIcons?: readonly TopBarActionIcon[];
+  /** Shown before the trailing icons. */
+  trailingElement?: React.ReactNode;
   trailingIcons?: readonly TopBarActionIcon[];
 };
 
 export function CustomTopBar({
   leadingElement,
   leadingIcons = [],
+  trailingElement,
   trailingIcons = [],
 }: Readonly<CustomTopBarProps>) {
   const isAndroid = Platform.OS === "android";
@@ -47,6 +50,7 @@ export function CustomTopBar({
       </Box>
 
       <Box lx={iconsGroupLayout}>
+        {trailingElement}
         {trailingIcons.map(item => renderIconButton(item, appearance))}
       </Box>
     </Box>

@@ -8,19 +8,13 @@ import {
   ListItemTitle,
   ListItemTrailing,
   Spot,
-  Tag,
 } from "@ledgerhq/lumen-ui-rnative";
 import { Check } from "@ledgerhq/lumen-ui-rnative/symbols";
 import type { DeviceVerdict } from "@features/platform-device-kit";
 import { useTranslation } from "@shared/i18n";
 import type { DeviceStatusRow } from "./DeviceStatus.types";
+import { DeviceRowStatusTag } from "./DeviceRowStatusTag";
 import { GLYPHS, toneOf } from "./deviceStatusVisuals";
-
-const ROW_TAG_APPEARANCE = {
-  connected: "success",
-  available: "accent-subtle",
-  unavailable: "gray",
-} as const;
 
 /** One list (PRD D21): the active device has a check, every other device its status tag. */
 export function DeviceStatusRows({
@@ -60,11 +54,7 @@ export function DeviceStatusRows({
               {row.isActive ? (
                 <Check size={24} color="active" />
               ) : (
-                <Tag
-                  size="md"
-                  appearance={ROW_TAG_APPEARANCE[row.status]}
-                  label={t(`deviceStatus.rowStatus.${row.status}`)}
-                />
+                <DeviceRowStatusTag size="md" status={row.status} />
               )}
             </ListItemTrailing>
           </ListItem>

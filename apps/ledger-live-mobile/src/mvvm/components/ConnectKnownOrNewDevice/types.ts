@@ -68,6 +68,8 @@ export type ConnectKnownOrNewDeviceViewProps = {
   onCloseAddModeErrorSheet: () => void;
   /** Whether a device is not in the known devices, for the events about that device. */
   checkIsNewDevice: (device: Device) => boolean;
+  /** The row of the active device, which shows a check. Missing while `lwmDeviceStatus` is off. */
+  activeDeviceKey?: string;
   listFooter?: ReactNode;
   children?: ReactNode;
 };

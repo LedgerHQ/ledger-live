@@ -3,6 +3,7 @@ import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useTopBarViewModel } from "./useTopBarViewModel";
 import { TopBarView } from "./TopBarView";
+import { DeviceStatusEntry } from "LLM/features/DeviceStatus";
 
 type TopBarProps = {
   screenName?: string;
@@ -46,6 +47,7 @@ export function TopBar({ screenName }: Readonly<TopBarProps>) {
       openSyncDrawer={openSyncDrawer}
       closeSyncDrawer={closeSyncDrawer}
       onTryRefresh={onTryRefresh}
+      trailingElement={<DeviceStatusEntry />}
     />
   );
 }
