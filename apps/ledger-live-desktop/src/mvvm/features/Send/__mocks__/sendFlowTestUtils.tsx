@@ -570,10 +570,10 @@ export const renderSendFlow = (
       ),
       contacts: { contacts: [...contacts] },
       settings: {
-        counterValue: "USD",
         counterValueExchange: "BINANCE",
         currenciesSettings: {},
       },
+      settingsCurrency: { counterValue: "USD" },
       ...(options?.flags ? withFlagOverrides(options.flags) : {}),
     },
     // Insufficient funds offers Get funds only for a currency the Buy catalog (tests/handlers/buy.ts) lists.

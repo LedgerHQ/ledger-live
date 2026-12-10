@@ -1,4 +1,5 @@
 import { settingsAssetManagementInitialState } from "@domain/entity-settings-asset-management";
+import { settingsCurrencyInitialState } from "@features/platform-settings-currency";
 import { FEATURE_FLAGS_INITIAL_STATE } from "@shared/feature-flags";
 import BigNumber from "bignumber.js";
 import { genAccount, genTokenAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
@@ -43,6 +44,7 @@ function makeState(lastSeenDate: string | null, accounts: Account[]): State {
     settings: {
       ...SETTINGS_INITIAL_STATE,
     },
+    settingsCurrency: settingsCurrencyInitialState,
     settingsAssetManagement: {
       ...settingsAssetManagementInitialState,
       filterTokenOperationsZeroAmount: false,

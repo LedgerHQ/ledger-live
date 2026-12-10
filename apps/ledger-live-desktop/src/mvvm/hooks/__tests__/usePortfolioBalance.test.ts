@@ -49,9 +49,9 @@ const defaultInitialState = {
   accounts: [],
   settings: {
     ...INITIAL_STATE,
-    counterValue: "USD",
     selectedTimeRange: "day" as const,
   },
+  settingsCurrency: { counterValue: "USD" },
 };
 
 const syncingState = {

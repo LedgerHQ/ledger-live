@@ -52,6 +52,7 @@ import {
 } from "~/reducers/settings";
 import { settingsAssetManagementInitialState } from "@domain/entity-settings-asset-management";
 import { settingsNotificationsInitialState } from "@domain/entity-settings-notifications";
+import { settingsCurrencyInitialState } from "@features/platform-settings-currency";
 import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
 import { settingsThemeInitialState } from "@features/platform-settings-theme";
 import { settingsSecurityInitialState } from "@domain/entity-settings-security";
@@ -119,6 +120,7 @@ const INITIAL_STATE: State = {
   settingsSecurity: settingsSecurityInitialState,
   settingsTheme: settingsThemeInitialState,
   settingsLanguage: initialSettingsLanguageState(),
+  settingsCurrency: settingsCurrencyInitialState,
   settingsPrivacy: settingsPrivacyInitialState,
   settingsNotifications: settingsNotificationsInitialState,
   settingsAssetManagement: settingsAssetManagementInitialState,

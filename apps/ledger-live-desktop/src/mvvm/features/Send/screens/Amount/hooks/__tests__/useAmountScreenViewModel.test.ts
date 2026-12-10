@@ -179,10 +179,8 @@ function renderViewModel(
       }),
     {
       initialState: {
-        settings: {
-          ...INITIAL_STATE_SETTINGS,
-          counterValue: "USD",
-        },
+        settings: INITIAL_STATE_SETTINGS,
+        settingsCurrency: { counterValue: "USD" },
       },
     },
   );
@@ -266,10 +264,8 @@ describe("useAmountScreenViewModel", () => {
         }),
       {
         initialState: {
-          settings: {
-            ...INITIAL_STATE_SETTINGS,
-            counterValue: "USD",
-          },
+          settings: INITIAL_STATE_SETTINGS,
+          settingsCurrency: { counterValue: "USD" },
         },
       },
     );
@@ -322,7 +318,12 @@ describe("useAmountScreenViewModel", () => {
             transactionActions: { updateTransaction } as never,
             onSelectCoinControl: jest.fn(),
           }),
-        { initialState: { settings: { ...INITIAL_STATE_SETTINGS, counterValue: "USD" } } },
+        {
+          initialState: {
+            settings: { ...INITIAL_STATE_SETTINGS },
+            settingsCurrency: { counterValue: "USD" },
+          },
+        },
       );
 
       const mediumOption = result.current.feeSelector.options.find(o => o.id === "medium");
@@ -354,7 +355,12 @@ describe("useAmountScreenViewModel", () => {
             transactionActions: { updateTransaction } as never,
             onSelectCoinControl: jest.fn(),
           }),
-        { initialState: { settings: { ...INITIAL_STATE_SETTINGS, counterValue: "USD" } } },
+        {
+          initialState: {
+            settings: { ...INITIAL_STATE_SETTINGS },
+            settingsCurrency: { counterValue: "USD" },
+          },
+        },
       );
 
       const customOption = result.current.feeSelector.options.find(o => o.id === "custom");
@@ -403,10 +409,8 @@ describe("useAmountScreenViewModel", () => {
         }),
       {
         initialState: {
-          settings: {
-            ...INITIAL_STATE_SETTINGS,
-            counterValue: "USD",
-          },
+          settings: INITIAL_STATE_SETTINGS,
+          settingsCurrency: { counterValue: "USD" },
         },
       },
     );
@@ -451,7 +455,12 @@ describe("useAmountScreenViewModel", () => {
             transactionActions: { updateTransaction: jest.fn() } as never,
             onSelectCoinControl: jest.fn(),
           }),
-        { initialState: { settings: { ...INITIAL_STATE_SETTINGS, counterValue: "USD" } } },
+        {
+          initialState: {
+            settings: { ...INITIAL_STATE_SETTINGS },
+            settingsCurrency: { counterValue: "USD" },
+          },
+        },
       );
     }
 

@@ -90,7 +90,10 @@ describe("useFeeInfo", () => {
       subAccounts: [usdcSubAccount],
     });
     const { result } = renderHook(() => useFeeInfo(params), {
-      initialState: { settings: { ...INITIAL_STATE_SETTINGS, counterValue: "USD" } },
+      initialState: {
+        settings: { ...INITIAL_STATE_SETTINGS },
+        settingsCurrency: { counterValue: "USD" },
+      },
     });
 
     expect(result.current.feeSummary).not.toBeNull();
@@ -101,7 +104,10 @@ describe("useFeeInfo", () => {
   it("falls back to the parent account unit when feeCurrencyAccountId is not provided", () => {
     const params = buildParams({ feeCurrencyAccountId: null });
     const { result } = renderHook(() => useFeeInfo(params), {
-      initialState: { settings: { ...INITIAL_STATE_SETTINGS, counterValue: "USD" } },
+      initialState: {
+        settings: { ...INITIAL_STATE_SETTINGS },
+        settingsCurrency: { counterValue: "USD" },
+      },
     });
 
     expect(result.current.feeSummary?.cryptoLabel).toContain("BTC");
@@ -114,7 +120,10 @@ describe("useFeeInfo", () => {
       subAccounts: [],
     });
     const { result } = renderHook(() => useFeeInfo(params), {
-      initialState: { settings: { ...INITIAL_STATE_SETTINGS, counterValue: "USD" } },
+      initialState: {
+        settings: { ...INITIAL_STATE_SETTINGS },
+        settingsCurrency: { counterValue: "USD" },
+      },
     });
 
     expect(result.current.feeSummary?.cryptoLabel).toContain("BTC");
@@ -124,7 +133,10 @@ describe("useFeeInfo", () => {
   it("returns null feeSummary when estimatedFees is zero and no countervalue is available", () => {
     const params = buildParams({ estimatedFees: new BigNumber(0) });
     const { result } = renderHook(() => useFeeInfo(params), {
-      initialState: { settings: { ...INITIAL_STATE_SETTINGS, counterValue: "USD" } },
+      initialState: {
+        settings: { ...INITIAL_STATE_SETTINGS },
+        settingsCurrency: { counterValue: "USD" },
+      },
     });
 
     expect(result.current.feeSummary).toBeNull();

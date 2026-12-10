@@ -13,6 +13,10 @@ import {
   restoreSettingsPrivacy,
   settingsPrivacyInitialState,
 } from "@features/platform-settings-privacy";
+import {
+  restoreSettingsCurrency,
+  settingsCurrencyInitialState,
+} from "@features/platform-settings-currency";
 import { restoreSettingsLanguage } from "@features/platform-settings-language";
 import { restoreSettingsTheme, settingsThemeInitialState } from "@features/platform-settings-theme";
 import {
@@ -48,6 +52,7 @@ export function useMobileDebugResetActions() {
           dispatch(restoreSettingsPrivacy(settingsPrivacyInitialState));
           dispatch(restoreSettingsTheme(settingsThemeInitialState));
           dispatch(restoreSettingsLanguage(initialSettingsLanguageState()));
+          dispatch(restoreSettingsCurrency(settingsCurrencyInitialState));
         }),
       forgetDevices: () => confirmDestructiveOperation(() => dispatch(forgetAllKnownDevices())),
     }),

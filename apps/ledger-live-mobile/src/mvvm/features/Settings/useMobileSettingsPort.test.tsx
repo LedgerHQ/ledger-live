@@ -129,12 +129,12 @@ describe("useMobileSettingsPort", () => {
     act(() => {
       result.current.setValue({ key: "currency", value: "BTC" });
     });
-    expect(store.getState().settings.counterValue).toBe("bitcoin");
+    expect(store.getState().settingsCurrency.counterValue).toBe("bitcoin");
 
     act(() => {
       result.current.setValue({ key: "currency", value: "NOPE" });
     });
-    expect(store.getState().settings.counterValue).toBe("bitcoin");
+    expect(store.getState().settingsCurrency.counterValue).toBe("bitcoin");
   });
 
   it("offers the supported languages and countervalues", () => {

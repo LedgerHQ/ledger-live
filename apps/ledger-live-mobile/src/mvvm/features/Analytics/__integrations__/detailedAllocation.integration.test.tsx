@@ -48,10 +48,7 @@ describe("DetailedAllocation Integration Tests", () => {
         ...state.accounts,
         active: [btcAccount, ethAccount, adaAccount],
       },
-      settings: {
-        ...state.settings,
-        counterValue: "USD",
-      },
+      settingsCurrency: { counterValue: "USD" },
     };
   };
 
@@ -64,10 +61,7 @@ describe("DetailedAllocation Integration Tests", () => {
         ...state.accounts,
         active: [btcAccount],
       },
-      settings: {
-        ...state.settings,
-        counterValue: "USD",
-      },
+      settingsCurrency: { counterValue: "USD" },
     };
   };
 
@@ -77,10 +71,7 @@ describe("DetailedAllocation Integration Tests", () => {
       ...state.accounts,
       active: [],
     },
-    settings: {
-      ...state.settings,
-      counterValue: "USD",
-    },
+    settingsCurrency: { counterValue: "USD" },
   });
 
   beforeEach(() => {
@@ -129,7 +120,8 @@ describe("DetailedAllocation Integration Tests", () => {
       return {
         ...state,
         accounts: { ...state.accounts, active: [mockEthAccountWithUSDC] },
-        settings: { ...state.settings, counterValue: "USD" },
+        settings: state.settings,
+        settingsCurrency: { counterValue: "USD" },
         settingsAssetManagement: {
           ...state.settingsAssetManagement,
           blacklistedTokenIds: [usdcToken.id],
@@ -141,7 +133,8 @@ describe("DetailedAllocation Integration Tests", () => {
       return {
         ...state,
         accounts: { ...state.accounts, active: [mockEthAccountWithUSDC] },
-        settings: { ...state.settings, counterValue: "USD" },
+        settings: state.settings,
+        settingsCurrency: { counterValue: "USD" },
         settingsAssetManagement: { ...state.settingsAssetManagement, blacklistedTokenIds: [] },
       };
     };

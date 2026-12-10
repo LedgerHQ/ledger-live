@@ -43,6 +43,10 @@ import settingsPrivacy, {
   settingsPrivacyInitialState,
   type SettingsPrivacyState,
 } from "@features/platform-settings-privacy";
+import settingsCurrency, {
+  settingsCurrencyInitialState,
+  type SettingsCurrencyState,
+} from "@features/platform-settings-currency";
 import settingsLanguage, { type SettingsLanguageState } from "@features/platform-settings-language";
 import settingsTheme, {
   settingsThemeInitialState,
@@ -155,6 +159,7 @@ export type State = LLDRTKApiState & {
   settingsAssetManagement: SettingsAssetManagementState;
   settingsPrivacy: SettingsPrivacyState;
   settingsSecurity: SettingsSecurityState;
+  settingsCurrency: SettingsCurrencyState;
   settingsLanguage: SettingsLanguageState;
   settingsTheme: SettingsThemeState;
   trustchain: TrustchainStore;
@@ -225,6 +230,10 @@ const appReducer = combineReducers({
     restoreDebugSettings.match(action)
       ? settingsPrivacyInitialState
       : settingsPrivacy(state, action),
+  settingsCurrency: (state: SettingsCurrencyState | undefined, action: UnknownAction) =>
+    restoreDebugSettings.match(action)
+      ? settingsCurrencyInitialState
+      : settingsCurrency(state, action),
   settingsLanguage: (state: SettingsLanguageState | undefined, action: UnknownAction) =>
     settingsLanguage(
       restoreDebugSettings.match(action)

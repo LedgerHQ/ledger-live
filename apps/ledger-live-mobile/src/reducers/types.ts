@@ -1,3 +1,4 @@
+import type { SettingsCurrencyState } from "@features/platform-settings-currency";
 import type { SettingsLanguageState } from "@features/platform-settings-language";
 import type { SettingsThemeState } from "@features/platform-settings-theme";
 import type { SettingsAssetManagementState } from "@domain/entity-settings-asset-management";
@@ -270,7 +271,6 @@ export type MockServerSettings = {
 };
 
 export type SettingsState = {
-  counterValue: string;
   privacy: Privacy | null | undefined;
   pairExchanges: Record<string, string | null | undefined>;
   selectedTimeRange: PortfolioRange;
@@ -490,6 +490,7 @@ export type State = LLMRTKApiState & {
   settings: SettingsState;
   settingsPrivacy: SettingsPrivacyState;
   settingsSecurity: SettingsSecurityState;
+  settingsCurrency: SettingsCurrencyState;
   settingsLanguage: SettingsLanguageState;
   settingsTheme: SettingsThemeState;
   settingsAssetManagement: SettingsAssetManagementState;

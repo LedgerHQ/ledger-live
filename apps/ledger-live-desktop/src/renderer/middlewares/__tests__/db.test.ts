@@ -3,6 +3,10 @@ import {
   type SettingsAssetManagementState,
 } from "@domain/entity-settings-asset-management";
 import {
+  settingsCurrencyInitialState,
+  type SettingsCurrencyState,
+} from "@features/platform-settings-currency";
+import {
   settingsLanguageInitialState,
   type SettingsLanguageState,
 } from "@features/platform-settings-language";
@@ -129,6 +133,7 @@ const savedSettingsOf = (state: FakeState) => ({
   language: state.settingsLanguage.language,
   locale: state.settingsLanguage.locale,
   region: state.settingsLanguage.region,
+  counterValue: state.settingsCurrency.counterValue,
   shareAnalytics: false,
   sharePersonalizedRecommandations: false,
   crashReporting: true,
@@ -140,6 +145,7 @@ const savedSettingsOf = (state: FakeState) => ({
 type FakeState = {
   accountAnalyticsIntroduction: AccountAnalyticsIntroductionState;
   settings: { loaded: boolean; starredMarketCoins: string[] };
+  settingsCurrency: SettingsCurrencyState;
   settingsLanguage: SettingsLanguageState;
   settingsPrivacy: SettingsPrivacyState;
   settingsTheme: SettingsThemeState;
@@ -184,6 +190,7 @@ type FakeState = {
 const baseState = (): FakeState => ({
   accountAnalyticsIntroduction: { hasDismissed: false, isEligible: null },
   settings: { loaded: true, starredMarketCoins: [] },
+  settingsCurrency: settingsCurrencyInitialState,
   settingsLanguage: settingsLanguageInitialState,
   settingsPrivacy: settingsPrivacyInitialState,
   settingsTheme: settingsThemeInitialState,

@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { setCounterValue as setCounterValueAction } from "@features/platform-settings-currency";
 import {
   setLanguage as setLanguageAction,
   setLocale as setLocaleAction,
@@ -89,10 +90,7 @@ export const setEnablePlatformDevTools = (enablePlatformDevTools: boolean) =>
   saveSettings({
     enablePlatformDevTools,
   });
-export const setCounterValue = (counterValue: string) =>
-  saveSettings({
-    counterValue,
-  });
+export const setCounterValue = (counterValue: string) => setCounterValueAction(counterValue);
 export const setLanguage = (language?: Language | null) => setLanguageAction(language ?? null);
 export const setTheme = (theme?: string | null) =>
   setThemeAction(savedThemeToTheme(theme, "desktop") ?? "system");

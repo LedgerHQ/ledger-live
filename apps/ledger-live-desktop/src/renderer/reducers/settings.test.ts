@@ -2,6 +2,7 @@
  * @jest-environment jsdom
  */
 
+import { settingsCurrencyInitialState } from "@features/platform-settings-currency";
 import { settingsLanguageInitialState } from "@features/platform-settings-language";
 import {
   settingsPrivacyInitialState,
@@ -396,7 +397,6 @@ describe("dismissed content cards", () => {
 describe("filterValidSettings", () => {
   it("should keep valid settings fields", () => {
     const importedSettings: Partial<SettingsState> = {
-      counterValue: "EUR",
       orderAccounts: "name|asc",
       developerMode: true,
     };
@@ -404,14 +404,13 @@ describe("filterValidSettings", () => {
     const filtered = filterValidSettings(importedSettings);
 
     expect(filtered).toEqual(importedSettings);
-    expect(filtered.counterValue).toBe("EUR");
     expect(filtered.orderAccounts).toBe("name|asc");
     expect(filtered.developerMode).toBe(true);
   });
 
   it("should filter out language, locale and region (they live in settingsLanguage)", () => {
     const importedSettings = {
-      counterValue: "EUR",
+      developerMode: true,
       language: "fr",
       locale: "fr-FR",
       region: "FR",
@@ -419,12 +418,12 @@ describe("filterValidSettings", () => {
 
     const filtered = filterValidSettings(importedSettings as Partial<SettingsState>);
 
-    expect(filtered).toEqual({ counterValue: "EUR" });
+    expect(filtered).toEqual({ developerMode: true });
   });
 
   it("should filter out unknown/obsolete fields like nftCollectionsStatusByNetwork", () => {
     const importedSettings = {
-      counterValue: "USD",
+      orderAccounts: "name|asc",
       theme: "light",
       nftCollectionsStatusByNetwork: { ethereum: { someCollection: true } },
       someOtherUnknownField: "should be filtered",
@@ -432,7 +431,7 @@ describe("filterValidSettings", () => {
 
     const filtered = filterValidSettings(importedSettings as Partial<SettingsState>);
 
-    expect(filtered.counterValue).toBe("USD");
+    expect(filtered.orderAccounts).toBe("name|asc");
     expect("theme" in filtered).toBe(false);
     expect("nftCollectionsStatusByNetwork" in filtered).toBe(false);
     expect("someOtherUnknownField" in filtered).toBe(false);
@@ -446,7 +445,7 @@ describe("filterValidSettings", () => {
 
   it("should handle mixed valid and invalid fields", () => {
     const importedSettings = {
-      counterValue: "GBP",
+      developerMode: true,
       obsoleteField1: "value1",
       theme: "dark",
       obsoleteField2: { nested: "value" },
@@ -455,7 +454,7 @@ describe("filterValidSettings", () => {
 
     const filtered = filterValidSettings(importedSettings as Partial<SettingsState>);
 
-    expect(filtered.counterValue).toBe("GBP");
+    expect(filtered.developerMode).toBe(true);
     expect("theme" in filtered).toBe(false);
     expect(filtered.orderAccounts).toBe("name|asc");
     expect("obsoleteField1" in filtered).toBe(false);
@@ -468,7 +467,7 @@ describe("FETCH_SETTINGS action", () => {
     const initialState = SETTINGS_INITIAL_STATE;
     const importedSettings = {
       ...SETTINGS_INITIAL_STATE,
-      counterValue: "JPY",
+      orderAccounts: "name|asc",
       theme: "dark",
       nftCollectionsStatusByNetwork: { ethereum: {} },
       deprecatedField: "should be removed",
@@ -480,7 +479,7 @@ describe("FETCH_SETTINGS action", () => {
     };
     const newState = reducer(initialState, action);
 
-    expect(newState.counterValue).toBe("JPY");
+    expect(newState.orderAccounts).toBe("name|asc");
     expect("theme" in newState).toBe(false);
     expect(newState.loaded).toBe(true);
     expect("nftCollectionsStatusByNetwork" in newState).toBe(false);
@@ -491,7 +490,6 @@ describe("FETCH_SETTINGS action", () => {
     const initialState = SETTINGS_INITIAL_STATE;
     const importedSettings = {
       ...SETTINGS_INITIAL_STATE,
-      counterValue: "CHF",
       orderAccounts: "name|asc",
       oldField: "removed",
       hideEmptyTokenAccounts: false,
@@ -503,7 +501,6 @@ describe("FETCH_SETTINGS action", () => {
     };
     const newState = reducer(initialState, action);
 
-    expect(newState.counterValue).toBe("CHF");
     expect(newState.orderAccounts).toBe("name|asc");
     expect(newState.developerMode).toBe(false);
     expect(newState.loaded).toBe(true);
@@ -534,7 +531,7 @@ describe("SAVE_SETTINGS action", () => {
   it("should filter out unknown fields when saving settings", () => {
     const initialState = SETTINGS_INITIAL_STATE;
     const settingsToSave = {
-      counterValue: "AUD",
+      developerMode: true,
       nftCollectionsStatusByNetwork: { polygon: {} },
       theme: "light",
     };
@@ -545,7 +542,7 @@ describe("SAVE_SETTINGS action", () => {
     };
     const newState = reducer(initialState, action);
 
-    expect(newState.counterValue).toBe("AUD");
+    expect(newState.developerMode).toBe(true);
     expect("theme" in newState).toBe(false);
     expect("nftCollectionsStatusByNetwork" in newState).toBe(false);
   });
@@ -725,10 +722,7 @@ describe("counterValueCurrencySelector", () => {
   const buildState = (counterValue: string): State => ({
     // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
     ...({} as State),
-    settings: {
-      ...SETTINGS_INITIAL_STATE,
-      counterValue,
-    },
+    settingsCurrency: { ...settingsCurrencyInitialState, counterValue },
   });
 
   it("resolves a fiat counter-value by ticker", () => {
@@ -886,11 +880,11 @@ describe("supportedCounterValuesSelector", () => {
 describe("filterValidSettings strips obsolete supportedCounterValues", () => {
   it("filters out the now-obsolete supportedCounterValues field", () => {
     const importedSettings = {
-      counterValue: "USD",
+      developerMode: true,
       supportedCounterValues: [{ value: "USD", label: "US Dollar - USD", currency: {} }],
     };
     const filtered = filterValidSettings(importedSettings as Partial<SettingsState>);
-    expect(filtered.counterValue).toBe("USD");
+    expect(filtered.developerMode).toBe(true);
     expect("supportedCounterValues" in filtered).toBe(false);
   });
 });

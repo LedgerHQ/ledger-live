@@ -25,7 +25,8 @@ jest.mock("~/renderer/hooks/useAccountUnit", () => ({
   useMaybeAccountUnit: jest.fn(() => ({ magnitude: 8, code: "BTC", name: "Bitcoin" })),
 }));
 const defaultInitialState = {
-  settings: { ...INITIAL_STATE_SETTINGS, counterValue: "USD" },
+  settings: { ...INITIAL_STATE_SETTINGS },
+  settingsCurrency: { counterValue: "USD" },
   settingsLanguage: { ...settingsLanguageInitialState, locale: "en" as const },
 };
 

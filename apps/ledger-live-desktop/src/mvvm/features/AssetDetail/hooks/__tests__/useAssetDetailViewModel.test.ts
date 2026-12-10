@@ -41,7 +41,7 @@ const locationState = (state: unknown) =>
 
 const renderVM = () =>
   renderHook(() => useAssetDetailViewModel(), {
-    initialState: { settings: { counterValue: "USD" } },
+    initialState: { settingsCurrency: { counterValue: "USD" } },
   });
 
 function assertReady(
@@ -153,7 +153,7 @@ describe("useAssetDetailViewModel", () => {
 
       const { result } = renderHook(() => useAssetDetailViewModel(), {
         initialState: {
-          settings: { counterValue: "USD" },
+          settingsCurrency: { counterValue: "USD" },
           settingsAssetManagement: {
             ...settingsAssetManagementInitialState,
             hideEmptyTokenAccounts: true,

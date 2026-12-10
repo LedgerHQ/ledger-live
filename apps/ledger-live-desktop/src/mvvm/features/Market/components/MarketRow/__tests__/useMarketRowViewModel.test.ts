@@ -103,7 +103,7 @@ describe("useMarketRowViewModel", () => {
   it("should format values with the Market counter currency, not the Settings one", () => {
     const { result } = renderViewModel(
       { counterCurrency: "usd" },
-      { settings: { ...SETTINGS_INITIAL_STATE, counterValue: "EUR" } },
+      { settings: { ...SETTINGS_INITIAL_STATE }, settingsCurrency: { counterValue: "EUR" } },
     );
 
     expect(result.current.formattedPrice).toMatch(/^\$/);

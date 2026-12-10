@@ -446,7 +446,6 @@ describe("resolvedThemeSelector", () => {
 describe("filterValidSettings", () => {
   it("should keep valid settings fields", () => {
     const importedSettings: Partial<SettingsState> = {
-      counterValue: "EUR",
       dateFormat: "dd/MM/yyyy",
       hasSeenQ2WalletV4Tour: true,
       productTourCompleted: true,
@@ -455,21 +454,20 @@ describe("filterValidSettings", () => {
     const filtered = filterValidSettings(importedSettings);
 
     expect(filtered).toEqual(importedSettings);
-    expect(filtered.counterValue).toBe("EUR");
     expect(filtered.dateFormat).toBe("dd/MM/yyyy");
     expect(filtered.hasSeenQ2WalletV4Tour).toBe(true);
   });
 
   it("should filter out unknown/obsolete fields like nftCollectionsStatusByNetwork", () => {
     const importedSettings = {
-      counterValue: "USD",
+      dateFormat: "dd/MM/yyyy",
       nftCollectionsStatusByNetwork: { ethereum: { someCollection: true } },
       someOtherUnknownField: "should be filtered",
     };
 
     const filtered = filterValidSettings(importedSettings as Partial<SettingsState>);
 
-    expect(filtered.counterValue).toBe("USD");
+    expect(filtered.dateFormat).toBe("dd/MM/yyyy");
     expect("nftCollectionsStatusByNetwork" in filtered).toBe(false);
     expect("someOtherUnknownField" in filtered).toBe(false);
   });
@@ -488,7 +486,6 @@ describe("filterValidSettings", () => {
 
   it("should handle mixed valid and invalid fields", () => {
     const importedSettings = {
-      counterValue: "GBP",
       obsoleteField1: "value1",
       obsoleteField2: { nested: "value" },
       dateFormat: "yyyy-MM-dd",
@@ -496,7 +493,6 @@ describe("filterValidSettings", () => {
 
     const filtered = filterValidSettings(importedSettings as Partial<SettingsState>);
 
-    expect(filtered.counterValue).toBe("GBP");
     expect(filtered.dateFormat).toBe("yyyy-MM-dd");
     expect("obsoleteField1" in filtered).toBe(false);
     expect("obsoleteField2" in filtered).toBe(false);
@@ -506,7 +502,7 @@ describe("filterValidSettings", () => {
 describe("filterValidSettings for privacy values", () => {
   it("should drop the privacy values, which live in the settingsPrivacy slice", () => {
     const importedSettings = {
-      counterValue: "EUR",
+      dateFormat: "dd/MM/yyyy",
       analyticsEnabled: true,
       personalizedRecommendationsEnabled: true,
       reportErrorsEnabled: false,
@@ -517,7 +513,7 @@ describe("filterValidSettings for privacy values", () => {
     };
 
     expect(filterValidSettings(importedSettings as Partial<SettingsState>)).toEqual({
-      counterValue: "EUR",
+      dateFormat: "dd/MM/yyyy",
     });
   });
 });
@@ -526,7 +522,7 @@ describe("SETTINGS_IMPORT action", () => {
   it("should filter out unknown fields when importing settings", () => {
     const initialState = SETTINGS_INITIAL_STATE;
     const importedSettings = {
-      counterValue: "JPY",
+      dateFormat: "dd.MM.yyyy",
       nftCollectionsStatusByNetwork: { ethereum: {} },
       deprecatedField: "should be removed",
     };
@@ -534,7 +530,7 @@ describe("SETTINGS_IMPORT action", () => {
     const action = importSettings(importedSettings as Partial<SettingsState>);
     const newState = reducer(initialState, action);
 
-    expect(newState.counterValue).toBe("JPY");
+    expect(newState.dateFormat).toBe("dd.MM.yyyy");
     expect("nftCollectionsStatusByNetwork" in newState).toBe(false);
     expect("deprecatedField" in newState).toBe(false);
   });
@@ -542,7 +538,6 @@ describe("SETTINGS_IMPORT action", () => {
   it("should preserve valid settings and filter invalid ones", () => {
     const initialState = SETTINGS_INITIAL_STATE;
     const importedSettings = {
-      counterValue: "CHF",
       dateFormat: "dd.MM.yyyy",
       oldField: "removed",
       hideEmptyTokenAccounts: false,
@@ -551,7 +546,6 @@ describe("SETTINGS_IMPORT action", () => {
     const action = importSettings(importedSettings as Partial<SettingsState>);
     const newState = reducer(initialState, action);
 
-    expect(newState.counterValue).toBe("CHF");
     expect(newState.dateFormat).toBe("dd.MM.yyyy");
     expect(newState.hasSeenQ2WalletV4Tour).toBe(false);
     expect("oldField" in newState).toBe(false);
@@ -595,7 +589,10 @@ describe("productTourCompleted setting", () => {
 });
 
 describe("counterValueCurrencySelector", () => {
-  const buildState = (counterValue: string): State => stateWithSettings({ counterValue });
+  const buildState = (counterValue: string): State => ({
+    ...stateWithSettings({}),
+    settingsCurrency: { counterValue },
+  });
 
   it("resolves a fiat counter-value by ticker", () => {
     expect(counterValueCurrencySelector(buildState("EUR"))).toBe(getFiatCurrencyByTicker("EUR"));
@@ -729,9 +726,16 @@ describe("filterValidSettings strips removed fields (self-healing on upgrade)", 
     // Before this PR, supportedCounterValues was a persisted SettingsState field.
     // After removal from INITIAL_STATE it must be auto-stripped on import so old
     // devices don't silently carry dead data after upgrade.
-    const stale = { counterValue: "EUR", supportedCounterValues: [{ value: "EUR" }] };
+    const stale = { dateFormat: "dd/MM/yyyy", supportedCounterValues: [{ value: "EUR" }] };
     const filtered = filterValidSettings(stale as unknown as Partial<SettingsState>);
     expect("supportedCounterValues" in filtered).toBe(false);
-    expect(filtered.counterValue).toBe("EUR");
+    expect(filtered.dateFormat).toBe("dd/MM/yyyy");
+  });
+});
+
+describe("filterValidSettings drops the counterValue moved to settingsCurrency", () => {
+  it("does not keep counterValue", () => {
+    const filtered = filterValidSettings({ counterValue: "EUR" } as Partial<SettingsState>);
+    expect("counterValue" in filtered).toBe(false);
   });
 });

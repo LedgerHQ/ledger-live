@@ -140,7 +140,7 @@ describe("PerpsWithdraw integration", () => {
     render(<PerpsWithdrawRoot />, {
       initialState: {
         accounts: [sourceAccount, ethAccount],
-        settings: { counterValue: "EUR" },
+        settingsCurrency: { counterValue: "EUR" },
       },
     });
     openWithdraw();

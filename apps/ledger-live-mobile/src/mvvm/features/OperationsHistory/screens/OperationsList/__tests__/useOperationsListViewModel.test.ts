@@ -198,10 +198,7 @@ describe("useOperationsListViewModel", () => {
           },
           (state: State) => ({
             ...state,
-            settings: {
-              ...state.settings,
-              counterValue: "EUR",
-            },
+            settingsCurrency: { counterValue: "EUR" },
           }),
         ),
       });

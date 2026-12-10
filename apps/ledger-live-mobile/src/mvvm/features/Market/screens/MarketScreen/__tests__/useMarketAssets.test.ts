@@ -59,7 +59,8 @@ function expectMarketDataLastCalledWith(
 const withCounterValue = (ticker: string) => ({
   overrideInitialState: (state: State) => ({
     ...state,
-    settings: { ...state.settings, counterValue: ticker },
+    settings: state.settings,
+    settingsCurrency: { counterValue: ticker },
     settingsLanguage: { ...settingsLanguageInitialState, language: "en" },
   }),
 });

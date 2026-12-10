@@ -19,7 +19,7 @@ describe("useAccountDetailSettingsAdapter", () => {
       result.current.removeAccount(account);
     });
     act(() => {
-      store.dispatch(saveSettings({ counterValue: "EUR" }));
+      store.dispatch(saveSettings({ sidebarCollapsed: true }));
     });
 
     expect(store.getState().accounts.map(item => item.id)).toContain(account.id);

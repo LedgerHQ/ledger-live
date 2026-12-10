@@ -12,7 +12,6 @@ import {
   SettingsSetHasInstalledAnyAppPayload,
   SettingsLastSeenDeviceInfoPayload,
   SettingsSetLastSeenCustomImagePayload,
-  SettingsSetCountervaluePayload,
   SettingsSetOnboardingHasDevicePayload,
   SettingsSetHasOrderedNanoPayload,
   SettingsSetLastConnectedDevicePayload,
@@ -61,9 +60,7 @@ export const disablePrivacy = createAction(SettingsActionTypes.SETTINGS_DISABLE_
 export const setPrivacyBiometrics = createAction<SettingsSetPrivacyBiometricsPayload>(
   SettingsActionTypes.SETTINGS_SET_PRIVACY_BIOMETRICS,
 );
-export const setCountervalue = createAction<SettingsSetCountervaluePayload>(
-  SettingsActionTypes.SETTINGS_SET_COUNTERVALUE,
-);
+export { setCounterValue as setCountervalue } from "@features/platform-settings-currency";
 export const importSettings = createAction<SettingsImportPayload>(
   SettingsActionTypes.SETTINGS_IMPORT,
 );
