@@ -4,6 +4,7 @@ import { Linking } from "react-native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { GenericAwarenessModalLayout } from "@ledgerhq/live-common/genericAwarenessModal";
 import { act, render, screen } from "@tests/test-renderer";
+import { i18n } from "~/context/Locale";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import type { State } from "~/reducers/types";
 import { BrazeContentCardsProvider } from "LLM/features/DynamicContent/components/BrazeContentCardsProvider";
@@ -400,9 +401,15 @@ describe("DebugContentCards", () => {
       overrideInitialState: withExistingBrazeCard,
     });
 
-    await user.press(screen.getByText("Generic awareness modal"));
-    await user.press(screen.getByText("Carousel"));
-    await user.press(screen.getByText("Create generic awareness modal"));
+    await user.press(
+      screen.getByText(i18n.t("settings.debug.contentCards.genericAwareness.title")),
+    );
+    await user.press(
+      screen.getByText(i18n.t("settings.debug.contentCards.genericAwareness.carousel")),
+    );
+    await user.press(
+      screen.getByText(i18n.t("settings.debug.contentCards.genericAwareness.create")),
+    );
 
     const stateAfterCreate = store.getState();
     expect(stateAfterCreate.genericAwarenessModal.contentCards).toHaveLength(2);
@@ -410,7 +417,9 @@ describe("DebugContentCards", () => {
     expect(stateAfterCreate.genericAwarenessModal.contentCards[1].id).toBe(
       "app_start_debug_generic_awareness_carousel",
     );
-    expect(screen.getAllByText("Carousel").length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText(i18n.t("settings.debug.contentCards.genericAwareness.carousel")).length,
+    ).toBeGreaterThan(0);
     expect(screen.getByText("Local")).toBeOnTheScreen();
   });
 
@@ -419,7 +428,9 @@ describe("DebugContentCards", () => {
       overrideInitialState: withDismissedGenericAwarenessModalCard,
     });
 
-    await user.press(screen.getByText("Generic awareness modal"));
+    await user.press(
+      screen.getByText(i18n.t("settings.debug.contentCards.genericAwareness.title")),
+    );
 
     expect(screen.getByText("Why it's blocked")).toBeOnTheScreen();
     expect(screen.getByText(/dismissed card id: braze-card/)).toBeOnTheScreen();

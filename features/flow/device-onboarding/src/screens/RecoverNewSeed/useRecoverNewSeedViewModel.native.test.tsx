@@ -111,7 +111,9 @@ describe("useRecoverNewSeedViewModel", () => {
     act(() => result.current.onProtect());
 
     expect(onOpenLiveApp).not.toHaveBeenCalled();
-    expect(result.current.sheet?.title).toBe("How does Ledger Recover work?");
+    expect(result.current.sheet?.title).toBe(
+      englishCopy.deviceOnboarding.karaoke.recover.sheet.title,
+    );
 
     act(() => result.current.sheet?.onStart());
     expect(onOpenLiveApp).toHaveBeenCalledTimes(1);

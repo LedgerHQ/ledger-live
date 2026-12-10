@@ -4,6 +4,7 @@ import { Linking } from "react-native";
 import { resetLazyOnboardingBannerSession } from "@features/flow-lazy-onboarding-banner/testing";
 import { DeviceModelId } from "@ledgerhq/devices";
 import { fireEvent, render, screen, waitFor, withFlagOverrides } from "@tests/test-renderer";
+import { i18n } from "~/context/Locale";
 import type { State } from "~/reducers/types";
 import {
   LAZY_ONBOARDING_BANNER_BUTTON,
@@ -30,11 +31,13 @@ type RenderOptions = Readonly<{
 const SHOP_LINK = "https://shop.ledger.com/?product=flex";
 
 const SLIDE_TITLES = [
-  "Is your crypto safe?",
-  "Take back control",
-  "You approve every move",
-  "Self-custody starts here",
-] as const;
+  i18n.t("lazyOnboardingTour.slides.whoControls.title"),
+  i18n.t("lazyOnboardingTour.slides.takeBackControl.title"),
+  i18n.t("lazyOnboardingTour.slides.nothingMoves.title"),
+  i18n.t("lazyOnboardingTour.slides.startToday.title"),
+];
+
+const BANNER_TITLE = i18n.t("lazyOnboardingBanner.title");
 
 function withEligibleLazyOnboardingState(state: State): State {
   return {
@@ -112,8 +115,8 @@ describe("LazyOnboardingBanner", () => {
   it("should open the shop with attribution in shop_direct mode", async () => {
     const { user } = renderBanner({ mode: "shop_direct" });
 
-    expect(screen.getByText("Why millions choose Ledger?")).toBeVisible();
-    expect(screen.getByText("To have peace of mind every time they transact.")).toBeVisible();
+    expect(screen.getByText(BANNER_TITLE)).toBeVisible();
+    expect(screen.getByText(i18n.t("lazyOnboardingBanner.description"))).toBeVisible();
 
     expect(trackPage).toHaveBeenCalledWith({
       category: LAZY_ONBOARDING_BANNER_PAGE,
@@ -151,7 +154,7 @@ describe("LazyOnboardingBanner", () => {
       page: "Wallet",
       banner: "Lazy onboarding banner",
     });
-    expect(screen.queryByText("Why millions choose Ledger?")).toBeNull();
+    expect(screen.queryByText(BANNER_TITLE)).toBeNull();
   });
 
   it("should open the tour instead of the shop in feature_intro mode", async () => {
@@ -190,19 +193,19 @@ describe("LazyOnboardingBanner", () => {
     const firstRender = renderBanner();
 
     await firstRender.user.press(screen.getByTestId("media-banner-close-button"));
-    expect(screen.queryByText("Why millions choose Ledger?")).toBeNull();
+    expect(screen.queryByText(BANNER_TITLE)).toBeNull();
 
     firstRender.unmount();
     renderBanner();
 
-    expect(screen.queryByText("Why millions choose Ledger?")).toBeNull();
+    expect(screen.queryByText(BANNER_TITLE)).toBeNull();
     expect(Linking.openURL).not.toHaveBeenCalled();
   });
 
   it("should not render when the feature is disabled", () => {
     renderBanner({ enabled: false });
 
-    expect(screen.queryByText("Why millions choose Ledger?")).toBeNull();
+    expect(screen.queryByText(BANNER_TITLE)).toBeNull();
   });
 
   it("should stop rendering after a device has been connected", () => {
@@ -221,7 +224,7 @@ describe("LazyOnboardingBanner", () => {
       }),
     });
 
-    expect(screen.queryByText("Why millions choose Ledger?")).toBeNull();
+    expect(screen.queryByText(BANNER_TITLE)).toBeNull();
   });
 
   it("should stay hidden when a previously connected model is no longer recognized", () => {
@@ -240,7 +243,7 @@ describe("LazyOnboardingBanner", () => {
       }),
     });
 
-    expect(screen.queryByText("Why millions choose Ledger?")).toBeNull();
+    expect(screen.queryByText(BANNER_TITLE)).toBeNull();
   });
 });
 

@@ -1,6 +1,7 @@
 import React from "react";
 import { render, screen } from "tests/testSetup";
 import { AnalyticsConsentScreen } from "../AnalyticsConsentScreen";
+import { t } from "~/renderer/i18n/init";
 
 const baseProps = {
   shouldWeTrack: false,
@@ -11,6 +12,15 @@ const baseProps = {
   onOpenTrackingPolicy: jest.fn(),
 };
 
+const copy = {
+  title: t("analyticsOptInScreen.main.title"),
+  acceptAll: t("analyticsOptInScreen.main.ctaAcceptAll"),
+  refuseAll: t("analyticsOptInScreen.main.ctaRefuseAll"),
+  previous: t("analyticsOptInScreen.main.ctaPrevious"),
+  setPreferences: t("analyticsOptInScreen.main.setPreferencesLink"),
+  trackingPolicy: t("analyticsOptInScreen.footer.trackingPolicyLink"),
+};
+
 describe("AnalyticsConsentScreen", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -19,14 +29,12 @@ describe("AnalyticsConsentScreen", () => {
   it("should render main copy and actions", () => {
     render(<AnalyticsConsentScreen {...baseProps} />);
 
-    expect(screen.getByRole("heading", { name: "Help us improve Ledger" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Accept all" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Refuse all" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Previous" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Set preferences" })).toBeVisible();
-    expect(
-      screen.getByRole("link", { name: "Learn more about our Tracking Policy" }),
-    ).toBeVisible();
+    expect(screen.getByRole("heading", { name: copy.title })).toBeVisible();
+    expect(screen.getByRole("button", { name: copy.acceptAll })).toBeVisible();
+    expect(screen.getByRole("button", { name: copy.refuseAll })).toBeVisible();
+    expect(screen.getByRole("button", { name: copy.previous })).toBeVisible();
+    expect(screen.getByRole("button", { name: copy.setPreferences })).toBeVisible();
+    expect(screen.getByRole("link", { name: copy.trackingPolicy })).toBeVisible();
   });
 
   it("should render the consent illustration", () => {
@@ -39,11 +47,11 @@ describe("AnalyticsConsentScreen", () => {
   it("should call action handlers when buttons are pressed", async () => {
     const { user } = render(<AnalyticsConsentScreen {...baseProps} />);
 
-    await user.click(screen.getByRole("button", { name: "Accept all" }));
-    await user.click(screen.getByRole("button", { name: "Refuse all" }));
-    await user.click(screen.getByRole("button", { name: "Previous" }));
-    await user.click(screen.getByRole("button", { name: "Set preferences" }));
-    await user.click(screen.getByRole("link", { name: "Learn more about our Tracking Policy" }));
+    await user.click(screen.getByRole("button", { name: copy.acceptAll }));
+    await user.click(screen.getByRole("button", { name: copy.refuseAll }));
+    await user.click(screen.getByRole("button", { name: copy.previous }));
+    await user.click(screen.getByRole("button", { name: copy.setPreferences }));
+    await user.click(screen.getByRole("link", { name: copy.trackingPolicy }));
 
     expect(baseProps.onAcceptAll).toHaveBeenCalledTimes(1);
     expect(baseProps.onRefuseAll).toHaveBeenCalledTimes(1);

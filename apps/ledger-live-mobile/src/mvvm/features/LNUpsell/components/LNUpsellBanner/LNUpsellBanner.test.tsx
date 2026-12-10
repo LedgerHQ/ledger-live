@@ -55,8 +55,8 @@ describe("LNUpsellBanner", () => {
     it("should render the signed-off Nano S copy for opted-in users", () => {
       renderBanner();
 
-      expect(screen.getByText("Ledger Nano S Upgrade Program")).toBeVisible();
-      expect(screen.getByText("Unlock new OS and security features. Get 20% off.")).toBeVisible();
+      expect(screen.getByText(t("lnsUpsell.opted_in.nanoS.title"))).toBeVisible();
+      expect(screen.getByText(t("lnsUpsell.opted_in.nanoS.description"))).toBeVisible();
     });
 
     it("should not render when the tracking params are missing", () => {
@@ -107,7 +107,7 @@ describe("LNUpsellBanner", () => {
           onboardingDate: "2026-06-06T12:00:00.000Z",
         });
         expect(screen.getByText(t("lnsUpsell.opted_in.title"))).toBeVisible();
-        expect(screen.queryByText("Ledger Nano S Upgrade Program")).toBeNull();
+        expect(screen.queryByText(t("lnsUpsell.opted_in.nanoS.title"))).toBeNull();
         fireEvent.press(screen.getByText(t(`lnsUpsell.opted_in.cta`)));
 
         expect(track).toHaveBeenCalledWith(
@@ -180,8 +180,8 @@ describe("LNUpsellBanner", () => {
 
     it("should render the banner for opted out users", () => {
       renderBanner({ isOptIn: false });
-      expect(screen.getByText("More Security. More Control")).toBeVisible();
-      expect(screen.getByText("Learn more about latest OS and security features.")).toBeVisible();
+      expect(screen.getByText(t("lnsUpsell.opted_out.nanoS.title"))).toBeVisible();
+      expect(screen.getByText(t("lnsUpsell.opted_out.nanoS.description"))).toBeVisible();
       fireEvent.press(screen.getByText(t(`lnsUpsell.opted_out.cta`)));
 
       expect(Linking.openURL).toHaveBeenCalledTimes(1);
@@ -272,8 +272,8 @@ describe("LNUpsellBanner", () => {
     it("should fire a Profile page event when the banner is shown", () => {
       renderBanner({});
 
-      expect(screen.getByText("Ledger Nano S Upgrade Program")).toBeVisible();
-      expect(screen.getByText("Unlock new OS and security features. Get 20% off.")).toBeVisible();
+      expect(screen.getByText(t("lnsUpsell.opted_in.nanoS.title"))).toBeVisible();
+      expect(screen.getByText(t("lnsUpsell.opted_in.nanoS.description"))).toBeVisible();
       expect(jest.mocked(trackPage)).toHaveBeenCalledWith({
         category: "Profile",
         props: {
@@ -354,8 +354,8 @@ describe("LNUpsellBanner", () => {
 
     it("should render the banner for opted out users with none offerType", () => {
       renderBanner({ isOptIn: false });
-      expect(screen.getByText("More Security. More Control")).toBeVisible();
-      expect(screen.getByText("Learn more about latest OS and security features.")).toBeVisible();
+      expect(screen.getByText(t("lnsUpsell.opted_out.nanoS.title"))).toBeVisible();
+      expect(screen.getByText(t("lnsUpsell.opted_out.nanoS.description"))).toBeVisible();
       fireEvent.press(screen.getByText(t(`lnsUpsell.opted_out.cta`)));
 
       expect(Linking.openURL).toHaveBeenCalledTimes(1);

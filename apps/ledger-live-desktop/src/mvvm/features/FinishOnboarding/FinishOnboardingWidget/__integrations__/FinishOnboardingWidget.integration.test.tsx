@@ -10,6 +10,7 @@ import { AFTER_ONBOARDING_STATE } from "~/renderer/reducers/settings";
 import FinishOnboardingDialog from "LLD/features/FinishOnboarding/FinishOnboardingDialog";
 import FinishOnboardingWidget from "LLD/features/FinishOnboarding/FinishOnboardingWidget";
 import { ProductTourDialog, useProductTourDialogViewModel } from "LLD/features/ProductTour/Drawer";
+import { t } from "~/renderer/i18n/init";
 
 jest.mock("@shared/analytics", () => ({
   ...jest.requireActual("@shared/analytics"),
@@ -100,6 +101,13 @@ function renderDiscoverWalletPostOnboarding() {
   );
 }
 
+const copy = {
+  title: t("postOnboarding.widget.title"),
+  subtitle: t("postOnboarding.widget.subtitle"),
+  discoverWallet: t("postOnboarding.dialog.actions.discoverWallet.title"),
+  fundYourWallet: t("productTour.cta.fundYourWallet"),
+};
+
 describe("FinishOnboardingWidget integration", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -119,8 +127,8 @@ describe("FinishOnboardingWidget integration", () => {
       postOnboarding: postOnboardingActiveState(),
     });
 
-    expect(await screen.findByText("Next, finish wallet setup")).toBeInTheDocument();
-    expect(screen.getByText("Start with funding your wallet.")).toBeInTheDocument();
+    expect(await screen.findByText(copy.title)).toBeInTheDocument();
+    expect(screen.getByText(copy.subtitle)).toBeInTheDocument();
     expect(screen.getByText("2/3")).toBeInTheDocument();
   });
 
@@ -129,7 +137,7 @@ describe("FinishOnboardingWidget integration", () => {
       postOnboarding: postOnboardingActiveState(),
     });
 
-    await user.click(screen.getByRole("button", { name: /Next, finish wallet setup/i }));
+    await user.click(screen.getByRole("button", { name: new RegExp(copy.title) }));
 
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
     expect(mockNavigate).not.toHaveBeenCalled();
@@ -146,7 +154,7 @@ describe("FinishOnboardingWidget integration", () => {
       postOnboarding: postOnboardingActiveState(),
     });
 
-    await user.click(screen.getByRole("button", { name: /Next, finish wallet setup/i }));
+    await user.click(screen.getByRole("button", { name: new RegExp(copy.title) }));
     await screen.findByRole("dialog");
     await user.click(screen.getByRole("button", { name: /Personalize my Ledger/i }));
 
@@ -158,11 +166,11 @@ describe("FinishOnboardingWidget integration", () => {
   it("opens the Product Tour dialog when the discover wallet row is activated from the finish-onboarding dialog", async () => {
     const { user } = renderDiscoverWalletPostOnboarding();
 
-    await user.click(screen.getByRole("button", { name: /Next, finish wallet setup/i }));
+    await user.click(screen.getByRole("button", { name: new RegExp(copy.title) }));
     expect(await screen.findByRole("dialog")).toBeVisible();
 
-    await user.click(screen.getByRole("button", { name: /Discover what your wallet can do/i }));
+    await user.click(screen.getByRole("button", { name: new RegExp(copy.discoverWallet) }));
 
-    expect(await screen.findByRole("button", { name: "Fund your wallet" })).toBeVisible();
+    expect(await screen.findByRole("button", { name: copy.fundYourWallet })).toBeVisible();
   });
 });

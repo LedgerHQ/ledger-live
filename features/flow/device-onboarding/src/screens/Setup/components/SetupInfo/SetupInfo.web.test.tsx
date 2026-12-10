@@ -7,6 +7,9 @@ import { createFakePorts } from "../../../../__tests__/fakePorts";
 import { DeviceOnboardingFlowPortsProvider } from "../../../../hooks/DeviceOnboardingFlowPortsProvider";
 import { SetupInfo } from "./SetupInfo";
 import type { SetupInfoProps } from "./types";
+import { englishCopy } from "../../../../__tests__/englishCopy";
+
+const onboarding = englishCopy.deviceOnboarding;
 
 // The Lumen stub never dismisses: the `dismiss` button stands for Escape and an outside click.
 jest.mock("@ledgerhq/lumen-ui-react", () => {
@@ -75,37 +78,7 @@ jest.mock("@ledgerhq/lumen-ui-react", () => {
   });
 });
 
-const COPY = {
-  en: {
-    translation: {
-      "deviceOnboarding.setup.info.cards.setupChoice": "Set up or restore?",
-      "deviceOnboarding.setup.info.cards.recoveryPhrase": "What’s a Secret Recovery Phrase?",
-      "deviceOnboarding.setup.info.cards.recoveryKey": "What’s a Recovery Key?",
-      "deviceOnboarding.setup.info.cards.restoreChoice": "Choose a backup to restore from",
-      "deviceOnboarding.setup.info.faq": "View complete FAQ",
-      "deviceOnboarding.setup.info.setupChoice.title": "Set up or restore?",
-      "deviceOnboarding.setup.info.setupChoice.newDevice.title": "Set up as a new Ledger device",
-      "deviceOnboarding.setup.info.setupChoice.newDevice.description": "Create a new wallet.",
-      "deviceOnboarding.setup.info.setupChoice.restore.title": "Restore from backup",
-      "deviceOnboarding.setup.info.setupChoice.restore.description":
-        "Restore: phrase, Recovery Key, or Recover.",
-      "deviceOnboarding.setup.info.setupChoice.restore.descriptionWithoutRecoveryKey":
-        "Restore: phrase or Recover.",
-      "deviceOnboarding.setup.info.recoveryPhrase.title": "What’s a Secret Recovery Phrase?",
-      "deviceOnboarding.setup.info.recoveryPhrase.description": "24 words that back up your keys.",
-      "deviceOnboarding.setup.info.recoveryKey.title": "What’s a Recovery Key?",
-      "deviceOnboarding.setup.info.recoveryKey.description": "A card holding your backup.",
-      "deviceOnboarding.setup.info.recoveryKey.inTheBox": "It is in the box.",
-      "deviceOnboarding.setup.info.recoveryKey.learnHowToUse": "Learn how to use",
-      "deviceOnboarding.setup.info.restoreChoice.recoveryPhrase.title": "Secret Recovery Phrase",
-      "deviceOnboarding.setup.info.restoreChoice.recoveryPhrase.description": "Use your words.",
-      "deviceOnboarding.setup.info.restoreChoice.recoveryKey.title": "Ledger Recovery Key",
-      "deviceOnboarding.setup.info.restoreChoice.recoveryKey.description": "Use your key.",
-      "deviceOnboarding.setup.info.restoreChoice.recover.title": "Ledger Recover subscription",
-      "deviceOnboarding.setup.info.restoreChoice.recover.description": "Use your subscription.",
-    },
-  },
-};
+const COPY = { en: { translation: englishCopy } };
 
 const linking = { openExternal: jest.fn() };
 
@@ -151,7 +124,7 @@ describe("SetupInfo on the web", () => {
   it("should show the card without opening the dialog", () => {
     renderSetupInfo();
 
-    expect(card()).toHaveTextContent("Set up or restore?");
+    expect(card()).toHaveTextContent(onboarding.setup.info.cards.setupChoice);
     expect(sheet()).toBeNull();
   });
 
@@ -161,9 +134,9 @@ describe("SetupInfo on the web", () => {
 
       fireEvent.click(card());
 
-      expect(sheet()).toHaveTextContent("Set up as a new Ledger device");
-      expect(sheet()).toHaveTextContent("Restore from backup");
-      expect(sheet()).toHaveTextContent("Restore: phrase, Recovery Key, or Recover.");
+      expect(sheet()).toHaveTextContent(onboarding.setup.info.setupChoice.newDevice.title);
+      expect(sheet()).toHaveTextContent(onboarding.setup.info.setupChoice.restore.title);
+      expect(sheet()).toHaveTextContent(onboarding.setup.info.setupChoice.restore.description);
     });
 
     it("should drop the Recovery Key from the restore row when the device lacks it", () => {
@@ -171,7 +144,9 @@ describe("SetupInfo on the web", () => {
 
       fireEvent.click(card());
 
-      expect(sheet()).toHaveTextContent("Restore: phrase or Recover.");
+      expect(sheet()).toHaveTextContent(
+        onboarding.setup.info.setupChoice.restore.descriptionWithoutRecoveryKey,
+      );
     });
 
     it("should open the FAQ from the link", () => {
@@ -180,7 +155,9 @@ describe("SetupInfo on the web", () => {
 
       fireEvent.click(screen.getByTestId(setupInfoTestIds.sheetLink));
 
-      expect(screen.getByTestId(setupInfoTestIds.sheetLink)).toHaveTextContent("View complete FAQ");
+      expect(screen.getByTestId(setupInfoTestIds.sheetLink)).toHaveTextContent(
+        onboarding.setup.info.faq,
+      );
       expect(linking.openExternal).toHaveBeenCalledWith("https://support.ledger.com");
     });
   });
@@ -193,7 +170,7 @@ describe("SetupInfo on the web", () => {
       fireEvent.click(screen.getByTestId(setupInfoTestIds.sheetLink));
 
       expect(sheet()?.querySelector("img")).not.toBeNull();
-      expect(sheet()).toHaveTextContent("24 words that back up your keys.");
+      expect(sheet()).toHaveTextContent(onboarding.setup.info.recoveryPhrase.description);
       expect(linking.openExternal).toHaveBeenCalledWith(
         "https://www.ledger.com/academy/crypto/what-is-a-recovery-phrase",
       );
@@ -206,10 +183,10 @@ describe("SetupInfo on the web", () => {
 
       fireEvent.click(card());
 
-      expect(sheet()).toHaveAccessibleName("Choose a backup to restore from");
-      expect(sheet()).toHaveTextContent("Secret Recovery Phrase");
-      expect(sheet()).toHaveTextContent("Ledger Recovery Key");
-      expect(sheet()).toHaveTextContent("Ledger Recover subscription");
+      expect(sheet()).toHaveAccessibleName(onboarding.setup.info.cards.restoreChoice);
+      expect(sheet()).toHaveTextContent(onboarding.setup.info.restoreChoice.recoveryPhrase.title);
+      expect(sheet()).toHaveTextContent(onboarding.setup.info.restoreChoice.recoveryKey.title);
+      expect(sheet()).toHaveTextContent(onboarding.setup.info.restoreChoice.recover.title);
     });
 
     it("should drop the Recovery Key row when the device lacks it", () => {
@@ -217,8 +194,8 @@ describe("SetupInfo on the web", () => {
 
       fireEvent.click(card());
 
-      expect(sheet()).not.toHaveTextContent("Ledger Recovery Key");
-      expect(sheet()).toHaveTextContent("Ledger Recover subscription");
+      expect(sheet()).not.toHaveTextContent(onboarding.setup.info.restoreChoice.recoveryKey.title);
+      expect(sheet()).toHaveTextContent(onboarding.setup.info.restoreChoice.recover.title);
     });
   });
 
@@ -230,9 +207,11 @@ describe("SetupInfo on the web", () => {
       fireEvent.click(screen.getByTestId(setupInfoTestIds.sheetLink));
 
       expect(sheet()?.querySelector("img")).not.toBeNull();
-      expect(sheet()).toHaveTextContent("A card holding your backup.");
-      expect(sheet()).toHaveTextContent("It is in the box.");
-      expect(screen.getByTestId(setupInfoTestIds.sheetLink)).toHaveTextContent("Learn how to use");
+      expect(sheet()).toHaveTextContent(onboarding.setup.info.recoveryKey.description);
+      expect(sheet()).toHaveTextContent(onboarding.setup.info.recoveryKey.inTheBox);
+      expect(screen.getByTestId(setupInfoTestIds.sheetLink)).toHaveTextContent(
+        onboarding.setup.info.recoveryKey.learnHowToUse,
+      );
       expect(linking.openExternal).toHaveBeenCalledWith("https://support.ledger.com");
     });
   });

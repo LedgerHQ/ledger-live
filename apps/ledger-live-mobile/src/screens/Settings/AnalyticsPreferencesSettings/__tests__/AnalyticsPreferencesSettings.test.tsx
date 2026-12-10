@@ -8,6 +8,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { FEATURE_FLAGS_DEFAULTS } from "@shared/feature-flags";
 import { resolveAnalyticsOptInParams } from "@features/flow-analytics-consent";
 import * as analytics from "~/analytics";
+import { i18n } from "~/context/Locale";
 import { ScreenName } from "~/const";
 import type { State } from "~/reducers/types";
 import AnalyticsPreferencesSettings from "../index";
@@ -90,9 +91,11 @@ describe("AnalyticsPreferencesSettings", () => {
       renderAnalyticsPreferencesSettings();
 
       expect(screen.getByTestId("analytics-preferences-screen-title")).toHaveTextContent(
-        "Set preferences",
+        i18n.t("analyticsPreferencesSettings.screenTitle"),
       );
-      expect(screen.getByRole("button", { name: "Confirm" })).toBeTruthy();
+      expect(
+        screen.getByRole("button", { name: i18n.t("analyticsPreferencesSettings.confirmCta") }),
+      ).toBeTruthy();
     });
 
     it("initializes switches from Redux when route omits initialTogglesOff", () => {
@@ -145,7 +148,9 @@ describe("AnalyticsPreferencesSettings", () => {
       try {
         const { user } = renderAnalyticsPreferencesSettings();
 
-        await user.press(screen.getByRole("link", { name: "Privacy policy" }));
+        await user.press(
+          screen.getByRole("link", { name: i18n.t("analyticsConsentDrawer.footer.privacyLink") }),
+        );
 
         expect(openSpy).toHaveBeenCalledTimes(1);
         expect(String(openSpy.mock.calls[0][0])).toMatch(/^https?:\/\//);
@@ -171,7 +176,9 @@ describe("AnalyticsPreferencesSettings", () => {
       await user.press(screen.getByRole("switch", { checked: true }));
       await user.press(screen.getAllByRole("switch")[1]);
 
-      await user.press(screen.getByRole("button", { name: "Confirm" }));
+      await user.press(
+        screen.getByRole("button", { name: i18n.t("analyticsPreferencesSettings.confirmCta") }),
+      );
 
       const { settings, settingsPrivacy } = store.getState();
       expect(settingsPrivacy.analytics).toBe(false);
@@ -216,7 +223,9 @@ describe("AnalyticsPreferencesSettings", () => {
         }),
       });
 
-      await user.press(screen.getByRole("button", { name: "Confirm" }));
+      await user.press(
+        screen.getByRole("button", { name: i18n.t("analyticsPreferencesSettings.confirmCta") }),
+      );
 
       expect(store.getState().settingsPrivacy.analytics).toBe(false);
       expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(false);
@@ -247,7 +256,9 @@ describe("AnalyticsPreferencesSettings", () => {
         }),
       });
 
-      await user.press(screen.getByRole("button", { name: "Confirm" }));
+      await user.press(
+        screen.getByRole("button", { name: i18n.t("analyticsPreferencesSettings.confirmCta") }),
+      );
 
       expect(sharedAnalytics.track).toHaveBeenCalledWith(
         "button_clicked",

@@ -2,14 +2,17 @@ import React from "react";
 import { fireEvent, render, screen, waitFor } from "tests/testSetup";
 import { ProductTourDialog } from "../ProductTourDialogView";
 import { useProductTourDialogViewModel } from "../hooks/useProductTourDialogViewModel";
+import { t } from "~/renderer/i18n/init";
 
-const CONTINUE_LABEL = "Continue";
-const DONE_LABEL = "Done";
-const FUND_LABEL = "Fund your wallet";
-const PORTFOLIO_LABEL = "View your portfolio";
-const STAKE_LABEL = "Discover Earn";
-const CARD_LABEL = "Get a card";
-const SWAP_LABEL = "Discover Swap";
+const CONTINUE_LABEL = t("productTour.cta.continue");
+const DONE_LABEL = t("productTour.cta.done");
+const FUND_LABEL = t("productTour.cta.fundYourWallet");
+const PORTFOLIO_LABEL = t("productTour.cta.viewPortfolio");
+const STAKE_LABEL = t("productTour.cta.discoverEarn");
+const CARD_LABEL = t("productTour.cta.getCard");
+const SWAP_LABEL = t("productTour.cta.discoverSwap");
+const FUND_SLIDE_TITLE = t("productTour.slides.fund.title");
+const FUND_SLIDE_SUBTITLE = t("productTour.slides.fund.subTitle");
 
 const mockNavigate = jest.fn();
 const mockOpenAssetFlow = jest.fn();
@@ -80,12 +83,8 @@ describe("ProductTourDialog", () => {
     );
 
     expect(screen.getByRole("dialog")).toBeVisible();
-    expect(screen.getByText("Start by funding your wallet")).toBeVisible();
-    expect(
-      screen.getByText(
-        "Fund your Ledger Wallet your way — transfer, buy, or convert cash to stablecoins.",
-      ),
-    ).toBeVisible();
+    expect(screen.getByText(FUND_SLIDE_TITLE)).toBeVisible();
+    expect(screen.getByText(FUND_SLIDE_SUBTITLE)).toBeVisible();
     expect(screen.getByRole("button", { name: FUND_LABEL })).toBeVisible();
     expect(screen.getByRole("button", { name: CONTINUE_LABEL })).toBeVisible();
   });

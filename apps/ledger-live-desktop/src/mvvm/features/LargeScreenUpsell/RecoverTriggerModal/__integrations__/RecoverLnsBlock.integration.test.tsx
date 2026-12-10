@@ -15,6 +15,7 @@ import {
   RECOVER_TRIGGER_DISMISS_BUTTON,
   RECOVER_TRIGGER_PAGE_NAME,
 } from "../analytics";
+import { t } from "~/renderer/i18n/init";
 
 jest.mock("@shared/analytics", () => ({
   ...jest.requireActual("@shared/analytics"),
@@ -118,8 +119,16 @@ function renderRecoverLns({
 
 async function expectLnsUpsellVisible() {
   await waitFor(() => expect(screen.getByRole("dialog")).toBeVisible());
-  expect(screen.getByText("Want peace-of-mind recovery?")).toBeVisible();
+  expect(screen.getByText(copy.title)).toBeVisible();
 }
+
+const copy = {
+  title: t("largeScreenUpsellModal.recoverTrigger.title"),
+  cta: t("largeScreenUpsellModal.recoverTrigger.cta"),
+  dismiss: t("largeScreenUpsellModal.recoverTrigger.dismiss"),
+  myWallet: t("myWallet.title"),
+  discover: t("myWallet.backupHub.recover.discover"),
+};
 
 describe("Recover LNS block", () => {
   beforeEach(() => {
@@ -145,7 +154,7 @@ describe("Recover LNS block", () => {
 
     await user.click(screen.getByRole("button", { name: "Open Recover" }));
     await expectLnsUpsellVisible();
-    await user.click(screen.getByRole("button", { name: "Not now" }));
+    await user.click(screen.getByRole("button", { name: copy.dismiss }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(screen.getByText("accounts")).toBeVisible();
@@ -160,7 +169,7 @@ describe("Recover LNS block", () => {
     );
   });
 
-  it("should return to the previous route after Learn more opens the shop", async () => {
+  it("should return to the previous route after the CTA opens the shop", async () => {
     const { user } = renderRecoverLns({
       devicesModelList: [DeviceModelId.nanoS],
       initialRoute: "/accounts",
@@ -168,7 +177,7 @@ describe("Recover LNS block", () => {
 
     await user.click(screen.getByRole("button", { name: "Open Recover" }));
     await expectLnsUpsellVisible();
-    await user.click(screen.getByRole("button", { name: "Learn more" }));
+    await user.click(screen.getByRole("button", { name: copy.cta }));
 
     expect(openURL).toHaveBeenCalled();
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -184,19 +193,19 @@ describe("Recover LNS block", () => {
     );
   });
 
-  it("should leave accounts after Learn more from Backup Hub Recover, without remounting Recover", async () => {
+  it("should leave accounts after the CTA from Backup Hub Recover, without remounting Recover", async () => {
     const { user } = renderRecoverLns({
       devicesModelList: [DeviceModelId.nanoS],
       backupHub: true,
       initialRoute: "/accounts",
     });
 
-    await user.click(screen.getByRole("button", { name: "My Wallet" }));
+    await user.click(screen.getByRole("button", { name: copy.myWallet }));
     await user.click(await screen.findByTestId("my-wallet-action-recover"));
     await screen.findByTestId("backup-hub");
-    await user.click(screen.getByRole("button", { name: "Discover" }));
+    await user.click(screen.getByRole("button", { name: copy.discover }));
     await expectLnsUpsellVisible();
-    await user.click(screen.getByRole("button", { name: "Learn more" }));
+    await user.click(screen.getByRole("button", { name: copy.cta }));
 
     expect(openURL).toHaveBeenCalled();
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());

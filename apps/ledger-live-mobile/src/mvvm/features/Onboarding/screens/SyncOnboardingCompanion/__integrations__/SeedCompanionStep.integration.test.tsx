@@ -5,6 +5,12 @@ import { CharonStatus } from "@ledgerhq/live-common/hw/extractOnboardingState";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { render, screen } from "@tests/test-renderer";
 import SeedCompanionStep from "../components/SeedCompanionStep";
+import { i18n } from "~/context/Locale";
+
+const recoveryKeyTitle = i18n.t(
+  "syncOnboarding.seedStep.selectionRestoreChoice.ledgerCharon.title",
+);
+const recoverTitle = i18n.t("syncOnboarding.seedStep.selectionRestoreChoice.ledgerRecover.title");
 
 const baseProps = {
   productName: "Ledger Stax",
@@ -25,11 +31,9 @@ describe("SeedCompanionStep", () => {
   it("renders the new seed branch", async () => {
     render(<SeedCompanionStep {...baseProps} seedPathStatus="new_seed" />);
 
-    expect(await screen.findByText("Secret Recovery Phrase")).toBeVisible();
+    expect(await screen.findByText(i18n.t("syncOnboarding.seedStep.newSeedTitle"))).toBeVisible();
     expect(
-      await screen.findByText(
-        /Your Secret Recovery Phrase controls your assets and is irreplaceable/,
-      ),
+      await screen.findByText(i18n.t("syncOnboarding.seedStep.newSeedDescription")),
     ).toBeVisible();
   });
 
@@ -42,8 +46,8 @@ describe("SeedCompanionStep", () => {
       />,
     );
 
-    expect(await screen.findByText("Ledger Recovery Key")).toBeVisible();
-    expect(await screen.findByText("Ledger Recover subscription")).toBeVisible();
+    expect(await screen.findByText(recoveryKeyTitle)).toBeVisible();
+    expect(await screen.findByText(recoverTitle)).toBeVisible();
   });
 
   it("hides the Ledger Recovery Key option when charon is unsupported", async () => {
@@ -55,8 +59,8 @@ describe("SeedCompanionStep", () => {
       />,
     );
 
-    expect(await screen.findByText("Ledger Recover subscription")).toBeVisible();
-    expect(screen.queryByText("Ledger Recovery Key")).not.toBeOnTheScreen();
+    expect(await screen.findByText(recoverTitle)).toBeVisible();
+    expect(screen.queryByText(recoveryKeyTitle)).not.toBeOnTheScreen();
   });
 
   it("opens the Learn More link and tracks the click on the backup_charon branch", async () => {
@@ -68,7 +72,7 @@ describe("SeedCompanionStep", () => {
       />,
     );
 
-    const learnMore = await screen.findByText("Learn more or buy");
+    const learnMore = await screen.findByText(i18n.t("syncOnboarding.seedStep.backupCharon.cta"));
     await user.press(learnMore);
 
     expect(track).toHaveBeenCalledWith("button_clicked", {

@@ -1,6 +1,7 @@
 import React from "react";
 import { render } from "@tests/test-renderer";
 import { LargeMoverLandingPage } from "../..";
+import { i18n } from "~/context/Locale";
 import { ScreenName } from "~/const";
 import { State } from "~/reducers/types";
 import { Text, View } from "react-native";
@@ -107,7 +108,7 @@ describe("OverlayTutorial", () => {
 
     expect(store.getState().largeMover.tutorial).toBe(true);
 
-    await user.press(getByRole("button", { name: /Got it!/i }));
+    await user.press(getByRole("button", { name: i18n.t("largeMover.overlay.button") }));
     expect(store.getState().largeMover.tutorial).toBe(false);
   });
 });

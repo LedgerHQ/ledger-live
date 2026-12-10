@@ -6,6 +6,7 @@ import { track } from "@shared/analytics";
 import { State } from "~/renderer/reducers";
 import * as UseOpenAssetFlow from "LLD/features/ModularDialog/hooks/useOpenAssetFlow";
 import { analyticsFlowName } from "~/renderer/components/SyncOnboarding/Manual/shared";
+import { t } from "~/renderer/i18n/init";
 
 jest.mock("@shared/analytics", () => ({
   ...jest.requireActual("@shared/analytics"),
@@ -50,7 +51,9 @@ describe("NewSeedPanel", () => {
       { initialState },
     );
 
-    const secureMyCryptoButton = screen.getByText("Secure my crypto");
+    const secureMyCryptoButton = screen.getByText(
+      t("syncOnboarding.manual.secureCrypto.depositButton"),
+    );
 
     expect(secureMyCryptoButton).toBeVisible();
 
@@ -80,7 +83,7 @@ describe("NewSeedPanel", () => {
       { initialState },
     );
 
-    const skipButton = screen.getByText("Maybe later");
+    const skipButton = screen.getByText(t("syncOnboarding.manual.secureCrypto.skipButton"));
 
     expect(skipButton).toBeVisible();
 

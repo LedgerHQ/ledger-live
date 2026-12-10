@@ -5,6 +5,8 @@ import type { OsUpdate } from "@domain/entity-device-os-update";
 import type { State } from "~/reducers/types";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
+import { getDeviceModel } from "@ledgerhq/devices";
+import { i18n } from "~/context/Locale";
 import { EarlySecurityCheck } from "../EarlySecurityCheck";
 import { NavigatorName, ScreenName } from "~/const";
 
@@ -137,7 +139,9 @@ describe("EarlySecurityCheck firmware update", () => {
   });
 
   describe("after a cancelled update", () => {
-    const updateCta = /Update Ledger Stax/;
+    const updateCta = i18n.t("earlySecurityCheck.firmwareUpdateCheckStep.refused.updateCta", {
+      productName: getDeviceModel(DeviceModelId.stax).productName,
+    });
 
     it("waits for the OS updates resolution before offering the update", () => {
       mockIsResolvingOsUpdates.mockReturnValue(true);

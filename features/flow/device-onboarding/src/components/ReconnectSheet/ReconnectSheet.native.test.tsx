@@ -5,20 +5,12 @@ import { render, screen, userEvent } from "@testing-library/react-native";
 import { ReconnectSheet } from "./ReconnectSheet";
 import type { ReconnectSheetProps } from "./types";
 import { reconnectSheetTestIds } from "../../testIds";
+import { englishCopy } from "../../__tests__/englishCopy";
+import { fillCopy } from "../../__tests__/fillCopy";
 
-const COPY = {
-  en: {
-    translation: {
-      "deviceOnboarding.setup.connection.reconnecting.title":
-        "Reconnecting to your {{productName}}",
-      "deviceOnboarding.setup.connection.reconnecting.description": "Keep it close",
-      "deviceOnboarding.setup.connection.failed.title": "Couldn't connect to {{productName}}",
-      "deviceOnboarding.setup.connection.failed.description": "Try again",
-      "deviceOnboarding.setup.connection.failed.retryCta": "Try again",
-      "deviceOnboarding.setup.connection.failed.helpCta": "Get help",
-    },
-  },
-};
+const onboarding = englishCopy.deviceOnboarding;
+
+const COPY = { en: { translation: englishCopy } };
 
 function renderSheet(props: Partial<ReconnectSheetProps> = {}) {
   const retry = jest.fn();
@@ -59,7 +51,11 @@ describe("ReconnectSheet", () => {
     renderSheet();
 
     expect(expanded(reconnectSheetTestIds.reconnecting)).toBe(true);
-    expect(screen.getByText("Reconnecting to your Ledger Stax")).toBeTruthy();
+    expect(
+      screen.getByText(
+        fillCopy(onboarding.setup.connection.reconnecting.title, { productName: "Ledger Stax" }),
+      ),
+    ).toBeTruthy();
     expect(screen.queryByTestId(reconnectSheetTestIds.retry)).toBeNull();
   });
 
@@ -67,7 +63,11 @@ describe("ReconnectSheet", () => {
     const retry = jest.fn();
     const { user } = renderSheet({ connection: { state: "failed", retry } });
 
-    expect(screen.getByText("Couldn't connect to Ledger Stax")).toBeTruthy();
+    expect(
+      screen.getByText(
+        fillCopy(onboarding.setup.connection.failed.title, { productName: "Ledger Stax" }),
+      ),
+    ).toBeTruthy();
     await user.press(screen.getByTestId(reconnectSheetTestIds.retry));
 
     expect(retry).toHaveBeenCalledTimes(1);

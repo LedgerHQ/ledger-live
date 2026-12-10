@@ -2,6 +2,7 @@ import React from "react";
 import { View } from "react-native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { fireEvent, render, screen, withFlagOverrides } from "@tests/test-renderer";
+import { i18n } from "~/context/Locale";
 import type { State } from "~/reducers/types";
 import { useQ3WalletV4TourDrawer, Q3WalletV4TourDrawer } from "../Drawer";
 
@@ -50,6 +51,6 @@ describe("Q3WalletV4Tour on Portfolio (integration)", () => {
       nativeEvent: { layout: { width: 375, height: 800 } },
     });
 
-    expect(await screen.findByText("A quick tour of the latest")).toBeVisible();
+    expect(await screen.findByText(i18n.t("q3WalletV4Tour.intro.title"))).toBeVisible();
   });
 });

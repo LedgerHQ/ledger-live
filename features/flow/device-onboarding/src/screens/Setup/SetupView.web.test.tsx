@@ -10,6 +10,9 @@ import { setupStepperTestIds, setupTestIds } from "../../testIds";
 import type { OnboardingDevice } from "../../types";
 import { SetupScreen } from "./Setup";
 import type { SetupScreenProps } from "./types";
+import { fillCopy } from "../../__tests__/fillCopy";
+
+const onboarding = englishCopy.deviceOnboarding;
 
 jest.mock("@ledgerhq/lumen-ui-react", () => require("../../__tests__/mocks/lumenStepper"));
 
@@ -58,7 +61,7 @@ describe("SetupScreen on the web", () => {
   it("should ask to leave when the close button is pressed", () => {
     const { onQuit } = renderSetup();
 
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: onboarding.checks.close }));
 
     expect(onQuit).toHaveBeenCalledTimes(1);
   });
@@ -66,23 +69,25 @@ describe("SetupScreen on the web", () => {
   it("should label the close button for the keyboard and assistive technologies", () => {
     renderSetup();
 
-    expect(screen.getByTestId(setupTestIds.close)).toHaveAccessibleName("Close");
+    expect(screen.getByTestId(setupTestIds.close)).toHaveAccessibleName(onboarding.checks.close);
   });
 
   it("should show the title and the device name", () => {
     renderSetup();
 
     expect(screen.getByTestId(setupTestIds.screen)).toBeVisible();
-    expect(screen.getByText("Continue on your Ledger device")).toBeVisible();
+    expect(screen.getByText(onboarding.setup.title)).toBeVisible();
     expect(screen.getByText("Lily's Stax")).toBeVisible();
   });
 
   it("should show the stage of the device in the stepper", () => {
     renderSetup({ stage: { index: 1, total: 5, kind: "naming", indicator: "none" } });
 
-    expect(screen.getByTestId(setupStepperTestIds.stepper)).toHaveTextContent("Device name");
     expect(screen.getByTestId(setupStepperTestIds.stepper)).toHaveTextContent(
-      "Give your Ledger Stax a unique name",
+      onboarding.setup.naming.title,
+    );
+    expect(screen.getByTestId(setupStepperTestIds.stepper)).toHaveTextContent(
+      fillCopy(onboarding.setup.naming.description, { productName: "Ledger Stax" }),
     );
   });
 });
