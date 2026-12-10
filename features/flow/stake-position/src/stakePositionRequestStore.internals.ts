@@ -11,6 +11,8 @@ export type StakePositionRequest = Readonly<{
   shown: ShownStakePositionRequest;
   phase: StakePositionPhase;
   owner: symbol;
+  /** The caller left (its bridge session closed) while the request was committed. */
+  isWithdrawn?: boolean;
   resolve: (result: StakePositionOpenResult) => void;
 }>;
 
@@ -22,6 +24,8 @@ const listeners = new Set<() => void>();
 const BUSY_PHASES: ReadonlySet<StakePositionPhase> = new Set(["signing", "committed"]);
 
 export const getStakePositionRequest = () => currentRequest;
+
+export const getLastStakePositionRequestId = () => lastRequestId;
 
 export const getReleasedStakePositionRequestId = () => releasedRequestId;
 
