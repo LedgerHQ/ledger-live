@@ -1,11 +1,14 @@
 import { NetworkError } from "../../errors";
 import { Config, getChainAPI, LATEST_BLOCKHASH_MOCK } from ".";
 import { clearSharedTokenAccounts } from "./sharedTokenAccounts";
+import { tryParseAsMintAccount, tryParseAsVoteAccount } from "./account";
+import { isHistoryEntry } from "../../utils";
 import { TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import {
   ComputeBudgetInstruction,
   ComputeBudgetProgram,
   Connection,
+  ParsedAccountData,
   PublicKey,
   SendTransactionError,
   StakeProgram,
@@ -504,6 +507,200 @@ describe("index", () => {
         expect(requests).toEqual([
           { method: "getVoteAccounts", params: [{ commitment: "confirmed" }] },
         ]);
+      });
+
+      describe("accounts", () => {
+        const mint = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+        const mintAccount = {
+          data: {
+            parsed: {
+              info: {
+                decimals: 6,
+                freezeAuthority: null,
+                isInitialized: true,
+                mintAuthority: null,
+                supply: "1000",
+              },
+              type: "mint",
+            },
+            program: "spl-token",
+            space: 82,
+          },
+          executable: false,
+          lamports: 1_461_600,
+          owner: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+          space: 82,
+        };
+        const expectedMint = {
+          data: mintAccount.data,
+          executable: false,
+          lamports: 1_461_600,
+          owner: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        };
+
+        it("reads a parsed account with number lamports and number parsed fields", async () => {
+          answer({ context: { slot: 1 }, value: mintAccount });
+
+          const account = await getChainAPI(FAKE_CONFIG).getAccountInfo(mint);
+
+          expect(account).toEqual(expectedMint);
+          expect(requests).toEqual([
+            {
+              method: "getAccountInfo",
+              params: [mint, { commitment: "confirmed", encoding: "jsonParsed" }],
+            },
+          ]);
+        });
+
+        it("reads the nested integers of a stake history as numbers", async () => {
+          const entry = {
+            epoch: 900,
+            stakeHistory: { effective: 5_000_000_000, activating: 12, deactivating: 3 },
+          };
+          answer({
+            context: { slot: 1 },
+            value: {
+              ...mintAccount,
+              data: {
+                parsed: { info: [entry], type: "stakeHistory" },
+                program: "sysvar",
+                space: 16392,
+              },
+            },
+          });
+
+          const account = await getChainAPI(FAKE_CONFIG).getAccountInfo(
+            "SysvarStakeHistory1111111111111111111111111",
+          );
+
+          const history = (account?.data as { parsed: { info: unknown[] } }).parsed.info;
+          expect(history).toEqual([entry]);
+          expect(history.every(isHistoryEntry)).toEqual(true);
+        });
+
+        it("reads the nested integers of a vote account as numbers", async () => {
+          const voter = "7VHUFJHWu2CuExkJcJrzhQPJ2oygupTWkL2A2For4BmE";
+          const info = {
+            authorizedVoters: [{ authorizedVoter: voter, epoch: 880 }],
+            authorizedWithdrawer: voter,
+            commission: 7,
+            epochCredits: [{ epoch: 880, credits: "100", previousCredits: "40" }],
+            lastTimestamp: { slot: 300, timestamp: 1_700_000_000 },
+            nodePubkey: voter,
+            priorVoters: [],
+            rootSlot: 290,
+            votes: [{ slot: 299, confirmationCount: 31 }],
+          };
+          answer({
+            context: { slot: 1 },
+            value: {
+              ...mintAccount,
+              data: { parsed: { info, type: "vote" }, program: "vote", space: 3762 },
+            },
+          });
+
+          const account = await getChainAPI(FAKE_CONFIG).getAccountInfo(
+            "GE6atKoWiQ2pt3zL7N13pjNHjdLVys8LinG8qeJLcAiL",
+          );
+
+          const parsed = tryParseAsVoteAccount(account?.data as ParsedAccountData);
+          expect(parsed).not.toBeInstanceOf(Error);
+          expect(parsed).toMatchObject({
+            authorizedVoters: [{ epoch: 880 }],
+            lastTimestamp: { slot: 300, timestamp: 1_700_000_000 },
+            rootSlot: 290,
+            votes: [{ slot: 299, confirmationCount: 31 }],
+          });
+        });
+
+        it("reads the nested integers of a mint extension as numbers", async () => {
+          const fee = { epoch: 880, maximumFee: 5_000, transferFeeBasisPoints: 50 };
+          answer({
+            context: { slot: 1 },
+            value: {
+              ...mintAccount,
+              data: {
+                ...mintAccount.data,
+                program: "spl-token-2022",
+                parsed: {
+                  ...mintAccount.data.parsed,
+                  info: {
+                    ...mintAccount.data.parsed.info,
+                    extensions: [
+                      {
+                        extension: "transferFeeConfig",
+                        state: {
+                          newerTransferFee: fee,
+                          olderTransferFee: fee,
+                          transferFeeConfigAuthority: null,
+                          withdrawWithheldAuthority: null,
+                          withheldAmount: 12,
+                        },
+                      },
+                    ],
+                  },
+                },
+              },
+            },
+          });
+
+          const account = await getChainAPI(FAKE_CONFIG).getAccountInfo(mint);
+
+          const parsed = tryParseAsMintAccount(account?.data as ParsedAccountData);
+          expect(parsed).not.toBeInstanceOf(Error);
+          expect(parsed).toMatchObject({
+            extensions: [{ state: { newerTransferFee: fee, withheldAmount: 12 } }],
+          });
+        });
+
+        it("reads a missing account as null", async () => {
+          answer({ context: { slot: 1 }, value: null });
+
+          const account = await getChainAPI(FAKE_CONFIG).getAccountInfo(mint);
+
+          expect(account).toEqual(null);
+        });
+
+        it("keeps the raw data of an account the node cannot parse", async () => {
+          answer({
+            context: { slot: 1 },
+            value: { ...mintAccount, data: ["AQID", "base64"] },
+          });
+
+          const account = await getChainAPI(FAKE_CONFIG).getAccountInfo(mint);
+
+          expect(account?.data).toEqual(["AQID", "base64"]);
+        });
+
+        it("reads several accounts in order, keeping the missing ones as null", async () => {
+          const other = "7VHUFJHWu2CuExkJcJrzhQPJ2oygupTWkL2A2For4BmE";
+          answer({ context: { slot: 1 }, value: [mintAccount, null] });
+
+          const accounts = await getChainAPI(FAKE_CONFIG).getMultipleAccounts([mint, other]);
+
+          expect(accounts).toEqual([expectedMint, null]);
+          expect(requests).toEqual([
+            {
+              method: "getMultipleAccounts",
+              params: [[mint, other], { commitment: "confirmed", encoding: "jsonParsed" }],
+            },
+          ]);
+        });
+
+        it("maps an RPC error on several accounts to a NetworkError", async () => {
+          mockServer.use(
+            http.post(FAKE_CONFIG.endpoint, () =>
+              rpcJson({ id: "0", error: { code: -32603, message: "Node is unhealthy" } }),
+            ),
+          );
+
+          const error = await getChainAPI(FAKE_CONFIG)
+            .getMultipleAccounts([mint])
+            .catch((e: unknown) => e);
+
+          expect(error).toBeInstanceOf(NetworkError);
+          expect((error as NetworkError).message).toContain("Node is unhealthy");
+        });
       });
 
       describe("with the production formatting of Kit errors", () => {
