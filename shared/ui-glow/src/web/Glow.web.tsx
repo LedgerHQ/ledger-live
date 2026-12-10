@@ -51,6 +51,7 @@ export function Glow({
 
   useLayoutEffect(() => {
     if (hasFailed) return;
+    state.updateCanvasColor(resolveCanvasColor());
     return watchColorSchemeChanges(colorScopeOf(canvasRef.current), () =>
       state.updateCanvasColor(resolveCanvasColor()),
     );

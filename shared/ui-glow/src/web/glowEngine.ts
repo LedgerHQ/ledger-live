@@ -10,6 +10,7 @@ type Phase =
   | { name: "frameRequested"; renderer: GlowRenderer; animationFrameId: number }
   | { name: "waitingForContextRestore"; timeoutId: ReturnType<typeof setTimeout> }
   | { name: "showingFallbackUntilRestore" }
+  | { name: "restoredWhileHiddenBehindFallback" }
   | { name: "releasedWhileHidden" }
   | { name: "stopped" };
 
@@ -180,9 +181,14 @@ export function startGlowEngine({
   function handleContextRestored() {
     if (phase.name === "waitingForContextRestore") {
       startDrawingWithNewRenderer();
-    } else if (phase.name === "showingFallbackUntilRestore" && startDrawingWithNewRenderer()) {
-      onRecover();
+    } else if (phase.name === "showingFallbackUntilRestore") {
+      if (document.hidden) enterPhase({ name: "restoredWhileHiddenBehindFallback" });
+      else recoverFromFallback();
     }
+  }
+
+  function recoverFromFallback() {
+    if (startDrawingWithNewRenderer()) onRecover();
   }
 
   function startDrawingWithNewRenderer(): boolean {
@@ -205,7 +211,8 @@ export function startGlowEngine({
     if (
       phase.name === "stopped" ||
       phase.name === "releasedWhileHidden" ||
-      phase.name === "showingFallbackUntilRestore"
+      phase.name === "showingFallbackUntilRestore" ||
+      phase.name === "restoredWhileHiddenBehindFallback"
     ) {
       return;
     }
@@ -215,6 +222,11 @@ export function startGlowEngine({
   }
 
   function takeGpuBackAfterHidden() {
+    if (phase.name === "restoredWhileHiddenBehindFallback") {
+      if (webGlContext?.isContextLost()) enterPhase({ name: "showingFallbackUntilRestore" });
+      else recoverFromFallback();
+      return;
+    }
     if (phase.name !== "releasedWhileHidden") return;
     if (!webGlContext?.isContextLost()) {
       startDrawingWithNewRenderer();

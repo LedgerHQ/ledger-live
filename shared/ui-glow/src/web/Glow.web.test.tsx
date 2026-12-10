@@ -410,6 +410,69 @@ describe("Glow on web", () => {
       expect(browser.contexts[0].mocks.createProgram).toHaveBeenCalledTimes(2);
     });
 
+    it("should draw on a color that changed while it showed", async () => {
+      render(
+        <div
+          data-testid="panel"
+          style={{ "--panel-canvas": "rgb(0, 0, 0)" } as React.CSSProperties}
+        >
+          <Glow fallback={fallback} canvasColor="var(--panel-canvas)" testID="glow" />
+        </div>,
+      );
+      advanceTime(ONE_FRAME_MS);
+      const canvas = screen.getByTestId("glow");
+      act(() => void canvas.dispatchEvent(new Event("webglcontextlost")));
+      advanceTime(CONTEXT_RESTORE_TIMEOUT_MS);
+
+      await act(async () => {
+        screen.getByTestId("panel").style.setProperty("--panel-canvas", "rgb(255, 255, 255)");
+      });
+      act(() => void canvas.dispatchEvent(new Event("webglcontextrestored")));
+      advanceTime(ONE_FRAME_MS);
+
+      expect(lastUniform("uCanvas")).toEqual([1, 1, 1]);
+    });
+
+    it("should wait for the tab to show before it takes the GPU back", () => {
+      render(<Glow fallback={fallback} testID="glow" />);
+      advanceTime(ONE_FRAME_MS);
+      const canvas = screen.getByTestId("glow");
+      act(() => void canvas.dispatchEvent(new Event("webglcontextlost")));
+      advanceTime(CONTEXT_RESTORE_TIMEOUT_MS);
+      const { mocks } = browser.contexts[0];
+
+      act(() => browser.setTabHidden(true));
+      act(() => void canvas.dispatchEvent(new Event("webglcontextrestored")));
+      advanceTime(ONE_FRAME_MS);
+      expect(mocks.createProgram).toHaveBeenCalledTimes(1);
+      expect(screen.getByText("Static glow")).toBeInTheDocument();
+
+      act(() => browser.setTabHidden(false));
+      advanceTime(ONE_FRAME_MS);
+      expect(mocks.createProgram).toHaveBeenCalledTimes(2);
+      expect(screen.queryByText("Static glow")).toBeNull();
+    });
+
+    it("should keep the fallback when the context is lost again while the tab is hidden", () => {
+      render(<Glow fallback={fallback} testID="glow" />);
+      advanceTime(ONE_FRAME_MS);
+      const canvas = screen.getByTestId("glow");
+      act(() => void canvas.dispatchEvent(new Event("webglcontextlost")));
+      advanceTime(CONTEXT_RESTORE_TIMEOUT_MS);
+      act(() => browser.setTabHidden(true));
+      act(() => void canvas.dispatchEvent(new Event("webglcontextrestored")));
+      browser.contexts[0].setLost(true);
+
+      act(() => browser.setTabHidden(false));
+      advanceTime(ONE_FRAME_MS);
+      expect(screen.getByText("Static glow")).toBeInTheDocument();
+
+      browser.contexts[0].setLost(false);
+      act(() => void canvas.dispatchEvent(new Event("webglcontextrestored")));
+      advanceTime(ONE_FRAME_MS);
+      expect(screen.queryByText("Static glow")).toBeNull();
+    });
+
     it("should keep waiting for the late restore while the tab is hidden", () => {
       render(<Glow fallback={fallback} testID="glow" />);
       advanceTime(ONE_FRAME_MS);
