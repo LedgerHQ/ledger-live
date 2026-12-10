@@ -5,7 +5,6 @@ import {
   createRevokeInstruction,
   createTransferCheckedInstruction,
   createTransferCheckedWithFeeAndTransferHookInstruction,
-  getAssociatedTokenAddress,
   TOKEN_2022_PROGRAM_ID,
 } from "@solana/spl-token";
 import {
@@ -21,7 +20,10 @@ import {
 } from "@solana/web3.js";
 import BigNumber from "bignumber.js";
 import uniq from "lodash/uniq";
-import { getTokenAccountProgramId } from "../../helpers/token";
+import { findAssociatedTokenAccountAddress, getTokenAccountProgramId } from "../../helpers/token";
+import { createAddressWithSeed } from "../../helpers/pda";
+import { STAKE_PROGRAM_ADDRESS } from "@solana-program/stake";
+import { address as toAddress } from "@solana/kit";
 import { Awaited } from "../../logic";
 import {
   SolanaTokenProgram,
@@ -265,14 +267,12 @@ export async function findAssociatedTokenAccountPubkey(
   mintAddress: string,
   tokenProgram: SolanaTokenProgram,
 ): Promise<PublicKey> {
-  const ownerPubKey = new PublicKey(ownerAddress);
-  const mintPubkey = new PublicKey(mintAddress);
-
-  return getAssociatedTokenAddress(
-    mintPubkey,
-    ownerPubKey,
-    undefined,
-    getTokenAccountProgramId(tokenProgram),
+  return new PublicKey(
+    findAssociatedTokenAccountAddress({
+      owner: ownerAddress,
+      mint: mintAddress,
+      program: tokenProgram,
+    }),
   );
 }
 
@@ -381,13 +381,11 @@ export async function getStakeAccountAddressWithSeed({
   fromAddress: string;
   seed: string;
 }) {
-  const pubkey = await PublicKey.createWithSeed(
-    new PublicKey(fromAddress),
+  return createAddressWithSeed({
+    baseAddress: toAddress(fromAddress),
     seed,
-    StakeProgram.programId,
-  );
-
-  return pubkey.toBase58();
+    programAddress: STAKE_PROGRAM_ADDRESS,
+  });
 }
 
 export async function getPriorityFee(api: ChainAPI, accounts: string[]): Promise<number> {

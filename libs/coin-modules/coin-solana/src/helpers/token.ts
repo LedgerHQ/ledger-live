@@ -6,11 +6,14 @@ import {
   TOKEN_2022_PROGRAM_ID,
   TOKEN_PROGRAM_ID,
 } from "@solana/spl-token";
+import { TOKEN_2022_PROGRAM_ADDRESS, TOKEN_PROGRAM_ADDRESS } from "@solana-program/token-2022";
+import { address as toAddress } from "@solana/kit";
 import type { PublicKey } from "@solana/web3.js";
 import BigNumber from "bignumber.js";
 import { TransferFeeConfigExt } from "../network/chain/account/tokenExtensions";
 import type { ParsedOnChainMintWithInfo } from "../network/chain/web3";
 import { PARSED_PROGRAMS } from "../network/chain/program/constants";
+import { findAssociatedTokenAddress, isOnCurve } from "./pda";
 import { SolanaTokenAccountExtensions, SolanaTokenProgram, TransferFeeCalculated } from "../types";
 
 export function hasProblematicExtension(extensions: SolanaTokenAccountExtensions) {
@@ -25,6 +28,29 @@ export function tokenProgramOfMint(mint: ParsedOnChainMintWithInfo): SolanaToken
 
 export function getTokenAccountProgramId(program: SolanaTokenProgram): PublicKey {
   return program === PARSED_PROGRAMS.SPL_TOKEN_2022 ? TOKEN_2022_PROGRAM_ID : TOKEN_PROGRAM_ID;
+}
+
+export function findAssociatedTokenAccountAddress({
+  owner,
+  mint,
+  program,
+}: {
+  owner: string;
+  mint: string;
+  program: SolanaTokenProgram;
+}): string {
+  const ownerAddress = toAddress(owner);
+  if (!isOnCurve(ownerAddress)) {
+    throw new Error("Token owner is off curve");
+  }
+  return findAssociatedTokenAddress({
+    owner: ownerAddress,
+    mint: toAddress(mint),
+    tokenProgram:
+      program === PARSED_PROGRAMS.SPL_TOKEN_2022
+        ? TOKEN_2022_PROGRAM_ADDRESS
+        : TOKEN_PROGRAM_ADDRESS,
+  });
 }
 
 export function isTokenProgram(program: string): boolean {
