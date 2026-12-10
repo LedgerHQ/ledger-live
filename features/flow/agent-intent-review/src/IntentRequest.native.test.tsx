@@ -392,6 +392,156 @@ describe("IntentRequest (Native)", () => {
     expect(await screen.findByTestId("agent-intent-unsupported")).toBeVisible();
   });
 
+  describe("swap quote", () => {
+    const onRetry = jest.fn();
+    const liveQuote = (
+      quote: Partial<NonNullable<IntentRequestProps["liveSwapQuote"]>>,
+    ): Partial<IntentRequestProps> => ({
+      liveSwapQuote: { status: "answered", isRetrying: false, onRetry, ...quote },
+    });
+
+    beforeEach(() => onRetry.mockReset());
+
+    it("should block a swap that has no route and offer to try again", async () => {
+      const user = userEvent.setup();
+      renderRequest(emptyWallet, liveQuote({ status: "failed", blockReason: "no_route" }));
+
+      expect(await screen.findByText("No route available")).toBeVisible();
+      expect(
+        screen.getByText("This is usually temporary. Try again in a moment, or reject this swap."),
+      ).toBeVisible();
+      expect(screen.getByTestId("agent-intent-request-review")).toBeDisabled();
+      await user.press(screen.getByText("Try again"));
+
+      expect(onRetry).toHaveBeenCalledTimes(1);
+    });
+
+    it("should block a swap that needs a token approval, without a retry", async () => {
+      renderRequest(
+        emptyWallet,
+        liveQuote({ toAmount: "1643.31", blockReason: "approval_required" }),
+      );
+
+      expect(await screen.findByText("Token approval required before this swap")).toBeVisible();
+      expect(screen.queryByText("Try again")).toBeNull();
+      expect(screen.getByTestId("agent-intent-request-review")).toBeDisabled();
+    });
+
+    it("should wait for the live quote before the review", async () => {
+      renderRequest(emptyWallet, liveQuote({ status: "pending" }));
+
+      expect(await screen.findByTestId("agent-intent-request-review")).toBeDisabled();
+      expect(screen.queryByTestId("agent-intent-request-swap-block")).toBeNull();
+    });
+
+    it("should let the user review a swap whose live quote answered", async () => {
+      renderRequest(emptyWallet, liveQuote({ toAmount: "1643.31" }));
+
+      expect(await screen.findByTestId("agent-intent-request-review")).toBeEnabled();
+      expect(screen.queryByTestId("agent-intent-request-quote-update")).toBeNull();
+    });
+
+    it("should receive the live quote's amount and say how it moved from the proposal", async () => {
+      renderRequest(emptyWallet, liveQuote({ toAmount: "1627.04" }));
+
+      expect(await screen.findByText("1,627.04 USDC")).toBeVisible();
+      expect(screen.getByText("Quote updated")).toBeVisible();
+      expect(
+        screen.getByText(
+          "You would now receive 1,627.04 USDC. The agent proposed 1,643.31 USDC (-0.99%).",
+        ),
+      ).toBeVisible();
+    });
+
+    it("should block a swap the sending account can no longer pay for", async () => {
+      renderRequest(
+        {
+          ...walletWithSender,
+          accountBalances: senderBalances({ ethereum: "500000000000000000" }),
+        },
+        liveQuote({ toAmount: "1643.31" }),
+      );
+
+      expect(await screen.findByText("Balance no longer sufficient")).toBeVisible();
+      expect(screen.getByTestId("agent-intent-request-review")).toBeDisabled();
+    });
+
+    it("should block a sale of <network>/native the sending account can no longer pay for", async () => {
+      getIntent.mockImplementation(() =>
+        HttpResponse.json({ ...swap, intent: { ...swap.intent, fromAsset: "ethereum/native" } }),
+      );
+      renderRequest(
+        {
+          ...walletWithSender,
+          accountBalances: senderBalances({ ethereum: "500000000000000000" }),
+        },
+        liveQuote({ toAmount: "1643.31" }),
+      );
+
+      expect(await screen.findByText("Balance no longer sufficient")).toBeVisible();
+      expect(screen.getByTestId("agent-intent-request-review")).toBeDisabled();
+    });
+
+    it("should say why the last review was blocked and let the user review again", async () => {
+      renderRequest(
+        emptyWallet,
+        liveQuote({ toAmount: "1643.31", attemptBlockReason: "value_mismatch" }),
+      );
+
+      expect(
+        await screen.findByText(
+          "The provider's transaction would send a different amount than this swap states",
+        ),
+      ).toBeVisible();
+      expect(screen.getByTestId("agent-intent-request-review")).toBeEnabled();
+    });
+
+    it("should leave an approval block of the last review to the live quote", async () => {
+      renderRequest(
+        emptyWallet,
+        liveQuote({ toAmount: "1643.31", attemptBlockReason: "approval_required" }),
+      );
+
+      expect(await screen.findByTestId("agent-intent-request-review")).toBeEnabled();
+      expect(screen.queryByTestId("agent-intent-request-swap-block")).toBeNull();
+    });
+
+    it("should show the estimated fee of a swap in USD", async () => {
+      renderRequest(
+        { ...emptyWallet, countervalues: usdRates([ETHEREUM, 3000]) },
+        { ...liveQuote({ toAmount: "1643.31" }), estimatedFeeInBaseUnits: "4200000000000000" },
+      );
+
+      expect(await screen.findByText("Estimated fees: $12.60")).toBeVisible();
+    });
+
+    it("should warn that a pending swap's amounts may vary, with the providers' disclaimer", async () => {
+      getIntent.mockImplementation(() =>
+        HttpResponse.json({ ...swap, intent: { ...swap.intent, description: undefined } }),
+      );
+      renderRequest();
+
+      expect(
+        await screen.findByText("Amounts may vary and your quote will be refreshed when signing."),
+      ).toBeVisible();
+      expect(
+        screen.getByText(
+          "Crypto transaction services are provided by third-party service providers.",
+        ),
+      ).toBeVisible();
+    });
+
+    it("should not say a resolved swap's amounts may vary", async () => {
+      getIntent.mockImplementation(() => HttpResponse.json({ ...swap, status: "success" }));
+      renderRequest();
+
+      expect(await screen.findByText("Accepted")).toBeVisible();
+      expect(
+        screen.queryByText("Amounts may vary and your quote will be refreshed when signing."),
+      ).toBeNull();
+    });
+  });
+
   it("should call back on review", async () => {
     const user = userEvent.setup();
     const { onReview, onReject } = renderRequest();

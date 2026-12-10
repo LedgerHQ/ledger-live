@@ -4,7 +4,7 @@ import {
   mockSolanaSendOperation,
   mockSwapOperation,
 } from "@domain/entity-agent-intent/schema.mock";
-import { displayAmount, summarizeIntent } from "./intentSummary";
+import { decimalAssetAmount, displayAmount, summarizeIntent } from "./intentSummary";
 
 describe("summarizeIntent", () => {
   it("should summarize a native EVM send", () => {
@@ -59,5 +59,16 @@ describe("summarizeIntent", () => {
     const summary = summarizeIntent({ ...record, intent: { type: "mint" } } as never);
 
     expect(summary.kind).toBe("unknown");
+  });
+});
+
+describe("decimalAssetAmount", () => {
+  it("should show a decimal amount grouped, and keep it exact", () => {
+    expect(decimalAssetAmount("ethereum/erc20/usd__coin", "1627.04")).toEqual({
+      ledgerId: "ethereum/erc20/usd__coin",
+      ticker: "USDC",
+      amount: "1,627.04",
+      exactAmount: "1627.04",
+    });
   });
 });

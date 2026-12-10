@@ -6,7 +6,10 @@ import {
   mockSolanaSendOperation,
 } from "@domain/entity-agent-intent/schema.mock";
 import { renderHook, waitFor } from "@tests/test-renderer";
-import { useAgentIntentEstimatedFee } from "./useAgentIntentEstimatedFee";
+import {
+  useAgentIntentEstimatedFee,
+  useAgentIntentEstimatedSwapFee,
+} from "./useAgentIntentEstimatedFee";
 
 jest.mock("@ledgerhq/live-common/bridge/index", () => ({ getAccountBridge: jest.fn() }));
 
@@ -83,5 +86,40 @@ describe("useAgentIntentEstimatedFee", () => {
     rerender({});
 
     expect(result.current).toBeUndefined();
+  });
+});
+
+describe("useAgentIntentEstimatedSwapFee", () => {
+  const SENDER = "0x71C7656EC7ab88b098defB751B7401B5f6d8976F";
+
+  it("should estimate the fee of the swap's gas limit at the network's gas price", async () => {
+    const { result } = renderHook(() => useAgentIntentEstimatedSwapFee(ACCOUNT, SENDER, 360_000));
+
+    await waitFor(() => expect(result.current).toBe("21000000000000"));
+    expect(bridge.getTransactionStatus).toHaveBeenCalledWith(ACCOUNT, {
+      family: "evm",
+      recipient: SENDER,
+      amount: new BigNumber(0),
+      customGasLimit: new BigNumber(360_000),
+    });
+  });
+
+  it("should give no fee before the live quote gives a gas limit", () => {
+    const { result } = renderHook(() => useAgentIntentEstimatedSwapFee(ACCOUNT, SENDER, undefined));
+
+    expect(result.current).toBeUndefined();
+    expect(getAccountBridge).not.toHaveBeenCalled();
+  });
+
+  it("should not estimate again while the gas limit stays the same", async () => {
+    const { result, rerender } = renderHook(() =>
+      useAgentIntentEstimatedSwapFee(ACCOUNT, SENDER, 360_000),
+    );
+    await waitFor(() => expect(result.current).toBe("21000000000000"));
+
+    rerender({});
+
+    expect(result.current).toBe("21000000000000");
+    expect(bridge.getTransactionStatus).toHaveBeenCalledTimes(1);
   });
 });

@@ -5,6 +5,8 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useGetAgentIntentQuery, useRejectAgentIntentMutation } from "@domain/api-agent-intent";
 import {
   isPendingAgentIntentStatus,
+  type AgentIntentRecord,
+  type AgentIntentSendOperation,
   type AgentIntentSwapOperation,
 } from "@domain/entity-agent-intent";
 import { DeviceFlowFailureType, type DeviceFlowFailure } from "@ledgerhq/live-dmk-shared";
@@ -20,7 +22,15 @@ import {
   type DeviceErrorSource,
   type IntentRequestProps,
 } from "@features/flow-agent-intent-review";
+import {
+  isDecidedByLiveQuote,
+  swapFeeGasLimit,
+  SwapBlockedError,
+  type SwapBlockReason,
+  type SwapQuote,
+} from "@features/platform-agent-intent/swap";
 import type { AgentIntentSignIntentResult } from "@features/platform-intent-agent-intent-sign";
+import type { Account } from "@ledgerhq/types-live";
 import { trackPage } from "@shared/analytics";
 import { ScreenName } from "~/const";
 import type { AgentIntentNavigatorParamList } from "../../types";
@@ -29,7 +39,11 @@ import {
   type AgentIntentSigningTarget,
 } from "./useAgentIntentSigningTarget";
 import { useTrackUsdRates } from "../../hooks/useTrackUsdRates";
-import { useAgentIntentEstimatedFee } from "./useAgentIntentEstimatedFee";
+import {
+  useAgentIntentEstimatedFee,
+  useAgentIntentEstimatedSwapFee,
+} from "./useAgentIntentEstimatedFee";
+import { useAgentIntentLiveSwapQuote } from "./useAgentIntentLiveSwapQuote";
 
 type Props = NativeStackScreenProps<AgentIntentNavigatorParamList, ScreenName.AgentIntentRequest>;
 
@@ -56,6 +70,41 @@ export type AgentIntentRequestScreenViewModel = Readonly<{
   onSignDismissed: () => void;
 }>;
 
+type ReviewedIntent = Readonly<{
+  tracking: AgentIntentReviewTracking | undefined;
+  operation: AgentIntentSendOperation | AgentIntentSwapOperation | undefined;
+  swap: AgentIntentSwapOperation | undefined;
+  isActionable: boolean;
+}>;
+
+function reviewedIntentOf(record: AgentIntentRecord | undefined): ReviewedIntent {
+  const intent = record?.intent;
+  const operation = intent?.type === "send" || intent?.type === "swap" ? intent : undefined;
+  return {
+    tracking: record ? getReviewTracking(record) : undefined,
+    operation,
+    swap: operation?.type === "swap" ? operation : undefined,
+    isActionable: record !== undefined && isPendingAgentIntentStatus(record.status),
+  };
+}
+
+function useEstimatedFeeInBaseUnits(
+  account: Account | undefined,
+  { operation, isActionable }: ReviewedIntent,
+  answeredQuote: SwapQuote | undefined,
+): string | undefined {
+  const sendFee = useAgentIntentEstimatedFee(
+    account,
+    isActionable && operation?.type === "send" ? operation : undefined,
+  );
+  const swapFee = useAgentIntentEstimatedSwapFee(
+    account,
+    isActionable && operation?.type === "swap" ? operation.sender : undefined,
+    answeredQuote ? swapFeeGasLimit(answeredQuote) : undefined,
+  );
+  return operation?.type === "swap" ? swapFee : sendFee;
+}
+
 export function useAgentIntentRequestScreenViewModel(): AgentIntentRequestScreenViewModel {
   const navigation = useNavigation<Props["navigation"]>();
   const { params } = useRoute<Props["route"]>();
@@ -64,17 +113,22 @@ export function useAgentIntentRequestScreenViewModel(): AgentIntentRequestScreen
   const [rejectIntent] = useRejectAgentIntentMutation();
   const trackUsdRates = useTrackUsdRates();
 
-  const tracking = record ? getReviewTracking(record) : undefined;
-  const operation =
-    record?.intent.type === "send" || record?.intent.type === "swap" ? record.intent : undefined;
-  const swap = operation?.type === "swap" ? operation : undefined;
-  const isActionable = record !== undefined && isPendingAgentIntentStatus(record.status);
+  const reviewed = reviewedIntentOf(record);
+  const { tracking, operation, swap, isActionable } = reviewed;
   const target = useAgentIntentSigningTarget(operation);
   const signableTarget = isActionable && operation ? target : undefined;
-  const estimatedFeeInBaseUnits = useAgentIntentEstimatedFee(
+  const reviewableSwap = isActionable ? swap : undefined;
+  const { liveQuote, isFetching, refresh } = useAgentIntentLiveSwapQuote(
+    reviewableSwap,
     signableTarget?.account,
-    isActionable && operation?.type === "send" ? operation : undefined,
   );
+  const answeredQuote = liveQuote?.status === "answered" ? liveQuote.quote : undefined;
+  const estimatedFeeInBaseUnits = useEstimatedFeeInBaseUnits(
+    signableTarget?.account,
+    reviewed,
+    answeredQuote,
+  );
+  const [attemptBlockReason, setAttemptBlockReason] = useState<SwapBlockReason>();
 
   const [signDrawer, setSignDrawer] = useState<SignDrawer | null>(null);
   const isSubmittedRef = useRef(false);
@@ -93,6 +147,7 @@ export function useAgentIntentRequestScreenViewModel(): AgentIntentRequestScreen
     if (tracking) trackReviewClicked(tracking);
     isSubmittedRef.current = false;
     isSigningRef.current = true;
+    setAttemptBlockReason(undefined);
     setSignDrawer({ target: signableTarget, swap, isOpen: true });
   }, [signableTarget, swap, tracking]);
 
@@ -131,10 +186,15 @@ export function useAgentIntentRequestScreenViewModel(): AgentIntentRequestScreen
     (result: AgentIntentSignIntentResult) => {
       isSigningRef.current = false;
       if (tracking) trackSignResult(tracking.properties.intent, result);
+      if (result.type === "failed" && result.error instanceof SwapBlockedError) {
+        const { reason, fromQuoteRequest } = result.error;
+        if (!fromQuoteRequest) setAttemptBlockReason(reason);
+        if (fromQuoteRequest || isDecidedByLiveQuote(reason)) refresh();
+      }
       if (result.type !== "submitted") return;
       isSubmittedRef.current = true;
     },
-    [tracking],
+    [tracking, refresh],
   );
 
   const onSignOpened = useCallback(() => {
@@ -161,6 +221,14 @@ export function useAgentIntentRequestScreenViewModel(): AgentIntentRequestScreen
       onOpenUrl,
       trackUsdRates,
       estimatedFeeInBaseUnits,
+      liveSwapQuote: liveQuote && {
+        status: liveQuote.status,
+        toAmount: answeredQuote?.toAmount,
+        blockReason: liveQuote.status === "pending" ? undefined : liveQuote.blockReason,
+        attemptBlockReason,
+        isRetrying: isFetching,
+        onRetry: refresh,
+      },
     },
     tracking,
     signDrawer,

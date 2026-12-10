@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import BigNumber from "bignumber.js";
 import type { AgentIntentSendOperation } from "@domain/entity-agent-intent";
 import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
@@ -32,28 +32,69 @@ export async function estimateSendFee(
   return status.estimatedFees.toFixed();
 }
 
-type Estimate = Readonly<{ account: Account; operation: AgentIntentSendOperation; fee: string }>;
+export async function estimateSwapFee(
+  account: Account,
+  sender: string,
+  gasLimit: number,
+): Promise<string> {
+  const bridge = await getAccountBridge(account);
+  const transaction = bridge.updateTransaction(bridge.createTransaction(account), {
+    recipient: sender,
+    amount: new BigNumber(0),
+    customGasLimit: new BigNumber(gasLimit),
+  });
+  const prepared = await bridge.prepareTransaction(account, transaction);
+  const status = await bridge.getTransactionStatus(account, prepared);
+  return status.estimatedFees.toFixed();
+}
 
-export function useAgentIntentEstimatedFee(
+type Estimate<Request> = Readonly<{ account: Account; request: Request; fee: string }>;
+
+function useFeeEstimate<Request>(
   account: Account | undefined,
-  operation: AgentIntentSendOperation | undefined,
+  request: Request | undefined,
+  estimate: (account: Account, request: Request) => Promise<string>,
 ): string | undefined {
-  const [estimate, setEstimate] = useState<Estimate>();
+  const [latest, setLatest] = useState<Estimate<Request>>();
 
   useEffect(() => {
-    if (!account || !operation) return;
+    if (!account || request === undefined) return;
     let isCurrent = true;
-    estimateSendFee(account, operation).then(
+    estimate(account, request).then(
       fee => {
-        if (isCurrent) setEstimate({ account, operation, fee });
+        if (isCurrent) setLatest({ account, request, fee });
       },
       () => undefined,
     );
     return () => {
       isCurrent = false;
     };
-  }, [account, operation]);
+  }, [account, request, estimate]);
 
-  const isForThisSend = estimate?.account.id === account?.id && estimate?.operation === operation;
-  return isForThisSend ? estimate?.fee : undefined;
+  const isForThisRequest = latest?.account.id === account?.id && latest?.request === request;
+  return isForThisRequest ? latest?.fee : undefined;
+}
+
+type SwapFeeRequest = Readonly<{ sender: string; gasLimit: number }>;
+
+const estimateSwapFeeOf = (account: Account, { sender, gasLimit }: SwapFeeRequest) =>
+  estimateSwapFee(account, sender, gasLimit);
+
+export function useAgentIntentEstimatedFee(
+  account: Account | undefined,
+  operation: AgentIntentSendOperation | undefined,
+): string | undefined {
+  return useFeeEstimate(account, operation, estimateSendFee);
+}
+
+export function useAgentIntentEstimatedSwapFee(
+  account: Account | undefined,
+  sender: string | undefined,
+  gasLimit: number | undefined,
+): string | undefined {
+  const request = useMemo(
+    () => (sender && gasLimit !== undefined ? { sender, gasLimit } : undefined),
+    [sender, gasLimit],
+  );
+  return useFeeEstimate(account, request, estimateSwapFeeOf);
 }

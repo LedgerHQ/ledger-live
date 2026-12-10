@@ -1,6 +1,16 @@
 import type { AgentIntentId, AgentIntentRecordStatus } from "@domain/entity-agent-intent";
 import type { AssetAmount, TrackUsdRates } from "@features/platform-agent-intent";
+import type { SwapBlockReason } from "@features/platform-agent-intent/swap";
 import type { SwapProviderDisplay } from "./providers";
+
+export type LiveSwapQuoteProps = Readonly<{
+  status: "pending" | "failed" | "answered";
+  toAmount?: string;
+  blockReason?: SwapBlockReason;
+  attemptBlockReason?: SwapBlockReason;
+  isRetrying: boolean;
+  onRetry: () => void;
+}>;
 
 export type IntentRequestProps = Readonly<{
   intentId: AgentIntentId;
@@ -10,6 +20,7 @@ export type IntentRequestProps = Readonly<{
   onOpenUrl: (url: string) => void;
   trackUsdRates: TrackUsdRates;
   estimatedFeeInBaseUnits?: string;
+  liveSwapQuote?: LiveSwapQuoteProps;
 }>;
 
 export type DisplayedValue = Readonly<{ amount: string; usdValue?: string }>;
@@ -17,12 +28,26 @@ export type DisplayedValue = Readonly<{ amount: string; usdValue?: string }>;
 export type RequestLeg = AssetAmount &
   Readonly<{ account: string; usdValue?: string; balance?: DisplayedValue }>;
 
+export type SwapQuoteUpdate = Readonly<{
+  proposed: string;
+  refreshed: string;
+  changePercent?: number;
+}>;
+
+export type SwapBlock = Readonly<{
+  reason: SwapBlockReason;
+  retry?: Readonly<{ isRetrying: boolean; onRetry: () => void }>;
+}>;
+
 export type RequestData =
   | Readonly<{
       kind: "swap";
       send: RequestLeg;
       receive: RequestLeg;
       provider: SwapProviderDisplay;
+      estimatedFee?: DisplayedValue;
+      quoteUpdate?: SwapQuoteUpdate;
+      block?: SwapBlock;
       description?: string;
     }>
   | Readonly<{
@@ -37,7 +62,13 @@ export type RequestData =
   | Readonly<{ kind: "unknown" }>;
 
 export type RequestActions =
-  | Readonly<{ kind: "pending"; onReview: () => void; onReject: () => void }>
+  | Readonly<{
+      kind: "pending";
+      onReview: () => void;
+      onReject: () => void;
+      isReviewDisabled?: boolean;
+      isReviewLoading?: boolean;
+    }>
   | Readonly<{
       kind: "resolved";
       status: AgentIntentRecordStatus;
