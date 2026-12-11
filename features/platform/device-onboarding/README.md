@@ -225,6 +225,15 @@ How each host wires it:
   per run, `useOfferSync` reads the `deviceOnboarding` flag, `lldWalletSync` and the trustchain,
   and `useLedgerSyncActivation` runs the Ledger Sync add member intent on DIE without the Wallet Sync
   drawer.
+  `useFunnelExits` sends `resumeFirmwareUpdate` by the `ldmkOsUpdates` flag and the device model. Off, it
+  goes to `/onboarding/firmware-recovery` (`screens/FirmwareRecovery`), a route the routing guard lets
+  through before onboarding completes. It reuses the Manager connection, renders the Manager
+  `FirmwareUpdate` entry directly (the screen looks up the firmware itself), and goes back to the funnel
+  when the update ends or is cancelled. On, a Stax, Flex or Nano Gen5 goes to the legacy sync
+  onboarding, where `OsUpdateRecoveryHost` recovers a device in bootloader or OSU mode with the OS
+  update flow. A Nano S Plus or Nano X has no sync onboarding and keeps the firmware recovery route,
+  which mounts `OsUpdateRecoveryHost` so a bootloader Continue starts the OS update recovery and
+  returns to the funnel when it is done. Neither path completes onboarding.
 
 ## Validation
 

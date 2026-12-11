@@ -7090,6 +7090,12 @@
     }
   },
   "onboarding": {
+    "firmwareRecovery": {
+      "lookupFailed": {
+        "title": "We could not check your firmware",
+        "description": "Check your internet connection, then try again to resume the update on your Ledger."
+      }
+    },
     "drawers": {
       "pinHelp": {
         "title": "Secure your PIN",
