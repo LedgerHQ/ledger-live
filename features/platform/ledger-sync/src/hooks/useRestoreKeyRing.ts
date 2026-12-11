@@ -1,18 +1,7 @@
-import type { Store } from "@reduxjs/toolkit";
-import {
-  acceptKeyRingResult,
-  commitKeyRingTree,
-  selectKeyRingSession,
-  type KeyRingClient,
-} from "@features/platform-key-ring";
-import type { LedgerSyncRestore, LedgerSyncRestoreOutcome } from "../types";
-import { errorOf, ledgerSyncApi } from "../internals/api";
-import {
-  useLedgerSyncDispatch,
-  useLedgerSyncStore,
-  type LedgerSyncDispatch,
-  type LedgerSyncRootState,
-} from "../internals/store";
+import type { KeyRingClient } from "@features/platform-key-ring";
+import type { LedgerSyncRestore } from "../types";
+import { createRestoreContext, runSharedRestore } from "../internals/restore";
+import { useLedgerSyncDispatch, useLedgerSyncStore } from "../internals/store";
 
 /**
  * Reloads the key tree after another instance rotated its key. It never runs on its own: call
@@ -28,39 +17,6 @@ import {
  * ```
  */
 export function useRestoreKeyRing(client: KeyRingClient): LedgerSyncRestore {
-  const dispatch = useLedgerSyncDispatch();
-  const store = useLedgerSyncStore();
-
-  function refetch(): Promise<LedgerSyncRestoreOutcome> {
-    const pending = pendingRestores.get(store);
-    if (pending) return pending;
-    const restore = restoreKeyRing(client, store, dispatch).finally(() => {
-      pendingRestores.delete(store);
-    });
-    pendingRestores.set(store, restore);
-    return restore;
-  }
-
-  return { refetch };
-}
-
-// The restore in flight of each store, shared by every hook that restores, as the query library did.
-const pendingRestores = new WeakMap<object, Promise<LedgerSyncRestoreOutcome>>();
-
-async function restoreKeyRing(
-  client: KeyRingClient,
-  store: Store<LedgerSyncRootState>,
-  dispatch: LedgerSyncDispatch,
-): Promise<LedgerSyncRestoreOutcome> {
-  const runSession = selectKeyRingSession(store.getState());
-  // Untracked: no request state in the store, so no render of the caller per restore.
-  const result = await dispatch(
-    ledgerSyncApi.endpoints.restoreKeyRing.initiate({ client }, { track: false }),
-  );
-  if (!("data" in result) || result.data === undefined) {
-    const error = "error" in result ? errorOf(result.error) : null;
-    return { type: "failed", error: error ?? new Error("The restore failed") };
-  }
-  const isAccepted = dispatch(acceptKeyRingResult(commitKeyRingTree(result.data), runSession));
-  return { type: isAccepted ? "restored" : "dropped" };
+  const context = createRestoreContext(useLedgerSyncStore(), useLedgerSyncDispatch());
+  return { refetch: () => runSharedRestore(context, client) };
 }

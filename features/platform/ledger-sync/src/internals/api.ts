@@ -82,6 +82,11 @@ export const ledgerSyncApi = createApi({
         });
       },
     }),
+    /**
+     * The one argument that leads to a session: a pairing started with the "session" binding keeps
+     * the session of its start, not the latest one, so `getStartSession` hands it over. A getter
+     * keeps the session out of the values that the logs and the request state hold.
+     */
     acceptLedgerSyncMembershipRequest: build.mutation<
       KeyRingTreeUpdate | null,
       LedgerSyncMembershipRequestArg
