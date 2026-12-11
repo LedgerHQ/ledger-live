@@ -16,6 +16,7 @@ export * from "./llmRefreshMarketData";
 export * from "./lwdContacts";
 export * from "./lwdDustFiltering";
 export * from "./lwdWallet40";
+export * from "./lwmAssetAllocationRevamp";
 export * from "./lwmContacts";
 export * from "./lwmDustFiltering";
 export * from "./lwmHistoryCsvExport";
