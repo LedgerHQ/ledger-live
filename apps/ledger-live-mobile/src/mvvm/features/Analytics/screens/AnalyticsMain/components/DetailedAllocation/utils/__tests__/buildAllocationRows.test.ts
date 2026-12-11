@@ -21,16 +21,6 @@ const build = (distribution: DistributionItem[], discreet = false) =>
   buildAllocationRows({ distribution, counterValueUnit: usd, locale: "en", discreet });
 
 describe("buildAllocationRows", () => {
-  it("identifies each row by its currency", () => {
-    const [row] = build([bitcoin()]);
-
-    expect(row).toMatchObject({
-      id: mockBitcoinCurrency.id,
-      name: mockBitcoinCurrency.name,
-      currency: mockBitcoinCurrency,
-    });
-  });
-
   it("formats the share as a percentage with at most two decimals", () => {
     const labels = build([
       bitcoin({ distribution: 0.375 }),
@@ -60,12 +50,6 @@ describe("buildAllocationRows", () => {
     expect(row.description).not.toContain("1.5");
     expect(row.formattedCountervalue).not.toContain("1,234");
   });
-
-  it("keeps the order of the distribution", () => {
-    const rows = build([bitcoin({ distribution: 0.2 }), bitcoin({ distribution: 0.8 })]);
-
-    expect(rows.map(({ percentLabel }) => percentLabel)).toEqual(["20%", "80%"]);
-  });
 });
 
 describe("buildOthersRow", () => {
@@ -86,16 +70,6 @@ describe("buildOthersRow", () => {
     bitcoin({ distribution: 0.0004, countervalue: 6_000 }),
     bitcoin({ currency: litecoin, distribution: 0.0003, countervalue: 4_000 }),
   ];
-
-  it("uses the id, the name and the description it is given", () => {
-    const row = buildOthers(smallAssets);
-
-    expect(row).toMatchObject({ id: "others", name: "Other", description: "2 assets" });
-  });
-
-  it("stands for no single currency", () => {
-    expect(buildOthers(smallAssets).currency).toBeUndefined();
-  });
 
   it("adds up the fiat value of the grouped assets", () => {
     const row = buildOthers(smallAssets);

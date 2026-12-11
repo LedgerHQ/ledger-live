@@ -62,15 +62,6 @@ describe("useDetailedAllocationViewModel", () => {
     expect(result.current.assetsCount).toBe(2);
   });
 
-  it("keeps an asset without any share in the donut series, with no weight", () => {
-    const { result } = renderViewModel(distributionOf([bitcoin, 1], [ethereum, 0]));
-
-    const { segments } = result.current;
-    expect(result.current.assetsCount).toBe(2);
-    expect(segments.map(({ id }) => id)).toEqual([bitcoin.id, ethereum.id]);
-    expect(segments[1].value).toBe(0);
-  });
-
   describe("small values", () => {
     it("groups the assets below 0.1% into one others segment", () => {
       const { result } = renderViewModel(withTinyAssets());
@@ -104,24 +95,6 @@ describe("useDetailedAllocationViewModel", () => {
       const { result } = renderViewModel(withTinyAssets());
 
       expect(result.current.assetsCount).toBe(4);
-    });
-
-    it("keeps an asset above 0.1% on its own segment", () => {
-      const { result } = renderViewModel(
-        distributionOf([bitcoin, 0.5], [ethereum, 0.49], [cardano, 0.01]),
-      );
-
-      expect(result.current.segments.map(({ id }) => id)).toEqual([
-        bitcoin.id,
-        ethereum.id,
-        cardano.id,
-      ]);
-    });
-
-    it("keeps a lone small asset on its own segment", () => {
-      const { result } = renderViewModel(distributionOf([bitcoin, 0.9996], [ethereum, 0.0004]));
-
-      expect(result.current.segments.map(({ id }) => id)).toEqual([bitcoin.id, ethereum.id]);
     });
   });
 

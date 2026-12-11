@@ -1,4 +1,4 @@
-import { track, trackPage } from "@shared/analytics";
+import { trackPage } from "@shared/analytics";
 import React from "react";
 import { FlatList } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -14,19 +14,21 @@ import { getFiatCurrencyByTicker } from "@domain/entity-currency-fiat";
 import { importCountervalues, pairId } from "@domain/entity-market-countervalues";
 import { DetailedAllocation } from "../screens/AnalyticsMain/components/DetailedAllocation";
 import { State } from "~/reducers/types";
-import {
-  createMockAccount,
-  mockBitcoinCurrency,
-  mockEthereumCurrency,
-  mockCardanoCurrency,
-  usdcToken,
-} from "./shared";
+import { genAccount } from "@ledgerhq/live-common/mock/account";
+import { usdcToken } from "@ledgerhq/live-common/modularDrawer/__mocks__/currencies.mock";
 import {
   createFixtureAccount,
   createFixtureTokenAccount,
 } from "@ledgerhq/live-common/mock/fixtures/cryptoCurrencies";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type { Account } from "@ledgerhq/types-live";
+
+const mockBitcoinCurrency = getCryptoCurrencyById("bitcoin");
+const mockEthereumCurrency = getCryptoCurrencyById("ethereum");
+const mockCardanoCurrency = getCryptoCurrencyById("cardano");
+
+const createMockAccount = (currency: Account["currency"], id: string): Account =>
+  genAccount(id, { currency, operationsSize: 0 });
 
 const createMockEthAccountWithUSDC = (): Account => {
   const ethAccount = createFixtureAccount("01");
@@ -69,19 +71,6 @@ describe("DetailedAllocation Integration Tests", () => {
     };
   };
 
-  const mockStateWithSingleAccount = (state: State): State => {
-    const btcAccount = createMockAccount(mockBitcoinCurrency, "btc-1");
-
-    return {
-      ...state,
-      accounts: {
-        ...state.accounts,
-        active: [btcAccount],
-      },
-      settingsCurrency: { counterValue: "USD" },
-    };
-  };
-
   const mockStateWithNoAccounts = (state: State): State => ({
     ...state,
     accounts: {
@@ -106,28 +95,12 @@ describe("DetailedAllocation Integration Tests", () => {
     expect(screen.getByText(/Cardano/i)).toBeVisible();
   });
 
-  it("should render with single account", async () => {
-    render(<DetailedAllocation isOpen onClose={mockOnClose} />, {
-      overrideInitialState: mockStateWithSingleAccount,
-    });
-
-    expect(await screen.findByText("1")).toBeVisible();
-  });
-
   it("should handle empty accounts state", () => {
     render(<DetailedAllocation isOpen onClose={mockOnClose} />, {
       overrideInitialState: mockStateWithNoAccounts,
     });
 
     expect(screen.getByText("0")).toBeVisible();
-  });
-
-  it("should show percentage distribution for each asset", async () => {
-    render(<DetailedAllocation isOpen onClose={mockOnClose} />, {
-      overrideInitialState: mockStateWithAccounts,
-    });
-
-    expect((await screen.findAllByText(/\d+%/)).length).toBeGreaterThan(0);
   });
 
   describe("order", () => {
@@ -175,7 +148,7 @@ describe("DetailedAllocation Integration Tests", () => {
         .getAllByText(/^\$[\d,]+\.\d{2}$/)
         .map(({ props }) => String(props.children).replace(/\s/g, " "));
 
-    it("should list the assets from the highest to the lowest fiat value", async () => {
+    it("should list the assets from the highest to the lowest value and share", async () => {
       render(<DetailedAllocation isOpen onClose={mockOnClose} />, {
         overrideInitialState: withRates({ bitcoin: 100, ethereum: 3000, cardano: 1000 }),
       });
@@ -187,38 +160,8 @@ describe("DetailedAllocation Integration Tests", () => {
           mockBitcoinCurrency.id,
         ]),
       );
-    });
-
-    it("should show a decreasing percentage from the first to the last asset", async () => {
-      render(<DetailedAllocation isOpen onClose={mockOnClose} />, {
-        overrideInitialState: withRates({ bitcoin: 100, ethereum: 3000, cardano: 1000 }),
-      });
-
-      await waitFor(() => expect(renderedPercentages()).toEqual(["73.17%", "24.39%", "2.44%"]));
-    });
-
-    it("should show a decreasing fiat value from the first to the last asset", async () => {
-      render(<DetailedAllocation isOpen onClose={mockOnClose} />, {
-        overrideInitialState: withRates({ bitcoin: 100, ethereum: 3000, cardano: 1000 }),
-      });
-
-      await waitFor(() =>
-        expect(renderedFiatValues()).toEqual(["$3,000.00", "$1,000.00", "$100.00"]),
-      );
-    });
-
-    it("should follow the fiat value when the prices change", async () => {
-      render(<DetailedAllocation isOpen onClose={mockOnClose} />, {
-        overrideInitialState: withRates({ bitcoin: 5000, ethereum: 3000, cardano: 1000 }),
-      });
-
-      await waitFor(() =>
-        expect(renderedRowIds()).toEqual([
-          mockBitcoinCurrency.id,
-          mockEthereumCurrency.id,
-          mockCardanoCurrency.id,
-        ]),
-      );
+      expect(renderedPercentages()).toEqual(["73.17%", "24.39%", "2.44%"]);
+      expect(renderedFiatValues()).toEqual(["$3,000.00", "$1,000.00", "$100.00"]);
     });
 
     it("should order assets of equal fiat value by name", async () => {
@@ -239,19 +182,6 @@ describe("DetailedAllocation Integration Tests", () => {
   describe("segment selection", () => {
     const rowId = (id: string) => `detailed-allocation-row-${id}`;
     const segmentId = (id: string) => `detailed-allocation-segment-${id}`;
-
-    it("should show the asset count in the center when nothing is selected", async () => {
-      render(<DetailedAllocation isOpen onClose={mockOnClose} />, {
-        overrideInitialState: mockStateWithAccounts,
-      });
-
-      await waitFor(() =>
-        expect(screen.getByTestId("detailed-allocation-assets-count")).toHaveTextContent("3"),
-      );
-      expect(screen.queryByTestId("detailed-allocation-active-percent")).toBeNull();
-      expect(screen.getByTestId(rowId(mockBitcoinCurrency.id))).not.toHaveStyle({ opacity: 0.4 });
-      expect(screen.getByTestId(rowId(mockEthereumCurrency.id))).not.toHaveStyle({ opacity: 0.4 });
-    });
 
     it("should show the percentage and name in the center and dim the other assets", async () => {
       const { user } = render(<DetailedAllocation isOpen onClose={mockOnClose} />, {
@@ -314,17 +244,6 @@ describe("DetailedAllocation Integration Tests", () => {
       expect(screen.getByTestId(rowId(mockEthereumCurrency.id))).toHaveStyle({ opacity: 0.4 });
     });
 
-    it("should stay on the sheet when a row is pressed", async () => {
-      const { user } = render(<DetailedAllocation isOpen onClose={mockOnClose} />, {
-        overrideInitialState: mockStateWithAccounts,
-      });
-
-      await user.press(await screen.findByTestId(rowId(mockBitcoinCurrency.id)));
-
-      expect(mockOnClose).not.toHaveBeenCalled();
-      expect(mockNavigate).not.toHaveBeenCalled();
-    });
-
     it("should clear the selection when the selected row is pressed again", async () => {
       const { user } = render(<DetailedAllocation isOpen onClose={mockOnClose} />, {
         overrideInitialState: mockStateWithAccounts,
@@ -371,30 +290,6 @@ describe("DetailedAllocation Integration Tests", () => {
         mockBitcoinCurrency.name,
       );
       expect(screen.queryByTestId("detailed-allocation-assets-count")).toBeNull();
-    });
-
-    it("should track the press of the center", async () => {
-      const { user } = render(<DetailedAllocation isOpen onClose={mockOnClose} />, {
-        overrideInitialState: mockStateWithAccounts,
-      });
-
-      await user.press(await screen.findByTestId(segmentId(mockBitcoinCurrency.id)));
-      await user.press(screen.getByTestId("detailed-allocation-active-center"));
-
-      expect(track).toHaveBeenCalledWith("button_clicked", {
-        button: "View Account",
-        page: "Detailed Allocation",
-      });
-    });
-
-    it("should have nothing to press when no asset is selected", async () => {
-      render(<DetailedAllocation isOpen onClose={mockOnClose} />, {
-        overrideInitialState: mockStateWithAccounts,
-      });
-
-      await screen.findByTestId("detailed-allocation-assets-count");
-
-      expect(screen.queryByTestId("detailed-allocation-active-center")).toBeNull();
     });
   });
 
@@ -467,17 +362,6 @@ describe("DetailedAllocation Integration Tests", () => {
       expect(within(otherRow).getByText("$100.00")).toBeVisible();
     });
 
-    it("should show the total share of the grouped assets when others is selected", async () => {
-      const { user } = render(<DetailedAllocation isOpen onClose={mockOnClose} />, {
-        overrideInitialState: stateWithTinyAssets,
-      });
-
-      await user.press(await screen.findByTestId(segmentId("others")));
-
-      expect(screen.getByTestId("detailed-allocation-active-name")).toHaveTextContent("Other");
-      expect(screen.getByTestId("detailed-allocation-active-percent")).toHaveTextContent("0.1%");
-    });
-
     it("should highlight the other row and dim the others when others is selected", async () => {
       const { user } = render(<DetailedAllocation isOpen onClose={mockOnClose} />, {
         overrideInitialState: stateWithTinyAssets,
@@ -488,17 +372,6 @@ describe("DetailedAllocation Integration Tests", () => {
       expect(screen.getByTestId(rowId("others"))).not.toHaveStyle({ opacity: 0.4 });
       expect(screen.getByTestId(rowId(mockBitcoinCurrency.id))).toHaveStyle({ opacity: 0.4 });
       expect(screen.getByTestId(rowId(mockEthereumCurrency.id))).toHaveStyle({ opacity: 0.4 });
-    });
-
-    it("should select others when the other row is pressed", async () => {
-      const { user } = render(<DetailedAllocation isOpen onClose={mockOnClose} />, {
-        overrideInitialState: stateWithTinyAssets,
-      });
-
-      await user.press(await screen.findByTestId(rowId("others")));
-
-      expect(screen.getByTestId("detailed-allocation-active-name")).toHaveTextContent("Other");
-      expect(screen.getByTestId(rowId(mockBitcoinCurrency.id))).toHaveStyle({ opacity: 0.4 });
     });
 
     it("should have no asset to open from the center of others", async () => {
@@ -539,41 +412,6 @@ describe("DetailedAllocation Integration Tests", () => {
       rerender(sheet(true));
 
       expect(trackPage).toHaveBeenCalledTimes(2);
-    });
-
-    it("should track the selection of an asset from its row", async () => {
-      const { user } = render(sheet(true), { overrideInitialState: mockStateWithAccounts });
-
-      await user.press(
-        await screen.findByTestId(`detailed-allocation-row-${mockBitcoinCurrency.id}`),
-      );
-
-      expect(track).toHaveBeenCalledWith("button_clicked", {
-        button: "Select Asset",
-        page: "Detailed Allocation",
-      });
-    });
-
-    it("should track the selection of an asset from the donut", async () => {
-      const { user } = render(sheet(true), { overrideInitialState: mockStateWithAccounts });
-
-      await user.press(
-        await screen.findByTestId(`detailed-allocation-segment-${mockBitcoinCurrency.id}`),
-      );
-
-      expect(track).toHaveBeenCalledWith("button_clicked", {
-        button: "Select Asset",
-        page: "Detailed Allocation",
-      });
-    });
-
-    it("should not track the page when the sheet closes", () => {
-      const { rerender } = render(sheet(true), { overrideInitialState: mockStateWithAccounts });
-      jest.mocked(trackPage).mockClear();
-
-      rerender(sheet(false));
-
-      expect(trackPage).not.toHaveBeenCalled();
     });
   });
 

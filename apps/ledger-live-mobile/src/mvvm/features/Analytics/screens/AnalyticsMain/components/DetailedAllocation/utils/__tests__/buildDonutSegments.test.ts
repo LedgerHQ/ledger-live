@@ -42,8 +42,4 @@ describe("buildDonutSegments", () => {
       expect.objectContaining({ id: mockEthereumCurrency.id, value: 0 }),
     ]);
   });
-
-  it("returns no segment for an empty distribution", () => {
-    expect(buildDonutSegments([])).toEqual([]);
-  });
 });

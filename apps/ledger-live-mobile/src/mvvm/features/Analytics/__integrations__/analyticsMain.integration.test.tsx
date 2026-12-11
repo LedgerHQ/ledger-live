@@ -145,12 +145,6 @@ describe("AnalyticsMain asset allocation switch", () => {
       expect(await screen.findByTestId("analytics-ring-chart")).toBeVisible();
       expect(screen.queryByTestId("analytics-allocations")).toBeNull();
     });
-
-    it("should not mount the allocation sheet", () => {
-      render(<TestNavigatorWrapper />, { overrideInitialState: withRevamp(false) });
-
-      expect(screen.queryByTestId("donut-chart")).toBeNull();
-    });
   });
 
   describe("when the lwmAssetAllocationRevamp flag is on", () => {

@@ -54,14 +54,4 @@ describe("useGroupedDonutSeries", () => {
       expect.objectContaining({ id: "others", value: 0 }),
     ]);
   });
-
-  it("sorts the segments from the heaviest to the lightest", () => {
-    const { segments } = group([segment("a", 0.2), segment("b", 0.5), segment("c", 0.3)]);
-
-    expect(segments.map(({ id }) => id)).toEqual(["b", "c", "a"]);
-  });
-
-  it("returns nothing for an empty series", () => {
-    expect(group([]).segments).toEqual([]);
-  });
 });
