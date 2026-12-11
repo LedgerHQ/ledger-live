@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Linking } from "react-native";
 import type { AgentIntentId, AgentIntentSwapOperation } from "@domain/entity-agent-intent";
-import type { UnofferedApproval } from "@features/flow-agent-intent-review";
+import type { AllowanceResetStep, UnofferedApproval } from "@features/flow-agent-intent-review";
 import { decimalAssetAmount, type AssetAmount } from "@features/platform-agent-intent";
 import {
   allowanceResetCall,
+  allowanceResetStepState,
   APPROVAL_CONFIRMATION_TIMEOUT_MS,
   awaitsApprovalConfirmation,
   canApproveQuote,
@@ -340,6 +341,16 @@ function approvalStageOf(inputs: StageInputs): SwapApprovalStage | undefined {
   return sentStageOf(inputs, sold.ticker) ?? offerStageOf(inputs, sold);
 }
 
+function allowanceResetStepOf(
+  sold: AssetAmount | undefined,
+  sentReset: SentSwapApproval | undefined,
+  context: Readonly<{ intentId: AgentIntentId; now: number; resettable: boolean }>,
+): AllowanceResetStep | undefined {
+  if (!sold) return undefined;
+  const state = allowanceResetStepState(sentReset, context);
+  return state && { ticker: sold.ticker, state };
+}
+
 function useNow(...sent: ReadonlyArray<SentSwapApproval | undefined>): number {
   const [now, setNow] = useState(() => Date.now());
   const latestSentAt = Math.max(...sent.map(approval => approval?.sentAt ?? 0));
@@ -531,11 +542,12 @@ export function useAgentIntentSwapApproval({
   const isSentAwaitingConfirmation =
     approvalStatus?.awaitingConfirmation === true || resetStatus?.awaitingConfirmation === true;
   const stillNeedsApproval = lastQuote.quote?.approvalRequired === true;
+  const sold = swap && decimalAssetAmount(swap.fromAsset, swap.fromAmount);
 
   const stage = approvalStageOf({
     phase: approvalSigning.phase,
     failure: approvalSigning.failure,
-    sold: swap && decimalAssetAmount(swap.fromAsset, swap.fromAmount),
+    sold,
     approvalStatus,
     resetStatus,
     approvalConfirmed: approvalStatus !== undefined && lastQuote.quote?.approvalRequired === false,
@@ -568,6 +580,11 @@ export function useAgentIntentSwapApproval({
   return {
     approvalOffered: isApprovalOffered(liveQuote, offerable, resetStatus),
     unofferedApproval: unofferedApprovalOf(quote, swap, soldToken),
+    allowanceReset: allowanceResetStepOf(sold, sentReset, {
+      intentId,
+      now,
+      resettable: offerable.resettable !== undefined,
+    }),
     isAwaitingConfirmation: stillNeedsApproval && isSentAwaitingConfirmation,
     sheet,
     openSheet,

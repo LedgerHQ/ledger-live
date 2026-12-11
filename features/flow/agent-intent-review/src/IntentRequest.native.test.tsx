@@ -443,6 +443,32 @@ describe("IntentRequest (Native)", () => {
       expect(screen.getByTestId("agent-intent-request-review")).toBeDisabled();
     });
 
+    it.each([
+      ["current", "Step in progress"],
+      ["unconfirmed", "Step not confirmed"],
+      ["done", "Step completed"],
+    ] as const)("should show the %s USDT reset step of a pending swap", async (state, label) => {
+      renderRequest(
+        emptyWallet,
+        liveQuote({ toAmount: "1643.31", allowanceReset: { ticker: "USDT", state } }),
+      );
+
+      const step = await screen.findByTestId("agent-intent-request-allowance-reset");
+      expect(within(step).getByText("Reset USDT approval")).toBeVisible();
+      expect(
+        within(step).getByText("USDT must be reset to 0 before a new amount can be approved."),
+      ).toBeVisible();
+      expect(within(step).getByLabelText(label)).toBeVisible();
+    });
+
+    it("should not show a reset step on a resolved swap", async () => {
+      getIntent.mockImplementation(() => HttpResponse.json({ ...swap, status: "success" }));
+      renderRequest(emptyWallet, liveQuote({ allowanceReset: { ticker: "USDT", state: "done" } }));
+
+      expect(await screen.findByText("Accepted")).toBeVisible();
+      expect(screen.queryByTestId("agent-intent-request-allowance-reset")).toBeNull();
+    });
+
     it("should offer to load the token to approve again", async () => {
       const user = userEvent.setup();
       const onRetrySoldToken = jest.fn();
