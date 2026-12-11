@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import { StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import type { HostNode } from "./render.tsx";
 import {
-  hostLayoutAttributes,
+  isLayoutAttribute,
   normalizeHostProps,
   normalizeStyle,
   type FlatStyle,
@@ -18,9 +18,17 @@ export type Difference =
     }
   | { readonly kind: "structure"; readonly before: string; readonly after: string };
 
+/** Folds the host props in key order, as React Native does: the last one to set a layout key wins. */
 export function flattenedStyle(node: HostNode): FlatStyle {
-  const style = StyleSheet.flatten(node.props.style as StyleProp<ViewStyle>) as FlatStyle;
-  return normalizeStyle({ ...hostLayoutAttributes(node.props), ...style });
+  const merged: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(node.props)) {
+    if (key === "style") {
+      Object.assign(merged, StyleSheet.flatten(value as StyleProp<ViewStyle>));
+    } else if (isLayoutAttribute(key)) {
+      merged[key] = value;
+    }
+  }
+  return normalizeStyle(merged as FlatStyle);
 }
 
 function describeTree(nodes: readonly HostNode[]): string {

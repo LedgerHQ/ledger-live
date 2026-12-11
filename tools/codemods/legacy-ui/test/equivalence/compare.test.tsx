@@ -5,7 +5,10 @@ import { Text, View, type FlexStyle, type ViewProps } from "react-native";
 import { compareTrees } from "../../harness/compare.ts";
 import { renderHostNodes } from "../../harness/render.tsx";
 
-type ViewWithLayoutAttribute = ViewProps & { readonly flexDirection?: FlexStyle["flexDirection"] };
+type ViewWithLayoutAttribute = ViewProps & {
+  readonly flexDirection?: FlexStyle["flexDirection"];
+  readonly top?: FlexStyle["top"];
+};
 
 function HostWithLayoutAttribute(props: ViewWithLayoutAttribute) {
   return <View {...props} />;
@@ -119,6 +122,20 @@ describe("compareTrees", () => {
   it("treats a layout attribute equal to the same style on the other side as no difference", () => {
     const before = renderHostNodes(<HostWithLayoutAttribute flexDirection="row" />);
     const after = renderHostNodes(<View style={{ flexDirection: "row" }} />);
+    expect(compareTrees(before, after)).toEqual([]);
+  });
+
+  it("reports a layout attribute set after style, where the last key wins", () => {
+    const before = renderHostNodes(<HostWithLayoutAttribute style={{ top: 4 }} top={2} />);
+    const after = renderHostNodes(<View style={{ top: 4 }} />);
+    expect(compareTrees(before, after)).toEqual([
+      { kind: "style", node: 0, key: "top", before: 2, after: 4 },
+    ]);
+  });
+
+  it("lets style win over a layout attribute set before it", () => {
+    const before = renderHostNodes(<HostWithLayoutAttribute top={2} style={{ top: 4 }} />);
+    const after = renderHostNodes(<View style={{ top: 4 }} />);
     expect(compareTrees(before, after)).toEqual([]);
   });
 

@@ -98,7 +98,7 @@ Both sides go through `harness/normalize.ts` before they are compared:
 
 Host props other than `style` are compared as well, through `normalizeHostProps`: the same keys, primitive and object values deeply equal, function values matched by type only. Text children are compared by child index. Three things are left out, all inert on a host `View`:
 
-- the props the codemod moves into style (`layout-passthrough`, `spacing-scale`, `offset-scale` and `radius-scale` rows), which styled-components forwards to the host and whose effect is already in the flattened style;
+- the props the codemod moves into style (`layout-passthrough`, `spacing-scale`, `offset-scale` and `radius-scale` rows), which styled-components forwards to the host. They are left out of the prop compare because the style compare reads them: it folds `style` and these top-level layout props in key order, and the last one to set a key wins, as in React Native's attribute payload. A raw prop that comes after `style` therefore overrides the resolved value in `style`;
 - `undefined` values and `horizontal: false`, the React Native default that native-ui `ScrollContainer` sets explicitly;
 - `jestInlineStyle`, which reanimated adds under Jest.
 
