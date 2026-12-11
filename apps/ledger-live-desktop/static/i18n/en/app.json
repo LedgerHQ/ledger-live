@@ -11903,6 +11903,16 @@
       "add": "Add"
     }
   },
+  "assetDetailAbout": {
+    "title": "About",
+    "showMore": "Show more",
+    "showLess": "Show less",
+    "links": {
+      "website": "Website",
+      "twitter": "X (Twitter)",
+      "whitepaper": "White paper"
+    }
+  },
   "assetDetails": {
     "header": {
       "optionsMenu": "Asset options",

@@ -11921,6 +11921,16 @@
       "submit": "Change name"
     }
   },
+  "assetDetailAbout": {
+    "title": "About",
+    "showMore": "Show more",
+    "showLess": "Show less",
+    "links": {
+      "website": "Website",
+      "twitter": "X (Twitter)",
+      "whitepaper": "White paper"
+    }
+  },
   "assetDetail": {
     "balanceGraph": {
       "marketPrice": "Market price",
