@@ -322,7 +322,7 @@ describe("useAssetsViewModel", () => {
     expect(mockNavigate).toHaveBeenCalledWith("/asset/bitcoin");
   });
 
-  it("should track asset_clicked with the portfolio flow when onItemClick is called with a real item", () => {
+  it("should track asset_clicked with the asset section flow and crypto category for a crypto section item", () => {
     const { result } = renderHook(() => useAssetsViewModel());
     const realItem: AssetTableItem = { ...BITCOIN_ASSET, isPlaceholder: false };
 
@@ -333,11 +333,12 @@ describe("useAssetsViewModel", () => {
     expect(track).toHaveBeenCalledWith("asset_clicked", {
       asset: BITCOIN_ASSET.currency.name,
       page: "Portfolio",
-      flow: "portfolio",
+      flow: "asset section",
+      category: "crypto",
     });
   });
 
-  it("should track asset_clicked with the portfolio flow when onItemClick is called with a placeholder item", () => {
+  it("should track asset_clicked with the asset section flow and stable category for a stablecoin section item", () => {
     const { result } = renderHook(() => useAssetsViewModel());
     const placeholderItem: AssetTableItem = {
       ...BITCOIN_ASSET,
@@ -352,7 +353,8 @@ describe("useAssetsViewModel", () => {
     expect(track).toHaveBeenCalledWith("asset_clicked", {
       asset: BITCOIN_ASSET.currency.name,
       page: "Portfolio",
-      flow: "portfolio",
+      flow: "asset section",
+      category: "stable",
     });
   });
 

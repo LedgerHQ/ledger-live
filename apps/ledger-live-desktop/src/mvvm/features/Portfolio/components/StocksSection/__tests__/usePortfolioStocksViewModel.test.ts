@@ -37,7 +37,7 @@ describe("usePortfolioStocksViewModel", () => {
     jest.clearAllMocks();
   });
 
-  it("tracks asset_clicked with the portfolio flow when a stock row is clicked", () => {
+  it("tracks asset_clicked with the asset section flow and stocks category when a stock row is clicked", () => {
     const { result } = renderHook(() => usePortfolioStocksViewModel());
 
     act(() => {
@@ -47,7 +47,8 @@ describe("usePortfolioStocksViewModel", () => {
     expect(track).toHaveBeenCalledWith("asset_clicked", {
       asset: stockItem.currency.name,
       page: "Portfolio",
-      flow: "portfolio",
+      flow: "asset section",
+      category: "stocks",
     });
     expect(mockNavigate).toHaveBeenCalledWith(`/asset/${stockItem.currency.id}`);
   });

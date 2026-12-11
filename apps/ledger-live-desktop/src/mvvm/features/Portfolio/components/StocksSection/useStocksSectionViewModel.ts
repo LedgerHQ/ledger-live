@@ -5,7 +5,10 @@ import type { AssetNavigationMarketState } from "LLD/features/Assets/types";
 import { getAssetDetailPath } from "LLD/utils/marketAssetNavigation";
 import { setMarketCategory } from "~/renderer/actions/market";
 import { useDispatch } from "LLD/hooks/redux";
-import { PORTFOLIO_TRACKING_FLOW, PORTFOLIO_TRACKING_PAGE_NAME } from "LLD/utils/constants";
+import {
+  PORTFOLIO_ASSET_SECTION_TRACKING_FLOW,
+  PORTFOLIO_TRACKING_PAGE_NAME,
+} from "LLD/utils/constants";
 
 const TRACKING_SOURCE = "Portfolio";
 
@@ -18,7 +21,8 @@ export function useStocksSectionViewModel() {
       track("asset_clicked", {
         asset: assetName,
         page: PORTFOLIO_TRACKING_PAGE_NAME,
-        flow: PORTFOLIO_TRACKING_FLOW,
+        flow: PORTFOLIO_ASSET_SECTION_TRACKING_FLOW,
+        category: "stocks",
       });
       setTrackingSource(TRACKING_SOURCE);
       navigate(getAssetDetailPath(currencyId), {
