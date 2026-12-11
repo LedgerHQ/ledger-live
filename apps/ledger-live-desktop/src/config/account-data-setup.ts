@@ -24,6 +24,7 @@ import {
   createFullSyncSource,
   type FullSyncHost,
 } from "@ledgerhq/live-common/account-data/full-sync/createFullSyncSource";
+import type { Account } from "@ledgerhq/types-live";
 import { track } from "@shared/analytics";
 import logger from "~/renderer/logger";
 import { updateAccountWithUpdater } from "~/renderer/actions/accounts";
@@ -161,5 +162,19 @@ export function addDiscoveredAccounts(
         }),
       );
     },
+  });
+}
+
+/** The legacy accounts the store holds for these descriptors, in that order; a descriptor no legacy account backs is left out. */
+export function legacyAccountsOf(
+  descriptors: readonly AccountDescriptor[],
+  getState: () => State,
+): Account[] {
+  const state = getState();
+  const accounts = accountsSelector(state);
+  return descriptors.flatMap(descriptor => {
+    const legacyId = selectAccountEntry(state, computeAccountUUID(descriptor))?.legacyId;
+    const account = accounts.find(({ id }) => id === legacyId);
+    return account ? [account] : [];
   });
 }
