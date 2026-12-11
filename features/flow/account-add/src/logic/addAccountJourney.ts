@@ -90,8 +90,14 @@ export function scanDeadEnd<Descriptor>(
   found: readonly FoundAccount<Descriptor>[],
   isHeld: (descriptor: Descriptor) => boolean,
 ): ScanDeadEnd {
-  const heldUnused = found.some(account => isHeld(account.descriptor) && !account.existence.used);
-  return heldUnused ? "already_empty_account" : "nothing_to_add";
+  return heldEmptyAccount(found, isHeld) ? "already_empty_account" : "nothing_to_add";
+}
+
+export function heldEmptyAccount<Descriptor>(
+  found: readonly FoundAccount<Descriptor>[],
+  isHeld: (descriptor: Descriptor) => boolean,
+): FoundAccount<Descriptor> | undefined {
+  return found.find(account => isHeld(account.descriptor) && !account.existence.used);
 }
 
 export function selectedFound<Descriptor>(
