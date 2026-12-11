@@ -226,8 +226,6 @@
     "@support/lint": "workspace:*",
     "@support/tsconfig": "workspace:*",
     "@ton/crypto": "3.3.0",
-    "@typescript-eslint/parser": "catalog:",
-    "eslint": "8.57.0",
     "jest-sonar": "0.2.16",
     "knip": "6.46.1",
     "nx": "catalog:",
