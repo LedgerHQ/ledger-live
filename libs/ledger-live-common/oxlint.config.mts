@@ -75,7 +75,7 @@ export default defineConfig({
       rules: {
         "typescript/no-explicit-any": "warn",
         "eslint/no-console": "off",
-        "eslint/no-restricted-imports": ["error", { paths: [BIGNUMBER_NAMED_IMPORT] }],
+        "eslint/no-restricted-imports": ["error", { paths: [CHALK, BIGNUMBER_NAMED_IMPORT] }],
       },
     },
     {
@@ -85,7 +85,9 @@ export default defineConfig({
         "src/families/tezos/bridge/api.ts",
         "src/families/canton/bridge/mock.ts",
       ],
-      rules: { "eslint/no-restricted-imports": ["error", { paths: [BIGNUMBER_NAMED_IMPORT] }] },
+      rules: {
+        "eslint/no-restricted-imports": ["error", { paths: [CHALK, BIGNUMBER_NAMED_IMPORT] }],
+      },
     },
   ],
 });

@@ -137,7 +137,9 @@ export default defineConfig({
     {
       // Inherited by every preset: the glob of an edge also matches a same-named package elsewhere.
       files: DESCRIPTOR_EDGES,
-      rules: { "eslint/no-restricted-imports": ["error", { paths: [BIGNUMBER_NAMED_IMPORT] }] },
+      rules: {
+        "eslint/no-restricted-imports": ["error", { paths: [CHALK, BIGNUMBER_NAMED_IMPORT] }],
+      },
     },
     {
       files: ["**/*.test.{ts,tsx}", "**/__tests__/**"],

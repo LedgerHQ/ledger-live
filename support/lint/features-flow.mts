@@ -51,6 +51,7 @@ const DESCRIPTOR_EDGES = ACCOUNT_DESCRIPTOR_EDGES.flatMap(pkg =>
 
 const lumenWeb = lumenWebLint({
   entryPoint: new URL("../../features/platform/style/tailwind.css", import.meta.url),
+  restrictedImports: { paths: [CHALK] },
 });
 
 export default defineConfig({

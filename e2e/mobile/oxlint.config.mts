@@ -36,7 +36,9 @@ export default defineConfig({
   overrides: [
     {
       files: ["scripts/**"],
-      rules: { "eslint/no-restricted-imports": ["error", { paths: [BIGNUMBER_NAMED_IMPORT] }] },
+      rules: {
+        "eslint/no-restricted-imports": ["error", { paths: [CHALK, BIGNUMBER_NAMED_IMPORT] }],
+      },
     },
   ],
 });

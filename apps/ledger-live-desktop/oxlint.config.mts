@@ -141,20 +141,22 @@ export default defineConfig({
       rules: {
         "eslint/no-restricted-imports": [
           "error",
-          { paths: [BIGNUMBER_NAMED_IMPORT, ...ACCOUNT_DESCRIPTOR] },
+          { paths: [CHALK, BIGNUMBER_NAMED_IMPORT, ...ACCOUNT_DESCRIPTOR] },
         ],
       },
     },
     {
       files: ACCOUNT_DATA_SETUP_FILES,
-      rules: { "eslint/no-restricted-imports": ["error", { paths: [BIGNUMBER_NAMED_IMPORT] }] },
+      rules: {
+        "eslint/no-restricted-imports": ["error", { paths: [CHALK, BIGNUMBER_NAMED_IMPORT] }],
+      },
     },
     {
       files: ["src/renderer/families/**"],
       rules: {
         "eslint/no-restricted-imports": [
           "error",
-          { paths: [BIGNUMBER_NAMED_IMPORT, ...ACCOUNT_DESCRIPTOR] },
+          { paths: [CHALK, BIGNUMBER_NAMED_IMPORT, ...ACCOUNT_DESCRIPTOR] },
         ],
       },
     },
