@@ -13,6 +13,7 @@ import CloseWithConfirmation from "LLM/components/CloseWithConfirmation";
 import AnimatedAccountItem from "../../components/AccountsListView/components/AnimatedAccountItem";
 import useAddAccountSuccessViewModel, { type Props } from "./useAddAccountSuccessViewModel";
 import { AnalyticPages } from "LLM/hooks/useAnalytics/enums";
+import { LEGACY_ADD_ACCOUNT_FLOW } from "~/analytics/addAccountFlow";
 
 type ViewProps = ReturnType<typeof useAddAccountSuccessViewModel>;
 
@@ -37,7 +38,12 @@ function View({
 
   return (
     <SafeAreaView edges={["left", "right", "bottom", "top"]} isFlex>
-      <TrackScreen category="AddAccounts" name="Success" currency={currency?.name} />
+      <TrackScreen
+        category="AddAccounts"
+        name="Success"
+        currency={currency?.name}
+        addAccountFlow={LEGACY_ADD_ACCOUNT_FLOW}
+      />
       <VerticalGradientBackground stopColor={getCurrencyColor(currency)} />
       <Flex alignItems="center" style={styles.root} pt={space[10]}>
         <RNView style={[styles.iconWrapper, { backgroundColor: rgba(statusColor, 0.1) }]}>

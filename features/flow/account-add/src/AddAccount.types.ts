@@ -12,6 +12,8 @@ import type {
 } from "@features/platform-device-intent";
 import type { DeviceIntentSessionExecutorProps } from "@features/platform-device-intent-session";
 import type { AddAccountDevice } from "./logic/addAccountOperation";
+
+export type ConnectedAddAccountDevice = Pick<AddAccountDevice, "modelId" | "transport">;
 import type { SelectedDiscoveredAccount } from "./logic/addAccountPlan";
 
 export type { SelectedDiscoveredAccount };
@@ -46,6 +48,7 @@ export type AddAccountFlowProps<SetupInput, Flow extends string> = {
   readonly buildSetupInput: () => Promise<SetupInput>;
   readonly scanRules?: () => ScanRules;
   readonly device?: AddAccountDevice;
+  readonly toDevice?: (connection: DeviceConnectionResult) => ConnectedAddAccountDevice;
   readonly isToken?: boolean;
   readonly lock?: ReactNode;
   readonly deviceConnectionParams?: DeviceConnectionParams;

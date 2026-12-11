@@ -33,6 +33,12 @@ export function askAgain(
   );
 }
 
+export function hasNewRefusal(before: CompletionStates, after: CompletionStates): boolean {
+  const refused = (states: CompletionStates) =>
+    [...states.values()].filter(state => state.type === "refused").length;
+  return refused(after) > refused(before);
+}
+
 export function unsettled(
   asked: readonly AccountDescriptor[],
   states: CompletionStates,

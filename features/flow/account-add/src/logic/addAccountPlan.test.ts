@@ -11,6 +11,7 @@ import {
   accountsToPersist,
   asError,
   askAgain,
+  hasNewRefusal,
   completionFailure,
   continuationPlan,
   isRegionRestricted,
@@ -170,6 +171,18 @@ describe("the accounts the user can go on with", () => {
     expect(next.get(accountDescriptorKey(done.descriptor))?.type).toBe("completed");
     expect(next.has(accountDescriptorKey(pending.descriptor))).toBe(false);
     expect(unsettled([pending.descriptor, done.descriptor], next)).toEqual([pending.descriptor]);
+  });
+
+  it("sees a refusal only when a new account is refused", () => {
+    const none = completionStates([pending.descriptor], []);
+    const refused = completionStates(
+      [pending.descriptor],
+      [{ source: pending.descriptor, state: { type: "refused" } }],
+    );
+
+    expect(hasNewRefusal(none, refused)).toBe(true);
+    expect(hasNewRefusal(refused, refused)).toBe(false);
+    expect(hasNewRefusal(refused, none)).toBe(false);
   });
 
   it("keeps a completed account on screen while another still needs the device", () => {

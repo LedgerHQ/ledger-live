@@ -1,9 +1,11 @@
 import React from "react";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { screen, render } from "@tests/test-renderer";
+import { TrackScreen } from "@shared/analytics-react";
 import { ScreenName } from "~/const";
 import ViewKeyWarningScreen from "../ViewKeyWarningScreen";
 import { aleoCurrency } from "../../__mocks__/currency.mock";
+import { LEGACY_ADD_ACCOUNT_FLOW } from "~/analytics/addAccountFlow";
 
 // Capture onClose/onModalHide so each test can trigger them directly instead of
 // simulating the drawer's close animation via hooks.
@@ -73,6 +75,16 @@ describe("ViewKeyWarningScreen", () => {
     jest.clearAllMocks();
     capturedOnClose = undefined;
     capturedOnModalHide = undefined;
+  });
+
+  it("tracks the screen as the legacy flow", () => {
+    renderScreen();
+
+    expect(jest.mocked(TrackScreen).mock.calls[0]?.[0]).toMatchObject({
+      category: "AleoAddAccountFlow",
+      name: "View key warning",
+      addAccountFlow: LEGACY_ADD_ACCOUNT_FLOW,
+    });
   });
 
   it("renders the title", () => {

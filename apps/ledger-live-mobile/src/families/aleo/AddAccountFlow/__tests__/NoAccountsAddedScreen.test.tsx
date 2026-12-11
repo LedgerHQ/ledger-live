@@ -5,6 +5,7 @@ import { screen, render } from "@tests/test-renderer";
 import { TrackScreen } from "@shared/analytics-react";
 import NoAccountsAddedScreen from "../NoAccountsAddedScreen";
 import { aleoCurrency } from "../../__mocks__/currency.mock";
+import { LEGACY_ADD_ACCOUNT_FLOW } from "~/analytics/addAccountFlow";
 
 jest.mock("@react-navigation/native", () => ({
   ...jest.requireActual("@react-navigation/native"),
@@ -54,6 +55,7 @@ describe("NoAccountsAddedScreen", () => {
     const [props] = mockedTrackScreen.mock.calls[0] ?? [];
     expect(props?.category).toBe("AleoAddAccountFlow");
     expect(props?.name).toBe("No accounts added");
+    expect(props?.addAccountFlow).toBe(LEGACY_ADD_ACCOUNT_FLOW);
   });
 
   it("renders the title with the currency name interpolated", () => {
