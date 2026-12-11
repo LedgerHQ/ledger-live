@@ -13,6 +13,7 @@ import {
 } from "../../components/ChecksDrawers/useChecksDrawers";
 import { useDeviceOnboardingFlowPorts } from "../../hooks/DeviceOnboardingFlowPortsProvider";
 import { useSetupCopy } from "../../copy/useSetupCopy";
+import { reconnectionSuspendsChecksDialogs } from "./checksDialogsSuspension";
 import type { SetupScreenProps, SetupViewProps } from "./types";
 
 export function useSetupViewModel({
@@ -35,7 +36,8 @@ export function useSetupViewModel({
   const checksIdle = checks?.state === "idle";
   const pausedNotGenuine = checksIdle && checks.deviceNotGenuine;
   const productName = deviceModel.productName || device.modelId;
-  const dialogsSuspended = suspendSheets || connection !== null;
+  const checksDialogsSuspended =
+    suspendSheets || (reconnectionSuspendsChecksDialogs && connection !== null);
   const closeSheet = () => checks?.onCloseSheet();
   const quitAfterClosingError = () => {
     closeSheet();
@@ -53,7 +55,7 @@ export function useSetupViewModel({
     onNotGenuineClose: closeSheet,
     onOpenExperimentalSettings,
     funnelProps,
-    suspendSheets: dialogsSuspended,
+    suspendSheets: checksDialogsSuspended,
   });
   const offeredUpdate = checks?.state === "updating" ? checks.update : null;
   const { requestUpdate, unsupportedUpdate } = useFirmwareUpdateRequest({
@@ -63,21 +65,21 @@ export function useSetupViewModel({
     onUnsupportedClosePressed: () => {
       if (funnelProps) trackOnboardingClick(onboardingButtons.close, funnelProps);
     },
-    suspendSheets: dialogsSuspended,
+    suspendSheets: checksDialogsSuspended,
     updateAfterSetup: stage.kind === "osCheck",
   });
   useUnsupportedUpdatePage(unsupportedUpdate.isOpen, unsupportedUpdate.isUsbRequired, funnelProps);
 
   return {
     infoCard: stage.infoCard,
-    suspendInfoSheet: dialogsSuspended,
+    suspendInfoSheet: suspendSheets || connection !== null,
     reportsRecoveryKey,
     connection,
     onCloseReconnection: onLeaveReconnection ?? onQuit,
     updateOffer: {
       update: offeredUpdate,
       confirmSkip: checks?.confirmSkipUpdate === true,
-      suspendSheets: dialogsSuspended || unsupportedUpdate.mounted,
+      suspendSheets: suspendSheets || connection !== null || unsupportedUpdate.mounted,
       onUpdate: requestUpdate,
       onSkip: () => checks?.onDeclineUpdate(),
       ...(funnelProps ? { onTrack: event => trackUpdateOfferEvent(event, funnelProps) } : {}),
