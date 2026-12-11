@@ -1,14 +1,23 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { selectIsKeyRingMember } from "@domain/entity-key-ring";
-import { commitKeyRingTree, type KeyRingSession } from "@features/platform-key-ring";
-import { trackLedgerSyncActivated } from "../analytics";
+import type { KeyRingSession } from "@features/platform-key-ring";
 import type { LedgerSyncPairingJoin, LedgerSyncPairingJoinOptions } from "../types";
+import {
+  createPairingJoinContext,
+  onJoinFailed,
+  onJoinSucceeded,
+  onPairingCodeRequested,
+  sendPairingDigits,
+  type PairingJoinLatest,
+} from "../internals/pairingJoin";
 import { useLedgerSyncDispatch, useLedgerSyncSelector } from "../internals/store";
 
 /**
  * Joins the key tree of the instance whose QR code was scanned: asks for the digits it shows,
- * then stores the key tree. A failure `onFailure` does not handle is thrown again. Pass stable
- * callbacks: `start` changes identity with them.
+ * then stores the key tree. A failure `onFailure` does not handle is thrown again.
+ *
+ * A pairing outlives renders: when it ends, `onJoinSucceeded` and `onJoinFailed` read the options
+ * and the membership of the latest render, not those it started with.
  *
  * @example
  * ```ts
@@ -22,69 +31,50 @@ import { useLedgerSyncDispatch, useLedgerSyncSelector } from "../internals/store
  * if (hasMemberKey) start(scannedUrl, session);
  * ```
  */
-export function useLedgerSyncPairingJoin({
-  client,
-  memberName,
-  getActivatedEventProperties,
-  onJoined,
-  onFailure,
-}: LedgerSyncPairingJoinOptions): LedgerSyncPairingJoin {
+export function useLedgerSyncPairingJoin(
+  options: LedgerSyncPairingJoinOptions,
+): LedgerSyncPairingJoin {
   const dispatch = useLedgerSyncDispatch();
   const isMember = useLedgerSyncSelector(selectIsKeyRingMember);
   const [digitsCount, setDigitsCount] = useState<number | null>(null);
   const [input, setInput] = useState<string | null>(null);
-  const submitDigitsRef = useRef<((digits: string) => void) | null>(null);
-
-  const onRequestPairingCode = useCallback(
-    (config: Readonly<{ digits: number }>, submit: (digits: string) => void) => {
-      setDigitsCount(config.digits);
-      submitDigitsRef.current = submit;
-    },
-    [],
+  const submitDigits = useRef<((digits: string) => void) | null>(null);
+  const latest = useRef<PairingJoinLatest>({ options, isMember });
+  const contextOfPairing = useCallback(
+    () => createPairingJoinContext(dispatch, setDigitsCount, setInput, submitDigits, latest),
+    [dispatch],
   );
 
-  const onPairingFinished = useCallback(() => {
-    setDigitsCount(null);
-    setInput(null);
-    submitDigitsRef.current = null;
-    onJoined();
-  }, [onJoined]);
+  useEffect(() => {
+    latest.current = { options, isMember };
+  });
 
   const start = useCallback(
     async (scannedUrl: string, session: KeyRingSession): Promise<true | undefined> => {
+      const { client, memberName } = latest.current.options;
+      const context = contextOfPairing();
       try {
         const tree = await client.requestMembership(session, {
           memberName,
           scannedUrl,
-          onRequestPairingCode,
+          onRequestPairingCode: (config, submit) => onPairingCodeRequested(context, config, submit),
         });
-        if (tree) {
-          dispatch(commitKeyRingTree(tree));
-          if (!isMember) trackLedgerSyncActivated(getActivatedEventProperties());
-        }
-        onPairingFinished();
+        onJoinSucceeded(context, tree);
         return true;
       } catch (e) {
-        if (onFailure(e)) return;
-        throw e;
+        return onJoinFailed(context, e);
       }
     },
-    [
-      memberName,
-      onRequestPairingCode,
-      isMember,
-      onPairingFinished,
-      client,
-      dispatch,
-      onFailure,
-      getActivatedEventProperties,
-    ],
+    [contextOfPairing],
   );
 
-  const sendDigits = useCallback((digits: string) => {
-    submitDigitsRef.current?.(digits);
-    return true;
-  }, []);
+  const sendDigits = useCallback(
+    (digits: string) => {
+      sendPairingDigits(contextOfPairing(), digits);
+      return true;
+    },
+    [contextOfPairing],
+  );
 
   return { digitsCount, input, setInput, start, sendDigits };
 }

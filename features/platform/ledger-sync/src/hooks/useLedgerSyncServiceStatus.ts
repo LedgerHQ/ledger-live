@@ -1,3 +1,4 @@
+import { skipToken } from "@reduxjs/toolkit/query";
 import { useCloudSyncServiceStatus } from "@features/platform-wallet-sync";
 import type { LedgerSyncServiceStatus, LedgerSyncServiceStatusOptions } from "../types";
 import { errorOf, ledgerSyncApi, selectLedgerSyncOnline } from "../internals/api";
@@ -25,12 +26,14 @@ export function useLedgerSyncServiceStatus({
 }: LedgerSyncServiceStatusOptions): LedgerSyncServiceStatus {
   const isOnline = useLedgerSyncSelector(selectLedgerSyncOnline);
   // Offline, the status waits for the network instead of failing.
-  const keyRing = ledgerSyncApi.endpoints.getKeyRingServiceStatus.useQuery(client, {
+  keyRingStatusEndpoint.useQuerySubscription(client, {
     refetchOnMountOrArgChange: true,
     refetchOnFocus: true,
     refetchOnReconnect: true,
     skip: enabled === false || !isOnline,
   });
+  // Read apart from the subscription: a skipped query keeps its last data and its failure.
+  const keyRing = keyRingStatusEndpoint.useQueryState(enabled === false ? skipToken : client);
   const cloudSync = useCloudSyncServiceStatus(cloudSyncApiBaseUrl, { enabled });
 
   // The error stays until a success, through the refetches.
@@ -44,3 +47,5 @@ export function useLedgerSyncServiceStatus({
     isError: error !== null,
   };
 }
+
+const keyRingStatusEndpoint = ledgerSyncApi.endpoints.getKeyRingServiceStatus;

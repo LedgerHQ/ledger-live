@@ -1,4 +1,3 @@
-import type { DeviceModelId } from "@ledgerhq/devices";
 import type {
   KeyRingActivation,
   KeyRingClient,
@@ -7,16 +6,26 @@ import type {
   KeyRingFailureReason,
   KeyRingMember,
   KeyRingSession,
-  KeyRingStream,
   KeyRingTreeUpdate,
 } from "@features/platform-key-ring";
+import type { KeyRingCloudSync } from "@features/platform-wallet-sync";
 
 /** The `flow` property of the Ledger Sync events, or none. Each app resolves it its own way. */
 export type LedgerSyncFlowProperties = Readonly<{ flow?: string }>;
 
+/** The model ids of the Ledger devices, as the analytics report them. */
+export type LedgerSyncDeviceModelId =
+  | "blue"
+  | "nanoS"
+  | "nanoSP"
+  | "nanoX"
+  | "stax"
+  | "europa"
+  | "apex";
+
 /** What `trackLedgerSyncRejectedOnDevice` reports about the device. */
 export type LedgerSyncRejectedOnDeviceProperties = Readonly<{
-  modelId: DeviceModelId | undefined;
+  modelId: LedgerSyncDeviceModelId | undefined;
   connectionType: string;
 }>;
 
@@ -95,9 +104,7 @@ export type KeyRingRefreshOptions = Readonly<{
 }>;
 
 /** The Cloud Sync side of `useDestroyLedgerSync`: the app's Cloud Sync client fits it. */
-export type LedgerSyncCloudSyncPort = Readonly<{
-  destroy(stream: KeyRingStream): Promise<void>;
-}>;
+export type LedgerSyncCloudSyncPort = Pick<KeyRingCloudSync<unknown>, "destroy">;
 
 /** Options of `useDestroyLedgerSync`. */
 export type LedgerSyncDestroyOptions = Readonly<{

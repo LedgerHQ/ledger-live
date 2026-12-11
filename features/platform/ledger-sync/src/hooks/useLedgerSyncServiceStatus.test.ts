@@ -2,10 +2,12 @@
  * @jest-environment jsdom
  * @jest-environment-options {"customExportConditions": [""]}
  */
-import { act, waitFor } from "@testing-library/react";
+import { createElement, type ComponentProps, type ReactNode } from "react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { setupListeners } from "@reduxjs/toolkit/query";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
+import { Provider } from "react-redux";
 import { createKeyRingClient } from "@features/platform-key-ring";
 import { createKeyRingV1DeviceBridge } from "@features/platform-key-ring/v1";
 import { freshKeyRingRuntime } from "../__tests__/fixtures";
@@ -133,6 +135,61 @@ describe("useLedgerSyncServiceStatus", () => {
 
     await waitFor(() => expect(endpoints.cloudSyncStatus).toHaveBeenCalledTimes(2));
     expect(endpoints.keyRingStatus).toHaveBeenCalledTimes(2);
+    unsubscribe();
+  });
+
+  it("should fetch both statuses again when the screen mounts again on the same store", async () => {
+    const { result, store, unmount } = renderStatus();
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    unmount();
+
+    const remounted = renderHook(
+      () => useLedgerSyncServiceStatus({ client, cloudSyncApiBaseUrl: CLOUD_SYNC_URL }),
+      {
+        wrapper: function StoreProvider({ children }: Readonly<{ children: ReactNode }>) {
+          return createElement(Provider, { store } as ComponentProps<typeof Provider>, children);
+        },
+      },
+    );
+
+    await waitFor(() => expect(endpoints.keyRingStatus).toHaveBeenCalledTimes(2));
+    expect(endpoints.cloudSyncStatus).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(remounted.result.current.isLoading).toBe(false));
+  });
+
+  it("should fetch both statuses again when the network comes back after a success", async () => {
+    const { result, store } = renderStatus();
+    const unsubscribe = setupListeners(store.dispatch);
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    act(() => {
+      window.dispatchEvent(new Event("offline"));
+    });
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+
+    await waitFor(() => expect(endpoints.keyRingStatus).toHaveBeenCalledTimes(2));
+    expect(endpoints.cloudSyncStatus).toHaveBeenCalledTimes(2);
+    unsubscribe();
+  });
+
+  it("should keep the failure when the network goes down", async () => {
+    endpoints.keyRingStatus.mockImplementation(() =>
+      HttpResponse.json({ message: "unknown route" }, { status: 404 }),
+    );
+    startRetryClock();
+    const { result, store } = renderStatus();
+    const unsubscribe = setupListeners(store.dispatch);
+    await waitFor(() => expect(result.current.isError).toBe(true), RETRIES_DONE);
+    const failure = result.current.error;
+
+    act(() => {
+      window.dispatchEvent(new Event("offline"));
+    });
+
+    await act(() => jest.advanceTimersByTimeAsync(50));
+    expect(result.current).toEqual({ error: failure, isLoading: false, isError: true });
     unsubscribe();
   });
 
