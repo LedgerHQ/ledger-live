@@ -1,23 +1,18 @@
 import * as logs from "@ledgerhq/logs";
-import { sha256 } from "@noble/hashes/sha2";
+import { sha256 } from "@noble/hashes/sha2.js";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
-import { mockPostSwapAccepted, mockPostSwapCancelled } from "../utils/mock";
 import { postSwapAccepted, postSwapCancelled } from "./postSwapState";
 
-jest.mock("@noble/hashes/sha2", () => {
-  const actual = jest.requireActual<typeof import("@noble/hashes/sha2")>("@noble/hashes/sha2");
+jest.mock("@noble/hashes/sha2.js", () => {
+  const actual =
+    jest.requireActual<typeof import("@noble/hashes/sha2.js")>("@noble/hashes/sha2.js");
   return { ...actual, sha256: jest.fn(actual.sha256) };
 });
 
-jest.mock("../utils/mock", () => ({
-  mockPostSwapAccepted: jest.fn().mockResolvedValue(null),
-  mockPostSwapCancelled: jest.fn().mockResolvedValue(null),
-}));
-
 const mockedSha256 = jest.mocked(sha256);
 const actualSha256 =
-  jest.requireActual<typeof import("@noble/hashes/sha2")>("@noble/hashes/sha2").sha256;
+  jest.requireActual<typeof import("@noble/hashes/sha2.js")>("@noble/hashes/sha2.js").sha256;
 
 const baseUrl = "https://swap.test/v5";
 const context = { baseUrl };
@@ -350,8 +345,17 @@ describe.each([
   ["postSwapAccepted", postSwapAccepted, endpoints.accepted, "failed to post swap accepted"],
   ["postSwapCancelled", postSwapCancelled, endpoints.cancelled, "failed to post swap cancelled"],
 ] as const)("%s error log", (name, postSwapState, endpoint, logMessage) => {
+  let logSpy: jest.SpiedFunction<typeof logs.log>;
+
+  beforeEach(() => {
+    logSpy = jest.spyOn(logs, "log").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    logSpy.mockRestore();
+  });
+
   it("should resolve null and log the failure when the server answers an HTTP error", async () => {
-    const logSpy = jest.spyOn(logs, "log").mockImplementation(() => {});
     endpoint.mockImplementation(() =>
       HttpResponse.json({ message: "server down" }, { status: 500 }),
     );
@@ -367,46 +371,46 @@ describe.each([
     expect(logSpy).toHaveBeenCalledWith("error", `[${name}] ${logMessage}`, {
       error: expect.objectContaining({ name: "LedgerAPI5xx", message: "server down" }),
     });
-    logSpy.mockRestore();
   });
 });
 
 describe("postSwapState mock shortcut", () => {
   const mockContext = { ...context, useMocks: true };
 
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   it("should return the swap accepted mock without a request", async () => {
-    const result = await postSwapAccepted(mockContext, {
+    const resultPromise = postSwapAccepted(mockContext, {
       provider: "changelly",
       swapId: "swap-id",
       transactionId: "tx-id",
       swapAppVersion: "4.0.0",
       swapStep: "SIGN",
     });
+    await jest.runAllTimersAsync();
+    const result = await resultPromise;
 
     expect(result).toBeNull();
     expect(endpoints.accepted).not.toHaveBeenCalled();
-    expect(jest.mocked(mockPostSwapAccepted)).toHaveBeenCalledWith({
-      provider: "changelly",
-      swapId: "swap-id",
-      transactionId: "tx-id",
-      swapStep: "SIGN",
-    });
   });
 
   it("should return the swap cancelled mock without a request", async () => {
-    const result = await postSwapCancelled(mockContext, {
+    const resultPromise = postSwapCancelled(mockContext, {
       provider: "changelly",
       swapId: "swap-id",
       swapAppVersion: "4.0.0",
       swapStep: "SIGN",
     });
+    await jest.runAllTimersAsync();
+    const result = await resultPromise;
 
     expect(result).toBeNull();
     expect(endpoints.cancelled).not.toHaveBeenCalled();
-    expect(jest.mocked(mockPostSwapCancelled)).toHaveBeenCalledWith({
-      provider: "changelly",
-      swapId: "swap-id",
-      swapStep: "SIGN",
-    });
   });
 });

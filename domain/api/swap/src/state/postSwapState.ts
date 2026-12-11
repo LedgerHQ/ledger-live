@@ -1,7 +1,7 @@
 import network from "@ledgerhq/live-network";
 import { log } from "@ledgerhq/logs";
-import { sha256 } from "@noble/hashes/sha2";
-import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils";
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
 import { mockPostSwapAccepted, mockPostSwapCancelled } from "../utils/mock";
 import { swapUserIPHeader } from "../utils/swapUserIPHeader";
 import type {
