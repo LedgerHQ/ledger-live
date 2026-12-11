@@ -4,12 +4,13 @@ import type { TronMemo, TronTxData } from "../types";
 import {
   STANDARD_FEE_OPTION_ID,
   TRONIFY_FEE_OPTION_ID,
+  TRONIFY_TRX_FEE_OPTION_ID,
   isTronifyPayAsset,
   tronifyPayAsset,
 } from "./constants";
 import { estimateFees } from "./estimateFees";
 import { getEnergyProvider } from "./energyRent";
-import { tronifyPaymentAddresses } from "./energyRent/paymentPolicy";
+import { isPayCoinEnabled, tronifyPaymentAddresses } from "./energyRent/paymentPolicy";
 import { validateAddress } from "./validateAddress";
 
 type TronIntent = TransactionIntent<TronMemo, TronTxData>;
@@ -23,6 +24,10 @@ const standardOption = (): FeeOptionMeta => ({
 const tronifyOption = (): FeeOptionMeta => ({
   id: TRONIFY_FEE_OPTION_ID,
   feeAsset: tronifyPayAsset("USDT"),
+});
+const tronifyTrxOption = (): FeeOptionMeta => ({
+  id: TRONIFY_TRX_FEE_OPTION_ID,
+  feeAsset: tronifyPayAsset("TRX"),
 });
 
 // Fresh array per call so a caller can't mutate a shared module-level list.
@@ -49,8 +54,7 @@ export async function listFeeOptions(
   intent: TronIntent,
 ): Promise<FeeOptionMeta[]> {
   try {
-    // Tronify rent is paid in USDT, so it is offered on USDT transfers only, where the amount and
-    // the rent draw on one balance.
+    // USDT transfers only, so that a rent paid in USDT draws on the same balance as the amount.
     if (intent.type !== "send" || !isTronifyPayAsset(intent.asset)) {
       return standardOnly();
     }
@@ -83,7 +87,9 @@ export async function listFeeOptions(
       return standardOnly();
     }
 
-    return [tronifyOption(), standardOption()];
+    return isPayCoinEnabled(config, "TRX")
+      ? [tronifyOption(), tronifyTrxOption(), standardOption()]
+      : [tronifyOption(), standardOption()];
   } catch (err) {
     context.logger("tron/listFeeOptions", "failed, falling back to standard-only", { err });
     return standardOnly();
