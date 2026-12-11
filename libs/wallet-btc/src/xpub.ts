@@ -130,14 +130,16 @@ class Xpub {
     account: number,
     index: number,
     needReorg: boolean,
+    usedIndexes = new Set<number>(),
   ): Promise<boolean> {
     const results = await Promise.allSettled(
       range(this.GAP).map((_, key) => this.syncAddress(logger, account, index + key, needReorg)),
     );
     let hasTx = false;
     let loggedInvalidXpub = false;
-    for (const result of results) {
+    for (const [key, result] of results.entries()) {
       if (result.status === "fulfilled") {
+        if (result.value) usedIndexes.add(index + key);
         hasTx = hasTx || !!result.value;
       } else if (result.reason instanceof Error && result.reason.name === "InvalidXpub") {
         if (!loggedInvalidXpub) {
@@ -154,20 +156,18 @@ class Xpub {
     return hasTx;
   }
 
-  async syncAccount(logger: Logger, account: number, needReorg: boolean): Promise<number> {
+  async syncAccount(
+    logger: Logger,
+    account: number,
+    needReorg: boolean,
+    usedIndexes = new Set<number>(),
+  ): Promise<number> {
     let index = 0;
     // eslint-disable-next-line no-await-in-loop
-    while (await this.checkAddressesBlock(logger, account, index, needReorg)) {
+    while (await this.checkAddressesBlock(logger, account, index, needReorg, usedIndexes)) {
       index += this.GAP;
     }
     return index;
-  }
-
-  private firstUnusedReceiveIndex(syncedReceiveIndexes: number): number {
-    for (let index = syncedReceiveIndexes - 1; index >= 0; index--) {
-      if (this.storage.hasTx({ account: 0, index })) return index + 1;
-    }
-    return 0;
   }
 
   // TODO : test fail case + incremental
@@ -185,11 +185,12 @@ class Xpub {
     if (needReorg) {
       this.syncedBlockHeight = -1;
     }
-    const [syncedReceiveIndexes] = await Promise.all([
-      this.syncAccount(logger, 0, needReorg), // for receive addresses
+    const usedReceiveIndexes = new Set<number>();
+    await Promise.all([
+      this.syncAccount(logger, 0, needReorg, usedReceiveIndexes), // for receive addresses
       this.syncAccount(logger, 1, needReorg), // for change addresses
     ]);
-    const freshAddressIndex = this.firstUnusedReceiveIndex(syncedReceiveIndexes);
+    const freshAddressIndex = usedReceiveIndexes.size ? Math.max(...usedReceiveIndexes) + 1 : 0;
     const freshAddress = await this.crypto.getAddress(
       this.derivationMode,
       this.xpub,

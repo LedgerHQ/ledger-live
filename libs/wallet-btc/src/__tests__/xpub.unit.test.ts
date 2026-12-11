@@ -1,4 +1,5 @@
 import BigNumber from "bignumber.js";
+import range from "lodash/range";
 import Xpub from "../xpub";
 import { Output } from "../storage/types";
 import { DerivationModes } from "../types";
@@ -150,6 +151,8 @@ describe("Xpub", () => {
     afterEach(() => {
       mockStorage.hasTx.mockReset().mockReturnValue(true);
       mockCrypto.getAddress.mockReset();
+      mockStorage.hasPendingTx.mockReset().mockReturnValue(false);
+      mockStorage.removePendingTxs.mockReset();
     });
 
     test("sync picks the receive address after the last one with a transaction", async () => {
@@ -189,6 +192,51 @@ describe("Xpub", () => {
       releaseSecondSync();
       await secondSync;
       expect(xpub.freshAddress).toBe(`address-0-${usedReceiveIndexes}`);
+    });
+
+    test("a sync refreshing pending transactions does not make the first sync reuse their address", async () => {
+      const pendingOnlyIndex = usedReceiveIndexes - 1;
+      const storedReceiveIndexes = new Set(range(usedReceiveIndexes));
+      mockStorage.hasTx.mockImplementation(
+        ({ account, index }: { account: number; index: number }) =>
+          account === 0 && storedReceiveIndexes.has(index),
+      );
+      mockStorage.hasPendingTx.mockImplementation(
+        ({ account, index }: { account: number; index: number }) =>
+          account === 0 && index === pendingOnlyIndex,
+      );
+      mockStorage.removePendingTxs.mockImplementation(
+        (_logger: unknown, { account, index }: { account: number; index: number }) => {
+          if (account === 0) storedReceiveIndexes.delete(index);
+        },
+      );
+      let releaseFirstSync = () => {};
+      const firstSyncBlocked = new Promise<void>(resolve => (releaseFirstSync = resolve));
+      let releaseSecondSync = () => {};
+      const secondSyncBlocked = new Promise<void>(resolve => (releaseSecondSync = resolve));
+      let isSecondSyncStarted = false;
+      jest
+        .spyOn(xpub, "fetchHydrateAndStoreNewTxs")
+        .mockImplementation(async (_logger, _address, account, index) => {
+          if (isSecondSyncStarted) await secondSyncBlocked;
+          else if (index >= xpub.GAP) await firstSyncBlocked;
+          if (account === 0 && index === pendingOnlyIndex) storedReceiveIndexes.add(index);
+          return 0;
+        });
+
+      const firstSync = xpub.sync(jest.fn());
+      await flushPromises();
+      isSecondSyncStarted = true;
+      const secondSync = xpub.sync(jest.fn());
+      await flushPromises();
+      releaseFirstSync();
+      await firstSync;
+
+      expect(xpub.freshAddressIndex).toBe(usedReceiveIndexes);
+      expect(xpub.freshAddress).toBe(`address-0-${usedReceiveIndexes}`);
+
+      releaseSecondSync();
+      await secondSync;
     });
   });
 
