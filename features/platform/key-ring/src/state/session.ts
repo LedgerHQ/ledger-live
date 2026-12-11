@@ -1,9 +1,10 @@
 import {
   selectHasKeyRingMemberKey,
   selectKeyRingSecrets,
+  type KeyRingMemberId,
   type KeyRingState,
 } from "@domain/entity-key-ring";
-import type { KeyRingMemberId, KeyRingSession } from "../types";
+import type { KeyRingSession } from "../types";
 import { KeyRingMemberRemovedError } from "../errors";
 import { sessionOf, stateOf } from "../internals/handles/handles";
 

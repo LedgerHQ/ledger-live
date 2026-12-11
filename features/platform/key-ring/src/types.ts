@@ -6,14 +6,10 @@ import type {
   KeyRingDeviceRequirementSchema,
   KeyRingErrorCategorySchema,
   KeyRingLifecycleEventSchema,
-  KeyRingMemberIdSchema,
   KeyRingMemberSchema,
   KeyRingServiceStatusSchema,
   KeyRingStreamRefSchema,
 } from "./schema";
-
-/** The public key of a member, as the key ring lists it. Compare with `isCurrentKeyRingMember`. */
-export type KeyRingMemberId = z.infer<typeof KeyRingMemberIdSchema>;
 
 /** An instance or agent of the key tree, as `KeyRingClient.listMembers` returns it. */
 export type KeyRingMember = z.infer<typeof KeyRingMemberSchema>;

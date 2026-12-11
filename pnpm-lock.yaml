@@ -6021,9 +6021,9 @@ importers:
 
   devtools/intent-wallet-sync:
     dependencies:
-      '@features/platform-key-ring':
+      '@domain/entity-key-ring':
         specifier: workspace:*
-        version: link:../../features/platform/key-ring
+        version: link:../../domain/entity/key-ring
     devDependencies:
       '@ledgerhq/lumen-design-core':
         specifier: 'catalog:'

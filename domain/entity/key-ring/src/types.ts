@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import type {
+  KeyRingMemberIdSchema,
   KeyRingMemberKeyRecordSchema,
   KeyRingStateSchema,
   KeyRingTreeIdSchema,
@@ -7,6 +8,9 @@ import type {
 } from "./schema";
 
 export type KeyRingTreeId = z.infer<typeof KeyRingTreeIdSchema>;
+
+/** The public key of a key tree member, as the key ring lists it. */
+export type KeyRingMemberId = z.infer<typeof KeyRingMemberIdSchema>;
 
 /** The key tree this instance belongs to, as stored. Holds the Ledger Sync key: trust package only. */
 export type KeyRingTreeRecord = z.infer<typeof KeyRingTreeRecordSchema>;

@@ -6,7 +6,6 @@ import { DeviceModelId } from "@ledgerhq/device-management-kit";
 import {
   addMemberIntentDefinition,
   createKeyRingResultOrder,
-  KeyRingMemberIdSchema,
   KeyRingMemberSchema,
   removeMemberIntentDefinition,
   selectKeyRingSession,
@@ -18,6 +17,7 @@ import {
 import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
 import {
   keyRingMemberKeySet,
+  KeyRingMemberIdSchema,
   keyRingSlice,
   KeyRingTreeIdSchema,
   keyRingTreeSet,

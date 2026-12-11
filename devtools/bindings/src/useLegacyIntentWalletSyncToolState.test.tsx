@@ -9,7 +9,7 @@ import {
   removeMemberIntentDefinition,
   type LedgerSyncJobState,
 } from "@features/platform-intent-wallet-sync";
-import { KeyRingMemberIdSchema } from "@features/platform-key-ring";
+import { KeyRingMemberIdSchema } from "@domain/entity-key-ring";
 import {
   TrustchainResultType,
   type MemberCredentials,

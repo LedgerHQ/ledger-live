@@ -1,4 +1,4 @@
-import type { KeyRingMemberId } from "@features/platform-key-ring";
+import type { KeyRingMemberId } from "@domain/entity-key-ring";
 
 /** The Ledger Sync operation a log row belongs to. */
 export type WalletSyncIntentToolOperation = "add-member" | "remove-member";

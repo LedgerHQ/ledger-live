@@ -1,5 +1,4 @@
-import type { KeyRingMemberId } from "@features/platform-key-ring";
-import { KeyRingMemberIdSchema } from "@features/platform-key-ring/schema";
+import { KeyRingMemberIdSchema, type KeyRingMemberId } from "@domain/entity-key-ring";
 import type { WalletSyncIntentToolProps } from "../src/types";
 
 export function memberId(id: string): KeyRingMemberId {

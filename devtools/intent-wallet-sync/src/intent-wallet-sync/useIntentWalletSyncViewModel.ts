@@ -1,4 +1,4 @@
-import type { KeyRingMemberId } from "@features/platform-key-ring";
+import type { KeyRingMemberId } from "@domain/entity-key-ring";
 import type { WalletSyncIntentToolOperation, WalletSyncIntentToolProps } from "../types";
 import { headerCopy, membersCopy } from "./copy";
 

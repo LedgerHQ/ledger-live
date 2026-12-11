@@ -11,7 +11,6 @@ import {
   type KeyRingClient,
   type KeyRingJobState,
   type KeyRingMember,
-  type KeyRingMemberId,
   type KeyRingSession,
   type KeyRingTreeUpdate,
   type KeyRingResultOrder,
@@ -22,6 +21,7 @@ import {
   selectHasKeyRingMemberKey,
   selectIsKeyRingMember,
   selectKeyRingTreeId,
+  type KeyRingMemberId,
   type KeyRingState,
 } from "@domain/entity-key-ring";
 import type { ThunkDispatch, UnknownAction } from "@reduxjs/toolkit";

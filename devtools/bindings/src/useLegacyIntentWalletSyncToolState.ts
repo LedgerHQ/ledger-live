@@ -12,7 +12,7 @@ import {
   type RemoveMemberIntent,
   type RemoveMemberIntentPlatformDefinition,
 } from "@features/platform-intent-wallet-sync";
-import { KeyRingMemberIdSchema, type KeyRingMemberId } from "@features/platform-key-ring";
+import { KeyRingMemberIdSchema, type KeyRingMemberId } from "@domain/entity-key-ring";
 import type { ThunkDispatch, UnknownAction } from "@reduxjs/toolkit";
 import type {
   MemberCredentials,
