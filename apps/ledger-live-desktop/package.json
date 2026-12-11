@@ -228,7 +228,6 @@
     "@ledgerhq/domain-service": "catalog:",
     "@ledgerhq/ethereum-provider": "workspace:^",
     "@ledgerhq/hw-transport": "catalog:",
-    "@ledgerhq/ledger-key-ring-protocol": "catalog:",
     "@ledgerhq/ledger-wallet-framework": "workspace:^",
     "@ledgerhq/live-common": "workspace:^",
     "@ledgerhq/live-config": "catalog:",

@@ -2,19 +2,19 @@ import { useMemo } from "react";
 import { getEnv } from "@shared/env";
 import { useFeature } from "@features/platform-feature-flags";
 import { readKeyRingRuntime, type KeyRingRuntime } from "@features/platform-key-ring";
+import type { RotationReencryptionConfig } from "@features/platform-wallet-sync";
 import getWalletSyncEnvironmentParams from "@ledgerhq/live-common/walletSync/getEnvironmentParams";
 import { useDispatch, useStore } from "LLD/hooks/redux";
 import { walletSelector } from "~/renderer/reducers/wallet";
 import { useInstanceName } from "./useInstanceName";
 
-export type KeyRingClientSetup = Readonly<{
-  isMockEnv: boolean;
-  instanceName: string;
-  trustchainApiBaseUrl: string;
-  cloudSyncApiBaseUrl: string;
-  getCurrentWSState: () => { data: unknown; version: number };
-  runtime: KeyRingRuntime;
-}>;
+export type KeyRingClientSetup = RotationReencryptionConfig &
+  Readonly<{
+    isMockEnv: boolean;
+    instanceName: string;
+    trustchainApiBaseUrl: string;
+    runtime: KeyRingRuntime;
+  }>;
 
 /** What the key ring client of this app is built with, read at each render. */
 export function useKeyRingClientSetup(): KeyRingClientSetup {

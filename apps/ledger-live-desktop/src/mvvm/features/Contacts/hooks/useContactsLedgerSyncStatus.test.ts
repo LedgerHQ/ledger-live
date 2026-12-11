@@ -1,3 +1,4 @@
+import { KeyRingTreeIdSchema } from "@domain/entity-key-ring";
 import { renderHook, withFlagOverrides } from "tests/testSetup";
 import { useLedgerSyncInfo } from "LLD/features/WalletSync/hooks/useLedgerSyncInfo";
 import { useContactsLedgerSyncStatus } from "./useContactsLedgerSyncStatus";
@@ -21,7 +22,7 @@ function renderContactsLedgerSyncStatus({
 } = {}) {
   mockedUseLedgerSyncInfo.mockReturnValue({
     statusQuery: { error: isError ? new Error("Sync failed") : null, isError, isLoading },
-    treeId: rootId ?? null,
+    treeId: rootId ? KeyRingTreeIdSchema.parse(rootId) : null,
     streamPath: rootId ? "applicationPath" : null,
     walletState: {},
   } as ReturnType<typeof useLedgerSyncInfo>);

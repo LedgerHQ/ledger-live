@@ -1,5 +1,9 @@
 import { renderHook } from "tests/testSetup";
-import type { KeyRingRuntime } from "@features/platform-key-ring";
+import type {
+  KeyRingClient,
+  KeyRingRotationHandler,
+  KeyRingRuntime,
+} from "@features/platform-key-ring";
 import type { KeyRingClientSetup } from "./useKeyRingClientSetup";
 
 const RUNTIME = { kind: "KeyRingRuntime" } as KeyRingRuntime;
@@ -20,16 +24,33 @@ const STAGING_SETUP: KeyRingClientSetup = {
 };
 
 const mockCurrentSetup = { current: PRODUCTION_SETUP };
+// Each fake client keeps the rotation handlers registered on it, like the real lifecycle does.
+const mockRotationHandlers = new Map<KeyRingClient, Set<KeyRingRotationHandler>>();
 jest.mock("@features/platform-key-ring", () => {
   const { fakeKeyRingClient } = jest.requireActual("@features/platform-key-ring/testing");
   return {
     ...jest.requireActual("@features/platform-key-ring"),
-    createKeyRingClient: jest.fn(() => fakeKeyRingClient()),
+    createKeyRingClient: jest.fn(() => {
+      const handlers = new Set<KeyRingRotationHandler>();
+      const client: KeyRingClient = fakeKeyRingClient({
+        lifecycle: {
+          onKeyRotation: (handler: KeyRingRotationHandler) => {
+            handlers.add(handler);
+            return () => handlers.delete(handler);
+          },
+          subscribe: () => () => undefined,
+        },
+      });
+      mockRotationHandlers.set(client, handlers);
+      return client;
+    }),
   };
 });
 jest.mock("@features/platform-wallet-sync", () => ({
   ...jest.requireActual("@features/platform-wallet-sync"),
-  registerRotationReencryption: jest.fn(() => jest.fn()),
+  registerRotationReencryption: jest.fn((client: KeyRingClient) =>
+    client.lifecycle.onKeyRotation(jest.fn()),
+  ),
 }));
 jest.mock("./useKeyRingClientSetup", () => ({
   useKeyRingClientSetup: () => mockCurrentSetup.current,
@@ -105,7 +126,6 @@ describe("useKeyRingClient", () => {
       await importFreshHooks();
     const { result, rerender } = renderHook(() => useKeyRingClient());
     const first = result.current;
-    const unregisterFirst = registerRotationReencryption.mock.results[0].value;
 
     mockCurrentSetup.current = STAGING_SETUP;
     rerender({});
@@ -119,20 +139,31 @@ describe("useKeyRingClient", () => {
       result.current,
       expect.objectContaining({ cloudSyncApiBaseUrl: "https://cloud-sync.staging" }),
     );
-    expect(unregisterFirst).toHaveBeenCalledTimes(1);
   });
 
-  it("should rebuild the client when the instance is renamed", async () => {
+  it("should keep the client and its name when the instance is renamed", async () => {
     const { useKeyRingClient, createKeyRingClient } = await importFreshHooks();
-    const { rerender } = renderHook(() => useKeyRingClient());
+    const { result, rerender } = renderHook(() => useKeyRingClient());
+    const first = result.current;
 
     mockCurrentSetup.current = { ...PRODUCTION_SETUP, instanceName: "Renamed instance" };
     rerender({});
 
-    expect(createKeyRingClient).toHaveBeenCalledTimes(2);
-    expect(createKeyRingClient).toHaveBeenLastCalledWith(
-      expect.objectContaining({ instanceName: "Renamed instance" }),
-    );
+    expect(result.current).toBe(first);
+    expect(createKeyRingClient).toHaveBeenCalledTimes(1);
+  });
+
+  it("should keep the rotation re-encryption of a replaced client for an operation still running on it", async () => {
+    const { useKeyRingClient } = await importFreshHooks();
+    const { result, rerender } = renderHook(() => useKeyRingClient());
+    const clientRunningTheRemoval = result.current;
+
+    mockCurrentSetup.current = STAGING_SETUP;
+    rerender({});
+
+    expect(result.current).not.toBe(clientRunningTheRemoval);
+    expect(mockRotationHandlers.get(clientRunningTheRemoval)?.size).toBe(1);
+    expect(mockRotationHandlers.get(result.current)?.size).toBe(1);
   });
 
   it("should rebuild the client for another store runtime", async () => {

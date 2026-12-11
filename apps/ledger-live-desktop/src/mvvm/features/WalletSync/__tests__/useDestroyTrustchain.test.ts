@@ -1,3 +1,4 @@
+import { KeyRingTreeIdSchema } from "@domain/entity-key-ring";
 import { mockKeyRingState } from "@domain/entity-key-ring/slice.mock";
 import type { KeyRingClient, KeyRingStream } from "@features/platform-key-ring";
 import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
@@ -6,7 +7,12 @@ import { Flow, Step } from "~/renderer/reducers/walletSync";
 import { useDestroyTrustchain } from "../hooks/useDestroyTrustchain";
 
 const calls: string[] = [];
-const stream = { ref: { treeId: "tree", streamPath: "m/0'/16'/0'" } } as unknown as KeyRingStream;
+const stream: KeyRingStream = {
+  ref: { treeId: KeyRingTreeIdSchema.parse("tree"), streamPath: "m/0'/16'/0'" },
+  withAuth: jest.fn(),
+  encrypt: jest.fn(),
+  decrypt: jest.fn(),
+};
 const cloudSyncDestroy = jest.fn();
 let client: KeyRingClient;
 
