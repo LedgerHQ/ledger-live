@@ -12,6 +12,8 @@ import { NavigatorName, ScreenName } from "~/const";
 import { MANAGER_TABS } from "~/const/manager";
 import type { BaseNavigation } from "~/components/RootNavigator/types/helpers";
 import { useManagerDeviceAction } from "~/hooks/deviceActions";
+import { useActiveDeviceStore } from "LLM/components/ActiveDevice";
+import type { ConnectKnownOrNewDeviceConnectedDetails } from "LLM/components/ConnectKnownOrNewDevice";
 import { useUnifiedAddDevice } from "LLM/features/DeviceOnboarding/hooks/useUnifiedAddDevice";
 import { useLocalizedUrl } from "LLM/hooks/useLocalizedUrls";
 import { urls } from "~/utils/urls";
@@ -46,6 +48,7 @@ export function useMyWalletDeviceListViewModel({
   const { top: topInset } = useSafeAreaInsets();
   const action = useManagerDeviceAction({ resolveOsUpdates: true });
   const onAddDevice = useUnifiedAddDevice();
+  const activeDeviceStore = useActiveDeviceStore();
   const exploreDevicesUrl = useLocalizedUrl(urls.exploreLedgerDevices);
   const onExploreDevices = useCallback(() => {
     Linking.openURL(exploreDevicesUrl);
@@ -78,11 +81,25 @@ export function useMyWalletDeviceListViewModel({
     [onAddModeChange],
   );
 
-  const onConnected = useCallback((result: DeviceConnectionResult) => {
-    const connectedDevice = toLegacyDevice(result);
-    track("ManagerDeviceEntered", { modelId: connectedDevice.modelId });
-    setDeviceToCheck(connectedDevice);
-  }, []);
+  // With several sessions (PRD STS-08), a tap makes a device active, and only a tap on the active
+  // device opens its management.
+  const onConnected = useCallback(
+    (
+      result: DeviceConnectionResult,
+      { isNewConnection }: ConnectKnownOrNewDeviceConnectedDetails,
+    ) => {
+      if (activeDeviceStore) {
+        const wasActive =
+          !isNewConnection && activeDeviceStore.getState().activeSessionId === result.sessionId;
+        activeDeviceStore.setActive(result.sessionId);
+        if (!wasActive) return;
+      }
+      const connectedDevice = toLegacyDevice(result);
+      track("ManagerDeviceEntered", { modelId: connectedDevice.modelId });
+      setDeviceToCheck(connectedDevice);
+    },
+    [activeDeviceStore],
+  );
 
   const onDeviceUnlocked = useCallback(() => {
     if (deviceToCheck) setDevice(deviceToCheck);

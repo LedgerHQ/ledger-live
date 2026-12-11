@@ -1,6 +1,6 @@
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import type { Result } from "@ledgerhq/live-common/hw/actions/manager";
-import type { DeviceConnectionResult } from "@ledgerhq/live-dmk-shared";
+import type { ConnectKnownOrNewDeviceProps } from "LLM/components/ConnectKnownOrNewDevice";
 import type { useManagerDeviceAction } from "~/hooks/deviceActions";
 
 export type MyWalletDeviceListProps = {
@@ -12,7 +12,7 @@ export type MyWalletDeviceListViewProps = {
   isAdding: boolean;
   topInset: number;
   isPaused: boolean;
-  onConnected: (result: DeviceConnectionResult) => void;
+  onConnected: ConnectKnownOrNewDeviceProps["onConnected"];
   onAddModeChange: (isAdding: boolean) => void;
   onDeviceNotFound: () => void;
   /** Set when onboarding owns the Add entry point: Add opens Get Started instead of the Add mode. */

@@ -24,6 +24,10 @@ export type ConnectDeviceInput = {
   dmk: DeviceManagementKit;
   onConnected: (result: DeviceConnectionResult) => void;
   isMockServerEnabled: boolean;
+  /** `true` keeps the other devices' DMK sessions open when it connects a device. Defaults to `false`. */
+  keepOtherSessions?: boolean;
+  /** The session of the app's active device, `null` when none. Omit it to keep the one-session rule. */
+  activeSessionId?: string | null;
 };
 
 export function connectDevice(input: ConnectDeviceInput): Observable<MobileConnectDeviceUIState> {

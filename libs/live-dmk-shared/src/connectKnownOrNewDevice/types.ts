@@ -110,6 +110,8 @@ export type ConnectKnownOrNewDeviceStateMachineInput<
   buildCompatDeviceId?: (device: ConnectedDevice) => string;
   isPaused?: boolean;
   delays?: ConnectKnownOrNewDeviceDelays;
+  /** `true` keeps the other devices' DMK sessions open when it connects a device. Defaults to `false`. */
+  keepOtherSessions?: boolean;
 };
 
 /** A device list item with the devices that the machine connects, disconnects or removes. */

@@ -12,7 +12,7 @@ import {
   type ConnectDeviceMatchDiscoveredDevices,
   type KnownDevice,
 } from "./types";
-import { filterKnownDevicesByAcceptedModels } from "./utils";
+import { filterKnownDevicesByAcceptedModels, findReusableSessionId } from "./utils";
 import {
   type BaseConnectionError,
   type BaseDiscoveryError,
@@ -35,6 +35,9 @@ export type ConnectDeviceUseCaseInput<
   mapConnectionError: ConnectDeviceMapConnectionError<TConnectionError>;
   onConnected: (result: DeviceConnectionResult) => void;
   buildCompatDeviceId?: (device: DeviceConnectionResult["connectedDevice"]) => string;
+  keepOtherSessions?: boolean;
+  /** The session of the app's active device, `null` when none. Omit it to keep the one-session rule. */
+  activeSessionId?: string | null;
 };
 
 export function connectDeviceUseCase<
@@ -46,15 +49,19 @@ export function connectDeviceUseCase<
   return new Observable<
     ConnectDeviceUIState<TDiscoveryError | UnknownDiscoveryError, TConnectionError>
   >(observer => {
-    const connectedDevices = input.dmk.listConnectedDevices();
-    const sessionId = connectedDevices.length === 1 ? connectedDevices[0].sessionId : null;
+    const { activeSessionId, ...stateMachineInput } = input;
+    const sessionId = findReusableSessionId(
+      input.dmk.listConnectedDevices(),
+      activeSessionId,
+      input.acceptedDeviceModelIds,
+    );
     const knownDevices = filterKnownDevicesByAcceptedModels(
       input.knownDevices,
       input.acceptedDeviceModelIds,
     );
 
     const stateMachine = new DefaultConnectDeviceStateMachine<TDiscoveryError, TConnectionError>({
-      ...input,
+      ...stateMachineInput,
       knownDevices,
       sessionId,
       observer,

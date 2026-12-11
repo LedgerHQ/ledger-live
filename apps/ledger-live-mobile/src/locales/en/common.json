@@ -7086,7 +7086,8 @@
     "status": {
       "unavailable": "Not connected",
       "available": "Available",
-      "connected": "Connected"
+      "connected": "Connected",
+      "active": "Active"
     },
     "menu": {
       "accessibilityLabel": "{{deviceName}} options",
@@ -13746,5 +13747,52 @@
       },
       "processing": "This can take a few minutes."
     }
+  },
+  "deviceStatus": {
+    "verdict": {
+      "not-connected": "Not connected",
+      "locked": "Locked",
+      "update-needed": "Update needed",
+      "battery-low": "Battery low",
+      "ready": "Ready to use"
+    },
+    "reason": {
+      "not-connected": "Turn it on and unlock it",
+      "locked": "Enter your PIN on the device",
+      "update-needed": "Its Ledger OS is too old for an app you use",
+      "battery-low": "Charge it before a long flow",
+      "ready": "Ready for your next flow"
+    },
+    "transport": {
+      "bluetooth": "Bluetooth",
+      "usb": "USB"
+    },
+    "battery": "Battery {{percent}}%",
+    "reconnect": "Reconnect",
+    "sections": {
+      "connected": "Connected devices",
+      "available": "Available",
+      "known": "Known devices"
+    },
+    "none": "None",
+    "active": "Active",
+    "connected": "Connected",
+    "rowStatus": {
+      "connected": "Connected",
+      "available": "Available",
+      "unavailable": "Not connected"
+    },
+    "manageDevices": "Manage devices in My Wallet",
+    "connecting": {
+      "title": "Connecting to {{deviceName}}",
+      "unlock": "Unlock it if asked.",
+      "searching": "Looking for it. Turn it on and unlock it."
+    },
+    "failed": {
+      "title": "Couldn't reach {{deviceName}}",
+      "description": "Turn it on, unlock it and keep it close to the phone.",
+      "retry": "Retry"
+    },
+    "cancel": "Cancel"
   }
 }
