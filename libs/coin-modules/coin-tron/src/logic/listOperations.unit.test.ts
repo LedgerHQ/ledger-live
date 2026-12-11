@@ -15,17 +15,12 @@ import { TrongridTxInfo } from "../types";
 import { TronEmptyPage, TronPageServedTwice } from "../types/errors";
 import { listOperations, ListOperationsOptions } from "./listOperations";
 
-jest.mock("../network", () => {
-  const getTransactionInfoById = jest.fn();
-  return {
-    fetchTronAccountTxsPage: jest.fn(),
-    fetchTronAccountTxsEndpointPage: jest.fn(),
-    getBlock: jest.fn(),
-    getTransactionInfoById,
-    onceReceiptReader: (logger: unknown, config: unknown) => (txId: string) =>
-      getTransactionInfoById(logger, config, txId),
-  };
-});
+jest.mock("../network", () => ({
+  fetchTronAccountTxsPage: jest.fn(),
+  fetchTronAccountTxsEndpointPage: jest.fn(),
+  getBlock: jest.fn(),
+  getTransactionInfoById: jest.fn(),
+}));
 
 // Every receipt pays the account 1 sun.
 jest.mock("./internalTransfers", () => ({
@@ -628,18 +623,12 @@ describe("listOperations", () => {
       order: "desc",
       cursor: "4000",
     });
-    expect(fetchTronAccountTxsPage).toHaveBeenLastCalledWith(
-      logger,
-      config,
-      address,
-      {
-        limit: 3,
-        minTimestamp: 500,
-        maxTimestamp: 4000,
-        order: "desc",
-      },
-      expect.any(Function),
-    );
+    expect(fetchTronAccountTxsPage).toHaveBeenLastCalledWith(logger, config, address, {
+      limit: 3,
+      minTimestamp: 500,
+      maxTimestamp: 4000,
+      order: "desc",
+    });
 
     await listOperations(logger, config, address, {
       limit: 3,
@@ -647,18 +636,12 @@ describe("listOperations", () => {
       order: "asc",
       cursor: "800",
     });
-    expect(fetchTronAccountTxsPage).toHaveBeenLastCalledWith(
-      logger,
-      config,
-      address,
-      {
-        limit: 3,
-        minTimestamp: 800,
-        maxTimestamp: undefined,
-        order: "asc",
-      },
-      expect.any(Function),
-    );
+    expect(fetchTronAccountTxsPage).toHaveBeenLastCalledWith(logger, config, address, {
+      limit: 3,
+      minTimestamp: 800,
+      maxTimestamp: undefined,
+      order: "asc",
+    });
   });
 
   it("drops a token operation whose asset reference could not be resolved", async () => {
