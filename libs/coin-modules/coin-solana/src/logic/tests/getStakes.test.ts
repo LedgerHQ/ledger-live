@@ -1,4 +1,3 @@
-import { SYSVAR_STAKE_HISTORY_PUBKEY } from "@solana/web3.js";
 import { getStakes } from "../getStakes";
 import { server, rpcHandler, createTestChainApi } from "./helpers/msw-rpc.mock";
 
@@ -102,7 +101,7 @@ function epochInfo(epoch: number) {
   };
 }
 
-const STAKE_HISTORY_ADDRESS = SYSVAR_STAKE_HISTORY_PUBKEY.toBase58();
+const STAKE_HISTORY_ADDRESS = "SysvarStakeHistory1111111111111111111111111";
 
 describe("getStakes (MSW integration)", () => {
   it("should return empty page when no stake accounts exist", async () => {

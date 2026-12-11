@@ -1,6 +1,7 @@
 import { TEST_LOGGER } from "../../test/logger";
 import { InvalidTransactionError } from "@ledgerhq/coin-module-framework/errors";
-import type { BlockhashWithExpiryBlockHeight, TransactionError } from "@solana/web3.js";
+import type { TransactionError } from "@solana/kit";
+import type { BlockhashWithExpiryBlockHeight } from "../../network";
 import { SYSTEM_PROGRAM_ADDRESS } from "@solana-program/system";
 import { address, type Address } from "@solana/kit";
 import { SolanaTxBlockhashExpired, SolanaTxConfirmationTimeout } from "../../errors";
@@ -278,7 +279,7 @@ describe("broadcast", () => {
   });
 
   it("should throw an error if the simulation fails", async () => {
-    const { api } = buildApi({ simulateValues: [{ err: "Network error" }] });
+    const { api } = buildApi({ simulateValues: [{ err: "Network error" as TransactionError }] });
     await expect(broadcast(TEST_LOGGER, api, txBase64)).rejects.toThrow(
       "Transaction simulation failed",
     );

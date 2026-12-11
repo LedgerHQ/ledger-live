@@ -1,5 +1,6 @@
 import type { DeepPartialReturn } from "@ledgerhq/coin-module-framework/test/utils";
-import { PublicKey } from "@solana/web3.js";
+import { SYSTEM_PROGRAM_ADDRESS } from "@solana-program/system";
+import { findProgramDerivedAddress } from "../../helpers/pda";
 import type { ChainAPI } from "../../network";
 import { findAssociatedTokenAccountAddress } from "../../helpers/token";
 import { PARSED_PROGRAMS } from "../../network/chain/program/constants";
@@ -24,10 +25,10 @@ function ataFixture(mint: string) {
 const ataAddressOf = (mint: string) => ataFixture(mint).pubkey;
 const USDC_MINT_FIXTURE = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 const MANY_MINTS_FIXTURE = Array.from({ length: 20 }, (_, i) =>
-  PublicKey.findProgramAddressSync(
-    [Buffer.from(`mint${i}`)],
-    new PublicKey("11111111111111111111111111111111"),
-  )[0].toBase58(),
+  findProgramDerivedAddress({
+    programAddress: SYSTEM_PROGRAM_ADDRESS,
+    seeds: [Buffer.from(`mint${i}`)],
+  }),
 );
 
 describe("listOperations", () => {

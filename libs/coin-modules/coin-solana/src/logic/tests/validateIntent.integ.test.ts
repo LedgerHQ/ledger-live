@@ -1,5 +1,5 @@
 import { TEST_LOGGER } from "../../test/logger";
-import { Keypair } from "@solana/web3.js";
+import { randomAddress } from "../../__tests__/fixtures/randomAddress";
 import type {
   Balance,
   MemoNotSupported,
@@ -60,7 +60,7 @@ function makeTokenIntent(
     intentType: "transaction",
     type: "send",
     sender: SENDER,
-    recipient: Keypair.generate().publicKey.toBase58(),
+    recipient: randomAddress(),
     amount: 1n,
     asset: {
       type: "spl-token",
@@ -156,7 +156,7 @@ describe("validateIntent (integration)", () => {
           intentType: "transaction",
           type: "send",
           sender: SENDER,
-          recipient: Keypair.generate().publicKey.toBase58(),
+          recipient: randomAddress(),
           amount: 10_000_000_000n,
           asset: { type: "native" } as TransactionIntent["asset"],
         },

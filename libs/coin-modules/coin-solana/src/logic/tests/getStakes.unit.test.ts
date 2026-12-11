@@ -1,8 +1,8 @@
 import { TEST_LOGGER } from "../../test/logger";
 import type { DeepPartial, DeepPartialReturn } from "@ledgerhq/coin-module-framework/test/utils";
-import type { StakeActivationData } from "@solana/web3.js";
 import BigNumber from "bignumber.js";
 import type { ChainAPI } from "../../network";
+import type { SolanaStake } from "../../types";
 import { getStakeAccounts } from "../../network/chain/stake-activation/rpc";
 import type { StakeAccount } from "../../network/chain/stake-activation/rpc";
 import { estimateTxFee } from "../estimateFees";
@@ -32,7 +32,7 @@ const api = {
 } as unknown as ChainAPI;
 
 function makeStakeAccount(overrides?: {
-  state?: StakeActivationData["state"];
+  state?: SolanaStake["activation"]["state"];
   lamports?: number;
   active?: number;
   inactive?: number;
