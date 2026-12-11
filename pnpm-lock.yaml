@@ -247,8 +247,8 @@ catalogs:
       specifier: 14.3.7
       version: 14.3.7
     '@ledgerhq/coin-xrp':
-      specifier: 13.11.5
-      version: 13.11.5
+      specifier: 13.11.6
+      version: 13.11.6
     '@ledgerhq/crypto-icons':
       specifier: 2.0.8
       version: 2.0.8
@@ -24283,7 +24283,7 @@ importers:
         version: link:../coin-modules/coin-vechain
       '@ledgerhq/coin-xrp':
         specifier: 'catalog:'
-        version: 13.11.5(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 13.11.6(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
       '@ledgerhq/coin-zcash':
         specifier: workspace:^
         version: link:../coin-modules/coin-zcash
@@ -33755,8 +33755,8 @@ packages:
     peerDependencies:
       '@ledgerhq/live-network': ^3.1.0
 
-  '@ledgerhq/coin-xrp@13.11.5':
-    resolution: {integrity: sha512-8ZSjZAhrd3OguM/wMJOdWtWoBKCWlUSr9OcoydEzELLboNAoPlZfwhPchvi6y8AQBj//qAnQBTCrrZ+npbyfcQ==}
+  '@ledgerhq/coin-xrp@13.11.6':
+    resolution: {integrity: sha512-8tmodpdj8eyLSgXiPLWoZ7yAW6l5b3ERqRhrEoYDj83KcCg6BsELZzD8QaneU2UkLBYx1E7jxriIWsbyLuoAHg==}
     peerDependencies:
       '@ledgerhq/live-network': ^3.1.0
 
@@ -53330,7 +53330,7 @@ snapshots:
     transitivePeerDependencies:
       - encoding
 
-  '@ledgerhq/coin-xrp@13.11.5(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(utf-8-validate@6.0.6)':
+  '@ledgerhq/coin-xrp@13.11.6(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(utf-8-validate@6.0.6)':
     dependencies:
       '@ledgerhq/coin-module-framework': 13.8.0
       '@ledgerhq/live-network': 3.4.1(axios@1.21.1(debug@4.4.3))
