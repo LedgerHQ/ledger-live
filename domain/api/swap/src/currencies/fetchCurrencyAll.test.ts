@@ -1,61 +1,72 @@
-jest.mock("@ledgerhq/live-network", () => ({ __esModule: true, default: jest.fn() }));
-
-import network from "@ledgerhq/live-network";
+import { http, HttpResponse } from "msw";
+import { setupServer } from "msw/node";
 import { flattenV5CurrenciesAll } from "../utils/flattenV5Currencies";
-import { DEFAULT_SWAP_TIMEOUT_MS } from "../utils/timeout";
 import { fetchCurrencyAll } from "./fetchCurrencyAll";
 import { fetchCurrencyAllMock } from "./fetchCurrencyAll.mock";
 
-const mockNetwork = jest.mocked(network);
-const baseUrl = "https://swap.ledger.com/v5";
+const baseUrl = "https://swap.test/v5";
 const providers = ["changelly", "cic", "moonpay", "oneinch", "paraswap"];
 
+const server = setupServer();
+const endpoints = { currenciesAll: jest.fn<Response, [{ request: Request }]>() };
+
+function requestAt(callIndex: number): Request {
+  return endpoints.currenciesAll.mock.calls[callIndex][0].request;
+}
+
 describe("fetchCurrencyAll", () => {
+  beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+  afterEach(() => server.resetHandlers());
+  afterAll(() => server.close());
+
   beforeEach(() => {
-    mockNetwork.mockReset();
+    endpoints.currenciesAll
+      .mockReset()
+      .mockImplementation(() => HttpResponse.json(fetchCurrencyAllMock));
+    server.use(http.get(`${baseUrl}/currencies/all`, endpoints.currenciesAll));
   });
 
-  it("success with 200", async () => {
-    mockNetwork.mockResolvedValue({ data: fetchCurrencyAllMock } as never);
-
+  it("should return the unique currency ids when the server answers 200", async () => {
     const result = await fetchCurrencyAll({ baseUrl }, { providers });
 
     expect(result).toStrictEqual(flattenV5CurrenciesAll(fetchCurrencyAllMock));
-    expect(mockNetwork).toHaveBeenCalledWith({
-      method: "GET",
-      timeout: DEFAULT_SWAP_TIMEOUT_MS,
-      url: "https://swap.ledger.com/v5/currencies/all?providers-whitelist=changelly%2Ccic%2Cmoonpay%2Coneinch%2Cparaswap&additional-coins-flag=false",
-    });
-    expect(mockNetwork.mock.calls[0][0]).not.toHaveProperty("headers");
+    expect(endpoints.currenciesAll).toHaveBeenCalledTimes(1);
+    const url = new URL(requestAt(0).url);
+    expect(url.pathname).toBe("/v5/currencies/all");
+    expect(url.searchParams.get("providers-whitelist")).toBe(
+      "changelly,cic,moonpay,oneinch,paraswap",
+    );
+    expect(url.searchParams.get("additional-coins-flag")).toBe("false");
+    expect(requestAt(0).headers.has("X-Forwarded-For")).toBe(false);
   });
 
-  it("sends the additional coins flag and the X-Forwarded-For header when the user IP is set", async () => {
-    mockNetwork.mockResolvedValue({ data: fetchCurrencyAllMock } as never);
-
+  it("should send the additional coins flag and the X-Forwarded-For header when the user IP is set", async () => {
     await fetchCurrencyAll(
       { baseUrl, userIP: "1.2.3.4" },
       { providers: ["oneinch"], additionalCoinsFlag: true },
     );
 
-    expect(mockNetwork).toHaveBeenCalledWith({
-      method: "GET",
-      timeout: DEFAULT_SWAP_TIMEOUT_MS,
-      url: "https://swap.ledger.com/v5/currencies/all?providers-whitelist=oneinch&additional-coins-flag=true",
-      headers: { "X-Forwarded-For": "1.2.3.4" },
-    });
+    const url = new URL(requestAt(0).url);
+    expect(url.searchParams.get("providers-whitelist")).toBe("oneinch");
+    expect(url.searchParams.get("additional-coins-flag")).toBe("true");
+    expect(requestAt(0).headers.get("X-Forwarded-For")).toBe("1.2.3.4");
   });
 
-  it("returns the mock data without a network call when useMocks is set", async () => {
+  it("should return the mock data without a request when useMocks is set", async () => {
     const result = await fetchCurrencyAll({ baseUrl, useMocks: true }, { providers });
 
     expect(result).toStrictEqual(flattenV5CurrenciesAll(fetchCurrencyAllMock));
-    expect(mockNetwork).not.toHaveBeenCalled();
+    expect(endpoints.currenciesAll).not.toHaveBeenCalled();
   });
 
-  it("throws the network error", async () => {
-    const networkError = new Error("network error");
-    mockNetwork.mockRejectedValue(networkError);
+  it("should reject with the API error when the server answers an HTTP error", async () => {
+    endpoints.currenciesAll.mockImplementation(() =>
+      HttpResponse.json({ message: "bad request" }, { status: 422 }),
+    );
 
-    await expect(fetchCurrencyAll({ baseUrl }, { providers })).rejects.toBe(networkError);
+    await expect(fetchCurrencyAll({ baseUrl }, { providers })).rejects.toMatchObject({
+      name: "LedgerAPI4xx",
+      message: "bad request",
+    });
   });
 });

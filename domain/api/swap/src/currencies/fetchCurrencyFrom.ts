@@ -34,7 +34,7 @@ export async function fetchCurrencyFrom(
       ...(headers !== undefined ? { headers } : {}),
     });
     return flattenV5CurrenciesToAndFrom(data);
-  } catch {
-    throw Error("Something went wrong in fetchCurrencyFrom call");
+  } catch (error) {
+    throw new Error("Something went wrong in fetchCurrencyFrom call", { cause: error });
   }
 }

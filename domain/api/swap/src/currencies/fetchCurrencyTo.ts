@@ -6,7 +6,7 @@ import type { SwapCurrenciesResponse, SwapRequestContext } from "../utils/types"
 import { fetchCurrencyToMock } from "./fetchCurrencyTo.mock";
 
 type Props = {
-  currencyFromId?: string;
+  currencyFromId: string;
   providers: string[];
   additionalCoinsFlag?: boolean;
 };
@@ -21,7 +21,7 @@ export async function fetchCurrencyTo(
 
   url.searchParams.append("providers-whitelist", providers.join(","));
   url.searchParams.append("additional-coins-flag", additionalCoinsFlag.toString());
-  url.searchParams.append("currency-from", currencyFromId!);
+  url.searchParams.append("currency-from", currencyFromId);
   const headers = swapUserIPHeader(context.userIP);
 
   const { data } = await network<SwapCurrenciesResponse>({
