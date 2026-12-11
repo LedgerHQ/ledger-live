@@ -2,7 +2,7 @@
   "name": "@domain/api-swap",
   "version": "0.4.2",
   "private": true,
-  "description": "Domain API client for the swap backend: the /quote RTK Query endpoint and, later, the other swap requests",
+  "description": "Domain API client for the swap backend: the swap RTK Query base, the /quote endpoint and the other swap requests",
   "main": "src/index.ts",
   "types": "src/index.ts",
   "exports": {

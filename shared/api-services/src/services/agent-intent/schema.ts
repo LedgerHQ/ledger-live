@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isFunction, mustBeAFunction } from "../../extra-schema";
+import { isFunction, mustBeAFunction } from "../../internals";
 
 /**
  * Thunk `extraArgument` contract for the Agent Intent BFF. `getAgentIntentBffUrl` is read on every
