@@ -712,6 +712,7 @@ export enum ScreenName {
   // Add Accountv2 / Receive shared screens
   SelectDevice = "SelectDevice",
   ScanDeviceAccounts = "ScanDeviceAccounts",
+  AddAccountOnExecutor = "AddAccountOnExecutor",
   AddAccountsWarning = "AddAccountsWarning",
   NoAssociatedAccounts = "NoAssociatedAccounts",
   LargeMoverLandingPage = "LargeMoverLandingPage",

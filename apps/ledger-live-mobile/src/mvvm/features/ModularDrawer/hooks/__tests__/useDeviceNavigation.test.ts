@@ -1,14 +1,16 @@
-import { renderHook, act } from "@tests/test-renderer";
+import { renderHook, act, withFlagOverrides } from "@tests/test-renderer";
 import { useDeviceNavigation } from "../useDeviceNavigation";
 import {
   arbitrumToken,
   mockBtcCryptoCurrency,
 } from "@ledgerhq/live-common/modularDrawer/__mocks__/currencies.mock";
 import { NavigationProp } from "@react-navigation/native";
+import { NavigatorName, ScreenName } from "~/const";
 import { ModularDrawerStep } from "../../types";
 import { State } from "~/reducers/types";
 import BigNumber from "bignumber.js";
 import type { Account, AccountLike, TokenAccount } from "@ledgerhq/types-live";
+import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
 import type { TokenCurrency } from "@domain/entity-currency-token";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
@@ -129,6 +131,68 @@ describe("useDeviceNavigation", () => {
     expect(mockNavigate).toHaveBeenCalled();
     const callArgs = mockNavigate.mock.calls[0];
     expect(callArgs[1].params.inline).toBe(false);
+  });
+});
+
+const onExecutor = (flow: string, enabledCurrencyIds: string[], enabled = true) =>
+  withFlagOverrides(
+    { addAccountDeviceIntent: { enabled, params: { enabledCurrencyIds } } },
+    (state: State): State => ({
+      ...withDevice(state),
+      modularDrawer: { ...state.modularDrawer, flow },
+    }),
+  );
+
+const navigateTo = (
+  overrideInitialState: (state: State) => State,
+  currency: CryptoOrTokenCurrency = mockBtcCryptoCurrency,
+) => {
+  const { result } = renderHook(
+    () =>
+      useDeviceNavigation({
+        onClose: jest.fn(),
+        resetSelection: jest.fn(),
+        onAccountSelected: jest.fn(),
+      }),
+    { overrideInitialState },
+  );
+  act(() => result.current.navigateToDeviceWithCurrency(currency));
+  return mockNavigate.mock.calls[0];
+};
+
+describe("useDeviceNavigation with Add Account on the executor", () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it("opens the executor flow for a listed currency", () => {
+    const [navigator, target] = navigateTo(onExecutor("add_account", [mockBtcCryptoCurrency.id]));
+
+    expect(navigator).toBe(NavigatorName.AddAccounts);
+    expect(target).toMatchObject({
+      screen: ScreenName.AddAccountOnExecutor,
+      params: { currency: mockBtcCryptoCurrency, createTokenAccount: false },
+    });
+  });
+
+  it("runs a token on the executor through its parent currency", () => {
+    const parent = getCryptoCurrencyById(arbitrumToken.parentCurrencyId);
+
+    const [, target] = navigateTo(onExecutor("add_account", [parent.id]), arbitrumToken);
+
+    expect(target).toMatchObject({
+      screen: ScreenName.AddAccountOnExecutor,
+      params: { currency: parent, createTokenAccount: true },
+    });
+  });
+
+  it.each([
+    ["the flag is off", onExecutor("add_account", [mockBtcCryptoCurrency.id], false)],
+    ["the currency is not listed", onExecutor("add_account", ["ethereum"])],
+    ["the flow is inline", onExecutor("receive", [mockBtcCryptoCurrency.id])],
+  ])("keeps the device list when %s", (_, overrideInitialState) => {
+    const [navigator, target] = navigateTo(overrideInitialState);
+
+    expect(navigator).toBe(NavigatorName.DeviceSelection);
+    expect(target).toMatchObject({ screen: ScreenName.SelectDevice });
   });
 });
 

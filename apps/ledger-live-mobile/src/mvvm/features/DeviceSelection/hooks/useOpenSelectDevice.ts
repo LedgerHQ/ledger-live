@@ -22,25 +22,33 @@ export function useNavigateToSelectDevice() {
   );
 }
 
-/** Opens the add account device list. In read-only mode, asks for a device first. */
-export function useOpenSelectDevice() {
-  const navigateToSelectDevice = useNavigateToSelectDevice();
+type ReadOnlyGateParams = { sourceScreenName?: string; onCloseNavigation?: () => void };
+
+/** Runs `open`. In read-only mode, asks for a device first. */
+export function useOpenOrAskForDevice<Params extends ReadOnlyGateParams>(
+  open: (params: Params) => void,
+) {
   const readOnlyModeEnabled = useSelector(readOnlyModeEnabledSelector);
   const { openDrawer } = useRebornBuyDeviceDrawerController();
 
   return useCallback(
-    (params: SelectDeviceRouteParams) => {
+    (params: Params) => {
       if (!readOnlyModeEnabled) {
-        navigateToSelectDevice(params);
+        open(params);
         return;
       }
       setOriginFlow(params.sourceScreenName ?? "Device Selection");
       openDrawer({
         // Under onboarding: the device list shows when onboarding closes.
-        onConnect: () => navigateToSelectDevice(params),
+        onConnect: () => open(params),
         onDismiss: params.onCloseNavigation,
       });
     },
-    [readOnlyModeEnabled, navigateToSelectDevice, openDrawer],
+    [readOnlyModeEnabled, open, openDrawer],
   );
+}
+
+/** Opens the add account device list. In read-only mode, asks for a device first. */
+export function useOpenSelectDevice() {
+  return useOpenOrAskForDevice(useNavigateToSelectDevice());
 }

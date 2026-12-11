@@ -8,6 +8,7 @@ import { NavigatorName, ScreenName } from "~/const";
 import { getStackNavigatorConfig } from "~/navigation/navigatorConfig";
 import type { NetworkBasedAddAccountNavigator } from "LLM/features/Accounts/screens/AddAccount/types";
 import ScanDeviceAccounts from "LLM/features/Accounts/screens/ScanDeviceAccounts";
+import AddAccountOnExecutor from "./screens/AddAccountOnExecutor";
 import { NavigationHeaderBackButton } from "~/components/NavigationHeaderBackButton";
 import AddAccountsSuccess from "./screens/AddAccountSuccess";
 import AddAccountsWarning from "./screens/AddAccountWarning";
@@ -27,7 +28,7 @@ import { AnalyticContexts } from "LLM/hooks/useAnalytics/enums";
 import TransparentHeaderNavigationOptions from "~/navigation/TransparentHeaderNavigationOptions";
 import { failOperation } from "@shared/observability-operations";
 import { ADD_ACCOUNT_OPERATION } from "./constants";
-import { LEGACY_ADD_ACCOUNT_FLOW } from "~/analytics/addAccountFlow";
+import { LEGACY_ADD_ACCOUNT_FLOW, NEW_ADD_ACCOUNT_FLOW } from "~/analytics/addAccountFlow";
 
 type NavigationProps = BaseComposite<
   StackNavigatorProps<AddAccountsNavigatorParamList, NavigatorName.AddAccounts>
@@ -56,6 +57,15 @@ export default function Navigator() {
     });
     exitProcess();
   }, [route, exitProcess]);
+
+  const onExitAddAccountOnExecutor = useCallback(() => {
+    track("button_clicked", {
+      button: "Close",
+      screen: ScreenName.AddAccountOnExecutor,
+      addAccountFlow: NEW_ADD_ACCOUNT_FLOW,
+    });
+    exitProcess();
+  }, [exitProcess]);
 
   const onExitScanDeviceAccounts = useCallback(() => {
     const clickMetadata = analyticsMetadata[ScreenName.ScanDeviceAccounts]?.onClose;
@@ -103,6 +113,15 @@ export default function Navigator() {
           ...TransparentHeaderNavigationOptions,
           headerRight: () => <CloseWithConfirmation onClose={onExitScanDeviceAccounts} />,
           headerLeft: () => <NavigationHeaderBackButton onPress={onBackScanDeviceAccounts} />,
+        }}
+      />
+      <Stack.Screen
+        name={ScreenName.AddAccountOnExecutor}
+        component={AddAccountOnExecutor}
+        options={{
+          ...TransparentHeaderNavigationOptions,
+          headerRight: () => <CloseWithConfirmation onClose={onExitAddAccountOnExecutor} />,
+          headerLeft: () => null,
         }}
       />
       <Stack.Screen

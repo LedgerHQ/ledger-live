@@ -6,6 +6,7 @@ import type { Props as TouchableProps } from "~/components/Touchable";
 import { AddAccountContexts } from "./enums";
 import type { CantonOnboardAccountParamList } from "~/families/canton/Onboard/types";
 import type { AleoAddAccountParamList } from "~/families/aleo/AddAccountFlow/types";
+import type { AddAccountFlowKind } from "~/analytics/addAccountFlow";
 
 export type AddAccountContextType = `${AddAccountContexts}`;
 
@@ -16,6 +17,7 @@ export type CommonParams = {
   navigationDepth?: number;
   currency: CryptoOrTokenCurrency;
   sourceScreenName?: string;
+  addAccountFlow?: AddAccountFlowKind;
 };
 export type NetworkBasedAddAccountNavigator = {
   [ScreenName.ScanDeviceAccounts]: CommonParams & {
@@ -24,6 +26,9 @@ export type NetworkBasedAddAccountNavigator = {
     openedFromRouteKey?: string;
     returnToSwap?: boolean;
     onSuccess?: (res: { scannedAccounts: Account[]; selected: Account[] }) => void;
+  };
+  [ScreenName.AddAccountOnExecutor]: CommonParams & {
+    createTokenAccount?: boolean;
   };
   [ScreenName.AddAccountsSuccess]: CommonParams & {
     accountsToAdd: Account[];
