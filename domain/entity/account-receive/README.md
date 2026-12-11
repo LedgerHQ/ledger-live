@@ -1,22 +1,77 @@
 # @domain/entity-account-receive
 
 > [!CAUTION]
-> **Status: UNSTABLE** — New package, API still being designed.
+> **Status: UNSTABLE** — API still being designed.
 
-The `receive` kind: on which address an account receives, and how the device confirms it. Whether the account can receive yet (onboarding, token activation) is not this kind's concern.
+The `receive` kind: the address an account receives on, and how the device confirms it. Whether it may receive yet is [`account-gate`](../account-gate)'s.
 
-- No query: an account receives all its assets, its tokens included, on one address. The slice keeps one `AccountReceive` per `AccountUUID`, the older answer never replacing the newer.
-- `address`: the `Address` a sender pays to. A `utxo` account's rotates as it receives.
-- The address is not always the descriptor's: a family may receive on another identifier (Canton on its party id). An account with no address yet (Canton without a party id, Concordium before its credential is deployed) fails the read.
-- `verification` is what the device action needs, from the `path` to ask the device for:
-  - `{ type: "address", address }`: the device derives and shows this address. It may differ from the receive address (Canton shows its key's address, receives on its party id).
-  - `{ type: "addressConfirmation", address }`: the device is given the address and confirms its key owns it (Concordium, whose addresses are not derived from a path).
-  - `{ type: "shieldedAddress", address }`: the device derives and shows this shielded address through its shielded derivation (`getShieldedAddress`), not `getAddress` (Zcash, at the ZIP-32 account path `m/32h/<coin>h/<account>h`).
-  - `{ type: "publicKey", publicKey }`: the device only knows a key, which controls the account (Hedera).
-  - absent: the device cannot confirm it (Hedera without its public key). An account with no readable device path fails the read with `ReceivePathUnknownError`.
-  Network specifics (chain id, address format, curve) are not data: the device action reads them from the descriptor's network and path, as each family's `getAddress` does.
-- `shielded`: a second address whose received funds stay private (Zcash), with its own `shieldedAddress` verification.
-- `memo`: on an address a sender can attach a memo or tag to, its `type` (`text`, `tag`, `typed`) as the coin's send contract declares it. Exchanges and custodians tell their users apart by it. Absent where the coin carries none, or not to this address (a Zcash transparent address).
-- `selectAccountReceive(state, accountUUID)`. Apps mount the slice at `accountReceives`.
+## Data
 
-Pending, the last error and the source stay in `accountData`. See [the account data layer](../../../docs/account-data-layer.md).
+```ts
+// AccountDataRegistry
+receive: { query: undefined; result: AccountReceive };
+
+type AccountReceive = ReceiveAddress & {
+  shielded?: ReceiveAddress; // a private second address (Zcash)
+};
+
+type ReceiveAddress = {
+  address: Address; // what a sender pays to, rotates on utxo
+  verification?: // absent: the device cannot confirm it
+    | { type: "address"; path: DerivationPath; address: Address } // device derives and shows it
+    | { type: "addressConfirmation"; path: DerivationPath; address: Address } // device is given it (Concordium)
+    | { type: "shieldedAddress"; path: DerivationPath; address: Address } // shielded derivation (Zcash)
+    | { type: "publicKey"; path: DerivationPath; publicKey: string }; // device only knows a key (Hedera)
+  memo?: { type: "text" | "tag" | "typed" }; // XRP tag, Stellar typed memo…
+};
+
+// state.accountReceives
+{
+  "6f1c…": {
+    revision: 3,
+    receive: {
+      address: "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh",
+      verification: { type: "address", path: "m/44h/144h/0h/0/0", address: "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh" },
+      memo: { type: "tag" },
+    },
+  },
+}
+```
+
+## Usages
+
+### Receive screen: show and verify the address
+
+```mermaid
+sequenceDiagram
+  participant VM as receive screen VM
+  participant H as useAccountData
+  participant S as accountReceives
+  participant D as device action
+  VM->>H: ("receive", accountUUID)
+  VM->>S: selectAccountReceive(accountUUID)
+  S-->>VM: AccountReceive
+  Note over VM: address and QR code, memo hint when memo is set
+  opt verification present
+    VM->>D: verification.type at verification.path
+    D-->>VM: user confirmed on device
+  end
+  Note over VM: no verification: unverified address warning
+```
+
+### Zcash: transparent or shielded
+
+```mermaid
+sequenceDiagram
+  participant VM as receive screen VM
+  participant S as accountReceives
+  participant D as device action
+  VM->>S: selectAccountReceive(accountUUID)
+  S-->>VM: { address, verification, shielded }
+  Note over VM: user picks shielded
+  VM->>D: shielded.verification, type shieldedAddress
+```
+
+The receive screen reads this kind with the gates: see [`useReceiveScreenData`](../../../features/flow/receive/src/screens/ReceiveAddress/useReceiveScreenData.ts).
+
+Mounted at `accountReceives`. Read status in [`accountData`](../account-data), flow in [the account data layer](../../../docs/account-models/data-layer.md).

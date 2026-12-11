@@ -1,36 +1,82 @@
 # @domain/entity-account-gate
 
 > [!CAUTION]
-> **Status: UNSTABLE** — New package, API still being designed.
+> **Status: UNSTABLE** — API still being designed.
 
-Two kinds, read apart: `accountGate`, what the account must do on chain before it transacts, and `assetGate`, what it must do before it holds one asset. A family without a gate rule answers none without a sync.
+Two kinds: `accountGate`, what the account must do on chain before it transacts, and `assetGate`, what it must do before it holds one asset.
 
-## Scope
+## Data
 
-- **Answers** the account gate that blocks receiving or sending, and per asset the gate that blocks holding it.
-- **Read by** the receive and send screens, through `receiveGate` and `sendGate`.
-- **Out of scope**: whether the account was ever used (`accountExistence`), the receive address and its verification (`receive`), balances, Zcash per address included (`balance`), staking and delegation, Tezos delegated included (a staking kind), memo or tag (`receive` or the family).
-- **A new gate** is a chain precondition that blocks an action on the account or on an asset, never data nor a display preference.
+```ts
+// AccountDataRegistry
+accountGate: { query: undefined; result: { gate: AccountGate | null } };
+assetGate: { query: { assetId: CryptoOrTokenCurrencyId }; result: { assetId; gate: AssetGate | null } };
 
-## Model
+type AccountGate = { type: "onboarding" }; // Canton, Concordium: neither receive nor send yet
+type AssetGate = { type: "activation" }; // trustline, opt-in, association: Hedera, Algorand, Stellar, XRP. Never on the native coin
 
-Every answer mirrors what the app decides today, so a screen moved to these kinds behaves the same.
+// state.accountGate: one entry per read, the newer answer wins
+{
+  "6f1c…": {
+    account: { revision: 4, gate: null },
+    assets: {
+      "hedera/hts/usdc_0.0.456858": { revision: 5, gate: { type: "activation" } },
+      hedera: { revision: 5, gate: null },
+    },
+  },
+}
 
-- `accountGate`, no query, `AccountGateResult`:
-  - `gate`, null when none:
-    - `{ type: "onboarding" }`: Canton and Concordium while the account is not activated on the network, as their add-account and onboard flows decide. It can neither receive nor send.
-    - Not a gate: `Account.readiness` (Tezos `unrevealed`, Sei `activationRequired`). A send reveals a Tezos account; only Perps `getReadinessError` blocks on it.
-- `assetGate`, query `{ assetId }` (a token of the account's network or its native coin), result `{ assetId, gate }`, `AccountAssetGate`:
-  - `gate`, null when there is no gate, always for the native coin and for a family without activation:
-    - `{ type: "activation" }`, how to activate is the family's (a trustline, an opt-in, an association, an MPT authorization), as coin-modules ADR-079 leaves it:
-      - Hedera: `isTokenAssociationRequired`, the receive-with-association condition.
-      - Algorand and Stellar: no token account for it, as the opt-in and add-asset selectors decide.
-      - XRP: no token account with `xrpResources`, as the add-token `filterTokenOptions` decides. A token of a standard the sync does not read has no gate, as the app offers no activation for it.
-  - Known gaps, kept for compatibility until the coin module `getAssetStatus`: a hidden token has no token account, so it answers activation; a generic sync keeps a removed Stellar trustline as a token account, so it answers none; Hedera counts only unlimited automatic association.
-  - A token of another network is an error, not a gate.
-- Activation can be lost: an account or an asset can go back to a gate, so no answer is final.
-- The slice keys each `AccountUUID` to `{ account?, assets }`, each entry with its own revision, the older answer never replacing the newer. `assets` fills one asset read at a time.
-- `receiveGate(account, asset?)` stops on onboarding, then on the asset gate. `sendGate(account)` stops on the account gate.
-- `selectAccountGate(state, accountUUID)` and `selectAssetGate(state, accountUUID, assetId)`. Apps mount the slice at `accountGate`.
+receiveGate(accountGate, assetGate?): AccountGate | AssetGate | null; // onboarding first, then the asset
+sendGate(accountGate): AccountGate | null;
+```
 
-Not a fetch status: pending, the last error and the source stay in `accountData`. See [the account data layer](../../../docs/account-models/data-layer.md).
+## Usages
+
+### Receive screen: may this asset be received?
+
+```mermaid
+sequenceDiagram
+  participant VM as receive screen VM
+  participant H as useAccountData
+  participant S as accountGate
+  VM->>H: ("accountGate", accountUUID)
+  VM->>H: ("assetGate", accountUUID, { query: { assetId } })
+  VM->>S: selectAccountGate, selectAssetGate(accountUUID, assetId)
+  S-->>VM: { gate }, { assetId, gate }
+  VM->>VM: receiveGate(account, asset)
+  alt onboarding
+    Note over VM: onboard flow first
+  else activation
+    Note over VM: activate the token first
+  else null
+    Note over VM: show the address, see account-receive
+  end
+```
+
+### After onboarding or activation: wait for the chain
+
+```mermaid
+sequenceDiagram
+  participant VM as receive screen VM
+  participant H as useAccountData
+  participant S as accountGate
+  Note over VM: user activated the token
+  loop every 10 s, up to 6 times, while a gate stays
+    VM->>H: refresh() of accountGate and assetGate
+    H-->>S: newer revision replaces the entry
+  end
+  Note over VM: gate null: show the address
+```
+
+### Send: is the account allowed to send?
+
+```mermaid
+sequenceDiagram
+  participant VM as send flow VM
+  participant S as accountGate
+  VM->>S: selectAccountGate(accountUUID)
+  VM->>VM: sendGate(result)
+  Note over VM: onboarding blocks the send
+```
+
+Mounted at `accountGate`. Read status in [`accountData`](../account-data), flow in [the account data layer](../../../docs/account-models/data-layer.md).
