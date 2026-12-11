@@ -12214,7 +12214,7 @@
         "connectionError": {
           "errors": {
             "unknown": {
-              "title": "Pairing unsuccessful",
+              "title": "Connection failed",
               "description": "Please try again.",
               "tip": "Make sure your device is unlocked.",
               "cta": {
