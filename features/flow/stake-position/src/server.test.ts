@@ -83,6 +83,27 @@ describe("custom.stake.position.open", () => {
     expect(answer.error).toBeUndefined();
   });
 
+  it("should hand the withdraw intent to the host", async () => {
+    const { openPosition, open } = setup();
+
+    await open({ ...PARAMS, intent: "withdraw" });
+
+    expect(openPosition).toHaveBeenCalledWith(
+      { ...PARAMS, intent: "withdraw" },
+      expect.any(Object),
+    );
+  });
+
+  it("should open the details for an intent it does not know", async () => {
+    const { openPosition, open } = setup();
+
+    const answer = await open({ ...PARAMS, intent: "restake" });
+
+    expect(answer.error).toBeUndefined();
+    expect(openPosition).toHaveBeenCalledWith(PARAMS, expect.any(Object));
+    expect(openPosition.mock.calls[0][0]).not.toHaveProperty("intent", "restake");
+  });
+
   it("should drop the keys the contract does not know", async () => {
     const { openPosition, open } = setup();
 

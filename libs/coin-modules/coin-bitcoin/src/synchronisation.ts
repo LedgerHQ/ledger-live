@@ -19,7 +19,8 @@ import {
 import { DerivationMode, SYNC_TYPE_TRANSPARENT, SyncConfig } from "@ledgerhq/types-live";
 import type { Currency, Output as WalletOutput } from "@ledgerhq/wallet-btc/index";
 import wallet, { DerivationModes as WalletDerivationModes } from "@ledgerhq/wallet-btc/index";
-import { removeReplaced, deduplicateOperations } from "@ledgerhq/wallet-btc/operations";
+import { deduplicateOperations } from "@ledgerhq/wallet-btc/operations";
+import { selectLiveOperations } from "./liveOperations";
 // re-exported for backward compatibility (consumers/tests import it from here)
 export { removeReplaced } from "@ledgerhq/wallet-btc/operations";
 import { BitcoinAccount, BitcoinOutput, BtcOperation } from "./types";
@@ -139,10 +140,20 @@ export async function performTransparentSync(
   const newUniqueOperations = deduplicateOperations(newOperations);
 
   const _operations = mergeOps(oldOperations, newUniqueOperations);
-  const now = Date.now();
   const expiryMs = config.sync?.replacedOperationExpiryMs ?? DEFAULT_REPLACED_OPERATION_EXPIRY_MS;
-  const operations = removeReplaced(_operations as BtcOperation[], now, false, expiryMs);
-  const balanceOperations = removeReplaced(_operations as BtcOperation[], now, true, expiryMs);
+  // Pending txs on addresses this sync fetched; one past the scanned addresses may be long gone.
+  const { scannedAddressCounts } = walletAccount.xpub;
+  const reportedPendingHashes = new Set(
+    (transactions ?? [])
+      .filter(tx => !tx.block && tx.index < (scannedAddressCounts?.[tx.account] ?? 0))
+      .map(tx => tx.id),
+  );
+  const { historyOperations: operations, balanceOperations } = selectLiveOperations(
+    _operations as BtcOperation[],
+    reportedPendingHashes,
+    Date.now(),
+    expiryMs,
+  );
   const keptOperationHashes = new Set(balanceOperations.map(op => op.hash));
   const removedOperationHashes = new Set(
     (_operations as BtcOperation[])

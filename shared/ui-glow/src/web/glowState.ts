@@ -31,6 +31,10 @@ export class GlowFade {
     this.fadeStartMs = null;
   }
 
+  isMovingAt(nowMs: number): boolean {
+    return this.fadeStartMs !== null && nowMs >= this.fadeStartMs;
+  }
+
   stepAndTellIfStillFading(nowMs: number): boolean {
     if (this.fadeStartMs === null) return false;
     const progress = Math.min(Math.max((nowMs - this.fadeStartMs) / GLOW_FADE_MS, 0), 1);
@@ -83,6 +87,10 @@ export class GlowState {
     const isTopFading = this.topFade.stepAndTellIfStillFading(nowMs);
     const isBottomFading = this.bottomFade.stepAndTellIfStillFading(nowMs);
     return isTopFading || isBottomFading;
+  }
+
+  isFadingAt(nowMs: number): boolean {
+    return this.topFade.isMovingAt(nowMs) || this.bottomFade.isMovingAt(nowMs);
   }
 
   isInvisible(): boolean {

@@ -8,7 +8,8 @@ import { WalletSyncNavigatorStackParamList } from "~/components/RootNavigator/ty
 import WalletSyncNavigator from "../WalletSyncNavigator";
 import { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
 import { QueryClientProvider, QueryClient } from "@tanstack/react-query";
-import { withFlagOverrides } from "@tests/test-renderer";
+import { screen, withFlagOverrides } from "@tests/test-renderer";
+import { QueuedBottomSheet } from "@shared/ui-queued-bottom-sheet";
 import getWalletSyncEnvironmentParams from "@ledgerhq/live-common/walletSync/getEnvironmentParams";
 import { EMPTY } from "rxjs";
 import { NotificationsPromptProvider } from "LLM/features/NotificationsPrompt";
@@ -49,6 +50,13 @@ export function WalletSyncSharedNavigator() {
     </NotificationsPromptProvider>
   );
 }
+
+export const LEGACY_DRAWER = "drawer-backdrop";
+
+export const activationSheet = () =>
+  screen
+    .UNSAFE_getAllByType(QueuedBottomSheet)
+    .find(sheet => sheet.props.testID === "wallet-sync-activation-sheet");
 
 export const simpleTrustChain = {
   rootId: "rootId",

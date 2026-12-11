@@ -2,9 +2,10 @@
   "name": "@shared/ui-karaoke",
   "version": "0.5.0",
   "private": true,
-  "description": "Tap-through story of phrases (karaoke) for React Native, with an optional final screen",
+  "description": "Story of phrases (karaoke) for React Native and web, with an optional final screen",
   "exports": {
     "./native": "./src/native/index.native.ts",
+    "./web": "./src/web/index.web.ts",
     "./package.json": "./package.json"
   },
   "sideEffects": false,
@@ -12,7 +13,7 @@
     "lint": "oxlint ./src",
     "format": "oxfmt src",
     "format:check": "oxfmt src --check",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit -p tsconfig.web.json && tsc --noEmit -p tsconfig.native.json",
     "test": "jest",
     "coverage": "jest --coverage"
   },
@@ -20,19 +21,26 @@
     "@shared/ui-glow": "workspace:*"
   },
   "devDependencies": {
+    "@ledgerhq/lumen-ui-react": "catalog:",
     "@ledgerhq/lumen-ui-rnative": "catalog:",
     "@ledgerhq/test-quarantine": "workspace:*",
     "@support/jest": "workspace:*",
     "@swc/core": "catalog:",
     "@swc/jest": "catalog:",
+    "@testing-library/dom": "catalog:",
+    "@testing-library/jest-dom": "catalog:",
+    "@testing-library/react": "catalog:",
     "@testing-library/react-native": "catalog:",
     "@types/jest": "catalog:",
+    "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@typescript/native": "catalog:",
     "jest": "catalog:",
+    "jest-environment-jsdom": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
     "react": "catalog:",
+    "react-dom": "catalog:",
     "react-native": "catalog:",
     "react-native-reanimated": "catalog:",
     "react-native-safe-area-context": "catalog:",
@@ -46,7 +54,8 @@
     "react-native-reanimated": "catalog:",
     "react-native-safe-area-context": "catalog:",
     "react-native-svg": "catalog:",
-    "@ledgerhq/lumen-ui-rnative": "catalog:"
+    "@ledgerhq/lumen-ui-rnative": "catalog:",
+    "@ledgerhq/lumen-ui-react": "catalog:"
   },
   "peerDependenciesMeta": {
     "react-native": {
@@ -62,6 +71,9 @@
       "optional": true
     },
     "@ledgerhq/lumen-ui-rnative": {
+      "optional": true
+    },
+    "@ledgerhq/lumen-ui-react": {
       "optional": true
     }
   }

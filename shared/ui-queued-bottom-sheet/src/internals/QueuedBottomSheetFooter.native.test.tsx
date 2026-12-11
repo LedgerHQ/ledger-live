@@ -98,6 +98,24 @@ describe("QueuedBottomSheetFooter (native)", () => {
     expect(footerTranslateY()).toBe(0);
   });
 
+  it("rises at once over an Android keyboard already open when it mounts", () => {
+    Platform.OS = "android";
+    keyboardMetrics = openKeyboard();
+
+    renderFooter();
+
+    expect(footerTranslateY()).toBe(-320);
+  });
+
+  it("stays put over a floating Android keyboard, which reports a negative height", () => {
+    Platform.OS = "android";
+    renderFooter();
+
+    showKeyboard(-48);
+
+    expect(footerTranslateY()).toBe(0);
+  });
+
   it("keeps its bottom safe area while the Android keyboard is up", () => {
     Platform.OS = "android";
     renderFooter();
@@ -234,12 +252,14 @@ describe("QueuedBottomSheetFooter (native)", () => {
   });
 
   function showKeyboard(height: number) {
+    keyboardMetrics = { height, screenX: 0, screenY: KEYBOARD_TOP, width: 390 };
     act(() => {
       listeners.get("keyboardDidShow")?.({ endCoordinates: { height } } as KeyboardEvent);
     });
   }
 
   function hideKeyboard() {
+    keyboardMetrics = undefined;
     act(() => {
       listeners.get("keyboardDidHide")?.({ endCoordinates: { height: 0 } } as KeyboardEvent);
     });

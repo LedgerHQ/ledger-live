@@ -7,13 +7,19 @@ import { AnalyticsPage } from "../../hooks/useLedgerSyncAnalytics";
 import { NativeSyntheticEvent, TextInput, TextInputKeyPressEventData } from "react-native";
 import { useBottomSheetKeyboardAwareInput } from "@shared/ui-queued-bottom-sheet/keyboard";
 
-type Props = {
+type Props = Readonly<{
   handleSendDigits: (input: string) => void;
   nbDigits: number;
   focusOnMount?: boolean;
-};
+  sizesToContent?: boolean;
+}>;
 
-export default function PinCodeInput({ nbDigits, handleSendDigits, focusOnMount = false }: Props) {
+export default function PinCodeInput({
+  nbDigits,
+  handleSendDigits,
+  focusOnMount = false,
+  sizesToContent = false,
+}: Props) {
   const { t } = useTranslation();
 
   // Dynamically create refs based on the number of digits
@@ -54,7 +60,14 @@ export default function PinCodeInput({ nbDigits, handleSendDigits, focusOnMount 
   };
 
   return (
-    <Flex flexDirection="column" justifyContent="center" alignItems="center" height="100%">
+    <Flex
+      flexDirection="column"
+      justifyContent="center"
+      alignItems="center"
+      height={sizesToContent ? undefined : "100%"}
+      pb={sizesToContent ? 7 : undefined}
+      testID="ws-pin-code-input"
+    >
       <TrackScreen category={AnalyticsPage.PinCode} />
       <Text variant="h4" fontWeight="semiBold" color="neutral.c100" textAlign="center">
         {t("walletSync.synchronize.qrCode.pinCode.title")}

@@ -56,6 +56,9 @@ class Xpub {
 
   freshAddressIndex: number;
 
+  /** Per account (0 receive, 1 change), the addresses below this index were fetched by the last sync. */
+  scannedAddressCounts: [number, number] = [0, 0];
+
   private lastStartedSyncId = 0;
 
   private lastAppliedSyncId = 0;
@@ -193,10 +196,11 @@ class Xpub {
       this.syncedBlockHeight = -1;
     }
     const usedReceiveIndexes = new Set<number>();
-    await Promise.all([
+    const [receiveGapStart, changeGapStart] = await Promise.all([
       this.syncAccount(logger, 0, needReorg, usedReceiveIndexes), // for receive addresses
       this.syncAccount(logger, 1, needReorg), // for change addresses
     ]);
+    this.scannedAddressCounts = [receiveGapStart + this.GAP, changeGapStart + this.GAP];
     const freshAddressIndex = usedReceiveIndexes.size ? Math.max(...usedReceiveIndexes) + 1 : 0;
     const freshAddress = await this.crypto.getAddress(
       this.derivationMode,

@@ -2,7 +2,8 @@ import { createGlowRenderer, type GlowRenderer } from "./glowRenderer";
 import type { GlowState } from "./glowState";
 
 export const CONTEXT_RESTORE_TIMEOUT_MS = 2000;
-const MAX_PIXEL_RATIO = 2;
+const MAX_PIXEL_RATIO = 1;
+const STEADY_FRAME_MS = 1000 / 30 - 4;
 
 type Phase =
   | { name: "starting" }
@@ -42,6 +43,7 @@ export function startGlowEngine({
   let webGlContext: WebGLRenderingContext | null = null;
   let loseContextExtension: WEBGL_lose_context | null = null;
   let pixelRatioQuery: MediaQueryList | undefined;
+  let lastDrawMs: number | null = null;
 
   function createRendererOnCanvas(): GlowRenderer {
     webGlContext = canvas.getContext("webgl", {
@@ -99,6 +101,11 @@ export function startGlowEngine({
     });
   }
 
+  function drawNextFrameAtOnce() {
+    lastDrawMs = null;
+    requestFrameIfIdle();
+  }
+
   function resizeCanvasToItsParent(): { width: number; height: number; pixelRatio: number } {
     const pixelRatio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
     const width = Math.max(1, Math.round(canvas.clientWidth * pixelRatio));
@@ -112,6 +119,14 @@ export function startGlowEngine({
     if (phase.name !== "frameRequested") return;
     const { renderer } = phase;
     enterPhase({ name: "idle", renderer });
+
+    const isTooSoonForASteadyFrame =
+      lastDrawMs !== null && !state.isFadingAt(nowMs) && nowMs - lastDrawMs < STEADY_FRAME_MS;
+    if (isTooSoonForASteadyFrame) {
+      requestFrameIfIdle();
+      return;
+    }
+    lastDrawMs = nowMs;
 
     const isReduceMotion = reduceMotionQuery?.matches ?? false;
     state.advanceClock(nowMs, isReduceMotion);
@@ -137,7 +152,7 @@ export function startGlowEngine({
 
   function handleReduceMotionChange() {
     if (reduceMotionQuery?.matches) state.jumpFadesToTargets();
-    requestFrameIfIdle();
+    drawNextFrameAtOnce();
   }
 
   function watchPixelRatio() {
@@ -148,7 +163,7 @@ export function startGlowEngine({
 
   function handlePixelRatioChange() {
     watchPixelRatio();
-    requestFrameIfIdle();
+    drawNextFrameAtOnce();
   }
 
   function waitForContextRestore() {
@@ -198,7 +213,7 @@ export function startGlowEngine({
       stopAndReportFailure(error);
       return false;
     }
-    requestFrameIfIdle();
+    drawNextFrameAtOnce();
     return true;
   }
 
@@ -237,14 +252,14 @@ export function startGlowEngine({
   }
 
   const resizeObserver =
-    typeof ResizeObserver === "function" ? new ResizeObserver(requestFrameIfIdle) : undefined;
+    typeof ResizeObserver === "function" ? new ResizeObserver(drawNextFrameAtOnce) : undefined;
   resizeObserver?.observe(canvas);
   reduceMotionQuery?.addEventListener("change", handleReduceMotionChange);
   watchPixelRatio();
   document.addEventListener("visibilitychange", handleVisibilityChange);
   canvas.addEventListener("webglcontextlost", handleContextLost);
   canvas.addEventListener("webglcontextrestored", handleContextRestored);
-  state.wakeRenderLoop = requestFrameIfIdle;
+  state.wakeRenderLoop = drawNextFrameAtOnce;
 
   if (document.hidden) enterPhase({ name: "releasedWhileHidden" });
   else startDrawingWithNewRenderer();

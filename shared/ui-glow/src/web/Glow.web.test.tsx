@@ -49,14 +49,15 @@ describe("Glow on web", () => {
       expect(canvas).toHaveStyle({ pointerEvents: "none" });
     });
 
-    it("should have the size of its parent in device pixels, at most 2 per point", () => {
-      Object.defineProperty(window, "devicePixelRatio", { value: 3, configurable: true });
+    it("should have the size of its parent in points, even on a 2x screen", () => {
+      Object.defineProperty(window, "devicePixelRatio", { value: 2, configurable: true });
       render(<Glow testID="glow" />);
 
       advanceTime(ONE_FRAME_MS);
 
       const canvas = screen.getByTestId("glow") as HTMLCanvasElement;
-      expect([canvas.width, canvas.height]).toEqual([800, 600]);
+      expect([canvas.width, canvas.height]).toEqual([400, 300]);
+      expect(lastUniform("uDpr")).toEqual([1]);
     });
 
     it("should never have a size of 0", () => {
@@ -107,6 +108,32 @@ describe("Glow on web", () => {
 
       advanceTime(GLOW_FADE_MS / 2 + ONE_FRAME_MS);
       expect(fades()).toEqual({ top: 0, bottom: 1 });
+    });
+  });
+
+  describe("frame rate", () => {
+    it("should draw at most 30 frames a second while no fade runs", () => {
+      render(<Glow showTop showBottom={false} />);
+      advanceTime(ONE_FRAME_MS);
+      const drawsBefore = countDraws();
+
+      advanceTime(1000);
+
+      expect(countDraws() - drawsBefore).toBeGreaterThanOrEqual(25);
+      expect(countDraws() - drawsBefore).toBeLessThanOrEqual(31);
+    });
+
+    it("should draw every frame while a fade runs", () => {
+      const { rerender } = render(<Glow showTop showBottom={false} />);
+      advanceTime(1000);
+      rerender(<Glow showTop={false} showBottom />);
+      const drawsBefore = countDraws();
+
+      advanceTime(GLOW_FADE_MS / 2);
+
+      expect(countDraws() - drawsBefore).toBeGreaterThanOrEqual(
+        Math.floor(GLOW_FADE_MS / 2 / ONE_FRAME_MS) - 1,
+      );
     });
   });
 
@@ -240,28 +267,30 @@ describe("Glow on web", () => {
     });
 
     it("should redraw at the new resolution when the window moves to another screen", () => {
+      act(() => browser.setPixelRatio(0.5));
       render(<Glow testID="glow" />);
       advanceTime(ONE_FRAME_MS);
       const canvas = screen.getByTestId("glow") as HTMLCanvasElement;
-      expect([canvas.width, canvas.height]).toEqual([400, 300]);
+      expect([canvas.width, canvas.height]).toEqual([200, 150]);
 
-      act(() => browser.setPixelRatio(2));
+      act(() => browser.setPixelRatio(1));
       advanceTime(ONE_FRAME_MS);
 
-      expect([canvas.width, canvas.height]).toEqual([800, 600]);
+      expect([canvas.width, canvas.height]).toEqual([400, 300]);
     });
 
     it("should keep watching the resolution after it changed once", () => {
+      act(() => browser.setPixelRatio(0.5));
       render(<Glow testID="glow" />);
       advanceTime(ONE_FRAME_MS);
-      act(() => browser.setPixelRatio(2));
+      act(() => browser.setPixelRatio(1));
       advanceTime(ONE_FRAME_MS);
 
-      act(() => browser.setPixelRatio(1.5));
+      act(() => browser.setPixelRatio(0.75));
       advanceTime(ONE_FRAME_MS);
 
       const canvas = screen.getByTestId("glow") as HTMLCanvasElement;
-      expect([canvas.width, canvas.height]).toEqual([600, 450]);
+      expect([canvas.width, canvas.height]).toEqual([300, 225]);
     });
 
     it("should stop the clock", () => {
@@ -388,7 +417,7 @@ describe("Glow on web", () => {
 
       const { mocks } = browser.contexts[0];
       const drawsBefore = countDraws();
-      advanceTime(ONE_FRAME_MS);
+      advanceTime(ONE_FRAME_MS * 2);
       expect(screen.queryByText("Static glow")).toBeNull();
       expect(mocks.createProgram).toHaveBeenCalledTimes(2);
       expect(countDraws()).toBeGreaterThan(drawsBefore);

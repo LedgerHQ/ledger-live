@@ -8,7 +8,7 @@ import { getCardanoAccountFixture } from "../fixtures/accounts";
 import { cardanoCoinConfig, createMockContext } from "../fixtures/config";
 import { getProtocolParamsFixture } from "../fixtures/protocolParams";
 import * as logicValidateMemo from "../logic/validateMemo";
-import { CardanoAccount, CardanoOutput, Transaction } from "../types";
+import { CARDANO_UTXO_MODEL_VERSION, CardanoAccount, CardanoOutput, Transaction } from "../types";
 import { buildGetTransactionStatus } from "./getTransactionStatus";
 import * as handler from "./handler";
 
@@ -51,6 +51,7 @@ describe("getTransactionStatus", () => {
       pendingOperations: [],
       cardanoResources: {
         utxos: [],
+        utxoModelVersion: CARDANO_UTXO_MODEL_VERSION,
       },
     } as unknown as CardanoAccount;
 
@@ -74,6 +75,23 @@ describe("getTransactionStatus", () => {
     const undelegateTxRes = await getTransactionStatus(initialAccount, undelegateTx);
     expect(undelegateTxRes.errors.amount.name).toBe("CardanoNotEnoughFunds");
   });
+
+  it.each([undefined, CARDANO_UTXO_MODEL_VERSION + 1])(
+    "requires a sync before building anything from utxos stored by model version %s",
+    async utxoModelVersion => {
+      const account = getCardanoAccountFixture({});
+      account.cardanoResources.utxoModelVersion = utxoModelVersion;
+
+      const status = await getTransactionStatus(account, {
+        mode: "send",
+        amount: BigNumber(1e6),
+      } as Transaction);
+
+      expect(status.errors.amount?.name).toBe("CardanoSyncRequired");
+      expect(status.estimatedFees).toEqual(BigNumber(0));
+      expect(spiedGetTransactionStatusByTransactionMode).not.toHaveBeenCalled();
+    },
+  );
 
   it("should return NotEnoughBalance for a send when the account only holds rewards", async () => {
     spiedGetTransactionStatusByTransactionMode.mockImplementation(
@@ -187,6 +205,7 @@ describe("getTransactionStatus", () => {
       pendingOperations: [],
       cardanoResources: {
         utxos: utxos,
+        utxoModelVersion: CARDANO_UTXO_MODEL_VERSION,
       },
     } as unknown as CardanoAccount;
 
@@ -221,6 +240,7 @@ describe("getTransactionStatus", () => {
       pendingOperations: [],
       cardanoResources: {
         utxos: utxos,
+        utxoModelVersion: CARDANO_UTXO_MODEL_VERSION,
       },
     } as unknown as CardanoAccount;
 
@@ -241,6 +261,7 @@ describe("getTransactionStatus", () => {
       pendingOperations: [] as Operation[],
       cardanoResources: {
         utxos: [{} as CardanoOutput],
+        utxoModelVersion: CARDANO_UTXO_MODEL_VERSION,
       },
     } as CardanoAccount;
     const transaction = { memo: "random memo for unit test" } as Transaction;
@@ -259,6 +280,7 @@ describe("getTransactionStatus", () => {
       pendingOperations: [] as Operation[],
       cardanoResources: {
         utxos: [{} as CardanoOutput],
+        utxoModelVersion: CARDANO_UTXO_MODEL_VERSION,
       },
     } as CardanoAccount;
     const transaction = { memo: "random memo for unit test" } as Transaction;

@@ -1238,6 +1238,86 @@ describe("Stake position dialog", () => {
     });
   });
 
+  describe("when Earn asks to withdraw the position", () => {
+    const setupWithdrawable = () => {
+      serveStakes(address => [
+        stakeRow(address, { status: "deactivated", stakedBalance: 1.5 * SOL }),
+      ]);
+      const account = solanaAccount({ delegations: [], unbondings: [deactivatedPosition()] });
+      return setup({ account });
+    };
+
+    it("should open the confirmation of the withdrawal, not the details", async () => {
+      const { open } = setupWithdrawable();
+
+      void open({ intent: "withdraw" });
+
+      expect(await screen.findByText(CONFIRMATIONS.Withdraw.title)).toBeVisible();
+      expect(screen.queryByTestId("stake-position-details")).not.toBeInTheDocument();
+    });
+
+    it("should sign the withdrawal of the whole withdrawable amount", async () => {
+      const { open, user } = setupWithdrawable();
+
+      void open({ intent: "withdraw" });
+      await user.click(await screen.findByRole("button", { name: CONFIRMATIONS.Withdraw.cta }));
+
+      await screen.findByRole("button", { name: "Sign on device" });
+      expect(mockSignedTransactions.at(-1)).toMatchObject({
+        mode: "unstake",
+        recipient: STAKE_ACCOUNT,
+      });
+    });
+
+    it("should open the details when the position cannot be withdrawn yet", async () => {
+      const { open } = setup();
+
+      void open({ intent: "withdraw" });
+
+      expect(await findDetails()).toBeVisible();
+      expect(screen.queryByText(CONFIRMATIONS.Withdraw.title)).not.toBeInTheDocument();
+    });
+
+    it("should open the details for an intent the host does not know", async () => {
+      const { open } = setupWithdrawable();
+
+      void open({ intent: "restake" });
+
+      expect(await findDetails()).toBeVisible();
+    });
+
+    it("should not open the confirmation again on a dialog mounted again while the broadcast is pending", async () => {
+      jest.spyOn(logger, "critical").mockImplementation(() => undefined);
+      const broadcast = createDeferred<Operation>();
+      mockBroadcast.mockReturnValueOnce(broadcast.promise);
+      const { open, store, user } = setupWithdrawable();
+      void open({ intent: "withdraw" });
+      await user.click(await screen.findByRole("button", { name: CONFIRMATIONS.Withdraw.cta }));
+      await user.click(await screen.findByRole("button", { name: "Sign on device" }));
+      await findDialog(CONFIRMATIONS.Withdraw.title);
+      act(() => {
+        store.dispatch(lock());
+      });
+      await dialogIsClosed();
+
+      act(() => {
+        store.dispatch(unlock());
+      });
+
+      const dialog = await findDetails();
+      expect(screen.queryByText(CONFIRMATIONS.Withdraw.title)).not.toBeInTheDocument();
+      expect(within(dialog).getByRole("button", { name: "Withdraw" })).toBeDisabled();
+      expect(mockSignedTransactions).toHaveLength(1);
+
+      await act(async () => broadcast.reject(new Error("The network refused the transaction")));
+
+      await waitFor(() =>
+        expect(within(dialog).getByRole("button", { name: "Withdraw" })).toBeEnabled(),
+      );
+      expect(screen.queryByText(CONFIRMATIONS.Withdraw.title)).not.toBeInTheDocument();
+    });
+  });
+
   describe("exit transaction", () => {
     it("should deactivate the stake account read from the account", async () => {
       const { open, user } = setup();

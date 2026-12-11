@@ -214,6 +214,7 @@ export function toCardanoResourceRaw(r: CardanoResources): CardanoResourcesRaw {
     delegation: r.delegation ? toDelegationRaw(r.delegation) : undefined,
     utxos: r.utxos.map(toCardanoOutputRaw),
     protocolParams: toProtocolParamsRaw(r.protocolParams),
+    ...(r.utxoModelVersion !== undefined && { utxoModelVersion: r.utxoModelVersion }),
   };
 }
 
@@ -224,6 +225,7 @@ export function fromCardanoResourceRaw(r: CardanoResourcesRaw): CardanoResources
     delegation: r.delegation ? fromDelegationRaw(r.delegation) : undefined,
     utxos: r.utxos.map(fromCardanoOutputRaw),
     protocolParams: fromProtocolParamsRaw(r.protocolParams),
+    ...(r.utxoModelVersion !== undefined && { utxoModelVersion: r.utxoModelVersion }),
   };
 }
 

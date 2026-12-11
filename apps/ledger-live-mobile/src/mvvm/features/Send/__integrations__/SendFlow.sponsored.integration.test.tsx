@@ -20,7 +20,13 @@ import {
 } from "@ledgerhq/live-common/flows/send/sponsored/pendingRents";
 import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
 import { act, renderWithReactQuery, screen, within, withFlagOverrides } from "@tests/test-renderer";
-import type { Account, Operation, SignedOperation, TokenAccount } from "@ledgerhq/types-live";
+import type {
+  Account,
+  AccountLike,
+  Operation,
+  SignedOperation,
+  TokenAccount,
+} from "@ledgerhq/types-live";
 import type { State } from "~/reducers/types";
 import { SendFlowOrchestrator } from "../SendFlowOrchestrator";
 import { SEND_FLOW_CONFIG } from "../constants";
@@ -224,7 +230,11 @@ function makeSeam(payer: Account): SponsoredCoinApi {
       originalValue: 30_000_000n,
     }),
     checkEligibility: jest.fn().mockResolvedValue("allowed"),
-    paysFeeIn: jest.fn().mockReturnValue(true),
+    // Like the Tron seam: only USDT TRC20 is paid to the provider.
+    paysFeeIn: jest.fn(
+      (asset: { type: string; assetReference?: string }) =>
+        asset.type === "trc20" && asset.assetReference === USDT_CONTRACT,
+    ),
     buildEnergyRentRequest: jest.fn().mockResolvedValue({
       payerAddress: payer.freshAddress,
       receiverAddress: payer.freshAddress,
@@ -317,15 +327,15 @@ describe("Sponsored send flow integration tests", () => {
     setEnv("MOCK", "");
   });
 
-  function SendPage({ usdt, parent }: Readonly<{ usdt: TokenAccount; parent: Account }>) {
+  function SendPage({ sent, parent }: Readonly<{ sent: AccountLike; parent: Account }>) {
     return (
       <HostStack.Navigator screenOptions={{ headerShown: false }}>
         <HostStack.Screen name="SendHost">
           {() => (
             <SendFlowOrchestrator
               initParams={{
-                account: usdt,
-                parentAccount: parent,
+                account: sent,
+                parentAccount: sent === parent ? undefined : parent,
                 recipient: RECIPIENT,
                 skipRecipientStep: true,
               }}
@@ -341,20 +351,24 @@ describe("Sponsored send flow integration tests", () => {
 
   function renderSponsoredSend(
     usdtBalance: number,
-    { beforeRender }: Readonly<{ beforeRender?: (account: Account) => void }> = {},
+    {
+      beforeRender,
+      sendNative = false,
+    }: Readonly<{ beforeRender?: (account: Account) => void; sendNative?: boolean }> = {},
   ) {
     account = makeTronAccount(`sponsored-sender-${usdtBalance}`, usdtBalance);
     seam = makeSeam(account);
     mockSeam = seam;
     beforeRender?.(account);
     const [usdt] = account.subAccounts as TokenAccount[];
+    const sent = sendNative ? account : usdt;
 
     const withAccount = (state: State): State => ({
       ...state,
       accounts: { ...state.accounts, active: [account] },
     });
 
-    return renderWithReactQuery(<SendPage usdt={usdt} parent={account} />, {
+    return renderWithReactQuery(<SendPage sent={sent} parent={account} />, {
       overrideInitialState: withFlagOverrides({ gasSponsorship: { enabled: true } }, withAccount),
     });
   }
@@ -626,5 +640,89 @@ describe("Sponsored send flow integration tests", () => {
     expect(screen.queryByTestId("device-intent-executor-rent")).not.toBeOnTheScreen();
     expect(screen.queryByTestId("device-intent-executor-transfer")).not.toBeOnTheScreen();
     expect(seam.craftEnergyRentTransaction).not.toHaveBeenCalled();
+  });
+
+  describe("Tronify eligibility", () => {
+    const pendingSpinner = "send-fee-payment-pending-spinner";
+
+    it("should show a spinner on the network fees and keep the fee payment sheet shut while the check is pending", async () => {
+      const check = deferred();
+      const { user } = renderSponsoredSend(100 * ONE_USDT, {
+        beforeRender: () =>
+          jest
+            .mocked(seam.checkEligibility)
+            .mockImplementation(() => check.promise.then(() => "allowed")),
+      });
+
+      await user.press(await screen.findByText("50%"));
+      await flushTimers();
+
+      expect(screen.getByTestId(pendingSpinner)).toBeOnTheScreen();
+      expect(screen.getByTestId("send-fee-payment-entry")).toBeDisabled();
+      expect(screen.queryByTestId("send-sponsored-fee-nudge")).not.toBeOnTheScreen();
+      expect(seam.estimateSponsoredFeeQuote).not.toHaveBeenCalled();
+
+      await act(async () => {
+        check.resolve();
+      });
+      await flushTimers();
+
+      expect(await screen.findByTestId("send-sponsored-fee-nudge")).toBeOnTheScreen();
+      expect(screen.queryByTestId(pendingSpinner)).not.toBeOnTheScreen();
+      expect(screen.getByTestId("send-fee-payment-entry")).toBeEnabled();
+    });
+
+    it.each<[string, () => ReturnType<SponsoredCoinApi["checkEligibility"]>]>([
+      ["blocked", () => Promise.resolve("blocked")],
+      ["failed", () => Promise.reject(new Error("timeout"))],
+    ])(
+      "should offer no Tronify and leave the network fees static when the check is %s",
+      async (_name, verdict) => {
+        const { user } = renderSponsoredSend(100 * ONE_USDT, {
+          beforeRender: () => jest.mocked(seam.checkEligibility).mockImplementation(verdict),
+        });
+
+        await user.press(await screen.findByText("50%"));
+        await flushTimers();
+
+        expect(seam.checkEligibility).toHaveBeenCalled();
+        expect(screen.getByTestId("send-network-fees-value")).toBeOnTheScreen();
+        expect(screen.queryByTestId(pendingSpinner)).not.toBeOnTheScreen();
+        expect(screen.queryByTestId("send-fee-payment-entry")).not.toBeOnTheScreen();
+        expect(screen.queryByTestId("send-sponsored-fee-nudge")).not.toBeOnTheScreen();
+        expect(seam.estimateSponsoredFeeQuote).not.toHaveBeenCalled();
+      },
+    );
+
+    it("should ask the provider about a USDT send, and about no other asset", async () => {
+      const usdtSend = renderSponsoredSend(100 * ONE_USDT);
+      await usdtSend.user.press(await screen.findByText("50%"));
+      await flushTimers();
+      expect(seam.checkEligibility).toHaveBeenCalledTimes(1);
+      usdtSend.unmount();
+
+      const { user } = renderSponsoredSend(100 * ONE_USDT, { sendNative: true });
+      await user.press(await screen.findByText("50%"));
+      await flushTimers();
+
+      expect(seam.paysFeeIn).toHaveBeenCalledWith({ type: "native" });
+      expect(seam.checkEligibility).not.toHaveBeenCalled();
+      expect(screen.getByTestId("send-network-fees-value")).toBeOnTheScreen();
+      expect(screen.queryByTestId(pendingSpinner)).not.toBeOnTheScreen();
+      expect(screen.queryByTestId("send-fee-payment-entry")).not.toBeOnTheScreen();
+      expect(screen.queryByTestId("send-sponsored-fee-nudge")).not.toBeOnTheScreen();
+      expect(seam.estimateSponsoredFeeQuote).not.toHaveBeenCalled();
+    });
+
+    it("should keep the Tronify option and prompt when the user is allowed", async () => {
+      const { user } = renderSponsoredSend(100 * ONE_USDT);
+
+      await user.press(await screen.findByText("50%"));
+      await flushTimers();
+
+      expect(await screen.findByTestId("send-sponsored-fee-nudge")).toBeOnTheScreen();
+      expect(screen.queryByTestId(pendingSpinner)).not.toBeOnTheScreen();
+      expect(screen.getByTestId("send-fee-payment-entry")).toBeEnabled();
+    });
   });
 });

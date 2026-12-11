@@ -11,6 +11,7 @@ import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import type { Operation } from "@ledgerhq/types-live";
 import {
   answerStakePositionUnavailable,
+  consumeStakePositionIntent,
   dismissStakePosition,
   getExitAction,
   getExitAmount,
@@ -24,6 +25,7 @@ import {
   toChainExit,
   toStakePositionDetailsProps,
   useStakePositionData,
+  useStakePositionIntent,
   useStakePositionSteps,
   useStakePositionTracking,
   useTrackStepOnEntry,
@@ -320,6 +322,19 @@ export function useSolanaStakePositionSheetViewModel({
   useEffect(() => {
     if (step.name === "confirm" && step.action !== exitAction) dispatchStep({ type: "back" });
   }, [dispatchStep, exitAction, step]);
+
+  const consumeIntent = useCallback(() => consumeStakePositionIntent(requestId), [requestId]);
+  useStakePositionIntent({
+    intent: request.intent,
+    onApplied: consumeIntent,
+    // A sheet over a signed request, or one awaiting the backend, keeps its exit disabled: the
+    // intent must neither open that confirmation nor be spent before it can.
+    isSettled:
+      phase === "open" && content.view === "details" && !isSyncing && !content.data.isPolling,
+    exitAction,
+    step,
+    dispatchStep,
+  });
 
   useTrackStepOnEntry(trackedStep, trackStep);
 

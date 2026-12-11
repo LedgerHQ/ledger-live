@@ -3195,6 +3195,16 @@
     "no": "I prefer not to"
   },
   "deviceOnboarding": {
+    "karaoke": {
+      "clickToContinue": "Click to continue",
+      "intro": {
+        "takeControl": "Your Ledger device is connected.",
+        "keysStayWithYou": "Now, let’s make it yours.",
+        "nothingMoves": "First, a quick Genuine Check.",
+        "setUp": "It cryptographically verifies your Ledger OS™ authenticity.",
+        "cta": "Start Genuine Check"
+      }
+    },
     "checks": {
       "close": "Close",
       "synchronizing": {
@@ -9197,6 +9207,10 @@
     "CardanoMemoExceededSizeError": {
       "title": "Invalid memo size, maximum allowed is 64 characters",
       "description": "Cardano memo have a maximum limited size. Please reduce the size of the memo"
+    },
+    "CardanoSyncRequired": {
+      "title": "Account sync required",
+      "description": "Your ADA account needs to finish syncing before you can send or stake. Close this dialog, sync your account, then try again."
     },
     "ConcordiumMemoTooLong": {
       "title": "Memo exceeds maximum length",

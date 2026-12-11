@@ -1,6 +1,35 @@
 import BigNumber from "bignumber.js";
-import { canStake, computeAdaBalance, isAlreadyStaking, isValidNumString } from "./logic";
+import { APITransaction } from "./api/api-types";
+import {
+  canStake,
+  computeAdaBalance,
+  getOutputIndex,
+  isAlreadyStaking,
+  isValidNumString,
+} from "./logic";
 import { CardanoAccount } from "./types";
+
+describe("getOutputIndex", () => {
+  const txWithOutputIndex = (index: unknown, status?: boolean): APITransaction =>
+    ({
+      status,
+      outputs: [{ address: "addr", value: "1", tokens: [], paymentKey: "key", index }],
+    }) as unknown as APITransaction;
+
+  it.each([0, 2, 0xffff])("takes the explorer index %s of a failed tx's output", index => {
+    expect(getOutputIndex(txWithOutputIndex(index, false), 0)).toBe(index);
+  });
+
+  it.each([null, "2", -1, 1.5, 0x10000, Number.NaN])(
+    "treats the explorer index %s as missing",
+    index => {
+      expect({
+        failed: getOutputIndex(txWithOutputIndex(index, false), 0),
+        successful: getOutputIndex(txWithOutputIndex(index), 0),
+      }).toEqual({ failed: undefined, successful: 0 });
+    },
+  );
+});
 
 describe("canStake", () => {
   it("should return false when acc has no funds", () => {

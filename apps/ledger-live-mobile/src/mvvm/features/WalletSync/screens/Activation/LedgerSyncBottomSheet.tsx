@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { BackHandler, View } from "react-native";
+import { BackHandler, type ScrollView, View } from "react-native";
 import { BottomSheetHeader, BottomSheetScrollView } from "@ledgerhq/lumen-ui-rnative";
 import { QueuedBottomSheet, useBottomSheetBottomInset } from "@shared/ui-queued-bottom-sheet";
 import { useSelector } from "~/context/hooks";
 import { isModalLockedSelector } from "~/reducers/appstate";
+import { useScrollToTopOnIosKeyboard } from "./useScrollToTopOnIosKeyboard";
 
 // The side padding Lumen's scrollable puts around a sheet's content.
 const SHEET_SIDE_MARGIN = 16;
@@ -88,11 +89,15 @@ function LedgerSyncBottomSheetContent({
   children,
 }: Readonly<{ title?: string; testID: string; children: React.ReactNode }>) {
   const bottomInset = useBottomSheetBottomInset();
+  const scrollRef = useRef<ScrollView>(null);
+  const onScroll = useScrollToTopOnIosKeyboard(scrollRef);
 
   // The side margin goes on the content, not the scroll view, so the sticky header spans the sheet
   // width and its background hides the content scrolled under it.
   return (
     <BottomSheetScrollView
+      ref={scrollRef}
+      onScroll={onScroll}
       style={{ paddingHorizontal: 0 }}
       stickyHeaderIndices={[0]}
       alwaysBounceVertical={false}
