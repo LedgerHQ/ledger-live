@@ -1,5 +1,6 @@
 import { sha256 } from "@noble/hashes/sha2";
 import {
+  ASSOCIATED_TOKEN_PROGRAM_ADDRESS,
   findAssociatedTokenPda,
   TOKEN_2022_PROGRAM_ADDRESS,
   TOKEN_PROGRAM_ADDRESS,
@@ -10,7 +11,12 @@ import {
   createAddressWithSeed as kitCreateAddressWithSeed,
   getAddressDecoder,
 } from "@solana/kit";
-import { createAddressWithSeed, findAssociatedTokenAddress, isOnCurve } from "./pda";
+import {
+  createAddressWithSeed,
+  findAssociatedTokenAddress,
+  findProgramDerivedAddress,
+  isOnCurve,
+} from "./pda";
 
 const USDC_MINT = address("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v");
 const STAKE_PROGRAM = address("Stake11111111111111111111111111111111111111");
@@ -196,5 +202,27 @@ describe("createAddressWithSeed", () => {
     expect(() =>
       createAddressWithSeed({ baseAddress: OWNERS[0], seed: "seed", programAddress }),
     ).toThrow("Seed ending with ProgramDerivedAddress is illegal");
+  });
+});
+
+describe("findProgramDerivedAddress", () => {
+  const programAddress = ASSOCIATED_TOKEN_PROGRAM_ADDRESS;
+  const seedsOf = (count: number, length = 1) =>
+    Array.from({ length: count }, (_, index) => new Uint8Array(length).fill(index));
+
+  it("derives an address from 15 seeds, the bump being the 16th", () => {
+    expect(() => findProgramDerivedAddress({ programAddress, seeds: seedsOf(15) })).not.toThrow();
+  });
+
+  it("refuses 16 seeds, which the bump would make 17", () => {
+    expect(() => findProgramDerivedAddress({ programAddress, seeds: seedsOf(16) })).toThrow(
+      "Invalid seeds",
+    );
+  });
+
+  it("refuses a seed longer than 32 bytes", () => {
+    expect(() => findProgramDerivedAddress({ programAddress, seeds: seedsOf(1, 33) })).toThrow(
+      "Invalid seeds",
+    );
   });
 });
