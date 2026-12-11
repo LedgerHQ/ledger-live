@@ -26,8 +26,9 @@ and `flows/` the snapshot's Maestro flow. Each test sits next to its module.
 | `ci/step.mts`                       | What those share: workspace paths, error annotations, job summary, failing verdicts         |
 | `ci/toolchain.sh`                   | Records a build's toolchain beside its `sha.txt`; warns when A's and B's differ             |
 | `ci/sides.mts`                      | The restore job's last step: the builds each platform still makes, and its snapshot         |
+| `ci/actions/cache-role/`            | The cache jobs' composite: develop's role on develop, the branch role elsewhere             |
 | `ci/actions/restore/`               | The restore job's composite: looks an entry up, checks it, publishes it as the artifact     |
-| `ci/actions/save/`                  | The save job's composite: caches an artifact the run made                                   |
+| `ci/actions/save/`                  | The save jobs' composite: caches an artifact the run made                                   |
 | `ci/actions/build-android/`         | The Android build jobs' composite: the APK, prod-like or not, uploaded                      |
 | `ci/actions/build-ios/`             | The iOS build jobs' composite: the simulator app, prod-like or not, uploaded                |
 | `devices/boot-emulators.sh`         | Boots the two Android emulators (one for the snapshot): 4 cores, animations on, cellular    |

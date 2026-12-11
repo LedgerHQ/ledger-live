@@ -183,7 +183,7 @@ jobs:
       SHA_B: ${{ needs.plan.outputs.ref_b }}
       SNAPSHOT_RELEASE: ${{ needs.plan.outputs.snapshot_release }}
     steps:
-      # The files of the keys, this folder's restore action and sides.mts, and what the cache
+      # The files of the keys, this folder's cache actions and sides.mts, and what the cache
       # profile's script reads.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -213,21 +213,15 @@ jobs:
         with:
           node-version: 24
 
-      # The E2E builds' cache: develop's role on develop, the branch role elsewhere. Without it,
-      # what the cache keeps is made as before: no step of the cache fails the run.
-      - name: Resolve the cache role
+      # Without the role, what the cache keeps is made as before: no cache step fails the run.
+      - name: Assume the cache role
         id: profile
         continue-on-error: true
-        uses: LedgerHQ/ledger-live/tools/actions/composites/configure-nx-remote-cache-profile@develop
+        uses: ./e2e/tooling/startup-perf/ci/actions/cache-role
         with:
           develop-role-arn: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_DEVELOP }}
           branch-role-arn: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_BRANCH }}
-
-      - uses: aws-actions/configure-aws-credentials@e6de054238d6b7531b4efff3b6587d9aade6a06c # v6
-        continue-on-error: true
-        with:
-          role-to-assume: ${{ steps.profile.outputs.role-arn }}
-          aws-region: ${{ secrets.AWS_CACHE_REGION }}
+          region: ${{ secrets.AWS_CACHE_REGION }}
 
       # develop/ in every run (see above), then the side, as an entry holds its side's folder
       # (startup-perf-cache/<platform>-<side>), what a build depends on besides its commit (the
@@ -561,7 +555,7 @@ jobs:
     runs-on: ledger-wallet-1cpu-aws-public-cached
     timeout-minutes: 45
     steps:
-      # This folder's save action, and what the cache profile's script reads.
+      # This folder's cache actions, and what the cache profile's script reads.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: |
@@ -576,21 +570,16 @@ jobs:
         with:
           node-version: 24
 
-      # The E2E builds' cache: develop's role on develop, the branch role elsewhere. Without it,
-      # nothing is cached and the next run makes it again: no step of the cache fails the run.
-      - name: Resolve the cache role
+      # Without the role, nothing is cached and the next run makes it again: no step of the cache
+      # fails the run.
+      - name: Assume the cache role
         id: profile
         continue-on-error: true
-        uses: LedgerHQ/ledger-live/tools/actions/composites/configure-nx-remote-cache-profile@develop
+        uses: ./e2e/tooling/startup-perf/ci/actions/cache-role
         with:
           develop-role-arn: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_DEVELOP }}
           branch-role-arn: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_BRANCH }}
-
-      - uses: aws-actions/configure-aws-credentials@e6de054238d6b7531b4efff3b6587d9aade6a06c # v6
-        continue-on-error: true
-        with:
-          role-to-assume: ${{ steps.profile.outputs.role-arn }}
-          aws-region: ${{ secrets.AWS_CACHE_REGION }}
+          region: ${{ secrets.AWS_CACHE_REGION }}
 
       # Only develop's role writes develop/: on another run, the plan's save is false anyway.
       - name: Cache Android build A
@@ -652,7 +641,7 @@ jobs:
     runs-on: ledger-wallet-1cpu-aws-public-cached
     timeout-minutes: 45
     steps:
-      # This folder's save action, and what the cache profile's script reads.
+      # This folder's cache actions, and what the cache profile's script reads.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: |
@@ -667,21 +656,16 @@ jobs:
         with:
           node-version: 24
 
-      # The E2E builds' cache: develop's role on develop, the branch role elsewhere. Without it,
-      # nothing is cached and the next run makes it again: no step of the cache fails the run.
-      - name: Resolve the cache role
+      # Without the role, nothing is cached and the next run makes it again: no step of the cache
+      # fails the run.
+      - name: Assume the cache role
         id: profile
         continue-on-error: true
-        uses: LedgerHQ/ledger-live/tools/actions/composites/configure-nx-remote-cache-profile@develop
+        uses: ./e2e/tooling/startup-perf/ci/actions/cache-role
         with:
           develop-role-arn: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_DEVELOP }}
           branch-role-arn: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_BRANCH }}
-
-      - uses: aws-actions/configure-aws-credentials@e6de054238d6b7531b4efff3b6587d9aade6a06c # v6
-        continue-on-error: true
-        with:
-          role-to-assume: ${{ steps.profile.outputs.role-arn }}
-          aws-region: ${{ secrets.AWS_CACHE_REGION }}
+          region: ${{ secrets.AWS_CACHE_REGION }}
 
       # Only develop's role writes develop/: on another run, the plan's save is false anyway.
       - name: Cache the Android snapshot
