@@ -82,5 +82,6 @@ export function useOperationsListItemViewModel({
     amountColor,
     hasFailed,
     onPress,
+    family: mainAccount.currency.family,
   };
 }

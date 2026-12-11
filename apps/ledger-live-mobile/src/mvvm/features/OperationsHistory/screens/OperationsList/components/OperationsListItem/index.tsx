@@ -13,6 +13,7 @@ import {
 import type { LumenViewStyle, LumenTextStyle } from "@ledgerhq/lumen-ui-rnative/styles";
 import { Account, AccountLike, Operation } from "@ledgerhq/types-live";
 import { useTranslation } from "~/context/Locale";
+import { getOperationTypeI18nKey } from "~/logic/operationTypeName";
 import CurrencyUnitValue from "~/components/CurrencyUnitValue";
 import CounterValue from "~/components/CounterValue";
 import TransactionalIcon from "LLM/components/TransactionalIcon";
@@ -43,6 +44,7 @@ function OperationsListItem({
     accountName,
     counterpartyLabel,
     operationType,
+    family,
     isOutgoing,
     isASendOrReceive,
     isUnread,
@@ -61,7 +63,7 @@ function OperationsListItem({
     trackingProps,
   });
 
-  const title = t(`operations.types.${operationType}`);
+  const title = t(getOperationTypeI18nKey(operationType, family));
   const directionLabel = isOutgoing ? t("operationsList.to") : t("operationsList.from");
 
   // For send/receive: show counterpartyLabel (internal account name or address) with direction.

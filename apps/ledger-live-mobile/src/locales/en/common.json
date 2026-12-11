@@ -9416,6 +9416,11 @@
     }
   },
   "xrp": {
+    "operationTypes": {
+      "OPT_IN": "Add token",
+      "OPT_EDIT": "Edit token",
+      "OPT_OUT": "Remove token"
+    },
     "token": "Tokens",
     "addToken": {
       "cta": "Add token",

@@ -19,6 +19,8 @@ jest.mock("../OperationCounterpartyCell", () => ({
 
 const tezosCurrency = getCryptoCurrencyById("tezos");
 const bitcoinCurrency = getCryptoCurrencyById("bitcoin");
+const rippleCurrency = getCryptoCurrencyById("ripple");
+const algorandCurrency = getCryptoCurrencyById("algorand");
 const tokenCurrency = {
   type: "TokenCurrency",
   id: "ethereum/erc20/usd__coin",
@@ -80,6 +82,30 @@ describe("History/OperationRow", () => {
       }),
     );
     expect(screen.getByText("Received")).toBeVisible();
+  });
+
+  it.each([
+    ["OPT_IN", "Add token"],
+    ["OPT_EDIT", "Edit token"],
+    ["OPT_OUT", "Remove token"],
+  ] as const)("uses the XRP token label for %s", (type, label) => {
+    renderRow(
+      makeRow({
+        currency: rippleCurrency,
+        operation: makeOperation({ type }),
+      }),
+    );
+    expect(screen.getByText(label)).toBeVisible();
+  });
+
+  it("keeps the shared opt-in label for Algorand", () => {
+    renderRow(
+      makeRow({
+        currency: algorandCurrency,
+        operation: makeOperation({ type: "OPT_IN" }),
+      }),
+    );
+    expect(screen.getByText("Opt in")).toBeVisible();
   });
 
   it("shows the failed label for failed operations", () => {

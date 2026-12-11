@@ -70,6 +70,28 @@ describe("OperationsListItem", () => {
     expect(getByText("Received")).toBeVisible();
   });
 
+  it.each([
+    ["ripple", "OPT_IN", "Add token"],
+    ["ripple", "OPT_EDIT", "Edit token"],
+    ["ripple", "OPT_OUT", "Remove token"],
+    ["algorand", "OPT_IN", "Opt in"],
+  ] as const)("should render the %s label for %s", (currencyId, type, label) => {
+    const familyAccount = genAccount(`operations-list-item-${currencyId}`, {
+      currency: getCryptoCurrencyById(currencyId),
+    });
+    const { getByText } = render(
+      <OperationsListItem
+        operation={buildOperation({ type, accountId: familyAccount.id })}
+        account={familyAccount}
+        parentAccount={undefined}
+        accountByAddress={emptyMap}
+        isPending={false}
+        lastSeenTs={null}
+      />,
+    );
+    expect(getByText(label)).toBeVisible();
+  });
+
   it("should render send or receive subtitle with from label when incoming and sender is present", () => {
     const { getByText } = renderItem(
       buildOperation({ type: "IN", value: new BigNumber(1), senders: ["12345678901234567890"] }),
