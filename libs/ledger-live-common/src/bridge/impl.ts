@@ -51,7 +51,12 @@ import {
 //
 // config_stacks_generic_bridge=false falls back to the legacy bridge for incident recovery
 // (LIVE-36417); takes effect after app restart or clearBridgeCache("stacks").
+//
+// config_filecoin_generic_bridge defaults to false: the generic route ships dormant and can be
+// turned on or off remotely; same restart / clearBridgeCache("filecoin") caveat as Casper.
 const genericBridgeConfigKeys: Record<string, string> = {
+  casper: "config_casper_generic_bridge",
+  filecoin: "config_filecoin_generic_bridge",
   near: "config_near_generic_bridge",
   stacks: "config_stacks_generic_bridge",
 };

@@ -258,6 +258,9 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     loadTransaction: () => import("@ledgerhq/coin-filecoin/transaction").then(m => m.default),
     loadDeviceTxConfig: () =>
       import("@ledgerhq/coin-filecoin/deviceTransactionConfig").then(m => m.default),
+    loadSigner: () => import("../families/filecoin/signer").then(m => m.default),
+    loadBridgeExtensions: () =>
+      import("../families/filecoin/bridgeExtensions").then(m => m.default),
     loadLocalApi: () =>
       import("../families/filecoin/coinModuleApi").then(m => m.createLocalFilecoinApi),
     // Its getBalance returns FIL only: the ERC-20 balances FullSync reads would go missing.
