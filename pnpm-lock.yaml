@@ -316,8 +316,8 @@ catalogs:
       specifier: 1.2.5
       version: 1.2.5
     '@ledgerhq/dmk-ledger-wallet':
-      specifier: 0.10.0
-      version: 0.10.0
+      specifier: 0.11.0
+      version: 0.11.0
     '@ledgerhq/domain-service':
       specifier: 1.10.1
       version: 1.10.1
@@ -18503,7 +18503,7 @@ importers:
     dependencies:
       '@ledgerhq/dmk-ledger-wallet':
         specifier: 'catalog:'
-        version: 0.10.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))
+        version: 0.11.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))
       semver:
         specifier: 'catalog:'
         version: 7.8.5
@@ -18628,7 +18628,7 @@ importers:
         version: 1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6)
       '@ledgerhq/dmk-ledger-wallet':
         specifier: 'catalog:'
-        version: 0.10.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))
+        version: 0.11.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))
       '@ledgerhq/logs':
         specifier: 'catalog:'
         version: 6.20.0
@@ -34179,10 +34179,10 @@ packages:
   '@ledgerhq/devices@8.19.1':
     resolution: {integrity: sha512-GFkYlErTND7GKp+R07NB/oZoHxNX+Ug3Yfa+Fs3LEazgEETFcUbvhb4WrinvS0tV9totU+46fs2mkYt6bJ7Lxw==}
 
-  '@ledgerhq/dmk-ledger-wallet@0.10.0':
-    resolution: {integrity: sha512-3TpQs8aJSLH8HkcMCm0S4tY56EO181RW6sJO94UnaZlVqO2iSsvOZaXn8fjmda6FNLJ0EEgANZprPuujZPnhNQ==}
+  '@ledgerhq/dmk-ledger-wallet@0.11.0':
+    resolution: {integrity: sha512-9n6rdbj1OE9A+SfUUFW9Izh+oih6D3/h6mAXvm1Jdn0x4sgzRczA1sAq5U8ismztRW9e7kb5BcvnhFL/IHzM8A==}
     peerDependencies:
-      '@ledgerhq/device-management-kit': ^1.13.0
+      '@ledgerhq/device-management-kit': ^1.14.0
 
   '@ledgerhq/domain-service@1.10.1':
     resolution: {integrity: sha512-nnZ3el58lc5UwvNOhlgYh3Xvu/aPB9g7g2noX87XUzFveGR/5dxeZO6yKTvpPLy5U92ANDgDkLkO9gkExP00Jw==}
@@ -53831,7 +53831,7 @@ snapshots:
     dependencies:
       semver: 7.8.6
 
-  '@ledgerhq/dmk-ledger-wallet@0.10.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))':
+  '@ledgerhq/dmk-ledger-wallet@0.11.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))':
     dependencies:
       '@ledgerhq/device-management-kit': 1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6)
       '@ledgerhq/signer-utils': 1.3.1(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))
