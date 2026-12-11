@@ -14,6 +14,10 @@ import {
   type GoToDashboardDAInput,
   type WaitForAppAndVersionDAInput,
 } from "@ledgerhq/device-management-kit";
+import {
+  GetDeprecatedAppsDeviceAction,
+  type GetDeprecatedAppsDAInput,
+} from "@ledgerhq/dmk-ledger-wallet";
 import { log } from "@ledgerhq/logs";
 import { assign, enqueueActions, fromPromise, sendTo, setup } from "xstate";
 import { createDeviceActionStateMachine } from "@features/platform-device-kit";
@@ -23,6 +27,7 @@ import { PreChecksStateType, type PreChecksState } from "../../types/PreChecksSt
 import { OsUpdatesOrchestratorStateMachineEventType } from "../orchestrator/types";
 import { checkErrorCauseStateMachine } from "../shared/checkErrorCauseStateMachine";
 import { POLL_INTERVAL_MS } from "../shared/constants";
+import { isAllowSecureConnectionRefusedError } from "../shared/utils/isPromptRefusedError";
 import { DeviceSituationEventType, isRecovered } from "../shared/types";
 import {
   hasUnexplainedRecoveryAfter,
@@ -65,6 +70,10 @@ export const preChecksStateMachine = setup({
     }),
     goToDashboard: createDeviceActionStateMachine({
       createDeviceAction: (input: GoToDashboardDAInput) => new GoToDashboardDeviceAction({ input }),
+    }),
+    getDeprecatedApps: createDeviceActionStateMachine({
+      createDeviceAction: (input: GetDeprecatedAppsDAInput) =>
+        new GetDeprecatedAppsDeviceAction({ input }),
     }),
     getOsVersion: fromPromise(
       async ({
@@ -155,6 +164,7 @@ export const preChecksStateMachine = setup({
     isBootloaderOrOsu: ({ context }) =>
       context.osVersion !== null && (context.osVersion.isBootloader || context.osVersion.isOsu),
     hasOsUpdateToPerform: ({ context }) => context.osUpdates.length > 0,
+    hasDeprecatedApps: ({ context }) => context.deprecatedApps.length > 0,
     hasBattery: ({ context }) => DEVICE_MODELS_WITH_BATTERY.has(context.connectedDevice.modelId),
   },
   delays: {
@@ -169,6 +179,7 @@ export const preChecksStateMachine = setup({
     hasUnexplainedRecovery: false,
     batteryPercentage: 0,
     osVersion: null,
+    deprecatedApps: [],
     error: null,
     nextAction: null,
     send: self.send,
@@ -309,12 +320,111 @@ export const preChecksStateMachine = setup({
       always: [
         {
           guard: "hasOsUpdateToPerform",
-          target: "CheckDeviceModel",
+          target: "GetDeprecatedApps",
         },
         {
           target: "CheckExistingBackup",
         },
       ],
+    },
+    GetDeprecatedApps: {
+      entry: assign({ lastAction: PreChecksStateMachineLastAction.GetDeprecatedApps }),
+      invoke: {
+        src: "getDeprecatedApps",
+        input: ({ context }) => ({
+          dmk: context.dmk,
+          sessionId: context.connectedDevice.sessionId,
+          daInput: {
+            unlockTimeout: context.unlockTimeout ?? 0,
+            targetOsVersion: context.osUpdates[context.osUpdates.length - 1].finalFirmware.version,
+          },
+        }),
+        onSnapshot: {
+          actions: {
+            type: "sendStateUpdate",
+            params: ({ event }) => {
+              const requiredUserInteraction =
+                event.snapshot.context.intermediateValue?.requiredUserInteraction;
+              switch (requiredUserInteraction) {
+                case UserInteractionRequired.UnlockDevice:
+                  return { type: PreChecksStateType.DEVICE_LOCKED };
+                case UserInteractionRequired.AllowSecureConnection:
+                  return { type: PreChecksStateType.AWAITING_ALLOW_SECURE_CONNECTION };
+                case UserInteractionRequired.None:
+                case undefined:
+                  return { type: PreChecksStateType.LOADING };
+                default: {
+                  const unhandled: never = requiredUserInteraction;
+                  return unhandled;
+                }
+              }
+            },
+          },
+        },
+        onDone: [
+          {
+            guard: ({ event }) =>
+              event.output.isLeft() && isAllowSecureConnectionRefusedError(event.output.extract()),
+            actions: assign({ error: ({ event }) => event.output.extract() }),
+            target: "AllowSecureConnectionRefused",
+          },
+          {
+            guard: ({ event }) => event.output.isLeft(),
+            actions: assign({ error: ({ event }) => event.output.extract() }),
+            target: "CheckErrorCause",
+          },
+          {
+            actions: assign({
+              deprecatedApps: ({ event }) => event.output.toMaybe().orDefault([]),
+              hasUnexplainedRecovery: false,
+            }),
+            target: "CheckDeprecatedApps",
+          },
+        ],
+      },
+    },
+    AllowSecureConnectionRefused: {
+      entry: {
+        type: "sendStateUpdate",
+        params: ({ context }) => ({
+          type: PreChecksStateType.ALLOW_SECURE_CONNECTION_REFUSED,
+          retry: () => context.send({ type: PreChecksStateMachineEventType.RETRY }),
+          cancel: () => context.send({ type: PreChecksStateMachineEventType.CANCEL }),
+        }),
+      },
+      on: {
+        [PreChecksStateMachineEventType.RETRY]: "GetDeprecatedApps",
+        [PreChecksStateMachineEventType.CANCEL]: "Canceled",
+      },
+    },
+    CheckDeprecatedApps: {
+      always: [
+        {
+          guard: "hasDeprecatedApps",
+          target: "AwaitingDeprecatedAppsConfirmation",
+        },
+        {
+          target: "CheckDeviceModel",
+        },
+      ],
+    },
+    AwaitingDeprecatedAppsConfirmation: {
+      entry: {
+        type: "sendStateUpdate",
+        params: ({ context }) => ({
+          type: PreChecksStateType.DEPRECATED_APPS_WARNING,
+          appNames: context.deprecatedApps,
+          continue: () => context.send({ type: PreChecksStateMachineEventType.CONTINUE }),
+          cancel: () => context.send({ type: PreChecksStateMachineEventType.CANCEL }),
+        }),
+      },
+      on: {
+        [PreChecksStateMachineEventType.CONTINUE]: {
+          target: "CheckDeviceModel",
+          actions: { type: "sendStateUpdate", params: { type: PreChecksStateType.LOADING } },
+        },
+        [PreChecksStateMachineEventType.CANCEL]: "Canceled",
+      },
     },
     CheckDeviceModel: {
       always: [

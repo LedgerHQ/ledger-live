@@ -15,6 +15,7 @@ import {
   noop,
   previewBackupCreatedAt,
   previewBatteryPercentage,
+  previewDeprecatedApps,
   previewError,
   previewTargetVersion,
   type ProgressPreset,
@@ -101,6 +102,24 @@ export const previewGroups: readonly PreviewGroup[] = [
       ),
       step("preChecks.timedOut", "Timed out", () =>
         preChecks({ type: PreChecksStateType.CONNECTION_TIMED_OUT, retry: noop, cancel: noop }),
+      ),
+      step("preChecks.secureConnection", "Allow secure connection", () =>
+        preChecks({ type: PreChecksStateType.AWAITING_ALLOW_SECURE_CONNECTION }),
+      ),
+      step("preChecks.secureConnectionRefused", "Secure connection refused", () =>
+        preChecks({
+          type: PreChecksStateType.ALLOW_SECURE_CONNECTION_REFUSED,
+          retry: noop,
+          cancel: noop,
+        }),
+      ),
+      step("preChecks.deprecatedApps", "Deprecated apps", () =>
+        preChecks({
+          type: PreChecksStateType.DEPRECATED_APPS_WARNING,
+          appNames: previewDeprecatedApps,
+          continue: noop,
+          cancel: noop,
+        }),
       ),
       step("preChecks.battery", "Battery too low", () =>
         preChecks({

@@ -316,8 +316,8 @@ catalogs:
       specifier: 1.2.5
       version: 1.2.5
     '@ledgerhq/dmk-ledger-wallet':
-      specifier: 0.10.0
-      version: 0.10.0
+      specifier: 0.0.0-develop-20261211154948
+      version: 0.0.0-develop-20261211154948
     '@ledgerhq/domain-service':
       specifier: 1.10.1
       version: 1.10.1
@@ -18500,7 +18500,7 @@ importers:
     dependencies:
       '@ledgerhq/dmk-ledger-wallet':
         specifier: 'catalog:'
-        version: 0.10.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))
+        version: 0.0.0-develop-20261211154948(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))
       semver:
         specifier: 'catalog:'
         version: 7.8.5
@@ -18625,7 +18625,7 @@ importers:
         version: 1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6)
       '@ledgerhq/dmk-ledger-wallet':
         specifier: 'catalog:'
-        version: 0.10.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))
+        version: 0.0.0-develop-20261211154948(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))
       '@ledgerhq/logs':
         specifier: 'catalog:'
         version: 6.20.0
@@ -34167,10 +34167,10 @@ packages:
   '@ledgerhq/devices@8.19.1':
     resolution: {integrity: sha512-GFkYlErTND7GKp+R07NB/oZoHxNX+Ug3Yfa+Fs3LEazgEETFcUbvhb4WrinvS0tV9totU+46fs2mkYt6bJ7Lxw==}
 
-  '@ledgerhq/dmk-ledger-wallet@0.10.0':
-    resolution: {integrity: sha512-3TpQs8aJSLH8HkcMCm0S4tY56EO181RW6sJO94UnaZlVqO2iSsvOZaXn8fjmda6FNLJ0EEgANZprPuujZPnhNQ==}
+  '@ledgerhq/dmk-ledger-wallet@0.0.0-develop-20261211154948':
+    resolution: {integrity: sha512-kV61sRHHaFGL4e3Ujy6M6IKcmU8F5DTaHR3kICzI+bTGdz0kyxRCpTU/yAm1azT45iF5FjwX3jd/3xAvzoIUxg==}
     peerDependencies:
-      '@ledgerhq/device-management-kit': ^1.13.0
+      '@ledgerhq/device-management-kit': 0.0.0-develop-20261211154948
 
   '@ledgerhq/domain-service@1.10.1':
     resolution: {integrity: sha512-nnZ3el58lc5UwvNOhlgYh3Xvu/aPB9g7g2noX87XUzFveGR/5dxeZO6yKTvpPLy5U92ANDgDkLkO9gkExP00Jw==}
@@ -34283,6 +34283,11 @@ packages:
 
   '@ledgerhq/psbtv2@0.7.0':
     resolution: {integrity: sha512-0FpaqLqC8BKgyssAUj2RDNudJsvS/xk1iGix5kZbtNgVcGzyZ3udfeiKXtvCW1fpG6wuD3frkDe2l9YaDuSulQ==}
+
+  '@ledgerhq/signer-utils@0.0.0-develop-20261211154948':
+    resolution: {integrity: sha512-Qw5QamiNK3p5uFxLhkkYQuIbDJB21dtpD7Ec1z50DSUqzJPDnumcWEjOS4qUWitCaIgQ3M49P7jLykNhZ2albw==}
+    peerDependencies:
+      '@ledgerhq/device-management-kit': 0.0.0-develop-20261211154948
 
   '@ledgerhq/signer-utils@1.1.3':
     resolution: {integrity: sha512-3Y1ove1TyMVuCTKxM1eB9QMXpmrnYVjRc0fEPr5F+I6YJ0DX/yRc+t38ZFJw6m/IkVl8NN1TtmDyaFWJb+xXnQ==}
@@ -53809,10 +53814,10 @@ snapshots:
     dependencies:
       semver: 7.8.6
 
-  '@ledgerhq/dmk-ledger-wallet@0.10.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))':
+  '@ledgerhq/dmk-ledger-wallet@0.0.0-develop-20261211154948(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))':
     dependencies:
       '@ledgerhq/device-management-kit': 1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6)
-      '@ledgerhq/signer-utils': 1.3.1(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))
+      '@ledgerhq/signer-utils': 0.0.0-develop-20261211154948(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))
       pako: 2.1.0
       purify-ts: 2.1.0
       rxjs: 7.8.2
@@ -53979,6 +53984,11 @@ snapshots:
       varuint-bitcoin: 2.0.1
     transitivePeerDependencies:
       - typescript
+
+  '@ledgerhq/signer-utils@0.0.0-develop-20261211154948(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))':
+    dependencies:
+      '@ledgerhq/device-management-kit': 1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6)
+      semver: 7.7.2
 
   '@ledgerhq/signer-utils@1.1.3(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))':
     dependencies:
