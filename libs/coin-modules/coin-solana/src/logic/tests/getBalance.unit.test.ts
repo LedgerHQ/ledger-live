@@ -1,8 +1,6 @@
 import { TEST_LOGGER } from "../../test/logger";
-import { getAssociatedTokenAddressSync } from "@solana/spl-token";
-import { PublicKey } from "@solana/web3.js";
 import type { DeepPartialReturn } from "@ledgerhq/coin-module-framework/test/utils";
-import { getTokenAccountProgramId } from "../../helpers/token";
+import { findAssociatedTokenAccountAddress } from "../../helpers/token";
 import { PARSED_PROGRAMS } from "../../network/chain/program/constants";
 import type { SolanaTokenProgram } from "../../types";
 import type { ChainAPI } from "../../network";
@@ -92,12 +90,7 @@ function parsedTokenAccount(
   return {
     pubkey:
       options?.pubkey ??
-      getAssociatedTokenAddressSync(
-        new PublicKey(mint),
-        new PublicKey(TEST_ADDRESS),
-        undefined,
-        new PublicKey(getTokenAccountProgramId(tokenProgram)),
-      ).toBase58(),
+      findAssociatedTokenAccountAddress({ owner: TEST_ADDRESS, mint, program: tokenProgram }),
     account: {
       data: {
         parsed: {

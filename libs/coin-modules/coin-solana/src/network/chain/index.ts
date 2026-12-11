@@ -20,18 +20,14 @@ import {
   type Instruction,
   type ReadonlyUint8Array,
   type Signature,
+  type TransactionError,
   type TransactionMessageBytesBase64,
 } from "@solana/kit";
 import { stringifyJsonWithBigInts } from "@solana/rpc-spec-types";
-import {
-  Connection,
-  FetchMiddleware,
-  ParsedAccountData,
-  TransactionError,
-  BlockhashWithExpiryBlockHeight,
-} from "@solana/web3.js";
+import { Connection, FetchMiddleware } from "@solana/web3.js";
 import ky from "ky";
 import { findAssociatedTokenAccountAddress } from "../../helpers/token";
+import type { ParsedAccountData } from "./account/parsedAccountData";
 import { paginatedProgramAccounts, type ProgramAccount } from "./rpc/program-accounts";
 import { STAKE_PROGRAM_ADDRESS } from "@solana-program/stake";
 import { clearSharedTokenAccounts, sharedTokenAccounts } from "./sharedTokenAccounts";
@@ -60,6 +56,11 @@ export type Config = {
   readonly retryDelayMs?: number | undefined;
   readonly minPriorityFee?: number;
 };
+
+export type BlockhashWithExpiryBlockHeight = Readonly<{
+  blockhash: string;
+  lastValidBlockHeight: number;
+}>;
 
 export type ChainAccount = {
   data: ParsedAccountData | [string, "base64"];

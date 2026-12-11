@@ -1,24 +1,23 @@
 import type { DeepPartialReturn } from "@ledgerhq/coin-module-framework/test/utils";
-import {
-  getAssociatedTokenAddressSync,
-  TOKEN_2022_PROGRAM_ID,
-  TOKEN_PROGRAM_ID,
-} from "@solana/spl-token";
 import { PublicKey } from "@solana/web3.js";
 import type { ChainAPI } from "../../network";
+import { findAssociatedTokenAccountAddress } from "../../helpers/token";
+import { PARSED_PROGRAMS } from "../../network/chain/program/constants";
 import { dropMemoLengthPrefixIfAny, listOperations } from "../listOperations";
 import { TEST_CONFIG } from "../../test/coinConfig";
 
 const TEST_ADDRESS = "HxCvgjSbF8HMt3fj8P3j49jmajNCMwKAqBu79HUDPtkM";
+const TOKEN_PROGRAM_ADDRESS = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
 const TEST_RECIPIENT = "AjmMiagw33Ad4WdPR3y2QWsDXaLxmsiSZEpMfpT1Q9uZ";
 const TEST_BLOCKHASH = "EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3";
 
 function ataFixture(mint: string) {
   return {
-    pubkey: getAssociatedTokenAddressSync(
-      new PublicKey(mint),
-      new PublicKey(TEST_ADDRESS),
-    ).toBase58(),
+    pubkey: findAssociatedTokenAccountAddress({
+      owner: TEST_ADDRESS,
+      mint,
+      program: PARSED_PROGRAMS.SPL_TOKEN,
+    }),
     account: { data: { parsed: { info: { mint } } } },
   };
 }
@@ -65,12 +64,11 @@ describe("listOperations", () => {
 
   describe("signature sources", () => {
     const token2022Ata = () => ({
-      pubkey: getAssociatedTokenAddressSync(
-        new PublicKey(USDC_MINT_FIXTURE),
-        new PublicKey(TEST_ADDRESS),
-        undefined,
-        TOKEN_2022_PROGRAM_ID,
-      ).toBase58(),
+      pubkey: findAssociatedTokenAccountAddress({
+        owner: TEST_ADDRESS,
+        mint: USDC_MINT_FIXTURE,
+        program: PARSED_PROGRAMS.SPL_TOKEN_2022,
+      }),
       account: { data: { parsed: { info: { mint: USDC_MINT_FIXTURE } } } },
     });
 
@@ -591,7 +589,7 @@ describe("listOperations", () => {
               accountIndex: 1,
               mint,
               owner: TEST_ADDRESS,
-              programId: TOKEN_PROGRAM_ID.toBase58(),
+              programId: TOKEN_PROGRAM_ADDRESS,
               uiTokenAmount: { amount: "0" },
             },
           ],
@@ -600,7 +598,7 @@ describe("listOperations", () => {
               accountIndex: 1,
               mint,
               owner: TEST_ADDRESS,
-              programId: TOKEN_PROGRAM_ID.toBase58(),
+              programId: TOKEN_PROGRAM_ADDRESS,
               uiTokenAmount: { amount: "500" },
             },
           ],
@@ -926,7 +924,7 @@ describe("listOperations", () => {
   describe("a transaction that changes nothing the address holds", () => {
     const blockTime = 1700000000;
     const SPAMMER = "9ZNTfG4NyQgxy2SWjSiQoUyBPEvXT2xo7fKc5hPYYJ7b";
-    const TOKEN_PROGRAM_ID_STR = TOKEN_PROGRAM_ID.toBase58();
+    const TOKEN_PROGRAM_ID_STR = TOKEN_PROGRAM_ADDRESS;
 
     // A transfer reaching the owner's USDC account only, the owner absent from the account keys:
     // the shape of a 0-token address-poisoning transfer, or of a failed one.
@@ -2473,7 +2471,7 @@ describe("listOperations", () => {
                 accountIndex: 0,
                 mint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
                 owner: TEST_ADDRESS,
-                programId: TOKEN_PROGRAM_ID.toBase58(),
+                programId: TOKEN_PROGRAM_ADDRESS,
                 uiTokenAmount: { amount: "0" },
               },
             ],
@@ -2482,7 +2480,7 @@ describe("listOperations", () => {
                 accountIndex: 0,
                 mint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
                 owner: TEST_ADDRESS,
-                programId: TOKEN_PROGRAM_ID.toBase58(),
+                programId: TOKEN_PROGRAM_ADDRESS,
                 uiTokenAmount: { amount: "1000" },
               },
             ],
