@@ -20710,9 +20710,6 @@ importers:
       '@ledgerhq/types-live':
         specifier: workspace:^
         version: link:../../types-live
-      '@zondax/cbor':
-        specifier: v8.1.0-zondax-no-bigint
-        version: 8.1.0-zondax-no-bigint
       axios:
         specifier: 'catalog:'
         version: 1.21.1(debug@4.4.3)
@@ -39612,10 +39609,6 @@ packages:
     resolution: {integrity: sha512-nrUSn7hzt7J6JWgWGz78ZYI8wj+gdIJdk0Ynjpp8l+trkn58Uqsf6RYrYkEK+3X18EX+TNdtJI0WxAtc+L84SQ==}
     hasBin: true
 
-  '@zondax/cbor@8.1.0-zondax-no-bigint':
-    resolution: {integrity: sha512-dFjJxSIZH2aaiG35iIUqKr3OXnZwy1XVYP5yx78UJP7ftOBxmN3OWX8k+pt4I2l/gjYONW/XMkG+RtTkxvFzlw==}
-    engines: {node: '>=12.19'}
-
   '@zondax/ledger-casper@2.6.1':
     resolution: {integrity: sha512-Zk+DOVK9G9Gyt7ua9x/G5iVVSlNfp1l+Tek+7+MoqP5aTr4YznBJIhdnPD8yYSxEEZZLs8Q0tV0TyfsXeRokQw==}
 
@@ -45139,10 +45132,6 @@ packages:
     resolution: {integrity: sha512-oqk6+05FC0dNVY5NuXuhPEMq+m1b9ZjS9SIhVE9EjwCHZspnmjSO8npbKAEieinR8GeEgbecoQcYIvI/Kwcf6Q==}
     engines: {node: '>=8'}
     deprecated: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
-
-  nofilter@3.1.0:
-    resolution: {integrity: sha512-l2NNj07e9afPnhAhvgVrCD/oy2Ai1yfLpuo3EpiO1jFTsB4sFz6oIfAfSZyQzVpkZQ9xS8ZS5g1jCBgq4Hwo0g==}
-    engines: {node: '>=12.19'}
 
   non-error@0.1.0:
     resolution: {integrity: sha512-TMB1uHiGsHRGv1uYclfhivcnf0/PdFp2pNqRxXjncaAsjYMoisaQJI+SSZCqRq+VliwRTC8tsMQfmrWjDMhkPQ==}
@@ -60130,11 +60119,6 @@ snapshots:
     dependencies:
       argparse: 2.0.1
 
-  '@zondax/cbor@8.1.0-zondax-no-bigint':
-    dependencies:
-      big-integer: 1.6.52
-      nofilter: 3.1.0
-
   '@zondax/ledger-casper@2.6.1':
     dependencies:
       '@babel/runtime': 7.29.7
@@ -66683,8 +66667,6 @@ snapshots:
   node-version-matches@2.0.1:
     dependencies:
       semver: 6.3.1
-
-  nofilter@3.1.0: {}
 
   non-error@0.1.0: {}
 

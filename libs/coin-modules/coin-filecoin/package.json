@@ -110,7 +110,6 @@
     "@ledgerhq/live-network": "catalog:",
     "@ledgerhq/logs": "catalog:",
     "@ledgerhq/types-live": "workspace:^",
-    "@zondax/cbor": "v8.1.0-zondax-no-bigint",
     "axios": "catalog:",
     "bignumber.js": "^9.1.2",
     "ethers": "catalog:",
