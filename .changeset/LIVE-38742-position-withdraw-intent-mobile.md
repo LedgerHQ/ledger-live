@@ -1,4 +1,5 @@
 ---
+"@features/flow-stake-position": minor
 "live-mobile": minor
 ---
 
