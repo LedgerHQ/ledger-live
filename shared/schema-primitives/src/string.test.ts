@@ -3,6 +3,7 @@ import {
   BigNumberStrSchema,
   DateTimeIsoSchema,
   HttpUrlSchema,
+  HttpsUrlSchema,
   NonEmptyStringSchema,
   SemVerSchema,
 } from "./string";
@@ -64,6 +65,21 @@ describe("HttpUrlSchema", () => {
   });
   it("rejects a ftp URL", () => {
     expect(() => HttpUrlSchema.parse("ftp://example.com")).toThrow();
+  });
+});
+
+describe("HttpsUrlSchema", () => {
+  it("accepts an https URL", () => {
+    expect(HttpsUrlSchema.parse("https://example.com")).toBe("https://example.com");
+  });
+  it("rejects an http URL", () => {
+    expect(HttpsUrlSchema.safeParse("http://example.com").success).toBe(false);
+  });
+  it("rejects a non-URL string", () => {
+    expect(HttpsUrlSchema.safeParse("not a url").success).toBe(false);
+  });
+  it("rejects a javascript URL", () => {
+    expect(HttpsUrlSchema.safeParse("javascript:alert(1)").success).toBe(false);
   });
 });
 
