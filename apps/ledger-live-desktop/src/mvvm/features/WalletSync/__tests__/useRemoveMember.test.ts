@@ -1,7 +1,8 @@
 import { renderHook, waitFor } from "tests/testSetup";
 import { Flow, Step } from "~/renderer/reducers/walletSync";
 import { useRemoveMember } from "../hooks/useRemoveMember";
-import { KeyRingMemberIdSchema, type KeyRingMember } from "@features/platform-key-ring";
+import { KeyRingMemberIdSchema } from "@domain/entity-key-ring";
+import type { KeyRingMember } from "@features/platform-key-ring";
 import { keyRingTreeUpdateFixture } from "@features/platform-key-ring/testing";
 import { mockKeyRingTreeRecord } from "@domain/entity-key-ring/schema.mock";
 import { mockKeyRingState } from "@domain/entity-key-ring/slice.mock";

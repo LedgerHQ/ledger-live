@@ -1,10 +1,6 @@
 import React from "react";
-import {
-  createKeyRingClient,
-  KeyRingMemberIdSchema,
-  type KeyRingMember,
-} from "@features/platform-key-ring";
-import { keyRingInitialState } from "@domain/entity-key-ring";
+import { createKeyRingClient, type KeyRingMember } from "@features/platform-key-ring";
+import { keyRingInitialState, KeyRingMemberIdSchema } from "@domain/entity-key-ring";
 import { keyRingRuntimeExtra } from "@features/platform-key-ring/store";
 import WalletSyncRow from "~/renderer/screens/settings/sections/General/WalletSync";
 import { Flow, initialStateWalletSync, Step } from "~/renderer/reducers/walletSync";
