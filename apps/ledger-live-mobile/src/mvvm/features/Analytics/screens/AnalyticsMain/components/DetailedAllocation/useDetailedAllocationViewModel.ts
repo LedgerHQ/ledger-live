@@ -64,10 +64,7 @@ export const useDetailedAllocationViewModel = ({
 
   const activeId = segments.some(({ id }) => id === selectedId) ? selectedId : null;
 
-  const handleClose = useCallback(() => {
-    setSelectedId(null);
-    onClose();
-  }, [onClose]);
+  const onModalHide = useCallback(() => setSelectedId(null), []);
 
   const openAsset = useCallback(
     (currency: AllocationCurrency) => {
@@ -115,6 +112,7 @@ export const useDetailedAllocationViewModel = ({
     centers,
     onActiveIdChange,
     onRowPress,
-    onClose: handleClose,
+    onClose,
+    onModalHide,
   };
 };

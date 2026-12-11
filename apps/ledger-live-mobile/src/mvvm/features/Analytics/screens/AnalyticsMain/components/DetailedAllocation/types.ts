@@ -36,6 +36,7 @@ export type DetailedAllocationViewModelResult = Readonly<{
   onActiveIdChange: (id: string | null) => void;
   onRowPress: (row: AllocationRow) => void;
   onClose: () => void;
+  onModalHide: () => void;
 }>;
 
 export type DetailedAllocationViewProps = DetailedAllocationViewModelResult &

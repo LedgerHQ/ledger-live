@@ -171,14 +171,23 @@ describe("useDetailedAllocationViewModel", () => {
       });
     });
 
-    it("clears the selection and notifies the parent when the sheet closes", () => {
+    it("notifies the parent when the sheet starts to close, and keeps the selection", () => {
       const { result } = renderViewModel();
       act(() => result.current.onActiveIdChange(ethereum.id));
 
       act(() => result.current.onClose());
 
-      expect(result.current.activeId).toBeNull();
       expect(onClose).toHaveBeenCalledTimes(1);
+      expect(result.current.activeId).toBe(ethereum.id);
+    });
+
+    it("clears the selection once the sheet is hidden", () => {
+      const { result } = renderViewModel();
+      act(() => result.current.onActiveIdChange(ethereum.id));
+
+      act(() => result.current.onModalHide());
+
+      expect(result.current.activeId).toBeNull();
     });
   });
 
@@ -220,12 +229,12 @@ describe("useDetailedAllocationViewModel", () => {
       expect(result.current.activeId).toBe(ethereum.id);
     });
 
-    it("clears the selection once the sheet is closed", () => {
+    it("clears the selection once the sheet is hidden", () => {
       const { result } = renderViewModel();
       act(() => result.current.onActiveIdChange(ethereum.id));
       pressCenter(result);
 
-      act(() => result.current.onClose());
+      act(() => result.current.onModalHide());
 
       expect(result.current.activeId).toBeNull();
     });

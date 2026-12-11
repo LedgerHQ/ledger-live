@@ -17,12 +17,14 @@ export function DetailedAllocationView({
   onActiveIdChange,
   onRowPress,
   onClose,
+  onModalHide,
 }: DetailedAllocationViewProps) {
   return (
     <QueuedBottomSheet
       testID="detailed-allocation-sheet"
       isRequestingToBeOpened={isOpen}
       onClose={onClose}
+      onModalHide={onModalHide}
       snapPoints="full"
       enableHandlePanningGesture={false}
     >
