@@ -1,5 +1,13 @@
 # @ledgerhq/live-e2e-shared
 
+## 0.21.2
+
+### Patch Changes
+
+- Updated dependencies [[`f11a235`](https://github.com/LedgerHQ/ledger-live/commit/f11a235820192f32e24ff8aa5e88e3889934df8e)]:
+  - @ledgerhq/coin-zcash@1.4.1
+  - @ledgerhq/live-common@39.0.1
+
 ## 0.21.2-hotfix.0
 
 ### Patch Changes

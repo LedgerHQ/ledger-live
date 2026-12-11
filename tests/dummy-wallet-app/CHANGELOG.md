@@ -1,5 +1,12 @@
 # dummy-wallet-app
 
+## 0.19.5
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @ledgerhq/live-common@39.0.1
+
 ## 0.19.5-hotfix.0
 
 ### Patch Changes

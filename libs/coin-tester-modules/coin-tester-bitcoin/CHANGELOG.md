@@ -1,5 +1,12 @@
 # @ledgerhq/coin-tester-bitcoin
 
+## 1.17.2
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @ledgerhq/live-common@39.0.1
+
 ## 1.17.2-hotfix.0
 
 ### Patch Changes

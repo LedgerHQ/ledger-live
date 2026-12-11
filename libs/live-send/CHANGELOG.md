@@ -1,5 +1,12 @@
 # @ledgerhq/live-send
 
+## 0.2.5
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @ledgerhq/live-common@39.0.1
+
 ## 0.2.5-hotfix.0
 
 ### Patch Changes

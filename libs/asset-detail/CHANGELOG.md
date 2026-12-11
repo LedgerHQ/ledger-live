@@ -1,5 +1,12 @@
 # @ledgerhq/asset-detail
 
+## 0.14.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @ledgerhq/live-common@39.0.1
+
 ## 0.14.1-hotfix.0
 
 ### Patch Changes

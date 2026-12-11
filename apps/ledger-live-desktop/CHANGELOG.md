@@ -1,5 +1,17 @@
 # ledger-live-desktop
 
+## 4.32.1
+
+### Patch Changes
+
+- [#26456](https://github.com/LedgerHQ/ledger-live/pull/26456) [`f11a235`](https://github.com/LedgerHQ/ledger-live/commit/f11a235820192f32e24ff8aa5e88e3889934df8e) Thanks [@cted-ledger](https://github.com/cted-ledger)! - Support Zcash NU8: take its activation height from the coin config, and keep outputs funded by V7 transactions out of legacy transparent sends
+
+- Updated dependencies [[`f11a235`](https://github.com/LedgerHQ/ledger-live/commit/f11a235820192f32e24ff8aa5e88e3889934df8e)]:
+  - @ledgerhq/coin-zcash@1.4.1
+  - @ledgerhq/live-common@39.0.1
+  - @ledgerhq/asset-detail@0.14.1
+  - @ledgerhq/live-send@0.2.5
+
 ## 4.32.1-hotfix.0
 
 ### Patch Changes

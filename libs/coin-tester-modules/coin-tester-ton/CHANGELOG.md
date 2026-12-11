@@ -1,5 +1,12 @@
 # @ledgerhq/coin-tester-ton
 
+## 0.0.7
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @ledgerhq/live-common@39.0.1
+
 ## 0.0.7-hotfix.0
 
 ### Patch Changes

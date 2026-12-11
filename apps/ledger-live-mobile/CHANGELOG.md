@@ -1,5 +1,12 @@
 # live-mobile
 
+## 4.32.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @ledgerhq/live-send@0.2.5
+
 ## 4.32.1-hotfix.0
 
 ### Patch Changes

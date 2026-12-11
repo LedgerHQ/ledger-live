@@ -1,5 +1,12 @@
 # @ledgerhq/live-cli
 
+## 26.12.2
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @ledgerhq/live-common@39.0.1
+
 ## 26.12.2-hotfix.0
 
 ### Patch Changes

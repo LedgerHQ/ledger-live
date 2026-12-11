@@ -1,5 +1,12 @@
 # @ledgerhq/test-utils
 
+## 0.5.23
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @ledgerhq/live-common@39.0.1
+
 ## 0.5.23-hotfix.0
 
 ### Patch Changes

@@ -1,5 +1,12 @@
 # web-tools
 
+## 0.67.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @ledgerhq/live-common@39.0.1
+
 ## 0.67.1-hotfix.0
 
 ### Patch Changes
