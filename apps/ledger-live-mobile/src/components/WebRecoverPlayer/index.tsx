@@ -114,7 +114,12 @@ const WebRecoverPlayer = ({ manifest, inputs }: Props) => {
   }, [handleBypassOnboarding, webviewState]);
 
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor }]} isFlex edges={["top"]}>
+    <SafeAreaView
+      testID="recover-player"
+      style={[styles.root, { backgroundColor }]}
+      isFlex
+      edges={["top"]}
+    >
       <Web3AppWebview
         ref={webviewAPIRef}
         manifest={manifest}
