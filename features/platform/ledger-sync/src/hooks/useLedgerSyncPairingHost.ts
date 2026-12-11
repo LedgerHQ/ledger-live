@@ -1,17 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { selectIsKeyRingMember } from "@domain/entity-key-ring";
 import {
-  classifyKeyRingError,
-  commitKeyRingTree,
   hasKeyRingMemberKey,
   isSameKeyRingMember,
-  KeyRingPairingClosedError,
   selectKeyRingSession,
-  type KeyRingTreeUpdate,
 } from "@features/platform-key-ring";
-import { trackLedgerSyncActivated } from "../analytics";
 import type { LedgerSyncPairingHost, LedgerSyncPairingHostOptions } from "../types";
-import { errorOf, invalidateLedgerSyncMembers, ledgerSyncApi } from "../internals/api";
+import { errorOf, ledgerSyncApi } from "../internals/api";
+import {
+  createPairingHostContext,
+  onPairingFailed,
+  onPairingSucceeded,
+  type PairingHostLatest,
+} from "../internals/pairingHost";
 import { useLedgerSyncDispatch, useLedgerSyncSelector } from "../internals/store";
 
 /**
@@ -19,6 +20,9 @@ import { useLedgerSyncDispatch, useLedgerSyncSelector } from "../internals/store
  * and stores the key tree once it joined. A channel that closed after 30 seconds or more shows a
  * new QR code; every other failure goes to `onFailure`. The app starts it with `start` and maps
  * its steps in the callbacks.
+ *
+ * A pairing outlives renders: when it ends, `onPairingSucceeded` and `onPairingFailed` read the
+ * options, the membership and the `start` of the latest render, not those it started with.
  *
  * @example
  * ```ts
@@ -48,39 +52,13 @@ export function useLedgerSyncPairingHost(
   const [url, setUrl] = useState<string | null>(null);
   const [acceptMembershipRequest, pairing] =
     ledgerSyncApi.endpoints.acceptLedgerSyncMembershipRequest.useMutation();
-
-  // A pairing outlives renders: it starts and ends with the options and the store of the latest.
-  const latest = useRef({ options, isMember, start: () => {} });
+  const latest = useRef<PairingHostLatest>({ options, isMember, start: () => {} });
 
   const startSession = startBinding === "session" ? session : memberKeySession;
   const start = useCallback(() => {
     if (!hasKeyRingMemberKey(startSession)) return;
     const { options: current } = latest.current;
-
-    function onPairingSucceeded(tree: KeyRingTreeUpdate | null) {
-      const { options: settled, isMember: wasMember } = latest.current;
-      if (tree) {
-        dispatch(commitKeyRingTree(tree));
-        if (!wasMember) trackLedgerSyncActivated(settled.getActivatedEventProperties());
-      }
-      if (settled.notifyPaired === "before-members-refresh") settled.onPaired();
-      dispatch(invalidateLedgerSyncMembers());
-      if (settled.notifyPaired === "after-members-refresh") settled.onPaired();
-      setUrl(null);
-      settled.onDigitsCleared();
-    }
-
-    // Not a retry: it always waits, even with a zero delay.
-    function onPairingFailed(error: Error) {
-      const { options: settled, start: restart } = latest.current;
-      const category = classifyKeyRingError(error);
-      if (category === "pairing-closed") {
-        const elapsedMs = error instanceof KeyRingPairingClosedError ? error.elapsedMs : undefined;
-        if (elapsedMs !== undefined && elapsedMs >= MIN_TIME_TO_REFRESH) restart();
-        return;
-      }
-      settled.onFailure({ category, error, restart });
-    }
+    const context = createPairingHostContext(dispatch, setUrl, latest);
 
     void acceptMembershipRequest({
       client: current.client,
@@ -91,11 +69,8 @@ export function useLedgerSyncPairingHost(
         onDisplayDigits: current.onDisplayDigits,
       }),
     }).then(result => {
-      if ("data" in result) {
-        onPairingSucceeded(result.data ?? null);
-      } else {
-        onPairingFailed(errorOf(result.error) ?? new Error("The pairing failed"));
-      }
+      if ("data" in result) onPairingSucceeded(context, result.data ?? null);
+      else onPairingFailed(context, errorOf(result.error) ?? new Error("The pairing failed"));
     });
   }, [dispatch, acceptMembershipRequest, startSession, startBinding]);
 
@@ -105,5 +80,3 @@ export function useLedgerSyncPairingHost(
 
   return { url, error: errorOf(pairing.error), isLoading: pairing.isLoading, start };
 }
-
-const MIN_TIME_TO_REFRESH = 30_000;

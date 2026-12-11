@@ -23,6 +23,7 @@
     "@domain/entity-wallet-sync": "workspace:^",
     "@features/platform-key-ring": "workspace:^",
     "@features/platform-wallet-sync": "workspace:^",
+    "@ledgerhq/devices": "catalog:",
     "@ledgerhq/logs": "catalog:",
     "@shared/analytics": "workspace:^",
     "@shared/api-services": "workspace:^"

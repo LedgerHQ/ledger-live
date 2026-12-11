@@ -71,6 +71,17 @@ describe("cloudSyncApi base query", () => {
     expect(fetchSpy).toHaveBeenCalledTimes(4);
   });
 
+  it("fails a query on the first client error answer", async () => {
+    fetchSpy.mockImplementation(() => Promise.resolve(new Response("nope", { status: 404 })));
+    const { api, store } = probeStore();
+    const request = store.dispatch(api.endpoints.probeQuery.initiate("https://cloud.test/_info"));
+
+    await jest.advanceTimersByTimeAsync(60_000);
+
+    expect((await request).isError).toBe(true);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
   it("never retries a mutation", async () => {
     const { api, store } = probeStore();
     const request = store.dispatch(api.endpoints.probeMutation.initiate("https://cloud.test/x"));

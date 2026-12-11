@@ -1,3 +1,4 @@
+import type { DeviceModelId } from "@ledgerhq/devices";
 import type {
   KeyRingActivation,
   KeyRingClient,
@@ -15,7 +16,7 @@ export type LedgerSyncFlowProperties = Readonly<{ flow?: string }>;
 
 /** What `trackLedgerSyncRejectedOnDevice` reports about the device. */
 export type LedgerSyncRejectedOnDeviceProperties = Readonly<{
-  modelId: string | undefined;
+  modelId: DeviceModelId | undefined;
   connectionType: string;
 }>;
 

@@ -1,8 +1,26 @@
+import type { FetchBaseQueryError } from "@reduxjs/toolkit/query/react";
 import { CLOUD_SYNC_FIRST_RETRY_DELAY_MS, CLOUD_SYNC_MAX_RETRIES } from "./constants";
 
-/** Only a query is sent again, never a mutation, as the query library it replaces did. */
-export function shouldRetryCloudSyncRequest(requestType: string, attempt: number): boolean {
-  return requestType === "query" && attempt <= CLOUD_SYNC_MAX_RETRIES;
+/** The HTTP status, including the one `fetchBaseQuery` hides behind `PARSING_ERROR`. */
+function httpStatus(error: FetchBaseQueryError): number | undefined {
+  if (typeof error.status === "number") return error.status;
+  if (error.status === "PARSING_ERROR") return error.originalStatus;
+  return undefined;
+}
+
+/**
+ * Only a query is sent again, never a mutation, as the query library it replaces did. It is sent
+ * again only after a failure that may pass: the network or a 5xx. A 4xx would fail the same way.
+ */
+export function shouldRetryCloudSyncRequest(
+  error: FetchBaseQueryError,
+  requestType: string,
+  attempt: number,
+): boolean {
+  if (requestType !== "query" || attempt > CLOUD_SYNC_MAX_RETRIES) return false;
+  if (error.status === "FETCH_ERROR") return true;
+  const status = httpStatus(error);
+  return status !== undefined && status >= 500;
 }
 
 /**
