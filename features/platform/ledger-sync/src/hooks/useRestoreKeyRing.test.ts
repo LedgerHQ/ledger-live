@@ -1,0 +1,79 @@
+/**
+ * @jest-environment jsdom
+ */
+import { act, waitFor } from "@testing-library/react";
+import { selectKeyRingTreeId } from "@domain/entity-key-ring";
+import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
+import { resetKeyRingState } from "@features/platform-key-ring";
+import { deferred, newTreeUpdate } from "../__tests__/fixtures";
+import { renderLedgerSyncHook } from "../__tests__/harness";
+import { useRestoreKeyRing } from "./useRestoreKeyRing";
+
+describe("useRestoreKeyRing", () => {
+  it("should not restore on mount", () => {
+    const restore = jest.fn();
+    renderLedgerSyncHook(() => useRestoreKeyRing(fakeKeyRingClient({ restore })));
+    expect(restore).not.toHaveBeenCalled();
+  });
+
+  it("should restore the key tree and store it when refetched", async () => {
+    const restore = jest.fn().mockResolvedValue(newTreeUpdate("restored-root"));
+    const { result, store } = renderLedgerSyncHook(() =>
+      useRestoreKeyRing(fakeKeyRingClient({ restore })),
+    );
+
+    let outcome;
+    await act(async () => {
+      outcome = await result.current.refetch();
+    });
+
+    expect(outcome).toEqual({ type: "restored" });
+    expect(restore).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(selectKeyRingTreeId(store.getState())).toBe("restored-root"));
+  });
+
+  it("should drop a key tree that arrives after the key ring was reset", async () => {
+    const tree = deferred<ReturnType<typeof newTreeUpdate>>();
+    const restore = jest.fn(() => tree.promise);
+    const { result, store } = renderLedgerSyncHook(() =>
+      useRestoreKeyRing(fakeKeyRingClient({ restore })),
+    );
+
+    let pending!: ReturnType<typeof result.current.refetch>;
+    act(() => {
+      pending = result.current.refetch();
+    });
+    await waitFor(() => expect(restore).toHaveBeenCalledTimes(1));
+    act(() => {
+      store.dispatch(resetKeyRingState());
+    });
+    await act(async () => {
+      tree.resolve(newTreeUpdate("restored-root"));
+      await pending;
+    });
+
+    await expect(pending).resolves.toEqual({ type: "dropped" });
+    expect(selectKeyRingTreeId(store.getState())).not.toBe("restored-root");
+  });
+
+  it("should resolve a failure as failed, without storing anything", async () => {
+    const error = new Error("offline backend");
+    const restore = jest.fn().mockRejectedValue(error);
+    const { result, store } = renderLedgerSyncHook(() =>
+      useRestoreKeyRing(fakeKeyRingClient({ restore })),
+    );
+    const before = selectKeyRingTreeId(store.getState());
+    jest.useFakeTimers();
+
+    let pending!: ReturnType<typeof result.current.refetch>;
+    act(() => {
+      pending = result.current.refetch();
+    });
+    await act(() => jest.advanceTimersByTimeAsync(7_000));
+    jest.useRealTimers();
+
+    await expect(pending).resolves.toEqual({ type: "failed", error });
+    expect(restore).toHaveBeenCalledTimes(4);
+    expect(selectKeyRingTreeId(store.getState())).toBe(before);
+  });
+});
