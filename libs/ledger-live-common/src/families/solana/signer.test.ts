@@ -7,7 +7,6 @@ jest.mock("../../hw/dmkUtils");
 import { DmkSignerSol } from "@ledgerhq/live-signer-solana";
 import { isDmkTransport } from "../../hw/dmkUtils";
 import Transport from "@ledgerhq/hw-transport";
-import { VersionedTransaction } from "@solana/web3.js";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { DeviceManagementKit } from "@ledgerhq/device-management-kit";
 import { DmkTransportRequired } from "../../errors";
@@ -18,9 +17,8 @@ const mockTransport = {} as Transport;
 
 const CRAFTED_TX_BASE64 =
   "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAEDNzWs4isgmR+LEHY8ZcgBBLMnC4ckD1iuhSa2/Y+69I91oyGFaAZ/9w4srgx9KoqiHtPM6Vur7h4D6XVoSgrEhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALt5JNk+MAN8BXYrlkxMEL1C/sM3+ZFYwZw4eofBOKp4BAgIAAQwCAAAAgJaYAAAAAAA=";
-const CRAFTED_MESSAGE = Buffer.from(
-  VersionedTransaction.deserialize(Buffer.from(CRAFTED_TX_BASE64, "base64")).message.serialize(),
-);
+const SIGNATURE_SECTION_LENGTH = 1 + 64;
+const CRAFTED_MESSAGE = Buffer.from(CRAFTED_TX_BASE64, "base64").subarray(SIGNATURE_SECTION_LENGTH);
 
 describe("createSigner", () => {
   let mockGetAddress: jest.Mock;
