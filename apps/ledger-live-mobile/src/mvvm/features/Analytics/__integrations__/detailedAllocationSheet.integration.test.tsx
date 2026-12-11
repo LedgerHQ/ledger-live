@@ -374,14 +374,60 @@ describe("DetailedAllocation Integration Tests", () => {
       expect(screen.getByTestId(rowId(mockEthereumCurrency.id))).toHaveStyle({ opacity: 0.4 });
     });
 
-    it("should have no asset to open from the center of others", async () => {
+    it("should have the center of others open the other assets page", async () => {
       const { user } = render(<DetailedAllocation isOpen onClose={mockOnClose} />, {
         overrideInitialState: stateWithTinyAssets,
       });
 
       await user.press(await screen.findByTestId(segmentId("others")));
+      await user.press(screen.getByTestId("detailed-allocation-active-center"));
 
-      expect(screen.queryByTestId("detailed-allocation-active-center")).toBeNull();
+      expect(screen.getByTestId("bottom-sheet-header-title")).toHaveTextContent("Other");
+      expect(screen.getByTestId(rowId(mockCardanoCurrency.id))).toBeVisible();
+      expect(screen.getByTestId(rowId(litecoin.id))).toBeVisible();
+    });
+
+    it("should only list the grouped assets on the other assets page", async () => {
+      const { user } = render(<DetailedAllocation isOpen onClose={mockOnClose} />, {
+        overrideInitialState: stateWithTinyAssets,
+      });
+
+      await user.press(await screen.findByTestId(segmentId("others")));
+      await user.press(screen.getByTestId("detailed-allocation-active-center"));
+
+      expect(screen.queryByTestId(rowId(mockBitcoinCurrency.id))).toBeNull();
+      expect(screen.queryByTestId(rowId("others"))).toBeNull();
+      expect(screen.queryByTestId("donut-chart")).toBeNull();
+    });
+
+    it("should come back to the allocation with others still selected", async () => {
+      const { user } = render(<DetailedAllocation isOpen onClose={mockOnClose} />, {
+        overrideInitialState: stateWithTinyAssets,
+      });
+      await user.press(await screen.findByTestId(segmentId("others")));
+      await user.press(screen.getByTestId("detailed-allocation-active-center"));
+
+      await user.press(screen.getByTestId("bottom-sheet-header-back-button"));
+
+      expect(screen.getByTestId("bottom-sheet-header-title")).toHaveTextContent("Asset allocation");
+      expect(screen.getByTestId("detailed-allocation-active-name")).toHaveTextContent("Other");
+      expect(screen.getByTestId(rowId(mockBitcoinCurrency.id))).toBeVisible();
+    });
+
+    it("should open the asset detail when a grouped asset is pressed", async () => {
+      const { user } = render(<DetailedAllocation isOpen onClose={mockOnClose} />, {
+        overrideInitialState: stateWithTinyAssets,
+      });
+      await user.press(await screen.findByTestId(segmentId("others")));
+      await user.press(screen.getByTestId("detailed-allocation-active-center"));
+
+      await user.press(screen.getByTestId(rowId(mockCardanoCurrency.id)));
+
+      expect(mockOnClose).toHaveBeenCalled();
+      expect(mockNavigate).toHaveBeenCalledWith(NavigatorName.AssetDetail, {
+        screen: ScreenName.AssetDetail,
+        params: { currencyId: mockCardanoCurrency.id, source: "detailed_allocation" },
+      });
     });
   });
 

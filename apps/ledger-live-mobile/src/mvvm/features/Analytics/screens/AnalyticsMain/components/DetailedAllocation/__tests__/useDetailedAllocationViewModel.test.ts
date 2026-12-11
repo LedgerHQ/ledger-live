@@ -167,7 +167,7 @@ describe("useDetailedAllocationViewModel", () => {
       expect(result.current.centers.get("others")).toEqual({
         label: "Other",
         percentLabel: "0.07%",
-        onPress: undefined,
+        onPress: expect.any(Function),
       });
     });
 
@@ -306,6 +306,95 @@ describe("useDetailedAllocationViewModel", () => {
       act(() => result.current.onRowPress(result.current.rows[1]));
 
       expect(track).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe("other assets page", () => {
+    const openOthersPage = (viewModel: ReturnType<typeof renderViewModel>["result"]) =>
+      act(() => viewModel.current.centers.get("others")?.onPress?.());
+
+    it("opens when the center of the other segment is pressed", () => {
+      const { result } = renderViewModel(withTinyAssets());
+
+      openOthersPage(result);
+
+      expect(result.current.isOthersPageOpen).toBe(true);
+    });
+
+    it("is titled Other", () => {
+      const { result } = renderViewModel(withTinyAssets());
+
+      openOthersPage(result);
+
+      expect(result.current.title).toBe("Other");
+    });
+
+    it("lists the grouped assets with their own values", () => {
+      const { result } = renderViewModel(withTinyAssets());
+
+      expect(result.current.othersRows.map(({ id }) => id)).toEqual([cardano.id, litecoin.id]);
+      expect(result.current.othersRows[0].currency).toBe(cardano);
+    });
+
+    it("has no grouped asset to list when nothing is grouped", () => {
+      const { result } = renderViewModel();
+
+      expect(result.current.othersRows).toEqual([]);
+    });
+
+    it("tracks the opening of the page", () => {
+      const { result } = renderViewModel(withTinyAssets());
+
+      openOthersPage(result);
+
+      expect(track).toHaveBeenCalledWith("button_clicked", {
+        button: "View Other Assets",
+        page: "Detailed Allocation",
+      });
+    });
+
+    it("goes back to the allocation and keeps the other segment selected", () => {
+      const { result } = renderViewModel(withTinyAssets());
+      act(() => result.current.onActiveIdChange("others"));
+      openOthersPage(result);
+
+      act(() => result.current.onBack());
+
+      expect(result.current.isOthersPageOpen).toBe(false);
+      expect(result.current.activeId).toBe("others");
+    });
+
+    it("opens the asset detail when a grouped asset is pressed", () => {
+      const { result } = renderViewModel(withTinyAssets());
+      openOthersPage(result);
+
+      act(() => result.current.onOthersRowPress(result.current.othersRows[0]));
+
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(openFromAsset).toHaveBeenCalledWith({
+        currency: cardano,
+        source: "detailed_allocation",
+      });
+    });
+
+    it("comes back to the allocation once the sheet is hidden", () => {
+      const { result } = renderViewModel(withTinyAssets());
+      openOthersPage(result);
+
+      act(() => result.current.onModalHide());
+
+      expect(result.current.isOthersPageOpen).toBe(false);
+      expect(result.current.activeId).toBeNull();
+    });
+
+    it("stays on the allocation when the other assets are gone", () => {
+      const { result, rerender } = renderViewModel(withTinyAssets());
+      openOthersPage(result);
+
+      jest.mocked(useNonBlacklistedDistribution).mockReturnValue(distributionOf([bitcoin, 1]));
+      rerender({});
+
+      expect(result.current.isOthersPageOpen).toBe(false);
     });
   });
 });
