@@ -21,7 +21,15 @@ export type QaExit = Readonly<{
 /** What the funnel host reads from the run: the machine, the device it watches, and how to drive it. */
 export type DeviceOnboardingQaFunnelRun = Pick<
   OnboardingRun<OnboardingDevice>,
-  "state" | "context" | "snapshot" | "liveDevice" | "status" | "error" | "send" | "connect"
+  | "state"
+  | "context"
+  | "snapshot"
+  | "liveDevice"
+  | "status"
+  | "error"
+  | "send"
+  | "connect"
+  | "abortFirmwareReconnect"
 >;
 
 /** What the funnel slot of the tool receives while a run is open. */
@@ -37,6 +45,8 @@ export type DeviceOnboardingQaFunnelProps = Readonly<{
   onContinue: () => void;
   onRetry: () => void;
   onClose: () => void;
+  closeFirmwareHandover?: () => void;
+  onDismissFunnel?: () => void;
 }>;
 
 export type DeviceOnboardingQaExitHandlerInput<
@@ -59,7 +69,7 @@ export type DeviceOnboardingQaToolPort<TDevice extends OnboardingDevice = Onboar
     initialMachineInputs: MachineInputs;
     isReadOnly: boolean;
     /** A stable hook the tool calls every render with the run, for what the app does around it. */
-    useRunHost: (run: OnboardingRun<TDevice>) => void;
+    useRunHost: (run: OnboardingRun<TDevice>) => { closeFirmwareHandover?: () => void } | void;
     /** A stable hook the tool calls once per render: what the app does when the funnel exits. */
     useExitHandler: (input: DeviceOnboardingQaExitHandlerInput<TDevice>) => DeviceOnboardingLeave;
   }>;

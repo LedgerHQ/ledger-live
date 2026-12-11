@@ -1,0 +1,116 @@
+import { useCallback, useRef, useState } from "react";
+import { useNavigate } from "react-router";
+import { useTranslation } from "@shared/i18n";
+import { isFirmwareUpdateDelegated } from "@features/platform-device-onboarding";
+import {
+  lastSavedStepName,
+  leaveRules,
+  quitConfirmationWhileUnlocked,
+  setupQuit,
+  type QuitConfirmationModel,
+} from "@features/flow-device-onboarding";
+import type { DeviceOnboardingQaFunnelProps } from "@features/flow-settings-debug/web";
+
+type Input = Readonly<{
+  run: DeviceOnboardingQaFunnelProps["run"];
+  applyExits: boolean;
+  holdingLockedScreen: boolean;
+  closeFirmwareHandover?: () => void;
+  onDismissFunnel?: () => void;
+  onFallbackClose: () => void;
+}>;
+
+export type FunnelQuit = Readonly<{
+  onQuit: () => void;
+  quitConfirmation: QuitConfirmationModel | null;
+}>;
+
+export function useFunnelQuit({
+  run,
+  applyExits,
+  holdingLockedScreen,
+  closeFirmwareHandover,
+  onDismissFunnel,
+  onFallbackClose,
+}: Input): FunnelQuit {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const [quitConfirmationOpen, setQuitConfirmationOpen] = useState(false);
+  const quitSentRef = useRef(false);
+
+  const { confirmsQuit } = leaveRules(run.context, run.snapshot?.context);
+  if (!confirmsQuit && quitConfirmationOpen) {
+    setQuitConfirmationOpen(false);
+  }
+
+  const stepName =
+    run.context?.onboardedOnEntry === true
+      ? t("deviceOnboarding.quitConfirmation.steps.checks")
+      : lastSavedStepName(run.state, run.context?.currentSetupStep, t);
+
+  const requestQuit = useCallback(() => {
+    quitSentRef.current = false;
+    setQuitConfirmationOpen(true);
+  }, []);
+
+  const continueSetup = useCallback(() => {
+    setQuitConfirmationOpen(false);
+  }, []);
+
+  const leaveWithoutSaving = useCallback(() => {
+    if (quitSentRef.current) return;
+    quitSentRef.current = true;
+    setQuitConfirmationOpen(false);
+
+    if (run.state === "done") {
+      if (applyExits) navigate("/");
+      else onDismissFunnel?.();
+      return;
+    }
+
+    if (isFirmwareUpdateDelegated(run.state)) {
+      closeFirmwareHandover?.();
+    }
+    run.send({ type: "QUIT" });
+  }, [applyExits, closeFirmwareHandover, navigate, onDismissFunnel, run]);
+
+  const leaveFirmwareReconnect = useCallback(() => {
+    run.abortFirmwareReconnect();
+  }, [run]);
+
+  const closeHandover = useCallback(() => {
+    closeFirmwareHandover?.();
+  }, [closeFirmwareHandover]);
+
+  const quitMachine = useCallback(() => {
+    if (run.state === null) {
+      onFallbackClose();
+      return;
+    }
+    run.send({ type: "QUIT" });
+  }, [onFallbackClose, run]);
+
+  const onQuit = setupQuit({
+    confirmsQuit,
+    liveState: run.state,
+    state: run.state,
+    requestQuit,
+    leaveFirmwareReconnect,
+    closeFirmwareHandover: closeHandover,
+    quitMachine,
+  });
+
+  const quitConfirmation = quitConfirmationWhileUnlocked(
+    confirmsQuit,
+    quitConfirmationOpen,
+    holdingLockedScreen,
+    stepName,
+    continueSetup,
+    leaveWithoutSaving,
+  );
+
+  return {
+    onQuit,
+    quitConfirmation,
+  };
+}

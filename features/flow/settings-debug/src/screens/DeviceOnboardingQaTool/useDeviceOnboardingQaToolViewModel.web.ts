@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  isExitDeferredToHost,
   useDeviceOnboardingRun,
   type DeviceOnboardingLeave,
   type OnboardingDevice,
@@ -48,7 +49,9 @@ export function useDeviceOnboardingQaToolViewModel<TDevice extends OnboardingDev
 
   const reportExit = useCallback<DeviceOnboardingLeave>((reason, context) => {
     setExit({ reason, deviceModelId: context.deviceModelId, sessionId: context.sessionId });
-    setIsFunnelOpen(false);
+    if (!isExitDeferredToHost(reason, context)) {
+      setIsFunnelOpen(false);
+    }
   }, []);
 
   const leaveOnboarding = useExitHandler({
@@ -65,7 +68,8 @@ export function useDeviceOnboardingQaToolViewModel<TDevice extends OnboardingDev
     leaveOnboarding,
     flags: machineInputs,
   });
-  useRunHost(run);
+  const runHost = useRunHost(run);
+  const closeFirmwareHandover = runHost?.closeFirmwareHandover;
   const {
     connect,
     reset,
@@ -129,6 +133,11 @@ export function useDeviceOnboardingQaToolViewModel<TDevice extends OnboardingDev
     setIsFunnelOpen(false);
   }, [abortFirmwareReconnect, actorRef, reset, send, state]);
 
+  const onDismissFunnel = useCallback(() => {
+    reset();
+    setIsFunnelOpen(false);
+  }, [reset]);
+
   const funnel = useMemo<DeviceOnboardingQaFunnelProps | null>(
     () =>
       isFunnelOpen
@@ -138,10 +147,22 @@ export function useDeviceOnboardingQaToolViewModel<TDevice extends OnboardingDev
             status,
             error,
             canContinue,
-            run: { state, context, snapshot, liveDevice, status, error, send, connect },
+            run: {
+              state,
+              context,
+              snapshot,
+              liveDevice,
+              status,
+              error,
+              send,
+              connect,
+              abortFirmwareReconnect,
+            },
             onContinue,
             onRetry,
             onClose: onCloseFunnel,
+            closeFirmwareHandover,
+            onDismissFunnel,
           }
         : null,
     [
@@ -157,9 +178,12 @@ export function useDeviceOnboardingQaToolViewModel<TDevice extends OnboardingDev
       liveDevice,
       send,
       connect,
+      abortFirmwareReconnect,
       onContinue,
       onRetry,
       onCloseFunnel,
+      closeFirmwareHandover,
+      onDismissFunnel,
     ],
   );
 

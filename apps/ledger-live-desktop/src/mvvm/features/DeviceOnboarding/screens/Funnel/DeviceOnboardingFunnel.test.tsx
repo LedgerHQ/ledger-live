@@ -1,10 +1,17 @@
 import React from "react";
 import { act, fireEvent, render, screen, within } from "tests/testSetup";
 import type { DeviceOnboardingQaFunnelProps } from "@features/flow-settings-debug/web";
+import { OnboardingStep } from "@features/platform-device-onboarding";
 import { reconnectTimeoutMs } from "@features/flow-device-onboarding";
 import { DeviceOnboardingFunnel } from "./DeviceOnboardingFunnel";
 import { urls } from "~/config/urls";
 import { openURL } from "~/renderer/linking";
+
+const mockNavigate = jest.fn();
+jest.mock("react-router", () => ({
+  ...jest.requireActual("react-router"),
+  useNavigate: () => mockNavigate,
+}));
 
 jest.mock("~/renderer/linking", () => ({
   openURL: jest.fn(),
@@ -29,6 +36,7 @@ function fakeRun(overrides: Partial<FakeRun> = {}): FakeRun {
     error: null,
     send: jest.fn(),
     connect: jest.fn(),
+    abortFirmwareReconnect: jest.fn(),
     ...overrides,
   } as FakeRun;
 }
@@ -61,6 +69,7 @@ function renderFunnel(run: FakeRun, overrides: Partial<DeviceOnboardingQaFunnelP
 describe("DeviceOnboardingFunnel", () => {
   beforeEach(() => {
     jest.mocked(openURL).mockClear();
+    mockNavigate.mockClear();
   });
 
   describe("locked device", () => {
@@ -98,15 +107,16 @@ describe("DeviceOnboardingFunnel", () => {
     });
 
     it("should quit from the power-on sheet header, and not on Escape", () => {
-      const { rerenderWith, props } = renderFunnel(fakeRun({ state: "checks.checksIdle" }));
-      rerenderWith(fakeRun({ state: "awaitingSession" }));
+      const run = fakeRun({ state: "checks.checksIdle" });
+      const { rerenderWith } = renderFunnel(run);
+      rerenderWith(fakeRun({ state: "awaitingSession", send: run.send }));
 
       fireEvent.keyDown(screen.getByTestId("device-onboarding-power-on-sheet"), { key: "Escape" });
-      expect(props.onClose).not.toHaveBeenCalled();
+      expect(run.send).not.toHaveBeenCalled();
 
       const powerOnSheet = screen.getByTestId("device-onboarding-power-on-sheet");
       fireEvent.click(within(powerOnSheet).getByRole("button", { name: /close/i }));
-      expect(props.onClose).toHaveBeenCalledTimes(1);
+      expect(run.send).toHaveBeenCalledWith({ type: "QUIT" });
     });
 
     it("should reconnect the device that dropped by its id", () => {
@@ -186,6 +196,136 @@ describe("DeviceOnboardingFunnel", () => {
       } finally {
         jest.useRealTimers();
       }
+    });
+  });
+
+  describe("unseeded quit confirmation", () => {
+    const unseededContext = (overrides: Record<string, unknown> = {}) =>
+      ({
+        onboardedOnEntry: false,
+        currentSetupStep: null,
+        ...overrides,
+      }) as unknown as FakeRun["context"];
+
+    it.each([
+      ["readingState", null, "Introduction"],
+      ["checks.checksIdle", null, "Genuine & OS check"],
+      ["setup.inProgress", OnboardingStep.ChooseName, "Device name"],
+      ["setup.inProgress", OnboardingStep.Pin, "PIN"],
+      ["setup.inProgress", OnboardingStep.SetupChoice, "Setup choice"],
+      ["setup.inProgress", OnboardingStep.NewDevice, "Security setup"],
+      ["setup.inProgress", OnboardingStep.RestoreSeed, "Restore access"],
+    ])("opens S12 with step '%s' / '%s' -> '%s'", (state, currentSetupStep, expectedStep) => {
+      renderFunnel(
+        fakeRun({
+          state,
+          context: unseededContext({ currentSetupStep }),
+        }),
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
+      const dialog = screen.getByTestId("device-onboarding-quit-confirmation");
+      expect(dialog).toBeVisible();
+      expect(within(dialog).getByText("Pause setup for now?")).toBeVisible();
+      expect(
+        within(dialog).getByText(
+          new RegExp(`You'll need to restart from ${expectedStep} next time\\.`),
+        ),
+      ).toBeVisible();
+    });
+
+    it("closes S12 on Continue setup without sending QUIT", () => {
+      const run = fakeRun({
+        state: "setup.inProgress",
+        context: unseededContext({ currentSetupStep: "PIN" }),
+      });
+      renderFunnel(run);
+
+      fireEvent.click(screen.getByRole("button", { name: "Close" }));
+      expect(screen.getByTestId("device-onboarding-quit-confirmation")).toBeVisible();
+
+      fireEvent.click(screen.getByTestId("device-onboarding-quit-confirmation-continue"));
+      expect(screen.queryByTestId("device-onboarding-quit-confirmation")).toBeNull();
+      expect(run.send).not.toHaveBeenCalled();
+    });
+
+    it("sends QUIT once on Leave without saving, even on double click", () => {
+      const run = fakeRun({
+        state: "setup.inProgress",
+        context: unseededContext({ currentSetupStep: "PIN" }),
+      });
+      renderFunnel(run);
+
+      fireEvent.click(screen.getByRole("button", { name: "Close" }));
+      const leaveButton = screen.getByTestId("device-onboarding-quit-confirmation-leave");
+      fireEvent.click(leaveButton);
+      fireEvent.click(leaveButton);
+
+      expect(run.send).toHaveBeenCalledTimes(1);
+      expect(run.send).toHaveBeenCalledWith({ type: "QUIT" });
+    });
+
+    it("navigates to / without sending QUIT when state is done and applyExits is on", () => {
+      const run = fakeRun({
+        state: "done",
+        context: unseededContext(),
+      });
+      renderFunnel(run, { applyExits: true });
+
+      fireEvent.click(screen.getByRole("button", { name: "Close" }));
+      fireEvent.click(screen.getByTestId("device-onboarding-quit-confirmation-leave"));
+
+      expect(run.send).not.toHaveBeenCalled();
+      expect(mockNavigate).toHaveBeenCalledWith("/");
+    });
+
+    it("dismisses the QA funnel without navigating when state is done and applyExits is off", () => {
+      const onDismissFunnel = jest.fn();
+      const run = fakeRun({
+        state: "done",
+        context: unseededContext(),
+      });
+      renderFunnel(run, { applyExits: false, onDismissFunnel });
+
+      fireEvent.click(screen.getByRole("button", { name: "Close" }));
+      fireEvent.click(screen.getByTestId("device-onboarding-quit-confirmation-leave"));
+
+      expect(run.send).not.toHaveBeenCalled();
+      expect(mockNavigate).not.toHaveBeenCalled();
+      expect(onDismissFunnel).toHaveBeenCalledTimes(1);
+    });
+
+    it("hides S12 while the unlock dialog is on top and shows it once unlocked", () => {
+      const run = fakeRun({
+        state: "setup.inProgress",
+        context: unseededContext({ currentSetupStep: "PIN" }),
+      });
+      const { rerenderWith } = renderFunnel(run);
+
+      fireEvent.click(screen.getByRole("button", { name: "Close" }));
+      expect(screen.getByTestId("device-onboarding-quit-confirmation")).toBeVisible();
+
+      rerenderWith({ ...run, state: "deviceLocked" });
+      expect(screen.getByTestId("device-onboarding-unlock-sheet")).toBeVisible();
+      expect(screen.queryByTestId("device-onboarding-quit-confirmation")).toBeNull();
+
+      rerenderWith({ ...run, state: "setup.inProgress" });
+      expect(screen.getByTestId("device-onboarding-quit-confirmation")).toBeVisible();
+    });
+
+    it("aborts firmware reconnect without confirmation during awaitingSessionAfterFirmwareUpdate", () => {
+      const run = fakeRun({
+        state: "awaitingSessionAfterFirmwareUpdate",
+        context: unseededContext(),
+      });
+      renderFunnel(run);
+
+      const powerOnSheet = screen.getByTestId("device-onboarding-power-on-sheet");
+      fireEvent.click(within(powerOnSheet).getByRole("button", { name: /close/i }));
+
+      expect(screen.queryByTestId("device-onboarding-quit-confirmation")).toBeNull();
+      expect(run.abortFirmwareReconnect).toHaveBeenCalledTimes(1);
     });
   });
 });
