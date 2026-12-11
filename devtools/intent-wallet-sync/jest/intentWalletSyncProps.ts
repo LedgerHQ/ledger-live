@@ -1,9 +1,9 @@
 import type { KeyRingMemberId } from "@features/platform-key-ring";
+import { KeyRingMemberIdSchema } from "@features/platform-key-ring/schema";
 import type { WalletSyncIntentToolProps } from "../src/types";
 
-// A runtime import of the key ring barrel loads the device crypto, which this preset cannot load.
 export function memberId(id: string): KeyRingMemberId {
-  return id as KeyRingMemberId;
+  return KeyRingMemberIdSchema.parse(id);
 }
 
 export function buildProps(

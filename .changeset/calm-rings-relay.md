@@ -1,4 +1,5 @@
 ---
+"@features/platform-key-ring": minor
 "@devtools/bindings": minor
 "@devtools/intent-wallet-sync": minor
 "@ledgerhq/web-tools": minor

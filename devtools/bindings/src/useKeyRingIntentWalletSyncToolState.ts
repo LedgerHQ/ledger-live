@@ -44,7 +44,7 @@ export interface KeyRingIntentWalletSyncToolStateParams {
   readonly resultOrder: KeyRingResultOrder;
   /** The app's cached client: it lists the members and runs the intents. */
   readonly keyRing: KeyRingClient;
-  /** The key ring's `commitKeyRingTree`. Its module loads device crypto, so the app passes it. */
+  /** The key ring's `commitKeyRingTree`: the app owns the action the tool dispatches. */
   readonly commitKeyRingTree: (update: KeyRingTreeUpdate) => UnknownAction;
 }
 

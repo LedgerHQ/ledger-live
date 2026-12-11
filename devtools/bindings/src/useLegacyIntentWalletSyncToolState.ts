@@ -40,7 +40,7 @@ export interface LegacyIntentWalletSyncToolStateParams {
   readonly resultOrder: LedgerSyncResultOrder;
   /** Lists the members without the device: it authenticates with the member credentials. */
   readonly sdk: Pick<TrustchainSDK, "getMembers">;
-  /** The key ring store's `setTrustchain`. Its module loads device crypto, so the app passes it. */
+  /** The key ring store's `setTrustchain`: the app owns the action the tool dispatches. */
   readonly setTrustchain: (trustchain: Trustchain) => UnknownAction;
 }
 

@@ -30,6 +30,7 @@ Subpaths:
 
 | Subpath | For |
 |---|---|
+| `@features/platform-key-ring/schema` | The Zod schemas and the branded ids (`KeyRingMemberIdSchema`). It loads no protocol library, so a test fixture can build an id with `parse` |
 | `@features/platform-key-ring/store` | The app store files: state actions, session selectors, persistence, the runtime extra, identity provider. It loads neither the client nor the device intents |
 | `@features/platform-key-ring/v1` | The composition root only: `createKeyRingV1DeviceBridge`, how the v1 adapter reaches devices. Its input takes the protocol library's `WithDevice` as is: the second place the library shows in an export, next to `./devtools`. It goes away with the v1 adapter |
 | `@features/platform-key-ring/devtools` | Debug screens: the raw protocol SDK, the debug store writes and the raw key readers (`selectDebugKeyRingTree`, `selectDebugKeyRingMemberKey`). `KeyRingDebugSdk` is the v1 SDK type, the first place the protocol library shows in an export, until the v2 adapter replaces it |
