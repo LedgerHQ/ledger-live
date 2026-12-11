@@ -263,7 +263,7 @@ catalog:
   "@ledgerhq/coin-evm": 19.3.15
   "@ledgerhq/coin-hypercore": 4.2.6
   "@ledgerhq/coin-module-framework": 13.8.0
-  "@ledgerhq/coin-stellar": 12.3.9
+  "@ledgerhq/coin-stellar": 12.3.10
   "@ledgerhq/coin-tezos": 14.3.8
   "@ledgerhq/coin-xrp": 13.11.6
 
