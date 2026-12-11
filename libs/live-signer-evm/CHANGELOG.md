@@ -1,5 +1,16 @@
 # @ledgerhq/live-signer-evm
 
+## 0.26.0-next.0
+
+### Minor Changes
+
+- [#26050](https://github.com/LedgerHQ/ledger-live/pull/26050) [`5cafbb0`](https://github.com/LedgerHQ/ledger-live/commit/5cafbb0bb1f898af60226ce1bc2d21900a248337) Thanks [@amaslakov](https://github.com/amaslakov)! - Stop asking users to enable blind signing when the Ethereum app rejects transaction data with blind signing already on, when signing through DmkSignerEth
+
+### Patch Changes
+
+- Updated dependencies [[`37bb225`](https://github.com/LedgerHQ/ledger-live/commit/37bb225dc47da8f07f2145556e4f5d232578f1a9), [`4932eea`](https://github.com/LedgerHQ/ledger-live/commit/4932eea7b4023658f9fe5e800d75de83f3f36afd), [`79665d8`](https://github.com/LedgerHQ/ledger-live/commit/79665d84617ab0cd8969dc47c0c34028c0312f3a), [`9f76e5e`](https://github.com/LedgerHQ/ledger-live/commit/9f76e5e08348038ee26c1331b482b94b0b5eee52)]:
+  - @ledgerhq/live-dmk-shared@0.44.0-next.0
+
 ## 0.25.0
 
 ### Minor Changes

@@ -1,5 +1,22 @@
 # @domain/api-aggregated-assets
 
+## 0.10.0-next.0
+
+### Minor Changes
+
+- [#26342](https://github.com/LedgerHQ/ledger-live/pull/26342) [`6cc11cd`](https://github.com/LedgerHQ/ledger-live/commit/6cc11cdf1565d2befd1018e0e742a5f2cc9ccdfd) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Fix the 6 months timeframe: read the 6M price change from the market API's 200D value, add 6M and 5Y to the mobile asset page with a scrollable timeframe selector, drop 6M from the mobile market filters, and label the desktop market columns "1D Volume" and "Price change"
+
+### Patch Changes
+
+- Updated dependencies [[`07cd42b`](https://github.com/LedgerHQ/ledger-live/commit/07cd42b3bf9a7375e52694537110991f2b6b13fe), [`b37e73c`](https://github.com/LedgerHQ/ledger-live/commit/b37e73c9aebe2a6be134b803d6b6827c43f4e00c), [`17970c8`](https://github.com/LedgerHQ/ledger-live/commit/17970c89f5ee3b0a743c302d1ed29d7bf17dfe79)]:
+  - @shared/api-services@0.16.0-next.0
+  - @domain/entity-currency-crypto@0.23.0-next.0
+  - @domain/entity-interest-rate@0.4.1-next.0
+  - @domain/api-currency-token@0.9.3-next.0
+  - @domain/entity-currency@0.5.4-next.0
+  - @domain/entity-currency-token@0.6.3-next.0
+  - @domain/entity-aggregated-asset@0.5.1-next.0
+
 ## 0.9.0
 
 ### Minor Changes

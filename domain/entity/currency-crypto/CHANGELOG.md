@@ -1,5 +1,11 @@
 # @domain/entity-currency-crypto
 
+## 0.23.0-next.0
+
+### Minor Changes
+
+- [#26259](https://github.com/LedgerHQ/ledger-live/pull/26259) [`17970c8`](https://github.com/LedgerHQ/ledger-live/commit/17970c89f5ee3b0a743c302d1ed29d7bf17dfe79) Thanks [@semeano](https://github.com/semeano)! - Fix Alpen mainnet explorer URL
+
 ## 0.22.0
 
 ### Minor Changes

@@ -1,5 +1,13 @@
 # @ledgerhq/live-signer-zcash
 
+## 0.15.0-next.0
+
+### Minor Changes
+
+- [#26399](https://github.com/LedgerHQ/ledger-live/pull/26399) [`99b117d`](https://github.com/LedgerHQ/ledger-live/commit/99b117d91515c38ae54e105ad59ee6c485f97a03) Thanks [@cted-ledger](https://github.com/cted-ledger)! - Take the Zcash NU8 activation height from the coin config and pass it to the signer and the transaction builder
+
+- [#26399](https://github.com/LedgerHQ/ledger-live/pull/26399) [`99b117d`](https://github.com/LedgerHQ/ledger-live/commit/99b117d91515c38ae54e105ad59ee6c485f97a03) Thanks [@cted-ledger](https://github.com/cted-ledger)! - Keep outputs funded by Zcash V7 transactions out of legacy transparent sends, and say why when they are needed
+
 ## 0.14.0
 
 ### Minor Changes

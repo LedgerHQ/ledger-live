@@ -1,6 +1,6 @@
 {
   "name": "@features/platform-key-ring",
-  "version": "0.1.0",
+  "version": "0.2.0-next.0",
   "private": true,
   "description": "Key ring trust: the key ring client port, its v1 adapter, device intents, API auth identity and lifecycle",
   "main": "src/index.ts",

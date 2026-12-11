@@ -1,6 +1,6 @@
 {
   "name": "@features/platform-agent-intent",
-  "version": "0.1.0",
+  "version": "0.2.0-next.0",
   "private": true,
   "description": "Headless Agent Intent logic shared by Ledger Wallet Desktop and Mobile, starting with the App-18 identity",
   "main": "src/index.ts",

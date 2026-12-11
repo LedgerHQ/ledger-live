@@ -1,5 +1,16 @@
 # @ledgerhq/live-signer-solana
 
+## 0.25.0-next.0
+
+### Minor Changes
+
+- [#26309](https://github.com/LedgerHQ/ledger-live/pull/26309) [`af4941e`](https://github.com/LedgerHQ/ledger-live/commit/af4941e7b7ccfcee7f026b893541562d8561fe74) Thanks [@francois-guerin-ledger](https://github.com/francois-guerin-ledger)! - Move the Solana signer helpers to live-common and the signer types to live-signer-solana
+
+### Patch Changes
+
+- Updated dependencies [[`7ff19e7`](https://github.com/LedgerHQ/ledger-live/commit/7ff19e76a0aca141144faeb3e729558dde2447a0), [`cab360c`](https://github.com/LedgerHQ/ledger-live/commit/cab360c41bb305d2ee8daa8e9c007a845d0a7caf), [`af4941e`](https://github.com/LedgerHQ/ledger-live/commit/af4941e7b7ccfcee7f026b893541562d8561fe74), [`f8d3cbd`](https://github.com/LedgerHQ/ledger-live/commit/f8d3cbdbddcd453f5f2e45403472e59db7a9c56f), [`3fa387a`](https://github.com/LedgerHQ/ledger-live/commit/3fa387a04470777fd21375c25e0c452a21a55686), [`4e8aaf4`](https://github.com/LedgerHQ/ledger-live/commit/4e8aaf4a9c4e2a5cf165a1dd594ee696a4a7242f), [`771ff95`](https://github.com/LedgerHQ/ledger-live/commit/771ff95b55ae6cca799e9981fa2ff556a948e910)]:
+  - @ledgerhq/coin-solana@5.0.0-next.0
+
 ## 0.24.0
 
 ### Minor Changes

@@ -1,5 +1,16 @@
 # @ledgerhq/coin-filecoin
 
+## 3.3.0-next.0
+
+### Minor Changes
+
+- [#25186](https://github.com/LedgerHQ/ledger-live/pull/25186) [`434dd6e`](https://github.com/LedgerHQ/ledger-live/commit/434dd6e889a9fb79000bf6d3669bbf7a4856c871) Thanks [@koda-apps](https://github.com/apps/koda-apps)! - Report the native fee asset of each fee
+
+### Patch Changes
+
+- Updated dependencies [[`5022ec0`](https://github.com/LedgerHQ/ledger-live/commit/5022ec080c21b9c27dab469c29de5c8cdd817931)]:
+  - @ledgerhq/ledger-wallet-framework@4.1.0-next.0
+
 ## 3.2.0
 
 ### Minor Changes

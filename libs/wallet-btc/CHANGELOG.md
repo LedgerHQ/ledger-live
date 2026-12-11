@@ -1,5 +1,15 @@
 # @ledgerhq/wallet-btc
 
+## 2.1.0-next.0
+
+### Minor Changes
+
+- [#26184](https://github.com/LedgerHQ/ledger-live/pull/26184) [`c57ecc4`](https://github.com/LedgerHQ/ledger-live/commit/c57ecc4f83064335a46dcf7d356802a12ac7b4af) Thanks [@qperrot](https://github.com/qperrot)! - Keep an unconfirmed Bitcoin transaction and its change in the history and balance while the explorer still reports it from the mempool
+
+- [#26461](https://github.com/LedgerHQ/ledger-live/pull/26461) [`57a25c5`](https://github.com/LedgerHQ/ledger-live/commit/57a25c57ef6d1fb0f8667ee6cdb6565b051f4be8) Thanks [@ypolishchuk-ledger](https://github.com/ypolishchuk-ledger)! - Keep the Bitcoin receive address unused when two syncs of the same account overlap
+
+- [#26225](https://github.com/LedgerHQ/ledger-live/pull/26225) [`1f1706d`](https://github.com/LedgerHQ/ledger-live/commit/1f1706df4f7e45418578ef081de29ded1fc9f053) Thanks [@qperrot](https://github.com/qperrot)! - Include the fees of unconfirmed descendants in the minimum fee to speed up or cancel a Bitcoin transaction, and offer speed up or cancel only when the replacement can be built
+
 ## 2.0.0
 
 ### Major Changes

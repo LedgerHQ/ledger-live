@@ -1,5 +1,16 @@
 # @ledgerhq/coin-concordium
 
+## 3.1.0-next.0
+
+### Minor Changes
+
+- [#25189](https://github.com/LedgerHQ/ledger-live/pull/25189) [`64726a8`](https://github.com/LedgerHQ/ledger-live/commit/64726a80552d04cc32a5e3cf68c5dc1ee1fdcf11) Thanks [@koda-apps](https://github.com/apps/koda-apps)! - Report the native fee asset on operations and block transactions
+
+### Patch Changes
+
+- Updated dependencies [[`5022ec0`](https://github.com/LedgerHQ/ledger-live/commit/5022ec080c21b9c27dab469c29de5c8cdd817931)]:
+  - @ledgerhq/ledger-wallet-framework@4.1.0-next.0
+
 ## 3.0.0
 
 ### Major Changes

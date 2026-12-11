@@ -1,6 +1,6 @@
 {
   "name": "@domain/entity-key-ring",
-  "version": "0.1.0",
+  "version": "0.2.0-next.0",
   "private": true,
   "description": "Key ring entity: this instance's trustchain slice, its schema and semantic selectors",
   "main": "src/index.ts",

@@ -1,5 +1,13 @@
 # @ledgerhq/coin-tester-polkadot
 
+## 1.22.5-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`7ff19e7`](https://github.com/LedgerHQ/ledger-live/commit/7ff19e76a0aca141144faeb3e729558dde2447a0), [`692aabe`](https://github.com/LedgerHQ/ledger-live/commit/692aabe0577b11ee74be3b72e853956611c7d0d0), [`ae5f881`](https://github.com/LedgerHQ/ledger-live/commit/ae5f8818e962abe892a779767fa9fc32ef7243f9), [`5022ec0`](https://github.com/LedgerHQ/ledger-live/commit/5022ec080c21b9c27dab469c29de5c8cdd817931)]:
+  - @ledgerhq/coin-polkadot@9.7.0-next.0
+  - @ledgerhq/ledger-wallet-framework@4.1.0-next.0
+
 ## 1.22.4
 
 ### Patch Changes

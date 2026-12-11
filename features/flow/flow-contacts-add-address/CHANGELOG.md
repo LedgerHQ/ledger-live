@@ -1,5 +1,15 @@
 # @features/flow-contacts-add-address
 
+## 0.11.3-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`17970c8`](https://github.com/LedgerHQ/ledger-live/commit/17970c89f5ee3b0a743c302d1ed29d7bf17dfe79)]:
+  - @domain/entity-currency-crypto@0.23.0-next.0
+  - @features/platform-contacts@0.14.1-next.0
+  - @domain/entity-contact@0.14.1-next.0
+  - @domain/entity-currency-token@0.6.3-next.0
+
 ## 0.11.2
 
 ### Patch Changes

@@ -1,5 +1,16 @@
 # @ledgerhq/coin-internet_computer
 
+## 5.1.0-next.0
+
+### Minor Changes
+
+- [#26285](https://github.com/LedgerHQ/ledger-live/pull/26285) [`7ff38b6`](https://github.com/LedgerHQ/ledger-live/commit/7ff38b65144977181042cedc536ff3d732ffdd47) Thanks [@lysyi3m](https://github.com/lysyi3m)! - Report the native fee asset of each fee
+
+### Patch Changes
+
+- Updated dependencies [[`5022ec0`](https://github.com/LedgerHQ/ledger-live/commit/5022ec080c21b9c27dab469c29de5c8cdd817931)]:
+  - @ledgerhq/ledger-wallet-framework@4.1.0-next.0
+
 ## 5.0.0
 
 ### Major Changes

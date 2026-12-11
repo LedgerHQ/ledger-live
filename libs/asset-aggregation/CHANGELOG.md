@@ -1,5 +1,17 @@
 # @ledgerhq/asset-aggregation
 
+## 0.20.3-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`6cc11cd`](https://github.com/LedgerHQ/ledger-live/commit/6cc11cdf1565d2befd1018e0e742a5f2cc9ccdfd), [`17970c8`](https://github.com/LedgerHQ/ledger-live/commit/17970c89f5ee3b0a743c302d1ed29d7bf17dfe79), [`5022ec0`](https://github.com/LedgerHQ/ledger-live/commit/5022ec080c21b9c27dab469c29de5c8cdd817931)]:
+  - @domain/api-aggregated-assets@0.10.0-next.0
+  - @domain/entity-currency-crypto@0.23.0-next.0
+  - @ledgerhq/ledger-wallet-framework@4.1.0-next.0
+  - @domain/entity-currency@0.5.4-next.0
+  - @domain/entity-currency-token@0.6.3-next.0
+  - @domain/entity-aggregated-asset@0.5.1-next.0
+
 ## 0.20.2
 
 ### Patch Changes

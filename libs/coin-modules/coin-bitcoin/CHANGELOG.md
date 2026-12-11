@@ -1,5 +1,23 @@
 # @ledgerhq/coin-bitcoin
 
+## 1.6.0-next.0
+
+### Minor Changes
+
+- [#26184](https://github.com/LedgerHQ/ledger-live/pull/26184) [`c57ecc4`](https://github.com/LedgerHQ/ledger-live/commit/c57ecc4f83064335a46dcf7d356802a12ac7b4af) Thanks [@qperrot](https://github.com/qperrot)! - Keep an unconfirmed Bitcoin transaction and its change in the history and balance while the explorer still reports it from the mempool
+
+- [#26351](https://github.com/LedgerHQ/ledger-live/pull/26351) [`cc6ea2e`](https://github.com/LedgerHQ/ledger-live/commit/cc6ea2e8d4224d4900b0b6809cd2ab12bd38c122) Thanks [@qperrot](https://github.com/qperrot)! - Leave unconfirmed incoming Bitcoin funds out of the spendable balance so it matches what Send max can spend
+
+- [#26283](https://github.com/LedgerHQ/ledger-live/pull/26283) [`bb981c0`](https://github.com/LedgerHQ/ledger-live/commit/bb981c0108a7381a02e593ec6fccd531588a2798) Thanks [@lysyi3m](https://github.com/lysyi3m)! - Report the native fee asset of each fee
+
+- [#26225](https://github.com/LedgerHQ/ledger-live/pull/26225) [`1f1706d`](https://github.com/LedgerHQ/ledger-live/commit/1f1706df4f7e45418578ef081de29ded1fc9f053) Thanks [@qperrot](https://github.com/qperrot)! - Include the fees of unconfirmed descendants in the minimum fee to speed up or cancel a Bitcoin transaction, and offer speed up or cancel only when the replacement can be built
+
+### Patch Changes
+
+- Updated dependencies [[`c57ecc4`](https://github.com/LedgerHQ/ledger-live/commit/c57ecc4f83064335a46dcf7d356802a12ac7b4af), [`57a25c5`](https://github.com/LedgerHQ/ledger-live/commit/57a25c57ef6d1fb0f8667ee6cdb6565b051f4be8), [`1f1706d`](https://github.com/LedgerHQ/ledger-live/commit/1f1706df4f7e45418578ef081de29ded1fc9f053), [`5022ec0`](https://github.com/LedgerHQ/ledger-live/commit/5022ec080c21b9c27dab469c29de5c8cdd817931)]:
+  - @ledgerhq/wallet-btc@2.1.0-next.0
+  - @ledgerhq/ledger-wallet-framework@4.1.0-next.0
+
 ## 1.5.1
 
 ### Patch Changes

@@ -1,5 +1,26 @@
 # @devtools/registry
 
+## 0.13.0-next.0
+
+### Minor Changes
+
+- [#26402](https://github.com/LedgerHQ/ledger-live/pull/26402) [`8a4a77e`](https://github.com/LedgerHQ/ledger-live/commit/8a4a77e69a1f92b19557b1719b5e0791c06eddfb) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Replace the desktop toast overlay with the Lumen Toaster, add a Toasts DevTools tool and remove the unused ToastProvider
+
+- [#26271](https://github.com/LedgerHQ/ledger-live/pull/26271) [`209ef2a`](https://github.com/LedgerHQ/ledger-live/commit/209ef2a7bd758a133a8e7eeb15015946efdaf56e) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Simplify the DevTools tool rows: kind tags per family, info hint on hover, lighter header and a themed DevTools window
+
+### Patch Changes
+
+- Updated dependencies [[`7dcd26f`](https://github.com/LedgerHQ/ledger-live/commit/7dcd26f7b654e0ad18ccf7df87b88c684912a665), [`844bacf`](https://github.com/LedgerHQ/ledger-live/commit/844bacf9cda6ddd6ee504d214c173162dc6e4d16), [`8a4a77e`](https://github.com/LedgerHQ/ledger-live/commit/8a4a77e69a1f92b19557b1719b5e0791c06eddfb), [`99a3f51`](https://github.com/LedgerHQ/ledger-live/commit/99a3f51373b7d08ce74909238ab8ad72bd48a8ec), [`0e28d3e`](https://github.com/LedgerHQ/ledger-live/commit/0e28d3e849e077a12d42f6ca7dcf1f8a944b2c1f)]:
+  - @devtools/account-discovery@0.4.0-next.0
+  - @devtools/cloud-sync@0.5.0-next.0
+  - @devtools/toasts@0.2.0-next.0
+  - @devtools/mock-accounts@0.8.0-next.0
+  - @devtools/account-existence@0.2.0-next.0
+  - @devtools/account-gate@0.2.0-next.0
+  - @devtools/feature-flags@0.14.1-next.0
+  - @devtools/device-onboarding@0.6.5-next.0
+  - @devtools/intent-wallet-sync@0.2.2-next.0
+
 ## 0.12.0
 
 ### Minor Changes

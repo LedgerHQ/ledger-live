@@ -1,5 +1,17 @@
 # @features/flow-pay-card
 
+## 0.9.5-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`0fec709`](https://github.com/LedgerHQ/ledger-live/commit/0fec7099cfe0ebafe8b2eead37d522557d208d86)]:
+  - @features/flow-pay-card-assets@0.10.0-next.0
+  - @features/flow-pay-card-auth@0.15.1-next.0
+  - @features/flow-pay-card-details@0.13.1-next.0
+  - @features/flow-pay-card-transactions@0.9.1-next.0
+  - @features/flow-pay-card-widget@0.9.1-next.0
+  - @domain/api-card-management@0.10.3-next.0
+
 ## 0.9.4
 
 ### Patch Changes

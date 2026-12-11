@@ -1,5 +1,11 @@
 # @domain/entity-derivation-path
 
+## 0.5.0-next.0
+
+### Minor Changes
+
+- [#26095](https://github.com/LedgerHQ/ledger-live/pull/26095) [`d0011f7`](https://github.com/LedgerHQ/ledger-live/commit/d0011f71ea1a610e04c4b9054919dc451fc21801) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Move derivation paths to @domain/entity-derivation-path and derivation modes to @domain/entity-derivation-mode, and select a derivation tag instead of a legacy derivation mode
+
 ## 0.4.0
 
 ### Minor Changes

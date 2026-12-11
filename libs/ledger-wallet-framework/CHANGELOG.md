@@ -1,5 +1,11 @@
 # @ledgerhq/ledger-wallet-framework
 
+## 4.1.0-next.0
+
+### Minor Changes
+
+- [#26392](https://github.com/LedgerHQ/ledger-live/pull/26392) [`5022ec0`](https://github.com/LedgerHQ/ledger-live/commit/5022ec080c21b9c27dab469c29de5c8cdd817931) Thanks [@semeano](https://github.com/semeano)! - Verify the Zcash private address on the device in the new receive flow
+
 ## 4.0.0
 
 ### Major Changes

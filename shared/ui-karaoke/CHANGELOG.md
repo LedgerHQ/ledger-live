@@ -1,5 +1,16 @@
 # @shared/ui-karaoke
 
+## 0.6.0-next.0
+
+### Minor Changes
+
+- [#26405](https://github.com/LedgerHQ/ledger-live/pull/26405) [`f85201e`](https://github.com/LedgerHQ/ledger-live/commit/f85201e596c1e2042035e1440468aca2979f1f1a) Thanks [@tonykhaov](https://github.com/tonykhaov)! - Add the web karaoke: phrases show one by one by themselves, with the glow. The web `UnseededIntroScreen` (same name as mobile) shows the intro karaoke in the Desktop device onboarding QA preview.
+
+### Patch Changes
+
+- Updated dependencies [[`c786651`](https://github.com/LedgerHQ/ledger-live/commit/c786651ad7947d053ad7f7c081f16f6f17af4598), [`f85201e`](https://github.com/LedgerHQ/ledger-live/commit/f85201e596c1e2042035e1440468aca2979f1f1a)]:
+  - @shared/ui-glow@0.3.0-next.0
+
 ## 0.5.0
 
 ### Minor Changes

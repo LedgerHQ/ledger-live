@@ -1,5 +1,17 @@
 # @devtools/cloud-sync
 
+## 0.5.0-next.0
+
+### Minor Changes
+
+- [#26224](https://github.com/LedgerHQ/ledger-live/pull/26224) [`844bacf`](https://github.com/LedgerHQ/ledger-live/commit/844bacf9cda6ddd6ee504d214c173162dc6e4d16) Thanks [@ysitbon](https://github.com/ysitbon)! - Cloud Sync takes a CloudSyncKey and a CloudSyncAuth instead of the v1 trustchain SDK; each v1 caller maps its trustchain and SDK to them
+
+### Patch Changes
+
+- Updated dependencies [[`844bacf`](https://github.com/LedgerHQ/ledger-live/commit/844bacf9cda6ddd6ee504d214c173162dc6e4d16), [`97ff0dd`](https://github.com/LedgerHQ/ledger-live/commit/97ff0dd3cd5c6464b1b158dce238ae54e810e268)]:
+  - @shared/cloud-sync@0.5.0-next.0
+  - @features/platform-wallet-sync@0.2.0-next.0
+
 ## 0.4.1
 
 ### Patch Changes

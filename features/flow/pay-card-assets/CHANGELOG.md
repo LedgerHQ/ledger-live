@@ -1,5 +1,20 @@
 # @features/flow-pay-card-assets
 
+## 0.10.0-next.0
+
+### Minor Changes
+
+- [#26487](https://github.com/LedgerHQ/ledger-live/pull/26487) [`0fec709`](https://github.com/LedgerHQ/ledger-live/commit/0fec7099cfe0ebafe8b2eead37d522557d208d86) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Translate the Move up and Move down accessibility actions of the card assets drawer
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @features/flow-pay-card-auth@0.15.1-next.0
+  - @features/flow-pay-card-transactions@0.9.1-next.0
+  - @domain/api-card-management@0.10.3-next.0
+  - @domain/entity-currency@0.5.4-next.0
+  - @features/flow-pay-card-wallets@0.7.1-next.0
+
 ## 0.9.0
 
 ### Minor Changes

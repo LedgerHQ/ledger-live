@@ -1,5 +1,22 @@
 # @ledgerhq/coin-sui
 
+## 3.1.0-next.0
+
+### Minor Changes
+
+- [#26175](https://github.com/LedgerHQ/ledger-live/pull/26175) [`990d6fb`](https://github.com/LedgerHQ/ledger-live/commit/990d6fb635eb0ee5ed64ad7ed834f2445d1e6159) Thanks [@jnicoulaud-ledger](https://github.com/jnicoulaud-ledger)! - Raise `HistoryPrunedError` (with `lowestAvailableHeight` when reported) when a Sui node rejects a history or checkpoint request below its earliest available checkpoint.
+
+- [#26165](https://github.com/LedgerHQ/ledger-live/pull/26165) [`afc5557`](https://github.com/LedgerHQ/ledger-live/commit/afc5557496888a3a4ef97196a020568f82e3574d) Thanks [@lysyi3m](https://github.com/lysyi3m)! - Fix Sui GraphQL account sync failing when the server cannot resolve a checkpoint digest
+
+- [#26406](https://github.com/LedgerHQ/ledger-live/pull/26406) [`eaa1056`](https://github.com/LedgerHQ/ledger-live/commit/eaa105608cf06738e276107d8f9b426357603ee8) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Bump gql.tada and @gql.tada/internal to versions whose peer range accepts TypeScript 7
+
+- [#25189](https://github.com/LedgerHQ/ledger-live/pull/25189) [`64726a8`](https://github.com/LedgerHQ/ledger-live/commit/64726a80552d04cc32a5e3cf68c5dc1ee1fdcf11) Thanks [@koda-apps](https://github.com/apps/koda-apps)! - Report the native fee asset on operations and block transactions
+
+### Patch Changes
+
+- Updated dependencies [[`5022ec0`](https://github.com/LedgerHQ/ledger-live/commit/5022ec080c21b9c27dab469c29de5c8cdd817931)]:
+  - @ledgerhq/ledger-wallet-framework@4.1.0-next.0
+
 ## 3.0.0
 
 ### Major Changes

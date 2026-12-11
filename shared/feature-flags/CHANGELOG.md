@@ -1,5 +1,19 @@
 # @shared/feature-flags
 
+## 0.35.0-next.0
+
+### Minor Changes
+
+- [#26384](https://github.com/LedgerHQ/ledger-live/pull/26384) [`ce314f3`](https://github.com/LedgerHQ/ledger-live/commit/ce314f34500c24ec971468fd4c13e9627be5ce6e) Thanks [@claudiiafg](https://github.com/claudiiafg)! - Add the addAccountDeviceIntent flag, with a currency list, and send addAccountDeviceIntent in analytics
+
+- [#26389](https://github.com/LedgerHQ/ledger-live/pull/26389) [`28ee3c8`](https://github.com/LedgerHQ/ledger-live/commit/28ee3c82c11b5d0c73aef44314a2ef105b649459) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Remove the swap console A/B test feature flag and keep the swap console on the right of the Asset page
+
+- [#26474](https://github.com/LedgerHQ/ledger-live/pull/26474) [`7d64d04`](https://github.com/LedgerHQ/ledger-live/commit/7d64d041fad40863e3d80eb5f92319fb8b896b41) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Add the lwmAssetAllocationRevamp feature flag
+
+- [#26429](https://github.com/LedgerHQ/ledger-live/pull/26429) [`37c48d0`](https://github.com/LedgerHQ/ledger-live/commit/37c48d0f2a7d08a87846f6c3f7b44ff00ae95238) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Add the assetNews feature flag
+
+- [#26312](https://github.com/LedgerHQ/ledger-live/pull/26312) [`6fe0fce`](https://github.com/LedgerHQ/ledger-live/commit/6fe0fce1eca6af2fbe3f540c610da00da0769e56) Thanks [@dilaouid](https://github.com/dilaouid)! - Add the ptxPerpsWalletConnectRedirect flag for the WalletConnect redirect to perps
+
 ## 0.34.0
 
 ### Minor Changes

@@ -1,5 +1,16 @@
 # @ledgerhq/wallet-pnl
 
+## 0.10.4-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`17970c8`](https://github.com/LedgerHQ/ledger-live/commit/17970c89f5ee3b0a743c302d1ed29d7bf17dfe79), [`5022ec0`](https://github.com/LedgerHQ/ledger-live/commit/5022ec080c21b9c27dab469c29de5c8cdd817931)]:
+  - @domain/entity-currency-crypto@0.23.0-next.0
+  - @ledgerhq/ledger-wallet-framework@4.1.0-next.0
+  - @domain/entity-currency@0.5.4-next.0
+  - @domain/entity-currency-token@0.6.3-next.0
+  - @domain/entity-market-countervalues@0.6.3-next.0
+
 ## 0.10.3
 
 ### Patch Changes

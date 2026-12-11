@@ -1,5 +1,21 @@
 # @domain/entity-account
 
+## 0.7.0-next.0
+
+### Minor Changes
+
+- [#26124](https://github.com/LedgerHQ/ledger-live/pull/26124) [`3c61d1a`](https://github.com/LedgerHQ/ledger-live/commit/3c61d1adf2ede13e3436bd607097b7f1298513fc) Thanks [@michaldebek-ext-max](https://github.com/michaldebek-ext-max)! - Add the `selectAccountUUIDByAddress` selector to find an address account from its network and address
+
+- [#26095](https://github.com/LedgerHQ/ledger-live/pull/26095) [`d0011f7`](https://github.com/LedgerHQ/ledger-live/commit/d0011f71ea1a610e04c4b9054919dc451fc21801) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Move derivation paths to @domain/entity-derivation-path and derivation modes to @domain/entity-derivation-mode, and select a derivation tag instead of a legacy derivation mode
+
+### Patch Changes
+
+- Updated dependencies [[`17970c8`](https://github.com/LedgerHQ/ledger-live/commit/17970c89f5ee3b0a743c302d1ed29d7bf17dfe79), [`d0011f7`](https://github.com/LedgerHQ/ledger-live/commit/d0011f71ea1a610e04c4b9054919dc451fc21801), [`0e28d3e`](https://github.com/LedgerHQ/ledger-live/commit/0e28d3e849e077a12d42f6ca7dcf1f8a944b2c1f)]:
+  - @domain/entity-currency-crypto@0.23.0-next.0
+  - @domain/entity-derivation-mode@0.1.0-next.0
+  - @domain/entity-account-descriptor@0.10.0-next.0
+  - @domain/entity-network@0.2.2-next.0
+
 ## 0.6.0
 
 ### Minor Changes

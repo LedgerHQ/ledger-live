@@ -1,5 +1,13 @@
 # @features/flow-fear-and-greed
 
+## 0.7.2-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`20679c3`](https://github.com/LedgerHQ/ledger-live/commit/20679c39a7ac89d9d37d73071bee701638d7ec74)]:
+  - @shared/ui-queued-bottom-sheet@0.10.0-next.0
+  - @domain/api-market-index-fear-and-greed@0.5.3-next.0
+
 ## 0.7.1
 
 ### Patch Changes

@@ -1,5 +1,19 @@
 # @features/flow-device-os-update
 
+## 0.6.0-next.0
+
+### Minor Changes
+
+- [#26206](https://github.com/LedgerHQ/ledger-live/pull/26206) [`165ee6c`](https://github.com/LedgerHQ/ledger-live/commit/165ee6c51602cde4e9a3a8b9352c8cc855ce87cf) Thanks [@benruseau](https://github.com/benruseau)! - Add the OS update banners to desktop
+
+- [#26235](https://github.com/LedgerHQ/ledger-live/pull/26235) [`02a3aba`](https://github.com/LedgerHQ/ledger-live/commit/02a3aba0914d2ce98f2506b1f6ac4fa38968618d) Thanks [@benruseau](https://github.com/benruseau)! - Recover a device stuck in bootloader or OSU mode with the new OS update flow on Desktop
+
+### Patch Changes
+
+- Updated dependencies [[`20679c3`](https://github.com/LedgerHQ/ledger-live/commit/20679c39a7ac89d9d37d73071bee701638d7ec74)]:
+  - @shared/ui-queued-bottom-sheet@0.10.0-next.0
+  - @shared/ui-info-state@0.10.1-next.0
+
 ## 0.5.0
 
 ### Minor Changes

@@ -1,5 +1,53 @@
 # @features/flow-device-onboarding
 
+## 0.3.0-next.0
+
+### Minor Changes
+
+- [#26266](https://github.com/LedgerHQ/ledger-live/pull/26266) [`8d4b596`](https://github.com/LedgerHQ/ledger-live/commit/8d4b5963fe09a28f06ce8f879a15ce15000f6f07) Thanks [@sarneijim](https://github.com/sarneijim)! - Show the unlock, power-on and reconnect sheets in the Desktop device onboarding funnel when the device is locked, unseeded or disconnected mid-check, and connect a paired device by its id
+
+- [#26222](https://github.com/LedgerHQ/ledger-live/pull/26222) [`49374a8`](https://github.com/LedgerHQ/ledger-live/commit/49374a8c0d7aff938819a465571070dba33330c8) Thanks [@sarneijim](https://github.com/sarneijim)! - Add the genuine check screen and its error dialogs to the desktop device onboarding funnel, sharing its props mapping with mobile
+
+- [#26217](https://github.com/LedgerHQ/ledger-live/pull/26217) [`c362db7`](https://github.com/LedgerHQ/ledger-live/commit/c362db78d19b6545689de32b6ee8ab646faf6fa0) Thanks [@jiyuzhuang](https://github.com/jiyuzhuang)! - Add the Ledger Sync offer screen and its skip confirmation dialog to the desktop device onboarding funnel
+
+- [#26260](https://github.com/LedgerHQ/ledger-live/pull/26260) [`741d918`](https://github.com/LedgerHQ/ledger-live/commit/741d918d74d8edade9074418ee0bbda73c7ae252) Thanks [@jiyuzhuang](https://github.com/jiyuzhuang)! - Add the synchronizing and success phases to the Ledger Sync screen of the desktop device onboarding funnel
+
+- [#26118](https://github.com/LedgerHQ/ledger-live/pull/26118) [`f6af83c`](https://github.com/LedgerHQ/ledger-live/commit/f6af83c3e8e098954359541fe9409ace12b40981) Thanks [@tonykhaov](https://github.com/tonykhaov)! - Add the device onboarding Flow screen to @features/flow-device-onboarding and give the Connect screen a props-only view
+
+- [#25902](https://github.com/LedgerHQ/ledger-live/pull/25902) [`546e0d1`](https://github.com/LedgerHQ/ledger-live/commit/546e0d173975bb86bcc38b9c8042b16857c2f3c0) Thanks [@sarneijim](https://github.com/sarneijim)! - Add the reconnection loop and the OS update with apps restore logic of the desktop device onboarding funnel
+
+- [#26109](https://github.com/LedgerHQ/ledger-live/pull/26109) [`10d7ed9`](https://github.com/LedgerHQ/ledger-live/commit/10d7ed9da7b5535b12e5a988194555df3af7b57a) Thanks [@jiyuzhuang](https://github.com/jiyuzhuang)! - Add the desktop device onboarding funnel exits, seeded completion, Ledger Sync offer eligibility and Ledger Sync activation run, as hooks without views, and export `exitOutcome` from the flow package web entry
+
+- [#26201](https://github.com/LedgerHQ/ledger-live/pull/26201) [`b6baef9`](https://github.com/LedgerHQ/ledger-live/commit/b6baef909918cc0f1fbe5f53d5feb55461a1c8b7) Thanks [@RobinVncnt](https://github.com/RobinVncnt)! - Add the web Setup screen of the device onboarding, shared ViewModels, and a preview of it in the Device onboarding QA tool
+
+- [#26362](https://github.com/LedgerHQ/ledger-live/pull/26362) [`7f16c4f`](https://github.com/LedgerHQ/ledger-live/commit/7f16c4f99fc5f8f0f7754b282c0cc37bd4cfa518) Thanks [@RobinVncnt](https://github.com/RobinVncnt)! - Add the web Setup info card and its dialogs to the device onboarding
+
+- [#26420](https://github.com/LedgerHQ/ledger-live/pull/26420) [`ffc34ad`](https://github.com/LedgerHQ/ledger-live/commit/ffc34ad756d38dfdff509d12975faedd9dadd17e) Thanks [@RobinVncnt](https://github.com/RobinVncnt)! - Run the genuine check inside the web device onboarding Setup screen, with its error and not genuine dialogs
+
+- [#26209](https://github.com/LedgerHQ/ledger-live/pull/26209) [`1cda389`](https://github.com/LedgerHQ/ledger-live/commit/1cda389decde6493a2cc969e6dcd4ea5831df692) Thanks [@jiyuzhuang](https://github.com/jiyuzhuang)! - Remove the PIN info card from the Nano setup screen
+
+- [#26405](https://github.com/LedgerHQ/ledger-live/pull/26405) [`f85201e`](https://github.com/LedgerHQ/ledger-live/commit/f85201e596c1e2042035e1440468aca2979f1f1a) Thanks [@tonykhaov](https://github.com/tonykhaov)! - Add the web karaoke: phrases show one by one by themselves, with the glow. The web `UnseededIntroScreen` (same name as mobile) shows the intro karaoke in the Desktop device onboarding QA preview.
+
+- [#26373](https://github.com/LedgerHQ/ledger-live/pull/26373) [`22299ae`](https://github.com/LedgerHQ/ledger-live/commit/22299aed2a82740e542fcc6754f2c81403ab0fd5) Thanks [@tonykhaov](https://github.com/tonykhaov)! - Show the glow behind the Desktop Setup screen of the device onboarding, and behind the Ledger Sync offer when `showGlow` is set (unseeded device)
+
+- [#26315](https://github.com/LedgerHQ/ledger-live/pull/26315) [`1f7d7c1`](https://github.com/LedgerHQ/ledger-live/commit/1f7d7c152330a2d93c29db7eb3e18a2eaf67ba50) Thanks [@dgreen-ledger](https://github.com/dgreen-ledger)! - Update mobile onboarding Genuine Check wording
+
+- [#26417](https://github.com/LedgerHQ/ledger-live/pull/26417) [`c7fdfbf`](https://github.com/LedgerHQ/ledger-live/commit/c7fdfbf990b78cab0b094b320ef03b8678f45446) Thanks [@RobinVncnt](https://github.com/RobinVncnt)! - Raise the visibility of the device onboarding Setup stepper and info cards
+
+- [#26424](https://github.com/LedgerHQ/ledger-live/pull/26424) [`8298af3`](https://github.com/LedgerHQ/ledger-live/commit/8298af3892ac889d595f3889b0bac0ab8fa384a4) Thanks [@jiyuzhuang](https://github.com/jiyuzhuang)! - Replace the tooltip icon with a chevron on the info card of the new device onboarding
+
+- [#26216](https://github.com/LedgerHQ/ledger-live/pull/26216) [`52ee01e`](https://github.com/LedgerHQ/ledger-live/commit/52ee01e949eff2b0b83f745e14e449819be54885) Thanks [@tonykhaov](https://github.com/tonykhaov)! - Send the device firmware version with every onboarding event: `onboardingDeviceVersion` is the version read when the onboarding starts, and `updatedDeviceVersion` is the new version after an OS update.
+
+### Patch Changes
+
+- Updated dependencies [[`f8b4053`](https://github.com/LedgerHQ/ledger-live/commit/f8b4053494cf56a8defd074ae4f730a4ec3470a5), [`c786651`](https://github.com/LedgerHQ/ledger-live/commit/c786651ad7947d053ad7f7c081f16f6f17af4598), [`f85201e`](https://github.com/LedgerHQ/ledger-live/commit/f85201e596c1e2042035e1440468aca2979f1f1a), [`de050f4`](https://github.com/LedgerHQ/ledger-live/commit/de050f44ec8d92d556e46b98b7f1f26bf851d051), [`20679c3`](https://github.com/LedgerHQ/ledger-live/commit/20679c39a7ac89d9d37d73071bee701638d7ec74), [`52ee01e`](https://github.com/LedgerHQ/ledger-live/commit/52ee01e949eff2b0b83f745e14e449819be54885)]:
+  - @features/platform-device-onboarding@0.10.0-next.0
+  - @shared/ui-glow@0.3.0-next.0
+  - @shared/ui-karaoke@0.6.0-next.0
+  - @shared/ui-queued-bottom-sheet@0.10.0-next.0
+  - @features/platform-device-onboarding-analytics@0.4.0-next.0
+  - @shared/ui-info-state@0.10.1-next.0
+
 ## 0.2.0
 
 ### Minor Changes

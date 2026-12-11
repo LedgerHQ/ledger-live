@@ -1,5 +1,12 @@
 # @domain/entity-account-data
 
+## 0.7.2-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`3c61d1a`](https://github.com/LedgerHQ/ledger-live/commit/3c61d1adf2ede13e3436bd607097b7f1298513fc), [`d0011f7`](https://github.com/LedgerHQ/ledger-live/commit/d0011f71ea1a610e04c4b9054919dc451fc21801)]:
+  - @domain/entity-account@0.7.0-next.0
+
 ## 0.7.1
 
 ### Patch Changes

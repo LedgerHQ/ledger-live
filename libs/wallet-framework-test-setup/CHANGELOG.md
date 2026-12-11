@@ -1,5 +1,13 @@
 # @ledgerhq/wallet-framework-test-setup
 
+## 0.1.22-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`17970c8`](https://github.com/LedgerHQ/ledger-live/commit/17970c89f5ee3b0a743c302d1ed29d7bf17dfe79), [`5022ec0`](https://github.com/LedgerHQ/ledger-live/commit/5022ec080c21b9c27dab469c29de5c8cdd817931)]:
+  - @domain/entity-currency-crypto@0.23.0-next.0
+  - @ledgerhq/ledger-wallet-framework@4.1.0-next.0
+
 ## 0.1.21
 
 ### Patch Changes

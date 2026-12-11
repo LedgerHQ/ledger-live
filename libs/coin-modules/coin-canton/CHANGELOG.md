@@ -1,5 +1,12 @@
 # @ledgerhq/coin-canton
 
+## 4.1.1-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`5022ec0`](https://github.com/LedgerHQ/ledger-live/commit/5022ec080c21b9c27dab469c29de5c8cdd817931)]:
+  - @ledgerhq/ledger-wallet-framework@4.1.0-next.0
+
 ## 4.1.0
 
 ### Minor Changes

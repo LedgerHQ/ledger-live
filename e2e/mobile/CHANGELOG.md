@@ -1,5 +1,11 @@
 # ledger-live-mobile-e2e-tests
 
+## 0.50.0-next.0
+
+### Minor Changes
+
+- [#26280](https://github.com/LedgerHQ/ledger-live/pull/26280) [`9742171`](https://github.com/LedgerHQ/ledger-live/commit/9742171461fc2e22b3a3bba4c5b29c1f58909e20) Thanks [@vtaranushenko-ext-ledger](https://github.com/vtaranushenko-ext-ledger)! - Add an Aleo public send E2E through the new send flow
+
 ## 0.49.0
 
 ### Minor Changes

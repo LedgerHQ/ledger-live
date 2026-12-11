@@ -1,5 +1,39 @@
 # @features/flow-settings-debug
 
+## 0.3.0-next.0
+
+### Minor Changes
+
+- [#26020](https://github.com/LedgerHQ/ledger-live/pull/26020) [`f8b4053`](https://github.com/LedgerHQ/ledger-live/commit/f8b4053494cf56a8defd074ae4f730a4ec3470a5) Thanks [@jiyuzhuang](https://github.com/jiyuzhuang)! - Run the desktop device onboarding QA screen and devtool on the platform run hook, with a desktop adapter that hands the OS update over to the update drawer. The run hook now restarts the machine when another Ledger connects, and the handover reconnects when no update can be shown and the session is lost
+
+- [#26266](https://github.com/LedgerHQ/ledger-live/pull/26266) [`8d4b596`](https://github.com/LedgerHQ/ledger-live/commit/8d4b5963fe09a28f06ce8f879a15ce15000f6f07) Thanks [@sarneijim](https://github.com/sarneijim)! - Show the unlock, power-on and reconnect sheets in the Desktop device onboarding funnel when the device is locked, unseeded or disconnected mid-check, and connect a paired device by its id
+
+- [#26201](https://github.com/LedgerHQ/ledger-live/pull/26201) [`b6baef9`](https://github.com/LedgerHQ/ledger-live/commit/b6baef909918cc0f1fbe5f53d5feb55461a1c8b7) Thanks [@RobinVncnt](https://github.com/RobinVncnt)! - Add the web Setup screen of the device onboarding, shared ViewModels, and a preview of it in the Device onboarding QA tool
+
+- [#26210](https://github.com/LedgerHQ/ledger-live/pull/26210) [`3e85bb6`](https://github.com/LedgerHQ/ledger-live/commit/3e85bb65190b73e5733c842e2b6bcce3f92de93b) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Add 32px bottom padding to debug tool pages and DevTools on desktop
+
+- [#26172](https://github.com/LedgerHQ/ledger-live/pull/26172) [`e6bf9ac`](https://github.com/LedgerHQ/ledger-live/commit/e6bf9acb2f1efa3ffddd5f0442fb72c715e3c9f2) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Migrate the mobile Settings debugging screens to Lumen with the V4 background.
+
+- [#26419](https://github.com/LedgerHQ/ledger-live/pull/26419) [`43c2039`](https://github.com/LedgerHQ/ledger-live/commit/43c203994690b98bdaf141628334c6401e4d4558) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Migrate the experimental header and screen to Lumen in the new Settings, link the header to Developer or Debug, and add a Hide Developer mode banner toggle
+
+- [#26282](https://github.com/LedgerHQ/ledger-live/pull/26282) [`bd755e5`](https://github.com/LedgerHQ/ledger-live/commit/bd755e5d6ee142795ce711c649372ad49593ea06) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Move the InfoState debug tool into the Debug settings package for desktop and mobile
+
+- [#26194](https://github.com/LedgerHQ/ledger-live/pull/26194) [`cc0512d`](https://github.com/LedgerHQ/ledger-live/commit/cc0512de0393fee19d5135ae0badfe5a79ea0843) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Migrate the mobile Start tour, Transactions alerts, Videos and Lottie debug tools to Lumen with the V4 background.
+
+- [#26245](https://github.com/LedgerHQ/ledger-live/pull/26245) [`ce0b307`](https://github.com/LedgerHQ/ledger-live/commit/ce0b3074a6c9b5c368068faf4d11a929686996d5) Thanks [@OlivierFreyssinet](https://github.com/OlivierFreyssinet)! - Add a Connect new device tool to the desktop Debug section that mounts the connect screen
+
+- [#26173](https://github.com/LedgerHQ/ledger-live/pull/26173) [`8b7c57a`](https://github.com/LedgerHQ/ledger-live/commit/8b7c57a459952dfd14ab7a1c2a6897bc894e3b18) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Add the Large Mover tool to the mobile Settings Debug menu
+
+- [#26192](https://github.com/LedgerHQ/ledger-live/pull/26192) [`90f5c72`](https://github.com/LedgerHQ/ledger-live/commit/90f5c72a1286140e1e1a90d74ac3805db1f63ee6) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Migrate the mobile Swap, Snackbars, Tooltip and Terms of use debug tools to Lumen with the V4 background.
+
+### Patch Changes
+
+- Updated dependencies [[`f8b4053`](https://github.com/LedgerHQ/ledger-live/commit/f8b4053494cf56a8defd074ae4f730a4ec3470a5), [`de050f4`](https://github.com/LedgerHQ/ledger-live/commit/de050f44ec8d92d556e46b98b7f1f26bf851d051), [`20679c3`](https://github.com/LedgerHQ/ledger-live/commit/20679c39a7ac89d9d37d73071bee701638d7ec74), [`52ee01e`](https://github.com/LedgerHQ/ledger-live/commit/52ee01e949eff2b0b83f745e14e449819be54885)]:
+  - @features/platform-device-onboarding@0.10.0-next.0
+  - @shared/ui-queued-bottom-sheet@0.10.0-next.0
+  - @features/flow-settings@0.3.1-next.0
+  - @shared/ui-info-state@0.10.1-next.0
+
 ## 0.2.0
 
 ### Minor Changes

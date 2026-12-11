@@ -1,5 +1,13 @@
 # @ledgerhq/coin-celo
 
+## 5.0.1-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`305c715`](https://github.com/LedgerHQ/ledger-live/commit/305c715785c7a3faa92ae22a8e9d62b0476d5d6a), [`5022ec0`](https://github.com/LedgerHQ/ledger-live/commit/5022ec080c21b9c27dab469c29de5c8cdd817931)]:
+  - @ledgerhq/hw-app-eth@7.15.0-next.0
+  - @ledgerhq/ledger-wallet-framework@4.1.0-next.0
+
 ## 5.0.0
 
 ### Major Changes

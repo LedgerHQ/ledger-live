@@ -1,6 +1,6 @@
 {
   "name": "@domain/entity-account-gate",
-  "version": "0.2.1",
+  "version": "0.3.0-next.0",
   "private": true,
   "description": "Account gate entity: what blocks an account or one of its assets on chain",
   "main": "src/index.ts",

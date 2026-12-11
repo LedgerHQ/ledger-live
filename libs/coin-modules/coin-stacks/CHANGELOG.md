@@ -1,5 +1,16 @@
 # @ledgerhq/coin-stacks
 
+## 0.39.0-next.0
+
+### Minor Changes
+
+- [#26283](https://github.com/LedgerHQ/ledger-live/pull/26283) [`bb981c0`](https://github.com/LedgerHQ/ledger-live/commit/bb981c0108a7381a02e593ec6fccd531588a2798) Thanks [@lysyi3m](https://github.com/lysyi3m)! - Report the native fee asset of each fee
+
+### Patch Changes
+
+- Updated dependencies [[`5022ec0`](https://github.com/LedgerHQ/ledger-live/commit/5022ec080c21b9c27dab469c29de5c8cdd817931)]:
+  - @ledgerhq/ledger-wallet-framework@4.1.0-next.0
+
 ## 0.38.2
 
 ### Patch Changes

@@ -1,5 +1,375 @@
 # ledger-live-desktop
 
+## 4.33.0-next.0
+
+### Minor Changes
+
+- [#26342](https://github.com/LedgerHQ/ledger-live/pull/26342) [`6cc11cd`](https://github.com/LedgerHQ/ledger-live/commit/6cc11cdf1565d2befd1018e0e742a5f2cc9ccdfd) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Fix the 6 months timeframe: read the 6M price change from the market API's 200D value, add 6M and 5Y to the mobile asset page with a scrollable timeframe selector, drop 6M from the mobile market filters, and label the desktop market columns "1D Volume" and "Price change"
+
+- [#26052](https://github.com/LedgerHQ/ledger-live/pull/26052) [`e785d62`](https://github.com/LedgerHQ/ledger-live/commit/e785d621b6cd2455c46c579141c596b5ba120e00) Thanks [@alexstapenka-ledger](https://github.com/alexstapenka-ledger)! - Withdraw the SOL stake position dialog a live app opened, unless its transaction is signed, when the live app moves to another origin
+
+- [#25191](https://github.com/LedgerHQ/ledger-live/pull/25191) [`87e91f7`](https://github.com/LedgerHQ/ledger-live/commit/87e91f71652f82df9b3e6a71ed0139b2ee54f82e) Thanks [@alexstapenka-ledger](https://github.com/alexstapenka-ledger)! - Open a Solana delegation of the account page in the stake position dialog from its View details action, behind the `accountPage` parameter of the `ptxEarnSolStaking` feature flag. The Solana account page entries that start a delegation (header action, empty state, delegate banner, Stake button) open Earn while `ptxEarnSolStaking` is enabled
+
+- [#26052](https://github.com/LedgerHQ/ledger-live/pull/26052) [`e785d62`](https://github.com/LedgerHQ/ledger-live/commit/e785d621b6cd2455c46c579141c596b5ba120e00) Thanks [@alexstapenka-ledger](https://github.com/alexstapenka-ledger)! - Show the SOL stake position dialog from the Earn backend data layer, sign its exit through the device intent executor, and let Earn fall back to its own menu when the position cannot be shown
+
+- [#26051](https://github.com/LedgerHQ/ledger-live/pull/26051) [`a4d788a`](https://github.com/LedgerHQ/ledger-live/commit/a4d788a928877c43dd99ca9533b79928487342de) Thanks [@alexstapenka-ledger](https://github.com/alexstapenka-ledger)! - Add the SOL stake position content: its details, then its full deactivation or withdrawal signed on the device. The feature is behind the `ptxEarnSolStaking` feature flag
+
+- [#25000](https://github.com/LedgerHQ/ledger-live/pull/25000) [`1bfa333`](https://github.com/LedgerHQ/ledger-live/commit/1bfa333e63d478f253a6f2618a7784bf57824962) Thanks [@alexstapenka-ledger](https://github.com/alexstapenka-ledger)! - Configure the Earn service of the app and host the stake position dialog that the Wallet API stake position request opens
+
+- [#26052](https://github.com/LedgerHQ/ledger-live/pull/26052) [`e785d62`](https://github.com/LedgerHQ/ledger-live/commit/e785d621b6cd2455c46c579141c596b5ba120e00) Thanks [@alexstapenka-ledger](https://github.com/alexstapenka-ledger)! - Open a SOL stake position from the Earn dashboard in one dialog: its details, then its full deactivation or withdrawal signed on the device. The feature is behind the `ptxEarnSolStaking` feature flag
+
+- [#26256](https://github.com/LedgerHQ/ledger-live/pull/26256) [`86babe9`](https://github.com/LedgerHQ/ledger-live/commit/86babe90a661bfe4bdeb0856ec2424ce8011ef76) Thanks [@alexstapenka-ledger](https://github.com/alexstapenka-ledger)! - Open a SOL stake position straight on the confirmation of its withdrawal when Earn asks for it from the withdraw icon of a deactivated row
+
+- [#26384](https://github.com/LedgerHQ/ledger-live/pull/26384) [`ce314f3`](https://github.com/LedgerHQ/ledger-live/commit/ce314f34500c24ec971468fd4c13e9627be5ce6e) Thanks [@claudiiafg](https://github.com/claudiiafg)! - Add the addAccountDeviceIntent flag, with a currency list, and send addAccountDeviceIntent in analytics
+
+- [#26415](https://github.com/LedgerHQ/ledger-live/pull/26415) [`ed26faf`](https://github.com/LedgerHQ/ledger-live/commit/ed26faf1b510a9299341aa056bc34c9ab5331ae3) Thanks [@claudiiafg](https://github.com/claudiiafg)! - Add account: explain server, network, unsupported derivation and unsupported asset scan errors, and hide the empty found count before the first account
+
+- [#26448](https://github.com/LedgerHQ/ledger-live/pull/26448) [`3f854c3`](https://github.com/LedgerHQ/ledger-live/commit/3f854c33fa16d4b83ecef0b791681cd78f19c3a5) Thanks [@claudiiafg](https://github.com/claudiiafg)! - Track the new Add Account scan and send addAccountFlow on the new and legacy Add Account events
+
+- [#26170](https://github.com/LedgerHQ/ledger-live/pull/26170) [`c239eb4`](https://github.com/LedgerHQ/ledger-live/commit/c239eb4395e82accab4a32b1d9a4095eb354f407) Thanks [@Valentin-Ledger](https://github.com/Valentin-Ledger)! - Add a Borrow CTA on eligible collateral and borrowed-token asset pages on desktop, gated by the borrowMarkets flag, and open the Borrow deposit flow from it or from ledgerlive://borrow?intent=deposit
+
+- [#26020](https://github.com/LedgerHQ/ledger-live/pull/26020) [`f8b4053`](https://github.com/LedgerHQ/ledger-live/commit/f8b4053494cf56a8defd074ae4f730a4ec3470a5) Thanks [@jiyuzhuang](https://github.com/jiyuzhuang)! - Run the desktop device onboarding QA screen and devtool on the platform run hook, with a desktop adapter that hands the OS update over to the update drawer. The run hook now restarts the machine when another Ledger connects, and the handover reconnects when no update can be shown and the session is lost
+
+- [#26266](https://github.com/LedgerHQ/ledger-live/pull/26266) [`8d4b596`](https://github.com/LedgerHQ/ledger-live/commit/8d4b5963fe09a28f06ce8f879a15ce15000f6f07) Thanks [@sarneijim](https://github.com/sarneijim)! - Show the unlock, power-on and reconnect sheets in the Desktop device onboarding funnel when the device is locked, unseeded or disconnected mid-check, and connect a paired device by its id
+
+- [#26222](https://github.com/LedgerHQ/ledger-live/pull/26222) [`49374a8`](https://github.com/LedgerHQ/ledger-live/commit/49374a8c0d7aff938819a465571070dba33330c8) Thanks [@sarneijim](https://github.com/sarneijim)! - Add the genuine check screen and its error dialogs to the desktop device onboarding funnel, sharing its props mapping with mobile
+
+- [#26217](https://github.com/LedgerHQ/ledger-live/pull/26217) [`c362db7`](https://github.com/LedgerHQ/ledger-live/commit/c362db78d19b6545689de32b6ee8ab646faf6fa0) Thanks [@jiyuzhuang](https://github.com/jiyuzhuang)! - Add the Ledger Sync offer screen and its skip confirmation dialog to the desktop device onboarding funnel
+
+- [#26260](https://github.com/LedgerHQ/ledger-live/pull/26260) [`741d918`](https://github.com/LedgerHQ/ledger-live/commit/741d918d74d8edade9074418ee0bbda73c7ae252) Thanks [@jiyuzhuang](https://github.com/jiyuzhuang)! - Add the synchronizing and success phases to the Ledger Sync screen of the desktop device onboarding funnel
+
+- [#26167](https://github.com/LedgerHQ/ledger-live/pull/26167) [`ada3310`](https://github.com/LedgerHQ/ledger-live/commit/ada331017e29dcf42be8401ab62e0d0b3e9a96ea) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Gather the saved settings upgrades and add the sections that compose and split the saved settings
+
+- [#26178](https://github.com/LedgerHQ/ledger-live/pull/26178) [`d8e4e9c`](https://github.com/LedgerHQ/ledger-live/commit/d8e4e9c78ff29794ca82bf9abcd539963908e2dc) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Move the Security settings values (hide balance, MEV protection, auto-lock) out of the apps into their own package
+
+- [#26249](https://github.com/LedgerHQ/ledger-live/pull/26249) [`cc30425`](https://github.com/LedgerHQ/ledger-live/commit/cc304254c0a09b2e8a5ba1c578d1554abf3cfa8a) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Move the Privacy settings values (app performance, personalized experience, bug reports and the analytics consent) out of the apps into their own package, and share the "is tracking on" rule between both apps
+
+- [#26387](https://github.com/LedgerHQ/ledger-live/pull/26387) [`388f9f0`](https://github.com/LedgerHQ/ledger-live/commit/388f9f0e87e595ce0d9b468878d994fc1e33a5c8) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Move the Currency settings value out of the apps into its own package
+
+- [#25902](https://github.com/LedgerHQ/ledger-live/pull/25902) [`546e0d1`](https://github.com/LedgerHQ/ledger-live/commit/546e0d173975bb86bcc38b9c8042b16857c2f3c0) Thanks [@sarneijim](https://github.com/sarneijim)! - Add the reconnection loop and the OS update with apps restore logic of the desktop device onboarding funnel
+
+- [#26109](https://github.com/LedgerHQ/ledger-live/pull/26109) [`10d7ed9`](https://github.com/LedgerHQ/ledger-live/commit/10d7ed9da7b5535b12e5a988194555df3af7b57a) Thanks [@jiyuzhuang](https://github.com/jiyuzhuang)! - Add the desktop device onboarding funnel exits, seeded completion, Ledger Sync offer eligibility and Ledger Sync activation run, as hooks without views, and export `exitOutcome` from the flow package web entry
+
+- [#26201](https://github.com/LedgerHQ/ledger-live/pull/26201) [`b6baef9`](https://github.com/LedgerHQ/ledger-live/commit/b6baef909918cc0f1fbe5f53d5feb55461a1c8b7) Thanks [@RobinVncnt](https://github.com/RobinVncnt)! - Add the web Setup screen of the device onboarding, shared ViewModels, and a preview of it in the Device onboarding QA tool
+
+- [#26362](https://github.com/LedgerHQ/ledger-live/pull/26362) [`7f16c4f`](https://github.com/LedgerHQ/ledger-live/commit/7f16c4f99fc5f8f0f7754b282c0cc37bd4cfa518) Thanks [@RobinVncnt](https://github.com/RobinVncnt)! - Add the web Setup info card and its dialogs to the device onboarding
+
+- [#26420](https://github.com/LedgerHQ/ledger-live/pull/26420) [`ffc34ad`](https://github.com/LedgerHQ/ledger-live/commit/ffc34ad756d38dfdff509d12975faedd9dadd17e) Thanks [@RobinVncnt](https://github.com/RobinVncnt)! - Run the genuine check inside the web device onboarding Setup screen, with its error and not genuine dialogs
+
+- [#26195](https://github.com/LedgerHQ/ledger-live/pull/26195) [`1549205`](https://github.com/LedgerHQ/ledger-live/commit/15492051fec721b46d785db1453da383b0482f00) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Add releaseNotes feature flag, disabled by default, to show the hardcoded release notes after an update
+
+- [#26291](https://github.com/LedgerHQ/ledger-live/pull/26291) [`3948afb`](https://github.com/LedgerHQ/ledger-live/commit/3948afb9d7469745dad243b358ba15c7e3c6983e) Thanks [@jiyuzhuang](https://github.com/jiyuzhuang)! - Add an onboarding firmware recovery route so a device in bootloader or OSU mode resumes its update before onboarding completes. With `ldmkOsUpdates` on, the OS update recovery handles Stax, Flex and Nano Gen5 instead, and Nano S Plus and Nano X keep the route
+
+- [#26405](https://github.com/LedgerHQ/ledger-live/pull/26405) [`f85201e`](https://github.com/LedgerHQ/ledger-live/commit/f85201e596c1e2042035e1440468aca2979f1f1a) Thanks [@tonykhaov](https://github.com/tonykhaov)! - Add the web karaoke: phrases show one by one by themselves, with the glow. The web `UnseededIntroScreen` (same name as mobile) shows the intro karaoke in the Desktop device onboarding QA preview.
+
+- [#26373](https://github.com/LedgerHQ/ledger-live/pull/26373) [`22299ae`](https://github.com/LedgerHQ/ledger-live/commit/22299aed2a82740e542fcc6754f2c81403ab0fd5) Thanks [@tonykhaov](https://github.com/tonykhaov)! - Show the glow behind the Desktop Setup screen of the device onboarding, and behind the Ledger Sync offer when `showGlow` is set (unseeded device)
+
+- [#26157](https://github.com/LedgerHQ/ledger-live/pull/26157) [`bbb5e01`](https://github.com/LedgerHQ/ledger-live/commit/bbb5e01a58b47cabdaf18bf18b15b5ae18a90f49) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Redesign the DevTools web shell as a Ledger Wallet V4 list with search, category tabs and a layer tag on each tool
+
+- [#26158](https://github.com/LedgerHQ/ledger-live/pull/26158) [`11fc633`](https://github.com/LedgerHQ/ledger-live/commit/11fc633439186c403f5d0c7478b3295b92de6e12) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Add a List and Grid layout toggle to the DevTools web shell, kept for the app session
+
+- [#26159](https://github.com/LedgerHQ/ledger-live/pull/26159) [`def9d28`](https://github.com/LedgerHQ/ledger-live/commit/def9d28d4ac679c6176f69bbf636c780c5a1945e) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Add a Recent tab to the DevTools web shell and open on it instead of on the tool left open
+
+- [#26160](https://github.com/LedgerHQ/ledger-live/pull/26160) [`54e5e8c`](https://github.com/LedgerHQ/ledger-live/commit/54e5e8c8ffee7c521c7ac239972f91a97381057f) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Hide the DevTools list header and back button in the DevTools window and share the app fonts with it
+
+- [#26161](https://github.com/LedgerHQ/ledger-live/pull/26161) [`9fb58f3`](https://github.com/LedgerHQ/ledger-live/commit/9fb58f38929722dcd79c2b7cfb7b73e25983e421) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Open DevTools inside the Settings Debug section from the Devtools row and its tool shortcuts, and go back to where it was opened from
+
+- [#26183](https://github.com/LedgerHQ/ledger-live/pull/26183) [`0beea89`](https://github.com/LedgerHQ/ledger-live/commit/0beea89f09387c5a6abf453f454e02f3652a8d13) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Move the Asset management settings values (token toggles, hidden tokens, crypto assets settings, memo warning skip) out of the apps into their own package
+
+- [#26253](https://github.com/LedgerHQ/ledger-live/pull/26253) [`3f6f701`](https://github.com/LedgerHQ/ledger-live/commit/3f6f7019ce4688924e7f158e3a5787dbec8ff28c) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Rename the "Contacts" profile menu entry point to "Ledger Address Book"
+
+- [#26210](https://github.com/LedgerHQ/ledger-live/pull/26210) [`3e85bb6`](https://github.com/LedgerHQ/ledger-live/commit/3e85bb65190b73e5733c842e2b6bcce3f92de93b) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Add 32px bottom padding to debug tool pages and DevTools on desktop
+
+- [#26333](https://github.com/LedgerHQ/ledger-live/pull/26333) [`de050f4`](https://github.com/LedgerHQ/ledger-live/commit/de050f44ec8d92d556e46b98b7f1f26bf851d051) Thanks [@RobinVncnt](https://github.com/RobinVncnt)! - Speed up the OS update check in the device onboarding by resolving the update path instead of fetching the full device metadata
+
+- [#26322](https://github.com/LedgerHQ/ledger-live/pull/26322) [`21993f7`](https://github.com/LedgerHQ/ledger-live/commit/21993f7c1ff9df82d633bcb53d7784d89a75da08) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Move the Theme settings values out of the apps into their own package
+
+- [#26340](https://github.com/LedgerHQ/ledger-live/pull/26340) [`452dff2`](https://github.com/LedgerHQ/ledger-live/commit/452dff250361341c1dbddda1d5ce806ba1ae5e2e) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Move the Language and Region settings values out of the apps into their own package
+
+- [#26366](https://github.com/LedgerHQ/ledger-live/pull/26366) [`82bf5f8`](https://github.com/LedgerHQ/ledger-live/commit/82bf5f8e690e8d8febe9686f851d1e246b35f84b) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Fix the Fear and Greed gauge dot not matching the value on desktop
+
+- [#26375](https://github.com/LedgerHQ/ledger-live/pull/26375) [`4d52166`](https://github.com/LedgerHQ/ledger-live/commit/4d521668322cf2962e9d0f9487be39376cd5ac1d) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Show a 0.00 balance in the account detail header for testnet accounts without countervalue
+
+- [#26417](https://github.com/LedgerHQ/ledger-live/pull/26417) [`c7fdfbf`](https://github.com/LedgerHQ/ledger-live/commit/c7fdfbf990b78cab0b094b320ef03b8678f45446) Thanks [@RobinVncnt](https://github.com/RobinVncnt)! - Raise the visibility of the device onboarding Setup stepper and info cards
+
+- [#26389](https://github.com/LedgerHQ/ledger-live/pull/26389) [`28ee3c8`](https://github.com/LedgerHQ/ledger-live/commit/28ee3c82c11b5d0c73aef44314a2ef105b649459) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Remove the swap console A/B test feature flag and keep the swap console on the right of the Asset page
+
+- [#26396](https://github.com/LedgerHQ/ledger-live/pull/26396) [`bc0ed65`](https://github.com/LedgerHQ/ledger-live/commit/bc0ed657e85675e88e09188001ebd88b9e76bad0) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Add assetWithFunds property to the Asset page event
+
+- [#26411](https://github.com/LedgerHQ/ledger-live/pull/26411) [`2552145`](https://github.com/LedgerHQ/ledger-live/commit/2552145937c3d9ce7280accad37e07fd62fb7b04) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Track asset_clicked with flow portfolio on portfolio asset entry points and explore_all on desktop stocks empty state
+
+- [#26438](https://github.com/LedgerHQ/ledger-live/pull/26438) [`559acdc`](https://github.com/LedgerHQ/ledger-live/commit/559acdc84f77d4c962c6053c52c17185c8ca0787) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Track asset_clicked with flow market banner or asset section and a category property on portfolio entry points
+
+- [#25467](https://github.com/LedgerHQ/ledger-live/pull/25467) [`8913b0d`](https://github.com/LedgerHQ/ledger-live/commit/8913b0d4f8810f7b02f096047354c1e6a7c08d6a) Thanks [@beths-ledger](https://github.com/beths-ledger)! - Follow a pending operation to its confirmed version in the operation details, and show the user's own operation before its fees
+
+- [#25346](https://github.com/LedgerHQ/ledger-live/pull/25346) [`f797fb9`](https://github.com/LedgerHQ/ledger-live/commit/f797fb98b77f912711bf916ac25607584fae09f9) Thanks [@koda-apps](https://github.com/apps/koda-apps)! - Rename the Borrow entry point and services tile labels to "Crypto Loan"
+
+- [#25928](https://github.com/LedgerHQ/ledger-live/pull/25928) [`4932eea`](https://github.com/LedgerHQ/ledger-live/commit/4932eea7b4023658f9fe5e800d75de83f3f36afd) Thanks [@OlivierFreyssinet](https://github.com/OlivierFreyssinet)! - Show the Device Locked, Device Busy and Disconnected screens for Connect App errors that showed the generic error screen, and track the error that reported a disconnection
+
+- [#25912](https://github.com/LedgerHQ/ledger-live/pull/25912) [`6760876`](https://github.com/LedgerHQ/ledger-live/commit/6760876e8f19b5c5d50c2c280e8091d1bdac009f) Thanks [@ooke-ledger](https://github.com/ooke-ledger)! - Stop reporting a swap as cancelled when the drawer is closed while its signed transaction is being broadcast
+
+- [#26072](https://github.com/LedgerHQ/ledger-live/pull/26072) [`305c715`](https://github.com/LedgerHQ/ledger-live/commit/305c715785c7a3faa92ae22a8e9d62b0476d5d6a) Thanks [@amaslakov](https://github.com/amaslakov)! - Tell Celo users why the Celo app rejects a transaction instead of always asking to enable blind signing
+
+- [#26371](https://github.com/LedgerHQ/ledger-live/pull/26371) [`c94090b`](https://github.com/LedgerHQ/ledger-live/commit/c94090bf8c1971953901d9e234024280cefc4047) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Show filled wallet and compass icons for the active Accounts and Discover sidebar items
+
+- [#26243](https://github.com/LedgerHQ/ledger-live/pull/26243) [`e290840`](https://github.com/LedgerHQ/ledger-live/commit/e290840b81a1552b48901f4287d9dc5732b7650d) Thanks [@OlivierFreyssinet](https://github.com/OlivierFreyssinet)! - Add the views of the desktop connect screen: discovering with its device list, connecting and connected
+
+- [#26206](https://github.com/LedgerHQ/ledger-live/pull/26206) [`165ee6c`](https://github.com/LedgerHQ/ledger-live/commit/165ee6c51602cde4e9a3a8b9352c8cc855ce87cf) Thanks [@benruseau](https://github.com/benruseau)! - Add the OS update banners to desktop
+
+- [#26323](https://github.com/LedgerHQ/ledger-live/pull/26323) [`c2e572b`](https://github.com/LedgerHQ/ledger-live/commit/c2e572b39af107f7d793bcb97f2b4eefa8b9a039) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Align the Discover page with the Wallet 4.0 layout and Lumen design system
+
+- [#26368](https://github.com/LedgerHQ/ledger-live/pull/26368) [`c8ddefc`](https://github.com/LedgerHQ/ledger-live/commit/c8ddefcc50fa48aa45f3ed0f549b09021b5e6ae1) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Bump Lumen UI packages and keep the full recipient text in the mobile Send recipient card
+
+- [#26241](https://github.com/LedgerHQ/ledger-live/pull/26241) [`a92658a`](https://github.com/LedgerHQ/ledger-live/commit/a92658ae882664e8ab19d1dba563c1f6ce9b2e9b) Thanks [@OlivierFreyssinet](https://github.com/OlivierFreyssinet)! - Extract the desktop connection error UI from the Device Intent Executor into DeviceConnection
+
+- [#25946](https://github.com/LedgerHQ/ledger-live/pull/25946) [`b6910c8`](https://github.com/LedgerHQ/ledger-live/commit/b6910c86436199cb4896532f96a58bcb37d4dea0) Thanks [@ishaba](https://github.com/ishaba)! - Show a spinner on the desktop Send network fees while the Tronify eligibility check is pending, and keep the row closed when it is blocked
+
+- [#26265](https://github.com/LedgerHQ/ledger-live/pull/26265) [`c4e3d66`](https://github.com/LedgerHQ/ledger-live/commit/c4e3d66b6f5a11fd939bf5f23a0d40def842c2d3) Thanks [@michalmisiejuk-ext-collab](https://github.com/michalmisiejuk-ext-collab)! - Bump `@ledgerhq/auth` to 0.4.0, `@ledgerhq/ledger-key-ring-protocol` to 1.3.1 and `ws` to 8.23.1; Ledger Wallet desktop gets its Keycloak token with `lwdAuth` on.
+
+- [#26317](https://github.com/LedgerHQ/ledger-live/pull/26317) [`213d990`](https://github.com/LedgerHQ/ledger-live/commit/213d990f66262cf9c54b9270a9c5478d6958cccb) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Use the Home background on Accounts, Transaction history, Settings, Asset and Account pages
+
+- [#26348](https://github.com/LedgerHQ/ledger-live/pull/26348) [`8213c77`](https://github.com/LedgerHQ/ledger-live/commit/8213c77f6cea7c56541c1fa3cbc606df8c8f960b) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Add the Perps entry points to the global search and to the asset page behind the entryPointsServices flag
+
+- [#25846](https://github.com/LedgerHQ/ledger-live/pull/25846) [`9f76e5e`](https://github.com/LedgerHQ/ledger-live/commit/9f76e5e08348038ee26c1331b482b94b0b5eee52) Thanks [@OlivierFreyssinet](https://github.com/OlivierFreyssinet)! - Track device flow errors after the app is ready with `deviceflow_intent_failed` and `deviceflow_intent_aborted`, and add the error to the Unknown Intent Error and Invalid State page events
+
+- [#26282](https://github.com/LedgerHQ/ledger-live/pull/26282) [`bd755e5`](https://github.com/LedgerHQ/ledger-live/commit/bd755e5d6ee142795ce711c649372ad49593ea06) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Move the InfoState debug tool into the Debug settings package for desktop and mobile
+
+- [#26461](https://github.com/LedgerHQ/ledger-live/pull/26461) [`57a25c5`](https://github.com/LedgerHQ/ledger-live/commit/57a25c57ef6d1fb0f8667ee6cdb6565b051f4be8) Thanks [@ypolishchuk-ledger](https://github.com/ypolishchuk-ledger)! - Keep the Bitcoin receive address unused when two syncs of the same account overlap
+
+- [#26174](https://github.com/LedgerHQ/ledger-live/pull/26174) [`14441d3`](https://github.com/LedgerHQ/ledger-live/commit/14441d307ad25dcdd01bcc96a03b57d8d1e48548) Thanks [@dilaouid](https://github.com/dilaouid)! - feat(wallet-api): Describe the live-app manifest dapp per chain family: evm keeps chainID, solana networks use a cluster
+
+- [#26224](https://github.com/LedgerHQ/ledger-live/pull/26224) [`844bacf`](https://github.com/LedgerHQ/ledger-live/commit/844bacf9cda6ddd6ee504d214c173162dc6e4d16) Thanks [@ysitbon](https://github.com/ysitbon)! - Cloud Sync takes a CloudSyncKey and a CloudSyncAuth instead of the v1 trustchain SDK; each v1 caller maps its trustchain and SDK to them
+
+- [#26293](https://github.com/LedgerHQ/ledger-live/pull/26293) [`5ef80db`](https://github.com/LedgerHQ/ledger-live/commit/5ef80db814fb8e21d5618c513ac25736e5945572) Thanks [@Justkant](https://github.com/Justkant)! - Select dApp injected provider script from `manifest.dapp.provider` on Desktop and Mobile
+
+- [#25929](https://github.com/LedgerHQ/ledger-live/pull/25929) [`cf522e0`](https://github.com/LedgerHQ/ledger-live/commit/cf522e0dc5a2a4fd51bca6c9af11590d701bd2a4) Thanks [@henri-ly](https://github.com/henri-ly)! - Send `tx_settlement` observability logs to Datadog from Ledger Wallet Desktop
+
+- [#26064](https://github.com/LedgerHQ/ledger-live/pull/26064) [`d65f58c`](https://github.com/LedgerHQ/ledger-live/commit/d65f58caf641f395af5c0e5d97ba356ddcd7ed1b) Thanks [@dilaouid](https://github.com/dilaouid)! - feat(tracking): track late operations found by an account sync
+
+- [#26156](https://github.com/LedgerHQ/ledger-live/pull/26156) [`5b8afa9`](https://github.com/LedgerHQ/ledger-live/commit/5b8afa9c5a47c6a475746942036bb954babe09d0) Thanks [@michalmisiejuk-ext-collab](https://github.com/michalmisiejuk-ext-collab)! - Bump ts-libs packages (`@ledgerhq/auth` 0.3.0, `@ledgerhq/devices` 8.19.1, `@ledgerhq/hw-ledger-key-ring-protocol` 1.2.0, `@ledgerhq/hw-transport` 6.37.1, `@ledgerhq/hw-transport-mocker` 6.36.1, `@ledgerhq/ledger-key-ring-protocol` 1.3.0); wallet-cli renews an expiring API token instead of logging in again.
+
+- [#26402](https://github.com/LedgerHQ/ledger-live/pull/26402) [`8a4a77e`](https://github.com/LedgerHQ/ledger-live/commit/8a4a77e69a1f92b19557b1719b5e0791c06eddfb) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Replace the desktop toast overlay with the Lumen Toaster, add a Toasts DevTools tool and remove the unused ToastProvider
+
+- [#26259](https://github.com/LedgerHQ/ledger-live/pull/26259) [`17970c8`](https://github.com/LedgerHQ/ledger-live/commit/17970c89f5ee3b0a743c302d1ed29d7bf17dfe79) Thanks [@semeano](https://github.com/semeano)! - Fix Alpen mainnet explorer URL
+
+- [#26245](https://github.com/LedgerHQ/ledger-live/pull/26245) [`ce0b307`](https://github.com/LedgerHQ/ledger-live/commit/ce0b3074a6c9b5c368068faf4d11a929686996d5) Thanks [@OlivierFreyssinet](https://github.com/OlivierFreyssinet)! - Add a Connect new device tool to the desktop Debug section that mounts the connect screen
+
+- [#26290](https://github.com/LedgerHQ/ledger-live/pull/26290) [`74b5476`](https://github.com/LedgerHQ/ledger-live/commit/74b54769056535eb1ff902e11c9888194d47a0ac) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Open the Braze content cards debug tool as a global dialog and split it into MVVM components
+
+- [#26214](https://github.com/LedgerHQ/ledger-live/pull/26214) [`fd73056`](https://github.com/LedgerHQ/ledger-live/commit/fd7305623d5cb6515a0338230a9bfedc79e4c65b) Thanks [@vpenskyi-ledger](https://github.com/vpenskyi-ledger)! - Open the swap details from See details before the provider-sent transaction (1inch Fusion) is synced
+
+- [#26455](https://github.com/LedgerHQ/ledger-live/pull/26455) [`c07f403`](https://github.com/LedgerHQ/ledger-live/commit/c07f40350b817dd8b24fc1cbe188d558e5439051) Thanks [@Moustafa-Koterba](https://github.com/Moustafa-Koterba)! - Select the dApp account from the manifest network currencies for any chain family, ignore an initial account that no manifest network supports, and cover the Desktop and Mobile account gates with a Solana manifest
+
+- [#25944](https://github.com/LedgerHQ/ledger-live/pull/25944) [`63a262f`](https://github.com/LedgerHQ/ledger-live/commit/63a262f24c37436d9079a87683657242e46743c4) Thanks [@ishaba](https://github.com/ishaba)! - Check Tronify eligibility once per Send session and offer the sponsored fee only to eligible users
+
+- [#25967](https://github.com/LedgerHQ/ledger-live/pull/25967) [`6578bc1`](https://github.com/LedgerHQ/ledger-live/commit/6578bc124775daaf0bca385ba41aa5505f8c88b0) Thanks [@michalmisiejuk-ext-collab](https://github.com/michalmisiejuk-ext-collab)! - Persist the Agent Intent identity in app.json, encrypted with the password lock, and keep it out of the DevTools relay and Redux DevTools
+
+- [#26508](https://github.com/LedgerHQ/ledger-live/pull/26508) [`6f9627a`](https://github.com/LedgerHQ/ledger-live/commit/6f9627a29597728b055461884d667498e48e798a) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Update the Hidden assets help text in Settings > Asset management to describe the "Hide from portfolio" option
+
+- [#26264](https://github.com/LedgerHQ/ledger-live/pull/26264) [`0334bef`](https://github.com/LedgerHQ/ledger-live/commit/0334befa2fd1452cce1bb206f18fc5e3aba943ed) Thanks [@benruseau](https://github.com/benruseau)! - Use the new OS update flow in the early security check of a device that is not onboarded, when ldmkOsUpdates is on
+
+- [#25467](https://github.com/LedgerHQ/ledger-live/pull/25467) [`8913b0d`](https://github.com/LedgerHQ/ledger-live/commit/8913b0d4f8810f7b02f096047354c1e6a7c08d6a) Thanks [@beths-ledger](https://github.com/beths-ledger)! - Open the native operation details from a live app with custom.openOperationDetails
+
+- [#26153](https://github.com/LedgerHQ/ledger-live/pull/26153) [`358397e`](https://github.com/LedgerHQ/ledger-live/commit/358397ee8ab9d78bfd0ee89f729f663329788a6c) Thanks [@qperrot](https://github.com/qperrot)! - Emit a settlement event when a sync confirms, fails or expires a pending operation, gated on the coinObservability flag
+
+- [#26163](https://github.com/LedgerHQ/ledger-live/pull/26163) [`637e3b4`](https://github.com/LedgerHQ/ledger-live/commit/637e3b43e05804f4645e20fbed91eb67bdf11d41) Thanks [@mdomanski-ext-ledger](https://github.com/mdomanski-ext-ledger)! - Remove the old XRP add token and manage token modals, their unused strings and leftover XRP test mocks
+
+- [#26271](https://github.com/LedgerHQ/ledger-live/pull/26271) [`209ef2a`](https://github.com/LedgerHQ/ledger-live/commit/209ef2a7bd758a133a8e7eeb15015946efdaf56e) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Simplify the DevTools tool rows: kind tags per family, info hint on hover, lighter header and a themed DevTools window
+
+- [#26050](https://github.com/LedgerHQ/ledger-live/pull/26050) [`5cafbb0`](https://github.com/LedgerHQ/ledger-live/commit/5cafbb0bb1f898af60226ce1bc2d21900a248337) Thanks [@amaslakov](https://github.com/amaslakov)! - Stop asking users to enable blind signing when the Ethereum app rejects transaction data with blind signing already on, when signing through DmkSignerEth
+
+- [#25951](https://github.com/LedgerHQ/ledger-live/pull/25951) [`3280a81`](https://github.com/LedgerHQ/ledger-live/commit/3280a81858d4a40d363b59431646fa2361313f47) Thanks [@qperrot](https://github.com/qperrot)! - Keep each Live App's storage under its own key so store IDs can no longer collide; Recover's saved state carries over, other Live Apps start with empty storage
+
+- [#26410](https://github.com/LedgerHQ/ledger-live/pull/26410) [`95e40f5`](https://github.com/LedgerHQ/ledger-live/commit/95e40f55b8092e132530c04cf4596be89484c7fe) Thanks [@renovate-operator-ledger](https://github.com/apps/renovate-operator-ledger)! - chore(deps): update typescript-eslint monorepo to v8.75.0
+
+  - Updated `@typescript-eslint/parser` to `8.75.0`
+
+- [#26480](https://github.com/LedgerHQ/ledger-live/pull/26480) [`be2efc9`](https://github.com/LedgerHQ/ledger-live/commit/be2efc90e8e083a38499772d7853e7ce0f94b45d) Thanks [@renovate-operator-ledger](https://github.com/apps/renovate-operator-ledger)! - chore(deps): update rstack
+
+  - Updated `@rsbuild/core` to `2.3.9`
+  - Updated `@rsdoctor/core` to `2.0.4`
+  - Updated `@rslib/core` to `1.1.1`
+  - Updated `@rspack/cli` to `2.3.7`
+  - Updated `@rspack/core` to `2.3.7`
+  - Updated `@rspack/plugin-react-refresh` to `2.0.4`
+
+- [#26481](https://github.com/LedgerHQ/ledger-live/pull/26481) [`d8ecca5`](https://github.com/LedgerHQ/ledger-live/commit/d8ecca537b5980f53c6c3b1999d00c897efc7dcc) Thanks [@renovate-operator-ledger](https://github.com/apps/renovate-operator-ledger)! - chore(deps): update dependency electron to v45.6.2
+
+  - Updated `electron` to `45.6.2`
+
+- [#26478](https://github.com/LedgerHQ/ledger-live/pull/26478) [`fda351c`](https://github.com/LedgerHQ/ledger-live/commit/fda351cdbb57d9a2c673d331e3008eb82c77616b) Thanks [@francois-guerin-ledger](https://github.com/francois-guerin-ledger)! - Restore the tx payload and the clear text error values in the broadcast log events sent to Datadog
+
+- [#26225](https://github.com/LedgerHQ/ledger-live/pull/26225) [`1f1706d`](https://github.com/LedgerHQ/ledger-live/commit/1f1706df4f7e45418578ef081de29ded1fc9f053) Thanks [@qperrot](https://github.com/qperrot)! - Include the fees of unconfirmed descendants in the minimum fee to speed up or cancel a Bitcoin transaction, and offer speed up or cancel only when the replacement can be built
+
+- [#26089](https://github.com/LedgerHQ/ledger-live/pull/26089) [`99a3f51`](https://github.com/LedgerHQ/ledger-live/commit/99a3f51373b7d08ce74909238ab8ad72bd48a8ec) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Split the account status entity into account existence and account gate, so reading a gate never needs a sync on a family without a gate rule
+
+- [#26070](https://github.com/LedgerHQ/ledger-live/pull/26070) [`2c3be7c`](https://github.com/LedgerHQ/ledger-live/commit/2c3be7cf33e48b19a6ec50d93e12f6ae734e4e07) Thanks [@vpenskyi-ledger](https://github.com/vpenskyi-ledger)! - Fix the swap transaction status dialog showing twice while its coin family loads
+
+- [#26056](https://github.com/LedgerHQ/ledger-live/pull/26056) [`0d151d2`](https://github.com/LedgerHQ/ledger-live/commit/0d151d232a9d26f72be95ef851b58549a1e36c6b) Thanks [@alexstapenka-ledger](https://github.com/alexstapenka-ledger)! - Serve native SOL deposit estimates to the Earn live app behind ptxEarnSolStaking
+
+- [#26238](https://github.com/LedgerHQ/ledger-live/pull/26238) [`431a70b`](https://github.com/LedgerHQ/ledger-live/commit/431a70bceed6a09a237f8cead9f3a4272ea44cee) Thanks [@sarneijim](https://github.com/sarneijim)! - Keep the published desktop device session when an older session disconnects late
+
+- [#26377](https://github.com/LedgerHQ/ledger-live/pull/26377) [`e8a6fee`](https://github.com/LedgerHQ/ledger-live/commit/e8a6fee8405bc100735ebfa7e6f537b8702ad0c0) Thanks [@amaslakov](https://github.com/amaslakov)! - Key Cardano UTXOs by their on-chain output index and rebuild stored UTXOs once, so a failed transaction's collateral return no longer leaves a phantom balance
+
+- [#26235](https://github.com/LedgerHQ/ledger-live/pull/26235) [`02a3aba`](https://github.com/LedgerHQ/ledger-live/commit/02a3aba0914d2ce98f2506b1f6ac4fa38968618d) Thanks [@benruseau](https://github.com/benruseau)! - Recover a device stuck in bootloader or OSU mode with the new OS update flow on Desktop
+
+- [#26244](https://github.com/LedgerHQ/ledger-live/pull/26244) [`a7f218c`](https://github.com/LedgerHQ/ledger-live/commit/a7f218c601e6d56157ea58aa8f59d4dcff223206) Thanks [@OlivierFreyssinet](https://github.com/OlivierFreyssinet)! - Add the ConnectNewDevice component: it auto-connects to a plugged USB device and shows its errors in a dialog
+
+- [#26446](https://github.com/LedgerHQ/ledger-live/pull/26446) [`7bc8fa9`](https://github.com/LedgerHQ/ledger-live/commit/7bc8fa94d87c9e2b6e9cc5452ea85e390f0607d6) Thanks [@cted-ledger](https://github.com/cted-ledger)! - Add an error.group attribute to broadcast failure logs to group them
+
+- [#19509](https://github.com/LedgerHQ/ledger-live/pull/19509) [`be02968`](https://github.com/LedgerHQ/ledger-live/commit/be029687243665357c681f066d08561a54f5cc8d) Thanks [@Justkant](https://github.com/Justkant)! - Split wallet-api `useDappLogic` into granular logic/handlers/react modules mirroring the react.ts/logic.ts split. Internal refactor with no behavior change: the dApp EIP-1193 business logic moves to `wallet-api/logic/dapp`, the JSON-RPC method handlers to `wallet-api/handlers/dapp`, and the hooks (`useDappLogic`, `useDappAccountLogic`, `useDappCurrentAccount`) to `wallet-api/react`. Consumers updated to the new direct module imports.
+
+- [#15563](https://github.com/LedgerHQ/ledger-live/pull/15563) [`e6a7bc0`](https://github.com/LedgerHQ/ledger-live/commit/e6a7bc05c69f213cefda0b948635e87385f9e7d8) Thanks [@Justkant](https://github.com/Justkant)! - Split monolithic wallet-api `react.ts` and `logic.ts` into granular per-handler/per-hook modules with ref-based handler registration. Internal refactor with no behavior change; consumers updated to direct module imports.
+
+- [#26392](https://github.com/LedgerHQ/ledger-live/pull/26392) [`5022ec0`](https://github.com/LedgerHQ/ledger-live/commit/5022ec080c21b9c27dab469c29de5c8cdd817931) Thanks [@semeano](https://github.com/semeano)! - Verify the Zcash private address on the device in the new receive flow
+
+- [#26399](https://github.com/LedgerHQ/ledger-live/pull/26399) [`99b117d`](https://github.com/LedgerHQ/ledger-live/commit/99b117d91515c38ae54e105ad59ee6c485f97a03) Thanks [@cted-ledger](https://github.com/cted-ledger)! - Keep outputs funded by Zcash V7 transactions out of legacy transparent sends, and say why when they are needed
+
+### Patch Changes
+
+- Updated dependencies [[`7634f5c`](https://github.com/LedgerHQ/ledger-live/commit/7634f5cc4fd11c2de16baf063278884d18623867), [`6cc11cd`](https://github.com/LedgerHQ/ledger-live/commit/6cc11cdf1565d2befd1018e0e742a5f2cc9ccdfd), [`e785d62`](https://github.com/LedgerHQ/ledger-live/commit/e785d621b6cd2455c46c579141c596b5ba120e00), [`f7acb9b`](https://github.com/LedgerHQ/ledger-live/commit/f7acb9b7e0402ed4d1185ecc272ed47c7f22d049), [`f5cdd28`](https://github.com/LedgerHQ/ledger-live/commit/f5cdd282911445f57c22f5df37dbf05e47608c88), [`86babe9`](https://github.com/LedgerHQ/ledger-live/commit/86babe90a661bfe4bdeb0856ec2424ce8011ef76), [`ce314f3`](https://github.com/LedgerHQ/ledger-live/commit/ce314f34500c24ec971468fd4c13e9627be5ce6e), [`0138b50`](https://github.com/LedgerHQ/ledger-live/commit/0138b509eee72a56168702745c756e7bd25f4fc6), [`0c1e074`](https://github.com/LedgerHQ/ledger-live/commit/0c1e074a80478b571361d4369e592a0c41e80fb1), [`f8b4053`](https://github.com/LedgerHQ/ledger-live/commit/f8b4053494cf56a8defd074ae4f730a4ec3470a5), [`8d4b596`](https://github.com/LedgerHQ/ledger-live/commit/8d4b5963fe09a28f06ce8f879a15ce15000f6f07), [`49374a8`](https://github.com/LedgerHQ/ledger-live/commit/49374a8c0d7aff938819a465571070dba33330c8), [`c362db7`](https://github.com/LedgerHQ/ledger-live/commit/c362db78d19b6545689de32b6ee8ab646faf6fa0), [`741d918`](https://github.com/LedgerHQ/ledger-live/commit/741d918d74d8edade9074418ee0bbda73c7ae252), [`d8e4e9c`](https://github.com/LedgerHQ/ledger-live/commit/d8e4e9c78ff29794ca82bf9abcd539963908e2dc), [`cc30425`](https://github.com/LedgerHQ/ledger-live/commit/cc304254c0a09b2e8a5ba1c578d1554abf3cfa8a), [`388f9f0`](https://github.com/LedgerHQ/ledger-live/commit/388f9f0e87e595ce0d9b468878d994fc1e33a5c8), [`f6af83c`](https://github.com/LedgerHQ/ledger-live/commit/f6af83c3e8e098954359541fe9409ace12b40981), [`546e0d1`](https://github.com/LedgerHQ/ledger-live/commit/546e0d173975bb86bcc38b9c8042b16857c2f3c0), [`10d7ed9`](https://github.com/LedgerHQ/ledger-live/commit/10d7ed9da7b5535b12e5a988194555df3af7b57a), [`b6baef9`](https://github.com/LedgerHQ/ledger-live/commit/b6baef909918cc0f1fbe5f53d5feb55461a1c8b7), [`7f16c4f`](https://github.com/LedgerHQ/ledger-live/commit/7f16c4f99fc5f8f0f7754b282c0cc37bd4cfa518), [`ffc34ad`](https://github.com/LedgerHQ/ledger-live/commit/ffc34ad756d38dfdff509d12975faedd9dadd17e), [`1cda389`](https://github.com/LedgerHQ/ledger-live/commit/1cda389decde6493a2cc969e6dcd4ea5831df692), [`f85201e`](https://github.com/LedgerHQ/ledger-live/commit/f85201e596c1e2042035e1440468aca2979f1f1a), [`22299ae`](https://github.com/LedgerHQ/ledger-live/commit/22299aed2a82740e542fcc6754f2c81403ab0fd5), [`bbb5e01`](https://github.com/LedgerHQ/ledger-live/commit/bbb5e01a58b47cabdaf18bf18b15b5ae18a90f49), [`11fc633`](https://github.com/LedgerHQ/ledger-live/commit/11fc633439186c403f5d0c7478b3295b92de6e12), [`def9d28`](https://github.com/LedgerHQ/ledger-live/commit/def9d28d4ac679c6176f69bbf636c780c5a1945e), [`54e5e8c`](https://github.com/LedgerHQ/ledger-live/commit/54e5e8c8ffee7c521c7ac239972f91a97381057f), [`0beea89`](https://github.com/LedgerHQ/ledger-live/commit/0beea89f09387c5a6abf453f454e02f3652a8d13), [`3e85bb6`](https://github.com/LedgerHQ/ledger-live/commit/3e85bb65190b73e5733c842e2b6bcce3f92de93b), [`29ad347`](https://github.com/LedgerHQ/ledger-live/commit/29ad34769bc2ccd25b1f27ec14e686d6a46a2ac8), [`1f7d7c1`](https://github.com/LedgerHQ/ledger-live/commit/1f7d7c152330a2d93c29db7eb3e18a2eaf67ba50), [`de050f4`](https://github.com/LedgerHQ/ledger-live/commit/de050f44ec8d92d556e46b98b7f1f26bf851d051), [`21993f7`](https://github.com/LedgerHQ/ledger-live/commit/21993f7c1ff9df82d633bcb53d7784d89a75da08), [`452dff2`](https://github.com/LedgerHQ/ledger-live/commit/452dff250361341c1dbddda1d5ce806ba1ae5e2e), [`4d52166`](https://github.com/LedgerHQ/ledger-live/commit/4d521668322cf2962e9d0f9487be39376cd5ac1d), [`c7fdfbf`](https://github.com/LedgerHQ/ledger-live/commit/c7fdfbf990b78cab0b094b320ef03b8678f45446), [`28ee3c8`](https://github.com/LedgerHQ/ledger-live/commit/28ee3c82c11b5d0c73aef44314a2ef105b649459), [`8298af3`](https://github.com/LedgerHQ/ledger-live/commit/8298af3892ac889d595f3889b0bac0ab8fa384a4), [`559acdc`](https://github.com/LedgerHQ/ledger-live/commit/559acdc84f77d4c962c6053c52c17185c8ca0787), [`7dcd26f`](https://github.com/LedgerHQ/ledger-live/commit/7dcd26f7b654e0ad18ccf7df87b88c684912a665), [`3c61d1a`](https://github.com/LedgerHQ/ledger-live/commit/3c61d1adf2ede13e3436bd607097b7f1298513fc), [`6a5ffd6`](https://github.com/LedgerHQ/ledger-live/commit/6a5ffd6b6ad31c08943f82d2361767bb7a1fe863), [`7d64d04`](https://github.com/LedgerHQ/ledger-live/commit/7d64d041fad40863e3d80eb5f92319fb8b896b41), [`8913b0d`](https://github.com/LedgerHQ/ledger-live/commit/8913b0d4f8810f7b02f096047354c1e6a7c08d6a), [`37bb225`](https://github.com/LedgerHQ/ledger-live/commit/37bb225dc47da8f07f2145556e4f5d232578f1a9), [`cab360c`](https://github.com/LedgerHQ/ledger-live/commit/cab360c41bb305d2ee8daa8e9c007a845d0a7caf), [`c57ecc4`](https://github.com/LedgerHQ/ledger-live/commit/c57ecc4f83064335a46dcf7d356802a12ac7b4af), [`4932eea`](https://github.com/LedgerHQ/ledger-live/commit/4932eea7b4023658f9fe5e800d75de83f3f36afd), [`07cd42b`](https://github.com/LedgerHQ/ledger-live/commit/07cd42b3bf9a7375e52694537110991f2b6b13fe), [`165ee6c`](https://github.com/LedgerHQ/ledger-live/commit/165ee6c51602cde4e9a3a8b9352c8cc855ce87cf), [`584659d`](https://github.com/LedgerHQ/ledger-live/commit/584659dfddc66833dfc44539d3c6db53a0977ad0), [`79665d8`](https://github.com/LedgerHQ/ledger-live/commit/79665d84617ab0cd8969dc47c0c34028c0312f3a), [`c4e3d66`](https://github.com/LedgerHQ/ledger-live/commit/c4e3d66b6f5a11fd939bf5f23a0d40def842c2d3), [`e6bf9ac`](https://github.com/LedgerHQ/ledger-live/commit/e6bf9acb2f1efa3ffddd5f0442fb72c715e3c9f2), [`af4941e`](https://github.com/LedgerHQ/ledger-live/commit/af4941e7b7ccfcee7f026b893541562d8561fe74), [`8213c77`](https://github.com/LedgerHQ/ledger-live/commit/8213c77f6cea7c56541c1fa3cbc606df8c8f960b), [`9f76e5e`](https://github.com/LedgerHQ/ledger-live/commit/9f76e5e08348038ee26c1331b482b94b0b5eee52), [`43c2039`](https://github.com/LedgerHQ/ledger-live/commit/43c203994690b98bdaf141628334c6401e4d4558), [`cc6ea2e`](https://github.com/LedgerHQ/ledger-live/commit/cc6ea2e8d4224d4900b0b6809cd2ab12bd38c122), [`bd755e5`](https://github.com/LedgerHQ/ledger-live/commit/bd755e5d6ee142795ce711c649372ad49593ea06), [`cc0512d`](https://github.com/LedgerHQ/ledger-live/commit/cc0512de0393fee19d5135ae0badfe5a79ea0843), [`57a25c5`](https://github.com/LedgerHQ/ledger-live/commit/57a25c57ef6d1fb0f8667ee6cdb6565b051f4be8), [`14441d3`](https://github.com/LedgerHQ/ledger-live/commit/14441d307ad25dcdd01bcc96a03b57d8d1e48548), [`e78e6c9`](https://github.com/LedgerHQ/ledger-live/commit/e78e6c99d8f0ff873f35aabc0feb24d0274b1d3b), [`844bacf`](https://github.com/LedgerHQ/ledger-live/commit/844bacf9cda6ddd6ee504d214c173162dc6e4d16), [`b37e73c`](https://github.com/LedgerHQ/ledger-live/commit/b37e73c9aebe2a6be134b803d6b6827c43f4e00c), [`b417b77`](https://github.com/LedgerHQ/ledger-live/commit/b417b77a435fdc513a0d09599e8a79e38e84fbb0), [`cf522e0`](https://github.com/LedgerHQ/ledger-live/commit/cf522e0dc5a2a4fd51bca6c9af11590d701bd2a4), [`52ee01e`](https://github.com/LedgerHQ/ledger-live/commit/52ee01e949eff2b0b83f745e14e449819be54885), [`d65f58c`](https://github.com/LedgerHQ/ledger-live/commit/d65f58caf641f395af5c0e5d97ba356ddcd7ed1b), [`5b8afa9`](https://github.com/LedgerHQ/ledger-live/commit/5b8afa9c5a47c6a475746942036bb954babe09d0), [`d5a11d0`](https://github.com/LedgerHQ/ledger-live/commit/d5a11d0e4283870852433d59e0629c864a90ce27), [`8a4a77e`](https://github.com/LedgerHQ/ledger-live/commit/8a4a77e69a1f92b19557b1719b5e0791c06eddfb), [`17970c8`](https://github.com/LedgerHQ/ledger-live/commit/17970c89f5ee3b0a743c302d1ed29d7bf17dfe79), [`bb981c0`](https://github.com/LedgerHQ/ledger-live/commit/bb981c0108a7381a02e593ec6fccd531588a2798), [`434dd6e`](https://github.com/LedgerHQ/ledger-live/commit/434dd6e889a9fb79000bf6d3669bbf7a4856c871), [`64726a8`](https://github.com/LedgerHQ/ledger-live/commit/64726a80552d04cc32a5e3cf68c5dc1ee1fdcf11), [`ce0b307`](https://github.com/LedgerHQ/ledger-live/commit/ce0b3074a6c9b5c368068faf4d11a929686996d5), [`fd73056`](https://github.com/LedgerHQ/ledger-live/commit/fd7305623d5cb6515a0338230a9bfedc79e4c65b), [`37c48d0`](https://github.com/LedgerHQ/ledger-live/commit/37c48d0f2a7d08a87846f6c3f7b44ff00ae95238), [`8b7c57a`](https://github.com/LedgerHQ/ledger-live/commit/8b7c57a459952dfd14ab7a1c2a6897bc894e3b18), [`c07f403`](https://github.com/LedgerHQ/ledger-live/commit/c07f40350b817dd8b24fc1cbe188d558e5439051), [`63a262f`](https://github.com/LedgerHQ/ledger-live/commit/63a262f24c37436d9079a87683657242e46743c4), [`6578bc1`](https://github.com/LedgerHQ/ledger-live/commit/6578bc124775daaf0bca385ba41aa5505f8c88b0), [`0fec709`](https://github.com/LedgerHQ/ledger-live/commit/0fec7099cfe0ebafe8b2eead37d522557d208d86), [`49ad86b`](https://github.com/LedgerHQ/ledger-live/commit/49ad86b26a6373f3e88210552fc7a343bffd9ab1), [`358397e`](https://github.com/LedgerHQ/ledger-live/commit/358397ee8ab9d78bfd0ee89f729f663329788a6c), [`6fe0fce`](https://github.com/LedgerHQ/ledger-live/commit/6fe0fce1eca6af2fbe3f540c610da00da0769e56), [`97ff0dd`](https://github.com/LedgerHQ/ledger-live/commit/97ff0dd3cd5c6464b1b158dce238ae54e810e268), [`209ef2a`](https://github.com/LedgerHQ/ledger-live/commit/209ef2a7bd758a133a8e7eeb15015946efdaf56e), [`5cafbb0`](https://github.com/LedgerHQ/ledger-live/commit/5cafbb0bb1f898af60226ce1bc2d21900a248337), [`3280a81`](https://github.com/LedgerHQ/ledger-live/commit/3280a81858d4a40d363b59431646fa2361313f47), [`90f5c72`](https://github.com/LedgerHQ/ledger-live/commit/90f5c72a1286140e1e1a90d74ac3805db1f63ee6), [`807a0c2`](https://github.com/LedgerHQ/ledger-live/commit/807a0c2cd8fe82163a85a7fcc607f43a22943382), [`fda351c`](https://github.com/LedgerHQ/ledger-live/commit/fda351cdbb57d9a2c673d331e3008eb82c77616b), [`1f1706d`](https://github.com/LedgerHQ/ledger-live/commit/1f1706df4f7e45418578ef081de29ded1fc9f053), [`d0011f7`](https://github.com/LedgerHQ/ledger-live/commit/d0011f71ea1a610e04c4b9054919dc451fc21801), [`99a3f51`](https://github.com/LedgerHQ/ledger-live/commit/99a3f51373b7d08ce74909238ab8ad72bd48a8ec), [`ee50de5`](https://github.com/LedgerHQ/ledger-live/commit/ee50de5b194fae68ac9633b34fbbf3872191f3a2), [`4e8aaf4`](https://github.com/LedgerHQ/ledger-live/commit/4e8aaf4a9c4e2a5cf165a1dd594ee696a4a7242f), [`431a70b`](https://github.com/LedgerHQ/ledger-live/commit/431a70bceed6a09a237f8cead9f3a4272ea44cee), [`e8a6fee`](https://github.com/LedgerHQ/ledger-live/commit/e8a6fee8405bc100735ebfa7e6f537b8702ad0c0), [`3848e8b`](https://github.com/LedgerHQ/ledger-live/commit/3848e8b05f86219fe975f78b8391649597a15d6e), [`02a3aba`](https://github.com/LedgerHQ/ledger-live/commit/02a3aba0914d2ce98f2506b1f6ac4fa38968618d), [`21b2e6a`](https://github.com/LedgerHQ/ledger-live/commit/21b2e6ac3cc5f9048d397ba5e9d9cbfaf807896a), [`0e28d3e`](https://github.com/LedgerHQ/ledger-live/commit/0e28d3e849e077a12d42f6ca7dcf1f8a944b2c1f), [`121d0ea`](https://github.com/LedgerHQ/ledger-live/commit/121d0ea6aac7b6d0a660afa956bf4e40a1cf4c62), [`2ea727d`](https://github.com/LedgerHQ/ledger-live/commit/2ea727df7036e2f4d80b5e9f9671fea089ff608b), [`771ff95`](https://github.com/LedgerHQ/ledger-live/commit/771ff95b55ae6cca799e9981fa2ff556a948e910), [`7bc8fa9`](https://github.com/LedgerHQ/ledger-live/commit/7bc8fa94d87c9e2b6e9cc5452ea85e390f0607d6), [`be02968`](https://github.com/LedgerHQ/ledger-live/commit/be029687243665357c681f066d08561a54f5cc8d), [`d4f44be`](https://github.com/LedgerHQ/ledger-live/commit/d4f44be7a4e85c807124fc94d58bf2636c89e0b2), [`e6a7bc0`](https://github.com/LedgerHQ/ledger-live/commit/e6a7bc05c69f213cefda0b948635e87385f9e7d8), [`99b117d`](https://github.com/LedgerHQ/ledger-live/commit/99b117d91515c38ae54e105ad59ee6c485f97a03), [`5022ec0`](https://github.com/LedgerHQ/ledger-live/commit/5022ec080c21b9c27dab469c29de5c8cdd817931), [`8603344`](https://github.com/LedgerHQ/ledger-live/commit/8603344a06c0c893be5da85aaeb9db4e4932c6d1)]:
+  - @ledgerhq/live-common@39.1.0-next.0
+  - @domain/api-aggregated-assets@0.10.0-next.0
+  - @features/flow-stake-position@0.3.0-next.0
+  - @shared/feature-flags@0.35.0-next.0
+  - @features/platform-borrow@0.2.0-next.0
+  - @features/flow-borrow-asset-cta@0.2.0-next.0
+  - @features/flow-settings-debug@0.3.0-next.0
+  - @features/platform-device-onboarding@0.10.0-next.0
+  - @features/flow-device-onboarding@0.3.0-next.0
+  - @domain/entity-settings-security@0.2.0-next.0
+  - @features/platform-settings-privacy@0.2.0-next.0
+  - @features/flow-analytics-consent@0.3.0-next.0
+  - @features/platform-settings-currency@0.2.0-next.0
+  - @devtools/shell@0.18.0-next.0
+  - @domain/entity-settings-asset-management@0.2.0-next.0
+  - @features/platform-settings-theme@0.2.0-next.0
+  - @features/platform-settings-language@0.2.0-next.0
+  - @features/flow-account-detail-hero@0.8.0-next.0
+  - @features/platform-aggregated-assets@0.9.0-next.0
+  - @devtools/bindings@0.20.0-next.0
+  - @domain/entity-account@0.7.0-next.0
+  - @domain/entity-agent-intent-identity@0.2.0-next.0
+  - @features/platform-wallet-api-operation-details@0.2.0-next.0
+  - @ledgerhq/live-dmk-shared@0.44.0-next.0
+  - @ledgerhq/coin-bitcoin@1.6.0-next.0
+  - @ledgerhq/wallet-btc@2.1.0-next.0
+  - @features/platform-device-intent@5.7.0-next.0
+  - @shared/api-services@0.16.0-next.0
+  - @features/flow-device-os-update@0.6.0-next.0
+  - @features/platform-intent-wallet-sync@0.5.0-next.0
+  - @features/flow-perps-asset-entry-points@0.2.0-next.0
+  - @shared/cloud-sync@0.5.0-next.0
+  - @features/platform-wallet-sync@0.2.0-next.0
+  - @ledgerhq/transaction-observability@0.10.0-next.0
+  - @features/platform-device-onboarding-analytics@0.4.0-next.0
+  - @domain/entity-currency-crypto@0.23.0-next.0
+  - @ledgerhq/coin-stacks@0.39.0-next.0
+  - @ledgerhq/coin-filecoin@3.3.0-next.0
+  - @ledgerhq/coin-cardano@4.1.0-next.0
+  - @ledgerhq/coin-concordium@3.1.0-next.0
+  - @devtools/wire@0.6.0-next.0
+  - @features/flow-pay-card-assets@0.10.0-next.0
+  - @ledgerhq/live-dmk-desktop@0.30.0-next.0
+  - @features/platform-coin-observability@0.5.0-next.0
+  - @ledgerhq/live-signer-evm@0.26.0-next.0
+  - @domain/entity-account-name@0.7.0-next.0
+  - @domain/entity-account-existence@0.2.0-next.0
+  - @domain/entity-account-gate@0.3.0-next.0
+  - @features/flow-receive@0.6.0-next.0
+  - @features/platform-account-source-coin-module@0.7.0-next.0
+  - @domain/entity-account-receive@0.3.0-next.0
+  - @domain/api-account-data@0.9.0-next.0
+  - @ledgerhq/coin-zcash@1.5.0-next.0
+  - @ledgerhq/ledger-wallet-framework@4.1.0-next.0
+  - @ledgerhq/asset-detail@0.14.1-next.0
+  - @ledgerhq/live-send@0.2.5-next.0
+  - @features/flow-account-analytics@0.4.1-next.0
+  - @ledgerhq/asset-aggregation@0.20.3-next.0
+  - @features/flow-account-detail@0.7.1-next.0
+  - @features/flow-agent-intent-entry-points@0.3.3-next.0
+  - @features/flow-contacts-add-address@0.11.3-next.0
+  - @features/flow-large-screen-upsell@2.5.4-next.0
+  - @features/flow-pay-feature-tour@0.11.3-next.0
+  - @features/flow-portfolio-services-entry-points@0.4.2-next.0
+  - @features/flow-settings@0.3.1-next.0
+  - @features/platform-contacts@0.14.1-next.0
+  - @features/platform-currencies@0.16.1-next.0
+  - @features/platform-feature-flags@0.13.4-next.0
+  - @features/platform-feature-flags-firebase@0.1.9-next.0
+  - @features/flow-account-detail-balance-summary@0.1.2-next.0
+  - @features/flow-account-detail-delegations@0.4.2-next.0
+  - @features/flow-account-detail-settings@0.4.2-next.0
+  - @features/flow-fear-and-greed@0.7.2-next.0
+  - @features/flow-contacts-detail@0.7.1-next.0
+  - @features/flow-contacts-edit-address@0.9.1-next.0
+  - @features/flow-contacts-edit-contact@0.10.1-next.0
+  - @features/flow-history-export@0.4.1-next.0
+  - @features/flow-pay-balance@0.13.1-next.0
+  - @features/flow-pay-bank-transfer@0.7.1-next.0
+  - @features/flow-pay-card-auth@0.15.1-next.0
+  - @features/flow-pay-card-details@0.13.1-next.0
+  - @features/flow-pay-card-transactions@0.9.1-next.0
+  - @features/flow-pay-card-widget@0.9.1-next.0
+  - @features/flow-pay-contact@0.12.1-next.0
+  - @features/flow-pay-deposit@0.8.1-next.0
+  - @features/flow-predictions@0.5.2-next.0
+  - @features/flow-settings-general@0.3.1-next.0
+  - @shared/ui-info-state@0.10.1-next.0
+  - @domain/api-market-countervalues@0.5.2-next.0
+  - @domain/entity-account-alias@0.3.3-next.0
+  - @domain/entity-account-balance@0.5.1-next.0
+  - @domain/entity-account-balance-history@0.4.2-next.0
+  - @domain/entity-account-data@0.7.2-next.0
+  - @domain/entity-account-operation@0.5.1-next.0
+  - @domain/entity-account-staking@0.2.1-next.0
+  - @ledgerhq/live-wallet@1.4.2-next.0
+  - @ledgerhq/live-signer-tron@0.2.10-next.0
+  - @domain/entity-analytics-consent@0.2.3-next.0
+  - @domain/entity-contact@0.14.1-next.0
+  - @domain/entity-interest-rate@0.4.1-next.0
+  - @features/platform-intent-hyperliquid-sign@0.1.1-next.0
+  - @features/platform-intent-verify-address@0.5.1-next.0
+  - @features/platform-predictions@0.5.1-next.0
+  - @domain/api-card-management@0.10.3-next.0
+  - @domain/api-currency-fiat@0.6.3-next.0
+  - @domain/api-currency-token@0.9.3-next.0
+  - @domain/api-market-index-altcoin-season@0.5.3-next.0
+  - @domain/api-market-index-fear-and-greed@0.5.3-next.0
+  - @domain/api-market-index-global@0.2.2-next.0
+  - @domain/api-market-trending-categories@0.2.2-next.0
+  - @domain/api-push-devices@0.3.4-next.0
+  - @features/platform-card@0.10.4-next.0
+  - @domain/entity-currency@0.5.4-next.0
+  - @domain/entity-currency-token@0.6.3-next.0
+  - @domain/entity-market-countervalues@0.6.3-next.0
+  - @domain/entity-network@0.2.2-next.0
+  - @features/flow-account-detail-notices@0.3.0
+  - @features/platform-account-analytics@0.2.0
+  - @features/platform-assets-table@0.5.1-next.0
+  - @features/platform-market-countervalues@0.6.3-next.0
+  - @ledgerhq/wallet-analytics@0.5.10-next.0
+  - @ledgerhq/wallet-pnl@0.10.4-next.0
+  - @features/flow-pay-card@0.9.5-next.0
+  - @ledgerhq/coin-canton@4.1.1-next.0
+  - @ledgerhq/coin-casper@3.9.3-next.0
+  - @features/flow-contacts@0.18.5-next.0
+  - @features/flow-contacts-add-contact@0.10.6-next.0
+  - @features/flow-contacts-delete-address@0.5.1-next.0
+  - @features/flow-contacts-delete-contact@0.6.1-next.0
+  - @features/flow-contacts-list@0.14.1-next.0
+  - @features/platform-content-ab-tests@0.2.9-next.0
+  - @features/flow-settings-about@0.3.1-next.0
+  - @features/flow-settings-asset-management@0.2.1-next.0
+  - @features/flow-settings-developer@0.2.1-next.0
+  - @features/flow-settings-help@0.3.1-next.0
+  - @features/flow-settings-privacy@0.3.1-next.0
+  - @features/flow-settings-security@0.3.1-next.0
+  - @features/platform-account-add@0.2.1-next.0
+  - @features/platform-intent-complete-accounts@0.2.1-next.0
+  - @features/flow-app-availability@0.4.3-next.0
+  - @domain/entity-aggregated-asset@0.5.1-next.0
+
 ## 4.32.0
 
 ### Minor Changes

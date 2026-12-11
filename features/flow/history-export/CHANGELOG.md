@@ -1,5 +1,15 @@
 # @features/flow-history-export
 
+## 0.4.1-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`20679c3`](https://github.com/LedgerHQ/ledger-live/commit/20679c39a7ac89d9d37d73071bee701638d7ec74), [`3c61d1a`](https://github.com/LedgerHQ/ledger-live/commit/3c61d1adf2ede13e3436bd607097b7f1298513fc), [`d0011f7`](https://github.com/LedgerHQ/ledger-live/commit/d0011f71ea1a610e04c4b9054919dc451fc21801)]:
+  - @shared/ui-queued-bottom-sheet@0.10.0-next.0
+  - @domain/entity-account@0.7.0-next.0
+  - @shared/ui-info-state@0.10.1-next.0
+  - @domain/entity-currency@0.5.4-next.0
+
 ## 0.4.0
 
 ### Minor Changes

@@ -1,6 +1,6 @@
 {
   "name": "@features/flow-borrow-asset-cta",
-  "version": "0.1.0",
+  "version": "0.2.0-next.0",
   "private": true,
   "description": "Borrow CTA on eligible asset pages, shared by Ledger Wallet desktop and mobile",
   "main": "src/index.ts",

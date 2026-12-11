@@ -1,5 +1,11 @@
 # @shared/cloud-sync
 
+## 0.5.0-next.0
+
+### Minor Changes
+
+- [#26224](https://github.com/LedgerHQ/ledger-live/pull/26224) [`844bacf`](https://github.com/LedgerHQ/ledger-live/commit/844bacf9cda6ddd6ee504d214c173162dc6e4d16) Thanks [@ysitbon](https://github.com/ysitbon)! - Cloud Sync takes a CloudSyncKey and a CloudSyncAuth instead of the v1 trustchain SDK; each v1 caller maps its trustchain and SDK to them
+
 ## 0.4.0
 
 ### Minor Changes

@@ -1,5 +1,15 @@
 # @ledgerhq/live-wallet
 
+## 1.4.2-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`17970c8`](https://github.com/LedgerHQ/ledger-live/commit/17970c89f5ee3b0a743c302d1ed29d7bf17dfe79), [`d0011f7`](https://github.com/LedgerHQ/ledger-live/commit/d0011f71ea1a610e04c4b9054919dc451fc21801), [`0e28d3e`](https://github.com/LedgerHQ/ledger-live/commit/0e28d3e849e077a12d42f6ca7dcf1f8a944b2c1f), [`5022ec0`](https://github.com/LedgerHQ/ledger-live/commit/5022ec080c21b9c27dab469c29de5c8cdd817931)]:
+  - @domain/entity-currency-crypto@0.23.0-next.0
+  - @domain/entity-account-name@0.7.0-next.0
+  - @ledgerhq/ledger-wallet-framework@4.1.0-next.0
+  - @domain/entity-contact@0.14.1-next.0
+
 ## 1.4.1
 
 ### Patch Changes

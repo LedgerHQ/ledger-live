@@ -1,6 +1,6 @@
 {
   "name": "@shared/ui-karaoke",
-  "version": "0.5.0",
+  "version": "0.6.0-next.0",
   "private": true,
   "description": "Story of phrases (karaoke) for React Native and web, with an optional final screen",
   "exports": {

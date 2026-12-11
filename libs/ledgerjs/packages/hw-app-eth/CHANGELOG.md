@@ -1,5 +1,11 @@
 # @ledgerhq/hw-app-eth
 
+## 7.15.0-next.0
+
+### Minor Changes
+
+- [#26072](https://github.com/LedgerHQ/ledger-live/pull/26072) [`305c715`](https://github.com/LedgerHQ/ledger-live/commit/305c715785c7a3faa92ae22a8e9d62b0476d5d6a) Thanks [@amaslakov](https://github.com/amaslakov)! - Tell Celo users why the Celo app rejects a transaction instead of always asking to enable blind signing
+
 ## 7.14.2
 
 ### Patch Changes

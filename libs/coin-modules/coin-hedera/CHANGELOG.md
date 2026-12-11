@@ -1,5 +1,20 @@
 # @ledgerhq/coin-hedera
 
+## 3.6.0-next.0
+
+### Minor Changes
+
+- [#26403](https://github.com/LedgerHQ/ledger-live/pull/26403) [`773506c`](https://github.com/LedgerHQ/ledger-live/commit/773506c00c7bc4b5d44b48dbe261ccf0f14da9db) Thanks [@mdomanski-ext-ledger](https://github.com/mdomanski-ext-ledger)! - Report the HBAR and each token moved by one Hedera transfer or contract call as their own operations, and merge repeated ERC20 transfers of one token into one operation
+
+- [#25188](https://github.com/LedgerHQ/ledger-live/pull/25188) [`a032af1`](https://github.com/LedgerHQ/ledger-live/commit/a032af1e7effcb2b47d4087f63bfcedca62362aa) Thanks [@koda-apps](https://github.com/apps/koda-apps)! - Report the native fee asset on operations and block transactions
+
+- [#26327](https://github.com/LedgerHQ/ledger-live/pull/26327) [`32c77ab`](https://github.com/LedgerHQ/ledger-live/commit/32c77abb0e57a4b6164e503d6910d6c54bfdd143) Thanks [@mdomanski-ext-ledger](https://github.com/mdomanski-ext-ledger)! - Report non-staking account updates as an UPDATE_ACCOUNT operation in getBlock
+
+### Patch Changes
+
+- Updated dependencies [[`5022ec0`](https://github.com/LedgerHQ/ledger-live/commit/5022ec080c21b9c27dab469c29de5c8cdd817931)]:
+  - @ledgerhq/ledger-wallet-framework@4.1.0-next.0
+
 ## 3.5.2
 
 ### Patch Changes

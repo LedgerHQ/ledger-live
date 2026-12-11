@@ -1,5 +1,12 @@
 # @devtools/device-onboarding
 
+## 0.6.5-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`f8b4053`](https://github.com/LedgerHQ/ledger-live/commit/f8b4053494cf56a8defd074ae4f730a4ec3470a5), [`de050f4`](https://github.com/LedgerHQ/ledger-live/commit/de050f44ec8d92d556e46b98b7f1f26bf851d051), [`52ee01e`](https://github.com/LedgerHQ/ledger-live/commit/52ee01e949eff2b0b83f745e14e449819be54885)]:
+  - @features/platform-device-onboarding@0.10.0-next.0
+
 ## 0.6.4
 
 ### Patch Changes

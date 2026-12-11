@@ -1,5 +1,16 @@
 # @features/platform-currencies
 
+## 0.16.1-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`07cd42b`](https://github.com/LedgerHQ/ledger-live/commit/07cd42b3bf9a7375e52694537110991f2b6b13fe), [`b37e73c`](https://github.com/LedgerHQ/ledger-live/commit/b37e73c9aebe2a6be134b803d6b6827c43f4e00c), [`17970c8`](https://github.com/LedgerHQ/ledger-live/commit/17970c89f5ee3b0a743c302d1ed29d7bf17dfe79)]:
+  - @shared/api-services@0.16.0-next.0
+  - @domain/entity-currency-crypto@0.23.0-next.0
+  - @features/platform-feature-flags@0.13.4-next.0
+  - @domain/api-currency-token@0.9.3-next.0
+  - @domain/entity-currency-token@0.6.3-next.0
+
 ## 0.16.0
 
 ### Minor Changes

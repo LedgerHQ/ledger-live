@@ -1,5 +1,18 @@
 # @ledgerhq/live-dmk-desktop
 
+## 0.30.0-next.0
+
+### Minor Changes
+
+- [#26240](https://github.com/LedgerHQ/ledger-live/pull/26240) [`49ad86b`](https://github.com/LedgerHQ/ledger-live/commit/49ad86b26a6373f3e88210552fc7a343bffd9ab1) Thanks [@OlivierFreyssinet](https://github.com/OlivierFreyssinet)! - Add connectNewDevice, the desktop adapter of the connectNewDevice use case over WebHID, Speculos and the mock server
+
+- [#26238](https://github.com/LedgerHQ/ledger-live/pull/26238) [`431a70b`](https://github.com/LedgerHQ/ledger-live/commit/431a70bceed6a09a237f8cead9f3a4272ea44cee) Thanks [@sarneijim](https://github.com/sarneijim)! - Keep the published desktop device session when an older session disconnects late
+
+### Patch Changes
+
+- Updated dependencies [[`37bb225`](https://github.com/LedgerHQ/ledger-live/commit/37bb225dc47da8f07f2145556e4f5d232578f1a9), [`4932eea`](https://github.com/LedgerHQ/ledger-live/commit/4932eea7b4023658f9fe5e800d75de83f3f36afd), [`79665d8`](https://github.com/LedgerHQ/ledger-live/commit/79665d84617ab0cd8969dc47c0c34028c0312f3a), [`9f76e5e`](https://github.com/LedgerHQ/ledger-live/commit/9f76e5e08348038ee26c1331b482b94b0b5eee52)]:
+  - @ledgerhq/live-dmk-shared@0.44.0-next.0
+
 ## 0.29.0
 
 ### Minor Changes

@@ -1,5 +1,24 @@
 # @ledgerhq/coin-aleo
 
+## 2.14.0-next.0
+
+### Minor Changes
+
+- [#26332](https://github.com/LedgerHQ/ledger-live/pull/26332) [`cc6ecf7`](https://github.com/LedgerHQ/ledger-live/commit/cc6ecf7b6c21e6fa52d7aee4d1cb3a1b0119ea75) Thanks [@mateuszpalosz-ext](https://github.com/mateuszpalosz-ext)! - Compute the max spendable of an Aleo token account from the token balance, not the native one
+
+- [#26324](https://github.com/LedgerHQ/ledger-live/pull/26324) [`8e52893`](https://github.com/LedgerHQ/ledger-live/commit/8e528939906e058d0746ca490af6dbd6448a01b1) Thanks [@mdomanski-ext-ledger](https://github.com/mdomanski-ext-ledger)! - Make Aleo operation history sum to the balance: list staking operations whatever `enableStaking` says, book a split's burn as FEES, list both legs of a self-send
+
+- [#25188](https://github.com/LedgerHQ/ledger-live/pull/25188) [`a032af1`](https://github.com/LedgerHQ/ledger-live/commit/a032af1e7effcb2b47d4087f63bfcedca62362aa) Thanks [@koda-apps](https://github.com/apps/koda-apps)! - Report the native fee asset on operations and block transactions
+
+- [#26248](https://github.com/LedgerHQ/ledger-live/pull/26248) [`0a97c21`](https://github.com/LedgerHQ/ledger-live/commit/0a97c217a51e83f33be3a37fdb02a618e1faed61) Thanks [@mdomanski-ext-ledger](https://github.com/mdomanski-ext-ledger)! - Derive Aleo fee sponsorship on the device review from estimated fees instead of coin config
+
+- [#26401](https://github.com/LedgerHQ/ledger-live/pull/26401) [`af56903`](https://github.com/LedgerHQ/ledger-live/commit/af569036e6e30cea13ba4df8833662573539b9fe) Thanks [@mateuszpalosz-ext](https://github.com/mateuszpalosz-ext)! - Clear the pending operation of a rejected Aleo transaction once it is listed under its confirmed id
+
+### Patch Changes
+
+- Updated dependencies [[`5022ec0`](https://github.com/LedgerHQ/ledger-live/commit/5022ec080c21b9c27dab469c29de5c8cdd817931)]:
+  - @ledgerhq/ledger-wallet-framework@4.1.0-next.0
+
 ## 2.13.0
 
 ### Minor Changes

@@ -1,5 +1,12 @@
 # @ledgerhq/live-signer-concordium
 
+## 0.9.11-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`64726a8`](https://github.com/LedgerHQ/ledger-live/commit/64726a80552d04cc32a5e3cf68c5dc1ee1fdcf11)]:
+  - @ledgerhq/coin-concordium@3.1.0-next.0
+
 ## 0.9.10
 
 ### Patch Changes

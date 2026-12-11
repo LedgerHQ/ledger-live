@@ -1,6 +1,6 @@
 {
   "name": "@features/flow-perps-asset-entry-points",
-  "version": "0.1.0",
+  "version": "0.2.0-next.0",
   "private": true,
   "description": "Perps entry points on the global search and on the asset page, shared across Ledger Wallet desktop and mobile",
   "main": "src/index.ts",

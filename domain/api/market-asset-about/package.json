@@ -1,6 +1,6 @@
 {
   "name": "@domain/api-market-asset-about",
-  "version": "0.0.0",
+  "version": "0.1.0-next.0",
   "private": true,
   "description": "Market asset about endpoint on the Countervalues Service api",
   "main": "src/index.ts",

@@ -1,5 +1,15 @@
 # @features/flow-account-detail-settings
 
+## 0.4.2-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`20679c3`](https://github.com/LedgerHQ/ledger-live/commit/20679c39a7ac89d9d37d73071bee701638d7ec74), [`17970c8`](https://github.com/LedgerHQ/ledger-live/commit/17970c89f5ee3b0a743c302d1ed29d7bf17dfe79), [`d0011f7`](https://github.com/LedgerHQ/ledger-live/commit/d0011f71ea1a610e04c4b9054919dc451fc21801), [`0e28d3e`](https://github.com/LedgerHQ/ledger-live/commit/0e28d3e849e077a12d42f6ca7dcf1f8a944b2c1f)]:
+  - @shared/ui-queued-bottom-sheet@0.10.0-next.0
+  - @domain/entity-currency-crypto@0.23.0-next.0
+  - @domain/entity-account-name@0.7.0-next.0
+  - @shared/ui-info-state@0.10.1-next.0
+
 ## 0.4.1
 
 ### Patch Changes

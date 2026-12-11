@@ -1,6 +1,6 @@
 {
   "name": "@domain/entity-derivation-mode",
-  "version": "0.0.0",
+  "version": "0.1.0-next.0",
   "private": true,
   "description": "What a derivation path means for a currency: the derivation tag a UI shows and the legacy derivation mode tables a scan reads",
   "main": "src/index.ts",

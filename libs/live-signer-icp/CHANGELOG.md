@@ -1,5 +1,13 @@
 # @ledgerhq/live-signer-icp
 
+## 0.1.18-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`7ff38b6`](https://github.com/LedgerHQ/ledger-live/commit/7ff38b65144977181042cedc536ff3d732ffdd47), [`5022ec0`](https://github.com/LedgerHQ/ledger-live/commit/5022ec080c21b9c27dab469c29de5c8cdd817931)]:
+  - @ledgerhq/coin-internet_computer@5.1.0-next.0
+  - @ledgerhq/ledger-wallet-framework@4.1.0-next.0
+
 ## 0.1.17
 
 ### Patch Changes

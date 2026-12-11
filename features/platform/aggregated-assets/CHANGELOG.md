@@ -1,5 +1,20 @@
 # @features/platform-aggregated-assets
 
+## 0.9.0-next.0
+
+### Minor Changes
+
+- [#26438](https://github.com/LedgerHQ/ledger-live/pull/26438) [`559acdc`](https://github.com/LedgerHQ/ledger-live/commit/559acdc84f77d4c962c6053c52c17185c8ca0787) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Track asset_clicked with flow market banner or asset section and a category property on portfolio entry points
+
+### Patch Changes
+
+- Updated dependencies [[`6cc11cd`](https://github.com/LedgerHQ/ledger-live/commit/6cc11cdf1565d2befd1018e0e742a5f2cc9ccdfd), [`07cd42b`](https://github.com/LedgerHQ/ledger-live/commit/07cd42b3bf9a7375e52694537110991f2b6b13fe), [`b37e73c`](https://github.com/LedgerHQ/ledger-live/commit/b37e73c9aebe2a6be134b803d6b6827c43f4e00c)]:
+  - @domain/api-aggregated-assets@0.10.0-next.0
+  - @shared/api-services@0.16.0-next.0
+  - @domain/entity-interest-rate@0.4.1-next.0
+  - @domain/entity-currency@0.5.4-next.0
+  - @domain/entity-aggregated-asset@0.5.1-next.0
+
 ## 0.8.0
 
 ### Minor Changes

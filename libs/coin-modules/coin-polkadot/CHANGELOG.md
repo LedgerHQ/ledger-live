@@ -1,5 +1,20 @@
 # @ledgerhq/coin-polkadot
 
+## 9.7.0-next.0
+
+### Minor Changes
+
+- [#25185](https://github.com/LedgerHQ/ledger-live/pull/25185) [`7ff19e7`](https://github.com/LedgerHQ/ledger-live/commit/7ff19e76a0aca141144faeb3e729558dde2447a0) Thanks [@koda-apps](https://github.com/apps/koda-apps)! - Report the native fee asset of each fee
+
+- [#26151](https://github.com/LedgerHQ/ledger-live/pull/26151) [`692aabe`](https://github.com/LedgerHQ/ledger-live/commit/692aabe0577b11ee74be3b72e853956611c7d0d0) Thanks [@dilaouid](https://github.com/dilaouid)! - fix(dot): Report no native fee in listOperations when Asset Hub charged the fee in another asset
+
+- [#26278](https://github.com/LedgerHQ/ledger-live/pull/26278) [`ae5f881`](https://github.com/LedgerHQ/ledger-live/commit/ae5f8818e962abe892a779767fa9fc32ef7243f9) Thanks [@qperrot](https://github.com/qperrot)! - Send a single indexer request per page in Polkadot listOperations instead of one Sidecar request per operation
+
+### Patch Changes
+
+- Updated dependencies [[`5022ec0`](https://github.com/LedgerHQ/ledger-live/commit/5022ec080c21b9c27dab469c29de5c8cdd817931)]:
+  - @ledgerhq/ledger-wallet-framework@4.1.0-next.0
+
 ## 9.6.0
 
 ### Minor Changes

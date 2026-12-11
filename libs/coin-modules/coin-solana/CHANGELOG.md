@@ -1,5 +1,25 @@
 # @ledgerhq/coin-solana
 
+## 5.0.0-next.0
+
+### Major Changes
+
+- [#26310](https://github.com/LedgerHQ/ledger-live/pull/26310) [`cab360c`](https://github.com/LedgerHQ/ledger-live/commit/cab360c41bb305d2ee8daa8e9c007a845d0a7caf) Thanks [@francois-guerin-ledger](https://github.com/francois-guerin-ledger)! - Move the Solana wallet types and serialization to live-common and drop the types-live dependency from coin-solana source
+
+### Minor Changes
+
+- [#25185](https://github.com/LedgerHQ/ledger-live/pull/25185) [`7ff19e7`](https://github.com/LedgerHQ/ledger-live/commit/7ff19e76a0aca141144faeb3e729558dde2447a0) Thanks [@koda-apps](https://github.com/apps/koda-apps)! - Report the native fee asset of each fee
+
+- [#26309](https://github.com/LedgerHQ/ledger-live/pull/26309) [`af4941e`](https://github.com/LedgerHQ/ledger-live/commit/af4941e7b7ccfcee7f026b893541562d8561fe74) Thanks [@francois-guerin-ledger](https://github.com/francois-guerin-ledger)! - Move the Solana signer helpers to live-common and the signer types to live-signer-solana
+
+- [#26423](https://github.com/LedgerHQ/ledger-live/pull/26423) [`f8d3cbd`](https://github.com/LedgerHQ/ledger-live/commit/f8d3cbdbddcd453f5f2e45403472e59db7a9c56f) Thanks [@francois-guerin-ledger](https://github.com/francois-guerin-ledger)! - Use the coin-module-framework errors in coin-solana instead of ledger-wallet-framework
+
+- [#26308](https://github.com/LedgerHQ/ledger-live/pull/26308) [`3fa387a`](https://github.com/LedgerHQ/ledger-live/commit/3fa387a04470777fd21375c25e0c452a21a55686) Thanks [@francois-guerin-ledger](https://github.com/francois-guerin-ledger)! - Remove the unused CALHash helpers from coin-solana
+
+- [#25696](https://github.com/LedgerHQ/ledger-live/pull/25696) [`4e8aaf4`](https://github.com/LedgerHQ/ledger-live/commit/4e8aaf4a9c4e2a5cf165a1dd594ee696a4a7242f) Thanks [@alexstapenka-ledger](https://github.com/alexstapenka-ledger)! - Serve native SOL deposit estimates to the Earn live app behind ptxEarnSolStaking
+
+- [#26311](https://github.com/LedgerHQ/ledger-live/pull/26311) [`771ff95`](https://github.com/LedgerHQ/ledger-live/commit/771ff95b55ae6cca799e9981fa2ff556a948e910) Thanks [@francois-guerin-ledger](https://github.com/francois-guerin-ledger)! - Replace @ledgerhq/logs with the injected context logger in coin-solana
+
 ## 4.0.0
 
 ### Major Changes

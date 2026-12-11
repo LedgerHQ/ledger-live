@@ -1,5 +1,12 @@
 # @devtools/intent-wallet-sync
 
+## 0.2.2-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`c4e3d66`](https://github.com/LedgerHQ/ledger-live/commit/c4e3d66b6f5a11fd939bf5f23a0d40def842c2d3)]:
+  - @features/platform-intent-wallet-sync@0.5.0-next.0
+
 ## 0.2.1
 
 ### Patch Changes

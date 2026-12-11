@@ -1,5 +1,14 @@
 # @features/flow-contacts-edit-address
 
+## 0.9.1-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`20679c3`](https://github.com/LedgerHQ/ledger-live/commit/20679c39a7ac89d9d37d73071bee701638d7ec74)]:
+  - @shared/ui-queued-bottom-sheet@0.10.0-next.0
+  - @features/platform-contacts@0.14.1-next.0
+  - @domain/entity-contact@0.14.1-next.0
+
 ## 0.9.0
 
 ### Minor Changes

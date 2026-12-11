@@ -1,5 +1,11 @@
 # @features/platform-coin-observability
 
+## 0.5.0-next.0
+
+### Minor Changes
+
+- [#26153](https://github.com/LedgerHQ/ledger-live/pull/26153) [`358397e`](https://github.com/LedgerHQ/ledger-live/commit/358397ee8ab9d78bfd0ee89f729f663329788a6c) Thanks [@qperrot](https://github.com/qperrot)! - Emit a settlement event when a sync confirms, fails or expires a pending operation, gated on the coinObservability flag
+
 ## 0.4.0
 
 ### Minor Changes

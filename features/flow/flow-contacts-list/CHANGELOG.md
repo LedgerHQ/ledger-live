@@ -1,5 +1,13 @@
 # @features/flow-contacts-list
 
+## 0.14.1-next.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @features/platform-contacts@0.14.1-next.0
+  - @domain/entity-contact@0.14.1-next.0
+
 ## 0.14.0
 
 ### Minor Changes

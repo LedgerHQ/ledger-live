@@ -1,5 +1,13 @@
 # @domain/api-account-portfolio
 
+## 0.3.3-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`148a8c2`](https://github.com/LedgerHQ/ledger-live/commit/148a8c29c99f575978e9537e88c33ff7cb8e4201), [`07cd42b`](https://github.com/LedgerHQ/ledger-live/commit/07cd42b3bf9a7375e52694537110991f2b6b13fe), [`b37e73c`](https://github.com/LedgerHQ/ledger-live/commit/b37e73c9aebe2a6be134b803d6b6827c43f4e00c)]:
+  - @shared/schema-primitives@0.6.0-next.0
+  - @shared/api-services@0.16.0-next.0
+
 ## 0.3.2
 
 ### Patch Changes

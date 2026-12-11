@@ -1,5 +1,16 @@
 # @features/flow-pay-contact
 
+## 0.12.1-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`20679c3`](https://github.com/LedgerHQ/ledger-live/commit/20679c39a7ac89d9d37d73071bee701638d7ec74)]:
+  - @shared/ui-queued-bottom-sheet@0.10.0-next.0
+  - @features/platform-contacts@0.14.1-next.0
+  - @features/flow-contacts-detail@0.7.1-next.0
+  - @domain/entity-contact@0.14.1-next.0
+  - @features/flow-contacts-add-contact@0.10.6-next.0
+
 ## 0.12.0
 
 ### Minor Changes

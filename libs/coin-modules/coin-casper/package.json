@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/coin-casper",
-  "version": "3.9.2",
+  "version": "3.9.3-next.0",
   "description": "Ledger Casper integration",
   "keywords": [
     "Ledger",

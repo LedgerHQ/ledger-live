@@ -1,5 +1,7 @@
 # @ledgerhq/wallet-cli-linux-arm64
 
+## 3.10.0-next.0
+
 ## 3.9.0
 
 ## 3.9.0-next.0

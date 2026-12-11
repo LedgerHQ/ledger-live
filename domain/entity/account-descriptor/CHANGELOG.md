@@ -1,5 +1,17 @@
 # @domain/entity-account-descriptor
 
+## 0.10.0-next.0
+
+### Minor Changes
+
+- [#26097](https://github.com/LedgerHQ/ledger-live/pull/26097) [`0e28d3e`](https://github.com/LedgerHQ/ledger-live/commit/0e28d3e849e077a12d42f6ca7dcf1f8a944b2c1f) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Import derivation paths from @domain/entity-derivation-path and remove the deprecated @domain/entity-derivation
+
+### Patch Changes
+
+- Updated dependencies [[`d0011f7`](https://github.com/LedgerHQ/ledger-live/commit/d0011f71ea1a610e04c4b9054919dc451fc21801)]:
+  - @domain/entity-derivation-path@0.5.0-next.0
+  - @domain/entity-network@0.2.2-next.0
+
 ## 0.9.0
 
 ### Minor Changes

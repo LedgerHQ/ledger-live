@@ -1,5 +1,18 @@
 # @features/platform-contacts
 
+## 0.14.1-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`ce314f3`](https://github.com/LedgerHQ/ledger-live/commit/ce314f34500c24ec971468fd4c13e9627be5ce6e), [`28ee3c8`](https://github.com/LedgerHQ/ledger-live/commit/28ee3c82c11b5d0c73aef44314a2ef105b649459), [`20679c3`](https://github.com/LedgerHQ/ledger-live/commit/20679c39a7ac89d9d37d73071bee701638d7ec74), [`7d64d04`](https://github.com/LedgerHQ/ledger-live/commit/7d64d041fad40863e3d80eb5f92319fb8b896b41), [`4932eea`](https://github.com/LedgerHQ/ledger-live/commit/4932eea7b4023658f9fe5e800d75de83f3f36afd), [`9f76e5e`](https://github.com/LedgerHQ/ledger-live/commit/9f76e5e08348038ee26c1331b482b94b0b5eee52), [`17970c8`](https://github.com/LedgerHQ/ledger-live/commit/17970c89f5ee3b0a743c302d1ed29d7bf17dfe79), [`37c48d0`](https://github.com/LedgerHQ/ledger-live/commit/37c48d0f2a7d08a87846f6c3f7b44ff00ae95238), [`6fe0fce`](https://github.com/LedgerHQ/ledger-live/commit/6fe0fce1eca6af2fbe3f540c610da00da0769e56)]:
+  - @shared/feature-flags@0.35.0-next.0
+  - @shared/ui-queued-bottom-sheet@0.10.0-next.0
+  - @features/platform-device-intent@5.7.0-next.0
+  - @domain/entity-currency-crypto@0.23.0-next.0
+  - @features/platform-feature-flags@0.13.4-next.0
+  - @domain/entity-contact@0.14.1-next.0
+  - @domain/entity-currency-token@0.6.3-next.0
+
 ## 0.14.0
 
 ### Minor Changes
