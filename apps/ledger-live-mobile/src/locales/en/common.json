@@ -12599,7 +12599,10 @@
       "main": "Analytics"
     },
     "allocation": {
-      "title": "Asset Allocation"
+      "title": "Asset Allocation",
+      "other": "Other",
+      "otherAssets_one": "{{count}} asset",
+      "otherAssets_other": "{{count}} assets"
     },
     "actions": {
       "swap": "Swap"

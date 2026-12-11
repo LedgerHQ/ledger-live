@@ -10,7 +10,7 @@ import { ANALYTICS_PAGE } from "../../../const";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { AnalyticsNavigatorParamsList } from "../../../types";
 
-const AssetAllocationBanner: React.FC = () => {
+const LegacyAssetAllocationBanner: React.FC = () => {
   const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<AnalyticsNavigatorParamsList>>();
 
@@ -35,7 +35,7 @@ const AssetAllocationBanner: React.FC = () => {
   );
 };
 
-export default React.memo(AssetAllocationBanner);
+export default React.memo(LegacyAssetAllocationBanner);
 
 const Container: LumenViewStyle = {
   flex: 1,

@@ -6,7 +6,8 @@ import SafeAreaView from "~/components/SafeAreaView";
 import { StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
 import { ScreenName } from "~/const";
 import { AnalyticsNavigatorParamsList } from "../../types";
-import AssetAllocationBanner from "./components/AssetAllocationBanner";
+import { AssetAllocationBanner } from "./components/AssetAllocationBanner";
+import LegacyAssetAllocationBanner from "./components/LegacyAssetAllocationBanner";
 import FooterButton from "./components/FooterButton";
 import MainGraph from "./components/MainGraph";
 import PnlSection from "./components/PnlSection";
@@ -20,7 +21,8 @@ type Props = StackNavigatorProps<AnalyticsNavigatorParamsList, ScreenName.Analyt
 export default function AnalyticsMain({ route }: Props): JSX.Element {
   const { params } = route;
   const sourceScreenName = params?.sourceScreenName;
-  const { isExchangeEnabled, isAccountAnalyticsEnabled } = useAnalyticsMainViewModel();
+  const { isExchangeEnabled, isAccountAnalyticsEnabled, isAssetAllocationRevampEnabled } =
+    useAnalyticsMainViewModel();
 
   return (
     <SafeAreaView edges={["left", "right", "bottom"]} isFlex>
@@ -37,7 +39,11 @@ export default function AnalyticsMain({ route }: Props): JSX.Element {
               </>
             )}
             <Box lx={AssetAllocationBannerContainer}>
-              <AssetAllocationBanner />
+              {isAssetAllocationRevampEnabled ? (
+                <AssetAllocationBanner />
+              ) : (
+                <LegacyAssetAllocationBanner />
+              )}
             </Box>
           </Box>
         </ScrollView>
@@ -67,6 +73,7 @@ const ContentContainer: LumenViewStyle = {
   ...FlexContainer,
   flexDirection: "column",
   gap: "s16",
+  paddingBottom: "s16",
 };
 
 const AssetAllocationBannerContainer: LumenViewStyle = {
