@@ -36,7 +36,7 @@ import {
   isWritableRole,
   unwrapOption,
 } from "@solana/kit";
-import type { ParsedAccountData } from "@solana/web3.js";
+import type { ParsedAccountData } from "./account/parsedAccountData";
 import BigNumber from "bignumber.js";
 import uniq from "lodash/uniq";
 import { getTokenAccountProgramId } from "../../helpers/token";

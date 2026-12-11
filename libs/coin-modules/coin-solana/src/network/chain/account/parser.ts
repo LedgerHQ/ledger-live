@@ -1,4 +1,4 @@
-import { ParsedAccountData } from "@solana/web3.js";
+import type { ParsedAccountData } from "./parsedAccountData";
 import { create } from "superstruct";
 import { isTokenProgram } from "../../../helpers/token";
 import { PARSED_PROGRAMS } from "../program/constants";

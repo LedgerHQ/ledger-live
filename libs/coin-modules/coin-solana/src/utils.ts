@@ -1,4 +1,3 @@
-import { AccountInfo, Cluster, ParsedAccountData, PublicKey } from "@solana/web3.js";
 import type { Transaction } from "@solana/kit";
 import BigNumber from "bignumber.js";
 import { partition } from "lodash/fp";
@@ -90,6 +89,8 @@ export function chainConfigFrom(config: SolanaCoinConfig): ChainConfig {
     }),
   };
 }
+
+export type Cluster = "devnet" | "testnet" | "mainnet-beta";
 
 export function clusterByCurrencyId(currencyId: string): Cluster {
   const clusters: Record<string, Cluster> = {
@@ -241,16 +242,6 @@ export function median(values: number[]): number {
         .plus(sorted[middle - 1])
         .div(2)
         .toNumber();
-}
-
-export function isParsedAccount(entry: {
-  pubkey: PublicKey;
-  account: AccountInfo<Buffer | ParsedAccountData>;
-}): entry is {
-  pubkey: PublicKey;
-  account: AccountInfo<ParsedAccountData>;
-} {
-  return "parsed" in entry.account.data;
 }
 
 interface HistoryEntry {

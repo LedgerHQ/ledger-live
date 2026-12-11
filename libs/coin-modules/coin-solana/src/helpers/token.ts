@@ -1,9 +1,3 @@
-import {
-  ACCOUNT_SIZE,
-  ExtensionType,
-  getAccountLen,
-  getAccountTypeOfMintType,
-} from "@solana/spl-token";
 import { TOKEN_2022_PROGRAM_ADDRESS, TOKEN_PROGRAM_ADDRESS } from "@solana-program/token-2022";
 import { type Address, address as toAddress } from "@solana/kit";
 import BigNumber from "bignumber.js";
@@ -56,32 +50,42 @@ export function isTokenProgram(program: string): boolean {
   return program === PARSED_PROGRAMS.SPL_TOKEN || program === PARSED_PROGRAMS.SPL_TOKEN_2022;
 }
 
-// Only mint extensions that add an account-side extension affect ATA size.
-const PARSED_MINT_EXTENSION_TO_TYPE: Record<string, ExtensionType> = {
-  transferFeeConfig: ExtensionType.TransferFeeConfig,
-  confidentialTransferMint: ExtensionType.ConfidentialTransferMint,
-  nonTransferable: ExtensionType.NonTransferable,
-  transferHook: ExtensionType.TransferHook,
+const TOKEN_ACCOUNT_SIZE = 165;
+const ACCOUNT_TYPE_SIZE = 1;
+const EXTENSION_HEADER_SIZE = 4;
+const IMMUTABLE_OWNER_SIZE = 0;
+const TRANSFER_FEE_AMOUNT_SIZE = 8;
+const CONFIDENTIAL_TRANSFER_ACCOUNT_SIZE = 295;
+const NON_TRANSFERABLE_ACCOUNT_SIZE = 0;
+const TRANSFER_HOOK_ACCOUNT_SIZE = 1;
+
+const ACCOUNT_EXTENSION_SIZE_BY_MINT_EXTENSION: Record<string, number> = {
+  transferFeeConfig: TRANSFER_FEE_AMOUNT_SIZE,
+  confidentialTransferMint: CONFIDENTIAL_TRANSFER_ACCOUNT_SIZE,
+  nonTransferable: NON_TRANSFERABLE_ACCOUNT_SIZE,
+  transferHook: TRANSFER_HOOK_ACCOUNT_SIZE,
 };
 
 export function getAtaDataLengthForMint(mint: ParsedOnChainMintWithInfo): number {
   if (mint.onChainAcc.data.program !== PARSED_PROGRAMS.SPL_TOKEN_2022) {
-    return ACCOUNT_SIZE;
+    return TOKEN_ACCOUNT_SIZE;
   }
 
   // The SPL Associated Token Account program always initializes ImmutableOwner
   // on Token-2022 ATAs, so every Token-2022 ATA — even when the mint declares
   // no extensions — is larger than the classic 165-byte account.
-  const accountExtensions: ExtensionType[] = [ExtensionType.ImmutableOwner];
+  const accountExtensionSizes = [
+    IMMUTABLE_OWNER_SIZE,
+    ...(mint.info.extensions ?? []).flatMap(({ extension }) => {
+      const size = ACCOUNT_EXTENSION_SIZE_BY_MINT_EXTENSION[extension];
+      return size === undefined ? [] : [size];
+    }),
+  ];
 
-  for (const ext of mint.info.extensions ?? []) {
-    const mintExtensionType = PARSED_MINT_EXTENSION_TO_TYPE[ext.extension];
-    if (mintExtensionType !== undefined) {
-      accountExtensions.push(getAccountTypeOfMintType(mintExtensionType));
-    }
-  }
-
-  return getAccountLen(accountExtensions);
+  return accountExtensionSizes.reduce(
+    (length, size) => length + EXTENSION_HEADER_SIZE + size,
+    TOKEN_ACCOUNT_SIZE + ACCOUNT_TYPE_SIZE,
+  );
 }
 
 export function bpsToPercent(bps: number): number {

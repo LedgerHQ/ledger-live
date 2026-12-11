@@ -9,7 +9,6 @@ import type {
 import { isSendTransactionIntent } from "@ledgerhq/coin-module-framework/utils";
 import type { Logger } from "@ledgerhq/coin-module-framework/config";
 import type { Instruction, Transaction as KitTransaction } from "@solana/kit";
-import type { BlockhashWithExpiryBlockHeight } from "@solana/web3.js";
 import {
   findAssociatedTokenAccountAddress,
   transferFeeForIntent,
@@ -18,7 +17,7 @@ import {
 import { isValidBase58Address } from "../logic";
 import { SolanaTokenAccountHoldsAnotherToken } from "../errors";
 import type { SolanaCoinConfig } from "../config";
-import type { ChainAPI } from "../network";
+import type { BlockhashWithExpiryBlockHeight, ChainAPI } from "../network";
 import type { TransferFeeConfigExt } from "../network/chain/account/tokenExtensions";
 import { PARSED_PROGRAMS } from "../network/chain/program/constants";
 import {

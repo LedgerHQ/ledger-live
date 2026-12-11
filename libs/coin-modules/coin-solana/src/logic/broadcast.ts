@@ -1,14 +1,13 @@
 import { InvalidTransactionError } from "@ledgerhq/coin-module-framework/errors";
 import type { Logger } from "@ledgerhq/coin-module-framework/config";
-import { BlockhashWithExpiryBlockHeight, TransactionError } from "@solana/web3.js";
 import { SYSTEM_PROGRAM_ADDRESS } from "@solana-program/system";
 import {
   decodeTransaction,
   getFirstInstruction,
   getRecentBlockhash,
 } from "../network/chain/transaction";
-import type { Transaction } from "@solana/kit";
-import type { ChainAPI } from "../network";
+import type { Transaction, TransactionError } from "@solana/kit";
+import type { BlockhashWithExpiryBlockHeight, ChainAPI } from "../network";
 import { SolanaTxBlockhashExpired } from "../errors";
 
 type BroadcastOptions = {

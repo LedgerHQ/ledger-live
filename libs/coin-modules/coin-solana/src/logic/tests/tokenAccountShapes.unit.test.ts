@@ -1,8 +1,6 @@
-import { getAssociatedTokenAddressSync } from "@solana/spl-token";
-import { PublicKey } from "@solana/web3.js";
 import type { ChainAPI } from "../../network";
 import { PARSED_PROGRAMS } from "../../network/chain/program/constants";
-import { getTokenAccountProgramId } from "../../helpers/token";
+import { findAssociatedTokenAccountAddress } from "../../helpers/token";
 import type { SolanaTokenProgram } from "../../types";
 import { getTokenAccountShapes } from "../tokenAccountShapes";
 
@@ -10,12 +8,7 @@ const OWNER = "HxCvgjSbF8HMt3fj8P3j49jmajNCMwKAqBu79HUDPtkM";
 const MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 
 const ataOf = (mint: string, program: SolanaTokenProgram = PARSED_PROGRAMS.SPL_TOKEN) =>
-  getAssociatedTokenAddressSync(
-    new PublicKey(mint),
-    new PublicKey(OWNER),
-    undefined,
-    new PublicKey(getTokenAccountProgramId(program)),
-  ).toBase58();
+  findAssociatedTokenAccountAddress({ owner: OWNER, mint, program });
 
 function tokenAccount(pubkey: string, state: string, extensions?: unknown[]) {
   return {
