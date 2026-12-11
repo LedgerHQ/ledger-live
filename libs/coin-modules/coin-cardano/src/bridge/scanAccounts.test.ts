@@ -3,7 +3,7 @@ import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currenc
 import type { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
 import type { Operation, ScanAccountEvent } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
-import { lastValueFrom, reduce, toArray } from "rxjs";
+import { lastValueFrom, reduce, tap, toArray } from "rxjs";
 import type { APITransaction } from "../api/api-types";
 import { getTransactions } from "../api/getTransactions";
 import { getDelegationInfo } from "../api/getDelegationInfo";
@@ -20,7 +20,7 @@ import {
 import type { CardanoSigner } from "../signer";
 import { ACCOUNT_KEYS, ASSET_NAME, POLICY_ID, TOKEN } from "../test/fixtures";
 import type { CardanoAccount, PaymentCredential } from "../types";
-import { PaymentChain } from "../types";
+import { CARDANO_UTXO_MODEL_VERSION, PaymentChain } from "../types";
 import { createBridges } from "./index";
 
 jest.mock("../api/getTransactions");
@@ -460,6 +460,36 @@ describe("currencyBridge.scanAccounts", () => {
         failed: ["hash-collateral"],
         failedTokenRows: ["hash-collateral"],
         failedNestedRows: ["hash-collateral"],
+      });
+    });
+
+    it("saves nothing when the rebuild of an outdated account fails, and retries it from block 0", async () => {
+      const [funded] = await scan();
+      const outdated: CardanoAccount = {
+        ...funded,
+        cardanoResources: { ...funded.cardanoResources, utxoModelVersion: undefined },
+      };
+      const error = new Error("Cardano transaction page 2 has an invalid limit: undefined");
+      mockGetTransactions.mockClear().mockRejectedValueOnce(error);
+      const updaters: unknown[] = [];
+
+      await expect(
+        lastValueFrom(
+          bridges()
+            .accountBridge.sync(outdated, { paginationConfig: {}, blacklistedTokenIds: [] })
+            .pipe(tap(updater => updaters.push(updater))),
+        ),
+      ).rejects.toBe(error);
+      const retried = await resync(outdated);
+
+      expect({
+        updatersOnFailure: updaters.length,
+        fetchedFrom: mockGetTransactions.mock.calls.map(call => call[4]),
+        version: retried.cardanoResources.utxoModelVersion,
+      }).toEqual({
+        updatersOnFailure: 0,
+        fetchedFrom: [0, 0],
+        version: CARDANO_UTXO_MODEL_VERSION,
       });
     });
 
