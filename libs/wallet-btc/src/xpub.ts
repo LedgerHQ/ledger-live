@@ -119,15 +119,10 @@ class Xpub {
       this.storage.removePendingTxs(logger, { account, index });
     }
     await this.fetchHydrateAndStoreNewTxs(logger, address, account, index);
-    const hasTx = this.storage.hasTx({
+    return this.storage.hasTx({
       account,
       index,
     });
-    if (account === 0 && hasTx) {
-      this.freshAddressIndex = Math.max(this.freshAddressIndex, index + 1);
-    }
-
-    return hasTx;
   }
 
   async checkAddressesBlock(
@@ -168,9 +163,15 @@ class Xpub {
     return index;
   }
 
+  private firstUnusedReceiveIndex(syncedReceiveIndexes: number): number {
+    for (let index = syncedReceiveIndexes - 1; index >= 0; index--) {
+      if (this.storage.hasTx({ account: 0, index })) return index + 1;
+    }
+    return 0;
+  }
+
   // TODO : test fail case + incremental
   async sync(logger: Logger): Promise<void> {
-    this.freshAddressIndex = 0;
     const highestBlockFromStorage = this.storage.getHighestBlockHeightAndHash();
     let needReorg = !!highestBlockFromStorage;
     if (highestBlockFromStorage) {
@@ -184,16 +185,19 @@ class Xpub {
     if (needReorg) {
       this.syncedBlockHeight = -1;
     }
-    await Promise.all([
+    const [syncedReceiveIndexes] = await Promise.all([
       this.syncAccount(logger, 0, needReorg), // for receive addresses
       this.syncAccount(logger, 1, needReorg), // for change addresses
     ]);
-    this.freshAddress = await this.crypto.getAddress(
+    const freshAddressIndex = this.firstUnusedReceiveIndex(syncedReceiveIndexes);
+    const freshAddress = await this.crypto.getAddress(
       this.derivationMode,
       this.xpub,
       0,
-      this.freshAddressIndex,
+      freshAddressIndex,
     );
+    this.freshAddressIndex = freshAddressIndex;
+    this.freshAddress = freshAddress;
   }
 
   async getXpubBalance(): Promise<BigNumber> {
