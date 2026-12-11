@@ -59,11 +59,7 @@ class Xpub {
   /** Per account (0 receive, 1 change), the addresses below this index were fetched by the last sync. */
   scannedAddressCounts: [number, number] = [0, 0];
 
-  private lastStartedSyncId = 0;
-
-  private lastAppliedSyncId = 0;
-
-  private lastAppliedSyncHadReorg = false;
+  private inFlightSync: Promise<void> | null = null;
 
   // https://github.com/bitcoinjs/bitcoinjs-lib/blob/27a840aac4a12338f1e40c54f3759bbd7a559944/src/bufferutils.js#L24
   // only works with number so we need to be sure to pass correct numbers
@@ -179,9 +175,15 @@ class Xpub {
     return index;
   }
 
+  sync(logger: Logger): Promise<void> {
+    this.inFlightSync ??= this.runSync(logger).finally(() => {
+      this.inFlightSync = null;
+    });
+    return this.inFlightSync;
+  }
+
   // TODO : test fail case + incremental
-  async sync(logger: Logger): Promise<void> {
-    const syncId = ++this.lastStartedSyncId;
+  private async runSync(logger: Logger): Promise<void> {
     const highestBlockFromStorage = this.storage.getHighestBlockHeightAndHash();
     let needReorg = !!highestBlockFromStorage;
     if (highestBlockFromStorage) {
@@ -208,14 +210,6 @@ class Xpub {
       0,
       freshAddressIndex,
     );
-    if (syncId < this.lastAppliedSyncId) {
-      const raisesIndex =
-        !needReorg && !this.lastAppliedSyncHadReorg && freshAddressIndex > this.freshAddressIndex;
-      if (!raisesIndex) return;
-    } else {
-      this.lastAppliedSyncId = syncId;
-      this.lastAppliedSyncHadReorg = needReorg;
-    }
     this.freshAddressIndex = freshAddressIndex;
     this.freshAddress = freshAddress;
   }
