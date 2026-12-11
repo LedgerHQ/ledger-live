@@ -1,7 +1,11 @@
 import React from "react";
 import { Button, DialogHeader } from "@ledgerhq/lumen-ui-react";
 import { DeviceOnboardingFlowPortsProvider } from "@features/flow-device-onboarding";
-import { SetupScreen, UnseededIntroScreen } from "@features/flow-device-onboarding/web";
+import {
+  RecoverNewSeedScreen,
+  SetupScreen,
+  UnseededIntroScreen,
+} from "@features/flow-device-onboarding/web";
 import { PREVIEW_COPY } from "./copy";
 import { previewPorts } from "./previewPorts";
 import type { PreviewToggle, SetupPreviewOption, SetupPreviewViewProps } from "./types";
@@ -65,6 +69,9 @@ export function SetupPreviewView({
   onCheckChange,
   dialogOnTop,
   onDialogOnTopChange,
+  recoverDetail,
+  onRecoverDetailChange,
+  recover,
   setup,
 }: SetupPreviewViewProps) {
   const setupScreen = setup ? (
@@ -107,6 +114,14 @@ export function SetupPreviewView({
           options={checkOptions}
           onChange={onCheckChange}
         />
+        {screen === "recover" ? (
+          <PreviewOptions
+            label={PREVIEW_COPY.recoverDetail}
+            value={recoverDetail}
+            options={toggleOptions}
+            onChange={onRecoverDetailChange}
+          />
+        ) : null}
         <PreviewOptions
           label={PREVIEW_COPY.dialogOnTop}
           value={dialogOnTop}
@@ -115,7 +130,9 @@ export function SetupPreviewView({
         />
       </aside>
       <div className="min-w-0 flex-1 overflow-hidden rounded-xl border border-muted">
-        {screen === "intro" ? <UnseededIntroScreen onFinish={onStartFromIntro} /> : setupScreen}
+        {screen === "intro" ? <UnseededIntroScreen onFinish={onStartFromIntro} /> : null}
+        {screen === "setup" ? setupScreen : null}
+        {screen === "recover" ? <RecoverNewSeedScreen {...recover} /> : null}
       </div>
     </div>
   );

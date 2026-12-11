@@ -13,6 +13,7 @@ import { DESKTOP_GLOW_PARAMS, Glow } from "@shared/ui-glow/web";
 import { KaraokeLines } from "./KaraokeLines";
 import { KARAOKE_ACTION_ENTER, KARAOKE_EASE, KARAOKE_HINT_LEAVE } from "./karaokeMotion";
 import {
+  autoAdvanceDelayOf,
   FIRST_KARAOKE_STEP,
   glowOfScene,
   nextKaraokeStep,
@@ -76,11 +77,13 @@ function Root({
   const advanceOnTimer = useEffectEvent(advanceFrom);
   const advance = useCallback(() => advanceFrom(step), [advanceFrom, step]);
 
+  const waitMs =
+    scene.kind === "phrase" ? autoAdvanceDelayOf(autoAdvanceMs, scene.index) : undefined;
   useEffect(() => {
-    if (autoAdvanceMs === undefined || scene.kind !== "phrase") return;
-    const timer = setTimeout(() => advanceOnTimer(scene), autoAdvanceMs);
+    if (waitMs === undefined || scene.kind !== "phrase") return;
+    const timer = setTimeout(() => advanceOnTimer(scene), waitMs);
     return () => clearTimeout(timer);
-  }, [autoAdvanceMs, scene]);
+  }, [waitMs, scene]);
 
   const isLeavingTop = scene.kind === "waitingForAction";
   const [isBottomGlowDue, setIsBottomGlowDue] = useState(false);

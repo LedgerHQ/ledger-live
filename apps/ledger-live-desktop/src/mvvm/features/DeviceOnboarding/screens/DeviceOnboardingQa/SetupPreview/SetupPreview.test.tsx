@@ -13,6 +13,15 @@ function renderPreview() {
 }
 
 describe("SetupPreview", () => {
+  it("should show the Recover pitch from the screen selector", async () => {
+    const { user } = renderPreview();
+
+    await user.click(screen.getByRole("button", { name: "Recover pitch" }));
+
+    expect(screen.getByTestId("device-onboarding-recover")).toBeVisible();
+    expect(screen.getByText("There’s no such thing as too many backups.")).toBeVisible();
+  });
+
   it("should show the first of five stages of a Stax", () => {
     renderPreview();
 

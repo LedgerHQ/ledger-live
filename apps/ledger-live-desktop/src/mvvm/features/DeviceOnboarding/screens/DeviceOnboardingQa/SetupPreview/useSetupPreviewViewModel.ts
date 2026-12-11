@@ -20,6 +20,7 @@ import type {
 const screens = [
   { value: "intro", label: PREVIEW_COPY.introScreen },
   { value: "setup", label: PREVIEW_COPY.setupScreen },
+  { value: "recover", label: PREVIEW_COPY.recoverScreen },
 ] as const;
 
 const models = PREVIEW_MODELS.map(({ id, productName }) => ({ value: id, label: productName }));
@@ -31,6 +32,7 @@ export function useSetupPreviewViewModel({ onClose }: SetupPreviewProps): SetupP
 
   const [check, setCheck] = useState<PreviewCheck>("none");
   const [dialogOnTop, setDialogOnTop] = useState<PreviewToggle>("off");
+  const [recoverDetail, setRecoverDetail] = useState<PreviewToggle>("on");
   const [recoveryKeySupport, setRecoveryKeySupport] = useState<PreviewToggle>("on");
 
   const machineStates = useMemo(
@@ -73,6 +75,16 @@ export function useSetupPreviewViewModel({ onClose }: SetupPreviewProps): SetupP
     onCheckChange: setCheck,
     dialogOnTop,
     onDialogOnTopChange: setDialogOnTop,
+    recoverDetail,
+    onRecoverDetailChange: setRecoverDetail,
+    recover: {
+      showsDetail: recoverDetail === "on",
+      suspendSheets: dialogOnTop === "on",
+      onSkip: () => {},
+      onRemindLater: () => {},
+      onOpenLiveApp: () => {},
+      onClose,
+    },
     setup: stage
       ? {
           device,

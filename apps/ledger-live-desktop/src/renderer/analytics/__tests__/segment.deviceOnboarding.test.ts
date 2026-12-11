@@ -108,3 +108,41 @@ describe("segment deviceOnboarding traits", () => {
     );
   });
 });
+
+describe("segment recoverDetailedDrawerOnboarding user property", () => {
+  const stubRecoverDetailedDrawerFlag = (flag: { enabled: boolean } | null) =>
+    setAnalyticsFeatureFlagMethod(<T extends FeatureId>(key: T) =>
+      key === "recoverDetailedDrawerOnboarding" ? (flag as never) : null,
+    );
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  afterEach(() => {
+    setAnalyticsFeatureFlagMethod(null);
+  });
+
+  it("sends true when the flag is on", async () => {
+    stubRecoverDetailedDrawerFlag({ enabled: true });
+
+    await startAnalytics(createStoreWithAnalytics());
+
+    expect(lastIdentifyTraits()).toEqual(
+      expect.objectContaining({ recoverDetailedDrawerOnboarding: true }),
+    );
+  });
+
+  it.each([
+    ["off", { enabled: false }],
+    ["not loaded", null],
+  ])("sends false when the flag is %s", async (_state, flag) => {
+    stubRecoverDetailedDrawerFlag(flag);
+
+    await startAnalytics(createStoreWithAnalytics());
+
+    expect(lastIdentifyTraits()).toEqual(
+      expect.objectContaining({ recoverDetailedDrawerOnboarding: false }),
+    );
+  });
+});

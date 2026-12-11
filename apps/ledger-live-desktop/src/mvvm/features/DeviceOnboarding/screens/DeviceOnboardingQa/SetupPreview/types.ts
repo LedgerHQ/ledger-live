@@ -1,5 +1,6 @@
 import type { DeviceModelId } from "@ledgerhq/device-management-kit";
 import type { SetupScreenProps } from "@features/flow-device-onboarding";
+import type { RecoverNewSeedWebScreenProps } from "@features/flow-device-onboarding/web";
 
 export type SetupPreviewProps = Readonly<{
   onClose: () => void;
@@ -19,7 +20,7 @@ export type PreviewCheck =
 
 export type SetupPreviewOption<TValue extends string> = Readonly<{ value: TValue; label: string }>;
 
-export type SetupPreviewScreen = "intro" | "setup";
+export type SetupPreviewScreen = "intro" | "setup" | "recover";
 
 export type SetupPreviewViewProps = Readonly<{
   screens: readonly SetupPreviewOption<SetupPreviewScreen>[];
@@ -39,5 +40,8 @@ export type SetupPreviewViewProps = Readonly<{
   dialogOnTop: PreviewToggle;
   onDialogOnTopChange: (value: PreviewToggle) => void;
   onRecoveryKeySupportChange: (support: PreviewToggle) => void;
+  recoverDetail: PreviewToggle;
+  onRecoverDetailChange: (value: PreviewToggle) => void;
+  recover: RecoverNewSeedWebScreenProps;
   setup: SetupScreenProps | null;
 }>;
