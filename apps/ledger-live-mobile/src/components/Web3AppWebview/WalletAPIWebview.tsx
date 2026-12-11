@@ -5,7 +5,6 @@ import { WebView as RNWebView } from "react-native-webview";
 import Config from "react-native-config";
 import { WebviewAPI, WebviewProps } from "./types";
 import { useWebView } from "./helpers";
-import { useContentProcessTerminationRecovery } from "./useContentProcessTerminationRecovery";
 import { NetworkError } from "./NetworkError";
 import TransactionSignatureDrawer from "LLM/features/WalletApiSignature/components/TransactionSignatureDrawer";
 import MessageSignatureDrawer from "LLM/features/WalletApiSignature/components/MessageSignatureDrawer";
@@ -79,12 +78,6 @@ export const WalletAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
       onStateChange,
     );
     const [error, setError] = useState(false);
-    const { onContentProcessDidTerminate, hasExhaustedReloads, retryAfterExhaustedReloads } =
-      useContentProcessTerminationRecovery({
-        webviewRef,
-        manifestId: manifest.id,
-        manifestUrl: manifest.url.toString(),
-      });
 
     const reloadWebView = () => {
       setError(false);
@@ -110,10 +103,6 @@ export const WalletAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
 
     if (isBlockedByDomainCheck) {
       return <NetworkError handleTryAgain={retryAfterDomainCheckBlock} />;
-    }
-
-    if (hasExhaustedReloads) {
-      return <NetworkError handleTryAgain={retryAfterExhaustedReloads} />;
     }
 
     return (
@@ -151,7 +140,16 @@ export const WalletAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
             setError(true);
           }}
           onOpenWindow={onOpenWindow}
-          onContentProcessDidTerminate={onContentProcessDidTerminate}
+          onContentProcessDidTerminate={() => {
+            if (Config.DETOX) {
+              webviewLogStore.addLoadError({
+                timestamp: new Date().toISOString(),
+                source: "WalletAPIWebview",
+                message: "WebView content process terminated",
+                details: `manifestId=${manifest.id} url=${manifest.url}`,
+              });
+            }
+          }}
           overScrollMode="content"
           bounces={false}
           mediaPlaybackRequiresUserAction={false}

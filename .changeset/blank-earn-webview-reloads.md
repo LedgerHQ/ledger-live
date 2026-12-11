@@ -2,4 +2,4 @@
 "live-mobile": minor
 ---
 
-Reload Live App webviews when iOS terminates their content process instead of leaving a blank page
+Record Live App webview content process terminations in the e2e webview logs
