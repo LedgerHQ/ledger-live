@@ -115,6 +115,29 @@ describe("index", () => {
       });
       afterAll(() => mockServer.close());
 
+      it("closes the notification stream once the first notification is read", async () => {
+        const close = jest.fn().mockResolvedValue({ done: true, value: undefined });
+        signatureNotifications.mockImplementation(() => ({
+          subscribe: async () => ({
+            [Symbol.asyncIterator]: () => ({
+              next: async () => ({
+                done: false,
+                value: { context: { slot: 1n }, value: { err: null } },
+              }),
+              return: close,
+            }),
+          }),
+        }));
+        answerWith({
+          sendTransaction: { result: SIGNATURE },
+          getSignatureStatuses: UNKNOWN_STATUS,
+        });
+
+        await getChainAPI(FAKE_CONFIG).sendRawTransaction(TRANSACTION, EXPIRY);
+
+        expect(close).toHaveBeenCalledTimes(1);
+      });
+
       it("sends the base64 transaction with a confirmed preflight and returns its signature", async () => {
         answerWith({
           sendTransaction: { result: SIGNATURE },
