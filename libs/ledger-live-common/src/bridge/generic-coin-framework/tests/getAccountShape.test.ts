@@ -195,6 +195,30 @@ describe("genericGetAccountShape", () => {
 
       expect((result as any).readiness).toBeUndefined();
     });
+
+    test("omits readiness from the shape so the stored value stays when an adi lookup rejects", async () => {
+      getBridgeApiMock.mockImplementationOnce(() => ({
+        ...defaultBridgeApi(),
+        getAccountReadiness: async () => {
+          throw new Error("explorer probe timed out");
+        },
+      }));
+      const adi = { id: "adi", name: "Adi" };
+      const storedReadiness = { ready: false, reason: "geoRestricted" };
+
+      const getShape = genericGetAccountShape(network, adi.id);
+      const result = await getShape(
+        {
+          address: "0xadi",
+          initialAccount: { readiness: storedReadiness, operations: [], pendingOperations: [] },
+          currency: adi,
+          derivationMode: "",
+        } as any,
+        { paginationConfig: {} as any },
+      );
+
+      expect(result).not.toHaveProperty("readiness");
+    });
   });
 
   describe("getBalance error wrapping", () => {

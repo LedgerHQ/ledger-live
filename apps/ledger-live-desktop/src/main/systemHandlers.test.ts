@@ -1,5 +1,6 @@
 import { app, clipboard, ipcMain, powerSaveBlocker, shell } from "electron";
 import { CHANNELS } from "~/bridge/contract";
+import { fetchExplorerStatus } from "./explorerStatus";
 import { openURL } from "./openURL";
 import updater from "./updater";
 import "./systemHandlers";
@@ -11,6 +12,7 @@ jest.mock("electron", () => ({
   powerSaveBlocker: { start: jest.fn(), stop: jest.fn() },
   shell: { openPath: jest.fn() },
 }));
+jest.mock("./explorerStatus", () => ({ fetchExplorerStatus: jest.fn() }));
 jest.mock("./openURL", () => ({ openURL: jest.fn() }));
 jest.mock("./updater", () => ({ __esModule: true, default: jest.fn() }));
 
@@ -59,6 +61,13 @@ describe("system handlers", () => {
     jest.mocked(clipboard.readText).mockRejectedValue(new Error("unavailable"));
 
     await expect(emit(CHANNELS.clipboardMatchesText, "0xabc")).resolves.toBeNull();
+  });
+
+  it("should forward the explorer status url to fetchExplorerStatus", async () => {
+    jest.mocked(fetchExplorerStatus).mockResolvedValue(403);
+
+    await expect(emit(CHANNELS.explorerStatus, "https://explorer.test/api")).resolves.toBe(403);
+    expect(fetchExplorerStatus).toHaveBeenCalledWith("https://explorer.test/api");
   });
 
   it("should keep the screen awake and return the blocker id", () => {
