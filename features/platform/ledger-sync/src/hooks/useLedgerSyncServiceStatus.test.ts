@@ -1,0 +1,169 @@
+/**
+ * @jest-environment jsdom
+ * @jest-environment-options {"customExportConditions": [""]}
+ */
+import { act, waitFor } from "@testing-library/react";
+import { setupListeners } from "@reduxjs/toolkit/query";
+import { HttpResponse, http } from "msw";
+import { setupServer } from "msw/node";
+import { createKeyRingClient } from "@features/platform-key-ring";
+import { createKeyRingV1DeviceBridge } from "@features/platform-key-ring/v1";
+import { freshKeyRingRuntime } from "../__tests__/fixtures";
+import { renderLedgerSyncHook } from "../__tests__/harness";
+import { useLedgerSyncServiceStatus } from "./useLedgerSyncServiceStatus";
+
+const KEY_RING_URL = "https://trustchain.test";
+const CLOUD_SYNC_URL = "https://cloudsync.test";
+const endpoints = {
+  keyRingStatus: jest.fn<Response, [{ request: Request }]>(),
+  cloudSyncStatus: jest.fn<Response, [{ request: Request }]>(),
+};
+const server = setupServer(
+  http.get(`${KEY_RING_URL}/_info`, info => endpoints.keyRingStatus(info)),
+  http.get(`${CLOUD_SYNC_URL}/_info`, info => endpoints.cloudSyncStatus(info)),
+);
+
+beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+afterAll(() => server.close());
+afterEach(() => jest.useRealTimers());
+beforeEach(() => {
+  endpoints.keyRingStatus
+    .mockReset()
+    .mockImplementation(() => HttpResponse.json({ name: "trustchain-backend", version: "1.0.0" }));
+  endpoints.cloudSyncStatus
+    .mockReset()
+    .mockImplementation(() => HttpResponse.json({ name: "cloud-sync", version: "1.0.0" }));
+});
+
+// The app client: its status call is the real one, on the client's backend.
+const client = createKeyRingClient({
+  mock: false,
+  instanceName: "Test instance",
+  apiBaseUrl: KEY_RING_URL,
+  deviceBridge: createKeyRingV1DeviceBridge({
+    withDevice: jest.fn(),
+    createSessionTransport: jest.fn(),
+  }),
+  runtime: freshKeyRingRuntime(),
+});
+
+function renderStatus(enabled?: boolean) {
+  return renderLedgerSyncHook(() =>
+    useLedgerSyncServiceStatus({ client, cloudSyncApiBaseUrl: CLOUD_SYNC_URL, enabled }),
+  );
+}
+
+describe("useLedgerSyncServiceStatus", () => {
+  it("should report both backends up", async () => {
+    const { result } = renderStatus();
+
+    expect(result.current.isLoading).toBe(true);
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current).toEqual({ error: null, isLoading: false, isError: false });
+    expect(endpoints.keyRingStatus).toHaveBeenCalledTimes(1);
+    expect(endpoints.cloudSyncStatus).toHaveBeenCalledTimes(1);
+  });
+
+  it("should keep each status in the cache of its own api", async () => {
+    const { result, store } = renderStatus();
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    const keyRingCache = Object.values(store.getState().ledgerSyncApi.queries).map(e => e?.data);
+    const cloudSyncCache = Object.values(store.getState().cloudSyncApi.queries).map(e => e?.data);
+    expect(keyRingCache).toEqual([{ name: "trustchain-backend", version: "1.0.0" }]);
+    expect(cloudSyncCache).toEqual([{ name: "cloud-sync", version: "1.0.0" }]);
+  });
+
+  it("should report the failure of the key ring backend as the client rejects it", async () => {
+    endpoints.keyRingStatus.mockImplementation(() =>
+      HttpResponse.json({ message: "unknown route" }, { status: 404 }),
+    );
+    startRetryClock();
+    const { result } = renderStatus();
+
+    await waitFor(() => expect(result.current.isError).toBe(true), RETRIES_DONE);
+    expect(result.current.error).toMatchObject({ name: "LedgerAPI4xx", message: "unknown route" });
+  });
+
+  it("should report the failure of one backend", async () => {
+    endpoints.cloudSyncStatus.mockImplementation(() => HttpResponse.json({}, { status: 500 }));
+    startRetryClock();
+    const { result } = renderStatus();
+
+    await waitFor(() => expect(result.current.isError).toBe(true), RETRIES_DONE);
+    expect(result.current.error).toBeInstanceOf(Error);
+    expect(result.current.isLoading).toBe(false);
+  });
+
+  it("should fetch nothing when the app disables it", async () => {
+    const { result } = renderStatus(false);
+
+    await new Promise(resolve => setTimeout(resolve, 20));
+    expect(endpoints.keyRingStatus).not.toHaveBeenCalled();
+    expect(endpoints.cloudSyncStatus).not.toHaveBeenCalled();
+    expect(result.current).toEqual({ error: null, isLoading: false, isError: false });
+  });
+
+  it("should fetch both statuses when the app enables it", async () => {
+    const { result } = renderStatus(true);
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(endpoints.keyRingStatus).toHaveBeenCalledTimes(1);
+    expect(endpoints.cloudSyncStatus).toHaveBeenCalledTimes(1);
+  });
+
+  it("should retry a failure 3 times, as the query library did by default", async () => {
+    endpoints.cloudSyncStatus.mockImplementation(() => HttpResponse.json({}, { status: 500 }));
+    startRetryClock();
+    const { result } = renderStatus();
+
+    await waitFor(() => expect(result.current.isError).toBe(true), RETRIES_DONE);
+    expect(endpoints.cloudSyncStatus).toHaveBeenCalledTimes(4);
+    expect(endpoints.keyRingStatus).toHaveBeenCalledTimes(1);
+  });
+
+  it("should fetch both statuses again when the window gets the focus", async () => {
+    const { result, store } = renderStatus();
+    const unsubscribe = setupListeners(store.dispatch);
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    act(() => {
+      window.dispatchEvent(new Event("focus"));
+    });
+
+    await waitFor(() => expect(endpoints.cloudSyncStatus).toHaveBeenCalledTimes(2));
+    expect(endpoints.keyRingStatus).toHaveBeenCalledTimes(2);
+    unsubscribe();
+  });
+
+  it("should wait for the network to fetch the statuses", async () => {
+    const { result, store, rerender } = renderLedgerSyncHook(
+      ({ enabled }: Readonly<{ enabled: boolean }>) =>
+        useLedgerSyncServiceStatus({ client, cloudSyncApiBaseUrl: CLOUD_SYNC_URL, enabled }),
+      { initialProps: { enabled: false } },
+    );
+    const unsubscribe = setupListeners(store.dispatch);
+    act(() => {
+      window.dispatchEvent(new Event("offline"));
+    });
+    rerender({ enabled: true });
+
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expect(endpoints.keyRingStatus).not.toHaveBeenCalled();
+    expect(result.current).toEqual({ error: null, isLoading: false, isError: false });
+
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    await waitFor(() => expect(endpoints.cloudSyncStatus).toHaveBeenCalledTimes(1));
+    expect(endpoints.keyRingStatus).toHaveBeenCalledTimes(1);
+    unsubscribe();
+  });
+});
+
+// The retries wait 1, 2 and 4 seconds: on a fake clock that waitFor moves on.
+const RETRIES_DONE = { timeout: 10_000 };
+
+function startRetryClock() {
+  jest.useFakeTimers({ doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] });
+}

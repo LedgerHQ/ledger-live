@@ -1,0 +1,78 @@
+import { useEffect, useMemo, useState } from "react";
+import { selectHasKeyRingMemberKey, selectIsKeyRingMember } from "@domain/entity-key-ring";
+import { selectKeyRingSession } from "@features/platform-key-ring";
+import type { LedgerSyncMembers, LedgerSyncMembersOptions } from "../types";
+import { errorOf, ledgerSyncApi, selectLedgerSyncOnline } from "../internals/api";
+import { useLedgerSyncDispatch, useLedgerSyncSelector } from "../internals/store";
+
+/**
+ * The members of the key tree, fetched again on mount, focus, reconnection and key rotation,
+ * never retried. While the query is in error, `onError` runs after each render. A `refetch`
+ * without a member key fails with `LedgerSyncMembersUnresolvedError`.
+ *
+ * @example
+ * ```ts
+ * const { handleError } = useLedgerSyncErrorRecovery({ client, onReset });
+ * const { data: instances, isLoading } = useLedgerSyncMembers({ client, onError: handleError });
+ * ```
+ */
+export function useLedgerSyncMembers({
+  client,
+  onError,
+}: LedgerSyncMembersOptions): LedgerSyncMembers {
+  const dispatch = useLedgerSyncDispatch();
+  const session = useLedgerSyncSelector(selectKeyRingSession);
+  const isMember = useLedgerSyncSelector(selectIsKeyRingMember);
+  const hasMemberKey = useLedgerSyncSelector(selectHasKeyRingMemberKey);
+  // Changes with the key of the key tree, so a rotation refetches the members.
+  const streamRef = useMemo(() => client.getStream(session)?.ref ?? null, [client, session]);
+  const arg = useMemo(() => ({ client, streamRef }), [client, streamRef]);
+  const isOnline = useLedgerSyncSelector(selectLedgerSyncOnline);
+  // Offline, the query waits for the network instead of failing.
+  const skip = streamRef === null || !(isMember && hasMemberKey) || !isOnline;
+  const [mountedAt] = useState(Date.now);
+
+  const subscription = membersEndpoint.useQuerySubscription(arg, {
+    skip,
+    refetchOnMountOrArgChange: true,
+    refetchOnFocus: true,
+    refetchOnReconnect: true,
+  });
+  // Read apart from the subscription: a refetch while skipped still shows its result.
+  const query = membersEndpoint.useQueryState(arg);
+
+  const error = errorOf(query.error);
+  // The error stays until a success, through the refetches.
+  const isError = error !== null;
+  const isPending = !isError && query.data === undefined;
+
+  useEffect(() => {
+    if (error) {
+      onError(error);
+    }
+  }, [onError, error]);
+
+  async function refetch() {
+    if (skip) {
+      await dispatch(membersEndpoint.initiate(arg, { subscribe: false, forceRefetch: true }));
+    } else {
+      await subscription.refetch();
+    }
+  }
+
+  return {
+    data: query.data,
+    error,
+    isLoading: isPending && query.isFetching,
+    isError,
+    isFetching: query.isFetching,
+    isFetchedAfterMount:
+      !query.isFetching &&
+      query.startedTimeStamp !== undefined &&
+      query.startedTimeStamp >= mountedAt,
+    isPending,
+    refetch,
+  };
+}
+
+const membersEndpoint = ledgerSyncApi.endpoints.listLedgerSyncMembers;
