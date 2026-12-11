@@ -1,10 +1,5 @@
 import BigNumber from "bignumber.js";
-import {
-  ComputeBudgetProgram,
-  PublicKey,
-  StakeProgram,
-  type VersionedMessage,
-} from "@solana/web3.js";
+import { ComputeBudgetProgram, PublicKey, StakeProgram, VersionedMessage } from "@solana/web3.js";
 import { solanaDefaults } from "@ledgerhq/coin-solana/config";
 import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
@@ -110,7 +105,8 @@ const fakeChainApi = {
     { slot: 1, prioritizationFee: chain.recentPriorityFee },
   ],
   getSimulationComputeUnits: async () => null,
-  getFeeForMessage: async (message: VersionedMessage) => {
+  getFeeForMessage: async (messageBytes: Uint8Array) => {
+    const message = VersionedMessage.deserialize(messageBytes);
     const kind = kindOf(message);
     if (failsNow(kind === "create" ? chain.failing.createFee : chain.failing.unstakeFees)) {
       throw new Error("RPC unavailable");

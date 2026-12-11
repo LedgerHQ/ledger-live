@@ -58,7 +58,7 @@ export function findProgramDerivedAddress({
   programAddress: Address;
   seeds: readonly Uint8Array[];
 }): Address {
-  if (seeds.length > MAX_SEEDS || seeds.some(seed => seed.length > MAX_SEED_LENGTH)) {
+  if (seeds.length >= MAX_SEEDS || seeds.some(seed => seed.length > MAX_SEED_LENGTH)) {
     throw new Error("Invalid seeds");
   }
   const programBytes = addressToBytes(programAddress);
