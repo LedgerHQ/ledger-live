@@ -1,3 +1,4 @@
+import { DeviceModelId } from "@ledgerhq/devices";
 import { trackLedgerSyncActivated, trackLedgerSyncRejectedOnDevice } from "./analytics";
 import { LedgerSyncAnalyticsEvent, trackLedgerSyncDeactivated } from "./internals/analytics";
 import { flushAnalytics, listenToAnalytics, stopAnalytics } from "./__tests__/analytics";
@@ -28,11 +29,11 @@ describe("Ledger Sync analytics", () => {
 
   it("should track a refusal on the device with the page, model and connection", async () => {
     const vendor = listenToAnalytics();
-    trackLedgerSyncRejectedOnDevice({ modelId: "stax", connectionType: "USB" });
+    trackLedgerSyncRejectedOnDevice({ modelId: DeviceModelId.stax, connectionType: "USB" });
     await flushAnalytics();
     expect(vendor).toHaveBeenCalledWith(LedgerSyncAnalyticsEvent.rejectedOnDevice, {
       page: "Ledger Sync",
-      modelId: "stax",
+      modelId: DeviceModelId.stax,
       connectionType: "USB",
     });
   });

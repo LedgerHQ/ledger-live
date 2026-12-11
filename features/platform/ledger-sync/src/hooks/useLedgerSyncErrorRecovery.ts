@@ -1,7 +1,6 @@
 import { selectIsKeyRingMember } from "@domain/entity-key-ring";
 import { classifyKeyRingError, resetKeyRingState } from "@features/platform-key-ring";
 import { trackLedgerSyncDeactivated } from "../internals/analytics";
-import { LedgerSyncMembersUnresolvedError } from "../errors";
 import { isLedgerSyncTreeGone } from "../logic/errors";
 import type { LedgerSyncErrorRecovery, LedgerSyncErrorRecoveryOptions } from "../types";
 import { useLedgerSyncDispatch, useLedgerSyncSelector } from "../internals/store";
@@ -47,7 +46,7 @@ export function useLedgerSyncErrorRecovery({
     if (category === "outdated") void restoreKeyRing();
     if (isLedgerSyncTreeGone(error, isKeyRingMember)) reset();
 
-    const isUnresolvedMembers = error instanceof LedgerSyncMembersUnresolvedError;
+    const isUnresolvedMembers = error.name === "LedgerSyncMembersUnresolvedError";
     if (resetOnUnresolvedMembers && isUnresolvedMembers) reset();
   }
 
