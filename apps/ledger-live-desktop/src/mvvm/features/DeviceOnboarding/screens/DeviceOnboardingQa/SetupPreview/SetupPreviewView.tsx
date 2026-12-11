@@ -4,11 +4,22 @@ import { DeviceOnboardingFlowPortsProvider } from "@features/flow-device-onboard
 import { SetupScreen } from "@features/flow-device-onboarding/web";
 import { PREVIEW_COPY } from "./copy";
 import { previewPorts } from "./previewPorts";
-import type { PreviewToggle, SetupPreviewOption, SetupPreviewViewProps } from "./types";
+import type {
+  PreviewConnection,
+  PreviewToggle,
+  SetupPreviewOption,
+  SetupPreviewViewProps,
+} from "./types";
 
 const toggleOptions: readonly SetupPreviewOption<PreviewToggle>[] = [
   { value: "on", label: PREVIEW_COPY.on },
   { value: "off", label: PREVIEW_COPY.off },
+];
+
+const connectionOptions: readonly SetupPreviewOption<PreviewConnection>[] = [
+  { value: "connected", label: PREVIEW_COPY.connected },
+  { value: "reconnecting", label: PREVIEW_COPY.reconnecting },
+  { value: "failed", label: PREVIEW_COPY.failed },
 ];
 
 const recoveryKeyOptions: readonly SetupPreviewOption<PreviewToggle>[] = [
@@ -59,6 +70,8 @@ export function SetupPreviewView({
   checkOptions,
   check,
   onCheckChange,
+  connection,
+  onConnectionChange,
   dialogOnTop,
   onDialogOnTopChange,
   setup,
@@ -90,6 +103,12 @@ export function SetupPreviewView({
           value={check}
           options={checkOptions}
           onChange={onCheckChange}
+        />
+        <PreviewOptions
+          label={PREVIEW_COPY.connection}
+          value={connection}
+          options={connectionOptions}
+          onChange={onConnectionChange}
         />
         <PreviewOptions
           label={PREVIEW_COPY.dialogOnTop}

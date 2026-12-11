@@ -11,6 +11,7 @@ import { PREVIEW_MACHINE_STATES } from "./machineStates";
 import { PREVIEW_MODELS } from "./previewPorts";
 import type {
   PreviewCheck,
+  PreviewConnection,
   PreviewToggle,
   SetupPreviewProps,
   SetupPreviewViewProps,
@@ -23,6 +24,7 @@ export function useSetupPreviewViewModel({ onClose }: SetupPreviewProps): SetupP
   const [selectedMachineState, setSelectedMachineState] = useState(PREVIEW_MACHINE_STATES[0].value);
 
   const [check, setCheck] = useState<PreviewCheck>("none");
+  const [connection, setConnection] = useState<PreviewConnection>("connected");
   const [dialogOnTop, setDialogOnTop] = useState<PreviewToggle>("off");
   const [recoveryKeySupport, setRecoveryKeySupport] = useState<PreviewToggle>("on");
 
@@ -60,6 +62,8 @@ export function useSetupPreviewViewModel({ onClose }: SetupPreviewProps): SetupP
     checkOptions: PREVIEW_CHECKS,
     check,
     onCheckChange: setCheck,
+    connection,
+    onConnectionChange: setConnection,
     dialogOnTop,
     onDialogOnTopChange: setDialogOnTop,
     setup: stage
@@ -68,6 +72,7 @@ export function useSetupPreviewViewModel({ onClose }: SetupPreviewProps): SetupP
           stage: { ...stage, infoCard: toSetupInfoCard(machineState, reportsRecoveryKey) },
           checks: toPreviewChecks(check, setCheck),
           reportsRecoveryKey,
+          connection: connection === "connected" ? null : { state: connection, retry: () => {} },
           suspendSheets: dialogOnTop === "on",
           onQuit: onClose,
           onOpenExperimentalSettings: () => {},
