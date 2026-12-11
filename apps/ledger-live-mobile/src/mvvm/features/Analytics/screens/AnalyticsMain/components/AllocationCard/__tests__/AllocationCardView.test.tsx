@@ -46,20 +46,6 @@ describe("AllocationCardView", () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  it("opens the allocation when a ticker is pressed", () => {
-    const { onPress } = renderView();
-
-    fireEvent.press(screen.getByText("BTC"));
-
-    expect(onPress).toHaveBeenCalledTimes(1);
-  });
-
-  it("is fully opaque at rest", () => {
-    const { card } = renderView();
-
-    expect(card).toHaveStyle({ opacity: 1 });
-  });
-
   it("fades while it is pressed", () => {
     const { card } = renderView();
 

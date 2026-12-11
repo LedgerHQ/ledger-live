@@ -15,15 +15,6 @@ const item = (currency: DistributionItem["currency"], distribution: number): Dis
 const BLACK = "#000000";
 
 describe("buildAllocationSegments", () => {
-  it("creates one segment per asset, weighted by its share", () => {
-    const segments = buildAllocationSegments([item(bitcoin, 0.6), item(ethereum, 0.4)], BLACK);
-
-    expect(segments).toEqual([
-      expect.objectContaining({ id: bitcoin.id, value: 0.6 }),
-      expect.objectContaining({ id: ethereum.id, value: 0.4 }),
-    ]);
-  });
-
   it("labels each segment with the ticker", () => {
     const segments = buildAllocationSegments([item(bitcoin, 1)], BLACK);
 

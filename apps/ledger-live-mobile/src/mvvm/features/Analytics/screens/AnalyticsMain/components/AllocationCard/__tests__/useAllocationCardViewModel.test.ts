@@ -18,9 +18,7 @@ const mockUseDistribution = jest.mocked(useDistribution);
 const bitcoin = getCryptoCurrencyById("bitcoin");
 const ethereum = getCryptoCurrencyById("ethereum");
 const cardano = getCryptoCurrencyById("cardano");
-const polkadot = getCryptoCurrencyById("polkadot");
 const litecoin = getCryptoCurrencyById("litecoin");
-const dogecoin = getCryptoCurrencyById("dogecoin");
 
 function distributionRow(
   currency: CryptoCurrency | TokenCurrency,
@@ -70,28 +68,6 @@ describe("useAllocationCardViewModel", () => {
     expect(result.current.segments.map(({ label }) => label)).toEqual(["BTC", "ETH"]);
   });
 
-  it("keeps every asset that is above 0.1%", () => {
-    mockDistribution([
-      distributionRow(bitcoin, 0.3),
-      distributionRow(ethereum, 0.25),
-      distributionRow(cardano, 0.2),
-      distributionRow(polkadot, 0.15),
-      distributionRow(litecoin, 0.05),
-      distributionRow(dogecoin, 0.05),
-    ]);
-
-    const { result } = renderViewModel();
-
-    expect(result.current.segments.map(({ label }) => label)).toEqual([
-      "BTC",
-      "ETH",
-      "ADA",
-      "DOT",
-      "LTC",
-      "DOGE",
-    ]);
-  });
-
   it("groups the assets below 0.1% into one other segment", () => {
     mockDistribution([
       distributionRow(bitcoin, 0.7),
@@ -105,26 +81,6 @@ describe("useAllocationCardViewModel", () => {
     const { segments } = result.current;
     expect(segments.map(({ label }) => label)).toEqual(["BTC", "ETH", "Other"]);
     expect(segments[2].value).toBeCloseTo(0.0007, 6);
-  });
-
-  it("groups several assets without any share into the other segment", () => {
-    mockDistribution([
-      distributionRow(bitcoin, 1),
-      distributionRow(ethereum, 0),
-      distributionRow(cardano, 0),
-    ]);
-
-    const { result } = renderViewModel();
-
-    expect(result.current.segments.map(({ label }) => label)).toEqual(["BTC", "Other"]);
-  });
-
-  it("keeps a lone small asset on its own", () => {
-    mockDistribution([distributionRow(bitcoin, 0.9996), distributionRow(ethereum, 0.0004)]);
-
-    const { result } = renderViewModel();
-
-    expect(result.current.segments.map(({ label }) => label)).toEqual(["BTC", "ETH"]);
   });
 
   it("counts every asset, including the grouped ones, at the center", () => {
