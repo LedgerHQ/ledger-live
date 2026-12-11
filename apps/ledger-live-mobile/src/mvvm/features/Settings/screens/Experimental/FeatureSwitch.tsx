@@ -1,7 +1,7 @@
 import { Track } from "@shared/analytics-react";
 import React, { useState } from "react";
 
-import { Switch } from "@ledgerhq/native-ui";
+import { Switch } from "@ledgerhq/lumen-ui-rnative";
 import { EnvName } from "@shared/env";
 
 type Props = {
@@ -33,7 +33,7 @@ export default function FeatureSwitch({
       <Track onUpdate event={checked ? `${name}Enabled` : `${name}Disabled`} />
       <Switch
         disabled={readOnly}
-        onChange={readOnly ? undefined : onChanceCallback}
+        onCheckedChange={readOnly ? undefined : onChanceCallback}
         checked={checked}
       />
     </>

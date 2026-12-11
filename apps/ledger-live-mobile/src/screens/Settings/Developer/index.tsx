@@ -6,7 +6,7 @@ import { useTranslation } from "~/context/Locale";
 import SettingsRow from "~/components/SettingsRow";
 import { ScreenName } from "~/const";
 import { developerFeatures } from "../../../experimental";
-import FeatureRow from "../Experimental/FeatureRow";
+import FeatureRow from "LLM/features/Settings/screens/Experimental/FeatureRow";
 import { SettingsNavigatorStackParamList } from "~/components/RootNavigator/types/SettingsNavigator";
 import { StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
 

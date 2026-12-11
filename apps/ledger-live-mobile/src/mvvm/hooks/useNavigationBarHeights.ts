@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSelector } from "~/context/hooks";
 import { isMainNavigatorVisibleSelector } from "~/reducers/appstate";
 import { TAB_BAR_HEIGHT } from "~/components/TabBar/shared";
-import { useIsExperimentalHeaderVisible } from "~/screens/Settings/Experimental/ExperimentalHeader";
+import { useIsExperimentalHeaderVisible } from "LLM/features/Settings/components/ExperimentalHeader";
 
 /**
  * Returns safe area insets with `top` zeroed when the experimental header is

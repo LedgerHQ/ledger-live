@@ -54,6 +54,7 @@ import { selectFeature } from "@shared/feature-flags";
 import type {
   SettingsDismissBannerPayload,
   SettingsSetSimulateApolloDevicePayload,
+  SettingsSetHideExperimentalHeaderPayload,
   SettingsImportPayload,
   SettingsSetHasInstalledAnyAppPayload,
   SettingsLastSeenDeviceInfoPayload,
@@ -120,6 +121,7 @@ export const INITIAL_STATE: SettingsState = {
   hasOrderedNano: false,
   graphCountervalueFirst: true,
   simulateApolloDevice: false,
+  hideExperimentalHeader: false,
   dismissedBanners: [],
   customLockScreenType: null,
   lastSeenCustomImage: {
@@ -316,6 +318,11 @@ const handlers: ReducerMap<SettingsState, SettingsPayload> = {
   [SettingsActionTypes.SETTINGS_SET_SIMULATE_APOLLO_DEVICE]: (state, action) => ({
     ...state,
     simulateApolloDevice: (action as Action<SettingsSetSimulateApolloDevicePayload>).payload,
+  }),
+
+  [SettingsActionTypes.SETTINGS_SET_HIDE_EXPERIMENTAL_HEADER]: (state, action) => ({
+    ...state,
+    hideExperimentalHeader: (action as Action<SettingsSetHideExperimentalHeaderPayload>).payload,
   }),
 
   [SettingsActionTypes.SETTINGS_DISMISS_BANNER]: (state, action) => ({
@@ -708,6 +715,8 @@ export const hideSmallValueTokenOperationsFeatureEnabledSelector = (state: State
 export const hideSmallValueTokenOperationsEffectiveSelector = (state: State) =>
   hideSmallValueTokenOperationsFeatureEnabledSelector(state) &&
   hideSmallValueTokenOperationsEnabledSelector(state);
+export const hideExperimentalHeaderSelector = (state: State) =>
+  state.settings.hideExperimentalHeader;
 export const dismissedBannersSelector = (state: State) => state.settings.dismissedBanners;
 export const dismissedDynamicCardsSelector = (state: State) => state.settings.dismissedDynamicCards;
 export const discreetModeSelector = (state: State): boolean => selectHideBalance(state);

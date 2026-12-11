@@ -3,7 +3,7 @@ import React, { useCallback, useState, useEffect, useRef } from "react";
 import { TextInput, StyleSheet, Keyboard, Platform } from "react-native";
 import { EnvName, getEnvDefault } from "@shared/env";
 import { useNavigation, useTheme } from "@react-navigation/native";
-import { Box, Flex, Switch } from "@ledgerhq/native-ui";
+import { Box, Switch } from "@ledgerhq/lumen-ui-rnative";
 import getFontStyle from "~/components/LText/getFontStyle";
 
 type Props = {
@@ -108,12 +108,12 @@ const FeatureInteger = ({
   return (
     <>
       <Track onUpdate event={enabled ? `${name}Enabled` : `${name}Disabled`} />
-      <Flex flexDirection={"column"}>
-        <Box mb={6}>
+      <Box lx={{ flexDirection: "column" }}>
+        <Box lx={{ marginBottom: "s8" }}>
           <Switch
             disabled={readOnly}
             checked={enabled}
-            onChange={readOnly ? undefined : onEnableChange}
+            onCheckedChange={readOnly ? undefined : onEnableChange}
           />
         </Box>
         {enabled && (
@@ -127,7 +127,7 @@ const FeatureInteger = ({
             autoFocus={false}
           />
         )}
-      </Flex>
+      </Box>
     </>
   );
 };

@@ -8,6 +8,7 @@ import {
   DangerouslyOverrideStatePayload,
   SettingsDismissBannerPayload,
   SettingsSetSimulateApolloDevicePayload,
+  SettingsSetHideExperimentalHeaderPayload,
   SettingsImportPayload,
   SettingsSetHasInstalledAnyAppPayload,
   SettingsLastSeenDeviceInfoPayload,
@@ -104,6 +105,9 @@ export const setSimulateApolloDevice = createAction<SettingsSetSimulateApolloDev
   SettingsActionTypes.SETTINGS_SET_SIMULATE_APOLLO_DEVICE,
 );
 
+export const setHideExperimentalHeader = createAction<SettingsSetHideExperimentalHeaderPayload>(
+  SettingsActionTypes.SETTINGS_SET_HIDE_EXPERIMENTAL_HEADER,
+);
 export const dismissBanner = createAction<SettingsDismissBannerPayload>(
   SettingsActionTypes.SETTINGS_DISMISS_BANNER,
 );

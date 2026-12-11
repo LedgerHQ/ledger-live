@@ -167,4 +167,15 @@ describe("Settings home developer tools", () => {
     expect(await screen.findByTestId("settings-developer")).toBeVisible();
     expect(getNavBarTitle()).toHaveTextContent("Developer");
   });
+
+  it("unlocks debugMenuVisible for the session when opening Developer or Debug from Settings home", async () => {
+    const { user, store } = renderSettingsHome({ isDebugUnlocked: false });
+
+    expect(store.getState().appstate.debugMenuVisible).toBe(false);
+
+    await user.press(await screen.findByTestId("settings-home-developer"));
+
+    expect(store.getState().appstate.debugMenuVisible).toBe(true);
+    expect(await screen.findByTestId("settings-developer")).toBeVisible();
+  });
 });

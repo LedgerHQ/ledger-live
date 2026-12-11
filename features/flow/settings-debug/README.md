@@ -80,6 +80,10 @@ Device Management Kit), `eip1559MinimumFeesGate` (`EIP1559_MINIMUM_FEES_GATE`, s
 row steps as a percentage), `eip1559BaseFeeMultiplier` (`EIP1559_BASE_FEE_MULTIPLIER`, a
 stepper from 0 to 10 by 0.1) and `networkLogs` (`ENABLE_NETWORK_LOGS`).
 
+`values.hideExperimentalHeader` is the Hide Developer mode banner toggle of Configuration. The app
+hides or shows its experimental header. The row is hidden when the app leaves it undefined, as
+desktop does.
+
 `values.jsThreadMonitor` is the JS thread monitor toggle of Performance. The app shows or hides the
 JS thread stall overlay. The row is hidden when the app leaves it undefined, as desktop does.
 

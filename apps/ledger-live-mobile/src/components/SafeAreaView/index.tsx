@@ -1,7 +1,7 @@
 import React, { ReactNode } from "react";
 import { StyleProp, StyleSheet, View, ViewProps, ViewStyle } from "react-native";
 import { Edge, EdgeInsets, useSafeAreaInsets } from "react-native-safe-area-context";
-import { useExperimental } from "~/experimental";
+import { useIsExperimentalHeaderVisible } from "LLM/features/Settings/components/ExperimentalHeader";
 
 type Props = {
   children: ReactNode;
@@ -31,7 +31,7 @@ export default function SafeAreaViewFixed({
   ...rest
 }: Props) {
   const insets = useSafeAreaInsets();
-  const hasExperimentalHeader = useExperimental();
+  const hasExperimentalHeader = useIsExperimentalHeaderVisible();
   const computedPaddingBottom = computePaddingBottom(edges, useDetoxInsets, insets);
   const defaultEdges = isDefaultEdges(edges);
 

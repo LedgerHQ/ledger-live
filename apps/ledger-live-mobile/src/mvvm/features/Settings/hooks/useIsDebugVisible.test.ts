@@ -1,5 +1,16 @@
+import { act } from "@testing-library/react-native";
 import { renderHook } from "@tests/test-renderer";
+import { useMobileDeveloperSettingsPort } from "../sections/developer/useMobileDeveloperSettingsPort";
 import { useIsDebugVisible } from "./useIsDebugVisible";
+
+jest.mock("@react-navigation/native", () => ({
+  ...jest.requireActual("@react-navigation/native"),
+  useNavigation: () => ({ navigate: jest.fn() }),
+}));
+
+jest.mock("@ledgerhq/live-common/platform/providers/RemoteLiveAppProvider/index", () => ({
+  useRemoteLiveAppContext: () => ({ provider: "production", setProvider: jest.fn() }),
+}));
 
 const initialDev = __DEV__;
 const setDev = (isDev: boolean) => Object.assign(globalThis, { __DEV__: isDev });
@@ -36,5 +47,19 @@ describe("useIsDebugVisible", () => {
     });
 
     expect(result.current).toBe(true);
+  });
+
+  it("is visible in a release build while an experimental setting is active", () => {
+    setDev(false);
+
+    const { result } = renderHook(() => ({
+      port: useMobileDeveloperSettingsPort(),
+      isVisible: useIsDebugVisible(),
+    }));
+    act(() => result.current.port.setValue({ key: "developerMode", value: true }));
+
+    expect(result.current.isVisible).toBe(true);
+
+    act(() => result.current.port.setValue({ key: "developerMode", value: false }));
   });
 });
