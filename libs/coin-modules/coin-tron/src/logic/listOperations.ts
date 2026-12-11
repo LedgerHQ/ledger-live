@@ -132,7 +132,7 @@ async function readInternalTransfersOf(
   const listedById = new Map(listedTxs.map(tx => [tx.txID, tx]));
   const perTx = await promiseAllBatched(3, [...txsById.values()], async ({ txID, date }) => {
     const receipt = await getTransactionInfoById(logger, config, txID);
-    if (!receipt || receipt.blockNumber === undefined) {
+    if (receipt?.blockNumber === undefined) {
       const mayStillBeIndexed = Date.now() - date.getTime() < RECEIPT_GRACE_PERIOD_MS;
       if (mayStillBeIndexed) {
         throw new TronMissingReceipt(`No receipt yet for transaction ${txID}, retry required`);

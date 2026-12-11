@@ -1040,13 +1040,18 @@ describe("fetchTronAccountTxs / fetchTronAccountTxsPage", () => {
     });
   });
 
-  const internalRecord = (txID: string, block_timestamp: number, rejected = false) => ({
+  const internalRecord = (
+    txID: string,
+    block_timestamp: number,
+    rejected = false,
+    note = "call",
+  ) => ({
     internal_tx_id: `${txID}-internal`,
     tx_id: txID,
     from_address: recipientHex,
     to_address: senderHex,
     block_timestamp,
-    data: { note: "call", rejected, call_value: { _: 5 } },
+    data: { note, rejected, call_value: { _: 5 } },
   });
 
   it("fetchTronAccountTxsEndpointPage lists the transactions of the internal-transactions page", async () => {
@@ -1077,6 +1082,31 @@ describe("fetchTronAccountTxs / fetchTronAccountTxsPage", () => {
       ],
       next: `${TRON_BASE_URL}/v1/page-3`,
     });
+  });
+
+  it("fetchTronAccountTxsEndpointPage skips internal transactions that send no value to their receiver", async () => {
+    mockedNetwork.mockResolvedValueOnce(
+      mockResponse({
+        data: [
+          internalRecord("call", 6000),
+          internalRecord("create", 5000, false, "create"),
+          internalRecord("suicide", 4000, false, "suicide"),
+          internalRecord("delegate", 3000, false, "delegateResourceOfENERGY"),
+          internalRecord("freeze", 2000, false, "freezeBalanceV2ForBANDWIDTH"),
+          internalRecord("reward", 1000, false, "withdrawReward"),
+        ],
+        meta: {},
+      }),
+    );
+
+    const page = await fetchTronAccountTxsEndpointPage(
+      mockLogger,
+      mockConfig,
+      "internal",
+      `${TRON_BASE_URL}/v1/page-1`,
+    );
+
+    expect(page.internalTransferTxs?.map(tx => tx.txID)).toEqual(["call", "create", "suicide"]);
   });
 
   it("fetchTronAccountTxsEndpointPage moves only TronGrid's own next links to the configured host", async () => {

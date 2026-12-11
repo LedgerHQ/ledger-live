@@ -51,6 +51,7 @@ import {
 } from "./types";
 import { readCallValues } from "./callValue";
 import { abiEncodeTrc20Transfer, hexToAscii, trc20ContractAddressFromLogs } from "./utils";
+import { isValueTransferNote } from "./internalTxNotes";
 
 const getBaseApiUrl = (config: TronCoinConfig): string => config.explorer.url;
 
@@ -915,9 +916,14 @@ function toInternalPage(
   return {
     rawTimestamps: results.map(tx => tx.block_timestamp),
     txs: [],
-    // An entry without a value moved nothing: its receipt would cost requests for no operation.
+    // An entry that sends no value gives no operation: its receipt would cost a request for nothing.
     internalTransferTxs: results
-      .filter(tx => !tx.data?.rejected && movesValue(tx.data?.call_value))
+      .filter(
+        tx =>
+          !tx.data?.rejected &&
+          isValueTransferNote(tx.data?.note) &&
+          movesValue(tx.data?.call_value),
+      )
       .map(tx => ({ txID: tx.tx_id, date: new Date(tx.block_timestamp) })),
     next,
   };
