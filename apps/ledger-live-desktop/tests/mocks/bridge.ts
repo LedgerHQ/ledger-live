@@ -7,6 +7,7 @@ import {
   type DeeplinkBridge,
   type UpdaterBridge,
   type UpdaterStatusEvent,
+  type WebviewAnalyticsEvent,
   type WebviewBridge,
   type AppBridge,
   type FilesBridge,
@@ -68,6 +69,7 @@ export const webview: jest.Mocked<WebviewBridge> = {
     (_callback: (violation: DomainCheckViolation) => void) => () => {},
   ),
   onMessage: jest.fn((_callback: (message: WebviewBridgeMessage) => void) => () => {}),
+  onAnalyticsEvent: jest.fn((_callback: (event: WebviewAnalyticsEvent) => void) => () => {}),
 };
 
 export const app: jest.Mocked<AppBridge> = {

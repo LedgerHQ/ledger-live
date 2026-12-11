@@ -49,4 +49,9 @@ describe("Event Component", () => {
     render(<Event {...props} />);
     expect(screen.getByText(/key1: \[test1, test2\]/i)).toBeVisible();
   });
+
+  it("renders source tag when provided", () => {
+    render(<Event {...baseProps} source="swap-live-app" />);
+    expect(screen.getByText("swap-live-app")).toBeVisible();
+  });
 });
