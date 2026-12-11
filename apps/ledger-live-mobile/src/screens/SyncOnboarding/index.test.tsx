@@ -1,9 +1,10 @@
 import React from "react";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { OnboardingStep } from "@ledgerhq/live-common/hw/extractOnboardingState";
-import { render, userEvent } from "@tests/test-renderer";
+import { render, userEvent, withFlagOverrides } from "@tests/test-renderer";
 import type { ReactTestInstance } from "react-test-renderer";
 import type { State } from "~/reducers/types";
+import { OsUpdateFlowMode } from "@features/flow-device-os-update";
 import { SyncOnboarding } from "./index";
 
 jest.mock("@ledgerhq/live-common/onboarding/hooks/useOnboardingStatePolling", () => ({
@@ -12,6 +13,17 @@ jest.mock("@ledgerhq/live-common/onboarding/hooks/useOnboardingStatePolling", ()
 
 jest.mock("@ledgerhq/live-common/deviceSDK/hooks/useToggleOnboardingEarlyChecks", () => ({
   useToggleOnboardingEarlyCheck: () => ({ state: { toggleStatus: "none" } }),
+}));
+
+jest.mock("./AutoRepairDrawer", () => ({
+  __esModule: true,
+  default: ({ isOpen }: { isOpen?: boolean }) => {
+    const React = jest.requireActual<typeof import("react")>("react");
+    const { Text } = jest.requireActual<typeof import("react-native")>("react-native");
+    return isOpen
+      ? React.createElement(Text, { testID: "auto-repair-drawer" }, "Auto repair")
+      : null;
+  },
 }));
 
 jest.mock("./EarlySecurityCheck", () => ({ EarlySecurityCheck: () => null }));
@@ -63,16 +75,26 @@ const idlePolling = {
 function renderScreen({
   backReturnsToPrevious,
   hasCompletedOnboarding = false,
+  isOsUpdatesEnabled = false,
 }: {
   backReturnsToPrevious?: boolean;
   hasCompletedOnboarding?: boolean;
+  isOsUpdatesEnabled?: boolean;
 }) {
   const parentGoBack = jest.fn();
+  const rootReset = jest.fn();
+  const root = {
+    reset: rootReset,
+    getState: () => ({ routes: [{ name: "BaseOnboarding" }] }),
+    getParent: () => undefined,
+  };
+  const parent = { goBack: parentGoBack, getParent: () => root };
   const navigation = {
     setOptions: jest.fn(),
     popToTop: jest.fn(),
     goBack: jest.fn(),
-    getParent: () => ({ goBack: parentGoBack }),
+    navigate: jest.fn(),
+    getParent: () => parent,
   };
   const view = render(
     <SyncOnboarding
@@ -86,14 +108,16 @@ function renderScreen({
       }
     />,
     {
-      overrideInitialState: (state: State) => ({
-        ...state,
-        settings: { ...state.settings, hasCompletedOnboarding },
-      }),
+      overrideInitialState: (state: State) => {
+        const flagged = withFlagOverrides({ ldmkOsUpdates: { enabled: isOsUpdatesEnabled } })(
+          state,
+        );
+        return { ...flagged, settings: { ...flagged.settings, hasCompletedOnboarding } };
+      },
     },
   );
 
-  return { navigation, parentGoBack, view };
+  return { navigation, parentGoBack, rootReset, view };
 }
 
 async function cancelChecks(view: { findByTestId: (id: string) => Promise<ReactTestInstance> }) {
@@ -168,5 +192,73 @@ describe("SyncOnboarding back", () => {
 
     expect(parentGoBack).not.toHaveBeenCalled();
     expect(navigation.popToTop).toHaveBeenCalledTimes(1);
+  });
+});
+
+const bootloaderPolling = () => ({
+  ...idlePolling,
+  fatalError: { name: "UnexpectedBootloader" } as never,
+  resetStates: jest.fn(),
+});
+
+describe("SyncOnboarding bootloader", () => {
+  it("should open the OS update flow in repair mode when the OS updates are enabled", () => {
+    polling = bootloaderPolling();
+
+    const { navigation, view } = renderScreen({ isOsUpdatesEnabled: true });
+
+    expect(navigation.navigate).toHaveBeenCalledTimes(1);
+    expect(navigation.navigate).toHaveBeenCalledWith("SyncOnboardingOsUpdate", {
+      device,
+      mode: OsUpdateFlowMode.BOOTLOADER_REPAIR,
+      onBackFromUpdate: expect.any(Function),
+    });
+    expect(view.queryByTestId("auto-repair-drawer")).toBeNull();
+  });
+
+  it("should keep the legacy auto repair drawer when the OS updates are disabled", () => {
+    polling = bootloaderPolling();
+
+    const { navigation, view } = renderScreen({ isOsUpdatesEnabled: false });
+
+    expect(navigation.navigate).not.toHaveBeenCalled();
+    expect(view.getByTestId("auto-repair-drawer")).toBeVisible();
+  });
+
+  it("should clear the bootloader error and open a fresh device selection when leaving the OS update flow", () => {
+    const resetStates = jest.fn();
+    polling = { ...bootloaderPolling(), resetStates };
+    const { navigation, parentGoBack, rootReset } = renderScreen({
+      isOsUpdatesEnabled: true,
+      backReturnsToPrevious: true,
+    });
+    const { onBackFromUpdate } = navigation.navigate.mock.calls[0][1];
+
+    onBackFromUpdate("start");
+
+    expect(resetStates).toHaveBeenCalledTimes(1);
+    expect(parentGoBack).not.toHaveBeenCalled();
+    expect(rootReset).toHaveBeenCalledWith({
+      index: 0,
+      routes: [
+        {
+          name: "BaseOnboarding",
+          state: {
+            routes: [
+              {
+                name: "Onboarding",
+                state: {
+                  routes: [
+                    { name: "OnboardingWelcome" },
+                    { name: "OnboardingPostWelcomeSelection" },
+                    { name: "OnboardingDeviceSelection" },
+                  ],
+                },
+              },
+            ],
+          },
+        },
+      ],
+    });
   });
 });

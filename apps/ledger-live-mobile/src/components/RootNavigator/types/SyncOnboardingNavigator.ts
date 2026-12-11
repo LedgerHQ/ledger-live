@@ -1,3 +1,4 @@
+import type { OsUpdateFlowMode } from "@features/flow-device-os-update";
 import { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { DeviceInfo, FirmwareUpdateContext, SeedOriginType } from "@ledgerhq/types-live";
 import { ScreenName } from "~/const";
@@ -17,6 +18,7 @@ export type SyncOnboardingStackParamList = {
   [ScreenName.SyncOnboardingOsUpdate]: {
     device: Device;
     onBackFromUpdate: (updateState: UpdateStep) => void;
+    mode?: OsUpdateFlowMode;
   };
   [ScreenName.FirmwareUpdate]: {
     deviceInfo?: DeviceInfo | null;
