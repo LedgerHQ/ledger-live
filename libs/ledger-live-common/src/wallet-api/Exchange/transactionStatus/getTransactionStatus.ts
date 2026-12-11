@@ -1,5 +1,5 @@
 import BigNumber from "bignumber.js";
-import type { AccountLike } from "@ledgerhq/types-live";
+import type { AccountLike, Operation } from "@ledgerhq/types-live";
 import { flattenAccounts, getAccountCurrency } from "../../../account";
 import getCompleteSwapHistory from "../../../exchange/swap/getCompleteSwapHistory";
 import { swapProviderRequiresOperationId } from "../../../exchange/swap/providersRequiringOperationId";
@@ -24,6 +24,11 @@ import { findSwapHistoryEntry, getSenderOperation, mapSwapHistoryEntry } from ".
 export type GetTransactionStatusContext = {
   accounts: AccountLike[];
 };
+
+type AnchoredSwapOperation = MappedSwapOperation & { operation: Operation };
+
+const isAnchored = (swap: MappedSwapOperation): swap is AnchoredSwapOperation =>
+  swap.operation !== undefined;
 
 export async function getTransactionStatus(
   args: GetTransactionStatusArgs,
@@ -119,9 +124,12 @@ function getSwapNetwork(
 async function findSwapOperation(
   accounts: AccountLike[],
   swapId: string,
-): Promise<MappedSwapOperation | undefined> {
+): Promise<AnchoredSwapOperation | undefined> {
   const sections = await getCompleteSwapHistory(accounts);
-  return sections.flatMap(section => section.data).find(operation => operation.swapId === swapId);
+  return sections
+    .flatMap(section => section.data)
+    .filter(isAnchored)
+    .find(operation => operation.swapId === swapId);
 }
 
 function buildSwapStatusRequest({
@@ -154,7 +162,7 @@ async function fetchTransactionStatusSafely(
 }
 
 function mapSwapOperation(
-  swapOperation: MappedSwapOperation | undefined,
+  swapOperation: AnchoredSwapOperation | undefined,
 ): Partial<GetTransactionStatusResponse> {
   if (!swapOperation) return {};
   const receivedAmount = swapOperation.finalAmount?.isGreaterThan(0)
@@ -182,16 +190,14 @@ function getFeesAmount({
   fromAccount,
   operation,
   feesAmount,
-}: MappedSwapOperation): string | undefined {
+}: AnchoredSwapOperation): string | undefined {
   const senderOperations = [...fromAccount.operations, ...fromAccount.pendingOperations];
   const isSenderOperation = senderOperations.some(o => o.id === operation.id);
   if (isSenderOperation) return operation.fee?.toFixed();
   return feesAmount;
 }
 
-function getOperationCreatedAt(
-  operationDate: MappedSwapOperation["operation"]["date"],
-): number | undefined {
+function getOperationCreatedAt(operationDate: Operation["date"]): number | undefined {
   if (operationDate instanceof Date) return operationDate.getTime();
   if (typeof operationDate === "number") return operationDate;
   return undefined;

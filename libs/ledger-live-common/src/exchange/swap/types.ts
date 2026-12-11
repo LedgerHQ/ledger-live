@@ -259,7 +259,9 @@ export type MappedSwapOperation = {
   toAccount: AccountLike;
   toParentAccount?: Account;
   toExists: boolean;
-  operation: Operation;
+  /** Missing for a withdraw whose payout is not synced, or that has none. */
+  operation?: Operation;
+  date: Date;
   provider: string;
   swapId: string;
   status: string;

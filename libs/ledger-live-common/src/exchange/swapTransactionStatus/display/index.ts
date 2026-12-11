@@ -303,6 +303,19 @@ export function getSwapTransactionStatusDetailsViewModel({
   };
 }
 
+export function getPerpsWithdrawStatusNoticeKey(
+  {
+    isPerpsWithdraw,
+    receiveStatus,
+  }: Pick<SwapTransactionStatusDisplayViewModel, "isPerpsWithdraw" | "receiveStatus">,
+  translationPrefix: string,
+): string | undefined {
+  if (!isPerpsWithdraw) return undefined;
+  if (receiveStatus === "refunded") return `${translationPrefix}.withdrawRefunded`;
+  if (receiveStatus === "expired") return `${translationPrefix}.withdrawExpired`;
+  return undefined;
+}
+
 export function getSwapTransactionStatusReceiveDisplayStatus(
   receiveStatus: TransactionStatusValue,
   currentStatus: TransactionStatusValue,

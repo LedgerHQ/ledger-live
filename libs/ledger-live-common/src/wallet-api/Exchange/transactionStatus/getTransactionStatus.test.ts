@@ -76,6 +76,7 @@ function makeSwapOperation(overrides: Partial<MappedSwapOperation> = {}): Mapped
     toAccount: makeAccount("to"),
     toExists: true,
     operation,
+    date: operation.date,
     fromAmount: new BigNumber("-100000"),
     toAmount: new BigNumber("200000"),
     finalAmount: new BigNumber("250000"),
@@ -395,6 +396,37 @@ describe("getTransactionStatus", () => {
         receivedAmount: "190000",
         feesAmount: "1000000",
         payoutFeesAmount: "3500",
+        createdAt: 1_767_323_045_000,
+      });
+      expect(response.operationHash).toBeUndefined();
+    });
+
+    it("shows its details from the entry while the swap history lists it without an operation", async () => {
+      mockedGetCompleteSwapHistory.mockReset();
+      const { operation: _operation, ...listedWithoutOperation } = makeSwapOperation({
+        provider: "swapkit_hyperliquid",
+        swapId: "withdraw-1",
+        status: "refunded",
+      });
+      mockedGetCompleteSwapHistory.mockResolvedValueOnce([
+        { day: new Date(), data: [listedWithoutOperation] },
+      ]);
+      mockedFetchTransactionSwapStatus.mockResolvedValueOnce({
+        provider: "swapkit_hyperliquid",
+        swapId: "withdraw-1",
+        status: "refunded",
+        payinTxHash: "0xpayin",
+      });
+
+      const response = await getTransactionStatus(
+        { swapId: "withdraw-1" },
+        { accounts: [makeAccount("from"), receiverWithEntry()] },
+      );
+
+      expect(response).toMatchObject({
+        status: "refunded",
+        payinTxHash: "0xpayin",
+        sentAmount: "5000000",
         createdAt: 1_767_323_045_000,
       });
       expect(response.operationHash).toBeUndefined();

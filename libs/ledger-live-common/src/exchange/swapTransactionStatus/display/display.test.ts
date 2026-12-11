@@ -21,6 +21,7 @@ import {
   joinSwapTransactionStatusFees,
   resolveSwapTransactionStatusAccountLike,
   truncateSwapTransactionStatusIdentifier,
+  getPerpsWithdrawStatusNoticeKey,
 } from "./index";
 
 jest.mock("@domain/entity-currency-crypto", () => ({
@@ -184,6 +185,28 @@ describe("amount formatting", () => {
     expect(joinSwapTransactionStatusFees(["0.0004 ETH", "1 USDC"])).toBe("0.0004 ETH + 1 USDC");
     expect(joinSwapTransactionStatusFees([undefined, "1 USDC"])).toBe("1 USDC");
     expect(joinSwapTransactionStatusFees([undefined, undefined])).toBeUndefined();
+  });
+});
+
+describe("getPerpsWithdrawStatusNoticeKey", () => {
+  it.each([
+    ["refunded", "prefix.withdrawRefunded"],
+    ["expired", "prefix.withdrawExpired"],
+    ["pending", undefined],
+    ["finished", undefined],
+  ] as const)("returns the %s withdraw notice", (receiveStatus, expected) => {
+    expect(
+      getPerpsWithdrawStatusNoticeKey({ isPerpsWithdraw: true, receiveStatus }, "prefix"),
+    ).toBe(expected);
+  });
+
+  it("returns none for a swap", () => {
+    expect(
+      getPerpsWithdrawStatusNoticeKey(
+        { isPerpsWithdraw: false, receiveStatus: "refunded" },
+        "prefix",
+      ),
+    ).toBeUndefined();
   });
 });
 
