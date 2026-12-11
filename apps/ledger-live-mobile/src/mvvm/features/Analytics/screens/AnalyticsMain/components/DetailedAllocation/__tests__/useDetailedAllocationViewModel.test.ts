@@ -377,11 +377,11 @@ describe("useDetailedAllocationViewModel", () => {
       });
     });
 
-    it("comes back to the allocation once the sheet is closed", () => {
+    it("comes back to the allocation once the sheet is hidden", () => {
       const { result } = renderViewModel(withTinyAssets());
       openOthersPage(result);
 
-      act(() => result.current.onClose());
+      act(() => result.current.onModalHide());
 
       expect(result.current.isOthersPageOpen).toBe(false);
       expect(result.current.activeId).toBeNull();
