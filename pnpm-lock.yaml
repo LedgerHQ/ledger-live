@@ -2287,6 +2287,9 @@ importers:
       '@domain/entity-wallet-sync':
         specifier: workspace:^
         version: link:../../domain/entity/wallet-sync
+      '@features/flow-account-add':
+        specifier: workspace:^
+        version: link:../../features/flow/account-add
       '@features/flow-account-analytics':
         specifier: workspace:^
         version: link:../../features/flow/account-analytics

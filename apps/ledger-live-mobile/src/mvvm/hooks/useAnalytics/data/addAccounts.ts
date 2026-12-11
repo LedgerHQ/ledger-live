@@ -1,7 +1,7 @@
 import { ScreenName } from "~/const";
 import { AnalyticButtons, AnalyticEvents, AnalyticFlows, AnalyticPages } from "../enums";
 import type { AnalyticMetadata } from "../types";
-import { LEGACY_ADD_ACCOUNT_FLOW } from "~/analytics/addAccountFlow";
+import { type AddAccountFlowKind, LEGACY_ADD_ACCOUNT_FLOW } from "~/analytics/addAccountFlow";
 
 const getAddAccountsMetadata = (sourceScreenName?: string) => ({
   [ScreenName.ScanDeviceAccounts]: {
@@ -165,18 +165,23 @@ const getAddAccountsMetadata = (sourceScreenName?: string) => ({
   },
 });
 
-const withLegacyFlow = (metadata: AnalyticMetadata): AnalyticMetadata =>
+const withAddAccountFlow = (
+  metadata: AnalyticMetadata,
+  addAccountFlow: AddAccountFlowKind,
+): AnalyticMetadata =>
   Object.fromEntries(
     Object.entries(metadata).map(([screen, actions]) => [
       screen,
       Object.fromEntries(
         Object.entries(actions).map(([action, props]) => [
           action,
-          { ...props, payload: { ...props.payload, addAccountFlow: LEGACY_ADD_ACCOUNT_FLOW } },
+          { ...props, payload: { ...props.payload, addAccountFlow } },
         ]),
       ),
     ]),
   );
 
-export default (sourceScreenName?: string): AnalyticMetadata =>
-  withLegacyFlow(getAddAccountsMetadata(sourceScreenName));
+export default (
+  sourceScreenName?: string,
+  addAccountFlow: AddAccountFlowKind = LEGACY_ADD_ACCOUNT_FLOW,
+): AnalyticMetadata => withAddAccountFlow(getAddAccountsMetadata(sourceScreenName), addAccountFlow);

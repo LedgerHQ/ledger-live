@@ -10,17 +10,20 @@ import { useNavigation } from "@react-navigation/core";
 import { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { NavigatorName, ScreenName } from "~/const";
+import type { AddAccountFlowKind } from "~/analytics/addAccountFlow";
 
 export type Props = {
   accounts: Account[];
   currency: CryptoOrTokenCurrency;
   sourceScreenName: string;
+  addAccountFlow?: AddAccountFlowKind;
 };
 
 export default function useAddFundsButtonViewModel({
   accounts,
   currency,
   sourceScreenName,
+  addAccountFlow,
 }: Props) {
   const [isAccountListDrawerOpen, setIsAccountListDrawerOpen] = useState<boolean>(false);
   const [isAccountQuickActionsDrawerOpen, setIsAccountQuickActionsDrawerOpen] =
@@ -28,7 +31,11 @@ export default function useAddFundsButtonViewModel({
   const [selectedAccount, setSelectedAccount] = useState<AccountLike | null>(
     accounts.length === 1 ? accounts[0] : null,
   );
-  const { analyticsMetadata } = useAnalytics(AnalyticContexts.AddAccounts);
+  const { analyticsMetadata } = useAnalytics(
+    AnalyticContexts.AddAccounts,
+    undefined,
+    addAccountFlow,
+  );
 
   const navigation = useNavigation<NativeStackNavigationProp<BaseNavigatorStackParamList>>();
 
@@ -106,5 +113,6 @@ export default function useAddFundsButtonViewModel({
     handleOnSelectAccount,
     handleOnCloseQuickActions,
     sourceScreenName,
+    addAccountFlow,
   };
 }

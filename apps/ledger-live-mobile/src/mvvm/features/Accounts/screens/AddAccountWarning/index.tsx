@@ -12,7 +12,6 @@ import AddFundsButton from "../../components/AddFundsButton";
 import useAddAccountWarningViewModel, { type Props } from "./useAddAccountWarningViewModel";
 import AnimatedAccountItem from "../../components/AccountsListView/components/AnimatedAccountItem";
 import { AnalyticPages } from "LLM/hooks/useAnalytics/enums";
-import { LEGACY_ADD_ACCOUNT_FLOW } from "~/analytics/addAccountFlow";
 
 type ViewProps = ReturnType<typeof useAddAccountWarningViewModel>;
 
@@ -24,12 +23,13 @@ const View = ({
   currency,
   goToAccounts,
   handleOnCloseWarningScreen,
+  addAccountFlow,
 }: ViewProps) => {
   const { t } = useTranslation();
 
   return (
     <SafeAreaView edges={["left", "right", "bottom", "top"]} isFlex>
-      <TrackScreen category="Cant add a new account" addAccountFlow={LEGACY_ADD_ACCOUNT_FLOW} />
+      <TrackScreen category="Cant add a new account" addAccountFlow={addAccountFlow} />
       <VerticalGradientBackground stopColor={statusColor} />
       <Flex alignItems="center" pt={space[10]}>
         <Circle size={24} bg={rgba(statusColor, 0.05)} style={styles.iconWrapper}>
@@ -59,6 +59,7 @@ const View = ({
           accounts={[emptyAccount as Account]}
           currency={currency}
           sourceScreenName={AnalyticPages.AddAccountWarning}
+          addAccountFlow={addAccountFlow}
         />
         <CloseWithConfirmation
           showButton

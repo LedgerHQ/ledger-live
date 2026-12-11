@@ -1,0 +1,185 @@
+import React from "react";
+import type { Account } from "@ledgerhq/types-live";
+import { fromLegacyAccount } from "@ledgerhq/live-common/account/accountDescriptor";
+import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import type { AddAccountFlowProps } from "@features/flow-account-add";
+import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
+import { track } from "@shared/analytics";
+import { act, render } from "@tests/test-renderer";
+import { connectAccounts } from "~/config/account-data-setup";
+import { replaceAccounts } from "~/actions/accounts";
+import { NEW_ADD_ACCOUNT_FLOW } from "~/analytics/addAccountFlow";
+import { ScreenName } from "~/const";
+import AddAccountOnExecutor from ".";
+import type { Props } from "./useAddAccountOnExecutorViewModel";
+
+type FlowProps = AddAccountFlowProps<unknown, string>;
+
+const mockFlow = jest.fn<void, [FlowProps]>();
+
+jest.mock("@features/flow-account-add", () => ({
+  AddAccount: (props: FlowProps) => {
+    mockFlow(props);
+    return null;
+  },
+}));
+
+jest.mock("~/bridge/cache", () => ({
+  prepareCurrency: jest.fn().mockResolvedValue(null),
+}));
+
+jest.mock("@shared/analytics", () => ({
+  ...jest.requireActual("@shared/analytics"),
+  track: jest.fn(),
+}));
+
+jest.mock("~/components/ModalLock", () => ({ __esModule: true, default: () => null }));
+
+const SOURCE = "MADSource";
+const bitcoin = getCryptoCurrencyById("bitcoin");
+const account = genAccount("bitcoin-1", { currency: bitcoin });
+
+function setup(params: Partial<Props["route"]["params"]> = {}) {
+  const navigation = { replace: jest.fn(), goBack: jest.fn() };
+  const route = { params: { currency: bitcoin, ...params } };
+  const rendered = render(
+    <AddAccountOnExecutor {...({ navigation, route } as unknown as Props)} />,
+    {
+      overrideInitialState: state => ({
+        ...state,
+        modularDrawer: { ...state.modularDrawer, source: SOURCE },
+      }),
+    },
+  );
+  connectAccounts(rendered.store);
+  return { ...rendered, navigation };
+}
+
+function flowProps(): FlowProps {
+  const props = mockFlow.mock.lastCall?.[0];
+  if (!props) throw new Error("The new Add Account flow is not mounted");
+  return props;
+}
+
+function holdAccount(store: ReturnType<typeof setup>["store"]) {
+  act(() => {
+    store.dispatch(replaceAccounts([account as Account]));
+  });
+  return fromLegacyAccount(account as Account);
+}
+
+describe("AddAccountOnExecutor", () => {
+  beforeEach(() => {
+    mockFlow.mockReset();
+    jest.mocked(track).mockReset();
+  });
+
+  it("mounts the flow with the caller, the currency and the app's account data", () => {
+    setup();
+
+    const props = flowProps();
+    expect(props.currency.id).toBe("bitcoin");
+    expect(props.sourceFlow).toBe(SOURCE);
+    expect(props.isToken).toBe(false);
+    expect(props.device).toEqual({ inline: false });
+    expect(props.lock).toBeDefined();
+    expect(props.scanRules).toBeDefined();
+  });
+
+  it("runs the flow for the parent currency of a token", () => {
+    setup({
+      currency: { type: "TokenCurrency", parentCurrencyId: "bitcoin" } as never,
+      createTokenAccount: true,
+    });
+
+    expect(flowProps().currency.id).toBe("bitcoin");
+    expect(flowProps().isToken).toBe(true);
+  });
+
+  it("shows the added accounts, tagged with the new flow", () => {
+    const { store, navigation } = setup();
+    const descriptor = holdAccount(store);
+
+    act(() => flowProps().onComplete([{ descriptor }] as never));
+
+    expect(navigation.replace).toHaveBeenCalledWith(
+      ScreenName.AddAccountsSuccess,
+      expect.objectContaining({
+        accountsToAdd: [expect.objectContaining({ id: account.id })],
+        addAccountFlow: NEW_ADD_ACCOUNT_FLOW,
+      }),
+    );
+  });
+
+  it("tracks the accounts added as the new flow", () => {
+    const { store } = setup();
+    const descriptor = holdAccount(store);
+
+    act(() => flowProps().onComplete([{ descriptor }] as never));
+
+    expect(track).toHaveBeenCalledWith(
+      "account_added",
+      expect.objectContaining({
+        addAccountFlow: NEW_ADD_ACCOUNT_FLOW,
+        currency: bitcoin.name,
+        amount: 1,
+      }),
+    );
+  });
+
+  it("opens the warning screen with the account the wallet already holds empty", () => {
+    const { store, navigation } = setup();
+    const descriptor = holdAccount(store);
+
+    act(() => flowProps().onAlreadyEmpty?.(descriptor));
+
+    expect(navigation.replace).toHaveBeenCalledWith(
+      ScreenName.AddAccountsWarning,
+      expect.objectContaining({
+        emptyAccount: expect.objectContaining({ id: account.id }),
+        addAccountFlow: NEW_ADD_ACCOUNT_FLOW,
+      }),
+    );
+  });
+
+  it("leaves when the held account cannot be found", () => {
+    const { navigation } = setup();
+
+    act(() => flowProps().onAlreadyEmpty?.(fromLegacyAccount(account as Account)));
+
+    expect(navigation.replace).not.toHaveBeenCalled();
+    expect(navigation.goBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("describes a connection to the flow as a model and a transport", () => {
+    setup();
+
+    expect(
+      flowProps().toDevice?.({
+        connectedDevice: { modelId: "stax", type: "USB" },
+      } as never),
+    ).toEqual({ modelId: "stax", transport: "usb" });
+  });
+
+  it("goes back and tells the caller when the user leaves the flow", () => {
+    const onCloseNavigation = jest.fn();
+    const { navigation } = setup({ onCloseNavigation });
+
+    act(() => flowProps().onCancel("back"));
+
+    expect(onCloseNavigation).toHaveBeenCalledTimes(1);
+    expect(navigation.goBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not leave again once the screen was removed", () => {
+    const onCloseNavigation = jest.fn();
+    const { unmount, navigation } = setup({ onCloseNavigation });
+    const { onCancel } = flowProps();
+
+    unmount();
+    onCancel("close");
+
+    expect(onCloseNavigation).not.toHaveBeenCalled();
+    expect(navigation.goBack).not.toHaveBeenCalled();
+  });
+});

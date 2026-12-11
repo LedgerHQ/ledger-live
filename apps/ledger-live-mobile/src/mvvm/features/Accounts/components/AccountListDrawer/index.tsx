@@ -12,6 +12,7 @@ import AccountListEmpty from "../AccountListEmpty";
 import { useTranslation } from "~/context/Locale";
 import useAnalytics from "LLM/hooks/useAnalytics";
 import { AnalyticContexts } from "LLM/hooks/useAnalytics/enums";
+import type { AddAccountFlowKind } from "~/analytics/addAccountFlow";
 
 type AccountListDrawerProps = {
   isOpen: boolean;
@@ -19,6 +20,7 @@ type AccountListDrawerProps = {
   data: (Account | TokenAccount)[];
   onPressAccount: (account: Account | TokenAccount) => void;
   sourceScreenName?: string;
+  addAccountFlow?: AddAccountFlowKind;
 };
 
 const AccountListDrawer = ({
@@ -27,10 +29,15 @@ const AccountListDrawer = ({
   data,
   onPressAccount,
   sourceScreenName,
+  addAccountFlow,
 }: AccountListDrawerProps) => {
   const { colors } = useTheme();
   const { t } = useTranslation();
-  const { analyticsMetadata } = useAnalytics(AnalyticContexts.AddAccounts, sourceScreenName);
+  const { analyticsMetadata } = useAnalytics(
+    AnalyticContexts.AddAccounts,
+    sourceScreenName,
+    addAccountFlow,
+  );
 
   const renderItem = useCallback(
     ({ item: account }: ListRenderItemInfo<Account | TokenAccount>) => {
