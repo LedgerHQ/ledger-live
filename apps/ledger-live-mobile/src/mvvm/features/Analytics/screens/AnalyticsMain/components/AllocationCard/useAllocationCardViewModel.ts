@@ -11,10 +11,7 @@ export function useAllocationCardViewModel(
   onPress: () => void,
 ): AllocationCardViewModelResult {
   const { theme } = useTheme();
-  const distribution = useNonBlacklistedDistribution({
-    showEmptyAccounts: true,
-    hideEmptyTokenAccount: true,
-  });
+  const distribution = useNonBlacklistedDistribution({ showEmptyAccounts: true });
   const surfaceColor = theme.colors.bg.surface;
 
   const assetSegments = useMemo(
