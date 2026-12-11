@@ -396,10 +396,10 @@ const createDummyTransferTx = (address: string, memo?: string): Transaction => {
   };
 };
 
-const createDummyStakeCreateAccountTx = async (
+const createDummyStakeCreateAccountTx = (
   config: SolanaCoinConfig,
   address: string,
-): Promise<Transaction> => {
+): Transaction => {
   return {
     ...BASE_TRANSACTION,
     model: {
