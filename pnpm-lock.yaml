@@ -27650,6 +27650,9 @@ importers:
 
   libs/live-wallet:
     dependencies:
+      '@domain/entity-account-descriptor':
+        specifier: workspace:*
+        version: link:../../domain/entity/account-descriptor
       '@domain/entity-account-name':
         specifier: workspace:*
         version: link:../../domain/entity/account-name

@@ -1,5 +1,6 @@
 import { defineConfig } from "oxlint";
 import base from "./base.mts";
+import { BIGNUMBER_NAMED_IMPORT } from "./restricted-imports.mts";
 
 // libs/ is the legacy tree. Most of its packages shared a config that turned oxlint's categories off
 // and enforced only the rules it named; the others ran on oxlint's defaults, correctness rules as
@@ -21,6 +22,11 @@ export default defineConfig({
     "redux-slices/selectors-in-slice": "off",
   },
   overrides: [
+    {
+      // Ledger Sync stores account descriptors: an edge of ACCOUNT_DESCRIPTOR.
+      files: ["live-wallet/**"],
+      rules: { "eslint/no-restricted-imports": ["error", { paths: [BIGNUMBER_NAMED_IMPORT] }] },
+    },
     {
       files: ["**/*.test.{ts,tsx}", "**/__tests__/**"],
       env: { jest: true },

@@ -40,6 +40,7 @@ import { useOnTrustchainRefreshNeeded } from "./useOnTrustchainRefreshNeeded";
 import { Dispatch } from "redux";
 import { useFeature } from "@features/platform-feature-flags";
 import getWalletSyncEnvironmentParams from "@ledgerhq/live-common/walletSync/getEnvironmentParams";
+import { accountDescriptorConversions } from "@ledgerhq/live-common/walletSync/accountDescriptorConversions";
 import logger from "~/renderer/logger";
 
 type DistantState = DistantDocument;
@@ -53,7 +54,15 @@ function useWalletsync(): Walletsync {
   const blacklistedTokenIds = useSelector(blacklistedTokenIdsSelector);
   return useMemo(
     () =>
-      createWalletsync({ getAccountBridge, bridgeCache, blacklistedTokenIds }, { onModuleError }),
+      createWalletsync(
+        {
+          getAccountBridge,
+          bridgeCache,
+          blacklistedTokenIds,
+          ...accountDescriptorConversions,
+        },
+        { onModuleError },
+      ),
     [blacklistedTokenIds],
   );
 }

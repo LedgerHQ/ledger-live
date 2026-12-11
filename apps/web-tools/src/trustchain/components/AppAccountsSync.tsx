@@ -8,10 +8,8 @@ import { CloudSyncSDK } from "@shared/cloud-sync";
 import { type WSState } from "@domain/entity-wallet-sync";
 import { type WalletState } from "./types";
 import { liveSlug } from "./walletSync";
-import {
-  bindCtx as bindLiveWalletAccountsCtx,
-  type NonImportedAccountInfo,
-} from "@ledgerhq/live-wallet/accounts";
+import { bindDescriptorsCtx, type NonImportedAccountInfo } from "@ledgerhq/live-wallet/accounts";
+import { accountDescriptorConversions } from "@ledgerhq/live-common/walletSync/accountDescriptorConversions";
 import { createAggregator } from "@shared/cloud-sync-module";
 import { makeSaveNewUpdate, makeLocalIncrementalUpdate } from "@features/platform-wallet-sync";
 import { createWalletSyncWatchLoop } from "@features/platform-wallet-sync/legacy";
@@ -103,11 +101,16 @@ export default function AppAccountsSync({
   }, []);
 
   const ctx = useMemo(
-    () => ({ getAccountBridge, bridgeCache, blacklistedTokenIds: [] }),
+    () => ({
+      getAccountBridge,
+      bridgeCache,
+      blacklistedTokenIds: [],
+      ...accountDescriptorConversions,
+    }),
     [bridgeCache],
   );
 
-  const accountsSyncModule = useMemo(() => bindLiveWalletAccountsCtx(ctx), [ctx]);
+  const accountsSyncModule = useMemo(() => bindDescriptorsCtx(ctx), [ctx]);
 
   const walletsync = useMemo(
     () =>

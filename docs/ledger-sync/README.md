@@ -32,6 +32,7 @@ to what you need.
 | [Behaviour scenarios](./scenarios.md) | the catalogue of guaranteed behaviours | check what's guaranteed/tested |
 | [User-facing errors](./errors.md) | errors a user can actually see | triage an error |
 | [Test strategy](./test-strategy.md) | deterministic scenario + unit testing | write or understand the tests |
+| [Proposal: sync account descriptors](./account-descriptors.md) | exploratory v2 of the `accounts` wire format, its rollout and limits | change how accounts are synced |
 
 ## A note on naming: Trustchain vs. LKRP
 

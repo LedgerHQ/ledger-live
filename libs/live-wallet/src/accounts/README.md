@@ -9,7 +9,9 @@ Account list sync for WalletSync. Import everything from `@ledgerhq/live-wallet/
 | `schema.ts` | `AccountDescriptor` / `NonImportedAccountInfo` types and related state shapes |
 | `slice.ts` | RTK slice for `nonImportedAccountInfos` (accounts present in cloud sync but not yet imported locally) |
 | `descriptorToAccount.ts` | Rehydrates an `Account` skeleton from a synced `AccountDescriptor`, to be completed by the first sync |
-| `cloudSyncModule.ts` | `CloudSyncDataManager` for account descriptors — syncs the account list across devices |
+| `cloudSyncModule.ts` | `CloudSyncDataManager` of the v1 wire format (legacy entries); still used by wallet-cli and its helpers |
+| `distantState.ts` | Reads the v1 array and the v2 `{ descriptors, unmigrated? }` object into one list |
+| `descriptorsSyncModule.ts` | `bindDescriptorsCtx`: the module `createWalletsync` binds, syncing `AccountDescriptor` strings ([proposal](../../../../docs/ledger-sync/account-descriptors.md)) |
 
 ## Related documentation
 

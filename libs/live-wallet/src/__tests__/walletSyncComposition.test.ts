@@ -8,10 +8,27 @@ import {
   type WalletSyncDocument,
   type WalletSyncLocalState,
 } from "../walletSyncComposition";
-import type { CloudSyncDataManagerResolutionContext } from "../accounts";
+import {
+  AccountDescriptorSchema,
+  serializeAccountDescriptor,
+  type AccountDescriptor,
+} from "@domain/entity-account-descriptor";
+import type { AccountIdentity, AccountsSyncContext } from "../accounts";
 
 const account1 = genAccount("composition-1");
 const account2 = genAccount("composition-2");
+
+const toDescriptor = ({ id, index }: AccountIdentity): AccountDescriptor =>
+  AccountDescriptorSchema.parse({
+    purpose: "account",
+    version: "2",
+    type: "address",
+    network: "ethereum",
+    key: id,
+    path: `m/44h/60h/${index}h/0/0`,
+  });
+
+const known = new Map([account1, account2].map(a => [a.id, a]));
 
 const ctx = {
   getAccountBridge: () => ({ sync: (initial: Account) => of(() => initial) }),
@@ -19,7 +36,10 @@ const ctx = {
     hydrateCurrency: () => Promise.resolve(null),
     prepareCurrency: () => Promise.resolve(null),
   },
-} as unknown as CloudSyncDataManagerResolutionContext;
+  toDescriptor,
+  toPlaceholderAccount: (descriptor: AccountDescriptor) =>
+    Promise.resolve(known.get(descriptor.key)),
+} as unknown as AccountsSyncContext;
 
 function makeLocalState(overrides: Partial<WalletSyncLocalState> = {}): WalletSyncLocalState {
   return {
@@ -95,8 +115,9 @@ describe("walletsync composition", () => {
       expect(hasChanges).toBe(true);
       expect(nextState.accountNames).toEqual({ [account1.id]: "Local name" });
       // account2 is distant-only and was not imported locally, so it is dropped
-      const pushedAccounts = nextState.accounts as { id: string }[];
-      expect(pushedAccounts.map(a => a.id)).toEqual([account1.id]);
+      expect(nextState.accounts).toEqual({
+        descriptors: [serializeAccountDescriptor(toDescriptor(account1))],
+      });
     });
   });
 

@@ -94,7 +94,7 @@ const root = createAggregator(modules);
 
 ## The `accounts` module
 
-The most involved module ([`libs/live-wallet/src/accounts/cloudSyncModule.ts`](../../libs/live-wallet/src/accounts/cloudSyncModule.ts)).
+The most involved module ([`libs/live-wallet/src/accounts/cloudSyncModule.ts`](../../libs/live-wallet/src/accounts/cloudSyncModule.ts)). An exploratory v2 that syncs `AccountDescriptor` strings is described in [account-descriptors.md](./account-descriptors.md).
 
 - **LocalState**: `{ list: Account[], nonImportedAccountInfos }` — the full rich accounts plus a
   queue of accounts that failed to import (for retry).

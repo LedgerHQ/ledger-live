@@ -1,5 +1,5 @@
 import { renderHook, withFlagOverrides } from "@tests/test-renderer";
-import { bindCtx } from "@ledgerhq/live-wallet/accounts";
+import { bindDescriptorsCtx } from "@ledgerhq/live-wallet/accounts";
 import { mockedSdk, simpleTrustChain } from "./shared";
 import { useWatchWalletSync } from "../hooks/useWatchWalletSync";
 
@@ -31,7 +31,7 @@ const INITIAL_STATE = withFlagOverrides(
 
 jest.mock("@ledgerhq/live-wallet/accounts", () => {
   const actual = jest.requireActual("@ledgerhq/live-wallet/accounts");
-  return { ...actual, bindCtx: jest.fn(actual.bindCtx) };
+  return { ...actual, bindDescriptorsCtx: jest.fn(actual.bindDescriptorsCtx) };
 });
 
 jest.mock("../hooks/useTrustchainSdk", () => ({
@@ -65,7 +65,7 @@ describe("useWatchWalletSync", () => {
 
   it("should bind the accounts sync module with the user's blacklisted token ids", async () => {
     const blacklistedTokenIds = ["ethereum/erc20/usd_tether__erc20_"];
-    jest.mocked(bindCtx).mockClear();
+    jest.mocked(bindDescriptorsCtx).mockClear();
     renderHook(() => useWatchWalletSync(), {
       overrideInitialState: state => {
         const base = INITIAL_STATE(state);
@@ -80,6 +80,8 @@ describe("useWatchWalletSync", () => {
       },
     });
 
-    expect(bindCtx).toHaveBeenCalledWith(expect.objectContaining({ blacklistedTokenIds }));
+    expect(bindDescriptorsCtx).toHaveBeenCalledWith(
+      expect.objectContaining({ blacklistedTokenIds }),
+    );
   });
 });

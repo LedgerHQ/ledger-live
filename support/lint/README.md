@@ -99,7 +99,7 @@ the account data router (`domain/api/account-data`), the legacy bridge (`domain/
 `features/platform/account-data`, discovery and the account sources. `base` turns each into an
 override below its layer root; `features-flow` does the same for its entries, keeping its own
 restrictions. A temporary entry carries a comment naming the ticket that removes it.
-`devtools`, `libs/ledger-live-common` and `apps/wallet-cli` are edges too and stay unrestricted.
+`devtools`, `libs/ledger-live-common` and `apps/wallet-cli` are edges too and stay unrestricted; `libs/live-wallet`, which syncs descriptors over Ledger Sync, is one in the `libs` preset.
 
 ## Rules
 

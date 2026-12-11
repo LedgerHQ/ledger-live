@@ -4,7 +4,8 @@ import { makeCipher } from "@shared/cloud-sync";
 import { v1CloudSyncKey } from "@features/platform-wallet-sync/legacy";
 import { getSdk } from "@ledgerhq/ledger-key-ring-protocol";
 import type { MemberCredentials, Trustchain } from "@ledgerhq/ledger-key-ring-protocol/types";
-import { accountsSyncModule } from "@ledgerhq/live-wallet/accounts";
+import { fromLegacyAccount } from "@ledgerhq/live-common/account/accountDescriptor";
+import { descriptorsStateOf } from "@ledgerhq/live-wallet/accounts";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { HttpResponse, http, server } from "tests/server";
 import { renderHook, waitFor, withFlagOverrides } from "tests/testSetup";
@@ -299,10 +300,7 @@ function expectPullVersion(version: string) {
 }
 
 function descriptorsFor(accounts: Account[]) {
-  return accountsSyncModule.diffLocalToDistant(
-    { list: accounts, nonImportedAccountInfos: [] },
-    null,
-  ).nextState;
+  return descriptorsStateOf(accounts.map(account => fromLegacyAccount(account)));
 }
 
 function trustchainSdk() {

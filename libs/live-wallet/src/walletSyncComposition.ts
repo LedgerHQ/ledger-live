@@ -10,26 +10,23 @@ import { accountNamesSyncModule } from "@domain/entity-account-name";
 import { contactsSyncModule } from "@domain/entity-contact";
 import { recentAddressesSyncModule } from "@domain/entity-recent-addresses";
 import {
-  accountsSyncModule,
-  bindCtx,
-  type CloudSyncDataManagerResolutionContext,
+  accountsDistantStateSchema,
+  bindDescriptorsCtx,
+  type AccountsSyncContext,
 } from "./accounts";
 
 /** the shape we author; one we read is a DistantDocument, validated per module by the aggregator */
 export const walletSyncSchema = z.object({
-  accounts: z.optional(accountsSyncModule.schema),
+  accounts: z.optional(accountsDistantStateSchema),
   accountNames: z.optional(accountNamesSyncModule.schema),
   contacts: z.optional(contactsSyncModule.schema),
   recentAddresses: z.optional(recentAddressesSyncModule.schema),
 });
 
-export function createWalletsync(
-  ctx: CloudSyncDataManagerResolutionContext,
-  options?: AggregatorOptions,
-) {
+export function createWalletsync(ctx: AccountsSyncContext, options?: AggregatorOptions) {
   return createAggregator(
     {
-      accounts: bindCtx(ctx),
+      accounts: bindDescriptorsCtx(ctx),
       accountNames: accountNamesSyncModule,
       contacts: contactsSyncModule,
       recentAddresses: recentAddressesSyncModule,

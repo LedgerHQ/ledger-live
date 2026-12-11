@@ -16,6 +16,7 @@
   "homepage": "https://github.com/LedgerHQ/ledger-live/tree/develop/libs/env",
   "license": "Apache-2.0",
   "dependencies": {
+    "@domain/entity-account-descriptor": "workspace:*",
     "@domain/entity-account-name": "workspace:*",
     "@domain/entity-contact": "workspace:*",
     "@domain/entity-currency-crypto": "workspace:*",

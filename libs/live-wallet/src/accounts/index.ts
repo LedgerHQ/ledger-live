@@ -1,4 +1,6 @@
 export * from "./descriptorToAccount";
+export * from "./distantState";
+export { bindDescriptorsCtx, type AccountsSyncContext } from "./descriptorsSyncModule";
 export * from "./schema";
 export * from "./slice";
 
