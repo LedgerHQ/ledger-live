@@ -380,26 +380,4 @@
 
   The 10 s auth timeout no longer counts the time the macOS keychain dialog waits for the user. Before, answering it slowly sent the quote without a token.
 
-## 2.11.2
-
-### Patch Changes
-
-- [#23334](https://github.com/LedgerHQ/ledger-live/pull/23334) [`ba7dd9c`](https://github.com/LedgerHQ/ledger-live/commit/ba7dd9c7d5dfcd87c922835ceaa4c1fc90dd403e) Thanks [@Justkant](https://github.com/Justkant)! - Send the wallet-cli User-Agent on fetch requests so swap quotes are no longer blocked
-
-- [#23306](https://github.com/LedgerHQ/ledger-live/pull/23306) [`b641da8`](https://github.com/LedgerHQ/ledger-live/commit/b641da86d889e6e81278c5af70b16da216a19f92) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Coin modules declare their AccountDescriptor type; the legacy account converters read it instead of the bitcoin family, so Cardano, Kaspa and Zcash map to utxo descriptors
-
-## 2.11.1
-
-### Patch Changes
-
-- [#23282](https://github.com/LedgerHQ/ledger-live/pull/23282) [`2313b36`](https://github.com/LedgerHQ/ledger-live/commit/2313b36146cf2cc04eee1dabdfb9697b6c0da8fd) Thanks [@Justkant](https://github.com/Justkant)! - fix(wallet-cli): keep agent-intent enrollment sessions open past 5 minutes
-
-  Re-vendor `@ledgerhq/agent-intent-sdk` from `main` `00d6830`. `agent-intent enroll` and `recover` no longer lose the session when the user takes more than 5 minutes to open the link or approve on the device.
-
-- [#22437](https://github.com/LedgerHQ/ledger-live/pull/22437) [`58c1bd3`](https://github.com/LedgerHQ/ledger-live/commit/58c1bd3c42d7698822c7308b8a9cfb06a28744f0) Thanks [@mmysl-ledger-ext](https://github.com/mmysl-ledger-ext)! - Fail `swap status` when `--provider` does not own the swap id.
-
-  The swap API answers `unknown` for a swap id queried under the wrong provider, and the command used to print that as a successful `UNKNOWN` status. It now exits with code 1, and the error names the other allowed provider(s) that know the swap id, so the command can be re-run with the right `--provider`.
-
-  A swap that its own provider still reports as `unknown` (for example, not yet registered by the partner) now also exits with code 1 instead of printing `UNKNOWN`. Callers that poll `swap status` should treat exit code 1 as "maybe not registered yet, retry" rather than a permanent failure.
-
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

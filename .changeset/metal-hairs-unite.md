@@ -1,7 +1,7 @@
 ---
-"@domain/entity-currency-crypto": patch
-"ledger-live-desktop": patch
-"live-mobile": patch
+"@domain/entity-currency-crypto": minor
+"ledger-live-desktop": minor
+"live-mobile": minor
 ---
 
 Fix Alpen mainnet explorer URL

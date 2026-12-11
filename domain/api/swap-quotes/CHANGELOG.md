@@ -162,20 +162,4 @@
   - @shared/api-services@0.7.0-next.0
   - @shared/auth@0.6.0
 
-## 0.2.3
-
-### Patch Changes
-
-- Updated dependencies [[`ce47443`](https://github.com/LedgerHQ/ledger-live/commit/ce47443e97f559210443547a7948ef61c01f7feb), [`a8c34d0`](https://github.com/LedgerHQ/ledger-live/commit/a8c34d0d9469b4e11339edfbef53445e58194fd8)]:
-  - @shared/api-services@0.6.0
-  - @shared/auth@0.6.0
-
-## 0.2.3-next.0
-
-### Patch Changes
-
-- Updated dependencies [[`ce47443`](https://github.com/LedgerHQ/ledger-live/commit/ce47443e97f559210443547a7948ef61c01f7feb), [`a8c34d0`](https://github.com/LedgerHQ/ledger-live/commit/a8c34d0d9469b4e11339edfbef53445e58194fd8)]:
-  - @shared/api-services@0.6.0-next.0
-  - @shared/auth@0.6.0-next.0
-
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

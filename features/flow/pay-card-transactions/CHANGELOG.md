@@ -285,18 +285,4 @@
 - Updated dependencies [[`5ff6348`](https://github.com/LedgerHQ/ledger-live/commit/5ff6348d1505e805bdbbff64685b0b97bc2a8981)]:
   - @features/flow-pay-card-auth@0.9.0-next.3
 
-## 0.4.0-next.3
-
-### Patch Changes
-
-- Updated dependencies [[`56640ba`](https://github.com/LedgerHQ/ledger-live/commit/56640ba2c03cec8555f7452da785c8dd949ec010), [`fe55ea3`](https://github.com/LedgerHQ/ledger-live/commit/fe55ea349a8227d398bd570e68a8756392a4dd21)]:
-  - @features/flow-pay-card-auth@0.9.0-next.2
-
-## 0.4.0-next.2
-
-### Patch Changes
-
-- Updated dependencies [[`cee85b4`](https://github.com/LedgerHQ/ledger-live/commit/cee85b47d7d1f414e23935e77c9ad22d98ddf994)]:
-  - @features/flow-pay-card-auth@0.9.0-next.1
-
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

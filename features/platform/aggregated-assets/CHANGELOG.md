@@ -228,22 +228,4 @@
   - @features/platform-env@0.4.1-next.0
   - @domain/entity-currency@0.4.5-next.0
 
-## 0.5.4
-
-### Patch Changes
-
-- Updated dependencies [[`a62ad28`](https://github.com/LedgerHQ/ledger-live/commit/a62ad28e4900a887567fb61fb8f197af4fa5a23b)]:
-  - @features/platform-env@0.4.0
-  - @domain/api-aggregated-assets@0.5.2
-  - @domain/entity-currency@0.4.4
-
-## 0.5.4-next.0
-
-### Patch Changes
-
-- Updated dependencies [[`a62ad28`](https://github.com/LedgerHQ/ledger-live/commit/a62ad28e4900a887567fb61fb8f197af4fa5a23b)]:
-  - @features/platform-env@0.4.0-next.0
-  - @domain/api-aggregated-assets@0.5.2-next.0
-  - @domain/entity-currency@0.4.4-next.0
-
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

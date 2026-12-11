@@ -142,18 +142,4 @@
 - Updated dependencies []:
   - @features/platform-feature-flags@0.8.1-next.1
 
-## 0.2.8-next.0
-
-### Patch Changes
-
-- Updated dependencies []:
-  - @features/platform-feature-flags@0.8.1-next.0
-
-## 0.2.7
-
-### Patch Changes
-
-- Updated dependencies [[`40251b4`](https://github.com/LedgerHQ/ledger-live/commit/40251b41a62b2381c5c79410073a5f0b3c1fe629)]:
-  - @features/platform-feature-flags@0.8.0
-
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

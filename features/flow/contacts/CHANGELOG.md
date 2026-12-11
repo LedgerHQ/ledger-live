@@ -345,24 +345,4 @@
   - @features/flow-contacts-edit-contact@0.6.1-next.2
   - @features/flow-contacts-list@0.9.0-next.2
 
-## 0.13.0-next.2
-
-### Patch Changes
-
-- Updated dependencies [[`4fc2063`](https://github.com/LedgerHQ/ledger-live/commit/4fc2063b0e49a445ebb660f750214e69d5c4355a)]:
-  - @features/flow-contacts-introduction@1.3.0-next.0
-
-## 0.13.0-next.1
-
-### Patch Changes
-
-- Updated dependencies [[`d5dfa07`](https://github.com/LedgerHQ/ledger-live/commit/d5dfa072c9a724609119c06622004d76a45414d9)]:
-  - @domain/entity-contact@0.11.0-next.1
-  - @features/flow-contacts-add-contact@0.7.1-next.1
-  - @features/flow-contacts-delete-contact@0.2.4-next.1
-  - @features/flow-contacts-edit-address@0.4.1-next.1
-  - @features/flow-contacts-edit-contact@0.6.1-next.1
-  - @features/flow-contacts-list@0.9.0-next.1
-  - @features/platform-contacts@0.9.0-next.1
-
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

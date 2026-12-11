@@ -308,17 +308,4 @@
   - @features/flow-contacts@0.13.0-next.3
   - @features/flow-contacts-add-contact@0.7.1-next.2
 
-## 0.5.0-next.3
-
-### Minor Changes
-
-- [#22840](https://github.com/LedgerHQ/ledger-live/pull/22840) [`e4c24f3`](https://github.com/LedgerHQ/ledger-live/commit/e4c24f3ebd7fe5838a6639e70b10b12863088e10) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Name the default Me contact "Me" in the Pay tab contacts list instead of "My addresses (Me)"
-
-## 0.5.0-next.2
-
-### Patch Changes
-
-- Updated dependencies []:
-  - @features/flow-contacts@0.13.0-next.2
-
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->
