@@ -1,5 +1,6 @@
 import {
   createSolanaRpcFromTransport,
+  createSolanaRpcSubscriptions,
   SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR,
   SolanaError,
   type RpcTransport,
@@ -44,6 +45,26 @@ function toTransportError(error: unknown): unknown {
   });
 }
 
+const PREFLIGHT_FAILURE_CODE = -32002;
+
+type RpcErrorBody = { code?: unknown; message?: unknown; data?: Record<string, unknown> | null };
+
+// Kit builds the preflight failure from `data` alone and drops the message of the node, which is
+// the only place telling why the node refused the transaction.
+function withPreflightServerMessage(response: unknown): unknown {
+  if (typeof response !== "object" || response === null || !("error" in response)) {
+    return response;
+  }
+  const error = response.error as RpcErrorBody | null;
+  if (Number(error?.code) !== PREFLIGHT_FAILURE_CODE || typeof error?.message !== "string") {
+    return response;
+  }
+  return {
+    ...response,
+    error: { ...error, data: { ...error.data, __serverMessage: error.message } },
+  };
+}
+
 function createKyRpcTransport({ endpoint, httpClient, logger }: KitRpcParams): RpcTransport {
   return async function sendRpcRequest<TResponse>({
     payload,
@@ -60,7 +81,7 @@ function createKyRpcTransport({ endpoint, httpClient, logger }: KitRpcParams): R
         headers: REQUEST_HEADERS,
         ...(signal ? { signal } : {}),
       });
-      return parseJsonWithBigInts(await response.text()) as TResponse;
+      return withPreflightServerMessage(parseJsonWithBigInts(await response.text())) as TResponse;
     } catch (error) {
       throw toTransportError(error);
     }
@@ -70,3 +91,21 @@ function createKyRpcTransport({ endpoint, httpClient, logger }: KitRpcParams): R
 export function createKitRpc(params: KitRpcParams) {
   return createSolanaRpcFromTransport(createKyRpcTransport(params));
 }
+
+export type KitRpc = ReturnType<typeof createKitRpc>;
+
+function toWebsocketUrl(endpoint: string): string {
+  const url = new URL(endpoint);
+  const explicitPort = url.port === "" ? null : Number(url.port);
+  url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+  if (explicitPort !== null) {
+    url.port = String(explicitPort + 1);
+  }
+  return url.toString();
+}
+
+export function createKitRpcSubscriptions(endpoint: string) {
+  return createSolanaRpcSubscriptions(toWebsocketUrl(endpoint));
+}
+
+export type KitRpcSubscriptions = ReturnType<typeof createKitRpcSubscriptions>;

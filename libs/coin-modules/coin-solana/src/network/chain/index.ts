@@ -1,4 +1,4 @@
-import { NetworkError } from "../../errors";
+import { NetworkError, SolanaTxConfirmationTimeout } from "../../errors";
 import type { ParsedOnChainTokenAccount } from "./web3";
 import type { ParsedTransaction, SignatureInfo, SignaturesOptions } from "./parsedTransaction";
 import {
@@ -14,6 +14,7 @@ import {
   isSolanaError,
   SOLANA_ERROR__JSON_RPC__SERVER_ERROR_FILTER_TRANSACTION_NOT_FOUND,
   SOLANA_ERROR__JSON_RPC__SERVER_ERROR_LONG_TERM_STORAGE_UNREACHABLE,
+  SOLANA_ERROR__JSON_RPC__SERVER_ERROR_SEND_TRANSACTION_PREFLIGHT_FAILURE,
   type Base64EncodedWireTransaction,
   type Commitment,
   type Signature,
@@ -21,8 +22,6 @@ import {
 } from "@solana/kit";
 import { stringifyJsonWithBigInts } from "@solana/rpc-spec-types";
 import {
-  TransactionExpiredBlockheightExceededError,
-  TransactionExpiredTimeoutError,
   Connection,
   FetchMiddleware,
   VersionedMessage,
@@ -32,18 +31,16 @@ import {
   ComputeBudgetProgram,
   VersionedTransaction,
   TransactionMessage,
-  SendTransactionError,
   TransactionError,
   BlockhashWithExpiryBlockHeight,
-  SignatureResult,
-  TransactionConfirmationStatus,
 } from "@solana/web3.js";
 import ky from "ky";
 import { findAssociatedTokenAccountAddress } from "../../helpers/token";
 import { paginatedProgramAccounts, type ProgramAccount } from "./rpc/program-accounts";
 import { STAKE_PROGRAM_ADDRESS } from "@solana-program/stake";
 import { clearSharedTokenAccounts, sharedTokenAccounts } from "./sharedTokenAccounts";
-import { createKitRpc } from "./kitRpc";
+import { createKitRpc, createKitRpcSubscriptions } from "./kitRpc";
+import { waitForConfirmation } from "./confirmation";
 import { SolanaTokenProgram } from "../../types";
 import {
   DEFAULT_BROADCAST_TIMEOUT_MS,
@@ -160,7 +157,7 @@ export type ChainAPI = Readonly<{
   sendRawTransaction: (
     buffer: Buffer,
     recentBlockhash?: BlockhashWithExpiryBlockHeight,
-  ) => ReturnType<Connection["sendRawTransaction"]>;
+  ) => Promise<string>;
 
   simulateTransaction: (
     transaction: VersionedTransaction,
@@ -209,38 +206,12 @@ const describeError = (e: unknown): string => {
 // Naive mode, allow us to filter in sentry all this error coming from Sol RPC node
 const remapErrors = (e: unknown) => {
   // An expired confirmation is an outcome, not a transport failure: flattening it would hide it
-  // from `broadcast`, which turns it into `SolanaTxConfirmationTimeout`.
-  if (
-    e instanceof NetworkError ||
-    e instanceof TransactionExpiredTimeoutError ||
-    e instanceof TransactionExpiredBlockheightExceededError
-  ) {
+  // from the caller, who needs `SolanaTxConfirmationTimeout` to tell it from a rejection.
+  if (e instanceof NetworkError || e instanceof SolanaTxConfirmationTimeout) {
     throw e;
   }
 
   throw new NetworkError(describeError(e), undefined, { cause: e });
-};
-
-// Same bar as the regular confirmation path: a "processed" transaction can still be dropped by a fork.
-const LANDED_CONFIRMATION_STATUSES: ReadonlySet<TransactionConfirmationStatus> = new Set([
-  "confirmed",
-  "finalized",
-]);
-
-const hasLandedSuccessfully = async (connection: Connection, signature: string) => {
-  try {
-    const { value } = await connection.getSignatureStatus(signature, {
-      searchTransactionHistory: true,
-    });
-    return (
-      value !== null &&
-      value.err === null &&
-      value.confirmationStatus !== undefined &&
-      LANDED_CONFIRMATION_STATUSES.has(value.confirmationStatus)
-    );
-  } catch {
-    return false;
-  }
 };
 
 type RetryPolicy = { retries: number; retryDelayMs: number };
@@ -634,61 +605,42 @@ export function getChainAPI(
 
     sendRawTransaction: (buffer: Buffer, recentBlockhash?: BlockhashWithExpiryBlockHeight) => {
       const sent = (async () => {
-        const commitment = "confirmed";
-
-        let signature: string;
-        try {
-          signature = await connection.sendRawTransaction(buffer, {
-            preflightCommitment: commitment,
-          });
-        } catch (error: unknown) {
-          if (error instanceof SendTransactionError) {
-            // web3.js types `signature` as private; it is '' for preflight rejections.
-            const { signature } = error as unknown as { signature?: string };
-            if (signature) {
-              const logs = await error.getLogs(connection);
-              throw new NetworkError(error.message, { logs });
+        const signature: string = await rpc
+          .sendTransaction(buffer.toString("base64") as Base64EncodedWireTransaction, {
+            encoding: "base64",
+            preflightCommitment: DEFAULT_COMMITMENT,
+          })
+          .send()
+          .catch((error: unknown) => {
+            if (
+              isSolanaError(
+                error,
+                SOLANA_ERROR__JSON_RPC__SERVER_ERROR_SEND_TRANSACTION_PREFLIGHT_FAILURE,
+              )
+            ) {
+              throw new NetworkError(
+                describeError(error),
+                { logs: error.context.logs ?? undefined },
+                { cause: error },
+              );
             }
-            throw new NetworkError(error.message, { logs: error.logs });
-          }
+            throw error;
+          });
 
-          throw error;
-        }
+        const lastValidBlockHeight =
+          recentBlockhash === undefined
+            ? await rpc
+                .getLatestBlockhash({ commitment: DEFAULT_COMMITMENT })
+                .send()
+                .then(({ value }) => Number(value.lastValidBlockHeight))
+            : recentBlockhash.lastValidBlockHeight;
 
-        if (!recentBlockhash) {
-          recentBlockhash = await connection.getLatestBlockhash(commitment);
-        }
-        let status: SignatureResult;
-        try {
-          ({ value: status } = await connection.confirmTransaction(
-            {
-              blockhash: recentBlockhash.blockhash,
-              lastValidBlockHeight: recentBlockhash.lastValidBlockHeight,
-              signature,
-            },
-            commitment,
-          ));
-        } catch (error: unknown) {
-          // confirmTransaction races a WebSocket subscription against a block-height poller: when
-          // the subscription never fires, the poller throws even if the transaction landed.
-          if (
-            error instanceof TransactionExpiredBlockheightExceededError &&
-            (await hasLandedSuccessfully(connection, signature))
-          ) {
-            return signature;
-          }
-          throw error;
-        }
-        if (status.err) {
-          if (signature) {
-            throw new SendTransactionError({
-              action: "send",
-              signature: signature,
-              transactionMessage: `Status: (${JSON.stringify(status)})`,
-            });
-          }
-          throw new Error(`Raw transaction ${signature} failed (${JSON.stringify(status)})`);
-        }
+        await waitForConfirmation({
+          rpc,
+          subscriptions: createKitRpcSubscriptions(config.endpoint),
+          signature,
+          lastValidBlockHeight,
+        });
         return signature;
       })().catch(remapErrors);
       // Whatever the outcome, the transaction may have opened or closed a token account.

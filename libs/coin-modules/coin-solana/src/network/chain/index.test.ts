@@ -1,21 +1,18 @@
-import { NetworkError } from "../../errors";
+import { NetworkError, SolanaTxConfirmationTimeout } from "../../errors";
 import { Config, getChainAPI, LATEST_BLOCKHASH_MOCK } from ".";
 import { clearSharedTokenAccounts } from "./sharedTokenAccounts";
+import { createKitRpcSubscriptions } from "./kitRpc";
 import { tryParseAsMintAccount, tryParseAsVoteAccount } from "./account";
 import { isHistoryEntry } from "../../utils";
 import {
   ComputeBudgetInstruction,
   ComputeBudgetProgram,
-  Connection,
   ParsedAccountData,
   PublicKey,
-  SendTransactionError,
   StakeProgram,
   SystemProgram,
   TransactionMessage,
   VersionedTransaction,
-  TransactionExpiredBlockheightExceededError,
-  TransactionExpiredTimeoutError,
 } from "@solana/web3.js";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
@@ -24,6 +21,36 @@ jest.mock("@solana/web3.js", () => ({
   ...jest.requireActual("@solana/web3.js"),
   Connection: jest.fn(),
 }));
+
+jest.mock("./kitRpc", () => ({
+  ...jest.requireActual("./kitRpc"),
+  createKitRpcSubscriptions: jest.fn(),
+}));
+
+const SIGNATURE =
+  "5VERv8NMvzbJMEkV8xnrLkEaWRtSz9CosKDYjCJjBRnbJLgp8uirBgmQpjKhoR4tjF3ZpRzrFmBV6UjKdiSZkQUW";
+const UNKNOWN_STATUS = { result: { context: { slot: 1 }, value: [null] } };
+
+const signatureNotifications = jest.fn();
+
+const mockSubscriptions = (...notifications: Array<{ err: unknown }>) => {
+  signatureNotifications.mockImplementation(() => ({
+    subscribe: async () => ({
+      async *[Symbol.asyncIterator]() {
+        for (const err of notifications) {
+          yield { context: { slot: 1n }, value: err };
+        }
+        await new Promise<never>(() => {});
+      },
+    }),
+  }));
+  jest.mocked(createKitRpcSubscriptions).mockReturnValue({
+    signatureNotifications,
+  } as unknown as ReturnType<typeof createKitRpcSubscriptions>);
+};
+
+const subscribedSignatures = () =>
+  signatureNotifications.mock.calls.map(([signature]) => signature);
 
 const FAKE_CONFIG: Config = { endpoint: "http://fake-endpoint.com" };
 const FIRST_STAKE_ACCOUNT = "FirstStakeAccountPubkey11111111111111111111";
@@ -42,6 +69,14 @@ const stakeAccount = (pubkey: string) => ({
 const rpcJson = (payload: Record<string, unknown>) =>
   HttpResponse.json({ jsonrpc: "2.0", id: 1, ...payload });
 
+const rejection = (data: Record<string, unknown>) => ({
+  error: {
+    code: -32002,
+    message: "Transaction simulation failed: insufficient lamports",
+    data: { accounts: null, unitsConsumed: 0, returnData: null, ...data },
+  },
+});
+
 describe("index", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -49,182 +84,184 @@ describe("index", () => {
 
   describe("getChainAPI", () => {
     describe("sendRawTransaction", () => {
-      it("should map SendTransactionError thrown by sendRawTransaction to a NetworkError", async () => {
-        const sendTransactionError = new SendTransactionError({
-          action: "simulate",
-          signature:
-            "5J8j6Xk2mNpQr3TvWxYzA7BcDeFgHiJkLmNoPqRsTuVwXyZ4a6b8cEd1fGhIjKlMnOpQrStUvWxYzAbCdEfGhIjKl",
-          transactionMessage:
-            "Transaction simulation failed: Error processing Instruction 0: custom program error: 0x1",
+      const mockServer = setupServer();
+      const requests: Array<{ method: string; params: unknown[] }> = [];
+      const EXPIRY = { blockhash: LATEST_BLOCKHASH_MOCK, lastValidBlockHeight: 1000 };
+      const TRANSACTION = Buffer.from("transaction");
+
+      const answerWith = (answers: Record<string, Record<string, unknown>>) =>
+        mockServer.use(
+          http.post(FAKE_CONFIG.endpoint, async ({ request }) => {
+            const { id, method, params } = (await request.json()) as {
+              id: string;
+              method: string;
+              params: unknown[];
+            };
+            requests.push({ method, params });
+            return rpcJson({ id, ...answers[method] });
+          }),
+        );
+
+      beforeAll(() => mockServer.listen({ onUnhandledRequest: "error" }));
+      beforeEach(() => {
+        requests.length = 0;
+        mockSubscriptions({ err: null });
+      });
+      afterEach(async () => {
+        await new Promise(resolve => setTimeout(resolve, 25));
+        mockServer.resetHandlers();
+      });
+      afterAll(() => mockServer.close());
+
+      it("sends the base64 transaction with a confirmed preflight and returns its signature", async () => {
+        answerWith({
+          sendTransaction: { result: SIGNATURE },
+          getSignatureStatuses: UNKNOWN_STATUS,
         });
 
-        const logMessages = [
-          "Program 11111111111111111111111111111111 success",
-          "Program Stake11111111111111111111111111111111111111 invoke [1]",
-          "Program log: Instruction: Initialize",
-          "Program Stake11111111111111111111111111111111111111 consumed 7568 of 402850 compute units",
-          "Program Stake11111111111111111111111111111111111111 success",
-          "Program Stake11111111111111111111111111111111111111 invoke [1]",
-          "Program log: Instruction: DelegateStake",
-          "Program log: ERROR: Custom program error: 0xc",
-          "Program Stake11111111111111111111111111111111111111 consumed 13179 of 395282 compute units",
-          "Program Stake11111111111111111111111111111111111111 failed: custom program error: 0xc",
-        ];
+        const signature = await getChainAPI(FAKE_CONFIG).sendRawTransaction(TRANSACTION, EXPIRY);
 
-        const mockedConfirmTransaction = jest.fn();
-        jest.mocked(Connection).mockImplementation(
-          () =>
-            ({
-              sendRawTransaction: jest.fn().mockRejectedValueOnce(sendTransactionError),
-              confirmTransaction: mockedConfirmTransaction,
-              getTransaction: jest.fn().mockResolvedValue({
-                meta: {
-                  logMessages,
-                },
-              }),
-            }) as unknown as Connection,
-        );
-
-        const chainAPI = getChainAPI(FAKE_CONFIG);
-        const buffer = Buffer.from(
-          "4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi3hiCJJQMF8V8HpMSGRTnf2QrXZJhBXwL2H7WNpQo8rDmRkYP3TsNuHGWVZXePbkDsBbEqcfHxjFmTzKJnWqXvFdCqPHs6TaYpKwNm2BSjmGbDLMKfvL3p3d5Xh8fZqC9VtNEwRGfBuP7JkY4sQ3HmXe1yBzAV6cLKMDJ5rTsWNp8QvG2",
-        );
-
-        try {
-          await chainAPI.sendRawTransaction(buffer);
-          fail("sendRawTransaction did not throw an error as expected in the test");
-        } catch (error) {
-          expect(error).toBeInstanceOf(NetworkError);
-          const networkError = error as InstanceType<typeof NetworkError>;
-          expect(networkError).toMatchObject({
-            message: sendTransactionError.message,
-            logs: logMessages,
-          });
-          expect(mockedConfirmTransaction).not.toHaveBeenCalled();
-        }
+        expect(signature).toEqual(SIGNATURE);
+        expect(requests.find(({ method }) => method === "sendTransaction")).toEqual({
+          method: "sendTransaction",
+          params: [
+            TRANSACTION.toString("base64"),
+            { encoding: "base64", preflightCommitment: "confirmed" },
+          ],
+        });
       });
 
-      describe("when the RPC rejects the transaction at preflight", () => {
-        const mockServer = setupServer();
+      it("confirms the transaction through a websocket derived from the endpoint", async () => {
+        answerWith({
+          sendTransaction: { result: SIGNATURE },
+          getSignatureStatuses: UNKNOWN_STATUS,
+        });
 
-        beforeAll(() => mockServer.listen({ onUnhandledRequest: "error" }));
-        afterEach(() => mockServer.resetHandlers());
-        afterAll(() => mockServer.close());
+        await getChainAPI(FAKE_CONFIG).sendRawTransaction(TRANSACTION, EXPIRY);
 
+        expect(createKitRpcSubscriptions).toHaveBeenCalledWith(FAKE_CONFIG.endpoint);
+        expect(subscribedSignatures()).toEqual([SIGNATURE]);
+      });
+
+      it("reads the block height limit from the node when the caller gives none", async () => {
+        answerWith({
+          sendTransaction: { result: SIGNATURE },
+          getLatestBlockhash: { result: { context: { slot: 1 }, value: EXPIRY } },
+          getSignatureStatuses: UNKNOWN_STATUS,
+        });
+
+        await getChainAPI(FAKE_CONFIG).sendRawTransaction(TRANSACTION);
+
+        const sentBeforeConfirming = requests
+          .map(({ method }) => method)
+          .filter(method => method === "sendTransaction" || method === "getLatestBlockhash");
+        expect(sentBeforeConfirming).toEqual(["sendTransaction", "getLatestBlockhash"]);
+      });
+
+      it("rejects with the on-chain error of a transaction that failed", async () => {
+        mockSubscriptions({ err: { InstructionError: [0, "Custom"] } });
+        answerWith({
+          sendTransaction: { result: SIGNATURE },
+          getSignatureStatuses: UNKNOWN_STATUS,
+        });
+
+        const error = await getChainAPI(FAKE_CONFIG)
+          .sendRawTransaction(TRANSACTION, EXPIRY)
+          .catch((e: unknown) => e);
+
+        expect(error).toBeInstanceOf(NetworkError);
+        expect(error).toMatchObject({ message: expect.stringContaining(SIGNATURE) });
+      });
+
+      describe("when the websocket never notifies", () => {
+        beforeEach(() => mockSubscriptions());
+
+        it("keeps a confirmation timeout intact, for the caller to tell it from a rejection", async () => {
+          answerWith({
+            sendTransaction: { result: SIGNATURE },
+            getSignatureStatuses: UNKNOWN_STATUS,
+            getBlockHeight: { result: EXPIRY.lastValidBlockHeight + 1 },
+          });
+
+          await expect(
+            getChainAPI(FAKE_CONFIG).sendRawTransaction(TRANSACTION, EXPIRY),
+          ).rejects.toBeInstanceOf(SolanaTxConfirmationTimeout);
+        });
+
+        it("returns the signature when the history shows the transaction landed", async () => {
+          answerWith({
+            sendTransaction: { result: SIGNATURE },
+            getSignatureStatuses: {
+              result: {
+                context: { slot: 1 },
+                value: [
+                  { slot: 1, confirmations: null, err: null, confirmationStatus: "finalized" },
+                ],
+              },
+            },
+            getBlockHeight: { result: EXPIRY.lastValidBlockHeight + 1 },
+          });
+
+          await expect(
+            getChainAPI(FAKE_CONFIG).sendRawTransaction(TRANSACTION, EXPIRY),
+          ).resolves.toEqual(SIGNATURE);
+        });
+      });
+
+      describe("when the node rejects the transaction at preflight", () => {
         it.each([
           ["with", ["Program 11111111111111111111111111111111 failed: insufficient lamports"]],
           ["without", undefined],
         ])(
-          "keeps the rejection reason %s logs, without a lookup by empty signature",
+          "keeps the rejection reason %s logs, and neither subscribes nor waits",
           async (_n, logs) => {
-            const { Connection: RealConnection } = jest.requireActual("@solana/web3.js");
-            jest
-              .mocked(Connection)
-              .mockImplementation((...args) => new RealConnection(...args) as Connection);
-            const methods: string[] = [];
-            mockServer.use(
-              http.post(FAKE_CONFIG.endpoint, async ({ request }) => {
-                const { id, method } = (await request.json()) as { id: string; method: string };
-                methods.push(method);
-                return method === "sendTransaction"
-                  ? rpcJson({
-                      id,
-                      error: {
-                        code: -32002,
-                        message: "Transaction simulation failed: insufficient lamports",
-                        data: { logs },
-                      },
-                    })
-                  : rpcJson({ id, error: { code: -32602, message: "Invalid param: WrongSize" } });
+            answerWith({
+              sendTransaction: rejection({
+                err: { InstructionError: [0, { Custom: 1 }] },
+                logs: logs ?? null,
               }),
-            );
+            });
 
             const error = await getChainAPI(FAKE_CONFIG)
-              .sendRawTransaction(Buffer.alloc(0))
+              .sendRawTransaction(TRANSACTION, EXPIRY)
               .catch((e: unknown) => e);
 
             expect(error).toBeInstanceOf(NetworkError);
             expect(error).toMatchObject({
-              message: expect.stringContaining("insufficient lamports"),
+              message: "Transaction simulation failed: insufficient lamports",
               logs,
             });
-            expect(methods).toEqual(["sendTransaction"]);
+            expect(requests.map(({ method }) => method)).toEqual(["sendTransaction"]);
+            expect(createKitRpcSubscriptions).not.toHaveBeenCalled();
           },
         );
-      });
-    });
 
-    it.each([
-      ["a timeout", () => new TransactionExpiredTimeoutError("sig", 30)],
-      ["an exceeded block height", () => new TransactionExpiredBlockheightExceededError("sig")],
-    ])("keeps %s from confirmTransaction intact, for broadcast to classify", async (_n, make) => {
-      const expiry = make();
-      jest.mocked(Connection).mockImplementation(
-        () =>
-          ({
-            sendRawTransaction: jest.fn().mockResolvedValue("sig"),
-            getLatestBlockhash: jest
-              .fn()
-              .mockResolvedValue({ blockhash: "b", lastValidBlockHeight: 1 }),
-            confirmTransaction: jest.fn().mockRejectedValue(expiry),
-            getSignatureStatus: jest.fn().mockResolvedValue({ value: null }),
-          }) as unknown as Connection,
-      );
+        it("keeps the reason of the node when it gives no error to explain it", async () => {
+          answerWith({ sendTransaction: rejection({ logs: null }) });
 
-      await expect(getChainAPI(FAKE_CONFIG).sendRawTransaction(Buffer.alloc(0))).rejects.toBe(
-        expiry,
-      );
-    });
-
-    describe("on an exceeded block height", () => {
-      const mockConnection = (getSignatureStatus: jest.Mock) =>
-        jest.mocked(Connection).mockImplementation(
-          () =>
-            ({
-              sendRawTransaction: jest.fn().mockResolvedValue("sig"),
-              getLatestBlockhash: jest
-                .fn()
-                .mockResolvedValue({ blockhash: "b", lastValidBlockHeight: 1 }),
-              confirmTransaction: jest
-                .fn()
-                .mockRejectedValue(new TransactionExpiredBlockheightExceededError("sig")),
-              getSignatureStatus,
-            }) as unknown as Connection,
-        );
-
-      it.each(["confirmed", "finalized"])(
-        "returns the signature when the transaction landed successfully on-chain (%s)",
-        async confirmationStatus => {
-          const getSignatureStatus = jest.fn().mockResolvedValue({
-            value: { slot: 1, confirmations: null, err: null, confirmationStatus },
+          await expect(
+            getChainAPI(FAKE_CONFIG).sendRawTransaction(TRANSACTION, EXPIRY),
+          ).rejects.toMatchObject({
+            message: "Transaction simulation failed: insufficient lamports",
           });
-          mockConnection(getSignatureStatus);
+        });
 
-          await expect(getChainAPI(FAKE_CONFIG).sendRawTransaction(Buffer.alloc(0))).resolves.toBe(
-            "sig",
-          );
-          expect(getSignatureStatus).toHaveBeenCalledWith("sig", {
-            searchTransactionHistory: true,
+        it("keeps the reason of the node when it gives no data at all", async () => {
+          answerWith({
+            sendTransaction: {
+              error: {
+                code: -32002,
+                message: "Transaction simulation failed: blockhash not found",
+              },
+            },
           });
-        },
-      );
 
-      it.each([
-        ["failed on-chain", jest.fn().mockResolvedValue({ value: { slot: 1, err: "boom" } })],
-        ["did not land", jest.fn().mockResolvedValue({ value: null })],
-        [
-          "is only processed",
-          jest.fn().mockResolvedValue({
-            value: { slot: 1, err: null, confirmationStatus: "processed" },
-          }),
-        ],
-        ["cannot be looked up", jest.fn().mockRejectedValue(new Error("rpc down"))],
-      ])("keeps the expiry when the transaction %s", async (_n, getSignatureStatus) => {
-        mockConnection(getSignatureStatus);
-
-        await expect(
-          getChainAPI(FAKE_CONFIG).sendRawTransaction(Buffer.alloc(0)),
-        ).rejects.toBeInstanceOf(TransactionExpiredBlockheightExceededError);
+          await expect(
+            getChainAPI(FAKE_CONFIG).sendRawTransaction(TRANSACTION, EXPIRY),
+          ).rejects.toMatchObject({
+            message: "Transaction simulation failed: blockhash not found",
+          });
+        });
       });
     });
 
@@ -363,19 +400,14 @@ describe("index", () => {
       const mockServer = setupServer();
       const requests: Array<{ method: string; params: unknown[] }> = [];
 
-      const mockBroadcast = (sendRawTransaction: jest.Mock) =>
-        jest.mocked(Connection).mockImplementation(
-          () =>
-            ({
-              sendRawTransaction,
-              confirmTransaction: jest.fn().mockResolvedValue({ value: { err: null } }),
-            }) as unknown as Connection,
-        );
+      let sendFails = false;
 
       beforeAll(() => mockServer.listen({ onUnhandledRequest: "error" }));
       beforeEach(() => {
         clearSharedTokenAccounts();
         requests.length = 0;
+        sendFails = false;
+        mockSubscriptions({ err: null });
         mockServer.use(
           http.post(FAKE_CONFIG.endpoint, async ({ request }) => {
             const { id, method, params } = (await request.json()) as {
@@ -384,16 +416,33 @@ describe("index", () => {
               params: unknown[];
             };
             requests.push({ method, params });
+            if (method === "sendTransaction") {
+              return sendFails
+                ? rpcJson({ id, error: { code: -32603, message: "rpc down" } })
+                : rpcJson({ id, result: SIGNATURE });
+            }
+            if (method === "getSignatureStatuses") {
+              return rpcJson({
+                id,
+                result: {
+                  context: { slot: 1 },
+                  value: [
+                    { slot: 1, confirmations: null, err: null, confirmationStatus: "confirmed" },
+                  ],
+                },
+              });
+            }
             return rpcJson({ id, result: { context: { slot: 1 }, value: [] } });
           }),
         );
-        mockBroadcast(jest.fn().mockResolvedValue("sig"));
       });
       afterEach(() => mockServer.resetHandlers());
       afterAll(() => mockServer.close());
 
       const programsRead = () =>
-        requests.map(({ params }) => (params[1] as { programId: string }).programId);
+        requests
+          .filter(({ method }) => method === "getTokenAccountsByOwner")
+          .map(({ params }) => (params[1] as { programId: string }).programId);
 
       const tokenAccount = {
         account: {
@@ -537,10 +586,10 @@ describe("index", () => {
       });
 
       it.each([
-        ["lands", jest.fn().mockResolvedValue("sig")],
-        ["fails", jest.fn().mockRejectedValue(new Error("rpc down"))],
-      ])("reads them again after a broadcast that %s", async (_outcome, sendRawTransaction) => {
-        mockBroadcast(sendRawTransaction);
+        ["lands", false],
+        ["fails", true],
+      ])("reads them again after a broadcast that %s", async (_outcome, fails) => {
+        sendFails = fails;
         const api = getChainAPI(FAKE_CONFIG);
         await api.getParsedTokenAccountsByOwner(OWNER);
 

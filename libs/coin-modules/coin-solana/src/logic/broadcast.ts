@@ -4,13 +4,11 @@ import {
   BlockhashWithExpiryBlockHeight,
   SystemProgram,
   TransactionError,
-  TransactionExpiredBlockheightExceededError,
-  TransactionExpiredTimeoutError,
   VersionedMessage,
   VersionedTransaction,
 } from "@solana/web3.js";
 import type { ChainAPI } from "../network";
-import { SolanaTxBlockhashExpired, SolanaTxConfirmationTimeout } from "../errors";
+import { SolanaTxBlockhashExpired } from "../errors";
 
 type BroadcastOptions = {
   recentBlockhash?: BlockhashWithExpiryBlockHeight;
@@ -139,16 +137,5 @@ export async function broadcast(
     throw classifySimulationError(value.err);
   }
 
-  try {
-    return await api.sendRawTransaction(buffer, options?.recentBlockhash);
-  } catch (error) {
-    // web3.js reports a blockhash expiry with two distinct classes.
-    if (
-      error instanceof TransactionExpiredTimeoutError ||
-      error instanceof TransactionExpiredBlockheightExceededError
-    ) {
-      throw new SolanaTxConfirmationTimeout();
-    }
-    throw error;
-  }
+  return api.sendRawTransaction(buffer, options?.recentBlockhash);
 }
