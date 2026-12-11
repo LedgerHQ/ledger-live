@@ -96,7 +96,7 @@ function parsedTokenAccount(
         new PublicKey(mint),
         new PublicKey(TEST_ADDRESS),
         undefined,
-        getTokenAccountProgramId(tokenProgram),
+        new PublicKey(getTokenAccountProgramId(tokenProgram)),
       ).toBase58(),
     account: {
       data: {

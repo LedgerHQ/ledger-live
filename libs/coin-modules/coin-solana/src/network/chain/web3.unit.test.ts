@@ -1,19 +1,23 @@
-import { TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import {
+  COMPUTE_BUDGET_PROGRAM_ADDRESS,
   ComputeBudgetInstruction,
-  ComputeBudgetProgram,
-  PublicKey,
-  StakeProgram,
-  SystemProgram,
-  TransactionInstruction,
-} from "@solana/web3.js";
+  identifyComputeBudgetInstruction,
+} from "@solana-program/compute-budget";
+import { STAKE_PROGRAM_ADDRESS } from "@solana-program/stake";
+import { getTransferSolInstruction } from "@solana-program/system";
+import { TOKEN_2022_PROGRAM_ADDRESS, TOKEN_PROGRAM_ADDRESS } from "@solana-program/token-2022";
+import { address as toAddress, createNoopSigner, type Instruction } from "@solana/kit";
+import BigNumber from "bignumber.js";
+import { PublicKey, VersionedTransaction } from "@solana/web3.js";
 import { PARSED_PROGRAMS } from "./program/constants";
 import type { ChainAPI } from "../index";
 import {
   appendMaybePriorityFeeInstructions,
   buildCreateAssociatedTokenAccountInstruction,
+  buildRevokeTransactionInstructions,
   buildStakeCreateAccountInstructions,
   getPriorityFee,
+  getTokenAccruedInterestDelta,
   getStakeAccountAddressWithSeed,
 } from "./web3";
 
@@ -52,8 +56,8 @@ describe("getPriorityFee", () => {
 
 describe("buildCreateAssociatedTokenAccountInstruction", () => {
   it.each([
-    [PARSED_PROGRAMS.SPL_TOKEN, TOKEN_PROGRAM_ID],
-    [PARSED_PROGRAMS.SPL_TOKEN_2022, TOKEN_2022_PROGRAM_ID],
+    [PARSED_PROGRAMS.SPL_TOKEN, TOKEN_PROGRAM_ADDRESS],
+    [PARSED_PROGRAMS.SPL_TOKEN_2022, TOKEN_2022_PROGRAM_ADDRESS],
   ] as const)("creates the account under %s", async (tokenProgram, expected) => {
     // The compute-unit price instruction is prepended, so the ATA creation is the last one.
     const [, instruction] = await buildCreateAssociatedTokenAccountInstruction(
@@ -68,21 +72,37 @@ describe("buildCreateAssociatedTokenAccountInstruction", () => {
       0.1,
     );
 
-    expect(instruction.keys.some(key => key.pubkey.equals(expected))).toBe(true);
+    expect(instruction.accounts?.some(account => account.address === expected)).toBe(true);
   });
 });
 
-const computeBudgetOf = (instructions: TransactionInstruction[]) =>
+const computeBudgetOf = (instructions: Instruction[]) =>
   instructions
-    .filter(ix => ix.programId.equals(ComputeBudgetProgram.programId))
-    .map(ix => ComputeBudgetInstruction.decodeInstructionType(ix));
+    .filter(ix => ix.programAddress === COMPUTE_BUDGET_PROGRAM_ADDRESS)
+    .map(
+      ix => ComputeBudgetInstruction[identifyComputeBudgetInstruction(ix.data ?? new Uint8Array())],
+    );
+
+describe("priority fee accounts", () => {
+  it("prices the fee on the writable accounts only", async () => {
+    const api = mockApi([]);
+
+    await buildRevokeTransactionInstructions(
+      api,
+      { kind: "token.revoke", account: ATA, owner: OWNER, tokenProgram: PARSED_PROGRAMS.SPL_TOKEN },
+      0.1,
+    );
+
+    expect(api.getRecentPrioritizationFees).toHaveBeenCalledWith([ATA]);
+  });
+});
 
 describe("appendMaybePriorityFeeInstructions", () => {
   const transfer = () =>
-    SystemProgram.transfer({
-      fromPubkey: new PublicKey(OWNER),
-      toPubkey: new PublicKey(ATA),
-      lamports: 1,
+    getTransferSolInstruction({
+      source: createNoopSigner(toAddress(OWNER)),
+      destination: toAddress(ATA),
+      amount: 1,
     });
 
   it.each([
@@ -99,7 +119,7 @@ describe("appendMaybePriorityFeeInstructions", () => {
       const instructions = await appendMaybePriorityFeeInstructions(
         api,
         Array.from({ length }, transfer),
-        new PublicKey(OWNER),
+        toAddress(OWNER),
         0.1,
       );
 
@@ -139,7 +159,7 @@ describe("getStakeAccountAddressWithSeed", () => {
       const expected = await PublicKey.createWithSeed(
         new PublicKey(OWNER),
         seed,
-        StakeProgram.programId,
+        new PublicKey(STAKE_PROGRAM_ADDRESS),
       );
 
       expect(await getStakeAccountAddressWithSeed({ fromAddress: OWNER, seed })).toEqual(
@@ -152,5 +172,47 @@ describe("getStakeAccountAddressWithSeed", () => {
     await expect(
       getStakeAccountAddressWithSeed({ fromAddress: OWNER, seed: "a".repeat(33) }),
     ).rejects.toThrow("Max seed length exceeded");
+  });
+});
+
+describe("getTokenAccruedInterestDelta", () => {
+  const simulateWith = (data: string) =>
+    jest.fn().mockResolvedValue({
+      value: { returnData: { data: [Buffer.from(data).toString("base64"), "base64"] } },
+    });
+
+  it("simulates the conversion of the amount on the mint, paid by the payer", async () => {
+    const simulateTransaction = simulateWith("1.5");
+    const api = { simulateTransaction } as unknown as ChainAPI;
+
+    await getTokenAccruedInterestDelta(api, BigNumber(1234), 2, MINT, OWNER);
+
+    const [bytes, options] = simulateTransaction.mock.calls[0];
+    const { message } = VersionedTransaction.deserialize(bytes);
+    const [instruction] = message.compiledInstructions;
+    expect(message.staticAccountKeys.map(key => key.toBase58())).toEqual([
+      OWNER,
+      TOKEN_2022_PROGRAM_ADDRESS,
+      MINT,
+    ]);
+    expect(Buffer.from(instruction.data).toString("hex")).toBe("17d204000000000000");
+    expect(message.recentBlockhash).toBe("11111111111111111111111111111111");
+    expect(options).toEqual({ sigVerify: false, replaceRecentBlockhash: true });
+  });
+
+  it("returns the interest accrued on the amount", async () => {
+    const api = { simulateTransaction: simulateWith("1.5") } as unknown as ChainAPI;
+
+    const delta = await getTokenAccruedInterestDelta(api, BigNumber(100), 2, MINT, OWNER);
+
+    expect(delta).toEqual(BigNumber(50));
+  });
+
+  it("returns null when the simulation returns no data", async () => {
+    const api = {
+      simulateTransaction: jest.fn().mockResolvedValue({ value: { returnData: null } }),
+    } as unknown as ChainAPI;
+
+    expect(await getTokenAccruedInterestDelta(api, BigNumber(100), 2, MINT, OWNER)).toBeNull();
   });
 });

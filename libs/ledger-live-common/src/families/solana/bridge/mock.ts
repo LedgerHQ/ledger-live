@@ -1,7 +1,6 @@
 /* eslint-disable @typescript-eslint/consistent-type-assertions */
 import type { ChainAPI, Config } from "@ledgerhq/coin-solana/network/index";
 import { Functions } from "@ledgerhq/coin-solana/utils";
-import { Message, MessageV0 } from "@solana/web3.js";
 import { flow, isArray, isEqual, isObject, isUndefined, mapValues, omitBy } from "lodash/fp";
 import { getMockedMethods } from "./mock-data";
 import BigNumber from "bignumber.js";
@@ -70,45 +69,41 @@ function removeUndefineds(input: unknown): unknown {
     : input;
 }
 
+const WRITABLE_ROLE_FLAG = 1;
+const SIGNER_ROLE_FLAG = 2;
+
+type KitInstruction = {
+  programAddress: string;
+  accounts?: Array<{ address: string; role: number }>;
+  data?: Uint8Array;
+};
+
 function preprocessArgs(method: keyof ChainAPI, args: unknown[]) {
   if (method === "getFeeForMessage") {
     // getFeeForMessage needs some args preprocessing
-    if (args.length === 1 && (args[0] instanceof Message || args[0] instanceof MessageV0)) {
-      return [Buffer.from(args[0].serialize()).toString("base64")];
+    if (args.length === 1 && args[0] instanceof Uint8Array) {
+      return [Buffer.from(args[0]).toString("base64")];
     } else {
       throw new Error("unexpected getFeeForMessage function signature");
     }
   }
   if (method === "getSimulationComputeUnits") {
     // getSimulationComputeUnits needs args preprocessing
-    // args[0] is instructions array, args[1] is payer PublicKey
+    // args[0] is the instructions array, args[1] is the payer address
     if (args.length === 2) {
-      const instructions = args[0] as unknown[];
-      const payer = args[1];
-
-      // Serialize the payer PublicKey to string
-      const serializedPayer = (payer as { toString?: () => string })?.toString?.() ?? payer;
-
-      // Serialize PublicKey objects in instruction keys to strings
-      const serializedInstructions =
-        instructions?.map?.(instruction => {
-          const inst = instruction as Record<string, unknown>;
-          return {
-            ...inst,
-            keys:
-              (inst.keys as unknown[])?.map?.(key => {
-                const k = key as Record<string, unknown>;
-                return {
-                  ...k,
-                  pubkey: (k.pubkey as { toString?: () => string })?.toString?.() ?? k.pubkey,
-                };
-              }) || inst.keys,
-            programId:
-              (inst.programId as { toString?: () => string })?.toString?.() ?? inst.programId,
-          };
-        }) || instructions;
-
-      return [serializedInstructions, serializedPayer];
+      const instructions = args[0] as KitInstruction[];
+      return [
+        instructions.map(({ programAddress, accounts = [], data }) => ({
+          keys: accounts.map(({ address, role }) => ({
+            pubkey: address,
+            isSigner: (role & SIGNER_ROLE_FLAG) !== 0,
+            isWritable: (role & WRITABLE_ROLE_FLAG) !== 0,
+          })),
+          programId: programAddress,
+          data: Buffer.from(data ?? []),
+        })),
+        args[1],
+      ];
     }
   }
   return removeUndefineds(args);

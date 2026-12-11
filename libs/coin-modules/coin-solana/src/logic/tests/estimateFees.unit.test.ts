@@ -7,6 +7,7 @@ import {
   PublicKey,
   SystemProgram,
   TransactionMessage,
+  VersionedMessage,
   VersionedTransaction,
 } from "@solana/web3.js";
 import type { ChainAPI } from "../../network";
@@ -60,6 +61,8 @@ function mintAccountInfo(program: string, extensions?: unknown[]) {
 const PARTNER_RAW_TX =
   "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAEDNzWs4isgmR+LEHY8ZcgBBLMnC4ckD1iuhSa2/Y+69I91oyGFaAZ/9w4srgx9KoqiHtPM6Vur7h4D6XVoSgrEhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALt5JNk+MAN8BXYrlkxMEL1C/sM3+ZFYwZw4eofBOKp4BAgIAAQwCAAAAgJaYAAAAAAA=";
 
+const NEW_BLOCKHASH = "EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3";
+
 function createMockApi(feeResponses: (number | null)[] = [5000]): ChainAPI {
   let callIdx = 0;
   return {
@@ -72,7 +75,7 @@ function createMockApi(feeResponses: (number | null)[] = [5000]): ChainAPI {
       return Promise.resolve(val);
     }),
     getLatestBlockhash: jest.fn().mockResolvedValue({
-      blockhash: "newBlockhash",
+      blockhash: NEW_BLOCKHASH,
       lastValidBlockHeight: 100,
     }),
     getAccountInfo: jest.fn().mockResolvedValue(null),
@@ -82,7 +85,7 @@ function createMockApi(feeResponses: (number | null)[] = [5000]): ChainAPI {
 }
 
 function setupBuildMock(blockhash = "oldBlockhash") {
-  const mockMessage = { recentBlockhash: blockhash };
+  const mockMessage = { recentBlockhash: blockhash, serialize: () => new Uint8Array() };
   const mockOnChainTx = { message: mockMessage };
   buildVersionedTransaction.mockResolvedValue([mockOnChainTx, {}, jest.fn()]);
   return mockOnChainTx;
@@ -293,7 +296,7 @@ describe("estimateFees", () => {
     } as unknown as TransactionIntent);
 
     const [message] = (api.getFeeForMessage as jest.Mock).mock.calls[0];
-    expect(message.recentBlockhash).toBe("newBlockhash");
+    expect(VersionedMessage.deserialize(message).recentBlockhash).toBe(NEW_BLOCKHASH);
   });
 
   it("prices a transaction another signer still signs on the partner's blockhash", async () => {
@@ -324,7 +327,7 @@ describe("estimateFees", () => {
     } as unknown as TransactionIntent);
 
     const [message] = (api.getFeeForMessage as jest.Mock).mock.calls[0];
-    expect(message.recentBlockhash).toBe(partnerBlockhash);
+    expect(VersionedMessage.deserialize(message).recentBlockhash).toBe(partnerBlockhash);
     expect(api.getLatestBlockhash).not.toHaveBeenCalled();
   });
 
@@ -628,7 +631,7 @@ describe("estimateTxFee", () => {
 
     expect(fee).toBe(7000);
     expect(api.getFeeForMessage).toHaveBeenCalledTimes(2);
-    expect(onChainTx.message.recentBlockhash).toBe("newBlockhash");
+    expect(onChainTx.message.recentBlockhash).toBe(NEW_BLOCKHASH);
     jest.useRealTimers();
   });
 
@@ -726,7 +729,7 @@ describe("estimateTxFee", () => {
   it("should throw when recentBlockhash is undefined during retry", async () => {
     jest.useFakeTimers();
     const api = createMockApi([null]);
-    const mockMessage = { recentBlockhash: undefined };
+    const mockMessage = { recentBlockhash: undefined, serialize: () => new Uint8Array() };
     const mockOnChainTx = { message: mockMessage };
     buildVersionedTransaction.mockResolvedValue([mockOnChainTx, {}, jest.fn()]);
 
@@ -747,15 +750,16 @@ describe("estimateFees of a stake creation, when the network gives no fee", () =
   function apiAnswering(answers: FeeAnswersByMessageKind): ChainAPI {
     const asked: Record<string, number> = {};
     return {
-      getFeeForMessage: jest.fn().mockImplementation((message: { kind: string }) => {
-        const sequence = answers[message.kind] ?? [NETWORK_FEE];
-        const attempt = asked[message.kind] ?? 0;
-        asked[message.kind] = attempt + 1;
+      getFeeForMessage: jest.fn().mockImplementation((message: Uint8Array) => {
+        const kind = Buffer.from(message).toString();
+        const sequence = answers[kind] ?? [NETWORK_FEE];
+        const attempt = asked[kind] ?? 0;
+        asked[kind] = attempt + 1;
         const answer = sequence[Math.min(attempt, sequence.length - 1)];
         return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
       }),
       getLatestBlockhash: jest.fn().mockResolvedValue({
-        blockhash: "newBlockhash",
+        blockhash: NEW_BLOCKHASH,
         lastValidBlockHeight: 100,
       }),
       getMinimumBalanceForRentExemption: jest.fn().mockResolvedValue(RENT),
@@ -780,7 +784,12 @@ describe("estimateFees of a stake creation, when the network gives no fee", () =
     jest.clearAllMocks();
     buildVersionedTransaction.mockImplementation(
       async (_logger: unknown, _address: string, tx: { model: { kind: string } }) => [
-        { message: { recentBlockhash: "oldBlockhash", kind: tx.model.kind } },
+        {
+          message: {
+            recentBlockhash: "oldBlockhash",
+            serialize: () => Buffer.from(tx.model.kind),
+          },
+        },
         {},
         jest.fn(),
       ],

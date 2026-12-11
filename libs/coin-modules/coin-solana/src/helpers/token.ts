@@ -3,12 +3,9 @@ import {
   ExtensionType,
   getAccountLen,
   getAccountTypeOfMintType,
-  TOKEN_2022_PROGRAM_ID,
-  TOKEN_PROGRAM_ID,
 } from "@solana/spl-token";
 import { TOKEN_2022_PROGRAM_ADDRESS, TOKEN_PROGRAM_ADDRESS } from "@solana-program/token-2022";
-import { address as toAddress } from "@solana/kit";
-import type { PublicKey } from "@solana/web3.js";
+import { type Address, address as toAddress } from "@solana/kit";
 import BigNumber from "bignumber.js";
 import { TransferFeeConfigExt } from "../network/chain/account/tokenExtensions";
 import type { ParsedOnChainMintWithInfo } from "../network/chain/web3";
@@ -26,8 +23,10 @@ export function tokenProgramOfMint(mint: ParsedOnChainMintWithInfo): SolanaToken
     : PARSED_PROGRAMS.SPL_TOKEN;
 }
 
-export function getTokenAccountProgramId(program: SolanaTokenProgram): PublicKey {
-  return program === PARSED_PROGRAMS.SPL_TOKEN_2022 ? TOKEN_2022_PROGRAM_ID : TOKEN_PROGRAM_ID;
+export function getTokenAccountProgramId(program: SolanaTokenProgram): Address {
+  return program === PARSED_PROGRAMS.SPL_TOKEN_2022
+    ? TOKEN_2022_PROGRAM_ADDRESS
+    : TOKEN_PROGRAM_ADDRESS;
 }
 
 export function findAssociatedTokenAccountAddress({

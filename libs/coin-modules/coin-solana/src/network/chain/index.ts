@@ -17,6 +17,8 @@ import {
   SOLANA_ERROR__JSON_RPC__SERVER_ERROR_SEND_TRANSACTION_PREFLIGHT_FAILURE,
   type Base64EncodedWireTransaction,
   type Commitment,
+  type Instruction,
+  type ReadonlyUint8Array,
   type Signature,
   type TransactionMessageBytesBase64,
 } from "@solana/kit";
@@ -24,13 +26,7 @@ import { stringifyJsonWithBigInts } from "@solana/rpc-spec-types";
 import {
   Connection,
   FetchMiddleware,
-  VersionedMessage,
-  PublicKey,
   ParsedAccountData,
-  TransactionInstruction,
-  ComputeBudgetProgram,
-  VersionedTransaction,
-  TransactionMessage,
   TransactionError,
   BlockhashWithExpiryBlockHeight,
 } from "@solana/web3.js";
@@ -40,6 +36,12 @@ import { paginatedProgramAccounts, type ProgramAccount } from "./rpc/program-acc
 import { STAKE_PROGRAM_ADDRESS } from "@solana-program/stake";
 import { clearSharedTokenAccounts, sharedTokenAccounts } from "./sharedTokenAccounts";
 import { createKitRpc, createKitRpcSubscriptions } from "./kitRpc";
+import { compileUnsignedTransaction, serializeTransaction } from "./transaction";
+import {
+  getSetComputeUnitLimitInstruction,
+  getSetComputeUnitPriceInstruction,
+} from "@solana-program/compute-budget";
+import { SYSTEM_PROGRAM_ADDRESS } from "@solana-program/system";
 import { waitForConfirmation } from "./confirmation";
 import { SolanaTokenProgram } from "../../types";
 import {
@@ -134,7 +136,7 @@ export type ChainAPI = Readonly<{
 
   isBlockhashValid: (blockhash: string, commitment: Commitment) => Promise<boolean>;
 
-  getFeeForMessage: (message: VersionedMessage) => Promise<number | null>;
+  getFeeForMessage: (message: ReadonlyUint8Array) => Promise<number | null>;
 
   getParsedTokenAccountsByOwner: (address: string) => Promise<TokenAccountsByOwner>;
 
@@ -158,6 +160,8 @@ export type ChainAPI = Readonly<{
 
   getAccountInfo: (address: string) => Promise<ChainAccount | null>;
 
+  getAccountBytes: (address: string) => Promise<Uint8Array | null>;
+
   getMultipleAccounts: (addresses: string[]) => Promise<Array<ChainAccount | null>>;
 
   sendRawTransaction: (
@@ -166,7 +170,7 @@ export type ChainAPI = Readonly<{
   ) => Promise<string>;
 
   simulateTransaction: (
-    transaction: VersionedTransaction,
+    transaction: Uint8Array,
     options: SimulationOptions,
   ) => Promise<SimulationResult>;
 
@@ -189,8 +193,8 @@ export type ChainAPI = Readonly<{
   ) => ReturnType<Connection["getRecentPrioritizationFees"]>;
 
   getSimulationComputeUnits: (
-    instructions: Array<TransactionInstruction>,
-    payer: PublicKey,
+    instructions: Array<Instruction>,
+    payer: string,
   ) => Promise<number | null>;
 
   config: Config;
@@ -318,12 +322,12 @@ export function getChainAPI(
   });
 
   const simulateTransaction = (
-    transaction: VersionedTransaction,
+    transaction: Uint8Array,
     { commitment = DEFAULT_COMMITMENT, ...verification }: SimulationOptions,
   ): Promise<SimulationResult> =>
     rpc
       .simulateTransaction(
-        Buffer.from(transaction.serialize()).toString("base64") as Base64EncodedWireTransaction,
+        Buffer.from(transaction).toString("base64") as Base64EncodedWireTransaction,
         { commitment, encoding: "base64", ...verification },
       )
       .send()
@@ -417,10 +421,10 @@ export function getChainAPI(
         .then(({ value }) => value)
         .catch(remapErrors),
 
-    getFeeForMessage: (msg: VersionedMessage) =>
+    getFeeForMessage: (message: ReadonlyUint8Array) =>
       rpc
         .getFeeForMessage(
-          Buffer.from(msg.serialize()).toString("base64") as TransactionMessageBytesBase64,
+          Buffer.from(message).toString("base64") as TransactionMessageBytesBase64,
           { commitment: DEFAULT_COMMITMENT },
         )
         .send()
@@ -614,6 +618,15 @@ export function getChainAPI(
         .then(({ value }) => (value === null ? null : toChainAccount(value)))
         .catch(remapErrors),
 
+    getAccountBytes: (address: string) =>
+      rpc
+        .getAccountInfo(toAddress(address), { commitment: DEFAULT_COMMITMENT, encoding: "base64" })
+        .send()
+        .then(({ value }) =>
+          value === null ? null : new Uint8Array(Buffer.from(value.data[0], "base64")),
+        )
+        .catch(remapErrors),
+
     getMultipleAccounts: (addresses: string[]) =>
       rpc
         .getMultipleAccounts(addresses.map(toAddress), {
@@ -626,7 +639,7 @@ export function getChainAPI(
         )
         .catch(remapErrors),
 
-    simulateTransaction: (transaction: VersionedTransaction, options: SimulationOptions) =>
+    simulateTransaction: (transaction: Uint8Array, options: SimulationOptions) =>
       simulateTransaction(transaction, options).catch(remapErrors),
 
     sendRawTransaction: (buffer: Buffer, recentBlockhash?: BlockhashWithExpiryBlockHeight) => {
@@ -724,20 +737,20 @@ export function getChainAPI(
         // Set an arbitrarily high number in simulation
         // so we can be sure the transaction will succeed
         // and get the real compute units used
-        ComputeBudgetProgram.setComputeUnitLimit({ units: 1_400_000 }),
+        getSetComputeUnitLimitInstruction({ units: 1_400_000 }),
         // The signed transaction always carries a price instruction, which consumes compute units
         // too. A zero price measures it without charging a priority fee on the 1.4M limit above.
-        ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 0 }),
+        getSetComputeUnitPriceInstruction({ microLamports: 0 }),
         ...instructions,
       ];
-      const testTransaction = new VersionedTransaction(
-        new TransactionMessage({
+      const testTransaction = serializeTransaction(
+        compileUnsignedTransaction({
           instructions: testInstructions,
-          payerKey: payer,
+          payer,
           // RecentBlockhash can by any public key during simulation
           // since 'replaceRecentBlockhash' is set to 'true' below
-          recentBlockhash: PublicKey.default.toString(),
-        }).compileToLegacyMessage(),
+          blockhash: SYSTEM_PROGRAM_ADDRESS,
+        }),
       );
       const rpcResponse = await simulateTransaction(testTransaction, {
         replaceRecentBlockhash: true,

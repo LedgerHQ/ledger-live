@@ -18,7 +18,6 @@ import type { SolanaCoinConfig } from "../config";
 import { ChainAPI } from "../network";
 import { PARSED_PROGRAMS } from "../network/chain/program/constants";
 import {
-  findAssociatedTokenAccountPubkey,
   getMaybeTokenMint,
   getStakeAccountAddressWithSeed,
   getStakeAccountMinimumBalanceForRentExemption,
@@ -26,6 +25,7 @@ import {
 } from "../network/chain/web3";
 import type { TransferFeeConfigExt } from "../network/chain/account/tokenExtensions";
 import {
+  findAssociatedTokenAccountAddress,
   getAtaDataLengthForMint,
   transferFeeForIntent,
   tokenProgramOfMint,
@@ -79,7 +79,11 @@ export async function estimateFees(
       message.recentBlockhash = (await api.getLatestBlockhash()).blockhash;
     }
 
-    return { value: BigInt((await api.getFeeForMessage(message)) ?? feesOf(config).defaultTxFee) };
+    return {
+      value: BigInt(
+        (await api.getFeeForMessage(message.serialize())) ?? feesOf(config).defaultTxFee,
+      ),
+    };
   }
 
   const kind = mapIntentToTxKind(intent);
@@ -306,7 +310,7 @@ async function priceTxFee(
   const tx = await createDummyTx(config, address, kind, tokenProgram, mintAddress, memo);
   const [onChainTx] = await buildVersionedTransaction(logger, address, tx, api, config);
 
-  let fee = await api.getFeeForMessage(onChainTx.message);
+  let fee = await api.getFeeForMessage(onChainTx.message.serialize());
 
   if (typeof fee !== "number") {
     logger("debug", `Solana api.getFeeForMessage returned invalid fee: <${fee}>`);
@@ -654,7 +658,7 @@ async function retryWithNewBlockhash(
     onChainTx.message.recentBlockhash,
   );
 
-  return api.getFeeForMessage(onChainTx.message);
+  return api.getFeeForMessage(onChainTx.message.serialize());
 }
 
 function sleep(durationMS: number): Promise<void> {
@@ -691,12 +695,11 @@ async function ownerAssociatedTokenAccount(
   const mintAddress = "assetReference" in intent.asset ? intent.asset.assetReference : undefined;
   if (!mintAddress) return undefined;
 
-  const ata = await findAssociatedTokenAccountPubkey(
-    intent.sender,
-    mintAddress,
-    tokenProgramOfMint(mint),
-  );
-  return ata.toBase58();
+  return findAssociatedTokenAccountAddress({
+    owner: intent.sender,
+    mint: mintAddress,
+    program: tokenProgramOfMint(mint),
+  });
 }
 
 const MEASURABLE_KINDS = new Set<string>([

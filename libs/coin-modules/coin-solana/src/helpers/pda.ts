@@ -51,7 +51,7 @@ export function createAddressWithSeed({
   return getAddressDecoder().decode(hash);
 }
 
-function findProgramDerivedAddress({
+export function findProgramDerivedAddress({
   programAddress,
   seeds,
 }: {
