@@ -2,6 +2,7 @@ import { SYSTEM_PROGRAM_ADDRESS } from "@solana-program/system";
 import { AccountRole, address, getBase58Encoder } from "@solana/kit";
 import {
   compileUnsignedTransaction,
+  decodeMessage,
   decodeTransaction,
   getFirstInstruction,
   getFirstStaticAccount,
@@ -18,9 +19,10 @@ const CO_SIGNER = "Hj69wRzkrFuf1Nby4yzPEFHdsmQdMoVYjvDKZSLjZFEp";
 const RECIPIENT = "AjmMiagw33Ad4WdPR3y2QWsDXaLxmsiSZEpMfpT1Q9uZ";
 const OLD_BLOCKHASH = "8RgQBB8zzKkv4iuHMo5F9Ku3rRDGjXbQxd1FgiFzqQ97";
 const NEW_BLOCKHASH = "EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3";
+const LOOKUP_TABLE = "AjmMiagw33Ad4WdPR3y2QWsDXaLxmsiSZEpMfpT1Q9uZ";
 const TRANSFER_DATA = Uint8Array.from([2, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]);
 
-const V0_PARTNER_TX =
+const LEGACY_PARTNER_TX =
   "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAEDNzWs4isgmR+LEHY8ZcgBBLMnC4ckD1iuhSa2/Y+69I91oyGFaAZ/9w4srgx9KoqiHtPM6Vur7h4D6XVoSgrEhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALt5JNk+MAN8BXYrlkxMEL1C/sM3+ZFYwZw4eofBOKp4BAgIAAQwCAAAAgJaYAAAAAAA=";
 const V1_TX =
   "gQEAAQAAAADMSQ6SjNLjhzuzQ/yV2jMXnKYPTb9GwsNukSmdVdTmuQEC5IvdNmgZwhyUJ0IuhnzsDudAywLFWcA265wPkApgEc8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAECDAAAAAIAAADoAwAAAAAAAEH610qbrnhmDJP0YUcU3KB6WsCwYc3e01URupdUSSP3NyLxaWfi+6eGOTuxD1svmfseABS6cB7BfKFKeFFaEA8=";
@@ -47,10 +49,33 @@ function legacyTransfer(signers: string[]) {
   );
 }
 
+const V0_PREFIX = 0x80;
+
+function asV0(legacy: Uint8Array, lookupTables: Uint8Array[] = []): Uint8Array {
+  const signatureSectionLength = 1 + 64 * legacy[0];
+  return Uint8Array.from([
+    ...legacy.subarray(0, signatureSectionLength),
+    V0_PREFIX,
+    ...legacy.subarray(signatureSectionLength),
+    lookupTables.length,
+    ...lookupTables.flatMap(table => [...table]),
+  ]);
+}
+
+const LOOKUP_TABLE_ENTRY = Uint8Array.from([
+  ...getBase58Encoder().encode(LOOKUP_TABLE),
+  1,
+  3,
+  1,
+  4,
+]);
+
 const SAMPLES: Array<[string, Uint8Array]> = [
   ["legacy", legacyTransfer([PAYER])],
   ["legacy with two signers", legacyTransfer([PAYER, CO_SIGNER])],
-  ["v0", Buffer.from(V0_PARTNER_TX, "base64")],
+  ["legacy partner", Buffer.from(LEGACY_PARTNER_TX, "base64")],
+  ["v0", asV0(legacyTransfer([PAYER]))],
+  ["v0 with a lookup table", asV0(legacyTransfer([PAYER]), [LOOKUP_TABLE_ENTRY])],
   ["v1", Buffer.from(V1_TX, "base64")],
 ];
 
@@ -82,11 +107,34 @@ describe("transaction helpers", () => {
     });
   });
 
+  it("decodes each sample as the version it is named after", () => {
+    expect(SAMPLES.map(([, bytes]) => decodeMessage(decodeTransaction(bytes)).version)).toEqual([
+      "legacy",
+      "legacy",
+      "legacy",
+      0,
+      0,
+      1,
+    ]);
+  });
+
+  it("decodes the lookup table of a v0 transaction", () => {
+    const [, bytes] = SAMPLES[4];
+
+    expect(decodeMessage(decodeTransaction(bytes))).toMatchObject({
+      addressTableLookups: [
+        { lookupTableAddress: LOOKUP_TABLE, writableIndexes: [3], readonlyIndexes: [4] },
+      ],
+    });
+  });
+
   it("reads the blockhash of each version", () => {
     expect(SAMPLES.map(([, bytes]) => getRecentBlockhash(decodeTransaction(bytes)))).toEqual([
       OLD_BLOCKHASH,
       OLD_BLOCKHASH,
       "49xM1QggKfcKj2ixPYyAgMfoD3oPne8Fj9WdCLjsLuMo",
+      OLD_BLOCKHASH,
+      OLD_BLOCKHASH,
       "EkSnNWid2cvwEVnVx9aBqawnmiCNiDgp3gUdkDPTKN1N",
     ]);
   });
@@ -150,6 +198,8 @@ describe("transaction helpers", () => {
         programAddress: SYSTEM_PROGRAM_ADDRESS,
         data: Uint8Array.from([2, 0, 0, 0, 128, 150, 152, 0, 0, 0, 0, 0]),
       },
+      { programAddress: SYSTEM_PROGRAM_ADDRESS, data: TRANSFER_DATA },
+      { programAddress: SYSTEM_PROGRAM_ADDRESS, data: TRANSFER_DATA },
       {
         programAddress: SYSTEM_PROGRAM_ADDRESS,
         data: Uint8Array.from([2, 0, 0, 0, 232, 3, 0, 0, 0, 0, 0, 0]),
