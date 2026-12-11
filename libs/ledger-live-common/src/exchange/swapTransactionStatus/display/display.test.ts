@@ -312,6 +312,30 @@ describe("getSwapTransactionStatusExplorerUrl", () => {
     ).toBe("https://explorer.test/tx/hash-1");
   });
 
+  it("should link the payin on the Hyperliquid explorer until the payout is known (perps withdraw)", () => {
+    expect(
+      getSwapTransactionStatusExplorerUrl({
+        provider: "swapkit_hyperliquid",
+        swapId: "swap-1",
+        operationHash: undefined,
+        payinTxHash: "0xpayin",
+        fromCurrency: bitcoin,
+      }),
+    ).toBe("https://app.hyperliquid.xyz/explorer/tx/0xpayin");
+  });
+
+  it("should link the payout once known, even with a payin hash (perps withdraw)", () => {
+    expect(
+      getSwapTransactionStatusExplorerUrl({
+        provider: "swapkit_hyperliquid",
+        swapId: "swap-1",
+        operationHash: "0xpayout",
+        payinTxHash: "0xpayin",
+        fromCurrency: bitcoin,
+      }),
+    ).toBe("https://explorer.test/tx/0xpayout");
+  });
+
   it("should use the family transaction explorer override for unknown TON providers", () => {
     expect(
       getSwapTransactionStatusExplorerUrl({

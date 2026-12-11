@@ -400,6 +400,23 @@ describe("getTransactionStatus", () => {
       expect(response.operationHash).toBeUndefined();
     });
 
+    it("returns the payin tx hash from the swap status, before the payout is known", async () => {
+      mockedFetchTransactionSwapStatus.mockResolvedValueOnce({
+        provider: "swapkit_hyperliquid",
+        swapId: "withdraw-1",
+        status: "pending",
+        payinTxHash: "0xpayin",
+      });
+
+      const response = await getTransactionStatus(
+        { swapId: "withdraw-1" },
+        { accounts: [makeAccount("from"), receiverWithEntry()] },
+      );
+
+      expect(response).toMatchObject({ status: "pending", payinTxHash: "0xpayin" });
+      expect(response.operationHash).toBeUndefined();
+    });
+
     it("takes the payout tx hash and final amount from the swap status once finished", async () => {
       mockedFetchTransactionSwapStatus.mockResolvedValueOnce({
         provider: "swapkit_hyperliquid",

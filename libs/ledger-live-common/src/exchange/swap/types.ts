@@ -185,6 +185,8 @@ export type SwapStatus = {
   finalAmount?: string;
   /** The payout transaction hash, returned once known (e.g. perps withdraw). */
   txHash?: string;
+  /** The payin transaction hash (swapkit_hyperliquid), returned once known. */
+  payinTxHash?: string;
 };
 
 // -----

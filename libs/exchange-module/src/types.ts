@@ -182,6 +182,8 @@ export type GetTransactionStatusResponse = {
   /** Atomic, in the receiving account currency: fees taken from the payout (perps withdraw). */
   payoutFeesAmount?: string;
   operationHash?: string;
+  /** The transfer sent from HyperCore (perps withdraw), known before the payout. */
+  payinTxHash?: string;
   createdAt?: number;
   providerRequired?: boolean;
 };

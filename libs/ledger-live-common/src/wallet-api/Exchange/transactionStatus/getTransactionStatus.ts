@@ -64,6 +64,7 @@ export async function getTransactionStatus(
     provider,
     status,
     ...legStatuses,
+    ...(remoteStatus?.payinTxHash && { payinTxHash: remoteStatus.payinTxHash }),
     ...(unsyncedEntry
       ? await mapSwapHistoryEntry(unsyncedEntry, remoteStatus)
       : {
