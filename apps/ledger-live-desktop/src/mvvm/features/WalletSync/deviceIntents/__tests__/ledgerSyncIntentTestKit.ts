@@ -1,9 +1,9 @@
 import { DeviceManagementKitBuilder, DeviceModelId } from "@ledgerhq/device-management-kit";
 import { createIntent, type DeviceConnectionResult } from "@features/platform-device-intent";
+import { KeyRingMemberIdSchema } from "@domain/entity-key-ring";
 import { mockKeyRingState } from "@domain/entity-key-ring/slice.mock";
 import {
   createKeyRingResultOrder,
-  KeyRingMemberIdSchema,
   selectKeyRingSession,
   type AddMemberIntent,
   type AddMemberIntentInput,

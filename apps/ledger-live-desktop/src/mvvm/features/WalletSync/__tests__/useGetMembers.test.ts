@@ -1,6 +1,7 @@
 import { renderHook, waitFor } from "tests/testSetup";
 import { useGetMembers } from "../hooks/useGetMembers";
-import { KeyRingMemberIdSchema, type KeyRingMember } from "@features/platform-key-ring";
+import { KeyRingMemberIdSchema } from "@domain/entity-key-ring";
+import type { KeyRingMember } from "@features/platform-key-ring";
 import { simpleTrustChain } from "./shared";
 
 const mockInstances: KeyRingMember[] = [
