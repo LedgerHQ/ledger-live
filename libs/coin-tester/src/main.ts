@@ -6,7 +6,7 @@ import {
   CurrencyBridge,
   Operation,
 } from "@ledgerhq/types-live";
-import chalk from "chalk";
+import { styleText } from "node:util";
 import { first, firstValueFrom, map, reduce } from "rxjs";
 import { BridgeStrategy } from "./types";
 
@@ -116,9 +116,9 @@ export async function executeScenario<T extends TransactionCommon, A extends Acc
 
     console.log("\n");
     console.log(
-      chalk.bgBlue("     Address     "),
+      styleText("bgBlue", "     Address     "),
       " → ",
-      chalk.bold.blue(account.freshAddress),
+      styleText(["bold", "blue"], account.freshAddress),
       "\n\n",
     );
 
@@ -142,14 +142,14 @@ export async function executeScenario<T extends TransactionCommon, A extends Acc
 
     console.log("\n\n");
     console.log(
-      chalk.bgCyan.black.bold(" ✧ "),
+      styleText(["bgCyan", "black", "bold"], " ✧ "),
       " ",
-      chalk.cyan(`Scenario: ${chalk.italic.bold(scenario.name)}`),
+      styleText("cyan", `Scenario: ${styleText(["italic", "bold"], scenario.name)}`),
 
       " ",
-      chalk.bgCyan.black.bold(" ✧ "),
+      styleText(["bgCyan", "black", "bold"], " ✧ "),
       " → ",
-      chalk.bold.cyan(" Starting  ◌"),
+      styleText(["bold", "cyan"], " Starting  ◌"),
     );
 
     const scenarioTransactions = scenario.getTransactions(account.freshAddress, strategy);
@@ -159,7 +159,7 @@ export async function executeScenario<T extends TransactionCommon, A extends Acc
     );
     for (const testTransaction of scenarioTransactions) {
       console.log("\n");
-      console.log(chalk.cyan("Transaction:", chalk.bold(testTransaction.name), "◌"));
+      console.log(styleText("cyan", `Transaction: ${styleText("bold", testTransaction.name)} ◌`));
 
       await scenario.beforeEach?.(scenarioAccount);
       console.log("Before each ✔️");
@@ -181,7 +181,7 @@ export async function executeScenario<T extends TransactionCommon, A extends Acc
         ...testTransaction,
       } as T);
 
-      console.log(" → ", "🧑‍🍳 ", chalk.bold("Prepared the transaction"), "✓");
+      console.log(" → ", "🧑‍🍳 ", styleText("bold", "Prepared the transaction"), "✓");
 
       const status = await accountBridge.getTransactionStatus(scenarioAccount, transaction);
       if (Object.entries(status.errors).length) {
@@ -190,7 +190,7 @@ export async function executeScenario<T extends TransactionCommon, A extends Acc
         );
       }
 
-      console.log(" → ", "🪲 ", chalk.bold("No status errors detected"), "✓");
+      console.log(" → ", "🪲 ", styleText("bold", "No status errors detected"), "✓");
 
       const { signedOperation } = await firstValueFrom(
         accountBridge
@@ -211,14 +211,14 @@ export async function executeScenario<T extends TransactionCommon, A extends Acc
           ),
       );
 
-      console.log(" → ", "🔏 ", chalk.bold("Signed the transaction"), "✓");
+      console.log(" → ", "🔏 ", styleText("bold", "Signed the transaction"), "✓");
 
       const optimisticOperation = await accountBridge.broadcast({
         signedOperation,
         account: scenarioAccount,
       });
 
-      console.log(" → ", "🛫 ", chalk.bold("Broadcasted the transaction"), "✓");
+      console.log(" → ", "🛫 ", styleText("bold", "Broadcasted the transaction"), "✓");
 
       const retry_limit = retryLimit ?? 10;
 
@@ -235,8 +235,10 @@ export async function executeScenario<T extends TransactionCommon, A extends Acc
 
         if (!testTransaction.expect) {
           console.warn(
-            chalk.yellow(
-              `No expects in the transaction ${chalk.bold(
+            styleText(
+              "yellow",
+              `No expects in the transaction ${styleText(
+                "bold",
                 testTransaction.name,
               )}. You might want to add tests in this transaction.`,
             ),
@@ -251,16 +253,21 @@ export async function executeScenario<T extends TransactionCommon, A extends Acc
           if (isJestAssertionError(err) && err.matcherResult?.pass === false) {
             if (retry === 0) {
               console.error(
-                chalk.red(
-                  `Retried ${retry_limit} time(s) and could not assert all expects for transaction ${chalk.bold(
+                styleText(
+                  "red",
+                  `Retried ${retry_limit} time(s) and could not assert all expects for transaction ${styleText(
+                    "bold",
                     testTransaction.name,
                   )}`,
                 ),
               );
-              console.error(chalk.red("Assertion summary:\n"), formatAssertionFailureSummary(err));
+              console.error(
+                styleText("red", "Assertion summary:\n"),
+                formatAssertionFailureSummary(err),
+              );
               throw err;
             }
-            console.warn(chalk.magenta("Test assertion failed. Retrying..."));
+            console.warn(styleText("magenta", "Test assertion failed. Retrying..."));
             await new Promise(resolve => setTimeout(resolve, retryInterval ?? 3 * 1000));
             await expectHandler(retry - 1);
           } else {
@@ -274,13 +281,17 @@ export async function executeScenario<T extends TransactionCommon, A extends Acc
 
       await scenario.afterEach?.(scenarioAccount);
       console.log("After each ✔️");
-      console.log(chalk.green("Transaction:", chalk.bold(testTransaction.name), "completed  ✓"));
+      console.log(
+        styleText("green", `Transaction: ${styleText("bold", testTransaction.name)} completed  ✓`),
+      );
     }
 
     if (internalScenarioTransactions && internalScenarioTransactions.length > 0) {
       for (const internalTestTransaction of internalScenarioTransactions) {
         console.log("\n");
-        console.log(chalk.cyan("Transaction:", chalk.bold(internalTestTransaction.name), "◌"));
+        console.log(
+          styleText("cyan", `Transaction: ${styleText("bold", internalTestTransaction.name)} ◌`),
+        );
 
         await scenario.beforeEach?.(scenarioAccount);
         console.log("Before each ✔️");
@@ -308,8 +319,10 @@ export async function executeScenario<T extends TransactionCommon, A extends Acc
 
           if (!internalTestTransaction.expect) {
             console.warn(
-              chalk.yellow(
-                `No expects in the transaction ${chalk.bold(
+              styleText(
+                "yellow",
+                `No expects in the transaction ${styleText(
+                  "bold",
                   internalTestTransaction.name,
                 )}. You might want to add tests in this transaction.`,
               ),
@@ -324,19 +337,21 @@ export async function executeScenario<T extends TransactionCommon, A extends Acc
             if (isJestAssertionError(err) && err.matcherResult?.pass === false) {
               if (retry === 0) {
                 console.error(
-                  chalk.red(
-                    `Retried ${retry_limit} time(s) and could not assert all expects for transaction ${chalk.bold(
+                  styleText(
+                    "red",
+                    `Retried ${retry_limit} time(s) and could not assert all expects for transaction ${styleText(
+                      "bold",
                       internalTestTransaction.name,
                     )}`,
                   ),
                 );
                 console.error(
-                  chalk.red("Assertion summary:\n"),
+                  styleText("red", "Assertion summary:\n"),
                   formatAssertionFailureSummary(err),
                 );
                 throw err;
               }
-              console.warn(chalk.magenta("Test assertion failed. Retrying..."));
+              console.warn(styleText("magenta", "Test assertion failed. Retrying..."));
               await new Promise(resolve => setTimeout(resolve, retryInterval ?? 3 * 1000));
               await expectHandler(retry - 1);
             } else {
@@ -361,25 +376,25 @@ export async function executeScenario<T extends TransactionCommon, A extends Acc
 
     console.log(
       "\n\n",
-      chalk.bgGreen.black.bold(" ✧ "),
+      styleText(["bgGreen", "black", "bold"], " ✧ "),
       " ",
-      chalk.green(`Scenario: ${chalk.italic.bold(scenario.name)}`),
+      styleText("green", `Scenario: ${styleText(["italic", "bold"], scenario.name)}`),
       " ",
-      chalk.bgGreen.black.bold(" ✧ "),
+      styleText(["bgGreen", "black", "bold"], " ✧ "),
       " → ",
-      chalk.bold.green(" Completed  🎉"),
+      styleText(["bold", "green"], " Completed  🎉"),
       "\n\n",
     );
   } catch (err) {
     console.error(
       "\n\n",
-      chalk.bgRed.black.bold(" ✧ "),
+      styleText(["bgRed", "black", "bold"], " ✧ "),
       " ",
-      chalk.red(`Scenario: ${chalk.italic.bold(scenario.name)}`),
+      styleText("red", `Scenario: ${styleText(["italic", "bold"], scenario.name)}`),
       " ",
-      chalk.bgRed.black.bold(" ✧ "),
+      styleText(["bgRed", "black", "bold"], " ✧ "),
       " → ",
-      chalk.bold.red(" Failed  ❌"),
+      styleText(["bold", "red"], " Failed  ❌"),
       "\n\n",
     );
 

@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import chalk from "chalk";
+import { styleText } from "node:util";
 
 // Matches `settings/Devnet.toml`'s `stacks_api_port` (left at Clarinet's own default), which in
 // turn matches `@stacks/network`'s `STACKS_DEVNET` default URL (`DEVNET_URL`) — a reassuring
@@ -291,7 +291,7 @@ export async function spawnDevnet(): Promise<void> {
   clarinetProcess.stdin?.write("y\n".repeat(5));
 
   clarinetProcess.on("error", err => {
-    console.error(chalk.red("coin-tester-stacks: failed to spawn clarinet"), err);
+    console.error(styleText("red", "coin-tester-stacks: failed to spawn clarinet"), err);
   });
 
   // A snapshot boot is ready in about a minute, in CI too (the first run on a runner also pulls
@@ -304,7 +304,7 @@ export async function spawnDevnet(): Promise<void> {
     await dumpBootDiagnostics();
     throw error;
   }
-  console.log(chalk.bgBlueBright(" -  STACKS DEVNET READY ✅  - "));
+  console.log(styleText("bgBlueBright", " -  STACKS DEVNET READY ✅  - "));
 }
 
 /**

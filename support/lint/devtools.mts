@@ -1,6 +1,6 @@
 import { defineConfig } from "oxlint";
 import base from "./base.mts";
-import { BIGNUMBER_NAMED_IMPORT } from "./restricted-imports.mts";
+import { BIGNUMBER_NAMED_IMPORT, CHALK } from "./restricted-imports.mts";
 
 export default defineConfig({
   extends: [base],
@@ -14,7 +14,7 @@ export default defineConfig({
     "eslint/no-console": "off",
     "redux-slices/selectors-in-slice": "off",
     // devtools is an edge: its tools show and generate account descriptors.
-    "eslint/no-restricted-imports": ["error", { paths: [BIGNUMBER_NAMED_IMPORT] }],
+    "eslint/no-restricted-imports": ["error", { paths: [CHALK, BIGNUMBER_NAMED_IMPORT] }],
   },
   overrides: [
     {

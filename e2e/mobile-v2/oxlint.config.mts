@@ -1,6 +1,6 @@
 import { defineConfig } from "oxlint";
 import { configs as wdioConfigs } from "eslint-plugin-wdio";
-import { BIGNUMBER_NAMED_IMPORT, RELATIVE_IMPORTS } from "@support/lint/restricted-imports";
+import { BIGNUMBER_NAMED_IMPORT, CHALK, RELATIVE_IMPORTS } from "@support/lint/restricted-imports";
 
 const wdioRecommended = wdioConfigs["flat/recommended"];
 
@@ -21,7 +21,7 @@ export default defineConfig({
     "eslint/no-restricted-imports": [
       "error",
       {
-        paths: [BIGNUMBER_NAMED_IMPORT],
+        paths: [CHALK, BIGNUMBER_NAMED_IMPORT],
         patterns: [
           RELATIVE_IMPORTS,
           {

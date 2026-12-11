@@ -1,4 +1,4 @@
-import chalk from "chalk";
+import { styleText } from "node:util";
 import dotenv from "dotenv";
 
 dotenv.config();
@@ -6,7 +6,7 @@ dotenv.config();
 let execa;
 
 const info = str => {
-  console.log(chalk.blue(str));
+  console.log(styleText("blue", str));
 };
 
 async function azureSign(filePath) {

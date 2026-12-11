@@ -5,6 +5,10 @@
       {
         "paths": [
           {
+            "name": "chalk",
+            "message": "Use styleText from \"node:util\" instead of chalk."
+          },
+          {
             "name": "bignumber.js",
             "importNames": [
               "BigNumber"

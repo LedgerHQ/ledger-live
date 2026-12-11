@@ -1,6 +1,7 @@
 import { defineConfig } from "oxlint";
 import {
   BIGNUMBER_NAMED_IMPORT,
+  CHALK,
   COIN_MODULE_CREATE_API,
   LIVE_COMMON_CURRENCY_ACCESSORS,
   LIVE_COMMON_LIB,
@@ -24,7 +25,7 @@ export default defineConfig({
     "eslint/no-restricted-imports": [
       "error",
       {
-        paths: [LODASH, BIGNUMBER_NAMED_IMPORT, ...WALLET_FRAMEWORK_CURRENCY_TYPES],
+        paths: [LODASH, CHALK, BIGNUMBER_NAMED_IMPORT, ...WALLET_FRAMEWORK_CURRENCY_TYPES],
         patterns: [LIVE_COMMON_LIB, LIVE_COMMON_CURRENCY_ACCESSORS, COIN_MODULE_CREATE_API],
       },
     ],
@@ -74,7 +75,7 @@ export default defineConfig({
       rules: {
         "typescript/no-explicit-any": "warn",
         "eslint/no-console": "off",
-        "eslint/no-restricted-imports": ["error", { paths: [BIGNUMBER_NAMED_IMPORT] }],
+        "eslint/no-restricted-imports": ["error", { paths: [CHALK, BIGNUMBER_NAMED_IMPORT] }],
       },
     },
     {
@@ -84,7 +85,9 @@ export default defineConfig({
         "src/families/tezos/bridge/api.ts",
         "src/families/canton/bridge/mock.ts",
       ],
-      rules: { "eslint/no-restricted-imports": ["error", { paths: [BIGNUMBER_NAMED_IMPORT] }] },
+      rules: {
+        "eslint/no-restricted-imports": ["error", { paths: [CHALK, BIGNUMBER_NAMED_IMPORT] }],
+      },
     },
   ],
 });

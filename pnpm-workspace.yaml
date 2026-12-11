@@ -169,7 +169,6 @@ catalog:
   bs58: 6.0.0
   bs58check: 4.0.0
   buffer: 6.0.3
-  chalk: 4.1.2
   class-variance-authority: 0.7.1
   cross-env: 10.1.0
   crypto-browserify: 3.12.1

@@ -6,6 +6,7 @@ import {
   ACCOUNT_DESCRIPTOR,
   ACCOUNT_DESCRIPTOR_EDGES,
   BIGNUMBER_NAMED_IMPORT,
+  CHALK,
   EXPO_CLIPBOARD,
   LIVE_COMMON_LIB,
   LODASH,
@@ -41,7 +42,7 @@ const SLICE_SELECTORS_WAIVERS: string[] = [
   "features/flow/receive",
 ];
 
-const RESTRICTED_PATHS = [LODASH, EXPO_CLIPBOARD, BIGNUMBER_NAMED_IMPORT];
+const RESTRICTED_PATHS = [LODASH, CHALK, EXPO_CLIPBOARD, BIGNUMBER_NAMED_IMPORT];
 
 // Globs anchor to features/flow/, like the names above.
 const DESCRIPTOR_EDGES = ACCOUNT_DESCRIPTOR_EDGES.flatMap(pkg =>
@@ -50,6 +51,7 @@ const DESCRIPTOR_EDGES = ACCOUNT_DESCRIPTOR_EDGES.flatMap(pkg =>
 
 const lumenWeb = lumenWebLint({
   entryPoint: new URL("../../features/platform/style/tailwind.css", import.meta.url),
+  restrictedImports: { paths: [CHALK] },
 });
 
 export default defineConfig({

@@ -4,6 +4,7 @@ import {
   ACCOUNT_DATA_SOURCES,
   ACCOUNT_DESCRIPTOR,
   BIGNUMBER_NAMED_IMPORT,
+  CHALK,
   EXPO_CLIPBOARD,
   LIVE_COMMON_CURRENCY_ACCESSORS,
   LIVE_COMMON_FEATURE_FLAGS,
@@ -29,6 +30,7 @@ const MVVM_ALIAS = {
 
 const RESTRICTED_PATHS = [
   LODASH,
+  CHALK,
   BIGNUMBER_NAMED_IMPORT,
   EXPO_CLIPBOARD,
   ...WALLET_FRAMEWORK_CURRENCY_TYPES,
@@ -179,7 +181,9 @@ export default defineConfig({
     },
     {
       files: ACCOUNT_DATA_SETUP_FILES,
-      rules: { "eslint/no-restricted-imports": ["error", { paths: [BIGNUMBER_NAMED_IMPORT] }] },
+      rules: {
+        "eslint/no-restricted-imports": ["error", { paths: [CHALK, BIGNUMBER_NAMED_IMPORT] }],
+      },
     },
     {
       files: ["**/*.test.*", "**/__tests__/**", "**/__integrations__/**", "**/__mocks__/**"],

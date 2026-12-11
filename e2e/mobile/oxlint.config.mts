@@ -1,5 +1,5 @@
 import { defineConfig } from "oxlint";
-import { BIGNUMBER_NAMED_IMPORT, RELATIVE_IMPORTS } from "@support/lint/restricted-imports";
+import { BIGNUMBER_NAMED_IMPORT, CHALK, RELATIVE_IMPORTS } from "@support/lint/restricted-imports";
 
 export default defineConfig({
   env: { browser: true, node: true },
@@ -21,7 +21,7 @@ export default defineConfig({
     "eslint/no-restricted-imports": [
       "error",
       {
-        paths: [BIGNUMBER_NAMED_IMPORT],
+        paths: [CHALK, BIGNUMBER_NAMED_IMPORT],
         patterns: [
           RELATIVE_IMPORTS,
           {
@@ -36,7 +36,9 @@ export default defineConfig({
   overrides: [
     {
       files: ["scripts/**"],
-      rules: { "eslint/no-restricted-imports": ["error", { paths: [BIGNUMBER_NAMED_IMPORT] }] },
+      rules: {
+        "eslint/no-restricted-imports": ["error", { paths: [CHALK, BIGNUMBER_NAMED_IMPORT] }],
+      },
     },
   ],
 });
