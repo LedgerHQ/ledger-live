@@ -358,7 +358,7 @@ export async function getTokenAccruedInterestDelta(
     }).compileToV0Message(),
   );
   const { returnData } = (
-    await api.connection.simulateTransaction(transaction, {
+    await api.simulateTransaction(transaction, {
       sigVerify: false,
       replaceRecentBlockhash: true,
     })

@@ -14,6 +14,7 @@ import {
   isSolanaError,
   SOLANA_ERROR__JSON_RPC__SERVER_ERROR_FILTER_TRANSACTION_NOT_FOUND,
   SOLANA_ERROR__JSON_RPC__SERVER_ERROR_LONG_TERM_STORAGE_UNREACHABLE,
+  type Base64EncodedWireTransaction,
   type Commitment,
   type Signature,
   type TransactionMessageBytesBase64,
@@ -32,10 +33,8 @@ import {
   VersionedTransaction,
   TransactionMessage,
   SendTransactionError,
+  TransactionError,
   BlockhashWithExpiryBlockHeight,
-  SimulateTransactionConfig,
-  RpcResponseAndContext,
-  SimulatedTransactionResponse,
   SignatureResult,
   TransactionConfirmationStatus,
 } from "@solana/web3.js";
@@ -95,6 +94,23 @@ function toChainAccount({ data, executable, lamports, owner }: KitAccount): Chai
   };
 }
 
+export type SimulationOptions = (
+  | { sigVerify: true; replaceRecentBlockhash: false }
+  | { sigVerify: false; replaceRecentBlockhash: boolean }
+) & {
+  commitment?: Commitment;
+};
+
+export type SimulationResult = {
+  context: { slot: number };
+  value: {
+    err: TransactionError | null;
+    logs: string[] | null;
+    unitsConsumed?: number;
+    returnData?: { programId: string; data: [string, "base64"] } | null;
+  };
+};
+
 export type TokenAccountsByOwner = {
   context: { slot: number };
   value: ParsedOnChainTokenAccount[];
@@ -148,8 +164,8 @@ export type ChainAPI = Readonly<{
 
   simulateTransaction: (
     transaction: VersionedTransaction,
-    config?: SimulateTransactionConfig,
-  ) => Promise<RpcResponseAndContext<SimulatedTransactionResponse>>;
+    options: SimulationOptions,
+  ) => Promise<SimulationResult>;
 
   findAssocTokenAccAddress: (
     owner: string,
@@ -323,6 +339,28 @@ export function getChainAPI(
           accounts.map(({ pubkey, account }) => ({ pubkey, account: toChainAccount(account) })),
         ),
   });
+
+  const simulateTransaction = (
+    transaction: VersionedTransaction,
+    { commitment = DEFAULT_COMMITMENT, ...verification }: SimulationOptions,
+  ): Promise<SimulationResult> =>
+    rpc
+      .simulateTransaction(
+        Buffer.from(transaction.serialize()).toString("base64") as Base64EncodedWireTransaction,
+        { commitment, encoding: "base64", ...verification },
+      )
+      .send()
+      .then(({ context, value }) => ({
+        context: { slot: Number(context.slot) },
+        value: {
+          err: bigIntsToNumbers(value.err) as TransactionError | null,
+          logs: value.logs,
+          ...(value.unitsConsumed !== undefined
+            ? { unitsConsumed: Number(value.unitsConsumed) }
+            : {}),
+          returnData: value.returnData ?? null,
+        },
+      }));
 
   const getMinimumBalanceForRentExemption = (dataLength: number) =>
     rpc
@@ -591,8 +629,8 @@ export function getChainAPI(
         )
         .catch(remapErrors),
 
-    simulateTransaction: (transaction: VersionedTransaction, config?: SimulateTransactionConfig) =>
-      connection.simulateTransaction(transaction, config).catch(remapErrors),
+    simulateTransaction: (transaction: VersionedTransaction, options: SimulationOptions) =>
+      simulateTransaction(transaction, options).catch(remapErrors),
 
     sendRawTransaction: (buffer: Buffer, recentBlockhash?: BlockhashWithExpiryBlockHeight) => {
       const sent = (async () => {
@@ -723,10 +761,10 @@ export function getChainAPI(
           recentBlockhash: PublicKey.default.toString(),
         }).compileToLegacyMessage(),
       );
-      const rpcResponse = await connection.simulateTransaction(testTransaction, {
+      const rpcResponse = await simulateTransaction(testTransaction, {
         replaceRecentBlockhash: true,
         sigVerify: false,
-      });
+      }).catch(remapErrors);
       return rpcResponse.value.err ? null : rpcResponse.value.unitsConsumed || null;
     },
 

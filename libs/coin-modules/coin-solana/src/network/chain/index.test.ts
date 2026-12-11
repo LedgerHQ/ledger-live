@@ -228,27 +228,134 @@ describe("index", () => {
       });
     });
 
-    it("simulates with a zero price instruction, whose compute units the signed transaction spends too", async () => {
-      const simulateTransaction = jest
-        .fn()
-        .mockResolvedValue({ value: { err: null, unitsConsumed: 450 } });
-      jest
-        .mocked(Connection)
-        .mockImplementation(() => ({ simulateTransaction }) as unknown as Connection);
+    describe("simulation", () => {
+      const mockServer = setupServer();
+      const requests: Array<{ method: string; params: unknown[] }> = [];
       const payer = new PublicKey("7VHUFJHWu2CuExkJcJrzhQPJ2oygupTWkL2A2For4BmE");
       const transfer = SystemProgram.transfer({ fromPubkey: payer, toPubkey: payer, lamports: 0 });
+      const transaction = new VersionedTransaction(
+        new TransactionMessage({
+          payerKey: payer,
+          recentBlockhash: "EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3",
+          instructions: [transfer],
+        }).compileToV0Message(),
+      );
 
-      await getChainAPI(FAKE_CONFIG).getSimulationComputeUnits([transfer], payer);
+      const answerWith = (result: Record<string, unknown>) =>
+        mockServer.use(
+          http.post(FAKE_CONFIG.endpoint, async ({ request }) => {
+            const { id, method, params } = (await request.json()) as {
+              id: string;
+              method: string;
+              params: unknown[];
+            };
+            requests.push({ method, params });
+            return rpcJson({ id, ...result });
+          }),
+        );
 
-      const simulated: VersionedTransaction = simulateTransaction.mock.calls[0][0];
-      const prices = TransactionMessage.decompile(simulated.message)
-        .instructions.filter(
-          ix =>
-            ix.programId.equals(ComputeBudgetProgram.programId) &&
-            ComputeBudgetInstruction.decodeInstructionType(ix) === "SetComputeUnitPrice",
-        )
-        .map(ix => ComputeBudgetInstruction.decodeSetComputeUnitPrice(ix).microLamports);
-      expect(prices).toEqual([0n]);
+      beforeAll(() => mockServer.listen({ onUnhandledRequest: "error" }));
+      beforeEach(() => {
+        requests.length = 0;
+      });
+      afterEach(() => mockServer.resetHandlers());
+      afterAll(() => mockServer.close());
+
+      it("sends the serialized transaction in base64 with the verification options", async () => {
+        answerWith({ result: { context: { slot: 5 }, value: { err: null, logs: [] } } });
+
+        await getChainAPI(FAKE_CONFIG).simulateTransaction(transaction, {
+          sigVerify: true,
+          replaceRecentBlockhash: false,
+          commitment: "confirmed",
+        });
+
+        expect(requests).toEqual([
+          {
+            method: "simulateTransaction",
+            params: [
+              Buffer.from(transaction.serialize()).toString("base64"),
+              {
+                commitment: "confirmed",
+                encoding: "base64",
+                replaceRecentBlockhash: false,
+                sigVerify: true,
+              },
+            ],
+          },
+        ]);
+      });
+
+      it("returns the slot, the compute units and the return data as plain values", async () => {
+        const returnData = {
+          programId: "11111111111111111111111111111111",
+          data: ["AQ==", "base64"],
+        };
+        answerWith({
+          result: {
+            context: { slot: 5 },
+            value: { err: null, logs: ["log"], unitsConsumed: 450, returnData },
+          },
+        });
+
+        const result = await getChainAPI(FAKE_CONFIG).simulateTransaction(transaction, {
+          sigVerify: false,
+          replaceRecentBlockhash: true,
+        });
+
+        expect(result).toEqual({
+          context: { slot: 5 },
+          value: { err: null, logs: ["log"], unitsConsumed: 450, returnData },
+        });
+      });
+
+      it("returns the transaction error with number fields", async () => {
+        answerWith({
+          result: {
+            context: { slot: 5 },
+            value: { err: { InstructionError: [0, { Custom: 1 }] }, logs: null },
+          },
+        });
+
+        const result = await getChainAPI(FAKE_CONFIG).simulateTransaction(transaction, {
+          sigVerify: false,
+          replaceRecentBlockhash: true,
+        });
+
+        expect(result.value.err).toEqual({ InstructionError: [0, { Custom: 1 }] });
+      });
+
+      it("maps a failing request to a NetworkError", async () => {
+        answerWith({ error: { code: -32602, message: "Invalid param: WrongSize" } });
+
+        await expect(
+          getChainAPI(FAKE_CONFIG).simulateTransaction(transaction, {
+            sigVerify: false,
+            replaceRecentBlockhash: true,
+          }),
+        ).rejects.toBeInstanceOf(NetworkError);
+      });
+
+      it("simulates with a zero price instruction, whose compute units the signed transaction spends too", async () => {
+        answerWith({
+          result: { context: { slot: 5 }, value: { err: null, logs: [], unitsConsumed: 450 } },
+        });
+
+        const units = await getChainAPI(FAKE_CONFIG).getSimulationComputeUnits([transfer], payer);
+
+        const simulated = VersionedTransaction.deserialize(
+          Buffer.from(requests[0].params[0] as string, "base64"),
+        );
+        const prices = TransactionMessage.decompile(simulated.message)
+          .instructions.filter(
+            ix =>
+              ix.programId.equals(ComputeBudgetProgram.programId) &&
+              ComputeBudgetInstruction.decodeInstructionType(ix) === "SetComputeUnitPrice",
+          )
+          .map(ix => ComputeBudgetInstruction.decodeSetComputeUnitPrice(ix).microLamports);
+        expect(prices).toEqual([0n]);
+        expect(units).toBe(450);
+      });
     });
 
     describe("token accounts by owner", () => {
