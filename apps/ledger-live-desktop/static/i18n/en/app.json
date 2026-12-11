@@ -10881,6 +10881,14 @@
       "cta": "Trade"
     }
   },
+  "assetDetailNews": {
+    "title": "News",
+    "timeAgo": {
+      "minutes": "{{count}}m ago",
+      "hours": "{{count}}h ago",
+      "days": "{{count}}d ago"
+    }
+  },
   "servicesEntryPoints": {
     "perps": {
       "title": "Perps",
