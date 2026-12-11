@@ -10,10 +10,10 @@ Build the desired app:
 
 ```bash
 # ANDROID
-$ nx run live-mobile:e2e-v2:build:android
+$ nx run live-mobile:e2e:build:android
 
 # iOS
-$ nx run live-mobile:e2e-v2:build:ios
+$ nx run live-mobile:e2e:build:ios
 ```
 
 Build the e2e dependencies:
@@ -70,15 +70,7 @@ You can also activate interactive debugging with the `driver.debug()` command at
 
 It is possible to point to a custom Android or iOS platform version.
 
-Just set the relevant env var:
-
-```bash
-# ANDROID
-export E2E_WDIO_ANDROID_VERSION="16.0"
-
-# IOS
-export E2E_WDIO_IOS_VERSION="26.3"
-```
+Just set the `E2E_WDIO_ANDROID_VERSION` or `E2E_WDIO_IOS_VERSION` env var.
 
 ## Troubleshooting
 
