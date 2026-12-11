@@ -4,4 +4,4 @@
 "live-mobile": minor
 ---
 
-Run one sync at a time per Bitcoin account so overlapping syncs no longer show a used receive address or drop pending transactions
+Keep the Bitcoin receive address unused when two syncs of the same account overlap
