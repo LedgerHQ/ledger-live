@@ -4,6 +4,7 @@ import type { TransactionInfo } from "@ledgerhq/wallet-btc/index";
 import type { Operation, SignedOperation } from "@ledgerhq/types-live";
 import type { Transaction, ZcashAccount } from "../types/bridge";
 import { TM_ADDRESS } from "../__tests__/fixtures/testnetAddresses";
+import { ZcashV7FundsNotSpendable } from "../types/errors";
 import { contextWithZip2009, testContext } from "../test/coinConfig";
 import { buildLegacyTransaction, resolveWalletAccount } from "./buildTransaction";
 import { buildLegacyPrepareTransaction } from "./prepareTransaction";
@@ -15,6 +16,15 @@ const estimateAccountMaxSpendable = jest.fn();
 const broadcastTx = jest.fn();
 
 jest.mock("./buildTransaction");
+type Outpoints = { hash: string; outputIndex: number }[];
+const classifySourceOutpoints = jest.fn(async (..._args: unknown[]) => ({
+  spendable: [] as Outpoints,
+  v7Funded: [] as Outpoints,
+  unclassified: [] as Outpoints,
+}));
+jest.mock("./v7Sources", () => ({
+  classifySourceOutpoints: (...args: unknown[]) => classifySourceOutpoints(...args),
+}));
 const zcashSafeFeePerByte = jest.fn((..._args: unknown[]) => new BigNumber(40));
 
 jest.mock("./fees", () => ({
@@ -145,6 +155,12 @@ describe("buildLegacyPrepareTransaction", () => {
     expect(prepared.zcashFee).toBeUndefined();
   });
 
+  it("leaves the transaction unpriced when only V7-funded outputs could cover it", async () => {
+    mockBuild.mockRejectedValue(new ZcashV7FundsNotSpendable());
+
+    expect((await prepare(account, tx({}))).zcashFee).toBeUndefined();
+  });
+
   it("keeps the amount typed in when the balance cannot cover it", async () => {
     mockBuild.mockRejectedValue(new NotEnoughBalance());
 
@@ -268,6 +284,12 @@ describe("buildLegacyGetTransactionStatus", () => {
     expect((await status(account, tx({}))).errors.amount).toBeInstanceOf(NotEnoughBalance);
   });
 
+  it("reports that V7-funded outputs are why the balance cannot cover the amount", async () => {
+    mockBuild.mockRejectedValue(new ZcashV7FundsNotSpendable());
+
+    expect((await status(account, tx({}))).errors.amount).toBeInstanceOf(ZcashV7FundsNotSpendable);
+  });
+
   it("refuses an amount below the transparent dust threshold", async () => {
     const result = await status(account, tx({ amount: new BigNumber(1) }));
 
@@ -289,6 +311,27 @@ describe("buildLegacyEstimateMaxSpendable", () => {
       expect.anything(),
       40,
       [],
+      [T1],
+    );
+  });
+
+  it("leaves the V7-funded and unclassified outputs out of the max", async () => {
+    const v7Funded = { hash: "v7source", outputIndex: 0 };
+    const unclassified = { hash: "unknown", outputIndex: 1 };
+    classifySourceOutpoints.mockResolvedValueOnce({
+      spendable: [],
+      v7Funded: [v7Funded],
+      unclassified: [unclassified],
+    });
+    estimateAccountMaxSpendable.mockResolvedValue(new BigNumber(123_000));
+
+    await estimate({ account, transaction: tx({}) });
+
+    expect(estimateAccountMaxSpendable).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      40,
+      [v7Funded, unclassified],
       [T1],
     );
   });

@@ -38,6 +38,23 @@ export class UnsupportedV6SourceTransaction extends Error {
 }
 
 /**
+ * `errorCode` and `_tag` the Zcash signer kit reports, before any APDU, for a V7
+ * (ZIP 248) source transaction: no Zcash app reads one on the transparent path.
+ */
+export const UNSUPPORTED_V7_TRANSACTION_ERROR_CODE = "unsupported_v7_transaction";
+export const UNSUPPORTED_V7_TRANSACTION_ERROR_TAG = "UnsupportedV7TransactionError";
+
+/** Spending a UTXO whose source transaction is a V7 (ZIP 248) one. */
+export class UnsupportedV7SourceTransaction extends Error {
+  override name = "UnsupportedV7SourceTransaction";
+  constructor() {
+    super(
+      "The Zcash app does not support V7 (ZIP 248) source transactions, so a UTXO received from one cannot be signed.",
+    );
+  }
+}
+
+/**
  * `errorCode` the Zcash signer kit reports when the device refuses an output that
  * carries the receivers of the unified address the user entered. Not a device
  * status word, and a string the kit does not export.
