@@ -153,8 +153,8 @@ describe("SetupStepper", () => {
   it("should let the bottom glow show through the card", () => {
     renderStepper();
 
-    expect(screen.getByTestId(setupStepperTestIds.stepper).props.lx).toMatchObject({
-      backgroundColor: "surfaceTransparent",
+    expect(screen.getByTestId(setupStepperTestIds.stepper).props.style).toMatchObject({
+      backgroundColor: "rgba(0, 0, 0, 0.06)",
     });
   });
 });
