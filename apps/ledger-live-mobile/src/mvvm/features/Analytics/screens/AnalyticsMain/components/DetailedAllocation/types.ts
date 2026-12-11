@@ -33,8 +33,12 @@ export type DetailedAllocationViewModelResult = Readonly<{
   hideNetwork: boolean;
   activeId: string | null;
   centers: ReadonlyMap<string, AllocationCenter>;
+  isOthersPageOpen: boolean;
+  othersRows: AllocationRow[];
   onActiveIdChange: (id: string | null) => void;
   onRowPress: (row: AllocationRow) => void;
+  onOthersRowPress: (row: AllocationRow) => void;
+  onBack: () => void;
   onClose: () => void;
   onModalHide: () => void;
 }>;

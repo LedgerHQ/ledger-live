@@ -14,8 +14,12 @@ export function DetailedAllocationView({
   hideNetwork,
   activeId,
   centers,
+  isOthersPageOpen,
+  othersRows,
   onActiveIdChange,
   onRowPress,
+  onOthersRowPress,
+  onBack,
   onClose,
   onModalHide,
 }: DetailedAllocationViewProps) {
@@ -25,6 +29,8 @@ export function DetailedAllocationView({
       isRequestingToBeOpened={isOpen}
       onClose={onClose}
       onModalHide={onModalHide}
+      hasBackButton={isOthersPageOpen}
+      onBack={onBack}
       snapPoints="full"
       enableHandlePanningGesture={false}
     >
@@ -37,8 +43,11 @@ export function DetailedAllocationView({
         hideNetwork={hideNetwork}
         activeId={activeId}
         centers={centers}
+        isOthersPageOpen={isOthersPageOpen}
+        othersRows={othersRows}
         onActiveIdChange={onActiveIdChange}
         onRowPress={onRowPress}
+        onOthersRowPress={onOthersRowPress}
       />
       {isOpen ? <TrackScreen category="Analytics" name="Allocation" /> : null}
     </QueuedBottomSheet>
