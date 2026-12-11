@@ -126,6 +126,12 @@ export type ChainAPI = Readonly<{
 
   getLatestBlockhash: (commitment?: Commitment) => Promise<BlockhashWithExpiryBlockHeight>;
 
+  getLatestBlockhashAndContext: (
+    commitment?: Commitment,
+  ) => Promise<{ context: { slot: number }; value: BlockhashWithExpiryBlockHeight }>;
+
+  getBlockTime: (slot: number) => Promise<number | null>;
+
   isBlockhashValid: (blockhash: string, commitment: Commitment) => Promise<boolean>;
 
   getFeeForMessage: (message: VersionedMessage) => Promise<number | null>;
@@ -382,6 +388,26 @@ export function getChainAPI(
           blockhash: value.blockhash,
           lastValidBlockHeight: Number(value.lastValidBlockHeight),
         }))
+        .catch(remapErrors),
+
+    getLatestBlockhashAndContext: (commitment: Commitment = DEFAULT_COMMITMENT) =>
+      rpc
+        .getLatestBlockhash({ commitment })
+        .send()
+        .then(({ context, value }) => ({
+          context: { slot: Number(context.slot) },
+          value: {
+            blockhash: value.blockhash,
+            lastValidBlockHeight: Number(value.lastValidBlockHeight),
+          },
+        }))
+        .catch(remapErrors),
+
+    getBlockTime: (slot: number) =>
+      rpc
+        .getBlockTime(BigInt(slot))
+        .send()
+        .then(blockTime => (blockTime === null ? null : Number(blockTime)))
         .catch(remapErrors),
 
     isBlockhashValid: (blockhash: string, commitment: Commitment) =>

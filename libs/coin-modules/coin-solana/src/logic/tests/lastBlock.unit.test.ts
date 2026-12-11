@@ -8,10 +8,8 @@ describe("lastBlock", () => {
   const mockGetBlockTime = jest.fn();
 
   const api = {
-    connection: {
-      getLatestBlockhashAndContext: mockGetLatestBlockhashAndContext,
-      getBlockTime: mockGetBlockTime,
-    },
+    getLatestBlockhashAndContext: mockGetLatestBlockhashAndContext,
+    getBlockTime: mockGetBlockTime,
   } as unknown as ChainAPI;
 
   afterEach(() => {
@@ -33,6 +31,7 @@ describe("lastBlock", () => {
       hash: TEST_BLOCKHASH,
       time: new Date(blockTime * 1000),
     });
+    expect(mockGetBlockTime).toHaveBeenCalledWith(250000000);
   });
 
   it("should use current date when blockTime is null", async () => {
