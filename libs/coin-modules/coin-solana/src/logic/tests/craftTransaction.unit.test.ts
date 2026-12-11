@@ -47,7 +47,7 @@ function stakeAccountFixture({
 }): StakeAccount {
   return {
     account: {
-      onChainAcc: { pubkey: new PublicKey(address), account: { lamports } },
+      onChainAcc: { pubkey: address, account: { lamports } },
       info: { meta: { rentExemptReserve: new BigNumber(rentExemptReserve) } },
     },
     activation,

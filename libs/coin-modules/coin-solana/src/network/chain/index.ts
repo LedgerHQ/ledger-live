@@ -7,6 +7,7 @@ import {
 } from "@solana-program/token-2022";
 import {
   type Address,
+  type Base58EncodedBytes,
   address as toAddress,
   blockhash as toBlockhash,
   isSolanaError,
@@ -25,7 +26,6 @@ import {
   PublicKey,
   SignaturesForAddressOptions,
   ParsedAccountData,
-  StakeProgram,
   TransactionInstruction,
   ComputeBudgetProgram,
   VersionedTransaction,
@@ -41,7 +41,8 @@ import {
 } from "@solana/web3.js";
 import ky from "ky";
 import { findAssociatedTokenAccountAddress } from "../../helpers/token";
-import { paginatedProgramAccounts } from "./rpc/program-accounts";
+import { paginatedProgramAccounts, type ProgramAccount } from "./rpc/program-accounts";
+import { STAKE_PROGRAM_ADDRESS } from "@solana-program/stake";
 import { clearSharedTokenAccounts, sharedTokenAccounts } from "./sharedTokenAccounts";
 import { createKitRpc } from "./kitRpc";
 import { SolanaTokenProgram } from "../../types";
@@ -120,9 +121,7 @@ export type ChainAPI = Readonly<{
 
   getParsedToken2022AccountsByOwner: (address: string) => Promise<TokenAccountsByOwner>;
 
-  getStakeAccountsByWithdrawAuth: (
-    authAddr: string,
-  ) => ReturnType<Connection["getParsedProgramAccounts"]>;
+  getStakeAccountsByWithdrawAuth: (authAddr: string) => Promise<ProgramAccount[]>;
 
   getInflationReward: (addresses: string[]) => Promise<Array<InflationReward | null>>;
 
@@ -305,12 +304,28 @@ export function getChainAPI(
     retryDelayMs: config.retryDelayMs ?? DEFAULT_NODE_RETRY_DELAY_MS,
   };
 
-  const programAccounts = paginatedProgramAccounts(
-    connection,
-    config.endpoint,
-    kyNoTimeout,
+  const programAccounts = paginatedProgramAccounts({
+    endpoint: config.endpoint,
+    http: kyNoTimeout,
     logger,
-  );
+    readAllAtOnce: (programId, filters) =>
+      rpc
+        .getProgramAccounts(toAddress(programId), {
+          commitment: DEFAULT_COMMITMENT,
+          encoding: "jsonParsed",
+          filters: filters.map(({ memcmp }) => ({
+            memcmp: {
+              bytes: memcmp.bytes as Base58EncodedBytes,
+              encoding: "base58",
+              offset: BigInt(memcmp.offset),
+            },
+          })),
+        })
+        .send()
+        .then(accounts =>
+          accounts.map(({ pubkey, account }) => ({ pubkey, account: toChainAccount(account) })),
+        ),
+  });
 
   const getMinimumBalanceForRentExemption = (dataLength: number) =>
     rpc
@@ -388,7 +403,7 @@ export function getChainAPI(
 
     getStakeAccountsByWithdrawAuth: (authAddr: string) => {
       const callback = () =>
-        programAccounts.getParsedProgramAccounts(StakeProgram.programId, {
+        programAccounts.getParsedProgramAccounts(STAKE_PROGRAM_ADDRESS, {
           filters: [
             {
               memcmp: {

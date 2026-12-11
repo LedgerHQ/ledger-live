@@ -175,7 +175,7 @@ async function liveWithdrawable(
 ): Promise<number | undefined> {
   const stakeAccounts = await getStakeAccounts(api, intent.sender);
   const stakeAccount = stakeAccounts.find(
-    ({ account }) => account.onChainAcc.pubkey.toBase58() === intent.recipient,
+    ({ account }) => account.onChainAcc.pubkey === intent.recipient,
   );
   if (!stakeAccount) return undefined;
 

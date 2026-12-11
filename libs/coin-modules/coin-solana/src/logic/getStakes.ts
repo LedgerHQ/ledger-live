@@ -50,8 +50,8 @@ export function mapStakeAccountToFrameworkStake(
       : BigInt(delegation.stake.toString());
 
   const stake: Stake = {
-    uid: account.onChainAcc.pubkey.toBase58(),
-    address: account.onChainAcc.pubkey.toBase58(),
+    uid: account.onChainAcc.pubkey,
+    address: account.onChainAcc.pubkey,
     state: activation.state,
     asset: { type: "native" },
     amount: delegated,
@@ -173,7 +173,7 @@ export function mapStakeAccountsToSolanaStakes(
       });
 
     return {
-      stakeAccAddr: account.onChainAcc.pubkey.toBase58(),
+      stakeAccAddr: account.onChainAcc.pubkey,
       stakeAccBalance,
       rentExemptReserve,
       hasStakeAuth: meta.authorized.staker.toBase58() === mainAccAddress,
