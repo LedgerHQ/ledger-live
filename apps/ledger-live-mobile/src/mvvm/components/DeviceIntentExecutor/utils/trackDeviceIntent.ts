@@ -127,7 +127,10 @@ export const getConnectedDeviceTrackingProperties = (
 export const getExecutorStateFailure = (state: ExecutorState): DeviceFlowFailure | null => {
   switch (state.type) {
     case "deviceDisconnected":
-      return getDeviceDisconnectedFailure(getConnectedDeviceTrackingProperties(state.device));
+      return getDeviceDisconnectedFailure(
+        getConnectedDeviceTrackingProperties(state.device),
+        state.error,
+      );
     case "invalidOperation":
       return getInvalidOperationFailure(state.error);
     case "executingIntentError":

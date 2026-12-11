@@ -222,6 +222,25 @@ describe("DeviceIntentExecutorStateMachine", () => {
       sm.stop();
     });
 
+    it("WHEN DEVICE_DISCONNECTED is received with an error THEN deviceDisconnected should carry the error", () => {
+      // GIVEN
+      const { sm, listeners } = createSM();
+      const connectionResult = makeConnectionResult();
+      const disconnectionError = { _tag: "SendApduEmptyResponseError" };
+      sm.deviceConnected(connectionResult);
+
+      // WHEN
+      sm.deviceDisconnected(disconnectionError);
+
+      // THEN
+      expect(lastExecutorState(listeners)).toEqual({
+        type: "deviceDisconnected",
+        device: connectionResult.connectedDevice,
+        error: disconnectionError,
+      });
+      sm.stop();
+    });
+
     it("WHEN SET_INTENT is received THEN it stays in initializingDeviceContext without extra listener call", () => {
       const { sm, listeners } = createSM({ job: () => NEVER });
       sm.deviceConnected(makeConnectionResult());
@@ -319,7 +338,7 @@ describe("DeviceIntentExecutorStateMachine", () => {
       sm.stop();
     });
 
-    it("WHEN the job observable errors with a device disconnect THEN it transitions to deviceDisconnected", () => {
+    it("WHEN the job observable errors with a device disconnect THEN it transitions to deviceDisconnected with the error", () => {
       const jobError = { _tag: "DeviceDisconnectedWhileSendingError" };
       const intent = makeIntent(() => throwError(() => jobError));
       const connectionResult = makeConnectionResult();
@@ -329,6 +348,7 @@ describe("DeviceIntentExecutorStateMachine", () => {
       expect(lastExecutorState(listeners)).toEqual({
         type: "deviceDisconnected",
         device: connectionResult.connectedDevice,
+        error: jobError,
       });
       expect(listeners.onIntentJobError).toHaveBeenCalledWith(intent, jobError);
       sm.stop();

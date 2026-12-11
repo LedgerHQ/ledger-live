@@ -59,7 +59,7 @@ function notifyJobError<JobState, Input, ExtraProps, Result>(
 type MachineEvent<JobState, Input, ExtraProps, Result> =
   | { type: "DEVICE_CONNECTED"; result: DeviceConnectionResult }
   | { type: "DEVICE_INITIALIZED"; context: DeviceExtractedContext }
-  | { type: "DEVICE_DISCONNECTED" }
+  | { type: "DEVICE_DISCONNECTED"; error?: unknown }
   | { type: "RETRY" }
   | { type: "SET_INTENT"; intent: Intent<JobState, Input, ExtraProps, Result> }
   | { type: "REINITIALIZE" }
@@ -105,10 +105,11 @@ function createExecutorMachine<JobState, Input, ExtraProps, Result>() {
       ),
     },
     actions: {
-      notifyDeviceDisconnected: ({ context }) => {
+      notifyDeviceDisconnected: ({ context, event }) => {
         context.listeners.onExecutorStateChanged({
           type: "deviceDisconnected",
           device: context.deviceConnectionResult!.connectedDevice,
+          error: "error" in event ? event.error : undefined,
         });
       },
       resetConnection: assign({
@@ -356,7 +357,7 @@ export interface DeviceIntentExecutorStateMachine<JobState, Input, ExtraProps, R
   start(): void;
   deviceConnected(result: DeviceConnectionResult): void;
   deviceContextInitialized(context: DeviceExtractedContext): void;
-  deviceDisconnected(): void;
+  deviceDisconnected(error?: unknown): void;
   retry(): void;
   setIntent(intent: Intent<JobState, Input, ExtraProps, Result>): void;
   reinitialize(): void;
@@ -416,9 +417,9 @@ export class DefaultDeviceIntentExecutorStateMachine<
     this.actor.send({ type: "DEVICE_INITIALIZED", context });
   }
 
-  deviceDisconnected(): void {
+  deviceDisconnected(error?: unknown): void {
     log(LOG_TYPE, "event: deviceDisconnected");
-    this.actor.send({ type: "DEVICE_DISCONNECTED" });
+    this.actor.send({ type: "DEVICE_DISCONNECTED", error });
   }
 
   retry(): void {
