@@ -23,7 +23,9 @@ const defaultProps = {
   onDismiss: jest.fn(),
 };
 
-const renderViewModel = (props: typeof defaultProps = defaultProps) =>
+type ViewModelProps = Parameters<typeof useCounterfeitWarningDialogViewModel>[0];
+
+const renderViewModel = (props: ViewModelProps = defaultProps) =>
   renderHook(() => useCounterfeitWarningDialogViewModel(props));
 
 describe("useCounterfeitWarningDialogViewModel", () => {
@@ -46,6 +48,7 @@ describe("useCounterfeitWarningDialogViewModel", () => {
     expect(track).toHaveBeenCalledWith("page_viewed", {
       page: COUNTERFEIT_WARNING_PAGE,
       deviceModelId: DeviceModelId.nanoX,
+      flow: "Onboarding",
     });
 
     rerender({ open: false });
@@ -65,6 +68,7 @@ describe("useCounterfeitWarningDialogViewModel", () => {
       button: COUNTERFEIT_WARNING_BUTTON.continueSetup,
       page: COUNTERFEIT_WARNING_PAGE,
       deviceModelId: DeviceModelId.nanoX,
+      flow: "Onboarding",
     });
     expect(onProceed).toHaveBeenCalledTimes(1);
   });
@@ -79,6 +83,7 @@ describe("useCounterfeitWarningDialogViewModel", () => {
       button: COUNTERFEIT_WARNING_BUTTON.learnMore,
       page: COUNTERFEIT_WARNING_PAGE,
       deviceModelId: DeviceModelId.nanoX,
+      flow: "Onboarding",
     });
     expect(openURL).toHaveBeenCalledWith(urls.genuineCheck);
   });
@@ -112,6 +117,7 @@ describe("useCounterfeitWarningDialogViewModel", () => {
       button: COUNTERFEIT_WARNING_BUTTON.close,
       page: COUNTERFEIT_WARNING_PAGE,
       deviceModelId: DeviceModelId.nanoX,
+      flow: "Onboarding",
     });
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
@@ -126,5 +132,61 @@ describe("useCounterfeitWarningDialogViewModel", () => {
     expect(result.current.secondaryCtaLabel).toBe(
       i18n.t("onboarding.counterfeitWarning.cta.secondary"),
     );
+  });
+
+  describe("while suspended", () => {
+    it("should hide the dialog and show it again when it is no longer suspended", () => {
+      const { result, rerender } = renderHook(
+        ({ isSuspended }) => useCounterfeitWarningDialogViewModel({ ...defaultProps, isSuspended }),
+        { initialProps: { isSuspended: true } },
+      );
+
+      expect(result.current.open).toBe(false);
+
+      rerender({ isSuspended: false });
+
+      expect(result.current.open).toBe(true);
+    });
+
+    it("should track page_viewed only once it is visible", () => {
+      const { rerender } = renderHook(
+        ({ isSuspended }) => useCounterfeitWarningDialogViewModel({ ...defaultProps, isSuspended }),
+        { initialProps: { isSuspended: true } },
+      );
+
+      expect(track).not.toHaveBeenCalled();
+
+      rerender({ isSuspended: false });
+
+      expect(track).toHaveBeenCalledWith("page_viewed", expect.anything());
+    });
+
+    it("should track page_viewed only once across a suspension", () => {
+      const { rerender } = renderHook(
+        ({ isSuspended }) => useCounterfeitWarningDialogViewModel({ ...defaultProps, isSuspended }),
+        { initialProps: { isSuspended: false } },
+      );
+
+      rerender({ isSuspended: true });
+      rerender({ isSuspended: false });
+
+      expect(track).toHaveBeenCalledTimes(1);
+      expect(track).toHaveBeenCalledWith("page_viewed", expect.anything());
+    });
+
+    it("should neither track close nor dismiss", () => {
+      const onDismiss = jest.fn();
+      const { result } = renderViewModel({ ...defaultProps, isSuspended: true, onDismiss });
+
+      act(() => {
+        result.current.onDismiss();
+      });
+
+      expect(track).not.toHaveBeenCalledWith(
+        "button_clicked",
+        expect.objectContaining({ button: COUNTERFEIT_WARNING_BUTTON.close }),
+      );
+      expect(onDismiss).not.toHaveBeenCalled();
+    });
   });
 });

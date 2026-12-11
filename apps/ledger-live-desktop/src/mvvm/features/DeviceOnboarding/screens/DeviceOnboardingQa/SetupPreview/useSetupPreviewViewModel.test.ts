@@ -111,8 +111,25 @@ describe("useSetupPreviewViewModel", () => {
     act(() => result.current.onScreenChange("intro"));
     expect(result.current.screen).toBe("intro");
 
-    act(() => result.current.onStartFromIntro());
+    act(() => result.current.intro.onFinish());
 
     expect(result.current.screen).toBe("setup");
+  });
+
+  it("should give the intro the counterfeit warning, hidden by a dialog on top", () => {
+    const { result } = renderViewModel();
+    expect(result.current.intro).toMatchObject({
+      deviceModelId: DeviceModelId.STAX,
+      counterfeitWarningEnabled: true,
+      suspendSheets: false,
+    });
+
+    act(() => result.current.onCounterfeitWarningChange("off"));
+    act(() => result.current.onDialogOnTopChange("on"));
+
+    expect(result.current.intro).toMatchObject({
+      counterfeitWarningEnabled: false,
+      suspendSheets: true,
+    });
   });
 });
