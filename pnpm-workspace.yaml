@@ -252,8 +252,8 @@ catalog:
   protobufjs: 8.6.6
   allure-playwright: 3.13.0
   allure-js-commons: 3.13.0
-  nx: 24.0.6
-  "@nx/devkit": 24.0.6
+  nx: 24.0.7
+  "@nx/devkit": 24.0.7
   detox: 20.51.3
   "@nx/s3-cache": 5.0.7
   oxlint: 1.94.0
