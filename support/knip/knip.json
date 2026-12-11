@@ -34,7 +34,6 @@
     "**/tools/**",
     "**/*.mock.*",
     "**/*.d.ts",
-    "**/.eslintrc.i18n.js",
     ".agents/**",
     ".koda/**"
   ],
