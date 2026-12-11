@@ -5,8 +5,6 @@ import { createApi } from "../../api";
 import { solanaDefaults } from "../../config";
 import type { SolanaContext } from "../../config";
 
-const MAINNET_RPC_URL = "https://api.mainnet-beta.solana.com";
-
 const api = createApi();
 const context: SolanaContext = {
   config: async () => solanaDefaults.solana,
@@ -21,7 +19,7 @@ describe("broadcast", () => {
   });
 
   it("throws on insufficient funds", async () => {
-    const rpc = createSolanaRpc(MAINNET_RPC_URL);
+    const rpc = createSolanaRpc(solanaDefaults.solana.rpcUrl);
     const from = await generateKeyPairSigner();
     const {
       value: { blockhash },
