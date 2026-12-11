@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@tests/test-renderer";
+import { render, screen, within } from "@tests/test-renderer";
 import type { SwapApprovalSheet } from "../../screens/AgentIntentRequest/useAgentIntentSwapApproval";
 import { AgentIntentSwapApprovalSheet } from "./index";
 
@@ -13,11 +13,19 @@ jest.mock("@shared/ui-queued-bottom-sheet", () => {
     ...jest.requireActual("@shared/ui-queued-bottom-sheet"),
     QueuedBottomSheet: ({
       children,
+      footer,
       isRequestingToBeOpened,
     }: {
       children: React.ReactNode;
+      footer?: React.ReactNode;
       isRequestingToBeOpened: boolean;
-    }) => (isRequestingToBeOpened ? <View testID="approval-sheet-open">{children}</View> : null),
+    }) =>
+      isRequestingToBeOpened ? (
+        <View testID="approval-sheet-open">
+          {children}
+          {footer ? <View testID="approval-sheet-footer">{footer}</View> : null}
+        </View>
+      ) : null,
   };
 });
 jest.mock("@ledgerhq/lumen-ui-rnative", () => {
@@ -166,6 +174,31 @@ describe("AgentIntentSwapApprovalSheet", () => {
     await user.press(screen.getByText("Review swap"));
 
     expect(onReviewSwap).toHaveBeenCalledTimes(1);
+  });
+
+  it("should pin Review swap to the sheet footer, so the sheet resizing to the confirmed content cannot push it off screen", () => {
+    render(
+      <AgentIntentSwapApprovalSheet
+        sheet={sheetWith({ stage: { step: "confirmed", ticker: "USDC", onReviewSwap: jest.fn() } })}
+      />,
+    );
+
+    expect(
+      within(screen.getByTestId("approval-sheet-footer")).getByText("Review swap"),
+    ).toBeVisible();
+    expect(
+      within(screen.getByTestId("agent-intent-approval-confirmed")).queryByText("Review swap"),
+    ).toBeNull();
+  });
+
+  it("should leave the footer out while nothing can be pressed", () => {
+    render(
+      <AgentIntentSwapApprovalSheet
+        sheet={sheetWith({ stage: { step: "waiting", ticker: "USDC", resetting: false } })}
+      />,
+    );
+
+    expect(screen.queryByTestId("approval-sheet-footer")).toBeNull();
   });
 
   it("should close on a failed approval", async () => {

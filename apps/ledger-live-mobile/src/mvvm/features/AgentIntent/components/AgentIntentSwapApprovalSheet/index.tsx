@@ -5,12 +5,13 @@ import {
   BottomSheetHeader,
   BottomSheetScrollView,
   Box,
+  Button,
   Spinner,
   Text,
 } from "@ledgerhq/lumen-ui-rnative";
 import { AGENT_INTENT_SIGN_DEVICE_CONNECTION_PARAMS } from "@features/platform-intent-agent-intent-sign";
-import { InfoState, type InfoStateProps } from "@shared/ui-info-state";
-import { QueuedBottomSheet } from "@shared/ui-queued-bottom-sheet";
+import { InfoState, type InfoStateCta, type InfoStateProps } from "@shared/ui-info-state";
+import { QueuedBottomSheet, useBottomSheetFooterInset } from "@shared/ui-queued-bottom-sheet";
 import { DeviceIntentExecutor } from "LLM/components/DeviceIntentExecutor";
 import type { SignatureExtraProps } from "LLM/features/Send/screens/Signature/intents/signTransactionIntent/types";
 import TranslatedError from "~/components/TranslatedError";
@@ -147,12 +148,77 @@ function infoStateOf(stage: SwapApprovalStage, onClose: () => void, t: Translate
   }
 }
 
+function SheetActions({
+  primaryCta,
+  secondaryCta,
+}: Readonly<Pick<InfoStateProps, "primaryCta" | "secondaryCta">>) {
+  const actions: ReadonlyArray<[InfoStateCta | undefined, "base" | "gray"]> = [
+    [primaryCta, "base"],
+    [secondaryCta, "gray"],
+  ];
+  return (
+    <Box lx={{ gap: "s16" }}>
+      {actions.map(([cta, appearance]) =>
+        cta ? (
+          <Button
+            key={appearance}
+            appearance={appearance}
+            size="lg"
+            lx={{ width: "full" }}
+            onPress={cta.onPress}
+            disabled={cta.disabled}
+            loading={cta.loading}
+            icon={cta.icon}
+            testID={cta.testID}
+          >
+            {cta.label}
+          </Button>
+        ) : null,
+      )}
+    </Box>
+  );
+}
+
+function SheetContent({
+  step,
+  infoState,
+}: Readonly<{
+  step: SwapApprovalStage["step"] | undefined;
+  infoState: InfoStateProps | undefined;
+}>) {
+  const { bottom: bottomInset } = useSafeAreaInsets();
+  const footerInset = useBottomSheetFooterInset();
+  const paddingBottom = footerInset > 0 ? footerInset : bottomInset + 24;
+
+  return (
+    <BottomSheetScrollView
+      contentContainerStyle={{ paddingBottom }}
+      showsVerticalScrollIndicator={false}
+    >
+      <BottomSheetHeader />
+      {step && infoState ? (
+        <Box lx={{ paddingHorizontal: "s16" }}>
+          <InfoState
+            size="hug"
+            testID={`agent-intent-approval-${step}`}
+            {...infoState}
+            primaryCta={undefined}
+            secondaryCta={undefined}
+          />
+        </Box>
+      ) : null}
+    </BottomSheetScrollView>
+  );
+}
+
 export function AgentIntentSwapApprovalSheet({ sheet }: Readonly<{ sheet: SwapApprovalSheet }>) {
   const { t } = useTranslation();
   const { height: windowHeight } = useWindowDimensions();
-  const { top: topInset, bottom: bottomInset } = useSafeAreaInsets();
+  const { top: topInset } = useSafeAreaInsets();
   const maxDynamicContentSize = Platform.OS === "ios" ? "fullWithOffset" : windowHeight - topInset;
   const isSending = sheet.stage?.step === "sending";
+  const infoState = sheet.stage && infoStateOf(sheet.stage, sheet.onClose, t);
+  const hasActions = infoState?.primaryCta !== undefined || infoState?.secondaryCta !== undefined;
 
   return (
     <>
@@ -164,23 +230,17 @@ export function AgentIntentSwapApprovalSheet({ sheet }: Readonly<{ sheet: SwapAp
         enableDynamicSizing
         maxDynamicContentSize={maxDynamicContentSize}
         contentHasBottomSpace
+        footer={
+          hasActions ? (
+            <SheetActions
+              primaryCta={infoState?.primaryCta}
+              secondaryCta={infoState?.secondaryCta}
+            />
+          ) : null
+        }
         testID="agent-intent-approval-sheet"
       >
-        <BottomSheetScrollView
-          contentContainerStyle={{ paddingBottom: bottomInset + 24 }}
-          showsVerticalScrollIndicator={false}
-        >
-          <BottomSheetHeader />
-          {sheet.stage ? (
-            <Box lx={{ paddingHorizontal: "s16" }}>
-              <InfoState
-                size="hug"
-                testID={`agent-intent-approval-${sheet.stage.step}`}
-                {...infoStateOf(sheet.stage, sheet.onClose, t)}
-              />
-            </Box>
-          ) : null}
-        </BottomSheetScrollView>
+        <SheetContent step={sheet.stage?.step} infoState={infoState} />
       </QueuedBottomSheet>
       {sheet.signing ? (
         <DeviceIntentExecutor
