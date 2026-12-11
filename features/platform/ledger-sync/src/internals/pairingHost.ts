@@ -1,13 +1,12 @@
 import type { RefObject } from "react";
 import {
   classifyKeyRingError,
-  commitKeyRingTree,
   KeyRingPairingClosedError,
   type KeyRingTreeUpdate,
 } from "@features/platform-key-ring";
-import { trackLedgerSyncActivated } from "../analytics";
 import type { LedgerSyncPairingHostOptions } from "../types";
 import { invalidateLedgerSyncMembers } from "./api";
+import { storePairedKeyRingTree } from "./pairedTree";
 import type { LedgerSyncDispatch } from "./store";
 
 /** A channel that closed after at least this long shows a new QR code. */
@@ -44,8 +43,7 @@ export function createPairingHostContext(
 export function onPairingSucceeded(context: PairingHostContext, tree: KeyRingTreeUpdate | null) {
   const { options, isMember: wasMember } = context.readLatest();
   if (tree) {
-    context.dispatch(commitKeyRingTree(tree));
-    if (!wasMember) trackLedgerSyncActivated(options.getActivatedEventProperties());
+    storePairedKeyRingTree(context.dispatch, tree, wasMember, options.getActivatedEventProperties);
   }
   if (options.notifyPaired === "before-members-refresh") options.onPaired();
   context.dispatch(invalidateLedgerSyncMembers());

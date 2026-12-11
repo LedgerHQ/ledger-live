@@ -126,6 +126,23 @@ describe("useCloudSyncServiceStatus", () => {
     stopListeners();
   });
 
+  it("keeps the failure when the network goes down, until a request succeeds", async () => {
+    respondWith = () => HttpResponse.json({ name: "cloud-sync" });
+    const { result, stopListeners } = renderStatus();
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    const failure = result.current.error;
+
+    act(() => {
+      fireWindowEvent("offline");
+    });
+
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expect(result.current).toMatchObject({ isError: true, isLoading: false });
+    expect(result.current.error?.message).toBe(failure?.message);
+    expect(requests).toBe(1);
+    stopListeners();
+  });
+
   it("waits for the network instead of failing when it starts offline", async () => {
     const store = makeStore();
     const stopListeners = setupListeners(store.dispatch);

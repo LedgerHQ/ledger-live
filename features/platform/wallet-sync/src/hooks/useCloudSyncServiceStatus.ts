@@ -1,8 +1,6 @@
+import { skipToken } from "@reduxjs/toolkit/query";
 import { useSelector } from "react-redux";
-import {
-  selectIsCloudSyncOnline,
-  useGetCloudSyncServiceStatusQuery,
-} from "@domain/api-cloud-sync-status";
+import { cloudSyncStatusApi, selectIsCloudSyncOnline } from "@domain/api-cloud-sync-status";
 
 /** The name and version of the Cloud Sync backend, as it reports them. */
 export type CloudSyncServiceStatusView = Readonly<{ name: string; version: string }>;
@@ -36,12 +34,14 @@ export function useCloudSyncServiceStatus(
   { enabled = true }: Readonly<{ enabled?: boolean }> = {},
 ): CloudSyncServiceStatusResult {
   const isOnline = useSelector(selectIsCloudSyncOnline);
-  const query = useGetCloudSyncServiceStatusQuery(cloudSyncApiBaseUrl, {
+  statusEndpoint.useQuerySubscription(cloudSyncApiBaseUrl, {
     skip: !enabled || !isOnline,
     refetchOnMountOrArgChange: true,
     refetchOnFocus: true,
     refetchOnReconnect: true,
   });
+  // Read apart from the subscription: a skipped query keeps its last data and its failure.
+  const query = statusEndpoint.useQueryState(enabled ? cloudSyncApiBaseUrl : skipToken);
 
   const error = toError(query.error);
   const data = query.data && { name: query.data.name, version: query.data.version };
@@ -53,7 +53,9 @@ export function useCloudSyncServiceStatus(
   };
 }
 
-type QueryError = ReturnType<typeof useGetCloudSyncServiceStatusQuery>["error"];
+const statusEndpoint = cloudSyncStatusApi.endpoints.getCloudSyncServiceStatus;
+
+type QueryError = ReturnType<typeof statusEndpoint.useQueryState>["error"];
 
 function toError(error: QueryError): Error | null {
   if (error === undefined) return null;
