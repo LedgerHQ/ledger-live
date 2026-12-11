@@ -1,7 +1,11 @@
-import { Keypair, Connection, SystemProgram, Transaction, clusterApiUrl } from "@solana/web3.js";
+import { createSolanaRpc, generateKeyPairSigner, signTransaction } from "@solana/kit";
+import { legacyTransactionBytes, transferInstruction } from "../../__tests__/fixtures/transactions";
+import { decodeTransaction, serializeTransaction } from "../../network/chain/transaction";
 import { createApi } from "../../api";
 import { solanaDefaults } from "../../config";
 import type { SolanaContext } from "../../config";
+
+const MAINNET_RPC_URL = "https://api.mainnet-beta.solana.com";
 
 const api = createApi();
 const context: SolanaContext = {
@@ -17,26 +21,18 @@ describe("broadcast", () => {
   });
 
   it("throws on insufficient funds", async () => {
-    const connection = new Connection(clusterApiUrl("mainnet-beta"));
-    const from = Keypair.generate();
-    const { blockhash } = await connection.getLatestBlockhash();
-    const tx = new Transaction({
-      recentBlockhash: blockhash,
-      feePayer: from.publicKey,
-    }).add(
-      SystemProgram.transfer({
-        fromPubkey: from.publicKey,
-        toPubkey: from.publicKey,
-        lamports: 1,
-      }),
-    );
-
-    tx.recentBlockhash = blockhash;
-    tx.feePayer = from.publicKey;
-
-    tx.sign(from);
-
-    const raw = tx.serialize().toString("base64");
+    const rpc = createSolanaRpc(MAINNET_RPC_URL);
+    const from = await generateKeyPairSigner();
+    const {
+      value: { blockhash },
+    } = await rpc.getLatestBlockhash().send();
+    const unsigned = legacyTransactionBytes({
+      payer: from.address,
+      blockhash,
+      instructions: [transferInstruction(from.address, from.address, 1n)],
+    });
+    const signed = await signTransaction([from.keyPair], decodeTransaction(unsigned));
+    const raw = Buffer.from(serializeTransaction(signed)).toString("base64");
 
     await expect(api.broadcast(context, raw)).rejects.toThrow(/Transaction simulation failed/);
   });

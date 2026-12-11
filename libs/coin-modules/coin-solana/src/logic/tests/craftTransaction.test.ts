@@ -1,4 +1,4 @@
-import { VersionedTransaction } from "@solana/web3.js";
+import { decodeMessage, decodeTransaction } from "../../network/chain/transaction";
 import { craftTransaction } from "../craftTransaction";
 import { server, rpcHandler, createTestChainApi } from "./helpers/msw-rpc.mock";
 import { TEST_CONFIG } from "../../test/coinConfig";
@@ -39,11 +39,11 @@ describe("craftTransaction (MSW integration)", () => {
       asset: { type: "native" },
     });
 
-    const deserialized = VersionedTransaction.deserialize(
-      Buffer.from(result.transaction, "base64"),
+    const deserialized = decodeMessage(
+      decodeTransaction(Buffer.from(result.transaction, "base64")),
     );
-    expect(deserialized.message.staticAccountKeys[0].toBase58()).toBe(TEST_ADDRESS);
-    expect(deserialized.message.recentBlockhash).toBe(TEST_BLOCKHASH);
+    expect(deserialized.staticAccounts[0]).toBe(TEST_ADDRESS);
+    expect(deserialized.lifetimeToken).toBe(TEST_BLOCKHASH);
     expect(result.details?.recentBlockhash).toBe(TEST_BLOCKHASH);
     expect(result.details?.estimatedFee).toBe("5000");
   });
@@ -113,11 +113,11 @@ describe("craftTransaction (MSW integration)", () => {
         asset: { type: "spl-token", assetReference: USDC_MINT },
       });
 
-      const deserialized = VersionedTransaction.deserialize(
-        Buffer.from(result.transaction, "base64"),
+      const deserialized = decodeMessage(
+        decodeTransaction(Buffer.from(result.transaction, "base64")),
       );
-      expect(deserialized.message.staticAccountKeys[0].toBase58()).toBe(TEST_ADDRESS);
-      expect(deserialized.message.recentBlockhash).toBe(TEST_BLOCKHASH);
+      expect(deserialized.staticAccounts[0]).toBe(TEST_ADDRESS);
+      expect(deserialized.lifetimeToken).toBe(TEST_BLOCKHASH);
       expect(typeof result.transaction).toBe("string");
       expect(result.transaction.length).toBeGreaterThan(0);
     });
@@ -204,11 +204,11 @@ describe("craftTransaction (MSW integration)", () => {
         asset: { type: "spl-token-2022", assetReference: PYUSD_MINT },
       });
 
-      const deserialized = VersionedTransaction.deserialize(
-        Buffer.from(result.transaction, "base64"),
+      const deserialized = decodeMessage(
+        decodeTransaction(Buffer.from(result.transaction, "base64")),
       );
-      expect(deserialized.message.staticAccountKeys[0].toBase58()).toBe(TEST_ADDRESS);
-      expect(deserialized.message.recentBlockhash).toBe(TEST_BLOCKHASH);
+      expect(deserialized.staticAccounts[0]).toBe(TEST_ADDRESS);
+      expect(deserialized.lifetimeToken).toBe(TEST_BLOCKHASH);
       expect(typeof result.transaction).toBe("string");
       expect(result.transaction.length).toBeGreaterThan(0);
     });
