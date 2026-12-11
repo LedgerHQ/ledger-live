@@ -40,7 +40,7 @@ export const NIGHTLY: Omit<PlanInputs, "branchSha" | "branchName"> = {
  */
 export const ANCHOR_TAG = "live-mobile@4.29.0";
 /** The anchor's schedule: after the nightly's, whose iOS jobs then go first in the pool's queue. */
-export const ANCHOR_CRON = "47 3 * * 1-5";
+export const ANCHOR_CRON = "17 4 * * 1-5";
 /** What the anchor's scheduled run measures: the nightly's settings, with ANCHOR_TAG as A. */
 export const ANCHOR: typeof NIGHTLY = { ...NIGHTLY, preset: "anchor" };
 
@@ -74,12 +74,20 @@ export interface Plan extends Builds {
   /** The platforms the run measures. */
   android: boolean;
   ios: boolean;
-  /** `restore-cache` looks the cache up: for build A of a release tag, and the accounts snapshot. */
+  /**
+   * Build B is the plain build of its commit, as A is: unless known-regression's, which re-adds a
+   * regression. It shares A's key, so the anchor restores the develop build the nightly made.
+   */
+  cacheB: boolean;
+  /**
+   * `restore-cache` looks the cache up: for build A of a release tag, build B, and the accounts
+   * snapshot.
+   */
   restore: boolean;
   /**
-   * `save-cache` caches what this run made, in a run from develop whose B builds only reviewed
-   * code: B's build job runs B's code, which could replace another job's artifact before it is
-   * cached. Build A also needs `cacheA`.
+   * `save-builds` and `save-snapshots` cache what this run made, in a run from develop whose B
+   * builds only reviewed code: B's build job runs B's code, which could replace another job's
+   * artifact before it is cached. Build A also needs `cacheA`, build B `cacheB`.
    */
   save: boolean;
   scenarios: string[];
@@ -401,6 +409,7 @@ export function planBuilds(
     );
   }
   const builtTags = inputs.branchName === CACHE_BRANCH ? builds.refs : [];
+  const cacheB = builds.sides.includes("b") && inputs.preset !== "known-regression";
   // Each commit once: a tag resolved twice may have moved in between, and the jobs build both.
   const tagsToCheck = [...builtTags, ...snapshot]
     .filter(r => r.isReleaseTag)
@@ -420,7 +429,8 @@ export function planBuilds(
     snapshot: snapshotRelease !== "",
     android: inputs.platforms !== "iOS Only",
     ios: inputs.platforms !== "Android Only",
-    restore: builds.cacheA || snapshotRelease !== "",
+    cacheB,
+    restore: builds.cacheA || cacheB || snapshotRelease !== "",
     // Every run restores from develop/, which only develop's role writes.
     save: builds.reviewedB && inputs.branchName === CACHE_BRANCH,
     scenarios,
@@ -506,6 +516,7 @@ export function outputsOf(plan: Plan): string {
     label_a: plan.labelA,
     label_b: plan.labelB,
     cache_a: String(plan.cacheA),
+    cache_b: String(plan.cacheB),
     restore: String(plan.restore),
     save: String(plan.save),
     preset: plan.settings.preset,

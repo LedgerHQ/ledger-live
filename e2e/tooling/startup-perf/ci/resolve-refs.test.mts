@@ -342,9 +342,26 @@ describe("planBuilds", () => {
     );
   });
 
+  it("caches build B, the plain build of its commit, unless known-regression's", () => {
+    const plan = (inputs: Partial<PlanInputs>) =>
+      planBuilds({ ...INPUTS, branchName: "develop", ...inputs }, fakeLsRemote());
+    const nightly = plan({ preset: "prod-vs-develop", refA: "", refB: "" });
+    assert.deepEqual([nightly.cacheB, nightly.restore, nightly.save], [true, true, true]);
+    assert.equal(
+      plan({ refA: "develop", refB: "develop", scenarios: "no-accounts" }).restore,
+      true,
+    );
+    assert.equal(plan({ preset: "known-regression", refA: "live-mobile@4.27.1" }).cacheB, false);
+    assert.equal(plan({ preset: "aa-noise", refA: "" }).cacheB, false);
+  });
+
   it("makes and restores the accounts snapshot only for the accounts scenario", () => {
+    // A/A builds one side, a branch's: only the snapshot makes it look the cache up.
     const plan = (scenarios: string) =>
-      planBuilds({ ...INPUTS, refA: "develop", refB: "develop", scenarios }, fakeLsRemote());
+      planBuilds(
+        { ...INPUTS, preset: "aa-noise", refA: "develop", refB: "", scenarios },
+        fakeLsRemote(),
+      );
     const withAccounts = plan("no-accounts,accounts");
     assert.deepEqual([withAccounts.snapshot, withAccounts.restore], [true, true]);
     assert.equal(withAccounts.snapshotRelease, "live-mobile@4.27.1");
@@ -755,6 +772,7 @@ describe("outputsOf and summaryOf", () => {
         `label_a=live-mobile@4.27.0 (${SHA(6).slice(0, 10)})`,
         `label_b=develop (${SHA(1).slice(0, 10)})`,
         "cache_a=true",
+        "cache_b=true",
         "restore=true",
         "save=false",
         "preset=custom",

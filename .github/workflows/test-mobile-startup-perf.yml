@@ -1,6 +1,6 @@
 name: "[Mobile] - Startup Performance - Scheduled/Manual"
 run-name: >
-  @Mobile startup perf • ${{ github.event_name == 'schedule' && (github.event.schedule == '47 3 * * 1-5' && 'Anchor' || 'Nightly') || format('{0} • {1}', inputs.preset, inputs.platforms) }} • ${{ github.ref_name }} • ${{ github.actor }}
+  @Mobile startup perf • ${{ github.event_name == 'schedule' && (github.event.schedule == '17 4 * * 1-5' && 'Anchor' || 'Nightly') || format('{0} • {1}', inputs.preset, inputs.platforms) }} • ${{ github.ref_name }} • ${{ github.actor }}
 
 # B2CQA-6555 (iOS) and B2CQA-6593 (Android). See e2e/tooling/startup-perf/README.md.
 
@@ -9,9 +9,10 @@ on:
     # Weekdays, after the mobile E2E nightly: develop against production (NIGHTLY_CRON and NIGHTLY
     # in ci/resolve-refs.mts, whose plan fails on any cron it does not know).
     - cron: "17 3 * * 1-5"
-    # Then the anchor: develop against a fixed older release (ANCHOR_CRON and ANCHOR_TAG there).
-    # The run name says Anchor for this cron, which is how the dashboard tells the two apart.
-    - cron: "47 3 * * 1-5"
+    # Then the anchor: develop against a fixed older release (ANCHOR_CRON and ANCHOR_TAG there),
+    # late enough to restore the develop build the nightly saved. The run name says Anchor for this
+    # cron, which is how the dashboard tells the two apart.
+    - cron: "17 4 * * 1-5"
   workflow_dispatch:
     inputs:
       preset:
@@ -67,9 +68,10 @@ env:
   PERF_AVD_CORES: "4"
 
 # The jobs, in order: plan resolves A, B and what the run needs. restore-cache takes from S3 what it
-# keeps (build A of a release tag, the release's accounts snapshot). build-<os> makes A and B,
-# build-snapshot-<os> and snapshot-<os> the accounts snapshot, when the cache lacks them. measure-<os>
-# times the launches, save-cache caches what the run made, and report-on-slack posts the result.
+# keeps (build A of a release tag, build B, the release's accounts snapshot). build-<os> makes A and
+# B, build-snapshot-<os> and snapshot-<os> the accounts snapshot, when the cache lacks them.
+# save-builds and save-snapshots cache what the run made, each as soon as it is made. measure-<os>
+# times the launches, and report-on-slack posts the result.
 jobs:
   plan:
     name: "Resolve builds"
@@ -87,6 +89,7 @@ jobs:
       label_a: ${{ steps.plan.outputs.label_a }}
       label_b: ${{ steps.plan.outputs.label_b }}
       cache_a: ${{ steps.plan.outputs.cache_a }}
+      cache_b: ${{ steps.plan.outputs.cache_b }}
       restore: ${{ steps.plan.outputs.restore }}
       save: ${{ steps.plan.outputs.save }}
       preset: ${{ steps.plan.outputs.preset }}
@@ -143,7 +146,7 @@ jobs:
           key: startup-perf-production-${{ github.run_id }}
 
   # Restores what the mobile E2E builds' S3 cache keeps for this run (develop/, which only runs
-  # from develop write): build A of a release tag and the release's accounts snapshot, so the jobs
+  # from develop write): build A of a release tag, build B and the release's accounts snapshot, so the jobs
   # that make them skip them. The cache credentials never share a job with the code being built
   # (README.md, "The cache"). Outputs <platform>_builds, the entries each build matrix still builds
   # ([] when nothing is left), and <platform>_snapshot, whether the platform makes its snapshot; both
@@ -165,14 +168,19 @@ jobs:
       ios_builds: ${{ steps.sides.outputs.ios_builds }}
       android_save_a: ${{ steps.sides.outputs.android_save_a }}
       ios_save_a: ${{ steps.sides.outputs.ios_save_a }}
+      android_save_b: ${{ steps.sides.outputs.android_save_b }}
+      ios_save_b: ${{ steps.sides.outputs.ios_save_b }}
       android_snapshot: ${{ steps.sides.outputs.android_snapshot }}
       ios_snapshot: ${{ steps.sides.outputs.ios_snapshot }}
       android_a_key: ${{ steps.keys.outputs.android_a }}
       ios_a_key: ${{ steps.keys.outputs.ios_a }}
+      android_b_key: ${{ steps.keys.outputs.android_b }}
+      ios_b_key: ${{ steps.keys.outputs.ios_b }}
       android_snapshot_key: ${{ steps.snapshot-keys.outputs.android }}
       ios_snapshot_key: ${{ steps.snapshot-keys.outputs.ios }}
     env:
       SHA_A: ${{ needs.plan.outputs.ref_a }}
+      SHA_B: ${{ needs.plan.outputs.ref_b }}
       SNAPSHOT_RELEASE: ${{ needs.plan.outputs.snapshot_release }}
     steps:
       # The files of the keys, this folder's restore action and sides.mts, and what the cache
@@ -221,12 +229,13 @@ jobs:
           role-to-assume: ${{ steps.profile.outputs.role-arn }}
           aws-region: ${{ secrets.AWS_CACHE_REGION }}
 
-      # develop/ in every run (see above), then what build A depends on besides its commit (the
-      # harness, this workflow and its build composites), the week, so that A is rebuilt on the
-      # week's runners as B is, and a version to bump by hand.
-      - name: Build A's keys
+      # develop/ in every run (see above), then what a build depends on besides its commit (the
+      # harness, this workflow and its build composites), the week, so that a cached build is at
+      # most a week older than the runners, and a version to bump by hand. A build of a commit is
+      # the same whichever side made it: B's key is A's scheme, so the anchor's B is the nightly's.
+      - name: The builds' keys
         id: keys
-        if: ${{ needs.plan.outputs.cache_a == 'true' }}
+        if: ${{ needs.plan.outputs.cache_a == 'true' || needs.plan.outputs.cache_b == 'true' }}
         env:
           PREFIX: develop/
           HARNESS: ${{ hashFiles('.github/workflows/test-mobile-startup-perf.yml', 'e2e/tooling/startup-perf/ci/actions/build-*/action.yml', 'e2e/tooling/startup-perf/ci/*-build.mts', 'e2e/tooling/startup-perf/ci/step.mts', 'e2e/tooling/startup-perf/ci/toolchain.sh') }}
@@ -234,6 +243,7 @@ jobs:
           week=$(date -u +%G-W%V)
           for platform in android ios; do
             echo "${platform}_a=${PREFIX}startup-perf-$platform-$SHA_A-$HARNESS-$week-1" >> "$GITHUB_OUTPUT"
+            echo "${platform}_b=${PREFIX}startup-perf-$platform-$SHA_B-$HARNESS-$week-1" >> "$GITHUB_OUTPUT"
           done
 
       # Only a whole build of commit A, with its platform's binary, replaces building it.
@@ -261,6 +271,33 @@ jobs:
           path: startup-perf-cache/ios-a
           check: '[[ "$(cat sha.txt)" == "$SHA_A" && -s app.zip ]]'
           artifact: startup-perf-ios-a
+          region: ${{ secrets.AWS_CACHE_REGION }}
+
+      # Only a whole build of commit B, as the build of commit A above.
+      - name: Restore Android build B
+        id: android-b
+        if: ${{ needs.plan.outputs.cache_b == 'true' && needs.plan.outputs.android == 'true' }}
+        continue-on-error: true
+        timeout-minutes: 10
+        uses: ./e2e/tooling/startup-perf/ci/actions/restore
+        with:
+          key: ${{ steps.keys.outputs.android_b }}
+          path: startup-perf-cache/android-b
+          check: '[[ "$(cat sha.txt)" == "$SHA_B" && -s app.apk ]]'
+          artifact: startup-perf-android-b
+          region: ${{ secrets.AWS_CACHE_REGION }}
+
+      - name: Restore iOS build B
+        id: ios-b
+        if: ${{ needs.plan.outputs.cache_b == 'true' && needs.plan.outputs.ios == 'true' }}
+        continue-on-error: true
+        timeout-minutes: 10
+        uses: ./e2e/tooling/startup-perf/ci/actions/restore
+        with:
+          key: ${{ steps.keys.outputs.ios_b }}
+          path: startup-perf-cache/ios-b
+          check: '[[ "$(cat sha.txt)" == "$SHA_B" && -s app.zip ]]'
+          artifact: startup-perf-ios-b
           region: ${{ secrets.AWS_CACHE_REGION }}
 
       # One snapshot per release and per version of the code that makes it: every module
@@ -319,8 +356,11 @@ jobs:
           BUILDS: ${{ needs.plan.outputs.builds }}
           SNAPSHOT: ${{ needs.plan.outputs.snapshot }}
           CACHE_A: ${{ needs.plan.outputs.cache_a }}
+          CACHE_B: ${{ needs.plan.outputs.cache_b }}
           RESTORED_A_ANDROID: ${{ steps.android-a.outputs.restored }}
           RESTORED_A_IOS: ${{ steps.ios-a.outputs.restored }}
+          RESTORED_B_ANDROID: ${{ steps.android-b.outputs.restored }}
+          RESTORED_B_IOS: ${{ steps.ios-b.outputs.restored }}
           RESTORED_SNAPSHOT_ANDROID: ${{ steps.android-snapshot.outputs.restored }}
           RESTORED_SNAPSHOT_IOS: ${{ steps.ios-snapshot.outputs.restored }}
         run: node e2e/tooling/startup-perf/ci/sides.mts
@@ -502,17 +542,18 @@ jobs:
   # Caches what this run made and the cache lacked (see restore-cache): build A of a release tag and
   # the release's accounts snapshot. Only when B builds reviewed code (save, resolve-refs.mts): B's
   # build job could replace another job's artifact.
-  save-cache:
-    name: "Save to the cache"
-    needs: [plan, restore-cache, build-android, build-ios, snapshot-android, snapshot-ios]
+  save-builds:
+    name: "Save the builds to the cache"
+    # Right after the builds, not after the snapshots: the anchor run restores the nightly's B.
+    needs: [plan, restore-cache, build-android, build-ios]
     # Best-effort: what is not cached is made again by the next run.
     continue-on-error: true
     if: >-
       !cancelled() && needs.plan.outputs.save == 'true' &&
-      (needs.restore-cache.outputs.android_save_a == 'true' && needs.build-android.result == 'success' ||
-      needs.restore-cache.outputs.ios_save_a == 'true' && needs.build-ios.result == 'success' ||
-      needs.restore-cache.outputs.android_snapshot == 'true' && needs.snapshot-android.result == 'success' ||
-      needs.restore-cache.outputs.ios_snapshot == 'true' && needs.snapshot-ios.result == 'success')
+      (needs.build-android.result == 'success' &&
+      (needs.restore-cache.outputs.android_save_a == 'true' || needs.restore-cache.outputs.android_save_b == 'true') ||
+      needs.build-ios.result == 'success' &&
+      (needs.restore-cache.outputs.ios_save_a == 'true' || needs.restore-cache.outputs.ios_save_b == 'true'))
     permissions:
       id-token: write
       contents: read
@@ -573,6 +614,75 @@ jobs:
           artifact: startup-perf-ios-a
           region: ${{ secrets.AWS_CACHE_REGION }}
 
+      - name: Cache Android build B
+        if: ${{ needs.restore-cache.outputs.android_save_b == 'true' && needs.build-android.result == 'success' && steps.profile.outputs.cache-profile == 'develop' }}
+        continue-on-error: true
+        timeout-minutes: 10
+        uses: ./e2e/tooling/startup-perf/ci/actions/save
+        with:
+          key: ${{ needs.restore-cache.outputs.android_b_key }}
+          path: startup-perf-cache/android-b
+          artifact: startup-perf-android-b
+          region: ${{ secrets.AWS_CACHE_REGION }}
+
+      - name: Cache iOS build B
+        if: ${{ needs.restore-cache.outputs.ios_save_b == 'true' && needs.build-ios.result == 'success' && steps.profile.outputs.cache-profile == 'develop' }}
+        continue-on-error: true
+        timeout-minutes: 10
+        uses: ./e2e/tooling/startup-perf/ci/actions/save
+        with:
+          key: ${{ needs.restore-cache.outputs.ios_b_key }}
+          path: startup-perf-cache/ios-b
+          artifact: startup-perf-ios-b
+          region: ${{ secrets.AWS_CACHE_REGION }}
+
+  save-snapshots:
+    name: "Save the snapshots to the cache"
+    needs: [plan, restore-cache, snapshot-android, snapshot-ios]
+    # Best-effort: what is not cached is made again by the next run.
+    continue-on-error: true
+    if: >-
+      !cancelled() && needs.plan.outputs.save == 'true' &&
+      (needs.restore-cache.outputs.android_snapshot == 'true' && needs.snapshot-android.result == 'success' ||
+      needs.restore-cache.outputs.ios_snapshot == 'true' && needs.snapshot-ios.result == 'success')
+    permissions:
+      id-token: write
+      contents: read
+    runs-on: ledger-wallet-1cpu-aws-public-cached
+    timeout-minutes: 45
+    steps:
+      # This folder's save action, and what the cache profile's script reads.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: |
+            /e2e/tooling/startup-perf/ci/actions/
+            /tools/nx/
+            /nx.workspace.json
+            /nx.s3.defaults.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      # The E2E builds' cache: develop's role on develop, the branch role elsewhere. Without it,
+      # nothing is cached and the next run makes it again: no step of the cache fails the run.
+      - name: Resolve the cache role
+        id: profile
+        continue-on-error: true
+        uses: LedgerHQ/ledger-live/tools/actions/composites/configure-nx-remote-cache-profile@develop
+        with:
+          develop-role-arn: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_DEVELOP }}
+          branch-role-arn: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_BRANCH }}
+
+      - uses: aws-actions/configure-aws-credentials@e6de054238d6b7531b4efff3b6587d9aade6a06c # v6
+        continue-on-error: true
+        with:
+          role-to-assume: ${{ steps.profile.outputs.role-arn }}
+          aws-region: ${{ secrets.AWS_CACHE_REGION }}
+
+      # Only develop's role writes develop/: on another run, the plan's save is false anyway.
       - name: Cache the Android snapshot
         if: ${{ needs.restore-cache.outputs.android_snapshot == 'true' && needs.snapshot-android.result == 'success' && steps.profile.outputs.cache-profile == 'develop' }}
         continue-on-error: true
