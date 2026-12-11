@@ -545,7 +545,7 @@ describe("Ledger Sync device steps on DIE, opened over the entry screen", () => 
       expect(screen.getByText("entry screen")).toBeVisible();
     });
 
-    it("should let the content drag the sheet outside the QR code step", async () => {
+    it("should let the content drag the sheet on the sync method step", async () => {
       render(<SettingsEntry />, { overrideInitialState: initialState({}) });
 
       expect(

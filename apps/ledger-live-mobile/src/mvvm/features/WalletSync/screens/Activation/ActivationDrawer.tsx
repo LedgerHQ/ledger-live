@@ -24,7 +24,7 @@ type Props = {
 function View({
   isOpen,
   hasCustomHeader,
-  hasScrollableInstructions,
+  enableContentPanningGesture,
   canGoBack,
   navigateToChooseSyncMethod,
   navigateToQrCodeMethod,
@@ -66,7 +66,7 @@ function View({
           title={hasCustomHeader ? t("walletSync.synchronize.qrCode.title") : undefined}
           hasBackButton={canGoBack}
           onBack={goBackToPreviousStep}
-          enableContentPanningGesture={!hasScrollableInstructions}
+          enableContentPanningGesture={enableContentPanningGesture}
           testID="wallet-sync-activation-sheet"
         >
           {flow}

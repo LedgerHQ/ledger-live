@@ -2,7 +2,12 @@ import React from "react";
 import { StyleSheet } from "react-native";
 import { render, screen, act, within, withFlagOverrides } from "@tests/test-renderer";
 import { TestButtonPage } from "LLM/features/Accounts/__integrations__/shared";
-import { INITIAL_TEST, LEGACY_DRAWER, WalletSyncSettingsNavigator } from "./shared";
+import {
+  activationSheet,
+  INITIAL_TEST,
+  LEGACY_DRAWER,
+  WalletSyncSettingsNavigator,
+} from "./shared";
 import {
   createQRCodeCandidateInstance,
   createQRCodeHostInstance,
@@ -221,4 +226,29 @@ describe("Ledger Sync code steps", () => {
       });
     },
   );
+
+  it("should keep the content drag of the Lumen sheet off from the scan to the code input, so the sheet does not remount the flow", async () => {
+    await openActivationQrCodeStep(true);
+    expect(activationSheet()?.props.enableContentPanningGesture).toBe(false);
+
+    await scanQrCodeOfOtherApp();
+
+    expect(activationSheet()?.props.enableContentPanningGesture).toBe(false);
+  });
+
+  it("should send the code typed in the Lumen sheet after the scan to the other app when the flag is on", async () => {
+    const sendCodeToOtherApp = jest.fn();
+    requestCodeOnScan(sendCodeToOtherApp);
+    const user = await openActivationQrCodeStep(true);
+
+    await act(() => {
+      mockSimulateBarcodeScanned(MOCK_CODE);
+    });
+    const inputs = within(await screen.findByTestId(CODE_INPUT)).getAllByDisplayValue("");
+    await user.type(inputs[0], "1");
+    await user.type(inputs[1], "2");
+    await user.type(inputs[2], "3");
+
+    expect(sendCodeToOtherApp).toHaveBeenCalledWith("123");
+  });
 });
