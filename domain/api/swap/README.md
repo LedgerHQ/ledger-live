@@ -11,10 +11,10 @@ endpoints go in sibling folders of `src/quotes/`.
 ## Scope
 
 This package is the network boundary only. It does not know about accounts,
-currencies or the wallet store — everything it needs arrives in
-`FetchQuotesQueryArgs`, with wallet-side lookups already resolved into
-`ResolvedQuotesInput`. Normalising, formatting, sorting and error digestion of
-quotes stay with the caller.
+currencies or the wallet store. Each request gets all its input from the caller.
+For quotes, everything arrives in `FetchQuotesQueryArgs`, with wallet-side
+lookups already resolved into `ResolvedQuotesInput`. Normalising, formatting,
+sorting and error digestion of quotes stay with the caller.
 
 ## Main exports
 
