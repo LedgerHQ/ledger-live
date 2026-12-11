@@ -49,7 +49,7 @@ const confirmationFromStatus = async (
     const status = await readStatus(rpc, signature, false);
     if (status === null) return null;
     if (status.err) return { err: status.err };
-    return status.confirmationStatus === "processed" ? null : { err: null };
+    return LANDED_STATUSES.has(status.confirmationStatus ?? "") ? { err: null } : null;
   } catch {
     return null;
   }

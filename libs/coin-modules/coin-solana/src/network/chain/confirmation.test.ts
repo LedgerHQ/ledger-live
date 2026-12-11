@@ -169,6 +169,13 @@ describe("waitForConfirmation", () => {
       await expect(confirm(rpc, subscriptions)).rejects.toMatchObject({ err: "AccountInUse" });
     });
 
+    it("does not take a transaction without a confirmation status for confirmed", async () => {
+      const { rpc } = buildRpc({ statuses: [{ confirmationStatus: null, err: null }] });
+      const { subscriptions } = buildSubscriptions([{ err: "AccountInUse" }]);
+
+      await expect(confirm(rpc, subscriptions)).rejects.toMatchObject({ err: "AccountInUse" });
+    });
+
     it.each(["confirmed", "processed"])(
       "rejects with the on-chain error of a transaction that is %s",
       async level => {
