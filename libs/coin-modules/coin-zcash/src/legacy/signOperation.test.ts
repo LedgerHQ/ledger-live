@@ -1,9 +1,10 @@
 import BigNumber from "bignumber.js";
+import { ZcashV7FundsNotSpendable } from "../types/errors";
 import { firstValueFrom, toArray } from "rxjs";
 import type { TransactionInfo } from "@ledgerhq/wallet-btc/index";
 import type { Transaction, ZcashAccount } from "../types/bridge";
 import type { BitcoinCreateTransactionLike, BitcoinSigner, SignerContext } from "../types/signer";
-import { testContext } from "../test/coinConfig";
+import { contextWithNu8, testContext } from "../test/coinConfig";
 import { LEGACY_MARGINAL_FEE } from "../logic/coin-selection";
 import { buildLegacySignOperation, buildPreparedLegacySignOperation } from "./signOperation";
 import {
@@ -154,6 +155,35 @@ describe("buildLegacySignOperation", () => {
     expect(createPaymentTransaction.mock.calls[0][0].network).toBe("testnet");
   });
 
+  it("hands the device the NU8 activation height the coin config sets", async () => {
+    const { createPaymentTransaction, signerContext } = makeSigner();
+
+    await firstValueFrom(
+      buildLegacySignOperation(
+        signerContext,
+        contextWithNu8({ activationHeight: 3_700_000 }),
+      )({ account, deviceId: "d", transaction }).pipe(toArray()),
+    );
+
+    expect(createPaymentTransaction.mock.calls[0][0].nu8ActivationHeight).toBe(3_700_000);
+  });
+
+  it.each([
+    ["sets none", testContext],
+    ["sets a null height", contextWithNu8({ activationHeight: null })],
+  ])("hands the device no NU8 height when the coin config %s", async (_label, context) => {
+    const { createPaymentTransaction, signerContext } = makeSigner();
+
+    await firstValueFrom(
+      buildLegacySignOperation(
+        signerContext,
+        context,
+      )({ account, deviceId: "d", transaction }).pipe(toArray()),
+    );
+
+    expect(createPaymentTransaction.mock.calls[0][0]).not.toHaveProperty("nu8ActivationHeight");
+  });
+
   it("reports the device steps and returns an outgoing operation carrying its inputs", async () => {
     const { signerContext } = makeSigner();
 
@@ -182,6 +212,27 @@ describe("buildLegacySignOperation", () => {
       inputs: [`${PREV_HASH}-1`],
       inputRefs: [{ hash: PREV_HASH, outputIndex: 1, address: "t1sender" }],
     });
+  });
+
+  it.each([
+    [
+      "names a V7-funded input the signer refuses",
+      "UnsupportedV7SourceTransaction",
+      ZcashV7FundsNotSpendable,
+    ],
+    ["passes any other signer error through", "UserRefusedOnDevice", Error],
+  ])("%s", async (_label, name, expected) => {
+    const { createPaymentTransaction, signerContext } = makeSigner();
+    createPaymentTransaction.mockRejectedValueOnce(Object.assign(new Error("refused"), { name }));
+
+    const rejection = await firstValueFrom(
+      buildLegacySignOperation(signerContext, testContext)({ account, deviceId: "d", transaction }),
+    ).catch((error: Error) => error);
+
+    expect(rejection).toBeInstanceOf(expected);
+    expect((rejection as Error).name).toBe(
+      expected === ZcashV7FundsNotSpendable ? "ZcashV7FundsNotSpendable" : name,
+    );
   });
 
   it("errors when the build fails", async () => {
@@ -231,6 +282,20 @@ describe("buildPreparedLegacySignOperation", () => {
       inputs: [`${PREV_HASH}-1`],
       inputRefs: [{ hash: PREV_HASH, outputIndex: 1, address: "t1sender" }],
     });
+  });
+
+  it("hands the device the NU8 activation height the coin config sets", async () => {
+    const { createPaymentTransaction, signerContext } = makeSigner();
+    mockBuildPrepared.mockResolvedValue(txInfo);
+
+    await firstValueFrom(
+      buildPreparedLegacySignOperation(
+        signerContext,
+        contextWithNu8({ activationHeight: 3_700_000 }),
+      )({ account, deviceId: "d", transaction }).pipe(toArray()),
+    );
+
+    expect(createPaymentTransaction.mock.calls[0][0].nu8ActivationHeight).toBe(3_700_000);
   });
 
   it("does not reach the device when the send is dismissed while it builds", async () => {

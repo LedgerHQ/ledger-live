@@ -59,7 +59,10 @@ export const buildLegacyPrepareTransaction =
         changeAmount: change.reduce((sum, output) => sum.plus(output.value), new BigNumber(0)),
       };
     } catch (error) {
-      if ((error as Error).name === "NotEnoughBalance")
+      if (
+        (error as Error).name === "NotEnoughBalance" ||
+        (error as Error).name === "ZcashV7FundsNotSpendable"
+      )
         return resetPreparedTransaction(transaction);
       throw error;
     }
