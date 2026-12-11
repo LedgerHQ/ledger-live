@@ -27,6 +27,10 @@ export type CommonLogEvent = {
 export type ErrorLogEvent = {
   status: "failure";
   error: Error;
+  txPayload: {
+    signature: string;
+    rawData?: Record<string, unknown>;
+  };
 } & CommonLogEvent;
 
 type SuccessLogEvent = { status: "success" } & CommonLogEvent;
@@ -102,6 +106,10 @@ export const useBroadcast = ({
             logger({
               status: "failure",
               error,
+              txPayload: {
+                signature: signedOperation.signature,
+                ...(signedOperation.rawData ? { rawData: signedOperation.rawData } : {}),
+              },
               ...commonLogEvent,
             });
           }

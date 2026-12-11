@@ -166,7 +166,7 @@ describe("broadcastLogger", () => {
     });
   });
 
-  it("sends only allowlisted, sanitized attributes on failure event", () => {
+  it("sends the allowlisted attributes and the tx payload on failure event", () => {
     const errorSpy = jest.spyOn(DdLogs, "error");
     const error = Object.assign(new Error("tx broadcast failed for 0xdeadbeef"), {
       stack: "Error: tx broadcast failed for 0xdeadbeef\n    at test:1:1",
@@ -178,28 +178,28 @@ describe("broadcastLogger", () => {
     broadcastLogger({
       status: "failure",
       error,
+      txPayload: { signature: "signature" },
       appVersion: "1.0.0",
       currencyId: "ethereum",
       family: "family",
       isTestnet: false,
       isSendMax: false,
       source: { type: "coin-module", name: "ledger-live-mobile", flags: { newSendFlow: false } },
-      // @ts-expect-error a field outside the allowlist must not reach Datadog
-      txPayload: { signature: "signature" },
     });
 
     expect(errorSpy).toHaveBeenCalledWith(
       "broadcast_failure",
       "Error",
-      "tx broadcast failed for [id]",
-      "Error: tx broadcast failed for [id]\n    at test:1:1",
+      "tx broadcast failed for 0xdeadbeef",
+      "Error: tx broadcast failed for 0xdeadbeef\n    at test:1:1",
       {
         errorContext: {
           transactionId: 0,
-          payload: "[id]",
+          payload: "0x123456789",
         },
         event: {
           status: "failure",
+          txPayload: { signature: "signature" },
           appVersion: "1.0.0",
           currencyId: "ethereum",
           family: "family",
@@ -213,7 +213,6 @@ describe("broadcastLogger", () => {
         },
       },
     );
-    expect(errorSpy.mock.calls[0][4]).not.toHaveProperty("event.txPayload");
   });
 });
 

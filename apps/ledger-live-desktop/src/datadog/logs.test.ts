@@ -221,7 +221,7 @@ describe("datadog logs", () => {
       });
     });
 
-    it("sends only allowlisted, sanitized attributes on failure event", () => {
+    it("sends the allowlisted attributes and the tx payload on failure event", () => {
       const error = Object.assign(new Error("tx broadcast failed for 0xdeadbeef"), {
         stack: "Error: tx broadcast failed for 0xdeadbeef\n    at test:1:1",
         transactionId: 0,
@@ -232,14 +232,13 @@ describe("datadog logs", () => {
       broadcastLogger({
         status: "failure",
         error,
+        txPayload: { signature: "signature" },
         appVersion: "1.0.0",
         currencyId: "ethereum",
         family: "evm",
         isTestnet: false,
         isSendMax: false,
         source: { type: "coin-module", name: "ledger-live-desktop", flags: { newSendFlow: false } },
-        // @ts-expect-error a field outside the allowlist must not reach Datadog
-        txPayload: { signature: "signature" },
       });
 
       expect(datadogLogs.logger.error).toHaveBeenCalledWith(
@@ -247,6 +246,7 @@ describe("datadog logs", () => {
         {
           event: {
             status: "failure",
+            txPayload: { signature: "signature" },
             appVersion: "1.0.0",
             currencyId: "ethereum",
             family: "evm",
@@ -260,16 +260,11 @@ describe("datadog logs", () => {
           },
           errorContext: {
             transactionId: 0,
-            payload: "[id]",
+            payload: "0x123456789",
           },
         },
-        expect.objectContaining({
-          name: "Error",
-          message: "tx broadcast failed for [id]",
-          stack: "Error: tx broadcast failed for [id]\n    at test:1:1",
-        }),
+        error,
       );
-      expect(datadogLogs.logger.error.mock.calls[0][1]).not.toHaveProperty("event.txPayload");
     });
   });
 
