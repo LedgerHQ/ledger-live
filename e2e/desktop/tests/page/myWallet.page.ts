@@ -2,6 +2,7 @@ import { AppPage } from "tests/page/abstractClasses";
 import { step } from "tests/misc/reporters/step";
 import { expect } from "@playwright/test";
 import { matchesAppPath } from "tests/utils/urlUtils";
+import { isNewSettingsEnabled } from "tests/utils/featureFlagUtils";
 
 export class MyWalletPage extends AppPage {
   private readonly avatarTrigger = this.page.getByRole("button", { name: /^my wallet$/i });
@@ -96,11 +97,19 @@ export class MyWalletPage extends AppPage {
 
   @step("Expect Help section to be displayed")
   async expectHelpSectionDisplayed() {
+    if (await isNewSettingsEnabled(this.page)) {
+      await expect(this.page.getByTestId("settings-help")).toBeVisible();
+      return;
+    }
     await this.expectPath(/^\/settings\/help(?:\/|$|\?)/);
   }
 
   @step("Expect Settings page to be displayed")
   async expectSettingsPageDisplayed() {
+    if (await isNewSettingsEnabled(this.page)) {
+      await expect(this.page.getByTestId("settings-page")).toBeVisible();
+      return;
+    }
     await this.expectPath(/^\/settings(?:$|\?)/);
   }
 }

@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 import { Dialog } from "tests/component/dialog.component";
 import { step } from "tests/misc/reporters/step";
+import { captureExternalUrls, getOpenedExternalUrls } from "tests/utils/electronUtils";
 
 type ReceiveAddressOption = "transparent" | "shielded";
 type ReceiveHelpQuestion = "receiveFromExchange" | "receiveSecurely";
@@ -140,13 +141,16 @@ export class ReceiveAddressDialog extends Dialog {
 
   @step("Open the help question $0")
   async openHelpQuestion(question: ReceiveHelpQuestion) {
-    await this.captureExternalUrls();
+    if (!this.electronApp) throw new Error("No electronApp instance");
+    await captureExternalUrls(this.electronApp);
     await this.helpQuestion(question).click();
   }
 
   @step("Expect the help article of $0 to be opened")
   async expectHelpArticleOpened(question: ReceiveHelpQuestion) {
-    await expect.poll(() => this.getOpenedExternalUrls()).toContain(HELP_URLS[question]);
+    if (!this.electronApp) throw new Error("No electronApp instance");
+    const electronApp = this.electronApp;
+    await expect.poll(() => getOpenedExternalUrls(electronApp)).toContain(HELP_URLS[question]);
   }
 
   @step("Expect the Tron inactive account notice")
@@ -157,29 +161,8 @@ export class ReceiveAddressDialog extends Dialog {
     });
   }
 
-  // The help links open the system browser through the main process.
-  private async captureExternalUrls() {
-    if (!this.electronApp) throw new Error("No electronApp instance");
-    await this.electronApp.evaluate(({ shell }) => {
-      const openedUrls: string[] = [];
-      Object.assign(globalThis, { e2eOpenedExternalUrls: openedUrls });
-      shell.openExternal = (url: string) => {
-        openedUrls.push(url);
-        return Promise.resolve();
-      };
-    });
-  }
-
   private async readClipboard(): Promise<string> {
     if (!this.electronApp) throw new Error("No electronApp instance");
     return await this.electronApp.evaluate(({ clipboard }) => clipboard.readText());
-  }
-
-  private async getOpenedExternalUrls(): Promise<string[]> {
-    if (!this.electronApp) throw new Error("No electronApp instance");
-    const openedUrls: unknown = await this.electronApp.evaluate(() =>
-      Reflect.get(globalThis, "e2eOpenedExternalUrls"),
-    );
-    return Array.isArray(openedUrls) ? openedUrls.map(String) : [];
   }
 }
