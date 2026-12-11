@@ -6,6 +6,8 @@ import { RbfBuildError, InvalidXpub } from "../errors";
 
 import { mockCrypto, mockStorage } from "./fixtures/common.fixtures";
 import { IExplorer } from "../explorer/types";
+import BitcoinLikeStorage from "../storage";
+import type { TX } from "../storage/types";
 
 jest.mock("../utils", () => ({
   ...jest.requireActual("../utils"),
@@ -304,5 +306,70 @@ describe("Xpub", () => {
 
     expect(error).toBeInstanceOf(RbfBuildError);
     expect(error.message).toContain("RBF requires an additional 522 sats fee increase");
+  });
+});
+
+const pendingTx = (id: string, index: number): TX => ({
+  id,
+  account: 0,
+  index,
+  address: `address-${index}`,
+  received_at: "2026-12-09T12:00:00Z",
+  block: null,
+  inputs: [],
+  outputs: [
+    {
+      value: "1000",
+      address: `address-${index}`,
+      output_hash: id,
+      output_index: 0,
+      block_height: null,
+      rbf: false,
+    },
+  ],
+  fees: 100,
+});
+
+const xpubListing = (pendingsByAddress: Record<string, TX[]>) => {
+  mockCrypto.getAddress.mockImplementation(
+    async (_mode, _xpub, _account, index) => `address-${index}`,
+  );
+  const explorer = {
+    ...createMockExplorer(),
+    getTxsSinceBlockheight: jest.fn(
+      async (
+        _batchSize: number,
+        { address }: { address: string },
+        _from: number,
+        _to: number,
+        isPending: boolean,
+      ) => ({ txs: isPending ? (pendingsByAddress[address] ?? []) : [], nextPageToken: null }),
+    ),
+  };
+  return new Xpub({
+    storage: new BitcoinLikeStorage(),
+    explorer: explorer as unknown as IExplorer,
+    crypto: mockCrypto,
+    xpub: "test-xpub",
+    derivationMode: DerivationModes.TAPROOT,
+  });
+};
+
+describe("Xpub.sync scanned addresses", () => {
+  it("records one empty block past the last address with a transaction", async () => {
+    const xpub = xpubListing({ "address-25": [pendingTx("past-first-block", 25)] });
+    xpub.storage.appendTxs(jest.fn(), [pendingTx("past-first-block", 25)]);
+
+    await xpub.sync(jest.fn());
+
+    expect(xpub.scannedAddressCounts).toEqual([xpub.GAP, xpub.GAP]);
+  });
+
+  it("extends the scanned addresses to the block after the last one with a transaction", async () => {
+    const xpub = xpubListing({ "address-5": [pendingTx("in-first-block", 5)] });
+
+    await xpub.sync(jest.fn());
+
+    expect(xpub.scannedAddressCounts).toEqual([2 * xpub.GAP, xpub.GAP]);
   });
 });
