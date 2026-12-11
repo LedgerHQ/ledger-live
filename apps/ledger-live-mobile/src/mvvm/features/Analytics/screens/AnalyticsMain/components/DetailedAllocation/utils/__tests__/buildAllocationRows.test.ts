@@ -38,8 +38,20 @@ describe("buildAllocationRows", () => {
     expect(withRegularSpaces(row.formattedCountervalue)).toBe("$1,234.50");
   });
 
-  it("falls back to a zero countervalue when none is available", () => {
+  it("shows a dash when an asset is held but has no price", () => {
+    const [row] = build([bitcoin({ countervalue: 0 })]);
+
+    expect(row.formattedCountervalue).toBe("-");
+  });
+
+  it("shows a dash when the price of a held asset is missing", () => {
     const [row] = build([bitcoin({ countervalue: undefined })]);
+
+    expect(row.formattedCountervalue).toBe("-");
+  });
+
+  it("shows zero when nothing is held", () => {
+    const [row] = build([bitcoin({ amount: 0, countervalue: 0 })]);
 
     expect(withRegularSpaces(row.formattedCountervalue)).toBe("$0.00");
   });
@@ -81,8 +93,14 @@ describe("buildOthersRow", () => {
     expect(buildOthers(smallAssets).percentLabel).toBe("0.07%");
   });
 
-  it("falls back to a zero fiat value when the grouped assets have none", () => {
-    const row = buildOthers([bitcoin({ countervalue: undefined, distribution: 0 })]);
+  it("shows a dash when the grouped assets are held but have no price", () => {
+    const row = buildOthers([bitcoin({ countervalue: 0, distribution: 0 })]);
+
+    expect(row.formattedCountervalue).toBe("-");
+  });
+
+  it("shows zero when the grouped assets are not held", () => {
+    const row = buildOthers([bitcoin({ amount: 0, countervalue: 0, distribution: 0 })]);
 
     expect(withRegularSpaces(row.formattedCountervalue)).toBe("$0.00");
   });

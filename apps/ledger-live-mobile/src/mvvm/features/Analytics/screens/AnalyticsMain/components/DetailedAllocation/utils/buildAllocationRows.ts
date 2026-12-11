@@ -11,7 +11,12 @@ type BuildAllocationRowsParams = Readonly<{
   discreet: boolean;
 }>;
 
+const NO_PRICE_LABEL = "-";
+
 export const toPercentLabel = (share: number) => `${Math.round(share * 1e4) / 1e2}%`;
+
+const isHeldWithoutPrice = ({ amount, countervalue }: DistributionItem) =>
+  amount > 0 && !countervalue;
 
 export function buildAllocationRows({
   distribution,
@@ -21,18 +26,20 @@ export function buildAllocationRows({
 }: BuildAllocationRowsParams): AllocationRow[] {
   const formatOptions = { showCode: true, locale, discreet };
 
-  return distribution.map(({ currency, amount, countervalue, distribution: share }) => ({
-    id: currency.id,
-    name: currency.name,
-    currency,
-    percentLabel: toPercentLabel(share),
-    description: formatCurrencyUnit(currency.units[0], new BigNumber(amount), formatOptions),
-    formattedCountervalue: formatCurrencyUnit(
-      counterValueUnit,
-      new BigNumber(countervalue ?? 0),
-      formatOptions,
-    ),
-  }));
+  return distribution.map(item => {
+    const { currency, amount, countervalue, distribution: share } = item;
+
+    return {
+      id: currency.id,
+      name: currency.name,
+      currency,
+      percentLabel: toPercentLabel(share),
+      description: formatCurrencyUnit(currency.units[0], new BigNumber(amount), formatOptions),
+      formattedCountervalue: isHeldWithoutPrice(item)
+        ? NO_PRICE_LABEL
+        : formatCurrencyUnit(counterValueUnit, new BigNumber(countervalue ?? 0), formatOptions),
+    };
+  });
 }
 
 type BuildOthersRowParams = Readonly<{
@@ -63,10 +70,13 @@ export function buildOthersRow({
     currency: undefined,
     percentLabel: toPercentLabel(share),
     description,
-    formattedCountervalue: formatCurrencyUnit(counterValueUnit, new BigNumber(countervalue), {
-      showCode: true,
-      locale,
-      discreet,
-    }),
+    formattedCountervalue:
+      countervalue === 0 && grouped.some(isHeldWithoutPrice)
+        ? NO_PRICE_LABEL
+        : formatCurrencyUnit(counterValueUnit, new BigNumber(countervalue), {
+            showCode: true,
+            locale,
+            discreet,
+          }),
   };
 }
