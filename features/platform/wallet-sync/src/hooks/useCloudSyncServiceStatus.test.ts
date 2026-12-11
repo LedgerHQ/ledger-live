@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import "./jsdomFetchGlobals";
+import "./useCloudSyncServiceStatus.jsdomGlobals";
 import { createElement, type ComponentProps, type ReactNode } from "react";
 import { configureStore } from "@reduxjs/toolkit";
 import { setupListeners } from "@reduxjs/toolkit/query";
@@ -10,7 +10,7 @@ import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { Provider } from "react-redux";
 import { cloudSyncApi } from "@shared/api-services";
-import { useCloudSyncServiceStatus } from "../hooks/useCloudSyncServiceStatus";
+import { useCloudSyncServiceStatus } from "./useCloudSyncServiceStatus";
 
 const BASE_URL = "https://cloud-sync.test";
 const INFO_URL = `${BASE_URL}/_info`;
