@@ -2,6 +2,7 @@ import { defineConfig } from "oxlint";
 import base from "./libs.mts";
 import {
   BIGNUMBER_NAMED_IMPORT,
+  CHALK,
   COIN_MODULE_CREATE_API,
   COIN_MODULE_LAYER_IMPORTS,
 } from "./restricted-imports.mts";
@@ -22,7 +23,7 @@ export default defineConfig({
     "eslint/eqeqeq": "error",
     "eslint/no-restricted-imports": [
       "error",
-      { paths: [BIGNUMBER_NAMED_IMPORT], patterns: [COIN_MODULE_CREATE_API] },
+      { paths: [CHALK, BIGNUMBER_NAMED_IMPORT], patterns: [COIN_MODULE_CREATE_API] },
     ],
     "eslint/no-unsafe-optional-chaining": "warn",
     "import/no-cycle": "error",
