@@ -1,29 +1,20 @@
-import network from "@ledgerhq/live-network";
-import { log } from "@ledgerhq/logs";
+import * as logs from "@ledgerhq/logs";
 import { sha256 } from "@noble/hashes/sha2";
+import { http, HttpResponse } from "msw";
+import { setupServer } from "msw/node";
 import { mockPostSwapAccepted, mockPostSwapCancelled } from "../utils/mock";
 import { postSwapAccepted, postSwapCancelled } from "./postSwapState";
 
-jest.mock("@ledgerhq/live-network", () => ({
-  __esModule: true,
-  default: jest.fn().mockResolvedValue({}),
-}));
-
-jest.mock("@ledgerhq/logs", () => ({
-  log: jest.fn(),
-}));
-
-jest.mock("@noble/hashes/sha2", () => ({
-  sha256: jest.fn(),
-}));
+jest.mock("@noble/hashes/sha2", () => {
+  const actual = jest.requireActual<typeof import("@noble/hashes/sha2")>("@noble/hashes/sha2");
+  return { ...actual, sha256: jest.fn(actual.sha256) };
+});
 
 jest.mock("../utils/mock", () => ({
   mockPostSwapAccepted: jest.fn().mockResolvedValue(null),
   mockPostSwapCancelled: jest.fn().mockResolvedValue(null),
 }));
 
-const mockedNetwork = jest.mocked(network);
-const mockedLog = jest.mocked(log);
 const mockedSha256 = jest.mocked(sha256);
 const actualSha256 =
   jest.requireActual<typeof import("@noble/hashes/sha2")>("@noble/hashes/sha2").sha256;
@@ -31,21 +22,41 @@ const actualSha256 =
 const baseUrl = "https://swap.test/v5";
 const context = { baseUrl };
 
-type NetworkRequest = {
-  url: string;
-  data: Record<string, unknown>;
-  headers?: Record<string, string>;
+const server = setupServer();
+const endpoints = {
+  accepted: jest.fn<Response, [{ request: Request }]>(),
+  cancelled: jest.fn<Response, [{ request: Request }]>(),
 };
+const allEndpoints = Object.values(endpoints);
 
-const getRequest = () => mockedNetwork.mock.calls[0][0] as NetworkRequest;
+function sentRequest(): Request {
+  const calls = allEndpoints.flatMap(endpoint => endpoint.mock.calls);
+  expect(calls).toHaveLength(1);
+  return calls[0][0].request;
+}
+
+async function sentBody(): Promise<Record<string, unknown>> {
+  return sentRequest().json();
+}
+
+beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+afterEach(() => server.resetHandlers());
+afterAll(() => server.close());
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockedSha256.mockImplementation(actualSha256);
+  for (const endpoint of allEndpoints) {
+    endpoint.mockReset().mockImplementation(() => new HttpResponse(null, { status: 200 }));
+  }
+  server.use(
+    http.post(`${baseUrl}/swap/accepted`, endpoints.accepted),
+    http.post(`${baseUrl}/swap/cancelled`, endpoints.cancelled),
+  );
+});
 
 describe("postSwapState wallet40 header", () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    mockedSha256.mockReturnValue(Buffer.from("fakehash"));
-  });
-
-  it("adds x-ledger-client-v4-ux=true when wallet40Ux flag is true", async () => {
+  it("should add x-ledger-client-v4-ux=true when wallet40Ux flag is true", async () => {
     await postSwapAccepted(context, {
       provider: "changelly",
       swapId: "swap-id",
@@ -53,11 +64,10 @@ describe("postSwapState wallet40 header", () => {
       flags: { wallet40Ux: true },
     });
 
-    const request = mockedNetwork.mock.calls[0][0] as { headers?: Record<string, string> };
-    expect(request.headers?.["x-ledger-client-v4-ux"]).toBe("true");
+    expect(sentRequest().headers.get("x-ledger-client-v4-ux")).toBe("true");
   });
 
-  it("adds x-ledger-client-v4-ux=true for cancelled call when wallet40Ux flag is true", async () => {
+  it("should add x-ledger-client-v4-ux=true for cancelled call when wallet40Ux flag is true", async () => {
     await postSwapCancelled(context, {
       provider: "changelly",
       swapId: "swap-id",
@@ -65,23 +75,21 @@ describe("postSwapState wallet40 header", () => {
       flags: { wallet40Ux: true },
     });
 
-    const request = mockedNetwork.mock.calls[0][0] as { headers?: Record<string, string> };
-    expect(request.headers?.["x-ledger-client-v4-ux"]).toBe("true");
-    expect(request.headers?.["x-swap-app-version"]).toBe("4.0.0");
+    expect(sentRequest().headers.get("x-ledger-client-v4-ux")).toBe("true");
+    expect(sentRequest().headers.get("x-swap-app-version")).toBe("4.0.0");
   });
 
-  it("does not add x-ledger-client-v4-ux when wallet40Ux flag is missing", async () => {
+  it("should not add x-ledger-client-v4-ux when wallet40Ux flag is missing", async () => {
     await postSwapAccepted(context, {
       provider: "changelly",
       swapId: "swap-id",
       transactionId: "tx-id",
     });
 
-    const request = mockedNetwork.mock.calls[0][0] as { headers?: Record<string, string> };
-    expect(request.headers?.["x-ledger-client-v4-ux"]).toBeUndefined();
+    expect(sentRequest().headers.has("x-ledger-client-v4-ux")).toBe(false);
   });
 
-  it("does not add x-ledger-client-v4-ux when wallet40Ux flag is false", async () => {
+  it("should not add x-ledger-client-v4-ux when wallet40Ux flag is false", async () => {
     await postSwapAccepted(context, {
       provider: "changelly",
       swapId: "swap-id",
@@ -89,105 +97,47 @@ describe("postSwapState wallet40 header", () => {
       flags: { wallet40Ux: false },
     });
 
-    const request = mockedNetwork.mock.calls[0][0] as { headers?: Record<string, string> };
-    expect(request.headers?.["x-ledger-client-v4-ux"]).toBeUndefined();
+    expect(sentRequest().headers.has("x-ledger-client-v4-ux")).toBe(false);
   });
 });
 
 describe("postSwapState resilience when sha256 crashes", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
     mockedSha256.mockImplementation(() => {
       throw new Error("crypto not available");
     });
   });
 
-  it("postSwapAccepted still calls the BE with undefined hashes", async () => {
+  it("should still post swap accepted without hashes", async () => {
     const result = await postSwapAccepted(context, {
       provider: "changelly",
       swapId: "swap-id",
       transactionId: "tx-id",
     });
 
-    expect(mockedNetwork).toHaveBeenCalledTimes(1);
-    const request = mockedNetwork.mock.calls[0][0] as {
-      url: string;
-      data: Record<string, unknown>;
-    };
-    expect(request.url).toContain("/swap/accepted");
-    expect(request.data.swapIntentWithProvider).toBeUndefined();
-    expect(request.data.swapIntentWithoutProvider).toBeUndefined();
-    expect(request.data.provider).toBe("changelly");
-    expect(request.data.swapId).toBe("swap-id");
     expect(result).toBeNull();
+    expect(endpoints.accepted).toHaveBeenCalledTimes(1);
+    expect(await sentBody()).toEqual({ provider: "changelly", swapId: "swap-id" });
   });
 
-  it("postSwapCancelled still calls the BE with undefined hashes", async () => {
+  it("should still post swap cancelled without hashes", async () => {
     const result = await postSwapCancelled(context, {
       provider: "changelly",
       swapId: "swap-id",
     });
 
-    expect(mockedNetwork).toHaveBeenCalledTimes(1);
-    const request = mockedNetwork.mock.calls[0][0] as {
-      url: string;
-      data: Record<string, unknown>;
-    };
-    expect(request.url).toContain("/swap/cancelled");
-    expect(request.data.swapIntentWithProvider).toBeUndefined();
-    expect(request.data.swapIntentWithoutProvider).toBeUndefined();
-    expect(request.data.provider).toBe("changelly");
-    expect(request.data.swapId).toBe("swap-id");
     expect(result).toBeNull();
-  });
-});
-
-describe("postSwapState sends computed hashes when sha256 works", () => {
-  const fakeHash = Buffer.from("a]1b2c3d4", "utf-8");
-  const expectedHex = fakeHash.toString("hex");
-
-  beforeEach(() => {
-    jest.clearAllMocks();
-    mockedSha256.mockReturnValue(fakeHash);
-  });
-
-  it("postSwapAccepted sends hex hashes in the payload", async () => {
-    await postSwapAccepted(context, {
-      provider: "changelly",
-      swapId: "swap-id",
-      transactionId: "tx-id",
-    });
-
-    expect(mockedNetwork).toHaveBeenCalledTimes(1);
-    const request = mockedNetwork.mock.calls[0][0] as {
-      data: Record<string, unknown>;
-    };
-    expect(request.data.swapIntentWithProvider).toBe(expectedHex);
-    expect(request.data.swapIntentWithoutProvider).toBe(expectedHex);
-  });
-
-  it("postSwapCancelled sends hex hashes in the payload", async () => {
-    await postSwapCancelled(context, {
-      provider: "changelly",
-      swapId: "swap-id",
-    });
-
-    expect(mockedNetwork).toHaveBeenCalledTimes(1);
-    const request = mockedNetwork.mock.calls[0][0] as {
-      data: Record<string, unknown>;
-    };
-    expect(request.data.swapIntentWithProvider).toBe(expectedHex);
-    expect(request.data.swapIntentWithoutProvider).toBe(expectedHex);
+    expect(endpoints.cancelled).toHaveBeenCalledTimes(1);
+    const body = await sentBody();
+    expect(body).not.toHaveProperty("swapIntentWithProvider");
+    expect(body).not.toHaveProperty("swapIntentWithoutProvider");
+    expect(body.provider).toBe("changelly");
+    expect(body.swapId).toBe("swap-id");
   });
 });
 
 describe("postSwapCancelled app versions", () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    mockedSha256.mockReturnValue(Buffer.from("fakehash"));
-  });
-
-  it("sends exchange and signing app versions when provided", async () => {
+  it("should send exchange and signing app versions when provided", async () => {
     await postSwapCancelled(context, {
       provider: "changelly",
       swapId: "swap-id",
@@ -196,36 +146,28 @@ describe("postSwapCancelled app versions", () => {
       signingAppVersion: "1.12.4",
     });
 
-    const request = mockedNetwork.mock.calls[0][0] as {
-      data: Record<string, unknown>;
-    };
-    expect(request.data.exchangeAppVersion).toBe("3.5.0");
-    expect(request.data.signingAppName).toBe("Ethereum");
-    expect(request.data.signingAppVersion).toBe("1.12.4");
+    expect(await sentBody()).toMatchObject({
+      exchangeAppVersion: "3.5.0",
+      signingAppName: "Ethereum",
+      signingAppVersion: "1.12.4",
+    });
   });
 
-  it("omits exchange and signing app fields when unavailable", async () => {
+  it("should omit exchange and signing app fields when unavailable", async () => {
     await postSwapCancelled(context, {
       provider: "changelly",
       swapId: "swap-id",
     });
 
-    const request = mockedNetwork.mock.calls[0][0] as {
-      data: Record<string, unknown>;
-    };
-    expect(request.data).not.toHaveProperty("exchangeAppVersion");
-    expect(request.data).not.toHaveProperty("signingAppName");
-    expect(request.data).not.toHaveProperty("signingAppVersion");
+    const body = await sentBody();
+    expect(body).not.toHaveProperty("exchangeAppVersion");
+    expect(body).not.toHaveProperty("signingAppName");
+    expect(body).not.toHaveProperty("signingAppVersion");
   });
 });
 
 describe("postSwapCancelled NotEnoughGas diagnostics", () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    mockedSha256.mockReturnValue(Buffer.from("fakehash"));
-  });
-
-  it("sends EVM NotEnoughGas fee diagnostics when provided", async () => {
+  it("should send EVM NotEnoughGas fee diagnostics when provided", async () => {
     await postSwapCancelled(context, {
       provider: "changelly",
       swapId: "swap-id",
@@ -237,22 +179,22 @@ describe("postSwapCancelled NotEnoughGas diagnostics", () => {
       maxPriorityFeePerGas: "1000000000",
     });
 
-    const request = mockedNetwork.mock.calls[0][0] as {
-      data: Record<string, unknown>;
-    };
-    expect(request.data.nativeBalance).toBe("1000000000000000000");
-    expect(request.data.nativeCurrency).toBe("POL");
-    expect(request.data.totalFees).toBe("210000000000000");
-    expect(request.data.gasLimit).toBe("21000");
-    expect(request.data.gasPrice).toBeUndefined();
-    expect(request.data.maxFeePerGas).toBe("10000000000");
-    expect(request.data.maxPriorityFeePerGas).toBe("1000000000");
-    expect(request.data.balance).toBeUndefined();
-    expect(request.data.spendableBalance).toBeUndefined();
-    expect(request.data.pendingOperationsCount).toBeUndefined();
+    const body = await sentBody();
+    expect(body).toMatchObject({
+      nativeBalance: "1000000000000000000",
+      nativeCurrency: "POL",
+      totalFees: "210000000000000",
+      gasLimit: "21000",
+      maxFeePerGas: "10000000000",
+      maxPriorityFeePerGas: "1000000000",
+    });
+    expect(body).not.toHaveProperty("gasPrice");
+    expect(body).not.toHaveProperty("balance");
+    expect(body).not.toHaveProperty("spendableBalance");
+    expect(body).not.toHaveProperty("pendingOperationsCount");
   });
 
-  it("sends balance diagnostics when a NotEnoughBalance cancel provides them", async () => {
+  it("should send balance diagnostics when a NotEnoughBalance cancel provides them", async () => {
     await postSwapCancelled(context, {
       provider: "changelly",
       swapId: "swap-id",
@@ -261,14 +203,14 @@ describe("postSwapCancelled NotEnoughGas diagnostics", () => {
       pendingOperationsCount: "2",
     });
 
-    const request = mockedNetwork.mock.calls[0][0] as {
-      data: Record<string, unknown>;
-    };
-    expect(request.data.balance).toBe("5000000");
-    expect(request.data.spendableBalance).toBe("2000000");
-    expect(request.data.pendingOperationsCount).toBe("2");
-    expect(request.data.nativeBalance).toBeUndefined();
-    expect(request.data.totalFees).toBeUndefined();
+    const body = await sentBody();
+    expect(body).toMatchObject({
+      balance: "5000000",
+      spendableBalance: "2000000",
+      pendingOperationsCount: "2",
+    });
+    expect(body).not.toHaveProperty("nativeBalance");
+    expect(body).not.toHaveProperty("totalFees");
   });
 });
 
@@ -283,16 +225,26 @@ describe("postSwapState request with the real sha256 on a fixed date", () => {
   };
 
   beforeEach(() => {
-    jest.clearAllMocks();
-    jest.useFakeTimers({ now: new Date("2026-03-15T10:00:00.000Z") });
-    mockedSha256.mockImplementation(actualSha256);
+    jest.useFakeTimers({
+      now: new Date("2026-03-15T10:00:00.000Z"),
+      doNotFake: [
+        "nextTick",
+        "setImmediate",
+        "clearImmediate",
+        "setTimeout",
+        "clearTimeout",
+        "setInterval",
+        "clearInterval",
+        "queueMicrotask",
+      ],
+    });
   });
 
   afterEach(() => {
     jest.useRealTimers();
   });
 
-  it("postSwapAccepted posts the full body to the accepted URL", async () => {
+  it("should post the full body to the accepted URL", async () => {
     const result = await postSwapAccepted(context, {
       provider: "changelly",
       swapId: "swap-id",
@@ -302,9 +254,9 @@ describe("postSwapState request with the real sha256 on a fixed date", () => {
     });
 
     expect(result).toBeNull();
-    expect(mockedNetwork).toHaveBeenCalledTimes(1);
-    expect(getRequest().url).toBe(`${baseUrl}/swap/accepted`);
-    expect(getRequest().data).toEqual({
+    expect(endpoints.accepted).toHaveBeenCalledTimes(1);
+    expect(sentRequest().url).toBe(`${baseUrl}/swap/accepted`);
+    expect(await sentBody()).toEqual({
       provider: "changelly",
       swapId: "swap-id",
       swapIntentWithProvider,
@@ -313,7 +265,7 @@ describe("postSwapState request with the real sha256 on a fixed date", () => {
     });
   });
 
-  it("postSwapCancelled posts the full body to the cancelled URL", async () => {
+  it("should post the full body to the cancelled URL", async () => {
     const result = await postSwapCancelled(context, {
       provider: "changelly",
       swapId: "swap-id",
@@ -329,9 +281,9 @@ describe("postSwapState request with the real sha256 on a fixed date", () => {
     });
 
     expect(result).toBeNull();
-    expect(mockedNetwork).toHaveBeenCalledTimes(1);
-    expect(getRequest().url).toBe(`${baseUrl}/swap/cancelled`);
-    expect(getRequest().data).toEqual({
+    expect(endpoints.cancelled).toHaveBeenCalledTimes(1);
+    expect(sentRequest().url).toBe(`${baseUrl}/swap/cancelled`);
+    expect(await sentBody()).toEqual({
       provider: "changelly",
       swapId: "swap-id",
       swapIntentWithProvider,
@@ -346,7 +298,7 @@ describe("postSwapState request with the real sha256 on a fixed date", () => {
     });
   });
 
-  it("postSwapCancelled reports address and seed mismatches", async () => {
+  it("should report address and seed mismatches on swap cancelled", async () => {
     await postSwapCancelled(context, {
       provider: "changelly",
       swapId: "swap-id",
@@ -357,8 +309,10 @@ describe("postSwapState request with the real sha256 on a fixed date", () => {
       seedIdTo: "seed-2",
     });
 
-    expect(getRequest().data.payloadAddressMatchAccountAddress).toBe(false);
-    expect(getRequest().data.maybeSeedMatch).toBe(false);
+    expect(await sentBody()).toMatchObject({
+      payloadAddressMatchAccountAddress: false,
+      maybeSeedMatch: false,
+    });
   });
 });
 
@@ -368,74 +322,59 @@ describe.each([
 ] as const)("%s request rules", (_name, postSwapState) => {
   const request = { provider: "changelly", swapId: "swap-id", transactionId: "tx-id" };
 
-  beforeEach(() => {
-    jest.clearAllMocks();
-    mockedSha256.mockReturnValue(Buffer.from("fakehash"));
-  });
-
-  it("sends X-Forwarded-For when the context has a user IP", async () => {
+  it("should send X-Forwarded-For when the context has a user IP", async () => {
     await postSwapState({ ...context, userIP: "1.2.3.4" }, request);
 
-    expect(getRequest().headers).toEqual({ "X-Forwarded-For": "1.2.3.4" });
+    expect(sentRequest().headers.get("X-Forwarded-For")).toBe("1.2.3.4");
+    expect(sentRequest().headers.has("x-swap-app-version")).toBe(false);
+    expect(sentRequest().headers.has("x-ledger-client-v4-ux")).toBe(false);
   });
 
-  it("sends no headers when no header applies", async () => {
+  it("should send none of the swap headers when no header applies", async () => {
     await postSwapState(context, request);
 
-    expect(getRequest()).not.toHaveProperty("headers");
+    expect(sentRequest().headers.has("X-Forwarded-For")).toBe(false);
+    expect(sentRequest().headers.has("x-swap-app-version")).toBe(false);
+    expect(sentRequest().headers.has("x-ledger-client-v4-ux")).toBe(false);
   });
 
-  it("does not call the network when swapId is empty", async () => {
+  it("should not send a request when swapId is empty", async () => {
     const result = await postSwapState(context, { ...request, swapId: "" });
 
     expect(result).toBeNull();
-    expect(mockedNetwork).not.toHaveBeenCalled();
+    for (const endpoint of allEndpoints) expect(endpoint).not.toHaveBeenCalled();
   });
 });
 
-describe("postSwapState error logs", () => {
-  const networkError = new Error("network down");
+describe.each([
+  ["postSwapAccepted", postSwapAccepted, endpoints.accepted, "failed to post swap accepted"],
+  ["postSwapCancelled", postSwapCancelled, endpoints.cancelled, "failed to post swap cancelled"],
+] as const)("%s error log", (name, postSwapState, endpoint, logMessage) => {
+  it("should resolve null and log the failure when the server answers an HTTP error", async () => {
+    const logSpy = jest.spyOn(logs, "log").mockImplementation(() => {});
+    endpoint.mockImplementation(() =>
+      HttpResponse.json({ message: "server down" }, { status: 500 }),
+    );
 
-  beforeEach(() => {
-    jest.clearAllMocks();
-    mockedSha256.mockReturnValue(Buffer.from("fakehash"));
-    mockedNetwork.mockRejectedValueOnce(networkError);
-  });
-
-  it("postSwapAccepted logs the failure with the logs package", async () => {
-    const result = await postSwapAccepted(context, {
+    const result = await postSwapState(context, {
       provider: "changelly",
       swapId: "swap-id",
       transactionId: "tx-id",
     });
 
     expect(result).toBeNull();
-    expect(mockedLog).toHaveBeenCalledWith(
-      "error",
-      "[postSwapAccepted] failed to post swap accepted",
-      { error: networkError },
-    );
-  });
-
-  it("postSwapCancelled logs the failure with console.error", async () => {
-    const consoleErrorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
-
-    const result = await postSwapCancelled(context, { provider: "changelly", swapId: "swap-id" });
-
-    expect(result).toBeNull();
-    expect(consoleErrorSpy).toHaveBeenCalledWith(networkError);
-    consoleErrorSpy.mockRestore();
+    expect(endpoint).toHaveBeenCalledTimes(1);
+    expect(logSpy).toHaveBeenCalledWith("error", `[${name}] ${logMessage}`, {
+      error: expect.objectContaining({ name: "LedgerAPI5xx", message: "server down" }),
+    });
+    logSpy.mockRestore();
   });
 });
 
 describe("postSwapState mock shortcut", () => {
   const mockContext = { ...context, useMocks: true };
 
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
-
-  it("postSwapAccepted returns the mock without a network call", async () => {
+  it("should return the swap accepted mock without a request", async () => {
     const result = await postSwapAccepted(mockContext, {
       provider: "changelly",
       swapId: "swap-id",
@@ -445,7 +384,7 @@ describe("postSwapState mock shortcut", () => {
     });
 
     expect(result).toBeNull();
-    expect(mockedNetwork).not.toHaveBeenCalled();
+    expect(endpoints.accepted).not.toHaveBeenCalled();
     expect(jest.mocked(mockPostSwapAccepted)).toHaveBeenCalledWith({
       provider: "changelly",
       swapId: "swap-id",
@@ -454,7 +393,7 @@ describe("postSwapState mock shortcut", () => {
     });
   });
 
-  it("postSwapCancelled returns the mock without a network call", async () => {
+  it("should return the swap cancelled mock without a request", async () => {
     const result = await postSwapCancelled(mockContext, {
       provider: "changelly",
       swapId: "swap-id",
@@ -463,7 +402,7 @@ describe("postSwapState mock shortcut", () => {
     });
 
     expect(result).toBeNull();
-    expect(mockedNetwork).not.toHaveBeenCalled();
+    expect(endpoints.cancelled).not.toHaveBeenCalled();
     expect(jest.mocked(mockPostSwapCancelled)).toHaveBeenCalledWith({
       provider: "changelly",
       swapId: "swap-id",

@@ -1,7 +1,7 @@
 import network from "@ledgerhq/live-network";
 import { log } from "@ledgerhq/logs";
 import { sha256 } from "@noble/hashes/sha2";
-import { bytesToHex } from "@noble/hashes/utils";
+import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils";
 import { mockPostSwapAccepted, mockPostSwapCancelled } from "../utils/mock";
 import { swapUserIPHeader } from "../utils/swapUserIPHeader";
 import type {
@@ -27,24 +27,28 @@ function createSwapIntentHashes({
 
     const swapIntentWithProvider = bytesToHex(
       sha256(
-        JSON.stringify({
-          provider,
-          fromAccountAddress,
-          toAccountAddress,
-          fromAmount,
-          currentday,
-        }),
+        utf8ToBytes(
+          JSON.stringify({
+            provider,
+            fromAccountAddress,
+            toAccountAddress,
+            fromAmount,
+            currentday,
+          }),
+        ),
       ),
     );
 
     const swapIntentWithoutProvider = bytesToHex(
       sha256(
-        JSON.stringify({
-          fromAccountAddress,
-          toAccountAddress,
-          fromAmount,
-          currentday,
-        }),
+        utf8ToBytes(
+          JSON.stringify({
+            fromAccountAddress,
+            toAccountAddress,
+            fromAmount,
+            currentday,
+          }),
+        ),
       ),
     );
 
@@ -57,6 +61,16 @@ function createSwapIntentHashes({
 
 const getWallet40Header = (flags?: SwapFeatureFlags): Record<string, string> =>
   flags?.wallet40Ux ? { "x-ledger-client-v4-ux": "true" } : {};
+
+const swapStateHeaders = (
+  userIP: string | undefined,
+  swapAppVersion: string | undefined,
+  flags: SwapFeatureFlags | undefined,
+): Record<string, string> => ({
+  ...swapUserIPHeader(userIP),
+  ...(swapAppVersion ? { "x-swap-app-version": swapAppVersion } : {}),
+  ...getWallet40Header(flags),
+});
 
 function definedStringFields(fields: Record<string, string | undefined>): Record<string, string> {
   const result: Record<string, string> = {};
@@ -94,12 +108,7 @@ export const postSwapAccepted = async (
       fromAmount,
     });
 
-    const ipHeader = swapUserIPHeader(context.userIP);
-    const headers = {
-      ...ipHeader,
-      ...(swapAppVersion ? { "x-swap-app-version": swapAppVersion } : {}),
-      ...getWallet40Header(flags),
-    };
+    const headers = swapStateHeaders(context.userIP, swapAppVersion, flags);
 
     await network({
       method: "POST",
@@ -162,12 +171,7 @@ export const postSwapCancelled = async (
     const payloadAddressMatchAccountAddress =
       fromAccountAddress === refundAddress && toAccountAddress === payoutAddress;
 
-    const ipHeader = swapUserIPHeader(context.userIP);
-    const headers = {
-      ...ipHeader,
-      ...(swapAppVersion ? { "x-swap-app-version": swapAppVersion } : {}),
-      ...getWallet40Header(flags),
-    };
+    const headers = swapStateHeaders(context.userIP, swapAppVersion, flags);
 
     const requestData = {
       provider,
@@ -204,7 +208,7 @@ export const postSwapCancelled = async (
       ...(Object.keys(headers).length > 0 ? { headers } : {}),
     });
   } catch (error) {
-    console.error(error);
+    log("error", "[postSwapCancelled] failed to post swap cancelled", { error });
   }
 
   return null;

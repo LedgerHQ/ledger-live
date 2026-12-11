@@ -6,7 +6,7 @@ import type {
 } from "../utils/types";
 
 export async function retrieveSwapPayload(
-  context: SwapRequestContext,
+  context: Pick<SwapRequestContext, "baseUrl">,
   data: SwapPayloadRequestData,
 ): Promise<SwapPayloadResponse> {
   const swapAxiosClient = create({
@@ -21,7 +21,7 @@ export async function retrieveSwapPayload(
     address: data.toAccountAddress,
     refundAddress: data.fromAccountAddress,
     amountFrom: data.amount,
-    amountFromInSmallestDenomination: data.amountInAtomicUnit.toString(),
+    amountFromInSmallestDenomination: data.amountInAtomicUnit.toFixed(),
     rateId: data.quoteId,
   };
 
