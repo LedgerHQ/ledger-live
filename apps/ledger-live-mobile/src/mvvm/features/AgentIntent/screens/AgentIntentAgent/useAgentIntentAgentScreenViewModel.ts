@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { useHeaderHeight } from "@react-navigation/elements";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { AgentDetailProps } from "@features/flow-agent-intent-agent-detail";
@@ -12,6 +13,7 @@ export function useAgentIntentAgentScreenViewModel(): AgentDetailProps {
   const navigation = useNavigation<Props["navigation"]>();
   const { params } = useRoute<Props["route"]>();
   const trackUsdRates = useTrackUsdRates();
+  const headerHeight = useHeaderHeight();
 
   const onTitleChange = useCallback(
     (title: string) => navigation.setOptions({ title }),
@@ -33,5 +35,6 @@ export function useAgentIntentAgentScreenViewModel(): AgentDetailProps {
     onOpenIntent,
     onViewHistory,
     trackUsdRates,
+    headerHeight,
   };
 }

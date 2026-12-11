@@ -1,9 +1,10 @@
 import React from "react";
-import { ScrollView } from "react-native";
+import { ScrollView, View } from "react-native";
 import { Banner, Box, Button, ProgressBar, Text } from "@ledgerhq/lumen-ui-rnative";
 import { useTranslation } from "@shared/i18n";
 import {
   AgentAvatar,
+  AgentHalftone,
   AgentSourceLogo,
   ErrorState,
   IntentRow,
@@ -86,7 +87,7 @@ function ReadyDetail({
               {t("agentIntent.detail.agentId", { id: agentId })}
             </Text>
           </Box>
-          {stats.total > 0 ? <ApprovalRate stats={stats} /> : null}
+          <ApprovalRate stats={stats} />
         </Box>
       </Box>
       <Box lx={{ gap: "s12" }} testID="agent-intent-about">
@@ -145,7 +146,7 @@ function ReadyDetail({
   );
 }
 
-export function AgentDetailView(props: AgentDetailViewProps) {
+function AgentDetailContent(props: AgentDetailViewProps) {
   const { t } = useTranslation();
   switch (props.status) {
     case "loading":
@@ -157,4 +158,15 @@ export function AgentDetailView(props: AgentDetailViewProps) {
     case "ready":
       return <ReadyDetail {...props} />;
   }
+}
+
+export function AgentDetailView(props: AgentDetailViewProps & Readonly<{ headerHeight: number }>) {
+  return (
+    <Box lx={{ flex: 1 }}>
+      {props.status === "ready" ? <AgentHalftone avatar={props.avatar} /> : null}
+      <View style={{ flex: 1, marginTop: props.headerHeight }}>
+        <AgentDetailContent {...props} />
+      </View>
+    </Box>
+  );
 }
