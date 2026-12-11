@@ -48,6 +48,22 @@ describe("ledgerSyncApi retries", () => {
     expect(await calls(60_000)).toBe(4);
   });
 
+  it("should not call the client again when the request is aborted while it waits to retry", async () => {
+    jest.useFakeTimers();
+    const restore = jest.fn().mockRejectedValue(new Error("backend down"));
+    const client = fakeKeyRingClient({ restore });
+    const store = renderStore();
+
+    const request = store.dispatch(ledgerSyncApi.endpoints.restoreKeyRing.initiate({ client }));
+    await jest.advanceTimersByTimeAsync(0);
+    expect(restore).toHaveBeenCalledTimes(1);
+    request.abort();
+    await jest.advanceTimersByTimeAsync(60_000);
+
+    expect((await request).error).toBeDefined();
+    expect(restore).toHaveBeenCalledTimes(1);
+  });
+
   it("should not retry the members list", async () => {
     jest.useFakeTimers();
     const listMembers = jest.fn().mockRejectedValue(new Error("backend down"));

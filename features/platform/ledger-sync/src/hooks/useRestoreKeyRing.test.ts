@@ -32,6 +32,37 @@ describe("useRestoreKeyRing", () => {
     await waitFor(() => expect(selectKeyRingTreeId(store.getState())).toBe("restored-root"));
   });
 
+  it("should share the restore in flight between every caller, then restore again once it settled", async () => {
+    const tree = deferred<ReturnType<typeof newTreeUpdate>>();
+    const restore = jest.fn(() => tree.promise);
+    const client = fakeKeyRingClient({ restore });
+    const { result } = renderLedgerSyncHook(() => ({
+      first: useRestoreKeyRing(client),
+      second: useRestoreKeyRing(client),
+    }));
+
+    const restored = { type: "restored" };
+    let outcomes!: Promise<unknown[]>;
+    act(() => {
+      outcomes = Promise.all([
+        result.current.first.refetch(),
+        result.current.second.refetch(),
+        result.current.first.refetch(),
+      ]);
+    });
+    await waitFor(() => expect(restore).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      tree.resolve(newTreeUpdate("restored-root"));
+      await outcomes;
+    });
+
+    await expect(outcomes).resolves.toEqual([restored, restored, restored]);
+    expect(restore).toHaveBeenCalledTimes(1);
+    restore.mockResolvedValue(newTreeUpdate("restored-again"));
+    await act(() => result.current.first.refetch());
+    expect(restore).toHaveBeenCalledTimes(2);
+  });
+
   it("should drop a key tree that arrives after the key ring was reset", async () => {
     const tree = deferred<ReturnType<typeof newTreeUpdate>>();
     const restore = jest.fn(() => tree.promise);

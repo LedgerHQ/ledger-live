@@ -1,6 +1,7 @@
 /**
  * @jest-environment jsdom
  */
+import { setupListeners } from "@reduxjs/toolkit/query";
 import { act, waitFor } from "@testing-library/react";
 import {
   selectIsKeyRingMember,
@@ -166,14 +167,21 @@ describe("useLedgerSyncMembers with useLedgerSyncErrorRecovery", () => {
     const restore = jest.fn(() => new Promise<never>(() => undefined));
     const listMembers = jest.fn().mockRejectedValue(new KeyRingOutdatedError());
     const client = fakeKeyRingClient({ getStream: () => fakeStream(), listMembers, restore });
-    renderLedgerSyncHook(() => {
+    const { store } = renderLedgerSyncHook(() => {
       const { handleError } = useLedgerSyncErrorRecovery({ client, onReset: jest.fn() });
       return useLedgerSyncMembers({ client, onError: handleError });
     });
-
+    const unsubscribe = setupListeners(store.dispatch);
     await waitFor(() => expect(restore).toHaveBeenCalled());
+
+    // The members fail again with a new error while the restore runs: the hook renders again.
+    act(() => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    await waitFor(() => expect(listMembers).toHaveBeenCalledTimes(2));
     await act(() => new Promise(resolve => setTimeout(resolve, 100)));
+
     expect(restore).toHaveBeenCalledTimes(1);
-    expect(listMembers).toHaveBeenCalledTimes(1);
+    unsubscribe();
   });
 });
