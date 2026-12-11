@@ -123,7 +123,7 @@ Earn behaviour is feature-flag driven. Get this wrong and the app routes to the 
 `stakePosition.spec.ts` opens a Solana delegation in the stake position dialog from the account page, legacy and Account Detail (`FF_STAKE_POSITION_ACCOUNT_PAGE`, with `accountDetail` pinned off or on). Run it with `pnpm e2e:desktop test:playwright stakePosition`.
 
 - **Seed prerequisite**: `Solana 2` must hold an activated, not deactivating, stake on mainnet that it can deactivate. The spec reads it from the app state (`openAccountWithActiveSolanaStake`) and fails with a `Blocked:` message without one.
-- **Earn backend**: mocked with `route.fulfill` (`tests/utils/earnPositionsMock.ts`) on `POST **/v3/stakes`, whose row carries the rate of the position in `interest` (the dialog shows it), and on `GET **/figment/solana/validators_summary`, which only feeds the validator list of the Solana coin module (its rate differs from the position's on purpose); the expected figures derive from the chain amount of the position.
+- **Earn backend**: mocked with `route.fulfill` (`e2e/desktop/tests/utils/earnPositionsMock.ts`) on `POST **/v3/stakes`, whose row carries the rate of the position in `interest` (the dialog shows it), and on `GET **/figment/solana/validators_summary`, which only feeds the validator list of the Solana coin module (its rate differs from the position's on purpose); the expected figures derive from the chain amount of the position.
 - **Device**: broadcast is always disabled and the tests stop on the device step (`stake-position-signature-continue`), as no device labels exist yet for the Solana deactivate and withdraw screens.
 
 ## Troubleshooting / failure taxonomy
