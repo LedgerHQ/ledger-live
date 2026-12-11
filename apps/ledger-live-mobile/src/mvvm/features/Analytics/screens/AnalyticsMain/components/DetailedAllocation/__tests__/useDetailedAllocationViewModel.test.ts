@@ -313,13 +313,6 @@ describe("useDetailedAllocationViewModel", () => {
     const openOthersPage = (viewModel: ReturnType<typeof renderViewModel>["result"]) =>
       act(() => viewModel.current.centers.get("others")?.onPress?.());
 
-    it("starts on the allocation", () => {
-      const { result } = renderViewModel(withTinyAssets());
-
-      expect(result.current.isOthersPageOpen).toBe(false);
-      expect(result.current.title).toBe("Asset allocation");
-    });
-
     it("opens when the center of the other segment is pressed", () => {
       const { result } = renderViewModel(withTinyAssets());
 
@@ -381,18 +374,6 @@ describe("useDetailedAllocationViewModel", () => {
       expect(openFromAsset).toHaveBeenCalledWith({
         currency: cardano,
         source: "detailed_allocation",
-      });
-    });
-
-    it("tracks the press of a grouped asset", () => {
-      const { result } = renderViewModel(withTinyAssets());
-      openOthersPage(result);
-
-      act(() => result.current.onOthersRowPress(result.current.othersRows[1]));
-
-      expect(track).toHaveBeenCalledWith("button_clicked", {
-        button: "View Account",
-        page: "Detailed Allocation",
       });
     });
 

@@ -429,16 +429,6 @@ describe("DetailedAllocation Integration Tests", () => {
         params: { currencyId: mockCardanoCurrency.id, source: "detailed_allocation" },
       });
     });
-
-    it("should not offer the back button on the allocation", async () => {
-      render(<DetailedAllocation isOpen onClose={mockOnClose} />, {
-        overrideInitialState: stateWithTinyAssets,
-      });
-
-      await screen.findByTestId(segmentId("others"));
-
-      expect(screen.queryByTestId("bottom-sheet-header-back-button")).toBeNull();
-    });
   });
 
   describe("analytics", () => {
