@@ -241,8 +241,8 @@ catalogs:
       specifier: 13.8.0
       version: 13.8.0
     '@ledgerhq/coin-stellar':
-      specifier: 12.3.9
-      version: 12.3.9
+      specifier: 12.3.10
+      version: 12.3.10
     '@ledgerhq/coin-tezos':
       specifier: 14.3.8
       version: 14.3.8
@@ -24544,7 +24544,7 @@ importers:
         version: link:../coin-modules/coin-stacks
       '@ledgerhq/coin-stellar':
         specifier: 'catalog:'
-        version: 12.3.9(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(debug@4.4.3)
+        version: 12.3.10(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(debug@4.4.3)
       '@ledgerhq/coin-sui':
         specifier: workspace:^
         version: link:../coin-modules/coin-sui
@@ -34053,8 +34053,8 @@ packages:
   '@ledgerhq/coin-module-framework@13.8.0':
     resolution: {integrity: sha512-gdX2/1TwGpnq32QDNSKQYw4auppjEL8Qq6laiXNVbD4R1YApX8PBzsP8gBlY3FIEojFkc3osunSS4PS9GSZUgw==}
 
-  '@ledgerhq/coin-stellar@12.3.9':
-    resolution: {integrity: sha512-336EFzznD7Y8Ikvopwn6OMPSVJ2pcFUh7nBSaSo2omtde8liKOtOWs7C4c9Ex5lF4xicYVtae/NCj6/amBJ8uw==}
+  '@ledgerhq/coin-stellar@12.3.10':
+    resolution: {integrity: sha512-2L+bfOUHmjMo5AoHVUen8lHGOZapP+qkNiQdNACgck9DGcyOFfZclfEudb7PTFeaMK28n1lY04C7hYvL6dCWaw==}
     peerDependencies:
       '@ledgerhq/live-network': ^3.1.0
 
@@ -53673,7 +53673,7 @@ snapshots:
     dependencies:
       bignumber.js: 9.1.2
 
-  '@ledgerhq/coin-stellar@12.3.9(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(debug@4.4.3)':
+  '@ledgerhq/coin-stellar@12.3.10(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(debug@4.4.3)':
     dependencies:
       '@exodus/patch-broken-hermes-typed-arrays': 1.0.0-alpha.1(patch_hash=7deb6c5bd39ee007fca03da7609b2e0dee99dbb9962c3c8715edfd026da0a732)
       '@ledgerhq/coin-module-framework': 13.8.0
