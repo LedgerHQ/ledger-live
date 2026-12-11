@@ -12,7 +12,7 @@ export const ReceiveVerificationSchema = z.discriminatedUnion("type", [
   addressVerification("address"),
   /** The device is given this address and confirms its key owns it: it cannot derive it. */
   addressVerification("addressConfirmation"),
-  /** The device derives and shows this shielded address with its shielded derivation, not `getAddress`. */
+  /** The device derives and shows this shielded address from the transparent path, not with `getAddress`. */
   addressVerification("shieldedAddress"),
   /** The device only knows a key, which controls the account. */
   z.object({
