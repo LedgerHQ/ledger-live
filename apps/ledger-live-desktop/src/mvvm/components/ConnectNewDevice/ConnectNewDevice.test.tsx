@@ -144,7 +144,7 @@ describe("ConnectNewDevice", () => {
     await user.keyboard("{Escape}");
 
     // THEN
-    expect(close).toHaveBeenCalled();
+    expect(close).toHaveBeenCalledTimes(1);
     expect(onClose).not.toHaveBeenCalled();
   });
 
@@ -164,19 +164,19 @@ describe("ConnectNewDevice", () => {
     await user.keyboard("{Escape}");
 
     // THEN
-    expect(close).toHaveBeenCalled();
+    expect(close).toHaveBeenCalledTimes(1);
   });
 
-  it("GIVEN an unknown error WHEN the user closes the dialog THEN it should call onClose", async () => {
+  it("GIVEN an unknown error WHEN the user clicks the dialog close button THEN it should call onClose once", async () => {
     // GIVEN
     const { emit, onClose, user } = setupTest();
     emit({ type: ConnectNewDeviceUIStateTypes.UnknownError, error: new Error("boom") });
 
     // WHEN
-    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Close" }));
 
     // THEN
-    expect(onClose).toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("GIVEN the flow WHEN it calls onClose THEN it should call the caller's onClose", () => {

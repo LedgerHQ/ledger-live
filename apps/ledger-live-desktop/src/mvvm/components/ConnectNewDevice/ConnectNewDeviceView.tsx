@@ -91,7 +91,7 @@ export function ConnectNewDeviceView({
       >
         <DialogContent aria-labelledby={errorTitleId} aria-describedby={undefined}>
           <DialogTitleIdProvider id={errorTitleId}>
-            <DialogHeader density="compact" onClose={onCloseErrorDialog} />
+            <DialogHeader density="compact" />
             <DialogBody className="px-24 pb-24" data-testid="connect-new-device-error-dialog">
               {errorState ? <ErrorStateView state={errorState} /> : null}
             </DialogBody>
