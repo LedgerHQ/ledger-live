@@ -238,6 +238,89 @@ describe("Xpub", () => {
       releaseSecondSync();
       await secondSync;
     });
+
+    describe("overlapping syncs", () => {
+      let usedUpTo: number;
+      let isSecondSyncStarted: boolean;
+      let releaseFirstSync: () => void;
+      let firstSyncHeld: Promise<void>;
+
+      const holdFirstSyncReceiveScan = (when: "before" | "after") => {
+        const syncAccount = xpub.syncAccount.bind(xpub);
+        jest.spyOn(xpub, "syncAccount").mockImplementation(async (...args) => {
+          const holdsThisCall = !isSecondSyncStarted && args[1] === 0;
+          if (holdsThisCall && when === "before") await firstSyncHeld;
+          const lastIndex = await syncAccount(...args);
+          if (holdsThisCall && when === "after") await firstSyncHeld;
+          return lastIndex;
+        });
+      };
+
+      beforeEach(() => {
+        usedUpTo = usedReceiveIndexes;
+        isSecondSyncStarted = false;
+        firstSyncHeld = new Promise<void>(resolve => (releaseFirstSync = resolve));
+        mockStorage.hasTx.mockImplementation(
+          ({ account, index }: { account: number; index: number }) =>
+            account === 0 && index < usedUpTo,
+        );
+      });
+
+      test("a slower sync that read older data does not overwrite the fresh address of a newer sync", async () => {
+        jest.spyOn(xpub, "fetchHydrateAndStoreNewTxs").mockResolvedValue(0);
+        holdFirstSyncReceiveScan("after");
+
+        const firstSync = xpub.sync(jest.fn());
+        await flushPromises();
+        isSecondSyncStarted = true;
+        usedUpTo = usedReceiveIndexes + 2;
+        await xpub.sync(jest.fn());
+        expect(xpub.freshAddressIndex).toBe(usedUpTo);
+
+        releaseFirstSync();
+        await firstSync;
+
+        expect(xpub.freshAddressIndex).toBe(usedUpTo);
+        expect(xpub.freshAddress).toBe(`address-0-${usedUpTo}`);
+      });
+
+      test("a slower sync that saw a newer payment moves the fresh address forward", async () => {
+        jest.spyOn(xpub, "fetchHydrateAndStoreNewTxs").mockResolvedValue(0);
+        holdFirstSyncReceiveScan("before");
+
+        const firstSync = xpub.sync(jest.fn());
+        await flushPromises();
+        isSecondSyncStarted = true;
+        await xpub.sync(jest.fn());
+        expect(xpub.freshAddressIndex).toBe(usedReceiveIndexes);
+
+        usedUpTo = usedReceiveIndexes + 1;
+        releaseFirstSync();
+        await firstSync;
+
+        expect(xpub.freshAddressIndex).toBe(usedUpTo);
+        expect(xpub.freshAddress).toBe(`address-0-${usedUpTo}`);
+      });
+
+      test("a newer sync that fails does not discard the result of an older one", async () => {
+        jest.spyOn(xpub, "fetchHydrateAndStoreNewTxs").mockImplementation(async () => {
+          if (isSecondSyncStarted) throw new Error("explorer unavailable");
+          return 0;
+        });
+        holdFirstSyncReceiveScan("after");
+
+        const firstSync = xpub.sync(jest.fn());
+        await flushPromises();
+        isSecondSyncStarted = true;
+        await expect(xpub.sync(jest.fn())).rejects.toThrow("explorer unavailable");
+
+        releaseFirstSync();
+        await firstSync;
+
+        expect(xpub.freshAddressIndex).toBe(usedReceiveIndexes);
+        expect(xpub.freshAddress).toBe(`address-0-${usedReceiveIndexes}`);
+      });
+    });
   });
 
   test("getXpubBalance", async () => {
