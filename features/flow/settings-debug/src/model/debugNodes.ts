@@ -37,6 +37,7 @@ export const DEBUG_NODES = [
     sharedTool("contentCards", "Grid2", ["qa"]),
     desktopTool("genericAwarenessModal", "Slideshow", ["qa"]),
     sharedTool("analyticsConsentQa", "ShieldCheck", ["qa"]),
+    desktopTool("addAccount", "Wallet", ["device", "qa"]),
     mobileTool("notificationsPromptQa", "Bell", ["qa"]),
     mobileTool("largeMover", "Dollar", ["qa"]),
     mobileTool("playground", "Code"),

@@ -45,6 +45,8 @@ export type AddAccountFlowProps<SetupInput, Flow extends string> = {
   readonly Executor: AddAccountExecutor<SetupInput, Flow>;
   readonly buildSetupInput: () => Promise<SetupInput>;
   readonly scanRules?: () => ScanRules;
+  /** A row stays hidden until its balance read finishes. */
+  readonly awaitBalance?: boolean;
   readonly device?: AddAccountDevice;
   readonly isToken?: boolean;
   readonly lock?: ReactNode;

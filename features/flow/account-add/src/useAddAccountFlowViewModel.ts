@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { shallowEqual, useDispatch, useSelector } from "react-redux";
 import type { ThunkDispatch, UnknownAction } from "@reduxjs/toolkit";
-import { getAccountDataRuntime } from "@domain/api-account-data";
+import { fetchAccountData, getAccountDataRuntime } from "@domain/api-account-data";
+import { selectAccountDataStatus, type AccountDataRootState } from "@domain/entity-account-data";
+import { selectAccountBalances, type WithAccountBalances } from "@domain/entity-account-balance";
 import {
   accountsSlice,
   discoveredAccountsCleared,
@@ -64,6 +66,20 @@ import type { ScanIntent } from "./sessions/createScanIntent";
 import { createScanIntent } from "./sessions/createScanIntent";
 
 const selectAccountEntries = (state: { accountEntries: AccountsState }) => state.accountEntries;
+
+const EMPTY_BALANCES: Readonly<Record<string, string>> = {};
+const EMPTY_BALANCE_ROOT: BalanceRoot = {};
+
+type BalanceRoot = Partial<AccountDataRootState & WithAccountBalances>;
+
+function resolvedBalance(state: BalanceRoot, accountUUID: AccountUUID): string | undefined {
+  if (!state.accountBalances || !state.accountData) return undefined;
+  const amount = selectAccountBalances({ accountBalances: state.accountBalances }, accountUUID)?.[0]
+    ?.balance;
+  if (amount !== undefined) return amount;
+  return selectAccountDataStatus({ accountData: state.accountData }, "balance", accountUUID)?.error
+    ?.message;
+}
 const { selectAccountEntry } = accountsSlice.getSelectors();
 
 type Run<SetupInput, Flow extends string> =
@@ -90,10 +106,26 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
   const operation = useOperation(ADD_ACCOUNT_OPERATION, { abandonOnUnmount: false });
   const [busy, setBusy] = useState(false);
   const labels = useAddAccountLabels();
+  const awaitBalance = props.awaitBalance === true;
+  const balanceRoot = useSelector(
+    (state: BalanceRoot) =>
+      awaitBalance
+        ? { accountBalances: state.accountBalances, accountData: state.accountData }
+        : EMPTY_BALANCE_ROOT,
+    shallowEqual,
+  );
   const [journey, setJourney] = useState<AddAccountJourney<AccountDescriptor>>(startJourney);
   const [run, setRun] = useState<Run<SetupInput, Flow> | null>(null);
   const [notice, setNotice] = useState<AddAccountNotice | undefined>();
   const [attemptOpen, setAttemptOpen] = useState(true);
+  const resolvedBalances = awaitBalance
+    ? Object.fromEntries(
+        journey.found.flatMap(account => {
+          const balance = resolvedBalance(balanceRoot, account.accountUUID);
+          return balance === undefined ? [] : [[account.accountUUID, balance]];
+        }),
+      )
+    : EMPTY_BALANCES;
 
   const propsRef = useRef(props);
   const journeyRef = useRef(journey);
@@ -132,6 +164,7 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
     reported.current = true;
     propsRef.current.onCancel(trigger);
   }, []);
+  const balanceRequests = useRef(new Set<AccountUUID>());
 
   useEffect(() => {
     return () => {
@@ -154,6 +187,21 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
       });
     };
   }, [dispatch, endDetachedOperation, reportCancel]);
+
+  useEffect(() => {
+    if (!awaitBalance) return;
+    for (const account of journey.found) {
+      if (balanceRequests.current.has(account.accountUUID)) continue;
+      balanceRequests.current.add(account.accountUUID);
+      void dispatch((dispatch, getState, extra) =>
+        fetchAccountData("balance", account.descriptor, { maxAge: 0 })(
+          dispatch,
+          getState as () => AccountDataRootState,
+          extra,
+        ),
+      );
+    }
+  }, [awaitBalance, dispatch, journey.found]);
 
   useEffect(() => {
     propsRef.current = props;
@@ -363,6 +411,7 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
     activeRun.current = id;
     stoppedByUser.current = false;
     remembered.current.clear();
+    balanceRequests.current.clear();
     dispatch(discoveredAccountsCleared());
     let markedScanning = false;
     const { currency, sourceFlow, buildSetupInput, derive, scanRules } = propsRef.current;
@@ -463,10 +512,14 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
     completion,
   );
 
-  const rows = freshAccounts(journey.found, isHeldNow).map(account => ({
+  const foundRows = freshAccounts(journey.found, isHeldNow).filter(
+    account => !awaitBalance || resolvedBalances[account.accountUUID] !== undefined,
+  );
+  const rows = foundRows.map(account => ({
     accountUUID: account.accountUUID,
     title: foundRowTitle(props.currency, account.candidate),
     detail: [
+      awaitBalance ? resolvedBalances[account.accountUUID] : undefined,
       account.existence.used ? labels.used : labels.fresh,
       journey.selected.has(account.accountUUID) ? labels.selected : undefined,
     ]
@@ -474,6 +527,11 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
       .join(", "),
     selected: journey.selected.has(account.accountUUID),
   }));
+  const balancesReady =
+    !awaitBalance ||
+    selectedFound(journey)
+      .filter(account => !isHeldNow(account.descriptor))
+      .every(account => resolvedBalances[account.accountUUID] !== undefined);
 
   return {
     scan:
@@ -524,6 +582,7 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
       backLabel: labels.back,
       canContinue:
         attemptOpen &&
+        balancesReady &&
         journey.phase === "selecting" &&
         !busy &&
         (plan.toAdd.length > 0 || plan.toComplete.length > 0),
