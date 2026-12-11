@@ -20,3 +20,8 @@ export const DERIVATION_MIRROR_PLUGIN = fileURLToPath(
 
 /** Absolute path of the `legacy-ui` oxlint JS plugin, for a config's `jsPlugins`. */
 export const LEGACY_UI_PLUGIN = fileURLToPath(new URL("./src/legacy-ui.mts", import.meta.url));
+
+/** Absolute path of the `restricted-syntax` oxlint JS plugin, for a config's `jsPlugins`. */
+export const RESTRICTED_SYNTAX_PLUGIN = fileURLToPath(
+  new URL("./src/restricted-syntax.mts", import.meta.url),
+);

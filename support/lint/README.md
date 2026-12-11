@@ -413,4 +413,10 @@ app's `oxlint-suppressions.json` fails because the waivers replace oxlint's base
 `legacy-ui/*` rule in its rule list (not in its `-- explanation`) fails for the same reason, and so does
 one that names no rule when it covers a legacy import, or a `<UI.Flex />` element of a namespace import of one, in a file outside the folder waivers (a file waiver would otherwise let it hide a banned component).
 
+### `restricted-syntax/no-restricted-syntax`
+
+[`src/restricted-syntax.mts`](src/restricted-syntax.mts) is ESLint's `no-restricted-syntax`, which oxlint does not ship: each option is an esquery selector and the message reported on every node it matches. Desktop's `lint:guardrails` (`oxlint.guardrails.config.mts`) uses it for the `shell.openExternal` guard and the Send boundaries.
+
+The desktop config runs apart from the main lint, from `src/` so the app's `oxlint-suppressions.json` does not apply, with `eslint-disable` comments ignored. An `oxlint-disable` comment still applies: ESLint's `noInlineConfig` has no oxlint equivalent.
+
 Run the rules' tests with `nx run @support/lint:test`.
