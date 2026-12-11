@@ -33,6 +33,7 @@ import {
   formatTrongridTxResponse,
 } from "./format";
 import {
+  AccountInternalTransactionAPI,
   AccountTronAPI,
   Block,
   BlockWithTransactionsAPI,
@@ -48,13 +49,16 @@ import {
   TriggerConstantContractParams,
   TriggerConstantContractResponse,
 } from "./types";
+import { readCallValues } from "./callValue";
 import { abiEncodeTrc20Transfer, hexToAscii, trc20ContractAddressFromLogs } from "./utils";
+import { isValueTransferNote } from "./internalTxNotes";
 
 const getBaseApiUrl = (config: TronCoinConfig): string => config.explorer.url;
 
 function isValidNativeTx(tx: TransactionTronAPI): boolean {
   // tx_id indicates a malformed/duplicated entry from TronGrid — these must be excluded.
-  // Transactions with internal_transactions are valid and should be included.
+  // Transactions with internal_transactions are valid and should be included. The value their
+  // contracts move is read from the internal-transactions endpoint instead (`TxEndpoint`).
   return !tx.tx_id;
 }
 
@@ -712,6 +716,13 @@ async function getAllTransactions<T>(
   return all;
 }
 
+const TRONGRID_ORIGIN = /^https:\/\/api(\.[a-z]+)?\.trongrid\.io(:\d+)?(?=[/?]|$)/;
+
+/** TronGrid's next-page link, on the configured explorer host. */
+function toConfiguredHost(config: TronCoinConfig, url: string | undefined): string | undefined {
+  return url?.replace(TRONGRID_ORIGIN, getBaseApiUrl(config));
+}
+
 const getTransactions = async (
   logger: Logger,
   config: TronCoinConfig,
@@ -723,10 +734,7 @@ const getTransactions = async (
   const transactions = await fetchWithBaseUrl<
     TransactionResponseTronAPI<TransactionTronAPI | MalformedTransactionTronAPI>
   >(logger, url);
-  const nextUrl = transactions.meta.links?.next?.replace(
-    /https:\/\/api(\.[a-z]*)?.trongrid.io/,
-    getBaseApiUrl(config),
-  );
+  const nextUrl = toConfiguredHost(config, transactions.meta.links?.next);
   const results = transactions.data ?? [];
   return {
     results,
@@ -746,10 +754,25 @@ const getTrc20 = async (
 
   return {
     results: transactions.data,
-    nextUrl: transactions.meta.links?.next?.replace(
-      /https:\/\/api(\.[a-z]*)?.trongrid.io/,
-      getBaseApiUrl(config),
-    ),
+    nextUrl: toConfiguredHost(config, transactions.meta.links?.next),
+  };
+};
+
+const getInternalTransactions = async (
+  logger: Logger,
+  config: TronCoinConfig,
+  url: string,
+): Promise<{
+  results: Array<AccountInternalTransactionAPI>;
+  nextUrl?: string;
+}> => {
+  const transactions = await fetchWithBaseUrl<
+    TransactionResponseTronAPI<AccountInternalTransactionAPI>
+  >(logger, url);
+
+  return {
+    results: transactions.data ?? [],
+    nextUrl: toConfiguredHost(config, transactions.meta.links?.next),
   };
 };
 
@@ -772,11 +795,22 @@ export const defaultFetchParams: FetchParams = {
   order: "desc",
 } as const;
 
-export type TxEndpoint = "native" | "trc20";
+/**
+ * TronGrid's account endpoints: transactions, TRC20 transfers, and internal transactions — the TRX
+ * or TRC10 a contract moved to or from the account during a transaction, which the other two never
+ * list, even when the transaction does not otherwise involve the account (a contract's
+ * SELFDESTRUCT naming it as beneficiary, a DEX payout to a router's caller).
+ */
+export type TxEndpoint = "native" | "trc20" | "internal";
+
+/** A transaction that moved value to or from the account through its contracts. */
+export type InternalTransferTx = { txID: string; date: Date };
 
 export type TxEndpointPage = {
   rawTimestamps: number[];
   txs: TrongridTxInfo[];
+  /** The internal-transactions endpoint's records: what they moved is read from the receipts. */
+  internalTransferTxs?: InternalTransferTx[];
   next?: string;
 };
 
@@ -799,15 +833,59 @@ async function toNativePage(
     results
       .filter(isTransactionTronAPI)
       .filter(isValidNativeTx)
-      .map(tx =>
-        formatTrongridTxResponse(logger, tx, addr => accountNamesCache(logger, config, addr)),
-      ),
+      .map(async tx => {
+        const info = await formatTrongridTxResponse(logger, tx, addr =>
+          accountNamesCache(logger, config, addr),
+        );
+        return info && isSuccessfulTriggerSmartContract(info)
+          ? toCallValueTxs(logger, tx, info)
+          : [info];
+      }),
   );
   return {
     rawTimestamps: results.map(tx => tx.block_timestamp),
-    txs: compact(formatted).filter(tx => !isSuccessfulTriggerSmartContract(tx)),
+    txs: compact(formatted.flat()),
     next,
   };
+}
+
+/**
+ * A successful smart contract call's own record, as the value its sender attached to it: TRX
+ * (`call_value`, possibly 0, with the transaction's fee) and TRC10, if any (without the fee). The
+ * formatter reads the record as a TRC20 transfer from its call data, which only the TRC20 endpoint
+ * reports reliably, so that reading is replaced.
+ */
+function toCallValueTxs(
+  logger: Logger,
+  tx: TransactionTronAPI,
+  info: TrongridTxInfo,
+): TrongridTxInfo[] {
+  const { parameter, type } = tx.raw_data.contract[0];
+  const contractAddress = parameter.value.contract_address;
+  const call: TrongridTxInfo = {
+    ...info,
+    to: contractAddress ? encode58Check(contractAddress) : undefined,
+    value: new BigNumber(0),
+    tokenType: undefined,
+    tokenId: undefined,
+    tokenAddress: undefined,
+    isCallValue: true,
+  };
+
+  const values = readCallValues(logger, tx.txID, type, parameter.value);
+  const trx = values.find(value => value.tokenId === undefined);
+  const trc10 = values.filter(value => value.tokenId !== undefined);
+  return [
+    { ...call, value: new BigNumber((trx?.amount ?? 0n).toString()) },
+    ...trc10.map(({ amount, tokenId }) => ({
+      ...call,
+      value: new BigNumber(amount.toString()),
+      fee: new BigNumber(0),
+      tokenType: "trc10" as const,
+      tokenId,
+      idSuffix: "call-token-value",
+    })),
+  ];
 }
 
 async function toTrc20Page(
@@ -827,6 +905,30 @@ async function toTrc20Page(
   };
 }
 
+function movesValue(callValue: Record<string, number> | undefined): boolean {
+  return Object.values(callValue ?? {}).some(amount => amount > 0);
+}
+
+function toInternalPage(
+  results: AccountInternalTransactionAPI[],
+  next: string | undefined,
+): TxEndpointPage {
+  return {
+    rawTimestamps: results.map(tx => tx.block_timestamp),
+    txs: [],
+    // An entry that sends no value gives no operation: its receipt would cost a request for nothing.
+    internalTransferTxs: results
+      .filter(
+        tx =>
+          !tx.data?.rejected &&
+          isValueTransferNote(tx.data?.note) &&
+          movesValue(tx.data?.call_value),
+      )
+      .map(tx => ({ txID: tx.tx_id, date: new Date(tx.block_timestamp) })),
+    next,
+  };
+}
+
 export async function fetchTronAccountTxsPage(
   logger: Logger,
   config: TronCoinConfig,
@@ -837,21 +939,29 @@ export async function fetchTronAccountTxsPage(
     params.maxTimestamp !== undefined ? `&max_timestamp=${params.maxTimestamp}` : "";
   const queryParams = `limit=${params.limit}&min_timestamp=${params.minTimestamp}${maxTimestampParam}&order_by=block_timestamp,${params.order}`;
 
-  const [native, trc20] = await Promise.all([
+  const accountUrl = `${getBaseApiUrl(config)}/v1/accounts/${addr}`;
+
+  const [native, trc20, internal] = await Promise.all([
     fetchTronAccountTxsEndpointPage(
       logger,
       config,
       "native",
-      `${getBaseApiUrl(config)}/v1/accounts/${addr}/transactions?${queryParams}`,
+      `${accountUrl}/transactions?${queryParams}`,
     ),
     fetchTronAccountTxsEndpointPage(
       logger,
       config,
       "trc20",
-      `${getBaseApiUrl(config)}/v1/accounts/${addr}/transactions/trc20?${queryParams}&get_detail=true`,
+      `${accountUrl}/transactions/trc20?${queryParams}&get_detail=true`,
+    ),
+    fetchTronAccountTxsEndpointPage(
+      logger,
+      config,
+      "internal",
+      `${accountUrl}/internal-transactions?${queryParams}`,
     ),
   ]);
-  return { native, trc20 };
+  return { native, trc20, internal };
 }
 
 export async function fetchTronAccountTxsEndpointPage(
@@ -863,6 +973,10 @@ export async function fetchTronAccountTxsEndpointPage(
   if (endpoint === "native") {
     const { results, nextUrl } = await getTransactions(logger, config, url);
     return toNativePage(logger, config, results, nextUrl);
+  }
+  if (endpoint === "internal") {
+    const { results, nextUrl } = await getInternalTransactions(logger, config, url);
+    return toInternalPage(results, nextUrl);
   }
   const { results, nextUrl } = await getTrc20(logger, config, url);
   return toTrc20Page(logger, config, results, nextUrl);

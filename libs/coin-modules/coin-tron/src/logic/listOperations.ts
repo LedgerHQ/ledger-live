@@ -1,11 +1,14 @@
 import { Operation, Page } from "@ledgerhq/coin-module-framework/api/index";
 import { promiseAllBatched } from "@ledgerhq/coin-module-framework/promises";
 import type { Logger } from "@ledgerhq/coin-module-framework/config";
+import BigNumber from "bignumber.js";
 import type { TronCoinConfig } from "../config";
 import {
   fetchTronAccountTxsEndpointPage,
   fetchTronAccountTxsPage,
   getBlock,
+  getTransactionInfoById,
+  InternalTransferTx,
   TxEndpoint,
   TxEndpointPage,
 } from "../network";
@@ -17,16 +20,23 @@ import { Block } from "../network/types";
 import { TrongridTxInfo } from "../types";
 import {
   compareTxsByTimestamp,
+  formatCursor,
   Order,
   pageBoundary,
   parseCursor,
   stepPast,
   walksBefore,
 } from "./cursor";
-import { TronEmptyPage, TronPageServedTwice } from "../types/errors";
+import { TronEmptyPage, TronMissingReceipt, TronPageServedTwice } from "../types/errors";
 import { aggregateTrc20Transfers } from "./aggregateTrc20Transfers";
+import { InternalTransfer, readInternalTransfers } from "./internalTransfers";
 
 // A page is cut only between block timestamps, so a transaction is never split across pages.
+
+const TX_ENDPOINTS: readonly TxEndpoint[] = ["native", "trc20", "internal"];
+const ACCOUNT_TX_ENDPOINTS: readonly TxEndpoint[] = ["native", "trc20"];
+
+const RECEIPT_GRACE_PERIOD_MS = 10 * 60 * 1000;
 
 export type ListOperationsOptions = {
   limit: number;
@@ -46,58 +56,195 @@ export async function listOperations(
 
   const firstPages = await fetchTronAccountTxsPage(logger, config, address, {
     limit,
-    minTimestamp: order === "asc" ? (start ?? options.minTimestamp) : options.minTimestamp,
-    maxTimestamp: order === "asc" ? undefined : (start ?? undefined),
+    minTimestamp:
+      order === "asc" ? (start?.timestamp ?? options.minTimestamp) : options.minTimestamp,
+    maxTimestamp: order === "asc" ? undefined : start?.timestamp,
     order,
   });
-  const [native, trc20] = await Promise.all([
-    skipEmptyLinkedPages(logger, config, "native", firstPages.native, new Set()),
-    skipEmptyLinkedPages(logger, config, "trc20", firstPages.trc20, new Set()),
-  ]);
+  const pages = await mapEndpoints(endpoint =>
+    skipEmptyLinkedPages(logger, config, endpoint, firstPages[endpoint], new Set()),
+  );
 
+  const endpointsWithRecordsLeft = start?.onlyInternalRemains ? TX_ENDPOINTS : ACCOUNT_TX_ENDPOINTS;
   const cursorPageIsEmpty =
-    start !== null && native.rawTimestamps.length === 0 && trc20.rawTimestamps.length === 0;
+    start !== null &&
+    endpointsWithRecordsLeft.every(endpoint => pages[endpoint].rawTimestamps.length === 0);
   if (cursorPageIsEmpty) {
     throw new TronEmptyPage(
       `TronGrid returned empty page for cursor ${cursor} — transient failure, retry required`,
     );
   }
 
-  const { txs, next } = await cutPage(logger, config, order, { native, trc20 });
+  const { txs, internalTransferTxs, next } = await cutPage(logger, config, address, order, pages);
   const summedTxs = aggregateTrc20Transfers(txs, address);
-  return { items: await toOperations(logger, config, address, summedTxs), next };
+  const internalTxs = await readInternalTransfersOf(
+    logger,
+    config,
+    address,
+    internalTransferTxs,
+    txs,
+  );
+  // A stable sort: a transaction's internal transfers follow the operations of its timestamp.
+  const pageTxs = [...summedTxs, ...internalTxs].sort(compareTxsByTimestamp(order));
+  return { items: await toOperations(logger, config, address, pageTxs), next };
+}
+
+async function mapEndpoints<T>(
+  read: (endpoint: TxEndpoint) => Promise<T>,
+): Promise<Record<TxEndpoint, T>> {
+  const [native, trc20, internal] = await Promise.all(TX_ENDPOINTS.map(read));
+  return { native, trc20, internal };
+}
+
+type PageContent = { txs: TrongridTxInfo[]; internalTransferTxs: InternalTransferTx[] };
+
+const keepAll = () => true;
+
+/**
+ * The page's records whose timestamp passes `keep`. The internal-transactions endpoint is cut by
+ * the same rule as the others, so an internal transfer is listed on the page of the transaction
+ * that made it, and only there.
+ */
+function pageContent(page: TxEndpointPage, keep: (timestamp: number) => boolean): PageContent {
+  return {
+    txs: page.txs.filter(tx => keep(tx.date.getTime())),
+    internalTransferTxs: (page.internalTransferTxs ?? []).filter(tx => keep(tx.date.getTime())),
+  };
+}
+
+/**
+ * The TRX (or TRC10) contracts moved to or from the account, read from the receipts of the
+ * transactions the internal-transactions endpoint lists: its records have no block number. Each
+ * value moved gives an operation of its own, under the transaction's hash, with no fee — the
+ * transaction's sender already paid for its execution.
+ *
+ * One receipt per transaction is the only request made: the receipt says whether the transaction
+ * succeeded, and the sender comes from the transaction when the page lists it too.
+ */
+async function readInternalTransfersOf(
+  logger: Logger,
+  config: TronCoinConfig,
+  address: string,
+  internalTransferTxs: InternalTransferTx[],
+  listedTxs: TrongridTxInfo[],
+): Promise<TrongridTxInfo[]> {
+  const txsById = new Map(internalTransferTxs.map(tx => [tx.txID, tx]));
+  const listedById = new Map(listedTxs.map(tx => [tx.txID, tx]));
+  const perTx = await promiseAllBatched(3, [...txsById.values()], async ({ txID, date }) => {
+    const receipt = await getTransactionInfoById(logger, config, txID);
+    if (receipt?.blockNumber === undefined) {
+      const mayStillBeIndexed = Date.now() - date.getTime() < RECEIPT_GRACE_PERIOD_MS;
+      if (mayStillBeIndexed) {
+        throw new TronMissingReceipt(`No receipt yet for transaction ${txID}, retry required`);
+      }
+      logger("tron-error", "skipping internal transfers of a transaction without receipt", {
+        txID,
+      });
+      return [];
+    }
+    // A failed transaction's revert undoes every value its contracts moved.
+    if (receipt.receipt?.result !== undefined && receipt.receipt.result !== "SUCCESS") return [];
+
+    const listed = listedById.get(txID);
+    const sender = listed?.feesPayer ?? listed?.from;
+    const parent: InternalTransferParent = {
+      txID,
+      date,
+      blockHeight: receipt.blockNumber,
+      type: listed?.type === "CreateSmartContract" ? "CreateSmartContract" : "TriggerSmartContract",
+      ...(sender ? { feesPayer: sender } : {}),
+    };
+    const accountTransfers = readInternalTransfers(logger, receipt).filter(
+      ({ from, to }) => from === address || to === address,
+    );
+    if (accountTransfers.length === 0) {
+      logger("tron-error", "receipt has no internal transfer of the account TronGrid listed", {
+        txID,
+      });
+    }
+    return accountTransfers
+      .filter(({ from, to }) => from !== to)
+      .map(transfer => toInternalTxInfo(parent, transfer));
+  });
+  return perTx.flat();
+}
+
+type InternalTransferParent = Pick<
+  TrongridTxInfo,
+  "txID" | "date" | "blockHeight" | "type" | "feesPayer"
+>;
+
+function toInternalTxInfo(
+  parent: InternalTransferParent,
+  { index, from, to, amount, tokenId }: InternalTransfer,
+): TrongridTxInfo {
+  return {
+    ...parent,
+    from,
+    to,
+    value: new BigNumber(amount.toString()),
+    fee: new BigNumber(0),
+    hasFailed: false,
+    internalIndex: index,
+    ...(tokenId ? { tokenType: "trc10", tokenId } : {}),
+  };
 }
 
 async function cutPage(
   logger: Logger,
   config: TronCoinConfig,
+  address: string,
   order: Order,
   pages: Record<TxEndpoint, TxEndpointPage>,
-): Promise<{ txs: TrongridTxInfo[]; next: string | undefined }> {
-  const boundary = pageBoundary(order, [pages.native, pages.trc20]);
+): Promise<PageContent & { next: string | undefined }> {
+  const merge = (contents: Record<TxEndpoint, PageContent>): PageContent => ({
+    txs: mergeEndpoints(order, address, contents.native.txs, contents.trc20.txs),
+    internalTransferTxs: contents.internal.internalTransferTxs,
+  });
+  const cut = (keep: (timestamp: number) => boolean) =>
+    merge({
+      native: pageContent(pages.native, keep),
+      trc20: pageContent(pages.trc20, keep),
+      internal: pageContent(pages.internal, keep),
+    });
+
+  const onlyInternalRemains = (hasRecordsLeft: (endpoint: TxEndpoint) => boolean) =>
+    !ACCOUNT_TX_ENDPOINTS.some(hasRecordsLeft);
+
+  const boundary = pageBoundary(
+    order,
+    TX_ENDPOINTS.map(endpoint => pages[endpoint]),
+  );
   if (boundary === undefined) {
-    return { txs: mergeEndpoints(order, pages.native.txs, pages.trc20.txs), next: undefined };
+    return { ...cut(keepAll), next: undefined };
   }
 
   const isBeforeBoundary = (ts: number) => walksBefore(order, ts, boundary);
-  if (
-    pages.native.rawTimestamps.some(isBeforeBoundary) ||
-    pages.trc20.rawTimestamps.some(isBeforeBoundary)
-  ) {
-    const before = (txs: TrongridTxInfo[]) => txs.filter(tx => isBeforeBoundary(tx.date.getTime()));
+  if (TX_ENDPOINTS.some(endpoint => pages[endpoint].rawTimestamps.some(isBeforeBoundary))) {
+    const hasRecordsLeft = (endpoint: TxEndpoint) =>
+      pages[endpoint].next !== undefined ||
+      pages[endpoint].rawTimestamps.some(ts => !isBeforeBoundary(ts));
     return {
-      txs: mergeEndpoints(order, before(pages.native.txs), before(pages.trc20.txs)),
-      next: String(boundary),
+      ...cut(isBeforeBoundary),
+      next: formatCursor({
+        timestamp: boundary,
+        onlyInternalRemains: onlyInternalRemains(hasRecordsLeft),
+      }),
     };
   }
 
-  const [nativeGroup, trc20Group] = await Promise.all([
-    readWholeTimestampGroup(logger, config, "native", pages.native, boundary),
-    readWholeTimestampGroup(logger, config, "trc20", pages.trc20, boundary),
-  ]);
+  const groups = await mapEndpoints(endpoint =>
+    readWholeTimestampGroup(logger, config, endpoint, pages[endpoint], boundary),
+  );
+  const hasMore = TX_ENDPOINTS.some(endpoint => groups[endpoint].hasMore);
   return {
-    txs: mergeEndpoints(order, nativeGroup.txs, trc20Group.txs),
-    next: nativeGroup.hasMore || trc20Group.hasMore ? String(stepPast(order, boundary)) : undefined,
+    ...merge(groups),
+    next: hasMore
+      ? formatCursor({
+          timestamp: stepPast(order, boundary),
+          onlyInternalRemains: onlyInternalRemains(endpoint => groups[endpoint].hasMore),
+        })
+      : undefined,
   };
 }
 
@@ -108,10 +255,10 @@ async function readWholeTimestampGroup(
   firstPage: TxEndpointPage,
   timestamp: number,
   followed: Set<string> = new Set(),
-): Promise<{ txs: TrongridTxInfo[]; hasMore: boolean }> {
-  const txs = firstPage.txs.filter(tx => tx.date.getTime() === timestamp);
-  if (firstPage.rawTimestamps.some(ts => ts !== timestamp)) return { txs, hasMore: true };
-  if (firstPage.next === undefined) return { txs, hasMore: false };
+): Promise<PageContent & { hasMore: boolean }> {
+  const group = pageContent(firstPage, ts => ts === timestamp);
+  if (firstPage.rawTimestamps.some(ts => ts !== timestamp)) return { ...group, hasMore: true };
+  if (firstPage.next === undefined) return { ...group, hasMore: false };
 
   const nextPage = await followNext(logger, config, endpoint, firstPage.next, followed);
   const rest = await readWholeTimestampGroup(
@@ -122,7 +269,11 @@ async function readWholeTimestampGroup(
     timestamp,
     followed,
   );
-  return { txs: [...txs, ...rest.txs], hasMore: rest.hasMore };
+  return {
+    txs: [...group.txs, ...rest.txs],
+    internalTransferTxs: [...group.internalTransferTxs, ...rest.internalTransferTxs],
+    hasMore: rest.hasMore,
+  };
 }
 
 async function skipEmptyLinkedPages(
@@ -153,12 +304,55 @@ function followNext(
 
 function mergeEndpoints(
   order: Order,
+  address: string,
   nativeTxs: TrongridTxInfo[],
   trc20Txs: TrongridTxInfo[],
 ): TrongridTxInfo[] {
   const trc20TxIds = new Set(trc20Txs.map(tx => tx.txID));
-  const nativeTxsWithoutTrc20Record = nativeTxs.filter(tx => !trc20TxIds.has(tx.txID));
-  return [...nativeTxsWithoutTrc20Record, ...trc20Txs].sort(compareTxsByTimestamp(order));
+  const txIdsWithTokenCallValue = new Set(
+    nativeTxs.filter(tx => tx.isCallValue && tx.idSuffix !== undefined).map(tx => tx.txID),
+  );
+  const nativeTxsToList = nativeTxs.flatMap(tx => {
+    if (tx.isCallValue) {
+      return toListedCallValue(
+        tx,
+        address,
+        trc20TxIds.has(tx.txID),
+        txIdsWithTokenCallValue.has(tx.txID),
+      );
+    }
+    return trc20TxIds.has(tx.txID) ? [] : [tx];
+  });
+  // Consumers charge a transaction's fee through its native operation when it has one, as for
+  // coin-evm, and otherwise through its first token operation: the TRX call value takes the fee
+  // off the call's TRC20 records.
+  const txIdsWithNativeFee = new Set(
+    nativeTxsToList.filter(tx => tx.idSuffix === CALL_VALUE_SUFFIX).map(tx => tx.txID),
+  );
+  const trc20TxsToList = trc20Txs.map(tx =>
+    txIdsWithNativeFee.has(tx.txID) ? { ...tx, fee: new BigNumber(0) } : tx,
+  );
+  return [...nativeTxsToList, ...trc20TxsToList].sort(compareTxsByTimestamp(order));
+}
+
+const CALL_VALUE_SUFFIX = "call-value";
+
+/**
+ * A call's value, listed for its sender or its contract only. A call the TRC20 endpoint lists too
+ * keeps the transaction id on its TRC20 record: the TRX attached becomes an operation of its own,
+ * which carries the fee. With no TRX attached, that operation is only kept to carry the fee away
+ * from a TRC10 call value, whose operation has none.
+ */
+function toListedCallValue(
+  tx: TrongridTxInfo,
+  address: string,
+  hasTrc20Record: boolean,
+  hasTokenCallValue: boolean,
+): TrongridTxInfo[] {
+  if (tx.from !== address && tx.to !== address) return [];
+  if (tx.idSuffix !== undefined || !hasTrc20Record) return [tx];
+  if ((!tx.value || tx.value.isZero()) && !hasTokenCallValue) return [];
+  return [{ ...tx, idSuffix: CALL_VALUE_SUFFIX }];
 }
 
 async function toOperations(
