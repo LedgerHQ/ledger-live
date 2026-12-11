@@ -49,6 +49,12 @@ sorting and error digestion of quotes stay with the caller.
     `@ledgerhq/wallet-api-exchange-module`. The other types are copies of the
     live-common swap types. A type test in live-common keeps each copy the same
     as its source.
+- `fetchCurrencyAll`, `fetchCurrencyFrom`, `fetchCurrencyTo` — the `/currencies/all`,
+  `/currencies/from` and `/currencies/to` requests, in `src/currencies/`. Each
+  one takes a `SwapRequestContext` first and returns the unique currency ids.
+  When `useMocks` is set, each one returns its mock data and makes no request.
+  The caller sets `useMocks`. In live-common, `fetchCurrencyTo` uses a
+  different mock condition than the two other calls.
 - `./mock` — `mockGetStatus`, `mockPostSwapAccepted` and
   `mockPostSwapCancelled`, the status and swap-state mocks for the mock mode.
 
