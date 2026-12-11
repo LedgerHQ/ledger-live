@@ -1,4 +1,7 @@
-// shell.openExternal guard — uses a no-restricted-syntax AST selector that oxlint cannot express.
+import { defineConfig } from "oxlint";
+import { RESTRICTED_SYNTAX_PLUGIN } from "@support/lint/plugins";
+
+// Run apart from the main lint, so its suppressions file and `eslint-disable` comments do not apply.
 
 const shellOpenExternalRestrictions = [
   {
@@ -41,33 +44,33 @@ const sendImportRestrictions = [
   },
 ];
 
-module.exports = {
-  env: { browser: true, es2022: true, node: true },
-  parser: "@typescript-eslint/parser",
-  parserOptions: {
-    ecmaFeatures: { jsx: true },
-    ecmaVersion: 2022,
-    sourceType: "module",
-  },
-  noInlineConfig: true,
+export default defineConfig({
+  categories: { correctness: "off" },
+  plugins: ["eslint"],
+  jsPlugins: [RESTRICTED_SYNTAX_PLUGIN],
+  options: { respectEslintDisableDirectives: false },
   overrides: [
     {
       files: ["src/**/*.ts", "src/**/*.tsx"],
-      excludedFiles: [
+      excludeFiles: [
         "src/renderer/linking.ts",
         "src/main/openURL.ts",
         "src/renderer/components/LinkingProviderWrapper.tsx",
       ],
       rules: {
-        "no-restricted-syntax": ["error", ...shellOpenExternalRestrictions],
+        "restricted-syntax/no-restricted-syntax": ["error", ...shellOpenExternalRestrictions],
       },
     },
     {
       files: ["src/mvvm/features/Send/**/*.ts", "src/mvvm/features/Send/**/*.tsx"],
       rules: {
-        "no-restricted-imports": ["error", { patterns: sendImportRestrictions }],
-        "no-restricted-syntax": ["error", ...sendRestrictions],
+        "eslint/no-restricted-imports": ["error", { patterns: sendImportRestrictions }],
+        "restricted-syntax/no-restricted-syntax": [
+          "error",
+          ...shellOpenExternalRestrictions,
+          ...sendRestrictions,
+        ],
       },
     },
   ],
-};
+});
