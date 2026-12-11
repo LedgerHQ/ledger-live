@@ -7,8 +7,9 @@ import { useLedgerSyncDispatch, useLedgerSyncSelector } from "../internals/store
 
 /**
  * The members of the key tree, fetched again on mount, focus, reconnection and key rotation,
- * never retried. While the query is in error, `onError` runs after each render. A `refetch`
- * without a member key fails with `LedgerSyncMembersUnresolvedError`.
+ * never retried. The query is keyed on the stream: a member key change alone does not fetch it
+ * again. While the query is in error, `onError` runs after each render. A `refetch` without a
+ * member key fails with `LedgerSyncMembersUnresolvedError`.
  *
  * @example
  * ```ts
