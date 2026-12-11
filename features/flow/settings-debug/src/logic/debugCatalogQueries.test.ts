@@ -53,6 +53,7 @@ describe("isSortedByTitle", () => {
       "startTour",
       "lottie",
       "deviceIntentExecutor",
+      "connectNewDevice",
       "infoState",
       "deviceActionContent",
       "deviceOnboarding",

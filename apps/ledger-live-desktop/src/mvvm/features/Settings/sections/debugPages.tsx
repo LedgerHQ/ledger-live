@@ -19,6 +19,7 @@ import { DeviceSimulationDevToolContent } from "~/renderer/screens/settings/sect
 import { useDeviceSimulationDevToolViewModel } from "~/renderer/screens/settings/sections/Developer/DeviceSimulationDevTool/useDeviceSimulationDevToolViewModel";
 import { ReleaseToursDevToolContent } from "~/renderer/screens/settings/sections/Developer/FeaturesAndFlowsDevTool/ReleaseToursDevToolContent";
 import GenericAwarenessModalDevScreen from "~/renderer/screens/settings/sections/Developer/GenericAwarenessModalDevTool/screens/GenericAwarenessModalDevScreen";
+import { ConnectNewDeviceToolScreen } from "./connectNewDeviceTool/ConnectNewDeviceToolScreen";
 import { CustomLockScreenToolScreen } from "./CustomLockScreenToolScreen";
 import { MockAccountsToolScreen } from "./mockAccountsTool/MockAccountsToolScreen";
 import { usePostOnboardingToolAdapter } from "./postOnboardingTool/usePostOnboardingToolAdapter";
@@ -55,6 +56,7 @@ export const DESKTOP_DEBUG_PAGES = {
     />
   ),
   deviceIntentExecutor: <DeviceIntentExecutorDevScreen />,
+  connectNewDevice: <ConnectNewDeviceToolScreen />,
   infoState: <InfoStateTool />,
   deviceActionContent: <DeviceActionContentDevScreen />,
   osUpdates: <OsUpdatesDebugPage />,

@@ -271,7 +271,7 @@ describe("Debug hub with newSettings on", () => {
   it("lists the desktop tools of Features and flows", () => {
     renderDebug({ route: "/settings/debug/featuresAndFlows" });
 
-    expect(screen.getByText("(15)")).toBeVisible();
+    expect(screen.getByText("(16)")).toBeVisible();
     [
       "Product and release tours",
       "Install set of apps",
@@ -324,6 +324,7 @@ describe("Debug hub with newSettings on", () => {
     ["startTour", "Product and release tours", "Q2 Tour"],
     ["lottie", "Lotties", "Showing 'enterPinCode'"],
     ["deviceIntentExecutor", "Device Intent Executor", "Orchestration mode"],
+    ["connectNewDevice", "Connect new device", "Mount ConnectNewDevice"],
     ["infoState", "Info state playground", "Open tone cycle preview"],
     ["deviceActionContent", "Device action content playground", "Device tag: On"],
     ["largeScreenUpsell", "Large-screen upsell", "Will it show?"],
