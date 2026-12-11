@@ -78,22 +78,6 @@ target 'ledgerlivemobile' do
         config.build_settings["LD"] = "clang"
         config.build_settings["CXX"] = "clang++"
         config.build_settings["LDPLUSPLUS"] = "clang++"
-
-        # Explicit modules cannot resolve React's bridge headers for the Datadog Swift bridge
-        config.build_settings["SWIFT_ENABLE_EXPLICIT_MODULES"] = "NO"
-        config.build_settings["CLANG_ENABLE_EXPLICIT_MODULES"] = "NO"
-
-        # Xcode 27: Datadog's .mm files import their Swift header before React, and @import React is skipped without C++ modules
-        if target.name == "DatadogSDKReactNative"
-          config.build_settings["OTHER_CPLUSPLUSFLAGS"] = ["$(inherited)", "-include", "React/RCTBridgeModule.h"]
-        end
-
-        # Xcode 26+ rejects Simulator builds for pod targets below 15.0 (e.g. *_Privacy bundles at 8.0-13.4)
-        minimum_ios = podfile_properties['ios.deploymentTarget'] || '16.4'
-        current_ios = config.build_settings["IPHONEOS_DEPLOYMENT_TARGET"]
-        if current_ios.nil? || Gem::Version.new(current_ios) < Gem::Version.new(minimum_ios)
-          config.build_settings["IPHONEOS_DEPLOYMENT_TARGET"] = minimum_ios
-        end
       end
     end
 
@@ -102,8 +86,6 @@ target 'ledgerlivemobile' do
       aggregate_target.user_project.native_targets.each do |target|
         target.build_configurations.each do |config|
           config.build_settings['LIBRARY_SEARCH_PATHS'] = ['$(SDKROOT)/usr/lib/swift', '$(inherited)']
-          config.build_settings['SWIFT_ENABLE_EXPLICIT_MODULES'] = 'NO'
-          config.build_settings['CLANG_ENABLE_EXPLICIT_MODULES'] = 'NO'
         end
       end
       aggregate_target.user_project.save
