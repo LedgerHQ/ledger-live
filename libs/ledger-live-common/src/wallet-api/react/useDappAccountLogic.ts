@@ -5,6 +5,20 @@ import { getParentAccount } from "../../account";
 import { SetCurrentAccountHistDb } from "./types";
 import { useDappCurrentAccount } from "./useDappCurrentAccount";
 
+function isAccountCompatibleWithNetworks(
+  account: AccountLike,
+  networks: { currency: string }[] | undefined,
+): boolean {
+  if (!networks) return false;
+  const accountCurrencyId =
+    account.type === "TokenAccount" ? account.token.id : account.currency.id;
+  const accountNetworkCurrency =
+    account.type === "TokenAccount" ? account.token.parentCurrencyId : account.currency.id;
+  return networks.some(
+    n => n.currency === accountCurrencyId || n.currency === accountNetworkCurrency,
+  );
+}
+
 export function useDappAccountLogic({
   manifest,
   accounts,
@@ -39,25 +53,15 @@ export function useDappAccountLogic({
     const account = accounts.find(a => a.id === currentAccountIdFromHist);
     if (!account) return undefined;
 
-    const networks = manifest.dapp?.networks;
-    if (!networks) return undefined;
-
-    const accountCurrencyId =
-      account.type === "TokenAccount" ? account.token.id : account.currency.id;
-    const accountNetworkCurrency =
-      account.type === "TokenAccount" ? account.token.parentCurrencyId : account.currency.id;
-
-    const isCompatible = networks.some(
-      n => n.currency === accountCurrencyId || n.currency === accountNetworkCurrency,
-    );
-
-    return isCompatible ? account : undefined;
+    return isAccountCompatibleWithNetworks(account, manifest.dapp?.networks) ? account : undefined;
   }, [accounts, currentAccountIdFromHist, manifest.dapp?.networks]);
 
   const initialAccount = useMemo(() => {
     if (!initialAccountId) return;
-    return accounts.find(account => account.id === initialAccountId);
-  }, [accounts, initialAccountId]);
+    const account = accounts.find(a => a.id === initialAccountId);
+    if (!account) return;
+    return isAccountCompatibleWithNetworks(account, manifest.dapp?.networks) ? account : undefined;
+  }, [accounts, initialAccountId, manifest.dapp?.networks]);
 
   useEffect(() => {
     if (initialAccountSelected) {

@@ -3,7 +3,7 @@ import type { AccountLike, Operation } from "@ledgerhq/types-live";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { renderHook, withFlagOverrides } from "@tests/test-renderer";
-import { useWebviewState, useUiHook } from "./helpers";
+import { useWebviewState, useUiHook, useSelectAccount } from "./helpers";
 import { getInitialURL } from "@ledgerhq/live-common/wallet-api/helpers";
 import type { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
 import { NavigatorName, ScreenName } from "~/const";
@@ -948,5 +948,92 @@ describe("useUiHook - transaction.broadcast", () => {
       .accounts.active[0].pendingOperations.map(operation => operation.hash);
     expect(pendingHashes).toEqual(["0xswaphash"]);
     expect(onTransactionBroadcast).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("useSelectAccount", () => {
+  const solanaManifest: LiveAppManifest = {
+    ...mockManifest,
+    id: "solana-dapp",
+    name: "Solana Dapp",
+    dapp: {
+      provider: "solana",
+      nanoApp: "Solana",
+      networks: [{ currency: "solana", cluster: "mainnet-beta" }],
+    },
+  };
+  const evmManifest: LiveAppManifest = {
+    ...mockManifest,
+    id: "evm-dapp",
+    name: "Evm Dapp",
+    dapp: {
+      provider: "evm",
+      nanoApp: "Ethereum",
+      networks: [
+        { currency: "ethereum", chainID: 1 },
+        { currency: "polygon", chainID: 137 },
+      ],
+    },
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it("opens the drawer filtered on the Solana currency of a Solana manifest", () => {
+    const { result } = renderHook(() =>
+      useSelectAccount({ manifest: solanaManifest, setCurrentAccountHistDb: jest.fn() }),
+    );
+
+    act(() => {
+      result.current.handleAddAccountPress();
+    });
+
+    expect(result.current.currencyIds).toEqual(["solana"]);
+    expect(mockOpenDrawer).toHaveBeenCalledWith(
+      expect.objectContaining({
+        currencies: ["solana"],
+        areCurrenciesFiltered: true,
+        enableAccountSelection: true,
+        flow: "Solana Dapp",
+      }),
+    );
+  });
+
+  it("opens the drawer filtered on every network currency of an EVM manifest", () => {
+    const { result } = renderHook(() =>
+      useSelectAccount({ manifest: evmManifest, setCurrentAccountHistDb: jest.fn() }),
+    );
+
+    act(() => {
+      result.current.handleAddAccountPress();
+    });
+
+    expect(mockOpenDrawer).toHaveBeenCalledWith(
+      expect.objectContaining({ currencies: ["ethereum", "polygon"], flow: "Evm Dapp" }),
+    );
+  });
+
+  it("stores the selected Solana account as the current account of the manifest", () => {
+    const setCurrentAccountHistDb = jest.fn();
+    const account = genAccount("solana-selected", {
+      currency: getCryptoCurrencyById("solana"),
+    });
+    const { result } = renderHook(() =>
+      useSelectAccount({ manifest: solanaManifest, setCurrentAccountHistDb }),
+    );
+
+    act(() => {
+      result.current.handleAddAccountPress();
+    });
+    act(() => {
+      mockOpenDrawer.mock.calls[0][0].onAccountSelected(account, undefined);
+    });
+
+    expect(result.current.currentAccount).toBe(account);
+    const updater = setCurrentAccountHistDb.mock.calls[0][0];
+    expect(updater({ currentAccountHist: {} })).toEqual({
+      currentAccountHist: { "solana-dapp": account.id },
+    });
   });
 });
