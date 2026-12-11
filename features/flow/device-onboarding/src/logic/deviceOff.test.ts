@@ -1,4 +1,4 @@
-import { isDeviceOffDuringChecks, isResumingChecks } from "./deviceOff";
+import { isDeviceOffWhileHeld, isResumingChecks } from "./deviceOff";
 import { deviceLockedState, readingState } from "./heldState";
 
 describe("isResumingChecks", () => {
@@ -71,7 +71,7 @@ describe("isResumingChecks", () => {
   });
 });
 
-describe("isDeviceOffDuringChecks", () => {
+describe("isDeviceOffWhileHeld", () => {
   const holding = {
     machineState: "awaitingSession",
     held: { state: "checks.genuineCheck.running", afterLock: false },
@@ -81,18 +81,18 @@ describe("isDeviceOffDuringChecks", () => {
   };
 
   it("should hold the checks while the session is awaited", () => {
-    expect(isDeviceOffDuringChecks(holding)).toBe(true);
+    expect(isDeviceOffWhileHeld(holding)).toBe(true);
   });
 
   it("should hold the checks while it is not known yet whether the device was onboarded", () => {
-    expect(isDeviceOffDuringChecks({ ...holding, onboardedOnEntry: null })).toBe(true);
+    expect(isDeviceOffWhileHeld({ ...holding, onboardedOnEntry: null })).toBe(true);
   });
 
   it.each([null, true] as const)(
     "should hold a startup deviceLocked screen when onboardedOnEntry is %s",
     onboardedOnEntry => {
       expect(
-        isDeviceOffDuringChecks({
+        isDeviceOffWhileHeld({
           ...holding,
           held: { state: deviceLockedState, afterLock: true },
           onboardedOnEntry,
@@ -105,7 +105,7 @@ describe("isDeviceOffDuringChecks", () => {
     "should hold readingState with afterLock when readingState rendered before deviceLocked (onboardedOnEntry: %s)",
     onboardedOnEntry => {
       expect(
-        isDeviceOffDuringChecks({
+        isDeviceOffWhileHeld({
           ...holding,
           held: { state: readingState, afterLock: true },
           onboardedOnEntry,
@@ -116,14 +116,14 @@ describe("isDeviceOffDuringChecks", () => {
 
   it("should not hold a startup deviceLocked screen when the device is being set up or has no live device", () => {
     expect(
-      isDeviceOffDuringChecks({
+      isDeviceOffWhileHeld({
         ...holding,
         held: { state: deviceLockedState, afterLock: true },
         onboardedOnEntry: false,
       }),
     ).toBe(false);
     expect(
-      isDeviceOffDuringChecks({
+      isDeviceOffWhileHeld({
         ...holding,
         held: { state: deviceLockedState, afterLock: true },
         onboardedOnEntry: null,
@@ -136,7 +136,7 @@ describe("isDeviceOffDuringChecks", () => {
     "should hold the checks when the device switches off in %s while returning from an OS update",
     state => {
       expect(
-        isDeviceOffDuringChecks({
+        isDeviceOffWhileHeld({
           ...holding,
           held: { state, afterLock: false },
           returningFromFirmwareUpdate: true,
@@ -153,7 +153,7 @@ describe("isDeviceOffDuringChecks", () => {
     ],
   ])("should not hold readingState without afterLock when %s", (_, change) => {
     expect(
-      isDeviceOffDuringChecks({
+      isDeviceOffWhileHeld({
         ...holding,
         held: { state: readingState, afterLock: false },
         ...change,
@@ -165,7 +165,7 @@ describe("isDeviceOffDuringChecks", () => {
     "should hold the held-back update of a device set up in this run in %s",
     state => {
       expect(
-        isDeviceOffDuringChecks({
+        isDeviceOffWhileHeld({
           ...holding,
           held: { state, afterLock: false },
           onboardedOnEntry: false,
@@ -179,7 +179,7 @@ describe("isDeviceOffDuringChecks", () => {
     "should hold the checks when the device switches off in %s after its held-back update",
     state => {
       expect(
-        isDeviceOffDuringChecks({
+        isDeviceOffWhileHeld({
           ...holding,
           held: { state, afterLock: false },
           onboardedOnEntry: false,
@@ -192,7 +192,7 @@ describe("isDeviceOffDuringChecks", () => {
 
   it("should not hold the reading of a device set up in this run without a held-back update", () => {
     expect(
-      isDeviceOffDuringChecks({
+      isDeviceOffWhileHeld({
         ...holding,
         held: { state: readingState, afterLock: false },
         onboardedOnEntry: false,
@@ -208,6 +208,6 @@ describe("isDeviceOffDuringChecks", () => {
     ["the device is being set up", { onboardedOnEntry: false }],
     ["there is no device to wait for", { hasLiveDevice: false }],
   ])("should not hold when %s", (_, change) => {
-    expect(isDeviceOffDuringChecks({ ...holding, ...change })).toBe(false);
+    expect(isDeviceOffWhileHeld({ ...holding, ...change })).toBe(false);
   });
 });

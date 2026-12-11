@@ -13,21 +13,6 @@ export function isHoldingLockedScreen(
   );
 }
 
-export const startupLockHeldState: HeldState = { state: deviceLockedState, afterLock: true };
-
-/**
- * The pairing screen keeps the startup lock until the machine leaves the pairing states,
- * so the funnel it reveals on `awaitingSession` still knows the device was locked.
- */
-export function nextStartupLockHold(
-  held: HeldState | null,
-  machineState: string | null,
-): HeldState | null {
-  if (machineState === deviceLockedState) return startupLockHeldState;
-  if (machineState === readingState || machineState === "awaitingSession") return held;
-  return null;
-}
-
 export function nextHeldState(
   held: HeldState | null,
   machineState: string | null,

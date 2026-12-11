@@ -1,48 +1,10 @@
-import { isDeviceOffDuringChecks } from "./deviceOff";
 import {
   deviceLockedState,
   isHoldingLockedScreen,
   nextHeldState,
-  nextStartupLockHold,
   readingState,
-  startupLockHeldState,
   type HeldState,
 } from "./heldState";
-
-describe("nextStartupLockHold", () => {
-  it("should hold the startup lock once deviceLocked is seen", () => {
-    expect(nextStartupLockHold(null, deviceLockedState)).toBe(startupLockHeldState);
-  });
-
-  it("should keep the hold through readingState and awaitingSession", () => {
-    expect(nextStartupLockHold(startupLockHeldState, readingState)).toBe(startupLockHeldState);
-    expect(nextStartupLockHold(startupLockHeldState, "awaitingSession")).toBe(startupLockHeldState);
-  });
-
-  it("should drop the hold once the machine routes or starts", () => {
-    expect(nextStartupLockHold(startupLockHeldState, "routing")).toBeNull();
-    expect(nextStartupLockHold(startupLockHeldState, "awaitingStart")).toBeNull();
-    expect(nextStartupLockHold(startupLockHeldState, "checks.checksIdle")).toBeNull();
-    expect(nextStartupLockHold(startupLockHeldState, null)).toBeNull();
-  });
-
-  it("should not start a hold from readingState or awaitingSession alone", () => {
-    expect(nextStartupLockHold(null, readingState)).toBeNull();
-    expect(nextStartupLockHold(null, "awaitingSession")).toBeNull();
-  });
-
-  it("should seed a funnel that recovers a device unplugged from the startup lock", () => {
-    expect(
-      isDeviceOffDuringChecks({
-        machineState: "awaitingSession",
-        held: startupLockHeldState,
-        onboardedOnEntry: null,
-        hasLiveDevice: true,
-        returningFromFirmwareUpdate: false,
-      }),
-    ).toBe(true);
-  });
-});
 
 describe("isHoldingLockedScreen", () => {
   it("should hold while the machine is in deviceLocked", () => {

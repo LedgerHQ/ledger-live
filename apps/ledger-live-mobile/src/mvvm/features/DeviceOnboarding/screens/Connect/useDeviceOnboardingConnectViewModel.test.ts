@@ -164,8 +164,6 @@ describe("useDeviceOnboardingConnectViewModel", () => {
   });
 
   describe("startup lock carried to the funnel", () => {
-    const lockedHold = { state: "deviceLocked", afterLock: true };
-
     function pairThrough(states: string[]) {
       const { result, rerender } = renderHook(() => useDeviceOnboardingConnectViewModel());
       act(() => {
@@ -189,7 +187,7 @@ describe("useDeviceOnboardingConnectViewModel", () => {
       expect(replace).toHaveBeenCalledWith(ScreenName.DeviceOnboardingFunnel, {
         pairedDeviceId: "device-id",
         wasReadOnlyAtEntry: true,
-        initialHeldState: lockedHold,
+        lockedAtStartup: true,
       });
     });
 
@@ -200,7 +198,7 @@ describe("useDeviceOnboardingConnectViewModel", () => {
       expect(replace).toHaveBeenCalledWith(ScreenName.DeviceOnboardingFunnel, {
         pairedDeviceId: "device-id",
         wasReadOnlyAtEntry: true,
-        initialHeldState: lockedHold,
+        lockedAtStartup: true,
       });
     });
 
@@ -216,7 +214,7 @@ describe("useDeviceOnboardingConnectViewModel", () => {
       pairThrough(states);
 
       expect(replace).toHaveBeenCalledTimes(1);
-      expect(replace.mock.calls[0]?.[1]).not.toHaveProperty("initialHeldState");
+      expect(replace.mock.calls[0]?.[1]).not.toHaveProperty("lockedAtStartup");
     });
   });
 });

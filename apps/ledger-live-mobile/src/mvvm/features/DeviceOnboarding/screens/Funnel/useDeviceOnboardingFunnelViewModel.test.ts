@@ -57,7 +57,7 @@ const listeners = new Map<string, (event: RemovalEvent) => void>();
 let mockRouteParams: {
   pairedDeviceId?: string;
   wasReadOnlyAtEntry: boolean;
-  initialHeldState?: { state: string; afterLock: boolean };
+  lockedAtStartup?: true;
 } = {
   wasReadOnlyAtEntry: true,
 };
@@ -1476,12 +1476,10 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
     });
 
     describe("dropped from the pairing screen", () => {
-      const startupLock = { state: "deviceLocked", afterLock: true };
-
       it("should show the power on sheet and reconnect on the first frame when seeded with the lock", () => {
         const connect = jest.fn();
         const statuses: string[] = [];
-        mockRouteParams = { wasReadOnlyAtEntry: true, initialHeldState: startupLock };
+        mockRouteParams = { wasReadOnlyAtEntry: true, lockedAtStartup: true };
         useSession.mockReturnValue(session({ state: "awaitingSession", context: null, connect }));
         const { result } = renderHook(() => {
           const model = useDeviceOnboardingFunnelViewModel();
@@ -1504,7 +1502,7 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
       });
 
       it("should still show failed when the seeded funnel has no live device", () => {
-        mockRouteParams = { wasReadOnlyAtEntry: true, initialHeldState: startupLock };
+        mockRouteParams = { wasReadOnlyAtEntry: true, lockedAtStartup: true };
         useSession.mockReturnValue(
           session({ state: "awaitingSession", context: null, liveDevice: null }),
         );
@@ -1515,7 +1513,7 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
       });
 
       it("should still show failed when the device was set up unseeded", () => {
-        mockRouteParams = { wasReadOnlyAtEntry: true, initialHeldState: startupLock };
+        mockRouteParams = { wasReadOnlyAtEntry: true, lockedAtStartup: true };
         useSession.mockReturnValue(
           session({
             state: "awaitingSession",
@@ -1534,7 +1532,7 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
         const { result, rerender } = renderHook(() => useDeviceOnboardingFunnelViewModel());
         expect(result.current.status).toBe("failed");
 
-        mockRouteParams = { wasReadOnlyAtEntry: true, initialHeldState: startupLock };
+        mockRouteParams = { wasReadOnlyAtEntry: true, lockedAtStartup: true };
         rerender(undefined);
 
         expect(result.current.status).toBe("failed");

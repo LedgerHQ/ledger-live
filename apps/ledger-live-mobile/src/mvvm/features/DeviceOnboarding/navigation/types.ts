@@ -5,15 +5,13 @@ import type { NavigatorScreenParams } from "@react-navigation/native";
 import type { WalletSyncNavigatorStackParamList } from "~/components/RootNavigator/types/WalletSyncNavigator";
 import { NavigatorName, ScreenName } from "~/const";
 import type { FunnelProps, SeededResult } from "@features/platform-device-onboarding-analytics";
-import type { HeldState } from "@features/flow-device-onboarding";
 
 export type DeviceOnboardingNavigatorParamList = {
   [ScreenName.DeviceOnboardingConnect]: undefined;
   [ScreenName.DeviceOnboardingFunnel]: {
     pairedDeviceId?: string;
     wasReadOnlyAtEntry: boolean;
-    /** The startup lock the pairing screen saw, when the device dropped while still locked. */
-    initialHeldState?: HeldState;
+    lockedAtStartup?: true;
   };
   [ScreenName.DeviceOnboardingSyncOffer]: {
     device: Device;

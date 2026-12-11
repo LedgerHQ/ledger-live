@@ -1,5 +1,5 @@
 import { asChecksState } from "@features/platform-device-onboarding";
-import { deviceLockedState, readingState, type HeldState } from "./heldState";
+import { isHoldingLockedScreen, readingState, type HeldState } from "./heldState";
 
 const statesBeforeChecksResume = new Set([
   "awaitingSessionAfterFirmwareUpdate",
@@ -27,7 +27,7 @@ export function isResumingChecks({
   );
 }
 
-export function isDeviceOffDuringChecks({
+export function isDeviceOffWhileHeld({
   machineState,
   held,
   onboardedOnEntry,
@@ -44,9 +44,7 @@ export function isDeviceOffDuringChecks({
   heldBackUpdatePending?: boolean;
 }>): boolean {
   const heldMachineState = held?.state ?? null;
-  const holdsStartupLock =
-    heldMachineState === deviceLockedState ||
-    (heldMachineState === readingState && held?.afterLock === true);
+  const holdsStartupLock = isHoldingLockedScreen(heldMachineState, held);
   const holdsChecks =
     holdsStartupLock ||
     asChecksState(heldMachineState)?.startsWith("checks.") === true ||
