@@ -21,7 +21,7 @@ const renderCryptoAssets = (accounts: Account[] = [BITCOIN_ACCOUNT, STELLAR_ACCO
   renderHook(() => useCryptoAssetsSettings(), { overrideInitialState: withAccounts(accounts) });
 
 const bitcoinSettings = (state: State) =>
-  currencySettingsSelector(state.settings, { currency: BITCOIN });
+  currencySettingsSelector(state.settingsAssetManagement, { currency: BITCOIN });
 
 describe("useCryptoAssetsSettings", () => {
   it("lists only the assets of the accounts that have a confirmations setting", () => {
@@ -114,13 +114,13 @@ describe("useCryptoAssetsSettings", () => {
 
   it("ignores an unknown asset or unit", () => {
     const { result, store } = renderCryptoAssets();
-    const before = store.getState().settings.currenciesSettings;
+    const before = store.getState().settingsAssetManagement.currenciesSettings;
 
     act(() => {
       result.current.setConfirmations("unknown", 5);
       result.current.setUnit("bitcoin", "42");
     });
 
-    expect(store.getState().settings.currenciesSettings).toBe(before);
+    expect(store.getState().settingsAssetManagement.currenciesSettings).toBe(before);
   });
 });

@@ -11,6 +11,7 @@ import type { DebugDiscoveredDevice, OsUpdatesOrchestratorDebugViewModel } from 
 export function OsUpdatesOrchestratorDebugView(
   viewModel: Readonly<OsUpdatesOrchestratorDebugViewModel>,
 ) {
+  const { orchestratorRun } = viewModel;
   return (
     <>
       <div className="flex flex-col gap-16" data-testid="os-updates-orchestrator-debug">
@@ -127,10 +128,10 @@ export function OsUpdatesOrchestratorDebugView(
           onClose={viewModel.onStop}
         />
       ) : null}
-      {viewModel.orchestratorRun ? (
+      {orchestratorRun ? (
         <OsUpdatesOrchestrator
-          {...viewModel.orchestratorRun}
-          renderStep={props => <OsUpdateStep {...props} />}
+          {...orchestratorRun}
+          renderStep={props => <OsUpdateStep {...props} osUpdates={orchestratorRun.osUpdates} />}
           renderCloseConfirmation={props => <CloseConfirmation {...props} />}
         />
       ) : null}

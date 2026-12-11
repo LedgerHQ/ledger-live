@@ -11,6 +11,14 @@ import type { SoftExpectMatcher } from "tests/utils/softExpect";
 type QuickActionButton = "receive" | "buy" | "sell" | "send";
 type ServiceEntryPoint = "perps" | "borrow" | "predictions";
 
+type ExpectAccountsPersistedInAppJsonOptions = {
+  userdataFile: string;
+  minCount: number;
+  timeout: number;
+};
+
+const HIDDEN_AMOUNT_MASK = "••••";
+
 export class PortfolioPage extends AppPage {
   private readonly historyButton = this.page.getByTestId("topbar-action-button-history");
   private readonly historyTable = this.page.getByTestId("history-table");
@@ -101,6 +109,37 @@ export class PortfolioPage extends AppPage {
     await expect(this.portfolioTotalBalance).toContainText(counterValue);
   }
 
+  @step("Expect the total balance to differ from $0")
+  async expectTotalBalanceDifferentFrom(previousBalance: string) {
+    const previousDigits = previousBalance.replace(/\D/g, "");
+    await expect
+      .poll(async () =>
+        ((await this.portfolioTotalBalance.getAttribute("aria-label")) ?? "").replace(/\D/g, ""),
+      )
+      .not.toBe(previousDigits);
+  }
+
+  @step("Expect the total balance to match $0")
+  async expectTotalBalanceToMatch(format: RegExp) {
+    await expect(this.portfolioTotalBalance).toHaveAttribute("aria-label", format);
+  }
+
+  @step("Read the total balance")
+  async readTotalBalance(): Promise<string> {
+    await expect(this.portfolioTotalBalance).toBeVisible();
+    return (await this.portfolioTotalBalance.getAttribute("aria-label")) ?? "";
+  }
+
+  @step("Expect the total balance to be hidden")
+  async expectTotalBalanceHidden() {
+    await expect(this.portfolioTotalBalance).toContainText(HIDDEN_AMOUNT_MASK);
+  }
+
+  @step("Expect the total balance to be visible")
+  async expectTotalBalanceNotHidden() {
+    await expect(this.portfolioTotalBalance).not.toContainText(HIDDEN_AMOUNT_MASK);
+  }
+
   @step("Expect total balance to be zero")
   async expectTotalBalanceToBeZero() {
     await expect(this.portfolioTotalBalance).toBeVisible();
@@ -135,13 +174,10 @@ export class PortfolioPage extends AppPage {
     await this.portfolioTotalBalance.waitFor({ state: "visible" });
   }
 
-  @step("Expect app.json to be persisted with at least $1 account(s) within $2ms")
-  async expectAccountsPersistedInAppJson(
-    userdataFile: string,
-    minCount: number = 1,
-    timeoutMs: number = TIMEOUT.small,
-  ) {
-    await waitForAccountsPersisted(userdataFile, minCount, timeoutMs);
+  @step("Expect app.json to be persisted with at least $0.minCount account(s) within $0.timeout ms")
+  async expectAccountsPersistedInAppJson(options: ExpectAccountsPersistedInAppJsonOptions) {
+    const { userdataFile, minCount, timeout } = options;
+    await waitForAccountsPersisted({ userdataFile, minCount, timeout });
   }
 
   @step("Click asset $0 on portfolio")
@@ -152,6 +188,16 @@ export class PortfolioPage extends AppPage {
   @step("Expect asset $0 counter value to contain $1")
   async expectAssetValueToBe(currency: Currency, counterValue: string) {
     await this.assetsView.expectAssetValueToBe(currency, counterValue);
+  }
+
+  @step("Expect asset $0 value to be hidden")
+  async expectAssetValueHidden(currency: Currency) {
+    await this.assetsView.expectAssetValueToBe(currency, "***");
+  }
+
+  @step("Expect asset $0 value to be visible")
+  async expectAssetValueNotHidden(currency: Currency) {
+    await this.assetsView.expectAssetValueNotToBe(currency, "***");
   }
 
   // Wallet 4.0 methods
@@ -283,6 +329,11 @@ export class PortfolioPage extends AppPage {
         soft(this.quickActionButtons).toHaveCount(2),
       ]);
     });
+  }
+
+  @step("Click receive button")
+  async clickReceiveButton() {
+    await this.quickActionButton("receive").click();
   }
 
   @step("Click send button")

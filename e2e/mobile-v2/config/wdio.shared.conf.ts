@@ -11,6 +11,7 @@ import {
   APPIUM_HOME,
   ensureAppiumDriverForPlatform,
   ensureAppiumServer,
+  ensurePrebuiltWda,
 } from "@e2e-mobile/utils/AppiumDrivers";
 
 import logger from "@wdio/logger";
@@ -193,7 +194,13 @@ export const baseConfig: WebdriverIO.Config = {
     rmSync(`${ARTIFACTS_PATH}/allure`, { recursive: true, force: true });
     process.env.APPIUM_HOME = APPIUM_HOME;
     await ensureAppiumServer();
-    await ensureAppiumDriverForPlatform(String(capabilities[0].platformName));
+
+    const platformName = String(capabilities[0].platformName);
+    await ensureAppiumDriverForPlatform(platformName);
+    if (platformName === "iOS") {
+      await ensurePrebuiltWda();
+    }
+
     await releaseOrphanedSpeculos();
   },
   // /**

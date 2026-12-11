@@ -15,10 +15,10 @@ export const portfolioWithHistory = {
 export const chartSectionInitialState = {
   settings: {
     ...INITIAL_STATE,
-    counterValue: "USD",
     counterValueCurrency: mockCounterValue,
     selectedTimeRange: "week" as const,
   },
+  settingsCurrency: { counterValue: "USD" },
 };
 
 export const chartSectionHeaderInitialState = {

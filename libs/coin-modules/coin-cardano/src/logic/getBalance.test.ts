@@ -91,6 +91,53 @@ describe("getBalance", () => {
     expect(native.value).toBe(3000000n);
   });
 
+  describe("collateral return of a phase-2 failed transaction", () => {
+    const returnAtIndex2 = { ...output(PAYMENT_KEY, "17000000"), index: 2 };
+    const failedTx = makeTx({ hash: "failed", status: false, outputs: [returnAtIndex2] });
+    const spendOfReturn = makeTx({
+      hash: "spend",
+      inputs: [
+        {
+          txId: "failed",
+          index: 2,
+          address: ADDRESS,
+          value: "17000000",
+          paymentKey: PAYMENT_KEY,
+          tokens: [],
+        },
+      ],
+    });
+
+    it("counts the return while it is unspent", async () => {
+      mockFetchTxs.mockResolvedValue(paged([failedTx]));
+
+      const [native] = await getBalance(config, ADDRESS);
+
+      expect(native.value).toBe(17000000n);
+    });
+
+    it("drops the return once it is spent at its on-chain index", async () => {
+      mockFetchTxs.mockResolvedValue(paged([failedTx, spendOfReturn]));
+
+      const [native] = await getBalance(config, ADDRESS);
+
+      expect(native.value).toBe(0n);
+    });
+
+    it("leaves out the return when the explorer gives no index for it", async () => {
+      const failedTxWithoutIndex = makeTx({
+        hash: "failed",
+        status: false,
+        outputs: [output(PAYMENT_KEY, "17000000")],
+      });
+      mockFetchTxs.mockResolvedValue(paged([failedTxWithoutIndex, spendOfReturn]));
+
+      const [native] = await getBalance(config, ADDRESS);
+
+      expect(native.value).toBe(0n);
+    });
+  });
+
   it("returns a token balance per held asset", async () => {
     mockFetchNetworkInfo.mockResolvedValue({
       protocolParams: { utxoCostPerByte: "4310" },

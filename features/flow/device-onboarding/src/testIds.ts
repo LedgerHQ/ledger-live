@@ -104,6 +104,7 @@ export const updateOfferTestIds = {
 
 export const setupInfoTestIds = {
   card: "device-onboarding-setup-info-card",
+  cardChevron: "device-onboarding-setup-info-card-chevron",
   sheet: "device-onboarding-setup-info-sheet",
   sheetLink: "device-onboarding-setup-info-sheet-link",
 } as const;

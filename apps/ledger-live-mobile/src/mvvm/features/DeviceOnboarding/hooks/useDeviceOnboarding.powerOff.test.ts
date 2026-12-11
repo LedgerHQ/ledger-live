@@ -40,6 +40,7 @@ async function startChecksThenSwitchOff() {
 describe("useDeviceOnboarding when the device switches off during checks", () => {
   it("adopts the new session once the device is back", async () => {
     const { device, result } = await startChecksThenSwitchOff();
+    expect(result.current.liveDevice?.deviceId).toBe(knownStax.id);
     act(() => result.current.connect(knownStax.id));
 
     device.setSession("session-2");

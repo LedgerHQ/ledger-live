@@ -76,12 +76,12 @@ describe("NotificationsOptIn", () => {
     const { user } = render(<TestNavigator />, {
       overrideInitialState: state => ({
         ...state,
+        settingsNotifications: {
+          ...state.settingsNotifications,
+          areNotificationsAllowed: false,
+        },
         settings: {
           ...state.settings,
-          notifications: {
-            ...state.settings.notifications,
-            areNotificationsAllowed: false,
-          },
         },
       }),
     });

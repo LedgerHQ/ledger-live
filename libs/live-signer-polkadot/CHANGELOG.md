@@ -1,5 +1,12 @@
 # @ledgerhq/live-signer-polkadot
 
+## 0.1.10-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`7ff19e7`](https://github.com/LedgerHQ/ledger-live/commit/7ff19e76a0aca141144faeb3e729558dde2447a0), [`692aabe`](https://github.com/LedgerHQ/ledger-live/commit/692aabe0577b11ee74be3b72e853956611c7d0d0), [`ae5f881`](https://github.com/LedgerHQ/ledger-live/commit/ae5f8818e962abe892a779767fa9fc32ef7243f9)]:
+  - @ledgerhq/coin-polkadot@9.7.0-next.0
+
 ## 0.1.9
 
 ### Patch Changes
@@ -155,20 +162,4 @@
 - Updated dependencies []:
   - @ledgerhq/coin-polkadot@7.3.1
 
-## 0.1.0-next.0
-
-### Minor Changes
-
-- [#22361](https://github.com/LedgerHQ/ledger-live/pull/22361) [`a025d7a`](https://github.com/LedgerHQ/ledger-live/commit/a025d7a872b7b1e4681d16b2bfb54f8949bf6626) Thanks [@francois-guerin-ledger](https://github.com/francois-guerin-ledger)! - Add the DMK-backed Polkadot signer wrapper behind the `ldmkPolkadotSigner` feature flag
-
-  `@ledgerhq/live-signer-polkadot` exports a DMK-backed and a legacy `hw-app-polkadot`-backed
-  implementation of `PolkadotSigner`. The polkadot family's signer factory now returns the DMK
-  implementation when the transport carries a DMK session and the `ldmkPolkadotSigner` flag is
-  enabled, and falls back to the legacy implementation otherwise — with the flag off, every
-  polkadot-family currency (polkadot, assethub_polkadot, westend, assethub_westend, bittensor)
-  keeps its current behaviour unchanged.
-
-### Patch Changes
-
-- Updated dependencies []:
-  - @ledgerhq/coin-polkadot@7.3.1-next.0
+<!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

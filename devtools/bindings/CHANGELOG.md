@@ -1,5 +1,65 @@
 # @devtools/bindings
 
+## 0.20.0-next.0
+
+### Minor Changes
+
+- [#26096](https://github.com/LedgerHQ/ledger-live/pull/26096) [`7dcd26f`](https://github.com/LedgerHQ/ledger-live/commit/7dcd26f7b654e0ad18ccf7df87b88c684912a665) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Move the scan policy and the account candidate from @domain/entity-derivation to @features/platform-account-discovery, and name the candidate's mode legacyDerivationMode
+
+- [#26265](https://github.com/LedgerHQ/ledger-live/pull/26265) [`c4e3d66`](https://github.com/LedgerHQ/ledger-live/commit/c4e3d66b6f5a11fd939bf5f23a0d40def842c2d3) Thanks [@michalmisiejuk-ext-collab](https://github.com/michalmisiejuk-ext-collab)! - Bump `@ledgerhq/auth` to 0.4.0, `@ledgerhq/ledger-key-ring-protocol` to 1.3.1 and `ws` to 8.23.1; Ledger Wallet desktop gets its Keycloak token with `lwdAuth` on.
+
+- [#26089](https://github.com/LedgerHQ/ledger-live/pull/26089) [`99a3f51`](https://github.com/LedgerHQ/ledger-live/commit/99a3f51373b7d08ce74909238ab8ad72bd48a8ec) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Split the account status entity into account existence and account gate, so reading a gate never needs a sync on a family without a gate rule
+
+- [#26097](https://github.com/LedgerHQ/ledger-live/pull/26097) [`0e28d3e`](https://github.com/LedgerHQ/ledger-live/commit/0e28d3e849e077a12d42f6ca7dcf1f8a944b2c1f) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Import derivation paths from @domain/entity-derivation-path and remove the deprecated @domain/entity-derivation
+
+### Patch Changes
+
+- Updated dependencies [[`ce314f3`](https://github.com/LedgerHQ/ledger-live/commit/ce314f34500c24ec971468fd4c13e9627be5ce6e), [`f8b4053`](https://github.com/LedgerHQ/ledger-live/commit/f8b4053494cf56a8defd074ae4f730a4ec3470a5), [`de050f4`](https://github.com/LedgerHQ/ledger-live/commit/de050f44ec8d92d556e46b98b7f1f26bf851d051), [`28ee3c8`](https://github.com/LedgerHQ/ledger-live/commit/28ee3c82c11b5d0c73aef44314a2ef105b649459), [`7dcd26f`](https://github.com/LedgerHQ/ledger-live/commit/7dcd26f7b654e0ad18ccf7df87b88c684912a665), [`3c61d1a`](https://github.com/LedgerHQ/ledger-live/commit/3c61d1adf2ede13e3436bd607097b7f1298513fc), [`7d64d04`](https://github.com/LedgerHQ/ledger-live/commit/7d64d041fad40863e3d80eb5f92319fb8b896b41), [`4932eea`](https://github.com/LedgerHQ/ledger-live/commit/4932eea7b4023658f9fe5e800d75de83f3f36afd), [`07cd42b`](https://github.com/LedgerHQ/ledger-live/commit/07cd42b3bf9a7375e52694537110991f2b6b13fe), [`c4e3d66`](https://github.com/LedgerHQ/ledger-live/commit/c4e3d66b6f5a11fd939bf5f23a0d40def842c2d3), [`9f76e5e`](https://github.com/LedgerHQ/ledger-live/commit/9f76e5e08348038ee26c1331b482b94b0b5eee52), [`b37e73c`](https://github.com/LedgerHQ/ledger-live/commit/b37e73c9aebe2a6be134b803d6b6827c43f4e00c), [`52ee01e`](https://github.com/LedgerHQ/ledger-live/commit/52ee01e949eff2b0b83f745e14e449819be54885), [`8a4a77e`](https://github.com/LedgerHQ/ledger-live/commit/8a4a77e69a1f92b19557b1719b5e0791c06eddfb), [`17970c8`](https://github.com/LedgerHQ/ledger-live/commit/17970c89f5ee3b0a743c302d1ed29d7bf17dfe79), [`37c48d0`](https://github.com/LedgerHQ/ledger-live/commit/37c48d0f2a7d08a87846f6c3f7b44ff00ae95238), [`6fe0fce`](https://github.com/LedgerHQ/ledger-live/commit/6fe0fce1eca6af2fbe3f540c610da00da0769e56), [`209ef2a`](https://github.com/LedgerHQ/ledger-live/commit/209ef2a7bd758a133a8e7eeb15015946efdaf56e), [`d0011f7`](https://github.com/LedgerHQ/ledger-live/commit/d0011f71ea1a610e04c4b9054919dc451fc21801), [`99a3f51`](https://github.com/LedgerHQ/ledger-live/commit/99a3f51373b7d08ce74909238ab8ad72bd48a8ec), [`0e28d3e`](https://github.com/LedgerHQ/ledger-live/commit/0e28d3e849e077a12d42f6ca7dcf1f8a944b2c1f), [`5022ec0`](https://github.com/LedgerHQ/ledger-live/commit/5022ec080c21b9c27dab469c29de5c8cdd817931)]:
+  - @shared/feature-flags@0.35.0-next.0
+  - @features/platform-device-onboarding@0.10.0-next.0
+  - @features/platform-account-discovery@0.4.0-next.0
+  - @devtools/account-discovery@0.4.0-next.0
+  - @domain/entity-account@0.7.0-next.0
+  - @features/platform-device-intent@5.7.0-next.0
+  - @shared/api-services@0.16.0-next.0
+  - @features/platform-intent-wallet-sync@0.5.0-next.0
+  - @devtools/registry@0.13.0-next.0
+  - @domain/entity-currency-crypto@0.23.0-next.0
+  - @domain/entity-derivation-path@0.5.0-next.0
+  - @domain/entity-account-name@0.7.0-next.0
+  - @domain/entity-account-existence@0.2.0-next.0
+  - @domain/entity-account-gate@0.3.0-next.0
+  - @features/flow-receive@0.6.0-next.0
+  - @domain/entity-account-descriptor@0.10.0-next.0
+  - @domain/entity-account-receive@0.3.0-next.0
+  - @domain/api-account-data@0.9.0-next.0
+  - @features/flow-pay-feature-tour@0.11.3-next.0
+  - @features/platform-contacts@0.14.1-next.0
+  - @features/platform-currencies@0.16.1-next.0
+  - @features/platform-feature-flags@0.13.4-next.0
+  - @features/flow-pay-card-auth@0.15.1-next.0
+  - @features/flow-pay-card-widget@0.9.1-next.0
+  - @features/flow-predictions@0.5.2-next.0
+  - @domain/entity-account-balance@0.5.1-next.0
+  - @domain/entity-account-balance-history@0.4.2-next.0
+  - @domain/entity-account-context@0.2.2-next.0
+  - @domain/entity-account-data@0.7.2-next.0
+  - @domain/entity-account-operation@0.5.1-next.0
+  - @domain/entity-account-staking@0.2.1-next.0
+  - @features/platform-account-source-portfolio@0.3.1-next.0
+  - @domain/api-account-portfolio@0.3.3-next.0
+  - @domain/entity-contact@0.14.1-next.0
+  - @features/platform-intent-scan-accounts@0.3.1-next.0
+  - @features/platform-predictions@0.5.1-next.0
+  - @domain/api-card-management@0.10.3-next.0
+  - @domain/api-currency-token@0.9.3-next.0
+  - @features/platform-card@0.10.4-next.0
+  - @devtools/intent-wallet-sync@0.2.2-next.0
+  - @domain/entity-currency@0.5.4-next.0
+  - @domain/entity-network@0.2.2-next.0
+  - @features/platform-intent-complete-accounts@0.2.1-next.0
+  - @features/flow-pay-card-wallets@0.7.1-next.0
+
 ## 0.19.0
 
 ### Minor Changes
@@ -901,29 +961,5 @@
 
 - Updated dependencies [[`5ff6348`](https://github.com/LedgerHQ/ledger-live/commit/5ff6348d1505e805bdbbff64685b0b97bc2a8981)]:
   - @features/flow-pay-card-auth@0.9.0-next.3
-
-## 0.10.0-next.3
-
-### Minor Changes
-
-- [#22899](https://github.com/LedgerHQ/ledger-live/pull/22899) [`3b5a959`](https://github.com/LedgerHQ/ledger-live/commit/3b5a959ffd24bc06a91bb608924c0575d62eb753) Thanks [@tonykhaov](https://github.com/tonykhaov)! - Pay card devtool: add the card live app and card disclaimer toggles on web, and keep only one card face on at a time.
-
-- [#22889](https://github.com/LedgerHQ/ledger-live/pull/22889) [`fe55ea3`](https://github.com/LedgerHQ/ledger-live/commit/fe55ea349a8227d398bd570e68a8756392a4dd21) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Add feature-flag scenarios for the native Pay card, Card live app login, and CL Card disclaimer
-
-### Patch Changes
-
-- Updated dependencies [[`56640ba`](https://github.com/LedgerHQ/ledger-live/commit/56640ba2c03cec8555f7452da785c8dd949ec010), [`fe55ea3`](https://github.com/LedgerHQ/ledger-live/commit/fe55ea349a8227d398bd570e68a8756392a4dd21)]:
-  - @features/flow-pay-card-auth@0.9.0-next.2
-  - @features/flow-pay-feature-tour@0.7.0-next.2
-  - @shared/feature-flags@0.25.0-next.1
-  - @devtools/registry@0.5.1-next.1
-  - @features/platform-feature-flags@0.8.1-next.1
-
-## 0.10.0-next.2
-
-### Patch Changes
-
-- Updated dependencies [[`739334b`](https://github.com/LedgerHQ/ledger-live/commit/739334b0d854a3b11d9a2b6ba47ce022dc0797d9)]:
-  - @features/flow-pay-feature-tour@0.7.0-next.1
 
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

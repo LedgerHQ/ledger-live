@@ -1,3 +1,4 @@
+import { getSyncHash } from "@ledgerhq/ledger-wallet-framework/account/index";
 import { setCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
 import {
   AccountShapeInfo,
@@ -14,13 +15,51 @@ import { getTransactions } from "./api/getTransactions";
 import { buildSubAccounts } from "./buildSubAccounts";
 import { CardanoSigner } from "./signer";
 import { makeGetAccountShape, mapTxToAccountOperation } from "./synchronisation";
-import { BipPath, CardanoAccount, CardanoDelegation, PaymentCredential } from "./types";
+import type { Operation } from "@ledgerhq/types-live";
+import {
+  BipPath,
+  CARDANO_UTXO_MODEL_VERSION,
+  CardanoAccount,
+  CardanoDelegation,
+  PaymentCredential,
+} from "./types";
 import { createMockContext } from "./fixtures/config";
+import { getCardanoAccountFixture } from "./fixtures/accounts";
+import { getProtocolParamsFixture } from "./fixtures/protocolParams";
+import { fromCardanoResourceRaw, toCardanoResourceRaw } from "./serialization";
 
 jest.mock("./buildSubAccounts");
 jest.mock("./api/getTransactions");
 jest.mock("./api/getNetworkInfo");
 jest.mock("./api/getDelegationInfo");
+
+const makeTx = (fields: Partial<APITransaction>): APITransaction => ({
+  hash: "tx",
+  fees: "0",
+  timestamp: "2026-01-01T00:00:00.000Z",
+  blockHeight: 1,
+  inputs: [],
+  outputs: [],
+  certificate: { stakeRegistrations: [], stakeDeRegistrations: [], stakeDelegations: [] },
+  ...fields,
+});
+
+const ownOutput = (value: string) => ({ address: "addr", value, tokens: [], paymentKey: "key" });
+
+const syncedAccountWithPhantomOutput = async (
+  utxoModelVersion: number | undefined,
+): Promise<CardanoAccount> =>
+  ({
+    syncHash: await getSyncHash("cardano", undefined),
+    operations: [
+      { id: "newer", hash: "newer", blockHeight: 1000, date: new Date(2026, 1, 2) },
+      { id: "failed", hash: "failed", blockHeight: 5, date: new Date(2026, 1, 1) },
+    ] as Operation[],
+    cardanoResources: {
+      utxos: [{ hash: "failed", index: 0, amount: new BigNumber(17), tokens: [] }],
+      utxoModelVersion,
+    },
+  }) as unknown as CardanoAccount;
 
 describe("makeGetAccountShape", () => {
   let signerContext: SignerContext<CardanoSigner>;
@@ -192,6 +231,207 @@ describe("makeGetAccountShape", () => {
       const result = await shape(accountShapeInfo, { paginationConfig: {} });
       expect(result.cardanoResources?.delegation?.dRepHex).toEqual("dRepHex");
       expect(result.cardanoResources?.delegation?.rewards).toEqual(new BigNumber(10));
+    });
+  });
+
+  describe("stored utxos", () => {
+    const credentials = {
+      externalCredentials: [{ path: { index: 0 } as BipPath, isUsed: false, key: "key" }],
+      internalCredentials: [],
+      blockHeight: 1000,
+    };
+    const failedTx = makeTx({
+      hash: "failed",
+      status: false,
+      outputs: [{ ...ownOutput("17"), index: 2 }],
+    });
+    const spendOfReturn = makeTx({
+      hash: "spend",
+      blockHeight: 2,
+      inputs: [
+        { txId: "failed", index: 2, address: "addr", value: "17", paymentKey: "key", tokens: [] },
+      ],
+    });
+
+    beforeAll(() => {
+      setCryptoAssetsStore({
+        findTokenById: async () => undefined,
+        findTokenByAddressInCurrency: async () => undefined,
+        getTokensSyncHash: jest.fn().mockResolvedValue("some_random_hash"),
+      });
+    });
+
+    it("keys a failed tx's collateral return by its explorer index", async () => {
+      getTransactionsMock.mockResolvedValue({ ...credentials, transactions: [failedTx] });
+
+      const result = await shape(accountShapeInfo, { paginationConfig: {} });
+
+      expect(result.cardanoResources?.utxos.map(u => `${u.hash}#${u.index}`)).toEqual(["failed#2"]);
+      expect(result.balance).toEqual(new BigNumber(17));
+    });
+
+    it("removes the collateral return once it is spent at its on-chain index", async () => {
+      getTransactionsMock.mockResolvedValue({
+        ...credentials,
+        transactions: [failedTx, spendOfReturn],
+      });
+
+      const result = await shape(accountShapeInfo, { paginationConfig: {} });
+
+      expect(result.cardanoResources?.utxos).toEqual([]);
+      expect(result.balance).toEqual(new BigNumber(0));
+    });
+
+    it("drops an ada and token return created outside the sync window once a later sync spends it", async () => {
+      const token = { policyId: "a".repeat(56), assetName: "b0b1", value: "10" };
+      const olderFailedTx = makeTx({
+        hash: "failed",
+        blockHeight: 5,
+        status: false,
+        outputs: [{ ...ownOutput("17"), tokens: [token], index: 2 }],
+      });
+      getTransactionsMock.mockResolvedValueOnce({
+        ...credentials,
+        transactions: [
+          olderFailedTx,
+          makeTx({ hash: "newer", blockHeight: 1000, timestamp: "2026-02-01T00:00:00.000Z" }),
+        ],
+      });
+      const synced = await shape(accountShapeInfo, { paginationConfig: {} });
+
+      getTransactionsMock.mockResolvedValueOnce({
+        ...credentials,
+        transactions: [{ ...spendOfReturn, blockHeight: 1001 }],
+      });
+      accountShapeInfo.initialAccount = synced as CardanoAccount;
+      const respent = await shape(accountShapeInfo, { paginationConfig: {} });
+
+      expect({
+        firstSync: {
+          utxos: synced.cardanoResources?.utxos.map(u => `${u.hash}#${u.index}`),
+          balance: synced.balance,
+          tokens: jest.mocked(buildSubAccounts).mock.calls[0][0].tokens,
+        },
+        secondSync: {
+          syncFromBlockHeight: getTransactionsMock.mock.calls[1][4],
+          utxos: respent.cardanoResources?.utxos,
+          balance: respent.balance,
+          tokens: jest.mocked(buildSubAccounts).mock.calls[1][0].tokens,
+        },
+      }).toEqual({
+        firstSync: {
+          utxos: ["failed#2"],
+          balance: new BigNumber(17),
+          tokens: [{ policyId: token.policyId, assetName: token.assetName, amount: BigNumber(10) }],
+        },
+        secondSync: {
+          syncFromBlockHeight: 911,
+          utxos: [],
+          balance: new BigNumber(0),
+          tokens: [],
+        },
+      });
+    });
+
+    it("leaves out a failed tx's output when the explorer gives no index for it", async () => {
+      const failedTxWithoutIndex = makeTx({
+        hash: "failed",
+        status: false,
+        outputs: [ownOutput("17")],
+      });
+      getTransactionsMock.mockResolvedValue({
+        ...credentials,
+        transactions: [failedTxWithoutIndex],
+      });
+
+      const result = await shape(accountShapeInfo, { paginationConfig: {} });
+
+      expect(result.cardanoResources?.utxos).toEqual([]);
+    });
+
+    it("keeps the array position of a successful tx's output when the explorer gives no index", async () => {
+      getTransactionsMock.mockResolvedValue({
+        ...credentials,
+        transactions: [
+          makeTx({ outputs: [{ ...ownOutput("1"), paymentKey: "other" }, ownOutput("5")] }),
+        ],
+      });
+
+      const result = await shape(accountShapeInfo, { paginationConfig: {} });
+
+      expect(result.cardanoResources?.utxos.map(u => `${u.hash}#${u.index}`)).toEqual(["tx#1"]);
+    });
+
+    describe("rebuild of utxos stored by an older model", () => {
+      it("syncs only the recent window when the stored model is current", async () => {
+        getTransactionsMock.mockResolvedValue({ ...credentials, transactions: [] });
+        accountShapeInfo.initialAccount = await syncedAccountWithPhantomOutput(
+          CARDANO_UTXO_MODEL_VERSION,
+        );
+
+        await shape(accountShapeInfo, { paginationConfig: {} });
+
+        expect(getTransactionsMock.mock.calls[0][4]).toBe(911);
+      });
+
+      it.each([undefined, CARDANO_UTXO_MODEL_VERSION + 1])(
+        "replays the whole history and drops the phantom output stored by model version %s",
+        async utxoModelVersion => {
+          getTransactionsMock.mockResolvedValue({
+            ...credentials,
+            transactions: [failedTx, spendOfReturn],
+          });
+          accountShapeInfo.initialAccount = await syncedAccountWithPhantomOutput(utxoModelVersion);
+
+          const result = await shape(accountShapeInfo, { paginationConfig: {} });
+
+          expect({
+            syncFromBlockHeight: getTransactionsMock.mock.calls[0][4],
+            utxos: result.cardanoResources?.utxos,
+            balance: result.balance,
+            utxoModelVersion: result.cardanoResources?.utxoModelVersion,
+          }).toEqual({
+            syncFromBlockHeight: 0,
+            utxos: [],
+            balance: new BigNumber(0),
+            utxoModelVersion: CARDANO_UTXO_MODEL_VERSION,
+          });
+        },
+      );
+
+      it("rebuilds a saved legacy account from the explorer history when it gives no index", async () => {
+        const legacy = await syncedAccountWithPhantomOutput(undefined);
+        const fixture = getCardanoAccountFixture({}).cardanoResources;
+        const [phantom] = legacy.cardanoResources.utxos;
+        legacy.cardanoResources = fromCardanoResourceRaw(
+          toCardanoResourceRaw({
+            ...fixture,
+            protocolParams: getProtocolParamsFixture(),
+            utxos: [{ ...fixture.utxos[0], hash: phantom.hash, index: phantom.index }],
+            utxoModelVersion: undefined,
+          }),
+        );
+        getTransactionsMock.mockResolvedValue({
+          ...credentials,
+          transactions: [
+            makeTx({ hash: "failed", blockHeight: 5, status: false, outputs: [ownOutput("17")] }),
+            { ...spendOfReturn, blockHeight: 1000 },
+          ],
+        });
+        accountShapeInfo.initialAccount = legacy;
+
+        const result = await shape(accountShapeInfo, { paginationConfig: {} });
+
+        expect({
+          syncFromBlockHeight: getTransactionsMock.mock.calls[0][4],
+          utxos: result.cardanoResources?.utxos,
+          utxoModelVersion: result.cardanoResources?.utxoModelVersion,
+        }).toEqual({
+          syncFromBlockHeight: 0,
+          utxos: [],
+          utxoModelVersion: CARDANO_UTXO_MODEL_VERSION,
+        });
+      });
     });
   });
 });

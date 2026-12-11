@@ -1,29 +1,21 @@
 import React, { PropsWithChildren } from "react";
-import { Flex, Text, Icon } from "@ledgerhq/react-ui";
-import type { ReactElement } from "react";
+import type { ComponentType, ReactElement } from "react";
 
 export function SectionHeader({
   children,
-  iconLeft,
+  icon: IconLeft,
   renderRight,
-}: PropsWithChildren<{ iconLeft: string; renderRight?: () => ReactElement }>) {
+}: PropsWithChildren<{
+  icon: ComponentType<{ size?: 24 }>;
+  renderRight?: () => ReactElement;
+}>) {
   return (
-    <Flex marginY={1}>
-      <Flex alignItems="center" flex={1}>
-        <Flex marginRight={2}>
-          <Icon name={iconLeft} />
-        </Flex>
-
-        {/* eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- Text (react-ui) uses @types/react@18, desktop uses @19 */}
-        <Text variant="h3">{children as React.ComponentProps<typeof Text>["children"]}</Text>
-      </Flex>
-
-      {renderRight && (
-        <Flex>
-          {/* eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- Flex (react-ui) uses @types/react@18, desktop uses @19; ReactNode types differ */}
-          {renderRight() as React.ComponentProps<typeof Flex>["children"]}
-        </Flex>
-      )}
-    </Flex>
+    <div className="my-4 flex items-center">
+      <div className="flex flex-1 items-center gap-8 text-base">
+        <IconLeft size={24} />
+        <h3 className="heading-4-semi-bold">{children}</h3>
+      </div>
+      {renderRight?.()}
+    </div>
   );
 }

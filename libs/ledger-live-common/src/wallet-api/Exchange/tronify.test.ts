@@ -1,5 +1,7 @@
 import BigNumber from "bignumber.js";
 import { createSponsoredSendApi } from "@ledgerhq/coin-tron/api/index";
+import { log } from "@ledgerhq/logs";
+import { EnergyRentProviderNotConfigured } from "@ledgerhq/coin-tron/types/errors";
 import type { Account, AccountLike, TokenAccount } from "@ledgerhq/types-live";
 import { deserializeError, serializeError } from "@ledgerhq/wallet-api-core";
 import { buildGenericTransactionIntent } from "../../bridge/generic-coin-framework/buildIntent";
@@ -31,6 +33,10 @@ jest.mock("../../bridge/generic-coin-framework/buildIntent", () => ({
 jest.mock("../../bridge/generic-coin-framework/validateAddress", () => ({
   genericValidateAddress: jest.fn(),
 }));
+jest.mock("@ledgerhq/logs", () => ({
+  ...jest.requireActual("@ledgerhq/logs"),
+  log: jest.fn(),
+}));
 
 const mockGetSponsoredCoinApi = jest.mocked(getSponsoredCoinApi);
 const mockBuildIntent = jest.mocked(buildGenericTransactionIntent);
@@ -38,6 +44,7 @@ const mockGenericValidateAddress = jest.mocked(genericValidateAddress);
 const isEnergyDelivered = jest.fn();
 const estimateSponsoredFeeQuote = jest.fn();
 const validateAddress = jest.fn();
+const checkEligibility = jest.fn();
 
 const TRON_ADDRESS = "TF17BgPaZYbz8oxbjhriubPDsA7ArKoLX3";
 
@@ -292,7 +299,11 @@ describe("getTronifyQuote", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    mockGetSponsoredCoinApi.mockResolvedValue({ estimateSponsoredFeeQuote } as never);
+    mockGetSponsoredCoinApi.mockResolvedValue({
+      estimateSponsoredFeeQuote,
+      checkEligibility,
+    } as never);
+    checkEligibility.mockResolvedValue("allowed");
     mockGenericValidateAddress.mockReturnValue(validateAddress);
     validateAddress.mockResolvedValue(true);
     mockBuildIntent.mockResolvedValue(INTENT as never);
@@ -404,6 +415,103 @@ describe("getTronifyQuote", () => {
     await expect(quote(quoteParams())).rejects.toMatchObject({ name: "ExchangeError", cause });
   });
 
+  it("checks eligibility before asking Tronify for a quote", async () => {
+    await quote(quoteParams());
+
+    expect(checkEligibility).toHaveBeenCalledTimes(1);
+    expect(checkEligibility).toHaveBeenCalledWith();
+    expect(checkEligibility.mock.invocationCallOrder[0]).toBeLessThan(
+      estimateSponsoredFeeQuote.mock.invocationCallOrder[0],
+    );
+  });
+
+  it.each([
+    ["the user is blocked", () => checkEligibility.mockResolvedValue("blocked")],
+    [
+      "the check fails or times out",
+      () => checkEligibility.mockRejectedValue(new Error("ECONNRESET")),
+    ],
+    ["the check answers anything but allowed", () => checkEligibility.mockResolvedValue(undefined)],
+    [
+      "the check throws synchronously",
+      () =>
+        checkEligibility.mockImplementation(() => {
+          throw new Error("sync");
+        }),
+    ],
+  ])("rejects with TRONIFY_BLOCKED, fail closed, when %s", async (_label, arrange) => {
+    arrange();
+
+    const error = await quote(quoteParams()).catch(e => e);
+
+    expect(error).toMatchObject({ name: "ExchangeError", cause: "TRONIFY_BLOCKED" });
+    expect(mockBuildIntent).not.toHaveBeenCalled();
+    expectNoQuote();
+  });
+
+  it("answers TRONIFY_UNAVAILABLE, not BLOCKED, when the provider is not configured", async () => {
+    checkEligibility.mockRejectedValue(new EnergyRentProviderNotConfigured("no tronify settings"));
+
+    await expect(quote(quoteParams())).rejects.toMatchObject({
+      name: "ExchangeError",
+      cause: "TRONIFY_UNAVAILABLE",
+    });
+    expect(mockBuildIntent).not.toHaveBeenCalled();
+    expectNoQuote();
+  });
+
+  it("keeps the blocked code across the wallet API wire", async () => {
+    checkEligibility.mockResolvedValue("blocked");
+    const error = await quote(quoteParams()).catch(e => e);
+
+    const onTheWire = JSON.parse(JSON.stringify(serializeError(error)));
+
+    expect(deserializeError(onTheWire)).toMatchObject({
+      name: "ExchangeError",
+      cause: "TRONIFY_BLOCKED",
+    });
+  });
+
+  it("keeps the provider's answer, such as the country, out of the error and its wire form", async () => {
+    checkEligibility.mockRejectedValue(new Error("Country FR is not supported"));
+    const error = await quote(quoteParams()).catch(e => e);
+
+    const onTheWire = JSON.stringify(serializeError(error));
+
+    expect(error.message).toBe("tronify energy rental is not available to this user");
+    expect(onTheWire).not.toContain("Country FR");
+    expect(onTheWire).not.toContain("FR");
+  });
+
+  it("logs the category of a failed check, never its message, and logs nothing for a real block", async () => {
+    const mockLog = jest.mocked(log);
+    mockLog.mockClear();
+    checkEligibility.mockResolvedValue("blocked");
+    await quote(quoteParams()).catch(e => e);
+    expect(mockLog).not.toHaveBeenCalled();
+
+    checkEligibility.mockRejectedValue(
+      Object.assign(new Error("Country FR is not supported"), {
+        name: "TronifyApiError",
+        rule: "eligibilityTransport",
+        status: 503,
+      }),
+    );
+    await quote(quoteParams()).catch(e => e);
+
+    expect(mockLog).toHaveBeenCalledTimes(1);
+    expect(mockLog).toHaveBeenCalledWith(
+      "tronify",
+      "eligibility check failed",
+      expect.objectContaining({
+        errorName: "TronifyApiError",
+        rule: "eligibilityTransport",
+        status: 503,
+      }),
+    );
+    expect(JSON.stringify(mockLog.mock.calls)).not.toContain("Country FR");
+  });
+
   it("keeps the quote failure code across the wallet API wire", async () => {
     estimateSponsoredFeeQuote.mockRejectedValue(new Error("ECONNRESET"));
     const error = await quote(quoteParams()).catch(e => e);
@@ -469,12 +577,14 @@ describe("createTronifyRentRecord", () => {
     orderId = `order-${++orderSeq}`;
     mockGetSponsoredCoinApi.mockResolvedValue({
       feeOptionId: TRONIFY_OPTION.id,
+      checkEligibility,
       listFeeOptions,
       buildEnergyRentRequest,
       craftEnergyRentTransaction,
       classifyRentOrderError,
       getEnergyRentSignaturePayload,
     } as never);
+    checkEligibility.mockResolvedValue("allowed");
     mockGenericValidateAddress.mockReturnValue(validateAddress);
     validateAddress.mockResolvedValue(true);
     mockBuildIntent.mockResolvedValue(INTENT as never);
@@ -488,6 +598,66 @@ describe("createTronifyRentRecord", () => {
       paymentExpiresAt: Date.now() + 60_000,
     }));
     classifyRentOrderError.mockReturnValue(null);
+  });
+
+  it("checks eligibility before the fee options", async () => {
+    await createRecord(rentParams());
+
+    expect(checkEligibility).toHaveBeenCalledTimes(1);
+    expect(checkEligibility.mock.invocationCallOrder[0]).toBeLessThan(
+      listFeeOptions.mock.invocationCallOrder[0],
+    );
+  });
+
+  it.each([
+    ["the user is blocked", () => checkEligibility.mockResolvedValue("blocked")],
+    [
+      "the check fails or times out",
+      () => checkEligibility.mockRejectedValue(new Error("ECONNRESET")),
+    ],
+    ["the check answers anything but allowed", () => checkEligibility.mockResolvedValue(undefined)],
+    [
+      "the check throws synchronously",
+      () =>
+        checkEligibility.mockImplementation(() => {
+          throw new Error("sync");
+        }),
+    ],
+  ])("rejects with TRONIFY_BLOCKED, fail closed, when %s", async (_label, arrange) => {
+    arrange();
+
+    const error = await createRecord(rentParams()).catch(e => e);
+
+    expect(error).toMatchObject({ name: "ExchangeError", cause: "TRONIFY_BLOCKED" });
+    expect(listFeeOptions).not.toHaveBeenCalled();
+    expect(buildEnergyRentRequest).not.toHaveBeenCalled();
+    expectNoOrder();
+  });
+
+  it("answers TRONIFY_UNAVAILABLE, not BLOCKED, when the provider is not configured", async () => {
+    checkEligibility.mockRejectedValue(new EnergyRentProviderNotConfigured("no tronify settings"));
+
+    await expect(createRecord(rentParams())).rejects.toMatchObject({
+      name: "ExchangeError",
+      cause: "TRONIFY_UNAVAILABLE",
+    });
+    expect(listFeeOptions).not.toHaveBeenCalled();
+    expect(buildEnergyRentRequest).not.toHaveBeenCalled();
+    expectNoOrder();
+  });
+
+  it("lets the newest request win even when its eligibility check answers first", async () => {
+    let releaseFirst!: () => void;
+    checkEligibility.mockImplementationOnce(
+      () => new Promise(resolve => (releaseFirst = () => resolve("allowed"))),
+    );
+    const first = createRecord(rentParams({ amount: "1" })).catch(e => e);
+    await Promise.resolve();
+    const second = createRecord(rentParams({ amount: "2" }));
+    await expect(second).resolves.toMatchObject({ orderId });
+
+    releaseFirst();
+    await expect(first).resolves.toMatchObject({ cause: "TRONIFY_ORDER_FAILED" });
   });
 
   it("returns the unsigned rent payment of the order it created", async () => {
@@ -605,8 +775,60 @@ describe("createTronifyRentRecord", () => {
     await expect(createRecord(rentParams())).rejects.toMatchObject({
       cause: "TRONIFY_RENT_PENDING",
     });
-    expect(mockGetSponsoredCoinApi).not.toHaveBeenCalled();
+    expect(listFeeOptions).not.toHaveBeenCalled();
     expectNoOrder();
+  });
+
+  it("answers TRONIFY_BLOCKED, not RENT_PENDING, to a blocked user with a pending rent", async () => {
+    recordPendingRent(
+      {
+        mainAccountId: tronAccount.id,
+        orderId: "send-order",
+        payerAddress: TRON_ADDRESS,
+        paymentTxId: "cd34",
+        receiverAddress: TRON_ADDRESS,
+        energyNeeded: 64_285n,
+      },
+      Date.now() + 60_000,
+    );
+    checkEligibility.mockResolvedValue("blocked");
+
+    await expect(createRecord(rentParams())).rejects.toMatchObject({ cause: "TRONIFY_BLOCKED" });
+  });
+
+  it("lets the newest call win even when it is blocked, leaving at most one signable order", async () => {
+    let releaseFirst!: () => void;
+    buildEnergyRentRequest.mockImplementationOnce(
+      () => new Promise(resolve => (releaseFirst = () => resolve(REQUEST))),
+    );
+    const first = createRecord(rentParams({ amount: "1" }));
+    await new Promise(resolve => setImmediate(resolve));
+
+    checkEligibility.mockResolvedValue("blocked");
+    await expect(createRecord(rentParams({ amount: "2" }))).rejects.toMatchObject({
+      cause: "TRONIFY_BLOCKED",
+    });
+
+    releaseFirst();
+    await expect(first).rejects.toMatchObject({ cause: "TRONIFY_ORDER_FAILED" });
+    expectNoOrder();
+  });
+
+  it("invalidates an older request that finished its check while a newer one is still checking", async () => {
+    checkEligibility.mockResolvedValueOnce("allowed");
+    let releaseSecond!: () => void;
+    checkEligibility.mockImplementationOnce(
+      () => new Promise(resolve => (releaseSecond = () => resolve("allowed"))),
+    );
+    const first = createRecord(rentParams({ amount: "1" }));
+    const second = createRecord(rentParams({ amount: "2" }));
+
+    await expect(first).rejects.toMatchObject({ cause: "TRONIFY_ORDER_FAILED" });
+    expect(craftEnergyRentTransaction).not.toHaveBeenCalled();
+
+    releaseSecond();
+    await expect(second).resolves.toMatchObject({ orderId });
+    expect(craftEnergyRentTransaction).toHaveBeenCalledTimes(1);
   });
 
   it("rejects with an explicit code when the Tronify module fails to load", async () => {
@@ -864,6 +1086,7 @@ describe("uploadTronifyHash", () => {
     paymentExpiresAt = Date.now() + 60_000;
     mockGetSponsoredCoinApi.mockResolvedValue({
       feeOptionId: "tronify",
+      checkEligibility: async () => "allowed",
       listFeeOptions: async () => [{ id: "tronify" }],
       buildEnergyRentRequest: async () => ({
         payerAddress: TRON_ADDRESS,

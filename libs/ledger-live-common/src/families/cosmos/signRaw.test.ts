@@ -6,7 +6,8 @@ import { firstValueFrom, toArray } from "rxjs";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { clearBridgeCache, getAccountBridge } from "../../bridge";
 import { isGenericCoinFrameworkFamily } from "../../bridge/generic-coin-framework/genericCoinFrameworkFamilies";
-import { accountGetPublicKeyLogic, type WalletAPIContext } from "../../wallet-api/logic";
+import { accountGetPublicKeyLogic } from "../../wallet-api/logic/accountGetPublicKey";
+import type { WalletAPIContext } from "../../wallet-api/logic/context";
 import {
   getWalletApiIdFromAccountId,
   setWalletApiIdForAccountId,
@@ -76,7 +77,7 @@ describe("cosmos raw signing through the wallet-api on the generic bridge", () =
     expect(signature).toMatch(/^[0-9a-f]{128}$/);
 
     setWalletApiIdForAccountId(account.id);
-    const publicKey = await accountGetPublicKeyLogic(
+    const publicKey = accountGetPublicKeyLogic(
       { ...context, accounts: [account] },
       getWalletApiIdFromAccountId(account.id),
     );

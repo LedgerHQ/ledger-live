@@ -162,18 +162,18 @@ describe("Settings Security section", () => {
 
       await turn(HIDE_BALANCE_TOGGLE, true);
 
-      expect(store.getState().settings.discreetMode).toBe(true);
+      expect(store.getState().settingsSecurity.hideBalance).toBe(true);
       expect(trackedPlanToggle("hide balance", true)).toBe(true);
       expect(tracked("button_clicked", { button: "Discreet mode" })).toBe(false);
     });
 
     it("stores MEV protection in the legacy store and tracks its tracking plan toggle", async () => {
       const { store } = await openSecurity(revamped());
-      const initial = store.getState().settings.mevProtection;
+      const initial = store.getState().settingsSecurity.mevProtection;
 
       await turn(MEV_TOGGLE, !initial);
 
-      expect(store.getState().settings.mevProtection).toBe(!initial);
+      expect(store.getState().settingsSecurity.mevProtection).toBe(!initial);
       expect(jest.mocked(track)).toHaveBeenCalledWith(
         "toggle_clicked",
         { toggle: "mev protection", enabled: !initial, page: "Page Settings Security" },

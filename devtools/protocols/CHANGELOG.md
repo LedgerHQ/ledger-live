@@ -1,5 +1,11 @@
 # @devtools/protocols
 
+## 0.6.0-next.0
+
+### Minor Changes
+
+- [#25967](https://github.com/LedgerHQ/ledger-live/pull/25967) [`6578bc1`](https://github.com/LedgerHQ/ledger-live/commit/6578bc124775daaf0bca385ba41aa5505f8c88b0) Thanks [@michalmisiejuk-ext-collab](https://github.com/michalmisiejuk-ext-collab)! - Persist the Agent Intent identity in app.json, encrypted with the password lock, and keep it out of the DevTools relay and Redux DevTools
+
 ## 0.5.0
 
 ### Minor Changes

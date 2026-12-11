@@ -71,6 +71,11 @@ export function useSearchOverlayViewModel() {
   const navigateToMarket = useCallback(() => goToMarket("all", "crypto"), [goToMarket]);
   const navigateToStocksMarket = useCallback(() => goToMarket("stocks", "stocks"), [goToMarket]);
 
+  const navigateToPerps = useCallback(() => {
+    navigate("/perps", { replace });
+    close();
+  }, [navigate, close, replace]);
+
   const onOpenChange = useCallback(
     (next: boolean) => {
       // close() resets the query, so backdrop click / Escape clear it.
@@ -96,6 +101,7 @@ export function useSearchOverlayViewModel() {
       navigateToAsset,
       navigateToMarket,
       navigateToStocksMarket,
+      navigateToPerps,
       suggestions,
       results,
       mode: displayedMode,
@@ -105,6 +111,7 @@ export function useSearchOverlayViewModel() {
       navigateToAsset,
       navigateToMarket,
       navigateToStocksMarket,
+      navigateToPerps,
       suggestions,
       results,
       displayedMode,

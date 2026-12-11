@@ -7,7 +7,7 @@ import {
   type AccountUUID,
 } from "@domain/entity-account";
 import { mockAccountEntry } from "@domain/entity-account/schema.mock";
-import { DerivationPathSchema } from "@domain/entity-derivation";
+import { DerivationPathSchema } from "@domain/entity-derivation-path";
 import { accountNamesSlice, accountNameWithDefaultSelector, setAccountName } from "../slice";
 import { selectAccountDisplayNameByUUID, selectAccountNameByUUID } from "../selectors";
 

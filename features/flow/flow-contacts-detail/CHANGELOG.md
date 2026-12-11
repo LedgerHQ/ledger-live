@@ -1,5 +1,19 @@
 # @features/flow-contacts-detail
 
+## 0.7.1-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`20679c3`](https://github.com/LedgerHQ/ledger-live/commit/20679c39a7ac89d9d37d73071bee701638d7ec74), [`17970c8`](https://github.com/LedgerHQ/ledger-live/commit/17970c89f5ee3b0a743c302d1ed29d7bf17dfe79)]:
+  - @shared/ui-queued-bottom-sheet@0.10.0-next.0
+  - @domain/entity-currency-crypto@0.23.0-next.0
+  - @features/platform-contacts@0.14.1-next.0
+  - @features/flow-contacts-edit-address@0.9.1-next.0
+  - @features/flow-contacts-edit-contact@0.10.1-next.0
+  - @domain/entity-contact@0.14.1-next.0
+  - @features/flow-contacts-delete-address@0.5.1-next.0
+  - @features/flow-contacts-delete-contact@0.6.1-next.0
+
 ## 0.7.0
 
 ### Minor Changes

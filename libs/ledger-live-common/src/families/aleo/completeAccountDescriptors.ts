@@ -1,7 +1,7 @@
 import { catchError, concat, concatMap, defer, from, of, throwError } from "rxjs";
 import { throwIfAborted } from "@ledgerhq/coin-module-framework/promises";
 import type { AccountDescriptor } from "@domain/entity-account-descriptor";
-import { fromDescriptorPath } from "@domain/entity-derivation";
+import { fromDescriptorPath } from "@domain/entity-derivation-path";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import type { AccountCompletionEvent } from "@features/platform-account-discovery/descriptor";
 import { toLegacyAccount } from "../../account/accountDescriptor";

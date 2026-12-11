@@ -6,13 +6,14 @@ import type { SyncOnboardingStackParamList } from "~/components/RootNavigator/ty
 import type { StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
 import type { ScreenName } from "~/const";
 import { useStore } from "~/context/hooks";
+import { useLockAncestorSwipes } from "../../hooks/useLockAncestorSwipes";
 import { toDmkDevice, toOsUpdateDevice } from "../../ports/osUpdateDevice";
 import { useOsUpdatePortsAdapter } from "../../ports/useOsUpdatePortsAdapter";
 
 type Props = StackNavigatorProps<SyncOnboardingStackParamList, ScreenName.SyncOnboardingOsUpdate>;
 
 export function useOnboardingOsUpdateViewModel({ route }: Props) {
-  const { device: routeDevice, onBackFromUpdate } = route.params;
+  const { device: routeDevice, onBackFromUpdate, mode } = route.params;
   const store = useStore();
   const ports = useOsUpdatePortsAdapter();
   const device = useMemo(() => toOsUpdateDevice(toDmkDevice(routeDevice)), [routeDevice]);
@@ -26,20 +27,23 @@ export function useOnboardingOsUpdateViewModel({ route }: Props) {
     onBackFromUpdate(isCompleted ? "completed" : "start");
   }, [onBackFromUpdate, store, hadOsUpdates]);
 
-  // The flow registers its own handler once the update starts, which then takes precedence.
+  useLockAncestorSwipes();
+
+  // A mode starts the flow at once, which blocks Back itself: this handler would run first.
   useFocusEffect(
     useCallback(() => {
+      if (mode) return;
       const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
         onClose();
         return true;
       });
       return () => subscription.remove();
-    }, [onClose]),
+    }, [mode, onClose]),
   );
 
   useEffect(() => {
     if (!ports) onClose();
   }, [ports, onClose]);
 
-  return { ports, device, onClose, onReconnect };
+  return { ports, device, mode, onClose, onReconnect };
 }

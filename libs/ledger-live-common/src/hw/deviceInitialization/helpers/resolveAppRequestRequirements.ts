@@ -16,6 +16,8 @@ export type ResolvedAppRequirements = {
   dependencies?: string[];
   requireLatestFirmware?: boolean;
   allowPartialDependencies: boolean;
+  allowNonOnboardedDevice?: boolean;
+  requireSecureConnection?: boolean;
   requiresDerivation?: RequiresDerivation;
 };
 
@@ -34,6 +36,8 @@ export async function resolveAppRequestRequirements(
     account,
     requireLatestFirmware,
     allowPartialDependencies = false,
+    allowNonOnboardedDevice,
+    requireSecureConnection,
     dependencies: appDependencies,
   } = appRequest;
   let { appName, currency } = appRequest;
@@ -61,6 +65,8 @@ export async function resolveAppRequestRequirements(
       dependencies,
       requireLatestFirmware,
       allowPartialDependencies,
+      allowNonOnboardedDevice,
+      requireSecureConnection,
     };
   }
 
@@ -97,6 +103,8 @@ export async function resolveAppRequestRequirements(
       ...extra,
     },
     allowPartialDependencies,
+    allowNonOnboardedDevice,
+    requireSecureConnection,
   };
 }
 
@@ -117,6 +125,8 @@ export function toEnsureAppReadyInput(
     appName: requirements.appName,
     dependencies: requirements.dependencies ?? [],
     requireLatestFirmware: requirements.requireLatestFirmware ?? false,
+    allowNonOnboardedDevice: requirements.allowNonOnboardedDevice,
+    requireSecureConnection: requirements.requireSecureConnection,
     requiresDerivation: requirements.requiresDerivation,
   };
 }

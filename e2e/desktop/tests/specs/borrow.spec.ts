@@ -32,15 +32,18 @@ const BORROW_TEST_TIMEOUT_MS = 480_000;
 // This file runs in default mode, so Playwright holds the loan lock for the whole file.
 const loanLock = exclusiveLockFor({ broadcastAccounts: [openLoanAccount] });
 
+type HoldLoanAccountOptions = {
+  flowName: string;
+  prepare: () => Promise<void>;
+  prepareTimeoutMs?: number;
+};
+
 /**
  * Holds the loan account from `prepare` until the loan is reset after the tests, so no other CI
  * machine changes the loan in between. The tests therefore take no exclusive lock of their own.
  */
-const holdLoanAccount = (
-  flowName: string,
-  prepare: () => Promise<void>,
-  prepareTimeoutMs = BORROW_HOOK_TIMEOUT_MS,
-) => {
+const holdLoanAccount = (options: HoldLoanAccountOptions) => {
+  const { flowName, prepare, prepareTimeoutMs = BORROW_HOOK_TIMEOUT_MS } = options;
   let lease: Lease | undefined;
 
   test.beforeAll(async () => {
@@ -173,7 +176,10 @@ test.describe("Borrow", () => {
 
 test.describe("Borrow", { lock: loanLock.names }, () => {
   useBorrowOnChain("Open loan flow");
-  holdLoanAccount("open loan", () => resetLoanState({ nanoAppCatalogPath: NANO_APP_CATALOG }));
+  holdLoanAccount({
+    flowName: "open loan",
+    prepare: () => resetLoanState({ nanoAppCatalogPath: NANO_APP_CATALOG }),
+  });
 
   test(
     `[${openLoanAccount.currency.testLabel}] - Borrow simulates a loan and completes the open-loan execution`,
@@ -227,11 +233,11 @@ test.describe("Borrow", { lock: loanLock.names }, () => {
 
 test.describe("Borrow", { lock: loanLock.names }, () => {
   useBorrowOnChain("Repay flow");
-  holdLoanAccount(
-    "repay",
-    () => ensureRepayTestPrecondition({ nanoAppCatalogPath: NANO_APP_CATALOG }),
-    BORROW_HOOK_TIMEOUT_MS * 2,
-  );
+  holdLoanAccount({
+    flowName: "repay",
+    prepare: () => ensureRepayTestPrecondition({ nanoAppCatalogPath: NANO_APP_CATALOG }),
+    prepareTimeoutMs: BORROW_HOOK_TIMEOUT_MS * 2,
+  });
 
   test(
     `[${openLoanAccount.currency.testLabel}] - Borrow hot start opens the repay modal and completes full repay`,
@@ -282,11 +288,11 @@ test.describe("Borrow", { lock: loanLock.names }, () => {
 
 test.describe("Borrow", { lock: loanLock.names }, () => {
   useBorrowOnChain("Withdraw flow");
-  holdLoanAccount(
-    "withdraw",
-    () => ensureWithdrawReadyForUi({ nanoAppCatalogPath: NANO_APP_CATALOG }),
-    BORROW_HOOK_TIMEOUT_MS * 2,
-  );
+  holdLoanAccount({
+    flowName: "withdraw",
+    prepare: () => ensureWithdrawReadyForUi({ nanoAppCatalogPath: NANO_APP_CATALOG }),
+    prepareTimeoutMs: BORROW_HOOK_TIMEOUT_MS * 2,
+  });
 
   test(
     `[${openLoanAccount.currency.testLabel}] - Borrow hot start routes a repaid loan to withdraw and completes collateral withdrawal`,

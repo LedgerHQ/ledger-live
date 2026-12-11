@@ -18,6 +18,7 @@ import {
   NEW_ALEO_ACCOUNT,
 } from "../__mocks__/account.mock";
 import { aleoCurrency } from "../__mocks__/currency.mock";
+import { LEGACY_ADD_ACCOUNT_FLOW } from "~/renderer/analytics/addAccountFlow";
 
 beforeEach(async () => {
   mockDomMeasurements();
@@ -177,7 +178,11 @@ function expectTrackScreen(
 ) {
   expect(trackPage).toHaveBeenNthCalledWith(
     n,
-    { category: page, name: undefined, props: { ...props, source } },
+    {
+      category: page,
+      name: undefined,
+      props: { ...props, source, addAccountFlow: LEGACY_ADD_ACCOUNT_FLOW },
+    },
     { mandatory: false, refreshSource: true, updateRoutes: true },
   );
 }
@@ -281,6 +286,7 @@ describe("ModularDrawerAddAccountFlowManager", () => {
       button: "Fund my account",
       flow: "Add account",
       page: "add account success",
+      addAccountFlow: LEGACY_ADD_ACCOUNT_FLOW,
     });
 
     const receive = screen.getByText(/receive crypto from another wallet/i);

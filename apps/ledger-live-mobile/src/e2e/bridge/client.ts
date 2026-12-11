@@ -1,3 +1,4 @@
+import { splitSavedSettings } from "LLM/features/Settings/persistence/savedSettingsSections";
 import { Platform } from "react-native";
 import invariant from "invariant";
 import { Subject } from "rxjs";
@@ -230,7 +231,9 @@ async function onMessage(event: WebSocketMessageEvent) {
         break;
       }
       case "importSettings": {
-        store.dispatch(importSettings(msg.payload));
+        const { legacy, sectionActions } = splitSavedSettings(msg.payload);
+        store.dispatch(importSettings(legacy));
+        sectionActions.forEach(action => store.dispatch(action));
         break;
       }
       case "importPostOnboarding": {

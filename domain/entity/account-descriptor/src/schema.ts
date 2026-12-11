@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DerivationPathSchema } from "@domain/entity-derivation";
+import { DerivationPathSchema } from "@domain/entity-derivation-path";
 import { NetworkIdSchema } from "@domain/entity-network";
 
 /** `account` names a real account; `mock` a generated one, served by the mock source only. */

@@ -23,14 +23,15 @@ export default function OsUpdatesOrchestratorDebugScreen() {
 
 function OsUpdatesOrchestratorDebugContent() {
   const viewModel = useOsUpdatesOrchestratorDebugScreenViewModel();
+  const { orchestratorRun } = viewModel;
 
-  if (viewModel.orchestratorRun) {
+  if (orchestratorRun) {
     return (
       <View style={styles.container}>
         <View style={styles.orchestrator}>
           <OsUpdatesOrchestrator
-            {...viewModel.orchestratorRun}
-            renderStep={props => <OsUpdateStep {...props} />}
+            {...orchestratorRun}
+            renderStep={props => <OsUpdateStep {...props} osUpdates={orchestratorRun.osUpdates} />}
             renderCloseConfirmation={props => <CloseConfirmation {...props} />}
           />
         </View>

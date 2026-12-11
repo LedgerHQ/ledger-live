@@ -12,13 +12,13 @@ type ReceiveFlowCopyTestOptions = ReceiveFlowTestOptions & {
   copiedLabel: string;
 };
 
-/** The usual userdata seeds the first-use verify hint as seen, as it dims the screen: the hint scenario starts without. */
-const USERDATA_VERIFY_HINT_UNSEEN = "skip-onboarding-with-last-seen-device";
+/** The base userdata marks the first-use verify hint as seen, as it dims the screen. */
+const VERIFY_HINT_UNSEEN = { receiveVerifyHint: { hasSeenReceiveVerifyHint: false } };
 
 async function initReceiveFlowApp(account: AccountType, options?: { verifyHintUnseen: boolean }) {
   await app.init({
     speculosApp: account.currency.speculosApp,
-    userdata: options?.verifyHintUnseen ? USERDATA_VERIFY_HINT_UNSEEN : undefined,
+    appState: options?.verifyHintUnseen ? VERIFY_HINT_UNSEEN : undefined,
     cliCommands: [liveDataCommand(account)],
     featureFlags: FF_NEW_RECEIVE_FLOW,
   });

@@ -1,3 +1,4 @@
+import { settingsLanguageInitialState } from "@features/platform-settings-language";
 import { renderHook, act } from "tests/testSetup";
 import BigNumber from "bignumber.js";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
@@ -26,11 +27,15 @@ const btc = getCryptoCurrencyById("bitcoin");
 const tron = getCryptoCurrencyById("tron");
 
 const defaultSettingsState = {
-  settings: { counterValue: "USD", locale: "en-US", discreetMode: false },
+  settingsCurrency: { counterValue: "USD" },
+  settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
+  settingsSecurity: { hideBalance: false },
 };
 
 const discreetEnabledState = {
-  settings: { counterValue: "USD", locale: "en-US", discreetMode: true },
+  settingsCurrency: { counterValue: "USD" },
+  settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
+  settingsSecurity: { hideBalance: true },
 };
 
 describe("useStakingSectionViewModel", () => {

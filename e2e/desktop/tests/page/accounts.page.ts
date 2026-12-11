@@ -8,6 +8,11 @@ import { escapeRegExp } from "tests/utils/regExpUtils";
 
 const CRYPTO_ACCOUNT_ROW_PREFIX = "crypto-account-row-";
 
+type ExpectAccountsCountOptions = {
+  count: number;
+  timeout?: number;
+};
+
 export class AccountsPage extends AppPage {
   private accountsTitle = this.page.getByRole("heading", { name: "Accounts" });
   private addAccountButton = this.page.getByTestId("crypto-add-address-button");
@@ -105,8 +110,9 @@ export class AccountsPage extends AppPage {
     return visibleAccountsList.count();
   }
 
-  @step("Expect number of accounts to be $0")
-  async expectAccountsCount(count: number, timeout = TIMEOUT.xlarge) {
+  @step("Expect number of accounts to be $0.count")
+  async expectAccountsCount(options: ExpectAccountsCountOptions) {
+    const { count, timeout = TIMEOUT.xlarge } = options;
     const visibleAccountsList = await this.getVisibleAccountsList();
     await expect(visibleAccountsList).toHaveCount(count, { timeout });
   }

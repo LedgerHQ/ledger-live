@@ -28,6 +28,7 @@ import { accountsSelector } from "~/reducers/accounts";
 import type { AleoViewKeyFlowParamList } from "./types";
 import QuitConfirmationModal from "./QuitConfirmationModal";
 import useQuitConfirmation from "./useQuitConfirmation";
+import { LEGACY_ADD_ACCOUNT_FLOW } from "~/analytics/addAccountFlow";
 
 type Props = StackNavigatorProps<AleoViewKeyFlowParamList, ScreenName.AleoViewKeyApprove>;
 
@@ -244,7 +245,11 @@ export default function ViewKeyApproveScreen() {
       testID="aleo-view-key-approve-screen"
       style={[styles.root, { backgroundColor: colors.background.main }]}
     >
-      <TrackScreen category="AleoAddAccountFlow" name="View key approve" />
+      <TrackScreen
+        category="AleoAddAccountFlow"
+        name="View key approve"
+        addAccountFlow={LEGACY_ADD_ACCOUNT_FLOW}
+      />
       <DeviceActionDefaultRendering
         status={hookState}
         request={request}

@@ -2,9 +2,11 @@ import { useCallback, useMemo, useState } from "react";
 import { useOpenLink, useUrlLocalizer } from "@shared/linking";
 import { useOperationStatus } from "@shared/observability-operations-react";
 import type { UseVerifyAddressExecutorViewModelParams } from "../../hooks/useVerifyAddressExecutorViewModel";
+import type { AccountExistence } from "@domain/entity-account-existence";
 import { canVerifyOnDevice } from "../../logic/canVerifyOnDevice";
 import { RECEIVE_ADDRESS_OPERATION } from "../../logic/receiveOperations";
 import { splitAddress } from "../../logic/splitAddress";
+import type { ReceiveKindRead } from "../../logic/toReceiveScreenState";
 import { toReceiveAddressOperationStatus } from "../../logic/toReceiveAddressOperationStatus";
 import { RECEIVE_URLS } from "../../urls";
 import type { ReceiveAddressProps } from "./ReceiveAddress.types";
@@ -22,8 +24,20 @@ import { useReceiveAddressNotices } from "./useReceiveAddressNotices";
 import { useReceiveAddressPageEvent } from "./useReceiveAddressPageEvent";
 import { useReceiveAddressSelection } from "./useReceiveAddressSelection";
 import { useReceiveAddressServiceStatus } from "./useReceiveAddressServiceStatus";
+import { useReceiveAccountExistence } from "./useReceiveAccountExistence";
 import { useReceiveFamilyConfig } from "./useReceiveFamilyConfig";
 import { useReceiveScreenData, type ReceiveScreenData } from "./useReceiveScreenData";
+
+/** The address waits for the existence of a family that reads it, as its notices depend on it. */
+function withAccountExistence(
+  data: ReceiveScreenData,
+  read: ReceiveKindRead<AccountExistence> | undefined,
+  retry: () => void,
+): ReceiveScreenData {
+  if (data.type !== "ready" || !read || read.data) return data;
+  if (read.error !== undefined && !read.pending) return { type: "error", error: read.error, retry };
+  return { type: "loading" };
+}
 
 export type ReceiveAddressViewModel = ReceiveAddressViewProps &
   Readonly<{
@@ -61,17 +75,35 @@ export function useReceiveAddressViewModel({
   checkAddressSanctioned,
   source,
 }: ReceiveAddressProps): ReceiveAddressViewModel {
-  const { data, accountStatus, refreshGate } = useReceiveScreenData(accountUUID, assetId);
+  const { data: screenData, refreshGate: refreshGates } = useReceiveScreenData(
+    accountUUID,
+    assetId,
+  );
   const header = useReceiveAddressHeader(assetId);
+  const { accountExistence, accountExistenceRead, refreshAccountExistence } =
+    useReceiveAccountExistence({
+      accountUUID,
+      getFamilyConfig,
+      asset: header.asset,
+      isAssetLoading: header.isAssetLoading,
+    });
+  const data = useMemo(
+    () => withAccountExistence(screenData, accountExistenceRead, refreshAccountExistence),
+    [screenData, accountExistenceRead, refreshAccountExistence],
+  );
   const { network } = useReceiveNetwork(assetId);
   const tracking = useReceiveTracking({ asset: assetId, network: network?.id, source });
   const receive = data.type === "ready" ? data.receive : undefined;
   const selection = useReceiveAddressSelection(receive, tracking);
+  const refreshGate = useCallback(() => {
+    refreshGates();
+    refreshAccountExistence();
+  }, [refreshGates, refreshAccountExistence]);
   const familyConfig = useReceiveFamilyConfig({
     getFamilyConfig,
     asset: header.asset,
     receive,
-    accountStatus,
+    accountExistence,
   });
   const { copy } = header;
   const { selected: picked } = selection;

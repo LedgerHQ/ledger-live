@@ -4,13 +4,16 @@ import type { SettingsDebugPort, SettingsDebugUpdate } from "@features/flow-sett
 import useEnv from "@features/platform-env";
 import { setEnv } from "@shared/env";
 import { useDeviceManagementKit } from "@ledgerhq/live-dmk-mobile";
-import { useSelector } from "~/context/hooks";
+import { useDispatch, useSelector } from "~/context/hooks";
+import { setHideExperimentalHeader } from "~/actions/settings";
+import { hideExperimentalHeaderSelector } from "~/reducers/settings";
 import { useMobileRecoverDeeplinks } from "./useMobileRecoverDeeplinks";
 import { useOnboardingStateActions } from "./useOnboardingStateActions";
 import { useMobileDebugResetActions } from "./useMobileDebugResetActions";
 
 export function useMobileDebugSettingsPort(): SettingsDebugPort {
   const actions = useMobileDebugResetActions();
+  const dispatch = useDispatch();
   const userId = useSelector(userIdSelector);
   const analyticsConsole = useEnv("ANALYTICS_CONSOLE");
   const themeToggle = useEnv("DEBUG_THEME");
@@ -20,6 +23,7 @@ export function useMobileDebugSettingsPort(): SettingsDebugPort {
   const eip1559PriorityFeeLowerGate = useEnv("EIP1559_PRIORITY_FEE_LOWER_GATE");
   const eip1559BaseFeeMultiplier = useEnv("EIP1559_BASE_FEE_MULTIPLIER");
   const networkLogs = useEnv("ENABLE_NETWORK_LOGS");
+  const hideExperimentalHeader = useSelector(hideExperimentalHeaderSelector);
   const dmk = useDeviceManagementKit();
   const { recoverDeeplinks, setProdDeeplinks } = useMobileRecoverDeeplinks();
   const { resetOnboardingState, skipOnboarding } = useOnboardingStateActions();
@@ -31,6 +35,7 @@ export function useMobileDebugSettingsPort(): SettingsDebugPort {
       themeToggle,
       recoverDeeplinks,
       jsThreadMonitor,
+      hideExperimentalHeader,
       forceProvider,
       eip1559MinimumFeesGate,
       eip1559PriorityFeeLowerGate,
@@ -43,6 +48,7 @@ export function useMobileDebugSettingsPort(): SettingsDebugPort {
       themeToggle,
       recoverDeeplinks,
       jsThreadMonitor,
+      hideExperimentalHeader,
       forceProvider,
       eip1559MinimumFeesGate,
       eip1559PriorityFeeLowerGate,
@@ -65,6 +71,9 @@ export function useMobileDebugSettingsPort(): SettingsDebugPort {
         case "jsThreadMonitor":
           setEnv("JS_THREAD_MONITOR", update.value);
           return;
+        case "hideExperimentalHeader":
+          dispatch(setHideExperimentalHeader(update.value));
+          return;
         case "forceProvider":
           dmk?.setProvider(update.value);
           setEnv("FORCE_PROVIDER", update.value);
@@ -83,7 +92,7 @@ export function useMobileDebugSettingsPort(): SettingsDebugPort {
           return;
       }
     },
-    [setProdDeeplinks, dmk],
+    [setProdDeeplinks, dmk, dispatch],
   );
   return useMemo(
     () => ({ values, setValue, ...actions, resetOnboardingState, skipOnboarding }),

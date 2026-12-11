@@ -1,3 +1,5 @@
+import { settingsLanguageInitialState } from "@features/platform-settings-language";
+import { settingsAssetManagementInitialState } from "@domain/entity-settings-asset-management";
 import { renderHook, act, waitFor, withFlagOverrides } from "tests/testSetup";
 import { useNavigate, useLocation } from "react-router";
 import { useHistoryViewModel } from "../useHistoryViewModel";
@@ -74,7 +76,8 @@ describe("useHistoryViewModel navigateBack", () => {
   it("should format the dust filter threshold in USD without a reference conversion", () => {
     const { result } = renderHook(() => useHistoryViewModel(), {
       initialState: {
-        settings: { counterValue: "USD", locale: "en-US" },
+        settingsCurrency: { counterValue: "USD" },
+        settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
         ...withFlagOverrides({ lwdDustFiltering: { enabled: true } }),
       },
     });
@@ -85,7 +88,8 @@ describe("useHistoryViewModel navigateBack", () => {
   it("should request USD countervalue tracking when the dust filter option is shown for a non-USD countervalue", async () => {
     const { store } = renderHook(() => useHistoryViewModel(), {
       initialState: {
-        settings: { counterValue: "EUR", locale: "en-US" },
+        settingsCurrency: { counterValue: "EUR" },
+        settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
         ...withFlagOverrides({ lwdDustFiltering: { enabled: true } }),
       },
     });
@@ -103,7 +107,8 @@ describe("useHistoryViewModel navigateBack", () => {
   it("should not request USD countervalue tracking when the dust filter option is hidden", () => {
     const { store } = renderHook(() => useHistoryViewModel(), {
       initialState: {
-        settings: { counterValue: "EUR", locale: "en-US" },
+        settingsCurrency: { counterValue: "EUR" },
+        settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
         ...withFlagOverrides({ lwdDustFiltering: { enabled: false } }),
       },
     });
@@ -114,7 +119,11 @@ describe("useHistoryViewModel navigateBack", () => {
   it("should track the target dust filter state when toggling dust filtering", () => {
     const { result, store } = renderHook(() => useHistoryViewModel(), {
       initialState: {
-        settings: { hideSmallValueTokenOperations: false },
+        settings: {},
+        settingsAssetManagement: {
+          ...settingsAssetManagementInitialState,
+          hideSmallValueTokenOperations: false,
+        },
         ...withFlagOverrides({ lwdDustFiltering: { enabled: true } }),
       },
     });
@@ -123,7 +132,7 @@ describe("useHistoryViewModel navigateBack", () => {
       result.current.onToggleHideSmallValueTokenOperations();
     });
 
-    expect(store.getState().settings.hideSmallValueTokenOperations).toBe(true);
+    expect(store.getState().settingsAssetManagement.hideSmallValueTokenOperations).toBe(true);
     expect(track).toHaveBeenCalledWith("button_clicked", {
       button: "dust_filter",
       enabled: true,
@@ -133,7 +142,7 @@ describe("useHistoryViewModel navigateBack", () => {
       result.current.onToggleHideSmallValueTokenOperations();
     });
 
-    expect(store.getState().settings.hideSmallValueTokenOperations).toBe(false);
+    expect(store.getState().settingsAssetManagement.hideSmallValueTokenOperations).toBe(false);
     expect(track).toHaveBeenLastCalledWith("button_clicked", {
       button: "dust_filter",
       enabled: false,

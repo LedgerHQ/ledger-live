@@ -9,7 +9,7 @@ tags.forEach(tag => $Tag(tag));
 
 describe("Main navigation", () => {
   beforeAll(async () => {
-    await app.init({ userdata: "skip-onboarding" });
+    await app.init({});
     await app.mainNavigation.waitForWallet40Ready();
   });
 

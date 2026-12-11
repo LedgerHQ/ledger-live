@@ -30,11 +30,12 @@ jest.mock("@ledgerhq/live-common/bridge/useAccountBridge", () => {
 const mockedUseNavigate = jest.mocked(useNavigate);
 
 const initialState = {
-  settings: { counterValue: "USD" },
+  settingsCurrency: { counterValue: "USD" },
 };
 
 const onboardedState = {
-  settings: { ...AFTER_ONBOARDING_STATE, counterValue: "USD" },
+  settings: { ...AFTER_ONBOARDING_STATE },
+  settingsCurrency: { counterValue: "USD" },
 };
 
 describe("Assets", () => {

@@ -1,4 +1,5 @@
 import BigNumber from "bignumber.js";
+import { Transaction } from "bitcoinjs-lib";
 import Xpub from "../xpub";
 import { Output } from "../storage/types";
 import { DerivationModes } from "../types";
@@ -6,6 +7,8 @@ import { RbfBuildError, InvalidXpub } from "../errors";
 
 import { mockCrypto, mockStorage } from "./fixtures/common.fixtures";
 import { IExplorer } from "../explorer/types";
+import BitcoinLikeStorage from "../storage";
+import type { TX } from "../storage/types";
 
 jest.mock("../utils", () => ({
   ...jest.requireActual("../utils"),
@@ -129,6 +132,122 @@ describe("Xpub", () => {
     expect(xpub.syncAccount).toHaveBeenCalledTimes(2);
     expect(mockCrypto.getAddress).toHaveBeenCalledWith(DERIVATION_MODE, "test-xpub", 0, 0);
     expect(xpub.freshAddress).toBe("fresh-address");
+  });
+
+  describe("fresh address", () => {
+    const usedReceiveIndexes = 4;
+    const flushPromises = () => new Promise(resolve => setImmediate(resolve));
+
+    beforeEach(() => {
+      mockStorage.getHighestBlockHeightAndHash.mockReturnValue(null);
+      mockStorage.hasTx.mockImplementation(
+        ({ account, index }: { account: number; index: number }) =>
+          account === 0 && index < usedReceiveIndexes,
+      );
+      mockCrypto.getAddress.mockImplementation(
+        async (_mode: string, _xpub: string, account: number, index: number) =>
+          `address-${account}-${index}`,
+      );
+    });
+
+    afterEach(() => {
+      mockStorage.hasTx.mockReset().mockReturnValue(true);
+      mockCrypto.getAddress.mockReset();
+      mockStorage.hasPendingTx.mockReset().mockReturnValue(false);
+      mockStorage.removePendingTxs.mockReset();
+    });
+
+    test("sync picks the receive address after the last one with a transaction", async () => {
+      jest.spyOn(xpub, "fetchHydrateAndStoreNewTxs").mockResolvedValue(0);
+
+      await xpub.sync(jest.fn());
+
+      expect(xpub.freshAddressIndex).toBe(usedReceiveIndexes);
+      expect(xpub.freshAddress).toBe(`address-0-${usedReceiveIndexes}`);
+    });
+
+    describe("overlapping syncs", () => {
+      let releaseFirstSync: () => void;
+      let firstSyncHeld: Promise<void>;
+      let isFirstSyncHeld: boolean;
+      let usedCount: number;
+
+      const startHeldSyncThenRunAnother = async (
+        firstSyncUsedCount: number,
+        secondSyncUsedCount: number,
+      ) => {
+        usedCount = firstSyncUsedCount;
+        const firstSync = xpub.sync(jest.fn());
+        await flushPromises();
+        isFirstSyncHeld = false;
+        usedCount = secondSyncUsedCount;
+        await xpub.sync(jest.fn());
+        return { firstSync };
+      };
+
+      beforeEach(() => {
+        isFirstSyncHeld = true;
+        firstSyncHeld = new Promise<void>(resolve => (releaseFirstSync = resolve));
+        mockStorage.hasTx.mockImplementation(
+          ({ account, index }: { account: number; index: number }) =>
+            account === 0 && index < usedCount,
+        );
+        jest
+          .spyOn(xpub, "fetchHydrateAndStoreNewTxs")
+          .mockImplementation(async (_logger, _address, _account, index) => {
+            if (isFirstSyncHeld && index >= xpub.GAP) await firstSyncHeld;
+            return 0;
+          });
+      });
+
+      test("a sync that read older data and finishes last keeps the newer fresh address", async () => {
+        const { firstSync } = await startHeldSyncThenRunAnother(4, 6);
+        expect(xpub.freshAddressIndex).toBe(6);
+
+        releaseFirstSync();
+        await firstSync;
+
+        expect(xpub.freshAddressIndex).toBe(6);
+        expect(xpub.freshAddress).toBe("address-0-6");
+      });
+
+      test("a sync that read newer data and finishes last moves the fresh address forward", async () => {
+        const { firstSync } = await startHeldSyncThenRunAnother(6, 4);
+        expect(xpub.freshAddressIndex).toBe(4);
+
+        releaseFirstSync();
+        await firstSync;
+
+        expect(xpub.freshAddressIndex).toBe(6);
+        expect(xpub.freshAddress).toBe("address-0-6");
+      });
+    });
+
+    test("a reorg can move the fresh address back", async () => {
+      jest.spyOn(xpub, "fetchHydrateAndStoreNewTxs").mockResolvedValue(0);
+      await xpub.sync(jest.fn());
+      expect(xpub.freshAddressIndex).toBe(usedReceiveIndexes);
+
+      const indexAfterReorg = usedReceiveIndexes - 1;
+      mockStorage.hasTx.mockImplementation(
+        ({ account, index }: { account: number; index: number }) =>
+          account === 0 && index < indexAfterReorg,
+      );
+      mockStorage.getHighestBlockHeightAndHash.mockReturnValue({
+        height: 100,
+        hash: "orphaned",
+        time: "",
+      });
+      Object.assign(mockExplorer, {
+        getBlockByHeight: jest.fn().mockResolvedValue({ height: 100, hash: "canonical" }),
+      });
+      jest.spyOn(xpub, "checkAddressReorg").mockResolvedValue(undefined);
+
+      await xpub.sync(jest.fn());
+
+      expect(xpub.freshAddressIndex).toBe(indexAfterReorg);
+      expect(xpub.freshAddress).toBe(`address-0-${indexAfterReorg}`);
+    });
   });
 
   test("getXpubBalance", async () => {
@@ -258,6 +377,7 @@ describe("Xpub", () => {
     ).rejects.toMatchObject({
       name: "RbfBuildError",
       message: expect.stringContaining("inner rbf failure"),
+      cause: expect.objectContaining({ message: "inner rbf failure" }),
     });
   });
 
@@ -304,5 +424,211 @@ describe("Xpub", () => {
 
     expect(error).toBeInstanceOf(RbfBuildError);
     expect(error.message).toContain("RBF requires an additional 522 sats fee increase");
+    expect(error.cause).toBeInstanceOf(Error);
+  });
+  describe("enforceRbfAbsoluteFeeIncrease", () => {
+    type Enforce = (params: {
+      originalTxObj: Transaction;
+      total: BigNumber;
+      outputs: { script: Buffer; value: BigNumber; address: string; isChange: boolean }[];
+      outputsValue: BigNumber;
+      dustLimit: number;
+      replacementVsizeEstimate?: number;
+      fallbackReducibleAddress?: string;
+      minReplacementFeeSat?: number;
+      evictedDescendantsFeeSat?: number;
+    }) => Promise<void>;
+
+    const fundingValue = 7176747;
+    const originalFee = 627;
+
+    const buildCancel = () => {
+      const funding = new Transaction();
+      funding.addInput(Buffer.alloc(32, 9), 0);
+      funding.addOutput(Buffer.alloc(22, 1), BigInt(fundingValue));
+      mockExplorer.getTxHex.mockResolvedValue(funding.toHex());
+
+      const original = new Transaction();
+      original.addInput(funding.getHash(), 0);
+      original.addOutput(Buffer.alloc(22, 2), BigInt(fundingValue - originalFee));
+
+      const recipient = {
+        script: Buffer.alloc(22, 3),
+        value: new BigNumber(fundingValue - originalFee),
+        address: "selfAddress",
+        isChange: false,
+      };
+      return { original, recipient };
+    };
+
+    const enforce = (params: Parameters<Enforce>[0]) =>
+      (xpub as unknown as { enforceRbfAbsoluteFeeIncrease: Enforce }).enforceRbfAbsoluteFeeIncrease(
+        params,
+      );
+
+    it("raises the fee to the caller's minimum, which covers the evicted descendants", async () => {
+      const { original, recipient } = buildCancel();
+
+      await enforce({
+        originalTxObj: original,
+        total: new BigNumber(fundingValue),
+        outputs: [recipient],
+        outputsValue: recipient.value,
+        dustLimit: 50,
+        replacementVsizeEstimate: 141,
+        fallbackReducibleAddress: "selfAddress",
+        minReplacementFeeSat: 878,
+      });
+
+      expect(fundingValue - recipient.value.toNumber()).toBe(878);
+    });
+
+    it("keeps the relay increase when it exceeds the caller's minimum", async () => {
+      const { original, recipient } = buildCancel();
+
+      await enforce({
+        originalTxObj: original,
+        total: new BigNumber(fundingValue),
+        outputs: [recipient],
+        outputsValue: recipient.value,
+        dustLimit: 50,
+        replacementVsizeEstimate: 141,
+        fallbackReducibleAddress: "selfAddress",
+        minReplacementFeeSat: 700,
+      });
+
+      expect(fundingValue - recipient.value.toNumber()).toBe(originalFee + 141);
+    });
+
+    it("pays the evicted fees plus the relay fee of a replacement larger than the original", async () => {
+      const { original, recipient } = buildCancel();
+      const originalVsize = original.virtualSize();
+      const replacementVsize = originalVsize + 30;
+      const descendantsFee = 141;
+
+      await enforce({
+        originalTxObj: original,
+        total: new BigNumber(fundingValue),
+        outputs: [recipient],
+        outputsValue: recipient.value,
+        dustLimit: 50,
+        replacementVsizeEstimate: replacementVsize,
+        fallbackReducibleAddress: "selfAddress",
+        minReplacementFeeSat: originalFee + descendantsFee + originalVsize,
+        evictedDescendantsFeeSat: descendantsFee,
+      });
+
+      expect(fundingValue - recipient.value.toNumber()).toBe(
+        originalFee + descendantsFee + replacementVsize,
+      );
+    });
+
+    it("refuses a replacement whose only output cannot pay the evicted descendants", async () => {
+      const { original, recipient } = buildCancel();
+
+      await expect(
+        enforce({
+          originalTxObj: original,
+          total: new BigNumber(fundingValue),
+          outputs: [recipient],
+          outputsValue: recipient.value,
+          dustLimit: 50,
+          replacementVsizeEstimate: 141,
+          fallbackReducibleAddress: "selfAddress",
+          evictedDescendantsFeeSat: fundingValue,
+        }),
+      ).rejects.toMatchObject({
+        name: "RbfInsufficientFunds",
+        message: expect.stringContaining("Cannot build a valid replacement"),
+      });
+      expect(recipient.value.toNumber()).toBe(fundingValue - originalFee);
+    });
+
+    it("refuses to drop the only output of a replacement below the dust limit", async () => {
+      const { original, recipient } = buildCancel();
+      const dustLimit = 50;
+      const leftOver = 10;
+
+      await expect(
+        enforce({
+          originalTxObj: original,
+          total: new BigNumber(fundingValue),
+          outputs: [recipient],
+          outputsValue: recipient.value,
+          dustLimit,
+          replacementVsizeEstimate: 141,
+          fallbackReducibleAddress: "selfAddress",
+          minReplacementFeeSat: fundingValue - leftOver,
+        }),
+      ).rejects.toMatchObject({
+        name: "RbfInsufficientFunds",
+        message: expect.stringContaining("Cannot build a valid replacement"),
+      });
+    });
+  });
+});
+
+const pendingTx = (id: string, index: number): TX => ({
+  id,
+  account: 0,
+  index,
+  address: `address-${index}`,
+  received_at: "2026-12-09T12:00:00Z",
+  block: null,
+  inputs: [],
+  outputs: [
+    {
+      value: "1000",
+      address: `address-${index}`,
+      output_hash: id,
+      output_index: 0,
+      block_height: null,
+      rbf: false,
+    },
+  ],
+  fees: 100,
+});
+
+const xpubListing = (pendingsByAddress: Record<string, TX[]>) => {
+  mockCrypto.getAddress.mockImplementation(
+    async (_mode, _xpub, _account, index) => `address-${index}`,
+  );
+  const explorer = {
+    ...createMockExplorer(),
+    getTxsSinceBlockheight: jest.fn(
+      async (
+        _batchSize: number,
+        { address }: { address: string },
+        _from: number,
+        _to: number,
+        isPending: boolean,
+      ) => ({ txs: isPending ? (pendingsByAddress[address] ?? []) : [], nextPageToken: null }),
+    ),
+  };
+  return new Xpub({
+    storage: new BitcoinLikeStorage(),
+    explorer: explorer as unknown as IExplorer,
+    crypto: mockCrypto,
+    xpub: "test-xpub",
+    derivationMode: DerivationModes.TAPROOT,
+  });
+};
+
+describe("Xpub.sync scanned addresses", () => {
+  it("records one empty block past the last address with a transaction", async () => {
+    const xpub = xpubListing({ "address-25": [pendingTx("past-first-block", 25)] });
+    xpub.storage.appendTxs(jest.fn(), [pendingTx("past-first-block", 25)]);
+
+    await xpub.sync(jest.fn());
+
+    expect(xpub.scannedAddressCounts).toEqual([xpub.GAP, xpub.GAP]);
+  });
+
+  it("extends the scanned addresses to the block after the last one with a transaction", async () => {
+    const xpub = xpubListing({ "address-5": [pendingTx("in-first-block", 5)] });
+
+    await xpub.sync(jest.fn());
+
+    expect(xpub.scannedAddressCounts).toEqual([2 * xpub.GAP, xpub.GAP]);
   });
 });

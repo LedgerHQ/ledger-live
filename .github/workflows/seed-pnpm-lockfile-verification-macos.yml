@@ -1,0 +1,56 @@
+name: "[macOS] Seed pnpm lockfile verification"
+
+on:
+  push:
+    branches:
+      - develop
+    paths:
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  seed:
+    name: Seed lockfile verification
+    runs-on: [performance-pool, macOS, ARM64]
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            **/package.json
+            /pnpm-lock.yaml
+            /pnpm-workspace.yaml
+            /patches/
+            /mise.toml
+            /mise.lock
+            /.mise/
+            /nx.workspace.json
+
+      - name: setup caches
+        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-caches@develop
+        with:
+          use-mise: true
+          gh-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: JFrog npm auth
+        uses: LedgerHQ/ledger-live/tools/actions/composites/jfrog-npm-auth@develop
+        with:
+          registry: ${{ vars.ARTIFACTORY_URL }}
+
+      - name: Verify lockfile
+        run: pnpm i --frozen-lockfile --lockfile-only --ignore-scripts

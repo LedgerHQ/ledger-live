@@ -101,7 +101,8 @@ describe("useAddressesViewModel", () => {
           overrideInitialState: (state: State): State => ({
             ...state,
             accounts: { ...state.accounts, active: accounts },
-            settings: { ...state.settings, orderAccounts: "name|asc", counterValue: usd.ticker },
+            settings: { ...state.settings, orderAccounts: "name|asc" },
+            settingsCurrency: { counterValue: usd.ticker },
             countervalues: {
               ...countervaluesInitialState,
               rates: buildCV({

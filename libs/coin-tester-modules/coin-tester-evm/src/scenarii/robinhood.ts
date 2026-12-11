@@ -116,7 +116,7 @@ let provider: ethers.JsonRpcProvider;
 let blockscout: ReturnType<typeof blockscoutOf>;
 
 /** Whole units airdropped to the scenario's account: the chain starts with the dealer only. */
-const ETH_AIRDROP = 10_000;
+const ETH_AIRDROP = "10000";
 const USDG_AIRDROP = 100;
 
 export const scenarioRobinhood: Scenario<GenericTransaction, Account> = {
@@ -165,7 +165,7 @@ export const scenarioRobinhood: Scenario<GenericTransaction, Account> = {
 
     // The chain starts with the dealer only: the account gets its ETH and its USDG by airdrop
     await sandbox.airdrop(address, ETH_AIRDROP);
-    await sandbox.airdrop(address, USDG_AIRDROP, USDG_ON_ROBINHOOD.contractAddress);
+    await sandbox.airdrop(address, String(USDG_AIRDROP), USDG_ON_ROBINHOOD.contractAddress);
     // The first sync must see both airdrops
     await blockscout.waitForBlock(await provider.getBlockNumber());
 

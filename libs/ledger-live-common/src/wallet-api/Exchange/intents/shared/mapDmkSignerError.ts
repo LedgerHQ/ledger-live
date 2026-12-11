@@ -39,9 +39,10 @@ function formatDmkErrorMessage(record: Record<string, unknown>, fallbackMessage:
  * 1. **Typed-error continuity** — for the well-known APDU status words
  *    the rest of ledger-live already speaks (`5515` →
  *    {@link LockedDeviceError}, `6985` → {@link UserRefusedOnDevice},
- *    `6a80` → {@link EthAppPleaseEnableContractData}) we return the
- *    same classes `DmkSignerEth._mapError` returns, so hosts can
- *    `instanceof`-branch instead of string-matching error messages.
+ *    `6a80` → {@link EthAppPleaseEnableContractData}) we return typed
+ *    errors, so hosts can `instanceof`-branch instead of string-matching
+ *    error messages. Unlike `DmkSignerEth.signTransaction`, `6a80`
+ *    does not read the blind-signing setting yet: LIVE-43424.
  * 2. **Structured-info retention** — every eth-app APDU failure DMK
  *    surfaces shares the same `_tag: "EthAppCommandError"`. The
  *    distinguishing info lives in `errorCode` (the SW) and `message`

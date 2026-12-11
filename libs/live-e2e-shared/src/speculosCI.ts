@@ -214,7 +214,7 @@ function buildAcquirePayload(options: AcquirePayloadOptions) {
 
 export async function waitForSpeculosReady(
   deviceId: string,
-  { interval = 2_000, timeout = 150_000 } = {},
+  { interval = 2_000, timeout = 240_000 } = {},
 ): Promise<void> {
   const speculinhoUrl = getSpeculinhoBaseUrl();
   if (!speculinhoUrl) {

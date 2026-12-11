@@ -26,6 +26,7 @@ import type { Account, AccountLike } from "@ledgerhq/types-live";
 import { withDiscreetMode } from "~/context/DiscreetModeContext";
 import { useNewSendFlowFeature } from "LLM/features/Send/hooks/useNewSendFlowFeature";
 import { getCustomSendFlow } from "~/screens/SendFunds/utils/customSendFlow";
+import { isTransferDisabled } from "LLM/utils/familyAccountSlots";
 
 type Props = BaseComposite<
   StackNavigatorProps<SendFundsNavigatorStackParamList, ScreenName.SendCoin>
@@ -89,11 +90,12 @@ function ReceiveFunds({ navigation, route }: Props) {
   // Some families expose no send or no receive on Ledger Wallet (e.g. HyperCore): keep them out of
   // the picker instead of letting the flow fail later when crafting the transaction. This screen
   // serves both directions, hence picking the check off `next`.
-  const isDisabledForFlow =
-    next === ScreenName.SendSelectRecipient ? isSendDisabledForFamily : isReceiveDisabledForFamily;
+  const isSendFlow = next === ScreenName.SendSelectRecipient;
+  const isDisabledForFlow = isSendFlow ? isSendDisabledForFamily : isReceiveDisabledForFamily;
   const allAccounts = enhancedAccounts.filter(a => {
     const main = mainById.get(a.type === "Account" ? a.id : a.parentId);
     if (main && isDisabledForFlow(main.account.currency.family)) return false;
+    if (main && isSendFlow && isTransferDisabled(a, main.account)) return false;
     return !notEmptyAccounts || !main?.bridge?.isAccountEmpty(a);
   });
 

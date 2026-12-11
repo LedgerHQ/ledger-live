@@ -9,9 +9,13 @@ export type StakePositionExitAction = "deactivate" | "withdraw";
 
 export type StakePositionAction = StakePositionExitAction | "earnMore";
 
+/** What the caller wants to do with the position: `withdraw` opens the confirmation of its withdrawal. */
+export type StakePositionIntent = "withdraw";
+
 export type StakePositionOpenParams = Readonly<{
   accountId: string;
   positionId: string;
+  intent?: StakePositionIntent;
 }>;
 
 export type StakePositionOpenResult = Readonly<{
@@ -72,6 +76,7 @@ export type StakePositionPhase = "open" | "signing" | "committed" | "settled";
 export type StakePositionRequestInput = Readonly<{
   accountId: string;
   positionId: string;
+  intent?: StakePositionIntent;
 }>;
 
 export type ShownStakePositionRequest = StakePositionRequestInput &

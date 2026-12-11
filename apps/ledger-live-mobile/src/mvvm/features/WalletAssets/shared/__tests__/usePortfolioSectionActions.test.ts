@@ -56,7 +56,7 @@ describe("usePortfolioSectionActions", () => {
       });
     });
 
-    it("fires asset_clicked analytics with asset name and page", () => {
+    it("fires asset_clicked analytics with asset name, page, asset section flow and category", () => {
       const { result } = renderHook(() => usePortfolioSectionActions(false, "crypto"));
 
       act(() => {
@@ -66,6 +66,8 @@ describe("usePortfolioSectionActions", () => {
       expect(mockedTrack).toHaveBeenCalledWith("asset_clicked", {
         asset: mockBtcCryptoCurrency.name,
         page: "Wallet",
+        flow: "asset section",
+        category: "crypto",
       });
     });
   });

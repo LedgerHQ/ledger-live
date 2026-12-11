@@ -5,7 +5,7 @@ import { firstValueFrom } from "rxjs";
 import { createDeviceOnboardingConnector } from "./deviceConnector";
 
 const openTransport = jest.fn();
-const disconnectTransport = jest.fn();
+const disconnectTransport = jest.fn().mockResolvedValue(undefined);
 const getConnectedDevice = jest.fn();
 const listConnectedDevices = jest.fn();
 const connectDevice = jest.fn();
@@ -216,6 +216,164 @@ describe("createDeviceOnboardingConnector", () => {
       const event = await firstValueFrom(connector.connect({ expectedDevice: nanoX }));
 
       expect(event).toEqual({ type: "failed", reason: "no-known-device" });
+    });
+
+    it("should reconnect a paired device by its id as the Ledger it connected as", async () => {
+      connectDevice.mockReturnValue({ subscribe: () => ({ unsubscribe: () => undefined }) });
+      const connector = createDeviceOnboardingConnector({ isMockServerEnabled: false });
+      await firstValueFrom(connector.connect({ pairedDeviceId: undefined }));
+
+      connector.connect({ pairedDeviceId: "nano-x-id" }).subscribe().unsubscribe();
+
+      expect(connectDevice).toHaveBeenCalledWith(
+        expect.objectContaining({
+          knownDevices: [
+            expect.objectContaining({ id: "nano-x-id", deviceModelId: DeviceModelId.nanoX }),
+          ],
+        }),
+      );
+      expect(openTransport).toHaveBeenCalledTimes(1);
+    });
+
+    it("should accept a WebHID reconnection with a new id for the same model and preserve the paired id", async () => {
+      const repluggedNanoX = { ...connectedNanoX, id: "new-webhid-uuid", name: "Nano X 9Z9Z" };
+      const connector = createDeviceOnboardingConnector({ isMockServerEnabled: false });
+      await firstValueFrom(connector.connect({ pairedDeviceId: undefined }));
+      connectDevice.mockImplementation(({ onConnected }) => {
+        onConnected({
+          dmk: { disconnect: disconnectTransport },
+          sessionId: "session-2",
+          connectedDevice: repluggedNanoX,
+          compatDeviceId: "new-webhid-uuid",
+          compatDeviceName: "Nano X 9Z9Z",
+          compatDeviceWired: true,
+        });
+        return { subscribe: () => ({ unsubscribe: () => undefined }) };
+      });
+
+      const event = await firstValueFrom(connector.connect({ pairedDeviceId: "nano-x-id" }));
+
+      expect(event).toEqual(
+        expect.objectContaining({
+          type: "connected",
+          connection: expect.objectContaining({
+            sessionId: "session-2",
+            device: expect.objectContaining({ deviceId: "nano-x-id" }),
+          }),
+        }),
+      );
+      expect(disconnectTransport).not.toHaveBeenCalled();
+    });
+
+    it("should reject a different model on WebHID when reconnecting a paired device", async () => {
+      const staxOnWebHid = {
+        ...connectedNanoX,
+        id: "stax-webhid-uuid",
+        modelId: DeviceModelId.stax,
+        name: "Ledger Stax",
+      };
+      const connector = createDeviceOnboardingConnector({ isMockServerEnabled: false });
+      await firstValueFrom(connector.connect({ pairedDeviceId: undefined }));
+      connectDevice.mockImplementation(({ onConnected }) => {
+        onConnected({
+          dmk: { disconnect: disconnectTransport },
+          sessionId: "session-2",
+          connectedDevice: staxOnWebHid,
+          compatDeviceId: "stax-webhid-uuid",
+          compatDeviceName: "Ledger Stax",
+          compatDeviceWired: true,
+        });
+        return { subscribe: () => ({ unsubscribe: () => undefined }) };
+      });
+
+      const event = await firstValueFrom(connector.connect({ pairedDeviceId: "nano-x-id" }));
+
+      expect(event).toEqual({ type: "failed", reason: "wrong-device" });
+      expect(disconnectTransport).toHaveBeenCalledWith({ sessionId: "session-2" });
+    });
+
+    it("should not accept another Ledger of the same model for a paired device on a non-WebHID transport", async () => {
+      const mockNanoX = { ...connectedNanoX, transport: "mockserver" };
+      const otherNanoX = { ...mockNanoX, id: "other-nano-x-id", name: "Nano X 9Z9Z" };
+      getConnectedDevice.mockReturnValue(mockNanoX);
+      const connector = createDeviceOnboardingConnector({ isMockServerEnabled: true });
+      await firstValueFrom(connector.connect({ pairedDeviceId: undefined }));
+      connectDevice.mockImplementation(({ onConnected }) => {
+        onConnected({
+          dmk: { disconnect: disconnectTransport },
+          sessionId: "session-2",
+          connectedDevice: otherNanoX,
+          compatDeviceId: "other-nano-x-id",
+          compatDeviceName: "Nano X 9Z9Z",
+          compatDeviceWired: true,
+        });
+        return { subscribe: () => ({ unsubscribe: () => undefined }) };
+      });
+
+      const event = await firstValueFrom(connector.connect({ pairedDeviceId: "nano-x-id" }));
+
+      expect(event).toEqual({ type: "failed", reason: "wrong-device" });
+      expect(disconnectTransport).toHaveBeenCalledWith({ sessionId: "session-2" });
+    });
+
+    it("should reject a WebHID device of the same model when reconnecting a non-WebHID paired device", async () => {
+      const mockNanoX = { ...connectedNanoX, transport: "mockserver" };
+      const webHidNanoX = { ...connectedNanoX, id: "other-webhid-id", transport: "web-hid" };
+      getConnectedDevice.mockReturnValue(mockNanoX);
+      const connector = createDeviceOnboardingConnector({ isMockServerEnabled: true });
+      await firstValueFrom(connector.connect({ pairedDeviceId: undefined }));
+      connectDevice.mockImplementation(({ onConnected }) => {
+        onConnected({
+          dmk: { disconnect: disconnectTransport },
+          sessionId: "session-2",
+          connectedDevice: webHidNanoX,
+          compatDeviceId: "other-webhid-id",
+          compatDeviceName: "Nano X 1A2B",
+          compatDeviceWired: true,
+        });
+        return { subscribe: () => ({ unsubscribe: () => undefined }) };
+      });
+
+      const event = await firstValueFrom(connector.connect({ pairedDeviceId: "nano-x-id" }));
+
+      expect(event).toEqual({ type: "failed", reason: "wrong-device" });
+      expect(disconnectTransport).toHaveBeenCalledWith({ sessionId: "session-2" });
+    });
+
+    it("should accept the rebooted Ledger that comes back with a new id after an update", async () => {
+      const rebootedNanoX = { ...connectedNanoX, id: "rebooted-nano-x-id" };
+      connectDevice.mockImplementation(({ onConnected }) => {
+        onConnected({
+          dmk: { disconnect: disconnectTransport },
+          sessionId: "session-3",
+          connectedDevice: rebootedNanoX,
+          compatDeviceId: "rebooted-nano-x-id",
+          compatDeviceName: "Nano X 1A2B",
+          compatDeviceWired: true,
+        });
+        return { subscribe: () => ({ unsubscribe: () => undefined }) };
+      });
+      const connector = createDeviceOnboardingConnector({ isMockServerEnabled: false });
+
+      const event = await firstValueFrom(connector.connect({ expectedDevice: nanoX }));
+
+      expect(event).toEqual(
+        expect.objectContaining({
+          type: "connected",
+          connection: expect.objectContaining({ sessionId: "session-3" }),
+        }),
+      );
+      expect(disconnectTransport).not.toHaveBeenCalled();
+    });
+
+    it("should not accept any other device for a paired id it does not know", async () => {
+      const connector = createDeviceOnboardingConnector({ isMockServerEnabled: false });
+
+      const event = await firstValueFrom(connector.connect({ pairedDeviceId: "other-id" }));
+
+      expect(event).toEqual({ type: "failed", reason: "no-known-device" });
+      expect(openTransport).not.toHaveBeenCalled();
+      expect(connectDevice).not.toHaveBeenCalled();
     });
 
     describe("connection states", () => {

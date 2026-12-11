@@ -3,7 +3,7 @@ import { getMainAccount } from "@ledgerhq/live-common/account/index";
 import { useBroadcast } from "@ledgerhq/live-common/hooks/useBroadcast";
 import { toExchangeError } from "@ledgerhq/live-common/exchange/intents/index";
 import { addSellOperation } from "@ledgerhq/live-common/exchange/sell/sellOperations";
-import { ExchangeType } from "@ledgerhq/live-common/wallet-api/react";
+import { ExchangeType } from "@ledgerhq/live-common/wallet-api/handlers/types";
 import type { BroadcastConfig } from "@ledgerhq/types-live";
 import { updateAccountWithUpdater } from "~/actions/accounts";
 import { broadcastLogger } from "~/datadog";

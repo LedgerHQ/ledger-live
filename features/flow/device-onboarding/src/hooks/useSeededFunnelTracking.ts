@@ -58,7 +58,13 @@ export function useSeededFunnelTracking({
     [machineContext, firmwareUpdateStarted],
   );
   const deviceType = result?.deviceType ?? null;
-  const funnelProps = useMemo(() => (deviceType ? seededProps(deviceType) : null), [deviceType]);
+  const firmwareVersion = result?.firmwareVersion ?? null;
+  const firmwareVersionOnEntry = result?.firmwareVersionOnEntry ?? null;
+  const funnelProps = useMemo(
+    () =>
+      deviceType ? seededProps(deviceType, { firmwareVersionOnEntry, firmwareVersion }) : null,
+    [deviceType, firmwareVersionOnEntry, firmwareVersion],
+  );
   const page =
     result && machineContext
       ? checksPage(

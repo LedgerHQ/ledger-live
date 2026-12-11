@@ -1,4 +1,4 @@
-import { msg } from "./messages";
+import { msg } from "./messages.ts";
 
 describe("msg", () => {
   it("listening includes the port", () => {

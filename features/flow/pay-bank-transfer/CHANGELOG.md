@@ -1,5 +1,12 @@
 # @features/flow-pay-bank-transfer
 
+## 0.7.1-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`20679c3`](https://github.com/LedgerHQ/ledger-live/commit/20679c39a7ac89d9d37d73071bee701638d7ec74)]:
+  - @shared/ui-queued-bottom-sheet@0.10.0-next.0
+
 ## 0.7.0
 
 ### Minor Changes
@@ -209,8 +216,4 @@
 
 - [#21233](https://github.com/LedgerHQ/ledger-live/pull/21233) [`5fbec35`](https://github.com/LedgerHQ/ledger-live/commit/5fbec35e1e9ff5a2de6e159ed9d82a1339d517c6) Thanks [@tonykhaov](https://github.com/tonykhaov)! - Add the shared Pay bank-transfer cash-to-stable intro view-model and props-only views (LIVE-35381).
 
-## 0.2.0-next.0
-
-### Minor Changes
-
-- [#21233](https://github.com/LedgerHQ/ledger-live/pull/21233) [`5fbec35`](https://github.com/LedgerHQ/ledger-live/commit/5fbec35e1e9ff5a2de6e159ed9d82a1339d517c6) Thanks [@tonykhaov](https://github.com/tonykhaov)! - Add the shared Pay bank-transfer cash-to-stable intro view-model and props-only views (LIVE-35381).
+<!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

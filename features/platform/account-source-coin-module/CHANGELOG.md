@@ -1,5 +1,27 @@
 # @features/platform-account-source-coin-module
 
+## 0.7.0-next.0
+
+### Minor Changes
+
+- [#26089](https://github.com/LedgerHQ/ledger-live/pull/26089) [`99a3f51`](https://github.com/LedgerHQ/ledger-live/commit/99a3f51373b7d08ce74909238ab8ad72bd48a8ec) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Split the account status entity into account existence and account gate, so reading a gate never needs a sync on a family without a gate rule
+
+- [#26097](https://github.com/LedgerHQ/ledger-live/pull/26097) [`0e28d3e`](https://github.com/LedgerHQ/ledger-live/commit/0e28d3e849e077a12d42f6ca7dcf1f8a944b2c1f) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Import derivation paths from @domain/entity-derivation-path and remove the deprecated @domain/entity-derivation
+
+### Patch Changes
+
+- Updated dependencies [[`99a3f51`](https://github.com/LedgerHQ/ledger-live/commit/99a3f51373b7d08ce74909238ab8ad72bd48a8ec), [`0e28d3e`](https://github.com/LedgerHQ/ledger-live/commit/0e28d3e849e077a12d42f6ca7dcf1f8a944b2c1f)]:
+  - @domain/entity-account-existence@0.2.0-next.0
+  - @domain/entity-account-gate@0.3.0-next.0
+  - @domain/entity-account-descriptor@0.10.0-next.0
+  - @domain/entity-account-receive@0.3.0-next.0
+  - @domain/api-account-data@0.9.0-next.0
+  - @domain/entity-account-balance@0.5.1-next.0
+  - @domain/entity-account-data@0.7.2-next.0
+  - @domain/entity-account-operation@0.5.1-next.0
+  - @domain/entity-account-staking@0.2.1-next.0
+  - @domain/entity-network@0.2.2-next.0
+
 ## 0.6.0
 
 ### Minor Changes

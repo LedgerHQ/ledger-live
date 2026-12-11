@@ -3,7 +3,7 @@ import { AppManifest } from "@ledgerhq/live-common/wallet-api/types";
 import { createAction } from "redux-actions";
 import { Data as CompleteExchangeData } from "~/renderer/modals/Platform/Exchange/CompleteExchange/Body";
 import type { StartExchangeSuccessResult } from "@ledgerhq/live-common/hw/actions/startExchange";
-import { ExchangeType } from "@ledgerhq/live-common/wallet-api/react";
+import { ExchangeType } from "@ledgerhq/live-common/wallet-api/handlers/types";
 
 export const openInformationCenter = createAction(
   "INFORMATION_CENTER_OPEN",

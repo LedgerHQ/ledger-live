@@ -1,5 +1,14 @@
 # @ledgerhq/coin-tester-bitcoin
 
+## 1.17.2-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`7634f5c`](https://github.com/LedgerHQ/ledger-live/commit/7634f5cc4fd11c2de16baf063278884d18623867), [`6cc11cd`](https://github.com/LedgerHQ/ledger-live/commit/6cc11cdf1565d2befd1018e0e742a5f2cc9ccdfd), [`e785d62`](https://github.com/LedgerHQ/ledger-live/commit/e785d621b6cd2455c46c579141c596b5ba120e00), [`f7acb9b`](https://github.com/LedgerHQ/ledger-live/commit/f7acb9b7e0402ed4d1185ecc272ed47c7f22d049), [`0c1e074`](https://github.com/LedgerHQ/ledger-live/commit/0c1e074a80478b571361d4369e592a0c41e80fb1), [`7dcd26f`](https://github.com/LedgerHQ/ledger-live/commit/7dcd26f7b654e0ad18ccf7df87b88c684912a665), [`cab360c`](https://github.com/LedgerHQ/ledger-live/commit/cab360c41bb305d2ee8daa8e9c007a845d0a7caf), [`c57ecc4`](https://github.com/LedgerHQ/ledger-live/commit/c57ecc4f83064335a46dcf7d356802a12ac7b4af), [`584659d`](https://github.com/LedgerHQ/ledger-live/commit/584659dfddc66833dfc44539d3c6db53a0977ad0), [`79665d8`](https://github.com/LedgerHQ/ledger-live/commit/79665d84617ab0cd8969dc47c0c34028c0312f3a), [`af4941e`](https://github.com/LedgerHQ/ledger-live/commit/af4941e7b7ccfcee7f026b893541562d8561fe74), [`cc6ea2e`](https://github.com/LedgerHQ/ledger-live/commit/cc6ea2e8d4224d4900b0b6809cd2ab12bd38c122), [`14441d3`](https://github.com/LedgerHQ/ledger-live/commit/14441d307ad25dcdd01bcc96a03b57d8d1e48548), [`e78e6c9`](https://github.com/LedgerHQ/ledger-live/commit/e78e6c99d8f0ff873f35aabc0feb24d0274b1d3b), [`b417b77`](https://github.com/LedgerHQ/ledger-live/commit/b417b77a435fdc513a0d09599e8a79e38e84fbb0), [`d65f58c`](https://github.com/LedgerHQ/ledger-live/commit/d65f58caf641f395af5c0e5d97ba356ddcd7ed1b), [`5b8afa9`](https://github.com/LedgerHQ/ledger-live/commit/5b8afa9c5a47c6a475746942036bb954babe09d0), [`d5a11d0`](https://github.com/LedgerHQ/ledger-live/commit/d5a11d0e4283870852433d59e0629c864a90ce27), [`8a4a77e`](https://github.com/LedgerHQ/ledger-live/commit/8a4a77e69a1f92b19557b1719b5e0791c06eddfb), [`bb981c0`](https://github.com/LedgerHQ/ledger-live/commit/bb981c0108a7381a02e593ec6fccd531588a2798), [`fd73056`](https://github.com/LedgerHQ/ledger-live/commit/fd7305623d5cb6515a0338230a9bfedc79e4c65b), [`c07f403`](https://github.com/LedgerHQ/ledger-live/commit/c07f40350b817dd8b24fc1cbe188d558e5439051), [`63a262f`](https://github.com/LedgerHQ/ledger-live/commit/63a262f24c37436d9079a87683657242e46743c4), [`358397e`](https://github.com/LedgerHQ/ledger-live/commit/358397ee8ab9d78bfd0ee89f729f663329788a6c), [`3280a81`](https://github.com/LedgerHQ/ledger-live/commit/3280a81858d4a40d363b59431646fa2361313f47), [`807a0c2`](https://github.com/LedgerHQ/ledger-live/commit/807a0c2cd8fe82163a85a7fcc607f43a22943382), [`fda351c`](https://github.com/LedgerHQ/ledger-live/commit/fda351cdbb57d9a2c673d331e3008eb82c77616b), [`1f1706d`](https://github.com/LedgerHQ/ledger-live/commit/1f1706df4f7e45418578ef081de29ded1fc9f053), [`99a3f51`](https://github.com/LedgerHQ/ledger-live/commit/99a3f51373b7d08ce74909238ab8ad72bd48a8ec), [`ee50de5`](https://github.com/LedgerHQ/ledger-live/commit/ee50de5b194fae68ac9633b34fbbf3872191f3a2), [`4e8aaf4`](https://github.com/LedgerHQ/ledger-live/commit/4e8aaf4a9c4e2a5cf165a1dd594ee696a4a7242f), [`e8a6fee`](https://github.com/LedgerHQ/ledger-live/commit/e8a6fee8405bc100735ebfa7e6f537b8702ad0c0), [`3848e8b`](https://github.com/LedgerHQ/ledger-live/commit/3848e8b05f86219fe975f78b8391649597a15d6e), [`21b2e6a`](https://github.com/LedgerHQ/ledger-live/commit/21b2e6ac3cc5f9048d397ba5e9d9cbfaf807896a), [`0e28d3e`](https://github.com/LedgerHQ/ledger-live/commit/0e28d3e849e077a12d42f6ca7dcf1f8a944b2c1f), [`121d0ea`](https://github.com/LedgerHQ/ledger-live/commit/121d0ea6aac7b6d0a660afa956bf4e40a1cf4c62), [`2ea727d`](https://github.com/LedgerHQ/ledger-live/commit/2ea727df7036e2f4d80b5e9f9671fea089ff608b), [`771ff95`](https://github.com/LedgerHQ/ledger-live/commit/771ff95b55ae6cca799e9981fa2ff556a948e910), [`7bc8fa9`](https://github.com/LedgerHQ/ledger-live/commit/7bc8fa94d87c9e2b6e9cc5452ea85e390f0607d6), [`be02968`](https://github.com/LedgerHQ/ledger-live/commit/be029687243665357c681f066d08561a54f5cc8d), [`d4f44be`](https://github.com/LedgerHQ/ledger-live/commit/d4f44be7a4e85c807124fc94d58bf2636c89e0b2), [`e6a7bc0`](https://github.com/LedgerHQ/ledger-live/commit/e6a7bc05c69f213cefda0b948635e87385f9e7d8), [`5022ec0`](https://github.com/LedgerHQ/ledger-live/commit/5022ec080c21b9c27dab469c29de5c8cdd817931), [`8603344`](https://github.com/LedgerHQ/ledger-live/commit/8603344a06c0c893be5da85aaeb9db4e4932c6d1)]:
+  - @ledgerhq/live-common@39.1.0-next.0
+  - @ledgerhq/coin-bitcoin@1.6.0-next.0
+  - @ledgerhq/ledger-wallet-framework@4.1.0-next.0
+
 ## 1.17.1
 
 ### Patch Changes
@@ -294,58 +303,5 @@
 - Updated dependencies [[`2989e37`](https://github.com/LedgerHQ/ledger-live/commit/2989e37b80b8bfcaae549cc02aa6de189a69dfef)]:
   - @ledgerhq/ledger-wallet-framework@3.7.0-next.1
   - @ledgerhq/coin-bitcoin@0.55.0-next.1
-
-## 1.13.0-next.0
-
-### Minor Changes
-
-- [#22759](https://github.com/LedgerHQ/ledger-live/pull/22759) [`bf29f88`](https://github.com/LedgerHQ/ledger-live/commit/bf29f888316e5d8d9049b763a8c77ce9850f07df) Thanks [@qperrot](https://github.com/qperrot)! - fix(coin-bitcoin): read the explorer and tuning values from the injected coin config
-
-  The module no longer keeps configuration in module state. `createBridges` takes a `Context`
-  (ADR-019) and every bridge method resolves `config_currency_<id>` from `context.config()` at call
-  time. The endpoint `explorer.url` is required and defaults to today's production host in each
-  served `config_currency_<id>` (`http://localhost:9876` for `bitcoin_regtest`, whose `btc_regtest`
-  explorer id also moves to its config). The optional fields fall back to named module defaults:
-  `explorer.batchSize` (`DEFAULT_EXPLORER_BATCH_SIZE`, 1000), `fees.stuckTransactionTimeoutMs`
-  (`DEFAULT_STUCK_TRANSACTION_TIMEOUT_MS`, 20 min), `fees.rbfMinBumpRatio`
-  (`DEFAULT_RBF_MIN_BUMP_RATIO`, 0.1), `fees.calculationCacheTtlMs` and `fees.feeRatesCacheTtlMs`
-  (5 min each) and `sync.replacedOperationExpiryMs` (`DEFAULT_REPLACED_OPERATION_EXPIRY_MS`, 2 h).
-  The explorer is bound to a wallet-btc account from the config at use, so deserialization stays
-  config-free and a remote change applies on the next call. wallet-btc still reads no configuration:
-  the batch size is injected through `WalletBtcCurrency.explorerBatchSize`, and the RBF ratio and
-  the unconfirmed-operation expiry are parameters.
-
-  Breaking: `createBridges(signerContext, context)` takes a `Context` instead of a config getter;
-  `setCoinConfig`, `getCoinConfig`, `CoinConfig`, `BitcoinConfigInfo`, `makeAssignFromAccountRaw`
-  and `getMinRelayFee` are removed in favour of `BitcoinCoinConfig` / `BitcoinContext` and
-  `assignFromAccountRaw`, and `postSync` becomes `makePostSync(context)`. The module logs only
-  through `context.logger`: `buildTransaction`, `getTransactionStatus`, `prepareTransaction`,
-  `calculateFees`, `signAccountTx`, `ChainAdapter.resolveFeePerByte`, `buildSignRawOperation` and the
-  `hw-getAddress` / `hw-getFullViewingKey` resolvers take a `Logger`. `prepareTransaction`, `getTransactionStatus`, `buildTransaction`,
-  `buildAccountTx`, `getOriginalTxFeeContext`, `getMinReplacementFeeSat`,
-  `getMinReplacementFeeRateSatVb` and `getRbfContext` take the coin config as first parameter. The
-  `getEditTransactionStatus` and `isStrategyDisabled` bridge extensions require the `mainAccount`. The `EXPLORER_REGTEST` and `BITCOIN_STUCK_TRANSACTION_TIMEOUT` envs are
-  removed, as are the `config_currency_<id>` defaults of the bitcoin-family currencies no loader
-  serves (`bitcoin_private`, `game_credits`, `gochain`, `lbry`, `nix`, `ravencoin`, `resistance`,
-  `zclassic`, `zcoin`).
-
-### Patch Changes
-
-- Updated dependencies [[`d6e7695`](https://github.com/LedgerHQ/ledger-live/commit/d6e7695bf15852c7b0cd2a97aa0a3a0c4d047d74), [`20484ff`](https://github.com/LedgerHQ/ledger-live/commit/20484ff8d7cc0aab2e4b8448c7e8ce9ebf6840fe), [`f047501`](https://github.com/LedgerHQ/ledger-live/commit/f047501381efde857b48c1314d2de637fdce8ade), [`bf29f88`](https://github.com/LedgerHQ/ledger-live/commit/bf29f888316e5d8d9049b763a8c77ce9850f07df), [`3347eb8`](https://github.com/LedgerHQ/ledger-live/commit/3347eb88f282e2286b43493dadb0a9dd3d1f81d5), [`90e805d`](https://github.com/LedgerHQ/ledger-live/commit/90e805d9c1b0ef536d1e53489c73b88056731993), [`9c9cae5`](https://github.com/LedgerHQ/ledger-live/commit/9c9cae5ab492b74d52b13e0a5b0673bd681f8d9d), [`6f2ecf8`](https://github.com/LedgerHQ/ledger-live/commit/6f2ecf89dd1d978038f573738d6e85fe1805b5d9), [`18166fb`](https://github.com/LedgerHQ/ledger-live/commit/18166fbe8719d50c911aa0ab349e68c414f8fc62), [`dce4fb6`](https://github.com/LedgerHQ/ledger-live/commit/dce4fb6a4ec291153cc5b4d5a0d5000f777007e1), [`2b2eee6`](https://github.com/LedgerHQ/ledger-live/commit/2b2eee6a4abfb86615f3e5a628f518b5a9c58dad), [`6d744e0`](https://github.com/LedgerHQ/ledger-live/commit/6d744e0d30b4480282d35c359d096f3f6d6602af), [`bcd25fd`](https://github.com/LedgerHQ/ledger-live/commit/bcd25fd87bda9e7e8b7c3ee2a243d3e241adc0b0), [`91ac227`](https://github.com/LedgerHQ/ledger-live/commit/91ac22740fbf677ca481382eb55d2e4e12336d2a), [`f482212`](https://github.com/LedgerHQ/ledger-live/commit/f48221278738b5b3accf7199c23e6dd84c48c27e), [`8312d68`](https://github.com/LedgerHQ/ledger-live/commit/8312d6818aa5fa37f523352f81f51a61dd502bf2), [`c5c2815`](https://github.com/LedgerHQ/ledger-live/commit/c5c2815ec53dbf88804e558952f1451f13c37bb4)]:
-  - @ledgerhq/coin-bitcoin@0.55.0-next.0
-  - @ledgerhq/ledger-wallet-framework@3.7.0-next.0
-  - @ledgerhq/types-live@6.127.0-next.0
-  - @ledgerhq/coin-tester@0.20.0
-  - @ledgerhq/hw-app-btc@11.6.0
-
-## 1.12.9
-
-### Patch Changes
-
-- Updated dependencies [[`2d869a5`](https://github.com/LedgerHQ/ledger-live/commit/2d869a596a4562a00003de01cc657d7277dc6b7c), [`f1d8aac`](https://github.com/LedgerHQ/ledger-live/commit/f1d8aac1c7c0bc0be9beb1508c1a9ef3cf7affae), [`381bd0b`](https://github.com/LedgerHQ/ledger-live/commit/381bd0befb6a09f20f13f65c233f0e1479e7051d), [`a025d7a`](https://github.com/LedgerHQ/ledger-live/commit/a025d7a872b7b1e4681d16b2bfb54f8949bf6626), [`a896fca`](https://github.com/LedgerHQ/ledger-live/commit/a896fca1974a46f10e915d1212e0947e2d808ad5), [`8c486aa`](https://github.com/LedgerHQ/ledger-live/commit/8c486aabe3dbd100b21e43d3f344fda5142858ed), [`88bae04`](https://github.com/LedgerHQ/ledger-live/commit/88bae04e2f7e7a3de8d55c340fe32b48e37bd78d), [`62cc42f`](https://github.com/LedgerHQ/ledger-live/commit/62cc42f32d041e0e1081e7fdaca04169581429ec)]:
-  - @ledgerhq/types-live@6.126.0
-  - @ledgerhq/ledger-wallet-framework@3.6.0
-  - @ledgerhq/coin-bitcoin@0.54.0
-  - @ledgerhq/coin-tester@0.20.0
 
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

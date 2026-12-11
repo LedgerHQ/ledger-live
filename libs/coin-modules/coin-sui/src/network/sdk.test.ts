@@ -583,6 +583,7 @@ describe("SDK Functions", () => {
       hash: "DhKLpX5kwuKuyRa71RGqpX5EY2M8Efw535ZVXYXsRiDt",
       block: { hash: "mockCheckpointHash" },
       fees: 1009880n,
+      feesAsset: { type: "native" },
       feesPayer: SENDER,
       date: new Date("2025-03-18T10:40:54.878Z"),
     });
@@ -1087,6 +1088,7 @@ describe("Staking Operations", () => {
         "mockCheckpointHash",
       );
       expect(operation.tx.feesPayer).toBe(sponsorAddress);
+      expect(operation.tx.feesAsset).toEqual({ type: "native" });
     });
   });
 });
@@ -1350,6 +1352,7 @@ describe("conversion methods", () => {
       hash: "DhKLpX5kwuKuyRa71RGqpX5EY2M8Efw535ZVXYXsRiDt",
       failed: false,
       fees: 1009880n,
+      feesAsset: { type: "native" },
       feesPayer: SENDER,
       operations: [
         {
@@ -1381,6 +1384,7 @@ describe("conversion methods", () => {
     const sponsorAddress = "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     const result = sdk.toBlockTransaction(withGasOwner(mockTransaction, sponsorAddress));
     expect(result.feesPayer).toBe(sponsorAddress);
+    expect(result.feesAsset).toEqual({ type: "native" });
   });
 
   test("toBlockTransaction should not include feesPayer when gasData.owner is missing or empty", () => {

@@ -1,3 +1,4 @@
+import type { SettingsAssetManagementState } from "@domain/entity-settings-asset-management";
 import type { Account, AccountLike, Operation } from "@ledgerhq/types-live";
 import type { Features } from "@shared/feature-flags";
 import type { Currency } from "@domain/entity-currency";
@@ -16,7 +17,7 @@ import {
   isConfirmedOperation,
 } from "@ledgerhq/live-common/operation";
 import { isAddressPoisoningOperation } from "@ledgerhq/ledger-wallet-framework/operation";
-import { currencySettingsDefaults, type CurrencySettings } from "~/renderer/reducers/settings";
+import { currencySettingsDefaults } from "~/renderer/reducers/settings";
 import { getOperationCounterpartyAddress } from "./getOperationCounterpartyAddress";
 import type { OperationTableItem } from "../types";
 import { HISTORY_DUST_FILTER_THRESHOLD_USD } from "../constants";
@@ -32,7 +33,7 @@ export type HistoryOperationFilterOptions = {
   readonly userCounterValueCurrency?: Currency;
 };
 export type HistoryUnreadOperationsOptions = HistoryOperationFilterOptions & {
-  readonly currenciesSettings: Record<string, CurrencySettings>;
+  readonly currenciesSettings: SettingsAssetManagementState["currenciesSettings"];
 };
 
 export function parseLastSeenMs(iso: string | null): number | null {
@@ -154,11 +155,11 @@ function buildOperationItems(
 }
 
 export function getConfirmationsNbForCurrency(
-  currenciesSettings: Record<string, CurrencySettings>,
+  currenciesSettings: SettingsAssetManagementState["currenciesSettings"],
   currency: CryptoCurrency,
 ): number {
   const obj = currenciesSettings[currency.ticker];
-  if (obj) return obj.confirmationsNb;
+  if (obj?.confirmationsNb !== undefined) return obj.confirmationsNb;
   const defs = currencySettingsDefaults(currency);
   return defs.confirmationsNb ? defs.confirmationsNb.def : 0;
 }
@@ -166,7 +167,7 @@ export function getConfirmationsNbForCurrency(
 export function buildHistoryOperationItems(
   accounts: Account[],
   lastSeenOperationDate: string | null,
-  currenciesSettings: Record<string, CurrencySettings>,
+  currenciesSettings: SettingsAssetManagementState["currenciesSettings"],
   filterOperation: FilterFn,
 ): OperationTableItem[] {
   const lastSeenTs = parseLastSeenMs(lastSeenOperationDate);

@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach } from "bun:test";
 import { EventEmitter } from "node:events";
+import { CliProcessExitError } from "../cli-process-exit-error";
 import { promptHidden } from "./prompt";
 
 const origStdin = Object.getOwnPropertyDescriptor(process, "stdin");
@@ -44,6 +45,10 @@ describe("promptHidden", () => {
 
   it("applies a backspace embedded mid-chunk", async () => {
     expect(await promptWithChunks(["ab\x7fc\n"])).toBe("ac");
+  });
+
+  it("exits 130 on Ctrl-C", async () => {
+    await expect(promptWithChunks(["se\x03"])).rejects.toEqual(new CliProcessExitError(130));
   });
 
   it("reads WALLET_PASS without touching the TTY", async () => {

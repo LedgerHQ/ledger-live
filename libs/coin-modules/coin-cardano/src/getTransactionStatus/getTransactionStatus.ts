@@ -4,7 +4,9 @@ import {
   CardanoFeeTooHigh,
   CardanoMemoExceededSizeError,
   CardanoNotEnoughFunds,
+  CardanoSyncRequired,
 } from "../errors";
+import { isUtxoModelCurrent } from "../logic";
 import { AddressesSanctionedError } from "@ledgerhq/ledger-wallet-framework/sanction/errors";
 import { isAddressSanctioned } from "@ledgerhq/ledger-wallet-framework/sanction/index";
 import { CryptoCurrency } from "@ledgerhq/ledger-wallet-framework/types";
@@ -23,6 +25,16 @@ export const buildGetTransactionStatus =
   async (account, transaction) => {
     if (account.pendingOperations.length > 0) {
       throw new AccountAwaitingSendPendingOperations();
+    }
+
+    if (!isUtxoModelCurrent(account.cardanoResources)) {
+      return {
+        errors: { amount: new CardanoSyncRequired() },
+        warnings: {},
+        estimatedFees: new BigNumber(0),
+        amount: new BigNumber(transaction.amount),
+        totalSpent: new BigNumber(transaction.amount),
+      };
     }
 
     const isStakingWithoutUtxo =

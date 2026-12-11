@@ -635,7 +635,7 @@ You almost never want to build the `deviceInitializationInput` by hand. Most
 Ledger Wallet flows already construct an **`AppRequest`** — the same domain
 object historically passed to the legacy `connectApp` device-action (`account`,
 `currency`, `tokenCurrency`, `appName`, `dependencies`, `requireLatestFirmware`,
-`allowPartialDependencies`). Each platform LWM/LWD wrapper re-exports a scoped
+`allowPartialDependencies`, `allowNonOnboardedDevice`, `requireSecureConnection`). Each platform LWM/LWD wrapper re-exports a scoped
 helper that does the canonical translation from that shape into the structured
 input the executor expects — for LWM that's
 [`buildDeviceInitializationInput`][build-input-lwm]. It derives `appName`,
@@ -1289,6 +1289,16 @@ The executor reports progress and lifecycle changes through callback props:
 All callbacks use refs internally, so the executor always calls the **latest**
 version of each callback without needing to be recreated when the callback
 identity changes.
+
+#### Platform component callbacks
+
+The executor passes these callbacks to the components each app injects:
+
+| Callback                         | Component   | Fires when                                                                                                                                 |
+| -------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `onConnected(connectionResult)`  | Connector   | The device is connected. The executor starts initializing the device.                                                                      |
+| `onContextInitialized(context)`  | Initializer | The app is ready on the device. The executor runs the intent.                                                                              |
+| `onDeviceDisconnected(error)`    | Initializer | The initialization failed because the device disconnected, or sent an empty USB reply while its session stays open. The executor shows its Disconnected screen, and Retry goes back to connecting the device. |
 
 #### Intent-level callbacks (on `Intent`)
 

@@ -572,7 +572,8 @@ export default class PortfolioPage {
 
   @Step("Tap 'Explore all' in the stocks discovery section")
   async tapStocksExploreAll() {
-    await this.scrollToStocksHeader(this.stocksDiscoveryHeader);
+    await this.stocksDiscoveryHeader.waitExist(TIMEOUT.xxlarge);
+    await this.stocksDiscoveryHeader.revealForTap(this.accountsList);
     await this.stocksDiscoveryHeader.tap();
   }
 
@@ -585,7 +586,8 @@ export default class PortfolioPage {
 
   @Step("Tap stocks section title")
   async tapStocksSectionTitle() {
-    await this.scrollToStocksHeader(this.stocksSectionHeader);
+    await this.stocksSectionHeader.waitExist(TIMEOUT.xxlarge);
+    await this.stocksSectionHeader.revealForTap(this.accountsList);
     await this.stocksSectionHeader.tap();
   }
 

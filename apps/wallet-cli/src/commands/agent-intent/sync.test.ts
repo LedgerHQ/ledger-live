@@ -174,9 +174,25 @@ describe("agent-intent sync", () => {
   });
 
   it("should fail when the profile has no Ledger Sync access yet", async () => {
-    storedProfile = makeProfile({ accountAccess: undefined });
+    storedProfile = makeProfile({ trustchainId: undefined, accountAccess: undefined });
 
     await expect(runSync()).rejects.toThrow(/has no Ledger Sync access yet/);
+    expect(sdkEnvironments).toEqual([]);
+  });
+
+  it("should fail when the profile was enrolled without Ledger Sync account access", async () => {
+    storedProfile = makeProfile({ accountAccess: undefined });
+
+    const error = await runSync().catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(Error);
+    const { message } = error as Error;
+    expect(message).toMatch(
+      /was enrolled without Ledger Sync account access, so it has no accounts to import/,
+    );
+    expect(message.indexOf("send --from <address>")).toBeGreaterThan(-1);
+    expect(message.indexOf("send --from <address>")).toBeLessThan(
+      message.indexOf("enroll a new profile"),
+    );
     expect(sdkEnvironments).toEqual([]);
   });
 

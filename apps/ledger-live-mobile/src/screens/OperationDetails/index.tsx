@@ -19,6 +19,7 @@ import { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/Ba
 import { ScreenName } from "~/const";
 import Config from "react-native-config";
 import { useAccountScreen } from "LLM/hooks/useAccountScreen";
+import { findLatestOperation } from "LLM/features/OperationDetails/utils/findLatestOperation";
 
 type NavigatorProps = RootComposite<
   StackNavigatorProps<BaseNavigatorStackParamList, ScreenName.OperationDetails>
@@ -31,7 +32,7 @@ function OperationDetails({ route }: NavigatorProps) {
     return null;
   }
 
-  const { operation } = route.params;
+  const operation = findLatestOperation(account, route.params.operation);
 
   const mainAccount = getMainAccount(account, parentAccount);
   const currency = getAccountCurrency(account);

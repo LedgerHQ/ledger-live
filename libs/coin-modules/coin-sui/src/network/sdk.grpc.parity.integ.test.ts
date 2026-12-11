@@ -370,5 +370,22 @@ describe("gRPC vs GraphQL parity (live mainnet)", () => {
       );
       expect(edges.map(op => op.tx.block.hash)).toEqual(named.map(checkpoint => checkpoint.hash));
     });
+
+    it("gives the same transaction the same real block height and hash on both transports", async () => {
+      const viaGraphql = await getListOperations(graphqlConfig, ACCOUNT, "asc", undefined);
+      const viaGrpc = await getListOperations(grpcConfig, ACCOUNT, "asc", undefined);
+
+      const grpcBlocks = new Map(viaGrpc.items.map(op => [op.tx.hash, op.tx.block]));
+      const shared = viaGraphql.items.filter(op => grpcBlocks.has(op.tx.hash));
+
+      expect(shared.length).toBeGreaterThan(0);
+      for (const op of shared) {
+        expect(op.tx.block.hash).not.toMatch(/^synthetic-/);
+        expect(op.tx.block).toMatchObject({
+          height: grpcBlocks.get(op.tx.hash)?.height,
+          hash: grpcBlocks.get(op.tx.hash)?.hash,
+        });
+      }
+    });
   });
 });

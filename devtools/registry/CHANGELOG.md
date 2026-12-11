@@ -1,5 +1,26 @@
 # @devtools/registry
 
+## 0.13.0-next.0
+
+### Minor Changes
+
+- [#26402](https://github.com/LedgerHQ/ledger-live/pull/26402) [`8a4a77e`](https://github.com/LedgerHQ/ledger-live/commit/8a4a77e69a1f92b19557b1719b5e0791c06eddfb) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Replace the desktop toast overlay with the Lumen Toaster, add a Toasts DevTools tool and remove the unused ToastProvider
+
+- [#26271](https://github.com/LedgerHQ/ledger-live/pull/26271) [`209ef2a`](https://github.com/LedgerHQ/ledger-live/commit/209ef2a7bd758a133a8e7eeb15015946efdaf56e) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Simplify the DevTools tool rows: kind tags per family, info hint on hover, lighter header and a themed DevTools window
+
+### Patch Changes
+
+- Updated dependencies [[`7dcd26f`](https://github.com/LedgerHQ/ledger-live/commit/7dcd26f7b654e0ad18ccf7df87b88c684912a665), [`844bacf`](https://github.com/LedgerHQ/ledger-live/commit/844bacf9cda6ddd6ee504d214c173162dc6e4d16), [`8a4a77e`](https://github.com/LedgerHQ/ledger-live/commit/8a4a77e69a1f92b19557b1719b5e0791c06eddfb), [`99a3f51`](https://github.com/LedgerHQ/ledger-live/commit/99a3f51373b7d08ce74909238ab8ad72bd48a8ec), [`0e28d3e`](https://github.com/LedgerHQ/ledger-live/commit/0e28d3e849e077a12d42f6ca7dcf1f8a944b2c1f)]:
+  - @devtools/account-discovery@0.4.0-next.0
+  - @devtools/cloud-sync@0.5.0-next.0
+  - @devtools/toasts@0.2.0-next.0
+  - @devtools/mock-accounts@0.8.0-next.0
+  - @devtools/account-existence@0.2.0-next.0
+  - @devtools/account-gate@0.2.0-next.0
+  - @devtools/feature-flags@0.14.1-next.0
+  - @devtools/device-onboarding@0.6.5-next.0
+  - @devtools/intent-wallet-sync@0.2.2-next.0
+
 ## 0.12.0
 
 ### Minor Changes
@@ -398,38 +419,5 @@
 - Updated dependencies [[`3b5a959`](https://github.com/LedgerHQ/ledger-live/commit/3b5a959ffd24bc06a91bb608924c0575d62eb753), [`fe55ea3`](https://github.com/LedgerHQ/ledger-live/commit/fe55ea349a8227d398bd570e68a8756392a4dd21)]:
   - @devtools/pay-card@0.8.0-next.1
   - @devtools/feature-flags@0.10.1-next.1
-
-## 0.5.1-next.0
-
-### Patch Changes
-
-- Updated dependencies [[`c1f5830`](https://github.com/LedgerHQ/ledger-live/commit/c1f5830bc23997b2b965b2619d6a79935b3f5ba5), [`e19e6cf`](https://github.com/LedgerHQ/ledger-live/commit/e19e6cf36074363d22085b6c85c54ef964eb382c)]:
-  - @devtools/pay-card@0.8.0-next.0
-  - @devtools/device-onboarding@0.2.1-next.0
-  - @devtools/feature-flags@0.10.1-next.0
-
-## 0.5.0
-
-### Minor Changes
-
-- [#22145](https://github.com/LedgerHQ/ledger-live/pull/22145) [`6844ca4`](https://github.com/LedgerHQ/ledger-live/commit/6844ca4e220c98ff99dd5d259dab339223624847) Thanks [@ysitbon](https://github.com/ysitbon)! - Put every devtools package under knip and remove the dead code it found
-
-  Dual-platform packages run knip once per platform through `createDualPlatformKnipConfig`, so a
-  suffix-less `./Tool` specifier resolves to the right twin instead of orphaning both. Removed: the
-  unreachable `Expand` component, the `metadata` and web-only `hooks` barrels, and the named exports
-  that duplicated a default export. `@devtools/protocols` now enumerates its two subpath exports
-  instead of a `./*` wildcard.
-
-- [#22309](https://github.com/LedgerHQ/ledger-live/pull/22309) [`01473d6`](https://github.com/LedgerHQ/ledger-live/commit/01473d6dff53295312cef15863aff5abbf6ccf09) Thanks [@RobinVncnt](https://github.com/RobinVncnt)! - Add the Device Onboarding devtool, which runs the shared onboarding flow against a real device
-
-### Patch Changes
-
-- Updated dependencies [[`72367fc`](https://github.com/LedgerHQ/ledger-live/commit/72367fcf2343fa488008236f1005da589e6e3054), [`845ac4a`](https://github.com/LedgerHQ/ledger-live/commit/845ac4a101b405b6c93333e335115ef1105ef824), [`91531f2`](https://github.com/LedgerHQ/ledger-live/commit/91531f29e71e4e186375a5e2908ddca0c351c0ac), [`6844ca4`](https://github.com/LedgerHQ/ledger-live/commit/6844ca4e220c98ff99dd5d259dab339223624847), [`01473d6`](https://github.com/LedgerHQ/ledger-live/commit/01473d6dff53295312cef15863aff5abbf6ccf09), [`43e1a21`](https://github.com/LedgerHQ/ledger-live/commit/43e1a21f2060d53875256b001e054cf0b1f7b86a)]:
-  - @devtools/pay-card@0.7.0
-  - @devtools/cloud-sync@0.2.0
-  - @devtools/feature-flags@0.10.0
-  - @devtools/env@0.2.0
-  - @devtools/trustchain@0.2.0
-  - @devtools/device-onboarding@0.2.0
 
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

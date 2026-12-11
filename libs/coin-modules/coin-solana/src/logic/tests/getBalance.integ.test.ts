@@ -1,3 +1,4 @@
+import { TEST_LOGGER } from "../../test/logger";
 import { Keypair } from "@solana/web3.js";
 import { getChainAPI } from "../../network";
 import { chainConfigFrom } from "../../utils";
@@ -42,7 +43,7 @@ function expectTokenBalance(balance: Balance) {
 
 describe("getBalance (integration)", () => {
   it("returns native balance for a funded account", async () => {
-    const balances = await getBalance(api, solanaDefaults.solana, FUNDED_ADDRESS, {
+    const balances = await getBalance(TEST_LOGGER, api, solanaDefaults.solana, FUNDED_ADDRESS, {
       token2022Enabled: solanaDefaults.solana.token2022Enabled,
     });
 
@@ -67,7 +68,7 @@ describe("getBalance (integration)", () => {
   });
 
   it("returns zero balance for an unfunded account", async () => {
-    const balances = await getBalance(api, solanaDefaults.solana, UNFUNDED_ADDRESS, {
+    const balances = await getBalance(TEST_LOGGER, api, solanaDefaults.solana, UNFUNDED_ADDRESS, {
       token2022Enabled: solanaDefaults.solana.token2022Enabled,
     });
 

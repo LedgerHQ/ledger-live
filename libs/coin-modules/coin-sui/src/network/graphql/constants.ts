@@ -35,6 +35,12 @@ export const EVENTS_PAGE_SIZE = 50;
  */
 export const RATE_BATCH_CHUNK_SIZE = 15;
 
+// Aliases of `CHECKPOINT_DIGESTS_50`.
+export const CHECKPOINT_DIGEST_BATCH_SIZE = 50;
+
+// Request body cap of the Ledger GraphQL endpoint.
+export const MAX_REQUEST_BODY_BYTES = 5000;
+
 /**
  * Hard cap on `paginateWithCursorRecovery` page walks — at `STAKES_PAGE_SIZE=50`, 100 pages
  * = 5,000 stakes/balances per address, well past any realistic wallet. Trips only on a

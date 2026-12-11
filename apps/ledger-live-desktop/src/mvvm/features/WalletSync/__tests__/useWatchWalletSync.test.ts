@@ -1,3 +1,4 @@
+import { settingsAssetManagementInitialState } from "@domain/entity-settings-asset-management";
 import { renderHook, withFlagOverrides } from "tests/testSetup";
 import { bindCtx } from "@ledgerhq/live-wallet/accounts";
 import { useWatchWalletSync } from "../hooks/useWatchWalletSync";
@@ -62,7 +63,14 @@ describe("useWatchWalletSync", () => {
     const blacklistedTokenIds = ["ethereum/erc20/usd_tether__erc20_"];
     jest.mocked(bindCtx).mockClear();
     renderHook(() => useWatchWalletSync(), {
-      initialState: { ...INITIAL_STATE, settings: { blacklistedTokenIds } },
+      initialState: {
+        ...INITIAL_STATE,
+        settings: {},
+        settingsAssetManagement: {
+          ...settingsAssetManagementInitialState,
+          blacklistedTokenIds: blacklistedTokenIds,
+        },
+      },
     });
 
     expect(bindCtx).toHaveBeenCalledWith(expect.objectContaining({ blacklistedTokenIds }));

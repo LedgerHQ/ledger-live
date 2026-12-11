@@ -21,6 +21,7 @@ import SideBar from "LLD/components/SideBar";
 import TriggerAppReady from "~/renderer/components/TriggerAppReady";
 import ContextMenuWrapper from "~/renderer/components/ContextMenu/ContextMenuWrapper";
 import DebugUpdater from "~/renderer/components/debug/DebugUpdater";
+import { isRouteAllowedBeforeOnboarding } from "LLD/utils/isRouteAllowedBeforeOnboarding";
 import DebugFirmwareUpdater from "~/renderer/components/debug/DebugFirmwareUpdater";
 import Page from "LLD/components/Page";
 import NightlyLayer from "LLD/components/NightlyLayer";
@@ -28,7 +29,7 @@ import { isFullscreenOverlayRoute, isWallet40Page } from "LLD/components/Page/ut
 import { useIsAccountDetailPage } from "LLD/features/AccountDetail/hooks/useIsAccountDetailPage";
 import { useIsNewSettingsPage } from "LLD/features/Settings/hooks/useIsNewSettingsPage";
 import { useNewSettingsIdentify } from "LLD/features/Settings/hooks/useNewSettingsIdentify";
-import AnalyticsConsole from "~/renderer/components/AnalyticsConsole";
+import AnalyticsConsole from "LLD/components/AnalyticsConsole";
 import ThemeConsole from "~/renderer/components/ThemeConsole";
 import DebugMock from "~/renderer/components/debug/DebugMock";
 import DebugSkeletons from "~/renderer/components/debug/DebugSkeletons";
@@ -37,7 +38,7 @@ import { DebugWrapper } from "~/renderer/components/debug/shared";
 import useDeeplink from "~/renderer/hooks/useDeeplinking";
 import useUSBTroubleshooting from "~/renderer/hooks/useUSBTroubleshooting";
 import ModalsLayer from "./ModalsLayer";
-import { ToastOverlay } from "~/renderer/components/ToastOverlay";
+import { AppToaster } from "LLD/components/AppToaster";
 import Drawer from "~/renderer/drawers/Drawer";
 import { updateIdentify } from "./analytics/segment";
 import { useFeature, FeatureToggle } from "@features/platform-feature-flags";
@@ -57,6 +58,7 @@ import useEnv from "@features/platform-env";
 import { useEnforceSupportedLanguage } from "./hooks/useEnforceSupportedLanguage";
 import { useSuppressQ2TourForNewUsers } from "LLD/features/Q2Tour/hooks/useSuppressQ2TourForNewUsers";
 import { useSuppressQ3TourForNewUsers } from "LLD/features/Q3Tour/hooks/useSuppressQ3TourForNewUsers";
+import { useClearOsUpdatesOnDeviceChange } from "LLD/features/OsUpdate/hooks/useClearOsUpdatesOnDeviceChange";
 import { useDeviceManagementKit } from "@ledgerhq/live-dmk-desktop";
 import { AppAvailability } from "@features/flow-app-availability";
 import { LiftSplashOnAppAvailability } from "LLD/features/AppBlockers/components/LiftSplashOnAppAvailability";
@@ -250,7 +252,7 @@ function MainAppContent() {
             </Routes>
           </Page>
           <Drawer />
-          <ToastOverlay />
+          <AppToaster />
         </>
       )}
     </>
@@ -352,6 +354,7 @@ export default function Default() {
   useEnforceSupportedLanguage();
   useSuppressQ2TourForNewUsers();
   useSuppressQ3TourForNewUsers();
+  useClearOsUpdatesOnDeviceChange();
 
   useEffect(() => {
     if (typeof ldmkSolanaSignerIsTxcActiveFeatureFlag?.enabled === "boolean") {
@@ -408,12 +411,7 @@ export default function Default() {
     }
 
     // Normal onboarding check
-    const userIsOnboardingOrSettingUp =
-      pathname.includes("onboarding") ||
-      pathname.includes("recover") ||
-      pathname.includes("settings");
-
-    if (!userIsOnboardingOrSettingUp && !hasCompletedOnboarding) {
+    if (!isRouteAllowedBeforeOnboarding(pathname) && !hasCompletedOnboarding) {
       navigate("/onboarding", { replace: true });
     }
     updateIdentify();

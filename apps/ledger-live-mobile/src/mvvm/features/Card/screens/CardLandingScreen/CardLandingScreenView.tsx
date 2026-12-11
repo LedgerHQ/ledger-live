@@ -2,7 +2,6 @@ import { TrackScreen } from "@shared/analytics-react";
 import React, { memo } from "react";
 import { ImageBackground, ImageSourcePropType } from "react-native";
 import { Box } from "@ledgerhq/lumen-ui-rnative";
-import SafeAreaView from "~/components/SafeAreaView";
 import { ScreenHeroSectionView } from "LLM/components/ScreenHeroSection/ScreenHeroSectionView";
 import type { CardLandingCta } from "../../types";
 import { CARD_LANDING_TEST_IDS } from "../../testIds";
@@ -36,7 +35,7 @@ const CardLandingScreenView = ({
   backgroundImageSource,
 }: CardLandingScreenViewProps) => {
   return (
-    <SafeAreaView isFlex style={{ backgroundColor }} testID={CARD_LANDING_TEST_IDS.screen}>
+    <Box style={{ flex: 1, backgroundColor }} testID={CARD_LANDING_TEST_IDS.screen}>
       <TrackScreen name={pageName} />
       <Box
         style={{
@@ -72,7 +71,7 @@ const CardLandingScreenView = ({
           <CardImageDisplay />
         </Box>
       </Box>
-    </SafeAreaView>
+    </Box>
   );
 };
 

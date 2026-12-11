@@ -253,6 +253,7 @@ describe("Sui Api", () => {
           hash: "3PPknnwqbx8F7EeBCUZMUqC4aKKZmj2fXH3CJFLXdbL6",
           date: new Date("2025-04-30T22:46:02.473Z"),
           fees: -13_812_040n,
+          feesAsset: { type: "native" },
           feesPayer: "0x56c8b7ba565a7852265ee23695a0347102d7ad60f0db46091458f55f37424e6c",
           failed: false,
           block: {
@@ -334,6 +335,7 @@ describe("Sui Api", () => {
       const senderOp = tx.operations[0];
       const receipientOp = tx.operations[1];
       expect(tx.hash).toEqual("J3ddkv4TRqr4LviCbA3JyJCji5Kg5BcaBTkd6nMY5WXN");
+      expect(tx.feesAsset).toEqual({ type: "native" });
       expect(tx.operations.length).toEqual(2);
       expect(senderOp.address).toEqual(
         "0x2c814ceb68d1cb7168207b16754b1cf57e735685c4e5d87c4f50906edcc57c1c",

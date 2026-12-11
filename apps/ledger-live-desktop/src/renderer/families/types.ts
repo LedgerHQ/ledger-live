@@ -27,6 +27,7 @@ import { StepProps as ReceiveStepProps } from "../modals/Receive/Body";
 import { ModularDrawerAddAccountFlowManagerProps } from "LLD/features/AddAccountDrawer/ModularDrawerAddAccountFlowManager";
 import type { Features } from "@shared/feature-flags";
 import type { GetReceiveFamilyConfig } from "@features/flow-receive";
+import type { StakePositionDialogContentProps } from "LLD/features/StakePosition/types";
 import type { SplitAddressProps } from "../components/OperationsList/AddressCellShared";
 import type { Step } from "~/renderer/components/Stepper";
 import type { CoinModalKey } from "./modals-loaders";
@@ -256,6 +257,8 @@ export type LLDCoinFamily<
     account: A | TokenAccount;
     parentAccount: A | null | undefined;
     source?: string;
+    /** The actions are those of the account page header: not those a modal or a deep link asks for. */
+    fromAccountPage?: boolean;
   }) => ManageAction[] | null | undefined;
 
   /**
@@ -301,6 +304,12 @@ export type LLDCoinFamily<
     account: A | TokenAccount;
     parentAccount: A | null | undefined;
   }>;
+
+  /**
+   * Details and full exit of one staking position, inside the global stake position dialog that a
+   * live app opens. A family without it refuses the live app's request.
+   */
+  StakePositionDialogContent?: React.ComponentType<StakePositionDialogContentProps<A>>;
 
   /**
    * Allow to add component below account body header

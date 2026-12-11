@@ -1,5 +1,18 @@
 # @domain/api-market-countervalues
 
+## 0.5.2-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`07cd42b`](https://github.com/LedgerHQ/ledger-live/commit/07cd42b3bf9a7375e52694537110991f2b6b13fe), [`b37e73c`](https://github.com/LedgerHQ/ledger-live/commit/b37e73c9aebe2a6be134b803d6b6827c43f4e00c), [`0e28d3e`](https://github.com/LedgerHQ/ledger-live/commit/0e28d3e849e077a12d42f6ca7dcf1f8a944b2c1f)]:
+  - @shared/api-services@0.16.0-next.0
+  - @domain/api-account-data@0.9.0-next.0
+  - @domain/entity-account-balance@0.5.1-next.0
+  - @domain/entity-account-balance-history@0.4.2-next.0
+  - @domain/entity-account-operation@0.5.1-next.0
+  - @domain/entity-currency@0.5.4-next.0
+  - @domain/entity-market-countervalues@0.6.3-next.0
+
 ## 0.5.1
 
 ### Patch Changes

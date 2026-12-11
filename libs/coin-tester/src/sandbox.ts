@@ -126,8 +126,11 @@ function monitorOf(headers: Headers, options: SandboxUpOptions): [string, number
 /** A running instance, kept here so the scenario never handles its id. */
 export type Sandbox = {
   endpoints: Record<string, string>;
-  /** Funds `address` with `amount` whole units of the native coin, or of the token `contractAddress`. */
-  airdrop: (address: string, amount: number, contractAddress?: string) => Promise<string>;
+  /**
+   * Funds `address` with `amount` whole units of the native coin, or of the token `contractAddress`.
+   * `amount` is a decimal string (`"1.5"`): a number is a double, which cannot hold every digit, and the sandbox refuses it.
+   */
+  airdrop: (address: string, amount: string, contractAddress?: string) => Promise<string>;
   /** Removes the instance; call it in the scenario's `teardown`. */
   down: () => Promise<void>;
 };

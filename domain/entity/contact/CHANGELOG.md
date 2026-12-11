@@ -1,5 +1,13 @@
 # @domain/entity-contact
 
+## 0.14.1-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`148a8c2`](https://github.com/LedgerHQ/ledger-live/commit/148a8c29c99f575978e9537e88c33ff7cb8e4201)]:
+  - @shared/schema-primitives@0.6.0-next.0
+  - @domain/entity-currency@0.5.4-next.0
+
 ## 0.14.0
 
 ### Minor Changes
@@ -219,29 +227,5 @@
 - Updated dependencies [[`98e3038`](https://github.com/LedgerHQ/ledger-live/commit/98e303872684da47feca343c0db7d83fcce857b2)]:
   - @domain/entity-currency-crypto@0.13.0
   - @domain/entity-currency-token@0.5.3
-
-## 0.10.0-next.0
-
-### Minor Changes
-
-- [#22028](https://github.com/LedgerHQ/ledger-live/pull/22028) [`33e92e8`](https://github.com/LedgerHQ/ledger-live/commit/33e92e8f074ff73a6a3e338c8313ba8bc9066ccf) Thanks [@koda-apps](https://github.com/apps/koda-apps)! - Reject apostrophes and hyphens as separators in contact names, keeping letters from any script, digits, and spaces as the only accepted characters (LIVE-37522).
-
-### Patch Changes
-
-- Updated dependencies [[`98e3038`](https://github.com/LedgerHQ/ledger-live/commit/98e303872684da47feca343c0db7d83fcce857b2)]:
-  - @domain/entity-currency-crypto@0.13.0-next.0
-  - @domain/entity-currency-token@0.5.3-next.0
-
-## 0.9.0
-
-### Minor Changes
-
-- [#21775](https://github.com/LedgerHQ/ledger-live/pull/21775) [`5b60a96`](https://github.com/LedgerHQ/ledger-live/commit/5b60a968d3292b3897380f2c74c472a51b81e35d) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Reject Latin diacritics in contact names so device add-address does not fail on unsupported glyphs, while still allowing letters from other scripts.
-
-### Patch Changes
-
-- Updated dependencies []:
-  - @shared/cloud-sync-module@0.4.0
-  - @shared/schema-primitives@0.5.0
 
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

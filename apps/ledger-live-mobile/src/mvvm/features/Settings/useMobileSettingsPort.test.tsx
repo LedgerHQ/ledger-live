@@ -44,7 +44,7 @@ describe("useMobileSettingsPort", () => {
       result.current.setValue({ key: "theme", value: "light" });
     });
 
-    expect(store.getState().settings.theme).toBe("light");
+    expect(store.getState().settingsTheme.theme).toBe("light");
   });
 
   it("keeps the system theme as a value", () => {
@@ -54,7 +54,7 @@ describe("useMobileSettingsPort", () => {
       result.current.setValue({ key: "theme", value: "system" });
     });
 
-    expect(store.getState().settings.theme).toBe("system");
+    expect(store.getState().settingsTheme.theme).toBe("system");
     expect(result.current.values.theme).toBe("system");
   });
 
@@ -72,8 +72,8 @@ describe("useMobileSettingsPort", () => {
       result.current.setValue({ key: "hideBalance", value: false });
       result.current.setValue({ key: "mevProtection", value: true });
     });
-    expect(store.getState().settings.discreetMode).toBe(false);
-    expect(store.getState().settings.mevProtection).toBe(true);
+    expect(store.getState().settingsSecurity.hideBalance).toBe(false);
+    expect(store.getState().settingsSecurity.mevProtection).toBe(true);
   });
 
   it("takes the App lock values from the adapter and sends its changes to it", () => {
@@ -115,12 +115,12 @@ describe("useMobileSettingsPort", () => {
     act(() => {
       result.current.setValue({ key: "language", value: "fr" });
     });
-    expect(store.getState().settings.language).toBe("fr");
+    expect(store.getState().settingsLanguage.language).toBe("fr");
 
     act(() => {
       result.current.setValue({ key: "language", value: "xx" });
     });
-    expect(store.getState().settings.language).toBe("fr");
+    expect(store.getState().settingsLanguage.language).toBe("fr");
   });
 
   it("stores a currency change by the countervalue id, and ignores an unknown one", () => {
@@ -129,12 +129,12 @@ describe("useMobileSettingsPort", () => {
     act(() => {
       result.current.setValue({ key: "currency", value: "BTC" });
     });
-    expect(store.getState().settings.counterValue).toBe("bitcoin");
+    expect(store.getState().settingsCurrency.counterValue).toBe("bitcoin");
 
     act(() => {
       result.current.setValue({ key: "currency", value: "NOPE" });
     });
-    expect(store.getState().settings.counterValue).toBe("bitcoin");
+    expect(store.getState().settingsCurrency.counterValue).toBe("bitcoin");
   });
 
   it("offers the supported languages and countervalues", () => {
@@ -204,6 +204,6 @@ describe("useMobileSettingsPort", () => {
 
     expect(hideEmptyTokenAccountsEnabledSelector(store.getState())).toBe(true);
     expect(filterTokenOperationsZeroAmountEnabledSelector(store.getState())).toBe(true);
-    expect(store.getState().settings.theme).toBe("dark");
+    expect(store.getState().settingsTheme.theme).toBe("dark");
   });
 });

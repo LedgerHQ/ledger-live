@@ -1,5 +1,5 @@
-import type { SolanaAccount, SolanaStake } from "@ledgerhq/coin-solana/types";
-import { solanaStakesToStakingResources } from "@ledgerhq/coin-solana/logic";
+import type { SolanaAccount, SolanaStake } from "./types";
+import { solanaStakesToStakingResources } from "./stakingResources";
 import type { ValidatorsAppValidator } from "@ledgerhq/coin-solana/network/validator-app/index";
 import { getAccountBannerState } from "./banner";
 

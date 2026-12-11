@@ -67,7 +67,11 @@ function StocksList({
   hideListGradient,
 }: Readonly<{
   data: StockSuggestion[];
-  navigateToAsset: (currencyId: string, marketState?: AssetNavigationMarketState) => void;
+  navigateToAsset: (
+    currencyId: string,
+    marketState: AssetNavigationMarketState,
+    assetName: string,
+  ) => void;
   listClassName?: string;
   scrollContainerClassName?: string;
   hideListGradient?: boolean;

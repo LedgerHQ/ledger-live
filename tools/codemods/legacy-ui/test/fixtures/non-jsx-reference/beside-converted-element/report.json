@@ -1,0 +1,17 @@
+{
+  "converted": [
+    {
+      "row": "scroll-container",
+      "line": 12
+    }
+  ],
+  "leftInPlace": [
+    {
+      "component": "ScrollContainer",
+      "prop": "*",
+      "line": 5,
+      "reason": "non-jsx-reference",
+      "action": "kept"
+    }
+  ]
+}

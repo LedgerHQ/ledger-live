@@ -1,3 +1,5 @@
+import type { SettingsAssetManagementState } from "@domain/entity-settings-asset-management";
+import { selectCurrenciesSettings } from "@domain/entity-settings-asset-management";
 import { useMemo } from "react";
 import { useSelector } from "~/context/hooks";
 import { AccountLike, DailyOperationsSection, Operation, Account } from "@ledgerhq/types-live";
@@ -5,13 +7,12 @@ import { getMainAccount } from "@ledgerhq/live-common/account/index";
 import { isConfirmedOperation } from "@ledgerhq/live-common/operation";
 import { currencySettingsDefaults } from "~/helpers/CurrencySettingsDefaults";
 import { accountsSelector, flattenAccountsSelector } from "~/reducers/accounts";
-import type { CurrencySettings, State } from "~/reducers/types";
 
 export type OperationsListSection = DailyOperationsSection & { isPending?: boolean };
 
 function resolveConfirmationsNb(
   mainAccount: Account,
-  currenciesSettings: Record<string, CurrencySettings>,
+  currenciesSettings: SettingsAssetManagementState["currenciesSettings"],
 ): number {
   const saved = currenciesSettings[mainAccount.currency.ticker];
   if (saved?.confirmationsNb !== undefined) return saved.confirmationsNb;
@@ -24,7 +25,7 @@ function isPendingOperationOfAccount(
   acc: AccountLike,
   mainAccountById: Map<string, Account>,
   confirmationsNbByTicker: Map<string, number>,
-  currenciesSettings: Record<string, CurrencySettings>,
+  currenciesSettings: SettingsAssetManagementState["currenciesSettings"],
 ): boolean {
   if (op.hasFailed) return false;
 
@@ -46,7 +47,7 @@ function isPendingOp(
   flattenedAccountsById: Map<string, AccountLike>,
   mainAccountById: Map<string, Account>,
   confirmationsNbByTicker: Map<string, number>,
-  currenciesSettings: Record<string, CurrencySettings>,
+  currenciesSettings: SettingsAssetManagementState["currenciesSettings"],
 ): boolean {
   const acc = flattenedAccountsById.get(op.accountId);
   if (!acc) return false;
@@ -64,7 +65,7 @@ export function buildOperationsSections(
   rawSections: DailyOperationsSection[],
   flattenedAccountsById: Map<string, AccountLike>,
   mainAccountById: Map<string, Account>,
-  currenciesSettings: Record<string, CurrencySettings>,
+  currenciesSettings: SettingsAssetManagementState["currenciesSettings"],
 ): OperationsListSection[] {
   if (rawSections.length === 0) return [];
 
@@ -114,7 +115,7 @@ function useMainAccountById(): Map<string, Account> {
 
 export function useIsPendingOperation(): (op: Operation, account: AccountLike) => boolean {
   const mainAccountById = useMainAccountById();
-  const currenciesSettings = useSelector((state: State) => state.settings.currenciesSettings);
+  const currenciesSettings = useSelector(selectCurrenciesSettings);
 
   return useMemo(() => {
     const confirmationsNbByTicker = new Map<string, number>();
@@ -135,7 +136,7 @@ export function useOperationsSections(
   rawSections: DailyOperationsSection[],
 ): OperationsListSection[] {
   const flattenedAccounts = useSelector(flattenAccountsSelector);
-  const currenciesSettings = useSelector((state: State) => state.settings.currenciesSettings);
+  const currenciesSettings = useSelector(selectCurrenciesSettings);
 
   const flattenedAccountsById = useMemo(() => {
     const map = new Map<string, AccountLike>();

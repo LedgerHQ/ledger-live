@@ -1,4 +1,5 @@
 import { track } from "@shared/analytics";
+import { v1CloudSyncAuth, v1CloudSyncKey } from "@features/platform-wallet-sync/legacy";
 import { useTrustchainSdk } from "./useTrustchainSdk";
 import { useSelector, useDispatch } from "~/context/hooks";
 import {
@@ -27,7 +28,10 @@ export function useDestroyTrustchain() {
       if (!trustchain || !memberCredentials) {
         return;
       }
-      await cloudSyncSDK.destroy(trustchain, memberCredentials);
+      await cloudSyncSDK.destroy(
+        v1CloudSyncKey(sdk, trustchain),
+        v1CloudSyncAuth(sdk, trustchain, memberCredentials),
+      );
       await sdk.destroyApplication(trustchain, memberCredentials);
     },
     mutationKey: [QueryKey.destroyTrustchain, trustchain],

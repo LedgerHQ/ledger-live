@@ -44,7 +44,6 @@ const timeframeOptions: MarketFilterOption<MarketListFilterTimeframe>[] = [
   { value: "1D", labelKey: "market.assets.filters.timeframeOptions.1D" },
   { value: "7D", labelKey: "market.assets.filters.timeframeOptions.7D" },
   { value: "30D", labelKey: "market.assets.filters.timeframeOptions.30D" },
-  { value: "6M", labelKey: "market.assets.filters.timeframeOptions.6M" },
   { value: "1Y", labelKey: "market.assets.filters.timeframeOptions.1Y" },
 ];
 

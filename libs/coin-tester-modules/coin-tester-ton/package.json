@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/coin-tester-ton",
-  "version": "0.0.6",
+  "version": "0.0.7-next.0",
   "private": true,
   "sideEffects": false,
   "description": "Ledger TON Coin Tester",
@@ -42,7 +42,6 @@
     "@ton/crypto": "^3.3.0",
     "@ton/ton": "^15.4.0",
     "bignumber.js": "^9.1.2",
-    "chalk": "catalog:",
     "docker-compose": "^1.1.0",
     "rxjs": "catalog:"
   },

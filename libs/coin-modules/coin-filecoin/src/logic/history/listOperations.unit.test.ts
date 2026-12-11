@@ -52,6 +52,7 @@ describe("listOperations", () => {
     const outOp = result.items.find(op => op.type === "OUT");
     expect(outOp?.value).toBe(1_000_000_000_000_000_000n);
     expect(outOp?.tx.fees).toBe(150_000_000_000n);
+    expect(outOp?.tx.feesAsset).toEqual({ type: "native" });
   });
 
   it("a zero-value outgoing message is a FEES operation of value 0", async () => {
@@ -67,6 +68,7 @@ describe("listOperations", () => {
     expect(result.items[0].type).toBe("FEES");
     expect(result.items[0].value).toBe(0n);
     expect(result.items[0].tx.fees).toBe(150_000_000_000n);
+    expect(result.items[0].tx.feesAsset).toEqual({ type: "native" });
   });
 
   it("next is undefined when both streams are empty", async () => {
@@ -106,6 +108,7 @@ describe("listOperations", () => {
     const inOp = result.items.find(op => op.type === "IN")!;
     // IN value = amount only (no fee added)
     expect(inOp.value).toBe(1_000_000_000_000_000_000n);
+    expect(inOp.tx.feesAsset).toEqual({ type: "native" });
   });
 
   it("recovers from malformed cursor JSON", async () => {
@@ -156,6 +159,34 @@ describe("listOperations", () => {
       assetReference: "0xcontractaddress0000000000000000000000aa",
     });
     expect(tokenOp.tx.hash).toBe("0xtokenhash1");
+    expect(tokenOp.tx.feesAsset).toEqual({ type: "native" });
+  });
+
+  it("reports the native fee asset on a sent ERC-20 transfer", async () => {
+    const ethAddr = "0xabc0000000000000000000000000000000000001";
+    mockedConvertToEth.mockReturnValue(ethAddr);
+
+    const tokenTx: ERC20Transfer = {
+      id: "erc20-2",
+      height: 3_100_001,
+      type: "transfer",
+      status: "Ok",
+      from: ethAddr,
+      to: "0x0000000000000000000000000000000000000002",
+      amount: "5000000000000000000",
+      contract_address: "0xCONTRACTaddress0000000000000000000000AA",
+      timestamp: 1700001000,
+      tx_hash: "0xtokenhash2",
+    };
+
+    mockedFetchTxs.mockResolvedValueOnce({ txs: [], metadata: { limit: 50, offset: 0 } });
+    mockedFetchERC20.mockResolvedValueOnce({ txs: [tokenTx] });
+
+    const result = await listOperations(ADDRESS, { minHeight: 0 });
+
+    const [tokenOp] = result.items.filter(op => op.asset.type === "erc20");
+    expect(tokenOp.type).toBe("OUT");
+    expect(tokenOp.tx.feesAsset).toEqual({ type: "native" });
   });
 
   it("gracefully handles undefined txs from API", async () => {

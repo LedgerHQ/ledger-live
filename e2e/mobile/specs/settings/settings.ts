@@ -10,7 +10,6 @@ type SettingsAccountTestOptions = TestMetaOptions & { account: Account };
 
 async function initApp(options: ApplicationOptions) {
   await app.init({
-    userdata: options.userdata,
     cliCommands: options.cliCommands,
     speculosApp: options.speculosApp,
     speculosForSetupOnly: true,
@@ -23,7 +22,6 @@ export function runUserClearApplicationCacheTest(options: SettingsAccountTestOpt
   describe("Settings", () => {
     beforeAll(async () => {
       await initApp({
-        userdata: "skip-onboarding",
         cliCommands: [liveDataCommand(account)],
         speculosApp: account.currency.speculosApp,
       });
@@ -58,7 +56,7 @@ export function runUserCanExportLogsTest(options: TestMetaOptions) {
   const { tmsLinks, tags } = options;
   describe("Settings", () => {
     beforeAll(async () => {
-      await initApp({ userdata: "skip-onboarding" });
+      await initApp({});
     });
 
     setTeamOwner(Team.WALLET_XP);
@@ -78,7 +76,7 @@ export function runUserCanAccessLedgerSupportTest(options: TestMetaOptions) {
   const { tmsLinks, tags } = options;
   describe("Settings", () => {
     beforeAll(async () => {
-      await initApp({ userdata: "skip-onboarding" });
+      await initApp({});
     });
 
     setTeamOwner(Team.WALLET_XP);
@@ -99,7 +97,6 @@ export function runUserCanSelectCounterValueToDisplayAmountInLedgerLive(
   describe("Settings", () => {
     beforeAll(async () => {
       await initApp({
-        userdata: "skip-onboarding",
         cliCommands: [liveDataCommand(account)],
         speculosApp: account.currency.speculosApp,
       });

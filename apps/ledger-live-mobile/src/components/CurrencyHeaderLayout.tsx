@@ -12,7 +12,7 @@ import Animated, {
 import getWindowDimensions from "~/logic/getWindowDimensions";
 import CurrencyGradient from "./CurrencyGradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useExperimental } from "~/experimental";
+import { useIsExperimentalHeaderVisible } from "LLM/features/Settings/components/ExperimentalHeader";
 
 const WINDOW_WIDTH = getWindowDimensions().width;
 const NAVIGATION_HEADER_HEIGHT = 50;
@@ -35,7 +35,7 @@ function CurrencyHeaderLayout({
   currencyColor: string;
 }) {
   const insets = useSafeAreaInsets();
-  const hasExperimentalHeader = useExperimental();
+  const hasExperimentalHeader = useIsExperimentalHeaderVisible();
   const insetsTop = hasExperimentalHeader ? 4 : insets.top;
   const adjustedNavigationHeaderHeight = insetsTop + NAVIGATION_HEADER_HEIGHT;
   const BeforeScrollAnimation = useAnimatedStyle(() => {

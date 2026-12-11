@@ -311,6 +311,16 @@ test("memo puts a memo on the TX-A", async () => {
   });
 });
 
+test("checkEligibility allows the user by default", async () => {
+  const { resCode, data } = await post<Envelope<{ blocked: boolean }>>(
+    "/api/tronRent/checkEligibility",
+    { sourceFlag: "ledger-live" },
+  );
+
+  assert.equal(resCode, 100);
+  assert.deepEqual(data, { blocked: false });
+});
+
 test("quoteError fails the quote", async () => {
   fake.setScenario("quoteError");
   const { resCode, resMsg } = await quote();

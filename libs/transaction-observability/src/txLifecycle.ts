@@ -1,5 +1,5 @@
 import { ErrorCategory } from "./errorCategory";
-import type { LogEvent } from "./logEvent";
+import { TransactionStage, type LogEvent } from "./logEvent";
 import { setTransactionObserver } from "./observer";
 
 export type TxLifecyclePlatform = "desktop" | "mobile";
@@ -42,6 +42,9 @@ export type TxLifecyclePayload = TxLifecyclePayloadBase &
       }
   );
 
+/** The events the lifecycle follows: settlement outcomes are not part of an attempt. */
+export type TxLifecycleLogEvent = Exclude<LogEvent, { stage: TransactionStage.Settlement }>;
+
 /**
  * Where a payload comes from: a transaction event the observer received, an attempt a new intent
  * replaced before any terminal arrived, or an attempt the screen hosting it left behind.
@@ -55,7 +58,7 @@ export type TxLifecycleSource = "event" | "superseded" | "teardown";
 export type TxLifecycleProduct = {
   readonly id: string;
   /** The path this product monitors the event on; undefined when the event is not its own. */
-  pathOf(event: LogEvent): TxLifecyclePath | undefined;
+  pathOf(event: TxLifecycleLogEvent): TxLifecyclePath | undefined;
   isEnabled(): boolean;
   baseUrl(): string;
   /** The payloads the host posts; the others only move the pending state. All when omitted. */
@@ -72,6 +75,7 @@ export function resolveTxLifecycleProduct(
   products: readonly TxLifecycleProduct[],
   event: LogEvent,
 ): TxLifecycleClaim | undefined {
+  if (event.stage === TransactionStage.Settlement) return undefined;
   for (const product of products) {
     const path = product.pathOf(event);
     if (path) return { product, path };
@@ -128,7 +132,7 @@ function failureClass(event: Extract<LogEvent, { status: "failure" }>): TxLifecy
 }
 
 export function buildTxLifecyclePayload(
-  event: LogEvent,
+  event: TxLifecycleLogEvent,
   platform: TxLifecyclePlatform,
   path: TxLifecyclePath,
 ): TxLifecyclePayload {
@@ -410,6 +414,8 @@ export function observeTxLifecycle(
   products: readonly TxLifecycleProduct[],
 ): () => void {
   return setTransactionObserver(event => {
+    if (event.stage === TransactionStage.Settlement) return;
+
     const enabled: TxLifecycleProduct[] = [];
     for (const product of products) {
       if (product.isEnabled()) enabled.push(product);

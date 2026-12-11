@@ -26,8 +26,9 @@ and `flows/` the snapshot's Maestro flow. Each test sits next to its module.
 | `ci/step.mts`                       | What those share: workspace paths, error annotations, job summary, failing verdicts         |
 | `ci/toolchain.sh`                   | Records a build's toolchain beside its `sha.txt`; warns when A's and B's differ             |
 | `ci/sides.mts`                      | The restore job's last step: the builds each platform still makes, and its snapshot         |
+| `ci/actions/cache-role/`            | The cache jobs' composite: develop's role on develop, the branch role elsewhere             |
 | `ci/actions/restore/`               | The restore job's composite: looks an entry up, checks it, publishes it as the artifact     |
-| `ci/actions/save/`                  | The save job's composite: caches an artifact the run made                                   |
+| `ci/actions/save/`                  | The save jobs' composite: caches an artifact the run made                                   |
 | `ci/actions/build-android/`         | The Android build jobs' composite: the APK, prod-like or not, uploaded                      |
 | `ci/actions/build-ios/`             | The iOS build jobs' composite: the simulator app, prod-like or not, uploaded                |
 | `devices/boot-emulators.sh`         | Boots the two Android emulators (one for the snapshot): 4 cores, animations on, cellular    |
@@ -55,8 +56,9 @@ and `flows/` the snapshot's Maestro flow. Each test sits next to its module.
 
 | Preset             | A                              | B                          | Fails when                        |
 | ------------------ | ------------------------------ | -------------------------- | --------------------------------- |
-| `prod-vs-release`  | latest `live-mobile@X.Y.Z` tag | `release` branch           | B is slower by > threshold_ms     |
-| `prod-vs-develop`  | latest `live-mobile@X.Y.Z` tag | `develop` or `ref_b`       | same                              |
+| `prod-vs-release`  | production's tag (below)       | `release` branch           | B is slower by > threshold_ms     |
+| `prod-vs-develop`  | production's tag (below)       | `develop` or `ref_b`       | same                              |
+| `anchor`           | `ANCHOR_TAG` or `ref_a`        | `develop` or `ref_b`       | same                              |
 | `custom`           | any branch or tag              | any branch or tag          | same                              |
 | `aa-noise`         | one build                      | the same binary            | `Not enough pairs`                |
 | `known-regression` | this branch or `ref_a`         | A with LIVE-36190 re-added | B is not slower by > threshold_ms |
@@ -66,20 +68,43 @@ whether the gate still catches LIVE-36190 on today's code: B no longer saves the
 start, so every launch generates its keypair again, the cost #21001 removed (its other half, a zod
 check of the keypair, no longer exists).
 
+Production is the version the App Store serves (Apple's public
+[lookup](https://itunes.apple.com/lookup?bundleId=com.ledger.live)), as its `live-mobile@X.Y.Z` tag,
+rather than the newest tag, which can be a release still in review or shipped on desktop only. It
+follows iOS: it moves when the iOS release goes live, while Android's can follow days later. When
+the App Store does not answer, or with a version that has no tag, the plan job takes the previous
+nightly's, which a run from develop saves to the Actions cache, and warns; without one, the newest
+tag. The summary says which.
+
 Every weekday at 03:17 UTC the workflow runs `prod-vs-develop` with the settings of `NIGHTLY` in
 `ci/resolve-refs.mts` (both platforms and scenarios, 20 pairs, 100 ms), as a scheduled run has no
 inputs; the plan job passes the settings on to the other jobs.
 
+Every weekday at 04:17 UTC, after the nightly, it runs `anchor` with the settings of `ANCHOR`:
+develop against `ANCHOR_TAG`, a fixed older release (`live-mobile@4.29.0`, the oldest ref a run
+builds). The nightly compares develop with production, so a slowdown spread over several releases
+can pass each of them; the anchor run measures the whole drift since that release, against the same
+threshold. Move `ANCHOR_TAG` on by pull request, to a release whose startup time is understood. The
+plan job tells the two schedules apart by their cron (`NIGHTLY_CRON` or `ANCHOR_CRON`, in
+`SCHEDULE`) and fails on any other, and the run's name says `Anchor` instead of `Nightly`, which the
+QAA KPI dashboard reads to keep its own series. A test checks the workflow's crons and run name
+against them; the workflow is one of its inputs, so a change to it alone runs the test. It starts an
+hour after the nightly, whose develop builds end before 04:00 (03:50–03:53 in December 2026) and are
+saved right away, so that it restores them instead of building develop again (see "The cache");
+develop moving in between only means building it. Its iOS jobs wait behind the nightly's in the
+performance pool's queue.
+
 As for the mobile E2E runs, every run posts its result to their Slack results channel, passed or
-failed, and the nightly or a dispatch with `slack_notif` ticked to #live-repo-health too: each
+failed, and a scheduled run or a dispatch with `slack_notif` ticked to #live-repo-health too: each
 platform and scenario's Debug screen verdict and B − A, or why it has none (a build that did not
-finish, a measurement that timed out). The header gives the pairs per scenario, and a line its own
-count when it has fewer. A measurement that stopped after enough pairs is named on its scenario's
-line, from the `measurement.txt` each measure job adds to its results. A verdict whose interval
-contains the threshold shows as ⚠️ "Probably within" or "Probably slower by more than" the
-threshold and turns the bar yellow, unless another line is ❌; the run still fails on "Probably
-slower", as the gate is on the estimate. A post Slack rejects fails the Slack job; a run cancelled
-by hand posts nothing.
+finish, a measurement that timed out). A scheduled run's header says nightly or anchor, from its
+cron, even when its plan failed. The header gives the pairs per scenario, and a line its own count
+when it has fewer. A measurement that stopped after enough pairs is named on its scenario's line,
+from the `measurement.txt` each measure job adds to its results. A verdict whose interval contains
+the threshold shows as ⚠️ "Probably within" or "Probably slower by more than" the threshold and
+turns the bar yellow, unless another line is ❌; the run still fails on "Probably slower", as the
+gate is on the estimate. A post Slack rejects fails the Slack job; a run cancelled by hand posts
+nothing.
 
 Refs are branches or tags only: a raw SHA could be a fork's commit, run with the workflow's secrets.
 A name that is both a branch and a tag is refused: the release tags are lightweight, so git would
@@ -128,49 +153,57 @@ IP can get a 429 (run 42829119387).
 
 ### The cache
 
-The mobile E2E builds' S3 cache (`ll-nx-cache`) keeps what a run would otherwise make again, and
-what only changes on a release: build A of a `live-mobile@X.Y.Z` tag, and that release's accounts
-snapshot (see "The accounts snapshot" for its key). Two jobs read and write it, through
-this folder's composites, referenced by path so a branch runs its own: `restore-cache` looks each
-entry up (`ci/actions/restore`) and publishes a whole one as the artifact its job would have
-uploaded, then `ci/sides.mts` leaves it out of what the run makes; `save-cache` caches what
-the run made (`ci/actions/save`). The plan says whether to look the cache up (`restore`) and whether
-this run may write it (`save`).
+The mobile E2E builds' S3 cache (`ll-nx-cache`) keeps what a run would otherwise make again: build A
+of a `live-mobile@X.Y.Z` tag and that release's accounts snapshot, which only change on a release,
+and build B, which the anchor run restores from the nightly (see "The accounts snapshot" for the
+snapshot's key). Three jobs read and write it, through this folder's composites, referenced by path
+so a branch runs its own: `restore-cache` looks each entry up (`ci/actions/restore`) and publishes a
+whole one as the artifact its job would have uploaded, then `ci/sides.mts` leaves it out of what the
+run makes; `save-builds` caches the builds the run made as soon as both platforms' build jobs end,
+and `save-snapshots` the snapshots (`ci/actions/save`). The plan says whether to look the cache up
+(`restore`) and whether this run may write it (`save`).
 
-- **Build A's key:** `develop/startup-perf-<platform>-<commit A>-<hash>-<ISO week>-<version>`. The
-  hash covers the workflow, its build composites (`ci/actions/build-*`), `prepare-build.mts`,
+- **A build's key:** `develop/startup-perf-<platform>-<side>-<commit>-<hash>-<ISO week>-<version>`.
+  An entry holds its side's folder (`startup-perf-cache/<platform>-<side>`) and is restored there,
+  so a side only restores what the same side saved: the anchor's B restores the develop build the
+  nightly's B made. Known-regression's B, which re-adds a regression, is never cached (`cacheB`).
+  The hash covers the workflow, its build composites (`ci/actions/build-*`), `prepare-build.mts`,
   `verify-build.mts`, `step.mts` and `toolchain.sh`. Bump the version by hand when something else
   the build depends on changes.
-- **Toolchain:** B is built on the day's runners, whose Xcode, JDK or `@develop` composites can
-  change without changing the key. The week in the key rebuilds A at least weekly, and each build
-  writes `toolchain.txt` beside `sha.txt` (`ci/toolchain.sh`): the measure jobs warn when A's and
-  B's differ, as a startup difference may then come from the toolchain. Node is left out: each ref
-  pins its own in `mise.toml`, so a different Node is part of the code compared.
-- **Restore (`restore-cache`):** every run reads `develop/`, which only develop's role writes, so
-  no run restores what a branch run made. An entry counts once its download succeeded and its
-  check holds (build A: its commit and binary match; the snapshot: its release matches and its
-  storage file is not empty): the job publishes it as the run's artifact, and the job that would
-  make it skips it.
-- **Save (`save-cache`):** only in a run from develop, and only when B is develop, release or main
-  (the branches only a pull request changes), or in a single-commit preset (`aa-noise`,
-  `known-regression`), whose B is built from A's commit, when that commit is reviewed: the run's
-  own branch, a release tag's, or develop, release or main. A `custom` run with the same tag on
-  both sides is not saved. B's build job runs B's code, which could replace another job's artifact
-  before it is cached. Build A is saved only when it is a release tag's; the snapshot always is a
-  release's.
+- **Toolchain:** a build made today is made on the day's runners, whose Xcode, JDK or `@develop`
+  composites can change without changing the key. The week in the key rebuilds a cached build at
+  least weekly, and each build writes `toolchain.txt` beside `sha.txt` (`ci/toolchain.sh`): the
+  measure jobs warn when A's and B's differ, as a startup difference may then come from the
+  toolchain. Node is left out: each ref pins its own in `mise.toml`, so a different Node is part of
+  the code compared.
+- **Restore (`restore-cache`):** every run reads `develop/`, which only develop's role writes, so no
+  run restores what a branch run made. An entry counts once its download succeeded and its check
+  holds (a build: its commit and binary match; the snapshot: its release matches and its storage
+  file is not empty): the job publishes it as the run's artifact, and the job that would make it
+  skips it.
+- **Save (`save-builds`, `save-snapshots`):** only in a run from develop, and only when B is
+  develop, release or main (the branches only a pull request changes), or in a single-commit preset
+  (`aa-noise`, `known-regression`), whose B is built from A's commit, when that commit is reviewed:
+  the run's own branch, a release tag's, or develop, release or main. A `custom` run with the same
+  tag on both sides is not saved. B's build job runs B's code, which could replace another job's
+  artifact before it is cached. Build A is saved only when it is a release tag's, build B unless
+  known-regression's; the snapshot always is a release's.
 - **Isolation:** neither cache job runs the measured code, and the build jobs are given no cache
   credentials. They keep `id-token: write` for JFrog's OIDC login, though, so the code they build
   could request an OIDC token for the run's ref. Whether that token can assume the develop cache
   role depends on that role's trust policy.
-- **Best-effort:** both jobs continue on error and time out. A cache that cannot be read or written
-  only means making build A and the snapshot as before.
+- **Best-effort:** the three jobs continue on error and time out. A cache that cannot be read or
+  written only means making the builds and the snapshot as before.
 
 ## The accounts snapshot
 
 The accounts scenario starts from accounts added through the app's UI, as a user adds them:
 
-- **Made**: by `src/snapshot/run.ts` on the E2E build of the latest `live-mobile@X.Y.Z` release, as
-  built for E2E (not made prod-like), one snapshot per platform. It writes the no-accounts userdata
+- **Made**: by `src/snapshot/run.ts` on the E2E build of A's `live-mobile@X.Y.Z` release, or of
+  production's when A is not a release tag, as built for E2E (not made prod-like), one snapshot per
+  platform. So A never reads the storage of a newer app than itself (the anchor's A is older than
+  production), and B starts from the storage of the release it is compared with, as a user
+  who updates from it. It writes the no-accounts userdata
   (`skip-onboarding`) with the release's tours marked as seen (their sheet would cover the deep
   link, and a user who adds accounts has seen them), then launches the app with `wsPort`, `wsToken`
   and `mock=0` (the build has `MOCK`, whose bridges would add mock accounts). For Bitcoin, Ethereum
@@ -197,7 +230,7 @@ The accounts scenario starts from accounts added through the app's UI, as a user
   `restore-cache` does not restore it, `build-snapshot-<platform>` builds the release's E2E build in
   its own job, so a failed one cancels neither A nor B, and `snapshot-<platform>` makes the snapshot
   on one emulator (the 8-CPU runner) or simulator (the performance pool, in the iOS measurement
-  queue); `save-cache` then caches it, under the cache's rules. A snapshot that fails skips that
+  queue); `save-snapshots` then caches it, under the cache's rules. A snapshot that fails skips that
   platform's measurement; failing to read or write the cache fails nothing, as the snapshot is then
   made, or used without being saved.
 - **Measured**: `run.ts --accounts-snapshot <dir>` writes it into each install in place of the

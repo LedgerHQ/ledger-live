@@ -6,6 +6,8 @@ import { useOnboardingStatePolling } from "@ledgerhq/live-common/onboarding/hook
 import { OnboardingStep } from "@ledgerhq/live-common/hw/extractOnboardingState";
 import { useToggleOnboardingEarlyCheck } from "@ledgerhq/live-common/deviceSDK/hooks/useToggleOnboardingEarlyChecks";
 import { log } from "@ledgerhq/logs";
+import { useFeature } from "@features/platform-feature-flags";
+import { OsUpdateFlowMode } from "@features/flow-device-os-update";
 import { getDeviceModel } from "@ledgerhq/devices";
 import { NORMAL_DESYNC_OVERLAY_DISPLAY_DELAY_MS } from "./constants";
 import { EarlySecurityCheck } from "./EarlySecurityCheck";
@@ -15,6 +17,7 @@ import { PlainOverlay } from "LLM/features/Onboarding/screens/SyncOnboardingComp
 import UnlockDeviceDrawer from "~/components/UnlockDeviceDrawer";
 import AutoRepairDrawer from "./AutoRepairDrawer";
 import { returnToPreviousScreen } from "./returnToPreviousScreen";
+import { leaveToDeviceSelection } from "./leaveToDeviceSelection";
 import { type SyncOnboardingScreenProps } from "LLM/features/Onboarding/screens/SyncOnboardingCompanion/types";
 import { useIsFocused, useNavigation } from "@react-navigation/core";
 import TwoStepSyncOnboardingCompanion from "LLM/features/Onboarding/screens/SyncOnboardingCompanion/components/TwoStepSyncOnboardingCompanion";
@@ -23,6 +26,7 @@ import { NavigatorName, ScreenName } from "~/const";
 import { RootNavigation } from "~/components/RootNavigator/types/helpers";
 import { hasCompletedOnboardingSelector } from "~/reducers/settings";
 import { useSelector } from "~/context/hooks";
+import type { UpdateStep } from "~/screens/FirmwareUpdate";
 
 const POLLING_PERIOD_MS = 1000;
 const DESYNC_TIMEOUT_MS = 20000;
@@ -69,6 +73,7 @@ export const SyncOnboarding = ({ navigation, route }: SyncOnboardingScreenProps)
   );
 
   const isFocused = useIsFocused();
+  const isOsUpdatesEnabled = useFeature("ldmkOsUpdates")?.enabled ?? false;
 
   const productName = getDeviceModel(device.modelId).productName || device.modelId;
 
@@ -230,6 +235,15 @@ export const SyncOnboarding = ({ navigation, route }: SyncOnboardingScreenProps)
     }
   }, [onboardingState]);
 
+  // The repaired device has to be picked again: the bootloader error must not reopen the repair.
+  const handleBackFromOsUpdate = useCallback(
+    (_updateState: UpdateStep) => {
+      resetPollingStates();
+      leaveToDeviceSelection(navigation);
+    },
+    [navigation, resetPollingStates],
+  );
+
   // A fatal error during polling triggers directly an error message (or the auto repair)
   useEffect(() => {
     if (isFocused && fatalError) {
@@ -238,14 +252,22 @@ export const SyncOnboarding = ({ navigation, route }: SyncOnboardingScreenProps)
           fatalError,
         });
         setIsPollingOn(false);
-        setIsAutoRepairOpen(true);
+        if (isOsUpdatesEnabled) {
+          navigation.navigate(ScreenName.SyncOnboardingOsUpdate, {
+            device,
+            mode: OsUpdateFlowMode.BOOTLOADER_REPAIR,
+            onBackFromUpdate: handleBackFromOsUpdate,
+          });
+        } else {
+          setIsAutoRepairOpen(true);
+        }
       } else {
         log("SyncOnboardingIndex", "Fatal error during polling", { fatalError });
         setIsPollingOn(false);
         setIsDesyncDrawerOpen(true);
       }
     }
-  }, [fatalError, isFocused]);
+  }, [fatalError, isFocused, isOsUpdatesEnabled, navigation, device, handleBackFromOsUpdate]);
 
   // An allowed error during polling (which makes the polling retry) only triggers an error message after a timeout
   useEffect(() => {

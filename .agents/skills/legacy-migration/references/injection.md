@@ -7,7 +7,7 @@ Detail for [the legacy-migration skill](../SKILL.md). Each pattern keeps the new
 
 | The new package needs | Pattern | Real example |
 | --- | --- | --- |
-| A legacy SDK or object shape | Declare structural types on the new side | [`shared/cloud-sync/src/trustchain-types.ts`](../../../../shared/cloud-sync/src/trustchain-types.ts) |
+| A legacy SDK or object shape | Declare structural types on the new side | [`features/platform/wallet-sync/src/legacy/v1CloudSyncAccess.ts`](../../../../features/platform/wallet-sync/src/legacy/v1CloudSyncAccess.ts) |
 | One behavior, from a hook or a view model | Port passed as an argument | `ContactsCurrencySelectionPort` in `@features/flow-contacts-add-address` |
 | A dependency inside thunks or RTK Query endpoints | Typed slice of the thunk `extraArgument` | `accountDataExtra` in `@domain/api-account-data` |
 | Legacy state mirrored into a new slice | Generic connector with app-supplied mappers | `connectAccountsStore` in `@domain/entity-account` |
@@ -15,11 +15,15 @@ Detail for [the legacy-migration skill](../SKILL.md). Each pattern keeps the new
 
 ## Structural types on the new side
 
-`@shared/cloud-sync` mirrors the few `@ledgerhq/ledger-key-ring-protocol` types it uses
-(`Trustchain`, `TrustchainSDK`, `JWT`) instead of depending on the package, which would pull its
-native addon chain into domain build targets. The apps' Wallet Sync hooks pass the real SDK, which
-satisfies the mirror structurally. Cost: the mirror can drift from the source, so keep it to the members the package
-calls and delete it with the migration.
+`@features/platform-wallet-sync/legacy` mirrors the few `@ledgerhq/ledger-key-ring-protocol` types
+it uses (`V1Trustchain`, `V1MemberCredentials`, `V1TrustchainSdk`) instead of depending on the
+package, which would pull its native addon chain into domain build targets. The apps' Wallet Sync
+hooks pass the real SDK, which satisfies the mirror structurally. Cost: the mirror can drift from
+the source, so keep it to the members the package calls and delete it with the migration.
+
+The mirror stays out of `@shared/cloud-sync`, which takes a `CloudSyncKey` and a `CloudSyncAuth`
+as ports passed as arguments and knows no trust protocol. The mirror's `v1CloudSyncKey` and
+`v1CloudSyncAuth` map a v1 trustchain to them.
 
 ## Port passed as an argument
 

@@ -39,9 +39,9 @@ export const alpen = currency({
   ],
   explorerViews: [
     {
-      tx: "https://explorer.himalayan-java-8qh3wg.alpen.org/tx/$hash",
-      address: "https://explorer.himalayan-java-8qh3wg.alpen.org/address/$address",
-      token: "https://explorer.himalayan-java-8qh3wg.alpen.org/token/$contractAddress?a=$address",
+      tx: "https://explorer.mainnet.alpen.org/tx/$hash",
+      address: "https://explorer.mainnet.alpen.org/address/$address",
+      token: "https://explorer.mainnet.alpen.org/token/$contractAddress?a=$address",
     },
   ],
 });

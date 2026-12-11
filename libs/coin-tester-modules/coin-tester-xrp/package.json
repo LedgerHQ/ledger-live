@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/coin-tester-xrp",
-  "version": "0.9.1",
+  "version": "0.9.2-next.0",
   "private": true,
   "description": "Ledger XRP Coin Tester",
   "main": "src/scenarii.test.ts",
@@ -39,7 +39,6 @@
     "@ledgerhq/live-config": "catalog:",
     "@ledgerhq/types-live": "workspace:^",
     "bignumber.js": "^9.1.2",
-    "chalk": "catalog:",
     "ripple-binary-codec": "^2.11.0",
     "ripple-keypairs": "^2.0.0"
   },

@@ -2,6 +2,7 @@ import type { TFunction } from "i18next";
 import type { AppDispatch } from "~/state-manager/configureStore";
 import { initAccounts } from "~/renderer/actions/accounts";
 import { fetchSettings } from "~/renderer/actions/settings";
+import { splitSavedSettings } from "LLD/features/Settings/persistence/savedSettingsSections";
 import { decodeAccountRawEntries } from "./decodeAccountEntries";
 import type { AppJson, FailedAccountEntry } from "./types";
 
@@ -35,7 +36,11 @@ export async function importAppJsonFile(
     importedCount = decoded.length;
     failedEntries = failed;
   }
-  if (settings) dispatch(fetchSettings(settings));
+  if (settings) {
+    const { legacy, sectionActions } = splitSavedSettings(settings);
+    dispatch(fetchSettings(legacy));
+    sectionActions.forEach(action => dispatch(action));
+  }
 
   return { importedCount, failedCount: failedEntries.length, failedEntries };
 }

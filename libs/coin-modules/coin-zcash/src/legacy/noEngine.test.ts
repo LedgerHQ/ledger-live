@@ -80,6 +80,8 @@ beforeEach(() => {
       derivationMode: "",
       currentBlockHeight: 2,
       explorer: { fetchUtxoTx: async () => ({ outputs: [] }) },
+      getXpubAddresses: async () => [],
+      storage: { getAddressUnspentUtxos: () => [] },
     },
   } as unknown as Awaited<ReturnType<typeof resolveWalletAccount>>);
   mockBuild.mockResolvedValue({ txInfo, feePerByte: new BigNumber(40) });

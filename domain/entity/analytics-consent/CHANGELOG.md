@@ -1,5 +1,12 @@
 # @domain/entity-analytics-consent
 
+## 0.2.3-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`148a8c2`](https://github.com/LedgerHQ/ledger-live/commit/148a8c29c99f575978e9537e88c33ff7cb8e4201)]:
+  - @shared/schema-primitives@0.6.0-next.0
+
 ## 0.2.2
 
 ### Patch Changes

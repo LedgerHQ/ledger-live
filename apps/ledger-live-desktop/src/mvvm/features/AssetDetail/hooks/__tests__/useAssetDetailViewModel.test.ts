@@ -1,3 +1,4 @@
+import { settingsAssetManagementInitialState } from "@domain/entity-settings-asset-management";
 import { renderHook, waitFor } from "tests/testSetup";
 import { server } from "tests/server";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
@@ -40,7 +41,7 @@ const locationState = (state: unknown) =>
 
 const renderVM = () =>
   renderHook(() => useAssetDetailViewModel(), {
-    initialState: { settings: { counterValue: "USD" } },
+    initialState: { settingsCurrency: { counterValue: "USD" } },
   });
 
 function assertReady(
@@ -151,7 +152,13 @@ describe("useAssetDetailViewModel", () => {
       route("bitcoin", { bySlug: { bitcoin: buildDistributionItem({ currency: btc }) } });
 
       const { result } = renderHook(() => useAssetDetailViewModel(), {
-        initialState: { settings: { counterValue: "USD", hideEmptyTokenAccounts: true } },
+        initialState: {
+          settingsCurrency: { counterValue: "USD" },
+          settingsAssetManagement: {
+            ...settingsAssetManagementInitialState,
+            hideEmptyTokenAccounts: true,
+          },
+        },
       });
       await waitFor(() => expect(result.current.mode).toBe("ready"));
 

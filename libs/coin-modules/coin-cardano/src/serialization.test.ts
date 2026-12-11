@@ -43,6 +43,18 @@ describe("cardano resources serialization", () => {
     }).toEqual({ utxoAmount: "100000000", tokenAmount: "42", rewards: "0" });
   });
 
+  it("keeps a missing utxo model version missing so a legacy account still gets rebuilt", () => {
+    const resources = { ...buildResources(), utxoModelVersion: undefined };
+
+    const raw = toCardanoResourceRaw(resources);
+    const restored = fromCardanoResourceRaw(raw);
+
+    expect({
+      inRaw: "utxoModelVersion" in raw,
+      inRestored: "utxoModelVersion" in restored,
+    }).toEqual({ inRaw: false, inRestored: false });
+  });
+
   it("keeps the delegation undefined when the stake key is not delegated", () => {
     const resources = { ...buildResources(), delegation: undefined };
 

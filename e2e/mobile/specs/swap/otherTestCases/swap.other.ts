@@ -16,6 +16,9 @@ import {
 import { setTeamOwner } from "@e2e/helpers/allure/allure-helper";
 import type { SwapTransactionStatusDetails } from "@e2e/page/drawer/swapTransactionStatus.drawer";
 import type { TestMetaOptions } from "@e2e/models/testOptions";
+import type { ApplicationOptions } from "@e2e/page/index";
+import { liveDataOnEachApp } from "@e2e/utils/seedAccounts";
+import { LAST_SEEN_DEVICE_SETTINGS } from "@e2e/utils/userdata";
 
 setEnv("DISABLE_TRANSACTION_BROADCAST", true);
 
@@ -53,7 +56,6 @@ export function runSwapWithoutAccountTest(options: RunSwapWithoutAccountTestOpti
   describe("Swap - account not present", () => {
     beforeAll(async () => {
       await beforeAllFunctionSwap({
-        userdata: "skip-onboarding",
         speculosApp: asset2.currency.speculosApp,
         cliCommandsOnApp:
           event !== "noAccountFromAndTo"
@@ -157,7 +159,6 @@ export function runSwapLandingPageTest(options: RunSwapLandingPageTestOptions) {
     beforeAll(async () => {
       await app.speculos.setExchangeDependencies(fromAccount, toAccount);
       await beforeAllFunctionSwap({
-        userdata: "skip-onboarding",
         speculosApp: AppInfos.EXCHANGE,
         cliCommandsOnApp: [
           {
@@ -229,14 +230,14 @@ export function runSwapLandingPageTest(options: RunSwapLandingPageTestOptions) {
 type SetupSwapAccountsOptions = {
   fromAccount: Account;
   toAccount: Account;
-  userdata?: string;
+  settings?: NonNullable<ApplicationOptions["settings"]>;
 };
 
 async function setupSwapAccounts(options: SetupSwapAccountsOptions) {
-  const { fromAccount, toAccount, userdata = "skip-onboarding" } = options;
+  const { fromAccount, toAccount, settings } = options;
   await app.speculos.setExchangeDependencies(fromAccount, toAccount);
   await beforeAllFunctionSwap({
-    userdata,
+    settings,
     speculosApp: AppInfos.EXCHANGE,
     cliCommandsOnApp: [
       {
@@ -264,7 +265,7 @@ export function runSwapLnsNotSupportedBannerTest(options: RunSwapLnsNotSupported
         await setupSwapAccounts({
           fromAccount,
           toAccount,
-          userdata: "skip-onboarding-with-last-seen-device",
+          settings: LAST_SEEN_DEVICE_SETTINGS,
         });
       });
 
@@ -303,7 +304,6 @@ export function runTooLowAmountForQuoteSwapsTest(options: RunTooLowAmountForQuot
     beforeAll(async () => {
       await app.speculos.setExchangeDependencies(swap);
       await beforeAllFunctionSwap({
-        userdata: "skip-onboarding",
         speculosApp: AppInfos.EXCHANGE,
         cliCommandsOnApp: [
           {
@@ -490,7 +490,6 @@ export function runSwapWithSendMaxTest(options: SwapAccountsTestOptions) {
     beforeAll(async () => {
       await app.speculos.setExchangeDependencies(fromAccount, toAccount);
       await beforeAllFunctionSwap({
-        userdata: "skip-onboarding",
         speculosApp: AppInfos.EXCHANGE,
         cliCommandsOnApp: [
           {
@@ -572,8 +571,12 @@ export function runSwapEntryPoints(options: RunSwapEntryPointsOptions) {
   describe("Swap - entry points", () => {
     beforeAll(async () => {
       await beforeAllFunctionSwap({
-        userdata: "speculos-tests-app",
         speculosApp: AppInfos.EXCHANGE,
+        cliCommandsOnApp: liveDataOnEachApp([
+          Account.ETH_1,
+          Account.BTC_NATIVE_SEGWIT_1,
+          Account.POL_1,
+        ]),
       });
     });
 
@@ -610,7 +613,6 @@ export function runSwapNetworkFeesAboveAccountBalanceTest(
     beforeAll(async () => {
       await app.speculos.setExchangeDependencies(swap);
       await beforeAllFunctionSwap({
-        userdata: "skip-onboarding",
         speculosApp: AppInfos.EXCHANGE,
         cliCommandsOnApp: [
           {
@@ -660,7 +662,7 @@ export function runSwapDiscreetModeTest(options: RunSwapDiscreetModeTestOptions)
   describe("Swap - discreet mode", () => {
     beforeAll(async () => {
       await beforeAllFunctionSwap({
-        userdata: "discreet-mode",
+        settings: { discreetMode: true },
         cliCommandsOnApp: [
           {
             app: Account.BTC_NATIVE_SEGWIT_1.currency.speculosApp,

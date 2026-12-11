@@ -1,6 +1,6 @@
 import { execFileSync } from "child_process";
 import path from "path";
-import chalk from "chalk";
+import { styleText } from "node:util";
 import * as compose from "docker-compose";
 import { getLatestHeight, resetBlockCache } from "./devnode";
 import { resetSponsor } from "./msw/sponsor";
@@ -76,7 +76,7 @@ export async function spawnStack() {
   });
 
   const height = await getLatestHeight();
-  console.log(chalk.bgBlueBright(` -  ALEO STACK READY ✅  (height ${height})  - `));
+  console.log(styleText("bgBlueBright", ` -  ALEO STACK READY ✅  (height ${height})  - `));
 }
 
 export async function killStack() {

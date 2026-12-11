@@ -3,12 +3,20 @@ import { fireEvent, render, screen } from "tests/testSetup";
 import type { DeviceOnboardingQaFunnelProps } from "@features/flow-settings-debug/web";
 import { DeviceOnboardingFunnelPlaceholder } from "./DeviceOnboardingFunnelPlaceholder";
 
+type FakeRun = DeviceOnboardingQaFunnelProps["run"];
+
 function renderPlaceholder(overrides: Partial<DeviceOnboardingQaFunnelProps> = {}) {
   const props: DeviceOnboardingQaFunnelProps = {
     wasReadOnlyAtEntry: true,
     applyExits: false,
     status: "running",
     error: null,
+    run: {
+      state: "readingState",
+      context: null,
+      snapshot: undefined,
+      liveDevice: null,
+    } as unknown as FakeRun,
     canContinue: false,
     onContinue: jest.fn(),
     onRetry: jest.fn(),

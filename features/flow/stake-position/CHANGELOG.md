@@ -1,5 +1,21 @@
 # @features/flow-stake-position
 
+## 0.3.0-next.0
+
+### Minor Changes
+
+- [#26257](https://github.com/LedgerHQ/ledger-live/pull/26257) [`f5cdd28`](https://github.com/LedgerHQ/ledger-live/commit/f5cdd282911445f57c22f5df37dbf05e47608c88) Thanks [@alexstapenka-ledger](https://github.com/alexstapenka-ledger)! - Open a SOL stake position straight on the confirmation of its withdrawal when Earn asks for it from the withdraw icon of a deactivated row
+
+- [#26256](https://github.com/LedgerHQ/ledger-live/pull/26256) [`86babe9`](https://github.com/LedgerHQ/ledger-live/commit/86babe90a661bfe4bdeb0856ec2424ce8011ef76) Thanks [@alexstapenka-ledger](https://github.com/alexstapenka-ledger)! - Open a SOL stake position straight on the confirmation of its withdrawal when Earn asks for it from the withdraw icon of a deactivated row
+
+### Patch Changes
+
+- Updated dependencies [[`20679c3`](https://github.com/LedgerHQ/ledger-live/commit/20679c39a7ac89d9d37d73071bee701638d7ec74)]:
+  - @shared/ui-queued-bottom-sheet@0.10.0-next.0
+  - @shared/ui-info-state@0.10.1-next.0
+  - @domain/entity-earn-position@0.2.1-next.0
+  - @domain/api-earn-positions@0.2.1-next.0
+
 ## 0.2.0
 
 ### Minor Changes

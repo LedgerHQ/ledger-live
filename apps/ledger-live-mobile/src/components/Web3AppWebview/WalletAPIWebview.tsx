@@ -14,7 +14,7 @@ import { useDeviceIntentExchangeEnabled } from "LLM/features/WalletApiExchange/h
 import { INTERNAL_APP_IDS, WC_ID } from "@ledgerhq/live-common/wallet-api/constants";
 import { useInternalAppIds } from "@ledgerhq/live-common/hooks/useInternalAppIds";
 import { useFeature } from "@features/platform-feature-flags";
-import { INJECTED_JAVASCRIPT } from "./dappInject";
+import { getDappInjectedJavaScript } from "./dappInject";
 import { DappAccountGate } from "./DappAccountGate";
 import { MANIFEST_DOMAIN_CHECK_ORIGIN_WHITELIST } from "./manifestDomainGuard";
 import GenericErrorBottomModal from "~/components/GenericErrorBottomModal";
@@ -37,6 +37,7 @@ export const WalletAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
       onAccountRequestSuccess,
       onStateChange,
       allowsBackForwardNavigationGestures = true,
+      hideKeyboardAccessoryView = false,
       onScroll,
       Loader = DefaultLoader,
     },
@@ -113,6 +114,7 @@ export const WalletAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
           startInLoadingState={true}
           showsHorizontalScrollIndicator={false}
           allowsBackForwardNavigationGestures={allowsBackForwardNavigationGestures}
+          hideKeyboardAccessoryView={hideKeyboardAccessoryView}
           showsVerticalScrollIndicator={false}
           renderLoading={Loader}
           originWhitelist={
@@ -150,7 +152,7 @@ export const WalletAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
           webviewDebuggingEnabled={__DEV__ || !!Config.E2E}
           allowsUnsecureHttps={__DEV__ && !!Config.IGNORE_CERTIFICATE_ERRORS}
           javaScriptCanOpenWindowsAutomatically={javaScriptCanOpenWindowsAutomatically}
-          injectedJavaScriptBeforeContentLoaded={manifest.dapp ? INJECTED_JAVASCRIPT : undefined}
+          injectedJavaScriptBeforeContentLoaded={getDappInjectedJavaScript(manifest.dapp?.provider)}
           injectedJavaScript={Config.DETOX ? E2E_WEBVIEW_NETWORK_CAPTURE_SCRIPT : undefined}
           {...webviewProps}
           {...webviewCacheOptions}

@@ -502,7 +502,7 @@ describe("skill install", () => {
     expect(skillMd).toContain(`name: ${SKILL_NAME}`);
     expect(skillMd).not.toContain("pnpm --silent wallet-cli start");
     expect(skillMd).toContain(
-      "Install globally with a user-preferred package manager — `npm i -g @ledgerhq/wallet-cli`",
+      "ask the human before you install it globally with their preferred package manager — `npm i -g @ledgerhq/wallet-cli`",
     );
   });
 });

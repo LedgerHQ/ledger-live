@@ -54,6 +54,35 @@ describe("devToolsWindow", () => {
     }
   });
 
+  it("resolves copied font urls against the app window location", () => {
+    openDevToolsWindow();
+
+    expect(popup.document.head.querySelector("base")?.href).toBe(document.baseURI);
+  });
+
+  it("opens even when the app window has CSS-connected fonts", () => {
+    const cssConnectedFont = { family: "Inter" };
+    const popupFonts = {
+      add: jest.fn(() => {
+        throw new DOMException("CSS-connected font", "InvalidModificationError");
+      }),
+    };
+    Object.defineProperty(document, "fonts", {
+      configurable: true,
+      value: {
+        forEach: (callback: (font: typeof cssConnectedFont) => void) => callback(cssConnectedFont),
+      },
+    });
+    Object.defineProperty(popup.document, "fonts", { configurable: true, value: popupFonts });
+    try {
+      openDevToolsWindow();
+
+      expect(getDevToolsWindow()).toBe(popup);
+    } finally {
+      Reflect.deleteProperty(document, "fonts");
+    }
+  });
+
   it("focuses the existing popup instead of opening another one", () => {
     openDevToolsWindow();
     openDevToolsWindow();

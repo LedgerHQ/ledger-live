@@ -118,6 +118,7 @@ export interface EarnRoute {
 export interface BorrowRoute {
   type: "borrow";
   path: string;
+  query: Record<string, string>;
   search: string;
 }
 

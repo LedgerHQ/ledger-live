@@ -167,6 +167,13 @@ describe("graphqlTxToSuiTransaction", () => {
     expect(out.checkpoint).toBe("12345");
   });
 
+  it("keeps the genesis checkpoint as sequence 0", () => {
+    const out = graphqlTxToSuiTransaction(
+      fakeTx({ effects: { checkpoint: { sequenceNumber: 0 } } }),
+    );
+    expect(out.checkpoint).toBe("0");
+  });
+
   describe("balance changes (via balanceChangesJson)", () => {
     const mapChanges = (balanceChangesJson: unknown) =>
       graphqlTxToSuiTransaction(fakeTx({ effects: { balanceChangesJson } })).balanceChanges;

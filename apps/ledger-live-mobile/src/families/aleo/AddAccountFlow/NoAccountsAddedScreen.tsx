@@ -12,6 +12,7 @@ import VerticalGradientBackground from "LLM/features/Accounts/components/Vertica
 import type { StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
 import { Trans, useTranslation } from "~/context/Locale";
 import type { AleoViewKeyFlowParamList } from "./types";
+import { LEGACY_ADD_ACCOUNT_FLOW } from "~/analytics/addAccountFlow";
 
 type Props = StackNavigatorProps<AleoViewKeyFlowParamList, ScreenName.AleoNoAccountsAdded>;
 
@@ -28,7 +29,11 @@ export default function NoAccountsAddedScreen() {
 
   return (
     <SafeAreaView edges={["left", "right", "bottom", "top"]} isFlex>
-      <TrackScreen category="AleoAddAccountFlow" name="No accounts added" />
+      <TrackScreen
+        category="AleoAddAccountFlow"
+        name="No accounts added"
+        addAccountFlow={LEGACY_ADD_ACCOUNT_FLOW}
+      />
       <VerticalGradientBackground stopColor={statusColor} />
       <Box
         lx={{ backgroundColor: "warningTransparent", marginTop: "s96" }}

@@ -1,3 +1,4 @@
+import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
 import { act, renderHook } from "tests/testSetup";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 
@@ -30,8 +31,8 @@ describe("useHardwareCarouselCloseAll", () => {
       initialState: {
         settings: {
           devicesModelList: [DeviceModelId.nanoX],
-          sharePersonalizedRecommandations: true,
         },
+        settingsPrivacy: { ...settingsPrivacyInitialState, personalizedRecommendations: true },
       },
     });
 
@@ -66,8 +67,8 @@ describe("useHardwareCarouselCloseAll", () => {
       initialState: {
         settings: {
           devicesModelList: [DeviceModelId.nanoS],
-          sharePersonalizedRecommandations: true,
         },
+        settingsPrivacy: { ...settingsPrivacyInitialState, personalizedRecommendations: true },
       },
     });
 

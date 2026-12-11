@@ -11,9 +11,16 @@ describe("canVerifyOnDevice", () => {
     expect(canVerifyOnDevice(verification)).toBe(true);
   });
 
+  it("should offer Verify when the device derives and shows the shielded address", () => {
+    const { verification } = mockAccountReceive({
+      verification: { type: "shieldedAddress", path: "m/32h/133h/0h", address: "u1shielded" },
+    });
+
+    expect(canVerifyOnDevice(verification)).toBe(true);
+  });
+
   it.each([
     { type: "addressConfirmation", path: PATH, address: ADDRESS },
-    { type: "shieldedAddress", path: PATH, address: ADDRESS },
     { type: "publicKey", path: PATH, publicKey: "302a" },
   ] as const)("should not offer Verify when the device can only confirm a $type", input => {
     const { verification } = mockAccountReceive({ verification: input });

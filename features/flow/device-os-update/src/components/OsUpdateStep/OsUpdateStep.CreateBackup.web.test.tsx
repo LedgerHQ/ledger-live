@@ -18,6 +18,7 @@ function renderView(
       step={OsUpdatesSteps.CREATE_BACKUP}
       state={state}
       connectedDevice={stax}
+      osUpdates={[]}
       onUserClose={onClose}
       isCloseConfirmationOpen={isCloseConfirmationOpen}
     />,

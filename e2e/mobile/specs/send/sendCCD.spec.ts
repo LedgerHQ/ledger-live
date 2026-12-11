@@ -11,7 +11,7 @@ runSendTest({
   tmsLinks: ["B2CQA-6118"],
   tags: ["@NanoSP", "@NanoX", "@Stax", "@Flex", "@NanoGen5", "@concordium", "@family-concordium"],
   featureFlags: { currencyConcordiumTestnet: { enabled: true } },
-  userdata: "concordium-account",
+  settings: { developerMode: true },
   liveDataOptions: { currency: Account.CCD_TESTNET_1.currency.id },
   skipLNS: true,
 });

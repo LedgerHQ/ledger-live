@@ -43,7 +43,9 @@ const unregisterAnalytics = (): void => {
 
 /** `createClient` lets tests record what reaches Segment instead of sending it. */
 export const startAnalytics = (createClient = createSegmentClient): void => {
-  if (client) return;
+  // The cross-tool opt-out convention (consoledonottrack.com): any value but 0 turns it off.
+  const optedOut = Boolean(process.env.DO_NOT_TRACK) && process.env.DO_NOT_TRACK !== "0";
+  if (client || optedOut) return;
 
   try {
     const segmentClient = createClient(WALLET_CLI_WRITE_KEY);

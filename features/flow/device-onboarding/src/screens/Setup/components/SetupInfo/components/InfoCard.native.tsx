@@ -1,19 +1,31 @@
 import React from "react";
 import {
-  Card,
   CardContent,
   CardContentTitle,
   CardHeader,
   CardLeading,
   CardTrailing,
+  Pressable,
+  useTheme,
 } from "@ledgerhq/lumen-ui-rnative";
-import { Information } from "@ledgerhq/lumen-ui-rnative/symbols";
+import { ChevronRight } from "@ledgerhq/lumen-ui-rnative/symbols";
 import { setupInfoTestIds } from "../../../../../testIds";
+import { setupCardBackground } from "../../../../../logic/setupCardColors";
 import type { InfoCardProps } from "../types";
 
 export function InfoCard({ title, onPress }: InfoCardProps) {
+  const { colorScheme } = useTheme();
   return (
-    <Card type="interactive" onPress={onPress} testID={setupInfoTestIds.card}>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      testID={setupInfoTestIds.card}
+      style={({ pressed }) => ({
+        overflow: "hidden",
+        borderRadius: 16,
+        backgroundColor: setupCardBackground(colorScheme, pressed),
+      })}
+    >
       <CardHeader>
         <CardLeading>
           <CardContent>
@@ -21,9 +33,9 @@ export function InfoCard({ title, onPress }: InfoCardProps) {
           </CardContent>
         </CardLeading>
         <CardTrailing>
-          <Information size={16} color="muted" />
+          <ChevronRight size={24} color="muted" testID={setupInfoTestIds.cardChevron} />
         </CardTrailing>
       </CardHeader>
-    </Card>
+    </Pressable>
   );
 }

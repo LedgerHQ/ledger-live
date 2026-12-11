@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useContext } from "react";
+import React, { useState, useCallback, useContext, useMemo } from "react";
 import { Result } from "@ledgerhq/live-common/hw/actions/manager";
 import Dashboard from "~/renderer/screens/manager/Dashboard";
 import { SyncSkipUnderPriority } from "@ledgerhq/live-common/bridge/react/index";
@@ -12,9 +12,12 @@ import { useDispatch } from "LLD/hooks/redux";
 import { context } from "~/renderer/drawers/Provider";
 import { HOOKS_TRACKING_LOCATIONS } from "~/renderer/analytics/hooks/variables";
 import { useConnectManagerAction } from "~/renderer/hooks/useConnectAppAction";
+import { withOsUpdatesResolution } from "LLD/features/OsUpdate/hooks/withOsUpdatesResolution";
+import { OsUpdateRecoveryHost } from "LLD/features/OsUpdate/components/OsUpdateRecoveryHost";
 
 const Manager = () => {
-  const action = useConnectManagerAction();
+  const connectAction = useConnectManagerAction();
+  const action = useMemo(() => withOsUpdatesResolution(connectAction), [connectAction]);
   const [appsToRestore, setRestoreApps] = useState<string[]>([]);
   const { setDrawer } = useContext(context);
   const [result, setResult] = useState<Result | null>(null);
@@ -28,6 +31,10 @@ const Manager = () => {
     },
     [setDrawer],
   );
+  const onRecoveryDone = useCallback(() => {
+    setResult(null);
+    setHasReset(false);
+  }, []);
   const dispatch = useDispatch();
   const refreshDeviceInfo = useCallback(() => {
     if (result?.device) {
@@ -53,25 +60,27 @@ const Manager = () => {
   return (
     <>
       <SyncSkipUnderPriority priority={999} />
-      {result ? (
-        // Down below we are supposed to render <DeviceLanguage/> which requires deviceInfo.languageId to be set and types it strongly
-        // @ts-expect-error How are we supposed to make that guarantee here?
-        <Dashboard
-          {...result}
-          onReset={onReset}
-          appsToRestore={appsToRestore}
-          onRefreshDeviceInfo={refreshDeviceInfo}
-        />
-      ) : hasReset ? (
-        <Disconnected onTryAgain={setHasReset} />
-      ) : (
-        <DeviceAction
-          onResult={onResult}
-          action={action}
-          request={null}
-          location={HOOKS_TRACKING_LOCATIONS.managerDashboard}
-        />
-      )}
+      <OsUpdateRecoveryHost onDone={onRecoveryDone}>
+        {result ? (
+          // Down below we are supposed to render <DeviceLanguage/> which requires deviceInfo.languageId to be set and types it strongly
+          // @ts-expect-error How are we supposed to make that guarantee here?
+          <Dashboard
+            {...result}
+            onReset={onReset}
+            appsToRestore={appsToRestore}
+            onRefreshDeviceInfo={refreshDeviceInfo}
+          />
+        ) : hasReset ? (
+          <Disconnected onTryAgain={setHasReset} />
+        ) : (
+          <DeviceAction
+            onResult={onResult}
+            action={action}
+            request={null}
+            location={HOOKS_TRACKING_LOCATIONS.managerDashboard}
+          />
+        )}
+      </OsUpdateRecoveryHost>
     </>
   );
 };

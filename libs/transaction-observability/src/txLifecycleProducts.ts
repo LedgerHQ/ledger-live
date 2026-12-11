@@ -1,6 +1,6 @@
 import { borrowLifecycleProduct } from "./borrowLifecycleHost";
 import { earnLifecycleProduct } from "./earnLifecycleHost";
-import type { LogEvent } from "./logEvent";
+import { TransactionStage, type LogEvent } from "./logEvent";
 import {
   buildTxLifecyclePayload,
   observeTxLifecycle,
@@ -20,6 +20,7 @@ export function toTxLifecyclePayload(
   event: LogEvent,
   platform: TxLifecyclePlatform,
 ): TxLifecyclePayload | null {
+  if (event.stage === TransactionStage.Settlement) return null;
   const claim = resolveTxLifecycleProduct(TX_LIFECYCLE_PRODUCTS, event);
   return claim ? buildTxLifecyclePayload(event, platform, claim.path) : null;
 }

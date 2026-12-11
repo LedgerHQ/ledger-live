@@ -1,4 +1,4 @@
-import type { WebSocketLike } from "./types";
+import type { WebSocketLike } from "./types.ts";
 
 export function createSocketFactory() {
   return function socketFactory(url: string, protocols?: string | string[]): WebSocketLike {

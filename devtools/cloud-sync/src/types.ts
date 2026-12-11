@@ -1,17 +1,19 @@
-// Trustchain + MemberCredentials come from @shared/cloud-sync's own local
-// structural copies (it already avoids pulling in @ledgerhq/ledger-key-ring-protocol).
-import type { MemberCredentials, Trustchain, TrustchainSDK } from "@shared/cloud-sync";
+import type {
+  V1MemberCredentials,
+  V1Trustchain,
+  V1TrustchainSdk,
+} from "@features/platform-wallet-sync/legacy";
 
 /** Snapshot of the host app's current trustchain Redux state. */
 export interface TrustchainLiveState {
-  readonly memberCredentials: MemberCredentials | null;
-  readonly trustchain: Trustchain | null;
+  readonly memberCredentials: V1MemberCredentials | null;
+  readonly trustchain: V1Trustchain | null;
 }
 
 /** Props contract for the Cloud Sync DevTool. Built by `@devtools/bindings`. */
 export interface CloudSyncDevToolProps {
   readonly liveState: TrustchainLiveState | null;
-  readonly createSdk: (options: { trustchainApiBaseUrl: string }) => TrustchainSDK;
+  readonly createSdk: (options: { trustchainApiBaseUrl: string }) => V1TrustchainSdk;
   readonly cloudSyncApiBaseUrl: string;
   readonly trustchainApiBaseUrl: string;
   readonly walletSyncVersion?: number;

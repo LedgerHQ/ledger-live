@@ -5,12 +5,15 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Box, Button, NavBar, NavBarBackButton, Text } from "@ledgerhq/lumen-ui-rnative";
 import { ChecksScreen } from "LLM/features/DeviceOnboarding/screens/Checks";
 import { UnseededIntroKaraokeScreen } from "LLM/features/DeviceOnboarding/screens/UnseededIntroKaraoke";
-import { SyncOfferScreen } from "LLM/features/DeviceOnboarding/screens/SyncOffer";
 import { UnseededSuccessScreen } from "@features/flow-device-onboarding/native";
+import { SyncOfferScreen } from "LLM/features/DeviceOnboarding/screens/SyncOffer/SyncOfferScreen";
 import { RecoverKaraokePreview } from "./RecoverKaraokePreview";
-import type { SyncOfferScreenProps } from "LLM/features/DeviceOnboarding/screens/SyncOffer/useSyncOfferScreenViewModel";
 import type { ChecksScreenProps } from "LLM/features/DeviceOnboarding/screens/Checks";
-import type { ChecksScreenState, GenuineErrorKind } from "@features/flow-device-onboarding";
+import type {
+  ChecksScreenState,
+  GenuineErrorKind,
+  SyncOfferScreenProps,
+} from "@features/flow-device-onboarding";
 
 const checkPreviews: readonly ChecksScreenState[] = [
   "synchronizing",

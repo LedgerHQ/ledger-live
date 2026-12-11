@@ -1,5 +1,5 @@
-import { createTransport } from "./createTransport";
-import type { TransportConfig, TransportProtocol, WebSocketLike } from "./types";
+import { createTransport } from "./createTransport.ts";
+import type { TransportConfig, TransportProtocol, WebSocketLike } from "./types.ts";
 
 type TestMap = { ping: string; pong: number };
 

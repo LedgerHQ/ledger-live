@@ -26,7 +26,7 @@ const withBlacklistedTokens =
   (tokenIds: string[]) =>
   (state: State): State => ({
     ...state,
-    settings: { ...state.settings, blacklistedTokenIds: tokenIds },
+    settingsAssetManagement: { ...state.settingsAssetManagement, blacklistedTokenIds: tokenIds },
   });
 
 const renderCategorized = (options?: { blacklistedTokenIds?: string[] }) =>

@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/coin-tester-zcash",
-  "version": "0.7.1",
+  "version": "0.8.0-next.0",
   "private": true,
   "sideEffects": false,
   "description": "Ledger Zcash Coin Tester",
@@ -50,7 +50,6 @@
     "bignumber.js": "^9.1.2",
     "bip39": "catalog:",
     "bs58": "catalog:",
-    "chalk": "catalog:",
     "docker-compose": "^1.1.0",
     "msw": "catalog:"
   },

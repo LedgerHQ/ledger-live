@@ -1,9 +1,11 @@
 import React, { useCallback, useRef } from "react";
 import { type ListRenderItem, type TextInput } from "react-native";
+import type { NativeStackNavigationOptions } from "@react-navigation/native-stack";
 import {
   Banner,
   BottomSheetFlatList,
   BottomSheetHeader,
+  BottomSheetModalProvider,
   BottomSheetView,
   Box,
   Button,
@@ -25,6 +27,14 @@ import { useBottomSheetKeyboardAwareInput } from "@shared/ui-queued-bottom-sheet
 import CurrencyIcon from "~/components/CurrencyIcon";
 import { useTranslation } from "~/context/Locale";
 import { type Props, useSelectTokenViewModel } from "./useSelectTokenViewModel";
+
+const options: NativeStackNavigationOptions = {
+  headerShown: false,
+  presentation: "transparentModal",
+  animation: "fade",
+  gestureEnabled: false,
+  contentStyle: { backgroundColor: "transparent" },
+};
 
 function keyExtractor(token: TokenCurrency) {
   return token.id;
@@ -130,7 +140,7 @@ export default function SelectToken(props: Props) {
       <QueuedBottomSheet
         isRequestingToBeOpened={!viewModel.isEmpty}
         onClose={viewModel.isEmpty ? undefined : viewModel.onClose}
-        snapPoints="full"
+        snapPoints="fullWithOffset"
         restoreOnFocus
         testID="xrp-select-token-sheet"
       >
@@ -160,3 +170,14 @@ export default function SelectToken(props: Props) {
     </>
   );
 }
+
+function SelectTokenScreen(props: Props) {
+  return (
+    // A transparent modal needs its own sheet host: sheets from the root one ignore touches on iOS
+    <BottomSheetModalProvider>
+      <SelectToken {...props} />
+    </BottomSheetModalProvider>
+  );
+}
+
+export { SelectTokenScreen as component, options };

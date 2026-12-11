@@ -1,11 +1,11 @@
 // Goal of this file is to inject all necessary device/signer dependency to coin-modules
 
 import Transport from "@ledgerhq/hw-transport";
-import { SolanaSigner } from "@ledgerhq/coin-solana/signer";
-import solanaResolver from "@ledgerhq/coin-solana/hw-getAddress";
+import type { SolanaSigner } from "@ledgerhq/live-signer-solana/types";
+import solanaResolver from "./getAddress";
 import { createMessageSigner, createResolver } from "../../bridge/setup";
 import type { Resolver } from "../../hw/getAddress/types";
-import { signMessage } from "@ledgerhq/coin-solana/hw-signMessage";
+import { signMessage } from "./signMessage";
 import type { SolanaCoinConfig } from "@ledgerhq/coin-solana/config";
 import { buildContext } from "../../bridge/generic-coin-framework/api/context";
 import { DmkSignerSol } from "@ledgerhq/live-signer-solana";

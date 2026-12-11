@@ -54,12 +54,40 @@ implementing the `TrustchainSDK` interface ([`src/types.ts`](https://github.com/
 | `getOrCreateTrustchain(deviceId, creds, …)` | ✅ | Create the root + application branch, or join an existing one. Returns `{ type: "created" \| "updated" \| "restored", trustchain }`. |
 | `restoreTrustchain(trustchain, creds)` | — | Re-derive the encryption key after a rotation. |
 | `getMembers(trustchain, creds)` | — | List current members. Throws `TrustchainEjected` if we are no longer one. |
-| `addMember(trustchain, creds, member)` | — | Add a member (no hardware — uses a `SoftwareDevice`). |
-| `removeMember(deviceId, trustchain, creds, member, …)` | ✅ | Remove a member → **triggers key rotation**. Returns the new `Trustchain`. |
+| `addMember(trustchain, creds, member)` | — | Add a member (no hardware — uses a `SoftwareDevice`). Refuses a closed application stream (`TrustchainEjected`) and permissions that do not fit in 32 bits. Leaves a member already there as it is. |
+| `removeMember(deviceId, trustchain, creds, member, …)` | ✅ | Remove a member → **triggers key rotation**. Returns the new `Trustchain`. Refuses a caller without the OWNER permissions. |
 | `destroyTrustchain(trustchain, creds)` | — | Delete the whole trustchain (all applications). |
 | `destroyApplication(trustchain, creds)` | — | Close **only this application's** stream; destroy the whole trustchain only if it was the last open application. Returns `{ trustchainDestroyed }`. See [deactivation](#deactivating-ledger-sync-per-application-close). |
 | `encryptUserData(trustchain, bytes)` / `decryptUserData(trustchain, bytes)` | — | Symmetric encrypt/decrypt with `walletSyncEncryptionKey`. Used by [CloudSyncSDK](./04-cloud-sync-sdk.md). |
 | `invalidateJwt()` | — | Drop the cached JWT, forcing re-auth on the next call. |
+
+### Streams
+
+A stream path is `m/0'/<application>'/<generation>'` followed by any number of
+`<object>'/<generation>'` pairs. The backend only lists the latest generation of a stream.
+These methods serve applications with streams of their own, such as Agent Intent; Ledger Sync
+only uses its application stream.
+
+| Method | Device? | What it does |
+|---|---|---|
+| `getStreams(trustchain, creds, { pathPrefix })` | — | List the streams at `pathPrefix` or below it, except the root. |
+| `getApplicationStream(trustchain, creds, options?)` | — | The stream at `trustchain.applicationPath`. When the backend does not list it: `undefined` with `ignorePermissionsChecks`, otherwise `TrustchainOutdated`. |
+| `createStreamWithDevice(deviceId, trustchain, path, member, …)` | ✅ | Create the stream at `path` with `member` in it. Only the device can derive the key of a new stream. Refuses an existing stream and a generation that is not the next one (the first is `0'`). |
+| `addMemberToStreamWithDevice(deviceId, trustchain, path, member, …)` | ✅ | Add a member to the existing stream at `path`. Refuses a missing, closed or replaced stream. |
+| `addMemberToApplicationWithDevice(deviceId, trustchain, member, …)` | ✅ | Add a member to the latest stream of the application of `trustchain.applicationPath`. Returns its path. |
+| `prepareApplicationStreamRotationWithDevice(deviceId, trustchain, creds, retainedMember, …)` | ✅ | Create the next generation of the application stream with only `retainedMember`. Returns the trustchain on it. Does not close the current generation. |
+| `closeApplicationStreamWithDevice(deviceId, trustchain, …)` | ✅ | Close the stream at `trustchain.applicationPath`. `false` when missing or already closed. |
+| `closeStreamWithDevice(deviceId, trustchain, path, …)` | ✅ | Close the stream at `path`. `false` when missing or already closed. Closing the SDK's own application stream ejects every member: use `destroyApplication` for that. |
+| `signStreamCloseWithDevice(deviceId, trustchain, path, …)` | ✅ | Sign the close of the stream at `path` without sending it, before its next generation is created. |
+| `sendStreamCloseWithDevice(deviceId, trustchain, close, …)` | ✅ | Send a close signed by `signStreamCloseWithDevice`, also after the next generation exists. |
+
+### Sharing the device login
+
+| Method | What it does |
+|---|---|
+| `useDeviceJwt(jwt)` | Use a device login obtained elsewhere for the same device, so the next `getOrCreateTrustchain` does not log the device in again. A refused one is dropped and the device logs in once. |
+| `cacheDeviceJwt(jwt)` | Like `useDeviceJwt`, for later hardware operations only: `getOrCreateTrustchain` still drops it. |
+| `hasOwnDeviceJwt()` | Whether the SDK caches a device login it obtained itself. |
 
 ## Authenticating with the device (JWT)
 

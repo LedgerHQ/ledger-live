@@ -2,7 +2,7 @@ import { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
 import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import { launchApp } from "@e2e/helpers/commonHelpers";
 import { setTeamOwner } from "@e2e/helpers/allure/allure-helper";
-import { loadConfig } from "@e2e/bridge/server";
+import { loadUserdata } from "@e2e/utils/userdata";
 import { device } from "detox";
 
 setTeamOwner(Team.WALLET_XP);
@@ -44,7 +44,7 @@ describe("Rename account", () => {
     await device.terminateApp();
     await launchApp({ newInstance: true });
     await app.common.disableSynchronization();
-    await loadConfig("skip-onboarding", true);
+    await loadUserdata();
     await app.mainNavigation.waitForWallet40Ready();
     await app.common.enableSynchronization();
     await app.portfolio.goToSpecificAsset(account.currency.name);

@@ -45,20 +45,14 @@ describe("createApi", () => {
     config: async () => aleoDefaults.aleo_testnet,
     logger: () => {},
   };
-  const stakingContext: AleoContext = {
-    config: async () => ({ ...aleoDefaults.aleo_testnet, enableStaking: true }),
-    logger: () => {},
-  };
   let emptyAddress: string;
   let privacyContext: AleoContext;
-  let stakingPrivacyContext: AleoContext;
   let emptyAddressViewKey: string;
 
   beforeAll(async () => {
     setupCalStore();
     const pristineAccount = await getPristineAccount();
     privacyContext = await withPrivacyContext(context, testnetViewKey);
-    stakingPrivacyContext = await withPrivacyContext(stakingContext, testnetViewKey);
     emptyAddress = pristineAccount.address;
     emptyAddressViewKey = pristineAccount.viewKey;
   });
@@ -184,27 +178,12 @@ describe("createApi", () => {
       expect(balance).toEqual([{ value: 0n, asset: { type: "native" } }]);
     });
 
-    it("reports no stake entry and nothing locked for an address with no bond", async () => {
-      const emptyStakingPrivacyContext = await withPrivacyContext(
-        stakingContext,
-        emptyAddressViewKey,
-      );
-
-      const balance = await api.getBalance(emptyStakingPrivacyContext, emptyAddress);
-
-      expect(balance).toEqual([{ value: 0n, asset: { type: "native" } }]);
-    });
-
     it("appends the bonded stake row after the liquid native rows", async () => {
-      const [liquidBalance, stakedBalance] = await Promise.all([
-        api.getBalance(privacyContext, testnetAddress),
-        api.getBalance(stakingPrivacyContext, testnetAddress),
-      ]);
+      const balance = await api.getBalance(privacyContext, testnetAddress);
+      const native = balance.filter(entry => entry.asset.type === "native");
 
-      const liquidNative = liquidBalance.filter(entry => entry.asset.type === "native");
-
-      expect(stakedBalance.filter(entry => entry.asset.type === "native")).toEqual([
-        ...liquidNative,
+      expect(native).toEqual([
+        ...native.filter(entry => !entry.stake),
         {
           value: testnetBondedMicrocredits,
           asset: { type: "native" },
@@ -221,13 +200,13 @@ describe("createApi", () => {
 
   describe("getStakes", () => {
     it("returns an empty page for an address with no bond", async () => {
-      const page = await api.getStakes(stakingContext, emptyAddress);
+      const page = await api.getStakes(context, emptyAddress);
 
       expect(page).toEqual({ items: [] });
     });
 
     it("returns the bonded testnetAddress's active stake", async () => {
-      const page = await api.getStakes(stakingContext, testnetAddress);
+      const page = await api.getStakes(context, testnetAddress);
 
       expect(page.items).toEqual([
         expect.objectContaining({
@@ -276,7 +255,7 @@ describe("createApi", () => {
         order: "desc",
       });
 
-      const shield = items.find(op => op.id === testnetSelfConversionTx.transaction_id);
+      const shield = items.find(op => op.tx.hash === testnetSelfConversionTx.transaction_id);
 
       invariant(shield, "guard: the shielding transaction is missing from the page");
       expect(shield.recipients).toEqual([testnetAddress]);
@@ -290,7 +269,7 @@ describe("createApi", () => {
       });
 
       const privateOnly = items.find(
-        op => op.id === testnetIncomingPrivateRecord1.transaction_id.trim(),
+        op => op.tx.hash === testnetIncomingPrivateRecord1.transaction_id.trim(),
       );
 
       invariant(privateOnly, "guard: the private-only token transaction is missing from the page");
@@ -354,26 +333,32 @@ describe("createApi", () => {
     });
 
     describe("fees", () => {
-      const operationsById = new Map<string, Operation>();
+      const operationsByHash = new Map<string, Operation[]>();
 
       beforeAll(async () => {
         let cursor: string | undefined;
         do {
-          const page = await api.listOperations(stakingPrivacyContext, testnetAddress, {
+          const page = await api.listOperations(privacyContext, testnetAddress, {
             minHeight: firstActivityBlock,
             order: "desc",
             limit: 50,
             ...(cursor && { cursor }),
           });
-          for (const op of page.items) operationsById.set(op.id, op);
+
+          for (const op of page.items) {
+            const rows = operationsByHash.get(op.tx.hash) ?? [];
+            rows.push(op);
+            operationsByHash.set(op.tx.hash, rows);
+          }
+
           cursor = page.next;
         } while (cursor);
       });
 
-      function getOperation(id: string): Operation {
-        const op = operationsById.get(id);
-        invariant(op, `guard: ${id} is missing from the account history`);
-        return op;
+      function getOperations(hash: string): Operation[] {
+        const rows = operationsByHash.get(hash);
+        invariant(rows, `guard: ${hash} is missing from the account history`);
+        return rows;
       }
 
       it.each([
@@ -398,8 +383,53 @@ describe("createApi", () => {
         ],
         ["at1qfj30cc84vcfdfxpv7prxscs8sxejwa2lny3lsk97u6snm7qdyps4zn0zy", undefined],
         ["at1tpm2ara52q2udq9adaga348wxsrvf8tukgg4mpk7hwm4rnm8l5yql3w8z9", undefined],
-      ])("sets the fees payer of %s to %s", (id, feesPayer) => {
-        expect(getOperation(id).tx.feesPayer).toBe(feesPayer);
+        ["at1jtans5gxd2s56qflg5as59y7u20zh7ddp9j58ankymgzulzyj5pqp873wk", testnetAddress],
+        ["at1gqdrggglu2ak5t7qny7qn8jjzsstx6zf2vmtz9fq3cwawea65gyq4zzpma", testnetAddress],
+      ])("sets the fees payer of %s to %s", (hash, feesPayer) => {
+        const [op] = getOperations(hash);
+
+        expect(op.tx.feesPayer).toBe(feesPayer);
+      });
+
+      it.each([
+        "at1wlgw5tdrg6uh6vlzthd4ya4k6909j44umqp2n8lf5y5qjnnedypq38f8vz",
+        "at1qj4nfcu8mauejhdazlse3w90wrmuuhye8v326mrvetyxz426f5gq2zdl7c",
+      ])("lists %s, a split with no fee transition, as a FEES operation of its burn", hash => {
+        expect(getOperations(hash)).toEqual([
+          expect.objectContaining({
+            type: "FEES",
+            value: 0n,
+            tx: expect.objectContaining({ fees: 10_000n, feesPayer: testnetAddress }),
+          }),
+        ]);
+      });
+
+      it("lists the native OUT of a wrap next to its token IN", () => {
+        const wrap = "at1gqdrggglu2ak5t7qny7qn8jjzsstx6zf2vmtz9fq3cwawea65gyq4zzpma";
+
+        expect(getOperations(wrap)).toEqual([
+          expect.objectContaining({
+            type: "IN",
+            value: 1n,
+            asset: expect.objectContaining({ type: "arc21" }),
+          }),
+          expect.objectContaining({
+            type: "OUT",
+            value: 1n,
+            asset: { type: "native" },
+            senders: [testnetAddress],
+            recipients: ["aleo1tjkv7vquk6yldxz53ecwsy5csnun43rfaknpkjc97v5223dlnyxsglv7nm"],
+          }),
+        ]);
+      });
+
+      it("lists both legs of a shield to the account itself", () => {
+        const shield = "at195ql6qgnjez6cmshd08axspr4wze8w3k93pydpml2qeqtrtf3ursn7aest";
+
+        expect(getOperations(shield)).toEqual([
+          expect.objectContaining({ type: "OUT", value: 40_000n }),
+          expect.objectContaining({ type: "IN", value: 40_000n }),
+        ]);
       });
 
       it.each([
@@ -407,15 +437,15 @@ describe("createApi", () => {
         ["at1yh3ydeha8kujptnnwlx9u60rycwsh3wknevdgqxjq8wasmwpjq9sj2ljmt", 2304n],
         ["at1gte28m0et2trw2xm2n9hjs28398h5pvke0x8ml7wtr5w8crcdvqsswpp70", 2304n],
         ["at1kce4wgkyssz0ku9zrkdr448d7mcchgxx9g5mwch89r0x6hnqrvxsjwuqxc", 2825n],
-      ])("charges %s's fee of %s, priority fee included, to the account", (id, fees) => {
-        const op = getOperation(id);
+      ])("charges %s's fee of %s, priority fee included, to the account", (hash, fees) => {
+        const [op] = getOperations(hash);
 
         expect(op.tx.feesPayer).toBe(testnetAddress);
         expect(op.tx.fees).toBe(fees);
       });
 
       it("lists a call rejected at finalize and paid with fee_private as a failed FEES operation", () => {
-        const op = getOperation(testnetRejectedFeePrivateRecord.transaction_id.trim());
+        const [op] = getOperations(testnetRejectedFeePrivateRecord.transaction_id.trim());
 
         expect(op.type).toBe("FEES");
         expect(op.value).toBe(0n);
@@ -423,7 +453,9 @@ describe("createApi", () => {
       });
 
       it("sets a bond's value to its fee and puts the bond in details.stake", () => {
-        const bond = getOperation("at12c59u57ehxv6utj0pl66d6a58ca8ml9uptttreqzx2jwv7d04q9qwjue6y");
+        const [bond] = getOperations(
+          "at12c59u57ehxv6utj0pl66d6a58ca8ml9uptttreqzx2jwv7d04q9qwjue6y",
+        );
 
         expect(bond.value).toBe(5621n);
         expect(bond.tx.feesPayer).toBe(testnetAddress);

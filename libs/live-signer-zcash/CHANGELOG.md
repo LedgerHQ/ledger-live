@@ -1,5 +1,13 @@
 # @ledgerhq/live-signer-zcash
 
+## 0.15.0-next.0
+
+### Minor Changes
+
+- [#26399](https://github.com/LedgerHQ/ledger-live/pull/26399) [`99b117d`](https://github.com/LedgerHQ/ledger-live/commit/99b117d91515c38ae54e105ad59ee6c485f97a03) Thanks [@cted-ledger](https://github.com/cted-ledger)! - Take the Zcash NU8 activation height from the coin config and pass it to the signer and the transaction builder
+
+- [#26399](https://github.com/LedgerHQ/ledger-live/pull/26399) [`99b117d`](https://github.com/LedgerHQ/ledger-live/commit/99b117d91515c38ae54e105ad59ee6c485f97a03) Thanks [@cted-ledger](https://github.com/cted-ledger)! - Keep outputs funded by Zcash V7 transactions out of legacy transparent sends, and say why when they are needed
+
 ## 0.14.0
 
 ### Minor Changes
@@ -177,17 +185,5 @@
 ### Minor Changes
 
 - [#19727](https://github.com/LedgerHQ/ledger-live/pull/19727) [`887f8c9`](https://github.com/LedgerHQ/ledger-live/commit/887f8c93e66c2730cbecc1adc09b6a2faa95bba6) Thanks [@semeano](https://github.com/semeano)! - Fix wrong ZIP-244 txid
-
-## 0.5.0
-
-### Minor Changes
-
-- [#19219](https://github.com/LedgerHQ/ledger-live/pull/19219) [`7094236`](https://github.com/LedgerHQ/ledger-live/commit/7094236545524bae7f501bbee1ee606ece868a14) Thanks [@semeano](https://github.com/semeano)! - Zcash: add PCZT support on LW signer
-
-## 0.5.0-next.0
-
-### Minor Changes
-
-- [#19219](https://github.com/LedgerHQ/ledger-live/pull/19219) [`7094236`](https://github.com/LedgerHQ/ledger-live/commit/7094236545524bae7f501bbee1ee606ece868a14) Thanks [@semeano](https://github.com/semeano)! - Zcash: add PCZT support on LW signer
 
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

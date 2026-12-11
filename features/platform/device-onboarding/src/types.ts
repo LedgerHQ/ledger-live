@@ -2,11 +2,10 @@ import type {
   DeviceManagementKit,
   DeviceModelId,
   DeviceSessionId,
-  FirmwareUpdateContext,
-  GetDeviceMetadataDAOutput,
   GetOsVersionResponse,
   GenuineCheckDAOutput,
 } from "@ledgerhq/device-management-kit";
+import type { OsUpdate } from "@ledgerhq/dmk-ledger-wallet";
 
 /** Named with the values DMK's decoding returns, so reading one is a membership check and not a translation. */
 export const OnboardingStep = {
@@ -108,12 +107,10 @@ export type OnboardingEvent =
   | { type: "GENUINE_CHECK_FAILED"; failure: GenuineCheckFailure }
   | { type: "DEVICE_NOT_GENUINE"; failure: GenuineCheckFailure }
   | { type: "SECURE_CHANNEL_LOST"; failure: GenuineCheckFailure }
-  | { type: "FIRMWARE_UP_TO_DATE"; output: GetDeviceMetadataDAOutput }
+  | { type: "FIRMWARE_UP_TO_DATE" }
   | {
       type: "FIRMWARE_UPDATE_AVAILABLE";
-      output: GetDeviceMetadataDAOutput & {
-        firmwareUpdateContext: { availableUpdate: AvailableFirmwareUpdate };
-      };
+      output: { availableUpdate: AvailableFirmwareUpdate };
     }
   | { type: "FIRMWARE_CHECK_FAILED"; output: unknown }
   | {
@@ -177,7 +174,7 @@ export type DeviceOnboardingInput = {
 /** Why the host's update flow ended without a reboot: the user left it after it opened, or it never opened. */
 export type FirmwareUpdateFlowCloseReason = "userClosed" | "neverOpened";
 
-export type AvailableFirmwareUpdate = NonNullable<FirmwareUpdateContext["availableUpdate"]>;
+export type AvailableFirmwareUpdate = OsUpdate;
 
 export type FirmwareCheck =
   | { kind: "upToDate" }
@@ -198,6 +195,7 @@ export type DeviceOnboardingContext = Omit<
   hasStarted: boolean;
   isOnboarded: boolean;
   onboardedOnEntry: boolean | null;
+  firmwareVersionOnEntry: string | null;
   genuineVerdict: GenuineVerdict | null;
   lastGenuineFailure: GenuineFailureReport | null;
   onEarlyCheckScreen: boolean;

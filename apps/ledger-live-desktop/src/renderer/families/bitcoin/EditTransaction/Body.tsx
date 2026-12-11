@@ -12,7 +12,7 @@ import { getEnv } from "@shared/env";
 import { Account, AccountLike, Operation } from "@ledgerhq/types-live";
 import { TFunction } from "i18next";
 import invariant from "invariant";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import type BigNumber from "bignumber.js";
 import { Trans, withTranslation } from "react-i18next";
 import { connect } from "react-redux";
@@ -137,7 +137,10 @@ const Body = ({
   const [steps] = useState(() => createSteps());
   const [transactionHasBeenValidated, setTransactionHasBeenValidated] = useState(false);
 
-  const transactionToUpdate = fromTransactionRaw(params.transactionRaw);
+  const transactionToUpdate = useMemo(
+    () => fromTransactionRaw(params.transactionRaw),
+    [params.transactionRaw],
+  );
 
   const bridge = useAccountBridge(params?.account || accounts[0], params?.parentAccount);
   const {

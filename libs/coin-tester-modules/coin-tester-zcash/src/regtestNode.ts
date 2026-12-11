@@ -1,6 +1,6 @@
 import path from "node:path";
 import { readFileSync, writeFileSync } from "node:fs";
-import chalk from "chalk";
+import { styleText } from "node:util";
 import * as compose from "docker-compose";
 import { toRegtestAddress } from "./regtestAddress";
 
@@ -60,7 +60,7 @@ export const spawnRegtestNode = async (
     commandOptions: ["--wait"],
   });
 
-  console.log(chalk.bgBlueBright(" -  ZEBRA + ZAINO REGTEST READY ✅  - "));
+  console.log(styleText("bgBlueBright", " -  ZEBRA + ZAINO REGTEST READY ✅  - "));
 };
 
 export const killRegtestNode = async (): Promise<void> => {

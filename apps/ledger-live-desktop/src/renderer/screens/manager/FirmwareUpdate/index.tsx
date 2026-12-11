@@ -31,6 +31,8 @@ type Props = {
   error: Error | undefined | null;
   isIncomplete?: boolean;
   openFirmwareUpdate?: boolean;
+  onUpdateCancelled?: () => void;
+  shouldReloadManagerOnUpdateRefused?: boolean;
 };
 
 export const initialStepId = ({
@@ -62,6 +64,8 @@ const FirmwareUpdate = (props: Props) => {
     firmware,
     error,
     onReset,
+    onUpdateCancelled,
+    shouldReloadManagerOnUpdateRefused = true,
   } = props;
   const { setDrawer } = useContext(context);
   const stepId = initialStepId(props);
@@ -91,8 +95,10 @@ const FirmwareUpdate = (props: Props) => {
     setKeepScreenAwake(false);
     if (firmwareUpdateCompletedRef.current) {
       onReset([]);
+    } else {
+      onUpdateCancelled?.();
     }
-  }, [onReset, setDrawer, setPreventResetOnDeviceChange]);
+  }, [onReset, onUpdateCancelled, setDrawer, setPreventResetOnDeviceChange]);
 
   const onOpenDrawer = useCallback(() => {
     tracer.trace("Opening drawer", { hasFirmware: !!firmware, function: "onOpenDrawer" });
@@ -125,7 +131,7 @@ const FirmwareUpdate = (props: Props) => {
       error: error,
       deviceModelId: deviceSpecs.id,
       setFirmwareUpdateCompleted,
-      shouldReloadManagerOnCloseIfUpdateRefused: true,
+      shouldReloadManagerOnCloseIfUpdateRefused: shouldReloadManagerOnUpdateRefused,
     };
     setDrawer(UpdateModal, updateModalProps, {
       preventBackdropClick: true,
@@ -147,6 +153,7 @@ const FirmwareUpdate = (props: Props) => {
     setDrawer,
     setFirmwareUpdateCompleted,
     setPreventResetOnDeviceChange,
+    shouldReloadManagerOnUpdateRefused,
     stepId,
     tracer,
   ]);

@@ -9,6 +9,7 @@ import { NavigatorName, ScreenName } from "~/const";
 const mockNavigate = jest.fn();
 
 jest.mock("LLM/hooks/useNavigationBarHeights", () => ({
+  useAdjustedSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
   useNavigationBarHeights: () => ({
     top: 0,
     bottom: 0,

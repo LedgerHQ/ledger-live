@@ -147,6 +147,7 @@ describe("getBlockV2", () => {
     const payerOperation = result.transactions[0].operations.find(op => op.address === "0.0.23");
 
     expect(result.transactions[0].feesPayer).toBe("0.0.23");
+    expect(result.transactions[0].feesAsset).toEqual({ type: "native" });
     expect(payerOperation).toMatchObject({
       address: "0.0.23",
       amount: BigInt(0),
@@ -315,6 +316,7 @@ describe("getBlockV2", () => {
         amount: BigInt(-mockERC20Transfer.amount),
       },
     ]);
+    expect(result.transactions[0].feesAsset).toEqual({ type: "native" });
     expect(result.transactions[0].details).toEqual({
       memo: expect.any(String),
       familyExtra: {
@@ -978,6 +980,16 @@ describe("getBlockV2", () => {
         address: "0.0.1000",
         asset: { type: "native" },
         amount: BigInt(1000),
+      },
+      {
+        type: "other",
+        ledgerOpType: "UPDATE_ACCOUNT",
+        familyExtra: {
+          pagingToken: mockTx.consensus_timestamp,
+          consensusTimestamp: mockTx.consensus_timestamp,
+          transactionId: mockTx.transaction_id,
+          feesPayer: "0.0.999",
+        },
       },
     ]);
     expect(result.transactions[0].details).toEqual({

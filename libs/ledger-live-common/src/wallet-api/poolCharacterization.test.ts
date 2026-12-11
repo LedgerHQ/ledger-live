@@ -240,7 +240,12 @@ describe("pool-holding families, as exposed to live apps", () => {
 
       beforeEach(() => {
         jest.mocked(resolveWalletAccount).mockResolvedValue({
-          xpub: { crypto: zcashCrypto, derivationMode: DerivationModes.LEGACY },
+          xpub: {
+            crypto: zcashCrypto,
+            derivationMode: DerivationModes.LEGACY,
+            getXpubAddresses: async () => [],
+            storage: { getAddressUnspentUtxos: () => [] },
+          },
         } as never);
         mockEstimateAccountMaxSpendable.mockReset();
         mockEstimateAccountMaxSpendable.mockResolvedValue(new BigNumber(90_000));

@@ -1,3 +1,4 @@
+import { settingsLanguageInitialState } from "@features/platform-settings-language";
 import { formatCurrencyUnitFragment } from "@ledgerhq/live-common/currencies/index";
 import { renderHook } from "tests/testSetup";
 import { buildDistributionItem } from "tests/utils/distributionTestUtils";
@@ -14,7 +15,9 @@ const mockedFormatCurrencyUnitFragment = jest.mocked(formatCurrencyUnitFragment)
 const btc = BTC_ACCOUNT.currency;
 
 const initialState = {
-  settings: { counterValue: "USD", locale: "en-US", discreetMode: false },
+  settingsCurrency: { counterValue: "USD" },
+  settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
+  settingsSecurity: { hideBalance: false },
 };
 
 describe("useTotalBalanceViewModel", () => {
@@ -53,7 +56,11 @@ describe("useTotalBalanceViewModel", () => {
 
   it("forwards locale, discreet and full precision options in the fragment formatter", () => {
     renderHook(() => useTotalBalanceViewModel(buildDistributionItem({ currency: btc })), {
-      initialState: { settings: { counterValue: "USD", locale: "de-DE", discreetMode: true } },
+      initialState: {
+        settingsCurrency: { counterValue: "USD" },
+        settingsLanguage: { ...settingsLanguageInitialState, locale: "de-DE" },
+        settingsSecurity: { hideBalance: true },
+      },
     });
 
     expect(mockedFormatCurrencyUnitFragment).toHaveBeenCalledWith(
@@ -71,7 +78,11 @@ describe("useTotalBalanceViewModel", () => {
 
   it("uses the total balance label as fiat aria label when discreet mode is enabled", () => {
     const { result } = renderHook(() => useTotalBalanceViewModel(buildDistributionItem()), {
-      initialState: { settings: { counterValue: "USD", locale: "en-US", discreetMode: true } },
+      initialState: {
+        settingsCurrency: { counterValue: "USD" },
+        settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
+        settingsSecurity: { hideBalance: true },
+      },
     });
 
     expect(result.current.fiatAriaLabel).toBe("Total balance");

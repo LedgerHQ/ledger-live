@@ -17,6 +17,7 @@ export type SettingsDebugLabels = Readonly<{
   }>;
   mockServerTransport: Readonly<{ title: string; description: string }>;
   jsThreadMonitor: Readonly<{ title: string; description: string }>;
+  hideExperimentalHeader: Readonly<{ title: string; description: string }>;
   extendedAccountSearch: Readonly<{ title: string; description: string }>;
   forceProvider: Readonly<{ title: string; description: string }>;
   eip1559MinimumFeesGate: Readonly<{ title: string; description: string }>;
@@ -68,6 +69,10 @@ export function useSettingsDebugLabels(): SettingsDebugLabels {
       jsThreadMonitor: {
         title: t("settings.debug.jsThreadMonitor.title"),
         description: t("settings.debug.jsThreadMonitor.description"),
+      },
+      hideExperimentalHeader: {
+        title: t("settings.debug.hideExperimentalHeader.title"),
+        description: t("settings.debug.hideExperimentalHeader.description"),
       },
       extendedAccountSearch: {
         title: t("settings.debug.extendedAccountSearch.title"),

@@ -1,5 +1,26 @@
 # @devtools/shell
 
+## 0.18.0-next.0
+
+### Minor Changes
+
+- [#26157](https://github.com/LedgerHQ/ledger-live/pull/26157) [`bbb5e01`](https://github.com/LedgerHQ/ledger-live/commit/bbb5e01a58b47cabdaf18bf18b15b5ae18a90f49) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Redesign the DevTools web shell as a Ledger Wallet V4 list with search, category tabs and a layer tag on each tool
+
+- [#26158](https://github.com/LedgerHQ/ledger-live/pull/26158) [`11fc633`](https://github.com/LedgerHQ/ledger-live/commit/11fc633439186c403f5d0c7478b3295b92de6e12) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Add a List and Grid layout toggle to the DevTools web shell, kept for the app session
+
+- [#26159](https://github.com/LedgerHQ/ledger-live/pull/26159) [`def9d28`](https://github.com/LedgerHQ/ledger-live/commit/def9d28d4ac679c6176f69bbf636c780c5a1945e) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Add a Recent tab to the DevTools web shell and open on it instead of on the tool left open
+
+- [#26160](https://github.com/LedgerHQ/ledger-live/pull/26160) [`54e5e8c`](https://github.com/LedgerHQ/ledger-live/commit/54e5e8c8ffee7c521c7ac239972f91a97381057f) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Hide the DevTools list header and back button in the DevTools window and share the app fonts with it
+
+- [#26230](https://github.com/LedgerHQ/ledger-live/pull/26230) [`29ad347`](https://github.com/LedgerHQ/ledger-live/commit/29ad34769bc2ccd25b1f27ec14e686d6a46a2ac8) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Test that DevTools tools are imported lazily, only when opened
+
+- [#26271](https://github.com/LedgerHQ/ledger-live/pull/26271) [`209ef2a`](https://github.com/LedgerHQ/ledger-live/commit/209ef2a7bd758a133a8e7eeb15015946efdaf56e) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Simplify the DevTools tool rows: kind tags per family, info hint on hover, lighter header and a themed DevTools window
+
+### Patch Changes
+
+- Updated dependencies [[`8a4a77e`](https://github.com/LedgerHQ/ledger-live/commit/8a4a77e69a1f92b19557b1719b5e0791c06eddfb), [`209ef2a`](https://github.com/LedgerHQ/ledger-live/commit/209ef2a7bd758a133a8e7eeb15015946efdaf56e)]:
+  - @devtools/registry@0.13.0-next.0
+
 ## 0.17.0
 
 ### Minor Changes
@@ -215,31 +236,5 @@
 
 - Updated dependencies []:
   - @devtools/registry@0.5.1-next.1
-
-## 0.10.1-next.0
-
-### Patch Changes
-
-- Updated dependencies []:
-  - @devtools/registry@0.5.1-next.0
-
-## 0.10.0
-
-### Minor Changes
-
-- [#22306](https://github.com/LedgerHQ/ledger-live/pull/22306) [`845ac4a`](https://github.com/LedgerHQ/ledger-live/commit/845ac4a101b405b6c93333e335115ef1105ef824) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Restore translucent status backgrounds with the Lumen `-transparent` tokens after status colors became solid.
-
-- [#22145](https://github.com/LedgerHQ/ledger-live/pull/22145) [`6844ca4`](https://github.com/LedgerHQ/ledger-live/commit/6844ca4e220c98ff99dd5d259dab339223624847) Thanks [@ysitbon](https://github.com/ysitbon)! - Put every devtools package under knip and remove the dead code it found
-
-  Dual-platform packages run knip once per platform through `createDualPlatformKnipConfig`, so a
-  suffix-less `./Tool` specifier resolves to the right twin instead of orphaning both. Removed: the
-  unreachable `Expand` component, the `metadata` and web-only `hooks` barrels, and the named exports
-  that duplicated a default export. `@devtools/protocols` now enumerates its two subpath exports
-  instead of a `./*` wildcard.
-
-### Patch Changes
-
-- Updated dependencies [[`6844ca4`](https://github.com/LedgerHQ/ledger-live/commit/6844ca4e220c98ff99dd5d259dab339223624847), [`01473d6`](https://github.com/LedgerHQ/ledger-live/commit/01473d6dff53295312cef15863aff5abbf6ccf09)]:
-  - @devtools/registry@0.5.0
 
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

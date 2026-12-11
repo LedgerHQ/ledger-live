@@ -1,7 +1,7 @@
 import { AccountDataNotServedError } from "@domain/api-account-data";
 import { AccountDescriptorSchema, type AccountDescriptor } from "@domain/entity-account-descriptor";
 import { CryptoCurrencyIdSchema, type CryptoCurrency } from "@domain/entity-currency-crypto";
-import { DerivationPathSchema } from "@domain/entity-derivation";
+import { DerivationPathSchema } from "@domain/entity-derivation-path";
 import { networkFromCurrencyId } from "@domain/entity-network";
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
 import { encodeAccountId } from "@ledgerhq/ledger-wallet-framework/account/accountId";

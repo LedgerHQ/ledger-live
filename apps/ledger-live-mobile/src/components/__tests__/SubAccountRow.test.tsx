@@ -6,10 +6,16 @@ import { ArrowEvolutionUpMedium } from "@ledgerhq/native-ui/assets/icons";
 import type { ValueChange } from "@ledgerhq/types-live";
 import { render, screen } from "@tests/test-renderer";
 import { useBalanceHistoryWithCountervalue } from "~/hooks/portfolio";
+import { getAssetTagI18nKey } from "LLM/utils/familyAccountSlots";
 import SubAccountRow from "../SubAccountRow";
 
 jest.mock("~/hooks/portfolio", () => ({
   useBalanceHistoryWithCountervalue: jest.fn(),
+}));
+
+jest.mock("LLM/utils/familyAccountSlots", () => ({
+  ...jest.requireActual("LLM/utils/familyAccountSlots"),
+  getAssetTagI18nKey: jest.fn(),
 }));
 
 const mockUseBalanceHistoryWithCountervalue = jest.mocked(useBalanceHistoryWithCountervalue);
@@ -68,6 +74,25 @@ describe("SubAccountRow", () => {
 
     expect(screen.UNSAFE_queryByType(ArrowEvolutionUpMedium)).toBeNull();
     expect(screen.queryByText(/%$/)).toBeNull();
+  });
+
+  it("shows the tag its family gives the token", () => {
+    mockChanges({ value: 0, percentage: null }, { value: 0, percentage: null });
+    jest.mocked(getAssetTagI18nKey).mockReturnValue("xrp.manageAssets.frozenTag");
+
+    renderRow(true);
+
+    expect(getAssetTagI18nKey).toHaveBeenCalledWith(tokenAccount, parentAccount);
+    expect(screen.getByTestId("sub-account-row-tag")).toHaveTextContent("Frozen");
+  });
+
+  it("shows no tag for a token its family does not tag", () => {
+    mockChanges({ value: 12, percentage: 0.0123 }, { value: 12, percentage: null });
+    jest.mocked(getAssetTagI18nKey).mockReturnValue(undefined);
+
+    renderRow(true);
+
+    expect(screen.queryByTestId("sub-account-row-tag")).toBeNull();
   });
 
   it("hides the arrow for the crypto change, which never has a percentage", () => {

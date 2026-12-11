@@ -13,6 +13,7 @@ import {
   BLOCK_BY_SEQUENCE,
   CHECKPOINT_BY_DIGEST,
   CHECKPOINT_BY_SEQUENCE,
+  CHECKPOINT_DIGESTS_50,
   EXCHANGE_RATE_AT_EPOCH,
   EXECUTE_TRANSACTION,
   LATEST_CHECKPOINT_SEQUENCE,
@@ -53,6 +54,7 @@ import {
 import type { VariablesOf } from "./graphql/tada";
 import {
   BLOCK_TXS_PAGE_SIZE,
+  CHECKPOINT_DIGEST_BATCH_SIZE,
   EVENTS_PAGE_SIZE,
   MAX_CURSOR_RETRIES,
   MAX_PAGES,
@@ -799,13 +801,8 @@ export const getStakingEventsByDigestGraphQL = async (
   return nodes.map(mapEventNodeContents);
 };
 
-/**
- * Per-page transaction history with the per-tx checkpoint digest exposed
- * alongside (which `transactionToCoinFrameworkOperation` needs as a synthetic blockHash).
- * `checkpoint.digest` comes back in the same `transactions` round-trip, so no per-checkpoint
- * lookup is needed.
- */
-export const getTransactionsWithCheckpointDigestsGraphQL = async (
+/** One page of transaction history, newest first for a `desc` walk and oldest first for an `asc` one. */
+export const getTransactionsPageGraphQL = async (
   api: SuiGraphQLClient,
   address: string,
   pageSize: number,
@@ -817,7 +814,7 @@ export const getTransactionsWithCheckpointDigestsGraphQL = async (
    */
   order: "asc" | "desc" = "desc",
 ): Promise<{
-  pairs: { tx: SuiTransactionResponse; checkpointDigest: string | undefined }[];
+  transactions: SuiTransactionResponse[];
   /** Older transactions exist beyond this page — the "more to come" signal for a `desc` walk. */
   hasPreviousPage: boolean;
   /** Newer transactions exist beyond this page — the same signal for an `asc` walk. */
@@ -850,15 +847,100 @@ export const getTransactionsWithCheckpointDigestsGraphQL = async (
   const nodes = order === "desc" ? inConnectionOrder.slice().reverse() : inConnectionOrder;
   return {
     // Skip not-yet-finalized nodes (indexing lag) — they'd map to bogus Failed/1970 ops.
-    pairs: nodes.filter(isFinalizedTxNode).map(node => ({
-      tx: graphqlTxToSuiTransaction(node),
-      checkpointDigest: node.effects?.checkpoint?.digest ?? undefined,
-    })),
+    transactions: nodes.filter(isFinalizedTxNode).map(graphqlTxToSuiTransaction),
     // Surfaced so the caller can ask the server whether more history exists rather than inferring it
     // from how many nodes survived filtering here and cursor-dropping downstream.
     hasPreviousPage: conn?.pageInfo?.hasPreviousPage ?? false,
     hasNextPage: conn?.pageInfo?.hasNextPage ?? false,
   };
+};
+
+const toCheckpointDigestVariables = (sequences: number[]) =>
+  Object.fromEntries(
+    Array.from({ length: CHECKPOINT_DIGEST_BATCH_SIZE }, (_, i) => [
+      `s${i}`,
+      sequences[i] ?? sequences[0],
+    ]),
+  ) as VariablesOf<typeof CHECKPOINT_DIGESTS_50>;
+
+const withDeadline = <T>(work: Promise<T>, ms: number): Promise<T> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const expiry = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`timed out after ${ms} ms`)), ms);
+  });
+  return Promise.race([work, expiry]).finally(() => clearTimeout(timer));
+};
+
+type DigestChunkResult = {
+  found: [string, string][];
+  missing: number;
+  error: string | undefined;
+};
+
+const fetchCheckpointDigestChunk = async (
+  api: SuiGraphQLClient,
+  chunk: number[],
+  timeoutMs: number,
+): Promise<DigestChunkResult> => {
+  try {
+    const res = await withDeadline(
+      api.query({
+        query: CHECKPOINT_DIGESTS_50,
+        variables: toCheckpointDigestVariables(chunk),
+      }),
+      timeoutMs,
+    );
+    const aliases: Partial<Record<string, { digest?: string | null } | null>> = res.data ?? {};
+    const found = chunk.flatMap((sequence, i): [string, string][] => {
+      const digest = aliases[`c${i}`]?.digest;
+      return digest ? [[String(sequence), digest]] : [];
+    });
+    const missing = chunk.length - found.length;
+    return { found, missing, error: missing > 0 ? res.errors?.[0]?.message : undefined };
+  } catch (error) {
+    return {
+      found: [],
+      missing: chunk.length,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+};
+
+/**
+ * Best-effort checkpoint digests by sequence (string key), like `fetchCheckpointDigestsGrpc`: never
+ * throws, and a miss keeps the synthetic hash. Sequence 0 is skipped: the server cannot serve the
+ * genesis checkpoint's contents, and that error nulls every alias of the request.
+ *
+ * The requests run concurrently and `timeoutMs` bounds each of them, so it bounds the whole lookup.
+ * The shared fetcher stops timing a request once the response headers arrive, so a stalled body
+ * would otherwise hold the page that already has its history.
+ */
+export const getCheckpointDigestsGraphQL = async (
+  api: SuiGraphQLClient,
+  sequences: number[],
+  logger: Logger,
+  timeoutMs: number,
+): Promise<Map<string, string>> => {
+  const wanted = [...new Set(sequences.filter(seq => Number.isSafeInteger(seq) && seq > 0))];
+  const chunks = Array.from(
+    { length: Math.ceil(wanted.length / CHECKPOINT_DIGEST_BATCH_SIZE) },
+    (_, i) =>
+      wanted.slice(i * CHECKPOINT_DIGEST_BATCH_SIZE, (i + 1) * CHECKPOINT_DIGEST_BATCH_SIZE),
+  );
+  const results = await Promise.all(
+    chunks.map(chunk => fetchCheckpointDigestChunk(api, chunk, timeoutMs)),
+  );
+
+  const missing = results.reduce((total, result) => total + result.missing, 0);
+  if (missing > 0) {
+    const firstError = results.find(result => result.error !== undefined)?.error;
+    logger("warn", "sui-graphql:checkpoint-digests-failed", {
+      missing,
+      total: wanted.length,
+      ...(firstError !== undefined && { firstError }),
+    });
+  }
+  return new Map(results.flatMap(result => result.found));
 };
 
 /**

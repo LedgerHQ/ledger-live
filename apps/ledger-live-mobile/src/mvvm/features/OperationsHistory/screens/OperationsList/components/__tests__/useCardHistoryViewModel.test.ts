@@ -9,7 +9,7 @@ describe("useCardHistoryViewModel", () => {
     const { result } = renderHook(() => useCardHistoryViewModel(navigation), {
       overrideInitialState: (state: State) => ({
         ...state,
-        settings: { ...state.settings, discreetMode: true },
+        settingsSecurity: { ...state.settingsSecurity, hideBalance: true },
       }),
     });
 

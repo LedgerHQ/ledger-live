@@ -6,3 +6,20 @@
 The Agent Intent identity of a Ledger Wallet instance: its App-18 member credentials and the
 trustchain they belong to, one record per environment (production, staging). The flow that creates
 and checks it lives in `@features/platform-agent-intent`.
+
+## Persistence
+
+The app:
+
+1. mounts the default export (the reducer) under `AGENT_INTENT_IDENTITY_KEY`,
+2. dispatches `importAgentIntentIdentity` with the value it read (a string, still encrypted, is
+   ignored until a later import),
+3. persists `selectPersistedAgentIntentIdentity` whenever it is defined.
+
+A record that fails the schema is flagged corrupt until cleared, and entries this version cannot read
+are kept in the persisted value.
+
+The identity holds the member private key and the application encryption key. Keep the persisted
+value encrypted where the app can, and keep the slice and its actions out of debug tools:
+`isAgentIntentIdentityAction`, `redactAgentIntentIdentityAction` and
+`redactAgentIntentIdentityState` help.

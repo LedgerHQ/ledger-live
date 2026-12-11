@@ -16,6 +16,8 @@ export type BackupBannerProps = Readonly<{
   backupStorage: DeviceBackupStorage;
   /** Opens the OS update flow in restore mode. */
   onRestore: () => void;
+  /** The device is busy, e.g. installing apps: the banner actions are not available. */
+  disabled?: boolean;
 }>;
 
 export type BackupBannerConfirmation = "restore" | "delete";

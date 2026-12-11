@@ -1,6 +1,7 @@
 import "../../live-common-setup";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "bun:test";
 import { AgentIntentHttpError, type AgentIntentRecord } from "@ledgerhq/agent-intent-sdk";
+import { CliProcessExitError } from "../../cli-process-exit-error";
 import { installOutputCapture } from "../../shared/ui";
 import {
   activateAgentIntentMocks,
@@ -62,7 +63,7 @@ let serviceId: string | undefined;
 let cancelImpl: (intentId: string) => Promise<void>;
 let cancels: string[];
 let canAsk: boolean;
-let answer: boolean;
+let answer: boolean | CliProcessExitError;
 let questions: string[];
 let stdout: string[];
 let stderr: string[];
@@ -101,6 +102,7 @@ beforeAll(() =>
       canAskToConfirm: () => canAsk,
       askToConfirm: async (question: string) => {
         questions.push(question);
+        if (answer instanceof CliProcessExitError) throw answer;
         return answer;
       },
     },
@@ -250,6 +252,19 @@ describe("agent-intent cancel", () => {
     stderr = [];
     await runCancel({ yes: false });
     expect(stderr.join("")).toContain(`Not cancelled: intent ${INTENT_ID} is unchanged.`);
+  });
+
+  it("exits 130 and cancels nothing on Ctrl-C at the prompt", async () => {
+    canAsk = true;
+    readStatuses = ["crafted"];
+    answer = new CliProcessExitError(130);
+
+    await expect(runCancel({ yes: false, output: "json" })).rejects.toEqual(
+      new CliProcessExitError(130),
+    );
+
+    expect(cancels).toEqual([]);
+    expect(stdout.join("")).toBe("");
   });
 
   it("requires --yes when no one can answer a prompt, before signing in", async () => {

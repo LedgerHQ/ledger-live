@@ -88,8 +88,8 @@ let provider: ethers.JsonRpcProvider;
 let atlas: ReturnType<typeof atlasOf>;
 
 /** Whole units airdropped to the scenario's account: the chain starts with the dealer only. */
-const BNB_AIRDROP = 10_000;
-const USDT_AIRDROP = 100;
+const BNB_AIRDROP = "10000";
+const USDT_AIRDROP = "100";
 
 export const scenarioBnb: Scenario<GenericTransaction, Account> = {
   name: "Ledger Live Basic BNB Transactions",

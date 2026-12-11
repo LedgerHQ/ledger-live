@@ -15,8 +15,10 @@ import { Currency } from "@ledgerhq/live-e2e-shared/enum/Currency";
 import {
   FF_NEW_SEND_FLOW_ENABLED,
   FF_NEW_SEND_FLOW_FIRST_INTERACTION_BANNER_ENABLED,
+  isNewReceiveFlowEnabled,
 } from "tests/utils/featureFlagUtils";
 import { buildTags } from "tests/utils/tagsUtils";
+import { verifyAddressOnNewReceiveFlow } from "tests/utils/receiveUtils";
 
 const subAccounts: Array<{
   account: TokenAccount;
@@ -149,7 +151,7 @@ for (const token of subAccountReceive) {
           description: token.xrayTicket,
         },
       },
-      async ({ app }) => {
+      async ({ app, page, userdataFile }) => {
         await app.mainNavigation.openTargetFromMainNavigation("accounts");
         await app.accounts.navigateToAccountByName(getParentAccountName(token.account));
         await app.account.expectAccountVisibility(getParentAccountName(token.account));
@@ -160,6 +162,13 @@ for (const token of subAccountReceive) {
         if (token.shouldSelectReceiveCryptoOption) {
           await app.receive.expectReceiveMenu();
           await app.receive.clickReceive();
+        }
+        if (await isNewReceiveFlowEnabled(page)) {
+          await app.modularDialog.selectAssetByTicker(token.account.currency);
+          await app.modularDialog.selectNetwork(token.account.currency);
+          await app.modularDialog.selectAccountByName(token.account);
+          await verifyAddressOnNewReceiveFlow(app, { account: token.account, userdataFile });
+          return;
         }
         if (token.shouldSelectTokenOnReceiveFlow) {
           // e.g. for Hedera. This works together with the fact a family activate or not the receiveTokensConfig

@@ -13,6 +13,7 @@ type ViewModel = ReturnType<typeof useDeleteTokenViewModel>;
 const TRACK_NAMES: Record<ViewModel["infoStep"], string> = {
   blocked: "DeleteBlocked",
   confirm: "DeleteConfirm",
+  feeError: "DeleteFeeError",
   broadcasting: "DeleteBroadcasting",
   success: "DeleteSuccess",
   error: "DeleteError",
@@ -62,6 +63,20 @@ function useInfoState(viewModel: ViewModel): InfoStateProps {
         },
       };
     }
+    case "feeError":
+      return {
+        preset: "error",
+        testID: "xrp-delete-token-fee-error",
+        title: t("xrp.manageAssets.deleteFeeError.title"),
+        description: t("xrp.manageAssets.deleteFeeError.description", {
+          minimumAmount: viewModel.feeMinimum,
+        }),
+        primaryCta: {
+          label: t("xrp.manageAssets.deleteFeeError.swap"),
+          onPress: viewModel.onSwap,
+          testID: "xrp-delete-token-swap",
+        },
+      };
     case "broadcasting":
       return makeBroadcastingInfoState(
         t("send.newSendFlow.processingTransaction"),

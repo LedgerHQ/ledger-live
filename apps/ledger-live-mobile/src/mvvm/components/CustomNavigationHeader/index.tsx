@@ -3,7 +3,7 @@ import { View, StyleSheet } from "react-native";
 import HeaderTitle from "~/components/HeaderTitle";
 import type { NativeStackHeaderProps } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useExperimental } from "~/experimental";
+import { useIsExperimentalHeaderVisible } from "LLM/features/Settings/components/ExperimentalHeader";
 
 const NAVIGATION_HEADER_HEIGHT = 56;
 
@@ -18,7 +18,7 @@ const NAVIGATION_HEADER_HEIGHT = 56;
  */
 export default function CustomNavigationHeader({ options, route }: NativeStackHeaderProps) {
   const insets = useSafeAreaInsets();
-  const hasExperimentalHeader = useExperimental();
+  const hasExperimentalHeader = useIsExperimentalHeaderVisible();
 
   // When ExperimentalHeader is visible, don't add status bar padding (it's already handled)
   const topPadding = hasExperimentalHeader ? 0 : insets.top;

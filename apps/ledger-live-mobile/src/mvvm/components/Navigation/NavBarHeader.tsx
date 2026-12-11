@@ -3,7 +3,7 @@ import { View } from "react-native";
 import type { NativeStackHeaderProps } from "@react-navigation/native-stack";
 import { getHeaderTitle } from "@react-navigation/elements";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useExperimental } from "~/experimental";
+import { useIsExperimentalHeaderVisible } from "LLM/features/Settings/components/ExperimentalHeader";
 import {
   NavBar,
   NavBarContent,
@@ -69,7 +69,7 @@ export default function NavBarHeader({
   navBarDefaults,
 }: NavBarHeaderProps) {
   const insets = useSafeAreaInsets();
-  const hasExperimentalHeader = useExperimental();
+  const hasExperimentalHeader = useIsExperimentalHeaderVisible();
   const topPadding = hasExperimentalHeader ? 0 : insets.top;
 
   const lumen = options.lumenNavBar;

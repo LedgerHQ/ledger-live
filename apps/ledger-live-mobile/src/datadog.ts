@@ -30,6 +30,7 @@ import {
 } from "@features/platform-coin-observability";
 import {
   toDatadogBroadcastLog,
+  toDatadogSettlementLog,
   type LogEvent as TransactionLogEvent,
 } from "@ledgerhq/transaction-observability";
 import { containsIdentifiers, scrubResourceUrl } from "@features/platform-observability-redaction";
@@ -300,10 +301,11 @@ export function broadcastLogger(event: LogEvent): void {
   if (event.status === "success") {
     DdLogs.info("broadcast_success", { event: toBroadcastLogEvent(event) });
   } else {
-    const { event: loggedEvent, errorContext, error } = toBroadcastFailureLog(event);
+    const { event: loggedEvent, errorContext, error, errorGroup } = toBroadcastFailureLog(event);
     DdLogs.error("broadcast_failure", error.name, error.message, error.stack ?? "", {
       event: loggedEvent,
       errorContext,
+      error: { group: errorGroup },
     });
   }
 }
@@ -347,23 +349,42 @@ export function transactionBroadcastLogger(event: TransactionLogEvent): void {
 }
 
 /**
+ * On-chain settlement outcomes once a pending operation settles or expires, for every family and
+ * route. Gated on Datadog enablement and the `coinObservability` flag; never sampled.
+ */
+export function transactionSettlementLogger(event: TransactionLogEvent): void {
+  if (!isDatadogEnabled || !readCoinObservabilityConfig()) return;
+
+  const log = toDatadogSettlementLog(event);
+  if (!log) return;
+
+  switch (log.status) {
+    case "settled_success":
+      DdLogs.info(log.message, { settlement: log.attributes });
+      break;
+    case "expired_unconfirmed":
+      DdLogs.warn(log.message, { settlement: log.attributes });
+      break;
+    case "settled_failed":
+      DdLogs.error(log.message, { settlement: log.attributes });
+      break;
+  }
+}
+
+/**
  * A predicate function to determine the view name for tracking purposes.
  *
  * This function modifies the view name based on the current route and its parameters.
  * If the route is the Portfolio screen, it returns null to stop tracking.
- * For the Asset screen, it appends the currency ID to the tracked name.
  *
  * @param route - The current navigation route.
  * @param trackedName - The base name to be tracked.
  * @returns The modified view name or null if tracking should be stopped.
  */
-export const viewNamePredicate: ViewNamePredicate = ({ name, params }, trackedName) => {
+export const viewNamePredicate: ViewNamePredicate = ({ name }, trackedName) => {
   // If the route is the Portfolio screen, we stop the native navigation tracking as we will manually track the view
   if ([ScreenName.Portfolio, ScreenName.MarketList].includes(name as ScreenName)) {
     return null;
-  }
-  if ([ScreenName.Asset].includes(name as ScreenName) && params?.currency?.id) {
-    return `${trackedName}/${params?.currency?.id}`;
   }
   // For other routes,
   return trackedName;

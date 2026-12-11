@@ -20,7 +20,7 @@ export type ChecksScreenProps = {
   onSkipFirmwareCheck?: () => void;
   onAcceptUpdate: () => void;
   onDeclineUpdate: () => void;
-  onUpdatePressed?: () => void;
+  onRequestUpdate?: () => void;
   onInstallUpdate?: () => void;
   onUpdateSheetClosed?: () => void;
   screensFor?: (step: UpdateStep | null) => readonly TrackedScreen[];
@@ -32,9 +32,12 @@ export type ChecksScreenProps = {
   /** Missing while the machine cannot be left, so the close button is hidden. */
   onQuit?: () => void;
   /** Runs when the user taps a close control, before `onQuit`. Drawer Cancel does not call it. */
-  onClosePressed?: () => void;
+  onCloseScreen?: () => void;
   suspendSheets?: boolean;
-  /** The app's experimental header already takes the top inset. */
+  /**
+   * The app's experimental header already takes the top inset.
+   * @platform native
+   */
   hasExperimentalHeader?: boolean;
   onOpenExperimentalSettings: () => void;
   /**

@@ -1,4 +1,6 @@
 import { NavigatorScreenParams } from "@react-navigation/native";
+import type { Device as DmkDevice } from "@ledgerhq/live-dmk-shared";
+import type { OsUpdateFlowMode } from "@features/flow-device-os-update";
 import { Device } from "@ledgerhq/types-devices";
 import { DeviceInfo } from "@ledgerhq/types-live";
 import { NavigatorName, ScreenName } from "~/const";
@@ -23,6 +25,10 @@ export type BaseOnboardingNavigatorParamList = {
     deviceName: string;
     deviceInfo: DeviceInfo;
     onNameChange(name: string): void;
+  };
+  [ScreenName.OsUpdate]: {
+    device: DmkDevice;
+    mode?: OsUpdateFlowMode;
   };
   [NavigatorName.PasswordAddFlow]: NavigatorScreenParams<PasswordAddFlowParamList>;
   [NavigatorName.PasswordModifyFlow]: NavigatorScreenParams<PasswordModifyFlowParamList>;

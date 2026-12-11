@@ -32,7 +32,7 @@ describe("PnLinfoDetail", () => {
 
   it("masks the percentage in discreet mode", () => {
     render(<PnLinfoDetail {...makeProps({ percentage: 3 })} />, {
-      initialState: { settings: { discreetMode: true } },
+      initialState: { settings: {}, settingsSecurity: { hideBalance: true } },
     });
 
     expect(screen.getByText("***")).toBeVisible();

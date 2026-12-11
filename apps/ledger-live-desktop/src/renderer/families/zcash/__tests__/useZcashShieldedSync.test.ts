@@ -4,7 +4,15 @@ import { createFixtureAccount } from "@ledgerhq/coin-bitcoin/fixtures/common.fix
 import { CryptoCurrency } from "@domain/entity-currency-crypto";
 import type { ZcashAccount } from "@ledgerhq/coin-zcash/types";
 import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
-import { SYNC_TYPE_SHIELDED } from "@ledgerhq/types-live";
+import { SYNC_TYPE_SHIELDED, type Operation } from "@ledgerhq/types-live";
+import {
+  setCoinObservabilityConfigReader,
+  toCoinObservabilityConfig,
+} from "@features/platform-coin-observability";
+import {
+  resetTransactionObservers,
+  setTransactionObserver,
+} from "@ledgerhq/transaction-observability";
 import { act, renderHook, waitFor } from "tests/testSetup";
 import { updateAccountWithUpdater } from "~/renderer/actions/accounts";
 import { upsertShieldedSubscription } from "~/renderer/reducers/shieldedSyncSubscriptions";
@@ -307,5 +315,44 @@ describe("useZcashShieldedSync", () => {
         lastSyncError: null,
       },
     );
+  });
+
+  describe("with coin observability on", () => {
+    afterEach(() => {
+      resetTransactionObservers();
+      setCoinObservabilityConfigReader(null);
+    });
+
+    it("reports a pending operation the shielded sync settled, once the store holds the update", async () => {
+      const pending = { hash: "0xpending", type: "OUT", date: new Date() } as Operation;
+      const account = { ...buildAccount(), pendingOperations: [pending] } as ZcashAccount;
+      const settle = (a: ZcashAccount): ZcashAccount => ({
+        ...a,
+        pendingOperations: [],
+        operations: [{ ...pending, blockHeight: 100 }, ...a.operations],
+      });
+      mockedGetAccountBridge.mockReturnValue({
+        sync: () => new Observable(subscriber => subscriber.next(settle)),
+      } as unknown as ReturnType<typeof getAccountBridge>);
+      setCoinObservabilityConfigReader(() => toCoinObservabilityConfig({ enabled: true }));
+      const { result, store } = renderHook(() => useZcashShieldedSync(account), {
+        initialState: { accounts: [account], shieldedSyncSubscriptions: [] },
+      });
+      const emitted: unknown[] = [];
+      setTransactionObserver(event =>
+        emitted.push({
+          status: event.status,
+          storedPending: store.getState().accounts[0].pendingOperations,
+        }),
+      );
+
+      act(() => {
+        result.current.startShieldedSync();
+      });
+
+      await waitFor(() => {
+        expect(emitted).toEqual([{ status: "settled_success", storedPending: [] }]);
+      });
+    });
   });
 });

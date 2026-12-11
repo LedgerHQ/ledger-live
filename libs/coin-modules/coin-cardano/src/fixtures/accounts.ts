@@ -1,7 +1,12 @@
 import { CryptoCurrency } from "@ledgerhq/ledger-wallet-framework/types";
 import { BalanceHistoryCache } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
-import { CardanoAccount, CardanoDelegation, CardanoOutput } from "../types";
+import {
+  CARDANO_UTXO_MODEL_VERSION,
+  CardanoAccount,
+  CardanoDelegation,
+  CardanoOutput,
+} from "../types";
 
 const getDefaultUtxos = (): Array<CardanoOutput> => [
   {
@@ -82,5 +87,6 @@ export const getCardanoAccountFixture = (params: {
     utxos: params.utxos ?? getDefaultUtxos(),
     delegation: params.delegation as any,
     protocolParams: {} as any,
+    utxoModelVersion: CARDANO_UTXO_MODEL_VERSION,
   },
 });

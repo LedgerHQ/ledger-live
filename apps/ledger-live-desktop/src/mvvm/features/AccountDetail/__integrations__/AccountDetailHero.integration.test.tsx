@@ -207,6 +207,20 @@ describe("AccountDetail hero", () => {
     expect(screen.queryByTestId(`${HERO}-balance`)).toBeNull();
   });
 
+  it("shows a $0 balance for a funded testnet account without quotes", async () => {
+    renderHero(
+      funded(
+        genAccount("account-detail-hero-testnet", {
+          currency: getCryptoCurrencyById("ethereum_sepolia"),
+          operationsSize: 1,
+        }),
+        100000,
+      ),
+    );
+
+    expect(await screen.findByTestId(`${HERO}-balance`)).toBeVisible();
+  });
+
   it("lets the user pick which funded asset of the account to send", async () => {
     const { user } = renderHero(ethAccountWithToken);
 

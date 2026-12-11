@@ -1,4 +1,4 @@
-import type { Account, AccountLike, SignedOperation } from "@ledgerhq/types-live";
+import type { Account, AccountLike, Operation, SignedOperation } from "@ledgerhq/types-live";
 import { setEnv } from "@shared/env";
 import {
   buildBroadcastCommonEvent,
@@ -6,6 +6,7 @@ import {
   buildTransactionAbandonedEvent,
   buildTransactionFailureEvent,
   buildTransactionIntentEvent,
+  buildTransactionSettlementEvent,
   buildTransactionSuccessEvent,
 } from "./eventBuilders";
 import { TransactionDataSource, TransactionPathway, TransactionStage } from "./logEvent";
@@ -293,5 +294,99 @@ describe("outcome events", () => {
       stage: TransactionStage.Sign,
       errorCategory: ErrorCategory.UserModalDismissed,
     });
+  });
+});
+
+describe("buildTransactionSettlementEvent", () => {
+  const pendingOperation = (fields: Record<string, unknown>) =>
+    ({
+      hash: "0xhash",
+      accountId: "account-id",
+      senders: ["0xsender"],
+      recipients: ["0xrecipient"],
+      date: new Date(1_000),
+      extra: { validators: ["cosmosvaloper1"] },
+      ...fields,
+    }) as unknown as Operation;
+
+  it("reports the outcome and the time to settle, and nothing that identifies the user", () => {
+    const event = buildTransactionSettlementEvent({
+      account: cosmos,
+      mainAccount: cosmos,
+      operation: pendingOperation({ type: "DELEGATE" }),
+      outcome: "settled_failed",
+      now: 5_000,
+      sessionStartedAt: 500,
+    });
+
+    expect(event).toEqual({
+      status: "settled_failed",
+      stage: TransactionStage.Settlement,
+      appVersion: "llc/test",
+      pathway: TransactionPathway.Unknown,
+      currencyId: "cosmos",
+      family: "cosmos",
+      operationType: "DELEGATE",
+      isTestnet: false,
+      timeToSettleMs: 4_000,
+    });
+  });
+
+  it("attributes a token transfer to its token", () => {
+    const tokenAccount = {
+      type: "TokenAccount",
+      token: { id: "ethereum/erc20/usdc", ticker: "USDC" },
+    } as unknown as AccountLike;
+
+    const event = buildTransactionSettlementEvent({
+      account: tokenAccount,
+      mainAccount: sei,
+      operation: pendingOperation({ type: "OUT" }),
+      outcome: "settled_success",
+      now: 1_000,
+    });
+
+    expect(event).toMatchObject({ currencyId: "sei_evm", tokenId: "ethereum/erc20/usdc" });
+  });
+
+  it("flags a testnet currency", () => {
+    const testnet = account({ id: "ethereum_sepolia", family: "evm", ticker: "ETH" });
+    (testnet.currency as { isTestnetFor?: string }).isTestnetFor = "ethereum";
+
+    const event = buildTransactionSettlementEvent({
+      account: testnet,
+      mainAccount: testnet,
+      operation: pendingOperation({ type: "OUT" }),
+      outcome: "expired_unconfirmed",
+      now: 1_000,
+    });
+
+    expect(event.isTestnet).toBe(true);
+  });
+
+  it("never reports a negative time to settle", () => {
+    const event = buildTransactionSettlementEvent({
+      account: cosmos,
+      mainAccount: cosmos,
+      operation: pendingOperation({ type: "OUT" }),
+      outcome: "expired_unconfirmed",
+      now: 0,
+      sessionStartedAt: 0,
+    });
+
+    expect(event.timeToSettleMs).toBe(0);
+  });
+
+  it("leaves out the time to settle of an operation signed before this app session", () => {
+    const event = buildTransactionSettlementEvent({
+      account: cosmos,
+      mainAccount: cosmos,
+      operation: pendingOperation({ type: "OUT" }),
+      outcome: "settled_success",
+      now: 5_000,
+      sessionStartedAt: 2_000,
+    });
+
+    expect(event).not.toHaveProperty("timeToSettleMs");
   });
 });

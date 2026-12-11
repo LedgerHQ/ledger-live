@@ -1,3 +1,4 @@
+import { TEST_LOGGER } from "../../test/logger";
 import type {
   StakingTransactionIntent,
   TransactionIntent,
@@ -715,6 +716,7 @@ describe("buildVersionedTransaction", () => {
     const rawTransaction = transaction({ raw: "test" });
     const [solanaTransaction, recentBlockhash, addSignatureCallback] =
       await buildVersionedTransaction(
+        TEST_LOGGER,
         ADDRESS,
         rawTransaction,
         createMockChainApi(BLOCKHASH, LAST_VALID_BLOCK_HEIGHT),
@@ -743,6 +745,7 @@ describe("buildVersionedTransaction", () => {
     const nonRawTransaction = transaction();
     const [solanaTransaction, recentBlockhash, addSignatureCallback] =
       await buildVersionedTransaction(
+        TEST_LOGGER,
         ADDRESS,
         nonRawTransaction,
         createMockChainApi(BLOCKHASH, LAST_VALID_BLOCK_HEIGHT),
@@ -774,6 +777,7 @@ describe("buildVersionedTransaction", () => {
     const rawTransaction = transaction({ raw: "test" });
     const [solanaTransaction, recentBlockhash, addSignatureCallback] =
       await buildVersionedTransaction(
+        TEST_LOGGER,
         ADDRESS,
         rawTransaction,
         createMockChainApi(BLOCKHASH, LAST_VALID_BLOCK_HEIGHT),
@@ -806,6 +810,7 @@ describe("buildVersionedTransaction", () => {
     const rawTransaction = transaction({ raw: "test" });
     const [solanaTransaction, recentBlockhash, addSignatureCallback] =
       await buildVersionedTransaction(
+        TEST_LOGGER,
         ADDRESS,
         rawTransaction,
         createMockChainApi(BLOCKHASH, LAST_VALID_BLOCK_HEIGHT),
@@ -838,6 +843,7 @@ describe("buildVersionedTransaction", () => {
     const rawTransaction = transaction({ raw: "test" });
     const [solanaTransaction, recentBlockhash, addSignatureCallback] =
       await buildVersionedTransaction(
+        TEST_LOGGER,
         ADDRESS,
         rawTransaction,
         createMockChainApi(BLOCKHASH, LAST_VALID_BLOCK_HEIGHT),
@@ -870,6 +876,7 @@ describe("buildVersionedTransaction", () => {
     const rawTransaction = transaction({ raw: "test" });
     const [solanaTransaction, recentBlockhash, addSignatureCallback] =
       await buildVersionedTransaction(
+        TEST_LOGGER,
         ADDRESS,
         rawTransaction,
         createMockChainApi(BLOCKHASH, LAST_VALID_BLOCK_HEIGHT),
@@ -901,6 +908,7 @@ describe("buildVersionedTransaction", () => {
 
     const rawTransaction = transaction({ raw: "test" });
     const [solanaTransaction, , addSignatureCallback] = await buildVersionedTransaction(
+      TEST_LOGGER,
       ADDRESS,
       rawTransaction,
       createMockChainApi(BLOCKHASH, LAST_VALID_BLOCK_HEIGHT),
@@ -935,7 +943,13 @@ describe("buildInstructions edge cases", () => {
     } as unknown as Transaction;
 
     await expect(
-      buildVersionedTransaction(ADDRESS, tx, createMockChainApi(BLOCKHASH, 1), TEST_CONFIG),
+      buildVersionedTransaction(
+        TEST_LOGGER,
+        ADDRESS,
+        tx,
+        createMockChainApi(BLOCKHASH, 1),
+        TEST_CONFIG,
+      ),
     ).rejects.toThrow("missing command descriptor");
   });
 
@@ -955,10 +969,21 @@ describe("buildInstructions edge cases", () => {
         },
       },
     } as unknown as Transaction;
+    const logger = jest.fn();
 
     await expect(
-      buildVersionedTransaction(ADDRESS, tx, createMockChainApi(BLOCKHASH, 1), TEST_CONFIG),
+      buildVersionedTransaction(logger, ADDRESS, tx, createMockChainApi(BLOCKHASH, 1), TEST_CONFIG),
     ).rejects.toThrow("can not build invalid command");
+
+    expect(logger).toHaveBeenCalledTimes(1);
+    expect(logger).toHaveBeenCalledWith(
+      "solana/buildTransaction",
+      "can not build invalid command",
+      {
+        data: { amount: "Amount too low" },
+        context: { commandKind: "transfer" },
+      },
+    );
   });
 
   it("should throw for raw command kind", async () => {
@@ -979,7 +1004,13 @@ describe("buildInstructions edge cases", () => {
     } as unknown as Transaction;
 
     await expect(
-      buildVersionedTransaction(ADDRESS, tx, createMockChainApi(BLOCKHASH, 1), TEST_CONFIG),
+      buildVersionedTransaction(
+        TEST_LOGGER,
+        ADDRESS,
+        tx,
+        createMockChainApi(BLOCKHASH, 1),
+        TEST_CONFIG,
+      ),
     ).rejects.toThrow("Raw transactions should not be built with this function");
   });
 
@@ -1005,6 +1036,7 @@ describe("buildInstructions edge cases", () => {
     } as unknown as Transaction;
 
     const [solTx] = await buildVersionedTransaction(
+      TEST_LOGGER,
       ADDRESS,
       tx,
       createMockChainApi(BLOCKHASH, 1),
@@ -1019,6 +1051,18 @@ describe("buildInstructions edge cases", () => {
 // ---------------------------------------------------------------------------
 // craftTransaction – staking intents
 // ---------------------------------------------------------------------------
+
+function stakeCreationIntent(amount: bigint, useAllAmount?: boolean): StakingTransactionIntent {
+  return {
+    intentType: "staking",
+    type: "stake.createAccount",
+    sender: TEST_ADDRESS,
+    recipient: TEST_RECIPIENT,
+    amount,
+    useAllAmount,
+    asset: { type: "native" },
+  } as StakingTransactionIntent;
+}
 
 describe("craftTransaction – staking", () => {
   const mockGetLatestBlockhash = jest.fn().mockResolvedValue({
@@ -1098,6 +1142,45 @@ describe("craftTransaction – staking", () => {
 
       expect(result.details?.estimatedFee).toBe("42000");
       expect(mockGetFeeForMessage).not.toHaveBeenCalled();
+    });
+
+    describe("the deposit of the stake account, the amount plus the rent", () => {
+      const RENT = 2_282_880n;
+      const LARGEST_SAFE_AMOUNT = BigInt(Number.MAX_SAFE_INTEGER) - RENT;
+
+      it("should craft the largest deposit that a number holds exactly", async () => {
+        await craftTransaction(api, TEST_CONFIG, stakeCreationIntent(LARGEST_SAFE_AMOUNT));
+
+        expect(mockedBuildStakeCreateAccountInstructions).toHaveBeenCalledWith(
+          api,
+          expect.objectContaining({ amount: Number(LARGEST_SAFE_AMOUNT) }),
+          DEFAULT_COMPUTE_UNIT_MARGIN,
+        );
+      });
+
+      it("should craft the whole balance when it is the largest number that holds exactly", async () => {
+        await craftTransaction(
+          api,
+          TEST_CONFIG,
+          stakeCreationIntent(BigInt(Number.MAX_SAFE_INTEGER), true),
+        );
+
+        expect(mockedBuildStakeCreateAccountInstructions).toHaveBeenCalledWith(
+          api,
+          expect.objectContaining({ amount: Number.MAX_SAFE_INTEGER - Number(RENT) }),
+          DEFAULT_COMPUTE_UNIT_MARGIN,
+        );
+      });
+
+      it.each([
+        ["an amount", stakeCreationIntent(LARGEST_SAFE_AMOUNT + 1n)],
+        ["the whole balance", stakeCreationIntent(BigInt(Number.MAX_SAFE_INTEGER) + 1n, true)],
+      ])("should throw rather than round the deposit of %s", async (_name, intent) => {
+        await expect(craftTransaction(api, TEST_CONFIG, intent)).rejects.toThrow(
+          "Amount exceeds safe integer range",
+        );
+        expect(mockedBuildStakeCreateAccountInstructions).not.toHaveBeenCalled();
+      });
     });
   });
 

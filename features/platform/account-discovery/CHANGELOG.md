@@ -1,5 +1,26 @@
 # @features/platform-account-discovery
 
+## 0.4.0-next.0
+
+### Minor Changes
+
+- [#26096](https://github.com/LedgerHQ/ledger-live/pull/26096) [`7dcd26f`](https://github.com/LedgerHQ/ledger-live/commit/7dcd26f7b654e0ad18ccf7df87b88c684912a665) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Move the scan policy and the account candidate from @domain/entity-derivation to @features/platform-account-discovery, and name the candidate's mode legacyDerivationMode
+
+- [#26089](https://github.com/LedgerHQ/ledger-live/pull/26089) [`99a3f51`](https://github.com/LedgerHQ/ledger-live/commit/99a3f51373b7d08ce74909238ab8ad72bd48a8ec) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Split the account status entity into account existence and account gate, so reading a gate never needs a sync on a family without a gate rule
+
+### Patch Changes
+
+- Updated dependencies [[`3c61d1a`](https://github.com/LedgerHQ/ledger-live/commit/3c61d1adf2ede13e3436bd607097b7f1298513fc), [`17970c8`](https://github.com/LedgerHQ/ledger-live/commit/17970c89f5ee3b0a743c302d1ed29d7bf17dfe79), [`d0011f7`](https://github.com/LedgerHQ/ledger-live/commit/d0011f71ea1a610e04c4b9054919dc451fc21801), [`99a3f51`](https://github.com/LedgerHQ/ledger-live/commit/99a3f51373b7d08ce74909238ab8ad72bd48a8ec), [`0e28d3e`](https://github.com/LedgerHQ/ledger-live/commit/0e28d3e849e077a12d42f6ca7dcf1f8a944b2c1f)]:
+  - @domain/entity-account@0.7.0-next.0
+  - @domain/entity-currency-crypto@0.23.0-next.0
+  - @domain/entity-derivation-path@0.5.0-next.0
+  - @domain/entity-derivation-mode@0.1.0-next.0
+  - @domain/entity-account-existence@0.2.0-next.0
+  - @domain/entity-account-descriptor@0.10.0-next.0
+  - @domain/api-account-data@0.9.0-next.0
+  - @domain/entity-account-context@0.2.2-next.0
+  - @domain/entity-network@0.2.2-next.0
+
 ## 0.3.1
 
 ### Patch Changes

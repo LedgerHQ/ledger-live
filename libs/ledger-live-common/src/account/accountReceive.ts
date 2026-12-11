@@ -5,7 +5,7 @@ import {
   ReceivePathUnknownError,
   type AccountReceive,
 } from "@domain/entity-account-receive";
-import { LegacyDerivationPathSchema, type DerivationPath } from "@domain/entity-derivation";
+import { LegacyDerivationPathSchema, type DerivationPath } from "@domain/entity-derivation-path";
 import { redactAccountId } from "./accountDescriptor";
 
 /** The path the device is asked at: throws rather than leave the address unverified. */

@@ -1,3 +1,4 @@
+import { settingsAssetManagementInitialState } from "@domain/entity-settings-asset-management";
 import { renderHook, withFlagOverrides } from "tests/testSetup";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
@@ -48,8 +49,11 @@ describe("usePortfolioViewModel", () => {
         accounts,
         settings: {
           ...wallet40AndExchangeSettings,
-          filterTokenOperationsZeroAmount: true,
           showClearCacheBanner: true,
+        },
+        settingsAssetManagement: {
+          ...settingsAssetManagementInitialState,
+          filterTokenOperationsZeroAmount: true,
         },
         ...wallet40AndExchangeFeatureFlags,
       },

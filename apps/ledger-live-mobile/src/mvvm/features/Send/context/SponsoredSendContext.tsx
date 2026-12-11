@@ -63,6 +63,7 @@ type SponsoredSendContextValue = Readonly<{
   selectSponsored: () => void;
   selectStandard: () => void;
   available: boolean;
+  eligibilityPending: boolean;
   sponsoredFeeAmounts: SponsoredFeeAmounts | null;
   savingsFiatFormatted: string | null;
   /** The sub-account the sponsored fee is paid from; null when the account holds none. */
@@ -105,6 +106,7 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
   const {
     mainAccount,
     seam,
+    eligibility,
     intent,
     intentFailed,
     state: sponsoredState,
@@ -120,6 +122,8 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
   });
 
   const counterValueCurrency = useSelector(counterValueCurrencySelector);
+  // From the session, not the quote: the quote sees no seam while a rent is arriving.
+  const eligibilityPending = seam != null && eligibility === "pending";
   const seamForNewRent = rentArriving ? null : seam;
   const {
     available,
@@ -133,6 +137,7 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
     mainAccount,
     seam: seamForNewRent,
     intent,
+    eligibility,
     intentFailed,
     refresh: sponsoredState.phase === SPONSORED_PHASE.IDLE,
     counterValueCurrency,
@@ -241,6 +246,7 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
       committedRentFee,
       feeCurrencyTicker,
       available,
+      eligibilityPending,
       feeTokenAccount,
       rentArriving,
       approvedFee,
@@ -263,6 +269,7 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
       committedRentFee,
       feeCurrencyTicker,
       available,
+      eligibilityPending,
       feeTokenAccount,
       rentArriving,
       approvedFee,

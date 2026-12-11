@@ -7,10 +7,18 @@ import earnBg from "~/renderer/images/backgrounds/earn.webp";
 export const PAGE_BACKGROUNDS: Record<string, string> = {
   "/": homeBg,
   "/earn": earnBg,
+  "/platform": homeBg,
   "/card-new-wallet": cardBg,
   "/paytab": cardBg,
   "/swap": swapBg,
   "/exchange": swapBg,
+  "/cryptos": homeBg,
+  "/assets": homeBg,
+  "/history": homeBg,
+  "/settings": homeBg,
+  "/asset": homeBg,
+  "/account": homeBg,
+  "/market": homeBg,
 } as const;
 
 export const BACKGROUND_SIZE = "460px 285px";

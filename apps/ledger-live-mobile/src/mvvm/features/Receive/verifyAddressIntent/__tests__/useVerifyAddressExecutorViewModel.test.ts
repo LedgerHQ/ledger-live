@@ -10,7 +10,7 @@ import getAddress from "@ledgerhq/live-common/hw/getAddress/index";
 import { createFixtureTokenAccount } from "@ledgerhq/live-common/mock/fixtures/cryptoCurrencies";
 import { NEVER } from "rxjs";
 import { AddressSchema } from "@domain/entity-network";
-import { DerivationPathSchema } from "@domain/entity-derivation";
+import { DerivationPathSchema } from "@domain/entity-derivation-path";
 import { useVerifyAddressExecutorViewModel } from "../useVerifyAddressExecutorViewModel";
 import { VERIFY_ACCOUNT, VERIFY_SELECTION, withVerifyAccount } from "./verifyAddress.fixture";
 

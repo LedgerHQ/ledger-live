@@ -88,7 +88,11 @@ describe("TON api (mainnet)", () => {
         type: "OUT",
         asset: { type: "native" },
         value: 100000000n,
-        tx: expect.objectContaining({ hash: jettonSendTx.in_msg.hash, fees: 2600565n + 535471n }),
+        tx: expect.objectContaining({
+          hash: jettonSendTx.in_msg.hash,
+          fees: 2600565n + 535471n,
+          feesAsset: { type: "native" },
+        }),
       }),
     );
     expect(operations).toContainEqual(

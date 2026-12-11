@@ -1,15 +1,12 @@
-import type { AccountGate } from "@domain/entity-account-status";
 import type { CryptoCurrencyId } from "@domain/entity-currency-crypto";
-import type { DerivationMode } from "@domain/entity-derivation";
 
 export interface DiscoveredRow {
   readonly key: string;
-  readonly derivationMode: DerivationMode;
+  /** The legacy mode key of the candidate, shown as is. */
+  readonly legacyDerivationMode: string;
   readonly index: number;
   /** `false` for the first empty account of a mode, offered for creation. */
   readonly used: boolean;
-  /** What the account must do first, e.g. `onboarding`; absent when nothing. */
-  readonly gate?: AccountGate["type"];
   /** The descriptor in its text form: `account:2:<type>:<name>:<env>:<key>:<path>`. */
   readonly descriptor: string;
   /** Milliseconds from the start of the scan to the moment the account was found. */
@@ -32,7 +29,7 @@ export interface ScanCurrency {
 
 export interface ScanCounters {
   readonly derivations: number;
-  readonly statusReads: number;
+  readonly existenceReads: number;
 }
 
 export type CompletionStatus = "waiting" | "awaiting-approval" | "completed" | "refused" | "failed";

@@ -95,6 +95,7 @@ type SetupTestOptions = {
   readonly deviceNotFoundDelay?: number;
   readonly successDelay?: number;
   readonly embedded?: boolean;
+  readonly autoConnect?: boolean;
   /** Replayed by the discovery service to each new subscriber. */
   readonly alreadyDiscoveredDevices?: Array<DiscoveredDevice>;
 };
@@ -113,6 +114,7 @@ const setupTest = ({
   deviceNotFoundDelay,
   successDelay,
   embedded,
+  autoConnect,
   alreadyDiscoveredDevices,
 }: SetupTestOptions = {}) => {
   const discoveredDevices = alreadyDiscoveredDevices
@@ -155,6 +157,7 @@ const setupTest = ({
     ...(deviceNotFoundDelay === undefined ? {} : { deviceNotFoundDelay }),
     ...(successDelay === undefined ? {} : { successDelay }),
     ...(embedded === undefined ? {} : { embedded }),
+    ...(autoConnect === undefined ? {} : { autoConnect }),
   });
   startedMachines.push(machine);
 
@@ -727,6 +730,176 @@ describe("ConnectNewDeviceStateMachine", () => {
 
       expect(setup.states).toHaveLength(statesCountAtDone);
       expect(setup.onConnected).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("Auto-connect", () => {
+    it("GIVEN auto-connect, WHEN the first result has one device, THEN it should connect to it without emitting it", async () => {
+      // GIVEN
+      const { connect, discoverDevices, lastState, machine, states } = setupTest({
+        autoConnect: true,
+      });
+      machine.start();
+
+      // WHEN
+      discoverDevices([nanoX]);
+      await flushPromises();
+
+      // THEN
+      expect(connect).toHaveBeenCalledWith(expect.objectContaining({ device: nanoX }));
+      expect(lastState(ConnectNewDeviceUIStateTypes.Connected).device).toEqual(nanoXDevice);
+      expect(
+        states.filter(
+          state => state.type === ConnectNewDeviceUIStateTypes.Discovering && state.devices.length,
+        ),
+      ).toEqual([]);
+    });
+
+    it("GIVEN auto-connect, WHEN the first result has two devices, THEN it should emit the list and not connect", async () => {
+      // GIVEN
+      const { connect, discoverDevices, lastState, machine } = setupTest({ autoConnect: true });
+      machine.start();
+
+      // WHEN
+      discoverDevices([nanoX, stax]);
+      await flushPromises();
+
+      // THEN
+      expect(connect).not.toHaveBeenCalled();
+      expect(lastState(ConnectNewDeviceUIStateTypes.Discovering).devices).toHaveLength(2);
+    });
+
+    it("GIVEN auto-connect and a first result with two devices, WHEN one device leaves, THEN it should not connect to the other one", async () => {
+      // GIVEN
+      const { connect, discoverDevices, lastState, machine } = setupTest({ autoConnect: true });
+      machine.start();
+      discoverDevices([nanoX, stax]);
+
+      // WHEN
+      discoverDevices([stax]);
+      await flushPromises();
+
+      // THEN
+      expect(connect).not.toHaveBeenCalled();
+      expect(
+        lastState(ConnectNewDeviceUIStateTypes.Discovering).devices.filter(
+          ({ isAvailable }) => isAvailable,
+        ),
+      ).toHaveLength(1);
+    });
+
+    it("GIVEN auto-connect, WHEN the first results are empty and a device is then discovered, THEN it should connect to it", async () => {
+      // GIVEN
+      const { connect, discoverDevices, machine } = setupTest({ autoConnect: true });
+      machine.start();
+      discoverDevices([]);
+
+      // WHEN
+      discoverDevices([nanoX]);
+      await flushPromises();
+
+      // THEN
+      expect(connect).toHaveBeenCalledWith(expect.objectContaining({ device: nanoX }));
+    });
+
+    it("GIVEN auto-connect and a device already discovered, WHEN the machine starts, THEN it should connect to it", async () => {
+      // GIVEN
+      const { connect, machine } = setupTest({
+        autoConnect: true,
+        alreadyDiscoveredDevices: [nanoX],
+      });
+
+      // WHEN
+      machine.start();
+      await flushPromises();
+
+      // THEN
+      expect(connect).toHaveBeenCalledWith(expect.objectContaining({ device: nanoX }));
+    });
+
+    it("GIVEN auto-connect and a filter that hides a device, WHEN the first result has it and one shown device, THEN it should connect to the shown device", async () => {
+      // GIVEN
+      const hideStax: ConnectNewDeviceFilterListedDevices = listedDevices =>
+        listedDevices.filter(({ discoveredDevice }) => discoveredDevice.id !== stax.id);
+      const { connect, discoverDevices, machine } = setupTest({
+        autoConnect: true,
+        filterListedDevices: hideStax,
+      });
+      machine.start();
+
+      // WHEN
+      discoverDevices([stax, nanoX]);
+      await flushPromises();
+
+      // THEN
+      expect(connect).toHaveBeenCalledWith(expect.objectContaining({ device: nanoX }));
+    });
+
+    it("GIVEN no auto-connect input, WHEN the first result has one device, THEN it should emit it and not connect", async () => {
+      // GIVEN
+      const { connect, discoverDevices, lastState, machine } = setupTest();
+      machine.start();
+
+      // WHEN
+      discoverDevices([nanoX]);
+      await flushPromises();
+
+      // THEN
+      expect(connect).not.toHaveBeenCalled();
+      expect(lastState(ConnectNewDeviceUIStateTypes.Discovering).devices).toHaveLength(1);
+    });
+
+    it("GIVEN an auto-connection that failed, WHEN the user closes the error, THEN it should list the device and not connect again", async () => {
+      // GIVEN
+      const connect = jest.fn().mockRejectedValue(new Error("connection failed"));
+      const { discoverDevices, lastState, machine } = setupTest({ autoConnect: true, connect });
+      machine.start();
+      discoverDevices([nanoX]);
+      await flushPromises();
+
+      // WHEN
+      lastState(ConnectNewDeviceUIStateTypes.ConnectionError).close();
+      discoverDevices([nanoX]);
+      await flushPromises();
+
+      // THEN
+      expect(connect).toHaveBeenCalledTimes(1);
+      expect(lastState(ConnectNewDeviceUIStateTypes.Discovering).devices).toHaveLength(1);
+    });
+
+    it("GIVEN an auto-connection, WHEN a second device appears while it connects, THEN it should keep the running connection", async () => {
+      // GIVEN
+      let resolveConnect: (sessionId: string) => void = () => undefined;
+      const connect = jest.fn(() => new Promise<string>(resolve => (resolveConnect = resolve)));
+      const { discoverDevices, lastState, machine } = setupTest({ autoConnect: true, connect });
+      machine.start();
+      discoverDevices([nanoX]);
+
+      // WHEN
+      discoverDevices([nanoX, stax]);
+      resolveConnect("session-id");
+      await flushPromises();
+
+      // THEN
+      expect(connect).toHaveBeenCalledTimes(1);
+      expect(lastState(ConnectNewDeviceUIStateTypes.Connected).device).toEqual(nanoXDevice);
+    });
+
+    it("GIVEN auto-connect and a discovery error, WHEN the user ignores it and one device is discovered, THEN it should connect to it", async () => {
+      // GIVEN
+      const { connect, discoverDevices, emitDiscoveryError, lastState, machine } = setupTest({
+        autoConnect: true,
+      });
+      machine.start();
+      emitDiscoveryError(makeDiscoveryError());
+
+      // WHEN
+      lastState(ConnectNewDeviceUIStateTypes.DiscoveryError).ignore();
+      discoverDevices([nanoX]);
+      await flushPromises();
+
+      // THEN
+      expect(connect).toHaveBeenCalledWith(expect.objectContaining({ device: nanoX }));
     });
   });
 

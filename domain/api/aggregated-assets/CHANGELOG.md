@@ -1,5 +1,22 @@
 # @domain/api-aggregated-assets
 
+## 0.10.0-next.0
+
+### Minor Changes
+
+- [#26342](https://github.com/LedgerHQ/ledger-live/pull/26342) [`6cc11cd`](https://github.com/LedgerHQ/ledger-live/commit/6cc11cdf1565d2befd1018e0e742a5f2cc9ccdfd) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Fix the 6 months timeframe: read the 6M price change from the market API's 200D value, add 6M and 5Y to the mobile asset page with a scrollable timeframe selector, drop 6M from the mobile market filters, and label the desktop market columns "1D Volume" and "Price change"
+
+### Patch Changes
+
+- Updated dependencies [[`07cd42b`](https://github.com/LedgerHQ/ledger-live/commit/07cd42b3bf9a7375e52694537110991f2b6b13fe), [`b37e73c`](https://github.com/LedgerHQ/ledger-live/commit/b37e73c9aebe2a6be134b803d6b6827c43f4e00c), [`17970c8`](https://github.com/LedgerHQ/ledger-live/commit/17970c89f5ee3b0a743c302d1ed29d7bf17dfe79)]:
+  - @shared/api-services@0.16.0-next.0
+  - @domain/entity-currency-crypto@0.23.0-next.0
+  - @domain/entity-interest-rate@0.4.1-next.0
+  - @domain/api-currency-token@0.9.3-next.0
+  - @domain/entity-currency@0.5.4-next.0
+  - @domain/entity-currency-token@0.6.3-next.0
+  - @domain/entity-aggregated-asset@0.5.1-next.0
+
 ## 0.9.0
 
 ### Minor Changes
@@ -277,29 +294,5 @@
   - @domain/api-currency-token@0.6.3-next.0
   - @domain/entity-currency@0.4.5-next.0
   - @domain/entity-currency-token@0.5.4-next.0
-
-## 0.5.2
-
-### Patch Changes
-
-- Updated dependencies [[`40d296b`](https://github.com/LedgerHQ/ledger-live/commit/40d296b822381cc5d05616acafa1bca61e500dce), [`98e3038`](https://github.com/LedgerHQ/ledger-live/commit/98e303872684da47feca343c0db7d83fcce857b2), [`a62ad28`](https://github.com/LedgerHQ/ledger-live/commit/a62ad28e4900a887567fb61fb8f197af4fa5a23b), [`c48d6d7`](https://github.com/LedgerHQ/ledger-live/commit/c48d6d71b7ec0318cfec3277c119284a88d652f7)]:
-  - @shared/env@0.8.0
-  - @shared/api-services@0.8.0
-  - @domain/entity-currency-crypto@0.13.0
-  - @domain/api-currency-token@0.6.2
-  - @domain/entity-currency@0.4.4
-  - @domain/entity-currency-token@0.5.3
-
-## 0.5.2-next.0
-
-### Patch Changes
-
-- Updated dependencies [[`40d296b`](https://github.com/LedgerHQ/ledger-live/commit/40d296b822381cc5d05616acafa1bca61e500dce), [`98e3038`](https://github.com/LedgerHQ/ledger-live/commit/98e303872684da47feca343c0db7d83fcce857b2), [`a62ad28`](https://github.com/LedgerHQ/ledger-live/commit/a62ad28e4900a887567fb61fb8f197af4fa5a23b), [`c48d6d7`](https://github.com/LedgerHQ/ledger-live/commit/c48d6d71b7ec0318cfec3277c119284a88d652f7)]:
-  - @shared/env@0.8.0-next.0
-  - @shared/api-services@0.8.0-next.0
-  - @domain/entity-currency-crypto@0.13.0-next.0
-  - @domain/api-currency-token@0.6.2-next.0
-  - @domain/entity-currency@0.4.4-next.0
-  - @domain/entity-currency-token@0.5.3-next.0
 
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

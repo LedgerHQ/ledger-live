@@ -1,6 +1,6 @@
 {
   "name": "@devtools/registry",
-  "version": "0.12.0",
+  "version": "0.13.0-next.0",
   "private": true,
   "description": "Static registry of lazy-loaded DevTools modules",
   "main": "src/index.ts",
@@ -34,7 +34,8 @@
     "@devtools/app-config": "workspace:*",
     "@devtools/account-name": "workspace:*",
     "@devtools/account-receive": "workspace:*",
-    "@devtools/account-status": "workspace:*",
+    "@devtools/account-existence": "workspace:*",
+    "@devtools/account-gate": "workspace:*",
     "@devtools/mock-accounts": "workspace:*",
     "@devtools/account-detail": "workspace:*",
     "@devtools/account-discovery": "workspace:*",
@@ -46,7 +47,8 @@
     "@devtools/modular-drawer": "workspace:*",
     "@devtools/crypto-assets-list": "workspace:*",
     "@devtools/wallet-features": "workspace:*",
-    "@devtools/contacts": "workspace:*"
+    "@devtools/contacts": "workspace:*",
+    "@devtools/toasts": "workspace:*"
   },
   "peerDependencies": {
     "react": ">=19"

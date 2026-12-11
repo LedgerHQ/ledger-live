@@ -19,7 +19,6 @@ import DrawerProvider from "~/renderer/drawers/Provider";
 import Default from "./Default";
 import { ServiceStatusProviderWrapper } from "~/renderer/components/ServiceStatusProviderWrapper";
 import { PlatformAppProviderWrapper } from "~/renderer/components/PlatformAppProviderWrapper";
-import { ToastProvider } from "@ledgerhq/live-common/notifications/ToastProvider/index";
 import { themeSelector } from "./actions/general";
 import { ConnectEnvsToDatadog } from "~/renderer/components/ConnectEnvsToDatadog";
 import { DatadogRouteViews } from "~/datadog/DatadogRouteViews";
@@ -98,26 +97,24 @@ const InnerApp = () => {
             <UpdaterProvider>
               <AppDataStorageProvider>
                 <DeviceManagementKitProvider>
-                  <ToastProvider>
-                    <ServiceStatusProviderWrapper>
-                      <Router>
-                        <DatadogRouteViews />
-                        <PostOnboardingProviderWrapped>
-                          <PlatformAppProviderWrapper>
-                            <DrawerProvider>
-                              <QueryClientProvider client={queryClient}>
-                                <Default />
-                                <MockServerDeviceWindow />
-                                <FamilyAppEffects />
-                                <DevToolsWindow />
-                                <ReactQueryDevtoolsProvider />
-                              </QueryClientProvider>
-                            </DrawerProvider>
-                          </PlatformAppProviderWrapper>
-                        </PostOnboardingProviderWrapped>
-                      </Router>
-                    </ServiceStatusProviderWrapper>
-                  </ToastProvider>
+                  <ServiceStatusProviderWrapper>
+                    <Router>
+                      <DatadogRouteViews />
+                      <PostOnboardingProviderWrapped>
+                        <PlatformAppProviderWrapper>
+                          <DrawerProvider>
+                            <QueryClientProvider client={queryClient}>
+                              <Default />
+                              <MockServerDeviceWindow />
+                              <FamilyAppEffects />
+                              <DevToolsWindow />
+                              <ReactQueryDevtoolsProvider />
+                            </QueryClientProvider>
+                          </DrawerProvider>
+                        </PlatformAppProviderWrapper>
+                      </PostOnboardingProviderWrapped>
+                    </Router>
+                  </ServiceStatusProviderWrapper>
                 </DeviceManagementKitProvider>
               </AppDataStorageProvider>
             </UpdaterProvider>

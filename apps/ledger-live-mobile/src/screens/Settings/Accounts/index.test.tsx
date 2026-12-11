@@ -77,10 +77,7 @@ describe("AccountsSettings - BlacklistedTokens", () => {
     render(<AccountsSettings />, {
       overrideInitialState: state => ({
         ...state,
-        settings: {
-          ...state.settings,
-          blacklistedTokenIds: [],
-        },
+        settingsAssetManagement: { ...state.settingsAssetManagement, blacklistedTokenIds: [] },
         accounts: {
           ...state.accounts,
           active: [],
@@ -98,8 +95,8 @@ describe("AccountsSettings - BlacklistedTokens", () => {
     render(<AccountsSettings />, {
       overrideInitialState: state => ({
         ...state,
-        settings: {
-          ...state.settings,
+        settingsAssetManagement: {
+          ...state.settingsAssetManagement,
           blacklistedTokenIds: ["ethereum/erc20/usdt"],
         },
         accounts: {
@@ -130,8 +127,8 @@ describe("AccountsSettings - BlacklistedTokens", () => {
     render(<AccountsSettings />, {
       overrideInitialState: state => ({
         ...state,
-        settings: {
-          ...state.settings,
+        settingsAssetManagement: {
+          ...state.settingsAssetManagement,
           blacklistedTokenIds: ["ethereum/erc20/usdt", "ethereum/erc20/usdc", "polygon/erc20/usdc"],
         },
         accounts: {
@@ -163,8 +160,8 @@ describe("AccountsSettings - BlacklistedTokens", () => {
     render(<AccountsSettings />, {
       overrideInitialState: state => ({
         ...state,
-        settings: {
-          ...state.settings,
+        settingsAssetManagement: {
+          ...state.settingsAssetManagement,
           blacklistedTokenIds: ["ethereum/erc20/usdt"],
         },
         accounts: {
@@ -194,8 +191,8 @@ describe("AccountsSettings - BlacklistedTokens", () => {
     render(<AccountsSettings />, {
       overrideInitialState: state => ({
         ...state,
-        settings: {
-          ...state.settings,
+        settingsAssetManagement: {
+          ...state.settingsAssetManagement,
           blacklistedTokenIds: ["ethereum/erc20/invalid"],
         },
         accounts: {
@@ -224,8 +221,8 @@ describe("AccountsSettings - BlacklistedTokens", () => {
     render(<AccountsSettings />, {
       overrideInitialState: state => ({
         ...state,
-        settings: {
-          ...state.settings,
+        settingsAssetManagement: {
+          ...state.settingsAssetManagement,
           blacklistedTokenIds: ["ethereum/erc20/usdt", "ethereum/erc20/invalid"],
         },
         accounts: {

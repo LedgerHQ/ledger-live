@@ -1,14 +1,58 @@
 import type {
+  Operation,
+  StakingAccount,
+  StakingAccountRaw,
+  StakingDelegation,
+  StakingUnbonding,
+  TokenAccount,
+  TokenAccountRaw,
   TransactionCommon,
   TransactionCommonRaw,
   TransactionStatusCommon,
   TransactionStatusCommonRaw,
 } from "@ledgerhq/types-live";
 import type BigNumber from "bignumber.js";
+import type { TokenAccountState } from "@ledgerhq/coin-solana/network/chain/account/token";
+import type {
+  SolanaOperationExtra,
+  SolanaOperationExtraRaw,
+  SolanaTokenAccountExtensions,
+} from "@ledgerhq/coin-solana/types";
 import type { TransferFee } from "../../bridge/generic-coin-framework/types";
 
 // Encapsulate for LLD et LLM
 export * from "@ledgerhq/coin-solana/types";
+
+export type SolanaStakingPosition = StakingDelegation | StakingUnbonding;
+
+export type SolanaStakeWithMeta = {
+  stake: SolanaStakingPosition;
+  meta: {
+    validator?: {
+      name?: string;
+      img?: string;
+      url?: string;
+    };
+  };
+};
+
+export type SolanaAccount = StakingAccount;
+
+export type SolanaAccountRaw = StakingAccountRaw;
+
+export type SolanaTokenAccount = TokenAccount & {
+  state?: TokenAccountState;
+  extensions?: SolanaTokenAccountExtensions | undefined;
+};
+
+export type SolanaTokenAccountRaw = TokenAccountRaw & {
+  state?: TokenAccountState;
+  extensions?: string;
+};
+
+export type SolanaOperation = Operation<SolanaOperationExtra>;
+
+export type SolanaOperationRaw = Operation<SolanaOperationExtraRaw>;
 
 export type SolanaTransactionMode =
   | "send"

@@ -37,6 +37,7 @@ const IMPORT_SOURCE = /(?:from|import)\s*["']([^"']+)["']/g;
 
 const IMPORT_ALIASES = [
   ["@e2e/", "e2e/mobile/"],
+  ["@e2e-mobile/", "e2e/mobile-v2/"],
   ["tests/", "e2e/desktop/tests/"],
 ];
 
@@ -198,7 +199,7 @@ function collapseToDirectories(teamPaths, allPaths, rootRel) {
 
 export function createTeamExpander({ files, specRoot, runner }) {
   const index = buildTeamIndex(files);
-  const isDetox = runner === "detox";
+  const isMobile = runner === "mobile" || runner === "detox";
   // Reading the spec files themselves still assumes the process is at the repo root; resolve.mjs
   // guarantees that with useRepoRootCwd().
   const repoRelative = target =>
@@ -216,7 +217,7 @@ export function createTeamExpander({ files, specRoot, runner }) {
     expand(slug) {
       const teamFiles = index.get(slug);
       if (!teamFiles?.length) return [];
-      return isDetox
+      return isMobile
         ? collapseToDirectories(teamFiles.map(toRel), allRel, rootRel)
         : teamFiles.map(file => SPEC_ANCHOR + escapeLiteral(path.basename(file)));
     },

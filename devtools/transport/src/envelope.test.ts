@@ -1,4 +1,4 @@
-import { createEnvelope, encodeMessage } from "./envelope";
+import { createEnvelope, encodeMessage } from "./envelope.ts";
 
 type TestMap = { ping: string; pong: number };
 

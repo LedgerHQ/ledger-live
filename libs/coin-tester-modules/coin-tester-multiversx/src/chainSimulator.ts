@@ -1,5 +1,5 @@
 import path from "path";
-import chalk from "chalk";
+import { styleText } from "node:util";
 import * as compose from "docker-compose";
 
 /**
@@ -25,7 +25,7 @@ export async function spawnChainSimulator(): Promise<void> {
     ...composeOptions,
     commandOptions: ["--wait"],
   });
-  console.log(chalk.bgBlueBright(" -  CHAIN SIMULATOR READY ✅  - "));
+  console.log(styleText("bgBlueBright", " -  CHAIN SIMULATOR READY ✅  - "));
 }
 
 export async function killChainSimulator(): Promise<void> {

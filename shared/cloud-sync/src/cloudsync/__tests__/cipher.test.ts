@@ -1,26 +1,33 @@
+import pako from "pako";
 import { makeCipher } from "../cipher";
-import type { Trustchain, TrustchainSDK } from "../../trustchain-types";
+import type { CloudSyncKey } from "../../cloud-sync-types";
 
-function makeMockTrustchainSdk(): TrustchainSDK {
+function makeReversingKey(): CloudSyncKey {
   return {
-    withAuth: jest.fn(async (_trustchain, _creds, fn) => fn({ accessToken: "mock-jwt" })),
-    encryptUserData: jest.fn(async (_trustchain, data) => data),
-    decryptUserData: jest.fn(async (_trustchain, data) => data),
+    rootId: "root",
+    path: "0'/16'/0'",
+    encrypt: jest.fn(async (data: Uint8Array) => Uint8Array.from(data).reverse()),
+    decrypt: jest.fn(async (data: Uint8Array) => Uint8Array.from(data).reverse()),
   };
 }
 
 describe(makeCipher.name, () => {
-  const trustchain: Trustchain = {
-    rootId: "root",
-    walletSyncEncryptionKey: "key",
-    applicationPath: "0'/16'/0'",
-  };
   const data = { foo: [{ bar: "baz" }, 4], emojis: "🚀", number: 42 };
 
-  it("encrypt/decrypt round-trips data", async () => {
-    const cipher = makeCipher(makeMockTrustchainSdk());
-    const encrypted = await cipher.encrypt(trustchain, data);
-    const decrypted = await cipher.decrypt(trustchain, encrypted);
+  it("should round-trip the data through the key", async () => {
+    const cipher = makeCipher(makeReversingKey());
+    const encrypted = await cipher.encrypt(data);
+    const decrypted = await cipher.decrypt(encrypted);
     expect(decrypted).toEqual(data);
+  });
+
+  it("should encrypt the gzipped JSON with the key", async () => {
+    const key = makeReversingKey();
+
+    await makeCipher(key).encrypt(data);
+
+    expect(key.encrypt).toHaveBeenCalledWith(
+      pako.deflate(new TextEncoder().encode(JSON.stringify(data))),
+    );
   });
 });

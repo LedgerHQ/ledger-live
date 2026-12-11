@@ -17,6 +17,7 @@ import { describeIfNotNanoS } from "@e2e/helpers/commonHelpers";
 import { NANO_APP_CATALOG_PATH } from "@e2e/utils/constants";
 import { FF_BORROW_ENABLED } from "@e2e/utils/featureFlagUtils";
 import { resetCollateralAllowance, resetDebtAllowance } from "@e2e/utils/borrowUtils";
+import { LAST_SEEN_DEVICE_SETTINGS } from "@e2e/utils/userdata";
 
 const loanAccount = Account.ETH_4;
 const collateralAccount = TokenAccount.ETH_WBTC_4;
@@ -39,7 +40,7 @@ type BorrowTestOptions = { tmsLinks: BorrowTmsLinks; tags: string[] };
 
 async function initBorrowApp() {
   await app.init({
-    userdata: "skip-onboarding-with-last-seen-device",
+    settings: LAST_SEEN_DEVICE_SETTINGS,
     speculosApp: loanAccount.currency.speculosApp,
     featureFlags: FF_BORROW_ENABLED,
     cliCommandsOnApp: [

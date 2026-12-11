@@ -4,7 +4,13 @@ import { mockEthCryptoCurrency } from "@ledgerhq/live-common/modularDrawer/__moc
 import { ETH_ACCOUNT } from "@ledgerhq/live-common/modularDrawer/__mocks__/accounts.mock";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import BigNumber from "bignumber.js";
+import { isTransferDisabled } from "LLM/utils/familyAccountSlots";
 import { State } from "~/reducers/types";
+
+jest.mock("LLM/utils/familyAccountSlots", () => ({
+  ...jest.requireActual("LLM/utils/familyAccountSlots"),
+  isTransferDisabled: jest.fn(() => false),
+}));
 
 describe("useDetailedAccounts", () => {
   it("should return an empty list when no accounts exist for the asset", () => {
@@ -58,6 +64,43 @@ describe("useDetailedAccounts", () => {
         result.current.accounts[1].account.balance,
       ),
     ).toBe(true);
+  });
+
+  describe("an account its family blocks from sending", () => {
+    const blockedAccount = genAccount("blocked_eth", { currency: mockEthCryptoCurrency });
+    const openAccount = genAccount("open_eth", { currency: mockEthCryptoCurrency });
+    const withBothAccounts = (state: State): State => ({
+      ...state,
+      accounts: { active: [blockedAccount, openAccount] },
+    });
+
+    beforeEach(() => {
+      jest.mocked(isTransferDisabled).mockImplementation(account => account === blockedAccount);
+    });
+
+    afterEach(() => {
+      jest.mocked(isTransferDisabled).mockImplementation(() => false);
+    });
+
+    it("is left out of the send flow", () => {
+      const { result } = renderHook(
+        () => useDetailedAccounts(mockEthCryptoCurrency, "send", "test_source", undefined),
+        { overrideInitialState: withBothAccounts },
+      );
+
+      expect(result.current.accounts.map(({ account }) => account.id)).toEqual([openAccount.id]);
+    });
+
+    it("stays in other flows", () => {
+      const { result } = renderHook(
+        () => useDetailedAccounts(mockEthCryptoCurrency, "receive", "test_source", undefined),
+        { overrideInitialState: withBothAccounts },
+      );
+
+      expect(result.current.accounts.map(({ account }) => account.id).sort()).toEqual(
+        [blockedAccount.id, openAccount.id].sort(),
+      );
+    });
   });
 
   it("should forward account and parentAccount to onAccountSelected", () => {

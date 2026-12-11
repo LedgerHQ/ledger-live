@@ -68,6 +68,10 @@ const transport = createTransport<CopyStoreMessages>(
 
 Running both roles covers either join order — the protocol is symmetric once connected.
 
+### Filtering actions
+
+`shouldRelay(action)` (optional, relays everything by default) decides which actions cross the wire, in both directions: a local action it refuses is not sent, and a peer's action it refuses is not dispatched. It does not filter snapshots; `@devtools/wire`'s `privateSlices` does both.
+
 ## retrieve-connected-devices
 
 ```ts

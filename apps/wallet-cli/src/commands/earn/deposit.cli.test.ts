@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeAll, afterAll, afterEach } from "bun:test";
+import { describe, it, expect, beforeAll, afterAll, afterEach, spyOn } from "bun:test";
+import * as analytics from "@shared/analytics";
 import { MockServer } from "../../testing/mock-server";
 import type { Route } from "../../testing/mock-server";
 import { runCli } from "../../testing/cli-runner";
@@ -254,5 +255,123 @@ describe("earn deposit: dispatch + guard errors", () => {
     });
 
     expect(exitCode).toBe(1);
+  });
+});
+
+describe("earn deposit analytics", () => {
+  const server = new MockServer(DEPOSIT_ROUTES);
+  const trackCalls: { event: string; properties?: unknown }[] = [];
+  let trackSpy: ReturnType<typeof spyOn> | undefined;
+  let cleanup: (() => void) | undefined;
+  beforeAll(() => {
+    server.start();
+    trackSpy = spyOn(analytics, "track").mockImplementation((event, properties) => {
+      trackCalls.push({ event, properties });
+      return Promise.resolve();
+    });
+  });
+  afterAll(() => {
+    trackSpy?.mockRestore();
+    server.stop();
+  });
+  afterEach(() => {
+    trackCalls.length = 0;
+    cleanup?.();
+    cleanup = undefined;
+  });
+
+  function depositDryRun(product: string, env: Record<string, string>, amount = "100 USDC") {
+    return runCli(
+      [
+        "earn",
+        "deposit",
+        "--account",
+        "ethereum-1",
+        "--product",
+        product,
+        "--amount",
+        amount,
+        "--dry-run",
+        "--output",
+        "json",
+      ],
+      { WALLET_CLI_MOCK_PORT: String(server.port), ...DMK_ENV, ...env },
+    );
+  }
+
+  it("keeps a wallet address passed as --product out of every event when the vault check rejects it", async () => {
+    const fixture = makeSessionDir([{ label: "ethereum-1", descriptor: MOCK_ETH_DESCRIPTOR }]);
+    cleanup = fixture.cleanup;
+
+    const { exitCode } = await depositDryRun(MOCK_ETH_ADDRESS, fixture.env);
+
+    expect(exitCode).not.toBe(0);
+    expect(trackCalls.map(call => call.event)).toContain("earndeposit_started");
+    expect(JSON.stringify(trackCalls).toLowerCase()).not.toContain(MOCK_ETH_ADDRESS.toLowerCase());
+  });
+
+  it.each([
+    ["Ethereum", MOCK_ETH_ADDRESS],
+    ["Bitcoin P2PKH", "1BoatSLRHtKNngkdXEeobR76b53LETtpyT"],
+    ["Bitcoin bech32", "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq"],
+    ["Bitcoin bech32m", "bc1p5d7rjq7g6rdk2yhzks9smlaqtedr4dekq08ge8ztwac72sfr9rusxg3297"],
+    ["Solana", "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM"],
+  ])(
+    "keeps a %s address passed as --amount out of every event, the failure included",
+    async (_format, address) => {
+      const fixture = makeSessionDir([{ label: "ethereum-1", descriptor: MOCK_ETH_DESCRIPTOR }]);
+      cleanup = fixture.cleanup;
+
+      const { exitCode } = await runCli(
+        [
+          "earn",
+          "deposit",
+          "--account",
+          "ethereum-1",
+          "--product",
+          VAULT.id,
+          "--amount",
+          address,
+          "--dry-run",
+          "--output",
+          "json",
+        ],
+        { WALLET_CLI_MOCK_PORT: String(server.port), ...DMK_ENV, ...fixture.env },
+      );
+
+      expect(exitCode).not.toBe(0);
+      expect(trackCalls.map(call => call.event)).toEqual([
+        "earndeposit_started",
+        "earndeposit_failed",
+      ]);
+      expect(JSON.stringify(trackCalls).toLowerCase()).not.toContain(address.toLowerCase());
+    },
+  );
+
+  it("sends only a stable code for an invalid amount and keeps the detailed error in the CLI", async () => {
+    const fixture = makeSessionDir([{ label: "ethereum-1", descriptor: MOCK_ETH_DESCRIPTOR }]);
+    cleanup = fixture.cleanup;
+    const bech32Address = "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq";
+
+    const { exitCode, stdout } = await depositDryRun(VAULT.id, fixture.env, bech32Address);
+
+    expect(exitCode).not.toBe(0);
+    expect(stdout).toContain(`Invalid amount \\"${bech32Address}\\"`);
+    const failed = trackCalls.find(call => call.event === "earndeposit_failed");
+    expect(failed?.properties).toEqual({ page: "Earn", errorCode: "invalid_amount" });
+  });
+
+  it("sends the allowlisted vault id only once the deposit goes through", async () => {
+    const fixture = makeSessionDir([{ label: "ethereum-1", descriptor: MOCK_ETH_DESCRIPTOR }]);
+    cleanup = fixture.cleanup;
+
+    const { exitCode, stderr } = await depositDryRun(VAULT.id, fixture.env);
+
+    expect(exitCode, `stderr: ${stderr}`).toBe(0);
+    const started = trackCalls.find(call => call.event === "earndeposit_started");
+    const completed = trackCalls.find(call => call.event === "earndeposit_completed");
+    expect(started?.properties).not.toHaveProperty("product");
+    expect(started?.properties).toMatchObject({ amount: "100 USDC" });
+    expect(completed?.properties).toMatchObject({ product: VAULT.id });
   });
 });

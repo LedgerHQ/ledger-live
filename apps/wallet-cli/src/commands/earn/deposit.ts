@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createCommandOutput } from "../../output";
 import { WalletAdapter } from "../../wallet";
 import {
+  allowlistedVaultId,
   trackEarnDepositCompleted,
   trackEarnDepositFailed,
   trackEarnDepositRejected,
@@ -54,7 +55,6 @@ export default defineCommand({
             trackEarnDepositStarted({
               family,
               network,
-              product: flags.product,
               amount: flags.amount,
               dryRun,
             }),
@@ -62,6 +62,7 @@ export default defineCommand({
             trackEarnDepositCompleted({
               family: r.family,
               network: r.network,
+              product: allowlistedVaultId(r),
               amount: r.amount,
               status: r.status,
               transactionsCount: r.transactions.length,

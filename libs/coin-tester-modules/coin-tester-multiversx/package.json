@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/coin-tester-multiversx",
-  "version": "0.5.1",
+  "version": "0.5.2-next.0",
   "private": true,
   "description": "Ledger MultiversX Coin Tester",
   "main": "src/scenarii.test.ts",
@@ -40,7 +40,6 @@
     "@multiversx/sdk-core": "^13.7.0",
     "bignumber.js": "^9",
     "bip39": "catalog:",
-    "chalk": "catalog:",
     "docker-compose": "^1",
     "msw": "catalog:"
   },

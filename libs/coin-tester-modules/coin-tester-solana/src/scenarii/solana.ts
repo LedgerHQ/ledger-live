@@ -12,8 +12,11 @@ import {
   initMSW,
   makeAccount,
 } from "../fixtures";
-import type { SolanaAccount, SolanaStakingPosition } from "@ledgerhq/coin-solana/types";
-import { listSolanaStakingPositions } from "@ledgerhq/coin-solana/logic";
+import type {
+  SolanaAccount,
+  SolanaStakingPosition,
+} from "@ledgerhq/live-common/families/solana/types";
+import { listSolanaStakingPositions } from "@ledgerhq/live-common/families/solana/logic";
 import BigNumber from "bignumber.js";
 import { Keypair } from "@solana/web3.js";
 import { startSandbox } from "@ledgerhq/coin-tester/sandbox";
@@ -599,15 +602,15 @@ export const scenarioSolana: Scenario<GenericTransaction, Account> = {
 
     const account = makeAccount(address, SOLANA);
 
-    await sandbox.airdrop(account.freshAddress, 5);
+    await sandbox.airdrop(account.freshAddress, "5");
     // The sandbox creates the associated token account, then mints
     for (const token of [SOLANA_USDC, SOLANA_CWIF, SOLANA_VIRTUAL, SOLANA_TSLAX]) {
-      await sandbox.airdrop(account.freshAddress, 5, token.contractAddress);
+      await sandbox.airdrop(account.freshAddress, "5", token.contractAddress);
     }
     await initVoteAccount();
     // A throwaway key pays for the stake account: the sandbox funds it, no key is kept in the tester
     const stakePayer = Keypair.generate();
-    await sandbox.airdrop(stakePayer.publicKey.toBase58(), 5);
+    await sandbox.airdrop(stakePayer.publicKey.toBase58(), "5");
     await initStakeAccount(stakePayer, account.freshAddress, WITHDRAWABLE_AMOUNT);
 
     closeMSW = initMSW(rpc);

@@ -36,6 +36,7 @@ type FeeCalculation = {
   txInputs: BitcoinInput[];
   txOutputs: BitcoinOutput[];
   estimatedFees: BigNumber;
+  txSize?: number;
 };
 
 async function validateRecipientAndChange(
@@ -120,6 +121,7 @@ async function computeFees(
       txInputs: res.txInputs,
       txOutputs: res.txOutputs,
       estimatedFees: res.fees,
+      ...(res.txSize === undefined ? {} : { txSize: res.txSize }),
     };
   } catch (error) {
     const err = error as Error;
@@ -149,11 +151,13 @@ function checkDustLimit(
   transaction: Transaction,
   amount: BigNumber,
   estimatedFees: BigNumber,
+  builtTxSize: number | undefined,
   errors: ErrorMap,
 ): void {
   if (!transaction.feePerByte || !transaction.feePerByte.gt(0)) return;
 
-  const txSize = Math.ceil(estimatedFees.toNumber() / transaction.feePerByte.toNumber());
+  const txSize =
+    builtTxSize ?? Math.ceil(estimatedFees.toNumber() / transaction.feePerByte.toNumber());
   const crypto = cryptoFactory(account.currency.id as Currency);
   const derivationMode = (account as BitcoinAccount).bitcoinResources?.walletAccount?.params
     .derivationMode;
@@ -181,7 +185,7 @@ export const getTransactionStatus = async (
 
   await applyTaprootSafeguard(account, transaction, errors);
 
-  const { txInputs, txOutputs, estimatedFees } = await computeFees(
+  const { txInputs, txOutputs, estimatedFees, txSize } = await computeFees(
     config,
     logger,
     account,
@@ -220,7 +224,8 @@ export const getTransactionStatus = async (
     warnings.feeTooHigh = new FeeTooHigh();
   }
 
-  checkDustLimit(account, transaction, amount, estimatedFees, errors);
+  const replacementTxSize = transaction.replaceTxId ? txSize : undefined;
+  checkDustLimit(account, transaction, amount, estimatedFees, replacementTxSize, errors);
 
   const { opReturnData, changeAddress } = transaction;
   if (opReturnData && opReturnData.length > OP_RETURN_DATA_SIZE_LIMIT) {

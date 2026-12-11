@@ -8,6 +8,7 @@ import { SignerZcashBuilder } from "@ledgerhq/device-signer-kit-zcash";
 import { DmkSignerZcash } from "../src/DmkSignerZcash";
 import {
   UnsupportedV6SourceTransaction,
+  UnsupportedV7SourceTransaction,
   UserAddressRefusedOnDevice,
   ZcashOutputAccountNotSupported,
   ZcashOutputAccountRefused,
@@ -370,6 +371,28 @@ describe("DmkSignerZcash", () => {
       expect(legacyArg.network).toBe("testnet");
     });
 
+    it("forwards the NU8 activation height to the kit", async () => {
+      mockSignerZcash.signTransaction.mockReturnValue({
+        observable: createCompletedObservable("00signed"),
+      });
+
+      await signer.createPaymentTransaction({ ...baseArg, nu8ActivationHeight: 3_700_000 });
+
+      const [legacyArg] = mockSignerZcash.signTransaction.mock.calls[0];
+      expect(legacyArg.nu8ActivationHeight).toBe(3_700_000);
+    });
+
+    it("leaves the NU8 activation height out when none is given", async () => {
+      mockSignerZcash.signTransaction.mockReturnValue({
+        observable: createCompletedObservable("00signed"),
+      });
+
+      await signer.createPaymentTransaction(baseArg);
+
+      const [legacyArg] = mockSignerZcash.signTransaction.mock.calls[0];
+      expect(legacyArg).not.toHaveProperty("nu8ActivationHeight");
+    });
+
     it("maps multiple inputs preserving order and per-input fields", async () => {
       mockSignerZcash.signTransaction.mockReturnValue({
         observable: createCompletedObservable("00signed"),
@@ -502,6 +525,20 @@ describe("DmkSignerZcash", () => {
         name: "UnsupportedV6SourceTransaction",
         message: expect.stringContaining("does not support V6 (Ironwood) source transactions"),
       });
+    });
+
+    it.each([
+      { _tag: "UnsupportedV7TransactionError", errorCode: "unsupported_v7_transaction" },
+      { _tag: "UnsupportedV7TransactionError" },
+      { _tag: "SomethingElse", errorCode: "unsupported_v7_transaction" },
+    ])("names a V7 source transaction the kit refuses (%o)", async kitError => {
+      mockSignerZcash.signTransaction.mockReturnValue({
+        observable: createErrorStatusObservable(kitError),
+      });
+
+      await expect(signer.createPaymentTransaction(baseArg)).rejects.toBeInstanceOf(
+        UnsupportedV7SourceTransaction,
+      );
     });
 
     describe("user address refusal", () => {

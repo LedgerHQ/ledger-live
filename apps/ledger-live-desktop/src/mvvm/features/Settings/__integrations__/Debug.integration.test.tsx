@@ -1,3 +1,4 @@
+import { settingsSecurityInitialState } from "@domain/entity-settings-security";
 import React from "react";
 import { Route, Routes, useLocation } from "react-router";
 import { getDeviceModel } from "@ledgerhq/devices";
@@ -19,12 +20,31 @@ import SectionDeveloper from "~/renderer/screens/settings/sections/Developer";
 import { within } from "@testing-library/react";
 import { fireEvent, render, screen, withFlagOverrides } from "tests/testSetup";
 
+jest.mock("LLD/features/DynamicContent/components/BrazeProvider", () => ({
+  useBraze: () => ({
+    lastFetchedCards: null,
+    eligibilityEvaluations: [],
+    eligibilityContext: { hasFunds: false, isOnboarded: true, hasStax: false },
+    injectDebugContentCard: () => {},
+  }),
+}));
 jest.mock("@shared/clipboard", () => ({ copyToClipboard: jest.fn() }));
 
 const mockSetProvider = jest.fn();
 jest.mock("@ledgerhq/live-dmk-desktop", () => ({
   ...jest.requireActual<object>("@ledgerhq/live-dmk-desktop"),
   getDeviceManagementKit: () => ({ setProvider: mockSetProvider }),
+}));
+
+jest.mock("LLD/features/DevTools/screens/DevToolsScreen", () => ({
+  __esModule: true,
+  default: (props: { onClose: () => void }) => {
+    return (
+      <button type="button" onClick={props.onClose}>
+        DevTools screen
+      </button>
+    );
+  },
 }));
 
 const mockCopyToClipboard = jest.mocked(copyToClipboard);
@@ -63,7 +83,6 @@ function renderDebug({
         }
       />
       <Route path="/onboarding" element={<Welcome />} />
-      <Route path="/devtools" element={<span>DevTools screen</span>} />
     </Routes>,
     {
       initialRoute: route,
@@ -166,13 +185,17 @@ describe("Debug hub with newSettings on", () => {
       .mockReturnValueOnce(true);
     try {
       const { user, store } = renderDebug({ route: "/settings/debug/debugging" });
-      store.dispatch(setDiscreetMode(!SETTINGS_INITIAL_STATE.discreetMode));
+      store.dispatch(setDiscreetMode(!settingsSecurityInitialState.hideBalance));
       const row = screen.getByText("Restore all settings to their default values");
       await user.click(row);
-      expect(store.getState().settings.discreetMode).toBe(!SETTINGS_INITIAL_STATE.discreetMode);
+      expect(store.getState().settingsSecurity.hideBalance).toBe(
+        !settingsSecurityInitialState.hideBalance,
+      );
       expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/debug/debugging");
       await user.click(row);
-      expect(store.getState().settings.discreetMode).toBe(SETTINGS_INITIAL_STATE.discreetMode);
+      expect(store.getState().settingsSecurity.hideBalance).toBe(
+        settingsSecurityInitialState.hideBalance,
+      );
       expect(store.getState().settings.hasCompletedOnboarding).toBe(false);
       expect(screen.getByRole("button", { name: /get started/i })).toBeVisible();
     } finally {
@@ -248,7 +271,7 @@ describe("Debug hub with newSettings on", () => {
   it("lists the desktop tools of Features and flows", () => {
     renderDebug({ route: "/settings/debug/featuresAndFlows" });
 
-    expect(screen.getByText("(15)")).toBeVisible();
+    expect(screen.getByText("(16)")).toBeVisible();
     [
       "Product and release tours",
       "Install set of apps",
@@ -267,12 +290,12 @@ describe("Debug hub with newSettings on", () => {
     ].forEach(title => expect(screen.getByText(title)).toBeVisible());
   });
 
-  it("opens the Braze tools modal from Braze content cards and stays on the section", async () => {
-    const { user, store } = renderDebug({ route: "/settings/debug/featuresAndFlows" });
+  it("opens the Braze tools dialog from Braze content cards and stays on the section", async () => {
+    const { user } = renderDebug({ route: "/settings/debug/featuresAndFlows" });
 
     await user.click(screen.getByTestId("settings-debug-entry-contentCards"));
 
-    expect(store.getState().modals.MODAL_BRAZE_TOOLS?.isOpened).toBe(true);
+    expect(await screen.findByTestId("braze-tools-dialog")).toBeVisible();
     expect(screen.getByTestId("current-path")).toHaveTextContent(
       "/settings/debug/featuresAndFlows",
     );
@@ -301,6 +324,7 @@ describe("Debug hub with newSettings on", () => {
     ["startTour", "Product and release tours", "Q2 Tour"],
     ["lottie", "Lotties", "Showing 'enterPinCode'"],
     ["deviceIntentExecutor", "Device Intent Executor", "Orchestration mode"],
+    ["connectNewDevice", "Connect new device", "Mount ConnectNewDevice"],
     ["infoState", "Info state playground", "Open tone cycle preview"],
     ["deviceActionContent", "Device action content playground", "Device tag: On"],
     ["largeScreenUpsell", "Large-screen upsell", "Will it show?"],
@@ -365,12 +389,24 @@ describe("Debug hub with newSettings on", () => {
     },
   );
 
-  it("opens DevTools directly from the Devtools row", async () => {
+  it("opens DevTools inside the Debug section from the Devtools row", async () => {
     const { user } = renderDebug();
 
     await user.click(screen.getByTestId("settings-debug-section-devtools"));
 
-    expect(screen.getByText("DevTools screen")).toBeInTheDocument();
+    expect(await screen.findByText("DevTools screen")).toBeInTheDocument();
+    expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/debug/devTools");
+    expect(screen.getByTestId("settings-debug-devtools")).toBeInTheDocument();
+  });
+
+  it("goes back to Configuration when DevTools opened from its Feature flags row closes", async () => {
+    const { user } = renderDebug({ route: "/settings/debug/configuration" });
+
+    await user.click(screen.getByTestId("settings-debug-entry-featureFlags"));
+    await user.click(await screen.findByText("DevTools screen"));
+
+    expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/debug/configuration");
+    expect(screen.getByTestId("settings-debug-entry-featureFlags")).toBeInTheDocument();
   });
 
   it("finds a tool from the search and keeps it usable", async () => {

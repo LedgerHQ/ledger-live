@@ -18,6 +18,13 @@ type CoinGroup = {
   accounts: { index: number; scheme?: string }[];
 };
 
+type GenerateCoinOptions = {
+  coinId: string;
+  group: CoinGroup;
+  outDir: string;
+  baseAppJson: string;
+};
+
 const DEFAULT_OUTPUT_DIR = "e2e/userdata/generated";
 
 function groupAccountsByCoin(coins?: string[]): Map<string, CoinGroup> {
@@ -37,12 +44,8 @@ function groupAccountsByCoin(coins?: string[]): Map<string, CoinGroup> {
   return groups;
 }
 
-async function generateCoin(
-  coinId: string,
-  group: CoinGroup,
-  outDir: string,
-  baseAppJson: string,
-): Promise<string> {
+async function generateCoin(options: GenerateCoinOptions): Promise<string> {
+  const { coinId, group, outDir, baseAppJson } = options;
   let device: SpeculosDevice | undefined;
   try {
     const specKey = group.currency.speculosApp.name.replace(/ /g, "_");
@@ -103,10 +106,9 @@ async function generateAppJson({ coin, outputDir, base }: GeneratorArgs): Promis
   const groups = groupAccountsByCoin(coin);
   if (groups.size === 0) throw new Error("no matching coin found");
 
-  const results: string[] = [];
-  for (const [coinId, group] of groups) {
-    results.push(await generateCoin(coinId, group, outDir, baseAppJson));
-  }
+  const results = await Array.fromAsync(groups, ([coinId, group]) =>
+    generateCoin({ coinId, group, outDir, baseAppJson }),
+  );
   return results.join("\n");
 }
 

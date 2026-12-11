@@ -11,5 +11,4 @@ runSendValidAddressTest({
   tmsLinks: ["B2CQA-2703"],
   scenario: "recipient and amount",
   tags: ["@NanoSP", "@LNS", "@NanoX", "@Stax", "@Flex", "@NanoGen5", "@ethereum", "@family-evm"],
-  accountName: transaction.accountToDebit.currency.name,
 });

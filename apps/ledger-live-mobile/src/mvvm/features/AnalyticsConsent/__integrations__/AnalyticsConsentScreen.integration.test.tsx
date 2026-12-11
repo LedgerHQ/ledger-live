@@ -59,8 +59,8 @@ describe("AnalyticsConsentScreen", () => {
 
     await user.press(screen.getByRole("button", { name: "Accept all" }));
 
-    expect(store.getState().settings.analyticsEnabled).toBe(true);
-    expect(store.getState().settings.personalizedRecommendationsEnabled).toBe(true);
+    expect(store.getState().settingsPrivacy.analytics).toBe(true);
+    expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(true);
     expect(store.getState().settings.hasSeenAnalyticsOptInPrompt).toBe(true);
     expect(track).toHaveBeenCalledWith(
       "button_clicked",
@@ -79,8 +79,8 @@ describe("AnalyticsConsentScreen", () => {
 
     await user.press(screen.getByRole("button", { name: "Refuse all" }));
 
-    expect(store.getState().settings.analyticsEnabled).toBe(false);
-    expect(store.getState().settings.personalizedRecommendationsEnabled).toBe(false);
+    expect(store.getState().settingsPrivacy.analytics).toBe(false);
+    expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(false);
     expect(store.getState().settings.hasSeenAnalyticsOptInPrompt).toBe(true);
     expect(track).toHaveBeenCalledWith(
       "button_clicked",

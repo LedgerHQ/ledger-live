@@ -1,3 +1,27 @@
+import {
+  settingsAssetManagementInitialState,
+  type SettingsAssetManagementState,
+} from "@domain/entity-settings-asset-management";
+import {
+  settingsCurrencyInitialState,
+  type SettingsCurrencyState,
+} from "@features/platform-settings-currency";
+import {
+  settingsLanguageInitialState,
+  type SettingsLanguageState,
+} from "@features/platform-settings-language";
+import {
+  settingsPrivacyInitialState,
+  type SettingsPrivacyState,
+} from "@features/platform-settings-privacy";
+import {
+  settingsThemeInitialState,
+  type SettingsThemeState,
+} from "@features/platform-settings-theme";
+import {
+  settingsSecurityInitialState,
+  type SettingsSecurityState,
+} from "@domain/entity-settings-security";
 import type { Dispatch, MiddlewareAPI, UnknownAction } from "@reduxjs/toolkit";
 import { LARGE_SCREEN_UPSELL_MODAL } from "@features/flow-large-screen-upsell";
 import {
@@ -6,6 +30,13 @@ import {
   persistedCALContentEqual,
   type PersistedCAL,
 } from "@domain/api-currency-token";
+import {
+  agentIntentIdentityInitialState,
+  importAgentIntentIdentity,
+  setAgentIntentIdentityRecord,
+} from "@domain/entity-agent-intent-identity";
+import { mockAgentIntentIdentityRecord } from "@domain/entity-agent-intent-identity/schema.mock";
+import { mockAgentIntentIdentityState } from "@domain/entity-agent-intent-identity/slice.mock";
 import { usdcToken } from "LLD/features/__mocks__/useSelectAssetFlow.mock";
 import { setKey } from "~/renderer/storage";
 import type { State } from "../../reducers";
@@ -92,9 +123,34 @@ jest.mock("@ledgerhq/live-common/account/index", () => ({
 
 const mockedSetKey = jest.mocked(setKey);
 
+const savedSettingsOf = (state: FakeState) => ({
+  ...state.settings,
+  theme: "dark",
+  discreetMode: state.settingsSecurity.hideBalance,
+  mevProtection: state.settingsSecurity.mevProtection,
+  autoLockTimeout: state.settingsSecurity.autoLockTimeout,
+  ...state.settingsAssetManagement,
+  language: state.settingsLanguage.language,
+  locale: state.settingsLanguage.locale,
+  region: state.settingsLanguage.region,
+  counterValue: state.settingsCurrency.counterValue,
+  shareAnalytics: false,
+  sharePersonalizedRecommandations: false,
+  crashReporting: true,
+  analyticsConsentInfo: { consentDate: null, privacyPolicyVersion: null },
+  lastAnalyticsConsentDate: null,
+  privacyPolicyVersion: null,
+});
+
 type FakeState = {
   accountAnalyticsIntroduction: AccountAnalyticsIntroductionState;
   settings: { loaded: boolean; starredMarketCoins: string[] };
+  settingsCurrency: SettingsCurrencyState;
+  settingsLanguage: SettingsLanguageState;
+  settingsPrivacy: SettingsPrivacyState;
+  settingsTheme: SettingsThemeState;
+  settingsSecurity: SettingsSecurityState;
+  settingsAssetManagement: SettingsAssetManagementState;
   market: Record<string, unknown>;
   application: { isLocked: boolean };
   wallet: unknown;
@@ -128,11 +184,18 @@ type FakeState = {
     hasReadCardAccount: boolean;
   };
   trustchain?: unknown;
+  agentIntentIdentity: unknown;
 };
 
 const baseState = (): FakeState => ({
   accountAnalyticsIntroduction: { hasDismissed: false, isEligible: null },
   settings: { loaded: true, starredMarketCoins: [] },
+  settingsCurrency: settingsCurrencyInitialState,
+  settingsLanguage: settingsLanguageInitialState,
+  settingsPrivacy: settingsPrivacyInitialState,
+  settingsTheme: settingsThemeInitialState,
+  settingsSecurity: settingsSecurityInitialState,
+  settingsAssetManagement: settingsAssetManagementInitialState,
   market: { currentPage: 1 },
   application: { isLocked: false },
   wallet: {},
@@ -141,6 +204,7 @@ const baseState = (): FakeState => ({
   history: {},
   featureFlags: { overrides: {}, bannerVisible: false },
   liveConfigOverrides: { overrides: {} },
+  agentIntentIdentity: agentIntentIdentityInitialState,
   largeScreenUpsellModal: { retriesModal: 0, lastSeenAt: null },
   payCardBalance: { balanceFilter: "all" },
   payCardFeatureTour: { hasSeenFeatureTour: false },
@@ -183,7 +247,7 @@ describe("DBMiddleware - MARKET branch", () => {
     runMiddleware([before, after], { type: "MARKET_ADD_STARRED_COINS", payload: "bitcoin" });
 
     expect(mockedSetKey).toHaveBeenCalledTimes(1);
-    expect(mockedSetKey).toHaveBeenCalledWith("app", "settings", after.settings);
+    expect(mockedSetKey).toHaveBeenCalledWith("app", "settings", savedSettingsOf(after));
     expect(mockedSetKey).not.toHaveBeenCalledWith("app", "market", expect.anything());
   });
 
@@ -213,7 +277,7 @@ describe("DBMiddleware - MARKET branch", () => {
 
     expect(mockedSetKey).toHaveBeenCalledTimes(2);
     expect(mockedSetKey).toHaveBeenNthCalledWith(1, "app", "market", after.market);
-    expect(mockedSetKey).toHaveBeenNthCalledWith(2, "app", "settings", after.settings);
+    expect(mockedSetKey).toHaveBeenNthCalledWith(2, "app", "settings", savedSettingsOf(after));
   });
 
   it("does not persist anything when neither slice changed", () => {
@@ -439,6 +503,61 @@ describe("DBMiddleware - trustchain branch", () => {
     };
 
     runMiddleware([state, state], { type: "TRUSTCHAIN_STORE_IMPORT_STATE" });
+
+    expect(mockedSetKey).not.toHaveBeenCalled();
+  });
+});
+
+describe("DBMiddleware - agent intent identity branch", () => {
+  const records = { production: mockAgentIntentIdentityRecord({ trustchain: null }) };
+  const write = setAgentIntentIdentityRecord({
+    environment: "production",
+    record: records.production,
+  });
+  const persisted = { staging: "unreadable", ...records };
+  const hydratedState = (): FakeState => ({
+    ...baseState(),
+    agentIntentIdentity: mockAgentIntentIdentityState({
+      records,
+      corrupt: { staging: true },
+      preserved: { staging: "unreadable" },
+    }),
+  });
+
+  beforeEach(() => {
+    mockedSetKey.mockReset();
+  });
+
+  it("should persist the records and the unreadable entries once the identity was read", () => {
+    const state = hydratedState();
+
+    runMiddleware([state, state], write);
+
+    expect(mockedSetKey).toHaveBeenCalledTimes(1);
+    expect(mockedSetKey).toHaveBeenCalledWith("app", "agentIntentIdentity", persisted);
+  });
+
+  it("should persist during an auto-lock, as main still holds the encryption key", () => {
+    const state: FakeState = { ...hydratedState(), application: { isLocked: true } };
+
+    runMiddleware([state, state], write);
+
+    expect(mockedSetKey).toHaveBeenCalledTimes(1);
+    expect(mockedSetKey).toHaveBeenCalledWith("app", "agentIntentIdentity", persisted);
+  });
+
+  it("should not persist on the import, which only reads", () => {
+    const state = hydratedState();
+
+    runMiddleware([state, state], importAgentIntentIdentity(undefined));
+
+    expect(mockedSetKey).not.toHaveBeenCalled();
+  });
+
+  it("should not persist before the identity was read, as that would overwrite the stored one", () => {
+    const state = baseState();
+
+    runMiddleware([state, state], write);
 
     expect(mockedSetKey).not.toHaveBeenCalled();
   });

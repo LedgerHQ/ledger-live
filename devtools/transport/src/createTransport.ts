@@ -7,11 +7,11 @@ import type {
   TransportProtocol,
   TransportState,
   WebSocketLike,
-} from "./types";
+} from "./types.ts";
 
-import { createSocketFactory } from "./socketFactory";
-import { createTimer } from "./timer";
-import { createEnvelope } from "./envelope";
+import { createSocketFactory } from "./socketFactory.ts";
+import { createTimer } from "./timer.ts";
+import { createEnvelope } from "./envelope.ts";
 
 const isEnvelope = <M extends MessageMap>(value: unknown): value is Envelope<M> =>
   typeof value === "object" && value !== null && "kind" in value && "payload" in value;

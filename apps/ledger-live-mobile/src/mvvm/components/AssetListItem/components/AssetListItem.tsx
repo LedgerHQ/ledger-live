@@ -57,7 +57,17 @@ const PortfolioRow = memo(({ asset, onPress, precomputed, lx, hideNetwork }: Por
       <ListItemLeading>
         <CurrencyIcon currency={asset.currency} size={48} hideNetwork={hideNetwork} />
         <ListItemContent style={{ flex: 1, minWidth: 0 }}>
-          <ListItemTitle numberOfLines={1}>{asset.currency.name}</ListItemTitle>
+          <ListItemContentRow>
+            <ListItemTitle numberOfLines={1}>{asset.currency.name}</ListItemTitle>
+            {asset.tag ? (
+              <Tag
+                appearance="gray"
+                size="sm"
+                label={asset.tag}
+                testID={`assetItem-${asset.currency.name}-tag`}
+              />
+            ) : null}
+          </ListItemContentRow>
           <ListItemDescription numberOfLines={1}>{formattedBalance}</ListItemDescription>
         </ListItemContent>
       </ListItemLeading>

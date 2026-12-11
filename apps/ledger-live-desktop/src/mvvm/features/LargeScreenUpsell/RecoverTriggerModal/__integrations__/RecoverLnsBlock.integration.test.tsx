@@ -1,3 +1,4 @@
+import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
 import React from "react";
 import { Route, Routes } from "react-router";
 import { DeviceModelId } from "@ledgerhq/types-devices";
@@ -109,7 +110,8 @@ function renderRecoverLns({
         },
         ...(backupHub ? { lwdBackupHub: { enabled: true } } : {}),
       }),
-      settings: { devicesModelList, sharePersonalizedRecommandations: false },
+      settings: { devicesModelList },
+      settingsPrivacy: { ...settingsPrivacyInitialState, personalizedRecommendations: false },
     },
   });
 }

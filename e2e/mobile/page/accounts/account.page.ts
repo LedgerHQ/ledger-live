@@ -14,15 +14,13 @@ type TokenAccountNameOptions = {
 };
 
 const ACCOUNT_GRAPH_PREFIX = "account-graph-";
-const ACCOUNT_NAME_PREFIX = "account-row-name-";
 const OPERATION_ROW_REGEXP = /operation-row-.*/;
 
 export default class AccountPage {
   private readonly accountDetail = new AccountDetailPage();
   private readonly baseLink = "account";
 
-  private readonly accountListTitle = byId("accounts-list-title");
-  private readonly accountsList = byId("accounts-list");
+  private readonly accountsList = byId("CryptoAddressesList");
   private readonly accountScreenScrollView = byId("account-screen-scrollView");
   private readonly accountAdvancedLogs = byId("account-advanced-logs");
   private readonly accountAdvancedLogRow = byId("account-advanced-log-row");
@@ -42,10 +40,7 @@ export default class AccountPage {
   // A sub-account graph id carries the parent and token ids joined by "+".
   private readonly subAccountGraph = (index = 0) =>
     byId(new RegExp(String.raw`^${ACCOUNT_GRAPH_PREFIX}.+\+.+`), index);
-  private readonly accountNameAt = (index: number) =>
-    byId(new RegExp(`${ACCOUNT_NAME_PREFIX}.*`), index);
-  private readonly accountNameRow = (name: string) => byId(`${ACCOUNT_NAME_PREFIX}${name}`);
-  private readonly accountRow = (id: string) => byId(`account-row-${id}`);
+  private readonly accountItem = (id: string) => byId(`account-item-${id}`);
   private readonly accountTitle = (name: string) => byText(name);
   private readonly accountGraph = (accountId: string) =>
     byId(`${ACCOUNT_GRAPH_PREFIX}${accountId}`);
@@ -89,8 +84,8 @@ export default class AccountPage {
   @Step("Open accounts list via deeplink")
   async openViaDeeplink() {
     await openDeeplink(this.baseLink);
-    await this.accountListTitle.waitVisible();
-    await this.accountListTitle.expectVisible();
+    await this.accountsList.waitVisible();
+    await this.accountsList.expectVisible();
   }
 
   @Step("Go back from account detail")
@@ -112,22 +107,25 @@ export default class AccountPage {
 
   @Step("Go to the account with the name {{{0}}}")
   async goToAccountByName(name: string) {
-    await this.accountNameRow(name).scrollTo(this.accountsList);
-    await this.accountNameRow(name).tap();
+    const nameElement = this.accountTitle(name);
+    await nameElement.scrollTo(this.accountsList);
+    const rowId = (await nameElement.getIdentifier()).replace("-name", "");
+    await byId(rowId).tap();
   }
 
   @Step("Go to the account with id {{{0}}}")
   async goToAccountById(id: string) {
-    await this.accountRow(id).scrollTo(this.accountsList);
-    await this.accountRow(id).waitVisible();
-    await this.accountRow(id).expectVisible();
-    await this.accountRow(id).tap();
+    await this.accountItem(id).scrollTo(this.accountsList);
+    await this.accountItem(id).waitVisible();
+    await this.accountItem(id).expectVisible();
+    await this.accountItem(id).tap();
   }
 
   @Step("Expect the account name {{{0}}}")
-  async expectAccountName(accountName: string, index = 0) {
-    await this.accountNameAt(index).waitVisible();
-    await this.accountNameAt(index).expectText(accountName);
+  async expectAccountName(accountName: string) {
+    const nameElement = this.accountTitle(accountName);
+    await nameElement.scrollTo(this.accountsList);
+    await nameElement.expectText(accountName);
   }
 
   @Step("Open account settings")

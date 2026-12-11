@@ -139,6 +139,13 @@ export class ZcashShieldedNotSupportedOnDevice extends Error {
 }
 
 /**
+ * `name` of the signer's error for a UTXO whose source transaction is a V7 one,
+ * which the device cannot spend on the legacy path. Matched by name so coin-zcash
+ * keeps a type-only dependency on the signer package.
+ */
+export const UNSUPPORTED_V7_SOURCE_ERROR_NAME = "UnsupportedV7SourceTransaction";
+
+/**
  * Raised when the transaction built for the device does not match the one the
  * user reviewed (inputs, fee or amount differ, or a reviewed input is gone).
  * Fail-closed: the device is never asked to sign something else.
@@ -147,5 +154,19 @@ export class ZcashPreparedBuildMismatch extends Error {
   constructor(message = "The transaction changed since it was reviewed: please review it again") {
     super(message);
     this.name = "ZcashPreparedBuildMismatch";
+  }
+}
+
+/**
+ * Raised when a transparent send through the legacy device protocol cannot be funded because part
+ * of the balance was received in V7 (ZIP 248) transactions, from which the Zcash app cannot build
+ * a trusted input.
+ */
+export class ZcashV7FundsNotSpendable extends Error {
+  constructor(
+    message = "Part of this balance was received in a newer transaction format this device cannot spend yet",
+  ) {
+    super(message);
+    this.name = "ZcashV7FundsNotSpendable";
   }
 }

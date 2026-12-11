@@ -1,7 +1,5 @@
 import React, { useEffect } from "react";
-import { Flex } from "@ledgerhq/react-ui";
 import { Subheader, SubheaderRow, SubheaderTitle } from "@ledgerhq/lumen-ui-react";
-import styled from "styled-components";
 import { useMarket } from "LLD/features/Market/hooks/useMarket";
 import PageHeader from "LLD/components/PageHeader";
 import { useNavigate } from "react-router";
@@ -10,15 +8,6 @@ import MarketTopCards from "./TopCards";
 import { MarketCategoryBar } from "./components/MarketCategoryBar";
 import { MarketRangeSelect } from "./components/MarketRangeSelect";
 import { useTrackMarketDiscoverabilityPage } from "./utils/marketPageAnalytics";
-
-const Container = styled(Flex).attrs({
-  flex: "1",
-  flexDirection: "column",
-  alignItems: "stretch",
-  justifyContent: "flex-start",
-  overflow: "hidden",
-  px: 1,
-})``;
 
 export default function Market() {
   const marketData = useMarket();
@@ -50,7 +39,7 @@ export default function Market() {
   });
 
   return (
-    <Container>
+    <div className="flex flex-1 flex-col items-stretch justify-start overflow-hidden px-4">
       <PageHeader title={t("market.title")} onBack={() => navigate("/")} />
       <MarketTopCards />
       <div className="flex flex-col gap-12 mb-16">
@@ -69,6 +58,6 @@ export default function Market() {
         </div>
       </div>
       <MarketTable {...marketData} />
-    </Container>
+    </div>
   );
 }

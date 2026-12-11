@@ -6,11 +6,15 @@ import { TrendingAssetTile } from "./TrendingAssetTile";
 import SkeletonList from "./SkeletonList";
 import GenericError from "./GenericError";
 import { setTrackingSource, track } from "@shared/analytics";
+import { useAssetTrackingCategory } from "@features/platform-aggregated-assets";
 import { FearAndGreed, isMoodIndexAvailable } from "@features/flow-fear-and-greed";
 import { ArcGaugeIndicator } from "LLD/components/ArcGaugeIndicator";
 import { getParsedSystemDeviceLocale } from "~/helpers/systemLocale";
 import { HorizontalScroll } from "LLD/components/HorizontalScroll";
-import { PORTFOLIO_TRACKING_PAGE_NAME } from "LLD/utils/constants";
+import {
+  PORTFOLIO_MARKET_BANNER_TRACKING_FLOW,
+  PORTFOLIO_TRACKING_PAGE_NAME,
+} from "LLD/utils/constants";
 import { getAssetDetailPath } from "LLD/utils/marketAssetNavigation";
 import { MARKET_BANNER_TRACKING_SOURCE } from "../utils/constants";
 
@@ -23,20 +27,22 @@ type TrendingAssetsListProps = {
 export const TrendingAssetsList = ({ items, isLoading, isError }: TrendingAssetsListProps) => {
   const navigate = useNavigate();
   const { region } = getParsedSystemDeviceLocale();
+  const getCategory = useAssetTrackingCategory("lld", __APP_VERSION__);
 
   const onAssetClick = useCallback(
     (item: MarketItemPerformer) => () => {
-      track("button_clicked", {
-        button: "Market Tile",
-        currency: item.id,
+      track("asset_clicked", {
+        asset: item.name,
         page: PORTFOLIO_TRACKING_PAGE_NAME,
+        flow: PORTFOLIO_MARKET_BANNER_TRACKING_FLOW,
+        category: getCategory(item),
       });
       setTrackingSource(MARKET_BANNER_TRACKING_SOURCE);
       navigate(getAssetDetailPath(item.id), {
         state: { id: item.id, ledgerIds: item.ledgerIds },
       });
     },
-    [navigate],
+    [navigate, getCategory],
   );
 
   let assets: React.ReactNode = null;

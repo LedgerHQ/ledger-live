@@ -1,0 +1,46 @@
+{
+  "converted": [
+    {
+      "row": "rn-passthrough",
+      "line": 5
+    },
+    {
+      "row": "spacing-scale",
+      "line": 6
+    },
+    {
+      "row": "radius-scale",
+      "line": 7
+    }
+  ],
+  "leftInPlace": [
+    {
+      "component": "Flex",
+      "prop": "mb",
+      "line": 6,
+      "reason": "off-scale",
+      "action": "moved-to-style"
+    },
+    {
+      "component": "Flex",
+      "prop": "pt",
+      "line": 6,
+      "reason": "off-scale",
+      "action": "moved-to-style"
+    },
+    {
+      "component": "Flex",
+      "prop": "top",
+      "line": 6,
+      "reason": "off-scale",
+      "action": "moved-to-style"
+    },
+    {
+      "component": "Flex",
+      "prop": "borderRadius",
+      "line": 7,
+      "reason": "off-scale",
+      "action": "moved-to-style"
+    }
+  ]
+}

@@ -4,6 +4,8 @@ import {
   getDeviceDisconnectedFailure,
   getDeviceFlowFailureProperties,
   getDeviceflowCancelEventName,
+  getIntentErrorFailure,
+  getIntentflowCancelEventName,
   getInvalidOperationFailure,
   type DeviceFlowFailure,
   type DeviceIntentTrackingProperties,
@@ -114,9 +116,17 @@ export const getConnectedDeviceTrackingProperties = (
 export const getExecutorStateFailure = (state: ExecutorState): DeviceFlowFailure | null => {
   switch (state.type) {
     case "deviceDisconnected":
-      return getDeviceDisconnectedFailure(getConnectedDeviceTrackingProperties(state.device));
+      return getDeviceDisconnectedFailure(
+        getConnectedDeviceTrackingProperties(state.device),
+        state.error,
+      );
     case "invalidOperation":
       return getInvalidOperationFailure(state.error);
+    case "executingIntentError":
+      return getIntentErrorFailure(
+        state.error,
+        getConnectedDeviceTrackingProperties(state.connectionResult.connectedDevice),
+      );
     default:
       return null;
   }
@@ -204,6 +214,17 @@ export const trackDeviceflowCanceled = (params: {
   failure: DeviceFlowFailure | null;
 }): void => {
   track(getDeviceflowCancelEventName(params.failure), {
+    ...getDeviceUxV2BaseProperties(params.sourceFlow, params.extraProperties),
+    ...getDeviceFlowFailureProperties(params.failure),
+  });
+};
+
+export const trackIntentflowCanceled = (params: {
+  sourceFlow: SourceFlow;
+  extraProperties: DeviceIntentTrackingProperties;
+  failure: DeviceFlowFailure;
+}): void => {
+  track(getIntentflowCancelEventName(params.failure), {
     ...getDeviceUxV2BaseProperties(params.sourceFlow, params.extraProperties),
     ...getDeviceFlowFailureProperties(params.failure),
   });

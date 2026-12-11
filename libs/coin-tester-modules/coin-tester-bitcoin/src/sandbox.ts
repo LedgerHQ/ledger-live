@@ -27,7 +27,7 @@ export async function spawnSandbox(): Promise<{ sandbox: Sandbox; explorerUrl: s
   // One UTXO per node-sent transaction: a replacement spends its whole input, so each RBF or
   // cancel scenario uses up one (the coinbases the scenarios mine are not mature)
   for (let i = 0; i < 4; i++) {
-    await sandbox.airdrop(await getWalletAddress(), 5);
+    await sandbox.airdrop(await getWalletAddress(), "5");
   }
   return { sandbox, explorerUrl: indexer };
 }

@@ -1,3 +1,5 @@
+import { settingsLanguageInitialState } from "@features/platform-settings-language";
+import { settingsThemeInitialState } from "@features/platform-settings-theme";
 import { act, renderHook, withFlagOverrides } from "tests/testSetup";
 import type { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
 import { useLocation } from "react-router";
@@ -41,14 +43,17 @@ const localManifest = { id: "predictions-local" } as LiveAppManifest;
 
 const initialState = {
   settings: {
-    counterValue: "USD",
-    language: "en" as const,
-    locale: "en-US" as const,
     developerMode: false,
     enablePlatformDevTools: false,
-    discreetMode: false,
-    theme: "dark",
   },
+  settingsCurrency: { counterValue: "USD" },
+  settingsLanguage: {
+    ...settingsLanguageInitialState,
+    language: "en" as const,
+    locale: "en-US" as const,
+  },
+  settingsTheme: { ...settingsThemeInitialState, theme: "dark" as const },
+  settingsSecurity: { hideBalance: false },
 };
 
 function mockLocationState(state: unknown) {

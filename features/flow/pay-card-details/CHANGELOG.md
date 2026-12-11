@@ -1,5 +1,19 @@
 # @features/flow-pay-card-details
 
+## 0.13.1-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`20679c3`](https://github.com/LedgerHQ/ledger-live/commit/20679c39a7ac89d9d37d73071bee701638d7ec74), [`0fec709`](https://github.com/LedgerHQ/ledger-live/commit/0fec7099cfe0ebafe8b2eead37d522557d208d86)]:
+  - @shared/ui-queued-bottom-sheet@0.10.0-next.0
+  - @features/flow-pay-card-assets@0.10.0-next.0
+  - @features/flow-pay-card-auth@0.15.1-next.0
+  - @features/flow-pay-card-transactions@0.9.1-next.0
+  - @features/flow-pay-card-widget@0.9.1-next.0
+  - @domain/api-card-management@0.10.3-next.0
+  - @domain/entity-currency@0.5.4-next.0
+  - @features/flow-pay-card-wallets@0.7.1-next.0
+
 ## 0.13.0
 
 ### Minor Changes
@@ -430,23 +444,5 @@
   - @features/flow-pay-card-auth@0.9.0-next.3
   - @features/flow-pay-card-assets@0.3.0-next.4
   - @features/flow-pay-card-transactions@0.4.0-next.4
-
-## 0.6.0-next.3
-
-### Patch Changes
-
-- Updated dependencies [[`56640ba`](https://github.com/LedgerHQ/ledger-live/commit/56640ba2c03cec8555f7452da785c8dd949ec010), [`fe55ea3`](https://github.com/LedgerHQ/ledger-live/commit/fe55ea349a8227d398bd570e68a8756392a4dd21)]:
-  - @features/flow-pay-card-auth@0.9.0-next.2
-  - @features/flow-pay-card-assets@0.3.0-next.3
-  - @features/flow-pay-card-transactions@0.4.0-next.3
-
-## 0.6.0-next.2
-
-### Patch Changes
-
-- Updated dependencies [[`cee85b4`](https://github.com/LedgerHQ/ledger-live/commit/cee85b47d7d1f414e23935e77c9ad22d98ddf994)]:
-  - @features/flow-pay-card-auth@0.9.0-next.1
-  - @features/flow-pay-card-assets@0.3.0-next.2
-  - @features/flow-pay-card-transactions@0.4.0-next.2
 
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

@@ -1,5 +1,16 @@
 # @features/flow-pay-contact
 
+## 0.12.1-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`20679c3`](https://github.com/LedgerHQ/ledger-live/commit/20679c39a7ac89d9d37d73071bee701638d7ec74)]:
+  - @shared/ui-queued-bottom-sheet@0.10.0-next.0
+  - @features/platform-contacts@0.14.1-next.0
+  - @features/flow-contacts-detail@0.7.1-next.0
+  - @domain/entity-contact@0.14.1-next.0
+  - @features/flow-contacts-add-contact@0.10.6-next.0
+
 ## 0.12.0
 
 ### Minor Changes
@@ -307,18 +318,5 @@
   - @features/platform-contacts@0.9.0-next.2
   - @features/flow-contacts@0.13.0-next.3
   - @features/flow-contacts-add-contact@0.7.1-next.2
-
-## 0.5.0-next.3
-
-### Minor Changes
-
-- [#22840](https://github.com/LedgerHQ/ledger-live/pull/22840) [`e4c24f3`](https://github.com/LedgerHQ/ledger-live/commit/e4c24f3ebd7fe5838a6639e70b10b12863088e10) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Name the default Me contact "Me" in the Pay tab contacts list instead of "My addresses (Me)"
-
-## 0.5.0-next.2
-
-### Patch Changes
-
-- Updated dependencies []:
-  - @features/flow-contacts@0.13.0-next.2
 
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

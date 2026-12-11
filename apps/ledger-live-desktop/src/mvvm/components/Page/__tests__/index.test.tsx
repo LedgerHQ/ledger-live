@@ -32,7 +32,8 @@ describe("PageView - TopBar", () => {
         initialState: {
           application: { hasPassword: false },
           accounts: [],
-          settings: { discreetMode: false },
+          settings: {},
+          settingsSecurity: { hideBalance: false },
         },
       },
     );

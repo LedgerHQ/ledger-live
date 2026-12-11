@@ -5,7 +5,7 @@ import "../../__tests__/test-helpers/dom-polyfill";
 import { renderHook, waitFor } from "@testing-library/react";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import type { ValidatorsAppValidator } from "@ledgerhq/coin-solana/network/validator-app/index";
-import type { SolanaStakingPosition } from "@ledgerhq/coin-solana/types";
+import type { SolanaStakingPosition } from "./types";
 import type { StakingResources } from "@ledgerhq/types-live";
 import { getSolanaValidators } from "@ledgerhq/coin-solana/validators";
 import BigNumber from "bignumber.js";

@@ -58,7 +58,7 @@ describe("custom.stake.position.open", () => {
       positionId: ` ${PARAMS.positionId}`,
     });
 
-    expect(openPosition).toHaveBeenCalledWith(PARAMS);
+    expect(openPosition).toHaveBeenCalledWith(PARAMS, expect.any(Object));
     expect(answer.result).toEqual({ action: "deactivate" });
   });
 
@@ -79,8 +79,29 @@ describe("custom.stake.position.open", () => {
       rewards: "20393024000000000",
     });
 
-    expect(openPosition).toHaveBeenCalledWith(PARAMS);
+    expect(openPosition).toHaveBeenCalledWith(PARAMS, expect.any(Object));
     expect(answer.error).toBeUndefined();
+  });
+
+  it("should hand the withdraw intent to the host", async () => {
+    const { openPosition, open } = setup();
+
+    await open({ ...PARAMS, intent: "withdraw" });
+
+    expect(openPosition).toHaveBeenCalledWith(
+      { ...PARAMS, intent: "withdraw" },
+      expect.any(Object),
+    );
+  });
+
+  it("should open the details for an intent it does not know", async () => {
+    const { openPosition, open } = setup();
+
+    const answer = await open({ ...PARAMS, intent: "restake" });
+
+    expect(answer.error).toBeUndefined();
+    expect(openPosition).toHaveBeenCalledWith(PARAMS, expect.any(Object));
+    expect(openPosition.mock.calls[0][0]).not.toHaveProperty("intent", "restake");
   });
 
   it("should drop the keys the contract does not know", async () => {
@@ -88,7 +109,7 @@ describe("custom.stake.position.open", () => {
 
     await open({ ...PARAMS, foo: "bar" });
 
-    expect(openPosition).toHaveBeenCalledWith(PARAMS);
+    expect(openPosition).toHaveBeenCalledWith(PARAMS, expect.any(Object));
   });
 
   it.each([
@@ -117,7 +138,7 @@ describe("custom.stake.position.open", () => {
 
     await open(params);
 
-    expect(openPosition).toHaveBeenCalledWith(params);
+    expect(openPosition).toHaveBeenCalledWith(params, expect.any(Object));
   });
 
   it("should leave a request without params to the JSON-RPC layer, which refuses it", async () => {
@@ -139,5 +160,17 @@ describe("custom.stake.position.open", () => {
     const answer = await open(PARAMS);
 
     expect(answer.error?.data).toMatchObject({ data: { name: error.name } });
+  });
+
+  it("should hand the host the signal of the bridge session that sent the request", async () => {
+    const openPosition = jest.fn(answerNull);
+    const { signal } = new AbortController();
+    const { "custom.stake.position.open": handleOpen } = handlers({
+      uiHooks: { "position.open": openPosition },
+    });
+
+    await handleOpen({ params: PARAMS }, { signal });
+
+    expect(openPosition).toHaveBeenCalledWith(PARAMS, { signal });
   });
 });

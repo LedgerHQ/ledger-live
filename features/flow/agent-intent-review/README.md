@@ -1,0 +1,6 @@
+# @features/flow-agent-intent-review
+
+> [!CAUTION]
+> **Status: UNSTABLE**. New package, in active development.
+
+The Agent Intent review screen of Ledger Wallet Mobile: one pending intent with its amounts and, for a swap, its provider.

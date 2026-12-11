@@ -10,6 +10,8 @@ const EDIT_CONTACT_NAME_STRUCT = "2e";
 const HMAC_NAME_HEX = "11".repeat(32);
 const SUCCESS_STATUS_WORD = "9000";
 
+const CUSTOM_IMAGE_REMOVE_APDU_PREFIX = "e063";
+
 export class MockServerDevicePage extends MockServerSessionHandle {
   @step("Expect the device to report the language $0")
   async expectDeviceLanguage(language: string, timeout = TIMEOUT.medium) {
@@ -33,6 +35,15 @@ export class MockServerDevicePage extends MockServerSessionHandle {
     await this.pinApduResponse({
       prefix: DASHBOARD_RENAME_APDU_PREFIX,
       response: `${EDIT_CONTACT_NAME_STRUCT}${HMAC_NAME_HEX}${SUCCESS_STATUS_WORD}`,
+    });
+  }
+
+  /** The mock server does not store a loaded lock screen, so the removal is pinned to succeed. */
+  @step("Mock the custom lock screen removal")
+  async mockCustomLockScreenRemoval() {
+    await this.pinApduResponse({
+      prefix: CUSTOM_IMAGE_REMOVE_APDU_PREFIX,
+      response: SUCCESS_STATUS_WORD,
     });
   }
 

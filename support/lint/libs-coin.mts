@@ -2,6 +2,8 @@ import { defineConfig } from "oxlint";
 import base from "./libs.mts";
 import {
   BIGNUMBER_NAMED_IMPORT,
+  CHALK,
+  GLOB,
   COIN_MODULE_CREATE_API,
   COIN_MODULE_LAYER_IMPORTS,
 } from "./restricted-imports.mts";
@@ -22,7 +24,7 @@ export default defineConfig({
     "eslint/eqeqeq": "error",
     "eslint/no-restricted-imports": [
       "error",
-      { paths: [BIGNUMBER_NAMED_IMPORT], patterns: [COIN_MODULE_CREATE_API] },
+      { paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT], patterns: [COIN_MODULE_CREATE_API] },
     ],
     "eslint/no-unsafe-optional-chaining": "warn",
     "import/no-cycle": "error",
@@ -56,7 +58,7 @@ export default defineConfig({
         "eslint/no-restricted-imports": [
           "warn",
           {
-            paths: [BIGNUMBER_NAMED_IMPORT],
+            paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT],
             patterns: [COIN_MODULE_LAYER_IMPORTS],
           },
         ],
@@ -68,7 +70,7 @@ export default defineConfig({
         "eslint/no-restricted-imports": [
           "error",
           {
-            paths: [BIGNUMBER_NAMED_IMPORT],
+            paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT],
             patterns: [COIN_MODULE_CREATE_API, COIN_MODULE_LAYER_IMPORTS],
           },
         ],
@@ -80,7 +82,7 @@ export default defineConfig({
         "eslint/no-restricted-imports": [
           "error",
           {
-            paths: [BIGNUMBER_NAMED_IMPORT],
+            paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT],
             patterns: [COIN_MODULE_CREATE_API],
           },
         ],
@@ -104,13 +106,13 @@ export default defineConfig({
         "eslint/no-console": "off",
         "typescript/no-explicit-any": "off",
         "typescript/consistent-type-assertions": "off",
-        "eslint/no-restricted-imports": ["error", { paths: [BIGNUMBER_NAMED_IMPORT] }],
+        "eslint/no-restricted-imports": ["error", { paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT] }],
       },
     },
     {
       files: ["coin-celo/src/api/index.ts", "coin-celo/src/bridge/synchronisation.ts"],
       rules: {
-        "eslint/no-restricted-imports": ["error", { paths: [BIGNUMBER_NAMED_IMPORT] }],
+        "eslint/no-restricted-imports": ["error", { paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT] }],
       },
     },
     {

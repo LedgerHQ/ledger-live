@@ -132,7 +132,7 @@ describe("wrapAccountBridge — transaction observability seam", () => {
       broadcastConfig: coinModuleSource,
     });
 
-    expect(events[0].earnTransactionType).toBeUndefined();
+    expect(events[0]).not.toHaveProperty("earnTransactionType");
     expect(toTxLifecyclePayload(events[0], "desktop")).toBeNull();
   });
 

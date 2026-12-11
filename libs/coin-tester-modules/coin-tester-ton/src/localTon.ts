@@ -1,5 +1,5 @@
 import path from "path";
-import chalk from "chalk";
+import { styleText } from "node:util";
 import * as compose from "docker-compose";
 
 const PACKAGE_ROOT = path.resolve(__dirname, "..");
@@ -42,7 +42,7 @@ export async function spawnLocalTon(): Promise<void> {
       { cause: error },
     );
   }
-  console.log(chalk.bgBlueBright(" -  LOCAL TON READY ✅  - "));
+  console.log(styleText("bgBlueBright", " -  LOCAL TON READY ✅  - "));
 }
 
 export async function killLocalTon(): Promise<void> {

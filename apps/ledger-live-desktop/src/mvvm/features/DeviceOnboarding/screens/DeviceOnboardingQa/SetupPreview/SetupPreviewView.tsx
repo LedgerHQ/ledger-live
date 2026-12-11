@@ -1,0 +1,122 @@
+import React from "react";
+import { Button, DialogHeader } from "@ledgerhq/lumen-ui-react";
+import { DeviceOnboardingFlowPortsProvider } from "@features/flow-device-onboarding";
+import { SetupScreen, UnseededIntroScreen } from "@features/flow-device-onboarding/web";
+import { PREVIEW_COPY } from "./copy";
+import { previewPorts } from "./previewPorts";
+import type { PreviewToggle, SetupPreviewOption, SetupPreviewViewProps } from "./types";
+
+const toggleOptions: readonly SetupPreviewOption<PreviewToggle>[] = [
+  { value: "on", label: PREVIEW_COPY.on },
+  { value: "off", label: PREVIEW_COPY.off },
+];
+
+const recoveryKeyOptions: readonly SetupPreviewOption<PreviewToggle>[] = [
+  { value: "on", label: PREVIEW_COPY.recoveryKeyOn },
+  { value: "off", label: PREVIEW_COPY.recoveryKeyOff },
+];
+
+function PreviewOptions<TValue extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: Readonly<{
+  label: string;
+  value: TValue;
+  options: readonly SetupPreviewOption<TValue>[];
+  onChange: (value: TValue) => void;
+}>) {
+  return (
+    <fieldset className="min-w-0">
+      <legend className="mb-8 body-2-semi-bold text-base">{label}</legend>
+      <div className="flex flex-wrap gap-8">
+        {options.map(option => (
+          <Button
+            key={option.value}
+            size="sm"
+            appearance={option.value === value ? "accent" : "base"}
+            aria-pressed={option.value === value}
+            onClick={() => onChange(option.value)}
+          >
+            {option.label}
+          </Button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+export function SetupPreviewView({
+  screens,
+  screen,
+  onScreenChange,
+  onStartFromIntro,
+  models,
+  modelId,
+  onModelChange,
+  machineStates,
+  machineState,
+  onMachineStateChange,
+  recoveryKeySupport,
+  onRecoveryKeySupportChange,
+  checkOptions,
+  check,
+  onCheckChange,
+  dialogOnTop,
+  onDialogOnTopChange,
+  setup,
+}: SetupPreviewViewProps) {
+  const setupScreen = setup ? (
+    <DeviceOnboardingFlowPortsProvider ports={previewPorts}>
+      <SetupScreen {...setup} />
+    </DeviceOnboardingFlowPortsProvider>
+  ) : null;
+
+  return (
+    <div className="flex h-full gap-16 p-16" data-testid="device-onboarding-qa-setup-preview">
+      <aside className="flex w-320 shrink-0 flex-col gap-16 overflow-y-auto rounded-xl bg-surface p-16">
+        <DialogHeader density="expanded" title={PREVIEW_COPY.title} />
+        <PreviewOptions
+          label={PREVIEW_COPY.screen}
+          value={screen}
+          options={screens}
+          onChange={onScreenChange}
+        />
+        <PreviewOptions
+          label={PREVIEW_COPY.model}
+          value={modelId}
+          options={models}
+          onChange={onModelChange}
+        />
+        <PreviewOptions
+          label={PREVIEW_COPY.machineState}
+          value={machineState}
+          options={machineStates}
+          onChange={onMachineStateChange}
+        />
+        <PreviewOptions
+          label={PREVIEW_COPY.recoveryKey}
+          value={recoveryKeySupport}
+          options={recoveryKeyOptions}
+          onChange={onRecoveryKeySupportChange}
+        />
+        <PreviewOptions
+          label={PREVIEW_COPY.genuineCheck}
+          value={check}
+          options={checkOptions}
+          onChange={onCheckChange}
+        />
+        <PreviewOptions
+          label={PREVIEW_COPY.dialogOnTop}
+          value={dialogOnTop}
+          options={toggleOptions}
+          onChange={onDialogOnTopChange}
+        />
+      </aside>
+      <div className="min-w-0 flex-1 overflow-hidden rounded-xl border border-muted">
+        {screen === "intro" ? <UnseededIntroScreen onFinish={onStartFromIntro} /> : setupScreen}
+      </div>
+    </div>
+  );
+}

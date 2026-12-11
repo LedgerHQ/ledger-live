@@ -37,6 +37,7 @@ const transaction: BlockTransaction = {
   failed: false,
   operations: [],
   fees: 365510951212n,
+  feesAsset: { type: "native" },
   feesPayer: "0xFf000000000000000000000000000000001d5eF4",
 };
 

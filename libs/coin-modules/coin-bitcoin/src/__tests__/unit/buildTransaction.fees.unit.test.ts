@@ -73,7 +73,7 @@ beforeEach(() => {
 
 test("passes user fee 1 sat/vB through unchanged (relay=1)", async () => {
   const account = makeAccount();
-  const tx = makeTx(1);
+  const tx = makeTx(1, { useAllAmount: true });
   await buildTransaction(TEST_CONFIG, TEST_LOGGER, account, tx);
 
   const fee1 = estimateAccountMaxSpendable.mock.calls[0][2]; // number
@@ -84,11 +84,29 @@ test("passes user fee 1 sat/vB through unchanged (relay=1)", async () => {
 
 test("passes user fee already above floor through unchanged (relay=1, user=3)", async () => {
   const account = makeAccount();
-  const tx = makeTx(3);
+  const tx = makeTx(3, { useAllAmount: true });
   await buildTransaction(TEST_CONFIG, TEST_LOGGER, account, tx);
 
   expect(estimateAccountMaxSpendable.mock.calls[0][2]).toBe(3);
   expect(buildAccountTx.mock.calls[0][2].feePerByte).toBe(3);
+});
+
+test("sends the max spendable amount when sending all", async () => {
+  await buildTransaction(
+    TEST_CONFIG,
+    TEST_LOGGER,
+    makeAccount(),
+    makeTx(1, { useAllAmount: true }),
+  );
+
+  expect(buildAccountTx.mock.calls[0][2].amount).toEqual(BN(123456));
+});
+
+test("does not estimate the max spendable amount for an ordinary send", async () => {
+  await buildTransaction(TEST_CONFIG, TEST_LOGGER, makeAccount(), makeTx(1));
+
+  expect(estimateAccountMaxSpendable).not.toHaveBeenCalled();
+  expect(buildAccountTx.mock.calls[0][2].amount).toEqual(BN(10000));
 });
 
 test("passes fractional fee through unchanged (user=1.2, relay=1)", async () => {

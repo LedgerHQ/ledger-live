@@ -14,7 +14,6 @@ setTeamOwner(Team.WALLET_XP);
 describe("Portfolio with account", () => {
   beforeAll(async () => {
     await app.init({
-      userdata: "skip-onboarding",
       speculosApp: CURRENCY.speculosApp,
       featureFlags: FF_NEW_SEND_FLOW_ENABLED,
     });

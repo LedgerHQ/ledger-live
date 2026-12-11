@@ -1,7 +1,7 @@
 import React, { type ComponentProps } from "react";
 import { render, screen, userEvent, waitFor, within } from "@testing-library/react-native";
 import { mockAccountReceive } from "@domain/entity-account-receive/schema.mock";
-import { mockAccountStatus, mockAssetStatus } from "@domain/entity-account-status/schema.mock";
+import { mockAccountGate, mockAssetGate } from "@domain/entity-account-gate/schema.mock";
 import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
 import { track, trackPage } from "@shared/analytics";
 import {
@@ -323,7 +323,7 @@ describe("ReceiveAddress (Native)", () => {
     renderScreen(
       jest.fn(),
       makeReceiveTestStore({
-        accountStatus: async () => mockAccountStatus({ gate: { type: "onboarding" } }),
+        accountGate: async () => mockAccountGate({ gate: { type: "onboarding" } }),
       }),
       { onResolveGate },
     );
@@ -351,9 +351,9 @@ describe("ReceiveAddress (Native)", () => {
     renderScreen(
       jest.fn(),
       makeReceiveTestStore({
-        assetStatus: async (_target, query) => ({
+        assetGate: async (_target, query) => ({
           assetId: query!.assetId,
-          status: mockAssetStatus({ gate: isActivated ? null : { type: "activation" } }),
+          ...mockAssetGate({ gate: isActivated ? null : { type: "activation" } }),
         }),
       }),
       {

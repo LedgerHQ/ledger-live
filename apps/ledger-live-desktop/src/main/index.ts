@@ -23,7 +23,6 @@ import {
   skipDatadogMain,
   startCrashReporterMain,
 } from "~/datadog/main";
-import type { SettingsState } from "~/renderer/reducers/settings";
 import {
   installExtension,
   REDUX_DEVTOOLS,
@@ -132,7 +131,10 @@ app.on("ready", async () => {
 
   // Measure database initialization and first reads
   console.time("T-db");
-  const settings = (await db.getKey("app", "settings")) as SettingsState;
+  const settings = (await db.getKey("app", "settings")) as {
+    theme: string | null | undefined;
+    crashReporting?: unknown;
+  };
   datadog.setIdentities(await db.getKey("app", "identities"));
   console.timeEnd("T-db");
   // The gate may predate an opt-out made in a build without it: the db setting wins.
@@ -188,6 +190,10 @@ app.on("ready", async () => {
   });
   ipcMain.handle(CHANNELS.hasBeenDecrypted, () => {
     return db.hasBeenDecrypted();
+  });
+  ipcMain.handle(CHANNELS.saveNow, (event, { ns }) => {
+    assertRendererNamespace(ns);
+    return db.saveNow(ns);
   });
   ipcMain.handle(CHANNELS.resetAll, async () => {
     await db.resetAll();

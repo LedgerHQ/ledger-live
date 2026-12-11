@@ -98,7 +98,8 @@ describe("useAddressListViewModel", () => {
       () => useAddressListViewModel(buildDistributionItem({ currency: btc, accounts })),
       {
         initialState: {
-          settings: { orderAccounts: "name|asc", counterValue: usd.ticker },
+          settings: { orderAccounts: "name|asc" },
+          settingsCurrency: { counterValue: usd.ticker },
           countervalues: {
             ...countervaluesInitialState,
             rates: buildCV({ pair: { from: btc, to: usd }, latest: 30_000 }),

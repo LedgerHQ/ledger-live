@@ -16,7 +16,6 @@ type SelectCryptoNetworkTestOptions = DepositTestOptions & {
 
 async function beforeAllFunction(options: ApplicationOptions) {
   await app.init({
-    userdata: options.userdata,
     speculosApp: options.speculosApp,
     cliCommands: options.cliCommands,
   });
@@ -29,7 +28,6 @@ export function runSelectCryptoNetworkTest(options: SelectCryptoNetworkTestOptio
   describe("Deposit", () => {
     beforeAll(async () => {
       await beforeAllFunction({
-        userdata: "skip-onboarding",
         speculosApp: withAccount ? account.currency.speculosApp : undefined,
         cliCommands: withAccount ? [liveDataCommand(account)] : undefined,
       });
@@ -55,9 +53,7 @@ export function runSelectCryptoWithoutNetworkAndAccountTest(options: DepositTest
   const { account, tmsLinks, tags } = options;
   describe("Deposit", () => {
     beforeAll(async () => {
-      await beforeAllFunction({
-        userdata: "skip-onboarding",
-      });
+      await beforeAllFunction({});
     });
 
     setTeamOwner(Team.WALLET_XP);

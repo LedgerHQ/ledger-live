@@ -4,6 +4,8 @@ import {
   ACCOUNT_DATA_SOURCES,
   ACCOUNT_DESCRIPTOR,
   BIGNUMBER_NAMED_IMPORT,
+  CHALK,
+  GLOB,
   EXPO_CLIPBOARD,
   LIVE_COMMON_CURRENCY_ACCESSORS,
   LIVE_COMMON_FEATURE_FLAGS,
@@ -29,6 +31,8 @@ const MVVM_ALIAS = {
 
 const RESTRICTED_PATHS = [
   LODASH,
+  CHALK,
+  GLOB,
   BIGNUMBER_NAMED_IMPORT,
   EXPO_CLIPBOARD,
   ...WALLET_FRAMEWORK_CURRENCY_TYPES,
@@ -154,7 +158,7 @@ export default defineConfig({
         "src/screens/Settings/Debug/**/*",
         "src/screens/FeatureFlagsSettings/**/*",
         "src/components/AnalyticsConsole/**/*",
-        "src/screens/Settings/Experimental/**/*",
+        "src/mvvm/features/Settings/screens/Experimental/**/*",
         "src/components/PerformanceConsole/**/*",
         "src/components/CustomImage/TestImage.tsx",
         "**/*Mock*",
@@ -179,7 +183,9 @@ export default defineConfig({
     },
     {
       files: ACCOUNT_DATA_SETUP_FILES,
-      rules: { "eslint/no-restricted-imports": ["error", { paths: [BIGNUMBER_NAMED_IMPORT] }] },
+      rules: {
+        "eslint/no-restricted-imports": ["error", { paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT] }],
+      },
     },
     {
       files: ["**/*.test.*", "**/__tests__/**", "**/__integrations__/**", "**/__mocks__/**"],

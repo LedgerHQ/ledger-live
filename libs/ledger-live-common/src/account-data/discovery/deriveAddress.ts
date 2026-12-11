@@ -1,10 +1,10 @@
 import { from, map, type Observable } from "rxjs";
 import { AccountDescriptorSchema, type AccountDescriptor } from "@domain/entity-account-descriptor";
-import type { AccountCandidate } from "@domain/entity-derivation";
+import type { AccountCandidate } from "@features/platform-account-discovery";
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
 import { asDerivationMode } from "@ledgerhq/ledger-wallet-framework/derivation";
 import { currencyIdFromNetwork } from "@domain/entity-network";
-import { fromDescriptorPath } from "@domain/entity-derivation";
+import { fromDescriptorPath } from "@domain/entity-derivation-path";
 import getAddress from "../../hw/getAddress";
 import { keyOfDerivedAccount } from "../../account/accountDescriptor";
 import type { RunOnTransport } from "../../coin-modules/types";
@@ -26,7 +26,7 @@ export function deriveAddressWithPublicKey(
       getAddress(transport, {
         currency,
         path: fromDescriptorPath(candidate.addressPath),
-        derivationMode: asDerivationMode(candidate.derivationMode),
+        derivationMode: asDerivationMode(candidate.legacyDerivationMode),
       }),
     ),
   ).pipe(

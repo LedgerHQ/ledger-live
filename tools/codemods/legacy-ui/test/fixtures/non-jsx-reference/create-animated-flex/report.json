@@ -1,0 +1,17 @@
+{
+  "converted": [
+    {
+      "row": "spacing-scale",
+      "line": 8
+    }
+  ],
+  "leftInPlace": [
+    {
+      "component": "Flex",
+      "prop": "*",
+      "line": 4,
+      "reason": "non-jsx-reference",
+      "action": "kept"
+    }
+  ]
+}

@@ -250,15 +250,15 @@ describe("useFirmwareUpdateRequest", () => {
   it("should start the update when the device can take it", () => {
     const { FlowWrapper } = setup();
     const onAcceptUpdate = jest.fn();
-    const onUpdatePressed = jest.fn();
+    const onRequestUpdate = jest.fn();
     const { result } = renderHook(
-      () => useFirmwareUpdateRequest({ device: stax, update, onAcceptUpdate, onUpdatePressed }),
+      () => useFirmwareUpdateRequest({ device: stax, update, onAcceptUpdate, onRequestUpdate }),
       { wrapper: FlowWrapper },
     );
 
     act(() => result.current.requestUpdate());
 
-    expect(onUpdatePressed).toHaveBeenCalledTimes(1);
+    expect(onRequestUpdate).toHaveBeenCalledTimes(1);
     expect(onAcceptUpdate).toHaveBeenCalledTimes(1);
     expect(result.current.unsupportedUpdate.mounted).toBe(false);
   });

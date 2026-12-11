@@ -103,8 +103,8 @@ describe("SetupView", () => {
     renderSetup();
 
     expect(screen.getByText("Continue on your Ledger device")).toBeVisible();
-    expect(screen.getByText("Genuine & OS check")).toBeVisible();
-    expect(screen.getByText("Verifying your device")).toBeVisible();
+    expect(screen.getByText("Ledger Genuine Check")).toBeVisible();
+    expect(screen.getByText("Verifying your device…")).toBeVisible();
     expect(screen.getByTestId(setupTestIds.stageLoading)).toBeVisible();
   });
 
@@ -132,7 +132,7 @@ describe("SetupView", () => {
     renderSetup({ checks: { state: "awaitingAllow" } });
 
     expect(screen.queryByTestId(setupTestIds.allowSheet)).toBeNull();
-    expect(screen.getByText("Genuine & OS check")).toBeVisible();
+    expect(screen.getByText("Ledger Genuine Check")).toBeVisible();
     expect(screen.getByTestId(setupTestIds.stageLoading)).toBeVisible();
   });
 
@@ -179,7 +179,7 @@ describe("SetupView", () => {
       checks: { error: { kind: "notGenuine" } },
     });
 
-    expect(screen.getByText("Genuine & OS check")).toBeVisible();
+    expect(screen.getByText("Ledger Genuine Check")).toBeVisible();
     expect(screen.getByText("This Ledger Stax failed the Ledger Genuine Check")).toBeVisible();
 
     await user.press(screen.getByTestId(`${setupTestIds.notGenuineSheet}-dismiss`));
@@ -328,7 +328,7 @@ describe("SetupView", () => {
   it("should mark the genuine check stage as done once the checks succeed", () => {
     renderSetup({ stage: { index: 0, total: 5, kind: "checks", indicator: "success" } });
 
-    expect(screen.getByText("Your device is genuine and safe to use")).toBeVisible();
+    expect(screen.getByText("Ledger OS checked and up to date")).toBeVisible();
     expect(screen.getByTestId(setupTestIds.stageSuccess)).toBeVisible();
     expect(screen.queryByTestId(setupTestIds.stageLoading)).toBeNull();
   });
@@ -339,8 +339,8 @@ describe("SetupView", () => {
       firmwareDeclined: true,
     });
 
-    expect(screen.getByText("Your device is not up-to-date")).toBeVisible();
-    expect(screen.queryByText("Your device is genuine and safe to use")).toBeNull();
+    expect(screen.getByText("Ledger OS checked but not up to date")).toBeVisible();
+    expect(screen.queryByText("Ledger OS checked and up to date")).toBeNull();
   });
 
   it("should name the device model in the device name stage", () => {

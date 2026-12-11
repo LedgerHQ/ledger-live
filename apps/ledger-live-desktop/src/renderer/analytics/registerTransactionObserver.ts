@@ -2,6 +2,7 @@ import {
   registerTxLifecycleObserver,
   setTransactionObserver,
   toSegmentTrackEvent,
+  TransactionStage,
 } from "@ledgerhq/transaction-observability";
 import { track } from "@shared/analytics";
 
@@ -23,6 +24,20 @@ registerTxLifecycleObserver("desktop");
 // Dev-only: makes the whole seam visible locally, across every staking route and coin.
 if (process.env.NODE_ENV !== "production") {
   setTransactionObserver(event => {
+    if (event.stage === TransactionStage.Settlement) {
+      // eslint-disable-next-line no-console
+      console.log(`[tx-observability] ${event.stage}/${event.status}`, {
+        pathway: event.pathway,
+        currencyId: event.currencyId,
+        family: event.family,
+        tokenId: event.tokenId,
+        operationType: event.operationType,
+        manifestId: event.manifestId,
+        timeToSettleMs: event.timeToSettleMs,
+      });
+      return;
+    }
+
     // eslint-disable-next-line no-console
     console.log(`[tx-observability] ${event.stage}/${event.status}`, {
       pathway: event.pathway,

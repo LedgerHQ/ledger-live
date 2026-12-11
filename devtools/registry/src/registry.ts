@@ -23,7 +23,8 @@ export const tools = {
   "app-config": platform.appConfig,
   "account-name": platform.accountName,
   "account-receive": platform.accountReceive,
-  "account-status": platform.accountStatus,
+  "account-existence": platform.accountExistence,
+  "account-gate": platform.accountGate,
   "mock-accounts": platform.mockAccounts,
   "account-detail": walletXp.accountDetail,
   "coin-config": coinIntegration.coinConfig,
@@ -35,6 +36,7 @@ export const tools = {
   "crypto-assets-list": walletXp.cryptoAssetsList,
   "wallet-features": walletXp.walletFeatures,
   contacts: walletXp.contacts,
+  toasts: walletXp.toasts,
 } as const;
 
 /**
@@ -70,7 +72,8 @@ export type DevToolConfig =
   | { id: "app-config"; config: platform.AppConfigToolProps }
   | { id: "account-name"; config: platform.AccountNameToolProps }
   | { id: "account-receive"; config: platform.AccountReceiveToolProps }
-  | { id: "account-status"; config: platform.AccountStatusToolProps }
+  | { id: "account-existence"; config: platform.AccountExistenceToolProps }
+  | { id: "account-gate"; config: platform.AccountGateToolProps }
   | { id: "mock-accounts"; config: platform.MockAccountsToolProps }
   | { id: "account-detail"; config: walletXp.AccountDetailToolProps }
   | { id: "coin-config"; config: coinIntegration.CoinConfigToolProps }
@@ -82,4 +85,5 @@ export type DevToolConfig =
   | { id: "crypto-assets-list"; config: walletXp.CryptoAssetsListToolProps }
   | { id: "wallet-features"; config: walletXp.WalletFeaturesToolProps }
   | { id: "account-discovery"; config: platform.AccountDiscoveryToolProps }
-  | { id: "contacts"; config: walletXp.ContactsToolProps };
+  | { id: "contacts"; config: walletXp.ContactsToolProps }
+  | { id: "toasts"; config: walletXp.ToastsToolProps };

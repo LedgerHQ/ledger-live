@@ -116,7 +116,7 @@ export default function DevToolsPage() {
 
   return (
     <ThemeProvider colorScheme="system">
-      <div style={{ height: "100vh" }}>
+      <div className="flex h-screen flex-col bg-canvas px-16 pt-8 pb-16">
         <DevTools
           config={config}
           footer={

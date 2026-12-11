@@ -25,6 +25,7 @@ export * from "./ptxPerpsDeviceIntentSign";
 export * from "./ptxPerpsDeviceIntentSignMobile";
 export * from "./ptxPerpsLiveApp";
 export * from "./ptxPerpsLiveAppMobile";
+export * from "./ptxPerpsWalletConnectRedirect";
 export * from "./ptxPredictionsLiveAppDesktop";
 export * from "./ptxPredictionsLiveAppMobile";
 export * from "./ptxServiceCtaExchangeDrawer";

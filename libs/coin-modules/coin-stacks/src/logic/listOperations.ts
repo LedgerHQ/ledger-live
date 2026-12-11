@@ -56,6 +56,7 @@ function toOperation(params: {
       hash: params.hash,
       block: { height: params.blockHeight, hash: params.blockHash, time: params.date },
       fees: params.fees,
+      feesAsset: NATIVE_ASSET,
       ...(params.feesPayer ? { feesPayer: params.feesPayer } : {}),
       date: params.date,
       failed: params.failed,

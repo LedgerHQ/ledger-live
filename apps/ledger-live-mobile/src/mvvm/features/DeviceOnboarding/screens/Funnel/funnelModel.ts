@@ -1,5 +1,7 @@
 import {
   type QuitConfirmationModel,
+  type RecoverNewSeedScreenProps,
+  type RecoverRestoreScreenProps,
   type ReconnectSheetProps,
   type SuccessScreenProps,
 } from "@features/flow-device-onboarding";
@@ -8,9 +10,6 @@ import { type PowerOnSheetProps } from "LLM/features/DeviceOnboarding/components
 import { type ChecksScreenProps } from "LLM/features/DeviceOnboarding/screens/Checks";
 import { type SetupScreenProps } from "LLM/features/DeviceOnboarding/screens/Setup";
 import { type UnseededIntroKaraokeScreenProps } from "LLM/features/DeviceOnboarding/screens/UnseededIntroKaraoke";
-import { type UnseededSuccessKaraokeScreenProps } from "LLM/features/DeviceOnboarding/screens/UnseededSuccessKaraoke";
-import { type RecoverNewSeedScreenProps } from "LLM/features/DeviceOnboarding/screens/Recover/NewSeed";
-import { type RecoverRestoreScreenProps } from "LLM/features/DeviceOnboarding/screens/Recover/Restore";
 
 export type DeviceOnboardingFunnelModel = (
   | {
@@ -18,7 +17,10 @@ export type DeviceOnboardingFunnelModel = (
       unseededIntroKaraoke: UnseededIntroKaraokeScreenProps;
       unlockSheet: DeviceUnlockSheetProps | null;
     }
-  | { status: "unseededSuccessKaraoke"; unseededSuccessKaraoke: UnseededSuccessKaraokeScreenProps }
+  | {
+      status: "unseededSuccessKaraoke";
+      unseededSuccessKaraoke: Readonly<{ wasReadOnlyAtEntry: boolean; onDone?: () => void }>;
+    }
   | {
       status: "checks";
       checks: ChecksScreenProps;
@@ -41,12 +43,10 @@ export type DeviceOnboardingFunnelModel = (
   | {
       status: "recoverNewSeed";
       recoverNewSeed: RecoverNewSeedScreenProps;
-      unlockSheet: DeviceUnlockSheetProps | null;
     }
   | {
       status: "success";
       success: SuccessScreenProps;
-      unlockSheet: DeviceUnlockSheetProps | null;
     }
   | { status: "connecting"; title: string; closeLabel: string; onQuit: () => void }
   | {

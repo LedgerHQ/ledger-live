@@ -22,7 +22,9 @@ import {
 } from "./constants";
 import { getNetworkParameters } from "./networks";
 import {
+  CARDANO_UTXO_MODEL_VERSION,
   CardanoAccount,
+  CardanoResources,
   BipPath,
   PaymentChain,
   PaymentCredential,
@@ -264,9 +266,10 @@ export function deriveUtxos(transactions: APITransaction[], paymentKey: string):
 
   const utxos: DerivedUtxo[] = [];
   for (const tx of transactions) {
-    tx.outputs.forEach((output, index) => {
+    tx.outputs.forEach((output, position) => {
       if (output.paymentKey !== paymentKey) return;
-      if (spent.has(`${tx.hash}#${index}`)) return;
+      const index = getOutputIndex(tx, position);
+      if (index === undefined || spent.has(`${tx.hash}#${index}`)) return;
       utxos.push({
         txId: tx.hash,
         index,
@@ -314,6 +317,23 @@ export function getAccountStakeCredential(xpub: string, index: number): StakeCre
 
 export function isFailedTransaction(tx: APITransaction): boolean {
   return tx.status === false;
+}
+
+// a transaction input references its output by a uint .size 2 index
+const MAX_OUTPUT_INDEX = 0xffff;
+
+const isOutputIndex = (value: unknown): value is number =>
+  Number.isInteger(value) && (value as number) >= 0 && (value as number) <= MAX_OUTPUT_INDEX;
+
+/** Explorer index, else position; undefined for a failed tx: its return follows the outputs. */
+export function getOutputIndex(tx: APITransaction, position: number): number | undefined {
+  const explorerIndex: unknown = tx.outputs[position]?.index;
+  if (isOutputIndex(explorerIndex)) return explorerIndex;
+  return isFailedTransaction(tx) ? undefined : position;
+}
+
+export function isUtxoModelCurrent(resources: CardanoResources | undefined): boolean {
+  return resources?.utxoModelVersion === CARDANO_UTXO_MODEL_VERSION;
 }
 
 export function getOperationType({

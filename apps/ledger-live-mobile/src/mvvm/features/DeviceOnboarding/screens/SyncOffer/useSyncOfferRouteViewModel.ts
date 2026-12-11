@@ -22,7 +22,7 @@ import { useDispatch, useSelector } from "~/context/hooks";
 import { OnboardingType } from "~/reducers/types";
 import type { DeviceOnboardingNavigatorParamList } from "LLM/features/DeviceOnboarding/navigation/types";
 import { useActivationDeviceIntentStep } from "LLM/features/WalletSync/screens/Activation/useActivationDeviceIntentStep";
-import type { SyncOfferPhase, SyncOfferScreenProps } from "./useSyncOfferScreenViewModel";
+import type { SyncOfferPhase, SyncOfferScreenProps } from "@features/flow-device-onboarding";
 
 const DEFAULT_WATCH_INITIAL_TIMEOUT_MS = 1000;
 const VISUAL_PENDING_TIMEOUT_MS = 1000;
@@ -147,7 +147,7 @@ export function useSyncOfferRouteViewModel(): SyncOfferRouteViewModel {
     onContinue: finishOnboarding,
     phase,
     showGlow: unseeded,
-    funnelProps: seededResult ? seededProps(seededResult.deviceType) : unseededProps,
+    funnelProps: seededResult ? seededProps(seededResult.deviceType, seededResult) : unseededProps,
     deviceIntentStepElement: deviceIntentStep.element,
   };
 }

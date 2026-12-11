@@ -1,5 +1,11 @@
 # @shared/ui-queued-bottom-sheet
 
+## 0.10.0-next.0
+
+### Minor Changes
+
+- [#26439](https://github.com/LedgerHQ/ledger-live/pull/26439) [`20679c3`](https://github.com/LedgerHQ/ledger-live/commit/20679c39a7ac89d9d37d73071bee701638d7ec74) Thanks [@ovoronkov-ledger](https://github.com/ovoronkov-ledger)! - fix(bottom-sheet): keep dynamic sheet content above the keyboard on iOS and Android (LIVE-43702)
+
 ## 0.9.0
 
 ### Minor Changes

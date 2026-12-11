@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Subject } from "rxjs";
-import { Button, Flex, Switch, Text } from "@ledgerhq/native-ui";
+import { Box, Button, Switch, Text } from "@ledgerhq/lumen-ui-rnative";
 import Slider from "@react-native-community/slider";
 import { ScrollView } from "react-native-gesture-handler";
 import {
@@ -86,6 +86,45 @@ const mockDevice: Device = {
   wired: false,
 };
 
+type ErrorType = "SharedError" | "UpdateFirmwareError";
+
+function ChangeStepButton({
+  step,
+  onChangeStep,
+}: Readonly<{
+  step: UpdateFirmwareActionState["step"];
+  onChangeStep: (step: UpdateFirmwareActionState["step"]) => void;
+}>) {
+  return (
+    <Button size="sm" lx={{ margin: "s4", width: "s128" }} onPress={() => onChangeStep(step)}>
+      {step}
+    </Button>
+  );
+}
+
+function ChangeErrorButton({
+  errorType,
+  error,
+  onChangeError,
+}: Readonly<{
+  errorType: ErrorType;
+  error: UpdateFirmwareTaskError | GetLatestFirmwareTaskError;
+  onChangeError: (
+    errorType: ErrorType,
+    error: UpdateFirmwareTaskError | GetLatestFirmwareTaskError,
+  ) => void;
+}>) {
+  return (
+    <Button
+      size="sm"
+      lx={{ margin: "s4", width: "s128" }}
+      onPress={() => onChangeError(errorType, error)}
+    >
+      {error}
+    </Button>
+  );
+}
+
 export default function DebugFirmwareUpdate() {
   const [actionState, setActionState] = useState<UpdateFirmwareActionState>(initialState);
   const updateFirmwareSubject = useMemo(() => new Subject<UpdateFirmwareActionState>(), []);
@@ -134,36 +173,8 @@ export default function DebugFirmwareUpdate() {
     [],
   );
 
-  const ChangeStepButton = ({ step }: { step: UpdateFirmwareActionState["step"] }) => (
-    <Button size="small" type="main" m={1} onPress={() => updateStep(step)} width={130}>
-      <Text color="neutral0" variant="tiny">
-        {step}
-      </Text>
-    </Button>
-  );
-
-  const ChangeErrorButton = ({
-    errorType,
-    error,
-  }: {
-    errorType: "SharedError" | "UpdateFirmwareError";
-    error: UpdateFirmwareTaskError | GetLatestFirmwareTaskError;
-  }) => (
-    <Button
-      size="small"
-      type="main"
-      m={1}
-      onPress={() => updateError(errorType, error)}
-      width={130}
-    >
-      <Text color="neutral0" variant="tiny">
-        {error}
-      </Text>
-    </Button>
-  );
-
   return (
-    <Flex flex={1}>
+    <Box lx={{ flex: 1 }}>
       <FirmwareUpdate
         updateFirmwareAction={updateFirmwareAction}
         device={mockDevice}
@@ -171,44 +182,56 @@ export default function DebugFirmwareUpdate() {
         firmwareUpdateContext={mockFirmwareUpdateContext}
       />
       {isDebugBoardOpen ? (
-        <Flex
-          position="absolute"
-          bottom={10}
-          mx={8}
-          p={5}
-          height={350}
-          backgroundColor="rgba(255,255,255,0.1)"
-          borderRadius={5}
+        <Box
+          lx={{
+            position: "absolute",
+            bottom: "s8",
+            marginHorizontal: "s32",
+            padding: "s20",
+            height: "s320",
+            backgroundColor: "surface",
+            borderRadius: "md",
+          }}
         >
           <Button
-            type="main"
-            size="small"
-            width={50}
-            ml="auto"
+            size="sm"
+            lx={{ alignSelf: "flex-end" }}
             onPress={() => setIsDebugBoardOpen(false)}
           >
             -
           </Button>
           <ScrollView>
-            <Text variant="h5" mb={2}>
+            <Text typography="heading4" lx={{ color: "base", marginBottom: "s8" }}>
               Step:
             </Text>
-            <Flex flexDirection="row" flexWrap={"wrap"} rowGap={2}>
-              <ChangeStepButton step="installingOsu" />
-              <ChangeStepButton step="flashingBootloader" />
-              <ChangeStepButton step="flashingMcu" />
-              <ChangeStepButton step="installOsuDevicePermissionRequested" />
-              <ChangeStepButton step="installOsuDevicePermissionGranted" />
-              <ChangeStepButton step="installOsuDevicePermissionDenied" />
-              <ChangeStepButton step="allowSecureChannelRequested" />
-              <ChangeStepButton step="firmwareUpdateCompleted" />
-              <ChangeStepButton step="preparingUpdate" />
-            </Flex>
-            <Text variant="h5" mb={2} mt={4}>
+            <Box lx={{ flexDirection: "row", flexWrap: "wrap", rowGap: "s8" }}>
+              <ChangeStepButton step="installingOsu" onChangeStep={updateStep} />
+              <ChangeStepButton step="flashingBootloader" onChangeStep={updateStep} />
+              <ChangeStepButton step="flashingMcu" onChangeStep={updateStep} />
+              <ChangeStepButton
+                step="installOsuDevicePermissionRequested"
+                onChangeStep={updateStep}
+              />
+              <ChangeStepButton
+                step="installOsuDevicePermissionGranted"
+                onChangeStep={updateStep}
+              />
+              <ChangeStepButton step="installOsuDevicePermissionDenied" onChangeStep={updateStep} />
+              <ChangeStepButton step="allowSecureChannelRequested" onChangeStep={updateStep} />
+              <ChangeStepButton step="firmwareUpdateCompleted" onChangeStep={updateStep} />
+              <ChangeStepButton step="preparingUpdate" onChangeStep={updateStep} />
+            </Box>
+            <Text
+              typography="heading4"
+              lx={{ color: "base", marginBottom: "s8", marginTop: "s16" }}
+            >
               Locked Device:
             </Text>
-            <Switch checked={actionState.lockedDevice} onChange={updateLockedDevice} />
-            <Text variant="h5" mb={2} mt={4}>
+            <Switch checked={actionState.lockedDevice} onCheckedChange={updateLockedDevice} />
+            <Text
+              typography="heading4"
+              lx={{ color: "base", marginBottom: "s8", marginTop: "s16" }}
+            >
               Progress:
             </Text>
             <Slider
@@ -218,38 +241,53 @@ export default function DebugFirmwareUpdate() {
               value={actionState.progress * 100}
               onValueChange={updateProgress}
             />
-            <Text variant="h5" mb={2} mt={4}>
+            <Text
+              typography="heading4"
+              lx={{ color: "base", marginBottom: "s8", marginTop: "s16" }}
+            >
               Error:
             </Text>
-            <Flex flexDirection="row" flexWrap={"wrap"} rowGap={2}>
+            <Box lx={{ flexDirection: "row", flexWrap: "wrap", rowGap: "s8" }}>
               <ChangeErrorButton
                 errorType="UpdateFirmwareError"
                 error="DeviceOnBootloaderExpected"
+                onChangeError={updateError}
               />
               <ChangeErrorButton
                 errorType="UpdateFirmwareError"
                 error="DeviceOnDashboardExpected"
+                onChangeError={updateError}
               />
               <ChangeErrorButton
                 errorType="UpdateFirmwareError"
                 error="FailedToRetrieveFirmwareUpdateInfo"
+                onChangeError={updateError}
               />
-              <ChangeErrorButton errorType="UpdateFirmwareError" error="FirmwareUpToDate" />
-              <ChangeErrorButton errorType="UpdateFirmwareError" error="McuVersionNotFound" />
+              <ChangeErrorButton
+                errorType="UpdateFirmwareError"
+                error="FirmwareUpToDate"
+                onChangeError={updateError}
+              />
+              <ChangeErrorButton
+                errorType="UpdateFirmwareError"
+                error="McuVersionNotFound"
+                onChangeError={updateError}
+              />
               <ChangeErrorButton
                 errorType="UpdateFirmwareError"
                 error="TooManyMcuOrBootloaderFlashes"
+                onChangeError={updateError}
               />
-            </Flex>
+            </Box>
           </ScrollView>
-        </Flex>
+        </Box>
       ) : (
-        <Flex position="absolute" bottom={10} mx={8} borderRadius={5}>
-          <Button type="main" size="small" onPress={() => setIsDebugBoardOpen(true)}>
+        <Box lx={{ position: "absolute", bottom: "s8", marginHorizontal: "s32" }}>
+          <Button size="sm" onPress={() => setIsDebugBoardOpen(true)}>
             +
           </Button>
-        </Flex>
+        </Box>
       )}
-    </Flex>
+    </Box>
   );
 }

@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/coin-tester-cardano",
-  "version": "0.10.1",
+  "version": "0.10.2-next.0",
   "private": true,
   "description": "Ledger Cardano Coin Tester",
   "main": "src/scenarii.test.ts",
@@ -43,7 +43,6 @@
     "@stricahq/typhonjs": "^3.0.0",
     "bignumber.js": "^9",
     "bip39": "catalog:",
-    "chalk": "catalog:",
     "docker-compose": "^1.1.0",
     "msw": "catalog:"
   },

@@ -5,7 +5,11 @@ import { useTranslation } from "~/context/Locale";
 import { NavigationHeaderCloseButtonAdvanced } from "~/components/NavigationHeaderCloseButton";
 import { PAGE_NAME } from "../const";
 
-export const StickyHeader = () => {
+type StickyHeaderProps = {
+  preferDismiss?: boolean;
+};
+
+export const StickyHeader = ({ preferDismiss }: StickyHeaderProps) => {
   const { t } = useTranslation();
   const handleClose = () => {
     track("button_clicked", {
@@ -23,7 +27,7 @@ export const StickyHeader = () => {
       <Text fontSize={22} fontWeight="bold" color="neutral.c100" padding={6}>
         {t(`largeMover.title`)}
       </Text>
-      <NavigationHeaderCloseButtonAdvanced onClose={handleClose} />
+      <NavigationHeaderCloseButtonAdvanced onClose={handleClose} preferDismiss={preferDismiss} />
     </Flex>
   );
 };

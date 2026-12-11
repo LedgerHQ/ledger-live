@@ -1,5 +1,12 @@
 # @features/flow-app-unlock
 
+## 0.2.6-next.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @shared/ui-info-state@0.10.1-next.0
+
 ## 0.2.5
 
 ### Patch Changes

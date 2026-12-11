@@ -54,6 +54,8 @@ export function usePortfolioSectionActions(
       track("asset_clicked", {
         asset: asset.currency.name,
         page: "Wallet",
+        flow: "asset section",
+        category: TRACKING_TYPE_BY_VARIANT[variant],
       });
       openFromAsset({
         currency: asset.currency,
@@ -61,7 +63,7 @@ export function usePortfolioSectionActions(
         marketId: asset.marketId,
       });
     },
-    [openFromAsset],
+    [openFromAsset, variant],
   );
 
   return { onPressShowAll, onItemPress };

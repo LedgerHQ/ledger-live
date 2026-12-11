@@ -1,3 +1,4 @@
+import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
 import React from "react";
 import type { Card as BrazeCard } from "@braze/web-sdk";
 import { fireEvent, render, screen, waitFor } from "tests/testSetup";
@@ -88,10 +89,13 @@ describe("GenericAwarenessModalView", () => {
           ],
         },
         settings: {
-          shareAnalytics: true,
-          sharePersonalizedRecommandations: false,
           dismissedContentCards: {},
         } as State["settings"],
+        settingsPrivacy: {
+          ...settingsPrivacyInitialState,
+          analytics: true,
+          personalizedRecommendations: false,
+        },
       }),
     });
 

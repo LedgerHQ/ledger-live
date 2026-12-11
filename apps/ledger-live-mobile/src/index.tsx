@@ -1,7 +1,5 @@
 import "LLM/utils/logStartup/beforeJSImports";
 import "LLM/utils/logStartup/claimProcessStartTime";
-// Must run before any module that keeps a reference to the global WebSocket (e.g. DMK)
-import "./iosWebsocketFix";
 require("./promise-polyfill");
 import "./polyfill";
 import "./live-common-setup";
@@ -49,7 +47,7 @@ import TronAddressBookSetup from "~/components/TronAddressBookSetup";
 import HookNotifications from "~/notifications/HookNotifications";
 import RootNavigator from "~/components/RootNavigator";
 import SetEnvsFromSettings from "~/components/SetEnvsFromSettings";
-import ExperimentalHeader from "~/screens/Settings/Experimental/ExperimentalHeader";
+import ExperimentalHeader from "LLM/features/Settings/screens/Experimental/ExperimentalHeader";
 import Modals from "~/screens/Modals";
 import NavBarColorHandler from "~/components/NavBarColorHandler";
 import { TermsAndConditionMigrateLegacyData } from "~/logic/terms";
@@ -397,7 +395,7 @@ const StylesProvider = ({ children }: { children: React.ReactNode }) => {
       const currentOsTheme = Appearance.getColorScheme();
       // Only dispatch if the OS theme is different from what's stored in Redux
       if (currentOsTheme && osThemeRef.current !== currentOsTheme) {
-        dispatch(setOsTheme(currentOsTheme));
+        dispatch(setOsTheme(currentOsTheme === "unspecified" ? null : currentOsTheme));
       }
     };
 

@@ -1,6 +1,7 @@
 /**
  * @jest-environment jsdom
  */
+import { settingsAssetManagementInitialState } from "@domain/entity-settings-asset-management";
 import React from "react";
 import { render, screen, waitFor } from "tests/testSetup";
 import { fireEvent } from "@testing-library/react";
@@ -62,7 +63,13 @@ describe("BlacklistedTokens", () => {
 
   it("renders nothing when there are no blacklisted tokens", () => {
     render(<BlacklistedTokens />, {
-      initialState: { settings: { blacklistedTokenIds: [] } },
+      initialState: {
+        settings: {},
+        settingsAssetManagement: {
+          ...settingsAssetManagementInitialState,
+          blacklistedTokenIds: [],
+        },
+      },
     });
 
     expect(screen.getByText("Hidden tokens")).toBeInTheDocument();
@@ -77,7 +84,13 @@ describe("BlacklistedTokens", () => {
     mockFindTokenById.mockResolvedValue(mockUsdtToken);
 
     render(<BlacklistedTokens />, {
-      initialState: { settings: { blacklistedTokenIds: ["ethereum/erc20/usdt"] } },
+      initialState: {
+        settings: {},
+        settingsAssetManagement: {
+          ...settingsAssetManagementInitialState,
+          blacklistedTokenIds: ["ethereum/erc20/usdt"],
+        },
+      },
     });
 
     await waitFor(() => {
@@ -106,7 +119,11 @@ describe("BlacklistedTokens", () => {
 
     render(<BlacklistedTokens />, {
       initialState: {
-        settings: { blacklistedTokenIds: ["ethereum/erc20/usdt", "ethereum/erc20/usdc"] },
+        settings: {},
+        settingsAssetManagement: {
+          ...settingsAssetManagementInitialState,
+          blacklistedTokenIds: ["ethereum/erc20/usdt", "ethereum/erc20/usdc"],
+        },
       },
     });
 
@@ -132,7 +149,13 @@ describe("BlacklistedTokens", () => {
     mockFindTokenById.mockResolvedValue(mockUsdtToken);
 
     render(<BlacklistedTokens />, {
-      initialState: { settings: { blacklistedTokenIds: ["ethereum/erc20/usdt"] } },
+      initialState: {
+        settings: {},
+        settingsAssetManagement: {
+          ...settingsAssetManagementInitialState,
+          blacklistedTokenIds: ["ethereum/erc20/usdt"],
+        },
+      },
     });
 
     // Wait for token to load
@@ -155,7 +178,13 @@ describe("BlacklistedTokens", () => {
 
   it("renders a native coin row resolved from the registry without a CAL lookup", async () => {
     render(<BlacklistedTokens />, {
-      initialState: { settings: { blacklistedTokenIds: ["bitcoin"] } },
+      initialState: {
+        settings: {},
+        settingsAssetManagement: {
+          ...settingsAssetManagementInitialState,
+          blacklistedTokenIds: ["bitcoin"],
+        },
+      },
     });
 
     // Native coins are resolved from the crypto registry, not via CAL
@@ -181,7 +210,11 @@ describe("BlacklistedTokens", () => {
 
     render(<BlacklistedTokens />, {
       initialState: {
-        settings: { blacklistedTokenIds: ["ethereum/erc20/invalid", "ethereum/erc20/usdt"] },
+        settings: {},
+        settingsAssetManagement: {
+          ...settingsAssetManagementInitialState,
+          blacklistedTokenIds: ["ethereum/erc20/invalid", "ethereum/erc20/usdt"],
+        },
       },
     });
 
@@ -207,7 +240,13 @@ describe("BlacklistedTokens", () => {
     const consoleWarnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
 
     render(<BlacklistedTokens />, {
-      initialState: { settings: { blacklistedTokenIds: ["ethereum/erc20/usdt"] } },
+      initialState: {
+        settings: {},
+        settingsAssetManagement: {
+          ...settingsAssetManagementInitialState,
+          blacklistedTokenIds: ["ethereum/erc20/usdt"],
+        },
+      },
     });
 
     await waitFor(() => {

@@ -1,12 +1,9 @@
+import { settingsNotificationsInitialState } from "@domain/entity-settings-notifications";
 import { useCallback } from "react";
 import isEqual from "lodash/isEqual";
 import { useSelector, useDispatch } from "~/context/hooks";
 import { AuthorizationStatus } from "@react-native-firebase/messaging";
-import {
-  notificationsSelector,
-  trackingEnabledSelector,
-  INITIAL_STATE as settingsInitialState,
-} from "~/reducers/settings";
+import { notificationsSelector, trackingEnabledSelector } from "~/reducers/settings";
 import { setNotifications } from "~/actions/settings";
 import { setNotificationsDataOfUser } from "~/actions/notifications";
 import { notificationsDataOfUserSelector } from "~/reducers/notifications";
@@ -97,14 +94,14 @@ export const useNotificationsData = () => {
 
   const initializeNotificationSettingsState = useCallback(() => {
     if (notifications.areNotificationsAllowed === undefined) {
-      dispatch(setNotifications(settingsInitialState.notifications));
+      dispatch(setNotifications(settingsNotificationsInitialState));
       return;
     }
 
     const missingNotificationSettings: Partial<NotificationsSettings> = {};
     for (const key of notificationSettingsKeys) {
       if (notifications[key] === undefined) {
-        missingNotificationSettings[key] = settingsInitialState.notifications[key];
+        missingNotificationSettings[key] = settingsNotificationsInitialState[key];
       }
     }
 

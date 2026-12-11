@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/live-signer-solana",
-  "version": "0.24.0",
+  "version": "0.25.0-next.0",
   "private": true,
   "description": "Ledger Hardware Wallet Solana Application API",
   "keywords": [
@@ -25,6 +25,7 @@
     "@ledgerhq/context-module": "catalog:",
     "@ledgerhq/device-management-kit": "catalog:",
     "@ledgerhq/device-signer-kit-solana": "catalog:",
+    "@ledgerhq/devices": "catalog:",
     "@ledgerhq/live-env": "catalog:",
     "@ledgerhq/hw-transport": "catalog:",
     "bs58": "catalog:",

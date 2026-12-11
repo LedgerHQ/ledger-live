@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/coin-tester-tron",
-  "version": "0.10.1",
+  "version": "0.10.2-next.0",
   "private": true,
   "description": "Ledger Tron Coin Tester",
   "main": "src/scenarii.test.ts",
@@ -42,7 +42,6 @@
     "@noble/hashes": "catalog:",
     "bignumber.js": "^9",
     "bs58": "catalog:",
-    "chalk": "catalog:",
     "tronweb": "catalog:"
   },
   "devDependencies": {

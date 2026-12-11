@@ -339,6 +339,57 @@ describe("getTransactionStatus on Bitcoin", () => {
       expect(status.errors.dustLimit).toBeUndefined();
     });
 
+    it("sizes the dust limit from the built replacement, not from its fee over the requested rate", async () => {
+      calculateFeesSpy.mockResolvedValue({
+        txInputs: [],
+        txOutputs: [],
+        fees: BigNumber(10_313),
+        txSize: 141,
+      });
+
+      const status = await getTransactionStatus(TEST_CONFIG, TEST_LOGGER, buildAccount(), {
+        ...buildTransaction(5000, 2, 1),
+        replaceTxId: "a".repeat(64),
+      });
+
+      expect(status.errors.dustLimit).toBeUndefined();
+    });
+
+    it("falls back to the fee over the rate when the built size is unknown", async () => {
+      calculateFeesSpy.mockResolvedValue({
+        txInputs: [],
+        txOutputs: [],
+        fees: BigNumber(10_313),
+      });
+
+      const status = await getTransactionStatus(
+        TEST_CONFIG,
+        TEST_LOGGER,
+        buildAccount(),
+        buildTransaction(5000, 2, 1),
+      );
+
+      expect(status.errors.dustLimit).toBeInstanceOf(DustLimit);
+    });
+
+    it("sizes the dust limit of a regular send from its fee over the rate, not from the built size", async () => {
+      calculateFeesSpy.mockResolvedValue({
+        txInputs: [],
+        txOutputs: [],
+        fees: BigNumber(10_313),
+        txSize: 141,
+      });
+
+      const status = await getTransactionStatus(
+        TEST_CONFIG,
+        TEST_LOGGER,
+        buildAccount(),
+        buildTransaction(5000, 2, 1),
+      );
+
+      expect(status.errors.dustLimit).toBeInstanceOf(DustLimit);
+    });
+
     it("does not compute dust (no DustLimit) when feePerByte is zero", async () => {
       const status = await getTransactionStatus(
         TEST_CONFIG,

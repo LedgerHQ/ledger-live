@@ -1,6 +1,7 @@
 import React from "react";
 import { ScrollView } from "react-native";
 import type BigNumber from "bignumber.js";
+import type { Account } from "@ledgerhq/types-live";
 import { Box, Button, Text, TextInput } from "@ledgerhq/lumen-ui-rnative";
 import type { TokenCurrency } from "@domain/entity-currency-token";
 import { TrackScreen } from "@shared/analytics-react";
@@ -9,6 +10,7 @@ import { useTranslation } from "~/context/Locale";
 import { useBalanceLimitViewModel } from "./useBalanceLimitViewModel";
 
 type Props = Readonly<{
+  account: Account;
   token: TokenCurrency;
   limit: string;
   balance?: BigNumber;
@@ -31,15 +33,13 @@ export default function BalanceLimitScreen({ trackCategory, ...input }: Props) {
         <Box lx={{ gap: "s8" }}>
           <TextInput
             label={balanceLimitLabel}
-            value={viewModel.inputText}
+            value={viewModel.limitText}
+            placeholder={viewModel.limitPlaceholder}
             onChangeText={viewModel.onChangeLimitText}
-            hideClearButton
             suffix={
-              viewModel.isMaximum ? undefined : (
-                <Text typography="body1" lx={{ color: "muted" }}>
-                  {viewModel.token.ticker}
-                </Text>
-              )
+              <Text typography="body1" lx={{ color: "muted" }}>
+                {viewModel.token.ticker}
+              </Text>
             }
             keyboardType="decimal-pad"
             status={viewModel.errorText ? "error" : undefined}
@@ -74,6 +74,7 @@ export default function BalanceLimitScreen({ trackCategory, ...input }: Props) {
           appearance="base"
           size="lg"
           isFull
+          loading={viewModel.isConfirmLoading}
           disabled={viewModel.isConfirmDisabled}
           onPress={viewModel.onConfirm}
           testID="xrp-limit-confirm"

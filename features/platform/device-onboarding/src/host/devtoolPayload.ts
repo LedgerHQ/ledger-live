@@ -44,7 +44,7 @@ export function toolEvent(event: OnboardingEvent, id: string, sessionId: string)
   } else if (event.type === "FIRMWARE_UPDATE_AVAILABLE") {
     detail = {
       kind: "firmware",
-      version: event.output.firmwareUpdateContext.availableUpdate.finalFirmware.version,
+      version: event.output.availableUpdate.finalFirmware.version,
     };
   } else if (
     event.type === "SESSION_READY" ||

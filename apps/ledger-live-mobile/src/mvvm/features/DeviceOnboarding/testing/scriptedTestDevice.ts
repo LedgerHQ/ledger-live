@@ -4,7 +4,6 @@ import {
   DeviceModelId,
   DeviceStatus,
   GenuineCheckDeviceAction,
-  GetDeviceMetadataDeviceAction,
   isSuccessCommandResult,
   UnknownDAError,
   UserInteractionRequired,
@@ -15,9 +14,7 @@ import {
   type GenuineCheckDAError,
   type GenuineCheckDAIntermediateValue,
   type GenuineCheckDAOutput,
-  type GetDeviceMetadataDAError,
-  type GetDeviceMetadataDAIntermediateValue,
-  type GetDeviceMetadataDAOutput,
+  type DeviceActionIntermediateValue,
   type GetOsVersionResponse,
 } from "@ledgerhq/device-management-kit";
 import {
@@ -27,7 +24,11 @@ import {
   type SessionStream,
   type TestStream,
 } from "@features/platform-device-onboarding/testing";
-import { EarlyCheckToggle, ToggleEarlyCheckCommand } from "@features/platform-device-onboarding";
+import {
+  EarlyCheckToggle,
+  ToggleEarlyCheckCommand,
+  type AvailableFirmwareUpdate,
+} from "@features/platform-device-onboarding";
 import { rnBleTransportIdentifier } from "@ledgerhq/live-dmk-mobile";
 import { DeviceModelId as LedgerDeviceModelId } from "@ledgerhq/types-devices";
 
@@ -68,9 +69,9 @@ type GenuineCheckState = DeviceActionState<
   GenuineCheckDAIntermediateValue
 >;
 type FirmwareCheckState = DeviceActionState<
-  GetDeviceMetadataDAOutput,
-  GetDeviceMetadataDAError,
-  GetDeviceMetadataDAIntermediateValue
+  AvailableFirmwareUpdate[],
+  unknown,
+  DeviceActionIntermediateValue
 >;
 
 export type ScriptedTestDevice = {
@@ -133,10 +134,7 @@ export function createScriptedTestDevice({
   });
   const executeDeviceAction = jest.fn(({ deviceAction }: { deviceAction: object }) => {
     if (isAction(deviceAction, GenuineCheckDeviceAction)) return startDeviceAction(genuineChecks);
-    if (isAction(deviceAction, GetDeviceMetadataDeviceAction)) {
-      return startDeviceAction(firmwareChecks);
-    }
-    throw new Error("Unexpected device action");
+    return startDeviceAction(firmwareChecks);
   });
 
   const disconnect = jest.fn(() => Promise.resolve());
@@ -220,13 +218,13 @@ export function createScriptedTestDevice({
     reportFirmwareUpToDate() {
       last(firmwareChecks).push({
         status: DeviceActionStatus.Completed,
-        output: firmwareMetadata(undefined),
+        output: [],
       });
     },
     reportAvailableFirmware() {
       last(firmwareChecks).push({
         status: DeviceActionStatus.Completed,
-        output: firmwareMetadata({ finalFirmware: { version: "2.0.0" } }),
+        output: [{ finalFirmware: { version: "2.0.0" } } as AvailableFirmwareUpdate],
       });
     },
     failFirmwareCheck() {
@@ -248,13 +246,6 @@ export function createScriptedTestDevice({
     sessions.set(id, states);
     return states;
   }
-}
-
-function firmwareMetadata(availableUpdate: object | undefined): GetDeviceMetadataDAOutput {
-  return {
-    firmwareVersion: { os: "1.4.0", mcu: "1.0.0", bootloader: "1.0.0" },
-    firmwareUpdateContext: { availableUpdate },
-  } as GetDeviceMetadataDAOutput;
 }
 
 function createReplyQueue<T>() {
@@ -286,9 +277,6 @@ function last<State>(actions: TestStream<State>[]): TestStream<State> {
   return action;
 }
 
-function isAction(
-  action: object,
-  expected: typeof GenuineCheckDeviceAction | typeof GetDeviceMetadataDeviceAction,
-): boolean {
+function isAction(action: object, expected: typeof GenuineCheckDeviceAction): boolean {
   return action instanceof expected || action.constructor.name === expected.name;
 }

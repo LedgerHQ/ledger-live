@@ -82,6 +82,8 @@ function getStartPage(
       return OsUpdatePage.BOOTLOADER_DETECTED;
     case OsUpdateFlowMode.RESTORE_BACKUP:
       return OsUpdatePage.RESTORE_CONFIRMATION;
+    case OsUpdateFlowMode.OSU_RESUME:
+      return undefined;
     case undefined:
       return currentPage;
     default: {
@@ -98,6 +100,7 @@ function getUpdateCount(
 ): number | undefined {
   switch (mode) {
     case OsUpdateFlowMode.BOOTLOADER_REPAIR:
+    case OsUpdateFlowMode.OSU_RESUME:
       return learntUpdateCount ?? 0;
     case OsUpdateFlowMode.RESTORE_BACKUP:
       return 0;

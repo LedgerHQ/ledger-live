@@ -1,5 +1,17 @@
 # @features/flow-account-analytics
 
+## 0.4.1-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`6cc11cd`](https://github.com/LedgerHQ/ledger-live/commit/6cc11cdf1565d2befd1018e0e742a5f2cc9ccdfd), [`20679c3`](https://github.com/LedgerHQ/ledger-live/commit/20679c39a7ac89d9d37d73071bee701638d7ec74), [`559acdc`](https://github.com/LedgerHQ/ledger-live/commit/559acdc84f77d4c962c6053c52c17185c8ca0787)]:
+  - @domain/api-aggregated-assets@0.10.0-next.0
+  - @shared/ui-queued-bottom-sheet@0.10.0-next.0
+  - @features/platform-aggregated-assets@0.9.0-next.0
+  - @domain/entity-currency@0.5.4-next.0
+  - @domain/entity-market-countervalues@0.6.3-next.0
+  - @domain/entity-aggregated-asset@0.5.1-next.0
+
 ## 0.4.0
 
 ### Minor Changes

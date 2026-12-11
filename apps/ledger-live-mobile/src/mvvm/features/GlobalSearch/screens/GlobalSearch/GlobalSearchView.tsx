@@ -4,7 +4,7 @@ import { NavBarBackButton, SearchInput } from "@ledgerhq/lumen-ui-rnative";
 import { useStyleSheet } from "@ledgerhq/lumen-ui-rnative/styles";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "~/context/Locale";
-import { useExperimental } from "~/experimental";
+import { useIsExperimentalHeaderVisible } from "LLM/features/Settings/components/ExperimentalHeader";
 import { useAutoFocusOnEnter } from "LLM/features/GlobalSearch/hooks/useAutoFocusOnEnter";
 import { AnimatedSearchPlaceholder } from "./components/AnimatedSearchPlaceholder";
 import { DefaultSections } from "./components/DefaultSections";
@@ -29,10 +29,11 @@ export function GlobalSearchView({
   onSeeAll,
   onAssetPress,
   onStockPress,
+  onOpenPerps,
 }: Props) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const hasExperimentalHeader = useExperimental();
+  const hasExperimentalHeader = useIsExperimentalHeaderVisible();
   const inputRef = useRef<TextInput>(null);
   useAutoFocusOnEnter(inputRef);
 
@@ -98,6 +99,7 @@ export function GlobalSearchView({
           onSeeAll={onSeeAll}
           onAssetPress={onAssetPress}
           onStockPress={onStockPress}
+          onOpenPerps={onOpenPerps}
         />
       )}
     </View>

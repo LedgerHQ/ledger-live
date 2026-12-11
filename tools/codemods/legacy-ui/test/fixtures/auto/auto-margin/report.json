@@ -1,0 +1,17 @@
+{
+  "converted": [
+    {
+      "row": "spacing-scale",
+      "line": 5
+    }
+  ],
+  "leftInPlace": [
+    {
+      "component": "Flex",
+      "prop": "mx",
+      "line": 5,
+      "reason": "auto",
+      "action": "moved-to-style"
+    }
+  ]
+}

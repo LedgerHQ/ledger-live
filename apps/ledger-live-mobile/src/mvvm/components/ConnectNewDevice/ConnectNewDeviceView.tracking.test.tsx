@@ -91,7 +91,7 @@ describe("ConnectNewDeviceView tracking", () => {
     const { user } = renderView(discoveringState);
 
     // WHEN
-    await user.press(screen.getByRole("button", { name: /Ledger Nano X/ }));
+    await user.press(screen.getByRole("button", { name: /^Ledger Nano X/ }));
 
     // THEN
     expect(trackedEvents("device_selected")).toEqual([

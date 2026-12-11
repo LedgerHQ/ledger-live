@@ -22,7 +22,6 @@ export function runSwapDexNativeFlow(options: RunSwapDexNativeFlowOptions) {
     beforeAll(async () => {
       await app.speculos.setExchangeDependencies(fromAccount, toAccount);
       await beforeAllFunctionSwap({
-        userdata: "skip-onboarding",
         speculosApp: provider.app,
         cliCommandsOnApp: [
           {

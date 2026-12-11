@@ -1,5 +1,11 @@
 # @shared/schema-primitives
 
+## 0.6.0-next.0
+
+### Minor Changes
+
+- [#26437](https://github.com/LedgerHQ/ledger-live/pull/26437) [`148a8c2`](https://github.com/LedgerHQ/ledger-live/commit/148a8c29c99f575978e9537e88c33ff7cb8e4201) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Add the HttpsUrlSchema primitive
+
 ## 0.5.0
 
 ### Minor Changes

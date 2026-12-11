@@ -1,5 +1,24 @@
 # @features/platform-account-source-portfolio
 
+## 0.3.1-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`3c61d1a`](https://github.com/LedgerHQ/ledger-live/commit/3c61d1adf2ede13e3436bd607097b7f1298513fc), [`17970c8`](https://github.com/LedgerHQ/ledger-live/commit/17970c89f5ee3b0a743c302d1ed29d7bf17dfe79), [`d0011f7`](https://github.com/LedgerHQ/ledger-live/commit/d0011f71ea1a610e04c4b9054919dc451fc21801), [`0e28d3e`](https://github.com/LedgerHQ/ledger-live/commit/0e28d3e849e077a12d42f6ca7dcf1f8a944b2c1f)]:
+  - @domain/entity-account@0.7.0-next.0
+  - @domain/entity-currency-crypto@0.23.0-next.0
+  - @domain/entity-account-descriptor@0.10.0-next.0
+  - @domain/api-account-data@0.9.0-next.0
+  - @domain/entity-account-balance@0.5.1-next.0
+  - @domain/entity-account-balance-history@0.4.2-next.0
+  - @domain/entity-account-data@0.7.2-next.0
+  - @domain/entity-account-operation@0.5.1-next.0
+  - @domain/api-account-portfolio@0.3.3-next.0
+  - @domain/api-currency-token@0.9.3-next.0
+  - @domain/entity-currency@0.5.4-next.0
+  - @domain/entity-currency-token@0.6.3-next.0
+  - @domain/entity-network@0.2.2-next.0
+
 ## 0.3.0
 
 ### Minor Changes

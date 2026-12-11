@@ -15,7 +15,6 @@ import type { RunSendTestBaseOptions } from "@e2e/specs/send/send";
 
 const beforeAllFunction = async (transaction: TransactionType, setAccountToCredit: boolean) => {
   await app.init({
-    userdata: "skip-onboarding",
     speculosApp: transaction.accountToDebit.currency.speculosApp,
     featureFlags: FF_DISABLE_NEW_SEND_FLOW,
     cliCommands: [
@@ -168,7 +167,6 @@ export function runAddSubAccountTest(testConfig: {
   describeOnDevice("Add sub-account", () => {
     beforeAll(async () => {
       await app.init({
-        userdata: "skip-onboarding",
         speculosApp: asset.currency.speculosApp,
         featureFlags: FF_DISABLE_NEW_SEND_FLOW,
       });

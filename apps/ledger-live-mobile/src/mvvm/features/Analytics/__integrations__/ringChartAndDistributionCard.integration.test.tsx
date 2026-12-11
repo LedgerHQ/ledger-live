@@ -24,10 +24,7 @@ const mockStateWithCountervalues = (state: State): State => {
       ...state.accounts,
       active: [btcAccount],
     },
-    settings: {
-      ...state.settings,
-      counterValue: "USD",
-    },
+    settingsCurrency: { counterValue: "USD" },
   };
 };
 

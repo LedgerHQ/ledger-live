@@ -10,6 +10,8 @@ export type KaraokeRootProps = Readonly<{
   action?: ReactNode;
   /** Runs on each tap with the index of what now shows: `phrases.length` means `Final`. */
   onAdvance?: (shownIndex: number) => void;
+  /** @platform web Shows the next phrase by itself after this wait. A click still moves on at once. */
+  autoAdvanceMs?: number;
   testID?: string;
   /** Sequence, Final, then anything that must sit above the tap area (a close bar). */
   children: ReactNode;

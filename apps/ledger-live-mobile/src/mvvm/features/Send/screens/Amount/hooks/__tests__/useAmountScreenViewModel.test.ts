@@ -57,6 +57,7 @@ function mockSponsored({
   sponsoredCommitted = false,
   committedRentFee = null as string | null,
   rentArriving = false,
+  eligibilityPending = false,
 } = {}) {
   (useSponsoredSend as jest.Mock).mockReturnValue({
     waivesNativeFee,
@@ -64,6 +65,7 @@ function mockSponsored({
     waivesErrorKeys: ["gasPrice"],
     waivesWarningKeys: ["amount"],
     available,
+    eligibilityPending,
     sponsoredSelected: selected,
     providerName: "Provider",
     feeCurrencyTicker: "USDT",
@@ -224,6 +226,32 @@ describe("useAmountScreenViewModel", () => {
         expect(renderReady().sponsoredFee).toBeNull();
       });
 
+      it("is a pending entry with no prompt while the eligibility check is out", () => {
+        mockSponsored({ available: false, eligibilityPending: true });
+
+        expect(renderReady().sponsoredFee).toEqual({
+          label: null,
+          selected: false,
+          locked: false,
+          pending: true,
+          fee: null,
+          infoDescription: null,
+          error: null,
+        });
+      });
+
+      it("keeps a committed pick over a pending check", () => {
+        mockSponsored({
+          available: false,
+          eligibilityPending: true,
+          selected: true,
+          sponsoredCommitted: true,
+          committedRentFee: "3.2 USDT",
+        });
+
+        expect(renderReady().sponsoredFee).toMatchObject({ locked: true, pending: false });
+      });
+
       it("nudges toward the saving while the standard fee is picked", () => {
         mockSponsored({ available: true, savingsFiatFormatted: "€0.80" });
 
@@ -231,6 +259,7 @@ describe("useAmountScreenViewModel", () => {
           label: "send.newSendFlow.feePayment.nudge",
           selected: false,
           locked: false,
+          pending: false,
           fee: null,
           infoDescription: null,
           error: null,
@@ -255,6 +284,7 @@ describe("useAmountScreenViewModel", () => {
           label: "send.newSendFlow.feePayment.saved",
           selected: true,
           locked: false,
+          pending: false,
           fee: SPONSORED_FEE,
           infoDescription: "send.newSendFlow.feePayment.disclaimer",
           error: null,
@@ -282,6 +312,7 @@ describe("useAmountScreenViewModel", () => {
           label: null,
           selected: true,
           locked: true,
+          pending: false,
           fee: { value: "3.2 USDT", secondaryValue: null, originalValue: null },
           infoDescription: "send.newSendFlow.feePayment.disclaimer",
           error: null,

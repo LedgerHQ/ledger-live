@@ -5,9 +5,6 @@ import { ScreenName } from "~/const";
 type BalanceLimit = Readonly<{ limit: string }>;
 
 export type XrpAddTokenFlowParamList = {
-  [ScreenName.XrpAddTokenSelectToken]: {
-    accountId: string;
-  };
   [ScreenName.XrpAddTokenReview]: {
     accountId: string;
     token: TokenCurrency;

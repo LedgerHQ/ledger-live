@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/coin-tester-aleo",
-  "version": "0.1.1",
+  "version": "0.1.2-next.0",
   "private": true,
   "sideEffects": false,
   "description": "Ledger Aleo Coin Tester",
@@ -38,7 +38,6 @@
     "@ledgerhq/types-live": "workspace:^",
     "@provablehq/sdk": "0.10.2",
     "bignumber.js": "^9.1.2",
-    "chalk": "catalog:",
     "docker-compose": "^1",
     "msw": "catalog:",
     "rxjs": "catalog:"

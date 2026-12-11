@@ -6,6 +6,7 @@
     "moduleSuffixes": [".web", ""],
     "lib": ["dom", "dom.iterable", "esnext"],
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "jsx": "react-jsx",
     "types": ["node", "jest"],
     "typeRoots": ["node_modules/@types", "../../node_modules/@types"]

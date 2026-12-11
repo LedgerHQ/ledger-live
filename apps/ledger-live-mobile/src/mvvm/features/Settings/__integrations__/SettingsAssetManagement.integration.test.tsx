@@ -61,7 +61,7 @@ const BITCOIN = getCryptoCurrencyById("bitcoin");
 const BITCOIN_ACCOUNT = genAccount("btc-1", { currency: BITCOIN });
 
 const bitcoinSettings = (state: State) =>
-  currencySettingsSelector(state.settings, { currency: BITCOIN });
+  currencySettingsSelector(state.settingsAssetManagement, { currency: BITCOIN });
 
 const HIDE_EMPTY_TOGGLE = "setting-hideEmptyTokenAccounts-toggle";
 const FILTER_ZERO_TOGGLE = "setting-filterTokenOperationsZeroAmount-toggle";

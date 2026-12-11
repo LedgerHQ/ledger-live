@@ -16,8 +16,7 @@ const mockOnDappMessage = jest.fn();
 
 let mockBridgeSession: BridgeSession | undefined;
 
-jest.mock("@ledgerhq/live-common/wallet-api/react", () => ({
-  ...jest.requireActual("@ledgerhq/live-common/wallet-api/react"),
+jest.mock("@ledgerhq/live-common/wallet-api/react/useWalletAPIServer", () => ({
   // Serves the bridge session like the real server: its messages reach `mockOnWalletApiMessage`.
   useWalletAPIServer: ({ bridgeSession }: { bridgeSession: BridgeSession }) => {
     mockBridgeSession = bridgeSession;
@@ -25,11 +24,13 @@ jest.mock("@ledgerhq/live-common/wallet-api/react", () => ({
     bridgeSession.activate();
     return { onLoadError: jest.fn(), server: {} };
   },
+}));
+
+jest.mock("@ledgerhq/live-common/wallet-api/react/useCacheBustedLiveApps", () => ({
   useCacheBustedLiveApps: () => ({ edit: jest.fn(), getLatest: jest.fn() }),
 }));
 
-jest.mock("@ledgerhq/live-common/wallet-api/useDappLogic", () => ({
-  ...jest.requireActual("@ledgerhq/live-common/wallet-api/useDappLogic"),
+jest.mock("@ledgerhq/live-common/wallet-api/react/useDappLogic", () => ({
   useDappLogic: () => ({
     onDappMessage: mockOnDappMessage,
     noAccounts: false,

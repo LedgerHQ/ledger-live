@@ -1,9 +1,12 @@
 import type { GetReceiveFamilyConfig } from "@features/flow-receive";
 
-const receiveAddressConfig: GetReceiveFamilyConfig = ({ asset, accountStatus }) => {
+const receiveAddressConfig: GetReceiveFamilyConfig = ({ asset, accountExistence }) => {
   const receivesNativeAsset = asset.type === "CryptoCurrency";
-  const isInactiveAccount = accountStatus?.used === false;
-  return receivesNativeAsset && isInactiveAccount ? { notices: ["tronInactiveAccount"] } : {};
+  const isInactiveAccount = accountExistence?.used === false;
+  if (!receivesNativeAsset) return {};
+  return isInactiveAccount
+    ? { readsAccountExistence: true, notices: ["tronInactiveAccount"] }
+    : { readsAccountExistence: true };
 };
 
 export default receiveAddressConfig;

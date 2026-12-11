@@ -1,5 +1,8 @@
+import { print } from "@0no-co/graphql.web";
 import { createSuiGraphQLClient } from "./client";
-import { CHAIN_IDENTIFIER } from "./queries";
+import { CHECKPOINT_DIGEST_BATCH_SIZE, MAX_REQUEST_BODY_BYTES } from "./constants";
+import { CHAIN_IDENTIFIER, CHECKPOINT_DIGESTS_50 } from "./queries";
+import type { VariablesOf } from "./tada";
 
 const URL = "https://example.test/graphql";
 
@@ -67,6 +70,45 @@ describe("createSuiGraphQLClient", () => {
     const out = await client.query({ query: CHAIN_IDENTIFIER });
     expect((out as { data: unknown }).data).toBeNull();
     expect((out as { errors: { message: string }[] }).errors[0].message).toBe("deprecated field");
+  });
+
+  describe("checkpoint digest batch", () => {
+    it("declares as many aliases as the batch size constant", () => {
+      const aliases = print(CHECKPOINT_DIGESTS_50).match(/\bc\d+: checkpoint/g) ?? [];
+      expect(aliases).toHaveLength(CHECKPOINT_DIGEST_BATCH_SIZE);
+    });
+
+    it("reads each alias from the variable of the same index", () => {
+      const pairs = [
+        ...print(CHECKPOINT_DIGESTS_50).matchAll(
+          /\bc(\d+): checkpoint\(sequenceNumber: \$s(\d+)\)/g,
+        ),
+      ];
+
+      expect(pairs).toHaveLength(CHECKPOINT_DIGEST_BATCH_SIZE);
+      for (const [, alias, variable] of pairs) {
+        expect(variable).toBe(alias);
+      }
+    });
+
+    it("stays within the request body cap of the endpoint with maximum-width sequences", async () => {
+      const fetchMock = jest.fn(async () => okResponse({ data: {} }));
+      const client = createSuiGraphQLClient({
+        url: URL,
+        fetch: fetchMock as unknown as typeof fetch,
+      });
+      const variables = Object.fromEntries(
+        Array.from({ length: CHECKPOINT_DIGEST_BATCH_SIZE }, (_, i) => [
+          `s${i}`,
+          Number.MAX_SAFE_INTEGER - i,
+        ]),
+      ) as VariablesOf<typeof CHECKPOINT_DIGESTS_50>;
+
+      await client.query({ query: CHECKPOINT_DIGESTS_50, variables });
+
+      const init = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1];
+      expect(Buffer.byteLength(init.body as string)).toBeLessThan(MAX_REQUEST_BODY_BYTES);
+    });
   });
 
   it("falls back to globalThis.fetch when no fetch is provided", async () => {

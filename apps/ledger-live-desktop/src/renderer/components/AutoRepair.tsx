@@ -6,8 +6,9 @@ import logger from "~/renderer/logger";
 import RepairModal from "~/renderer/modals/RepairModal";
 type Props = {
   onDone: () => void;
+  onCancel?: () => void;
 };
-const AutoRepair = ({ onDone }: Props) => {
+const AutoRepair = ({ onDone, onCancel }: Props) => {
   const [error, setError] = useState(null);
   const [progress, setProgress] = useState(0);
   useEffect(() => {
@@ -32,7 +33,7 @@ const AutoRepair = ({ onDone }: Props) => {
       analyticsName="RepairDevice"
       isOpened
       isLoading
-      onReject={onDone}
+      onReject={onCancel ?? onDone}
       repair={noop}
       desc={<Trans i18nKey="settings.repairDevice.desc" />}
       progress={progress}

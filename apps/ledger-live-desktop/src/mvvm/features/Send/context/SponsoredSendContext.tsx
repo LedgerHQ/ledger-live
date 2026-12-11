@@ -67,6 +67,8 @@ type SponsoredSendContextValue = Readonly<{
   sponsoredUnaffordable: boolean;
   /** A rent paid outside this flow hasn't landed: the sponsored option stays off until it does. */
   rentArriving: boolean;
+  /** The check is still out: the network fees row shows a spinner and stays closed. */
+  eligibilityPending: boolean;
 }>;
 
 const NO_WAIVED_KEYS: readonly string[] = [];
@@ -94,6 +96,7 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
   const {
     mainAccount,
     seam,
+    eligibility,
     intent,
     intentFailed,
     state: sponsoredState,
@@ -122,10 +125,14 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
     // No seam, no offer: a second rent would pay twice for the energy that is on its way.
     seam: rentArriving ? null : seam,
     intent,
+    eligibility,
     intentFailed,
     refresh: sponsoredState.phase === SPONSORED_PHASE.IDLE,
     counterValueCurrency,
   });
+
+  // From the session's own seam: the quote's is nulled while a rent arrives, which would lift the lock mid-check.
+  const eligibilityPending = seam != null && eligibility === "pending";
 
   const { flowSessionId } = useSendFlowTracking();
   const sendFlowTrackingProperties = useSendFlowTrackingProperties();
@@ -206,6 +213,7 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
       feeCurrencyTicker,
       feeTokenAccount,
       rentArriving,
+      eligibilityPending,
     }),
     [
       sponsoredState,
@@ -224,6 +232,7 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
       feeCurrencyTicker,
       feeTokenAccount,
       rentArriving,
+      eligibilityPending,
     ],
   );
 
