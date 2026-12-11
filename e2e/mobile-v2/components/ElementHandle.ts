@@ -2,9 +2,16 @@ import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 import { switchToWebview, Webview } from "./SwitchToWebview";
 import { switchToNativeApp } from "@e2e-mobile/utils/DriverUtils";
 
+import logger from "@wdio/logger";
+
+const elementHandleLogger = logger("ElementHandle");
+
+const DEFAULT_TIMEOUT = TIMEOUT.xxlarge;
+
 export type ElementHandleOptions = {
   parent?: ElementHandle;
   webview?: Webview;
+  index?: number;
 };
 
 export type ExpectTextOptions = {
@@ -26,19 +33,22 @@ export class ElementHandle {
   private readonly selector: string;
   private readonly parent?: ElementHandle;
   private readonly webview?: Webview;
+  private readonly index?: number;
 
-  constructor(selector: string, { parent, webview }: ElementHandleOptions = {}) {
+  constructor(selector: string, { parent, webview, index }: ElementHandleOptions = {}) {
     this.selector = selector;
     this.parent = parent;
-    // nested handles inherit the webview of their parent
     this.webview = webview ?? parent?.webview;
+    this.index = index;
   }
 
-  private get wdioElement(): ReturnType<WebdriverIO.Browser["$"]> {
-    return this.parent ? this.parent.wdioElement.$(this.selector) : $(this.selector);
+  private queryOne(parentScope?: WebdriverIO.Element) {
+    const options = this.index === 0 ? { strict: false } : undefined;
+    return parentScope ? parentScope.$(this.selector, options) : $(this.selector, options);
   }
-  private get wdioElements(): ReturnType<WebdriverIO.Browser["$$"]> {
-    return this.parent ? this.parent.wdioElement.$$(this.selector) : $$(this.selector);
+
+  private queryAll(parentScope?: WebdriverIO.Element) {
+    return parentScope ? parentScope.$$(this.selector) : $$(this.selector);
   }
 
   private async ensureContext() {
@@ -46,6 +56,33 @@ export class ElementHandle {
     if (this.webview && this.webview.title === switchedWebview?.title) return; // Already in the target webview; do nothing
     if (switchedWebview) await switchToNativeApp(); // Leave the current webview first
     if (this.webview) await switchToWebview(this.webview); // Switch to the target webview if specified
+  }
+
+  private async getWdioElement(): Promise<WebdriverIO.Element> {
+    await this.ensureContext();
+    const parentScope = this.parent ? await this.parent.getWdioElement() : undefined;
+    if (this.index) {
+      return await this.queryAll(parentScope).at(this.index);
+    }
+    return await this.queryOne(parentScope);
+  }
+
+  private async getWdioElements(): Promise<WebdriverIO.ElementArray> {
+    await this.ensureContext();
+    const parentScope = this.parent ? await this.parent.getWdioElement() : undefined;
+    return await this.queryAll(parentScope);
+  }
+
+  private async resolveIfPresent(): Promise<WebdriverIO.Element | undefined> {
+    await this.ensureContext();
+    const parentScope = this.parent ? await this.parent.resolveIfPresent() : undefined;
+    if (this.parent && !parentScope) return undefined;
+    if (this.index) {
+      const elements = await this.queryAll(parentScope);
+      return elements[this.index];
+    }
+    const element = await this.queryOne(parentScope);
+    return element.elementId ? element : undefined;
   }
 
   nestedBy(selector: string) {
@@ -62,69 +99,98 @@ export class ElementHandle {
     return new ElementHandle(selector, { parent: this });
   }
 
-  async waitVisible(timeout = TIMEOUT.xxlarge) {
-    await this.ensureContext();
-    await this.wdioElement.waitForDisplayed({ timeout });
+  atIndex(index: number) {
+    if (!Number.isInteger(index) || index < 0) {
+      throw new RangeError(`atIndex requires a non-negative integer index, got ${index}`);
+    }
+    return new ElementHandle(this.selector, {
+      parent: this.parent,
+      webview: this.webview,
+      index,
+    });
   }
 
-  async waitNotVisible(timeout = TIMEOUT.xxlarge) {
-    await this.ensureContext();
-    await this.wdioElement.waitForDisplayed({ timeout, reverse: true });
+  get first() {
+    return this.atIndex(0);
   }
 
-  async waitExist(timeout = TIMEOUT.xxlarge) {
-    await this.ensureContext();
-    await this.wdioElement.waitForExist({ timeout });
+  async isVisible() {
+    const element = await this.resolveIfPresent();
+    if (!element) return false;
+    try {
+      return await element.isDisplayed();
+    } catch (error) {
+      elementHandleLogger.error(`Error checking visibility of '${this.selector}': ${error}`);
+      return false;
+    }
   }
 
-  async waitNotExist(timeout = TIMEOUT.xxlarge) {
-    await this.ensureContext();
-    await this.wdioElement.waitForExist({ timeout, reverse: true });
+  async waitVisible(timeout = DEFAULT_TIMEOUT) {
+    await driver.waitUntil(() => this.isVisible(), {
+      timeout,
+      timeoutMsg: `${this.selector} not visible after ${timeout}ms`,
+    });
+  }
+
+  async waitNotVisible(timeout = DEFAULT_TIMEOUT) {
+    await driver.waitUntil(async () => !(await this.isVisible()), {
+      timeout,
+      timeoutMsg: `${this.selector} still visible after ${timeout}ms`,
+    });
+  }
+
+  async waitExist(timeout = DEFAULT_TIMEOUT) {
+    await driver.waitUntil(async () => Boolean(await this.resolveIfPresent()), {
+      timeout,
+      timeoutMsg: `${this.selector} does not exist after ${timeout}ms`,
+    });
+  }
+
+  async waitNotExist(timeout = DEFAULT_TIMEOUT) {
+    await driver.waitUntil(async () => !(await this.resolveIfPresent()), {
+      timeout,
+      timeoutMsg: `${this.selector} still exists after ${timeout}ms`,
+    });
   }
 
   async tap() {
-    await this.ensureContext();
-    await this.wdioElement.tap();
+    const element = await this.getWdioElement();
+    await element.tap();
   }
 
   async getText() {
-    await this.ensureContext();
-    return await this.wdioElement.getText();
+    const element = await this.getWdioElement();
+    return await element.getText();
   }
 
   async getAllTexts() {
-    await this.ensureContext();
-    return await this.wdioElements.map(element => element.getText());
+    const elements = await this.getWdioElements();
+    return await elements.map(element => element.getText());
   }
 
   async count() {
-    await this.ensureContext();
-    return (await this.wdioElements).length;
+    const elements = await this.getWdioElements();
+    return elements.length;
   }
 
   async replaceText(text: string, options: ReplaceTextOptions = {}) {
-    await this.ensureContext();
-    await this.waitVisible();
-    await this.wdioElement.clearValue();
+    const element = await this.getWdioElement();
+    await element.waitForDisplayed({ timeout: DEFAULT_TIMEOUT });
+    await element.clearValue();
     if (options.incremental) {
       for (const char of text) {
-        await this.wdioElement.addValue(char);
+        await element.addValue(char);
         // oxlint-disable-next-line wdio/no-pause - allow time for input to register
         await driver.pause(100);
       }
     } else {
-      await this.wdioElement.addValue(text);
+      await element.addValue(text);
     }
   }
 
-  async isVisible() {
-    await this.ensureContext();
-    return await this.wdioElement.isDisplayed();
-  }
-
-  async expectVisible(timeout = TIMEOUT.xxlarge) {
-    await this.ensureContext();
-    await expect(this.wdioElement).toBeDisplayed({ wait: timeout });
+  async expectVisible(timeout = DEFAULT_TIMEOUT) {
+    const element = await this.getWdioElement();
+    await expect(element).toBeDisplayed({ wait: timeout });
   }
 
   async expectText(text: string, options: ExpectTextOptions = {}) {
@@ -132,14 +198,14 @@ export class ElementHandle {
     if (options.normaliseWhitespace) {
       text = text.replaceAll(/\s+/g, " ").replaceAll("\u200B", "").trim();
     }
-    await this.ensureContext();
-    await this.waitVisible();
-    await expect(this.wdioElement).toHaveText(text, { containing, ignoreCase });
+    const element = await this.getWdioElement();
+    await element.waitForDisplayed({ timeout: DEFAULT_TIMEOUT });
+    await expect(element).toHaveText(text, { containing, ignoreCase });
   }
 
-  async expectTextMatching(pattern: RegExp, timeout = TIMEOUT.xxlarge) {
-    await this.ensureContext();
-    await expect(this.wdioElement).toHaveText(pattern, { wait: timeout });
+  async expectTextMatching(pattern: RegExp, timeout = DEFAULT_TIMEOUT) {
+    const element = await this.getWdioElement();
+    await expect(element).toHaveText(pattern, { wait: timeout });
   }
 }
 
