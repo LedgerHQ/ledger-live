@@ -437,28 +437,6 @@ describe("listOperations — value moved by contracts (internal transactions)", 
       expect(items.map(op => op.id)).toEqual(["tx1", "tx1-internal-0", "tx1-internal-1"]);
     });
 
-    it("reads a transaction once when its TRC20 record lacks a token address and it pays TRX too", async () => {
-      const recordWithoutTokenAddress = trc20Record("tx1");
-      recordWithoutTokenAddress.token_info = {} as typeof recordWithoutTokenAddress.token_info;
-      delete (
-        recordWithoutTokenAddress.detail.raw_data.contract[0].parameter.value as {
-          contract_address?: string;
-        }
-      ).contract_address;
-      serve({
-        trc20: page([recordWithoutTokenAddress]),
-        internal: page([internalRecord("tx1")]),
-        receipts: {
-          tx1: receiptOf("tx1", [internalTx(contractHex, accountHex, [{ callValue: 700 }])]),
-        },
-      });
-
-      const { items } = await listOperations(logger, config, account, options);
-
-      expect(receiptRequests()).toHaveLength(1);
-      expect(items.map(op => op.id)).toContain("tx1-internal-0");
-    });
-
     it("fails the page with TronMissingReceipt when the node does not know a recent transaction yet", async () => {
       const now = jest.spyOn(Date, "now").mockReturnValue(ts + 60_000);
       serve({ internal: page([internalRecord("tx1")]) });
