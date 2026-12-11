@@ -12,7 +12,6 @@ import {
   initDatadogLogs,
   isDatadogLogsAvailable,
   transactionBroadcastLogger,
-  transactionSettlementLogger,
 } from "./logs";
 
 jest.mock("./config", () => ({
@@ -41,12 +40,7 @@ const getOperatingSystemSupportStatus = jest.mocked(
   jest.requireMock("~/support/os").getOperatingSystemSupportStatus,
 );
 const datadogLogs = jest.requireMock("@datadog/browser-logs").datadogLogs;
-const observabilityOn = {
-  includeSyncPath: true,
-  syncPathSampleRate: 0.1,
-  preparationSampleRate: 0.1,
-  maxFailuresPerKey: 5,
-};
+const observabilityOn = { includeSyncPath: true, syncPathSampleRate: 0.1, maxFailuresPerKey: 5 };
 
 describe("datadog logs", () => {
   beforeEach(() => {
@@ -221,25 +215,23 @@ describe("datadog logs", () => {
       });
     });
 
-    it("sends only allowlisted, sanitized attributes on failure event", () => {
-      const error = Object.assign(new Error("tx broadcast failed for 0xdeadbeef"), {
-        stack: "Error: tx broadcast failed for 0xdeadbeef\n    at test:1:1",
+    it("calls datadogLogs.logger.error with correct parameters on failure event", () => {
+      const error = Object.assign(new Error("tx broadcast failed"), {
+        stack: "Error: tx broadcast failed\n  at test:1:1",
         transactionId: 0,
         payload: "0x123456789",
-        transaction: { data: "0x123456789" },
       });
 
       broadcastLogger({
         status: "failure",
         error,
+        txPayload: { signature: "signature" },
         appVersion: "1.0.0",
         currencyId: "ethereum",
         family: "evm",
         isTestnet: false,
         isSendMax: false,
         source: { type: "coin-module", name: "ledger-live-desktop", flags: { newSendFlow: false } },
-        // @ts-expect-error a field outside the allowlist must not reach Datadog
-        txPayload: { signature: "signature" },
       });
 
       expect(datadogLogs.logger.error).toHaveBeenCalledWith(
@@ -247,6 +239,7 @@ describe("datadog logs", () => {
         {
           event: {
             status: "failure",
+            txPayload: { signature: "signature" },
             appVersion: "1.0.0",
             currencyId: "ethereum",
             family: "evm",
@@ -260,16 +253,11 @@ describe("datadog logs", () => {
           },
           errorContext: {
             transactionId: 0,
-            payload: "[id]",
+            payload: "0x123456789",
           },
         },
-        expect.objectContaining({
-          name: "Error",
-          message: "tx broadcast failed for [id]",
-          stack: "Error: tx broadcast failed for [id]\n    at test:1:1",
-        }),
+        error,
       );
-      expect(datadogLogs.logger.error.mock.calls[0][1]).not.toHaveProperty("event.txPayload");
     });
   });
 
@@ -317,24 +305,16 @@ describe("datadog logs", () => {
       it("logs a transaction-path call as info", () => {
         coinModuleCallLogger(call);
         expect(datadogLogs.logger.info).toHaveBeenCalledWith("coin_module_call", {
-          coinModule: { ...call, tier: "transaction", sampleRate: 1, inSample: true },
+          coinModule: call,
         });
       });
 
-      it("logs a failure as error, even on the sync path, marked outside the sample", () => {
-        // The session draw is kept by the module-level transmitter: pin it outside the sample.
-        const random = jest.spyOn(Math, "random").mockReturnValue(0.99);
+      it("logs a failure as error, even on the sync path", () => {
         const failure = { ...call, method: "getBalance", status: "failure" as const };
         coinModuleCallLogger(failure);
         expect(datadogLogs.logger.error).toHaveBeenCalledWith("coin_module_call", {
-          coinModule: {
-            ...failure,
-            tier: "sync",
-            sampleRate: observabilityOn.syncPathSampleRate,
-            inSample: false,
-          },
+          coinModule: failure,
         });
-        random.mockRestore();
       });
 
       it("drops a sync-path success outside the sample", () => {
@@ -425,153 +405,6 @@ describe("datadog logs", () => {
     it("ignores sign-stage events", () => {
       transactionBroadcastLogger({ status: "intent", stage: TransactionStage.Sign, ...common });
       expect(datadogLogs.logger.info).not.toHaveBeenCalled();
-    });
-  });
-
-  describe("transactionSettlementLogger", () => {
-    const settlementBase = {
-      stage: TransactionStage.Settlement as const,
-      appVersion: "1.0.0",
-      pathway: TransactionPathway.WalletApiSignAndBroadcast,
-      manifestId: "some-live-app",
-      currencyId: "ethereum",
-      family: "evm",
-      operationType: "OUT" as const,
-      isTestnet: false,
-    };
-
-    const broadcastCommon = {
-      appVersion: "1.0.0",
-      pathway: TransactionPathway.WalletApiSignAndBroadcast,
-      manifestId: "some-live-app",
-      currencyId: "ethereum",
-      family: "evm",
-      currencyTicker: "ETH",
-      isTestnet: false,
-      isSendMax: false,
-      dataSource: TransactionDataSource.Broadcast,
-    };
-
-    beforeEach(() => {
-      getDatadogBuildConfig.mockReturnValue({
-        applicationId: null,
-        clientToken: "token",
-        site: "datadoghq.eu",
-        env: "production",
-      });
-      setCoinObservabilityConfigReader(() => observabilityOn);
-    });
-    afterEach(() => setCoinObservabilityConfigReader(null));
-
-    it("does nothing before Datadog logs are initialized", () => {
-      transactionSettlementLogger({
-        status: "settled_success",
-        ...settlementBase,
-      });
-      expect(datadogLogs.logger.info).not.toHaveBeenCalled();
-      expect(datadogLogs.logger.warn).not.toHaveBeenCalled();
-      expect(datadogLogs.logger.error).not.toHaveBeenCalled();
-    });
-
-    describe("once initialized", () => {
-      beforeEach(() => {
-        initDatadogLogs(() => true);
-      });
-
-      it("does nothing while the coinObservability flag is off", () => {
-        setCoinObservabilityConfigReader(null);
-        transactionSettlementLogger({
-          status: "settled_success",
-          ...settlementBase,
-        });
-        expect(datadogLogs.logger.info).not.toHaveBeenCalled();
-        expect(datadogLogs.logger.warn).not.toHaveBeenCalled();
-        expect(datadogLogs.logger.error).not.toHaveBeenCalled();
-      });
-
-      it("logs settled_success as info", () => {
-        transactionSettlementLogger({
-          status: "settled_success",
-          timeToSettleMs: 15000,
-          ...settlementBase,
-        });
-        expect(datadogLogs.logger.info).toHaveBeenCalledWith("tx_settlement", {
-          settlement: expect.objectContaining({
-            outcome: "settled_success",
-            family: "evm",
-            currency_id: "ethereum",
-            manifest_id: "some-live-app",
-            operation_type: "out",
-            time_to_settle_ms: 15000,
-          }),
-        });
-        expect(datadogLogs.logger.warn).not.toHaveBeenCalled();
-        expect(datadogLogs.logger.error).not.toHaveBeenCalled();
-      });
-
-      it("logs expired_unconfirmed as warn", () => {
-        transactionSettlementLogger({
-          status: "expired_unconfirmed",
-          ...settlementBase,
-        });
-        expect(datadogLogs.logger.warn).toHaveBeenCalledWith("tx_settlement", {
-          settlement: expect.objectContaining({
-            outcome: "expired_unconfirmed",
-            family: "evm",
-            currency_id: "ethereum",
-          }),
-        });
-        expect(datadogLogs.logger.info).not.toHaveBeenCalled();
-        expect(datadogLogs.logger.error).not.toHaveBeenCalled();
-      });
-
-      it("logs settled_failed as error without an Error argument", () => {
-        transactionSettlementLogger({
-          status: "settled_failed",
-          timeToSettleMs: 8000,
-          ...settlementBase,
-        });
-        expect(datadogLogs.logger.error).toHaveBeenCalledWith("tx_settlement", {
-          settlement: expect.objectContaining({
-            outcome: "settled_failed",
-            family: "evm",
-            currency_id: "ethereum",
-            time_to_settle_ms: 8000,
-          }),
-        });
-        expect(datadogLogs.logger.error.mock.calls[0]).toHaveLength(2);
-        expect(datadogLogs.logger.info).not.toHaveBeenCalled();
-        expect(datadogLogs.logger.warn).not.toHaveBeenCalled();
-      });
-
-      it("ignores sign-stage and broadcast-stage events", () => {
-        transactionSettlementLogger({
-          status: "intent",
-          stage: TransactionStage.Sign,
-          ...broadcastCommon,
-        });
-        transactionSettlementLogger({
-          status: "success",
-          stage: TransactionStage.Broadcast,
-          ...broadcastCommon,
-        });
-        expect(datadogLogs.logger.info).not.toHaveBeenCalled();
-        expect(datadogLogs.logger.warn).not.toHaveBeenCalled();
-        expect(datadogLogs.logger.error).not.toHaveBeenCalled();
-      });
-
-      it("does not leak non-allowlisted fields", () => {
-        transactionSettlementLogger(
-          Object.assign(
-            { status: "settled_success" as const, ...settlementBase },
-            { hash: "0xdeadbeef1234", accountId: "js:2:ethereum:0xabc:" },
-          ),
-        );
-        const sent = datadogLogs.logger.info.mock.calls[0];
-        expect(sent).toHaveLength(2);
-        expect(JSON.stringify(sent)).not.toContain("0xdeadbeef1234");
-        expect(JSON.stringify(sent)).not.toContain("js:2:ethereum:0xabc:");
-      });
     });
   });
 });

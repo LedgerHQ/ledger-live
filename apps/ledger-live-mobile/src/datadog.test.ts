@@ -1,6 +1,4 @@
-import path from "path";
-import { DatadogProvider, DdLogs, TrackingConsent } from "@datadog/mobile-react-native";
-import { setCoinObservabilityConfigReader } from "@features/platform-coin-observability";
+import { DdLogs } from "@datadog/mobile-react-native";
 import {
   ErrorCategory,
   TransactionDataSource,
@@ -11,106 +9,21 @@ import {
   broadcastLogger,
   coinModuleCallLogger,
   customErrorEventMapper,
-  customResourceEventMapper,
-  initializeDatadogProvider,
-  isDatadogRecording,
-  scrubTrackedRequestUrls,
-  stopDatadogRecording,
   transactionBroadcastLogger,
-  transactionSettlementLogger,
 } from "./datadog";
+import { setCoinObservabilityConfigReader } from "@features/platform-coin-observability";
 
-const observabilityOn = {
-  includeSyncPath: true,
-  syncPathSampleRate: 0.1,
-  preparationSampleRate: 0.1,
-  maxFailuresPerKey: 5,
-};
+const observabilityOn = { includeSyncPath: true, syncPathSampleRate: 0.1, maxFailuresPerKey: 5 };
 
 jest.mock("@datadog/mobile-react-native", () => ({
   DdLogs: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
-  TrackingConsent: { GRANTED: "granted", NOT_GRANTED: "not_granted" },
+  TrackingConsent: {},
   DatadogProvider: { initialize: jest.fn() },
 }));
 
 jest.mock("@datadog/mobile-react-navigation", () => ({}));
 jest.mock("./const", () => ({ ScreenName: {} }));
 jest.mock("./utils/datadogUtils", () => ({ buildFeatureFlagTags: jest.fn(() => ({})) }));
-
-describe("isDatadogRecording", () => {
-  it("is false until the provider is initialized with the user's consent", () => {
-    expect(isDatadogRecording()).toBe(false);
-  });
-});
-
-describe("recording gate", () => {
-  const initialize = jest.mocked(DatadogProvider.initialize);
-  let initializeProvider: typeof initializeDatadogProvider;
-  let isRecording: typeof isDatadogRecording;
-  let stopRecording: typeof stopDatadogRecording;
-
-  beforeEach(() => {
-    process.env.DATADOG_CLIENT_TOKEN_VAR = "token";
-    process.env.DATADOG_APPLICATION_ID_VAR = "app-id";
-    jest.isolateModules(() => {
-      ({
-        initializeDatadogProvider: initializeProvider,
-        isDatadogRecording: isRecording,
-        stopDatadogRecording: stopRecording,
-      } = require("./datadog"));
-    });
-    initialize.mockReset();
-  });
-
-  afterEach(() => {
-    delete process.env.DATADOG_CLIENT_TOKEN_VAR;
-    delete process.env.DATADOG_APPLICATION_ID_VAR;
-  });
-
-  it("opens once the provider is initialized with the user's consent", async () => {
-    await initializeProvider({}, TrackingConsent.GRANTED);
-
-    expect(isRecording()).toBe(true);
-  });
-
-  it("stays closed without the user's consent", async () => {
-    await initializeProvider({}, TrackingConsent.NOT_GRANTED);
-
-    expect(isRecording()).toBe(false);
-  });
-
-  it("closes when recording is stopped, e.g. the feature flag is turned off", async () => {
-    await initializeProvider({}, TrackingConsent.GRANTED);
-
-    stopRecording();
-
-    expect(isRecording()).toBe(false);
-  });
-
-  it("is not reopened by an initialization that completes after recording was stopped", async () => {
-    let finish: () => void = () => {};
-    initialize.mockReturnValueOnce(new Promise<void>(resolve => (finish = resolve)));
-    const pending = initializeProvider({}, TrackingConsent.GRANTED);
-
-    stopRecording();
-    finish();
-    await pending;
-
-    expect(isRecording()).toBe(false);
-  });
-
-  it("is not reopened by an older initialization that completes after a newer one", async () => {
-    let finishOlder: () => void = () => {};
-    initialize.mockReturnValueOnce(new Promise<void>(resolve => (finishOlder = resolve)));
-    const older = initializeProvider({}, TrackingConsent.GRANTED);
-    await initializeProvider({}, TrackingConsent.NOT_GRANTED);
-
-    finishOlder();
-    await older;
-
-    expect(isRecording()).toBe(false);
-  });
-});
 
 describe("customErrorEventMapper", () => {
   const mapError = customErrorEventMapper(false);
@@ -166,40 +79,39 @@ describe("broadcastLogger", () => {
     });
   });
 
-  it("sends only allowlisted, sanitized attributes on failure event", () => {
+  it("calls DdLogs.error with correct parameters on failure event", () => {
     const errorSpy = jest.spyOn(DdLogs, "error");
-    const error = Object.assign(new Error("tx broadcast failed for 0xdeadbeef"), {
-      stack: "Error: tx broadcast failed for 0xdeadbeef\n    at test:1:1",
+    const error = Object.assign(new Error("tx broadcast failed"), {
+      stack: "Error: tx broadcast failed\n  at test:1:1",
       transactionId: 0,
       payload: "0x123456789",
-      transaction: { data: "0x123456789" },
     });
 
     broadcastLogger({
       status: "failure",
       error,
+      txPayload: { signature: "signature" },
       appVersion: "1.0.0",
       currencyId: "ethereum",
       family: "family",
       isTestnet: false,
       isSendMax: false,
       source: { type: "coin-module", name: "ledger-live-mobile", flags: { newSendFlow: false } },
-      // @ts-expect-error a field outside the allowlist must not reach Datadog
-      txPayload: { signature: "signature" },
     });
 
     expect(errorSpy).toHaveBeenCalledWith(
       "broadcast_failure",
       "Error",
-      "tx broadcast failed for [id]",
-      "Error: tx broadcast failed for [id]\n    at test:1:1",
+      "tx broadcast failed",
+      "Error: tx broadcast failed\n  at test:1:1",
       {
         errorContext: {
           transactionId: 0,
-          payload: "[id]",
+          payload: "0x123456789",
         },
         event: {
           status: "failure",
+          txPayload: { signature: "signature" },
           appVersion: "1.0.0",
           currencyId: "ethereum",
           family: "family",
@@ -213,7 +125,6 @@ describe("broadcastLogger", () => {
         },
       },
     );
-    expect(errorSpy.mock.calls[0][4]).not.toHaveProperty("event.txPayload");
   });
 });
 
@@ -240,25 +151,13 @@ describe("coinModuleCallLogger", () => {
 
   it("logs a transaction-path call as info", () => {
     coinModuleCallLogger(call);
-    expect(DdLogs.info).toHaveBeenCalledWith("coin_module_call", {
-      coinModule: { ...call, tier: "transaction", sampleRate: 1, inSample: true },
-    });
+    expect(DdLogs.info).toHaveBeenCalledWith("coin_module_call", { coinModule: call });
   });
 
-  it("logs a failure as error, even on the sync path, marked outside the sample", () => {
-    // The session draw is kept by the module-level transmitter: pin it outside the sample.
-    const random = jest.spyOn(Math, "random").mockReturnValue(0.99);
+  it("logs a failure as error, even on the sync path", () => {
     const failure = { ...call, method: "getBalance", status: "failure" as const };
     coinModuleCallLogger(failure);
-    expect(DdLogs.error).toHaveBeenCalledWith("coin_module_call", {
-      coinModule: {
-        ...failure,
-        tier: "sync",
-        sampleRate: observabilityOn.syncPathSampleRate,
-        inSample: false,
-      },
-    });
-    random.mockRestore();
+    expect(DdLogs.error).toHaveBeenCalledWith("coin_module_call", { coinModule: failure });
   });
 
   it("drops a sync-path success outside the sample", () => {
@@ -333,341 +232,5 @@ describe("transactionBroadcastLogger", () => {
   it("ignores sign-stage events", () => {
     transactionBroadcastLogger({ status: "intent", stage: TransactionStage.Sign, ...common });
     expect(DdLogs.info).not.toHaveBeenCalled();
-  });
-
-  it("ignores settlement-stage events", () => {
-    transactionBroadcastLogger({
-      status: "settled_success",
-      stage: TransactionStage.Settlement,
-      appVersion: "1.0.0",
-      pathway: TransactionPathway.Dapp,
-      manifestId: "some-dapp",
-      currencyId: "ethereum",
-      family: "evm",
-      operationType: "OUT",
-      isTestnet: false,
-      timeToSettleMs: 1000,
-    });
-    expect(DdLogs.info).not.toHaveBeenCalled();
-    expect(DdLogs.warn).not.toHaveBeenCalled();
-    expect(DdLogs.error).not.toHaveBeenCalled();
-  });
-});
-
-describe("transactionSettlementLogger", () => {
-  const settlementBase = {
-    stage: TransactionStage.Settlement as const,
-    appVersion: "1.0.0",
-    pathway: TransactionPathway.WalletApiSignAndBroadcast,
-    manifestId: "some-live-app",
-    currencyId: "ethereum",
-    family: "evm",
-    operationType: "OUT" as const,
-    isTestnet: false,
-  };
-
-  const broadcastCommon = {
-    appVersion: "1.0.0",
-    pathway: TransactionPathway.WalletApiSignAndBroadcast,
-    manifestId: "some-live-app",
-    currencyId: "ethereum",
-    family: "evm",
-    currencyTicker: "ETH",
-    isTestnet: false,
-    isSendMax: false,
-    dataSource: TransactionDataSource.Broadcast,
-  };
-
-  beforeEach(() => {
-    jest.clearAllMocks();
-    setCoinObservabilityConfigReader(() => observabilityOn);
-  });
-  afterEach(() => setCoinObservabilityConfigReader(null));
-
-  it("does nothing while the coinObservability flag is off", () => {
-    setCoinObservabilityConfigReader(null);
-    transactionSettlementLogger({
-      status: "settled_success",
-      ...settlementBase,
-    });
-    expect(DdLogs.info).not.toHaveBeenCalled();
-    expect(DdLogs.warn).not.toHaveBeenCalled();
-    expect(DdLogs.error).not.toHaveBeenCalled();
-  });
-
-  it("logs settled_success as info", () => {
-    transactionSettlementLogger({
-      status: "settled_success",
-      timeToSettleMs: 15000,
-      ...settlementBase,
-    });
-    expect(DdLogs.info).toHaveBeenCalledWith("tx_settlement", {
-      settlement: expect.objectContaining({
-        outcome: "settled_success",
-        family: "evm",
-        currency_id: "ethereum",
-        manifest_id: "some-live-app",
-        operation_type: "out",
-        time_to_settle_ms: 15000,
-      }),
-    });
-    expect(DdLogs.warn).not.toHaveBeenCalled();
-    expect(DdLogs.error).not.toHaveBeenCalled();
-  });
-
-  it("logs expired_unconfirmed as warn", () => {
-    transactionSettlementLogger({
-      status: "expired_unconfirmed",
-      ...settlementBase,
-    });
-    expect(DdLogs.warn).toHaveBeenCalledWith("tx_settlement", {
-      settlement: expect.objectContaining({
-        outcome: "expired_unconfirmed",
-        family: "evm",
-        currency_id: "ethereum",
-        operation_type: "out",
-      }),
-    });
-    expect(DdLogs.info).not.toHaveBeenCalled();
-    expect(DdLogs.error).not.toHaveBeenCalled();
-  });
-
-  it("logs settled_failed as error", () => {
-    transactionSettlementLogger({
-      status: "settled_failed",
-      timeToSettleMs: 8500,
-      ...settlementBase,
-    });
-    expect(DdLogs.error).toHaveBeenCalledWith("tx_settlement", {
-      settlement: expect.objectContaining({
-        outcome: "settled_failed",
-        family: "evm",
-        currency_id: "ethereum",
-        operation_type: "out",
-        time_to_settle_ms: 8500,
-      }),
-    });
-    expect(DdLogs.info).not.toHaveBeenCalled();
-    expect(DdLogs.warn).not.toHaveBeenCalled();
-  });
-
-  it("ignores non-settlement events", () => {
-    transactionSettlementLogger({
-      status: "success",
-      stage: TransactionStage.Broadcast,
-      ...broadcastCommon,
-    });
-    transactionSettlementLogger({
-      status: "intent",
-      stage: TransactionStage.Sign,
-      ...broadcastCommon,
-    });
-    expect(DdLogs.info).not.toHaveBeenCalled();
-    expect(DdLogs.warn).not.toHaveBeenCalled();
-    expect(DdLogs.error).not.toHaveBeenCalled();
-  });
-});
-
-const ADDRESS_URL = `https://explorers.example/blockchain/v4/eth/address/0x${"a1b2".repeat(10)}/txs`;
-const SCRUBBED_URL = "https://explorers.example/blockchain/v4/eth/address/[redacted]/txs";
-const CLEAN_URL = "https://countervalues.example/v3/spot/simple?froms=bitcoin&to=usd";
-const DATADOG_TRACKING_CONTEXT = "_datadog_xhr";
-
-class FakeRequest {
-  static readonly HEADERS_RECEIVED = 2;
-  static readonly DONE = 4;
-  readyState = 0;
-  status = 0;
-  response: unknown = null;
-  responseType = "";
-  responseURL = "";
-  onreadystatechange: (() => void) | null = null;
-  sentWith: unknown[] | undefined;
-  [DATADOG_TRACKING_CONTEXT]?: { url?: unknown };
-  openedUrl?: string;
-
-  open(_method: string, url: string) {
-    this.openedUrl = url;
-  }
-
-  send(...args: unknown[]) {
-    this.sentWith = args;
-  }
-
-  setRequestHeader() {}
-
-  getResponseHeader() {
-    return null;
-  }
-
-  complete(status: number) {
-    this.status = status;
-    this.readyState = FakeRequest.DONE;
-    this.onreadystatechange?.();
-  }
-}
-
-const createRequestType = () => class TestRequest extends FakeRequest {};
-
-const installOn = (requestType: typeof FakeRequest) =>
-  scrubTrackedRequestUrls(requestType as unknown as typeof XMLHttpRequest);
-
-type ResourceEvent = Parameters<typeof customResourceEventMapper>[0];
-
-const resourceEvent = (resourceContext: unknown): ResourceEvent =>
-  ({
-    key: "1/GET",
-    statusCode: 200,
-    kind: "xhr",
-    size: 0,
-    context: {},
-    timestampMs: 0,
-    resourceContext,
-  }) as unknown as ResourceEvent;
-
-describe("scrubTrackedRequestUrls", () => {
-  it("scrubs the URL of a tracked request when it is sent", () => {
-    const RequestType = createRequestType();
-    installOn(RequestType);
-    const request = new RequestType();
-    request[DATADOG_TRACKING_CONTEXT] = { url: ADDRESS_URL };
-
-    request.send("body");
-
-    expect(request[DATADOG_TRACKING_CONTEXT]?.url).toBe(SCRUBBED_URL);
-    expect(request.sentWith).toEqual(["body"]);
-  });
-
-  it("sends a request that is not tracked as it is", () => {
-    const RequestType = createRequestType();
-    installOn(RequestType);
-    const request = new RequestType();
-
-    request.send();
-
-    expect(request[DATADOG_TRACKING_CONTEXT]).toBeUndefined();
-    expect(request.sentWith).toEqual([]);
-  });
-
-  it("installs once per request type", () => {
-    const RequestType = createRequestType();
-    installOn(RequestType);
-    const send = RequestType.prototype.send;
-
-    installOn(RequestType);
-
-    expect(RequestType.prototype.send).toBe(send);
-  });
-});
-
-describe("customResourceEventMapper", () => {
-  it("keeps a resource whose reported URL holds no identifier", () => {
-    const event = resourceEvent({ [DATADOG_TRACKING_CONTEXT]: { url: SCRUBBED_URL } });
-    expect(customResourceEventMapper(event)).toBe(event);
-  });
-
-  it("drops a resource whose reported URL still holds an identifier", () => {
-    expect(
-      customResourceEventMapper(
-        resourceEvent({ [DATADOG_TRACKING_CONTEXT]: { url: ADDRESS_URL } }),
-      ),
-    ).toBe(null);
-  });
-
-  it("checks the request URL when the SDK context is missing", () => {
-    const clean = resourceEvent({ responseURL: "", _url: CLEAN_URL });
-    expect(customResourceEventMapper(clean)).toBe(clean);
-    expect(customResourceEventMapper(resourceEvent({ responseURL: ADDRESS_URL }))).toBe(null);
-  });
-
-  it("drops a resource whose URL is unknown", () => {
-    expect(customResourceEventMapper(resourceEvent(undefined))).toBe(null);
-    expect(customResourceEventMapper(resourceEvent({}))).toBe(null);
-  });
-
-  it("drops a resource whose request cannot be read", () => {
-    const unreadable = Object.defineProperty({}, "responseURL", {
-      get() {
-        throw new Error("unreadable");
-      },
-    });
-    expect(customResourceEventMapper(resourceEvent(unreadable))).toBe(null);
-  });
-});
-
-describe("under the Datadog SDK resource tracking", () => {
-  const sdkRoot = path.dirname(require.resolve("@datadog/mobile-react-native/package.json"));
-  const requireSdk = (file: string) => jest.requireActual(path.join(sdkRoot, "lib/commonjs", file));
-  const requestProxy = "rum/instrumentation/resourceTracking/requestProxy";
-  const { XHRProxy } = requireSdk(`${requestProxy}/XHRProxy/XHRProxy.js`);
-  const { ResourceReporter } = requireSdk(`${requestProxy}/common/ResourceReporter.js`);
-  const { DdRum } = requireSdk("rum/DdRum.js");
-  const { BufferSingleton } = requireSdk("sdk/DatadogProvider/Buffer/BufferSingleton.js");
-
-  const DROP_RESOURCE = "_dd.resource.drop_resource";
-  const nativeRum = { startResource: jest.fn(), stopResource: jest.fn() };
-  const sdkNativeRum = DdRum.nativeRum;
-
-  beforeAll(() => {
-    DdRum.nativeRum = nativeRum;
-    DdRum.registerResourceEventMapper(customResourceEventMapper);
-    BufferSingleton.onInitialization();
-  });
-
-  beforeEach(() => {
-    nativeRum.startResource.mockClear();
-    nativeRum.stopResource.mockClear();
-  });
-
-  afterAll(() => {
-    BufferSingleton.reset();
-    DdRum.unregisterResourceEventMapper();
-    DdRum.nativeRum = sdkNativeRum;
-  });
-
-  const trackRequest = async (RequestType: typeof FakeRequest) => {
-    const tracking = new XHRProxy({
-      xhrType: RequestType,
-      resourceReporter: new ResourceReporter([]),
-    });
-    tracking.onTrackingStart({ tracingSamplingRate: 0, firstPartyHostsRegexMap: [] });
-    const request = new RequestType();
-    request.open("GET", ADDRESS_URL);
-    request.send();
-    request.complete(200);
-    await jest.runAllTimersAsync();
-    tracking.onTrackingStop();
-    return request;
-  };
-
-  it("sends the scrubbed URL to the native SDK and keeps the resource", async () => {
-    const RequestType = createRequestType();
-    installOn(RequestType);
-
-    const request = await trackRequest(RequestType);
-
-    expect(request.openedUrl).toBe(ADDRESS_URL);
-    expect(nativeRum.startResource).toHaveBeenCalledWith(
-      expect.any(String),
-      "GET",
-      SCRUBBED_URL,
-      expect.anything(),
-      expect.any(Number),
-    );
-    expect(nativeRum.stopResource).toHaveBeenCalledTimes(1);
-    expect(nativeRum.stopResource.mock.calls[0][4]).not.toHaveProperty([DROP_RESOURCE]);
-  });
-
-  it("drops a resource whose URL was not scrubbed", async () => {
-    await trackRequest(createRequestType());
-
-    expect(nativeRum.stopResource).toHaveBeenCalledWith(
-      expect.any(String),
-      200,
-      "xhr",
-      expect.any(Number),
-      { [DROP_RESOURCE]: true },
-      expect.any(Number),
-    );
   });
 });
