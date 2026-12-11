@@ -1,5 +1,6 @@
 export * from "./accountDetail";
 export * from "./addAccountDeviceIntent";
+export * from "./assetNews";
 export * from "./counterValue";
 export * from "./disableNftLedgerMarket";
 export * from "./disableNftRaribleOpensea";
