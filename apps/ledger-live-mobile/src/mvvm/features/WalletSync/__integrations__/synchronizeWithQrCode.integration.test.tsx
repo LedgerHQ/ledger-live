@@ -1,6 +1,8 @@
 import React from "react";
-import { render, screen, act } from "@tests/test-renderer";
-import { INITIAL_TEST, WalletSyncSettingsNavigator } from "./shared";
+import { StyleSheet } from "react-native";
+import { render, screen, act, within, withFlagOverrides } from "@tests/test-renderer";
+import { TestButtonPage } from "LLM/features/Accounts/__integrations__/shared";
+import { INITIAL_TEST, LEGACY_DRAWER, WalletSyncSettingsNavigator } from "./shared";
 import {
   createQRCodeCandidateInstance,
   createQRCodeHostInstance,
@@ -106,4 +108,117 @@ describe("SynchronizeWithQrCode", () => {
     });
     expect(await screen.findByText("Sync successful")).toBeDefined();
   });
+});
+
+type User = ReturnType<typeof render>["user"];
+
+const SHOWN_CODE = "ws-pin-code-display";
+const CODE_INPUT = "ws-pin-code-input";
+
+function withLedgerSyncDie(enabled: boolean) {
+  return withFlagOverrides({ lwmLedgerSyncDie: { enabled } }, INITIAL_TEST);
+}
+
+async function openActivationQrCodeStep(isLedgerSyncDieEnabled: boolean): Promise<User> {
+  const { user } = render(<WalletSyncSettingsNavigator />, {
+    overrideInitialState: withLedgerSyncDie(isLedgerSyncDieEnabled),
+  });
+  await user.press(await screen.findByTestId("wallet-sync-button"));
+  await user.press(await screen.findByText(/I already turned it on/i));
+  await user.press(await screen.findByText(/scan qr code/i));
+  return user;
+}
+
+async function openAddAccountQrCodeStep(): Promise<User> {
+  const { user } = render(<TestButtonPage />, { overrideInitialState: withLedgerSyncDie(true) });
+  await user.press(await screen.findByText(/add asset/i));
+  await user.press(await screen.findByTestId("add-accounts-modal-wallet-sync-button"));
+  await user.press(await screen.findByText(/scan qr code/i));
+  return user;
+}
+
+function pressShowQrTab(user: User) {
+  const [tabAboveTheInstructions] = screen.getAllByText(/show qr/i);
+  return user.press(tabAboveTheInstructions);
+}
+
+async function showCodeToOtherApp(user: User) {
+  jest.mocked(createQRCodeHostInstance).mockImplementation(({ onDisplayDigits }) => {
+    onDisplayDigits("123");
+    return new Promise<never>(() => {});
+  });
+  await pressShowQrTab(user);
+  await screen.findByTestId(SHOWN_CODE);
+}
+
+function requestCodeOnScan(sendCodeToOtherApp: (code: string) => void = jest.fn()) {
+  jest.mocked(createQRCodeCandidateInstance).mockImplementation(({ onRequestQRCodeInput }) => {
+    onRequestQRCodeInput({ digits: 3, connected: false }, sendCodeToOtherApp);
+    return new Promise<never>(() => {});
+  });
+}
+
+async function scanQrCodeOfOtherApp() {
+  requestCodeOnScan();
+  await act(() => {
+    mockSimulateBarcodeScanned(MOCK_CODE);
+  });
+  await screen.findByTestId(CODE_INPUT);
+}
+
+describe("Ledger Sync code steps", () => {
+  beforeEach(() => {
+    jest.mocked(createQRCodeHostInstance).mockReset();
+    jest.mocked(createQRCodeCandidateInstance).mockReset();
+  });
+
+  const codeSteps: [string, string, (user: User) => Promise<void>][] = [
+    ["code shown to the other app", SHOWN_CODE, showCodeToOtherApp],
+    ["code typed from the other app", CODE_INPUT, scanQrCodeOfOtherApp],
+  ];
+
+  it.each(codeSteps)(
+    "should let the Lumen sheet take its height from the %s when the flag is on",
+    async (_, codeStep, reachCodeStep) => {
+      const user = await openActivationQrCodeStep(true);
+
+      await reachCodeStep(user);
+
+      const sheetBody = screen.getByTestId("wallet-sync-activation-sheet-content-body");
+      const code = within(sheetBody).getByTestId(codeStep);
+      const codeStyle = StyleSheet.flatten(code.props.style);
+      expect(code).toBeVisible();
+      expect(codeStyle.height).toBeUndefined();
+    },
+  );
+
+  it.each(codeSteps)(
+    "should center the %s in the full height of the legacy drawer when the flag is off",
+    async (_, codeStep, reachCodeStep) => {
+      const user = await openActivationQrCodeStep(false);
+
+      await reachCodeStep(user);
+
+      expect(screen.getByTestId(LEGACY_DRAWER)).toBeOnTheScreen();
+      expect(screen.getByTestId(codeStep)).toHaveStyle({
+        height: "100%",
+        justifyContent: "center",
+      });
+    },
+  );
+
+  it.each(codeSteps)(
+    "should center the %s in the full height of the Add account drawer when the flag is on",
+    async (_, codeStep, reachCodeStep) => {
+      const user = await openAddAccountQrCodeStep();
+
+      await reachCodeStep(user);
+
+      expect(screen.getByTestId(LEGACY_DRAWER)).toBeOnTheScreen();
+      expect(screen.getByTestId(codeStep)).toHaveStyle({
+        height: "100%",
+        justifyContent: "center",
+      });
+    },
+  );
 });

@@ -5,16 +5,23 @@ import { Flex, Text } from "@ledgerhq/native-ui";
 import styled, { useTheme } from "styled-components/native";
 import { AnalyticsPage } from "../../hooks/useLedgerSyncAnalytics";
 
-type Props = {
+type Props = Readonly<{
   pinCode: string;
-};
+  sizesToContent?: boolean;
+}>;
 
-export default function PinCodeDisplay({ pinCode }: Props) {
+export default function PinCodeDisplay({ pinCode, sizesToContent = false }: Props) {
   const { t } = useTranslation();
   const { colors } = useTheme();
 
   return (
-    <Flex flexDirection="column" justifyContent="center" alignItems="center" height="100%">
+    <Flex
+      flexDirection="column"
+      justifyContent="center"
+      alignItems="center"
+      height={sizesToContent ? undefined : "100%"}
+      testID="ws-pin-code-display"
+    >
       <TrackScreen category={AnalyticsPage.PinCode} />
       <Text variant="h4" fontWeight="semiBold" color="neutral.c100" textAlign="center">
         {t("walletSync.synchronize.qrCode.pinCode.title")}
