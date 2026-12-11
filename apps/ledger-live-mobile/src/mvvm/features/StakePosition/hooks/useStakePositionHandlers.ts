@@ -24,7 +24,7 @@ export function useStakePositionHandlers(accounts: AccountLike[]): WalletAPICust
     if (!isEnabled) return {};
     return stakePositionHandlers({
       uiHooks: {
-        "position.open": ({ accountId: walletAccountId, positionId }, { signal }) => {
+        "position.open": ({ accountId: walletAccountId, positionId, intent }, { signal }) => {
           const accountId = getAccountIdFromWalletAccountId(walletAccountId);
           const account = accounts.find(({ id }) => id === accountId);
           if (!account) return Promise.reject(new StakePositionAccountNotFound());
@@ -33,7 +33,7 @@ export function useStakePositionHandlers(accounts: AccountLike[]): WalletAPICust
           }
           // The request is withdrawn with the bridge session of the live app (it moved to another
           // origin) unless its transaction is signed already.
-          return requestStakePosition({ accountId: account.id, positionId }, { signal });
+          return requestStakePosition({ accountId: account.id, positionId, intent }, { signal });
         },
       },
     });
