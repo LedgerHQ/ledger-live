@@ -6,6 +6,8 @@ const walletApiValue = z.string().trim().min(1).max(128);
 const openParamsSchema = z.object({
   accountId: walletApiValue,
   positionId: walletApiValue,
+  // An intent this host does not know opens the details, as a host without intents would.
+  intent: z.literal("withdraw").optional().catch(undefined),
 });
 
 /** What the position opens for: it ends with the bridge session of the request that asked for it. */

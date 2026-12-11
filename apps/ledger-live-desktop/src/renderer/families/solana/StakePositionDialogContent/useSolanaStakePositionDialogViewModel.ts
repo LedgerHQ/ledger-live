@@ -10,6 +10,7 @@ import type {
 import type { Operation, ResolvedAccountBridge } from "@ledgerhq/types-live";
 import {
   answerStakePositionUnavailable,
+  consumeStakePositionIntent,
   dismissStakePosition,
   getExitAction,
   getExitAmount,
@@ -20,6 +21,7 @@ import {
   toChainExit,
   toStakePositionDetailsProps,
   useStakePositionData,
+  useStakePositionIntent,
   useStakePositionSteps,
   useStakePositionTracking,
   type ReadyStakePositionData,
@@ -408,6 +410,19 @@ export function useSolanaStakePositionDialogViewModel({
       dispatchStep({ type: "back" });
     }
   }, [content.view, dispatchStep, exitAction, step]);
+
+  const consumeIntent = useCallback(() => consumeStakePositionIntent(requestId), [requestId]);
+  useStakePositionIntent({
+    intent: request.intent,
+    onApplied: consumeIntent,
+    // A dialog mounted again over a signed request, or one awaiting the backend, keeps its exit
+    // disabled: the intent must neither open that confirmation nor be spent before it can.
+    isSettled:
+      phase === "open" && content.view === "details" && !isSyncing && !content.data.isPolling,
+    exitAction,
+    step,
+    dispatchStep,
+  });
 
   useTrackStepOnEntry(trackedStep, trackStep);
 
