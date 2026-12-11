@@ -111,19 +111,7 @@ export async function getBridges(
       context,
       getAddress,
     }),
-    // The framework's `createTransaction` has no filecoin case: the family is not in
-    // `genericCoinFrameworkFamilies.json`, so it gets the plain send defaults here.
-    accountBridge: {
-      ...accountBridge,
-      createTransaction: () => ({
-        family: "filecoin",
-        amount: new BigNumber(0),
-        recipient: "",
-        fees: null,
-        useAllAmount: false,
-        mode: "send",
-      }),
-    },
+    accountBridge,
   };
 }
 
