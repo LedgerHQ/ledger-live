@@ -3,13 +3,13 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir, platform } from "node:os";
 import { join } from "node:path";
 import { notarize } from "@electron/notarize";
-import chalk from "chalk";
+import { styleText } from "node:util";
 import dotenv from "dotenv";
 
 dotenv.config();
 
 const info = str => {
-  console.log(chalk.blue(str));
+  console.log(styleText("blue", str));
 };
 
 export async function notarizeAppAtPath(path) {

@@ -1,5 +1,5 @@
 import path from "path";
-import chalk from "chalk";
+import { styleText } from "node:util";
 import * as compose from "docker-compose";
 import { DEVNET_SERVICE_NAME, userDerivationPath } from "./fixtures";
 
@@ -36,7 +36,7 @@ export async function spawnDevnet(): Promise<void> {
   } catch (error) {
     throw new Error(`casper devnet did not become healthy: ${formatComposeError(error)}`);
   }
-  console.log(chalk.bgBlueBright(" -  CASPER DEVNET READY ✅  - "));
+  console.log(styleText("bgBlueBright", " -  CASPER DEVNET READY ✅  - "));
 }
 
 export async function killDevnet(): Promise<void> {

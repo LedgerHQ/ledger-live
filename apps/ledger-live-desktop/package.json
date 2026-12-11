@@ -387,7 +387,6 @@
     "allure-playwright": "catalog:",
     "autoprefixer": "10.4.22",
     "axios": "catalog:",
-    "chalk": "catalog:",
     "cross-env": "catalog:",
     "dmg-builder": "26.15.3",
     "electron": "catalog:",

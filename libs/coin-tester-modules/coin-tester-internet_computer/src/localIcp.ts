@@ -1,5 +1,5 @@
 import path from "path";
-import chalk from "chalk";
+import { styleText } from "node:util";
 import * as compose from "docker-compose";
 
 const PACKAGE_ROOT = path.resolve(__dirname, "..");
@@ -45,7 +45,7 @@ export async function spawnLocalIcp(): Promise<void> {
       { cause: error },
     );
   }
-  console.log(chalk.bgBlueBright(" -  LOCAL ICP READY ✅  - "));
+  console.log(styleText("bgBlueBright", " -  LOCAL ICP READY ✅  - "));
 }
 
 export async function killLocalIcp(): Promise<void> {

@@ -42,7 +42,6 @@
     "@noble/hashes": "catalog:",
     "bignumber.js": "^9",
     "bs58": "catalog:",
-    "chalk": "catalog:",
     "tronweb": "catalog:"
   },
   "devDependencies": {

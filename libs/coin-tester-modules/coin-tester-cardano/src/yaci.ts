@@ -1,6 +1,6 @@
 import { execFile } from "child_process";
 import path from "path";
-import chalk from "chalk";
+import { styleText } from "node:util";
 import * as compose from "docker-compose";
 import type { IDockerComposeResult } from "docker-compose";
 
@@ -37,7 +37,7 @@ export async function spawnYaci(): Promise<void> {
   } catch (error) {
     await recoverFailedBoot(error);
   }
-  console.log(chalk.bgBlueBright(" -  YACI DEVKIT READY ✅  - "));
+  console.log(styleText("bgBlueBright", " -  YACI DEVKIT READY ✅  - "));
 }
 
 // Jest skips globalTeardown when globalSetup throws, so a failed boot releases the container itself.
