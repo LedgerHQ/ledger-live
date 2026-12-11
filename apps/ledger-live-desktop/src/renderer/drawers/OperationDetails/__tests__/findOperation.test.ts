@@ -60,6 +60,14 @@ describe("findOperationByIdOrHash", () => {
     expect(findOperationByIdOrHash(account, `${ACCOUNT_ID}-${HASH}-IN`)).toBe(confirmedFees);
   });
 
+  it("should return the user's own operation when several operations share the hash", () => {
+    const confirmedIn = makeOperation({ id: `${ACCOUNT_ID}-${HASH}-IN`, type: "IN" });
+    const confirmedOut = makeOperation({ id: `${ACCOUNT_ID}-${HASH}-OUT`, type: "OUT" });
+    const account = makeAccount({ operations: [confirmedIn, confirmedOut] });
+
+    expect(findOperationByIdOrHash(account, `${ACCOUNT_ID}-${HASH}-FEES`)).toBe(confirmedOut);
+  });
+
   it("should return null when no operation matches the id or the hash", () => {
     const account = makeAccount({ operations: [otherOperation] });
 

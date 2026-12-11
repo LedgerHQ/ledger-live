@@ -36,6 +36,7 @@
     "custom.isReady",
     "custom.earn.isReady",
     "custom.getFunds",
+    "custom.openOperationDetails",
     "custom.navigate",
     "custom.getAccountIdFormats",
     "custom.bottomSheet.info",
@@ -47,7 +48,8 @@
     "custom.liveApp.modal.open",
     "custom.liveApp.modal.getInitialPayload",
     "custom.liveApp.modal.close",
-    "custom.featureFlags.get"
+    "custom.featureFlags.get",
+    "custom.deeplink.open"
   ],
   "domains": ["http://localhost:3000", "https://*"],
   "featureFlags": [
