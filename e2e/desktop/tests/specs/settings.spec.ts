@@ -7,6 +7,8 @@ import { waitForIdentitiesInAppJson } from "tests/utils/userdata";
 import { DEVICE_TAGS } from "tests/utils/tagsUtils";
 import { liveDataCommand } from "@ledgerhq/live-e2e-shared/cliCommandsUtils";
 import { liveDataOnEachApp } from "tests/utils/cliFixtureUtils";
+import { isNewSettingsEnabled } from "tests/utils/featureFlagUtils";
+import { newSettingsLabels } from "tests/utils/newSettingsUtils";
 
 test.describe("Settings", () => {
   test.use({
@@ -60,11 +62,16 @@ test.describe("Settings", () => {
       await app.accounts.expectCryptoAccountRowVisible(account.accountName);
       const countBeforeLock = await app.accounts.countAccounts();
       await app.mainNavigation.openSettings();
-      await app.password.toggle();
-      await app.password.enablePassword({
-        newPassword: "SpeculosPassword",
-        confirmPassword: "SpeculosPassword",
-      });
+      if (await isNewSettingsEnabled(app.getPage())) {
+        await app.newSettings.goToSection("security");
+        await app.newSettings.turnOnPassword("SpeculosPassword");
+      } else {
+        await app.password.toggle();
+        await app.password.enablePassword({
+          newPassword: "SpeculosPassword",
+          confirmPassword: "SpeculosPassword",
+        });
+      }
       await app.settings.goToHelpTab();
       await app.settings.clearCache();
       await app.LockscreenPage.login("bad password");
@@ -155,17 +162,19 @@ test.describe("Settings", () => {
       await app.mainNavigation.openSettings();
       await app.settings.goToHelpTab();
       await app.settings.checkViewUserDataButtonIsEnabled();
-      await app.settings.clickExportLogs();
-      await app.settings.expectExportLogsFileCreated();
-      await app.settings.moveExportedLogsToArtifacts();
+      await app.settings.exportLogsToArtifacts();
 
       const { userId: userIdBefore } = await waitForIdentitiesInAppJson(userdataFile);
       const staleAppJsonBackup = path.join(userdataDestinationPath, "app.json.123");
       await writeFile(staleAppJsonBackup, "stale");
 
       await app.settings.resetApp();
-      await app.settingsModal.checkResetModal();
-      await app.settingsModal.clickOnConfirmButton();
+      if (await isNewSettingsEnabled(app.getPage())) {
+        await app.newSettings.confirmHelpAction();
+      } else {
+        await app.settingsModal.checkResetModal();
+        await app.settingsModal.clickOnConfirmButton();
+      }
       await app.settingsModal.expectIdentitiesRegenerated({
         userdataFile,
         previousUserId: userIdBefore,
@@ -178,6 +187,7 @@ test.describe("Settings", () => {
 const languageTestData = [
   {
     lang: "Français",
+    locale: "fr",
     generalTabLabel: "Général",
     characterSet: /[\u00C0-\u024F]/,
     languageLabel: "Langue d\u2019affichage",
@@ -186,6 +196,7 @@ const languageTestData = [
   },
   {
     lang: "Русский",
+    locale: "ru",
     generalTabLabel: "Общие",
     characterSet: /[\u0400-\u04FF]/,
     languageLabel: "Язык",
@@ -194,6 +205,7 @@ const languageTestData = [
   },
   {
     lang: "日本語",
+    locale: "ja",
     generalTabLabel: "一般",
     characterSet: /[\u4E00-\u9FFF]/,
     languageLabel: "表示言語",
@@ -230,11 +242,15 @@ test.describe("Settings", () => {
       for (const l10n of languageTestData) {
         await app.settings.changeLanguage(l10n.lang);
         await app.settings.expectLanguageSelected(l10n.lang);
-        await app.settings.expectGeneralTabLabel(l10n.generalTabLabel);
-        await app.settings.expectCounterValueRowCharacterSet(l10n.characterSet);
-        await app.settings.expectLanguageRowTranslation(l10n.languageLabel);
-        await app.settings.expectCounterValueRowTranslation(l10n.counterValueLabel);
-        await app.settings.expectThemeRowTranslation(l10n.themeLabel);
+        if (await isNewSettingsEnabled(app.getPage())) {
+          await app.newSettings.expectGeneralLabels(newSettingsLabels(l10n.locale));
+        } else {
+          await app.settings.expectGeneralTabLabel(l10n.generalTabLabel);
+          await app.settings.expectCounterValueRowCharacterSet(l10n.characterSet);
+          await app.settings.expectLanguageRowTranslation(l10n.languageLabel);
+          await app.settings.expectCounterValueRowTranslation(l10n.counterValueLabel);
+          await app.settings.expectThemeRowTranslation(l10n.themeLabel);
+        }
       }
     },
   );

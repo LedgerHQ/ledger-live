@@ -56,6 +56,12 @@ export class AssetsTable {
     await expect(this.assetValueByCurrency(currency)).toContainText(value);
   }
 
+  @step("Expect asset $0 value not to be $1")
+  async expectAssetValueNotToBe(currency: Currency, value: string) {
+    await expect(this.assetValueByCurrency(currency)).toBeVisible();
+    await expect(this.assetValueByCurrency(currency)).not.toContainText(value);
+  }
+
   @step("Expect number of rows to be $0")
   async expectNumberOfRows(numberOfRows: number) {
     await softExpect(

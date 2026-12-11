@@ -1,7 +1,7 @@
 import { parseExtraFeatureFlags } from "@ledgerhq/live-e2e-shared/featureFlagsJsonUtils";
 import { Page } from "@playwright/test";
 
-import type { PartialFeatures } from "@shared/feature-flags";
+import type { FeatureId, PartialFeatures } from "@shared/feature-flags";
 
 export const getFeatureFlags = async (page: Page): Promise<PartialFeatures> => {
   const featureFlags = await page.evaluate(() => {
@@ -15,6 +15,9 @@ export const isAccountDetailEnabled = async (page: Page) =>
 
 export const isNewReceiveFlowEnabled = async (page: Page) =>
   (await getFeatureFlags(page)).newReceiveFlow?.enabled === true;
+
+export const isNewSettingsEnabled = async (page: Page) =>
+  (await getFeatureFlags(page)).newSettings?.enabled === true;
 
 export const useLocalEarnManifest = process.env.USE_LOCAL_EARN_MANIFEST === "1";
 
@@ -253,6 +256,10 @@ export const FF_LWD_CONTACTS_ENABLED = {
   },
 } satisfies PartialFeatures;
 
+export const FF_NEW_SETTINGS_ENABLED = {
+  newSettings: { enabled: true },
+} satisfies PartialFeatures;
+
 export const getMergedFeatureFlags = ({
   testFlags,
 }: { testFlags?: PartialFeatures } = {}): PartialFeatures => {
@@ -266,6 +273,7 @@ export const getMergedFeatureFlags = ({
      */
     "new-receive": FF_NEW_RECEIVE_FLOW,
     "account-detail": FF_ACCOUNT_DETAIL_ENABLED,
+    "new-settings": FF_NEW_SETTINGS_ENABLED,
   };
 
   const defaultFlags: PartialFeatures = {
@@ -306,3 +314,9 @@ export const getMergedFeatureFlags = ({
     ...testFlags,
   };
 };
+
+export const isFeatureFlagEnabled = (flags: PartialFeatures, key: FeatureId): boolean =>
+  flags[key]?.enabled === true;
+
+export const isNewSettingsFlagEnabled = (testFlags?: PartialFeatures): boolean =>
+  isFeatureFlagEnabled(getMergedFeatureFlags({ testFlags }), "newSettings");
