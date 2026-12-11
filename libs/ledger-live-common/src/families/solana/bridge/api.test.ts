@@ -6,12 +6,6 @@ import type { TokenCurrency } from "@domain/entity-currency-token";
 import type { Account, CryptoAssetsStore, StakingDelegation } from "@ledgerhq/types-live";
 import { encodeTokenAccountId } from "@ledgerhq/ledger-wallet-framework/account/accountId";
 import { log } from "@ledgerhq/logs";
-import {
-  PublicKey,
-  SystemProgram,
-  TransactionMessage,
-  VersionedTransaction,
-} from "@solana/web3.js";
 import bs58 from "bs58";
 import solanaBridge, {
   applyDeviceSignResult,
@@ -50,6 +44,24 @@ const mockToken = {
 } as unknown as TokenCurrency;
 
 const solana = getCryptoCurrencyById("solana");
+
+const LEGACY_TRANSFER_BASE64 =
+  "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAEDNzWs4isgmR+LEHY8ZcgBBLMnC4ckD1iuhSa2/Y+69I91oyGFaAZ/9w4srgx9KoqiHtPM6Vur7h4D6XVoSgrEhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALt5JNk+MAN8BXYrlkxMEL1C/sM3+ZFYwZw4eofBOKp4BAgIAAQwCAAAAgJaYAAAAAAA=";
+const SIGNATURE_SECTION_LENGTH = 1 + 64;
+const LEGACY_HEADER_AND_KEY_COUNT_LENGTH = 3 + 1;
+const STATIC_ACCOUNT_COUNT = 3;
+const BLOCKHASH_OFFSET =
+  SIGNATURE_SECTION_LENGTH + LEGACY_HEADER_AND_KEY_COUNT_LENGTH + STATIC_ACCOUNT_COUNT * 32;
+
+const transactionWith = (blockhash: string, signature?: Buffer) => {
+  const bytes = Buffer.from(LEGACY_TRANSFER_BASE64, "base64");
+  Buffer.from(bs58.decode(blockhash)).copy(bytes, BLOCKHASH_OFFSET);
+  signature?.copy(bytes, 1);
+  return bytes;
+};
+const base64Of = (bytes: Buffer) => bytes.toString("base64");
+const blockhashOf = (base64: string) =>
+  bs58.encode(Buffer.from(base64, "base64").subarray(BLOCKHASH_OFFSET, BLOCKHASH_OFFSET + 32));
 
 describe("solana bridge", () => {
   describe("staking", () => {
@@ -378,26 +390,10 @@ describe("solana bridge", () => {
     });
 
     describe("delayed signing", () => {
-      const payer = PublicKey.unique();
-      const [crafted, refreshed] = [PublicKey.unique().toBase58(), PublicKey.unique().toBase58()];
-      const transactionWith = (blockhash: string, signature?: Buffer) => {
-        const transaction = new VersionedTransaction(
-          new TransactionMessage({
-            payerKey: payer,
-            recentBlockhash: blockhash,
-            instructions: [
-              SystemProgram.transfer({ fromPubkey: payer, toPubkey: payer, lamports: 1 }),
-            ],
-          }).compileToLegacyMessage(),
-        );
-        if (signature) transaction.signatures = [signature];
-        return transaction;
-      };
-      const base64Of = (transaction: VersionedTransaction) =>
-        Buffer.from(transaction.serialize()).toString("base64");
-      const blockhashOf = (base64: string) =>
-        VersionedTransaction.deserialize(Buffer.from(base64, "base64")).message.recentBlockhash;
-
+      const [crafted, refreshed] = [
+        bs58.encode(Buffer.alloc(32, 1)),
+        bs58.encode(Buffer.alloc(32, 2)),
+      ];
       beforeEach(() => mockGetLatestBlockhash.mockResolvedValue({ blockhash: refreshed }));
 
       it("takes a fresh blockhash after the review and signs with it", async () => {
@@ -420,6 +416,16 @@ describe("solana bridge", () => {
         const raw = base64Of(transactionWith(crafted, Buffer.alloc(64, 7)));
 
         expect(getDeviceSignOptions({ raw }, withToken)).not.toHaveProperty("delayed");
+      });
+
+      it("refreshes the blockhash of a raw transaction carrying only a placeholder signature", () => {
+        const raw = base64Of(transactionWith(crafted));
+
+        expect(getDeviceSignOptions({ raw }, withToken)).toMatchObject({ delayed: true });
+      });
+
+      it("refreshes the blockhash of a raw transaction it cannot decode", () => {
+        expect(getDeviceSignOptions({ raw: "AQID" }, withToken)).toMatchObject({ delayed: true });
       });
     });
   });
