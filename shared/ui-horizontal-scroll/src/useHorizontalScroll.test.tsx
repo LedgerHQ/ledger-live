@@ -22,16 +22,18 @@ function setMetrics(element: HTMLElement, metrics: Partial<Metrics>) {
   }
 }
 
-function Harness({ items = 1 }: Readonly<{ items?: number }>) {
+function Harness({ items = 1, rows = 1 }: Readonly<{ items?: number; rows?: number }>) {
   const { scrollContainerRef, isAtStart, isAtEnd, scrollLeft, scrollRight } = useHorizontalScroll();
   return (
     <div>
       <div ref={scrollContainerRef} data-testid="container">
-        <div data-testid="row">
-          {Array.from({ length: items }, (_, index) => (
-            <span key={index}>item</span>
-          ))}
-        </div>
+        {Array.from({ length: rows }, (_row, row) => (
+          <div key={row} data-testid="row">
+            {Array.from({ length: items }, (_, index) => (
+              <span key={index}>item</span>
+            ))}
+          </div>
+        ))}
       </div>
       <output data-testid="state">{`${isAtStart ? "start" : "scrolled"} ${isAtEnd ? "end" : "more"}`}</output>
       <button onClick={scrollLeft}>left</button>
@@ -121,6 +123,19 @@ describe("useHorizontalScroll", () => {
     unmount();
 
     expect(observer.disconnect).toHaveBeenCalled();
+  });
+
+  it("measures again when a card other than the first is resized", () => {
+    jest.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(100);
+    render(<Harness rows={2} />);
+    const [observer] = resizeObservers;
+    expect(state()).toBe("start end");
+    expect(observer.observe).toHaveBeenCalledWith(screen.getAllByTestId("row")[1]);
+
+    jest.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(500);
+    act(() => resizeCallbacks[0]());
+
+    expect(state()).toBe("start more");
   });
 
   it("scrolls by one step on each side", () => {

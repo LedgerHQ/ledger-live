@@ -19,7 +19,6 @@
     "coverage": "jest --coverage"
   },
   "devDependencies": {
-    "@ledgerhq/lumen-design-core": "catalog:",
     "@ledgerhq/lumen-ui-react": "catalog:",
     "@ledgerhq/test-quarantine": "workspace:*",
     "@support/jest": "workspace:*",
@@ -42,6 +41,7 @@
     "typescript": "catalog:"
   },
   "dependencies": {
+    "@ledgerhq/lumen-design-core": "catalog:",
     "@shared/i18n": "workspace:*"
   },
   "peerDependencies": {
