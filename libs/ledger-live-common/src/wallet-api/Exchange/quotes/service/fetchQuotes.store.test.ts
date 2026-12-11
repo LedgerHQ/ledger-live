@@ -4,7 +4,7 @@ import { createTestStore } from "@tests/test-helpers/testUtils";
 
 import { makeQuotesInput } from "../fixtures/quotesInput";
 import { makeRawQuote } from "../fixtures/rawQuotes";
-import { swapApi } from "@shared/api-services";
+import { swapApi } from "@domain/api-swap";
 import { createAuthMiddleware, type AuthProvider } from "@shared/auth";
 
 import { swapQuotesApi } from "../state-manager/api";

@@ -15,7 +15,7 @@ describe("isEarnApiAction", () => {
 
 describe("redactEarnApiAction", () => {
   it("leaves an unrelated action as it is", () => {
-    const action = { type: "swapApi/executeQuery/fulfilled" } as Action;
+    const action = { type: "calApi/executeQuery/fulfilled" } as Action;
     expect(redactEarnApiAction(action)).toBe(action);
   });
 

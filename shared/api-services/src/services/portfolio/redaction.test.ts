@@ -7,7 +7,7 @@ const ADDRESS = "sentinel-address";
 
 describe("redactPortfolioApiAction", () => {
   it("leaves an unrelated action as it is", () => {
-    const action = { type: "swapApi/executeQuery/fulfilled" } as Action;
+    const action = { type: "calApi/executeQuery/fulfilled" } as Action;
     expect(redactPortfolioApiAction(action)).toBe(action);
   });
 
