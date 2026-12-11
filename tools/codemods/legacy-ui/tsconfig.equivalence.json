@@ -1,0 +1,19 @@
+{
+  "extends": "@support/tsconfig/native",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true,
+    "types": ["node"],
+    "paths": {
+      "@ledgerhq/native-ui": ["./harness/types/nativeUi.d.ts"],
+      "@ledgerhq/native-ui/styles/index": ["./harness/types/nativeUiStyles.d.ts"]
+    }
+  },
+  "include": [
+    "./harness/**/*",
+    "./__mocks__/**/*",
+    "./test/equivalence/**/*",
+    "./jest.equivalence.config.ts"
+  ],
+  "exclude": ["./node_modules", "./harness/compileFixtures/**"]
+}
