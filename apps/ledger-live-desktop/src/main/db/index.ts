@@ -7,7 +7,7 @@ import pick from "lodash/pick";
 import fs from "fs/promises";
 import { getEnv } from "@shared/env";
 import { NoDBPathGiven, DBWrongPassword } from "../../errors";
-import { INITIAL_STATE as trustchainInitialState } from "@ledgerhq/ledger-key-ring-protocol/store";
+import { keyRingPersistedInitialState } from "@features/platform-key-ring/persistence";
 import {
   exportWalletState,
   initialState as walletInitialState,
@@ -268,7 +268,7 @@ const pathId = (ns: string, keyPath: string) => `${ns}.${keyPath}`;
 // Empty payloads encrypted when password lock is enabled before any account exists.
 const ENCRYPTION_PATH_DEFAULTS: Record<EncryptedAppKeyPath, unknown> = {
   accounts: [],
-  trustchain: trustchainInitialState,
+  trustchain: keyRingPersistedInitialState,
   agentIntentIdentity: {},
   wallet: exportWalletState({ wallet: walletInitialState, contacts: contactsInitialState }),
 };

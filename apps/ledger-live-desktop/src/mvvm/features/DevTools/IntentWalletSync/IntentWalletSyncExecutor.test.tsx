@@ -1,6 +1,6 @@
 import React from "react";
 import { render, waitFor } from "tests/testSetup";
-import type { IntentWalletSyncRun } from "@devtools/bindings";
+import type { KeyRingIntentWalletSyncRun } from "@devtools/bindings";
 import {
   buildDeviceInitializationInput,
   DeviceIntentExecutor,
@@ -17,7 +17,7 @@ jest.mock("LLD/components/DeviceIntentExecutor", () => ({
   DeviceIntentExecutor: jest.fn(() => null),
 }));
 
-const runs: IntentWalletSyncRun[] = [
+const runs: KeyRingIntentWalletSyncRun[] = [
   { operation: "add-member", intent: buildAddMemberIntent() },
   { operation: "remove-member", intent: buildRemoveMemberIntent() },
 ];
