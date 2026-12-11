@@ -1,13 +1,15 @@
 import React from "react";
-import { render, screen } from "tests/testSetup";
+import { act, render, screen } from "tests/testSetup";
+import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
+import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
 import { DappAccountGate } from "./DappAccountGate";
 import type { WebviewLoader } from "./types";
 
-jest.mock("./NoAccountOverlay", () => ({
-  NoAccountOverlay: ({ manifest }: { manifest: { id: string } }) => (
-    <div>{`no-account-overlay:${manifest.id}`}</div>
-  ),
+const mockOpenAssetAndAccount = jest.fn();
+
+jest.mock("LLD/features/ModularDialog/hooks/useOpenAssetAndAccount", () => ({
+  useOpenAssetAndAccount: () => ({ openAssetAndAccount: mockOpenAssetAndAccount }),
 }));
 
 const solanaManifest: LiveAppManifest = {
@@ -40,11 +42,14 @@ const Loader: WebviewLoader = ({ manifest, isLoading }) => (
   <div>{`loader:${manifest.id}:${isLoading}`}</div>
 );
 
-function renderGate(props: { isLoadingAccounts: boolean; currentAccountHistDbLoaded?: boolean }) {
+function renderGate(
+  props: { isLoadingAccounts: boolean; currentAccountHistDbLoaded?: boolean },
+  setCurrentAccountHistDb = jest.fn(),
+) {
   return render(
     <DappAccountGate
       manifest={solanaManifest}
-      setCurrentAccountHistDb={jest.fn()}
+      setCurrentAccountHistDb={setCurrentAccountHistDb}
       Loader={Loader}
       {...props}
     />,
@@ -52,23 +57,50 @@ function renderGate(props: { isLoadingAccounts: boolean; currentAccountHistDbLoa
 }
 
 describe("DappAccountGate", () => {
-  it("shows the loader while the account history is not loaded", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it("keeps the account selection unavailable while the account history is not loaded", () => {
     renderGate({ isLoadingAccounts: false, currentAccountHistDbLoaded: false });
 
     expect(screen.getByText("loader:solana-dapp:true")).toBeVisible();
-    expect(screen.queryByText("no-account-overlay:solana-dapp")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(mockOpenAssetAndAccount).not.toHaveBeenCalled();
   });
 
-  it("shows the loader while the accounts are loading", () => {
+  it("keeps the account selection unavailable while the accounts are loading", () => {
     renderGate({ isLoadingAccounts: true, currentAccountHistDbLoaded: true });
 
     expect(screen.getByText("loader:solana-dapp:true")).toBeVisible();
+    expect(mockOpenAssetAndAccount).not.toHaveBeenCalled();
   });
 
-  it("shows the account selection overlay of a Solana manifest once loaded", () => {
+  it("opens the Solana account selection once loaded", () => {
     renderGate({ isLoadingAccounts: false, currentAccountHistDbLoaded: true });
 
-    expect(screen.getByText("no-account-overlay:solana-dapp")).toBeVisible();
     expect(screen.queryByText("loader:solana-dapp:true")).toBeNull();
+    expect(screen.getByRole("button")).toBeVisible();
+    expect(mockOpenAssetAndAccount).toHaveBeenCalledWith(
+      expect.objectContaining({ currencies: ["solana"], areCurrenciesFiltered: true }),
+    );
+  });
+
+  it("persists the chosen Solana account through the forwarded history setter", () => {
+    const setCurrentAccountHistDb = jest.fn();
+    const account = genAccount("solana-gate", { currency: getCryptoCurrencyById("solana") });
+    renderGate(
+      { isLoadingAccounts: false, currentAccountHistDbLoaded: true },
+      setCurrentAccountHistDb,
+    );
+
+    act(() => {
+      mockOpenAssetAndAccount.mock.calls[0][0].onSuccess(account);
+    });
+
+    const updater = setCurrentAccountHistDb.mock.calls[0][0];
+    expect(updater({ currentAccountHist: {} })).toEqual({
+      currentAccountHist: { "solana-dapp": account.id },
+    });
   });
 });
