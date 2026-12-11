@@ -1,5 +1,10 @@
 import { useMemo, useState } from "react";
 import { DeviceModelId } from "@ledgerhq/device-management-kit";
+import { dmkToLedgerDeviceIdMap } from "@ledgerhq/live-dmk-shared";
+import type { DeviceInfo } from "@ledgerhq/types-live";
+import { useSelector } from "LLD/hooks/redux";
+import { CONNECTION_TYPES } from "~/renderer/analytics/hooks/variables";
+import { languageSelector } from "~/renderer/reducers/settings";
 import {
   toSetupInfoCard,
   toSetupStage,
@@ -25,6 +30,8 @@ export function useSetupPreviewViewModel({ onClose }: SetupPreviewProps): SetupP
   const [check, setCheck] = useState<PreviewCheck>("none");
   const [dialogOnTop, setDialogOnTop] = useState<PreviewToggle>("off");
   const [recoveryKeySupport, setRecoveryKeySupport] = useState<PreviewToggle>("on");
+  const [languageDialog, setLanguageDialog] = useState<PreviewToggle>("off");
+  const currentLanguage = useSelector(languageSelector);
 
   const machineStates = useMemo(
     () =>
@@ -62,6 +69,25 @@ export function useSetupPreviewViewModel({ onClose }: SetupPreviewProps): SetupP
     onCheckChange: setCheck,
     dialogOnTop,
     onDialogOnTopChange: setDialogOnTop,
+    languageDialog,
+    onLanguageDialogChange: setLanguageDialog,
+    languageDialogProps:
+      languageDialog === "on"
+        ? {
+            deviceModelInfo: {
+              modelId: dmkToLedgerDeviceIdMap[modelId],
+              deviceInfo: {} as DeviceInfo,
+              apps: [],
+            },
+            currentLanguage,
+            analyticsContext: "Page DeviceOnboardingQa",
+            analyticsPayload: {
+              deviceType: dmkToLedgerDeviceIdMap[modelId],
+              connectionType: CONNECTION_TYPES.USB,
+            },
+            onClose: () => setLanguageDialog("off"),
+          }
+        : null,
     setup: stage
       ? {
           device,

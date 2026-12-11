@@ -4,11 +4,17 @@ import { DeviceOnboardingFlowPortsProvider } from "@features/flow-device-onboard
 import { SetupScreen } from "@features/flow-device-onboarding/web";
 import { PREVIEW_COPY } from "./copy";
 import { previewPorts } from "./previewPorts";
+import { DeviceLanguageDialog } from "../../../components/DeviceLanguageDialog";
 import type { PreviewToggle, SetupPreviewOption, SetupPreviewViewProps } from "./types";
 
 const toggleOptions: readonly SetupPreviewOption<PreviewToggle>[] = [
   { value: "on", label: PREVIEW_COPY.on },
   { value: "off", label: PREVIEW_COPY.off },
+];
+
+const showHideOptions: readonly SetupPreviewOption<PreviewToggle>[] = [
+  { value: "on", label: PREVIEW_COPY.show },
+  { value: "off", label: PREVIEW_COPY.hide },
 ];
 
 const recoveryKeyOptions: readonly SetupPreviewOption<PreviewToggle>[] = [
@@ -61,6 +67,9 @@ export function SetupPreviewView({
   onCheckChange,
   dialogOnTop,
   onDialogOnTopChange,
+  languageDialog,
+  onLanguageDialogChange,
+  languageDialogProps,
   setup,
 }: SetupPreviewViewProps) {
   return (
@@ -97,6 +106,12 @@ export function SetupPreviewView({
           options={toggleOptions}
           onChange={onDialogOnTopChange}
         />
+        <PreviewOptions
+          label={PREVIEW_COPY.languageDialog}
+          value={languageDialog}
+          options={showHideOptions}
+          onChange={onLanguageDialogChange}
+        />
       </aside>
       <div className="min-w-0 flex-1 overflow-hidden rounded-xl border border-muted">
         {setup ? (
@@ -105,6 +120,7 @@ export function SetupPreviewView({
           </DeviceOnboardingFlowPortsProvider>
         ) : null}
       </div>
+      {languageDialogProps ? <DeviceLanguageDialog {...languageDialogProps} /> : null}
     </div>
   );
 }

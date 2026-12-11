@@ -1,4 +1,5 @@
-import { act, renderHook } from "@testing-library/react";
+import { act } from "@testing-library/react";
+import { renderHook } from "tests/testSetup";
 import { DeviceModelId } from "@ledgerhq/device-management-kit";
 import { useSetupPreviewViewModel } from "./useSetupPreviewViewModel";
 

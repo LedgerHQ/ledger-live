@@ -109,4 +109,19 @@ describe("SetupPreview", () => {
     expect(screen.queryByTestId("device-onboarding-setup-unknown-sheet")).toBeNull();
     expect(screen.getByTestId("device-onboarding-setup-stage-loading")).toBeVisible();
   });
+
+  it("should show the device language dialog over the screen and hide it on Don't change", async () => {
+    const { user } = renderPreview();
+
+    await user.click(screen.getByRole("button", { name: "Show" }));
+
+    expect(screen.getByTestId("device-onboarding-language-dialog")).toHaveTextContent(
+      "Change language on Ledger Stax to",
+    );
+
+    await user.click(screen.getByTestId("device-onboarding-language-dont-change"));
+
+    expect(screen.queryByTestId("device-onboarding-language-dialog")).toBeNull();
+    expect(screen.getByRole("button", { name: "Hide" })).toHaveAttribute("aria-pressed", "true");
+  });
 });

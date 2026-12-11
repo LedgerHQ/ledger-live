@@ -47,6 +47,12 @@ function renderPrompt(appLanguage: string, onDone?: () => void) {
   });
 }
 
+function renderDialogPrompt(appLanguage: string, onDone?: () => void) {
+  return renderHook(() => useChangeLanguagePrompt({ device, onDone, presentation: "dialog" }), {
+    initialState: { settingsLanguage: { language: appLanguage } },
+  });
+}
+
 function lastOpenedDrawer() {
   const openCalls = mockedSetDrawer.mock.calls.filter(([Component]) => Component !== undefined);
   const [, props, options] = openCalls[openCalls.length - 1];
@@ -150,9 +156,95 @@ describe("useChangeLanguagePrompt", () => {
     }
   });
 
+  it("is done once when the language list takes too long to load", async () => {
+    jest.useFakeTimers();
+    try {
+      mockedUseAvailableLanguages.mockImplementation(() => ({
+        availableLanguages: [],
+        loaded: false,
+        error: null,
+      }));
+      const onDone = jest.fn();
+      renderPrompt("fr", onDone);
+
+      await act(async () => {
+        jest.advanceTimersByTime(READ_TIMEOUT_MS);
+      });
+
+      expect(onDone).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("does not offer the language when the device answers after the time limit", async () => {
+    jest.useFakeTimers();
+    try {
+      let answerDeviceInfo: (deviceInfo: DeviceInfo) => void = () => {};
+      mockedGetDeviceInfo.mockReturnValue(
+        new Promise<DeviceInfo>(resolve => {
+          answerDeviceInfo = resolve;
+        }),
+      );
+      const onDone = jest.fn();
+      const { result } = renderDialogPrompt("fr", onDone);
+
+      await act(async () => {
+        jest.advanceTimersByTime(READ_TIMEOUT_MS);
+      });
+      await act(async () => {
+        answerDeviceInfo(englishDeviceInfo);
+      });
+
+      expect(onDone).toHaveBeenCalledTimes(1);
+      expect(result.current.languageDialog).toBeNull();
+      expect(mockedSetDrawer).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it("still offers the app language when no onDone is given", async () => {
     renderPrompt("fr");
 
     await waitFor(() => expect(mockedSetDrawer).toHaveBeenCalled());
+  });
+
+  describe("as a dialog", () => {
+    it("offers the app language in a dialog, without the drawer", async () => {
+      const onDone = jest.fn();
+      const { result } = renderDialogPrompt("fr", onDone);
+
+      await waitFor(() => expect(result.current.languageDialog).not.toBeNull());
+      expect(result.current.languageDialog).toMatchObject({ currentLanguage: "fr" });
+      expect(mockedSetDrawer).not.toHaveBeenCalled();
+      expect(onDone).not.toHaveBeenCalled();
+    });
+
+    it("is done once and hides the dialog when it is closed", async () => {
+      const onDone = jest.fn();
+      const { result } = renderDialogPrompt("fr", onDone);
+      await waitFor(() => expect(result.current.languageDialog).not.toBeNull());
+
+      act(() => result.current.languageDialog?.onClose());
+
+      expect(result.current.languageDialog).toBeNull();
+      expect(onDone).toHaveBeenCalledTimes(1);
+    });
+
+    it("is done once without a dialog when there is nothing to offer", async () => {
+      const onDone = jest.fn();
+      const { result } = renderDialogPrompt("en", onDone);
+
+      await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+      expect(result.current.languageDialog).toBeNull();
+    });
+  });
+
+  it("never offers a dialog in the drawer presentation", async () => {
+    const { result } = renderPrompt("fr");
+
+    await waitFor(() => expect(mockedSetDrawer).toHaveBeenCalled());
+    expect(result.current.languageDialog).toBeNull();
   });
 });
