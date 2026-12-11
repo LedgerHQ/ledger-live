@@ -1,10 +1,26 @@
 import React from "react";
 import { Button, DialogHeader } from "@ledgerhq/lumen-ui-react";
-import { DeviceOnboardingFlowPortsProvider } from "@features/flow-device-onboarding";
+import { dmkToLedgerDeviceIdMap } from "@ledgerhq/live-dmk-shared";
+import {
+  DeviceOnboardingFlowPortsProvider,
+  type DeviceOnboardingFlowPorts,
+} from "@features/flow-device-onboarding";
+import CounterfeitWarningDialog from "LLD/features/Onboarding/components/CounterfeitWarningDialog";
 import { SetupScreen, UnseededIntroScreen } from "@features/flow-device-onboarding/web";
 import { PREVIEW_COPY } from "./copy";
 import { previewPorts } from "./previewPorts";
 import type { PreviewToggle, SetupPreviewOption, SetupPreviewViewProps } from "./types";
+
+const ports: DeviceOnboardingFlowPorts = {
+  ...previewPorts,
+  renderCounterfeitWarning: ({ isOpen, deviceModelId, ...props }) => (
+    <CounterfeitWarningDialog
+      {...props}
+      open={isOpen}
+      deviceModelId={dmkToLedgerDeviceIdMap[deviceModelId]}
+    />
+  ),
+};
 
 const toggleOptions: readonly SetupPreviewOption<PreviewToggle>[] = [
   { value: "on", label: PREVIEW_COPY.on },
@@ -51,7 +67,6 @@ export function SetupPreviewView({
   screens,
   screen,
   onScreenChange,
-  onStartFromIntro,
   models,
   modelId,
   onModelChange,
@@ -65,13 +80,12 @@ export function SetupPreviewView({
   onCheckChange,
   dialogOnTop,
   onDialogOnTopChange,
+  counterfeitWarning,
+  onCounterfeitWarningChange,
+  intro,
   setup,
 }: SetupPreviewViewProps) {
-  const setupScreen = setup ? (
-    <DeviceOnboardingFlowPortsProvider ports={previewPorts}>
-      <SetupScreen {...setup} />
-    </DeviceOnboardingFlowPortsProvider>
-  ) : null;
+  const setupScreen = setup ? <SetupScreen {...setup} /> : null;
 
   return (
     <div className="flex h-full gap-16 p-16" data-testid="device-onboarding-qa-setup-preview">
@@ -113,9 +127,17 @@ export function SetupPreviewView({
           options={toggleOptions}
           onChange={onDialogOnTopChange}
         />
+        <PreviewOptions
+          label={PREVIEW_COPY.counterfeitWarning}
+          value={counterfeitWarning}
+          options={toggleOptions}
+          onChange={onCounterfeitWarningChange}
+        />
       </aside>
       <div className="min-w-0 flex-1 overflow-hidden rounded-xl border border-muted">
-        {screen === "intro" ? <UnseededIntroScreen onFinish={onStartFromIntro} /> : setupScreen}
+        <DeviceOnboardingFlowPortsProvider ports={ports}>
+          {screen === "intro" ? <UnseededIntroScreen {...intro} /> : setupScreen}
+        </DeviceOnboardingFlowPortsProvider>
       </div>
     </div>
   );

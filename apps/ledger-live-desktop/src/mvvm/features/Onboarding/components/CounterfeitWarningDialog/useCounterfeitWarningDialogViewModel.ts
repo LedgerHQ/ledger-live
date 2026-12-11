@@ -8,6 +8,7 @@ import { COUNTERFEIT_WARNING_BUTTON, COUNTERFEIT_WARNING_PAGE } from "./analytic
 
 export type CounterfeitWarningDialogContainerProps = Readonly<{
   open: boolean;
+  isSuspended?: boolean;
   deviceModelId: DeviceModelId;
   onProceed: () => void;
   onDismiss: () => void;
@@ -25,13 +26,17 @@ export type CounterfeitWarningDialogViewProps = Readonly<{
   onDismiss: () => void;
 }>;
 
+const COUNTERFEIT_WARNING_FLOW = "Onboarding";
+
 const eventProperties = (deviceModelId: DeviceModelId, properties: Record<string, unknown>) => ({
   deviceModelId,
+  flow: COUNTERFEIT_WARNING_FLOW,
   ...properties,
 });
 
 const useCounterfeitWarningDialogViewModel = ({
   open,
+  isSuspended = false,
   deviceModelId,
   onProceed,
   onDismiss,
@@ -39,8 +44,10 @@ const useCounterfeitWarningDialogViewModel = ({
   const { t } = useTranslation();
   const hasTrackedShownRef = useRef(false);
 
+  const isVisible = open && !isSuspended;
+
   useEffect(() => {
-    if (open && !hasTrackedShownRef.current) {
+    if (isVisible && !hasTrackedShownRef.current) {
       track("page_viewed", eventProperties(deviceModelId, { page: COUNTERFEIT_WARNING_PAGE }));
       hasTrackedShownRef.current = true;
     }
@@ -48,7 +55,7 @@ const useCounterfeitWarningDialogViewModel = ({
     if (!open) {
       hasTrackedShownRef.current = false;
     }
-  }, [deviceModelId, open]);
+  }, [deviceModelId, isVisible, open]);
 
   const handleProceed = useCallback(() => {
     track(
@@ -81,6 +88,7 @@ const useCounterfeitWarningDialogViewModel = ({
   }, []);
 
   const handleDismiss = useCallback(() => {
+    if (isSuspended) return;
     track(
       "button_clicked",
       eventProperties(deviceModelId, {
@@ -89,10 +97,10 @@ const useCounterfeitWarningDialogViewModel = ({
       }),
     );
     onDismiss();
-  }, [deviceModelId, onDismiss]);
+  }, [deviceModelId, isSuspended, onDismiss]);
 
   return {
-    open,
+    open: isVisible,
     title: t("onboarding.counterfeitWarning.title"),
     primaryCtaLabel: t("onboarding.counterfeitWarning.cta.primary"),
     secondaryCtaLabel: t("onboarding.counterfeitWarning.cta.secondary"),
