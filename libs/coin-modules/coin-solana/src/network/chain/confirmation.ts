@@ -70,14 +70,15 @@ const confirmationFromNetwork = async ({
       .subscribe({ abortSignal });
 
     const fromNotification = (async () => {
+      const iterator = notifications[Symbol.asyncIterator]();
       try {
-        for await (const { value } of notifications) {
-          return { err: value.err };
-        }
+        const next = await iterator.next();
+        return next.done ? never() : { err: next.value.value.err };
       } catch {
         return never();
+      } finally {
+        await iterator.return?.();
       }
-      return never();
     })();
     const fromStatus = confirmationFromStatus(rpc, signature).then(found => found ?? never());
 

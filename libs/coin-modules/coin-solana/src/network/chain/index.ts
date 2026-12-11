@@ -212,7 +212,8 @@ const describeError = (e: unknown): string => {
   const context: Record<string, unknown> = e.context;
   const { __code, __serverMessage, statusCode, message, headers: _headers, ...details } = context;
   if (typeof __serverMessage === "string") return __serverMessage;
-  if (typeof statusCode === "number") return `HTTP ${statusCode} ${String(message ?? "")}`.trim();
+  if (typeof statusCode === "number")
+    return `HTTP ${statusCode} ${typeof message === "string" ? message : ""}`.trim();
   const detail = Object.keys(details).length > 0 ? ` ${stringifyJsonWithBigInts(details)}` : "";
   return `Solana error #${String(__code)}${detail}`;
 };
@@ -443,7 +444,10 @@ export function getChainAPI(
 
     getInflationReward: (addresses: string[]) =>
       rpc
-        .getInflationReward(addresses.map(toAddress), { commitment: DEFAULT_COMMITMENT })
+        .getInflationReward(
+          addresses.map(account => toAddress(account)),
+          { commitment: DEFAULT_COMMITMENT },
+        )
         .send()
         .then(rewards =>
           rewards.map(reward =>
@@ -618,10 +622,13 @@ export function getChainAPI(
 
     getMultipleAccounts: (addresses: string[]) =>
       rpc
-        .getMultipleAccounts(addresses.map(toAddress), {
-          commitment: DEFAULT_COMMITMENT,
-          encoding: "jsonParsed",
-        })
+        .getMultipleAccounts(
+          addresses.map(account => toAddress(account)),
+          {
+            commitment: DEFAULT_COMMITMENT,
+            encoding: "jsonParsed",
+          },
+        )
         .send()
         .then(({ value }) =>
           value.map(account => (account === null ? null : toChainAccount(account))),
@@ -710,7 +717,7 @@ export function getChainAPI(
 
     getRecentPrioritizationFees: (accounts: string[]) =>
       rpc
-        .getRecentPrioritizationFees(accounts.map(toAddress))
+        .getRecentPrioritizationFees(accounts.map(account => toAddress(account)))
         .send()
         .then(fees =>
           fees.map(({ slot, prioritizationFee }) => ({
