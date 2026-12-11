@@ -1403,8 +1403,8 @@ describe("craftTransaction – token edge cases", () => {
       mintOf({ decimals: 6, supply: "1000", isInitialized: true }),
     );
     mockedGetMaybeTokenAccount.mockResolvedValue({
-      mint: new PublicKey("SomeMint11111111111111111111111111111111111"),
-      owner: new PublicKey(TEST_RECIPIENT),
+      mint: "SomeMint11111111111111111111111111111111111",
+      owner: TEST_RECIPIENT,
     });
     mockedFindAssociatedTokenAccountPubkey.mockResolvedValue(new PublicKey(TEST_ADDRESS));
     mockedBuildTokenTransferInstructions.mockResolvedValue([]);
@@ -1437,8 +1437,8 @@ describe("craftTransaction – token edge cases", () => {
       mintOf({ decimals: 6, supply: "1000", isInitialized: true }),
     );
     mockedGetMaybeTokenAccount.mockResolvedValue({
-      mint: new PublicKey("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"),
-      owner: new PublicKey(TEST_RECIPIENT),
+      mint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      owner: TEST_RECIPIENT,
     });
     mockedBuildTokenTransferInstructions.mockResolvedValue([]);
 

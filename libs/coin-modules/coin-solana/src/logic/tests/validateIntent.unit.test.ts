@@ -1116,8 +1116,8 @@ describe("validateIntent", () => {
         } as unknown as Awaited<ReturnType<typeof getMaybeTokenMint>>);
         mockedGetMaybeTokenAccount.mockResolvedValue({
           state: "initialized",
-          mint: { toBase58: () => "AnotherMint11111111111111111111111111111111" },
-          owner: { toBase58: () => "SomeOwner" },
+          mint: "AnotherMint11111111111111111111111111111111",
+          owner: "SomeOwner",
         } as unknown as Awaited<ReturnType<typeof getMaybeTokenAccount>>);
 
         const result = await validateIntent(

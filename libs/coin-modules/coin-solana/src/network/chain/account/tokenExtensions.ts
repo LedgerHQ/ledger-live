@@ -15,7 +15,7 @@ import {
   optional,
   any,
 } from "superstruct";
-import { PublicKeyFromString } from "../validators/pubkey";
+import { AddressFromString } from "../validators/address";
 
 // Token2022 extensions guide: https://spl.solana.com/token-2022/extensions
 
@@ -165,8 +165,8 @@ export type TransferFeeConfigState = Infer<typeof TransferFeeConfigState>;
 export const TransferFeeConfigState = type({
   newerTransferFee: TransferFee,
   olderTransferFee: TransferFee,
-  transferFeeConfigAuthority: nullable(PublicKeyFromString),
-  withdrawWithheldAuthority: nullable(PublicKeyFromString),
+  transferFeeConfigAuthority: nullable(AddressFromString),
+  withdrawWithheldAuthority: nullable(AddressFromString),
   withheldAmount: number(),
 });
 export const TransferFeeConfigExt = type({
@@ -177,7 +177,7 @@ export const TransferFeeConfigExt = type({
 export type MintCloseAuthorityExt = Infer<typeof MintCloseAuthorityExt>;
 export type MintCloseAuthorityState = Infer<typeof MintCloseAuthorityState>;
 export const MintCloseAuthorityState = type({
-  closeAuthority: nullable(PublicKeyFromString),
+  closeAuthority: nullable(AddressFromString),
 });
 export const MintCloseAuthorityExt = type({
   extension: literal("mintCloseAuthority"),
@@ -187,7 +187,7 @@ export const MintCloseAuthorityExt = type({
 export type PermanentDelegateExt = Infer<typeof PermanentDelegateExt>;
 export type PermanentDelegateState = Infer<typeof PermanentDelegateState>;
 export const PermanentDelegateState = type({
-  delegate: nullable(PublicKeyFromString),
+  delegate: nullable(AddressFromString),
 });
 export const PermanentDelegateExt = type({
   extension: literal("permanentDelegate"),
@@ -197,7 +197,7 @@ export const PermanentDelegateExt = type({
 export type InterestBearingConfigExt = Infer<typeof InterestBearingConfigExt>;
 export type InterestBearingConfigState = Infer<typeof InterestBearingConfigState>;
 export const InterestBearingConfigState = type({
-  rateAuthority: nullable(PublicKeyFromString),
+  rateAuthority: nullable(AddressFromString),
   initializationTimestamp: number(),
   preUpdateAverageRate: number(),
   lastUpdateTimestamp: number(),
@@ -226,8 +226,8 @@ export const NonTransferableExt = type({
 export type TransferHookExt = Infer<typeof TransferHookExt>;
 export type TransferHookState = Infer<typeof TransferHookState>;
 export const TransferHookState = type({
-  authority: nullable(PublicKeyFromString),
-  programId: nullable(PublicKeyFromString),
+  authority: nullable(AddressFromString),
+  programId: nullable(AddressFromString),
 });
 export const TransferHookExt = type({
   extension: literal("transferHook"),
@@ -237,8 +237,8 @@ export const TransferHookExt = type({
 export type MetadataPointerExt = Infer<typeof MetadataPointerExt>;
 export type MetadataPointerState = Infer<typeof MetadataPointerState>;
 export const MetadataPointerState = type({
-  authority: nullable(PublicKeyFromString),
-  metadataAddress: nullable(PublicKeyFromString),
+  authority: nullable(AddressFromString),
+  metadataAddress: nullable(AddressFromString),
 });
 export const MetadataPointerExt = type({
   extension: literal("metadataPointer"),
@@ -249,10 +249,10 @@ export type TokenMetadataExt = Infer<typeof TokenMetadataExt>;
 export type TokenMetadataState = Infer<typeof TokenMetadataState>;
 export const TokenMetadataState = type({
   additionalMetadata: array(size(array(string()), 2, 2)),
-  mint: PublicKeyFromString,
+  mint: AddressFromString,
   name: string(),
   symbol: string(),
-  updateAuthority: nullable(PublicKeyFromString),
+  updateAuthority: nullable(AddressFromString),
   uri: string(),
 });
 export const TokenMetadataExt = type({
@@ -263,7 +263,7 @@ export const TokenMetadataExt = type({
 export type ConfidentialTransferMintExt = Infer<typeof ConfidentialTransferMintExt>;
 export type ConfidentialTransferMintState = Infer<typeof ConfidentialTransferMintState>;
 export const ConfidentialTransferMintState = type({
-  authority: optional(nullable(PublicKeyFromString)),
+  authority: optional(nullable(AddressFromString)),
   autoApproveNewAccounts: optional(boolean()),
   auditorElgamalPubkey: optional(nullable(string())),
 });
@@ -275,7 +275,7 @@ export const ConfidentialTransferMintExt = type({
 export type ConfidentialTransferFeeConfigExt = Infer<typeof ConfidentialTransferFeeConfigExt>;
 export type ConfidentialTransferFeeConfigState = Infer<typeof ConfidentialTransferFeeConfigState>;
 export const ConfidentialTransferFeeConfigState = type({
-  authority: optional(nullable(PublicKeyFromString)),
+  authority: optional(nullable(AddressFromString)),
   harvestToMintEnabled: optional(boolean()),
   withdrawWithheldAuthorityElgamalPubkey: optional(nullable(string())),
   withheldAmount: optional(string()),
@@ -288,8 +288,8 @@ export const ConfidentialTransferFeeConfigExt = type({
 export type GroupPointerExt = Infer<typeof GroupPointerExt>;
 export type GroupPointerState = Infer<typeof GroupPointerState>;
 export const GroupPointerState = type({
-  authority: nullable(PublicKeyFromString),
-  groupAddress: nullable(PublicKeyFromString),
+  authority: nullable(AddressFromString),
+  groupAddress: nullable(AddressFromString),
 });
 export const GroupPointerExt = type({
   extension: literal("groupPointer"),
@@ -299,8 +299,8 @@ export const GroupPointerExt = type({
 export type GroupMemberPointerExt = Infer<typeof GroupMemberPointerExt>;
 export type GroupMemberPointerState = Infer<typeof GroupMemberPointerState>;
 export const GroupMemberPointerState = type({
-  authority: nullable(PublicKeyFromString),
-  memberAddress: nullable(PublicKeyFromString),
+  authority: nullable(AddressFromString),
+  memberAddress: nullable(AddressFromString),
 });
 export const GroupMemberPointerExt = type({
   extension: literal("groupMemberPointer"),
@@ -311,9 +311,9 @@ export type TokenGroupExt = Infer<typeof TokenGroupExt>;
 export type TokenGroupState = Infer<typeof TokenGroupState>;
 export const TokenGroupState = type({
   maxSize: number(),
-  mint: PublicKeyFromString,
+  mint: AddressFromString,
   size: number(),
-  updateAuthority: nullable(PublicKeyFromString),
+  updateAuthority: nullable(AddressFromString),
 });
 export const TokenGroupExt = type({
   extension: literal("tokenGroup"),
@@ -323,9 +323,9 @@ export const TokenGroupExt = type({
 export type TokenGroupMemberExt = Infer<typeof TokenGroupMemberExt>;
 export type TokenGroupMemberState = Infer<typeof TokenGroupMemberState>;
 export const TokenGroupMemberState = type({
-  group: PublicKeyFromString,
+  group: AddressFromString,
   memberNumber: number(),
-  mint: PublicKeyFromString,
+  mint: AddressFromString,
 });
 export const TokenGroupMemberExt = type({
   extension: literal("tokenGroupMember"),

@@ -1045,7 +1045,7 @@ async function getTokenRecipient(
     };
   }
 
-  if (recipientTokenAccount.mint.toBase58() !== mintAddress) {
+  if (recipientTokenAccount.mint !== mintAddress) {
     return new SolanaTokenAccountHoldsAnotherToken();
   }
   const stateErrorOrUndefined = validateAssociatedTokenAccountState(recipientTokenAccount);
@@ -1053,7 +1053,7 @@ async function getTokenRecipient(
 
   return {
     descriptor: {
-      walletAddress: recipientTokenAccount.owner.toBase58(),
+      walletAddress: recipientTokenAccount.owner,
       shouldCreateAsAssociatedTokenAccount: false,
       tokenAccAddress: recipientAddress,
       userInputType: UserInputType.ATA,

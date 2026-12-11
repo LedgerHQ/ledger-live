@@ -12,7 +12,7 @@ import {
   type,
   nullable,
 } from "superstruct";
-import { PublicKeyFromString } from "../validators/pubkey";
+import { AddressFromString } from "../validators/address";
 import { MintExtensions, TokenAccountExtensions } from "./tokenExtensions";
 
 export type TokenAccountType = Infer<typeof TokenAccountType>;
@@ -30,25 +30,25 @@ const TokenAmount = type({
 
 export type TokenAccountInfo = Infer<typeof TokenAccountInfo>;
 export const TokenAccountInfo = type({
-  mint: PublicKeyFromString,
-  owner: PublicKeyFromString,
+  mint: AddressFromString,
+  owner: AddressFromString,
   tokenAmount: TokenAmount,
-  delegate: optional(PublicKeyFromString),
+  delegate: optional(AddressFromString),
   state: AccountState,
   isNative: boolean(),
   rentExemptReserve: optional(TokenAmount),
   delegatedAmount: optional(TokenAmount),
-  closeAuthority: optional(PublicKeyFromString),
+  closeAuthority: optional(AddressFromString),
   extensions: optional(TokenAccountExtensions),
 });
 
 export type MintAccountInfo = Infer<typeof MintAccountInfo>;
 export const MintAccountInfo = type({
-  mintAuthority: nullable(PublicKeyFromString),
+  mintAuthority: nullable(AddressFromString),
   supply: string(),
   decimals: number(),
   isInitialized: boolean(),
-  freezeAuthority: nullable(PublicKeyFromString),
+  freezeAuthority: nullable(AddressFromString),
   extensions: optional(MintExtensions),
 });
 
@@ -57,7 +57,7 @@ export const MultisigAccountInfo = type({
   numRequiredSigners: number(),
   numValidSigners: number(),
   isInitialized: boolean(),
-  signers: array(PublicKeyFromString),
+  signers: array(AddressFromString),
 });
 
 export type TokenAccount = Infer<typeof TokenAccount>;

@@ -1,20 +1,20 @@
 /* eslint-disable @typescript-eslint/no-redeclare */
 
 import { Infer, enums, number, array, type, nullable, string } from "superstruct";
-import { PublicKeyFromString } from "../validators/pubkey";
+import { AddressFromString } from "../validators/address";
 
 export type VoteAccountType = Infer<typeof VoteAccountType>;
 export const VoteAccountType = enums(["vote"]);
 
 export type AuthorizedVoter = Infer<typeof AuthorizedVoter>;
 export const AuthorizedVoter = type({
-  authorizedVoter: PublicKeyFromString,
+  authorizedVoter: AddressFromString,
   epoch: number(),
 });
 
 export type PriorVoter = Infer<typeof PriorVoter>;
 export const PriorVoter = type({
-  authorizedPubkey: PublicKeyFromString,
+  authorizedPubkey: AddressFromString,
   epochOfLastAuthorizedSwitch: number(),
   targetEpoch: number(),
 });
@@ -35,14 +35,14 @@ export const Vote = type({
 export type VoteAccountInfo = Infer<typeof VoteAccountInfo>;
 export const VoteAccountInfo = type({
   authorizedVoters: array(AuthorizedVoter),
-  authorizedWithdrawer: PublicKeyFromString,
+  authorizedWithdrawer: AddressFromString,
   commission: number(),
   epochCredits: array(EpochCredits),
   lastTimestamp: type({
     slot: number(),
     timestamp: number(),
   }),
-  nodePubkey: PublicKeyFromString,
+  nodePubkey: AddressFromString,
   priorVoters: array(PriorVoter),
   rootSlot: nullable(number()),
   votes: array(Vote),
