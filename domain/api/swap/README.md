@@ -43,11 +43,12 @@ sorting and error digestion of quotes stay with the caller.
     currency ids of a `/currencies` response.
   - The request and response types: `SwapStatusRequest`, `SwapStatus`,
     `SwapStateAcceptedRequest`, `SwapStateCancelledRequest`,
-    `SwapPayloadRequestData`, `SwapPayloadResponse`, `SwapFeatureFlags` and the
-    related types.
+    `SwapPayloadRequestData`, `SwapPayloadResponse`, `SwapFeatureFlags`,
+    `SwapCurrenciesResponse`, `SwapCurrenciesAllResponse` and the related types.
   - `TransactionStatusValue` is a copy of the union in
-    `@ledgerhq/wallet-api-exchange-module`. A type test in live-common keeps the
-    two the same.
+    `@ledgerhq/wallet-api-exchange-module`. The other types are copies of the
+    live-common swap types. A type test in live-common keeps each copy the same
+    as its source.
 - `./mock` — `mockGetStatus`, `mockPostSwapAccepted` and
   `mockPostSwapCancelled`, the status and swap-state mocks for the mock mode.
 

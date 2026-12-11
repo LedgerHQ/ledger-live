@@ -16,16 +16,16 @@ export type SwapRequestContext = {
   useMocks?: boolean;
 };
 
-export type ResponseData = {
+export type SwapCurrenciesResponse = {
   currencyGroups: Array<{
     network: string;
     supportedCurrencies: Array<string>;
   }>;
 };
 
-export type ResponseDataAll = {
-  from: ResponseData["currencyGroups"];
-  to: ResponseData["currencyGroups"];
+export type SwapCurrenciesAllResponse = {
+  from: SwapCurrenciesResponse["currencyGroups"];
+  to: SwapCurrenciesResponse["currencyGroups"];
 };
 
 export type SwapStatusRequest = {
