@@ -411,6 +411,9 @@
     "ZcashSendTooLarge": {
       "title": "This amount is too large to send in one transaction: try sending it in smaller amounts"
     },
+    "ZcashV7FundsNotSpendable": {
+      "title": "Part of this balance was received in a newer transaction format this device cannot spend yet"
+    },
     "ReplacementTransactionUnderpriced": {
       "title": "Replacement transaction underpriced",
       "description": "The network fee might be too low. Please increase"
