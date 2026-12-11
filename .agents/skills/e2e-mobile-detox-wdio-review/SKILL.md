@@ -19,11 +19,11 @@ Without `--full`, a previous report narrows the review to the Pairs whose files 
 
 ## 1. Pick the check
 
-The Baseline SHA is the `<!-- baseline-sha: … -->` marker on the first line of the current `MIGRATION.md`. The changed files are those since the Baseline SHA:
+The Baseline SHA is the `<!-- baseline-sha: … -->` marker on the first line of the current `MIGRATION.md`. The changed files are those since the Baseline SHA, leaving out `MIGRATION.md` itself:
 
 ```bash
-git diff --name-only <sha> -- e2e/mobile e2e/mobile-v2 libs/live-e2e-shared
-git ls-files --others --exclude-standard -- e2e/mobile e2e/mobile-v2 libs/live-e2e-shared
+git diff --name-only <sha> -- e2e/mobile e2e/mobile-v2 libs/live-e2e-shared ':!e2e/mobile-v2/MIGRATION.md'
+git ls-files --others --exclude-standard -- e2e/mobile e2e/mobile-v2 libs/live-e2e-shared ':!e2e/mobile-v2/MIGRATION.md'
 ```
 
 Run a Full check when any of these holds, and say which one in the report:
