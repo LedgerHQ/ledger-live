@@ -1,6 +1,9 @@
 import { log } from "@ledgerhq/logs";
 import { GetAddressFn } from "@ledgerhq/ledger-wallet-framework/bridge/getAddressWrapper";
-import { GetAddressOptions } from "@ledgerhq/ledger-wallet-framework/derivation";
+import {
+  GetAddressOptions,
+  SHIELDED_ADDRESS_FORMAT,
+} from "@ledgerhq/ledger-wallet-framework/derivation";
 import { SignerContext, BitcoinAddress } from "../types/signer";
 
 /**
@@ -10,7 +13,15 @@ import { SignerContext, BitcoinAddress } from "../types/signer";
  */
 const resolver = (signerContext: SignerContext): GetAddressFn => {
   return async (deviceId: string, options: GetAddressOptions) => {
-    const { path, verify } = options;
+    const { path, verify, forceFormat } = options;
+
+    if (forceFormat === SHIELDED_ADDRESS_FORMAT) {
+      const { address } = await signerContext(deviceId, signer =>
+        signer.getShieldedAddress(path, verify || false),
+      );
+      log("hw", `getShieldedAddress zcash path=${path} address=${address}`);
+      return { address, path, publicKey: "" };
+    }
 
     const { address, publicKey, chainCode } = await signerContext(deviceId, signer =>
       signer.getAddress(path, verify || false),
