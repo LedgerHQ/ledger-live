@@ -4,7 +4,7 @@
  * We should add more tests in the future
  */
 
-import { PublicKey } from "@solana/web3.js";
+import { address as toAddress, getAddressEncoder } from "@solana/kit";
 
 // Max off-chain message length supported by Ledger (= app-solana MAX_OFFCHAIN_MESSAGE_LENGTH)
 const OFFCM_MAX_LEDGER_LEN = 15 * 1024 - 40 - 8;
@@ -72,7 +72,7 @@ export function toOffChainMessageV1(
 
   const version = Buffer.from([0x01]);
   const signerCount = Buffer.from([0x01]);
-  const signer = new PublicKey(signerAddress).toBuffer();
+  const signer = Buffer.from(getAddressEncoder().encode(toAddress(signerAddress)));
 
   if (includeLengthPrefix) {
     const messageLength = Buffer.alloc(2);
@@ -122,7 +122,7 @@ export function toOffChainMessage(
 
   messageFormat.writeUInt8(findMessageFormat(messageBuffer, isLegacy));
 
-  const signers = new PublicKey(signerAddress).toBuffer();
+  const signers = Buffer.from(getAddressEncoder().encode(toAddress(signerAddress)));
 
   messageLength.writeUInt16LE(messageBuffer.length);
 

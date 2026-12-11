@@ -3,6 +3,8 @@ import type {
   StakingTransactionIntent,
   TransactionIntent,
 } from "@ledgerhq/coin-module-framework/api/types";
+import { SYSTEM_PROGRAM_ADDRESS } from "@solana-program/system";
+import { AccountRole, address as toAddress } from "@solana/kit";
 import type { DeepPartialReturn } from "@ledgerhq/coin-module-framework/test/utils";
 import {
   BlockhashWithExpiryBlockHeight,
@@ -27,6 +29,14 @@ import {
 } from "../../network/chain/web3";
 import { findAssociatedTokenAccountAddress } from "../../helpers/token";
 import type { SolanaTokenProgram, Transaction } from "../../types";
+import {
+  compileUnsignedTransaction,
+  getRecentBlockhash,
+  getRequiredSigners,
+  serializeTransaction,
+  signatureBytes,
+  withSignature,
+} from "../../network/chain/transaction";
 import { DUMMY_SIGNATURE } from "../../utils";
 import { buildVersionedTransaction, craftTransaction } from "../craftTransaction";
 import BigNumber from "bignumber.js";
@@ -663,18 +673,6 @@ describe("craftTransaction", () => {
 // buildVersionedTransaction
 // ---------------------------------------------------------------------------
 
-const mockAddSignature = jest.fn() as jest.MockedFunction<VersionedTransaction["addSignature"]>;
-const mockSerialize = jest.fn().mockReturnValue(new Uint8Array([1, 2, 3])) as jest.MockedFunction<
-  VersionedTransaction["serialize"]
->;
-let spiedDeserialize: jest.Spied<typeof VersionedTransaction.deserialize> | undefined = undefined;
-
-function setDeserialize(
-  tx: VersionedTransaction,
-): jest.Spied<typeof VersionedTransaction.deserialize> {
-  return jest.spyOn(VersionedTransaction, "deserialize").mockReturnValue(tx);
-}
-
 function createMockChainApi(blockhash: string, lastValidBlockHeight: number): ChainAPI {
   const mockBlockhash: BlockhashWithExpiryBlockHeight = {
     blockhash,
@@ -690,247 +688,145 @@ function createMockChainApi(blockhash: string, lastValidBlockHeight: number): Ch
 
 describe("buildVersionedTransaction", () => {
   const ADDRESS = "Hj69wRzkrFuf1Nby4yzPEFHdsmQdMoVYjvDKZSLjZFEp";
+  const CO_SIGNER = "HxCvgjSbF8HMt3fj8P3j49jmajNCMwKAqBu79HUDPtkM";
+  const THIRD_SIGNER = "AjmMiagw33Ad4WdPR3y2QWsDXaLxmsiSZEpMfpT1Q9uZ";
   const BLOCKHASH = "DJRuRgQP3BeBNH8WVdF9cppBDj7pQNiVr4ZDnqupRtTC";
   const LAST_VALID_BLOCK_HEIGHT = 1;
-  const SIGNATURE = Buffer.from("any random value");
+  const SIGNATURE = Buffer.alloc(64, 3);
   const OLD_BLOCKHASH = "8RgQBB8zzKkv4iuHMo5F9Ku3rRDGjXbQxd1FgiFzqQ97";
-  const VALID_SIGNATURE = Buffer.from(
-    "validSignatureData12345678901234567890123456789012345678901234567890123456789012345678901234567890",
-  );
+  const VALID_SIGNATURE = Buffer.alloc(64, 9);
 
-  const createMockVersionedTransaction = () =>
-    ({
-      signatures: [DUMMY_SIGNATURE],
-      message: {
-        recentBlockhash: BLOCKHASH,
-      },
-      addSignature: mockAddSignature,
-      serialize: mockSerialize,
-    }) as unknown as VersionedTransaction;
-
-  afterEach(() => {
-    spiedDeserialize?.mockReset();
-    jest.clearAllMocks();
-  });
-
-  it("should decode raw transaction and use it when user provide it", async () => {
-    const expectedSolanaTransaction = createMockVersionedTransaction();
-    spiedDeserialize = setDeserialize(expectedSolanaTransaction);
-
-    const rawTransaction = transaction({ raw: "test" });
-    const [solanaTransaction, recentBlockhash, addSignatureCallback] =
-      await buildVersionedTransaction(
-        TEST_LOGGER,
-        ADDRESS,
-        rawTransaction,
-        createMockChainApi(BLOCKHASH, LAST_VALID_BLOCK_HEIGHT),
-        TEST_CONFIG,
-      );
-
-    expect(solanaTransaction).toEqual(expectedSolanaTransaction);
-    expect(recentBlockhash).toEqual(
-      expect.objectContaining({
-        blockhash: BLOCKHASH,
-        lastValidBlockHeight: LAST_VALID_BLOCK_HEIGHT,
-      }),
+  function rawTransaction(blockhash: string, signatures: Buffer[], signers = [ADDRESS]) {
+    const unsigned = compileUnsignedTransaction({
+      payer: signers[0],
+      blockhash,
+      instructions: [
+        {
+          programAddress: SYSTEM_PROGRAM_ADDRESS,
+          accounts: signers
+            .slice(1)
+            .map(signer => ({ address: toAddress(signer), role: AccountRole.READONLY_SIGNER })),
+        },
+      ],
+    });
+    const signed = signatures.reduce(
+      (tx, signature, index) => withSignature(tx, signers[index], signature),
+      unsigned,
     );
+    return Buffer.from(serializeTransaction(signed)).toString("base64");
+  }
 
-    addSignatureCallback(SIGNATURE);
-    expect(mockAddSignature).toHaveBeenCalledTimes(1);
-    expect(mockAddSignature).toHaveBeenCalledWith(new PublicKey(ADDRESS), SIGNATURE);
-
-    expect(spiedDeserialize).toHaveBeenCalledTimes(1);
-    expect(spiedDeserialize).toHaveBeenCalledWith(Buffer.from(rawTransaction.raw!, "base64"));
-  });
-
-  it("should build the transaction when user does not provide raw", async () => {
-    spiedDeserialize = setDeserialize(createMockVersionedTransaction());
-
-    const nonRawTransaction = transaction();
-    const [solanaTransaction, recentBlockhash, addSignatureCallback] =
-      await buildVersionedTransaction(
-        TEST_LOGGER,
-        ADDRESS,
-        nonRawTransaction,
-        createMockChainApi(BLOCKHASH, LAST_VALID_BLOCK_HEIGHT),
-        TEST_CONFIG,
-      );
-
-    expect(recentBlockhash).toEqual(
-      expect.objectContaining({
-        blockhash: BLOCKHASH,
-        lastValidBlockHeight: LAST_VALID_BLOCK_HEIGHT,
-      }),
-    );
-
-    solanaTransaction.addSignature = jest.fn();
-    addSignatureCallback(SIGNATURE);
-    expect(solanaTransaction.addSignature).toHaveBeenCalledTimes(1);
-    expect(solanaTransaction.addSignature).toHaveBeenCalledWith(new PublicKey(ADDRESS), SIGNATURE);
-
-    expect(spiedDeserialize).toHaveBeenCalledTimes(1);
-  });
-
-  it("should update blockhash for raw transaction with different blockhash when only dummy signatures are present", async () => {
-    const expectedSolanaTransaction = createMockVersionedTransaction();
-    expectedSolanaTransaction.message.recentBlockhash = OLD_BLOCKHASH;
-    expectedSolanaTransaction.signatures = [DUMMY_SIGNATURE];
-
-    spiedDeserialize = setDeserialize(expectedSolanaTransaction);
-
-    const rawTransaction = transaction({ raw: "test" });
-    const [solanaTransaction, recentBlockhash, addSignatureCallback] =
-      await buildVersionedTransaction(
-        TEST_LOGGER,
-        ADDRESS,
-        rawTransaction,
-        createMockChainApi(BLOCKHASH, LAST_VALID_BLOCK_HEIGHT),
-        TEST_CONFIG,
-      );
-
-    expect(solanaTransaction.message.recentBlockhash).toBe(BLOCKHASH);
-    expect(recentBlockhash).toEqual(
-      expect.objectContaining({
-        blockhash: BLOCKHASH,
-        lastValidBlockHeight: LAST_VALID_BLOCK_HEIGHT,
-      }),
-    );
-
-    addSignatureCallback(SIGNATURE);
-    expect(mockAddSignature).toHaveBeenCalledTimes(1);
-    expect(mockAddSignature).toHaveBeenCalledWith(new PublicKey(ADDRESS), SIGNATURE);
-
-    expect(spiedDeserialize).toHaveBeenCalledTimes(1);
-    expect(spiedDeserialize).toHaveBeenCalledWith(Buffer.from(rawTransaction.raw!, "base64"));
-  });
-
-  it("should NOT update blockhash for raw transaction with different blockhash when valid signatures are present", async () => {
-    const expectedSolanaTransaction = createMockVersionedTransaction();
-    expectedSolanaTransaction.message.recentBlockhash = OLD_BLOCKHASH;
-    expectedSolanaTransaction.signatures = [VALID_SIGNATURE];
-
-    spiedDeserialize = setDeserialize(expectedSolanaTransaction);
-
-    const rawTransaction = transaction({ raw: "test" });
-    const [solanaTransaction, recentBlockhash, addSignatureCallback] =
-      await buildVersionedTransaction(
-        TEST_LOGGER,
-        ADDRESS,
-        rawTransaction,
-        createMockChainApi(BLOCKHASH, LAST_VALID_BLOCK_HEIGHT),
-        TEST_CONFIG,
-      );
-
-    expect(solanaTransaction.message.recentBlockhash).toBe(OLD_BLOCKHASH);
-    expect(recentBlockhash).toEqual(
-      expect.objectContaining({
-        blockhash: BLOCKHASH,
-        lastValidBlockHeight: LAST_VALID_BLOCK_HEIGHT,
-      }),
-    );
-
-    addSignatureCallback(SIGNATURE);
-    expect(mockAddSignature).toHaveBeenCalledTimes(1);
-    expect(mockAddSignature).toHaveBeenCalledWith(new PublicKey(ADDRESS), SIGNATURE);
-
-    expect(spiedDeserialize).toHaveBeenCalledTimes(1);
-    expect(spiedDeserialize).toHaveBeenCalledWith(Buffer.from(rawTransaction.raw!, "base64"));
-  });
-
-  it("should NOT update blockhash for raw transaction when mix of dummy and valid signatures are present", async () => {
-    const expectedSolanaTransaction = createMockVersionedTransaction();
-    expectedSolanaTransaction.message.recentBlockhash = OLD_BLOCKHASH;
-    expectedSolanaTransaction.signatures = [DUMMY_SIGNATURE, VALID_SIGNATURE];
-
-    spiedDeserialize = setDeserialize(expectedSolanaTransaction);
-
-    const rawTransaction = transaction({ raw: "test" });
-    const [solanaTransaction, recentBlockhash, addSignatureCallback] =
-      await buildVersionedTransaction(
-        TEST_LOGGER,
-        ADDRESS,
-        rawTransaction,
-        createMockChainApi(BLOCKHASH, LAST_VALID_BLOCK_HEIGHT),
-        TEST_CONFIG,
-      );
-
-    expect(solanaTransaction.message.recentBlockhash).toBe(OLD_BLOCKHASH);
-    expect(recentBlockhash).toEqual(
-      expect.objectContaining({
-        blockhash: BLOCKHASH,
-        lastValidBlockHeight: LAST_VALID_BLOCK_HEIGHT,
-      }),
-    );
-
-    addSignatureCallback(SIGNATURE);
-    expect(mockAddSignature).toHaveBeenCalledTimes(1);
-    expect(mockAddSignature).toHaveBeenCalledWith(new PublicKey(ADDRESS), SIGNATURE);
-
-    expect(spiedDeserialize).toHaveBeenCalledTimes(1);
-    expect(spiedDeserialize).toHaveBeenCalledWith(Buffer.from(rawTransaction.raw!, "base64"));
-  });
-
-  it("should update blockhash for raw transaction when all signatures are dummy (multiple dummy signatures)", async () => {
-    const expectedSolanaTransaction = createMockVersionedTransaction();
-    expectedSolanaTransaction.message.recentBlockhash = OLD_BLOCKHASH;
-    expectedSolanaTransaction.signatures = [DUMMY_SIGNATURE, DUMMY_SIGNATURE, DUMMY_SIGNATURE];
-
-    spiedDeserialize = setDeserialize(expectedSolanaTransaction);
-
-    const rawTransaction = transaction({ raw: "test" });
-    const [solanaTransaction, recentBlockhash, addSignatureCallback] =
-      await buildVersionedTransaction(
-        TEST_LOGGER,
-        ADDRESS,
-        rawTransaction,
-        createMockChainApi(BLOCKHASH, LAST_VALID_BLOCK_HEIGHT),
-        TEST_CONFIG,
-      );
-
-    expect(solanaTransaction.message.recentBlockhash).toBe(BLOCKHASH);
-    expect(recentBlockhash).toEqual(
-      expect.objectContaining({
-        blockhash: BLOCKHASH,
-        lastValidBlockHeight: LAST_VALID_BLOCK_HEIGHT,
-      }),
-    );
-
-    addSignatureCallback(SIGNATURE);
-    expect(mockAddSignature).toHaveBeenCalledTimes(1);
-    expect(mockAddSignature).toHaveBeenCalledWith(new PublicKey(ADDRESS), SIGNATURE);
-
-    expect(spiedDeserialize).toHaveBeenCalledTimes(1);
-    expect(spiedDeserialize).toHaveBeenCalledWith(Buffer.from(rawTransaction.raw!, "base64"));
-  });
-
-  it("should set message recentBlockhash from the signing callback when a fresher blockhash is passed", async () => {
-    const expectedSolanaTransaction = createMockVersionedTransaction();
-    expectedSolanaTransaction.message.recentBlockhash = OLD_BLOCKHASH;
-    expectedSolanaTransaction.signatures = [VALID_SIGNATURE];
-
-    spiedDeserialize = setDeserialize(expectedSolanaTransaction);
-
-    const rawTransaction = transaction({ raw: "test" });
-    const [solanaTransaction, , addSignatureCallback] = await buildVersionedTransaction(
+  async function build(raw: string | undefined) {
+    return buildVersionedTransaction(
       TEST_LOGGER,
       ADDRESS,
-      rawTransaction,
+      transaction(raw === undefined ? {} : { raw }),
       createMockChainApi(BLOCKHASH, LAST_VALID_BLOCK_HEIGHT),
       TEST_CONFIG,
     );
+  }
 
-    expect(solanaTransaction.message.recentBlockhash).toBe(OLD_BLOCKHASH);
+  it("decodes the raw transaction and uses it when the user provides it", async () => {
+    const raw = rawTransaction(BLOCKHASH, [DUMMY_SIGNATURE]);
+
+    const [solanaTransaction, recentBlockhash, sign] = await build(raw);
+
+    expect(Buffer.from(serializeTransaction(solanaTransaction)).toString("base64")).toBe(raw);
+    expect(recentBlockhash).toEqual(
+      expect.objectContaining({
+        blockhash: BLOCKHASH,
+        lastValidBlockHeight: LAST_VALID_BLOCK_HEIGHT,
+      }),
+    );
+    expect(signatureBytes(sign(SIGNATURE))).toEqual([SIGNATURE]);
+  });
+
+  it("builds the transaction when the user does not provide raw", async () => {
+    const [solanaTransaction, recentBlockhash, sign] = await build(undefined);
+
+    expect(getRecentBlockhash(solanaTransaction)).toBe(BLOCKHASH);
+    expect(getRequiredSigners(solanaTransaction)).toEqual([ADDRESS]);
+    expect(recentBlockhash).toEqual(
+      expect.objectContaining({
+        blockhash: BLOCKHASH,
+        lastValidBlockHeight: LAST_VALID_BLOCK_HEIGHT,
+      }),
+    );
+    expect(signatureBytes(sign(SIGNATURE))).toEqual([SIGNATURE]);
+  });
+
+  it("updates the blockhash of a raw transaction with another blockhash when only dummy signatures are present", async () => {
+    const [solanaTransaction, , sign] = await build(
+      rawTransaction(OLD_BLOCKHASH, [DUMMY_SIGNATURE]),
+    );
+
+    expect(getRecentBlockhash(solanaTransaction)).toBe(BLOCKHASH);
+    expect(signatureBytes(sign(SIGNATURE))).toEqual([SIGNATURE]);
+  });
+
+  it("does not update the blockhash of a raw transaction when a valid signature is present", async () => {
+    const [solanaTransaction, , sign] = await build(
+      rawTransaction(OLD_BLOCKHASH, [VALID_SIGNATURE]),
+    );
+
+    expect(getRecentBlockhash(solanaTransaction)).toBe(OLD_BLOCKHASH);
+    expect(signatureBytes(sign(SIGNATURE))).toEqual([SIGNATURE]);
+  });
+
+  it("does not update the blockhash of a raw transaction when dummy and valid signatures are mixed", async () => {
+    const raw = rawTransaction(
+      OLD_BLOCKHASH,
+      [DUMMY_SIGNATURE, VALID_SIGNATURE],
+      [ADDRESS, CO_SIGNER],
+    );
+
+    const [solanaTransaction, , sign] = await build(raw);
+
+    expect(getRecentBlockhash(solanaTransaction)).toBe(OLD_BLOCKHASH);
+    expect(signatureBytes(sign(SIGNATURE))).toEqual([SIGNATURE, VALID_SIGNATURE]);
+  });
+
+  it("updates the blockhash of a raw transaction when all its signatures are dummy", async () => {
+    const raw = rawTransaction(
+      OLD_BLOCKHASH,
+      [DUMMY_SIGNATURE, DUMMY_SIGNATURE, DUMMY_SIGNATURE],
+      [ADDRESS, CO_SIGNER, THIRD_SIGNER],
+    );
+
+    const [solanaTransaction] = await build(raw);
+
+    expect(getRecentBlockhash(solanaTransaction)).toBe(BLOCKHASH);
+    expect(signatureBytes(solanaTransaction)).toEqual([
+      DUMMY_SIGNATURE,
+      DUMMY_SIGNATURE,
+      DUMMY_SIGNATURE,
+    ]);
+  });
+
+  it("sets the blockhash from the signing callback when a fresher one is passed", async () => {
+    const [solanaTransaction, , sign] = await build(
+      rawTransaction(OLD_BLOCKHASH, [VALID_SIGNATURE]),
+    );
+    expect(getRecentBlockhash(solanaTransaction)).toBe(OLD_BLOCKHASH);
 
     const fresher: BlockhashWithExpiryBlockHeight = {
-      blockhash: "9nQbnEqWiU9q9vcYf81hS7zDkk1klF6jS1MJr5LSrRRST",
+      blockhash: "BNrsuybC7PXC2KLaUB9XK9LLqcP3odbiUX13PmumJMas",
       lastValidBlockHeight: 9_999_999,
     };
+    const signed = sign(SIGNATURE, fresher);
 
-    addSignatureCallback(SIGNATURE, fresher);
+    expect(getRecentBlockhash(signed)).toBe(fresher.blockhash);
+    expect(signatureBytes(signed)).toEqual([SIGNATURE]);
+  });
 
-    expect(solanaTransaction.message.recentBlockhash).toBe(fresher.blockhash);
-    expect(mockAddSignature).toHaveBeenCalledTimes(1);
-    expect(mockAddSignature).toHaveBeenCalledWith(new PublicKey(ADDRESS), SIGNATURE);
+  it("refuses to sign for an account that is not a signer of the raw transaction", async () => {
+    const [, , sign] = await build(rawTransaction(BLOCKHASH, [], [CO_SIGNER]));
+
+    expect(() => sign(SIGNATURE)).toThrow("is not required to sign this transaction");
+  });
+
+  it("refuses a raw transaction that is not decodable", async () => {
+    await expect(build("dGVzdA==")).rejects.toThrow();
   });
 });
 
@@ -1016,39 +912,6 @@ describe("buildInstructions edge cases", () => {
         TEST_CONFIG,
       ),
     ).rejects.toThrow("Raw transactions should not be built with this function");
-  });
-
-  it("should handle raw transaction without signatures field", async () => {
-    const expectedSolanaTransaction = {
-      signatures: [],
-      message: {
-        recentBlockhash: BLOCKHASH,
-      },
-      addSignature: jest.fn(),
-      serialize: jest.fn().mockReturnValue(new Uint8Array([1, 2, 3])),
-    };
-    jest
-      .spyOn(VersionedTransaction, "deserialize")
-      .mockReturnValue(expectedSolanaTransaction as unknown as VersionedTransaction);
-
-    const tx = {
-      family: "solana",
-      amount: 0,
-      recipient: "",
-      raw: "dGVzdA==",
-      model: { kind: "transfer", uiState: {} },
-    } as unknown as Transaction;
-
-    const [solTx] = await buildVersionedTransaction(
-      TEST_LOGGER,
-      ADDRESS,
-      tx,
-      createMockChainApi(BLOCKHASH, 1),
-      TEST_CONFIG,
-    );
-
-    expect(solTx).toEqual(expectedSolanaTransaction);
-    expect(solTx.message.recentBlockhash).toBe(BLOCKHASH);
   });
 });
 

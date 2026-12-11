@@ -1,7 +1,6 @@
 import type { TransactionIntent } from "@ledgerhq/coin-module-framework/api/index";
 import { isStakingTransactionIntent } from "@ledgerhq/coin-module-framework/utils";
-import { PublicKey } from "@solana/web3.js";
-import { address as toAddress } from "@solana/kit";
+import { address as toAddress, isAddress } from "@solana/kit";
 import { isOnCurve } from "./helpers/pda";
 import { StakeMeta } from "./network/chain/account/stake";
 import { SolanaStake } from "./types";
@@ -15,11 +14,7 @@ export function isSolanaStakingTransactionIntent(intent: TransactionIntent): boo
 export type Awaited<T> = T extends PromiseLike<infer U> ? U : T;
 
 export const isValidBase58Address = (address: string): boolean => {
-  try {
-    return Boolean(new PublicKey(address));
-  } catch {
-    return false;
-  }
+  return isAddress(address);
 };
 
 export const isEd25519Address = (address: string): boolean => {

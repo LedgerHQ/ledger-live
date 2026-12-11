@@ -74,7 +74,9 @@ import { compileUnsignedTransaction, serializeTransaction } from "./transaction"
 const MEMO_PROGRAM_ADDRESS = toAddress("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr");
 const SYSVAR_CLOCK_ADDRESS = toAddress("SysvarC1ock11111111111111111111111111111111");
 const SYSVAR_RENT_ADDRESS = toAddress("SysvarRent111111111111111111111111111111111");
-const SYSVAR_STAKE_HISTORY_ADDRESS = toAddress("SysvarStakeHistory1111111111111111111111111");
+export const SYSVAR_STAKE_HISTORY_ADDRESS = toAddress(
+  "SysvarStakeHistory1111111111111111111111111",
+);
 const STAKE_CONFIG_ADDRESS = toAddress("StakeConfig11111111111111111111111111111111");
 const STAKE_ACCOUNT_SPACE = 200;
 
