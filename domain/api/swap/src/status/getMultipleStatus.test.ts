@@ -1,8 +1,8 @@
-import network from "@ledgerhq/live-network/network";
+import network from "@ledgerhq/live-network";
 import { getMultipleStatus } from "./getMultipleStatus";
 import type { SwapStatus, SwapStatusRequest } from "../utils/types";
 
-jest.mock("@ledgerhq/live-network/network", () => ({ __esModule: true, default: jest.fn() }));
+jest.mock("@ledgerhq/live-network", () => ({ __esModule: true, default: jest.fn() }));
 
 const mockedNetwork = jest.mocked(network);
 
@@ -38,6 +38,10 @@ describe("getMultipleStatus", () => {
     >);
   });
 
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   it("posts the status list to /swap/status and returns the response data", async () => {
     const result = await getMultipleStatus({ baseUrl }, statusList);
 
@@ -68,7 +72,6 @@ describe("getMultipleStatus", () => {
     const resultPromise = getMultipleStatus({ baseUrl, useMocks: true }, statusList);
     await jest.runAllTimersAsync();
     const result = await resultPromise;
-    jest.useRealTimers();
 
     expect(mockedNetwork).not.toHaveBeenCalled();
     expect(result).toEqual(
