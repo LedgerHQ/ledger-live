@@ -36,7 +36,10 @@ export function QuitConfirmationView({
       contentHasBottomSpace
       testID={quitConfirmationTestIds.sheet}
     >
-      <BottomSheetView style={{ paddingBottom: bottomInset + 24 }}>
+      <BottomSheetView
+        testID={quitConfirmationTestIds.sheetContent}
+        style={{ paddingBottom: bottomInset + 24 }}
+      >
         <BottomSheetHeader />
         <Box lx={{ paddingHorizontal: "s16" }}>
           <InfoState
