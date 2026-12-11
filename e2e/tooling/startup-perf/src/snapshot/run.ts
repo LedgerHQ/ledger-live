@@ -19,6 +19,7 @@ export interface Coin {
   /** The Speculos spec of libs/live-e2e-shared/src/speculos.ts. */
   app: string;
   ticker: string;
+  metaCurrencyId: string;
   /** The network to pick when the drawer asks for one: its name, as network-item-<name> shows. */
   network: string;
   currency: string;
@@ -26,9 +27,21 @@ export interface Coin {
 
 // The coins of the accounts scenario's former userdata (speculos-x-other-account, swap-history).
 export const COINS: Coin[] = [
-  { app: "Bitcoin", ticker: "BTC", network: "Bitcoin", currency: "bitcoin" },
-  { app: "Ethereum", ticker: "ETH", network: "Ethereum", currency: "ethereum" },
-  { app: "Solana", ticker: "SOL", network: "Solana", currency: "solana" },
+  {
+    app: "Bitcoin",
+    ticker: "BTC",
+    metaCurrencyId: "bitcoin",
+    network: "Bitcoin",
+    currency: "bitcoin",
+  },
+  {
+    app: "Ethereum",
+    ticker: "ETH",
+    metaCurrencyId: "urn:crypto:meta-currency:ethereum",
+    network: "Ethereum",
+    currency: "ethereum",
+  },
+  { app: "Solana", ticker: "SOL", metaCurrencyId: "solana", network: "Solana", currency: "solana" },
 ];
 
 // A user who adds accounts has seen the release's tours, whose sheets would cover the deep link.
@@ -104,6 +117,8 @@ async function addAccounts(
       args: [
         "-e",
         `TICKER=${coin.ticker}`,
+        "-e",
+        `META_CURRENCY_ID=${coin.metaCurrencyId}`,
         "-e",
         `NETWORK=${coin.network}`,
         "--debug-output",

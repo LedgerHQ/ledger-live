@@ -29,9 +29,8 @@ describe("Receive - read-only flows", () => {
   $TmsLink("B2CQA-1858");
   $TmsLink("B2CQA-1857");
   (isSmokeTestRun ? it.skip : it)(`Receive - number of accounts per network`, async () => {
-    const { ticker, name } = Account.ETH_1.currency;
-    await app.modularDrawer.selectCurrencyByTicker(ticker);
-    await app.modularDrawer.selectNetwork(name);
+    await app.modularDrawer.selectCurrency(Account.ETH_1.currency);
+    await app.modularDrawer.selectNetwork(Account.ETH_1.currency.name);
     await app.modularDrawer.validateNumberOfAccounts(3);
     await app.modularDrawer.validateAccountNames([
       Account.ETH_1.accountName,
@@ -50,7 +49,7 @@ describe("Receive - read-only flows", () => {
   (isSmokeTestRun ? it.skip : it)(
     `[${Currency.XRP.testLabel}] - Receive - from an existing account`,
     async () => {
-      await app.modularDrawer.selectCurrencyByTicker(Currency.XRP.ticker);
+      await app.modularDrawer.selectCurrency(Currency.XRP);
       await app.modularDrawer.selectAccount(Account.XRP_2.accountName);
       await expectReceiveAddress({ account: Account.XRP_2 });
     },
@@ -61,7 +60,7 @@ describe("Receive - read-only flows", () => {
   newReceiveTmsLinks("B2CQA-7009", "B2CQA-7012").forEach(tmsLink => $TmsLink(tmsLink));
   $Tag("@smoke");
   it(`[${Account.ETH_1.currency.testLabel}] - Receive - from an existing account`, async () => {
-    await app.modularDrawer.selectCurrencyByTicker(Account.ETH_1.currency.ticker);
+    await app.modularDrawer.selectCurrency(Account.ETH_1.currency);
     await app.modularDrawer.selectNetwork(Account.ETH_1.currency.name);
     await app.modularDrawer.selectAccount(Account.ETH_1.accountName);
     const address = await getAccountAddress(Account.ETH_1);

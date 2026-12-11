@@ -526,7 +526,9 @@ describe("PayTab integration", () => {
         source: SEND_FLOW_SOURCE.PAY,
         categories: [AssetCategory.Stablecoins],
       });
-      await user.press(await screen.findByTestId("asset-item-USDC"));
+      await user.press(
+        await screen.findByTestId("asset-item-meta-urn:crypto:meta-currency:usd_coin"),
+      );
       await user.press(await screen.findByTestId("network-item-Ethereum"));
       await user.press(await screen.findByTestId("account-item"));
 
