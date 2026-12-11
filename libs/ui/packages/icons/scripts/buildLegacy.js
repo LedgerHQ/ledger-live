@@ -137,8 +137,7 @@ Array.fromAsync(fs.promises.glob(`${rootDir}/svg-legacy/**/*.svg`)).then(matches
       iconPathCleaned = icon.slice(0, -8) + icon.substring(icon.length - 4, icon.length);
     }
 
-    const parts = icon.split("/");
-    const weight = parts[parts.length - 2];
+    const weight = path.basename(path.dirname(icon));
 
     let name = camelcase([path.basename(iconPathCleaned, ".svg"), weight], {
       pascalCase: true,
