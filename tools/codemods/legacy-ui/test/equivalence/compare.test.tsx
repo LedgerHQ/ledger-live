@@ -1,9 +1,15 @@
 import { describe, expect, it } from "@jest/globals";
 import { Box } from "@ledgerhq/lumen-ui-rnative";
 import { Flex } from "@ledgerhq/native-ui";
-import { Text, View } from "react-native";
+import { Text, View, type FlexStyle, type ViewProps } from "react-native";
 import { compareTrees } from "../../harness/compare.ts";
 import { renderHostNodes } from "../../harness/render.tsx";
+
+type ViewWithLayoutAttribute = ViewProps & { readonly flexDirection?: FlexStyle["flexDirection"] };
+
+function HostWithLayoutAttribute(props: ViewWithLayoutAttribute) {
+  return <View {...props} />;
+}
 
 describe("compareTrees", () => {
   it("reports a style that differs between the two sides", () => {
@@ -103,15 +109,15 @@ describe("compareTrees", () => {
   });
 
   it("reports a layout attribute passed to the host outside style as a difference", () => {
-    const before = renderHostNodes(<View {...{ flexDirection: "row" }} style={{}} />);
-    const after = renderHostNodes(<View {...{ flexDirection: "column" }} style={{}} />);
+    const before = renderHostNodes(<HostWithLayoutAttribute flexDirection="row" style={{}} />);
+    const after = renderHostNodes(<HostWithLayoutAttribute flexDirection="column" style={{}} />);
     expect(compareTrees(before, after)).toEqual([
       { kind: "style", node: 0, key: "flexDirection", before: "row", after: undefined },
     ]);
   });
 
   it("treats a layout attribute equal to the same style on the other side as no difference", () => {
-    const before = renderHostNodes(<View {...{ flexDirection: "row" }} />);
+    const before = renderHostNodes(<HostWithLayoutAttribute flexDirection="row" />);
     const after = renderHostNodes(<View style={{ flexDirection: "row" }} />);
     expect(compareTrees(before, after)).toEqual([]);
   });
