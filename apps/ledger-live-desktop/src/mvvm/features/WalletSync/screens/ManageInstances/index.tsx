@@ -32,25 +32,25 @@ const WalletSyncManageInstances = forwardRef<BackRef, Props>(
       goBack,
     }));
 
-    function goBack() {
+    const goBack = () => {
       if (currentStep === FlowOptions[Flow.ManageInstances].steps[1]) {
         goToWelcomeScreenWalletSync();
       } else {
         goToPreviousScene();
       }
-    }
+    };
 
-    function goToDeleteInstance(instance: KeyRingMember) {
+    const goToDeleteInstance = (instance: KeyRingMember) => {
       onSelectInstance(instance);
       goToNextScene();
-    }
+    };
 
-    function goToDeleteInstanceWithTrustchain(device: Device) {
+    const goToDeleteInstanceWithTrustchain = (device: Device) => {
       setDevice(device);
       goToNextScene();
-    }
+    };
 
-    function getStep() {
+    const getStep = () => {
       switch (currentStep) {
         default:
         case Step.SynchronizedInstances:
@@ -68,7 +68,7 @@ const WalletSyncManageInstances = forwardRef<BackRef, Props>(
         case Step.AutoRemoveInstance:
           return <DeletionError error={ErrorReason.AUTO_REMOVE} />;
       }
-    }
+    };
 
     const isStepImpacted = useMemo(
       () =>
