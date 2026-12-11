@@ -663,6 +663,71 @@ describe("index", () => {
         },
       );
 
+      it.each([
+        [undefined, [{ commitment: "confirmed" }]],
+        ["finalized", []],
+      ] as const)(
+        "reads the latest blockhash with its slot as a number for the commitment %s",
+        async (commitment, sentParams) => {
+          answer({
+            context: { slot: 5_000_000_000 },
+            value: { blockhash: LATEST_BLOCKHASH_MOCK, lastValidBlockHeight: 280064048 },
+          });
+
+          const latest = await getChainAPI(FAKE_CONFIG).getLatestBlockhashAndContext(commitment);
+
+          expect(latest).toEqual({
+            context: { slot: 5_000_000_000 },
+            value: { blockhash: LATEST_BLOCKHASH_MOCK, lastValidBlockHeight: 280064048 },
+          });
+          expect(requests).toEqual([{ method: "getLatestBlockhash", params: sentParams }]);
+        },
+      );
+
+      it("maps an RPC error on the latest blockhash with its context to a NetworkError", async () => {
+        mockServer.use(
+          http.post(FAKE_CONFIG.endpoint, async ({ request }) => {
+            const { id } = (await request.json()) as { id: string };
+            return rpcJson({ id, error: { code: -32005, message: "Node is unhealthy" } });
+          }),
+        );
+
+        await expect(
+          getChainAPI(FAKE_CONFIG).getLatestBlockhashAndContext(),
+        ).rejects.toBeInstanceOf(NetworkError);
+      });
+
+      it.each([
+        [1_700_000_000, 1_700_000_000],
+        [null, null],
+      ])("reads the time of a block answered as %s", async (answered, expected) => {
+        answer(answered);
+
+        const blockTime = await getChainAPI(FAKE_CONFIG).getBlockTime(250_000_000);
+
+        expect(blockTime).toEqual(expected);
+        expect(requests).toEqual([{ method: "getBlockTime", params: [250_000_000] }]);
+      });
+
+      it("maps an RPC error on the time of a block to a NetworkError", async () => {
+        mockServer.use(
+          http.post(FAKE_CONFIG.endpoint, async ({ request }) => {
+            const { id } = (await request.json()) as { id: string };
+            return rpcJson({
+              id,
+              error: { code: -32004, message: "Block not available for slot 250000000" },
+            });
+          }),
+        );
+
+        const error = await getChainAPI(FAKE_CONFIG)
+          .getBlockTime(250_000_000)
+          .catch((e: unknown) => e);
+
+        expect(error).toBeInstanceOf(NetworkError);
+        expect(error).toMatchObject({ message: expect.stringContaining("250000000") });
+      });
+
       it("tells whether a blockhash is still valid", async () => {
         answer({ context: { slot: 1 }, value: false });
 
