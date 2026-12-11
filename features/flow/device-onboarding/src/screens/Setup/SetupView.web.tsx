@@ -3,6 +3,7 @@ import { IconButton } from "@ledgerhq/lumen-ui-react";
 import { Close } from "@ledgerhq/lumen-ui-react/symbols";
 import { DeviceActionContent } from "@features/platform-device-action-content";
 import { ChecksDrawers } from "../../components/ChecksDrawers/ChecksDrawers";
+import { TopGlow } from "../../components/TopGlow/TopGlow";
 import { setupTestIds } from "../../testIds";
 import { SetupInfo } from "./components/SetupInfo/SetupInfo";
 import { SetupStepper } from "./components/SetupStepper/SetupStepper";
@@ -23,7 +24,11 @@ export function SetupView({
   reportsRecoveryKey,
 }: SetupViewProps) {
   return (
-    <div className="flex size-full flex-col bg-canvas" data-testid={setupTestIds.screen}>
+    <div
+      className="relative isolate flex size-full flex-col bg-canvas"
+      data-testid={setupTestIds.screen}
+    >
+      <TopGlow testID={setupTestIds.glow} />
       <div className="flex-1 basis-0">
         <div className="flex h-48 items-center justify-end px-16 pt-8">
           {onAskLeave ? (
