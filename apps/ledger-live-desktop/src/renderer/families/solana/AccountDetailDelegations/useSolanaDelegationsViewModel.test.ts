@@ -1,9 +1,10 @@
 import BigNumber from "bignumber.js";
-import { act, renderHook } from "tests/testSetup";
+import { act, renderHook, withFlagOverrides } from "tests/testSetup";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { listSolanaStakingPositions } from "@ledgerhq/live-common/families/solana/logic";
 import type { SolanaAccount } from "@ledgerhq/live-common/families/solana/types";
 import type { StakingDelegation, StakingResources, StakingUnbonding } from "@ledgerhq/types-live";
+import { abandonStakePosition, useShownStakePosition } from "@features/flow-stake-position";
 import { urls } from "~/config/urls";
 import { openModal } from "~/renderer/actions/modals";
 import { openURL } from "~/renderer/linking";
@@ -16,6 +17,13 @@ jest.mock("LLD/hooks/redux", () => ({
   useDispatch: () => mockDispatch,
 }));
 jest.mock("~/renderer/linking", () => ({ openURL: jest.fn() }));
+
+const mockNavigateToStakeForAccount = jest.fn();
+jest.mock("LLD/hooks/useNavigateToStakeForAccount", () => ({
+  useNavigateToStakeForAccount: () => ({
+    navigateToStakeForAccount: mockNavigateToStakeForAccount,
+  }),
+}));
 jest.mock("@ledgerhq/live-common/families/solana/react", () => ({
   useSolanaStakesWithMeta: jest.fn(),
 }));
@@ -51,11 +59,12 @@ const unbonding = (overrides: Partial<StakingUnbonding> = {}): StakingUnbonding 
 const accountWith = (
   stakes: { delegations?: StakingDelegation[]; unbondings?: StakingUnbonding[] },
   spendableBalance = new BigNumber(0),
+  currencyId = "solana",
 ): SolanaAccount =>
   ({
     type: "Account",
     id: "solana-account",
-    currency: getCryptoCurrencyById("solana"),
+    currency: getCryptoCurrencyById(currencyId),
     spendableBalance,
     stakingResources: {
       delegations: stakes.delegations ?? [],
@@ -75,13 +84,29 @@ const metaFor = (
       })),
   );
 
-const render = (account: SolanaAccount) => renderHook(() => useSolanaDelegationsViewModel(account));
+type Flags = ReturnType<typeof withFlagOverrides>;
 
-const getProps = (account: SolanaAccount) => {
-  const { result } = render(account);
+const render = (account: SolanaAccount, initialState?: Flags) =>
+  renderHook(() => useSolanaDelegationsViewModel(account), { initialState });
+
+const getProps = (account: SolanaAccount, initialState?: Flags) => {
+  const { result } = render(account, initialState);
   if (!result.current) throw new Error("expected the view model to expose delegations");
   return { props: result.current, dispatch: mockDispatch };
 };
+
+const ACCOUNT_PAGE_ON = withFlagOverrides({
+  ptxEarnSolStaking: { enabled: true, params: { accountPage: true } },
+});
+
+/**
+ * Remote flags are read from JSON and nothing parses their params with the flag schema: the value
+ * of `accountPage` may be anything.
+ */
+const remoteAccountPage = (json: string) =>
+  withFlagOverrides({
+    ptxEarnSolStaking: { enabled: true, params: JSON.parse(`{"accountPage":${json}}`) },
+  });
 
 describe("useSolanaDelegationsViewModel", () => {
   beforeEach(() => {
@@ -289,6 +314,85 @@ describe("useSolanaDelegationsViewModel", () => {
     });
   });
 
+  describe("View details", () => {
+    afterEach(() => {
+      const { result, unmount } = renderHook(() => useShownStakePosition());
+      const { request } = result.current;
+      if (request) act(() => abandonStakePosition(request.id));
+      unmount();
+    });
+
+    it("comes first in the row actions once the flag opens the account page entry", () => {
+      const { props } = getProps(
+        accountWith({ delegations: [delegation()], unbondings: [unbonding()] }),
+        ACCOUNT_PAGE_ON,
+      );
+
+      expect(props.rows.map(row => row.actions.map(action => action.label))).toEqual([
+        ["View details", "Deactivate"],
+        ["View details", "Withdraw", "Activate"],
+      ]);
+    });
+
+    it("opens the stake position dialog for the row, and no legacy modal", () => {
+      const account = accountWith({ delegations: [delegation()] });
+      const { props, dispatch } = getProps(account, ACCOUNT_PAGE_ON);
+      const shown = renderHook(() => useShownStakePosition());
+      const [viewDetails] = props.rows[0]?.actions ?? [];
+
+      act(() => props.onSelectRowAction("stake-bonded", viewDetails?.id ?? ""));
+
+      expect(shown.result.current.request).toMatchObject({
+        origin: "account",
+        accountId: account.id,
+        positionId: "stake-bonded",
+      });
+      expect(dispatch).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["the flag is off", withFlagOverrides({ ptxEarnSolStaking: { enabled: false } })],
+      [
+        "the flag opens Earn only, as its existing values do",
+        withFlagOverrides({ ptxEarnSolStaking: { enabled: true } }),
+      ],
+    ])("is not offered when %s", (_case, flags) => {
+      const { props } = getProps(accountWith({ delegations: [delegation()] }), flags);
+
+      expect(props.rows[0]?.actions.map(action => action.label)).toEqual(["Deactivate"]);
+    });
+
+    it.each(['"false"', '"true"', "1"])(
+      "is not offered when a remote flag sets accountPage to %s",
+      json => {
+        const { props } = getProps(
+          accountWith({ delegations: [delegation()] }),
+          remoteAccountPage(json),
+        );
+
+        expect(props.rows[0]?.actions.map(action => action.label)).toEqual(["Deactivate"]);
+      },
+    );
+
+    it("is not offered on a test network", () => {
+      const { props } = getProps(
+        accountWith({ delegations: [delegation()] }, new BigNumber(0), "solana_devnet"),
+        ACCOUNT_PAGE_ON,
+      );
+
+      expect(props.rows[0]?.actions.map(action => action.label)).toEqual(["Deactivate"]);
+    });
+
+    it("is not offered for a stake without its stake account address", () => {
+      const { props } = getProps(
+        accountWith({ delegations: [delegation({ positionId: undefined })] }),
+        ACCOUNT_PAGE_ON,
+      );
+
+      expect(props.rows[0]?.actions).toEqual([]);
+    });
+  });
+
   describe("header and empty state", () => {
     it("opens the delegate modal from the header action", () => {
       const account = accountWith({ delegations: [delegation()] });
@@ -306,6 +410,44 @@ describe("useSolanaDelegationsViewModel", () => {
       act(() => props.onStartDelegating());
 
       expect(dispatch).toHaveBeenCalledWith(openModal("MODAL_SOLANA_REWARDS_INFO", { account }));
+    });
+
+    it("sends the header action to Earn while ptxEarnSolStaking is on", () => {
+      const account = accountWith({ delegations: [delegation()] });
+      const { props, dispatch } = getProps(
+        account,
+        withFlagOverrides({ ptxEarnSolStaking: { enabled: true } }),
+      );
+
+      act(() => props.onSelectHeaderAction("delegate"));
+
+      expect(mockNavigateToStakeForAccount).toHaveBeenCalledWith(
+        account,
+        undefined,
+        expect.objectContaining({ source: "Account" }),
+      );
+      expect(dispatch).not.toHaveBeenCalled();
+    });
+
+    it("sends the empty state to Earn while ptxEarnSolStaking is on", () => {
+      const account = accountWith({}, SOL(1));
+      const { props, dispatch } = getProps(
+        account,
+        withFlagOverrides({ ptxEarnSolStaking: { enabled: true } }),
+      );
+
+      act(() => props.onStartDelegating());
+
+      expect(mockNavigateToStakeForAccount).toHaveBeenCalledTimes(1);
+      expect(dispatch).not.toHaveBeenCalled();
+    });
+
+    it("keeps the native modals while ptxEarnSolStaking is off", () => {
+      const { props } = getProps(accountWith({}, SOL(1)));
+
+      act(() => props.onStartDelegating());
+
+      expect(mockNavigateToStakeForAccount).not.toHaveBeenCalled();
     });
 
     it("opens the Solana staking page from the learn more link", () => {
