@@ -627,6 +627,25 @@ export async function getTransactionInfoById(
   return info?.id ? info : undefined;
 }
 
+export type ReceiptReader = (txId: string) => Promise<TransactionInfoTronAPI | undefined>;
+
+/**
+ * Reads each transaction's receipt once, however many records of a page need it: a TRC20 record
+ * missing its token address and an internal transfer can name the same transaction. A failed
+ * request is not kept, so a later read tries again.
+ */
+export function onceReceiptReader(logger: Logger, config: TronCoinConfig): ReceiptReader {
+  const receipts = new Map<string, Promise<TransactionInfoTronAPI | undefined>>();
+  return txId => {
+    const known = receipts.get(txId);
+    if (known) return known;
+    const receipt = getTransactionInfoById(logger, config, txId);
+    receipts.set(txId, receipt);
+    receipt.catch(() => receipts.delete(txId));
+    return receipt;
+  };
+}
+
 /**
  * A TRC20 transfer minted inside a contract's constructor reaches us with no token address at all:
  * TronGrid has no `token_info` for a contract created in that very transaction, and a
@@ -646,14 +665,14 @@ export async function getTransactionInfoById(
  */
 function resolveMissingTokenAddresses(
   logger: Logger,
-  config: TronCoinConfig,
+  readReceipt: ReceiptReader,
   txs: TrongridTxInfo[],
 ): Promise<TrongridTxInfo[]> {
   if (!txs.some(isMissingTokenAddress)) return Promise.resolve(txs);
 
   return promiseAllBatched(3, txs, tx =>
     isMissingTokenAddress(tx)
-      ? withTokenAddressFromReceipt(logger, config, tx)
+      ? withTokenAddressFromReceipt(logger, readReceipt, tx)
       : Promise.resolve(tx),
   );
 }
@@ -664,10 +683,10 @@ function isMissingTokenAddress(tx: TrongridTxInfo): boolean {
 
 async function withTokenAddressFromReceipt(
   logger: Logger,
-  config: TronCoinConfig,
+  readReceipt: ReceiptReader,
   tx: TrongridTxInfo,
 ): Promise<TrongridTxInfo> {
-  const info = await getTransactionInfoById(logger, config, tx.txID).catch(error => {
+  const info = await readReceipt(tx.txID).catch(error => {
     logger("tron-error", `could not fetch transaction info for ${tx.txID}`, { error });
     return undefined;
   });
@@ -890,7 +909,7 @@ function toCallValueTxs(
 
 async function toTrc20Page(
   logger: Logger,
-  config: TronCoinConfig,
+  readReceipt: ReceiptReader,
   results: Trc20API[],
   next: string | undefined,
 ): Promise<TxEndpointPage> {
@@ -898,7 +917,7 @@ async function toTrc20Page(
     rawTimestamps: results.map(tx => tx.block_timestamp),
     txs: await resolveMissingTokenAddresses(
       logger,
-      config,
+      readReceipt,
       compact(results.map(tx => formatTrongridTrc20TxResponse(logger, tx))),
     ),
     next,
@@ -934,6 +953,7 @@ export async function fetchTronAccountTxsPage(
   config: TronCoinConfig,
   addr: string,
   params: FetchTxsPageParams,
+  readReceipt: ReceiptReader = onceReceiptReader(logger, config),
 ): Promise<FetchTxsPageResult> {
   const maxTimestampParam =
     params.maxTimestamp !== undefined ? `&max_timestamp=${params.maxTimestamp}` : "";
@@ -947,18 +967,21 @@ export async function fetchTronAccountTxsPage(
       config,
       "native",
       `${accountUrl}/transactions?${queryParams}`,
+      readReceipt,
     ),
     fetchTronAccountTxsEndpointPage(
       logger,
       config,
       "trc20",
       `${accountUrl}/transactions/trc20?${queryParams}&get_detail=true`,
+      readReceipt,
     ),
     fetchTronAccountTxsEndpointPage(
       logger,
       config,
       "internal",
       `${accountUrl}/internal-transactions?${queryParams}`,
+      readReceipt,
     ),
   ]);
   return { native, trc20, internal };
@@ -969,6 +992,7 @@ export async function fetchTronAccountTxsEndpointPage(
   config: TronCoinConfig,
   endpoint: TxEndpoint,
   url: string,
+  readReceipt: ReceiptReader = onceReceiptReader(logger, config),
 ): Promise<TxEndpointPage> {
   if (endpoint === "native") {
     const { results, nextUrl } = await getTransactions(logger, config, url);
@@ -979,7 +1003,7 @@ export async function fetchTronAccountTxsEndpointPage(
     return toInternalPage(results, nextUrl);
   }
   const { results, nextUrl } = await getTrc20(logger, config, url);
-  return toTrc20Page(logger, config, results, nextUrl);
+  return toTrc20Page(logger, readReceipt, results, nextUrl);
 }
 
 export async function fetchTronAccountTxs(
@@ -1086,7 +1110,7 @@ export async function fetchTronAccountTxs(
 
   const trc20Txs = await resolveMissingTokenAddresses(
     logger,
-    config,
+    onceReceiptReader(logger, config),
     compact(
       (await getTrc20TxsWithRetry(null, 3)).map(tx => formatTrongridTrc20TxResponse(logger, tx)),
     ),
