@@ -7,8 +7,9 @@ import {
   fetchTronAccountTxsEndpointPage,
   fetchTronAccountTxsPage,
   getBlock,
-  getTransactionInfoById,
   InternalTransferTx,
+  onceReceiptReader,
+  ReceiptReader,
   TxEndpoint,
   TxEndpointPage,
 } from "../network";
@@ -53,16 +54,25 @@ export async function listOperations(
 ): Promise<Page<Operation>> {
   const { limit, order, cursor } = options;
   const start = parseCursor(cursor);
+  const readReceipt = onceReceiptReader(logger, config);
 
-  const firstPages = await fetchTronAccountTxsPage(logger, config, address, {
-    limit,
-    minTimestamp:
-      order === "asc" ? (start?.timestamp ?? options.minTimestamp) : options.minTimestamp,
-    maxTimestamp: order === "asc" ? undefined : start?.timestamp,
-    order,
-  });
+  const firstPages = await fetchTronAccountTxsPage(
+    logger,
+    config,
+    address,
+    {
+      limit,
+      minTimestamp:
+        order === "asc" ? (start?.timestamp ?? options.minTimestamp) : options.minTimestamp,
+      maxTimestamp: order === "asc" ? undefined : start?.timestamp,
+      order,
+    },
+    readReceipt,
+  );
+  const fetchPage: PageFetcher = (endpoint, next) =>
+    fetchTronAccountTxsEndpointPage(logger, config, endpoint, next, readReceipt);
   const pages = await mapEndpoints(endpoint =>
-    skipEmptyLinkedPages(logger, config, endpoint, firstPages[endpoint], new Set()),
+    skipEmptyLinkedPages(fetchPage, endpoint, firstPages[endpoint], new Set()),
   );
 
   const endpointsWithRecordsLeft = start?.onlyInternalRemains ? TX_ENDPOINTS : ACCOUNT_TX_ENDPOINTS;
@@ -75,11 +85,11 @@ export async function listOperations(
     );
   }
 
-  const { txs, internalTransferTxs, next } = await cutPage(logger, config, address, order, pages);
+  const { txs, internalTransferTxs, next } = await cutPage(fetchPage, address, order, pages);
   const summedTxs = aggregateTrc20Transfers(txs, address);
   const internalTxs = await readInternalTransfersOf(
     logger,
-    config,
+    readReceipt,
     address,
     internalTransferTxs,
     txs,
@@ -95,6 +105,8 @@ async function mapEndpoints<T>(
   const [native, trc20, internal] = await Promise.all(TX_ENDPOINTS.map(read));
   return { native, trc20, internal };
 }
+
+type PageFetcher = (endpoint: TxEndpoint, next: string) => Promise<TxEndpointPage>;
 
 type PageContent = { txs: TrongridTxInfo[]; internalTransferTxs: InternalTransferTx[] };
 
@@ -123,7 +135,7 @@ function pageContent(page: TxEndpointPage, keep: (timestamp: number) => boolean)
  */
 async function readInternalTransfersOf(
   logger: Logger,
-  config: TronCoinConfig,
+  readReceipt: ReceiptReader,
   address: string,
   internalTransferTxs: InternalTransferTx[],
   listedTxs: TrongridTxInfo[],
@@ -131,7 +143,7 @@ async function readInternalTransfersOf(
   const txsById = new Map(internalTransferTxs.map(tx => [tx.txID, tx]));
   const listedById = new Map(listedTxs.map(tx => [tx.txID, tx]));
   const perTx = await promiseAllBatched(3, [...txsById.values()], async ({ txID, date }) => {
-    const receipt = await getTransactionInfoById(logger, config, txID);
+    const receipt = await readReceipt(txID);
     if (receipt?.blockNumber === undefined) {
       const mayStillBeIndexed = Date.now() - date.getTime() < RECEIPT_GRACE_PERIOD_MS;
       if (mayStillBeIndexed) {
@@ -191,8 +203,7 @@ function toInternalTxInfo(
 }
 
 async function cutPage(
-  logger: Logger,
-  config: TronCoinConfig,
+  fetchPage: PageFetcher,
   address: string,
   order: Order,
   pages: Record<TxEndpoint, TxEndpointPage>,
@@ -234,7 +245,7 @@ async function cutPage(
   }
 
   const groups = await mapEndpoints(endpoint =>
-    readWholeTimestampGroup(logger, config, endpoint, pages[endpoint], boundary),
+    readWholeTimestampGroup(fetchPage, endpoint, pages[endpoint], boundary),
   );
   const hasMore = TX_ENDPOINTS.some(endpoint => groups[endpoint].hasMore);
   return {
@@ -249,8 +260,7 @@ async function cutPage(
 }
 
 async function readWholeTimestampGroup(
-  logger: Logger,
-  config: TronCoinConfig,
+  fetchPage: PageFetcher,
   endpoint: TxEndpoint,
   firstPage: TxEndpointPage,
   timestamp: number,
@@ -260,15 +270,8 @@ async function readWholeTimestampGroup(
   if (firstPage.rawTimestamps.some(ts => ts !== timestamp)) return { ...group, hasMore: true };
   if (firstPage.next === undefined) return { ...group, hasMore: false };
 
-  const nextPage = await followNext(logger, config, endpoint, firstPage.next, followed);
-  const rest = await readWholeTimestampGroup(
-    logger,
-    config,
-    endpoint,
-    nextPage,
-    timestamp,
-    followed,
-  );
+  const nextPage = await followNext(fetchPage, endpoint, firstPage.next, followed);
+  const rest = await readWholeTimestampGroup(fetchPage, endpoint, nextPage, timestamp, followed);
   return {
     txs: [...group.txs, ...rest.txs],
     internalTransferTxs: [...group.internalTransferTxs, ...rest.internalTransferTxs],
@@ -277,20 +280,18 @@ async function readWholeTimestampGroup(
 }
 
 async function skipEmptyLinkedPages(
-  logger: Logger,
-  config: TronCoinConfig,
+  fetchPage: PageFetcher,
   endpoint: TxEndpoint,
   page: TxEndpointPage,
   followed: Set<string>,
 ): Promise<TxEndpointPage> {
   if (page.rawTimestamps.length > 0 || page.next === undefined) return page;
-  const nextPage = await followNext(logger, config, endpoint, page.next, followed);
-  return skipEmptyLinkedPages(logger, config, endpoint, nextPage, followed);
+  const nextPage = await followNext(fetchPage, endpoint, page.next, followed);
+  return skipEmptyLinkedPages(fetchPage, endpoint, nextPage, followed);
 }
 
 function followNext(
-  logger: Logger,
-  config: TronCoinConfig,
+  fetchPage: PageFetcher,
   endpoint: TxEndpoint,
   next: string,
   followed: Set<string>,
@@ -299,7 +300,7 @@ function followNext(
     throw new TronPageServedTwice(`TronGrid served the ${endpoint} page ${next} twice`);
   }
   followed.add(next);
-  return fetchTronAccountTxsEndpointPage(logger, config, endpoint, next);
+  return fetchPage(endpoint, next);
 }
 
 function mergeEndpoints(
