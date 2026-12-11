@@ -10,7 +10,7 @@ import {
   seededProps,
 } from "@features/platform-device-onboarding-analytics";
 import { TestProviders } from "../../__tests__/TestProviders";
-import { createFakePorts } from "../../__tests__/fakePorts";
+import { createFakePorts, fakeUpdateSheetCopy } from "../../__tests__/fakePorts";
 import { englishCopy } from "../../__tests__/englishCopy";
 import { DeviceOnboardingFlowPortsProvider } from "../../hooks/DeviceOnboardingFlowPortsProvider";
 import { checksTestIds } from "../../testIds";
@@ -497,7 +497,7 @@ describe("ChecksView", () => {
     expect(onAcceptUpdate).not.toHaveBeenCalled();
     expect(onDeclineUpdate).not.toHaveBeenCalled();
 
-    await user.press(getButton(onboarding.checks.close));
+    await user.press(getButton(fakeUpdateSheetCopy.close));
     await user.press(screen.getByText("See what's in the update"));
 
     expect(screen.getByText("Firmware Update")).toBeVisible();
@@ -634,7 +634,7 @@ describe("ChecksView", () => {
     });
 
     await user.press(screen.getByText("Update now"));
-    await user.press(getButton(onboarding.checks.close));
+    await user.press(getButton(fakeUpdateSheetCopy.close));
 
     expect(screen.getByText("Update now")).toBeVisible();
     expect(onDeclineUpdate).not.toHaveBeenCalled();
@@ -1039,7 +1039,7 @@ describe("ChecksView", () => {
       });
 
       await user.press(screen.getByText("Update now"));
-      await user.press(getButton(onboarding.checks.close));
+      await user.press(getButton(fakeUpdateSheetCopy.close));
 
       expect(onUpdateSheetClosed).toHaveBeenCalledTimes(1);
     });

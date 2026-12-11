@@ -390,7 +390,7 @@ describe("SetupView", () => {
   it("should show no info card while the genuine check runs", () => {
     renderSetup();
 
-    expect(screen.queryByText(onboarding.setup.info.setupChoice.title)).toBeNull();
+    expect(screen.queryByText(onboarding.setup.info.cards.setupChoice)).toBeNull();
   });
 
   it("should open the stage's info card without touching the device", async () => {
