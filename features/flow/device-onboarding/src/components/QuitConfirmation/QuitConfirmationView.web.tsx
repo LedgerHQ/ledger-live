@@ -1,0 +1,49 @@
+import React from "react";
+import { DialogBody, DialogHeader } from "@ledgerhq/lumen-ui-react";
+import { InfoState } from "@shared/ui-info-state";
+import { DialogBackgroundToneProvider } from "@shared/ui-info-state/web";
+import { quitConfirmationTestIds } from "../../testIds";
+import { FunnelDialog } from "../FunnelDialog/FunnelDialog";
+import type { QuitConfirmationViewProps } from "./QuitConfirmation.types";
+
+export function QuitConfirmationView({
+  isOpen,
+  title,
+  description,
+  restart,
+  leaveLabel,
+  continueLabel,
+  onLeave,
+  onContinue,
+}: QuitConfirmationViewProps) {
+  return (
+    <FunnelDialog
+      isOpen={isOpen}
+      onClose={onContinue}
+      ariaLabel={title}
+      testID={quitConfirmationTestIds.sheet}
+    >
+      <DialogBackgroundToneProvider>
+        <DialogHeader density="compact" onClose={onContinue} />
+        <DialogBody className="flex flex-col px-24 pb-24">
+          <InfoState
+            preset="info"
+            size="hug"
+            title={title}
+            description={`${description}\n${restart}`}
+            primaryCta={{
+              label: leaveLabel,
+              onPress: onLeave,
+              testID: quitConfirmationTestIds.leave,
+            }}
+            secondaryCta={{
+              label: continueLabel,
+              onPress: onContinue,
+              testID: quitConfirmationTestIds.continue,
+            }}
+          />
+        </DialogBody>
+      </DialogBackgroundToneProvider>
+    </FunnelDialog>
+  );
+}
