@@ -1,5 +1,5 @@
 {
-  "extends": "@support/tsconfig/client",
+  "extends": "@support/tsconfig/node",
   "compilerOptions": {
     "types": ["node", "ws", "jest"]
   }

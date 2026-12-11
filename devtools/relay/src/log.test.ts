@@ -1,5 +1,5 @@
 import { createWriteStream } from "node:fs";
-import { createLogger } from "./log";
+import { createLogger } from "./log.ts";
 
 jest.mock("node:fs");
 

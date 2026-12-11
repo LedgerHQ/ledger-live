@@ -810,9 +810,6 @@ catalogs:
     tronweb:
       specifier: 6.5.2
       version: 6.5.2
-    tsx:
-      specifier: 4.20.6
-      version: 4.20.6
     typescript:
       specifier: npm:@typescript/typescript6@^6.0.2
       version: 6.0.2
@@ -6794,9 +6791,6 @@ importers:
       oxlint:
         specifier: 'catalog:'
         version: 1.94.0
-      tsx:
-        specifier: 'catalog:'
-        version: 4.20.6
       typescript:
         specifier: 'catalog:'
         version: '@typescript/typescript6@6.0.2'
@@ -20012,9 +20006,6 @@ importers:
       rimraf:
         specifier: 'catalog:'
         version: 4.4.1
-      tsx:
-        specifier: 4.20.6
-        version: 4.20.6
       typescript:
         specifier: 'catalog:'
         version: '@typescript/typescript6@6.0.2'
@@ -22604,9 +22595,6 @@ importers:
       rimraf:
         specifier: 'catalog:'
         version: 4.4.1
-      tsx:
-        specifier: 4.20.6
-        version: 4.20.6
       typescript:
         specifier: 'catalog:'
         version: '@typescript/typescript6@6.0.2'

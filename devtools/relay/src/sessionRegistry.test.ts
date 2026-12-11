@@ -1,5 +1,5 @@
-import { createSessionRegistry } from "./sessionRegistry";
-import type { AttachResult } from "./sessionRegistry";
+import { createSessionRegistry } from "./sessionRegistry.ts";
+import type { AttachResult } from "./sessionRegistry.ts";
 
 function makeSocket() {
   return {

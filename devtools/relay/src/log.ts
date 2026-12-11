@@ -1,5 +1,5 @@
 import { createWriteStream } from "node:fs";
-import type { Logger } from "./types";
+import type { Logger } from "./types.ts";
 
 export function createLogger({
   verbose = true,

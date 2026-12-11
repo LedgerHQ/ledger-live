@@ -225,7 +225,6 @@ catalog:
   xstate: 5.19.2
   "@xstate/react": 5.0.2
   tailwindcss: ^4.1.0
-  tsx: 4.20.6
   tronweb: 6.5.2
   ws: 8.23.1
   qrcode: 1.5.4

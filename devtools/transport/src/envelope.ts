@@ -1,4 +1,4 @@
-import type { Envelope, MessageMap } from "./types";
+import type { Envelope, MessageMap } from "./types.ts";
 
 export function createEnvelope<M extends MessageMap, K extends keyof M>(
   origin: string,

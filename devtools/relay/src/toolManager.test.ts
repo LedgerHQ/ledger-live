@@ -1,5 +1,5 @@
 import { WebSocket } from "ws";
-import { createToolManager } from "./toolManager";
+import { createToolManager } from "./toolManager.ts";
 
 function makeMockSocket(readyState: number = WebSocket.OPEN) {
   return { readyState, send: jest.fn() };
