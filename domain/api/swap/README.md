@@ -31,6 +31,29 @@ sorting and error digestion of quotes stay with the caller.
 - The zod schemas, and the `Raw*` payload types inferred from them.
 - `./store` — `setSwapQuotesStore` / `getSwapQuotesDispatch`, the dispatch holder
   the endpoint runs against.
+- The helpers and types that all swap requests share, in `src/utils/`. No
+  caller uses them yet: live-common keeps its own copy until the callers move
+  here.
+  - `SwapRequestContext` is the config that each swap request function gets from
+    its caller: `baseUrl`, `userIP` and `useMocks`.
+  - `swapUserIPHeader` gives the `X-Forwarded-For` header for a user IP, or
+    `undefined` when the IP is empty.
+  - `DEFAULT_SWAP_TIMEOUT_MS` is the request timeout.
+  - `flattenV5CurrenciesAll` and `flattenV5CurrenciesToAndFrom` give the unique
+    currency ids of a `/currencies` response.
+  - The request and response types: `SwapStatusRequest`, `SwapStatus`,
+    `SwapStateAcceptedRequest`, `SwapStateCancelledRequest`,
+    `SwapPayloadRequestData`, `SwapPayloadResponse`, `SwapFeatureFlags` and the
+    related types.
+  - `TransactionStatusValue` is a copy of the union in
+    `@ledgerhq/wallet-api-exchange-module`. A type test in live-common keeps the
+    two the same.
+- `./mock` — `mockGetStatus`, `mockPostSwapAccepted` and
+  `mockPostSwapCancelled`, the status and swap-state mocks for the mock mode.
+
+The package reads no env: callers pass the base URL, the user IP and the mock
+flag in `SwapRequestContext`. Callers set `useMocks` for each endpoint group,
+because the groups do not use the same mock rule.
 
 ## Schema first
 
@@ -76,8 +99,7 @@ caller's job.
 
 ## Migration note
 
-`@ledgerhq/wallet-api-exchange-module` is a published package supplying the
-wallet-api wire contract (`QuotesInput`, `ProviderErrorCodes`). It is the one
-`@ledgerhq/*` dependency here, and it is type-only apart from the
-`ProviderErrorCodes` enum. Pending confirmation that the monorepo layers may depend
-on published packages as ordinary npm dependencies.
+This package does not depend on `@ledgerhq/wallet-api-exchange-module`. It
+keeps a copy of the wire types it needs. `@ledgerhq/devices` is an npm
+dependency for the `DeviceModelId` type only. Pending confirmation that the
+monorepo layers may depend on published packages as ordinary npm dependencies.

@@ -8504,6 +8504,9 @@ importers:
 
   domain/api/swap:
     dependencies:
+      '@ledgerhq/devices':
+        specifier: 8.19.1
+        version: 8.19.1
       '@reduxjs/toolkit':
         specifier: 'catalog:'
         version: 2.13.0(react-redux@9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1))(react@19.2.3)
@@ -8513,6 +8516,9 @@ importers:
       '@shared/auth':
         specifier: workspace:^
         version: link:../../../shared/auth
+      bignumber.js:
+        specifier: 9.1.2
+        version: 9.1.2
       zod:
         specifier: 'catalog:'
         version: 4.6.7
