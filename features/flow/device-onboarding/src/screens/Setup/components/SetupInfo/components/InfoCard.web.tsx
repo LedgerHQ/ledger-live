@@ -9,6 +9,10 @@ import {
 } from "@ledgerhq/lumen-ui-react";
 import { ChevronRight } from "@ledgerhq/lumen-ui-react/symbols";
 import { setupInfoTestIds } from "../../../../../testIds";
+import {
+  SETUP_CARD_CLASS_NAME,
+  SETUP_CARD_PRESSED_CLASS_NAME,
+} from "../../../../../logic/setupCardClassNames";
 import type { InfoCardProps } from "../types";
 
 export function InfoCard({
@@ -21,7 +25,7 @@ export function InfoCard({
       ref={ref}
       type="interactive"
       onClick={onPress}
-      className="h-48"
+      className={`h-48 ${SETUP_CARD_CLASS_NAME} ${SETUP_CARD_PRESSED_CLASS_NAME}`}
       data-testid={setupInfoTestIds.card}
     >
       <CardHeader>

@@ -367,6 +367,8 @@ jobs:
 
       - name: Compute the build hashes
         id: hashes
+        env:
+          DETOX: "1"
         uses: LedgerHQ/ledger-live/tools/actions/composites/mobile-e2e-hashes@develop
         with:
           js_bundle_hash_ios: ${{ inputs.js_bundle_hash_ios }}

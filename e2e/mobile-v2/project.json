@@ -4,6 +4,26 @@
     "build-e2e-deps": {
       "executor": "nx:noop",
       "dependsOn": ["^build"]
+    },
+    "android": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["^build"],
+      "cache": false,
+      "options": {
+        "command": "pnpm android",
+        "cwd": "{projectRoot}",
+        "forwardAllArgs": true
+      }
+    },
+    "ios": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["^build"],
+      "cache": false,
+      "options": {
+        "command": "pnpm ios",
+        "cwd": "{projectRoot}",
+        "forwardAllArgs": true
+      }
     }
   }
 }

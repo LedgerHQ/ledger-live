@@ -41,9 +41,13 @@
     "allure:open": "pnpm dlx allure-commandline@2.46.2 open ./artifacts/allure/report",
     "allure": "pnpm run allure:generate && pnpm run allure:open",
     "android": "wdio run ./config/wdio.android.conf.ts",
+    "android:debug": "E2E_DEBUG_APP=true wdio run ./config/wdio.android.conf.ts",
+    "android:prerelease": "PRODUCTION=true wdio run ./config/wdio.android.conf.ts",
     "format": "oxfmt .",
     "format:check": "oxfmt . --check",
     "ios": "wdio run ./config/wdio.ios.conf.ts",
+    "ios:debug": "E2E_DEBUG_APP=true wdio run ./config/wdio.ios.conf.ts",
+    "ios:prerelease": "PRODUCTION=true wdio run ./config/wdio.ios.conf.ts",
     "lint": "oxlint .",
     "typecheck": "tsc --noEmit --project tsconfig.json --customConditions node"
   }

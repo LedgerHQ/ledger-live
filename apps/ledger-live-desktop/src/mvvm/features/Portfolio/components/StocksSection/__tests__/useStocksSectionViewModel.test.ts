@@ -36,7 +36,7 @@ describe("useStocksSectionViewModel", () => {
     });
   });
 
-  it("tracks asset_clicked with the portfolio flow when a stock is selected", () => {
+  it("tracks asset_clicked with the asset section flow and stocks category when a stock is selected", () => {
     const { result } = renderHook(() => useStocksSectionViewModel());
 
     act(() => {
@@ -50,7 +50,8 @@ describe("useStocksSectionViewModel", () => {
     expect(track).toHaveBeenCalledWith("asset_clicked", {
       asset: "SpaceX xStock",
       page: "Portfolio",
-      flow: "portfolio",
+      flow: "asset section",
+      category: "stocks",
     });
   });
 

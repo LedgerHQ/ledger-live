@@ -121,6 +121,17 @@ describe("SetupInfo on the web", () => {
     expect(sheet()).toBeNull();
   });
 
+  it("should give the card the resting and pressed backgrounds of both themes", () => {
+    renderSetupInfo();
+
+    expect(card()).toHaveClass(
+      "bg-[rgba(0,0,0,0.06)]",
+      "dark:bg-[rgba(255,255,255,0.12)]",
+      "active:bg-[rgba(0,0,0,0.2)]",
+      "dark:active:bg-[rgba(255,255,255,0.2)]",
+    );
+  });
+
   it("should show the card without opening the dialog", () => {
     renderSetupInfo();
 

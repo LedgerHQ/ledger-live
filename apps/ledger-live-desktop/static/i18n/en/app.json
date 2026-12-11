@@ -8674,6 +8674,9 @@
     "ZcashSendTooLarge": {
       "title": "This amount is too large to send in one transaction: try sending it in smaller amounts"
     },
+    "ZcashV7FundsNotSpendable": {
+      "title": "Part of this balance was received in a newer transaction format this device cannot spend yet"
+    },
     "ZcashShieldedKeyMissing": {
       "title": "Activate your private balance first",
       "description": "This transfer needs the viewing key from your device. Activate your private balance to enable it."
@@ -12625,6 +12628,9 @@
     "returnToPerps": "Return to Perps"
   },
   "stakePosition": {
+    "entry": {
+      "viewDetails": "View details"
+    },
     "details": {
       "title": "Earning {{currencyName}}",
       "totalRewards": "Total rewards",

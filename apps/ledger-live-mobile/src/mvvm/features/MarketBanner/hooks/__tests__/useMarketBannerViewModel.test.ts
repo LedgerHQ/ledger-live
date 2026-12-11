@@ -10,6 +10,12 @@ jest.mock("@react-navigation/native", () => ({
   useNavigation: () => ({ navigate: jest.fn() }),
 }));
 
+const mockGetCategory = jest.fn();
+jest.mock("@features/platform-aggregated-assets", () => ({
+  ...jest.requireActual("@features/platform-aggregated-assets"),
+  useAssetTrackingCategory: () => mockGetCategory,
+}));
+
 const mockOpenFromMarket = jest.fn();
 jest.mock("LLM/features/AssetDetail/hooks/useAssetDetailNavigation", () => ({
   useAssetDetailNavigation: () => ({ openFromMarket: mockOpenFromMarket }),
@@ -20,10 +26,12 @@ const [bitcoin] = MOCK_MARKET_PERFORMERS;
 describe("useMarketBannerViewModel", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockGetCategory.mockReturnValue("crypto");
   });
 
   describe("onTilePress", () => {
-    it("tracks asset_clicked with the portfolio flow", () => {
+    it("tracks asset_clicked with the market banner flow and the asset category", () => {
+      mockGetCategory.mockReturnValue("stocks");
       const { result } = renderHook(() => useMarketBannerViewModel());
 
       act(() => result.current.onTilePress(bitcoin));
@@ -31,7 +39,8 @@ describe("useMarketBannerViewModel", () => {
       expect(mockedTrack).toHaveBeenCalledWith("asset_clicked", {
         asset: bitcoin.name,
         page: "Wallet",
-        flow: "portfolio",
+        flow: "market banner",
+        category: "stocks",
       });
     });
 

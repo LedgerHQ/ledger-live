@@ -6,8 +6,7 @@ import {
   type V1Trustchain,
   type V1TrustchainSdk,
 } from "./legacy/v1CloudSyncAccess";
-
-export const liveSlug = "live";
+import { liveSlug } from "./cloudSync/liveSlug";
 
 /** The hook the v1 SDK calls on a key rotation, to re-encrypt the document under the new key. */
 export type TrustchainLifecycle = {

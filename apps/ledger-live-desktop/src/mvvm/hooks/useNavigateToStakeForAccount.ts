@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { useNavigate } from "react-router";
 import { getAccountCurrency } from "@ledgerhq/ledger-wallet-framework/account/index";
+import { getWalletApiIdFromAccountId } from "@ledgerhq/live-common/wallet-api/converters";
 import type { Account, TokenAccount } from "@ledgerhq/types-live";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
 import { openModal } from "~/renderer/actions/modals";
@@ -12,6 +13,11 @@ export type NavigateToStakeForAccountOptions = {
   source?: string;
   entryPoint?: "get-funds";
   alwaysShowNoFunds?: boolean;
+  /**
+   * Skips the native staking modal. For an entry whose family sends its own Stake action to
+   * Earn: that action would open this modal again, and the entry would loop on itself.
+   */
+  bypassNativeStake?: boolean;
 };
 
 export type NavigateToStakeForAccountResult =
@@ -60,6 +66,7 @@ export function useNavigateToStakeForAccount() {
         source,
         entryPoint,
         alwaysShowNoFunds = false,
+        bypassNativeStake = false,
       }: NavigateToStakeForAccountOptions = {},
     ): NavigateToStakeForAccountResult => {
       if (alwaysShowNoFunds) {
@@ -76,7 +83,7 @@ export function useNavigateToStakeForAccount() {
 
       const currencyId = getAccountCurrency(account).id;
 
-      if (getCanStakeUsingLedgerLive(currencyId)) {
+      if (!bypassNativeStake && getCanStakeUsingLedgerLive(currencyId)) {
         if (account.spendableBalance.isZero()) {
           openNoFundsStakeModal(account, parentAccount, entryPoint);
           return { outcome: "no_funds" };
@@ -97,7 +104,12 @@ export function useNavigateToStakeForAccount() {
         return { outcome: "no_funds" };
       }
 
-      navigateToEarnScreen({ intent: "deposit", cryptoAssetId: currencyId });
+      // Earn lists the accounts by their Wallet API id: it opens on the one of this entry.
+      navigateToEarnScreen({
+        intent: "deposit",
+        cryptoAssetId: currencyId,
+        accountId: getWalletApiIdFromAccountId(account.id),
+      });
       return { outcome: "earn_deposit_fallback" };
     },
     [

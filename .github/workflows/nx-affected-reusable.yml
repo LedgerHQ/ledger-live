@@ -166,6 +166,8 @@ jobs:
       - name: Compute mobile e2e hashes
         id: mobile-e2e-hashes
         if: ${{ contains(steps.nx-affected.outputs.paths, 'ledger-live-mobile') }}
+        env:
+          DETOX: "1"
         uses: LedgerHQ/ledger-live/tools/actions/composites/mobile-e2e-hashes@develop
 
       # Replaces the e2e workflow's determine-builds job, which still runs if this fails.

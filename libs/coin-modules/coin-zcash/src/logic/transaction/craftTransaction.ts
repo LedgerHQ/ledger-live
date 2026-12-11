@@ -1,6 +1,7 @@
 import type { ZcashContext } from "../../config";
-import { zainoEndpoint, type ZainoEndpoint } from "../../constants";
+import { zainoEndpoint } from "../../constants";
 import { getZCashClient } from "../engineClient";
+import { nu8ActivationHeightOf } from "../network";
 import type {
   BuildIronwoodTransactionResult,
   BuildTransactionArgs,
@@ -10,7 +11,7 @@ import type {
 
 export type CraftPlan = Omit<
   BuildTransactionArgs,
-  "requestId" | "grpcUrl" | "network" | "seedFingerprint"
+  "requestId" | "grpcUrl" | "network" | "seedFingerprint" | "nu8ActivationHeight"
 > & { seedFingerprint?: string };
 
 /**
@@ -26,10 +27,14 @@ export type IronwoodCraftPlan = CraftPlan & { ufvk: string };
  * points below differ only in which one they call.
  */
 async function resolveCraft(
-  endpoint: ZainoEndpoint,
+  context: ZcashContext,
+  currencyId: string,
   plan: CraftPlan,
 ): Promise<{ client: ZCashClient; args: Omit<BuildTransactionArgs, "requestId"> }> {
+  const { zaino, nu8 } = await context.config(currencyId);
+  const endpoint = zainoEndpoint(zaino.url, currencyId);
   const { grpcUrl, network } = endpoint;
+  const nu8ActivationHeight = nu8ActivationHeightOf(nu8);
   const client = await getZCashClient(endpoint);
 
   return {
@@ -43,6 +48,7 @@ async function resolveCraft(
       // TODO(zcash): supply the real ZIP-32 seed fingerprint.
       seedFingerprint: plan.seedFingerprint ?? "00".repeat(32),
       ...plan,
+      ...(nu8ActivationHeight !== undefined && { nu8ActivationHeight }),
     },
   };
 }
@@ -69,8 +75,7 @@ export async function craftTransaction(
   currencyId: string,
   plan: CraftPlan,
 ): Promise<BuildTransactionResult> {
-  const { zaino } = await context.config(currencyId);
-  const { client, args } = await resolveCraft(zainoEndpoint(zaino.url, currencyId), plan);
+  const { client, args } = await resolveCraft(context, currencyId, plan);
 
   if (!client.buildTransaction) {
     throw new Error("Shielded Zcash transactions are not supported in this environment");
@@ -92,8 +97,7 @@ export async function craftIronwoodTransaction(
   currencyId: string,
   plan: IronwoodCraftPlan,
 ): Promise<BuildIronwoodTransactionResult> {
-  const { zaino } = await context.config(currencyId);
-  const { client, args } = await resolveCraft(zainoEndpoint(zaino.url, currencyId), plan);
+  const { client, args } = await resolveCraft(context, currencyId, plan);
 
   if (!client.buildIronwoodTransaction) {
     throw new Error("Zcash V6 (Ironwood) transactions are not supported in this environment");

@@ -3,12 +3,12 @@ import {
   MockServerSettingsForm,
   type MockServerSettingsFormProps,
 } from "@features/flow-device-mock-server";
-import SettingsNavigationScrollView from "~/screens/Settings/SettingsNavigationScrollView";
+import { ScrollView } from "react-native";
 
 export function MockServerSettingsView(props: MockServerSettingsFormProps) {
   return (
-    <SettingsNavigationScrollView>
+    <ScrollView contentContainerStyle={{ paddingVertical: 16 }} keyboardShouldPersistTaps="handled">
       <MockServerSettingsForm {...props} />
-    </SettingsNavigationScrollView>
+    </ScrollView>
   );
 }

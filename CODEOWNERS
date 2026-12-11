@@ -53,6 +53,7 @@ apps/ledger-live-desktop/scripts/                        @ledgerhq/platform
 /shared/i18n/                                            @ledgerhq/platform
 /shared/lottie/                                          @ledgerhq/platform
 /shared/system-bars/                                     @ledgerhq/platform
+/shared/ui-image/                                        @ledgerhq/platform
 
 # Platform — mobile
 apps/ledger-live-mobile/android/                         @ledgerhq/platform

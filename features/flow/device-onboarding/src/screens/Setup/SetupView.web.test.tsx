@@ -92,21 +92,35 @@ function checks(overrides: Partial<SetupChecksProps> = {}): SetupChecksProps {
 
 function renderSetup(overrides: Partial<SetupScreenProps> = {}) {
   const onQuit = jest.fn();
-  render(
-    <SetupScreen
-      device={stax}
-      stage={{ index: 0, total: 5, kind: "checks", indicator: "loading" }}
-      checks={null}
-      onQuit={onQuit}
-      onOpenExperimentalSettings={jest.fn()}
-      {...overrides}
-    />,
-    { wrapper: Providers },
-  );
-  return { onQuit };
+  const props: SetupScreenProps = {
+    device: stax,
+    stage: { index: 0, total: 5, kind: "checks", indicator: "loading" },
+    checks: null,
+    onQuit,
+    onOpenExperimentalSettings: jest.fn(),
+    ...overrides,
+  };
+  const { rerender } = render(<SetupScreen {...props} />, { wrapper: Providers });
+  return { onQuit, rerender, props };
 }
 
 describe("SetupScreen on the web", () => {
+  it("should keep the same glow when the device moves to the next stage", () => {
+    const { rerender, props } = renderSetup();
+    const glow = screen.getByTestId(setupTestIds.glow);
+
+    rerender(
+      <SetupScreen
+        {...props}
+        stage={{ index: 1, total: 5, kind: "naming", indicator: "none" }}
+        checks={null}
+      />,
+    );
+
+    expect(screen.getByText("Device name")).toBeVisible();
+    expect(screen.getByTestId(setupTestIds.glow)).toBe(glow);
+  });
+
   it("should ask to leave when the close button is pressed", () => {
     const { onQuit } = renderSetup();
 

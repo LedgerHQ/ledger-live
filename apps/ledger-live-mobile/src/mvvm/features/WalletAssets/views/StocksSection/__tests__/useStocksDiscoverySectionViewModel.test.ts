@@ -76,7 +76,8 @@ describe("useStocksDiscoverySectionViewModel", () => {
     expect(mockedTrack).toHaveBeenCalledWith("asset_clicked", {
       asset: "TSLA",
       page: "Wallet",
-      flow: "portfolio",
+      flow: "asset section",
+      category: "stocks",
     });
   });
 
