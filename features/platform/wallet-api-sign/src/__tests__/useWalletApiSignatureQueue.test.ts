@@ -1,47 +1,88 @@
-import { act, renderHook } from "@tests/test-renderer";
-import type { WalletApiDeviceIntentSignRequest } from "../components/TransactionSignatureDrawer/types";
-import type { WalletApiDeviceIntentSignMessageRequest } from "../components/MessageSignatureDrawer/types";
-import type { WalletApiDeviceIntentSignRawRequest } from "../components/RawTransactionSignatureDrawer/types";
-import { useWalletApiSignatureQueue } from "./useWalletApiSignatureQueue";
+import { act, renderHook } from "@testing-library/react";
+import { useWalletApiSignatureQueue } from "../useWalletApiSignatureQueue";
 
-const firstTransaction = { manifestId: "first" } as unknown as WalletApiDeviceIntentSignRequest;
-const secondTransaction = { manifestId: "second" } as unknown as WalletApiDeviceIntentSignRequest;
-const message = { manifestId: "message" } as unknown as WalletApiDeviceIntentSignMessageRequest;
-const rawTransaction = { manifestId: "raw" } as unknown as WalletApiDeviceIntentSignRawRequest;
+type TransactionRequest = Readonly<{
+  manifestId: string;
+  kind: "transaction";
+  requestGroupId?: string;
+  onError: jest.Mock;
+}>;
+type MessageRequest = Readonly<{
+  manifestId: string;
+  kind: "message";
+  requestGroupId?: string;
+  onError: jest.Mock;
+}>;
+type RawTransactionRequest = Readonly<{
+  manifestId: string;
+  kind: "rawTransaction";
+  requestGroupId?: string;
+  onError: jest.Mock;
+}>;
 
-function buildTransaction(requestGroupId?: string) {
-  return {
-    manifestId: "wallet-connect",
-    requestGroupId,
-    onError: jest.fn(),
-  } as unknown as WalletApiDeviceIntentSignRequest;
+const firstTransaction: TransactionRequest = {
+  manifestId: "first",
+  kind: "transaction",
+  onError: jest.fn(),
+};
+const secondTransaction: TransactionRequest = {
+  manifestId: "second",
+  kind: "transaction",
+  onError: jest.fn(),
+};
+const message: MessageRequest = {
+  manifestId: "message",
+  kind: "message",
+  onError: jest.fn(),
+};
+const rawTransaction: RawTransactionRequest = {
+  manifestId: "raw",
+  kind: "rawTransaction",
+  onError: jest.fn(),
+};
+
+function renderQueue() {
+  return renderHook(() =>
+    useWalletApiSignatureQueue<TransactionRequest, MessageRequest, RawTransactionRequest>(),
+  );
 }
 
-function buildRawTransaction(requestGroupId?: string) {
+function buildTransaction(requestGroupId?: string): TransactionRequest {
   return {
     manifestId: "wallet-connect",
+    kind: "transaction",
     requestGroupId,
     onError: jest.fn(),
-  } as unknown as WalletApiDeviceIntentSignRawRequest;
+  };
 }
 
-function buildMessage(requestGroupId?: string) {
+function buildRawTransaction(requestGroupId?: string): RawTransactionRequest {
   return {
     manifestId: "wallet-connect",
+    kind: "rawTransaction",
     requestGroupId,
     onError: jest.fn(),
-  } as unknown as WalletApiDeviceIntentSignMessageRequest;
+  };
+}
+
+function buildMessage(requestGroupId?: string): MessageRequest {
+  return {
+    manifestId: "wallet-connect",
+    kind: "message",
+    requestGroupId,
+    onError: jest.fn(),
+  };
 }
 
 describe("useWalletApiSignatureQueue", () => {
   it("shows nothing when no request is pending", () => {
-    const { result } = renderHook(() => useWalletApiSignatureQueue());
+    const { result } = renderQueue();
 
     expect(result.current.currentSignature).toBeNull();
   });
 
   it("keeps the shown request when another one arrives, and shows the next once it is closed", () => {
-    const { result } = renderHook(() => useWalletApiSignatureQueue());
+    const { result } = renderQueue();
 
     act(() => {
       result.current.enqueueTransactionSignature(firstTransaction);
@@ -74,7 +115,7 @@ describe("useWalletApiSignatureQueue", () => {
   });
 
   it("gives each request its own id so its drawer is mounted afresh", () => {
-    const { result } = renderHook(() => useWalletApiSignatureQueue());
+    const { result } = renderQueue();
 
     act(() => {
       result.current.enqueueTransactionSignature(firstTransaction);
@@ -87,7 +128,7 @@ describe("useWalletApiSignatureQueue", () => {
   });
 
   it("does not drop the next request when a closed request is closed again", () => {
-    const { result } = renderHook(() => useWalletApiSignatureQueue());
+    const { result } = renderQueue();
 
     act(() => {
       result.current.enqueueTransactionSignature(firstTransaction);
@@ -101,7 +142,7 @@ describe("useWalletApiSignatureQueue", () => {
   });
 
   it("drops every pending request when cleared", () => {
-    const { result } = renderHook(() => useWalletApiSignatureQueue());
+    const { result } = renderQueue();
 
     act(() => {
       result.current.enqueueTransactionSignature(firstTransaction);
@@ -118,7 +159,7 @@ describe("useWalletApiSignatureQueue", () => {
       const otherGroup = buildMessage("topic-b");
       const queuedOfGroup = buildMessage("topic-a");
       const untagged = buildTransaction();
-      const { result } = renderHook(() => useWalletApiSignatureQueue());
+      const { result } = renderQueue();
       act(() => {
         result.current.enqueueTransactionSignature(shownOfGroup);
         result.current.enqueueMessageSignature(otherGroup);
@@ -147,7 +188,7 @@ describe("useWalletApiSignatureQueue", () => {
 
     it("cancels a request enqueued in the same tick, before any render", () => {
       const request = buildTransaction("topic-a");
-      const { result } = renderHook(() => useWalletApiSignatureQueue());
+      const { result } = renderQueue();
 
       let cancelled = 0;
       act(() => {
@@ -164,7 +205,7 @@ describe("useWalletApiSignatureQueue", () => {
       const lateTransaction = buildTransaction("topic-a");
       const lateMessage = buildMessage("topic-a");
       const otherGroup = buildTransaction("topic-b");
-      const { result } = renderHook(() => useWalletApiSignatureQueue());
+      const { result } = renderQueue();
       act(() => {
         result.current.cancelSignatures("topic-a");
       });
@@ -187,7 +228,7 @@ describe("useWalletApiSignatureQueue", () => {
 
     it("forgets the cancelled groups when cleared, so a new session can reuse a group id", () => {
       const nextSessionRequest = buildTransaction("topic-a");
-      const { result } = renderHook(() => useWalletApiSignatureQueue());
+      const { result } = renderQueue();
       act(() => {
         result.current.cancelSignatures("topic-a");
       });
@@ -201,7 +242,7 @@ describe("useWalletApiSignatureQueue", () => {
 
     it("cancels nothing for a group without pending requests", () => {
       const request = buildTransaction("topic-a");
-      const { result } = renderHook(() => useWalletApiSignatureQueue());
+      const { result } = renderQueue();
       act(() => result.current.enqueueTransactionSignature(request));
 
       let cancelled = -1;
@@ -217,7 +258,7 @@ describe("useWalletApiSignatureQueue", () => {
     it("cancels raw transaction requests of the group, queued or arriving once cancelled", () => {
       const queued = buildRawTransaction("topic-a");
       const late = buildRawTransaction("topic-a");
-      const { result } = renderHook(() => useWalletApiSignatureQueue());
+      const { result } = renderQueue();
       act(() => result.current.enqueueRawTransactionSignature(queued));
 
       let cancelled = 0;

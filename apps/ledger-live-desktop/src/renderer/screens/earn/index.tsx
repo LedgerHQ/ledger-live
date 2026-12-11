@@ -107,6 +107,7 @@ const Earn = () => {
   );
   const nativeStakePositionEnabled = useFeature("ptxEarnSolStaking")?.enabled ?? false;
   const { updateManifests } = useRemoteLiveAppContext();
+  const deviceIntentSignEnabled = useFeature("lldWalletApiDeviceIntentSign")?.enabled ?? false;
 
   const inputs = useMemo(() => {
     const routeState = withoutNativeStakePositionInput(
@@ -124,6 +125,7 @@ const Earn = () => {
       OS: "web",
       uiVersion: computedUiVersion,
       lw40enabled: "true",
+      lldWalletApiDeviceIntentSignEnabled: deviceIntentSignEnabled ? "true" : "false",
       stakeProgramsParam: stakeProgramsParam ? JSON.stringify(stakeProgramsParam) : undefined,
       stakeCurrenciesParam: stakeCurrenciesParam ? JSON.stringify(stakeCurrenciesParam) : undefined,
       ethDepositCohort,
@@ -151,6 +153,7 @@ const Earn = () => {
     discreetMode,
     devMode,
     computedUiVersion,
+    deviceIntentSignEnabled,
     stakeProgramsParam,
     stakeCurrenciesParam,
     ethDepositCohort,
