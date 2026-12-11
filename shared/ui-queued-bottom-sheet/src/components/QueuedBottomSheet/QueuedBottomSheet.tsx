@@ -22,7 +22,7 @@ import { useQueuedBottomSheet } from "../../internals/useQueuedBottomSheet";
 import { BottomSheetInstanceContext } from "../../internals/BottomSheetInstanceContext";
 import { GorhomForwardingBottomSheet } from "../../internals/lumenGorhomPassthrough";
 import { QueuedBottomSheetFooter } from "../../internals/QueuedBottomSheetFooter";
-import { useAndroidKeyboardHeight } from "../../internals/useAndroidKeyboardHeight";
+import { useKeyboardHeight } from "../../internals/useKeyboardHeight";
 import {
   createFooterContentStore,
   type FooterContentStore,
@@ -36,7 +36,7 @@ const replaceStackBehavior = { stackBehavior: "replace" } as const;
  * Matches the manifest. On this setting gorhom stops offsetting the keyboard itself on Android,
  * which is what we want: its offset never lands there, so `QueuedBottomSheetFooter` and the content
  * inset of dynamic sheets step over the keyboard on their own and must not be lifted twice. iOS
- * ignores this prop and keeps gorhom's offset.
+ * ignores this prop.
  */
 const androidKeyboardInputMode = "adjustResize";
 
@@ -245,11 +245,16 @@ function useContentBottomInset(hasFooter: boolean, enableDynamicSizing: boolean)
   const insets = useSafeAreaInsets();
   const spacerCoversInset = Platform.OS === "android" && !enableDynamicSizing;
   const isContentLeftUnderKeyboard =
-    enableDynamicSizing && !hasFooter && isAndroidWindowEdgeToEdge();
-  const keyboardHeight = useAndroidKeyboardHeight(isContentLeftUnderKeyboard);
-  return hasFooter || spacerCoversInset ? 0 : insets.bottom + keyboardHeight;
+    enableDynamicSizing && !hasFooter && isWindowLeftUnderKeyboard();
+  const keyboardHeight = useKeyboardHeight(isContentLeftUnderKeyboard);
+  if (hasFooter || spacerCoversInset) return 0;
+
+  const keyboardCoversSafeArea = Platform.OS === "ios";
+  const keyboardRoom = keyboardCoversSafeArea ? keyboardHeight : insets.bottom + keyboardHeight;
+  return Math.max(insets.bottom, keyboardRoom);
 }
 
-function isAndroidWindowEdgeToEdge(): boolean {
+function isWindowLeftUnderKeyboard(): boolean {
+  if (Platform.OS === "ios") return true;
   return Platform.OS === "android" && Platform.Version >= ANDROID_EDGE_TO_EDGE_API_LEVEL;
 }

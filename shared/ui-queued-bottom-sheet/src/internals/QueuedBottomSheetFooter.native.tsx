@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Keyboard, Platform, View, type LayoutChangeEvent } from "react-native";
-import { useAndroidKeyboardHeight } from "./useAndroidKeyboardHeight";
+import { useKeyboardHeight } from "./useKeyboardHeight";
 import { Box } from "@ledgerhq/lumen-ui-rnative";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -25,7 +25,8 @@ export function QueuedBottomSheetFooter({
 }: QueuedBottomSheetFooterProps): React.JSX.Element {
   const { bottom: bottomInset } = useSafeAreaInsets();
   const unliftedFooterRef = useRef<View>(null);
-  const keyboardOffset = useAndroidKeyboardHeight() + useIosKeyboardOffset(unliftedFooterRef);
+  const keyboardOffset =
+    useKeyboardHeight(Platform.OS === "android") + useIosKeyboardOffset(unliftedFooterRef);
 
   const handleLayout = (event: LayoutChangeEvent) => {
     onHeightChange(event.nativeEvent.layout.height);
