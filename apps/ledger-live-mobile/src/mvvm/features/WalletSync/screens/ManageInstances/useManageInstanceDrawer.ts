@@ -41,13 +41,11 @@ export type HookResult = {
   deviceIntentStepElement: React.ReactElement | null;
 };
 
-export function useManageInstancesDrawer(): HookResult {
+export const useManageInstancesDrawer = (): HookResult => {
   const memberHook = useGetMembers();
   const session = useSelector(selectKeyRingSession);
   const [scene, setScene] = useState(Scene.List);
-  function onClickDelete(scene: Scene) {
-    setScene(scene);
-  }
+  const onClickDelete = (scene: Scene) => setScene(scene);
 
   const [isDrawerVisible, setIsDrawerInstructionsVisible] = useState(false);
 
@@ -69,7 +67,7 @@ export function useManageInstancesDrawer(): HookResult {
     });
   }, [scene]);
 
-  function onClickInstance(instance: KeyRingMember) {
+  const onClickInstance = (instance: KeyRingMember) => {
     track("button_clicked", {
       button: AnalyticsButton.RemoveInstance,
       page: AnalyticsPage.ManageSyncInstances,
@@ -82,24 +80,19 @@ export function useManageInstancesDrawer(): HookResult {
     navigation.navigate(ScreenName.WalletSyncManageInstancesProcess, {
       member: instance,
     });
-  }
+  };
 
-  function handleClose() {
+  const handleClose = () => {
     closeDrawer();
     setScene(Scene.List);
-  }
+  };
 
-  function changeScene(scene: Scene) {
-    setScene(scene);
-  }
+  const changeScene = (scene: Scene) => setScene(scene);
 
-  function checkInstances() {
-    return memberHook.refetch();
-  }
+  const checkInstances = () => memberHook.refetch();
 
-  function isCurrentInstance(memberId: KeyRingMemberId) {
-    return isCurrentKeyRingMember(session, memberId);
-  }
+  const isCurrentInstance = (memberId: KeyRingMemberId) =>
+    isCurrentKeyRingMember(session, memberId);
 
   return {
     isDrawerVisible,
@@ -115,4 +108,4 @@ export function useManageInstancesDrawer(): HookResult {
     checkInstances,
     deviceIntentStepElement: deviceIntentStep.element,
   };
-}
+};

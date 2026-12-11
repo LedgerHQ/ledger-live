@@ -20,15 +20,11 @@ type Props = {
 export function ListInstances({ onClickInstance, changeScene, members, isCurrentInstance }: Props) {
   const { t } = useTranslation();
 
-  function handleAutoRemove() {
-    changeScene(Scene.AutoRemove);
-  }
+  const handleAutoRemove = () => changeScene(Scene.AutoRemove);
 
-  function handleGoDeleteInstance(instance: KeyRingMember) {
-    onClickInstance(instance);
-  }
+  const handleGoDeleteInstance = (instance: KeyRingMember) => onClickInstance(instance);
 
-  function renderItem({ item }: ListRenderItemInfo<KeyRingMember>) {
+  const renderItem = ({ item }: ListRenderItemInfo<KeyRingMember>) => {
     const instance = item;
     const isCurrent = isCurrentInstance(instance.id);
     return (
@@ -41,7 +37,7 @@ export function ListInstances({ onClickInstance, changeScene, members, isCurrent
         currentInstance={isCurrent}
       />
     );
-  }
+  };
 
   return (
     <Flex pb={4}>
