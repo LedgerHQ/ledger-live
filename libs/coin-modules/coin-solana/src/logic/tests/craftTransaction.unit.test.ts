@@ -73,7 +73,7 @@ jest.mock("../../network/chain/web3", () => ({
   buildStakeWithdrawInstructions: jest.fn().mockResolvedValue([]),
   getStakeAccountAddressWithSeed: jest
     .fn()
-    .mockResolvedValue("StakeAccAddr1111111111111111111111111111111"),
+    .mockReturnValue("StakeAccAddr1111111111111111111111111111111"),
   getStakeAccountMinimumBalanceForRentExemption: jest.fn().mockResolvedValue(2_282_880),
   getMaybeMintAccount: jest.fn(),
   getMaybeTokenMint: jest.fn(),

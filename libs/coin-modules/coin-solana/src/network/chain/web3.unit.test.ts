@@ -162,14 +162,14 @@ describe("getStakeAccountAddressWithSeed", () => {
     ["stake:0", "Hpwww9EgEJihqz345jEqU6RSQ3UWG9nbGLXXk7g2e44p"],
     ["a".repeat(32), "9rR55d4FbVhNM9WYhaL7Kuwo9TERNNCi4NtwnGAhBhKJ"],
     ["é".repeat(16), "7RKui16Z4gLZMdKFxu1NDGSJH67D3Bcr34ebDBmE8cek"],
-  ])("derives the address web3.js derived for the seed %j", async (seed, expected) => {
-    expect(await getStakeAccountAddressWithSeed({ fromAddress: OWNER, seed })).toEqual(expected);
+  ])("derives the address web3.js derived for the seed %j", (seed, expected) => {
+    expect(getStakeAccountAddressWithSeed({ fromAddress: OWNER, seed })).toEqual(expected);
   });
 
-  it("rejects a seed longer than 32 bytes", async () => {
-    await expect(
+  it("rejects a seed longer than 32 bytes", () => {
+    expect(() =>
       getStakeAccountAddressWithSeed({ fromAddress: OWNER, seed: "a".repeat(33) }),
-    ).rejects.toThrow("Max seed length exceeded");
+    ).toThrow("Max seed length exceeded");
   });
 });
 
