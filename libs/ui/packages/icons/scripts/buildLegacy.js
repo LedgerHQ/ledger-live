@@ -1,6 +1,5 @@
 const fs = require("fs");
 const path = require("path");
-const glob = require("glob");
 const camelcase = require("camelcase");
 const { transform } = require("@svgr/core");
 const { loadSvgrPlugin } = require("./loadSvgrPlugin");
@@ -116,7 +115,8 @@ const convert = (svg, options, componentName, outputFile, removeFills) => {
     .catch(e => console.error(e));
 };
 
-glob(`${rootDir}/svg-legacy/**/*.svg`, (err, icons) => {
+Array.fromAsync(fs.promises.glob(`${rootDir}/svg-legacy/**/*.svg`)).then(matches => {
+  const icons = matches.sort((a, b) => a.localeCompare(b, "en"));
   fs.writeFileSync(`${reactDir}/index.ts`, "", {
     flag: "w",
     encoding: "utf-8",

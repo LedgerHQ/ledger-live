@@ -1,5 +1,4 @@
 import fs from "fs";
-import glob from "glob";
 import path from "path";
 
 const rootDir = path.join(__dirname, "../data");
@@ -31,7 +30,11 @@ expect.extend({
 });
 
 test("svg icons valid", async () => {
-  glob.sync(`${rootDir}/icons/svg/*.svg`).map(svgFileName => {
+  const svgFileNames: string[] = [];
+  for await (const svgFileName of fs.promises.glob(`${rootDir}/icons/svg/*.svg`)) {
+    svgFileNames.push(svgFileName);
+  }
+  svgFileNames.map(svgFileName => {
     const buffer = fs.readFileSync(svgFileName);
     const fileContent = buffer.toString();
 
