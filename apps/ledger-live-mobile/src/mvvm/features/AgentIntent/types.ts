@@ -7,4 +7,6 @@ export type AgentIntentNavigatorParamList = {
   [ScreenName.AgentIntentAgent]: { agentPubkey: AgentPubkey; name?: string };
   [ScreenName.AgentIntentAgentHistory]: { agentPubkey: AgentPubkey };
   [ScreenName.AgentIntentRequest]: { intentId: AgentIntentId };
+  [ScreenName.AgentIntentAddAgent]: undefined;
+  [ScreenName.AgentIntentEnrollment]: Readonly<Record<string, string>> | undefined;
 };
