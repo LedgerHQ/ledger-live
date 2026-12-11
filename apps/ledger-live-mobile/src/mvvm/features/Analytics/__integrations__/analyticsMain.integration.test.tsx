@@ -14,6 +14,10 @@ import type { Account } from "@ledgerhq/types-live";
 
 const mockNavigate = jest.fn();
 
+jest.mock("@ledgerhq/lumen-ui-rnative/visualization", () =>
+  jest.requireActual("./mockLumenVisualization").createLumenVisualizationMock(),
+);
+
 jest.mock("@ledgerhq/live-common/bridge/useAccountBridge", () => ({
   useAccountBridge: jest.fn(),
   useAccountBridgeOrNull: jest.fn(),
@@ -111,6 +115,67 @@ describe("AnalyticsMain Integration Tests", () => {
 
     expect(mockNavigate).toHaveBeenCalledWith(ScreenName.DetailedAllocation, {
       sourceScreenName: NavigatorName.Analytics,
+    });
+  });
+});
+
+describe("AnalyticsMain asset allocation switch", () => {
+  const withAccounts = (state: State): State => ({
+    ...state,
+    accounts: {
+      ...state.accounts,
+      active: [
+        createMockAccount(mockBitcoinCurrency, "btc-1"),
+        createMockAccount(mockEthereumCurrency, "eth-1"),
+      ],
+    },
+  });
+
+  const withRevamp = (enabled: boolean) => (state: State) =>
+    withFlagOverrides({ lwmAssetAllocationRevamp: { enabled } })(withAccounts(state));
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  describe("when the lwmAssetAllocationRevamp flag is off", () => {
+    it("should show the legacy ring chart", async () => {
+      render(<TestNavigatorWrapper />, { overrideInitialState: withRevamp(false) });
+
+      expect(await screen.findByTestId("analytics-ring-chart")).toBeVisible();
+      expect(screen.queryByTestId("analytics-allocations")).toBeNull();
+    });
+  });
+
+  describe("when the lwmAssetAllocationRevamp flag is on", () => {
+    it("should open the sheet without leaving the screen when the card is pressed", async () => {
+      const { user } = render(<TestNavigatorWrapper />, { overrideInitialState: withRevamp(true) });
+
+      await user.press(await screen.findByText("BTC"));
+
+      expect(track).toHaveBeenCalledWith("button_clicked", {
+        button: "Detailed Allocation",
+        page: "Analytics",
+      });
+      expect(mockNavigate).not.toHaveBeenCalledWith(
+        ScreenName.DetailedAllocation,
+        expect.anything(),
+      );
+    });
+
+    it("should open the sheet when the section title is pressed", async () => {
+      const { user } = render(<TestNavigatorWrapper />, { overrideInitialState: withRevamp(true) });
+
+      await user.press(await screen.findByText("Asset Allocation"));
+
+      expect(track).toHaveBeenCalledWith("button_clicked", {
+        button: "Detailed Allocation",
+        page: "Analytics",
+      });
+      expect(mockNavigate).not.toHaveBeenCalledWith(
+        ScreenName.DetailedAllocation,
+        expect.anything(),
+      );
     });
   });
 });
