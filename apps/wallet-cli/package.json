@@ -107,6 +107,7 @@
     "purify-ts": "2.1.0",
     "react": "catalog:",
     "react-redux": "catalog:",
+    "ripple-binary-codec": "^2.11.0",
     "rxjs": "catalog:",
     "typescript": "catalog:",
     "usb": "3.3.1",
