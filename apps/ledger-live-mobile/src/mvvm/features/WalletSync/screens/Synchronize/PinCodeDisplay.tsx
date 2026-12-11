@@ -20,6 +20,7 @@ export default function PinCodeDisplay({ pinCode, sizesToContent = false }: Prop
       justifyContent="center"
       alignItems="center"
       height={sizesToContent ? undefined : "100%"}
+      pb={sizesToContent ? 7 : undefined}
       testID="ws-pin-code-display"
     >
       <TrackScreen category={AnalyticsPage.PinCode} />

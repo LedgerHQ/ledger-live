@@ -65,6 +65,7 @@ export default function PinCodeInput({
       justifyContent="center"
       alignItems="center"
       height={sizesToContent ? undefined : "100%"}
+      pb={sizesToContent ? 7 : undefined}
       testID="ws-pin-code-input"
     >
       <TrackScreen category={AnalyticsPage.PinCode} />

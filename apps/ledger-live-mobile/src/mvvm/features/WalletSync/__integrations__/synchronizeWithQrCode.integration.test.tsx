@@ -183,7 +183,7 @@ describe("Ledger Sync code steps", () => {
   ];
 
   it.each(codeSteps)(
-    "should let the Lumen sheet take its height from the %s when the flag is on",
+    "should let the Lumen sheet take its height from the %s, with room under it, when the flag is on",
     async (_, codeStep, reachCodeStep) => {
       const user = await openActivationQrCodeStep(true);
 
@@ -194,6 +194,7 @@ describe("Ledger Sync code steps", () => {
       const codeStyle = StyleSheet.flatten(code.props.style);
       expect(code).toBeVisible();
       expect(codeStyle.height).toBeUndefined();
+      expect(codeStyle.paddingBottom).toBe(24);
     },
   );
 
