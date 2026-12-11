@@ -281,7 +281,7 @@ describe("createV1Client", () => {
     expect(client.getStream(session)).toBeNull();
   });
 
-  it("hostPairing adds the scanning instance to the key tree", async () => {
+  it("acceptMembershipRequest adds the scanning instance to the key tree", async () => {
     const addMember = jest.fn(async () => undefined);
     jest.mocked(createQRCodeHostInstance).mockImplementation(async params => {
       params.onDisplayQRCode("url");
@@ -290,7 +290,7 @@ describe("createV1Client", () => {
     const { client, session } = setup({ addMember });
     const onDisplayQRCode = jest.fn();
 
-    const update = await client.hostPairing(session, {
+    const update = await client.acceptMembershipRequest(session, {
       memberName: "Me",
       onDisplayQRCode,
       onDisplayDigits: jest.fn(),
@@ -313,13 +313,13 @@ describe("createV1Client", () => {
     );
   });
 
-  it("hostPairing without key tree throws NoTrustchainInitialized when the member joins", async () => {
+  it("acceptMembershipRequest without key tree throws NoTrustchainInitialized when the member joins", async () => {
     jest
       .mocked(createQRCodeHostInstance)
       .mockImplementation(async params => params.addMember({ id: "x", name: "x", permissions: 1 }));
     const { client, session } = setup({}, mockKeyRingState({ trustchain: null }));
     await expect(
-      client.hostPairing(session, {
+      client.acceptMembershipRequest(session, {
         memberName: "Me",
         onDisplayQRCode: jest.fn(),
         onDisplayDigits: jest.fn(),
@@ -327,12 +327,12 @@ describe("createV1Client", () => {
     ).rejects.toMatchObject({ category: "no-tree-for-seed", message: "NoTrustchainInitialized" });
   });
 
-  it("joinPairing returns null when the candidate flow returns nothing", async () => {
+  it("requestMembership returns null when the candidate flow returns nothing", async () => {
     jest.mocked(createQRCodeCandidateInstance).mockResolvedValue(undefined);
     const { client, session } = setup();
     const onRequestPairingCode = jest.fn();
     expect(
-      await client.joinPairing(session, {
+      await client.requestMembership(session, {
         memberName: "Me",
         scannedUrl: "url",
         onRequestPairingCode,

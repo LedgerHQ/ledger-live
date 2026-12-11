@@ -196,8 +196,8 @@ export type KeyRingRemoveMemberOptions = Readonly<{
   callbacks?: KeyRingDeviceCallbacks;
 }>;
 
-/** Options of `KeyRingClient.hostPairing`. */
-export type KeyRingHostPairingOptions = Readonly<{
+/** Options of `KeyRingClient.acceptMembershipRequest`: accept another instance into the key tree. */
+export type KeyRingAcceptMembershipRequestOptions = Readonly<{
   /** How the joining instance sees this one. */
   memberName: string;
   /** Shows the URL as a QR code for the other instance to scan. */
@@ -206,8 +206,8 @@ export type KeyRingHostPairingOptions = Readonly<{
   onDisplayDigits: (digits: string) => void;
 }>;
 
-/** Options of `KeyRingClient.joinPairing`. */
-export type KeyRingJoinPairingOptions = Readonly<{
+/** Options of `KeyRingClient.requestMembership`: asks to join the key tree of another instance. */
+export type KeyRingRequestMembershipOptions = Readonly<{
   /** How the hosting instance sees this one. */
   memberName: string;
   /** The URL read from the host's QR code. */
@@ -304,20 +304,21 @@ export interface KeyRingClient {
    */
   destroy: (session: KeyRingSession) => Promise<Readonly<{ treeDestroyed: boolean }>>;
   /**
-   * Shows a QR code another instance scans to join; adds it once it typed the digits. Resolves
-   * null when the pairing ends without a key tree to store.
+   * Accepts the membership request of another instance: shows a QR code it scans and adds it to
+   * the key tree once it typed the digits. Resolves null when the pairing ends without a key
+   * tree to store.
    */
-  hostPairing: (
+  acceptMembershipRequest: (
     session: KeyRingSession,
-    options: KeyRingHostPairingOptions,
+    options: KeyRingAcceptMembershipRequestOptions,
   ) => Promise<KeyRingTreeUpdate | null>;
   /**
-   * Joins the key tree of the instance that shows the scanned QR code. Resolves null when the
-   * pairing ends without a key tree to store.
+   * Requests membership of the key tree of the instance that shows the scanned QR code. Resolves
+   * null when the pairing ends without a key tree to store.
    */
-  joinPairing: (
+  requestMembership: (
     session: KeyRingSession,
-    options: KeyRingJoinPairingOptions,
+    options: KeyRingRequestMembershipOptions,
   ) => Promise<KeyRingTreeUpdate | null>;
   /** The Cloud Sync stream of the session, or null when this instance is not a member. */
   getStream: (session: KeyRingSession) => KeyRingStream | null;

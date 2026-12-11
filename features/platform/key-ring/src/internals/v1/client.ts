@@ -24,8 +24,8 @@ import type {
   KeyRingActivationOutcome,
   KeyRingClient,
   KeyRingDeviceSession,
-  KeyRingHostPairingOptions,
-  KeyRingJoinPairingOptions,
+  KeyRingAcceptMembershipRequestOptions,
+  KeyRingRequestMembershipOptions,
   KeyRingLifecycle,
   KeyRingRemoveMemberOptions,
   KeyRingSession,
@@ -186,9 +186,9 @@ class V1KeyRingClient implements KeyRingClient {
     });
   }
 
-  hostPairing(
+  acceptMembershipRequest(
     session: KeyRingSession,
-    { memberName, onDisplayQRCode, onDisplayDigits }: KeyRingHostPairingOptions,
+    { memberName, onDisplayQRCode, onDisplayDigits }: KeyRingAcceptMembershipRequestOptions,
   ) {
     return withKeyRingErrors(async () => {
       const memberKey = requireMemberKey(session);
@@ -206,9 +206,9 @@ class V1KeyRingClient implements KeyRingClient {
     });
   }
 
-  joinPairing(
+  requestMembership(
     session: KeyRingSession,
-    { memberName, scannedUrl, onRequestPairingCode }: KeyRingJoinPairingOptions,
+    { memberName, scannedUrl, onRequestPairingCode }: KeyRingRequestMembershipOptions,
   ) {
     return withKeyRingErrors(async () => {
       const memberKey = requireMemberKey(session);

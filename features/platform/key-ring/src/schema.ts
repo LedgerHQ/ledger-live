@@ -31,7 +31,8 @@ export const KeyRingDeviceRequirementSchema = z.discriminatedUnion("kind", [
 
 /**
  * Why a key ring operation failed, the same for every protocol version. `classifyKeyRingError`
- * returns one; the `pairing-*` categories come from `hostPairing` and `joinPairing` only.
+ * returns one; the `pairing-*` categories come from `acceptMembershipRequest` and
+ * `requestMembership` only.
  *
  * `not-member`: the backend refuses a key that is not in the key tree. It differs from
  * `not-allowed`, a token without permission on the key tree, and from `member-removed`, this
