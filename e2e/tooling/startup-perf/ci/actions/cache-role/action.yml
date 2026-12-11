@@ -1,0 +1,37 @@
+name: "Assume the startup-perf cache role"
+description: "Puts the mobile E2E builds' S3 cache credentials in the job's environment: develop's role on develop, the branch role elsewhere"
+# Needs the job's id-token: write permission, and the checkout of tools/nx/, nx.workspace.json and
+# nx.s3.defaults.json that the cache profile's script reads.
+# Best-effort: without a role, nothing is restored or saved and the run makes what it needs, so no
+# step fails the run. Give the calling step continue-on-error too.
+inputs:
+  develop-role-arn:
+    description: "The role develop's runs assume, the only one that writes develop/"
+    required: true
+  branch-role-arn:
+    description: "The role other runs assume"
+    required: true
+  region:
+    description: "The cache bucket's region"
+    required: true
+outputs:
+  cache-profile:
+    description: "develop or branch, empty when unresolved"
+    value: ${{ steps.profile.outputs.cache-profile }}
+runs:
+  using: composite
+  steps:
+    - name: Resolve the cache role
+      id: profile
+      continue-on-error: true
+      uses: LedgerHQ/ledger-live/tools/actions/composites/configure-nx-remote-cache-profile@develop
+      with:
+        develop-role-arn: ${{ inputs.develop-role-arn }}
+        branch-role-arn: ${{ inputs.branch-role-arn }}
+
+    - name: Assume it
+      continue-on-error: true
+      uses: aws-actions/configure-aws-credentials@e6de054238d6b7531b4efff3b6587d9aade6a06c # v6
+      with:
+        role-to-assume: ${{ steps.profile.outputs.role-arn }}
+        aws-region: ${{ inputs.region }}
