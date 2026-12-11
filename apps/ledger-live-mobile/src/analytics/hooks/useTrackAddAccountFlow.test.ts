@@ -9,6 +9,7 @@ import {
 } from "@ledgerhq/hw-transport/errors";
 import { UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
 import { CONNECTION_TYPES, HOOKS_TRACKING_LOCATIONS } from "./variables";
+import { LEGACY_ADD_ACCOUNT_FLOW } from "~/analytics/addAccountFlow";
 
 describe("useTrackAddAccountFlow", () => {
   const deviceMock = {
@@ -46,6 +47,7 @@ describe("useTrackAddAccountFlow", () => {
         connectionType: CONNECTION_TYPES.BLE,
         platform: "LLM",
         page: "Add account",
+        addAccountFlow: LEGACY_ADD_ACCOUNT_FLOW,
       }),
     );
   });
@@ -68,6 +70,7 @@ describe("useTrackAddAccountFlow", () => {
         connectionType: CONNECTION_TYPES.BLE,
         platform: "LLM",
         page: "Add account",
+        addAccountFlow: LEGACY_ADD_ACCOUNT_FLOW,
       }),
     );
 
@@ -79,6 +82,7 @@ describe("useTrackAddAccountFlow", () => {
         connectionType: CONNECTION_TYPES.BLE,
         platform: "LLM",
         page: "Add account",
+        addAccountFlow: LEGACY_ADD_ACCOUNT_FLOW,
       }),
     );
   });
@@ -95,6 +99,7 @@ describe("useTrackAddAccountFlow", () => {
         connectionType: CONNECTION_TYPES.BLE,
         platform: "LLM",
         page: "Add account",
+        addAccountFlow: LEGACY_ADD_ACCOUNT_FLOW,
       }),
     );
   });
@@ -111,6 +116,7 @@ describe("useTrackAddAccountFlow", () => {
         connectionType: CONNECTION_TYPES.BLE,
         platform: "LLM",
         page: "Add account",
+        addAccountFlow: LEGACY_ADD_ACCOUNT_FLOW,
       }),
     );
   });
@@ -132,6 +138,7 @@ describe("useTrackAddAccountFlow", () => {
         connectionType: CONNECTION_TYPES.BLE,
         platform: "LLM",
         page: "Add account",
+        addAccountFlow: LEGACY_ADD_ACCOUNT_FLOW,
       }),
     );
   });
@@ -170,6 +177,7 @@ describe("useTrackAddAccountFlow", () => {
         connectionType: CONNECTION_TYPES.BLE,
         platform: "LLM",
         page: "Add account",
+        addAccountFlow: LEGACY_ADD_ACCOUNT_FLOW,
       }),
     );
   });
@@ -195,6 +203,7 @@ describe("useTrackAddAccountFlow", () => {
         connectionType: CONNECTION_TYPES.BLE,
         platform: "LLM",
         page: "Add account",
+        addAccountFlow: LEGACY_ADD_ACCOUNT_FLOW,
       }),
     );
   });

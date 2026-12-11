@@ -14,6 +14,7 @@ import { useLocalizedUrl } from "LLM/hooks/useLocalizedUrls";
 import type { AleoViewKeyFlowParamList } from "./types";
 import QuitConfirmationModal from "./QuitConfirmationModal";
 import useQuitConfirmation from "./useQuitConfirmation";
+import { LEGACY_ADD_ACCOUNT_FLOW } from "~/analytics/addAccountFlow";
 
 type Props = StackNavigatorProps<AleoViewKeyFlowParamList, ScreenName.AleoViewKeyWarning>;
 
@@ -47,7 +48,11 @@ export default function ViewKeyWarningScreen() {
       testID="aleo-view-key-warning-screen"
       style={[styles.root, { backgroundColor: colors.background.main }]}
     >
-      <TrackScreen category="AleoAddAccountFlow" name="View key warning" />
+      <TrackScreen
+        category="AleoAddAccountFlow"
+        name="View key warning"
+        addAccountFlow={LEGACY_ADD_ACCOUNT_FLOW}
+      />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
         <View style={[styles.card, { backgroundColor: colors.opacityDefault.c05 }]}>
           <LText semiBold style={styles.title} color="neutral.c100">

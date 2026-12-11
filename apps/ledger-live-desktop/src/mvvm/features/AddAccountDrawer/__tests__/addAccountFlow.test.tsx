@@ -22,6 +22,7 @@ import {
 import { mockDomMeasurements } from "../../__tests__/shared";
 import ModularDrawerAddAccountFlowManager from "../ModularDrawerAddAccountFlowManager";
 import { importLLDCoinFamily } from "~/renderer/families";
+import { LEGACY_ADD_ACCOUNT_FLOW } from "~/renderer/analytics/addAccountFlow";
 
 beforeEach(async () => {
   mockDomMeasurements();
@@ -203,7 +204,11 @@ function expectTrackScreen(
 ) {
   expect(trackPage).toHaveBeenNthCalledWith(
     n,
-    { category: page, name: undefined, props: { ...props, source } },
+    {
+      category: page,
+      name: undefined,
+      props: { ...props, source, addAccountFlow: LEGACY_ADD_ACCOUNT_FLOW },
+    },
     { mandatory: false, refreshSource: true, updateRoutes: true },
   );
 }
@@ -229,10 +234,12 @@ describe("ModularDrawerAddAccountFlowManager", () => {
       button: "Confirm",
       flow: "Add account",
       page: "looking for accounts",
+      addAccountFlow: LEGACY_ADD_ACCOUNT_FLOW,
     });
     expect(track).toHaveBeenNthCalledWith(2, "account_added", {
       amount: 1,
       currency: "Arbitrum",
+      addAccountFlow: LEGACY_ADD_ACCOUNT_FLOW,
     });
 
     expectTrackScreen(3, "add account success");
@@ -262,6 +269,7 @@ describe("ModularDrawerAddAccountFlowManager", () => {
       button: "Fund my account",
       flow: "Add account",
       page: "add account success",
+      addAccountFlow: LEGACY_ADD_ACCOUNT_FLOW,
     });
 
     const buy = screen.getByText(/buy crypto securely with cash/i);

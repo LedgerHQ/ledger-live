@@ -19,6 +19,8 @@ Every journey ends with exactly one `onComplete` or `onCancel`. A caller that re
 
 `add_account` starts when the flow mounts. Desktop reads `source` and mobile reads `context`, so both attributes carry `sourceFlow`. The journey stays open until it ends, including when tracking does not start. A rescan during that attempt keeps the attempt. A rescan after it ended is the next attempt.
 
+`toDevice(connection)` lets the app describe a connection as `modelId` and `transport`, since the flow does not know the device models. The flow calls it for the connection of each scan and each completion run, adds the result to the `add_account` operation, and sends the latest one with `add_account_rejected_on_device`, so a reconnect to another device is reported with that device. `device` keeps the `inline` flag and whatever the app knows up front.
+
 The accounts the app receives are the descriptors the user selected, plus the context a completion run produced.
 
 ## How a scan ends
@@ -35,3 +37,17 @@ The `add_account` operation ends once per attempt. An expected dead end succeeds
 | Any other scan error                                     | `ERROR`                         | generic scan failure        |
 
 `logic/scanError.ts` sorts an error by its `name`, `code` and message, so the flow never imports `live-common` classes. A device disconnect is not a scan error: it fails the job, and the executor shows its Disconnected screen. Every other error, device errors included, reaches the flow as the job state, and shows the generic message unless it is one of those above.
+
+## Tracking
+
+The flow sends the events the legacy screens send today, through `@shared/analytics`, with the same route and source updates as `TrackScreen`, with the same names per app (`src/tracking/trackingNames.web.ts` for desktop, `trackingNames.native.ts` for mobile). Every event adds `addAccountFlow: "new"`. The legacy screens send `addAccountFlow: "legacy"`. `addAccountDeviceIntent` reaches every event through the apps' `segment.ts`, so the flow does not add it.
+
+| Moment                                          | Event                                                                              |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------- |
+| The scan is running, once per scan and rescan   | the scanning page, with `flow` and `source`                                        |
+| The scan ends with accounts to choose from      | the found accounts page, with `flow` and `source`                                  |
+| Nothing found, or only held empty accounts      | the cannot add page, with `reason` `NO_ASSOCIATED_ACCOUNTS` or `ALREADY_EMPTY_ACCOUNT` |
+| Stop, continue, back or rescan                  | `button_clicked`, with `button`, `page`, `flow`. Back and rescan carry the page the user is on, so after a cannot add page they carry that page |
+| The user refuses on the device while accounts complete | `add_account_rejected_on_device`, with `page` (the found accounts page), `modelId`, `connectionType` (`usb` or `ble`), `flow`, `addAccountFlow` |
+
+The flow does not send the device connection events. The Device Intent Executor wrapper of each app sends the `Connect Device`, `Connect App` and `Device Action` pages. That wrapper sets `sourceFlow` to `add_account`, like Receive and Ledger Sync set theirs, and the entry point goes in `source`. Scan errors are not events: they end the `add_account` operation.
