@@ -1,5 +1,3 @@
-import type { ParsedInstruction, PartiallyDecodedInstruction } from "@solana/web3.js";
-import { PublicKey } from "@solana/web3.js";
 import { http, HttpResponse } from "msw";
 import { listOperations } from "../listOperations";
 import {
@@ -52,9 +50,9 @@ function makeParsedTx({
     transaction: {
       signatures: ["sig-placeholder"],
       message: {
-        accountKeys: accountKeys.map(k => ({ ...k, pubkey: new PublicKey(k.pubkey) })),
+        accountKeys: accountKeys,
         recentBlockhash: TEST_BLOCKHASH,
-        instructions: instructions as (ParsedInstruction | PartiallyDecodedInstruction)[],
+        instructions: instructions,
       },
     },
     meta: {
@@ -567,7 +565,7 @@ describe("listOperations (MSW integration)", () => {
     function ix(program: string, type: string, info?: Record<string, unknown>) {
       return {
         program,
-        programId: new PublicKey(PROGRAM_IDS[program] ?? PROGRAM_IDS.system),
+        programId: PROGRAM_IDS[program] ?? PROGRAM_IDS.system,
         parsed: { type, info: info ?? {} },
       };
     }

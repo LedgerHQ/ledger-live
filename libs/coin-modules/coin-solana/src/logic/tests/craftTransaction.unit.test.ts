@@ -6,17 +6,14 @@ import type {
 import { SYSTEM_PROGRAM_ADDRESS } from "@solana-program/system";
 import { AccountRole, address as toAddress } from "@solana/kit";
 import type { DeepPartialReturn } from "@ledgerhq/coin-module-framework/test/utils";
-import {
-  BlockhashWithExpiryBlockHeight,
-  PublicKey,
-  RecentPrioritizationFees,
-  SystemProgram,
-  TransactionMessage,
-  VersionedTransaction,
-} from "@solana/web3.js";
 import { SolanaTokenAccountHoldsAnotherToken } from "../../errors";
 import { transaction } from "../../__tests__/fixtures/helpers.fixture";
-import type { ChainAPI } from "../../network";
+import {
+  legacyTransactionBytes,
+  toV0,
+  transferInstruction,
+} from "../../__tests__/fixtures/transactions";
+import type { BlockhashWithExpiryBlockHeight, ChainAPI, PrioritizationFee } from "../../network";
 import {
   buildTransferInstructions,
   buildTokenTransferInstructions,
@@ -31,6 +28,8 @@ import { findAssociatedTokenAccountAddress } from "../../helpers/token";
 import type { SolanaTokenProgram, Transaction } from "../../types";
 import {
   compileUnsignedTransaction,
+  decodeMessage,
+  decodeTransaction,
   getRecentBlockhash,
   getRequiredSigners,
   serializeTransaction,
@@ -154,10 +153,10 @@ describe("craftTransaction — partner-built transaction", () => {
   it("signs the partner's bytes rather than crafting from the intent", async () => {
     const result = await craftTransaction(api, TEST_CONFIG, intent);
 
-    const deserialized = VersionedTransaction.deserialize(
-      Buffer.from(result.transaction, "base64"),
+    const deserialized = decodeMessage(
+      decodeTransaction(Buffer.from(result.transaction, "base64")),
     );
-    expect(deserialized.message.staticAccountKeys[0].toBase58()).toBe(PREBUILT_FEE_PAYER);
+    expect(deserialized.staticAccounts[0]).toBe(PREBUILT_FEE_PAYER);
     expect(result.details?.estimatedFee).toBe("5000");
     expect(buildTransferInstructions).not.toHaveBeenCalled();
   });
@@ -165,24 +164,28 @@ describe("craftTransaction — partner-built transaction", () => {
   it("refreshes the blockhash while the transaction is still unsigned", async () => {
     const result = await craftTransaction(api, TEST_CONFIG, intent);
 
-    const deserialized = VersionedTransaction.deserialize(
-      Buffer.from(result.transaction, "base64"),
+    const deserialized = decodeMessage(
+      decodeTransaction(Buffer.from(result.transaction, "base64")),
     );
-    expect(deserialized.message.recentBlockhash).toBe(TEST_BLOCKHASH);
+    expect(deserialized.lifetimeToken).toBe(TEST_BLOCKHASH);
     expect(result.details?.recentBlockhash).toBe(TEST_BLOCKHASH);
     expect(result.details?.lastValidBlockHeight).toBe(280064048);
   });
 
   it("keeps the blockhash of a transaction already signed, with no unrelated expiry", async () => {
-    const signed = VersionedTransaction.deserialize(Buffer.from(PREBUILT_TX, "base64"));
-    signed.signatures[0] = Buffer.alloc(64, 7);
+    const unsigned = decodeTransaction(Buffer.from(PREBUILT_TX, "base64"));
+    const signed = withSignature(
+      unsigned,
+      toAddress(getRequiredSigners(unsigned)[0]),
+      Buffer.alloc(64, 7),
+    );
 
     const result = await craftTransaction(api, TEST_CONFIG, {
       ...intent,
-      data: { type: "buffer", value: Buffer.from(signed.serialize()) },
+      data: { type: "buffer", value: Buffer.from(serializeTransaction(signed)) },
     } as unknown as TransactionIntent);
 
-    expect(result.details?.recentBlockhash).toBe(signed.message.recentBlockhash);
+    expect(result.details?.recentBlockhash).toBe(getRecentBlockhash(signed));
     expect(result.details).not.toHaveProperty("lastValidBlockHeight");
     expect(mockGetLatestBlockhash).not.toHaveBeenCalled();
   });
@@ -198,33 +201,27 @@ describe("craftTransaction — partner-built transaction", () => {
   // TEST_RECIPIENT is in the transaction without signing it.
   const partnerBlockhash = "BNrsuybC7PXC2KLaUB9XK9LLqcP3odbiUX13PmumJMas";
   const coSignedIntent = (sender: string) => {
-    const coSigned = new VersionedTransaction(
-      new TransactionMessage({
-        payerKey: new PublicKey(PREBUILT_FEE_PAYER),
-        recentBlockhash: partnerBlockhash,
-        instructions: [
-          SystemProgram.transfer({
-            fromPubkey: new PublicKey(TEST_ADDRESS),
-            toPubkey: new PublicKey(TEST_RECIPIENT),
-            lamports: 1,
-          }),
-        ],
-      }).compileToV0Message(),
+    const coSigned = toV0(
+      legacyTransactionBytes({
+        payer: PREBUILT_FEE_PAYER,
+        blockhash: partnerBlockhash,
+        instructions: [transferInstruction(TEST_ADDRESS, TEST_RECIPIENT, 1n)],
+      }),
     );
     return {
       ...intent,
       sender,
-      data: { type: "buffer", value: Buffer.from(coSigned.serialize()) },
+      data: { type: "buffer", value: Buffer.from(coSigned) },
     } as unknown as TransactionIntent;
   };
 
   it("accepts a transaction the sender co-signs while a partner pays the fees", async () => {
     const result = await craftTransaction(api, TEST_CONFIG, coSignedIntent(TEST_ADDRESS));
 
-    const crafted = VersionedTransaction.deserialize(Buffer.from(result.transaction, "base64"));
-    expect(crafted.message.staticAccountKeys[0].toBase58()).toBe(PREBUILT_FEE_PAYER);
+    const crafted = decodeMessage(decodeTransaction(Buffer.from(result.transaction, "base64")));
+    expect(crafted.staticAccounts[0]).toBe(PREBUILT_FEE_PAYER);
     // The partner signs after the sender, so its bytes, blockhash included, are left untouched.
-    expect(crafted.message.recentBlockhash).toBe(partnerBlockhash);
+    expect(crafted.lifetimeToken).toBe(partnerBlockhash);
     // The kept blockhash's expiry is unknown, so no unrelated one is reported.
     expect(result.details?.recentBlockhash).toBe(partnerBlockhash);
     expect(result.details).not.toHaveProperty("lastValidBlockHeight");
@@ -282,11 +279,11 @@ describe("craftTransaction", () => {
       asset: { type: "native" },
     });
 
-    const deserialized = VersionedTransaction.deserialize(
-      Buffer.from(result.transaction, "base64"),
+    const deserialized = decodeMessage(
+      decodeTransaction(Buffer.from(result.transaction, "base64")),
     );
-    expect(deserialized.message.staticAccountKeys[0].toBase58()).toBe(TEST_ADDRESS);
-    expect(deserialized.message.recentBlockhash).toBe(TEST_BLOCKHASH);
+    expect(deserialized.staticAccounts[0]).toBe(TEST_ADDRESS);
+    expect(deserialized.lifetimeToken).toBe(TEST_BLOCKHASH);
     expect(result.details?.recentBlockhash).toBe(TEST_BLOCKHASH);
     expect(result.details?.lastValidBlockHeight).toBe(280064048);
     expect(result.details?.estimatedFee).toBe("5000");
@@ -677,7 +674,7 @@ function createMockChainApi(blockhash: string, lastValidBlockHeight: number): Ch
     blockhash,
     lastValidBlockHeight,
   };
-  const mockRecentPrioritizationFees: RecentPrioritizationFees[] = [];
+  const mockRecentPrioritizationFees: PrioritizationFee[] = [];
   return {
     getLatestBlockhash: jest.fn().mockResolvedValue(mockBlockhash),
     getSimulationComputeUnits: jest.fn().mockResolvedValue(null),

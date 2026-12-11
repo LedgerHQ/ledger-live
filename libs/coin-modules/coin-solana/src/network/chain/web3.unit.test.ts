@@ -3,14 +3,18 @@ import {
   ComputeBudgetInstruction,
   identifyComputeBudgetInstruction,
 } from "@solana-program/compute-budget";
-import { STAKE_PROGRAM_ADDRESS } from "@solana-program/stake";
 import { getTransferSolInstruction } from "@solana-program/system";
 import { TOKEN_2022_PROGRAM_ADDRESS, TOKEN_PROGRAM_ADDRESS } from "@solana-program/token-2022";
 import { address as toAddress, createNoopSigner, type Instruction } from "@solana/kit";
 import BigNumber from "bignumber.js";
-import { PublicKey, VersionedTransaction } from "@solana/web3.js";
 import { PARSED_PROGRAMS } from "./program/constants";
 import type { ChainAPI } from "../index";
+import {
+  decodeMessage,
+  decodeTransaction,
+  getFirstInstruction,
+  getRecentBlockhash,
+} from "./transaction";
 import {
   appendMaybePriorityFeeInstructions,
   buildCreateAssociatedTokenAccountInstruction,
@@ -153,20 +157,14 @@ describe("appendMaybePriorityFeeInstructions", () => {
 });
 
 describe("getStakeAccountAddressWithSeed", () => {
-  it.each(["", "stake:0", "a".repeat(32), "é".repeat(16)])(
-    "derives the same address as PublicKey.createWithSeed for the seed %j",
-    async seed => {
-      const expected = await PublicKey.createWithSeed(
-        new PublicKey(OWNER),
-        seed,
-        new PublicKey(STAKE_PROGRAM_ADDRESS),
-      );
-
-      expect(await getStakeAccountAddressWithSeed({ fromAddress: OWNER, seed })).toEqual(
-        expected.toBase58(),
-      );
-    },
-  );
+  it.each([
+    ["", "ETNHYaTwp3xKA8AnVworqchqYUAqygUbnUyuYX2VHwSP"],
+    ["stake:0", "Hpwww9EgEJihqz345jEqU6RSQ3UWG9nbGLXXk7g2e44p"],
+    ["a".repeat(32), "9rR55d4FbVhNM9WYhaL7Kuwo9TERNNCi4NtwnGAhBhKJ"],
+    ["é".repeat(16), "7RKui16Z4gLZMdKFxu1NDGSJH67D3Bcr34ebDBmE8cek"],
+  ])("derives the address web3.js derived for the seed %j", async (seed, expected) => {
+    expect(await getStakeAccountAddressWithSeed({ fromAddress: OWNER, seed })).toEqual(expected);
+  });
 
   it("rejects a seed longer than 32 bytes", async () => {
     await expect(
@@ -188,15 +186,16 @@ describe("getTokenAccruedInterestDelta", () => {
     await getTokenAccruedInterestDelta(api, BigNumber(1234), 2, MINT, OWNER);
 
     const [bytes, options] = simulateTransaction.mock.calls[0];
-    const { message } = VersionedTransaction.deserialize(bytes);
-    const [instruction] = message.compiledInstructions;
-    expect(message.staticAccountKeys.map(key => key.toBase58())).toEqual([
+    const transaction = decodeTransaction(bytes);
+    expect(decodeMessage(transaction).staticAccounts).toEqual([
       OWNER,
       TOKEN_2022_PROGRAM_ADDRESS,
       MINT,
     ]);
-    expect(Buffer.from(instruction.data).toString("hex")).toBe("17d204000000000000");
-    expect(message.recentBlockhash).toBe("11111111111111111111111111111111");
+    expect(Buffer.from(getFirstInstruction(transaction)?.data ?? []).toString("hex")).toBe(
+      "17d204000000000000",
+    );
+    expect(getRecentBlockhash(transaction)).toBe("11111111111111111111111111111111");
     expect(options).toEqual({ sigVerify: false, replaceRecentBlockhash: true });
   });
 
