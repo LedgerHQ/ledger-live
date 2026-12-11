@@ -5,12 +5,20 @@ import { combine } from "./combine";
 jest.mock("../../network/api");
 jest.mock("@ledgerhq/logs");
 // Mock the iso-filecoin-backed validator so synthetic test addresses pass.
-jest.mock("../../network/addresses", () => ({
-  validateAddress: (input: string) => ({
-    isValid: input !== "INVALID",
-    parsedAddress: { toString: () => input },
-  }),
-}));
+jest.mock("../../network/addresses", () => {
+  const actual = jest.requireActual("../../network/addresses");
+  return {
+    ...actual,
+    validateAddress: (input: string) => {
+      const real = actual.validateAddress(input);
+      if (real.isValid) return real;
+      return {
+        isValid: input !== "INVALID",
+        parsedAddress: { toString: () => input },
+      };
+    },
+  };
+});
 jest.mock("../../erc20/tokenAccounts", () => ({
   abiEncodeTransferParams: (_recipient: string, _amount: string) => "0xencoded",
   encodeTxnParams: (_data: string) => "encoded-params",
@@ -84,6 +92,48 @@ describe("craftTransaction", () => {
     expect(parsed.message.nonce).toBe(5);
     expect(parsed.message.value).toBe("1000000000000000000");
     expect(parsed.message.method).toBe(0);
+  });
+
+  describe("native method choice", () => {
+    const F4_RECIPIENT = "f410fncojwmrseefktoco6rcnb3zv2eiqfli7muhvqma";
+    const ETH_RECIPIENT = "0x689c9b3232210aa9b84ef444d0ef35d11102ad1f";
+    const INVOKE_EVM = 3844450837;
+
+    const nativeIntentTo = (recipient: string) => ({
+      intentType: "transaction" as const,
+      type: "send" as const,
+      sender: "f1abjxfbp274xpdqcpuaykwkfb43omjotacm2p3za",
+      recipient,
+      amount: 1_000n,
+      asset: { type: "native" as const },
+      useAllAmount: false,
+    });
+
+    const craftedMessage = async (recipient: string) =>
+      JSON.parse((await craftTransaction(nativeIntentTo(recipient))).transaction).message;
+
+    it.each([
+      ["f1", "f1z4nykg7q6q5qnxs7h4zknhlqbqhq5jxcqm5qw4y", 0],
+      ["f410", F4_RECIPIENT, INVOKE_EVM],
+      ["0x", ETH_RECIPIENT, INVOKE_EVM],
+    ])(
+      "crafts and estimates a send to an %s recipient with method %s",
+      async (_kind, recipient, method) => {
+        const message = await craftedMessage(recipient);
+
+        expect(message.method).toBe(method);
+        expect(message.params).toBe("");
+        expect(mockedFetch).toHaveBeenLastCalledWith(
+          expect.objectContaining({ methodNum: method }),
+        );
+      },
+    );
+
+    it("targets the f410 form of a 0x recipient", async () => {
+      const message = await craftedMessage(ETH_RECIPIENT);
+
+      expect(message.to).toBe(F4_RECIPIENT);
+    });
   });
 
   it("throws on unknown asset type (no silent native fallback)", async () => {
