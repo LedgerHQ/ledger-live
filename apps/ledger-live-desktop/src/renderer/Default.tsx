@@ -28,7 +28,7 @@ import { isFullscreenOverlayRoute, isWallet40Page } from "LLD/components/Page/ut
 import { useIsAccountDetailPage } from "LLD/features/AccountDetail/hooks/useIsAccountDetailPage";
 import { useIsNewSettingsPage } from "LLD/features/Settings/hooks/useIsNewSettingsPage";
 import { useNewSettingsIdentify } from "LLD/features/Settings/hooks/useNewSettingsIdentify";
-import AnalyticsConsole from "~/renderer/components/AnalyticsConsole";
+import AnalyticsConsole from "LLD/components/AnalyticsConsole";
 import ThemeConsole from "~/renderer/components/ThemeConsole";
 import DebugMock from "~/renderer/components/debug/DebugMock";
 import DebugSkeletons from "~/renderer/components/debug/DebugSkeletons";

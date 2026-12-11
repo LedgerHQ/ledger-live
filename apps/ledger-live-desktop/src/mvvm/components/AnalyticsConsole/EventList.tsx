@@ -1,5 +1,4 @@
 import React from "react";
-import { Flex } from "@ledgerhq/react-ui";
 import useAnalyticsEventsLog from "./useAnalyticsEventsLog";
 import Event from "./Event";
 
@@ -11,7 +10,7 @@ type ListProps = {
 const EventList: React.FC<ListProps> = ({ showExtraProps, hideSyncEvents }) => {
   const { items } = useAnalyticsEventsLog();
   return (
-    <Flex flexDirection="column-reverse" width="300px" flex={1}>
+    <div className="flex w-320 flex-col-reverse gap-6 p-8">
       {items
         .filter(event => !(hideSyncEvents && event.eventName.startsWith("Sync")))
         .map((item, _, filteredItems) => {
@@ -19,12 +18,12 @@ const EventList: React.FC<ListProps> = ({ showExtraProps, hideSyncEvents }) => {
             Math.abs(item.date.getTime() - filteredItems[filteredItems.length - 1].date.getTime()) <
             1000;
           return (
-            <Flex flexShrink={1} key={item.id}>
+            <div className="flex shrink" key={item.id}>
               <Event {...item} showExtraProps={showExtraProps} isLast={isLast} />
-            </Flex>
+            </div>
           );
         })}
-    </Flex>
+    </div>
   );
 };
 

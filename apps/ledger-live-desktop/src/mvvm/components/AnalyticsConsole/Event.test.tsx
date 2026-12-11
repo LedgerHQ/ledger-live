@@ -47,7 +47,6 @@ describe("Event Component", () => {
       eventProperties: { key1: ["test1", "test2"] },
     };
     render(<Event {...props} />);
-
     expect(screen.getByText(/key1: \[test1, test2\]/i)).toBeVisible();
   });
 });

@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { map } from "rxjs/operators";
 import { analyticsEvents$ } from "@shared/analytics";
-import { LoggableEventRenderable } from "./types";
+import type { LoggableEventRenderable } from "./types";
 
 export default function useAnalyticsEventsLog(limit = 40) {
   const id = useRef(0);
