@@ -24,6 +24,8 @@
   "dependencies": {
     "@ledgerhq/devices": "catalog:",
     "@ledgerhq/live-network": "catalog:",
+    "@ledgerhq/logs": "catalog:",
+    "@noble/hashes": "catalog:",
     "@reduxjs/toolkit": "catalog:",
     "@shared/api-services": "workspace:^",
     "@shared/auth": "workspace:^",
