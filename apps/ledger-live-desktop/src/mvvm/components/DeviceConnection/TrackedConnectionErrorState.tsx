@@ -1,34 +1,34 @@
 import React from "react";
-import { getConnectDeviceSubError } from "@ledgerhq/live-dmk-shared";
+import { getConnectDeviceSubError, type ConnectionErrorUIState } from "@ledgerhq/live-dmk-shared";
 import { useDeviceIntentTracking } from "@ledgerhq/live-dmk-shared/react";
-import {
-  BaseConnectionErrorTypes,
-  ConnectDeviceUIStateTypes,
-  type ConnectDeviceUIState,
-} from "@ledgerhq/live-dmk-desktop";
+import { BaseConnectionErrorTypes, type ConnectionError } from "@ledgerhq/live-dmk-desktop";
 
-import { ConnectionErrorState as ConnectionErrorContent } from "LLD/components/DeviceConnection";
-import { TrackDIEScreen } from "../../components/TrackDIEScreen";
+import { ConnectionErrorState as ConnectionErrorContent } from "./ConnectionErrorState";
+import { TrackDIEScreen } from "LLD/components/DeviceIntentExecutor/components/TrackDIEScreen";
 import {
   CONNECT_DEVICE_BUTTON,
   getTrackingTransport,
   PAGE_CONNECT_DEVICE,
   trackConnectDeviceButtonClicked,
-} from "../../utils/trackDeviceIntent";
+} from "LLD/components/DeviceIntentExecutor/utils/trackDeviceIntent";
 
-type ConnectionErrorStateProps = {
-  state: Extract<ConnectDeviceUIState, { type: typeof ConnectDeviceUIStateTypes.ConnectionError }>;
+type TrackedConnectionErrorStateProps = {
+  state: ConnectionErrorUIState<ConnectionError>;
+  /** Sent with the page when the flow knows it. The DIE does not send it. */
+  isNewDevice?: boolean;
 };
 
-export function ConnectionErrorState({
+export function TrackedConnectionErrorState({
   state,
-}: Readonly<ConnectionErrorStateProps>): React.ReactNode {
+  isNewDevice,
+}: Readonly<TrackedConnectionErrorStateProps>): React.ReactNode {
   const { sourceFlow, analyticsProperties } = useDeviceIntentTracking();
 
   if (state.error.type !== BaseConnectionErrorTypes.Unknown) {
     return null;
   }
 
+  const subError = getConnectDeviceSubError(state.error);
   const { retry } = state;
 
   return (
@@ -37,7 +37,8 @@ export function ConnectionErrorState({
         category={PAGE_CONNECT_DEVICE.ConnectionError}
         modelId={state.device.deviceModelId}
         transport={getTrackingTransport(state.device.transport)}
-        subError={getConnectDeviceSubError(state.error)}
+        {...(isNewDevice === undefined ? {} : { isNewDevice })}
+        subError={subError}
         refreshSource
       />
       <ConnectionErrorContent
@@ -47,6 +48,7 @@ export function ConnectionErrorState({
             trackConnectDeviceButtonClicked({
               sourceFlow,
               button: CONNECT_DEVICE_BUTTON.Retry,
+              subError,
               extraProperties: analyticsProperties,
             });
             retry();

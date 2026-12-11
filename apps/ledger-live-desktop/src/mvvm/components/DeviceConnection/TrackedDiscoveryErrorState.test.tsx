@@ -12,17 +12,17 @@ import {
   CONNECT_DEVICE_BUTTON,
   PAGE_CONNECT_DEVICE,
   trackConnectDeviceButtonClicked,
-} from "../../utils/trackDeviceIntent";
-import { DeviceIntentTrackingTestWrapper } from "../testUtils";
-import { DiscoveryErrorState } from "./DiscoveryErrorState";
+} from "LLD/components/DeviceIntentExecutor/utils/trackDeviceIntent";
+import { DeviceIntentTrackingTestWrapper } from "LLD/components/DeviceIntentExecutor/Connection/testUtils";
+import { TrackedDiscoveryErrorState } from "./TrackedDiscoveryErrorState";
 
 jest.mock("@shared/analytics-react", () => ({
   ...jest.requireActual("@shared/analytics-react"),
   TrackScreen: jest.fn(() => null),
 }));
 
-jest.mock("../../utils/trackDeviceIntent", () => ({
-  ...jest.requireActual("../../utils/trackDeviceIntent"),
+jest.mock("LLD/components/DeviceIntentExecutor/utils/trackDeviceIntent", () => ({
+  ...jest.requireActual("LLD/components/DeviceIntentExecutor/utils/trackDeviceIntent"),
   trackConnectDeviceButtonClicked: jest.fn(),
 }));
 
@@ -33,7 +33,7 @@ type DiscoveryErrorUIState = Extract<
 
 function renderState(state: Partial<DiscoveryErrorUIState> = {}) {
   return render(
-    <DiscoveryErrorState
+    <TrackedDiscoveryErrorState
       state={
         {
           type: ConnectDeviceUIStateTypes.DiscoveryError,
@@ -48,7 +48,7 @@ function renderState(state: Partial<DiscoveryErrorUIState> = {}) {
   );
 }
 
-describe("DiscoveryErrorState (DIE)", () => {
+describe("TrackedDiscoveryErrorState", () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });

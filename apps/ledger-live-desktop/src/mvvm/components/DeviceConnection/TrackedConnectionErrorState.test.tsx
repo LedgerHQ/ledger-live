@@ -12,17 +12,20 @@ import {
   CONNECT_DEVICE_BUTTON,
   PAGE_CONNECT_DEVICE,
   trackConnectDeviceButtonClicked,
-} from "../../utils/trackDeviceIntent";
-import { DeviceIntentTrackingTestWrapper, makeKnownDevice } from "../testUtils";
-import { ConnectionErrorState } from "./ConnectionErrorState";
+} from "LLD/components/DeviceIntentExecutor/utils/trackDeviceIntent";
+import {
+  DeviceIntentTrackingTestWrapper,
+  makeKnownDevice,
+} from "LLD/components/DeviceIntentExecutor/Connection/testUtils";
+import { TrackedConnectionErrorState } from "./TrackedConnectionErrorState";
 
 jest.mock("@shared/analytics-react", () => ({
   ...jest.requireActual("@shared/analytics-react"),
   TrackScreen: jest.fn(() => null),
 }));
 
-jest.mock("../../utils/trackDeviceIntent", () => ({
-  ...jest.requireActual("../../utils/trackDeviceIntent"),
+jest.mock("LLD/components/DeviceIntentExecutor/utils/trackDeviceIntent", () => ({
+  ...jest.requireActual("LLD/components/DeviceIntentExecutor/utils/trackDeviceIntent"),
   trackConnectDeviceButtonClicked: jest.fn(),
 }));
 
@@ -31,9 +34,10 @@ type ConnectionErrorUIState = Extract<
   { type: typeof ConnectDeviceUIStateTypes.ConnectionError }
 >;
 
-function renderState(state: Partial<ConnectionErrorUIState> = {}) {
+function renderState(state: Partial<ConnectionErrorUIState> = {}, isNewDevice?: boolean) {
   return render(
-    <ConnectionErrorState
+    <TrackedConnectionErrorState
+      isNewDevice={isNewDevice}
       state={
         {
           type: ConnectDeviceUIStateTypes.ConnectionError,
@@ -49,7 +53,7 @@ function renderState(state: Partial<ConnectionErrorUIState> = {}) {
   );
 }
 
-describe("ConnectionErrorState (DIE)", () => {
+describe("TrackedConnectionErrorState", () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
@@ -63,6 +67,25 @@ describe("ConnectionErrorState (DIE)", () => {
       expect.objectContaining({ category: PAGE_CONNECT_DEVICE.ConnectionError }),
       undefined,
     );
+  });
+
+  it("GIVEN a flow that knows the device is new WHEN rendering THEN it tracks the page with isNewDevice", () => {
+    // WHEN
+    renderState({}, true);
+
+    // THEN
+    expect(jest.mocked(TrackScreen)).toHaveBeenCalledWith(
+      expect.objectContaining({ category: PAGE_CONNECT_DEVICE.ConnectionError, isNewDevice: true }),
+      undefined,
+    );
+  });
+
+  it("GIVEN the DIE, which does not know whether the device is new, WHEN rendering THEN it tracks the page without isNewDevice", () => {
+    // WHEN
+    renderState();
+
+    // THEN
+    expect(jest.mocked(TrackScreen).mock.calls[0][0]).not.toHaveProperty("isNewDevice");
   });
 
   it("GIVEN an unknown connection error WHEN clicking the retry CTA THEN it tracks the button and calls retry", async () => {
