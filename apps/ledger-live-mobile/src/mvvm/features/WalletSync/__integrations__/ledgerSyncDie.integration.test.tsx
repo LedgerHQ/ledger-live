@@ -36,9 +36,9 @@ import ManageInstancesDrawer from "../screens/ManageInstances/ManageInstancesDra
 import { useManageInstancesDrawer } from "../screens/ManageInstances/useManageInstanceDrawer";
 import ManageKeyDrawer from "../screens/ManageKey/ManageKeyDrawer";
 import { useManageKeyDrawer } from "../screens/ManageKey/useManageKeyDrawer";
-import { QueuedBottomSheet } from "@shared/ui-queued-bottom-sheet";
 import { Steps } from "../types/Activation";
 import { AnalyticsEvents } from "../Analytics/enums";
+import { activationSheet, LEGACY_DRAWER } from "./shared";
 
 const mockGetOrCreateTrustchain = jest.fn();
 const mockRemoveMember = jest.fn();
@@ -445,12 +445,6 @@ describe("Ledger Sync device steps on DIE, opened over the entry screen", () => 
   });
 
   describe("Ledger Sync drawers", () => {
-    const LEGACY_DRAWER = "drawer-backdrop";
-    const activationSheet = () =>
-      screen
-        .UNSAFE_getAllByType(QueuedBottomSheet)
-        .find(sheet => sheet.props.testID === "wallet-sync-activation-sheet");
-
     it("should open the activation drawer on the Lumen sheet", async () => {
       render(<SettingsEntry />, { overrideInitialState: initialState({}) });
 
@@ -912,14 +906,7 @@ describe("Ledger Sync device steps on DIE, opened over the entry screen", () => 
 
       pressBack();
 
-      await waitFor(() =>
-        expect(
-          screen
-            .UNSAFE_getAllByType(QueuedBottomSheet)
-            .find(sheet => sheet.props.testID === "wallet-sync-activation-sheet")?.props
-            .isRequestingToBeOpened,
-        ).toBe(false),
-      );
+      await waitFor(() => expect(activationSheet()?.props.isRequestingToBeOpened).toBe(false));
       expect(screen.getByText("entry screen")).toBeVisible();
     });
 
