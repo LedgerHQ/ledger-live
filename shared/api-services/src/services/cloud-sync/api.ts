@@ -1,9 +1,4 @@
-import {
-  createApi,
-  fetchBaseQuery,
-  retry,
-  type FetchBaseQueryError,
-} from "@reduxjs/toolkit/query/react";
+import { createApi, fetchBaseQuery, retry } from "@reduxjs/toolkit/query/react";
 import { CLOUD_SYNC_REDUCER_PATH } from "./constants";
 import { cloudSyncBackoff, shouldRetryCloudSyncRequest } from "./retry";
 
@@ -18,8 +13,8 @@ export const cloudSyncApi = createApi({
   reducerPath: CLOUD_SYNC_REDUCER_PATH,
   baseQuery: retry(fetchBaseQuery({ baseUrl: "" }), {
     backoff: cloudSyncBackoff,
-    retryCondition: (error, _args, { baseQueryApi, attempt }) =>
-      shouldRetryCloudSyncRequest(error as FetchBaseQueryError, baseQueryApi.type, attempt),
+    retryCondition: (_error, _args, { baseQueryApi, attempt }) =>
+      shouldRetryCloudSyncRequest(baseQueryApi.type, attempt),
   }),
   tagTypes: [],
   endpoints: () => ({}),
