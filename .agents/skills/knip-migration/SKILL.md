@@ -34,7 +34,7 @@ Because of this wildcard, knip considers **every top-level `src/*.ts` file "used
 detect unused ("zombie") top-level source files. So a package needs to **replace the `./*` wildcard with explicit, minimal subpath exports** that enumerate
 the package's true public API.
 
-> The few libs already pointed at knip (e.g. `libs/live-wallet`, `libs/live-dmk-mobile`) still keep the `./*`
+> The few libs already pointed at knip (e.g. `libs/live-dmk-mobile`) still keep the `./*`
 > wildcard, so they are only *partially* migrated — **do not** copy them as the template.
 
 ## New package = born migrated

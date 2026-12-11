@@ -2,7 +2,7 @@ import "../../live-common-setup";
 import { afterEach, describe, expect, it, spyOn } from "bun:test";
 import BigNumber from "bignumber.js";
 import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
-import { descriptorToAccount } from "@ledgerhq/live-wallet/accounts";
+import { descriptorToAccount } from "./descriptorToAccount";
 import { getGasLimit } from "@ledgerhq/live-common/families/evm/utils";
 import type { Transaction as EvmTransaction } from "@ledgerhq/live-common/families/evm/types";
 import type { Operation } from "@ledgerhq/types-live";

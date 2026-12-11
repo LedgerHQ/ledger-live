@@ -12,7 +12,7 @@ import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import type { TokenCurrency } from "@domain/entity-currency-token";
 import { getCurrencyForAccount, type Account, type AccountLike } from "@ledgerhq/types-live";
 import { getMainAccount, getParentAccount } from "@ledgerhq/ledger-wallet-framework/account/index";
-import { integrateNewAccountDescriptor } from "@ledgerhq/live-wallet/accounts";
+import { integrateNewAccountDescriptor } from "../../wallet/compatibility/descriptorToAccount";
 import { createCommandOutput } from "../../output";
 import {
   accountOption,
@@ -211,8 +211,8 @@ export async function executeSwapCommand({
 
   await out.run(async () => {
     const syncCache = makeCacheSystem({
-      saveData: async () => {},
-      getData: async () => undefined,
+      saveData: () => Promise.resolve(),
+      getData: () => Promise.resolve(undefined),
     });
 
     const toAccountArg = flags["to-account"];

@@ -1,30 +1,39 @@
-import { of } from "rxjs";
 import { contact, contactsInitialState } from "@domain/entity-contact";
-import type { Account } from "@ledgerhq/types-live";
-import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
-import { parseAnyAccountId, type AnyAccountId } from "@domain/entity-account";
+import { mockAddressAccountDescriptor } from "@domain/entity-account-descriptor/schema.mock";
+import { AccountIdSchema, parseAnyAccountId, type AnyAccountId } from "@domain/entity-account";
+import { mockAccountEntry } from "@domain/entity-account/schema.mock";
+import type { LegacyAccountsSyncEntry } from "@domain/entity-account/cloud-sync";
 import {
   createWalletsync,
   type WalletSyncDocument,
   type WalletSyncLocalState,
 } from "../walletSyncComposition";
-import type { CloudSyncDataManagerResolutionContext } from "../accounts";
 
-const account1 = genAccount("composition-1");
-const account2 = genAccount("composition-2");
+const descriptorOf = (index: number) =>
+  mockAddressAccountDescriptor({
+    key: `0x${index.toString(16).padStart(40, "0")}`,
+    path: `m/44h/60h/${index}h/0/0`,
+  });
+
+const legacyIdOf = (index: number) =>
+  AccountIdSchema.parse(`js:2:ethereum:0x${index.toString(16).padStart(40, "0")}:`);
+
+const account1 = { ...mockAccountEntry({ descriptor: descriptorOf(1) }), legacyId: legacyIdOf(1) };
+const account2 = {
+  id: legacyIdOf(2),
+  accountUUID: mockAccountEntry({ descriptor: descriptorOf(2) }).accountUUID,
+};
 
 const ctx = {
-  getAccountBridge: () => ({ sync: (initial: Account) => of(() => initial) }),
-  bridgeCache: {
-    hydrateCurrency: () => Promise.resolve(null),
-    prepareCurrency: () => Promise.resolve(null),
-  },
-} as unknown as CloudSyncDataManagerResolutionContext;
+  migrateLegacyEntry: (entry: LegacyAccountsSyncEntry) => ({
+    descriptor: descriptorOf(entry.index),
+  }),
+};
 
 function makeLocalState(overrides: Partial<WalletSyncLocalState> = {}): WalletSyncLocalState {
   return {
-    accounts: { list: [account1], nonImportedAccountInfos: [] },
-    accountNames: new Map([[account1.id, "Local name"]]),
+    accounts: { entries: [account1], complete: true, contexts: {} },
+    accountNames: new Map([[account1.legacyId, "Local name"]]),
     contacts: [...contactsInitialState.contacts],
     recentAddresses: { bitcoin: [{ address: "bc1local", lastUsed: 1000 }] },
     ...overrides,
@@ -32,7 +41,7 @@ function makeLocalState(overrides: Partial<WalletSyncLocalState> = {}): WalletSy
 }
 
 const emptyLocalState = {
-  accounts: { list: [], nonImportedAccountInfos: [] },
+  accounts: { entries: [], complete: true, contexts: {} },
   accountNames: new Map<AnyAccountId, string>(),
   contacts: [...contactsInitialState.contacts],
   recentAddresses: {},
@@ -41,11 +50,11 @@ const emptyLocalState = {
 const validAccountsSlice = [
   {
     id: account2.id,
-    currencyId: account2.currency.id,
-    freshAddress: account2.freshAddress,
-    seedIdentifier: account2.seedIdentifier,
-    derivationMode: account2.derivationMode,
-    index: account2.index,
+    currencyId: "ethereum",
+    freshAddress: descriptorOf(2).key,
+    seedIdentifier: "",
+    derivationMode: "",
+    index: 2,
   },
 ];
 
@@ -76,7 +85,7 @@ describe("walletsync composition", () => {
 
       const local = walletsync.applyUpdate(makeLocalState(), resolved.update);
       expect(local.accountNames.get(parseAnyAccountId(account2.id))).toBe("Distant name");
-      expect(local.accounts.list.map(a => a.id)).toContain(account2.id);
+      expect(local.accounts.entries.map(e => e.accountUUID)).toContain(account2.accountUUID);
     });
 
     it("leaves the corrupted slice untouched instead of overwriting it with local data", () => {
@@ -93,10 +102,11 @@ describe("walletsync composition", () => {
     it("still pushes the healthy modules' changes", () => {
       const { hasChanges, nextState } = walletsync.diffLocalToDistant(makeLocalState(), corrupted);
       expect(hasChanges).toBe(true);
-      expect(nextState.accountNames).toEqual({ [account1.id]: "Local name" });
-      // account2 is distant-only and was not imported locally, so it is dropped
-      const pushedAccounts = nextState.accounts as { id: string }[];
-      expect(pushedAccounts.map(a => a.id)).toEqual([account1.id]);
+      expect(nextState.accountNames).toEqual({ [account1.legacyId]: "Local name" });
+      // account2 is distant-only and was not added locally, so it is dropped
+      expect(nextState.accounts).toEqual({
+        descriptors: [expect.stringContaining(account1.descriptor.key)],
+      });
     });
   });
 

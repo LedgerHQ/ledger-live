@@ -141,7 +141,6 @@ const mockUSDSTokenAccount: TokenAccount = {
 const walletState: WalletState = {
   accountNames: new Map(),
   walletSync: { walletSyncState: { data: null, version: 0 } },
-  nonImportedAccountInfos: [],
   recentAddresses: {},
 };
 

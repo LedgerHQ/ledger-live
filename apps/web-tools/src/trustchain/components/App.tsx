@@ -45,7 +45,7 @@ import { State } from "./types";
 
 const initialState: State = {
   accounts: [],
-  nonImportedAccounts: [],
+  remoteAccounts: [],
   walletState: {
     accountNames: new Map(),
     contacts: contactsInitialState.contacts,

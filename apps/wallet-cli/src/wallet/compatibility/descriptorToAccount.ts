@@ -9,8 +9,14 @@ import {
   emptyHistoryCache,
 } from "@ledgerhq/ledger-wallet-framework/account/index";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
-import type { Account } from "@ledgerhq/types-live";
-import type { AccountDescriptor } from "./schema";
+import { firstValueFrom, reduce } from "rxjs";
+import type {
+  Account,
+  AccountBridge,
+  BridgeCacheSystem,
+  TransactionCommon,
+} from "@ledgerhq/types-live";
+import type { AccountDescriptorV0 as AccountDescriptor } from "../../shared/accountDescriptor/v0";
 
 /**
  * Restores the essential fields of an Account from a wallet sync descriptor.
@@ -86,3 +92,20 @@ export const descriptorToAccount = ({
     balanceHistoryCache: emptyHistoryCache,
   };
 };
+
+/** The account a descriptor names, after a first full sync. */
+export async function integrateNewAccountDescriptor<T extends TransactionCommon>(
+  accountDescriptor: AccountDescriptor,
+  getAccountBridge: (account: Account) => AccountBridge<T> | Promise<AccountBridge<T>>,
+  bridgeCache: BridgeCacheSystem,
+  blacklistedTokenIds?: string[],
+): Promise<Account> {
+  const placeholder = descriptorToAccount(accountDescriptor);
+  const bridge = await getAccountBridge(placeholder);
+  await bridgeCache.prepareCurrency(placeholder.currency);
+  return firstValueFrom(
+    bridge
+      .sync(placeholder, { paginationConfig: {}, blacklistedTokenIds })
+      .pipe(reduce((account, update: (a: Account) => Account) => update(account), placeholder)),
+  );
+}

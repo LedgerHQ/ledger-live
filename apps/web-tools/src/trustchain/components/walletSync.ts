@@ -1,11 +1,11 @@
 import { z } from "zod";
-import { accountsSyncModule } from "@ledgerhq/live-wallet/accounts";
+import { accountsSyncSchema } from "@domain/entity-account/cloud-sync";
 import { accountNamesSyncModule } from "@domain/entity-account-name";
 import { contactsSyncModule } from "@domain/entity-contact";
 import { recentAddressesSyncModule } from "@domain/entity-recent-addresses";
 
 export const liveSchema = z.object({
-  accounts: z.optional(accountsSyncModule.schema),
+  accounts: z.optional(accountsSyncSchema),
   accountNames: z.optional(accountNamesSyncModule.schema),
   contacts: z.optional(contactsSyncModule.schema),
   recentAddresses: z.optional(recentAddressesSyncModule.schema),

@@ -247,7 +247,7 @@ test("an allowlisted rule flag on the lint script passes, in either spelling", (
       lint: "oxlint ./src -A no-console",
       "lint:fix": "pnpm lint --fix",
     }),
-    "libs/b/package.json": manifest({ lint: "oxlint ./src --deny=import/no-cycle" }),
+    "libs/b/package.json": manifest({ lint: "oxlint ./src --allow=no-console" }),
   });
   assert.deepEqual(messages(root, "libs/a"), []);
   assert.deepEqual(messages(root, "libs/b"), []);

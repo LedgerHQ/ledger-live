@@ -7,7 +7,7 @@ RTK slice for WalletSync protocol state (distant data + version).
 
 State shape: `{ walletSyncState: WSState }`. Tracks the current sync status (version, distant state blob). Exports `walletSyncSlice` and action `walletSyncUpdate`.
 
-> Account-related sync state (`nonImportedAccountInfos`) lives in [`@ledgerhq/live-wallet/accounts`](../../../libs/live-wallet/src/accounts/) until `@domain/entity-account` exists.
+> The account list sync lives in [`@domain/entity-account/cloud-sync`](../account/src/cloud-sync/).
 
 ## Related documentation
 

@@ -1,7 +1,7 @@
 # 5 · CloudSyncDataManager
 
 > Layer 4 of the [Ledger Sync stack](./README.md). Code:
-> [`shared/cloud-sync-module`](../../shared/cloud-sync-module) (aggregation core) · entity modules in [`domain/entity/`](../../domain/entity/) · accounts module in [`libs/live-wallet/src/accounts`](../../libs/live-wallet/src/accounts).
+> [`shared/cloud-sync-module`](../../shared/cloud-sync-module) (aggregation core) · entity modules in [`domain/entity/`](../../domain/entity/) · accounts module in [`domain/entity/account/src/cloud-sync`](../../domain/entity/account/src/cloud-sync).
 
 `CloudSyncDataManager` is where Ledger Wallet's world (rich `Account` objects, names, …) meets
 the wallet-sync data model (minimal descriptors stored in Cloud Sync). It owns all the
@@ -62,7 +62,7 @@ inferred automatically.
 ```mermaid
 flowchart TB
     root["root CloudSyncDataManager<br/>(createAggregator)"]
-    root --> accounts["<b>accounts</b><br/>Account[] ⇄ AccountDescriptor[]"]
+    root --> accounts["<b>accounts</b><br/>AccountEntry[] ⇄ descriptor strings"]
     root --> accountNames["<b>accountNames</b><br/>id → name"]
     root --> recent["<b>recentAddresses</b>"]
 ```
@@ -77,7 +77,7 @@ const root = createAggregator(modules);
 
 | Module | Package |
 |---|---|
-| `accounts` | [`libs/live-wallet/src/accounts/cloudSyncModule.ts`](../../libs/live-wallet/src/accounts/cloudSyncModule.ts) |
+| `accounts` | [`domain/entity/account`](../../domain/entity/account/src/cloud-sync) (`@domain/entity-account/cloud-sync`) |
 | `accountNames` | [`domain/entity/account-name`](../../domain/entity/account-name) |
 | `recentAddresses` | [`domain/entity/recent-addresses`](../../domain/entity/recent-addresses) |
 
@@ -94,47 +94,41 @@ const root = createAggregator(modules);
 
 ## The `accounts` module
 
-The most involved module ([`libs/live-wallet/src/accounts/cloudSyncModule.ts`](../../libs/live-wallet/src/accounts/cloudSyncModule.ts)).
+[`createAccountsSyncModule`](../../domain/entity/account/src/cloud-sync/cloudSyncModule.ts) syncs the account list as [`AccountDescriptor`](../../domain/entity/account-descriptor) strings. It works on the entries of the `accounts` slice of [`@domain/entity-account`](../../domain/entity/account), never on a legacy `Account`.
 
-- **LocalState**: `{ list: Account[], nonImportedAccountInfos }` — the full rich accounts plus a
-  queue of accounts that failed to import (for retry).
-- **DistantState**: `AccountDescriptor[]` — the minimum to restore an account:
+- **LocalState**: `{ entries, complete, contexts }`. `entries` are the slice's `{ accountUUID, descriptor, legacyId? }`: the legacy accounts mirrored by `connectAccountsStore`, and the remote-only accounts (no `legacyId`). `complete` is false while a legacy account has no entry. `contexts` are what the legacy accounts keep beside their descriptor (Aleo: the view key), by `AccountUUID`.
+- **DistantState**: `{ descriptors: string[], contexts?: { [accountUUID]: object }, unmigrated?: unknown[] }`, compared by `AccountUUID`. The document is end-to-end encrypted, so a context may hold a secret, as the v1 id did.
 
-  ```ts
-  type AccountDescriptor = {
-    id: string; currencyId: string; freshAddress: string;
-    seedIdentifier: string; derivationMode: string; index: number;
-  };
-  ```
+```text
+{ "descriptors": ["account:2:utxo:bitcoin:xpub6B…:m/84h/0h/0h", "account:2:address:ethereum:0x71C7…:m/44h/60h/0h/0/0"] }
+```
 
 ```mermaid
 flowchart TB
-    subgraph diff["diffLocalToDistant (sync) — what to push"]
-        d1["diff by id: which local accounts are missing in latestDistantState<br/>(ignoring those in nonImportedAccountInfos), and which were removed locally"]
-        d1 --> d2["returns { hasChanges, nextState: AccountDescriptor[] }"]
+    subgraph local["LocalState: accounts slice entries"]
+        legacy["legacy accounts<br/>connectAccountsStore"]
+        remote["remote-only entries<br/>persisted with the wallet state"]
     end
-
-    subgraph resolve["resolveIncrementalUpdate (async) — how to apply an incoming change"]
-        r0{incomingState falsy?} -->|yes| r0b["hasChanges: false<br/>(data no longer available)"]
-        r0 -->|no| r1["diff by id between incoming and latest distant state"]
-        r1 --> r2["for each new account + remaining nonImportedAccountInfos:<br/>synchronize with AccountBridge — AccountDescriptor ⇒ Account"]
-        r2 --> r3["failures ⇒ nonImportedAccountInfos[] (with backoff)<br/>successes ⇒ added[]<br/>deleted ⇒ removed[]"]
-        r3 --> r4["returns { hasChanges, update: { added, removed, nonImportedAccountInfos } }"]
+    subgraph module["createAccountsSyncModule"]
+        diff["diffLocalToDistant<br/>push local descriptors, drop what was removed locally"]
+        resolve["resolveIncrementalUpdate<br/>added → remote-only entries, removed → AccountUUIDs"]
     end
-
-    subgraph apply["applyUpdate (sync)"]
-        a1["new list = (localState.list − removed) + (added − localState.list)<br/>(filter by id, dedup) + forward nonImportedAccountInfos"]
-    end
-
-    diff --> resolve --> apply
+    local --> diff --> distant["{ descriptors, unmigrated? }"]
+    distant --> resolve --> local
+    remote --> importer["app hook: importRemoteAccount (live-common)<br/>FullSync placeholder + full sync, backoff"]
+    importer --> legacy
 ```
 
-> [!IMPORTANT]
-> Restoring an account is **not** free: from an `AccountDescriptor` we must run a full
-> `AccountBridge` synchronisation (network) to rebuild the `Account`. This can fail (currency
-> unsupported, network down…). Failures are not lost — they go to `nonImportedAccountInfos` and
-> are **retried with exponential backoff** (≈30s, then ×1.3 each attempt, capped at 2h). The
-> [watch loop](./06-watch-loop.md) drives the retry via `localIncrementalUpdate`.
+- An account another instance added becomes a remote-only entry. An app hook turns it into a legacy `Account` with [`importRemoteAccount`](../../libs/ledger-live-common/src/walletSync/accounts.ts): the FullSync `placeholderAccount`, then one full sync, retried with backoff (≈30s, ×1.3, capped at 2h). Once the legacy account is mirrored, the entry has its `legacyId`.
+- Remote-only entries are persisted with `walletSyncState` (`exportRemoteAccounts` / `importRemoteAccounts`): an instance that forgot one would delete it everywhere on its next push. A wallet state saved by a version without them is seeded once from its cached `accounts` slice (`seedRemoteAccounts`), where that version kept what it failed to import.
+- An import reads the account's context from the latest distant state (`accountSyncContextOf`) and hands it to `placeholderAccount`.
+- While `complete` is false, a push removes nothing: a legacy account the mirror could not convert must not delete its distant descriptor.
+- A `mock` descriptor (generated account) is never pushed nor imported.
+- Leaving Ledger Sync (ejected, deleted, reset) clears the remote-only entries, so they never reach another trustchain.
+
+### Older versions' format
+
+Versions before this module wrote a v1 array of `{ id, currencyId, freshAddress, seedIdentifier, derivationMode, index }`. The module reads it, converting each entry with the injected `migrateLegacyEntry` (live-common `fromLegacyAccount` over the xpub or address the v1 `id` holds, and the view key its custom data holds), and rewrites it as v2 on the next push. An entry that holds no key of its family (Aptos, Canton) is carried verbatim in `unmigrated` until an instance holding that account replaces it with its descriptor. Entries and fields the module cannot read are kept verbatim.
 
 ## The `accountNames` module
 

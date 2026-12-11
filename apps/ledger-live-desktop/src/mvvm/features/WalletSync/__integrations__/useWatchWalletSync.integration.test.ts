@@ -4,9 +4,13 @@ import { makeCipher } from "@shared/cloud-sync";
 import { v1CloudSyncKey } from "@features/platform-wallet-sync/legacy";
 import { getSdk } from "@ledgerhq/ledger-key-ring-protocol";
 import type { MemberCredentials, Trustchain } from "@ledgerhq/ledger-key-ring-protocol/types";
-import { accountsSyncModule } from "@ledgerhq/live-wallet/accounts";
+import { AccountIdSchema, accountsSlice, legacyAccountsSynced } from "@domain/entity-account";
+import { exportRemoteAccounts } from "@domain/entity-account/cloud-sync";
+import { computeAccountUUID } from "@domain/entity-account/schema.mock";
+import { fromLegacyAccount } from "@ledgerhq/live-common/account/accountDescriptor";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { HttpResponse, http, server } from "tests/server";
+import { connectAccounts } from "~/config/account-data-setup";
 import { renderHook, waitFor, withFlagOverrides } from "tests/testSetup";
 import { useWatchWalletSync } from "../hooks/useWatchWalletSync";
 import type { Account } from "@ledgerhq/types-live";
@@ -27,6 +31,7 @@ const memberCredentials: MemberCredentials = {
 
 const accountA = genAccount("cursor-regression-account-a");
 const accountB = genAccount("cursor-regression-account-b");
+const accountC = genAccount("cursor-regression-account-c");
 
 type EndpointResult = Response;
 type EndpointParams = [{ request: Request }];
@@ -92,6 +97,33 @@ describe("useWatchWalletSync PROD cursor synchronization", () => {
     expect(store.getState().wallet.walletSync.walletSyncState.data).toEqual({
       accounts: descriptorsFor([accountA]),
     });
+  });
+
+  it("should keep an account another instance added as a remote-only entry", async () => {
+    endpoints.pull.mockReturnValue(
+      HttpResponse.json({
+        status: "out-of-sync",
+        version: 10,
+        payload: await encrypt(trustchain, { accounts: descriptorsFor([accountA, accountC]) }),
+        date: "2026-09-17T00:00:00.000Z",
+      }),
+    );
+    endpoints.push.mockReturnValue(HttpResponse.json({ status: "updated" }));
+
+    const { store } = renderWalletSync({
+      localAccounts: [accountA],
+      cachedDistantAccounts: [accountA],
+      cursorVersion: 7,
+    });
+
+    await waitFor(() => {
+      expect(store.getState().wallet.walletSync.walletSyncState.version).toBe(10);
+    });
+    expect(store.getState().accountEntries.ids).toEqual([
+      entryOf(accountA).accountUUID,
+      entryOf(accountC).accountUUID,
+    ]);
+    expect(endpoints.push).not.toHaveBeenCalled();
   });
 
   it("should keep local data when the PROD cursor is older than the local cursor", async () => {
@@ -260,7 +292,7 @@ function renderWalletSync({
   cachedDistantAccounts: Account[] | null;
   cursorVersion: number;
 }) {
-  return renderHook(() => useWatchWalletSync(), {
+  const rendered = renderHook(() => useWatchWalletSync(), {
     initialState: {
       ...withFlagOverrides({
         lldWalletSync: {
@@ -276,6 +308,7 @@ function renderWalletSync({
         },
       }),
       accounts: localAccounts,
+      accountEntries: accountEntriesOf(localAccounts),
       trustchain: { trustchain, memberCredentials },
       wallet: {
         walletSync: {
@@ -290,6 +323,8 @@ function renderWalletSync({
       },
     },
   });
+  connectAccounts(rendered.store);
+  return rendered;
 }
 
 function expectPullVersion(version: string) {
@@ -298,11 +333,21 @@ function expectPullVersion(version: string) {
   );
 }
 
+function entryOf(account: Account) {
+  const descriptor = fromLegacyAccount(account);
+  return { accountUUID: computeAccountUUID(descriptor), descriptor };
+}
+
 function descriptorsFor(accounts: Account[]) {
-  return accountsSyncModule.diffLocalToDistant(
-    { list: accounts, nonImportedAccountInfos: [] },
-    null,
-  ).nextState;
+  return { descriptors: exportRemoteAccounts(accounts.map(entryOf)) };
+}
+
+function accountEntriesOf(accounts: Account[]) {
+  const entries = accounts.map(account => ({
+    ...entryOf(account),
+    legacyId: AccountIdSchema.parse(account.id),
+  }));
+  return accountsSlice.reducer(undefined, legacyAccountsSynced(entries));
 }
 
 function trustchainSdk() {

@@ -15,7 +15,10 @@ import { UnitSchema, type Unit } from "@domain/entity-currency-unit";
 import { parseV1, toV0 } from "../shared/accountDescriptor";
 import type { AccountDescriptorV1 } from "../shared/accountDescriptor";
 
-import { accountDescriptorSchema, type AccountDescriptor } from "@ledgerhq/live-wallet/accounts";
+import {
+  AccountDescriptorV0Schema as accountDescriptorSchema,
+  type AccountDescriptorV0 as AccountDescriptor,
+} from "../shared/accountDescriptor/v0";
 
 export { accountDescriptorSchema, type AccountDescriptor };
 

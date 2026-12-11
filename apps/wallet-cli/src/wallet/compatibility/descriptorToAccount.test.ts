@@ -1,9 +1,13 @@
+import { expect, test } from "bun:test";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { getDerivationModesForCurrency } from "@ledgerhq/ledger-wallet-framework/derivation";
 import { listCryptoCurrencies } from "@domain/entity-currency-crypto";
 import type { Account } from "@ledgerhq/types-live";
 import { descriptorToAccount } from "./descriptorToAccount";
-import { accountDescriptorSchema, type AccountDescriptor } from "./schema";
+import {
+  AccountDescriptorV0Schema as accountDescriptorSchema,
+  type AccountDescriptorV0 as AccountDescriptor,
+} from "../../shared/accountDescriptor/v0";
 
 const toDescriptor = (account: Account): AccountDescriptor => ({
   id: account.id,

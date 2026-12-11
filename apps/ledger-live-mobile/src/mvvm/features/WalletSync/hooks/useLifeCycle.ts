@@ -1,3 +1,5 @@
+import { walletSyncUpdate } from "@domain/entity-wallet-sync";
+import { remoteAccountsSynced } from "@domain/entity-account";
 import { track } from "@shared/analytics";
 import { resetTrustchainStore } from "@ledgerhq/ledger-key-ring-protocol/store";
 import { useDispatch } from "~/context/hooks";
@@ -16,6 +18,8 @@ export const useLifeCycle = () => {
 
   function reset() {
     dispatch(resetTrustchainStore());
+    dispatch(remoteAccountsSynced([]));
+    dispatch(walletSyncUpdate({ data: null, version: 0 }));
     track(AnalyticsEvents.LedgerSyncDeactivated);
     const routeName = NavigatorName.WalletSync;
     const screen = ScreenName.WalletSyncActivationInit;

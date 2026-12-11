@@ -98,7 +98,7 @@ export type KeyRingCloudSyncPorts<
 > = Readonly<{
   /** Base URL of the Cloud Sync API, from the app config. */
   apiBaseUrl: string;
-  /** The app's data manager, from `createWalletsync` in live-wallet. */
+  /** The app's data manager, from `createWalletsync`. */
   walletsync: CloudSyncDataManager<LocalState, Update, Schema, DistantState>;
   /** Reads the current store state, not a render snapshot. */
   getState: () => State;

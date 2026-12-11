@@ -6,7 +6,6 @@ export function createWalletState(accountNames: Map<string, string>): { wallet: 
     wallet: {
       accountNames: new Map([...accountNames].map(([id, name]) => [parseAnyAccountId(id), name])),
       walletSync: { walletSyncState: { data: null, version: 0 } },
-      nonImportedAccountInfos: [],
       recentAddresses: {},
     },
   };

@@ -1,3 +1,4 @@
+import { remoteAccountsSynced } from "@domain/entity-account";
 import { v1CloudSyncAuth, v1CloudSyncKey } from "@features/platform-wallet-sync/legacy";
 import { useTrustchainSdk } from "./useTrustchainSdk";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
@@ -36,6 +37,7 @@ export function useDestroyTrustchain() {
     onSuccess: () => {
       dispatch(setFlow({ flow: Flow.ManageBackup, step: Step.BackupDeleted }));
       dispatch(resetTrustchainStore());
+      dispatch(remoteAccountsSynced([]));
       track("ledgersync_deactivated");
       dispatch(walletSyncUpdate({ data: null, version: 0 }));
     },

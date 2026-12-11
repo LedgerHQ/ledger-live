@@ -7,7 +7,12 @@ import {
 import { AccountIdSchema } from "./legacy/schema";
 import { DiscoveredAccountsStateSchema, initialDiscoveredAccountsState } from "./schema";
 import { mockAccountEntry } from "./schema.mock";
-import { legacyAccountsSynced, remoteAccountsAdded, remoteAccountsRemoved } from "./slice";
+import {
+  legacyAccountsSynced,
+  remoteAccountsAdded,
+  remoteAccountsRemoved,
+  remoteAccountsSynced,
+} from "./slice";
 
 const { reducer } = discoveredAccountsSlice;
 const { selectDiscoveredAccountDescriptor } = discoveredAccountsSlice.getSelectors();
@@ -40,6 +45,9 @@ describe("discoveredAccountsSlice", () => {
       [btc.accountUUID]: btc.descriptor,
     });
     expect(reducer(registered, remoteAccountsAdded([btc]))).toEqual({
+      [eth.accountUUID]: eth.descriptor,
+    });
+    expect(reducer(registered, remoteAccountsSynced([btc]))).toEqual({
       [eth.accountUUID]: eth.descriptor,
     });
   });

@@ -4,11 +4,14 @@ import { makeCipher } from "@shared/cloud-sync";
 import { v1CloudSyncKey } from "@features/platform-wallet-sync/legacy";
 import { getSdk } from "@ledgerhq/ledger-key-ring-protocol";
 import type { MemberCredentials, Trustchain } from "@ledgerhq/ledger-key-ring-protocol/types";
-import { accountsSyncModule } from "@ledgerhq/live-wallet/accounts";
+import { exportRemoteAccounts } from "@domain/entity-account/cloud-sync";
+import { computeAccountUUID } from "@domain/entity-account/schema.mock";
+import { fromLegacyAccount } from "@ledgerhq/live-common/account/accountDescriptor";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import type { Account } from "@ledgerhq/types-live";
 import { HttpResponse, http, server } from "@tests/server";
 import { renderHook, waitFor, withFlagOverrides } from "@tests/test-renderer";
+import { connectAccounts } from "~/config/account-data-setup";
 import { useWatchWalletSync } from "../hooks/useWatchWalletSync";
 
 const originalMockEnv = getEnv("MOCK");
@@ -263,7 +266,7 @@ function renderWalletSync({
   cachedDistantAccounts: Account[] | null;
   cursorVersion: number;
 }) {
-  return renderHook(() => useWatchWalletSync(), {
+  const rendered = renderHook(() => useWatchWalletSync(), {
     overrideInitialState: withFlagOverrides(
       {
         llmWalletSync: {
@@ -305,6 +308,8 @@ function renderWalletSync({
       }),
     ),
   });
+  connectAccounts(rendered.store);
+  return rendered;
 }
 
 function expectPullVersion(version: string) {
@@ -313,11 +318,13 @@ function expectPullVersion(version: string) {
   );
 }
 
+function entryOf(account: Account) {
+  const descriptor = fromLegacyAccount(account);
+  return { accountUUID: computeAccountUUID(descriptor), descriptor };
+}
+
 function descriptorsFor(accounts: Account[]) {
-  return accountsSyncModule.diffLocalToDistant(
-    { list: accounts, nonImportedAccountInfos: [] },
-    null,
-  ).nextState;
+  return { descriptors: exportRemoteAccounts(accounts.map(entryOf)) };
 }
 
 function trustchainSdk() {

@@ -174,7 +174,7 @@ export type WalletSyncWatcherPorts<
   session: KeyRingSession;
   /** From `useKeyRingCloudSync`. */
   cloudSync: KeyRingCloudSync<DistantState>;
-  /** The app's data manager, from `createWalletsync` in live-wallet. */
+  /** The app's data manager, from `createWalletsync`. */
   walletsync: CloudSyncDataManager<LocalState, Update, Schema, DistantState>;
   /** Reads the current store state, not a render snapshot. */
   getState: () => State;

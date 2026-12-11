@@ -22,6 +22,10 @@
     "coverage": "jest --coverage"
   },
   "dependencies": {
+    "@domain/entity-account": "workspace:^",
+    "@domain/entity-account-name": "workspace:^",
+    "@domain/entity-contact": "workspace:^",
+    "@domain/entity-recent-addresses": "workspace:^",
     "@domain/entity-wallet-sync": "workspace:^",
     "@features/platform-key-ring": "workspace:^",
     "@shared/cloud-sync": "workspace:^",
@@ -29,6 +33,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@domain/entity-account-descriptor": "workspace:^",
     "@domain/entity-key-ring": "workspace:^",
     "@ledgerhq/test-quarantine": "workspace:*",
     "@support/jest": "workspace:*",

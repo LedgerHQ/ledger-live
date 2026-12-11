@@ -62,6 +62,6 @@ The recorder/replayer glue (< 200 LoC) is in `tests/test-helpers/`. See
 
 The [CloudSyncDataManager](./05-wallet-sync-data-manager.md) is tested per module:
 
-- **Accounts** — [`libs/live-wallet/src/accounts/__tests__/cloudSyncModule.test.ts`](../../libs/live-wallet/src/accounts/__tests__/cloudSyncModule.test.ts)
+- **Accounts** — [`domain/entity/account/src/cloud-sync/cloudSyncModule.test.ts`](../../domain/entity/account/src/cloud-sync/cloudSyncModule.test.ts)
 - **Account names** — [`domain/entity/account-name/src/__tests__/`](../../domain/entity/account-name/src/__tests__/)
 - **Recent addresses** — [`domain/entity/recent-addresses/src/cloudSyncModule.test.ts`](../../domain/entity/recent-addresses/src/cloudSyncModule.test.ts)

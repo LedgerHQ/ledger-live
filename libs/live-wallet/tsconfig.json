@@ -1,6 +1,0 @@
-{
-  "extends": "@support/tsconfig/lib-react",
-  "compilerOptions": {
-    "types": ["node", "jest"]
-  }
-}

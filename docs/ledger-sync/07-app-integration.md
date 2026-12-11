@@ -4,7 +4,7 @@
 > `apps/ledger-live-desktop` (LWD) and `apps/ledger-live-mobile` (LWM), under
 > `src/mvvm/features/WalletSync/`.
 
-The [`live-wallet`](../../libs/live-wallet) library is integration-agnostic: it exposes the
+[`@features/platform-wallet-sync`](../../features/platform/wallet-sync) is integration-agnostic: it exposes the
 watch loop and asks each app to provide **selectors**, a **`saveUpdate`** function, the **SDK
 instances** and a few **callbacks**. Desktop and Mobile wire those into Redux + React almost
 identically.
@@ -30,9 +30,10 @@ flowchart TB
     end
     subgraph redux["Redux store"]
         accounts["accounts (state.accounts[.active])"]
-        wallet["wallet slice<br/>accountNames · nonImportedAccountInfos<br/>walletSyncState { data, version } · recentAddresses"]
+        wallet["wallet slice<br/>accountNames · walletSyncState { data, version } · recentAddresses"]
+        entries["accountEntries slice<br/>legacy mirror + remote-only entries"]
     end
-    subgraph loop["Watch loop (live-wallet)"]
+    subgraph loop["Watch loop (features/platform/wallet-sync)"]
         wl["createWalletSyncWatchLoop"]
     end
     csapi[("Cloud Sync API")]
@@ -42,7 +43,8 @@ flowchart TB
     refresh -->|onUserRefresh| wl
 
     wallet -->|localStateSelector| wl
-    accounts -->|localStateSelector| wl
+    entries -->|localStateSelector| wl
+    accounts -->|connectAccountsStore| entries
     wl -->|"diff → push (encrypted)"| csapi
     csapi -->|"pull → saveNewUpdate"| wl
     wl -->|saveUpdate dispatches| redux
@@ -53,7 +55,7 @@ flowchart TB
 
 | Contract | Desktop / Mobile implementation |
 |---|---|
-| `localStateSelector` | `{ accounts: { list, nonImportedAccountInfos }, accountNames, recentAddresses }` read from Redux. **LWD** reads `state.accounts`; **LWM** reads `state.accounts.active`. |
+| `localStateSelector` | `{ accounts: { entries, complete }, accountNames, contacts, recentAddresses }` read from Redux. `entries` are the `accountEntries` slice; `complete` is true when every legacy account has an entry. |
 | `latestDistantStateSelector` / `latestDistantVersionSelector` | from `walletSelector(state).walletSyncState` (`{ data, version }`). |
 | `saveUpdate` | dispatches into Redux — see below. |
 | `onTrustchainRefreshNeeded` | restores or empties the trustchain store (handles `TrustchainOutdated` / `TrustchainEjected`). |
@@ -66,12 +68,15 @@ This is the bridge from sync results back into the app store. On an incoming upd
 ```ts
 dispatch(walletSyncUpdate(data, version));          // persist distant state + version
 if (newLocalState) {
-  dispatch(setNonImportedAccounts(newLocalState.accounts.nonImportedAccountInfos));
-  dispatch(setAccountNames(newLocalState.accountNames));
+  dispatch(bulkSetAccountNames(newLocalState.accountNames));
+  dispatch(setContacts(newLocalState.contacts));
   dispatch(updateRecentAddresses(newLocalState.recentAddresses));
-  dispatch(replaceAccounts(newLocalState.accounts.list)); // updates the global account list + DB
+  removeLegacyAccountsNotIn(newLocalState.accounts.entries, dispatch, getState()); // accounts removed elsewhere
+  dispatch(remoteAccountsSynced(newLocalState.accounts.entries.filter(entry => !entry.legacyId)));
 }
 ```
+
+`useImportRemoteAccounts` runs next to the watch loop: it turns each remote-only entry into a legacy account with `importRemoteAccount` (live-common), three at a time, with backoff. The remote-only entries are persisted with the wallet state (`remoteAccounts`).
 
 Account **names** are stored in a `Map<id, name>` (the `wallet` slice) and applied on top of the
 UI via selectors; they are not part of the `Account` object itself.

@@ -24,7 +24,6 @@ describe("AccountHeader", () => {
     walletSync: {
       walletSyncState: { data: null, version: 0 },
     },
-    nonImportedAccountInfos: [],
     recentAddresses: {},
   };
 

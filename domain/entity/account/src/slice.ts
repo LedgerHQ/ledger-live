@@ -38,6 +38,16 @@ export const accountsSlice = createSlice({
     remoteAccountsAdded: (state, { payload }: PayloadAction<RemoteAccountEntry[]>) => {
       accountsAdapter.addMany(state, payload);
     },
+    /** The remote-only accounts, exactly: adds and removes them, leaves the legacy-backed ones. */
+    remoteAccountsSynced: (state, { payload }: PayloadAction<RemoteAccountEntry[]>) => {
+      const next = new Set(payload.map(entry => entry.accountUUID));
+      const stale = adapterSelectors
+        .selectAll(state)
+        .filter(entry => !entry.legacyId && !next.has(entry.accountUUID))
+        .map(entry => entry.accountUUID);
+      accountsAdapter.removeMany(state, stale);
+      accountsAdapter.addMany(state, payload);
+    },
     /** Removes remote-only accounts; one a legacy account backs stays. */
     remoteAccountsRemoved: (state, { payload }: PayloadAction<AccountUUID[]>) => {
       accountsAdapter.removeMany(
@@ -86,5 +96,9 @@ export const accountsSlice = createSlice({
   },
 });
 
-export const { legacyAccountsSynced, remoteAccountsAdded, remoteAccountsRemoved } =
-  accountsSlice.actions;
+export const {
+  legacyAccountsSynced,
+  remoteAccountsAdded,
+  remoteAccountsRemoved,
+  remoteAccountsSynced,
+} = accountsSlice.actions;

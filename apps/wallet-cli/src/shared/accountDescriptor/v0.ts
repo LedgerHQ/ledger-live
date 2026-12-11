@@ -1,10 +1,13 @@
-// AccountDescriptorV0 — the "WalletSync" format used internally throughout wallet-cli.
-//
-// This is the live-common / Ledger Wallet Sync account descriptor format.
-// It carries a live-common account ID (js:2:...), currency ID, xpub/address (seedIdentifier),
-// derivation mode string, and account index.
-//
-// See src/wallet/models.ts for the authoritative runtime definition.
+import { z } from "zod";
 
-export { accountDescriptorSchema as AccountDescriptorV0Schema } from "../../wallet/models";
-export type { AccountDescriptor as AccountDescriptorV0 } from "../../wallet/models";
+/** The live-common account descriptor wallet-cli uses internally: a legacy account id (js:2:...) and the fields to rebuild the account. */
+export const AccountDescriptorV0Schema = z.object({
+  id: z.string(),
+  currencyId: z.string(),
+  freshAddress: z.string(),
+  seedIdentifier: z.string(),
+  derivationMode: z.string(),
+  index: z.number(),
+});
+
+export type AccountDescriptorV0 = z.infer<typeof AccountDescriptorV0Schema>;

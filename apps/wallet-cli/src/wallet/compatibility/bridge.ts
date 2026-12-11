@@ -8,7 +8,7 @@ import { formatCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
 import { getAccountBridge, getCurrencyBridge } from "@ledgerhq/live-common/bridge/index";
 import { decodeAccountId } from "@ledgerhq/ledger-wallet-framework/account/index";
 import { makeBridgeCacheSystem } from "@ledgerhq/live-common/bridge/cache";
-import { descriptorToAccount } from "@ledgerhq/live-wallet/accounts";
+import { descriptorToAccount } from "./descriptorToAccount";
 import type {
   Account,
   AccountBridge,

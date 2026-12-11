@@ -1,3 +1,5 @@
+import { walletSyncUpdate } from "@domain/entity-wallet-sync";
+import { remoteAccountsSynced } from "@domain/entity-account";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
 import { accountsSelector, flattenAccountsSelector } from "~/renderer/reducers/accounts";
@@ -124,7 +126,11 @@ export function useDevToolsScreenViewModel({
   const onMemberCredentialsChange = useCallback(
     (mc: MemberCredentials | null) => {
       if (mc !== null) dispatch(setMemberCredentials(mc));
-      else dispatch(resetTrustchainStore());
+      else {
+        dispatch(resetTrustchainStore());
+        dispatch(remoteAccountsSynced([]));
+        dispatch(walletSyncUpdate({ data: null, version: 0 }));
+      }
     },
     [dispatch],
   );

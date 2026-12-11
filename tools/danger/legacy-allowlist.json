@@ -1410,12 +1410,6 @@
     "ticket": "LIVE-40897"
   },
   {
-    "path": "libs/live-wallet/",
-    "reason": "Moves to the new layers with the Sunset live-wallet epic (monorepo architecture 2027)",
-    "target": "@features/platform-accounts",
-    "ticket": "LIVE-40892"
-  },
-  {
     "path": "libs/ledger-live-common/src/bridge/",
     "reason": "Deleted by the Sunset the live-common bridge epic (monorepo architecture 2027)",
     "target": "none: deleted",

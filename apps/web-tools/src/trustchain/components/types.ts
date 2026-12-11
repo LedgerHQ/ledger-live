@@ -1,5 +1,5 @@
 import { Account } from "@ledgerhq/types-live";
-import { NonImportedAccountInfo } from "@ledgerhq/live-wallet/accounts";
+import { type RemoteAccountEntry } from "@domain/entity-account";
 import { type WSState } from "@domain/entity-wallet-sync";
 import { type AccountNamesState } from "@domain/entity-account-name";
 import { type Contact } from "@domain/entity-contact";
@@ -15,5 +15,5 @@ export type WalletState = {
 export type State = {
   accounts: Account[];
   walletState: WalletState;
-  nonImportedAccounts: NonImportedAccountInfo[];
+  remoteAccounts: RemoteAccountEntry[];
 };

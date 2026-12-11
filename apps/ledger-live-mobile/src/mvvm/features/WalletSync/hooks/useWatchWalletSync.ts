@@ -2,24 +2,24 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useStore, useSelector, useDispatch } from "~/context/hooks";
 import noop from "lodash/noop";
 import { CloudSyncSDK } from "@shared/cloud-sync";
+import type { CloudSyncModuleQuarantined, DistantDocument } from "@shared/cloud-sync-module";
 import {
+  createWalletsync,
   liveSlug,
   makeSaveNewUpdate,
   makeLocalIncrementalUpdate,
+  type Walletsync,
+  type WalletSyncLocalState,
 } from "@features/platform-wallet-sync";
 import { createWalletSyncWatchLoop } from "@features/platform-wallet-sync/legacy";
 import { bulkSetAccountNames } from "@domain/entity-account-name";
 import { selectContacts, setContacts } from "@domain/entity-contact";
 import { updateRecentAddresses } from "@domain/entity-recent-addresses";
-import { setNonImportedAccounts } from "@ledgerhq/live-wallet/accounts";
 import {
-  createWalletsync,
-  type CloudSyncModuleQuarantined,
-  type Walletsync,
-  type DistantDocument,
-  type WalletSyncLocalState,
-} from "@ledgerhq/live-wallet/walletSyncComposition";
-import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
+  legacyAccountContexts,
+  migrateLegacyEntry,
+} from "@ledgerhq/live-common/walletSync/accounts";
+import { accountsSlice, remoteAccountsSynced } from "@domain/entity-account";
 import {
   memberCredentialsSelector,
   resetTrustchainStore,
@@ -35,12 +35,12 @@ import {
   latestDistantVersionSelector,
 } from "~/reducers/wallet";
 import { State } from "~/reducers/types";
-import { blacklistedTokenIdsSelector } from "~/reducers/settings";
-import { bridgeCache } from "~/bridge/cache";
+import { accountsSelector } from "~/reducers/accounts";
 import { replaceAccounts } from "~/actions/accounts";
 import { useFeature } from "@features/platform-feature-flags";
 import getWalletSyncEnvironmentParams from "@ledgerhq/live-common/walletSync/getEnvironmentParams";
 import logger from "~/logger";
+import { useImportRemoteAccounts } from "./useImportRemoteAccounts";
 
 type DistantState = DistantDocument;
 type LocalState = WalletSyncLocalState;
@@ -49,13 +49,10 @@ function onModuleError(_moduleKey: string, error: CloudSyncModuleQuarantined) {
   logger.critical(error);
 }
 
+const { selectAccountEntries } = accountsSlice.getSelectors((state: State) => state.accountEntries);
+
 function useWalletsync(): Walletsync {
-  const blacklistedTokenIds = useSelector(blacklistedTokenIdsSelector);
-  return useMemo(
-    () =>
-      createWalletsync({ getAccountBridge, bridgeCache, blacklistedTokenIds }, { onModuleError }),
-    [blacklistedTokenIds],
-  );
+  return useMemo(() => createWalletsync({ migrateLegacyEntry }, { onModuleError }), []);
 }
 
 function latestWalletStateSelector(s: State): { data: DistantState | null; version: number } {
@@ -67,10 +64,13 @@ function latestWalletStateSelector(s: State): { data: DistantState | null; versi
 }
 
 function localStateSelector(state: State) {
+  const entries = selectAccountEntries(state);
+  const mirroredLegacyIds = new Set<string>(entries.flatMap(e => (e.legacyId ? [e.legacyId] : [])));
   return {
     accounts: {
-      list: state.accounts.active,
-      nonImportedAccountInfos: state.wallet.nonImportedAccountInfos,
+      entries,
+      complete: accountsSelector(state).every(account => mirroredLegacyIds.has(account.id)),
+      contexts: legacyAccountContexts(accountsSelector(state), entries),
     },
     accountNames: state.wallet.accountNames,
     contacts: selectContacts(state),
@@ -83,14 +83,26 @@ async function save(
   version: number,
   newLocalState: LocalState | null,
   dispatch: Dispatch,
+  getState: () => State,
 ) {
   dispatch(walletSyncUpdate({ data, version }));
   if (newLocalState) {
-    dispatch(setNonImportedAccounts(newLocalState.accounts.nonImportedAccountInfos));
+    const { entries } = newLocalState.accounts;
+    const keptUUIDs = new Set(entries.map(e => e.accountUUID));
+    const removedLegacyIds = new Set<string>(
+      selectAccountEntries(getState()).flatMap(e =>
+        e.legacyId && !keptUUIDs.has(e.accountUUID) ? [e.legacyId] : [],
+      ),
+    );
+    dispatch(remoteAccountsSynced(entries.filter(e => !e.legacyId)));
     dispatch(bulkSetAccountNames(newLocalState.accountNames));
     dispatch(setContacts(newLocalState.contacts));
     dispatch(updateRecentAddresses(newLocalState.recentAddresses));
-    dispatch(replaceAccounts(newLocalState.accounts.list)); // IMPORTANT: keep this one last, it's doing the DB:* trigger to save the data
+    const accounts = accountsSelector(getState());
+    // An account the accounts slice cannot mirror has no entry, so it is never removed here.
+    const keptAccounts = accounts.filter(account => !removedLegacyIds.has(account.id));
+    // IMPORTANT: keep this one last, it's doing the DB:* trigger to save the data
+    if (keptAccounts.length !== accounts.length) dispatch(replaceAccounts(keptAccounts));
   }
 }
 
@@ -148,6 +160,7 @@ export function useWatchWalletSync(): WalletSyncUserState {
   const trustchainSdk = useTrustchainSdk();
   const walletSyncSdk = useCloudSyncSDK();
   const onTrustchainRefreshNeeded = useOnTrustchainRefreshNeeded(trustchainSdk, memberCredentials);
+  useImportRemoteAccounts(Boolean(featureWalletSync?.enabled && trustchain && memberCredentials));
 
   const [visualPending, setVisualPending] = useState(true);
   const [walletSyncError, setWalletSyncError] = useState<Error | null>(null);
@@ -163,6 +176,7 @@ export function useWatchWalletSync(): WalletSyncUserState {
 
   const resetLedgerSync = useCallback(() => {
     dispatch(resetTrustchainStore());
+    dispatch(remoteAccountsSynced([]));
     dispatch(walletSyncUpdate({ data: null, version: 0 }));
   }, [dispatch]);
 
@@ -229,10 +243,11 @@ export function useWatchWalletSync(): WalletSyncUserState {
 
 function useSaveUpdate() {
   const dispatch = useDispatch();
+  const getState = useGetState();
   return useCallback(
     (data: DistantState | null, version: number, newLocalState: LocalState | null) =>
-      save(data, version, newLocalState, dispatch),
-    [dispatch],
+      save(data, version, newLocalState, dispatch, getState),
+    [dispatch, getState],
   );
 }
 

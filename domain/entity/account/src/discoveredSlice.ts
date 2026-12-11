@@ -6,7 +6,12 @@ import {
   type DiscoveredAccountEntry,
   type DiscoveredAccountsState,
 } from "./schema";
-import { legacyAccountsSynced, remoteAccountsAdded, remoteAccountsRemoved } from "./slice";
+import {
+  legacyAccountsSynced,
+  remoteAccountsAdded,
+  remoteAccountsRemoved,
+  remoteAccountsSynced,
+} from "./slice";
 
 const promote = (
   state: DiscoveredAccountsState,
@@ -34,6 +39,7 @@ export const discoveredAccountsSlice = createSlice({
     builder
       .addCase(legacyAccountsSynced, promote)
       .addCase(remoteAccountsAdded, promote)
+      .addCase(remoteAccountsSynced, promote)
       .addCase(remoteAccountsRemoved, forget);
   },
   selectors: {

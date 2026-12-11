@@ -11,6 +11,7 @@ import {
   legacyAccountsSynced,
   remoteAccountsAdded,
   remoteAccountsRemoved,
+  remoteAccountsSynced,
 } from "./slice";
 
 const { reducer } = accountsSlice;
@@ -95,6 +96,18 @@ describe("accountsSlice", () => {
     );
     expect(selectAccountEntries(state)).toEqual([eth]);
     expect(selectAccountUUIDByLegacyId(state, ethId)).toBe(eth.accountUUID);
+  });
+
+  it("sets the remote-only accounts exactly and keeps the legacy ones", () => {
+    const other = mockAccountEntry({
+      legacyId: undefined,
+      descriptor: mockUtxoAccountDescriptor({ path: "m/84h/0h/2h" }),
+    });
+    const state = reducer(
+      reducer(withRemote, legacyAccountsSynced([eth])),
+      remoteAccountsSynced([other]),
+    );
+    expect(selectAccountEntries(state)).toEqual([eth, other]);
   });
 
   it("derives the derivation mode of an account from its descriptor path", () => {

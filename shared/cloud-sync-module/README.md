@@ -19,6 +19,6 @@ The `CloudSyncDataManager<LocalState, Update, Schema>` interface describes the c
 
 | Module | Package |
 |---|---|
-| accounts | [`@ledgerhq/live-wallet/accounts`](../../libs/live-wallet/src/accounts/) (interim) |
+| accounts | [`@domain/entity-account/cloud-sync`](../../domain/entity/account/src/cloud-sync/) |
 | accountNames | [`@domain/entity-account-name`](../../domain/entity/account-name) |
 | recentAddresses | [`@domain/entity-recent-addresses`](../../domain/entity/recent-addresses) |

@@ -31,7 +31,6 @@ const LAYER_CONFIGS = new Map([
 // used by several packages of one layer belongs in that layer's preset instead.
 const ALLOWED_RULE_FLAGS = new Map([
   ["-A no-console", "harnesses and CLIs whose console output is the product"],
-  ["-D import/no-cycle", "libs/live-wallet, the one package that enforces it"],
 ]);
 
 // Installs and build outputs: oxlint skips them, and walking them is slow.

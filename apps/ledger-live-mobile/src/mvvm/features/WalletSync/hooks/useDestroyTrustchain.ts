@@ -1,3 +1,4 @@
+import { remoteAccountsSynced } from "@domain/entity-account";
 import { track } from "@shared/analytics";
 import { v1CloudSyncAuth, v1CloudSyncKey } from "@features/platform-wallet-sync/legacy";
 import { useTrustchainSdk } from "./useTrustchainSdk";
@@ -37,6 +38,7 @@ export function useDestroyTrustchain() {
     mutationKey: [QueryKey.destroyTrustchain, trustchain],
     onSuccess: () => {
       dispatch(resetTrustchainStore());
+      dispatch(remoteAccountsSynced([]));
       track(AnalyticsEvents.LedgerSyncDeactivated);
       dispatch(walletSyncUpdate({ data: null, version: 0 }));
       setCurrentStep(Steps.Activation);

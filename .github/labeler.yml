@@ -96,7 +96,6 @@ shared-lib:
           - libs/live-signer-solana/**/*
           - libs/live-signer-tron/**/*
           - libs/live-signer-xrp/**/*
-          - libs/live-wallet/**/*
           - libs/speculos-transport/**/*
           - libs/test-utils/**/*
 

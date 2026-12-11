@@ -93,7 +93,7 @@ flowchart TB
 ```
 
 > [!NOTE]
-> This exists because the `accounts` module stores failed imports as
-> [`nonImportedAccountInfos`](./05-wallet-sync-data-manager.md#the-accounts-module). Like a
-> garbage collector, these "zombies" must be periodically retried even when no new distant data
-> arrives — that's the job of `localIncrementalUpdate` on every tick.
+> This exists so a module can act on its own local state even when no new distant data arrives:
+> `localIncrementalUpdate` replays the latest distant state on every tick. The `accounts` module
+> needs none of it: importing a [remote-only account](./05-wallet-sync-data-manager.md#the-accounts-module)
+> is an app hook, retried with its own backoff.

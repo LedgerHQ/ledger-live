@@ -13,6 +13,7 @@ import {
   initialState as walletInitialState,
 } from "~/renderer/reducers/wallet.core";
 import { contactsInitialState } from "@domain/entity-contact";
+import { initialAccountsState } from "@domain/entity-account";
 import { LARGE_SCREEN_UPSELL_MODAL } from "@features/flow-large-screen-upsell";
 import { encryptData, decryptData } from "~/main/db/crypto";
 import { readFile, writeFile } from "~/main/db/fsHelper";
@@ -261,7 +262,11 @@ const ENCRYPTION_PATH_DEFAULTS: Record<EncryptedAppKeyPath, unknown> = {
   accounts: [],
   trustchain: trustchainInitialState,
   agentIntentIdentity: {},
-  wallet: exportWalletState({ wallet: walletInitialState, contacts: contactsInitialState }),
+  wallet: exportWalletState({
+    wallet: walletInitialState,
+    contacts: contactsInitialState,
+    accountEntries: initialAccountsState,
+  }),
 };
 
 for (const [, keyPath] of encryptedDataPaths) {

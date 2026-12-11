@@ -2,11 +2,13 @@ import { combineReducers, type Dispatch } from "@reduxjs/toolkit";
 import { accountNamesSlice, initFromUserData } from "@domain/entity-account-name";
 import { setContacts, type ContactsState } from "@domain/entity-contact";
 import { walletSyncSlice, walletSyncUpdate, type WSState } from "@domain/entity-wallet-sync";
+import { accountsSlice, remoteAccountsAdded } from "@domain/entity-account";
 import {
-  nonImportedAccountsSlice,
-  setNonImportedAccounts,
-  type NonImportedAccountInfo,
-} from "@ledgerhq/live-wallet/accounts";
+  exportRemoteAccounts,
+  importRemoteAccounts,
+  seedRemoteAccounts,
+} from "@domain/entity-account/cloud-sync";
+import { migrateLegacyEntry } from "@ledgerhq/live-common/walletSync/accounts";
 import {
   recentAddressesSlice,
   updateRecentAddresses,
@@ -17,7 +19,6 @@ import type { State } from ".";
 export const walletReducer = combineReducers({
   accountNames: accountNamesSlice.reducer,
   walletSync: walletSyncSlice.reducer,
-  nonImportedAccountInfos: nonImportedAccountsSlice.reducer,
   recentAddresses: recentAddressesSlice.reducer,
 });
 
@@ -27,7 +28,8 @@ export const initialState: WalletState = walletReducer(undefined, { type: "@@INI
 
 export type ExportedWalletState = {
   walletSyncState: WSState;
-  nonImportedAccountInfos: NonImportedAccountInfo[];
+  /** The remote-only accounts: one lost at restart would be removed from Ledger Sync. */
+  remoteAccounts: string[];
   accountsData: {
     accountNames: Array<[string, string]>;
   };
@@ -35,11 +37,26 @@ export type ExportedWalletState = {
   recentAddresses: RecentAddressesState;
 };
 
-type WalletPersistenceState = Pick<State, "wallet" | "contacts">;
+type WalletPersistenceState = Pick<State, "wallet" | "contacts" | "accountEntries">;
+
+const { selectAccountEntries } = accountsSlice.getSelectors(
+  (state: WalletPersistenceState) => state.accountEntries,
+);
+
+const remoteAccountsOf = (state: WalletPersistenceState) =>
+  exportRemoteAccounts(selectAccountEntries(state));
+
+/** Not the slice identity: the boot mirror of the legacy accounts would overwrite app.wallet before it is read. */
+const remoteAccountsDiffer = (a: WalletPersistenceState, b: WalletPersistenceState) => {
+  if (a.accountEntries === b.accountEntries) return false;
+  const before = remoteAccountsOf(a);
+  const after = remoteAccountsOf(b);
+  return before.length !== after.length || before.some((descriptor, i) => descriptor !== after[i]);
+};
 
 export const exportWalletState = (state: WalletPersistenceState): ExportedWalletState => ({
   walletSyncState: state.wallet.walletSync.walletSyncState,
-  nonImportedAccountInfos: state.wallet.nonImportedAccountInfos,
+  remoteAccounts: remoteAccountsOf(state),
   accountsData: {
     accountNames: Array.from(state.wallet.accountNames),
   },
@@ -52,13 +69,13 @@ export const walletStateExportShouldDiffer = (
   b: WalletPersistenceState,
 ): boolean =>
   a.wallet.walletSync.walletSyncState !== b.wallet.walletSync.walletSyncState ||
-  a.wallet.nonImportedAccountInfos !== b.wallet.nonImportedAccountInfos ||
+  remoteAccountsDiffer(a, b) ||
   a.wallet.accountNames !== b.wallet.accountNames ||
   a.contacts.contacts !== b.contacts.contacts ||
   a.wallet.recentAddresses !== b.wallet.recentAddresses;
 
 export const importWalletState =
-  (payload: Partial<ExportedWalletState>) =>
+  (payload: Partial<ExportedWalletState> & { nonImportedAccountInfos?: unknown }) =>
   (dispatch: Dispatch): void => {
     if (payload.accountsData?.accountNames) {
       dispatch(
@@ -68,8 +85,15 @@ export const importWalletState =
     if (payload.walletSyncState !== undefined) {
       dispatch(walletSyncUpdate(payload.walletSyncState));
     }
-    if (payload.nonImportedAccountInfos !== undefined) {
-      dispatch(setNonImportedAccounts(payload.nonImportedAccountInfos));
+    if (Array.isArray(payload.remoteAccounts)) {
+      dispatch(remoteAccountsAdded(importRemoteAccounts(payload.remoteAccounts)));
+    } else if (payload.walletSyncState && "nonImportedAccountInfos" in payload) {
+      // Saved by a version without remoteAccounts: its failed imports are in the cached v1 slice.
+      const cached = payload.walletSyncState.data?.accounts;
+      const seeded = seedRemoteAccounts(cached, payload.nonImportedAccountInfos, {
+        migrateLegacyEntry,
+      });
+      dispatch(remoteAccountsAdded(seeded));
     }
     if (payload.contacts !== undefined) {
       dispatch(setContacts(payload.contacts));

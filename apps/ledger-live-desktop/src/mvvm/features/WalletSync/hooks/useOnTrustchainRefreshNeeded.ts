@@ -1,3 +1,5 @@
+import { walletSyncUpdate } from "@domain/entity-wallet-sync";
+import { remoteAccountsSynced } from "@domain/entity-account";
 import { useCallback } from "react";
 import { useDispatch } from "LLD/hooks/redux";
 import {
@@ -24,6 +26,8 @@ export function useOnTrustchainRefreshNeeded(
       } catch (e) {
         if ((e as { name?: string })?.name === "TrustchainEjected") {
           dispatch(resetTrustchainStore());
+          dispatch(remoteAccountsSynced([]));
+          dispatch(walletSyncUpdate({ data: null, version: 0 }));
           track("ledgersync_deactivated");
         }
       }

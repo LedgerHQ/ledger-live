@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./descriptor": "./src/descriptor/index.ts",
+    "./cloud-sync": "./src/cloud-sync/index.ts",
     "./schema.mock": "./src/schema.mock.ts",
     "./package.json": "./package.json"
   },
@@ -27,6 +28,7 @@
     "@domain/entity-derivation-mode": "workspace:*",
     "@domain/entity-network": "workspace:*",
     "@reduxjs/toolkit": "catalog:",
+    "@shared/cloud-sync-module": "workspace:^",
     "uuid": "catalog:",
     "zod": "catalog:"
   },

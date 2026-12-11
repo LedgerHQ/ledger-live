@@ -19,7 +19,7 @@ video: [cookbook](../../../docs/ledger-sync/cookbook.md#develop-a-new-walletsync
 layers: [test-strategy](../../../docs/ledger-sync/test-strategy.md). Contract:
 [`@shared/cloud-sync-module`](../../../shared/cloud-sync-module/src/index.ts). Copy
 [`account-name`](../../../domain/entity/account-name/src/cloudSyncModule.ts) (simplest);
-[`accounts`](../../../libs/live-wallet/src/accounts/cloudSyncModule.ts) for async + injected ctx;
+[`accounts`](../../../domain/entity/account/src/cloud-sync/cloudSyncModule.ts) for an injected ctx and a format migration;
 [`recent-addresses`](../../../domain/entity/recent-addresses/src/cloudSyncModule.ts) for the
 tolerant-list schema only — its `.transform()` use is a known bug (see below).
 
@@ -66,7 +66,7 @@ explicitly if your schema transforms, since that is what the hooks actually rece
   [`CloudSyncSDK`](../../../shared/cloud-sync/src/cloudsync/sdk.ts) parses the *whole* aggregate on
   every pull and push, so one module rejecting another version's payload stops sync for accounts,
   names, everything. On the persisted path `parseDistantState`
-  ([`walletSyncComposition.ts`](../../../libs/live-wallet/src/walletSyncComposition.ts)) `safeParse`s
+  ([`walletSyncComposition.ts`](../../../features/platform/wallet-sync/src/walletSyncComposition.ts)) `safeParse`s
   and returns **`null`** instead — which the loop reads as "no distant state" and pushes over. Stay
   permissive: optional fields, `z.unknown()` + `safeParse`-and-filter for lists, never `.strict()`.
 - **A `.transform()`'s output is discarded in production.** Both call sites above do parse — the
@@ -75,17 +75,19 @@ explicitly if your schema transforms, since that is what the hooks actually rece
   hooks instead. The contract suite won't catch it either: it only ever replays states your own
   `diffLocalToDistant` produced (the idempotence case runs one back through `schema.parse()`), never
   the legacy payload an older version actually wrote.
-- **No migrations, ever.** The wire format is permanent and shared across app versions: add optional
-  fields only, never rename, repurpose or require a key. Rebuilding `nextState` from scratch
+- **No migrations, unless planned.** The wire format is shared across app versions: add optional
+  fields only, never rename, repurpose or require a key. A new format must keep reading the old one
+  and rewrite it on the next push, as accounts v1 → v2 does. Rebuilding `nextState` from scratch
   (account-name, recent-addresses) is safe only while your subtree is a total function of LocalState —
   once it can carry a field you don't own, apply your diff on top of `latest` as accounts does, or you
   silently delete the other version's data. recent-addresses already violates this: it drops the
   `ensName` its own schema declares.
 - **Payload and privacy.** One blob holds every module: store the minimum needed to restore the state
   (descriptors, ids), nothing refetchable, no raw device/user ids (`client-ids`).
-- **Async blocks the loop.** `resolveIncrementalUpdate` runs inside the pull's atomic lock. Network
-  work must be batched and recoverable — see accounts' `nonImportedAccountInfos` + backoff queue.
-- **Injected dependencies?** The interface has no ctx: export a `bindCtx(ctx)` factory, as accounts does.
+- **Async blocks the loop.** `resolveIncrementalUpdate` runs inside the pull's atomic lock. Keep
+  network work out of it: accounts only records remote-only entries, and an app hook imports them.
+- **Injected dependencies?** The interface has no ctx: export a factory taking it, as accounts'
+  `createAccountsSyncModule(ctx)` does.
 
 ## Tests
 
@@ -122,7 +124,7 @@ Run `pnpm --filter @domain/entity-<name> test`; copy a sibling entity package's 
 
 Registration is where the module becomes real — and where the persistence risk above lives.
 
-1. [`walletSyncComposition.ts`](../../../libs/live-wallet/src/walletSyncComposition.ts) — add the key to
+1. [`walletSyncComposition.ts`](../../../features/platform/wallet-sync/src/walletSyncComposition.ts) — add the key to
    `createAggregator({...})` **and** to the hand-maintained `walletSyncSchema` (they are duplicated;
    miss the second and your key silently vanishes from `WalletSyncDistantState`).
 2. Reducers — LWD [`wallet.core.ts`](../../../apps/ledger-live-desktop/src/renderer/reducers/wallet.core.ts),

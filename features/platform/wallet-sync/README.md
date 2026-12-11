@@ -9,7 +9,9 @@ Platform-level orchestration for Ledger Live wallet synchronisation.
 
 Wires together `@shared/cloud-sync` (network), `@shared/cloud-sync-module` (aggregation) and the domain entity modules into a runnable watch loop. Exports:
 
-- `useWalletSyncWatcher` / `useKeyRingCloudSync`: the watch loop and the Cloud Sync client both apps share, on the `KeyRingClient` of `@features/platform-key-ring`; app-only pieces (data manager composition, bridge cache, save dispatches, logger) come in as ports
+- `createWalletsync(ctx, options)`: composes the `accounts`, `accountNames`, `contacts` and `recentAddresses` modules into one data manager; `walletSyncSchema` is the document it authors. The app injects the accounts context (`migrateLegacyEntry` from `@ledgerhq/live-common/walletSync/accounts`)
+
+- `useWalletSyncWatcher` / `useKeyRingCloudSync`: the watch loop and the Cloud Sync client both apps share, on the `KeyRingClient` of `@features/platform-key-ring`; app-only pieces (bridge cache, save dispatches, logger) come in as ports
 - `createKeyRingCloudSync`: Cloud Sync on a key ring stream: the key ring authenticates and encrypts, this package never sees a key
 - `createRotationReencryption`: moves the Cloud Sync data to the new key on a key rotation; `registerRotationReencryption(client, config)` registers it on the key ring lifecycle once, at the composition root
 - `makeSaveNewUpdate` / `makeLocalIncrementalUpdate`: helpers for processing incoming sync events and dispatching Redux actions
@@ -35,4 +37,4 @@ Wires together `@shared/cloud-sync` (network), `@shared/cloud-sync-module` (aggr
 
 ## Code location
 
-Moved from `libs/live-wallet/src/walletsync/` (watch loop, incremental updates, trustchain lifecycle).
+Moved from `libs/live-wallet` (watch loop, incremental updates, trustchain lifecycle, then the modules' composition), which is gone.

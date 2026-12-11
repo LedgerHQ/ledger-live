@@ -1,3 +1,5 @@
+import { walletSyncUpdate } from "@domain/entity-wallet-sync";
+import { remoteAccountsSynced } from "@domain/entity-account";
 import { track } from "@shared/analytics";
 import { useCallback } from "react";
 import { useDispatch } from "~/context/hooks";
@@ -26,6 +28,8 @@ export function useOnTrustchainRefreshNeeded(
         const eName = (e as { name?: string })?.name;
         if (eName === "TrustchainEjected" || eName === "TrustchainNotAllowed") {
           dispatch(resetTrustchainStore());
+          dispatch(remoteAccountsSynced([]));
+          dispatch(walletSyncUpdate({ data: null, version: 0 }));
           track(AnalyticsEvents.LedgerSyncDeactivated);
         }
       }

@@ -7,3 +7,5 @@ export * from "./cloudSync/keyRingCloudSync";
 export * from "./cloudSync/rotationReencryption";
 export * from "./hooks/useKeyRingCloudSync";
 export * from "./hooks/useWalletSyncWatcher";
+export * from "./walletSyncComposition";
+export * from "./importBackoff";

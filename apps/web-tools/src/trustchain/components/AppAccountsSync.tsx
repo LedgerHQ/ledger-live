@@ -9,11 +9,28 @@ import { type WSState } from "@domain/entity-wallet-sync";
 import { type WalletState } from "./types";
 import { liveSlug } from "./walletSync";
 import {
-  bindCtx as bindLiveWalletAccountsCtx,
-  type NonImportedAccountInfo,
-} from "@ledgerhq/live-wallet/accounts";
+  AccountIdSchema,
+  type AccountEntry,
+  type RemoteAccountEntry,
+} from "@domain/entity-account";
+import {
+  createAccountsSyncModule,
+  accountSyncContextOf,
+  type AccountsSyncLocalState,
+} from "@domain/entity-account/cloud-sync";
+import { computeAccountUUID } from "@domain/entity-account/descriptor";
+import { fromLegacyAccount } from "@ledgerhq/live-common/account/accountDescriptor";
+import {
+  importRemoteAccount,
+  legacyAccountContexts,
+  migrateLegacyEntry,
+} from "@ledgerhq/live-common/walletSync/accounts";
 import { createAggregator } from "@shared/cloud-sync-module";
-import { makeSaveNewUpdate, makeLocalIncrementalUpdate } from "@features/platform-wallet-sync";
+import {
+  createImportBackoff,
+  makeSaveNewUpdate,
+  makeLocalIncrementalUpdate,
+} from "@features/platform-wallet-sync";
 import { createWalletSyncWatchLoop } from "@features/platform-wallet-sync/legacy";
 import {
   recentAddressesSyncModule,
@@ -24,7 +41,7 @@ import {
   accountNameWithDefaultSelector,
 } from "@domain/entity-account-name";
 import { contactsSyncModule, type Contact } from "@domain/entity-contact";
-import { getAccountBridge, getCurrencyBridge } from "@ledgerhq/live-common/bridge/index";
+import { getCurrencyBridge } from "@ledgerhq/live-common/bridge/index";
 import { getAccountCurrency } from "@ledgerhq/ledger-wallet-framework/account/helpers";
 import { Account, BridgeCacheSystem, ScanAccountEvent } from "@ledgerhq/types-live";
 import { makeBridgeCacheSystem } from "@ledgerhq/live-common/bridge/cache";
@@ -43,11 +60,34 @@ import getWalletSyncEnvironmentParams from "@ledgerhq/live-common/walletSync/get
 
 const latestWalletStateSelector = (s: State): WSState => s.walletState.walletSyncState;
 
+const MAX_CONCURRENT_IMPORTS = 3;
+
+function accountsLocalState(state: State): AccountsSyncLocalState {
+  let complete = true;
+  const legacyEntries = state.accounts.flatMap((account): AccountEntry[] => {
+    try {
+      const legacyId = AccountIdSchema.parse(account.id);
+      const descriptor = fromLegacyAccount(account);
+      return [{ accountUUID: computeAccountUUID(descriptor), descriptor, legacyId }];
+    } catch {
+      complete = false;
+      return [];
+    }
+  });
+  return {
+    entries: [...legacyEntries, ...state.remoteAccounts],
+    complete,
+    contexts: legacyAccountContexts(state.accounts, legacyEntries),
+  };
+}
+
+const legacyIdsOf = (local: AccountsSyncLocalState) =>
+  new Set<string>(local.entries.flatMap(e => (e.legacyId ? [e.legacyId] : [])));
+
+const accountsSyncModule = createAccountsSyncModule({ migrateLegacyEntry });
+
 const localStateSelector = (state: State) => ({
-  accounts: {
-    list: state.accounts,
-    nonImportedAccountInfos: state.nonImportedAccounts,
-  },
+  accounts: accountsLocalState(state),
   accountNames: state.walletState.accountNames,
   contacts: state.walletState.contacts,
   recentAddresses: state.walletState.recentAddresses,
@@ -102,13 +142,6 @@ export default function AppAccountsSync({
     return cache;
   }, []);
 
-  const ctx = useMemo(
-    () => ({ getAccountBridge, bridgeCache, blacklistedTokenIds: [] }),
-    [bridgeCache],
-  );
-
-  const accountsSyncModule = useMemo(() => bindLiveWalletAccountsCtx(ctx), [ctx]);
-
   const walletsync = useMemo(
     () =>
       createAggregator(
@@ -122,11 +155,11 @@ export default function AppAccountsSync({
         // slice is most likely to be inspected, so it should stay visible in the console
         { onModuleError: (_key, error) => console.warn(error.message) },
       ),
-    [accountsSyncModule],
+    [],
   );
 
   type AggLocalState = {
-    accounts: { list: Account[]; nonImportedAccountInfos: NonImportedAccountInfo[] };
+    accounts: AccountsSyncLocalState;
     accountNames: Map<string, string>;
     contacts: Contact[];
     recentAddresses: RecentAddressesState;
@@ -134,6 +167,14 @@ export default function AppAccountsSync({
 
   const saveUpdate = useCallback(
     async (data: unknown, version: number, newLocalState: AggLocalState | null) => {
+      const keptLegacyIds = newLocalState && legacyIdsOf(newLocalState.accounts);
+      const removedLegacyIds = new Set(
+        keptLegacyIds
+          ? [...legacyIdsOf(accountsLocalState(stateRef.current))].filter(
+              id => !keptLegacyIds.has(id),
+            )
+          : [],
+      );
       setState(s => {
         let walletState = s.walletState;
         if (newLocalState) {
@@ -155,8 +196,11 @@ export default function AppAccountsSync({
         };
         if (newLocalState) {
           return {
-            accounts: newLocalState.accounts.list,
-            nonImportedAccounts: newLocalState.accounts.nonImportedAccountInfos,
+            accounts: s.accounts.filter(a => !removedLegacyIds.has(a.id)),
+            remoteAccounts: newLocalState.accounts.entries.flatMap(
+              ({ accountUUID, descriptor, legacyId }): RemoteAccountEntry[] =>
+                legacyId ? [] : [{ accountUUID, descriptor }],
+            ),
             walletState,
           };
         }
@@ -257,6 +301,72 @@ export default function AppAccountsSync({
     watchConfig,
   ]);
 
+  const importBackoff = useMemo(() => createImportBackoff(), []);
+  const importing = useRef(new Set<string>());
+  const session = useRef(0);
+  const sessionKey = `${trustchain.rootId}:${memberCredentials.pubkey}`;
+  useEffect(
+    () => () => {
+      // Leaving this trustchain or identity: its queued accounts must not reach the next one.
+      session.current += 1;
+      importing.current.clear();
+      setState(s => ({
+        ...s,
+        remoteAccounts: [],
+        walletState: { ...s.walletState, walletSyncState: { data: null, version: 0 } },
+      }));
+    },
+    [sessionKey, setState],
+  );
+  const [retryTick, setRetryTick] = useState(0);
+  useEffect(() => {
+    const interval = setInterval(() => setRetryTick(t => t + 1), 30_000);
+    return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    for (const { accountUUID, descriptor } of state.remoteAccounts) {
+      if (importing.current.size >= MAX_CONCURRENT_IMPORTS) break;
+      if (importing.current.has(accountUUID) || !importBackoff.isDue(accountUUID)) continue;
+      importing.current.add(accountUUID);
+      const started = session.current;
+      const distant = state.walletState.walletSyncState.data?.accounts;
+      const context = accountSyncContextOf(distant, accountUUID, { migrateLegacyEntry });
+      importRemoteAccount(descriptor, { bridgeCache, blacklistedTokenIds: [] }, context)
+        .then(account => {
+          importBackoff.succeeded(accountUUID);
+          if (session.current !== started) return;
+          setState(s => {
+            // Another instance may have removed the account during the sync.
+            if (!s.remoteAccounts.some(e => e.accountUUID === accountUUID)) return s;
+            const remoteAccounts = s.remoteAccounts.filter(e => e.accountUUID !== accountUUID);
+            // The user may have added it meanwhile, under another legacy id.
+            const backed = accountsLocalState(s).entries.some(
+              e => e.legacyId && e.accountUUID === accountUUID,
+            );
+            if (backed || s.accounts.some(a => a.id === account.id))
+              return { ...s, remoteAccounts };
+            return { ...s, accounts: [...s.accounts, account], remoteAccounts };
+          });
+        })
+        .catch(e => {
+          console.warn(e);
+          importBackoff.failed(accountUUID);
+        })
+        .finally(() => {
+          importing.current.delete(accountUUID);
+          setRetryTick(t => t + 1);
+        });
+    }
+  }, [
+    state.remoteAccounts,
+    state.walletState.walletSyncState.data,
+    bridgeCache,
+    importBackoff,
+    setState,
+    retryTick,
+  ]);
+
   const setAccounts = useCallback(
     (fn: (_: Account[]) => Account[]) => {
       setState(s => ({ ...s, accounts: fn(s.accounts) }));
@@ -312,9 +422,9 @@ export default function AppAccountsSync({
         loading={visualPending}
       />
       <ContactsSync contacts={state.walletState.contacts} onCreate={handleCreateContact} />
-      {state.nonImportedAccounts.length > 0 ? (
+      {state.remoteAccounts.length > 0 ? (
         <div className="p-10 text-center text-warning body-2">
-          {state.nonImportedAccounts.length} non-imported accounts
+          {state.remoteAccounts.length} remote accounts not imported yet
         </div>
       ) : null}
       <HeadlessAddAccounts
