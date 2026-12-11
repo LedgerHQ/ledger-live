@@ -12,7 +12,7 @@ jest.mock("~/config/bridge-setup", () => ({
   setupRateLookups: jest.fn(),
 }));
 
-jest.mock("@ledgerhq/live-common/families/evm/explorerStatusTransport", () => ({
+jest.mock("@ledgerhq/live-common/network/explorerStatusTransport", () => ({
   setExplorerStatusTransport: jest.fn(),
 }));
 jest.mock("~/renderer/bridge", () => ({
@@ -36,7 +36,7 @@ describe("renderer init", () => {
     expect(() => require("./init")).not.toThrow();
     const {
       setExplorerStatusTransport,
-    } = require("@ledgerhq/live-common/families/evm/explorerStatusTransport");
+    } = require("@ledgerhq/live-common/network/explorerStatusTransport");
     const { system } = require("~/renderer/bridge");
     jest.mocked(system.fetchExplorerStatus).mockResolvedValue(403);
 
