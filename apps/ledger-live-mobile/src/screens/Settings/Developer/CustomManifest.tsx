@@ -1,22 +1,38 @@
 import React, { useState, useCallback, useLayoutEffect } from "react";
-import {
-  TextInput,
-  StyleSheet,
-  TouchableOpacity,
-  TouchableOpacityProps,
-  Alert,
-} from "react-native";
-import { useTheme, CompositeScreenProps } from "@react-navigation/native";
+import { Alert, ScrollView } from "react-native";
+import { CompositeScreenProps } from "@react-navigation/native";
 import { useLocalLiveAppContext } from "@ledgerhq/live-common/wallet-api/LocalLiveAppProvider/index";
-import { Box, Icons, Text } from "@ledgerhq/native-ui";
+import {
+  Box,
+  Button,
+  Card,
+  CardContent,
+  CardContentDescription,
+  CardContentTitle,
+  CardHeader,
+  CardLeading,
+  CardTrailing,
+  IconButton,
+  ListItem,
+  ListItemContent,
+  ListItemLeading,
+  ListItemTitle,
+  ListItemTrailing,
+  Subheader,
+  SubheaderRow,
+  SubheaderTitle,
+  TextInput,
+} from "@ledgerhq/lumen-ui-rnative";
+import { Download, Paste, Trash } from "@ledgerhq/lumen-ui-rnative/symbols";
 import { ScreenName } from "~/const";
 import KeyboardView from "~/components/KeyboardView";
-import ImportIcon from "~/icons/Import";
 import type { SettingsNavigatorStackParamList } from "~/components/RootNavigator/types/SettingsNavigator";
 import type { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
 import type { StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
-import AppCard from "~/screens/Platform/Catalog/AppCard";
-import Trash from "~/icons/Trash";
+import AppIcon from "~/screens/Platform/AppIcon";
+import { translateContent } from "@ledgerhq/live-common/platform/logic";
+import type { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
+import { useLocale } from "~/context/Locale";
 import { LAGADO_MANIFEST, LAGADO_MANIFEST_BUST, LAGADO_MANIFEST_NOCACHE } from "./manifests/lagado";
 import {
   ONEINCH_MANIFEST,
@@ -29,62 +45,55 @@ import {
   HEADERS_MANIFEST_BUST,
   HEADERS_MANIFEST_NOCACHE,
 } from "./manifests/headerSniffer";
-import { ScrollView } from "react-native-gesture-handler";
 import { readClipboard } from "@shared/clipboard";
 
-const DebuggerButton: React.ComponentType<{
-  onPress: TouchableOpacityProps["onPress"];
-  text?: string;
-}> = ({ onPress, text }) => {
-  const { colors } = useTheme();
-  return (
-    <Box flexDirection="row">
-      {text && (
-        <Text flex={1} ml={4} variant="body" fontWeight="semiBold">
-          {text}
-        </Text>
-      )}
-      <TouchableOpacity style={styles.buttons} onPress={onPress}>
-        <ImportIcon size={18} color={colors.grey} />
-      </TouchableOpacity>
-    </Box>
-  );
-};
+const EXAMPLE_MANIFESTS = [
+  { label: "Lagado", manifest: LAGADO_MANIFEST },
+  { label: "Lagado cachebust", manifest: LAGADO_MANIFEST_BUST },
+  { label: "Lagado nocache", manifest: LAGADO_MANIFEST_NOCACHE },
+  { label: "1inch", manifest: ONEINCH_MANIFEST },
+  { label: "1inch v3", manifest: ONEINCH_MANIFEST_V3 },
+  { label: "1inch cachebust", manifest: ONEINCH_MANIFEST_BUST },
+  { label: "1inch nocache", manifest: ONEINCH_MANIFEST_NOCACHE },
+  { label: "Headers Sniffer", manifest: HEADERS_MANIFEST },
+  { label: "Headers Sniffer cachebust", manifest: HEADERS_MANIFEST_BUST },
+  { label: "Headers Sniffer nocache", manifest: HEADERS_MANIFEST_NOCACHE },
+];
 
-const AddButton: React.ComponentType<{
-  onPress: TouchableOpacityProps["onPress"];
-  disabled: boolean;
-}> = ({ onPress, disabled }) => {
-  const { colors } = useTheme();
+function LoadedManifestCard({
+  manifest,
+  onOpen,
+  onRemove,
+}: {
+  manifest: LiveAppManifest;
+  onOpen: () => void;
+  onRemove: () => void;
+}) {
+  const { locale } = useLocale();
+  const description = translateContent(manifest.content?.shortDescription, locale);
   return (
-    <TouchableOpacity style={styles.buttons} onPress={onPress} disabled={disabled}>
-      <Icons.Plus size="S" color={disabled ? colors.grey : colors.black} />
-    </TouchableOpacity>
+    <Card type="interactive" onPress={onOpen}>
+      <CardHeader>
+        <CardLeading>
+          <AppIcon size={48} name={manifest.name} icon={manifest.icon} />
+          <CardContent>
+            <CardContentTitle>{manifest.name}</CardContentTitle>
+            <CardContentDescription numberOfLines={2}>{description}</CardContentDescription>
+          </CardContent>
+        </CardLeading>
+        <CardTrailing>
+          <IconButton
+            appearance="no-background"
+            size="sm"
+            icon={Trash}
+            accessibilityLabel="Remove"
+            onPress={onRemove}
+          />
+        </CardTrailing>
+      </CardHeader>
+    </Card>
   );
-};
-
-const DeleteTextButton: React.ComponentType<{
-  onPress: TouchableOpacityProps["onPress"];
-  disabled: boolean;
-}> = ({ onPress, disabled }) => {
-  const { colors } = useTheme();
-  return (
-    <TouchableOpacity style={styles.buttons} onPress={onPress} disabled={disabled}>
-      <Icons.Close size="S" color={disabled ? colors.grey : colors.black} />
-    </TouchableOpacity>
-  );
-};
-
-const PasteButton: React.ComponentType<{
-  onPress: TouchableOpacityProps["onPress"];
-}> = ({ onPress }) => {
-  const { colors } = useTheme();
-  return (
-    <TouchableOpacity style={styles.buttons} onPress={onPress}>
-      <Icons.Paste size="S" color={colors.grey} />
-    </TouchableOpacity>
-  );
-};
+}
 
 type Props = CompositeScreenProps<
   StackNavigatorProps<SettingsNavigatorStackParamList, ScreenName.DeveloperCustomManifest>,
@@ -92,17 +101,18 @@ type Props = CompositeScreenProps<
 >;
 
 export default function CustomManifest({ navigation }: Props) {
-  const { colors } = useTheme();
   const { state: list, addLocalManifest, removeLocalManifestById } = useLocalLiveAppContext();
   const [manifest, setManifest] = useState<string | null>(null);
 
-  const onChange = useCallback((val: string) => {
+  const onAdd = useCallback(() => {
+    if (manifest === null) return;
     try {
-      setManifest(val);
+      addLocalManifest(JSON.parse(manifest));
+      setManifest(null);
     } catch {
-      setManifest(val);
+      Alert.alert("Invalid JSON");
     }
-  }, []);
+  }, [addLocalManifest, manifest]);
 
   const onOpen = useCallback(
     (id: string) => {
@@ -120,178 +130,87 @@ export default function CustomManifest({ navigation }: Props) {
   useLayoutEffect(() => {
     navigation.setOptions({
       headerRight: () => (
-        <Box flexDirection="row" alignItems="center">
-          <PasteButton
-            onPress={async () => {
-              const text = await readClipboard();
-
-              setManifest(text);
-            }}
-          />
-          <DeleteTextButton
-            disabled={manifest === null}
-            onPress={() => {
-              setManifest(null);
-            }}
-          />
-          <AddButton
-            disabled={manifest === null}
-            onPress={() => {
-              try {
-                manifest !== null && addLocalManifest(JSON.parse(manifest));
-                setManifest(null);
-              } catch {
-                Alert.alert("Invalid JSON");
-              }
-            }}
-          />
-        </Box>
+        <IconButton
+          appearance="no-background"
+          size="sm"
+          icon={Paste}
+          accessibilityLabel="Paste from clipboard"
+          onPress={async () => {
+            setManifest(await readClipboard());
+          }}
+        />
       ),
     });
-  }, [addLocalManifest, manifest, navigation, onChange, onOpen, removeLocalManifestById]);
+  }, [navigation]);
+
+  const loadedManifests = list.length > 0 && (
+    <>
+      <Subheader lx={{ paddingHorizontal: "s8" }}>
+        <SubheaderRow>
+          <SubheaderTitle>Loaded Manifests</SubheaderTitle>
+        </SubheaderRow>
+      </Subheader>
+      <Box lx={{ paddingHorizontal: "s8", gap: "s8", marginBottom: "s16" }}>
+        {list.map(m => (
+          <LoadedManifestCard
+            key={m.id}
+            manifest={m}
+            onOpen={() => onOpen(m.id)}
+            onRemove={() => removeLocalManifestById(m.id)}
+          />
+        ))}
+      </Box>
+    </>
+  );
 
   return (
     <KeyboardView>
-      <ScrollView>
-        <TextInput
-          style={[
-            styles.input,
-            {
-              borderColor: colors.border,
-              color: colors.text,
-            },
-          ]}
-          value={manifest === null ? "" : manifest}
-          onChangeText={onChange}
-          placeholder="Paste your manifest json"
-          placeholderTextColor={"#a3a7ad"}
-          multiline
-          autoCorrect={false}
-          scrollEnabled={false}
-        />
-        <>
-          <Text flex={1} ml={4} mb={4} variant="h3" fontWeight="semiBold" color={colors.fog}>
-            {"Example Manifests"}
-          </Text>
-        </>
-        <>
-          <Box mt={5}>
-            <DebuggerButton
-              onPress={() => onChange(JSON.stringify(JSON.parse(LAGADO_MANIFEST)))}
-              text="Lagado"
-            />
-            <DebuggerButton
-              onPress={() => onChange(JSON.stringify(JSON.parse(LAGADO_MANIFEST_BUST)))}
-              text="Lagado cachebust"
-            />
-          </Box>
-          <Box>
-            <DebuggerButton
-              onPress={() => onChange(JSON.stringify(JSON.parse(LAGADO_MANIFEST_NOCACHE)))}
-              text="Lagado nocache"
-            />
-
-            <DebuggerButton
-              onPress={() => onChange(JSON.stringify(JSON.parse(ONEINCH_MANIFEST)))}
-              text="1inch"
-            />
-          </Box>
-          <Box>
-            <DebuggerButton
-              onPress={() => onChange(JSON.stringify(JSON.parse(ONEINCH_MANIFEST_V3)))}
-              text="1inch v3"
-            />
-            <DebuggerButton
-              onPress={() => onChange(JSON.stringify(JSON.parse(ONEINCH_MANIFEST_BUST)))}
-              text="1inch cachebust"
-            />
-          </Box>
-          <Box>
-            <DebuggerButton
-              onPress={() => onChange(JSON.stringify(JSON.parse(ONEINCH_MANIFEST_NOCACHE)))}
-              text="1inch nocache"
-            />
-
-            <DebuggerButton
-              onPress={() => onChange(JSON.stringify(JSON.parse(HEADERS_MANIFEST)))}
-              text="Headers Sniffer"
-            />
-          </Box>
-          <Box>
-            <DebuggerButton
-              onPress={() => onChange(JSON.stringify(JSON.parse(HEADERS_MANIFEST_BUST)))}
-              text="Headers Sniffer cachebust"
-            />
-            <DebuggerButton
-              onPress={() => onChange(JSON.stringify(JSON.parse(HEADERS_MANIFEST_NOCACHE)))}
-              text="Headers Sniffer nocache"
-            />
-          </Box>
-        </>
-
-        <>
-          {list.length > 0 && (
-            <Text flex={1} ml={4} mb={4} variant="h3" fontWeight="semiBold" color={colors.fog}>
-              {"Loaded Manifests"}
-            </Text>
-          )}
-          {list.map(m => {
-            return (
-              <Box key={m.id} flexDirection="row">
-                <TouchableOpacity
-                  style={styles.appCardBox}
-                  onLongPress={() => {
-                    removeLocalManifestById(m.id);
-                  }}
-                >
-                  <AppCard
-                    manifest={m}
-                    onPress={() => {
-                      onOpen(m.id);
-                    }}
-                  />
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.buttonBox}
-                  onPress={() => {
-                    removeLocalManifestById(m.id);
-                  }}
-                >
-                  <Trash size={18} color={colors.black} />
-                </TouchableOpacity>
-              </Box>
-            );
-          })}
-        </>
+      <ScrollView
+        key={list.length}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingBottom: 64 }}
+      >
+        <Box lx={{ padding: "s8", gap: "s12", marginBottom: "s16" }}>
+          <TextInput
+            label="Manifest JSON"
+            value={manifest ?? ""}
+            onChangeText={setManifest}
+            onClear={() => setManifest(null)}
+            placeholder="Paste your manifest json"
+            multiline
+            minLines={3}
+            maxLines={6}
+            autoCorrect={false}
+            autoCapitalize="none"
+          />
+          <Button appearance="base" size="md" isFull disabled={manifest === null} onPress={onAdd}>
+            Add manifest
+          </Button>
+        </Box>
+        {loadedManifests}
+        <Subheader lx={{ paddingHorizontal: "s8" }}>
+          <SubheaderRow>
+            <SubheaderTitle>Example Manifests</SubheaderTitle>
+          </SubheaderRow>
+        </Subheader>
+        {EXAMPLE_MANIFESTS.map(({ label, manifest: example }) => (
+          <ListItem
+            key={label}
+            density="compact"
+            lx={{ paddingVertical: "s4" }}
+            onPress={() => setManifest(JSON.stringify(JSON.parse(example)))}
+          >
+            <ListItemLeading>
+              <ListItemContent>
+                <ListItemTitle>{label}</ListItemTitle>
+              </ListItemContent>
+            </ListItemLeading>
+            <ListItemTrailing>
+              <Download size={20} />
+            </ListItemTrailing>
+          </ListItem>
+        ))}
       </ScrollView>
     </KeyboardView>
   );
 }
-
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    padding: 16,
-  },
-  buttonBox: {
-    marginBottom: 16,
-    display: "flex",
-    justifyContent: "center",
-    paddingHorizontal: 10,
-  },
-  appCardBox: {
-    flex: 1,
-  },
-  input: {
-    flex: 1,
-    borderWidth: 1,
-    marginBottom: 16,
-    height: 60,
-    marginHorizontal: 10,
-    padding: 5,
-  },
-  buttons: {
-    paddingVertical: 12,
-    paddingHorizontal: 12,
-  },
-});

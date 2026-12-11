@@ -289,8 +289,8 @@ export default function SettingsNavigator() {
         name={ScreenName.DeveloperCustomManifest}
         component={DeveloperCustomManifest}
         options={{
+          ...settingsNavConfig,
           title: t("settings.developer.customManifest.title"),
-          // headerTitleStyle width not supported in native-stack; rely on default layout
         }}
       />
       <Stack.Screen
@@ -305,6 +305,7 @@ export default function SettingsNavigator() {
         name={ScreenName.CustomCALRefInput}
         component={CustomCALRefInput}
         options={{
+          ...settingsNavConfig,
           title: t("settings.developer.customCALRef.title"),
         }}
       />
@@ -662,6 +663,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugHttpTransport}
         component={DebugHttpTransport}
         options={{
+          ...settingsNavConfig,
           title: "HTTP Transport",
         }}
       />
