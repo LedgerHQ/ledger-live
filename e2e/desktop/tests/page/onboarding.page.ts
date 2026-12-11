@@ -52,6 +52,9 @@ export class OnboardingPage extends AppPage {
   private readonly acceptAnalyticsButton = this.page.getByTestId(
     "analytics-opt-in-screen-accept-all",
   );
+  private readonly refuseAnalyticsButton = this.page.getByTestId(
+    "analytics-opt-in-screen-refuse-all",
+  );
   private readonly deviceTile = (device: DeviceModelId) =>
     this.page.getByTestId(`v3-device-${device}`);
   private readonly setupNewDeviceOption = this.page.getByTestId("v3-onboarding-new-device");
@@ -103,6 +106,11 @@ export class OnboardingPage extends AppPage {
   @step("Accept analytics in the opt-in screen")
   async acceptAnalytics() {
     await this.acceptAnalyticsButton.click();
+  }
+
+  @step("Refuse analytics in the opt-in screen")
+  async refuseAnalytics() {
+    await this.refuseAnalyticsButton.click();
   }
 
   @step("Expect the device selection screen")
