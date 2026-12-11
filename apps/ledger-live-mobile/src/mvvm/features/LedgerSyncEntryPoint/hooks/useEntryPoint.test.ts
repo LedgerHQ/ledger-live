@@ -4,6 +4,7 @@ import { EntryPoint } from "../types";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { DeviceModelInfo } from "@ledgerhq/types-live";
 import { State } from "~/reducers/types";
+import { KeyRingTreeIdSchema } from "@domain/entity-key-ring";
 
 const entryPointsVisibleState = withFlagOverrides(
   {
@@ -147,7 +148,7 @@ describe("useEntryPoint", () => {
           trustchain: {
             ...newState.trustchain,
             trustchain: {
-              rootId: "rootId",
+              rootId: KeyRingTreeIdSchema.parse("rootId"),
               applicationPath: "applicationPath",
               walletSyncEncryptionKey: "walletSyncEncryptionKey",
             },
@@ -172,7 +173,7 @@ describe("useEntryPoint", () => {
           trustchain: {
             ...newState.trustchain,
             trustchain: {
-              rootId: "rootId",
+              rootId: KeyRingTreeIdSchema.parse("rootId"),
               applicationPath: "applicationPath",
               walletSyncEncryptionKey: "walletSyncEncryptionKey",
             },
