@@ -69,7 +69,7 @@ export function useDeviceOnboardingQaToolViewModel<TDevice extends OnboardingDev
     flags: machineInputs,
   });
   const runHost = useRunHost(run);
-  const closeFirmwareHandover = runHost?.closeFirmwareHandover;
+  const closeFirmwareHandover = runHost ? runHost.closeFirmwareHandover : undefined;
   const {
     connect,
     reset,
