@@ -5,6 +5,9 @@ import { z } from "zod";
 /** Id of the key tree an instance joined, branded so no other string passes for it. */
 export const KeyRingTreeIdSchema = z.string().brand<"KeyRingTreeId">();
 
+/** The public key of a key tree member, branded so it is not mixed with other ids. */
+export const KeyRingMemberIdSchema = z.string().brand<"KeyRingMemberId">();
+
 /**
  * The key tree this instance joined, as Ledger Sync v1 persists it. Holds the Ledger Sync key:
  * only the trust package reads it, features use the semantic selectors of the slice.

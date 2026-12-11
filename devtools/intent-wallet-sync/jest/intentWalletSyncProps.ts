@@ -1,8 +1,8 @@
-import { TrustchainMemberId } from "@features/platform-intent-wallet-sync";
+import { KeyRingMemberIdSchema, type KeyRingMemberId } from "@domain/entity-key-ring";
 import type { WalletSyncIntentToolProps } from "../src/types";
 
-export function memberId(id: string): TrustchainMemberId {
-  return TrustchainMemberId.parse(id);
+export function memberId(id: string): KeyRingMemberId {
+  return KeyRingMemberIdSchema.parse(id);
 }
 
 export function buildProps(
