@@ -7,6 +7,7 @@ import {
   type DomainCheckViolation,
 } from "@ledgerhq/live-common/wallet-api/manifestDomainReport";
 import { openURL } from "./openURL";
+import { parseSegmentUploadData } from "./segmentRequestParser";
 import {
   WEBVIEW_GUEST_CSP,
   applyWebviewAttachPolicy,
@@ -271,12 +272,10 @@ export function setupWebviewHandlers(supportedSchemes: string[]) {
       });
     });
 
-    // Electron keeps a single `onBeforeRequest` listener per session, so both
-    // frame-load guards share this one. Subresources are left out: Chromium
-    // already refuses `file:` ones to web origins, and the manifest check is
-    // about the main frame.
+    // Electron keeps a single `onBeforeRequest` listener per session, so frame-load
+    // guards and Live App Segment analytics observation share this one.
     s.webRequest.onBeforeRequest(
-      { urls: ["<all_urls>"], types: ["mainFrame", "subFrame"] },
+      { urls: ["<all_urls>"], types: ["mainFrame", "subFrame", "xhr", "ping"] },
       (details, callback) => {
         const guest = details.webContents;
         if (guest?.getType() !== "webview") {
@@ -284,25 +283,45 @@ export function setupWebviewHandlers(supportedSchemes: string[]) {
           return;
         }
 
-        // A guest never needs a local file, and the embedder can point one at it with
-        // `src` or `loadURL()`, neither of which fires `will-navigate`.
-        if (details.url.startsWith("file:")) {
-          callback({ cancel: true });
-          return;
-        }
-
-        // Every main-frame load goes through here: the first `src`, `loadURL()`,
-        // link clicks, redirects and back/forward.
-        if (details.resourceType === "mainFrame") {
-          if (!isGuestMainFrameUrlAllowed(guest.id, details.url)) {
-            reportMainFrame(guest.id, details.url, "blocked");
+        if (details.resourceType === "mainFrame" || details.resourceType === "subFrame") {
+          // A guest never needs a local file, and the embedder can point one at it with
+          // `src` or `loadURL()`, neither of which fires `will-navigate`.
+          if (details.url.startsWith("file:")) {
             callback({ cancel: true });
             return;
           }
-          reportIfStrictlyDisallowed(guest.id, details.url);
+
+          // Every main-frame load goes through here: the first `src`, `loadURL()`,
+          // link clicks, redirects and back/forward.
+          if (details.resourceType === "mainFrame") {
+            if (!isGuestMainFrameUrlAllowed(guest.id, details.url)) {
+              reportMainFrame(guest.id, details.url, "blocked");
+              callback({ cancel: true });
+              return;
+            }
+            reportIfStrictlyDisallowed(guest.id, details.url);
+          }
+
+          callback({});
+          return;
         }
 
         callback({});
+
+        if (details.method === "POST") {
+          try {
+            const embedder = guest.hostWebContents;
+            if (embedder && !embedder.isDestroyed()) {
+              const manifestId = domainCheckReportByGuest.get(guest.id)?.manifestId ?? "unknown";
+              const events = parseSegmentUploadData(details.url, details.uploadData, manifestId);
+              for (const analyticsEvent of events) {
+                embedder.send(CHANNELS.webviewAnalyticsEvent, analyticsEvent);
+              }
+            }
+          } catch {
+            // Passive analytics observation must never interfere with guest requests.
+          }
+        }
       },
     );
   };

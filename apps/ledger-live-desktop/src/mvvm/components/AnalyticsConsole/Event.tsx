@@ -1,5 +1,5 @@
 import React from "react";
-import { Clipboard, IconButton } from "@ledgerhq/lumen-ui-react";
+import { Clipboard, IconButton, Tag } from "@ledgerhq/lumen-ui-react";
 import { cn } from "LLD/utils/cn";
 import type { LoggableEventRenderable } from "./types";
 import { useEventViewModel } from "./useEventViewModel";
@@ -11,6 +11,7 @@ type Props = LoggableEventRenderable & {
 
 type EventViewProps = {
   eventName: string;
+  source?: string;
   formattedTime?: string;
   propertiesText: string | null;
   copyPayload: string;
@@ -20,6 +21,7 @@ type EventViewProps = {
 
 const EventView: React.FC<EventViewProps> = ({
   eventName,
+  source,
   formattedTime,
   propertiesText,
   copyPayload,
@@ -34,7 +36,7 @@ const EventView: React.FC<EventViewProps> = ({
     )}
   >
     <div className="flex w-full items-center justify-between gap-8">
-      <span className="body-3-semi-bold text-base">{eventName}</span>
+      <span className="body-3-semi-bold min-w-0 truncate text-base">{eventName}</span>
       <div className="flex shrink-0 items-center gap-4">
         <span className="body-4 text-muted">{formattedTime}</span>
         <Clipboard
@@ -59,19 +61,21 @@ const EventView: React.FC<EventViewProps> = ({
         />
       </div>
     </div>
+    {source ? <Tag size="sm" appearance="accent" label={source} /> : null}
     {propertiesText ? (
       <span className="body-4 break-all whitespace-pre-wrap text-muted">{propertiesText}</span>
     ) : null}
   </div>
 );
 
-const Event: React.FC<Props> = ({ isLast, ...viewModelProps }) => {
+const Event: React.FC<Props> = ({ isLast, source, ...viewModelProps }) => {
   const { eventName, formattedTime, propertiesText, copyPayload, toggleForceShowExtra } =
     useEventViewModel(viewModelProps);
 
   return (
     <EventView
       eventName={eventName}
+      source={source}
       formattedTime={formattedTime}
       propertiesText={propertiesText}
       copyPayload={copyPayload}

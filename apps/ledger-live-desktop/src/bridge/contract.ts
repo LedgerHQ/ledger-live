@@ -3,7 +3,7 @@
 import type { DomainCheckViolation } from "@ledgerhq/live-common/wallet-api/manifestDomainReport";
 
 /** Bump on every shape change of `LedgerBridge` or `Bootstrap` respectively. */
-export const BRIDGE_VERSION = 11;
+export const BRIDGE_VERSION = 12;
 export const BOOTSTRAP_VERSION = 4;
 
 export type Serializable =
@@ -84,11 +84,20 @@ export type WebviewBridgeMessage = {
   message: unknown;
 };
 
+export type WebviewAnalyticsEvent = {
+  eventName: string;
+  eventProperties?: Record<string, unknown>;
+  manifestId: string;
+  timestamp: number;
+};
+
 export type WebviewBridge = {
   /** Live App domain check violations seen by main, once per guest, origin and outcome. */
   onDomainCheckViolation(callback: (violation: DomainCheckViolation) => void): Unsubscribe;
   /** Live App bridge messages that main accepted, for the guest's embedder. */
   onMessage(callback: (message: WebviewBridgeMessage) => void): Unsubscribe;
+  /** Live App Segment analytics events intercepted by main from guest requests. */
+  onAnalyticsEvent(callback: (event: WebviewAnalyticsEvent) => void): Unsubscribe;
 };
 
 export type SaveRequest = {
@@ -188,6 +197,7 @@ export const CHANNELS = {
   updater: "updater",
   deepLinking: "deep-linking",
   webviewDomainCheckViolation: "webview:domain-check-violation",
+  webviewAnalyticsEvent: "webview:analytics-event",
   appReload: "app-reload",
   appRelaunch: "app-relaunch",
   appQuit: "app-quit",
