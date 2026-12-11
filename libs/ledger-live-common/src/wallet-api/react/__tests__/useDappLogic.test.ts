@@ -641,3 +641,62 @@ describe("useDappLogic — requests of a closed bridge session", () => {
     expect(broadcast).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("useDappLogic — non-EVM manifest", () => {
+  const solanaCurrency = {
+    ...mockCurrency,
+    id: CryptoCurrencyIdSchema.parse("solana"),
+    family: "solana",
+  } as CryptoCurrency;
+  const solanaAccount: Account = {
+    ...mockAccount,
+    id: "solana-account-id",
+    freshAddress: "SoLAddress",
+    currency: solanaCurrency,
+  };
+  const solanaManifest = {
+    ...mockManifest,
+    id: "test-dapp-solana",
+    dapp: {
+      provider: "solana" as const,
+      nanoApp: "Solana",
+      dependencies: [],
+      networks: [{ currency: "solana", cluster: "mainnet-beta" as const }],
+    },
+  };
+
+  function renderSolana(accounts: Account[], currentAccountHistDb?: Record<string, string>) {
+    const postMessage = jest.fn();
+    const { result } = renderHook(
+      () =>
+        useDappLogicWithSetter({
+          manifest: solanaManifest as never,
+          accounts,
+          currentAccountHistDb,
+          postMessage,
+          uiHook: {} as never,
+          tracking: mockTracking as never,
+        }),
+      { wrapper: createWrapper(createStore()) },
+    );
+    return { result, postMessage };
+  }
+
+  it("has no account until one is selected", () => {
+    const { result } = renderSolana([solanaAccount]);
+
+    expect(result.current.noAccounts).toBe(true);
+    expect(result.current.isLoadingAccounts).toBe(false);
+  });
+
+  it("restores a Solana account from history without an EVM network", () => {
+    const { result, postMessage } = renderSolana([solanaAccount], {
+      "test-dapp-solana": "solana-account-id",
+    });
+
+    expect(result.current.noAccounts).toBe(false);
+    const methods = postMessage.mock.calls.map(([message]) => JSON.parse(message).method);
+    expect(methods).toContain("accountsChanged");
+    expect(methods).not.toContain("chainChanged");
+  });
+});

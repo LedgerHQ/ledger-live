@@ -32,6 +32,30 @@ const polygonAccount = {
   currency: { id: "polygon" },
 } as never;
 
+const solanaAccount = {
+  type: "Account",
+  id: "sol-1",
+  freshAddress: "SoLAddress",
+  currency: { id: "solana" },
+} as never;
+
+const solanaTokenAccount = {
+  type: "TokenAccount",
+  id: "usdc-sol-1",
+  token: { id: "solana/spl/usdc", parentCurrencyId: "solana" },
+} as never;
+
+function buildSolanaManifest(id: string) {
+  return {
+    id,
+    dapp: {
+      provider: "solana",
+      nanoApp: "Solana",
+      networks: [{ currency: "solana", cluster: "mainnet-beta" }],
+    },
+  } as never;
+}
+
 function buildManifest(id: string) {
   return {
     id,
@@ -127,5 +151,114 @@ describe("useDappAccountLogic", () => {
 
     expect(result.current.currentParentAccount).toBe(ethAccount);
     expect(getParentAccount).toHaveBeenCalledWith(tokenAccount, [ethAccount, tokenAccount]);
+  });
+
+  it("restores a Solana account from history for a Solana manifest", () => {
+    const { result } = render({
+      manifest: buildSolanaManifest("sol-hist"),
+      accounts: [solanaAccount],
+      currentAccountHistDb: { "sol-hist": "sol-1" },
+    });
+
+    expect(result.current.currentAccountFromHist).toBe(solanaAccount);
+    expect(result.current.currentAccount).toBe(solanaAccount);
+  });
+
+  it("restores a Solana token account from history through its parent currency", () => {
+    const { result } = render({
+      manifest: buildSolanaManifest("sol-hist-token"),
+      accounts: [solanaTokenAccount],
+      currentAccountHistDb: { "sol-hist-token": "usdc-sol-1" },
+    });
+
+    expect(result.current.currentAccountFromHist).toBe(solanaTokenAccount);
+  });
+
+  it("ignores an EVM history account for a Solana manifest", () => {
+    const { result } = render({
+      manifest: buildSolanaManifest("sol-hist-evm"),
+      accounts: [ethAccount],
+      currentAccountHistDb: { "sol-hist-evm": "eth-1" },
+    });
+
+    expect(result.current.currentAccountFromHist).toBeUndefined();
+    expect(result.current.currentAccount).toBeNull();
+  });
+
+  it("ignores history when the manifest has no dapp", () => {
+    const { result } = render({
+      manifest: { id: "no-dapp" } as never,
+      accounts: [ethAccount],
+      currentAccountHistDb: { "no-dapp": "eth-1" },
+    });
+
+    expect(result.current.currentAccountFromHist).toBeUndefined();
+  });
+
+  it("selects a compatible initial Solana account for a Solana manifest", () => {
+    const setCurrentAccountHistDb = jest.fn();
+    const { result } = render({
+      manifest: buildSolanaManifest("sol-initial"),
+      accounts: [ethAccount, solanaAccount],
+      setCurrentAccountHistDb,
+      initialAccountId: "sol-1",
+    });
+
+    expect(result.current.currentAccount).toBe(solanaAccount);
+    const updater = setCurrentAccountHistDb.mock.calls[0][0];
+    expect(updater({ currentAccountHist: {} })).toEqual({
+      currentAccountHist: { "sol-initial": "sol-1" },
+    });
+  });
+
+  it("ignores an initial account whose currency is not supported by the manifest", () => {
+    const setCurrentAccountHistDb = jest.fn();
+    const { result } = render({
+      manifest: buildSolanaManifest("sol-initial-incompatible"),
+      accounts: [ethAccount],
+      setCurrentAccountHistDb,
+      initialAccountId: "eth-1",
+    });
+
+    expect(result.current.currentAccount).toBeNull();
+    expect(setCurrentAccountHistDb).not.toHaveBeenCalled();
+  });
+
+  it("ignores an initial account that is not in the accounts list", () => {
+    const setCurrentAccountHistDb = jest.fn();
+    const { result } = render({
+      manifest: buildManifest("dapp-initial-missing"),
+      accounts: [ethAccount],
+      setCurrentAccountHistDb,
+      initialAccountId: "unknown-id",
+    });
+
+    expect(result.current.currentAccount).toBeNull();
+    expect(setCurrentAccountHistDb).not.toHaveBeenCalled();
+  });
+
+  it("keeps the current account isolated per manifest", () => {
+    const store = createStore();
+    const wrapper = createWrapper(store);
+    const evm = renderHook(
+      () =>
+        useDappAccountLogic({
+          manifest: buildManifest("dapp-a"),
+          accounts: [ethAccount],
+          currentAccountHistDb: { "dapp-a": "eth-1" },
+        }),
+      { wrapper },
+    );
+    const solana = renderHook(
+      () =>
+        useDappAccountLogic({
+          manifest: buildSolanaManifest("dapp-b"),
+          accounts: [solanaAccount],
+        }),
+      { wrapper },
+    );
+
+    expect(evm.result.current.currentAccount).toBe(ethAccount);
+    expect(solana.result.current.currentAccount).toBeNull();
   });
 });

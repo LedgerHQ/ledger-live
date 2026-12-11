@@ -28,6 +28,19 @@ describe("useDAppManifestCurrencyIds", () => {
     expect(result.current).toEqual(["ethereum", "polygon"]);
   });
 
+  it("maps Solana dapp network currencies", () => {
+    const manifest = createAppManifest();
+    manifest.dapp = {
+      provider: "solana",
+      nanoApp: "Solana",
+      networks: [{ currency: "solana", cluster: "mainnet-beta" }],
+    };
+
+    const { result } = renderHook(() => useDAppManifestCurrencyIds(manifest));
+
+    expect(result.current).toEqual(["solana"]);
+  });
+
   it("returns an empty array when dapp has empty networks", () => {
     const manifest = createAppManifest();
     manifest.dapp = { networks: [] } as unknown as AppManifest["dapp"];
