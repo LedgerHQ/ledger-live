@@ -1,12 +1,9 @@
-import network from "@ledgerhq/live-network";
+import { http, HttpResponse } from "msw";
+import { setupServer } from "msw/node";
 import { getMultipleStatus } from "./getMultipleStatus";
 import type { SwapStatus, SwapStatusRequest } from "../utils/types";
 
-jest.mock("@ledgerhq/live-network", () => ({ __esModule: true, default: jest.fn() }));
-
-const mockedNetwork = jest.mocked(network);
-
-const baseUrl = "https://swap.example.com/v5";
+const baseUrl = "https://swap.test/v5";
 
 const statusList: SwapStatusRequest[] = [
   {
@@ -30,59 +27,68 @@ const statusResponse: SwapStatus[] = [
   { provider: "exodus", swapId: "swap-2", status: "pending" },
 ];
 
+const server = setupServer();
+const endpoints = { status: jest.fn<Response, [{ request: Request }]>() };
+
+function statusRequest(): Request {
+  return endpoints.status.mock.calls[0][0].request;
+}
+
 describe("getMultipleStatus", () => {
+  beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+  afterEach(() => server.resetHandlers());
+  afterAll(() => server.close());
+
   beforeEach(() => {
-    mockedNetwork.mockReset();
-    mockedNetwork.mockResolvedValue({ data: statusResponse } as Awaited<
-      ReturnType<typeof network>
-    >);
+    endpoints.status.mockReset().mockImplementation(() => HttpResponse.json(statusResponse));
+    server.use(http.post(`${baseUrl}/swap/status`, endpoints.status));
   });
 
   afterEach(() => {
     jest.useRealTimers();
   });
 
-  it("posts the status list to /swap/status and returns the response data", async () => {
+  it("should post the status list to /swap/status and return the response data", async () => {
     const result = await getMultipleStatus({ baseUrl }, statusList);
 
-    expect(mockedNetwork).toHaveBeenCalledWith({
-      method: "POST",
-      url: `${baseUrl}/swap/status`,
-      data: statusList,
-    });
+    expect(endpoints.status).toHaveBeenCalledTimes(1);
+    expect(new URL(statusRequest().url).pathname).toBe("/v5/swap/status");
+    expect(await statusRequest().json()).toEqual(statusList);
     expect(result).toEqual(statusResponse);
   });
 
-  it("sends the X-Forwarded-For header when the user IP is set", async () => {
+  it("should send the X-Forwarded-For header when the user IP is set", async () => {
     await getMultipleStatus({ baseUrl, userIP: "1.2.3.4" }, statusList);
 
-    expect(mockedNetwork).toHaveBeenCalledWith(
-      expect.objectContaining({ headers: { "X-Forwarded-For": "1.2.3.4" } }),
-    );
+    expect(statusRequest().headers.get("X-Forwarded-For")).toBe("1.2.3.4");
   });
 
-  it("sends no headers when the user IP is not set", async () => {
+  it("should not send the X-Forwarded-For header when the user IP is not set", async () => {
     await getMultipleStatus({ baseUrl }, statusList);
 
-    expect(mockedNetwork.mock.calls[0][0]).not.toHaveProperty("headers");
+    expect(statusRequest().headers.has("X-Forwarded-For")).toBe(false);
   });
 
-  it("returns finished mock statuses without a network call when mocks are on", async () => {
+  it("should return finished mock statuses without a request when mocks are on", async () => {
     jest.useFakeTimers();
     const resultPromise = getMultipleStatus({ baseUrl, useMocks: true }, statusList);
     await jest.runAllTimersAsync();
     const result = await resultPromise;
 
-    expect(mockedNetwork).not.toHaveBeenCalled();
+    expect(endpoints.status).not.toHaveBeenCalled();
     expect(result).toEqual(
       statusList.map(status => ({ ...status, status: "finished", finalAmount: undefined })),
     );
   });
 
-  it("rejects with the network error", async () => {
-    const error = new Error("network down");
-    mockedNetwork.mockRejectedValue(error);
+  it("should reject with the API error when the server answers an HTTP error", async () => {
+    endpoints.status.mockImplementation(() =>
+      HttpResponse.json({ message: "server down" }, { status: 500 }),
+    );
 
-    await expect(getMultipleStatus({ baseUrl }, statusList)).rejects.toBe(error);
+    await expect(getMultipleStatus({ baseUrl }, statusList)).rejects.toMatchObject({
+      name: "LedgerAPI5xx",
+      message: "server down",
+    });
   });
 });
