@@ -11986,6 +11986,7 @@
     },
     "actions": {
       "cancelOsUpdate": "Cancel OS update",
+      "continueOsUpdate": "Continue OS update",
       "close": "Close",
       "finish": "Finish"
     },
@@ -12088,6 +12089,10 @@
       "description": "Secure connection is mandatory to continue updating your {{productName}}.",
       "retry": "Retry secure connection",
       "cancel": "Cancel secure connection"
+    },
+    "deprecatedApps": {
+      "title": "Some apps will be removed",
+      "description": "These apps are no longer maintained, so they won’t be on your {{productName}} after this update:"
     },
     "installFirmwareRefused": {
       "title": "OS update installation cancelled on {{productName}}",

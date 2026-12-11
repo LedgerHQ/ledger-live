@@ -95,6 +95,57 @@ describe("PreChecks step", () => {
     expect(cancel).toHaveBeenCalledTimes(1);
   });
 
+  it("asks to continue on the device while the secure connection is awaited", () => {
+    renderView({ type: PreChecksStateType.AWAITING_ALLOW_SECURE_CONNECTION });
+
+    expect(screen.getByTestId("os-update-continue-on-device")).toBeVisible();
+  });
+
+  it("offers retry and cancel when the secure connection is refused", async () => {
+    const retry = jest.fn();
+    const cancel = jest.fn();
+    const { user } = renderView({
+      type: PreChecksStateType.ALLOW_SECURE_CONNECTION_REFUSED,
+      retry,
+      cancel,
+    });
+
+    await user.press(screen.getByText("Retry secure connection"));
+    await user.press(screen.getByText("Cancel secure connection"));
+
+    expect(retry).toHaveBeenCalledTimes(1);
+    expect(cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("lists the deprecated apps and lets the user continue or cancel", async () => {
+    const onContinue = jest.fn();
+    const cancel = jest.fn();
+    const { user } = renderView({
+      type: PreChecksStateType.DEPRECATED_APPS_WARNING,
+      appNames: ["Bitcoin Cash", "Zcash"],
+      continue: onContinue,
+      cancel,
+    });
+
+    expect(screen.getByText("Some apps will be removed")).toBeVisible();
+    expect(
+      screen.getByText(
+        "These apps are no longer maintained, so they won’t be on your Ledger Stax after this update:",
+      ),
+    ).toBeVisible();
+    expect(screen.getByText(/Bitcoin Cash/)).toBeVisible();
+    expect(screen.getByText(/Zcash/)).toBeVisible();
+
+    await user.press(screen.getByText("Continue OS update"));
+
+    expect(onContinue).toHaveBeenCalledTimes(1);
+    expect(cancel).not.toHaveBeenCalled();
+
+    await user.press(screen.getByText("Cancel OS update"));
+
+    expect(cancel).toHaveBeenCalledTimes(1);
+  });
+
   it("cancels from the unexpected error state", async () => {
     const cancel = jest.fn();
     const { user } = renderView({
