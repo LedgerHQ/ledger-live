@@ -21,6 +21,12 @@ jest.mock("@shared/analytics", () => ({
 
 jest.mock("LLD/components/HorizontalScroll/hooks/useHorizontalScroll");
 
+const mockGetCategory = jest.fn();
+jest.mock("@features/platform-aggregated-assets", () => ({
+  ...jest.requireActual("@features/platform-aggregated-assets"),
+  useAssetTrackingCategory: () => mockGetCategory,
+}));
+
 const mockSetTrackingSource = jest.mocked(setTrackingSource);
 
 const mockNavigate = jest.fn();
@@ -41,6 +47,7 @@ const defaultScrollState = {
 describe("TrendingAssetsList", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockGetCategory.mockReturnValue("crypto");
     mockUseHorizontalScroll.mockReturnValue(defaultScrollState);
   });
 
@@ -71,17 +78,19 @@ describe("TrendingAssetsList", () => {
     });
   });
 
-  it("should track asset_clicked with the portfolio flow when asset is clicked", async () => {
+  it("should track asset_clicked with the market banner flow and the asset category when asset is clicked", async () => {
     const { user } = render(
       <TrendingAssetsList items={MOCK_MARKET_PERFORMERS} isLoading={false} isError={false} />,
     );
 
+    mockGetCategory.mockReturnValue("stable");
     await user.click(screen.getByTestId("market-banner-asset-bitcoin"));
 
     expect(track).toHaveBeenCalledWith("asset_clicked", {
       asset: "Bitcoin",
       page: "Portfolio",
-      flow: "portfolio",
+      flow: "market banner",
+      category: "stable",
     });
     expect(track).not.toHaveBeenCalledWith(
       "button_clicked",

@@ -15,7 +15,10 @@ import {
   MAX_STOCKS_TO_DISPLAY,
 } from "LLD/features/Assets/constants";
 import type { AssetSectionData } from "LLD/features/Assets/types";
-import { PORTFOLIO_TRACKING_FLOW, PORTFOLIO_TRACKING_PAGE_NAME } from "LLD/utils/constants";
+import {
+  PORTFOLIO_ASSET_SECTION_TRACKING_FLOW,
+  PORTFOLIO_TRACKING_PAGE_NAME,
+} from "LLD/utils/constants";
 
 const TRACKING_SOURCE = "Portfolio";
 
@@ -66,7 +69,8 @@ export function usePortfolioStocksViewModel(): PortfolioStocksViewModelResult {
       track("asset_clicked", {
         asset: item.currency.name,
         page: PORTFOLIO_TRACKING_PAGE_NAME,
-        flow: PORTFOLIO_TRACKING_FLOW,
+        flow: PORTFOLIO_ASSET_SECTION_TRACKING_FLOW,
+        category: "stocks",
       });
       setTrackingSource(TRACKING_SOURCE);
       navigate(`/asset/${item.currency.id}`);
