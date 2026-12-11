@@ -1,6 +1,7 @@
 import { track } from "@shared/analytics";
 import { renderHook } from "@tests/test-renderer";
 import { useLifeCycle } from "../useLifeCycle";
+import { toKeyRingError } from "@features/platform-key-ring";
 import { ErrorType } from "../type.hooks";
 
 const mockDispatch = jest.fn();
@@ -34,11 +35,11 @@ jest.mock("../useRestoreTrustchain", () => ({
   useRestoreTrustchain: () => ({ refetch: mockRefetch }),
 }));
 
-// The v1 SDK errors reach the app unchanged: only their name identifies them.
+// The client wraps the v1 SDK errors: they reach the app as key ring errors.
 function keyRingSdkError(name: string): Error {
   const error = new Error();
   error.name = name;
-  return error;
+  return toKeyRingError(error) ?? error;
 }
 
 describe("useLifeCycle", () => {

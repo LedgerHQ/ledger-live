@@ -22,6 +22,7 @@ import {
   type KeyRingJobState,
   keyRingRuntimeExtra,
   readKeyRingRuntime,
+  toKeyRingError,
 } from "@features/platform-key-ring";
 import { UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
 import AddAccountDrawer from "LLM/features/Accounts/screens/AddAccount";
@@ -471,11 +472,11 @@ function deviceAnswer<T>() {
   return { promise, settle };
 }
 
-// The v1 SDK errors reach the app unchanged: only their name identifies them.
+// The client wraps the v1 SDK errors: they reach the app as key ring errors.
 function namedError(name: string): Error {
   const error = new Error("from the SDK");
   error.name = name;
-  return error;
+  return toKeyRingError(error) ?? error;
 }
 
 describe("Ledger Sync device steps on DIE, opened over the entry screen", () => {
