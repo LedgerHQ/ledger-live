@@ -57,7 +57,7 @@ on:
         type: boolean
         default: false
       enable_broadcast:
-        description: "Enable transaction broadcast"
+        description: "🐧 Enable transaction broadcast (Linux only)"
         required: false
         type: boolean
         default: false
@@ -81,7 +81,7 @@ on:
           - stax
           - flex
           - nanoGen5
-          - nanoSP and stax
+          - nanoSP and stax (Linux only)
         default: nanoSP
       app_provider:
         description: "Nano app provider (4 = pre-release apps, falling back to 1 for apps it doesn't publish)"
@@ -91,13 +91,18 @@ on:
           - "1"
           - "4"
         default: "1"
+      run_on_linux:
+        description: "🐧 Run on Linux"
+        required: false
+        type: boolean
+        default: true
       run_on_macos:
-        description: "⚠️ QA and release runs only: also run on macOS (shared Mac runner, Speculinho)"
+        description: "⚠️ QA and release runs only: run on macOS (shared Mac runner, Speculinho)"
         required: false
         type: boolean
         default: false
       run_on_windows:
-        description: "⚠️ QA and release runs only: also run on Windows (Windows runner, Speculinho)"
+        description: "⚠️ QA and release runs only: run on Windows (Windows runner, Speculinho)"
         required: false
         type: boolean
         default: false
@@ -150,7 +155,7 @@ on:
         type: boolean
         default: false
       enable_broadcast:
-        description: "Enable transaction broadcast"
+        description: "🐧 Enable transaction broadcast (Linux only)"
         required: false
         type: boolean
         default: false
@@ -168,13 +173,18 @@ on:
         required: false
         type: string
         default: "1"
+      run_on_linux:
+        description: "🐧 Run on Linux"
+        required: false
+        type: boolean
+        default: true
       run_on_macos:
-        description: "⚠️ QA and release runs only: also run on macOS (shared Mac runner, Speculinho)"
+        description: "⚠️ QA and release runs only: run on macOS (shared Mac runner, Speculinho)"
         required: false
         type: boolean
         default: false
       run_on_windows:
-        description: "⚠️ QA and release runs only: also run on Windows (Windows runner, Speculinho)"
+        description: "⚠️ QA and release runs only: run on Windows (Windows runner, Speculinho)"
         required: false
         type: boolean
         default: false
@@ -223,6 +233,7 @@ jobs:
       shard_total: ${{ steps.shards.outputs.shard_total }}
       runner_filter: ${{ steps.test-filter.outputs.runner_filter }}
       extra_os_matrix: ${{ steps.extra-os.outputs.extra_os_matrix }}
+      run_on_linux: ${{ steps.extra-os.outputs.run_on_linux }}
     steps:
       - name: Parse speculos device input
         id: parse
@@ -252,7 +263,7 @@ jobs:
               echo "is_dual=false"
               echo "device_specs=$DEVICE:true:"
             } >> "$GITHUB_OUTPUT"
-          elif [ "$SPECULOS_DEVICE_INPUT" = "nanoSP and stax" ]; then
+          elif [ "$SPECULOS_DEVICE_INPUT" = "nanoSP and stax" ] || [ "$SPECULOS_DEVICE_INPUT" = "nanoSP and stax (Linux only)" ]; then
             {
               echo "device_1=nanoSP"
               echo "device_2=stax"
@@ -270,12 +281,18 @@ jobs:
           fi
         shell: bash
 
-      - name: Pick the macOS and Windows legs
+      - name: Pick the Linux, macOS and Windows legs
         id: extra-os
         env:
+          RUN_ON_LINUX: ${{ toJSON(inputs.run_on_linux) != 'false' }}
           RUN_ON_MACOS: ${{ inputs.run_on_macos || false }}
           RUN_ON_WINDOWS: ${{ inputs.run_on_windows || false }}
         run: |
+          if [ "$RUN_ON_LINUX" != "true" ] && [ "$RUN_ON_MACOS" != "true" ] && [ "$RUN_ON_WINDOWS" != "true" ]; then
+            echo "::error::Pick at least one of run_on_linux, run_on_macos and run_on_windows."
+            exit 1
+          fi
+          echo "run_on_linux=$RUN_ON_LINUX" >> "$GITHUB_OUTPUT"
           # One leg of e2e-tests-extra-os and report-to-allure-extra-os per run_on_* input that is on.
           jq -rn --argjson macos "$RUN_ON_MACOS" --argjson windows "$RUN_ON_WINDOWS" '{include: [
             if $macos then {os: "macos", label: "macOS", runner: ["macOS", "ARM64", "general-pool"], heap_mb: 7168, workers: "6"} else empty end,
@@ -355,6 +372,7 @@ jobs:
           DEVICES: ${{ steps.parse.outputs.is_dual == 'true' && format('{0} + {1}', steps.parse.outputs.device_1, steps.parse.outputs.device_2) || steps.parse.outputs.device_1 }}
           SHARD_TOTAL: ${{ steps.shards.outputs.shard_total }}
           TEST_COUNT: ${{ steps.test-filter.outputs.test_count }}
+          RUN_ON_LINUX: ${{ steps.extra-os.outputs.run_on_linux }}
           RUN_ON_MACOS: ${{ inputs.run_on_macos || false }}
           RUN_ON_WINDOWS: ${{ inputs.run_on_windows || false }}
         run: |
@@ -377,8 +395,9 @@ jobs:
             echo "- **Commit SHA:** $COMMIT_SHA"
             echo "- **Device selected:** $DEVICES"
             echo "- **Shards per device:** $SHARD_TOTAL${TEST_COUNT:+ (up to $TEST_COUNT matching test(s))}"
-            echo "- **Also on macOS:** $RUN_ON_MACOS"
-            echo "- **Also on Windows:** $RUN_ON_WINDOWS"
+            echo "- **On Linux:** $RUN_ON_LINUX"
+            echo "- **On macOS:** $RUN_ON_MACOS"
+            echo "- **On Windows:** $RUN_ON_WINDOWS"
             echo "- **Speculos:** Speculinho (remote)"
             echo "- **Team:** $TEAM_INPUT"
             echo "$FILTER_SUMMARY"
@@ -393,6 +412,7 @@ jobs:
   e2e-tests:
     name: "Desktop E2E (${{ matrix.device }}, shard ${{ matrix.shard }}/${{ matrix.shard_total }})"
     needs: [prepare-devices]
+    if: ${{ needs.prepare-devices.outputs.run_on_linux == 'true' }}
     runs-on: [ledger-wallet-8cpu-aws-public-cached]
     permissions:
       id-token: write
@@ -857,7 +877,7 @@ jobs:
       summary_message: ${{ steps.summary.outputs.summary_message }}
       report-url: ${{ steps.allure-server.outputs.report-url }}
       qaa-report-url: ${{ steps.qaa-allure-upload.outputs.report_url }}
-    if: ${{ !cancelled() && needs.prepare-devices.result == 'success' }}
+    if: ${{ !cancelled() && needs.prepare-devices.result == 'success' && needs.prepare-devices.outputs.run_on_linux == 'true' }}
     env:
       ALLURE_RESULTS: "allure-results"
     steps:
@@ -951,7 +971,7 @@ jobs:
     name: "Create Allure Report - ${{ needs.prepare-devices.outputs.is_dual == 'true' && needs.prepare-devices.outputs.device_2 || 'device 2' }}"
     runs-on: [ledger-wallet-1cpu-aws-public-cached]
     needs: [prepare-devices, e2e-tests]
-    if: ${{ !cancelled() && needs.prepare-devices.result == 'success' && needs.prepare-devices.outputs.is_dual == 'true' }}
+    if: ${{ !cancelled() && needs.prepare-devices.result == 'success' && needs.prepare-devices.outputs.run_on_linux == 'true' && needs.prepare-devices.outputs.is_dual == 'true' }}
     outputs:
       # Unlike mobile, a shard without results fails the device: part of its suite never ran.
       finalStatus: ${{ steps.aggregate.outputs.missingShards != '' && 'failure' || steps.aggregate.outputs.finalStatus }}
@@ -1166,6 +1186,7 @@ jobs:
     needs: [prepare-devices, report-to-allure, report-to-allure-device2, report-to-allure-extra-os]
     if: ${{ always() && (inputs.slack_notif || github.event_name == 'schedule') }}
     env:
+      RUN_ON_LINUX: ${{ needs.prepare-devices.outputs.run_on_linux }}
       IS_DUAL: ${{ needs.prepare-devices.outputs.is_dual }}
       DEVICE_1: ${{ needs.prepare-devices.outputs.device_1 || 'nanoSP' }}
       DEVICE_2: ${{ needs.prepare-devices.outputs.device_2 }}
@@ -1184,7 +1205,7 @@ jobs:
           run_url: ${{ env.RUN_URL }}
           row1_emoji: "🐧"
           # Dual runs put the device in the label ("linux (nanoSP)"); single runs use plain "linux".
-          row1_label: ${{ env.IS_DUAL == 'true' && format('linux ({0})', env.DEVICE_1) || 'linux' }}
+          row1_label: ${{ env.RUN_ON_LINUX == 'true' && (env.IS_DUAL == 'true' && format('linux ({0})', env.DEVICE_1) || 'linux') || '' }}
           row1_flags: ${{ env.E2E_DESKTOP_FEATURE_FLAGS }}
           row1_summary: ${{ needs.report-to-allure.outputs.summary_message }}
           row1_report_url: ${{ needs.report-to-allure.outputs.report-url }}
@@ -1193,7 +1214,7 @@ jobs:
           row1_qaa_url: ${{ needs.report-to-allure.outputs.qaa-report-url }}
           # Row 2 only renders on dual-device runs (empty label = dropped).
           row2_emoji: "🐧"
-          row2_label: ${{ env.IS_DUAL == 'true' && format('linux ({0})', env.DEVICE_2) || '' }}
+          row2_label: ${{ env.RUN_ON_LINUX == 'true' && env.IS_DUAL == 'true' && format('linux ({0})', env.DEVICE_2) || '' }}
           row2_flags: ${{ env.E2E_DESKTOP_FEATURE_FLAGS }}
           row2_summary: ${{ needs.report-to-allure-device2.outputs.summary_message }}
           row2_report_url: ${{ needs.report-to-allure-device2.outputs.report-url }}
