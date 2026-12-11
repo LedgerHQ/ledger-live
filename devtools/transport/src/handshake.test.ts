@@ -1,5 +1,5 @@
-import { identityToQuery, identityUrl, parseIdentity } from "./handshake";
-import type { Identity } from "./handshake";
+import { identityToQuery, identityUrl, parseIdentity } from "./handshake.ts";
+import type { Identity } from "./handshake.ts";
 
 describe("identityToQuery", () => {
   it("should encode role and id for a host", () => {

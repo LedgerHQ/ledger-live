@@ -1,7 +1,7 @@
 import { WebSocket } from "ws";
 import type { AddressInfo } from "node:net";
-import { createRelayHub } from "./relay";
-import { createMockLogger, nullLanIp } from "./mocks";
+import { createRelayHub } from "./relay.ts";
+import { createMockLogger, nullLanIp } from "./mocks/index.ts";
 
 type Hub = ReturnType<typeof createRelayHub>;
 

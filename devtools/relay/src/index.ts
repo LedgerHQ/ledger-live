@@ -1,2 +1,2 @@
-export { createRelayHub } from "./relay";
-export type { Logger, LanIpResolver } from "./types";
+export { createRelayHub } from "./relay.ts";
+export type { Logger, LanIpResolver } from "./types.ts";

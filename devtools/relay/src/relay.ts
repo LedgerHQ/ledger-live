@@ -1,13 +1,13 @@
 import { WebSocketServer, WebSocket } from "ws";
 import qrcode from "qrcode-terminal";
 import { parseIdentity } from "@devtools/transport";
-import { createSessionRegistry } from "./sessionRegistry";
-import { getLanIp as defaultGetLanIp } from "./ip";
-import { generateToken, isLoopback, validateToken } from "./token";
-import { createLogger } from "./log";
-import type { Logger, LanIpResolver } from "./types";
-import { msg } from "./messages";
-import { createToolManager } from "./toolManager";
+import { createSessionRegistry } from "./sessionRegistry.ts";
+import { getLanIp as defaultGetLanIp } from "./ip.ts";
+import { generateToken, isLoopback, validateToken } from "./token.ts";
+import { createLogger } from "./log.ts";
+import type { Logger, LanIpResolver } from "./types.ts";
+import { msg } from "./messages.ts";
+import { createToolManager } from "./toolManager.ts";
 
 export type RelayHubOptions = {
   /** Bind address. Defaults to 0.0.0.0 (all interfaces, including Wi-Fi). */
