@@ -51,4 +51,27 @@ test.describe("User opens the application after installation", () => {
       await app.onboarding.expectDeviceCards();
     },
   );
+
+  test(
+    "Refusing all lands on an empty Wallet and reports analytics as opted out",
+    {
+      tag: ["@onboarding", ...DEVICE_TAGS],
+      annotation: { type: "TMS", description: "B2CQA-2216" },
+    },
+    async ({ app }) => {
+      await app.onboarding.waitForLaunch();
+      await app.onboarding.getStarted();
+      await app.segment.recordTrackedEvents();
+      await app.onboarding.refuseAnalytics();
+
+      await app.portfolio.expectNoDeviceWalletHome();
+
+      await app.mainNavigation.openSettings();
+      await app.settings.expectSettingsPageVisible();
+      await app.mainNavigation.openTargetFromMainNavigation("home");
+      await app.portfolio.expectNoDeviceWalletHome();
+
+      await app.segment.expectOnlyConsentEventsReportingOptedOut();
+    },
+  );
 });
