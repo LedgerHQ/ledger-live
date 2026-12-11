@@ -31,6 +31,8 @@ export * from "./logic/updateOfferTracking";
 export * from "./screens/Checks/Checks";
 export * from "./components/PowerOnSheet/usePowerOnSheetViewModel";
 export type * from "./components/PowerOnSheet/PowerOnSheet.types";
+export * from "./components/QuitConfirmation/QuitConfirmation";
+export type * from "./components/QuitConfirmation/QuitConfirmation.types";
 export * from "./components/ReconnectSheet/ReconnectSheet";
 export type * from "./components/ReconnectSheet/ReconnectSheet.types";
 export type * from "./screens/Setup/components/SetupInfo/types";
