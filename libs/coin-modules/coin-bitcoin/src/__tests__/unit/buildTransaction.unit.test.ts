@@ -77,4 +77,43 @@ describe("buildTransaction", () => {
     expect(require("../../getWalletAccount").getWalletAccount).toHaveBeenCalledWith(mockAccount);
     expect(res).toEqual(txInfo);
   });
+
+  describe("pending transactions of a replaced transaction's account", () => {
+    const replacement = () =>
+      fromTransactionRaw({
+        family: "bitcoin",
+        recipient: "1Cz2ZXb6Y6AacXJTpo4RBjQMLEmscuxD8e",
+        amount: "999",
+        feePerByte: "1",
+        networkInfo,
+        rbf: false,
+        replaceTxId: "a".repeat(64),
+        utxoStrategy: {
+          strategy: bitcoinPickingStrategy.MERGE_OUTPUTS,
+          excludeUTXOs: [],
+        },
+      });
+
+    it("scans the account once for builds running at the same time", async () => {
+      const getAccountPendings = jest.fn().mockResolvedValue([]);
+      wallet.getAccountPendings = getAccountPendings;
+
+      await Promise.all([
+        buildTransaction(TEST_CONFIG, TEST_LOGGER, mockAccount, replacement()),
+        buildTransaction(TEST_CONFIG, TEST_LOGGER, mockAccount, replacement()),
+      ]);
+
+      expect(getAccountPendings).toHaveBeenCalledTimes(1);
+    });
+
+    it("scans the account again for a later build", async () => {
+      const getAccountPendings = jest.fn().mockResolvedValue([]);
+      wallet.getAccountPendings = getAccountPendings;
+
+      await buildTransaction(TEST_CONFIG, TEST_LOGGER, mockAccount, replacement());
+      await buildTransaction(TEST_CONFIG, TEST_LOGGER, mockAccount, replacement());
+
+      expect(getAccountPendings).toHaveBeenCalledTimes(2);
+    });
+  });
 });
