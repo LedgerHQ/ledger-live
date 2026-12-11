@@ -1,61 +1,45 @@
-import type {
-  BlockhashWithExpiryBlockHeight,
-  Connection,
-  TransactionSignature,
-} from "@solana/web3.js";
 import { http, HttpResponse } from "msw";
 import { type SetupServer, setupServer } from "msw/node";
-import { getChainAPI, type ChainAPI } from "../../../network";
+import { getChainAPI, type BlockhashWithExpiryBlockHeight, type ChainAPI } from "../../../network";
 import { clearSharedTokenAccounts } from "../../../network/chain/sharedTokenAccounts";
 
 export const TEST_ENDPOINT = "https://test-solana-rpc.example.com";
 
-/**
- * Maps Solana JSON-RPC method names to the {@link Connection} method whose return
- * type matches the raw RPC `result` shape.
- *
- * When `Connection` unwraps the `{ context, value }` envelope (e.g. `getBalance`),
- * the `*AndContext` variant is used instead (e.g. `getBalanceAndContext`).
- * When the RPC name differs from the Connection name (e.g. `getTransaction` vs
- * `getParsedTransaction`), the mapping makes the correspondence explicit.
- *
- * All handlers must return fully-typed data matching the Connection return type
- * (the SDK validates responses at runtime via Superstruct).
- */
-type RpcToConnection = {
-  getSignaturesForAddress: "getSignaturesForAddress";
-  getTransaction: "getParsedTransaction";
-  getBalance: "getBalanceAndContext";
-  getLatestBlockhash: "getLatestBlockhashAndContext";
-  isBlockhashValid: "isBlockhashValid";
-  getFeeForMessage: "getFeeForMessage";
-  getTokenAccountsByOwner: "getParsedTokenAccountsByOwner";
-  simulateTransaction: "simulateTransaction";
-  getBlockTime: "getBlockTime";
-  getBlockHeight: "getBlockHeight";
-  sendTransaction: "sendTransaction";
-  getMinimumBalanceForRentExemption: "getMinimumBalanceForRentExemption";
-  getRecentPrioritizationFees: "getRecentPrioritizationFees";
-  getSlot: "getSlot";
-};
+type WithContext<T> = { context: { slot: number }; value: T };
 
-type ConnectionResult<M extends keyof Connection> = Connection[M] extends (
-  ...args: never[]
-) => Promise<infer R>
-  ? R
-  : never;
-
-type RpcMethodHandlers = Partial<
-  {
-    [K in keyof RpcToConnection]: (params: unknown[]) => ConnectionResult<RpcToConnection[K]>;
-  } & {
-    // Raw RPC encoding (string[] for base64 / parsed object) doesn't map
-    // cleanly to Connection's typed return values, so we use loose types.
-    getAccountInfo: (params: unknown[]) => { context: { slot: number }; value: unknown };
-    getProgramAccounts: (params: unknown[]) => unknown[];
-    getEpochInfo: (params: unknown[]) => unknown;
-  }
->;
+type RpcMethodHandlers = Partial<{
+  getSignaturesForAddress: (params: unknown[]) => Array<{
+    signature: string;
+    slot: number;
+    err: unknown;
+    memo: string | null;
+    blockTime?: number | null;
+    confirmationStatus?: string | null;
+  }>;
+  getTransaction: (params: unknown[]) => unknown;
+  getBalance: (params: unknown[]) => WithContext<number>;
+  getLatestBlockhash: (params: unknown[]) => WithContext<BlockhashWithExpiryBlockHeight>;
+  isBlockhashValid: (params: unknown[]) => WithContext<boolean>;
+  getFeeForMessage: (params: unknown[]) => WithContext<number | null>;
+  getTokenAccountsByOwner: (params: unknown[]) => WithContext<unknown[]>;
+  simulateTransaction: (params: unknown[]) => WithContext<{
+    err: unknown;
+    logs?: string[] | null;
+    unitsConsumed?: number;
+  }>;
+  getBlockTime: (params: unknown[]) => number | null;
+  getBlockHeight: (params: unknown[]) => number;
+  sendTransaction: (params: unknown[]) => string;
+  getMinimumBalanceForRentExemption: (params: unknown[]) => number;
+  getRecentPrioritizationFees: (params: unknown[]) => Array<{
+    slot: number;
+    prioritizationFee: number;
+  }>;
+  getSlot: (params: unknown[]) => number;
+  getAccountInfo: (params: unknown[]) => WithContext<unknown>;
+  getProgramAccounts: (params: unknown[]) => unknown[];
+  getEpochInfo: (params: unknown[]) => unknown;
+}>;
 
 type RpcRequest = { method: string; params: unknown[]; id: string | number | null };
 
@@ -153,7 +137,7 @@ export function createTestChainApi(): ChainAPI {
         );
       }
 
-      return signature as unknown as TransactionSignature;
+      return signature;
     },
   };
 }

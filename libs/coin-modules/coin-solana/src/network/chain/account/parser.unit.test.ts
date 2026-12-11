@@ -1,4 +1,4 @@
-import type { ParsedAccountData } from "@solana/web3.js";
+import type { ParsedAccountData } from "./parsedAccountData";
 import { PARSED_PROGRAMS } from "../program/constants";
 import { tryParseAsStakeAccount, tryParseAsVoteAccount } from "./parser";
 
