@@ -29,6 +29,7 @@ import {
   createDesktopCountervaluesMiddleware,
   type CountervaluesSources,
 } from "./middleware/countervalues";
+import { keyRingRuntimeExtra } from "@features/platform-key-ring/store";
 import { createDesktopAuthMiddleware } from "./middleware/auth";
 
 type Props = FeatureFlagsSources & {
@@ -49,6 +50,7 @@ const customCreateStore = ({
   countervalues,
   appConfig: { config: appConfig, session: appConfigSession } = loadAppConfig(),
 }: Props) => {
+  const keyRing = keyRingRuntimeExtra({ getState: (): State => store.getState() });
   const store = configureStore({
     reducer: reducers,
     preloadedState: withAccountAliases(state),
@@ -66,12 +68,13 @@ const customCreateStore = ({
                 ),
               ),
               ...apiServices.createExtra({ ledgerClientVersion: getEnv("LEDGER_CLIENT_VERSION") }),
+              ...keyRing,
             },
           },
         }),
       )
         // Before the app's middlewares, so the provider request stops here instead of reaching the logger and db.
-        .concat(createDesktopAuthMiddleware(appConfig))
+        .concat(createDesktopAuthMiddleware(appConfig, keyRing.keyRingRuntime))
         .concat(logger)
         .concat(createAccountAliasMiddleware())
         .concat(analyticsMiddleware ? [analyticsMiddleware] : [])
