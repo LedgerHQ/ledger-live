@@ -50,7 +50,6 @@
     "@svgr/plugin-svgo": "8.1.0",
     "@types/react": "catalog:",
     "@types/styled-system": "5.1.22",
-    "@typescript/native": "catalog:",
     "camelcase": "6.3.0",
     "glob": "^7.2.0",
     "react": "catalog:",

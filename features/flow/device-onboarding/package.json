@@ -81,7 +81,6 @@
     "@testing-library/react-native": "catalog:",
     "@types/jest": "catalog:",
     "@types/react": "catalog:",
-    "@typescript/native": "catalog:",
     "i18next": "catalog:",
     "jest": "catalog:",
     "jest-environment-jsdom": "catalog:",

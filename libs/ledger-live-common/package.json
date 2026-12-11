@@ -316,7 +316,6 @@
     "@types/qs": "6.9.18",
     "@types/react": "catalog:",
     "@types/semver": "catalog:",
-    "@typescript/native": "catalog:",
     "buffer": "catalog:",
     "camelcase": "6.3.0",
     "cross-env": "catalog:",

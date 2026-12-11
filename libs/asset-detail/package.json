@@ -40,7 +40,6 @@
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
     "react": "catalog:",
-    "@typescript/native": "catalog:",
     "typescript": "catalog:",
     "rimraf": "catalog:"
   },

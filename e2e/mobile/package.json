@@ -73,7 +73,6 @@
     "@swc/core": "catalog:",
     "tsconfig-paths": "4.2.0",
     "ws": "catalog:",
-    "@typescript/native": "catalog:",
     "typescript": "catalog:",
     "zx": "catalog:"
   }

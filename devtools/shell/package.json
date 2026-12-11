@@ -131,7 +131,6 @@
     "react-test-renderer": "catalog:",
     "typescript": "catalog:",
     "jest-sonar": "0.2.16",
-    "@typescript/native": "catalog:",
     "oxlint": "catalog:",
     "oxfmt": "catalog:"
   }

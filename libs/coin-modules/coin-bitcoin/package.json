@@ -82,7 +82,6 @@
     "@types/lodash": "catalog:",
     "@types/node": "catalog:",
     "@types/object-hash": "2.2.1",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "msw": "catalog:",
     "object-hash": "2.2.0",

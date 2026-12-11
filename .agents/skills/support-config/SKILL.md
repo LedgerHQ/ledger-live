@@ -39,8 +39,8 @@ Edit what it wrote with the rules below rather than writing a config by hand.
 | Format | a `format` script running plain `oxfmt src`, a `format:check` script running `oxfmt src --check` | an oxfmt config, a `-c` flag, an `@support/fmt` dependency |
 
 Each tool a script runs is in `devDependencies` as `"catalog:"`, so Nx hashes its version
-([ADR-0003](https://github.com/LedgerHQ/architecture-as-code/pull/553)): `tsc` is
-`"@typescript/native": "catalog:"`, and `knip`, `oxlint`, `oxfmt`, `rimraf`, `zx` and `nx` are
+([ADR-0003](https://github.com/LedgerHQ/architecture-as-code/pull/553)): `tsc` comes from
+`"typescript": "catalog:"`, and `knip`, `oxlint`, `oxfmt`, `rimraf`, `zx` and `nx` are
 declared under their own names.
 
 The `tool-dependency` rule guards the tools a package could otherwise reach through the workspace

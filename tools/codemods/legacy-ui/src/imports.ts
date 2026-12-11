@@ -1,4 +1,4 @@
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import type { Edit } from "./edits.ts";
 import type { JsxElementNode } from "./jsx.ts";
 import { leftInPlaceEntry } from "./reasons.ts";
@@ -10,6 +10,10 @@ export const REANIMATED = "react-native-reanimated";
 
 const DEEP_LAYOUT = /^@ledgerhq\/native-ui\/components\/Layout\/([A-Za-z]+)\/index$/;
 const PROPS_NAME = /Props$/;
+
+function isTypeOnly(clause: ts.ImportClause): boolean {
+  return clause.phaseModifier === ts.SyntaxKind.TypeKeyword;
+}
 
 export type ComponentBinding = {
   readonly component: string;
@@ -48,7 +52,7 @@ export function collectNativeUiImports(sourceFile: ts.SourceFile): NativeUiImpor
         : [];
 
     if (deep) {
-      if (clause.name && !clause.isTypeOnly) {
+      if (clause.name && !isTypeOnly(clause)) {
         components.push({
           component: deep[1],
           local: clause.name.text,
@@ -58,7 +62,7 @@ export function collectNativeUiImports(sourceFile: ts.SourceFile): NativeUiImpor
       }
       for (const element of named) {
         const imported = (element.propertyName ?? element.name).text;
-        if (PROPS_NAME.test(imported) || clause.isTypeOnly || element.isTypeOnly) {
+        if (PROPS_NAME.test(imported) || isTypeOnly(clause) || element.isTypeOnly) {
           typeImports.push({ name: imported, node: element });
         } else {
           components.push({
@@ -76,7 +80,7 @@ export function collectNativeUiImports(sourceFile: ts.SourceFile): NativeUiImpor
       const imported = (element.propertyName ?? element.name).text;
       if (PROPS_NAME.test(imported)) {
         typeImports.push({ name: imported, node: element });
-      } else if (!clause.isTypeOnly && !element.isTypeOnly) {
+      } else if (!isTypeOnly(clause) && !element.isTypeOnly) {
         components.push({
           component: imported,
           local: element.name.text,
@@ -95,10 +99,10 @@ export type Reference =
 
 const NAME_POSITION_PARENTS = [
   ts.isPropertyAssignment,
-  ts.isPropertySignature,
+  ts.isPropertySignatureDeclaration,
   ts.isPropertyDeclaration,
   ts.isMethodDeclaration,
-  ts.isMethodSignature,
+  ts.isMethodSignatureDeclaration,
   ts.isGetAccessorDeclaration,
   ts.isSetAccessorDeclaration,
   ts.isEnumMember,
@@ -134,7 +138,7 @@ export function collectReferences(
     } else if (ts.isIdentifier(node) && locals.has(node.text) && isReferencePosition(node)) {
       add(node.text, { kind: "other", node });
     }
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(sourceFile);
   return references;
@@ -143,7 +147,7 @@ export function collectReferences(
 function declarationName(node: ts.Node): ts.Node | undefined {
   if (
     ts.isVariableDeclaration(node) ||
-    ts.isParameter(node) ||
+    ts.isParameterDeclaration(node) ||
     ts.isFunctionDeclaration(node) ||
     ts.isFunctionExpression(node) ||
     ts.isClassDeclaration(node) ||
@@ -169,7 +173,7 @@ export function countDeclarations(sourceFile: ts.SourceFile, name: string): numb
   const visit = (node: ts.Node): void => {
     const declared = declarationName(node);
     if (declared && ts.isIdentifier(declared) && declared.text === name) count++;
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(sourceFile);
   return count;
@@ -209,7 +213,7 @@ function moduleImports(sourceFile: ts.SourceFile, module: string): ts.ImportClau
       ts.isStringLiteral(statement.moduleSpecifier) &&
       statement.moduleSpecifier.text === module &&
       statement.importClause &&
-      !statement.importClause.isTypeOnly
+      !isTypeOnly(statement.importClause)
     ) {
       clauses.push(statement.importClause);
     }

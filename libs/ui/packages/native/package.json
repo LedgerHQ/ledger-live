@@ -187,7 +187,6 @@
     "stylelint-processor-styled-components": "1.10.0",
     "util": "0.12.5",
     "react-refresh": "catalog:",
-    "@typescript/native": "catalog:",
     "typescript": "catalog:"
   }
 }

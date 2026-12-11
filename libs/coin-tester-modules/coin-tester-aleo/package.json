@@ -48,7 +48,6 @@
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "libsodium-wrappers": "0.8.4",
     "oxfmt": "catalog:",

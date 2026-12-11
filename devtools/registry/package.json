@@ -55,7 +55,6 @@
   },
   "devDependencies": {
     "@types/react": "catalog:",
-    "@typescript/native": "catalog:",
     "nx": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",

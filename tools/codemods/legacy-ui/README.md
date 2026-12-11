@@ -72,7 +72,7 @@ A test that mocks `@ledgerhq/native-ui` with its own `Flex` or `Box` stops mocki
 ## Constraints
 
 - **TypeScript only, no build step.** The engine, the CLI and the config files are `.ts` and run by Node through its native type stripping: relative imports carry the `.ts` extension and only erasable syntax is allowed (`erasableSyntaxOnly`). The one exception is the test files, which Jest compiles with `@swc/jest`.
-- **`typescript` must be the JS API build.** The engine calls the compiler API, so the catalog alias `typescript` (`@typescript/typescript6`) is required. `@typescript/native` (TypeScript 7) has no JS API and cannot replace it.
+- **The parser runs in the TypeScript 7 native server.** `src/parse.ts` starts one `typescript/sync` API per process on first parse; the engine walks the tree with `typescript/ast`. Jest loads that ESM-only API with `--experimental-vm-modules`.
 - **Standalone Jest.** `jest.config.ts` is a plain Node-environment config that does not use `@support/jest`.
 
 ## Test

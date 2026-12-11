@@ -54,7 +54,6 @@
     "react-dom": "catalog:",
     "rxjs": "catalog:",
     "ws": "catalog:",
-    "@typescript/native": "catalog:",
     "typescript": "catalog:",
     "rimraf": "catalog:",
     "oxlint": "catalog:"

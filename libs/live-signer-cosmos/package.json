@@ -47,7 +47,6 @@
     "jest": "catalog:",
     "oxfmt": "catalog:",
     "rimraf": "4.4.1",
-    "@typescript/native": "catalog:",
     "typescript": "catalog:",
     "oxlint": "catalog:"
   },
