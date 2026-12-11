@@ -23,13 +23,23 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: "Specify branch to checkout and test or leave blank to use the workflow branch"
+        description: "Branch to test (default: workflow branch)"
         required: false
-      test_filter:
-        description: Filter pattern(s) to execute only selected test suites by test name, file path or tag, separated by ',' or '|' (e.g. "Accounts @smoke", "@generic-coin-framework,@solana", "@bitcoin,@family-evm" or "Accounts @smoke|Settings")
+      speculos_device:
+        description: "Device"
         required: false
+        type: choice
+        options:
+          - nanoS
+          - nanoSP
+          - nanoX
+          - stax
+          - flex
+          - nanoGen5
+          - nanoSP and stax (Linux only)
+        default: nanoSP
       team:
-        description: "Run only one team's tests. ANDed with test_filter, Smoke and the device."
+        description: "Team's tests combined with filter below"
         required: false
         type: choice
         options:
@@ -47,22 +57,45 @@ on:
             wallet-xp,
           ]
         default: all
+      test_filter:
+        description: Tests to run by name, file or tag, separated by ',' or '|' (e.g. "@smoke", "@solana,@family-evm")
+        required: false
       invert_filter:
-        description: Ignore test having name pattern (entered in the previous field)
+        description: "Exclude the tests matching the filter"
         type: boolean
         default: false
-      slack_notif:
-        description: "Send notification to Slack?"
+      smoke_tests:
+        description: "Smoke tests only"
+        required: false
+        type: boolean
+        default: false
+      run_on_linux:
+        description: "Run on Linux"
+        required: false
+        type: boolean
+        default: true
+      run_on_macos:
+        description: "⚠️ Run on macOS (release runs only)"
+        required: false
+        type: boolean
+        default: false
+      run_on_windows:
+        description: "⚠️ Run on Windows (release runs only)"
         required: false
         type: boolean
         default: false
       enable_broadcast:
-        description: "🐧 Enable transaction broadcast (Linux only)"
+        description: "Enable transaction broadcast (Linux)"
+        required: false
+        type: boolean
+        default: false
+      slack_notif:
+        description: "Notify Slack"
         required: false
         type: boolean
         default: false
       build_type:
-        description: "Firebase env to target (pick js for release testing)"
+        description: "Firebase env (js for release testing)"
         required: false
         type: choice
         options:
@@ -70,49 +103,8 @@ on:
           - staging
           - testing
         default: testing
-      speculos_device:
-        description: "Device to be used"
-        required: false
-        type: choice
-        options:
-          - nanoS
-          - nanoSP
-          - nanoX
-          - stax
-          - flex
-          - nanoGen5
-          - nanoSP and stax (Linux only)
-        default: nanoSP
-      app_provider:
-        description: "Nano app provider (4 = pre-release apps, falling back to 1 for apps it doesn't publish)"
-        required: false
-        type: choice
-        options:
-          - "1"
-          - "4"
-        default: "1"
-      run_on_linux:
-        description: "🐧 Run on Linux"
-        required: false
-        type: boolean
-        default: true
-      run_on_macos:
-        description: "⚠️ QA and release runs only: run on macOS (shared Mac runner, Speculinho)"
-        required: false
-        type: boolean
-        default: false
-      run_on_windows:
-        description: "⚠️ QA and release runs only: run on Windows (Windows runner, Speculinho)"
-        required: false
-        type: boolean
-        default: false
-      smoke_tests:
-        description: "Run smoke tests"
-        required: false
-        type: boolean
-        default: false
       feature_flags:
-        description: "Choose a feature flag set for the run"
+        description: "Feature flag set"
         required: false
         type: choice
         options:
@@ -121,90 +113,98 @@ on:
           - new-receive
         default: defaults
       feature_flags_json:
-        description: "JSON to override feature flags (takes precedence if set)"
+        description: "Feature flags JSON (overrides the set)"
         required: false
         type: string
         default: ""
+      app_provider:
+        description: "Nano app provider (4 -> pre-release, falls back to 1 for missing apps)"
+        required: false
+        type: choice
+        options:
+          - "1"
+          - "4"
+        default: "1"
       repeat_each:
-        description: "Repeat each test N times (optional)"
+        description: "Repeat each test N times"
         required: false
         type: number
 
   workflow_call:
     inputs:
       ref:
-        description: "Specify branch to checkout and test or leave blank to use the workflow branch"
+        description: "Branch to test (default: workflow branch)"
         required: false
         type: string
-      test_filter:
-        description: Filter pattern(s) to execute only selected test suites by test name, file path or tag, separated by ',' or '|' (e.g. "Accounts @smoke", "@generic-coin-framework,@solana", "@bitcoin,@family-evm" or "Accounts @smoke|Settings")
-        required: false
+      speculos_device:
+        description: "Device"
+        required: true
         type: string
       team:
-        description: "Team slug whose specs to run. One of: all, bst, buy-and-sell, coin-integration, earn, engagement, my-ledger-onboarding, perps, predictions, swap, wallet-xp."
+        description: "Team's tests combined with filter below"
         required: false
         type: string
         default: all
+      test_filter:
+        description: Tests to run by name, file or tag, separated by ',' or '|' (e.g. "@smoke", "@solana,@family-evm")
+        required: false
+        type: string
       invert_filter:
-        description: Ignore test having name pattern (entered in the previous field)
+        description: "Exclude the tests matching the filter"
         type: boolean
         default: false
-      slack_notif:
-        description: "Send notification to Slack?"
-        required: false
-        type: boolean
-        default: false
-      enable_broadcast:
-        description: "🐧 Enable transaction broadcast (Linux only)"
+      smoke_tests:
+        description: "Smoke tests only"
         required: false
         type: boolean
         default: false
-      build_type:
-        description: "Firebase env to target (pick js for release testing)"
-        required: false
-        type: string
-        default: testing
-      speculos_device:
-        description: "Device to be used"
-        required: true
-        type: string
-      app_provider:
-        description: "Nano app provider (4 = pre-release apps, falling back to 1 for apps it doesn't publish)"
-        required: false
-        type: string
-        default: "1"
       run_on_linux:
-        description: "🐧 Run on Linux"
+        description: "Run on Linux"
         required: false
         type: boolean
         default: true
       run_on_macos:
-        description: "⚠️ QA and release runs only: run on macOS (shared Mac runner, Speculinho)"
+        description: "⚠️ Run on macOS (release runs only)"
         required: false
         type: boolean
         default: false
       run_on_windows:
-        description: "⚠️ QA and release runs only: run on Windows (Windows runner, Speculinho)"
+        description: "⚠️ Run on Windows (release runs only)"
         required: false
         type: boolean
         default: false
-      smoke_tests:
-        description: "Run smoke tests"
+      enable_broadcast:
+        description: "Enable transaction broadcast (Linux)"
         required: false
         type: boolean
         default: false
+      slack_notif:
+        description: "Notify Slack"
+        required: false
+        type: boolean
+        default: false
+      build_type:
+        description: "Firebase env (js for release testing)"
+        required: false
+        type: string
+        default: testing
       feature_flags:
-        description: "Choose a feature flag set for the run"
+        description: "Feature flag set"
         required: false
         type: string
         default: defaults
       feature_flags_json:
-        description: "JSON to override feature flags (takes precedence if set)"
+        description: "Feature flags JSON (overrides the set)"
         required: false
         type: string
         default: ""
+      app_provider:
+        description: "Nano app provider (4 -> pre-release, falls back to 1 for missing apps)"
+        required: false
+        type: string
+        default: "1"
       repeat_each:
-        description: "Repeat each test N times (optional)"
+        description: "Repeat each test N times"
         required: false
         type: number
 
