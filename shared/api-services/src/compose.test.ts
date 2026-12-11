@@ -1,8 +1,7 @@
 import { defineApiServices, type ApiServiceDescriptor, type ApiServicesState } from "./compose";
 import { calApi, calService } from "./services/cal";
 import { dadaApi, dadaService } from "./services/dada";
-import { pushDevicesService } from "./services/push-devices";
-import { swapApi, swapService } from "./services/swap";
+import { pushDevicesApi, pushDevicesService } from "./services/push-devices";
 
 const common = { ledgerClientVersion: "test" };
 
@@ -52,7 +51,7 @@ describe("defineApiServices", () => {
   it("reads no service config before createExtra runs", () => {
     const services = defineApiServices([
       calService(unreadable),
-      swapService(unreadable),
+      pushDevicesService(unreadable),
       fakeService("fakeApi", unreadable),
     ]);
 
@@ -86,7 +85,6 @@ describe("defineApiServices", () => {
     const extra = defineApiServices([
       calService(() => ({ calServiceUrl: "https://cal.test" })),
       pushDevicesService(() => ({ pushDevicesServiceUrl: "https://push-devices.test" })),
-      swapService(() => ({ getSwapApiBaseUrl: () => "https://swap.test" })),
     ]).createExtra({ ledgerClientVersion: " 1.2.3 " });
 
     expect(extra).toMatchObject({ ledgerClientVersion: "1.2.3" });
@@ -110,7 +108,7 @@ type Equals<A, B> =
 const listed = defineApiServices([
   calService(() => ({ calServiceUrl: "https://cal.test" })),
   dadaService(),
-  swapService(() => ({ getSwapApiBaseUrl: () => "https://swap.test" })),
+  pushDevicesService(() => ({ pushDevicesServiceUrl: "https://push-devices.test" })),
 ]);
 
 const stateMatchesListedApis: Equals<
@@ -118,7 +116,7 @@ const stateMatchesListedApis: Equals<
   {
     calApi: ReturnType<typeof calApi.reducer>;
     assetsDataApi: ReturnType<typeof dadaApi.reducer>;
-    swapApi: ReturnType<typeof swapApi.reducer>;
+    pushDevicesApi: ReturnType<typeof pushDevicesApi.reducer>;
   }
 > = true;
 

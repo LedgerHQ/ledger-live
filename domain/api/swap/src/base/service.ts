@@ -1,4 +1,4 @@
-import type { ApiServiceDescriptor, CommonConfig } from "../../compose";
+import type { ApiServiceDescriptor, CommonConfig } from "@shared/api-services";
 import { swapApi, swapApiExtra, type SwapApi } from "./api";
 import type { SwapApiExtra } from "./types";
 

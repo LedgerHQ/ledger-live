@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isFunction, mustBeAFunction } from "../../internals";
+import { isFunction, mustBeAFunction } from "@shared/api-services";
 
 /**
  * Thunk `extraArgument` contract for every swap-aggregator-backed api. This package owns no

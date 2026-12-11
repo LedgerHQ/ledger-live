@@ -18,8 +18,14 @@ sorting and error digestion of quotes stay with the caller.
 
 ## Main exports
 
-- `swapQuotesApi` — RTK Query API with a single `fetchQuotes` query. Register it
-  in the app's `rtkQueryApi.ts` so its reducer and middleware are wired up.
+- `swapApi` and its type `SwapApi` — the endpoint-less RTK Query base for the
+  swap backend, in `src/base/`. Swap endpoints inject into it. Its reducer path
+  is `swapApi`.
+- `swapService` — the descriptor for `defineApiServices` in the apps.
+- `swapApiExtra`, `getSwapExtra`, `SwapApiExtraSchema`, `SwapApiExtra` — the
+  thunk `extraArgument` contract of the base.
+- `swapQuotesApi` — `swapApi` with the `fetchQuotes` query injected. Apps
+  register `swapService`. Import `swapQuotesApi` to inject the endpoint.
 - `buildQuotesParams`, `splitQuotes`, `transformFetchQuotesResponse` — the pure
   pieces of the request/response mapping, exported for testing and reuse.
 - The zod schemas, and the `Raw*` payload types inferred from them.

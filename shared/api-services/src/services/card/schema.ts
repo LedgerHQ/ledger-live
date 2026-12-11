@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isFunction, mustBeAFunction } from "../../internals";
+import { isFunction, mustBeAFunction } from "../../extra-schema";
 import type { CardSessionRefreshResult, CardSessionSnapshot } from "./types";
 
 export const CardApiExtraSchema = z.object({

@@ -1,4 +1,4 @@
-import { swapApi } from "@shared/api-services";
+import { swapApi } from "../base";
 
 import { RawQuoteErrorSchema, RawQuoteSchema } from "./schema";
 import type {

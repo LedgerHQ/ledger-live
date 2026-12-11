@@ -45,7 +45,8 @@ dialog or animation, not a page. A component with no business meaning goes to `s
 ## `domain/api` and `@shared/api-services`
 
 `@shared/api-services` holds one endpoint-less `createApi` per backend (`cal`, `card`,
-`coinmarketcap`, `countervalues`, `dada`, `portfolio`, `push-devices`, `swap`). A `domain/api`
+`coinmarketcap`, `countervalues`, `dada`, `portfolio`, `push-devices`). The one exception is the
+swap base, which lives in `@domain/api-swap` (`src/base/`). A `domain/api`
 package calls `injectEndpoints` on one of them and owns the endpoints, wire schemas, transforms, cache
 tags and hooks: see `@domain/api-push-devices`. Polling intervals are a view decision made in the
 feature. Configuration reaches the endpoints through the store's thunk `extraArgument`.

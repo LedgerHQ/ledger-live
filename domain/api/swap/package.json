@@ -23,12 +23,16 @@
   "dependencies": {
     "@reduxjs/toolkit": "catalog:",
     "@shared/api-services": "workspace:^",
+    "@shared/auth": "workspace:^",
     "zod": "catalog:"
+  },
+  "peerDependencies": {
+    "react": ">=19.0.0",
+    "react-redux": ">=9.0.0"
   },
   "devDependencies": {
     "@jest/globals": "catalog:",
     "@ledgerhq/test-quarantine": "workspace:*",
-    "@shared/auth": "workspace:^",
     "@swc/core": "catalog:",
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
@@ -38,6 +42,8 @@
     "msw": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
+    "react": "catalog:",
+    "react-redux": "catalog:",
     "typescript": "catalog:"
   }
 }

@@ -15,7 +15,7 @@ Source: [Types, Initial State & Mocks](https://ledgerhq.atlassian.net/wiki/space
 | Package | Owns | Never |
 | --- | --- | --- |
 | `@domain/entity-<name>` | schemas, inferred types, branded ids, slice, mocks, selectors | React, network calls, an app store type |
-| `@domain/api-<name>` | endpoints, wire schemas, transforms, cache tags, hooks | `createApi`, base URL, env reads |
+| `@domain/api-<name>` | endpoints, wire schemas, transforms, cache tags, hooks | `createApi` and base URL (except the swap base), env reads |
 
 Reference packages: [`@domain/entity-contact`](../../../domain/entity/contact/src/) and
 [`@domain/api-push-devices`](../../../domain/api/push-devices/src/).
@@ -91,7 +91,8 @@ generic selectors, other mount points and memoization: [`slice-selectors`](../sl
 ## Api package
 
 Every backend has one endpoint-less api in `@shared/api-services` (`calApi`, `cardApi`,
-`coinMarketCapApi`, `countervaluesApi`, `dadaApi`, `portfolioApi`, `pushDevicesApi`, `swapApi`).
+`coinMarketCapApi`, `countervaluesApi`, `dadaApi`, `portfolioApi`, `pushDevicesApi`). The one
+exception is `swapApi`, the swap base in `@domain/api-swap` (`src/base/`).
 The use case adds its tags and endpoints to it; it never calls `createApi`. A new backend gets its
 base there first ([`shared/api-services`](../../../shared/api-services/README.md#adding-a-service)).
 
@@ -146,7 +147,7 @@ Endpoint options, `transformErrorResponse`, the one-base-per-backend rule and re
 
 ## Review checklist
 
-- [ ] No `createApi` in `domain/api`; endpoints injected into an `@shared/api-services` base
+- [ ] No `createApi` in `domain/api`, except the swap base in `@domain/api-swap` (`src/base/`); endpoints injected into an `@shared/api-services` base
 - [ ] No handwritten type next to a schema; no Typia; nullable fields use `.nullable()`
 - [ ] Ids and constrained strings branded; primitives reused from `@shared/schema-primitives`
 - [ ] Slice has a complete initial state and a default-exported reducer; `slice.mock.ts` exists
