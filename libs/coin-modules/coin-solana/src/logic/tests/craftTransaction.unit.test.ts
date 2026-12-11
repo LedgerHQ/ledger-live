@@ -24,8 +24,8 @@ import {
   buildStakeWithdrawInstructions,
   getMaybeTokenMint,
   getMaybeTokenAccount,
-  findAssociatedTokenAccountPubkey,
 } from "../../network/chain/web3";
+import { findAssociatedTokenAccountAddress } from "../../helpers/token";
 import type { SolanaTokenProgram, Transaction } from "../../types";
 import { DUMMY_SIGNATURE } from "../../utils";
 import { buildVersionedTransaction, craftTransaction } from "../craftTransaction";
@@ -69,7 +69,11 @@ jest.mock("../../network/chain/web3", () => ({
   getMaybeMintAccount: jest.fn(),
   getMaybeTokenMint: jest.fn(),
   getMaybeTokenAccount: jest.fn(),
-  findAssociatedTokenAccountPubkey: jest.fn(),
+}));
+
+jest.mock("../../helpers/token", () => ({
+  ...jest.requireActual("../../helpers/token"),
+  findAssociatedTokenAccountAddress: jest.fn(),
 }));
 
 jest.mock("../../stakeAccountSeed", () => ({
@@ -96,7 +100,7 @@ function mintOf(info: Record<string, unknown>, program = "spl-token") {
 const mockedGetMaybeTokenAccount = getMaybeTokenAccount as jest.MockedFunction<
   DeepPartialReturn<typeof getMaybeTokenAccount>
 >;
-const mockedFindAssociatedTokenAccountPubkey = jest.mocked(findAssociatedTokenAccountPubkey);
+const mockedFindAssociatedTokenAccountAddress = jest.mocked(findAssociatedTokenAccountAddress);
 
 const TEST_ADDRESS = "HxCvgjSbF8HMt3fj8P3j49jmajNCMwKAqBu79HUDPtkM";
 const TEST_RECIPIENT = "AjmMiagw33Ad4WdPR3y2QWsDXaLxmsiSZEpMfpT1Q9uZ";
@@ -400,7 +404,7 @@ describe("craftTransaction", () => {
   describe("Token-2022 transfer fee", () => {
     const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
     const CWIF_MINT = "7atgF8KQo4wJrD5ATGX7t1V2zVvykPJbFfNeVf1icFv1";
-    const SENDER_ATA = new PublicKey("AjmMiagw33Ad4WdPR3y2QWsDXaLxmsiSZEpMfpT1Q9uZ");
+    const SENDER_ATA = "AjmMiagw33Ad4WdPR3y2QWsDXaLxmsiSZEpMfpT1Q9uZ";
 
     function setupTokenMocks(opts: {
       mintDecimals?: number;
@@ -452,7 +456,7 @@ describe("craftTransaction", () => {
       mockedGetMaybeTokenAccount.mockImplementation(async address =>
         address === TEST_RECIPIENT || !recipientAtaExists ? undefined : { mint: CWIF_MINT },
       );
-      mockedFindAssociatedTokenAccountPubkey.mockResolvedValue(SENDER_ATA);
+      mockedFindAssociatedTokenAccountAddress.mockReturnValue(SENDER_ATA);
       mockedBuildTokenTransferInstructions.mockResolvedValue([]);
 
       const mockApi = {
@@ -764,7 +768,7 @@ describe("buildVersionedTransaction", () => {
     expect(solanaTransaction.addSignature).toHaveBeenCalledTimes(1);
     expect(solanaTransaction.addSignature).toHaveBeenCalledWith(new PublicKey(ADDRESS), SIGNATURE);
 
-    expect(spiedDeserialize).toHaveBeenCalledTimes(0);
+    expect(spiedDeserialize).toHaveBeenCalledTimes(1);
   });
 
   it("should update blockhash for raw transaction with different blockhash when only dummy signatures are present", async () => {
@@ -1406,7 +1410,7 @@ describe("craftTransaction – token edge cases", () => {
       mint: "SomeMint11111111111111111111111111111111111",
       owner: TEST_RECIPIENT,
     });
-    mockedFindAssociatedTokenAccountPubkey.mockResolvedValue(new PublicKey(TEST_ADDRESS));
+    mockedFindAssociatedTokenAccountAddress.mockReturnValue(TEST_ADDRESS);
     mockedBuildTokenTransferInstructions.mockResolvedValue([]);
 
     await craftTransaction(api, TEST_CONFIG, {
@@ -1483,7 +1487,7 @@ describe("craftTransaction – token edge cases", () => {
       mintOf({ decimals: 6, supply: "1000", isInitialized: true }, "some-other-program"),
     );
     mockedGetMaybeTokenAccount.mockResolvedValue(undefined);
-    mockedFindAssociatedTokenAccountPubkey.mockResolvedValue(new PublicKey(TEST_RECIPIENT));
+    mockedFindAssociatedTokenAccountAddress.mockReturnValue(TEST_RECIPIENT);
     mockedBuildTokenTransferInstructions.mockResolvedValue([]);
 
     await craftTransaction(api, TEST_CONFIG, {

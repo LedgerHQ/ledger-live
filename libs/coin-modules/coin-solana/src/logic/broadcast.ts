@@ -59,7 +59,7 @@ function classifySimulationError(err: TransactionError): Error {
 // Time for a node to confirm a blockhash it has only processed.
 const BLOCKHASH_RETRY_DELAY_MS = 500;
 
-function simulate(api: ChainAPI, signedTx: VersionedTransaction) {
+function simulate(api: ChainAPI, signedTx: Uint8Array) {
   return api.simulateTransaction(signedTx, {
     sigVerify: true,
     replaceRecentBlockhash: false,
@@ -123,13 +123,13 @@ export async function broadcast(
     throw new SolanaTxBlockhashExpired();
   }
 
-  let { value } = await simulate(api, signedTx);
+  let { value } = await simulate(api, buffer);
 
   if (getTransactionErrorKey(value.err) === "BlockhashNotFound") {
     // Valid at `processed`, or not checked: this node may not have confirmed the blockhash yet.
     logger("solana", "blockhash not found, simulating again", { logs: value.logs });
     await new Promise(resolve => setTimeout(resolve, BLOCKHASH_RETRY_DELAY_MS));
-    ({ value } = await simulate(api, signedTx));
+    ({ value } = await simulate(api, buffer));
   }
 
   if (value.err !== null) {

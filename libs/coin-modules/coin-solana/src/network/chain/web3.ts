@@ -1,30 +1,47 @@
 import {
-  createAmountToUiAmountInstruction,
-  createApproveCheckedInstruction,
-  createAssociatedTokenAccountInstruction,
-  createRevokeInstruction,
-  createTransferCheckedInstruction,
-  createTransferCheckedWithFeeAndTransferHookInstruction,
-  TOKEN_2022_PROGRAM_ID,
-} from "@solana/spl-token";
+  getSetComputeUnitLimitInstruction,
+  getSetComputeUnitPriceInstruction,
+} from "@solana-program/compute-budget";
 import {
-  PublicKey,
-  StakeProgram,
-  SystemProgram,
-  TransactionInstruction,
-  ComputeBudgetProgram,
-  ParsedAccountData,
-  VersionedTransaction,
-  TransactionMessage,
-} from "@solana/web3.js";
+  STAKE_PROGRAM_ADDRESS,
+  getDeactivateInstructionDataEncoder,
+  getDelegateStakeInstructionDataEncoder,
+  getInitializeInstructionDataEncoder,
+  getSplitInstruction,
+  getWithdrawInstructionDataEncoder,
+} from "@solana-program/stake";
+import {
+  getAllocateWithSeedInstruction,
+  getCreateAccountWithSeedInstruction,
+  getTransferSolInstruction,
+  SYSTEM_PROGRAM_ADDRESS,
+} from "@solana-program/system";
+import {
+  getAmountToUiAmountInstruction,
+  getApproveCheckedInstruction,
+  getCreateAssociatedTokenInstruction,
+  getMintDecoder,
+  getRevokeInstruction,
+  getTransferCheckedInstruction,
+  getTransferCheckedWithFeeInstruction,
+  TOKEN_2022_PROGRAM_ADDRESS,
+} from "@solana-program/token-2022";
+import {
+  type AccountMeta,
+  AccountRole,
+  type Address,
+  address as toAddress,
+  createNoopSigner,
+  type Instruction,
+  isWritableRole,
+  unwrapOption,
+} from "@solana/kit";
+import type { ParsedAccountData } from "@solana/web3.js";
 import BigNumber from "bignumber.js";
 import uniq from "lodash/uniq";
-import { findAssociatedTokenAccountAddress, getTokenAccountProgramId } from "../../helpers/token";
+import { getTokenAccountProgramId } from "../../helpers/token";
 import { createAddressWithSeed } from "../../helpers/pda";
-import { STAKE_PROGRAM_ADDRESS } from "@solana-program/stake";
-import { address as toAddress } from "@solana/kit";
 import {
-  SolanaTokenProgram,
   StakeCreateAccountCommand,
   StakeDelegateCommand,
   StakeSplitCommand,
@@ -51,8 +68,15 @@ import { VoteAccountInfo } from "./account/vote";
 import { PARSED_PROGRAMS } from "./program/constants";
 import { ChainAccount, ChainAPI } from ".";
 import type { ProgramAccount } from "./rpc/program-accounts";
+import { resolveTransferHookAccounts } from "./transferHook";
+import { compileUnsignedTransaction, serializeTransaction } from "./transaction";
 
-const MEMO_PROGRAM_ID = "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr";
+const MEMO_PROGRAM_ADDRESS = toAddress("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr");
+const SYSVAR_CLOCK_ADDRESS = toAddress("SysvarC1ock11111111111111111111111111111111");
+const SYSVAR_RENT_ADDRESS = toAddress("SysvarRent111111111111111111111111111111111");
+const SYSVAR_STAKE_HISTORY_ADDRESS = toAddress("SysvarStakeHistory1111111111111111111111111");
+const STAKE_CONFIG_ADDRESS = toAddress("StakeConfig11111111111111111111111111111111");
+const STAKE_ACCOUNT_SPACE = 200;
 
 export type ParsedOnChainTokenAccount = {
   pubkey: string;
@@ -95,39 +119,144 @@ export function toStakeAccountWithInfo(
   return undefined;
 }
 
+const readonly = (address: Address): AccountMeta => ({ address, role: AccountRole.READONLY });
+const writable = (address: Address): AccountMeta => ({ address, role: AccountRole.WRITABLE });
+const readonlySigner = (address: Address): AccountMeta => ({
+  address,
+  role: AccountRole.READONLY_SIGNER,
+});
+
+const buildMemoInstruction = (memo: string): Instruction => {
+  return { programAddress: MEMO_PROGRAM_ADDRESS, data: new TextEncoder().encode(memo) };
+};
+
+const buildStakeInstruction = (accounts: AccountMeta[], data: Uint8Array): Instruction => {
+  return { programAddress: STAKE_PROGRAM_ADDRESS, accounts, data };
+};
+
+const buildStakeDelegateInstruction = (
+  stake: Address,
+  vote: Address,
+  authority: Address,
+): Instruction => {
+  return buildStakeInstruction(
+    [
+      writable(stake),
+      readonly(vote),
+      readonly(SYSVAR_CLOCK_ADDRESS),
+      readonly(SYSVAR_STAKE_HISTORY_ADDRESS),
+      readonly(STAKE_CONFIG_ADDRESS),
+      readonlySigner(authority),
+    ],
+    Uint8Array.from(getDelegateStakeInstructionDataEncoder().encode({})),
+  );
+};
+
+const buildCreateAssociatedTokenInstruction = ({
+  payer,
+  associatedTokenAccount,
+  owner,
+  mint,
+  tokenProgram,
+}: {
+  payer: Address;
+  associatedTokenAccount: Address;
+  owner: Address;
+  mint: Address;
+  tokenProgram: Address;
+}): Instruction => {
+  return {
+    ...getCreateAssociatedTokenInstruction({
+      payer: createNoopSigner(payer),
+      ata: associatedTokenAccount,
+      owner,
+      mint,
+      tokenProgram,
+    }),
+    data: new Uint8Array(),
+  };
+};
+
 export const buildTransferInstructions = async (
   api: ChainAPI,
   { sender, recipient, amount, memo }: TransferCommand,
   computeUnitMargin: number,
-): Promise<TransactionInstruction[]> => {
-  const fromPublicKey = new PublicKey(sender);
-  const toPublicKey = new PublicKey(recipient);
+): Promise<Instruction[]> => {
+  const fromAddress = toAddress(sender);
 
-  const instructions: TransactionInstruction[] = [
-    SystemProgram.transfer({
-      fromPubkey: fromPublicKey,
-      toPubkey: toPublicKey,
-      lamports: amount,
+  const instructions: Instruction[] = [
+    getTransferSolInstruction({
+      source: createNoopSigner(fromAddress),
+      destination: toAddress(recipient),
+      amount,
     }),
   ];
 
   if (memo) {
-    const memoIx = new TransactionInstruction({
-      keys: [],
-      programId: new PublicKey(MEMO_PROGRAM_ID),
-      data: Buffer.from(memo),
-    });
-    instructions.push(memoIx);
+    instructions.push(buildMemoInstruction(memo));
   }
 
-  return appendMaybePriorityFeeInstructions(api, instructions, fromPublicKey, computeUnitMargin);
+  return appendMaybePriorityFeeInstructions(api, instructions, fromAddress, computeUnitMargin);
+};
+
+const getTransferHookProgram = async (
+  api: ChainAPI,
+  mintAddress: Address,
+): Promise<Address | undefined> => {
+  const mintBytes = await api.getAccountBytes(mintAddress);
+  if (mintBytes === null) {
+    throw new Error(`Cannot resolve mint account for ${mintAddress}`);
+  }
+  const transferHook = (unwrapOption(getMintDecoder().decode(mintBytes).extensions) ?? []).find(
+    ext => ext.__kind === "TransferHook",
+  );
+  return transferHook?.programId;
+};
+
+const buildToken2022TransferInstruction = async (
+  api: ChainAPI,
+  {
+    source,
+    mint,
+    destination,
+    owner,
+    amount,
+    decimals,
+    fee,
+  }: {
+    source: Address;
+    mint: Address;
+    destination: Address;
+    owner: Address;
+    amount: bigint;
+    decimals: number;
+    fee: bigint;
+  },
+): Promise<Instruction> => {
+  const instruction = getTransferCheckedWithFeeInstruction(
+    { source, mint, destination, authority: createNoopSigner(owner), amount, decimals, fee },
+    { programAddress: TOKEN_2022_PROGRAM_ADDRESS },
+  );
+  const hookProgram = await getTransferHookProgram(api, mint);
+  if (hookProgram === undefined) {
+    return instruction;
+  }
+  const hookAccounts = await resolveTransferHookAccounts(api, {
+    hookProgram,
+    source,
+    mint,
+    destination,
+    owner,
+    amount,
+  });
+  return { ...instruction, accounts: [...instruction.accounts, ...hookAccounts] };
 };
 
 export const buildTokenTransferInstructions = async (
   api: ChainAPI,
   command: TokenTransferCommand,
   computeUnitMargin: number,
-): Promise<TransactionInstruction[]> => {
+): Promise<Instruction[]> => {
   const {
     ownerAddress,
     ownerAssociatedTokenAccountAddress,
@@ -139,70 +268,58 @@ export const buildTokenTransferInstructions = async (
     tokenProgram,
     extensions,
   } = command;
-  const ownerPubkey = new PublicKey(ownerAddress);
+  const owner = toAddress(ownerAddress);
+  const source = toAddress(ownerAssociatedTokenAccountAddress);
+  const destination = toAddress(recipientDescriptor.tokenAccAddress);
+  const destinationOwner = toAddress(recipientDescriptor.walletAddress);
+  const mint = toAddress(mintAddress);
+  const programAddress = getTokenAccountProgramId(tokenProgram);
 
-  const destinationPubkey = new PublicKey(recipientDescriptor.tokenAccAddress);
-
-  const destinationOwnerPubkey = new PublicKey(recipientDescriptor.walletAddress);
-
-  const instructions: TransactionInstruction[] = [];
-
-  const mintPubkey = new PublicKey(mintAddress);
-
-  const programId = getTokenAccountProgramId(tokenProgram);
+  const instructions: Instruction[] = [];
 
   if (recipientDescriptor.shouldCreateAsAssociatedTokenAccount) {
     instructions.push(
-      createAssociatedTokenAccountInstruction(
-        ownerPubkey,
-        destinationPubkey,
-        destinationOwnerPubkey,
-        mintPubkey,
-        programId,
-      ),
+      buildCreateAssociatedTokenInstruction({
+        payer: owner,
+        associatedTokenAccount: destination,
+        owner: destinationOwner,
+        mint,
+        tokenProgram: programAddress,
+      }),
     );
   }
 
   const transferFeeCalculated = extensions?.transferFee;
   const transferIx =
     tokenProgram === PARSED_PROGRAMS.SPL_TOKEN_2022
-      ? await createTransferCheckedWithFeeAndTransferHookInstruction(
-          api.connection,
-          new PublicKey(ownerAssociatedTokenAccountAddress),
-          mintPubkey,
-          destinationPubkey,
-          ownerPubkey,
-          BigInt(transferFeeCalculated?.transferAmountIncludingFee || amount),
-          mintDecimals,
-          BigInt(transferFeeCalculated?.transferFee ?? 0),
-          undefined,
-          "confirmed",
-          programId,
-        )
-      : createTransferCheckedInstruction(
-          new PublicKey(ownerAssociatedTokenAccountAddress),
-          mintPubkey,
-          destinationPubkey,
-          ownerPubkey,
-          amount,
-          mintDecimals,
-          undefined,
-          programId,
+      ? await buildToken2022TransferInstruction(api, {
+          source,
+          mint,
+          destination,
+          owner,
+          amount: BigInt(transferFeeCalculated?.transferAmountIncludingFee || amount),
+          decimals: mintDecimals,
+          fee: BigInt(transferFeeCalculated?.transferFee ?? 0),
+        })
+      : getTransferCheckedInstruction(
+          {
+            source,
+            mint,
+            destination,
+            authority: createNoopSigner(owner),
+            amount,
+            decimals: mintDecimals,
+          },
+          { programAddress },
         );
 
   instructions.push(transferIx);
 
   if (memo) {
-    instructions.push(
-      new TransactionInstruction({
-        keys: [],
-        programId: new PublicKey(MEMO_PROGRAM_ID),
-        data: Buffer.from(memo),
-      }),
-    );
+    instructions.push(buildMemoInstruction(memo));
   }
 
-  return appendMaybePriorityFeeInstructions(api, instructions, ownerPubkey, computeUnitMargin);
+  return appendMaybePriorityFeeInstructions(api, instructions, owner, computeUnitMargin);
 };
 
 export const buildApproveTransactionInstructions = async (
@@ -217,62 +334,42 @@ export const buildApproveTransactionInstructions = async (
     tokenProgram,
   }: TokenCreateApproveCommand,
   computeUnitMargin: number,
-): Promise<TransactionInstruction[]> => {
-  const instructions: TransactionInstruction[] = [];
+): Promise<Instruction[]> => {
+  const ownerAddress = toAddress(owner);
 
-  const programId = getTokenAccountProgramId(tokenProgram);
-
-  const accountPubKey = new PublicKey(account);
-  const destinationOwnerPubkey = new PublicKey(recipientDescriptor.walletAddress);
-  const ownerPubKey = new PublicKey(owner);
-  const mintPubkey = new PublicKey(mintAddress);
-
-  instructions.push(
-    createApproveCheckedInstruction(
-      accountPubKey,
-      mintPubkey,
-      destinationOwnerPubkey,
-      ownerPubKey,
-      amount,
-      decimals,
-      undefined,
-      programId,
+  const instructions: Instruction[] = [
+    getApproveCheckedInstruction(
+      {
+        source: toAddress(account),
+        mint: toAddress(mintAddress),
+        delegate: toAddress(recipientDescriptor.walletAddress),
+        owner: createNoopSigner(ownerAddress),
+        amount,
+        decimals,
+      },
+      { programAddress: getTokenAccountProgramId(tokenProgram) },
     ),
-  );
+  ];
 
-  return appendMaybePriorityFeeInstructions(api, instructions, ownerPubKey, computeUnitMargin);
+  return appendMaybePriorityFeeInstructions(api, instructions, ownerAddress, computeUnitMargin);
 };
 
 export const buildRevokeTransactionInstructions = async (
   api: ChainAPI,
   { account, owner, tokenProgram }: TokenCreateRevokeCommand,
   computeUnitMargin: number,
-): Promise<TransactionInstruction[]> => {
-  const instructions: TransactionInstruction[] = [];
+): Promise<Instruction[]> => {
+  const ownerAddress = toAddress(owner);
 
-  const programId = getTokenAccountProgramId(tokenProgram);
+  const instructions: Instruction[] = [
+    getRevokeInstruction(
+      { source: toAddress(account), owner: createNoopSigner(ownerAddress) },
+      { programAddress: getTokenAccountProgramId(tokenProgram) },
+    ),
+  ];
 
-  const accountPubKey = new PublicKey(account);
-  const ownerPubKey = new PublicKey(owner);
-
-  instructions.push(createRevokeInstruction(accountPubKey, ownerPubKey, undefined, programId));
-
-  return appendMaybePriorityFeeInstructions(api, instructions, ownerPubKey, computeUnitMargin);
+  return appendMaybePriorityFeeInstructions(api, instructions, ownerAddress, computeUnitMargin);
 };
-
-export async function findAssociatedTokenAccountPubkey(
-  ownerAddress: string,
-  mintAddress: string,
-  tokenProgram: SolanaTokenProgram,
-): Promise<PublicKey> {
-  return new PublicKey(
-    findAssociatedTokenAccountAddress({
-      owner: ownerAddress,
-      mint: mintAddress,
-      program: tokenProgram,
-    }),
-  );
-}
 
 // TODO update to a shared method with getMaybeTokenMint
 export const getMaybeMintAccount = async (
@@ -329,7 +426,7 @@ export const getMaybeTokenMint = async (
 };
 
 export function getStakeAccountMinimumBalanceForRentExemption(api: ChainAPI) {
-  return api.getMinimumBalanceForRentExemption(StakeProgram.space);
+  return api.getMinimumBalanceForRentExemption(STAKE_ACCOUNT_SPACE);
 }
 
 export function getStakeMinimumDelegation(api: ChainAPI) {
@@ -344,21 +441,15 @@ export async function getTokenAccruedInterestDelta(
   mint: string,
   payerAddress: string,
 ) {
-  const transaction = new VersionedTransaction(
-    new TransactionMessage({
-      instructions: [
-        createAmountToUiAmountInstruction(
-          new PublicKey(mint),
-          amount.toNumber(),
-          TOKEN_2022_PROGRAM_ID,
-        ),
-      ],
-      recentBlockhash: PublicKey.default.toString(),
-      payerKey: new PublicKey(payerAddress),
-    }).compileToV0Message(),
-  );
+  const transaction = compileUnsignedTransaction({
+    payer: payerAddress,
+    blockhash: SYSTEM_PROGRAM_ADDRESS,
+    instructions: [
+      getAmountToUiAmountInstruction({ mint: toAddress(mint), amount: amount.toNumber() }),
+    ],
+  });
   const { returnData } = (
-    await api.simulateTransaction(transaction, {
+    await api.simulateTransaction(serializeTransaction(transaction), {
       sigVerify: false,
       replaceRecentBlockhash: true,
     })
@@ -402,14 +493,14 @@ const NANO_S_MAX_INSTRUCTIONS = 4;
 
 export async function appendMaybePriorityFeeInstructions(
   api: ChainAPI,
-  ixs: TransactionInstruction[],
-  payer: PublicKey,
+  ixs: Instruction[],
+  payer: Address,
   computeUnitMargin: number,
-): Promise<TransactionInstruction[]> {
+): Promise<Instruction[]> {
   const instructions = [...ixs];
-  const writableAccs = instructions
-    .map(ix => ix.keys.filter(acc => acc.isWritable).map(acc => acc.pubkey.toBase58()))
-    .flat();
+  const writableAccs = instructions.flatMap(ix =>
+    (ix.accounts ?? []).filter(acc => isWritableRole(acc.role)).map(acc => acc.address),
+  );
   // The Nano S app (app-solana's `nanos` branch) asks for blind signing over 4 instructions. When the
   // price and the limit don't both fit, the price stays and the runtime defaults the limit, which
   // costs more.
@@ -430,23 +521,21 @@ export async function appendMaybePriorityFeeInstructions(
 export async function buildMaybePriorityFeeInstruction(
   api: ChainAPI,
   accounts: string[],
-): Promise<TransactionInstruction> {
+): Promise<Instruction> {
   const priorityFee = await getPriorityFee(api, accounts);
 
-  return ComputeBudgetProgram.setComputeUnitPrice({
-    microLamports: priorityFee,
-  });
+  return getSetComputeUnitPriceInstruction({ microLamports: priorityFee });
 }
 export async function buildComputeUnitInstruction(
   api: ChainAPI,
-  ixs: TransactionInstruction[],
-  payer: PublicKey,
+  ixs: Instruction[],
+  payer: Address,
   computeUnitMargin: number,
-): Promise<TransactionInstruction | null> {
+): Promise<Instruction | null> {
   const computeUnits = await api.getSimulationComputeUnits(ixs, payer);
   // extra CPU on top of the simulation to make sure it will work
   return computeUnits
-    ? ComputeBudgetProgram.setComputeUnitLimit({
+    ? getSetComputeUnitLimitInstruction({
         units: computeUnits * computeUnitMargin + computeUnits,
       })
     : null;
@@ -456,42 +545,39 @@ export function buildCreateAssociatedTokenAccountInstruction(
   api: ChainAPI,
   { mint, owner, associatedTokenAccountAddress, tokenProgram }: TokenCreateATACommand,
   computeUnitMargin: number,
-): Promise<TransactionInstruction[]> {
-  const ownerPubKey = new PublicKey(owner);
-  const mintPubkey = new PublicKey(mint);
-  const associatedTokenAccPubkey = new PublicKey(associatedTokenAccountAddress);
+): Promise<Instruction[]> {
+  const ownerAddress = toAddress(owner);
 
-  const instructions: TransactionInstruction[] = [
+  const instructions: Instruction[] = [
     // The address was derived with this program, so the ATA program would reject a PDA mismatch.
-    createAssociatedTokenAccountInstruction(
-      ownerPubKey,
-      associatedTokenAccPubkey,
-      ownerPubKey,
-      mintPubkey,
-      getTokenAccountProgramId(tokenProgram),
-    ),
+    buildCreateAssociatedTokenInstruction({
+      payer: ownerAddress,
+      associatedTokenAccount: toAddress(associatedTokenAccountAddress),
+      owner: ownerAddress,
+      mint: toAddress(mint),
+      tokenProgram: getTokenAccountProgramId(tokenProgram),
+    }),
   ];
 
-  return appendMaybePriorityFeeInstructions(api, instructions, ownerPubKey, computeUnitMargin);
+  return appendMaybePriorityFeeInstructions(api, instructions, ownerAddress, computeUnitMargin);
 }
 
 export async function buildStakeDelegateInstructions(
   api: ChainAPI,
   { authorizedAccAddr, stakeAccAddr, voteAccAddr }: StakeDelegateCommand,
   computeUnitMargin: number,
-): Promise<TransactionInstruction[]> {
-  const withdrawAuthority = new PublicKey(authorizedAccAddr);
-  const stakeAcc = new PublicKey(stakeAccAddr);
-  const voteAcc = new PublicKey(voteAccAddr);
-  const tx = StakeProgram.delegate({
-    authorizedPubkey: withdrawAuthority,
-    stakePubkey: stakeAcc,
-    votePubkey: voteAcc,
-  });
+): Promise<Instruction[]> {
+  const withdrawAuthority = toAddress(authorizedAccAddr);
 
   return appendMaybePriorityFeeInstructions(
     api,
-    tx.instructions,
+    [
+      buildStakeDelegateInstruction(
+        toAddress(stakeAccAddr),
+        toAddress(voteAccAddr),
+        withdrawAuthority,
+      ),
+    ],
     withdrawAuthority,
     computeUnitMargin,
   );
@@ -501,17 +587,21 @@ export async function buildStakeUndelegateInstructions(
   api: ChainAPI,
   { authorizedAccAddr, stakeAccAddr }: StakeUndelegateCommand,
   computeUnitMargin: number,
-): Promise<TransactionInstruction[]> {
-  const withdrawAuthority = new PublicKey(authorizedAccAddr);
-  const stakeAcc = new PublicKey(stakeAccAddr);
-  const tx = StakeProgram.deactivate({
-    authorizedPubkey: withdrawAuthority,
-    stakePubkey: stakeAcc,
-  });
+): Promise<Instruction[]> {
+  const withdrawAuthority = toAddress(authorizedAccAddr);
 
   return appendMaybePriorityFeeInstructions(
     api,
-    tx.instructions,
+    [
+      buildStakeInstruction(
+        [
+          writable(toAddress(stakeAccAddr)),
+          readonly(SYSVAR_CLOCK_ADDRESS),
+          readonlySigner(withdrawAuthority),
+        ],
+        Uint8Array.from(getDeactivateInstructionDataEncoder().encode({})),
+      ),
+    ],
     withdrawAuthority,
     computeUnitMargin,
   );
@@ -521,20 +611,23 @@ export async function buildStakeWithdrawInstructions(
   api: ChainAPI,
   { authorizedAccAddr, stakeAccAddr, amount, toAccAddr }: StakeWithdrawCommand,
   computeUnitMargin: number,
-): Promise<TransactionInstruction[]> {
-  const withdrawAuthority = new PublicKey(authorizedAccAddr);
-  const stakeAcc = new PublicKey(stakeAccAddr);
-  const recipient = new PublicKey(toAccAddr);
-  const tx = StakeProgram.withdraw({
-    authorizedPubkey: withdrawAuthority,
-    stakePubkey: stakeAcc,
-    lamports: amount,
-    toPubkey: recipient,
-  });
+): Promise<Instruction[]> {
+  const withdrawAuthority = toAddress(authorizedAccAddr);
 
   return appendMaybePriorityFeeInstructions(
     api,
-    tx.instructions,
+    [
+      buildStakeInstruction(
+        [
+          writable(toAddress(stakeAccAddr)),
+          writable(toAddress(toAccAddr)),
+          readonly(SYSVAR_CLOCK_ADDRESS),
+          readonly(SYSVAR_STAKE_HISTORY_ADDRESS),
+          readonlySigner(withdrawAuthority),
+        ],
+        Uint8Array.from(getWithdrawInstructionDataEncoder().encode({ args: amount })),
+      ),
+    ],
     withdrawAuthority,
     computeUnitMargin,
   );
@@ -544,19 +637,27 @@ export async function buildStakeSplitInstructions(
   api: ChainAPI,
   { authorizedAccAddr, stakeAccAddr, seed, amount, splitStakeAccAddr }: StakeSplitCommand,
   computeUnitMargin: number,
-): Promise<TransactionInstruction[]> {
-  const basePk = new PublicKey(authorizedAccAddr);
-  const stakePk = new PublicKey(stakeAccAddr);
-  const splitStakePk = new PublicKey(splitStakeAccAddr);
-  const splitIx = StakeProgram.splitWithSeed({
-    authorizedPubkey: basePk,
-    lamports: amount,
-    stakePubkey: stakePk,
-    splitStakePubkey: splitStakePk,
-    basePubkey: basePk,
-    seed,
-  });
-  return appendMaybePriorityFeeInstructions(api, splitIx.instructions, basePk, computeUnitMargin);
+): Promise<Instruction[]> {
+  const base = toAddress(authorizedAccAddr);
+  const splitStake = toAddress(splitStakeAccAddr);
+
+  const instructions: Instruction[] = [
+    getAllocateWithSeedInstruction({
+      newAccount: splitStake,
+      baseAccount: createNoopSigner(base),
+      base,
+      seed,
+      space: STAKE_ACCOUNT_SPACE,
+      programAddress: STAKE_PROGRAM_ADDRESS,
+    }),
+    getSplitInstruction({
+      stake: toAddress(stakeAccAddr),
+      splitStake,
+      stakeAuthority: createNoopSigner(base),
+      args: amount,
+    }),
+  ];
+  return appendMaybePriorityFeeInstructions(api, instructions, base, computeUnitMargin);
 }
 
 export async function buildStakeCreateAccountInstructions(
@@ -570,28 +671,30 @@ export async function buildStakeCreateAccountInstructions(
     delegate,
   }: StakeCreateAccountCommand,
   computeUnitMargin: number,
-): Promise<TransactionInstruction[]> {
-  const fromPubkey = new PublicKey(fromAccAddress);
-  const stakePubkey = new PublicKey(stakeAccAddress);
+): Promise<Instruction[]> {
+  const from = toAddress(fromAccAddress);
+  const stake = toAddress(stakeAccAddress);
 
-  const tx = StakeProgram.createAccountWithSeed({
-    fromPubkey,
-    stakePubkey,
-    basePubkey: fromPubkey,
-    seed,
-    lamports: amount + stakeAccRentExemptAmount,
-    authorized: {
-      staker: fromPubkey,
-      withdrawer: fromPubkey,
-    },
-  });
-
-  tx.add(
-    StakeProgram.delegate({
-      authorizedPubkey: fromPubkey,
-      stakePubkey,
-      votePubkey: new PublicKey(delegate.voteAccAddress),
+  const instructions: Instruction[] = [
+    getCreateAccountWithSeedInstruction({
+      payer: createNoopSigner(from),
+      newAccount: stake,
+      base: from,
+      seed,
+      amount: amount + stakeAccRentExemptAmount,
+      space: STAKE_ACCOUNT_SPACE,
+      programAddress: STAKE_PROGRAM_ADDRESS,
     }),
-  );
-  return appendMaybePriorityFeeInstructions(api, tx.instructions, fromPubkey, computeUnitMargin);
+    buildStakeInstruction(
+      [writable(stake), readonly(SYSVAR_RENT_ADDRESS)],
+      Uint8Array.from(
+        getInitializeInstructionDataEncoder().encode({
+          arg0: { staker: from, withdrawer: from },
+          arg1: { unixTimestamp: 0, epoch: 0, custodian: SYSTEM_PROGRAM_ADDRESS },
+        }),
+      ),
+    ),
+    buildStakeDelegateInstruction(stake, toAddress(delegate.voteAccAddress), from),
+  ];
+  return appendMaybePriorityFeeInstructions(api, instructions, from, computeUnitMargin);
 }

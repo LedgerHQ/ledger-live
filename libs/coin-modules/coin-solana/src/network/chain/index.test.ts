@@ -4,6 +4,8 @@ import { clearSharedTokenAccounts } from "./sharedTokenAccounts";
 import { createKitRpcSubscriptions } from "./kitRpc";
 import { tryParseAsMintAccount, tryParseAsVoteAccount } from "./account";
 import { isHistoryEntry } from "../../utils";
+import { getTransferSolInstruction } from "@solana-program/system";
+import { address as toAddress, createNoopSigner } from "@solana/kit";
 import {
   ComputeBudgetInstruction,
   ComputeBudgetProgram,
@@ -301,7 +303,7 @@ describe("index", () => {
       it("sends the serialized transaction in base64 with the verification options", async () => {
         answerWith({ result: { context: { slot: 5 }, value: { err: null, logs: [] } } });
 
-        await getChainAPI(FAKE_CONFIG).simulateTransaction(transaction, {
+        await getChainAPI(FAKE_CONFIG).simulateTransaction(transaction.serialize(), {
           sigVerify: true,
           replaceRecentBlockhash: false,
           commitment: "confirmed",
@@ -335,7 +337,7 @@ describe("index", () => {
           },
         });
 
-        const result = await getChainAPI(FAKE_CONFIG).simulateTransaction(transaction, {
+        const result = await getChainAPI(FAKE_CONFIG).simulateTransaction(transaction.serialize(), {
           sigVerify: false,
           replaceRecentBlockhash: true,
         });
@@ -354,7 +356,7 @@ describe("index", () => {
           },
         });
 
-        const result = await getChainAPI(FAKE_CONFIG).simulateTransaction(transaction, {
+        const result = await getChainAPI(FAKE_CONFIG).simulateTransaction(transaction.serialize(), {
           sigVerify: false,
           replaceRecentBlockhash: true,
         });
@@ -366,7 +368,7 @@ describe("index", () => {
         answerWith({ error: { code: -32602, message: "Invalid param: WrongSize" } });
 
         await expect(
-          getChainAPI(FAKE_CONFIG).simulateTransaction(transaction, {
+          getChainAPI(FAKE_CONFIG).simulateTransaction(transaction.serialize(), {
             sigVerify: false,
             replaceRecentBlockhash: true,
           }),
@@ -378,7 +380,16 @@ describe("index", () => {
           result: { context: { slot: 5 }, value: { err: null, logs: [], unitsConsumed: 450 } },
         });
 
-        const units = await getChainAPI(FAKE_CONFIG).getSimulationComputeUnits([transfer], payer);
+        const units = await getChainAPI(FAKE_CONFIG).getSimulationComputeUnits(
+          [
+            getTransferSolInstruction({
+              source: createNoopSigner(toAddress(payer.toBase58())),
+              destination: toAddress(payer.toBase58()),
+              amount: 0,
+            }),
+          ],
+          payer.toBase58(),
+        );
 
         const simulated = VersionedTransaction.deserialize(
           Buffer.from(requests[0].params[0] as string, "base64"),
@@ -392,6 +403,59 @@ describe("index", () => {
           .map(ix => ComputeBudgetInstruction.decodeSetComputeUnitPrice(ix).microLamports);
         expect(prices).toEqual([0n]);
         expect(units).toBe(450);
+      });
+    });
+
+    describe("account bytes", () => {
+      const mockServer = setupServer();
+      const requests: Array<{ method: string; params: unknown[] }> = [];
+      const ADDRESS = "7VHUFJHWu2CuExkJcJrzhQPJ2oygupTWkL2A2For4BmE";
+
+      const answerWith = (value: unknown) =>
+        mockServer.use(
+          http.post(FAKE_CONFIG.endpoint, async ({ request }) => {
+            const { id, method, params } = (await request.json()) as {
+              id: string;
+              method: string;
+              params: unknown[];
+            };
+            requests.push({ method, params });
+            return rpcJson({ id, result: { context: { slot: 1 }, value } });
+          }),
+        );
+
+      beforeAll(() => mockServer.listen({ onUnhandledRequest: "error" }));
+      beforeEach(() => {
+        requests.length = 0;
+      });
+      afterEach(() => mockServer.resetHandlers());
+      afterAll(() => mockServer.close());
+
+      it("reads the raw bytes of an account with the base64 encoding", async () => {
+        answerWith({
+          data: [Buffer.from([1, 2, 3, 250]).toString("base64"), "base64"],
+          executable: false,
+          lamports: 1,
+          owner: ADDRESS,
+          rentEpoch: 0,
+          space: 4,
+        });
+
+        const bytes = await getChainAPI(FAKE_CONFIG).getAccountBytes(ADDRESS);
+
+        expect(bytes).toEqual(new Uint8Array([1, 2, 3, 250]));
+        expect(requests).toEqual([
+          {
+            method: "getAccountInfo",
+            params: [ADDRESS, { commitment: "confirmed", encoding: "base64" }],
+          },
+        ]);
+      });
+
+      it("returns null for an account that does not exist", async () => {
+        answerWith(null);
+
+        expect(await getChainAPI(FAKE_CONFIG).getAccountBytes(ADDRESS)).toBeNull();
       });
     });
 
@@ -1099,7 +1163,7 @@ describe("index", () => {
         ])("reads the fee of a message as %s", async (_name, value, expected) => {
           answer({ context: { slot: 1 }, value });
 
-          const fee = await getChainAPI(FAKE_CONFIG).getFeeForMessage(message);
+          const fee = await getChainAPI(FAKE_CONFIG).getFeeForMessage(message.serialize());
 
           expect(fee).toEqual(expected);
           expect(requests).toEqual([

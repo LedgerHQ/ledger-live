@@ -14,7 +14,7 @@ const ataOf = (mint: string, program: SolanaTokenProgram = PARSED_PROGRAMS.SPL_T
     new PublicKey(mint),
     new PublicKey(OWNER),
     undefined,
-    getTokenAccountProgramId(program),
+    new PublicKey(getTokenAccountProgramId(program)),
   ).toBase58();
 
 function tokenAccount(pubkey: string, state: string, extensions?: unknown[]) {
