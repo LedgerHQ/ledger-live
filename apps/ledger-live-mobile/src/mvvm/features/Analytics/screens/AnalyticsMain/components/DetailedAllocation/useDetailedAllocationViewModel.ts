@@ -34,37 +34,45 @@ export const useDetailedAllocationViewModel = ({
   const discreet = useSelector(discreetModeSelector);
   const { openFromAsset, hideNetwork } = useAssetDetailNavigation();
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [isOthersPageRequested, setIsOthersPageRequested] = useState(false);
 
   const othersLabel = t("analyticsAllocation.allocation.other");
   const assetSegments = useMemo(() => buildDonutSegments(distribution), [distribution]);
   const { segments, others } = useGroupedDonutSeries(assetSegments);
 
-  const rows = useMemo(() => {
+  const { rows, othersRows } = useMemo(() => {
     const options = {
       counterValueUnit: counterValueCurrency.units[0],
       locale,
       discreet,
     };
     const assetRows = buildAllocationRows({ distribution, ...options });
-    if (others.length === 0) return assetRows;
+    if (others.length === 0) return { rows: assetRows, othersRows: [] };
 
     const groupedIds = new Set(others.map(({ id }) => id));
     const grouped = distribution.filter(({ currency }) => groupedIds.has(currency.id));
-    return [
-      ...assetRows.filter(({ id }) => !groupedIds.has(id)),
-      buildOthersRow({
-        ...options,
-        grouped,
-        id: OTHER_SEGMENT_ID,
-        name: othersLabel,
-        description: t("analyticsAllocation.allocation.otherAssets", { count: grouped.length }),
-      }),
-    ];
+    return {
+      rows: [
+        ...assetRows.filter(({ id }) => !groupedIds.has(id)),
+        buildOthersRow({
+          ...options,
+          grouped,
+          id: OTHER_SEGMENT_ID,
+          name: othersLabel,
+          description: t("analyticsAllocation.allocation.otherAssets", { count: grouped.length }),
+        }),
+      ],
+      othersRows: assetRows.filter(({ id }) => groupedIds.has(id)),
+    };
   }, [distribution, others, counterValueCurrency, locale, discreet, othersLabel, t]);
 
   const activeId = segments.some(({ id }) => id === selectedId) ? selectedId : null;
+  const isOthersPageOpen = isOthersPageRequested && othersRows.length > 0;
 
-  const onModalHide = useCallback(() => setSelectedId(null), []);
+  const onModalHide = useCallback(() => {
+    setSelectedId(null);
+    setIsOthersPageRequested(false);
+  }, []);
 
   const openAsset = useCallback(
     (currency: AllocationCurrency) => {
@@ -75,6 +83,11 @@ export const useDetailedAllocationViewModel = ({
     [onClose, openFromAsset],
   );
 
+  const openOthersPage = useCallback(() => {
+    track("button_clicked", { button: "View Other Assets", page: DETAILED_ALLOCATION_PAGE });
+    setIsOthersPageRequested(true);
+  }, []);
+
   const centers = useMemo(
     () =>
       new Map<string, AllocationCenter>(
@@ -83,11 +96,11 @@ export const useDetailedAllocationViewModel = ({
           {
             label: name,
             percentLabel,
-            onPress: currency ? () => openAsset(currency) : undefined,
+            onPress: currency ? () => openAsset(currency) : openOthersPage,
           },
         ]),
       ),
-    [rows, openAsset],
+    [rows, openAsset, openOthersPage],
   );
 
   const onActiveIdChange = useCallback((id: string | null) => {
@@ -102,16 +115,29 @@ export const useDetailedAllocationViewModel = ({
     [activeId, onActiveIdChange],
   );
 
+  const onOthersRowPress = useCallback(
+    ({ currency }: AllocationRow) => {
+      if (currency) openAsset(currency);
+    },
+    [openAsset],
+  );
+
+  const onBack = useCallback(() => setIsOthersPageRequested(false), []);
+
   return {
-    title: t("distribution.header"),
+    title: isOthersPageOpen ? othersLabel : t("distribution.header"),
     rows,
     segments,
     assetsCount: distribution.length,
     hideNetwork,
     activeId,
     centers,
+    isOthersPageOpen,
+    othersRows,
     onActiveIdChange,
     onRowPress,
+    onOthersRowPress,
+    onBack,
     onClose,
     onModalHide,
   };
