@@ -1,6 +1,6 @@
 # 4.32.1
 
-Update to support ZCash Network Upgrade 8.
+Readiness for ZCash Network Upgrade 8.
 
 # 4.32.0
 
