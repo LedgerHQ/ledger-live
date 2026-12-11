@@ -184,6 +184,7 @@ features/platform/intent-wallet-sync/                    @ledgerhq/wallet-xp
 domain/entity/key-ring/                                  @ledgerhq/platform
 features/platform/key-ring/                              @ledgerhq/platform
 features/platform/ledger-sync/                           @ledgerhq/platform
+domain/api/cloud-sync-status/                            @ledgerhq/platform
 
 # Wallet — App lock
 features/platform/app-lock/                              @ledgerhq/wallet-xp
