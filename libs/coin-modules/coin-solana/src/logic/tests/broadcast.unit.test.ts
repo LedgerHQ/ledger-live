@@ -7,8 +7,6 @@ import {
   SystemProgram,
   TransactionError,
   VersionedTransaction,
-  TransactionExpiredBlockheightExceededError,
-  TransactionExpiredTimeoutError,
 } from "@solana/web3.js";
 import { SolanaTxBlockhashExpired, SolanaTxConfirmationTimeout } from "../../errors";
 import type { ChainAPI } from "../../network";
@@ -407,12 +405,9 @@ describe("broadcast", () => {
     expect(error).not.toHaveProperty("instructionIndex");
   });
 
-  it.each([
-    ["a timeout", () => new TransactionExpiredTimeoutError("sig", 30)],
-    ["an exceeded block height", () => new TransactionExpiredBlockheightExceededError("sig")],
-  ])("maps %s to SolanaTxConfirmationTimeout", async (_name, makeError) => {
+  it("lets a confirmation timeout through as SolanaTxConfirmationTimeout", async () => {
     const { api, sendRawTransaction } = buildApi({ simulateValues: [{ err: null }] });
-    sendRawTransaction.mockRejectedValueOnce(makeError());
+    sendRawTransaction.mockRejectedValueOnce(new SolanaTxConfirmationTimeout());
 
     await expect(broadcast(TEST_LOGGER, api, txBase64)).rejects.toThrow(
       SolanaTxConfirmationTimeout,

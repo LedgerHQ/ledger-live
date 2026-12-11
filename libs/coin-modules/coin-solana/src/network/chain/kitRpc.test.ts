@@ -1,13 +1,20 @@
 import {
   address,
+  createSolanaRpcSubscriptions,
   isSolanaError,
   SOLANA_ERROR__JSON_RPC__METHOD_NOT_FOUND,
+  SOLANA_ERROR__JSON_RPC__SERVER_ERROR_SEND_TRANSACTION_PREFLIGHT_FAILURE,
   SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR,
 } from "@solana/kit";
 import ky from "ky";
 import { HttpResponse, delay, http } from "msw";
 import { setupServer } from "msw/node";
-import { createKitRpc } from "./kitRpc";
+import { createKitRpc, createKitRpcSubscriptions } from "./kitRpc";
+
+jest.mock("@solana/kit", () => ({
+  ...jest.requireActual("@solana/kit"),
+  createSolanaRpcSubscriptions: jest.fn(),
+}));
 
 const httpClient = ky.create({
   timeout: false,
@@ -202,5 +209,74 @@ describe("createKitRpc", () => {
 
     await expect(result).rejects.toThrow("This operation was aborted");
     expect(Date.now() - startedAt).toBeLessThan(900);
+  });
+});
+
+const sendTransaction = (error: Record<string, unknown>) => {
+  server.use(
+    http.post("https://kit-rpc.example.com", () =>
+      jsonText(JSON.stringify({ jsonrpc: "2.0", id: 1, error })),
+    ),
+  );
+  return createKitRpc({ endpoint: "https://kit-rpc.example.com", httpClient })
+    .sendTransaction("AAAA" as never, { encoding: "base64" })
+    .send()
+    .catch((e: unknown) => e);
+};
+
+describe("a preflight failure", () => {
+  it("keeps the message of the node, which Kit does not read for this code", async () => {
+    const error = await sendTransaction({
+      code: -32002,
+      message: "Transaction simulation failed: insufficient lamports",
+      data: {
+        accounts: null,
+        logs: ["log"],
+        unitsConsumed: 0,
+        returnData: null,
+        err: "AccountInUse",
+      },
+    });
+
+    expect(
+      isSolanaError(error, SOLANA_ERROR__JSON_RPC__SERVER_ERROR_SEND_TRANSACTION_PREFLIGHT_FAILURE),
+    ).toBe(true);
+    expect(error).toMatchObject({
+      context: {
+        __serverMessage: "Transaction simulation failed: insufficient lamports",
+        logs: ["log"],
+      },
+    });
+  });
+
+  it("keeps the message of the node when it gives no data", async () => {
+    const error = await sendTransaction({ code: -32002, message: "Transaction simulation failed" });
+
+    expect(error).toMatchObject({ context: { __serverMessage: "Transaction simulation failed" } });
+  });
+
+  it("leaves the other JSON-RPC errors as Kit reads them", async () => {
+    const error = await sendTransaction({
+      code: -32601,
+      message: "Method not found",
+      data: { extra: 1 },
+    });
+
+    expect(error).toMatchObject({ context: { __serverMessage: "Method not found" } });
+    expect(error).not.toMatchObject({ context: { extra: 1 } });
+  });
+});
+
+describe("createKitRpcSubscriptions", () => {
+  it.each([
+    ["https://solana.coin.ledger.com", "wss://solana.coin.ledger.com/"],
+    ["http://node.example.com", "ws://node.example.com/"],
+    ["https://node.example.com/path?key=1", "wss://node.example.com/path?key=1"],
+    ["http://localhost:8899", "ws://localhost:8900/"],
+    ["https://node.example.com:8443", "wss://node.example.com:8444/"],
+  ])("derives the websocket url of %s, as web3.js did", (endpoint, expected) => {
+    createKitRpcSubscriptions(endpoint);
+
+    expect(createSolanaRpcSubscriptions).toHaveBeenLastCalledWith(expected);
   });
 });
