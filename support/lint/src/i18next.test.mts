@@ -8,18 +8,14 @@ import { fileURLToPath } from "node:url";
 
 const OXLINT = fileURLToPath(new URL("../node_modules/.bin/oxlint", import.meta.url));
 
-/**
- * @param {string} source the content of `a.tsx`
- * @param {object} [options] the rule's options
- * @returns {string[]} `line:column` of each report, sorted
- */
-function lint(source, options = {}) {
+/** `line:column` of each report on `source`, the content of `a.tsx`, sorted. */
+function lint(source: string, options: object = {}): string[] {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "i18next-test-"));
   fs.writeFileSync(
     path.join(root, ".oxlintrc.json"),
     JSON.stringify({
       categories: { correctness: "off" },
-      jsPlugins: [fileURLToPath(new URL("./i18next.js", import.meta.url))],
+      jsPlugins: [fileURLToPath(new URL("./i18next.mts", import.meta.url))],
       rules: { "i18next/no-literal-string": ["error", options] },
     }),
   );

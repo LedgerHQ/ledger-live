@@ -421,7 +421,7 @@ The desktop config runs apart from the main lint, from `src/` so the app's `oxli
 
 ### `i18next/no-literal-string`
 
-[`src/i18next.js`](src/i18next.js) loads [eslint-plugin-i18next](https://github.com/edvardchen/eslint-plugin-i18next) under oxlint. The plugin targets ESLint 8, so its rules get a context that adds `parserServices` and `getAncestors()`. Mobile's `lint:i18n` (`oxlint.i18n.config.mts`) runs it.
+[`src/i18next.mts`](src/i18next.mts) loads [eslint-plugin-i18next](https://github.com/edvardchen/eslint-plugin-i18next) under oxlint. The plugin targets ESLint 8, so its rules get a context that adds `parserServices` and `getAncestors()`. Mobile's `lint:i18n` (`oxlint.i18n.config.mts`) runs it.
 
 The mobile config runs apart from the main lint, from `src/` so the app's `oxlint-suppressions.json` does not apply, with `eslint-disable` comments ignored. An `oxlint-disable` comment still applies: ESLint's `noInlineConfig` has no oxlint equivalent.
 

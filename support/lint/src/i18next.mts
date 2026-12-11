@@ -4,31 +4,32 @@
 
 import { createRequire } from "node:module";
 
+interface Node {
+  parent?: Node | null;
+}
+
+type Visitor = Record<string, (node: Node) => void>;
+
+interface Rule {
+  create(context: object): Visitor;
+}
+
 const require = createRequire(import.meta.url);
-const plugin = require("eslint-plugin-i18next");
+const plugin: { rules: Record<string, Rule> } = require("eslint-plugin-i18next");
 
-/** @typedef {{ parent?: Node | null }} Node */
-
-/**
- * @param {Node} node
- * @returns {Node[]} its ancestors, the root first, as ESLint 8 returns them
- */
-function ancestorsOf(node) {
+/** Its ancestors, the root first, as ESLint 8 returns them. */
+function ancestorsOf(node: Node): Node[] {
   const ancestors = [];
   for (let parent = node.parent; parent; parent = parent.parent) ancestors.unshift(parent);
   return ancestors;
 }
 
-/**
- * @param {{ create(context: object): Record<string, (node: Node) => void> }} rule
- * @returns {object} the rule, created over a context that has the ESLint 8 members it reads
- */
-function withEslint8Context(rule) {
+/** The rule, created over a context that has the ESLint 8 members it reads. */
+function withEslint8Context(rule: Rule): Rule {
   return {
     ...rule,
     create(context) {
-      /** @type {Node | undefined} */
-      let current;
+      let current: Node | undefined;
       const eslint8Context = new Proxy(context, {
         get(target, key) {
           if (key === "parserServices") return {};
@@ -40,8 +41,7 @@ function withEslint8Context(rule) {
       return Object.fromEntries(
         Object.entries(visitor).map(([selector, handler]) => [
           selector,
-          /** @param {Node} node */
-          node => {
+          (node: Node) => {
             current = node;
             handler(node);
           },

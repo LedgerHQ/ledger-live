@@ -27,4 +27,4 @@ export const RESTRICTED_SYNTAX_PLUGIN = fileURLToPath(
 );
 
 /** Absolute path of the `i18next` oxlint JS plugin, for a config's `jsPlugins`. */
-export const I18NEXT_PLUGIN = fileURLToPath(new URL("./src/i18next.js", import.meta.url));
+export const I18NEXT_PLUGIN = fileURLToPath(new URL("./src/i18next.mts", import.meta.url));
