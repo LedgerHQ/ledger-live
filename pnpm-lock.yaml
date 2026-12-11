@@ -10822,10 +10822,13 @@ importers:
         version: 9.1.2
       eslint-plugin-wdio:
         specifier: 10.2.0
-        version: 10.2.0
+        version: 10.2.0(globals@17.15.0)
       expect-webdriverio:
         specifier: 8.1.0
         version: 8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bufferutil@4.1.0)(utf-8-validate@6.0.6))
+      globals:
+        specifier: 17.15.0
+        version: 17.15.0
       lodash:
         specifier: 4.18.1
         version: 4.18.1
@@ -42959,6 +42962,10 @@ packages:
     resolution: {integrity: sha512-awConJSVCHVGND6x3tmMaKcQvwXLhjdkmomy2W+Goaui8YPgYgXJZewhg3fWC+DlfqqQuWg8AwqjGTD2nAPVWg==}
     engines: {node: '>=6'}
 
+  globals@17.15.0:
+    resolution: {integrity: sha512-OyBOdPnzu9B2lFpums9/4wcyNHx4haAxY2X5PgO9LqCvXJgKYMMr/1y4TU7om/vTy4eYqRsVes1ZTJEJYKap8Q==}
+    engines: {node: '>=18'}
+
   globalthis@1.0.4:
     resolution: {integrity: sha512-DpLKbNU4WylpxJykQujfCcwYWiV/Jhm50Goo0wrVILAv5jOr9d+H+UR3PhSCD2rCCEIg0uc+G+muBTwD54JhDQ==}
     engines: {node: '>= 0.4'}
@@ -59501,7 +59508,7 @@ snapshots:
       '@typescript-eslint/visitor-keys': 8.75.0
       debug: 4.4.3
       minimatch: 11.0.8
-      semver: 7.8.5
+      semver: 7.8.6
       tinyglobby: 0.2.17
       ts-api-utils: 2.5.0(@typescript/typescript6@6.0.2)
       typescript: '@typescript/typescript6@6.0.2'
@@ -62970,7 +62977,9 @@ snapshots:
       lodash: 4.18.1
       requireindex: 1.1.0
 
-  eslint-plugin-wdio@10.2.0: {}
+  eslint-plugin-wdio@10.2.0(globals@17.15.0):
+    dependencies:
+      globals: 17.15.0
 
   eslint-visitor-keys@3.4.3: {}
 
@@ -63904,6 +63913,8 @@ snapshots:
       ini: 1.3.8
       kind-of: 6.0.3
       which: 1.3.1
+
+  globals@17.15.0: {}
 
   globalthis@1.0.4:
     dependencies:
