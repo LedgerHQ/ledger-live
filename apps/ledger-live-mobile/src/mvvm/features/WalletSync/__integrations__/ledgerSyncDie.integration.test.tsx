@@ -12,6 +12,7 @@ import { createKeyRingV1DeviceBridge } from "@features/platform-key-ring/v1";
 import {
   commitKeyRingMemberKey,
   createKeyRingClient,
+  KeyRingDeviceUnsupportedError,
   KeyRingMemberSchema,
   resetKeyRingState,
   type KeyRingActivateOptions,
@@ -706,6 +707,15 @@ describe("Ledger Sync device steps on DIE, opened over the entry screen", () => 
       await activateFromSettings();
 
       expect(await screen.findByText(title)).toBeVisible();
+      expectNoProcessScreen();
+    });
+
+    it("should route a device-unsupported error to the generic error", async () => {
+      mockActivate.mockRejectedValue(new KeyRingDeviceUnsupportedError("The device needs lkrp"));
+
+      await activateFromSettings();
+
+      expect(await screen.findByText(/The device needs lkrp/)).toBeVisible();
       expectNoProcessScreen();
     });
 
