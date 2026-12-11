@@ -1,5 +1,12 @@
 # @ledgerhq/coin-tester-vechain
 
+## 0.2.2-hotfix.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @ledgerhq/live-common@39.0.1-hotfix.0
+
 ## 0.2.1
 
 ### Patch Changes

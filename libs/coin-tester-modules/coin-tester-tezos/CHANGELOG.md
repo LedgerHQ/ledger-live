@@ -1,5 +1,12 @@
 # @ledgerhq/coin-tester-tezos
 
+## 1.9.2-hotfix.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @ledgerhq/live-common@39.0.1-hotfix.0
+
 ## 1.9.1
 
 ### Patch Changes

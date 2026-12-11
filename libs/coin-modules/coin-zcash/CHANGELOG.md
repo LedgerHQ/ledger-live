@@ -1,5 +1,11 @@
 # @ledgerhq/coin-zcash
 
+## 1.4.1-hotfix.0
+
+### Patch Changes
+
+- [#26456](https://github.com/LedgerHQ/ledger-live/pull/26456) [`f11a235`](https://github.com/LedgerHQ/ledger-live/commit/f11a235820192f32e24ff8aa5e88e3889934df8e) Thanks [@cted-ledger](https://github.com/cted-ledger)! - Support Zcash NU8: take its activation height from the coin config, and keep outputs funded by V7 transactions out of legacy transparent sends
+
 ## 1.4.0
 
 ### Minor Changes

@@ -1,5 +1,12 @@
 # @ledgerhq/coin-tester-filecoin
 
+## 0.1.2-hotfix.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @ledgerhq/live-common@39.0.1-hotfix.0
+
 ## 0.1.1
 
 ### Patch Changes
