@@ -27,6 +27,7 @@
     "@reduxjs/toolkit": "catalog:",
     "@shared/api-services": "workspace:^",
     "@shared/auth": "workspace:^",
+    "axios": "catalog:",
     "bignumber.js": "catalog:",
     "zod": "catalog:"
   },
