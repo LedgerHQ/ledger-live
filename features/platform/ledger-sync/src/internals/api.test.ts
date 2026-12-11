@@ -167,4 +167,75 @@ describe("ledgerSyncApi cache", () => {
       expect(serialized).not.toContain(forbidden);
     }
   });
+
+  it("should not reach the start session of a pairing from the stored state or actions", async () => {
+    const client = fakeKeyRingClient({
+      getStream: () => fakeStream(),
+      acceptMembershipRequest: jest.fn().mockResolvedValue(null),
+    });
+    const apiActions: unknown[] = [];
+    const { result, store } = renderLedgerSyncHook(
+      () =>
+        useLedgerSyncPairingHost({
+          client,
+          memberName: "Instance",
+          startBinding: "session",
+          notifyPaired: "before-members-refresh",
+          getActivatedEventProperties: () => ({ flow: "Ledger Sync" }),
+          onDisplayDigits: jest.fn(),
+          onPaired: jest.fn(),
+          onDigitsCleared: jest.fn(),
+          onFailure: jest.fn(),
+        }),
+      { apiActions },
+    );
+    const { memberCredentials, trustchain } = store.getState().trustchain;
+    const secrets = [memberCredentials?.privatekey, trustchain?.walletSyncEncryptionKey];
+
+    await act(async () => {
+      result.current.start();
+    });
+
+    // The pending and the settled action of the request both carry the argument.
+    const getters = apiActions.flatMap(startSessionGetterOf);
+    expect(getters.length).toBeGreaterThan(0);
+    // Searched value by value, not through JSON, which skips what it cannot write.
+    const stored = reachableValues({ state: store.getState().ledgerSyncApi, apiActions });
+    for (const secret of secrets) expect(stored.has(secret)).toBe(false);
+    for (const getStartSession of getters) {
+      const startSession = getStartSession();
+      expect(startSession).toBeDefined();
+      expect(stored.has(startSession)).toBe(false);
+      const sessionObjects = [...reachableValues(startSession)].filter(
+        value => typeof value === "object" && value !== null,
+      );
+      for (const sessionObject of sessionObjects) expect(stored.has(sessionObject)).toBe(false);
+    }
+  });
 });
+
+/** The `getStartSession` getter that an action of the pairing mutation carries, if it does. */
+function startSessionGetterOf(action: unknown): Array<() => unknown> {
+  const getter = (action as { meta?: { arg?: { originalArgs?: { getStartSession?: unknown } } } })
+    ?.meta?.arg?.originalArgs?.getStartSession;
+  return typeof getter === "function" ? [getter as () => unknown] : [];
+}
+
+/**
+ * Every value reachable through the own properties of `root`, hidden and symbol ones included,
+ * and the entries of maps and sets. A function is a value and not searched: its closure is out of reach.
+ */
+function reachableValues(root: unknown): Set<unknown> {
+  const seen = new Set<unknown>();
+  const pending: unknown[] = [root];
+  while (pending.length > 0) {
+    const value = pending.pop();
+    if (seen.has(value)) continue;
+    seen.add(value);
+    if (typeof value !== "object" || value === null) continue;
+    if (value instanceof Map) pending.push(...value.keys(), ...value.values());
+    else if (value instanceof Set) pending.push(...value);
+    else pending.push(...Reflect.ownKeys(value).map(key => Reflect.get(value, key)));
+  }
+  return seen;
+}

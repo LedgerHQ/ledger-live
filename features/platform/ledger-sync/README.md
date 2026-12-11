@@ -58,7 +58,7 @@ Behaviour, the same as the query library the apps used before:
 
 While the network is down, the queries do not run and the mutations wait for it. The members list is keyed on the key tree stream, so a rotation or another tree fetches it again, and two hooks share one entry.
 
-No argument or cache entry holds a key. A request carries the client, and reads the key ring session from the store when it runs; the instance name of a pairing is read by a function. A test asserts it.
+No argument or cache entry holds a key. A request carries the client, and reads the key ring session from the store when it runs. A pairing that must keep the session it started with gets it, and its instance name, from functions, so neither is a value of the argument. A test searches the stored state and actions for them.
 
 ## Peer dependencies
 

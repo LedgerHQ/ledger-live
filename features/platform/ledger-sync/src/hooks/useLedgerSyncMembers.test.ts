@@ -6,12 +6,18 @@ import { setupListeners } from "@reduxjs/toolkit/query";
 import { mockKeyRingState } from "@domain/entity-key-ring/slice.mock";
 import {
   KeyRingNotAllowedError,
+  commitKeyRingMemberKey,
   commitKeyRingTree,
   resetKeyRingState,
 } from "@features/platform-key-ring";
 import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
 import { LedgerSyncMembersUnresolvedError } from "../errors";
-import { fakeStream, member, newTreeUpdate } from "../__tests__/fixtures";
+import {
+  fakeStream,
+  member,
+  mockEnvironmentKeyRingClient,
+  newTreeUpdate,
+} from "../__tests__/fixtures";
 import { renderLedgerSyncHook } from "../__tests__/harness";
 import { useLedgerSyncMembers } from "./useLedgerSyncMembers";
 
@@ -126,6 +132,26 @@ describe("useLedgerSyncMembers", () => {
     });
 
     await waitFor(() => expect(listMembers).toHaveBeenCalledTimes(2));
+  });
+
+  it("should not list the members again when only the member key changes", async () => {
+    const listMembers = jest.fn().mockResolvedValue([member("member-1")]);
+    const client = fakeKeyRingClient({ getStream: () => fakeStream(), listMembers });
+    const { store } = renderLedgerSyncHook(() =>
+      useLedgerSyncMembers({ client, onError: jest.fn() }),
+    );
+    await waitFor(() => expect(listMembers).toHaveBeenCalledTimes(1));
+    const memberKeyBefore = store.getState().trustchain.memberCredentials;
+
+    const newMemberKey = await mockEnvironmentKeyRingClient().createMemberKey();
+    act(() => {
+      store.dispatch(commitKeyRingMemberKey(newMemberKey));
+    });
+    await act(() => new Promise(resolve => setTimeout(resolve, 50)));
+
+    expect(store.getState().trustchain.memberCredentials).not.toEqual(memberKeyBefore);
+    expect(listMembers).toHaveBeenCalledTimes(1);
+    expect(Object.keys(store.getState().ledgerSyncApi.queries)).toHaveLength(1);
   });
 
   it("should list the members again for another key tree", async () => {
