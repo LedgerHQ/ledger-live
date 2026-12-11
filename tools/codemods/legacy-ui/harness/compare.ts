@@ -1,7 +1,12 @@
 import { isDeepStrictEqual } from "node:util";
 import { StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import type { HostNode } from "./render.tsx";
-import { normalizeHostProps, normalizeStyle, type FlatStyle } from "./normalize.ts";
+import {
+  hostLayoutAttributes,
+  normalizeHostProps,
+  normalizeStyle,
+  type FlatStyle,
+} from "./normalize.ts";
 
 export type Difference =
   | {
@@ -14,7 +19,8 @@ export type Difference =
   | { readonly kind: "structure"; readonly before: string; readonly after: string };
 
 export function flattenedStyle(node: HostNode): FlatStyle {
-  return normalizeStyle(StyleSheet.flatten(node.props.style as StyleProp<ViewStyle>) as FlatStyle);
+  const style = StyleSheet.flatten(node.props.style as StyleProp<ViewStyle>) as FlatStyle;
+  return normalizeStyle({ ...hostLayoutAttributes(node.props), ...style });
 }
 
 function describeTree(nodes: readonly HostNode[]): string {

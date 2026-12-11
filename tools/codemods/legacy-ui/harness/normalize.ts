@@ -71,6 +71,22 @@ const MOVED_TO_STYLE_ROWS = [
   "radius-scale",
 ] as const;
 
+const NATIVE_BOX_EDGE = /^(margin|padding)(Top|Right|Bottom|Left)?$/;
+
+function isLayoutAttribute(key: string): boolean {
+  return (
+    rowOf(key, ["layout-passthrough", "offset-scale", "radius-scale"]) !== undefined ||
+    NATIVE_BOX_EDGE.test(key)
+  );
+}
+
+/** The top-level host props that React Native reads as layout attributes, so the style compare can count them. */
+export function hostLayoutAttributes(
+  props: Readonly<Record<string, unknown>>,
+): Readonly<Record<string, unknown>> {
+  return Object.fromEntries(Object.entries(props).filter(([key]) => isLayoutAttribute(key)));
+}
+
 function isTestEnvironmentProp(key: string): boolean {
   return key === "style" || key === "jestInlineStyle";
 }

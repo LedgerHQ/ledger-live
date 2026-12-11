@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import { Box } from "@ledgerhq/lumen-ui-rnative";
 import { Flex } from "@ledgerhq/native-ui";
-import { Text } from "react-native";
+import { Text, View } from "react-native";
 import { compareTrees } from "../../harness/compare.ts";
 import { renderHostNodes } from "../../harness/render.tsx";
 
@@ -100,6 +100,20 @@ describe("compareTrees", () => {
     expect(compareTrees(before, after)).toEqual([
       { kind: "style", node: 0, key: "flexShrink", before: undefined, after: 0 },
     ]);
+  });
+
+  it("reports a layout attribute passed to the host outside style as a difference", () => {
+    const before = renderHostNodes(<View {...{ flexDirection: "row" }} style={{}} />);
+    const after = renderHostNodes(<View {...{ flexDirection: "column" }} style={{}} />);
+    expect(compareTrees(before, after)).toEqual([
+      { kind: "style", node: 0, key: "flexDirection", before: "row", after: undefined },
+    ]);
+  });
+
+  it("treats a layout attribute equal to the same style on the other side as no difference", () => {
+    const before = renderHostNodes(<View {...{ flexDirection: "row" }} />);
+    const after = renderHostNodes(<View style={{ flexDirection: "row" }} />);
+    expect(compareTrees(before, after)).toEqual([]);
   });
 
   it("reports a testID missing on one side as one difference", () => {
