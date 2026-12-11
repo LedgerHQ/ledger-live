@@ -1,7 +1,8 @@
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import BigNumber from "bignumber.js";
 import Share from "react-native-share";
 import type { StateTree } from "@features/flow-settings-debug/native";
+import { redactAgentIntentIdentityState } from "@domain/entity-agent-intent-identity";
 import { dangerouslyOverrideState } from "~/actions/settings";
 import { SettingsActionTypes } from "~/actions/types";
 import { useDispatch, useSelector } from "~/context/hooks";
@@ -11,7 +12,8 @@ import { leaveAppFor } from "LLM/features/AppLock/adapters/appVisibility";
 import { restoreSectionsFromState } from "LLM/features/Settings/persistence/savedSettingsSections";
 
 export function useApplicationStateAdapter() {
-  const state = useSelector(s => s);
+  const rootState = useSelector(s => s);
+  const state = useMemo(() => redactAgentIntentIdentityState(rootState), [rootState]);
   const dispatch = useDispatch();
 
   const onConfirm = useCallback(

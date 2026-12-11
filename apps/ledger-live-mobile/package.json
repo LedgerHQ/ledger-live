@@ -110,6 +110,7 @@
     "@domain/entity-account-gate": "workspace:*",
     "@domain/entity-account-balance-history": "workspace:*",
     "@domain/entity-account-receive": "workspace:*",
+    "@domain/entity-agent-intent-identity": "workspace:*",
     "@domain/entity-analytics-consent": "workspace:*",
     "@domain/entity-card-asset-mapping": "workspace:*",
     "@domain/entity-client-identity": "workspace:*",

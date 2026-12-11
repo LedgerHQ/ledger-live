@@ -1,4 +1,7 @@
-import { act, renderHook } from "@tests/test-renderer";
+import Share from "react-native-share";
+import { act, renderHook, waitFor } from "@tests/test-renderer";
+import { mockAgentIntentIdentityRecord } from "@domain/entity-agent-intent-identity/schema.mock";
+import { mockAgentIntentIdentityState } from "@domain/entity-agent-intent-identity/slice.mock";
 import type { StateTree } from "@features/flow-settings-debug/native";
 import { useApplicationStateAdapter } from "./useApplicationStateAdapter";
 
@@ -63,5 +66,24 @@ describe("useApplicationStateAdapter", () => {
     act(() => result.current.onConfirm(withoutSecurity as unknown as StateTree));
 
     expect(store.getState().settingsSecurity).toMatchObject({ hideBalance: false });
+  });
+
+  it("shows and exports the state without the Agent Intent identity", async () => {
+    const record = mockAgentIntentIdentityRecord();
+    const { result } = renderHook(() => useApplicationStateAdapter(), {
+      overrideInitialState: state => ({
+        ...state,
+        agentIntentIdentity: mockAgentIntentIdentityState({ records: { production: record } }),
+      }),
+    });
+
+    expect(JSON.stringify(result.current.state)).not.toContain(record.memberCredentials.privatekey);
+    await act(() => result.current.onExport());
+
+    await waitFor(() => expect(Share.open).toHaveBeenCalledTimes(1));
+    const [{ url = "" }] = jest.mocked(Share.open).mock.calls[0];
+    const exported = Buffer.from(url.replace("data:text/plain;base64,", ""), "base64").toString();
+    expect(JSON.parse(exported)).toHaveProperty("settings");
+    expect(exported).not.toContain(record.memberCredentials.privatekey);
   });
 });

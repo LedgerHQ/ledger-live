@@ -1,3 +1,9 @@
+import {
+  AGENT_INTENT_IDENTITY_KEY,
+  setAgentIntentIdentityRecord,
+} from "@domain/entity-agent-intent-identity";
+import { mockAgentIntentIdentityRecord } from "@domain/entity-agent-intent-identity/schema.mock";
+import { mockAgentIntentIdentityState } from "@domain/entity-agent-intent-identity/slice.mock";
 import { CARD_REDUCER_PATH, earnApi } from "@shared/api-services";
 import { devToolsSanitizers } from "./devToolsSanitizers";
 
@@ -57,5 +63,37 @@ describe("devToolsSanitizers", () => {
 
     expect(JSON.stringify(sanitized)).not.toMatch(new RegExp(`${WALLET_ADDRESS}|${STAKE_ACCOUNT}`));
     expect(sanitized).toMatchObject({ settings: { locale: "en" } });
+  });
+});
+
+describe("devToolsSanitizers and the Agent Intent identity", () => {
+  it("should hide the payload of an identity action", () => {
+    const action = setAgentIntentIdentityRecord({
+      environment: "production",
+      record: mockAgentIntentIdentityRecord(),
+    });
+
+    expect(actionSanitizer(action)).toEqual({ type: action.type, payload: "[redacted]" });
+  });
+
+  it("should hide the identity in an action that carries a copy of the state", () => {
+    const action = {
+      type: "relay/stateCopy",
+      payload: { settings: {}, [AGENT_INTENT_IDENTITY_KEY]: mockAgentIntentIdentityState() },
+    };
+
+    expect(actionSanitizer(action)).toEqual({
+      type: "relay/stateCopy",
+      payload: { settings: {}, [AGENT_INTENT_IDENTITY_KEY]: "[redacted]" },
+    });
+  });
+
+  it("should hide the identity in the state and keep the rest", () => {
+    const state = { settings: {}, [AGENT_INTENT_IDENTITY_KEY]: mockAgentIntentIdentityState() };
+
+    expect(stateSanitizer(state)).toEqual({
+      settings: {},
+      [AGENT_INTENT_IDENTITY_KEY]: "[redacted]",
+    });
   });
 });
