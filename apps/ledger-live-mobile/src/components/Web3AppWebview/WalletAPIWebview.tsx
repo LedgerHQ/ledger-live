@@ -20,6 +20,7 @@ import { MANIFEST_DOMAIN_CHECK_ORIGIN_WHITELIST } from "./manifestDomainGuard";
 import GenericErrorBottomModal from "~/components/GenericErrorBottomModal";
 import { E2E_WEBVIEW_NETWORK_CAPTURE_SCRIPT } from "~/e2e/webviewNetworkLogCapture";
 import { webviewLogStore } from "~/e2e/webviewLogStore";
+import { recordContentProcessTermination } from "./contentProcessTermination";
 
 const APPLICATION_NAME = `ledgerlivemobile/${appVersion} llm-${Platform.OS}/${appVersion}`;
 
@@ -140,6 +141,7 @@ export const WalletAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
             setError(true);
           }}
           onOpenWindow={onOpenWindow}
+          onContentProcessDidTerminate={() => recordContentProcessTermination(manifest)}
           overScrollMode="content"
           bounces={false}
           mediaPlaybackRequiresUserAction={false}

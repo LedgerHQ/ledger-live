@@ -40,6 +40,7 @@ import * as cliCommandsUtils from "@ledgerhq/live-e2e-shared/cliCommandsUtils";
 import { shareViewKeyCommand } from "@ledgerhq/live-e2e-shared/families/aleo";
 import { isHardTimeout, isUnansweredDetoxRequestError } from "@e2e/helpers/elements/hardTimeout";
 import { attachAppThreadStacks, saveSimulatorDiagnostics } from "@e2e/helpers/threadStacks";
+import { attachWebKitProcessEvents } from "@e2e/helpers/webkitProcessLog";
 import expect from "expect";
 import { Application } from "@e2e/page/index";
 
@@ -59,6 +60,8 @@ import type { ServerData } from "@ledgerhq/live-e2e-shared/bridge/types";
 const FAST_DIAGNOSTIC_TIMEOUT_MS = 5_000;
 const SLOW_DIAGNOSTIC_TIMEOUT_MS = 15_000;
 const THREAD_STACKS_TIMEOUT_MS = 60_000;
+// Outlasts the 30 s WebKit log query.
+const WEBKIT_PROCESS_EVENTS_TIMEOUT_MS = 35_000;
 // Outlasts the slowest of its parallel steps, the 45 s simulator log query.
 const SIMULATOR_DIAGNOSTICS_TIMEOUT_MS = 75_000;
 // getLogs is already capped by the bridge's own response timeout; this outer bound is
@@ -178,6 +181,11 @@ async function captureFailureDiagnostics(
     operation: takeAppScreenshot("Test Failure"),
     timeoutMs: FAST_DIAGNOSTIC_TIMEOUT_MS,
     label: "takeAppScreenshot",
+  });
+  await withTimeout({
+    operation: attachWebKitProcessEvents(),
+    timeoutMs: WEBKIT_PROCESS_EVENTS_TIMEOUT_MS,
+    label: "attachWebKitProcessEvents",
   });
   await withTimeout({
     operation: attachTestExecutionConsoleToAllure(),
