@@ -13,12 +13,19 @@ import type {
   PreviewCheck,
   PreviewToggle,
   SetupPreviewProps,
+  SetupPreviewScreen,
   SetupPreviewViewProps,
 } from "./types";
+
+const screens = [
+  { value: "intro", label: PREVIEW_COPY.introScreen },
+  { value: "setup", label: PREVIEW_COPY.setupScreen },
+] as const;
 
 const models = PREVIEW_MODELS.map(({ id, productName }) => ({ value: id, label: productName }));
 
 export function useSetupPreviewViewModel({ onClose }: SetupPreviewProps): SetupPreviewViewProps {
+  const [screen, setScreen] = useState<SetupPreviewScreen>("setup");
   const [modelId, setModelId] = useState<DeviceModelId>(DeviceModelId.STAX);
   const [selectedMachineState, setSelectedMachineState] = useState(PREVIEW_MACHINE_STATES[0].value);
 
@@ -49,6 +56,10 @@ export function useSetupPreviewViewModel({ onClose }: SetupPreviewProps): SetupP
   const reportsRecoveryKey = recoveryKeySupport === "on";
 
   return {
+    screens,
+    screen,
+    onScreenChange: setScreen,
+    onStartFromIntro: () => setScreen("setup"),
     models,
     modelId,
     onModelChange: setModelId,

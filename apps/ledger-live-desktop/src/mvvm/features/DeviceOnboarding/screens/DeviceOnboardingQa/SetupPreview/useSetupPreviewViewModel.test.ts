@@ -105,4 +105,14 @@ describe("useSetupPreviewViewModel", () => {
 
     expect(result.current.setup?.checks).toBeNull();
   });
+
+  it("should go from the intro karaoke to the Setup screen when the intro starts the setup", () => {
+    const { result } = renderViewModel();
+    act(() => result.current.onScreenChange("intro"));
+    expect(result.current.screen).toBe("intro");
+
+    act(() => result.current.onStartFromIntro());
+
+    expect(result.current.screen).toBe("setup");
+  });
 });

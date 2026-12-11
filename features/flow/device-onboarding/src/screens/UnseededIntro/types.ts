@@ -32,3 +32,14 @@ export type UnseededIntroViewProps = Readonly<{
   counterfeitWarning: CounterfeitWarningSlotProps | null;
   renderCounterfeitWarning: (props: CounterfeitWarningSlotProps) => ReactNode;
 }>;
+
+/** The web intro: no counterfeit warning, tracking or close button yet. */
+export type UnseededIntroWebScreenProps = Readonly<{
+  onFinish: () => void;
+}>;
+
+export type UnseededIntroWebViewProps = Readonly<
+  Pick<UnseededIntroViewProps, "phrases" | "tapLabel" | "actionLabel" | "onAction"> & {
+    autoAdvanceMs: number;
+  }
+>;

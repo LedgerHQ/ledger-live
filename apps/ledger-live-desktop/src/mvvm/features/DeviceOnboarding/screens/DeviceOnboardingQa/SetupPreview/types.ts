@@ -19,7 +19,13 @@ export type PreviewCheck =
 
 export type SetupPreviewOption<TValue extends string> = Readonly<{ value: TValue; label: string }>;
 
+export type SetupPreviewScreen = "intro" | "setup";
+
 export type SetupPreviewViewProps = Readonly<{
+  screens: readonly SetupPreviewOption<SetupPreviewScreen>[];
+  screen: SetupPreviewScreen;
+  onScreenChange: (screen: SetupPreviewScreen) => void;
+  onStartFromIntro: () => void;
   models: readonly SetupPreviewOption<DeviceModelId>[];
   modelId: DeviceModelId;
   onModelChange: (modelId: DeviceModelId) => void;
