@@ -124,6 +124,15 @@ describe("useLedgerSyncServiceStatus", () => {
     expect(endpoints.keyRingStatus).toHaveBeenCalledTimes(1);
   });
 
+  it("should retry a client error of the Cloud Sync status 3 times, like the key ring status", async () => {
+    endpoints.cloudSyncStatus.mockImplementation(() => HttpResponse.json({}, { status: 404 }));
+    startRetryClock();
+    const { result } = renderStatus();
+
+    await waitFor(() => expect(result.current.isError).toBe(true), RETRIES_DONE);
+    expect(endpoints.cloudSyncStatus).toHaveBeenCalledTimes(4);
+  });
+
   it("should fetch both statuses again when the window gets the focus", async () => {
     const { result, store } = renderStatus();
     const unsubscribe = setupListeners(store.dispatch);
