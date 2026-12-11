@@ -9,6 +9,7 @@ import { AnalyticsEvents } from "../Analytics/enums";
 import { CONNECTION_TYPES } from "~/analytics/hooks/variables";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { Device } from "@ledgerhq/live-common/hw/actions/types";
+import { toKeyRingError } from "@features/platform-key-ring";
 import { keyRingTreeUpdateFixture } from "@features/platform-key-ring/testing";
 import { mockKeyRingTreeRecord } from "@domain/entity-key-ring/schema.mock";
 import { ScreenName } from "~/const";
@@ -37,11 +38,11 @@ const createdTrustchain = mockKeyRingTreeRecord({
 });
 const createdTree = keyRingTreeUpdateFixture(createdTrustchain);
 
-// The v1 SDK errors reach the app unchanged: only their name identifies them.
+// The client wraps the v1 SDK errors: they reach the app as key ring errors.
 function keyRingSdkError(name: string): Error {
   const error = new Error();
   error.name = name;
-  return error;
+  return toKeyRingError(error) ?? error;
 }
 
 jest.mock("../hooks/useDestroyTrustchain", () => ({
