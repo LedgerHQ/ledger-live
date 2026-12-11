@@ -473,7 +473,6 @@ describe("craftTransaction", () => {
         getLatestBlockhash: mockGetLatestBlockhash,
         getFeeForMessage: mockGetFeeForMessage,
         getEpochInfo: jest.fn().mockResolvedValue({ epoch: currentEpoch }),
-        connection: {},
       } as unknown as ChainAPI;
 
       mockGetLatestBlockhash.mockResolvedValue({

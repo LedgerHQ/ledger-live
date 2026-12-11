@@ -24,7 +24,6 @@ import {
   type TransactionMessageBytesBase64,
 } from "@solana/kit";
 import { stringifyJsonWithBigInts } from "@solana/rpc-spec-types";
-import { Connection, FetchMiddleware } from "@solana/web3.js";
 import ky from "ky";
 import { findAssociatedTokenAccountAddress } from "../../helpers/token";
 import type { ParsedAccountData } from "./account/parsedAccountData";
@@ -40,11 +39,7 @@ import {
 import { SYSTEM_PROGRAM_ADDRESS } from "@solana-program/system";
 import { waitForConfirmation } from "./confirmation";
 import { SolanaTokenProgram } from "../../types";
-import {
-  DEFAULT_BROADCAST_TIMEOUT_MS,
-  DEFAULT_NODE_RETRIES,
-  DEFAULT_NODE_RETRY_DELAY_MS,
-} from "../../constants";
+import { DEFAULT_NODE_RETRIES, DEFAULT_NODE_RETRY_DELAY_MS } from "../../constants";
 
 export const LATEST_BLOCKHASH_MOCK = "EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3";
 export const LAST_VALID_BLOCK_HEIGHT_MOCK = 280064048;
@@ -56,6 +51,17 @@ export type Config = {
   readonly retryDelayMs?: number | undefined;
   readonly minPriorityFee?: number;
 };
+
+export type EpochInfo = Readonly<{
+  epoch: number;
+  slotIndex: number;
+  slotsInEpoch: number;
+  absoluteSlot: number;
+  blockHeight?: number;
+  transactionCount?: number;
+}>;
+
+export type PrioritizationFee = Readonly<{ slot: number; prioritizationFee: number }>;
 
 export type BlockhashWithExpiryBlockHeight = Readonly<{
   blockhash: string;
@@ -187,11 +193,9 @@ export type ChainAPI = Readonly<{
 
   getStakeMinimumDelegation: () => Promise<number>;
 
-  getEpochInfo: () => ReturnType<Connection["getEpochInfo"]>;
+  getEpochInfo: () => Promise<EpochInfo>;
 
-  getRecentPrioritizationFees: (
-    accounts: string[],
-  ) => ReturnType<Connection["getRecentPrioritizationFees"]>;
+  getRecentPrioritizationFees: (accounts: string[]) => Promise<PrioritizationFee[]>;
 
   getSimulationComputeUnits: (
     instructions: Array<Instruction>,
@@ -199,7 +203,6 @@ export type ChainAPI = Readonly<{
   ) => Promise<number | null>;
 
   config: Config;
-  connection: Connection;
 }>;
 
 // Production builds of Kit replace the message with decoding instructions: rebuild a readable
@@ -277,21 +280,6 @@ export function getChainAPI(
   config: Config,
   logger?: (url: string, options: any) => void,
 ): ChainAPI {
-  const fetchMiddleware: FetchMiddleware | undefined =
-    logger === undefined
-      ? undefined
-      : (url, options, fetch) => {
-          logger(url.toString(), options);
-          fetch(url, options);
-        };
-
-  const connection = new Connection(config.endpoint, {
-    ...(fetchMiddleware ? { fetchMiddleware } : {}),
-    fetch: kyNoTimeout as typeof fetch, // Type cast for jest test having an issue with the type
-    commitment: "confirmed",
-    confirmTransactionInitialTimeout: config.confirmationTimeoutMs ?? DEFAULT_BROADCAST_TIMEOUT_MS,
-  });
-
   const rpc = createKitRpc({ endpoint: config.endpoint, httpClient: kyNoTimeout, logger });
 
   const retryPolicy: RetryPolicy = {
@@ -761,6 +749,5 @@ export function getChainAPI(
     },
 
     config,
-    connection,
   };
 }
