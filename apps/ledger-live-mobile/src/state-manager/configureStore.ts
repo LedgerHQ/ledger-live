@@ -19,6 +19,7 @@ import { setIdentitiesStore } from "@ledgerhq/live-common/device/firmwareDistrib
 import { recentAddressesSelector } from "~/reducers/wallet";
 import { createIdentitiesSyncMiddleware } from "@domain/api-push-devices";
 import { accountDataExtra } from "@domain/api-account-data";
+import { keyRingRuntimeExtra } from "@features/platform-key-ring/store";
 import { accountDataSources, connectAccounts } from "~/config/account-data-setup";
 import { State } from "~/reducers/types";
 import { canPushDeviceIdsSelector } from "~/reducers/settings";
@@ -32,6 +33,8 @@ import { createMobileFeatureFlagsMiddleware } from "./middleware/feature-flags";
 import { createMobileCountervaluesMiddleware } from "./middleware/countervalues";
 import { createMobileAuthMiddleware } from "./middleware/auth";
 import { devToolsSanitizers } from "./devToolsSanitizers";
+
+const keyRing = keyRingRuntimeExtra({ getState: (): State => store.getState() });
 
 export const store = configureStore({
   reducer: reducers,
@@ -50,11 +53,12 @@ export const store = configureStore({
               ),
             ),
             ...apiServices.createExtra({ ledgerClientVersion: getEnv("LEDGER_CLIENT_VERSION") }),
+            ...keyRing,
           },
         },
       }),
     )
-      .concat(createMobileAuthMiddleware(appConfig))
+      .concat(createMobileAuthMiddleware(appConfig, keyRing.keyRingRuntime))
       .concat(rebootMiddleware)
       .concat(
         createIdentitiesSyncMiddleware({

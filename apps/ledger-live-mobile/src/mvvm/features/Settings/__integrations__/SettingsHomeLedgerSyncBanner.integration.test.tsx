@@ -4,13 +4,14 @@ import type { DeviceModelInfo } from "@ledgerhq/types-live";
 import { track } from "@shared/analytics";
 import { renderWithReactQuery, screen, withFlagOverrides } from "@tests/test-renderer";
 import SettingsNavigator from "~/components/RootNavigator/SettingsNavigator";
+import { KeyRingTreeIdSchema } from "@domain/entity-key-ring";
 
 jest.mock("@react-native-firebase/app", () => ({
   getApp: () => ({ options: { projectId: "ledger-live-staging" } }),
 }));
 
 const ACTIVE_TRUSTCHAIN = {
-  rootId: "rootId",
+  rootId: KeyRingTreeIdSchema.parse("rootId"),
   applicationPath: "applicationPath",
   walletSyncEncryptionKey: "walletSyncEncryptionKey",
 };

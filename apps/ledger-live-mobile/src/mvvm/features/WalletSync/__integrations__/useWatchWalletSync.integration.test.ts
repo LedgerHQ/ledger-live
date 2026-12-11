@@ -1,28 +1,35 @@
 import { EMPTY } from "rxjs";
 import { getEnv, setEnv } from "@shared/env";
 import { makeCipher } from "@shared/cloud-sync";
-import { v1CloudSyncKey } from "@features/platform-wallet-sync/legacy";
-import { getSdk } from "@ledgerhq/ledger-key-ring-protocol";
-import type { MemberCredentials, Trustchain } from "@ledgerhq/ledger-key-ring-protocol/types";
+import type { KeyRingState } from "@domain/entity-key-ring";
+import {
+  createKeyRingClient,
+  keyRingRuntimeExtra,
+  readKeyRingRuntime,
+  selectKeyRingSession,
+} from "@features/platform-key-ring";
+import { createKeyRingV1DeviceBridge } from "@features/platform-key-ring/v1";
 import { accountsSyncModule } from "@ledgerhq/live-wallet/accounts";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import type { Account } from "@ledgerhq/types-live";
 import { HttpResponse, http, server } from "@tests/server";
 import { renderHook, waitFor, withFlagOverrides } from "@tests/test-renderer";
 import { useWatchWalletSync } from "../hooks/useWatchWalletSync";
+import { KeyRingTreeIdSchema } from "@domain/entity-key-ring";
 
 const originalMockEnv = getEnv("MOCK");
 const cloudSyncApiBaseUrl = getEnv("CLOUD_SYNC_API_PROD");
 
-const trustchain: Trustchain = {
-  rootId: "mock-root-id-cursor-regression",
-  applicationPath: "m/0'/16'/0'",
-  walletSyncEncryptionKey: "1".padStart(64, "0"),
-};
-
-const memberCredentials: MemberCredentials = {
-  pubkey: "mock-pub-key-cursor-regression",
-  privatekey: "mock-private-key-cursor-regression",
+const keyRingState: KeyRingState = {
+  trustchain: {
+    rootId: KeyRingTreeIdSchema.parse("mock-root-id-cursor-regression"),
+    applicationPath: "m/0'/16'/0'",
+    walletSyncEncryptionKey: "1".padStart(64, "0"),
+  },
+  memberCredentials: {
+    pubkey: "mock-pub-key-cursor-regression",
+    privatekey: "mock-private-key-cursor-regression",
+  },
 };
 
 const accountA = genAccount("cursor-regression-account-a");
@@ -74,7 +81,7 @@ describe("useWatchWalletSync PROD cursor synchronization", () => {
       HttpResponse.json({
         status: "out-of-sync",
         version: 10,
-        payload: await encrypt(trustchain, {
+        payload: await encrypt({
           accounts: descriptorsFor([accountA]),
         }),
         date: "2026-09-17T00:00:00.000Z",
@@ -172,7 +179,7 @@ describe("useWatchWalletSync PROD cursor synchronization", () => {
     const { payload } = (await endpoints.push.mock.calls[0][0].request.json()) as {
       payload: string;
     };
-    expect(await decrypt(trustchain, payload)).toMatchObject({
+    expect(await decrypt(payload)).toMatchObject({
       accounts: descriptorsFor([accountA]),
     });
   });
@@ -248,7 +255,7 @@ describe("useWatchWalletSync PROD cursor synchronization", () => {
     const { payload } = (await endpoints.push.mock.calls[0][0].request.json()) as {
       payload: string;
     };
-    expect(await decrypt(trustchain, payload)).toMatchObject({
+    expect(await decrypt(payload)).toMatchObject({
       accounts: descriptorsFor([accountA, accountB]),
     });
   });
@@ -284,7 +291,7 @@ function renderWalletSync({
           ...state.accounts,
           active: localAccounts,
         },
-        trustchain: { trustchain, memberCredentials },
+        trustchain: keyRingState,
         wallet: {
           ...state.wallet,
           walletSync: {
@@ -320,18 +327,35 @@ function descriptorsFor(accounts: Account[]) {
   ).nextState;
 }
 
-function trustchainSdk() {
-  return getSdk(
-    true,
-    { applicationId: 16, name: "Cursor regression", apiBaseUrl: "foo" },
-    () => () => EMPTY,
-  );
+function streamCipher() {
+  const client = createKeyRingClient({
+    mock: true,
+    instanceName: "Cursor regression",
+    apiBaseUrl: "foo",
+    deviceBridge: createKeyRingV1DeviceBridge({
+      withDevice: () => () => EMPTY,
+      createSessionTransport: () => {
+        throw new Error("No device session in this test");
+      },
+    }),
+    runtime: readKeyRingRuntime(
+      keyRingRuntimeExtra({ getState: () => ({ trustchain: keyRingState }) }),
+    ),
+  });
+  const stream = client.getStream(selectKeyRingSession({ trustchain: keyRingState }));
+  if (!stream) throw new Error("the key ring state has no stream");
+  return makeCipher({
+    rootId: stream.ref.treeId,
+    path: stream.ref.streamPath,
+    encrypt: data => stream.encrypt(data),
+    decrypt: data => stream.decrypt(data),
+  });
 }
 
-function encrypt(targetTrustchain: Trustchain, payload: unknown): Promise<string> {
-  return makeCipher(v1CloudSyncKey(trustchainSdk(), targetTrustchain)).encrypt(payload);
+function encrypt(payload: unknown): Promise<string> {
+  return streamCipher().encrypt(payload);
 }
 
-function decrypt(targetTrustchain: Trustchain, payload: string): Promise<unknown> {
-  return makeCipher(v1CloudSyncKey(trustchainSdk(), targetTrustchain)).decrypt(payload);
+function decrypt(payload: string): Promise<unknown> {
+  return streamCipher().decrypt(payload);
 }

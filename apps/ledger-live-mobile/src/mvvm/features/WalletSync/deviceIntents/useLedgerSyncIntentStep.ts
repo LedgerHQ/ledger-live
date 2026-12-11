@@ -2,10 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { BackHandler } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { DeviceConnectionResult, ExecutorState } from "@features/platform-device-intent";
-import type {
-  LedgerSyncFailureReason,
-  LedgerSyncJobState,
-} from "@features/platform-intent-wallet-sync";
+import type { KeyRingFailureReason, KeyRingJobState } from "@features/platform-key-ring";
 import { BaseComposite, StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
 import { WalletSyncNavigatorStackParamList } from "~/components/RootNavigator/types/WalletSyncNavigator";
 import { NavigatorName, ScreenName } from "~/const";
@@ -35,7 +32,7 @@ export type LedgerSyncIntentStep<RunIntent> = Readonly<{
   onErrorDrawerClose: () => void;
   onUserCancel: () => void;
   onExecutorStateChanged: (executorState: ExecutorState) => void;
-  onIntentJobStateChanged: (jobState: LedgerSyncJobState) => void;
+  onIntentJobStateChanged: (jobState: KeyRingJobState) => void;
 }>;
 
 type Params<RunIntent, StartInput> = Readonly<{
@@ -52,7 +49,7 @@ type Params<RunIntent, StartInput> = Readonly<{
   onCompleted?: () => void;
 }>;
 
-function sceneOfFailure(reason: LedgerSyncFailureReason, error: Error): Scene {
+function sceneOfFailure(reason: KeyRingFailureReason, error: Error): Scene {
   switch (reason) {
     case "already-secured-same-seed":
       return { kind: SceneKind.AlreadySecuredSameSeed };
@@ -62,6 +59,7 @@ function sceneOfFailure(reason: LedgerSyncFailureReason, error: Error): Scene {
       return { kind: SceneKind.UnbackedError };
     case "not-allowed":
       return { kind: SceneKind.KeyError };
+    case "device-unsupported":
     case "unknown":
       return { kind: SceneKind.GenericError, error };
   }
@@ -178,7 +176,7 @@ export function useLedgerSyncIntentStep<RunIntent, StartInput>({
   }, []);
 
   const onIntentJobStateChanged = useCallback(
-    (jobState: LedgerSyncJobState) => {
+    (jobState: KeyRingJobState) => {
       if (jobState.type === "completed") {
         onCompletedRef.current?.();
       } else if (jobState.type === "device-rejected") {

@@ -5,6 +5,7 @@ import { DeviceModelId } from "@ledgerhq/types-devices";
 import { NavigatorName, ScreenName } from "~/const";
 import { OnboardingType } from "~/reducers/types";
 import { syncOfferSettleDelay, useSyncOfferRouteViewModel } from "./useSyncOfferRouteViewModel";
+import { KeyRingTreeIdSchema } from "@domain/entity-key-ring";
 
 const mockWalletSyncState = { visualPending: false };
 
@@ -26,7 +27,7 @@ const device = {
 };
 
 const trustchain = {
-  rootId: "rootId",
+  rootId: KeyRingTreeIdSchema.parse("rootId"),
   applicationPath: "applicationPath",
   walletSyncEncryptionKey: "walletSyncEncryptionKey",
 };
