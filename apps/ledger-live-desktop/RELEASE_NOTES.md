@@ -1,3 +1,7 @@
+# 4.32.1
+
+Update to support ZCash Network Upgrade 8.
+
 # 4.32.0
 
 This release includes small security improvements, UI tweaks, and minor bug fixes.
