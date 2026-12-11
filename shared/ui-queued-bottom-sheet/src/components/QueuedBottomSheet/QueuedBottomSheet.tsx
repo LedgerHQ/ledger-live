@@ -22,6 +22,7 @@ import { useQueuedBottomSheet } from "../../internals/useQueuedBottomSheet";
 import { BottomSheetInstanceContext } from "../../internals/BottomSheetInstanceContext";
 import { GorhomForwardingBottomSheet } from "../../internals/lumenGorhomPassthrough";
 import { QueuedBottomSheetFooter } from "../../internals/QueuedBottomSheetFooter";
+import { useAndroidKeyboardHeight } from "../../internals/useAndroidKeyboardHeight";
 import {
   createFooterContentStore,
   type FooterContentStore,
@@ -33,10 +34,14 @@ const replaceStackBehavior = { stackBehavior: "replace" } as const;
 
 /**
  * Matches the manifest. On this setting gorhom stops offsetting the keyboard itself on Android,
- * which is what we want: its offset never lands there, so `QueuedBottomSheetFooter` steps over the
- * keyboard on its own and must not be lifted twice. iOS ignores this prop and keeps gorhom's offset.
+ * which is what we want: its offset never lands there, so `QueuedBottomSheetFooter` and the content
+ * inset of dynamic sheets step over the keyboard on their own and must not be lifted twice. iOS
+ * ignores this prop and keeps gorhom's offset.
  */
 const androidKeyboardInputMode = "adjustResize";
+
+/** `adjustResize` no longer shrinks the window for the keyboard from Android 15. */
+const ANDROID_EDGE_TO_EDGE_API_LEVEL = 35;
 
 export function QueuedBottomSheet({
   isRequestingToBeOpened = false,
@@ -239,5 +244,12 @@ function OnscreenNavigationSafeArea() {
 function useContentBottomInset(hasFooter: boolean, enableDynamicSizing: boolean): number {
   const insets = useSafeAreaInsets();
   const spacerCoversInset = Platform.OS === "android" && !enableDynamicSizing;
-  return hasFooter || spacerCoversInset ? 0 : insets.bottom;
+  const isContentLeftUnderKeyboard =
+    enableDynamicSizing && !hasFooter && isAndroidWindowEdgeToEdge();
+  const keyboardHeight = useAndroidKeyboardHeight(isContentLeftUnderKeyboard);
+  return hasFooter || spacerCoversInset ? 0 : insets.bottom + keyboardHeight;
+}
+
+function isAndroidWindowEdgeToEdge(): boolean {
+  return Platform.OS === "android" && Platform.Version >= ANDROID_EDGE_TO_EDGE_API_LEVEL;
 }

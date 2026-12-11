@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Keyboard, Platform, View, type LayoutChangeEvent } from "react-native";
+import { useAndroidKeyboardHeight } from "./useAndroidKeyboardHeight";
 import { Box } from "@ledgerhq/lumen-ui-rnative";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -24,7 +25,7 @@ export function QueuedBottomSheetFooter({
 }: QueuedBottomSheetFooterProps): React.JSX.Element {
   const { bottom: bottomInset } = useSafeAreaInsets();
   const unliftedFooterRef = useRef<View>(null);
-  const keyboardOffset = useAndroidKeyboardOffset() + useIosKeyboardOffset(unliftedFooterRef);
+  const keyboardOffset = useAndroidKeyboardHeight() + useIosKeyboardOffset(unliftedFooterRef);
 
   const handleLayout = (event: LayoutChangeEvent) => {
     onHeightChange(event.nativeEvent.layout.height);
@@ -51,41 +52,6 @@ export function QueuedBottomSheetFooter({
       </View>
     </View>
   );
-}
-
-/**
- * How far the footer has to rise to clear the Android keyboard.
- *
- * On Android that offset never arrives — the manifest promises `adjustResize`, so gorhom leaves
- * the room to the window — and the footer is left behind the keyboard. Lifting it by the keyboard
- * height is what the main tab bar already does for the same reason.
- *
- * The height Android reports is `imeInsets.bottom - systemBarInsets.bottom` (see RN's
- * `ReactRootView`), so it only reaches the top of the system bars. The footer's own bottom safe
- * area covers the remainder.
- */
-function useAndroidKeyboardOffset(): number {
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
-
-  useEffect(() => {
-    if (Platform.OS !== "android") {
-      return;
-    }
-
-    const shown = Keyboard.addListener("keyboardDidShow", event => {
-      setKeyboardHeight(event.endCoordinates.height);
-    });
-    const hidden = Keyboard.addListener("keyboardDidHide", () => {
-      setKeyboardHeight(0);
-    });
-
-    return () => {
-      shown.remove();
-      hidden.remove();
-    };
-  }, []);
-
-  return keyboardHeight;
 }
 
 function useIosKeyboardOffset(footerRef: React.RefObject<View | null>): number {

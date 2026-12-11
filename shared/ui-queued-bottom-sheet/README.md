@@ -97,11 +97,14 @@ function SheetInput() {
 </QueuedBottomSheet>
 ```
 
-Do not pad dynamically sized content with the keyboard height: changing the measured content makes
-the sheet re-snap while the keyboard animates.
+Do not pad dynamically sized content with the keyboard height yourself: the sheet already does it.
 
-The keyboard offset is applied by gorhom on iOS and by the footer itself on Android, where gorhom
-hands that job to the window resize the manifest asks for.
+The keyboard offset is applied by gorhom on iOS. On Android, gorhom hands that job to the window
+resize the manifest asks for, so the footer rises by the keyboard height itself. From Android 15
+(edge to edge) the window no longer resizes: a dynamically sized sheet without a footer then adds
+the keyboard height to `useBottomSheetBottomInset()` once the keyboard is shown, so content that
+pads with it grows the sheet over the keyboard. The sheet stops growing at `maxDynamicContentSize`
+(by default the screen height), so tall content with an input must scroll.
 
 ## Usage
 
