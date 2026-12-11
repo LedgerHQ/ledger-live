@@ -7,7 +7,6 @@ import {
 import {
   createKeyRingResultOrder,
   getKeyRingDeviceInitialization,
-  KeyRingMemberIdSchema,
   selectKeyRingSession,
   type AddMemberIntent,
   type AddMemberIntentInput,
@@ -16,6 +15,7 @@ import {
   type RemoveMemberIntentInput,
 } from "@features/platform-key-ring";
 import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
+import { KeyRingMemberIdSchema } from "@domain/entity-key-ring";
 import { mockKeyRingMemberKeyRecord } from "@domain/entity-key-ring/schema.mock";
 import { mockKeyRingState } from "@domain/entity-key-ring/slice.mock";
 import type { InitializationInput } from "LLM/components/DeviceIntentExecutor";

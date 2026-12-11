@@ -8,8 +8,8 @@ import {
   isCurrentKeyRingMember,
   selectKeyRingSession,
   type KeyRingMember,
-  type KeyRingMemberId,
 } from "@features/platform-key-ring";
+import type { KeyRingMemberId } from "@domain/entity-key-ring";
 import { useSelector } from "~/context/hooks";
 import { useNavigation } from "@react-navigation/native";
 import { StackNavigatorNavigation } from "~/components/RootNavigator/types/helpers";
