@@ -643,6 +643,221 @@ describe("index", () => {
         ]);
       });
 
+      describe("signatures", () => {
+        const address = "7VHUFJHWu2CuExkJcJrzhQPJ2oygupTWkL2A2For4BmE";
+        const first = "5Et9TMD3YMTXAJWnraSe8Tgf5SaV5TbsFNXqZeD83d1";
+
+        it("reads the signatures of an address as numbers at the confirmed commitment", async () => {
+          answer([
+            {
+              blockTime: 1_700_000_000,
+              confirmationStatus: "finalized",
+              err: { InstructionError: [0, { Custom: 6001 }] },
+              memo: null,
+              signature: first,
+              slot: 300,
+            },
+            { blockTime: null, err: null, memo: "[5] hello", signature: "sig2", slot: 299 },
+          ]);
+
+          const signatures = await getChainAPI(FAKE_CONFIG).getSignaturesForAddress(address, {
+            before: "before-sig",
+            limit: 2,
+            minContextSlot: 10,
+            until: "until-sig",
+          });
+
+          expect(signatures).toEqual([
+            {
+              blockTime: 1_700_000_000,
+              confirmationStatus: "finalized",
+              err: { InstructionError: [0, { Custom: 6001 }] },
+              memo: null,
+              signature: first,
+              slot: 300,
+            },
+            { blockTime: null, err: null, memo: "[5] hello", signature: "sig2", slot: 299 },
+          ]);
+          expect(requests).toEqual([
+            {
+              method: "getSignaturesForAddress",
+              params: [
+                address,
+                {
+                  before: "before-sig",
+                  commitment: "confirmed",
+                  limit: 2,
+                  minContextSlot: 10,
+                  until: "until-sig",
+                },
+              ],
+            },
+          ]);
+        });
+
+        it("reads an address the node has no history for as no signature", async () => {
+          mockServer.use(
+            http.post(FAKE_CONFIG.endpoint, () =>
+              rpcJson({
+                id: "0",
+                error: { code: -32020, message: "Transaction history is not available" },
+              }),
+            ),
+          );
+
+          const signatures = await getChainAPI(FAKE_CONFIG).getSignaturesForAddress(address);
+
+          expect(signatures).toEqual([]);
+        });
+
+        it("maps another RPC error to a NetworkError", async () => {
+          mockServer.use(
+            http.post(FAKE_CONFIG.endpoint, () =>
+              rpcJson({ id: "0", error: { code: -32603, message: "Node is unhealthy" } }),
+            ),
+          );
+
+          const error = await getChainAPI({ ...FAKE_CONFIG, retries: 0 })
+            .getSignaturesForAddress(address)
+            .catch((e: unknown) => e);
+
+          expect(error).toBeInstanceOf(NetworkError);
+        });
+      });
+
+      describe("parsed transactions", () => {
+        const first = "5Et9TMD3YMTXAJWnraSe8Tgf5SaV5TbsFNXqZeD83d1";
+        const second = "3Wga6r7yBhshmEnNwTScK1GsAyE5ZkoV6TiheQAhEs6D";
+        const transaction = (signature: string) => ({
+          meta: { err: null, fee: 5000, postBalances: [1], preBalances: [2] },
+          transaction: {
+            message: { accountKeys: [{ pubkey: "payer" }], instructions: [] },
+            signatures: [signature],
+          },
+        });
+        const batches: Array<Array<{ id: string; method: string; params: unknown[] }>> = [];
+
+        beforeEach(() => {
+          batches.length = 0;
+        });
+
+        const answerBatch = (reply: (batch: Array<{ id: string }>) => unknown) =>
+          mockServer.use(
+            http.post(FAKE_CONFIG.endpoint, async ({ request }) => {
+              const batch = (await request.json()) as Array<{
+                id: string;
+                method: string;
+                params: unknown[];
+              }>;
+              batches.push(batch);
+              return HttpResponse.json(reply(batch) as never);
+            }),
+          );
+
+        it("reads the transactions in one batch request, paired by id when the node reorders them", async () => {
+          answerBatch(batch =>
+            [...batch].reverse().map(({ id }) => ({
+              id,
+              jsonrpc: "2.0",
+              result: transaction(id === "0" ? first : second),
+            })),
+          );
+
+          const result = await getChainAPI(FAKE_CONFIG).getParsedTransactions([first, second]);
+
+          expect(result).toEqual([transaction(first), transaction(second)]);
+          expect(batches).toHaveLength(1);
+          expect(batches[0].map(({ method, params }) => ({ method, params }))).toEqual(
+            [first, second].map(signature => ({
+              method: "getTransaction",
+              params: [
+                signature,
+                {
+                  commitment: "confirmed",
+                  encoding: "jsonParsed",
+                  maxSupportedTransactionVersion: 1,
+                },
+              ],
+            })),
+          );
+        });
+
+        it("reads an unknown transaction as null", async () => {
+          answerBatch(batch => batch.map(({ id }) => ({ id, jsonrpc: "2.0", result: null })));
+
+          const result = await getChainAPI(FAKE_CONFIG).getParsedTransactions([first]);
+
+          expect(result).toEqual([null]);
+        });
+
+        it("sends no request for no signature", async () => {
+          answerBatch(() => []);
+
+          const result = await getChainAPI(FAKE_CONFIG).getParsedTransactions([]);
+
+          expect(result).toEqual([]);
+          expect(batches).toEqual([]);
+        });
+
+        it("refuses a batch where one transaction failed rather than reading it as unknown", async () => {
+          answerBatch(batch =>
+            batch.map(({ id }) => ({
+              id,
+              jsonrpc: "2.0",
+              ...(id === "1"
+                ? { error: { code: -32009, message: "Slot was skipped" } }
+                : { result: transaction(first) }),
+            })),
+          );
+
+          const error = await getChainAPI(FAKE_CONFIG)
+            .getParsedTransactions([first, second])
+            .catch((e: unknown) => e);
+
+          expect(error).toBeInstanceOf(NetworkError);
+          expect((error as NetworkError).message).toContain(second);
+        });
+
+        it.each([
+          [
+            "omits the response of one signature",
+            (id: string) => (id === "1" ? [] : [{ id, result: null }]),
+          ],
+          ["answers a signature without a result", (id: string) => [{ id }]],
+        ])(
+          "refuses a batch where the node %s rather than reading it as unknown",
+          async (_n, entries) => {
+            answerBatch(batch =>
+              batch.flatMap(({ id }) =>
+                entries(id).map(entry => ({
+                  jsonrpc: "2.0",
+                  ...entry,
+                  ...(id === "0" ? { result: transaction(first) } : {}),
+                })),
+              ),
+            );
+
+            const error = await getChainAPI(FAKE_CONFIG)
+              .getParsedTransactions([first, second])
+              .catch((e: unknown) => e);
+
+            expect(error).toBeInstanceOf(NetworkError);
+            expect((error as NetworkError).message).toContain(`missing responses for ${second}`);
+          },
+        );
+
+        it("refuses a batch-level failure", async () => {
+          answerBatch(() => ({ id: null, jsonrpc: "2.0", error: { code: -32601 } }));
+
+          const error = await getChainAPI(FAKE_CONFIG)
+            .getParsedTransactions([first])
+            .catch((e: unknown) => e);
+
+          expect(error).toBeInstanceOf(NetworkError);
+          expect((error as NetworkError).message).toContain("batch failed");
+        });
+      });
+
       describe("fees and rewards", () => {
         const payer = new PublicKey("7VHUFJHWu2CuExkJcJrzhQPJ2oygupTWkL2A2For4BmE");
         const message = new TransactionMessage({
