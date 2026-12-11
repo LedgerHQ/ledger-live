@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAccountBridge } from "@ledgerhq/live-common/bridge/useAccountBridge";
 import { findSolanaStakingPosition } from "@ledgerhq/live-common/families/solana/logic";
 import { getApyAppearance } from "@ledgerhq/live-common/modularDrawer/utils/getApyAppearance";
@@ -14,9 +14,12 @@ import {
   dismissStakePosition,
   getExitAction,
   getExitAmount,
-  getStakePositionValidatorName,
   releaseStakePosition,
   reopenStakePosition,
+  stakePositionContentOf,
+  stakePositionHeadingOf,
+  stakePositionRevisionOf,
+  stakePositionTrackedStepOf,
   startSigningStakePosition,
   toChainExit,
   toStakePositionDetailsProps,
@@ -24,17 +27,13 @@ import {
   useStakePositionIntent,
   useStakePositionSteps,
   useStakePositionTracking,
-  type ReadyStakePositionData,
+  useTrackStepOnEntry,
   type StakePositionApyAppearance,
-  type StakePositionData,
+  type StakePositionContent,
   type StakePositionDetailsProps,
   type StakePositionExitAction,
   type StakePositionFormatter,
-  type StakePositionHeading,
-  type StakePositionSnapshot,
-  type StakePositionStep,
   type StakePositionTrackedButton,
-  type StakePositionTrackedStep,
 } from "@features/flow-stake-position";
 import { openBuyDevice } from "LLD/features/BuyDevice/buyDeviceDialog";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
@@ -46,7 +45,7 @@ import { setDrawer } from "~/renderer/drawers/Provider";
 import { hasOnboardedDeviceSelector } from "~/renderer/reducers/settings";
 import { useMaybeAccountName } from "~/renderer/reducers/wallet";
 import type { StakePositionDialogContentProps } from "LLD/features/StakePosition/types";
-import type { ExitTransactionStage, ExitTransactionStepProps } from "./ExitTransactionStep";
+import type { ExitTransactionStepProps } from "./ExitTransactionStep";
 import type {
   StakePositionAccountCurrency,
   StakePositionDialogBody,
@@ -64,41 +63,7 @@ type ExitToSign = Readonly<{
   validatorName: string;
 }>;
 
-type DialogContent =
-  | Readonly<{ view: "loading" | "notFound" }>
-  | Readonly<{ view: "error"; retry: () => void }>
-  | Readonly<{
-      view: "details";
-      data: ReadyStakePositionData;
-      snapshot: StakePositionSnapshot;
-      isExitInFlight: boolean;
-    }>
-  | Readonly<{
-      view: "transaction";
-      exit: ExitToSign;
-      action: StakePositionExitAction;
-      stage: ExitTransactionStage;
-    }>
-  | Readonly<{ view: "success"; action: StakePositionExitAction }>
-  | Readonly<{
-      view: "failure";
-      action: StakePositionExitAction;
-      error: Error;
-      isSigned: boolean;
-    }>;
-
-type ContentInputs = Readonly<{
-  account: SolanaAccount;
-  position: SolanaStakingPosition | undefined;
-  snapshot: StakePositionSnapshot | undefined;
-  data: StakePositionData;
-  isSyncing: boolean;
-  isClosed: boolean;
-  liveTransactionKey: string;
-  exitToSign: ExitToSign | null;
-  /** The exit of the request was signed by a dialog that was unmounted since. */
-  isExitInFlight: boolean;
-}>;
+type DialogContent = StakePositionContent<ExitToSign, { isExitInFlight: boolean }>;
 
 type BodyActions = Readonly<{
   requestId: number;
@@ -122,130 +87,6 @@ type BodyActions = Readonly<{
 }>;
 
 const LOADING: DialogContent = { view: "loading" };
-const DETAILS_HEADING: StakePositionHeading = { kind: "details" };
-
-/** Changes whenever the exit transaction would: the confirmation then prepares it again. */
-function revisionOf(account: SolanaAccount, snapshot: StakePositionSnapshot | undefined): string {
-  if (!snapshot) return "";
-  const { state, amount, withdrawableAmount, canStake, canWithdraw } = snapshot;
-  return [
-    state,
-    amount,
-    withdrawableAmount,
-    canStake,
-    canWithdraw,
-    account.balance,
-    account.spendableBalance,
-  ].join(":");
-}
-
-/**
- * The position as the details show it: the backend reports it, the chain decides its exit. A
- * position the chain no longer holds once synced is not found, whatever the backend still says.
- */
-function positionContentOf({
-  data,
-  snapshot,
-  isSyncing,
-  isExitInFlight,
-}: ContentInputs): DialogContent {
-  switch (data.kind) {
-    case "loading":
-      return LOADING;
-    case "notFound":
-    case "unavailable":
-      return { view: "notFound" };
-    case "error":
-      return { view: "error", retry: data.retry };
-    case "ready":
-      if (snapshot) return { view: "details", data, snapshot, isExitInFlight };
-      return isSyncing ? LOADING : { view: "notFound" };
-  }
-}
-
-function contentOf(step: StakePositionStep, inputs: ContentInputs): DialogContent {
-  const { account, position, isClosed, liveTransactionKey, exitToSign } = inputs;
-  switch (step.name) {
-    case "details":
-      return positionContentOf(inputs);
-    case "confirm": {
-      const details = positionContentOf(inputs);
-      // While the backend is awaited for a transaction that may have landed, the details keep the
-      // exit disabled: a retry must not reach another signature around that gate.
-      if (details.view !== "details" || !position || details.data.isPolling) return details;
-      return {
-        view: "transaction",
-        exit: {
-          transactionKey: liveTransactionKey,
-          account,
-          position,
-          validatorName: getStakePositionValidatorName(details.data.position),
-        },
-        action: step.action,
-        stage: "confirm",
-      };
-    }
-    case "signing":
-      // The dialog stays mounted while it animates out: a signature must not start from there.
-      if (isClosed || !exitToSign) return LOADING;
-      return { view: "transaction", exit: exitToSign, action: step.action, stage: "signing" };
-    case "broadcasting":
-      if (!exitToSign) return LOADING;
-      return { view: "transaction", exit: exitToSign, action: step.action, stage: "broadcasting" };
-    case "success":
-      return { view: "success", action: step.action };
-    case "failure":
-      return { view: "failure", action: step.action, error: step.error, isSigned: step.signed };
-  }
-}
-
-function trackedStepOf(content: DialogContent): StakePositionTrackedStep | null {
-  switch (content.view) {
-    case "notFound":
-      return { page: "unavailable", reason: "not_found" };
-    case "error":
-      return { page: "unavailable", reason: "load_error" };
-    case "details":
-      return { page: "details", positionStatus: content.data.status };
-    case "transaction":
-      return content.stage === "confirm" ? { page: "confirm", action: content.action } : null;
-    case "success":
-    case "failure":
-      return { page: content.view, action: content.action };
-    case "loading":
-      return null;
-  }
-}
-
-const pageKeyOf = (step: StakePositionTrackedStep | null) =>
-  step && ("action" in step ? `${step.page}:${step.action}` : step.page);
-
-/** Tracks each page once per visit, not each time the position it shows is updated. */
-function useTrackStepOnEntry(
-  trackedStep: StakePositionTrackedStep | null,
-  trackStep: (step: StakePositionTrackedStep) => void,
-) {
-  const lastPageKey = useRef<string | null>(null);
-
-  useEffect(() => {
-    const pageKey = pageKeyOf(trackedStep);
-    if (pageKey === lastPageKey.current) return;
-    lastPageKey.current = pageKey;
-    if (trackedStep) trackStep(trackedStep);
-  }, [trackStep, trackedStep]);
-}
-
-function headingOf(content: DialogContent): StakePositionHeading {
-  switch (content.view) {
-    case "transaction":
-      return { kind: "confirm", action: content.action };
-    case "success":
-    case "failure":
-      return { kind: "result", outcome: content.view };
-    default:
-      return DETAILS_HEADING;
-  }
-}
 
 function detailsPropsOf(
   { data, snapshot, isExitInFlight }: Extract<DialogContent, { view: "details" }>,
@@ -374,21 +215,27 @@ export function useSolanaStakePositionDialogViewModel({
   // Only a dialog mounted again (the wallet locked and unlocked) shows the details of a signed
   // request: the dialog that is gone signed its exit, which the account may not have synced yet.
   const isExitInFlight = phase === "committed" || phase === "settled";
-  const shownContent = contentOf(step, {
-    account,
-    position,
-    snapshot,
+  const shownContent = stakePositionContentOf(step, {
     data,
+    snapshot,
     isSyncing,
     isClosed,
-    liveTransactionKey: `${attempt}:${revisionOf(account, snapshot)}`,
+    whenUnavailable: "notFound",
+    detailsExtra: { isExitInFlight },
+    confirmableExit: position
+      ? validatorName => ({
+          transactionKey: `${attempt}:${stakePositionRevisionOf(account, snapshot)}`,
+          account,
+          position,
+          validatorName,
+        })
+      : null,
     exitToSign,
-    isExitInFlight,
   });
   // The Earn live app shows its own menu for a position the host cannot show, instead of a dialog.
   const isUnavailableToEarn = request.origin === "earn" && shownContent.view === "notFound";
   const content = isUnavailableToEarn ? LOADING : shownContent;
-  const trackedStep = isClosed ? null : trackedStepOf(content);
+  const trackedStep = isClosed ? null : stakePositionTrackedStepOf(content);
   const isFailure = content.view === "failure";
   const isDeviceStepEnded = phase === "signing" && step.name === "details";
 
@@ -520,7 +367,7 @@ export function useSolanaStakePositionDialogViewModel({
   return {
     surface: {
       isOpen: !isClosed,
-      heading: headingOf(content),
+      heading: stakePositionHeadingOf(content),
       ticker,
       currencyName: account.currency.name,
       onDismiss: dismiss,
