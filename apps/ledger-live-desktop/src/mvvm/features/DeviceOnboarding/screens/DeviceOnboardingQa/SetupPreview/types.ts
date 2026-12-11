@@ -1,5 +1,6 @@
 import type { DeviceModelId } from "@ledgerhq/device-management-kit";
 import type { SetupScreenProps } from "@features/flow-device-onboarding";
+import type { DeviceLanguageDialogProps } from "../../../components/DeviceLanguageDialog/types";
 
 export type SetupPreviewProps = Readonly<{
   onClose: () => void;
@@ -39,5 +40,8 @@ export type SetupPreviewViewProps = Readonly<{
   dialogOnTop: PreviewToggle;
   onDialogOnTopChange: (value: PreviewToggle) => void;
   onRecoveryKeySupportChange: (support: PreviewToggle) => void;
+  languageDialog: PreviewToggle;
+  onLanguageDialogChange: (value: PreviewToggle) => void;
+  languageDialogProps: DeviceLanguageDialogProps | null;
   setup: SetupScreenProps | null;
 }>;
