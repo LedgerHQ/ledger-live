@@ -574,7 +574,9 @@ export function getChainAPI(
 
         const response: unknown = await kyNoTimeout.post(config.endpoint, { json: body }).json();
         if (!Array.isArray(response)) {
-          throw new Error(`getTransaction batch failed: ${JSON.stringify(response).slice(0, 200)}`);
+          throw new TypeError(
+            `getTransaction batch failed: ${JSON.stringify(response).slice(0, 200)}`,
+          );
         }
 
         const byIndex = new Map<number, ParsedTransaction | null>();

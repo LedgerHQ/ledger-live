@@ -251,7 +251,7 @@ async function craftCreateStakeAccountFromIntent(
   customFees?: FeeEstimation,
 ): Promise<CraftedTransaction> {
   const seed = stakeAccountSeedOfIntent(intent) ?? createStakeAccountSeed();
-  const stakeAccAddress = await getStakeAccountAddressWithSeed({
+  const stakeAccAddress = getStakeAccountAddressWithSeed({
     fromAddress: intent.sender,
     seed,
   });
@@ -332,7 +332,7 @@ async function craftSplitStakeFromIntent(
     stakeAccAddr,
     amount: Number(intent.amount),
     seed,
-    splitStakeAccAddr: await getStakeAccountAddressWithSeed({ fromAddress: intent.sender, seed }),
+    splitStakeAccAddr: getStakeAccountAddressWithSeed({ fromAddress: intent.sender, seed }),
   };
   return craftCommandToTransaction(api, config, command, intent.sender, customFees);
 }

@@ -465,7 +465,7 @@ export async function getTokenAccruedInterestDelta(
   return accruedAmount.minus(amount).abs().decimalPlaces(0, 1);
 }
 
-export async function getStakeAccountAddressWithSeed({
+export function getStakeAccountAddressWithSeed({
   fromAddress,
   seed,
 }: {

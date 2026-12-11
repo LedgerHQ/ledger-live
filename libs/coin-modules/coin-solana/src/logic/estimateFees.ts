@@ -106,7 +106,7 @@ export async function estimateFees(
   );
 
   if (TOKEN_AUTHORITY_TYPES.has(intent.type)) {
-    const ownerTokenAccount = mint && (await ownerAssociatedTokenAccount(intent, mint));
+    const ownerTokenAccount = mint && ownerAssociatedTokenAccount(intent, mint);
     const ataRent = intent.type === "token.createATA" && mint ? await ownerAtaRent(api, mint) : 0n;
     const parameters = {
       ...(ownerTokenAccount ? { ownerTokenAccount } : {}),
@@ -414,7 +414,7 @@ const createDummyStakeCreateAccountTx = async (
           },
           fromAccAddress: address,
           seed: "",
-          stakeAccAddress: await getStakeAccountAddressWithSeed({ fromAddress: address, seed: "" }),
+          stakeAccAddress: getStakeAccountAddressWithSeed({ fromAddress: address, seed: "" }),
           stakeAccRentExemptAmount: 2282880,
         },
         ...commandDescriptorCommons,
@@ -686,10 +686,10 @@ async function waitNextBlockhash(
 
 const TOKEN_AUTHORITY_TYPES = new Set(["token.createATA", "token.approve", "token.revoke"]);
 
-async function ownerAssociatedTokenAccount(
+function ownerAssociatedTokenAccount(
   intent: TransactionIntent<StringMemo | MemoNotSupported>,
   mint: ParsedOnChainMintWithInfo,
-): Promise<string | undefined> {
+): string | undefined {
   const mintAddress = "assetReference" in intent.asset ? intent.asset.assetReference : undefined;
   if (!mintAddress) return undefined;
 
