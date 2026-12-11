@@ -415,7 +415,7 @@ one that names no rule when it covers a legacy import, or a `<UI.Flex />` elemen
 
 ### `restricted-syntax/no-restricted-syntax`
 
-[`src/restricted-syntax.js`](src/restricted-syntax.js) is ESLint's `no-restricted-syntax`, which oxlint does not ship: each option is an esquery selector and the message reported on every node it matches. Desktop's `lint:guardrails` (`oxlint.guardrails.config.mts`) uses it for the `shell.openExternal` guard and the Send boundaries.
+[`src/restricted-syntax.mts`](src/restricted-syntax.mts) is ESLint's `no-restricted-syntax`, which oxlint does not ship: each option is an esquery selector and the message reported on every node it matches. Desktop's `lint:guardrails` (`oxlint.guardrails.config.mts`) uses it for the `shell.openExternal` guard and the Send boundaries.
 
 The desktop config runs apart from the main lint, from `src/` so the app's `oxlint-suppressions.json` does not apply, with `eslint-disable` comments ignored. An `oxlint-disable` comment still applies: ESLint's `noInlineConfig` has no oxlint equivalent.
 

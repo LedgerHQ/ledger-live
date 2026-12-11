@@ -6,20 +6,18 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
+import type { Restriction } from "./restricted-syntax.mts";
+
 const OXLINT = fileURLToPath(new URL("../node_modules/.bin/oxlint", import.meta.url));
 
-/**
- * @param {string} source the content of `a.ts`
- * @param {object[]} options the rule's options
- * @returns {string[]} `line: message` of each report, sorted
- */
-function lint(source, options) {
+/** `line: message` of each report on `source`, the content of `a.ts`, sorted. */
+function lint(source: string, options: Restriction[]): string[] {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "restricted-syntax-test-"));
   fs.writeFileSync(
     path.join(root, ".oxlintrc.json"),
     JSON.stringify({
       categories: { correctness: "off" },
-      jsPlugins: [fileURLToPath(new URL("./restricted-syntax.js", import.meta.url))],
+      jsPlugins: [fileURLToPath(new URL("./restricted-syntax.mts", import.meta.url))],
       rules: { "restricted-syntax/no-restricted-syntax": ["error", ...options] },
     }),
   );

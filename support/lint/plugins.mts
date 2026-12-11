@@ -23,5 +23,5 @@ export const LEGACY_UI_PLUGIN = fileURLToPath(new URL("./src/legacy-ui.mts", imp
 
 /** Absolute path of the `restricted-syntax` oxlint JS plugin, for a config's `jsPlugins`. */
 export const RESTRICTED_SYNTAX_PLUGIN = fileURLToPath(
-  new URL("./src/restricted-syntax.js", import.meta.url),
+  new URL("./src/restricted-syntax.mts", import.meta.url),
 );

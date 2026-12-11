@@ -1,7 +1,16 @@
 // ESLint's `no-restricted-syntax`, which oxlint does not ship: each option is an esquery selector
 // and the message reported on every node it matches.
 
-/** @typedef {{ selector: string, message?: string }} Restriction */
+export interface Restriction {
+  selector: string;
+  message?: string;
+}
+
+/** The parts of oxlint's rule context the rule reads. */
+interface RuleContext {
+  options: Restriction[];
+  report(descriptor: { node: object; message: string }): void;
+}
 
 const noRestrictedSyntax = {
   meta: {
@@ -15,10 +24,8 @@ const noRestrictedSyntax = {
       },
     },
   },
-  /** @param {{ options: Restriction[], report(descriptor: object): void }} context */
-  create(context) {
-    /** @type {Record<string, (node: object) => void>} */
-    const visitor = {};
+  create(context: RuleContext) {
+    const visitor: Record<string, (node: object) => void> = {};
     for (const { selector, message } of context.options) {
       const text = message ?? `Using '${selector}' is not allowed.`;
       const previous = visitor[selector];
