@@ -148,6 +148,13 @@ describe("AnalyticsMain asset allocation switch", () => {
   });
 
   describe("when the lwmAssetAllocationRevamp flag is on", () => {
+    it("should show the allocation card instead of the legacy ring chart", async () => {
+      render(<TestNavigatorWrapper />, { overrideInitialState: withRevamp(true) });
+
+      expect(await screen.findByTestId("analytics-allocations")).toBeVisible();
+      expect(screen.queryByTestId("analytics-ring-chart")).toBeNull();
+    });
+
     it("should open the sheet without leaving the screen when the card is pressed", async () => {
       const { user } = render(<TestNavigatorWrapper />, { overrideInitialState: withRevamp(true) });
 
