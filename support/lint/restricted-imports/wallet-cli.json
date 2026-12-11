@@ -10,6 +10,10 @@
             "message": "Use styleText from \"node:util\" instead of chalk."
           },
           {
+            "name": "glob",
+            "message": "Use fs.promises.glob from \"node:fs\" instead of glob."
+          },
+          {
             "name": "bignumber.js",
             "importNames": [
               "BigNumber"

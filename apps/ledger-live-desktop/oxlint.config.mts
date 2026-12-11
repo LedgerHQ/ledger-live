@@ -5,6 +5,7 @@ import {
   ACCOUNT_DESCRIPTOR,
   BIGNUMBER_NAMED_IMPORT,
   CHALK,
+  GLOB,
   ELECTRON_CLIPBOARD,
   EXPO_CLIPBOARD,
   LIVE_COMMON_CURRENCY_ACCESSORS,
@@ -38,6 +39,7 @@ const RESTRICTED_IMPORTS = {
   paths: [
     LODASH,
     CHALK,
+    GLOB,
     BIGNUMBER_NAMED_IMPORT,
     EXPO_CLIPBOARD,
     ELECTRON_CLIPBOARD,
@@ -141,14 +143,14 @@ export default defineConfig({
       rules: {
         "eslint/no-restricted-imports": [
           "error",
-          { paths: [CHALK, BIGNUMBER_NAMED_IMPORT, ...ACCOUNT_DESCRIPTOR] },
+          { paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT, ...ACCOUNT_DESCRIPTOR] },
         ],
       },
     },
     {
       files: ACCOUNT_DATA_SETUP_FILES,
       rules: {
-        "eslint/no-restricted-imports": ["error", { paths: [CHALK, BIGNUMBER_NAMED_IMPORT] }],
+        "eslint/no-restricted-imports": ["error", { paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT] }],
       },
     },
     {
@@ -156,7 +158,7 @@ export default defineConfig({
       rules: {
         "eslint/no-restricted-imports": [
           "error",
-          { paths: [CHALK, BIGNUMBER_NAMED_IMPORT, ...ACCOUNT_DESCRIPTOR] },
+          { paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT, ...ACCOUNT_DESCRIPTOR] },
         ],
       },
     },

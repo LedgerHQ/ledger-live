@@ -13,6 +13,11 @@ export const CHALK = {
   message: 'Use styleText from "node:util" instead of chalk.',
 };
 
+export const GLOB = {
+  name: "glob",
+  message: 'Use fs.promises.glob from "node:fs" instead of glob.',
+};
+
 // Listed by every config: bignumber.js 11's CJS types expose the class only as the default export.
 export const BIGNUMBER_NAMED_IMPORT = {
   name: "bignumber.js",
@@ -191,14 +196,14 @@ export const RELATIVE_IMPORTS = {
 // two that set the rule keeps the last one only, so a JSON config extends the one that holds its
 // whole list.
 export const JSON_FRAGMENTS = {
-  "bignumber.json": { paths: [CHALK, BIGNUMBER_NAMED_IMPORT] },
-  "lodash.json": { paths: [LODASH, CHALK, BIGNUMBER_NAMED_IMPORT] },
+  "bignumber.json": { paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT] },
+  "lodash.json": { paths: [LODASH, CHALK, GLOB, BIGNUMBER_NAMED_IMPORT] },
   "relative-imports.json": {
-    paths: [CHALK, BIGNUMBER_NAMED_IMPORT],
+    paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT],
     patterns: [RELATIVE_IMPORTS],
   },
   "wallet-cli.json": {
-    paths: [LODASH, CHALK, BIGNUMBER_NAMED_IMPORT],
+    paths: [LODASH, CHALK, GLOB, BIGNUMBER_NAMED_IMPORT],
     patterns: [LIVE_COMMON_LIB, LIVE_COMMON_CURRENCY_ACCESSORS],
   },
 };
