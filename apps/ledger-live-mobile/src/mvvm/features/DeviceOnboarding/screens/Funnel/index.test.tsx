@@ -1,6 +1,7 @@
 import React from "react";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { act, render, screen } from "@tests/test-renderer";
+import { i18n } from "~/context/Locale";
 import type { DeviceOnboardingSession } from "LLM/features/DeviceOnboarding/hooks/useDeviceOnboarding";
 import {
   type DeviceOnboardingHost,
@@ -105,6 +106,11 @@ function renderWaiting() {
   return { ...render(<DeviceOnboardingFunnel />), abortFirmwareReconnect };
 }
 
+const unlockTitle = i18n.t("deviceIntentExecutor.genericStates.unlockDevice.title", {
+  productName: "Ledger Stax",
+});
+const checksDescription = i18n.t("deviceOnboarding.checks.idle.description");
+
 describe("DeviceOnboardingFunnel", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -114,22 +120,14 @@ describe("DeviceOnboardingFunnel", () => {
     useSession.mockReturnValue(session("awaitingStart"));
     const view = render(<DeviceOnboardingFunnel />);
 
-    expect(screen.queryByText("Unlock your Ledger Stax")).toBeNull();
-    expect(
-      screen.getByText(
-        "This cryptographic check verifies the authenticity of Ledger OS™ installed on this device.",
-      ),
-    ).toBeVisible();
+    expect(screen.queryByText(unlockTitle)).toBeNull();
+    expect(screen.getByText(checksDescription)).toBeVisible();
 
     useSession.mockReturnValue(session("deviceLocked"));
     view.rerender(<DeviceOnboardingFunnel />);
 
-    expect(screen.getByText("Unlock your Ledger Stax")).toBeVisible();
-    expect(
-      screen.getByText(
-        "This cryptographic check verifies the authenticity of Ledger OS™ installed on this device.",
-      ),
-    ).toBeVisible();
+    expect(screen.getByText(unlockTitle)).toBeVisible();
+    expect(screen.getByText(checksDescription)).toBeVisible();
     expect(screen.queryByTestId(`${funnelTestIds.unlockSheet}-header-close`)).toBeNull();
     expect(screen.queryByTestId(`${funnelTestIds.unlockSheet}-dismiss`)).toBeNull();
     expect(screen.queryByTestId(`${funnelTestIds.unlockSheet}-backdrop`)).toBeNull();

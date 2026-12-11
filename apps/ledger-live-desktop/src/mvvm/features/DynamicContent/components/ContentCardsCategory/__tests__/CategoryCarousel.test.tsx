@@ -1,6 +1,7 @@
 import React, { act } from "react";
 import { render, screen } from "tests/testSetup";
 import CategoryCarousel from "../CategoryCarousel";
+import { t } from "~/renderer/i18n/init";
 
 type Listener = () => void;
 
@@ -108,10 +109,10 @@ describe("CategoryCarousel", () => {
 
     const { user } = render(<CategoryCarousel slides={[slide("a"), slide("b")]} />);
 
-    await user.click(screen.getByLabelText("Scroll left"));
+    await user.click(screen.getByLabelText(t("common.scrollLeft")));
     expect(fakeEmblaApi.scrollPrev).toHaveBeenCalledTimes(1);
 
-    await user.click(screen.getByLabelText("Scroll right"));
+    await user.click(screen.getByLabelText(t("common.scrollRight")));
     expect(fakeEmblaApi.scrollNext).toHaveBeenCalledTimes(1);
   });
 });

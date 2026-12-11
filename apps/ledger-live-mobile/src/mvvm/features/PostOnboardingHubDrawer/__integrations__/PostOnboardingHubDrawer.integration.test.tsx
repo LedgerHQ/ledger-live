@@ -10,6 +10,7 @@ import {
   recoverAction,
   syncAccountsAction,
 } from "~/logic/postOnboarding/actions";
+import { i18n } from "~/context/Locale";
 import type { State } from "~/reducers/types";
 import { PostOnboardingHubDrawerWrapper } from "../PostOnboardingHubDrawerWrapper";
 import { NotificationsPromptProvider } from "LLM/features/NotificationsPrompt";
@@ -105,11 +106,17 @@ describe("PostOnboardingHubDrawer Integration", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText("Next, finish wallet setup")).toBeVisible();
+      expect(screen.getByText(i18n.t("postOnboarding.drawer.title"))).toBeVisible();
     });
-    expect(screen.getByText("Set up your Ledger")).toBeVisible();
-    expect(screen.queryByText("Add crypto")).toBeNull();
-    expect(screen.queryByRole("button", { name: /Got it/i })).toBeNull();
+    expect(
+      screen.getByText(i18n.t("postOnboarding.drawer.actions.deviceOnboarded.title")),
+    ).toBeVisible();
+    expect(
+      screen.queryByText(i18n.t("postOnboarding.drawer.actions.assetsTransfer.title")),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: i18n.t("postOnboarding.drawer.primaryLabel") }),
+    ).toBeNull();
   });
 
   it("should render each pending action when the hub has actions to complete", async () => {
@@ -128,10 +135,14 @@ describe("PostOnboardingHubDrawer Integration", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText("Add crypto")).toBeVisible();
+      expect(
+        screen.getByText(i18n.t("postOnboarding.drawer.actions.assetsTransfer.title")),
+      ).toBeVisible();
     });
-    expect(screen.getByText("Finish securing your backup")).toBeVisible();
-    expect(screen.queryByRole("button", { name: /Got it/i })).toBeNull();
+    expect(screen.getByText(i18n.t("postOnboarding.drawer.actions.recover.title"))).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: i18n.t("postOnboarding.drawer.primaryLabel") }),
+    ).toBeNull();
   });
 
   it("should show the completed title and the 'Got it' button when all actions are completed", async () => {
@@ -150,11 +161,15 @@ describe("PostOnboardingHubDrawer Integration", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText("Assets transferred to Ledger")).toBeVisible();
+      expect(
+        screen.getByText(i18n.t("postOnboarding.actions.assetsTransfer.titleCompleted")),
+      ).toBeVisible();
     });
-    expect(screen.getByText(/all set/i)).toBeVisible();
-    expect(screen.getByText("Backup secured")).toBeVisible();
-    expect(screen.getByRole("button", { name: /Got it/i })).toBeVisible();
+    expect(screen.getByText(i18n.t("postOnboarding.drawer.titleCompleted"))).toBeVisible();
+    expect(screen.getByText(i18n.t("postOnboarding.actions.recover.titleCompleted"))).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: i18n.t("postOnboarding.drawer.primaryLabel") }),
+    ).toBeVisible();
   });
 
   it("should show the 'Got it' button when remaining actions are disabled", async () => {
@@ -173,10 +188,14 @@ describe("PostOnboardingHubDrawer Integration", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText("Assets transferred to Ledger")).toBeVisible();
+      expect(
+        screen.getByText(i18n.t("postOnboarding.actions.assetsTransfer.titleCompleted")),
+      ).toBeVisible();
     });
-    expect(screen.getByText("Finish securing your backup")).toBeVisible();
-    expect(screen.getByRole("button", { name: /Got it/i })).toBeVisible();
+    expect(screen.getByText(i18n.t("postOnboarding.drawer.actions.recover.title"))).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: i18n.t("postOnboarding.drawer.primaryLabel") }),
+    ).toBeVisible();
   });
 
   it("should show a disabled pending row when an action feature is disabled", async () => {
@@ -192,11 +211,13 @@ describe("PostOnboardingHubDrawer Integration", () => {
     });
 
     const syncRow = await screen.findByRole("button", {
-      name: /sync your wallet/i,
+      name: i18n.t("postOnboarding.drawer.actions.syncAccounts.title"),
     });
 
     expect(syncRow).toBeDisabled();
-    expect(screen.getByText("Keep your crypto accounts synced")).toBeVisible();
+    expect(
+      screen.getByText(i18n.t("postOnboarding.drawer.actions.syncAccounts.description")),
+    ).toBeVisible();
   });
 
   it("should treat Ledger Sync as completed when sync is already active", async () => {
@@ -215,9 +236,13 @@ describe("PostOnboardingHubDrawer Integration", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText("Your accounts are synchronized")).toBeVisible();
+      expect(
+        screen.getByText(i18n.t("postOnboarding.actions.syncAccounts.titleCompleted")),
+      ).toBeVisible();
     });
-    expect(screen.getByRole("button", { name: /Got it/i })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: i18n.t("postOnboarding.drawer.primaryLabel") }),
+    ).toBeVisible();
   });
 
   it("should treat the Recover row as completed when getIsAlreadyCompleted resolves true", async () => {
@@ -242,9 +267,13 @@ describe("PostOnboardingHubDrawer Integration", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText("Backup secured")).toBeVisible();
+      expect(
+        screen.getByText(i18n.t("postOnboarding.actions.recover.titleCompleted")),
+      ).toBeVisible();
     });
-    expect(screen.getByRole("button", { name: /Got it/i })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: i18n.t("postOnboarding.drawer.primaryLabel") }),
+    ).toBeVisible();
     expect(getIsAlreadyCompleted).toHaveBeenCalledTimes(1);
   });
 
@@ -263,7 +292,9 @@ describe("PostOnboardingHubDrawer Integration", () => {
       overrideInitialState: openedDrawerWithPostOnboardingInProgressState,
     });
 
-    const gotItButton = await waitFor(() => screen.getByRole("button", { name: /Got it/i }));
+    const gotItButton = await waitFor(() =>
+      screen.getByRole("button", { name: i18n.t("postOnboarding.drawer.primaryLabel") }),
+    );
     await user.press(gotItButton);
 
     expect(store.getState().postOnboarding.postOnboardingInProgress).toBe(false);
@@ -284,7 +315,9 @@ describe("PostOnboardingHubDrawer Integration", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText("Add crypto")).toBeVisible();
+      expect(
+        screen.getByText(i18n.t("postOnboarding.drawer.actions.assetsTransfer.title")),
+      ).toBeVisible();
     });
     expect(mockDrawerProps?.enableDynamicSizing).toBe(true);
     expect(mockDrawerProps?.maxDynamicContentSize).toBe("fullWithOffset");
@@ -304,7 +337,9 @@ describe("PostOnboardingHubDrawer Integration", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText("Add crypto")).toBeVisible();
+      expect(
+        screen.getByText(i18n.t("postOnboarding.drawer.actions.assetsTransfer.title")),
+      ).toBeVisible();
     });
     expect(mockDrawerProps?.maxDynamicContentSize).toBeUndefined();
   });
@@ -322,7 +357,9 @@ describe("PostOnboardingHubDrawer Integration", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText("Add crypto")).toBeVisible();
+      expect(
+        screen.getByText(i18n.t("postOnboarding.drawer.actions.assetsTransfer.title")),
+      ).toBeVisible();
     });
     expect(screen.UNSAFE_getByType(BottomSheetView).props.style).toEqual(
       expect.objectContaining({ paddingBottom: 24 }),
@@ -342,7 +379,9 @@ describe("PostOnboardingHubDrawer Integration", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText("Add crypto")).toBeVisible();
+      expect(
+        screen.getByText(i18n.t("postOnboarding.drawer.actions.assetsTransfer.title")),
+      ).toBeVisible();
     });
     expect(screen.getByTestId("post-onboarding-hub-safe-row").props.style).toEqual(
       expect.objectContaining({ height: 56 }),
@@ -362,7 +401,9 @@ describe("PostOnboardingHubDrawer Integration", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: /Got it/i })).toBeVisible();
+      expect(
+        screen.getByRole("button", { name: i18n.t("postOnboarding.drawer.primaryLabel") }),
+      ).toBeVisible();
     });
     expect(screen.queryByTestId("post-onboarding-hub-safe-row")).toBeNull();
   });

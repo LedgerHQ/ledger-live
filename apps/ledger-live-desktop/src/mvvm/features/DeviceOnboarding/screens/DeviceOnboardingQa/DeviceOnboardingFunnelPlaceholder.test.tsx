@@ -1,7 +1,8 @@
 import React from "react";
-import { fireEvent, render, screen } from "tests/testSetup";
+import { render, screen } from "tests/testSetup";
 import type { DeviceOnboardingQaFunnelProps } from "@features/flow-settings-debug/web";
 import { DeviceOnboardingFunnelPlaceholder } from "./DeviceOnboardingFunnelPlaceholder";
+import { COPY } from "./copy";
 
 type FakeRun = DeviceOnboardingQaFunnelProps["run"];
 
@@ -23,29 +24,31 @@ function renderPlaceholder(overrides: Partial<DeviceOnboardingQaFunnelProps> = {
     onClose: jest.fn(),
     ...overrides,
   };
-  render(<DeviceOnboardingFunnelPlaceholder {...props} />);
-  return props;
+  const { user } = render(<DeviceOnboardingFunnelPlaceholder {...props} />);
+  return { ...props, user };
 }
 
 describe("DeviceOnboardingFunnelPlaceholder", () => {
   it("should show the run status", () => {
     renderPlaceholder({ status: "running" });
 
-    expect(screen.getByTestId("device-onboarding-qa-status")).toHaveTextContent("Status: running");
+    expect(screen.getByTestId("device-onboarding-qa-status")).toHaveTextContent(
+      `${COPY.status}: running`,
+    );
   });
 
   it("should show whether the funnel started read-only", () => {
     renderPlaceholder({ wasReadOnlyAtEntry: false });
 
     expect(screen.getByTestId("device-onboarding-qa-read-only")).toHaveTextContent(
-      "Read-only at entry: no",
+      `${COPY.readOnlyAtEntry}: ${COPY.no}`,
     );
   });
 
-  it("should send CONTINUE when the machine waits for it", () => {
-    const { onContinue } = renderPlaceholder({ canContinue: true });
+  it("should send CONTINUE when the machine waits for it", async () => {
+    const { onContinue, user } = renderPlaceholder({ canContinue: true });
 
-    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    await user.click(screen.getByRole("button", { name: COPY.continue }));
 
     expect(onContinue).toHaveBeenCalledTimes(1);
   });
@@ -53,19 +56,19 @@ describe("DeviceOnboardingFunnelPlaceholder", () => {
   it("should hide the Continue button when the machine does not wait for it", () => {
     renderPlaceholder({ canContinue: false });
 
-    expect(screen.queryByRole("button", { name: "Continue" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: COPY.continue })).not.toBeInTheDocument();
   });
 
-  it("should show the connection error and retry the connection", () => {
-    const { onRetry } = renderPlaceholder({
+  it("should show the connection error and retry the connection", async () => {
+    const { onRetry, user } = renderPlaceholder({
       status: "idle",
       error: "Unable to connect to the device",
     });
 
     expect(screen.getByTestId("device-onboarding-qa-error")).toHaveTextContent(
-      "Error: Unable to connect to the device",
+      `${COPY.error}: Unable to connect to the device`,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await user.click(screen.getByRole("button", { name: COPY.retry }));
 
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
@@ -73,13 +76,13 @@ describe("DeviceOnboardingFunnelPlaceholder", () => {
   it("should not offer a retry when there is no error", () => {
     renderPlaceholder({ error: null });
 
-    expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: COPY.retry })).not.toBeInTheDocument();
   });
 
-  it("should close the funnel", () => {
-    const { onClose } = renderPlaceholder();
+  it("should close the funnel", async () => {
+    const { onClose, user } = renderPlaceholder();
 
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await user.click(screen.getByRole("button", { name: COPY.close }));
 
     expect(onClose).toHaveBeenCalledTimes(1);
   });

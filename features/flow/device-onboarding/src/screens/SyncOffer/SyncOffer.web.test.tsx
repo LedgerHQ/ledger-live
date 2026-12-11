@@ -5,6 +5,9 @@ import { syncOfferTestIds } from "../../testIds";
 import type { SkipLedgerSyncSlotProps } from "../../model/ports";
 import { SyncOfferScreen } from "./SyncOffer";
 import type { SyncOfferPhase } from "./types";
+import { englishCopy } from "../../__tests__/englishCopy";
+
+const onboarding = englishCopy.deviceOnboarding;
 
 jest.mock("@shared/analytics-react", () => ({ TrackScreen: () => null }));
 
@@ -17,20 +20,6 @@ jest.mock("@ledgerhq/lumen-ui-react", () => {
   });
 });
 
-const copy = {
-  deviceOnboarding: {
-    checks: { close: "Close", synchronizing: { title: "Synchronizing..." } },
-    syncOffer: {
-      title: "Sync your wallet",
-      description: "Keep your balance and portfolio in sync.",
-      learnMore: "Learn more",
-      activate: "Activate",
-      skip: "Skip for now",
-      success: { title: "Sync complete", cta: "Continue" },
-    },
-  },
-};
-
 function renderOffer(phase: SyncOfferPhase = "offer", showGlow = false) {
   const onActivate = jest.fn();
   const onSkip = jest.fn();
@@ -38,7 +27,7 @@ function renderOffer(phase: SyncOfferPhase = "offer", showGlow = false) {
   const onContinue = jest.fn();
   let skipSlot: SkipLedgerSyncSlotProps | null = null;
   render(
-    <I18nTestProvider resources={{ en: { translation: copy } }}>
+    <I18nTestProvider resources={{ en: { translation: englishCopy } }}>
       <SyncOfferScreen
         onActivate={onActivate}
         onSkip={onSkip}
@@ -78,11 +67,13 @@ describe("SyncOfferScreen (web)", () => {
   it("offers the Figma wording without a learn more link", () => {
     renderOffer();
 
-    expect(screen.getByText("Sync your wallet")).toBeVisible();
-    expect(screen.getByText("Keep your balance and portfolio in sync.")).toBeVisible();
-    expect(screen.getByTestId(syncOfferTestIds.activate)).toHaveTextContent("Activate");
-    expect(screen.getByTestId(syncOfferTestIds.skip)).toHaveTextContent("Skip for now");
-    expect(screen.queryByText("Learn more")).toBeNull();
+    expect(screen.getByText(onboarding.syncOffer.title)).toBeVisible();
+    expect(screen.getByText(onboarding.syncOffer.description)).toBeVisible();
+    expect(screen.getByTestId(syncOfferTestIds.activate)).toHaveTextContent(
+      onboarding.syncOffer.activate,
+    );
+    expect(screen.getByTestId(syncOfferTestIds.skip)).toHaveTextContent(onboarding.syncOffer.skip);
+    expect(screen.queryByText(onboarding.syncOffer.learnMore)).toBeNull();
     expect(screen.queryByTestId(syncOfferTestIds.glow)).toBeNull();
   });
 
@@ -115,7 +106,7 @@ describe("SyncOfferScreen (web)", () => {
   it("shows the synchronizing title with a close button only", () => {
     const { onQuit } = renderOffer("synchronizing");
 
-    expect(screen.getByText("Synchronizing...")).toBeVisible();
+    expect(screen.getByText(onboarding.checks.synchronizing.title)).toBeVisible();
     expect(screen.queryByTestId(syncOfferTestIds.activate)).toBeNull();
     expect(screen.queryByTestId(syncOfferTestIds.skip)).toBeNull();
     expect(screen.queryByTestId(syncOfferTestIds.continue)).toBeNull();
@@ -126,7 +117,7 @@ describe("SyncOfferScreen (web)", () => {
   it("shows the success title and continues from the primary button", () => {
     const { onContinue } = renderOffer("success");
 
-    expect(screen.getByText("Sync complete")).toBeVisible();
+    expect(screen.getByText(onboarding.syncOffer.success.title)).toBeVisible();
     expect(screen.queryByTestId(syncOfferTestIds.activate)).toBeNull();
     fireEvent.click(screen.getByTestId(syncOfferTestIds.continue));
     expect(onContinue).toHaveBeenCalledTimes(1);

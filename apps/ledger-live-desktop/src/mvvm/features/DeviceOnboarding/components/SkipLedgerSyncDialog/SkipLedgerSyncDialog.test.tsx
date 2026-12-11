@@ -1,8 +1,9 @@
 import React from "react";
-import { fireEvent, render, screen } from "tests/testSetup";
+import { render, screen } from "tests/testSetup";
 import type { SkipLedgerSyncSlotProps } from "@features/flow-device-onboarding/web";
 import { TrackScreen } from "@shared/analytics-react";
 import { renderSkipLedgerSync, skipLedgerSyncDialogTestIds } from ".";
+import { t } from "~/renderer/i18n/init";
 
 jest.mock("@shared/analytics-react", () => ({ TrackScreen: jest.fn(() => null) }));
 
@@ -15,17 +16,23 @@ function renderDialog(overrides: Partial<SkipLedgerSyncSlotProps> = {}) {
     onSkip: jest.fn(),
     ...overrides,
   };
-  render(<>{renderSkipLedgerSync(props)}</>);
-  return props;
+  const { user } = render(<>{renderSkipLedgerSync(props)}</>);
+  return { ...props, user };
 }
+
+const copy = {
+  title: t("deviceOnboarding.skipLedgerSync.title"),
+  confirm: t("deviceOnboarding.skipLedgerSync.confirm"),
+  goBack: t("deviceOnboarding.skipLedgerSync.goBack"),
+};
 
 describe("SkipLedgerSyncDialog", () => {
   it("should ask for confirmation while it is open", () => {
     renderDialog();
 
-    expect(screen.getByText("Skip enabling sync?")).toBeVisible();
-    expect(screen.getByTestId(skipLedgerSyncDialogTestIds.confirm)).toHaveTextContent("Yes, skip");
-    expect(screen.getByTestId(skipLedgerSyncDialogTestIds.goBack)).toHaveTextContent("No, go back");
+    expect(screen.getByText(copy.title)).toBeVisible();
+    expect(screen.getByTestId(skipLedgerSyncDialogTestIds.confirm)).toHaveTextContent(copy.confirm);
+    expect(screen.getByTestId(skipLedgerSyncDialogTestIds.goBack)).toHaveTextContent(copy.goBack);
   });
 
   it("should show nothing while it is closed", () => {
@@ -34,30 +41,30 @@ describe("SkipLedgerSyncDialog", () => {
     expect(screen.queryByTestId(skipLedgerSyncDialogTestIds.dialog)).toBeNull();
   });
 
-  it("should skip, and only skip, on Yes skip", () => {
-    const { onSkip, onClose, onActivate } = renderDialog();
+  it("should only skip when the user confirms", async () => {
+    const { onSkip, onClose, onActivate, user } = renderDialog();
 
-    fireEvent.click(screen.getByTestId(skipLedgerSyncDialogTestIds.confirm));
+    await user.click(screen.getByTestId(skipLedgerSyncDialogTestIds.confirm));
 
     expect(onSkip).toHaveBeenCalledTimes(1);
     expect(onClose).not.toHaveBeenCalled();
     expect(onActivate).not.toHaveBeenCalled();
   });
 
-  it("should close without skipping or activating on No, go back", () => {
-    const { onSkip, onClose, onActivate } = renderDialog();
+  it("should close without skipping or activating when the user goes back", async () => {
+    const { onSkip, onClose, onActivate, user } = renderDialog();
 
-    fireEvent.click(screen.getByTestId(skipLedgerSyncDialogTestIds.goBack));
+    await user.click(screen.getByTestId(skipLedgerSyncDialogTestIds.goBack));
 
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onSkip).not.toHaveBeenCalled();
     expect(onActivate).not.toHaveBeenCalled();
   });
 
-  it("should report a user close, then close, from the header X", () => {
-    const { onClose, onClosePressed, onSkip, onActivate } = renderDialog();
+  it("should report a user close, then close, from the header X", async () => {
+    const { onClose, onClosePressed, onSkip, onActivate, user } = renderDialog();
 
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await user.click(screen.getByRole("button", { name: "Close" }));
 
     expect(onClosePressed).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);

@@ -16,6 +16,7 @@ import {
   withFlagOverrides,
 } from "@tests/test-renderer";
 import storage from "LLM/storage";
+import { i18n } from "~/context/Locale";
 import GlobalDrawers from "~/GlobalDrawers";
 import WebPlatformPlayer from "~/components/WebPlatformPlayer";
 import { MockedAccounts } from "LLM/features/Accounts/__integrations__/mockedAccounts";
@@ -226,7 +227,7 @@ describe("NotificationsPrompt dApp complete flow", () => {
     });
 
     expect(webview).toBeVisible();
-    expect(screen.queryByText(/allow notifications/i)).toBeNull();
+    expect(screen.queryByText(i18n.t("notifications.prompt.allow"))).toBeNull();
     expect(track).not.toHaveBeenCalledWith(
       "attempt_to_trigger_push_notification_drawer_after_action",
       expect.objectContaining({ action: "dapp_complete" }),
@@ -257,7 +258,7 @@ describe("NotificationsPrompt dApp complete flow", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText(/allow notifications/i)).toBeVisible();
+      expect(screen.getByText(i18n.t("notifications.prompt.allow"))).toBeVisible();
     });
     expect(track).toHaveBeenCalledWith("attempt_to_trigger_push_notification_drawer_after_action", {
       action: "dapp_complete",
@@ -284,7 +285,7 @@ describe("NotificationsPrompt dApp complete flow", () => {
       jest.runOnlyPendingTimers();
     });
 
-    expect(screen.queryByText(/allow notifications/i)).toBeNull();
+    expect(screen.queryByText(i18n.t("notifications.prompt.allow"))).toBeNull();
     expect(track).not.toHaveBeenCalledWith(
       "attempt_to_trigger_push_notification_drawer_after_action",
       expect.objectContaining({ action: "dapp_complete" }),

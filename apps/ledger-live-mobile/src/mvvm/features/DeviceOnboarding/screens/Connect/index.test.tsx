@@ -1,6 +1,7 @@
 import React from "react";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { render, screen } from "@tests/test-renderer";
+import { i18n } from "~/context/Locale";
 import { funnelTestIds } from "@features/flow-device-onboarding/testing";
 import { DeviceOnboardingConnect } from "./index";
 import {
@@ -52,6 +53,10 @@ function model(
   };
 }
 
+const unlockTitle = i18n.t("deviceIntentExecutor.genericStates.unlockDevice.title", {
+  productName: "Ledger Stax",
+});
+
 describe("DeviceOnboardingConnect", () => {
   it("should not show the unlock sheet while the device is not locked", () => {
     useViewModel.mockReturnValue(model());
@@ -68,7 +73,7 @@ describe("DeviceOnboardingConnect", () => {
 
     render(<DeviceOnboardingConnect />);
 
-    expect(screen.getByText("Unlock your Ledger Stax")).toBeVisible();
+    expect(screen.getByText(unlockTitle)).toBeVisible();
     expect(screen.getByTestId(funnelTestIds.unlockSheet)).toBeVisible();
     expect(screen.queryByTestId(`${funnelTestIds.unlockSheet}-header-close`)).toBeNull();
     expect(screen.queryByTestId(`${funnelTestIds.unlockSheet}-dismiss`)).toBeNull();

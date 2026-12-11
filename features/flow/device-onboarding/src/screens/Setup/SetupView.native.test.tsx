@@ -10,6 +10,10 @@ import { setupTestIds, updateOfferTestIds } from "../../testIds";
 import type { OnboardingDevice } from "../../types";
 import { SetupScreen } from "./Setup";
 import type { SetupChecksProps, SetupScreenProps } from "./types";
+import { fillCopy } from "../../__tests__/fillCopy";
+
+const onboarding = englishCopy.deviceOnboarding;
+const earlySecurityCheck = englishCopy.earlySecurityCheck;
 
 jest.mock("@shared/ui-queued-bottom-sheet", () => ({
   ...jest.requireActual("@shared/ui-queued-bottom-sheet"),
@@ -102,9 +106,9 @@ describe("SetupView", () => {
   it("should show the genuine check stage while the checks are running", () => {
     renderSetup();
 
-    expect(screen.getByText("Continue on your Ledger device")).toBeVisible();
-    expect(screen.getByText("Ledger Genuine Check")).toBeVisible();
-    expect(screen.getByText("Verifying your device…")).toBeVisible();
+    expect(screen.getByText(onboarding.setup.title)).toBeVisible();
+    expect(screen.getByText(onboarding.setup.checks.title)).toBeVisible();
+    expect(screen.getByText(onboarding.setup.checks.description)).toBeVisible();
     expect(screen.getByTestId(setupTestIds.stageLoading)).toBeVisible();
   });
 
@@ -124,7 +128,7 @@ describe("SetupView", () => {
       />,
     );
 
-    expect(screen.getByText("Device name")).toBeVisible();
+    expect(screen.getByText(onboarding.setup.naming.title)).toBeVisible();
     expect(screen.getByTestId(setupTestIds.glow)).toBe(glow);
   });
 
@@ -132,7 +136,7 @@ describe("SetupView", () => {
     renderSetup({ checks: { state: "awaitingAllow" } });
 
     expect(screen.queryByTestId(setupTestIds.allowSheet)).toBeNull();
-    expect(screen.getByText("Ledger Genuine Check")).toBeVisible();
+    expect(screen.getByText(onboarding.setup.checks.title)).toBeVisible();
     expect(screen.getByTestId(setupTestIds.stageLoading)).toBeVisible();
   });
 
@@ -166,9 +170,9 @@ describe("SetupView", () => {
       checks: { error: { kind: "unknown" } },
     });
 
-    expect(screen.getByText("Ledger Genuine Check error")).toBeVisible();
+    expect(screen.getByText(earlySecurityCheck.genuineCheckErrorDrawer.title)).toBeVisible();
 
-    await user.press(screen.getByText("Cancel set up"));
+    await user.press(screen.getByText(earlySecurityCheck.genuineCheckErrorDrawer.cancelCta));
 
     expect(onCloseSheet).toHaveBeenCalledTimes(1);
     expect(onQuit).toHaveBeenCalledTimes(1);
@@ -179,8 +183,14 @@ describe("SetupView", () => {
       checks: { error: { kind: "notGenuine" } },
     });
 
-    expect(screen.getByText("Ledger Genuine Check")).toBeVisible();
-    expect(screen.getByText("This Ledger Stax failed the Ledger Genuine Check")).toBeVisible();
+    expect(screen.getByText(onboarding.setup.checks.title)).toBeVisible();
+    expect(
+      screen.getByText(
+        fillCopy(earlySecurityCheck.genuineCheckNonGenuineDrawer.title, {
+          productName: "Ledger Stax",
+        }),
+      ),
+    ).toBeVisible();
 
     await user.press(screen.getByTestId(`${setupTestIds.notGenuineSheet}-dismiss`));
 
@@ -195,7 +205,7 @@ describe("SetupView", () => {
 
     expect(expanded(updateOfferTestIds.offerSheet)).toBe(true);
     expect(screen.getByText(/OS 1\.0\.0 → OS 1\.1\.0/)).toBeVisible();
-    expect(screen.queryByText("Skip Ledger OS update")).toBeNull();
+    expect(screen.queryByText(onboarding.checks.updating.skipCta)).toBeNull();
     expect(screen.queryByText(/Version 1\.1\.0/)).toBeNull();
   });
 
@@ -284,7 +294,9 @@ describe("SetupView", () => {
 
     expect(
       within(screen.getByTestId(setupTestIds.stepper)).getByText(
-        "This Ledger Stax failed the Ledger Genuine Check",
+        fillCopy(earlySecurityCheck.genuineCheckNonGenuineDrawer.title, {
+          productName: "Ledger Stax",
+        }),
       ),
     ).toBeVisible();
     expect(screen.queryByTestId(setupTestIds.start)).toBeNull();
@@ -302,14 +314,18 @@ describe("SetupView", () => {
 
     expect(screen.queryByTestId(setupTestIds.stageLoading)).toBeNull();
 
-    await user.press(screen.getByText("Start Genuine Check"));
+    await user.press(screen.getByText(onboarding.checks.idle.cta));
 
     expect(onStart).toHaveBeenCalledTimes(1);
   });
 
   it.each([
-    ["a new seed", undefined, "Secret Recovery Phrase"],
-    ["a Recovery Key backup", "recoveryKey" as const, "Recovery Key"],
+    ["a new seed", undefined, onboarding.setup.security.description],
+    [
+      "a Recovery Key backup",
+      "recoveryKey" as const,
+      onboarding.setup.security.recoveryKeyDescription,
+    ],
   ])("should describe the security stage for %s", (_, detail, description) => {
     renderSetup({
       stage: {
@@ -321,14 +337,14 @@ describe("SetupView", () => {
       },
     });
 
-    expect(screen.getByText("Security setup")).toBeVisible();
+    expect(screen.getByText(onboarding.setup.security.title)).toBeVisible();
     expect(screen.getByText(description)).toBeVisible();
   });
 
   it("should mark the genuine check stage as done once the checks succeed", () => {
     renderSetup({ stage: { index: 0, total: 5, kind: "checks", indicator: "success" } });
 
-    expect(screen.getByText("Ledger OS checked and up to date")).toBeVisible();
+    expect(screen.getByText(onboarding.setup.checks.successDescription)).toBeVisible();
     expect(screen.getByTestId(setupTestIds.stageSuccess)).toBeVisible();
     expect(screen.queryByTestId(setupTestIds.stageLoading)).toBeNull();
   });
@@ -339,21 +355,25 @@ describe("SetupView", () => {
       firmwareDeclined: true,
     });
 
-    expect(screen.getByText("Ledger OS checked but not up to date")).toBeVisible();
-    expect(screen.queryByText("Ledger OS checked and up to date")).toBeNull();
+    expect(screen.getByText(onboarding.setup.checks.notUpToDateDescription)).toBeVisible();
+    expect(screen.queryByText(onboarding.setup.checks.successDescription)).toBeNull();
   });
 
   it("should name the device model in the device name stage", () => {
     renderSetup({ stage: { index: 1, total: 5, kind: "naming", indicator: "none" } });
 
-    expect(screen.getByText("Device name")).toBeVisible();
-    expect(screen.getByText("Give your Ledger Stax a unique name")).toBeVisible();
+    expect(screen.getByText(onboarding.setup.naming.title)).toBeVisible();
+    expect(
+      screen.getByText(
+        fillCopy(onboarding.setup.naming.description, { productName: "Ledger Stax" }),
+      ),
+    ).toBeVisible();
   });
 
   it("should show the setup choice stage without a description", () => {
     renderSetup({ stage: { index: 3, total: 5, kind: "setupChoice", indicator: "none" } });
 
-    expect(screen.getByText("Set up choice")).toBeVisible();
+    expect(screen.getByText(onboarding.setup.setupChoice.title)).toBeVisible();
     expect(screen.queryByTestId(setupTestIds.stageLoading)).toBeNull();
     expect(screen.queryByTestId(setupTestIds.stageSuccess)).toBeNull();
   });
@@ -363,14 +383,14 @@ describe("SetupView", () => {
       stage: { index: 4, total: 5, kind: "restore", indicator: "none", detail: "recoveryPhrase" },
     });
 
-    expect(screen.getByText("Restore access")).toBeVisible();
-    expect(screen.getByText("Secret Recovery Phrase")).toBeVisible();
+    expect(screen.getByText(onboarding.setup.restore.title)).toBeVisible();
+    expect(screen.getByText(onboarding.setup.restore.recoveryPhraseDescription)).toBeVisible();
   });
 
   it("should show no info card while the genuine check runs", () => {
     renderSetup();
 
-    expect(screen.queryByText("Set up or restore?")).toBeNull();
+    expect(screen.queryByText(onboarding.setup.info.cards.setupChoice)).toBeNull();
   });
 
   it("should open the stage's info card without touching the device", async () => {
@@ -432,7 +452,11 @@ describe("SetupView connection sheets", () => {
 
     rerender(<SetupScreen {...props} connection={{ state: "reconnecting", retry: jest.fn() }} />);
     expect(infoSheetOpen()).toBe(false);
-    expect(sheetOpen("Reconnecting to your Ledger Stax")).toBe(true);
+    expect(
+      sheetOpen(
+        fillCopy(onboarding.setup.connection.reconnecting.title, { productName: "Ledger Stax" }),
+      ),
+    ).toBe(true);
 
     rerender(<SetupScreen {...props} connection={null} />);
     expect(infoSheetOpen()).toBe(true);
@@ -441,14 +465,26 @@ describe("SetupView connection sheets", () => {
   it("should show the reconnecting sheet over the current stage", () => {
     renderSetup({ stage: pinStage, connection: { state: "reconnecting", retry: jest.fn() } });
 
-    expect(screen.getByText("PIN creation")).toBeVisible();
-    expect(screen.getByText("Reconnecting to your Ledger Stax")).toBeVisible();
+    expect(screen.getByText(onboarding.setup.pin.title)).toBeVisible();
+    expect(
+      screen.getByText(
+        fillCopy(onboarding.setup.connection.reconnecting.title, { productName: "Ledger Stax" }),
+      ),
+    ).toBeVisible();
   });
 
   it("should show no connection sheet while the session is up", () => {
     renderSetup({ stage: pinStage, connection: null });
 
-    expect(screen.queryByText("Reconnecting to your Ledger Stax")).toBeNull();
-    expect(screen.queryByText("Couldn't connect to Ledger Stax")).toBeNull();
+    expect(
+      screen.queryByText(
+        fillCopy(onboarding.setup.connection.reconnecting.title, { productName: "Ledger Stax" }),
+      ),
+    ).toBeNull();
+    expect(
+      screen.queryByText(
+        fillCopy(onboarding.setup.connection.failed.title, { productName: "Ledger Stax" }),
+      ),
+    ).toBeNull();
   });
 });

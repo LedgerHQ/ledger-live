@@ -2,6 +2,7 @@ import React from "react";
 import { View } from "react-native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { fireEvent, render, screen, withFlagOverrides } from "@tests/test-renderer";
+import { i18n } from "~/context/Locale";
 import type { State } from "~/reducers/types";
 import { useQ2WalletV4TourDrawer, Q2WalletV4TourDrawer } from "../Drawer";
 
@@ -54,8 +55,6 @@ describe("Q2WalletV4Tour on Portfolio (integration)", () => {
       nativeEvent: { layout: { width: 375, height: 800 } },
     });
 
-    expect(
-      await screen.findByText("Smarter portfolio management. Clearer paths to growth"),
-    ).toBeVisible();
+    expect(await screen.findByText(i18n.t("q2WalletV4Tour.portfolio.title"))).toBeVisible();
   });
 });

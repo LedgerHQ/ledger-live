@@ -12,6 +12,7 @@ import {
   RECOVER_TRIGGER_DISMISS_BUTTON,
   RECOVER_TRIGGER_PAGE_NAME,
 } from "../analytics";
+import { t } from "~/renderer/i18n/init";
 
 jest.mock("@shared/analytics", () => ({
   ...jest.requireActual("@shared/analytics"),
@@ -82,6 +83,13 @@ const SHARED_PROPS = {
   platform: "lwd",
 } as const;
 
+const copy = {
+  title: t("largeScreenUpsellModal.recoverTrigger.title"),
+  subtitle: t("largeScreenUpsellModal.recoverTrigger.subtitle"),
+  cta: t("largeScreenUpsellModal.recoverTrigger.cta"),
+  dismiss: t("largeScreenUpsellModal.recoverTrigger.dismiss"),
+};
+
 describe("RecoverTriggerModal", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -91,10 +99,10 @@ describe("RecoverTriggerModal", () => {
     renderModal();
 
     await waitFor(() => expect(screen.getByRole("dialog")).toBeVisible());
-    expect(screen.getByText("Want peace-of-mind recovery?")).toBeVisible();
-    expect(screen.getByText(/isn't compatible with Ledger Recover/)).toBeVisible();
-    expect(screen.getByRole("button", { name: "Learn more" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Not now" })).toBeVisible();
+    expect(screen.getByText(copy.title)).toBeVisible();
+    expect(screen.getByText(copy.subtitle)).toBeVisible();
+    expect(screen.getByRole("button", { name: copy.cta })).toBeVisible();
+    expect(screen.getByRole("button", { name: copy.dismiss })).toBeVisible();
     expect(trackPage).toHaveBeenCalledWith(
       {
         category: RECOVER_TRIGGER_PAGE_NAME,
@@ -115,7 +123,7 @@ describe("RecoverTriggerModal", () => {
     const { user } = renderModal();
 
     await waitFor(() => expect(screen.getByRole("dialog")).toBeVisible());
-    await user.click(screen.getByRole("button", { name: "Learn more" }));
+    await user.click(screen.getByRole("button", { name: copy.cta }));
 
     const openedUrl = openedCtaUrl();
     expect(openedUrl.origin + openedUrl.pathname).toBe("https://example.com/optInCta");
@@ -143,16 +151,16 @@ describe("RecoverTriggerModal", () => {
     const { user } = renderModal({ isOptIn: false });
 
     await waitFor(() => expect(screen.getByRole("dialog")).toBeVisible());
-    await user.click(screen.getByRole("button", { name: "Learn more" }));
+    await user.click(screen.getByRole("button", { name: copy.cta }));
 
     expect(openedCtaUrl().origin + openedCtaUrl().pathname).toBe("https://example.com/optOutCta");
   });
 
-  it("should close without entering Recover when Not now is clicked", async () => {
+  it("should close without entering Recover when the dismiss button is clicked", async () => {
     const { user } = renderModal();
 
     await waitFor(() => expect(screen.getByRole("dialog")).toBeVisible());
-    await user.click(screen.getByRole("button", { name: "Not now" }));
+    await user.click(screen.getByRole("button", { name: copy.dismiss }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(screen.getByText("home")).toBeVisible();

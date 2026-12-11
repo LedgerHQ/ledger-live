@@ -7,11 +7,12 @@ import { FEATURE_FLAGS_DEFAULTS } from "@shared/feature-flags";
 import { LARGE_SCREEN_UPSELL_UTM } from "@features/flow-large-screen-upsell";
 import React from "react";
 import { DeviceModelId } from "@ledgerhq/types-devices";
-import { render, screen, fireEvent, withFlagOverrides } from "tests/testSetup";
+import { render, screen, withFlagOverrides } from "tests/testSetup";
 import { openURL } from "~/renderer/linking";
 import { track, trackPage } from "@shared/analytics";
 import { BANNER_PLACEMENT_BY_LOCATION } from "LLD/features/LNSUpsell/types";
 import { LNSUpsellBanner } from ".";
+import { t } from "~/renderer/i18n/init";
 
 jest.mock("~/renderer/linking", () => ({
   openURL: jest.fn(),
@@ -68,6 +69,18 @@ function expectUpgradeClickTracking(pageName: string, sharedProps: SharedAnalyti
   });
 }
 
+const discount = { discount: DEFAULT_DISCOUNT_PERCENT };
+const copy = {
+  upgradeCta: t("lnsUpsell.opted_in.cta"),
+  optedInTitle: t("lnsUpsell.opted_in.title"),
+  optedInDescription: t("lnsUpsell.opted_in.description", discount),
+  optedInNanoSTitle: t("lnsUpsell.opted_in.nanoS.title"),
+  optedInNanoSDescription: t("lnsUpsell.opted_in.nanoS.description", discount),
+  optedOutCta: t("lnsUpsell.opted_out.cta"),
+  optedOutNanoSTitle: t("lnsUpsell.opted_out.nanoS.title"),
+  optedOutNanoSDescription: t("lnsUpsell.opted_out.nanoS.description"),
+};
+
 describe("LNSUpsellBanner", () => {
   beforeEach(() => {
     jest.mocked(openURL).mockClear();
@@ -103,17 +116,17 @@ describe("LNSUpsellBanner", () => {
   ] as const)("on the $page page", ({ location, bannerPageName, utmContent }) => {
     it("should not render if the feature flag is disabled", () => {
       renderBanner({ ffEnabled: false });
-      expect(screen.queryByText("Upgrade my Ledger")).toBeNull();
+      expect(screen.queryByText(copy.upgradeCta)).toBeNull();
     });
 
     it("should not render if the location param is disabled on the feature flag", () => {
       renderBanner({ ffLocationEnabled: false });
-      expect(screen.queryByText("Upgrade my Ledger")).toBeNull();
+      expect(screen.queryByText(copy.upgradeCta)).toBeNull();
     });
 
     it("should not render if the tracking CTA is disabled on the feature flag", () => {
       renderBanner({ ffCtaEnabled: false });
-      expect(screen.queryByText("Upgrade my Ledger")).toBeNull();
+      expect(screen.queryByText(copy.upgradeCta)).toBeNull();
     });
 
     it.each([DeviceModelId.nanoSP, DeviceModelId.nanoX])(
@@ -123,7 +136,7 @@ describe("LNSUpsellBanner", () => {
           devicesModelList: [deviceModelId],
           onboardingDate: daysAgoIso(1),
         });
-        expect(screen.queryByText("Upgrade my Ledger")).toBeNull();
+        expect(screen.queryByText(copy.upgradeCta)).toBeNull();
       },
     );
 
@@ -132,15 +145,15 @@ describe("LNSUpsellBanner", () => {
       { deviceModelId: DeviceModelId.nanoX, analyticsValue: "lnx" as const },
     ])(
       "should render shared copy for $deviceModelId once its cooldown has elapsed",
-      ({ deviceModelId, analyticsValue }) => {
-        renderBanner({
+      async ({ deviceModelId, analyticsValue }) => {
+        const { user } = renderBanner({
           devicesModelList: [deviceModelId],
           onboardingDate: daysAgoIso(30),
         });
 
-        expect(screen.getByText("See more. Sign safer")).toBeVisible();
-        expect(screen.getByText(`Upgrade and get ${DEFAULT_DISCOUNT_PERCENT}% off.`)).toBeVisible();
-        fireEvent.click(screen.getByText("Upgrade my Ledger"));
+        expect(screen.getByText(copy.optedInTitle)).toBeVisible();
+        expect(screen.getByText(copy.optedInDescription)).toBeVisible();
+        await user.click(screen.getByText(copy.upgradeCta));
 
         expectUpgradeClickTracking(bannerPageName, {
           ...OPTED_IN_ANALYTICS_PROPS,
@@ -151,27 +164,27 @@ describe("LNSUpsellBanner", () => {
 
     it("should not render if the user's Nano model is outside the audience", () => {
       renderBanner({ audienceModels: { nanoS: false, nanoSP: true, nanoX: true } });
-      expect(screen.queryByText("Upgrade my Ledger")).toBeNull();
+      expect(screen.queryByText(copy.upgradeCta)).toBeNull();
     });
 
     it("should not render if the user also owns a large-screen device", () => {
       renderBanner({ devicesModelList: [DeviceModelId.nanoS, DeviceModelId.stax] });
-      expect(screen.queryByText("Upgrade my Ledger")).toBeNull();
+      expect(screen.queryByText(copy.upgradeCta)).toBeNull();
     });
 
     it("should not render when a longer-cooldown nano is still in cooldown", () => {
       renderBanner({
         devicesModelList: [DeviceModelId.nanoS, DeviceModelId.nanoX],
       });
-      expect(screen.queryByText("Upgrade my Ledger")).toBeNull();
+      expect(screen.queryByText(copy.upgradeCta)).toBeNull();
     });
 
-    it("should render the longest-cooldown nano once that cooldown has elapsed", () => {
-      renderBanner({
+    it("should render the longest-cooldown nano once that cooldown has elapsed", async () => {
+      const { user } = renderBanner({
         devicesModelList: [DeviceModelId.nanoS, DeviceModelId.nanoX],
         onboardingDate: daysAgoIso(30),
       });
-      fireEvent.click(screen.getByText("Upgrade my Ledger"));
+      await user.click(screen.getByText(copy.upgradeCta));
 
       expectUpgradeClickTracking(bannerPageName, {
         ...OPTED_IN_ANALYTICS_PROPS,
@@ -181,12 +194,12 @@ describe("LNSUpsellBanner", () => {
 
     it("should not render if the user has no devices", () => {
       renderBanner({ devicesModelList: [] });
-      expect(screen.queryByText("Upgrade my Ledger")).toBeNull();
+      expect(screen.queryByText(copy.upgradeCta)).toBeNull();
     });
 
     it("should not render if the user (opted in) is targeted by a higher tier upsell campaign", () => {
       renderBanner({ targetedByHighTierUpsell: true });
-      expect(screen.queryByText("Upgrade my Ledger")).toBeNull();
+      expect(screen.queryByText(copy.upgradeCta)).toBeNull();
     });
 
     it("should fire a banner page event when the banner is shown", () => {
@@ -204,9 +217,9 @@ describe("LNSUpsellBanner", () => {
       );
     });
 
-    it("should track click on the cta", () => {
-      renderBanner({});
-      fireEvent.click(screen.getByText("Upgrade my Ledger"));
+    it("should track click on the cta", async () => {
+      const { user } = renderBanner({});
+      await user.click(screen.getByText(copy.upgradeCta));
 
       expect(openURL).toHaveBeenCalledTimes(1);
       const openedUrl = new URL(String(jest.mocked(openURL).mock.calls[0][0]));
@@ -219,25 +232,17 @@ describe("LNSUpsellBanner", () => {
     it("should render the signed-off LNS copy for opted-in nanoS users", () => {
       renderBanner({});
 
-      expect(screen.getByText("Ledger Nano S Upgrade Program")).toBeVisible();
-      expect(
-        screen.getByText(
-          `Unlock new OS and security features. Get ${DEFAULT_DISCOUNT_PERCENT}% off.`,
-        ),
-      ).toBeVisible();
+      expect(screen.getByText(copy.optedInNanoSTitle)).toBeVisible();
+      expect(screen.getByText(copy.optedInNanoSDescription)).toBeVisible();
     });
 
-    it("should render Lumen MediaBanner and track click when lwdWallet40 brazePlacement is on", () => {
-      renderBanner({ brazePlacement: true });
+    it("should render Lumen MediaBanner and track click when lwdWallet40 brazePlacement is on", async () => {
+      const { user } = renderBanner({ brazePlacement: true });
 
-      expect(screen.getByText("Ledger Nano S Upgrade Program")).toBeVisible();
-      expect(
-        screen.getByText(
-          `Unlock new OS and security features. Get ${DEFAULT_DISCOUNT_PERCENT}% off.`,
-        ),
-      ).toBeVisible();
+      expect(screen.getByText(copy.optedInNanoSTitle)).toBeVisible();
+      expect(screen.getByText(copy.optedInNanoSDescription)).toBeVisible();
 
-      fireEvent.click(screen.getByTestId("lns-upsell-media-banner"));
+      await user.click(screen.getByTestId("lns-upsell-media-banner"));
 
       expect(openURL).toHaveBeenCalledTimes(1);
       expectUpgradeClickTracking(bannerPageName, OPTED_IN_ANALYTICS_PROPS);
@@ -246,13 +251,13 @@ describe("LNSUpsellBanner", () => {
     it("should render opted-out MediaBanner copy when lwdWallet40 brazePlacement is on", () => {
       renderBanner({ brazePlacement: true, isOptIn: false });
 
-      expect(screen.getByText("More Security. More Control")).toBeVisible();
-      expect(screen.getByText("Learn more about latest OS and security features.")).toBeVisible();
+      expect(screen.getByText(copy.optedOutNanoSTitle)).toBeVisible();
+      expect(screen.getByText(copy.optedOutNanoSDescription)).toBeVisible();
     });
 
-    it("should render the banner for opted out users", () => {
-      renderBanner({ isOptIn: false });
-      fireEvent.click(screen.getByText("Learn more"));
+    it("should render the banner for opted out users", async () => {
+      const { user } = renderBanner({ isOptIn: false });
+      await user.click(screen.getByText(copy.optedOutCta));
 
       expect(openURL).toHaveBeenCalledTimes(1);
       const openedUrl = new URL(String(jest.mocked(openURL).mock.calls[0][0]));
@@ -261,9 +266,9 @@ describe("LNSUpsellBanner", () => {
       expectUpgradeClickTracking(bannerPageName, OPTED_OUT_ANALYTICS_PROPS);
     });
 
-    it("should render for opted out users regardless of content cards state", () => {
-      renderBanner({ isOptIn: false, targetedByHighTierUpsell: true });
-      fireEvent.click(screen.getByText("Learn more"));
+    it("should render for opted out users regardless of content cards state", async () => {
+      const { user } = renderBanner({ isOptIn: false, targetedByHighTierUpsell: true });
+      await user.click(screen.getByText(copy.optedOutCta));
 
       expect(openURL).toHaveBeenCalledTimes(1);
       expect(track).toHaveBeenCalledTimes(2);
@@ -299,7 +304,7 @@ describe("LNSUpsellBanner", () => {
 
       const placement = BANNER_PLACEMENT_BY_LOCATION[location];
 
-      render(<LNSUpsellBanner location={location} />, {
+      return render(<LNSUpsellBanner location={location} />, {
         initialState: {
           ...withFlagOverrides({
             largeScreenUpsell: {
@@ -352,14 +357,14 @@ describe("LNSUpsellBanner", () => {
     }
   });
 
-  it("should render portfolio banner for opted-in users when homepage placement is enabled", () => {
+  it("should render portfolio banner for opted-in users when homepage placement is enabled", async () => {
     const defaultParams = FEATURE_FLAGS_DEFAULTS.largeScreenUpsell.params;
 
     if (!defaultParams) {
       throw new Error("Expected large-screen upsell default params");
     }
 
-    render(<LNSUpsellBanner location="portfolio" />, {
+    const { user } = render(<LNSUpsellBanner location="portfolio" />, {
       initialState: {
         ...withFlagOverrides({
           largeScreenUpsell: {
@@ -396,7 +401,7 @@ describe("LNSUpsellBanner", () => {
       },
     });
 
-    fireEvent.click(screen.getByTestId("lns-upsell-media-banner"));
+    await user.click(screen.getByTestId("lns-upsell-media-banner"));
     const openedUrl = new URL(String(jest.mocked(openURL).mock.calls[0][0]));
     expect(openedUrl.origin + openedUrl.pathname).toBe("https://example.com/optInCta");
     expect(openedUrl.searchParams.get("utm_content")).toBe(

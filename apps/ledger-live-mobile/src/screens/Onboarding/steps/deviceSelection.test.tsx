@@ -4,6 +4,7 @@ import { Linking, Platform, Text } from "react-native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { render, screen } from "@tests/test-renderer";
 import { ScreenName } from "~/const";
+import { i18n } from "~/context/Locale";
 import type { OnboardingNavigatorParamList } from "~/components/RootNavigator/types/OnboardingNavigator";
 import type { State } from "~/reducers/types";
 import OnboardingDeviceSelection from "./deviceSelection";
@@ -70,7 +71,7 @@ describe("OnboardingDeviceSelection", () => {
     await user.press(screen.getByTestId("onboarding-device-selection-nanoS"));
 
     expect(
-      await screen.findByText("Ledger Nano S and Ledger Nano S Plus not supported on iOS devices"),
+      await screen.findByText(i18n.t("syncOnboarding.deviceSelection.modal.title")),
     ).toBeVisible();
     expect(openURL).not.toHaveBeenCalled();
     expect(screen.queryByText(/nano onboarding/)).toBeNull();

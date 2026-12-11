@@ -27,6 +27,7 @@ import {
   BACKUP_HUB_UPSELL_TRACKING_PAGE_NAME,
   RECOVER_DEEPLINK_BASE,
 } from "LLD/features/BackupHub/constants";
+import { t } from "~/renderer/i18n/init";
 
 jest.mock("@shared/analytics", () => ({
   ...jest.requireActual("@shared/analytics"),
@@ -80,7 +81,7 @@ const NANO_UPSELL_DEVICE_MODEL = {
 const openHub = async (options?: Parameters<typeof render>[1]) => {
   const utils = render(<ContextMenu />, { initialState: backupHubState, ...options });
 
-  await utils.user.click(screen.getByRole("button", { name: "My Wallet" }));
+  await utils.user.click(screen.getByRole("button", { name: copy.myWallet }));
   await utils.user.click(await screen.findByTestId("my-wallet-action-recover"));
   await screen.findByTestId("backup-hub");
 
@@ -104,11 +105,19 @@ const openHubWithDevices = async (
     );
   }
 
-  await utils.user.click(screen.getByRole("button", { name: "My Wallet" }));
+  await utils.user.click(screen.getByRole("button", { name: copy.myWallet }));
   await utils.user.click(await screen.findByTestId("my-wallet-action-recover"));
   await screen.findByTestId("backup-hub");
 
   return utils;
+};
+
+const copy = {
+  myWallet: t("myWallet.title"),
+  discover: t("myWallet.backupHub.recover.discover"),
+  completeActivation: t("myWallet.backupHub.recover.inProgress"),
+  incompatible: t("myWallet.backupHub.recoveryKey.incompatible"),
+  recoveryKeyDescription: t("myWallet.backupHub.recoveryKey.description"),
 };
 
 describe("BackupHub", () => {
@@ -129,7 +138,7 @@ describe("BackupHub", () => {
   it("shows the not-subscribed variant with a primary CTA and the red notification dot by default", async () => {
     await openHub();
 
-    expect(screen.getByRole("button", { name: "Discover" })).toBeVisible();
+    expect(screen.getByRole("button", { name: copy.discover })).toBeVisible();
     expect(screen.getByTestId(RECOVER_NOTIFICATION_DOT_TEST_ID)).toBeVisible();
   });
 
@@ -142,11 +151,11 @@ describe("BackupHub", () => {
       }),
     );
 
-    await utils.user.click(screen.getByRole("button", { name: "My Wallet" }));
+    await utils.user.click(screen.getByRole("button", { name: copy.myWallet }));
     await utils.user.click(await screen.findByTestId("my-wallet-action-recover"));
 
     await screen.findByTestId("backup-hub");
-    expect(screen.queryByRole("button", { name: "Discover" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: copy.discover })).not.toBeInTheDocument();
     expect(screen.queryByTestId(RECOVER_NOTIFICATION_DOT_TEST_ID)).not.toBeInTheDocument();
   });
 
@@ -159,7 +168,7 @@ describe("BackupHub", () => {
       }),
     );
 
-    await utils.user.click(screen.getByRole("button", { name: "My Wallet" }));
+    await utils.user.click(screen.getByRole("button", { name: copy.myWallet }));
     await utils.user.click(await screen.findByTestId("my-wallet-action-recover"));
     await screen.findByTestId("backup-hub");
 
@@ -180,12 +189,12 @@ describe("BackupHub", () => {
       }),
     );
 
-    await utils.user.click(screen.getByRole("button", { name: "My Wallet" }));
+    await utils.user.click(screen.getByRole("button", { name: copy.myWallet }));
     await utils.user.click(await screen.findByTestId("my-wallet-action-recover"));
 
     await screen.findByTestId("backup-hub");
-    expect(screen.getByText("Complete activation")).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Discover" })).not.toBeInTheDocument();
+    expect(screen.getByText(copy.completeActivation)).toBeVisible();
+    expect(screen.queryByRole("button", { name: copy.discover })).not.toBeInTheDocument();
     expect(screen.getByTestId(RECOVER_NOTIFICATION_DOT_TEST_ID)).toBeVisible();
   });
 
@@ -198,7 +207,7 @@ describe("BackupHub", () => {
       }),
     );
 
-    await utils.user.click(screen.getByRole("button", { name: "My Wallet" }));
+    await utils.user.click(screen.getByRole("button", { name: copy.myWallet }));
     await utils.user.click(await screen.findByTestId("my-wallet-action-recover"));
     await screen.findByTestId("backup-hub");
 
@@ -257,16 +266,16 @@ describe("BackupHub", () => {
     async deviceModelId => {
       await openHubWithDevices([deviceModelId]);
 
-      expect(screen.getByText("Not compatible with your device")).toBeVisible();
-      expect(screen.queryByText("A PIN-protected smart card.")).not.toBeInTheDocument();
+      expect(screen.getByText(copy.incompatible)).toBeVisible();
+      expect(screen.queryByText(copy.recoveryKeyDescription)).not.toBeInTheDocument();
     },
   );
 
   it("keeps the Recovery Key row unchanged when a large-screen device is known", async () => {
     await openHubWithDevices([DeviceModelId.nanoS, DeviceModelId.stax]);
 
-    expect(screen.getByText("A PIN-protected smart card.")).toBeVisible();
-    expect(screen.queryByText("Not compatible with your device")).not.toBeInTheDocument();
+    expect(screen.getByText(copy.recoveryKeyDescription)).toBeVisible();
+    expect(screen.queryByText(copy.incompatible)).not.toBeInTheDocument();
   });
 
   it("keeps the Recovery Key row unchanged when backup-hub-recovery-key-text-warning is off", async () => {
@@ -296,12 +305,12 @@ describe("BackupHub", () => {
     });
     utils.store.dispatch(addNewDeviceModel({ deviceModelId: DeviceModelId.nanoS }));
 
-    await utils.user.click(screen.getByRole("button", { name: "My Wallet" }));
+    await utils.user.click(screen.getByRole("button", { name: copy.myWallet }));
     await utils.user.click(await screen.findByTestId("my-wallet-action-recover"));
     await screen.findByTestId("backup-hub");
 
-    expect(screen.getByText("A PIN-protected smart card.")).toBeVisible();
-    expect(screen.queryByText("Not compatible with your device")).not.toBeInTheDocument();
+    expect(screen.getByText(copy.recoveryKeyDescription)).toBeVisible();
+    expect(screen.queryByText(copy.incompatible)).not.toBeInTheDocument();
   });
 
   it("keeps the Recovery Key row unchanged when the large-screen upsell campaign is off", async () => {
@@ -317,12 +326,12 @@ describe("BackupHub", () => {
     });
     utils.store.dispatch(addNewDeviceModel({ deviceModelId: DeviceModelId.nanoS }));
 
-    await utils.user.click(screen.getByRole("button", { name: "My Wallet" }));
+    await utils.user.click(screen.getByRole("button", { name: copy.myWallet }));
     await utils.user.click(await screen.findByTestId("my-wallet-action-recover"));
     await screen.findByTestId("backup-hub");
 
-    expect(screen.getByText("A PIN-protected smart card.")).toBeVisible();
-    expect(screen.queryByText("Not compatible with your device")).not.toBeInTheDocument();
+    expect(screen.getByText(copy.recoveryKeyDescription)).toBeVisible();
+    expect(screen.queryByText(copy.incompatible)).not.toBeInTheDocument();
   });
 
   it("uses the last-seen nano for Recovery Key upsell analytics when several nanos are known", async () => {

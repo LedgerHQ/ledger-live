@@ -5,6 +5,7 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { DeviceModelId } from "@ledgerhq/devices";
 import { act, fireEvent, render, screen, waitFor, withFlagOverrides } from "@tests/test-renderer";
 import { useDispatch } from "~/context/hooks";
+import { i18n } from "~/context/Locale";
 import { openBackupHubFeatureIntro } from "~/reducers/backupHubFeatureIntro";
 import { handleProductTourDeeplink } from "~/navigation/deeplinks/handleProductTourDeeplink";
 import type { State } from "~/reducers/types";
@@ -162,13 +163,9 @@ describe("LargeScreenUpsellModal on Portfolio (integration)", () => {
       expect(screen.getByTestId("large-screen-upsell-modal-drawer")).toBeVisible();
     });
 
-    expect(screen.getByText("Spot scams before signing")).toBeVisible();
-    expect(
-      screen.getByText(
-        "Learn more about advanced security features that enable real-time threat detection.",
-      ),
-    ).toBeVisible();
-    expect(screen.getByText("Learn more")).toBeVisible();
+    expect(screen.getByText(i18n.t("largeScreenUpsellModal.optedOut.title"))).toBeVisible();
+    expect(screen.getByText(i18n.t("largeScreenUpsellModal.optedOut.subtitle"))).toBeVisible();
+    expect(screen.getByText(i18n.t("largeScreenUpsellModal.optedOut.cta"))).toBeVisible();
   });
 
   it("should track the modal view with shared analytics properties when it auto-opens", async () => {
