@@ -22,10 +22,7 @@ import {
   mockKeyRingMemberKeyRecord,
   mockKeyRingTreeRecord,
 } from "@domain/entity-key-ring/schema.mock";
-import { setEnv } from "@shared/env";
-
-// calApiExtra rejects an empty client version when the store is created, and its default is empty.
-setEnv("LEDGER_CLIENT_VERSION", "web-tools-test");
+import { createWebToolsStore } from "../createWebToolsStore";
 
 const SEED = {
   trustchain: mockKeyRingTreeRecord({ rootId: KeyRingTreeIdSchema.parse("seed-root") }),
@@ -76,13 +73,9 @@ function createSliceStore(): RelayStore {
 }
 
 describe("web-tools DevTools copy-store relay", () => {
-  let mirror: RelayStore;
+  const mirror: RelayStore = createWebToolsStore("web-tools-test");
   let v1Store: RelayStore;
   let sliceStore: RelayStore;
-
-  beforeAll(async () => {
-    ({ store: mirror } = await import("../index"));
-  });
 
   beforeEach(() => {
     v1Store = createV1Store();
