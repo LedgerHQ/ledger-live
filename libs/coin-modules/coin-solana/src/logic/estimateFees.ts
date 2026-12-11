@@ -311,7 +311,7 @@ async function priceTxFee(
   mintAddress?: string,
   memo?: string,
 ): Promise<PricedFee> {
-  const tx = await createDummyTx(config, address, kind, tokenProgram, mintAddress, memo);
+  const tx = createDummyTx(config, address, kind, tokenProgram, mintAddress, memo);
   const [onChainTx] = await buildVersionedTransaction(logger, address, tx, api, config);
 
   let fee = await api.getFeeForMessage(onChainTx.messageBytes);
