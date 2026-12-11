@@ -2,14 +2,21 @@ import {
   type Address,
   type Blockhash,
   address as toAddress,
+  type CompiledTransactionMessage,
+  type CompiledTransactionMessageWithLifetime,
+  getCompiledTransactionMessageDecoder,
   getCompiledTransactionMessageEncoder,
+  getTransactionDecoder,
   getTransactionEncoder,
   type Instruction,
   isSignerRole,
   isWritableRole,
+  type SignatureBytes,
   type Transaction,
   type TransactionMessageBytes,
 } from "@solana/kit";
+
+type DecodedMessage = CompiledTransactionMessage & CompiledTransactionMessageWithLifetime;
 
 type CompileParams = {
   payer: string;
@@ -88,4 +95,87 @@ export function compileUnsignedTransaction({
 
 export function serializeTransaction(transaction: Transaction): Uint8Array {
   return Uint8Array.from(getTransactionEncoder().encode(transaction));
+}
+
+export function decodeTransaction(bytes: Uint8Array): Transaction {
+  const transaction = getTransactionDecoder().decode(bytes);
+  decodeMessage(transaction);
+  return transaction;
+}
+
+export function decodeMessage(transaction: Transaction): DecodedMessage {
+  return getCompiledTransactionMessageDecoder().decode(transaction.messageBytes);
+}
+
+export function getFirstInstruction(
+  transaction: Transaction,
+): { programAddress: string; data: Uint8Array | undefined } | undefined {
+  const message = decodeMessage(transaction);
+  if (message.version === 1) {
+    const [header] = message.instructionHeaders;
+    const [payload] = message.instructionPayloads;
+    return (
+      header && {
+        programAddress: message.staticAccounts[header.programAccountIndex],
+        data: Uint8Array.from(payload.instructionData),
+      }
+    );
+  }
+  const [first] = message.instructions;
+  return (
+    first && {
+      programAddress: message.staticAccounts[first.programAddressIndex],
+      data: first.data && Uint8Array.from(first.data),
+    }
+  );
+}
+
+export function getRecentBlockhash(transaction: Transaction): string {
+  return decodeMessage(transaction).lifetimeToken;
+}
+
+export function withRecentBlockhash(transaction: Transaction, blockhash: string): Transaction {
+  const messageBytes = getCompiledTransactionMessageEncoder().encode({
+    ...decodeMessage(transaction),
+    lifetimeToken: blockhash as Blockhash,
+  });
+  return {
+    ...transaction,
+    messageBytes: Uint8Array.from(messageBytes) as unknown as TransactionMessageBytes,
+  };
+}
+
+export function withSignature(
+  transaction: Transaction,
+  signer: string,
+  signature: Uint8Array,
+): Transaction {
+  if (signature.byteLength !== SIGNATURE_LENGTH) {
+    throw new Error("Signature must be 64 bytes long");
+  }
+  if (!(signer in transaction.signatures)) {
+    throw new Error(
+      `Can not add signature; \`${signer}\` is not required to sign this transaction`,
+    );
+  }
+  return {
+    ...transaction,
+    signatures: { ...transaction.signatures, [signer]: signature as SignatureBytes },
+  };
+}
+
+const SIGNATURE_LENGTH = 64;
+
+export function signatureBytes(transaction: Transaction): Uint8Array[] {
+  return Object.values(transaction.signatures).map(
+    signature => signature ?? new Uint8Array(SIGNATURE_LENGTH),
+  );
+}
+
+export function getRequiredSigners(transaction: Transaction): string[] {
+  return Object.keys(transaction.signatures);
+}
+
+export function getFirstStaticAccount(transaction: Transaction): string | undefined {
+  return decodeMessage(transaction).staticAccounts[0];
 }

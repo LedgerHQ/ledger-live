@@ -8,8 +8,8 @@ import type {
 } from "@ledgerhq/coin-module-framework/api/index";
 import { isSendTransactionIntent } from "@ledgerhq/coin-module-framework/utils";
 import type { Logger } from "@ledgerhq/coin-module-framework/config";
-import type { Instruction } from "@solana/kit";
-import { PublicKey, VersionedTransaction, BlockhashWithExpiryBlockHeight } from "@solana/web3.js";
+import type { Instruction, Transaction as KitTransaction } from "@solana/kit";
+import type { BlockhashWithExpiryBlockHeight } from "@solana/web3.js";
 import {
   findAssociatedTokenAccountAddress,
   transferFeeForIntent,
@@ -39,7 +39,15 @@ import {
 } from "../network/chain/web3";
 import { withdrawableFromStake } from "../logic";
 import { getStakeAccounts } from "../network/chain/stake-activation/rpc";
-import { compileUnsignedTransaction, serializeTransaction } from "../network/chain/transaction";
+import {
+  compileUnsignedTransaction,
+  decodeTransaction,
+  getRecentBlockhash,
+  serializeTransaction,
+  signatureBytes,
+  withRecentBlockhash,
+  withSignature,
+} from "../network/chain/transaction";
 import { createStakeAccountSeed } from "../stakeAccountSeed";
 import type {
   Command,
@@ -136,14 +144,14 @@ async function craftPrebuiltTransaction(
   sender: string,
   customFees?: FeeEstimation,
 ): Promise<CraftedTransaction> {
-  let transaction: VersionedTransaction;
+  let transaction: KitTransaction;
   try {
-    transaction = VersionedTransaction.deserialize(raw);
+    transaction = decodeTransaction(raw);
   } catch {
     throw new Error("Invalid or unsupported raw transaction");
   }
 
-  if (!isRequiredSigner(transaction.message, sender)) {
+  if (!isRequiredSigner(transaction, sender)) {
     throw new Error("Sender is not a signer of the transaction");
   }
 
@@ -151,20 +159,17 @@ async function craftPrebuiltTransaction(
   // signed, or a co-signer still signs these bytes) has its own, which crafting does not know.
   const fresh = refreshesBlockhash(transaction) ? await api.getLatestBlockhash() : undefined;
   if (fresh) {
-    transaction.message.recentBlockhash = fresh.blockhash;
+    transaction = withRecentBlockhash(transaction, fresh.blockhash);
   }
 
   const fee = customFees
     ? customFees.value
-    : BigInt(
-        (await api.getFeeForMessage(transaction.message.serialize())) ??
-          feesOf(config).defaultTxFee,
-      );
+    : BigInt((await api.getFeeForMessage(transaction.messageBytes)) ?? feesOf(config).defaultTxFee);
 
   return {
-    transaction: Buffer.from(transaction.serialize()).toString("base64"),
+    transaction: Buffer.from(serializeTransaction(transaction)).toString("base64"),
     details: {
-      recentBlockhash: transaction.message.recentBlockhash,
+      recentBlockhash: getRecentBlockhash(transaction),
       ...(fresh && { lastValidBlockHeight: fresh.lastValidBlockHeight }),
       estimatedFee: fee.toString(),
     },
@@ -467,7 +472,7 @@ async function craftCommandToTransaction(
 }
 
 // ---------------------------------------------------------------------------
-// Bridge: build a VersionedTransaction from a bridge Transaction
+// Bridge: build a Kit Transaction from a bridge Transaction
 // ---------------------------------------------------------------------------
 
 export const buildVersionedTransaction = async (
@@ -478,43 +483,36 @@ export const buildVersionedTransaction = async (
   config: SolanaCoinConfig,
 ): Promise<
   readonly [
-    VersionedTransaction,
+    KitTransaction,
     BlockhashWithExpiryBlockHeight,
-    (signature: Buffer, recentBlockhash?: BlockhashWithExpiryBlockHeight) => VersionedTransaction,
+    (signature: Buffer, recentBlockhash?: BlockhashWithExpiryBlockHeight) => KitTransaction,
   ]
 > => {
   const recentBlockhash = await api.getLatestBlockhash();
 
-  let web3SolanaTransaction: VersionedTransaction;
+  let solanaTransaction: KitTransaction;
   if (transaction.raw) {
-    web3SolanaTransaction = VersionedTransaction.deserialize(
-      Buffer.from(transaction.raw, "base64"),
-    );
-    if (web3SolanaTransaction.signatures.every(sig => Buffer.from(sig).equals(DUMMY_SIGNATURE))) {
-      web3SolanaTransaction.message.recentBlockhash = recentBlockhash.blockhash;
+    solanaTransaction = decodeTransaction(Buffer.from(transaction.raw, "base64"));
+    if (signatureBytes(solanaTransaction).every(sig => Buffer.from(sig).equals(DUMMY_SIGNATURE))) {
+      solanaTransaction = withRecentBlockhash(solanaTransaction, recentBlockhash.blockhash);
     }
   } else {
     const instructions = await buildInstructionsFromTransaction(logger, api, config, transaction);
-    web3SolanaTransaction = VersionedTransaction.deserialize(
-      serializeTransaction(
-        compileUnsignedTransaction({
-          payer: address,
-          blockhash: recentBlockhash.blockhash,
-          instructions,
-        }),
-      ),
-    );
+    solanaTransaction = compileUnsignedTransaction({
+      payer: address,
+      blockhash: recentBlockhash.blockhash,
+      instructions,
+    });
   }
 
   return [
-    web3SolanaTransaction,
+    solanaTransaction,
     recentBlockhash,
     (signature: Buffer, recentBlockhash?: BlockhashWithExpiryBlockHeight) => {
-      if (recentBlockhash) {
-        web3SolanaTransaction.message.recentBlockhash = recentBlockhash.blockhash;
-      }
-      web3SolanaTransaction.addSignature(new PublicKey(address), signature);
-      return web3SolanaTransaction;
+      const refreshed = recentBlockhash
+        ? withRecentBlockhash(solanaTransaction, recentBlockhash.blockhash)
+        : solanaTransaction;
+      return withSignature(refreshed, address, signature);
     },
   ];
 };

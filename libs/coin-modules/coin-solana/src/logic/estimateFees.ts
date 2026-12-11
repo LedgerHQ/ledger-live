@@ -6,7 +6,12 @@ import type {
 } from "@ledgerhq/coin-module-framework/api/index";
 import type { Logger } from "@ledgerhq/coin-module-framework/config";
 import { SolanaTokenAccountHoldsAnotherToken } from "../errors";
-import { VersionedTransaction as OnChainTransaction } from "@solana/web3.js";
+import type { Transaction as OnChainTransaction } from "@solana/kit";
+import {
+  decodeTransaction,
+  getRecentBlockhash,
+  withRecentBlockhash,
+} from "../network/chain/transaction";
 import BigNumber from "bignumber.js";
 import { isSolanaStakingTransactionIntent } from "../logic";
 import {
@@ -68,20 +73,19 @@ export async function estimateFees(
   if ("data" in intent && intent.data.type === "buffer") {
     let transaction: OnChainTransaction;
     try {
-      transaction = OnChainTransaction.deserialize(intent.data.value);
+      transaction = decodeTransaction(intent.data.value);
     } catch {
       throw new Error("Invalid or unsupported raw transaction");
     }
 
-    const { message } = transaction;
     // The framework reuses this value as `customFees`, so it must price what crafting will sign.
     if (refreshesBlockhash(transaction)) {
-      message.recentBlockhash = (await api.getLatestBlockhash()).blockhash;
+      transaction = withRecentBlockhash(transaction, (await api.getLatestBlockhash()).blockhash);
     }
 
     return {
       value: BigInt(
-        (await api.getFeeForMessage(message.serialize())) ?? feesOf(config).defaultTxFee,
+        (await api.getFeeForMessage(transaction.messageBytes)) ?? feesOf(config).defaultTxFee,
       ),
     };
   }
@@ -310,7 +314,7 @@ async function priceTxFee(
   const tx = await createDummyTx(config, address, kind, tokenProgram, mintAddress, memo);
   const [onChainTx] = await buildVersionedTransaction(logger, address, tx, api, config);
 
-  let fee = await api.getFeeForMessage(onChainTx.message.serialize());
+  let fee = await api.getFeeForMessage(onChainTx.messageBytes);
 
   if (typeof fee !== "number") {
     logger("debug", `Solana api.getFeeForMessage returned invalid fee: <${fee}>`);
@@ -647,18 +651,12 @@ async function retryWithNewBlockhash(
   config: SolanaCoinConfig,
   onChainTx: OnChainTransaction,
 ) {
-  if (onChainTx.message.recentBlockhash === undefined) {
-    throw new Error("expected recentBlockhash");
-  }
-
-  onChainTx.message.recentBlockhash = await waitNextBlockhash(
-    logger,
-    api,
-    config,
-    onChainTx.message.recentBlockhash,
+  const refreshed = withRecentBlockhash(
+    onChainTx,
+    await waitNextBlockhash(logger, api, config, getRecentBlockhash(onChainTx)),
   );
 
-  return api.getFeeForMessage(onChainTx.message.serialize());
+  return api.getFeeForMessage(refreshed.messageBytes);
 }
 
 function sleep(durationMS: number): Promise<void> {

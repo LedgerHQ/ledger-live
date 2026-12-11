@@ -28,6 +28,12 @@ function makeCoSignedTx(): string {
   );
 }
 
+const NO_ACCOUNT_TX = Buffer.concat([
+  Buffer.from([0, 0, 0, 0, 0]),
+  Buffer.alloc(32, 7),
+  Buffer.from([0]),
+]).toString("base64");
+
 function makeSerializedTx(payerKey: string = TEST_ADDRESS): string {
   const message = new TransactionMessage({
     payerKey: new PublicKey(payerKey),
@@ -80,20 +86,9 @@ describe("combine", () => {
   });
 
   it("should throw for transaction with no account keys", () => {
-    const txBase64 = makeSerializedTx();
     const signature = Buffer.alloc(64, 1).toString("hex");
 
-    const origDeserialize = VersionedTransaction.deserialize;
-    jest.spyOn(VersionedTransaction, "deserialize").mockImplementationOnce((...args) => {
-      const tx = origDeserialize(...args);
-      Object.defineProperty(tx.message, "staticAccountKeys", {
-        get: () => [],
-        configurable: true,
-      });
-      return tx;
-    });
-
-    expect(() => combine(txBase64, [signature])).toThrow("Transaction has no account keys");
+    expect(() => combine(NO_ACCOUNT_TX, [signature])).toThrow("Transaction has no account keys");
   });
 
   it("should throw for signature with wrong length", () => {

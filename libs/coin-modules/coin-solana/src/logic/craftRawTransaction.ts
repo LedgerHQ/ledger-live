@@ -1,5 +1,6 @@
 import type { CraftedTransaction } from "@ledgerhq/coin-module-framework/api/index";
-import { VersionedTransaction } from "@solana/web3.js";
+import type { Transaction } from "@solana/kit";
+import { decodeTransaction, getRecentBlockhash } from "../network/chain/transaction";
 import { isRequiredSigner } from "../utils";
 
 export async function craftRawTransaction(
@@ -9,21 +10,21 @@ export async function craftRawTransaction(
   if (!transaction || transaction.trim().length === 0) {
     throw new Error("Empty raw transaction");
   }
-  let tx: VersionedTransaction;
+  let tx: Transaction;
   try {
-    tx = VersionedTransaction.deserialize(Buffer.from(transaction, "base64"));
+    tx = decodeTransaction(Buffer.from(transaction, "base64"));
   } catch {
     throw new Error("Invalid or unsupported raw transaction");
   }
 
-  if (sender && !isRequiredSigner(tx.message, sender)) {
+  if (sender && !isRequiredSigner(tx, sender)) {
     throw new Error("Sender is not a signer of the transaction");
   }
 
   return {
     transaction,
     details: {
-      recentBlockhash: tx.message.recentBlockhash,
+      recentBlockhash: getRecentBlockhash(tx),
     },
   };
 }
