@@ -5,6 +5,7 @@ import { switchToNativeApp } from "@e2e-mobile/utils/DriverUtils";
 export type ElementHandleOptions = {
   parent?: ElementHandle;
   webview?: Webview;
+  index?: number;
 };
 
 export type ExpectTextOptions = {
@@ -26,17 +27,34 @@ export class ElementHandle {
   private readonly selector: string;
   private readonly parent?: ElementHandle;
   private readonly webview?: Webview;
+  private readonly index?: number;
 
-  constructor(selector: string, { parent, webview }: ElementHandleOptions = {}) {
+  constructor(selector: string, { parent, webview, index }: ElementHandleOptions = {}) {
     this.selector = selector;
     this.parent = parent;
-    // nested handles inherit the webview of their parent
     this.webview = webview ?? parent?.webview;
+    this.index = index;
   }
 
+  /**
+   * Get the WebdriverIO element corresponding to this handle.
+   * Refactoring this could have an impact on performance.
+   * Consult the docs and minimise driver calls and tree lookups.
+   */
   private get wdioElement(): ReturnType<WebdriverIO.Browser["$"]> {
-    return this.parent ? this.parent.wdioElement.$(this.selector) : $(this.selector);
+    if (this.index !== undefined && this.index !== 0) {
+      return this.wdioElements.at(this.index);
+    }
+    const parentScope = this.parent?.wdioElement;
+    if (this.index === 0) {
+      // return the first match without collecting all matches
+      const options = { strict: false };
+      return parentScope ? parentScope.$(this.selector, options) : $(this.selector, options);
+    }
+    // return the unique element
+    return parentScope ? parentScope.$(this.selector) : $(this.selector);
   }
+
   private get wdioElements(): ReturnType<WebdriverIO.Browser["$$"]> {
     return this.parent ? this.parent.wdioElement.$$(this.selector) : $$(this.selector);
   }
@@ -60,6 +78,18 @@ export class ElementHandle {
   nestedWebById(id: string) {
     const selector = webTestIdSelector(id);
     return new ElementHandle(selector, { parent: this });
+  }
+
+  atIndex(index: number) {
+    return new ElementHandle(this.selector, {
+      parent: this.parent,
+      webview: this.webview,
+      index,
+    });
+  }
+
+  get first() {
+    return this.atIndex(0);
   }
 
   async waitVisible(timeout = TIMEOUT.xxlarge) {
