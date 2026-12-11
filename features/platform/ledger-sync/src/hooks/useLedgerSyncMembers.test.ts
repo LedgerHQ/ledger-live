@@ -111,6 +111,23 @@ describe("useLedgerSyncMembers", () => {
     await waitFor(() => expect(listMembers).toHaveBeenCalledTimes(2));
   });
 
+  it("should list the members again when only the stream path changes, as in a rotation", async () => {
+    const listMembers = jest.fn().mockResolvedValue([member("member-1")]);
+    let stream = fakeStream("mock-root-id", "m/0'/16'/0'");
+    const client = fakeKeyRingClient({ getStream: () => stream, listMembers });
+    const { store } = renderLedgerSyncHook(() =>
+      useLedgerSyncMembers({ client, onError: jest.fn() }),
+    );
+    await waitFor(() => expect(listMembers).toHaveBeenCalledTimes(1));
+
+    stream = fakeStream("mock-root-id", "m/0'/16'/1'");
+    act(() => {
+      store.dispatch(commitKeyRingTree(newTreeUpdate("mock-root-id")));
+    });
+
+    await waitFor(() => expect(listMembers).toHaveBeenCalledTimes(2));
+  });
+
   it("should list the members again for another key tree", async () => {
     const listMembers = jest.fn().mockResolvedValue([member("member-1")]);
     let stream = fakeStream();
