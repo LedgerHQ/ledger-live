@@ -2,15 +2,9 @@ import type { EvmConfigInfo } from "@ledgerhq/coin-evm/config";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import type { AccountReadiness } from "@ledgerhq/types-live";
 import { getCurrencyConfiguration } from "../../config";
-import {
-  EXPLORER_PROBE_TIMEOUT_MS,
-  getExplorerStatusTransport,
-} from "../../network/explorerStatusTransport";
+import { EXPLORER_PROBE_TIMEOUT_MS, getExplorerStatusTransport } from "./explorerStatusTransport";
 
-export {
-  EXPLORER_PROBE_TIMEOUT_MS,
-  setExplorerStatusTransport,
-} from "../../network/explorerStatusTransport";
+export { EXPLORER_PROBE_TIMEOUT_MS, setExplorerStatusTransport } from "./explorerStatusTransport";
 
 const PROBE_PATH = "/api/v2/config/backend-version";
 const HTTP_FORBIDDEN = 403;

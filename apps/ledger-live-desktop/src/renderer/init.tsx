@@ -21,7 +21,7 @@ import { restorePayCardOnboardingWidget } from "@features/flow-pay-card-widget/s
 import i18n from "~/renderer/i18n/init";
 import { setVisualZoomLevelLimits } from "~/renderer/webFrame";
 import { db, deeplink, system } from "~/renderer/bridge";
-import { setExplorerStatusTransport } from "@ledgerhq/live-common/network/explorerStatusTransport";
+import { setExplorerStatusTransport } from "@ledgerhq/live-common/families/evm/explorerStatusTransport";
 import { startDomainCheckViolationReporting } from "~/renderer/components/Web3AppWebview/domainCheckReport";
 import each from "lodash/each";
 import { reload, getKey, flushPendingWrites } from "~/renderer/storage";
