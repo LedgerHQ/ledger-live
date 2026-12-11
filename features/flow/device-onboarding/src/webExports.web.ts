@@ -9,3 +9,4 @@ export type * from "./screens/SyncOffer/types";
 export type * from "./model/ports";
 export * from "./screens/Setup/Setup";
 export * from "./screens/Setup/components/SetupStepper/SetupStepper";
+export * from "./screens/UnseededIntro/UnseededIntro";

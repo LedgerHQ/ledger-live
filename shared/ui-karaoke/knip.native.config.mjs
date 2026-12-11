@@ -4,4 +4,5 @@ export default createDualPlatformKnipConfig({
   packagePath: "shared/ui-karaoke",
   platform: "native",
   entry: [],
+  additionalProjectExcludes: ["src/web/**"],
 });

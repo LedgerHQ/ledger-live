@@ -68,8 +68,9 @@ React props ──► 1. store props ──► 2. start fades ──► 3. each 
 ### Web
 
 - `src/web/glowShader.ts` is a copy of `glow.glsl`, compiled with `#define VERTEX` and `#define FRAGMENT` (GLSL ES 1.00, so WebGL1 runs it). `shaders.web.test.ts` fails when its uniforms, param slots or code drift from `glow.glsl`. After a shader change, copy the new `glow.glsl` into it.
-- Pixel ratio is capped at 2. The canvas fills its parent and follows its size (`ResizeObserver`). It takes no pointer events and is hidden from assistive technologies.
+- The canvas draws 1 pixel per point, even on a 2x screen: the glow is soft, and the grain is sized in points, so the browser scales it up with no visible change, for about 3 times less GPU work. The canvas fills its parent and follows its size (`ResizeObserver`). It takes no pointer events and is hidden from assistive technologies.
 - An unmount stops the loop and frees the program and the buffer. The context is not forced to be lost: React may start the glow again on the same canvas (Strict Mode), and a lost context cannot be reused. A hidden tab frees the program, the buffer and the context (`WEBGL_lose_context`), and takes them back when the tab shows again. The fades keep their time.
+- While no fade runs, the loop draws at most 30 frames a second: the glow moves slowly. A fade draws every frame. A change of props, size or screen draws the next frame at once.
 - With reduce motion the loop sleeps once nothing fades. A change of props or size draws one frame.
 
 The native code started from [benchmark-shader-solutions](https://github.com/gre/benchmark-shader-solutions) (`rn-native-compatible-dynamic`).

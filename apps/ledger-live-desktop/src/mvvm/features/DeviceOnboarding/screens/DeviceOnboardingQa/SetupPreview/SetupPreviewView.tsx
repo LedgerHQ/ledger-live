@@ -1,7 +1,7 @@
 import React from "react";
 import { Button, DialogHeader } from "@ledgerhq/lumen-ui-react";
 import { DeviceOnboardingFlowPortsProvider } from "@features/flow-device-onboarding";
-import { SetupScreen } from "@features/flow-device-onboarding/web";
+import { SetupScreen, UnseededIntroScreen } from "@features/flow-device-onboarding/web";
 import { PREVIEW_COPY } from "./copy";
 import { previewPorts } from "./previewPorts";
 import type { PreviewToggle, SetupPreviewOption, SetupPreviewViewProps } from "./types";
@@ -48,6 +48,10 @@ function PreviewOptions<TValue extends string>({
 }
 
 export function SetupPreviewView({
+  screens,
+  screen,
+  onScreenChange,
+  onStartFromIntro,
   models,
   modelId,
   onModelChange,
@@ -63,10 +67,22 @@ export function SetupPreviewView({
   onDialogOnTopChange,
   setup,
 }: SetupPreviewViewProps) {
+  const setupScreen = setup ? (
+    <DeviceOnboardingFlowPortsProvider ports={previewPorts}>
+      <SetupScreen {...setup} />
+    </DeviceOnboardingFlowPortsProvider>
+  ) : null;
+
   return (
     <div className="flex h-full gap-16 p-16" data-testid="device-onboarding-qa-setup-preview">
       <aside className="flex w-320 shrink-0 flex-col gap-16 overflow-y-auto rounded-xl bg-surface p-16">
         <DialogHeader density="expanded" title={PREVIEW_COPY.title} />
+        <PreviewOptions
+          label={PREVIEW_COPY.screen}
+          value={screen}
+          options={screens}
+          onChange={onScreenChange}
+        />
         <PreviewOptions
           label={PREVIEW_COPY.model}
           value={modelId}
@@ -99,11 +115,7 @@ export function SetupPreviewView({
         />
       </aside>
       <div className="min-w-0 flex-1 overflow-hidden rounded-xl border border-muted">
-        {setup ? (
-          <DeviceOnboardingFlowPortsProvider ports={previewPorts}>
-            <SetupScreen {...setup} />
-          </DeviceOnboardingFlowPortsProvider>
-        ) : null}
+        {screen === "intro" ? <UnseededIntroScreen onFinish={onStartFromIntro} /> : setupScreen}
       </div>
     </div>
   );
