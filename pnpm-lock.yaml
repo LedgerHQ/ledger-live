@@ -244,8 +244,8 @@ catalogs:
       specifier: 12.3.9
       version: 12.3.9
     '@ledgerhq/coin-tezos':
-      specifier: 14.3.7
-      version: 14.3.7
+      specifier: 14.3.8
+      version: 14.3.8
     '@ledgerhq/coin-xrp':
       specifier: 13.11.6
       version: 13.11.6
@@ -24365,7 +24365,7 @@ importers:
         version: link:../coin-modules/coin-sui
       '@ledgerhq/coin-tezos':
         specifier: 'catalog:'
-        version: 14.3.7(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(encoding@0.1.13)
+        version: 14.3.8(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(encoding@0.1.13)
       '@ledgerhq/coin-ton':
         specifier: workspace:^
         version: link:../coin-modules/coin-ton
@@ -33865,8 +33865,8 @@ packages:
     peerDependencies:
       '@ledgerhq/live-network': ^3.1.0
 
-  '@ledgerhq/coin-tezos@14.3.7':
-    resolution: {integrity: sha512-2F8nrE6EMRpuHDBdqz0ml4wzwhE5Kg5ka3LNw/nh5TLRatmH8NrXtkxlOTEdn8S63QT2ZESFL+mOzlVdGtMzwQ==}
+  '@ledgerhq/coin-tezos@14.3.8':
+    resolution: {integrity: sha512-hD8Kq3o/h6OxgOWlsrPmBEK71Yqxkx8EXHKRMvJbn4YxG0wl7Hn5OjN5paBDbUGA+T2mknpIUzmhV3JrQNG0LQ==}
     peerDependencies:
       '@ledgerhq/live-network': ^3.1.0
 
@@ -53434,7 +53434,7 @@ snapshots:
     transitivePeerDependencies:
       - debug
 
-  '@ledgerhq/coin-tezos@14.3.7(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(encoding@0.1.13)':
+  '@ledgerhq/coin-tezos@14.3.8(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(encoding@0.1.13)':
     dependencies:
       '@ledgerhq/coin-module-framework': 13.8.0
       '@ledgerhq/live-network': 3.4.1(axios@1.21.1(debug@4.4.3))
