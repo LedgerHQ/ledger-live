@@ -3203,6 +3203,33 @@
         "nothingMoves": "First, a quick Genuine Check.",
         "setUp": "It cryptographically verifies your Ledger OS™ authenticity.",
         "cta": "Start Genuine Check"
+      },
+      "recover": {
+        "tooManyBackups": "There’s no such thing as too many backups.",
+        "encryptedBackup": "Especially an encrypted backup.",
+        "thereWhenYouNeedIt": "A backup that’s there when you need it.",
+        "title": "Restore access to your wallet with Ledger Recover",
+        "description": "Physical recovery sheets get lost or damaged. Ledger Recover keeps an encrypted backup linked to your identity.",
+        "price": "Service provided by Coincover. First month free then $9.99/month. Cancel anytime. T&Cs apply.",
+        "protect": "Start your free trial",
+        "skip": "Skip for now",
+        "sheet": {
+          "title": "How does Ledger Recover work?",
+          "identity": {
+            "title": "Protected by your identity",
+            "description": "Your face and ID are the key to unlock a restore."
+          },
+          "security": {
+            "title": "Enhanced digital security",
+            "description": "Keys encrypted and split into three pieces securely stored."
+          },
+          "legacy": {
+            "title": "Recover anytime, anywhere",
+            "description": "Restore your entire wallet with your ID and a Ledger device."
+          },
+          "start": "Get started now (~10min)",
+          "remindLater": "Remind me later"
+        }
       }
     },
     "checks": {

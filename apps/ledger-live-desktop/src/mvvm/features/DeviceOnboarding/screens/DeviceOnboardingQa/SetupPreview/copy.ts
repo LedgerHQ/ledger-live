@@ -3,6 +3,8 @@ export const PREVIEW_COPY = {
   screen: "Screen",
   introScreen: "Intro karaoke",
   setupScreen: "Setup",
+  recoverScreen: "Recover pitch",
+  recoverDetail: "Recover detail dialog",
   model: "Device model",
   machineState: "Machine state",
   recoveryKey: "Recovery Key support",

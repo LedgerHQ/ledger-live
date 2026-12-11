@@ -45,3 +45,12 @@ export function glowOfScene(scene: KaraokeScene, isBottomGlowDue: boolean): Kara
       return { showTop: false, showBottom: true, delayMs: FINAL_READING_MS };
   }
 }
+
+/** The wait before a phrase gives way to the next step; a list shorter than the phrases repeats its last wait. */
+export function autoAdvanceDelayOf(
+  autoAdvanceMs: number | readonly number[] | undefined,
+  phraseIndex: number,
+): number | undefined {
+  if (typeof autoAdvanceMs !== "object") return autoAdvanceMs;
+  return autoAdvanceMs[Math.min(phraseIndex, autoAdvanceMs.length - 1)];
+}
