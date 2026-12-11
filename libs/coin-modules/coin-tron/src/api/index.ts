@@ -38,7 +38,14 @@ import {
   validateAddress,
   validateIntent,
 } from "../logic";
-import { TRONIFY_FEE_OPTION_ID, isTronifyPayAsset } from "../logic/constants";
+import {
+  TRONIFY_FEE_OPTION_ID,
+  TRONIFY_TRX_FEE_OPTION_ID,
+  isTronifyPayAsset,
+  parseRentPayCoin,
+  rentPayCoinOf,
+  type RentPayCoin,
+} from "../logic/constants";
 import { TRONIFY_PROVIDER } from "../logic/energyProviders";
 import {
   awaitEnergyDelivery,
@@ -62,11 +69,12 @@ import type {
 } from "../logic/energyRent";
 import { defaultFetchParams, findBlock, getLastBlock } from "../network";
 import type { TronMemo, TronTxData } from "../types";
+import { EnergyRentUnsupportedIntent, TronifyApiError } from "../types/errors";
 
 const MAX_TRONGRID_LIMIT = 200;
 
 // Re-exported for consumers (the generic fee-picker); canonical definition lives in logic/constants.
-export { TRONIFY_FEE_OPTION_ID };
+export { TRONIFY_FEE_OPTION_ID, TRONIFY_TRX_FEE_OPTION_ID };
 
 // Checked against CoinModuleImpl with `satisfies` rather than annotated as it, so the precise shape
 // survives and a caller sees exactly which methods exist.
@@ -97,13 +105,12 @@ export function createApi() {
     },
     estimateFees: async (context, transactionIntent, options?) => {
       const config = await context.config();
-      if (options?.feeOption?.feeOptionId === TRONIFY_FEE_OPTION_ID) {
-        return estimateTronifyFees(context.logger, config, transactionIntent);
-      }
-      return estimateFees(context.logger, config, transactionIntent);
+      const payCoin = rentPayCoinOf(options?.feeOption?.feeOptionId);
+      return payCoin
+        ? estimateTronifyFees(context.logger, config, transactionIntent, payCoin)
+        : estimateFees(context.logger, config, transactionIntent);
     },
-    // Fee-option discovery (ADR-050 Option 3): advertises [tronify, standard] for eligible TRC-20
-    // sends, [standard] otherwise. See logic/feeOptions.ts.
+    // Fee-option discovery (ADR-050 Option 3). See logic/feeOptions.ts.
     listFeeOptions: (context, transactionIntent) => listFeeOptionsLogic(context, transactionIntent),
     getAccountInfo: async (context, address): Promise<AccountInfo> => {
       const config = await context.config();
@@ -166,8 +173,27 @@ export function createApi() {
   return base;
 }
 
+function requireRentPayCoin(feeOptionId: string): RentPayCoin {
+  const payCoin = rentPayCoinOf(feeOptionId);
+  if (!payCoin) {
+    throw new EnergyRentUnsupportedIntent(`"${feeOptionId}" is not a Tronify fee option`);
+  }
+  return payCoin;
+}
+
+function assertPaidAsOption(feeOptionId: string, payCoin: RentPayCoin | null): void {
+  const expected = requireRentPayCoin(feeOptionId);
+  if (payCoin !== expected) {
+    throw new TronifyApiError(
+      `The "${feeOptionId}" fee option is paid in ${expected}, not ${payCoin ?? "an unknown coin"}`,
+      { rule: "payCoin" },
+    );
+  }
+}
+
 /** Energy-rent seam (Tronify sponsored send), kept off {@link createApi} since it isn't part of the
- * generic `CoinModuleImpl`/`CoinModuleApi` contract; resolved via the registry's sponsored-API loaders. */
+ * generic `CoinModuleImpl`/`CoinModuleApi` contract; resolved via the registry's sponsored-API loaders.
+ * Without a fee option id, its calls price and pay the rent in USDT. */
 export function createSponsoredSendApi(context: TronContext) {
   return {
     feeOptionId: TRONIFY_FEE_OPTION_ID,
@@ -181,16 +207,31 @@ export function createSponsoredSendApi(context: TronContext) {
     listFeeOptions: (intent: TransactionIntent<TronMemo, TronTxData>) =>
       listFeeOptionsLogic(context, intent),
     // Called with logger+config directly, not a framework Context.
-    estimateSponsoredFeeQuote: async (intent: TransactionIntent<TronMemo, TronTxData>) =>
-      estimateSponsoredFeeQuote(context.logger, await context.config(), intent),
+    estimateSponsoredFeeQuote: async (
+      intent: TransactionIntent<TronMemo, TronTxData>,
+      feeOptionId: string = TRONIFY_FEE_OPTION_ID,
+    ) => {
+      const payCoin = requireRentPayCoin(feeOptionId);
+      return estimateSponsoredFeeQuote(context.logger, await context.config(), intent, payCoin);
+    },
     buildEnergyRentRequest: async (
       intent: TransactionIntent<TronMemo, TronTxData>,
       approvedFee: bigint,
-    ) => buildEnergyRentRequest(context.logger, await context.config(), intent, approvedFee),
-    craftEnergyRentTransaction: async (request: EnergyRentRequest) =>
-      craftEnergyRentTransaction(context.logger, await context.config(), request),
+      feeOptionId: string = TRONIFY_FEE_OPTION_ID,
+    ) => {
+      const payCoin = requireRentPayCoin(feeOptionId);
+      const config = await context.config();
+      return buildEnergyRentRequest(context.logger, config, intent, approvedFee, payCoin);
+    },
+    craftEnergyRentTransaction: async (
+      request: EnergyRentRequest,
+      feeOptionId: string = TRONIFY_FEE_OPTION_ID,
+    ) => {
+      assertPaidAsOption(feeOptionId, request.payCoin);
+      return craftEnergyRentTransaction(context.logger, await context.config(), request);
+    },
     classifyRentOrderError,
-    // Tronify is paid in USDT, so only a USDT send is worth asking it about.
+    // Tronify is offered on USDT sends only, so only a USDT send is worth asking it about.
     paysFeeIn: (asset: AssetInfo) => isTronifyPayAsset(asset),
     // Kept out of listFeeOptions: it runs per keystroke and cannot carry a blocked state.
     checkEligibility: async () =>
@@ -221,7 +262,10 @@ export function createSponsoredSendApi(context: TronContext) {
       transaction: EnergyRentUnsignedTransaction,
       deviceSignature: string,
     ) => buildSignedEnergyRentTransaction(transaction, deviceSignature),
-    rentPayment: (order: EnergyRentOrder) => rentPayment(order),
+    rentPayment: (order: EnergyRentOrder, feeOptionId: string = TRONIFY_FEE_OPTION_ID) => {
+      assertPaidAsOption(feeOptionId, parseRentPayCoin(order.payCoinCode));
+      return rentPayment(order);
+    },
   };
 }
 
