@@ -634,8 +634,8 @@ catalogs:
       specifier: 20.51.3
       version: 20.51.3
     electron:
-      specifier: 45.3.4
-      version: 45.3.4
+      specifier: 45.6.2
+      version: 45.6.2
     expo:
       specifier: 57.0.31
       version: 57.0.31
@@ -1114,7 +1114,7 @@ importers:
         version: 7.19.0(@datadog/browser-logs@7.19.0)
       '@datadog/electron-sdk':
         specifier: 1.0.0
-        version: 1.0.0(electron@45.3.4)
+        version: 1.0.0(electron@45.6.2)
       '@devtools/bindings':
         specifier: workspace:*
         version: link:../../devtools/bindings
@@ -2072,7 +2072,7 @@ importers:
         version: 26.15.3
       electron:
         specifier: 'catalog:'
-        version: 45.3.4
+        version: 45.6.2
       electron-builder:
         specifier: 26.15.3
         version: 26.15.3
@@ -10415,7 +10415,7 @@ importers:
         version: typescript@7.0.2
       electron:
         specifier: 'catalog:'
-        version: 45.3.4
+        version: 45.6.2
       oxfmt:
         specifier: 'catalog:'
         version: 0.79.0
@@ -41681,8 +41681,8 @@ packages:
   electron-updater@6.6.2:
     resolution: {integrity: sha512-Cr4GDOkbAUqRHP5/oeOmH/L2Bn6+FQPxVLZtPbcmKZC63a1F3uu5EefYOssgZXG3u/zBlubbJ5PJdITdMVggbw==}
 
-  electron@45.3.4:
-    resolution: {integrity: sha512-cqU5u6arfGd9KJvCODjj32ckxkDQbweTL3v8J51tAsKGmDWYKcAqszvie0NDKBIGl6Ze19QTL74yIAUHrqNDig==}
+  electron@45.6.2:
+    resolution: {integrity: sha512-n6NrlspY+su2gB3NlYQF7Vk1Mn0Je88eH9ccUyIaAxp2j5JwmFkzQn0Pmw6rPwJOD0tFpTQJps8E5fZv2bbuhA==}
     engines: {node: '>= 22.12.0'}
     hasBin: true
 
@@ -51566,10 +51566,10 @@ snapshots:
     optionalDependencies:
       '@datadog/browser-logs': 7.19.0(@datadog/browser-rum@7.19.0)
 
-  '@datadog/electron-sdk@1.0.0(electron@45.3.4)':
+  '@datadog/electron-sdk@1.0.0(electron@45.6.2)':
     dependencies:
       dd-trace: 6.10.0
-      electron: 45.3.4
+      electron: 45.6.2
     transitivePeerDependencies:
       - '@openfeature/server-sdk'
 
@@ -62582,7 +62582,7 @@ snapshots:
       semver: 7.8.5
       tiny-typed-emitter: 2.1.0
 
-  electron@45.3.4:
+  electron@45.6.2:
     dependencies:
       '@electron-internal/extract-zip': 1.0.4
       '@electron/get': 5.0.0
