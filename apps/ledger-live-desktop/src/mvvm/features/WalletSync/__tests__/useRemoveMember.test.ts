@@ -2,7 +2,7 @@ import { renderHook, waitFor } from "tests/testSetup";
 import { Flow, Step } from "~/renderer/reducers/walletSync";
 import { useRemoveMember } from "../hooks/useRemoveMember";
 import { KeyRingMemberIdSchema } from "@domain/entity-key-ring";
-import type { KeyRingMember } from "@features/platform-key-ring";
+import { toKeyRingError, type KeyRingMember } from "@features/platform-key-ring";
 import { keyRingTreeUpdateFixture } from "@features/platform-key-ring/testing";
 import { mockKeyRingTreeRecord } from "@domain/entity-key-ring/schema.mock";
 import { mockKeyRingState } from "@domain/entity-key-ring/slice.mock";
@@ -17,7 +17,9 @@ const mockMember: KeyRingMember = {
 const ROTATED_TREE_RECORD = mockKeyRingTreeRecord({ applicationPath: "m/0'/16'/1'" });
 
 function keyRingError(name: string): Error {
-  return Object.assign(new Error(name), { name });
+  const error = toKeyRingError(Object.assign(new Error(name), { name }));
+  if (!error) throw new Error(`${name} is not a key ring error`);
+  return error;
 }
 
 const Mocks = {

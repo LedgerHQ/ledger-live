@@ -7,8 +7,10 @@ import type { Intent } from "@features/platform-device-intent";
 import { KeyRingTreeIdSchema, type KeyRingTreeRecord } from "@domain/entity-key-ring";
 import type { AppDispatch } from "~/state-manager/configureStore";
 import {
+  mapKeyRingErrorToFailure,
   resetKeyRingState,
   selectKeyRingSession,
+  toKeyRingError,
   type KeyRingActivation,
   type KeyRingActivationOutcome,
   type KeyRingFailureReason,
@@ -103,6 +105,12 @@ function emit(jobState: KeyRingJobState, intent = lastIntent()) {
 
 function deliver(result: unknown, intent = lastIntent()) {
   act(() => intent.onResult?.(result));
+}
+
+function failedFromV1Error(name: string): KeyRingJobState {
+  const error = toKeyRingError(Object.assign(new Error(name), { name }));
+  if (!error) throw new Error(`${name} is not a key ring error`);
+  return mapKeyRingErrorToFailure(error);
 }
 
 function failed(reason: KeyRingFailureReason): KeyRingJobState {
@@ -513,7 +521,7 @@ describe("Ledger Sync device steps on DIE", () => {
     it("should bring the panel back on the unsecured ledger step after a not-allowed failure", async () => {
       const { store } = await startRemoval();
 
-      emit(failed("not-allowed"));
+      emit(failedFromV1Error("TrustchainNotAllowed"));
 
       expect(store.getState().walletSync.step).toBe(Step.UnsecuredLedger);
       expectPanelWithoutDeviceStep();
