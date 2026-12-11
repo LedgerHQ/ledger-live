@@ -1,5 +1,7 @@
 import { track, trackPage } from "@shared/analytics";
 import React from "react";
+import { FlatList } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import BigNumber from "bignumber.js";
 import {
   countervaluesTestUserSettings,
@@ -572,6 +574,27 @@ describe("DetailedAllocation Integration Tests", () => {
       rerender(sheet(false));
 
       expect(trackPage).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("safe area", () => {
+    const DEVICE_BOTTOM_INSET = 34;
+    const deviceMetrics = {
+      frame: { x: 0, y: 0, width: 390, height: 844 },
+      insets: { top: 47, left: 0, right: 0, bottom: DEVICE_BOTTOM_INSET },
+    };
+
+    it("should end the list with the bottom inset of the device plus 24", () => {
+      render(
+        <SafeAreaProvider initialMetrics={deviceMetrics}>
+          <DetailedAllocation isOpen onClose={mockOnClose} />
+        </SafeAreaProvider>,
+        { overrideInitialState: mockStateWithAccounts },
+      );
+
+      expect(screen.UNSAFE_getByType(FlatList).props.contentContainerStyle).toEqual(
+        expect.objectContaining({ paddingBottom: DEVICE_BOTTOM_INSET + 24 }),
+      );
     });
   });
 

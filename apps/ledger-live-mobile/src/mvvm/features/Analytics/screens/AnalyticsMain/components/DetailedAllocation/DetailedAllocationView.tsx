@@ -1,12 +1,9 @@
-import React, { useCallback } from "react";
-import type { ListRenderItemInfo } from "react-native";
-import { BottomSheetFlatList, BottomSheetHeader } from "@ledgerhq/lumen-ui-rnative";
-import { useStyleSheet } from "@ledgerhq/lumen-ui-rnative/styles";
+import React from "react";
+import { BottomSheetHeader } from "@ledgerhq/lumen-ui-rnative";
 import { TrackScreen } from "@shared/analytics-react";
-import { QueuedBottomSheet, useBottomSheetBottomInset } from "@shared/ui-queued-bottom-sheet";
-import { AllocationDonut } from "./components/AllocationDonut";
-import { AllocationListItem } from "./components/AllocationListItem";
-import type { AllocationRow, DetailedAllocationViewProps } from "./types";
+import { QueuedBottomSheet } from "@shared/ui-queued-bottom-sheet";
+import { AllocationList } from "./components/AllocationList";
+import type { DetailedAllocationViewProps } from "./types";
 
 export function DetailedAllocationView({
   isOpen,
@@ -21,26 +18,6 @@ export function DetailedAllocationView({
   onRowPress,
   onClose,
 }: DetailedAllocationViewProps) {
-  const bottomInset = useBottomSheetBottomInset();
-  const listStyles = useStyleSheet(
-    theme => ({ content: { paddingBottom: bottomInset + theme.spacings.s24 } }),
-    [bottomInset],
-  );
-
-  const renderItem = useCallback(
-    ({ item }: ListRenderItemInfo<AllocationRow>) => (
-      <AllocationListItem
-        row={item}
-        isDimmed={activeId !== null && activeId !== item.id}
-        hideNetwork={hideNetwork}
-        onPress={onRowPress}
-      />
-    ),
-    [activeId, hideNetwork, onRowPress],
-  );
-
-  const keyExtractor = useCallback((item: AllocationRow) => item.id, []);
-
   return (
     <QueuedBottomSheet
       testID="detailed-allocation-sheet"
@@ -50,24 +27,16 @@ export function DetailedAllocationView({
       enableHandlePanningGesture={false}
     >
       <BottomSheetHeader spacing density="compact" title={title} />
-      <BottomSheetFlatList
-        data={rows}
-        extraData={activeId}
-        renderItem={renderItem}
-        keyExtractor={keyExtractor}
-        contentContainerStyle={listStyles.content}
-        alwaysBounceVertical={false}
-        showsVerticalScrollIndicator={false}
-        ListHeaderComponent={
-          <AllocationDonut
-            segments={segments}
-            assetsCount={assetsCount}
-            activeId={activeId}
-            centers={centers}
-            accessibilityLabel={title}
-            onActiveIdChange={onActiveIdChange}
-          />
-        }
+      <AllocationList
+        title={title}
+        rows={rows}
+        segments={segments}
+        assetsCount={assetsCount}
+        hideNetwork={hideNetwork}
+        activeId={activeId}
+        centers={centers}
+        onActiveIdChange={onActiveIdChange}
+        onRowPress={onRowPress}
       />
       {isOpen ? <TrackScreen category="Analytics" name="Allocation" /> : null}
     </QueuedBottomSheet>
