@@ -42,7 +42,7 @@ function makeStakeAccountStub(
   return {
     account: {
       onChainAcc: {
-        pubkey: { toBase58: () => pubkey },
+        pubkey,
         account: { lamports },
       },
       info: {

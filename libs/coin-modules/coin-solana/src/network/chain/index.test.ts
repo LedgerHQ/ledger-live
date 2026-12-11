@@ -1019,7 +1019,6 @@ describe("index", () => {
     describe("getStakeAccountsByWithdrawAuth", () => {
       const mockServer = setupServer();
       const authAddr = "AuthorityAddress111111111111111111111111111";
-      const filters = [{ memcmp: { offset: 44, bytes: authAddr } }];
 
       beforeAll(() => mockServer.listen({ onUnhandledRequest: "error" }));
       afterEach(() => mockServer.resetHandlers());
@@ -1039,7 +1038,7 @@ describe("index", () => {
         const result = await getChainAPI(FAKE_CONFIG).getStakeAccountsByWithdrawAuth(authAddr);
 
         expect(calls).toBe(2);
-        expect(result.map(({ pubkey }) => pubkey.toBase58())).toEqual([FIRST_STAKE_ACCOUNT]);
+        expect(result.map(({ pubkey }) => pubkey)).toEqual([FIRST_STAKE_ACCOUNT]);
       });
 
       it("surfaces a rate-limited call when the config allows no retry", async () => {
@@ -1080,15 +1079,18 @@ describe("index", () => {
 
         const result = await getChainAPI(FAKE_CONFIG).getStakeAccountsByWithdrawAuth(authAddr);
 
-        expect(result.map(({ pubkey }) => pubkey.toBase58())).toEqual([
+        expect(result.map(({ pubkey }) => pubkey)).toEqual([
           FIRST_STAKE_ACCOUNT,
           SECOND_STAKE_ACCOUNT,
         ]);
         // Only the cursor ends the pagination, so it has to be sent back as-is.
         expect(cursors).toEqual([undefined, "page-2-cursor"]);
-        // The raw RPC sends base58 strings where web3.js parses PublicKeys, so both
-        // paths have to agree on the shape.
-        expect(result[0].account.owner).toBeInstanceOf(PublicKey);
+        expect(result[0].account).toEqual({
+          lamports: 1000,
+          owner: StakeProgram.programId.toBase58(),
+          executable: false,
+          data: { program: "stake", parsed: { type: "uninitialized" }, space: 200 },
+        });
       });
 
       it("maps an RPC error to a NetworkError", async () => {
@@ -1105,24 +1107,74 @@ describe("index", () => {
         ).rejects.toBeInstanceOf(NetworkError);
       });
 
-      it("falls back to getProgramAccounts when the endpoint has no V2 method", async () => {
-        // devnet, testnet and the local test validator run vanilla agave, which does
-        // not implement getProgramAccountsV2.
-        const v1Accounts = [{ pubkey: new PublicKey(FIRST_STAKE_ACCOUNT), account: {} }];
-        const getParsedProgramAccounts = jest.fn().mockResolvedValue(v1Accounts);
-        jest
-          .mocked(Connection)
-          .mockImplementation(() => ({ getParsedProgramAccounts }) as unknown as Connection);
-        mockServer.use(
-          http.post(FAKE_CONFIG.endpoint, () =>
-            rpcJson({ error: { code: -32601, message: "Method not found" } }),
-          ),
-        );
+      describe("when the endpoint has no V2 method", () => {
+        const requests: Array<{ method: string; params: unknown[] }> = [];
 
-        const result = await getChainAPI(FAKE_CONFIG).getStakeAccountsByWithdrawAuth(authAddr);
+        beforeEach(() => {
+          requests.length = 0;
+        });
 
-        expect(result).toBe(v1Accounts);
-        expect(getParsedProgramAccounts).toHaveBeenCalledWith(StakeProgram.programId, { filters });
+        const answerV1With = (accounts: unknown[]) =>
+          mockServer.use(
+            http.post(FAKE_CONFIG.endpoint, async ({ request }) => {
+              const { method, params } = (await request.json()) as {
+                method: string;
+                params: unknown[];
+              };
+              requests.push({ method, params });
+              return method === "getProgramAccountsV2"
+                ? rpcJson({ error: { code: -32601, message: "Method not found" } })
+                : rpcJson({ result: accounts });
+            }),
+          );
+
+        it("falls back to getProgramAccounts with the same filters", async () => {
+          answerV1With([stakeAccount(FIRST_STAKE_ACCOUNT)]);
+
+          await getChainAPI(FAKE_CONFIG).getStakeAccountsByWithdrawAuth(authAddr);
+
+          expect(requests.map(({ method }) => method)).toEqual([
+            "getProgramAccountsV2",
+            "getProgramAccounts",
+          ]);
+          expect(requests[1].params).toEqual([
+            StakeProgram.programId.toBase58(),
+            {
+              commitment: "confirmed",
+              encoding: "jsonParsed",
+              filters: [{ memcmp: { bytes: authAddr, encoding: "base58", offset: 44 } }],
+            },
+          ]);
+        });
+
+        it("reads the same accounts as the paginated read, with number fields", async () => {
+          const delegated = {
+            ...stakeAccount(FIRST_STAKE_ACCOUNT),
+            account: {
+              ...stakeAccount(FIRST_STAKE_ACCOUNT).account,
+              data: {
+                program: "stake",
+                parsed: { type: "delegated", info: { stake: { creditsObserved: 100 } } },
+                space: 200,
+              },
+            },
+          };
+          answerV1With([delegated]);
+
+          const result = await getChainAPI(FAKE_CONFIG).getStakeAccountsByWithdrawAuth(authAddr);
+
+          expect(result).toEqual([
+            {
+              pubkey: FIRST_STAKE_ACCOUNT,
+              account: {
+                lamports: 1000,
+                owner: StakeProgram.programId.toBase58(),
+                executable: false,
+                data: delegated.account.data,
+              },
+            },
+          ]);
+        });
       });
     });
   });

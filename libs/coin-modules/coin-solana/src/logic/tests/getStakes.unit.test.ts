@@ -23,7 +23,7 @@ const mockGetStakeAccounts = getStakeAccounts as unknown as jest.MockedFunction<
 const mockEstimateTxFee = estimateTxFee as jest.MockedFunction<typeof estimateTxFee>;
 
 const TEST_ADDRESS = "HxCvgjSbF8HMt3fj8P3j49jmajNCMwKAqBu79HUDPtkM";
-const STAKE_PUBKEY = new PublicKey("AjmMiagw33Ad4WdPR3y2QWsDXaLxmsiSZEpMfpT1Q9uZ");
+const STAKE_PUBKEY = "AjmMiagw33Ad4WdPR3y2QWsDXaLxmsiSZEpMfpT1Q9uZ";
 const VOTER_PUBKEY = new PublicKey("EvnRmnMrd69kFdbLMxWkTn1icZ7DCceRhvmb2SJXqDo4");
 const EPOCH = 400;
 
@@ -94,8 +94,8 @@ describe("getStakes", () => {
 
     expect(result.items).toHaveLength(1);
     const stake = result.items[0];
-    expect(stake.uid).toBe(STAKE_PUBKEY.toBase58());
-    expect(stake.address).toBe(STAKE_PUBKEY.toBase58());
+    expect(stake.uid).toBe(STAKE_PUBKEY);
+    expect(stake.address).toBe(STAKE_PUBKEY);
     expect(stake.delegate).toBe(VOTER_PUBKEY.toBase58());
     expect(stake.state).toBe("active");
     expect(stake.asset).toEqual({ type: "native" });
@@ -271,7 +271,7 @@ describe("mapStakeAccountsToSolanaStakes", () => {
 
     expect(result).toHaveLength(1);
     const stake = result[0];
-    expect(stake.stakeAccAddr).toBe(STAKE_PUBKEY.toBase58());
+    expect(stake.stakeAccAddr).toBe(STAKE_PUBKEY);
     expect(stake.stakeAccBalance).toBe(5_000_000_000);
     expect(stake.rentExemptReserve).toBe(2282880);
     expect(stake.hasStakeAuth).toBe(true);

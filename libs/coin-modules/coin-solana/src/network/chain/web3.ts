@@ -8,7 +8,6 @@ import {
   TOKEN_2022_PROGRAM_ID,
 } from "@solana/spl-token";
 import {
-  Connection,
   PublicKey,
   StakeProgram,
   SystemProgram,
@@ -24,7 +23,6 @@ import { findAssociatedTokenAccountAddress, getTokenAccountProgramId } from "../
 import { createAddressWithSeed } from "../../helpers/pda";
 import { STAKE_PROGRAM_ADDRESS } from "@solana-program/stake";
 import { address as toAddress } from "@solana/kit";
-import { Awaited } from "../../logic";
 import {
   SolanaTokenProgram,
   StakeCreateAccountCommand,
@@ -52,6 +50,7 @@ import { MintAccountInfo, TokenAccountInfo } from "./account/token";
 import { VoteAccountInfo } from "./account/vote";
 import { PARSED_PROGRAMS } from "./program/constants";
 import { ChainAccount, ChainAPI } from ".";
+import type { ProgramAccount } from "./rpc/program-accounts";
 
 const MEMO_PROGRAM_ID = "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr";
 
@@ -60,9 +59,7 @@ export type ParsedOnChainTokenAccount = {
   account: ChainAccount & { data: ParsedAccountData };
 };
 
-type ParsedOnChainStakeAccount = Awaited<
-  ReturnType<Connection["getParsedProgramAccounts"]>
->[number];
+type ParsedOnChainStakeAccount = ProgramAccount;
 
 export type ParsedOnChainTokenAccountWithInfo = {
   onChainAcc: ParsedOnChainTokenAccount;

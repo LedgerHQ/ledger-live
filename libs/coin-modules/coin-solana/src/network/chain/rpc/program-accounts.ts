@@ -1,15 +1,13 @@
-import { Connection, GetProgramAccountsFilter, PublicKey } from "@solana/web3.js";
 import type { KyInstance } from "ky";
+import type { ChainAccount } from "..";
 
-type ParsedProgramAccounts = Awaited<ReturnType<Connection["getParsedProgramAccounts"]>>;
+export type ProgramAccount = { pubkey: string; account: ChainAccount };
 
-type ParsedAccount = ParsedProgramAccounts[number]["account"];
+export type MemcmpFilter = { memcmp: { offset: number; bytes: string } };
 
-// Same entries as V1, except the raw RPC hands back base58 strings where web3.js
-// parses PublicKeys.
 type RawAccount = {
   pubkey: string;
-  account: Omit<ParsedAccount, "owner"> & { owner: string };
+  account: ChainAccount;
 };
 
 type V2Response =
@@ -31,28 +29,33 @@ const METHOD_NOT_FOUND = -32601;
 const MAX_PAGES = 100;
 
 /**
- * Paginated drop-in for `Connection.getParsedProgramAccounts`.
+ * Paginated read of the parsed accounts of a program.
  *
  * Helius deprioritizes large getProgramAccounts requests and wants the paginated
  * getProgramAccountsV2 instead, but V2 is a Helius extension rather than standard Solana
  * RPC: vanilla agave answers -32601, which covers devnet and testnet (public cluster
  * endpoints), the coin tester's local validator, and any provider we switch to through the
  * remotely configurable rpcUrl. So we try V2 and fall back to V1.
- * web3.js has no helper for V2, hence the raw JSON-RPC call.
+ * Kit has no method for V2, hence the raw JSON-RPC call.
  *
  * @see https://www.helius.dev/docs/api-reference/rpc/http/getprogramaccountsv2
  */
-export const paginatedProgramAccounts = (
-  connection: Connection,
-  endpoint: string,
-  http: KyInstance,
-  logger?: (url: string, options: unknown) => void,
-) => ({
+export const paginatedProgramAccounts = ({
+  endpoint,
+  http,
+  logger,
+  readAllAtOnce,
+}: {
+  endpoint: string;
+  http: KyInstance;
+  logger?: ((url: string, options: unknown) => void) | undefined;
+  readAllAtOnce: (programId: string, filters: MemcmpFilter[]) => Promise<ProgramAccount[]>;
+}) => ({
   getParsedProgramAccounts: async (
-    programId: PublicKey,
-    { filters }: { filters: GetProgramAccountsFilter[] },
-  ): Promise<ParsedProgramAccounts> => {
-    const accounts: ParsedProgramAccounts = [];
+    programId: string,
+    { filters }: { filters: MemcmpFilter[] },
+  ): Promise<ProgramAccount[]> => {
+    const accounts: ProgramAccount[] = [];
     let paginationKey: string | undefined;
 
     for (let page = 0; page < MAX_PAGES; page++) {
@@ -61,10 +64,10 @@ export const paginatedProgramAccounts = (
         id: 1,
         method: "getProgramAccountsV2",
         params: [
-          programId.toBase58(),
+          programId,
           {
             encoding: "jsonParsed",
-            // Connection is built with "confirmed"; keep the raw call consistent.
+            // The Kit rpc reads at "confirmed"; keep the raw call consistent.
             commitment: "confirmed",
             limit: 1000, // Helius recommends 1000-5000; one page covers any real account
             filters,
@@ -72,23 +75,22 @@ export const paginatedProgramAccounts = (
           },
         ],
       };
-      // Connection requests are logged through fetchMiddleware; mirror it here so this
-      // raw call still shows up in the network log.
+      // The Kit rpc requests are logged; mirror it here so this raw call still shows up in the
+      // network log.
       logger?.(endpoint, { method: "POST", body: JSON.stringify(body) });
 
       const { result, error }: V2Response = await http.post(endpoint, { json: body }).json();
 
       if (error) {
         // No V2 here, and V1 returns the whole set in one call.
-        if (error.code === METHOD_NOT_FOUND)
-          return connection.getParsedProgramAccounts(programId, { filters });
+        if (error.code === METHOD_NOT_FOUND) return readAllAtOnce(programId, filters);
         throw new Error(error.message);
       }
 
       accounts.push(
-        ...result.accounts.map(({ pubkey, account }) => ({
-          pubkey: new PublicKey(pubkey),
-          account: { ...account, owner: new PublicKey(account.owner) },
+        ...result.accounts.map(({ pubkey, account: { data, executable, lamports, owner } }) => ({
+          pubkey,
+          account: { data, executable, lamports, owner },
         })),
       );
 
