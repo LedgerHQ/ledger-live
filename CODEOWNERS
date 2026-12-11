@@ -419,7 +419,7 @@ features/platform/wallet-api-operation-details/                          @ledger
 domain/entity/predictions/                                               @ledgerhq/ptx
 devtools/predictions/                                                    @ledgerhq/ptx
 domain/api/card-management/                                              @ledgerhq/ptx
-/domain/api/swap-quotes/                                 @ledgerhq/ptx
+domain/api/swap/                                                         @ledgerhq/ptx
 /shared/api-services/src/services/card/                                  @ledgerhq/ptx
 /shared/api-services/src/services/earn/                                  @ledgerhq/ptx
 apps/ledger-live-desktop/src/renderer/components/ProviderIcon/       					@ledgerhq/ptx

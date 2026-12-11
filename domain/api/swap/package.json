@@ -1,5 +1,5 @@
 {
-  "name": "@domain/api-swap-quotes",
+  "name": "@domain/api-swap",
   "version": "0.4.2",
   "private": true,
   "description": "Domain API client for the swap quotes aggregator: RTK Query endpoint for the /quote request",
@@ -7,7 +7,7 @@
   "types": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./store": "./src/store/store.ts",
+    "./store": "./src/quotes/store/store.ts",
     "./package.json": "./package.json"
   },
   "sideEffects": false,

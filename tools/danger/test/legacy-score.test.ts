@@ -118,7 +118,7 @@ describe("classify", () => {
       "libs/ledger-live-common/src/a.test.ts",
       "libs/ledger-live-common/src/__tests__/a.ts",
       "libs/ledger-live-common/src/wallet-api/Exchange/quotes/fixtures/rawQuotes.ts",
-      "domain/api/swap-quotes/src/fixtures/rawQuotes.ts",
+      "domain/api/swap/src/quotes/fixtures/rawQuotes.ts",
       "apps/ledger-live-mobile/src/mvvm/features/X/__integrations__/a.tsx",
       "libs/ledger-live-common/src/a.d.ts",
       "shared/ui-qr-code/src/QrCode.stories.tsx",

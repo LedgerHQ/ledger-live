@@ -1,11 +1,12 @@
-# @domain/api-swap-quotes
+# @domain/api-swap
 
 > [!CAUTION]
 > **Status: UNSTABLE** — Being migrated out of `live-common`; API may change.
 
-Domain API client for the swap quotes aggregator. Owns the `/quote` request: how
-it is built, how it is authenticated, and how the raw payload is split into
-usable quotes and per-provider rejections.
+Domain API client for the swap backend. The quotes code is in `src/quotes/`. It
+owns the `/quote` request: how it is built, how it is authenticated, and how the
+raw payload is split into usable quotes and per-provider rejections. Other swap
+endpoints go in sibling folders of `src/quotes/`.
 
 ## Scope
 
@@ -27,9 +28,9 @@ quotes stay with the caller.
 
 ## Schema first
 
-`schema.ts` is the source of truth: every payload type in `types.ts` is
-`z.infer`red from it, and the fixtures are produced by parsing through it, so a
-fixture cannot drift from the contract.
+`src/quotes/schema.ts` is the source of truth: every payload type in
+`src/quotes/types.ts` is `z.infer`red from it, and the fixtures are produced by
+parsing through it, so a fixture cannot drift from the contract.
 
 Validation in `transformFetchQuotesResponse` is **observational**: a row failing the schema is
 logged but still returned, because discarding it would make that provider's
