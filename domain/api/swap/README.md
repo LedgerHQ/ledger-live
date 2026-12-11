@@ -31,9 +31,9 @@ sorting and error digestion of quotes stay with the caller.
 - The zod schemas, and the `Raw*` payload types inferred from them.
 - `./store` — `setSwapQuotesStore` / `getSwapQuotesDispatch`, the dispatch holder
   the endpoint runs against.
-- The helpers and types that all swap requests share, in `src/utils/`. No
-  caller uses them yet: live-common keeps its own copy until the callers move
-  here.
+- The helpers and types that all swap requests share, in `src/utils/`. The
+  calls in this package use these helpers. live-common keeps its own copy until
+  the callers move here.
   - `SwapRequestContext` is the config that each swap request function gets from
     its caller: `baseUrl`, `userIP` and `useMocks`.
   - `swapUserIPHeader` gives the `X-Forwarded-For` header for a user IP, or
@@ -52,13 +52,14 @@ sorting and error digestion of quotes stay with the caller.
 - `fetchCurrencyAll`, `fetchCurrencyFrom`, `fetchCurrencyTo` — the `/currencies/all`,
   `/currencies/from` and `/currencies/to` requests, in `src/currencies/`. Each
   one takes a `SwapRequestContext` first and returns the unique currency ids.
-  When `useMocks` is set, each one returns its mock data and makes no request.
+  `fetchCurrencyTo` needs `currencyFromId`. When `useMocks` is set, each one
+  returns its mock data and makes no request.
   The caller sets `useMocks`. In live-common, `fetchCurrencyTo` uses a
   different mock condition than the two other calls.
-- `retrieveSwapPayload` — the `POST /swap` request, in `src/swap/`. It takes a
-  `SwapRequestContext` and a `SwapPayloadRequestData` and returns a
-  `SwapPayloadResponse`. It reads only `baseUrl` from the context: the
-  live-common call has no mock mode and no user IP header.
+- `retrieveSwapPayload` — the `POST /swap` request, in `src/swap/`. It takes the
+  `baseUrl` of a `SwapRequestContext` and a `SwapPayloadRequestData` and returns
+  a `SwapPayloadResponse`. It needs no other context field: the live-common call
+  has no mock mode and no user IP header.
 - `postSwapAccepted` and `postSwapCancelled` — the `POST /swap/accepted` and
   `/swap/cancelled` calls, in `src/state/`. They take a `SwapRequestContext`
   first, log failures and return `null`. When `useMocks` is set, they call the
