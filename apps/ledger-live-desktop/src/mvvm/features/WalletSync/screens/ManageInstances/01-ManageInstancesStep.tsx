@@ -28,19 +28,19 @@ export default function ManageInstancesStep({ goToDeleteInstance }: Props) {
 
   const { onClickTrack } = useLedgerSyncAnalytics();
 
-  function handleGoDeleteInstance(instance: KeyRingMember) {
+  const handleGoDeleteInstance = (instance: KeyRingMember) => {
     onClickTrack({ button: "remove instance", page: AnalyticsPage.ManageInstances });
     goToDeleteInstance(instance);
-  }
+  };
 
-  function handleAutoRemove() {
+  const handleAutoRemove = () => {
     dispatch(
       setFlow({
         flow: Flow.ManageInstances,
         step: Step.AutoRemoveInstance,
       }),
     );
-  }
+  };
 
   return (
     <Flex

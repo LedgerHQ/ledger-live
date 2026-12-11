@@ -1,9 +1,13 @@
+import React from "react";
 import {
   KeyRingPairingClosedError,
+  keyRingDeviceUnsupportedFailure,
   mapKeyRingErrorToFailure,
   toKeyRingError,
   type KeyRingFailureReason,
 } from "@features/platform-key-ring";
+import { render, screen } from "tests/testSetup";
+import TranslatedError from "~/renderer/components/TranslatedError";
 import { ledgerSyncErrorForDisplay } from "../ledgerSyncErrorForDisplay";
 
 const V1_ERROR_NAMES = [
@@ -74,12 +78,44 @@ describe("failure reason of a device intent", () => {
     ["TrustchainNotAllowed", "not-allowed"],
     ["NoTrustchainInitialized", "no-trustchain"],
     ["SomethingElse", "unknown"],
-  ])("should map %s to %s", (name, reason) => {
-    const error = v1Error(name);
+  ])("should map %s to %s and show the original error", (name, reason) => {
+    const original = v1Error(name);
 
-    expect(mapKeyRingErrorToFailure(toKeyRingError(error) ?? error)).toMatchObject({
-      type: "failed",
-      reason,
+    const failure = mapKeyRingErrorToFailure(toKeyRingError(original) ?? original);
+
+    expect(failure).toMatchObject({ type: "failed", reason });
+    if (failure.type !== "failed") throw new Error("not a failure");
+    const displayed = ledgerSyncErrorForDisplay(failure.error);
+    expect(displayed).toBe(original);
+    expect(displayed.name).toBe(name);
+    expect(displayed.message).toBe(`${name} message`);
+  });
+
+  it("should show the generic error screen with the OS requirement for device-unsupported", () => {
+    const failure = keyRingDeviceUnsupportedFailure({
+      kind: "os-feature",
+      feature: "key ring support",
+      minimumOsVersion: "2.5.0",
     });
+
+    expect(failure.reason).toBe("device-unsupported");
+    const displayed = ledgerSyncErrorForDisplay(failure.error);
+    expect(displayed.name).toBe("KeyRingDeviceUnsupportedError");
+    expect(displayed.message).toBe("The device needs key ring support from OS 2.5.0");
+
+    render(
+      <>
+        <p>
+          <TranslatedError error={displayed} field="title" />
+        </p>
+        <p>
+          <TranslatedError error={displayed} field="description" />
+        </p>
+      </>,
+    );
+    expect(screen.getByText("The device needs key ring support from OS 2.5.0")).toBeInTheDocument();
+    expect(
+      screen.getByText("Something went wrong. Please retry or contact Ledger Support."),
+    ).toBeInTheDocument();
   });
 });

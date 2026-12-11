@@ -2,8 +2,13 @@
  * @jest-environment jsdom
  */
 import { renderHook, waitFor } from "tests/testSetup";
+import { keyRingInitialState } from "@domain/entity-key-ring";
 import { mockKeyRingTreeRecord } from "@domain/entity-key-ring/schema.mock";
-import { commitKeyRingTree } from "@features/platform-key-ring";
+import {
+  classifyKeyRingError,
+  commitKeyRingTree,
+  toKeyRingError,
+} from "@features/platform-key-ring";
 import { keyRingTreeUpdateFixture } from "@features/platform-key-ring/testing";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { Flow, Step } from "~/renderer/reducers/walletSync";
@@ -143,6 +148,25 @@ describe("useAddMember", () => {
       flow: Flow.Synchronize,
       step: Step.AlreadySecuredOtherSeed,
     });
+    expect(Mocks.track).not.toHaveBeenCalled();
+  });
+
+  it("should fail as a removed member without touching the flow when there is no member key", async () => {
+    const memberRemoved = toKeyRingError(keyRingError("TrustchainEjected"));
+    Mocks.sdk.activate.mockRejectedValue(memberRemoved);
+    const { result } = renderHook(() => useAddMember({ device }), {
+      initialState: {
+        settings: INITIAL_STATE,
+        trustchain: { ...keyRingInitialState, memberCredentials: null },
+      },
+    });
+
+    await waitFor(() => expect(Mocks.sdk.activate).toHaveBeenCalled());
+    await waitFor(() => expect(result.current.error).toBe(memberRemoved));
+
+    expect(classifyKeyRingError(result.current.error)).toBe("member-removed");
+    expect(mockDispatch).not.toHaveBeenCalledWith(treeCommitted);
+    expect(Mocks.setFlow).not.toHaveBeenCalled();
     expect(Mocks.track).not.toHaveBeenCalled();
   });
 
