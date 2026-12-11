@@ -107,6 +107,14 @@ describe("useAllocationCardViewModel", () => {
     expect(segments[1].value).toBe(0);
   });
 
+  it("asks for the same assets as the sheet, empty token accounts included", () => {
+    mockDistribution([distributionRow(bitcoin, 1)]);
+
+    renderViewModel();
+
+    expect(mockUseDistribution).toHaveBeenCalledWith({ showEmptyAccounts: true });
+  });
+
   it("leaves blacklisted tokens out", () => {
     mockDistribution([
       distributionRow(bitcoin, 0.5),
