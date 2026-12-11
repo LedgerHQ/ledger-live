@@ -466,6 +466,8 @@ jobs:
 
       - name: Boot Android Emulators in Background
         shell: bash
+        env:
+          EMULATOR_COUNT: ${{ inputs.wdio_instances }}
         run: |
           LOG_FILE="${{ env.MOBILE_ARTIFACTS_ROOT }}/emulator-boot.log"
           mkdir -p "${{ env.MOBILE_ARTIFACTS_ROOT }}"
@@ -479,6 +481,8 @@ jobs:
 
       - name: Check Android emulators are ready
         timeout-minutes: 10
+        env:
+          EMULATOR_COUNT: ${{ inputs.wdio_instances }}
         uses: LedgerHQ/ledger-live/tools/actions/composites/check-android-emulators@develop
 
       - name: Run WDIO Android tests
@@ -584,7 +588,7 @@ jobs:
       - name: Boot iOS Simulator in Background
         uses: LedgerHQ/ledger-live/tools/actions/composites/boot-ios-simulators-background@develop
         with:
-          worker_count: 3
+          worker_count: ${{ inputs.wdio_instances }}
           artifacts_root: ${{ env.MOBILE_ARTIFACTS_ROOT }}
 
       - name: Setup E2E environment variables

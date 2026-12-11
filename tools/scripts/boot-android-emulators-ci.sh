@@ -1,20 +1,19 @@
 #!/usr/bin/env bash
-# Boots three Android emulators in parallel for mobile E2E CI (Detox workers).
+# Boots Android emulators in parallel for mobile E2E CI (one per serial in EMULATOR_SERIALS).
 #
 # Required environment:
-#   AVD_NAME — base AVD name; also starts "${AVD_NAME}_2" and "${AVD_NAME}_3" (see duplicate-avd step).
+#   AVD_NAME — base AVD name; also starts "${AVD_NAME}_2", "${AVD_NAME}_3", ... (see duplicate-avd step).
 #
 # Optional environment:
 #   AVD_OPTIONS       — extra emulator flags (word-split like the workflow; may be empty)
+#   EMULATOR_COUNT    — number of emulators to boot when EMULATOR_SERIALS is unset (default: 3)
 #   EMULATOR_SERIALS  — space-separated adb serials, one port per AVD in order
-#                       (default: emulator-5554 emulator-5556 emulator-5558)
+#                       (default: emulator-5554, emulator-5556, ... for EMULATOR_COUNT)
 #   EMULATOR_CORE_DUMPS — non-empty to keep qemu core dumps (emulator diagnostics)
 #
 # Requires: ANDROID_HOME, adb on PATH, prlimit
 
 set -uo pipefail
-
-readonly _EXPECTED_EMULATOR_COUNT=3
 
 log() {
   echo "[$(date +%H:%M:%S)] $*"
@@ -68,9 +67,23 @@ else
   log "⚠️ Could not disable emulator core dumps"
 fi
 
-IFS=' ' read -r -a SERIALS <<<"${EMULATOR_SERIALS:-emulator-5554 emulator-5556 emulator-5558}"
-if [[ "${#SERIALS[@]}" -ne "$_EXPECTED_EMULATOR_COUNT" ]]; then
-  log "ERROR: expected $_EXPECTED_EMULATOR_COUNT serials in EMULATOR_SERIALS, got ${#SERIALS[@]}"
+if [[ -n "${EMULATOR_SERIALS:-}" ]]; then
+  IFS=' ' read -r -a SERIALS <<<"$EMULATOR_SERIALS"
+else
+  emulator_count="${EMULATOR_COUNT:-3}"
+  if [[ ! "$emulator_count" =~ ^[1-9][0-9]*$ ]]; then
+    log "ERROR: EMULATOR_COUNT must be a positive integer, got: $emulator_count"
+    exit 1
+  fi
+  SERIALS=()
+  for ((i = 0; i < emulator_count; i++)); do
+    SERIALS+=("emulator-$((5554 + i * 2))")
+  done
+fi
+
+expected_count="${#SERIALS[@]}"
+if ((expected_count == 0)); then
+  log "ERROR: EMULATOR_SERIALS must contain at least one serial"
   exit 1
 fi
 # adb only finds emulators by itself on even ports from 5554 to 5584.
@@ -82,9 +95,12 @@ for serial in "${SERIALS[@]}"; do
   fi
 done
 
-AVD_NAMES=("$AVD_NAME" "${AVD_NAME}_2" "${AVD_NAME}_3")
+AVD_NAMES=("$AVD_NAME")
+for ((i = 2; i <= expected_count; i++)); do
+  AVD_NAMES+=("${AVD_NAME}_${i}")
+done
 
-log "🛫 Starting emulators..."
+log "🛫 Starting $expected_count emulator(s)..."
 for i in "${!AVD_NAMES[@]}"; do
   # A fixed port per AVD, so a serial that fails to boot names its AVD. With -port, the emulator
   # also starts no gRPC server: started together without it, they raced to create its JWK folder
@@ -95,11 +111,11 @@ for i in "${!AVD_NAMES[@]}"; do
     -no-snapshot-save 2>&1 | ts "EMU$((i + 1))" &
 done
 
-log "⏳ Waiting for $_EXPECTED_EMULATOR_COUNT emulators to connect..."
-while [[ "$(adb devices 2>/dev/null | grep -c emulator || true)" -lt "$_EXPECTED_EMULATOR_COUNT" ]]; do
+log "⏳ Waiting for $expected_count emulator(s) to connect..."
+while [[ "$(adb devices 2>/dev/null | grep -c emulator || true)" -lt "$expected_count" ]]; do
   sleep 2
 done
-log "✅ $_EXPECTED_EMULATOR_COUNT emulators connected"
+log "✅ $expected_count emulator(s) connected"
 
 log "⏳ Waiting for all emulators to finish booting..."
 for serial in "${SERIALS[@]}"; do
@@ -107,7 +123,7 @@ for serial in "${SERIALS[@]}"; do
   use_cellular_network "$serial"
   log "✅ $serial booted"
 done
-log "✅ All $_EXPECTED_EMULATOR_COUNT emulators are fully booted"
+log "✅ All $expected_count emulator(s) are fully booted"
 
 for serial in "${SERIALS[@]}"; do
   disable_ui_animations "$serial"
