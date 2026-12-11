@@ -626,11 +626,11 @@ export async function resolveRecipientDescriptor(
   const recipientTokenAccount = await getMaybeTokenAccount(recipient, api);
   if (recipientTokenAccount instanceof Error) throw recipientTokenAccount;
   if (recipientTokenAccount) {
-    if (recipientTokenAccount.mint.toBase58() !== mintAddress) {
+    if (recipientTokenAccount.mint !== mintAddress) {
       throw new SolanaTokenAccountHoldsAnotherToken();
     }
     return {
-      walletAddress: recipientTokenAccount.owner.toBase58(),
+      walletAddress: recipientTokenAccount.owner,
       tokenAccAddress: recipient,
       shouldCreateAsAssociatedTokenAccount: false,
       userInputType: UserInputType.ATA,

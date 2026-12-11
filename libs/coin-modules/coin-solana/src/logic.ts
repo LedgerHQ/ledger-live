@@ -66,7 +66,7 @@ export function isStakeLockUpInForce({
   custodianAddress: string;
   epoch: number;
 }) {
-  if (custodianAddress === lockup.custodian.toBase58()) {
+  if (custodianAddress === lockup.custodian) {
     return false;
   }
   return lockup.unixTimestamp > Date.now() / 1000 || lockup.epoch > epoch;

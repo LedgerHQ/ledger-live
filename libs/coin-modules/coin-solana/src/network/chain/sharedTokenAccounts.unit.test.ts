@@ -1,5 +1,3 @@
-import { PublicKey } from "@solana/web3.js";
-import { parseTokenAccountInfo } from "./account/parser";
 import {
   clearSharedTokenAccounts,
   SHARED_TOKEN_ACCOUNTS_MAX,
@@ -109,8 +107,8 @@ describe("sharedTokenAccounts", () => {
     expect(fetch).toHaveBeenCalledTimes(SHARED_TOKEN_ACCOUNTS_MAX + 2);
   });
 
-  it("gives each caller its own copy, so parsing one does not change the others", async () => {
-    const pubkey = new PublicKey(OWNER);
+  it("gives each caller its own copy, so changing one does not change the others", async () => {
+    const pubkey = OWNER;
     const response = {
       context: { slot: 1 },
       value: [
@@ -141,9 +139,7 @@ describe("sharedTokenAccounts", () => {
     const fetch = jest.fn((): Promise<typeof response> => Promise.resolve(response));
 
     const first = await sharedTokenAccounts(ENDPOINT, SPL, OWNER, fetch);
-    // What superstruct `create` does to the response in `parseTokenAccountInfo`.
-    parseTokenAccountInfo(first.value[0].account.data.parsed.info);
-    expect(first.value[0].account.data.parsed.info.mint).toBeInstanceOf(PublicKey);
+    first.value[0].account.data.parsed.info.mint = "changed by the first caller";
 
     const second = await sharedTokenAccounts(ENDPOINT, SPL, OWNER, fetch);
     expect(fetch).toHaveBeenCalledTimes(1);

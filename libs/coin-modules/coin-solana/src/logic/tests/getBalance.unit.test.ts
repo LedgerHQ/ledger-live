@@ -52,18 +52,18 @@ function makeStakeAccountStub(
             toNumber: () => rentExemptReserve,
           },
           authorized: {
-            staker: { toBase58: () => options?.staker ?? TEST_ADDRESS },
-            withdrawer: { toBase58: () => options?.withdrawer ?? TEST_ADDRESS },
+            staker: options?.staker ?? TEST_ADDRESS,
+            withdrawer: options?.withdrawer ?? TEST_ADDRESS,
           },
           lockup: {
-            custodian: { toBase58: () => "Custodian11111111111111111111111111111111111" },
+            custodian: "Custodian11111111111111111111111111111111111",
             unixTimestamp: 0,
             epoch: 0,
           },
         },
         stake: {
           delegation: {
-            voter: { toBase58: () => voter },
+            voter: voter,
             activationEpoch: { toString: () => "100" },
             deactivationEpoch: { toString: () => "9999999999999999" },
             stake: { toString: () => delegatedStake },

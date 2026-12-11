@@ -1,6 +1,6 @@
 import { create } from "superstruct";
 import { PARSED_PROGRAMS } from "./program/constants";
-import { PublicKeyFromString } from "./validators/pubkey";
+import { AddressFromString } from "./validators/address";
 import { getMaybeTokenAccount } from "./web3";
 import { getChainAPI } from ".";
 
@@ -37,8 +37,8 @@ describe("getMaybeTokenAccount", () => {
 
     expect(accountInfo).toEqual({
       isNative: false,
-      mint: create(mint, PublicKeyFromString),
-      owner: create(owner, PublicKeyFromString),
+      mint: create(mint, AddressFromString),
+      owner: create(owner, AddressFromString),
       state: "initialized",
       tokenAmount: expect.objectContaining({
         decimals: 6,
