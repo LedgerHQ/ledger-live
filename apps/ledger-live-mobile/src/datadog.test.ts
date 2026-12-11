@@ -211,6 +211,7 @@ describe("broadcastLogger", () => {
             flags: { newSendFlow: false },
           },
         },
+        error: { group: "tx broadcast failed for [id]" },
       },
     );
   });

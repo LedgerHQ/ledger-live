@@ -262,6 +262,7 @@ describe("datadog logs", () => {
             transactionId: 0,
             payload: "0x123456789",
           },
+          error: { group: "tx broadcast failed for [id]" },
         },
         error,
       );

@@ -135,7 +135,11 @@ export function broadcastLogger(event: LogEvent): void {
   if (event.status === "success") {
     datadogLogs.logger.info("broadcast_success", { event: toBroadcastLogEvent(event) });
   } else {
-    const { event: loggedEvent, errorContext, error } = toBroadcastFailureLog(event);
-    datadogLogs.logger.error("broadcast_failure", { event: loggedEvent, errorContext }, error);
+    const { event: loggedEvent, errorContext, error, errorGroup } = toBroadcastFailureLog(event);
+    datadogLogs.logger.error(
+      "broadcast_failure",
+      { event: loggedEvent, errorContext, error: { group: errorGroup } },
+      error,
+    );
   }
 }
