@@ -162,12 +162,13 @@ run makes; `save-builds` caches the builds the run made as soon as both platform
 and `save-snapshots` the snapshots (`ci/actions/save`). The plan says whether to look the cache up
 (`restore`) and whether this run may write it (`save`).
 
-- **A build's key:** `develop/startup-perf-<platform>-<commit>-<hash>-<ISO week>-<version>`, the
-  same for A and B: a build of a commit does not depend on its side, so the anchor's B restores the
-  develop build the nightly's B made. Known-regression's B, which re-adds a regression, is never
-  cached (`cacheB`). The hash covers the workflow, its build composites (`ci/actions/build-*`),
-  `prepare-build.mts`, `verify-build.mts`, `step.mts` and `toolchain.sh`. Bump the version by hand
-  when something else the build depends on changes.
+- **A build's key:** `develop/startup-perf-<platform>-<side>-<commit>-<hash>-<ISO week>-<version>`.
+  An entry holds its side's folder (`startup-perf-cache/<platform>-<side>`) and is restored there,
+  so a side only restores what the same side saved: the anchor's B restores the develop build the
+  nightly's B made. Known-regression's B, which re-adds a regression, is never cached (`cacheB`).
+  The hash covers the workflow, its build composites (`ci/actions/build-*`), `prepare-build.mts`,
+  `verify-build.mts`, `step.mts` and `toolchain.sh`. Bump the version by hand when something else
+  the build depends on changes.
 - **Toolchain:** a build made today is made on the day's runners, whose Xcode, JDK or `@develop`
   composites can change without changing the key. The week in the key rebuilds a cached build at
   least weekly, and each build writes `toolchain.txt` beside `sha.txt` (`ci/toolchain.sh`): the

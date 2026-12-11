@@ -76,7 +76,7 @@ export interface Plan extends Builds {
   ios: boolean;
   /**
    * Build B is the plain build of its commit, as A is: unless known-regression's, which re-adds a
-   * regression. It shares A's key, so the anchor restores the develop build the nightly made.
+   * regression. The anchor then restores the develop build the nightly's B made.
    */
   cacheB: boolean;
   /**
