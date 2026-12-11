@@ -4,25 +4,25 @@ import { clearSharedTokenAccounts } from "./sharedTokenAccounts";
 import { createKitRpcSubscriptions } from "./kitRpc";
 import { tryParseAsMintAccount, tryParseAsVoteAccount } from "./account";
 import { isHistoryEntry } from "../../utils";
+import {
+  COMPUTE_BUDGET_PROGRAM_ADDRESS,
+  ComputeBudgetInstruction,
+  getSetComputeUnitPriceInstructionDataDecoder,
+  identifyComputeBudgetInstruction,
+} from "@solana-program/compute-budget";
+import { STAKE_PROGRAM_ADDRESS } from "@solana-program/stake";
 import { getTransferSolInstruction } from "@solana-program/system";
 import { address as toAddress, createNoopSigner } from "@solana/kit";
 import {
-  ComputeBudgetInstruction,
-  ComputeBudgetProgram,
-  ParsedAccountData,
-  PublicKey,
-  StakeProgram,
-  SystemProgram,
-  TransactionMessage,
-  VersionedTransaction,
-} from "@solana/web3.js";
+  decodedInstructions,
+  legacyTransactionBytes,
+  toV0,
+  transferInstruction,
+} from "../../__tests__/fixtures/transactions";
+import type { ParsedAccountData } from "./account/parsedAccountData";
+import { decodeTransaction } from "./transaction";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
-
-jest.mock("@solana/web3.js", () => ({
-  ...jest.requireActual("@solana/web3.js"),
-  Connection: jest.fn(),
-}));
 
 jest.mock("./kitRpc", () => ({
   ...jest.requireActual("./kitRpc"),
@@ -61,7 +61,7 @@ const stakeAccount = (pubkey: string) => ({
   pubkey,
   account: {
     lamports: 1000,
-    owner: StakeProgram.programId.toBase58(),
+    owner: STAKE_PROGRAM_ADDRESS,
     executable: false,
     rentEpoch: 0,
     space: 200,
@@ -270,14 +270,13 @@ describe("index", () => {
     describe("simulation", () => {
       const mockServer = setupServer();
       const requests: Array<{ method: string; params: unknown[] }> = [];
-      const payer = new PublicKey("7VHUFJHWu2CuExkJcJrzhQPJ2oygupTWkL2A2For4BmE");
-      const transfer = SystemProgram.transfer({ fromPubkey: payer, toPubkey: payer, lamports: 0 });
-      const transaction = new VersionedTransaction(
-        new TransactionMessage({
-          payerKey: payer,
-          recentBlockhash: "EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3",
-          instructions: [transfer],
-        }).compileToV0Message(),
+      const payer = "7VHUFJHWu2CuExkJcJrzhQPJ2oygupTWkL2A2For4BmE";
+      const transaction = toV0(
+        legacyTransactionBytes({
+          payer,
+          blockhash: "EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3",
+          instructions: [transferInstruction(payer, payer, 0n)],
+        }),
       );
 
       const answerWith = (result: Record<string, unknown>) =>
@@ -303,7 +302,7 @@ describe("index", () => {
       it("sends the serialized transaction in base64 with the verification options", async () => {
         answerWith({ result: { context: { slot: 5 }, value: { err: null, logs: [] } } });
 
-        await getChainAPI(FAKE_CONFIG).simulateTransaction(transaction.serialize(), {
+        await getChainAPI(FAKE_CONFIG).simulateTransaction(transaction, {
           sigVerify: true,
           replaceRecentBlockhash: false,
           commitment: "confirmed",
@@ -313,7 +312,7 @@ describe("index", () => {
           {
             method: "simulateTransaction",
             params: [
-              Buffer.from(transaction.serialize()).toString("base64"),
+              Buffer.from(transaction).toString("base64"),
               {
                 commitment: "confirmed",
                 encoding: "base64",
@@ -337,7 +336,7 @@ describe("index", () => {
           },
         });
 
-        const result = await getChainAPI(FAKE_CONFIG).simulateTransaction(transaction.serialize(), {
+        const result = await getChainAPI(FAKE_CONFIG).simulateTransaction(transaction, {
           sigVerify: false,
           replaceRecentBlockhash: true,
         });
@@ -356,7 +355,7 @@ describe("index", () => {
           },
         });
 
-        const result = await getChainAPI(FAKE_CONFIG).simulateTransaction(transaction.serialize(), {
+        const result = await getChainAPI(FAKE_CONFIG).simulateTransaction(transaction, {
           sigVerify: false,
           replaceRecentBlockhash: true,
         });
@@ -368,7 +367,7 @@ describe("index", () => {
         answerWith({ error: { code: -32602, message: "Invalid param: WrongSize" } });
 
         await expect(
-          getChainAPI(FAKE_CONFIG).simulateTransaction(transaction.serialize(), {
+          getChainAPI(FAKE_CONFIG).simulateTransaction(transaction, {
             sigVerify: false,
             replaceRecentBlockhash: true,
           }),
@@ -383,24 +382,21 @@ describe("index", () => {
         const units = await getChainAPI(FAKE_CONFIG).getSimulationComputeUnits(
           [
             getTransferSolInstruction({
-              source: createNoopSigner(toAddress(payer.toBase58())),
-              destination: toAddress(payer.toBase58()),
+              source: createNoopSigner(toAddress(payer)),
+              destination: toAddress(payer),
               amount: 0,
             }),
           ],
-          payer.toBase58(),
+          payer,
         );
 
-        const simulated = VersionedTransaction.deserialize(
-          Buffer.from(requests[0].params[0] as string, "base64"),
-        );
-        const prices = TransactionMessage.decompile(simulated.message)
-          .instructions.filter(
+        const prices = decodedInstructions(Buffer.from(requests[0].params[0] as string, "base64"))
+          .filter(
             ix =>
-              ix.programId.equals(ComputeBudgetProgram.programId) &&
-              ComputeBudgetInstruction.decodeInstructionType(ix) === "SetComputeUnitPrice",
+              ix.programAddress === COMPUTE_BUDGET_PROGRAM_ADDRESS &&
+              identifyComputeBudgetInstruction(ix) === ComputeBudgetInstruction.SetComputeUnitPrice,
           )
-          .map(ix => ComputeBudgetInstruction.decodeSetComputeUnitPrice(ix).microLamports);
+          .map(ix => getSetComputeUnitPriceInstructionDataDecoder().decode(ix.data).microLamports);
         expect(prices).toEqual([0n]);
         expect(units).toBe(450);
       });
@@ -1144,18 +1140,18 @@ describe("index", () => {
       });
 
       describe("fees and rewards", () => {
-        const payer = new PublicKey("7VHUFJHWu2CuExkJcJrzhQPJ2oygupTWkL2A2For4BmE");
-        const message = new TransactionMessage({
-          payerKey: payer,
-          recentBlockhash: LATEST_BLOCKHASH_MOCK,
-          instructions: [
-            SystemProgram.transfer({
-              fromPubkey: payer,
-              toPubkey: new PublicKey("GE6atKoWiQ2pt3zL7N13pjNHjdLVys8LinG8qeJLcAiL"),
-              lamports: 1,
+        const payer = "7VHUFJHWu2CuExkJcJrzhQPJ2oygupTWkL2A2For4BmE";
+        const message = decodeTransaction(
+          toV0(
+            legacyTransactionBytes({
+              payer,
+              blockhash: LATEST_BLOCKHASH_MOCK,
+              instructions: [
+                transferInstruction(payer, "GE6atKoWiQ2pt3zL7N13pjNHjdLVys8LinG8qeJLcAiL", 1n),
+              ],
             }),
-          ],
-        }).compileToV0Message();
+          ),
+        ).messageBytes;
 
         it.each([
           ["a number", 5000, 5000],
@@ -1163,16 +1159,13 @@ describe("index", () => {
         ])("reads the fee of a message as %s", async (_name, value, expected) => {
           answer({ context: { slot: 1 }, value });
 
-          const fee = await getChainAPI(FAKE_CONFIG).getFeeForMessage(message.serialize());
+          const fee = await getChainAPI(FAKE_CONFIG).getFeeForMessage(message);
 
           expect(fee).toEqual(expected);
           expect(requests).toEqual([
             {
               method: "getFeeForMessage",
-              params: [
-                Buffer.from(message.serialize()).toString("base64"),
-                { commitment: "confirmed" },
-              ],
+              params: [Buffer.from(message).toString("base64"), { commitment: "confirmed" }],
             },
           ]);
         });
@@ -1587,7 +1580,7 @@ describe("index", () => {
         expect(cursors).toEqual([undefined, "page-2-cursor"]);
         expect(result[0].account).toEqual({
           lamports: 1000,
-          owner: StakeProgram.programId.toBase58(),
+          owner: STAKE_PROGRAM_ADDRESS,
           executable: false,
           data: { program: "stake", parsed: { type: "uninitialized" }, space: 200 },
         });
@@ -1638,7 +1631,7 @@ describe("index", () => {
             "getProgramAccounts",
           ]);
           expect(requests[1].params).toEqual([
-            StakeProgram.programId.toBase58(),
+            STAKE_PROGRAM_ADDRESS,
             {
               commitment: "confirmed",
               encoding: "jsonParsed",
@@ -1668,7 +1661,7 @@ describe("index", () => {
               pubkey: FIRST_STAKE_ACCOUNT,
               account: {
                 lamports: 1000,
-                owner: StakeProgram.programId.toBase58(),
+                owner: STAKE_PROGRAM_ADDRESS,
                 executable: false,
                 data: delegated.account.data,
               },

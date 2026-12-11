@@ -69,7 +69,6 @@
     "@solana-program/token-2022": "catalog:",
     "@solana/kit": "catalog:",
     "@solana/rpc-spec-types": "catalog:",
-    "@solana/web3.js": "catalog:",
     "axios": "catalog:",
     "bignumber.js": "^9.1.2",
     "bs58": "catalog:",

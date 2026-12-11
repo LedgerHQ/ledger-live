@@ -12,6 +12,7 @@ import {
 } from "@solana/kit";
 import {
   compileUnsignedTransaction,
+  decodeMessage,
   decodeTransaction,
   serializeTransaction,
 } from "../../network/chain/transaction";
@@ -78,4 +79,18 @@ export async function signedDurableNonceTransferBase64(nonceValue: string): Prom
     ],
   });
   return signedBase64(legacy, payer.keyPair);
+}
+
+export function decodedInstructions(bytes: Uint8Array): Array<{
+  programAddress: string;
+  data: Uint8Array;
+}> {
+  const message = decodeMessage(decodeTransaction(bytes));
+  if (message.version === 1) {
+    throw new Error("v1 messages are not decoded by this helper");
+  }
+  return message.instructions.map(({ programAddressIndex, data }) => ({
+    programAddress: message.staticAccounts[programAddressIndex],
+    data: Uint8Array.from(data ?? []),
+  }));
 }
