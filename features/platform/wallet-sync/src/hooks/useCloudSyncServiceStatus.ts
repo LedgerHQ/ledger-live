@@ -1,0 +1,63 @@
+import { useSelector } from "react-redux";
+import {
+  selectIsCloudSyncOnline,
+  useGetCloudSyncServiceStatusQuery,
+} from "@domain/api-cloud-sync-status";
+
+/** The name and version of the Cloud Sync backend, as it reports them. */
+export type CloudSyncServiceStatusView = Readonly<{ name: string; version: string }>;
+
+/** What `useCloudSyncServiceStatus` returns. */
+export type CloudSyncServiceStatusResult = Readonly<{
+  /** The last status received, or undefined before the first one. */
+  data: CloudSyncServiceStatusView | undefined;
+  /** The last failure; it stays until a request succeeds. */
+  error: Error | null;
+  /** True while the first status is being fetched. */
+  isLoading: boolean;
+  isError: boolean;
+}>;
+
+/**
+ * The health of the Cloud Sync backend. Fetched on mount, focus and reconnection, and sent again 3
+ * times, after 1, 2 and 4 seconds, when it fails. While the network is down, the app's
+ * `setupListeners` reports it, the request waits instead of failing. The app registers
+ * `cloudSyncService()` of `@shared/api-services` in its store.
+ *
+ * @example
+ * ```ts
+ * const { isError, error } = useCloudSyncServiceStatus(cloudSyncApiBaseUrl, {
+ *   enabled: featureWalletSync?.enabled === true,
+ * });
+ * ```
+ */
+export function useCloudSyncServiceStatus(
+  cloudSyncApiBaseUrl: string,
+  { enabled = true }: Readonly<{ enabled?: boolean }> = {},
+): CloudSyncServiceStatusResult {
+  const isOnline = useSelector(selectIsCloudSyncOnline);
+  const query = useGetCloudSyncServiceStatusQuery(cloudSyncApiBaseUrl, {
+    skip: !enabled || !isOnline,
+    refetchOnMountOrArgChange: true,
+    refetchOnFocus: true,
+    refetchOnReconnect: true,
+  });
+
+  const error = toError(query.error);
+  const data = query.data && { name: query.data.name, version: query.data.version };
+  return {
+    data,
+    error,
+    isLoading: error === null && data === undefined && query.isFetching,
+    isError: error !== null,
+  };
+}
+
+type QueryError = ReturnType<typeof useGetCloudSyncServiceStatusQuery>["error"];
+
+function toError(error: QueryError): Error | null {
+  if (error === undefined) return null;
+  if ("message" in error) return new Error(error.message ?? "The request failed");
+  if ("error" in error) return new Error(error.error);
+  return new Error(`The request failed with status ${String(error.status)}`);
+}

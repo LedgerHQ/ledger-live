@@ -22,6 +22,7 @@
     "coverage": "jest --coverage"
   },
   "dependencies": {
+    "@domain/api-cloud-sync-status": "workspace:^",
     "@domain/entity-wallet-sync": "workspace:^",
     "@features/platform-key-ring": "workspace:^",
     "@shared/cloud-sync": "workspace:^",
@@ -31,6 +32,8 @@
   "devDependencies": {
     "@domain/entity-key-ring": "workspace:^",
     "@ledgerhq/test-quarantine": "workspace:*",
+    "@reduxjs/toolkit": "catalog:",
+    "@shared/api-services": "workspace:^",
     "@support/jest": "workspace:*",
     "@swc/core": "catalog:",
     "@swc/jest": "catalog:",
@@ -46,11 +49,13 @@
     "oxlint": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "react-redux": "catalog:",
     "rxjs": "catalog:",
     "typescript": "catalog:"
   },
   "peerDependencies": {
     "react": ">=19.0.0",
-    "rxjs": "catalog:"
+    "rxjs": "catalog:",
+    "react-redux": ">=9.0.0"
   }
 }
