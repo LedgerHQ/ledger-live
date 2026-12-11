@@ -5882,7 +5882,7 @@
       },
       "hiddenTokens": {
         "title": "Hidden assets",
-        "description": "You can hide assets by going to the parent account then right-clicking on the asset and selecting 'Hide token'.",
+        "description": "You can select an asset, click on the three vertical dots and select 'Hide from portfolio'.",
         "manage": "Manage",
         "sheetTitle": "Hidden assets",
         "sheetDescription": "Remove an asset to display it in Ledger Wallet.",
