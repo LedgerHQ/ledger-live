@@ -8519,6 +8519,9 @@ importers:
       '@shared/auth':
         specifier: workspace:^
         version: link:../../../shared/auth
+      axios:
+        specifier: 'catalog:'
+        version: 1.21.1(debug@4.4.3)
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2

@@ -55,6 +55,10 @@ sorting and error digestion of quotes stay with the caller.
   When `useMocks` is set, each one returns its mock data and makes no request.
   The caller sets `useMocks`. In live-common, `fetchCurrencyTo` uses a
   different mock condition than the two other calls.
+- `retrieveSwapPayload` — the `POST /swap` request, in `src/swap/`. It takes a
+  `SwapRequestContext` and a `SwapPayloadRequestData` and returns a
+  `SwapPayloadResponse`. It reads only `baseUrl` from the context: the
+  live-common call has no mock mode and no user IP header.
 - `./mock` — `mockGetStatus`, `mockPostSwapAccepted` and
   `mockPostSwapCancelled`, the status and swap-state mocks for the mock mode.
 
