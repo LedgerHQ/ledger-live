@@ -1,3 +1,4 @@
+import { sanitizeErrorMessage } from "@ledgerhq/transaction-observability";
 import { extractErrorContext } from "../errors/helpers";
 import type { CommonLogEvent, ErrorLogEvent, LogEvent } from "./useBroadcast";
 
@@ -8,6 +9,7 @@ export type BroadcastFailureLog = {
   event: LoggedFailureEvent;
   errorContext: Record<string, string | number | boolean>;
   error: Error;
+  errorGroup: string;
 };
 
 /** Keeps only the listed attributes of a broadcast log event, whatever else the event carries. */
@@ -34,10 +36,15 @@ function flatErrorContext(error: Error): BroadcastFailureLog["errorContext"] {
   return context;
 }
 
+/**
+ * Prepares a failed broadcast for a monitoring sink. The error goes as it is; `errorGroup` is its
+ * {@link sanitizeErrorMessage} shape, the same for every occurrence of a failure, to group on.
+ */
 export function toBroadcastFailureLog(event: ErrorLogEvent): BroadcastFailureLog {
   return {
     event: { ...toBroadcastLogEvent(event), txPayload: event.txPayload },
     errorContext: flatErrorContext(event.error),
     error: event.error,
+    errorGroup: sanitizeErrorMessage(event.error.message),
   };
 }
