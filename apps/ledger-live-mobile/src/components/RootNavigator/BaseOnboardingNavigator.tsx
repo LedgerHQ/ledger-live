@@ -4,6 +4,7 @@ import { useTranslation } from "~/context/Locale";
 import { useTheme } from "styled-components/native";
 import { ScreenName, NavigatorName } from "~/const";
 import EditDeviceName from "~/screens/EditDeviceName";
+import OnboardingBootloaderRepair from "LLM/features/OsUpdate/screens/OnboardingBootloaderRepair";
 import OnboardingNavigator from "./OnboardingNavigator";
 import { SyncOnboardingNavigator } from "./SyncOnboardingNavigator";
 import PasswordAddFlowNavigator from "./PasswordAddFlowNavigator";
@@ -71,6 +72,11 @@ export default function BaseOnboardingNavigator() {
           headerLeft: () => null,
           headerShown: true,
         }}
+      />
+      <Stack.Screen
+        name={ScreenName.OsUpdate}
+        component={OnboardingBootloaderRepair}
+        options={{ headerShown: false, gestureEnabled: false }}
       />
       <Stack.Screen name={NavigatorName.PasswordAddFlow} component={PasswordAddFlowNavigator} />
       <Stack.Screen
