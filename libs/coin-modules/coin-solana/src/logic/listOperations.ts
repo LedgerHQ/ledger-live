@@ -4,14 +4,14 @@ import type {
   Operation,
   Page,
 } from "@ledgerhq/coin-module-framework/api/index";
-import { TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID } from "@solana/spl-token";
+import { TOKEN_2022_PROGRAM_ADDRESS, TOKEN_PROGRAM_ADDRESS } from "@solana-program/token-2022";
 import chunk from "lodash/chunk";
 import type {
-  ConfirmedSignatureInfo,
-  ParsedTransactionWithMeta,
-  SignaturesForAddressOptions,
+  ParsedTransaction,
+  SignatureInfo,
+  SignaturesOptions,
   TokenBalance,
-} from "@solana/web3.js";
+} from "../network/chain/parsedTransaction";
 import { findAssociatedTokenAccountAddress } from "../helpers/token";
 import type { SolanaCoinConfig } from "../config";
 import { DEFAULT_NODE_BATCH_SIZE, DEFAULT_NODE_MAX_TX_QUERY } from "../constants";
@@ -20,8 +20,8 @@ import { PARSED_PROGRAMS } from "../network/chain/program/constants";
 import type { SolanaTokenProgram } from "../types";
 
 const PROGRAM_ID_TO_NAME: Record<string, SolanaTokenProgram> = {
-  [TOKEN_PROGRAM_ID.toBase58()]: PARSED_PROGRAMS.SPL_TOKEN,
-  [TOKEN_2022_PROGRAM_ID.toBase58()]: PARSED_PROGRAMS.SPL_TOKEN_2022,
+  [TOKEN_PROGRAM_ADDRESS]: PARSED_PROGRAMS.SPL_TOKEN,
+  [TOKEN_2022_PROGRAM_ADDRESS]: PARSED_PROGRAMS.SPL_TOKEN_2022,
 };
 
 export async function listOperations(
@@ -66,7 +66,7 @@ export async function listOperations(
         opts: {
           limit: rpcLimit,
           ...(before[source] ? { before: before[source] } : {}),
-        } satisfies SignaturesForAddressOptions,
+        } satisfies SignaturesOptions,
       })),
     );
     const perSource = activeSources.map((source, index) => ({
@@ -75,7 +75,7 @@ export async function listOperations(
     }));
 
     const seen = new Set<string>();
-    const sourced: Array<{ source: string; signature: ConfirmedSignatureInfo }> = [];
+    const sourced: Array<{ source: string; signature: SignatureInfo }> = [];
     for (const { source, signatures: sourceSignatures } of perSource) {
       for (const signature of sourceSignatures) {
         if (seen.has(signature.signature)) continue;
@@ -132,7 +132,7 @@ export async function listOperations(
       }
     }
 
-    const txBySignature = new Map<string, ParsedTransactionWithMeta>();
+    const txBySignature = new Map<string, ParsedTransaction>();
     for (const batch of chunk(
       signatures.map(s => s.signature),
       batchSize,
@@ -254,9 +254,9 @@ function encodeCursor(
 
 /** JSON-RPC batch responses are not order-guaranteed, so pairing by array position is unsafe. */
 function indexTransactionsBySignature(
-  parsed: (ParsedTransactionWithMeta | null)[],
-): Map<string, ParsedTransactionWithMeta> {
-  const bySignature = new Map<string, ParsedTransactionWithMeta>();
+  parsed: (ParsedTransaction | null)[],
+): Map<string, ParsedTransaction> {
+  const bySignature = new Map<string, ParsedTransaction>();
   for (const tx of parsed) {
     if (!tx) continue;
     for (const signature of tx.transaction.signatures) {
@@ -286,14 +286,14 @@ export function dropMemoLengthPrefixIfAny(memo: string): string {
   return memo.replace(/^\[\d+\]\s/, "");
 }
 
-function buildTxMeta(sig: ConfirmedSignatureInfo, tx: ParsedTransactionWithMeta): TxMeta {
+function buildTxMeta(sig: SignatureInfo, tx: ParsedTransaction): TxMeta {
   return {
     ...(sig.memo ? { memo: dropMemoLengthPrefixIfAny(sig.memo) } : {}),
     hash: sig.signature,
     slot: sig.slot,
     blockTime: sig.blockTime!,
     fee: BigInt(tx.meta!.fee),
-    feesPayer: tx.transaction.message.accountKeys[0]?.pubkey.toBase58(),
+    feesPayer: tx.transaction.message.accountKeys[0]?.pubkey,
     failed: !!sig.err,
   };
 }
@@ -372,13 +372,9 @@ function makeNoBalanceChangeOperation(address: string, meta: TxMeta): Operation 
  * Staking transactions (create+delegate, delegate, deactivate, withdraw) are detected
  * from parsed instructions and mapped to DELEGATE / UNDELEGATE / WITHDRAW_UNBONDED types.
  */
-function parseNativeOperations(
-  address: string,
-  tx: ParsedTransactionWithMeta,
-  meta: TxMeta,
-): Operation[] {
+function parseNativeOperations(address: string, tx: ParsedTransaction, meta: TxMeta): Operation[] {
   const { message } = tx.transaction;
-  const accountIndex = message.accountKeys.findIndex(k => k.pubkey.toBase58() === address);
+  const accountIndex = message.accountKeys.findIndex(k => k.pubkey === address);
   if (accountIndex < 0) return [];
 
   const txMeta = tx.meta!;
@@ -439,10 +435,7 @@ function parseNativeOperations(
   ];
 }
 
-function detectAccountOperation(
-  tx: ParsedTransactionWithMeta,
-  isFeePayer: boolean,
-): string | undefined {
+function detectAccountOperation(tx: ParsedTransaction, isFeePayer: boolean): string | undefined {
   const ixs = getParsedInstructions(tx);
   if (ixs.length !== 1) return undefined;
 
@@ -498,7 +491,7 @@ function classifyNativeTransfer(
 type Parties = { senders: string[]; recipients: string[] };
 
 function nativeParties(
-  tx: ParsedTransactionWithMeta,
+  tx: ParsedTransaction,
   opType: string,
   address: string,
   txFee: bigint,
@@ -512,7 +505,7 @@ function nativeParties(
     return {
       senders: incoming.map(b => b.mint),
       recipients: incoming.map(
-        b => tx.transaction.message.accountKeys[b.accountIndex]?.pubkey.toBase58() ?? address,
+        b => tx.transaction.message.accountKeys[b.accountIndex]?.pubkey ?? address,
       ),
     };
   }
@@ -524,9 +517,9 @@ function nativeParties(
     (acc, account, i) => {
       const delta = BigInt(postBalances[i]) - BigInt(preBalances[i]);
       if (delta < 0n) {
-        if (i !== 0 || -delta !== txFee) acc.senders.push(account.pubkey.toBase58());
+        if (i !== 0 || -delta !== txFee) acc.senders.push(account.pubkey);
       } else if (delta > 0n) {
-        acc.recipients.push(account.pubkey.toBase58());
+        acc.recipients.push(account.pubkey);
       }
       return acc;
     },
@@ -535,7 +528,7 @@ function nativeParties(
 }
 
 /** With a `mint`, a multi-mint transaction keeps each operation's parties to its own asset. */
-function tokenParties(tx: ParsedTransactionWithMeta, mint?: string): Parties {
+function tokenParties(tx: ParsedTransaction, mint?: string): Parties {
   const txMeta = tx.meta!;
   const { preTokenBalances, postTokenBalances } = txMeta;
 
@@ -549,7 +542,7 @@ function tokenParties(tx: ParsedTransactionWithMeta, mint?: string): Parties {
       const delta =
         BigInt(post?.uiTokenAmount.amount ?? 0) - BigInt(pre?.uiTokenAmount.amount ?? 0);
       // A closed or fully spent token account is absent from `post`, but `pre` still names its owner.
-      const party = post?.owner ?? pre?.owner ?? account.pubkey.toBase58();
+      const party = post?.owner ?? pre?.owner ?? account.pubkey;
       if (delta < 0n) acc.senders.push(party);
       else if (delta > 0n) acc.recipients.push(party);
       return acc;
@@ -560,7 +553,7 @@ function tokenParties(tx: ParsedTransactionWithMeta, mint?: string): Parties {
 
 type ParsedIx = { program: string; type: string; info: Record<string, unknown> | undefined };
 
-function getParsedInstructions(tx: ParsedTransactionWithMeta): ParsedIx[] {
+function getParsedInstructions(tx: ParsedTransaction): ParsedIx[] {
   const results: ParsedIx[] = [];
   for (const ix of tx.transaction.message.instructions) {
     if (!("parsed" in ix)) continue;
@@ -592,10 +585,7 @@ type StakingResult = {
   details: Record<string, unknown> | undefined;
 };
 
-function detectStakingOperation(
-  tx: ParsedTransactionWithMeta,
-  balanceDelta: bigint,
-): StakingResult | null {
+function detectStakingOperation(tx: ParsedTransaction, balanceDelta: bigint): StakingResult | null {
   const ixs = getParsedInstructions(tx);
 
   if (ixs.length === 3) {
@@ -668,16 +658,12 @@ function makeDelegateResult(
  * events): they surface as sub-account operations only, and never as native
  * internal operations of the parent account.
  */
-function parseTokenOperations(
-  address: string,
-  tx: ParsedTransactionWithMeta,
-  meta: TxMeta,
-): Operation[] {
+function parseTokenOperations(address: string, tx: ParsedTransaction, meta: TxMeta): Operation[] {
   const preTokenBalances = tx.meta?.preTokenBalances ?? [];
   const postTokenBalances = tx.meta?.postTokenBalances ?? [];
   if (preTokenBalances.length === 0 && postTokenBalances.length === 0) return [];
 
-  const accountKeys = tx.transaction.message.accountKeys.map(k => k.pubkey.toBase58());
+  const accountKeys = tx.transaction.message.accountKeys.map(k => k.pubkey);
   const tokenChanges = computeTokenBalanceDeltas(
     address,
     preTokenBalances,
@@ -818,7 +804,7 @@ function computeTokenBalanceDeltas(
   return changes;
 }
 
-function detectTokenAccountState(tx: ParsedTransactionWithMeta): string | undefined {
+function detectTokenAccountState(tx: ParsedTransaction): string | undefined {
   const ixs = getParsedInstructions(tx);
   if (ixs.length !== 1) return undefined;
   const [ix] = ixs;
@@ -829,7 +815,7 @@ function detectTokenAccountState(tx: ParsedTransactionWithMeta): string | undefi
   return ix.type === "thawAccount" ? "UNFREEZE" : undefined;
 }
 
-function isBurnTransaction(tx: ParsedTransactionWithMeta): boolean {
+function isBurnTransaction(tx: ParsedTransaction): boolean {
   const ixs = getParsedInstructions(tx);
   if (ixs.length !== 1) return false;
   const [ix] = ixs;

@@ -1,5 +1,6 @@
 import { NetworkError } from "../../errors";
 import type { ParsedOnChainTokenAccount } from "./web3";
+import type { ParsedTransaction, SignatureInfo, SignaturesOptions } from "./parsedTransaction";
 import {
   getTokenSize,
   TOKEN_2022_PROGRAM_ADDRESS,
@@ -11,20 +12,20 @@ import {
   address as toAddress,
   blockhash as toBlockhash,
   isSolanaError,
+  SOLANA_ERROR__JSON_RPC__SERVER_ERROR_FILTER_TRANSACTION_NOT_FOUND,
   SOLANA_ERROR__JSON_RPC__SERVER_ERROR_LONG_TERM_STORAGE_UNREACHABLE,
   type Commitment,
+  type Signature,
   type TransactionMessageBytesBase64,
 } from "@solana/kit";
 import { stringifyJsonWithBigInts } from "@solana/rpc-spec-types";
 import {
   TransactionExpiredBlockheightExceededError,
   TransactionExpiredTimeoutError,
-  ConfirmedSignatureInfo,
   Connection,
   FetchMiddleware,
   VersionedMessage,
   PublicKey,
-  SignaturesForAddressOptions,
   ParsedAccountData,
   TransactionInstruction,
   ComputeBudgetProgram,
@@ -32,7 +33,6 @@ import {
   TransactionMessage,
   SendTransactionError,
   BlockhashWithExpiryBlockHeight,
-  SolanaJSONRPCError,
   SimulateTransactionConfig,
   RpcResponseAndContext,
   SimulatedTransactionResponse,
@@ -129,16 +129,13 @@ export type ChainAPI = Readonly<{
     current: Array<{ activatedStake: number; commission: number; votePubkey: string }>;
   }>;
 
-  getSignaturesForAddress: (
-    address: string,
-    opts?: SignaturesForAddressOptions,
-  ) => ReturnType<Connection["getSignaturesForAddress"]>;
+  getSignaturesForAddress: (address: string, opts?: SignaturesOptions) => Promise<SignatureInfo[]>;
 
   getSignaturesForAddressBatch: (
-    requests: Array<{ address: string; opts?: SignaturesForAddressOptions }>,
-  ) => Promise<ConfirmedSignatureInfo[][]>;
+    requests: Array<{ address: string; opts?: SignaturesOptions }>,
+  ) => Promise<SignatureInfo[][]>;
 
-  getParsedTransactions: (signatures: string[]) => ReturnType<Connection["getParsedTransactions"]>;
+  getParsedTransactions: (signatures: string[]) => Promise<Array<ParsedTransaction | null>>;
 
   getAccountInfo: (address: string) => Promise<ChainAccount | null>;
 
@@ -448,27 +445,46 @@ export function getChainAPI(
         }))
         .catch(remapErrors),
 
-    getSignaturesForAddress: (address: string, opts?: SignaturesForAddressOptions) => {
-      const callback = () => {
-        return connection.getSignaturesForAddress(new PublicKey(address), opts).catch(err => {
-          if (
-            err instanceof SolanaJSONRPCError &&
-            err.code === JSON_RPC_SERVER_ERROR_FILTER_TRANSACTION_NOT_FOUND
-          ) {
-            return [];
-          }
-          throw err;
-        });
-      };
+    getSignaturesForAddress: (address: string, opts?: SignaturesOptions) => {
+      const callback = (): Promise<SignatureInfo[]> =>
+        rpc
+          .getSignaturesForAddress(toAddress(address), {
+            commitment: "confirmed",
+            ...(opts?.limit !== undefined ? { limit: opts.limit } : {}),
+            ...(opts?.before ? { before: opts.before as Signature } : {}),
+            ...(opts?.until ? { until: opts.until as Signature } : {}),
+            ...(opts?.minContextSlot !== undefined
+              ? { minContextSlot: BigInt(opts.minContextSlot) }
+              : {}),
+          })
+          .send()
+          .then(signatures =>
+            signatures.map(({ blockTime, confirmationStatus, err, memo, signature, slot }) => ({
+              signature,
+              slot: Number(slot),
+              err: bigIntsToNumbers(err),
+              memo,
+              blockTime: blockTime === null ? null : Number(blockTime),
+              ...(confirmationStatus ? { confirmationStatus } : {}),
+            })),
+          )
+          .catch(err => {
+            if (
+              isSolanaError(err, SOLANA_ERROR__JSON_RPC__SERVER_ERROR_FILTER_TRANSACTION_NOT_FOUND)
+            ) {
+              return [];
+            }
+            throw err;
+          });
       return callback().catch(remapErrorsWithRetry(callback, retryPolicy));
     },
 
     getSignaturesForAddressBatch: (
-      requests: Array<{ address: string; opts?: SignaturesForAddressOptions }>,
+      requests: Array<{ address: string; opts?: SignaturesOptions }>,
     ) => {
       if (requests.length === 0) return Promise.resolve([]);
 
-      const callback = async (): Promise<ConfirmedSignatureInfo[][]> => {
+      const callback = async (): Promise<SignatureInfo[][]> => {
         const body = requests.map(({ address, opts }, index) => ({
           jsonrpc: "2.0",
           id: String(index),
@@ -485,12 +501,12 @@ export function getChainAPI(
           );
         }
 
-        const byIndex: ConfirmedSignatureInfo[][] = requests.map(() => []);
+        const byIndex: SignatureInfo[][] = requests.map(() => []);
         for (const entry of response) {
           if (!entry || typeof entry !== "object") continue;
           const { id, result, error } = entry as {
             id?: string;
-            result?: ConfirmedSignatureInfo[];
+            result?: SignatureInfo[];
             error?: unknown;
           };
           const index = Number(id);
@@ -509,12 +525,49 @@ export function getChainAPI(
       return callback().catch(remapErrorsWithRetry(callback, retryPolicy));
     },
 
-    getParsedTransactions: (signatures: string[]) =>
-      connection
-        .getParsedTransactions(signatures, {
-          maxSupportedTransactionVersion: 1,
-        })
-        .catch(remapErrors),
+    getParsedTransactions: (signatures: string[]) => {
+      if (signatures.length === 0) return Promise.resolve([]);
+
+      const read = async (): Promise<Array<ParsedTransaction | null>> => {
+        const body = signatures.map((signature, index) => ({
+          jsonrpc: "2.0",
+          id: String(index),
+          method: "getTransaction",
+          params: [
+            signature,
+            { encoding: "jsonParsed", commitment: "confirmed", maxSupportedTransactionVersion: 1 },
+          ],
+        }));
+        logger?.(config.endpoint, { method: "POST", body: JSON.stringify(body) });
+
+        const response: unknown = await kyNoTimeout.post(config.endpoint, { json: body }).json();
+        if (!Array.isArray(response)) {
+          throw new Error(`getTransaction batch failed: ${JSON.stringify(response).slice(0, 200)}`);
+        }
+
+        const byIndex = new Map<number, ParsedTransaction | null>();
+        for (const entry of response) {
+          if (!entry || typeof entry !== "object") continue;
+          const { id, error } = entry as { id?: string; error?: unknown };
+          const index = Number(id);
+          if (!Number.isInteger(index) || index < 0 || index >= signatures.length) continue;
+          if (error) {
+            throw new Error(
+              `getTransaction failed for ${signatures[index]}: ${JSON.stringify(error).slice(0, 200)}`,
+            );
+          }
+          if (!("result" in entry)) continue;
+          byIndex.set(index, (entry as { result: ParsedTransaction | null }).result);
+        }
+
+        const missing = signatures.filter((_, index) => !byIndex.has(index));
+        if (missing.length > 0) {
+          throw new Error(`getTransaction batch missing responses for ${missing.join(", ")}`);
+        }
+        return signatures.map((_, index) => byIndex.get(index) ?? null);
+      };
+      return read().catch(remapErrors);
+    },
 
     getAccountInfo: (address: string) =>
       rpc

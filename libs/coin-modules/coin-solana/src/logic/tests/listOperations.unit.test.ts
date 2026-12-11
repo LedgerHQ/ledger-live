@@ -271,7 +271,7 @@ describe("listOperations", () => {
         transaction: {
           signatures: ["shared"],
           message: {
-            accountKeys: [{ pubkey: new PublicKey(TEST_ADDRESS) }],
+            accountKeys: [{ pubkey: TEST_ADDRESS }],
             instructions: [],
           },
         },
@@ -338,11 +338,7 @@ describe("listOperations", () => {
         transaction: {
           signatures: ["sig1"],
           message: {
-            accountKeys: [
-              { pubkey: new PublicKey(TEST_ADDRESS) },
-              { pubkey: new PublicKey(TEST_RECIPIENT) },
-              { pubkey: new PublicKey(second) },
-            ],
+            accountKeys: [{ pubkey: TEST_ADDRESS }, { pubkey: TEST_RECIPIENT }, { pubkey: second }],
             recentBlockhash: TEST_BLOCKHASH,
             instructions: [],
           },
@@ -377,7 +373,7 @@ describe("listOperations", () => {
           transaction: {
             signatures: ["sig1"],
             message: {
-              accountKeys: [{ pubkey: new PublicKey(TEST_ADDRESS) }],
+              accountKeys: [{ pubkey: TEST_ADDRESS }],
               recentBlockhash: TEST_BLOCKHASH,
               instructions: [{ program, parsed: { type, info: {} } }],
             },
@@ -425,11 +421,11 @@ describe("listOperations", () => {
           transaction: {
             signatures: ["sig1"],
             message: {
-              accountKeys: [{ pubkey: new PublicKey(TEST_ADDRESS) }],
+              accountKeys: [{ pubkey: TEST_ADDRESS }],
               recentBlockhash: TEST_BLOCKHASH,
               // What `buildStakeSplitInstructions` crafts; the RPC leaves compute budget unparsed.
               instructions: [
-                { programId: new PublicKey("ComputeBudget111111111111111111111111111111") },
+                { programId: "ComputeBudget111111111111111111111111111111" },
                 { program: "system", parsed: { type: "allocateWithSeed", info: {} } },
                 { program: "stake", parsed: { type: "split", info: {} } },
               ],
@@ -456,7 +452,7 @@ describe("listOperations", () => {
           transaction: {
             signatures: ["sig1"],
             message: {
-              accountKeys: [{ pubkey: new PublicKey(TEST_ADDRESS) }],
+              accountKeys: [{ pubkey: TEST_ADDRESS }],
               recentBlockhash: TEST_BLOCKHASH,
               instructions: [
                 { program: "spl-token", parsed: { type: "freezeAccount", info: {} } },
@@ -488,10 +484,7 @@ describe("listOperations", () => {
         transaction: {
           signatures: ["sig1"],
           message: {
-            accountKeys: [
-              { pubkey: new PublicKey(TEST_ADDRESS) },
-              { pubkey: new PublicKey(TEST_RECIPIENT) },
-            ],
+            accountKeys: [{ pubkey: TEST_ADDRESS }, { pubkey: TEST_RECIPIENT }],
             recentBlockhash: TEST_BLOCKHASH,
             instructions: [],
           },
@@ -544,10 +537,7 @@ describe("listOperations", () => {
         transaction: {
           signatures: ["sig1"],
           message: {
-            accountKeys: [
-              { pubkey: new PublicKey(TEST_RECIPIENT) },
-              { pubkey: new PublicKey(TEST_ADDRESS) },
-            ],
+            accountKeys: [{ pubkey: TEST_RECIPIENT }, { pubkey: TEST_ADDRESS }],
             recentBlockhash: TEST_BLOCKHASH,
             instructions: [],
           },
@@ -587,10 +577,7 @@ describe("listOperations", () => {
         transaction: {
           signatures: ["sig-ata"],
           message: {
-            accountKeys: [
-              { pubkey: new PublicKey(TEST_RECIPIENT) },
-              { pubkey: new PublicKey(ata) },
-            ],
+            accountKeys: [{ pubkey: TEST_RECIPIENT }, { pubkey: ata }],
             recentBlockhash: TEST_BLOCKHASH,
             instructions: [],
           },
@@ -646,7 +633,7 @@ describe("listOperations", () => {
         transaction: {
           signatures: ["sig1"],
           message: {
-            accountKeys: [{ pubkey: new PublicKey(TEST_ADDRESS) }, { pubkey: new PublicKey(ata) }],
+            accountKeys: [{ pubkey: TEST_ADDRESS }, { pubkey: ata }],
             recentBlockhash: TEST_BLOCKHASH,
             instructions: [],
           },
@@ -674,7 +661,7 @@ describe("listOperations", () => {
         transaction: {
           signatures: ["sig1"],
           message: {
-            accountKeys: [{ pubkey: new PublicKey(TEST_ADDRESS) }],
+            accountKeys: [{ pubkey: TEST_ADDRESS }],
             recentBlockhash: TEST_BLOCKHASH,
             instructions: [],
           },
@@ -725,7 +712,7 @@ describe("listOperations", () => {
       transaction: {
         signatures: [sig.signature],
         message: {
-          accountKeys: [{ pubkey: new PublicKey(TEST_ADDRESS) }],
+          accountKeys: [{ pubkey: TEST_ADDRESS }],
           recentBlockhash: TEST_BLOCKHASH,
           instructions: [],
         },
@@ -786,7 +773,7 @@ describe("listOperations", () => {
         transaction: {
           signatures: ["sig1"],
           message: {
-            accountKeys: [{ pubkey: new PublicKey(TEST_ADDRESS) }],
+            accountKeys: [{ pubkey: TEST_ADDRESS }],
             recentBlockhash: TEST_BLOCKHASH,
             instructions: [],
           },
@@ -815,7 +802,7 @@ describe("listOperations", () => {
         transaction: {
           signatures: ["sig-low"],
           message: {
-            accountKeys: [{ pubkey: new PublicKey(TEST_ADDRESS) }],
+            accountKeys: [{ pubkey: TEST_ADDRESS }],
             recentBlockhash: TEST_BLOCKHASH,
             instructions: [],
           },
@@ -826,7 +813,7 @@ describe("listOperations", () => {
         transaction: {
           signatures: ["sig-high"],
           message: {
-            accountKeys: [{ pubkey: new PublicKey(TEST_ADDRESS) }],
+            accountKeys: [{ pubkey: TEST_ADDRESS }],
             recentBlockhash: TEST_BLOCKHASH,
             instructions: [],
           },
@@ -858,7 +845,7 @@ describe("listOperations", () => {
       transaction: {
         signatures: [sig.signature],
         message: {
-          accountKeys: [{ pubkey: new PublicKey(TEST_ADDRESS) }],
+          accountKeys: [{ pubkey: TEST_ADDRESS }],
           recentBlockhash: TEST_BLOCKHASH,
           instructions: [],
         },
@@ -887,7 +874,7 @@ describe("listOperations", () => {
         transaction: {
           signatures: ["sig1"],
           message: {
-            accountKeys: [{ pubkey: new PublicKey(TEST_ADDRESS) }],
+            accountKeys: [{ pubkey: TEST_ADDRESS }],
             recentBlockhash: TEST_BLOCKHASH,
             instructions: [],
           },
@@ -918,7 +905,7 @@ describe("listOperations", () => {
         transaction: {
           signatures: ["sig2"],
           message: {
-            accountKeys: [{ pubkey: new PublicKey(TEST_ADDRESS) }],
+            accountKeys: [{ pubkey: TEST_ADDRESS }],
             recentBlockhash: TEST_BLOCKHASH,
             instructions: [],
           },
@@ -963,7 +950,7 @@ describe("listOperations", () => {
           transaction: {
             signatures: ["spam1"],
             message: {
-              accountKeys: [{ pubkey: new PublicKey(SPAMMER) }, { pubkey: new PublicKey(ata) }],
+              accountKeys: [{ pubkey: SPAMMER }, { pubkey: ata }],
               recentBlockhash: TEST_BLOCKHASH,
               instructions: [],
             },
@@ -1054,10 +1041,7 @@ describe("listOperations", () => {
         transaction: {
           signatures: ["sig1"],
           message: {
-            accountKeys: [
-              { pubkey: new PublicKey(TEST_RECIPIENT) },
-              { pubkey: new PublicKey(TEST_ADDRESS) },
-            ],
+            accountKeys: [{ pubkey: TEST_RECIPIENT }, { pubkey: TEST_ADDRESS }],
             recentBlockhash: TEST_BLOCKHASH,
             instructions: [],
           },
@@ -1092,10 +1076,7 @@ describe("listOperations", () => {
         transaction: {
           signatures: ["sig1"],
           message: {
-            accountKeys: [
-              { pubkey: new PublicKey(TEST_ADDRESS) },
-              { pubkey: new PublicKey(TEST_RECIPIENT) },
-            ],
+            accountKeys: [{ pubkey: TEST_ADDRESS }, { pubkey: TEST_RECIPIENT }],
             recentBlockhash: TEST_BLOCKHASH,
             instructions: [],
           },
@@ -1131,10 +1112,7 @@ describe("listOperations", () => {
         transaction: {
           signatures: ["sig1"],
           message: {
-            accountKeys: [
-              { pubkey: new PublicKey(THIRD_ADDRESS) },
-              { pubkey: new PublicKey(TEST_ADDRESS) },
-            ],
+            accountKeys: [{ pubkey: THIRD_ADDRESS }, { pubkey: TEST_ADDRESS }],
             recentBlockhash: TEST_BLOCKHASH,
             instructions: [],
           },
@@ -1170,10 +1148,7 @@ describe("listOperations", () => {
         transaction: {
           signatures: ["sig1"],
           message: {
-            accountKeys: [
-              { pubkey: new PublicKey(TEST_ADDRESS) },
-              { pubkey: new PublicKey(OTHER) },
-            ],
+            accountKeys: [{ pubkey: TEST_ADDRESS }, { pubkey: OTHER }],
             recentBlockhash: TEST_BLOCKHASH,
             instructions: [],
           },
@@ -1207,7 +1182,7 @@ describe("listOperations", () => {
         transaction: {
           signatures: ["sig1"],
           message: {
-            accountKeys: [{ pubkey: new PublicKey(TEST_ADDRESS) }],
+            accountKeys: [{ pubkey: TEST_ADDRESS }],
             recentBlockhash: TEST_BLOCKHASH,
             instructions: [],
           },
@@ -1243,10 +1218,7 @@ describe("listOperations", () => {
       transaction: {
         signatures: ["sig1"],
         message: {
-          accountKeys: [
-            { pubkey: new PublicKey(TEST_ADDRESS) },
-            { pubkey: new PublicKey(TEST_RECIPIENT) },
-          ],
+          accountKeys: [{ pubkey: TEST_ADDRESS }, { pubkey: TEST_RECIPIENT }],
           recentBlockhash: TEST_BLOCKHASH,
           instructions: [],
         },
@@ -1261,7 +1233,7 @@ describe("listOperations", () => {
       transaction: {
         signatures: ["sig2"],
         message: {
-          accountKeys: [{ pubkey: new PublicKey(TEST_ADDRESS) }],
+          accountKeys: [{ pubkey: TEST_ADDRESS }],
           recentBlockhash: TEST_BLOCKHASH,
           instructions: [],
         },
@@ -1306,7 +1278,7 @@ describe("listOperations", () => {
         transaction: {
           signatures: ["sig2"],
           message: {
-            accountKeys: [{ pubkey: new PublicKey(TEST_ADDRESS) }],
+            accountKeys: [{ pubkey: TEST_ADDRESS }],
             recentBlockhash: TEST_BLOCKHASH,
             instructions: [],
           },
@@ -1380,7 +1352,7 @@ describe("listOperations", () => {
         transaction: {
           signatures: [signature],
           message: {
-            accountKeys: [{ pubkey: new PublicKey(TEST_ADDRESS) }],
+            accountKeys: [{ pubkey: TEST_ADDRESS }],
             recentBlockhash: TEST_BLOCKHASH,
             instructions,
           },
@@ -1613,10 +1585,7 @@ describe("listOperations", () => {
           transaction: {
             signatures: ["sig-out"],
             message: {
-              accountKeys: [
-                { pubkey: new PublicKey(TEST_ADDRESS) },
-                { pubkey: new PublicKey(TEST_RECIPIENT) },
-              ],
+              accountKeys: [{ pubkey: TEST_ADDRESS }, { pubkey: TEST_RECIPIENT }],
               recentBlockhash: TEST_BLOCKHASH,
               instructions: [],
             },
@@ -1653,7 +1622,7 @@ describe("listOperations", () => {
         transaction: {
           signatures: ["sig1"],
           message: {
-            accountKeys: accountKeys.map(k => ({ pubkey: new PublicKey(k) })),
+            accountKeys: accountKeys.map(k => ({ pubkey: k })),
             recentBlockhash: TEST_BLOCKHASH,
             instructions: [],
           },
@@ -2202,10 +2171,7 @@ describe("listOperations", () => {
           transaction: {
             signatures: ["sig1"],
             message: {
-              accountKeys: [
-                { pubkey: new PublicKey(ownerAta) },
-                { pubkey: new PublicKey(TEST_ADDRESS) },
-              ],
+              accountKeys: [{ pubkey: ownerAta }, { pubkey: TEST_ADDRESS }],
               recentBlockhash: TEST_BLOCKHASH,
               instructions: [],
             },
@@ -2261,7 +2227,7 @@ describe("listOperations", () => {
           transaction: {
             signatures: ["sig1"],
             message: {
-              accountKeys: [{ pubkey: new PublicKey(ataA) }, { pubkey: new PublicKey(ataB) }],
+              accountKeys: [{ pubkey: ataA }, { pubkey: ataB }],
               recentBlockhash: TEST_BLOCKHASH,
               instructions: [],
             },
@@ -2316,10 +2282,7 @@ describe("listOperations", () => {
           transaction: {
             signatures: ["shared"],
             message: {
-              accountKeys: [
-                { pubkey: new PublicKey(TEST_ADDRESS) },
-                { pubkey: new PublicKey(TEST_RECIPIENT) },
-              ],
+              accountKeys: [{ pubkey: TEST_ADDRESS }, { pubkey: TEST_RECIPIENT }],
               recentBlockhash: TEST_BLOCKHASH,
               instructions: [],
             },
@@ -2353,10 +2316,7 @@ describe("listOperations", () => {
           transaction: {
             signatures: ["ataOnly"],
             message: {
-              accountKeys: [
-                { pubkey: new PublicKey(TEST_ADDRESS) },
-                { pubkey: new PublicKey(TEST_RECIPIENT) },
-              ],
+              accountKeys: [{ pubkey: TEST_ADDRESS }, { pubkey: TEST_RECIPIENT }],
               recentBlockhash: TEST_BLOCKHASH,
               instructions: [],
             },
@@ -2450,10 +2410,7 @@ describe("listOperations", () => {
                 transaction: {
                   signatures: ["recent"],
                   message: {
-                    accountKeys: [
-                      { pubkey: new PublicKey(TEST_ADDRESS) },
-                      { pubkey: new PublicKey(TEST_RECIPIENT) },
-                    ],
+                    accountKeys: [{ pubkey: TEST_ADDRESS }, { pubkey: TEST_RECIPIENT }],
                     recentBlockhash: TEST_BLOCKHASH,
                     instructions: [],
                   },
@@ -2491,10 +2448,7 @@ describe("listOperations", () => {
           transaction: {
             signatures: ["sig-old"],
             message: {
-              accountKeys: [
-                { pubkey: new PublicKey(TEST_ADDRESS) },
-                { pubkey: new PublicKey(TEST_RECIPIENT) },
-              ],
+              accountKeys: [{ pubkey: TEST_ADDRESS }, { pubkey: TEST_RECIPIENT }],
               recentBlockhash: TEST_BLOCKHASH,
               instructions: [],
             },
@@ -2505,7 +2459,7 @@ describe("listOperations", () => {
           transaction: {
             signatures: ["sig-new"],
             message: {
-              accountKeys: [{ pubkey: new PublicKey(ata) }, { pubkey: new PublicKey(sender) }],
+              accountKeys: [{ pubkey: ata }, { pubkey: sender }],
               recentBlockhash: TEST_BLOCKHASH,
               instructions: [],
             },
