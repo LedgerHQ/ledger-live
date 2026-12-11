@@ -174,6 +174,8 @@ async function settleWithRetries<T>(
       return result;
     }
     await delay(Math.min(FIRST_RETRY_DELAY_MS * 2 ** failureCount, MAX_RETRY_DELAY_MS), signal);
+    // An abort ends the wait early: the failure stands, the client is not called again.
+    if (signal.aborted) return result;
   }
 }
 

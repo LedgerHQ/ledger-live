@@ -54,6 +54,7 @@
     "typescript": "catalog:"
   },
   "peerDependencies": {
+    "@reduxjs/toolkit": "catalog:",
     "react": ">=19.0.0",
     "rxjs": "catalog:",
     "react-redux": ">=9.0.0"
