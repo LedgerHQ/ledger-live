@@ -21,6 +21,8 @@ import type {
   SetupPreviewViewProps,
 } from "./types";
 
+const CHECKS_SUCCEEDED = "checks.checksSucceeded";
+
 const models = PREVIEW_MODELS.map(({ id, productName }) => ({ value: id, label: productName }));
 
 export function useSetupPreviewViewModel({ onClose }: SetupPreviewProps): SetupPreviewViewProps {
@@ -30,7 +32,8 @@ export function useSetupPreviewViewModel({ onClose }: SetupPreviewProps): SetupP
   const [check, setCheck] = useState<PreviewCheck>("none");
   const [dialogOnTop, setDialogOnTop] = useState<PreviewToggle>("off");
   const [recoveryKeySupport, setRecoveryKeySupport] = useState<PreviewToggle>("on");
-  const [languageDialog, setLanguageDialog] = useState<PreviewToggle>("off");
+  const [languageDialog, setLanguageDialog] = useState<PreviewToggle>("on");
+  const [isLanguageDialogClosed, setIsLanguageDialogClosed] = useState(false);
   const currentLanguage = useSelector(languageSelector);
 
   const machineStates = useMemo(
@@ -54,6 +57,11 @@ export function useSetupPreviewViewModel({ onClose }: SetupPreviewProps): SetupP
   );
 
   const reportsRecoveryKey = recoveryKeySupport === "on";
+  const showsLanguageDialog =
+    languageDialog === "on" &&
+    machineState === CHECKS_SUCCEEDED &&
+    dialogOnTop === "off" &&
+    !isLanguageDialogClosed;
 
   return {
     models,
@@ -61,7 +69,10 @@ export function useSetupPreviewViewModel({ onClose }: SetupPreviewProps): SetupP
     onModelChange: setModelId,
     machineStates,
     machineState,
-    onMachineStateChange: setSelectedMachineState,
+    onMachineStateChange: value => {
+      setSelectedMachineState(value);
+      setIsLanguageDialogClosed(false);
+    },
     recoveryKeySupport,
     onRecoveryKeySupportChange: setRecoveryKeySupport,
     checkOptions: PREVIEW_CHECKS,
@@ -71,23 +82,22 @@ export function useSetupPreviewViewModel({ onClose }: SetupPreviewProps): SetupP
     onDialogOnTopChange: setDialogOnTop,
     languageDialog,
     onLanguageDialogChange: setLanguageDialog,
-    languageDialogProps:
-      languageDialog === "on"
-        ? {
-            deviceModelInfo: {
-              modelId: dmkToLedgerDeviceIdMap[modelId],
-              deviceInfo: {} as DeviceInfo,
-              apps: [],
-            },
-            currentLanguage,
-            analyticsContext: "Page DeviceOnboardingQa",
-            analyticsPayload: {
-              deviceType: dmkToLedgerDeviceIdMap[modelId],
-              connectionType: CONNECTION_TYPES.USB,
-            },
-            onClose: () => setLanguageDialog("off"),
-          }
-        : null,
+    languageDialogProps: showsLanguageDialog
+      ? {
+          deviceModelInfo: {
+            modelId: dmkToLedgerDeviceIdMap[modelId],
+            deviceInfo: {} as DeviceInfo,
+            apps: [],
+          },
+          currentLanguage,
+          analyticsContext: "Page DeviceOnboardingQa",
+          analyticsPayload: {
+            deviceType: dmkToLedgerDeviceIdMap[modelId],
+            connectionType: CONNECTION_TYPES.USB,
+          },
+          onClose: () => setIsLanguageDialogClosed(true),
+        }
+      : null,
     setup: stage
       ? {
           device,

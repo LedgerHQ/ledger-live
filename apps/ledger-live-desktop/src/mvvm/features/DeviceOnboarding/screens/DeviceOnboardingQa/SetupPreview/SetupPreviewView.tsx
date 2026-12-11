@@ -12,11 +12,6 @@ const toggleOptions: readonly SetupPreviewOption<PreviewToggle>[] = [
   { value: "off", label: PREVIEW_COPY.off },
 ];
 
-const showHideOptions: readonly SetupPreviewOption<PreviewToggle>[] = [
-  { value: "on", label: PREVIEW_COPY.show },
-  { value: "off", label: PREVIEW_COPY.hide },
-];
-
 const recoveryKeyOptions: readonly SetupPreviewOption<PreviewToggle>[] = [
   { value: "on", label: PREVIEW_COPY.recoveryKeyOn },
   { value: "off", label: PREVIEW_COPY.recoveryKeyOff },
@@ -109,7 +104,7 @@ export function SetupPreviewView({
         <PreviewOptions
           label={PREVIEW_COPY.languageDialog}
           value={languageDialog}
-          options={showHideOptions}
+          options={toggleOptions}
           onChange={onLanguageDialogChange}
         />
       </aside>

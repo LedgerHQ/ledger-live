@@ -62,7 +62,11 @@ describe("SetupPreview", () => {
   it("should keep the info dialog closed while another dialog is on top", async () => {
     const { user } = renderPreview();
     await user.click(screen.getByRole("button", { name: "Set up choice" }));
-    await user.click(screen.getByRole("button", { name: "On" }));
+    await user.click(
+      within(screen.getByRole("group", { name: "Another dialog on top" })).getByRole("button", {
+        name: "On",
+      }),
+    );
 
     await user.click(screen.getByRole("button", { name: "Set up or restore?" }));
 
@@ -110,10 +114,11 @@ describe("SetupPreview", () => {
     expect(screen.getByTestId("device-onboarding-setup-stage-loading")).toBeVisible();
   });
 
-  it("should show the device language dialog over the screen and hide it on Don't change", async () => {
+  it("should open the language prompt by itself once the checks succeed", async () => {
     const { user } = renderPreview();
+    expect(screen.queryByTestId("device-onboarding-language-dialog")).toBeNull();
 
-    await user.click(screen.getByRole("button", { name: "Show" }));
+    await user.click(screen.getByRole("button", { name: "Checks succeeded" }));
 
     expect(screen.getByTestId("device-onboarding-language-dialog")).toHaveTextContent(
       "Change language on Ledger Stax to",
@@ -122,6 +127,19 @@ describe("SetupPreview", () => {
     await user.click(screen.getByTestId("device-onboarding-language-dont-change"));
 
     expect(screen.queryByTestId("device-onboarding-language-dialog")).toBeNull();
-    expect(screen.getByRole("button", { name: "Hide" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("should keep the language prompt closed when its option is off", async () => {
+    const { user } = renderPreview();
+    await user.click(
+      within(screen.getByRole("group", { name: "Language prompt after the checks" })).getByRole(
+        "button",
+        { name: "Off" },
+      ),
+    );
+
+    await user.click(screen.getByRole("button", { name: "Checks succeeded" }));
+
+    expect(screen.queryByTestId("device-onboarding-language-dialog")).toBeNull();
   });
 });

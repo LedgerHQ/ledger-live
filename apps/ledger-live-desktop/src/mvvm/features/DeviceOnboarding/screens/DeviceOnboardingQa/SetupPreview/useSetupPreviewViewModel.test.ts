@@ -106,4 +106,22 @@ describe("useSetupPreviewViewModel", () => {
 
     expect(result.current.setup?.checks).toBeNull();
   });
+
+  it("should give the language prompt only after the checks succeed, until it is closed", () => {
+    const { result } = renderViewModel();
+    expect(result.current.languageDialogProps).toBeNull();
+
+    act(() => result.current.onMachineStateChange("checks.checksSucceeded"));
+    expect(result.current.languageDialogProps).not.toBeNull();
+
+    act(() => result.current.languageDialogProps?.onClose());
+    expect(result.current.languageDialogProps).toBeNull();
+
+    act(() => result.current.onMachineStateChange("checks.genuineCheck"));
+    act(() => result.current.onMachineStateChange("checks.checksSucceeded"));
+    expect(result.current.languageDialogProps).not.toBeNull();
+
+    act(() => result.current.onDialogOnTopChange("on"));
+    expect(result.current.languageDialogProps).toBeNull();
+  });
 });
