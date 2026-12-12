@@ -1371,21 +1371,31 @@ describe("listOperations", () => {
         postBalance = 7_000_000_000,
         fee = 5000,
         signature = "sig1",
+        feePayer,
+      }: {
+        preBalance?: number;
+        postBalance?: number;
+        fee?: number;
+        signature?: string;
+        feePayer?: string;
       } = {},
     ) {
+      const payerKeys = feePayer ? [{ pubkey: new PublicKey(feePayer) }] : [];
+      const payerPreBalances = feePayer ? [1_000_000_000] : [];
+      const payerPostBalances = feePayer ? [1_000_000_000 - fee] : [];
       return {
         transaction: {
           signatures: [signature],
           message: {
-            accountKeys: [{ pubkey: new PublicKey(TEST_ADDRESS) }],
+            accountKeys: [...payerKeys, { pubkey: new PublicKey(TEST_ADDRESS) }],
             recentBlockhash: TEST_BLOCKHASH,
             instructions,
           },
         },
         meta: {
           fee,
-          preBalances: [preBalance],
-          postBalances: [postBalance],
+          preBalances: [...payerPreBalances, preBalance],
+          postBalances: [...payerPostBalances, postBalance],
         },
       };
     }
@@ -1534,14 +1544,41 @@ describe("listOperations", () => {
       expect(result.items[0].type).toBe("DELEGATE");
     });
 
-    it("should not set feesPayer on DELEGATE operation", async () => {
-      const blockTime = 1700000000;
+    it.each([
+      ["DELEGATE", makeParsedIx("stake", "delegate", { voteAccount: VOTE_ACCOUNT })],
+      ["UNDELEGATE", makeParsedIx("stake", "deactivate")],
+      [
+        "WITHDRAW_UNBONDED",
+        makeParsedIx("stake", "withdraw", { stakeAccount: STAKE_ACCOUNT, lamports: 1_000_000_000 }),
+      ],
+    ])("should set feesPayer and a native feesAsset on a %s operation", async (type, ix) => {
       mockGetSignaturesForAddress.mockResolvedValue([
-        { signature: "sig-delegate", slot: 100, blockTime, err: null },
+        { signature: "sig-staking", slot: 100, blockTime: 1700000000, err: null },
+      ]);
+      mockGetParsedTransactions.mockResolvedValue([
+        makeStakingTx([ix], { signature: "sig-staking" }),
+      ]);
+
+      const result = await listOperations(api, TEST_CONFIG, TEST_ADDRESS, {
+        minHeight: 0,
+        order: "desc",
+      });
+
+      expect(result.items[0].type).toBe(type);
+      expect(result.items[0].tx.feesPayer).toBe(TEST_ADDRESS);
+      expect(result.items[0].tx.feesAsset).toEqual({ type: "native" });
+    });
+
+    it("should name the first account key as feesPayer when another account paid a staking fee", async () => {
+      mockGetSignaturesForAddress.mockResolvedValue([
+        { signature: "sig-sponsored-delegate", slot: 100, blockTime: 1700000000, err: null },
       ]);
       mockGetParsedTransactions.mockResolvedValue([
         makeStakingTx([makeParsedIx("stake", "delegate", { voteAccount: VOTE_ACCOUNT })], {
-          signature: "sig-delegate",
+          signature: "sig-sponsored-delegate",
+          feePayer: TEST_RECIPIENT,
+          preBalance: 10_000_000_000,
+          postBalance: 10_000_000_000,
         }),
       ]);
 
@@ -1551,53 +1588,7 @@ describe("listOperations", () => {
       });
 
       expect(result.items[0].type).toBe("DELEGATE");
-      expect(result.items[0].tx.feesPayer).toBeUndefined();
-    });
-
-    it("should not set feesPayer on UNDELEGATE operation", async () => {
-      const blockTime = 1700000000;
-      mockGetSignaturesForAddress.mockResolvedValue([
-        { signature: "sig-undelegate", slot: 100, blockTime, err: null },
-      ]);
-      mockGetParsedTransactions.mockResolvedValue([
-        makeStakingTx([makeParsedIx("stake", "deactivate")], {
-          signature: "sig-undelegate",
-        }),
-      ]);
-
-      const result = await listOperations(api, TEST_CONFIG, TEST_ADDRESS, {
-        minHeight: 0,
-        order: "desc",
-      });
-
-      expect(result.items[0].type).toBe("UNDELEGATE");
-      expect(result.items[0].tx.feesPayer).toBeUndefined();
-    });
-
-    it("should not set feesPayer on WITHDRAW_UNBONDED operation", async () => {
-      const blockTime = 1700000000;
-      mockGetSignaturesForAddress.mockResolvedValue([
-        { signature: "sig-withdraw", slot: 100, blockTime, err: null },
-      ]);
-      mockGetParsedTransactions.mockResolvedValue([
-        makeStakingTx(
-          [
-            makeParsedIx("stake", "withdraw", {
-              stakeAccount: STAKE_ACCOUNT,
-              lamports: 1_000_000_000,
-            }),
-          ],
-          { signature: "sig-withdraw" },
-        ),
-      ]);
-
-      const result = await listOperations(api, TEST_CONFIG, TEST_ADDRESS, {
-        minHeight: 0,
-        order: "desc",
-      });
-
-      expect(result.items[0].type).toBe("WITHDRAW_UNBONDED");
-      expect(result.items[0].tx.feesPayer).toBeUndefined();
+      expect(result.items[0].tx.feesPayer).toBe(TEST_RECIPIENT);
     });
 
     it("should set feesPayer on native OUT operation (non-staking)", async () => {

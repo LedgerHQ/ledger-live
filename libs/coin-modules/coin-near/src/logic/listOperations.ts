@@ -59,6 +59,7 @@ export function toOperation(transaction: NearTransaction, address: string): Oper
       },
       fees: BigInt(transaction.outcomes_agg?.transaction_fee || 0),
       feesAsset: { type: "native" },
+      ...(transaction.signer_account_id && { feesPayer: transaction.signer_account_id }),
       date,
       failed: transaction.outcomes?.status === false,
     },

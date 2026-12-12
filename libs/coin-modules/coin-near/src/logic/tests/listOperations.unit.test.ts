@@ -75,6 +75,19 @@ describe("toOperation", () => {
   });
 
   it.each([
+    ["an outgoing", transaction(), ADDRESS],
+    ["an incoming", transaction({ signer_account_id: PEER, receiver_account_id: ADDRESS }), PEER],
+  ])("names the signer as the fee payer of %s transaction", (_name, tx, payer) => {
+    expect(toOperation(tx, ADDRESS).tx.feesPayer).toBe(payer);
+  });
+
+  it("names no fee payer when the indexer omits the signer", () => {
+    expect(
+      toOperation(transaction({ signer_account_id: undefined }), ADDRESS).tx,
+    ).not.toHaveProperty("feesPayer");
+  });
+
+  it.each([
     ["deposit_and_stake", "STAKE"],
     ["unstake", "UNSTAKE"],
     ["unstake_all", "UNSTAKE"],
@@ -175,6 +188,7 @@ describe("toOperation flags read by the sync", () => {
     );
 
     expect(operation.details).toEqual({ familyExtra: { relayedCall: true } });
+    expect(operation.tx.feesPayer).toBe("relayer.near");
   });
 
   it("does not flag a relayed call to anything but a staking pool", () => {
