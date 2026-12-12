@@ -4,13 +4,13 @@
 import { act, waitFor } from "@testing-library/react";
 import { setupListeners } from "@reduxjs/toolkit/query";
 import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
-import { member, fakeStream } from "../__tests__/fixtures";
+import { member, fakeStream, newTreeUpdate } from "../__tests__/fixtures";
 import { renderLedgerSyncHook } from "../__tests__/harness";
 import { useDestroyLedgerSync } from "../hooks/useDestroyLedgerSync";
 import { useLedgerSyncMembers } from "../hooks/useLedgerSyncMembers";
 import { useLedgerSyncPairingHost } from "../hooks/useLedgerSyncPairingHost";
 import { useRestoreKeyRing } from "../hooks/useRestoreKeyRing";
-import { ledgerSyncApi } from "./api";
+import { ledgerSyncApi, membersArgOf, statusArgOf } from "./api";
 
 afterEach(() => jest.useRealTimers());
 
@@ -31,7 +31,9 @@ describe("ledgerSyncApi retries", () => {
     const request =
       endpoint === "restoreKeyRing"
         ? store.dispatch(ledgerSyncApi.endpoints.restoreKeyRing.initiate({ client }))
-        : store.dispatch(ledgerSyncApi.endpoints.getKeyRingServiceStatus.initiate(client));
+        : store.dispatch(
+            ledgerSyncApi.endpoints.getKeyRingServiceStatus.initiate(statusArgOf(client)),
+          );
     const calls = async (afterMs: number) => {
       await jest.advanceTimersByTimeAsync(afterMs);
       return failing.mock.calls.length;
@@ -47,6 +49,47 @@ describe("ledgerSyncApi retries", () => {
     expect((await request).error).toBeDefined();
     expect(await calls(60_000)).toBe(4);
   });
+
+  it.each([
+    ["getKeyRingServiceStatus", "serviceStatus", { name: "trustchain-backend", version: "1.0.0" }],
+    ["restoreKeyRing", "restore", newTreeUpdate("restored-root")],
+  ] as const)(
+    "should wait for the network before retrying %s, and fail only when it is up",
+    async (endpoint, method, answer) => {
+      jest.useFakeTimers();
+      const flaky = jest
+        .fn()
+        .mockRejectedValueOnce(new Error("backend down"))
+        .mockResolvedValue(answer);
+      const client = fakeKeyRingClient({ [method]: flaky });
+      const store = renderStore();
+
+      const request =
+        endpoint === "restoreKeyRing"
+          ? store.dispatch(ledgerSyncApi.endpoints.restoreKeyRing.initiate({ client }))
+          : store.dispatch(
+              ledgerSyncApi.endpoints.getKeyRingServiceStatus.initiate(statusArgOf(client)),
+            );
+      let isSettled = false;
+      void request.then(() => {
+        isSettled = true;
+      });
+      await jest.advanceTimersByTimeAsync(0);
+      expect(flaky).toHaveBeenCalledTimes(1);
+      store.dispatch(ledgerSyncApi.internalActions.onOffline());
+      await jest.advanceTimersByTimeAsync(60_000);
+
+      expect(flaky).toHaveBeenCalledTimes(1);
+      expect(isSettled).toBe(false);
+      store.dispatch(ledgerSyncApi.internalActions.onOnline());
+      await jest.advanceTimersByTimeAsync(1_000);
+      const result = await request;
+
+      expect(flaky).toHaveBeenCalledTimes(2);
+      expect(result.error).toBeUndefined();
+      expect(result.data).toEqual(answer);
+    },
+  );
 
   it("should not call the client again when the request is aborted while it waits to retry", async () => {
     jest.useFakeTimers();
@@ -72,7 +115,7 @@ describe("ledgerSyncApi retries", () => {
     const streamRef = fakeStream().ref;
 
     await store.dispatch(
-      ledgerSyncApi.endpoints.listLedgerSyncMembers.initiate({ client, streamRef }),
+      ledgerSyncApi.endpoints.listLedgerSyncMembers.initiate(membersArgOf(client, streamRef)),
     );
     await jest.advanceTimersByTimeAsync(60_000);
 

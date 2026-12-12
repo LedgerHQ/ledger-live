@@ -9,6 +9,7 @@ import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import { Provider } from "react-redux";
 import { createKeyRingClient } from "@features/platform-key-ring";
+import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
 import { createKeyRingV1DeviceBridge } from "@features/platform-key-ring/v1";
 import { freshKeyRingRuntime } from "../__tests__/fixtures";
 import { renderLedgerSyncHook } from "../__tests__/harness";
@@ -199,6 +200,53 @@ describe("useLedgerSyncServiceStatus", () => {
 
     await act(() => jest.advanceTimersByTimeAsync(50));
     expect(result.current).toEqual({ error: failure, isLoading: false, isError: true });
+    unsubscribe();
+  });
+
+  it("should keep the failure and the status while the network stays down longer than the cache lifetime", async () => {
+    endpoints.keyRingStatus.mockImplementation(() =>
+      HttpResponse.json({ message: "unknown route" }, { status: 404 }),
+    );
+    startRetryClock();
+    const { result, store } = renderStatus();
+    const unsubscribe = setupListeners(store.dispatch);
+    await waitFor(() => expect(result.current.isError).toBe(true), RETRIES_DONE);
+    const failure = result.current.error;
+
+    act(() => {
+      window.dispatchEvent(new Event("offline"));
+    });
+    await act(() => jest.advanceTimersByTimeAsync(301_000));
+
+    expect(result.current).toEqual({ error: failure, isLoading: false, isError: true });
+    expect(Object.keys(store.getState().ledgerSyncApi.queries)).toHaveLength(1);
+    expect(Object.keys(store.getState().cloudSyncApi.queries)).toHaveLength(1);
+    unsubscribe();
+  });
+
+  it("should fetch the key ring status through the new client once the client is rebuilt, also on focus", async () => {
+    const status = { name: "trustchain-backend", version: "1.0.0" };
+    const statusOld = jest.fn().mockResolvedValue(status);
+    const statusNew = jest.fn().mockResolvedValue(status);
+    const { result, store, rerender } = renderLedgerSyncHook(
+      ({ client: current }) =>
+        useLedgerSyncServiceStatus({ client: current, cloudSyncApiBaseUrl: CLOUD_SYNC_URL }),
+      { initialProps: { client: fakeKeyRingClient({ serviceStatus: statusOld }) } },
+    );
+    const unsubscribe = setupListeners(store.dispatch);
+    await waitFor(() => expect(statusOld).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    rerender({ client: fakeKeyRingClient({ serviceStatus: statusNew }) });
+    await waitFor(() => expect(statusNew).toHaveBeenCalledTimes(1));
+    act(() => {
+      window.dispatchEvent(new Event("focus"));
+    });
+
+    await waitFor(() => expect(statusNew).toHaveBeenCalledTimes(2));
+    expect(statusOld).toHaveBeenCalledTimes(1);
+    // One status per client: the health of the old backend is not the one of the new.
+    expect(Object.keys(store.getState().ledgerSyncApi.queries)).toHaveLength(2);
     unsubscribe();
   });
 
