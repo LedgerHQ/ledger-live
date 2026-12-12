@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ZodType, z } from "zod";
 import type { CloudSyncDataManager } from "@shared/cloud-sync-module";
 import {
@@ -27,7 +27,8 @@ import {
  *
  * Lifecycle: while the flag is off or the session opens no stream, the hook reports no pending
  * cycle and no error, and `onUserRefresh` does nothing. Otherwise the loop starts with the effect
- * and stops on cleanup, when a port changes identity or the component unmounts.
+ * and stops on cleanup, when a port changes identity or the component unmounts. `onUserRefresh`
+ * keeps one identity for the life of the component and always reaches the loop that is running.
  *
  * @example
  * ```ts
@@ -77,13 +78,10 @@ export function useWalletSyncWatcher<
   const [visualPending, setVisualPending] = useState(true);
   const [walletSyncError, setWalletSyncError] = useState<Error | null>(null);
   const onUserRefreshRef = useRef<() => void>(noop);
+  const onUserRefresh = useCallback(() => onUserRefreshRef.current(), []);
   const state = useMemo(
-    () => ({
-      visualPending,
-      walletSyncError,
-      onUserRefresh: onUserRefreshRef.current,
-    }),
-    [visualPending, walletSyncError],
+    () => ({ visualPending, walletSyncError, onUserRefresh }),
+    [visualPending, walletSyncError, onUserRefresh],
   );
 
   useEffect(() => {
@@ -148,7 +146,10 @@ export type WalletSyncUserState = {
   visualPending: boolean;
   /** The error of the last cycle, cleared when the next one starts. */
   walletSyncError: Error | null;
-  /** Runs a cycle soon instead of waiting for the next poll. No-op while the loop is off. */
+  /**
+   * Runs a cycle soon instead of waiting for the next poll. Stable across loop restarts and
+   * always bound to the running loop. No-op while the loop is off.
+   */
   onUserRefresh: () => void;
 };
 
