@@ -4,6 +4,7 @@ import { createNonce, encodeSwapIntentTlv } from "@ledgerhq/agent-intent-sdk";
 import BigNumber from "bignumber.js";
 import type { Address } from "@domain/entity-network";
 import { Session } from "../../session/session-store";
+import { storedAppUrl } from "../../agent-intent/app-url";
 import { requireEnrolledProfile } from "../../agent-intent/enrolled-profile";
 import { resolveOutputFormat } from "../inputs";
 import { isEvmAddress, parseEvmAddress } from "../../agent-intent/evm";
@@ -197,6 +198,7 @@ export default defineCommand({
       );
       const provider = flags.provider ? resolveAgentSwapProvider(flags.provider) : undefined;
       const profile = requireEnrolledProfile(await Session.read(), flags.profile);
+      const appUrl = storedAppUrl(profile);
       const { sender, account } = await resolveSwapSender(senderInput);
       const from = await resolveSwapAsset(flags.from, "from", account, out);
       const to = await resolveSwapAsset(flags.to, "to", undefined, out);
@@ -231,7 +233,9 @@ export default defineCommand({
         return;
       }
 
-      const submitted = await submitAgentIntent(profile, client => client.createSwapIntent(intent));
+      const submitted = await submitAgentIntent(profile, appUrl, client =>
+        client.createSwapIntent(intent),
+      );
       out.agentIntentSwap({ ...summary, ...submitted });
     });
   },

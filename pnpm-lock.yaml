@@ -3417,8 +3417,8 @@ importers:
         specifier: workspace:^
         version: link:../../features/platform/wallet-sync
       '@ledgerhq/agent-intent-sdk':
-        specifier: 0.4.0
-        version: 0.4.0
+        specifier: 0.6.1
+        version: 0.6.1
       '@ledgerhq/auth':
         specifier: 'catalog:'
         version: 0.4.0
@@ -33974,8 +33974,8 @@ packages:
     resolution: {integrity: sha512-WPXQUaAeAMVaLTEFpoq3T2O1C+FstkjJnDQqy95Ck1UdILajsRhu6mhJ8H2f4NFPRBoCNN+qywTJfq/gGki5mw==}
     engines: {node: '>= 8.0.0'}
 
-  '@ledgerhq/agent-intent-sdk@0.4.0':
-    resolution: {integrity: sha512-NKgHA4wD4eVekOluVFjb1IDnDZAbjcOaizZEF3F3LTUyiKLduxJ4c+0LJ4EKYd+S38siDz6/eg2wlaRhaxeQ+Q==}
+  '@ledgerhq/agent-intent-sdk@0.6.1':
+    resolution: {integrity: sha512-IWQJOmSH+bXIekVnypJDQSZPGPL2rFDTB1FDlOXxEsmEXcgsJDVYndZRbCZwUTBK3S6BnMwPPVaTk75LZH3ZQg==}
     engines: {node: '>=24.0.0'}
 
   '@ledgerhq/auth@0.4.0':
@@ -53480,8 +53480,9 @@ snapshots:
     dependencies:
       vary: 1.1.2
 
-  '@ledgerhq/agent-intent-sdk@0.4.0':
+  '@ledgerhq/agent-intent-sdk@0.6.1':
     dependencies:
+      '@noble/ciphers': 2.4.0
       '@noble/curves': 2.4.0
       '@noble/hashes': 2.4.0
       bs58: 6.0.0

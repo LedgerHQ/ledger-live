@@ -49,6 +49,7 @@ export type SubmittedIntent = { deeplink: string | null; intentId: string | null
  */
 export async function submitAgentIntent(
   profile: EnrolledAgentIntentProfile,
+  appUrl: string | undefined,
   submit: (client: AgentIntentClient) => Promise<string>,
 ): Promise<SubmittedIntent> {
   const client = createAgentIntentClient({
@@ -56,6 +57,7 @@ export async function submitAgentIntent(
     identity: await loadProfileIdentity(profile),
     trustchainId: profile.trustchainId,
     environment: profile.environment,
+    appUrl,
     ...keycloakOverride(profile.environment, profile.keycloakBaseUrl),
   });
 
