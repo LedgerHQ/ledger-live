@@ -12,7 +12,7 @@ import { setOverride } from "@shared/feature-flags";
 import { getEnv } from "@shared/env";
 import { readOnlyConfigStorage } from "@shared/app-config";
 import { loadAppConfig } from "~/setup";
-import customCreateStore, { type AppDispatch } from "./configureStore";
+import customCreateStore from "./configureStore";
 
 jest.mock("@shared/env", () => {
   const actual = jest.requireActual<typeof import("@shared/env")>("@shared/env");

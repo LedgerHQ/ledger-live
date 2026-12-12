@@ -274,7 +274,6 @@ function renderWalletSync({
         lldWalletSync: {
           enabled: true,
           params: {
-            environment: "PROD",
             watchConfig: {
               notificationsEnabled: false,
               initialTimeout: 1,
