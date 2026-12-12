@@ -11,7 +11,7 @@ import { AppInfos } from "@ledgerhq/live-e2e-shared/enum/AppInfos";
 import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import { LedgerSyncCliHelper } from "@ledgerhq/live-e2e-shared/ledgerSync/helper";
 import type { LedgerSyncCliCommand } from "@ledgerhq/live-e2e-shared/ledgerSync/setup";
-import { ledgerSyncEnvironment } from "@ledgerhq/live-e2e-shared/ledgerSync/environment";
+import { ledgerSyncAppConfig } from "@ledgerhq/live-e2e-shared/ledgerSync/environment";
 import {
   destroyTrustchain,
   generateLedgerSyncSeed,
@@ -41,7 +41,6 @@ const CONTACTS_FEATURE_FLAGS: PartialFeatures = {
   lldWalletSync: {
     enabled: true,
     params: {
-      environment: ledgerSyncEnvironment,
       watchConfig: {
         pollingInterval: 2_000,
         initialTimeout: 500,
@@ -75,6 +74,7 @@ function contactsTestOptions(seedCommands: CliCommand[] = []) {
       LedgerSyncCliHelper.saveTrustchainToUserdata,
     ],
     featureFlags: CONTACTS_FEATURE_FLAGS,
+    appConfig: ledgerSyncAppConfig,
   };
 }
 

@@ -4,7 +4,6 @@ import { keyRingInitialState, KeyRingMemberIdSchema } from "@domain/entity-key-r
 import { keyRingRuntimeExtra } from "@features/platform-key-ring/store";
 import WalletSyncRow from "~/renderer/screens/settings/sections/General/WalletSync";
 import { Flow, initialStateWalletSync, Step } from "~/renderer/reducers/walletSync";
-import getWalletSyncEnvironmentParams from "@ledgerhq/live-common/walletSync/getEnvironmentParams";
 import { AnalyticsPage } from "../hooks/useLedgerSyncAnalytics";
 import { useActivationDrawer } from "../../LedgerSyncEntryPoints/hooks/useActivationDrawer";
 import WalletSyncDrawer from "../components/Drawer";
@@ -25,7 +24,6 @@ export const lldWalletSyncFeatureFlag = {
   lldWalletSync: {
     enabled: true,
     params: {
-      environment: "STAGING" as const,
       watchConfig: {
         pollingInterval: 10000,
         initialTimeout: 5000,
@@ -39,7 +37,7 @@ export const lldWalletSyncFeatureFlag = {
 export const mockedSdk = createKeyRingClient({
   mock: true,
   instanceName: "LLD Integration",
-  apiBaseUrl: getWalletSyncEnvironmentParams("STAGING").trustchainApiBaseUrl,
+  apiBaseUrl: "https://trustchain-backend.api.ledger-test.com",
   deviceBridge: keyRingDeviceBridge,
   runtime: keyRingRuntimeExtra({ getState: () => ({ trustchain: keyRingInitialState }) })
     .keyRingRuntime,

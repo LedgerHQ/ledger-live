@@ -42,7 +42,7 @@ function renderSettings(
           newSettings: { enabled: true },
           lldWalletSync: {
             enabled: isLedgerSyncEnabled,
-            params: { environment: "STAGING" as const, watchConfig: {} },
+            params: { watchConfig: {} },
           },
           lldLedgerSyncEntryPoints: {
             enabled: true,

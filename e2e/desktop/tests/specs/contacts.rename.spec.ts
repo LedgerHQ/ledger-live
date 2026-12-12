@@ -6,7 +6,7 @@ import {
 } from "@ledgerhq/live-e2e-shared/contacts";
 import { AppInfos } from "@ledgerhq/live-e2e-shared/enum/AppInfos";
 import { Currency } from "@ledgerhq/live-e2e-shared/enum/Currency";
-import { ledgerSyncEnvironment } from "@ledgerhq/live-e2e-shared/ledgerSync/environment";
+import { ledgerSyncAppConfig } from "@ledgerhq/live-e2e-shared/ledgerSync/environment";
 import { LedgerSyncCliHelper } from "@ledgerhq/live-e2e-shared/ledgerSync/helper";
 import {
   destroyTrustchain,
@@ -34,7 +34,6 @@ const CONTACTS_FEATURE_FLAGS: PartialFeatures = {
   lldWalletSync: {
     enabled: true,
     params: {
-      environment: ledgerSyncEnvironment,
       watchConfig: {
         pollingInterval: 2_000,
         initialTimeout: 500,
@@ -82,6 +81,7 @@ test.describe("Contacts - rename with an address (mock server)", () => {
     teamOwner: Team.WALLET_XP,
     settings: { hasDismissedContactsFeatureIntroduction: true },
     featureFlags: CONTACTS_FEATURE_FLAGS,
+    appConfig: ledgerSyncAppConfig,
     cliCommands: [],
     cliCommandsOnApp: [
       trustchainCommands.map(cmd => ({ app: AppInfos.LS, cmd })),

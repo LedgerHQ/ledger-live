@@ -7,14 +7,16 @@ import { mockKeyRingState } from "@domain/entity-key-ring/slice.mock";
 import { walletSyncSlice } from "@domain/entity-wallet-sync";
 import { keyRingRuntimeExtra } from "@features/platform-key-ring";
 import { cloudSyncApi } from "@shared/api-services";
+import { ledgerSyncBackendsExtra } from "../backends";
 import { ledgerSyncApi } from "../internals/api";
+import { LEDGER_SYNC_TEST_BACKENDS } from "./fixtures";
 
 /**
  * Renders `hook` with a real store: the key ring and wallet sync slices, and the Ledger Sync api
  * with its middleware, as the apps register it.
  * `sequence` receives the type of every plain action dispatched, in order: of the Ledger Sync api
  * actions, only its tag invalidations, and none of the Cloud Sync api. The thunk `extraArgument`
- * holds the key ring runtime of the store, unless the test passes its own.
+ * holds the key ring runtime of the store and the test backends, unless the test passes its own.
  */
 export function renderLedgerSyncHook<Result, Props>(
   hook: (props: Props) => Result,
@@ -31,7 +33,12 @@ export function renderLedgerSyncHook<Result, Props>(
   const extraArgument =
     "extraArgument" in options
       ? options.extraArgument
-      : keyRingRuntimeExtra({ getState: (): { trustchain: KeyRingState } => store.getState() });
+      : {
+          ...keyRingRuntimeExtra({
+            getState: (): { trustchain: KeyRingState } => store.getState(),
+          }),
+          ...ledgerSyncBackendsExtra(LEDGER_SYNC_TEST_BACKENDS),
+        };
   const recorder: Middleware = () => next => action => {
     if (typeof action === "object" && action !== null && "type" in action) {
       const type = String(action.type);

@@ -3,7 +3,7 @@ import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import { AppInfos } from "@ledgerhq/live-e2e-shared/enum/AppInfos";
 import { Currency } from "@ledgerhq/live-e2e-shared/enum/Currency";
 import { LedgerSyncCliHelper } from "@ledgerhq/live-e2e-shared/ledgerSync/helper";
-import { ledgerSyncEnvironment } from "@ledgerhq/live-e2e-shared/ledgerSync/environment";
+import { ledgerSyncAppConfig } from "@ledgerhq/live-e2e-shared/ledgerSync/environment";
 import { getModularSelector } from "tests/utils/modularSelectorUtils";
 import { ethAccount, secondEthAccount } from "@ledgerhq/live-e2e-shared/ledgerSync/testData";
 import {
@@ -52,6 +52,7 @@ function preSeededTrustchain({
 }: { seedCommands?: CliCommand[]; onDie?: boolean } = {}) {
   return {
     teamOwner: Team.WALLET_XP,
+    appConfig: ledgerSyncAppConfig,
     speculosApp: AppInfos.LS,
     cliCommands: [
       ...initializeEmptyTrustchain(),
@@ -62,7 +63,6 @@ function preSeededTrustchain({
       lldWalletSync: {
         enabled: true,
         params: {
-          environment: ledgerSyncEnvironment,
           watchConfig: {
             pollingInterval: 2_000,
             initialTimeout: 500,
@@ -280,11 +280,11 @@ for (const { titleSuffix, onDie } of DEVICE_STEP_VARIANTS) {
 function unactivatedFeatureFlags({ onDie = false }: { onDie?: boolean } = {}) {
   return {
     teamOwner: Team.WALLET_XP,
+    appConfig: ledgerSyncAppConfig,
     featureFlags: {
       lldWalletSync: {
         enabled: true,
         params: {
-          environment: ledgerSyncEnvironment,
           watchConfig: {
             pollingInterval: 2_000,
             initialTimeout: 500,

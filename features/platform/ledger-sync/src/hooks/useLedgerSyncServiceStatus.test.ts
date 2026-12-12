@@ -11,12 +11,13 @@ import { Provider } from "react-redux";
 import { createKeyRingClient } from "@features/platform-key-ring";
 import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
 import { createKeyRingV1DeviceBridge } from "@features/platform-key-ring/v1";
-import { deferred, freshKeyRingRuntime } from "../__tests__/fixtures";
+import { LEDGER_SYNC_TEST_BACKENDS, deferred, freshKeyRingRuntime } from "../__tests__/fixtures";
 import { renderLedgerSyncHook } from "../__tests__/harness";
+import { ledgerSyncBackendsExtra } from "../backends";
 import { useLedgerSyncServiceStatus } from "./useLedgerSyncServiceStatus";
 
-const KEY_RING_URL = "https://trustchain.test";
-const CLOUD_SYNC_URL = "https://cloudsync.test";
+const KEY_RING_URL = LEDGER_SYNC_TEST_BACKENDS.keyRingApiBaseUrl;
+const CLOUD_SYNC_URL = LEDGER_SYNC_TEST_BACKENDS.cloudSyncApiBaseUrl;
 const endpoints = {
   keyRingStatus: jest.fn<Response, [{ request: Request }]>(),
   cloudSyncStatus: jest.fn<Response, [{ request: Request }]>(),
@@ -51,9 +52,7 @@ const client = createKeyRingClient({
 });
 
 function renderStatus(enabled?: boolean) {
-  return renderLedgerSyncHook(() =>
-    useLedgerSyncServiceStatus({ client, cloudSyncApiBaseUrl: CLOUD_SYNC_URL, enabled }),
-  );
+  return renderLedgerSyncHook(() => useLedgerSyncServiceStatus({ client, enabled }));
 }
 
 describe("useLedgerSyncServiceStatus", () => {
@@ -65,6 +64,24 @@ describe("useLedgerSyncServiceStatus", () => {
     expect(result.current).toEqual({ error: null, isLoading: false, isError: false });
     expect(endpoints.keyRingStatus).toHaveBeenCalledTimes(1);
     expect(endpoints.cloudSyncStatus).toHaveBeenCalledTimes(1);
+  });
+
+  it("should read the Cloud Sync status from the backend of the store", async () => {
+    const otherCloudSync = jest.fn<Response, [{ request: Request }]>(() =>
+      HttpResponse.json({ name: "cloud-sync", version: "2.0.0" }),
+    );
+    server.use(http.get("https://other-cloudsync.test/_info", info => otherCloudSync(info)));
+
+    const { result } = renderLedgerSyncHook(() => useLedgerSyncServiceStatus({ client }), {
+      extraArgument: ledgerSyncBackendsExtra({
+        ...LEDGER_SYNC_TEST_BACKENDS,
+        cloudSyncApiBaseUrl: "https://other-cloudsync.test",
+      }),
+    });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(otherCloudSync).toHaveBeenCalledTimes(1);
+    expect(endpoints.cloudSyncStatus).not.toHaveBeenCalled();
   });
 
   it("should keep each status in the cache of its own api", async () => {
@@ -153,14 +170,11 @@ describe("useLedgerSyncServiceStatus", () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     unmount();
 
-    const remounted = renderHook(
-      () => useLedgerSyncServiceStatus({ client, cloudSyncApiBaseUrl: CLOUD_SYNC_URL }),
-      {
-        wrapper: function StoreProvider({ children }: Readonly<{ children: ReactNode }>) {
-          return createElement(Provider, { store } as ComponentProps<typeof Provider>, children);
-        },
+    const remounted = renderHook(() => useLedgerSyncServiceStatus({ client }), {
+      wrapper: function StoreProvider({ children }: Readonly<{ children: ReactNode }>) {
+        return createElement(Provider, { store } as ComponentProps<typeof Provider>, children);
       },
-    );
+    });
 
     await waitFor(() => expect(endpoints.keyRingStatus).toHaveBeenCalledTimes(2));
     expect(endpoints.cloudSyncStatus).toHaveBeenCalledTimes(2);
@@ -229,8 +243,7 @@ describe("useLedgerSyncServiceStatus", () => {
     const statusOld = jest.fn().mockResolvedValue(status);
     const statusNew = jest.fn().mockResolvedValue(status);
     const { result, store, rerender } = renderLedgerSyncHook(
-      ({ client: current }) =>
-        useLedgerSyncServiceStatus({ client: current, cloudSyncApiBaseUrl: CLOUD_SYNC_URL }),
+      ({ client: current }) => useLedgerSyncServiceStatus({ client: current }),
       { initialProps: { client: fakeKeyRingClient({ serviceStatus: statusOld }) } },
     );
     const unsubscribe = setupListeners(store.dispatch);
@@ -255,7 +268,7 @@ describe("useLedgerSyncServiceStatus", () => {
     startRetryClock();
     const { result, rerender } = renderLedgerSyncHook(
       ({ enabled }: Readonly<{ enabled: boolean }>) =>
-        useLedgerSyncServiceStatus({ client, cloudSyncApiBaseUrl: CLOUD_SYNC_URL, enabled }),
+        useLedgerSyncServiceStatus({ client, enabled }),
       { initialProps: { enabled: true } },
     );
     await waitFor(() => expect(result.current.isError).toBe(true), RETRIES_DONE);
@@ -270,8 +283,7 @@ describe("useLedgerSyncServiceStatus", () => {
     const status = { name: "trustchain-backend", version: "1.0.0" };
     const rebuilt = deferred<typeof status>();
     const { result, rerender } = renderLedgerSyncHook(
-      ({ client: current }) =>
-        useLedgerSyncServiceStatus({ client: current, cloudSyncApiBaseUrl: CLOUD_SYNC_URL }),
+      ({ client: current }) => useLedgerSyncServiceStatus({ client: current }),
       {
         initialProps: {
           client: fakeKeyRingClient({ serviceStatus: jest.fn().mockResolvedValue(status) }),
@@ -290,7 +302,7 @@ describe("useLedgerSyncServiceStatus", () => {
   it("should wait for the network to fetch the statuses", async () => {
     const { result, store, rerender } = renderLedgerSyncHook(
       ({ enabled }: Readonly<{ enabled: boolean }>) =>
-        useLedgerSyncServiceStatus({ client, cloudSyncApiBaseUrl: CLOUD_SYNC_URL, enabled }),
+        useLedgerSyncServiceStatus({ client, enabled }),
       { initialProps: { enabled: false } },
     );
     const unsubscribe = setupListeners(store.dispatch);

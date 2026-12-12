@@ -130,7 +130,6 @@ export type LedgerSyncDestroy = Readonly<{
 export type LedgerSyncServiceStatusOptions = Readonly<{
   /** The app's key ring client: it reads the status of its key ring backend. */
   client: KeyRingClient;
-  cloudSyncApiBaseUrl: string;
   /** False: neither status is fetched. Omitted: both are. */
   enabled?: boolean;
 }>;

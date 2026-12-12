@@ -23,7 +23,7 @@ function renderSettingsHome({ isSyncActive = false, isLedgerSyncEnabled = true }
     newSettings: { enabled: true },
     llmWalletSync: {
       enabled: isLedgerSyncEnabled,
-      params: { environment: "STAGING" as const, watchConfig: {} },
+      params: { watchConfig: {} },
     },
     llmLedgerSyncEntryPoints: {
       enabled: true,

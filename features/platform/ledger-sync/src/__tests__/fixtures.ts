@@ -11,6 +11,13 @@ import {
 } from "@features/platform-key-ring";
 import { keyRingTreeUpdateFixture } from "@features/platform-key-ring/testing";
 import { createKeyRingV1DeviceBridge } from "@features/platform-key-ring/v1";
+import type { LedgerSyncBackends } from "../backends";
+
+/** The backends the test stores carry, unless a test passes its own. */
+export const LEDGER_SYNC_TEST_BACKENDS: LedgerSyncBackends = {
+  keyRingApiBaseUrl: "https://trustchain.test",
+  cloudSyncApiBaseUrl: "https://cloudsync.test",
+};
 
 /** A key tree other than the one in the store, as a client returns it. */
 export function newTreeUpdate(rootId = "new-root-id"): KeyRingTreeUpdate {

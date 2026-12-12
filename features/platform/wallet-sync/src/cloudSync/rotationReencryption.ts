@@ -56,7 +56,7 @@ export function createRotationReencryption({
 
 /** What the rotation re-encryption reads from the app. */
 export type RotationReencryptionConfig = Readonly<{
-  /** Base URL of the Cloud Sync API, from the app's environment parameters. */
+  /** Base URL of the Cloud Sync API, from the app configuration. */
   cloudSyncApiBaseUrl: string;
   /** The saved Ledger Wallet document and its version, read when the rotation completes. */
   getCurrentWSState: () => { data: unknown; version: number };

@@ -390,7 +390,7 @@ function initialState({
 }) {
   return withFlagOverrides(
     {
-      llmWalletSync: { enabled: true, params: { environment: "STAGING", watchConfig: {} } },
+      llmWalletSync: { enabled: true, params: { watchConfig: {} } },
       lwmLedgerSyncDie: { enabled: ledgerSyncDie },
     },
     (state: State) => ({

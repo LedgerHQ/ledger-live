@@ -3,15 +3,13 @@ import { selectKeyRingTreeId } from "@domain/entity-key-ring";
 import { useSelector } from "LLD/hooks/redux";
 import { walletSelector } from "~/renderer/reducers/wallet";
 import { useKeyRingClient } from "./useKeyRingClient";
-import { useWalletSyncBackends } from "./useWalletSyncBackends";
 
 export function useLedgerSyncInfo() {
   const treeId = useSelector(selectKeyRingTreeId);
   const keyRing = useKeyRingClient();
   const walletState = useSelector(walletSelector);
 
-  const { cloudSyncApiBaseUrl } = useWalletSyncBackends();
-  const statusQuery = useLedgerSyncServiceStatus({ client: keyRing, cloudSyncApiBaseUrl });
+  const statusQuery = useLedgerSyncServiceStatus({ client: keyRing });
 
   return {
     statusQuery,

@@ -10,6 +10,8 @@ import {
 } from "@features/platform-key-ring/testing";
 import { setOverride } from "@shared/feature-flags";
 import { getEnv } from "@shared/env";
+import { readOnlyConfigStorage } from "@shared/app-config";
+import { loadAppConfig } from "~/setup";
 import customCreateStore from "./configureStore";
 
 jest.mock("@shared/env", () => {
@@ -56,6 +58,33 @@ describe("customCreateStore", () => {
         SWAP_API_BASE: 0,
       });
     });
+
+    it.each([
+      ["prod", "https://trustchain.api.live.ledger.com", "https://cloud-sync.api.live.ledger.com"],
+      [
+        "staging",
+        "https://trustchain-backend.api.ledger-test.com",
+        "https://cloud-sync-backend.api.ledger-test.com",
+      ],
+    ] as const)(
+      "carries the Ledger Sync backends of the %s app config it is created with",
+      (option, keyRingApiBaseUrl, cloudSyncApiBaseUrl) => {
+        const store = customCreateStore({
+          fetchRemoteFlags: null,
+          appConfig: loadAppConfig({
+            selections: readOnlyConfigStorage(() => ({ ledgerKeyRing: option })),
+            devValues: readOnlyConfigStorage(() => ({})),
+          }),
+        });
+
+        const dispatch: AppDispatch = store.dispatch;
+        const extra = dispatch((_dispatch, _getState, extraArgument) => extraArgument);
+
+        expect(extra).toMatchObject({
+          ledgerSyncBackends: { keyRingApiBaseUrl, cloudSyncApiBaseUrl },
+        });
+      },
+    );
   });
 
   describe("auth provider flow", () => {

@@ -2,11 +2,10 @@ import { useMemo } from "react";
 import { getEnv } from "@shared/env";
 import type { KeyRingClientConfig } from "@features/platform-key-ring";
 import type { RotationReencryptionConfig } from "@features/platform-wallet-sync";
-import { useKeyRingRuntime } from "@features/platform-ledger-sync";
+import { useKeyRingRuntime, useLedgerSyncBackends } from "@features/platform-ledger-sync";
 import { useStore } from "~/context/hooks";
 import { walletSelector } from "~/reducers/wallet";
 import { useInstanceName } from "./useInstanceName";
-import { useLedgerSyncBackends } from "./useLedgerSyncBackends";
 
 export type KeyRingClientSetup = Omit<KeyRingClientConfig, "deviceBridge"> &
   RotationReencryptionConfig;

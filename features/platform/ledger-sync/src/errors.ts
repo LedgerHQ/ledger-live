@@ -36,3 +36,14 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   const prototype = Object.getPrototypeOf(value);
   return prototype === null || prototype === Object.prototype;
 }
+
+/** The store has no valid Ledger Sync backends: its thunk `extraArgument` lacks `ledgerSyncBackendsExtra(...)`. */
+export class LedgerSyncBackendsMissingError extends Error {
+  override name = "LedgerSyncBackendsMissingError";
+  constructor(options?: ErrorOptions) {
+    super(
+      "No valid Ledger Sync backends in the thunk extraArgument: spread `ledgerSyncBackendsExtra(...)` into it",
+      options,
+    );
+  }
+}

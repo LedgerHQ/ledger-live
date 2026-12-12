@@ -6,6 +6,10 @@ import { receiveVerifyHintInitialState } from "@features/flow-receive/state";
 import { initialIdentitiesState } from "@domain/entity-client-identity";
 import { keyRingInitialState, type KeyRingState } from "@domain/entity-key-ring";
 import { keyRingRuntimeExtra } from "@features/platform-key-ring/store";
+import { ledgerSyncBackendsExtra } from "@features/platform-ledger-sync";
+import { readOnlyConfigStorage } from "@shared/app-config";
+import { appConfig } from "~/setup";
+import { loadAppConfig } from "~/setup/load";
 import { initialState as POST_ONBOARDING_INITIAL_STATE } from "@ledgerhq/live-common/postOnboarding/reducer";
 import { countervaluesInitialState as COUNTERVALUES_INITIAL_STATE } from "@features/platform-market-countervalues";
 import type { CountervaluesSettings } from "@domain/entity-market-countervalues";
@@ -138,6 +142,9 @@ const INITIAL_STATE: State = {
   ...llmRtkApiInitialStates,
 };
 
+/** The option of the `ledgerKeyRing` switch of the app config, as a build channel or the developer settings select it. */
+type LedgerKeyRingOption = "prod" | "staging";
+
 type ExtraOptions = RenderOptions & {
   overrideInitialState?: (state: State) => State;
   userEventOptions?: Parameters<typeof userEvent.setup>[0];
@@ -152,7 +159,22 @@ enum RenderType {
 type NavigationChildren = React.ComponentProps<typeof NavigationContainer>["children"];
 type WrapperProps = { children?: NavigationChildren };
 
-function createStore({ overrideInitialState }: { overrideInitialState: (state: State) => State }) {
+function createStore({
+  overrideInitialState,
+  ledgerKeyRing,
+}: {
+  overrideInitialState: (state: State) => State;
+  ledgerKeyRing?: LedgerKeyRingOption;
+}) {
+  const { trustchainApiBaseUrl, cloudSyncApiBaseUrl } = ledgerKeyRing
+    ? loadAppConfig(
+        {
+          selections: readOnlyConfigStorage(() => ({ ledgerKeyRing })),
+          devValues: readOnlyConfigStorage(() => ({})),
+        },
+        "prod",
+      ).config
+    : appConfig;
   const transformed = overrideInitialState(INITIAL_STATE);
   // Mirror the slice's resolution chain (override > default) so tests that mutate
   // `featureFlags.overrides` directly (custom helpers, ad-hoc state shaping) get a
@@ -194,6 +216,10 @@ function createStore({ overrideInitialState }: { overrideInitialState: (state: S
               ...coinMarketCapApiExtra({ coinMarketCapApiUrl: getEnv("CMC_API_URL") }),
               ...earnApiExtra({ earnApiBaseUrl: getEarnApiBaseUrl() }),
               ...keyRing,
+              ...ledgerSyncBackendsExtra({
+                keyRingApiBaseUrl: trustchainApiBaseUrl,
+                cloudSyncApiBaseUrl,
+              }),
             },
           },
         }),
@@ -412,6 +438,7 @@ const customRenderHook = <Result,>(
   hook: () => Result,
   {
     overrideInitialState: overrideInitialState = state => state,
+    ledgerKeyRing,
     innerWrapper,
     ...renderOptions
   }: ExtraOptions & {
@@ -422,10 +449,13 @@ const customRenderHook = <Result,>(
      * from the test renderer.
      */
     innerWrapper?: React.ComponentType<{ children?: React.ReactNode }>;
+    /** Selects the Ledger Sync backends of the store, as the app config does. Omitted: the ones of this session. */
+    ledgerKeyRing?: LedgerKeyRingOption;
   } = {},
 ) => {
   const store = createStore({
     overrideInitialState,
+    ledgerKeyRing,
   });
   const ProvidersWrapper = ({ children }: WrapperProps): React.JSX.Element => {
     const inner = innerWrapper ? React.createElement(innerWrapper, undefined, children) : children;

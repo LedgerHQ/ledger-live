@@ -1,5 +1,4 @@
-import { setOverride } from "@shared/feature-flags";
-import { act, renderHook, waitFor, withFlagOverrides } from "tests/testSetup";
+import { renderHook, waitFor } from "tests/testSetup";
 import { useGetMembers } from "../hooks/useGetMembers";
 import { KeyRingMemberIdSchema } from "@domain/entity-key-ring";
 import type { KeyRingMember } from "@features/platform-key-ring";
@@ -15,27 +14,20 @@ const Mocks = {
   handleError: jest.fn(),
 };
 
-// One client per flag environment, as the app rebuilds its client when the environment changes.
 jest.mock("../hooks/useKeyRingClient", () => {
   const { fakeKeyRingClient } = jest.requireActual("@features/platform-key-ring/testing");
   const { KeyRingTreeIdSchema } = jest.requireActual("@domain/entity-key-ring");
-  const { useFeature } = jest.requireActual("@features/platform-feature-flags");
   const stream = {
     ref: { treeId: KeyRingTreeIdSchema.parse("tree"), streamPath: "m/0'/16'/0'" },
     withAuth: jest.fn(),
     encrypt: jest.fn(),
     decrypt: jest.fn(),
   };
-  const buildClient = () =>
-    fakeKeyRingClient({
-      listMembers: (...args: unknown[]) => Mocks.listMembers(...args),
-      getStream: () => stream,
-    });
-  const clients = { PROD: buildClient(), STAGING: buildClient() };
-  return {
-    useKeyRingClient: () =>
-      clients[useFeature("lldWalletSync")?.params?.environment === "STAGING" ? "STAGING" : "PROD"],
-  };
+  const client = fakeKeyRingClient({
+    listMembers: (...args: unknown[]) => Mocks.listMembers(...args),
+    getStream: () => stream,
+  });
+  return { useKeyRingClient: () => client };
 });
 
 jest.mock("../hooks/walletSync.hooks", () => ({
@@ -48,10 +40,6 @@ const initialStateWithTrustchain = {
     memberCredentials: { pubkey: "pk", privatekey: "sk" },
   },
 };
-
-function environmentFlag(environment: "PROD" | "STAGING") {
-  return { enabled: true, params: { environment } };
-}
 
 describe("useGetMembers", () => {
   beforeEach(() => {
@@ -68,23 +56,6 @@ describe("useGetMembers", () => {
     expect(result.current.instances).toEqual(mockInstances);
     expect(result.current.isError).toBe(false);
     expect(result.current.error).toBeNull();
-  });
-
-  it("should fetch the members again when the flag environment changes", async () => {
-    const { result, store } = renderHook(() => useGetMembers(), {
-      initialState: {
-        ...withFlagOverrides({ lldWalletSync: environmentFlag("PROD") }),
-        ...initialStateWithTrustchain,
-      },
-    });
-    await waitFor(() => expect(result.current.instances).toEqual(mockInstances));
-    expect(Mocks.listMembers).toHaveBeenCalledTimes(1);
-
-    act(() => {
-      store.dispatch(setOverride({ key: "lldWalletSync", value: environmentFlag("STAGING") }));
-    });
-
-    await waitFor(() => expect(Mocks.listMembers).toHaveBeenCalledTimes(2));
   });
 
   it("should call handleError when query fails", async () => {
