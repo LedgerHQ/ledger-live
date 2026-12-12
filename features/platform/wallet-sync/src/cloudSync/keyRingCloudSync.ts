@@ -2,6 +2,11 @@ import type { Observable } from "rxjs";
 import { CloudSyncSDK, type UpdateEvent } from "@shared/cloud-sync";
 import type { KeyRingStream } from "@features/platform-key-ring";
 import { streamCloudSyncKey } from "../internals/streamCloudSyncKey";
+import {
+  createCloudSyncCallContext,
+  runWithSignal,
+  saveUnderSignal,
+} from "./keyRingCloudSync.internals";
 
 /**
  * Creates a Cloud Sync client that runs on key ring streams: the stream authenticates and
@@ -25,47 +30,27 @@ export function createKeyRingCloudSync<Data extends Record<string, unknown>>({
   getCurrentVersion,
   saveNewUpdate,
 }: KeyRingCloudSyncParams<Data>): KeyRingCloudSync<Data> {
-  // The SDK runs one call at a time, so the signal of the call in flight is the one its saves see.
-  let callInFlight = false;
-  let signalInFlight: AbortSignal | undefined;
+  const context = createCloudSyncCallContext();
   const sdk = new CloudSyncSDK<Data>({
     apiBaseUrl,
     slug,
     getCurrentVersion,
-    saveNewUpdate: event =>
-      signalInFlight?.aborted
-        ? Promise.resolve()
-        : saveNewUpdate(event, { signal: signalInFlight }),
+    saveNewUpdate: event => saveUnderSignal(context, saveNewUpdate, event),
   });
-  async function runWithSignal(
-    signal: AbortSignal | undefined,
-    call: () => Promise<void>,
-  ): Promise<void> {
-    // A second call is the SDK's to reject as locked, and must not take over the signal.
-    if (callInFlight) return call();
-    callInFlight = true;
-    signalInFlight = signal;
-    try {
-      await call();
-    } finally {
-      callInFlight = false;
-      signalInFlight = undefined;
-    }
-  }
   // A stream gives the Cloud Sync key through its tree and path, and the auth through its `withAuth`.
   return {
     push(stream, data, options) {
-      return runWithSignal(options?.signal, () =>
+      return runWithSignal(context, options?.signal, () =>
         sdk.push(streamCloudSyncKey(stream), stream.withAuth, data),
       );
     },
     pull(stream, options) {
-      return runWithSignal(options?.signal, () =>
+      return runWithSignal(context, options?.signal, () =>
         sdk.pull(streamCloudSyncKey(stream), stream.withAuth),
       );
     },
     destroy(stream) {
-      return runWithSignal(undefined, () =>
+      return runWithSignal(context, undefined, () =>
         sdk.destroy(streamCloudSyncKey(stream), stream.withAuth),
       );
     },
