@@ -217,8 +217,14 @@ async function settleWithRetries<T>(
   }
 }
 
-/** Resolves true once the network is up, false if the request is aborted while it waits. */
-function whenOnline(getState: () => unknown, signal: AbortSignal): Promise<boolean> {
+/** Resolves true once the network is up, false if the request is aborted, before or after. */
+async function whenOnline(getState: () => unknown, signal: AbortSignal): Promise<boolean> {
+  const isOnline = await untilOnline(getState, signal);
+  // An abort can land as the wait ends: an aborted request never goes on to call the client.
+  return isOnline && !signal.aborted;
+}
+
+function untilOnline(getState: () => unknown, signal: AbortSignal): Promise<boolean> {
   return new Promise(resolve => {
     const poll = setInterval(settleIfDone, ONLINE_POLL_MS);
     signal.addEventListener("abort", settleIfDone, { once: true });

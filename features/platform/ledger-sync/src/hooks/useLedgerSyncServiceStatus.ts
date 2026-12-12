@@ -1,5 +1,4 @@
 import { useMemo } from "react";
-import { skipToken } from "@reduxjs/toolkit/query";
 import { useCloudSyncServiceStatus } from "@features/platform-wallet-sync";
 import type { LedgerSyncServiceStatus, LedgerSyncServiceStatusOptions } from "../types";
 import { errorOf, ledgerSyncApi, selectLedgerSyncOnline, statusArgOf } from "../internals/api";
@@ -35,7 +34,7 @@ export function useLedgerSyncServiceStatus({
     skip: enabled === false,
   });
   // Read apart from the subscription: a skipped query keeps its last data and its failure.
-  const keyRing = keyRingStatusEndpoint.useQueryState(enabled === false ? skipToken : arg);
+  const keyRing = keyRingStatusEndpoint.useQueryState(arg);
   const cloudSync = useCloudSyncServiceStatus(cloudSyncApiBaseUrl, { enabled });
 
   // The error stays until a success, through the refetches.

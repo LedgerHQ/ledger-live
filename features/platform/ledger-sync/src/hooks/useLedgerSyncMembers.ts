@@ -32,6 +32,8 @@ export function useLedgerSyncMembers({
   const isOnline = useLedgerSyncSelector(selectLedgerSyncOnline);
   const skip = streamRef === null || !(isMember && hasMemberKey);
   const [mountedAt] = useState(Date.now);
+  // The argument whose request completed after the mount, kept through the refetches.
+  const [completedArg, setCompletedArg] = useState<typeof arg | null>(null);
 
   const subscription = membersEndpoint.useQuerySubscription(arg, {
     skip,
@@ -41,6 +43,12 @@ export function useLedgerSyncMembers({
   });
   // Read apart from the subscription: a refetch while skipped still shows its result.
   const query = membersEndpoint.useQueryState(arg);
+
+  const isCompletedAfterMount =
+    !query.isFetching &&
+    query.startedTimeStamp !== undefined &&
+    query.startedTimeStamp >= mountedAt;
+  if (isCompletedAfterMount && completedArg !== arg) setCompletedArg(arg);
 
   const error = errorOf(query.error);
   // The error stays until a success, through the refetches.
@@ -70,10 +78,7 @@ export function useLedgerSyncMembers({
     isLoading: isPending && query.isFetching && isOnline,
     isError,
     isFetching: query.isFetching && isOnline,
-    isFetchedAfterMount:
-      !query.isFetching &&
-      query.startedTimeStamp !== undefined &&
-      query.startedTimeStamp >= mountedAt,
+    isFetchedAfterMount: isCompletedAfterMount || completedArg === arg,
     isPending,
     refetch,
   };

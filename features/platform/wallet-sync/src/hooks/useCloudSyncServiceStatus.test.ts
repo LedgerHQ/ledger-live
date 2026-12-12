@@ -243,6 +243,30 @@ describe("useCloudSyncServiceStatus", () => {
     stopListeners();
   });
 
+  it(
+    "keeps the failure it showed when it gets disabled",
+    async () => {
+      respondWith = () => HttpResponse.json({ name: "cloud-sync" });
+      const store = makeStore();
+      const stopListeners = setupListeners(store.dispatch);
+      const { result, rerender } = renderHook(
+        ({ enabled }) => useCloudSyncServiceStatus(BASE_URL, { enabled }),
+        { wrapper: providerOf(store), initialProps: { enabled: true } },
+      );
+      await waitFor(() => expect(result.current.isError).toBe(true), {
+        timeout: RETRIES_TIMEOUT_MS,
+      });
+      const failure = result.current.error;
+
+      rerender({ enabled: false });
+
+      expect(result.current).toMatchObject({ isError: true, isLoading: false });
+      expect(result.current.error?.message).toBe(failure?.message);
+      stopListeners();
+    },
+    FAILURE_TEST_TIMEOUT_MS,
+  );
+
   it("requests nothing when disabled", async () => {
     const { result, stopListeners } = renderStatus({ enabled: false });
 
