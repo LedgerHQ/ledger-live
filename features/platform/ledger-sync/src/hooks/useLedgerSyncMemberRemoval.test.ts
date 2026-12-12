@@ -7,18 +7,48 @@ import {
   KeyRingError,
   KeyRingMemberRemovedError,
   assertKeyRingMember,
+  resetKeyRingState,
   selectKeyRingSession,
 } from "@features/platform-key-ring";
 import { mockKeyRingState } from "@domain/entity-key-ring/slice.mock";
 import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
 import type { LedgerSyncDeviceOutcome } from "../types";
-import { member, newTreeUpdate } from "../__tests__/fixtures";
+import { deferred, member, newTreeUpdate } from "../__tests__/fixtures";
 import { renderLedgerSyncHook } from "../__tests__/harness";
 import { useLedgerSyncMemberRemoval } from "./useLedgerSyncMemberRemoval";
 
 const removed = member("member-2");
 
 describe("useLedgerSyncMemberRemoval", () => {
+  it("should drop the rotated key tree of a removal that ends after the key ring was reset", async () => {
+    const rotated = deferred<ReturnType<typeof newTreeUpdate>>();
+    const onRemoved = jest.fn();
+    const { result, store } = renderLedgerSyncHook(() => useLedgerSyncMemberRemoval());
+    const session = selectKeyRingSession(store.getState());
+
+    let pending!: Promise<LedgerSyncDeviceOutcome>;
+    act(() => {
+      pending = result.current({
+        client: fakeKeyRingClient({ removeMember: () => rotated.promise }),
+        session,
+        member: removed,
+        onRemoved,
+      });
+    });
+    act(() => {
+      store.dispatch(resetKeyRingState());
+    });
+    let outcome: LedgerSyncDeviceOutcome | undefined;
+    await act(async () => {
+      rotated.resolve(newTreeUpdate("rotated-root"));
+      outcome = await pending;
+    });
+
+    expect(outcome).toMatchObject({ type: "failed", reason: "unknown" });
+    expect(onRemoved).not.toHaveBeenCalled();
+    expect(selectKeyRingTreeId(store.getState())).not.toBe("rotated-root");
+  });
+
   it("should remove the member, store the rotated key tree, then call onRemoved", async () => {
     const removeMember = jest.fn().mockResolvedValue(newTreeUpdate("rotated-root"));
     const callbacks = { onEndRequestUserInteraction: jest.fn() };

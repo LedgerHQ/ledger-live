@@ -3,12 +3,23 @@
  */
 import { act, waitFor } from "@testing-library/react";
 import { setupListeners } from "@reduxjs/toolkit/query";
-import { selectIsKeyRingMember } from "@domain/entity-key-ring";
-import { selectKeyRingSession, type KeyRingStream } from "@features/platform-key-ring";
+import { selectIsKeyRingMember, selectKeyRingTreeId } from "@domain/entity-key-ring";
+import {
+  commitKeyRingMemberKey,
+  commitKeyRingTree,
+  resetKeyRingState,
+  selectKeyRingSession,
+  type KeyRingStream,
+} from "@features/platform-key-ring";
 import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
 import type { LedgerSyncDestroyOptions } from "../types";
 import { listenToAnalytics, stopAnalytics } from "../__tests__/analytics";
-import { deferred, fakeStream } from "../__tests__/fixtures";
+import {
+  deferred,
+  fakeStream,
+  mockEnvironmentKeyRingClient,
+  newTreeUpdate,
+} from "../__tests__/fixtures";
 import { renderLedgerSyncHook } from "../__tests__/harness";
 import { useDestroyLedgerSync } from "./useDestroyLedgerSync";
 
@@ -114,6 +125,37 @@ describe("useDestroyLedgerSync", () => {
     expect(onError).toHaveBeenCalledTimes(1);
     expect(onBeforeReset).not.toHaveBeenCalled();
     expect(sequence).not.toContain(RESET);
+    expect(selectIsKeyRingMember(store.getState())).toBe(true);
+  });
+
+  it("should not reset a key ring that was joined again while the backup was deleted", async () => {
+    const deletion = deferred<void>();
+    const onBeforeReset = jest.fn();
+    const onAfterReset = jest.fn();
+    const { result, cloudSync, sequence, store } = renderDestroy({ onBeforeReset, onAfterReset });
+    cloudSync.destroy.mockReturnValueOnce(deletion.promise);
+    const newMemberKey = await mockEnvironmentKeyRingClient().createMemberKey();
+
+    let destroyed: Promise<void> = Promise.resolve();
+    act(() => {
+      destroyed = result.current.destroy();
+    });
+    act(() => {
+      store.dispatch(resetKeyRingState());
+      store.dispatch(commitKeyRingMemberKey(newMemberKey));
+      store.dispatch(commitKeyRingTree(newTreeUpdate("joined-again-root")));
+    });
+    sequence.length = 0;
+    await act(async () => {
+      deletion.resolve();
+      await destroyed;
+    });
+
+    expect(onBeforeReset).not.toHaveBeenCalled();
+    expect(onAfterReset).not.toHaveBeenCalled();
+    expect(sequence).not.toContain(RESET);
+    expect(sequence).not.toContain("track");
+    expect(selectKeyRingTreeId(store.getState())).toBe("joined-again-root");
     expect(selectIsKeyRingMember(store.getState())).toBe(true);
   });
 
