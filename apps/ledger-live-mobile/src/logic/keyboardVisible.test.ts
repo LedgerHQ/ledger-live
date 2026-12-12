@@ -1,21 +1,6 @@
 import { act, renderHook } from "@tests/test-renderer";
 import { Keyboard, type KeyboardEvent } from "react-native";
-import {
-  resolveKeyboardBottomOffset,
-  shouldUseKeyboardAvoidance,
-  useKeyboardVisible,
-} from "./keyboardVisible";
-
-describe("shouldUseKeyboardAvoidance", () => {
-  it("should enable JavaScript keyboard avoidance on iOS and Android 35+", () => {
-    expect(shouldUseKeyboardAvoidance("ios", "18.0")).toBe(true);
-    expect(shouldUseKeyboardAvoidance("android", 35)).toBe(true);
-  });
-
-  it("should keep native Android resize below API 35", () => {
-    expect(shouldUseKeyboardAvoidance("android", 34)).toBe(false);
-  });
-});
+import { resolveKeyboardBottomOffset, useKeyboardVisible } from "./keyboardVisible";
 
 describe("resolveKeyboardBottomOffset", () => {
   it("should add the iOS gap when the keyboard is visible", () => {
@@ -24,18 +9,16 @@ describe("resolveKeyboardBottomOffset", () => {
         isKeyboardVisible: true,
         keyboardHeight: 300,
         platform: "ios",
-        version: "18.0",
       }),
     ).toBe(332);
   });
 
-  it("should use the keyboard height without a gap on Android 35+", () => {
+  it("should use the keyboard height without a gap on Android", () => {
     expect(
       resolveKeyboardBottomOffset({
         isKeyboardVisible: true,
         keyboardHeight: 300,
         platform: "android",
-        version: 35,
       }),
     ).toBe(300);
   });
@@ -45,19 +28,7 @@ describe("resolveKeyboardBottomOffset", () => {
       resolveKeyboardBottomOffset({
         isKeyboardVisible: false,
         keyboardHeight: 300,
-        platform: "ios",
-        version: "18.0",
-      }),
-    ).toBe(0);
-  });
-
-  it("should reserve nothing when native Android resize handles the keyboard", () => {
-    expect(
-      resolveKeyboardBottomOffset({
-        isKeyboardVisible: true,
-        keyboardHeight: 300,
         platform: "android",
-        version: 34,
       }),
     ).toBe(0);
   });

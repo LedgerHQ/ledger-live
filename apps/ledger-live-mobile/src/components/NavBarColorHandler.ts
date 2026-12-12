@@ -1,24 +1,12 @@
 import { useEffect } from "react";
-import { NativeModules } from "react-native";
 import { useTheme } from "@ledgerhq/lumen-ui-rnative/styles";
-import { applyNavigationBarTheme, type NavigationBarBackgroundPainter } from "@shared/system-bars";
-
-type NavigationBarColorModule = {
-  setBackgroundColor: NavigationBarBackgroundPainter;
-};
-
-function getBackgroundPainter(): NavigationBarBackgroundPainter | undefined {
-  const colorModule: NavigationBarColorModule | undefined = NativeModules.NavigationBarColorModule;
-  if (!colorModule) return undefined;
-  return argbColor => colorModule.setBackgroundColor(argbColor);
-}
+import { applyNavigationBarTheme } from "@shared/system-bars";
 
 export default function NavBarColorHandler() {
-  const { theme, colorScheme } = useTheme();
-  const backgroundColor = theme.colors.bg.canvas;
+  const { colorScheme } = useTheme();
   const isDark = colorScheme === "dark";
   useEffect(() => {
-    applyNavigationBarTheme({ isDark, backgroundColor, paintBackground: getBackgroundPainter() });
-  }, [isDark, backgroundColor]);
+    applyNavigationBarTheme({ isDark });
+  }, [isDark]);
   return null;
 }
