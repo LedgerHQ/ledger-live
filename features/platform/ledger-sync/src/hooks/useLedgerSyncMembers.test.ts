@@ -21,7 +21,10 @@ import {
 import { renderLedgerSyncHook } from "../__tests__/harness";
 import { useLedgerSyncMembers } from "./useLedgerSyncMembers";
 
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => {
+  jest.restoreAllMocks();
+  jest.useRealTimers();
+});
 
 describe("useLedgerSyncMembers", () => {
   it("should list the members of the key tree", async () => {
@@ -239,6 +242,76 @@ describe("useLedgerSyncMembers", () => {
     await waitFor(() => expect(onError).toHaveBeenCalled());
     await new Promise(resolve => setTimeout(resolve, 50));
     expect(listMembers).toHaveBeenCalledTimes(1);
+  });
+
+  it("should keep the members it shows while the network stays down longer than the cache lifetime", async () => {
+    const listMembers = jest.fn().mockResolvedValue([member("member-1")]);
+    const client = fakeKeyRingClient({ getStream: () => fakeStream(), listMembers });
+    const { result, store } = renderLedgerSyncHook(() =>
+      useLedgerSyncMembers({ client, onError: jest.fn() }),
+    );
+    const unsubscribe = setupListeners(store.dispatch);
+    await waitFor(() => expect(result.current.data).toEqual([member("member-1")]));
+    jest.useFakeTimers({ doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] });
+
+    act(() => {
+      window.dispatchEvent(new Event("offline"));
+    });
+    await act(() => jest.advanceTimersByTimeAsync(301_000));
+
+    expect(result.current.data).toEqual([member("member-1")]);
+    expect(result.current.isPending).toBe(false);
+    expect(Object.keys(store.getState().ledgerSyncApi.queries)).toHaveLength(1);
+    unsubscribe();
+  });
+
+  it("should keep the error it shows while the network stays down longer than the cache lifetime", async () => {
+    const error = new KeyRingNotAllowedError();
+    const client = fakeKeyRingClient({
+      getStream: () => fakeStream(),
+      listMembers: jest.fn().mockRejectedValue(error),
+    });
+    const { result, store } = renderLedgerSyncHook(() =>
+      useLedgerSyncMembers({ client, onError: jest.fn() }),
+    );
+    const unsubscribe = setupListeners(store.dispatch);
+    await waitFor(() => expect(result.current.error).toBe(error));
+    jest.useFakeTimers({ doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] });
+
+    act(() => {
+      window.dispatchEvent(new Event("offline"));
+    });
+    await act(() => jest.advanceTimersByTimeAsync(301_000));
+
+    expect(result.current.error).toBe(error);
+    expect(result.current.isError).toBe(true);
+    unsubscribe();
+  });
+
+  it("should list the members through the new client once the client is rebuilt, also on focus", async () => {
+    const stream = fakeStream();
+    const listOld = jest.fn().mockResolvedValue([member("old")]);
+    const listNew = jest.fn().mockResolvedValue([member("new")]);
+    const oldClient = fakeKeyRingClient({ getStream: () => stream, listMembers: listOld });
+    const newClient = fakeKeyRingClient({ getStream: () => stream, listMembers: listNew });
+    const { result, store, rerender } = renderLedgerSyncHook(
+      ({ client }) => useLedgerSyncMembers({ client, onError: jest.fn() }),
+      { initialProps: { client: oldClient } },
+    );
+    const unsubscribe = setupListeners(store.dispatch);
+    await waitFor(() => expect(result.current.data).toEqual([member("old")]));
+
+    rerender({ client: newClient });
+    await waitFor(() => expect(result.current.data).toEqual([member("new")]));
+    act(() => {
+      window.dispatchEvent(new Event("focus"));
+    });
+
+    await waitFor(() => expect(listNew).toHaveBeenCalledTimes(2));
+    expect(listOld).toHaveBeenCalledTimes(1);
+    // One entry per client: the list of the old backend is not the one of the new.
+    expect(Object.keys(store.getState().ledgerSyncApi.queries)).toHaveLength(2);
+    unsubscribe();
   });
 
   it("should wait for the network to list the members", async () => {

@@ -14,6 +14,7 @@ import {
 } from "@features/platform-key-ring";
 import { LedgerSyncMembersUnresolvedError } from "../errors";
 import type { LedgerSyncCloudSyncPort } from "../types";
+import { clientIdentityOf } from "./clientIdentity";
 import type { LedgerSyncRootState } from "./store";
 
 const LEDGER_SYNC_MEMBERS_TAG = "LedgerSyncMembers";
@@ -45,27 +46,29 @@ export const ledgerSyncApi = createApi({
         }
         return settle(() => client.listMembers(selectKeyRingSession(state)));
       },
-      // One entry per key tree stream: a key rotation changes the stream, so the list is fetched again.
+      // One entry per key tree stream and client: a key rotation changes the stream, a rebuilt
+      // client is another one, so the list is fetched again.
       serializeQueryArgs: ({ endpointName, endpointDefinition, queryArgs }) =>
         defaultSerializeQueryArgs({
           endpointName,
           endpointDefinition,
-          queryArgs: { streamRef: queryArgs.streamRef },
+          queryArgs: { streamRef: queryArgs.streamRef, clientId: queryArgs.clientId },
         }),
       providesTags: [LEDGER_SYNC_MEMBERS_TAG],
       keepUnusedDataFor: UNUSED_DATA_LIFETIME_SECONDS,
     }),
-    getKeyRingServiceStatus: build.query<KeyRingServiceStatus, KeyRingClient>({
-      queryFn: (client, { signal }) => settleWithRetries(() => client.serviceStatus(), signal),
-      // One status whatever the client, as one backend serves it.
-      serializeQueryArgs: ({ endpointName }) => endpointName,
+    getKeyRingServiceStatus: build.query<KeyRingServiceStatus, LedgerSyncStatusArg>({
+      queryFn: ({ client }, { getState, signal }) =>
+        settleWithRetries(() => client.serviceStatus(), getState, signal),
+      // One status per client: a client rebuilt after an environment change reaches another backend.
+      serializeQueryArgs: ({ endpointName, queryArgs }) => `${endpointName}(${queryArgs.clientId})`,
       keepUnusedDataFor: UNUSED_DATA_LIFETIME_SECONDS,
     }),
     restoreKeyRing: build.mutation<KeyRingTreeUpdate, LedgerSyncRestoreArg>({
       queryFn: async ({ client }, { getState, signal }) => {
         if (!(await whenOnline(getState, signal))) return { error: abortedError() };
         const session = selectKeyRingSession(readRootState(getState()));
-        return settleWithRetries(() => client.restore(session), signal);
+        return settleWithRetries(() => client.restore(session), getState, signal);
       },
     }),
     destroyLedgerSync: build.mutation<null, LedgerSyncDestroyArg>({
@@ -113,11 +116,32 @@ export function selectLedgerSyncOnline(state: LedgerSyncRootState): boolean {
   return state.ledgerSyncApi?.config.online ?? true;
 }
 
-/** The members list of the key tree stream `streamRef`, fetched with `client`. */
+/**
+ * The members list of the key tree stream `streamRef`, fetched with `client`. `clientId` tells a
+ * client rebuilt after an environment change from the one it replaces: the query library compares
+ * the arguments by what it can serialize, and a client holds only functions.
+ */
 export type LedgerSyncMembersArg = Readonly<{
   client: KeyRingClient;
+  clientId: number;
   streamRef: KeyRingStreamRef | null;
 }>;
+
+/** The key ring status, fetched with `client`; `clientId` as in {@link LedgerSyncMembersArg}. */
+export type LedgerSyncStatusArg = Readonly<{ client: KeyRingClient; clientId: number }>;
+
+/** The argument of the members list of `streamRef`, fetched with `client`. */
+export function membersArgOf(
+  client: KeyRingClient,
+  streamRef: KeyRingStreamRef | null,
+): LedgerSyncMembersArg {
+  return { client, clientId: clientIdentityOf(client), streamRef };
+}
+
+/** The argument of the key ring status fetched with `client`. */
+export function statusArgOf(client: KeyRingClient): LedgerSyncStatusArg {
+  return { client, clientId: clientIdentityOf(client) };
+}
 
 /** The query key of the members list, as the members error message shows it. */
 export function membersQueryKey(streamRef: KeyRingStreamRef | null): readonly unknown[] {
@@ -168,12 +192,18 @@ async function settle<T>(run: () => Promise<T>): Promise<{ data: T } | { error: 
   }
 }
 
+/**
+ * Runs `run`, and again after a failure up to 3 times, after 1, 2 and 4 seconds. Each attempt waits
+ * for the network first, so a request does not fail while the app is offline.
+ */
 async function settleWithRetries<T>(
   run: () => Promise<T>,
+  getState: () => unknown,
   signal: AbortSignal,
 ): Promise<{ data: T } | { error: Error }> {
-  // Sequential: each retry waits for the previous failure, with a growing delay.
+  // Sequential: each retry waits for the previous failure, with a growing delay, and the network.
   for (let failureCount = 0; ; failureCount++) {
+    if (!(await whenOnline(getState, signal))) return { error: abortedError() };
     const result = await settle(run);
     if ("data" in result || failureCount >= QUERY_RETRIES || signal.aborted) {
       return result;

@@ -2,13 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import { selectHasKeyRingMemberKey, selectIsKeyRingMember } from "@domain/entity-key-ring";
 import { selectKeyRingSession } from "@features/platform-key-ring";
 import type { LedgerSyncMembers, LedgerSyncMembersOptions } from "../types";
-import { errorOf, ledgerSyncApi, selectLedgerSyncOnline } from "../internals/api";
+import { errorOf, ledgerSyncApi, membersArgOf, selectLedgerSyncOnline } from "../internals/api";
 import { useLedgerSyncDispatch, useLedgerSyncSelector } from "../internals/store";
 
 /**
  * The members of the key tree, fetched again on mount, focus, reconnection and key rotation,
  * never retried. The query is keyed on the stream: a member key change alone does not fetch it
- * again. While the query is in error, `onError` runs after each render. A `refetch` without a
+ * again. While the network is down a fetch waits instead of failing, and the list or the error
+ * already shown stays. While the query is in error, `onError` runs after each render. A `refetch` without a
  * member key fails with `LedgerSyncMembersUnresolvedError`.
  *
  * @example
@@ -27,10 +28,9 @@ export function useLedgerSyncMembers({
   const hasMemberKey = useLedgerSyncSelector(selectHasKeyRingMemberKey);
   // Changes with the key of the key tree, so a rotation refetches the members.
   const streamRef = useMemo(() => client.getStream(session)?.ref ?? null, [client, session]);
-  const arg = useMemo(() => ({ client, streamRef }), [client, streamRef]);
+  const arg = useMemo(() => membersArgOf(client, streamRef), [client, streamRef]);
   const isOnline = useLedgerSyncSelector(selectLedgerSyncOnline);
-  // Offline, the query waits for the network instead of failing.
-  const skip = streamRef === null || !(isMember && hasMemberKey) || !isOnline;
+  const skip = streamRef === null || !(isMember && hasMemberKey);
   const [mountedAt] = useState(Date.now);
 
   const subscription = membersEndpoint.useQuerySubscription(arg, {
@@ -64,9 +64,10 @@ export function useLedgerSyncMembers({
   return {
     data: query.data,
     error,
-    isLoading: isPending && query.isFetching,
+    // Offline, a fetch that waits for the network is not a fetch in progress.
+    isLoading: isPending && query.isFetching && isOnline,
     isError,
-    isFetching: query.isFetching,
+    isFetching: query.isFetching && isOnline,
     isFetchedAfterMount:
       !query.isFetching &&
       query.startedTimeStamp !== undefined &&

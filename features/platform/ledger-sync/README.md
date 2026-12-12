@@ -56,7 +56,7 @@ Behaviour, the same as the query library the apps used before:
 | Key ring and Cloud Sync status | refetch | 3, after 1, 2 and 4 seconds |
 | Restore | on `refetch` only | 3, after 1, 2 and 4 seconds |
 
-While the network is down, the queries do not run and the mutations wait for it. The members list is keyed on the key tree stream, so a rotation or another tree fetches it again, and two hooks share one entry.
+While the network is down, every request waits for it, retries included, and a screen keeps the data and the error it shows, however long it lasts. The members list is keyed on the key tree stream and on the client, so a rotation, another tree or a client rebuilt after an environment change fetches it again, and two hooks share one entry. The key ring status is keyed on the client too.
 
 No argument or cache entry holds a key. A request carries the client, and reads the key ring session from the store when it runs. A pairing that must keep the session it started with gets it, and its instance name, from functions, so neither is a value of the argument. A test searches the stored state and actions for them.
 
