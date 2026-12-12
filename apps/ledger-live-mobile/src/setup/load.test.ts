@@ -31,19 +31,54 @@ describe("loadAppConfig", () => {
     });
   });
 
+  it.each([
+    ["prod", "https://global.api.prd.ledger.com/agent-intent"],
+    ["staging", "https://global.api.stg.ledger-test.com/agent-intent"],
+  ] as const)("resolves the Agent Intent BFF of the %s profile", (profile, agentIntentBffUrl) => {
+    expect(loadAppConfig(noSelections, profile).config).toMatchObject({ agentIntentBffUrl });
+  });
+
+  it.each(["prod", "staging"] as const)(
+    "pairs the Agent Intent BFF with the Keycloak of the %s profile",
+    profile => {
+      const { agentIntentBffUrl, keycloakBaseUrl } = loadAppConfig(noSelections, profile).config;
+
+      expect(new URL(agentIntentBffUrl).host).toBe(new URL(keycloakBaseUrl).host);
+    },
+  );
+
+  it.each(["prod", "staging"] as const)(
+    "pairs the Agent Intent BFF with the Keycloak when both switches select %s",
+    option => {
+      const bothOnOption = storageOf({ ledgerKeyRing: option, agentIntent: option }, {});
+
+      for (const profile of ["prod", "staging"] as const) {
+        const { agentIntentBffUrl, keycloakBaseUrl } = loadAppConfig(bothOnOption, profile).config;
+
+        expect(new URL(agentIntentBffUrl).host).toBe(new URL(keycloakBaseUrl).host);
+      }
+    },
+  );
+
   it("resolves the dev values of a staging profile on Dev", () => {
     const storage = storageOf(
-      { ledgerKeyRing: "dev", keycloakRealm: "dev" },
-      { keycloakBaseUrl: "http://localhost:8080", keycloakRealm: "dev-realm" },
+      { ledgerKeyRing: "dev", agentIntent: "dev", keycloakRealm: "dev" },
+      {
+        keycloakBaseUrl: "http://localhost:8080",
+        agentIntentBffUrl: "http://localhost:8090",
+        keycloakRealm: "dev-realm",
+      },
     );
 
     expect(loadAppConfig(storage, "staging").config).toMatchObject({
       keycloakBaseUrl: "http://localhost:8080",
+      agentIntentBffUrl: "http://localhost:8090",
       trustchainApiBaseUrl: "https://trustchain-backend.api.ledger-test.com",
       keycloakRealm: "dev-realm",
     });
     expect(loadAppConfig(storage, "prod").config).toMatchObject({
       keycloakBaseUrl: "https://global.api.prd.ledger.com/keycloak",
+      agentIntentBffUrl: "https://global.api.prd.ledger.com/agent-intent",
       keycloakRealm: "ledger-bc-customers",
     });
   });
