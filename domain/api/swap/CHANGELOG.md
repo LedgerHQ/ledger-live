@@ -1,4 +1,4 @@
-# @domain/api-swap-quotes
+# @domain/api-swap
 
 ## 0.4.2
 
