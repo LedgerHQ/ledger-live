@@ -3,11 +3,14 @@ import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { useDispatch } from "react-redux";
 import { ThemeProvider } from "@ledgerhq/lumen-ui-react";
 import { getSdk } from "@ledgerhq/ledger-key-ring-protocol/index";
+import { initMemberCredentials } from "@ledgerhq/ledger-key-ring-protocol/utils";
 import {
-  setTrustchain,
-  setMemberCredentials,
-  resetTrustchainStore,
-} from "@ledgerhq/ledger-key-ring-protocol/store";
+  KeyRingMemberKeyRecordSchema,
+  KeyRingTreeRecordSchema,
+  keyRingMemberKeySet,
+  keyRingReset,
+  keyRingTreeSet,
+} from "@domain/entity-key-ring";
 import { withDevice } from "@ledgerhq/live-common/hw/deviceAccess";
 import { DevTools, type DevToolsConfig } from "@devtools/shell";
 import {
@@ -71,17 +74,17 @@ export default function DevToolsPage() {
 
   const onTrustchainChange = useCallback(
     (tc: Trustchain | null) => {
-      if (tc !== null) dispatch(setTrustchain(tc));
+      if (tc !== null) dispatch(keyRingTreeSet(KeyRingTreeRecordSchema.parse(tc)));
       // null = devtool cleared trustchain locally; no Redux dispatch to avoid
-      // silently rotating memberCredentials via resetTrustchainStore.
+      // silently rotating memberCredentials via keyRingReset.
     },
     [dispatch],
   );
 
   const onMemberCredentialsChange = useCallback(
     (mc: MemberCredentials | null) => {
-      if (mc !== null) dispatch(setMemberCredentials(mc));
-      else dispatch(resetTrustchainStore());
+      if (mc !== null) dispatch(keyRingMemberKeySet(KeyRingMemberKeyRecordSchema.parse(mc)));
+      else dispatch(keyRingReset(KeyRingMemberKeyRecordSchema.parse(initMemberCredentials())));
     },
     [dispatch],
   );

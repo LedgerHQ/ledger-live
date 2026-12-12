@@ -1,15 +1,4 @@
 import { createSlice, isAnyOf, type PayloadAction } from "@reduxjs/toolkit";
-import {
-  LEGACY_IMPORT_STATE,
-  LEGACY_RESET,
-  LEGACY_SET_MEMBER_CREDENTIALS,
-  LEGACY_SET_TRUSTCHAIN,
-  isLegacyKeyRingAction,
-  type LegacyImportStateAction,
-  type LegacyResetAction,
-  type LegacySetMemberCredentialsAction,
-  type LegacySetTrustchainAction,
-} from "./slice.internals";
 import type {
   KeyRingMemberKeyRecord,
   KeyRingState,
@@ -54,25 +43,6 @@ export const keyRingSlice = createSlice({
       state.memberCredentials = payload;
     },
   },
-  // Until the apps dispatch the actions above, the DevTools relay carries the v1 store's actions here.
-  extraReducers: builder => {
-    builder
-      .addCase(LEGACY_IMPORT_STATE, (_state, { payload }: LegacyImportStateAction) => {
-        return payload.trustchain;
-      })
-      .addCase(LEGACY_RESET, (_state, { payload }: LegacyResetAction) => {
-        return { ...keyRingInitialState, memberCredentials: payload.memberCredentials };
-      })
-      .addCase(LEGACY_SET_TRUSTCHAIN, (state, { payload }: LegacySetTrustchainAction) => {
-        state.trustchain = payload.trustchain;
-      })
-      .addCase(
-        LEGACY_SET_MEMBER_CREDENTIALS,
-        (state, { payload }: LegacySetMemberCredentialsAction) => {
-          state.memberCredentials = payload.memberCredentials;
-        },
-      );
-  },
   selectors: {
     /**
      * The whole slice, member key and Ledger Sync key included. Reserved to the trust package:
@@ -103,16 +73,12 @@ export const keyRingSlice = createSlice({
 export const { keyRingStateImported, keyRingReset, keyRingTreeSet, keyRingMemberKeySet } =
   keyRingSlice.actions;
 
-/**
- * Matches every action of the key ring slice, and the four v1 `TRUSTCHAIN_STORE_*` actions it
- * still reduces. The desktop persistence middleware saves the `trustchain` slice on it.
- */
+/** Matches every action of the key ring slice. The desktop persistence middleware saves the `trustchain` slice on it. */
 export const isKeyRingAction = isAnyOf(
   keyRingStateImported,
   keyRingReset,
   keyRingTreeSet,
   keyRingMemberKeySet,
-  isLegacyKeyRingAction,
 );
 
 /**
