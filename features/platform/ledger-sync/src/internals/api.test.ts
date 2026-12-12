@@ -268,6 +268,33 @@ describe("ledgerSyncApi members of a replaced membership", () => {
   });
 });
 
+describe("ledgerSyncApi members of another stream", () => {
+  it("should not fetch the members of another stream under the stream of the request", async () => {
+    const stale = deferred<ReturnType<typeof member>[]>();
+    const listMembers = jest.fn().mockReturnValueOnce(stale.promise);
+    let stream = fakeStream();
+    const client = fakeKeyRingClient({ getStream: () => stream, listMembers });
+    const store = renderStore();
+    const newMemberKey = await mockEnvironmentKeyRingClient().createMemberKey();
+
+    const request = store.dispatch(
+      ledgerSyncApi.endpoints.listLedgerSyncMembers.initiate(
+        membersArgOf(client, fakeStream().ref),
+      ),
+    );
+    await Promise.resolve();
+    store.dispatch(resetKeyRingState());
+    store.dispatch(commitKeyRingMemberKey(newMemberKey));
+    stream = fakeStream("other-root");
+    stale.resolve([member("old-member")]);
+    const result = await request;
+
+    expect(result.data).toBeUndefined();
+    expect(result.error).toBeDefined();
+    expect(listMembers).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("ledgerSyncApi cache", () => {
   it("should hold no key and no instance name in any argument or cache entry", async () => {
     const memberName = "SECRET-HOSTNAME-4242";

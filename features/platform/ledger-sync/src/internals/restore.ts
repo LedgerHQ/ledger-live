@@ -39,7 +39,9 @@ export function runSharedRestore(
   if (pending && pending.client === client && isSameKeyRingMember(pending.session, session)) {
     return pending.outcome;
   }
-  const outcome = restoreKeyRing(context, client).finally(() => {
+  const generation = (latestRestoreGenerations.get(context.store) ?? 0) + 1;
+  latestRestoreGenerations.set(context.store, generation);
+  const outcome = restoreKeyRing(context, client, generation).finally(() => {
     if (pendingRestores.get(context.store)?.outcome === outcome) {
       pendingRestores.delete(context.store);
     }
@@ -59,9 +61,14 @@ const pendingRestores = new WeakMap<
   }>
 >();
 
+// The latest restore started on each store: a restore that a newer one superseded is dropped, even
+// when the newer one finished first.
+const latestRestoreGenerations = new WeakMap<object, number>();
+
 async function restoreKeyRing(
   { store, dispatch }: RestoreContext,
   client: KeyRingClient,
+  generation: number,
 ): Promise<LedgerSyncRestoreOutcome> {
   const runSession = selectKeyRingSession(store.getState());
   // Untracked: no request state in the store, so no render of the caller per restore.
@@ -72,6 +79,7 @@ async function restoreKeyRing(
     const error = "error" in result ? errorOf(result.error) : null;
     return { type: "failed", error: error ?? new Error("The restore failed") };
   }
+  if (latestRestoreGenerations.get(store) !== generation) return { type: "dropped" };
   const isAccepted = dispatch(acceptKeyRingResult(commitKeyRingTree(result.data), runSession));
   return { type: isAccepted ? "restored" : "dropped" };
 }

@@ -70,11 +70,12 @@ describe("runSharedRestore", () => {
     await expect(second).resolves.toEqual({ type: "restored" });
     await act(async () => {
       oldTree.resolve(newTreeUpdate("old-backend-root"));
-      await first;
+      await expect(first).resolves.toEqual({ type: "dropped" });
     });
 
     expect(newRestore).toHaveBeenCalledTimes(1);
     expect(second).not.toBe(first);
+    expect(selectKeyRingTreeId(store.getState())).toBe("new-backend-root");
   });
 
   it("should not share a restore between two members of one store", async () => {
