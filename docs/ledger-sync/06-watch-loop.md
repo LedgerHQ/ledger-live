@@ -47,6 +47,16 @@ flowchart TB
 `onTrustchainRefreshNeeded` (which [restores or empties the trustchain](./02-trustchain-sdk.md#errors--automatic-recovery));
 any other error goes to `onError`.
 
+The shared watcher `useWalletSyncWatcher` takes the same two paths, by category of
+`classifyKeyRingError` (`outdated` or `member-removed` calls `onRefreshNeeded`), and also:
+
+- A refresh that throws goes to `onError` instead of escaping the cycle.
+- An error of the notification stream goes to `onError` (it ends the notifications, not the
+  polling).
+- It resets the key ring state and the saved document when the reported error is `not-allowed`
+  or `member-removed`, never for `network`. It stops the loop first, then resets: a response
+  still in flight saves nothing after the reset.
+
 > [!TIP]
 > A **user intent** (rename, manual refresh, …) calls `onUserRefreshIntent()`, which reschedules
 > the next tick to `userIntentDebounce` (≈1 s) instead of waiting a full `pollingInterval` — so
