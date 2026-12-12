@@ -1,5 +1,7 @@
 import { renderHook, waitFor } from "@tests/test-renderer";
 import { Device } from "@ledgerhq/live-common/hw/actions/types";
+import { KeyRingMemberIdSchema } from "@domain/entity-key-ring";
+import type { KeyRingMember } from "@features/platform-key-ring";
 import { ScreenName } from "~/const";
 import { useRemoveMember } from "../useRemoveMember";
 import { SceneKind } from "../useFollowInstructionDrawer";
@@ -30,7 +32,7 @@ jest.mock("../useDestroyTrustchain", () => ({
 }));
 
 const device = { deviceId: "device-id" } as Device;
-const member = { id: "member-id", name: "Phone", permissions: 0 };
+const member: KeyRingMember = { id: KeyRingMemberIdSchema.parse("member-id"), name: "Phone" };
 
 describe("useRemoveMember", () => {
   beforeEach(() => {
