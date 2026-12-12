@@ -61,7 +61,7 @@ services:
   # worker reads the node's database into Postgres and the API serves it. Both v1.2.8 arm64 builds
   # die with SIGILL on Apple silicon, hence amd64.
   index-postgres:
-    image: postgres:17-alpine@sha256:eee6c6e1b0894fa4fe0075eb054af9fd1cf39a35321c2d4110626cfe506411fb
+    image: postgres:17-alpine@sha256:cc4e2396139bef278ab10859a6c70354cdf388d845381a01ca0aadce12f104c0
     environment: *indexer-postgres
     command: postgres -c max_connections=256 -c shared_buffers=256MB
     shm_size: 256m
