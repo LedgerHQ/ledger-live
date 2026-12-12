@@ -3,6 +3,7 @@ import { defaultSerializeQueryArgs } from "@reduxjs/toolkit/query";
 import { createApi, fakeBaseQuery } from "@reduxjs/toolkit/query/react";
 import { selectHasKeyRingMemberKey } from "@domain/entity-key-ring";
 import {
+  isSameKeyRingMember,
   selectKeyRingSession,
   type KeyRingAcceptMembershipRequestOptions,
   type KeyRingClient,
@@ -38,15 +39,8 @@ export const ledgerSyncApi = createApi({
   tagTypes: [LEDGER_SYNC_MEMBERS_TAG],
   endpoints: build => ({
     listLedgerSyncMembers: build.query<KeyRingMember[], LedgerSyncMembersArg>({
-      queryFn: async ({ client, streamRef }, { getState, signal }) => {
-        // Read before the wait: a request for a stream never fetches another one's members.
-        const state = readRootState(getState());
-        if (!(await whenOnline(getState, signal))) return { error: abortedError() };
-        if (!selectHasKeyRingMemberKey(state)) {
-          return { error: new LedgerSyncMembersUnresolvedError(membersQueryKey(streamRef)) };
-        }
-        return settle(() => client.listMembers(selectKeyRingSession(state)));
-      },
+      queryFn: ({ client, streamRef }, { getState, signal }) =>
+        listMembers(client, streamRef, getState, signal),
       // One entry per key tree stream and client: a key rotation changes the stream, a rebuilt
       // client is another one, so the list is fetched again.
       serializeQueryArgs: ({ endpointName, endpointDefinition, queryArgs }) =>
@@ -105,6 +99,29 @@ export const ledgerSyncApi = createApi({
     }),
   }),
 });
+
+async function listMembers(
+  client: KeyRingClient,
+  streamRef: KeyRingStreamRef | null,
+  getState: () => unknown,
+  signal: AbortSignal,
+): Promise<{ data: KeyRingMember[] } | { error: Error }> {
+  // Read before the wait: a request for a stream never fetches another one's members.
+  const state = readRootState(getState());
+  if (!(await whenOnline(getState, signal))) return { error: abortedError() };
+  if (!selectHasKeyRingMemberKey(state)) {
+    return { error: new LedgerSyncMembersUnresolvedError(membersQueryKey(streamRef)) };
+  }
+  const session = selectKeyRingSession(state);
+  const result = await settle(() => client.listMembers(session));
+  if ("data" in result || signal.aborted) return result;
+  // A failure for a member that is gone is not the current member's: ask again as the latter.
+  const isCurrentMember = isSameKeyRingMember(
+    session,
+    selectKeyRingSession(readRootState(getState())),
+  );
+  return isCurrentMember ? result : listMembers(client, streamRef, getState, signal);
+}
 
 /** Invalidates the members list, which a mounted `useLedgerSyncMembers` fetches again. */
 export function invalidateLedgerSyncMembers() {

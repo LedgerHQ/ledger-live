@@ -4,6 +4,7 @@
 import { act, waitFor } from "@testing-library/react";
 import { setupListeners } from "@reduxjs/toolkit/query";
 import {
+  KeyRingMemberRemovedError,
   commitKeyRingMemberKey,
   resetKeyRingState,
   selectKeyRingSession,
@@ -11,6 +12,7 @@ import {
 import type { KeyRingClient } from "@features/platform-key-ring";
 import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
 import {
+  deferred,
   member,
   fakeStream,
   mockEnvironmentKeyRingClient,
@@ -234,6 +236,36 @@ describe("ledgerSyncApi offline requests", () => {
       expect(call).toHaveBeenCalledWith(startSession);
     },
   );
+});
+
+describe("ledgerSyncApi members of a replaced membership", () => {
+  it("should ask again as the current member when the failure is the one of a member that is gone", async () => {
+    const stale = deferred<ReturnType<typeof member>[]>();
+    const listMembers = jest
+      .fn()
+      .mockReturnValueOnce(stale.promise)
+      .mockResolvedValue([member("current")]);
+    const client = fakeKeyRingClient({ getStream: () => fakeStream(), listMembers });
+    const store = renderStore();
+    const startSession = selectKeyRingSession(store.getState());
+    const newMemberKey = await mockEnvironmentKeyRingClient().createMemberKey();
+
+    const request = store.dispatch(
+      ledgerSyncApi.endpoints.listLedgerSyncMembers.initiate(
+        membersArgOf(client, fakeStream().ref),
+      ),
+    );
+    await Promise.resolve();
+    store.dispatch(resetKeyRingState());
+    store.dispatch(commitKeyRingMemberKey(newMemberKey));
+    stale.reject(new KeyRingMemberRemovedError());
+    const result = await request;
+
+    expect(result.data).toEqual([member("current")]);
+    expect(listMembers).toHaveBeenCalledTimes(2);
+    expect(listMembers).toHaveBeenLastCalledWith(selectKeyRingSession(store.getState()));
+    expect(listMembers).not.toHaveBeenLastCalledWith(startSession);
+  });
 });
 
 describe("ledgerSyncApi cache", () => {

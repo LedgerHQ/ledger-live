@@ -3,9 +3,9 @@
  */
 import { act } from "@testing-library/react";
 import { selectKeyRingTreeId } from "@domain/entity-key-ring";
-import { resetKeyRingState } from "@features/platform-key-ring";
+import { commitKeyRingMemberKey, resetKeyRingState } from "@features/platform-key-ring";
 import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
-import { deferred, newTreeUpdate } from "../__tests__/fixtures";
+import { deferred, mockEnvironmentKeyRingClient, newTreeUpdate } from "../__tests__/fixtures";
 import { renderLedgerSyncHook } from "../__tests__/harness";
 import { createRestoreContext, runSharedRestore } from "./restore";
 
@@ -56,6 +56,52 @@ describe("runSharedRestore", () => {
     await runSharedRestore(context, client);
 
     expect(restore).toHaveBeenCalledTimes(2);
+  });
+
+  it("should not share a restore between two clients, for a client rebuilt while one is pending", async () => {
+    const oldTree = deferred<ReturnType<typeof newTreeUpdate>>();
+    const oldRestore = jest.fn(() => oldTree.promise);
+    const newRestore = jest.fn().mockResolvedValue(newTreeUpdate("new-backend-root"));
+    const store = renderStore();
+    const context = createRestoreContext(store, store.dispatch);
+
+    const first = runSharedRestore(context, fakeKeyRingClient({ restore: oldRestore }));
+    const second = runSharedRestore(context, fakeKeyRingClient({ restore: newRestore }));
+    await expect(second).resolves.toEqual({ type: "restored" });
+    await act(async () => {
+      oldTree.resolve(newTreeUpdate("old-backend-root"));
+      await first;
+    });
+
+    expect(newRestore).toHaveBeenCalledTimes(1);
+    expect(second).not.toBe(first);
+  });
+
+  it("should not share a restore between two members of one store", async () => {
+    const oldTree = deferred<ReturnType<typeof newTreeUpdate>>();
+    const restore = jest
+      .fn()
+      .mockReturnValueOnce(oldTree.promise)
+      .mockResolvedValue(newTreeUpdate("new-member-root"));
+    const client = fakeKeyRingClient({ restore });
+    const store = renderStore();
+    const context = createRestoreContext(store, store.dispatch);
+    const newMemberKey = await mockEnvironmentKeyRingClient().createMemberKey();
+
+    const first = runSharedRestore(context, client);
+    act(() => {
+      store.dispatch(resetKeyRingState());
+      store.dispatch(commitKeyRingMemberKey(newMemberKey));
+    });
+    const second = runSharedRestore(context, client);
+    await expect(second).resolves.toEqual({ type: "restored" });
+    await act(async () => {
+      oldTree.resolve(newTreeUpdate("old-member-root"));
+      await first;
+    });
+
+    expect(restore).toHaveBeenCalledTimes(2);
+    expect(selectKeyRingTreeId(store.getState())).toBe("new-member-root");
   });
 
   it("should not share a restore between two stores", async () => {
