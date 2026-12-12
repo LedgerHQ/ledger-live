@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import { trustchainSelector } from "@ledgerhq/ledger-key-ring-protocol/store";
+import { selectIsLedgerSyncActive } from "@domain/entity-key-ring";
 import type { FirmwareCheck } from "@features/platform-device-onboarding";
 import { trackUnseededDone } from "@features/platform-device-onboarding-analytics";
 import { useSelector } from "~/context/hooks";
@@ -21,7 +21,7 @@ function useFirmwareUpdateDone(funnel: UnseededFunnel | null, firmwareKind: Inpu
 
 /** Returns a callback that sends `onboarding_done` once per run of the unseeded funnel. */
 export function useUnseededDoneTracking({ funnel, firmwareKind }: Input): () => void {
-  const hasTrustchain = Boolean(useSelector(trustchainSelector)?.rootId);
+  const hasTrustchain = useSelector(selectIsLedgerSyncActive);
   const firmwareUpdateDone = useFirmwareUpdateDone(funnel, firmwareKind);
   const sent = useRef(false);
 

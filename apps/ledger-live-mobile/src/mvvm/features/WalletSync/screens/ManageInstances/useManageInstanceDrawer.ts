@@ -4,8 +4,12 @@ import type React from "react";
 import { logDrawer } from "LLM/components/QueuedDrawer/utils/logDrawer";
 import { useGetMembers } from "../../hooks/useGetMembers";
 import { UseQueryResult } from "@tanstack/react-query";
-import { MemberCredentials, TrustchainMember } from "@ledgerhq/ledger-key-ring-protocol/types";
-import { memberCredentialsSelector } from "@ledgerhq/ledger-key-ring-protocol/store";
+import {
+  isCurrentKeyRingMember,
+  selectKeyRingSession,
+  type KeyRingMember,
+} from "@features/platform-key-ring";
+import type { KeyRingMemberId } from "@domain/entity-key-ring";
 import { useSelector } from "~/context/hooks";
 import { useNavigation } from "@react-navigation/native";
 import { StackNavigatorNavigation } from "~/components/RootNavigator/types/helpers";
@@ -28,10 +32,10 @@ export type HookResult = {
   changeScene: (scene: Scene) => void;
   handleClose: () => void;
   onClickDelete: (scene: Scene) => void;
-  memberHook: UseQueryResult<TrustchainMember[] | undefined, Error>;
-  onClickInstance: (instance: TrustchainMember) => void;
+  memberHook: UseQueryResult<KeyRingMember[] | undefined, Error>;
+  onClickInstance: (instance: KeyRingMember) => void;
   scene: Scene;
-  memberCredentials: MemberCredentials | null;
+  isCurrentInstance: (memberId: KeyRingMemberId) => boolean;
   checkInstances: () => void;
   /** Rendered by the screen outside the drawer: the step outlives it. */
   deviceIntentStepElement: React.ReactElement | null;
@@ -39,7 +43,7 @@ export type HookResult = {
 
 export const useManageInstancesDrawer = (): HookResult => {
   const memberHook = useGetMembers();
-  const memberCredentials = useSelector(memberCredentialsSelector);
+  const session = useSelector(selectKeyRingSession);
   const [scene, setScene] = useState(Scene.List);
   const onClickDelete = (scene: Scene) => setScene(scene);
 
@@ -63,7 +67,7 @@ export const useManageInstancesDrawer = (): HookResult => {
     });
   }, [scene]);
 
-  const onClickInstance = (instance: TrustchainMember) => {
+  const onClickInstance = (instance: KeyRingMember) => {
     track("button_clicked", {
       button: AnalyticsButton.RemoveInstance,
       page: AnalyticsPage.ManageSyncInstances,
@@ -87,6 +91,9 @@ export const useManageInstancesDrawer = (): HookResult => {
 
   const checkInstances = () => memberHook.refetch();
 
+  const isCurrentInstance = (memberId: KeyRingMemberId) =>
+    isCurrentKeyRingMember(session, memberId);
+
   return {
     isDrawerVisible,
     changeScene,
@@ -97,7 +104,7 @@ export const useManageInstancesDrawer = (): HookResult => {
     handleClose,
     onClickDelete,
     scene,
-    memberCredentials,
+    isCurrentInstance,
     checkInstances,
     deviceIntentStepElement: deviceIntentStep.element,
   };
