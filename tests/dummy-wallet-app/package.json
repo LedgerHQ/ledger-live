@@ -10,7 +10,7 @@
     "@ledgerhq/wallet-api-client-react": "catalog:",
     "@ledgerhq/wallet-api-deeplink-module": "workspace:*",
     "@ledgerhq/wallet-api-simulator": "catalog:",
-    "@solana/web3.js": "catalog:",
+    "@solana/kit": "catalog:",
     "bignumber.js": "^9.1.2",
     "buffer": "^6.0.3",
     "react": "catalog:",
