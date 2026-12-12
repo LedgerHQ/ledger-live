@@ -52,11 +52,15 @@ flowchart TB
     push -. error .-> err
 ```
 
-**Error handling**: an error that `classifyKeyRingError` puts in `member-removed` or `outdated`
-(v1 `TrustchainEjected` / `TrustchainOutdated`) triggers `onRefreshNeeded`, which
-[restores or empties the trustchain](./02-trustchain-sdk.md#errors--automatic-recovery); any
-other error goes to `onError`. The watcher then resets Ledger Sync on a `member-removed` or
-`not-allowed` error.
+**Error handling**: two recovery paths, by category of `classifyKeyRingError`.
+
+- `member-removed` or `outdated` (v1 `TrustchainEjected` / `TrustchainOutdated`) calls
+  `onRefreshNeeded`, never `onError`. The apps' port restores the key tree; a failed restore resets
+  the key ring only for the categories the app configures in `resetOnCategories` of
+  `useOnKeyRingRefreshNeeded`, and is ignored otherwise
+  ([restore or empty](./02-trustchain-sdk.md#errors--automatic-recovery)).
+- Any other error goes to `onError`. The watcher resets the key ring state and the saved document
+  when the reported error is `not-allowed` (or `member-removed`, which a cycle never reports).
 
 > [!TIP]
 > A **user intent** (rename, manual refresh, …) calls `onUserRefreshIntent()`, which reschedules
