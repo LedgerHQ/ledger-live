@@ -8,11 +8,8 @@ import { Flex, InfiniteLoader } from "@ledgerhq/native-ui";
 
 import { ConfirmManageKey } from "../../components/ManageKey/Confirm";
 import { HookResult } from "./useManageKeyDrawer";
-import {
-  isNoTrustchainError,
-  isUnauthorizedMemberError,
-  keyRingErrorForDisplayView,
-} from "../../utils/errors";
+import { ledgerSyncErrorForDisplay } from "@features/platform-ledger-sync";
+import { isNoTrustchainError, isUnauthorizedMemberError } from "../../utils/errors";
 import { SpecificError } from "../../components/Error/SpecificError";
 import { ErrorReason } from "../../hooks/useSpecificError";
 
@@ -38,7 +35,7 @@ const ManageKeyDrawer = ({
       }
       return (
         <GenericErrorView
-          error={keyRingErrorForDisplayView(deleteMutation.error)}
+          error={ledgerSyncErrorForDisplay(deleteMutation.error)}
           withDescription
           withHelp
           hasExportLogButton

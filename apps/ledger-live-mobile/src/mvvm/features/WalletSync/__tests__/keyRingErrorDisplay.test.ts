@@ -10,7 +10,8 @@ import {
   toKeyRingError,
   type KeyRingErrorCategory,
 } from "@features/platform-key-ring";
-import { isTreeNotFoundError, keyRingErrorForDisplayView } from "../utils/errors";
+import { ledgerSyncErrorForDisplay } from "@features/platform-ledger-sync";
+import { isTreeNotFoundError } from "../utils/errors";
 
 function v1Error(name: string, message = `${name} message`): Error {
   const error = new Error(message);
@@ -44,7 +45,7 @@ describe("the error screens of Ledger Sync", () => {
       const wrapped = toKeyRingError(original);
 
       expect(wrapped?.category).toBe(category);
-      const shown = keyRingErrorForDisplayView(wrapped as Error);
+      const shown = ledgerSyncErrorForDisplay(wrapped as Error);
       expect(shown).toBe(original);
       expect(shown.name).toBe(v1Name);
       expect(shown.message).toBe("text of the protocol");
@@ -53,7 +54,7 @@ describe("the error screens of Ledger Sync", () => {
     it("shows the same name for an error that lost its protocol error", () => {
       const lost = new KeyRingError(category as KeyRingErrorCategory, "kept message");
 
-      const shown = keyRingErrorForDisplayView(lost);
+      const shown = ledgerSyncErrorForDisplay(lost);
       expect(shown.name).toBe(v1Name);
       expect(shown.message).toBe("kept message");
     });
@@ -67,18 +68,18 @@ describe("the error screens of Ledger Sync", () => {
     [new KeyRingNetworkError("m"), "NetworkDown"],
     [new KeyRingPairingClosedError("m"), "QRCodeWSClosed"],
   ])("translates the typed error %s under its protocol name", (error, v1Name) => {
-    expect(keyRingErrorForDisplayView(error).name).toBe(v1Name);
+    expect(ledgerSyncErrorForDisplay(error).name).toBe(v1Name);
   });
 
   it("translates a backend refusal of a non member under the 4xx name with its message", () => {
-    const shown = keyRingErrorForDisplayView(new KeyRingError("not-member", "You are not member"));
+    const shown = ledgerSyncErrorForDisplay(new KeyRingError("not-member", "You are not member"));
 
     expect(shown.name).toBe("LedgerAPI4xx");
     expect(shown.message).toBe("You are not member");
   });
 
   it("names the unsupported device error for the generic error view", () => {
-    const shown = keyRingErrorForDisplayView(new KeyRingDeviceUnsupportedError());
+    const shown = ledgerSyncErrorForDisplay(new KeyRingDeviceUnsupportedError());
 
     expect(shown.name).toBe("KeyRingDeviceUnsupportedError");
   });
@@ -86,7 +87,7 @@ describe("the error screens of Ledger Sync", () => {
   it("leaves an error that is not a key ring failure as it is", () => {
     const other = new Error("boom");
 
-    expect(keyRingErrorForDisplayView(other)).toBe(other);
+    expect(ledgerSyncErrorForDisplay(other)).toBe(other);
   });
 });
 
