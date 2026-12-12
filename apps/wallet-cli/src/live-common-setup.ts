@@ -1,4 +1,3 @@
-import { buildStandaloneCryptoAssetsStore } from "@features/platform-currencies/legacy";
 import { walletCliConfig } from "./config";
 import { walletCliLoaders } from "./coin-module-loaders";
 import { registerCoinModules } from "@ledgerhq/live-common/coin-modules/registry";
@@ -17,7 +16,7 @@ import {
 } from "@domain/entity-currency-crypto";
 import { setCurrenciesResolver } from "@ledgerhq/ledger-wallet-framework/currencies";
 import { setCryptoAssetsStore as setFrameworkCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
-import { calApiConfig, withCalServiceUrlOnFailure } from "./shared/cal-config";
+import { createWalletCliCryptoAssetsStore } from "./shared/cal-config";
 import { ledgerClientVersion } from "./shared/client-version";
 import { withDefaultUserAgent } from "./shared/default-user-agent";
 import { withRefusedTunnelAsResponse } from "./shared/refused-tunnel";
@@ -48,10 +47,5 @@ setCurrenciesResolver({
 setWalletAPIVersion(WALLET_API_VERSION);
 registerCoinModules(walletCliLoaders);
 LiveConfig.setConfig(walletCliConfig);
-setFrameworkCryptoAssetsStore(
-  withCalServiceUrlOnFailure(
-    buildStandaloneCryptoAssetsStore(calApiConfig),
-    calApiConfig.calServiceUrl,
-  ),
-);
+setFrameworkCryptoAssetsStore(createWalletCliCryptoAssetsStore());
 registerWalletCliDmkTransport();
