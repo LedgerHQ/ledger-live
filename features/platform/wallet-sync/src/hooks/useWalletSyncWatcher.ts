@@ -30,6 +30,7 @@ import {
  * cycle and no error, and `onUserRefresh` does nothing. Otherwise the loop starts with the effect
  * and stops on cleanup, when a port changes identity or the component unmounts. `onUserRefresh`
  * keeps one identity for the life of the component and always reaches the loop that is running.
+ * The body only wires the loop error context to its internals in `useWalletSyncWatcher.internals`.
  *
  * @example
  * ```ts
