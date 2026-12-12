@@ -19,8 +19,9 @@
 #   ARTIFACTS_DIR     - directory collected by the upload-artifact step
 #
 # Optional environment:
+#   EMULATOR_COUNT    - number of emulators to watch when EMULATOR_SERIALS is unset (default: 3)
 #   EMULATOR_SERIALS  - space-separated adb serials
-#                       (default: "emulator-5554 emulator-5556 emulator-5558")
+#                       (default: emulator-5554, emulator-5556, ... for EMULATOR_COUNT)
 #   WATCH_INTERVAL    - seconds between polls (default: 5)
 #   WATCH_STOP_FILE   - watcher exits once this file exists (workflow writes it after Detox)
 #   WATCH_CONFIRM_POLLS - polls a serial must stay missing to count as a death (default: 3)
@@ -40,7 +41,14 @@ readonly STOP_FILE="${WATCH_STOP_FILE:-${ARTIFACTS_DIR}/.watchdog-stop}"
 # Polls a serial must stay missing before it counts as a death rather than teardown.
 readonly CONFIRM_POLLS="${WATCH_CONFIRM_POLLS:-3}"
 readonly DIAGNOSTICS="${WATCH_DIAGNOSTICS:-}"
-read -r -a SERIALS <<<"${EMULATOR_SERIALS:-emulator-5554 emulator-5556 emulator-5558}"
+if [[ -n "${EMULATOR_SERIALS:-}" ]]; then
+  IFS=' ' read -r -a SERIALS <<<"$EMULATOR_SERIALS"
+else
+  SERIALS=()
+  for ((i = 0; i < ${EMULATOR_COUNT:-3}; i++)); do
+    SERIALS+=("emulator-$((5554 + i * 2))")
+  done
+fi
 
 mkdir -p "$ARTIFACTS_DIR" 2>/dev/null || true
 [ -n "$DIAGNOSTICS" ] && mkdir -p "$DIAG_DIR" 2>/dev/null
