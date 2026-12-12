@@ -46,7 +46,7 @@ const fields: Field[] = [
   },
   {
     title: "Date",
-    cell: ({ operation }) => operation.date.toISOString(),
+    cell: ({ date }) => date.toISOString(),
   },
   {
     title: "From account",

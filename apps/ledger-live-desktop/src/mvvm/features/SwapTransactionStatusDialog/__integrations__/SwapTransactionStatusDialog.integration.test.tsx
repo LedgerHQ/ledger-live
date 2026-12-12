@@ -34,6 +34,7 @@ const loadingViewModel: SwapTransactionStatusViewModel = {
   sentAmount: undefined,
   swapId: "swap-1",
   title: undefined,
+  statusNotice: undefined,
 };
 
 function useViewModelWithMountedSwapId({
@@ -106,6 +107,28 @@ describe("SwapTransactionStatusDialog Integration", () => {
     expect(screen.getByText("Unknown")).toBeVisible();
     expect(screen.getByText("MoonPay Trade")).toBeVisible();
     expect(screen.getByRole("button", { name: "View in explorer" })).toBeVisible();
+  });
+
+  it("should tell where the funds are under the statuses of a failed withdraw", async () => {
+    mockedUseSwapTransactionStatusViewModel.mockReturnValue({
+      ...loadingViewModel,
+      isPerpsWithdraw: true,
+      isStatusSectionLoading: false,
+      receiveStatus: "refunded",
+      sendStatus: "refunded",
+      statusNotice: "The funds are back in your Perps balance.",
+    });
+    const { store } = render(<SwapTransactionStatusDialog />);
+
+    act(() => {
+      store.dispatch(openSwapTransactionStatusDialog({ swapId: "swap-1" }));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("swap-transaction-status-notice")).toHaveTextContent(
+        "The funds are back in your Perps balance.",
+      );
+    });
   });
 
   it("should title the dialog when perps opens it", async () => {

@@ -12665,7 +12665,9 @@
     "title": "Fund Perpetuals",
     "withdrawTitle": "Withdraw",
     "currencies": "{{sendTicker}} → {{receiveTicker}}",
-    "returnToPerps": "Return to Perps"
+    "returnToPerps": "Return to Perps",
+    "withdrawRefunded": "Your withdrawal couldn't be completed. The funds are back in your Perps balance.",
+    "withdrawExpired": "Your withdrawal expired before it was processed. The funds are still in your Perps balance."
   },
   "stakePosition": {
     "entry": {
