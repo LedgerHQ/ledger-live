@@ -1,5 +1,7 @@
 import { selectHasKeyRingMemberKey, selectIsKeyRingMember } from "@domain/entity-key-ring";
+import { useFeature } from "@features/platform-feature-flags";
 import { selectKeyRingSession } from "@features/platform-key-ring";
+import getWalletSyncEnvironmentParams from "@ledgerhq/live-common/walletSync/getEnvironmentParams";
 import { useSelector } from "LLD/hooks/redux";
 import { useKeyRingClient } from "./useKeyRingClient";
 import { QueryKey } from "./type.hooks";
@@ -13,6 +15,10 @@ export function useGetMembers() {
   const isMember = useSelector(selectIsKeyRingMember);
   const hasMemberKey = useSelector(selectHasKeyRingMemberKey);
   const { handleError } = useLifeCycle();
+  const featureWalletSync = useFeature("lldWalletSync");
+  const { trustchainApiBaseUrl } = getWalletSyncEnvironmentParams(
+    featureWalletSync?.params?.environment,
+  );
   // Changes with each key rotation, so the members list is fetched again after one.
   const treeStreamRef = useMemo(() => sdk.getStream(session)?.ref ?? null, [sdk, session]);
 
@@ -30,7 +36,8 @@ export function useGetMembers() {
     isError: isErrorGetMembers,
     error: getMembersError,
   } = useQuery({
-    queryKey: [QueryKey.getMembers, treeStreamRef],
+    // The backend is part of the key: a flag environment change rebuilds the client.
+    queryKey: [QueryKey.getMembers, trustchainApiBaseUrl, treeStreamRef],
     queryFn: () => fetchMembers(),
     refetchOnMount: true,
     refetchOnReconnect: true,

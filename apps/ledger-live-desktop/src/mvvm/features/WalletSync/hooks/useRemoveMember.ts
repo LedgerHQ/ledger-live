@@ -1,11 +1,11 @@
 import {
+  assertKeyRingMember,
   commitKeyRingTree,
   isKeyRingError,
   selectKeyRingSession,
   type KeyRingMember,
   type KeyRingTreeUpdate,
 } from "@features/platform-key-ring";
-import { selectIsKeyRingMember, selectHasKeyRingMemberKey } from "@domain/entity-key-ring";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
 import { setFlow } from "~/renderer/actions/walletSync";
 import { Flow, Step } from "~/renderer/reducers/walletSync";
@@ -21,14 +21,11 @@ export function useRemoveMember({ device, member }: Props) {
   const dispatch = useDispatch();
   const sdk = useKeyRingClient();
   const session = useSelector(selectKeyRingSession);
-  const isMember = useSelector(selectIsKeyRingMember);
-  const hasMemberKey = useSelector(selectHasKeyRingMemberKey);
   const [error, setError] = useState<Error | null>(null);
 
   const sdkRef = useRef(sdk);
   const deviceRef = useRef(device);
   const sessionRef = useRef(session);
-  const isActiveMemberRef = useRef(isMember && hasMemberKey);
 
   const [userDeviceInteraction, setUserDeviceInteraction] = useState(false);
 
@@ -56,9 +53,7 @@ export function useRemoveMember({ device, member }: Props) {
         if (!deviceRef.current) {
           throw new Error("Device not found");
         }
-        if (!isActiveMemberRef.current) {
-          throw new Error("trustchain or memberCredentials is not set");
-        }
+        assertKeyRingMember(sessionRef.current);
         const newTrustchain = await sdkRef.current.removeMember(sessionRef.current, {
           legacyDeviceId: deviceRef.current.deviceId,
           member,
