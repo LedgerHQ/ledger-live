@@ -1,0 +1,82 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { selectIsKeyRingMember } from "@domain/entity-key-ring";
+import {
+  hasKeyRingMemberKey,
+  isSameKeyRingMember,
+  selectKeyRingSession,
+} from "@features/platform-key-ring";
+import type { LedgerSyncPairingHost, LedgerSyncPairingHostOptions } from "../types";
+import { errorOf, ledgerSyncApi } from "../internals/api";
+import {
+  createPairingHostContext,
+  onPairingFailed,
+  onPairingSucceeded,
+  type PairingHostLatest,
+} from "../internals/pairingHost";
+import { useLedgerSyncDispatch, useLedgerSyncSelector } from "../internals/store";
+
+/**
+ * Hosts a QR code pairing: shows a QR code another instance scans, then the digits it must type,
+ * and stores the key tree once it joined. A channel that closed after 30 seconds or more shows a
+ * new QR code; every other failure goes to `onFailure`. The app starts it with `start` and maps
+ * its steps in the callbacks.
+ *
+ * A pairing outlives renders: when it ends, `onPairingSucceeded` and `onPairingFailed` read the
+ * options, the membership and the `start` of the latest render, not those it started with.
+ *
+ * @example
+ * ```ts
+ * const { url, error, isLoading, start } = useLedgerSyncPairingHost({
+ *   client,
+ *   memberName,
+ *   startBinding: "member-key",
+ *   notifyPaired: "after-members-refresh",
+ *   onDisplayDigits: digits => setPinCode(digits),
+ *   onPaired: () => navigation.navigate(ScreenName.WalletSyncLoading, { created: false }),
+ *   onDigitsCleared: () => setPinCode(null),
+ *   getActivatedEventProperties: () => ({ flow: trackingFlow }),
+ *   onFailure: ({ category }) => {
+ *     if (category === "no-tree-for-seed") setCurrentStep(Steps.UnbackedError);
+ *   },
+ * });
+ * ```
+ */
+export function useLedgerSyncPairingHost(
+  options: LedgerSyncPairingHostOptions,
+): LedgerSyncPairingHost {
+  const { startBinding } = options;
+  const dispatch = useLedgerSyncDispatch();
+  const session = useLedgerSyncSelector(selectKeyRingSession);
+  const memberKeySession = useLedgerSyncSelector(selectKeyRingSession, isSameKeyRingMember);
+  const isMember = useLedgerSyncSelector(selectIsKeyRingMember);
+  const [url, setUrl] = useState<string | null>(null);
+  const [acceptMembershipRequest, pairing] =
+    ledgerSyncApi.endpoints.acceptLedgerSyncMembershipRequest.useMutation();
+  const latest = useRef<PairingHostLatest>({ options, isMember, start: () => {} });
+
+  const startSession = startBinding === "session" ? session : memberKeySession;
+  const start = useCallback(() => {
+    if (!hasKeyRingMemberKey(startSession)) return;
+    const { options: current } = latest.current;
+    const context = createPairingHostContext(dispatch, setUrl, latest);
+
+    void acceptMembershipRequest({
+      client: current.client,
+      getStartSession: () => (startBinding === "session" ? startSession : undefined),
+      getPairingOptions: () => ({
+        memberName: current.memberName,
+        onDisplayQRCode: setUrl,
+        onDisplayDigits: current.onDisplayDigits,
+      }),
+    }).then(result => {
+      if ("data" in result) onPairingSucceeded(context, result.data ?? null);
+      else onPairingFailed(context, errorOf(result.error) ?? new Error("The pairing failed"));
+    });
+  }, [dispatch, acceptMembershipRequest, startSession, startBinding]);
+
+  useEffect(() => {
+    latest.current = { options, isMember, start };
+  });
+
+  return { url, error: errorOf(pairing.error), isLoading: pairing.isLoading, start };
+}

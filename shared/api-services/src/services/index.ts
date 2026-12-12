@@ -1,6 +1,7 @@
 export * from "./agent-intent";
 export * from "./cal";
 export * from "./card";
+export * from "./cloud-sync";
 export * from "./coinmarketcap";
 export * from "./countervalues";
 export * from "./dada";
