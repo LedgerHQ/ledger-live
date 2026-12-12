@@ -55,19 +55,15 @@ jest.mock("LLD/features/WalletSync/deviceIntents/LedgerSyncIntentRun", () => ({
 jest.mock("LLD/features/WalletSync/deviceIntents/addMemberIntent/intentLWDDefinition", () => ({
   addMemberIntentLWDDefinition: {},
 }));
-jest.mock("LLD/features/WalletSync/deviceIntents/ledgerSyncResultOrder", () => ({
-  ledgerSyncResultOrder: {},
-}));
 jest.mock("LLD/features/WalletSync/hooks/useKeyRingClient", () => ({
   useKeyRingClient: () => ({}),
 }));
 jest.mock("LLD/features/WalletSync/hooks/useInitMemberCredentials", () => ({
   useInitMemberCredentials: () => ({ hasMemberKey: mockHasMemberKey }),
 }));
-jest.mock("LLD/features/WalletSync/hooks/useOnTrustchainJoined", () => ({
+jest.mock("@features/platform-ledger-sync", () => ({
+  ...jest.requireActual("@features/platform-ledger-sync"),
   trackLedgerSyncActivated: () => mockTrackActivated(),
-}));
-jest.mock("LLD/features/WalletSync/components/WalletSyncContext", () => ({
   useWalletSyncUserState: () => ({ visualPending: mockVisualPending }),
 }));
 

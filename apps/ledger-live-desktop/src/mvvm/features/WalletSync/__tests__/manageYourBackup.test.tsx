@@ -2,32 +2,15 @@ import React from "react";
 import { render, screen, waitFor } from "tests/testSetup";
 import { WalletSyncTestApp, mockedSdk, simpleTrustChain, walletSyncActivatedState } from "./shared";
 
-import * as ReactQuery from "@tanstack/react-query";
-
 jest.mock("../hooks/useKeyRingClient", () => ({
   useKeyRingClient: () =>
     Object.assign(mockedSdk, {
       destroy: jest.fn().mockResolvedValue({ treeDestroyed: true }),
-      listMembers: jest.fn(),
+      listMembers: jest.fn().mockResolvedValue([]),
     }),
 }));
 
-jest.mock("@tanstack/react-query", () => {
-  return {
-    __esModule: true,
-    ...jest.requireActual("@tanstack/react-query"),
-  };
-});
-
 describe("ManageYourBackup", () => {
-  beforeEach(() => {
-    jest
-      .spyOn(ReactQuery, "useQuery")
-      .mockImplementation(
-        jest.fn().mockReturnValue({ data: [], isLoading: false, isSuccess: true }),
-      );
-  });
-
   it("should open drawer and display Wallet Sync Manage flow and delete your backup", async () => {
     const { user } = render(<WalletSyncTestApp />, {
       initialState: {

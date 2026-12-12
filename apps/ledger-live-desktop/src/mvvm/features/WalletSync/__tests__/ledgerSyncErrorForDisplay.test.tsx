@@ -8,7 +8,7 @@ import {
 } from "@features/platform-key-ring";
 import { render, screen } from "tests/testSetup";
 import TranslatedError from "~/renderer/components/TranslatedError";
-import { ledgerSyncErrorForDisplay } from "../ledgerSyncErrorForDisplay";
+import { ledgerSyncErrorForDisplay } from "@features/platform-ledger-sync";
 
 const V1_ERROR_NAMES = [
   "TrustchainEjected",

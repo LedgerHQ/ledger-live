@@ -15,13 +15,27 @@ const Mocks = {
   handleError: jest.fn(),
 };
 
+// One client per flag environment, as the app rebuilds its client when the environment changes.
 jest.mock("../hooks/useKeyRingClient", () => {
   const { fakeKeyRingClient } = jest.requireActual("@features/platform-key-ring/testing");
-  const client = fakeKeyRingClient({
-    listMembers: (...args: unknown[]) => Mocks.listMembers(...args),
-    getStream: () => null,
-  });
-  return { useKeyRingClient: () => client };
+  const { KeyRingTreeIdSchema } = jest.requireActual("@domain/entity-key-ring");
+  const { useFeature } = jest.requireActual("@features/platform-feature-flags");
+  const stream = {
+    ref: { treeId: KeyRingTreeIdSchema.parse("tree"), streamPath: "m/0'/16'/0'" },
+    withAuth: jest.fn(),
+    encrypt: jest.fn(),
+    decrypt: jest.fn(),
+  };
+  const buildClient = () =>
+    fakeKeyRingClient({
+      listMembers: (...args: unknown[]) => Mocks.listMembers(...args),
+      getStream: () => stream,
+    });
+  const clients = { PROD: buildClient(), STAGING: buildClient() };
+  return {
+    useKeyRingClient: () =>
+      clients[useFeature("lldWalletSync")?.params?.environment === "STAGING" ? "STAGING" : "PROD"],
+  };
 });
 
 jest.mock("../hooks/walletSync.hooks", () => ({

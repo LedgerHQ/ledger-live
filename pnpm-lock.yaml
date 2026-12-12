@@ -1502,6 +1502,9 @@ importers:
       '@features/platform-key-ring':
         specifier: workspace:^
         version: link:../../features/platform/key-ring
+      '@features/platform-ledger-sync':
+        specifier: workspace:^
+        version: link:../../features/platform/ledger-sync
       '@features/platform-market-countervalues':
         specifier: workspace:^
         version: link:../../features/platform/market-countervalues

@@ -3,8 +3,12 @@ import { selectIsLedgerSyncActive } from "@domain/entity-key-ring";
 import { createIntent } from "@features/platform-device-intent";
 import { useFeature } from "@features/platform-feature-flags";
 import {
-  acceptKeyRingResult,
-  commitKeyRingTree,
+  buildAddMemberIntentInput,
+  trackLedgerSyncActivated,
+  useLedgerSyncResultAcceptance,
+  useWalletSyncUserState,
+} from "@features/platform-ledger-sync";
+import {
   selectKeyRingSession,
   type AddMemberIntent,
   type AddMemberIntentInput,
@@ -12,13 +16,14 @@ import {
   type KeyRingActivation,
   type KeyRingSession,
 } from "@features/platform-key-ring";
-import { useDispatch, useSelector } from "LLD/hooks/redux";
-import { useWalletSyncUserState } from "LLD/features/WalletSync/components/WalletSyncContext";
+import { useSelector } from "LLD/hooks/redux";
 import { useInitMemberCredentials } from "LLD/features/WalletSync/hooks/useInitMemberCredentials";
 import { useKeyRingClient } from "LLD/features/WalletSync/hooks/useKeyRingClient";
-import { trackLedgerSyncActivated } from "LLD/features/WalletSync/hooks/useOnTrustchainJoined";
+import {
+  AnalyticsFlow,
+  walletSyncEntryFlowProperties,
+} from "LLD/features/WalletSync/hooks/useLedgerSyncAnalytics";
 import { addMemberIntentLWDDefinition } from "LLD/features/WalletSync/deviceIntents/addMemberIntent/intentLWDDefinition";
-import { ledgerSyncResultOrder } from "LLD/features/WalletSync/deviceIntents/ledgerSyncResultOrder";
 import { LedgerSyncIntentRun } from "LLD/features/WalletSync/deviceIntents/LedgerSyncIntentRun";
 
 export type LedgerSyncActivationStatus =
@@ -37,7 +42,6 @@ const SETTLE_MARGIN = 500;
  * Wallet Sync drawer. Render `activationRun` while the funnel shows the activation.
  */
 export function useLedgerSyncActivation() {
-  const dispatch = useDispatch();
   const client = useKeyRingClient();
   const session = useSelector(selectKeyRingSession);
   const { hasMemberKey } = useInitMemberCredentials();
@@ -71,21 +75,23 @@ export function useLedgerSyncActivation() {
     return () => clearTimeout(timeout);
   }, [isSynchronizing, initialTimeout]);
 
+  const { accept } = useLedgerSyncResultAcceptance<KeyRingActivation>();
+
   const onResult = useCallback(
     (result: KeyRingActivation, runSession: KeyRingSession) => {
-      const isAccepted = dispatch(acceptKeyRingResult(commitKeyRingTree(result.tree), runSession));
+      const isAccepted = accept(result.tree, runSession, result);
       if (!isAccepted || hasTrackedRef.current) return;
       hasTrackedRef.current = true;
-      trackLedgerSyncActivated();
+      trackLedgerSyncActivated(walletSyncEntryFlowProperties(AnalyticsFlow));
     },
-    [dispatch],
+    [accept],
   );
 
   const createRunIntent = useCallback(
     (): AddMemberIntent =>
       createIntent<AddMemberJobState, AddMemberIntentInput, undefined, KeyRingActivation>(
         addMemberIntentLWDDefinition,
-        { session, client, resultOrder: ledgerSyncResultOrder },
+        buildAddMemberIntentInput({ session, client }),
         {
           onResult: result => onResult(result, session),
           onJobStateChanged: jobState => {
