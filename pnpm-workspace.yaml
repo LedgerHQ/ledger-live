@@ -175,12 +175,12 @@ catalog:
   ethers: 6.15.0
   "@noble/curves": 2.4.0
   "@noble/hashes": 1.8.0
-  "@solana-program/compute-budget": ^0.20.0
-  "@solana-program/stake": ^0.11.0
-  "@solana-program/system": ^0.16.0
-  "@solana-program/token-2022": ^0.20.2
-  "@solana/kit": ^8.6.0
-  "@solana/rpc-spec-types": ^8.6.0
+  "@solana-program/compute-budget": ^0.19.0
+  "@solana-program/stake": ^0.10.0
+  "@solana-program/system": ^0.15.0
+  "@solana-program/token-2022": ^0.19.0
+  "@solana/kit": 8.3.0
+  "@solana/rpc-spec-types": 8.3.0
   "@solana/web3.js": ^1.99.0
   "@polkadot/api": 16.5.6
   "@polkadot/api-augment": 16.5.6
