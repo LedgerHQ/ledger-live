@@ -1,9 +1,13 @@
 import {
-  PublicKey,
-  SystemProgram,
-  VersionedTransaction,
-  TransactionMessage,
-} from "@solana/web3.js";
+  legacyTransactionBytes,
+  toV0,
+  transferInstruction,
+} from "../../__tests__/fixtures/transactions";
+import {
+  decodeTransaction,
+  serializeTransaction,
+  signatureBytes,
+} from "../../network/chain/transaction";
 import { combine } from "../combine";
 
 const TEST_ADDRESS = "HxCvgjSbF8HMt3fj8P3j49jmajNCMwKAqBu79HUDPtkM";
@@ -12,31 +16,28 @@ const TEST_BLOCKHASH = "EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3";
 
 /** A partner pays the fees (index 0) and TEST_ADDRESS signs second, as in a gasless swap. */
 function makeCoSignedTx(): string {
-  const message = new TransactionMessage({
-    payerKey: new PublicKey(TEST_PARTNER),
-    recentBlockhash: TEST_BLOCKHASH,
-    instructions: [
-      SystemProgram.transfer({
-        fromPubkey: new PublicKey(TEST_ADDRESS),
-        toPubkey: new PublicKey(TEST_PARTNER),
-        lamports: 1,
-      }),
-    ],
+  const legacy = legacyTransactionBytes({
+    payer: TEST_PARTNER,
+    blockhash: TEST_BLOCKHASH,
+    instructions: [transferInstruction(TEST_ADDRESS, TEST_PARTNER, 1n)],
   });
-  return Buffer.from(new VersionedTransaction(message.compileToV0Message()).serialize()).toString(
-    "base64",
-  );
+  return Buffer.from(toV0(legacy)).toString("base64");
 }
 
-function makeSerializedTx(payerKey: string = TEST_ADDRESS): string {
-  const message = new TransactionMessage({
-    payerKey: new PublicKey(payerKey),
-    recentBlockhash: TEST_BLOCKHASH,
-    instructions: [],
-  });
+const NO_ACCOUNT_TX = Buffer.concat([
+  Buffer.from([0, 0, 0, 0, 0]),
+  Buffer.alloc(32, 7),
+  Buffer.from([0]),
+]).toString("base64");
 
-  const tx = new VersionedTransaction(message.compileToLegacyMessage());
-  return Buffer.from(tx.serialize()).toString("base64");
+function makeSerializedTx(payerKey: string = TEST_ADDRESS): string {
+  return Buffer.from(
+    legacyTransactionBytes({ payer: payerKey, blockhash: TEST_BLOCKHASH }),
+  ).toString("base64");
+}
+
+function decode(base64: string) {
+  return decodeTransaction(Buffer.from(base64, "base64"));
 }
 
 describe("combine", () => {
@@ -46,9 +47,9 @@ describe("combine", () => {
 
     const result = combine(txBase64, [signature]);
 
-    const deserialized = VersionedTransaction.deserialize(Buffer.from(result, "base64"));
-    expect(deserialized.signatures).toHaveLength(1);
-    expect(Buffer.from(deserialized.signatures[0]).toString("hex")).toBe(signature);
+    const deserialized = decode(result);
+    expect(signatureBytes(deserialized)).toHaveLength(1);
+    expect(Buffer.from(signatureBytes(deserialized)[0]).toString("hex")).toBe(signature);
   });
 
   it("places the signature in the signer's slot when a partner pays the fees", () => {
@@ -56,10 +57,10 @@ describe("combine", () => {
 
     const result = combine(makeCoSignedTx(), [signature], TEST_ADDRESS);
 
-    const deserialized = VersionedTransaction.deserialize(Buffer.from(result, "base64"));
-    expect(deserialized.signatures).toHaveLength(2);
-    expect(Buffer.from(deserialized.signatures[1]).toString("hex")).toBe(signature);
-    expect(Buffer.from(deserialized.signatures[0]).equals(Buffer.alloc(64))).toBe(true);
+    const deserialized = decode(result);
+    expect(signatureBytes(deserialized)).toHaveLength(2);
+    expect(Buffer.from(signatureBytes(deserialized)[1]).toString("hex")).toBe(signature);
+    expect(Buffer.from(signatureBytes(deserialized)[0]).equals(Buffer.alloc(64))).toBe(true);
   });
 
   it("places the signature in the signer's slot when the signer pays the fees", () => {
@@ -67,8 +68,8 @@ describe("combine", () => {
 
     const result = combine(makeSerializedTx(), [signature], TEST_ADDRESS);
 
-    const deserialized = VersionedTransaction.deserialize(Buffer.from(result, "base64"));
-    expect(Buffer.from(deserialized.signatures[0]).toString("hex")).toBe(signature);
+    const deserialized = decode(result);
+    expect(Buffer.from(signatureBytes(deserialized)[0]).toString("hex")).toBe(signature);
   });
 
   it("refuses a signer the transaction does not require", () => {
@@ -80,20 +81,9 @@ describe("combine", () => {
   });
 
   it("should throw for transaction with no account keys", () => {
-    const txBase64 = makeSerializedTx();
     const signature = Buffer.alloc(64, 1).toString("hex");
 
-    const origDeserialize = VersionedTransaction.deserialize;
-    jest.spyOn(VersionedTransaction, "deserialize").mockImplementationOnce((...args) => {
-      const tx = origDeserialize(...args);
-      Object.defineProperty(tx.message, "staticAccountKeys", {
-        get: () => [],
-        configurable: true,
-      });
-      return tx;
-    });
-
-    expect(() => combine(txBase64, [signature])).toThrow("Transaction has no account keys");
+    expect(() => combine(NO_ACCOUNT_TX, [signature])).toThrow("Transaction has no account keys");
   });
 
   it("should throw for signature with wrong length", () => {
@@ -109,9 +99,9 @@ describe("combine", () => {
 
     const result = combine(txBase64, [signature]);
 
-    const roundTrip = VersionedTransaction.deserialize(Buffer.from(result, "base64"));
-    expect(roundTrip.signatures).toHaveLength(1);
-    const reEncoded = Buffer.from(roundTrip.serialize()).toString("base64");
+    const roundTrip = decode(result);
+    expect(signatureBytes(roundTrip)).toHaveLength(1);
+    const reEncoded = Buffer.from(serializeTransaction(roundTrip)).toString("base64");
     expect(reEncoded).toBe(result);
   });
 });

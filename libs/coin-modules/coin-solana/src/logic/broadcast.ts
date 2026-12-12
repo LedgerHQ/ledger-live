@@ -1,16 +1,14 @@
 import { InvalidTransactionError } from "@ledgerhq/coin-module-framework/errors";
 import type { Logger } from "@ledgerhq/coin-module-framework/config";
+import { SYSTEM_PROGRAM_ADDRESS } from "@solana-program/system";
 import {
-  BlockhashWithExpiryBlockHeight,
-  SystemProgram,
-  TransactionError,
-  TransactionExpiredBlockheightExceededError,
-  TransactionExpiredTimeoutError,
-  VersionedMessage,
-  VersionedTransaction,
-} from "@solana/web3.js";
-import type { ChainAPI } from "../network";
-import { SolanaTxBlockhashExpired, SolanaTxConfirmationTimeout } from "../errors";
+  decodeTransaction,
+  getFirstInstruction,
+  getRecentBlockhash,
+} from "../network/chain/transaction";
+import type { Transaction, TransactionError } from "@solana/kit";
+import type { BlockhashWithExpiryBlockHeight, ChainAPI } from "../network";
+import { SolanaTxBlockhashExpired } from "../errors";
 
 type BroadcastOptions = {
   recentBlockhash?: BlockhashWithExpiryBlockHeight;
@@ -61,7 +59,7 @@ function classifySimulationError(err: TransactionError): Error {
 // Time for a node to confirm a blockhash it has only processed.
 const BLOCKHASH_RETRY_DELAY_MS = 500;
 
-function simulate(api: ChainAPI, signedTx: VersionedTransaction) {
+function simulate(api: ChainAPI, signedTx: Uint8Array) {
   return api.simulateTransaction(signedTx, {
     sigVerify: true,
     replaceRecentBlockhash: false,
@@ -74,14 +72,15 @@ function simulate(api: ChainAPI, signedTx: VersionedTransaction) {
 // which `isBlockhashValid` always reports as invalid: only the simulation can check it.
 const ADVANCE_NONCE_ACCOUNT = 4;
 
-function usesDurableNonce(message: VersionedMessage): boolean {
-  const [first] = message.compiledInstructions;
+function usesDurableNonce(transaction: Transaction): boolean {
+  const first = getFirstInstruction(transaction);
   if (!first) return false;
-  const programId = message.staticAccountKeys[first.programIdIndex];
+  const { data } = first;
   return (
-    !!programId?.equals(SystemProgram.programId) &&
-    first.data.length >= 4 &&
-    Buffer.from(first.data).readUInt32LE(0) === ADVANCE_NONCE_ACCOUNT
+    first.programAddress === SYSTEM_PROGRAM_ADDRESS &&
+    data !== undefined &&
+    data.length >= 4 &&
+    Buffer.from(data).readUInt32LE(0) === ADVANCE_NONCE_ACCOUNT
   );
 }
 
@@ -114,24 +113,21 @@ export async function broadcast(
   options?: BroadcastOptions,
 ): Promise<string> {
   const buffer = Buffer.from(tx, "base64");
-  const signedTx = VersionedTransaction.deserialize(buffer);
-  const { message } = signedTx;
+  const signedTx = decodeTransaction(buffer);
+  const recentBlockhash = getRecentBlockhash(signedTx);
 
   // An expired blockhash cannot pass the simulation, so it is not run.
-  if (
-    !usesDurableNonce(message) &&
-    (await isBlockhashExpired(logger, api, message.recentBlockhash))
-  ) {
+  if (!usesDurableNonce(signedTx) && (await isBlockhashExpired(logger, api, recentBlockhash))) {
     throw new SolanaTxBlockhashExpired();
   }
 
-  let { value } = await simulate(api, signedTx);
+  let { value } = await simulate(api, buffer);
 
   if (getTransactionErrorKey(value.err) === "BlockhashNotFound") {
     // Valid at `processed`, or not checked: this node may not have confirmed the blockhash yet.
     logger("solana", "blockhash not found, simulating again", { logs: value.logs });
     await new Promise(resolve => setTimeout(resolve, BLOCKHASH_RETRY_DELAY_MS));
-    ({ value } = await simulate(api, signedTx));
+    ({ value } = await simulate(api, buffer));
   }
 
   if (value.err !== null) {
@@ -139,16 +135,5 @@ export async function broadcast(
     throw classifySimulationError(value.err);
   }
 
-  try {
-    return await api.sendRawTransaction(buffer, options?.recentBlockhash);
-  } catch (error) {
-    // web3.js reports a blockhash expiry with two distinct classes.
-    if (
-      error instanceof TransactionExpiredTimeoutError ||
-      error instanceof TransactionExpiredBlockheightExceededError
-    ) {
-      throw new SolanaTxConfirmationTimeout();
-    }
-    throw error;
-  }
+  return api.sendRawTransaction(buffer, options?.recentBlockhash);
 }

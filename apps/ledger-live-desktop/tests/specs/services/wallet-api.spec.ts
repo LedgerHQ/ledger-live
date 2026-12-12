@@ -130,6 +130,7 @@ test("Wallet API methods: solana and xrp signing @smoke", async ({ page, electro
   await test.step("transaction.sign solana", async () => {
     const recipient = "63M7kPJvLsG46jbR2ZriEU8xwPqkMNKNoBBQ46pobbvo";
     const amount = "1000000"; // 0.001 SOL in lamports
+    const blockhash = "EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3";
 
     await liveAppWebview.setAccountId("2fa370fd-2210-5487-b9c9-bc36971ebc72");
     await liveAppWebview.setRecipient(recipient);
@@ -150,25 +151,44 @@ test("Wallet API methods: solana and xrp signing @smoke", async ({ page, electro
     const res = await liveAppWebview.getResOutput();
     expect(res).toMatchObject({
       message: {
-        accountKeys: [
+        header: {
+          numReadonlySignerAccounts: 0,
+          numReadonlyNonSignerAccounts: 2,
+          numSignerAccounts: 1,
+        },
+        staticAccounts: [
           "4iWtrn54zi89sHQv6xHyYwDsrPJvqcSKRJGBLrbErCsx",
           "63M7kPJvLsG46jbR2ZriEU8xwPqkMNKNoBBQ46pobbvo",
           "ComputeBudget111111111111111111111111111111",
           "11111111111111111111111111111111",
         ],
-        header: {
-          numReadonlySignedAccounts: 0,
-          numReadonlyUnsignedAccounts: 2,
-          numRequiredSignatures: 1,
-        },
-        indexToProgramIds: {},
+        lifetimeToken: blockhash,
         instructions: [
-          { accounts: [], data: "Fyn5d1", programIdIndex: 2 },
+          { programAddressIndex: 2, data: { "0": 2, "1": 74, "2": 1, "3": 0, "4": 0 } },
           // SetComputeUnitPrice at the 10,000 µL/CU floor.
-          { accounts: [], data: "3GAG5eogvTjV", programIdIndex: 2 },
-          { accounts: [0, 1], data: "3Bxs4Bc3VYuGVB19", programIdIndex: 3 },
+          {
+            programAddressIndex: 2,
+            data: { "0": 3, "1": 16, "2": 39, "3": 0, "4": 0, "5": 0, "6": 0, "7": 0, "8": 0 },
+          },
+          {
+            programAddressIndex: 3,
+            accountIndices: [0, 1],
+            data: {
+              "0": 2,
+              "1": 0,
+              "2": 0,
+              "3": 0,
+              "4": 64,
+              "5": 66,
+              "6": 15,
+              "7": 0,
+              "8": 0,
+              "9": 0,
+              "10": 0,
+              "11": 0,
+            },
+          },
         ],
-        recentBlockhash: "EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3",
       },
     });
 
@@ -197,25 +217,36 @@ test("Wallet API methods: solana and xrp signing @smoke", async ({ page, electro
     expect(res).toMatchObject({
       message: {
         header: {
-          numRequiredSignatures: 1,
-          numReadonlySignedAccounts: 0,
-          numReadonlyUnsignedAccounts: 1,
+          numSignerAccounts: 1,
+          numReadonlySignerAccounts: 0,
+          numReadonlyNonSignerAccounts: 1,
         },
-        accountKeys: [
+        staticAccounts: [
           "4iWtrn54zi89sHQv6xHyYwDsrPJvqcSKRJGBLrbErCsx",
           "8vCyX7oB6Pc3pbWMGYYZF5pbSnAdQ7Gyr32JqxqCy8ZR",
           "11111111111111111111111111111111",
         ],
         // NOTE: we currently re-set the recentBlockhash to the latest value from our solana node
-        // recentBlockhash: "49xM1QggKfcKj2ixPYyAgMfoD3oPne8Fj9WdCLjsLuMo",
         instructions: [
           {
-            programIdIndex: 2,
-            accounts: [0, 1],
-            data: "3Bxs4NN8M2Yn4TLb",
+            programAddressIndex: 2,
+            accountIndices: [0, 1],
+            data: {
+              "0": 2,
+              "1": 0,
+              "2": 0,
+              "3": 0,
+              "4": 128,
+              "5": 150,
+              "6": 152,
+              "7": 0,
+              "8": 0,
+              "9": 0,
+              "10": 0,
+              "11": 0,
+            },
           },
         ],
-        indexToProgramIds: {},
       },
     });
 
@@ -244,21 +275,20 @@ test("Wallet API methods: solana and xrp signing @smoke", async ({ page, electro
     expect(res).toMatchObject({
       message: {
         header: {
-          numRequiredSignatures: 1,
-          numReadonlySignedAccounts: 0,
-          numReadonlyUnsignedAccounts: 1,
+          numSignerAccounts: 1,
+          numReadonlySignerAccounts: 0,
+          numReadonlyNonSignerAccounts: 1,
         },
-        staticAccountKeys: [
+        staticAccounts: [
           "4iWtrn54zi89sHQv6xHyYwDsrPJvqcSKRJGBLrbErCsx",
           "8vCyX7oB6Pc3pbWMGYYZF5pbSnAdQ7Gyr32JqxqCy8ZR",
           "11111111111111111111111111111111",
         ],
         // NOTE: we currently re-set the recentBlockhash to the latest value from our solana node
-        // recentBlockhash: "2btcs2WqZ7xXxjLsmmBxgNQYUv22EoMzVmSz92KJob13",
-        compiledInstructions: [
+        instructions: [
           {
-            programIdIndex: 2,
-            accountKeyIndexes: [0, 1],
+            programAddressIndex: 2,
+            accountIndices: [0, 1],
             data: {
               "0": 2,
               "1": 0,
@@ -275,7 +305,6 @@ test("Wallet API methods: solana and xrp signing @smoke", async ({ page, electro
             },
           },
         ],
-        addressTableLookups: [],
       },
     });
 
@@ -283,6 +312,8 @@ test("Wallet API methods: solana and xrp signing @smoke", async ({ page, electro
   });
 
   await test.step("transaction.sign raw solana multisig versioned tx", async () => {
+    const blockhash = "GtiLLS9wZC7w8Q5TW6i3ZQ8kd9aXkngXbap8qJzXUPKX";
+
     const rawTx =
       "AgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACYJqHZfZRxtuUJeg4l1YjUVqlQ9t2jhojg/oNRITacG8dZ+YepBAubDzS4G6FiXZgLu2/Amh+sfv8jtGgjqFIIAgAHDjc1rOIrIJkfixB2PGXIAQSzJwuHJA9YroUmtv2PuvSPP+8OPBqVxmRDx/Y75aPMpYwLwXOcvyV/U0x7nko+EO0SBFGvLZ0NYneO32pug1iWWcHAu3j2ZtDx1LCKrAYFoiSCOgVw4vJ15CezszuME15jz9Dg/Bi25syF3OAtN5lhbEv97TDG68Oluwjq10I/k9yP1JbVfNOF4vOLIAq5nZCJB31VpbsTMHY+t2f1XsB3tBoNB1994dc/uso8Y9VUcQLsVE9HDck59M2MuvGmoFz06Gte/oDTVSycPUq+bb8nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACMlyWPTiSJ8bs9ECkUjg2DC1oTmdr/EIQEjnvY2+n4WQMGRm/lIRcy/+ytunLDm+e8jOW7xfcSayxDmzpAAAAAC0PMCi3T8KLzvCS5ybFyitIXec9h5Iog+RBxXKqC+3oG3fbh12Whk9nL4UbO63msHLSF7V9bN5E6jPWFfv8AqQcowx/Lp2T6I5NWJlk9KDhksV8W/Y4smwWoasmtC9eGB1KXA+nRSCQN7RPXU1jOZSh4bUHdu8NydguyoXRQ/33sHqkza0G2zsD3DxIUPVABI7l4d6+kz6Cj9qnT58WDQgYHAQEMCAAAAAAAAAAAAAAACQAFAkANAwAJAAkDmDoAAAAAAAAHAgAFDAIAAADoAwAAAAAAAAgGAAIDCgcLAQENCgwGAwIABAELBw0JDBiCewAAAAAA";
 
@@ -302,14 +333,14 @@ test("Wallet API methods: solana and xrp signing @smoke", async ({ page, electro
 
     const res = await liveAppWebview.getResOutput();
     expect(res).toMatchObject({
-      signatures: [expect.any(Object), expect.any(Object)],
+      signatures: { "4iWtrn54zi89sHQv6xHyYwDsrPJvqcSKRJGBLrbErCsx": expect.any(Object) },
       message: {
         header: {
-          numRequiredSignatures: 2,
-          numReadonlySignedAccounts: 0,
-          numReadonlyUnsignedAccounts: 7,
+          numSignerAccounts: 2,
+          numReadonlySignerAccounts: 0,
+          numReadonlyNonSignerAccounts: 7,
         },
-        accountKeys: [
+        staticAccounts: [
           "4iWtrn54zi89sHQv6xHyYwDsrPJvqcSKRJGBLrbErCsx",
           "5Ja7CmkRRjQtMxjSnpF6GKLBG2KiBmsgV1xvVXXPEVdn",
           "2DLABmvMykmpqxv2q5r1jKFrugYiZS7MrAkGSF8tNkD7",
@@ -325,40 +356,56 @@ test("Wallet API methods: solana and xrp signing @smoke", async ({ page, electro
           "UwuSgAq4zByffCGCrWH87DsjfsewYjuqHfJEpzw1Jq3",
           "Vau1t6sLNxnzB7ZDsef8TLbPLfyZMYXH8WTNqUdm9g8",
         ],
-        recentBlockhash: "GtiLLS9wZC7w8Q5TW6i3ZQ8kd9aXkngXbap8qJzXUPKX",
+        lifetimeToken: blockhash,
         instructions: [
           {
-            programIdIndex: 7,
-            accounts: [1],
-            data: "9krTCzRdzuFMvaMD",
+            programAddressIndex: 7,
+            accountIndices: [1],
+            data: {
+              "0": 8,
+              "1": 0,
+              "2": 0,
+              "3": 0,
+              "4": 0,
+              "5": 0,
+              "6": 0,
+              "7": 0,
+              "8": 0,
+              "9": 0,
+              "10": 0,
+              "11": 0,
+            },
+          },
+          { programAddressIndex: 9, data: { "0": 2, "1": 64, "2": 13, "3": 3, "4": 0 } },
+          {
+            programAddressIndex: 9,
+            data: { "0": 3, "1": 152, "2": 58, "3": 0, "4": 0, "5": 0, "6": 0, "7": 0, "8": 0 },
           },
           {
-            programIdIndex: 9,
-            accounts: [],
-            data: "Fj2Eoy",
+            programAddressIndex: 7,
+            accountIndices: [0, 5],
+            data: {
+              "0": 2,
+              "1": 0,
+              "2": 0,
+              "3": 0,
+              "4": 232,
+              "5": 3,
+              "6": 0,
+              "7": 0,
+              "8": 0,
+              "9": 0,
+              "10": 0,
+              "11": 0,
+            },
           },
+          { programAddressIndex: 8, accountIndices: [0, 2, 3, 10, 7, 11], data: { "0": 1 } },
           {
-            programIdIndex: 9,
-            accounts: [],
-            data: "3evMKg8Aha2s",
-          },
-          {
-            programIdIndex: 7,
-            accounts: [0, 5],
-            data: "3Bxs4ffTu9T19DNF",
-          },
-          {
-            programIdIndex: 8,
-            accounts: [0, 2, 3, 10, 7, 11],
-            data: "2",
-          },
-          {
-            programIdIndex: 13,
-            accounts: [12, 6, 3, 2, 0, 4, 1, 11, 7, 13],
-            data: "9vw2Kopu1CBH",
+            programAddressIndex: 13,
+            accountIndices: [12, 6, 3, 2, 0, 4, 1, 11, 7, 13],
+            data: { "0": 12, "1": 24, "2": 130, "3": 123, "4": 0, "5": 0, "6": 0, "7": 0, "8": 0 },
           },
         ],
-        indexToProgramIds: {},
       },
     });
 
@@ -387,11 +434,11 @@ test("Wallet API methods: solana and xrp signing @smoke", async ({ page, electro
     expect(res).toMatchObject({
       message: {
         header: {
-          numRequiredSignatures: 1,
-          numReadonlySignedAccounts: 0,
-          numReadonlyUnsignedAccounts: 3,
+          numSignerAccounts: 1,
+          numReadonlySignerAccounts: 0,
+          numReadonlyNonSignerAccounts: 3,
         },
-        staticAccountKeys: [
+        staticAccounts: [
           "4iWtrn54zi89sHQv6xHyYwDsrPJvqcSKRJGBLrbErCsx",
           "3T1VPbkDEMTHBUEsPgGFeC5JDcGmPYLo8hMz2zuMQs1D",
           "5cmDadKuL5FqJd8gAor15yyML93jWMZE2JFYSeJU4RoF",
@@ -404,37 +451,15 @@ test("Wallet API methods: solana and xrp signing @smoke", async ({ page, electro
           "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
         ],
         // NOTE: we currently re-set the recentBlockhash to the latest value from our solana node
-        // recentBlockhash: "2Xie6kgDVTCMsGYDJXA3h1EDaMRV4Yk3rWy3isWPVyRY",
-        compiledInstructions: [
+        instructions: [
+          { programAddressIndex: 7, data: { "0": 2, "1": 245, "2": 168, "3": 4, "4": 0 } },
           {
-            programIdIndex: 7,
-            accountKeyIndexes: [],
-            data: {
-              "0": 2,
-              "1": 245,
-              "2": 168,
-              "3": 4,
-              "4": 0,
-            },
+            programAddressIndex: 7,
+            data: { "0": 3, "1": 147, "2": 241, "3": 2, "4": 0, "5": 0, "6": 0, "7": 0, "8": 0 },
           },
           {
-            programIdIndex: 7,
-            accountKeyIndexes: [],
-            data: {
-              "0": 3,
-              "1": 147,
-              "2": 241,
-              "3": 2,
-              "4": 0,
-              "5": 0,
-              "6": 0,
-              "7": 0,
-              "8": 0,
-            },
-          },
-          {
-            programIdIndex: 8,
-            accountKeyIndexes: [5, 0, 29, 9, 24],
+            programAddressIndex: 8,
+            accountIndices: [5, 0, 29, 9, 24],
             data: {
               "0": 147,
               "1": 241,
@@ -448,8 +473,8 @@ test("Wallet API methods: solana and xrp signing @smoke", async ({ page, electro
             },
           },
           {
-            programIdIndex: 8,
-            accountKeyIndexes: [
+            programAddressIndex: 8,
+            accountIndices: [
               9, 27, 0, 3, 10, 11, 5, 26, 29, 8, 8, 25, 8, 33, 27, 10, 11, 12, 14, 13, 15, 32, 34,
               31, 39, 9, 38, 27, 26, 41, 10, 4, 19, 18, 16, 17, 36, 37, 35, 39, 9, 30, 42, 23, 42,
               21, 20, 4, 11, 29, 41, 22, 42, 27, 9, 9, 40, 42, 6, 2, 1, 8, 28,
@@ -501,32 +526,26 @@ test("Wallet API methods: solana and xrp signing @smoke", async ({ page, electro
               "43": 0,
             },
           },
-          {
-            programIdIndex: 9,
-            accountKeyIndexes: [5, 0, 0],
-            data: {
-              "0": 9,
-            },
-          },
+          { programAddressIndex: 9, accountIndices: [5, 0, 0], data: { "0": 9 } },
         ],
         addressTableLookups: [
           {
-            accountKey: "3oy9ojnsDzqmMNi87Gs7Hn5v3MPVqnWjG9k8BmzKR7yW",
+            lookupTableAddress: "3oy9ojnsDzqmMNi87Gs7Hn5v3MPVqnWjG9k8BmzKR7yW",
             writableIndexes: [41, 24],
             readonlyIndexes: [19, 0, 40, 3, 2, 23, 21],
           },
           {
-            accountKey: "72L2vpvB2EntpASsx4rG5UhrvC1k4eJX1amRPuVpNX53",
+            lookupTableAddress: "72L2vpvB2EntpASsx4rG5UhrvC1k4eJX1amRPuVpNX53",
             writableIndexes: [96, 6, 5, 101],
             readonlyIndexes: [3, 9, 2, 1],
           },
           {
-            accountKey: "9TtTSHEvN9HfXQC1VxyqjmuQFAr6JbNJn3nPEv5oVvx1",
+            lookupTableAddress: "9TtTSHEvN9HfXQC1VxyqjmuQFAr6JbNJn3nPEv5oVvx1",
             writableIndexes: [120, 244, 116, 242],
             readonlyIndexes: [241, 111, 121, 117, 243],
           },
           {
-            accountKey: "DM8vzXD2dwSoUQXFNcFnhH1QS2hz9AsKV2XpEbZYTDG8",
+            lookupTableAddress: "DM8vzXD2dwSoUQXFNcFnhH1QS2hz9AsKV2XpEbZYTDG8",
             writableIndexes: [227, 228, 202, 199],
             readonlyIndexes: [206, 198, 203],
           },

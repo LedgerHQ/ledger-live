@@ -1,6 +1,7 @@
 import type { TransactionIntent } from "@ledgerhq/coin-module-framework/api/index";
 import { isStakingTransactionIntent } from "@ledgerhq/coin-module-framework/utils";
-import { PublicKey } from "@solana/web3.js";
+import { address as toAddress, isAddress } from "@solana/kit";
+import { isOnCurve } from "./helpers/pda";
 import { StakeMeta } from "./network/chain/account/stake";
 import { SolanaStake } from "./types";
 import { assertUnreachable } from "./utils";
@@ -13,15 +14,11 @@ export function isSolanaStakingTransactionIntent(intent: TransactionIntent): boo
 export type Awaited<T> = T extends PromiseLike<infer U> ? U : T;
 
 export const isValidBase58Address = (address: string): boolean => {
-  try {
-    return Boolean(new PublicKey(address));
-  } catch {
-    return false;
-  }
+  return isAddress(address);
 };
 
 export const isEd25519Address = (address: string): boolean => {
-  return PublicKey.isOnCurve(new PublicKey(address).toBytes());
+  return isOnCurve(toAddress(address));
 };
 
 export function withdrawableFromStake({
@@ -64,7 +61,7 @@ export function isStakeLockUpInForce({
   custodianAddress: string;
   epoch: number;
 }) {
-  if (custodianAddress === lockup.custodian.toBase58()) {
+  if (custodianAddress === lockup.custodian) {
     return false;
   }
   return lockup.unixTimestamp > Date.now() / 1000 || lockup.epoch > epoch;

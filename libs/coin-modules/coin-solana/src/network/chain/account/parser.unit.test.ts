@@ -1,4 +1,4 @@
-import type { ParsedAccountData } from "@solana/web3.js";
+import type { ParsedAccountData } from "./parsedAccountData";
 import { PARSED_PROGRAMS } from "../program/constants";
 import { tryParseAsStakeAccount, tryParseAsVoteAccount } from "./parser";
 
@@ -29,7 +29,19 @@ describe("tryParseAsVoteAccount", () => {
 
     expect(parsed).not.toBeInstanceOf(Error);
     expect(parsed).toMatchObject({ commission: 7, rootSlot: 122422766 });
-    expect(parsed && !(parsed instanceof Error) && parsed.nodePubkey.toBase58()).toBe(VALIDATOR);
+    expect(parsed && !(parsed instanceof Error) && parsed.nodePubkey).toBe(VALIDATOR);
+  });
+
+  it("returns an error for a vote account whose node address is not an address", () => {
+    const invalid: ParsedAccountData = {
+      ...voteAccount,
+      parsed: {
+        ...voteAccount.parsed,
+        info: { ...voteAccount.parsed.info, nodePubkey: "not an address" },
+      },
+    };
+
+    expect(tryParseAsVoteAccount(invalid)).toBeInstanceOf(Error);
   });
 
   it("ignores accounts owned by another program", () => {

@@ -1,5 +1,4 @@
 import { TEST_LOGGER } from "../../test/logger";
-import { PublicKey } from "@solana/web3.js";
 import { getBalance } from "../getBalance";
 import { server, rpcHandler, createTestChainApi } from "../tests/helpers/msw-rpc.mock";
 import { TEST_CONFIG } from "../../test/coinConfig";
@@ -95,7 +94,7 @@ describe("getBalance (MSW integration)", () => {
 
     function splTokenAccount(mint: string, amount: string) {
       return {
-        pubkey: new PublicKey("8fyZ7QVMYNQRv1DMVf3aka8wQx1GR59Jc3MHYp9Sz7pE"),
+        pubkey: "8fyZ7QVMYNQRv1DMVf3aka8wQx1GR59Jc3MHYp9Sz7pE",
         account: {
           data: {
             parsed: {
@@ -111,7 +110,7 @@ describe("getBalance (MSW integration)", () => {
           },
           executable: false,
           lamports: 2039280,
-          owner: new PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"),
+          owner: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
           rentEpoch: 0,
         },
       };
@@ -276,7 +275,7 @@ describe("getBalance (MSW integration)", () => {
 
     function token2022Account(mint: string, amount: string) {
       return {
-        pubkey: new PublicKey("7Pvn2JVBYY5SbxHTcZnzsGt677xkT8GsQ4oaN7QoVZx8"),
+        pubkey: "7Pvn2JVBYY5SbxHTcZnzsGt677xkT8GsQ4oaN7QoVZx8",
         account: {
           data: {
             parsed: {
@@ -292,7 +291,7 @@ describe("getBalance (MSW integration)", () => {
           },
           executable: false,
           lamports: 2039280,
-          owner: new PublicKey("TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"),
+          owner: "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
           rentEpoch: 0,
         },
       };

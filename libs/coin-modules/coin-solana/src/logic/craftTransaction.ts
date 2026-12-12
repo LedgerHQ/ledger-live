@@ -8,18 +8,16 @@ import type {
 } from "@ledgerhq/coin-module-framework/api/index";
 import { isSendTransactionIntent } from "@ledgerhq/coin-module-framework/utils";
 import type { Logger } from "@ledgerhq/coin-module-framework/config";
+import type { Instruction, Transaction as KitTransaction } from "@solana/kit";
 import {
-  PublicKey,
-  VersionedTransaction,
-  TransactionInstruction,
-  TransactionMessage,
-  BlockhashWithExpiryBlockHeight,
-} from "@solana/web3.js";
-import { transferFeeForIntent, tokenProgramOfMint } from "../helpers/token";
+  findAssociatedTokenAccountAddress,
+  transferFeeForIntent,
+  tokenProgramOfMint,
+} from "../helpers/token";
 import { isValidBase58Address } from "../logic";
 import { SolanaTokenAccountHoldsAnotherToken } from "../errors";
 import type { SolanaCoinConfig } from "../config";
-import type { ChainAPI } from "../network";
+import type { BlockhashWithExpiryBlockHeight, ChainAPI } from "../network";
 import type { TransferFeeConfigExt } from "../network/chain/account/tokenExtensions";
 import { PARSED_PROGRAMS } from "../network/chain/program/constants";
 import {
@@ -33,7 +31,6 @@ import {
   buildStakeUndelegateInstructions,
   buildStakeWithdrawInstructions,
   buildStakeSplitInstructions,
-  findAssociatedTokenAccountPubkey,
   getMaybeTokenAccount,
   getMaybeTokenMint,
   getStakeAccountAddressWithSeed,
@@ -41,6 +38,15 @@ import {
 } from "../network/chain/web3";
 import { withdrawableFromStake } from "../logic";
 import { getStakeAccounts } from "../network/chain/stake-activation/rpc";
+import {
+  compileUnsignedTransaction,
+  decodeTransaction,
+  getRecentBlockhash,
+  serializeTransaction,
+  signatureBytes,
+  withRecentBlockhash,
+  withSignature,
+} from "../network/chain/transaction";
 import { createStakeAccountSeed } from "../stakeAccountSeed";
 import type {
   Command,
@@ -137,14 +143,14 @@ async function craftPrebuiltTransaction(
   sender: string,
   customFees?: FeeEstimation,
 ): Promise<CraftedTransaction> {
-  let transaction: VersionedTransaction;
+  let transaction: KitTransaction;
   try {
-    transaction = VersionedTransaction.deserialize(raw);
+    transaction = decodeTransaction(raw);
   } catch {
     throw new Error("Invalid or unsupported raw transaction");
   }
 
-  if (!isRequiredSigner(transaction.message, sender)) {
+  if (!isRequiredSigner(transaction, sender)) {
     throw new Error("Sender is not a signer of the transaction");
   }
 
@@ -152,17 +158,17 @@ async function craftPrebuiltTransaction(
   // signed, or a co-signer still signs these bytes) has its own, which crafting does not know.
   const fresh = refreshesBlockhash(transaction) ? await api.getLatestBlockhash() : undefined;
   if (fresh) {
-    transaction.message.recentBlockhash = fresh.blockhash;
+    transaction = withRecentBlockhash(transaction, fresh.blockhash);
   }
 
   const fee = customFees
     ? customFees.value
-    : BigInt((await api.getFeeForMessage(transaction.message)) ?? feesOf(config).defaultTxFee);
+    : BigInt((await api.getFeeForMessage(transaction.messageBytes)) ?? feesOf(config).defaultTxFee);
 
   return {
-    transaction: Buffer.from(transaction.serialize()).toString("base64"),
+    transaction: Buffer.from(serializeTransaction(transaction)).toString("base64"),
     details: {
-      recentBlockhash: transaction.message.recentBlockhash,
+      recentBlockhash: getRecentBlockhash(transaction),
       ...(fresh && { lastValidBlockHeight: fresh.lastValidBlockHeight }),
       estimatedFee: fee.toString(),
     },
@@ -175,7 +181,7 @@ async function liveWithdrawable(
 ): Promise<number | undefined> {
   const stakeAccounts = await getStakeAccounts(api, intent.sender);
   const stakeAccount = stakeAccounts.find(
-    ({ account }) => account.onChainAcc.pubkey.toBase58() === intent.recipient,
+    ({ account }) => account.onChainAcc.pubkey === intent.recipient,
   );
   if (!stakeAccount) return undefined;
 
@@ -214,24 +220,22 @@ async function craftWithdrawTransaction(
   const instructions = await buildInstructionsForCommand(api, config, command);
   const recentBlockhash = await api.getLatestBlockhash();
 
-  const message = new TransactionMessage({
-    payerKey: new PublicKey(intent.sender),
-    recentBlockhash: recentBlockhash.blockhash,
+  const transaction = compileUnsignedTransaction({
+    payer: intent.sender,
+    blockhash: recentBlockhash.blockhash,
     instructions,
   });
-
-  const transaction = new VersionedTransaction(message.compileToLegacyMessage());
 
   let fee: bigint;
   if (customFees) {
     fee = customFees.value;
   } else {
-    const feeForMsg = await api.getFeeForMessage(transaction.message);
+    const feeForMsg = await api.getFeeForMessage(transaction.messageBytes);
     fee = BigInt(feeForMsg ?? feesOf(config).defaultTxFee);
   }
 
   return {
-    transaction: Buffer.from(transaction.serialize()).toString("base64"),
+    transaction: Buffer.from(serializeTransaction(transaction)).toString("base64"),
     details: {
       recentBlockhash: recentBlockhash.blockhash,
       lastValidBlockHeight: recentBlockhash.lastValidBlockHeight,
@@ -247,7 +251,7 @@ async function craftCreateStakeAccountFromIntent(
   customFees?: FeeEstimation,
 ): Promise<CraftedTransaction> {
   const seed = stakeAccountSeedOfIntent(intent) ?? createStakeAccountSeed();
-  const stakeAccAddress = await getStakeAccountAddressWithSeed({
+  const stakeAccAddress = getStakeAccountAddressWithSeed({
     fromAddress: intent.sender,
     seed,
   });
@@ -328,7 +332,7 @@ async function craftSplitStakeFromIntent(
     stakeAccAddr,
     amount: Number(intent.amount),
     seed,
-    splitStakeAccAddr: await getStakeAccountAddressWithSeed({ fromAddress: intent.sender, seed }),
+    splitStakeAccAddr: getStakeAccountAddressWithSeed({ fromAddress: intent.sender, seed }),
   };
   return craftCommandToTransaction(api, config, command, intent.sender, customFees);
 }
@@ -354,9 +358,11 @@ async function craftTokenAuthorityFromIntent(
   }
   const tokenProgram = tokenProgramOfMint(mint);
 
-  const ownerAta = (
-    await findAssociatedTokenAccountPubkey(intent.sender, mintAddress, tokenProgram)
-  ).toBase58();
+  const ownerAta = findAssociatedTokenAccountAddress({
+    owner: intent.sender,
+    mint: mintAddress,
+    program: tokenProgram,
+  });
 
   const command: Command =
     intent.type === "token.createATA"
@@ -409,23 +415,22 @@ async function craftSendTransactionFromIntent(
   const command = await resolveCommandFromIntent(api, intent, memoValue);
   const instructions = await buildInstructionsForCommand(api, config, command);
 
-  const message = new TransactionMessage({
-    payerKey: new PublicKey(intent.sender),
-    recentBlockhash: recentBlockhash.blockhash,
+  const transaction = compileUnsignedTransaction({
+    payer: intent.sender,
+    blockhash: recentBlockhash.blockhash,
     instructions,
   });
-  const transaction = new VersionedTransaction(message.compileToLegacyMessage());
 
   let fee: bigint;
   if (customFees) {
     fee = customFees.value;
   } else {
-    const feeForMsg = await api.getFeeForMessage(transaction.message);
+    const feeForMsg = await api.getFeeForMessage(transaction.messageBytes);
     fee = BigInt(feeForMsg ?? feesOf(config).defaultTxFee);
   }
 
   return {
-    transaction: Buffer.from(transaction.serialize()).toString("base64"),
+    transaction: Buffer.from(serializeTransaction(transaction)).toString("base64"),
     details: {
       recentBlockhash: recentBlockhash.blockhash,
       lastValidBlockHeight: recentBlockhash.lastValidBlockHeight,
@@ -443,21 +448,20 @@ async function craftCommandToTransaction(
 ): Promise<CraftedTransaction> {
   const instructions = await buildInstructionsForCommand(api, config, command);
   const recentBlockhash = await api.getLatestBlockhash();
-  const message = new TransactionMessage({
-    payerKey: new PublicKey(payerKey),
-    recentBlockhash: recentBlockhash.blockhash,
+  const transaction = compileUnsignedTransaction({
+    payer: payerKey,
+    blockhash: recentBlockhash.blockhash,
     instructions,
   });
-  const transaction = new VersionedTransaction(message.compileToLegacyMessage());
   let fee: bigint;
   if (customFees) {
     fee = customFees.value;
   } else {
-    const feeForMsg = await api.getFeeForMessage(transaction.message);
+    const feeForMsg = await api.getFeeForMessage(transaction.messageBytes);
     fee = BigInt(feeForMsg ?? feesOf(config).defaultTxFee);
   }
   return {
-    transaction: Buffer.from(transaction.serialize()).toString("base64"),
+    transaction: Buffer.from(serializeTransaction(transaction)).toString("base64"),
     details: {
       recentBlockhash: recentBlockhash.blockhash,
       lastValidBlockHeight: recentBlockhash.lastValidBlockHeight,
@@ -467,7 +471,7 @@ async function craftCommandToTransaction(
 }
 
 // ---------------------------------------------------------------------------
-// Bridge: build a VersionedTransaction from a bridge Transaction
+// Bridge: build a Kit Transaction from a bridge Transaction
 // ---------------------------------------------------------------------------
 
 export const buildVersionedTransaction = async (
@@ -478,54 +482,49 @@ export const buildVersionedTransaction = async (
   config: SolanaCoinConfig,
 ): Promise<
   readonly [
-    VersionedTransaction,
+    KitTransaction,
     BlockhashWithExpiryBlockHeight,
-    (signature: Buffer, recentBlockhash?: BlockhashWithExpiryBlockHeight) => VersionedTransaction,
+    (signature: Buffer, recentBlockhash?: BlockhashWithExpiryBlockHeight) => KitTransaction,
   ]
 > => {
   const recentBlockhash = await api.getLatestBlockhash();
 
-  let web3SolanaTransaction: VersionedTransaction;
+  let solanaTransaction: KitTransaction;
   if (transaction.raw) {
-    web3SolanaTransaction = VersionedTransaction.deserialize(
-      Buffer.from(transaction.raw, "base64"),
-    );
-    if (web3SolanaTransaction.signatures.every(sig => Buffer.from(sig).equals(DUMMY_SIGNATURE))) {
-      web3SolanaTransaction.message.recentBlockhash = recentBlockhash.blockhash;
+    solanaTransaction = decodeTransaction(Buffer.from(transaction.raw, "base64"));
+    if (signatureBytes(solanaTransaction).every(sig => Buffer.from(sig).equals(DUMMY_SIGNATURE))) {
+      solanaTransaction = withRecentBlockhash(solanaTransaction, recentBlockhash.blockhash);
     }
   } else {
     const instructions = await buildInstructionsFromTransaction(logger, api, config, transaction);
-    const transactionMessage = new TransactionMessage({
-      payerKey: new PublicKey(address),
-      recentBlockhash: recentBlockhash.blockhash,
+    solanaTransaction = compileUnsignedTransaction({
+      payer: address,
+      blockhash: recentBlockhash.blockhash,
       instructions,
     });
-
-    web3SolanaTransaction = new VersionedTransaction(transactionMessage.compileToLegacyMessage());
   }
 
   return [
-    web3SolanaTransaction,
+    solanaTransaction,
     recentBlockhash,
     (signature: Buffer, recentBlockhash?: BlockhashWithExpiryBlockHeight) => {
-      if (recentBlockhash) {
-        web3SolanaTransaction.message.recentBlockhash = recentBlockhash.blockhash;
-      }
-      web3SolanaTransaction.addSignature(new PublicKey(address), signature);
-      return web3SolanaTransaction;
+      const refreshed = recentBlockhash
+        ? withRecentBlockhash(solanaTransaction, recentBlockhash.blockhash)
+        : solanaTransaction;
+      return withSignature(refreshed, address, signature);
     },
   ];
 };
 
 // ---------------------------------------------------------------------------
-// Shared: Command → TransactionInstruction[]
+// Shared: Command → Instruction[]
 // ---------------------------------------------------------------------------
 
 export async function buildInstructionsForCommand(
   api: ChainAPI,
   config: SolanaCoinConfig,
   command: Command,
-): Promise<TransactionInstruction[]> {
+): Promise<Instruction[]> {
   const { computeUnitMargin } = feesOf(config);
   switch (command.kind) {
     case "transfer":
@@ -564,7 +563,7 @@ async function buildInstructionsFromTransaction(
   api: ChainAPI,
   config: SolanaCoinConfig,
   tx: Transaction,
-): Promise<TransactionInstruction[]> {
+): Promise<Instruction[]> {
   const { commandDescriptor } = tx.model;
   if (commandDescriptor === undefined) {
     throw new Error("missing command descriptor");
@@ -626,20 +625,22 @@ export async function resolveRecipientDescriptor(
   const recipientTokenAccount = await getMaybeTokenAccount(recipient, api);
   if (recipientTokenAccount instanceof Error) throw recipientTokenAccount;
   if (recipientTokenAccount) {
-    if (recipientTokenAccount.mint.toBase58() !== mintAddress) {
+    if (recipientTokenAccount.mint !== mintAddress) {
       throw new SolanaTokenAccountHoldsAnotherToken();
     }
     return {
-      walletAddress: recipientTokenAccount.owner.toBase58(),
+      walletAddress: recipientTokenAccount.owner,
       tokenAccAddress: recipient,
       shouldCreateAsAssociatedTokenAccount: false,
       userInputType: UserInputType.ATA,
     };
   }
 
-  const associatedAddress = (
-    await findAssociatedTokenAccountPubkey(recipient, mintAddress, tokenProgram)
-  ).toBase58();
+  const associatedAddress = findAssociatedTokenAccountAddress({
+    owner: recipient,
+    mint: mintAddress,
+    program: tokenProgram,
+  });
   const associatedAccount = await getMaybeTokenAccount(associatedAddress, api);
   if (associatedAccount instanceof Error) throw associatedAccount;
 
@@ -666,16 +667,16 @@ async function resolveTokenTransferCommand(
   const resolvedProgram = tokenProgramOfMint(mint);
   const mintDecimals = mintAccount.decimals;
 
-  const senderAta = await findAssociatedTokenAccountPubkey(
-    intent.sender,
-    mintAddress,
-    resolvedProgram,
-  );
+  const senderAta = findAssociatedTokenAccountAddress({
+    owner: intent.sender,
+    mint: mintAddress,
+    program: resolvedProgram,
+  });
 
   const command: TokenTransferCommand = {
     kind: "token.transfer",
     ownerAddress: intent.sender,
-    ownerAssociatedTokenAccountAddress: senderAta.toBase58(),
+    ownerAssociatedTokenAccountAddress: senderAta,
     recipientDescriptor: await resolveRecipientDescriptor(
       api,
       intent.recipient,

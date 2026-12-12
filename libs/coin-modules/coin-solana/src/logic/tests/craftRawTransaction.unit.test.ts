@@ -1,9 +1,4 @@
-import {
-  PublicKey,
-  SystemProgram,
-  VersionedTransaction,
-  TransactionMessage,
-} from "@solana/web3.js";
+import { legacyTransactionBytes, transferInstruction } from "../../__tests__/fixtures/transactions";
 import { craftRawTransaction } from "../craftRawTransaction";
 
 const TEST_BLOCKHASH = "EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3";
@@ -11,21 +6,12 @@ const TEST_PAYER = "HxCvgjSbF8HMt3fj8P3j49jmajNCMwKAqBu79HUDPtkM";
 const TEST_CO_SIGNER = "AjmMiagw33Ad4WdPR3y2QWsDXaLxmsiSZEpMfpT1Q9uZ";
 
 function makeSerializedTx(coSigner?: string): string {
-  const message = new TransactionMessage({
-    payerKey: new PublicKey(TEST_PAYER),
-    recentBlockhash: TEST_BLOCKHASH,
-    instructions: coSigner
-      ? [
-          SystemProgram.transfer({
-            fromPubkey: new PublicKey(coSigner),
-            toPubkey: new PublicKey(TEST_PAYER),
-            lamports: 1,
-          }),
-        ]
-      : [],
+  const bytes = legacyTransactionBytes({
+    payer: TEST_PAYER,
+    blockhash: TEST_BLOCKHASH,
+    instructions: coSigner ? [transferInstruction(coSigner, TEST_PAYER, 1n)] : [],
   });
-  const tx = new VersionedTransaction(message.compileToLegacyMessage());
-  return Buffer.from(tx.serialize()).toString("base64");
+  return Buffer.from(bytes).toString("base64");
 }
 
 describe("craftRawTransaction", () => {

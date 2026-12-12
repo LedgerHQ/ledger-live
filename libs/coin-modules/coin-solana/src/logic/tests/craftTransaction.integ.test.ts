@@ -1,5 +1,5 @@
 import { TransactionIntent } from "@ledgerhq/coin-module-framework/api/types";
-import { VersionedTransaction } from "@solana/web3.js";
+import { decodeMessage, decodeTransaction } from "../../network/chain/transaction";
 import { getChainAPI } from "../../network";
 import { chainConfigFrom } from "../../utils";
 import { craftTransaction } from "../craftTransaction";
@@ -24,8 +24,8 @@ describe("craftTransaction (integration)", () => {
     expect(typeof result.transaction).toBe("string");
     expect(result.transaction.length).toBeGreaterThan(0);
 
-    const tx = VersionedTransaction.deserialize(Buffer.from(result.transaction, "base64"));
-    expect(tx.message.staticAccountKeys.length).toBeGreaterThan(0);
+    const tx = decodeMessage(decodeTransaction(Buffer.from(result.transaction, "base64")));
+    expect(tx.staticAccounts.length).toBeGreaterThan(0);
 
     expect(typeof result.details?.recentBlockhash).toBe("string");
     expect(typeof result.details?.lastValidBlockHeight).toBe("number");
@@ -63,7 +63,7 @@ describe("craftTransaction (integration)", () => {
     } as unknown as TransactionIntent);
 
     expect(typeof result.transaction).toBe("string");
-    const tx = VersionedTransaction.deserialize(Buffer.from(result.transaction, "base64"));
-    expect(tx.message.staticAccountKeys.length).toBeGreaterThan(2);
+    const tx = decodeMessage(decodeTransaction(Buffer.from(result.transaction, "base64")));
+    expect(tx.staticAccounts.length).toBeGreaterThan(2);
   });
 });

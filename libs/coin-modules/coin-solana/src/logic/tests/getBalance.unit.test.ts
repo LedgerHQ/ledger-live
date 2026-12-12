@@ -1,8 +1,6 @@
 import { TEST_LOGGER } from "../../test/logger";
-import { getAssociatedTokenAddressSync } from "@solana/spl-token";
-import { PublicKey } from "@solana/web3.js";
 import type { DeepPartialReturn } from "@ledgerhq/coin-module-framework/test/utils";
-import { getTokenAccountProgramId } from "../../helpers/token";
+import { findAssociatedTokenAccountAddress } from "../../helpers/token";
 import { PARSED_PROGRAMS } from "../../network/chain/program/constants";
 import type { SolanaTokenProgram } from "../../types";
 import type { ChainAPI } from "../../network";
@@ -42,7 +40,7 @@ function makeStakeAccountStub(
   return {
     account: {
       onChainAcc: {
-        pubkey: { toBase58: () => pubkey },
+        pubkey,
         account: { lamports },
       },
       info: {
@@ -52,18 +50,18 @@ function makeStakeAccountStub(
             toNumber: () => rentExemptReserve,
           },
           authorized: {
-            staker: { toBase58: () => options?.staker ?? TEST_ADDRESS },
-            withdrawer: { toBase58: () => options?.withdrawer ?? TEST_ADDRESS },
+            staker: options?.staker ?? TEST_ADDRESS,
+            withdrawer: options?.withdrawer ?? TEST_ADDRESS,
           },
           lockup: {
-            custodian: { toBase58: () => "Custodian11111111111111111111111111111111111" },
+            custodian: "Custodian11111111111111111111111111111111111",
             unixTimestamp: 0,
             epoch: 0,
           },
         },
         stake: {
           delegation: {
-            voter: { toBase58: () => voter },
+            voter: voter,
             activationEpoch: { toString: () => "100" },
             deactivationEpoch: { toString: () => "9999999999999999" },
             stake: { toString: () => delegatedStake },
@@ -85,19 +83,14 @@ function parsedTokenAccount(
     state?: string;
     extensions?: unknown[];
     tokenProgram?: SolanaTokenProgram;
-    pubkey?: PublicKey;
+    pubkey?: string;
   },
 ) {
   const tokenProgram = options?.tokenProgram ?? PARSED_PROGRAMS.SPL_TOKEN;
   return {
     pubkey:
       options?.pubkey ??
-      getAssociatedTokenAddressSync(
-        new PublicKey(mint),
-        new PublicKey(TEST_ADDRESS),
-        undefined,
-        getTokenAccountProgramId(tokenProgram),
-      ),
+      findAssociatedTokenAccountAddress({ owner: TEST_ADDRESS, mint, program: tokenProgram }),
     account: {
       data: {
         parsed: {
@@ -231,7 +224,7 @@ describe("getBalance", () => {
     mockGetParsedTokenAccountsByOwner.mockResolvedValue({
       value: [
         parsedTokenAccount(USDC_MINT, "7000000"),
-        parsedTokenAccount(USDC_MINT, "3000000", { pubkey: new PublicKey(OTHER_TOKEN_ACCOUNT) }),
+        parsedTokenAccount(USDC_MINT, "3000000", { pubkey: OTHER_TOKEN_ACCOUNT }),
       ],
     });
 
@@ -246,9 +239,7 @@ describe("getBalance", () => {
     mockGetMinimumBalanceForRentExemption.mockResolvedValue(890880);
     const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
     mockGetParsedTokenAccountsByOwner.mockResolvedValue({
-      value: [
-        parsedTokenAccount(USDC_MINT, "3000000", { pubkey: new PublicKey(OTHER_TOKEN_ACCOUNT) }),
-      ],
+      value: [parsedTokenAccount(USDC_MINT, "3000000", { pubkey: OTHER_TOKEN_ACCOUNT })],
     });
 
     expect(await getBalance(TEST_LOGGER, api, TEST_CONFIG, TEST_ADDRESS)).toHaveLength(1);

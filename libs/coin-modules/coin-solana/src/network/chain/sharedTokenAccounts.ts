@@ -48,9 +48,8 @@ function copyPlainData<T>(value: T): T {
  * request for {@link SHARED_TOKEN_ACCOUNTS_TTL_MS}, in flight or resolved. A rejected lookup is not
  * kept, so the next caller retries. At most {@link SHARED_TOKEN_ACCOUNTS_MAX} lookups are kept.
  *
- * Each caller gets its own copy of the response: parsing it with superstruct `create` changes it in
- * place (`TokenAccountInfo` turns `parsed.info.mint` into a `PublicKey`), so a shared object would
- * reach the next caller already changed.
+ * Each caller gets its own copy of the response: a caller that changes it in place (superstruct
+ * `create` does, for the coercing validators) would otherwise hand the next caller a changed object.
  */
 export function sharedTokenAccounts<T>(
   endpoint: string,

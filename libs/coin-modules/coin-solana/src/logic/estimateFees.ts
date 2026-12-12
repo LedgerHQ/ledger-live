@@ -6,7 +6,12 @@ import type {
 } from "@ledgerhq/coin-module-framework/api/index";
 import type { Logger } from "@ledgerhq/coin-module-framework/config";
 import { SolanaTokenAccountHoldsAnotherToken } from "../errors";
-import { VersionedTransaction as OnChainTransaction } from "@solana/web3.js";
+import type { Transaction as OnChainTransaction } from "@solana/kit";
+import {
+  decodeTransaction,
+  getRecentBlockhash,
+  withRecentBlockhash,
+} from "../network/chain/transaction";
 import BigNumber from "bignumber.js";
 import { isSolanaStakingTransactionIntent } from "../logic";
 import {
@@ -18,7 +23,6 @@ import type { SolanaCoinConfig } from "../config";
 import { ChainAPI } from "../network";
 import { PARSED_PROGRAMS } from "../network/chain/program/constants";
 import {
-  findAssociatedTokenAccountPubkey,
   getMaybeTokenMint,
   getStakeAccountAddressWithSeed,
   getStakeAccountMinimumBalanceForRentExemption,
@@ -26,6 +30,7 @@ import {
 } from "../network/chain/web3";
 import type { TransferFeeConfigExt } from "../network/chain/account/tokenExtensions";
 import {
+  findAssociatedTokenAccountAddress,
   getAtaDataLengthForMint,
   transferFeeForIntent,
   tokenProgramOfMint,
@@ -68,18 +73,21 @@ export async function estimateFees(
   if ("data" in intent && intent.data.type === "buffer") {
     let transaction: OnChainTransaction;
     try {
-      transaction = OnChainTransaction.deserialize(intent.data.value);
+      transaction = decodeTransaction(intent.data.value);
     } catch {
       throw new Error("Invalid or unsupported raw transaction");
     }
 
-    const { message } = transaction;
     // The framework reuses this value as `customFees`, so it must price what crafting will sign.
     if (refreshesBlockhash(transaction)) {
-      message.recentBlockhash = (await api.getLatestBlockhash()).blockhash;
+      transaction = withRecentBlockhash(transaction, (await api.getLatestBlockhash()).blockhash);
     }
 
-    return { value: BigInt((await api.getFeeForMessage(message)) ?? feesOf(config).defaultTxFee) };
+    return {
+      value: BigInt(
+        (await api.getFeeForMessage(transaction.messageBytes)) ?? feesOf(config).defaultTxFee,
+      ),
+    };
   }
 
   const kind = mapIntentToTxKind(intent);
@@ -98,7 +106,7 @@ export async function estimateFees(
   );
 
   if (TOKEN_AUTHORITY_TYPES.has(intent.type)) {
-    const ownerTokenAccount = mint && (await ownerAssociatedTokenAccount(intent, mint));
+    const ownerTokenAccount = mint && ownerAssociatedTokenAccount(intent, mint);
     const ataRent = intent.type === "token.createATA" && mint ? await ownerAtaRent(api, mint) : 0n;
     const parameters = {
       ...(ownerTokenAccount ? { ownerTokenAccount } : {}),
@@ -303,10 +311,10 @@ async function priceTxFee(
   mintAddress?: string,
   memo?: string,
 ): Promise<PricedFee> {
-  const tx = await createDummyTx(config, address, kind, tokenProgram, mintAddress, memo);
+  const tx = createDummyTx(config, address, kind, tokenProgram, mintAddress, memo);
   const [onChainTx] = await buildVersionedTransaction(logger, address, tx, api, config);
 
-  let fee = await api.getFeeForMessage(onChainTx.message);
+  let fee = await api.getFeeForMessage(onChainTx.messageBytes);
 
   if (typeof fee !== "number") {
     logger("debug", `Solana api.getFeeForMessage returned invalid fee: <${fee}>`);
@@ -388,10 +396,10 @@ const createDummyTransferTx = (address: string, memo?: string): Transaction => {
   };
 };
 
-const createDummyStakeCreateAccountTx = async (
+const createDummyStakeCreateAccountTx = (
   config: SolanaCoinConfig,
   address: string,
-): Promise<Transaction> => {
+): Transaction => {
   return {
     ...BASE_TRANSACTION,
     model: {
@@ -406,7 +414,7 @@ const createDummyStakeCreateAccountTx = async (
           },
           fromAccAddress: address,
           seed: "",
-          stakeAccAddress: await getStakeAccountAddressWithSeed({ fromAddress: address, seed: "" }),
+          stakeAccAddress: getStakeAccountAddressWithSeed({ fromAddress: address, seed: "" }),
           stakeAccRentExemptAmount: 2282880,
         },
         ...commandDescriptorCommons,
@@ -643,18 +651,12 @@ async function retryWithNewBlockhash(
   config: SolanaCoinConfig,
   onChainTx: OnChainTransaction,
 ) {
-  if (onChainTx.message.recentBlockhash === undefined) {
-    throw new Error("expected recentBlockhash");
-  }
-
-  onChainTx.message.recentBlockhash = await waitNextBlockhash(
-    logger,
-    api,
-    config,
-    onChainTx.message.recentBlockhash,
+  const refreshed = withRecentBlockhash(
+    onChainTx,
+    await waitNextBlockhash(logger, api, config, getRecentBlockhash(onChainTx)),
   );
 
-  return api.getFeeForMessage(onChainTx.message);
+  return api.getFeeForMessage(refreshed.messageBytes);
 }
 
 function sleep(durationMS: number): Promise<void> {
@@ -684,19 +686,18 @@ async function waitNextBlockhash(
 
 const TOKEN_AUTHORITY_TYPES = new Set(["token.createATA", "token.approve", "token.revoke"]);
 
-async function ownerAssociatedTokenAccount(
+function ownerAssociatedTokenAccount(
   intent: TransactionIntent<StringMemo | MemoNotSupported>,
   mint: ParsedOnChainMintWithInfo,
-): Promise<string | undefined> {
+): string | undefined {
   const mintAddress = "assetReference" in intent.asset ? intent.asset.assetReference : undefined;
   if (!mintAddress) return undefined;
 
-  const ata = await findAssociatedTokenAccountPubkey(
-    intent.sender,
-    mintAddress,
-    tokenProgramOfMint(mint),
-  );
-  return ata.toBase58();
+  return findAssociatedTokenAccountAddress({
+    owner: intent.sender,
+    mint: mintAddress,
+    program: tokenProgramOfMint(mint),
+  });
 }
 
 const MEASURABLE_KINDS = new Set<string>([

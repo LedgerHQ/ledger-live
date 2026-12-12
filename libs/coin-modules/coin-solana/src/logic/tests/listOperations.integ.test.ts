@@ -1,5 +1,6 @@
-import { getAssociatedTokenAddressSync } from "@solana/spl-token";
-import { Keypair, PublicKey } from "@solana/web3.js";
+import { randomAddress } from "../../__tests__/fixtures/randomAddress";
+import { findAssociatedTokenAccountAddress } from "../../helpers/token";
+import { PARSED_PROGRAMS } from "../../network/chain/program/constants";
 import { getChainAPI } from "../../network";
 import { chainConfigFrom } from "../../utils";
 import { listOperations } from "../listOperations";
@@ -8,14 +9,15 @@ import { solanaDefaults } from "../../config";
 const api = getChainAPI(chainConfigFrom(solanaDefaults.solana));
 
 const ACTIVE_ADDRESS = "7VHUFJHWu2CuExkJcJrzhQPJ2oygupTWkL2A2For4BmE";
-const UNUSED_ADDRESS = Keypair.generate().publicKey.toBase58();
+const UNUSED_ADDRESS = randomAddress();
 
 const LIVE_35047_WALLET = "4to9dpNnBqvAbgKd17vjeMXiQVbXi2ewn6QbtT3opF8N";
 const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
-const LIVE_35047_USDC_ATA = getAssociatedTokenAddressSync(
-  new PublicKey(USDC_MINT),
-  new PublicKey(LIVE_35047_WALLET),
-).toBase58();
+const LIVE_35047_USDC_ATA = findAssociatedTokenAccountAddress({
+  owner: LIVE_35047_WALLET,
+  mint: USDC_MINT,
+  program: PARSED_PROGRAMS.SPL_TOKEN,
+});
 
 const KNOWN_TYPES = [
   "IN",

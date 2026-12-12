@@ -1,5 +1,4 @@
 /* eslint-disable */
-import { PublicKey } from "@solana/web3.js";
 import {
   LATEST_BLOCKHASH_MOCK,
   ChainAPI,
@@ -109,7 +108,7 @@ export const getMockedMethods = (): {
                     type: "allocate",
                   },
                   program: "system",
-                  programId: new PublicKey(Buffer.from("00", "hex")),
+                  programId: "11111111111111111111111111111111",
                 },
                 {
                   parsed: {
@@ -120,7 +119,7 @@ export const getMockedMethods = (): {
                     type: "assign",
                   },
                   program: "system",
-                  programId: new PublicKey(Buffer.from("00", "hex")),
+                  programId: "11111111111111111111111111111111",
                 },
                 {
                   parsed: {
@@ -133,12 +132,7 @@ export const getMockedMethods = (): {
                     type: "initializeAccount",
                   },
                   program: "spl-token",
-                  programId: new PublicKey(
-                    Buffer.from(
-                      "06ddf6e1d765a193d9cbe146ceeb79ac1cb485ed5f5b37913a8cf5857eff00a9",
-                      "hex",
-                    ),
-                  ),
+                  programId: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
                 },
               ],
             },
@@ -184,67 +178,37 @@ export const getMockedMethods = (): {
           message: {
             accountKeys: [
               {
-                pubkey: new PublicKey(
-                  Buffer.from(
-                    "8bc4d3e507c0550e3d02ffb5f6daf0772240af8a09e32d236615b4a227243702",
-                    "hex",
-                  ),
-                ),
+                pubkey: "AQbkEagmPgmsdAfS4X8V8UyJnXXjVPMvjeD15etqQ3Jh",
                 signer: true,
                 writable: true,
               },
               {
-                pubkey: new PublicKey(
-                  Buffer.from(
-                    "6e6279fa638560ce9c178033f5b88eacfb5fba6d46ec5902769f1b09eaabc017",
-                    "hex",
-                  ),
-                ),
+                pubkey: "8RtwWeqdFz4EFuZU3MAadfYMWSdRMamjFrfq6BXkHuNN",
                 signer: false,
                 writable: true,
               },
               {
-                pubkey: new PublicKey(
-                  Buffer.from(
-                    "069b8857feab8184fb687f634618c035dac439dc1aeb3b5598a0f00000000001",
-                    "hex",
-                  ),
-                ),
+                pubkey: "So11111111111111111111111111111111111111112",
                 signer: false,
                 writable: false,
               },
               {
-                pubkey: new PublicKey(Buffer.from("00", "hex")),
+                pubkey: "11111111111111111111111111111111",
                 signer: false,
                 writable: false,
               },
               {
-                pubkey: new PublicKey(
-                  Buffer.from(
-                    "06ddf6e1d765a193d9cbe146ceeb79ac1cb485ed5f5b37913a8cf5857eff00a9",
-                    "hex",
-                  ),
-                ),
+                pubkey: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
                 signer: false,
                 writable: false,
               },
               {
-                pubkey: new PublicKey(
-                  Buffer.from(
-                    "06a7d517192c5c51218cc94c3d4af17f58daee089ba1fd44e3dbd98a00000000",
-                    "hex",
-                  ),
-                ),
+                pubkey: "SysvarRent111111111111111111111111111111111",
                 signer: false,
                 writable: false,
               },
               {
-                pubkey: new PublicKey(
-                  Buffer.from(
-                    "8c97258f4e2489f1bb3d1029148e0d830b5a1399daff1084048e7bd8dbe9f859",
-                    "hex",
-                  ),
-                ),
+                pubkey: "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
                 signer: false,
                 writable: false,
               },
@@ -260,7 +224,7 @@ export const getMockedMethods = (): {
                   type: "transfer",
                 },
                 program: "system",
-                programId: new PublicKey(Buffer.from("00", "hex")),
+                programId: "11111111111111111111111111111111",
               },
               {
                 parsed: {
@@ -276,12 +240,7 @@ export const getMockedMethods = (): {
                   type: "create",
                 },
                 program: "spl-associated-token-account",
-                programId: new PublicKey(
-                  Buffer.from(
-                    "8c97258f4e2489f1bb3d1029148e0d830b5a1399daff1084048e7bd8dbe9f859",
-                    "hex",
-                  ),
-                ),
+                programId: "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
               },
             ],
             recentBlockhash: "9tPbgLaETEenufCt5SzXMuWijgFJj549W9j5cJLbaogn",
@@ -313,27 +272,17 @@ export const getMockedMethods = (): {
           message: {
             accountKeys: [
               {
-                pubkey: new PublicKey(
-                  Buffer.from(
-                    "5c1c77c3d1e8edad4cfb2b2f7e4497d0d83f19e176713876a1d01eeb30a9bf3f",
-                    "hex",
-                  ),
-                ),
+                pubkey: "7CZgkK494jMdoY8xpXY3ViLjpDGMbNikCzMtAT5cAjKk",
                 signer: true,
                 writable: true,
               },
               {
-                pubkey: new PublicKey(
-                  Buffer.from(
-                    "8bc4d3e507c0550e3d02ffb5f6daf0772240af8a09e32d236615b4a227243702",
-                    "hex",
-                  ),
-                ),
+                pubkey: "AQbkEagmPgmsdAfS4X8V8UyJnXXjVPMvjeD15etqQ3Jh",
                 signer: false,
                 writable: true,
               },
               {
-                pubkey: new PublicKey(Buffer.from("00", "hex")),
+                pubkey: "11111111111111111111111111111111",
                 signer: false,
                 writable: false,
               },
@@ -349,7 +298,7 @@ export const getMockedMethods = (): {
                   type: "transfer",
                 },
                 program: "system",
-                programId: new PublicKey(Buffer.from("00", "hex")),
+                programId: "11111111111111111111111111111111",
               },
             ],
             recentBlockhash: "4NSL4VrfWd2eUccMD95dLQsdy5UGz8yhokpfH1et1R2c",
@@ -417,7 +366,7 @@ export const getMockedMethods = (): {
                     type: "allocate",
                   },
                   program: "system",
-                  programId: new PublicKey(Buffer.from("00", "hex")),
+                  programId: "11111111111111111111111111111111",
                 },
                 {
                   parsed: {
@@ -428,7 +377,7 @@ export const getMockedMethods = (): {
                     type: "assign",
                   },
                   program: "system",
-                  programId: new PublicKey(Buffer.from("00", "hex")),
+                  programId: "11111111111111111111111111111111",
                 },
                 {
                   parsed: {
@@ -441,12 +390,7 @@ export const getMockedMethods = (): {
                     type: "initializeAccount",
                   },
                   program: "spl-token",
-                  programId: new PublicKey(
-                    Buffer.from(
-                      "06ddf6e1d765a193d9cbe146ceeb79ac1cb485ed5f5b37913a8cf5857eff00a9",
-                      "hex",
-                    ),
-                  ),
+                  programId: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
                 },
               ],
             },
@@ -492,67 +436,37 @@ export const getMockedMethods = (): {
           message: {
             accountKeys: [
               {
-                pubkey: new PublicKey(
-                  Buffer.from(
-                    "8bc4d3e507c0550e3d02ffb5f6daf0772240af8a09e32d236615b4a227243702",
-                    "hex",
-                  ),
-                ),
+                pubkey: "AQbkEagmPgmsdAfS4X8V8UyJnXXjVPMvjeD15etqQ3Jh",
                 signer: true,
                 writable: true,
               },
               {
-                pubkey: new PublicKey(
-                  Buffer.from(
-                    "6e6279fa638560ce9c178033f5b88eacfb5fba6d46ec5902769f1b09eaabc017",
-                    "hex",
-                  ),
-                ),
+                pubkey: "8RtwWeqdFz4EFuZU3MAadfYMWSdRMamjFrfq6BXkHuNN",
                 signer: false,
                 writable: true,
               },
               {
-                pubkey: new PublicKey(
-                  Buffer.from(
-                    "069b8857feab8184fb687f634618c035dac439dc1aeb3b5598a0f00000000001",
-                    "hex",
-                  ),
-                ),
+                pubkey: "So11111111111111111111111111111111111111112",
                 signer: false,
                 writable: false,
               },
               {
-                pubkey: new PublicKey(Buffer.from("00", "hex")),
+                pubkey: "11111111111111111111111111111111",
                 signer: false,
                 writable: false,
               },
               {
-                pubkey: new PublicKey(
-                  Buffer.from(
-                    "06ddf6e1d765a193d9cbe146ceeb79ac1cb485ed5f5b37913a8cf5857eff00a9",
-                    "hex",
-                  ),
-                ),
+                pubkey: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
                 signer: false,
                 writable: false,
               },
               {
-                pubkey: new PublicKey(
-                  Buffer.from(
-                    "06a7d517192c5c51218cc94c3d4af17f58daee089ba1fd44e3dbd98a00000000",
-                    "hex",
-                  ),
-                ),
+                pubkey: "SysvarRent111111111111111111111111111111111",
                 signer: false,
                 writable: false,
               },
               {
-                pubkey: new PublicKey(
-                  Buffer.from(
-                    "8c97258f4e2489f1bb3d1029148e0d830b5a1399daff1084048e7bd8dbe9f859",
-                    "hex",
-                  ),
-                ),
+                pubkey: "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
                 signer: false,
                 writable: false,
               },
@@ -568,7 +482,7 @@ export const getMockedMethods = (): {
                   type: "transfer",
                 },
                 program: "system",
-                programId: new PublicKey(Buffer.from("00", "hex")),
+                programId: "11111111111111111111111111111111",
               },
               {
                 parsed: {
@@ -584,12 +498,7 @@ export const getMockedMethods = (): {
                   type: "create",
                 },
                 program: "spl-associated-token-account",
-                programId: new PublicKey(
-                  Buffer.from(
-                    "8c97258f4e2489f1bb3d1029148e0d830b5a1399daff1084048e7bd8dbe9f859",
-                    "hex",
-                  ),
-                ),
+                programId: "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
               },
             ],
             recentBlockhash: "9tPbgLaETEenufCt5SzXMuWijgFJj549W9j5cJLbaogn",
@@ -833,9 +742,7 @@ export const getMockedMethods = (): {
       },
       executable: false,
       lamports: 4207299066554,
-      owner: new PublicKey(
-        Buffer.from("0761481d357474bb7c4d7624ebd3bdb3d8355e73d11043fc0da3538000000000", "hex"),
-      ),
+      owner: "Vote111111111111111111111111111111111111111",
       rentEpoch: 304,
     },
   },
@@ -853,7 +760,7 @@ export const getMockedMethods = (): {
       data: { type: "Buffer", data: [] },
       executable: false,
       lamports: 83389840,
-      owner: new PublicKey(Buffer.from("00", "hex")),
+      owner: "11111111111111111111111111111111",
       rentEpoch: 303,
     },
   },
@@ -919,7 +826,7 @@ export const getMockedMethods = (): {
       },
       executable: false,
       lamports: 419787401967,
-      owner: new PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"),
+      owner: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
       rentEpoch: 304,
     },
   },
@@ -935,7 +842,7 @@ export const getMockedMethods = (): {
       data: { type: "Buffer", data: [] },
       executable: false,
       lamports: 19449267,
-      owner: new PublicKey(Buffer.from("00", "hex")),
+      owner: "11111111111111111111111111111111",
       rentEpoch: 18446744073709552000,
       space: 0,
     },

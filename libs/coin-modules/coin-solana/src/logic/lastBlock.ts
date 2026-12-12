@@ -5,8 +5,8 @@ export async function lastBlock(api: ChainAPI): Promise<BlockInfo> {
   const {
     context: { slot },
     value: { blockhash },
-  } = await api.connection.getLatestBlockhashAndContext();
-  const blockTime = await api.connection.getBlockTime(slot);
+  } = await api.getLatestBlockhashAndContext();
+  const blockTime = await api.getBlockTime(slot);
 
   return {
     height: slot,

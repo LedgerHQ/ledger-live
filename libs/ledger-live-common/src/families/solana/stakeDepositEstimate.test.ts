@@ -1,10 +1,6 @@
 import BigNumber from "bignumber.js";
-import {
-  ComputeBudgetProgram,
-  PublicKey,
-  StakeProgram,
-  type VersionedMessage,
-} from "@solana/web3.js";
+import { getCompiledTransactionMessageDecoder } from "@solana/kit";
+import bs58 from "bs58";
 import { solanaDefaults } from "@ledgerhq/coin-solana/config";
 import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
@@ -65,25 +61,36 @@ function resetChain() {
   Object.assign(chain, initialChain());
 }
 
-function kindOf(message: VersionedMessage): MessageKind {
-  const stake = message.compiledInstructions.find(instruction =>
-    message.staticAccountKeys[instruction.programIdIndex].equals(StakeProgram.programId),
+const STAKE_PROGRAM_ADDRESS = "Stake11111111111111111111111111111111111111";
+const COMPUTE_BUDGET_PROGRAM_ADDRESS = "ComputeBudget111111111111111111111111111111";
+
+function decodeMessage(messageBytes: Uint8Array) {
+  const message = getCompiledTransactionMessageDecoder().decode(messageBytes);
+  if (message.version === 1) throw new Error("A version 1 message is not expected here");
+  return message;
+}
+
+type Message = ReturnType<typeof decodeMessage>;
+
+function kindOf(message: Message): MessageKind {
+  const stake = message.instructions.find(
+    instruction =>
+      message.staticAccounts[instruction.programAddressIndex] === STAKE_PROGRAM_ADDRESS,
   );
   if (!stake) return "create";
-  const type = Buffer.from(stake.data).readUInt32LE(0);
+  const type = Buffer.from(stake.data ?? []).readUInt32LE(0);
   if (type === STAKE_INSTRUCTION_DEACTIVATE) return "undelegate";
   return type === STAKE_INSTRUCTION_WITHDRAW ? "withdraw" : "create";
 }
 
-function priorityFeeOf(message: VersionedMessage): number {
-  const priced = message.compiledInstructions.find(
+function priorityFeeOf(message: Message): number {
+  const priced = message.instructions.find(
     instruction =>
-      message.staticAccountKeys[instruction.programIdIndex].equals(
-        ComputeBudgetProgram.programId,
-      ) && instruction.data[0] === SET_COMPUTE_UNIT_PRICE,
+      message.staticAccounts[instruction.programAddressIndex] === COMPUTE_BUDGET_PROGRAM_ADDRESS &&
+      instruction.data?.[0] === SET_COMPUTE_UNIT_PRICE,
   );
   if (!priced) return 0;
-  const microLamports = Number(Buffer.from(priced.data).readBigUInt64LE(1));
+  const microLamports = Number(Buffer.from(priced.data ?? []).readBigUInt64LE(1));
   return Math.ceil((microLamports * COMPUTE_UNITS_PER_MESSAGE) / 1_000_000);
 }
 
@@ -103,14 +110,15 @@ let blockhashesIssued = 0;
 const fakeChainApi = {
   config: {},
   getLatestBlockhash: async () => ({
-    blockhash: new PublicKey(Buffer.alloc(32, ++blockhashesIssued % 256)).toBase58(),
+    blockhash: bs58.encode(Buffer.alloc(32, ++blockhashesIssued % 256)),
     lastValidBlockHeight: 100,
   }),
   getRecentPrioritizationFees: async () => [
     { slot: 1, prioritizationFee: chain.recentPriorityFee },
   ],
   getSimulationComputeUnits: async () => null,
-  getFeeForMessage: async (message: VersionedMessage) => {
+  getFeeForMessage: async (messageBytes: Uint8Array) => {
+    const message = decodeMessage(messageBytes);
     const kind = kindOf(message);
     if (failsNow(kind === "create" ? chain.failing.createFee : chain.failing.unstakeFees)) {
       throw new Error("RPC unavailable");

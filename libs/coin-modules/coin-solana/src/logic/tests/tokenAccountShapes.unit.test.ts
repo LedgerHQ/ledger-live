@@ -1,8 +1,6 @@
-import { getAssociatedTokenAddressSync } from "@solana/spl-token";
-import { PublicKey } from "@solana/web3.js";
 import type { ChainAPI } from "../../network";
 import { PARSED_PROGRAMS } from "../../network/chain/program/constants";
-import { getTokenAccountProgramId } from "../../helpers/token";
+import { findAssociatedTokenAccountAddress } from "../../helpers/token";
 import type { SolanaTokenProgram } from "../../types";
 import { getTokenAccountShapes } from "../tokenAccountShapes";
 
@@ -10,14 +8,9 @@ const OWNER = "HxCvgjSbF8HMt3fj8P3j49jmajNCMwKAqBu79HUDPtkM";
 const MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 
 const ataOf = (mint: string, program: SolanaTokenProgram = PARSED_PROGRAMS.SPL_TOKEN) =>
-  getAssociatedTokenAddressSync(
-    new PublicKey(mint),
-    new PublicKey(OWNER),
-    undefined,
-    getTokenAccountProgramId(program),
-  );
+  findAssociatedTokenAccountAddress({ owner: OWNER, mint, program });
 
-function tokenAccount(pubkey: PublicKey, state: string, extensions?: unknown[]) {
+function tokenAccount(pubkey: string, state: string, extensions?: unknown[]) {
   return {
     pubkey,
     account: {
@@ -84,7 +77,7 @@ describe("getTokenAccountShapes", () => {
   });
 
   it("ignores a token account that is not the associated one", async () => {
-    const stranger = new PublicKey("9ZNTfG4NyQgxy2SWjSiQoUyBPEvXT2xo7fKc5hPYYJ7b");
+    const stranger = "9ZNTfG4NyQgxy2SWjSiQoUyBPEvXT2xo7fKc5hPYYJ7b";
     const api = makeApi([
       tokenAccount(ataOf(MINT), "initialized"),
       tokenAccount(stranger, "frozen"),
@@ -180,7 +173,7 @@ describe("getTokenAccountShapes", () => {
   });
 
   it("does not read the mint of a Token-2022 account that is not the associated one", async () => {
-    const stranger = new PublicKey("9ZNTfG4NyQgxy2SWjSiQoUyBPEvXT2xo7fKc5hPYYJ7b");
+    const stranger = "9ZNTfG4NyQgxy2SWjSiQoUyBPEvXT2xo7fKc5hPYYJ7b";
     const api = makeApi([], [tokenAccount(stranger, "initialized")]);
 
     const shapes = await getTokenAccountShapes(api, OWNER);

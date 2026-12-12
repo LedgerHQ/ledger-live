@@ -20,7 +20,12 @@ import {
   chainConfigFrom,
   transactionHasNonPlaceholderSignatures,
 } from "@ledgerhq/coin-solana/utils";
-import { VersionedTransaction } from "@solana/web3.js";
+import {
+  decodeTransaction,
+  serializeTransaction,
+  signatureBytes,
+  withRecentBlockhash,
+} from "@ledgerhq/coin-solana/network/chain/transaction";
 import bs58 from "bs58";
 import { getTokenAccountShapes } from "@ledgerhq/coin-solana/logic/tokenAccountShapes";
 import { getCurrencyConfiguration } from "../../../config";
@@ -156,8 +161,8 @@ const refreshedBlockhashes = new WeakMap<object, string>();
 function hasRealSignatures(raw: unknown): boolean {
   if (typeof raw !== "string" || raw === "") return false;
   try {
-    const { signatures } = VersionedTransaction.deserialize(Buffer.from(raw, "base64"));
-    return transactionHasNonPlaceholderSignatures(signatures);
+    const transaction = decodeTransaction(Buffer.from(raw, "base64"));
+    return transactionHasNonPlaceholderSignatures(signatureBytes(transaction));
   } catch {
     return false;
   }
@@ -247,9 +252,10 @@ export function applyDeviceSignResult(
   const blockhash = options && refreshedBlockhashes.get(options);
   if (!blockhash) return unsigned;
 
-  const transaction = VersionedTransaction.deserialize(Buffer.from(unsigned, "base64"));
-  transaction.message.recentBlockhash = blockhash;
-  return Buffer.from(transaction.serialize()).toString("base64");
+  const transaction = decodeTransaction(Buffer.from(unsigned, "base64"));
+  return Buffer.from(serializeTransaction(withRecentBlockhash(transaction, blockhash))).toString(
+    "base64",
+  );
 }
 
 export function getHeldNativeAmount(position: StakingDelegation | StakingUnbonding): BigNumber {

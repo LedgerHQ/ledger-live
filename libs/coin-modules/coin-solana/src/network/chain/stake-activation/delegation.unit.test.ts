@@ -1,4 +1,3 @@
-import { PublicKey } from "@solana/web3.js";
 import BigNumber from "bignumber.js";
 import type { Delegation, StakeHistoryEntry } from "../account/stake";
 import { getStakeActivatingAndDeactivating } from "./delegation";
@@ -7,7 +6,7 @@ const NEVER = "18446744073709551615"; // u64::MAX, a deactivation epoch that nev
 
 const delegation = (stake: number, activationEpoch: number, deactivationEpoch: number | string) =>
   ({
-    voter: new PublicKey("EvnRmnMrd69kFdbLMxWkTn1icZ7DCceRhvmb2SJXqDo4"),
+    voter: "EvnRmnMrd69kFdbLMxWkTn1icZ7DCceRhvmb2SJXqDo4",
     stake: BigNumber(stake),
     activationEpoch: BigNumber(activationEpoch),
     deactivationEpoch: BigNumber(deactivationEpoch),

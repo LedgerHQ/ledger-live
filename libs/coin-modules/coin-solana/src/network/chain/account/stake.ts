@@ -2,7 +2,7 @@
 
 import { Infer, number, nullable, enums, type } from "superstruct";
 import { BigNumFromNumber, BigNumFromString } from "../validators/bignum";
-import { PublicKeyFromString } from "../validators/pubkey";
+import { AddressFromString } from "../validators/address";
 
 export type StakeAccountType = Infer<typeof StakeAccountType>;
 export const StakeAccountType = enums(["uninitialized", "initialized", "delegated", "rewardsPool"]);
@@ -11,18 +11,18 @@ export type StakeMeta = Infer<typeof StakeMeta>;
 export const StakeMeta = type({
   rentExemptReserve: BigNumFromString,
   authorized: type({
-    staker: PublicKeyFromString,
-    withdrawer: PublicKeyFromString,
+    staker: AddressFromString,
+    withdrawer: AddressFromString,
   }),
   lockup: type({
     unixTimestamp: number(),
     epoch: number(),
-    custodian: PublicKeyFromString,
+    custodian: AddressFromString,
   }),
 });
 
 export const Delegation = type({
-  voter: PublicKeyFromString,
+  voter: AddressFromString,
   stake: BigNumFromString,
   activationEpoch: BigNumFromString,
   deactivationEpoch: BigNumFromString,

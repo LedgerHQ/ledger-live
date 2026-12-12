@@ -34,7 +34,7 @@ export function mapStakeAccountToFrameworkStake(
   const { account, activation } = stakeAccount;
   const { meta } = account.info;
   const delegation = account.info.stake?.delegation;
-  const delegateAddress = delegation?.voter.toBase58();
+  const delegateAddress = delegation?.voter;
   const rentExemptReserve = meta.rentExemptReserve.toNumber();
 
   const { hasStakeAuth, hasWithdrawAuth, withdrawable } = stakeAuthorities(
@@ -50,8 +50,8 @@ export function mapStakeAccountToFrameworkStake(
       : BigInt(delegation.stake.toString());
 
   const stake: Stake = {
-    uid: account.onChainAcc.pubkey.toBase58(),
-    address: account.onChainAcc.pubkey.toBase58(),
+    uid: account.onChainAcc.pubkey,
+    address: account.onChainAcc.pubkey,
     state: activation.state,
     asset: { type: "native" },
     amount: delegated,
@@ -86,11 +86,11 @@ function stakeAuthorities(
   const { account, activation } = stakeAccount;
   const { meta } = account.info;
   const hasWithdrawAuth =
-    meta.authorized.withdrawer.toBase58() === mainAccAddress &&
+    meta.authorized.withdrawer === mainAccAddress &&
     !isStakeLockUpInForce({ lockup: meta.lockup, custodianAddress: mainAccAddress, epoch });
 
   return {
-    hasStakeAuth: meta.authorized.staker.toBase58() === mainAccAddress,
+    hasStakeAuth: meta.authorized.staker === mainAccAddress,
     hasWithdrawAuth,
     withdrawable: hasWithdrawAuth
       ? withdrawableFromStake({
@@ -165,7 +165,7 @@ export function mapStakeAccountsToSolanaStakes(
     const rentExemptReserve = meta.rentExemptReserve.toNumber();
     const stakeAccBalance = account.onChainAcc.account.lamports;
     const hasWithdrawAuth =
-      meta.authorized.withdrawer.toBase58() === mainAccAddress &&
+      meta.authorized.withdrawer === mainAccAddress &&
       !isStakeLockUpInForce({
         lockup: meta.lockup,
         custodianAddress: mainAccAddress,
@@ -173,17 +173,17 @@ export function mapStakeAccountsToSolanaStakes(
       });
 
     return {
-      stakeAccAddr: account.onChainAcc.pubkey.toBase58(),
+      stakeAccAddr: account.onChainAcc.pubkey,
       stakeAccBalance,
       rentExemptReserve,
-      hasStakeAuth: meta.authorized.staker.toBase58() === mainAccAddress,
+      hasStakeAuth: meta.authorized.staker === mainAccAddress,
       hasWithdrawAuth,
       delegation:
         stake === null
           ? undefined
           : {
               stake: activation.state === "inactive" ? 0 : stake.delegation.stake.toNumber(),
-              voteAccAddr: stake.delegation.voter.toBase58(),
+              voteAccAddr: stake.delegation.voter,
             },
       activation,
       withdrawable: hasWithdrawAuth

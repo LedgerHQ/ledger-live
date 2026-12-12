@@ -18,7 +18,7 @@ import type {
 } from "@ledgerhq/live-common/families/solana/types";
 import { listSolanaStakingPositions } from "@ledgerhq/live-common/families/solana/logic";
 import BigNumber from "bignumber.js";
-import { Keypair } from "@solana/web3.js";
+import { generateKeyPairSigner } from "@solana/kit";
 import { startSandbox } from "@ledgerhq/coin-tester/sandbox";
 import type { Sandbox } from "@ledgerhq/coin-tester/sandbox";
 import { sandboxVersions } from "@ledgerhq/coin-tester/versions";
@@ -442,7 +442,7 @@ function makeScenarioTransactions(address: string): SolanaScenarioTransaction[] 
     recipient: VOTE_ACCOUNT.votePubkey,
     mode: "delegate",
     memoType: "STAKE_ACCOUNT",
-    memoValue: STAKE_ACCOUNT.publicKey.toBase58(),
+    memoValue: STAKE_ACCOUNT.address,
     expect: (previousAccount, currentAccount) => {
       const [latestOperation] = currentAccount.operations;
       expect(currentAccount.operations.length - previousAccount.operations.length).toEqual(1);
@@ -464,7 +464,7 @@ function makeScenarioTransactions(address: string): SolanaScenarioTransaction[] 
 
   const scenarioDeactivateStakeAccount: SolanaScenarioTransaction = {
     name: "Deactivate Stake Account",
-    recipient: STAKE_ACCOUNT.publicKey.toBase58(),
+    recipient: STAKE_ACCOUNT.address,
     mode: "undelegate",
     expect: (previousAccount, currentAccount) => {
       const [latestOperation] = currentAccount.operations;
@@ -478,13 +478,13 @@ function makeScenarioTransactions(address: string): SolanaScenarioTransaction[] 
       );
       // Verify the stake account still exists (state may be "deactivating" or still
       // "active" depending on epoch boundary timing on the local validator)
-      expectStakeExists(currentAccount, STAKE_ACCOUNT!.publicKey.toBase58());
+      expectStakeExists(currentAccount, STAKE_ACCOUNT!.address);
     },
   };
 
   const scenarioStakeWithdrawTransaction: SolanaScenarioTransaction = {
     name: "Withdraw From Stake Account",
-    recipient: STAKE_ACCOUNT.publicKey.toBase58(),
+    recipient: STAKE_ACCOUNT.address,
     amount: new BigNumber(WITHDRAWABLE_AMOUNT),
     mode: "unstake",
     expect: (previousAccount, currentAccount) => {
@@ -496,7 +496,7 @@ function makeScenarioTransactions(address: string): SolanaScenarioTransaction[] 
       expect(latestOperation.recipients).toStrictEqual([]);
       expect(latestOperation.extra).toStrictEqual({
         stake: {
-          address: STAKE_ACCOUNT?.publicKey.toBase58(),
+          address: STAKE_ACCOUNT?.address,
           amount: new BigNumber(WITHDRAWABLE_AMOUNT),
         },
       });
@@ -609,8 +609,8 @@ export const scenarioSolana: Scenario<GenericTransaction, Account> = {
     }
     await initVoteAccount();
     // A throwaway key pays for the stake account: the sandbox funds it, no key is kept in the tester
-    const stakePayer = Keypair.generate();
-    await sandbox.airdrop(stakePayer.publicKey.toBase58(), "5");
+    const stakePayer = await generateKeyPairSigner();
+    await sandbox.airdrop(stakePayer.address, "5");
     await initStakeAccount(stakePayer, account.freshAddress, WITHDRAWABLE_AMOUNT);
 
     closeMSW = initMSW(rpc);

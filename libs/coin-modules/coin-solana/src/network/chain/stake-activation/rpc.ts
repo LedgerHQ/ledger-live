@@ -1,10 +1,13 @@
-import { SYSVAR_STAKE_HISTORY_PUBKEY } from "@solana/web3.js";
 import BigNumber from "bignumber.js";
 import compact from "lodash/compact";
 import { ChainAPI } from "..";
 import { isHistoryEntry } from "../../../utils";
 import { tryParseAsStakeAccount } from "../account";
-import { ParsedOnChainStakeAccountWithInfo, toStakeAccountWithInfo } from "../web3";
+import {
+  ParsedOnChainStakeAccountWithInfo,
+  SYSVAR_STAKE_HISTORY_ADDRESS,
+  toStakeAccountWithInfo,
+} from "../web3";
 import { getStakeActivatingAndDeactivating, StakeActivatingAndDeactivating } from "./delegation";
 
 function getStakeActivationState({
@@ -90,9 +93,7 @@ export async function getStakeAccounts(
 
   if (!rawStakeAccounts.length) return [];
 
-  const sysvarStakeHistoryAccount = await api.getAccountInfo(
-    SYSVAR_STAKE_HISTORY_PUBKEY.toBase58(),
-  );
+  const sysvarStakeHistoryAccount = await api.getAccountInfo(SYSVAR_STAKE_HISTORY_ADDRESS);
   if (
     !sysvarStakeHistoryAccount ||
     !("parsed" in sysvarStakeHistoryAccount.data) ||
