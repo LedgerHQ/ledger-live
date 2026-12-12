@@ -38,7 +38,8 @@ const fetchWhenOnline: BaseQueryFn<
   const validateResponse = extraOptions?.validateResponse;
   if (result.error || !validateResponse) return result;
   const failure = validateResponse(result.data);
-  return failure ? { error: failure, meta: result.meta } : result;
+  if (!failure) return result;
+  return result.meta ? { error: failure, meta: result.meta } : { error: failure };
 };
 
 /**
