@@ -1,10 +1,15 @@
 import { HttpResponse, http } from "msw";
+import { Observable, throwError } from "rxjs";
 import { setupServer } from "msw/node";
 import { z } from "zod";
 import { KeyRingTreeIdSchema } from "@domain/entity-key-ring";
 import { makeCipher } from "@shared/cloud-sync";
 import type { CloudSyncDataManager } from "@shared/cloud-sync-module";
-import type { KeyRingRotationHandler, KeyRingStream } from "@features/platform-key-ring";
+import {
+  KeyRingNetworkError,
+  type KeyRingRotationHandler,
+  type KeyRingStream,
+} from "@features/platform-key-ring";
 import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
 import { createKeyRingCloudSync } from "../cloudSync/keyRingCloudSync";
 import { makeLocalIncrementalUpdate, makeSaveNewUpdate } from "../incrementalUpdates";
@@ -192,6 +197,199 @@ describe("createKeyRingWatchLoop", () => {
 
     expect(onError).toHaveBeenCalledWith(expect.objectContaining({ name: "CloudSyncHttpError" }));
     expect(onRefreshNeeded).not.toHaveBeenCalled();
+  });
+});
+
+describe("a loop that stops with a response in flight", () => {
+  function inFlightSetup() {
+    let state: State = {
+      local: { value: "local" },
+      distant: { data: { value: "local" }, version: 1 },
+    };
+    const getState = () => state;
+    const saveUpdate = jest.fn(async (data: Doc | null, version: number, local: Local | null) => {
+      state = { local: local ?? state.local, distant: { data, version } };
+    });
+    const cloudSync = createKeyRingCloudSync<Doc>({
+      apiBaseUrl: API,
+      slug: "live",
+      getCurrentVersion: () => getState().distant.version,
+      saveNewUpdate: makeSaveNewUpdate({
+        walletsync,
+        getState,
+        latestDistantStateSelector: s => s.distant.data,
+        latestDistantVersionSelector: s => s.distant.version,
+        localStateSelector: s => s.local,
+        saveUpdate,
+      }),
+    });
+    return { cloudSync, getState, saveUpdate };
+  }
+
+  function holdResponse(
+    response: () => Promise<Response> | Response,
+    method: "get" | "post" = "get",
+  ) {
+    const arrived: { release: () => void; requested: Promise<void> } = {
+      release: () => undefined,
+      requested: Promise.resolve(),
+    };
+    const released = new Promise<void>(resolve => {
+      arrived.release = resolve;
+    });
+    arrived.requested = new Promise<void>(resolve => {
+      server.use(
+        http[method](URL, async () => {
+          resolve();
+          await released;
+          return response();
+        }),
+      );
+    });
+    return arrived;
+  }
+
+  it("does not save the document a pull returns after the stop", async () => {
+    const payload = await cipher.encrypt({ value: "old document" });
+    const held = holdResponse(() =>
+      HttpResponse.json({ status: "out-of-sync", version: 9, payload, date: "now" }),
+    );
+    const { cloudSync, getState, saveUpdate } = inFlightSetup();
+    const onError = jest.fn();
+    const loop = createKeyRingWatchLoop({
+      walletsync,
+      cloudSync,
+      stream: fakeStream(),
+      watchConfig: { initialTimeout: 1 },
+      getState,
+      localStateSelector: s => s.local,
+      latestDistantStateSelector: s => s.distant.data,
+      localIncrementUpdate: makeLocalIncrementalUpdate({
+        walletsync,
+        getState,
+        latestWalletStateSelector: s => s.distant,
+        localStateSelector: s => s.local,
+        saveUpdate,
+      }),
+      onRefreshNeeded: async () => undefined,
+      onError,
+    });
+
+    await held.requested;
+    loop.unsubscribe();
+    held.release();
+    await new Promise(resolve => setTimeout(resolve, 20));
+
+    expect(saveUpdate).not.toHaveBeenCalled();
+    expect(getState().distant).toEqual({ data: { value: "local" }, version: 1 });
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it("does not save the document a push uploads after the stop", async () => {
+    const held = holdResponse(() => HttpResponse.json({ status: "updated" }), "post");
+    const { cloudSync, getState, saveUpdate } = inFlightSetup();
+    const controller = new AbortController();
+
+    const push = cloudSync.push(fakeStream(), { value: "edited" }, { signal: controller.signal });
+    await held.requested;
+    controller.abort();
+    held.release();
+    await push;
+
+    expect(saveUpdate).not.toHaveBeenCalled();
+    expect(getState().distant.version).toBe(1);
+  });
+
+  it("still saves the response of a call that was not stopped", async () => {
+    const payload = await cipher.encrypt({ value: "remote" });
+    server.use(
+      http.get(URL, () =>
+        HttpResponse.json({ status: "out-of-sync", version: 2, payload, date: "now" }),
+      ),
+    );
+    const { cloudSync, getState } = inFlightSetup();
+
+    await cloudSync.pull(fakeStream(), { signal: new AbortController().signal });
+
+    expect(getState().distant).toEqual({ data: { value: "remote" }, version: 2 });
+  });
+
+  it("keeps the signal of the call in flight when a second call is rejected as locked", async () => {
+    const payload = await cipher.encrypt({ value: "remote" });
+    const held = holdResponse(() =>
+      HttpResponse.json({ status: "out-of-sync", version: 2, payload, date: "now" }),
+    );
+    const { cloudSync, getState } = inFlightSetup();
+    const firstCall = new AbortController();
+    const secondCall = new AbortController();
+    secondCall.abort();
+
+    const first = cloudSync.pull(fakeStream(), { signal: firstCall.signal });
+    await held.requested;
+    await expect(cloudSync.pull(fakeStream(), { signal: secondCall.signal })).rejects.toThrow(
+      "locked",
+    );
+    held.release();
+    await first;
+
+    expect(getState().distant).toEqual({ data: { value: "remote" }, version: 2 });
+  });
+});
+
+describe("the notification stream of a loop", () => {
+  function notifiedSetup(notifications: Observable<number>) {
+    const cloudSync = {
+      pull: jest.fn(async () => undefined),
+      push: jest.fn(async () => undefined),
+      destroy: jest.fn(async () => undefined),
+      listenNotifications: jest.fn(() => notifications),
+    };
+    const onError = jest.fn();
+    const loop = createKeyRingWatchLoop({
+      walletsync,
+      cloudSync,
+      stream: fakeStream(),
+      watchConfig: { notificationsEnabled: true, initialTimeout: 60000 },
+      getState: () => ({ value: "local" }),
+      localStateSelector: state => state,
+      latestDistantStateSelector: () => ({ value: "local" }),
+      localIncrementUpdate: async () => undefined,
+      onRefreshNeeded: async () => undefined,
+      onError,
+    });
+    return { loop, onError, cloudSync };
+  }
+
+  it("reports its error to onError", () => {
+    const failure = new KeyRingNetworkError();
+    const { loop, onError } = notifiedSetup(throwError(() => failure));
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledWith(failure);
+    loop.unsubscribe();
+  });
+
+  it("reports an error that comes later, once", async () => {
+    const failure = new KeyRingNetworkError();
+    const { loop, onError } = notifiedSetup(
+      new Observable<number>(subscriber => {
+        setTimeout(() => subscriber.error(failure), 1);
+      }),
+    );
+    await new Promise(resolve => setTimeout(resolve, 10));
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledWith(failure);
+    loop.unsubscribe();
+  });
+
+  it("runs a cycle on each notification", async () => {
+    const { loop, cloudSync } = notifiedSetup(
+      new Observable<number>(subscriber => {
+        subscriber.next(1);
+      }),
+    );
+    await new Promise(resolve => setTimeout(resolve, 5));
+    expect(cloudSync.pull).toHaveBeenCalledTimes(1);
+    loop.unsubscribe();
   });
 });
 

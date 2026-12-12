@@ -80,6 +80,7 @@ describe("createWatchLoopContext", () => {
       unsubscribed: false,
       pending: false,
       timeout: null,
+      visualTimeout: null,
     });
   });
 
@@ -109,9 +110,10 @@ describe("runCycle", () => {
       latestDistantStateSelector: () => ({ value: "old" }),
     });
     await runCycle(context);
-    expect(cloudSync.pull).toHaveBeenCalledWith(stream);
-    expect(params.localIncrementUpdate).toHaveBeenCalledTimes(1);
-    expect(cloudSync.push).toHaveBeenCalledWith(stream, { value: "local" });
+    const options = { signal: context.stopController.signal };
+    expect(cloudSync.pull).toHaveBeenCalledWith(stream, options);
+    expect(params.localIncrementUpdate).toHaveBeenCalledWith(options);
+    expect(cloudSync.push).toHaveBeenCalledWith(stream, { value: "local" }, options);
     expect(context.pending).toBe(false);
   });
 
@@ -191,6 +193,37 @@ describe("runCycle", () => {
       expect(setVisualPending).toHaveBeenLastCalledWith(false);
     });
 
+    it("drops the pending indicator of a loop that stopped before the timeout", async () => {
+      const setVisualPending = jest.fn();
+      const { context, cloudSync } = setup({
+        setVisualPending,
+        visualConfig: { visualPendingTimeout: 50 },
+      });
+      cloudSync.pull.mockReturnValue(deferred().promise);
+
+      void runCycle(context);
+      stopLoop(context);
+      jest.advanceTimersByTime(5000);
+
+      expect(setVisualPending).not.toHaveBeenCalled();
+      expect(context.visualTimeout).toBeNull();
+    });
+
+    it("keeps the loop that replaced a stopped one from showing the stopped loop's indicator", async () => {
+      const setVisualPending = jest.fn();
+      const stopped = setup({ setVisualPending, visualConfig: { visualPendingTimeout: 50 } });
+      stopped.cloudSync.pull.mockReturnValue(deferred().promise);
+      void runCycle(stopped.context);
+      stopLoop(stopped.context);
+
+      const replacement = setup({ setVisualPending, visualConfig: { visualPendingTimeout: 50 } });
+      await runCycle(replacement.context);
+      setVisualPending.mockClear();
+      jest.advanceTimersByTime(5000);
+
+      expect(setVisualPending).not.toHaveBeenCalled();
+    });
+
     it("never reports pending for a cycle shorter than the timeout", async () => {
       const setVisualPending = jest.fn();
       const { context } = setup({ setVisualPending });
@@ -210,6 +243,39 @@ describe("routeCycleError", () => {
     stopLoop(context);
     await routeCycleError(context, error);
     expect(params.onRefreshNeeded).toHaveBeenCalledTimes(1);
+    expect(params.onError).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a removal", new KeyRingMemberRemovedError()],
+    ["an outdated error", Object.assign(new Error("old"), { name: "TrustchainOutdated" })],
+  ])("reports a refresh that fails after %s to onError", async (_label, error) => {
+    const refreshFailure = new Error("tree unreachable");
+    const { context, params } = setup({
+      onRefreshNeeded: jest.fn().mockRejectedValue(refreshFailure),
+    });
+    await expect(routeCycleError(context, error)).resolves.toBeUndefined();
+    expect(params.onError).toHaveBeenCalledTimes(1);
+    expect(params.onError).toHaveBeenCalledWith(refreshFailure);
+  });
+
+  it("keeps a failed refresh inside the cycle and frees the guard", async () => {
+    const refreshFailure = new Error("tree unreachable");
+    const { context, cloudSync, params } = setup({
+      onRefreshNeeded: jest.fn().mockRejectedValue(refreshFailure),
+    });
+    cloudSync.pull.mockRejectedValue(new KeyRingMemberRemovedError());
+    await expect(runCycle(context)).resolves.toBeUndefined();
+    expect(params.onError).toHaveBeenCalledWith(refreshFailure);
+    expect(context.pending).toBe(false);
+  });
+
+  it("reports a failed refresh of a stopped loop nowhere", async () => {
+    const { context, params } = setup({
+      onRefreshNeeded: jest.fn().mockRejectedValue(new Error("tree unreachable")),
+    });
+    stopLoop(context);
+    await routeCycleError(context, new KeyRingMemberRemovedError());
     expect(params.onError).not.toHaveBeenCalled();
   });
 
@@ -235,6 +301,21 @@ describe("routeCycleError", () => {
     stopLoop(context);
     await routeCycleError(context, new Error("late"));
     expect(params.onError).not.toHaveBeenCalled();
+  });
+});
+
+describe("stopLoop", () => {
+  it("aborts the signal the cycle in flight saves under", async () => {
+    const { context, cloudSync } = setup();
+    let seen: AbortSignal | undefined;
+    cloudSync.pull.mockImplementation(async (_stream, options) => {
+      seen = options?.signal;
+    });
+    await runCycle(context);
+    expect(seen?.aborted).toBe(false);
+
+    stopLoop(context);
+    expect(seen?.aborted).toBe(true);
   });
 });
 

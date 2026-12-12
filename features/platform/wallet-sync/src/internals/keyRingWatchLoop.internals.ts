@@ -1,7 +1,7 @@
 import type { ZodType } from "zod";
 import type { CloudSyncDataManager } from "@shared/cloud-sync-module";
 import { classifyKeyRingError, type KeyRingStream } from "@features/platform-key-ring";
-import type { KeyRingCloudSync } from "../cloudSync/keyRingCloudSync";
+import type { KeyRingCallOptions, KeyRingCloudSync } from "../cloudSync/keyRingCloudSync";
 import type { KeyRingVisualConfig, KeyRingWatchConfig } from "../cloudSync/keyRingWatchConfig";
 
 /** Options of `createKeyRingWatchLoop`. */
@@ -30,8 +30,11 @@ export type KeyRingWatchLoopParams<
   getState: () => UserState;
   localStateSelector: (state: UserState) => LocalState;
   latestDistantStateSelector: (state: UserState) => DistantState | null;
-  /** Applies the last pulled document to the local state, usually `makeLocalIncrementalUpdate`. */
-  localIncrementUpdate: () => Promise<void>;
+  /**
+   * Applies the last pulled document to the local state, usually `makeLocalIncrementalUpdate`. Its
+   * `signal` aborts when the loop stops: a write that comes after must be dropped.
+   */
+  localIncrementUpdate: (options: KeyRingCallOptions) => Promise<void>;
 };
 
 /** The options of one loop with their defaults applied, and the state its steps share. */
@@ -50,9 +53,13 @@ export type WatchLoopContext<
   readonly notificationsEnabled: boolean;
   /** Set once by `stopLoop`: a cycle in flight ends at its next step and reports no error. */
   unsubscribed: boolean;
+  /** Aborted by `stopLoop`: a response that arrives after the stop is not saved. */
+  readonly stopController: AbortController;
   /** True while a cycle runs: a second cycle never starts beside it. */
   pending: boolean;
   timeout: ReturnType<typeof setTimeout> | null;
+  /** The pending indicator of the running cycle, cleared when the cycle ends or the loop stops. */
+  visualTimeout: ReturnType<typeof setTimeout> | null;
 };
 
 /** Applies the defaults of the timings to `params`. Starts nothing. */
@@ -74,8 +81,10 @@ export function createWatchLoopContext<
     userIntentDebounce: watchConfig?.userIntentDebounce || 1000,
     notificationsEnabled: watchConfig?.notificationsEnabled || false,
     unsubscribed: false,
+    stopController: new AbortController(),
     pending: false,
     timeout: null,
+    visualTimeout: null,
   };
 }
 
@@ -89,15 +98,16 @@ export async function runCycle<UserState, LocalState, Update, Schema extends Zod
   if (context.pending || context.unsubscribed) return;
   context.pending = true;
   const { setVisualPending } = context.params;
-  const visualTimeout =
-    setVisualPending && setTimeout(() => setVisualPending(true), context.visualPendingTimeout);
+  if (setVisualPending) {
+    context.visualTimeout = setTimeout(() => setVisualPending(true), context.visualPendingTimeout);
+  }
   try {
     await syncOnce(context);
   } catch (error) {
     await routeCycleError(context, error);
   } finally {
     context.pending = false;
-    if (visualTimeout) clearTimeout(visualTimeout);
+    clearVisualTimeout(context);
     if (setVisualPending) setVisualPending(false);
   }
 }
@@ -117,23 +127,24 @@ async function syncOnce<UserState, LocalState, Update, Schema extends ZodType, D
       localIncrementUpdate,
     },
   } = context;
+  const options = { signal: context.stopController.signal };
   if (onStartPolling) onStartPolling();
-  await cloudSync.pull(stream);
+  await cloudSync.pull(stream, options);
   if (context.unsubscribed) return;
-  await localIncrementUpdate();
+  await localIncrementUpdate(options);
   if (context.unsubscribed) return;
   const state = getState();
   const diff = walletsync.diffLocalToDistant(
     localStateSelector(state),
     latestDistantStateSelector(state),
   );
-  if (diff.hasChanges) await cloudSync.push(stream, diff.nextState);
+  if (diff.hasChanges) await cloudSync.push(stream, diff.nextState, options);
 }
 
 /**
  * Sends a cycle error where it belongs: a rotation or a removal asks for a refresh, even after
  * the loop stopped; any other error goes to `onError` (or `console.error`), unless the loop
- * stopped.
+ * stopped. A refresh that fails goes the same way: it never escapes the cycle.
  */
 export async function routeCycleError<
   UserState,
@@ -147,9 +158,27 @@ export async function routeCycleError<
 ): Promise<void> {
   const category = classifyKeyRingError(error);
   if (category === "member-removed" || category === "outdated") {
-    await context.params.onRefreshNeeded();
+    try {
+      await context.params.onRefreshNeeded();
+    } catch (refreshError) {
+      reportLoopError(context, refreshError);
+    }
     return;
   }
+  reportLoopError(context, error);
+}
+
+/** Hands an error to `onError` (or `console.error`), unless the loop stopped. */
+export function reportLoopError<
+  UserState,
+  LocalState,
+  Update,
+  Schema extends ZodType,
+  DistantState,
+>(
+  context: WatchLoopContext<UserState, LocalState, Update, Schema, DistantState>,
+  error: unknown,
+): void {
   if (context.unsubscribed) return;
   const { onError } = context.params;
   if (onError) onError(error);
@@ -180,10 +209,22 @@ export function debounceUserIntent<
   schedulePoll(context, context.userIntentDebounce);
 }
 
-/** Stops the polling. A cycle in flight ends at its next step. */
+/**
+ * Stops the polling and the pending indicator, and aborts the signal of the cycle in flight. That
+ * cycle ends at its next step and saves nothing more.
+ */
 export function stopLoop<UserState, LocalState, Update, Schema extends ZodType, DistantState>(
   context: WatchLoopContext<UserState, LocalState, Update, Schema, DistantState>,
 ): void {
   context.unsubscribed = true;
+  context.stopController.abort();
   if (context.timeout) clearTimeout(context.timeout);
+  clearVisualTimeout(context);
+}
+
+function clearVisualTimeout<UserState, LocalState, Update, Schema extends ZodType, DistantState>(
+  context: WatchLoopContext<UserState, LocalState, Update, Schema, DistantState>,
+): void {
+  if (context.visualTimeout) clearTimeout(context.visualTimeout);
+  context.visualTimeout = null;
 }
