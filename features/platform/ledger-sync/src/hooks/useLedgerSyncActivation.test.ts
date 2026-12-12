@@ -5,12 +5,13 @@ import { act } from "@testing-library/react";
 import { selectKeyRingTreeId } from "@domain/entity-key-ring";
 import {
   KeyRingError,
+  resetKeyRingState,
   selectKeyRingSession,
   type KeyRingActivation,
 } from "@features/platform-key-ring";
 import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
 import type { LedgerSyncDeviceOutcome } from "../types";
-import { newTreeUpdate } from "../__tests__/fixtures";
+import { deferred, newTreeUpdate } from "../__tests__/fixtures";
 import { renderLedgerSyncHook } from "../__tests__/harness";
 import { useLedgerSyncActivation } from "./useLedgerSyncActivation";
 
@@ -43,6 +44,34 @@ describe("useLedgerSyncActivation", () => {
     expect(outcome).toEqual({ type: "done" });
     expect(activate).toHaveBeenCalledWith(session, { legacyDeviceId: "device-1", callbacks });
     expect(onActivated).toHaveBeenCalledWith(activation);
+  });
+
+  it("should drop the key tree of an activation that ends after the key ring was reset", async () => {
+    const activation = deferred<KeyRingActivation>();
+    const onActivated = jest.fn();
+    const { result, store } = renderLedgerSyncHook(() => useLedgerSyncActivation());
+    const session = selectKeyRingSession(store.getState());
+
+    let pending!: Promise<LedgerSyncDeviceOutcome>;
+    act(() => {
+      pending = result.current({
+        client: fakeKeyRingClient({ activate: () => activation.promise }),
+        session,
+        onActivated,
+      });
+    });
+    act(() => {
+      store.dispatch(resetKeyRingState());
+    });
+    let outcome: LedgerSyncDeviceOutcome | undefined;
+    await act(async () => {
+      activation.resolve(activationOf("activated-root"));
+      outcome = await pending;
+    });
+
+    expect(outcome).toMatchObject({ type: "failed", reason: "unknown" });
+    expect(onActivated).not.toHaveBeenCalled();
+    expect(selectKeyRingTreeId(store.getState())).not.toBe("activated-root");
   });
 
   it.each([true, false])("should pass allowTreeCreation %p when the app sets it", async value => {
