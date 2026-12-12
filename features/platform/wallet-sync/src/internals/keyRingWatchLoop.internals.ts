@@ -108,7 +108,7 @@ export async function runCycle<UserState, LocalState, Update, Schema extends Zod
   } finally {
     context.pending = false;
     clearVisualTimeout(context);
-    if (setVisualPending) setVisualPending(false);
+    if (setVisualPending && !context.unsubscribed) setVisualPending(false);
   }
 }
 
