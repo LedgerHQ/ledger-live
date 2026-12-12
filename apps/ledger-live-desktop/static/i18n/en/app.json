@@ -10863,13 +10863,14 @@
     },
     "borrowEntry": {
       "title": "Crypto Loan",
-      "cardTitle": "Borrow stablecoins",
+      "cardTitle": "Crypto Loan",
       "cardDescription": "Borrow at competitive rates",
       "cta": "Explore"
     },
     "noDeviceTitle": "Your secure crypto wallet"
   },
   "borrowAssetCta": {
+    "collateralTitle": "Borrow stablecoins",
     "loanTitle": "Borrow {{ticker}}"
   },
   "perpsAssetEntryPoints": {

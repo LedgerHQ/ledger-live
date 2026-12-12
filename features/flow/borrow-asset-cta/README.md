@@ -37,7 +37,8 @@ by the desktop and mobile e2e page objects.
 
 ## Wording
 
-`portfolio.borrowEntry.*`, shared with the portfolio Borrow entry, and `borrowAssetCta.loanTitle`,
+`portfolio.borrowEntry.*`, shared with the portfolio Borrow entry, and `borrowAssetCta.collateralTitle`
+and `borrowAssetCta.loanTitle`,
 in each app catalog.
 
 ## Usage

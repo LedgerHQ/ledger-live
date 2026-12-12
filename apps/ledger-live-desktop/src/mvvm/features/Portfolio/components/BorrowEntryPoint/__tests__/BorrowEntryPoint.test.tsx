@@ -20,15 +20,16 @@ describe("BorrowEntryPoint", () => {
     render(<BorrowEntryPoint />);
 
     expect(screen.getByTestId("portfolio-borrow-entry-point")).toBeVisible();
-    expect(screen.getByText(t("portfolio.borrowEntry.title"))).toBeVisible();
-    expect(screen.getByText(t("portfolio.borrowEntry.cardTitle"))).toBeVisible();
+    const [sectionTitle, cardTitle] = screen.getAllByText("Crypto Loan");
+    expect(sectionTitle).toBeVisible();
+    expect(cardTitle).toBeVisible();
     expect(screen.getByText(t("portfolio.borrowEntry.cardDescription"))).toBeVisible();
   });
 
   it("should call the view model handleClick when the card is clicked", async () => {
     const { user } = render(<BorrowEntryPoint />);
 
-    await user.click(screen.getByText(t("portfolio.borrowEntry.cardTitle")));
+    await user.click(screen.getByText(t("portfolio.borrowEntry.cardDescription")));
 
     expect(handleClick).toHaveBeenCalledTimes(1);
   });
