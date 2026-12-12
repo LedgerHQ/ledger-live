@@ -5,7 +5,7 @@ import type {
 } from "@ledgerhq/coin-module-framework/api/index";
 import { Message } from "iso-filecoin/message";
 import { abiEncodeTransferParams, encodeTxnParams } from "../../erc20/tokenAccounts";
-import { convertAddressFilToEth, validateAddress } from "../../network/addresses";
+import { convertAddressFilToEth, isFilEthAddress, validateAddress } from "../../network/addresses";
 import { BroadcastBlockIncl } from "../../types";
 import { fetchEstimatedFees } from "../../network/api";
 import { getNextSequence } from "../account/getNextSequence";
@@ -62,7 +62,9 @@ export async function craftTransaction(
     }
     to = recipientValidation.parsedAddress.toString();
     value = intent.amount.toString();
-    method = METHOD_TRANSFER;
+    method = isFilEthAddress(recipientValidation.parsedAddress)
+      ? METHOD_INVOKE_EVM
+      : METHOD_TRANSFER;
   } else if (assetType === "erc20") {
     const asset = intent.asset as { type: "erc20"; assetReference: string };
     const contractAddr = asset.assetReference.toLowerCase();

@@ -16,7 +16,7 @@ import { Resolver } from "../../hw/getAddress/types";
 import { TransactionStatus, Transaction, FilecoinSigner } from "./types";
 import { getPath } from "./common";
 
-const createSigner: CreateSigner<FilecoinSigner> = (transport: Transport) => {
+export const createSigner: CreateSigner<FilecoinSigner> = (transport: Transport) => {
   const filecoin = new FilecoinApp(transport);
   return {
     showAddressAndPubKey: (path: string) => filecoin.showAddressAndPubKey(getPath(path)),
