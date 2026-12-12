@@ -2,7 +2,6 @@
 "ledger-live-desktop": minor
 "live-mobile": minor
 "@ledgerhq/wallet-cli": minor
-"@features/platform-intent-wallet-sync": minor
 "@devtools/bindings": minor
 "@devtools/relay": minor
 "@ledgerhq/web-tools": minor

@@ -6,9 +6,7 @@ state they emit:
 - **Add member**: creates the key tree of the device seed or joins the existing one, with the connected device.
 - **Remove member**: removes another instance from the key tree, which rotates its key.
 
-The host does the device work. It builds each intent from `@features/platform-key-ring` (an app
-that has not moved yet still builds them from `@features/platform-intent-wallet-sync`),
-mounts its own `DeviceIntentExecutor` with `sourceFlow="ledger_sync"`, commits the results to its
+The host does the device work. It builds each intent from `@features/platform-key-ring`, mounts its own `DeviceIntentExecutor` with `sourceFlow="ledger_sync"`, commits the results to its
 key ring slice, and passes the job states back as `log`. This tool only renders those props and
 calls back the host.
 

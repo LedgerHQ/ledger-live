@@ -1,6 +1,4 @@
-export * from "./createWalletSyncWatchLoop";
 export * from "./incrementalUpdates";
-export * from "./trustchainLifecycle";
 export * from "./cloudSync/liveSlug";
 export * from "./cloudSync/keyRingWatchConfig";
 export * from "./cloudSync/keyRingCloudSync";

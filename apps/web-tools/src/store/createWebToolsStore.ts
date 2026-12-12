@@ -13,7 +13,6 @@ const services = defineApiServices([
 
 const rootReducer = combineReducers({
   featureFlags: featureFlagsReducer,
-  // Also reduces the v1 `TRUSTCHAIN_STORE_*` actions the DevTools relay carries.
   trustchain: keyRingReducer,
   ...services.reducers,
 });
