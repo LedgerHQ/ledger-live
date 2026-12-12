@@ -11,6 +11,7 @@ import {
 import { mockKeyRingState } from "@domain/entity-key-ring/slice.mock";
 import {
   commitKeyRingMemberKey,
+  commitKeyRingTree,
   KeyRingError,
   KeyRingMemberRemovedError,
   KeyRingNotAllowedError,
@@ -21,7 +22,13 @@ import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
 import { LedgerSyncMembersUnresolvedError } from "../errors";
 import type { LedgerSyncErrorRecoveryOptions } from "../types";
 import { listenToAnalytics, stopAnalytics } from "../__tests__/analytics";
-import { fakeStream, mockEnvironmentKeyRingClient, newTreeUpdate } from "../__tests__/fixtures";
+import {
+  deferred,
+  fakeStream,
+  member,
+  mockEnvironmentKeyRingClient,
+  newTreeUpdate,
+} from "../__tests__/fixtures";
 import { renderLedgerSyncHook } from "../__tests__/harness";
 import { useLedgerSyncErrorRecovery } from "./useLedgerSyncErrorRecovery";
 import { useLedgerSyncMembers } from "./useLedgerSyncMembers";
@@ -129,10 +136,7 @@ describe("useLedgerSyncErrorRecovery", () => {
     ["without the option", {}, 0],
     ["with resetOnUnresolvedMembers", { resetOnUnresolvedMembers: true }, 1],
   ])("should reset on unresolved members only %s", (_case, options, resets) => {
-    const { result, onReset } = renderRecovery(
-      options,
-      mockKeyRingState({ trustchain: null, memberCredentials: null }),
-    );
+    const { result, onReset } = renderRecovery(options, mockKeyRingState({ trustchain: null }));
 
     act(() =>
       result.current.handleError(new LedgerSyncMembersUnresolvedError(["useGetMembers", null])),
@@ -141,21 +145,15 @@ describe("useLedgerSyncErrorRecovery", () => {
     expect(onReset).toHaveBeenCalledTimes(resets);
   });
 
-  it("should not reset again on the same unresolved members error once the reset gave a member key", async () => {
-    const { result, onReset, store } = renderRecovery(
-      { resetOnUnresolvedMembers: true },
-      mockKeyRingState({ trustchain: null, memberCredentials: null }),
-    );
-    const error = new LedgerSyncMembersUnresolvedError(["useGetMembers", null]);
-    act(() => result.current.handleError(error));
-    const memberKey = await mockEnvironmentKeyRingClient().createMemberKey();
-    act(() => {
-      store.dispatch(commitKeyRingMemberKey(memberKey));
-    });
-
+  it("should not reset again on an error that already caused a reset", () => {
+    const { result, onReset } = renderRecovery();
+    const error = new KeyRingMemberRemovedError();
     act(() => result.current.handleError(error));
 
-    expect(onReset).toHaveBeenCalledTimes(1);
+    act(() => result.current.handleError(error));
+    act(() => result.current.handleError(new KeyRingMemberRemovedError()));
+
+    expect(onReset).toHaveBeenCalledTimes(2);
   });
 
   it("should not reset on an error that only reads like unresolved members", () => {
@@ -184,6 +182,36 @@ describe("useLedgerSyncErrorRecovery", () => {
 
 // The apps compose them this way: the members error goes to the recovery, which restores.
 describe("useLedgerSyncMembers with useLedgerSyncErrorRecovery", () => {
+  it("should not reset a membership joined again on the same stream because of the failure the cache keeps", async () => {
+    const refetched = deferred<ReturnType<typeof member>[]>();
+    const listMembers = jest
+      .fn()
+      .mockRejectedValueOnce(new KeyRingMemberRemovedError())
+      .mockReturnValueOnce(refetched.promise);
+    const client = fakeKeyRingClient({
+      getStream: () => fakeStream(),
+      listMembers,
+      invalidateAuth: jest.fn(),
+    });
+    const onReset = jest.fn();
+    const { store } = renderLedgerSyncHook(() => {
+      const { handleError } = useLedgerSyncErrorRecovery({ client, onReset });
+      return useLedgerSyncMembers({ client, onError: handleError });
+    });
+    await waitFor(() => expect(onReset).toHaveBeenCalledTimes(1));
+    const newMemberKey = await mockEnvironmentKeyRingClient().createMemberKey();
+
+    act(() => {
+      store.dispatch(commitKeyRingMemberKey(newMemberKey));
+      store.dispatch(commitKeyRingTree(newTreeUpdate("mock-root-id")));
+    });
+    await waitFor(() => expect(listMembers).toHaveBeenCalledTimes(2));
+    await act(() => new Promise(resolve => setTimeout(resolve, 100)));
+
+    expect(onReset).toHaveBeenCalledTimes(1);
+    expect(selectIsKeyRingMember(store.getState())).toBe(true);
+  });
+
   it("should start one restore for an outdated key tree while that restore is pending", async () => {
     const restore = jest.fn(() => new Promise<never>(() => undefined));
     const listMembers = jest.fn().mockRejectedValue(new KeyRingOutdatedError());
