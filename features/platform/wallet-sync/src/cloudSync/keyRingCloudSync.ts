@@ -12,6 +12,10 @@ import {
  * Creates a Cloud Sync client that runs on key ring streams: the stream authenticates and
  * encrypts, so the client never sees a key. Apps get one through `useKeyRingCloudSync`.
  *
+ * The SDK runs one call at a time, and the signal of the call in flight is the one the saves see:
+ * a save that outlives an aborted call writes nothing. The body only wires the context to its
+ * internals in `keyRingCloudSync.internals`.
+ *
  * @example
  * ```ts
  * const cloudSync = createKeyRingCloudSync<DistantDocument>({
