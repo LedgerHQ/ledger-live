@@ -1,11 +1,11 @@
 # @features/platform-key-ring
 
 > [!CAUTION]
-> **Status: UNSTABLE.** New package, not published yet. No app uses it yet.
+> **Status: UNSTABLE.** New package, not published yet. Both apps use it.
 
-This package is the trust part of the key ring stack: with `@features/platform-wallet-sync` (data) and `@features/platform-ledger-sync` (product logic), on `@domain/entity-key-ring` and `@domain/entity-wallet-sync` (state). Dependency direction: the data and product packages depend on it; among those packages it depends only on `@domain/entity-key-ring`.
+Ledger Sync = `@features/platform-key-ring` (trust) + `@features/platform-wallet-sync` (data) + `@features/platform-ledger-sync` (product logic), with `@domain/entity-key-ring` and `@domain/entity-wallet-sync` (state). This package is the trust part. Dependency direction: `@features/platform-wallet-sync` and `@features/platform-ledger-sync` depend on it; among the Ledger Sync packages it depends only on `@domain/entity-key-ring`.
 
-The trust package of Ledger Wallet: the only package that talks to the Ledger Key Ring Protocol.
+The trust package of Ledger Wallet: of the three Ledger Sync packages, the only one that talks to the Ledger Key Ring Protocol.
 Apps and features reach the key ring through its protocol-agnostic API; today one adapter
 runs it on the v1 SDK (`@ledgerhq/ledger-key-ring-protocol`), and a v2 adapter on the device-sdk
 kit will replace it without changing the callers.
@@ -64,4 +64,4 @@ Subpaths:
   `internals/v1/memberKey.ts` generates it the way v1 always did.
 - One exception, v1 only: the v1 SDK signs with the raw member key, so the v1 identity provider and
   the SDK calls of the v1 client read it from the slice, inside `internals/v1` only.
-- Both apps ban the v1 packages; this package is the only one that depends on them.
+- Both apps ban the v1 packages; of the three Ledger Sync packages, this is the only one that depends on them.

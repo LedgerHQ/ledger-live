@@ -15,9 +15,8 @@ Wires together `@shared/cloud-sync` (network), `@shared/cloud-sync-module` (aggr
 - `useCloudSyncServiceStatus(cloudSyncApiBaseUrl, { enabled? })`: the health of the Cloud Sync backend, with a result type of its own; it reads `@domain/api-cloud-sync-status`, so the app registers `cloudSyncService()` of `@shared/api-services` and calls `setupListeners`. It is the one door to Cloud Sync for the Ledger Sync product package
 - `makeSaveNewUpdate` / `makeLocalIncrementalUpdate`: helpers for processing incoming sync events and dispatching Redux actions
 - `liveSlug`: the Cloud Sync name of the Ledger Wallet document; web-tools and the e2e CLI read it from `@features/platform-wallet-sync/slug`, which loads nothing else
-- `createWalletSyncWatchLoop` / `trustchainLifecycle`: the v1 versions, unchanged, also exported by the main entry until the v1 callers are gone
 
-`liveSlug` is declared in one place and no longer exported by `@features/platform-wallet-sync/legacy`; the main entry and `./slug` export it. No app uses the new exports yet.
+`liveSlug` is declared in one place: the main entry and `./slug` export it, `./legacy` does not. Both apps use the main entry; `./legacy` serves web-tools, the e2e CLI and Wallet CLI.
 
 ## `./legacy`
 
@@ -25,14 +24,14 @@ Wires together `@shared/cloud-sync` (network), `@shared/cloud-sync-module` (aggr
 
 - `V1Trustchain`, `V1MemberCredentials`, `V1TrustchainSdk`: structural copies of the v1 key ring types the callers hold
 - `v1CloudSyncKey(trustchainSdk, trustchain)` / `v1CloudSyncAuth(trustchainSdk, trustchain, memberCredentials)`: the key, and the auth function, of a v1 trustchain
-- `createWalletSyncWatchLoop` (takes the `trustchainSdk` next to `trustchain` and `memberCredentials`) and `trustchainLifecycle`, also exported by the main entry until the v1 callers are gone
+- `createWalletSyncWatchLoop` (takes the `trustchainSdk` next to `trustchain` and `memberCredentials`) and `trustchainLifecycle`: the v1 loop and rotation lifecycle, exported here only, until the v1 callers are gone
 
 ## Related documentation
 
-- [The watch loop](./../../docs/ledger-sync/06-watch-loop.md) — continuous sync lifecycle inside apps
-- [App integration](./../../docs/ledger-sync/07-app-integration.md) — Desktop & Mobile Redux/React wiring
-- [User-facing errors](./../../docs/ledger-sync/errors.md) — errors surfaced in sync hooks
-- [Test strategy](./../../docs/ledger-sync/test-strategy.md) — layered testing approach
+- [The watch loop](../../../docs/ledger-sync/06-watch-loop.md): continuous sync lifecycle inside apps
+- [App integration](../../../docs/ledger-sync/07-app-integration.md): Desktop & Mobile Redux/React wiring
+- [User-facing errors](../../../docs/ledger-sync/errors.md): errors surfaced in sync hooks
+- [Test strategy](../../../docs/ledger-sync/test-strategy.md): layered testing approach
 
 ## Code location
 
