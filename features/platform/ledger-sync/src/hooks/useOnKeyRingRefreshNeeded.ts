@@ -60,8 +60,8 @@ export function useOnKeyRingRefreshNeeded(
       } catch (e) {
         const category = classifyKeyRingError(e);
         if (category && resetCategories.has(category)) {
-          dispatch(resetKeyRingState());
-          trackLedgerSyncDeactivated();
+          const isReset = dispatch(acceptKeyRingResult(resetKeyRingState(), session));
+          if (isReset) trackLedgerSyncDeactivated();
         }
       }
     },

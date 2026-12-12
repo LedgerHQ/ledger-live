@@ -81,7 +81,13 @@ describe("getCloudSyncServiceStatus", () => {
     ["a body without a version", { name: "cloud-sync" }],
   ])("is a query error on %s", async (_label, body) => {
     jest.useFakeTimers({ doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] });
-    server.use(http.get(INFO_URL, () => HttpResponse.json(body)));
+    let calls = 0;
+    server.use(
+      http.get(INFO_URL, () => {
+        calls += 1;
+        return HttpResponse.json(body);
+      }),
+    );
     const store = makeStore();
 
     const request = store.dispatch(
@@ -90,6 +96,8 @@ describe("getCloudSyncServiceStatus", () => {
     await jest.advanceTimersByTimeAsync(7000);
     const result = await request;
 
+    // Sent again like any failure: the malformed body is a failed attempt.
+    expect(calls).toBe(4);
     expect(result.isError).toBe(true);
     expect(result.error).toMatchObject({ status: "CUSTOM_ERROR" });
     expect(JSON.stringify(result.error)).toContain("version");

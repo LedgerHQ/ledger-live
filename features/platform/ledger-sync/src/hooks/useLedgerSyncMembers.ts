@@ -45,7 +45,9 @@ export function useLedgerSyncMembers({
   const error = errorOf(query.error);
   // The error stays until a success, through the refetches.
   const isError = error !== null;
-  const isPending = !isError && query.data === undefined;
+  // The list of the current key tree and client only: the one of a previous one is not shown.
+  const members = query.currentData;
+  const isPending = !isError && members === undefined;
 
   useEffect(() => {
     if (error) {
@@ -62,7 +64,7 @@ export function useLedgerSyncMembers({
   }
 
   return {
-    data: query.data,
+    data: members,
     error,
     // Offline, a fetch that waits for the network is not a fetch in progress.
     isLoading: isPending && query.isFetching && isOnline,

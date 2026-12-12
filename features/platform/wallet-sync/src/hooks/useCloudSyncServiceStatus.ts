@@ -46,7 +46,9 @@ export function useCloudSyncServiceStatus(
   const query = statusEndpoint.useQueryState(enabled ? cloudSyncApiBaseUrl : skipToken);
 
   const error = toError(query.error);
-  const data = query.data && { name: query.data.name, version: query.data.version };
+  // An enabled query shows the status of its own url; a disabled one keeps the last it had.
+  const status = enabled ? query.currentData : query.data;
+  const data = status && { name: status.name, version: status.version };
   return {
     data,
     error,

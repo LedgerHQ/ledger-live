@@ -13,6 +13,7 @@ import {
 import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
 import { LedgerSyncMembersUnresolvedError } from "../errors";
 import {
+  deferred,
   fakeStream,
   member,
   mockEnvironmentKeyRingClient,
@@ -312,6 +313,32 @@ describe("useLedgerSyncMembers", () => {
     // One entry per client: the list of the old backend is not the one of the new.
     expect(Object.keys(store.getState().ledgerSyncApi.queries)).toHaveLength(2);
     unsubscribe();
+  });
+
+  it("should not show the members of the previous key tree while the new ones load", async () => {
+    const otherMembers = deferred<ReturnType<typeof member>[]>();
+    const listMembers = jest
+      .fn()
+      .mockResolvedValueOnce([member("old-tree")])
+      .mockReturnValueOnce(otherMembers.promise);
+    let stream = fakeStream();
+    const client = fakeKeyRingClient({ getStream: () => stream, listMembers });
+    const { result, store } = renderLedgerSyncHook(() =>
+      useLedgerSyncMembers({ client, onError: jest.fn() }),
+    );
+    await waitFor(() => expect(result.current.data).toEqual([member("old-tree")]));
+
+    stream = fakeStream("other-root");
+    act(() => {
+      store.dispatch(commitKeyRingTree(newTreeUpdate("other-root")));
+    });
+    await waitFor(() => expect(listMembers).toHaveBeenCalledTimes(2));
+
+    expect(result.current.data).toBeUndefined();
+    expect(result.current.isPending).toBe(true);
+    expect(result.current.isLoading).toBe(true);
+    otherMembers.resolve([member("new-tree")]);
+    await waitFor(() => expect(result.current.data).toEqual([member("new-tree")]));
   });
 
   it("should wait for the network to list the members", async () => {

@@ -41,7 +41,7 @@ export function useLedgerSyncServiceStatus({
   // The error stays until a success, through the refetches.
   const keyRingError = errorOf(keyRing.error);
   const keyRingIsLoading =
-    keyRingError === null && keyRing.data === undefined && keyRing.isFetching && isOnline;
+    keyRingError === null && keyRing.currentData === undefined && keyRing.isFetching && isOnline;
   const error = keyRingError ?? cloudSync.error;
   return {
     error,

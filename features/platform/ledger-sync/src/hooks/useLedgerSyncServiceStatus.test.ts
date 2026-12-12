@@ -11,7 +11,7 @@ import { Provider } from "react-redux";
 import { createKeyRingClient } from "@features/platform-key-ring";
 import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
 import { createKeyRingV1DeviceBridge } from "@features/platform-key-ring/v1";
-import { freshKeyRingRuntime } from "../__tests__/fixtures";
+import { deferred, freshKeyRingRuntime } from "../__tests__/fixtures";
 import { renderLedgerSyncHook } from "../__tests__/harness";
 import { useLedgerSyncServiceStatus } from "./useLedgerSyncServiceStatus";
 
@@ -248,6 +248,27 @@ describe("useLedgerSyncServiceStatus", () => {
     // One status per client: the health of the old backend is not the one of the new.
     expect(Object.keys(store.getState().ledgerSyncApi.queries)).toHaveLength(2);
     unsubscribe();
+  });
+
+  it("should be loading while the status of a rebuilt client is fetched", async () => {
+    const status = { name: "trustchain-backend", version: "1.0.0" };
+    const rebuilt = deferred<typeof status>();
+    const { result, rerender } = renderLedgerSyncHook(
+      ({ client: current }) =>
+        useLedgerSyncServiceStatus({ client: current, cloudSyncApiBaseUrl: CLOUD_SYNC_URL }),
+      {
+        initialProps: {
+          client: fakeKeyRingClient({ serviceStatus: jest.fn().mockResolvedValue(status) }),
+        },
+      },
+    );
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    rerender({ client: fakeKeyRingClient({ serviceStatus: () => rebuilt.promise }) });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(true));
+    rebuilt.resolve(status);
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
   });
 
   it("should wait for the network to fetch the statuses", async () => {
