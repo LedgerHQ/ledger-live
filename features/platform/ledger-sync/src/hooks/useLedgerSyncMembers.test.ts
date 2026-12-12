@@ -1,8 +1,10 @@
 /**
  * @jest-environment jsdom
  */
-import { act, waitFor } from "@testing-library/react";
+import { createElement, type ComponentProps, type ReactNode } from "react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { setupListeners } from "@reduxjs/toolkit/query";
+import { Provider } from "react-redux";
 import { mockKeyRingState } from "@domain/entity-key-ring/slice.mock";
 import {
   KeyRingNotAllowedError,
@@ -26,6 +28,17 @@ afterEach(() => {
   jest.restoreAllMocks();
   jest.useRealTimers();
 });
+
+type TestStore = ReturnType<typeof renderLedgerSyncHook>["store"];
+
+/** Mounts a consumer in the store of one already mounted, once the clock has moved on. */
+async function mountLater<Result>(store: TestStore, hook: () => Result) {
+  await new Promise(resolve => setTimeout(resolve, 10));
+  return renderHook(hook, {
+    wrapper: ({ children }: Readonly<{ children: ReactNode }>) =>
+      createElement(Provider, { store } as ComponentProps<typeof Provider>, children),
+  });
+}
 
 describe("useLedgerSyncMembers", () => {
   it("should list the members of the key tree", async () => {
@@ -390,5 +403,75 @@ describe("useLedgerSyncMembers", () => {
     });
     await waitFor(() => expect(result.current.data).toEqual([member("member-1")]));
     unsubscribe();
+  });
+
+  describe("when a consumer mounts while a request is in flight", () => {
+    it("should count its failure as fetched after the mount", async () => {
+      const failure = new KeyRingNotAllowedError();
+      const pending = deferred<ReturnType<typeof member>[]>();
+      const listMembers = jest.fn().mockReturnValue(pending.promise);
+      const client = fakeKeyRingClient({ getStream: () => fakeStream(), listMembers });
+      const { result: first, store } = renderLedgerSyncHook(() =>
+        useLedgerSyncMembers({ client, onError: jest.fn() }),
+      );
+      await waitFor(() => expect(first.current.isFetching).toBe(true));
+
+      const { result } = await mountLater(store, () =>
+        useLedgerSyncMembers({ client, onError: jest.fn() }),
+      );
+      expect(result.current.isFetchedAfterMount).toBe(false);
+      await act(async () => {
+        pending.reject(failure);
+      });
+
+      await waitFor(() => expect(result.current.isFetchedAfterMount).toBe(true));
+      expect(result.current).toMatchObject({ error: failure, isError: true, isPending: false });
+      expect(listMembers).toHaveBeenCalledTimes(1);
+    });
+
+    it("should count its success as fetched after the mount", async () => {
+      const pending = deferred<ReturnType<typeof member>[]>();
+      const listMembers = jest.fn().mockReturnValue(pending.promise);
+      const client = fakeKeyRingClient({ getStream: () => fakeStream(), listMembers });
+      const { result: first, store } = renderLedgerSyncHook(() =>
+        useLedgerSyncMembers({ client, onError: jest.fn() }),
+      );
+      await waitFor(() => expect(first.current.isFetching).toBe(true));
+
+      const { result } = await mountLater(store, () =>
+        useLedgerSyncMembers({ client, onError: jest.fn() }),
+      );
+      expect(result.current.isFetchedAfterMount).toBe(false);
+      await act(async () => {
+        pending.resolve([member("member-1")]);
+      });
+
+      await waitFor(() => expect(result.current.isFetchedAfterMount).toBe(true));
+      expect(result.current.data).toEqual([member("member-1")]);
+    });
+  });
+
+  it("should not count a request that finished before the mount as fetched after it", async () => {
+    const second = deferred<ReturnType<typeof member>[]>();
+    const listMembers = jest
+      .fn()
+      .mockResolvedValueOnce([member("member-1")])
+      .mockReturnValueOnce(second.promise);
+    const client = fakeKeyRingClient({ getStream: () => fakeStream(), listMembers });
+    const { result: first, store } = renderLedgerSyncHook(() =>
+      useLedgerSyncMembers({ client, onError: jest.fn() }),
+    );
+    await waitFor(() => expect(first.current.isFetchedAfterMount).toBe(true));
+
+    const { result } = await mountLater(store, () =>
+      useLedgerSyncMembers({ client, onError: jest.fn() }),
+    );
+
+    await waitFor(() => expect(listMembers).toHaveBeenCalledTimes(2));
+    expect(result.current.isFetchedAfterMount).toBe(false);
+    await act(async () => {
+      second.resolve([member("member-2")]);
+    });
+    await waitFor(() => expect(result.current.isFetchedAfterMount).toBe(true));
   });
 });

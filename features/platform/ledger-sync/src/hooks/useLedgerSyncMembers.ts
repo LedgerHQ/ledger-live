@@ -44,10 +44,12 @@ export function useLedgerSyncMembers({
   // Read apart from the subscription: a refetch while skipped still shows its result.
   const query = membersEndpoint.useQueryState(arg);
 
+  // A request in flight at mount is joined: its outcome counts as fetched after mount.
+  const [requestIdAtMount] = useState(() => (query.isFetching ? query.requestId : undefined));
   const isCompletedAfterMount =
     !query.isFetching &&
     query.startedTimeStamp !== undefined &&
-    query.startedTimeStamp >= mountedAt;
+    (query.startedTimeStamp >= mountedAt || query.requestId === requestIdAtMount);
   if (isCompletedAfterMount && completedArg !== arg) setCompletedArg(arg);
 
   const error = errorOf(query.error);
