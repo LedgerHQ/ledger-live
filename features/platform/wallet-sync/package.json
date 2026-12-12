@@ -25,6 +25,7 @@
     "@domain/api-cloud-sync-status": "workspace:^",
     "@domain/entity-wallet-sync": "workspace:^",
     "@features/platform-key-ring": "workspace:^",
+    "@shared/api-services": "workspace:^",
     "@shared/cloud-sync": "workspace:^",
     "@shared/cloud-sync-module": "workspace:^",
     "zod": "catalog:"
@@ -33,7 +34,6 @@
     "@domain/entity-key-ring": "workspace:^",
     "@ledgerhq/test-quarantine": "workspace:*",
     "@reduxjs/toolkit": "catalog:",
-    "@shared/api-services": "workspace:^",
     "@support/jest": "workspace:*",
     "@swc/core": "catalog:",
     "@swc/jest": "catalog:",
