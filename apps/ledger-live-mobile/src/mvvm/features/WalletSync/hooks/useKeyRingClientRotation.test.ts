@@ -1,5 +1,6 @@
 import { KeyRingTreeIdSchema } from "@domain/entity-key-ring";
 import { walletSyncUpdate } from "@domain/entity-wallet-sync";
+import { makeCipher } from "@shared/cloud-sync";
 import { importState } from "@shared/feature-flags";
 import getWalletSyncEnvironmentParams from "@ledgerhq/live-common/walletSync/getEnvironmentParams";
 import type {
@@ -63,18 +64,37 @@ function renderClient(environment: "PROD" | "STAGING") {
   });
 }
 
-async function rotate(client: KeyRingClient) {
+const NEW_STREAM = streamOf("new-root", "m/0'/16'/1'");
+
+// `betweenPhases` runs once the old key is read and before the rotation completes.
+async function rotate(client: KeyRingClient, betweenPhases: () => void = () => undefined) {
   const [onKeyRotation] = [...(mockRotationHandlers.get(client) ?? [])];
   const finish = await onKeyRotation(streamOf("old-root", "m/0'/16'/0'"));
-  await finish(streamOf("new-root", "m/0'/16'/1'"));
+  betweenPhases();
+  await finish(NEW_STREAM);
+}
+
+function decryptUnderNewKey(payload: string): Promise<unknown> {
+  return makeCipher({
+    rootId: NEW_STREAM.ref.treeId,
+    path: NEW_STREAM.ref.streamPath,
+    encrypt: data => NEW_STREAM.encrypt(data),
+    decrypt: data => NEW_STREAM.decrypt(data),
+  }).decrypt(payload);
 }
 
 function recordCloudSyncRequests(baseUrl: string) {
-  const requests: Array<{ method: string; id: string | null; body: string | null }> = [];
+  const requests: Array<{
+    method: string;
+    id: string | null;
+    version: string | null;
+    body: string | null;
+  }> = [];
   async function record(request: Request) {
     requests.push({
       method: request.method,
       id: new URL(request.url).searchParams.get("id"),
+      version: new URL(request.url).searchParams.get("version"),
       body: request.method === "POST" ? await request.text() : null,
     });
   }
@@ -146,6 +166,27 @@ describe("useKeyRingClient rotation re-encryption", () => {
 
     await rotate(productionClient);
     expect(productionRequests.map(({ method }) => method)).toEqual(["DELETE", "POST"]);
+  });
+
+  it("should upload the document saved when the rotation completes, not the one saved when it started", async () => {
+    const requests = recordCloudSyncRequests(PRODUCTION.cloudSyncApiBaseUrl);
+    const { result, store } = renderClient("PROD");
+    const newerState = { data: { accounts: ["a", "b"] }, version: 8 };
+    act(() => {
+      store.dispatch(walletSyncUpdate(WS_STATE));
+    });
+
+    await rotate(result.current, () => {
+      act(() => {
+        store.dispatch(walletSyncUpdate(newerState));
+      });
+    });
+
+    const upload = requests.find(({ method }) => method === "POST");
+    expect(upload?.version).toBe("8");
+    expect(await decryptUnderNewKey(JSON.parse(upload?.body ?? "{}").payload)).toEqual(
+      newerState.data,
+    );
   });
 
   it("should upload nothing when there is no saved document", async () => {
