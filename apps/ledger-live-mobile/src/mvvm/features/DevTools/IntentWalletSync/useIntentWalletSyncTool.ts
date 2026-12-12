@@ -1,7 +1,7 @@
 import { useIntentWalletSyncToolState } from "@devtools/bindings";
 import { commitKeyRingTree } from "@features/platform-key-ring";
+import { ledgerSyncResultOrder } from "@features/platform-ledger-sync";
 import { useKeyRingClient } from "../../WalletSync/hooks/useKeyRingClient";
-import { ledgerSyncResultOrder } from "../../WalletSync/deviceIntents/ledgerSyncResultOrder";
 import { addMemberIntentLWMDefinition } from "../../WalletSync/deviceIntents/addMemberIntent/intentLWMDefinition";
 import { removeMemberIntentLWMDefinition } from "../../WalletSync/deviceIntents/removeMemberIntent/intentLWMDefinition";
 

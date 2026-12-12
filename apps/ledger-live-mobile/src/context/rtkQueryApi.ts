@@ -7,6 +7,7 @@ import { xrpApi } from "@ledgerhq/live-common/families/xrp/state-manager/api";
 import {
   calService,
   cardService,
+  cloudSyncService,
   coinMarketCapService,
   cvsService,
   dadaService,
@@ -23,6 +24,7 @@ import {
   readCardSession,
   refreshCardSession,
 } from "@features/platform-card";
+import { ledgerSyncService } from "@features/platform-ledger-sync";
 import { getEarnApiBaseUrl } from "~/config/earnService";
 
 /** Matches the `SWAP_API_BASE` default in `shared/env`, kept here at the point of use. */
@@ -44,8 +46,10 @@ export const apiServices = defineApiServices([
   })),
   coinMarketCapService(() => ({ coinMarketCapApiUrl: getEnv("CMC_API_URL") })),
   cvsService(() => ({ getCountervaluesServiceUrl: () => getEnv("LEDGER_COUNTERVALUES_API") })),
+  cloudSyncService(),
   dadaService(),
   earnService(() => ({ earnApiBaseUrl: getEarnApiBaseUrl() })),
+  ledgerSyncService(),
   pushDevicesService(() => ({ pushDevicesServiceUrl: getEnv("PUSH_DEVICES_SERVICE_URL") })),
   swapService(() => ({
     // `Config`, not `getEnv`: the `@shared/env` copy only lands after

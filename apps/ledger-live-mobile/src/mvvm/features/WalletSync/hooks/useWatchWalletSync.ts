@@ -22,7 +22,7 @@ import {
 import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
 import { walletSyncUpdate } from "@domain/entity-wallet-sync";
 import { useKeyRingClient } from "./useKeyRingClient";
-import { useOnTrustchainRefreshNeeded } from "./useOnTrustchainRefreshNeeded";
+import { useOnKeyRingRefreshNeeded } from "@features/platform-ledger-sync";
 import { Dispatch } from "redux";
 import {
   walletSelector,
@@ -114,7 +114,10 @@ export function useWatchWalletSync(): WalletSyncUserState {
   const session = useSelector(selectKeyRingSession);
   const keyRing = useKeyRingClient();
   const cloudSync = useCloudSyncSDK();
-  const onRefreshNeeded = useOnTrustchainRefreshNeeded(keyRing);
+  const onRefreshNeeded = useOnKeyRingRefreshNeeded(keyRing, {
+    resetOnCategories: ["member-removed", "not-allowed"],
+    readTreeIdAt: "render",
+  });
 
   return useWalletSyncWatcher({
     walletSyncFeature: featureWalletSync,

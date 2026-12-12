@@ -6,6 +6,7 @@ import { xrpApi } from "@ledgerhq/live-common/families/xrp/state-manager/api";
 import {
   calApi,
   cardApi,
+  cloudSyncApi,
   coinMarketCapApi,
   countervaluesApi,
   dadaApi,
@@ -13,6 +14,7 @@ import {
   pushDevicesApi,
   swapApi,
 } from "@shared/api-services";
+import { ledgerSyncService } from "@features/platform-ledger-sync";
 import {
   applyLlmRTKApiMiddlewares,
   llmRtkApiInitialStates,
@@ -32,25 +34,31 @@ const EXPECTED_REDUCER_PATHS = [
   "assetsDataApi",
   "calApi",
   "cardApi",
+  "cloudSyncApi",
   "coinMarketCapApi",
   "countervaluesApi",
   "earnApi",
   "hederaApi",
+  "ledgerSyncApi",
   "marketApi",
   "pushDevicesApi",
   "swapApi",
   "xrpApi",
 ] as const;
 
+const ledgerSyncApi = ledgerSyncService().api;
+
 const EXPECTED_APIS = [
   aleoApi,
   dadaApi,
   calApi,
   cardApi,
+  cloudSyncApi,
   coinMarketCapApi,
   countervaluesApi,
   earnApi,
   hederaApi,
+  ledgerSyncApi,
   marketApi,
   pushDevicesApi,
   swapApi,

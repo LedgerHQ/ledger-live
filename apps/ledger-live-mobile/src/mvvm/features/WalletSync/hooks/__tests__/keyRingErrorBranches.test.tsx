@@ -1,5 +1,3 @@
-import React from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { track } from "@shared/analytics";
 import { act, renderHook, waitFor } from "@tests/test-renderer";
 import { KeyRingTreeIdSchema } from "@domain/entity-key-ring";
@@ -12,8 +10,8 @@ import {
   type KeyRingClient,
 } from "@features/platform-key-ring";
 import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
+import { useOnKeyRingRefreshNeeded } from "@features/platform-ledger-sync";
 import { Options, Steps } from "../../types/Activation";
-import { useOnTrustchainRefreshNeeded } from "../useOnTrustchainRefreshNeeded";
 import { useQRCodeHost } from "../useQRCodeHost";
 import { useSyncWithQrCode } from "../useSyncWithQrCode";
 
@@ -55,15 +53,8 @@ function withMemberState<S extends { trustchain: unknown }>(state: S): S {
   return { ...state, trustchain: MEMBER_STATE };
 }
 
-let queryClient: QueryClient;
-
-function queryClientWrapper({ children }: { children?: React.ReactNode }) {
-  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
-}
-
 beforeEach(() => {
   jest.clearAllMocks();
-  queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
 });
 
 describe("useSyncWithQrCode", () => {
@@ -115,7 +106,6 @@ describe("useQRCodeHost", () => {
     mockClient = fakeKeyRingClient({ acceptMembershipRequest });
     renderHook(() => useQRCodeHost({ currentOption: Options.SHOW_QR }), {
       overrideInitialState: withMemberState,
-      innerWrapper: queryClientWrapper,
     });
     await waitFor(() => expect(acceptMembershipRequest).toHaveBeenCalled());
     return acceptMembershipRequest;
@@ -150,14 +140,19 @@ describe("useQRCodeHost", () => {
   });
 });
 
-describe("useOnTrustchainRefreshNeeded", () => {
+describe("useOnKeyRingRefreshNeeded", () => {
   const session = selectKeyRingSession({ trustchain: MEMBER_STATE });
 
   async function refreshFailingWith(error: Error) {
     mockClient = fakeKeyRingClient({ restore: () => Promise.reject(error) });
-    const { result } = renderHook(() => useOnTrustchainRefreshNeeded(mockClient), {
-      overrideInitialState: withMemberState,
-    });
+    const { result } = renderHook(
+      () =>
+        useOnKeyRingRefreshNeeded(mockClient, {
+          resetOnCategories: ["member-removed", "not-allowed"],
+          readTreeIdAt: "render",
+        }),
+      { overrideInitialState: withMemberState },
+    );
     await act(async () => {
       await result.current(session);
     });

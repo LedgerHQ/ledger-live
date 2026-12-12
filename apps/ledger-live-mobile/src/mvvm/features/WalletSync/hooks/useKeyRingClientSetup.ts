@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { getEnv } from "@shared/env";
 import type { KeyRingClientConfig } from "@features/platform-key-ring";
 import { useInstanceName } from "./useInstanceName";
-import { useKeyRingRuntime } from "./useKeyRingRuntime";
+import { useKeyRingRuntime } from "@features/platform-ledger-sync";
 import { useLedgerSyncBackends } from "./useLedgerSyncBackends";
 
 export type KeyRingClientSetup = Omit<KeyRingClientConfig, "deviceBridge">;

@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { BackHandler, type HardwareBackPressEvent, Text, View } from "react-native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { track } from "@shared/analytics";
 import { act, render, screen, waitFor, within, withFlagOverrides } from "@tests/test-renderer";
 import type { ExecutorState } from "@features/platform-device-intent";
@@ -40,7 +39,6 @@ import ManageKeyDrawer from "../screens/ManageKey/ManageKeyDrawer";
 import { useManageKeyDrawer } from "../screens/ManageKey/useManageKeyDrawer";
 import { QueuedBottomSheet } from "@shared/ui-queued-bottom-sheet";
 import { Steps } from "../types/Activation";
-import { AnalyticsEvents } from "../Analytics/enums";
 import { KeyRingTreeIdSchema, keyRingInitialState } from "@domain/entity-key-ring";
 
 const mockActivate = jest.fn();
@@ -75,10 +73,11 @@ jest.mock("../hooks/useDestroyTrustchain", () => ({
 }));
 
 // The tests create the member credentials themselves.
-jest.mock("../hooks/useInitMemberCredentials", () => ({
-  useInitMemberCredentials: () => ({
-    memberCredentials: null,
-    generateMemberCredentials: jest.fn(),
+jest.mock("@features/platform-ledger-sync", () => ({
+  ...jest.requireActual("@features/platform-ledger-sync"),
+  useInitMemberKey: () => ({
+    hasMemberKey: false,
+    generateMemberKey: jest.fn(),
   }),
 }));
 
@@ -262,14 +261,12 @@ function WalletSyncScreens({ Manage }: Readonly<{ Manage?: React.ComponentType }
 function withEntry(Entry: React.ComponentType) {
   return function EntryNavigator() {
     return (
-      <QueryClientProvider client={new QueryClient()}>
-        <RootStack.Navigator initialRouteName={ENTRY}>
-          <RootStack.Screen name={ENTRY} component={Entry} />
-          <RootStack.Screen name={NavigatorName.WalletSync}>
-            {() => <WalletSyncScreens />}
-          </RootStack.Screen>
-        </RootStack.Navigator>
-      </QueryClientProvider>
+      <RootStack.Navigator initialRouteName={ENTRY}>
+        <RootStack.Screen name={ENTRY} component={Entry} />
+        <RootStack.Screen name={NavigatorName.WalletSync}>
+          {() => <WalletSyncScreens />}
+        </RootStack.Screen>
+      </RootStack.Navigator>
     );
   };
 }
@@ -278,13 +275,11 @@ function withEntry(Entry: React.ComponentType) {
 function withLedgerSyncSettingsEntry(Entry: React.ComponentType) {
   return function LedgerSyncSettingsNavigator() {
     return (
-      <QueryClientProvider client={new QueryClient()}>
-        <RootStack.Navigator initialRouteName={NavigatorName.WalletSync}>
-          <RootStack.Screen name={NavigatorName.WalletSync}>
-            {() => <WalletSyncScreens Manage={Entry} />}
-          </RootStack.Screen>
-        </RootStack.Navigator>
-      </QueryClientProvider>
+      <RootStack.Navigator initialRouteName={NavigatorName.WalletSync}>
+        <RootStack.Screen name={NavigatorName.WalletSync}>
+          {() => <WalletSyncScreens Manage={Entry} />}
+        </RootStack.Screen>
+      </RootStack.Navigator>
     );
   };
 }
@@ -657,7 +652,7 @@ describe("Ledger Sync device steps on DIE, opened over the entry screen", () => 
           expect.objectContaining({ allowTreeCreation: true }),
         );
         expect(treeOf(mockActivate.mock.calls[0][0])).toBeNull();
-        expect(track).toHaveBeenCalledWith(AnalyticsEvents.LedgerSyncActivated, {
+        expect(track).toHaveBeenCalledWith("ledgersync_activated", {
           flow: "Ledger Sync",
         });
       },
@@ -768,7 +763,7 @@ describe("Ledger Sync device steps on DIE, opened over the entry screen", () => 
       const { user } = await activateFromSettings();
 
       expect(await screen.findByText(/Operation rejected on Ledger device/)).toBeVisible();
-      expect(track).toHaveBeenCalledWith(AnalyticsEvents.LedgerSyncRejectedOnDevice, {
+      expect(track).toHaveBeenCalledWith("ledgersync_rejected_on_device", {
         page: "Ledger Sync",
         modelId: "stax",
         connectionType: CONNECTION_TYPES.BLE,
@@ -880,9 +875,7 @@ describe("Ledger Sync device steps on DIE, opened over the entry screen", () => 
       expect(await screen.findByText(loadingScreen(false))).toBeVisible();
       expect(store.getState().trustchain.trustchain).toEqual(ROTATED_TRUSTCHAIN);
       expect(
-        jest
-          .mocked(track)
-          .mock.calls.filter(([event]) => event === AnalyticsEvents.LedgerSyncActivated),
+        jest.mocked(track).mock.calls.filter(([event]) => event === "ledgersync_activated"),
       ).toHaveLength(1);
     });
 
@@ -903,10 +896,7 @@ describe("Ledger Sync device steps on DIE, opened over the entry screen", () => 
       });
 
       expect(store.getState().trustchain.trustchain).toBeNull();
-      expect(track).not.toHaveBeenCalledWith(
-        AnalyticsEvents.LedgerSyncActivated,
-        expect.anything(),
-      );
+      expect(track).not.toHaveBeenCalledWith("ledgersync_activated", expect.anything());
       expect(screen.getByText("entry screen")).toBeVisible();
       expect(screen.queryByText(/reached WalletSyncLoading/)).toBeNull();
     });

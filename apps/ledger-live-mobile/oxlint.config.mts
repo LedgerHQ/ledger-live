@@ -47,6 +47,16 @@ const KEY_RING_SECRETS = {
   message: "Apps do not read the key ring secrets: @features/platform-key-ring does.",
 };
 
+// The Ledger Sync product package owns these key ring operations: the app goes through it.
+const LEDGER_SYNC_PRODUCT_PATHS = [
+  {
+    name: "@features/platform-key-ring",
+    importNames: ["acceptKeyRingResult", "keyRingErrorForDisplay", "KeyRingPairingClosedError"],
+    message:
+      "Use @features/platform-ledger-sync: its hooks accept results and pair, and ledgerSyncErrorForDisplay shows errors.",
+  },
+];
+
 const RESTRICTED_PATHS = [
   KEY_RING_SECRETS,
   LODASH,
@@ -129,7 +139,10 @@ export default defineConfig({
     "eslint/no-console": ["error", { allow: ["warn", "error"] }],
     "eslint/no-restricted-imports": [
       "error",
-      { paths: [...RESTRICTED_PATHS, ...APP_INSTANCE_PATHS], patterns: RESTRICTED_PATTERNS },
+      {
+        paths: [...RESTRICTED_PATHS, ...LEDGER_SYNC_PRODUCT_PATHS, ...APP_INSTANCE_PATHS],
+        patterns: RESTRICTED_PATTERNS,
+      },
     ],
     "eslint/no-restricted-properties": ["error", NAVIGATOR_CLIPBOARD],
     "import/no-duplicates": "error",
