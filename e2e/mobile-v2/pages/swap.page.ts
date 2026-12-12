@@ -22,7 +22,7 @@ export class SwapPage {
       await this.swapSuccessTitle.waitVisible(TIMEOUT.xxxlarge);
       await this.closeButton.waitVisible();
       await this.closeButton.tap();
-      await this.swapSuccessTitle.waitNotVisible();
+      await this.swapSuccessTitle.waitNotExist();
     });
   }
 
