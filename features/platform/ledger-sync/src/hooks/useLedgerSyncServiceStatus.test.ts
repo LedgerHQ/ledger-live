@@ -250,6 +250,22 @@ describe("useLedgerSyncServiceStatus", () => {
     unsubscribe();
   });
 
+  it("should keep the failure of a status request when the app disables it", async () => {
+    endpoints.cloudSyncStatus.mockImplementation(() => HttpResponse.json({}, { status: 500 }));
+    startRetryClock();
+    const { result, rerender } = renderLedgerSyncHook(
+      ({ enabled }: Readonly<{ enabled: boolean }>) =>
+        useLedgerSyncServiceStatus({ client, cloudSyncApiBaseUrl: CLOUD_SYNC_URL, enabled }),
+      { initialProps: { enabled: true } },
+    );
+    await waitFor(() => expect(result.current.isError).toBe(true), RETRIES_DONE);
+
+    rerender({ enabled: false });
+
+    expect(result.current.isError).toBe(true);
+    expect(result.current.error).not.toBeNull();
+  });
+
   it("should be loading while the status of a rebuilt client is fetched", async () => {
     const status = { name: "trustchain-backend", version: "1.0.0" };
     const rebuilt = deferred<typeof status>();

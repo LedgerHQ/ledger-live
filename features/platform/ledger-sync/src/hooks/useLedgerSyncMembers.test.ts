@@ -341,6 +341,33 @@ describe("useLedgerSyncMembers", () => {
     await waitFor(() => expect(result.current.data).toEqual([member("new-tree")]));
   });
 
+  it("should stay fetched after the mount when a refetch starts offline after a failure", async () => {
+    const failure = new KeyRingNotAllowedError();
+    const listMembers = jest.fn().mockRejectedValue(failure);
+    const client = fakeKeyRingClient({ getStream: () => fakeStream(), listMembers });
+    const { result, store } = renderLedgerSyncHook(() =>
+      useLedgerSyncMembers({ client, onError: jest.fn() }),
+    );
+    const unsubscribe = setupListeners(store.dispatch);
+    await waitFor(() => expect(result.current.isFetchedAfterMount).toBe(true));
+    act(() => {
+      window.dispatchEvent(new Event("offline"));
+    });
+
+    act(() => {
+      void result.current.refetch();
+    });
+    await new Promise(resolve => setTimeout(resolve, 50));
+
+    expect(result.current).toMatchObject({
+      data: undefined,
+      error: failure,
+      isFetching: false,
+      isFetchedAfterMount: true,
+    });
+    unsubscribe();
+  });
+
   it("should wait for the network to list the members", async () => {
     const listMembers = jest.fn().mockResolvedValue([member("member-1")]);
     const client = fakeKeyRingClient({ getStream: () => fakeStream(), listMembers });

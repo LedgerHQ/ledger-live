@@ -10,6 +10,7 @@ import {
 } from "@domain/entity-key-ring";
 import { mockKeyRingState } from "@domain/entity-key-ring/slice.mock";
 import {
+  commitKeyRingMemberKey,
   KeyRingError,
   KeyRingMemberRemovedError,
   KeyRingNotAllowedError,
@@ -20,7 +21,7 @@ import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
 import { LedgerSyncMembersUnresolvedError } from "../errors";
 import type { LedgerSyncErrorRecoveryOptions } from "../types";
 import { listenToAnalytics, stopAnalytics } from "../__tests__/analytics";
-import { fakeStream, newTreeUpdate } from "../__tests__/fixtures";
+import { fakeStream, mockEnvironmentKeyRingClient, newTreeUpdate } from "../__tests__/fixtures";
 import { renderLedgerSyncHook } from "../__tests__/harness";
 import { useLedgerSyncErrorRecovery } from "./useLedgerSyncErrorRecovery";
 import { useLedgerSyncMembers } from "./useLedgerSyncMembers";
@@ -128,13 +129,33 @@ describe("useLedgerSyncErrorRecovery", () => {
     ["without the option", {}, 0],
     ["with resetOnUnresolvedMembers", { resetOnUnresolvedMembers: true }, 1],
   ])("should reset on unresolved members only %s", (_case, options, resets) => {
-    const { result, onReset } = renderRecovery(options, mockKeyRingState({ trustchain: null }));
+    const { result, onReset } = renderRecovery(
+      options,
+      mockKeyRingState({ trustchain: null, memberCredentials: null }),
+    );
 
     act(() =>
       result.current.handleError(new LedgerSyncMembersUnresolvedError(["useGetMembers", null])),
     );
 
     expect(onReset).toHaveBeenCalledTimes(resets);
+  });
+
+  it("should not reset again on the same unresolved members error once the reset gave a member key", async () => {
+    const { result, onReset, store } = renderRecovery(
+      { resetOnUnresolvedMembers: true },
+      mockKeyRingState({ trustchain: null, memberCredentials: null }),
+    );
+    const error = new LedgerSyncMembersUnresolvedError(["useGetMembers", null]);
+    act(() => result.current.handleError(error));
+    const memberKey = await mockEnvironmentKeyRingClient().createMemberKey();
+    act(() => {
+      store.dispatch(commitKeyRingMemberKey(memberKey));
+    });
+
+    act(() => result.current.handleError(error));
+
+    expect(onReset).toHaveBeenCalledTimes(1);
   });
 
   it("should not reset on an error that only reads like unresolved members", () => {

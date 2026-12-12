@@ -1,4 +1,3 @@
-import { skipToken } from "@reduxjs/toolkit/query";
 import { useSelector } from "react-redux";
 import { cloudSyncStatusApi } from "@domain/api-cloud-sync-status";
 import { selectIsCloudSyncOnline } from "@shared/api-services";
@@ -42,13 +41,15 @@ export function useCloudSyncServiceStatus(
     refetchOnFocus: true,
     refetchOnReconnect: true,
   });
-  // Read apart from the subscription: a skipped query keeps its last data and its failure.
-  const query = statusEndpoint.useQueryState(enabled ? cloudSyncApiBaseUrl : skipToken);
+  // Read apart from the subscription, of the same entry enabled or not: a skipped query keeps its
+  // last data and its failure.
+  const query = statusEndpoint.useQueryState(cloudSyncApiBaseUrl);
 
   const error = toError(query.error);
-  // An enabled query shows the status of its own url; a disabled one keeps the last it had.
-  const status = enabled ? query.currentData : query.data;
-  const data = status && { name: status.name, version: status.version };
+  const data = query.currentData && {
+    name: query.currentData.name,
+    version: query.currentData.version,
+  };
   return {
     data,
     error,

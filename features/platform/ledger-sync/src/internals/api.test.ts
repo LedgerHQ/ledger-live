@@ -156,6 +156,36 @@ describe("ledgerSyncApi retries", () => {
   });
 });
 
+describe("ledgerSyncApi aborted requests", () => {
+  it.each([
+    ["restoreKeyRing", "restore"],
+    ["destroyLedgerSync", "destroy"],
+  ] as const)(
+    "should not call the client for %s aborted while the network is up",
+    async (endpoint, method) => {
+      const call = jest
+        .fn()
+        .mockResolvedValue(endpoint === "restoreKeyRing" ? newTreeUpdate() : {});
+      const client = fakeKeyRingClient({ getStream: () => fakeStream(), [method]: call });
+      const store = renderStore();
+      const cloudSync = { destroy: jest.fn().mockResolvedValue(undefined) };
+
+      const request =
+        endpoint === "restoreKeyRing"
+          ? store.dispatch(ledgerSyncApi.endpoints.restoreKeyRing.initiate({ client }))
+          : store.dispatch(
+              ledgerSyncApi.endpoints.destroyLedgerSync.initiate({ client, cloudSync }),
+            );
+      request.abort();
+      const result = await request;
+
+      expect(result.error).toBeDefined();
+      expect(call).not.toHaveBeenCalled();
+      expect(cloudSync.destroy).not.toHaveBeenCalled();
+    },
+  );
+});
+
 describe("ledgerSyncApi offline requests", () => {
   const dispatchers = {
     restoreKeyRing: (store: ReturnType<typeof renderStore>, client: KeyRingClient) =>
