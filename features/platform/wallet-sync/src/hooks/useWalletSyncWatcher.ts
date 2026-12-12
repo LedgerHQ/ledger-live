@@ -6,15 +6,15 @@ import {
   type KeyRingDispatch,
   type KeyRingSession,
 } from "@features/platform-key-ring";
-import type { KeyRingWatchConfig, KeyRingWatchLoopHandle } from "../cloudSync/keyRingWatchConfig";
+import type { KeyRingWatchConfig } from "../cloudSync/keyRingWatchConfig";
 import type { KeyRingCloudSync } from "../cloudSync/keyRingCloudSync";
 import { makeLocalIncrementalUpdate } from "../incrementalUpdates";
 import { createKeyRingWatchLoop } from "../internals/keyRingWatchLoop";
 import {
+  attachLoop,
+  createLoopErrorContext,
+  handleLoopError,
   openWatchedStream,
-  resetLedgerSyncState,
-  shouldResetOnError,
-  toWalletSyncError,
 } from "./useWalletSyncWatcher.internals";
 
 /**
@@ -102,19 +102,8 @@ export function useWalletSyncWatcher<
       saveUpdate,
     });
 
-    let loop: KeyRingWatchLoopHandle | undefined;
-    let stopRequested = false;
-    function onLoopError(thrown: unknown) {
-      const error = toWalletSyncError(thrown);
-      if (shouldResetOnError(error)) {
-        stopRequested = true;
-        loop?.unsubscribe();
-        resetLedgerSyncState(dispatch);
-      }
-      setWalletSyncError(error);
-    }
-
-    loop = createKeyRingWatchLoop({
+    const errorContext = createLoopErrorContext();
+    const loop = createKeyRingWatchLoop({
       walletsync,
       cloudSync,
       stream,
@@ -124,13 +113,12 @@ export function useWalletSyncWatcher<
       getState,
       localStateSelector,
       latestDistantStateSelector,
-      onError: onLoopError,
+      onError: thrown => handleLoopError(errorContext, dispatch, setWalletSyncError, thrown),
       onStartPolling: () => setWalletSyncError(null),
       onRefreshNeeded: () => onRefreshNeeded(session),
     });
 
-    // The loop reports an error that comes while it starts before this handle exists.
-    if (stopRequested) loop.unsubscribe();
+    attachLoop(errorContext, loop);
     onUserRefreshRef.current = loop.onUserRefreshIntent;
 
     return loop.unsubscribe;
