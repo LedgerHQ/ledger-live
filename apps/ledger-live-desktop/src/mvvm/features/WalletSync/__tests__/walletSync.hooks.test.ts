@@ -1,4 +1,5 @@
-import { renderHook } from "tests/testSetup";
+import { renderHook, waitFor } from "tests/testSetup";
+import { mockKeyRingState } from "@domain/entity-key-ring/slice.mock";
 import { Flow, Step } from "~/renderer/reducers/walletSync";
 import { useLifeCycle } from "../hooks/walletSync.hooks";
 import { toKeyRingError } from "@features/platform-key-ring";
@@ -15,7 +16,7 @@ const Mocks = {
   setFlow: jest.fn(),
   track: jest.fn(),
   invalidateAuth: jest.fn(),
-  refetch: jest.fn(),
+  restore: jest.fn(() => new Promise(() => {})),
 };
 
 jest.mock("LLD/hooks/redux", () => ({
@@ -25,7 +26,10 @@ jest.mock("LLD/hooks/redux", () => ({
 
 jest.mock("@features/platform-key-ring", () => ({
   ...jest.requireActual("@features/platform-key-ring"),
-  resetKeyRingState: () => Mocks.resetKeyRingState(),
+  resetKeyRingState: () => {
+    Mocks.resetKeyRingState();
+    return { type: "test/resetKeyRingState" };
+  },
 }));
 
 jest.mock("~/renderer/actions/walletSync", () => ({
@@ -38,11 +42,7 @@ jest.mock("@shared/analytics", () => ({
 }));
 
 jest.mock("../hooks/useKeyRingClient", () => ({
-  useKeyRingClient: () => ({ invalidateAuth: Mocks.invalidateAuth }),
-}));
-
-jest.mock("../hooks/useRestoreTrustchain", () => ({
-  useRestoreTrustchain: () => ({ refetch: Mocks.refetch }),
+  useKeyRingClient: () => ({ invalidateAuth: Mocks.invalidateAuth, restore: Mocks.restore }),
 }));
 
 describe("useLifeCycle", () => {
@@ -89,16 +89,18 @@ describe("useLifeCycle", () => {
     );
   });
 
-  it("should call restoreTrustchain refetch on TrustchainOutdated", () => {
+  it("should restore the trustchain on TrustchainOutdated", async () => {
     const { result } = renderHook(() => useLifeCycle());
     result.current.handleError(keyRingError("TrustchainOutdated"));
 
-    expect(Mocks.refetch).toHaveBeenCalled();
+    await waitFor(() => expect(Mocks.restore).toHaveBeenCalled());
     expect(Mocks.resetKeyRingState).not.toHaveBeenCalled();
   });
 
-  it("should reset when the backend answers that the trustchain does not exist", () => {
-    const { result } = renderHook(() => useLifeCycle());
+  it("should reset when the backend lost the key tree of this instance", () => {
+    const { result } = renderHook(() => useLifeCycle(), {
+      initialState: { trustchain: mockKeyRingState() },
+    });
     result.current.handleError(keyRingError("LedgerAPI4xx", "No such trustchain"));
 
     expect(Mocks.resetKeyRingState).toHaveBeenCalled();

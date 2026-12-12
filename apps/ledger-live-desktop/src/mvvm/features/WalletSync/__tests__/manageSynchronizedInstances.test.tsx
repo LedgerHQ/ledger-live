@@ -21,13 +21,6 @@ jest.mock("../hooks/useGetMembers", () => ({
   }),
 }));
 
-jest.mock("@tanstack/react-query", () => {
-  return {
-    __esModule: true,
-    ...jest.requireActual("@tanstack/react-query"),
-  };
-});
-
 describe("manageSynchronizedInstances", () => {
   it("should open drawer and display Wallet Sync ManageSynchronizedInstances flow, try delete current instance, handle exception and delete your instance", async () => {
     const { user } = render(<WalletSyncTestApp />, {

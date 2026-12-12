@@ -2,8 +2,11 @@ import { useCallback, useRef } from "react";
 import { createIntent, type ExecutorState } from "@features/platform-device-intent";
 import { selectHasKeyRingMemberKey } from "@domain/entity-key-ring";
 import {
-  acceptKeyRingResult,
-  commitKeyRingTree,
+  buildAddMemberIntentInput,
+  trackLedgerSyncActivated,
+  useLedgerSyncResultAcceptance,
+} from "@features/platform-ledger-sync";
+import {
   selectKeyRingSession,
   type AddMemberIntent,
   type AddMemberIntentInput,
@@ -15,14 +18,14 @@ import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
 import { setFlow } from "~/renderer/actions/walletSync";
 import { Flow, Step } from "~/renderer/reducers/walletSync";
-import type { AnalyticsPage } from "../../hooks/useLedgerSyncAnalytics";
 import {
-  trackLedgerSyncActivated,
-  useLeaveDeviceStepOnTrustchainJoined,
-} from "../../hooks/useOnTrustchainJoined";
+  AnalyticsFlow,
+  walletSyncEntryFlowProperties,
+  type AnalyticsPage,
+} from "../../hooks/useLedgerSyncAnalytics";
+import { useLeaveDeviceStepOnTrustchainJoined } from "../../hooks/useOnTrustchainJoined";
 import { toLegacyDevice } from "../toLegacyDevice";
 import { useKeyRingClient } from "../../hooks/useKeyRingClient";
-import { ledgerSyncResultOrder } from "../ledgerSyncResultOrder";
 import { addMemberIntentLWDDefinition } from "./intentLWDDefinition";
 
 /**
@@ -36,18 +39,16 @@ export function useAddMemberIntentStep(sourcePage: AnalyticsPage, onError: (erro
   const session = useSelector(selectKeyRingSession);
   const leaveDeviceStep = useLeaveDeviceStepOnTrustchainJoined(sourcePage);
   const deviceRef = useRef<Device | null>(null);
-  const resultRef = useRef<KeyRingActivation | null>(null);
+  const { resultRef, accept } = useLedgerSyncResultAcceptance<KeyRingActivation>();
 
   const onResult = useCallback(
     (result: KeyRingActivation, runSession: KeyRingSession) => {
-      const isAccepted = dispatch(acceptKeyRingResult(commitKeyRingTree(result.tree), runSession));
-      if (!isAccepted) return;
       // A disconnected run and its Retry can both deliver: one activation, one event.
-      const isFirstResult = resultRef.current === null;
-      resultRef.current = result;
-      if (isFirstResult) trackLedgerSyncActivated();
+      accept(result.tree, runSession, result, () =>
+        trackLedgerSyncActivated(walletSyncEntryFlowProperties(AnalyticsFlow)),
+      );
     },
-    [dispatch],
+    [accept],
   );
 
   const onJobStateChanged = useCallback(
@@ -71,18 +72,14 @@ export function useAddMemberIntentStep(sourcePage: AnalyticsPage, onError: (erro
           onError(jobState.error);
       }
     },
-    [dispatch, onError, leaveDeviceStep],
+    [dispatch, onError, leaveDeviceStep, resultRef],
   );
 
   const createRunIntent = hasMemberKey
     ? (): AddMemberIntent =>
         createIntent<AddMemberJobState, AddMemberIntentInput, undefined, KeyRingActivation>(
           addMemberIntentLWDDefinition,
-          {
-            session,
-            client,
-            resultOrder: ledgerSyncResultOrder,
-          },
+          buildAddMemberIntentInput({ session, client }),
           { onResult: result => onResult(result, session), onJobStateChanged },
         )
     : null;

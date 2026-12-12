@@ -1,41 +1,20 @@
-import { track } from "@shared/analytics";
-import { classifyKeyRingError, resetKeyRingState } from "@features/platform-key-ring";
+import {
+  ledgerSyncErrorForDisplay,
+  useLedgerSyncErrorRecovery,
+  type LedgerSyncErrorRecovery,
+} from "@features/platform-ledger-sync";
 import { useDispatch } from "LLD/hooks/redux";
 import { setFlow } from "~/renderer/actions/walletSync";
 import { Flow, Step } from "~/renderer/reducers/walletSync";
-import { useRestoreTrustchain } from "./useRestoreTrustchain";
 import { useKeyRingClient } from "./useKeyRingClient";
-import { ledgerSyncErrorForDisplay } from "../ledgerSyncErrorForDisplay";
 
-export const useLifeCycle = () => {
+export function useLifeCycle(): LedgerSyncErrorRecovery {
   const dispatch = useDispatch();
-  const sdk = useKeyRingClient();
+  const client = useKeyRingClient();
 
-  const { refetch: restoreTrustchain } = useRestoreTrustchain();
-
-  function reset() {
-    dispatch(resetKeyRingState());
-    track("ledgersync_deactivated");
-    dispatch(setFlow({ flow: Flow.Activation, step: Step.CreateOrSynchronize }));
-    sdk.invalidateAuth();
-  }
-
-  function handleError(error: Error) {
-    console.error("GetMember :" + ledgerSyncErrorForDisplay(error));
-
-    switch (classifyKeyRingError(error)) {
-      case "member-removed":
-      case "not-allowed":
-      case "tree-not-found":
-        reset();
-        break;
-      case "outdated":
-        restoreTrustchain();
-        break;
-    }
-  }
-
-  return {
-    handleError,
-  };
-};
+  return useLedgerSyncErrorRecovery({
+    client,
+    onReset: () => dispatch(setFlow({ flow: Flow.Activation, step: Step.CreateOrSynchronize })),
+    logError: error => console.error("GetMember :" + ledgerSyncErrorForDisplay(error)),
+  });
+}

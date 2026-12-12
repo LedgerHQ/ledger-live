@@ -3,13 +3,9 @@
  */
 import { renderHook, waitFor } from "tests/testSetup";
 import { keyRingInitialState } from "@domain/entity-key-ring";
-import { mockKeyRingTreeRecord } from "@domain/entity-key-ring/schema.mock";
 import { mockKeyRingState } from "@domain/entity-key-ring/slice.mock";
-import {
-  classifyKeyRingError,
-  commitKeyRingTree,
-  toKeyRingError,
-} from "@features/platform-key-ring";
+import { mockKeyRingTreeRecord } from "@domain/entity-key-ring/schema.mock";
+import { classifyKeyRingError, toKeyRingError } from "@features/platform-key-ring";
 import { keyRingTreeUpdateFixture } from "@features/platform-key-ring/testing";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { Flow, Step } from "~/renderer/reducers/walletSync";
@@ -25,7 +21,6 @@ jest.mock("~/renderer/reducers/walletSync", () => ({
 const device = { deviceId: "", modelId: DeviceModelId.stax, wired: true };
 const TREE_RECORD = mockKeyRingTreeRecord();
 const tree = keyRingTreeUpdateFixture(TREE_RECORD);
-const treeCommitted = commitKeyRingTree(tree);
 
 function keyRingError(name: string): Error {
   return Object.assign(new Error(name), { name });
@@ -41,16 +36,17 @@ describe("useAddMember", () => {
   it("should create a new trustchain", async () => {
     Mocks.sdk.activate.mockResolvedValue({ tree, outcome: "created" });
 
-    const { result } = renderHook(() => useAddMember({ device }), {
+    const { result, store } = renderHook(() => useAddMember({ device }), {
       initialState: {
         settings: INITIAL_STATE,
+        trustchain: mockKeyRingState({ trustchain: null }),
       },
     });
 
     await waitFor(() => expect(Mocks.sdk.activate).toHaveBeenCalled());
 
     expect(result.current.error).toBeNull();
-    expect(mockDispatch).toHaveBeenCalledWith(treeCommitted);
+    expect(store.getState().trustchain.trustchain).toEqual(TREE_RECORD);
     expect(Mocks.setFlow).toHaveBeenCalledWith({
       flow: Flow.Activation,
       step: Step.ActivationLoading,
@@ -63,16 +59,17 @@ describe("useAddMember", () => {
 
   it("should get an existing trustchain", async () => {
     Mocks.sdk.activate.mockResolvedValue({ tree, outcome: "restored" });
-    const { result } = renderHook(() => useAddMember({ device }), {
+    const { result, store } = renderHook(() => useAddMember({ device }), {
       initialState: {
         settings: INITIAL_STATE,
+        trustchain: mockKeyRingState({ trustchain: null }),
       },
     });
 
     await waitFor(() => expect(Mocks.sdk.activate).toHaveBeenCalled());
 
     expect(result.current.error).toBeNull();
-    expect(mockDispatch).toHaveBeenCalledWith(treeCommitted);
+    expect(store.getState().trustchain.trustchain).toEqual(TREE_RECORD);
     expect(Mocks.setFlow).toHaveBeenCalledWith({
       flow: Flow.Activation,
       step: Step.ActivationLoading,
@@ -103,10 +100,10 @@ describe("useAddMember", () => {
   });
 
   it("should handle missing device", async () => {
-    const { result } = renderHook(() => useAddMember({ device: null }));
+    const { result, store } = renderHook(() => useAddMember({ device: null }));
 
     expect(result.current.error).toBeNull();
-    expect(mockDispatch).not.toHaveBeenCalledWith(treeCommitted);
+    expect(store.getState().trustchain.trustchain).toBeNull();
     expect(Mocks.setFlow).toHaveBeenCalledWith({
       flow: Flow.Activation,
       step: Step.DeviceAction,
@@ -116,7 +113,7 @@ describe("useAddMember", () => {
 
   it("should handle already initialized trustchain", async () => {
     Mocks.sdk.activate.mockRejectedValue(keyRingError("TrustchainAlreadyInitialized"));
-    const { result } = renderHook(() => useAddMember({ device }), {
+    const { result, store } = renderHook(() => useAddMember({ device }), {
       initialState: {
         settings: INITIAL_STATE,
       },
@@ -125,7 +122,7 @@ describe("useAddMember", () => {
     await waitFor(() => expect(Mocks.sdk.activate).toHaveBeenCalled());
 
     expect(result.current.error).toBeNull();
-    expect(mockDispatch).not.toHaveBeenCalledWith(treeCommitted);
+    expect(store.getState().trustchain.trustchain).toBeNull();
     expect(Mocks.setFlow).toHaveBeenCalledWith({
       flow: Flow.Synchronize,
       step: Step.AlreadySecuredSameSeed,
@@ -135,7 +132,7 @@ describe("useAddMember", () => {
 
   it("should handle trustchain initialized with other seed", async () => {
     Mocks.sdk.activate.mockRejectedValue(keyRingError("TrustchainAlreadyInitializedWithOtherSeed"));
-    const { result } = renderHook(() => useAddMember({ device }), {
+    const { result, store } = renderHook(() => useAddMember({ device }), {
       initialState: {
         settings: INITIAL_STATE,
       },
@@ -144,7 +141,7 @@ describe("useAddMember", () => {
     await waitFor(() => expect(Mocks.sdk.activate).toHaveBeenCalled());
 
     expect(result.current.error).toBeNull();
-    expect(mockDispatch).not.toHaveBeenCalledWith(treeCommitted);
+    expect(store.getState().trustchain.trustchain).toBeNull();
     expect(Mocks.setFlow).toHaveBeenCalledWith({
       flow: Flow.Synchronize,
       step: Step.AlreadySecuredOtherSeed,
@@ -155,7 +152,7 @@ describe("useAddMember", () => {
   it("should fail as a removed member without touching the flow when there is no member key", async () => {
     const memberRemoved = toKeyRingError(keyRingError("TrustchainEjected"));
     Mocks.sdk.activate.mockRejectedValue(memberRemoved);
-    const { result } = renderHook(() => useAddMember({ device }), {
+    const { result, store } = renderHook(() => useAddMember({ device }), {
       initialState: {
         settings: INITIAL_STATE,
         trustchain: { ...keyRingInitialState, memberCredentials: null },
@@ -166,21 +163,39 @@ describe("useAddMember", () => {
     await waitFor(() => expect(result.current.error).toBe(memberRemoved));
 
     expect(classifyKeyRingError(result.current.error)).toBe("member-removed");
-    expect(mockDispatch).not.toHaveBeenCalledWith(treeCommitted);
+    expect(store.getState().trustchain.trustchain).toBeNull();
     expect(Mocks.setFlow).not.toHaveBeenCalled();
     expect(Mocks.track).not.toHaveBeenCalled();
   });
 
-  it("should activate without a key tree, letting the key ring create or join one", async () => {
-    Mocks.sdk.activate.mockResolvedValue({ tree, outcome: "created" });
-    const { result } = renderHook(() => useAddMember({ device }), {
+  it("should show a refusal on the device as the error, and keep the flow", async () => {
+    const refusal = toKeyRingError(keyRingError("UserRefusedOnDevice"));
+    Mocks.sdk.activate.mockRejectedValue(refusal);
+    const { result, store } = renderHook(() => useAddMember({ device }), {
       initialState: {
         settings: INITIAL_STATE,
         trustchain: mockKeyRingState({ trustchain: null }),
       },
     });
 
-    await waitFor(() => expect(mockDispatch).toHaveBeenCalledWith(treeCommitted));
+    await waitFor(() => expect(result.current.error).not.toBeNull());
+
+    expect(classifyKeyRingError(result.current.error)).toBe("user-refused");
+    expect(store.getState().trustchain.trustchain).toBeNull();
+    expect(Mocks.setFlow).not.toHaveBeenCalled();
+    expect(Mocks.track).not.toHaveBeenCalled();
+  });
+
+  it("should activate without a key tree, letting the key ring create or join one", async () => {
+    Mocks.sdk.activate.mockResolvedValue({ tree, outcome: "created" });
+    const { result, store } = renderHook(() => useAddMember({ device }), {
+      initialState: {
+        settings: INITIAL_STATE,
+        trustchain: mockKeyRingState({ trustchain: null }),
+      },
+    });
+
+    await waitFor(() => expect(store.getState().trustchain.trustchain).toEqual(TREE_RECORD));
 
     expect(result.current.error).toBeNull();
     expect(Mocks.setFlow).toHaveBeenCalledWith(
@@ -196,14 +211,14 @@ describe("useAddMember", () => {
     async (_case, v1Name, expectedCategory) => {
       const failure = toKeyRingError(keyRingError(v1Name));
       Mocks.sdk.activate.mockRejectedValue(failure);
-      const { result } = renderHook(() => useAddMember({ device }), {
+      const { result, store } = renderHook(() => useAddMember({ device }), {
         initialState: { settings: INITIAL_STATE },
       });
 
       await waitFor(() => expect(result.current.error).toBe(failure));
 
       expect(classifyKeyRingError(result.current.error)).toBe(expectedCategory);
-      expect(mockDispatch).not.toHaveBeenCalledWith(treeCommitted);
+      expect(store.getState().trustchain.trustchain).toBeNull();
       expect(Mocks.setFlow).not.toHaveBeenCalled();
       expect(Mocks.track).not.toHaveBeenCalled();
     },
@@ -211,7 +226,7 @@ describe("useAddMember", () => {
 
   it("should handle other sdk errors", async () => {
     Mocks.sdk.activate.mockRejectedValue(new Error("Random error"));
-    const { result } = renderHook(() => useAddMember({ device }), {
+    const { result, store } = renderHook(() => useAddMember({ device }), {
       initialState: {
         settings: INITIAL_STATE,
       },
@@ -221,7 +236,7 @@ describe("useAddMember", () => {
     await waitFor(() => expect(result.current.error).toBeInstanceOf(Error)); // Wait for the setError
 
     expect(result.current.error?.message).toBe("Random error");
-    expect(mockDispatch).not.toHaveBeenCalledWith(treeCommitted);
+    expect(store.getState().trustchain.trustchain).toBeNull();
     expect(Mocks.setFlow).not.toHaveBeenCalled();
     expect(Mocks.track).not.toHaveBeenCalled();
   });
