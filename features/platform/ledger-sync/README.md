@@ -1,7 +1,7 @@
 # @features/platform-ledger-sync
 
 > [!CAUTION]
-> **Status: UNSTABLE.** New package, not used by an app yet: the apps move their Ledger Sync hooks onto it next.
+> **Status: UNSTABLE.** New package, not published yet. Both apps use it.
 
 Ledger Sync = `@features/platform-key-ring` (trust) + `@features/platform-wallet-sync` (data) + `@features/platform-ledger-sync` (product logic), with `@domain/entity-key-ring` and `@domain/entity-wallet-sync` (state). This package is the product part. It depends on `@features/platform-key-ring` and `@features/platform-wallet-sync`; no package depends on it, only the apps.
 

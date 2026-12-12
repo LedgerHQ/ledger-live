@@ -1,10 +1,14 @@
 # @domain/entity-key-ring
 
 > [!CAUTION]
-> **Status: UNSTABLE.** New package, not published yet.
+> **Status: UNSTABLE.** New package, not published yet. Both apps mount it.
 
-The key ring state of this instance: the `trustchain` slice, its Zod schema, and the selectors
-features read. No app mounts it yet.
+The key ring state of this instance, and the state part of Ledger Sync: the `trustchain` slice that
+both apps mount and persist, its Zod schema, and the selectors features read. Ledger Sync is
+`@features/platform-key-ring` (trust), `@features/platform-wallet-sync` (data) and
+`@features/platform-ledger-sync` (product logic) on this package and `@domain/entity-wallet-sync`.
+This package depends on none of them: the trust package reads and writes it, the others read it
+through its selectors.
 
 - `keyRingSlice`, its reducer (default export) and actions: import, reset, set key tree, set member
   key. The slice keeps the Redux key `trustchain` and the persisted shape of Ledger Sync v1
@@ -13,15 +17,11 @@ features read. No app mounts it yet.
   the field names and the JSON.
 - Semantic selectors for features: `selectIsKeyRingMember`, `selectIsLedgerSyncActive`,
   `selectKeyRingTreeId`, `selectHasKeyRingMemberKey`.
-- `selectKeyRingSecrets` returns the member key and the Ledger Sync key. Only the trust package
-  reads it.
+- `selectKeyRingSecrets` returns the member key and the Ledger Sync key. Only
+  `@features/platform-key-ring` reads it.
 - `isKeyRingAction` matches the slice's actions, for the persistence trigger.
 
-Key generation and the boot import of persisted data belong to the trust package, which dispatches
-this slice's actions.
-
-The slice also reduces the four v1 `TRUSTCHAIN_STORE_*` actions, matched by their type strings, so
-the DevTools relay can carry writes from a v1 store into this state, and `isKeyRingAction` matches
-them too. This compat goes away when the apps move to this slice.
+Key generation and the boot import of persisted data belong to `@features/platform-key-ring`,
+which dispatches this slice's actions. The slice ignores the v1 `TRUSTCHAIN_STORE_*` actions.
 
 Mocks: `@domain/entity-key-ring/schema.mock` and `@domain/entity-key-ring/slice.mock`.
