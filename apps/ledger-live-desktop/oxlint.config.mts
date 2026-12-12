@@ -42,6 +42,15 @@ const KEY_RING_PATHS = [
       "The member key and the key tree stay in @features/platform-key-ring. Read a meaning with selectIsLedgerSyncActive, selectIsKeyRingMember or selectKeyRingTreeId, or pass selectKeyRingSession to the key ring client.",
   },
 ];
+// The Ledger Sync product package owns these key ring operations: screens go through it.
+const KEY_RING_PRODUCT_PATHS = [
+  {
+    name: "@features/platform-key-ring",
+    importNames: ["acceptKeyRingResult", "isKeyRingError", "keyRingErrorForDisplay"],
+    message:
+      "Use @features/platform-ledger-sync: useLedgerSyncResultAcceptance, ledgerSyncErrorForDisplay and its pairing and recovery hooks.",
+  },
+];
 const KEY_RING_PATTERNS = [
   {
     group: ["@ledgerhq/ledger-key-ring-protocol", "@ledgerhq/ledger-key-ring-protocol/*"],
@@ -75,6 +84,7 @@ const RESTRICTED_IMPORTS = {
     ...WALLET_FRAMEWORK_CURRENCY_TYPES,
     ...ACCOUNT_DESCRIPTOR,
     ...KEY_RING_PATHS,
+    ...KEY_RING_PRODUCT_PATHS,
   ],
   patterns: [
     LIVE_COMMON_LIB,

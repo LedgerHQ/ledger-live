@@ -6,6 +6,7 @@ import { xrpApi } from "@ledgerhq/live-common/families/xrp/state-manager/api";
 import {
   calService,
   cardService,
+  cloudSyncService,
   coinMarketCapService,
   cvsService,
   dadaService,
@@ -16,6 +17,7 @@ import {
   swapService,
   type ApiServicesState,
 } from "@shared/api-services";
+import { ledgerSyncService } from "@features/platform-ledger-sync";
 import { getEnv } from "@shared/env";
 import {
   isCardSessionCurrent,
@@ -40,10 +42,12 @@ export const apiServices = defineApiServices([
     isCardSessionCurrent,
     refreshCardSession,
   })),
+  cloudSyncService(),
   coinMarketCapService(() => ({ coinMarketCapApiUrl: getEnv("CMC_API_URL") })),
   cvsService(() => ({ getCountervaluesServiceUrl: () => getEnv("LEDGER_COUNTERVALUES_API") })),
   dadaService(),
   earnService(() => ({ earnApiBaseUrl: getEarnApiBaseUrl() })),
+  ledgerSyncService(),
   // POC, dev only: empty disables the service.
   portfolioService(() => ({ portfolioServiceUrl: getPortfolioServiceUrl() })),
   pushDevicesService(() => ({ pushDevicesServiceUrl: getEnv("PUSH_DEVICES_SERVICE_URL") })),

@@ -191,6 +191,7 @@
     "@features/platform-intent-complete-accounts": "workspace:^",
     "@features/platform-intent-hyperliquid-sign": "workspace:^",
     "@features/platform-key-ring": "workspace:^",
+    "@features/platform-ledger-sync": "workspace:^",
     "@features/platform-market-countervalues": "workspace:^",
     "@features/platform-observability-redaction": "workspace:^",
     "@features/platform-pay-analytics": "workspace:^",
