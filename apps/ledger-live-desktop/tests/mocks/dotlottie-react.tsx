@@ -2,7 +2,6 @@ import React from "react";
 
 /**
  * Mock for @lottiefiles/dotlottie-react (ESM-only) so Jest can run without transforming node_modules.
- * LoadingOverlay uses: <DotLottieReact src={...} loop autoplay style={...} />
  */
 export function DotLottieReact({
   style,
