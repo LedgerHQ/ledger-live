@@ -2,7 +2,11 @@ import { renderHook, waitFor } from "tests/testSetup";
 import { Flow, Step } from "~/renderer/reducers/walletSync";
 import { useRemoveMember } from "../hooks/useRemoveMember";
 import { KeyRingMemberIdSchema } from "@domain/entity-key-ring";
-import { toKeyRingError, type KeyRingMember } from "@features/platform-key-ring";
+import {
+  classifyKeyRingError,
+  toKeyRingError,
+  type KeyRingMember,
+} from "@features/platform-key-ring";
 import { keyRingTreeUpdateFixture } from "@features/platform-key-ring/testing";
 import { mockKeyRingTreeRecord } from "@domain/entity-key-ring/schema.mock";
 import { mockKeyRingState } from "@domain/entity-key-ring/slice.mock";
@@ -85,16 +89,26 @@ describe("useRemoveMember", () => {
     expect(result.current.error).toBeNull();
   });
 
-  it("should set an error without calling the key ring when this instance is not a member", async () => {
-    const { result } = renderHook(
-      () => useRemoveMember({ device: mockDevice, member: mockMember }),
-      { initialState: { ...initialState, trustchain: mockKeyRingState({ trustchain: null }) } },
-    );
+  it.each([
+    ["key tree", { trustchain: null }],
+    ["member key", { memberCredentials: null }],
+  ])(
+    "should fail as a removed member without calling the key ring when there is no %s",
+    async (_missing, state) => {
+      const { result } = renderHook(
+        () => useRemoveMember({ device: mockDevice, member: mockMember }),
+        { initialState: { ...initialState, trustchain: mockKeyRingState(state) } },
+      );
 
-    await waitFor(() => expect(result.current.error).toBeInstanceOf(Error));
-    expect(result.current.error?.message).toBe("trustchain or memberCredentials is not set");
-    expect(Mocks.removeMember).not.toHaveBeenCalled();
-  });
+      await waitFor(() => expect(result.current.error).toBeInstanceOf(Error));
+      expect(classifyKeyRingError(result.current.error)).toBe("member-removed");
+      expect(Mocks.removeMember).not.toHaveBeenCalled();
+      expect(Mocks.setFlow).not.toHaveBeenCalledWith({
+        flow: Flow.ManageInstances,
+        step: Step.UnsecuredLedger,
+      });
+    },
+  );
 
   it("should remove member and transition to success step on success", async () => {
     Mocks.removeMember.mockResolvedValue(keyRingTreeUpdateFixture(ROTATED_TREE_RECORD));

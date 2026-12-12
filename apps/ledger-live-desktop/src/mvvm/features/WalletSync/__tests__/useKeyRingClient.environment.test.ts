@@ -1,4 +1,4 @@
-import { getEnv } from "@shared/env";
+import getWalletSyncEnvironmentParams from "@ledgerhq/live-common/walletSync/getEnvironmentParams";
 import { setOverride } from "@shared/feature-flags";
 import { act, renderHook, withFlagOverrides } from "tests/testSetup";
 import { useKeyRingClient } from "../hooks/useKeyRingClient";
@@ -32,6 +32,9 @@ function environmentFlag(environment: "PROD" | "STAGING") {
 
 // The client and the watcher read the flag environment at render time, until the backends come from the app config.
 describe("key ring client environment", () => {
+  const production = getWalletSyncEnvironmentParams("PROD");
+  const staging = getWalletSyncEnvironmentParams("STAGING");
+
   beforeEach(() => {
     mockCreateKeyRingClient.mockClear();
     mockUseKeyRingCloudSync.mockClear();
@@ -45,10 +48,10 @@ describe("key ring client environment", () => {
     const productionClient = result.current.client;
 
     expect(mockCreateKeyRingClient).toHaveBeenLastCalledWith(
-      expect.objectContaining({ apiBaseUrl: getEnv("TRUSTCHAIN_API_PROD") }),
+      expect.objectContaining({ apiBaseUrl: production.trustchainApiBaseUrl }),
     );
     expect(mockUseKeyRingCloudSync).toHaveBeenLastCalledWith(
-      expect.objectContaining({ apiBaseUrl: getEnv("CLOUD_SYNC_API_PROD") }),
+      expect.objectContaining({ apiBaseUrl: production.cloudSyncApiBaseUrl }),
     );
 
     act(() => {
@@ -58,10 +61,10 @@ describe("key ring client environment", () => {
 
     expect(result.current.client).not.toBe(productionClient);
     expect(mockCreateKeyRingClient).toHaveBeenLastCalledWith(
-      expect.objectContaining({ apiBaseUrl: getEnv("TRUSTCHAIN_API_STAGING") }),
+      expect.objectContaining({ apiBaseUrl: staging.trustchainApiBaseUrl }),
     );
     expect(mockUseKeyRingCloudSync).toHaveBeenLastCalledWith(
-      expect.objectContaining({ apiBaseUrl: getEnv("CLOUD_SYNC_API_STAGING") }),
+      expect.objectContaining({ apiBaseUrl: staging.cloudSyncApiBaseUrl }),
     );
   });
 });

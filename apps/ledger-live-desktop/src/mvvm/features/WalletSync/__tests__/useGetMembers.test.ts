@@ -1,4 +1,5 @@
-import { renderHook, waitFor } from "tests/testSetup";
+import { setOverride } from "@shared/feature-flags";
+import { act, renderHook, waitFor, withFlagOverrides } from "tests/testSetup";
 import { useGetMembers } from "../hooks/useGetMembers";
 import { KeyRingMemberIdSchema } from "@domain/entity-key-ring";
 import type { KeyRingMember } from "@features/platform-key-ring";
@@ -34,6 +35,10 @@ const initialStateWithTrustchain = {
   },
 };
 
+function environmentFlag(environment: "PROD" | "STAGING") {
+  return { enabled: true, params: { environment } };
+}
+
 describe("useGetMembers", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -49,6 +54,23 @@ describe("useGetMembers", () => {
     expect(result.current.instances).toEqual(mockInstances);
     expect(result.current.isError).toBe(false);
     expect(result.current.error).toBeNull();
+  });
+
+  it("should fetch the members again when the flag environment changes", async () => {
+    const { result, store } = renderHook(() => useGetMembers(), {
+      initialState: {
+        ...withFlagOverrides({ lldWalletSync: environmentFlag("PROD") }),
+        ...initialStateWithTrustchain,
+      },
+    });
+    await waitFor(() => expect(result.current.instances).toEqual(mockInstances));
+    expect(Mocks.listMembers).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      store.dispatch(setOverride({ key: "lldWalletSync", value: environmentFlag("STAGING") }));
+    });
+
+    await waitFor(() => expect(Mocks.listMembers).toHaveBeenCalledTimes(2));
   });
 
   it("should call handleError when query fails", async () => {
