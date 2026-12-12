@@ -10,7 +10,7 @@ import {
   toKeyRingError,
   type KeyRingErrorCategory,
 } from "@features/platform-key-ring";
-import { keyRingErrorForDisplayView } from "../utils/errors";
+import { isTreeNotFoundError, keyRingErrorForDisplayView } from "../utils/errors";
 
 function v1Error(name: string, message = `${name} message`): Error {
   const error = new Error(message);
@@ -87,5 +87,20 @@ describe("the error screens of Ledger Sync", () => {
     const other = new Error("boom");
 
     expect(keyRingErrorForDisplayView(other)).toBe(other);
+  });
+});
+
+describe("isTreeNotFoundError", () => {
+  it("should match the protocol error as thrown and as wrapped by the client", () => {
+    const original = v1Error("TrustchainNotFound");
+
+    expect(isTreeNotFoundError(original)).toBe(true);
+    expect(isTreeNotFoundError(toKeyRingError(original) as Error)).toBe(true);
+    expect(isTreeNotFoundError(new KeyRingTreeNotFoundError())).toBe(true);
+  });
+
+  it("should not match another key ring failure", () => {
+    expect(isTreeNotFoundError(v1Error("TrustchainNotAllowed"))).toBe(false);
+    expect(isTreeNotFoundError(new Error("network down"))).toBe(false);
   });
 });
