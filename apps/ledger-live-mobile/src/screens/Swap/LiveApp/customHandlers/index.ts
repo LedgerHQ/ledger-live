@@ -51,6 +51,8 @@ export function useSwapCustomHandlers(
         },
         isEmbeddedSwap: exchangeParams.isEmbeddedSwap,
         sponsored: exchangeParams.sponsored,
+        sourceCurrencyCategory: exchangeParams.sourceCurrencyCategory,
+        targetCurrencyCategory: exchangeParams.targetCurrencyCategory,
       };
 
       openSwapSubScreens({

@@ -46,6 +46,8 @@ export type SwapPendingOperation = {
   swapOperation: SwapOperation;
   isEmbeddedSwap?: boolean;
   sponsored?: boolean;
+  sourceCurrencyCategory?: string[];
+  targetCurrencyCategory?: string[];
 };
 
 export type SwapHistoryParams = {
