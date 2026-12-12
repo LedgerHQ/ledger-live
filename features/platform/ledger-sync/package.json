@@ -25,7 +25,8 @@
     "@features/platform-wallet-sync": "workspace:^",
     "@ledgerhq/logs": "catalog:",
     "@shared/analytics": "workspace:^",
-    "@shared/api-services": "workspace:^"
+    "@shared/api-services": "workspace:^",
+    "zod": "catalog:"
   },
   "peerDependencies": {
     "@reduxjs/toolkit": "catalog:",
