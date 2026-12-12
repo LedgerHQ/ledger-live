@@ -58,9 +58,12 @@ flowchart TB
   `onRefreshNeeded`, never `onError`. The apps' port restores the key tree; a failed restore resets
   the key ring only for the categories the app configures in `resetOnCategories` of
   `useOnKeyRingRefreshNeeded`, and is ignored otherwise
-  ([restore or empty](./02-trustchain-sdk.md#errors--automatic-recovery)).
-- Any other error goes to `onError`. The watcher resets the key ring state and the saved document
-  when the reported error is `not-allowed` (or `member-removed`, which a cycle never reports).
+  ([restore or empty](./02-trustchain-sdk.md#errors--automatic-recovery)). A refresh that throws
+  goes to `onError` instead of escaping the cycle.
+- Any other error goes to `onError`, as does an error of the notification stream (it ends the
+  notifications, not the polling). The watcher resets the key ring state and the saved document
+  when the reported error is `not-allowed` or `member-removed`, never for `network`. It stops
+  the loop first, then resets: a response still in flight saves nothing after the reset.
 
 > [!TIP]
 > A **user intent** (rename, manual refresh, …) calls `onUserRefreshIntent()`, which reschedules
