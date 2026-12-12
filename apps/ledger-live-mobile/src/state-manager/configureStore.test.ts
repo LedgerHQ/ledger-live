@@ -1,8 +1,8 @@
 import type { ThunkDispatch, UnknownAction } from "@reduxjs/toolkit";
 import { crypto } from "@ledgerhq/hw-ledger-key-ring-protocol";
-import { HttpResponse, http } from "msw";
+import { HttpResponse, delay, http } from "msw";
 import { setupServer } from "msw/node";
-import { getAuthProvider } from "@shared/auth";
+import { AUTH_TIMEOUT_MS, getAuthProvider } from "@shared/auth";
 import { importTrustchainStoreState } from "@ledgerhq/ledger-key-ring-protocol/store";
 import { CHALLENGE } from "@ledgerhq/ledger-key-ring-protocol/__mocks__/challenge";
 import type { MemberCredentials } from "@ledgerhq/ledger-key-ring-protocol/types";
@@ -83,28 +83,8 @@ describe("mobile store", () => {
       server.close();
     });
 
-    it("should execute without a token when ledger auth is disabled by default", async () => {
-      const { store } = require("./configureStore");
-
-      await getAuthProvider(store.dispatch).withToken({ queryFn });
-
-      expect(queryFn).toHaveBeenCalledWith();
-      expect(endpoints.keycloakAuth).not.toHaveBeenCalled();
-    });
-
-    it("should authenticate with attestation when trustchain store has a root id", async () => {
-      endpoints.keycloakAuth.mockImplementation(() =>
-        HttpResponse.json({ tlv: CHALLENGE.tlv, json: CHALLENGE.json }),
-      );
-      endpoints.lkrpAuth.mockImplementation(() => HttpResponse.json("auth-code-xyz"));
-      endpoints.lkrpToken.mockImplementation(() =>
-        HttpResponse.json({ access_token: LKRP_TOKEN, token_type: "Bearer" }),
-      );
-      endpoints.tokenExchange.mockImplementation(() =>
-        HttpResponse.json({ access_token: KEYCLOAK_JWT, token_type: "Bearer" }),
-      );
-
-      const { store } = require("./configureStore");
+    function createSignedInStore() {
+      const { store } = require("./configureStore") as typeof import("./configureStore");
       store.dispatch(setOverride({ key: "lwmAuth", value: { enabled: true } }));
       store.dispatch(
         importTrustchainStoreState({
@@ -116,6 +96,37 @@ describe("mobile store", () => {
           memberCredentials: MEMBER_CREDENTIALS,
         }),
       );
+      return store;
+    }
+
+    function answerSignInsWith(keycloakJwtsInOrder: [...string[], string]) {
+      endpoints.keycloakAuth.mockImplementation(() =>
+        HttpResponse.json({ tlv: CHALLENGE.tlv, json: CHALLENGE.json }),
+      );
+      endpoints.lkrpAuth.mockImplementation(() => HttpResponse.json("auth-code-xyz"));
+      endpoints.lkrpToken.mockImplementation(() =>
+        HttpResponse.json({ access_token: LKRP_TOKEN, token_type: "Bearer" }),
+      );
+      endpoints.tokenExchange.mockImplementation(
+        keycloakTokenResponse(keycloakJwtsInOrder[keycloakJwtsInOrder.length - 1]),
+      );
+      for (const jwt of keycloakJwtsInOrder.slice(0, -1)) {
+        endpoints.tokenExchange.mockImplementationOnce(keycloakTokenResponse(jwt));
+      }
+    }
+
+    it("should execute without a token when ledger auth is disabled by default", async () => {
+      const { store } = require("./configureStore");
+
+      await getAuthProvider(store.dispatch).withToken({ queryFn });
+
+      expect(queryFn).toHaveBeenCalledWith();
+      expect(endpoints.keycloakAuth).not.toHaveBeenCalled();
+    });
+
+    it("should authenticate with attestation when trustchain store has a root id", async () => {
+      answerSignInsWith([KEYCLOAK_JWT]);
+      const store = createSignedInStore();
 
       await getAuthProvider(store.dispatch).withToken({
         queryFn,
@@ -137,6 +148,62 @@ describe("mobile store", () => {
           }),
         }),
       );
+    });
+
+    describe("when a step of the sign-in or renewal stalls", () => {
+      beforeEach(() => {
+        jest.spyOn(console, "warn").mockImplementation(() => undefined);
+      });
+
+      afterEach(() => {
+        jest.useRealTimers();
+        jest.mocked(console.warn).mockRestore();
+      });
+
+      it("should end the sign-in at the limit when the Keycloak challenge stalls", async () => {
+        server.use(
+          http.get("*/realms/:realm/protocol/openid-connect/auth", () => delay("infinite")),
+        );
+        const store = createSignedInStore();
+        jest.useFakeTimers({ doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] });
+
+        const outcome = getAuthProvider(store.dispatch)
+          .withToken({ queryFn })
+          .then(
+            () => "resolved",
+            (error: unknown) => error,
+          );
+        await jest.advanceTimersByTimeAsync(AUTH_TIMEOUT_MS);
+
+        expect(await outcome).toEqual(expect.objectContaining({ name: "AuthTimeoutError" }));
+        expect(endpoints.lkrpAuth).not.toHaveBeenCalled();
+        expect(queryFn).not.toHaveBeenCalled();
+        expect(console.warn).toHaveBeenCalledWith(
+          `The Keycloak challenge took longer than ${AUTH_TIMEOUT_MS} ms`,
+        );
+      });
+
+      it("should sign in again when the token renewal stalls", async () => {
+        const lkrpRefresh = jest.fn(() => delay("infinite"));
+        server.use(http.get(`https://${CHALLENGE.json.host}/openid/v1/token/refresh`, lkrpRefresh));
+        answerSignInsWith([makeJwt({ sub: "keycloak", exp: 1 }), KEYCLOAK_JWT]);
+        const authProvider = getAuthProvider(createSignedInStore().dispatch);
+        await authProvider.withToken({ queryFn });
+        jest.useFakeTimers({ doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] });
+
+        const renewed = authProvider.withToken({ queryFn });
+        await jest.advanceTimersByTimeAsync(AUTH_TIMEOUT_MS);
+        await renewed;
+
+        expect(lkrpRefresh).toHaveBeenCalledTimes(1);
+        expect(console.warn).toHaveBeenCalledWith(
+          `The token renewal took longer than ${AUTH_TIMEOUT_MS} ms`,
+        );
+        expect(endpoints.lkrpAuth).toHaveBeenCalledTimes(2);
+        expect(queryFn).toHaveBeenLastCalledWith(
+          expect.objectContaining({ accessToken: KEYCLOAK_JWT }),
+        );
+      });
     });
   });
 
@@ -318,6 +385,10 @@ function resolveSwapExtra(extra: unknown): { getSwapApiBaseUrl: () => unknown } 
   }
   const { getSwapApiBaseUrl } = extra;
   return { getSwapApiBaseUrl: () => getSwapApiBaseUrl() };
+}
+
+function keycloakTokenResponse(jwt: string) {
+  return () => HttpResponse.json({ access_token: jwt, token_type: "Bearer" });
 }
 
 function makeJwt(payload: Record<string, unknown>): string {

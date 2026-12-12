@@ -79,7 +79,8 @@ const store = configureStore({
         isFeatureEnabled: state => selectFeature(state, "lwdAuth").enabled ?? false,
         createAuthProvider: getState =>
           new AuthSDK(authConfig, {
-            provider: new LkrpIdentityProvider(() => getState().trustchain),
+            provider: withAuthTimeout(() => new LkrpIdentityProvider(() => getState().trustchain)),
+            fetch: withFetchTimeout((input, init) => globalThis.fetch(input, init)),
           }),
       }),
     ),
@@ -94,6 +95,18 @@ token. Without the middleware, authenticated endpoints fall back to unauthentica
 requests.
 
 A thunk reads the provider with `getAuthProvider(dispatch)`.
+
+`withAuthTimeout(createProvider)` bounds the provider's sign-in and token renewal to
+`AUTH_TIMEOUT_MS` each: every request waiting for a token waits for them, so a stalled
+one would hold them all. Past the limit they fail with `AuthTimeoutError`: `AuthSDK`
+signs in again after a renewal, and the request goes out without a token after a
+sign-in. The provider is then created again, so the abandoned call, which may still
+finish, cannot change the session that the next sign-in and renewals use: `createProvider`
+must return a new instance each time.
+`withFetchTimeout(fetch)`, passed as `AuthSDK`'s `fetch`, aborts the Keycloak
+challenge, which `AuthSDK` sends before the provider's sign-in, after `AUTH_TIMEOUT_MS`.
+A sign-in can therefore take up to twice `AUTH_TIMEOUT_MS`, and a failed renewal
+followed by a sign-in up to three times.
 
 ### Several providers
 

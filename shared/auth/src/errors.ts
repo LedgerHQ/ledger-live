@@ -9,3 +9,11 @@ export class AuthProviderMissingError extends Error {
     );
   }
 }
+
+export class AuthTimeoutError extends Error {
+  override name = "AuthTimeoutError";
+
+  constructor(step: "token renewal" | "sign-in" | "Keycloak challenge", timeoutMs: number) {
+    super(`The ${step} took longer than ${timeoutMs} ms`);
+  }
+}
