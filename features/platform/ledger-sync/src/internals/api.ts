@@ -114,13 +114,19 @@ async function listMembers(
   }
   const session = selectKeyRingSession(state);
   const result = await settle(() => client.listMembers(session));
-  if ("data" in result || signal.aborted) return result;
-  // A failure for a member that is gone is not the current member's: ask again as the latter.
-  const isCurrentMember = isSameKeyRingMember(
-    session,
-    selectKeyRingSession(readRootState(getState())),
-  );
-  return isCurrentMember ? result : listMembers(client, streamRef, getState, signal);
+  if (signal.aborted) return result;
+  // The outcome of a member that is gone is not the current member's, a list or a failure: ask
+  // again as the current member, for the same stream only.
+  const currentSession = selectKeyRingSession(readRootState(getState()));
+  if (isSameKeyRingMember(session, currentSession)) return result;
+  const currentRef = client.getStream(currentSession)?.ref;
+  const isSameStream =
+    streamRef !== null &&
+    currentRef?.treeId === streamRef.treeId &&
+    currentRef.streamPath === streamRef.streamPath;
+  return isSameStream
+    ? listMembers(client, streamRef, getState, signal)
+    : { error: abortedError() };
 }
 
 /** Invalidates the members list, which a mounted `useLedgerSyncMembers` fetches again. */
