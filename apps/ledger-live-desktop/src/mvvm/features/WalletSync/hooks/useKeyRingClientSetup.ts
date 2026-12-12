@@ -1,23 +1,22 @@
 import { getEnv } from "@shared/env";
 import type { KeyRingRuntime } from "@features/platform-key-ring";
-import { useKeyRingRuntime } from "@features/platform-ledger-sync";
+import { useKeyRingRuntime, useLedgerSyncBackends } from "@features/platform-ledger-sync";
 import type { RotationReencryptionConfig } from "@features/platform-wallet-sync";
 import { useStore } from "LLD/hooks/redux";
 import { walletSelector } from "~/renderer/reducers/wallet";
 import { useInstanceName } from "./useInstanceName";
-import { useWalletSyncBackends } from "./useWalletSyncBackends";
 
 export type KeyRingClientSetup = RotationReencryptionConfig &
   Readonly<{
     isMockEnv: boolean;
     instanceName: string;
-    trustchainApiBaseUrl: string;
+    keyRingApiBaseUrl: string;
     runtime: KeyRingRuntime;
   }>;
 
 /** What the key ring client of this app is built with, read at each render. */
 export function useKeyRingClientSetup(): KeyRingClientSetup {
-  const { trustchainApiBaseUrl, cloudSyncApiBaseUrl } = useWalletSyncBackends();
+  const { keyRingApiBaseUrl, cloudSyncApiBaseUrl } = useLedgerSyncBackends();
   const instanceName = useInstanceName();
   const isMockEnv = !!getEnv("MOCK");
   const store = useStore();
@@ -26,7 +25,7 @@ export function useKeyRingClientSetup(): KeyRingClientSetup {
   return {
     isMockEnv,
     instanceName,
-    trustchainApiBaseUrl,
+    keyRingApiBaseUrl,
     cloudSyncApiBaseUrl,
     getCurrentWSState: () => walletSelector(store.getState()).walletSync.walletSyncState,
     runtime,

@@ -1,5 +1,6 @@
 export type * from "./types";
 export * from "./analytics";
+export * from "./backends";
 export * from "./intents";
 export * from "./service";
 export * from "./walletSyncContext";
@@ -12,6 +13,7 @@ export * from "./hooks/useLedgerSyncMembers";
 export * from "./hooks/useLedgerSyncErrorRecovery";
 export * from "./hooks/useOnKeyRingRefreshNeeded";
 export * from "./hooks/useDestroyLedgerSync";
+export * from "./hooks/useLedgerSyncBackends";
 export * from "./hooks/useLedgerSyncServiceStatus";
 export * from "./hooks/useKeyRingRuntime";
 export * from "./hooks/useLedgerSyncPairingHost";

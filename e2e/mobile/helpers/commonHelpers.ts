@@ -10,7 +10,7 @@ import { NANO_APP_CATALOG_PATH } from "@e2e/utils/constants";
 import { INTERVAL } from "@e2e/utils/timeouts";
 import { isNewReceiveFlowPreset } from "@e2e/utils/featureFlagUtils";
 import { sanitizeError } from "@ledgerhq/live-e2e-shared/index";
-import { ledgerSyncEnvironment } from "@ledgerhq/live-e2e-shared/ledgerSync/environment";
+import { ledgerSyncAppConfig } from "@ledgerhq/live-e2e-shared/ledgerSync/environment";
 import { FAKE_TRONIFY_PORT } from "@ledgerhq/live-e2e-shared/tronify/constants";
 
 const BASE_DEEPLINK = "ledgerlive://";
@@ -142,7 +142,7 @@ export async function launchApp(customConfig: Detox.DeviceLaunchAppConfig = {}) 
       detoxURLBlacklistRegex: createDetoxURLBlacklistRegex(),
       mock: "0",
       disable_broadcast: isAppBroadcastDisabled() && !broadcastsReachOnlyFakeNodes ? 1 : 0,
-      ledger_sync_environment: ledgerSyncEnvironment,
+      appConfig: JSON.stringify(ledgerSyncAppConfig),
       IS_TEST: true,
       ...extraLaunchArgs,
     },

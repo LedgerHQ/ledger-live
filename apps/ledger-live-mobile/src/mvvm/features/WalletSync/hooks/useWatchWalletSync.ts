@@ -7,7 +7,6 @@ import {
   type WalletSyncUserState,
 } from "@features/platform-wallet-sync";
 import { selectKeyRingSession } from "@features/platform-key-ring";
-import { useLedgerSyncBackends } from "./useLedgerSyncBackends";
 import { bulkSetAccountNames } from "@domain/entity-account-name";
 import { selectContacts, setContacts } from "@domain/entity-contact";
 import { updateRecentAddresses } from "@domain/entity-recent-addresses";
@@ -22,7 +21,7 @@ import {
 import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
 import { walletSyncUpdate } from "@domain/entity-wallet-sync";
 import { useKeyRingClient } from "./useKeyRingClient";
-import { useOnKeyRingRefreshNeeded } from "@features/platform-ledger-sync";
+import { useLedgerSyncBackends, useOnKeyRingRefreshNeeded } from "@features/platform-ledger-sync";
 import { Dispatch } from "redux";
 import {
   walletSelector,

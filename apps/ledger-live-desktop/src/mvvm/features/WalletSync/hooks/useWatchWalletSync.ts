@@ -7,7 +7,7 @@ import {
   type WalletSyncUserState,
 } from "@features/platform-wallet-sync";
 import { selectKeyRingSession } from "@features/platform-key-ring";
-import { useOnKeyRingRefreshNeeded } from "@features/platform-ledger-sync";
+import { useLedgerSyncBackends, useOnKeyRingRefreshNeeded } from "@features/platform-ledger-sync";
 import { bulkSetAccountNames } from "@domain/entity-account-name";
 import { selectContacts, setContacts } from "@domain/entity-contact";
 import { updateRecentAddresses } from "@domain/entity-recent-addresses";
@@ -31,7 +31,6 @@ import { blacklistedTokenIdsSelector } from "~/renderer/reducers/settings";
 import { walletSyncUpdate } from "@domain/entity-wallet-sync";
 import { replaceAccounts } from "~/renderer/actions/accounts";
 import { useKeyRingClient } from "./useKeyRingClient";
-import { useWalletSyncBackends } from "./useWalletSyncBackends";
 import { Dispatch } from "redux";
 import { useFeature } from "@features/platform-feature-flags";
 import logger from "~/renderer/logger";
@@ -89,7 +88,7 @@ async function save(
 }
 
 export function useCloudSyncSDK(): KeyRingCloudSync<DistantState> {
-  const { cloudSyncApiBaseUrl } = useWalletSyncBackends();
+  const { cloudSyncApiBaseUrl } = useLedgerSyncBackends();
   const walletsync = useWalletsync();
   const getState = useGetState();
   const saveUpdate = useSaveUpdate();

@@ -271,12 +271,12 @@ function renderWalletSync({
   cursorVersion: number;
 }) {
   return renderHook(() => useWatchWalletSync(), {
+    ledgerKeyRing: "prod",
     overrideInitialState: withFlagOverrides(
       {
         llmWalletSync: {
           enabled: true,
           params: {
-            environment: "PROD",
             watchConfig: {
               notificationsEnabled: false,
               initialTimeout: 1,

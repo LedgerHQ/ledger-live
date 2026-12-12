@@ -32,7 +32,7 @@ function buildClient(setup: KeyRingClientSetup): KeyRingClient {
 
 /**
  * The app's key ring client. Every consumer shares one client, so they share its lifecycle; it is
- * rebuilt when the setup changes, such as the environment of the Ledger Sync flag. A replaced
+ * rebuilt when the setup changes, such as the backends. A replaced
  * client keeps its own rotation re-encryption, so an operation still running on it completes as
  * before.
  */

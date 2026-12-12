@@ -20,7 +20,8 @@ Logic only: hooks and functions, no component. Every hook takes the app's `KeyRi
 | `useLedgerSyncErrorRecovery` | Resets, restores or ignores after a members error, by category; `resetOnUnresolvedMembers`, `logError` |
 | `useOnKeyRingRefreshNeeded` | The `onRefreshNeeded` port of the watcher; `resetOnCategories`, `readTreeIdAt` |
 | `useDestroyLedgerSync` | Deletes the backup; `onBeforeReset`, `onAfterReset`, `onError` |
-| `useLedgerSyncServiceStatus` | Health of the key ring backend (through the client) and of Cloud Sync; `enabled` |
+| `useLedgerSyncServiceStatus` | Health of the key ring backend (through the client) and of the Cloud Sync backend of `useLedgerSyncBackends`; `enabled` |
+| `ledgerSyncBackendsExtra`, `useLedgerSyncBackends` | The key ring and Cloud Sync base URLs of the session: the app spreads the extra into its thunk `extraArgument`, from the `ledgerKeyRing` switch of its app configuration; a store without it makes the hook throw `LedgerSyncBackendsMissingError` |
 | `useKeyRingRuntime` | The key ring runtime of the thunk `extraArgument`, for the app's `createKeyRingClient` |
 | `useLedgerSyncPairingHost` | Shows the QR code another instance scans; `startBinding`, `notifyPaired`, `onFailure` |
 | `useLedgerSyncPairingJoin` | Joins the key tree of a scanned QR code; `onFailure` |
@@ -32,10 +33,11 @@ Logic only: hooks and functions, no component. Every hook takes the app's `KeyRi
 | `trackLedgerSyncActivated`, `trackLedgerSyncRejectedOnDevice` | The lifecycle events; the app passes its `flow` |
 | `ledgerSyncErrorForDisplay`, `isLedgerSyncTreeGone` | Error helpers; branch on `classifyKeyRingError` of `@features/platform-key-ring` otherwise |
 | `LedgerSyncMembersUnresolvedError` | A members `refetch` without a member key |
+| `LedgerSyncBackendsMissingError` | `useLedgerSyncBackends` in a store whose `extraArgument` holds no valid backends |
 
 ## What stays in the apps
 
-Screens, drawers, navigation and deep links; the page and button analytics and the `flow` resolution; the device intent platform definitions and executors; the composition root (`useKeyRingClient`, the device bridge); `useWatchWalletSync` and `useCloudSyncSDK`; the feature flags, passed in as values.
+Screens, drawers, navigation and deep links; the page and button analytics and the `flow` resolution; the device intent platform definitions and executors; the composition root (`useKeyRingClient`, the device bridge); `useWatchWalletSync` and `useCloudSyncSDK`; the feature flags, passed in as values; the app configuration, which gives `ledgerSyncBackendsExtra` its URLs, and the key ring client, built from `useLedgerSyncBackends`.
 
 ## Requests
 
@@ -56,7 +58,7 @@ Behaviour, the same as the query library the apps used before:
 | Key ring and Cloud Sync status | refetch | 3, after 1, 2 and 4 seconds |
 | Restore | on `refetch` only | 3, after 1, 2 and 4 seconds |
 
-While the network is down, every request waits for it, retries included, and a screen keeps the data and the error it shows, however long it lasts. The members list is keyed on the key tree stream and on the client, so a rotation, another tree or a client rebuilt after an environment change fetches it again, and two hooks share one entry. The key ring status is keyed on the client too.
+While the network is down, every request waits for it, retries included, and a screen keeps the data and the error it shows, however long it lasts. The members list is keyed on the key tree stream and on the client, so a rotation, another tree or a client rebuilt after a change of its setup fetches it again, and two hooks share one entry. The key ring status is keyed on the client too.
 
 No argument or cache entry holds a key. A request carries the client, and reads the key ring session from the store when it runs. A pairing that must keep the session it started with gets it, and its instance name, from functions, so neither is a value of the argument. A test searches the stored state and actions for them.
 

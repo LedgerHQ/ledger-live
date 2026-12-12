@@ -1,9 +1,13 @@
-import { importState } from "@shared/feature-flags";
-import getWalletSyncEnvironmentParams from "@ledgerhq/live-common/walletSync/getEnvironmentParams";
-import { act, renderHook, withFlagOverrides } from "@tests/test-renderer";
+import { renderHook } from "@tests/test-renderer";
 import { createKeyRingClient } from "@features/platform-key-ring";
-import { useKeyRingCloudSync, useWalletSyncWatcher } from "@features/platform-wallet-sync";
+import {
+  registerRotationReencryption,
+  useCloudSyncServiceStatus,
+  useKeyRingCloudSync,
+  useWalletSyncWatcher,
+} from "@features/platform-wallet-sync";
 import { useKeyRingClient } from "./useKeyRingClient";
+import { useLedgerSyncStatus } from "./useLedgerSyncStatus";
 import { useCloudSyncSDK, useWatchWalletSync } from "./useWatchWalletSync";
 
 jest.mock("@features/platform-key-ring", () => ({
@@ -17,6 +21,8 @@ jest.mock("@features/platform-wallet-sync", () => {
   return {
     ...actual,
     useKeyRingCloudSync: jest.fn(actual.useKeyRingCloudSync),
+    registerRotationReencryption: jest.fn(actual.registerRotationReencryption),
+    useCloudSyncServiceStatus: jest.fn(() => ({ error: null, isLoading: false, isError: false })),
     useWalletSyncWatcher: jest.fn(() => ({
       visualPending: false,
       walletSyncError: null,
@@ -26,8 +32,16 @@ jest.mock("@features/platform-wallet-sync", () => {
 });
 jest.mock("./useInstanceName", () => ({ useInstanceName: () => "Mobile instance" }));
 
-const PRODUCTION = getWalletSyncEnvironmentParams("PROD");
-const STAGING = getWalletSyncEnvironmentParams("STAGING");
+const BACKENDS = {
+  prod: {
+    keyRingApiBaseUrl: "https://trustchain.api.live.ledger.com",
+    cloudSyncApiBaseUrl: "https://cloud-sync.api.live.ledger.com",
+  },
+  staging: {
+    keyRingApiBaseUrl: "https://trustchain-backend.api.ledger-test.com",
+    cloudSyncApiBaseUrl: "https://cloud-sync-backend.api.ledger-test.com",
+  },
+} as const;
 
 function lastClientBaseUrl() {
   return jest.mocked(createKeyRingClient).mock.lastCall?.[0].apiBaseUrl;
@@ -42,96 +56,51 @@ describe("useKeyRingClient", () => {
     jest.clearAllMocks();
   });
 
-  it("should build the client and the Cloud Sync client of the flag's environment, and rebuild them when it changes", () => {
-    const { result, rerender, store } = renderHook(
-      () => ({ keyRing: useKeyRingClient(), cloudSync: useCloudSyncSDK() }),
-      {
-        overrideInitialState: withFlagOverrides({
-          llmWalletSync: {
-            enabled: true,
-            params: { environment: "PROD", watchConfig: {}, learnMoreLink: "" },
-          },
-        }),
-      },
-    );
-    const productionKeyRing = result.current.keyRing;
+  it.each(["prod", "staging"] as const)(
+    "should point the client, the re-encryption, the Cloud Sync client and the status at the %s backends of the app config",
+    ledgerKeyRing => {
+      const { keyRingApiBaseUrl, cloudSyncApiBaseUrl } = BACKENDS[ledgerKeyRing];
 
-    expect(lastClientBaseUrl()).toBe(PRODUCTION.trustchainApiBaseUrl);
-    expect(lastCloudSyncBaseUrl()).toBe(PRODUCTION.cloudSyncApiBaseUrl);
-
-    act(() => {
-      const featureFlags = store.getState().featureFlags;
-      const walletSync = featureFlags.resolved.llmWalletSync;
-      const params = { environment: "STAGING" as const, watchConfig: {}, learnMoreLink: "" };
-      store.dispatch(
-        importState({
-          ...featureFlags,
-          resolved: { ...featureFlags.resolved, llmWalletSync: { ...walletSync, params } },
+      renderHook(
+        () => ({
+          keyRing: useKeyRingClient(),
+          cloudSync: useCloudSyncSDK(),
+          status: useLedgerSyncStatus(),
         }),
+        { ledgerKeyRing },
       );
+
+      expect(lastClientBaseUrl()).toBe(keyRingApiBaseUrl);
+      expect(jest.mocked(registerRotationReencryption).mock.lastCall?.[1]).toMatchObject({
+        cloudSyncApiBaseUrl,
+      });
+      expect(lastCloudSyncBaseUrl()).toBe(cloudSyncApiBaseUrl);
+      expect(jest.mocked(useCloudSyncServiceStatus).mock.lastCall?.[0]).toBe(cloudSyncApiBaseUrl);
+    },
+  );
+
+  it("should rebuild the client when another session points at the other backends", () => {
+    const { result: prod } = renderHook(() => useKeyRingClient(), { ledgerKeyRing: "prod" });
+    const { result: staging } = renderHook(() => useKeyRingClient(), {
+      ledgerKeyRing: "staging",
     });
 
-    expect(lastClientBaseUrl()).toBe(STAGING.trustchainApiBaseUrl);
-    expect(lastCloudSyncBaseUrl()).toBe(STAGING.cloudSyncApiBaseUrl);
-    expect(result.current.keyRing).not.toBe(productionKeyRing);
-
-    const stagingKeyRing = result.current.keyRing;
-    const clientBuilds = jest.mocked(createKeyRingClient).mock.calls.length;
-    rerender({});
-
-    expect(result.current.keyRing).toBe(stagingKeyRing);
-    expect(createKeyRingClient).toHaveBeenCalledTimes(clientBuilds);
+    expect(staging.current).not.toBe(prod.current);
+    expect(lastClientBaseUrl()).toBe(BACKENDS.staging.keyRingApiBaseUrl);
   });
 
-  it("should hand the watcher the clients of the flag's environment, and the rebuilt ones when it changes", () => {
-    const { store } = renderHook(() => useWatchWalletSync(), {
-      overrideInitialState: withFlagOverrides({
-        llmWalletSync: {
-          enabled: true,
-          params: { environment: "PROD", watchConfig: {}, learnMoreLink: "" },
-        },
-      }),
-    });
+  it("should hand the watcher the clients built from the backends of the app config", () => {
+    renderHook(() => useWatchWalletSync(), { ledgerKeyRing: "staging" });
 
-    function watcherClients() {
-      const call = jest.mocked(useWalletSyncWatcher).mock.lastCall;
-      if (!call) throw new Error("The watcher did not render");
-      return { keyRing: call[0].keyRing, cloudSync: call[0].cloudSync };
-    }
-    function builtClients() {
-      return {
-        keyRing: jest.mocked(createKeyRingClient).mock.results.at(-1)?.value,
-        cloudSync: jest.mocked(useKeyRingCloudSync).mock.results.at(-1)?.value,
-      };
-    }
-
-    expect(lastClientBaseUrl()).toBe(PRODUCTION.trustchainApiBaseUrl);
-    expect(lastCloudSyncBaseUrl()).toBe(PRODUCTION.cloudSyncApiBaseUrl);
-    expect(watcherClients().keyRing).toBe(builtClients().keyRing);
-    expect(watcherClients().cloudSync).toBe(builtClients().cloudSync);
-    const productionClients = watcherClients();
-
-    act(() => {
-      const featureFlags = store.getState().featureFlags;
-      const walletSync = featureFlags.resolved.llmWalletSync;
-      const params = { environment: "STAGING" as const, watchConfig: {}, learnMoreLink: "" };
-      store.dispatch(
-        importState({
-          ...featureFlags,
-          resolved: { ...featureFlags.resolved, llmWalletSync: { ...walletSync, params } },
-        }),
-      );
-    });
-
-    expect(lastClientBaseUrl()).toBe(STAGING.trustchainApiBaseUrl);
-    expect(lastCloudSyncBaseUrl()).toBe(STAGING.cloudSyncApiBaseUrl);
-    expect(watcherClients().keyRing).toBe(builtClients().keyRing);
-    expect(watcherClients().cloudSync).toBe(builtClients().cloudSync);
-    expect(watcherClients().keyRing).not.toBe(productionClients.keyRing);
-    expect(watcherClients().cloudSync).not.toBe(productionClients.cloudSync);
+    const call = jest.mocked(useWalletSyncWatcher).mock.lastCall;
+    if (!call) throw new Error("The watcher did not render");
+    expect(lastClientBaseUrl()).toBe(BACKENDS.staging.keyRingApiBaseUrl);
+    expect(lastCloudSyncBaseUrl()).toBe(BACKENDS.staging.cloudSyncApiBaseUrl);
+    expect(call[0].keyRing).toBe(jest.mocked(createKeyRingClient).mock.results.at(-1)?.value);
+    expect(call[0].cloudSync).toBe(jest.mocked(useKeyRingCloudSync).mock.results.at(-1)?.value);
   });
 
-  it("should give every consumer of the same environment one client, so they share its lifecycle", () => {
+  it("should give every consumer of the same backends one client, so they share its lifecycle", () => {
     const { result } = renderHook(() => ({
       first: useKeyRingClient(),
       second: useKeyRingClient(),

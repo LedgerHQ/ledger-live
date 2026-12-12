@@ -66,7 +66,7 @@ export interface KeyRingCloudSync<Data> {
 
 /** Options of `createKeyRingCloudSync`. */
 export type KeyRingCloudSyncParams<Data> = Readonly<{
-  /** Base URL of the Cloud Sync API, from the app's environment parameters. */
+  /** Base URL of the Cloud Sync API, from the app configuration. */
   apiBaseUrl: string;
   /** Name of the synced document. The Ledger Wallet document is `liveSlug`. */
   slug: string;

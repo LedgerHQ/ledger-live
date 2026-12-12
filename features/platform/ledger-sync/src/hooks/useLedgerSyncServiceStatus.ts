@@ -3,28 +3,29 @@ import { useCloudSyncServiceStatus } from "@features/platform-wallet-sync";
 import type { LedgerSyncServiceStatus, LedgerSyncServiceStatusOptions } from "../types";
 import { errorOf, ledgerSyncApi, selectLedgerSyncOnline, statusArgOf } from "../internals/api";
 import { useLedgerSyncSelector } from "../internals/store";
+import { useLedgerSyncBackends } from "./useLedgerSyncBackends";
 
 /**
  * The health of the key ring and Cloud Sync backends, for the Ledger Sync settings and the
  * screens that warn when Ledger Sync is down. Each status is fetched on mount, focus and
  * reconnection, and retried 3 times, after 1, 2 and 4 seconds. While the network is down a request
- * waits instead of failing, and the status or error already shown stays. The app lists
- * `ledgerSyncService()` and `cloudSyncService()` in its store.
+ * waits instead of failing, and the status or error already shown stays. The Cloud Sync backend is
+ * the one of `useLedgerSyncBackends`. The app lists `ledgerSyncService()` and `cloudSyncService()`
+ * in its store.
  *
  * @example
  * ```ts
  * const { isError, error } = useLedgerSyncServiceStatus({
  *   client: useKeyRingClient(),
- *   cloudSyncApiBaseUrl,
  *   enabled: featureWalletSync?.enabled === true,
  * });
  * ```
  */
 export function useLedgerSyncServiceStatus({
   client,
-  cloudSyncApiBaseUrl,
   enabled,
 }: LedgerSyncServiceStatusOptions): LedgerSyncServiceStatus {
+  const { cloudSyncApiBaseUrl } = useLedgerSyncBackends();
   const isOnline = useLedgerSyncSelector(selectLedgerSyncOnline);
   const arg = useMemo(() => statusArgOf(client), [client]);
   keyRingStatusEndpoint.useQuerySubscription(arg, {

@@ -197,6 +197,18 @@ describe("mobile store", () => {
       }
     });
 
+    it("carries the Ledger Sync backends of the app config of the session", () => {
+      const { store } = require("./configureStore") as typeof import("./configureStore");
+      const { appConfig } = require("~/setup") as typeof import("~/setup");
+
+      expect(readExtra(store)).toMatchObject({
+        ledgerSyncBackends: {
+          keyRingApiBaseUrl: appConfig.trustchainApiBaseUrl,
+          cloudSyncApiBaseUrl: appConfig.cloudSyncApiBaseUrl,
+        },
+      });
+    });
+
     it("resolves the Earn base url through Config", () => {
       const { store } = require("./configureStore") as typeof import("./configureStore");
 

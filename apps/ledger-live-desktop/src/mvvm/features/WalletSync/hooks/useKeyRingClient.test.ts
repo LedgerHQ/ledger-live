@@ -12,14 +12,14 @@ const OTHER_RUNTIME = { kind: "KeyRingRuntime" } as KeyRingRuntime;
 const PRODUCTION_SETUP: KeyRingClientSetup = {
   isMockEnv: false,
   instanceName: "Desktop instance",
-  trustchainApiBaseUrl: "https://trustchain.production",
+  keyRingApiBaseUrl: "https://trustchain.production",
   cloudSyncApiBaseUrl: "https://cloud-sync.production",
   getCurrentWSState: () => ({ data: null, version: 0 }),
   runtime: RUNTIME,
 };
 const STAGING_SETUP: KeyRingClientSetup = {
   ...PRODUCTION_SETUP,
-  trustchainApiBaseUrl: "https://trustchain.staging",
+  keyRingApiBaseUrl: "https://trustchain.staging",
   cloudSyncApiBaseUrl: "https://cloud-sync.staging",
 };
 
@@ -121,7 +121,7 @@ describe("useKeyRingClient", () => {
     expect(createKeyRingClient).toHaveBeenCalledTimes(1);
   });
 
-  it("should rebuild the client on the new url when the flag environment changes", async () => {
+  it("should rebuild the client on the new url when the backends change", async () => {
     const { useKeyRingClient, createKeyRingClient, registerRotationReencryption } =
       await importFreshHooks();
     const { result, rerender } = renderHook(() => useKeyRingClient());

@@ -1,7 +1,6 @@
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import { getEnv, setEnv } from "@shared/env";
-import { selectRemoteFlagsReady } from "@shared/feature-flags";
 import { KeyRingTreeIdSchema, type KeyRingState } from "@domain/entity-key-ring";
 import {
   classifyKeyRingError,
@@ -9,8 +8,9 @@ import {
   type KeyRingClient,
 } from "@features/platform-key-ring";
 import { keyRingAuthChallengeFixture } from "@features/platform-key-ring/testing";
-import { renderHook, waitFor, withFlagOverrides } from "tests/testSetup";
+import { renderHook } from "tests/testSetup";
 import { useKeyRingClient } from "../hooks/useKeyRingClient";
+import { storeWithBackends } from "./storeWithBackends";
 
 jest.mock("../hooks/useInstanceName", () => ({
   useInstanceName: () => "Desktop instance",
@@ -32,9 +32,9 @@ const KEY_RING_STATE: KeyRingState = {
   },
 };
 
-// In this test suite, the fake trustchain is always a member of the PROD environment
-// and never a member of the STAGING environment.
-// So the authentication should always succeed on PROD and fail on STAGING.
+// In this test suite, the fake trustchain is always a member of the prod backends
+// and never a member of the staging backends.
+// So the authentication should always succeed on prod and fail on staging.
 const endpoints = {
   prodChallenge: jest.fn(() =>
     HttpResponse.json({
@@ -90,12 +90,7 @@ describe("useKeyRingClient", () => {
     const { authenticate } = clientFixtures();
 
     const { result } = renderHook(() => useKeyRingClient(), {
-      initialState: withFlagOverrides({
-        lldWalletSync: {
-          enabled: true,
-          params: { environment: "PROD", watchConfig: {}, learnMoreLink: "" },
-        },
-      }),
+      store: storeWithBackends("prod"),
     });
 
     await expect(authenticate(result.current)).resolves.toBe(true);
@@ -104,16 +99,11 @@ describe("useKeyRingClient", () => {
     expect(endpoints.stagingAuthenticate).not.toHaveBeenCalled();
   });
 
-  it("should reject as a removed member when the SDK uses the wrong environment", async () => {
+  it("should reject as a removed member when the app config selects the other backends", async () => {
     const { authenticate } = clientFixtures();
 
     const { result } = renderHook(() => useKeyRingClient(), {
-      initialState: withFlagOverrides({
-        lldWalletSync: {
-          enabled: true,
-          params: { environment: "STAGING", watchConfig: {}, learnMoreLink: "" },
-        },
-      }),
+      store: storeWithBackends("staging"),
     });
 
     const error = await authenticate(result.current).catch((rejection: unknown) => rejection);
@@ -125,30 +115,10 @@ describe("useKeyRingClient", () => {
     });
   });
 
-  it("should use PROD when the feature flag has not been set yet", async () => {
+  it("should use the prod backends when the app config selects none", async () => {
     const { authenticate } = clientFixtures();
 
     const { result } = renderHook(() => useKeyRingClient());
-
-    await expect(authenticate(result.current)).resolves.toBe(true);
-  });
-
-  it("should use PROD when remote feature flags fail at startup", async () => {
-    const createStore = (await import("~/state-manager/configureStore")).default;
-    const { authenticate } = clientFixtures();
-
-    jest.useFakeTimers();
-    const fetchRemoteFlags = jest.fn().mockRejectedValue(new Error("network down"));
-    const store = createStore({ fetchRemoteFlags });
-
-    await waitFor(() => {
-      expect(selectRemoteFlagsReady(store.getState())).toBe(true);
-    });
-
-    const { result } = renderHook(() => useKeyRingClient(), { store });
-
-    jest.clearAllTimers();
-    jest.useRealTimers();
 
     await expect(authenticate(result.current)).resolves.toBe(true);
   });

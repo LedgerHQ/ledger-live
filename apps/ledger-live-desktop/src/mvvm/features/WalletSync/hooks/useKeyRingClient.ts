@@ -12,7 +12,7 @@ let cached: CachedClient | null = null;
 
 /**
  * The key ring client of this app. It stays the same object while the setup it was built with
- * holds, and is rebuilt when the flag environment, the mock mode or the store runtime changes.
+ * holds, and is rebuilt when the backends, the mock mode or the store runtime change.
  * A replaced client keeps its own rotation re-encryption, so an operation still running on it
  * completes as before.
  */
@@ -28,7 +28,7 @@ function isBuiltWith(built: KeyRingClientSetup, next: KeyRingClientSetup): boole
   return (
     built.runtime === next.runtime &&
     built.isMockEnv === next.isMockEnv &&
-    built.trustchainApiBaseUrl === next.trustchainApiBaseUrl &&
+    built.keyRingApiBaseUrl === next.keyRingApiBaseUrl &&
     built.cloudSyncApiBaseUrl === next.cloudSyncApiBaseUrl
   );
 }
@@ -37,7 +37,7 @@ function buildClient(setup: KeyRingClientSetup): CachedClient {
   const client = createKeyRingClient({
     mock: setup.isMockEnv,
     instanceName: setup.instanceName,
-    apiBaseUrl: setup.trustchainApiBaseUrl,
+    apiBaseUrl: setup.keyRingApiBaseUrl,
     deviceBridge: keyRingDeviceBridge,
     runtime: setup.runtime,
   });

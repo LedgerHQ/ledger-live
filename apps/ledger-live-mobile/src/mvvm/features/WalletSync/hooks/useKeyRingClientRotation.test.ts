@@ -1,19 +1,17 @@
 import { KeyRingTreeIdSchema } from "@domain/entity-key-ring";
 import { walletSyncUpdate } from "@domain/entity-wallet-sync";
 import { makeCipher } from "@shared/cloud-sync";
-import { importState } from "@shared/feature-flags";
-import getWalletSyncEnvironmentParams from "@ledgerhq/live-common/walletSync/getEnvironmentParams";
 import type {
   KeyRingClient,
   KeyRingRotationHandler,
   KeyRingStream,
 } from "@features/platform-key-ring";
-import { act, renderHook, withFlagOverrides } from "@tests/test-renderer";
+import { act, renderHook } from "@tests/test-renderer";
 import { useKeyRingClient } from "./useKeyRingClient";
 import { http, HttpResponse, server } from "../../../../../__tests__/server";
 
-const PRODUCTION = getWalletSyncEnvironmentParams("PROD");
-const STAGING = getWalletSyncEnvironmentParams("STAGING");
+const PRODUCTION = { cloudSyncApiBaseUrl: "https://cloud-sync.api.live.ledger.com" };
+const STAGING = { cloudSyncApiBaseUrl: "https://cloud-sync-backend.api.ledger-test.com" };
 
 // Each fake client keeps the rotation handlers registered on it, like the real lifecycle does.
 const mockRotationHandlers = new Map<KeyRingClient, Set<KeyRingRotationHandler>>();
@@ -53,15 +51,8 @@ function streamOf(rootId: string, streamPath: string): KeyRingStream {
   };
 }
 
-function renderClient(environment: "PROD" | "STAGING") {
-  return renderHook(() => useKeyRingClient(), {
-    overrideInitialState: withFlagOverrides({
-      llmWalletSync: {
-        enabled: true,
-        params: { environment, watchConfig: {}, learnMoreLink: "" },
-      },
-    }),
-  });
+function renderClient(ledgerKeyRing: "prod" | "staging") {
+  return renderHook(() => useKeyRingClient(), { ledgerKeyRing });
 }
 
 const NEW_STREAM = streamOf("new-root", "m/0'/16'/1'");
@@ -121,7 +112,7 @@ describe("useKeyRingClient rotation re-encryption", () => {
 
   it("should delete the data under the old key and upload the current document under the new one when the key rotates", async () => {
     const requests = recordCloudSyncRequests(PRODUCTION.cloudSyncApiBaseUrl);
-    const { result, store } = renderClient("PROD");
+    const { result, store } = renderClient("prod");
     act(() => {
       store.dispatch(walletSyncUpdate(WS_STATE));
     });
@@ -134,27 +125,20 @@ describe("useKeyRingClient rotation re-encryption", () => {
     ]);
   });
 
-  it("should register the re-encryption on the client of the flag's environment, and again on the one that replaces it", async () => {
+  it("should register the re-encryption on the client of the backends of the app config, and again on the one of another session", async () => {
     const productionRequests = recordCloudSyncRequests(PRODUCTION.cloudSyncApiBaseUrl);
     const stagingRequests = recordCloudSyncRequests(STAGING.cloudSyncApiBaseUrl);
-    const { result, store } = renderClient("PROD");
-    const productionClient = result.current;
+    const { result: production, store: productionStore } = renderClient("prod");
+    const productionClient = production.current;
     act(() => {
-      store.dispatch(walletSyncUpdate(WS_STATE));
+      productionStore.dispatch(walletSyncUpdate(WS_STATE));
     });
 
+    const { result: staging, store: stagingStore } = renderClient("staging");
     act(() => {
-      const featureFlags = store.getState().featureFlags;
-      const walletSync = featureFlags.resolved.llmWalletSync;
-      const params = { environment: "STAGING" as const, watchConfig: {}, learnMoreLink: "" };
-      store.dispatch(
-        importState({
-          ...featureFlags,
-          resolved: { ...featureFlags.resolved, llmWalletSync: { ...walletSync, params } },
-        }),
-      );
+      stagingStore.dispatch(walletSyncUpdate(WS_STATE));
     });
-    const stagingClient = result.current;
+    const stagingClient = staging.current;
 
     expect(stagingClient).not.toBe(productionClient);
     expect(mockRotationHandlers.get(productionClient)?.size).toBe(1);
@@ -170,7 +154,7 @@ describe("useKeyRingClient rotation re-encryption", () => {
 
   it("should upload the document saved when the rotation completes, not the one saved when it started", async () => {
     const requests = recordCloudSyncRequests(PRODUCTION.cloudSyncApiBaseUrl);
-    const { result, store } = renderClient("PROD");
+    const { result, store } = renderClient("prod");
     const newerState = { data: { accounts: ["a", "b"] }, version: 8 };
     act(() => {
       store.dispatch(walletSyncUpdate(WS_STATE));
@@ -191,7 +175,7 @@ describe("useKeyRingClient rotation re-encryption", () => {
 
   it("should upload nothing when there is no saved document", async () => {
     const requests = recordCloudSyncRequests(PRODUCTION.cloudSyncApiBaseUrl);
-    const { result } = renderClient("PROD");
+    const { result } = renderClient("prod");
 
     await rotate(result.current);
 
