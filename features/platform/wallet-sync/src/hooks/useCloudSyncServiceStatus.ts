@@ -1,6 +1,7 @@
 import { skipToken } from "@reduxjs/toolkit/query";
 import { useSelector } from "react-redux";
-import { cloudSyncStatusApi, selectIsCloudSyncOnline } from "@domain/api-cloud-sync-status";
+import { cloudSyncStatusApi } from "@domain/api-cloud-sync-status";
+import { selectIsCloudSyncOnline } from "@shared/api-services";
 
 /** The name and version of the Cloud Sync backend, as it reports them. */
 export type CloudSyncServiceStatusView = Readonly<{ name: string; version: string }>;
@@ -18,9 +19,10 @@ export type CloudSyncServiceStatusResult = Readonly<{
 
 /**
  * The health of the Cloud Sync backend. Fetched on mount, focus and reconnection, and sent again 3
- * times, after 1, 2 and 4 seconds, when it fails. While the network is down, the app's
- * `setupListeners` reports it, the request waits instead of failing. The app registers
- * `cloudSyncService()` of `@shared/api-services` in its store.
+ * times, after 1, 2 and 4 seconds, when it fails. While the network is down, as the app's
+ * `setupListeners` reports it, a request waits instead of failing, retries included, and the status
+ * or failure already shown stays. The app registers `cloudSyncService()` of
+ * `@shared/api-services` in its store.
  *
  * @example
  * ```ts
@@ -35,7 +37,7 @@ export function useCloudSyncServiceStatus(
 ): CloudSyncServiceStatusResult {
   const isOnline = useSelector(selectIsCloudSyncOnline);
   statusEndpoint.useQuerySubscription(cloudSyncApiBaseUrl, {
-    skip: !enabled || !isOnline,
+    skip: !enabled,
     refetchOnMountOrArgChange: true,
     refetchOnFocus: true,
     refetchOnReconnect: true,
@@ -48,7 +50,8 @@ export function useCloudSyncServiceStatus(
   return {
     data,
     error,
-    isLoading: error === null && data === undefined && query.isFetching,
+    // Offline, a request that waits for the network is not a status being fetched.
+    isLoading: error === null && data === undefined && query.isFetching && isOnline,
     isError: error !== null,
   };
 }

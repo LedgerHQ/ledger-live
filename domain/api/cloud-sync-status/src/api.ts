@@ -31,16 +31,3 @@ export const cloudSyncStatusApi = cloudSyncApi
   });
 
 export const { useGetCloudSyncServiceStatusQuery } = cloudSyncStatusApi;
-
-/** The part of the app state this package reads: the Cloud Sync api, when the app registers it. */
-export type CloudSyncOnlineState = Readonly<{
-  [reducerPath in typeof cloudSyncApi.reducerPath]?: ReturnType<typeof cloudSyncApi.reducer>;
-}>;
-
-/**
- * Whether the network is up, as the app's `setupListeners` reports it to the Cloud Sync api. A
- * query that must not fail while offline skips itself until this is true again.
- */
-export function selectIsCloudSyncOnline(state: CloudSyncOnlineState): boolean {
-  return state[cloudSyncApi.reducerPath]?.config.online ?? true;
-}

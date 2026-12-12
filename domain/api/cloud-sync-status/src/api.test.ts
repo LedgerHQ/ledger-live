@@ -1,13 +1,8 @@
 import { configureStore } from "@reduxjs/toolkit";
-import { setupListeners } from "@reduxjs/toolkit/query";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { cloudSyncApi } from "@shared/api-services";
-import {
-  cloudSyncStatusApi,
-  selectIsCloudSyncOnline,
-  useGetCloudSyncServiceStatusQuery,
-} from "./api";
+import { cloudSyncStatusApi, useGetCloudSyncServiceStatusQuery } from "./api";
 
 const BASE_URL = "https://cloud-sync.test";
 const INFO_URL = `${BASE_URL}/_info`;
@@ -130,26 +125,5 @@ describe("getCloudSyncServiceStatus", () => {
     expect((await request).error).toMatchObject({ status: 503 });
     await jest.advanceTimersByTimeAsync(60_000);
     expect(calls).toBe(4);
-  });
-});
-
-describe("selectIsCloudSyncOnline", () => {
-  it("is true without the Cloud Sync api in the state", () => {
-    expect(selectIsCloudSyncOnline({})).toBe(true);
-  });
-
-  it("follows the network as setupListeners reports it", () => {
-    const store = makeStore();
-    const network = { goOffline: () => {} };
-    const teardown = setupListeners(store.dispatch, (dispatch, actions) => {
-      network.goOffline = () => dispatch(actions.onOffline());
-      return () => {};
-    });
-    expect(selectIsCloudSyncOnline(store.getState())).toBe(true);
-
-    network.goOffline();
-
-    expect(selectIsCloudSyncOnline(store.getState())).toBe(false);
-    teardown();
   });
 });

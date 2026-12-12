@@ -126,6 +126,23 @@ describe("useCloudSyncServiceStatus", () => {
     stopListeners();
   });
 
+  it("keeps the status it shows while the network stays down longer than the cache lifetime", async () => {
+    const { result, store, stopListeners } = renderStatus();
+    await waitFor(() => expect(result.current.data).toBeDefined());
+    jest.useFakeTimers({ doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] });
+
+    act(() => {
+      fireWindowEvent("offline");
+    });
+    await act(() => jest.advanceTimersByTimeAsync(301_000));
+    jest.useRealTimers();
+
+    expect(result.current.data).toEqual({ name: "cloud-sync", version: "1.2.3" });
+    expect(Object.keys(store.getState()[cloudSyncApi.reducerPath].queries)).toHaveLength(1);
+    expect(requests).toBe(1);
+    stopListeners();
+  });
+
   it("keeps the failure when the network goes down, until a request succeeds", async () => {
     respondWith = () => HttpResponse.json({ name: "cloud-sync" });
     const { result, stopListeners } = renderStatus();

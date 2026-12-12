@@ -19612,6 +19612,9 @@ importers:
       '@features/platform-key-ring':
         specifier: workspace:^
         version: link:../key-ring
+      '@shared/api-services':
+        specifier: workspace:^
+        version: link:../../../shared/api-services
       '@shared/cloud-sync':
         specifier: workspace:^
         version: link:../../../shared/cloud-sync
@@ -19631,9 +19634,6 @@ importers:
       '@reduxjs/toolkit':
         specifier: 'catalog:'
         version: 2.13.0(react-redux@9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1))(react@19.2.3)
-      '@shared/api-services':
-        specifier: workspace:^
-        version: link:../../../shared/api-services
       '@support/jest':
         specifier: workspace:*
         version: link:../../../support/jest

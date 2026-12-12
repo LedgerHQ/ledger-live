@@ -1,6 +1,18 @@
 import { createApi, fetchBaseQuery, retry } from "@reduxjs/toolkit/query/react";
 import { CLOUD_SYNC_REDUCER_PATH } from "./constants";
 import { cloudSyncBackoff, shouldRetryCloudSyncRequest } from "./retry";
+import { whenCloudSyncOnline } from "./waitForNetwork";
+
+const fetchQuery = fetchBaseQuery({ baseUrl: "" });
+
+// Each attempt waits for the network, retries included, as the query library did: the request
+// stays pending while offline instead of failing, so a screen keeps what it shows.
+const fetchWhenOnline: typeof fetchQuery = async (args, api, extraOptions) => {
+  if (!(await whenCloudSyncOnline(api))) {
+    return { error: { status: "FETCH_ERROR", error: "The request was aborted" } };
+  }
+  return fetchQuery(args, api, extraOptions);
+};
 
 /**
  * Endpoint-less Cloud Sync api. Register it in the store; use cases add endpoints and tags to this
@@ -11,7 +23,7 @@ import { cloudSyncBackoff, shouldRetryCloudSyncRequest } from "./retry";
  */
 export const cloudSyncApi = createApi({
   reducerPath: CLOUD_SYNC_REDUCER_PATH,
-  baseQuery: retry(fetchBaseQuery({ baseUrl: "" }), {
+  baseQuery: retry(fetchWhenOnline, {
     backoff: cloudSyncBackoff,
     retryCondition: (_error, _args, { baseQueryApi, attempt }) =>
       shouldRetryCloudSyncRequest(baseQueryApi.type, attempt),

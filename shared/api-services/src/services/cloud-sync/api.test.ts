@@ -82,6 +82,51 @@ describe("cloudSyncApi base query", () => {
     expect(fetchSpy).toHaveBeenCalledTimes(4);
   });
 
+  it("waits for the network before retrying a query, and fails only once it is up", async () => {
+    fetchSpy
+      .mockImplementationOnce(() => Promise.resolve(new Response("down", { status: 503 })))
+      .mockImplementation(() =>
+        Promise.resolve(
+          new Response(JSON.stringify({ up: true }), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          }),
+        ),
+      );
+    const { api, store } = probeStore();
+    const request = store.dispatch(api.endpoints.probeQuery.initiate("https://cloud.test/_info"));
+    let isSettled = false;
+    void request.then(() => {
+      isSettled = true;
+    });
+    await jest.advanceTimersByTimeAsync(0);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    store.dispatch(cloudSyncApi.internalActions.onOffline());
+    await jest.advanceTimersByTimeAsync(60_000);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(isSettled).toBe(false);
+
+    store.dispatch(cloudSyncApi.internalActions.onOnline());
+    await jest.advanceTimersByTimeAsync(1_000);
+
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect((await request).data).toEqual({ up: true });
+  });
+
+  it("sends nothing while the network is down", async () => {
+    const { api, store } = probeStore();
+    store.dispatch(cloudSyncApi.internalActions.onOffline());
+
+    const request = store.dispatch(api.endpoints.probeQuery.initiate("https://cloud.test/_info"));
+    await jest.advanceTimersByTimeAsync(60_000);
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    request.abort();
+    expect((await request).isError).toBe(true);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
   it("never retries a mutation", async () => {
     const { api, store } = probeStore();
     const request = store.dispatch(api.endpoints.probeMutation.initiate("https://cloud.test/x"));
