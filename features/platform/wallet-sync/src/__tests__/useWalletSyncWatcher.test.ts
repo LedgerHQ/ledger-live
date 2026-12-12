@@ -3,12 +3,14 @@
  */
 import "./jsdomEncoding";
 import { KeyRingTreeIdSchema } from "@domain/entity-key-ring";
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { Subject } from "rxjs";
 import { z } from "zod";
 import type { CloudSyncDataManager } from "@shared/cloud-sync-module";
 import {
   keyRingRuntimeExtra,
   KeyRingMemberRemovedError,
+  KeyRingNetworkError,
   KeyRingNotAllowedError,
   selectKeyRingSession,
   type KeyRingSession,
@@ -26,6 +28,11 @@ const STATE: State = { local: { value: "same" }, distant: { data: { value: "same
 const ENABLED: WalletSyncFeature = {
   enabled: true,
   params: { watchConfig: { initialTimeout: 1 } },
+};
+
+const NOTIFIED: WalletSyncFeature = {
+  enabled: true,
+  params: { watchConfig: { initialTimeout: 60000, notificationsEnabled: true } },
 };
 
 const REFRESHABLE: WalletSyncFeature = {
@@ -78,7 +85,16 @@ function fakeStream(): KeyRingStream {
   };
 }
 
-function setup(pull: () => Promise<void>, initialFeature: WalletSyncFeature = ENABLED) {
+type SetupOptions = {
+  feature?: WalletSyncFeature;
+  notifications?: Subject<number>;
+  onRefreshNeeded?: () => Promise<void>;
+};
+
+function setup(
+  pull: () => Promise<void>,
+  { feature: initialFeature = ENABLED, notifications, onRefreshNeeded: refresh }: SetupOptions = {},
+) {
   const dispatched: unknown[] = [];
   const extra = keyRingRuntimeExtra({
     getState: () => ({ trustchain: { trustchain: null, memberCredentials: null } }),
@@ -94,9 +110,9 @@ function setup(pull: () => Promise<void>, initialFeature: WalletSyncFeature = EN
     pull: jest.fn(pull),
     push: jest.fn(async () => undefined),
     destroy: jest.fn(async () => undefined),
-    listenNotifications: jest.fn(),
+    listenNotifications: jest.fn(() => notifications ?? new Subject<number>()),
   };
-  const onRefreshNeeded = jest.fn(async () => undefined);
+  const onRefreshNeeded = jest.fn(refresh ?? (async () => undefined));
   const firstSession = selectKeyRingSession({ trustchain: memberState() });
 
   const hook = renderHook(
@@ -153,6 +169,102 @@ describe("useWalletSyncWatcher", () => {
     hook.unmount();
   });
 
+  describe("an error of the notification stream", () => {
+    it.each([
+      ["not-allowed", new KeyRingNotAllowedError()],
+      ["member-removed", new KeyRingMemberRemovedError()],
+    ])("resets Ledger Sync on %s", async (_category, error) => {
+      const notifications = new Subject<number>();
+      const { hook, dispatched } = setup(async () => undefined, {
+        feature: NOTIFIED,
+        notifications,
+      });
+
+      act(() => notifications.error(error));
+
+      await waitFor(() => expect(dispatched).toHaveLength(2));
+      expect(dispatched[0]).toMatchObject({ type: "trustchain/keyRingReset" });
+      expect(dispatched[1]).toEqual({
+        type: "walletSync/walletSyncUpdate",
+        payload: { data: null, version: 0 },
+      });
+      await waitFor(() => expect(hook.result.current.walletSyncError).toBe(error));
+      hook.unmount();
+    });
+
+    it("reports a network error without resetting", async () => {
+      const notifications = new Subject<number>();
+      const { hook, dispatched } = setup(async () => undefined, {
+        feature: NOTIFIED,
+        notifications,
+      });
+      const error = new KeyRingNetworkError();
+
+      act(() => notifications.error(error));
+
+      await waitFor(() => expect(hook.result.current.walletSyncError).toBe(error));
+      expect(dispatched).toEqual([]);
+      hook.unmount();
+    });
+
+    it("stops the cycle in flight before it resets, so its response saves nothing", async () => {
+      const notifications = new Subject<number>();
+      const { hook, dispatched, cloudSync } = setup(
+        async () => new Promise<void>(() => undefined),
+        {
+          feature: {
+            enabled: true,
+            params: { watchConfig: { initialTimeout: 1, notificationsEnabled: true } },
+          },
+          notifications,
+        },
+      );
+      await waitFor(() => expect(cloudSync.pull).toHaveBeenCalledTimes(1));
+      const [, options] = jest.mocked(cloudSync.pull).mock.calls[0];
+      expect(options?.signal?.aborted).toBe(false);
+
+      act(() => notifications.error(new KeyRingNotAllowedError()));
+
+      expect(options?.signal?.aborted).toBe(true);
+      await waitFor(() => expect(dispatched).toHaveLength(2));
+      hook.unmount();
+    });
+  });
+
+  describe("a refresh that fails", () => {
+    it.each([
+      ["not-allowed", new KeyRingNotAllowedError()],
+      ["member-removed", new KeyRingMemberRemovedError()],
+    ])("resets Ledger Sync when the refresh fails with %s", async (_category, error) => {
+      const { hook, dispatched } = setup(
+        async () => {
+          throw new KeyRingMemberRemovedError();
+        },
+        { onRefreshNeeded: async () => Promise.reject(error) },
+      );
+
+      await waitFor(() => expect(dispatched).toHaveLength(2));
+      expect(dispatched[0]).toMatchObject({ type: "trustchain/keyRingReset" });
+      expect(hook.result.current.walletSyncError).toBe(error);
+      hook.unmount();
+    });
+
+    it("reports a network failure of the refresh without resetting", async () => {
+      const error = new KeyRingNetworkError();
+      const { hook, dispatched, onRefreshNeeded } = setup(
+        async () => {
+          throw new KeyRingMemberRemovedError();
+        },
+        { onRefreshNeeded: async () => Promise.reject(error) },
+      );
+
+      await waitFor(() => expect(hook.result.current.walletSyncError).toBe(error));
+      expect(onRefreshNeeded).toHaveBeenCalledTimes(1);
+      expect(dispatched).toEqual([]);
+      hook.unmount();
+    });
+  });
+
   it("stops the loop when the flag is turned off", async () => {
     const { hook, cloudSync, firstSession } = setup(async () => undefined);
     await waitFor(() => expect(cloudSync.pull).toHaveBeenCalledTimes(1));
@@ -195,7 +307,7 @@ describe("useWalletSyncWatcher", () => {
   });
 
   it("runs a manual refresh on the loop of the new session only", async () => {
-    const { hook, cloudSync } = setup(async () => undefined, REFRESHABLE);
+    const { hook, cloudSync } = setup(async () => undefined, { feature: REFRESHABLE });
     await waitFor(() => expect(cloudSync.pull).toHaveBeenCalledTimes(1));
     const refreshBeforeRestart = hook.result.current.onUserRefresh;
 
@@ -213,7 +325,7 @@ describe("useWalletSyncWatcher", () => {
   });
 
   it("does nothing on a manual refresh while the flag is off", async () => {
-    const { hook, cloudSync } = setup(async () => undefined, { enabled: false });
+    const { hook, cloudSync } = setup(async () => undefined, { feature: { enabled: false } });
     await waitFor(() => expect(hook.result.current.visualPending).toBe(false));
 
     hook.result.current.onUserRefresh();

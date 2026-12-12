@@ -1,6 +1,7 @@
 import { UpdateEvent } from "@shared/cloud-sync";
 import { CloudSyncDataManager } from "@shared/cloud-sync-module";
 import { ZodType, z } from "zod";
+import type { KeyRingCallOptions } from "./cloudSync/keyRingCloudSync";
 
 export function makeSaveNewUpdate<
   S,
@@ -26,8 +27,10 @@ export function makeSaveNewUpdate<
     version: number,
     newLocalState: LocalState | null,
   ) => Promise<void>;
-}): (event: UpdateEvent<DistantState>) => Promise<void> {
-  return async (event: UpdateEvent<DistantState>) => {
+}): (event: UpdateEvent<DistantState>, options?: KeyRingCallOptions) => Promise<void> {
+  return async (event: UpdateEvent<DistantState>, options?: KeyRingCallOptions) => {
+    const isStopped = () => options?.signal?.aborted === true;
+    if (isStopped()) return;
     switch (event.type) {
       case "new-data": {
         const state = getState();
@@ -36,6 +39,7 @@ export function makeSaveNewUpdate<
         const local = localStateSelector(state);
         const data = event.data;
         const resolved = await walletsync.resolveIncrementalUpdate(local, latest, data);
+        if (isStopped()) return;
 
         if (resolved.hasChanges) {
           const version = event.version;
@@ -81,12 +85,13 @@ export function makeLocalIncrementalUpdate<
     version: number,
     newLocalState: LocalState | null,
   ) => Promise<void>;
-}): () => Promise<void> {
-  return async () => {
+}): (options?: KeyRingCallOptions) => Promise<void> {
+  return async options => {
     const state = getState();
     const { data, version } = latestWalletStateSelector(state);
     const local = localStateSelector(state);
     const resolved = await walletsync.resolveIncrementalUpdate(local, data, data);
+    if (options?.signal?.aborted) return;
 
     if (resolved.hasChanges) {
       const localState = localStateSelector(getState());

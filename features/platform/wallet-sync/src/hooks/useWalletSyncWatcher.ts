@@ -6,7 +6,7 @@ import {
   type KeyRingDispatch,
   type KeyRingSession,
 } from "@features/platform-key-ring";
-import type { KeyRingWatchConfig } from "../cloudSync/keyRingWatchConfig";
+import type { KeyRingWatchConfig, KeyRingWatchLoopHandle } from "../cloudSync/keyRingWatchConfig";
 import type { KeyRingCloudSync } from "../cloudSync/keyRingCloudSync";
 import { makeLocalIncrementalUpdate } from "../incrementalUpdates";
 import { createKeyRingWatchLoop } from "../internals/keyRingWatchLoop";
@@ -21,8 +21,9 @@ import {
  * Runs the watch loop both apps share: pulls and pushes the Ledger Wallet document while the flag
  * is enabled and the session opens a stream, that is while this instance is a Ledger Sync member.
  * An error classified `outdated` or `member-removed` calls `onRefreshNeeded` instead of being
- * reported; a reported `not-allowed` or `member-removed` error resets the key ring state and the
- * saved document. Any port that changes identity restarts the loop, so pass module-level
+ * reported; a reported `not-allowed` or `member-removed` error, whether it comes from a cycle,
+ * from a failed refresh or from the notification stream, stops the loop and resets the key ring
+ * state and the saved document, so a response still in flight saves nothing after the reset. Any port that changes identity restarts the loop, so pass module-level
  * selectors and memoized callbacks.
  *
  * Lifecycle: while the flag is off or the session opens no stream, the hook reports no pending
@@ -85,10 +86,6 @@ export function useWalletSyncWatcher<
   );
 
   useEffect(() => {
-    if (walletSyncError && shouldResetOnError(walletSyncError)) resetLedgerSyncState(dispatch);
-  }, [dispatch, walletSyncError]);
-
-  useEffect(() => {
     const stream = openWatchedStream(keyRing, session, walletSyncFeature?.enabled);
     if (!stream) {
       onUserRefreshRef.current = noop;
@@ -105,7 +102,17 @@ export function useWalletSyncWatcher<
       saveUpdate,
     });
 
-    const { unsubscribe, onUserRefreshIntent } = createKeyRingWatchLoop({
+    let loop: KeyRingWatchLoopHandle | undefined;
+    function onLoopError(thrown: unknown) {
+      const error = toWalletSyncError(thrown);
+      if (shouldResetOnError(error)) {
+        loop?.unsubscribe();
+        resetLedgerSyncState(dispatch);
+      }
+      setWalletSyncError(error);
+    }
+
+    loop = createKeyRingWatchLoop({
       walletsync,
       cloudSync,
       stream,
@@ -115,14 +122,14 @@ export function useWalletSyncWatcher<
       getState,
       localStateSelector,
       latestDistantStateSelector,
-      onError: thrown => setWalletSyncError(toWalletSyncError(thrown)),
+      onError: onLoopError,
       onStartPolling: () => setWalletSyncError(null),
       onRefreshNeeded: () => onRefreshNeeded(session),
     });
 
-    onUserRefreshRef.current = onUserRefreshIntent;
+    onUserRefreshRef.current = loop.onUserRefreshIntent;
 
-    return unsubscribe;
+    return loop.unsubscribe;
   }, [
     walletSyncFeature,
     keyRing,
@@ -130,6 +137,7 @@ export function useWalletSyncWatcher<
     cloudSync,
     walletsync,
     getState,
+    dispatch,
     localStateSelector,
     latestDistantStateSelector,
     latestWalletStateSelector,
