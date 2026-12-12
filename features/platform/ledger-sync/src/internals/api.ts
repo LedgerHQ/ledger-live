@@ -14,7 +14,7 @@ import {
 } from "@features/platform-key-ring";
 import { LedgerSyncMembersUnresolvedError } from "../errors";
 import type { LedgerSyncCloudSyncPort } from "../types";
-import { clientIdentityOf } from "./clientIdentity";
+import { clientIdentityOf, type LedgerSyncClientId } from "./clientIdentity";
 import type { LedgerSyncRootState } from "./store";
 
 const LEDGER_SYNC_MEMBERS_TAG = "LedgerSyncMembers";
@@ -123,12 +123,12 @@ export function selectLedgerSyncOnline(state: LedgerSyncRootState): boolean {
  */
 export type LedgerSyncMembersArg = Readonly<{
   client: KeyRingClient;
-  clientId: number;
+  clientId: LedgerSyncClientId;
   streamRef: KeyRingStreamRef | null;
 }>;
 
 /** The key ring status, fetched with `client`; `clientId` as in {@link LedgerSyncMembersArg}. */
-export type LedgerSyncStatusArg = Readonly<{ client: KeyRingClient; clientId: number }>;
+export type LedgerSyncStatusArg = Readonly<{ client: KeyRingClient; clientId: LedgerSyncClientId }>;
 
 /** The argument of the members list of `streamRef`, fetched with `client`. */
 export function membersArgOf(
