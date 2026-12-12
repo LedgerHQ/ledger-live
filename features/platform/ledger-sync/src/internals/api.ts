@@ -39,8 +39,9 @@ export const ledgerSyncApi = createApi({
   endpoints: build => ({
     listLedgerSyncMembers: build.query<KeyRingMember[], LedgerSyncMembersArg>({
       queryFn: async ({ client, streamRef }, { getState, signal }) => {
-        if (!(await whenOnline(getState, signal))) return { error: abortedError() };
+        // Read before the wait: a request for a stream never fetches another one's members.
         const state = readRootState(getState());
+        if (!(await whenOnline(getState, signal))) return { error: abortedError() };
         if (!selectHasKeyRingMemberKey(state)) {
           return { error: new LedgerSyncMembersUnresolvedError(membersQueryKey(streamRef)) };
         }
@@ -66,23 +67,25 @@ export const ledgerSyncApi = createApi({
     }),
     restoreKeyRing: build.mutation<KeyRingTreeUpdate, LedgerSyncRestoreArg>({
       queryFn: async ({ client }, { getState, signal }) => {
-        if (!(await whenOnline(getState, signal))) return { error: abortedError() };
+        // Read before the wait: the restore belongs to the key ring that asked for it.
         const session = selectKeyRingSession(readRootState(getState()));
+        if (!(await whenOnline(getState, signal))) return { error: abortedError() };
         return settleWithRetries(() => client.restore(session), getState, signal);
       },
     }),
     destroyLedgerSync: build.mutation<null, LedgerSyncDestroyArg>({
       queryFn: async ({ client, cloudSync }, { getState, signal }) => {
-        if (!(await whenOnline(getState, signal))) return { error: abortedError() };
+        // Read before the wait: the destroy belongs to the key ring that asked for it.
         const session = selectKeyRingSession(readRootState(getState()));
-        return settle(async () => {
+        if (!(await whenOnline(getState, signal))) return { error: abortedError() };
+        const destroyed = await settle(async () => {
           const stream = client.getStream(session);
-          if (!stream) return null;
+          if (!stream) return;
           await cloudSync.destroy(stream);
           await client.destroy(session);
-          // A result RTK Query accepts: `undefined` logs an error in development.
-          return null;
         });
+        // A result RTK Query accepts: `undefined` logs an error in development.
+        return "error" in destroyed ? destroyed : { data: null };
       },
     }),
     /**
@@ -215,13 +218,20 @@ async function settleWithRetries<T>(
 }
 
 /** Resolves true once the network is up, false if the request is aborted while it waits. */
-async function whenOnline(getState: () => unknown, signal: AbortSignal): Promise<boolean> {
-  // Sequential: polls until the network is back, and stops with the request.
-  while (!selectLedgerSyncOnline(readRootState(getState()))) {
-    if (signal.aborted) return false;
-    await delay(ONLINE_POLL_MS, signal);
-  }
-  return true;
+function whenOnline(getState: () => unknown, signal: AbortSignal): Promise<boolean> {
+  return new Promise(resolve => {
+    const poll = setInterval(settleIfDone, ONLINE_POLL_MS);
+    signal.addEventListener("abort", settleIfDone, { once: true });
+    settleIfDone();
+
+    function settleIfDone() {
+      const isOnline = selectLedgerSyncOnline(readRootState(getState()));
+      if (!isOnline && !signal.aborted) return;
+      clearInterval(poll);
+      signal.removeEventListener("abort", settleIfDone);
+      resolve(isOnline);
+    }
+  });
 }
 
 function delay(ms: number, signal: AbortSignal): Promise<void> {

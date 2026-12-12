@@ -3,12 +3,17 @@
  */
 import { act } from "@testing-library/react";
 import { listen } from "@ledgerhq/logs";
-import { selectIsKeyRingMember, selectKeyRingTreeId } from "@domain/entity-key-ring";
+import {
+  selectHasKeyRingMemberKey,
+  selectIsKeyRingMember,
+  selectKeyRingTreeId,
+} from "@domain/entity-key-ring";
 import { mockKeyRingState } from "@domain/entity-key-ring/slice.mock";
 import {
   KeyRingError,
   KeyRingMemberRemovedError,
   KeyRingNotAllowedError,
+  commitKeyRingMemberKey,
   commitKeyRingTree,
   resetKeyRingState,
   selectKeyRingSession,
@@ -17,7 +22,7 @@ import {
 import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
 import type { KeyRingRefreshOptions } from "../types";
 import { listenToAnalytics, stopAnalytics } from "../__tests__/analytics";
-import { deferred, newTreeUpdate } from "../__tests__/fixtures";
+import { deferred, mockEnvironmentKeyRingClient, newTreeUpdate } from "../__tests__/fixtures";
 import { renderLedgerSyncHook } from "../__tests__/harness";
 import { useOnKeyRingRefreshNeeded } from "./useOnKeyRingRefreshNeeded";
 
@@ -87,6 +92,32 @@ describe("useOnKeyRingRefreshNeeded", () => {
     });
 
     expect(selectKeyRingTreeId(store.getState())).not.toBe("restored-root");
+  });
+
+  it("should not reset or track when the key ring changed since the failed restore began", async () => {
+    const failure = deferred<never>();
+    const restore = jest.fn(() => failure.promise);
+    const { result, store, sequence } = renderRefresh(fakeKeyRingClient({ restore }), DESKTOP);
+    const session = selectKeyRingSession(store.getState());
+
+    let pending!: Promise<void>;
+    act(() => {
+      pending = result.current(session);
+    });
+    const newMemberKey = await mockEnvironmentKeyRingClient().createMemberKey();
+    act(() => {
+      store.dispatch(resetKeyRingState());
+      store.dispatch(commitKeyRingMemberKey(newMemberKey));
+    });
+    sequence.length = 0;
+    await act(async () => {
+      failure.reject(new KeyRingMemberRemovedError());
+      await pending;
+    });
+
+    expect(sequence).toEqual([]);
+    expect(selectIsKeyRingMember(store.getState())).toBe(false);
+    expect(selectHasKeyRingMemberKey(store.getState())).toBe(true);
   });
 
   it("should do nothing without a member key", async () => {

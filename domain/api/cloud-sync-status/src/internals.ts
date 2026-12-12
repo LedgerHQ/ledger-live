@@ -1,4 +1,4 @@
-import type { FetchBaseQueryError, NamedSchemaError } from "@reduxjs/toolkit/query";
+import type { FetchBaseQueryError } from "@reduxjs/toolkit/query";
 import { z } from "zod";
 
 // Private to the package: no barrel re-exports this file.
@@ -13,17 +13,18 @@ export type CloudSyncServiceStatus = z.infer<typeof CloudSyncServiceStatusSchema
 
 export const CLOUD_SYNC_STATUS_TAGS = ["CloudSyncServiceStatus"] as const;
 
-/** Turns a rejected response schema into a typed error that names every failing path. */
-export function describeSchemaFailure(error: NamedSchemaError): FetchBaseQueryError {
-  const issues = error.issues
+/** The failure of a body that is not a Cloud Sync status, naming every failing path; or none. */
+export function checkCloudSyncServiceStatus(body: unknown): FetchBaseQueryError | undefined {
+  const parsed = CloudSyncServiceStatusSchema.safeParse(body);
+  if (parsed.success) return undefined;
+  const issues = parsed.error.issues
     .map(issue => {
-      const path = issue.path?.map(String).join(".");
+      const path = issue.path.map(String).join(".");
       return path ? `${path}: ${issue.message}` : issue.message;
     })
     .join("; ");
-
   return {
     status: "CUSTOM_ERROR",
-    error: `${error.schemaName} rejected the response: ${issues}`,
+    error: `The Cloud Sync status response was rejected: ${issues}`,
   };
 }

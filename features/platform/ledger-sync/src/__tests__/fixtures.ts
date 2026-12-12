@@ -61,8 +61,10 @@ export function mockEnvironmentKeyRingClient() {
 /** A promise the test settles. */
 export function deferred<T>() {
   let resolve!: (value: T) => void;
-  const promise = new Promise<T>(settle => {
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<T>((settle, fail) => {
     resolve = settle;
+    reject = fail;
   });
-  return { promise, resolve };
+  return { promise, resolve, reject };
 }

@@ -3,8 +3,19 @@
  */
 import { act, waitFor } from "@testing-library/react";
 import { setupListeners } from "@reduxjs/toolkit/query";
+import {
+  commitKeyRingMemberKey,
+  resetKeyRingState,
+  selectKeyRingSession,
+} from "@features/platform-key-ring";
+import type { KeyRingClient } from "@features/platform-key-ring";
 import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
-import { member, fakeStream, newTreeUpdate } from "../__tests__/fixtures";
+import {
+  member,
+  fakeStream,
+  mockEnvironmentKeyRingClient,
+  newTreeUpdate,
+} from "../__tests__/fixtures";
 import { renderLedgerSyncHook } from "../__tests__/harness";
 import { useDestroyLedgerSync } from "../hooks/useDestroyLedgerSync";
 import { useLedgerSyncMembers } from "../hooks/useLedgerSyncMembers";
@@ -143,6 +154,56 @@ describe("ledgerSyncApi retries", () => {
     expect(restore).not.toHaveBeenCalled();
     unsubscribe();
   });
+});
+
+describe("ledgerSyncApi offline requests", () => {
+  const dispatchers = {
+    restoreKeyRing: (store: ReturnType<typeof renderStore>, client: KeyRingClient) =>
+      store.dispatch(ledgerSyncApi.endpoints.restoreKeyRing.initiate({ client })),
+    destroyLedgerSync: (store: ReturnType<typeof renderStore>, client: KeyRingClient) =>
+      store.dispatch(
+        ledgerSyncApi.endpoints.destroyLedgerSync.initiate({
+          client,
+          cloudSync: { destroy: jest.fn().mockResolvedValue(undefined) },
+        }),
+      ),
+    listLedgerSyncMembers: (store: ReturnType<typeof renderStore>, client: KeyRingClient) =>
+      store.dispatch(
+        ledgerSyncApi.endpoints.listLedgerSyncMembers.initiate(
+          membersArgOf(client, fakeStream().ref),
+        ),
+      ),
+  };
+
+  it.each([
+    ["restoreKeyRing", "restore", newTreeUpdate()],
+    ["destroyLedgerSync", "destroy", { treeDestroyed: true }],
+    ["listLedgerSyncMembers", "listMembers", [member("member-1")]],
+  ] as const)(
+    "should send %s with the session of the key ring that asked, not the one it has when the network is back",
+    async (endpoint, method, answer) => {
+      jest.useFakeTimers();
+      const call = jest.fn().mockResolvedValue(answer);
+      const client = fakeKeyRingClient({ getStream: () => fakeStream(), [method]: call });
+      const store = renderStore();
+      const startSession = selectKeyRingSession(store.getState());
+      store.dispatch(ledgerSyncApi.internalActions.onOffline());
+
+      const request = dispatchers[endpoint](store, client);
+      await jest.advanceTimersByTimeAsync(1_000);
+      store.dispatch(resetKeyRingState());
+      store.dispatch(
+        commitKeyRingMemberKey(await mockEnvironmentKeyRingClient().createMemberKey()),
+      );
+      const latestSession = selectKeyRingSession(store.getState());
+      store.dispatch(ledgerSyncApi.internalActions.onOnline());
+      await jest.advanceTimersByTimeAsync(1_000);
+      await request;
+
+      expect(latestSession).not.toEqual(startSession);
+      expect(call).toHaveBeenCalledWith(startSession);
+    },
+  );
 });
 
 describe("ledgerSyncApi cache", () => {

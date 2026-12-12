@@ -44,6 +44,19 @@ function renderStatus(options?: Readonly<{ enabled?: boolean }>) {
   return { ...rendered, store, stopListeners };
 }
 
+// A failing status is sent again 3 times, after 1, 2 and 4 seconds, before it is an error.
+const FAILED_ATTEMPTS = 4;
+const RETRIES_TIMEOUT_MS = 10_000;
+const FAILURE_TEST_TIMEOUT_MS = 15_000;
+
+async function renderFailedStatus() {
+  const rendered = renderStatus();
+  await waitFor(() => expect(rendered.result.current.isError).toBe(true), {
+    timeout: RETRIES_TIMEOUT_MS,
+  });
+  return rendered;
+}
+
 describe("useCloudSyncServiceStatus", () => {
   const server = setupServer();
   let requests: number;
@@ -143,22 +156,25 @@ describe("useCloudSyncServiceStatus", () => {
     stopListeners();
   });
 
-  it("keeps the failure when the network goes down, until a request succeeds", async () => {
-    respondWith = () => HttpResponse.json({ name: "cloud-sync" });
-    const { result, stopListeners } = renderStatus();
-    await waitFor(() => expect(result.current.isError).toBe(true));
-    const failure = result.current.error;
+  it(
+    "keeps the failure when the network goes down, until a request succeeds",
+    async () => {
+      respondWith = () => HttpResponse.json({ name: "cloud-sync" });
+      const { result, stopListeners } = await renderFailedStatus();
+      const failure = result.current.error;
 
-    act(() => {
-      fireWindowEvent("offline");
-    });
+      act(() => {
+        fireWindowEvent("offline");
+      });
 
-    await new Promise(resolve => setTimeout(resolve, 50));
-    expect(result.current).toMatchObject({ isError: true, isLoading: false });
-    expect(result.current.error?.message).toBe(failure?.message);
-    expect(requests).toBe(1);
-    stopListeners();
-  });
+      await new Promise(resolve => setTimeout(resolve, 50));
+      expect(result.current).toMatchObject({ isError: true, isLoading: false });
+      expect(result.current.error?.message).toBe(failure?.message);
+      expect(requests).toBe(FAILED_ATTEMPTS);
+      stopListeners();
+    },
+    FAILURE_TEST_TIMEOUT_MS,
+  );
 
   it("waits for the network instead of failing when it starts offline", async () => {
     const store = makeStore();
@@ -181,6 +197,52 @@ describe("useCloudSyncServiceStatus", () => {
     stopListeners();
   });
 
+  it("does not show the status of the previous url while the status of the new one loads", async () => {
+    const otherUrl = "https://other-cloud-sync.test";
+    const gate = { release: () => {} };
+    const gated = new Promise<void>(resolve => {
+      gate.release = resolve;
+    });
+    server.use(
+      http.get(`${otherUrl}/_info`, async () => {
+        await gated;
+        return HttpResponse.json({ name: "other-cloud-sync", version: "9.9.9" });
+      }),
+    );
+    const store = makeStore();
+    const stopListeners = setupListeners(store.dispatch);
+    const { result, rerender } = renderHook(({ url }) => useCloudSyncServiceStatus(url), {
+      wrapper: providerOf(store),
+      initialProps: { url: BASE_URL },
+    });
+    await waitFor(() => expect(result.current.data?.name).toBe("cloud-sync"));
+
+    rerender({ url: otherUrl });
+
+    expect(result.current).toMatchObject({ data: undefined, isLoading: true });
+    gate.release();
+    await waitFor(() => expect(result.current.data?.name).toBe("other-cloud-sync"));
+    stopListeners();
+  });
+
+  it("keeps the last status it showed when it gets disabled", async () => {
+    const store = makeStore();
+    const stopListeners = setupListeners(store.dispatch);
+    const { result, rerender } = renderHook(
+      ({ enabled }) => useCloudSyncServiceStatus(BASE_URL, { enabled }),
+      {
+        wrapper: providerOf(store),
+        initialProps: { enabled: true },
+      },
+    );
+    await waitFor(() => expect(result.current.data).toBeDefined());
+
+    rerender({ enabled: false });
+
+    expect(result.current.data).toEqual({ name: "cloud-sync", version: "1.2.3" });
+    stopListeners();
+  });
+
   it("requests nothing when disabled", async () => {
     const { result, stopListeners } = renderStatus({ enabled: false });
 
@@ -191,42 +253,47 @@ describe("useCloudSyncServiceStatus", () => {
     stopListeners();
   });
 
-  it("reports a malformed response as an error, with the error of its own type", async () => {
-    respondWith = () => HttpResponse.json({ name: "cloud-sync" });
-    const { result, stopListeners } = renderStatus();
+  it(
+    "reports a malformed response as an error, with the error of its own type",
+    async () => {
+      respondWith = () => HttpResponse.json({ name: "cloud-sync" });
+      const { result, stopListeners } = await renderFailedStatus();
 
-    await waitFor(() => expect(result.current.isError).toBe(true), { timeout: 10_000 });
+      expect(result.current.error).toBeInstanceOf(Error);
+      expect(result.current.error?.message).toContain("version");
+      expect(result.current).toMatchObject({ data: undefined, isLoading: false });
+      stopListeners();
+    },
+    FAILURE_TEST_TIMEOUT_MS,
+  );
+  it(
+    "keeps the failure while the next request runs, until one succeeds",
+    async () => {
+      respondWith = () => HttpResponse.json({ name: "cloud-sync" });
+      const { result, stopListeners } = await renderFailedStatus();
+      const gate = { release: () => {} };
+      const gated = new Promise<void>(resolve => {
+        gate.release = resolve;
+      });
+      server.use(
+        http.get(INFO_URL, async () => {
+          requests += 1;
+          await gated;
+          return HttpResponse.json({ name: "cloud-sync", version: "2.0.0" });
+        }),
+      );
 
-    expect(result.current.error).toBeInstanceOf(Error);
-    expect(result.current.error?.message).toContain("version");
-    expect(result.current).toMatchObject({ data: undefined, isLoading: false });
-    stopListeners();
-  });
-  it("keeps the failure while the next request runs, until one succeeds", async () => {
-    respondWith = () => HttpResponse.json({ name: "cloud-sync" });
-    const { result, stopListeners } = renderStatus();
-    await waitFor(() => expect(result.current.isError).toBe(true));
-    const gate = { release: () => {} };
-    const gated = new Promise<void>(resolve => {
-      gate.release = resolve;
-    });
-    server.use(
-      http.get(INFO_URL, async () => {
-        requests += 1;
-        await gated;
-        return HttpResponse.json({ name: "cloud-sync", version: "2.0.0" });
-      }),
-    );
+      act(() => {
+        fireWindowEvent("focus");
+      });
+      await waitFor(() => expect(requests).toBe(FAILED_ATTEMPTS + 1));
 
-    act(() => {
-      fireWindowEvent("focus");
-    });
-    await waitFor(() => expect(requests).toBe(2));
-
-    expect(result.current).toMatchObject({ isError: true, isLoading: false });
-    gate.release();
-    await waitFor(() => expect(result.current.data?.version).toBe("2.0.0"));
-    expect(result.current).toMatchObject({ error: null, isError: false });
-    stopListeners();
-  });
+      expect(result.current).toMatchObject({ isError: true, isLoading: false });
+      gate.release();
+      await waitFor(() => expect(result.current.data?.version).toBe("2.0.0"));
+      expect(result.current).toMatchObject({ error: null, isError: false });
+      stopListeners();
+    },
+    FAILURE_TEST_TIMEOUT_MS,
+  );
 });
