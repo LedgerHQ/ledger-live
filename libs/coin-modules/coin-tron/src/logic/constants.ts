@@ -50,6 +50,8 @@ export const ENERGY_RENT_PAYMENT_MAX_FEE_LIMIT = 100_000_000;
 // About 1.5× what burning TRX for a USDT transfer to an empty recipient cost in October 2026
 // (195k energy at 100 sun, TRX at $0.34), so a real rental clears it with room to spare.
 export const DEFAULT_TRONIFY_MAX_RENT_AMOUNT = 10;
+// The same 1.5× in TRX: 195k energy × 100 sun × 1.5 = 29.25.
+export const DEFAULT_TRONIFY_MAX_RENT_AMOUNT_TRX = 30;
 
 // Tronify's price can move between the Review quote and the order.
 export const DEFAULT_TRONIFY_RENT_PRICE_MARGIN = 0.05;
@@ -58,15 +60,28 @@ export const DEFAULT_TRONIFY_RENT_PRICE_MARGIN = 0.05;
  * The framework's `AssetInfo` only identifies an asset, so the sponsored seam carries the unit itself. */
 export type SponsoredFeeAsset = AssetInfo & { unit: Unit };
 
-/** What Tronify rent is paid in: coin-tron always sends `extraTrxNum`, which selects Tronify's USDT
- * payment ("Flow 2"). */
+/** What a Tronify rent can be paid in. */
+export type RentPayCoin = "USDT" | "TRX";
+
+/** The asset of a rent paid in USDT. */
 export const TRONIFY_PAY_ASSET = {
   type: "trc20",
   assetReference: "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
   unit: { name: "USDT", code: "USDT", magnitude: 6 },
 } as const;
 
-/** Whether `asset` is the one Tronify takes as payment. */
+const RENT_PAY_ASSETS: Record<RentPayCoin, SponsoredFeeAsset> = {
+  USDT: TRONIFY_PAY_ASSET,
+  TRX: { type: "native", unit: TRX_UNIT },
+};
+
+/** The pay coin a provider's coin code names, or null when rent cannot be paid in it. */
+export function parseRentPayCoin(code: unknown): RentPayCoin | null {
+  const payCoin = typeof code === "string" ? code.toUpperCase() : null;
+  return payCoin === "USDT" || payCoin === "TRX" ? payCoin : null;
+}
+
+/** Whether `asset` is the USDT Tronify takes as payment. */
 export function isTronifyPayAsset(asset: AssetInfo): boolean {
   return (
     asset.type === TRONIFY_PAY_ASSET.type &&
@@ -76,14 +91,15 @@ export function isTronifyPayAsset(asset: AssetInfo): boolean {
 }
 
 /** A fresh copy per call, so a caller mutating the result never leaks into the shared constant. */
-export function tronifyPayAsset(): SponsoredFeeAsset {
-  return { ...TRONIFY_PAY_ASSET, unit: { ...TRONIFY_PAY_ASSET.unit } };
+export function tronifyPayAsset(payCoin: RentPayCoin): SponsoredFeeAsset {
+  const asset = RENT_PAY_ASSETS[payCoin];
+  return { ...asset, unit: { ...asset.unit } };
 }
 
-/** A decimal USDT amount in USDT base units, rounded up so a sub-unit amount never under-states
- * the rent. NaN when `amount` does not parse. */
-export function payAssetBaseUnits(amount: BigNumber.Value): BigNumber {
+/** A decimal amount of `payCoin` in its base units, rounded up so a sub-unit amount never
+ * under-states the rent. NaN when `amount` does not parse. */
+export function payAssetBaseUnits(amount: BigNumber.Value, payCoin: RentPayCoin): BigNumber {
   return new BigNumber(amount)
-    .shiftedBy(TRONIFY_PAY_ASSET.unit.magnitude)
+    .shiftedBy(RENT_PAY_ASSETS[payCoin].unit.magnitude)
     .integerValue(BigNumber.ROUND_CEIL);
 }

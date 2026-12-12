@@ -2,7 +2,12 @@ import type { Logger } from "@ledgerhq/coin-module-framework/config";
 import type { TronCoinConfig } from "../../config";
 import { encode58Check } from "../../network/format";
 import { EnergyRentProviderNotConfigured } from "../../types/errors";
-import { maxRentBaseUnits, rentPriceMargin, tronifyPaymentAddresses } from "./paymentPolicy";
+import {
+  assertPayCoinEnabled,
+  maxRentBaseUnits,
+  rentPriceMargin,
+  tronifyPaymentAddresses,
+} from "./paymentPolicy";
 
 const logger: jest.MockedFunction<Logger> = jest.fn();
 
@@ -87,7 +92,7 @@ describe("tronifyPaymentAddresses", () => {
 
 describe("maxRentBaseUnits", () => {
   it("defaults to 10 USDT in base units", () => {
-    expect(maxRentBaseUnits(logger, tronifyConfig({})).toFixed()).toBe("10000000");
+    expect(maxRentBaseUnits(logger, tronifyConfig({}), "USDT").toFixed()).toBe("10000000");
     expect(logger).not.toHaveBeenCalled();
   });
 
@@ -95,12 +100,14 @@ describe("maxRentBaseUnits", () => {
     ["no energyRent section", configWith(undefined)],
     ["no tronify section", configWith({ provider: "tronify" })],
   ])("defaults silently with %s", (_label, config) => {
-    expect(maxRentBaseUnits(logger, config).toFixed()).toBe("10000000");
+    expect(maxRentBaseUnits(logger, config, "USDT").toFixed()).toBe("10000000");
     expect(logger).not.toHaveBeenCalled();
   });
 
   it("honours an override, in USDT, as base units", () => {
-    expect(maxRentBaseUnits(logger, tronifyConfig({ maxRentAmount: 3 })).toFixed()).toBe("3000000");
+    const config = tronifyConfig({ maxRentAmount: 3 });
+
+    expect(maxRentBaseUnits(logger, config, "USDT").toFixed()).toBe("3000000");
     expect(logger).not.toHaveBeenCalled();
   });
 
@@ -108,7 +115,9 @@ describe("maxRentBaseUnits", () => {
     [1.2345678, "1234567"],
     [0.0000019, "1"],
   ])("should floor %s USDT to %s base units when it has more decimals than USDT", (usdt, units) => {
-    expect(maxRentBaseUnits(logger, tronifyConfig({ maxRentAmount: usdt })).toFixed()).toBe(units);
+    const config = tronifyConfig({ maxRentAmount: usdt });
+
+    expect(maxRentBaseUnits(logger, config, "USDT").toFixed()).toBe(units);
   });
 
   it.each([
@@ -120,15 +129,68 @@ describe("maxRentBaseUnits", () => {
     ["a string", "5"],
     ["null", null],
   ])("logs and falls back to the default for %s", (_label, value) => {
-    expect(maxRentBaseUnits(logger, tronifyConfig({ maxRentAmount: value })).toFixed()).toBe(
-      "10000000",
-    );
+    const config = tronifyConfig({ maxRentAmount: value });
+
+    expect(maxRentBaseUnits(logger, config, "USDT").toFixed()).toBe("10000000");
     expect(logger).toHaveBeenCalledTimes(1);
     expect(logger).toHaveBeenCalledWith(
       "tron/energyRent",
       "ignoring invalid coin-config maxRentAmount, using default",
       { value },
     );
+  });
+});
+
+describe("maxRentBaseUnits in TRX", () => {
+  it("defaults to 30 TRX in sun, whatever the USDT cap is", () => {
+    const config = tronifyConfig({ maxRentAmount: 3 });
+
+    expect(maxRentBaseUnits(logger, config, "TRX").toFixed()).toBe("30000000");
+    expect(logger).not.toHaveBeenCalled();
+  });
+
+  it("honours its own override and leaves the USDT cap alone", () => {
+    const config = tronifyConfig({ maxRentAmountTrx: 12.5 });
+
+    expect(maxRentBaseUnits(logger, config, "TRX").toFixed()).toBe("12500000");
+    expect(maxRentBaseUnits(logger, config, "USDT").toFixed()).toBe("10000000");
+  });
+
+  it("logs and falls back to the default for an invalid override", () => {
+    const config = tronifyConfig({ maxRentAmountTrx: "12" });
+
+    expect(maxRentBaseUnits(logger, config, "TRX").toFixed()).toBe("30000000");
+    expect(logger).toHaveBeenCalledWith(
+      "tron/energyRent",
+      "ignoring invalid coin-config maxRentAmountTrx, using default",
+      { value: "12" },
+    );
+  });
+});
+
+describe("assertPayCoinEnabled", () => {
+  it.each([
+    ["missing", {}],
+    ["off", { trxPaymentEnabled: false }],
+    ["a string", { trxPaymentEnabled: "true" }],
+    ["a number", { trxPaymentEnabled: 1 }],
+  ])("refuses TRX while its switch is %s, and still allows USDT", (_label, tronify) => {
+    const config = tronifyConfig(tronify);
+
+    expect(() => assertPayCoinEnabled(config, "TRX")).toThrow(EnergyRentProviderNotConfigured);
+    expect(() => assertPayCoinEnabled(config, "USDT")).not.toThrow();
+  });
+
+  it("refuses TRX when no energy rent is configured", () => {
+    expect(() => assertPayCoinEnabled(configWith(undefined), "TRX")).toThrow(
+      EnergyRentProviderNotConfigured,
+    );
+  });
+
+  it("allows TRX when its switch is true", () => {
+    expect(() =>
+      assertPayCoinEnabled(tronifyConfig({ trxPaymentEnabled: true }), "TRX"),
+    ).not.toThrow();
   });
 });
 

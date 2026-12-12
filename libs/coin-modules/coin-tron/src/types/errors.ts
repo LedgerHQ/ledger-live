@@ -167,14 +167,15 @@ export class NotEnoughGas extends Error {
 }
 
 /** Tronify's response or price is unusable. `resCode`: the REST error code; `rule`: the
- * pre-signing check that refused the payment; `payCoinAmt`: what an order priced above the
- * approved ceiling, but within the cap, charges. */
+ * pre-signing check that refused the payment; `payCoinAmt` and `payCoinCode`: what an order priced
+ * above the approved ceiling, but within the cap, charges. */
 export class TronifyApiError extends Error {
   override name = "TronifyApiError";
   resCode?: number;
   rule?: string;
   orderId?: string;
   payCoinAmt?: string;
+  payCoinCode?: string;
   constructor(message?: string, fields?: Record<string, unknown>) {
     super(message || "TronifyApiError");
     if (fields) Object.assign(this, fields);
@@ -216,7 +217,7 @@ export class EnergyRentUnsupportedIntent extends Error {
   }
 }
 
-/** The USDT balance cannot cover the transfer plus the energy rent; raised before any order exists. */
+/** The balance in the coin paying the rent cannot cover it; raised before any order exists. */
 export class EnergyRentInsufficientBalance extends Error {
   override name = "EnergyRentInsufficientBalance";
   constructor(message?: string, fields?: Record<string, unknown>) {

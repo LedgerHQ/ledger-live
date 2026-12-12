@@ -22,7 +22,7 @@ const standardOption = (): FeeOptionMeta => ({
 });
 const tronifyOption = (): FeeOptionMeta => ({
   id: TRONIFY_FEE_OPTION_ID,
-  feeAsset: tronifyPayAsset(),
+  feeAsset: tronifyPayAsset("USDT"),
 });
 
 // Fresh array per call so a caller can't mutate a shared module-level list.
