@@ -224,6 +224,30 @@ describe("runCycle", () => {
       expect(setVisualPending).not.toHaveBeenCalled();
     });
 
+    it("keeps a stopped loop's cycle end from hiding the indicator of the loop that replaced it", async () => {
+      const setVisualPending = jest.fn();
+      const stoppedPull = deferred();
+      const stopped = setup({ setVisualPending, visualConfig: { visualPendingTimeout: 50 } });
+      stopped.cloudSync.pull.mockReturnValue(stoppedPull.promise);
+      const stoppedCycle = runCycle(stopped.context);
+      stopLoop(stopped.context);
+
+      const replacementPull = deferred();
+      const replacement = setup({ setVisualPending, visualConfig: { visualPendingTimeout: 50 } });
+      replacement.cloudSync.pull.mockReturnValue(replacementPull.promise);
+      const replacementCycle = runCycle(replacement.context);
+      jest.advanceTimersByTime(50);
+      expect(setVisualPending).toHaveBeenLastCalledWith(true);
+
+      stoppedPull.finish();
+      await stoppedCycle;
+      expect(setVisualPending).toHaveBeenLastCalledWith(true);
+
+      replacementPull.finish();
+      await replacementCycle;
+      expect(setVisualPending).toHaveBeenLastCalledWith(false);
+    });
+
     it("never reports pending for a cycle shorter than the timeout", async () => {
       const setVisualPending = jest.fn();
       const { context } = setup({ setVisualPending });

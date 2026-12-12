@@ -103,9 +103,11 @@ export function useWalletSyncWatcher<
     });
 
     let loop: KeyRingWatchLoopHandle | undefined;
+    let stopRequested = false;
     function onLoopError(thrown: unknown) {
       const error = toWalletSyncError(thrown);
       if (shouldResetOnError(error)) {
+        stopRequested = true;
         loop?.unsubscribe();
         resetLedgerSyncState(dispatch);
       }
@@ -127,6 +129,8 @@ export function useWalletSyncWatcher<
       onRefreshNeeded: () => onRefreshNeeded(session),
     });
 
+    // The loop reports an error that comes while it starts before this handle exists.
+    if (stopRequested) loop.unsubscribe();
     onUserRefreshRef.current = loop.onUserRefreshIntent;
 
     return loop.unsubscribe;

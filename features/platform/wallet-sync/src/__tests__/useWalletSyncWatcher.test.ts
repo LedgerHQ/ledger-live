@@ -4,7 +4,7 @@
 import "./jsdomEncoding";
 import { KeyRingTreeIdSchema } from "@domain/entity-key-ring";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { Subject } from "rxjs";
+import { Subject, throwError, type Observable } from "rxjs";
 import { z } from "zod";
 import type { CloudSyncDataManager } from "@shared/cloud-sync-module";
 import {
@@ -17,6 +17,7 @@ import {
   type KeyRingStream,
 } from "@features/platform-key-ring";
 import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
+import { makeSaveNewUpdate } from "../incrementalUpdates";
 import type { KeyRingCloudSync } from "../cloudSync/keyRingCloudSync";
 import { useWalletSyncWatcher, type WalletSyncFeature } from "../hooks/useWalletSyncWatcher";
 
@@ -87,13 +88,30 @@ function fakeStream(): KeyRingStream {
 
 type SetupOptions = {
   feature?: WalletSyncFeature;
-  notifications?: Subject<number>;
+  notifications?: Observable<number>;
   onRefreshNeeded?: () => Promise<void>;
+  saveUpdate?: typeof saveUpdate;
 };
 
+function deferred() {
+  const held: { release: () => void; promise: Promise<void> } = {
+    release: () => undefined,
+    promise: Promise.resolve(),
+  };
+  held.promise = new Promise<void>(resolve => {
+    held.release = resolve;
+  });
+  return held;
+}
+
 function setup(
-  pull: () => Promise<void>,
-  { feature: initialFeature = ENABLED, notifications, onRefreshNeeded: refresh }: SetupOptions = {},
+  pull: KeyRingCloudSync<Doc>["pull"],
+  {
+    feature: initialFeature = ENABLED,
+    notifications,
+    onRefreshNeeded: refresh,
+    saveUpdate: save = saveUpdate,
+  }: SetupOptions = {},
 ) {
   const dispatched: unknown[] = [];
   const extra = keyRingRuntimeExtra({
@@ -134,7 +152,7 @@ function setup(
         localStateSelector,
         latestDistantStateSelector,
         latestWalletStateSelector,
-        saveUpdate,
+        saveUpdate: save,
         onRefreshNeeded,
       }),
     { initialProps: { session: firstSession, walletSyncFeature: initialFeature } },
@@ -228,6 +246,88 @@ describe("useWalletSyncWatcher", () => {
       expect(options?.signal?.aborted).toBe(true);
       await waitFor(() => expect(dispatched).toHaveLength(2));
       hook.unmount();
+    });
+
+    describe("with a response in flight", () => {
+      const NOTIFIED_NOW: WalletSyncFeature = {
+        enabled: true,
+        params: { watchConfig: { initialTimeout: 1, notificationsEnabled: true } },
+      };
+
+      // A pull that would save an old document once its response arrives, as the SDK does.
+      function holdingPull(held: ReturnType<typeof deferred>, saveUpdateOfLoop: typeof saveUpdate) {
+        const saveNewUpdate = makeSaveNewUpdate({
+          walletsync,
+          getState,
+          latestDistantStateSelector,
+          latestDistantVersionSelector: state => state.distant.version,
+          localStateSelector,
+          saveUpdate: saveUpdateOfLoop,
+        });
+        const pull: KeyRingCloudSync<Doc>["pull"] = async (_stream, options) => {
+          await held.promise;
+          await saveNewUpdate(
+            { type: "new-data", data: { value: "old document" }, version: 9 },
+            options,
+          );
+        };
+        return pull;
+      }
+
+      it("keeps walletSyncState at its reset value when the response arrives after the reset", async () => {
+        const notifications = new Subject<number>();
+        const held = deferred();
+        const saveUpdateOfLoop = jest.fn(async () => undefined);
+        const { hook, dispatched, cloudSync } = setup(holdingPull(held, saveUpdateOfLoop), {
+          feature: NOTIFIED_NOW,
+          notifications,
+          saveUpdate: saveUpdateOfLoop,
+        });
+        await waitFor(() => expect(cloudSync.pull).toHaveBeenCalledTimes(1));
+
+        act(() => notifications.error(new KeyRingNotAllowedError()));
+        await waitFor(() => expect(dispatched).toHaveLength(2));
+        held.release();
+        await new Promise(resolve => setTimeout(resolve, 20));
+
+        expect(saveUpdateOfLoop).not.toHaveBeenCalled();
+        expect(dispatched.at(-1)).toEqual({
+          type: "walletSync/walletSyncUpdate",
+          payload: { data: null, version: 0 },
+        });
+        hook.unmount();
+      });
+
+      it("saves the same response when no reset happened", async () => {
+        const held = deferred();
+        const saveUpdateOfLoop = jest.fn(async () => undefined);
+        const { hook, cloudSync } = setup(holdingPull(held, saveUpdateOfLoop), {
+          feature: NOTIFIED_NOW,
+          saveUpdate: saveUpdateOfLoop,
+        });
+        await waitFor(() => expect(cloudSync.pull).toHaveBeenCalledTimes(1));
+
+        held.release();
+
+        await waitFor(() =>
+          expect(saveUpdateOfLoop).toHaveBeenCalledWith({ value: "old document" }, 9, null),
+        );
+        hook.unmount();
+      });
+
+      it("runs no cycle after a notification stream that fails at once with not-allowed", async () => {
+        const { hook, dispatched, cloudSync } = setup(async () => undefined, {
+          feature: NOTIFIED_NOW,
+          notifications: throwError(() => new KeyRingNotAllowedError()),
+        });
+
+        await waitFor(() => expect(dispatched).toHaveLength(2));
+        await new Promise(resolve => setTimeout(resolve, 30));
+
+        expect(dispatched[0]).toMatchObject({ type: "trustchain/keyRingReset" });
+        expect(cloudSync.pull).not.toHaveBeenCalled();
+        hook.unmount();
+      });
     });
   });
 
