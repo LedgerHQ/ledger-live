@@ -25,6 +25,17 @@ import {
 import type { Dispatch, MiddlewareAPI, UnknownAction } from "@reduxjs/toolkit";
 import { LARGE_SCREEN_UPSELL_MODAL } from "@features/flow-large-screen-upsell";
 import {
+  keyRingInitialState,
+  keyRingMemberKeySet,
+  keyRingReset,
+  keyRingStateImported,
+  keyRingTreeSet,
+} from "@domain/entity-key-ring";
+import {
+  mockKeyRingMemberKeyRecord,
+  mockKeyRingTreeRecord,
+} from "@domain/entity-key-ring/schema.mock";
+import {
   cryptoAssetsApi,
   extractPersistedCALFromState,
   persistedCALContentEqual,
@@ -74,11 +85,6 @@ jest.mock("~/renderer/reducers/wallet", () => ({
   accountUserDataExportSelector: jest.fn(() => null),
   walletStateExportShouldDiffer: jest.fn(() => false),
   exportWalletState: jest.fn(s => s),
-}));
-
-jest.mock("@ledgerhq/ledger-key-ring-protocol/store", () => ({
-  trustchainStoreActionTypePrefix: "TRUSTCHAIN_STORE_",
-  trustchainStoreSelector: jest.fn(state => state.trustchain),
 }));
 
 jest.mock("@domain/api-currency-token", () => ({
@@ -479,33 +485,46 @@ describe("DBMiddleware - liveConfigOverrides branch", () => {
   });
 });
 
+const KEY_RING_ACTIONS = [
+  ["keyRingStateImported", keyRingStateImported(keyRingInitialState)],
+  ["keyRingReset", keyRingReset(mockKeyRingMemberKeyRecord())],
+  ["keyRingTreeSet", keyRingTreeSet(mockKeyRingTreeRecord())],
+  ["keyRingMemberKeySet", keyRingMemberKeySet(mockKeyRingMemberKeyRecord())],
+] as const;
+
 describe("DBMiddleware - trustchain branch", () => {
   beforeEach(() => {
     mockedSetKey.mockReset();
   });
 
-  it("persists the trustchain on TRUSTCHAIN_STORE_* actions when the app is unlocked", () => {
-    const state: FakeState = {
-      ...baseState(),
-      trustchain: { trustchain: { rootId: "root-id" }, memberCredentials: { pubkey: "ab" } },
-    };
+  it.each(KEY_RING_ACTIONS)(
+    "persists the trustchain on %s when the app is unlocked",
+    (_name, action) => {
+      const state: FakeState = {
+        ...baseState(),
+        trustchain: { trustchain: { rootId: "root-id" }, memberCredentials: { pubkey: "ab" } },
+      };
 
-    runMiddleware([state, state], { type: "TRUSTCHAIN_STORE_IMPORT_STATE" });
+      runMiddleware([state, state], action);
 
-    expect(mockedSetKey).toHaveBeenCalledWith("app", "trustchain", state.trustchain);
-  });
+      expect(mockedSetKey).toHaveBeenCalledWith("app", "trustchain", state.trustchain);
+    },
+  );
 
-  it("does not persist the trustchain while the app is locked", () => {
-    const state: FakeState = {
-      ...baseState(),
-      application: { isLocked: true },
-      trustchain: { trustchain: null, memberCredentials: { pubkey: "ab" } },
-    };
+  it.each(KEY_RING_ACTIONS)(
+    "does not persist the trustchain on %s while the app is locked",
+    (_name, action) => {
+      const state: FakeState = {
+        ...baseState(),
+        application: { isLocked: true },
+        trustchain: { trustchain: null, memberCredentials: { pubkey: "ab" } },
+      };
 
-    runMiddleware([state, state], { type: "TRUSTCHAIN_STORE_IMPORT_STATE" });
+      runMiddleware([state, state], action);
 
-    expect(mockedSetKey).not.toHaveBeenCalled();
-  });
+      expect(mockedSetKey).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe("DBMiddleware - agent intent identity branch", () => {

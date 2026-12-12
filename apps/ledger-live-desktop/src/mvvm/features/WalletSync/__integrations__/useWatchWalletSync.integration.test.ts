@@ -1,26 +1,34 @@
-import { EMPTY } from "rxjs";
 import { getEnv, setEnv } from "@shared/env";
-import { makeCipher } from "@shared/cloud-sync";
-import { v1CloudSyncKey } from "@features/platform-wallet-sync/legacy";
-import { getSdk } from "@ledgerhq/ledger-key-ring-protocol";
-import type { MemberCredentials, Trustchain } from "@ledgerhq/ledger-key-ring-protocol/types";
+import { makeCipher, type CloudSyncKey } from "@shared/cloud-sync";
+import {
+  keyRingInitialState,
+  KeyRingTreeIdSchema,
+  type KeyRingMemberKeyRecord,
+  type KeyRingTreeRecord,
+} from "@domain/entity-key-ring";
+import {
+  mockKeyRingMemberKeyRecord,
+  mockKeyRingTreeRecord,
+} from "@domain/entity-key-ring/schema.mock";
+import { createKeyRingClient, selectKeyRingSession } from "@features/platform-key-ring";
+import { keyRingRuntimeExtra } from "@features/platform-key-ring/store";
 import { accountsSyncModule } from "@ledgerhq/live-wallet/accounts";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { HttpResponse, http, server } from "tests/server";
 import { renderHook, waitFor, withFlagOverrides } from "tests/testSetup";
 import { useWatchWalletSync } from "../hooks/useWatchWalletSync";
+import { keyRingDeviceBridge } from "../keyRingDeviceBridge";
 import type { Account } from "@ledgerhq/types-live";
 
 const originalMockEnv = getEnv("MOCK");
 const cloudSyncApiBaseUrl = getEnv("CLOUD_SYNC_API_PROD");
 
-const trustchain: Trustchain = {
-  rootId: "mock-root-id-cursor-regression",
-  applicationPath: "m/0'/16'/0'",
+const trustchain: KeyRingTreeRecord = mockKeyRingTreeRecord({
+  rootId: KeyRingTreeIdSchema.parse("mock-root-id-cursor-regression"),
   walletSyncEncryptionKey: "1".padStart(64, "0"),
-};
+});
 
-const memberCredentials: MemberCredentials = {
+const memberCredentials: KeyRingMemberKeyRecord = {
   pubkey: "mock-pub-key-cursor-regression",
   privatekey: "mock-private-key-cursor-regression",
 };
@@ -305,18 +313,31 @@ function descriptorsFor(accounts: Account[]) {
   ).nextState;
 }
 
-function trustchainSdk() {
-  return getSdk(
-    true,
-    { applicationId: 16, name: "Cursor regression", apiBaseUrl: "foo" },
-    () => () => EMPTY,
+function cloudSyncKeyOf(targetTrustchain: KeyRingTreeRecord): CloudSyncKey {
+  const client = createKeyRingClient({
+    mock: true,
+    instanceName: "Cursor regression",
+    apiBaseUrl: "foo",
+    deviceBridge: keyRingDeviceBridge,
+    runtime: keyRingRuntimeExtra({ getState: () => ({ trustchain: keyRingInitialState }) })
+      .keyRingRuntime,
+  });
+  const stream = client.getStream(
+    selectKeyRingSession({ trustchain: { trustchain: targetTrustchain, memberCredentials } }),
   );
+  if (!stream) throw new Error("the key ring state has no stream");
+  return {
+    rootId: stream.ref.treeId,
+    path: stream.ref.streamPath,
+    encrypt: data => stream.encrypt(data),
+    decrypt: data => stream.decrypt(data),
+  };
 }
 
-function encrypt(targetTrustchain: Trustchain, payload: unknown): Promise<string> {
-  return makeCipher(v1CloudSyncKey(trustchainSdk(), targetTrustchain)).encrypt(payload);
+function encrypt(targetTrustchain: KeyRingTreeRecord, payload: unknown): Promise<string> {
+  return makeCipher(cloudSyncKeyOf(targetTrustchain)).encrypt(payload);
 }
 
-function decrypt(targetTrustchain: Trustchain, payload: string): Promise<unknown> {
-  return makeCipher(v1CloudSyncKey(trustchainSdk(), targetTrustchain)).decrypt(payload);
+function decrypt(targetTrustchain: KeyRingTreeRecord, payload: string): Promise<unknown> {
+  return makeCipher(cloudSyncKeyOf(targetTrustchain)).decrypt(payload);
 }

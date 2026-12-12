@@ -1,11 +1,11 @@
 import React, { useState } from "react";
 import type { ExecutorState, Intent } from "@features/platform-device-intent";
-import type { LedgerSyncJobState } from "@features/platform-intent-wallet-sync";
+import type { KeyRingJobState } from "@features/platform-key-ring";
 import { LedgerSyncDeviceIntentExecutorLWD } from "./LedgerSyncDeviceIntentExecutorLWD";
 
 type LedgerSyncIntentRunProps<Input, Result> = Readonly<{
   /** Builds the intent of the run, once, when the run mounts. */
-  createRunIntent: () => Intent<LedgerSyncJobState, Input, undefined, Result>;
+  createRunIntent: () => Intent<KeyRingJobState, Input, undefined, Result>;
   onUserCancel: () => void;
   onExecutorStateChanged?: (executorState: ExecutorState) => void;
 }>;

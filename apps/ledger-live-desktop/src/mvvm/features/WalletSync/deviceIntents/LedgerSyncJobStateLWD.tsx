@@ -1,14 +1,14 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { dmkToLedgerDeviceIdMap } from "@ledgerhq/live-dmk-shared";
-import type { LedgerSyncJobState } from "@features/platform-intent-wallet-sync";
+import type { KeyRingJobState } from "@features/platform-key-ring";
 import { InfoState } from "@shared/ui-info-state";
 import { DeviceBlocker } from "~/renderer/components/DeviceAction/DeviceBlocker";
 import { ContinueOnDevice } from "LLD/components/DeviceIntentExecutor/components/DeviceGenericStates/ContinueOnDevice";
 import { LoadingContent } from "LLD/components/DeviceIntentExecutor/components/DeviceGenericStates/LoadingContent";
 
 type LedgerSyncJobStateLWDProps = Readonly<{
-  jobState: LedgerSyncJobState | undefined;
+  jobState: KeyRingJobState | undefined;
   onClose: () => void;
   /** Prefixes every testID, so each intent keeps its own. */
   testID: string;
