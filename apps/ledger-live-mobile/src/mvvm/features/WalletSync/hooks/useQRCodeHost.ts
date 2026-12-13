@@ -43,12 +43,18 @@ export function useQRCodeHost({ currentOption }: Props) {
       }),
     onDigitsCleared: () => setPinCode(null),
     getActivatedEventProperties: () => ({ flow: trackingFlow }),
-    onFailure: ({ category }) => {
-      if (category === "pairing-invalid-code" || category === "pairing-protocol") {
-        setCurrentStep(Steps.SyncError);
-      }
-      if (category === "no-tree-for-seed") {
-        setCurrentStep(Steps.UnbackedError);
+    onFailure: ({ outcome }) => {
+      switch (outcome) {
+        case "invalid-code":
+        case "retry-qr":
+          setCurrentStep(Steps.SyncError);
+          break;
+        case "unbacked":
+          setCurrentStep(Steps.UnbackedError);
+          break;
+        case "already-member":
+          setCurrentStep(Steps.QrCodeMethod);
+          break;
       }
     },
   });

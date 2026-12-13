@@ -131,7 +131,7 @@ describe("onJoinFailed", () => {
     const error = new KeyRingError("pairing-invalid-qr-code");
 
     expect(onJoinFailed(context, error)).toBeUndefined();
-    expect(options.onFailure).toHaveBeenCalledWith(error);
+    expect(options.onFailure).toHaveBeenCalledWith({ outcome: undefined, error });
     expect(options.onJoined).not.toHaveBeenCalled();
   });
 

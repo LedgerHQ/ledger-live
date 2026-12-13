@@ -9,6 +9,7 @@ import type {
   KeyRingTreeUpdate,
 } from "@features/platform-key-ring";
 import type { KeyRingCloudSync } from "@features/platform-wallet-sync";
+import type { LedgerSyncPairingOutcome } from "./pairingOutcome";
 
 /** The `flow` property of the Ledger Sync events, or none. Each app resolves it its own way. */
 export type LedgerSyncFlowProperties = Readonly<{ flow?: string }>;
@@ -146,8 +147,8 @@ export type LedgerSyncServiceStatus = Readonly<{
 
 /** A failure of `useLedgerSyncPairingHost` other than a closed channel. */
 export type LedgerSyncPairingHostFailure = Readonly<{
-  /** Undefined for an error that is not a key ring error. */
-  category: KeyRingErrorCategory | undefined;
+  /** Undefined for a failure that asks nothing of the app. */
+  outcome: LedgerSyncPairingOutcome | undefined;
   error: Error;
   /** Shows a new QR code. */
   restart: () => void;
@@ -188,6 +189,13 @@ export type LedgerSyncPairingHost = Readonly<{
   start: () => void;
 }>;
 
+/** A failure of `useLedgerSyncPairingJoin`. */
+export type LedgerSyncPairingJoinFailure = Readonly<{
+  /** Undefined for a failure that asks nothing of the app. */
+  outcome: LedgerSyncPairingOutcome | undefined;
+  error: unknown;
+}>;
+
 /** Options of `useLedgerSyncPairingJoin`. */
 export type LedgerSyncPairingJoinOptions = Readonly<{
   client: KeyRingClient;
@@ -198,7 +206,7 @@ export type LedgerSyncPairingJoinOptions = Readonly<{
   /** The pairing succeeded, after the digits state is cleared. */
   onJoined: () => void;
   /** Returns true when the app handled the failure; any other failure is thrown again. */
-  onFailure: (error: unknown) => boolean;
+  onFailure: (failure: LedgerSyncPairingJoinFailure) => boolean;
 }>;
 
 /** What `useLedgerSyncPairingJoin` returns. */

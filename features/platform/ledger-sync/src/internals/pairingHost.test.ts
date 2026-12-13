@@ -147,26 +147,26 @@ describe("onPairingFailed", () => {
     expect(options.onFailure).not.toHaveBeenCalled();
   });
 
-  it("should report a key ring error with its category and the latest start", () => {
+  it("should report a key ring error with its outcome and the latest start", () => {
     const { context, options, start } = setup();
     const error = new KeyRingError("pairing-protocol");
 
     onPairingFailed(context, error);
 
     expect(options.onFailure).toHaveBeenCalledWith({
-      category: "pairing-protocol",
+      outcome: "retry-qr",
       error,
       restart: start,
     });
   });
 
-  it("should report an error that is not a key ring error without a category", () => {
+  it("should report an error that is not a key ring error without an outcome", () => {
     const { context, options, start } = setup();
     const error = new Error("boom");
 
     onPairingFailed(context, error);
 
-    expect(options.onFailure).toHaveBeenCalledWith({ category: undefined, error, restart: start });
+    expect(options.onFailure).toHaveBeenCalledWith({ outcome: undefined, error, restart: start });
     expect(start).not.toHaveBeenCalled();
   });
 });

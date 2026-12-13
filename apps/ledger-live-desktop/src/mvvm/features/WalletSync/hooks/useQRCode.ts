@@ -51,19 +51,19 @@ export function useQRCode({ sourcePage }: { sourcePage?: AnalyticsPage }) {
     },
     onDigitsCleared: () => dispatch(setQrCodePinCode(null)),
     getActivatedEventProperties: () => walletSyncEntryFlowProperties(AnalyticsFlow),
-    onFailure: ({ category, restart }) => {
-      switch (category) {
-        case "pairing-invalid-code":
+    onFailure: ({ outcome, restart }) => {
+      switch (outcome) {
+        case "invalid-code":
           dispatch(setFlow({ flow: Flow.Synchronize, step: Step.PinCodeError }));
           break;
-        case "pairing-protocol":
+        case "retry-qr":
           if (walletSyncStepSelector(store.getState()) === Step.SynchronizeWithQRCode) {
             restart();
           } else {
             dispatch(setFlow({ flow: Flow.Synchronize, step: Step.SynchronizeWithQRCode }));
           }
           break;
-        case "no-tree-for-seed":
+        case "unbacked":
           dispatch(setFlow({ flow: Flow.Synchronize, step: Step.UnbackedError }));
           break;
         case "already-member":

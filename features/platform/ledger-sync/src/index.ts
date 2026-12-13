@@ -3,6 +3,7 @@ export * from "./analytics";
 export * from "./backends";
 export * from "./failureScreen";
 export * from "./intents";
+export * from "./pairingOutcome";
 export * from "./service";
 export * from "./walletSyncContext";
 export * from "./logic/errors";

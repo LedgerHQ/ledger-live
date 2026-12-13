@@ -14,7 +14,8 @@ import { useLedgerSyncDispatch, useLedgerSyncSelector } from "../internals/store
 
 /**
  * Joins the key tree of the instance whose QR code was scanned: asks for the digits it shows,
- * then stores the key tree. A failure `onFailure` does not handle is thrown again.
+ * then stores the key tree. A failure `onFailure` does not handle is thrown again; it gets the
+ * `ledgerSyncPairingOutcome` of the failure.
  *
  * A pairing outlives renders: when it ends, `onJoinSucceeded` and `onJoinFailed` read the options
  * and the membership of the latest render, not those it started with.

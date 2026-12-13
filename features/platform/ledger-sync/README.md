@@ -23,8 +23,9 @@ Logic only: hooks and functions, no component. Every hook takes the app's `KeyRi
 | `useLedgerSyncServiceStatus` | Health of the key ring backend (through the client) and of the Cloud Sync backend of `useLedgerSyncBackends`; `enabled` |
 | `ledgerSyncBackendsExtra`, `useLedgerSyncBackends` | The key ring and Cloud Sync base URLs of the session: the app spreads the extra into its thunk `extraArgument`, from the `ledgerKeyRing` switch of its app configuration; a store without it makes the hook throw `LedgerSyncBackendsMissingError` |
 | `useKeyRingRuntime` | The key ring runtime of the thunk `extraArgument`, for the app's `createKeyRingClient` |
-| `useLedgerSyncPairingHost` | Shows the QR code another instance scans; `startBinding`, `notifyPaired`, `onFailure` |
-| `useLedgerSyncPairingJoin` | Joins the key tree of a scanned QR code; `onFailure` |
+| `useLedgerSyncPairingHost` | Shows the QR code another instance scans; `startBinding`, `notifyPaired`, `onFailure` with the outcome of the failure |
+| `useLedgerSyncPairingJoin` | Joins the key tree of a scanned QR code; `onFailure` with the outcome of the failure |
+| `ledgerSyncPairingOutcome` | The outcome of a pairing failure: `invalid-code`, `retry-qr`, `unbacked` or `already-member`; each app shows its own screen |
 | `useLedgerSyncActivation`, `useLedgerSyncMemberRemoval` | The legacy (non-DIE) device calls; each returns the function that takes the options and resolves a `LedgerSyncDeviceOutcome`: `done`, `rejected` (refused on the device) or `failed` with a key ring reason |
 | `useLedgerSyncResultAcceptance` | Accepts device intent results once per Ledger Sync |
 | `buildAddMemberIntentInput`, `buildRemoveMemberIntentInput`, `ledgerSyncResultOrder` | Device intent inputs with the one result order of the process |

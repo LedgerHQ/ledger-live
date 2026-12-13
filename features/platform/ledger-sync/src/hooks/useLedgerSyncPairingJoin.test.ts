@@ -122,7 +122,7 @@ describe("useLedgerSyncPairingJoin", () => {
     });
 
     expect(outcome).toBeUndefined();
-    expect(onFailure).toHaveBeenCalledWith(error);
+    expect(onFailure).toHaveBeenCalledWith({ outcome: undefined, error });
     expect(onJoined).not.toHaveBeenCalled();
   });
 
