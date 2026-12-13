@@ -254,7 +254,6 @@ describe("useWalletSyncWatcher", () => {
         params: { watchConfig: { initialTimeout: 1, notificationsEnabled: true } },
       };
 
-      // A pull that would save an old document once its response arrives, as the SDK does.
       function holdingPull(held: ReturnType<typeof deferred>, saveUpdateOfLoop: typeof saveUpdate) {
         const saveNewUpdate = makeSaveNewUpdate({
           walletsync,

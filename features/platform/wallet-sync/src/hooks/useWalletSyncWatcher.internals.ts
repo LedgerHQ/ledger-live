@@ -43,24 +43,16 @@ export function openWatchedStream(
   return enabled ? keyRing.getStream(session) : null;
 }
 
-/** What the loop's error handler shares with the code that starts the loop. */
 export type LoopErrorContext = {
-  /** The running loop, undefined until `createKeyRingWatchLoop` returns. */
   loop: KeyRingWatchLoopHandle | undefined;
-  /** Set when a reset-worthy error came before the loop handle existed. */
   stopRequested: boolean;
 };
 
-/** A context for a loop that is about to start. */
 export function createLoopErrorContext(): LoopErrorContext {
   return { loop: undefined, stopRequested: false };
 }
 
-/**
- * Handles an error the loop reports. An error that says this instance may no longer sync stops
- * the loop first, then resets Ledger Sync, so a response still in flight saves nothing after the
- * reset. Any error is then handed to `setWalletSyncError`.
- */
+/** Stops the loop before resetting Ledger Sync on a reset-worthy error, then reports it. */
 export function handleLoopError(
   context: LoopErrorContext,
   dispatch: KeyRingDispatch,
@@ -76,11 +68,7 @@ export function handleLoopError(
   setWalletSyncError(error);
 }
 
-/**
- * Records the loop that just started, and stops it at once when a reset was requested while it
- * started: a notification stream can fail before `createKeyRingWatchLoop` returns the handle.
- * Returns the same handle.
- */
+/** Records the started loop, and stops it when a reset came before its handle existed. */
 export function attachLoop(
   context: LoopErrorContext,
   loop: KeyRingWatchLoopHandle,
