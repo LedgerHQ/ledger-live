@@ -173,6 +173,7 @@ const syncShape = async (read: boolean, transactions: CoreOperation[][]) => {
     register: false,
     environment: "stg",
     maxDcRoamRetries: 0,
+    supportedTokens: ["erc20"],
   });
   buildSubAccountsMock.mockReset().mockReturnValue([]);
   listOperationsMock.mockResolvedValue({ items: transactions.flat(), next: undefined });
@@ -240,6 +241,22 @@ describe("account operations: A4 event against the coin-module delegate", () => 
     expect(fromEvent.operations.length).toBeGreaterThan(0);
     expect(listOperationsMock).toHaveBeenCalledTimes(1);
     expect(a4ListOperationsMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("charges once the token fee of an unsupported transfer when the fee token is listed", async () => {
+    const nftTransfer = coreOperation("0x0d", 22, {
+      asset: { type: "erc721", assetReference: "0xnft", assetOwner: ME },
+      tx: { fees: 50n, feesAsset: mockFeeTokenAsset },
+    });
+
+    const synced = await syncWith(true, [[nftTransfer]]);
+
+    expect(synced.operations).toEqual([
+      { hash: "0x0d", type: "NONE", value: "0", fee: "0", hasFailed: false },
+    ]);
+    expect(synced.tokenOperations).toEqual([
+      { hash: "0x0d", type: "FEES", value: "50", fee: "50", hasFailed: false },
+    ]);
   });
 
   it("gives the family hook to the operations of the event", async () => {

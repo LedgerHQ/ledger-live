@@ -73,6 +73,7 @@ describe("A4 operations against the production server", () => {
       chain: "ethereum",
       minHeight: 0,
       maxDcRoamRetries: 0,
+      supportedTokens: ["erc20"],
       loadEventContext: noEventContext,
       maxOperations: 5,
       pageSize: 5,

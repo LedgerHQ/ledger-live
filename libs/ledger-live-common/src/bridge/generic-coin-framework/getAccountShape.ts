@@ -1574,6 +1574,7 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
           // size, without which a single response can do the same on its own.
           maxOperations,
           pageSize,
+          supportedTokens: a4ChainConfig.supportedTokens,
           loadEventContext: async () => {
             const { fromOperationExtraRaw: reviveFamilyExtra } =
               await getAccountRawAssignHooks(network);

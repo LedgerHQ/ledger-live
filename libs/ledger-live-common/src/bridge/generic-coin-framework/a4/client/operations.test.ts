@@ -1,16 +1,15 @@
 import BigNumber from "bignumber.js";
+import { log } from "@ledgerhq/logs";
 import { getOperationAmountNumber } from "@ledgerhq/ledger-wallet-framework/operation";
-import {
-  adaptA4OperationToLiveOperation,
-  fetchA4Operations,
-  parseA4Asset,
-  withDcRoamRetry,
-} from "./operations";
+import { adaptA4OperationToLiveOperation, fetchA4Operations, withDcRoamRetry } from "./operations";
 import { A4HttpError, A4NonNativeFeeError } from "./errors";
 import { PaginationIntegrityError } from "../../../../errors";
 import { clearA4RegistrationCache, ensureA4Registered } from "./registration";
 import type { A4OperationView } from "./types";
+import { parseA4Asset } from "./supportedTokens";
 import { A4Client } from "./index";
+
+jest.mock("@ledgerhq/logs");
 
 jest.mock("./registration", () => ({
   ensureA4Registered: jest.fn().mockResolvedValue(undefined),
@@ -20,44 +19,110 @@ jest.mock("./registration", () => ({
 const noEventContext = async () => ({ chain: "ethereum" });
 
 describe("parseA4Asset", () => {
-  it("returns native for 'native'", () => {
-    expect(parseA4Asset("native", "0xowner")).toEqual({ type: "native" });
+  const standards = ["erc20", "trc10", "trc20"];
+
+  it("returns native for 'native' whatever the supported standards", () => {
+    expect(parseA4Asset("native", "0xowner", [])).toEqual({ type: "native" });
   });
 
-  it("returns type only for an unknown single-segment path", () => {
-    expect(parseA4Asset("foo", "0xowner")).toEqual({ type: "foo" });
-  });
-
-  it("parses EVM ERC20 2-segment path", () => {
-    expect(parseA4Asset("erc20.0xcontract", "0xowner")).toEqual({
+  it("parses a 2-segment path whose standard is supported", () => {
+    expect(parseA4Asset("erc20.0xcontract", "0xowner", standards)).toEqual({
       type: "erc20",
       assetReference: "0xcontract",
       assetOwner: "0xowner",
     });
   });
 
-  it("parses Tron TRC20 3-segment token-standard path", () => {
-    expect(parseA4Asset("token.trc20.Tcontract", "Towner")).toEqual({
+  it("parses a 3-segment token-standard path whose standard is supported", () => {
+    expect(parseA4Asset("token.trc20.Tcontract", "Towner", standards)).toEqual({
       type: "trc20",
       assetReference: "Tcontract",
       assetOwner: "Towner",
     });
   });
 
-  it("parses Tron TRC10 3-segment token-standard path", () => {
-    expect(parseA4Asset("token.trc10.1002000", "Towner")).toEqual({
-      type: "trc10",
-      assetReference: "1002000",
-      assetOwner: "Towner",
-    });
-  });
-
-  it("parses Stellar 2-segment token path (issuer not in path)", () => {
-    expect(parseA4Asset("token.USDC", "Gowner")).toEqual({
+  it("parses a 2-segment path starting with token as the token standard", () => {
+    expect(parseA4Asset("token.USDC", "Gowner", ["token"])).toEqual({
       type: "token",
       assetReference: "USDC",
       assetOwner: "Gowner",
     });
+  });
+
+  it("ignores a 2-segment path starting with token when the token standard is not listed", () => {
+    expect(parseA4Asset("token.USDC", "Gowner", standards)).toBeUndefined();
+  });
+
+  it.each([
+    ["a standard missing from the list", "bep20.0xcontract"],
+    ["an unknown standard", "unknown.reference"],
+    ["an unknown token standard", "token.unknown.reference"],
+    ["a non-fungible asset with a token id", "erc721.0xcontract.42"],
+    ["a single-segment path", "foo"],
+  ])("ignores %s", (_name, assetPath) => {
+    expect(parseA4Asset(assetPath, "0xowner", standards)).toBeUndefined();
+  });
+
+  it("ignores every non-native asset when no standard is supported", () => {
+    expect(parseA4Asset("erc20.0xcontract", "0xowner", [])).toBeUndefined();
+  });
+
+  it.each([
+    ["an extra segment", "erc20.0xcontract.unexpected"],
+    ["an extra segment after a token standard", "token.trc20.Tcontract.unexpected"],
+    ["an empty reference", "erc20."],
+    ["a token standard without reference", "token.trc20"],
+  ])("throws on %s of a supported standard", (_name, assetPath) => {
+    expect(() => parseA4Asset(assetPath, "0xowner", standards)).toThrow(
+      `A4 asset not supported: ${assetPath}`,
+    );
+  });
+});
+
+describe("adaptA4OperationToLiveOperation - unsupported token standard", () => {
+  const nftOp = (hash: string): A4OperationView => ({
+    block: { hash: "0xblockhash", height: 1000, time: "2024-01-01T00:00:00Z" },
+    tx: { hash },
+    assets: { native: "-21000", "erc721.0xcontract.42": "-1" },
+    events: {},
+    failed: false,
+    fees: "21000",
+    feeAsset: "native",
+    senders: ["0xaddress"],
+    recipients: ["0xrecipient"],
+  });
+
+  beforeEach(() => {
+    jest.mocked(log).mockClear();
+  });
+
+  it("logs once per chain and standard that an asset is ignored", () => {
+    const context = { chain: "unsupported-standard-chain" };
+
+    adaptA4OperationToLiveOperation("accountId", "0xaddress", nftOp("0xtx1"), context);
+    adaptA4OperationToLiveOperation("accountId", "0xaddress", nftOp("0xtx2"), context);
+
+    expect(jest.mocked(log).mock.calls).toEqual([
+      [
+        "a4",
+        "A4 asset of the token standard erc721 is not supported on this chain, ignoring it",
+        {
+          level: "warn",
+          decision: "asset_standard_unsupported",
+          chain: "unsupported-standard-chain",
+        },
+      ],
+    ]);
+  });
+
+  it("does not log an asset of a supported standard", () => {
+    const op: A4OperationView = { ...nftOp("0xtx3"), assets: { "erc20.0xcontract": "-500" } };
+
+    adaptA4OperationToLiveOperation("accountId", "0xaddress", op, { chain: "supported-chain" }, [
+      "erc20",
+    ]);
+
+    expect(jest.mocked(log)).not.toHaveBeenCalled();
   });
 });
 
@@ -510,7 +575,13 @@ describe("adaptA4OperationToLiveOperation", () => {
       senders: ["0xaddress"],
       recipients: ["0xrecipient"],
     };
-    const [nativeOp, tokenOp] = adaptA4OperationToLiveOperation("accountId", "0xaddress", op);
+    const [nativeOp, tokenOp] = adaptA4OperationToLiveOperation(
+      "accountId",
+      "0xaddress",
+      op,
+      undefined,
+      ["erc20"],
+    );
     expect(nativeOp).toEqual({
       id: "accountId-0xtxhash-OUT",
       hash: "0xtxhash",
@@ -944,7 +1015,9 @@ describe("adaptA4OperationToLiveOperation", () => {
       senders: ["0xaddress"],
       recipients: ["0xrecipient"],
     };
-    const [result] = adaptA4OperationToLiveOperation("accountId", "0xaddress", op);
+    const [result] = adaptA4OperationToLiveOperation("accountId", "0xaddress", op, undefined, [
+      "erc20",
+    ]);
     expect(result).toEqual({
       id: "accountId-0xtxhash-OUT",
       hash: "0xtxhash",
@@ -1097,6 +1170,7 @@ describe("fetchA4Operations", () => {
       chain: "ethereum",
       minHeight: 0,
       maxDcRoamRetries: 5,
+      supportedTokens: ["erc20"],
       loadEventContext: noEventContext,
     });
 
@@ -1123,6 +1197,7 @@ describe("fetchA4Operations", () => {
         chain: "ethereum",
         minHeight: 0,
         maxDcRoamRetries: 5,
+        supportedTokens: ["erc20"],
         loadEventContext: noEventContext,
       }),
     ).rejects.toThrow("A4 transaction 0xtx2 pays its fee in token.erc20.0xusdt");
@@ -1163,6 +1238,7 @@ describe("fetchA4Operations", () => {
       chain: "ethereum",
       minHeight: 0,
       maxDcRoamRetries: 5,
+      supportedTokens: ["erc20"],
       loadEventContext: noEventContext,
       maxOperations: 3,
     });
@@ -1196,6 +1272,7 @@ describe("fetchA4Operations", () => {
       chain: "ethereum",
       minHeight: 0,
       maxDcRoamRetries: 5,
+      supportedTokens: ["erc20"],
       loadEventContext: noEventContext,
       maxOperations: 200,
       pageSize: 100,
@@ -1219,6 +1296,7 @@ describe("fetchA4Operations", () => {
       chain: "ethereum",
       minHeight: 0,
       maxDcRoamRetries: 5,
+      supportedTokens: ["erc20"],
       loadEventContext: noEventContext,
     });
 
@@ -1235,6 +1313,7 @@ describe("fetchA4Operations", () => {
         chain: "ethereum",
         minHeight: 0,
         maxDcRoamRetries: 5,
+        supportedTokens: ["erc20"],
         loadEventContext: noEventContext,
       }),
     ).rejects.toThrow(A4HttpError);
@@ -1251,6 +1330,7 @@ describe("fetchA4Operations", () => {
         chain: "ethereum",
         minHeight: 0,
         maxDcRoamRetries: 5,
+        supportedTokens: ["erc20"],
         loadEventContext: noEventContext,
       }),
     ).rejects.toThrow(A4HttpError);
@@ -1277,6 +1357,7 @@ describe("fetchA4Operations", () => {
         chain: "ethereum",
         minHeight: 0,
         maxDcRoamRetries: 5,
+        supportedTokens: ["erc20"],
         loadEventContext: noEventContext,
       }),
     ).rejects.toBeInstanceOf(PaginationIntegrityError);
@@ -1299,6 +1380,7 @@ describe("fetchA4Operations", () => {
       chain: "ethereum",
       minHeight: 0,
       maxDcRoamRetries: 5,
+      supportedTokens: ["erc20"],
       loadEventContext: noEventContext,
     });
 
@@ -1325,6 +1407,7 @@ describe("fetchA4Operations", () => {
         chain: "ethereum",
         minHeight: 0,
         maxDcRoamRetries: 1,
+        supportedTokens: ["erc20"],
         loadEventContext: noEventContext,
       }),
     ).rejects.toThrow(A4HttpError);
@@ -1350,6 +1433,7 @@ describe("fetchA4Operations", () => {
       chain: "ethereum",
       minHeight: 0,
       maxDcRoamRetries: 5,
+      supportedTokens: ["erc20"],
       loadEventContext: noEventContext,
     });
 
@@ -1381,6 +1465,7 @@ describe("fetchA4Operations", () => {
       chain: "ethereum",
       minHeight: 0,
       maxDcRoamRetries: 5,
+      supportedTokens: ["erc20"],
       loadEventContext: noEventContext,
     });
 
@@ -1403,6 +1488,7 @@ describe("fetchA4Operations", () => {
       chain: "ethereum",
       minHeight: 0,
       maxDcRoamRetries: 5,
+      supportedTokens: ["erc20"],
       loadEventContext: noEventContext,
     });
 
@@ -1421,6 +1507,7 @@ describe("fetchA4Operations", () => {
         chain: "ethereum",
         minHeight: 0,
         maxDcRoamRetries: 2,
+        supportedTokens: ["erc20"],
         loadEventContext: noEventContext,
       }),
     ).rejects.toThrow(A4HttpError);

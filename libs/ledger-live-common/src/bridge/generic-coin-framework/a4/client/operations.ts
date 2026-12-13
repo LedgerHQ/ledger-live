@@ -5,7 +5,6 @@ import {
   OPERATION_TYPE_OUT_FAMILY,
 } from "@ledgerhq/ledger-wallet-framework/operation";
 import type { Operation, OperationType } from "@ledgerhq/types-live";
-import type { AssetInfo } from "@ledgerhq/coin-module-framework/api/types";
 import { type FeesPayerRule, isOperationType, isStringArray, readFamilyExtra } from "../../utils";
 import type { AccountRawAssignHooks } from "../../types";
 import { paginateOperations } from "../../paginateOperations";
@@ -15,32 +14,14 @@ import { clearA4RegistrationCache, ensureA4Registered } from "./registration";
 import type { A4OperationView } from "./types";
 import { findCoinFrameworkOperations } from "./coinFrameworkOperations";
 import { fromCoinFrameworkOperations } from "./fromCoinFrameworkOperations";
+import {
+  isSupportedAsset,
+  keepSupportedItems,
+  parseA4Asset,
+  withSupportedFeeAsset,
+} from "./supportedTokens";
 import { normalizeAccountKey } from "./utils";
 import type { A4Client } from "./index";
-
-export function parseA4Asset(assetPath: string, owner: string): AssetInfo {
-  if (assetPath === "native") {
-    return { type: "native" };
-  }
-
-  const [type, second, third] = assetPath.split(".");
-
-  if (type === "token" && second && third) {
-    return { type: second, assetReference: third, assetOwner: owner };
-  }
-
-  if (second) {
-    return { type, assetReference: second, assetOwner: owner };
-  }
-
-  return { type };
-}
-
-const NFT_ASSET_TYPES: ReadonlySet<string> = new Set(["erc721", "erc1155"]);
-
-function isNftAsset(assetPath: string): boolean {
-  return NFT_ASSET_TYPES.has(assetPath.split(".")[0]);
-}
 
 function deriveType(delta: BigNumber, ledgerOpType: string | undefined): OperationType {
   if (ledgerOpType !== undefined && isOperationType(ledgerOpType)) {
@@ -74,12 +55,13 @@ function parseStake(raw: unknown): { address: string; amount: BigNumber } | unde
 function parseAssetRefExtra(
   assetPath: string | undefined,
   address: string,
+  supportedTokens: readonly string[],
 ): { assetReference?: string; assetOwner?: string } {
   if (assetPath === undefined || assetPath === "native") {
     return {};
   }
-  const asset = parseA4Asset(assetPath, address);
-  return "assetReference" in asset
+  const asset = parseA4Asset(assetPath, address, supportedTokens);
+  return asset && "assetReference" in asset
     ? { assetReference: asset.assetReference, assetOwner: asset.assetOwner }
     : {};
 }
@@ -89,6 +71,7 @@ function buildExtra(
   feePayer: string | undefined,
   assetPath: string | undefined,
   address: string,
+  supportedTokens: readonly string[],
 ) {
   const extra: {
     assetReference?: string;
@@ -144,7 +127,7 @@ function buildExtra(
     extra.familyExtra = familyExtra;
   }
 
-  Object.assign(extra, parseAssetRefExtra(assetPath, address));
+  Object.assign(extra, parseAssetRefExtra(assetPath, address, supportedTokens));
 
   return extra;
 }
@@ -177,6 +160,7 @@ function buildOpsFromParts(
   bnFees: BigNumber,
   failed: boolean,
   makeOp: MakeOp,
+  keepAsset: (assetPath: string) => boolean,
 ): Operation[] {
   const results: Operation[] = [];
   const accountKey = normalizeAccountKey(address);
@@ -185,7 +169,7 @@ function buildOpsFromParts(
       normalizeAccountKey(part.address) !== accountKey ||
       part.type === "event" ||
       part.type === "fee" ||
-      isNftAsset(part.asset)
+      !keepAsset(part.asset)
     ) {
       continue;
     }
@@ -217,10 +201,11 @@ function buildOpsFromAssets(
   bnFees: BigNumber,
   failed: boolean,
   makeOp: MakeOp,
+  keepAsset: (assetPath: string) => boolean,
 ): Operation[] {
   const results: Operation[] = [];
   for (const [assetPath, deltaStr] of Object.entries(assets)) {
-    if (isNftAsset(assetPath)) {
+    if (!keepAsset(assetPath)) {
       continue;
     }
     const delta = new BigNumber(deltaStr);
@@ -245,17 +230,26 @@ export function adaptA4OperationToLiveOperation(
   address: string,
   a4Op: A4OperationView,
   eventContext?: A4EventContext,
+  supportedTokens: readonly string[] = [],
 ): Operation[] {
   if (eventContext) {
     const coinFrameworkOperations = findCoinFrameworkOperations(a4Op, address, eventContext.chain);
     if (coinFrameworkOperations) {
+      const supportedItems = keepSupportedItems(
+        coinFrameworkOperations,
+        a4Op,
+        address,
+        eventContext.chain,
+        supportedTokens,
+        eventContext.feesPayerRule,
+      );
       return fromCoinFrameworkOperations(
         accountId,
         a4Op,
-        coinFrameworkOperations,
+        supportedItems,
         eventContext.reviveFamilyExtra,
         eventContext.feesPayerRule,
-      );
+      ).map(operation => withSupportedFeeAsset(operation, eventContext.chain, supportedTokens));
     }
   }
   // Checked first: an NFT transaction still pays its fee
@@ -294,6 +288,9 @@ export function adaptA4OperationToLiveOperation(
       : encodeSubOperationId(accountId, a4Op.tx.hash, type, n);
   };
 
+  const keepAsset = (assetPath: string): boolean =>
+    isSupportedAsset(assetPath, address, supportedTokens, eventContext?.chain);
+
   const makeOp: MakeOp = (type, value, assetPath) => ({
     id: makeId(type),
     hash: a4Op.tx.hash,
@@ -308,7 +305,7 @@ export function adaptA4OperationToLiveOperation(
     date,
     transactionSequenceNumber: txSeq,
     hasFailed: a4Op.failed,
-    extra: buildExtra(details, a4Op.feePayer, assetPath, address),
+    extra: buildExtra(details, a4Op.feePayer, assetPath, address, supportedTokens),
   });
 
   const parts = a4Op.parts;
@@ -316,10 +313,10 @@ export function adaptA4OperationToLiveOperation(
     return parts?.length ? feeOnlyOperations(parts, address, makeOp) : [];
   }
   if (parts?.length) {
-    return buildOpsFromParts(parts, address, ledgerOpType, bnFees, a4Op.failed, makeOp);
+    return buildOpsFromParts(parts, address, ledgerOpType, bnFees, a4Op.failed, makeOp, keepAsset);
   }
 
-  return buildOpsFromAssets(a4Op.assets, ledgerOpType, bnFees, a4Op.failed, makeOp);
+  return buildOpsFromAssets(a4Op.assets, ledgerOpType, bnFees, a4Op.failed, makeOp, keepAsset);
 }
 
 /*
@@ -408,6 +405,7 @@ export interface FetchA4OperationsOptions {
   maxDcRoamRetries: number;
   maxOperations?: number;
   pageSize?: number;
+  supportedTokens: readonly string[];
   loadEventContext: () => Promise<A4EventContext>;
 }
 
@@ -424,6 +422,7 @@ export async function fetchA4Operations(
     maxDcRoamRetries,
     maxOperations,
     pageSize,
+    supportedTokens,
     loadEventContext,
   } = options;
   const eventContext = await loadEventContext();
@@ -440,7 +439,13 @@ export async function fetchA4Operations(
       })
       .then(r => ({
         items: (r.data?.items ?? []).flatMap(a4Op =>
-          adaptA4OperationToLiveOperation(liveAccountId, address, a4Op, eventContext),
+          adaptA4OperationToLiveOperation(
+            liveAccountId,
+            address,
+            a4Op,
+            eventContext,
+            supportedTokens,
+          ),
         ),
         next: r.data?.nextToken,
       }));
