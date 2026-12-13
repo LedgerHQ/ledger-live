@@ -111,10 +111,8 @@ export type LedgerSyncCloudSyncPort = Pick<KeyRingCloudSync<unknown>, "destroy">
 export type LedgerSyncDestroyOptions = Readonly<{
   client: KeyRingClient;
   cloudSync: LedgerSyncCloudSyncPort;
-  /** On success, before the key ring reset. */
-  onBeforeReset?: () => void;
-  /** On success, after the wallet sync state is cleared. */
-  onAfterReset?: () => void;
+  /** On success, after the key ring reset and the wallet sync state clearing. */
+  onReset?: () => void;
   /** On failure. */
   onError?: () => void;
 }>;
