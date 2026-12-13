@@ -185,7 +185,7 @@ describe("useLedgerSyncPairingHost", () => {
     expect(onFailure).not.toHaveBeenCalled();
   });
 
-  it("should report any other failure with its category and a restart", async () => {
+  it("should report any other failure with its outcome and a restart", async () => {
     const error = new KeyRingError("pairing-protocol");
     const acceptMembershipRequest = pairingThat(() => new Promise(() => undefined));
     acceptMembershipRequest.mockImplementationOnce(() => Promise.reject(error));
@@ -195,14 +195,14 @@ describe("useLedgerSyncPairingHost", () => {
 
     await waitFor(() => expect(onFailure).toHaveBeenCalledTimes(1));
     const [failure] = onFailure.mock.calls[0];
-    expect(failure.category).toBe("pairing-protocol");
+    expect(failure.outcome).toBe("retry-qr");
     expect(failure.error).toBe(error);
 
     act(() => failure.restart());
     await waitFor(() => expect(acceptMembershipRequest).toHaveBeenCalledTimes(2));
   });
 
-  it("should report an error that is not a key ring error without a category", async () => {
+  it("should report an error that is not a key ring error without an outcome", async () => {
     const error = new Error("boom");
     const acceptMembershipRequest = pairingThat(() => Promise.reject(error));
     const { result, onFailure } = renderHost(acceptMembershipRequest);
@@ -211,7 +211,7 @@ describe("useLedgerSyncPairingHost", () => {
 
     await waitFor(() => expect(onFailure).toHaveBeenCalled());
     expect(onFailure.mock.calls[0][0]).toEqual(
-      expect.objectContaining({ category: undefined, error }),
+      expect.objectContaining({ outcome: undefined, error }),
     );
   });
 

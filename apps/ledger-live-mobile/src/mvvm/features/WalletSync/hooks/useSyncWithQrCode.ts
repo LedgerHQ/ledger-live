@@ -1,6 +1,9 @@
 import { classifyKeyRingError } from "@features/platform-key-ring";
-import { useLedgerSyncPairingJoin } from "@features/platform-ledger-sync";
-import { selectKeyRingTreeId } from "@domain/entity-key-ring";
+import {
+  useLedgerSyncPairingJoin,
+  type LedgerSyncPairingJoinFailure,
+} from "@features/platform-ledger-sync";
+import { selectKeyRingTreeId, type KeyRingTreeId } from "@domain/entity-key-ring";
 import { useSelector } from "~/context/hooks";
 import { useNavigation } from "@react-navigation/native";
 import { useWalletSyncTrackingFlow } from "./useLedgerSyncAnalytics";
@@ -10,21 +13,26 @@ import { useInstanceName } from "./useInstanceName";
 import { useKeyRingClient } from "./useKeyRingClient";
 import { useCurrentStep } from "./useCurrentStep";
 
-function resolveSyncErrorStep(error: unknown, treeId: string | null): Steps | undefined {
-  switch (classifyKeyRingError(error)) {
-    case "pairing-outdated-qr-code":
-      return Steps.ScannedOldImportQrCode;
-    case "pairing-invalid-qr-code":
-      return Steps.ScannedInvalidQrCode;
-    case "pairing-invalid-code":
-    case "pairing-protocol":
+function resolveSyncErrorStep(
+  { outcome, error }: LedgerSyncPairingJoinFailure,
+  treeId: KeyRingTreeId | null,
+): Steps | undefined {
+  switch (outcome) {
+    case "invalid-code":
+    case "retry-qr":
       return Steps.SyncError;
-    case "no-tree-for-seed":
+    case "unbacked":
       return Steps.UnbackedError;
     case "already-member":
       return (error as Error)?.message === (treeId ?? undefined)
         ? Steps.AlreadyBacked
         : Steps.BackedWithDifferentSeeds;
+  }
+  switch (classifyKeyRingError(error)) {
+    case "pairing-outdated-qr-code":
+      return Steps.ScannedOldImportQrCode;
+    case "pairing-invalid-qr-code":
+      return Steps.ScannedInvalidQrCode;
     case "member-of-other-tree":
       return Steps.BackedWithDifferentSeeds;
     default:
@@ -51,8 +59,8 @@ export const useSyncWithQrCode = () => {
           created: false,
         },
       }),
-    onFailure: error => {
-      const errorStep = resolveSyncErrorStep(error, treeId);
+    onFailure: failure => {
+      const errorStep = resolveSyncErrorStep(failure, treeId);
       if (!errorStep) return false;
       setCurrentStep(errorStep);
       return true;

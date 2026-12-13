@@ -35,8 +35,8 @@ import { useLedgerSyncDispatch, useLedgerSyncSelector } from "../internals/store
  *   onPaired: () => navigation.navigate(ScreenName.WalletSyncLoading, { created: false }),
  *   onDigitsCleared: () => setPinCode(null),
  *   getActivatedEventProperties: () => ({ flow: trackingFlow }),
- *   onFailure: ({ category }) => {
- *     if (category === "no-tree-for-seed") setCurrentStep(Steps.UnbackedError);
+ *   onFailure: ({ outcome }) => {
+ *     if (outcome === "unbacked") setCurrentStep(Steps.UnbackedError);
  *   },
  * });
  * ```

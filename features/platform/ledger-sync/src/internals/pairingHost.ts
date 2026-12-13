@@ -4,6 +4,7 @@ import {
   KeyRingPairingClosedError,
   type KeyRingTreeUpdate,
 } from "@features/platform-key-ring";
+import { ledgerSyncPairingOutcome } from "../pairingOutcome";
 import type { LedgerSyncPairingHostOptions } from "../types";
 import { invalidateLedgerSyncMembers } from "./api";
 import { storePairedKeyRingTree } from "./pairedTree";
@@ -54,7 +55,7 @@ export function onPairingSucceeded(context: PairingHostContext, tree: KeyRingTre
 
 /**
  * A pairing failed: a channel closed after `MIN_TIME_TO_REFRESH` starts a new pairing, a channel
- * closed sooner is dropped, and any other failure goes to the app with its category and a restart.
+ * closed sooner is dropped, and any other failure goes to the app with its outcome and a restart.
  */
 export function onPairingFailed(context: PairingHostContext, error: Error) {
   const { options, start: restart } = context.readLatest();
@@ -64,5 +65,5 @@ export function onPairingFailed(context: PairingHostContext, error: Error) {
     if (elapsedMs !== undefined && elapsedMs >= MIN_TIME_TO_REFRESH) restart();
     return;
   }
-  options.onFailure({ category, error, restart });
+  options.onFailure({ outcome: ledgerSyncPairingOutcome(error), error, restart });
 }

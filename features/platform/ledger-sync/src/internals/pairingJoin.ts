@@ -1,5 +1,6 @@
 import type { RefObject } from "react";
 import type { KeyRingTreeUpdate } from "@features/platform-key-ring";
+import { ledgerSyncPairingOutcome } from "../pairingOutcome";
 import type { LedgerSyncPairingJoinOptions } from "../types";
 import { storePairedKeyRingTree } from "./pairedTree";
 import type { LedgerSyncDispatch } from "./store";
@@ -63,6 +64,8 @@ export function onJoinSucceeded(context: PairingJoinContext, tree: KeyRingTreeUp
 
 /** The pairing failed: the app handles it, or `error` is thrown again. */
 export function onJoinFailed(context: PairingJoinContext, error: unknown): undefined {
-  if (context.readLatest().options.onFailure(error)) return;
+  if (context.readLatest().options.onFailure({ outcome: ledgerSyncPairingOutcome(error), error })) {
+    return;
+  }
   throw error;
 }

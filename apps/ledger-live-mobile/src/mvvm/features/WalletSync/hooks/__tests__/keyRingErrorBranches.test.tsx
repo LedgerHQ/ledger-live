@@ -121,6 +121,25 @@ describe("useQRCodeHost", () => {
     await waitFor(() => expect(mockSetCurrentStep).toHaveBeenCalledWith(step));
   });
 
+  // Without an already-member case the host stays on PinDisplay: setCurrentStep is not called again.
+  it("goes back to the QR code step on an already-member failure once the digits showed", async () => {
+    const acceptMembershipRequest = jest.fn(
+      (_session: unknown, options: { onDisplayDigits: (digits: string) => void }) => {
+        options.onDisplayDigits("123");
+        return Promise.reject(thrownByClient("TrustchainAlreadyInitialized"));
+      },
+    );
+    mockClient = fakeKeyRingClient({ acceptMembershipRequest });
+    renderHook(() => useQRCodeHost({ currentOption: Options.SHOW_QR }), {
+      overrideInitialState: withMemberState,
+    });
+
+    await waitFor(() => expect(acceptMembershipRequest).toHaveBeenCalled());
+
+    await waitFor(() => expect(mockSetCurrentStep).toHaveBeenLastCalledWith(Steps.QrCodeMethod));
+    expect(mockSetCurrentStep).toHaveBeenNthCalledWith(1, Steps.PinDisplay);
+  });
+
   it("shows a new QR code when the channel stayed open long enough", async () => {
     const closed = thrownByClient("QRCodeWSClosed", "closed", { time: 31_000 });
     expect(closed).toBeInstanceOf(KeyRingPairingClosedError);
