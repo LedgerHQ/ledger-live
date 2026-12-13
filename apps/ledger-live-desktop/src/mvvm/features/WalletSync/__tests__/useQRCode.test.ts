@@ -72,9 +72,11 @@ describe("useQRCode", () => {
   });
 
   it("should leave the flow untouched on an unrelated error", async () => {
-    const { store } = await failWith(new Error("boom"));
+    const error = new Error("boom");
+    const { result, store } = await failWith(error, Step.PinCode);
 
-    expect(store.getState().walletSync.step).not.toBe(Step.UnbackedError);
-    expect(store.getState().walletSync.step).not.toBe(Step.PinCodeError);
+    await waitFor(() => expect(result.current.error).toBe(error));
+
+    expect(store.getState().walletSync.step).toBe(Step.PinCode);
   });
 });
