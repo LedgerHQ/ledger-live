@@ -30,10 +30,7 @@ export type KeyRingWatchLoopParams<
   getState: () => UserState;
   localStateSelector: (state: UserState) => LocalState;
   latestDistantStateSelector: (state: UserState) => DistantState | null;
-  /**
-   * Applies the last pulled document to the local state, usually `makeLocalIncrementalUpdate`. Its
-   * `signal` aborts when the loop stops: a write that comes after must be dropped.
-   */
+  /** Applies the last pulled document to the local state, usually `makeLocalIncrementalUpdate`. */
   localIncrementUpdate: (options: KeyRingCallOptions) => Promise<void>;
 };
 
@@ -53,12 +50,10 @@ export type WatchLoopContext<
   readonly notificationsEnabled: boolean;
   /** Set once by `stopLoop`: a cycle in flight ends at its next step and reports no error. */
   unsubscribed: boolean;
-  /** Aborted by `stopLoop`: a response that arrives after the stop is not saved. */
   readonly stopController: AbortController;
   /** True while a cycle runs: a second cycle never starts beside it. */
   pending: boolean;
   timeout: ReturnType<typeof setTimeout> | null;
-  /** The pending indicator of the running cycle, cleared when the cycle ends or the loop stops. */
   visualTimeout: ReturnType<typeof setTimeout> | null;
 };
 
@@ -144,7 +139,7 @@ async function syncOnce<UserState, LocalState, Update, Schema extends ZodType, D
 /**
  * Sends a cycle error where it belongs: a rotation or a removal asks for a refresh, even after
  * the loop stopped; any other error goes to `onError` (or `console.error`), unless the loop
- * stopped. A refresh that fails goes the same way: it never escapes the cycle.
+ * stopped.
  */
 export async function routeCycleError<
   UserState,
@@ -209,10 +204,7 @@ export function debounceUserIntent<
   schedulePoll(context, context.userIntentDebounce);
 }
 
-/**
- * Stops the polling and the pending indicator, and aborts the signal of the cycle in flight. That
- * cycle ends at its next step and saves nothing more.
- */
+/** Stops the polling and aborts the signal of the cycle in flight. */
 export function stopLoop<UserState, LocalState, Update, Schema extends ZodType, DistantState>(
   context: WatchLoopContext<UserState, LocalState, Update, Schema, DistantState>,
 ): void {

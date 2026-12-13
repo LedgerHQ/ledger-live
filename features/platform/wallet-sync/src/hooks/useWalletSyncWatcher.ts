@@ -21,16 +21,15 @@ import {
  * Runs the watch loop both apps share: pulls and pushes the Ledger Wallet document while the flag
  * is enabled and the session opens a stream, that is while this instance is a Ledger Sync member.
  * An error classified `outdated` or `member-removed` calls `onRefreshNeeded` instead of being
- * reported; a reported `not-allowed` or `member-removed` error, whether it comes from a cycle,
- * from a failed refresh or from the notification stream, stops the loop and resets the key ring
- * state and the saved document, so a response still in flight saves nothing after the reset. Any port that changes identity restarts the loop, so pass module-level
- * selectors and memoized callbacks.
+ * reported; a reported `not-allowed` or `member-removed` error stops the loop and resets the key
+ * ring state and the saved document. Any port that changes identity restarts the loop, so pass
+ * module-level selectors and memoized callbacks.
  *
  * Lifecycle: while the flag is off or the session opens no stream, the hook reports no pending
  * cycle and no error, and `onUserRefresh` does nothing. Otherwise the loop starts with the effect
  * and stops on cleanup, when a port changes identity or the component unmounts. `onUserRefresh`
  * keeps one identity for the life of the component and always reaches the loop that is running.
- * The body only wires the loop error context to its internals in `useWalletSyncWatcher.internals`.
+ * The body only wires the loop error context to its internals.
  *
  * @example
  * ```ts
