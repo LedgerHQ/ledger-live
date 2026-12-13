@@ -13,7 +13,7 @@ export function useDestroyTrustchain() {
   const { destroy, isPending, error } = useDestroyLedgerSync({
     client,
     cloudSync,
-    onBeforeReset: () => dispatch(setFlow({ flow: Flow.ManageBackup, step: Step.BackupDeleted })),
+    onReset: () => dispatch(setFlow({ flow: Flow.ManageBackup, step: Step.BackupDeleted })),
     onError: () => dispatch(setFlow({ flow: Flow.ManageBackup, step: Step.BackupDeletionError })),
   });
 

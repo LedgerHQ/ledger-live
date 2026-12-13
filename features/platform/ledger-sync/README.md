@@ -19,7 +19,7 @@ Logic only: hooks and functions, no component. Every hook takes the app's `KeyRi
 | `useLedgerSyncMembers` | The members list of the key tree; errors go to `onError` |
 | `useLedgerSyncErrorRecovery` | Resets, restores or ignores after a members error, by category; `resetOnUnresolvedMembers`, `logError` |
 | `useOnKeyRingRefreshNeeded` | The `onRefreshNeeded` port of the watcher; `resetOnCategories`, `readTreeIdAt` |
-| `useDestroyLedgerSync` | Deletes the backup; `onBeforeReset`, `onAfterReset`, `onError` |
+| `useDestroyLedgerSync` | Deletes the backup; `onReset`, `onError` |
 | `useLedgerSyncServiceStatus` | Health of the key ring backend (through the client) and of the Cloud Sync backend of `useLedgerSyncBackends`; `enabled` |
 | `ledgerSyncBackendsExtra`, `useLedgerSyncBackends` | The key ring and Cloud Sync base URLs of the session: the app spreads the extra into its thunk `extraArgument`, from the `ledgerKeyRing` switch of its app configuration; a store without it makes the hook throw `LedgerSyncBackendsMissingError` |
 | `useKeyRingRuntime` | The key ring runtime of the thunk `extraArgument`, for the app's `createKeyRingClient` |

@@ -76,30 +76,32 @@ describe("useDestroyLedgerSync", () => {
     expect(store.getState().walletSync.walletSyncState).toEqual({ data: null, version: 0 });
   });
 
-  it("should run the desktop callback before the reset", async () => {
+  it("should run onReset after the key state reset, the tracking and the wallet sync clearing", async () => {
     const sequenceRef: { current: string[] } = { current: [] };
-    const onBeforeReset = jest.fn(() => {
-      sequenceRef.current.push("onBeforeReset");
+    const onReset = jest.fn(() => {
+      sequenceRef.current.push("onReset");
     });
-    const { result, sequence } = renderDestroy({ onBeforeReset });
+    const { result, sequence } = renderDestroy({ onReset });
     sequenceRef.current = sequence;
 
     await act(() => result.current.destroy());
 
-    expect(sequence.slice(2)).toEqual(["onBeforeReset", RESET, "track", WALLET_SYNC_CLEARED]);
+    expect(sequence.slice(2)).toEqual([RESET, "track", WALLET_SYNC_CLEARED, "onReset"]);
+    expect(onReset).toHaveBeenCalledTimes(1);
   });
 
-  it("should run the mobile callback after the wallet sync state is cleared", async () => {
-    const sequenceRef: { current: string[] } = { current: [] };
-    const onAfterReset = jest.fn(() => {
-      sequenceRef.current.push("onAfterReset");
+  it("should leave the key state reset when onReset throws", async () => {
+    const failure = new Error("UI failed");
+    const { result, store } = renderDestroy({
+      onReset: () => {
+        throw failure;
+      },
     });
-    const { result, sequence } = renderDestroy({ onAfterReset });
-    sequenceRef.current = sequence;
 
-    await act(() => result.current.destroy());
+    await act(() => expect(result.current.destroy()).rejects.toBe(failure));
 
-    expect(sequence.slice(2)).toEqual([RESET, "track", WALLET_SYNC_CLEARED, "onAfterReset"]);
+    expect(selectIsKeyRingMember(store.getState())).toBe(false);
+    expect(store.getState().walletSync.walletSyncState).toEqual({ data: null, version: 0 });
   });
 
   it("should still reset when the instance has no key tree stream, without calling the backends", async () => {
@@ -114,25 +116,24 @@ describe("useDestroyLedgerSync", () => {
 
   it("should reject, keep the key ring and call onError when the deletion fails", async () => {
     const onError = jest.fn();
-    const onBeforeReset = jest.fn();
+    const onReset = jest.fn();
     const failure = new Error("Cloud Sync down");
-    const { result, cloudSync, sequence, store } = renderDestroy({ onError, onBeforeReset });
+    const { result, cloudSync, sequence, store } = renderDestroy({ onError, onReset });
     cloudSync.destroy.mockRejectedValueOnce(failure);
 
     await act(() => expect(result.current.destroy()).rejects.toBe(failure));
 
     await waitFor(() => expect(result.current.error).toBe(failure));
     expect(onError).toHaveBeenCalledTimes(1);
-    expect(onBeforeReset).not.toHaveBeenCalled();
+    expect(onReset).not.toHaveBeenCalled();
     expect(sequence).not.toContain(RESET);
     expect(selectIsKeyRingMember(store.getState())).toBe(true);
   });
 
   it("should not reset a key ring that was joined again while the backup was deleted", async () => {
     const deletion = deferred<void>();
-    const onBeforeReset = jest.fn();
-    const onAfterReset = jest.fn();
-    const { result, cloudSync, sequence, store } = renderDestroy({ onBeforeReset, onAfterReset });
+    const onReset = jest.fn();
+    const { result, cloudSync, sequence, store } = renderDestroy({ onReset });
     cloudSync.destroy.mockReturnValueOnce(deletion.promise);
     const newMemberKey = await mockEnvironmentKeyRingClient().createMemberKey();
 
@@ -151,8 +152,7 @@ describe("useDestroyLedgerSync", () => {
       await destroyed;
     });
 
-    expect(onBeforeReset).not.toHaveBeenCalled();
-    expect(onAfterReset).not.toHaveBeenCalled();
+    expect(onReset).not.toHaveBeenCalled();
     expect(sequence).not.toContain(RESET);
     expect(sequence).not.toContain("track");
     expect(selectKeyRingTreeId(store.getState())).toBe("joined-again-root");

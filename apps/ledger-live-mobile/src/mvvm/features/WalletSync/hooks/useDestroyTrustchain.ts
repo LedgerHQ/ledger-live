@@ -12,7 +12,7 @@ export function useDestroyTrustchain() {
   const { destroy, isPending, error } = useDestroyLedgerSync({
     client,
     cloudSync,
-    onAfterReset: () => setCurrentStep(Steps.Activation),
+    onReset: () => setCurrentStep(Steps.Activation),
   });
 
   return { deleteMutation: { mutateAsync: destroy, isPending, error } };
