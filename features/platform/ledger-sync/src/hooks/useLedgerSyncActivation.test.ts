@@ -108,10 +108,10 @@ describe("useLedgerSyncActivation", () => {
   });
 
   it.each([
-    ["already-member", "already-secured-same-seed"],
-    ["member-of-other-tree", "already-secured-other-seed"],
+    ["already-member", "already-member"],
+    ["member-of-other-tree", "member-of-other-tree"],
     ["not-allowed", "not-allowed"],
-    ["no-tree-for-seed", "no-trustchain"],
+    ["no-tree-for-seed", "no-tree-for-seed"],
     ["device-unsupported", "device-unsupported"],
     ["network", "unknown"],
   ] as const)("should resolve a %s failure as %s", async (category, reason) => {

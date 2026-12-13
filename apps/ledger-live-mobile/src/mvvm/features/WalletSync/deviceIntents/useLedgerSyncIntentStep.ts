@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { BackHandler } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { DeviceConnectionResult, ExecutorState } from "@features/platform-device-intent";
-import type { KeyRingFailureReason, KeyRingJobState } from "@features/platform-key-ring";
+import type { KeyRingJobState } from "@features/platform-key-ring";
 import { BaseComposite, StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
 import { WalletSyncNavigatorStackParamList } from "~/components/RootNavigator/types/WalletSyncNavigator";
 import { NavigatorName, ScreenName } from "~/const";
@@ -10,6 +10,7 @@ import { useSelector } from "~/context/hooks";
 import { isModalLockedSelector } from "~/reducers/appstate";
 import { useDestroyTrustchain } from "../hooks/useDestroyTrustchain";
 import { type DrawerProps, SceneKind } from "../hooks/useFollowInstructionDrawer";
+import { sceneOfFailure } from "../hooks/sceneOfFailure";
 
 type Scene = DrawerProps["scene"];
 
@@ -48,22 +49,6 @@ type Params<RunIntent, StartInput> = Readonly<{
   /** The job emitted `completed`: the result reached `onResult` while the step listened. */
   onCompleted?: () => void;
 }>;
-
-function sceneOfFailure(reason: KeyRingFailureReason, error: Error): Scene {
-  switch (reason) {
-    case "already-secured-same-seed":
-      return { kind: SceneKind.AlreadySecuredSameSeed };
-    case "already-secured-other-seed":
-      return { kind: SceneKind.AlreadySecuredOtherSeed };
-    case "no-trustchain":
-      return { kind: SceneKind.UnbackedError };
-    case "not-allowed":
-      return { kind: SceneKind.KeyError };
-    case "device-unsupported":
-    case "unknown":
-      return { kind: SceneKind.GenericError, error };
-  }
-}
 
 function toError(error: unknown): Error {
   return error instanceof Error ? error : new Error(String(error));

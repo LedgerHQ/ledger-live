@@ -262,9 +262,9 @@ describe("Ledger Sync device steps on DIE", () => {
     );
 
     it.each([
-      ["already-secured-same-seed", Step.AlreadySecuredSameSeed],
-      ["already-secured-other-seed", Step.AlreadySecuredOtherSeed],
-      ["no-trustchain", Step.UnbackedError],
+      ["already-member", Step.AlreadySecuredSameSeed],
+      ["member-of-other-tree", Step.AlreadySecuredOtherSeed],
+      ["no-tree-for-seed", Step.UnbackedError],
     ] as const)(
       "should bring the panel back on the step of the %s failure",
       async (reason, step) => {

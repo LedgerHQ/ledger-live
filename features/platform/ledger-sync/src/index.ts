@@ -1,6 +1,7 @@
 export type * from "./types";
 export * from "./analytics";
 export * from "./backends";
+export * from "./failureScreen";
 export * from "./intents";
 export * from "./service";
 export * from "./walletSyncContext";

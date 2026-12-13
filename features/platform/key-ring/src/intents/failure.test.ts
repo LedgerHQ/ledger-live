@@ -13,22 +13,39 @@ import {
   mapKeyRingErrorToFailure,
 } from "./failure";
 import { failedState, namedError } from "../internals/job/keyRingJobTestKit";
+import { KEY_RING_FAILURE_CATEGORIES } from "./jobState";
+import { KeyRingErrorCategorySchema } from "../schema";
+
+describe("KEY_RING_FAILURE_CATEGORIES", () => {
+  it("should list error categories of the key ring only, no screen name", () => {
+    expect(KEY_RING_FAILURE_CATEGORIES).toEqual([
+      "already-member",
+      "member-of-other-tree",
+      "not-allowed",
+      "no-tree-for-seed",
+      "device-unsupported",
+    ]);
+    for (const category of KEY_RING_FAILURE_CATEGORIES) {
+      expect(KeyRingErrorCategorySchema.options).toContain(category);
+    }
+  });
+});
 
 describe("mapKeyRingErrorToFailure", () => {
   it.each([
-    [new TrustchainAlreadyInitialized(), "already-secured-same-seed"],
-    [new TrustchainAlreadyInitializedWithOtherSeed(), "already-secured-other-seed"],
+    [new TrustchainAlreadyInitialized(), "already-member"],
+    [new TrustchainAlreadyInitializedWithOtherSeed(), "member-of-other-tree"],
     [new TrustchainNotAllowed(), "not-allowed"],
-    [new NoTrustchainInitialized(), "no-trustchain"],
+    [new NoTrustchainInitialized(), "no-tree-for-seed"],
   ] as const)("should map %s to its reason", (error, reason) => {
     expect(mapKeyRingErrorToFailure(error)).toEqual(failedState(reason, error));
   });
 
   it.each([
-    ["already-member", "already-secured-same-seed"],
-    ["member-of-other-tree", "already-secured-other-seed"],
+    ["already-member", "already-member"],
+    ["member-of-other-tree", "member-of-other-tree"],
     ["not-allowed", "not-allowed"],
-    ["no-tree-for-seed", "no-trustchain"],
+    ["no-tree-for-seed", "no-tree-for-seed"],
     ["device-unsupported", "device-unsupported"],
     ["user-refused", "unknown"],
     ["member-removed", "unknown"],

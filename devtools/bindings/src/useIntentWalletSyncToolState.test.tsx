@@ -181,12 +181,12 @@ describe("useIntentWalletSyncToolState", () => {
     emit(run, { type: "device-rejected", error: refusal, retry: jest.fn() });
     emit(run, {
       type: "failed",
-      reason: "already-secured-other-seed",
+      reason: "member-of-other-tree",
       error: new Error(MEMBER_CREDENTIALS.privatekey),
     });
 
     const details = result.current.toolProps.log.map(row => row.detail);
-    expect(details).toEqual(["UserRefusedOnDevice", "already-secured-other-seed"]);
+    expect(details).toEqual(["UserRefusedOnDevice", "member-of-other-tree"]);
     expect(JSON.stringify(result.current.toolProps.log)).not.toContain(
       MEMBER_CREDENTIALS.privatekey,
     );

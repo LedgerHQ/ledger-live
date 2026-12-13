@@ -73,10 +73,10 @@ describe("ledgerSyncErrorForDisplay", () => {
 
 describe("failure reason of a device intent", () => {
   it.each<[string, KeyRingFailureReason]>([
-    ["TrustchainAlreadyInitialized", "already-secured-same-seed"],
-    ["TrustchainAlreadyInitializedWithOtherSeed", "already-secured-other-seed"],
+    ["TrustchainAlreadyInitialized", "already-member"],
+    ["TrustchainAlreadyInitializedWithOtherSeed", "member-of-other-tree"],
     ["TrustchainNotAllowed", "not-allowed"],
-    ["NoTrustchainInitialized", "no-trustchain"],
+    ["NoTrustchainInitialized", "no-tree-for-seed"],
     ["SomethingElse", "unknown"],
   ])("should map %s to %s and show the original error", (name, reason) => {
     const original = v1Error(name);

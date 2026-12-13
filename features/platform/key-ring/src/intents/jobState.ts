@@ -1,4 +1,5 @@
 import type { DeviceModelId } from "@ledgerhq/device-management-kit";
+import type { KeyRingErrorCategory } from "../types";
 
 /**
  * The states every key ring device intent emits, starting with `pending`.
@@ -62,8 +63,8 @@ export interface KeyRingCompletedJobState {
 }
 
 /**
- * Terminal. Emitted for any key ring error other than a refusal or a disconnection. The app routes
- * `reason` to its existing error screen.
+ * Terminal. Emitted for any key ring error other than a refusal or a disconnection. The app picks
+ * its error screen from `reason`.
  */
 export interface KeyRingFailureJobState {
   readonly type: "failed";
@@ -73,19 +74,21 @@ export interface KeyRingFailureJobState {
 }
 
 /**
- * Why a key ring device call failed, from the category of the key ring error. The values are the
- * ones the apps' error screens pick today (v1 vocabulary), kept as they are for compatibility.
+ * The error categories a key ring device call reports as its failure. Any other category is
+ * reported as `unknown`: a refusal on the device is `device-rejected`, not a failure.
  */
-export type KeyRingFailureReason =
-  /** `already-member`: this instance is already in the key tree of this seed. */
-  | "already-secured-same-seed"
-  /** `member-of-other-tree`: this instance is synced with another seed. */
-  | "already-secured-other-seed"
-  /** `not-allowed`: no permission on this key tree, often the wrong device seed. */
-  | "not-allowed"
-  /** `no-tree-for-seed`: there is no key tree yet to add the member to. */
-  | "no-trustchain"
-  /** `device-unsupported`: the device or its OS cannot run the key ring protocol. */
-  | "device-unsupported"
-  /** Any other error. */
-  | "unknown";
+export const KEY_RING_FAILURE_CATEGORIES = [
+  /** This instance is already in the key tree of this seed. */
+  "already-member",
+  /** This instance is synced with another seed. */
+  "member-of-other-tree",
+  /** No permission on this key tree, often the wrong device seed. */
+  "not-allowed",
+  /** There is no key tree yet to add the member to. */
+  "no-tree-for-seed",
+  /** The device or its OS cannot run the key ring protocol. */
+  "device-unsupported",
+] as const satisfies readonly KeyRingErrorCategory[];
+
+/** Why a key ring device call failed: its error category, or `unknown` for any other error. */
+export type KeyRingFailureReason = (typeof KEY_RING_FAILURE_CATEGORIES)[number] | "unknown";

@@ -1,5 +1,5 @@
-import type { KeyRingFailureJobState, KeyRingFailureReason } from "./jobState";
-import type { KeyRingDeviceInitialization, KeyRingErrorCategory } from "../types";
+import { KEY_RING_FAILURE_CATEGORIES, type KeyRingFailureJobState } from "./jobState";
+import type { KeyRingDeviceInitialization } from "../types";
 import { classifyKeyRingError, KeyRingDeviceUnsupportedError } from "../errors";
 import { toError } from "../internals/errors";
 
@@ -7,12 +7,12 @@ import { toError } from "../internals/errors";
  * Turns an error thrown by a key ring operation into the terminal `failed` state.
  *
  * Classifies the error by category, so an error that lost its prototype (serialized across a
- * bridge, or thrown by another copy of the SDK) still maps to its reason. Any other error maps
+ * bridge, or thrown by another copy of the SDK) still maps to its category. Any other error maps
  * to `unknown`. Call {@link isUserRefusedOnDevice} first: a refusal is not a failure.
  */
 export function mapKeyRingErrorToFailure(error: unknown): KeyRingFailureJobState {
   const category = classifyKeyRingError(error);
-  const reason = (category && FAILURE_REASON_BY_CATEGORY.get(category)) || "unknown";
+  const reason = category && isFailureCategory(category) ? category : "unknown";
   return { type: "failed", reason, error: toError(error) };
 }
 
@@ -52,12 +52,10 @@ export function isUserRefusedOnDevice(error: unknown): boolean {
   return classifyKeyRingError(error) === "user-refused";
 }
 
-const FAILURE_REASON_BY_CATEGORY: ReadonlyMap<KeyRingErrorCategory, KeyRingFailureReason> = new Map(
-  [
-    ["already-member", "already-secured-same-seed"],
-    ["member-of-other-tree", "already-secured-other-seed"],
-    ["not-allowed", "not-allowed"],
-    ["no-tree-for-seed", "no-trustchain"],
-    ["device-unsupported", "device-unsupported"],
-  ],
-);
+const FAILURE_CATEGORIES: ReadonlySet<string> = new Set(KEY_RING_FAILURE_CATEGORIES);
+
+function isFailureCategory(
+  category: string,
+): category is (typeof KEY_RING_FAILURE_CATEGORIES)[number] {
+  return FAILURE_CATEGORIES.has(category);
+}
