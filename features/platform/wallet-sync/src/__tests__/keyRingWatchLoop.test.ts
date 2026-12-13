@@ -255,6 +255,7 @@ describe("a loop that stops with a response in flight", () => {
       HttpResponse.json({ status: "out-of-sync", version: 9, payload, date: "now" }),
     );
     const { cloudSync, getState, saveUpdate } = inFlightSetup();
+    const pull = jest.spyOn(cloudSync, "pull");
     const onError = jest.fn();
     const loop = createKeyRingWatchLoop({
       walletsync,
@@ -278,7 +279,7 @@ describe("a loop that stops with a response in flight", () => {
     await held.requested;
     loop.unsubscribe();
     held.release();
-    await new Promise(resolve => setTimeout(resolve, 20));
+    await pull.mock.results[0].value;
 
     expect(saveUpdate).not.toHaveBeenCalled();
     expect(getState().distant).toEqual({ data: { value: "local" }, version: 1 });

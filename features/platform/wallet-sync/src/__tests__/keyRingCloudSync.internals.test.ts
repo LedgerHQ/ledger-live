@@ -53,23 +53,35 @@ describe("runWithSignal", () => {
     expect(context).toEqual({ callInFlight: false, signalInFlight: undefined });
   });
 
-  it("lets a second call run as is, and keeps the signal of the first", async () => {
+  it("rejects a second call while the first is in flight, and keeps the signal of the first", async () => {
     const context = createCloudSyncCallContext();
     const first = new AbortController().signal;
-    const second = new AbortController().signal;
     const firstCall = deferred();
-    const secondCall = jest.fn(async () => {
-      throw new Error("locked");
-    });
+    const secondCall = jest.fn(async () => undefined);
 
     const running = runWithSignal(context, first, () => firstCall.promise);
-    await expect(runWithSignal(context, second, secondCall)).rejects.toThrow("locked");
+    await expect(runWithSignal(context, new AbortController().signal, secondCall)).rejects.toThrow(
+      "locked",
+    );
 
-    expect(secondCall).toHaveBeenCalledTimes(1);
+    expect(secondCall).not.toHaveBeenCalled();
     expect(context).toEqual({ callInFlight: true, signalInFlight: first });
     firstCall.finish();
     await running;
     expect(context.callInFlight).toBe(false);
+  });
+
+  it("rejects a second call that starts as the first settles, before it is released", async () => {
+    const context = createCloudSyncCallContext();
+    const firstCall = deferred();
+    const secondCall = jest.fn(async () => undefined);
+
+    const running = runWithSignal(context, undefined, () => firstCall.promise);
+    firstCall.finish();
+    await expect(runWithSignal(context, undefined, secondCall)).rejects.toThrow("locked");
+    await running;
+
+    expect(secondCall).not.toHaveBeenCalled();
   });
 
   it("runs a call without a signal", async () => {
