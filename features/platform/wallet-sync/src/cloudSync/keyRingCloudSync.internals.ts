@@ -20,7 +20,7 @@ export async function runWithSignal(
   signal: AbortSignal | undefined,
   call: () => Promise<void>,
 ): Promise<void> {
-  if (context.callInFlight) return call();
+  if (context.callInFlight) throw new Error("CloudSyncSDK locked (call in flight)");
   context.callInFlight = true;
   context.signalInFlight = signal;
   try {
