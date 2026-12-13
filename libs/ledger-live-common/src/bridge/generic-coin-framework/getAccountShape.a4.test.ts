@@ -84,6 +84,11 @@ jest.mock("./a4/config", () => ({
   resolveA4ChainConfig: (...a: any[]) => resolveA4ChainConfigMock(...a),
 }));
 
+const fetchA4BalancesMock = jest.fn();
+jest.mock("./a4/client/balance", () => ({
+  fetchA4Balances: (...a: any[]) => fetchA4BalancesMock(...a),
+}));
+
 const fetchA4OperationsMock = jest.fn();
 jest.mock("./a4/client/operations", () => ({
   ...jest.requireActual("./a4/client/operations"),
@@ -146,8 +151,10 @@ describe("genericGetAccountShape - A4 read branch", () => {
       register: true,
       environment: "stg",
       maxDcRoamRetries: 5,
+      supportedTokens: ["erc20"],
     });
     fetchA4OperationsMock.mockResolvedValue({ operations: [], bounded: false });
+    fetchA4BalancesMock.mockResolvedValue([{ asset: { type: "native" }, value: 7n, locked: 0n }]);
   });
 
   const call = () =>
@@ -263,14 +270,62 @@ describe("genericGetAccountShape - A4 read branch", () => {
   });
 
   it("falls back to the coin-module delegate when resolveA4BaseUrl throws (misconfigured env)", async () => {
-    resolveA4BaseUrlMock.mockReturnValueOnce("https://a4.test").mockImplementationOnce(() => {
+    resolveA4BaseUrlMock.mockReturnValueOnce("https://a4.test").mockImplementation(() => {
       throw new Error("A4_BASE_URL not set");
     });
 
     await call();
 
     expect(fetchA4OperationsMock).not.toHaveBeenCalled();
+    expect(fetchA4BalancesMock).not.toHaveBeenCalled();
     expect(listOperationsMock).toHaveBeenCalledTimes(1);
+    expect(getBalanceMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads the balance from A4 and skips the coin-module delegate balance when read=true and A4 succeeds", async () => {
+    await call();
+
+    expect(fetchA4BalancesMock).toHaveBeenCalledTimes(1);
+    expect(getBalanceMock).not.toHaveBeenCalled();
+  });
+
+  it("reads the balance of the synced address on the A4 network of the currency", async () => {
+    await call();
+
+    expect(fetchA4BalancesMock).toHaveBeenCalledWith(expect.anything(), "a4-account-id", {
+      address: "0xabc",
+      chain: "ethereum",
+      maxDcRoamRetries: 5,
+      supportedTokens: ["erc20"],
+    });
+  });
+
+  it("falls back to the coin-module delegate balance when fetchA4Balances throws", async () => {
+    fetchA4BalancesMock.mockRejectedValue(new A4HttpError("still syncing", 422));
+
+    await call();
+
+    expect(fetchA4BalancesMock).toHaveBeenCalledTimes(1);
+    expect(getBalanceMock).toHaveBeenCalledTimes(1);
+    expect(jest.mocked(log)).toHaveBeenCalledWith(
+      "a4",
+      expect.stringContaining("A4 balance read failed"),
+      expect.objectContaining({ decision: "balance_failover_to_delegate", status: 422 }),
+    );
+  });
+
+  it("uses the coin-module delegate balance when read=false", async () => {
+    resolveA4ChainConfigMock.mockReturnValue({
+      read: false,
+      register: true,
+      environment: "stg",
+      maxDcRoamRetries: 5,
+    });
+
+    await call();
+
+    expect(fetchA4BalancesMock).not.toHaveBeenCalled();
+    expect(getBalanceMock).toHaveBeenCalledTimes(1);
   });
 
   /*
@@ -298,7 +353,7 @@ describe("genericGetAccountShape - A4 read branch", () => {
     expect(liveOp.id).toEqual(encodeOperationId(accountId, hash, liveOp.type));
   });
 
-  it("logs read_served_by_a4 only once across repeated syncs for the same chain", async () => {
+  it("logs read_served_by_a4 and balance_served_by_a4 only once across repeated syncs for the same chain", async () => {
     // loggedReadDecisions is a module-level Set in getAccountShape.ts that survives across it()
     // blocks in this file, and earlier tests above already trigger it for "ethereum" (the mocked
     // toA4Network default). Using a chain name unique to this test avoids colliding with that
@@ -313,6 +368,15 @@ describe("genericGetAccountShape - A4 read branch", () => {
     // Every other module that could log here (registration, config, fetchA4Operations) is fully
     // mocked out in this file, so this is the only log() call reachable across both syncs.
     expect(jest.mocked(log).mock.calls).toEqual([
+      [
+        "a4",
+        "A4 is serving balances for this chain",
+        {
+          level: "info",
+          decision: "balance_served_by_a4",
+          chain: "dedup-test-chain",
+        },
+      ],
       [
         "a4",
         "A4 is serving reads for this chain",

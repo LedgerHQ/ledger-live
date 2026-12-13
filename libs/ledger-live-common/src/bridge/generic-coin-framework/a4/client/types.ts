@@ -100,8 +100,16 @@ export type A4ListOperationsResponse = {
 
 export type A4BalanceValue = string;
 
+export type A4LockedView = {
+  asset: string;
+  amount: string;
+  stakeUid?: string;
+};
+
 export type A4BalanceView = {
   assets: Record<string, A4BalanceValue>;
+  stake?: unknown[];
+  locked?: A4LockedView[];
 };
 
 export type A4Result<T> = { data: T; version: string | undefined };
