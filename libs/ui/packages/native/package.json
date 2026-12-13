@@ -158,7 +158,7 @@
     "@testing-library/user-event": "14.5.2",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
-    "@types/styled-system": "5.1.22",
+    "@types/styled-system": "5.1.26",
     "babel-loader": "10.0.0",
     "babel-plugin-module-resolver": "5.0.2",
     "babel-plugin-react-docgen-typescript": "1.5.1",
