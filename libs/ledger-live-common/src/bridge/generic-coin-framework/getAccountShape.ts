@@ -16,6 +16,7 @@ import chunk from "lodash/chunk";
 import groupBy from "lodash/groupBy";
 import { A4Client } from "./a4/client/index";
 import { deriveA4AccountId } from "./a4/client/accountId";
+import { fetchA4Balances } from "./a4/client/balance";
 import { fetchA4Operations } from "./a4/client/operations";
 import { ensureA4Registered } from "./a4/client/registration";
 import { toA4Network, resolveA4BaseUrl } from "./a4/client/utils";
@@ -1110,7 +1111,10 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
       }
     }
 
-    const readBalance = (options: BalanceOptions | undefined) =>
+    const a4Network = toA4Network(currency.id);
+    const a4ChainConfig = a4Network ? resolveA4ChainConfig(a4Network) : null;
+
+    const readDelegateBalance = (options: BalanceOptions | undefined) =>
       coinModuleApi.getBalance(context, address, options).catch(async err => {
         // The config rejects when the currency has none, which is not a region restriction.
         const config = await context.config().catch(() => undefined);
@@ -1119,6 +1123,40 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
         }
         throw new UnexpectedGetBalanceError("", err);
       });
+    const readBalance = async (options: BalanceOptions | undefined) => {
+      if (!a4Network || !a4ChainConfig?.read) {
+        return readDelegateBalance(options);
+      }
+      try {
+        const url = resolveA4BaseUrl(a4ChainConfig.environment);
+        const balances = await fetchA4Balances(
+          new A4Client(url, a4Network),
+          deriveA4AccountId(address),
+          {
+            address,
+            chain: a4Network,
+            maxDcRoamRetries: a4ChainConfig.maxDcRoamRetries,
+            supportedTokens: a4ChainConfig.supportedTokens,
+          },
+        );
+        logReadDecisionOnce(
+          a4Network,
+          "balance_served_by_a4",
+          "A4 is serving balances for this chain",
+        );
+        return balances;
+      } catch (e) {
+        logA4({
+          level: "warn",
+          message: `A4 balance read failed, falling back to delegate: ${e instanceof Error ? e.message : String(e)}`,
+          decision: "balance_failover_to_delegate",
+          chain: a4Network,
+          status: toA4HttpError(e).status,
+          error: e,
+        });
+        return readDelegateBalance(options);
+      }
+    };
     // Only a family that opts in reads the account state to decide whether its history moved. These
     // options never go through `bridgeApi.balanceOptions`: declaring those switches the token scan on.
     let stateDriven = bridgeApi.syncsHistoryOnStateChange === true;
@@ -1434,9 +1472,6 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
       delegationsCount = delegations.length;
       unbondingsCount = unbondings.length;
     }
-
-    const a4Network = toA4Network(currency.id);
-    const a4ChainConfig = a4Network ? resolveA4ChainConfig(a4Network) : null;
 
     // Resolved once per sync, keyed on `currency.id` (not the coin-framework `network` family
     // key) so a remote payload written in the same per-currency key space as every other config
