@@ -3,7 +3,7 @@ import {
   useLedgerSyncPairingJoin,
   type LedgerSyncPairingJoinFailure,
 } from "@features/platform-ledger-sync";
-import { selectKeyRingTreeId } from "@domain/entity-key-ring";
+import { selectKeyRingTreeId, type KeyRingTreeId } from "@domain/entity-key-ring";
 import { useSelector } from "~/context/hooks";
 import { useNavigation } from "@react-navigation/native";
 import { useWalletSyncTrackingFlow } from "./useLedgerSyncAnalytics";
@@ -15,7 +15,7 @@ import { useCurrentStep } from "./useCurrentStep";
 
 function resolveSyncErrorStep(
   { outcome, error }: LedgerSyncPairingJoinFailure,
-  treeId: string | null,
+  treeId: KeyRingTreeId | null,
 ): Steps | undefined {
   switch (outcome) {
     case "invalid-code":
