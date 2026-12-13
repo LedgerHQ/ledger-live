@@ -121,6 +121,7 @@ describe("useQRCodeHost", () => {
     await waitFor(() => expect(mockSetCurrentStep).toHaveBeenCalledWith(step));
   });
 
+  // Without an already-member case the host stays on PinDisplay: setCurrentStep is not called again.
   it("goes back to the QR code step on an already-member failure once the digits showed", async () => {
     const acceptMembershipRequest = jest.fn(
       (_session: unknown, options: { onDisplayDigits: (digits: string) => void }) => {
