@@ -86,7 +86,7 @@ describe("IntentWalletSync", () => {
               at: AT + 1,
               operation: "add-member",
               jobState: "failed",
-              detail: "already-secured-other-seed",
+              detail: "member-of-other-tree",
             },
           ],
         })}
@@ -95,7 +95,7 @@ describe("IntentWalletSync", () => {
 
     expect(screen.getByText("awaiting-device-confirmation")).toBeInTheDocument();
     expect(screen.getByText("failed")).toBeInTheDocument();
-    expect(screen.getByText("already-secured-other-seed")).toBeInTheDocument();
+    expect(screen.getByText("member-of-other-tree")).toBeInTheDocument();
     expect(screen.getByText("09:04:07.013")).toBeInTheDocument();
     expect(screen.getAllByText("add-member")).toHaveLength(2);
   });

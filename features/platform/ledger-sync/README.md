@@ -28,6 +28,7 @@ Logic only: hooks and functions, no component. Every hook takes the app's `KeyRi
 | `useLedgerSyncActivation`, `useLedgerSyncMemberRemoval` | The legacy (non-DIE) device calls; each returns the function that takes the options and resolves a `LedgerSyncDeviceOutcome`: `done`, `rejected` (refused on the device) or `failed` with a key ring reason |
 | `useLedgerSyncResultAcceptance` | Accepts device intent results once per Ledger Sync |
 | `buildAddMemberIntentInput`, `buildRemoveMemberIntentInput`, `ledgerSyncResultOrder` | Device intent inputs with the one result order of the process |
+| `ledgerSyncFailureScreen` | The error screen of Ledger Sync for the reason a key ring device call failed |
 | `WalletSyncContext`, `useWalletSyncUserState` | The watch loop state; each app mounts the provider |
 | `useLedgerSyncLoadingSettled` | True once the loading step waited for the watch loop |
 | `trackLedgerSyncActivated`, `trackLedgerSyncRejectedOnDevice` | The lifecycle events; the app passes its `flow` |

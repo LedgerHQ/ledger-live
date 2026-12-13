@@ -3,6 +3,7 @@ import { createIntent, type ExecutorState } from "@features/platform-device-inte
 import { selectHasKeyRingMemberKey } from "@domain/entity-key-ring";
 import {
   buildAddMemberIntentInput,
+  ledgerSyncFailureScreen,
   trackLedgerSyncActivated,
   useLedgerSyncResultAcceptance,
 } from "@features/platform-ledger-sync";
@@ -58,14 +59,14 @@ export function useAddMemberIntentStep(sourcePage: AnalyticsPage, onError: (erro
         return;
       }
       if (jobState.type !== "failed") return;
-      switch (jobState.reason) {
+      switch (ledgerSyncFailureScreen(jobState.reason)) {
         case "already-secured-same-seed":
           dispatch(setFlow({ flow: Flow.Synchronize, step: Step.AlreadySecuredSameSeed }));
           break;
         case "already-secured-other-seed":
           dispatch(setFlow({ flow: Flow.Synchronize, step: Step.AlreadySecuredOtherSeed }));
           break;
-        case "no-trustchain":
+        case "unbacked":
           dispatch(setFlow({ flow: Flow.Synchronize, step: Step.UnbackedError }));
           break;
         default:

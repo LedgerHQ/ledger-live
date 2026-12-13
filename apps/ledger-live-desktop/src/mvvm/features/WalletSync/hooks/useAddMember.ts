@@ -1,4 +1,4 @@
-import { useLedgerSyncActivation } from "@features/platform-ledger-sync";
+import { ledgerSyncFailureScreen, useLedgerSyncActivation } from "@features/platform-ledger-sync";
 import { selectKeyRingSession, type KeyRingActivation } from "@features/platform-key-ring";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
 import { setFlow } from "~/renderer/actions/walletSync";
@@ -64,9 +64,11 @@ export function useAddMember({
       });
       if (outcome.type === "done") return;
 
-      if (outcome.type === "failed" && outcome.reason === "already-secured-same-seed") {
+      const failureScreen =
+        outcome.type === "failed" ? ledgerSyncFailureScreen(outcome.reason) : undefined;
+      if (failureScreen === "already-secured-same-seed") {
         dispatch(setFlow({ flow: Flow.Synchronize, step: Step.AlreadySecuredSameSeed }));
-      } else if (outcome.type === "failed" && outcome.reason === "already-secured-other-seed") {
+      } else if (failureScreen === "already-secured-other-seed") {
         dispatch(setFlow({ flow: Flow.Synchronize, step: Step.AlreadySecuredOtherSeed }));
       } else {
         setError(outcome.error);

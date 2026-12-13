@@ -207,7 +207,7 @@ describe("addMemberIntentJob", () => {
     );
   });
 
-  it("should end as failed with no-trustchain when tree creation is not allowed and the seed has no key tree", async () => {
+  it("should end as failed with no-tree-for-seed when tree creation is not allowed and the seed has no key tree", async () => {
     const getOrCreateTrustchain = jest.fn<
       ReturnType<GetOrCreateTrustchain>,
       Parameters<GetOrCreateTrustchain>
@@ -221,7 +221,7 @@ describe("addMemberIntentJob", () => {
       PENDING,
       {
         type: "failed",
-        reason: "no-trustchain",
+        reason: "no-tree-for-seed",
         error: expect.objectContaining({ category: "no-tree-for-seed" }),
       },
     ]);
@@ -254,10 +254,10 @@ describe("addMemberIntentJob", () => {
   );
 
   it.each([
-    [new TrustchainAlreadyInitialized(), "already-secured-same-seed"],
-    [new TrustchainAlreadyInitializedWithOtherSeed(), "already-secured-other-seed"],
+    [new TrustchainAlreadyInitialized(), "already-member"],
+    [new TrustchainAlreadyInitializedWithOtherSeed(), "member-of-other-tree"],
     [new TrustchainNotAllowed(), "not-allowed"],
-    [new NoTrustchainInitialized(), "no-trustchain"],
+    [new NoTrustchainInitialized(), "no-tree-for-seed"],
     [new Error("network down"), "unknown"],
   ] as const)("should end as failed when the SDK throws %s", async (error, reason) => {
     const { ended, onResult } = startJob(deviceCall(() => Promise.reject(error)));

@@ -218,7 +218,8 @@ export type LedgerSyncPairingJoin = Readonly<{
 
 /**
  * The end of a legacy activation or removal. A refusal on the device is `rejected`, not a failure:
- * the app offers a retry. `reason` is the `KeyRingFailureReason` of `@features/platform-key-ring`.
+ * the app offers a retry. `reason` is the `KeyRingFailureReason` of `@features/platform-key-ring`;
+ * `ledgerSyncFailureScreen` gives its error screen.
  */
 export type LedgerSyncDeviceOutcome =
   | Readonly<{ type: "done" }>

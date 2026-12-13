@@ -167,10 +167,10 @@ describe("removeMemberIntentJob", () => {
   });
 
   it.each([
-    [new TrustchainAlreadyInitialized(), "already-secured-same-seed"],
-    [new TrustchainAlreadyInitializedWithOtherSeed(), "already-secured-other-seed"],
+    [new TrustchainAlreadyInitialized(), "already-member"],
+    [new TrustchainAlreadyInitializedWithOtherSeed(), "member-of-other-tree"],
     [new TrustchainNotAllowed(), "not-allowed"],
-    [new NoTrustchainInitialized(), "no-trustchain"],
+    [new NoTrustchainInitialized(), "no-tree-for-seed"],
     [new Error("network down"), "unknown"],
   ] as const)("should end as failed when the SDK throws %s", async (failure, reason) => {
     const { ended, onResult } = startJob(deviceCall(() => Promise.reject(failure)));

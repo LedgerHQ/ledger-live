@@ -16,6 +16,7 @@ import { StackNavigatorNavigation } from "~/components/RootNavigator/types/helpe
 import { ScreenName } from "~/const";
 import { hasCompletedOnboardingSelector, onboardingTypeSelector } from "~/reducers/settings";
 import { DrawerProps, SceneKind, useFollowInstructionDrawer } from "./useFollowInstructionDrawer";
+import { sceneOfFailure } from "./sceneOfFailure";
 import { OnboardingType } from "~/reducers/types";
 import { CONNECTION_TYPES } from "~/analytics/hooks/variables";
 
@@ -81,18 +82,7 @@ export function useAddMember({ device }: { device: Device | null }): DrawerProps
         return;
       }
 
-      const { reason, error } = outcome;
-      if (reason === "not-allowed") {
-        setScene({ kind: SceneKind.KeyError });
-      } else if (reason === "already-secured-same-seed") {
-        setScene({ kind: SceneKind.AlreadySecuredSameSeed });
-      } else if (reason === "already-secured-other-seed") {
-        setScene({ kind: SceneKind.AlreadySecuredOtherSeed });
-      } else if (reason === "no-trustchain") {
-        setScene({ kind: SceneKind.UnbackedError });
-      } else {
-        setScene({ kind: SceneKind.GenericError, error });
-      }
+      setScene(sceneOfFailure(outcome.reason, outcome.error));
     },
     [device, client, transitionToNextScreen, hasCompletedOnboarding],
   );
