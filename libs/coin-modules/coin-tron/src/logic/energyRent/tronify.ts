@@ -15,7 +15,7 @@ import type { TronCoinConfig } from "../../config";
 import { TronifyApiError } from "../../types/errors";
 import type { RentPayCoin } from "../constants";
 import { tronTxIdFromRawDataHex } from "../utils";
-import { assertPayCoinEnabled, assertRentPaymentVerifiable } from "./paymentPolicy";
+import { assertPayCoinEnabled } from "./paymentPolicy";
 import type { EnergyProvider, EnergyRentQuote, EnergyRentRequest, EnergyRentStatus } from "./types";
 
 type TronifyDuration = Pick<TronifyEnergyOrderParams, "pledgeDay" | "pledgeHour" | "pledgeMinute">;
@@ -124,7 +124,6 @@ export const tronifyProvider: EnergyProvider = {
 
   async createOrder(logger, config, request) {
     const params = toOrderParams(config, request);
-    assertRentPaymentVerifiable(request.payCoin);
     const data = await addTronRentRecord(logger, config, params);
     assertSignableOrder(data);
     const { payCoinCode, payCoinAmt } = priceOf(data, request.payCoin);

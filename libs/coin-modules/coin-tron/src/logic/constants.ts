@@ -44,6 +44,10 @@ export const ENERGY_RENT_POLL_MAX_CONSECUTIVE_ERRORS = 5;
 // expires, so this also bounds that wait; the slack absorbs a slow local clock.
 export const ENERGY_RENT_PAYMENT_MAX_EXPIRY_MS = ENERGY_RENT_POLL_TIMEOUT_MS + 5 * 60_000;
 
+const APP_UPLOAD_MARGIN_MS = 30_000;
+const DEVICE_SIGNING_TIME_MS = 30_000;
+export const ENERGY_RENT_PAYMENT_MIN_TIME_LEFT_MS = APP_UPLOAD_MARGIN_MS + DEVICE_SIGNING_TIME_MS;
+
 // Tronify builds its payments with fee_limit 100 TRX, above the 50 TRX coin-tron gives its own
 // TRC-20 transfers, so the payment needs its own bound.
 export const ENERGY_RENT_PAYMENT_MAX_FEE_LIMIT = 100_000_000;
@@ -63,6 +67,9 @@ export type SponsoredFeeAsset = AssetInfo & { unit: Unit };
 
 /** What a Tronify rent can be paid in. */
 export type RentPayCoin = "USDT" | "TRX";
+
+// Rounded up from real payments: 345 bytes in USDT; in TRX 267, or 268 from about 2.1 TRX.
+export const RENT_PAYMENT_SIZE: Record<RentPayCoin, number> = { USDT: 350, TRX: 270 };
 
 /** The asset of a rent paid in USDT. */
 export const TRONIFY_PAY_ASSET = {

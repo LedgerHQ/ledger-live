@@ -17,10 +17,10 @@ const unsigned: EnergyRentUnsignedTransaction = {
 };
 
 describe("getEnergyRentSignaturePayload", () => {
-  it("exposes the signable hex and the payment id", () => {
+  it("exposes the signable hex and the payment id it hashes to, not the provider's txID", () => {
     expect(getEnergyRentSignaturePayload(unsigned)).toEqual({
       toSign: "0a020ee5",
-      paymentTxId: "abc123",
+      paymentTxId: "4338ff34c946c51f5944674b51b012cfc5a94c69c92e4e723f343da1ca6e6fca",
     });
   });
 });
@@ -65,6 +65,35 @@ describe("buildSignedEnergyRentTransaction", () => {
 
     expect(buildSignedEnergyRentTransaction(relabelled, signedWith(`${RS}1c`))).toMatchObject({
       signature: [`${RS}1c`],
+    });
+  });
+
+  describe("paid in TRX", () => {
+    // Tronify's real TRX payment re-owned to key 0x11…11, signed by keys 0x11…11 and 0x22…22.
+    const trxPayment: EnergyRentUnsignedTransaction = {
+      visible: false,
+      txID: "49d0ce438fe64da125664cc0b0ed77e4f45c2083a4154c2b11c8335f6c39466c",
+      raw_data: {},
+      raw_data_hex:
+        "0a02d825220899dc85f7b04269a340b8a6d0e5a5345a67080112630a2d747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e5472616e73666572436f6e747261637412320a154119e7e376e7c213b7e7e7e46cc70a5dd086daff2a12154129228e5d382b7a2c2a0dbc05e6d6507f4dbb3bbe1898d85d70d9c2bae5a534",
+    };
+    const OWNER_SIGNATURE =
+      "6e05dd0e3158a3460dd3d7837aa50986893bcf34f7d545532c92d69d6f9e19a30c3185df646302b2c860ac85d77f4e5287a141c099109f3b8bfc132a801515c61c";
+    const OTHER_KEY_TRX_SIGNATURE =
+      "ff47165ded0db868e87983a28bc27fc6788f3567051d5a36da11c6a9a9b4814e0a9f17411aa05bdbd681c857bb23f5363f531a0c7b868b44620e49483e1508a01c";
+    const signedTrx = (signature: string) => combine(trxPayment.raw_data_hex, [signature]);
+
+    it("attaches the owner's signature", () => {
+      expect(buildSignedEnergyRentTransaction(trxPayment, signedTrx(OWNER_SIGNATURE))).toEqual({
+        ...trxPayment,
+        signature: [OWNER_SIGNATURE],
+      });
+    });
+
+    it("rejects a signature by another key", () => {
+      expect(() =>
+        buildSignedEnergyRentTransaction(trxPayment, signedTrx(OTHER_KEY_TRX_SIGNATURE)),
+      ).toThrow(expect.objectContaining({ name: "EnergyRentSignatureMismatch" }));
     });
   });
 
