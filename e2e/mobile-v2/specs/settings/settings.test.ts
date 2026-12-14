@@ -28,6 +28,7 @@ export function runUserCanExportLogsTest(options: TestMetaOptions) {
 
       await pages.mainNavigation.navigateToSettings();
       await pages.settings.navigateToHelpSettings();
+      await pages.settingsHelp.clearExportedLogs();
       await pages.settingsHelp.clickOnExportLogsRow();
       await pages.settingsHelp.verifyLogsAreExported();
     });

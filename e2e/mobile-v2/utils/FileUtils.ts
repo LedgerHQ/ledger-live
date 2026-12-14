@@ -1,4 +1,4 @@
-import * as fs from "fs/promises";
+import * as fs from "node:fs/promises";
 import { sanitizeError } from "@ledgerhq/live-e2e-shared/index";
 import { INTERVAL, TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 import { step } from "@wdio/allure-reporter";
@@ -33,5 +33,11 @@ export async function readFileAsString(filePath: string): Promise<string> {
         cause: error,
       });
     }
+  });
+}
+
+export async function removeFileIfExists(filePath: string): Promise<void> {
+  await step(`Remove file ${filePath}`, async () => {
+    await fs.rm(filePath, { force: true });
   });
 }
