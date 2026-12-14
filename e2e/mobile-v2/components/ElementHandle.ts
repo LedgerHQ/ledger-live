@@ -272,7 +272,7 @@ export const byId = (id: string) => {
 export const byText = (text: string) => {
   const selector = driver.isAndroid
     ? `android=new UiSelector().text("${text}")`
-    : `-ios predicate string:label == "${text}"`;
+    : `-ios class chain:**/XCUIElementTypeStaticText[\`label == "${text}"\`][1]`;
   return new ElementHandle(selector);
 };
 
