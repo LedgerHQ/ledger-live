@@ -50,7 +50,7 @@ async function getSyncedTransactionsByChain(
     ? initialPaymentCredentials[initialPaymentCredentials.length - 1].path.index
     : -1;
   let syncToKeyIndex = maxUsedKeyIndex + keyChainRange;
-  while (syncToKeyIndex !== lastSyncedKeyIndex) {
+  while (syncToKeyIndex > lastSyncedKeyIndex) {
     const currentPaymentKeysMap: Record<string, PaymentCredential> = {};
     range(lastSyncedKeyIndex + 1, syncToKeyIndex + 1, 1).forEach(keyIndex => {
       const keyPath = getCredentialKey(
@@ -81,7 +81,7 @@ async function getSyncedTransactionsByChain(
       (maxIndexA, { inputs, outputs }) =>
         [...inputs, ...outputs].reduce(
           (maxIndexB, io) =>
-            Math.max(newPaymentCredentialsMap[io.paymentKey]?.path.index || -1, maxIndexB),
+            Math.max(newPaymentCredentialsMap[io.paymentKey]?.path.index ?? -1, maxIndexB),
           maxIndexA,
         ),
       maxUsedKeyIndex,
