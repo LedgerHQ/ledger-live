@@ -1286,6 +1286,12 @@ importers:
       '@features/flow-app-availability':
         specifier: workspace:^
         version: link:../../features/flow/app-availability
+      '@features/flow-asset-detail-about':
+        specifier: workspace:^
+        version: link:../../features/flow/asset-detail-about
+      '@features/flow-asset-detail-news':
+        specifier: workspace:^
+        version: link:../../features/flow/asset-detail-news
       '@features/flow-borrow-asset-cta':
         specifier: workspace:^
         version: link:../../features/flow/borrow-asset-cta
@@ -1929,6 +1935,9 @@ importers:
       '@domain/entity-derivation-path':
         specifier: workspace:*
         version: link:../../domain/entity/derivation-path
+      '@domain/entity-market-asset-news':
+        specifier: workspace:*
+        version: link:../../domain/entity/market-asset-news
       '@electron/notarize':
         specifier: 3.1.2
         version: 3.1.2
