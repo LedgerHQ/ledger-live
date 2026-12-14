@@ -65,7 +65,7 @@ export function useStakePositionDetailsViewModel({
       initial: initialOf(validator.name),
     },
     exitAction:
-      copy.exitAction === null ? null : { label: copy.exitAction, isDisabled: isExitActionPending },
+      copy.exitAction === null ? null : { label: copy.exitAction, isPending: isExitActionPending },
     notice:
       notice === null || copy.notice === null
         ? null
