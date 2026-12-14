@@ -787,8 +787,8 @@ catalogs:
       specifier: 7.8.2
       version: 7.8.2
     semver:
-      specifier: 7.8.5
-      version: 7.8.5
+      specifier: 7.8.6
+      version: 7.8.6
     styled-components:
       specifier: 6.1.19
       version: 6.1.19
@@ -1879,7 +1879,7 @@ importers:
         version: 7.8.2
       semver:
         specifier: 'catalog:'
-        version: 7.8.5
+        version: 7.8.6
       string_decoder:
         specifier: ^1.3.0
         version: 1.3.0
@@ -3072,7 +3072,7 @@ importers:
         version: 7.8.2
       semver:
         specifier: 'catalog:'
-        version: 7.8.5
+        version: 7.8.6
       styled-components:
         specifier: 'catalog:'
         version: 6.1.19(patch_hash=810073718ccefe69fd016893be54d80d86cc6e5ee521455028b93c7cbf3103d7)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
@@ -3808,7 +3808,7 @@ importers:
         version: 7.8.2
       semver:
         specifier: 'catalog:'
-        version: 7.8.5
+        version: 7.8.6
       styled-components:
         specifier: 'catalog:'
         version: 6.1.19(patch_hash=810073718ccefe69fd016893be54d80d86cc6e5ee521455028b93c7cbf3103d7)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
@@ -18103,7 +18103,7 @@ importers:
         version: 7.8.2
       semver:
         specifier: 'catalog:'
-        version: 7.8.5
+        version: 7.8.6
     devDependencies:
       '@domain/entity-currency':
         specifier: workspace:*
@@ -18624,7 +18624,7 @@ importers:
         version: 0.10.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))
       semver:
         specifier: 'catalog:'
-        version: 7.8.5
+        version: 7.8.6
       xstate:
         specifier: 'catalog:'
         version: 5.19.2
@@ -18752,7 +18752,7 @@ importers:
         version: 6.20.0
       semver:
         specifier: 'catalog:'
-        version: 7.8.5
+        version: 7.8.6
       xstate:
         specifier: 'catalog:'
         version: 5.19.2
@@ -20966,7 +20966,7 @@ importers:
         version: 7.8.2
       semver:
         specifier: 'catalog:'
-        version: 7.8.5
+        version: 7.8.6
     devDependencies:
       '@ledgerhq/disable-network-setup':
         specifier: workspace:^
@@ -21892,7 +21892,7 @@ importers:
         version: 4.18.1
       semver:
         specifier: 'catalog:'
-        version: 7.8.5
+        version: 7.8.6
       superstruct:
         specifier: 0.16.7
         version: 0.16.7
@@ -24125,7 +24125,7 @@ importers:
         version: 1.8.0
       semver:
         specifier: 'catalog:'
-        version: 7.8.5
+        version: 7.8.6
     devDependencies:
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
@@ -24965,7 +24965,7 @@ importers:
         version: 7.8.2
       semver:
         specifier: 'catalog:'
-        version: 7.8.5
+        version: 7.8.6
       tldts:
         specifier: 7.0.19
         version: 7.0.19
@@ -25533,7 +25533,7 @@ importers:
         version: 2.2.4
       semver:
         specifier: 'catalog:'
-        version: 7.8.5
+        version: 7.8.6
     devDependencies:
       '@ledgerhq/hw-transport-mocker':
         specifier: 'catalog:'
@@ -25655,7 +25655,7 @@ importers:
         version: 0.4.2
       semver:
         specifier: 'catalog:'
-        version: 7.8.5
+        version: 7.8.6
     devDependencies:
       '@ledgerhq/hw-transport-mocker':
         specifier: 'catalog:'
@@ -25780,7 +25780,7 @@ importers:
         version: 9.1.2
       semver:
         specifier: 'catalog:'
-        version: 7.8.5
+        version: 7.8.6
     devDependencies:
       '@ethersproject/bignumber':
         specifier: 5.8.0
@@ -26315,7 +26315,7 @@ importers:
         version: 0.9.1
       semver:
         specifier: 'catalog:'
-        version: 7.8.5
+        version: 7.8.6
     devDependencies:
       '@ledgerhq/hw-bolos':
         specifier: workspace:^
@@ -26833,7 +26833,7 @@ importers:
         version: 2.1.0
       semver:
         specifier: 'catalog:'
-        version: 7.8.5
+        version: 7.8.6
       xstate:
         specifier: 'catalog:'
         version: 5.19.2
@@ -27256,7 +27256,7 @@ importers:
         version: 6.37.1
       semver:
         specifier: 'catalog:'
-        version: 7.8.5
+        version: 7.8.6
     devDependencies:
       '@ledgerhq/disable-network-setup':
         specifier: workspace:^
@@ -29360,7 +29360,7 @@ importers:
         version: 2.13.0(react-redux@9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1))(react@19.2.3)
       semver:
         specifier: 'catalog:'
-        version: 7.8.5
+        version: 7.8.6
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -31008,7 +31008,7 @@ importers:
         version: 1.94.0
       semver:
         specifier: 'catalog:'
-        version: 7.8.5
+        version: 7.8.6
       typescript:
         specifier: 'catalog:'
         version: '@typescript/typescript6@6.0.2'
@@ -31029,7 +31029,7 @@ importers:
         version: 1.94.0
       semver:
         specifier: 'catalog:'
-        version: 7.8.5
+        version: 7.8.6
       typescript:
         specifier: 'catalog:'
         version: '@typescript/typescript6@6.0.2'
@@ -51198,7 +51198,7 @@ snapshots:
     dependencies:
       '@babel/core': 7.28.5
       '@callstack/repack': 5.4.6(patch_hash=5bcd139af7a700adceafa21a872421ff6f25395f4868b8fe8395afe348e55d9c)(@babel/core@7.28.5)(@rspack/core@2.3.7(@swc/helpers@0.5.23))(@swc/core@1.15.11(@swc/helpers@0.5.23))(bufferutil@4.1.0)(esbuild@0.25.5)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(tslib@2.6.2)(uglify-js@3.19.3)(utf-8-validate@6.0.6)
-      semver: 7.8.5
+      semver: 7.8.6
 
   '@callstack/repack@5.4.6(patch_hash=5bcd139af7a700adceafa21a872421ff6f25395f4868b8fe8395afe348e55d9c)(@babel/core@7.28.5)(@rspack/core@2.3.7(@swc/helpers@0.5.23))(@swc/core@1.15.11(@swc/helpers@0.5.23))(bufferutil@4.1.0)(esbuild@0.25.5)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(tslib@2.6.2)(uglify-js@3.19.3)(utf-8-validate@6.0.6)':
     dependencies:
@@ -51224,7 +51224,7 @@ snapshots:
       react-native: 0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6)
       react-refresh: 0.14.2
       schema-utils: 4.3.3
-      semver: 7.8.5
+      semver: 7.8.6
       shallowequal: 1.1.0
       tapable: 2.3.3
       terser-webpack-plugin: 5.5.0(@swc/core@1.15.11(@swc/helpers@0.5.23))(esbuild@0.25.5)(uglify-js@3.19.3)
@@ -51267,7 +51267,7 @@ snapshots:
       outdent: 0.5.0
       prettier: 2.8.8
       resolve-from: 5.0.0
-      semver: 7.8.5
+      semver: 7.8.6
 
   '@changesets/assemble-release-plan@6.0.3':
     dependencies:
@@ -51277,7 +51277,7 @@ snapshots:
       '@changesets/should-skip-package': 0.1.0
       '@changesets/types': 6.0.0
       '@manypkg/get-packages': 1.1.3
-      semver: 7.8.5
+      semver: 7.8.6
 
   '@changesets/changelog-git@0.2.0':
     dependencies:
@@ -51322,7 +51322,7 @@ snapshots:
       p-limit: 2.3.0
       preferred-pm: 3.1.4
       resolve-from: 5.0.0
-      semver: 7.8.5
+      semver: 7.8.6
       spawndamnit: 2.0.0
       term-size: 2.2.1
 
@@ -51346,7 +51346,7 @@ snapshots:
       '@manypkg/get-packages': 1.1.3
       chalk: 2.4.2
       fs-extra: 7.0.1
-      semver: 7.8.5
+      semver: 7.8.6
 
   '@changesets/get-github-info@0.6.0(patch_hash=e4ccd9dc35d4ccf42e8e83fdf0dcd00efc4170407493e6e0a3d15e2991e7d2b9)(encoding@0.1.13)':
     dependencies:
@@ -51535,7 +51535,7 @@ snapshots:
   '@commitlint/is-ignored@21.2.3':
     dependencies:
       '@commitlint/types': 21.2.3
-      semver: 7.8.5
+      semver: 7.8.6
 
   '@commitlint/lint@21.2.4':
     dependencies:
@@ -51640,7 +51640,7 @@ snapshots:
     dependencies:
       '@simple-libs/child-process-utils': 2.0.0
       '@simple-libs/stream-utils': 2.0.0
-      semver: 7.8.5
+      semver: 7.8.6
 
   '@conventional-changelog/template@1.4.0': {}
 
@@ -51949,7 +51949,7 @@ snapshots:
       env-paths: 3.0.0
       graceful-fs: 4.2.11
       progress: 2.0.3
-      semver: 7.8.5
+      semver: 7.8.6
       sumchecker: 3.0.1
     optionalDependencies:
       undici: 7.30.1
@@ -52432,7 +52432,7 @@ snapshots:
       prompts: 2.4.2
       resolve-from: 5.0.0
       sandbox-cli-detector: 0.2.0
-      semver: 7.8.5
+      semver: 7.8.6
       send: 0.19.1
       slugify: 1.6.6
       stacktrace-parser: 0.1.10
@@ -52468,7 +52468,7 @@ snapshots:
       chalk: 4.1.2
       debug: 4.4.3
       glob: 14.0.6
-      semver: 7.8.5
+      semver: 7.8.6
       slugify: 1.6.6
       xcode: 4.0.0
       xml2js: 0.6.0
@@ -52485,7 +52485,7 @@ snapshots:
       '@expo/require-utils': 57.0.7(@typescript/typescript6@6.0.2)
       glob: 14.0.6
       resolve-workspace-root: 2.0.0
-      semver: 7.8.5
+      semver: 7.8.6
       slugify: 1.6.6
     transitivePeerDependencies:
       - typescript
@@ -52532,7 +52532,7 @@ snapshots:
       ignore: 5.3.1
       minimatch: 10.2.6
       resolve-from: 5.0.0
-      semver: 7.8.5
+      semver: 7.8.6
 
   '@expo/image-utils@0.11.7(@typescript/typescript6@6.0.2)':
     dependencies:
@@ -52541,7 +52541,7 @@ snapshots:
       chalk: 4.1.2
       jimp-compact: 0.16.1
       parse-png: 2.1.0
-      semver: 7.8.5
+      semver: 7.8.6
     transitivePeerDependencies:
       - typescript
 
@@ -52666,7 +52666,7 @@ snapshots:
       debug: 4.4.3
       expo-modules-autolinking: 57.0.18(@typescript/typescript6@6.0.2)
       resolve-from: 5.0.0
-      semver: 7.8.5
+      semver: 7.8.6
     transitivePeerDependencies:
       - typescript
 
@@ -54348,7 +54348,7 @@ snapshots:
       '@ledgerhq/hw-transport': 6.37.1
       '@ledgerhq/ledger-cal-service': link:libs/ledger-services/cal
       fast-sha256: 1.3.0
-      semver: 7.8.5
+      semver: 7.8.6
 
   '@mysten/sui@2.23.1(@typescript/typescript6@6.0.2)':
     dependencies:
@@ -54579,7 +54579,7 @@ snapshots:
       enquirer: 2.3.6
       minimatch: 10.2.4
       nx: 24.0.6(@swc/core@1.15.11(@swc/helpers@0.5.23))
-      semver: 7.8.5
+      semver: 7.8.6
       tslib: 2.6.2
       yargs-parser: 21.1.1
 
@@ -54588,7 +54588,7 @@ snapshots:
       ejs: 5.0.1
       minimatch: 10.2.5
       nx: 24.0.6(@swc/core@1.15.11(@swc/helpers@0.5.23))
-      semver: 7.8.5
+      semver: 7.8.6
       tslib: 2.6.2
       yargs-parser: 21.1.1
 
@@ -56049,7 +56049,7 @@ snapshots:
       node-stream-zip: 1.15.0
       ora: 5.4.1
       picocolors: 1.1.1
-      semver: 7.8.5
+      semver: 7.8.6
       wcwidth: 1.0.1
       yaml: 2.9.1
     transitivePeerDependencies:
@@ -56102,7 +56102,7 @@ snapshots:
       ora: 5.4.1
       picocolors: 1.1.1
       prompts: 2.4.2
-      semver: 7.8.5
+      semver: 7.8.6
 
   '@react-native-community/cli-types@20.2.0':
     dependencies:
@@ -56124,7 +56124,7 @@ snapshots:
       graceful-fs: 4.2.11
       picocolors: 1.1.1
       prompts: 2.4.2
-      semver: 7.8.5
+      semver: 7.8.6
     transitivePeerDependencies:
       - bufferutil
       - typescript
@@ -56249,7 +56249,7 @@ snapshots:
       metro: 0.84.6(bufferutil@4.1.0)(utf-8-validate@6.0.6)
       metro-config: 0.84.6(bufferutil@4.1.0)(utf-8-validate@6.0.6)
       metro-core: 0.84.6
-      semver: 7.8.5
+      semver: 7.8.6
     optionalDependencies:
       '@react-native-community/cli': 20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6)
     transitivePeerDependencies:
@@ -56472,7 +56472,7 @@ snapshots:
       '@rozenite/shell': 2.4.0(@types/react@19.2.17)(date-fns@2.30.0)
       '@rozenite/tools': 2.4.0
       express: 5.2.1
-      semver: 7.8.5
+      semver: 7.8.6
       tslib: 2.6.2
       ws: 8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
     transitivePeerDependencies:
@@ -56536,7 +56536,7 @@ snapshots:
       '@callstack/repack': 5.4.6(patch_hash=5bcd139af7a700adceafa21a872421ff6f25395f4868b8fe8395afe348e55d9c)(@babel/core@7.28.5)(@rspack/core@2.3.7(@swc/helpers@0.5.23))(@swc/core@1.15.11(@swc/helpers@0.5.23))(bufferutil@4.1.0)(esbuild@0.25.5)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(tslib@2.6.2)(uglify-js@3.19.3)(utf-8-validate@6.0.6)
       '@rozenite/middleware': 2.4.0(@types/react@19.2.17)(bufferutil@4.1.0)(date-fns@2.30.0)(utf-8-validate@6.0.6)
       '@rozenite/tools': 2.4.0
-      semver: 7.8.5
+      semver: 7.8.6
       tslib: 2.6.2
     transitivePeerDependencies:
       - '@date-fns/tz'
@@ -60317,7 +60317,7 @@ snapshots:
       get-port: 7.2.0
       image-size: 2.2.0
       picomatch: 4.0.7
-      semver: 7.8.5
+      semver: 7.8.6
       webdriverio: 10.2.0(bufferutil@4.1.0)(utf-8-validate@6.0.6)
       yargs: 18.2.0
     optionalDependencies:
@@ -62024,7 +62024,7 @@ snapshots:
       json-schema-typed: 7.0.3
       onetime: 5.1.2
       pkg-up: 3.1.0
-      semver: 7.8.5
+      semver: 7.8.6
 
   conf@15.1.0:
     dependencies:
@@ -62035,7 +62035,7 @@ snapshots:
       dot-prop: 10.1.0
       env-paths: 3.0.0
       json-schema-typed: 8.0.1
-      semver: 7.8.5
+      semver: 7.8.6
       uint8array-extras: 1.5.0
 
   connect-next@5.0.0: {}
@@ -62195,7 +62195,7 @@ snapshots:
       inquirer: 14.3.1(@types/node@24.12.4)
       normalize-package-data: 9.0.0
       read-package-up: 12.0.0
-      semver: 7.8.5
+      semver: 7.8.6
       type-fest: 5.10.0
       yargs: 18.2.0
     transitivePeerDependencies:
@@ -62598,7 +62598,7 @@ snapshots:
       proper-lockfile: 3.2.0
       resolve-from: 5.0.0
       sanitize-filename: 1.6.3
-      semver: 7.8.5
+      semver: 7.8.6
       serialize-error: 8.1.0
       shell-quote: 1.10.0
       signal-exit: 3.0.7
@@ -62862,7 +62862,7 @@ snapshots:
       lazy-val: 1.0.5
       lodash.escaperegexp: 4.1.2
       lodash.isequal: 4.5.0
-      semver: 7.8.5
+      semver: 7.8.6
       tiny-typed-emitter: 2.1.0
 
   electron@45.6.2:
@@ -63560,7 +63560,7 @@ snapshots:
       process-warning: 5.1.1
       rfdc: 1.3.1
       secure-json-parse: 4.1.0
-      semver: 7.8.5
+      semver: 7.8.6
       toad-cache: 3.7.0
 
   fastq@1.17.1:
@@ -63986,7 +63986,7 @@ snapshots:
       es6-error: 4.1.1
       matcher: 3.0.0
       roarr: 2.15.4
-      semver: 7.8.5
+      semver: 7.8.6
       serialize-error: 7.0.1
     optional: true
 
@@ -64756,7 +64756,7 @@ snapshots:
       '@babel/parser': 7.29.15
       '@istanbuljs/schema': 0.1.3
       istanbul-lib-coverage: 3.2.2
-      semver: 7.8.5
+      semver: 7.8.6
 
   istanbul-lib-processinfo@3.0.1:
     dependencies:
@@ -65179,7 +65179,7 @@ snapshots:
       jest-message-util: 30.5.1
       jest-util: 30.5.1
       pretty-format: 30.5.1
-      semver: 7.8.5
+      semver: 7.8.6
       synckit: 0.11.13
 
   jest-sonar@0.2.16:
@@ -65439,7 +65439,7 @@ snapshots:
       lodash.isstring: 4.0.1
       lodash.once: 4.1.1
       ms: 2.1.3
-      semver: 7.8.5
+      semver: 7.8.6
 
   jsprim@1.4.2:
     dependencies:
@@ -66028,7 +66028,7 @@ snapshots:
 
   make-dir@4.0.0:
     dependencies:
-      semver: 7.8.5
+      semver: 7.8.6
 
   makeerror@1.0.12:
     dependencies:
@@ -66780,7 +66780,7 @@ snapshots:
 
   node-abi@4.38.0:
     dependencies:
-      semver: 7.8.5
+      semver: 7.8.6
 
   node-addon-api@2.0.2: {}
 
@@ -66793,7 +66793,7 @@ snapshots:
 
   node-api-version@0.2.1:
     dependencies:
-      semver: 7.8.5
+      semver: 7.8.6
 
   node-cleanup@2.1.2: {}
 
@@ -66827,7 +66827,7 @@ snapshots:
       graceful-fs: 4.2.11
       nopt: 9.0.0
       proc-log: 6.1.0
-      semver: 7.8.5
+      semver: 7.8.6
       tar: 7.5.16
       tinyglobby: 0.2.17
       undici: 6.28.1
@@ -66902,19 +66902,19 @@ snapshots:
     dependencies:
       hosted-git-info: 4.1.0
       is-core-module: 2.16.1
-      semver: 7.8.5
+      semver: 7.8.6
       validate-npm-package-license: 3.0.4
 
   normalize-package-data@8.0.0:
     dependencies:
       hosted-git-info: 9.0.3
-      semver: 7.8.5
+      semver: 7.8.6
       validate-npm-package-license: 3.0.4
 
   normalize-package-data@9.0.0:
     dependencies:
       hosted-git-info: 10.1.1
-      semver: 7.8.5
+      semver: 7.8.6
       validate-npm-package-license: 3.0.4
 
   normalize-path@3.0.0: {}
@@ -66929,7 +66929,7 @@ snapshots:
     dependencies:
       hosted-git-info: 7.0.2
       proc-log: 4.2.0
-      semver: 7.8.5
+      semver: 7.8.6
       validate-npm-package-name: 5.0.1
 
   npm-run-path@4.0.1:
@@ -67721,7 +67721,7 @@ snapshots:
       cosmiconfig: 9.0.2(@typescript/typescript6@6.0.2)
       jiti: 2.7.0
       postcss: 8.5.6
-      semver: 7.8.5
+      semver: 7.8.6
     optionalDependencies:
       '@rspack/core': 2.3.7(@swc/helpers@0.5.23)
     transitivePeerDependencies:
@@ -67903,7 +67903,7 @@ snapshots:
       jsdoc: 4.0.3
       minimist: 1.2.8
       protobufjs: 8.6.6
-      semver: 7.8.5
+      semver: 7.8.6
       tmp: 0.2.7
       uglify-js: 3.19.3
 
@@ -68230,7 +68230,7 @@ snapshots:
       react-native: 0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6)
       react-native-is-edge-to-edge: 1.3.1(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(react@19.2.3)
       react-native-worklets: 0.10.1(@babel/core@7.28.5)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(react@19.2.3)
-      semver: 7.8.5
+      semver: 7.8.6
 
   react-native-restart@0.0.29(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(react@19.2.3):
     dependencies:
@@ -68312,7 +68312,7 @@ snapshots:
       convert-source-map: 2.0.0
       react: 19.2.3
       react-native: 0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6)
-      semver: 7.8.5
+      semver: 7.8.6
 
   react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6):
     dependencies:
@@ -68343,7 +68343,7 @@ snapshots:
       react-refresh: 0.14.2
       regenerator-runtime: 0.13.11
       scheduler: 0.27.0
-      semver: 7.8.5
+      semver: 7.8.6
       stacktrace-parser: 0.1.10
       tinyglobby: 0.2.17
       whatwg-fetch: 3.6.20
@@ -69141,7 +69141,7 @@ snapshots:
 
   simple-update-notifier@2.0.0:
     dependencies:
-      semver: 7.8.5
+      semver: 7.8.6
 
   sirv@3.0.2:
     dependencies:
