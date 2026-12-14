@@ -10,6 +10,6 @@ runNewSendFlowSponsoredBlockedTest({
     accountToCredit: TokenAccount.TRX_USDT_2,
     amount: "1",
   }),
-  tmsLinks: [],
+  tmsLinks: ["B2CQA-7173"],
   tags: ["@NanoSP", "@NanoX", "@Stax", "@Flex", "@NanoGen5", "@tron", "@family-tron"],
 });

@@ -21,13 +21,13 @@ const tx = new Transaction({
 const QUOTED_RENT_SHOWN = "3.16945 USDT";
 const RAISED_RENT_SHOWN = "4.75418 USDT";
 
-const testOptions = (tmsTicket?: string) => ({
+const testOptions = (tmsTicket: string) => ({
   tag: buildTags({
     currencyId: tx.accountToDebit.currency.id,
     // The Nano S Tron app predates the Tronify service page.
     skipLNS: true,
   }),
-  ...(tmsTicket ? { annotation: { type: "TMS", description: tmsTicket } } : {}),
+  annotation: { type: "TMS", description: tmsTicket },
 });
 const label = tx.accountToDebit.currency.testLabel;
 
@@ -193,7 +193,7 @@ test.describe("Send - new flow - fee paid in USDT with Tronify", owner, () => {
 
     test(
       `[${label}] - Send - no Tronify offer, sent with the standard fee`,
-      testOptions(),
+      testOptions("B2CQA-7173"),
       async ({ app, tronify }) => {
         await reachAmountStep({ app, tx });
         await app.newSendFlow.fillCryptoAmount(tx.amount);
