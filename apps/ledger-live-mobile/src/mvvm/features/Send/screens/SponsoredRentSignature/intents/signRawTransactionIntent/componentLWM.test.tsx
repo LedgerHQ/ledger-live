@@ -2,13 +2,20 @@ import React from "react";
 import { Linking } from "react-native";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { render, screen } from "@tests/test-renderer";
+import { isModalLockedSelector } from "~/reducers/appstate";
+import { renderInDeviceIntentSheet } from "../../../../__tests__/renderInDeviceIntentSheet";
 import { SignRawTransactionIntentComponentLWM } from "./componentLWM";
 
 const TERMS_URL = "https://provider.example/terms";
 const extraProps = {
   providerName: "Provider",
   termsUrl: TERMS_URL,
+  deviceName: "Lily's Flex",
 };
+const signatureRequested = {
+  type: "device-signature-requested",
+  deviceModelId: DeviceModelId.europa,
+} as const;
 
 describe("SignRawTransactionIntentComponentLWM", () => {
   afterEach(() => {
@@ -41,8 +48,54 @@ describe("SignRawTransactionIntentComponentLWM", () => {
     expect(screen.getByTestId("send-sponsored-rent-signature-terms")).toHaveTextContent(
       "By signing this transaction, you agree to Provider's Terms and Conditions.",
     );
+    expect(screen.getByTestId("send-sponsored-rent-signature-terms-link")).toHaveTextContent(
+      "Terms and Conditions",
+      { exact: true },
+    );
     await user.press(screen.getByTestId("send-sponsored-rent-signature-terms-link"));
     expect(openURL).toHaveBeenCalledWith(TERMS_URL);
+  });
+
+  it("names the device that signs", () => {
+    render(
+      <SignRawTransactionIntentComponentLWM
+        jobState={signatureRequested}
+        extraProps={extraProps}
+        onClose={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Lily's Flex")).toBeOnTheScreen();
+  });
+
+  it("titles the sheet as the first of the two signatures, and locks it while signing", () => {
+    const { store } = renderInDeviceIntentSheet(
+      <SignRawTransactionIntentComponentLWM
+        jobState={signatureRequested}
+        extraProps={extraProps}
+        onClose={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId("bottom-sheet-header-title")).toHaveTextContent("Step 1 of 2");
+    expect(isModalLockedSelector(store.getState())).toBe(true);
+    expect(screen.queryByTestId("bottom-sheet-header-close-button")).toBeNull();
+  });
+
+  it("unlocks the sheet after a refusal, and its close button tracks and closes it", async () => {
+    const { store, user, onSheetClose, onHeaderClosePressed } = renderInDeviceIntentSheet(
+      <SignRawTransactionIntentComponentLWM
+        jobState={{ type: "cancelled", retry: jest.fn() }}
+        extraProps={extraProps}
+        onClose={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId("bottom-sheet-header-title")).toHaveTextContent("Step 1 of 2");
+    expect(isModalLockedSelector(store.getState())).toBe(false);
+    await user.press(screen.getByTestId("bottom-sheet-header-close-button"));
+    expect(onHeaderClosePressed).toHaveBeenCalled();
+    expect(onSheetClose).toHaveBeenCalled();
   });
 
   it("shows no terms notice without a provider's terms", () => {

@@ -3,7 +3,9 @@ import { useTranslation } from "react-i18next";
 import type { Account, AccountLike, SignedOperation } from "@ledgerhq/types-live";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { useSponsoredRentPayment } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredRentPayment";
+import { useSelector } from "LLD/hooks/redux";
 import { useRawTransactionAction } from "~/renderer/hooks/useConnectAppAction";
+import { getCurrentDevice } from "~/renderer/reducers/devices";
 import logger from "~/renderer/logger";
 import { openURL } from "~/renderer/linking";
 import { useSendFlowActions, useSendFlowData } from "../../../context/SendFlowContext";
@@ -39,6 +41,7 @@ export type SponsoredRentSignatureViewModel = Readonly<{
   onRetrySign: () => void;
   cancelLabel: string;
   onCancel: () => void;
+  deviceName: string;
 }>;
 
 /** TX-A: raw-signs the rent payment for the provider to broadcast — never broadcast it here. */
@@ -56,6 +59,7 @@ export function useSponsoredRentSignatureViewModel(): SponsoredRentSignatureView
 
   const account = sendFlowState.account.account;
   const parentAccount = sendFlowState.account.parentAccount;
+  const deviceName = useSelector(getCurrentDevice)?.deviceName ?? "";
 
   const [signError, setSignError] = useState<Error | null>(null);
 
@@ -110,5 +114,6 @@ export function useSponsoredRentSignatureViewModel(): SponsoredRentSignatureView
     onRetrySign,
     cancelLabel: t("newSendFlow.sponsoredFailure.cancel"),
     onCancel: close,
+    deviceName,
   };
 }

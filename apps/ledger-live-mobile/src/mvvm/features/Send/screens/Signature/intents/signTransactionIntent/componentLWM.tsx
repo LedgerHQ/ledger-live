@@ -4,6 +4,8 @@ import { InfoState } from "@shared/ui-info-state";
 import type { SignTransactionIntentJobState } from "@ledgerhq/live-common/intents/signTransactionIntent";
 import { useTranslation } from "~/context/Locale";
 import InfiniteLoader from "~/components/InfiniteLoader";
+import ModalLock from "~/components/ModalLock";
+import { SponsoredStepHeader } from "../../../../components/SponsoredStepHeader";
 import { SimplifiedTransactionConfirm } from "../../components/SimplifiedTransactionConfirm";
 import type { SignatureExtraProps } from "./types";
 
@@ -18,23 +20,41 @@ export function SignTransactionIntentComponentLWM({
   extraProps,
   onClose,
 }: SignTransactionIntentComponentLWMProps) {
-  const { t } = useTranslation();
-  const sponsoredTransferTitle = extraProps.sponsoredTransfer
-    ? t("send.newSendFlow.sponsoredTransferSignature.title")
-    : undefined;
-
   if (!jobState) {
     return null;
   }
 
+  const isSigningOnDevice = jobState.type !== "cancelled";
+
+  return (
+    <>
+      {extraProps.sponsoredTransfer ? <SponsoredStepHeader step={2} /> : null}
+      {isSigningOnDevice ? <ModalLock /> : null}
+      <SignatureBody jobState={jobState} extraProps={extraProps} onClose={onClose} />
+    </>
+  );
+}
+
+type SignatureBodyProps = Readonly<{
+  jobState: SignTransactionIntentJobState;
+  extraProps: SignatureExtraProps;
+  onClose: () => void;
+}>;
+
+function SignatureBody({ jobState, extraProps, onClose }: SignatureBodyProps) {
+  const { t } = useTranslation();
+
   switch (jobState.type) {
     case "pending":
     case "device-signature-requested":
-      return (
+      return extraProps.sponsoredTransfer ? (
         <SimplifiedTransactionConfirm
           deviceModelId={jobState.deviceModelId}
-          title={sponsoredTransferTitle}
+          deviceName={extraProps.deviceName}
+          title={t("send.newSendFlow.sponsoredTransferSignature.title")}
         />
+      ) : (
+        <SimplifiedTransactionConfirm deviceModelId={jobState.deviceModelId} />
       );
     case "device-streaming":
     case "device-signature-granted":

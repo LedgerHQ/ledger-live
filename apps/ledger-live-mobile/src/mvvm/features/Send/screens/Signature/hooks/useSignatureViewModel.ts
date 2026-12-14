@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createIntent } from "@features/platform-device-intent";
+import { createIntent, type ExecutorState } from "@features/platform-device-intent";
 import type { Account, Operation } from "@ledgerhq/types-live";
 import { useBroadcast } from "@ledgerhq/live-common/hooks/useBroadcast";
 import { addPendingOperation, getMainAccount } from "@ledgerhq/live-common/account/index";
@@ -174,9 +174,16 @@ export function useSignatureViewModel() {
     () => (request ? createIntent(signTransactionIntentLWMDefinition, request) : null),
     [request],
   );
+  const [deviceName, setDeviceName] = useState("");
+  const onExecutorStateChanged = useCallback((executorState: ExecutorState) => {
+    if (executorState.type === "executingIntent") {
+      setDeviceName(executorState.connectionResult.compatDeviceName);
+    }
+  }, []);
+
   const intentExtraProps = useMemo<SignatureExtraProps>(
-    () => ({ sponsoredTransfer: isSponsoredTransfer }),
-    [isSponsoredTransfer],
+    () => ({ sponsoredTransfer: isSponsoredTransfer, deviceName }),
+    [isSponsoredTransfer, deviceName],
   );
 
   const onIntentJobStateChanged = useCallback(
@@ -220,6 +227,7 @@ export function useSignatureViewModel() {
     signatureIntent,
     intentExtraProps,
     isSigningCompleted,
+    onExecutorStateChanged,
     onIntentJobStateChanged,
     // On a signing failure the executor keeps the sheet open and renders its native
     // IntentError screen (Retry / Close). We deliberately do not navigate away here so
