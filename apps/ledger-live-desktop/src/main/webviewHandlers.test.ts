@@ -65,7 +65,13 @@ const getBeforeRequest = () =>
       details: {
         url: string;
         resourceType: string;
-        webContents?: { id: number; getType: () => string };
+        method?: string;
+        uploadData?: Electron.UploadData[];
+        webContents?: {
+          id: number;
+          getType: () => string;
+          hostWebContents?: { isDestroyed: () => boolean; send: jest.Mock };
+        };
       },
       callback: jest.Mock,
     ) => void,
@@ -128,8 +134,53 @@ describe("setupWebviewHandlers", () => {
       callback,
     );
 
-    expect(filter).toEqual({ urls: ["<all_urls>"], types: ["mainFrame", "subFrame"] });
+    expect(filter).toEqual({
+      urls: ["<all_urls>"],
+      types: ["mainFrame", "subFrame", "xhr", "ping"],
+    });
     expect(callback.mock.calls).toEqual([[{ cancel: true }], [{}]]);
+  });
+
+  it("forwards Segment POST analytics events from webview guests to their embedder", () => {
+    setupWebviewHandlers(["https", "http"]);
+
+    const [, listener] = getBeforeRequest();
+    const send = jest.fn();
+    const callback = jest.fn();
+
+    listener(
+      {
+        url: "https://api.segment.io/v1/t",
+        method: "POST",
+        resourceType: "xhr",
+        uploadData: [
+          {
+            bytes: Buffer.from(
+              JSON.stringify({
+                event: "Swap Clicked",
+                properties: { provider: "changelly" },
+                timestamp: "2026-01-01T10:00:00.000Z",
+              }),
+              "utf8",
+            ),
+          },
+        ],
+        webContents: {
+          id: 99,
+          getType: () => "webview",
+          hostWebContents: { isDestroyed: () => false, send },
+        },
+      },
+      callback,
+    );
+
+    expect(callback).toHaveBeenCalledWith({});
+    expect(send).toHaveBeenCalledWith(CHANNELS.webviewAnalyticsEvent, {
+      eventName: "Swap Clicked",
+      eventProperties: { provider: "changelly" },
+      manifestId: "unknown",
+      timestamp: Date.parse("2026-01-01T10:00:00.000Z"),
+    });
   });
 
   describe("manifest origin enforcement", () => {

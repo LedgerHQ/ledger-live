@@ -36,12 +36,12 @@ export function useEventViewModel({
         {
           eventName,
           date: date?.toISOString(),
-          properties: propertiesToDisplay,
+          properties: propertiesToDisplay ?? eventProperties,
         },
         null,
         2,
       ),
-    [date, eventName, propertiesToDisplay],
+    [date, eventName, eventProperties, propertiesToDisplay],
   );
 
   const toggleForceShowExtra = useCallback(() => {

@@ -1,28 +1,35 @@
 import React from "react";
-import useAnalyticsEventsLog from "./useAnalyticsEventsLog";
 import Event from "./Event";
+import type { LoggableEventRenderable } from "./types";
 
 type ListProps = {
+  items: LoggableEventRenderable[];
   showExtraProps: boolean;
-  hideSyncEvents: boolean;
 };
 
-const EventList: React.FC<ListProps> = ({ showExtraProps, hideSyncEvents }) => {
-  const { items } = useAnalyticsEventsLog();
+const EventList: React.FC<ListProps> = ({ items, showExtraProps }) => {
+  if (items.length === 0) {
+    return (
+      <div className="flex min-h-0 flex-1 items-center justify-center px-12 py-24">
+        <span className="body-3 text-muted">No events</span>
+      </div>
+    );
+  }
+
+  const latestTimestamp = items[items.length - 1].date.getTime();
+
   return (
-    <div className="flex w-320 flex-col-reverse gap-6 p-8">
-      {items
-        .filter(event => !(hideSyncEvents && event.eventName.startsWith("Sync")))
-        .map((item, _, filteredItems) => {
-          const isLast =
-            Math.abs(item.date.getTime() - filteredItems[filteredItems.length - 1].date.getTime()) <
-            1000;
+    <div className="scrollbar-custom min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+      <div className="flex flex-col-reverse gap-6 p-8">
+        {items.map(item => {
+          const isLast = Math.abs(item.date.getTime() - latestTimestamp) < 1000;
           return (
             <div className="flex shrink" key={item.id}>
               <Event {...item} showExtraProps={showExtraProps} isLast={isLast} />
             </div>
           );
         })}
+      </div>
     </div>
   );
 };
