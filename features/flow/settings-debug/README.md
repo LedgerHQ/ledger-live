@@ -157,6 +157,7 @@ store. The sheet stays open, both actions disabled, until it settles.
 | `PostOnboardingTool`                                         | The post-onboarding tool             |
 | `InfoStateTool`, `InfoStateToolProps`                        | The InfoState playground             |
 | `RemoveAllAccountsRow`, `RemoveAllAccountsRowProps`          | The "Remove all accounts" row        |
+| `AnalyticsConsole`, `AnalyticsConsoleProps`, `parseSegmentPayload` | Floating analytics event overlay and Segment payload parser |
 | `DebugPort`, `DebugNavigationPort`, `PostOnboardingToolPort` | What the app provides (types)        |
 | `MockAccountsToolPort`, `MockAccountsRequest`                | What the mock accounts tool needs    |
 | `resolveDestination`, `toDebugPath`, `parseDebugPath`        | Destination and address of a node    |
