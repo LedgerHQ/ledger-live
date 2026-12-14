@@ -47,7 +47,7 @@ function renderOrchestration(
   });
   const onFinish = jest.fn<void, [AgentIntentSignIntentResult]>();
   const onInitializationFailed = jest.fn<void, [Error]>();
-  const onCancel = jest.fn();
+  const onCancel = jest.fn<void, [string | null]>();
   const wrapper = ({ children }: Readonly<{ children: ReactNode }>) => (
     <Provider store={store}>{children}</Provider>
   );
@@ -194,19 +194,20 @@ describe("useAgentIntentSignOrchestration", () => {
     expect(onFinish).not.toHaveBeenCalled();
   });
 
-  it("should cancel when the user closes the executor", async () => {
+  it("should cancel with the error screen the user closed", async () => {
     const { result, onCancel } = await renderReadyOrchestration();
 
-    act(() => result.current.onUserCancel());
+    act(() => result.current.onUserCancel("UserRefusedOnDevice"));
 
     expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onCancel).toHaveBeenCalledWith("UserRefusedOnDevice");
   });
 
   it("should finish as a pending broadcast, then cancel, when the user closes after the submit was accepted", async () => {
     const { result, onFinish, onCancel } = await renderReadyOrchestration();
     result.current.intent.input.submission.current = { transactionId: "0xabc" };
 
-    act(() => result.current.onUserCancel());
+    act(() => result.current.onUserCancel(null));
 
     expect(onFinish).toHaveBeenCalledWith({
       type: "submitted",
@@ -229,7 +230,7 @@ describe("useAgentIntentSignOrchestration", () => {
       result.current.intent.onResult?.(jobResult);
       result.current.onIntentJobComplete();
     });
-    act(() => result.current.onUserCancel());
+    act(() => result.current.onUserCancel(null));
 
     expect(onFinish).toHaveBeenCalledTimes(1);
     expect(onFinish).toHaveBeenCalledWith(jobResult);
