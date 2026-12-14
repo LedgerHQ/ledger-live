@@ -3,6 +3,7 @@ import type { ParsedOnChainTokenAccount } from "./web3";
 import type { ParsedTransaction, SignatureInfo, SignaturesOptions } from "./parsedTransaction";
 import {
   getTokenSize,
+  resolveExtraAccountMetasForExecute,
   TOKEN_2022_PROGRAM_ADDRESS,
   TOKEN_PROGRAM_ADDRESS,
 } from "@solana-program/token-2022";
@@ -30,7 +31,6 @@ import { findAssociatedTokenAccountAddress } from "../../helpers/token";
 import type { ParsedAccountData } from "./account/parsedAccountData";
 import { paginatedProgramAccounts, type ProgramAccount } from "./rpc/program-accounts";
 import { STAKE_PROGRAM_ADDRESS } from "@solana-program/stake";
-import { resolveExtraAccountMetasForExecute } from "@solana-program/token-2022";
 import { clearSharedTokenAccounts, sharedTokenAccounts } from "./sharedTokenAccounts";
 import { createKitRpc, createKitRpcSubscriptions } from "./kitRpc";
 import { compileUnsignedTransaction, serializeTransaction } from "./transaction";

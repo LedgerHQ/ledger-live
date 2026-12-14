@@ -21,7 +21,11 @@ if (typeof globalThis.crypto !== "object") {
 }
 
 if (typeof globalThis.crypto.subtle !== "object") {
-  globalThis.crypto.subtle = {} as SubtleCrypto;
+  Object.defineProperty(globalThis.crypto, "subtle", {
+    value: {},
+    configurable: true,
+    writable: true,
+  });
 }
 
 if (typeof globalThis.crypto.subtle.digest !== "function") {
