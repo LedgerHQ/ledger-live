@@ -107,9 +107,19 @@ export function useFirmwareUpdateWithAppsRestore({
   device: Device | null;
   connect: (expectedDevice: Device) => void;
 }>): FirmwareUpdateWithAppsRestore {
-  const [session, setSession] = useState<Session | null>(null);
+  const [session, setSessionState] = useState<Session | null>(null);
+  const sessionRef = useRef<Session | null>(null);
+  const setSession = useCallback((next: Session | null) => {
+    sessionRef.current = next;
+    setSessionState(next);
+  }, []);
   useKeepScreenAwake(session !== null);
-  const [listingError, setListingError] = useState<Error | null>(null);
+  const [listingError, setListingErrorState] = useState<Error | null>(null);
+  const listingErrorRef = useRef<Error | null>(null);
+  const setListingError = useCallback((next: Error | null) => {
+    listingErrorRef.current = next;
+    setListingErrorState(next);
+  }, []);
   const deviceRef = useRef(device);
   const completedRef = useRef(false);
   const ownsDrawerRef = useRef(false);
@@ -414,6 +424,14 @@ export function useFirmwareUpdateWithAppsRestore({
   }, [retryRestore]);
 
   const reset = useCallback(() => {
+    if (
+      sessionRef.current === null &&
+      !ownsDrawerRef.current &&
+      !hasRestoredRef.current &&
+      listingErrorRef.current === null
+    ) {
+      return;
+    }
     generationRef.current += 1;
     if (ownsDrawerRef.current) {
       ownsDrawerRef.current = false;
@@ -422,11 +440,13 @@ export function useFirmwareUpdateWithAppsRestore({
     completedRef.current = false;
     handledProblemRef.current = null;
     lastAppOpRef.current = null;
-    hasRestoredRef.current = false;
-    retryRestoreRef.current();
+    if (hasRestoredRef.current) {
+      hasRestoredRef.current = false;
+      retryRestoreRef.current();
+    }
     setListingError(null);
     setSession(null);
-  }, []);
+  }, [setListingError, setSession]);
 
   const isAllowManagerOpen = restoring
     ? restoreState.allowManagerRequested &&

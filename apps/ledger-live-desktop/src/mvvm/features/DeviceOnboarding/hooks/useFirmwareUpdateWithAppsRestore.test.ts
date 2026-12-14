@@ -545,9 +545,35 @@ describe("useFirmwareUpdateWithAppsRestore reset", () => {
     expect(hook.result.current.reset).toBe(initialReset);
   });
 
-  it("retries the latest restore callback when reset is called", () => {
+  it("does nothing when reset is called while idle", () => {
+    const hook = renderUpdate();
+    const idleRetry = jest.fn();
+    appState = { ...idleAppState, onRetry: idleRetry };
+    hook.rerender();
+    mockSetDrawer.mockClear();
+
+    act(() => hook.result.current.reset());
+
+    expect(idleRetry).not.toHaveBeenCalled();
+    expect(mockSetDrawer).not.toHaveBeenCalled();
+  });
+
+  it("does not retry the restore action when reset is called during listing", () => {
     const hook = renderUpdate();
     act(() => hook.result.current.openFirmwareUpdate(update, hook.onReturn));
+    const restoreRetry = jest.fn();
+    appState = { ...idleAppState, onRetry: restoreRetry };
+    hook.rerender();
+
+    act(() => hook.result.current.reset());
+
+    expect(restoreRetry).not.toHaveBeenCalled();
+    expect(hook.result.current.phase).toBe("idle");
+  });
+
+  it("retries the latest restore callback when reset is called during restore", () => {
+    const hook = renderUpdate();
+    listAppsThenCompleteUpdate(hook, ["Bitcoin"]);
     const latestRetry = jest.fn();
     appState = { ...idleAppState, onRetry: latestRetry };
     hook.rerender();

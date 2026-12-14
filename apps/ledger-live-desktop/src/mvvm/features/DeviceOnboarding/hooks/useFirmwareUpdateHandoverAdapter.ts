@@ -196,8 +196,11 @@ export function useFirmwareUpdateHandoverAdapter({
     [openUpdate, stopReconnects],
   );
 
+  const wasDelegatedRef = useRef(delegated);
   useEffect(() => {
-    if (delegated) return;
+    const wasDelegated = wasDelegatedRef.current;
+    wasDelegatedRef.current = delegated;
+    if (!wasDelegated || delegated) return;
     resetUpdateFlow();
     void stopReconnects();
   }, [delegated, resetUpdateFlow, stopReconnects]);
