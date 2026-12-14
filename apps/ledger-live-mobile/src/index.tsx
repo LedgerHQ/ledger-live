@@ -47,7 +47,7 @@ import TronAddressBookSetup from "~/components/TronAddressBookSetup";
 import HookNotifications from "~/notifications/HookNotifications";
 import RootNavigator from "~/components/RootNavigator";
 import SetEnvsFromSettings from "~/components/SetEnvsFromSettings";
-import ExperimentalHeader from "~/screens/Settings/Experimental/ExperimentalHeader";
+import ExperimentalHeader from "LLM/features/Settings/screens/Experimental/ExperimentalHeader";
 import Modals from "~/screens/Modals";
 import NavBarColorHandler from "~/components/NavBarColorHandler";
 import { TermsAndConditionMigrateLegacyData } from "~/logic/terms";

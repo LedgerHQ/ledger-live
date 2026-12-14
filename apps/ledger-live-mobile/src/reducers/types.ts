@@ -287,6 +287,7 @@ export type SettingsState = {
   graphCountervalueFirst: boolean;
   /** Developer toggle: the app acts as if it ran on an Apollo device, until Device XP tells. */
   simulateApolloDevice: boolean;
+  hideExperimentalHeader: boolean;
   dismissedBanners: string[];
   dismissedDynamicCards: string[];
   // number is the legacy type from LLM V2

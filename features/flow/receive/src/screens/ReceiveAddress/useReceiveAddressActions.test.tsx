@@ -133,6 +133,27 @@ describe("useReceiveAddressActions", () => {
     );
   });
 
+  it("should start the device verification of the private address shown", () => {
+    const [, shielded] = toReceiveAddressOptions(
+      mockAccountReceive({
+        shielded: {
+          address: "u1shieldedaddressexample",
+          verification: {
+            type: "shieldedAddress",
+            path: "m/32h/133h/0h",
+            address: "u1shieldedaddressexample",
+          },
+        },
+      }),
+    );
+    const { result } = setup({ selected: shielded });
+
+    expect(result.current.actions.verify?.disabled).toBe(false);
+    act(() => result.current.actions.verify!.onPress());
+
+    expect(result.current.verification?.selection.verification).toEqual(shielded!.verification);
+  });
+
   it("should disable Verify, with no hint, when the device cannot show the address", () => {
     const { result } = setup({ selected: unverifiable });
 

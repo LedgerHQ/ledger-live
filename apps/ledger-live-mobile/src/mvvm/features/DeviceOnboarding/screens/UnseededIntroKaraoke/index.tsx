@@ -4,7 +4,7 @@ import { ledgerToDmkDeviceIdMap } from "@ledgerhq/live-dmk-shared";
 import type { UnseededIntroScreenProps } from "@features/flow-device-onboarding";
 import { UnseededIntroScreen } from "@features/flow-device-onboarding/native";
 import { useFeature } from "@features/platform-feature-flags";
-import { useExperimental } from "~/experimental";
+import { useIsExperimentalHeaderVisible } from "LLM/features/Settings/components/ExperimentalHeader";
 
 export type UnseededIntroKaraokeScreenProps = Readonly<
   Omit<
@@ -18,7 +18,7 @@ export function UnseededIntroKaraokeScreen({
   ...props
 }: UnseededIntroKaraokeScreenProps) {
   const counterfeitWarning = useFeature("lwmOnboardingCounterfeitWarning");
-  const hasExperimentalHeader = useExperimental();
+  const hasExperimentalHeader = useIsExperimentalHeaderVisible();
 
   return (
     <UnseededIntroScreen

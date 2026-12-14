@@ -39,7 +39,6 @@
     "@ledgerhq/live-config": "catalog:",
     "@ledgerhq/types-live": "workspace:^",
     "bignumber.js": "^9.1.2",
-    "chalk": "catalog:",
     "ripple-binary-codec": "^2.11.0",
     "ripple-keypairs": "^2.0.0"
   },

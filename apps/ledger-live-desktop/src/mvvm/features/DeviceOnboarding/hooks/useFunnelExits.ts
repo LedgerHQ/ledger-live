@@ -3,6 +3,7 @@ import { UNSAFE_NavigationContext, useNavigate } from "react-router";
 import { isSyncOnboardingSupported } from "@ledgerhq/live-common/device/use-cases/isSyncOnboardingSupported";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { exitOutcome } from "@features/flow-device-onboarding/web";
+import { useFeature } from "@features/platform-feature-flags";
 import type {
   DeviceOnboardingContext,
   DeviceOnboardingExitReason,
@@ -12,6 +13,8 @@ import { useRedirectToPostOnboardingCallback } from "~/renderer/hooks/useAutoRed
 import { getCurrentDevice } from "~/renderer/reducers/devices";
 import { lastSeenDeviceSelector } from "~/renderer/reducers/settings";
 import { completeSeededOnboarding } from "../utils/completeSeededOnboarding";
+import { hasPreviousScreen } from "../utils/hasPreviousScreen";
+import { FIRMWARE_RECOVERY_UPDATE_ROUTE, NANO_ONBOARDING_ROUTE } from "../utils/routes";
 
 export type FunnelExit = {
   reason: DeviceOnboardingExitReason;
@@ -28,20 +31,10 @@ type UseFunnelExitsInput = {
   onOfferLedgerSync: () => void;
 };
 
-const MY_LEDGER_FIRMWARE_UPDATE = "/manager?firmwareUpdate=true";
-const NANO_ONBOARDING = "/onboarding/select-device";
-
-function hasPreviousScreen(navigator: object): boolean {
-  const memoryIndex = (navigator as { index?: unknown }).index;
-  if (typeof memoryIndex === "number") return memoryIndex > 0;
-  const browserIndex = (window.history.state as { idx?: number } | null)?.idx;
-  return typeof browserIndex === "number" && browserIndex > 0;
-}
-
 function legacyOnboardingRoute(device: Device | null): string {
   return device && isSyncOnboardingSupported(device.modelId)
     ? `/onboarding/sync/${device.modelId}`
-    : NANO_ONBOARDING;
+    : NANO_ONBOARDING_ROUTE;
 }
 
 export function useFunnelExits({
@@ -57,6 +50,7 @@ export function useFunnelExits({
   const currentDevice = useSelector(getCurrentDevice);
   const lastSeenDevice = useSelector(lastSeenDeviceSelector);
   const redirectToPostOnboarding = useRedirectToPostOnboardingCallback();
+  const isOsUpdatesEnabled = useFeature("ldmkOsUpdates")?.enabled ?? false;
   const hasCompletedRef = useRef(false);
   const hasLandedRef = useRef(false);
   const [hasCompleted, setHasCompleted] = useState(false);
@@ -102,9 +96,14 @@ export function useFunnelExits({
         case "offerLedgerSync":
           onOfferLedgerSync();
           return;
-        case "resumeFirmwareUpdate":
-          navigate(MY_LEDGER_FIRMWARE_UPDATE);
+        case "resumeFirmwareUpdate": {
+          const osUpdateRecoversDevice =
+            isOsUpdatesEnabled && device !== null && isSyncOnboardingSupported(device.modelId);
+          navigate(
+            osUpdateRecoversDevice ? legacyOnboardingRoute(device) : FIRMWARE_RECOVERY_UPDATE_ROUTE,
+          );
           return;
+        }
         case "legacyFallback":
           if (outcome === "done") complete();
           else if (outcome === "aborted") goBack();
@@ -116,6 +115,6 @@ export function useFunnelExits({
           return;
       }
     },
-    [applyExits, complete, device, goBack, navigate, onExit, onOfferLedgerSync],
+    [applyExits, complete, device, goBack, isOsUpdatesEnabled, navigate, onExit, onOfferLedgerSync],
   );
 }

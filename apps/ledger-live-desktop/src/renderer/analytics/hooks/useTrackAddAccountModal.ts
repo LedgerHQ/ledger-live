@@ -3,6 +3,7 @@ import { track } from "@shared/analytics";
 import { Device } from "@ledgerhq/types-devices";
 import { CONNECTION_TYPES, HOOKS_TRACKING_LOCATIONS } from "./variables";
 import { LedgerError } from "~/renderer/components/DeviceAction";
+import { LEGACY_ADD_ACCOUNT_FLOW } from "~/renderer/analytics/addAccountFlow";
 
 export type UseTrackAddAccountModal = {
   location: HOOKS_TRACKING_LOCATIONS.addAccountModal | undefined;
@@ -58,6 +59,7 @@ export const useTrackAddAccountModal = ({
       connectionType: getConnectionType(device) ?? getConnectionType(previousDevice.current),
       platform: "LLD",
       page: "Add account modal",
+      addAccountFlow: LEGACY_ADD_ACCOUNT_FLOW,
     };
     const mandatory = isTrackingEnabled ?? undefined;
 

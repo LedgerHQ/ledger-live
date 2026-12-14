@@ -114,6 +114,7 @@ on:
           - defaults
           - account-detail
           - new-receive
+          - new-settings
         default: defaults
       feature_flags_json:
         description: "JSON to override feature flags (takes precedence if set)"

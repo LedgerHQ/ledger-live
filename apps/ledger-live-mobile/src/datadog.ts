@@ -301,10 +301,11 @@ export function broadcastLogger(event: LogEvent): void {
   if (event.status === "success") {
     DdLogs.info("broadcast_success", { event: toBroadcastLogEvent(event) });
   } else {
-    const { event: loggedEvent, errorContext, error } = toBroadcastFailureLog(event);
+    const { event: loggedEvent, errorContext, error, errorGroup } = toBroadcastFailureLog(event);
     DdLogs.error("broadcast_failure", error.name, error.message, error.stack ?? "", {
       event: loggedEvent,
       errorContext,
+      error: { group: errorGroup },
     });
   }
 }

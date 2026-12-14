@@ -13,6 +13,7 @@ import {
   waitFor,
   withFlagOverrides,
 } from "@tests/test-renderer";
+import { i18n } from "~/context/Locale";
 import storage from "LLM/storage";
 import SwapNavigator from "~/components/RootNavigator/SwapNavigator";
 import SwapSubScreensNavigator from "~/components/RootNavigator/SwapSubScreensNavigator";
@@ -182,10 +183,10 @@ describe("NotificationsPrompt swap flow", () => {
         },
       );
       await waitFor(() => {
-        expect(screen.getByText(/allow notifications/i)).toBeVisible();
+        expect(screen.getByText(i18n.t("notifications.prompt.allow"))).toBeVisible();
       });
 
-      await user.press(screen.getByText(/allow notifications/i));
+      await user.press(screen.getByText(i18n.t("notifications.prompt.allow")));
       expect(track).toHaveBeenCalledWith("button_clicked", {
         button: "allow notifications",
         page: "Drawer push notification opt-in",
@@ -204,15 +205,15 @@ describe("NotificationsPrompt swap flow", () => {
         "attempt_to_trigger_push_notification_drawer_after_action",
       );
 
-      await user.press(screen.getByText(/see details/i));
+      await user.press(screen.getByText(i18n.t("transfer.swap.pendingOperation.cta")));
       await waitFor(() => {
-        expect(screen.getByText(/your previous swaps will appear here/i)).toBeVisible();
+        expect(screen.getByText(i18n.t("transfer.swap.history.empty.title"))).toBeVisible();
       });
       expect(track).not.toHaveBeenCalledWith(
         "attempt_to_trigger_push_notification_drawer_after_action",
       );
       expect(store.getState().swapTransactionStatusDrawer.isOpen).toBe(true);
-      expect(screen.queryByText(/allow notifications/i)).toBeNull();
+      expect(screen.queryByText(i18n.t("notifications.prompt.allow"))).toBeNull();
 
       // Dismiss the status drawer via state — this test doesn't exercise its UI. Closing it
       // before leaving history mirrors the real flow (the prompt surfaces only afterwards).
@@ -220,7 +221,7 @@ describe("NotificationsPrompt swap flow", () => {
         store.dispatch(closeSwapTransactionStatusDrawer());
       });
       expect(store.getState().swapTransactionStatusDrawer.isOpen).toBe(false);
-      expect(screen.queryByText(/allow notifications/i)).toBeNull();
+      expect(screen.queryByText(i18n.t("notifications.prompt.allow"))).toBeNull();
 
       await user.press(screen.getAllByTestId("navigation-header-back-button")[0]);
       act(() => {
@@ -241,10 +242,10 @@ describe("NotificationsPrompt swap flow", () => {
 
       expect(store.getState().notifications.isPushNotificationsModalOpen).toBe(true);
       await waitFor(() => {
-        expect(screen.getByText(/allow notifications/i)).toBeVisible();
+        expect(screen.getByText(i18n.t("notifications.prompt.allow"))).toBeVisible();
       });
 
-      await user.press(screen.getByText(/allow notifications/i));
+      await user.press(screen.getByText(i18n.t("notifications.prompt.allow")));
       expect(track).toHaveBeenCalledWith("button_clicked", {
         button: "allow notifications",
         page: "Drawer push notification opt-in",

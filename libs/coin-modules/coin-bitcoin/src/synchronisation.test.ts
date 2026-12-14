@@ -693,6 +693,7 @@ describe("createTransparentSyncObservable and performTransparentSync", () => {
 
     expect(result.operations?.map(op => op.hash)).toContain("76ec3b38");
     expect(result.balance).toEqual(new BigNumber(5000));
+    expect(result.spendableBalance).toEqual(new BigNumber(5000));
     expect(result.bitcoinResources?.utxos.map(utxo => utxo.hash)).toEqual(["76ec3b38"]);
   });
 
@@ -714,25 +715,55 @@ describe("createTransparentSyncObservable and performTransparentSync", () => {
     expect(result.operations).toEqual([]);
   });
 
-  it("reports the whole balance as spendable", async () => {
-    const info: any = {
-      currency: getCryptoCurrencyById("bitcoin"),
-      address: "bc1test",
-      index: 0,
-      derivationPath: "44'/0'/0'/0/0",
-      derivationMode: "" as any,
-      deviceId: "device-1",
-      initialAccount: {
-        id: "js:2:bitcoin:xpub-test:",
-        xpub: "xpub-test",
-        operations: [],
-        bitcoinResources: { walletAccount: null },
-      },
+  it("leaves an unconfirmed receive out of the spendable balance until it confirms", async () => {
+    const receivedOutput = {
+      value: "3000",
+      address: "bc1addr",
+      output_index: 0,
+      output_hash: "5e1f0c2a",
+      block_height: null,
+      rbf: false,
     };
+    const pendingReceive = spendingTransaction({
+      id: "5e1f0c2a",
+      block: null,
+      received_at: new Date().toISOString(),
+      inputs: [
+        {
+          value: "4000",
+          address: "tb1sender",
+          output_hash: "9a3b7c1d",
+          output_index: 0,
+          sequence: 0,
+        },
+      ],
+      outputs: [receivedOutput],
+    });
+    wallet.getAccountTransactions.mockResolvedValueOnce({
+      txs: [spendingTransaction({ outputs: [changeOutput] }), pendingReceive],
+    });
+    wallet.getAccountUnspentUtxos.mockResolvedValueOnce([changeOutput, receivedOutput]);
 
-    const result = await performTransparentSync(info, mockSignerContext, testContext);
+    const pending = await performTransparentSync(testnetInfo, mockSignerContext, testContext);
 
-    expect(result.spendableBalance).toEqual(result.balance);
+    const confirmedOutput = { ...receivedOutput, block_height: 95 };
+    wallet.getAccountTransactions.mockResolvedValueOnce({
+      txs: [
+        spendingTransaction({ outputs: [changeOutput] }),
+        {
+          ...pendingReceive,
+          block: { height: 95, hash: "blockhash95", time: new Date().toISOString() },
+          outputs: [confirmedOutput],
+        },
+      ],
+    });
+    wallet.getAccountUnspentUtxos.mockResolvedValueOnce([changeOutput, confirmedOutput]);
+
+    const confirmed = await performTransparentSync(testnetInfo, mockSignerContext, testContext);
+
+    expect(pending.balance).toEqual(new BigNumber(8000));
+    expect(pending.spendableBalance).toEqual(new BigNumber(5000));
+    expect(confirmed.spendableBalance).toEqual(new BigNumber(8000));
   });
 });
 

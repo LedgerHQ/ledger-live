@@ -555,6 +555,7 @@ apps/ledger-live-mobile/src/screens/FirmwareUpdate/                @ledgerhq/liv
 apps/ledger-live-mobile/src/screens/Settings/Debug/Features/DeviceIntentExecutor/ @ledgerhq/live-devices
 apps/ledger-live-desktop/src/renderer/screens/settings/sections/Developer/DeviceIntentExecutorDevTool/ @ledgerhq/live-devices
 apps/ledger-live-desktop/src/renderer/screens/settings/sections/Developer/DeviceActionContentDevTool/  @ledgerhq/live-devices
+apps/ledger-live-desktop/src/mvvm/features/Settings/sections/connectNewDeviceTool/ @ledgerhq/live-devices
 apps/ledger-live-mobile/src/screens/MyLedger*/             	       @ledgerhq/live-devices
 apps/ledger-live-mobile/src/mvvm/features/FirmwareUpdate/       @ledgerhq/live-devices
 apps/ledger-live-mobile/src/mvvm/features/OsUpdate/             @ledgerhq/live-devices
@@ -773,7 +774,6 @@ apps/ledger-live-mobile/e2e/                                                @led
 # Platform — monorepo / toolchain (before cross-team opt-out so opt-out patterns win on overlapping paths)
 # codeowners-check: allow-override
 /oxfmt.config.mts                                     @ledgerhq/platform
-**/.eslintrc.*                                        @ledgerhq/platform
 **/knip.json                                          @ledgerhq/platform
 mise.toml                                             @ledgerhq/platform
 /nx.json                                              @ledgerhq/platform

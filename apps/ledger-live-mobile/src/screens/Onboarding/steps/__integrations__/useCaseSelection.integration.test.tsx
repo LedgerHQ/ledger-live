@@ -4,6 +4,7 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { DeviceModelId } from "@ledgerhq/devices";
 import { render, screen, waitFor, withFlagOverrides } from "@tests/test-renderer";
 import { ScreenName } from "~/const";
+import { i18n } from "~/context/Locale";
 import OnboardingStepUseCaseSelection from "../useCaseSelection";
 
 const mockNavigate = jest.fn();
@@ -26,6 +27,9 @@ function IntegrationNavigator() {
     </Stack.Navigator>
   );
 }
+
+const counterfeitTitle = () => i18n.t("onboarding.counterfeitWarning.title");
+const counterfeitContinue = () => i18n.t("onboarding.counterfeitWarning.cta.primary");
 
 const withCounterfeitFlag = (enabled: boolean) =>
   withFlagOverrides({
@@ -53,7 +57,7 @@ const renderUseCaseSelection = (
 const pressProceed = async (user: {
   press: (element: ReturnType<typeof screen.getByText>) => Promise<void>;
 }) => {
-  await user.press(screen.getByText("Continue setup"));
+  await user.press(screen.getByText(counterfeitContinue()));
 };
 
 describe("OnboardingStepUseCaseSelection counterfeit warning gate", () => {
@@ -107,7 +111,7 @@ describe("OnboardingStepUseCaseSelection counterfeit warning gate", () => {
     await user.press(screen.getByTestId("onboarding-useCase-newWallet"));
 
     await waitFor(() => {
-      expect(screen.getByText("Before you start")).toBeVisible();
+      expect(screen.getByText(counterfeitTitle())).toBeVisible();
     });
     expect(mockNavigate).not.toHaveBeenCalled();
 
@@ -124,7 +128,7 @@ describe("OnboardingStepUseCaseSelection counterfeit warning gate", () => {
     await user.press(screen.getByTestId("onboarding-useCase-recoveryPhrase"));
 
     await waitFor(() => {
-      expect(screen.getByText("Before you start")).toBeVisible();
+      expect(screen.getByText(counterfeitTitle())).toBeVisible();
     });
 
     await pressProceed(user);
@@ -141,7 +145,7 @@ describe("OnboardingStepUseCaseSelection counterfeit warning gate", () => {
     await user.press(screen.getByTestId("Onboarding UseCase - Selection|Ledger Recover"));
 
     await waitFor(() => {
-      expect(screen.getByText("Before you start")).toBeVisible();
+      expect(screen.getByText(counterfeitTitle())).toBeVisible();
     });
 
     await pressProceed(user);

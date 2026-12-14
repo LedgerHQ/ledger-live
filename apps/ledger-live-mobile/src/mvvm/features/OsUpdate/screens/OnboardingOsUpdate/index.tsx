@@ -8,15 +8,15 @@ import { useOnboardingOsUpdateViewModel } from "./useOnboardingOsUpdateViewModel
 
 type Props = StackNavigatorProps<SyncOnboardingStackParamList, ScreenName.SyncOnboardingOsUpdate>;
 
-/** The OS update flow, opened by the early security check of a device that is not onboarded yet. */
+/** The OS update flow, opened by the onboarding of a device that is not onboarded yet. */
 export default function OnboardingOsUpdateScreen(props: Props) {
-  const { ports, device, onClose, onReconnect } = useOnboardingOsUpdateViewModel(props);
+  const { ports, device, mode, onClose, onReconnect } = useOnboardingOsUpdateViewModel(props);
 
   if (!ports) return null;
 
   return (
     <OsUpdatePortsProvider ports={ports}>
-      <OsUpdateFlow device={device} onClose={onClose} onReconnect={onReconnect} />
+      <OsUpdateFlow device={device} mode={mode} onClose={onClose} onReconnect={onReconnect} />
     </OsUpdatePortsProvider>
   );
 }

@@ -21,6 +21,7 @@ import SideBar from "LLD/components/SideBar";
 import TriggerAppReady from "~/renderer/components/TriggerAppReady";
 import ContextMenuWrapper from "~/renderer/components/ContextMenu/ContextMenuWrapper";
 import DebugUpdater from "~/renderer/components/debug/DebugUpdater";
+import { isRouteAllowedBeforeOnboarding } from "LLD/utils/isRouteAllowedBeforeOnboarding";
 import DebugFirmwareUpdater from "~/renderer/components/debug/DebugFirmwareUpdater";
 import Page from "LLD/components/Page";
 import NightlyLayer from "LLD/components/NightlyLayer";
@@ -28,7 +29,7 @@ import { isFullscreenOverlayRoute, isWallet40Page } from "LLD/components/Page/ut
 import { useIsAccountDetailPage } from "LLD/features/AccountDetail/hooks/useIsAccountDetailPage";
 import { useIsNewSettingsPage } from "LLD/features/Settings/hooks/useIsNewSettingsPage";
 import { useNewSettingsIdentify } from "LLD/features/Settings/hooks/useNewSettingsIdentify";
-import AnalyticsConsole from "~/renderer/components/AnalyticsConsole";
+import AnalyticsConsole from "LLD/components/AnalyticsConsole";
 import ThemeConsole from "~/renderer/components/ThemeConsole";
 import DebugMock from "~/renderer/components/debug/DebugMock";
 import DebugSkeletons from "~/renderer/components/debug/DebugSkeletons";
@@ -410,12 +411,7 @@ export default function Default() {
     }
 
     // Normal onboarding check
-    const userIsOnboardingOrSettingUp =
-      pathname.includes("onboarding") ||
-      pathname.includes("recover") ||
-      pathname.includes("settings");
-
-    if (!userIsOnboardingOrSettingUp && !hasCompletedOnboarding) {
+    if (!isRouteAllowedBeforeOnboarding(pathname) && !hasCompletedOnboarding) {
       navigate("/onboarding", { replace: true });
     }
     updateIdentify();

@@ -24,6 +24,7 @@ export const DEBUG_NODES = [
     mobileTool("payContactSuccess", "LockCheckSuccess", ["ui"]),
     mobileTool("sendSuccess", "LockCheckSuccess", ["ui"]),
     sharedTool("deviceIntentExecutor", "Nano", ["device", "qa"]),
+    desktopTool("connectNewDevice", "Nano", ["device", "qa"]),
     sharedTool("infoState", "Information", ["ui"]),
     sharedTool("deviceActionContent", "Nano", ["device", "ui"]),
     sharedTool("deviceOnboarding", "Nano", ["device", "qa"]),

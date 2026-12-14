@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { AccountDescriptor } from "@domain/entity-account-descriptor";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import type { ScanRules } from "@features/platform-account-discovery";
 import type {
@@ -12,6 +13,8 @@ import type {
 } from "@features/platform-device-intent";
 import type { DeviceIntentSessionExecutorProps } from "@features/platform-device-intent-session";
 import type { AddAccountDevice } from "./logic/addAccountOperation";
+
+export type ConnectedAddAccountDevice = Pick<AddAccountDevice, "modelId" | "transport">;
 import type { SelectedDiscoveredAccount } from "./logic/addAccountPlan";
 
 export type { SelectedDiscoveredAccount };
@@ -38,6 +41,7 @@ export type AddAccountFlowProps<SetupInput, Flow extends string> = {
   readonly sourceFlow: Flow;
   readonly onComplete: (accounts: readonly SelectedDiscoveredAccount[]) => void;
   readonly onCancel: (trigger: LeaveTrigger) => void;
+  readonly onAlreadyEmpty?: (account: AccountDescriptor) => void;
   readonly derive: (connection: DeviceConnectionResult) => DeriveAccount;
   readonly complete: (connection: DeviceConnectionResult) => CompleteAccounts;
   readonly needsCompletion: NeedsCompletion;
@@ -46,6 +50,7 @@ export type AddAccountFlowProps<SetupInput, Flow extends string> = {
   readonly buildSetupInput: () => Promise<SetupInput>;
   readonly scanRules?: () => ScanRules;
   readonly device?: AddAccountDevice;
+  readonly toDevice?: (connection: DeviceConnectionResult) => ConnectedAddAccountDevice;
   readonly isToken?: boolean;
   readonly lock?: ReactNode;
   readonly deviceConnectionParams?: DeviceConnectionParams;

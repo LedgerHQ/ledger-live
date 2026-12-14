@@ -57,6 +57,10 @@ const resources = {
             title: "Mock server transport",
             description: "Connect to a device mock server instead of a physical device.",
           },
+          hideExperimentalHeader: {
+            title: "Hide Developer mode banner",
+            description: "Hide the banner shown when experimental features are active.",
+          },
           jsThreadMonitor: {
             title: "JS thread monitor",
             description:

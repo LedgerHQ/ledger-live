@@ -80,7 +80,7 @@ import NotificationsSettings from "~/screens/Settings/Notifications";
 import HelpSettings from "~/screens/Settings/Help";
 import CurrenciesList from "~/screens/Settings/CryptoAssets/Currencies/CurrenciesList";
 import CurrencySettings from "~/screens/Settings/CryptoAssets/Currencies/CurrencySettings";
-import ExperimentalSettings from "~/screens/Settings/Experimental";
+import ExperimentalSettings from "LLM/features/Settings/screens/Experimental";
 import DeveloperSettings, {
   DeveloperCustomManifest,
   ExchangeDeveloperMode,

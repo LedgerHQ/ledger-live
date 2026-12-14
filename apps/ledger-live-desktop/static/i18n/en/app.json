@@ -5882,7 +5882,7 @@
       },
       "hiddenTokens": {
         "title": "Hidden assets",
-        "description": "You can hide assets by going to the parent account then right-clicking on the asset and selecting 'Hide token'.",
+        "description": "You can select an asset, click on the three vertical dots and select 'Hide from portfolio'.",
         "manage": "Manage",
         "sheetTitle": "Hidden assets",
         "sheetDescription": "Remove an asset to display it in Ledger Wallet.",
@@ -6202,6 +6202,10 @@
         "launch": "Test lock screen",
         "assets": "Graphical assets"
       },
+      "hideExperimentalHeader": {
+        "title": "Hide Developer mode banner",
+        "description": "Hide the banner shown when experimental features are active."
+      },
       "jsThreadMonitor": {
         "title": "JS thread monitor",
         "description": "Toggle JS thread stall monitor overlay, showing thread responsiveness metrics."
@@ -6474,6 +6478,7 @@
         "payContactSuccess": "Pay contact success",
         "sendSuccess": "Send success",
         "deviceIntentExecutor": "Device Intent Executor",
+        "connectNewDevice": "Connect new device",
         "infoState": "Info state playground",
         "deviceActionContent": "Device action content playground",
         "deviceOnboarding": "Device onboarding",
@@ -7085,6 +7090,12 @@
     }
   },
   "onboarding": {
+    "firmwareRecovery": {
+      "lookupFailed": {
+        "title": "We could not check your firmware",
+        "description": "Check your internet connection, then try again to resume the update on your Ledger."
+      }
+    },
     "drawers": {
       "pinHelp": {
         "title": "Secure your PIN",

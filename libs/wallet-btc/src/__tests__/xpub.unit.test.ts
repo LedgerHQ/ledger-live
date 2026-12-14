@@ -134,6 +134,122 @@ describe("Xpub", () => {
     expect(xpub.freshAddress).toBe("fresh-address");
   });
 
+  describe("fresh address", () => {
+    const usedReceiveIndexes = 4;
+    const flushPromises = () => new Promise(resolve => setImmediate(resolve));
+
+    beforeEach(() => {
+      mockStorage.getHighestBlockHeightAndHash.mockReturnValue(null);
+      mockStorage.hasTx.mockImplementation(
+        ({ account, index }: { account: number; index: number }) =>
+          account === 0 && index < usedReceiveIndexes,
+      );
+      mockCrypto.getAddress.mockImplementation(
+        async (_mode: string, _xpub: string, account: number, index: number) =>
+          `address-${account}-${index}`,
+      );
+    });
+
+    afterEach(() => {
+      mockStorage.hasTx.mockReset().mockReturnValue(true);
+      mockCrypto.getAddress.mockReset();
+      mockStorage.hasPendingTx.mockReset().mockReturnValue(false);
+      mockStorage.removePendingTxs.mockReset();
+    });
+
+    test("sync picks the receive address after the last one with a transaction", async () => {
+      jest.spyOn(xpub, "fetchHydrateAndStoreNewTxs").mockResolvedValue(0);
+
+      await xpub.sync(jest.fn());
+
+      expect(xpub.freshAddressIndex).toBe(usedReceiveIndexes);
+      expect(xpub.freshAddress).toBe(`address-0-${usedReceiveIndexes}`);
+    });
+
+    describe("overlapping syncs", () => {
+      let releaseFirstSync: () => void;
+      let firstSyncHeld: Promise<void>;
+      let isFirstSyncHeld: boolean;
+      let usedCount: number;
+
+      const startHeldSyncThenRunAnother = async (
+        firstSyncUsedCount: number,
+        secondSyncUsedCount: number,
+      ) => {
+        usedCount = firstSyncUsedCount;
+        const firstSync = xpub.sync(jest.fn());
+        await flushPromises();
+        isFirstSyncHeld = false;
+        usedCount = secondSyncUsedCount;
+        await xpub.sync(jest.fn());
+        return { firstSync };
+      };
+
+      beforeEach(() => {
+        isFirstSyncHeld = true;
+        firstSyncHeld = new Promise<void>(resolve => (releaseFirstSync = resolve));
+        mockStorage.hasTx.mockImplementation(
+          ({ account, index }: { account: number; index: number }) =>
+            account === 0 && index < usedCount,
+        );
+        jest
+          .spyOn(xpub, "fetchHydrateAndStoreNewTxs")
+          .mockImplementation(async (_logger, _address, _account, index) => {
+            if (isFirstSyncHeld && index >= xpub.GAP) await firstSyncHeld;
+            return 0;
+          });
+      });
+
+      test("a sync that read older data and finishes last keeps the newer fresh address", async () => {
+        const { firstSync } = await startHeldSyncThenRunAnother(4, 6);
+        expect(xpub.freshAddressIndex).toBe(6);
+
+        releaseFirstSync();
+        await firstSync;
+
+        expect(xpub.freshAddressIndex).toBe(6);
+        expect(xpub.freshAddress).toBe("address-0-6");
+      });
+
+      test("a sync that read newer data and finishes last moves the fresh address forward", async () => {
+        const { firstSync } = await startHeldSyncThenRunAnother(6, 4);
+        expect(xpub.freshAddressIndex).toBe(4);
+
+        releaseFirstSync();
+        await firstSync;
+
+        expect(xpub.freshAddressIndex).toBe(6);
+        expect(xpub.freshAddress).toBe("address-0-6");
+      });
+    });
+
+    test("a reorg can move the fresh address back", async () => {
+      jest.spyOn(xpub, "fetchHydrateAndStoreNewTxs").mockResolvedValue(0);
+      await xpub.sync(jest.fn());
+      expect(xpub.freshAddressIndex).toBe(usedReceiveIndexes);
+
+      const indexAfterReorg = usedReceiveIndexes - 1;
+      mockStorage.hasTx.mockImplementation(
+        ({ account, index }: { account: number; index: number }) =>
+          account === 0 && index < indexAfterReorg,
+      );
+      mockStorage.getHighestBlockHeightAndHash.mockReturnValue({
+        height: 100,
+        hash: "orphaned",
+        time: "",
+      });
+      Object.assign(mockExplorer, {
+        getBlockByHeight: jest.fn().mockResolvedValue({ height: 100, hash: "canonical" }),
+      });
+      jest.spyOn(xpub, "checkAddressReorg").mockResolvedValue(undefined);
+
+      await xpub.sync(jest.fn());
+
+      expect(xpub.freshAddressIndex).toBe(indexAfterReorg);
+      expect(xpub.freshAddress).toBe(`address-0-${indexAfterReorg}`);
+    });
+  });
+
   test("getXpubBalance", async () => {
     const addresses = [{ address: "address1", account: 0, index: 0 }];
     jest.spyOn(xpub, "getXpubAddresses").mockResolvedValue(addresses);

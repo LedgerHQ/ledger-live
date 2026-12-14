@@ -10,6 +10,7 @@ import {
   withFlagOverrides,
   act,
 } from "@tests/test-renderer";
+import { i18n } from "~/context/Locale";
 import storage from "LLM/storage";
 import SendFundsNavigator from "~/components/RootNavigator/SendFundsNavigator";
 import { NavigatorName, ScreenName } from "~/const";
@@ -156,7 +157,7 @@ describe("NotificationsPrompt send flow", () => {
     act(() => jest.runOnlyPendingTimers());
 
     await waitFor(() => {
-      expect(screen.getByText(/allow notifications/i)).toBeVisible();
+      expect(screen.getByText(i18n.t("notifications.prompt.allow"))).toBeVisible();
     });
     expect(track).toHaveBeenCalledWith("attempt_to_trigger_push_notification_drawer_after_action", {
       action: "send",
@@ -167,7 +168,7 @@ describe("NotificationsPrompt send flow", () => {
       drawerPromptTarget: "globalPushNotifications",
     });
 
-    const maybeLaterButton = screen.getByText(/maybe later/i);
+    const maybeLaterButton = screen.getByText(i18n.t("notifications.prompt.later"));
     expect(maybeLaterButton).toBeVisible();
     await user.press(maybeLaterButton);
 
@@ -215,12 +216,12 @@ describe("NotificationsPrompt send flow", () => {
     act(() => jest.runOnlyPendingTimers());
 
     await waitFor(() => {
-      expect(screen.getByText(/know the status of your money/i)).toBeVisible();
+      expect(
+        screen.getByText(i18n.t("notifications.prompt.transactionsAlerts.title")),
+      ).toBeVisible();
     });
-    expect(
-      screen.getByText(/real-time alerts when your crypto is sent or received/i),
-    ).toBeVisible();
-    expect(screen.queryByText(/don't miss what matters/i)).not.toBeOnTheScreen();
-    expect(screen.getByText(/allow notifications/i)).toBeVisible();
+    expect(screen.getByText(i18n.t("notifications.prompt.transactionsAlerts.desc"))).toBeVisible();
+    expect(screen.queryByText(i18n.t("notifications.prompt.title"))).not.toBeOnTheScreen();
+    expect(screen.getByText(i18n.t("notifications.prompt.allow"))).toBeVisible();
   });
 });

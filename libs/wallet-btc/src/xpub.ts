@@ -124,15 +124,10 @@ class Xpub {
       this.storage.removePendingTxs(logger, { account, index });
     }
     await this.fetchHydrateAndStoreNewTxs(logger, address, account, index);
-    const hasTx = this.storage.hasTx({
+    return this.storage.hasTx({
       account,
       index,
     });
-    if (account === 0 && hasTx) {
-      this.freshAddressIndex = Math.max(this.freshAddressIndex, index + 1);
-    }
-
-    return hasTx;
   }
 
   async checkAddressesBlock(
@@ -140,14 +135,16 @@ class Xpub {
     account: number,
     index: number,
     needReorg: boolean,
+    usedIndexes = new Set<number>(),
   ): Promise<boolean> {
     const results = await Promise.allSettled(
       range(this.GAP).map((_, key) => this.syncAddress(logger, account, index + key, needReorg)),
     );
     let hasTx = false;
     let loggedInvalidXpub = false;
-    for (const result of results) {
+    for (const [key, result] of results.entries()) {
       if (result.status === "fulfilled") {
+        if (result.value) usedIndexes.add(index + key);
         hasTx = hasTx || !!result.value;
       } else if (result.reason instanceof Error && result.reason.name === "InvalidXpub") {
         if (!loggedInvalidXpub) {
@@ -164,10 +161,15 @@ class Xpub {
     return hasTx;
   }
 
-  async syncAccount(logger: Logger, account: number, needReorg: boolean): Promise<number> {
+  async syncAccount(
+    logger: Logger,
+    account: number,
+    needReorg: boolean,
+    usedIndexes = new Set<number>(),
+  ): Promise<number> {
     let index = 0;
     // eslint-disable-next-line no-await-in-loop
-    while (await this.checkAddressesBlock(logger, account, index, needReorg)) {
+    while (await this.checkAddressesBlock(logger, account, index, needReorg, usedIndexes)) {
       index += this.GAP;
     }
     return index;
@@ -175,7 +177,6 @@ class Xpub {
 
   // TODO : test fail case + incremental
   async sync(logger: Logger): Promise<void> {
-    this.freshAddressIndex = 0;
     const highestBlockFromStorage = this.storage.getHighestBlockHeightAndHash();
     let needReorg = !!highestBlockFromStorage;
     if (highestBlockFromStorage) {
@@ -189,17 +190,24 @@ class Xpub {
     if (needReorg) {
       this.syncedBlockHeight = -1;
     }
+    const usedReceiveIndexes = new Set<number>();
     const [receiveGapStart, changeGapStart] = await Promise.all([
-      this.syncAccount(logger, 0, needReorg), // for receive addresses
+      this.syncAccount(logger, 0, needReorg, usedReceiveIndexes), // for receive addresses
       this.syncAccount(logger, 1, needReorg), // for change addresses
     ]);
     this.scannedAddressCounts = [receiveGapStart + this.GAP, changeGapStart + this.GAP];
-    this.freshAddress = await this.crypto.getAddress(
+    const freshAddressIndex = usedReceiveIndexes.size ? Math.max(...usedReceiveIndexes) + 1 : 0;
+    const freshAddress = await this.crypto.getAddress(
       this.derivationMode,
       this.xpub,
       0,
-      this.freshAddressIndex,
+      freshAddressIndex,
     );
+    const isBehindAnotherSync = freshAddressIndex < this.freshAddressIndex;
+    if (needReorg || !isBehindAnotherSync) {
+      this.freshAddressIndex = freshAddressIndex;
+      this.freshAddress = freshAddress;
+    }
   }
 
   async getXpubBalance(): Promise<BigNumber> {

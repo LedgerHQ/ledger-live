@@ -236,6 +236,7 @@ export enum SettingsActionTypes {
   SETTINGS_SET_READONLY_MODE = "SETTINGS_SET_READONLY_MODE",
   SETTINGS_SWITCH_COUNTERVALUE_FIRST = "SETTINGS_SWITCH_COUNTERVALUE_FIRST",
   SETTINGS_SET_SIMULATE_APOLLO_DEVICE = "SETTINGS_SET_SIMULATE_APOLLO_DEVICE",
+  SETTINGS_SET_HIDE_EXPERIMENTAL_HEADER = "SETTINGS_SET_HIDE_EXPERIMENTAL_HEADER",
   SETTINGS_DISMISS_BANNER = "SETTINGS_DISMISS_BANNER",
   DANGEROUSLY_OVERRIDE_STATE = "DANGEROUSLY_OVERRIDE_STATE",
   SETTINGS_SET_DISMISSED_DYNAMIC_CARDS = "SETTINGS_SET_DISMISSED_DYNAMIC_CARDS",
@@ -282,6 +283,7 @@ export type SettingsSetSelectedTimeRangePayload = SettingsState["selectedTimeRan
 export type SettingsSetHasInstalledAnyAppPayload = SettingsState["hasInstalledAnyApp"];
 export type SettingsSetReadOnlyModePayload = SettingsState["readOnlyModeEnabled"];
 export type SettingsSetSimulateApolloDevicePayload = SettingsState["simulateApolloDevice"];
+export type SettingsSetHideExperimentalHeaderPayload = SettingsState["hideExperimentalHeader"];
 export type SettingsDismissBannerPayload = string;
 export type SettingsSetDismissedDynamicCardsPayload = SettingsState["dismissedDynamicCards"];
 export type SettingsSetLastSeenCustomImagePayload = {
@@ -349,6 +351,7 @@ export type SettingsPayload =
   | SettingsSetHasInstalledAnyAppPayload
   | SettingsSetReadOnlyModePayload
   | SettingsSetSimulateApolloDevicePayload
+  | SettingsSetHideExperimentalHeaderPayload
   | SettingsDismissBannerPayload
   | SettingsLastSeenDevicePayload
   | SettingsLastSeenDeviceLanguagePayload

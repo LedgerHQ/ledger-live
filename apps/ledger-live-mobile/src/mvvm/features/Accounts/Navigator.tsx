@@ -27,6 +27,7 @@ import { AnalyticContexts } from "LLM/hooks/useAnalytics/enums";
 import TransparentHeaderNavigationOptions from "~/navigation/TransparentHeaderNavigationOptions";
 import { failOperation } from "@shared/observability-operations";
 import { ADD_ACCOUNT_OPERATION } from "./constants";
+import { LEGACY_ADD_ACCOUNT_FLOW } from "~/analytics/addAccountFlow";
 
 type NavigationProps = BaseComposite<
   StackNavigatorProps<AddAccountsNavigatorParamList, NavigatorName.AddAccounts>
@@ -51,6 +52,7 @@ export default function Navigator() {
     track("button_clicked", {
       button: "Close",
       screen: route.name,
+      addAccountFlow: LEGACY_ADD_ACCOUNT_FLOW,
     });
     exitProcess();
   }, [route, exitProcess]);
@@ -81,6 +83,7 @@ export default function Navigator() {
     track("button_clicked", {
       button: "Back",
       page: route.name,
+      addAccountFlow: LEGACY_ADD_ACCOUNT_FLOW,
     });
     navigation.goBack();
   }, [route, navigation]);

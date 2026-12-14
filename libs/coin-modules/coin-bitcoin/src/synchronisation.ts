@@ -24,7 +24,7 @@ import { selectLiveOperations } from "./liveOperations";
 // re-exported for backward compatibility (consumers/tests import it from here)
 export { removeReplaced } from "@ledgerhq/wallet-btc/operations";
 import { BitcoinAccount, BitcoinOutput, BtcOperation } from "./types";
-import { perCoinLogic, mapTxToOperations } from "./logic";
+import { perCoinLogic, mapTxToOperations, isUnconfirmedReceivedUtxo } from "./logic";
 import { BitcoinXPub, SignerContext } from "./signer";
 import { merge, Observable } from "rxjs";
 import { getNetworkParameters } from "./networks";
@@ -47,6 +47,9 @@ const toWalletDerivationMode = (mode: DerivationMode): WalletDerivationModes => 
 const toWalletNetwork = (currencyId: string): "testnet" | "mainnet" => {
   return getCryptoCurrencyById(currencyId).isTestnetFor ? "testnet" : "mainnet";
 };
+
+const sumOf = (outputs: BitcoinOutput[]): BigNumber =>
+  outputs.reduce((total, utxo) => total.plus(utxo.value), new BigNumber(0));
 
 // Map wallet-btc's Output to LL's BitcoinOutput
 export const fromWalletUtxo = (utxo: WalletOutput, changeAddresses: Set<string>): BitcoinOutput => {
@@ -214,13 +217,14 @@ export async function performTransparentSync(
       ? utxos.filter(utxo => finalOperationHashes.has(utxo.hash))
       : utxos;
 
-  const balance = finalUtxos.reduce((total, utxo) => total.plus(utxo.value), new BigNumber(0));
+  const balance = sumOf(finalUtxos);
+  const spendableBalance = sumOf(finalUtxos.filter(utxo => !isUnconfirmedReceivedUtxo(utxo)));
 
   return {
     id: accountId,
     xpub,
     balance,
-    spendableBalance: balance,
+    spendableBalance,
     operations,
     operationsCount: operations.length,
     freshAddress: walletAccount.xpub.freshAddress,

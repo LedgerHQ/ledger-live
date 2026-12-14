@@ -7,12 +7,14 @@ import {
   accountsSlice,
   discoveredAccountsRegistered,
   discoveredAccountsSlice,
+  remoteAccountsAdded,
 } from "@domain/entity-account";
 import { computeAccountUUID } from "@domain/entity-account/descriptor";
 import { mockAddressAccountDescriptor } from "@domain/entity-account-descriptor/schema.mock";
 import { mockCryptoCurrency } from "@domain/entity-currency-crypto/schema.mock";
 import { accountDataExtra } from "@domain/api-account-data";
 import type { DeviceConnectionResult } from "@features/platform-device-intent";
+import { track, trackPage } from "@shared/analytics";
 import { failOperation, setOperationSink } from "@shared/observability-operations";
 import {
   addAccountCompletionLabels,
@@ -25,7 +27,11 @@ import { AddAccount } from "./AddAccount";
 import { scanFixture } from "./scanFixture";
 import { CompleteAccountsIntentView } from "./sessions/CompleteAccountsIntentView";
 import { ScanAccountsIntentView } from "./sessions/ScanAccountsIntentView";
+import { NEW_ADD_ACCOUNT_FLOW } from "./tracking/addAccountTracking";
+import { TRACKING_NAMES } from "./tracking/trackingNames";
 import { useAddAccountFlowViewModel } from "./useAddAccountFlowViewModel";
+
+jest.mock("@shared/analytics", () => ({ track: jest.fn(), trackPage: jest.fn() }));
 
 const mockOperation = {
   start: jest.fn(() => false),
@@ -81,16 +87,22 @@ function device(): DeviceConnectionResult {
 function renderFlow({
   onComplete = () => undefined,
   onCancel = () => undefined,
+  onAlreadyEmpty,
   add = async () => undefined,
   needsCompletion = () => false,
   complete = () => () => {
     throw new Error("unused");
   },
   strict = false,
+  device,
+  toDevice,
 }: {
   readonly strict?: boolean;
+  readonly device?: AddAccountFlowProps<undefined, "swap">["device"];
+  readonly toDevice?: AddAccountFlowProps<undefined, "swap">["toDevice"];
   readonly onComplete?: AddAccountFlowProps<undefined, "swap">["onComplete"];
   readonly onCancel?: AddAccountFlowProps<undefined, "swap">["onCancel"];
+  readonly onAlreadyEmpty?: AddAccountFlowProps<undefined, "swap">["onAlreadyEmpty"];
   readonly add?: AddAccountFlowProps<undefined, "swap">["add"];
   readonly needsCompletion?: AddAccountFlowProps<undefined, "swap">["needsCompletion"];
   readonly complete?: AddAccountFlowProps<undefined, "swap">["complete"];
@@ -108,8 +120,11 @@ function renderFlow({
   const props: AddAccountFlowProps<undefined, "swap"> = {
     currency: mockCryptoCurrency(),
     sourceFlow: "swap",
+    device,
+    toDevice,
     onComplete,
     onCancel,
+    onAlreadyEmpty,
     derive: () => () => {
       throw new Error("unused");
     },
@@ -184,6 +199,20 @@ describe("the add account flow", () => {
 
     expect(result.current.view.canContinue).toBe(true);
     expect(mockOperation.start).toHaveBeenCalledTimes(1);
+  });
+
+  it("annotates the operation with the device of the scan connection", () => {
+    const toDevice = () => ({ modelId: "nanoX", transport: "ble" as const });
+    const { result } = renderFlow({ toDevice });
+
+    act(() => {
+      result.current.scan?.intent.input.startScan(device()).subscribe();
+    });
+
+    expect(mockOperation.annotate).toHaveBeenCalledWith({
+      device_model_id: "nanoX",
+      transport: "ble",
+    });
   });
 
   it("keeps the attempt when the user scans again before the journey ends", () => {
@@ -911,5 +940,316 @@ describe("the add account screens", () => {
     );
 
     expect(screen.getByText(addAccountCompletionLabels.pending)).toBeTruthy();
+  });
+});
+
+describe("the add account tracking", () => {
+  const newFlow = { flow: TRACKING_NAMES.flow, addAccountFlow: NEW_ADD_ACCOUNT_FLOW };
+  const keepRoutes = { updateRoutes: true, refreshSource: true };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockDiscovery.error = undefined;
+  });
+
+  function finishEmptyScan(result: ReturnType<typeof renderFlow>["result"]) {
+    act(() => {
+      result.current.scan?.intent.onResult?.([]);
+      result.current.scan?.intent.onJobStateChanged?.({ type: "done", items: [] });
+    });
+    act(() => {
+      result.current.scan?.intent.onJobComplete?.();
+    });
+  }
+
+  it("does not track the scanning page before the scan starts", () => {
+    renderFlow();
+
+    expect(trackPage).not.toHaveBeenCalled();
+  });
+
+  it("tracks the scanning page once, when the scan starts", () => {
+    const { result } = renderFlow();
+
+    act(() => {
+      result.current.scan?.intent.onJobStateChanged?.({
+        type: "scanning",
+        items: [],
+        stop: () => undefined,
+      });
+    });
+    act(() => {
+      result.current.scan?.intent.onJobStateChanged?.({
+        type: "scanning",
+        items: [],
+        stop: () => undefined,
+      });
+    });
+
+    expect(trackPage).toHaveBeenCalledTimes(1);
+    expect(trackPage).toHaveBeenCalledWith(
+      { category: TRACKING_NAMES.scanningPage, props: { ...newFlow, source: "swap" } },
+      keepRoutes,
+    );
+  });
+
+  it("tracks the accounts page when the scan found accounts to choose from", () => {
+    const { result } = renderFlow();
+    publishScan(result);
+    act(() => {
+      result.current.scan?.intent.onJobComplete?.();
+    });
+
+    expect(trackPage).toHaveBeenLastCalledWith(
+      { category: TRACKING_NAMES.foundPage, props: { ...newFlow, source: "swap" } },
+      keepRoutes,
+    );
+  });
+
+  it("tracks the cannot add page when the scan found nothing", () => {
+    const { result } = renderFlow();
+    finishEmptyScan(result);
+
+    expect(trackPage).toHaveBeenLastCalledWith(
+      {
+        category: TRACKING_NAMES.cannotAddPage,
+        props: { ...newFlow, source: "swap", reason: "NO_ASSOCIATED_ACCOUNTS" },
+      },
+      keepRoutes,
+    );
+    expect(trackPage).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ category: TRACKING_NAMES.scanningPage }),
+      keepRoutes,
+    );
+  });
+
+  it("does not track a page for a scan that fails before it starts", async () => {
+    const { result } = renderFlow();
+    await failScan(result, new Error("boom"));
+
+    expect(trackPage).not.toHaveBeenCalled();
+  });
+
+  it("tracks a button click with the flow and the page it is on", () => {
+    const { result } = renderFlow();
+    act(() => {
+      result.current.scan?.onStop();
+    });
+
+    expect(track).toHaveBeenCalledWith("button_clicked", {
+      ...newFlow,
+      button: TRACKING_NAMES.buttons.stop,
+      page: TRACKING_NAMES.scanButtonPage,
+    });
+  });
+
+  it("tracks the rescan and back buttons", () => {
+    const { result } = renderFlow();
+    publishScan(result);
+    act(() => {
+      result.current.scan?.intent.onJobComplete?.();
+    });
+
+    act(() => {
+      result.current.view.onRescan();
+    });
+    act(() => {
+      result.current.view.onBack();
+    });
+
+    expect(track).toHaveBeenCalledWith(
+      "button_clicked",
+      expect.objectContaining({ button: TRACKING_NAMES.buttons.rescan }),
+    );
+    expect(track).toHaveBeenCalledWith(
+      "button_clicked",
+      expect.objectContaining({ button: TRACKING_NAMES.buttons.back }),
+    );
+  });
+
+  it("tracks the continue button", () => {
+    const { result } = renderFlow();
+    publishScan(result);
+    act(() => {
+      result.current.scan?.intent.onJobComplete?.();
+    });
+
+    act(() => {
+      result.current.view.onContinue();
+    });
+
+    expect(track).toHaveBeenCalledWith(
+      "button_clicked",
+      expect.objectContaining({ button: TRACKING_NAMES.buttons.continue }),
+    );
+  });
+
+  describe("when the user refuses on the device during completion", () => {
+    function askCompletion(result: ReturnType<typeof renderFlow>["result"]) {
+      publishScan(result);
+      act(() => {
+        result.current.scan?.intent.onJobComplete?.();
+      });
+      act(() => {
+        result.current.view.onContinue();
+      });
+    }
+
+    it("tracks the rejection once with the device model and connection", async () => {
+      const { account } = scannedAccount();
+      const { result } = renderFlow({
+        needsCompletion: () => true,
+        device: { modelId: "stax", transport: "usb" },
+      });
+      askCompletion(result);
+
+      await act(async () => {
+        result.current.complete?.intent.onResult?.([
+          { source: account.descriptor, state: { type: "refused" } },
+        ]);
+        result.current.complete?.intent.onJobComplete?.();
+      });
+
+      const rejections = jest
+        .mocked(track)
+        .mock.calls.filter(([name]) => name === "add_account_rejected_on_device");
+      expect(rejections).toEqual([
+        [
+          "add_account_rejected_on_device",
+          { ...newFlow, page: TRACKING_NAMES.foundPage, modelId: "stax", connectionType: "usb" },
+        ],
+      ]);
+    });
+
+    it("tracks the rejection with the device of the completion connection, not the first one", async () => {
+      const { account } = scannedAccount();
+      const toDevice = jest.fn(() => ({ modelId: "nanoX", transport: "ble" as const }));
+      const { result } = renderFlow({
+        needsCompletion: () => true,
+        complete: () => () => EMPTY,
+        device: { modelId: "stax", transport: "usb" },
+        toDevice,
+      });
+      askCompletion(result);
+
+      await act(async () => {
+        result.current.complete?.intent.input.startScan(device()).subscribe();
+        result.current.complete?.intent.onResult?.([
+          { source: account.descriptor, state: { type: "refused" } },
+        ]);
+        result.current.complete?.intent.onJobComplete?.();
+      });
+
+      expect(toDevice).toHaveBeenCalledWith(expect.objectContaining({ sessionId: "session" }));
+      expect(track).toHaveBeenCalledWith(
+        "add_account_rejected_on_device",
+        expect.objectContaining({ modelId: "nanoX", connectionType: "ble" }),
+      );
+    });
+
+    it("tracks the rejection without device properties when nothing describes the device", async () => {
+      const { account } = scannedAccount();
+      const { result } = renderFlow({ needsCompletion: () => true });
+      askCompletion(result);
+
+      await act(async () => {
+        result.current.complete?.intent.onResult?.([
+          { source: account.descriptor, state: { type: "refused" } },
+        ]);
+        result.current.complete?.intent.onJobComplete?.();
+      });
+
+      expect(track).toHaveBeenCalledWith(
+        "add_account_rejected_on_device",
+        expect.objectContaining({ modelId: undefined, connectionType: undefined }),
+      );
+    });
+
+    it("does not track a rejection when the completion fails", async () => {
+      const { account } = scannedAccount();
+      const { result } = renderFlow({ needsCompletion: () => true });
+      askCompletion(result);
+
+      await act(async () => {
+        result.current.complete?.intent.onResult?.([
+          { source: account.descriptor, state: { type: "failed", error: new Error("seed") } },
+        ]);
+        result.current.complete?.intent.onJobComplete?.();
+      });
+
+      expect(track).not.toHaveBeenCalledWith("add_account_rejected_on_device", expect.anything());
+    });
+  });
+});
+
+describe("the add account hand off of an account the wallet already holds empty", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockDiscovery.error = undefined;
+  });
+
+  function holdScannedAccount(store: ReturnType<typeof renderFlow>["store"]) {
+    const { account } = scannedAccount();
+    act(() => {
+      store.dispatch(
+        remoteAccountsAdded([
+          { accountUUID: computeAccountUUID(account.descriptor), descriptor: account.descriptor },
+        ]),
+      );
+    });
+    return account;
+  }
+
+  function endScan(result: ReturnType<typeof renderFlow>["result"]) {
+    publishScan(result);
+    act(() => {
+      result.current.scan?.intent.onJobComplete?.();
+    });
+  }
+
+  it("hands the held empty account to the app and ends the journey there", async () => {
+    const onAlreadyEmpty = jest.fn();
+    const onCancel = jest.fn();
+    const onComplete = jest.fn();
+    const { result, store, unmount } = renderFlow({ onAlreadyEmpty, onCancel, onComplete });
+    const account = holdScannedAccount(store);
+
+    endScan(result);
+
+    expect(onAlreadyEmpty).toHaveBeenCalledTimes(1);
+    expect(onAlreadyEmpty).toHaveBeenCalledWith(account.descriptor);
+    expect(result.current.view.visible).toBe(false);
+    expect(mockOperation.succeed).toHaveBeenCalledWith({ outcome: "already_empty_account" });
+    unmount();
+    await Promise.resolve();
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(onComplete).not.toHaveBeenCalled();
+  });
+
+  it("leaves the cannot add page to the app", () => {
+    const { result, store } = renderFlow({ onAlreadyEmpty: jest.fn() });
+    holdScannedAccount(store);
+
+    endScan(result);
+
+    expect(trackPage).not.toHaveBeenCalledWith(
+      expect.objectContaining({ category: TRACKING_NAMES.cannotAddPage }),
+      expect.anything(),
+    );
+  });
+
+  it("shows its own notice when the app does not take the hand off", () => {
+    const { result, store } = renderFlow();
+    holdScannedAccount(store);
+
+    endScan(result);
+
+    expect(result.current.view.visible).toBe(true);
+    expect(result.current.view.notice).toBeDefined();
+    expect(trackPage).toHaveBeenCalledWith(
+      expect.objectContaining({ category: TRACKING_NAMES.cannotAddPage }),
+      expect.anything(),
+    );
   });
 });

@@ -40,7 +40,6 @@
     "@ledgerhq/types-live": "workspace:^",
     "@stacks/transactions": "catalog:",
     "bignumber.js": "^9",
-    "chalk": "catalog:",
     "msw": "catalog:"
   },
   "devDependencies": {

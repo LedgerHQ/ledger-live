@@ -2,6 +2,7 @@ import { trackPage, track } from "@shared/analytics";
 import React from "react";
 import { Linking } from "react-native";
 import { act, fireEvent, render, screen, waitFor, withFlagOverrides } from "@tests/test-renderer";
+import { i18n } from "~/context/Locale";
 import type { State } from "~/reducers/types";
 import { carouselMockData, featureIntroMockData, promptMockData } from "../mockData";
 import { GenericAwarenessModalDrawer } from "../screens/GenericAwarenessModalDrawer";
@@ -199,7 +200,7 @@ describe("GenericAwarenessModalDrawer", () => {
 
       expect(await screen.findByText(carouselSlides[0].title)).toBeOnTheScreen();
       expect(screen.getByText(carouselSlides[0].subtitle)).toBeOnTheScreen();
-      expect(screen.getByText("Continue")).toBeOnTheScreen();
+      expect(screen.getByText(i18n.t("common.continue"))).toBeOnTheScreen();
       expect(trackPage).toHaveBeenCalledWith({
         category: GENERIC_AWARENESS_MODAL_CAROUSEL_PAGE,
         props: {
@@ -211,7 +212,7 @@ describe("GenericAwarenessModalDrawer", () => {
         },
       });
 
-      const continueButton = screen.getByText("Continue");
+      const continueButton = screen.getByText(i18n.t("common.continue"));
       await user.press(continueButton);
       act(() => jest.runOnlyPendingTimers());
 
@@ -332,7 +333,7 @@ describe("GenericAwarenessModalDrawer", () => {
 
       expect(await screen.findByText(promptMockData.title)).toBeOnTheScreen();
       expect(screen.getByText(promptMockData.subtitle)).toBeOnTheScreen();
-      expect(screen.getByText("Close")).toBeOnTheScreen();
+      expect(screen.getByText(i18n.t("common.close"))).toBeOnTheScreen();
       expect(trackPage).toHaveBeenCalledWith({
         category: GENERIC_AWARENESS_MODAL_PROMPT_PAGE,
         props: {
@@ -354,7 +355,7 @@ describe("GenericAwarenessModalDrawer", () => {
         link: promptMockData.primaryButtonLink,
       });
 
-      await user.press(screen.getByText("Close"));
+      await user.press(screen.getByText(i18n.t("common.close")));
       act(() => jest.runOnlyPendingTimers());
 
       expect(track).toHaveBeenCalledWith("button_clicked", {
