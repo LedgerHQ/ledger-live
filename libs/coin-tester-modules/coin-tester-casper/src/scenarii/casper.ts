@@ -1,11 +1,12 @@
 import BigNumber from "bignumber.js";
 import type { AccountBridge } from "@ledgerhq/types-live";
+import type { GenericTransaction } from "@ledgerhq/live-common/bridge/generic-coin-framework/types";
 import { Scenario, ScenarioTransaction } from "@ledgerhq/coin-tester/main";
 import {
   CASPER_FEES_MOTES,
   CASPER_MINIMUM_VALID_AMOUNT_MOTES,
 } from "@ledgerhq/coin-casper/constants";
-import type { CasperAccount, Transaction } from "@ledgerhq/coin-casper/types";
+import type { CasperAccount } from "@ledgerhq/coin-casper/types";
 import { deriveUser } from "../casperDevnet";
 import {
   GENESIS_USER_BALANCE_MOTES,
@@ -24,7 +25,7 @@ const feesMotes = new BigNumber(CASPER_FEES_MOTES);
 const minimumValidAmountMotes = new BigNumber(CASPER_MINIMUM_VALID_AMOUNT_MOTES);
 
 // `afterAll` only receives the scenario account, so these are held module-scope.
-let bridge: AccountBridge<Transaction, CasperAccount>;
+let bridge: AccountBridge<GenericTransaction>;
 let recipientAccount: CasperAccount;
 let recipientBalanceBefore: BigNumber;
 let recipientPublicKey: string;
@@ -74,29 +75,32 @@ function expectFixedSend(
   return operation;
 }
 
-const transferTransaction = (): ScenarioTransaction<Transaction, CasperAccount> => ({
+const transferTransaction = (): ScenarioTransaction<GenericTransaction, CasperAccount> => ({
   name: "Send 10 CSPR",
   recipient: recipientPublicKey,
   amount: TRANSFER_AMOUNT_MOTES,
-  transferId: TRANSFER_ID,
+  memoType: "transferId",
+  memoValue: TRANSFER_ID,
   expect: (previousAccount, currentAccount) => {
     const operation = expectFixedSend(previousAccount, currentAccount, TRANSFER_AMOUNT_MOTES);
     expect(operation.extra).toMatchObject({ transferId: TRANSFER_ID });
   },
 });
 
-const transferWithoutIdTransaction = (): ScenarioTransaction<Transaction, CasperAccount> => ({
+const transferWithoutIdTransaction = (): ScenarioTransaction<
+  GenericTransaction,
+  CasperAccount
+> => ({
   name: "Send 10 CSPR with no transfer id",
   recipient: recipientPublicKey,
   amount: TRANSFER_AMOUNT_MOTES,
   expect: (previousAccount, currentAccount) => {
     const operation = expectFixedSend(previousAccount, currentAccount, TRANSFER_AMOUNT_MOTES);
-    // No id argument in the signed bytes, so buildOptimisticOperation leaves it unset.
     expect((operation.extra as { transferId?: string }).transferId).toBeUndefined();
   },
 });
 
-const minimumAmountTransaction = (): ScenarioTransaction<Transaction, CasperAccount> => ({
+const minimumAmountTransaction = (): ScenarioTransaction<GenericTransaction, CasperAccount> => ({
   name: "Send exactly the minimum valid amount",
   recipient: recipientPublicKey,
   amount: minimumValidAmountMotes,
@@ -105,18 +109,19 @@ const minimumAmountTransaction = (): ScenarioTransaction<Transaction, CasperAcco
   },
 });
 
-const largeTransferIdTransaction = (): ScenarioTransaction<Transaction, CasperAccount> => ({
+const largeTransferIdTransaction = (): ScenarioTransaction<GenericTransaction, CasperAccount> => ({
   name: "Send 10 CSPR with a large transfer id",
   recipient: recipientPublicKey,
   amount: TRANSFER_AMOUNT_MOTES,
-  transferId: LARGE_TRANSFER_ID,
+  memoType: "transferId",
+  memoValue: LARGE_TRANSFER_ID,
   expect: (previousAccount, currentAccount) => {
     const operation = expectFixedSend(previousAccount, currentAccount, TRANSFER_AMOUNT_MOTES);
     expect(operation.extra).toMatchObject({ transferId: LARGE_TRANSFER_ID });
   },
 });
 
-const sendMaxTransaction = (): ScenarioTransaction<Transaction, CasperAccount> => ({
+const sendMaxTransaction = (): ScenarioTransaction<GenericTransaction, CasperAccount> => ({
   name: "Send max",
   recipient: recipientPublicKey,
   useAllAmount: true,
@@ -127,8 +132,7 @@ const sendMaxTransaction = (): ScenarioTransaction<Transaction, CasperAccount> =
     expect(operation.hasFailed).toBe(false);
     expect(operation.fee.toFixed()).toBe(feesMotes.toFixed());
 
-    // prepareTransaction's spendableBalance − fees and buildOptimisticOperation's
-    // fee-added-back-in must cancel out to the whole previous balance.
+    // The OUT value includes the fee, so it adds up to the whole previous balance.
     expect(operation.value.toFixed()).toBe(previousAccount.spendableBalance.toFixed());
 
     // Holds only if the chain's real gas cost equals CASPER_FEES_MOTES to the mote.
@@ -136,7 +140,7 @@ const sendMaxTransaction = (): ScenarioTransaction<Transaction, CasperAccount> =
   },
 });
 
-export const scenarioCasper: Scenario<Transaction, CasperAccount> = {
+export const scenarioCasper: Scenario<GenericTransaction, CasperAccount> = {
   name: "Casper devnet transfer",
 
   setup: async () => {
@@ -148,7 +152,7 @@ export const scenarioCasper: Scenario<Transaction, CasperAccount> = {
     recipientAccountHash = recipient.accountHash;
     recipientPublicKey = recipient.publicKey;
 
-    const { accountBridge, currencyBridge } = getBridges({
+    const { accountBridge, currencyBridge } = await getBridges({
       [liveDerivationPath(SENDER_USER_INDEX)]: sender.secretKey,
       [liveDerivationPath(RECIPIENT_USER_INDEX)]: recipient.secretKey,
     });
@@ -191,9 +195,9 @@ export const scenarioCasper: Scenario<Transaction, CasperAccount> = {
 
       inOps.forEach(operation => {
         const out = outOps.find(o => o.hash === operation.hash)!;
-        // mapTxToOps adds the fee only on the OUT side.
+        // The adapter adds the fee back only on the OUT side.
         expect(operation.value.toFixed()).toBe(out.value.minus(feesMotes).toFixed());
-        // Pins current behaviour: the recipient pays nothing, yet mapTxToOps
+        // Pins current behaviour: the recipient pays nothing, yet the adapter
         // copies the fee onto the IN operation too.
         expect(operation.fee.toFixed()).toBe(feesMotes.toFixed());
         expect(operation.senders).toEqual([senderAccountHash]);

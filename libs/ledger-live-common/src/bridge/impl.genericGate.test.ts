@@ -5,6 +5,7 @@ import { stacksConfig } from "../families/stacks/config";
 import { coinModuleLoaders } from "../coin-modules/loaders";
 import { registerCoinModules, resetCoinModulesForTests } from "../coin-modules/registry";
 import { clearBridgeCache, getAccountBridgeByFamily, getCurrencyBridge } from ".";
+import { shouldUseGenericCoinFrameworkBridge } from "./impl";
 
 const NEAR = getCryptoCurrencyById("near");
 const KEY = "config_near_generic_bridge";
@@ -107,5 +108,16 @@ describe("generic coin-framework routing gate (Stacks incident recovery)", () =>
     setStacksKey(false);
 
     expect(await isGeneric()).toBe(false);
+  });
+});
+
+describe("generic coin-framework routing gate (Casper)", () => {
+  test("routes Casper through the generic bridge without reading LiveConfig", () => {
+    const getValueByKey = jest.spyOn(LiveConfig, "getValueByKey");
+
+    expect(shouldUseGenericCoinFrameworkBridge("casper")).toBe(true);
+    expect(getValueByKey).not.toHaveBeenCalled();
+
+    getValueByKey.mockRestore();
   });
 });

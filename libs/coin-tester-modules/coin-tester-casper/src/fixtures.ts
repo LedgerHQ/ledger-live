@@ -1,5 +1,5 @@
 import BigNumber from "bignumber.js";
-import type { CasperAccount, CasperCoinConfig } from "@ledgerhq/coin-casper/types";
+import type { CasperAccount, CasperConfig } from "@ledgerhq/coin-casper/types";
 import { decodeAccountId } from "@ledgerhq/ledger-wallet-framework/account";
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
 import {
@@ -33,11 +33,11 @@ export const userDerivationPath = (index: number): string => `m/${liveDerivation
 // Prefunded at genesis, so no faucet step is needed.
 export const GENESIS_USER_BALANCE_MOTES = new BigNumber("1e36");
 
-// Port 1 refuses immediately, so an accidental fetchTxs fails fast instead of hanging.
+// Port 1 refuses immediately, so an accidental indexer call fails fast instead of hanging.
 const UNUSED_INDEXER_URL = "http://127.0.0.1:1/";
 
 // Mirrors `libs/ledger-live-common/src/families/casper/config.ts` with the infra URLs swapped.
-export const localCoinConfig: ReturnType<CasperCoinConfig> = {
+export const localCoinConfig: CasperConfig = {
   status: {
     type: "active",
     features: [
@@ -63,15 +63,13 @@ export const TRANSFER_AMOUNT_MOTES = ONE_CSPR_MOTES.times(10);
 
 export const TRANSFER_ID = "1";
 
-// One below Number.MAX_SAFE_INTEGER, the largest transfer id the stack can
-// craft — createNewTransaction's parseInt loses precision above 2^53.
 export const LARGE_TRANSFER_ID = "9007199254740990";
 
 // Off localhost on purpose: the indexer mock only lets localhost through, so an
 // unhandled indexer path fails loudly instead of reaching the devnet RPC.
 const MOCK_INDEXER_URL = "http://casper-indexer.mock/";
 
-export const scenarioCoinConfig: ReturnType<CasperCoinConfig> = {
+export const scenarioCoinConfig: CasperConfig = {
   ...localCoinConfig,
   infra: {
     ...localCoinConfig.infra,
@@ -80,8 +78,8 @@ export const scenarioCoinConfig: ReturnType<CasperCoinConfig> = {
 };
 
 /**
- * `freshAddress` holds the tagged public key, not an account hash: `broadcast`
- * and `createNewTransaction` both call `PublicKey.fromHex` on it.
+ * `freshAddress` holds the tagged public key, not an account hash:
+ * `craftTransaction` calls `PublicKey.fromHex` on it.
  */
 export const makeAccount = ({
   publicKey,
