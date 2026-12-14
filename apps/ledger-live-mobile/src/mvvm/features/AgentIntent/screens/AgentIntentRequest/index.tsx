@@ -3,6 +3,7 @@ import { IntentRequest } from "@features/flow-agent-intent-review";
 import { TrackScreen } from "@shared/analytics-react";
 import SafeAreaView from "~/components/SafeAreaView";
 import { AgentIntentSignDrawer } from "../../components/AgentIntentSignDrawer";
+import { AgentIntentSwapApprovalSheet } from "../../components/AgentIntentSwapApprovalSheet";
 import { useAgentIntentRequestScreenViewModel } from "./useAgentIntentRequestScreenViewModel";
 
 export function AgentIntentRequestScreen() {
@@ -10,6 +11,7 @@ export function AgentIntentRequestScreen() {
     request,
     tracking,
     signDrawer,
+    approvalSheet,
     onSignOpened,
     onSignFinish,
     onSignInitializationFailed,
@@ -21,6 +23,7 @@ export function AgentIntentRequestScreen() {
     <SafeAreaView isFlex edges={["bottom"]}>
       {tracking ? <TrackScreen category={tracking.page} {...tracking.properties} /> : null}
       <IntentRequest {...request} />
+      <AgentIntentSwapApprovalSheet sheet={approvalSheet} />
       {signDrawer ? (
         <AgentIntentSignDrawer
           intentId={request.intentId}

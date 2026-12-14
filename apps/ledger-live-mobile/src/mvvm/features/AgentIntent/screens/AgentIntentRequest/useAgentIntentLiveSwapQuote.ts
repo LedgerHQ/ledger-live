@@ -15,7 +15,12 @@ export const LIVE_SWAP_QUOTE_REFRESH_MS = 30_000;
 export type LiveSwapQuote =
   | Readonly<{ status: "pending" }>
   | Readonly<{ status: "failed"; blockReason: SwapBlockReason }>
-  | Readonly<{ status: "answered"; quote: SwapQuote; blockReason: SwapBlockReason | undefined }>;
+  | Readonly<{
+      status: "answered";
+      quote: SwapQuote;
+      blockReason: SwapBlockReason | undefined;
+      answeredAt: number;
+    }>;
 
 export type LiveSwapQuoteState = Readonly<{
   liveQuote: LiveSwapQuote | undefined;
@@ -45,6 +50,7 @@ function liveQuoteOf(
 export function useAgentIntentLiveSwapQuote(
   operation: AgentIntentSwapOperation | undefined,
   account: Account | undefined,
+  refreshMs: number = LIVE_SWAP_QUOTE_REFRESH_MS,
 ): LiveSwapQuoteState {
   const ports = useAgentIntentSwapPorts(account);
   const [watched, setWatched] = useState<WatchedQuote>();
@@ -60,7 +66,7 @@ export function useAgentIntentLiveSwapQuote(
     const load = async () => {
       setIsFetching(true);
       const next = await checkSwapQuote(operation, ports, controller.signal).then(
-        (checked): LiveSwapQuote => ({ status: "answered", ...checked }),
+        (checked): LiveSwapQuote => ({ status: "answered", ...checked, answeredAt: Date.now() }),
         (error: unknown): LiveSwapQuote => ({
           status: "failed",
           blockReason: swapBlockReasonOf(error) ?? "quote_unavailable",
@@ -69,7 +75,7 @@ export function useAgentIntentLiveSwapQuote(
       if (controller.signal.aborted) return;
       setWatched({ operation, ports, liveQuote: next });
       setIsFetching(false);
-      nextRefresh = setTimeout(load, LIVE_SWAP_QUOTE_REFRESH_MS);
+      nextRefresh = setTimeout(load, refreshMs);
     };
 
     void load();
@@ -77,7 +83,7 @@ export function useAgentIntentLiveSwapQuote(
       controller.abort();
       clearTimeout(nextRefresh);
     };
-  }, [operation, ports, refreshCount]);
+  }, [operation, ports, refreshMs, refreshCount]);
 
   useEffect(() => {
     if (!isWatching) setIsFetching(false);
