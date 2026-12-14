@@ -4,7 +4,7 @@ import { asChecksState } from "@features/platform-device-onboarding";
 import {
   awaitingSessionAfterFirmwareUpdateState,
   deviceLockedState,
-  isDeviceOffDuringChecks,
+  isDeviceOffWhileHeld,
   isHoldingLockedScreen,
   isResumingChecks,
   leaveRules,
@@ -50,9 +50,9 @@ export function useDeviceOnboardingFunnelSheets({ run }: Input): FunnelSheets {
   const locked = machineState === deviceLockedState;
   const holdingLockedScreen = isHoldingLockedScreen(machineState, heldState);
   const { heldBackUpdatePending } = leaveRules(context, snapshot?.context);
-  const deviceOffDuringChecks = isDeviceOffDuringChecks({
+  const deviceOffDuringChecks = isDeviceOffWhileHeld({
     machineState,
-    heldMachineState: heldState?.state ?? null,
+    held: heldState,
     onboardedOnEntry: context?.onboardedOnEntry ?? null,
     hasLiveDevice: liveDevice !== null,
     returningFromFirmwareUpdate: context?.returningFromFirmwareUpdate === true,
