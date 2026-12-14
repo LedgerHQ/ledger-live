@@ -28,6 +28,12 @@ const handlers = [
     );
     return HttpResponse.json(intents);
   }),
+  http.get(`${AGENT_INTENT_MOCK_BFF_URL}/v1/intents/:intentId`, ({ params }) => {
+    const intent = agentIntents.find(({ id }) => id === params.intentId);
+    return intent
+      ? HttpResponse.json(intent)
+      : HttpResponse.json({ message: "Intent not found", type: null }, { status: 404 });
+  }),
 ];
 
 export default handlers;

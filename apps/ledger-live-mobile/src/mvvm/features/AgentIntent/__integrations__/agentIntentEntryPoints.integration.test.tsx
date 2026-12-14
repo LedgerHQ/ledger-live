@@ -8,11 +8,22 @@ import { server } from "@tests/server";
 import { NavigatorName, ScreenName } from "~/const";
 import { urls } from "~/utils/urls";
 import agentIntentHandlers from "~/mocks/agentIntent/handler";
+import { agentIntents } from "~/mocks/agentIntent/data";
 import { ManageAgentsButton } from "LLM/features/MyWallet/views/ManageAgentsButton";
 import { AgentIntentNavigator, AgentIntentTabNavigator } from "../Navigator";
 import { AGENT_INTENT_MOCK_BFF_URL } from "../agentIntentBffUrl";
 
 const Stack = createNativeStackNavigator();
+
+const swapIntent = agentIntents[1];
+
+const PROVIDER_ICONS_URL = "https://cdn.live.ledger.com/icons/providers/boxed/*";
+const PROVIDER_ICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" />';
+
+const providerIconHandler = http.get(
+  PROVIDER_ICONS_URL,
+  () => new HttpResponse(PROVIDER_ICON_SVG, { headers: { "Content-Type": "image/svg+xml" } }),
+);
 
 function renderFromMyWallet(profile: boolean, newBadge = false) {
   return render(
@@ -33,7 +44,7 @@ describe("Agent Intent", () => {
 
   beforeEach(() => {
     process.env.MSW_ENABLED = "true";
-    server.use(...agentIntentHandlers);
+    server.use(...agentIntentHandlers, providerIconHandler);
   });
 
   afterAll(() => {
@@ -134,6 +145,16 @@ describe("Agent Intent", () => {
 
       expect(await screen.findByText("Swap ETH / USDC")).toBeVisible();
       expect(screen.getByText("Send SOL")).toBeVisible();
+    });
+
+    it("should open a proposal of an agent", async () => {
+      const { user } = render(<AgentIntentNavigator />);
+
+      await user.press(await screen.findByText("Oscar\u2019s agent"));
+      await user.press(await screen.findByTestId(`agent-intent-row-${swapIntent.id}`));
+
+      expect(await screen.findByText("1,643.31 USDC")).toBeVisible();
+      expect(screen.getByText("with 1inch")).toBeVisible();
     });
   });
 });
