@@ -1,4 +1,3 @@
-import BigNumber from "bignumber.js";
 import type { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
 import type { Application } from "tests/page";
 import type { ValidatorsSummaryMock } from "tests/utils/earnPositionsMock";
@@ -15,18 +14,7 @@ export type ActiveSolanaStakePosition = {
   /** The delegated amount, in lamports. */
   amount: string;
   unit: StoreAccount["unit"];
-  /** Its row among the delegations of the account page. */
-  rowIndex: number;
 };
-
-/** The order of `listSolanaStakingPositions`, which lists the delegations of the account page. */
-const listedPositions = (positions: StoreStakingPosition[]) =>
-  positions.toSorted(
-    (a, b) =>
-      new BigNumber(b.amount).comparedTo(a.amount) ||
-      new BigNumber(b.withdrawableAmount ?? 0).comparedTo(a.withdrawableAmount ?? 0) ||
-      0,
-  );
 
 /** Activated, not deactivating, and the account holds the authority that deactivates it. */
 const isActiveStake = ({ positionId, status, canStake }: StoreStakingPosition) =>
@@ -58,9 +46,8 @@ export async function readActiveSolanaStakePosition(
   if (!storeAccount) {
     throw new Error(`${account.accountName} is not in the wallet: its CLI seeding did not add it`);
   }
-  const positions = listedPositions(storeAccount.stakingPositions);
-  const rowIndex = positions.findIndex(isActiveStake);
-  const position = positions[rowIndex];
+  const positions = storeAccount.stakingPositions;
+  const position = positions.find(isActiveStake);
   if (!position?.positionId) {
     throw new Error(
       `Blocked: ${account.accountName} (${storeAccount.freshAddress}) holds no active stake it can ` +
@@ -75,7 +62,6 @@ export async function readActiveSolanaStakePosition(
     validatorAddress: position.validatorAddress,
     amount: position.amount,
     unit: storeAccount.unit,
-    rowIndex,
   };
 }
 
