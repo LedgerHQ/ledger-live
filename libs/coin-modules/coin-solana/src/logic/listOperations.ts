@@ -193,14 +193,17 @@ async function signatureSources(
     ? Math.min(...(slots as number[]))
     : undefined;
 
-  const associated = [
-    ...splTokenAccounts.map(account => ({ account, program: PARSED_PROGRAMS.SPL_TOKEN })),
-    ...token2022Accounts.map(account => ({ account, program: PARSED_PROGRAMS.SPL_TOKEN_2022 })),
-  ].flatMap(({ account, program }) => {
-    const mint = account.account.data.parsed.info.mint as string;
-    const expected = findAssociatedTokenAccountAddress({ owner: address, mint, program });
-    return expected === account.pubkey ? [account.pubkey] : [];
-  });
+  const associatedOrNot = await Promise.all(
+    [
+      ...splTokenAccounts.map(account => ({ account, program: PARSED_PROGRAMS.SPL_TOKEN })),
+      ...token2022Accounts.map(account => ({ account, program: PARSED_PROGRAMS.SPL_TOKEN_2022 })),
+    ].map(async ({ account, program }) => {
+      const mint = account.account.data.parsed.info.mint as string;
+      const expected = await findAssociatedTokenAccountAddress({ owner: address, mint, program });
+      return expected === account.pubkey ? [account.pubkey] : [];
+    }),
+  );
+  const associated = associatedOrNot.flat();
 
   return { sources: [address, ...associated], maxSlot };
 }

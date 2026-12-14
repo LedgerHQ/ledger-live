@@ -106,7 +106,7 @@ export async function estimateFees(
   );
 
   if (TOKEN_AUTHORITY_TYPES.has(intent.type)) {
-    const ownerTokenAccount = mint && ownerAssociatedTokenAccount(intent, mint);
+    const ownerTokenAccount = mint && (await ownerAssociatedTokenAccount(intent, mint));
     const ataRent = intent.type === "token.createATA" && mint ? await ownerAtaRent(api, mint) : 0n;
     const parameters = {
       ...(ownerTokenAccount ? { ownerTokenAccount } : {}),
@@ -311,7 +311,7 @@ async function priceTxFee(
   mintAddress?: string,
   memo?: string,
 ): Promise<PricedFee> {
-  const tx = createDummyTx(config, address, kind, tokenProgram, mintAddress, memo);
+  const tx = await createDummyTx(config, address, kind, tokenProgram, mintAddress, memo);
   const [onChainTx] = await buildVersionedTransaction(logger, address, tx, api, config);
 
   let fee = await api.getFeeForMessage(onChainTx.messageBytes);
@@ -330,7 +330,7 @@ async function priceTxFee(
   return { fee: feesOf(config).defaultTxFee, isDefault: true };
 }
 
-const createDummyTx = (
+const createDummyTx = async (
   config: SolanaCoinConfig,
   address: string,
   kind: TransactionModel["kind"],
@@ -396,10 +396,10 @@ const createDummyTransferTx = (address: string, memo?: string): Transaction => {
   };
 };
 
-const createDummyStakeCreateAccountTx = (
+const createDummyStakeCreateAccountTx = async (
   config: SolanaCoinConfig,
   address: string,
-): Transaction => {
+): Promise<Transaction> => {
   return {
     ...BASE_TRANSACTION,
     model: {
@@ -414,7 +414,7 @@ const createDummyStakeCreateAccountTx = (
           },
           fromAccAddress: address,
           seed: "",
-          stakeAccAddress: getStakeAccountAddressWithSeed({ fromAddress: address, seed: "" }),
+          stakeAccAddress: await getStakeAccountAddressWithSeed({ fromAddress: address, seed: "" }),
           stakeAccRentExemptAmount: 2282880,
         },
         ...commandDescriptorCommons,
@@ -686,10 +686,10 @@ async function waitNextBlockhash(
 
 const TOKEN_AUTHORITY_TYPES = new Set(["token.createATA", "token.approve", "token.revoke"]);
 
-function ownerAssociatedTokenAccount(
+async function ownerAssociatedTokenAccount(
   intent: TransactionIntent<StringMemo | MemoNotSupported>,
   mint: ParsedOnChainMintWithInfo,
-): string | undefined {
+): Promise<string | undefined> {
   const mintAddress = "assetReference" in intent.asset ? intent.asset.assetReference : undefined;
   if (!mintAddress) return undefined;
 

@@ -1,5 +1,5 @@
 import { randomAddress } from "../../__tests__/fixtures/randomAddress";
-import { findAssociatedTokenAccountAddress } from "../../helpers/token";
+import { findAssociatedTokenAccountAddressSync as findAssociatedTokenAccountAddress } from "../../test/syncPda";
 import { PARSED_PROGRAMS } from "../../network/chain/program/constants";
 import { getChainAPI } from "../../network";
 import { chainConfigFrom } from "../../utils";

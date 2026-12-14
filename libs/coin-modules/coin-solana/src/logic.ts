@@ -1,7 +1,6 @@
 import type { TransactionIntent } from "@ledgerhq/coin-module-framework/api/index";
 import { isStakingTransactionIntent } from "@ledgerhq/coin-module-framework/utils";
-import { address as toAddress, isAddress } from "@solana/kit";
-import { isOnCurve } from "./helpers/pda";
+import { address as toAddress, isAddress, isOffCurveAddress } from "@solana/kit";
 import { StakeMeta } from "./network/chain/account/stake";
 import { SolanaStake } from "./types";
 import { assertUnreachable } from "./utils";
@@ -18,7 +17,7 @@ export const isValidBase58Address = (address: string): boolean => {
 };
 
 export const isEd25519Address = (address: string): boolean => {
-  return isOnCurve(toAddress(address));
+  return !isOffCurveAddress(toAddress(address));
 };
 
 export function withdrawableFromStake({

@@ -62,7 +62,6 @@
   "dependencies": {
     "@ledgerhq/coin-module-framework": "catalog:",
     "@ledgerhq/live-network": "catalog:",
-    "@noble/hashes": "catalog:",
     "@solana-program/compute-budget": "catalog:",
     "@solana-program/stake": "catalog:",
     "@solana-program/system": "catalog:",

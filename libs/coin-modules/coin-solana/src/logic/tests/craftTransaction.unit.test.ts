@@ -73,7 +73,7 @@ jest.mock("../../network/chain/web3", () => ({
   buildStakeWithdrawInstructions: jest.fn().mockResolvedValue([]),
   getStakeAccountAddressWithSeed: jest
     .fn()
-    .mockReturnValue("StakeAccAddr1111111111111111111111111111111"),
+    .mockResolvedValue("StakeAccAddr1111111111111111111111111111111"),
   getStakeAccountMinimumBalanceForRentExemption: jest.fn().mockResolvedValue(2_282_880),
   getMaybeMintAccount: jest.fn(),
   getMaybeTokenMint: jest.fn(),
@@ -463,7 +463,7 @@ describe("craftTransaction", () => {
       mockedGetMaybeTokenAccount.mockImplementation(async address =>
         address === TEST_RECIPIENT || !recipientAtaExists ? undefined : { mint: CWIF_MINT },
       );
-      mockedFindAssociatedTokenAccountAddress.mockReturnValue(SENDER_ATA);
+      mockedFindAssociatedTokenAccountAddress.mockResolvedValue(SENDER_ATA);
       mockedBuildTokenTransferInstructions.mockResolvedValue([]);
 
       const mockApi = {
@@ -1269,7 +1269,7 @@ describe("craftTransaction – token edge cases", () => {
       mint: "SomeMint11111111111111111111111111111111111",
       owner: TEST_RECIPIENT,
     });
-    mockedFindAssociatedTokenAccountAddress.mockReturnValue(TEST_ADDRESS);
+    mockedFindAssociatedTokenAccountAddress.mockResolvedValue(TEST_ADDRESS);
     mockedBuildTokenTransferInstructions.mockResolvedValue([]);
 
     await craftTransaction(api, TEST_CONFIG, {
@@ -1346,7 +1346,7 @@ describe("craftTransaction – token edge cases", () => {
       mintOf({ decimals: 6, supply: "1000", isInitialized: true }, "some-other-program"),
     );
     mockedGetMaybeTokenAccount.mockResolvedValue(undefined);
-    mockedFindAssociatedTokenAccountAddress.mockReturnValue(TEST_RECIPIENT);
+    mockedFindAssociatedTokenAccountAddress.mockResolvedValue(TEST_RECIPIENT);
     mockedBuildTokenTransferInstructions.mockResolvedValue([]);
 
     await craftTransaction(api, TEST_CONFIG, {

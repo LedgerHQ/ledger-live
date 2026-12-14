@@ -1,6 +1,6 @@
 import type { ChainAPI } from "../../network";
 import { PARSED_PROGRAMS } from "../../network/chain/program/constants";
-import { findAssociatedTokenAccountAddress } from "../../helpers/token";
+import { findAssociatedTokenAccountAddressSync as findAssociatedTokenAccountAddress } from "../../test/syncPda";
 import type { SolanaTokenProgram } from "../../types";
 import { getTokenAccountShapes } from "../tokenAccountShapes";
 

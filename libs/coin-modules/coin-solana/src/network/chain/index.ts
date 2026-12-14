@@ -7,6 +7,7 @@ import {
   TOKEN_PROGRAM_ADDRESS,
 } from "@solana-program/token-2022";
 import {
+  type AccountMeta,
   type Address,
   type Base58EncodedBytes,
   address as toAddress,
@@ -29,6 +30,7 @@ import { findAssociatedTokenAccountAddress } from "../../helpers/token";
 import type { ParsedAccountData } from "./account/parsedAccountData";
 import { paginatedProgramAccounts, type ProgramAccount } from "./rpc/program-accounts";
 import { STAKE_PROGRAM_ADDRESS } from "@solana-program/stake";
+import { resolveExtraAccountMetasForExecute } from "@solana-program/token-2022";
 import { clearSharedTokenAccounts, sharedTokenAccounts } from "./sharedTokenAccounts";
 import { createKitRpc, createKitRpcSubscriptions } from "./kitRpc";
 import { compileUnsignedTransaction, serializeTransaction } from "./transaction";
@@ -168,6 +170,15 @@ export type ChainAPI = Readonly<{
   getAccountInfo: (address: string) => Promise<ChainAccount | null>;
 
   getAccountBytes: (address: string) => Promise<Uint8Array | null>;
+
+  resolveTransferHookAccounts: (params: {
+    hookProgram: Address;
+    source: Address;
+    mint: Address;
+    destination: Address;
+    owner: Address;
+    amount: bigint;
+  }) => Promise<AccountMeta<Address>[]>;
 
   getMultipleAccounts: (addresses: string[]) => Promise<Array<ChainAccount | null>>;
 
@@ -621,6 +632,13 @@ export function getChainAPI(
           value === null ? null : new Uint8Array(Buffer.from(value.data[0], "base64")),
         )
         .catch(remapErrors),
+
+    resolveTransferHookAccounts: ({ hookProgram, ...accounts }) =>
+      resolveExtraAccountMetasForExecute({
+        rpc,
+        transferHookProgramAddress: hookProgram,
+        ...accounts,
+      }).catch(remapErrors),
 
     getMultipleAccounts: (addresses: string[]) =>
       rpc

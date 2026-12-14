@@ -1,6 +1,6 @@
 import { TEST_LOGGER } from "../../test/logger";
 import type { DeepPartialReturn } from "@ledgerhq/coin-module-framework/test/utils";
-import { findAssociatedTokenAccountAddress } from "../../helpers/token";
+import { findAssociatedTokenAccountAddressSync as findAssociatedTokenAccountAddress } from "../../test/syncPda";
 import { PARSED_PROGRAMS } from "../../network/chain/program/constants";
 import type { SolanaTokenProgram } from "../../types";
 import type { ChainAPI } from "../../network";

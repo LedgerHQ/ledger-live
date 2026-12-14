@@ -26,7 +26,7 @@ jest.mock("../craftTransaction", () => {
 
 jest.mock("../../network/chain/web3", () => ({
   ...jest.requireActual("../../network/chain/web3"),
-  getStakeAccountAddressWithSeed: jest.fn().mockReturnValue("stakeAccAddress"),
+  getStakeAccountAddressWithSeed: jest.fn().mockResolvedValue("stakeAccAddress"),
 }));
 
 const { buildVersionedTransaction, resolveRecipientDescriptor } =

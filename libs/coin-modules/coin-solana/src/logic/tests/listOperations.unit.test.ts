@@ -1,8 +1,8 @@
 import type { DeepPartialReturn } from "@ledgerhq/coin-module-framework/test/utils";
 import { SYSTEM_PROGRAM_ADDRESS } from "@solana-program/system";
-import { findProgramDerivedAddress } from "../../helpers/pda";
+import { findProgramDerivedAddressSync as findProgramDerivedAddress } from "../../test/syncPda";
 import type { ChainAPI } from "../../network";
-import { findAssociatedTokenAccountAddress } from "../../helpers/token";
+import { findAssociatedTokenAccountAddressSync as findAssociatedTokenAccountAddress } from "../../test/syncPda";
 import { PARSED_PROGRAMS } from "../../network/chain/program/constants";
 import { dropMemoLengthPrefixIfAny, listOperations } from "../listOperations";
 import { TEST_CONFIG } from "../../test/coinConfig";

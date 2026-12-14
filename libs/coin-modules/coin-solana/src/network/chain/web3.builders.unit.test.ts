@@ -1,15 +1,21 @@
-import { getExtraAccountMetasEncoder, getMintEncoder } from "@solana-program/token-2022";
+import {
+  getExtraAccountMetasEncoder,
+  getMintEncoder,
+  resolveExtraAccountMetasForExecute,
+} from "@solana-program/token-2022";
 import {
   address as toAddress,
   getAddressEncoder,
+  getProgramDerivedAddress,
   isSignerRole,
   isWritableRole,
   none,
   some,
   type Address,
+  type GetAccountInfoApi,
   type Instruction,
+  type Rpc,
 } from "@solana/kit";
-import { findProgramDerivedAddress } from "../../helpers/pda";
 import type { ChainAPI } from "../index";
 import { UserInputType } from "../../types";
 import {
@@ -162,7 +168,7 @@ describe("instruction builders", () => {
   it("builds a token-2022 transfer with the accounts of its transfer hook, then the memo", async () => {
     const hookProgram = toAddress("4Q8dJ5aUjEzSxgJ1Wc2oKEn5sPVydTX2g2Z8KEGVu8Bg");
     const hookAccount = toAddress("3xxDCjN8s6MgNHwdRExRLa6gHmmRTWPnRRKarBrCh9oE");
-    const validationAccount = findProgramDerivedAddress({
+    const [validationAccount] = await getProgramDerivedAddress({
       programAddress: hookProgram,
       seeds: [
         new TextEncoder().encode("extra-account-metas"),
@@ -198,9 +204,35 @@ describe("instruction builders", () => {
         ),
       ],
     ]);
+    const rpc = {
+      getAccountInfo: (address: Address) => {
+        return {
+          send: async () => {
+            const data = accounts.get(address);
+            return {
+              value:
+                data === undefined
+                  ? null
+                  : {
+                      data: [Buffer.from(data).toString("base64"), "base64"],
+                      executable: false,
+                      lamports: 1n,
+                      owner: hookProgram,
+                      space: BigInt(data.length),
+                    },
+            };
+          },
+        };
+      },
+    } as unknown as Rpc<GetAccountInfoApi>;
     const hookApi = {
       ...api,
       getAccountBytes: async (address: Address) => accounts.get(address) ?? null,
+      resolveTransferHookAccounts: ({
+        hookProgram: transferHookProgramAddress,
+        ...input
+      }: Parameters<ChainAPI["resolveTransferHookAccounts"]>[0]) =>
+        resolveExtraAccountMetasForExecute({ rpc, transferHookProgramAddress, ...input }),
     } as unknown as ChainAPI;
 
     const instructions = await buildTokenTransferInstructions(

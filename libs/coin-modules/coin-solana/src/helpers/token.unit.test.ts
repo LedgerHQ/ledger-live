@@ -44,18 +44,22 @@ const ASSOCIATED_TOKEN_ACCOUNTS: Array<[string, string, string, "spl-token" | "s
 describe("findAssociatedTokenAccountAddress", () => {
   it.each(ASSOCIATED_TOKEN_ACCOUNTS)(
     "derives for the owner %s and the mint %s the address %s",
-    (owner, mint, expected, program) => {
-      expect(findAssociatedTokenAccountAddress({ owner, mint, program })).toEqual(expected);
+    async (owner, mint, expected, program) => {
+      expect(await findAssociatedTokenAccountAddress({ owner, mint, program })).toEqual(expected);
     },
   );
 
-  it("derives a different address for each token program", () => {
+  it("derives a different address for each token program", async () => {
     const owner = ON_CURVE_OWNERS[0];
 
     expect(
-      findAssociatedTokenAccountAddress({ owner, mint: MINT, program: PARSED_PROGRAMS.SPL_TOKEN }),
+      await findAssociatedTokenAccountAddress({
+        owner,
+        mint: MINT,
+        program: PARSED_PROGRAMS.SPL_TOKEN,
+      }),
     ).not.toEqual(
-      findAssociatedTokenAccountAddress({
+      await findAssociatedTokenAccountAddress({
         owner,
         mint: MINT,
         program: PARSED_PROGRAMS.SPL_TOKEN_2022,
@@ -63,14 +67,14 @@ describe("findAssociatedTokenAccountAddress", () => {
     );
   });
 
-  it("refuses an owner off the curve", () => {
-    expect(() =>
+  it("refuses an owner off the curve", async () => {
+    await expect(
       findAssociatedTokenAccountAddress({
         owner: OFF_CURVE_OWNER,
         mint: MINT,
         program: PARSED_PROGRAMS.SPL_TOKEN,
       }),
-    ).toThrow("Token owner is off curve");
+    ).rejects.toThrow("Token owner is off curve");
   });
 });
 

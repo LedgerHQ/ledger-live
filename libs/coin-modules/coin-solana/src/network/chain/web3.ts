@@ -30,6 +30,7 @@ import {
   type AccountMeta,
   AccountRole,
   type Address,
+  createAddressWithSeed,
   address as toAddress,
   createNoopSigner,
   type Instruction,
@@ -40,7 +41,6 @@ import type { ParsedAccountData } from "./account/parsedAccountData";
 import BigNumber from "bignumber.js";
 import uniq from "lodash/uniq";
 import { getTokenAccountProgramId } from "../../helpers/token";
-import { createAddressWithSeed } from "../../helpers/pda";
 import {
   StakeCreateAccountCommand,
   StakeDelegateCommand,
@@ -68,7 +68,6 @@ import { VoteAccountInfo } from "./account/vote";
 import { PARSED_PROGRAMS } from "./program/constants";
 import { ChainAccount, ChainAPI } from ".";
 import type { ProgramAccount } from "./rpc/program-accounts";
-import { resolveTransferHookAccounts } from "./transferHook";
 import { compileUnsignedTransaction, serializeTransaction } from "./transaction";
 
 const MEMO_PROGRAM_ADDRESS = toAddress("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr");
@@ -243,7 +242,7 @@ const buildToken2022TransferInstruction = async (
   if (hookProgram === undefined) {
     return instruction;
   }
-  const hookAccounts = await resolveTransferHookAccounts(api, {
+  const hookAccounts = await api.resolveTransferHookAccounts({
     hookProgram,
     source,
     mint,
@@ -471,7 +470,7 @@ export function getStakeAccountAddressWithSeed({
 }: {
   fromAddress: string;
   seed: string;
-}) {
+}): Promise<Address> {
   return createAddressWithSeed({
     baseAddress: toAddress(fromAddress),
     seed,

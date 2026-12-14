@@ -32,21 +32,25 @@ export async function getTokenAccountShapes(
   const shapes: Record<string, TokenAccountShape> = {};
   const getEpoch = epochOnce(api);
 
-  const entries = [
+  const candidates = [
     ...splTokenAccounts.map(account => ({ account, tokenProgram: PARSED_PROGRAMS.SPL_TOKEN })),
     ...token2022Accounts.map(account => ({
       account,
       tokenProgram: PARSED_PROGRAMS.SPL_TOKEN_2022,
     })),
-  ].flatMap(({ account, tokenProgram }) => {
-    const assocTokenAcc = toTokenAccountWithInfo(account);
-    const associatedAddress = findAssociatedTokenAccountAddress({
-      owner: address,
-      mint: assocTokenAcc.info.mint,
-      program: tokenProgram,
-    });
-    return associatedAddress === account.pubkey ? [{ assocTokenAcc, tokenProgram }] : [];
-  });
+  ];
+  const entriesOrNot = await Promise.all(
+    candidates.map(async ({ account, tokenProgram }) => {
+      const assocTokenAcc = toTokenAccountWithInfo(account);
+      const associatedAddress = await findAssociatedTokenAccountAddress({
+        owner: address,
+        mint: assocTokenAcc.info.mint,
+        program: tokenProgram,
+      });
+      return associatedAddress === account.pubkey ? [{ assocTokenAcc, tokenProgram }] : [];
+    }),
+  );
+  const entries = entriesOrNot.flat();
 
   const extensionsByMint = await readMintExtensions(
     api,

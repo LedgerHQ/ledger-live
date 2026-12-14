@@ -52,12 +52,12 @@ export async function getBalance(
 
   const stakeBalances = mapStakeAccountsToBalances(stakeAccounts, address, epoch);
 
-  const splBalances = mapTokenAccountsToBalances(
+  const splBalances = await mapTokenAccountsToBalances(
     splTokenAccounts,
     PARSED_PROGRAMS.SPL_TOKEN,
     address,
   );
-  const token2022Balances = mapTokenAccountsToBalances(
+  const token2022Balances = await mapTokenAccountsToBalances(
     token2022Accounts,
     PARSED_PROGRAMS.SPL_TOKEN_2022,
     address,
@@ -82,31 +82,34 @@ function mapStakeAccountsToBalances(
   });
 }
 
-function mapTokenAccountsToBalances(
+async function mapTokenAccountsToBalances(
   accounts: ReadonlyArray<ParsedOnChainTokenAccount>,
   tokenProgram: SolanaTokenProgram,
   ownerAddress: string,
-): Balance[] {
-  return accounts.flatMap(({ pubkey, account }) => {
-    const { mint, tokenAmount, state } = account.data.parsed.info;
-    const associatedAddress = findAssociatedTokenAccountAddress({
-      owner: ownerAddress,
-      mint,
-      program: tokenProgram,
-    });
-    if (associatedAddress !== pubkey) return [];
+): Promise<Balance[]> {
+  const balances = await Promise.all(
+    accounts.map(async ({ pubkey, account }): Promise<Balance[]> => {
+      const { mint, tokenAmount, state } = account.data.parsed.info;
+      const associatedAddress = await findAssociatedTokenAccountAddress({
+        owner: ownerAddress,
+        mint,
+        program: tokenProgram,
+      });
+      if (associatedAddress !== pubkey) return [];
 
-    const value = BigInt(tokenAmount.amount);
-    return [
-      {
-        value,
-        asset: {
-          type: tokenProgram,
-          assetReference: mint,
-          assetOwner: ownerAddress,
+      const value = BigInt(tokenAmount.amount);
+      return [
+        {
+          value,
+          asset: {
+            type: tokenProgram,
+            assetReference: mint,
+            assetOwner: ownerAddress,
+          },
+          ...(state === "frozen" ? { locked: value } : {}),
         },
-        ...(state === "frozen" ? { locked: value } : {}),
-      },
-    ];
-  });
+      ];
+    }),
+  );
+  return balances.flat();
 }

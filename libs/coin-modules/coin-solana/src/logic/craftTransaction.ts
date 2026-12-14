@@ -251,7 +251,7 @@ async function craftCreateStakeAccountFromIntent(
   customFees?: FeeEstimation,
 ): Promise<CraftedTransaction> {
   const seed = stakeAccountSeedOfIntent(intent) ?? createStakeAccountSeed();
-  const stakeAccAddress = getStakeAccountAddressWithSeed({
+  const stakeAccAddress = await getStakeAccountAddressWithSeed({
     fromAddress: intent.sender,
     seed,
   });
@@ -332,7 +332,7 @@ async function craftSplitStakeFromIntent(
     stakeAccAddr,
     amount: Number(intent.amount),
     seed,
-    splitStakeAccAddr: getStakeAccountAddressWithSeed({ fromAddress: intent.sender, seed }),
+    splitStakeAccAddr: await getStakeAccountAddressWithSeed({ fromAddress: intent.sender, seed }),
   };
   return craftCommandToTransaction(api, config, command, intent.sender, customFees);
 }
@@ -358,7 +358,7 @@ async function craftTokenAuthorityFromIntent(
   }
   const tokenProgram = tokenProgramOfMint(mint);
 
-  const ownerAta = findAssociatedTokenAccountAddress({
+  const ownerAta = await findAssociatedTokenAccountAddress({
     owner: intent.sender,
     mint: mintAddress,
     program: tokenProgram,
@@ -636,7 +636,7 @@ export async function resolveRecipientDescriptor(
     };
   }
 
-  const associatedAddress = findAssociatedTokenAccountAddress({
+  const associatedAddress = await findAssociatedTokenAccountAddress({
     owner: recipient,
     mint: mintAddress,
     program: tokenProgram,
@@ -667,7 +667,7 @@ async function resolveTokenTransferCommand(
   const resolvedProgram = tokenProgramOfMint(mint);
   const mintDecimals = mintAccount.decimals;
 
-  const senderAta = findAssociatedTokenAccountAddress({
+  const senderAta = await findAssociatedTokenAccountAddress({
     owner: intent.sender,
     mint: mintAddress,
     program: resolvedProgram,
