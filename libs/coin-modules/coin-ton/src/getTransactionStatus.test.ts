@@ -1,12 +1,14 @@
-import { toNano } from "@ton/core";
 import BigNumber from "bignumber.js";
-import { MINIMUM_REQUIRED_BALANCE } from "./constants";
 import { TonCommentInvalid } from "./errors";
-import { getTransactionStatus } from "./getTransactionStatus";
+import { makeGetTransactionStatus } from "./getTransactionStatus";
+import { createMockTonContext } from "./test/context";
+import { DEFAULT_MINIMUM_REQUIRED_BALANCE } from "./tuning";
 import * as logicValidateMemo from "./logic/validateMemo";
 import { TonAccount, Transaction } from "./types";
 
 jest.mock("./logic/validateMemo");
+
+const getTransactionStatus = makeGetTransactionStatus(createMockTonContext());
 
 describe("getTransactionStatus", () => {
   const spiedValidateMemo = logicValidateMemo.validateMemo as jest.Mock;
@@ -19,8 +21,8 @@ describe("getTransactionStatus", () => {
     spiedValidateMemo.mockReturnValue(true);
 
     const account = {
-      balance: new BigNumber(toNano(MINIMUM_REQUIRED_BALANCE).toString()),
-      currency: { name: "ton" },
+      balance: new BigNumber(DEFAULT_MINIMUM_REQUIRED_BALANCE),
+      currency: { id: "ton", name: "ton" },
     } as TonAccount;
     const transaction = {
       amount: BigNumber(1),
@@ -39,8 +41,8 @@ describe("getTransactionStatus", () => {
     spiedValidateMemo.mockReturnValue(false);
 
     const account = {
-      balance: new BigNumber(toNano(MINIMUM_REQUIRED_BALANCE).toString()),
-      currency: { name: "ton" },
+      balance: new BigNumber(DEFAULT_MINIMUM_REQUIRED_BALANCE),
+      currency: { id: "ton", name: "ton" },
     } as TonAccount;
     const transaction = {
       amount: BigNumber(1),

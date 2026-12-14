@@ -149,12 +149,10 @@ export const operations: MockReader<"operations"> = (
 
   const pending = newestFirst.length > 0 && random() < 0.1;
   let date = NEWEST;
-  let blockHeight = randomInt(random, 1_000_000, 20_000_000);
   const rows = newestFirst.map((draft, index): AccountOperation => {
     const isPending = pending && index === 0;
     if (index > (pending ? 1 : 0)) {
       date -= randomInt(random, 1, 240) * HOUR;
-      blockHeight -= randomInt(random, 1, 500);
     }
     const counterparty = family.address(currency, random);
     const txHash = hash(random);
@@ -169,7 +167,7 @@ export const operations: MockReader<"operations"> = (
       fee: draft.fee.toString(),
       senders: [draft.type === "IN" ? counterparty : own],
       recipients: [draft.type === "IN" ? own : counterparty],
-      blockHeight: isPending ? null : blockHeight,
+      confirmed: !isPending,
       date: at,
       ...(countervalues && { countervalues }),
     });

@@ -4,7 +4,7 @@ import { type TokenCurrency, TokenCurrencyIdSchema } from "@domain/entity-curren
 import { lockApp, unlockApp } from "@features/platform-app-lock";
 import { useTokensData } from "@features/platform-currencies";
 import { getXrpEnabledTokenStandards } from "@ledgerhq/live-common/families/xrp/config";
-import { ScreenName } from "~/const";
+import { NavigatorName, ScreenName } from "~/const";
 import SelectToken from "./SelectToken";
 import type { Props } from "./useSelectTokenViewModel";
 import {
@@ -43,13 +43,10 @@ const sameTickerOtherIssuerToken: TokenCurrency = {
 
 const mockUseTokensData = jest.mocked(useTokensData);
 const mockGetXrpEnabledTokenStandards = jest.mocked(getXrpEnabledTokenStandards);
-const mockNavigate = jest.fn();
-const mockPopFlow = jest.fn();
+const mockReplace = jest.fn();
+const mockPop = jest.fn();
 
-const navigation = {
-  navigate: mockNavigate,
-  getParent: () => ({ pop: mockPopFlow }),
-} as unknown as Props["navigation"];
+const navigation = { replace: mockReplace, pop: mockPop } as unknown as Props["navigation"];
 const route = {
   key: "test",
   name: ScreenName.XrpAddTokenSelectToken,
@@ -67,9 +64,17 @@ function mockTokens(overrides: Record<string, unknown> = {}) {
   } as unknown as ReturnType<typeof useTokensData>);
 }
 
-function renderScreen(account = XRP_ACCOUNT) {
+function renderScreen(account = XRP_ACCOUNT, hiddenTokenIds: string[] = []) {
   return render(<SelectToken navigation={navigation} route={route} />, {
-    overrideInitialState: overrideWithAccounts(account),
+    overrideInitialState: state => {
+      return {
+        ...overrideWithAccounts(account)(state),
+        settingsAssetManagement: {
+          ...state.settingsAssetManagement,
+          blacklistedTokenIds: hiddenTokenIds,
+        },
+      };
+    },
   });
 }
 
@@ -85,10 +90,11 @@ describe("XRP add token - select asset", () => {
 
     await user.press(screen.getByTestId(`xrp-token-row-${xrpMptToken.id}`));
 
-    expect(mockNavigate).toHaveBeenCalledWith(ScreenName.XrpAddTokenReview, {
-      accountId: XRP_ACCOUNT.id,
-      token: xrpMptToken,
+    expect(mockReplace).toHaveBeenCalledWith(NavigatorName.XrpAddTokenFlow, {
+      screen: ScreenName.XrpAddTokenReview,
+      params: { accountId: XRP_ACCOUNT.id, token: xrpMptToken },
     });
+    expect(mockReplace).toHaveBeenCalledTimes(1);
   });
 
   it("opens the review of the tapped IOU", async () => {
@@ -96,10 +102,11 @@ describe("XRP add token - select asset", () => {
 
     await user.press(screen.getByTestId(`xrp-token-row-${xrpIouToken.id}`));
 
-    expect(mockNavigate).toHaveBeenCalledWith(ScreenName.XrpAddTokenReview, {
-      accountId: XRP_ACCOUNT.id,
-      token: xrpIouToken,
+    expect(mockReplace).toHaveBeenCalledWith(NavigatorName.XrpAddTokenFlow, {
+      screen: ScreenName.XrpAddTokenReview,
+      params: { accountId: XRP_ACCOUNT.id, token: xrpIouToken },
     });
+    expect(mockReplace).toHaveBeenCalledTimes(1);
   });
 
   it("lists the ticker of a token, without its issuer", () => {
@@ -147,6 +154,13 @@ describe("XRP add token - select asset", () => {
     expect(screen.getByTestId(`xrp-token-row-${xrpMptToken.id}`)).toBeVisible();
   });
 
+  it("does not list a hidden token", () => {
+    renderScreen(XRP_ACCOUNT, [xrpIouToken.id]);
+
+    expect(screen.queryByTestId(`xrp-token-row-${xrpIouToken.id}`)).toBeNull();
+    expect(screen.getByTestId(`xrp-token-row-${xrpMptToken.id}`)).toBeVisible();
+  });
+
   it("finds a token by its name", async () => {
     const { user } = renderScreen();
 
@@ -180,12 +194,12 @@ describe("XRP add token - select asset", () => {
 
     expect(screen.getByText("No assets available")).toBeVisible();
     expect(
-      screen.getByText("There are no assets currently available to add to this account."),
+      screen.getByText("You've already added all assets available on XRPL for this account."),
     ).toBeVisible();
 
     await user.press(screen.getByText("Got it"));
 
-    expect(mockPopFlow).toHaveBeenCalledTimes(1);
+    expect(mockPop).toHaveBeenCalledTimes(1);
   });
 
   it("closes the flow once when the screen unmounts after Got it", async () => {
@@ -195,7 +209,7 @@ describe("XRP add token - select asset", () => {
     await user.press(screen.getByText("Got it"));
     unmount();
 
-    expect(mockPopFlow).toHaveBeenCalledTimes(1);
+    expect(mockPop).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the flow open and the empty sheet back after the app is locked and unlocked", () => {
@@ -209,7 +223,7 @@ describe("XRP add token - select asset", () => {
       store.dispatch(unlockApp());
     });
 
-    expect(mockPopFlow).not.toHaveBeenCalled();
+    expect(mockPop).not.toHaveBeenCalled();
     expect(screen.getByText("No assets available")).toBeVisible();
   });
 
@@ -220,7 +234,7 @@ describe("XRP add token - select asset", () => {
     mockTokens();
     rerender(<SelectToken navigation={navigation} route={route} />);
 
-    expect(mockPopFlow).not.toHaveBeenCalled();
+    expect(mockPop).not.toHaveBeenCalled();
     expect(screen.getByTestId(`xrp-token-row-${xrpMptToken.id}`)).toBeVisible();
   });
 
@@ -232,7 +246,7 @@ describe("XRP add token - select asset", () => {
     rerender(<SelectToken navigation={navigation} route={route} />);
 
     expect(screen.getByText("No assets available")).toBeVisible();
-    expect(mockPopFlow).not.toHaveBeenCalled();
+    expect(mockPop).not.toHaveBeenCalled();
   });
 
   it("says no assets are available once the account holds every token", () => {

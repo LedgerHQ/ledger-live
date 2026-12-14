@@ -29,6 +29,6 @@ The network → currency link is too weak for product logic. Do **not** use it t
 Prefer:
 
 - the **asset** (`assetId`, a token's `parentCurrencyId`)
-- **account data** (`assetStatus`, `receive`, …) answered by a source that owns the descriptor
+- **account data** (`assetGate`, `receive`, …) answered by a source that owns the descriptor
 
 `currencyIdFromNetwork` is deprecated. Keep it only at the **legacy edge**: bridging a descriptor to APIs that still take a `CryptoCurrencyId` (`getCryptoCurrencyById`, `addressFromKey(currencyId, …)`, the live-common `Account` ↔ descriptor adapters). `networkFromCurrencyId` stays for the opposite direction when building a descriptor from a known currency.

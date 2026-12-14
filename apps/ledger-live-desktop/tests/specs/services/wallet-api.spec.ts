@@ -675,16 +675,10 @@ test("Wallet API methods: transaction.signAndBroadcast @smoke", async ({ page, e
 
     await modal.waitForModalToDisappear();
 
-    // Click on notification toaster
-    // NOTE: toaster not visible in output, need to find a better way to handle css animations
-    // await page.waitForSelector('[data-testid="toaster"][style="opacity: 1;"]');
-    const toaster = page.getByTestId("toaster");
-    await toaster.scrollIntoViewIfNeeded();
-    await expect(toaster).toBeVisible();
-    await expect(toaster.getByText("Transaction sent !")).toBeVisible();
+    await expect(page.getByText("Transaction sent!")).toBeVisible();
 
     // Display transaction drawer
-    await toaster.click();
+    await page.getByRole("button", { name: "View details" }).click();
     const drawer = page.getByTestId("drawer-content");
     await expect(drawer).toBeVisible();
     await expect(drawer.getByText("View in explorer")).toBeVisible();

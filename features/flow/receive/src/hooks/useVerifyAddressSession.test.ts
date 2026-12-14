@@ -1,6 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
 import type { VerifyAddressIntentResult } from "@features/platform-intent-verify-address";
+import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
 import { track, trackPage } from "@shared/analytics";
+import { setOperationSink } from "@shared/observability-operations";
 import { useVerifyAddressSession } from "./useVerifyAddressSession";
 
 jest.mock("@shared/analytics", () => ({ track: jest.fn(), trackPage: jest.fn() }));
@@ -8,6 +10,7 @@ jest.mock("@shared/analytics", () => ({ track: jest.fn(), trackPage: jest.fn() }
 const mockTrack = jest.mocked(track);
 const mockTrackPage = jest.mocked(trackPage);
 
+const ASSET_ID = CryptoOrTokenCurrencyIdSchema.parse("ethereum");
 const TRACKING = { asset: "ETH", network: "ethereum" };
 const EVENT_PROPERTIES = {
   page: "Receive - Verify Address Confirmation",
@@ -25,14 +28,18 @@ const RESULTS = {
   unsupported: { type: "unsupported", error: new Error("cannot display") },
 } satisfies Record<string, VerifyAddressIntentResult>;
 
+const JOB_ERROR = Object.assign(new Error("device unplugged"), { name: "DisconnectedDevice" });
+
 const WRONG_DEVICE = { failureType: "WrongDeviceForAccount", countsAsFailure: true };
 const BLOCKING_FAILURE = { failureType: "DeviceNotOnboarded", countsAsFailure: true };
 const RETRYABLE_FAILURE = { failureType: "DeviceLocked", countsAsFailure: false };
 
 function renderSession() {
   const onExit = jest.fn();
-  const { result } = renderHook(() => useVerifyAddressSession({ tracking: TRACKING, onExit }));
-  return { onExit, result };
+  const { result, unmount, rerender } = renderHook(() =>
+    useVerifyAddressSession({ assetId: ASSET_ID, tracking: TRACKING, onExit }),
+  );
+  return { onExit, result, unmount, rerender };
 }
 
 describe("useVerifyAddressSession", () => {
@@ -120,7 +127,7 @@ describe("useVerifyAddressSession", () => {
 
   it("should exit as dismissed when the user leaves a retry after a job error", () => {
     const { onExit, result } = renderSession();
-    act(() => result.current.onJobError());
+    act(() => result.current.onJobError(JOB_ERROR));
     act(() => result.current.onAttemptStart());
 
     act(() => result.current.onUserCancel(null));
@@ -146,7 +153,7 @@ describe("useVerifyAddressSession", () => {
     "should exit as $outcome when the retry after a job error reports $result.type",
     ({ result: jobResult, outcome }) => {
       const { onExit, result } = renderSession();
-      act(() => result.current.onJobError());
+      act(() => result.current.onJobError(JOB_ERROR));
       act(() => result.current.onAttemptStart());
       act(() => result.current.onResult(jobResult));
 
@@ -221,7 +228,7 @@ describe("useVerifyAddressSession", () => {
 
   it("should exit as failed without any event when the job errored", () => {
     const { onExit, result } = renderSession();
-    act(() => result.current.onJobError());
+    act(() => result.current.onJobError(JOB_ERROR));
 
     act(() => result.current.onUserCancel(null));
 
@@ -233,7 +240,7 @@ describe("useVerifyAddressSession", () => {
     const { onExit, result } = renderSession();
     act(() => result.current.onResult(RESULTS.refused));
     act(() => result.current.onAttemptStart());
-    act(() => result.current.onJobError());
+    act(() => result.current.onJobError(JOB_ERROR));
 
     act(() => result.current.onUserCancel(null));
 
@@ -314,7 +321,9 @@ describe("useVerifyAddressSession", () => {
 
   it("should send the unsupported event with the given tracking when the device cannot show the address", () => {
     const onExit = jest.fn();
-    const { result } = renderHook(() => useVerifyAddressSession({ tracking: undefined, onExit }));
+    const { result } = renderHook(() =>
+      useVerifyAddressSession({ assetId: ASSET_ID, tracking: undefined, onExit }),
+    );
 
     act(() => result.current.exitEarly("unsupported", TRACKING));
 
@@ -340,5 +349,125 @@ describe("useVerifyAddressSession", () => {
     expect(onExit).toHaveBeenCalledTimes(1);
     expect(onExit).toHaveBeenCalledWith("failed");
     expect(mockTrack).not.toHaveBeenCalled();
+  });
+
+  describe("receive_verify_address operation", () => {
+    const sink = { isRecording: () => true, start: jest.fn(), succeed: jest.fn(), fail: jest.fn() };
+    const OPERATION = "receive_verify_address";
+    const ATTRIBUTES = { currency_id: "ethereum", network_id: "ethereum" };
+
+    beforeEach(() => {
+      setOperationSink(sink);
+    });
+
+    afterEach(() => {
+      setOperationSink(null);
+    });
+
+    it("should start with the asset and stop with its network", () => {
+      const { result } = renderSession();
+      act(() => result.current.onAddressDisplayed());
+
+      act(() => result.current.onUserCancel(null));
+
+      expect(sink.start).toHaveBeenCalledWith(OPERATION, undefined, { currency_id: "ethereum" });
+      expect(sink.succeed).toHaveBeenCalledWith(OPERATION, undefined, ATTRIBUTES);
+    });
+
+    it("should fail as an error with the job error, over the failure screen closed after it", () => {
+      const { result } = renderSession();
+      act(() => result.current.onJobError(JOB_ERROR));
+
+      act(() => result.current.onUserCancel(WRONG_DEVICE));
+
+      expect(sink.fail).toHaveBeenCalledWith(
+        OPERATION,
+        undefined,
+        "ERROR",
+        expect.objectContaining({ ...ATTRIBUTES, error_name: "DisconnectedDevice" }),
+      );
+    });
+
+    it("should fail as an error named after the failure screen the user closed, with no job error", () => {
+      const { result } = renderSession();
+
+      act(() => result.current.onUserCancel(WRONG_DEVICE));
+
+      expect(sink.fail).toHaveBeenCalledWith(OPERATION, undefined, "ERROR", {
+        ...ATTRIBUTES,
+        error_name: "WrongDeviceForAccount",
+      });
+    });
+
+    it("should fail as an error with the preparation error when the verification cannot start", () => {
+      const { result } = renderSession();
+
+      act(() => result.current.exitEarly("failed", undefined, new Error("token lookup failed")));
+
+      expect(sink.fail).toHaveBeenCalledWith(
+        OPERATION,
+        undefined,
+        "ERROR",
+        expect.objectContaining({ error_name: "Error", error_message: "token lookup failed" }),
+      );
+    });
+
+    it("should forget the job error of an attempt the user retried", () => {
+      const { result } = renderSession();
+      act(() => result.current.onJobError(JOB_ERROR));
+      act(() => result.current.onAttemptStart());
+
+      act(() => result.current.onUserCancel(BLOCKING_FAILURE));
+
+      expect(sink.fail).toHaveBeenCalledWith(OPERATION, undefined, "ERROR", {
+        ...ATTRIBUTES,
+        error_name: "DeviceNotOnboarded",
+      });
+    });
+
+    it("should start on a later render when the first start was rejected, and still end it", () => {
+      setOperationSink(null);
+      const { result, rerender } = renderSession();
+      setOperationSink(sink);
+
+      rerender();
+      act(() => result.current.onAddressDisplayed());
+      act(() => result.current.onUserCancel(null));
+
+      expect(sink.start).toHaveBeenCalledTimes(1);
+      expect(sink.succeed).toHaveBeenCalledWith(OPERATION, undefined, ATTRIBUTES);
+    });
+
+    it("should not restart an operation that already ended", () => {
+      const { result, rerender } = renderSession();
+      act(() => result.current.onUserCancel(null));
+
+      rerender();
+
+      expect(sink.start).toHaveBeenCalledTimes(1);
+      expect(sink.fail).toHaveBeenCalledTimes(1);
+    });
+
+    it("should end the operation once", () => {
+      const { result, unmount } = renderSession();
+
+      act(() => result.current.exitEarly("failed", undefined, JOB_ERROR));
+      act(() => result.current.onUserCancel(null));
+      unmount();
+
+      expect(sink.fail).toHaveBeenCalledTimes(1);
+      expect(sink.succeed).not.toHaveBeenCalled();
+    });
+
+    it("should be abandoned when the verification unmounts before it ends", () => {
+      const { unmount } = renderSession();
+
+      unmount();
+
+      expect(sink.fail).toHaveBeenCalledWith(OPERATION, undefined, "ABANDONED", {
+        ...ATTRIBUTES,
+        trigger: "unmount",
+      });
+    });
   });
 });

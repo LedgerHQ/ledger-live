@@ -41,9 +41,13 @@ export default class SendPage {
   private readonly feeStrategy = (fee: string) => byText(fee);
 
   @Step("Navigate to send screen")
-  async navigateToSendScreen(accountToDebit: Account, accountName?: string) {
+  async navigateToSendScreen(accountToDebit: Account) {
+    if (accountToDebit.parentAccount) {
+      await app.account.openSubAccountSend(accountToDebit);
+      return;
+    }
     await app.account.openViaDeeplink();
-    await app.account.goToAccountByName(accountName || accountToDebit.accountName);
+    await app.account.goToAccountByName(accountToDebit.accountName);
     await app.account.tapSendOf(accountToDebit);
   }
 

@@ -5,7 +5,7 @@ import {
   setTrackingSource,
 } from "@shared/analytics";
 import { renderHook, act } from "@tests/test-renderer";
-import { ScreenName } from "~/const";
+import { NavigatorName, ScreenName } from "~/const";
 import { useGlobalSearchViewModel } from "../useGlobalSearchViewModel";
 import { useGlobalSearchDefaults } from "LLM/features/GlobalSearch/hooks/useGlobalSearchDefaults";
 import {
@@ -162,6 +162,16 @@ describe("useGlobalSearchViewModel", () => {
     act(() => result.current.onSeeAll("stocks"));
 
     expect(mockNavigate).toHaveBeenCalledWith(ScreenName.MarketList, { category: "stocks" });
+  });
+
+  it("opens the perps live app from the perps entries", () => {
+    const { result } = renderHook(() => useGlobalSearchViewModel());
+
+    act(() => result.current.onOpenPerps());
+
+    expect(mockNavigate).toHaveBeenCalledWith(NavigatorName.Perps, {
+      screen: ScreenName.PerpsTab,
+    });
   });
 
   it("opens asset detail and tracks asset_clicked from a tapped result row", () => {

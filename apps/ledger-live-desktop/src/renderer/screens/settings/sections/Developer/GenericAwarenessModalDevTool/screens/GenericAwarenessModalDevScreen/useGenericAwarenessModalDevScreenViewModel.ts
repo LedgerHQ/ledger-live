@@ -1,5 +1,4 @@
 import { useCallback, useMemo, useState } from "react";
-import { useNavigate } from "react-router";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
 import { selectGamDismissedCampaignIds } from "~/renderer/reducers/genericAwarenessModalSlice";
 import {
@@ -36,7 +35,6 @@ import type {
 } from "../../utils/types";
 
 export const useGenericAwarenessModalDevScreenViewModel = () => {
-  const navigate = useNavigate();
   const dispatch = useDispatch();
   const [form, setForm] = useState<GenericAwarenessModalDevFormState>(() =>
     createInitialFormState(),
@@ -67,10 +65,6 @@ export const useGenericAwarenessModalDevScreenViewModel = () => {
     setSlideKeys(createDevFormListKeys(nextForm.slides.length));
     setItemKeys(createDevFormListKeys(nextForm.items.length));
   }, []);
-
-  const onBack = useCallback(() => {
-    navigate("/settings/developer");
-  }, [navigate]);
 
   const setLayout = useCallback(
     (layout: DevLayoutMode) => {
@@ -193,7 +187,6 @@ export const useGenericAwarenessModalDevScreenViewModel = () => {
     hasGamDismissedIds,
     slideKeys,
     itemKeys,
-    onBack,
     setLayout,
     setTrigger,
     updateForm,

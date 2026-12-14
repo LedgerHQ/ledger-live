@@ -2,9 +2,10 @@ import { ethers } from "ethers";
 import type Transport from "@ledgerhq/hw-transport";
 import { DeviceModelId } from "@ledgerhq/devices";
 import { UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
-import { LegacySignerEth } from "@ledgerhq/live-signer-evm";
+import { DmkSignerEth } from "@ledgerhq/live-signer-evm";
 import type { Account, EIP712Message } from "@ledgerhq/types-live";
 import { of, throwError } from "rxjs";
+import { DmkTransportRequired } from "../../../errors";
 import type { Device } from "../../../hw/actions/types";
 import { withDevice } from "../../../hw/deviceAccess";
 import { WithdrawSignerMismatchError, WithdrawUnsupportedRouteError } from "./errors";
@@ -22,6 +23,7 @@ const signFailedEvent = ["Perps withdraw signing failed", { flow: "perps" }];
 const wallet = new ethers.Wallet(`0x${"11".repeat(32)}`);
 const account = { freshAddress: wallet.address, freshAddressPath: "44'/60'/0'/0/0" } as Account;
 const device: Device = { deviceId: "device-1", modelId: DeviceModelId.nanoX, wired: false };
+const dmkTransport = { dmk: {}, sessionId: "session-1" } as unknown as Transport;
 
 const signTypedData = (signer: ethers.Wallet, { domain, types, message }: EIP712Message) => {
   const { EIP712Domain: _domainType, ...messageTypes } = types;
@@ -38,11 +40,11 @@ describe("withdraw signing", () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
-    jest.mocked(withDevice).mockImplementation(() => job => job({} as Transport));
+    jest.mocked(withDevice).mockImplementation(() => job => job(dmkTransport));
     jest
-      .mocked(LegacySignerEth)
+      .mocked(DmkSignerEth)
       .mockImplementation(
-        () => ({ signEIP712Message: mockSignEIP712Message }) as unknown as LegacySignerEth,
+        () => ({ signEIP712Message: mockSignEIP712Message }) as unknown as DmkSignerEth,
       );
   });
 
@@ -109,20 +111,13 @@ describe("withdraw signing", () => {
       expect(track).toHaveBeenCalledWith(...signFailedEvent);
     });
 
-    it("reports a rejection on the legacy transport as a refusal", async () => {
-      mockSignEIP712Message.mockReturnValueOnce(
-        throwError(() =>
-          Object.assign(new Error("Condition of use not satisfied"), {
-            name: "TransportStatusError",
-            statusCode: 0x6985,
-          }),
-        ),
-      );
+    it("refuses a transport without a DMK session", async () => {
+      jest.mocked(withDevice).mockImplementation(() => job => job({} as Transport));
 
       await expect(signWithdrawTypedData(device, account, typedData, analytics)).rejects.toThrow(
-        UserRefusedOnDevice,
+        DmkTransportRequired,
       );
-      expect(track).not.toHaveBeenCalled();
+      expect(DmkSignerEth).not.toHaveBeenCalled();
     });
 
     it("does not report a rejection the DMK signer already mapped as a failure", async () => {

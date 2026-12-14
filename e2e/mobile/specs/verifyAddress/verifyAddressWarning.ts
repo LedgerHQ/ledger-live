@@ -2,6 +2,7 @@ import { AccountType } from "@ledgerhq/live-e2e-shared/enum/Account";
 import { coinTeamOwner } from "@ledgerhq/live-e2e-shared/data/coinTeamOwner";
 import { TestFolder } from "@ledgerhq/live-e2e-shared/enum/TestFolder";
 import { setTeamOwner } from "@e2e/helpers/allure/allure-helper";
+import { legacyReceiveDescribe } from "@e2e/helpers/commonHelpers";
 import type { TestMetaOptions } from "@e2e/models/testOptions";
 
 type VerifyAddressWarningOptions = TestMetaOptions & {
@@ -12,7 +13,7 @@ type VerifyAddressWarningOptions = TestMetaOptions & {
 
 export function runVerifyAddressWarningTest(options: VerifyAddressWarningOptions) {
   const { account, expectedWarningMessage, tmsLinks, tags, skip } = options;
-  const describeFn = skip ? describe.skip : describe;
+  const describeFn = skip ? describe.skip : legacyReceiveDescribe();
 
   describeFn("Receive", () => {
     beforeAll(async () => {

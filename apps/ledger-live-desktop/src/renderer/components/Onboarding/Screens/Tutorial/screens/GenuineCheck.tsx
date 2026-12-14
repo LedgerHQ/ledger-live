@@ -7,6 +7,7 @@ import { OnboardingContext } from "../../../index";
 import { getCurrentDevice } from "~/renderer/reducers/devices";
 import { Device } from "@ledgerhq/types-devices";
 import { useGenuineCheckAction } from "~/renderer/hooks/useConnectAppAction";
+import { OsUpdateRecoveryHost } from "LLD/features/OsUpdate/components/OsUpdateRecoveryHost";
 import { TrackScreen } from "@shared/analytics-react";
 
 const Success = ({ device, ...trackProps }: { device: Device } & TrackTutorialProps) => {
@@ -65,12 +66,14 @@ export function GenuineCheck({
     <Success device={connectedDevice} {...trackProps} />
   ) : (
     deviceModelId && (
-      <DeviceAction
-        overridesPreferredDeviceModel={deviceModelId}
-        action={action}
-        request={null}
-        onResult={onResult}
-      />
+      <OsUpdateRecoveryHost>
+        <DeviceAction
+          overridesPreferredDeviceModel={deviceModelId}
+          action={action}
+          request={null}
+          onResult={onResult}
+        />
+      </OsUpdateRecoveryHost>
     )
   );
 }

@@ -8,7 +8,7 @@ import Button from "~/renderer/components/Button";
 import ErrorBanner from "~/renderer/components/ErrorBanner";
 import LedgerByFigmentTC from "../components/LedgerByFigmentTCLink";
 import ValidatorGroupsField from "../fields/ValidatorGroupsField";
-import { isDefaultValidatorGroupAddress } from "@ledgerhq/live-common/families/celo/logic";
+import { isLedgerByFigmentGroupAddress } from "@ledgerhq/live-common/families/celo/logic";
 import { Transaction } from "@ledgerhq/live-common/families/celo/types";
 import { StepProps } from "../types";
 export const StepValidatorGroupFooter = ({
@@ -22,7 +22,7 @@ export const StepValidatorGroupFooter = ({
   invariant(account, "account required");
   const canNext =
     !bridgePending && transaction?.recipient && !status.errors.sender && !status.errors.recipient;
-  const displayTC = isDefaultValidatorGroupAddress(transaction.recipient);
+  const displayTC = isLedgerByFigmentGroupAddress(transaction.recipient);
   return (
     <>
       {displayTC && <LedgerByFigmentTC />}

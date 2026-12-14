@@ -4,6 +4,7 @@ describe("isDeviceDisconnectedError", () => {
   it.each([
     "DeviceDisconnectedWhileSendingError",
     "DeviceDisconnectedBeforeSendingApdu",
+    "SendApduEmptyResponseError",
     "DeviceSessionNotFound",
     "DisconnectError",
     "WebHidSendReportError",

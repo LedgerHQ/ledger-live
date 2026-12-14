@@ -1,6 +1,8 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { track } from "@shared/analytics";
+import { TrackScreen } from "@shared/analytics-react";
 import { SettingsPortProvider } from "@features/flow-settings";
 import { I18nWrapper } from "./__tests__/i18nWrapper";
 import { createFakeLinking } from "./__tests__/fakeLinking";
@@ -9,7 +11,10 @@ import { Privacy } from "./Privacy";
 import { PRIVACY_URLS } from "./urls";
 
 jest.mock("@shared/analytics", () => ({ track: jest.fn() }));
-jest.mock("@shared/analytics-react", () => ({ Track: () => null }));
+jest.mock("@shared/analytics-react", () => ({
+  Track: () => null,
+  TrackScreen: jest.fn(() => null),
+}));
 
 function renderPrivacy(initial?: Parameters<typeof createFakePrivacyPort>[0]) {
   const fake = createFakePrivacyPort(initial);
@@ -27,6 +32,19 @@ function renderPrivacy(initial?: Parameters<typeof createFakePrivacyPort>[0]) {
 }
 
 describe("Privacy", () => {
+  beforeEach(() => {
+    jest.mocked(track).mockClear();
+    jest.mocked(TrackScreen).mockClear();
+  });
+
+  it("tracks the Privacy page", () => {
+    renderPrivacy();
+
+    expect(jest.mocked(TrackScreen).mock.calls.map(([props]) => props)).toEqual([
+      { category: "Settings", name: "Privacy" },
+    ]);
+  });
+
   it("shows bug reports, app performance, personalized experience and the privacy policy", () => {
     renderPrivacy();
 
@@ -68,11 +86,15 @@ describe("Privacy", () => {
     );
   });
 
-  it("opens the privacy policy from its row", async () => {
+  it("opens the privacy policy from its row, and sends its tracking plan button", async () => {
     const { user, openExternal } = renderPrivacy();
 
     await user.click(screen.getByText("Privacy policy"));
 
     expect(openExternal.mock.calls).toEqual([[PRIVACY_URLS.privacyPolicy.desktop]]);
+    expect(track).toHaveBeenCalledWith("button_clicked", {
+      button: "privacy policy",
+      page: "Page Settings Privacy",
+    });
   });
 });

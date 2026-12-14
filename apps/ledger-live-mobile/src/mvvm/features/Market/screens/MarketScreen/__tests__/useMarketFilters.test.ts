@@ -66,7 +66,6 @@ describe("useMarketFilters", () => {
       "1D",
       "7D",
       "30D",
-      "6M",
       "1Y",
     ]);
   });

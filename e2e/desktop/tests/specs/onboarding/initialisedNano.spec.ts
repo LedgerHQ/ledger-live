@@ -13,6 +13,7 @@ test.describe(`Onboarding an initialised Nano (mock server)`, () => {
       ...FF_DEVICE_ONBOARDING,
       lwdOnboardingCounterfeitWarning: { enabled: true },
     },
+    freshInstall: true,
     settings: FRESH_INSTALL_SETTINGS,
     mockDeviceParams: { onboarded: true },
   });
@@ -38,7 +39,7 @@ test.describe(`Onboarding an initialised Nano (mock server)`, () => {
       await app.onboarding.continueTutorial("genuine-check");
 
       await app.portfolio.expectPortfolioEmptyState();
-      await app.postOnboarding.expectActions(mockDevice.modelId);
+      await app.postOnboarding.expectFinishOnboardingEntry(mockDevice.modelId);
     },
   );
 });

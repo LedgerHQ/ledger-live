@@ -1,5 +1,13 @@
 import React, { useState } from "react";
-import { Platform, Pressable, Text, View } from "react-native";
+import {
+  Keyboard,
+  Platform,
+  Pressable,
+  Text,
+  View,
+  type KeyboardEvent,
+  type KeyboardEventName,
+} from "react-native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { useBottomSheet } from "@gorhom/bottom-sheet";
 import { QueuedBottomSheet } from ".";
@@ -193,6 +201,190 @@ describe("QueuedBottomSheet (native)", () => {
       );
     });
 
+    describe("while the keyboard is up", () => {
+      const KEYBOARD_HEIGHT = 320;
+      const listeners = new Map<string, (event: KeyboardEvent) => void>();
+      const originalKeyboardMetrics = Keyboard.metrics;
+      const openKeyboardMetrics = () => ({
+        height: KEYBOARD_HEIGHT,
+        screenX: 0,
+        screenY: 0,
+        width: 0,
+      });
+
+      beforeEach(() => {
+        listeners.clear();
+        Platform.OS = "android";
+        jest.spyOn(Keyboard, "addListener").mockImplementation(((
+          event: KeyboardEventName,
+          listener: (event: KeyboardEvent) => void,
+        ) => {
+          listeners.set(event, listener);
+          return { remove: jest.fn() };
+        }) as unknown as typeof Keyboard.addListener);
+      });
+
+      afterEach(() => {
+        jest.restoreAllMocks();
+        restoreAndroidApiLevel();
+        Keyboard.metrics = originalKeyboardMetrics;
+      });
+
+      function showKeyboard() {
+        const event = { endCoordinates: { height: KEYBOARD_HEIGHT } } as KeyboardEvent;
+        act(() => {
+          listeners.get("keyboardWillShow")?.(event);
+        });
+        Keyboard.metrics = openKeyboardMetrics;
+        act(() => {
+          listeners.get("keyboardDidShow")?.(event);
+        });
+      }
+
+      function hideKeyboard() {
+        act(() => {
+          listeners.get("keyboardWillHide")?.({} as KeyboardEvent);
+        });
+        Keyboard.metrics = () => undefined;
+        act(() => {
+          listeners.get("keyboardDidHide")?.({} as KeyboardEvent);
+        });
+      }
+
+      it("adds the keyboard height to a dynamically sized sheet that the edge-to-edge window leaves under it", () => {
+        mockAndroidApiLevel(35);
+        const readInset = renderContentBottomInsetProbe({ enableDynamicSizing: true });
+
+        showKeyboard();
+        expect(readInset()).toBe(BOTTOM_INSET + KEYBOARD_HEIGHT);
+
+        hideKeyboard();
+        expect(readInset()).toBe(BOTTOM_INSET);
+      });
+
+      it("adds the height of a keyboard already open when the sheet mounts", () => {
+        mockAndroidApiLevel(35);
+        Keyboard.metrics = openKeyboardMetrics;
+
+        const readInset = renderContentBottomInsetProbe({ enableDynamicSizing: true });
+
+        expect(readInset()).toBe(BOTTOM_INSET + KEYBOARD_HEIGHT);
+      });
+
+      it("adds the height of the open keyboard once the sheet drops its footer", () => {
+        mockAndroidApiLevel(35);
+        Keyboard.metrics = openKeyboardMetrics;
+        const { rerender } = render(<InsetProbeSheet footer={<View />} />);
+        expect(probedInset()).toBe(0);
+
+        rerender(<InsetProbeSheet footer={null} />);
+
+        expect(probedInset()).toBe(BOTTOM_INSET + KEYBOARD_HEIGHT);
+      });
+
+      it("leaves the room to the window that still shrinks for the keyboard before Android 15", () => {
+        mockAndroidApiLevel(34);
+        const readInset = renderContentBottomInsetProbe({ enableDynamicSizing: true });
+
+        showKeyboard();
+
+        expect(readInset()).toBe(BOTTOM_INSET);
+        expect(listeners.size).toBe(0);
+      });
+
+      it.each([
+        {
+          os: "android",
+          sheet: "with a footer, which rises on its own",
+          hasFooter: true,
+          dynamic: true,
+        },
+        { os: "android", sheet: "on fixed snap points", hasFooter: false, dynamic: false },
+        {
+          os: "ios",
+          sheet: "with a footer, which rises on its own",
+          hasFooter: true,
+          dynamic: true,
+        },
+        { os: "ios", sheet: "on fixed snap points", hasFooter: false, dynamic: false },
+      ] as const)("leaves the inset unchanged on an $os sheet $sheet", testCase => {
+        Platform.OS = testCase.os;
+        mockAndroidApiLevel(35);
+        const footer = testCase.hasFooter ? <View /> : undefined;
+        const enableDynamicSizing = testCase.dynamic;
+        const readInset = renderContentBottomInsetProbe({ footer, enableDynamicSizing });
+        const insetWithoutKeyboard = readInset();
+
+        showKeyboard();
+
+        expect(readInset()).toBe(insetWithoutKeyboard);
+        expect(listeners.size).toBe(0);
+      });
+
+      it("grows a dynamically sized sheet over the iOS keyboard, which covers the bottom safe area", () => {
+        Platform.OS = "ios";
+        const readInset = renderContentBottomInsetProbe({ enableDynamicSizing: true });
+
+        showKeyboard();
+        expect(readInset()).toBe(KEYBOARD_HEIGHT);
+
+        hideKeyboard();
+        expect(readInset()).toBe(BOTTOM_INSET);
+      });
+
+      it("grows the sheet as the iOS keyboard starts to rise, before the focused input can be squeezed", () => {
+        Platform.OS = "ios";
+        const readInset = renderContentBottomInsetProbe({ enableDynamicSizing: true });
+
+        act(() => {
+          listeners.get("keyboardWillShow")!({
+            endCoordinates: { height: KEYBOARD_HEIGHT },
+          } as KeyboardEvent);
+        });
+        expect(readInset()).toBe(KEYBOARD_HEIGHT);
+
+        act(() => {
+          listeners.get("keyboardWillHide")!({} as KeyboardEvent);
+        });
+        expect(readInset()).toBe(BOTTOM_INSET);
+      });
+
+      it("keeps updating a sheet after another sheet sharing the keyboard listeners unmounts", () => {
+        Platform.OS = "ios";
+        const { unmount } = render(<InsetProbeSheet />);
+        const readInset = renderContentBottomInsetProbe({ enableDynamicSizing: true });
+        const keyboardSubscriptionCount = jest.mocked(Keyboard.addListener).mock.calls.length;
+
+        unmount();
+        showKeyboard();
+
+        expect(readInset()).toBe(KEYBOARD_HEIGHT);
+        expect(keyboardSubscriptionCount).toBe(4);
+      });
+
+      it("follows the iOS keyboardDidShow when no keyboardWillShow came", () => {
+        Platform.OS = "ios";
+        const readInset = renderContentBottomInsetProbe({ enableDynamicSizing: true });
+
+        act(() => {
+          listeners.get("keyboardDidShow")!({
+            endCoordinates: { height: KEYBOARD_HEIGHT },
+          } as KeyboardEvent);
+        });
+
+        expect(readInset()).toBe(KEYBOARD_HEIGHT);
+      });
+
+      it("keeps the bottom safe area under an iOS keyboard shorter than it", () => {
+        Platform.OS = "ios";
+        Keyboard.metrics = () => ({ height: BOTTOM_INSET / 2, screenX: 0, screenY: 0, width: 0 });
+
+        const readInset = renderContentBottomInsetProbe({ enableDynamicSizing: true });
+
+        expect(readInset()).toBe(BOTTOM_INSET);
+      });
+    });
+
     it("leaves nothing when the footer already pads over the area", () => {
       expect(renderContentBottomInset({ enableDynamicSizing: true, footer: <View /> })).toBe(0);
     });
@@ -323,22 +515,47 @@ describe("QueuedBottomSheet (native)", () => {
   });
 });
 
-function renderContentBottomInset(
-  props: Readonly<{ footer?: React.ReactNode; enableDynamicSizing: boolean }>,
-): number {
-  function InsetProbe() {
-    return <Text testID="inset">{useBottomSheetBottomInset()}</Text>;
-  }
+const originalPlatformVersion = Object.getOwnPropertyDescriptor(Platform, "Version");
 
-  const { getByTestId } = render(
+function mockAndroidApiLevel(apiLevel: number) {
+  Object.defineProperty(Platform, "Version", { get: () => apiLevel, configurable: true });
+}
+
+function restoreAndroidApiLevel() {
+  if (originalPlatformVersion) {
+    Object.defineProperty(Platform, "Version", originalPlatformVersion);
+  } else {
+    delete (Platform as { Version?: unknown }).Version;
+  }
+}
+
+type ContentBottomInsetProps = Readonly<{ footer?: React.ReactNode; enableDynamicSizing: boolean }>;
+
+function renderContentBottomInset(props: ContentBottomInsetProps): number {
+  return renderContentBottomInsetProbe(props)();
+}
+
+function InsetProbe() {
+  return <Text testID="inset">{useBottomSheetBottomInset()}</Text>;
+}
+
+function InsetProbeSheet(props: Partial<ContentBottomInsetProps>) {
+  return (
     <QueuedBottomSheetsProvider>
-      <QueuedBottomSheet testID="sheet" isRequestingToBeOpened {...props}>
+      <QueuedBottomSheet testID="sheet" isRequestingToBeOpened enableDynamicSizing {...props}>
         <InsetProbe />
       </QueuedBottomSheet>
-    </QueuedBottomSheetsProvider>,
+    </QueuedBottomSheetsProvider>
   );
+}
 
-  return Number(getByTestId("inset").props.children);
+function probedInset(): number {
+  return Number(screen.getByTestId("inset").props.children);
+}
+
+function renderContentBottomInsetProbe(props: ContentBottomInsetProps): () => number {
+  render(<InsetProbeSheet {...props} />);
+  return probedInset;
 }
 
 function renderSheet(props: Partial<QueuedBottomSheetProps> = {}) {

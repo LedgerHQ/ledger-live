@@ -46,7 +46,11 @@ import { payCardLoginIntroPersistedSelector } from "@features/flow-pay-card-auth
 import { payCardOnboardingWidgetPersistedSelector } from "@features/flow-pay-card-widget/state";
 import { accountAnalyticsIntroductionPersistedSelector } from "@features/flow-account-detail-analytics-notice/state";
 import { saveAccountAnalyticsIntroductionSafely } from "LLM/features/AccountDetail/analyticsIntroductionStorage";
-import { settingsStoreSelector } from "~/reducers/settings";
+import {
+  composeSavedSettings,
+  createSavedSettingsSourcesSelector,
+  savedSettingsChanged,
+} from "LLM/features/Settings/persistence/savedSettingsSections";
 import type { State } from "~/reducers/types";
 import { Maybe } from "../types/helpers";
 import { extractPersistedCALFromState, persistedCALContentEqual } from "@domain/api-currency-token";
@@ -162,7 +166,7 @@ function useFlushOnBackground() {
   }, []);
 }
 
-const getSettingsChanged = (a: State, b: State) => a.settings !== b.settings;
+const savedSettingsSourcesSelector = createSavedSettingsSourcesSelector();
 const getAccountsChanged = (
   oldState: State,
   newState: State,
@@ -278,11 +282,11 @@ export const ConfigureDBSaveEffects = () => {
     save: saveCountervalues,
   });
   useDBSaveEffect({
-    stateSelector: (state: State) => state.settings,
+    stateSelector: savedSettingsSourcesSelector,
     save: saveSettings,
     throttle: 400,
-    getChangesStats: getSettingsChanged,
-    lense: settingsStoreSelector,
+    getChangesStats: savedSettingsChanged,
+    lense: composeSavedSettings,
   });
   useDBSaveEffect({
     stateSelector: accountsDbSaveSliceSelector,

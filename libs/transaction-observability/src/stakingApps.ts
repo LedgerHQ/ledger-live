@@ -39,6 +39,10 @@ const STAKING_LIVE_APPS = {
   "p2p-ton-staking": "pooling",
   // Kiln DeFi: stablecoin vault deposits. A lending yield fits no staking method.
   "kiln-widget": undefined,
+  // Redirects from Earn: Earn never signs these, so only the wallet can report them.
+  // Lombard takes BTC and gives LBTC. Midas takes ETH and stablecoins.
+  lombard: undefined,
+  midas: undefined,
 } satisfies Record<string, StakingMethod | undefined>;
 
 type StakingAppId = keyof typeof STAKING_LIVE_APPS;
@@ -50,6 +54,8 @@ const STAKE_PROGRAM_APPS = new Set<string>([
   "kiln-widget",
   "stakekit",
   "p2p-ton-staking",
+  "lombard",
+  "midas",
 ] satisfies StakingAppId[]);
 type StakeProgramAppsReader = () => readonly string[];
 let readStakeProgramApps: StakeProgramAppsReader | null = null;

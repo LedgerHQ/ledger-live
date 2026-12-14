@@ -3,14 +3,14 @@
 > [!CAUTION]
 > **Status: UNSTABLE**. New package, in active development.
 
-A tap-through story: one phrase at a time, the user taps to see the next one. The old phrase moves up, turns gray and gets smaller.
+A story of phrases: one phrase at a time. The user taps to see the next one, or on web it can play by itself. The old phrase moves up, turns gray and gets smaller.
 
 ## Entries
 
 | Entry | Status |
 | --- | --- |
 | `@shared/ui-karaoke/native` | React Native implementation (`src/native/`) |
-| `@shared/ui-karaoke/web` | Not yet. It will implement the same props contract (`src/Karaoke.types.ts`) in `src/web/`; then both become one universal entry. |
+| `@shared/ui-karaoke/web` | Web implementation (`src/web/`), same props contract (`src/Karaoke.types.ts`). With `autoAdvanceMs`, each phrase shows by itself; a click still moves on at once. |
 
 ## Exports
 
@@ -38,3 +38,4 @@ import { Karaoke } from "@shared/ui-karaoke/native";
 ## Consumers
 
 - Ledger Wallet mobile, device onboarding: the intro karaoke for a new device, and the Recover pitch.
+- Ledger Wallet desktop, device onboarding: the setup intro karaoke (QA preview for now).

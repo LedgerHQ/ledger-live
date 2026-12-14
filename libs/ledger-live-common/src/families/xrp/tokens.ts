@@ -3,7 +3,13 @@ import type { TokenCurrency } from "@domain/entity-currency-token";
 import type { Unit } from "@domain/entity-currency-unit";
 import type { XrpTokenStandard } from "@ledgerhq/coin-xrp/config";
 import { getSeparators } from "@ledgerhq/live-currency-format";
-import type { Account, AccountBridge, OperationType } from "@ledgerhq/types-live";
+import type {
+  Account,
+  AccountBridge,
+  AccountLike,
+  TokenAccount,
+  OperationType,
+} from "@ledgerhq/types-live";
 import { formatCurrencyUnit } from "../../currencies";
 import { getXrpEnabledTokenStandards } from "./config";
 import { IOU_DIGITS, MAX_TRUST_LIMIT, isMaxTrustLimit } from "./logicPublic";
@@ -78,16 +84,41 @@ export function getRemoveBlocker(
   return undefined;
 }
 
-/** The tokens the account can add: held tokens are managed elsewhere. */
-export function filterTokenOptions(tokens: TokenCurrency[], account: Account): TokenCurrency[] {
+export function isFrozenToken(
+  account: AccountLike,
+  parentAccount: Account | null | undefined,
+): boolean {
+  if (account.type !== "TokenAccount" || !parentAccount) return false;
+  if (enabledXrpTokenStandards(parentAccount.currency.id).size === 0) return false;
+
+  const tokenAccount: XrpTokenAccount = account;
+
+  return !!tokenAccount.xrpResources?.isLocked;
+}
+
+export function getFrozenTokens(
+  tokenAccounts: readonly TokenAccount[],
+  parentAccount: Account | null | undefined,
+): TokenCurrency[] {
+  return tokenAccounts
+    .filter(tokenAccount => isFrozenToken(tokenAccount, parentAccount))
+    .map(tokenAccount => tokenAccount.token);
+}
+
+/** The tokens the account can add: held tokens are managed elsewhere, hidden ones would be added out of sight. */
+export function filterTokenOptions(
+  tokens: TokenCurrency[],
+  account: Account,
+  hiddenTokenIds: readonly string[] = [],
+): TokenCurrency[] {
   const standards = enabledXrpTokenStandards(account.currency.id);
-  const heldTokenIds = heldXrpTokenIds(account);
+  const excludedTokenIds = new Set([...heldXrpTokenIds(account), ...hiddenTokenIds]);
 
   return tokens.filter(token => {
     if (token.parentCurrencyId !== account.currency.id) return false;
     if (token.delisted) return false;
     if (!standardOf(standards, token)) return false;
-    if (heldTokenIds.has(token.id)) return false;
+    if (excludedTokenIds.has(token.id)) return false;
     if (hasPendingXrpTokenOperation(account, token, "OPT_IN")) return false;
 
     return token.contractAddress !== account.freshAddress;

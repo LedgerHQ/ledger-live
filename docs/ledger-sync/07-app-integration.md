@@ -80,8 +80,9 @@ UI via selectors; they are not part of the `Account` object itself.
 
 `useTrustchainSdk` constructs the SDK with context `{ applicationId: 16, name: <instance name>,
 apiBaseUrl }`, where `name` is the user-set instance name and the URLs come from the feature
-flag's `environment` param. `useCloudSyncSDK` builds `new CloudSyncSDK({ slug: "live", schema:
-walletsync.schema, trustchainSdk, getCurrentVersion, saveNewUpdate })`.
+flag's `environment` param. `useCloudSyncSDK` builds `new CloudSyncSDK({ apiBaseUrl, slug: "live",
+getCurrentVersion, saveNewUpdate })`. Each call takes the key and the auth that `v1CloudSyncKey` and
+`v1CloudSyncAuth` of `@features/platform-wallet-sync/legacy` build from the trustchain.
 
 A `trustchainLifecycle` implementing the `onTrustchainRotation` hook is passed to the SDK so
 that, on a [key rotation](./02-trustchain-sdk.md#key-rotation-on-member-removal), the Cloud Sync

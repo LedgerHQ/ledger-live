@@ -1,3 +1,4 @@
+import { setBugReports, settingsPrivacyInitialState } from "@features/platform-settings-privacy";
 import React from "react";
 import { db } from "~/renderer/bridge";
 import { render, waitFor, withFlagOverrides } from "tests/testSetup";
@@ -50,7 +51,10 @@ describe("ConnectEnvsToDatadog", () => {
 
   it("should render nothing (null)", () => {
     const { container } = render(<ConnectEnvsToDatadog />, {
-      initialState: { settings: { crashReporting: false } },
+      initialState: {
+        settings: {},
+        settingsPrivacy: { ...settingsPrivacyInitialState, bugReports: false },
+      },
     });
     expect(container.firstChild).toBeNull();
   });
@@ -59,7 +63,8 @@ describe("ConnectEnvsToDatadog", () => {
     render(<ConnectEnvsToDatadog />, {
       initialState: {
         ...withFlagOverrides({ lldDatadog: { enabled, params: {} } }),
-        settings: { crashReporting: true },
+        settings: {},
+        settingsPrivacy: { ...settingsPrivacyInitialState, bugReports: true },
       },
     });
     expect(setDatadogActionsEnabled).toHaveBeenLastCalledWith(enabled);
@@ -69,9 +74,8 @@ describe("ConnectEnvsToDatadog", () => {
     render(<ConnectEnvsToDatadog />, {
       initialState: {
         ...withFlagOverrides({ lldDatadog: { enabled: true, params: {} } }),
-        settings: {
-          crashReporting: false,
-        },
+        settings: {},
+        settingsPrivacy: { ...settingsPrivacyInitialState, bugReports: false },
       },
     });
     await new Promise(r => setImmediate(r));
@@ -82,9 +86,8 @@ describe("ConnectEnvsToDatadog", () => {
     render(<ConnectEnvsToDatadog />, {
       initialState: {
         ...withFlagOverrides({ lldDatadog: { enabled: true, params: {} } }),
-        settings: {
-          crashReporting: true,
-        },
+        settings: {},
+        settingsPrivacy: { ...settingsPrivacyInitialState, bugReports: true },
       },
     });
     await new Promise(r => setImmediate(r));
@@ -101,9 +104,8 @@ describe("ConnectEnvsToDatadog", () => {
         ...withFlagOverrides({
           lldDatadog: { enabled: true, params: { propagateTraceBaggage: true } },
         }),
-        settings: {
-          crashReporting: true,
-        },
+        settings: {},
+        settingsPrivacy: { ...settingsPrivacyInitialState, bugReports: true },
       },
     });
     await new Promise(r => setImmediate(r));
@@ -118,9 +120,8 @@ describe("ConnectEnvsToDatadog", () => {
     render(<ConnectEnvsToDatadog />, {
       initialState: {
         ...withFlagOverrides({ lldDatadog: { enabled: true, params: {} } }),
-        settings: {
-          crashReporting: true,
-        },
+        settings: {},
+        settingsPrivacy: { ...settingsPrivacyInitialState, bugReports: true },
       },
     });
     await new Promise(r => setImmediate(r));
@@ -131,16 +132,15 @@ describe("ConnectEnvsToDatadog", () => {
     const { store } = render(<ConnectEnvsToDatadog />, {
       initialState: {
         ...withFlagOverrides({ lldDatadog: { enabled: true, params: {} } }),
-        settings: {
-          crashReporting: true,
-        },
+        settings: {},
+        settingsPrivacy: { ...settingsPrivacyInitialState, bugReports: true },
       },
     });
     await new Promise(r => setImmediate(r));
     expect(initDatadog).toHaveBeenCalled();
     const shouldSend = initDatadog.mock.calls[0]![0] as () => boolean;
     expect(shouldSend()).toBe(true);
-    store.dispatch({ type: "SAVE_SETTINGS", payload: { crashReporting: false } });
+    store.dispatch(setBugReports(false));
     expect(shouldSend()).toBe(false);
   });
 
@@ -177,7 +177,8 @@ describe("ConnectEnvsToDatadog", () => {
             params: { sessionSamplingRate: 10, profilingSampleRate: 5 },
           },
         }),
-        settings: { crashReporting: false },
+        settings: {},
+        settingsPrivacy: { ...settingsPrivacyInitialState, bugReports: false },
       },
     });
     await waitFor(() =>
@@ -198,15 +199,16 @@ describe("ConnectEnvsToDatadog", () => {
     const { store } = render(<ConnectEnvsToDatadog />, {
       initialState: {
         ...withFlagOverrides({ lldDatadog: { enabled: true, params: {} } }),
-        settings: { crashReporting: true },
+        settings: {},
+        settingsPrivacy: { ...settingsPrivacyInitialState, bugReports: true },
       },
     });
     await waitFor(() => expect(setDatadogTrackingConsent).toHaveBeenLastCalledWith(true));
 
-    store.dispatch({ type: "SAVE_SETTINGS", payload: { crashReporting: false } });
+    store.dispatch(setBugReports(false));
     await waitFor(() => expect(setDatadogTrackingConsent).toHaveBeenLastCalledWith(false));
 
-    store.dispatch({ type: "SAVE_SETTINGS", payload: { crashReporting: true } });
+    store.dispatch(setBugReports(true));
     await waitFor(() => expect(setDatadogTrackingConsent).toHaveBeenLastCalledWith(true));
   });
 
@@ -214,12 +216,13 @@ describe("ConnectEnvsToDatadog", () => {
     const { store } = render(<ConnectEnvsToDatadog />, {
       initialState: {
         ...withFlagOverrides({ lldDatadog: { enabled: true, params: {} } }),
-        settings: { crashReporting: true },
+        settings: {},
+        settingsPrivacy: { ...settingsPrivacyInitialState, bugReports: true },
       },
     });
     expect(db.setKey).toHaveBeenCalledWith("app", "settings.crashReporting", true);
     jest.mocked(db.setKey).mockClear();
-    store.dispatch({ type: "SAVE_SETTINGS", payload: { crashReporting: false } });
+    store.dispatch(setBugReports(false));
     await new Promise(r => setImmediate(r));
     expect(db.setKey).toHaveBeenCalledWith("app", "settings.crashReporting", false);
   });

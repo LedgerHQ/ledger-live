@@ -126,7 +126,7 @@ function warnZeroMatches(checkDir, files, baseFilter, expandedTags, runner) {
   //   Content-only filters (a TMS id, a describe/it title) select nothing, so they MUST warn.
   // - playwright (desktop) selects by test title via --grep, approximated by a regex over the
   //   spec path and content.
-  const isDetox = runner === "detox";
+  const isMobile = runner === "mobile" || runner === "detox";
 
   if (files.length === 0) {
     console.warn(
@@ -136,14 +136,14 @@ function warnZeroMatches(checkDir, files, baseFilter, expandedTags, runner) {
     return;
   }
 
-  const selectsSomething = isDetox
+  const selectsSomething = isMobile
     ? pattern => filterTestFiles(files, pattern).length > 0
     : pattern => hasMatch(files, pattern);
 
   // Only the playwright check is an approximation (a regex over spec path/content), so it alone
   // can miss tags that buildTags() attaches at collection time. The detox check *is* how the
   // mobile runner selects specs, so a 0-match there is a real empty run and must stay a warning.
-  const isUnverifiableTag = tag => !isDetox && isRuntimeGeneratedTag(tag);
+  const isUnverifiableTag = tag => !isMobile && isRuntimeGeneratedTag(tag);
 
   for (const tag of expandedTags) {
     if (selectsSomething(tag)) continue;
@@ -160,7 +160,7 @@ function warnZeroMatches(checkDir, files, baseFilter, expandedTags, runner) {
   }
 
   // filterTestFiles already splits on whitespace/","/"|"; the playwright regex needs "|" alternation.
-  const baseFilterPattern = isDetox
+  const baseFilterPattern = isMobile
     ? baseFilter
     : baseFilter.split(/\s+/).filter(Boolean).join("|");
   if (baseFilter && !selectsSomething(baseFilterPattern)) {
@@ -175,7 +175,7 @@ function warnZeroMatches(checkDir, files, baseFilter, expandedTags, runner) {
     }
     // Rerun patterns from a failed-tests summary match whole test titles, which specs build
     // from template strings, so the spec source rarely spells them out.
-    const rerunTitles = isDetox ? [] : splitFilter(baseFilter).filter(isLeafTitlePattern);
+    const rerunTitles = isMobile ? [] : splitFilter(baseFilter).filter(isLeafTitlePattern);
     if (rerunTitles.length > 0) {
       console.warn(
         `::notice title=E2E filter not statically verifiable::${rerunTitles.length} test title pattern(s) can't be matched against the spec source; matching tests can't be detected before the run`,
@@ -202,7 +202,7 @@ export function resolveE2eSelection({
   team = "",
   invertFilter = false,
 } = {}) {
-  const isDetox = runner === "detox";
+  const isMobile = runner === "mobile" || runner === "detox";
   useRepoRootCwd();
   const specRoot = checkDir;
   const specFiles = specRoot ? findSpecFiles(specRoot) : []; // scanned ONCE, reused below
@@ -213,7 +213,7 @@ export function resolveE2eSelection({
   const hasTeam = Boolean(selectedTeam) && selectedTeam !== "all";
 
   const { filter: rawBaseFilter, expandedTags } = resolveBaseFilter(input);
-  const baseFilter = isDetox ? rawBaseFilter : normalizeAlternatives(rawBaseFilter);
+  const baseFilter = isMobile ? rawBaseFilter : normalizeAlternatives(rawBaseFilter);
 
   let ok = true;
   const notes = [];
@@ -277,7 +277,7 @@ export function resolveE2eSelection({
     return { filter, runner_filter: filter, ok: false, notes };
   }
 
-  if (!isDetox) {
+  if (!isMobile) {
     // team AND (test_filter alternatives) AND (@smoke) AND device (added by the composite).
     const runnerFilter = conjunction([
       teamPatterns.join("|"),
@@ -567,7 +567,7 @@ if (process.argv[1] === currentFile) {
       console.error(
         "--list-teams requires --check-dir, e.g.\n" +
           "  node e2e/tooling/filter/resolve.mjs --list-teams --check-dir e2e/desktop/tests --runner playwright\n" +
-          "  node e2e/tooling/filter/resolve.mjs --list-teams --check-dir e2e/mobile/specs  --runner detox",
+          "  node e2e/tooling/filter/resolve.mjs --list-teams --check-dir e2e/mobile/specs  --runner mobile",
       );
       process.exit(1);
     }

@@ -55,6 +55,7 @@ export type ReceiveNoticeView = Readonly<{
   id: ReceiveNoticeKind;
   tone: ReceiveNoticeTone;
   text: string;
+  action?: ReceiveAddressAction;
   learnMore?: ReceiveAddressAction;
 }>;
 

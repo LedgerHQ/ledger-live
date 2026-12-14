@@ -1,40 +1,21 @@
-import { track } from "@shared/analytics";
-import type { SecurityPlatform } from "./logic/securityRows";
-import type { SecuritySettingsValues } from "./types";
-import type { SecurityStateEvent } from "./Security.types";
+import { SETTINGS_TRACKING_PAGES, trackSettingsToggle } from "@features/flow-settings";
 
-const toggleState = (value: boolean) => (value ? "ON" : "OFF");
+type SecurityToggle = "hideBalance" | "appLock" | "biometrics" | "mevProtection";
 
-/** Same event as the discreet mode button of the top bar. */
-export function trackHideBalanceToggle(value: boolean) {
-  track("button_clicked", { button: "Discreet mode", toggle: toggleState(value) });
-}
+/** The `toggle` values of the tracking plan. */
+const TOGGLES: Readonly<Record<SecurityToggle, string>> = {
+  hideBalance: "hide balance",
+  appLock: "app lock",
+  biometrics: "face id",
+  mevProtection: "mev protection",
+};
 
-/** Same event as the legacy MEV protection toggle. */
-export function trackMevProtectionToggle(value: boolean) {
-  track(
-    "toggle_clicked",
-    { toggleAction: toggleState(value), toggle: "MEV", page: "Page Settings General" },
-    { mandatory: true },
+/** MEV protection was mandatory in the legacy screens, so it still is. */
+const MANDATORY_TOGGLES: ReadonlySet<SecurityToggle> = new Set(["mevProtection"]);
+
+export function trackSecurityToggle(id: SecurityToggle, enabled: boolean) {
+  trackSettingsToggle(
+    { toggle: TOGGLES[id], enabled, page: SETTINGS_TRACKING_PAGES.security },
+    { mandatory: MANDATORY_TOGGLES.has(id) },
   );
-}
-
-/**
- * The events the legacy General screens send when the password or MEV protection state changes.
- * The password events are desktop's: the mobile screens never sent them.
- */
-export function getSecurityStateEvents(
-  values: Pick<SecuritySettingsValues, "passwordSet" | "mevProtection">,
-  platform: SecurityPlatform,
-): readonly SecurityStateEvent[] {
-  const mevEvent = {
-    id: "mevProtection",
-    event: values.mevProtection ? "mev_activated" : "mev_disactivated",
-  };
-  if (platform === "mobile") return [mevEvent];
-
-  return [
-    { id: "appLock", event: values.passwordSet ? "PasswordEnabled" : "PasswordDisabled" },
-    mevEvent,
-  ];
 }

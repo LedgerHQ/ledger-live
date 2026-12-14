@@ -1,6 +1,11 @@
 import React from "react";
 import { CryptoIcon } from "@ledgerhq/crypto-icons";
+import { AssetDetailAbout } from "@features/flow-asset-detail-about";
+import { AssetDetailNews } from "@features/flow-asset-detail-news";
 import { getValidCryptoIconSize } from "~/renderer/utils/cryptoIconSize";
+import { AssetDetailBorrowCta } from "LLD/features/Borrow/components/AssetDetailBorrowCta";
+import { ASSET_DETAIL_TRACKING_PAGE_NAME } from "./constants";
+import { AssetDetailPerpsCta } from "./components/AssetDetailPerpsCta";
 import { AssetHeader } from "./components/AssetHeader";
 import { ActionBar } from "./components/ActionBar";
 import { ChartSection } from "./components/ChartSection";
@@ -114,6 +119,13 @@ export function AssetDetailView({ viewModel }: AssetDetailViewProps) {
           isMarketLoading={isMarketLoading}
         />
 
+        <AssetDetailBorrowCta
+          distributionItem={distributionItem}
+          trackingPage={ASSET_DETAIL_TRACKING_PAGE_NAME}
+        />
+
+        <AssetDetailPerpsCta currencyId={ledgerId} trackingPage={ASSET_DETAIL_TRACKING_PAGE_NAME} />
+
         {showPortfolioSections && (
           <AddressListSection
             distributionItem={distributionItem}
@@ -138,6 +150,10 @@ export function AssetDetailView({ viewModel }: AssetDetailViewProps) {
           distributionItem={distributionItem}
           isLoading={portfolioSectionLoading}
         />
+
+        <AssetDetailNews marketId={marketData.marketId} />
+
+        <AssetDetailAbout ledgerId={ledgerId} />
       </div>
     </div>
   );

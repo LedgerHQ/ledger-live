@@ -26,7 +26,6 @@ import { getDefaultAccountName } from "@domain/entity-account-name";
 import { selectContacts } from "@domain/entity-contact";
 import { buildContactsGlobalProperties } from "@features/platform-contacts";
 import { getPayAttributes } from "./getPayAttributes";
-import { getSwapConsoleAbtestAttributes } from "./getSwapConsoleAbtestAttributes";
 import { getServicesEntryPointsAttributes } from "@features/flow-portfolio-services-entry-points";
 import { getAgentIntentAttributes } from "@features/flow-agent-intent-entry-points";
 import { getNewReceiveFlowAttributes } from "@features/flow-receive";
@@ -76,8 +75,10 @@ import { getWallet40Attributes } from "@ledgerhq/live-common/analytics/featureFl
 import { getNewSendFlowAttribute } from "@ledgerhq/live-common/analytics/featureFlagHelpers/newSendFlow";
 import { getRecoverV2Attribute } from "@ledgerhq/live-common/analytics/featureFlagHelpers/recoverV2";
 import { getRemoteABTestingAttributes } from "@ledgerhq/live-common/analytics/remoteABTesting/remoteABTestingAnalytics";
+import { getLldWalletApiDeviceIntentSignAttributes } from "./getLldWalletApiDeviceIntentSignAttributes";
 import { scrubAccountId } from "../helpers/scrubAccountId";
 import { getContentAbTestTracking } from "@features/platform-content-ab-tests";
+import { getNewSettingsTrackingValue } from "@features/flow-settings";
 
 type ReduxStore = Redux.MiddlewareAPI<Redux.Dispatch<Redux.UnknownAction>, State>;
 
@@ -256,6 +257,9 @@ const getMandatoryProperties = (store: ReduxStore) => {
   const analyticsInfo = analyticsConsentInfoSelector(state);
   const language = languageSelector(state);
   const abTests = getContentAbTestTracking(language);
+  const newSettings = getNewSettingsTrackingValue(analyticsFeatureFlagMethod?.("newSettings"));
+  const addAccountDeviceIntent =
+    analyticsFeatureFlagMethod?.("addAccountDeviceIntent")?.enabled ?? false;
   return {
     devModeEnabled,
     optInAnalytics: analyticsEnabled,
@@ -264,6 +268,8 @@ const getMandatoryProperties = (store: ReduxStore) => {
     readOnlyMode,
     analyticsInfo,
     ab_tests: abTests,
+    newSettings,
+    addAccountDeviceIntent,
   };
 };
 
@@ -290,9 +296,6 @@ const extraProperties = (store: ReduxStore) => {
   const hasCompletedOnboarding = hasCompletedOnboardingSelector(state);
 
   const ptxAttributes = getPtxAttributes();
-  const ldmkSolanaSigner = analyticsFeatureFlagMethod
-    ? analyticsFeatureFlagMethod("ldmkSolanaSigner")
-    : { enabled: false };
   const ldmkCosmosSigner = analyticsFeatureFlagMethod
     ? analyticsFeatureFlagMethod("ldmkCosmosSigner")
     : { enabled: false };
@@ -348,9 +351,6 @@ const extraProperties = (store: ReduxStore) => {
   );
   const newSendFlow = getNewSendFlowAttribute(analyticsFeatureFlagMethod);
   const recoverV2 = getRecoverV2Attribute(analyticsFeatureFlagMethod);
-  const lwdSwapConsoleAbtest = getSwapConsoleAbtestAttributes(
-    analyticsFeatureFlagMethod?.("lwdSwapConsoleAbtest"),
-  );
   const entryPointsServices = getServicesEntryPointsAttributes(
     analyticsFeatureFlagMethod?.("entryPointsServices"),
   );
@@ -359,8 +359,10 @@ const extraProperties = (store: ReduxStore) => {
   const accountDetailFeature = analyticsFeatureFlagMethod?.("accountDetail");
   const accountDetail = accountDetailFeature?.enabled ?? false;
   const accountDetailAnalyticsBanner = isAccountDetailAnalyticsBannerEnabled(accountDetailFeature);
-  const newSettings = analyticsFeatureFlagMethod?.("newSettings")?.enabled ?? false;
   const remoteABTestingAttributes = getRemoteABTestingAttributes(analyticsFeatureFlagMethod);
+  const lldWalletApiDeviceIntentSignAttributes = getLldWalletApiDeviceIntentSignAttributes(
+    analyticsFeatureFlagMethod?.("lldWalletApiDeviceIntentSign"),
+  );
   const payAttributes = getPayAttributes(
     state,
     analyticsFeatureFlagMethod?.("lwdPayTab")?.enabled ?? false,
@@ -404,7 +406,6 @@ const extraProperties = (store: ReduxStore) => {
       readOnlyMode,
       hasCompletedOnboarding,
     ),
-    isLDMKSolanaSignerEnabled: ldmkSolanaSigner?.enabled,
     isLDMKCosmosSignerEnabled: ldmkCosmosSigner?.enabled,
     isLDMKPolkadotSignerEnabled: ldmkPolkadotSigner?.enabled,
     isLDMKTronSignerEnabled: ldmkTronSigner?.enabled,
@@ -417,15 +418,14 @@ const extraProperties = (store: ReduxStore) => {
     ...onboardingCounterfeitWarningAttributes,
     newSendFlow,
     recoverV2,
-    lwdSwapConsoleAbtest,
     entryPointsServices,
     agentIntent,
     newReceive,
     accountDetail,
     accountDetailAnalyticsBanner,
-    newSettings,
     ...remoteABTestingAttributes,
     ...deviceOnboardingTraits(analyticsFeatureFlagMethod?.("deviceOnboarding")),
+    ...lldWalletApiDeviceIntentSignAttributes,
   };
 };
 

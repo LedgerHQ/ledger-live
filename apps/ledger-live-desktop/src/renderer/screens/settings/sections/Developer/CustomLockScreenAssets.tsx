@@ -16,7 +16,6 @@ import { AnimationWrapper } from "~/renderer/components/DeviceAction/rendering";
 
 const CustomLockScreenAssets = () => {
   const navigate = useNavigate();
-  const type: Theme["theme"] = useTheme().theme;
 
   const onBack = useCallback(() => {
     navigate("/settings/developer");
@@ -24,9 +23,6 @@ const CustomLockScreenAssets = () => {
 
   const [deviceModelId, setDeviceModelId] = useState<CLSSupportedDeviceModelId>(DeviceModelId.stax);
 
-  const [percentage, setPercentage] = useState<number>(0);
-
-  const fixedPercentage = percentage === 99 ? 100 : percentage; // Nb there's a bug in the slider
   return (
     <Box grow shrink p={3}>
       <Flex justifyContent="space-between" alignItems="center" margin={4}>
@@ -45,6 +41,18 @@ const CustomLockScreenAssets = () => {
       <Box py={3}>
         <DeviceModelPicker deviceModelId={deviceModelId} onChange={setDeviceModelId} />
       </Box>
+      <CustomLockScreenPreview deviceModelId={deviceModelId} />
+    </Box>
+  );
+};
+
+export function CustomLockScreenPreview({
+  deviceModelId,
+}: Readonly<{ deviceModelId: CLSSupportedDeviceModelId }>) {
+  const type: Theme["theme"] = useTheme().theme;
+  const [percentage, setPercentage] = useState(0);
+  return (
+    <>
       <Box horizontal alignItems="center" justifyContent="space-between" p={5} height={400}>
         <AnimationWrapper style={{ maxWidth: 300 }}>
           <Animation animation={getDeviceAnimation(deviceModelId, type, "allowManager")} />
@@ -52,30 +60,17 @@ const CustomLockScreenAssets = () => {
         <FramedPicture
           deviceModelId={deviceModelId}
           source={source}
-          loadingProgress={+(fixedPercentage / 100).toFixed(2)}
+          loadingProgress={percentage / 100}
         />
         <AnimationWrapper style={{ marginLeft: 20 }}>
           <FramedPicture deviceModelId={deviceModelId} source={source} showConfirmationButton />
         </AnimationWrapper>
       </Box>
       <Box py={3} width={500} alignSelf={"center"}>
-        <Slider
-          value={percentage}
-          onChange={(number: React.SetStateAction<number>) => {
-            setPercentage(number);
-          }}
-          steps={100}
-          error={undefined}
-        />
+        <Slider value={percentage} onChange={setPercentage} steps={101} error={undefined} />
       </Box>
-      {/* Murdered the scaling concept until it's done to all lotties, sorry. */}
-      {/* <Box horizontal>
-        <Button onClick={() => setScale(0.8)}>{"x0.8"}</Button>
-        <Button onClick={() => setScale(1)}>{"x1"}</Button>
-        <Button onClick={() => setScale(2)}>{"x2"}</Button>
-      </Box> */}
-    </Box>
+    </>
   );
-};
+}
 
 export default CustomLockScreenAssets;

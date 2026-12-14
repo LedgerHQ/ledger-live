@@ -23,6 +23,7 @@ jest.mock("~/renderer/logger", () => ({
   },
 }));
 
+import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
 import type { FeatureId } from "@shared/feature-flags";
 import createStore from "~/state-manager/configureStore";
 import type { State } from "~/renderer/reducers";
@@ -34,8 +35,11 @@ const createStoreWithAnalytics = () =>
     state: {
       settings: {
         ...SETTINGS_INITIAL_STATE,
-        shareAnalytics: true,
-        sharePersonalizedRecommandations: false,
+      },
+      settingsPrivacy: {
+        ...settingsPrivacyInitialState,
+        analytics: true,
+        personalizedRecommendations: false,
       },
     } as State,
     fetchRemoteFlags: null,
@@ -57,7 +61,7 @@ describe("segment deviceOnboarding traits", () => {
     setAnalyticsFeatureFlagMethod(null);
   });
 
-  it("sends each deviceOnboarding param when the flag is enabled", async () => {
+  it("sends the flag and each param when the flag is enabled", async () => {
     stubDeviceOnboardingFlag({
       enabled: true,
       params: {
@@ -73,27 +77,33 @@ describe("segment deviceOnboarding traits", () => {
 
     expect(lastIdentifyTraits()).toEqual(
       expect.objectContaining({
-        offerLedgerSync: true,
-        connectSeededDevice: true,
-        connectUnseededDevice: false,
-        unifiedEntryPoints: false,
-        recover: true,
+        deviceOnboarding: {
+          enabled: true,
+          offerLedgerSync: true,
+          connectSeededDevice: true,
+          connectUnseededDevice: false,
+          unifiedEntryPoints: false,
+          recover: true,
+        },
       }),
     );
   });
 
-  it("sends every deviceOnboarding param as false when the flag is not loaded", async () => {
+  it("sends the flag and every param as false when the flag is not loaded", async () => {
     stubDeviceOnboardingFlag(null);
 
     await startAnalytics(createStoreWithAnalytics());
 
     expect(lastIdentifyTraits()).toEqual(
       expect.objectContaining({
-        offerLedgerSync: false,
-        connectSeededDevice: false,
-        connectUnseededDevice: false,
-        unifiedEntryPoints: false,
-        recover: false,
+        deviceOnboarding: {
+          enabled: false,
+          offerLedgerSync: false,
+          connectSeededDevice: false,
+          connectUnseededDevice: false,
+          unifiedEntryPoints: false,
+          recover: false,
+        },
       }),
     );
   });

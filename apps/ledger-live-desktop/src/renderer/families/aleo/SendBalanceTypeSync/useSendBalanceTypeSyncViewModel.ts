@@ -6,9 +6,8 @@ import { formatCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
 import { getAccountCurrency } from "@ledgerhq/live-common/account/index";
 import {
   getMaxPrivateRecordsForAccount,
+  getRecordLimitedAmount,
   isAleoAccount,
-  selectPrivateRecordsForAmount,
-  sumPrivateRecords,
 } from "@ledgerhq/live-common/families/aleo/utils";
 import type {
   AleoAccount,
@@ -51,22 +50,6 @@ function getSendingAccount(
     ? syncedAccount.subAccounts?.find(subAccount => subAccount.id === transaction.subAccountId)
     : syncedAccount;
   return sendingAccount && isAleoAccount(sendingAccount) ? sendingAccount : null;
-}
-
-function getRecordLimitedAmount(account: AleoAccount | AleoTokenAccount): BigNumber | null {
-  const unspentRecords =
-    (account.type === "TokenAccount"
-      ? account.unspentPrivateRecords
-      : account.aleoResources?.unspentPrivateRecords) ?? [];
-  const maxRecords = getMaxPrivateRecordsForAccount(account);
-  const spendableRecordCount = unspentRecords.filter(record =>
-    new BigNumber(record.microcredits).isGreaterThan(0),
-  ).length;
-  if (spendableRecordCount <= maxRecords) return null;
-
-  return sumPrivateRecords(
-    selectPrivateRecordsForAmount({ unspentRecords, targetAmount: null, maxRecords }),
-  );
 }
 
 export function useSendBalanceTypeSyncViewModel({

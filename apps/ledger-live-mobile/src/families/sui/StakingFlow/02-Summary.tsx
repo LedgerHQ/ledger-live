@@ -46,9 +46,9 @@ export default function StakingSummary({ navigation, route }: Props) {
 
   invariant(account, "account must be defined");
 
-  const validators = useLedgerFirstShuffledValidatorsSui("");
-  const chosenValidator = validator || validators[0];
   const mainAccount = getMainAccount(account, parentAccount);
+  const validators = useLedgerFirstShuffledValidatorsSui(mainAccount.currency, "");
+  const chosenValidator = validator || validators[0];
   const bridge = useAccountBridge<SuiTransaction>(account, parentAccount);
 
   const { transaction, updateTransaction, setTransaction, status, bridgePending, bridgeError } =

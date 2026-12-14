@@ -38,8 +38,8 @@ export class ModularDialog extends Dialog {
     return await this.selectAccountByName(account);
   }
 
-  async clickOnAddAndExistingAccount() {
-    return await this.clickOnAddAndExistingAccountButton();
+  async clickOnAddAnExistingAccount() {
+    return await this.clickOnAddAnExistingAccountButton();
   }
 
   // ===== Original methods (kept for backward compatibility) =====
@@ -85,7 +85,7 @@ export class ModularDialog extends Dialog {
     return await this.accountDialog.selectAccountRow(account);
   }
 
-  async clickOnAddAndExistingAccountButton() {
-    return await this.accountDialog.clickOnAddAndExistingAccountButton();
+  async clickOnAddAnExistingAccountButton() {
+    return await this.accountDialog.clickOnAddAnExistingAccountButton();
   }
 }

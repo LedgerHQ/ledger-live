@@ -48,7 +48,7 @@ function CardOverlay({ tag, isDismissable, onDismiss }: CardOverlayProps) {
           aria-label="Dismiss"
           data-testid="small-square-card-close"
           onClick={handleClose}
-          className="pointer-events-auto ml-auto shrink-0 text-muted"
+          className="pointer-events-auto ms-auto shrink-0 text-muted"
         />
       ) : null}
     </div>

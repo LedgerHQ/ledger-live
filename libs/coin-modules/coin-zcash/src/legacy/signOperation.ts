@@ -5,17 +5,17 @@ import * as utils from "@ledgerhq/wallet-btc/utils";
 import type { Account as WalletAccount, TransactionInfo } from "@ledgerhq/wallet-btc/index";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import type { AccountBridge, Operation, SignOperationEvent } from "@ledgerhq/types-live";
-import type { BitcoinCreateTransactionLike } from "@ledgerhq/live-signer-zcash";
 import type { ZcashContext } from "../config";
 import type { BtcInputRef, Transaction, ZcashAccount } from "../types/bridge";
-import type { SignerContext } from "../types/signer";
+import type { BitcoinCreateTransactionLike, SignerContext } from "../types/signer";
 import { marginalFeeFor } from "../logic/coin-selection";
 import {
   buildLegacyTransaction,
   buildPreparedLegacyTransaction,
   resolveWalletAccount,
 } from "./buildTransaction";
-import { zcashNetworkOf, type ZcashNetwork } from "../logic/network";
+import { nu8ActivationHeightOf, zcashNetworkOf, type ZcashNetwork } from "../logic/network";
+import { UNSUPPORTED_V7_SOURCE_ERROR_NAME, ZcashV7FundsNotSpendable } from "../types/errors";
 
 // The signer recognises Zcash by the "zcash" marker alone (both networks), and "sapling"
 // selects the post-Sapling transaction layout.
@@ -62,6 +62,7 @@ function toPaymentArg(
   walletAccount: WalletAccount,
   txInfo: TransactionInfo,
   network: ZcashNetwork,
+  nu8ActivationHeight: number | undefined,
   callbacks: Pick<
     BitcoinCreateTransactionLike,
     "onDeviceSignatureRequested" | "onDeviceSignatureGranted"
@@ -84,6 +85,7 @@ function toPaymentArg(
     }),
     additionals: ZCASH_ADDITIONALS,
     network,
+    ...(nu8ActivationHeight !== undefined && { nu8ActivationHeight }),
     ...callbacks,
   };
 }
@@ -105,19 +107,29 @@ const makeLegacySignOperation =
       (async () => {
         const walletAccount = await resolveWalletAccount(context, account);
         const txInfo = await build(walletAccount, account, transaction);
+        const { nu8 } = await context.config(account.currency.id);
         // The caller unsubscribes when the user dismisses the send; the device must
         // not then be asked to sign it.
         if (subscriber.closed) return;
 
-        const signature = await signerContext(deviceId, signer =>
-          signer.createPaymentTransaction(
-            toPaymentArg(walletAccount, txInfo, zcashNetworkOf(account.currency.id), {
-              onDeviceSignatureRequested: () =>
-                subscriber.next({ type: "device-signature-requested" }),
-              onDeviceSignatureGranted: () => subscriber.next({ type: "device-signature-granted" }),
-            }),
-          ),
+        const paymentArg = toPaymentArg(
+          walletAccount,
+          txInfo,
+          zcashNetworkOf(account.currency.id),
+          nu8ActivationHeightOf(nu8),
+          {
+            onDeviceSignatureRequested: () =>
+              subscriber.next({ type: "device-signature-requested" }),
+            onDeviceSignatureGranted: () => subscriber.next({ type: "device-signature-granted" }),
+          },
         );
+        const signature = await signerContext(deviceId, signer =>
+          signer.createPaymentTransaction(paymentArg),
+        ).catch((error: unknown) => {
+          throw (error as Error | undefined)?.name === UNSUPPORTED_V7_SOURCE_ERROR_NAME
+            ? new ZcashV7FundsNotSpendable()
+            : error;
+        });
 
         const fee = new BigNumber(txInfo.fee);
         const inputRefs: BtcInputRef[] = txInfo.inputs.flatMap(input =>

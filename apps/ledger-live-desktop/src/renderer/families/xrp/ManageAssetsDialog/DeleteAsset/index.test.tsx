@@ -13,6 +13,7 @@ import {
   makeXrpTokenAccount,
 } from "../../__mocks__/account.mock";
 import { mockBroadcast, mockSignedInput, signedOperation } from "../../__mocks__/signing.mock";
+import { getTrackedScreens } from "../../__mocks__/tracking.mock";
 
 const mockNavigate = jest.fn();
 const mockUseBridgeTransaction = jest.fn();
@@ -254,5 +255,64 @@ describe("xrp DeleteAsset", () => {
     await user.click(await screen.findByRole("button", { name: "Cancel on device" }));
 
     expect(screen.getByTestId("xrp-delete-asset-confirm")).toBeVisible();
+  });
+
+  describe("tracking", () => {
+    it("tracks the balance screen", () => {
+      renderDeleteAsset({ ...emptyMptAccount, balance: new BigNumber(5) });
+
+      expect(getTrackedScreens()).toEqual(["XrpManageTokenFlow DeleteBlocked"]);
+    });
+
+    it("tracks the confirmation", () => {
+      renderDeleteAsset(emptyMptAccount);
+
+      expect(getTrackedScreens()).toEqual(["XrpManageTokenFlow DeleteConfirm"]);
+    });
+
+    it("tracks the fee shortfall", async () => {
+      mockStatus.errors = {
+        amount: Object.assign(new Error(), {
+          name: "NotEnoughSpendableBalance",
+          minimumAmount: "0.000012 XRP",
+        }),
+      };
+      const { user } = renderDeleteAsset(emptyMptAccount);
+
+      await user.click(getContinue());
+
+      expect(getTrackedScreens()).toEqual([
+        "XrpManageTokenFlow DeleteConfirm",
+        "XrpManageTokenFlow DeleteFeeError",
+      ]);
+    });
+
+    it("tracks the success", async () => {
+      mockBroadcast.mockResolvedValue(signedOperation.operation);
+      const { user } = renderDeleteAsset(emptyIouAccount);
+
+      await user.click(getContinue());
+      await user.click(await screen.findByRole("button", { name: "Sign on device" }));
+      await screen.findByTestId("xrp-signature-success");
+
+      expect(getTrackedScreens()).toEqual([
+        "XrpManageTokenFlow DeleteConfirm",
+        "XrpManageTokenFlow DeleteSuccess",
+      ]);
+    });
+
+    it("tracks a failed broadcast", async () => {
+      mockBroadcast.mockRejectedValue(new Error("network down"));
+      const { user } = renderDeleteAsset(emptyMptAccount);
+
+      await user.click(getContinue());
+      await user.click(await screen.findByRole("button", { name: "Sign on device" }));
+      await screen.findByTestId("xrp-signature-error");
+
+      expect(getTrackedScreens()).toEqual([
+        "XrpManageTokenFlow DeleteConfirm",
+        "XrpManageTokenFlow DeleteError",
+      ]);
+    });
   });
 });

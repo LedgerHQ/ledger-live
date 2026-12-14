@@ -1,7 +1,13 @@
-import React from "react";
-import { BottomSheetHeader, BottomSheetView } from "@ledgerhq/lumen-ui-rnative";
+import React, { useEffect, useRef } from "react";
+import type { BottomSheetModal, BottomSheetModalProps } from "@gorhom/bottom-sheet";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  BottomSheet,
+  BottomSheetHeader,
+  BottomSheetView,
+  type BottomSheetProps,
+} from "@ledgerhq/lumen-ui-rnative";
 import { NetworkHelpPanel } from "@features/flow-receive";
-import { QueuedBottomSheet, useBottomSheetBottomInset } from "@shared/ui-queued-bottom-sheet";
 import { useTranslation } from "~/context/Locale";
 import type { NetworkHelp } from "../hooks/useNetworkHelp";
 
@@ -11,29 +17,45 @@ type NetworkHelpSheetProps = Readonly<{
   networkHelp: NetworkHelp;
 }>;
 
+const PushedBottomSheet = BottomSheet as React.FC<
+  BottomSheetProps & Pick<BottomSheetModalProps, "stackBehavior">
+>;
+
 function NetworkHelpSheetContent({ currencyName }: Readonly<{ currencyName: string }>) {
   const { t } = useTranslation();
-  const bottomInset = useBottomSheetBottomInset();
+  const insets = useSafeAreaInsets();
 
   return (
-    <BottomSheetView style={{ paddingBottom: bottomInset + CONTENT_BOTTOM_SPACING }}>
+    <BottomSheetView style={{ paddingBottom: insets.bottom + CONTENT_BOTTOM_SPACING }}>
       <BottomSheetHeader density="expanded" title={t("receiveAddress.networkHelp.title")} />
       <NetworkHelpPanel currencyName={currencyName} />
     </BottomSheetView>
   );
 }
 
-/** "How to select the network?", in place of the drawer, which comes back once it closes. */
+/**
+ * "How to select the network?", above the drawer, which stays open underneath.
+ * Not a QueuedBottomSheet on purpose: the queue shows one sheet at a time.
+ */
 export function NetworkHelpSheet({ networkHelp }: NetworkHelpSheetProps) {
+  const sheetRef = useRef<BottomSheetModal>(null);
+  const { isOpen, close } = networkHelp;
+
+  useEffect(() => {
+    if (isOpen) sheetRef.current?.present();
+    else sheetRef.current?.dismiss();
+  }, [isOpen]);
+
   return (
-    <QueuedBottomSheet
-      isRequestingToBeOpened={networkHelp.isOpen}
-      onClose={networkHelp.close}
+    <PushedBottomSheet
+      ref={sheetRef}
+      stackBehavior="push"
+      snapPoints={null}
       enableDynamicSizing
-      contentHasBottomSpace
+      onDismiss={close}
       testID="modular-drawer-network-help-sheet"
     >
       <NetworkHelpSheetContent currencyName={networkHelp.currencyName} />
-    </QueuedBottomSheet>
+    </PushedBottomSheet>
   );
 }

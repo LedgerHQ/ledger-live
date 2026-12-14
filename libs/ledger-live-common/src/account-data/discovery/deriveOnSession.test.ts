@@ -1,6 +1,6 @@
 import { Observable, of, throwError } from "rxjs";
 import Transport from "@ledgerhq/hw-transport";
-import { candidateOf } from "@domain/entity-derivation";
+import { candidateOf } from "@features/platform-account-discovery/testing";
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
 import { deriveOnSession, deriveOnTransport, type RunDeviceJob } from "./deriveOnSession";
 import type { DeviceManagementKit } from "@ledgerhq/device-management-kit";

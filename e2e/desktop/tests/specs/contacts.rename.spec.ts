@@ -80,7 +80,6 @@ test.describe("Contacts - rename with an address (mock server)", () => {
 
   test.use({
     teamOwner: Team.WALLET_XP,
-    userdata: "skip-onboarding-with-last-seen-device",
     settings: { hasDismissedContactsFeatureIntroduction: true },
     featureFlags: CONTACTS_FEATURE_FLAGS,
     cliCommands: [],
@@ -122,10 +121,10 @@ test.describe("Contacts - rename with an address (mock server)", () => {
       await app.contacts.detail.enterAddress(ETHEREUM_ADDRESS);
       await mockServer.confirmDeviceIntent(page);
       await app.contacts.detail.expectDeviceIntentFinished();
-      await app.contacts.detail.expectAddressSaved(
-        ETHEREUM_ADDRESS.savedValue,
-        ETHEREUM_ADDRESS.networkId,
-      );
+      await app.contacts.detail.expectAddressSaved({
+        address: ETHEREUM_ADDRESS.savedValue,
+        networkId: ETHEREUM_ADDRESS.networkId,
+      });
 
       await mockServer.mockDashboardRename();
       await app.contacts.renameContact(RENAMED_CONTACT_NAME);

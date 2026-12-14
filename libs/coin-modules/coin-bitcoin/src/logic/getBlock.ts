@@ -33,7 +33,13 @@ export function toBlockTransaction(tx: ExplorerTx): BlockTransaction {
     }
   }
 
-  const transaction: BlockTransaction = { hash: txidOf(tx), failed: false, operations, fees };
+  const transaction: BlockTransaction = {
+    hash: txidOf(tx),
+    failed: false,
+    operations,
+    fees,
+    feesAsset: { type: "native" },
+  };
   if (senders.length === 1) {
     transaction.feesPayer = senders[0];
   }

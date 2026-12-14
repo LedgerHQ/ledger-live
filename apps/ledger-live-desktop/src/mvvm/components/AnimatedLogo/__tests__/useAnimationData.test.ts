@@ -1,3 +1,4 @@
+import { settingsThemeInitialState } from "@features/platform-settings-theme";
 import { renderHook } from "tests/testSetup";
 import { useAnimationData } from "../useAnimationData";
 
@@ -9,7 +10,10 @@ jest.mock("../light/expand.json", () => ({ light: "expand" }));
 describe("useAnimationData", () => {
   it("should return dark animations when theme is dark", () => {
     const { result } = renderHook(() => useAnimationData(), {
-      initialState: { settings: { theme: "dark" } },
+      initialState: {
+        settings: {},
+        settingsTheme: { ...settingsThemeInitialState, theme: "dark" as const },
+      },
     });
 
     expect(result.current).toEqual({
@@ -21,7 +25,10 @@ describe("useAnimationData", () => {
 
   it("should return light animations when theme is light", () => {
     const { result } = renderHook(() => useAnimationData(), {
-      initialState: { settings: { theme: "light" } },
+      initialState: {
+        settings: {},
+        settingsTheme: { ...settingsThemeInitialState, theme: "light" as const },
+      },
     });
 
     expect(result.current).toEqual({
@@ -33,7 +40,10 @@ describe("useAnimationData", () => {
 
   it("should follow OS theme when theme is not set (system mode)", () => {
     const { result } = renderHook(() => useAnimationData(), {
-      initialState: { settings: { theme: null } },
+      initialState: {
+        settings: {},
+        settingsTheme: { ...settingsThemeInitialState, theme: "system" as const },
+      },
     });
 
     // JSDOM matchMedia defaults to prefers-color-scheme: light

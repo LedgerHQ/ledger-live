@@ -32,6 +32,7 @@ const BAD_USAGE_OF_DEVICE = [
   "LockedDeviceError",
   "ManagerDeviceLocked",
   "PairingFailed",
+  "Please enable Blind signing in the Celo app",
   "UnresponsiveDeviceError",
   "UserRefusedOnDevice",
   "VechainAppPleaseEnableContractDataAndMultiClause",

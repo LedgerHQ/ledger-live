@@ -12,13 +12,6 @@ import type { Account, AccountLike, TokenAccount } from "@ledgerhq/types-live";
 import type { TokenCurrency } from "@domain/entity-currency-token";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
-import { resolveWalletApiSpendableBalance } from "@ledgerhq/live-common/wallet-api/converters";
-import aleoExtensions from "@ledgerhq/live-common/families/aleo/bridgeExtensions";
-import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
-
-jest.mock("@ledgerhq/live-common/bridge/index", () => ({
-  getAccountBridge: jest.fn(),
-}));
 
 const mockNavigate = jest.fn();
 const mockNavigation: Partial<NavigationProp<Record<string, never>>> = {
@@ -159,7 +152,6 @@ describe("useDeviceNavigation - Aleo ARC-22 token with no sub-account", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    jest.mocked(getAccountBridge).mockReturnValue(aleoExtensions as never);
   });
 
   /** Picks `token` in the drawer, then replays the device flow success with `aleoAccount`. */
@@ -198,15 +190,10 @@ describe("useDeviceNavigation - Aleo ARC-22 token with no sub-account", () => {
   it.each([
     ["USAD", makeArc22Token("usad", "USAD", "usad_stablecoin.aleo")],
     ["USDCx", makeArc22Token("usdcx", "USDCx", "usdcx_stablecoin.aleo")],
-  ])("resolves a usable wallet-api spendable balance for %s", async (_ticker, token) => {
-    const [account, parent] = selectTokenThenAddAccount(token);
+  ])("hands the wallet-api a zero spendable balance for %s", (_ticker, token) => {
+    const [account] = selectTokenThenAddAccount(token);
 
-    // Same call the account.request / account.list handlers make (wallet-api/react.ts:611, :644).
-    // Undefined here is what used to reach the wallet-api serializer and throw
-    // "Cannot read properties of undefined (reading 'toString')".
-    const spendableBalance = await resolveWalletApiSpendableBalance(account, parent);
-
-    expect(BigNumber.isBigNumber(spendableBalance)).toBe(true);
-    expect(spendableBalance).toEqual(new BigNumber(0));
+    expect(BigNumber.isBigNumber(account.spendableBalance)).toBe(true);
+    expect(account.spendableBalance).toEqual(new BigNumber(0));
   });
 });

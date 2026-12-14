@@ -1,5 +1,7 @@
 import { mergeAssetsDataPages } from "./pagination";
 import { AggregatedAssetIdSchema } from "@domain/entity-aggregated-asset";
+import { mockCryptoAssetMeta } from "@domain/entity-aggregated-asset/schema.mock";
+import { mockInterestRate } from "@domain/entity-interest-rate/schema.mock";
 import type { AssetsDataWithPagination } from "./types";
 
 const btc = AggregatedAssetIdSchema.parse("btc");
@@ -43,7 +45,7 @@ describe("mergeAssetsDataPages", () => {
           cryptoAssets: { [btc]: { id: btc, ticker: "BTC", name: "Bitcoin", assetsIds: {} } },
           networks: { bitcoin: { id: "bitcoin", name: "Bitcoin" } },
           interestRates: {
-            btc: { currencyId: "btc", rate: 1, type: "APY", fetchAt: "2026-01-01" },
+            btc: mockInterestRate({ currencyId: "btc", rate: 1, type: "APY" }),
           },
           markets: { btc: { price: 1 } },
         }),
@@ -51,7 +53,7 @@ describe("mergeAssetsDataPages", () => {
           cryptoAssets: { [eth]: { id: eth, ticker: "ETH", name: "Ether", assetsIds: {} } },
           networks: { ethereum: { id: "ethereum", name: "Ethereum" } },
           interestRates: {
-            eth: { currencyId: "eth", rate: 2, type: "APR", fetchAt: "2026-01-01" },
+            eth: mockInterestRate({ currencyId: "eth", rate: 2, type: "APR" }),
           },
           markets: { eth: { price: 2 } },
         }),
@@ -77,12 +79,22 @@ describe("mergeAssetsDataPages", () => {
       const merged = mergeAssetsDataPages([
         makePage({
           cryptoAssets: {
-            [eth]: { id: eth, ticker: "ETH", name: "Ether", assetsIds: { ethereum: "ethereum" } },
+            [eth]: mockCryptoAssetMeta({
+              id: eth,
+              ticker: "ETH",
+              name: "Ether",
+              assetsIds: { ethereum: "ethereum" },
+            }),
           },
         }),
         makePage({
           cryptoAssets: {
-            [eth]: { id: eth, ticker: "ETH", name: "Ether", assetsIds: { arbitrum: "arbitrum" } },
+            [eth]: mockCryptoAssetMeta({
+              id: eth,
+              ticker: "ETH",
+              name: "Ether",
+              assetsIds: { arbitrum: "arbitrum" },
+            }),
           },
         }),
       ]);

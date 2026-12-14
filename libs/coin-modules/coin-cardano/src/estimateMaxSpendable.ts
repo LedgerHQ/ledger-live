@@ -9,6 +9,7 @@ import BigNumber from "bignumber.js";
 import { buildTransaction } from "./buildTransaction";
 import { createTransaction } from "./createTransaction";
 import type { CardanoContext } from "./config";
+import { isUtxoModelCurrent } from "./logic";
 import { buildPrepareTransaction } from "./prepareTransaction";
 import type { CardanoAccount, Transaction } from "./types";
 
@@ -20,7 +21,10 @@ export const buildEstimateMaxSpendable = (
   return async ({ account, parentAccount, transaction }) => {
     const mainAccount = getMainAccount(account, parentAccount);
 
-    if (mainAccount.cardanoResources.utxos.length === 0) {
+    const hasNoSpendableUtxos =
+      !isUtxoModelCurrent(mainAccount.cardanoResources) ||
+      mainAccount.cardanoResources.utxos.length === 0;
+    if (hasNoSpendableUtxos) {
       return new BigNumber(0);
     }
 

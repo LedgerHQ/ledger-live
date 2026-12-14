@@ -166,6 +166,24 @@ describe("createCoinModuleCallTransmitter", () => {
     expect(transmit(failure("getBalance", "Timeout"))).toBe(true);
   });
 
+  it("caps no_response failures with one budget for every method and currency", () => {
+    const transmit = transmitter(() => config, { clock: () => 0 });
+    const offline = (method: string, network: string): CoinModuleCallEvent => ({
+      ...failure(method, "AxiosError"),
+      network,
+      errorCategory: "no_response",
+    });
+
+    expect([
+      transmit(offline("getBalance", "ethereum")),
+      transmit(offline("lastBlock", "tron")),
+      transmit(offline("listOperations", "ripple")),
+    ]).toEqual([true, true, false]);
+    expect(
+      transmit({ ...failure("getBalance", "AxiosError"), errorCategory: "server_error" }),
+    ).toBe(true);
+  });
+
   it("opens a new budget once the hour has passed", () => {
     let at = 0;
     const transmit = transmitter(() => config, { clock: () => at });

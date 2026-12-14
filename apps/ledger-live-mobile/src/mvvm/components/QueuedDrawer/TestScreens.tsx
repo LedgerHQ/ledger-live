@@ -1,7 +1,6 @@
 import React, { Dispatch, SetStateAction, useCallback, useState } from "react";
-import Button from "~/components/Button";
 import QueuedDrawer from ".";
-import { Flex, Tag, Text } from "@ledgerhq/native-ui";
+import { Box, Button as LumenButton, Tag, Text } from "@ledgerhq/lumen-ui-rnative";
 import ModalLock from "~/components/ModalLock";
 import { useSelector, useDispatch } from "~/context/hooks";
 import { setDebugAppLevelDrawerOpened } from "~/actions/settings";
@@ -11,6 +10,18 @@ import { SettingsNavigatorStackParamList } from "~/components/RootNavigator/type
 import { ScreenName } from "~/const";
 import { StackNavigatorNavigation } from "~/components/RootNavigator/types/helpers";
 import { useQueuedBottomSheetContext } from "@shared/ui-queued-bottom-sheet";
+
+type DebugButtonProps = {
+  title: string;
+  onPress: () => void;
+  testID?: string;
+};
+
+const Button = ({ title, onPress, testID }: DebugButtonProps) => (
+  <LumenButton size="sm" onPress={onPress} testID={testID && `enabled-${testID}`}>
+    {title}
+  </LumenButton>
+);
 
 export enum TestIdPrefix {
   Main = "main",
@@ -74,24 +85,15 @@ const Buttons: React.FC<ButtonsProps> = React.memo(props => {
     [dispatch],
   );
   return (
-    <Flex flexDirection={"column"} rowGap={4}>
+    <Box lx={{ gap: "s16" }}>
+      <Button title={"_clearQueueDIRTYDONOTUSE"} onPress={_clearQueueDIRTYDONOTUSE} />
       <Button
-        size="small"
-        type="main"
-        title={"_clearQueueDIRTYDONOTUSE"}
-        onPress={_clearQueueDIRTYDONOTUSE}
-      />
-      <Button
-        size="small"
         testID={testIds(props.testIdPrefix).closeAllBottomSheetsButton}
-        type="main"
         title={"closeAllBottomSheets"}
         onPress={closeAllBottomSheets}
       />
       <Button
-        size="small"
         testID={testIds(props.testIdPrefix).drawer1Button}
-        type="main"
         title={
           props.drawer1RequestingToBeOpened
             ? "Cancel Request Open Drawer 1"
@@ -100,9 +102,7 @@ const Buttons: React.FC<ButtonsProps> = React.memo(props => {
         onPress={() => props.setDrawer1RequestingToBeOpened(state => !state)}
       />
       <Button
-        size="small"
         testID={testIds(props.testIdPrefix).drawer2Button}
-        type="main"
         title={
           props.drawer2RequestingToBeOpened
             ? "Cancel Request Open Drawer 2"
@@ -111,9 +111,7 @@ const Buttons: React.FC<ButtonsProps> = React.memo(props => {
         onPress={() => props.setDrawer2RequestingToBeOpened(state => !state)}
       />
       <Button
-        size="small"
         testID={testIds(props.testIdPrefix).drawer3Button}
-        type="main"
         title={
           props.drawer3RequestingToBeOpened
             ? "Cancel Request Open Drawer 3"
@@ -122,25 +120,19 @@ const Buttons: React.FC<ButtonsProps> = React.memo(props => {
         onPress={() => props.setDrawer3RequestingToBeOpened(state => !state)}
       />
       <Button
-        size="small"
         testID={testIds(props.testIdPrefix).drawer4ForcingButton}
-        type="main"
         title={
           props.drawer4ForcingToBeOpened ? "Cancel Force Open Drawer 4" : "Force Open Drawer 4"
         }
         onPress={() => props.setDrawer4ForcingToBeOpened(state => !state)}
       />
       <Button
-        size="small"
         testID={testIds(props.testIdPrefix).lockDrawersButton}
-        type="main"
         title={props.areBottomSheetsLocked ? "Unlock Drawers" : "Lock Drawers"}
         onPress={() => props.setAreBottomSheetsLocked(!props.areBottomSheetsLocked)}
       />
       <Button
-        size="small"
         testID={testIds(props.testIdPrefix).debugAppLevelDrawerButton}
-        type="main"
         title={
           isDebugAppLevelDrawerOpened
             ? "Close Debug App Level Drawer"
@@ -149,29 +141,23 @@ const Buttons: React.FC<ButtonsProps> = React.memo(props => {
         onPress={() => handleDebugAppLevelDrawerOpenedChange(!isDebugAppLevelDrawerOpened)}
       />
       <Button
-        size="small"
         testID={testIds(props.testIdPrefix).navigateToEmptyTestScreenButton}
-        type="main"
         title="Navigate to Empty Test Screen"
         onPress={navigateToEmptyTestScreen}
       />
       <Button
-        size="small"
         testID={
           testIds(props.testIdPrefix).navigateToTestScreenWithDrawerRequestingToBeOpenedButton
         }
-        type="main"
         title="Navigate to Test Screen with Drawer Requesting to be Opened"
         onPress={navigateToTestScreenWithDrawerRequestingToBeOpened}
       />
       <Button
-        size="small"
         testID={testIds(props.testIdPrefix).navigateToTestScreenWithDrawerForcingToBeOpenedButton}
-        type="main"
         title="Navigate to Test Screen with Drawer Forcing to be Opened"
         onPress={navigationToTestScreenWithDrawerForcingToBeOpened}
       />
-    </Flex>
+    </Box>
   );
 });
 
@@ -202,9 +188,11 @@ export const MainTestScreen = () => {
   };
 
   return (
-    <Flex flexDirection={"column"} rowGap={4} px={6}>
-      <Flex flexDirection={"row"} columnGap={3} alignItems={"center"} my={5}>
-        <Text variant="tiny">{`Drawers requesting/forcing to be opened: `}</Text>
+    <Box lx={{ gap: "s16", paddingHorizontal: "s24" }}>
+      <Box lx={{ flexDirection: "row", gap: "s12", alignItems: "center", marginVertical: "s20" }}>
+        <Text typography="body4" lx={{ color: "base" }}>
+          {`Drawers requesting/forcing to be opened: `}
+        </Text>
         {[
           drawer1RequestingToBeOpened,
           drawer2RequestingToBeOpened,
@@ -213,13 +201,12 @@ export const MainTestScreen = () => {
         ].map((drawerState, index) => (
           <Tag
             key={index}
-            size="medium"
-            backgroundColor={drawerState ? "success.c70" : "error.c70"}
-          >
-            {index + 1}
-          </Tag>
+            size="md"
+            appearance={drawerState ? "success" : "error"}
+            label={String(index + 1)}
+          />
         ))}
-      </Flex>
+      </Box>
       <Buttons {...mainButtonsProps} testIdPrefix={TestIdPrefix.Main} />
       <QueuedDrawer
         isRequestingToBeOpened={drawer1RequestingToBeOpened}
@@ -250,28 +237,20 @@ export const MainTestScreen = () => {
         <Buttons {...mainButtonsProps} testIdPrefix={TestIdPrefix.InDrawer4} />
       </QueuedDrawer>
       {areBottomSheetsLocked && <ModalLock />}
-    </Flex>
+    </Box>
   );
 };
 
 const NavigateBackButton = () => {
   const navigate = useNavigation();
-  return (
-    <Button
-      size="small"
-      type="main"
-      title="Navigate Back"
-      onPress={navigate.goBack}
-      testID="navigate-back-button"
-    />
-  );
+  return <Button title="Navigate Back" onPress={navigate.goBack} testID="navigate-back-button" />;
 };
 
 export const EmptyScreen = () => {
   return (
-    <Flex>
+    <Box>
       <NavigateBackButton />
-    </Flex>
+    </Box>
   );
 };
 
@@ -281,18 +260,16 @@ export const TestScreenWithDrawerRequestingToBeOpened = () => {
   const handleDrawerClose = useCallback(() => setDrawerRequestingToBeOpened(false), []);
 
   const buttons = (
-    <Flex flexDirection={"column"} rowGap={4}>
+    <Box lx={{ gap: "s16" }}>
       <Button
-        size="small"
-        type="main"
         title={drawerRequestingToBeOpened ? "Cancel Request Open Drawer" : "Request Open Drawer"}
         onPress={() => setDrawerRequestingToBeOpened(state => !state)}
       />
-    </Flex>
+    </Box>
   );
 
   return (
-    <Flex flexDirection={"column"} rowGap={4} px={6}>
+    <Box lx={{ gap: "s16", paddingHorizontal: "s24" }}>
       {buttons}
       <NavigateBackButton />
       <QueuedDrawer
@@ -302,7 +279,7 @@ export const TestScreenWithDrawerRequestingToBeOpened = () => {
       >
         {buttons}
       </QueuedDrawer>
-    </Flex>
+    </Box>
   );
 };
 
@@ -312,18 +289,16 @@ export const TestScreenWithDrawerForcingToBeOpened = () => {
   const handleDrawerClose = useCallback(() => setDrawerForcingToBeOpened(false), []);
 
   const buttons = (
-    <Flex flexDirection={"column"} rowGap={4}>
+    <Box lx={{ gap: "s16" }}>
       <Button
-        size="small"
-        type="main"
         title={drawerForcingToBeOpened ? "Cancel Force Open Drawer" : "Force Open Drawer"}
         onPress={() => setDrawerForcingToBeOpened(state => !state)}
       />
-    </Flex>
+    </Box>
   );
 
   return (
-    <Flex flexDirection={"column"} rowGap={4} px={6}>
+    <Box lx={{ gap: "s16", paddingHorizontal: "s24" }}>
       {buttons}
       <NavigateBackButton />
       <QueuedDrawer
@@ -333,6 +308,6 @@ export const TestScreenWithDrawerForcingToBeOpened = () => {
       >
         {buttons}
       </QueuedDrawer>
-    </Flex>
+    </Box>
   );
 };

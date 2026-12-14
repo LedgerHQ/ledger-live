@@ -24,6 +24,7 @@ import type { PersistedCAL } from "@domain/api-currency-token";
 import type { PersistedIdentities } from "@domain/entity-client-identity";
 import type { PredictionsState } from "@domain/entity-predictions";
 import type { FeatureFlagsState } from "@shared/feature-flags";
+import type { selectPersistedAgentIntentIdentity } from "@domain/entity-agent-intent-identity";
 import type { RestorableLargeScreenUpsellModalState } from "@features/flow-large-screen-upsell";
 import type { PayCardBalanceState } from "@features/flow-pay-balance/state";
 import type { AccountAnalyticsIntroductionState } from "@features/flow-account-detail-analytics-notice/state";
@@ -58,6 +59,8 @@ export type PayCard = PayCardFeatureTourState &
 
 export type TrustchainStore = ReturnType<typeof trustchainStoreSelector>;
 
+type EncryptedUntilUnlocked = string;
+
 // The types seen from the user side.
 type DatabaseValues = {
   accounts: Account[];
@@ -66,6 +69,9 @@ type DatabaseValues = {
   postOnboarding: PostOnboarding;
   settings: Settings;
   trustchain: TrustchainStore;
+  agentIntentIdentity:
+    | NonNullable<ReturnType<typeof selectPersistedAgentIntentIdentity>>
+    | EncryptedUntilUnlocked;
   wallet: ExportedWalletState;
   market: Market;
   marketBanner: MarketBanner;
@@ -239,6 +245,29 @@ export const isEncryptionKeyCorrect = (encryptionKey: string) =>
   db.isEncryptionKeyCorrect(encryptionKey);
 
 export const hasBeenDecrypted = () => db.hasBeenDecrypted();
+
+/**
+ * Reads the identity after the debounced writes reached main, so an older value cannot land after
+ * it. A reset meanwhile leaves `app.json` without it, so the write rejects.
+ */
+export async function persistAgentIntentIdentity(
+  read: () => DatabaseValues["agentIntentIdentity"] | undefined,
+): Promise<void> {
+  const generation = writeGeneration;
+  const assertNotReset = () => {
+    if (generation !== writeGeneration) {
+      throw new Error("The database was reset before the Agent Intent identity was written");
+    }
+  };
+  await flushPendingWrites();
+  const value = read();
+  if (value === undefined) return;
+  assertNotReset();
+  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
+  await db.setKey("app", "agentIntentIdentity", value as Serializable);
+  await db.saveNow("app");
+  assertNotReset();
+}
 
 export const resetAll = () => {
   writeGeneration++;

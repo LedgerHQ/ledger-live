@@ -11,6 +11,7 @@ import { UnsupportedMaxSpendableFilter } from "@ledgerhq/ledger-wallet-framework
 import { resolveFilteredPool } from "../bridge/estimateMaxSpendable";
 import { TRANSPARENT_POOL } from "../bridge/accountBalances";
 import { pendingSpentInputs } from "../bridge/statusHelpers";
+import { classifySourceOutpoints } from "./v7Sources";
 
 /**
  * Max spendable by a transparent send, priced at the rate that covers ZIP-317 for
@@ -35,11 +36,16 @@ export const buildLegacyEstimateMaxSpendable =
       marginalFeeFor(mainAccount, zip2009),
     );
 
+    const { v7Funded, unclassified } = await classifySourceOutpoints(walletAccount);
     const maxSpendable = await wallet.estimateAccountMaxSpendable(
       context.logger,
       walletAccount,
       feePerByte.toNumber(), //!\ wallet-btc handles fees as a JS number
-      pool === TRANSPARENT_POOL ? pendingSpentInputs(mainAccount) : [],
+      [
+        ...(pool === TRANSPARENT_POOL ? pendingSpentInputs(mainAccount) : []),
+        ...v7Funded,
+        ...unclassified,
+      ],
       transaction?.recipient ? [transaction.recipient] : [],
     );
 

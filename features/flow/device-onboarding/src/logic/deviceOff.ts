@@ -1,31 +1,6 @@
 import { asChecksState } from "@features/platform-device-onboarding";
-import { isHoldingLockedScreen, readingState, type HeldState } from "./heldState";
-
-const statesBeforeChecksResume = new Set([
-  "awaitingSessionAfterFirmwareUpdate",
-  readingState,
-  "routing",
-]);
-
-export function isResumingChecks({
-  machineState,
-  onboardedOnEntry,
-  returningFromFirmwareUpdate,
-  heldBackUpdatePending = false,
-}: Readonly<{
-  machineState: string | null;
-  onboardedOnEntry: boolean | null;
-  returningFromFirmwareUpdate: boolean;
-  /** A device set up in this run comes back from its held-back update like a seeded one. */
-  heldBackUpdatePending?: boolean;
-}>): boolean {
-  return (
-    returningFromFirmwareUpdate &&
-    (onboardedOnEntry === true || heldBackUpdatePending) &&
-    machineState !== null &&
-    statesBeforeChecksResume.has(machineState)
-  );
-}
+import { isResumingChecks } from "./funnelPhase";
+import { isHoldingLockedScreen, type HeldState } from "./heldScreen";
 
 export function isDeviceOffWhileHeld({
   machineState,

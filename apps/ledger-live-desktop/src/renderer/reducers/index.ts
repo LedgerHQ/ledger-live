@@ -8,7 +8,7 @@ import dynamicContent, { DynamicContentState } from "./dynamicContent";
 import history, { HistoryState } from "./history";
 import modals, { ModalsState } from "./modals";
 import UI, { UIState } from "./UI";
-import settings, { SettingsState } from "./settings";
+import settings, { SettingsState, initialSettingsLanguageState } from "./settings";
 import { PostOnboardingState } from "@ledgerhq/types-live";
 import postOnboarding from "@ledgerhq/live-common/postOnboarding/reducer";
 import market, { MarketState } from "./market";
@@ -28,13 +28,46 @@ import sendFlow, { SendFlowState } from "./sendFlow";
 import onboarding, { OnboardingState } from "./onboarding";
 import { lldRTKApiReducers, LLDRTKApiState } from "./rtkQueryApi";
 import { accountAliasSlice, type AccountAliasState } from "@domain/entity-account-alias";
+import agentIntentIdentityReducer, {
+  AGENT_INTENT_IDENTITY_KEY,
+  redactAgentIntentIdentityAction,
+  type AgentIntentIdentityState,
+} from "@domain/entity-agent-intent-identity";
 import { identitiesSlice, type IdentitiesState } from "@domain/entity-client-identity";
 import { predictionsSlice, type PredictionsState } from "@domain/entity-predictions";
+import settingsAssetManagement, {
+  settingsAssetManagementInitialState,
+  type SettingsAssetManagementState,
+} from "@domain/entity-settings-asset-management";
+import settingsPrivacy, {
+  settingsPrivacyInitialState,
+  type SettingsPrivacyState,
+} from "@features/platform-settings-privacy";
+import settingsCurrency, {
+  settingsCurrencyInitialState,
+  type SettingsCurrencyState,
+} from "@features/platform-settings-currency";
+import settingsLanguage, { type SettingsLanguageState } from "@features/platform-settings-language";
+import settingsTheme, {
+  settingsThemeInitialState,
+  type SettingsThemeState,
+} from "@features/platform-settings-theme";
+import settingsSecurity, {
+  settingsSecurityInitialState,
+  type SettingsSecurityState,
+} from "@domain/entity-settings-security";
+import { restoreDebugSettings } from "../actions/debugSettings";
 import { supportedFiatsSlice, type SupportedFiatsState } from "@domain/entity-currency-fiat";
 import { contactsSlice, type ContactsState } from "@domain/entity-contact";
+import { deviceOsUpdateSlice, type DeviceOsUpdateState } from "@domain/entity-device-os-update";
 import { accountDataSlice, type AccountDataState } from "@domain/entity-account-data";
 import { accountReceivesSlice, type AccountReceivesState } from "@domain/entity-account-receive";
-import { accountStatusSlice, type AccountStatusState } from "@domain/entity-account-status";
+import { accountStakingSlice, type AccountStakingState } from "@domain/entity-account-staking";
+import {
+  accountExistenceSlice,
+  type AccountExistenceState,
+} from "@domain/entity-account-existence";
+import { accountGateSlice, type AccountGateState } from "@domain/entity-account-gate";
 import { accountBalancesSlice, type AccountBalancesState } from "@domain/entity-account-balance";
 import {
   accountOperationsSlice,
@@ -123,7 +156,14 @@ export type State = LLDRTKApiState & {
   postOnboarding: PostOnboardingState;
   predictions: PredictionsState;
   settings: SettingsState;
+  settingsAssetManagement: SettingsAssetManagementState;
+  settingsPrivacy: SettingsPrivacyState;
+  settingsSecurity: SettingsSecurityState;
+  settingsCurrency: SettingsCurrencyState;
+  settingsLanguage: SettingsLanguageState;
+  settingsTheme: SettingsThemeState;
   trustchain: TrustchainStore;
+  [AGENT_INTENT_IDENTITY_KEY]: AgentIntentIdentityState;
   UI: UIState;
   wallet: WalletState;
   walletSync: WalletSyncState;
@@ -142,9 +182,12 @@ export type State = LLDRTKApiState & {
   knownDevices: KnownDevicesState;
   supportedFiats: SupportedFiatsState;
   contacts: ContactsState;
+  deviceOsUpdate: DeviceOsUpdateState;
   accountData: AccountDataState;
   accountReceives: AccountReceivesState;
-  accountStatus: AccountStatusState;
+  accountStaking: AccountStakingState;
+  accountExistence: AccountExistenceState;
+  accountGate: AccountGateState;
   accountBalances: AccountBalancesState;
   accountOperations: AccountOperationsState;
   accountBalanceHistories: AccountBalanceHistoriesState;
@@ -176,6 +219,34 @@ const appReducer = combineReducers({
   modularDialog,
   sendFlow,
   settings,
+  settingsAssetManagement: (
+    state: SettingsAssetManagementState | undefined,
+    action: UnknownAction,
+  ) =>
+    restoreDebugSettings.match(action)
+      ? settingsAssetManagementInitialState
+      : settingsAssetManagement(state, action),
+  settingsPrivacy: (state: SettingsPrivacyState | undefined, action: UnknownAction) =>
+    restoreDebugSettings.match(action)
+      ? settingsPrivacyInitialState
+      : settingsPrivacy(state, action),
+  settingsCurrency: (state: SettingsCurrencyState | undefined, action: UnknownAction) =>
+    restoreDebugSettings.match(action)
+      ? settingsCurrencyInitialState
+      : settingsCurrency(state, action),
+  settingsLanguage: (state: SettingsLanguageState | undefined, action: UnknownAction) =>
+    settingsLanguage(
+      restoreDebugSettings.match(action)
+        ? initialSettingsLanguageState()
+        : (state ?? initialSettingsLanguageState()),
+      action,
+    ),
+  settingsTheme: (state: SettingsThemeState | undefined, action: UnknownAction) =>
+    restoreDebugSettings.match(action) ? settingsThemeInitialState : settingsTheme(state, action),
+  settingsSecurity: (state: SettingsSecurityState | undefined, action: UnknownAction) =>
+    restoreDebugSettings.match(action)
+      ? settingsSecurityInitialState
+      : settingsSecurity(state, action),
   UI,
   onboarding,
   postOnboarding,
@@ -185,6 +256,7 @@ const appReducer = combineReducers({
   wallet,
   walletSync,
   trustchain,
+  [AGENT_INTENT_IDENTITY_KEY]: agentIntentIdentityReducer,
   dialogs,
   dialogsWithData,
   ptxInfoDialog,
@@ -200,9 +272,12 @@ const appReducer = combineReducers({
   knownDevices,
   supportedFiats: supportedFiatsSlice.reducer,
   contacts: contactsSlice.reducer,
+  deviceOsUpdate: deviceOsUpdateSlice.reducer,
   accountData: accountDataSlice.reducer,
   accountReceives: accountReceivesSlice.reducer,
-  accountStatus: accountStatusSlice.reducer,
+  accountStaking: accountStakingSlice.reducer,
+  accountExistence: accountExistenceSlice.reducer,
+  accountGate: accountGateSlice.reducer,
   accountBalances: accountBalancesSlice.reducer,
   accountOperations: accountOperationsSlice.reducer,
   accountBalanceHistories: accountBalanceHistoriesSlice.reducer,
@@ -219,7 +294,7 @@ const appReducer = combineReducers({
   payCardLoginIntro: payCardLoginIntroSlice.reducer,
   ...lldRTKApiReducers,
   ...(getEnv("PLAYWRIGHT_RUN") && {
-    lastAction: (_: unknown, action: PayloadAction) => action,
+    lastAction: (_: unknown, action: PayloadAction) => redactAgentIntentIdentityAction(action),
   }),
 });
 

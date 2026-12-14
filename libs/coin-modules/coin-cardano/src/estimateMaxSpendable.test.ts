@@ -29,6 +29,23 @@ describe("estimateMaxSpendable", () => {
     expect(max.toString()).toBe("0");
   });
 
+  it("returns zero for the account and its tokens while its stored utxos await a rebuild", async () => {
+    const account = buildAccount();
+    account.cardanoResources.utxoModelVersion = undefined;
+    const tokenAccount = { type: "TokenAccount", balance: new BigNumber(5) } as TokenAccount;
+
+    const max = await estimateMaxSpendable({
+      account,
+      transaction: withProtocolParams as Transaction,
+    });
+    const tokenMax = await estimateMaxSpendable({ account: tokenAccount, parentAccount: account });
+
+    expect({ max: max.toString(), tokenMax: tokenMax.toString() }).toEqual({
+      max: "0",
+      tokenMax: "0",
+    });
+  });
+
   it("returns the balance minus a single network fee for an account holding only ada", async () => {
     const max = await estimateMaxSpendable({
       account: buildAccount(),

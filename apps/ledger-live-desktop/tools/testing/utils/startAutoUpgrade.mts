@@ -2,7 +2,7 @@ import { parseArgs } from "util";
 import { build, clearUpdaterCache, installFromFeed, openApp } from "./builds.mts";
 import { generatePrivateKey, getPub } from "./crypto.mts";
 import { serveFeed } from "./serveFeed.mts";
-import { signFeed } from "./signFeed.mts";
+import { signFeed, signFeedWithNextKey } from "./signFeed.mts";
 
 type AutoUpgradeOptions = ReturnType<typeof parseAutoUpgradeOptions>;
 
@@ -12,6 +12,7 @@ export function parseAutoUpgradeOptions() {
       "from-feed": { type: "boolean", default: false },
       "update-from-feed": { type: "boolean", default: false },
       "bad-signature": { type: "boolean", default: false },
+      "rotate-key": { type: "boolean", default: false },
       "download-speed": { type: "string" },
     },
   });
@@ -19,20 +20,22 @@ export function parseAutoUpgradeOptions() {
     fromFeed: values["from-feed"],
     updateFromFeed: values["update-from-feed"],
     badSignature: values["bad-signature"],
+    rotateKey: values["rotate-key"],
     downloadSpeed: parseDownloadSpeed(values["download-speed"]),
   };
 }
 
 export async function startAutoUpgrade(
-  { fromFeed, updateFromFeed, badSignature, downloadSpeed }: AutoUpgradeOptions,
+  { fromFeed, updateFromFeed, badSignature, rotateKey, downloadSpeed }: AutoUpgradeOptions,
   onServe?: (file: string) => void,
 ) {
   const trustedKey = generatePrivateKey();
 
   const base = await build(undefined, { fromFeed, latest: false });
   const update = await build("minor", { fromFeed: fromFeed || updateFromFeed });
-  // Like an attacker's feed: the update is signed, but not with the key the app trusts.
-  signFeed(badSignature ? generatePrivateKey() : trustedKey);
+  const signingKey = badSignature ? generatePrivateKey() : trustedKey;
+  if (rotateKey) signFeedWithNextKey(trustedKey, signingKey);
+  else signFeed(signingKey);
 
   const feedUrl = await serveFeed(onServe, downloadSpeed);
   const installedApp = await installFromFeed(base.version);

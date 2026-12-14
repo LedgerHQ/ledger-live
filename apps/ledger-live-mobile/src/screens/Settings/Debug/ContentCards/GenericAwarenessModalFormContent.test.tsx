@@ -2,6 +2,7 @@ import React from "react";
 import { GenericAwarenessModalLayout } from "@ledgerhq/live-common/genericAwarenessModal";
 import { PageIndicator } from "@ledgerhq/lumen-ui-rnative";
 import { render, screen } from "@tests/test-renderer";
+import { i18n } from "~/context/Locale";
 import {
   buildDefaultGenericAwarenessModalFormValues,
   type GenericAwarenessModalDebugFormValues,
@@ -12,6 +13,9 @@ import {
 } from "./GenericAwarenessModalFormContent";
 
 const noop = () => {};
+const slideLabel = i18n.t("settings.debug.contentCards.genericAwareness.slide");
+const itemLabel = i18n.t("settings.debug.contentCards.genericAwareness.item");
+
 const renderForm = (form: GenericAwarenessModalDebugFormValues) =>
   render(
     <GenericAwarenessModalFormContent
@@ -52,7 +56,7 @@ describe("GenericAwarenessModalFormContent", () => {
     expect(screen.getAllByText("Secure your recovery phrase").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Keep it offline.").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Review").length).toBeGreaterThan(0);
-    expect(screen.queryByText("Slide")).not.toBeOnTheScreen();
+    expect(screen.queryByText(slideLabel)).not.toBeOnTheScreen();
   });
 
   it("renders carousel item preview and page indicator", () => {
@@ -86,8 +90,8 @@ describe("GenericAwarenessModalFormContent", () => {
       currentPage: 1,
       totalPages: 2,
     });
-    expect(screen.getByText("Slide 1")).toBeOnTheScreen();
-    expect(screen.getByText("Slide 2")).toBeOnTheScreen();
+    expect(screen.getByText(`${slideLabel} 1`)).toBeOnTheScreen();
+    expect(screen.getByText(`${slideLabel} 2`)).toBeOnTheScreen();
   });
 
   it("renders feature intro items in the preview", () => {
@@ -109,7 +113,11 @@ describe("GenericAwarenessModalFormContent", () => {
 
     expect(screen.getAllByText("What is new").length).toBeGreaterThan(0);
     expect(screen.getByText("• Better tracking")).toBeOnTheScreen();
-    expect(screen.getByText("Item 1")).toBeOnTheScreen();
-    expect(screen.getByText("Add Item")).toBeOnTheScreen();
+    expect(screen.getByText(`${itemLabel} 1`)).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        i18n.t("settings.debug.contentCards.genericAwareness.addItem", { item: itemLabel }),
+      ),
+    ).toBeOnTheScreen();
   });
 });

@@ -14,6 +14,8 @@ import {
 import { restorePayCardOnboardingWidget } from "@features/flow-pay-card-widget/state";
 import { backfillOnboardingDate } from "~/logic/postOnboarding/backfillOnboardingDate";
 import { findCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import { upgradeSavedSettings } from "LLM/features/Settings/persistence/savedSettingsUpgrades";
+import { splitSavedSettings } from "LLM/features/Settings/persistence/savedSettingsSections";
 import mmkvStorageWrapper from "LLM/storage/mmkvStorageWrapper";
 import { logStartupEvent } from "LLM/utils/logStartupTime";
 import { logFirstCountervaluesLoad } from "LLM/utils/logStartup/logFirstCountervaluesLoad";
@@ -46,15 +48,12 @@ import {
   getUser,
 } from "../db";
 import { importSettings } from "~/actions/settings";
+import { migrateLegacyLiveAppValues } from "~/store";
 import { bootstrapCardSession } from "LLM/utils/bootstrapCardSession";
 import { importStore as importAccountsRaw } from "~/actions/accounts";
 import { importBle } from "~/actions/ble";
 import { importKnownDevices } from "~/reducers/knownDevices";
 import { updateProtectData, updateProtectStatus } from "~/actions/protect";
-import {
-  migrateLegacyCryptoCounterValue,
-  migrateLegacyStarredMarketCoins,
-} from "~/reducers/settings";
 import { listCachedCurrencyIds, hydrateCurrency } from "~/bridge/cache";
 import { importMarket } from "~/actions/market";
 import { importMarketListConfig } from "~/reducers/market";
@@ -196,6 +195,11 @@ const LedgerStoreProvider: React.FC<Props> = ({ onInitFinished, children, store 
         });
       });
 
+      // Started once the read above is flushed, so its keys stay out of the startup storage stats.
+      const legacyLiveAppValuesMigrated = migrateLegacyLiveAppValues().catch(error => {
+        console.warn("Failed to migrate the legacy Live App values:", error);
+      });
+
       const blockingKeys = unreadableKeys.filter(key => BOOT_BLOCKING_KEYS.has(key));
       if (blockingKeys.length > 0) {
         console.error(
@@ -214,17 +218,11 @@ const LedgerStoreProvider: React.FC<Props> = ({ onInitFinished, children, store 
         store.dispatch(importKnownDevices(persistedKnownDevices));
       }
 
-      // Legacy crypto counter-values were persisted as ticker (BTC/ETH); migrate them to Ledger ids.
-      if (settingsData && typeof settingsData.counterValue === "string") {
-        settingsData.counterValue = migrateLegacyCryptoCounterValue(settingsData.counterValue);
-      }
-      if (settingsData?.starredMarketCoins) {
-        settingsData.starredMarketCoins = migrateLegacyStarredMarketCoins(
-          settingsData.starredMarketCoins,
-        );
-      }
-
-      store.dispatch(importSettings(settingsData));
+      const { legacy: legacySettings, sectionActions } = splitSavedSettings(
+        upgradeSavedSettings(settingsData),
+      );
+      store.dispatch(importSettings(legacySettings));
+      sectionActions.forEach(action => store.dispatch(action));
 
       const liveConfigOverrides = sanitizePersistedOverrides(
         persistedLiveConfigOverrides?.overrides,
@@ -363,6 +361,8 @@ const LedgerStoreProvider: React.FC<Props> = ({ onInitFinished, children, store 
       await restoreAccountAnalyticsIntroductionFromStorage(store, () =>
         hasOnboardedWithDeviceSelector(store.getState()),
       );
+
+      await legacyLiveAppValuesMigrated;
 
       logStartupEvent("Store ready");
       setReady(true);

@@ -1,70 +1,53 @@
+import { UnknownDAError, UserInteractionRequired } from "@ledgerhq/device-management-kit";
 import {
-  GetDeviceMetadataDeviceAction,
-  UnknownDAError,
-  UserInteractionRequired,
-  type GetDeviceMetadataDAError,
-  type GetDeviceMetadataDAIntermediateValue,
-  type GetDeviceMetadataDAOutput,
-} from "@ledgerhq/device-management-kit";
+  ResolveOsUpdatePathDeviceAction,
+  type ResolveOsUpdatePathDAError,
+  type ResolveOsUpdatePathDAIntermediateValue,
+  type ResolveOsUpdatePathDAOutput,
+} from "@ledgerhq/dmk-ledger-wallet";
 import { DeviceActionStoppedError } from "../device/deviceAction";
 import { isCatalogueUnreachable } from "../device/errors";
 import { createRetryPolicy } from "../retry";
 import { runActor, settle } from "../__tests__/actorHarness";
 import { createFakeDeviceActionDmk, type FakeDeviceActionDmk } from "../tests/fakeDmk";
 import type { AvailableFirmwareUpdate } from "../types";
-import { firmwareCheck, mapFirmwareMetadata, type FirmwareCheckEvent } from "./firmwareCheck";
+import { firmwareCheck, mapOsUpdatePath, type FirmwareCheckEvent } from "./firmwareCheck";
 
 type FakeFirmwareCheckDmk = FakeDeviceActionDmk<
-  GetDeviceMetadataDAOutput,
-  GetDeviceMetadataDAError,
-  GetDeviceMetadataDAIntermediateValue
+  ResolveOsUpdatePathDAOutput,
+  ResolveOsUpdatePathDAError,
+  ResolveOsUpdatePathDAIntermediateValue
 >;
 
-const installed = { os: "1.4.0", mcu: "2.0.0", bootloader: "3.0.0" };
-const availableUpdate = {
-  mcuUpdateRequired: false,
-  finalFirmware: { version: "1.5.0" },
-} as unknown as AvailableFirmwareUpdate;
-const catalogueUnreachable = { _tag: "FetchError" } as GetDeviceMetadataDAError;
+const catalogueUnreachable = {
+  _tag: "ResolveOsUpdatePathError",
+  originalError: { _tag: "FetchError" },
+} as unknown as ResolveOsUpdatePathDAError;
 
-describe("mapFirmwareMetadata", () => {
-  it("reports an available update with the full metadata", () => {
-    const reported = metadata(availableUpdate);
-    expect(mapFirmwareMetadata(reported)).toEqual({
+describe("mapOsUpdatePath", () => {
+  it("reports the last step of the path as the available update", () => {
+    const first = update("1.4.5");
+    const last = update("1.5.0");
+
+    expect(mapOsUpdatePath([first, last])).toEqual({
       type: "FIRMWARE_UPDATE_AVAILABLE",
-      output: reported,
+      output: { availableUpdate: last },
     });
   });
 
-  it("reports a device already up to date with the full metadata", () => {
-    const reported = metadata(undefined);
-    expect(mapFirmwareMetadata(reported)).toEqual({
-      type: "FIRMWARE_UP_TO_DATE",
-      output: reported,
-    });
+  it("reports a device with an empty path as up to date", () => {
+    expect(mapOsUpdatePath([])).toEqual({ type: "FIRMWARE_UP_TO_DATE" });
   });
 });
 
 describe("firmwareCheck", () => {
-  it("reads the metadata of a device that is not onboarded yet", () => {
+  it("resolves the OS update path without listing the apps", () => {
     const fake = createFake();
     const { stop } = start(fake);
 
     expect(fake.executeDeviceAction).toHaveBeenCalledWith({
       sessionId: "session",
-      deviceAction: expect.any(GetDeviceMetadataDeviceAction),
-    });
-    stop();
-  });
-
-  it("always lists apps through the secure channel, so a device with no seed still answers", () => {
-    const fake = createFake();
-    const { stop } = start(fake);
-
-    expect(fake.executeDeviceAction.mock.calls[0][0].deviceAction.input).toEqual({
-      useSecureChannel: true,
-      forceUpdate: false,
-      allowNonOnboardedDevice: true,
+      deviceAction: expect.any(ResolveOsUpdatePathDeviceAction),
     });
     stop();
   });
@@ -73,13 +56,13 @@ describe("firmwareCheck", () => {
     const fake = createFake();
     const { received, stop } = start(fake);
 
-    complete(fake, availableUpdate);
+    complete(fake, [availableUpdate]);
     await settle();
 
     expect(received).toEqual([
       {
         type: "FIRMWARE_UPDATE_AVAILABLE",
-        output: metadata(availableUpdate),
+        output: { availableUpdate },
       },
     ]);
     stop();
@@ -89,10 +72,10 @@ describe("firmwareCheck", () => {
     const fake = createFake();
     const { received, stop } = start(fake);
 
-    complete(fake, undefined);
+    complete(fake, []);
     await settle();
 
-    expect(received).toEqual([{ type: "FIRMWARE_UP_TO_DATE", output: metadata(undefined) }]);
+    expect(received).toEqual([{ type: "FIRMWARE_UP_TO_DATE" }]);
     stop();
   });
 
@@ -128,11 +111,11 @@ describe("firmwareCheck", () => {
 
     fail(fake, catalogueUnreachable);
     await settle();
-    complete(fake, undefined);
+    complete(fake, []);
     await settle();
 
     expect(fake.executions).toHaveLength(2);
-    expect(received).toEqual([{ type: "FIRMWARE_UP_TO_DATE", output: metadata(undefined) }]);
+    expect(received).toEqual([{ type: "FIRMWARE_UP_TO_DATE" }]);
     stop();
   });
 
@@ -156,7 +139,7 @@ describe("firmwareCheck", () => {
 
     fake.lastExecution().pending({
       requiredUserInteraction: UserInteractionRequired.UnlockDevice,
-    } as GetDeviceMetadataDAIntermediateValue);
+    } as ResolveOsUpdatePathDAIntermediateValue);
     await settle();
 
     expect(received).toEqual([{ type: "LOCKED" }]);
@@ -182,30 +165,24 @@ describe("firmwareCheck", () => {
     const execution = fake.lastExecution();
 
     stop();
-    execution.complete(metadata(undefined));
+    execution.complete([]);
     await settle();
 
     expect(received).toEqual([]);
   });
 });
 
-function metadata(update: AvailableFirmwareUpdate | undefined): GetDeviceMetadataDAOutput {
-  return {
-    firmwareVersion: installed,
-    firmwareUpdateContext: { availableUpdate: update },
-    applications: [{ versionName: "Bitcoin" }],
-    applicationsUpdates: [],
-    installedLanguages: [],
-    catalog: { applications: [], languagePackages: [] },
-    customImage: {},
-  } as unknown as GetDeviceMetadataDAOutput;
+function update(version: string): AvailableFirmwareUpdate {
+  return { finalFirmware: { version } } as unknown as AvailableFirmwareUpdate;
 }
+
+const availableUpdate = update("1.5.0");
 
 function createFake(): FakeFirmwareCheckDmk {
   return createFakeDeviceActionDmk<
-    GetDeviceMetadataDAOutput,
-    GetDeviceMetadataDAError,
-    GetDeviceMetadataDAIntermediateValue
+    ResolveOsUpdatePathDAOutput,
+    ResolveOsUpdatePathDAError,
+    ResolveOsUpdatePathDAIntermediateValue
   >();
 }
 
@@ -217,10 +194,10 @@ function start(fake: FakeFirmwareCheckDmk) {
   });
 }
 
-function complete(fake: FakeFirmwareCheckDmk, update: AvailableFirmwareUpdate | undefined) {
-  fake.lastExecution().complete(metadata(update));
+function complete(fake: FakeFirmwareCheckDmk, osUpdates: ResolveOsUpdatePathDAOutput) {
+  fake.lastExecution().complete(osUpdates);
 }
 
-function fail(fake: FakeFirmwareCheckDmk, error: GetDeviceMetadataDAError) {
+function fail(fake: FakeFirmwareCheckDmk, error: ResolveOsUpdatePathDAError) {
   fake.lastExecution().fail(error);
 }

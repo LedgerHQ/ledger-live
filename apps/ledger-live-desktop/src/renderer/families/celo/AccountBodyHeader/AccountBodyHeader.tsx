@@ -1,5 +1,5 @@
 import { getAddressExplorer, getDefaultExplorerView } from "@domain/entity-currency-crypto";
-import React, { useCallback } from "react";
+import React, { useCallback, useMemo } from "react";
 import { Trans } from "react-i18next";
 import { useDispatch } from "LLD/hooks/redux";
 import { urls } from "~/config/urls";
@@ -17,6 +17,7 @@ import { Row } from "./Row";
 import {
   availablePendingWithdrawals,
   activatableVotes,
+  getCeloLedgerValidator,
   isAccountRegistrationPending,
 } from "@ledgerhq/live-common/families/celo/logic";
 import * as S from "./AccountBodyHeader.styles";
@@ -33,6 +34,10 @@ const AccountBodyHeaderComponent = ({ account }: Props) => {
   } = account;
   const dispatch = useDispatch();
   const isRegistrationPending = isAccountRegistrationPending(account);
+  const ledgerValidator = useMemo(
+    () => getCeloLedgerValidator(account.currency),
+    [account.currency],
+  );
   const onEarnRewards = useCallback(() => {
     dispatch(
       openModal("MODAL_CELO_REWARDS_INFO", {
@@ -118,6 +123,7 @@ const AccountBodyHeaderComponent = ({ account }: Props) => {
                 vote={vote}
                 key={`${vote.validatorGroup}${vote.index}`}
                 account={account}
+                ledgerValidator={ledgerValidator}
                 onManageAction={onRedirect}
                 onExternalLink={onExternalLink}
               />

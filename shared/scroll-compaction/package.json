@@ -1,6 +1,6 @@
 {
   "name": "@shared/scroll-compaction",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Compact or expand a bar from the scroll direction",
   "main": "src/index.ts",

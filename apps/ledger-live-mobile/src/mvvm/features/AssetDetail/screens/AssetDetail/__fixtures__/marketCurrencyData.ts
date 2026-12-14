@@ -22,6 +22,7 @@ export const marketCurrencyData = {
     [KeysPriceChange.day]: 2.35,
     [KeysPriceChange.week]: -5.12,
     [KeysPriceChange.month]: 10,
+    [KeysPriceChange.sixMonths]: 42,
     [KeysPriceChange.year]: 150,
   },
   marketCapChangePercentage24h: 1.5,

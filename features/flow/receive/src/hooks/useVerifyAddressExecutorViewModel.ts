@@ -5,6 +5,7 @@ import type {
   VerifyAddressIntentResult,
 } from "@features/platform-intent-verify-address";
 import type { DeviceModelId } from "@ledgerhq/device-management-kit";
+import { AccountNotFound } from "../errors";
 import { prepareVerifyAddress, type PreparedVerifyAddress } from "../logic/prepareVerifyAddress";
 import type {
   VerifyAddressAccount,
@@ -31,7 +32,7 @@ export type VerifyAddressExecutorViewModel<InitInput> = Readonly<{
   intent: VerifyAddressIntent<VerifyAddressTracking, VerifyAddressIntentResult>;
   intentComponentExtraProps: VerifyAddressTracking;
   analyticsProperties: VerifyAddressTracking & Readonly<{ flow: typeof RECEIVE_FLOW }>;
-  onIntentJobError: () => void;
+  onIntentJobError: (error: unknown) => void;
   onUserCancel: (failure: VerifyAddressDeviceFlowFailure | null) => void;
 }>;
 
@@ -53,6 +54,8 @@ export function useVerifyAddressExecutorViewModel<
   const portsRef = useRef(ports);
   const { exitEarly, onAttemptStart, onAddressDisplayed, onResult, onJobError, onUserCancel } =
     useVerifyAddressSession({
+      assetId: selection.assetId,
+      source: selection.source,
       tracking: prepared?.tracking,
       onExit,
     });
@@ -65,7 +68,7 @@ export function useVerifyAddressExecutorViewModel<
     const currentPorts = portsRef.current;
     const account = currentPorts.getAccount(selection.accountUUID);
     if (!account) {
-      exitEarly("failed");
+      exitEarly("failed", undefined, new AccountNotFound());
       return;
     }
 
@@ -79,11 +82,11 @@ export function useVerifyAddressExecutorViewModel<
     ).then(
       preparation => {
         if (unmounted) return;
-        if (preparation.type === "exit") exitEarly(preparation.outcome, preparation.tracking);
-        else setPrepared(preparation.prepared);
+        if (preparation.type === "ready") setPrepared(preparation.prepared);
+        else exitEarly(preparation.outcome, preparation.tracking, preparation.error);
       },
-      () => {
-        if (!unmounted) exitEarly("failed");
+      error => {
+        if (!unmounted) exitEarly("failed", undefined, error);
       },
     );
     return () => {

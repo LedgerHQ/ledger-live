@@ -59,12 +59,74 @@ describe("toAccountOperations", () => {
           fee: "1",
           senders: ["0xsender"],
           recipients: ["0xrecipient"],
-          blockHeight: 100,
+          confirmed: true,
           date: "2026-01-02T00:00:00.000Z",
           hasFailed: true,
         },
       ],
     });
+  });
+
+  it("inlines confirmed from the account blockHeight and confirmationsNb threshold", () => {
+    const confirmedOp = op(base.id, "0xconf", "IN", "2026-01-01T00:00:00.000Z", {
+      blockHeight: 100,
+    });
+    const zeroHeightOp = op(base.id, "0xzero", "IN", "2026-01-01T12:00:00.000Z", {
+      blockHeight: 0,
+    });
+    const unconfirmedOp = op(base.id, "0xunconf", "IN", "2026-01-02T00:00:00.000Z", {
+      blockHeight: 108,
+    });
+    const pendingOp = op(base.id, "0xpend", "OUT", "2026-01-03T00:00:00.000Z", {
+      blockHeight: null,
+    });
+    const legacy = {
+      ...account([confirmedOp, zeroHeightOp, unconfirmedOp], {}, [pendingOp]),
+      blockHeight: 110,
+    };
+
+    const rows = toAccountOperations(legacy, undefined, 5).operations;
+    expect(rows.map(({ hash, confirmed }) => ({ hash, confirmed }))).toEqual([
+      { hash: "0xpend", confirmed: false },
+      { hash: "0xunconf", confirmed: false },
+      { hash: "0xzero", confirmed: false },
+      { hash: "0xconf", confirmed: true },
+    ]);
+  });
+
+  it("treats operations as unconfirmed when the account blockHeight is unavailable", () => {
+    const includedOp = op(base.id, "0xinc", "IN", "2026-01-01T00:00:00.000Z", {
+      blockHeight: 5000,
+    });
+    const legacy = { ...account([includedOp]), blockHeight: 0 };
+    const [row] = toAccountOperations(legacy, undefined, 5).operations;
+    expect(row.confirmed).toBe(false);
+  });
+
+  it("puts an older unconfirmed operation before a newer confirmed one", () => {
+    const newerConfirmed = op(base.id, "0xconf", "IN", "2026-01-03T00:00:00.000Z", {
+      blockHeight: 100,
+    });
+    const olderFewConfirmations = op(base.id, "0xunconf", "IN", "2026-01-02T00:00:00.000Z", {
+      blockHeight: 108,
+    });
+    const olderZeroHeight = op(base.id, "0xzero", "IN", "2026-01-01T00:00:00.000Z", {
+      blockHeight: 0,
+    });
+    const legacy = {
+      ...account([newerConfirmed, olderFewConfirmations, olderZeroHeight]),
+      blockHeight: 110,
+    };
+    expect(
+      toAccountOperations(legacy, undefined, 5).operations.map(({ hash, confirmed }) => ({
+        hash,
+        confirmed,
+      })),
+    ).toEqual([
+      { hash: "0xunconf", confirmed: false },
+      { hash: "0xzero", confirmed: false },
+      { hash: "0xconf", confirmed: true },
+    ]);
   });
 
   it("flattens the sub and internal operations after their parent, once", () => {
@@ -95,17 +157,17 @@ describe("toAccountOperations", () => {
     ]);
   });
 
-  it("puts the pending operations first, without a block height, unless already confirmed", () => {
+  it("puts the pending operations first, marked unconfirmed, unless already confirmed", () => {
     const confirmed = op(base.id, "0xa", "OUT", "2026-01-01T00:00:00.000Z");
     const pending = op(base.id, "0xb", "OUT", "2025-12-31T00:00:00.000Z", { blockHeight: 5 });
     const tokenPending = op(tokenAccount.id, "0xc", "OUT", "2026-01-02T00:00:00.000Z");
     const rows = toAccountOperations(
       account([confirmed], { pendingOperations: [tokenPending] }, [pending, confirmed]),
     ).operations;
-    expect(rows.map(({ id, blockHeight }) => ({ id, blockHeight }))).toEqual([
-      { id: `${tokenId}-0xc-OUT`, blockHeight: null },
-      { id: "ethereum-0xb-OUT", blockHeight: null },
-      { id: "ethereum-0xa-OUT", blockHeight: 100 },
+    expect(rows.map(({ id, confirmed: isConfirmed }) => ({ id, confirmed: isConfirmed }))).toEqual([
+      { id: `${tokenId}-0xc-OUT`, confirmed: false },
+      { id: "ethereum-0xb-OUT", confirmed: false },
+      { id: "ethereum-0xa-OUT", confirmed: true },
     ]);
   });
 

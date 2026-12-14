@@ -12,6 +12,7 @@ export default function GenerateMockAccountsByType() {
     includeStablecoins,
     includeStocks,
     includeTestnet,
+    includeEmpty,
     countInput,
     stablecoinsLoading,
     stocksLoading,
@@ -21,6 +22,7 @@ export default function GenerateMockAccountsByType() {
     setIncludeStablecoins,
     setIncludeStocks,
     onToggleTestnet,
+    setIncludeEmpty,
     setCountInput,
     onGenerate,
   } = useGenerateMockAccountsByTypeViewModel();
@@ -53,6 +55,12 @@ export default function GenerateMockAccountsByType() {
           description="Include testnet currencies in the crypto pool"
           value={includeTestnet}
           onValueChange={onToggleTestnet}
+        />
+        <ToggleRow
+          label="Empty account"
+          description="Ethereum 41, an Ethereum account with no transactions"
+          value={includeEmpty}
+          onValueChange={setIncludeEmpty}
         />
 
         <Box lx={{ paddingHorizontal: "s16", paddingTop: "s16", paddingBottom: "s12" }}>

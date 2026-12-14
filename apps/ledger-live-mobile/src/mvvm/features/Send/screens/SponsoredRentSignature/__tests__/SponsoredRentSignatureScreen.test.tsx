@@ -23,14 +23,13 @@ const buildViewModel = (
 ): SponsoredRentSignatureViewModel => ({
   step: { type: "loading" },
   craftingLabel: "Preparing energy rental…",
-  feeAmountLabel: "3.2 USDT",
   cancelLabel: "Cancel",
   intentExtraProps: {
-    strategyLabel: "Energy rental - Provider",
-    feeLabel: "Rental fee: 3.2 USDT",
     providerName: "Provider",
     termsUrl: "https://provider.example/terms",
+    deviceName: "Lily's Flex",
   },
+  onExecutorStateChanged: jest.fn(),
   onIntentJobStateChanged: jest.fn(),
   onIntentJobError: jest.fn(),
   onUserCancel: jest.fn(),
@@ -40,14 +39,13 @@ const buildViewModel = (
 describe("SponsoredRentSignatureScreen", () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it("shows the rent while crafting, with a way out", async () => {
+  it("shows the crafting progress, with a way out", async () => {
     const viewModel = buildViewModel();
     jest.mocked(useSponsoredRentSignatureViewModel).mockReturnValue(viewModel);
 
     const { user } = render(<SponsoredRentSignatureScreen />);
 
     expect(screen.getByText("Preparing energy rental…")).toBeOnTheScreen();
-    expect(screen.getByText("3.2 USDT")).toBeOnTheScreen();
     await user.press(screen.getByTestId("send-sponsored-rent-signature-cancel"));
     expect(viewModel.onUserCancel).toHaveBeenCalled();
     expect(mockDeviceIntentExecutor).not.toHaveBeenCalled();
@@ -64,7 +62,7 @@ describe("SponsoredRentSignatureScreen", () => {
     expect(viewModel.onUserCancel).toHaveBeenCalled();
   });
 
-  it("hands the pinned intent, its labels and the callbacks to the executor", () => {
+  it("hands the pinned intent, the provider's terms and the callbacks to the executor", () => {
     const signIntent = { uuid: "tx-a" } as never;
     const deviceInitializationInput = { appName: "Tron" } as never;
     const viewModel = buildViewModel({
@@ -79,6 +77,7 @@ describe("SponsoredRentSignatureScreen", () => {
         intent: signIntent,
         deviceInitializationInput,
         intentComponentExtraProps: viewModel.intentExtraProps,
+        onExecutorStateChanged: viewModel.onExecutorStateChanged,
         onIntentJobStateChanged: viewModel.onIntentJobStateChanged,
         onIntentJobError: viewModel.onIntentJobError,
         onUserCancel: viewModel.onUserCancel,

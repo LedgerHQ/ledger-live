@@ -25,12 +25,29 @@ jest.mock("../hooks/useSponsoredRentSignatureViewModel", () => ({
 
 // What the real DeviceAction hands its `Result` once the action has produced a payload.
 let mockDeviceActionResult: Record<string, unknown>;
+let mockIsSignatureRequested = false;
 
 jest.mock("~/renderer/components/DeviceAction", () => ({
   __esModule: true,
-  default: ({ Result }: { Result: React.ComponentType<Record<string, unknown>> }) => (
+  default: ({
+    Result,
+    renderDeviceSignatureRequested,
+  }: {
+    Result: React.ComponentType<Record<string, unknown>>;
+    renderDeviceSignatureRequested: (args: {
+      device: { deviceId: string; modelId: string; wired: boolean };
+      request: unknown;
+    }) => React.ReactNode;
+  }) => (
     <div data-testid="device-action">
-      <Result {...mockDeviceActionResult} />
+      {mockIsSignatureRequested ? (
+        renderDeviceSignatureRequested({
+          device: { deviceId: "device-id", modelId: "europa", wired: true },
+          request: null,
+        })
+      ) : (
+        <Result {...mockDeviceActionResult} />
+      )}
     </div>
   ),
 }));
@@ -44,9 +61,6 @@ const viewModel: SponsoredRentSignatureViewModel = {
   isCrafting: false,
   craftingLabel,
   submittingLabel,
-  strategyLabel: "Energy rental - Provider",
-  feeLabel: "Rental fee",
-  feeAmountLabel: "1.5 USDT",
   providerName: "Provider",
   termsUrl: "https://provider.example/terms",
   onOpenTerms: jest.fn(),
@@ -62,12 +76,14 @@ const viewModel: SponsoredRentSignatureViewModel = {
   onRetrySign: jest.fn(),
   cancelLabel: "Cancel",
   onCancel: jest.fn(),
+  deviceName: "Lily's Flex",
 };
 
 describe("SponsoredRentSignatureScreen", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockDeviceActionResult = {};
+    mockIsSignatureRequested = false;
     mockedUseSponsoredRentSignatureViewModel.mockReturnValue(viewModel);
   });
 
@@ -113,10 +129,23 @@ describe("SponsoredRentSignatureScreen", () => {
     expect(screen.getByTestId("send-sponsored-rent-signature-terms")).toHaveTextContent(
       "By signing this transaction, you agree to Provider's Terms and Conditions.",
     );
-    const link = screen.getByRole("link", { name: "Provider's Terms and Conditions" });
+    const link = screen.getByRole("link", { name: "Terms and Conditions" });
     expect(link).toHaveAttribute("href", "https://provider.example/terms");
     await user.click(link);
     expect(viewModel.onOpenTerms).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks to approve the network fees sponsoring on the named device", () => {
+    mockIsSignatureRequested = true;
+    render(<SponsoredRentSignatureScreen />);
+
+    expect(screen.getByTestId("send-signature-title")).toHaveTextContent(
+      "Approve network fees sponsoring",
+    );
+    expect(
+      screen.getByText("Follow the instructions displayed on your Secure Screen."),
+    ).toBeVisible();
+    expect(screen.getByText("Lily's Flex")).toBeVisible();
   });
 
   it.each([

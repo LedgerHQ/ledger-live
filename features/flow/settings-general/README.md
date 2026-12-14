@@ -30,6 +30,13 @@ on mobile), inside the `SettingsPortProvider` that carries the General port.
 | `currency` | Countervalue ticker, e.g. `"EUR"` | Stored as the countervalue id (ticker for a fiat, id for a crypto).         |
 | `region`   | Locale, e.g. `"fr-FR"`            | Formats follow. A sanctioned locale is stored as `"en-US"`.                 |
 
+## Tracking
+
+The mobile screen follows the Settings tracking plan, with `page: "Page Settings General"`: the
+`Settings` / `General` page, `button_clicked` with `button: "ledger sync"`, and `setting_changed`
+with `setting` set to `theme`, `language`, `date format` or `currency`, `value` and `previousValue`.
+Picking the current value again sends nothing. Desktop sends no General event yet.
+
 ## Logic
 
 The package decides what a change does; each app only gives the side effects on its store.

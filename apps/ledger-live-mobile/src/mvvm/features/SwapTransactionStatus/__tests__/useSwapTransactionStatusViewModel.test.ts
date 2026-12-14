@@ -1,3 +1,4 @@
+import { settingsLanguageInitialState } from "@features/platform-settings-language";
 import { renderHook, waitFor, withFlagOverrides } from "@tests/test-renderer";
 import { genAccount, genTokenAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
@@ -55,7 +56,8 @@ const withTestAccounts =
   (state: State): State => ({
     ...state,
     accounts: { ...state.accounts, active: accounts },
-    settings: { ...state.settings, locale: "en-US" },
+    settings: { ...state.settings },
+    settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
   });
 
 function mockSwapStatus(provider: string, receiveStatus: TransactionStatusValue) {

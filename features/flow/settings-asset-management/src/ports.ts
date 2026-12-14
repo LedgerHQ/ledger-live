@@ -2,6 +2,7 @@ import type { SettingsPort } from "@features/flow-settings";
 import type {
   AssetManagementSettingsValues,
   AssetManagementUpdate,
+  CryptoAsset,
   HiddenTokenGroup,
 } from "./types";
 
@@ -11,9 +12,16 @@ export type AssetManagementSideEffects = Readonly<{
   setFilterTokenOperationsZeroAmount(value: boolean): void;
 }>;
 
+/** The crypto assets of the user's accounts, and the changes of their settings. */
+export type CryptoAssetsPort = Readonly<{
+  assets: readonly CryptoAsset[];
+  setConfirmations(assetId: string, value: number): void;
+  setUnit(assetId: string, unitId: string): void;
+}>;
+
 /**
- * The port the app provides to the Asset management section: its values, its changes, and the
- * hidden tokens the app loads from its store.
+ * The port the app provides to the Asset management section: its values, its changes, the
+ * hidden tokens the app loads from its store, and the crypto assets settings when the app has them.
  */
 export type AssetManagementSettingsPort = SettingsPort<
   AssetManagementSettingsValues,
@@ -23,4 +31,5 @@ export type AssetManagementSettingsPort = SettingsPort<
     hiddenTokens: readonly HiddenTokenGroup[];
     showToken(tokenId: string): void;
     onHiddenTokensClosed?(): void;
+    cryptoAssets?: CryptoAssetsPort;
   }>;

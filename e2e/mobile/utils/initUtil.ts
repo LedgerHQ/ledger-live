@@ -17,6 +17,8 @@ import { showSpeculosScreen } from "@ledgerhq/live-e2e-shared/speculosScreen";
 import { sanitizeError } from "@ledgerhq/live-e2e-shared/index";
 import { TEST_TIMEOUT } from "@e2e/utils/timeouts";
 
+import type { UserdataOptions } from "@e2e/utils/userdata";
+
 import type { PartialFeatures } from "@shared/feature-flags";
 
 const SPECULOS_SETUP_BUDGET_MS = TEST_TIMEOUT - 120_000;
@@ -55,11 +57,16 @@ export type InitOptions = {
     app: SpeculosAppType;
     cmd: CliCommand;
   }[];
+  /** A kept file of `userdata/` merged over the base; `null` starts a fresh install. */
   userdata?: string | null;
+  appState?: NonNullable<UserdataOptions["appState"]>;
+  settings?: NonNullable<UserdataOptions["settings"]>;
   testedCurrencies?: string[];
   featureFlags?: PartialFeatures;
   speculosForSetupOnly?: boolean;
 };
+
+const canUseGeneratedUserdata = (cmd: CliCommand) => cmd.canUseGeneratedUserdata?.() ?? false;
 
 type Entry = {
   name: string;
@@ -428,11 +435,21 @@ export class InitializationManager {
     await InitializationManager.setFeatureFlags(featureFlags);
     await applyBuySellUiUrl();
 
+    const commandsOnAppWithoutDevice = cliCommandsOnApp.filter(({ cmd }) =>
+      canUseGeneratedUserdata(cmd),
+    );
+    const commandsOnAppWithDevice = cliCommandsOnApp.filter(
+      command => !commandsOnAppWithoutDevice.includes(command),
+    );
+    for (const { cmd } of commandsOnAppWithoutDevice) {
+      await executeCliCommand({ cmd, userdataPath });
+    }
+
     const skipSpeculos =
       !!speculosForSetupOnly &&
-      cliCommandsOnApp.length === 0 &&
+      commandsOnAppWithDevice.length === 0 &&
       cliCommands.length > 0 &&
-      cliCommands.every(cmd => cmd.canUseGeneratedUserdata?.() ?? false);
+      cliCommands.every(canUseGeneratedUserdata);
 
     if (skipSpeculos) {
       await executeCliCommands({ cliCommands, userdataPath, deadline });
@@ -442,7 +459,7 @@ export class InitializationManager {
 
     // Group commands by app name
     const commandsByAppMap = new Map<string, { app: SpeculosAppType; cmds: CliCommand[] }>();
-    for (const { app, cmd } of cliCommandsOnApp) {
+    for (const { app, cmd } of commandsOnAppWithDevice) {
       const existing = commandsByAppMap.get(app.name);
       if (existing) {
         existing.cmds.push(cmd);

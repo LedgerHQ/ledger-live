@@ -1,0 +1,263 @@
+[
+  {
+    "id": "revoke-cash",
+    "dapp": {
+      "provider": "evm",
+      "nanoApp": "Ethereum",
+      "networks": [
+        {
+          "currency": "ethereum",
+          "chainID": 1,
+          "nodeURL": "https://eth-dapps.api.live.ledger.com"
+        },
+        {
+          "currency": "bsc",
+          "chainID": 56,
+          "nodeURL": "https://bsc-dataseed.binance.org/"
+        },
+        {
+          "currency": "polygon",
+          "chainID": 137,
+          "nodeURL": "https://polygon-dapps.api.live.ledger.com/"
+        },
+        {
+          "currency": "base",
+          "chainID": 8453,
+          "nodeURL": "https://developer-access-mainnet.base.org"
+        },
+        {
+          "currency": "optimism",
+          "chainID": 10,
+          "nodeURL": "https://mainnet.optimism.io"
+        },
+        {
+          "currency": "arbitrum",
+          "chainID": 42161,
+          "nodeURL": "https://arb1.arbitrum.io/rpc"
+        },
+        {
+          "currency": "sonic",
+          "chainID": 146,
+          "nodeURL": "https://rpc.soniclabs.com"
+        },
+        {
+          "currency": "avalanche_c_chain",
+          "chainID": 43114,
+          "nodeURL": "https://api.avax.network/ext/bc/C/rpc"
+        },
+        {
+          "currency": "unichain",
+          "chainID": 130,
+          "nodeURL": "https://mainnet.unichain.org"
+        },
+        {
+          "currency": "fantom",
+          "chainID": 250,
+          "nodeURL": "https://rpcapi.fantom.network"
+        }
+      ]
+    }
+  },
+  {
+    "id": "midas",
+    "dapp": {
+      "provider": "evm",
+      "nanoApp": "Ethereum",
+      "networks": [
+        {
+          "currency": "ethereum",
+          "chainID": 1,
+          "nodeURL": "wss://ethereum-rpc.publicnode.com"
+        },
+        {
+          "currency": "base",
+          "chainID": 8453,
+          "nodeURL": "wss://base-rpc.publicnode.com"
+        }
+      ]
+    }
+  },
+  {
+    "id": "coinbase-staking",
+    "dapp": {
+      "provider": "evm",
+      "nanoApp": "Ethereum",
+      "networks": [
+        {
+          "currency": "ethereum",
+          "chainID": 1,
+          "nodeURL": "https://eth-dapps.api.live.ledger.com"
+        }
+      ]
+    }
+  },
+  {
+    "id": "stader-eth",
+    "dapp": {
+      "provider": "evm",
+      "nanoApp": "Ethereum",
+      "networks": [
+        {
+          "currency": "ethereum",
+          "chainID": 1,
+          "nodeURL": "https://eth-dapps.api.live.ledger.com"
+        }
+      ]
+    }
+  },
+  {
+    "id": "kelp-dao",
+    "dapp": {
+      "provider": "evm",
+      "nanoApp": "Ethereum",
+      "networks": [
+        {
+          "currency": "ethereum",
+          "chainID": 1,
+          "nodeURL": "https://eth-dapps.api.live.ledger.com"
+        }
+      ]
+    }
+  },
+  {
+    "id": "p2p",
+    "dapp": {
+      "provider": "evm",
+      "nanoApp": "Ethereum",
+      "networks": [
+        {
+          "currency": "ethereum",
+          "chainID": 1,
+          "nodeURL": "https://eth-dapps.api.live.ledger.com"
+        }
+      ]
+    }
+  },
+  {
+    "id": "kiln-staking",
+    "dapp": {
+      "provider": "evm",
+      "nanoApp": "Kiln",
+      "networks": [
+        {
+          "currency": "ethereum",
+          "chainID": 1,
+          "nodeURL": "https://eth-mainnet.g.alchemy.com/v2/REDACTED"
+        }
+      ]
+    }
+  },
+  {
+    "id": "zerion",
+    "dapp": {
+      "provider": "evm",
+      "nanoApp": "Ethereum",
+      "networks": [
+        {
+          "currency": "ethereum",
+          "chainID": 1,
+          "nodeURL": "https://eth-dapps.api.live.ledger.com"
+        },
+        {
+          "currency": "bsc",
+          "chainID": 56,
+          "nodeURL": "https://bsc-dataseed.binance.org/"
+        },
+        {
+          "currency": "polygon",
+          "chainID": 137,
+          "nodeURL": "https://polygon-dapps.api.live.ledger.com/"
+        },
+        {
+          "currency": "arbitrum",
+          "chainID": 42161,
+          "nodeURL": "https://arb1.arbitrum.io/rpc"
+        },
+        {
+          "currency": "optimism",
+          "chainID": 10,
+          "nodeURL": "https://mainnet.optimism.io"
+        },
+        {
+          "currency": "base",
+          "chainID": 8453,
+          "nodeURL": "https://mainnet.base.org"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nft-viewer-redirector",
+    "dapp": {
+      "provider": "evm",
+      "nanoApp": "Ethereum",
+      "networks": [
+        {
+          "currency": "ethereum",
+          "chainID": 1,
+          "nodeURL": "https://eth-dapps.api.live.ledger.com"
+        },
+        {
+          "currency": "polygon",
+          "chainID": 137,
+          "nodeURL": "https://polygon-dapps.api.live.ledger.com/"
+        }
+      ]
+    }
+  },
+  {
+    "id": "kiln-widget",
+    "dapp": {
+      "provider": "evm",
+      "nanoApp": "Ethereum",
+      "dependencies": [
+        "Kiln"
+      ],
+      "networks": [
+        {
+          "currency": "ethereum",
+          "chainID": 1,
+          "nodeURL": "https://eth-dapps.api.live.ledger.com"
+        },
+        {
+          "currency": "arc",
+          "chainID": 5042,
+          "nodeURL": "https://arc-dapps.api.live.ledger.com"
+        }
+      ]
+    }
+  },
+  {
+    "id": "magic-eden",
+    "dapp": {
+      "provider": "evm",
+      "nanoApp": "Ethereum",
+      "networks": [
+        {
+          "currency": "ethereum",
+          "chainID": 1,
+          "nodeURL": "https://eth-dapps.api.live.ledger.com"
+        },
+        {
+          "currency": "polygon",
+          "chainID": 137,
+          "nodeURL": "https://polygon-dapps.api.live.ledger.com/"
+        }
+      ]
+    }
+  },
+  {
+    "id": "chorusone",
+    "dapp": {
+      "provider": "evm",
+      "nanoApp": "Ethereum",
+      "networks": [
+        {
+          "currency": "ethereum",
+          "chainID": 1,
+          "nodeURL": "https://eth-dapps.api.live.ledger.com"
+        }
+      ]
+    }
+  }
+]

@@ -1,7 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useSelector } from "LLD/hooks/redux";
-import { localeSelector } from "~/renderer/reducers/settings";
 import type { Account, AccountLike, SignedOperation } from "@ledgerhq/types-live";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { useSponsoredRentPayment } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredRentPayment";
@@ -10,6 +8,7 @@ import logger from "~/renderer/logger";
 import { openURL } from "~/renderer/linking";
 import { useSendFlowActions, useSendFlowData } from "../../../context/SendFlowContext";
 import { useSponsoredSend } from "../../../context/SponsoredSendContext";
+import { useConnectedDeviceName } from "../../../hooks/useConnectedDeviceName";
 
 export type SponsoredRentSignatureRequest = Readonly<{
   account: AccountLike;
@@ -31,9 +30,6 @@ export type SponsoredRentSignatureViewModel = Readonly<{
   isCrafting: boolean;
   craftingLabel: string;
   submittingLabel: string;
-  strategyLabel: string;
-  feeLabel: string;
-  feeAmountLabel: string | null;
   providerName: string;
   termsUrl: string | null;
   onOpenTerms: () => void;
@@ -44,6 +40,7 @@ export type SponsoredRentSignatureViewModel = Readonly<{
   onRetrySign: () => void;
   cancelLabel: string;
   onCancel: () => void;
+  deviceName: string;
 }>;
 
 /** TX-A: raw-signs the rent payment for the provider to broadcast — never broadcast it here. */
@@ -53,16 +50,15 @@ export function useSponsoredRentSignatureViewModel(): SponsoredRentSignatureView
   const { close } = useSendFlowActions();
   const { state, actions, providerName, providerTermsUrl, quote } = useSponsoredSend();
 
-  const locale = useSelector(localeSelector);
-  const { isCrafting, feeAmountLabel, submitSignature } = useSponsoredRentPayment({
+  const { isCrafting, submitSignature } = useSponsoredRentPayment({
     state,
     actions,
     approvedFee: quote?.value ?? null,
-    locale,
   });
 
   const account = sendFlowState.account.account;
   const parentAccount = sendFlowState.account.parentAccount;
+  const deviceName = useConnectedDeviceName();
 
   const [signError, setSignError] = useState<Error | null>(null);
 
@@ -107,9 +103,6 @@ export function useSponsoredRentSignatureViewModel(): SponsoredRentSignatureView
     isCrafting,
     craftingLabel: t("newSendFlow.sponsoredRentSignature.crafting"),
     submittingLabel: t("newSendFlow.sponsoredRentSignature.submitting"),
-    strategyLabel: t("newSendFlow.sponsoredRentSignature.strategy", { provider: providerName }),
-    feeLabel: t("newSendFlow.sponsoredRentSignature.feeLabel"),
-    feeAmountLabel,
     providerName,
     termsUrl: providerTermsUrl,
     onOpenTerms,
@@ -120,5 +113,6 @@ export function useSponsoredRentSignatureViewModel(): SponsoredRentSignatureView
     onRetrySign,
     cancelLabel: t("newSendFlow.sponsoredFailure.cancel"),
     onCancel: close,
+    deviceName,
   };
 }

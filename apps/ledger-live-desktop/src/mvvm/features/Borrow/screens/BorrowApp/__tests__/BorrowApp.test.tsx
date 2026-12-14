@@ -26,6 +26,7 @@ const baseViewModel: BorrowAppViewModel = {
   manifest: { id: "borrow", url: "https://borrow.example" } as LiveAppManifest,
   refreshManifests: jest.fn(),
   inputs: {} as BorrowAppViewModel["inputs"],
+  webviewKey: undefined,
   enablePlatformDevTools: true,
   webviewAPIRef: { current: null },
   webviewState: {} as BorrowAppViewModel["webviewState"],

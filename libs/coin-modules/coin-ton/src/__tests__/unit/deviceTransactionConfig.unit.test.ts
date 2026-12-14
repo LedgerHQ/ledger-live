@@ -1,9 +1,9 @@
 import { formatCurrencyUnit } from "@ledgerhq/coin-module-framework/currencies/index";
 import { getAccountCurrency } from "@ledgerhq/ledger-wallet-framework/account/index";
-import { toNano } from "@ton/core";
 import BigNumber from "bignumber.js";
-import { TOKEN_TRANSFER_MAX_FEE } from "../../constants";
-import getDeviceTransactionConfig from "../../deviceTransactionConfig";
+import { makeGetDeviceTransactionConfig } from "../../deviceTransactionConfig";
+import { createMockTonContext, mockTonConfig } from "../../test/context";
+import { DEFAULT_JETTON_TRANSFER_MAX_FEE } from "../../tuning";
 import {
   account,
   transaction as baseTransaction,
@@ -17,6 +17,8 @@ const status = {
   amount: new BigNumber(0),
   totalSpent: new BigNumber(0),
 };
+
+const getDeviceTransactionConfig = makeGetDeviceTransactionConfig(createMockTonContext());
 
 describe("deviceTransactionConfig", () => {
   describe("TON transaction", () => {
@@ -107,7 +109,7 @@ describe("deviceTransactionConfig", () => {
             label: "Amount",
             value: formatCurrencyUnit(
               getAccountCurrency(account).units[0],
-              BigNumber(toNano(TOKEN_TRANSFER_MAX_FEE).toString()),
+              BigNumber(DEFAULT_JETTON_TRANSFER_MAX_FEE),
               {
                 showCode: true,
                 disableRounding: true,
@@ -116,6 +118,44 @@ describe("deviceTransactionConfig", () => {
           },
         ]);
       }
+    });
+
+    it("should show the configured TON attached to a jetton transfer", async () => {
+      const [subAccount] = account.subAccounts ?? [];
+      const config = { ...mockTonConfig, fees: { jettonTransferMaxFee: 50_000_000 } };
+      const resolve = jest.fn().mockResolvedValue(config);
+      const getConfig = makeGetDeviceTransactionConfig({ config: resolve, logger: () => {} });
+
+      const withParent = await getConfig({
+        account: subAccount,
+        parentAccount: account,
+        transaction: jettonTransaction,
+        status,
+      });
+      const withoutParent = await getConfig({
+        account: {
+          ...subAccount,
+          token: { ...subAccount.token, parentCurrencyId: account.currency.id },
+        },
+        parentAccount: undefined,
+        transaction: jettonTransaction,
+        status,
+      });
+
+      expect(resolve.mock.calls).toEqual([[account.currency.id], [account.currency.id]]);
+      expect(withParent.find(field => field.label === "Amount")).toEqual({
+        type: "text",
+        label: "Amount",
+        value: formatCurrencyUnit(getAccountCurrency(account).units[0], BigNumber(50_000_000), {
+          showCode: true,
+          disableRounding: true,
+        }),
+      });
+      expect(withoutParent.find(field => field.label === "Amount")).toEqual({
+        type: "text",
+        label: "Amount",
+        value: "0.05",
+      });
     });
   });
 });

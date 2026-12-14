@@ -1,5 +1,97 @@
 # @devtools/mock-accounts
 
+## 0.7.0
+
+### Minor Changes
+
+- [#25744](https://github.com/LedgerHQ/ledger-live/pull/25744) [`157e1e9`](https://github.com/LedgerHQ/ledger-live/commit/157e1e9970d46284f1e7cfe9a8d3a2e76666f0ac) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Replace AccountOperation.blockHeight with inline confirmed boolean
+
+- [#25408](https://github.com/LedgerHQ/ledger-live/pull/25408) [`70848c8`](https://github.com/LedgerHQ/ledger-live/commit/70848c8490dd8499962c7ee78607242c16713e2c) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Brand the account descriptor key as AccountKey; wallet-cli rejects an empty or whitespace account key
+
+### Patch Changes
+
+- Updated dependencies [[`157e1e9`](https://github.com/LedgerHQ/ledger-live/commit/157e1e9970d46284f1e7cfe9a8d3a2e76666f0ac), [`b34078b`](https://github.com/LedgerHQ/ledger-live/commit/b34078b612dd1ee3798c1022131122d48a245dd3), [`70848c8`](https://github.com/LedgerHQ/ledger-live/commit/70848c8490dd8499962c7ee78607242c16713e2c), [`ce86058`](https://github.com/LedgerHQ/ledger-live/commit/ce860582a8d75b901a1957d54a3db0c6efde3e06), [`d46cd80`](https://github.com/LedgerHQ/ledger-live/commit/d46cd80da82beec09a1cf5a6820a338a05903345)]:
+  - @domain/entity-account-operation@0.5.0
+  - @domain/entity-account-balance@0.5.0
+  - @domain/entity-account-descriptor@0.9.0
+  - @domain/api-account-data@0.8.0
+  - @domain/entity-currency-crypto@0.22.0
+  - @domain/entity-derivation@0.4.0
+  - @domain/entity-account@0.6.0
+  - @domain/entity-account-balance-history@0.4.1
+  - @domain/entity-account-receive@0.2.1
+  - @domain/entity-account-status@0.2.1
+  - @domain/entity-network@0.2.1
+  - @domain/entity-account-data@0.7.1
+
+## 0.7.0-next.0
+
+### Minor Changes
+
+- [#25744](https://github.com/LedgerHQ/ledger-live/pull/25744) [`157e1e9`](https://github.com/LedgerHQ/ledger-live/commit/157e1e9970d46284f1e7cfe9a8d3a2e76666f0ac) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Replace AccountOperation.blockHeight with inline confirmed boolean
+
+- [#25408](https://github.com/LedgerHQ/ledger-live/pull/25408) [`70848c8`](https://github.com/LedgerHQ/ledger-live/commit/70848c8490dd8499962c7ee78607242c16713e2c) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Brand the account descriptor key as AccountKey; wallet-cli rejects an empty or whitespace account key
+
+### Patch Changes
+
+- Updated dependencies [[`157e1e9`](https://github.com/LedgerHQ/ledger-live/commit/157e1e9970d46284f1e7cfe9a8d3a2e76666f0ac), [`b34078b`](https://github.com/LedgerHQ/ledger-live/commit/b34078b612dd1ee3798c1022131122d48a245dd3), [`70848c8`](https://github.com/LedgerHQ/ledger-live/commit/70848c8490dd8499962c7ee78607242c16713e2c), [`ce86058`](https://github.com/LedgerHQ/ledger-live/commit/ce860582a8d75b901a1957d54a3db0c6efde3e06), [`d46cd80`](https://github.com/LedgerHQ/ledger-live/commit/d46cd80da82beec09a1cf5a6820a338a05903345)]:
+  - @domain/entity-account-operation@0.5.0-next.0
+  - @domain/entity-account-balance@0.5.0-next.0
+  - @domain/entity-account-descriptor@0.9.0-next.0
+  - @domain/api-account-data@0.8.0-next.0
+  - @domain/entity-currency-crypto@0.22.0-next.0
+  - @domain/entity-derivation@0.4.0-next.0
+  - @domain/entity-account@0.6.0-next.0
+  - @domain/entity-account-balance-history@0.4.1-next.0
+  - @domain/entity-account-receive@0.2.1-next.0
+  - @domain/entity-account-status@0.2.1-next.0
+  - @domain/entity-network@0.2.1-next.0
+  - @domain/entity-account-data@0.7.1-next.0
+
+## 0.6.0
+
+### Minor Changes
+
+- [#25436](https://github.com/LedgerHQ/ledger-live/pull/25436) [`8030207`](https://github.com/LedgerHQ/ledger-live/commit/803020759f7f1b66ddeede81a2cd88c4fc36708a) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Keep `@domain/entity-account-descriptor` for the edges: AccountUUID moves to `@domain/entity-account`, NetworkId and Address to the new `@domain/entity-network`, DerivationPath and the legacy path bridges to `@domain/entity-derivation`
+
+### Patch Changes
+
+- Updated dependencies [[`afe8aea`](https://github.com/LedgerHQ/ledger-live/commit/afe8aea94052e7475b17e203028ca7e02e2848e1), [`452b4ed`](https://github.com/LedgerHQ/ledger-live/commit/452b4ed3cc44a6c9dc9726dfe0aa840b0cd3babd), [`8030207`](https://github.com/LedgerHQ/ledger-live/commit/803020759f7f1b66ddeede81a2cd88c4fc36708a), [`d35cf10`](https://github.com/LedgerHQ/ledger-live/commit/d35cf10970da952fb6a760b6c839f28f0ec85758), [`32dd38a`](https://github.com/LedgerHQ/ledger-live/commit/32dd38a82237a062e102d5cdc466db4682bf100c), [`ed00958`](https://github.com/LedgerHQ/ledger-live/commit/ed00958b914fefe16416405ab3e109f0b2b1d67e), [`ed3d726`](https://github.com/LedgerHQ/ledger-live/commit/ed3d726cb936e75f9a54bc782bd97103dafbe51f)]:
+  - @domain/entity-currency-crypto@0.21.0
+  - @domain/entity-account-status@0.2.0
+  - @domain/entity-account-descriptor@0.8.0
+  - @domain/entity-account@0.5.0
+  - @domain/entity-network@0.2.0
+  - @domain/entity-derivation@0.3.0
+  - @domain/entity-account-balance@0.4.0
+  - @domain/entity-account-balance-history@0.4.0
+  - @domain/entity-account-data@0.7.0
+  - @domain/entity-account-operation@0.4.0
+  - @domain/entity-account-receive@0.2.0
+  - @domain/api-account-data@0.7.0
+
+## 0.6.0-next.0
+
+### Minor Changes
+
+- [#25436](https://github.com/LedgerHQ/ledger-live/pull/25436) [`8030207`](https://github.com/LedgerHQ/ledger-live/commit/803020759f7f1b66ddeede81a2cd88c4fc36708a) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Keep `@domain/entity-account-descriptor` for the edges: AccountUUID moves to `@domain/entity-account`, NetworkId and Address to the new `@domain/entity-network`, DerivationPath and the legacy path bridges to `@domain/entity-derivation`
+
+### Patch Changes
+
+- Updated dependencies [[`afe8aea`](https://github.com/LedgerHQ/ledger-live/commit/afe8aea94052e7475b17e203028ca7e02e2848e1), [`452b4ed`](https://github.com/LedgerHQ/ledger-live/commit/452b4ed3cc44a6c9dc9726dfe0aa840b0cd3babd), [`8030207`](https://github.com/LedgerHQ/ledger-live/commit/803020759f7f1b66ddeede81a2cd88c4fc36708a), [`d35cf10`](https://github.com/LedgerHQ/ledger-live/commit/d35cf10970da952fb6a760b6c839f28f0ec85758), [`32dd38a`](https://github.com/LedgerHQ/ledger-live/commit/32dd38a82237a062e102d5cdc466db4682bf100c), [`ed00958`](https://github.com/LedgerHQ/ledger-live/commit/ed00958b914fefe16416405ab3e109f0b2b1d67e), [`ed3d726`](https://github.com/LedgerHQ/ledger-live/commit/ed3d726cb936e75f9a54bc782bd97103dafbe51f)]:
+  - @domain/entity-currency-crypto@0.21.0-next.0
+  - @domain/entity-account-status@0.2.0-next.0
+  - @domain/entity-account-descriptor@0.8.0-next.0
+  - @domain/entity-account@0.5.0-next.0
+  - @domain/entity-network@0.2.0-next.0
+  - @domain/entity-derivation@0.3.0-next.0
+  - @domain/entity-account-balance@0.4.0-next.0
+  - @domain/entity-account-balance-history@0.4.0-next.0
+  - @domain/entity-account-data@0.7.0-next.0
+  - @domain/entity-account-operation@0.4.0-next.0
+  - @domain/entity-account-receive@0.2.0-next.0
+  - @domain/api-account-data@0.7.0-next.0
+
 ## 0.5.0
 
 ### Minor Changes

@@ -63,6 +63,11 @@ export type ConnectNewDeviceStateMachineInput<
    * ends the flow itself. Defaults to `false`.
    */
   embedded?: boolean;
+  /**
+   * `true` to connect without a user selection when the first discovery result that has a device
+   * has exactly one available device. Defaults to `false`.
+   */
+  autoConnect?: boolean;
 };
 
 export type ConnectNewDeviceStateMachineContext<
@@ -72,6 +77,7 @@ export type ConnectNewDeviceStateMachineContext<
   deviceNotFoundDelay: number;
   successDelay: number;
   embedded: boolean;
+  autoConnect: boolean;
   listedDevices: Array<ListedDevice>;
   selectedDevice: DiscoveredDevice | null;
   sessionId: string | null;

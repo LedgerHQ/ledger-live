@@ -2,6 +2,7 @@ import { track } from "@shared/analytics";
 import { TrackScreen } from "@shared/analytics-react";
 import React from "react";
 import { render, screen } from "@tests/test-renderer";
+import { SetIntentDuringExecutionError } from "@features/platform-device-intent";
 import { DeviceIntentTrackingProvider } from "../utils/DeviceIntentTrackingContext";
 import { PAGE_DEVICE_ACTION } from "../utils/trackDeviceIntent";
 import { InvalidOperation } from "./InvalidOperation";
@@ -56,6 +57,20 @@ describe("InvalidOperation", () => {
         category: PAGE_DEVICE_ACTION.InvalidState,
         sourceFlow: "my_ledger",
         deviceUxV2: true,
+      }),
+      undefined,
+    );
+  });
+
+  it("GIVEN a caller that set a new intent during execution, WHEN the screen shows, THEN the page event carries the error name as subError", () => {
+    // GIVEN / WHEN
+    renderState({ error: new SetIntentDuringExecutionError() });
+
+    // THEN
+    expect(mockedTrackScreen).toHaveBeenCalledWith(
+      expect.objectContaining({
+        category: PAGE_DEVICE_ACTION.InvalidState,
+        subError: "SetIntentDuringExecutionError",
       }),
       undefined,
     );

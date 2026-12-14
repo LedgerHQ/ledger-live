@@ -2,11 +2,13 @@ import { track } from "@shared/analytics";
 import { useCallback } from "react";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { useAssetTrackingCategory } from "@features/platform-aggregated-assets";
 import { isMoodIndexAvailable } from "@features/flow-fear-and-greed";
 import { TIME_RANGE } from "@ledgerhq/live-common/market/constants";
 import { MarketItemPerformer } from "@ledgerhq/live-common/market/utils/index";
 import { ScreenName } from "~/const";
 import { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
+import { appVersion } from "LLM/utils/appVersion";
 import { getCountryLocale } from "~/helpers/getStakeLabelLocaleBased";
 import { useAssetDetailNavigation } from "LLM/features/AssetDetail/hooks/useAssetDetailNavigation";
 import { PAGE_NAME, BANNER_NAME } from "../constants";
@@ -22,6 +24,7 @@ const useMarketBannerViewModel = (): UseMarketBannerViewModelResult => {
   const baseNavigation = useNavigation<NativeStackNavigationProp<BaseNavigatorStackParamList>>();
   const { openFromMarket } = useAssetDetailNavigation();
   const bannerFilter = useMarketBannerFilter();
+  const getCategory = useAssetTrackingCategory("llm", appVersion);
 
   const navigateToMarket = useCallback(() => {
     baseNavigation.navigate(ScreenName.MarketList);
@@ -29,11 +32,11 @@ const useMarketBannerViewModel = (): UseMarketBannerViewModelResult => {
 
   const onTilePress = useCallback(
     (item: MarketItemPerformer) => {
-      track("button_clicked", {
-        button: "Market Tile",
+      track("asset_clicked", {
+        asset: item.name,
         page: PAGE_NAME,
-        coin: item.name,
-        banner: BANNER_NAME,
+        flow: "market banner",
+        category: getCategory(item),
       });
       openFromMarket({
         marketCurrencyId: item.id,
@@ -41,7 +44,7 @@ const useMarketBannerViewModel = (): UseMarketBannerViewModelResult => {
         source: "market_banner",
       });
     },
-    [openFromMarket],
+    [openFromMarket, getCategory],
   );
 
   const onViewAllPress = useCallback(() => {

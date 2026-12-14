@@ -27,7 +27,7 @@ export type Props = Partial<ComponentProps<typeof Image>> & {
 };
 
 const AbsoluteBackgroundContainer = styled(Flex).attrs({
-  ...StyleSheet.flatten(StyleSheet.absoluteFill),
+  ...StyleSheet.absoluteFill,
   backgroundColor: DEBUG ? "blue" : undefined,
 })``;
 
@@ -100,7 +100,7 @@ const FramedPicture: React.FC<Props> = ({
           </AbsoluteBackgroundContainer>
           {background ? (
             <Flex
-              {...StyleSheet.flatten(StyleSheet.absoluteFill)}
+              {...StyleSheet.absoluteFill}
               height={frameHeight}
               justifyContent="center"
               width={frameWidth}

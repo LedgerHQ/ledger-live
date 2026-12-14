@@ -1,4 +1,6 @@
 import isEmpty from "lodash/isEmpty";
+import { log } from "@ledgerhq/logs";
+import { liveAppStorageKey } from "@ledgerhq/live-common/wallet-api/storageKey";
 import { bootstrap, store as storeBridge } from "~/renderer/bridge";
 
 type StoreObject = Record<string, unknown>;
@@ -7,54 +9,14 @@ type Mutation = { mutate: Mutate; done: boolean };
 
 // Main persists mutations in the order they are sent: the cache replays the ones that have not
 // failed, in that order, over the last state main is known to hold.
-let persisted: StoreObject = bootstrap.store;
+let persisted: StoreObject = bootstrap.liveAppStore;
 let queue: Mutation[] = [];
 // Synchronous on purpose: the Recover funnel reads it on first render.
 let cache: StoreObject = persisted;
 
-const storeKey = (key: string, storeId: string) => `${storeId}-${key}`;
-
-const DISALLOWED_SEGMENTS = new Set(["__proto__", "prototype", "constructor"]);
-
-// Read and written like electron-store's dot-prop, where `\.` is a literal dot:
-// https://github.com/sindresorhus/dot-prop/blob/v6.0.1/index.js
-const storePath = (key: string, storeId: string): string[] => {
-  const parts = storeKey(key, storeId).split(".");
-  const segments: string[] = [];
-  let index = 0;
-  while (index < parts.length) {
-    let segment = parts[index++];
-    while (segment.endsWith("\\") && index < parts.length) {
-      segment = `${segment.slice(0, -1)}.${parts[index++]}`;
-    }
-    segments.push(segment);
-  }
-  return segments.some(segment => DISALLOWED_SEGMENTS.has(segment)) ? [] : segments;
-};
-
-const isStoreObject = (value: unknown): value is StoreObject =>
-  typeof value === "object" && value !== null;
-
-const readPath = (path: string[]): unknown =>
-  path.reduce<unknown>((node, segment) => (isStoreObject(node) ? node[segment] : undefined), cache);
-
-// Copy-on-write: the snapshot is frozen.
-const writePath = (
-  node: StoreObject,
-  [segment, ...rest]: string[],
-  value: unknown,
-): StoreObject => {
-  const copy: StoreObject = Array.isArray(node) ? Object.assign([], node) : { ...node };
-  const child = node[segment];
-  copy[segment] =
-    rest.length === 0 ? value : writePath(isStoreObject(child) ? child : {}, rest, value);
-  return copy;
-};
-
 export function getStoreValue<T>(key: string, storeId: string): T | undefined {
-  const path = storePath(key, storeId);
-  if (path.length === 0) return undefined;
-  const value = readPath(path);
+  const storageKey = liveAppStorageKey(storeId, key);
+  const value = Object.hasOwn(cache, storageKey) ? cache[storageKey] : undefined;
   // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
   return isEmpty(value) ? undefined : (value as T);
 }
@@ -82,11 +44,11 @@ async function commit(mutate: Mutate, persist: () => Promise<void>): Promise<voi
   }
 }
 
-export async function setStoreValue<T>(key: string, value: T, storeId: string): Promise<void> {
-  const path = storePath(key, storeId);
+export async function setStoreValue(key: string, value: string, storeId: string): Promise<void> {
+  const storageKey = liveAppStorageKey(storeId, key);
   await commit(
-    state => (path.length === 0 ? state : writePath(state, path, value)),
-    () => storeBridge.set(storeKey(key, storeId), value),
+    state => ({ ...state, [storageKey]: value }),
+    () => storeBridge.set(storageKey, value),
   );
 }
 
@@ -95,4 +57,8 @@ export async function resetStore(): Promise<void> {
     () => ({}),
     () => storeBridge.clear(),
   );
+  // Best effort: nothing reads the legacy file, and a hard reset must still finish.
+  await storeBridge.clearLegacy().catch((error: unknown) => {
+    log("store", "could not clear the legacy Live App store", error);
+  });
 }

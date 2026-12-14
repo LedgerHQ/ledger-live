@@ -13,7 +13,11 @@ export const userEvents = [
   { type: "RESUME_POLLING" },
 ] as const satisfies readonly OnboardingEvent[];
 
-type SessionEvent = { type: "SESSION_READY" | "SESSION_CHANGED" | "FIRMWARE_UPDATE_FLOW_CLOSED" };
+type FlowCloseReason = Extract<OnboardingEvent, { type: "FIRMWARE_UPDATE_FLOW_CLOSED" }>["reason"];
+
+type SessionEvent =
+  | { type: "SESSION_READY" | "SESSION_CHANGED" }
+  | { type: "FIRMWARE_UPDATE_FLOW_CLOSED"; reason: FlowCloseReason };
 
 const sessionEventTypes = new Set<string>([
   "SESSION_READY",
@@ -40,5 +44,5 @@ export function stampSession(
   event: HostOnboardingEvent,
   sessionId: () => DeviceSessionId,
 ): OnboardingEvent {
-  return isSessionEvent(event) ? { type: event.type, sessionId: sessionId() } : event;
+  return isSessionEvent(event) ? { ...event, sessionId: sessionId() } : event;
 }

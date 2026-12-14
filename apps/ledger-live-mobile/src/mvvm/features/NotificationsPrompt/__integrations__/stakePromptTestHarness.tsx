@@ -115,13 +115,13 @@ export const renderStakeFlow = (
         ...state.notifications,
         permissionStatus: AuthorizationStatus.NOT_DETERMINED,
       },
+      settingsNotifications: {
+        ...state.settingsNotifications,
+        areNotificationsAllowed: true,
+      },
       settings: {
         ...state.settings,
         readOnlyModeEnabled: false,
-        notifications: {
-          ...state.settings.notifications,
-          areNotificationsAllowed: true,
-        },
       },
     })),
   });

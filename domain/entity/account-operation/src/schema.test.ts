@@ -22,8 +22,8 @@ describe("AccountOperationSchema", () => {
     expect(() => mockAccountOperation({ type: "SWAP" })).toThrow();
   });
 
-  it("should accept a pending operation without block height", () => {
-    expect(mockAccountOperation({ blockHeight: null }).blockHeight).toBeNull();
+  it("should accept an unconfirmed or pending operation", () => {
+    expect(mockAccountOperation({ confirmed: false }).confirmed).toBe(false);
   });
 
   it.each(["-1", "1.5", "abc"])("should reject the amount %s", value => {

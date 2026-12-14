@@ -2,9 +2,9 @@ import { useMemo } from "react";
 import {
   useGetAssetsDataInfiniteQuery,
   GetAssetsDataParams,
-  parseError,
   mergeAssetsDataPages,
 } from "@domain/api-aggregated-assets";
+import { classifyQueryError } from "@shared/api-services";
 
 export function useAssetsData({
   search,
@@ -59,14 +59,14 @@ export function useAssetsData({
 
   const isInitialLoading = isLoading || (isFetching && !isFetchingNextPage);
 
-  const errorInfo = useMemo(() => parseError(error), [error]);
+  const queryError = useMemo(() => classifyQueryError(error), [error]);
 
   return {
     data: joinedPages,
     isLoading: isInitialLoading,
     isFetchingNextPage,
     error,
-    errorInfo,
+    queryError,
     loadNext: hasMore ? fetchNextPage : undefined,
     isSuccess,
     isError,

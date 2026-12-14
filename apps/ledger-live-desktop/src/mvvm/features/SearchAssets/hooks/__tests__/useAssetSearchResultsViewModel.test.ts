@@ -41,7 +41,7 @@ const buildAssetsData = (
     isLoading: false,
     isFetchingNextPage: false,
     error: undefined,
-    errorInfo: undefined,
+    queryError: undefined,
     loadNext: undefined,
     isSuccess: true,
     isError: false,

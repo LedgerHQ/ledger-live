@@ -74,6 +74,7 @@ export function toPendingOperation(
     tx: {
       hash: txidOf(tx),
       fees: paidFees,
+      feesAsset: { type: "native" },
       ...(onlySender ? { feesPayer: address } : {}),
       date: tx.received_at ? new Date(tx.received_at) : fallbackDate,
     },

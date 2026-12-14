@@ -59,7 +59,7 @@ const INTERNALS_REEXPORT =
 /** @type {Record<string, string>} */
 const FILE_EXCEPTIONS = {
   "domain/entity/client-identity/src/types.ts": NAMED_REEXPORT,
-  "domain/entity/contact/src/cloudSync/module.ts": NAMED_REEXPORT,
+  "domain/entity/contact/src/cloudSyncModule.ts": NAMED_REEXPORT,
   "features/platform/contacts/src/contactDeviceIntentsPort.ts": NAMED_REEXPORT,
   "features/platform/content-ab-tests/src/store.ts": INTERNALS_REEXPORT,
   "features/platform/style/src/hooks/useTheme.native.ts": THIRD_PARTY_PROXY,

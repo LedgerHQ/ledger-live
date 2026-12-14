@@ -1,3 +1,4 @@
+import { settingsAssetManagementInitialState } from "@domain/entity-settings-asset-management";
 import { renderHook, waitFor } from "tests/testSetup";
 import { useStockAssetIds } from "@features/platform-aggregated-assets";
 import { useCategorizedAssetsFromPortfolio } from "../useCategorizedAssets";
@@ -14,7 +15,7 @@ const mockStockAssetIds = ({ ids = [] as string[], isLoading = false, isError = 
   mockedUseStockAssetIds.mockReturnValue({ ids: new Set(ids), isLoading, isError });
 
 const initialState = {
-  settings: { counterValue: "USD" },
+  settingsCurrency: { counterValue: "USD" },
 };
 
 beforeEach(() => {
@@ -83,7 +84,11 @@ describe("useCategorizedAssetsFromPortfolio", () => {
   ])("$name", async ({ blacklistedTokenIds, expectedCryptoIds, expectedStablecoinTickers }) => {
     const { result } = renderHook(() => useCategorizedAssetsFromPortfolio(), {
       initialState: {
-        settings: { counterValue: "USD", blacklistedTokenIds },
+        settingsCurrency: { counterValue: "USD" },
+        settingsAssetManagement: {
+          ...settingsAssetManagementInitialState,
+          blacklistedTokenIds: blacklistedTokenIds,
+        },
         accounts: [BTC_ACCOUNT, ETH_ACCOUNT_WITH_USDC],
       },
     });
@@ -104,8 +109,9 @@ describe("useCategorizedAssetsFromPortfolio", () => {
     const renderWithStocks = ({ blacklistedTokenIds }: { blacklistedTokenIds?: string[] } = {}) =>
       renderHook(() => useCategorizedAssetsFromPortfolio(), {
         initialState: {
-          settings: {
-            counterValue: "USD",
+          settingsCurrency: { counterValue: "USD" },
+          settingsAssetManagement: {
+            ...settingsAssetManagementInitialState,
             ...(blacklistedTokenIds ? { blacklistedTokenIds } : {}),
           },
           accounts: [BTC_ACCOUNT, ETH_ACCOUNT_WITH_USDC],

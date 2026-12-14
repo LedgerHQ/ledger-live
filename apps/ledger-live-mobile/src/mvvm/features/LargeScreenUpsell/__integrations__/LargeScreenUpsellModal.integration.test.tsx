@@ -5,6 +5,7 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { DeviceModelId } from "@ledgerhq/devices";
 import { act, fireEvent, render, screen, waitFor, withFlagOverrides } from "@tests/test-renderer";
 import { useDispatch } from "~/context/hooks";
+import { i18n } from "~/context/Locale";
 import { openBackupHubFeatureIntro } from "~/reducers/backupHubFeatureIntro";
 import { handleProductTourDeeplink } from "~/navigation/deeplinks/handleProductTourDeeplink";
 import type { State } from "~/reducers/types";
@@ -35,6 +36,7 @@ const PRODUCT_TOUR_DEEPLINK_CONFIG = { screens: {} } as Parameters<
 function withKnownDeviceModels(
   deviceModelIds: DeviceModelId[],
   settingsOverrides: Partial<State["settings"]> = {},
+  settingsPrivacyOverrides: Partial<State["settingsPrivacy"]> = {},
 ) {
   return (state: State): State => ({
     ...state,
@@ -46,6 +48,10 @@ function withKnownDeviceModels(
       },
       productTourCompleted: true,
       ...settingsOverrides,
+    },
+    settingsPrivacy: {
+      ...state.settingsPrivacy,
+      ...settingsPrivacyOverrides,
     },
     postOnboarding: {
       ...state.postOnboarding,
@@ -157,13 +163,9 @@ describe("LargeScreenUpsellModal on Portfolio (integration)", () => {
       expect(screen.getByTestId("large-screen-upsell-modal-drawer")).toBeVisible();
     });
 
-    expect(screen.getByText("Spot scams before signing")).toBeVisible();
-    expect(
-      screen.getByText(
-        "Learn more about advanced security features that enable real-time threat detection.",
-      ),
-    ).toBeVisible();
-    expect(screen.getByText("Learn more")).toBeVisible();
+    expect(screen.getByText(i18n.t("largeScreenUpsellModal.optedOut.title"))).toBeVisible();
+    expect(screen.getByText(i18n.t("largeScreenUpsellModal.optedOut.subtitle"))).toBeVisible();
+    expect(screen.getByText(i18n.t("largeScreenUpsellModal.optedOut.cta"))).toBeVisible();
   });
 
   it("should track the modal view with shared analytics properties when it auto-opens", async () => {
@@ -218,9 +220,7 @@ describe("LargeScreenUpsellModal on Portfolio (integration)", () => {
         lwmGenericAwarenessModal: { enabled: false },
         analyticsOptIn: { enabled: false },
       },
-      withKnownDeviceModels([DeviceModelId.nanoS], {
-        personalizedRecommendationsEnabled: true,
-      }),
+      withKnownDeviceModels([DeviceModelId.nanoS], {}, { personalizedRecommendations: true }),
     );
 
     render(<IntegrationNavigator />, { overrideInitialState });
@@ -284,9 +284,7 @@ describe("LargeScreenUpsellModal on Portfolio (integration)", () => {
         lwmGenericAwarenessModal: { enabled: false },
         analyticsOptIn: { enabled: false },
       },
-      withKnownDeviceModels([DeviceModelId.nanoS], {
-        personalizedRecommendationsEnabled: true,
-      }),
+      withKnownDeviceModels([DeviceModelId.nanoS], {}, { personalizedRecommendations: true }),
     );
 
     const { store } = render(<IntegrationNavigator />, { overrideInitialState });

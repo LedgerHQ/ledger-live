@@ -20,6 +20,7 @@ type StartPostOnboardingOptions = {
   fallbackIfNoAction?: () => void;
   resetNavigationStack?: boolean;
   canShowRecover?: boolean;
+  isAutomaticRedirect?: boolean;
 };
 
 /**
@@ -41,7 +42,13 @@ export function useStartPostOnboardingCallback(): (options: StartPostOnboardingO
 
   return useCallback(
     (options: StartPostOnboardingOptions) => {
-      const { deviceModelId, mock = false, fallbackIfNoAction, resetNavigationStack } = options;
+      const {
+        deviceModelId,
+        mock = false,
+        fallbackIfNoAction,
+        resetNavigationStack,
+        isAutomaticRedirect,
+      } = options;
       const state = store.getState();
       const queue = hasPostOnboardingSlice(state) ? state.postOnboarding : null;
       const actionsIds = postOnboardingHubActionIds({
@@ -61,6 +68,10 @@ export function useStartPostOnboardingCallback(): (options: StartPostOnboardingO
       if (actionsIds.length === 0) {
         dispatch(postOnboardingSetFinished());
         if (fallbackIfNoAction) fallbackIfNoAction();
+        return;
+      }
+      if (isAutomaticRedirect) {
+        navigateToPostOnboardingHub(resetNavigationStack, { isAutomaticRedirect });
         return;
       }
       navigateToPostOnboardingHub(resetNavigationStack);

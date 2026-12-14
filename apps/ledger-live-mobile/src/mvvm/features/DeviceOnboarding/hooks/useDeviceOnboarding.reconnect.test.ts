@@ -10,9 +10,9 @@ import { Observable } from "rxjs";
 import type { KnownDevice } from "@ledgerhq/live-dmk-shared";
 import { DeviceModelId as LedgerDeviceModelId } from "@ledgerhq/types-devices";
 import { act, renderHook, waitFor, withFlagOverrides } from "@tests/test-renderer";
-import { useDeviceOnboardingToolSession } from "../../DevTools/DeviceOnboarding/useDeviceOnboardingTool";
-import { createScriptedTestDevice } from "../testing/scriptedTestDevice";
-import { knownStax } from "../testing/testDevice";
+import { useDeviceOnboardingToolSession } from "LLM/features/DevTools/DeviceOnboarding/useDeviceOnboardingTool";
+import { createScriptedTestDevice } from "LLM/features/DeviceOnboarding/testing/scriptedTestDevice";
+import { knownStax } from "LLM/features/DeviceOnboarding/testing/testDevice";
 
 type HandoverProps = {
   onReconnectRequired: () => void;
@@ -24,11 +24,11 @@ function mockUseFirmwareUpdateHandover(props: HandoverProps) {
 }
 mockUseFirmwareUpdateHandover.latest = null as HandoverProps | null;
 
-jest.mock("./useFirmwareUpdateHandover", () => ({
-  ...jest.requireActual<typeof import("./useFirmwareUpdateHandover")>(
-    "./useFirmwareUpdateHandover",
+jest.mock("./useFirmwareUpdateHandoverAdapter", () => ({
+  ...jest.requireActual<typeof import("./useFirmwareUpdateHandoverAdapter")>(
+    "./useFirmwareUpdateHandoverAdapter",
   ),
-  useFirmwareUpdateHandover: (props: HandoverProps) => mockUseFirmwareUpdateHandover(props),
+  useFirmwareUpdateHandoverAdapter: (props: HandoverProps) => mockUseFirmwareUpdateHandover(props),
 }));
 
 jest.mock("@ledgerhq/live-dmk-mobile", () => {

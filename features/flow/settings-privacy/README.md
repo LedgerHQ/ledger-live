@@ -50,18 +50,17 @@ Desktop: `apps/ledger-live-desktop/src/mvvm/features/Settings/sections/privacy.t
 
 ## Tracking
 
-The events of the legacy screens are kept, per platform:
+Mobile and desktop follow the Settings tracking plan, with `page: "Page Settings Privacy"`:
+`toggle_clicked`, mandatory, with `toggle` set to `bug reports`, `app performance` or
+`personalised recommendations`, and `button_clicked` with `button: "privacy policy"`. On desktop
+the linking provider also sends `OpenURL`.
 
-| Event                                                        | Desktop                                      | Mobile                                  |
-| ------------------------------------------------------------ | -------------------------------------------- | --------------------------------------- |
-| `toggle_clicked`, mandatory, on App performance              | `toggle: "Analytics"`, `page: "settings general"` | `toggle: "Analytics"`, `page: "Page Settings General"` |
-| `toggle_clicked`, mandatory, on Personalized experience      | `toggle: "personalised recommendations"`     | `toggle: "Recommendations"`             |
-| Bug reports state                                            | `ReportBugsEnabled` / `ReportBugsDisabled`   | `EnableReportBug` / `DisableReportBug`  |
-| Personalized recommendations state                           | —                                            | `EnablePersonalizedRecommendations` / `DisablePersonalizedRecommendations` |
-| Analytics state, mandatory, shared toggle only               | `AnalyticsEnabled` / `AnalyticsDisabled`     | —                                       |
-| Privacy policy opened                                        | `OpenURL`, from the linking provider          | `PrivacyPolicyRow`, and `OpenURL` from the linking provider |
+The shared Analytics toggle of desktop, shown while `lldAnalyticsOptInPrompt` is off, has no value
+in the tracking plan: it sends no `toggle_clicked` and keeps its mandatory
+`AnalyticsEnabled` / `AnalyticsDisabled` state event, sent each time the state changes, not on
+mount.
 
-State events are sent each time the state changes, not on mount.
+The desktop web View tracks the `Settings` / `Privacy` page; on mobile the app does.
 
 ## Consumers
 

@@ -31,7 +31,7 @@ const withDiscreet =
   (discreetMode: boolean) =>
   (state: State): State => ({
     ...state,
-    settings: { ...state.settings, discreetMode },
+    settingsSecurity: { ...state.settingsSecurity, hideBalance: discreetMode },
   });
 
 const compose =

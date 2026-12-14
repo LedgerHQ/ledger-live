@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import { track } from "@shared/analytics";
+import { toTrackingFlow } from "@features/flow-receive";
 import { ModularDialogEventName, ModularDialogEventParams } from "./modularDialog.types";
 import { EnhancedModularDrawerConfiguration } from "@ledgerhq/live-common/wallet-api/ModularDrawer/types";
 import { formatAssetsConfig, formatNetworksConfig } from "./utils";
@@ -36,7 +37,7 @@ export const useModularDialogAnalytics = () => {
         ...(formatNetworkConfig && {
           network_component_features: formatNetworksConfig(networksConfig),
         }),
-        flow,
+        flow: toTrackingFlow(flow),
         source,
       };
       track(eventName, analyticsParams);

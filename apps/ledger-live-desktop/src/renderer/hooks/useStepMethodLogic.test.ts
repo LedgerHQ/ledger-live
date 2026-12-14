@@ -1,3 +1,4 @@
+import { settingsLanguageInitialState } from "@features/platform-settings-language";
 import BigNumber from "bignumber.js";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
@@ -69,9 +70,8 @@ describe("useStepMethodSelection", () => {
         }),
       {
         initialState: {
-          settings: {
-            language: "fr",
-          },
+          settings: {},
+          settingsLanguage: { ...settingsLanguageInitialState, language: "fr" },
         },
       },
     );

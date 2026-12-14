@@ -1,6 +1,6 @@
 import React from "react";
 import { Route, Routes } from "react-router";
-import { track } from "@shared/analytics";
+import { track, trackPage } from "@shared/analytics";
 import { LinkingProvider } from "@shared/linking";
 import { SettingsRoute } from "LLD/features/Settings";
 import { urls } from "~/config/urls";
@@ -16,11 +16,6 @@ import {
   sharePersonalizedRecommendationsSelector,
 } from "~/renderer/reducers/settings";
 import { act, render, screen, withFlagOverrides } from "tests/testSetup";
-
-jest.mock("@shared/analytics", () => ({
-  ...jest.requireActual<object>("@shared/analytics"),
-  track: jest.fn(),
-}));
 
 jest.mock("~/renderer/analytics/segment", () => ({
   ...jest.requireActual<object>("~/renderer/analytics/segment"),
@@ -55,7 +50,17 @@ function renderPrivacy({
 describe("SettingsRoute, Privacy section", () => {
   beforeEach(() => {
     jest.mocked(track).mockClear();
+    jest.mocked(trackPage).mockClear();
     jest.mocked(updateIdentify).mockClear();
+  });
+
+  it("tracks the Privacy page", () => {
+    renderPrivacy();
+
+    expect(trackPage).toHaveBeenCalledWith(
+      expect.objectContaining({ category: "Settings", name: "Privacy" }),
+      expect.anything(),
+    );
   });
 
   it("keeps the legacy Settings on the Privacy address when the flag is off", () => {
@@ -76,7 +81,7 @@ describe("SettingsRoute, Privacy section", () => {
     expect(screen.queryByTestId("setting-analytics-toggle")).not.toBeInTheDocument();
   });
 
-  it("changes bug reports in the app store, where the legacy screen reads it", async () => {
+  it("changes bug reports in the app store, where the legacy screen reads it, and tracks the toggle", async () => {
     const { user, store } = renderPrivacy();
     expect(screen.getByTestId("setting-bugReports-toggle")).toBeChecked();
 
@@ -84,6 +89,13 @@ describe("SettingsRoute, Privacy section", () => {
 
     expect(crashReportingSelector(store.getState())).toBe(false);
     expect(updateIdentify).not.toHaveBeenCalled();
+    expect(jest.mocked(track).mock.calls).toEqual([
+      [
+        "toggle_clicked",
+        { toggle: "bug reports", enabled: false, page: "Page Settings Privacy" },
+        { mandatory: true },
+      ],
+    ]);
   });
 
   it("changes app performance, refreshes the analytics identity and tracks the toggle", async () => {
@@ -94,11 +106,13 @@ describe("SettingsRoute, Privacy section", () => {
     expect(shareAnalyticsSelector(store.getState())).toBe(true);
     expect(sharePersonalizedRecommendationsSelector(store.getState())).toBe(false);
     expect(updateIdentify).toHaveBeenCalledWith({ force: true });
-    expect(track).toHaveBeenCalledWith(
-      "toggle_clicked",
-      { toggle: "Analytics", enabled: true, page: "settings general" },
-      { mandatory: true },
-    );
+    expect(jest.mocked(track).mock.calls).toEqual([
+      [
+        "toggle_clicked",
+        { toggle: "app performance", enabled: true, page: "Page Settings Privacy" },
+        { mandatory: true },
+      ],
+    ]);
   });
 
   it("changes personalized recommendations, refreshes the analytics identity and tracks the toggle", async () => {
@@ -109,11 +123,13 @@ describe("SettingsRoute, Privacy section", () => {
     expect(sharePersonalizedRecommendationsSelector(store.getState())).toBe(true);
     expect(shareAnalyticsSelector(store.getState())).toBe(false);
     expect(updateIdentify).toHaveBeenCalledWith({ force: true });
-    expect(track).toHaveBeenCalledWith(
-      "toggle_clicked",
-      { toggle: "personalised recommendations", enabled: true, page: "settings general" },
-      { mandatory: true },
-    );
+    expect(jest.mocked(track).mock.calls).toEqual([
+      [
+        "toggle_clicked",
+        { toggle: "personalised recommendations", enabled: true, page: "Page Settings Privacy" },
+        { mandatory: true },
+      ],
+    ]);
   });
 
   it("shows one Analytics toggle that changes both consents while the opt-in flag is off", async () => {
@@ -127,7 +143,7 @@ describe("SettingsRoute, Privacy section", () => {
     expect(sharePersonalizedRecommendationsSelector(store.getState())).toBe(true);
     expect(updateIdentify).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId("setting-analytics-toggle")).toBeChecked();
-    expect(track).toHaveBeenCalledWith("AnalyticsEnabled", {}, { mandatory: true });
+    expect(jest.mocked(track).mock.calls).toEqual([["AnalyticsEnabled", {}, { mandatory: true }]]);
   });
 
   it("shows a change made elsewhere in the app", () => {
@@ -144,11 +160,15 @@ describe("SettingsRoute, Privacy section", () => {
     expect(screen.getByTestId("setting-personalizedExperience-toggle")).toBeChecked();
   });
 
-  it("opens the privacy policy of the desktop app", async () => {
+  it("opens the privacy policy of the desktop app, and tracks the button", async () => {
     const { user, openExternal } = renderPrivacy();
 
     await user.click(screen.getByText("Privacy policy"));
 
     expect(openExternal).toHaveBeenCalledWith(urls.privacyPolicy);
+    expect(track).toHaveBeenCalledWith("button_clicked", {
+      button: "privacy policy",
+      page: "Page Settings Privacy",
+    });
   });
 });

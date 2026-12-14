@@ -1,3 +1,4 @@
+import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
 import { act, renderHook } from "tests/testSetup";
 import { track } from "@shared/analytics";
 import { openURL } from "~/renderer/linking";
@@ -21,8 +22,6 @@ jest.mock("LLD/features/AnalyticsOptInPrompt/hooks/useCommonLogic", () => ({
   })),
 }));
 
-type SettingsState = typeof INITIAL_STATE;
-
 const renderViewModel = (
   props: Omit<AnalyticsOptInScreenHostProps, "entryPoint"> &
     Partial<Pick<AnalyticsOptInScreenHostProps, "entryPoint">>,
@@ -36,6 +35,7 @@ const renderViewModel = (
     {
       initialState: {
         settings: INITIAL_STATE,
+        settingsPrivacy: settingsPrivacyInitialState,
       },
     },
   );
@@ -59,9 +59,9 @@ describe("useAnalyticsOptInScreenViewModel", () => {
       result.current.handleAcceptAll();
     });
 
-    const settings = store.getState().settings as SettingsState;
-    expect(settings.shareAnalytics).toBe(true);
-    expect(settings.sharePersonalizedRecommandations).toBe(true);
+    const privacy = store.getState().settingsPrivacy;
+    expect(privacy.analytics).toBe(true);
+    expect(privacy.personalizedRecommendations).toBe(true);
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(track).toHaveBeenCalledWith(
@@ -97,9 +97,9 @@ describe("useAnalyticsOptInScreenViewModel", () => {
       result.current.handleRefuseAll();
     });
 
-    const settings = store.getState().settings as SettingsState;
-    expect(settings.shareAnalytics).toBe(false);
-    expect(settings.sharePersonalizedRecommandations).toBe(false);
+    const privacy = store.getState().settingsPrivacy;
+    expect(privacy.analytics).toBe(false);
+    expect(privacy.personalizedRecommendations).toBe(false);
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -129,9 +129,9 @@ describe("useAnalyticsOptInScreenViewModel", () => {
       result.current.applyPreferences();
     });
 
-    const settings = store.getState().settings as SettingsState;
-    expect(settings.shareAnalytics).toBe(true);
-    expect(settings.sharePersonalizedRecommandations).toBe(false);
+    const privacy = store.getState().settingsPrivacy;
+    expect(privacy.analytics).toBe(true);
+    expect(privacy.personalizedRecommendations).toBe(false);
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
   });

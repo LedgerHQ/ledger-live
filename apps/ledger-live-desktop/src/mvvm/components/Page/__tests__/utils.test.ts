@@ -41,6 +41,11 @@ describe("Page utils", () => {
       expect(isWallet40Page("/agent-intent")).toBe(true);
     });
 
+    it("ignores a trailing slash, as produced by the discover deeplink", () => {
+      expect(isWallet40Page("/platform/")).toBe(true);
+      expect(isWallet40Page("/earn/")).toBe(true);
+    });
+
     it("returns true for wallet 4.0 prefix routes and nested paths", () => {
       expect(isWallet40Page("/asset")).toBe(true);
       expect(isWallet40Page("/asset/btc")).toBe(true);

@@ -6,7 +6,11 @@ import { StocksHeaderVariant } from "./types";
 
 type StocksProps = {
   limit: number;
-  navigateToAsset: (currencyId: string, marketState?: AssetNavigationMarketState) => void;
+  navigateToAsset: (
+    currencyId: string,
+    marketState: AssetNavigationMarketState,
+    assetName: string,
+  ) => void;
   onSeeAll: () => void;
   headerVariant?: StocksHeaderVariant;
 };

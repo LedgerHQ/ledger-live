@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { CONNECTION_TYPES, HOOKS_TRACKING_LOCATIONS } from "./variables";
 import { Device } from "@ledgerhq/types-devices";
 import { LedgerError } from "~/types/error";
+import { LEGACY_ADD_ACCOUNT_FLOW } from "~/analytics/addAccountFlow";
 
 export type UseTrackAddAccountFlow = {
   location: HOOKS_TRACKING_LOCATIONS.addAccount | undefined;
@@ -43,6 +44,7 @@ export const useTrackAddAccountFlow = ({
       connectionType: device?.wired ? CONNECTION_TYPES.USB : CONNECTION_TYPES.BLE,
       platform: "LLM",
       page: "Add account",
+      addAccountFlow: LEGACY_ADD_ACCOUNT_FLOW,
     };
 
     if (error?.name === "TransportRaceCondition") {

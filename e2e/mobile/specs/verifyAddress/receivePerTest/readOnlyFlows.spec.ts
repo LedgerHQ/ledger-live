@@ -5,6 +5,11 @@ import { coinTeamOwner } from "@ledgerhq/live-e2e-shared/data/coinTeamOwner";
 import { TestFolder } from "@ledgerhq/live-e2e-shared/enum/TestFolder";
 import { setTeamOwner } from "@e2e/helpers/allure/allure-helper";
 import { initReceiveApp } from "@e2e/specs/verifyAddress/receivePerTest/initReceiveApp";
+import {
+  closeReceive,
+  expectReceiveAddress,
+  newReceiveTmsLinks,
+} from "@e2e/specs/verifyAddress/receivePerTest/receiveAddress";
 
 const isSmokeTestRun = process.env.INPUTS_TEST_FILTER?.includes("@smoke");
 
@@ -17,7 +22,7 @@ describe("Receive - read-only flows", () => {
 
   afterEach(async () => {
     await app.modularDrawer.tapDrawerCloseButton({ onlyIfVisible: true });
-    await app.common.closePage({ onlyIfVisible: true });
+    await closeReceive({ onlyIfVisible: true });
   });
 
   setTeamOwner(Team.COIN_INTEGRATION, { folder: TestFolder.RECEIVE });
@@ -47,27 +52,19 @@ describe("Receive - read-only flows", () => {
     async () => {
       await app.modularDrawer.selectCurrencyByTicker(Currency.XRP.ticker);
       await app.modularDrawer.selectAccount(Account.XRP_2.accountName);
-      await app.receive.doNotVerifyAddress();
-      await app.receive.expectReceivePageIsDisplayed({
-        tickerName: Currency.XRP.ticker,
-        accountName: Account.XRP_2.accountName,
-      });
+      await expectReceiveAddress({ account: Account.XRP_2 });
     },
   );
 
   setTeamOwner(coinTeamOwner(Account.ETH_1.currency.id), { folder: TestFolder.RECEIVE });
   $TmsLink("B2CQA-1860");
+  newReceiveTmsLinks("B2CQA-7009", "B2CQA-7012").forEach(tmsLink => $TmsLink(tmsLink));
   $Tag("@smoke");
   it(`[${Account.ETH_1.currency.testLabel}] - Receive - from an existing account`, async () => {
     await app.modularDrawer.selectCurrencyByTicker(Account.ETH_1.currency.ticker);
     await app.modularDrawer.selectNetwork(Account.ETH_1.currency.name);
     await app.modularDrawer.selectAccount(Account.ETH_1.accountName);
-    await app.receive.doNotVerifyAddress();
-    await app.receive.expectReceivePageIsDisplayed({
-      tickerName: Account.ETH_1.currency.ticker,
-      accountName: Account.ETH_1.accountName,
-    });
     const address = await getAccountAddress(Account.ETH_1);
-    await app.receive.verifyAddress(address);
+    await expectReceiveAddress({ account: Account.ETH_1, address });
   });
 });

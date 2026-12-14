@@ -9,9 +9,11 @@ import { createFixtureTokenAccount } from "../../mock/fixtures/cryptoCurrencies"
 import { fromLegacyAccount } from "../../account/accountDescriptor";
 import { createFullSyncSource } from "./createFullSyncSource";
 import { FullSyncAccountNotFoundError } from "./errors";
+import type { LateOperationsEvent } from "./lateOperations";
+import type { SyncLegacyAccountOptions } from "./syncLegacyAccount";
 
 const syncLegacyAccount = jest.fn(
-  async (_account: Account, _options: unknown, _maxAge?: number) => {},
+  async (_account: Account, _options: SyncLegacyAccountOptions, _maxAge?: number) => {},
 );
 const syncDetached = jest.fn(async (..._args: unknown[]): Promise<Account> => account);
 jest.mock("./syncDetached", () => ({
@@ -19,7 +21,7 @@ jest.mock("./syncDetached", () => ({
 }));
 
 jest.mock("./syncLegacyAccount", () => ({
-  syncLegacyAccount: (account: Account, options: unknown, maxAge?: number) =>
+  syncLegacyAccount: (account: Account, options: SyncLegacyAccountOptions, maxAge?: number) =>
     syncLegacyAccount(account, options, maxAge),
 }));
 
@@ -51,6 +53,36 @@ describe("createFullSyncSource", () => {
       { prepareCurrency, updateAccountWithUpdater, blacklistedTokenIds: ["blacklisted"] },
       DEFAULT_ACCOUNT_DATA_MAX_AGE,
     );
+  });
+
+  it("tracks the late operations a read-initiated sync found", async () => {
+    const trackAnalytics = jest.fn();
+    const findAccount = jest.fn(() => account);
+    await createFullSyncSource({
+      findAccount,
+      prepareCurrency,
+      updateAccountWithUpdater,
+      trackAnalytics,
+    }).sync(target);
+    const event: LateOperationsEvent = {
+      currencyName: "Ethereum",
+      derivationMode: "",
+      lateOperationsCount: 1,
+      lateTokenOperationsCount: 0,
+      olderThanHistoryCount: 0,
+      minMissedBySeconds: 60,
+      maxMissedBySeconds: 60,
+      secondsSincePreviousSync: 120,
+      baseline: "stored",
+      operationTypes: ["IN"],
+    };
+
+    syncLegacyAccount.mock.calls[0][1].onLateOperations?.(event);
+
+    expect(trackAnalytics).toHaveBeenCalledWith("SyncLateOperations", {
+      ...event,
+      reason: "account-data",
+    });
   });
 
   it("reads the balances of the synced account, native coin first, then its tokens", async () => {
@@ -100,23 +132,31 @@ describe("createFullSyncSource", () => {
     expect(syncLegacyAccount).toHaveBeenCalledTimes(1);
   });
 
-  it("reads the status of the synced account", async () => {
+  it("reads the existence of the synced account", async () => {
     const synced = { ...account, used: false, operationsCount: 0, balance: new BigNumber(0) };
     await expect(
-      source(account, account, { ...synced, subAccounts: [] }).read?.accountStatus?.(
+      source(account, account, { ...synced, subAccounts: [] }).read?.accountExistence?.(
         target,
         undefined,
       ),
-    ).resolves.toEqual({ used: false, gate: null });
+    ).resolves.toEqual({ used: false });
     expect(syncLegacyAccount).toHaveBeenCalledTimes(1);
     expect(syncDetached).not.toHaveBeenCalled();
   });
 
+  it("answers no gate for an account of a family without a gate rule, without syncing it", async () => {
+    await expect(source(account, account).read?.accountGate?.(target, undefined)).resolves.toEqual({
+      gate: null,
+    });
+    expect(syncLegacyAccount).not.toHaveBeenCalled();
+  });
+
   it("answers the native coin of the account without syncing it", async () => {
     const assetId = CryptoOrTokenCurrencyIdSchema.parse("ethereum");
-    await expect(
-      source(account, account).read?.assetStatus?.(target, { assetId }),
-    ).resolves.toEqual({ assetId, status: { gate: null } });
+    await expect(source(account, account).read?.assetGate?.(target, { assetId })).resolves.toEqual({
+      assetId,
+      gate: null,
+    });
     expect(syncLegacyAccount).not.toHaveBeenCalled();
   });
 
@@ -144,12 +184,12 @@ describe("createFullSyncSource", () => {
     );
   });
 
-  it("reads the status of an account the store does not hold from a sync kept out of the store", async () => {
+  it("reads the existence of an account the store does not hold from a sync kept out of the store", async () => {
     syncDetached.mockResolvedValueOnce({ ...account, used: true });
     const signal = new AbortController().signal;
     await expect(
-      source(undefined).read?.accountStatus?.({ ...target, signal }, undefined),
-    ).resolves.toEqual({ used: true, gate: null });
+      source(undefined).read?.accountExistence?.({ ...target, signal }, undefined),
+    ).resolves.toEqual({ used: true });
     expect(syncDetached).toHaveBeenCalledWith(
       descriptor,
       { prepareCurrency, blacklistedTokenIds: ["blacklisted"] },

@@ -1,12 +1,6 @@
 "use strict";
 
-const {
-  injectDefinitions,
-  intParser,
-  boolParser,
-  stringParser,
-  stringArrayParser,
-} = require("@ledgerhq/live-env");
+const { injectDefinitions, intParser, boolParser, stringParser } = require("@ledgerhq/live-env");
 
 injectDefinitions({
   ADDRESS_POISONING_FAMILIES: {
@@ -17,11 +11,6 @@ injectDefinitions({
   HIDE_EMPTY_TOKEN_ACCOUNTS: { def: false, parser: boolParser, desc: "" },
   KEYCHAIN_OBSERVABLE_RANGE: { def: 0, parser: intParser, desc: "" },
   MOCK: { def: "", parser: stringParser, desc: "" },
-  NFT_CURRENCIES: {
-    def: ["avalanche_c_chain", "bsc", "ethereum", "polygon", "solana"],
-    parser: stringArrayParser,
-    desc: "",
-  },
   OPERATION_OPTIMISTIC_RETENTION: { def: 30 * 60 * 1000, parser: intParser, desc: "" },
   SANCTIONED_ADDRESSES_URL: {
     def: "https://compliance.ledger.com/all_sanctioned_addresses_without_ticker.json",

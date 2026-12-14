@@ -5,10 +5,9 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { LEGACY, MIRROR } from "./derivation-mirror.js";
 
 const OXLINT = fileURLToPath(new URL("../node_modules/.bin/oxlint", import.meta.url));
-const LEGACY = "libs/ledger-wallet-framework/src/derivation.ts";
-const MIRROR = "domain/entity/derivation/src/modes.internals.ts";
 
 const legacy = ({ skip = 10, scheme = "44'/60'/0'/<account>" } = {}) => `
 const modes = Object.freeze({
@@ -20,10 +19,10 @@ const mandatoryEmptyAccountSkipByCurrency = { hypercore: 10 };
 const disableBIP44: Record<string, boolean> = { tezos: true, solana: true };
 `;
 
-const mirror = ({ withoutBip44 = `"solana", "tezos"` } = {}) => `
+const mirror = ({ withoutBip44 = `"solana", "tezos"`, tag = "legacy" } = {}) => `
 export const DERIVATION_MODES = {
   "": {},
-  ethM: { mandatoryEmptyAccountSkip: 10, overridesDerivation: derivationScheme("44'/60'/0'/<account>") },
+  ethM: { mandatoryEmptyAccountSkip: 10, overridesDerivation: derivationScheme("44'/60'/0'/<account>"), tag: "${tag}" },
 } as const satisfies Record<string, DerivationModeSpec>;
 export const LEGACY_MODES = byCurrency<readonly DerivationMode[]>({ ethereum: ["ethM"] });
 export const WITHOUT_BIP44 = currencies(${withoutBip44});
@@ -31,7 +30,7 @@ export const MANDATORY_EMPTY_ACCOUNT_SKIP_BY_CURRENCY = byCurrency<number>({ hyp
 `;
 
 /**
- * @param {{ legacy: string, mirror: string }} files
+ * @param {{ legacy: string, mirror?: string }} files
  * @returns {string[]} `file:line` of each report, sorted
  */
 function lint(files) {
@@ -46,6 +45,7 @@ function lint(files) {
     [MIRROR]: files.mirror,
   };
   for (const [file, content] of Object.entries(all)) {
+    if (content === undefined) continue;
     const full = path.join(root, file);
     fs.mkdirSync(path.dirname(full), { recursive: true });
     fs.writeFileSync(full, content);
@@ -103,4 +103,15 @@ test("reads a call other than the table helpers as no literal", () => {
 test("reports a mirrored table that is no longer a literal", () => {
   const notLiteral = mirror().replace(`byCurrency<number>({ hypercore: 10 })`, "computeSkips()");
   assert.equal(lint({ legacy: legacy(), mirror: notLiteral }).length, 2);
+});
+
+test("reports a tag that differs", () => {
+  assert.deepEqual(lint({ legacy: legacy(), mirror: mirror({ tag: "metamask" }) }), [
+    `${MIRROR}:2`,
+    `${LEGACY}:2`,
+  ]);
+});
+
+test("reports a legacy file whose mirror is not found", () => {
+  assert.deepEqual(lint({ legacy: legacy() }), [`${LEGACY}:1`]);
 });

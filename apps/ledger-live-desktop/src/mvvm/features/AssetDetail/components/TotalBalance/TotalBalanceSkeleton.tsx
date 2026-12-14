@@ -9,7 +9,7 @@ export function TotalBalanceSkeleton() {
       aria-hidden
     >
       <Skeleton className="h-12 w-32 rounded-full" />
-      <Skeleton className="h-48 w-1/2 rounded-8" />
+      <Skeleton className="h-48 w-1/2" />
     </div>
   );
 }

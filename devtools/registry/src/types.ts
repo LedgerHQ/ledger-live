@@ -22,6 +22,7 @@ export const ToolKind = {
   ENTITY: "entity",
   API: "api",
   FEATURE: "feature",
+  FLOW: "flow",
   SHARED: "shared",
   LIB: "lib",
   TOOL: "tool",

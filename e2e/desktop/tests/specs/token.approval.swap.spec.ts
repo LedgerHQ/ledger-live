@@ -38,7 +38,6 @@ test.describe("Swap - token approval", { lock: approvalLock.names }, () => {
 
   test.use({
     teamOwner: Team.SWAP,
-    userdata: "skip-onboarding-with-last-seen-device",
     speculosApp: fromAccount.currency.speculosApp,
     ...approvalLock.fixtures,
 
@@ -78,7 +77,10 @@ test.describe("Swap - token approval", { lock: approvalLock.names }, () => {
       await app.swap.logSelectedProvider(provider.uiName);
       await app.speculos.enableBlindSigningOnNanoS();
       await revokeTokenApproval(fromAccount, provider);
-      const minAmount = await app.swap.getMinimumAmount(fromAccount, toAccount);
+      const minAmount = await app.swap.getMinimumAmount({
+        accountFrom: fromAccount,
+        accountTo: toAccount,
+      });
       const swap = new Swap({
         accountToDebit: fromAccount,
         accountToCredit: toAccount,

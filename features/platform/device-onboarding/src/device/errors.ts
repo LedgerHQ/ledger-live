@@ -1,7 +1,7 @@
 const refusedByUserTag = "RefusedByUserDAError";
 const secureChannelTags = new Set(["SecureChannelError", "WebSocketConnectionError"]);
 /** DMK's `HttpFetchApiError`, which every manager catalogue call rejects with, is tagged `FetchError`. */
-const catalogueTag = "FetchError";
+const catalogueTags = new Set(["FetchError"]);
 // A superset of `isDeviceDisconnectedError` in libs/live-dmk-shared, which features/ cannot import.
 const disconnectTags = new Set([
   "DeviceDisconnectedWhileSendingError",
@@ -23,14 +23,14 @@ export function isSecureChannelLost(error: unknown): boolean {
 }
 
 export function isCatalogueUnreachable(error: unknown): boolean {
-  return errorTag(error) === catalogueTag;
+  return hasTag(error, catalogueTags, new Set());
 }
 
 export function isDeviceDisconnected(error: unknown): boolean {
-  return hasDisconnectTag(error, new Set());
+  return hasTag(error, disconnectTags, new Set());
 }
 
-function hasDisconnectTag(error: unknown, seen: Set<object>): boolean {
+function hasTag(error: unknown, tags: Set<string>, seen: Set<object>): boolean {
   if (typeof error !== "object" || error === null || seen.has(error)) {
     return false;
   }
@@ -38,13 +38,13 @@ function hasDisconnectTag(error: unknown, seen: Set<object>): boolean {
   seen.add(error);
   const tag = errorTag(error);
 
-  if (tag !== undefined && disconnectTags.has(tag)) {
+  if (tag !== undefined && tags.has(tag)) {
     return true;
   }
 
   const record = error as Record<string, unknown>;
 
-  return nestedErrorFields.some(field => hasDisconnectTag(record[field], seen));
+  return nestedErrorFields.some(field => hasTag(record[field], tags, seen));
 }
 
 function errorTag(error: unknown): string | undefined {

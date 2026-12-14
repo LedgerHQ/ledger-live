@@ -6,7 +6,7 @@ import {
 } from "@ledgerhq/ledger-wallet-framework/account/index";
 import { mergeOps } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
-import type { CryptoCurrency } from "@ledgerhq/ledger-wallet-framework/types";
+import type { CryptoCurrency, TokenCurrency } from "@ledgerhq/ledger-wallet-framework/types";
 import type { Account, TokenAccount } from "@ledgerhq/types-live";
 import { utils as TyphonUtils } from "@stricahq/typhonjs";
 import BigNumber from "bignumber.js";
@@ -141,6 +141,16 @@ export async function buildSubAccounts({
   });
   const tokenOperationsByAccId = groupBy(tokenOperations, o => o.accountId);
   const tokensBalanceByAssetId = keyBy(tokens, t => getTokenAssetId(t));
+  const balanceOf = (tokenCurrency: TokenCurrency): BigNumber => {
+    const { assetId } = decodeTokenCurrencyId(tokenCurrency.id);
+    return tokensBalanceByAssetId[assetId]?.amount || new BigNumber(0);
+  };
+
+  for (const [tokenAccountId, tokenAccount] of Object.entries(tokenAccountsById)) {
+    const balance = balanceOf(tokenAccount.token);
+    tokenAccountsById[tokenAccountId] = { ...tokenAccount, balance, spendableBalance: balance };
+  }
+
   for (const tokenAccountId in tokenOperationsByAccId) {
     const initialTokenAccount = tokenAccountsById[tokenAccountId];
     const oldOperations = initialTokenAccount?.operations || [];
@@ -148,10 +158,7 @@ export async function buildSubAccounts({
     const operations = mergeOps(oldOperations, newOperations);
     const { token: tokenCurrency } = await decodeTokenAccountId(tokenAccountId);
     if (tokenCurrency) {
-      const { assetId } = decodeTokenCurrencyId(tokenCurrency.id);
-      const { policyId, assetName } = decodeTokenAssetId(assetId);
-      const contractAddress = policyId + assetName;
-      const accountBalance = tokensBalanceByAssetId[contractAddress]?.amount || new BigNumber(0);
+      const accountBalance = balanceOf(tokenCurrency);
       const tokenAccount: TokenAccount = {
         type: "TokenAccount",
         id: tokenAccountId,

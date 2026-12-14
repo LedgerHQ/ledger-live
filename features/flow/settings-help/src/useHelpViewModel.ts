@@ -14,10 +14,13 @@ import {
   type HelpConfirmedItemId,
 } from "./logic/helpItems";
 import {
+  getHelpConfirmationEvent,
   getHelpConfirmationScreen,
   getHelpItemEvent,
+  getHelpTrackingScheme,
   HELP_SCREENS,
   type HelpScreen,
+  type HelpTrackingEvent,
 } from "./logic/helpTracking";
 import type { HelpPort } from "./ports";
 
@@ -63,6 +66,11 @@ function getItemActions(
   };
 }
 
+function sendHelpEvent(event: HelpTrackingEvent | null): Promise<void> {
+  if (!event) return Promise.resolve();
+  return event.properties ? track(event.event, event.properties) : track(event.event);
+}
+
 function runConfirmedItem(port: HelpPort, id: HelpConfirmedItemId): Promise<void> {
   if (id === "clearCache") return port.clearCache();
   return port.platform === "desktop" ? port.resetApp() : Promise.resolve();
@@ -76,22 +84,28 @@ export function useHelpViewModel(port: HelpPort): HelpViewModel {
     isOpen: false,
   });
   const [isConfirming, setIsConfirming] = useState(false);
+  const scheme = getHelpTrackingScheme(port);
   const closeConfirmation = useCallback(
     () => setConfirmation(current => ({ ...current, isOpen: false })),
     [],
   );
+  const cancelConfirmation = useCallback(() => {
+    void sendHelpEvent(getHelpConfirmationEvent(confirmation.id, "cancel", scheme));
+    closeConfirmation();
+  }, [confirmation.id, scheme, closeConfirmation]);
 
   const confirm = useCallback(
     async (id: HelpConfirmedItemId) => {
       setIsConfirming(true);
       try {
+        await sendHelpEvent(getHelpConfirmationEvent(id, "confirm", scheme));
         await runConfirmedItem(port, id);
       } finally {
         setIsConfirming(false);
         closeConfirmation();
       }
     },
-    [port, closeConfirmation],
+    [port, scheme, closeConfirmation],
   );
 
   const actionsByItem = getItemActions(port, openLink);
@@ -103,11 +117,10 @@ export function useHelpViewModel(port: HelpPort): HelpViewModel {
     const action = isConfirmedHelpItem(id)
       ? () => setConfirmation({ id, isOpen: true })
       : actionsByItem[id];
-    const event = getHelpItemEvent(id, port.platform);
+    const event = getHelpItemEvent(id, scheme);
     const onPress = action
       ? () => {
-          if (event?.properties) void track(event.event, event.properties);
-          else if (event) void track(event.event);
+          void sendHelpEvent(event);
           action();
         }
       : undefined;
@@ -145,14 +158,14 @@ export function useHelpViewModel(port: HelpPort): HelpViewModel {
       onConfirm: () => {
         if (confirmation.isOpen) void confirm(confirmation.id);
       },
-      onCancel: closeConfirmation,
+      onCancel: cancelConfirmation,
       testID: "settings-help-confirm",
       confirmTestID: "settings-help-confirm-button",
       cancelTestID: "settings-help-cancel-button",
     },
-    screen: HELP_SCREENS[port.platform],
+    screen: HELP_SCREENS[scheme],
     confirmationScreenName: confirmation.isOpen
-      ? getHelpConfirmationScreen(confirmation.id, port.platform)
+      ? getHelpConfirmationScreen(confirmation.id, scheme)
       : null,
   };
 }

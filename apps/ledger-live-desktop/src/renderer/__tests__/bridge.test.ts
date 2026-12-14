@@ -6,7 +6,13 @@ const BRIDGE_MODULE = "../bridge";
 const validBridge = (overrides: Partial<LedgerBridge> = {}) =>
   ({
     version: BRIDGE_VERSION,
-    bootstrap: { version: BOOTSTRAP_VERSION, env: {}, os: {}, paths: {}, store: {} },
+    bootstrap: {
+      version: BOOTSTRAP_VERSION,
+      env: {},
+      os: {},
+      paths: {},
+      liveAppStore: {},
+    },
     ...overrides,
   }) as unknown as LedgerBridge;
 

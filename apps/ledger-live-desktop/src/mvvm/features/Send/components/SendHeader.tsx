@@ -97,7 +97,7 @@ export function SendHeader() {
             {/* Stops short of the trailing info icon so the disclaimer stays hoverable. */}
             <button
               type="button"
-              className="absolute inset-y-0 left-0 right-56"
+              className="absolute inset-y-0 start-0 end-56"
               aria-label="Edit recipient"
               data-testid="send-edit-recipient-button"
               onClick={handleRecipientInputClick}

@@ -11,6 +11,7 @@ export function SettingsScrollView({ children, testID }: SettingsScrollViewProps
     <ScrollView
       contentContainerStyle={{ paddingBottom: bottomInset }}
       alwaysBounceVertical={false}
+      keyboardShouldPersistTaps="handled"
       testID={testID}
     >
       {children}

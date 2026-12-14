@@ -6,7 +6,6 @@
 */
 
 import { ipcRenderer } from "electron";
-import { palettes } from "@ledgerhq/react-ui/styles/index";
 import { installBridge } from "./bridge";
 import { expose } from "./bridge/expose";
 import { CHANNELS } from "~/bridge/contract";
@@ -32,23 +31,12 @@ const appLoaded = () => {
 };
 const reloadRenderer = () => ipcRenderer.invoke(CHANNELS.reloadRenderer);
 
-const params = new URLSearchParams(window.location.search);
-
 // Not `window.api = …`: that would land in the preload's own world.
 expose("api", {
   appDirname: bootstrap.appDirname,
   appLoaded,
   reloadRenderer,
 });
-
-/**
- * This param "theme" that we are using is set in the main thread,
- * in the main/window-lifecycle.js function loadWindow()
- */
-const theme = params.get("theme") as "dark" | "light" | "null";
-const osTheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-const palette = palettes[theme && theme !== "null" ? theme : osTheme] || palettes.dark;
-ipcRenderer.send(CHANNELS.setBackgroundColor, palette.background.default);
 
 window.addEventListener("DOMContentLoaded", () => {
   // Send ready-to-show immediately

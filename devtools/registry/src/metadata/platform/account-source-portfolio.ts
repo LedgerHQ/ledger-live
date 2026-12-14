@@ -2,7 +2,7 @@ import { Category, ToolKind, type ToolMetadata } from "../../types";
 export type { PortfolioSourceToolProps } from "@devtools/account-source-portfolio";
 
 export const accountSourcePortfolio: ToolMetadata = {
-  label: "account-source-portfolio",
+  label: "Account source portfolio",
   kind: ToolKind.FEATURE,
   category: Category.ACCOUNTS,
   owner: "Platform",

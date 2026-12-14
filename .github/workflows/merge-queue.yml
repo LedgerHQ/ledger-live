@@ -236,6 +236,25 @@ jobs:
       AWS_CACHE_ROLE_NAME: ${{ secrets.AWS_CACHE_ROLE_NAME }}
       NX_KEY: ${{ secrets.NX_KEY }}
 
+  test-mobile-v2-e2e-lint:
+    name: "Mobile V2 E2E Lint & Typecheck"
+    permissions:
+      id-token: write
+      contents: read
+    needs: determine-affected
+    if: ${{ contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'e2e/mobile-v2') }}
+    uses: LedgerHQ/ledger-live/.github/workflows/test-mobile-e2e-lint-reusable.yml@develop
+    with:
+      project: ledger-live-mobile-e2e-tests-v2
+      check-test-names: false
+    secrets:
+      AWS_ACCOUNT_ID_PROD: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
+      AWS_CACHE_OIDC_ROLE_ARN_BRANCH: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_BRANCH }}
+      AWS_CACHE_OIDC_ROLE_ARN_DEVELOP: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_DEVELOP }}
+      AWS_CACHE_REGION: ${{ secrets.AWS_CACHE_REGION }}
+      AWS_CACHE_ROLE_NAME: ${{ secrets.AWS_CACHE_ROLE_NAME }}
+      NX_KEY: ${{ secrets.NX_KEY }}
+
   test-desktop-e2e-lint:
     name: "Desktop E2E Lint & Typecheck"
     permissions:
@@ -283,6 +302,7 @@ jobs:
       - enforce-boundaries
       - test-additional
       - test-mobile-e2e-lint
+      - test-mobile-v2-e2e-lint
       - test-desktop-e2e-lint
     runs-on: ubuntu-22.04
     # always(), never !cancelled(): a required check that reports nothing holds the merge group

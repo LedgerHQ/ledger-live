@@ -24,7 +24,13 @@ export function useEditAssetViewModel(account: Account, tokenAccount: XrpTokenAc
   });
   const { transaction, updateTransaction, status, bridgePending, bridgeError } = bridgeTransaction;
 
-  const signature = useSignatureSteps(account, transaction, status);
+  const signature = useSignatureSteps({
+    action: "edit",
+    account,
+    token: tokenAccount.token,
+    transaction,
+    status,
+  });
   const trustSettings = useTrustSettings({
     bridge,
     transaction,

@@ -1,5 +1,9 @@
 import type { AccountReceive } from "@domain/entity-account-receive";
-import { receiveGate, type AccountStatus, type AssetStatus } from "@domain/entity-account-status";
+import {
+  receiveGate,
+  type AccountGateResult,
+  type AssetGateResult,
+} from "@domain/entity-account-gate";
 
 /** What the address screen shows, from the account data kinds it reads. */
 export type ReceiveScreenState =
@@ -9,32 +13,44 @@ export type ReceiveScreenState =
   | Readonly<{ type: "onboardingRequired" }>
   /** The token must first be activated on the account (Hedera, Algorand, Stellar, XRP). */
   | Readonly<{ type: "activationRequired" }>
-  | Readonly<{ type: "error" }>;
+  | Readonly<{ type: "error"; error: unknown }>;
 
-/** One kind as the screen reads it: `failed` when its read failed and nothing is stored. */
-export type ReceiveKindRead<T> = Readonly<{ data: T | undefined; failed: boolean }>;
+/**
+ * One kind as the screen reads it: `pending` while a read is in flight, stored data or not; `error`
+ * when its read failed with nothing stored.
+ */
+export type ReceiveKindRead<T> = Readonly<{
+  data: T | undefined;
+  pending: boolean;
+  error: unknown;
+}>;
 
 const LOADING: ReceiveScreenState = { type: "loading" };
 
 /**
- * The screen state, from the account's `receive` and `accountStatus` and the asset's
- * `assetStatus`. Onboarding wins over a failed `receive` read: an account to onboard has no
- * address yet.
+ * The screen state, from the account's `receive` and `accountGate` and the asset's
+ * `assetGate`. Onboarding wins, and an error waits for every read in flight: an account to
+ * onboard has no address yet, and its `receive` read may fail before `accountGate` answers.
+ * Stored data shows right away. On `error`, the first failed kind's error, `receive` first.
  */
 export function toReceiveScreenState({
   receive,
-  accountStatus,
-  assetStatus,
+  accountGate,
+  assetGate,
 }: Readonly<{
   receive: ReceiveKindRead<AccountReceive>;
-  accountStatus: ReceiveKindRead<AccountStatus>;
-  assetStatus: ReceiveKindRead<AssetStatus>;
+  accountGate: ReceiveKindRead<AccountGateResult>;
+  assetGate: ReceiveKindRead<AssetGateResult>;
 }>): ReceiveScreenState {
-  if (accountStatus.data?.gate?.type === "onboarding") return { type: "onboardingRequired" };
-  if (receive.failed || accountStatus.failed || assetStatus.failed) return { type: "error" };
-  if (!accountStatus.data || !assetStatus.data) return LOADING;
+  if (accountGate.data?.gate?.type === "onboarding") return { type: "onboardingRequired" };
+  const reads = [receive, accountGate, assetGate];
+  const failed = reads.find(read => read.error !== undefined);
+  if (failed) {
+    return reads.some(read => read.pending) ? LOADING : { type: "error", error: failed.error };
+  }
+  if (!accountGate.data || !assetGate.data) return LOADING;
 
-  const gate = receiveGate(accountStatus.data, assetStatus.data);
+  const gate = receiveGate(accountGate.data, assetGate.data);
   if (gate?.type === "activation") return { type: "activationRequired" };
   return receive.data ? { type: "ready", receive: receive.data } : LOADING;
 }

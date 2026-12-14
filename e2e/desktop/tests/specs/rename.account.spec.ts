@@ -11,7 +11,6 @@ for (const account of accounts) {
   test.describe("Rename account", () => {
     test.use({
       teamOwner: Team.WALLET_XP,
-      userdata: "skip-onboarding-with-last-seen-device",
       cliCommands: [liveDataCommand(account.account)],
       speculosApp: account.account.currency.speculosApp,
       speculosForSetupOnly: true,
@@ -39,7 +38,7 @@ for (const account of accounts) {
         await app.redux.waitForReduxAction("UPDATE_ACCOUNT");
 
         // Wait for the userdata to be persisted to disk with the renamed account
-        await waitForAccountRenamed(userdataFile, newName);
+        await waitForAccountRenamed({ userdataFile, expectedName: newName });
       },
     );
   });

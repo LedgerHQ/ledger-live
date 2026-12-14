@@ -8,9 +8,10 @@ import { Transaction as SuiTransaction } from "@mysten/sui/transactions";
 import { fromBase64, normalizeSuiAddress, toBase64, toHex } from "@mysten/sui/utils";
 import BigNumber from "bignumber.js";
 import { Observable, type Observer } from "rxjs";
-import suiConfig from "../config";
+import { resolveContext, type SuiContext } from "../config";
 import {
   SuiAddressBalanceAppUpdateRequired,
+  SuiInvalidConfigError,
   SuiRawTransactionInvalid,
   SuiRawTransactionResolutionFailed,
   SuiRawTransactionSenderMismatch,
@@ -160,6 +161,7 @@ function serializeSignedTransaction(unsigned: Uint8Array, serializedSignature: s
 
 async function performSignRawOperation(
   signerContext: SignerContext<SuiSigner>,
+  context: SuiContext,
   {
     account,
     deviceId,
@@ -174,13 +176,13 @@ async function performSignRawOperation(
   const tx = parseRawTransaction(transaction);
   prepareSender(tx, account, broadcast);
 
-  const built = await buildRawTransaction(suiConfig.getCoinConfig(account.currency.id), tx).catch(
-    cause => {
-      throw isTransportError(cause)
-        ? cause
-        : new SuiRawTransactionResolutionFailed(undefined, { cause });
-    },
-  );
+  const resolvedContext = await resolveContext(context, account.currency.id);
+  const built = await buildRawTransaction(resolvedContext, tx).catch(cause => {
+    // A transport or config failure says nothing about the transaction, so it is rethrown as is.
+    throw isTransportError(cause) || cause instanceof SuiInvalidConfigError
+      ? cause
+      : new SuiRawTransactionResolutionFailed(undefined, { cause });
+  });
   const unsigned = built.serialized;
   const resolution = await resolveToken(
     account,
@@ -198,7 +200,7 @@ async function performSignRawOperation(
   const signed = await signerContext(deviceId, suiSigner =>
     isCancelled()
       ? Promise.resolve(undefined)
-      : signWithDevice(account, suiSigner, {
+      : signWithDevice(resolvedContext, account, suiSigner, {
           unsigned,
           objects: built.bcsObjects,
           ...(resolution ? { resolution } : {}),
@@ -243,11 +245,12 @@ async function performSignRawOperation(
 export const buildSignRawOperation =
   (
     signerContext: SignerContext<SuiSigner>,
+    context: SuiContext,
   ): AccountBridge<Transaction, SuiAccount>["signRawOperation"] =>
   params =>
     new Observable(observer => {
       let cancelled = false;
-      performSignRawOperation(signerContext, params, observer, () => cancelled).then(
+      performSignRawOperation(signerContext, context, params, observer, () => cancelled).then(
         () => observer.complete(),
         e => observer.error(e),
       );

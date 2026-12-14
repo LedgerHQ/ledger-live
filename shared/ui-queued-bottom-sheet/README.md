@@ -61,6 +61,7 @@ A sheet whose screen loses focus is closed and reported through `onClose`, like 
 | `IsInBottomSheetContext` / `IsInBottomSheetProvider`             | Know whether a subtree is inside a bottom sheet                     |
 | `BottomSheetBackgroundContext`                                   | Descendants request a status-tone background                        |
 | `useBottomSheetBackgroundTone`                                   | Descendants request a status-tone background on the enclosing sheet |
+| `useAreBottomSheetsLocked`                                       | Whether the app locks its sheets, as during a device action         |
 | `useBottomSheetFooterInset`                                      | Reserve space occupied by a sticky sheet footer                     |
 | `@shared/ui-queued-bottom-sheet/keyboard`                        | Keyboard hook entry                                                 |
 | `useBottomSheetKeyboardAwareInput` (from `/keyboard`)            | A plain `TextInput` lets the enclosing sheet react to the keyboard  |
@@ -96,11 +97,18 @@ function SheetInput() {
 </QueuedBottomSheet>
 ```
 
-Do not pad dynamically sized content with the keyboard height: changing the measured content makes
-the sheet re-snap while the keyboard animates.
+Do not pad dynamically sized content with the keyboard height yourself: the sheet already does it.
 
-The keyboard offset is applied by gorhom on iOS and by the footer itself on Android, where gorhom
-hands that job to the window resize the manifest asks for.
+On Android, gorhom hands the keyboard offset to the window resize the manifest asks for, so the
+footer rises by the keyboard height itself.
+
+The keyboard does not move a dynamically sized sheet on iOS, nor on Android 15+ (edge to edge),
+where the window no longer resizes. Without a footer, such a sheet makes
+`useBottomSheetBottomInset()` clear the keyboard, as it starts to rise on iOS and once it is shown
+on Android 15+: on iOS it becomes the keyboard height, which already covers the bottom safe area,
+and on Android 15+ the safe area plus the keyboard. Content that pads with it grows the sheet over
+the keyboard, on the sheet's own spring rather than the keyboard's curve. The sheet stops growing at
+`maxDynamicContentSize` (by default the screen height), so tall content with an input must scroll.
 
 ## Usage
 
@@ -149,3 +157,7 @@ fireEvent.press(screen.getByTestId("card-more-sheet-dismiss"));
 
 Only the sheet is replaced. A test that needs `QueuedBottomSheetsProvider`, the adapters or the
 queue hooks — an app-level concern — should `jest.mock` the module itself.
+
+`useAreBottomSheetsLocked` stays the real hook, which reads the default adapters and so never
+reports a lock: a test of a consumer that holds something back while the app locks its sheets mocks
+that export.

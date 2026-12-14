@@ -1,5 +1,6 @@
 import {
   addTronRentRecord,
+  checkEligibility,
   myPayOrder,
   queryPreorderInfo,
   uploadHash,
@@ -135,4 +136,6 @@ export const tronifyProvider: EnergyProvider = {
     const order = data.find(entry => entry.orderId === orderId);
     return order ? (ORDER_STATUS[order.orderStatus] ?? "unknown") : "unknown";
   },
+
+  checkEligibility,
 };

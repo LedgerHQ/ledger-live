@@ -12,7 +12,6 @@ import { exclusiveLockFor } from "tests/utils/exclusiveLock";
 // default (CI never broadcasts); set it to "0" locally to broadcast + confirm the op on-chain.
 const tezosStakeUse = (account: Delegate) => ({
   env: { DISABLE_TRANSACTION_BROADCAST: process.env.DISABLE_TRANSACTION_BROADCAST || "1" },
-  userdata: "skip-onboarding-with-last-seen-device",
   speculosApp: account.account.currency.speculosApp,
   cliCommands: [liveDataCommand(account.account)],
   featureFlags: { lldTezosStaking: { enabled: true } },

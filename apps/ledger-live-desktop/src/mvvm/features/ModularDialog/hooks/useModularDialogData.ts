@@ -39,7 +39,7 @@ export function useModularDialogData() {
   const useCase = useSelector(modularDialogUseCaseSelector);
   const areCurrenciesFiltered = useSelector(modularDialogAreCurrenciesFilteredSelector);
 
-  const { data, isLoading, isSuccess, error, errorInfo, loadNext, refetch } = useAssetsData({
+  const { data, isLoading, isSuccess, error, queryError, loadNext, refetch } = useAssetsData({
     search: searchedValue,
     currencyIds: resolvedNetworkIds === undefined ? currencyIds : undefined,
     networkIds: resolvedNetworkIds,
@@ -77,7 +77,7 @@ export function useModularDialogData() {
     data,
     isLoading,
     error,
-    errorInfo,
+    queryError,
     refetch,
     loadingStatus,
     assetsSorted,

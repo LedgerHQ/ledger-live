@@ -1,7 +1,7 @@
 import { parseExtraFeatureFlags } from "@ledgerhq/live-e2e-shared/featureFlagsJsonUtils";
 import { Page } from "@playwright/test";
 
-import type { PartialFeatures } from "@shared/feature-flags";
+import type { FeatureId, PartialFeatures } from "@shared/feature-flags";
 
 export const getFeatureFlags = async (page: Page): Promise<PartialFeatures> => {
   const featureFlags = await page.evaluate(() => {
@@ -12,6 +12,12 @@ export const getFeatureFlags = async (page: Page): Promise<PartialFeatures> => {
 
 export const isAccountDetailEnabled = async (page: Page) =>
   (await getFeatureFlags(page)).accountDetail?.enabled === true;
+
+export const isNewReceiveFlowEnabled = async (page: Page) =>
+  (await getFeatureFlags(page)).newReceiveFlow?.enabled === true;
+
+export const isNewSettingsEnabled = async (page: Page) =>
+  (await getFeatureFlags(page)).newSettings?.enabled === true;
 
 export const useLocalEarnManifest = process.env.USE_LOCAL_EARN_MANIFEST === "1";
 
@@ -219,6 +225,22 @@ export const FF_NEW_SEND_FLOW_ENABLED = {
   },
 } satisfies PartialFeatures;
 
+// Zcash is outside the production rollout above, so its shielded send flow needs its own preset.
+export const FF_NEW_SEND_FLOW_ZCASH_SHIELDED_ENABLED = {
+  newSendFlow: {
+    enabled: true,
+    params: {
+      families: [...FF_NEW_SEND_FLOW_ENABLED.newSendFlow.params.families, "zcash"],
+      excludedCurrencyIds: ["dash"],
+    },
+  },
+  zcashShielded: { enabled: true },
+} satisfies PartialFeatures;
+
+export const FF_NEW_RECEIVE_FLOW = {
+  newReceiveFlow: { enabled: true, params: { excludedCurrencyIds: [] } },
+} satisfies PartialFeatures;
+
 export const FF_ACCOUNT_DETAIL_ENABLED = {
   accountDetail: { enabled: true, params: { excludedCurrencyIds: [] } },
 } satisfies PartialFeatures;
@@ -227,23 +249,15 @@ export const FF_NEW_SEND_FLOW_FIRST_INTERACTION_BANNER_ENABLED = {
   newSendFlowFirstInteractionBanner: { enabled: true },
 } satisfies PartialFeatures;
 
-export const FF_LWD_PAY_TAB = {
-  lwdPayTab: {
-    enabled: true,
-    params: {
-      card_native: true,
-      card_live_app: false,
-      card_disclaimer: false,
-      legacyTopUp: false,
-    },
-  },
-} satisfies PartialFeatures;
-
 export const FF_LWD_CONTACTS_ENABLED = {
   lwdContacts: {
     enabled: true,
     params: { newBadge: false, eligibleAddressFamilies: ["evm", "tron"] },
   },
+} satisfies PartialFeatures;
+
+export const FF_NEW_SETTINGS_ENABLED = {
+  newSettings: { enabled: true },
 } satisfies PartialFeatures;
 
 export const getMergedFeatureFlags = ({
@@ -257,11 +271,14 @@ export const getMergedFeatureFlags = ({
      * This will reduce friction and provide CI stability for any callers of the workflow.
      * PLEASE NOTE: non-existing keys will return 'undefined' which spreads to an empty object.
      */
+    "new-receive": FF_NEW_RECEIVE_FLOW,
     "account-detail": FF_ACCOUNT_DETAIL_ENABLED,
+    "new-settings": FF_NEW_SETTINGS_ENABLED,
   };
 
   const defaultFlags: PartialFeatures = {
     // explicit defaults
+    newReceiveFlow: { enabled: false },
     onboardingWidget: { enabled: true },
     largeScreenUpsell: { enabled: false },
     releaseTour: { enabled: false },
@@ -297,3 +314,9 @@ export const getMergedFeatureFlags = ({
     ...testFlags,
   };
 };
+
+export const isFeatureFlagEnabled = (flags: PartialFeatures, key: FeatureId): boolean =>
+  flags[key]?.enabled === true;
+
+export const isNewSettingsFlagEnabled = (testFlags?: PartialFeatures): boolean =>
+  isFeatureFlagEnabled(getMergedFeatureFlags({ testFlags }), "newSettings");

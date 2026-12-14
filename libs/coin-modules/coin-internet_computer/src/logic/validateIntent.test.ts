@@ -7,7 +7,8 @@ import {
   NotEnoughBalance,
   RecipientRequired,
 } from "@ledgerhq/coin-module-framework/errors";
-import { MAX_NAT64, MIN_NEURON_STAKE } from "../consts";
+import { MAX_NAT64 } from "../consts";
+import { icpParams } from "../fixtures/config";
 import {
   ICPInvalidDissolveDelayIncrease,
   ICPStakeMemoNotRecoverable,
@@ -21,7 +22,7 @@ import type { IcpIntent, IcpStakingIntent } from "./intent";
 import { validateIntent, validateIntentWithStakeAccount } from "./validateIntent";
 
 const LOCAL_NODE = "http://127.0.0.1:4943";
-const localNode = async (): Promise<string> => LOCAL_NODE;
+const localNode = (): string => LOCAL_NODE;
 
 jest.mock("../network/api", () => ({
   ...jest.requireActual("../network/api"),
@@ -52,7 +53,7 @@ const native = (value: bigint, locked?: bigint): Balance[] => [
 
 describe("validateIntent", () => {
   it("accepts a send the balance covers", () => {
-    expect(validateIntent(intent(), native(1_000n + FEE))).toEqual({
+    expect(validateIntent(intent(), native(1_000n + FEE), icpParams)).toEqual({
       errors: {},
       warnings: {},
       estimatedFees: FEE,
@@ -65,6 +66,7 @@ describe("validateIntent", () => {
     const result = validateIntent(
       intent({ useAllAmount: true, amount: 0n }),
       native(50_000n, 5_000n),
+      icpParams,
     );
 
     expect(result.errors).toEqual({});
@@ -73,13 +75,17 @@ describe("validateIntent", () => {
   });
 
   it("does not spend what is locked", () => {
-    const { errors } = validateIntent(intent(), native(1_000n + FEE, 1n));
+    const { errors } = validateIntent(intent(), native(1_000n + FEE, 1n), icpParams);
 
     expect(errors.amount).toBeInstanceOf(NotEnoughBalance);
   });
 
   it("refuses to send the balance when the fee takes all of it", () => {
-    const result = validateIntent(intent({ useAllAmount: true, amount: 0n }), native(FEE));
+    const result = validateIntent(
+      intent({ useAllAmount: true, amount: 0n }),
+      native(FEE),
+      icpParams,
+    );
 
     expect(result.errors.amount).toBeInstanceOf(NotEnoughBalance);
     expect(result.amount).toBe(0n);
@@ -89,7 +95,7 @@ describe("validateIntent", () => {
     ["zero", 0n],
     ["negative", -1n],
   ])("requires an amount when it is %s", (_, amount) => {
-    const { errors } = validateIntent(intent({ amount }), native(1_000_000n));
+    const { errors } = validateIntent(intent({ amount }), native(1_000_000n), icpParams);
 
     expect(errors.amount).toBeInstanceOf(AmountRequired);
   });
@@ -98,7 +104,7 @@ describe("validateIntent", () => {
     ["an amount", intent({ amount: 2n ** 64n })],
     ["the whole balance", intent({ useAllAmount: true, amount: 0n })],
   ])("refuses %s past the Nat64 range even when the balance covers it", (_, input) => {
-    const { errors } = validateIntent(input, native(2n ** 64n + 2n * FEE));
+    const { errors } = validateIntent(input, native(2n ** 64n + 2n * FEE), icpParams);
 
     expect(errors.amount).toBeInstanceOf(InvalidTransactionError);
   });
@@ -108,13 +114,13 @@ describe("validateIntent", () => {
     ["invalid", "00".repeat(32), InvalidAddress],
     ["the sender", SENDER.toUpperCase(), InvalidAddressBecauseDestinationIsAlsoSource],
   ])("reports a recipient that is %s", (_, recipient, error) => {
-    const { errors } = validateIntent(intent({ recipient }), native(1_000_000n));
+    const { errors } = validateIntent(intent({ recipient }), native(1_000_000n), icpParams);
 
     expect(errors.recipient).toBeInstanceOf(error);
   });
 
   it("reports an invalid sender", () => {
-    const { errors } = validateIntent(intent({ sender: "abc" }), native(1_000_000n));
+    const { errors } = validateIntent(intent({ sender: "abc" }), native(1_000_000n), icpParams);
 
     expect(errors.sender).toBeInstanceOf(InvalidAddress);
   });
@@ -123,6 +129,7 @@ describe("validateIntent", () => {
     const { errors } = validateIntent(
       intent({ memo: { type: "string", kind: "memo", value: "x" } } as Partial<IcpIntent>),
       native(1_000_000n),
+      icpParams,
     );
 
     expect(errors.transaction).toBeInstanceOf(InvalidMemoICP);
@@ -133,13 +140,13 @@ describe("validateIntent", () => {
     ["a neuron stake", intent({ type: "increase_stake" })],
     ["a token", intent({ asset: { type: "icrc1", assetReference: "x" } as IcpIntent["asset"] })],
   ])("reports %s as not supported", (_, input) => {
-    const { errors } = validateIntent(input, native(1_000_000n));
+    const { errors } = validateIntent(input, native(1_000_000n), icpParams);
 
     expect(errors.transaction).toBeInstanceOf(InvalidTransactionError);
   });
 
   it("reports a fee other than the ledger fee", () => {
-    const { errors, estimatedFees } = validateIntent(intent(), native(1_000_000n), {
+    const { errors, estimatedFees } = validateIntent(intent(), native(1_000_000n), icpParams, {
       value: 1n,
     });
 
@@ -161,7 +168,7 @@ describe("validateIntent", () => {
 
     // A command spends nothing, so an empty balance does not block it.
     it("accepts a command that spends nothing", () => {
-      expect(validateIntent(command(), [])).toEqual({
+      expect(validateIntent(command(), [], icpParams)).toEqual({
         errors: {},
         warnings: {},
         estimatedFees: 0n,
@@ -171,7 +178,7 @@ describe("validateIntent", () => {
     });
 
     it("reports a command it cannot build", () => {
-      const { errors } = validateIntent(command({ valAddress: "0" }), []);
+      const { errors } = validateIntent(command({ valAddress: "0" }), [], icpParams);
 
       expect(errors.transaction).toBeInstanceOf(InvalidTransactionError);
     });
@@ -183,15 +190,18 @@ describe("validateIntent", () => {
           data: { type: "neuron", additionalDissolveDelaySeconds: 0 },
         }),
         [],
+        icpParams,
       );
 
       expect(errors.transaction).toBeInstanceOf(ICPInvalidDissolveDelayIncrease);
     });
 
     it("reports the split amount, which the account does not spend", () => {
-      const split = BigInt(MIN_NEURON_STAKE) + FEE;
+      const split = icpParams.minNeuronStake + FEE;
 
-      expect(validateIntent(command({ type: "split_neuron", amount: split }), [])).toEqual({
+      expect(
+        validateIntent(command({ type: "split_neuron", amount: split }), [], icpParams),
+      ).toEqual({
         errors: {},
         warnings: {},
         estimatedFees: 0n,
@@ -210,35 +220,43 @@ describe("validateIntent", () => {
         "recipient",
       ],
     ])("reports %s against the %s", (_, input, field) => {
-      const { errors } = validateIntent(input, []);
+      const { errors } = validateIntent(input, [], icpParams);
 
       expect(Object.keys(errors)).toEqual([field]);
     });
 
     it("reports a split under the minimum as such", () => {
-      const { errors } = validateIntent(command({ type: "split_neuron", amount: 1n }), []);
+      const { errors } = validateIntent(
+        command({ type: "split_neuron", amount: 1n }),
+        [],
+        icpParams,
+      );
 
       expect(errors.amount).toBeInstanceOf(NotEnoughTransferAmount);
     });
 
     it("reports an amount on another command as nothing spent", () => {
-      expect(validateIntent(command({ amount: 5n }), []).amount).toBe(0n);
+      expect(validateIntent(command({ amount: 5n }), [], icpParams).amount).toBe(0n);
     });
 
     it("accepts a disburse to the sender's account", () => {
-      const { errors } = validateIntent(command({ type: "disburse", recipient: SENDER }), []);
+      const { errors } = validateIntent(
+        command({ type: "disburse", recipient: SENDER }),
+        [],
+        icpParams,
+      );
 
       expect(errors).toEqual({});
     });
 
     it("reports a fee", () => {
-      const { errors } = validateIntent(command(), [], { value: FEE });
+      const { errors } = validateIntent(command(), [], icpParams, { value: FEE });
 
       expect(errors.fees).toBeInstanceOf(InvalidTransactionError);
     });
 
     it("reports an invalid sender", () => {
-      const { errors } = validateIntent(command({ sender: "abc" }), []);
+      const { errors } = validateIntent(command({ sender: "abc" }), [], icpParams);
 
       expect(errors.sender).toBeInstanceOf(InvalidAddress);
     });
@@ -246,7 +264,7 @@ describe("validateIntent", () => {
 
   // The generic bridge passes `transaction.fees ?? 0` before `prepareTransaction` fills the fee.
   it("accepts a fee not set yet", () => {
-    const { errors } = validateIntent(intent(), native(1_000_000n), { value: 0n });
+    const { errors } = validateIntent(intent(), native(1_000_000n), icpParams, { value: 0n });
 
     expect(errors).toEqual({});
   });
@@ -256,7 +274,7 @@ describe("validateIntent for a stake transfer", () => {
   const PUBKEY =
     "0484bf7562262bbd6940085748f3be6afa52ae317155181ece31b66351ccffa4b08cc43d63b2859d469fee15f31c9edb5324266e6fd0407e87382d60fc4511acd8";
   const NONCE = 42n;
-  const STAKE = BigInt(MIN_NEURON_STAKE);
+  const STAKE = icpParams.minNeuronStake;
   const STAKE_ACCOUNT = getNeuronStakeSubAccountIdentifier(
     derivePrincipalFromPubkey(PUBKEY),
     NONCE,
@@ -276,9 +294,11 @@ describe("validateIntent for a stake transfer", () => {
     ...overrides,
   });
 
-  // The node is resolved only to read a stake account, so a broken config cannot fail a send.
+  // The node is resolved only to read a stake account, so a send never resolves it.
   it("validates a send without resolving the node", async () => {
-    const resolveHost = jest.fn().mockRejectedValue(new Error("no coin config"));
+    const resolveHost = jest.fn().mockImplementation(() => {
+      throw new Error("no coin config");
+    });
 
     const { errors } = await validateIntentWithStakeAccount(
       resolveHost,
@@ -291,6 +311,7 @@ describe("validateIntent for a stake transfer", () => {
         asset: { type: "native" },
       },
       native(1n + FEE),
+      icpParams,
     );
 
     expect(errors).toEqual({});
@@ -309,6 +330,7 @@ describe("validateIntent for a stake transfer", () => {
         localNode,
         stake(),
         native(10n * STAKE),
+        icpParams,
       );
 
       expect(errors).toEqual({});
@@ -322,6 +344,7 @@ describe("validateIntent for a stake transfer", () => {
         localNode,
         stake(),
         native(10n * STAKE),
+        icpParams,
       );
 
       expect(errors.transaction?.message).toMatch(/already in use/);
@@ -335,6 +358,7 @@ describe("validateIntent for a stake transfer", () => {
         localNode,
         keyless,
         native(10n * STAKE),
+        icpParams,
       );
 
       expect(errors.transaction?.message).toMatch(/public key/);
@@ -342,7 +366,12 @@ describe("validateIntent for a stake transfer", () => {
     });
 
     it("reads nothing for a stake transfer the stateless checks refuse", async () => {
-      const { errors } = await validateIntentWithStakeAccount(localNode, stake(), native(STAKE));
+      const { errors } = await validateIntentWithStakeAccount(
+        localNode,
+        stake(),
+        native(STAKE),
+        icpParams,
+      );
 
       expect(errors.amount).toBeInstanceOf(NotEnoughBalance);
       expect(mockFindNeuron).not.toHaveBeenCalled();
@@ -350,7 +379,7 @@ describe("validateIntent for a stake transfer", () => {
   });
 
   it("accepts a stake the balance covers, with the ledger fee", () => {
-    expect(validateIntent(stake(), native(STAKE + FEE))).toEqual({
+    expect(validateIntent(stake(), native(STAKE + FEE), icpParams)).toEqual({
       errors: {},
       warnings: {},
       estimatedFees: FEE,
@@ -360,20 +389,28 @@ describe("validateIntent for a stake transfer", () => {
   });
 
   it("stakes the balance net of the fee", () => {
-    const result = validateIntent(stake({ useAllAmount: true, amount: 0n }), native(2n * STAKE));
+    const result = validateIntent(
+      stake({ useAllAmount: true, amount: 0n }),
+      native(2n * STAKE),
+      icpParams,
+    );
 
     expect(result.errors).toEqual({});
     expect(result.amount).toBe(2n * STAKE - FEE);
   });
 
   it("checks the minimum stake against the balance it would send", () => {
-    const { errors } = validateIntent(stake({ useAllAmount: true, amount: 0n }), native(STAKE));
+    const { errors } = validateIntent(
+      stake({ useAllAmount: true, amount: 0n }),
+      native(STAKE),
+      icpParams,
+    );
 
     expect(errors.amount).toBeInstanceOf(NotEnoughTransferAmount);
   });
 
   it("reports a balance that does not cover the stake and the fee", () => {
-    const { errors } = validateIntent(stake(), native(STAKE));
+    const { errors } = validateIntent(stake(), native(STAKE), icpParams);
 
     expect(errors.amount).toBeInstanceOf(NotEnoughBalance);
   });
@@ -393,14 +430,14 @@ describe("validateIntent for a stake transfer", () => {
       ICPStakeMemoNotRecoverable,
     ],
   ])("reports %s", (_, input, field, error) => {
-    const { errors } = validateIntent(input, native(10n * STAKE));
+    const { errors } = validateIntent(input, native(10n * STAKE), icpParams);
 
     expect(Object.keys(errors)).toEqual([field]);
     expect(errors[field]).toBeInstanceOf(error);
   });
 
   it("reports a fee other than the ledger fee", () => {
-    const { errors } = validateIntent(stake(), native(10n * STAKE), { value: 1n });
+    const { errors } = validateIntent(stake(), native(10n * STAKE), icpParams, { value: 1n });
 
     expect(errors.fees).toBeInstanceOf(InvalidTransactionError);
   });

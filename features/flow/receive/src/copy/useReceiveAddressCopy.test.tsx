@@ -34,8 +34,15 @@ describe("useReceiveAddressCopy", () => {
           "Funds received on a delegated account are added to the staked amount. Choose another account if you want to avoid this.",
         zcashPrivateNotEnabled:
           "Private (shielded) receiving isn't enabled on this account yet. Enable it from the account page to get a private address.",
+        hederaTokenAssociation:
+          "In order to receive HTS tokens, your account needs to be associated. If you did not already associate your account with the HTS token that you want to receive, start the token association flow.",
+        xrpAddToken: "To receive a new XRPL token, add it to your account first.",
         unverifiableAddress:
           "Your Ledger device can't display this address. Check it on the explorer before sharing it.",
+      },
+      gateActionLabels: {
+        associateToken: "Associate token",
+        addToken: "Add token",
       },
       learnMoreLabel: "Learn more",
       continueLabel: "Continue",

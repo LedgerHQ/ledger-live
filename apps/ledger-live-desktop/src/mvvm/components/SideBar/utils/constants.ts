@@ -9,7 +9,7 @@ import { getAgentIntentPath } from "LLD/features/AgentIntent/getAgentIntentPath"
  */
 export const SIDEBAR_VALUE_TO_PATH = {
   home: "/",
-  accounts: "/accounts",
+  accounts: "/cryptos",
   cryptos: "/cryptos",
   swap: "/swap",
   earn: "/earn",
@@ -20,7 +20,7 @@ export const SIDEBAR_VALUE_TO_PATH = {
 } as const;
 
 /** Sidebar "Accounts" entry opens the Cryptos page. */
-export const ACCOUNTS_SIDEBAR_PATH = SIDEBAR_VALUE_TO_PATH.cryptos;
+export const ACCOUNTS_SIDEBAR_PATH = SIDEBAR_VALUE_TO_PATH.accounts;
 
 export type SideBarNavValue = keyof typeof SIDEBAR_VALUE_TO_PATH;
 

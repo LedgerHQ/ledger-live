@@ -2,7 +2,7 @@ import { Category, ToolKind, type ToolMetadata } from "../../types";
 export type { EnvDevToolProps } from "@devtools/env";
 
 export const env: ToolMetadata = {
-  label: "env",
+  label: "Environment variables",
   kind: ToolKind.SHARED,
   category: Category.CONFIGURATION,
   owner: "Platform",

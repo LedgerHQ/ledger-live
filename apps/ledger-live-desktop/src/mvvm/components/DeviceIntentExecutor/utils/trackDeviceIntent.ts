@@ -4,6 +4,8 @@ import {
   getDeviceDisconnectedFailure,
   getDeviceFlowFailureProperties,
   getDeviceflowCancelEventName,
+  getIntentErrorFailure,
+  getIntentflowCancelEventName,
   getInvalidOperationFailure,
   type DeviceFlowFailure,
   type DeviceIntentTrackingProperties,
@@ -22,6 +24,7 @@ export const PAGE_CONNECT_DEVICE = {
   Discovering: "Connect Device - Discovering",
   WaitingForSelectedDevice: "Connect Device - Waiting For Device",
   Connecting: "Connect Device - Connecting",
+  Connected: "Connect Device - Connected",
   DiscoveryError: "Connect Device - Discovery Error",
   ConnectionError: "Connect Device - Connection Error",
   UnknownError: "Connect Device - Unknown Error",
@@ -69,6 +72,8 @@ export const CONNECT_DEVICE_BUTTON = {
   ConnectDevice: "Connect Device",
   BuyDevice: "Buy Device",
   Retry: "Retry",
+  Close: "Close",
+  DeviceNotFound: "I don't see my device",
 } as const;
 
 export const CONNECT_APP_BUTTON = {
@@ -114,9 +119,17 @@ export const getConnectedDeviceTrackingProperties = (
 export const getExecutorStateFailure = (state: ExecutorState): DeviceFlowFailure | null => {
   switch (state.type) {
     case "deviceDisconnected":
-      return getDeviceDisconnectedFailure(getConnectedDeviceTrackingProperties(state.device));
+      return getDeviceDisconnectedFailure(
+        getConnectedDeviceTrackingProperties(state.device),
+        state.error,
+      );
     case "invalidOperation":
       return getInvalidOperationFailure(state.error);
+    case "executingIntentError":
+      return getIntentErrorFailure(
+        state.error,
+        getConnectedDeviceTrackingProperties(state.connectionResult.connectedDevice),
+      );
     default:
       return null;
   }
@@ -209,6 +222,17 @@ export const trackDeviceflowCanceled = (params: {
   });
 };
 
+export const trackIntentflowCanceled = (params: {
+  sourceFlow: SourceFlow;
+  extraProperties: DeviceIntentTrackingProperties;
+  failure: DeviceFlowFailure;
+}): void => {
+  track(getIntentflowCancelEventName(params.failure), {
+    ...getDeviceUxV2BaseProperties(params.sourceFlow, params.extraProperties),
+    ...getDeviceFlowFailureProperties(params.failure),
+  });
+};
+
 export const trackDeviceActionButtonClicked = (params: {
   sourceFlow: SourceFlow;
   button: string;
@@ -239,11 +263,14 @@ export const trackDeviceSelected = (params: {
 export const trackConnectDeviceButtonClicked = (params: {
   sourceFlow: SourceFlow;
   button: string;
+  /** The error of the dialog that shows the button. */
+  subError?: string;
   extraProperties: DeviceIntentTrackingProperties;
 }): void => {
   track("button_clicked", {
     ...getDeviceUxV2BaseProperties(params.sourceFlow, params.extraProperties),
     button: params.button,
+    ...(params.subError === undefined ? {} : { subError: params.subError }),
   });
 };
 

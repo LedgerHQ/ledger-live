@@ -4,7 +4,7 @@ import type { TronMemo, TronTxData } from "../types";
 import {
   STANDARD_FEE_OPTION_ID,
   TRONIFY_FEE_OPTION_ID,
-  TRONIFY_PAY_ASSET,
+  isTronifyPayAsset,
   tronifyPayAsset,
 } from "./constants";
 import { estimateFees } from "./estimateFees";
@@ -51,11 +51,7 @@ export async function listFeeOptions(
   try {
     // Tronify rent is paid in USDT, so it is offered on USDT transfers only, where the amount and
     // the rent draw on one balance.
-    if (
-      intent.type !== "send" ||
-      intent.asset.type !== "trc20" ||
-      intent.asset.assetReference !== TRONIFY_PAY_ASSET.assetReference
-    ) {
+    if (intent.type !== "send" || !isTronifyPayAsset(intent.asset)) {
       return standardOnly();
     }
 

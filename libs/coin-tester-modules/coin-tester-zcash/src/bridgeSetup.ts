@@ -66,6 +66,15 @@ export async function createBridgeSetup() {
 
   const account: ZcashAccount = makeAccount(xpub, publicKey, address, ZCASH_REGTEST, "", ufvk);
 
+  const shieldedSyncBridge: typeof accountBridge = {
+    ...accountBridge,
+    sync: (syncAccount, syncConfig) =>
+      accountBridge.sync(syncAccount, {
+        ...syncConfig,
+        syncType: (syncConfig.syncType ?? 0) | SYNC_TYPE_TRANSPARENT | SYNC_TYPE_SHIELDED,
+      }),
+  };
+
   return {
     // `@ledgerhq/coin-tester`'s executeScenario calls accountBridge.sync
     // with just `{ paginationConfig: {} }` -- coin-tester's own SyncConfig
@@ -79,14 +88,7 @@ export async function createBridgeSetup() {
     // package's own scenario ever makes is the fix, entirely inside this
     // package -- coin-tester's shared core and coin-zcash's own source stay
     // untouched.
-    accountBridge: {
-      ...accountBridge,
-      sync: (syncAccount: ZcashAccount, syncConfig: Parameters<typeof accountBridge.sync>[1]) =>
-        accountBridge.sync(syncAccount, {
-          ...syncConfig,
-          syncType: (syncConfig.syncType ?? 0) | SYNC_TYPE_TRANSPARENT | SYNC_TYPE_SHIELDED,
-        }),
-    },
+    accountBridge: shieldedSyncBridge,
     currencyBridge,
     account,
     address,

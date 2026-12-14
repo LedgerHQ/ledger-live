@@ -1,0 +1,22 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "noEmit": true,
+  "compilerOptions": {
+    "moduleResolution": "NodeNext",
+    "module": "NodeNext",
+    "types": [
+      "@wdio/globals/types",
+      "@wdio/mocha-framework",
+      "@wdio/appium-service",
+      "expect-webdriverio",
+      "lodash",
+      "node",
+      "ws"
+    ],
+    "paths": {
+      "@e2e-mobile/*": ["./*"]
+    },
+  },
+  "include": ["./**/*.ts"],
+  "exclude": ["node_modules", "allure-*", "logs"]
+}

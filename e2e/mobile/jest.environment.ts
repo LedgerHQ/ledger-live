@@ -37,6 +37,7 @@ import { AppInfos } from "@ledgerhq/live-e2e-shared/enum/AppInfos";
 import { Swap } from "@ledgerhq/live-e2e-shared/models/Swap";
 import { CLI } from "@e2e/utils/cliUtils";
 import * as cliCommandsUtils from "@ledgerhq/live-e2e-shared/cliCommandsUtils";
+import { shareViewKeyCommand } from "@ledgerhq/live-e2e-shared/families/aleo";
 import { isHardTimeout, isUnansweredDetoxRequestError } from "@e2e/helpers/elements/hardTimeout";
 import { attachAppThreadStacks, saveSimulatorDiagnostics } from "@e2e/helpers/threadStacks";
 import expect from "expect";
@@ -307,6 +308,7 @@ export default class TestEnvironment extends DetoxEnvironment {
       Delegate,
       Fee,
       jestExpect: expect,
+      shareViewKeyCommand,
       Swap,
       TokenAccount,
       Transaction,

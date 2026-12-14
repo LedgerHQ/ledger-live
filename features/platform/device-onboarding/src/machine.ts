@@ -46,13 +46,19 @@ const firmwareUpdateDelegated = {
     SESSION_CHANGED: stopsHere,
     FIRMWARE_UPDATE_RECONNECT_REQUIRED: {
       target: "#deviceOnboarding.awaitingSessionAfterFirmwareUpdate",
-      actions: ["forgetFirmwareCheck", "clearGenuineVerdict", "startReturningFromFirmwareUpdate"],
+      actions: [
+        "forgetFirmwareCheck",
+        "clearGenuineVerdict",
+        "rememberUpdateReconnect",
+        "startReturningFromFirmwareUpdate",
+      ],
     },
     FIRMWARE_UPDATE_FLOW_CLOSED: {
       target: "#deviceOnboarding.readingState",
       actions: [
         "forgetFirmwareCheck",
         "forgetAttestationAfterUpdate",
+        "rememberUpdateFlowClosed",
         "startReturningFromFirmwareUpdate",
       ],
     },
@@ -352,7 +358,10 @@ export const deviceOnboardingMachine = setup({
 
         firmwareUpdateOffered: {
           on: {
-            USER_ACCEPT: "firmwareUpdateDelegated",
+            USER_ACCEPT: {
+              target: "firmwareUpdateDelegated",
+              actions: "clearSkipNeedsConfirmation",
+            },
             USER_DECLINE: { target: "checksDone", actions: "rememberFirmwareDeclined" },
           },
         },
@@ -532,7 +541,10 @@ export const deviceOnboardingMachine = setup({
         firmwareUpdateOffered: {
           on: {
             // The flag stays until the update is answered: the user may come back without updating.
-            USER_ACCEPT: "firmwareUpdateDelegated",
+            USER_ACCEPT: {
+              target: "firmwareUpdateDelegated",
+              actions: "clearSkipNeedsConfirmation",
+            },
             USER_DECLINE: {
               target: "#deviceOnboarding.setupExit",
               actions: "rememberFirmwareDeclined",

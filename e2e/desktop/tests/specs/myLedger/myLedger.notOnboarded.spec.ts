@@ -4,7 +4,6 @@ import { DEVICE_TAGS } from "tests/utils/tagsUtils";
 
 test.describe("My Ledger — device not set up", () => {
   test.use({
-    userdata: "skip-onboarding-with-last-seen-device",
     teamOwner: Team.MY_LEDGER_ONBOARDING,
     mockDeviceParams: { onboarded: false },
   });

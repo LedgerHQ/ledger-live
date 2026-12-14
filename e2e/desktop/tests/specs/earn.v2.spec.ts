@@ -23,8 +23,15 @@ import {
 } from "@ledgerhq/live-e2e-shared/cliCommandsUtils";
 import { buildTags } from "tests/utils/tagsUtils";
 import type { Application } from "tests/page";
+import { NO_LAST_SEEN_DEVICE_SETTINGS } from "tests/utils/userdata";
 
 const EARN_LOCAL_MANIFEST: LiveAppManifest = earnLocalManifestJson as LiveAppManifest;
+
+type DepositWithProviderOptions = {
+  app: Application;
+  provider: EarnProvider;
+  amount: { preset: "50" } | { value: string };
+};
 
 function setupEnv(disableBroadcast?: boolean) {
   test.use({
@@ -51,7 +58,7 @@ test.describe("Earn v2", () => {
     const account = Account.ETH_3;
 
     test.use({
-      userdata: "skip-onboarding",
+      settings: NO_LAST_SEEN_DEVICE_SETTINGS,
       speculosApp: account.currency.speculosApp,
       featureFlags: FF_EARN_V2_DESKTOP_WITH_SIMULATOR,
     });
@@ -76,7 +83,7 @@ test.describe("Earn v2", () => {
     const account = Account.ETH_2;
 
     test.use({
-      userdata: "skip-onboarding",
+      settings: NO_LAST_SEEN_DEVICE_SETTINGS,
       speculosApp: account.currency.speculosApp,
       featureFlags: {
         ...FF_EARN_V2_DESKTOP,
@@ -108,7 +115,7 @@ test.describe("Earn v2", () => {
     const account = Account.ETH_2;
 
     test.use({
-      userdata: "skip-onboarding",
+      settings: NO_LAST_SEEN_DEVICE_SETTINGS,
       speculosApp: account.currency.speculosApp,
       featureFlags: {
         ...FF_EARN_V2_DESKTOP,
@@ -148,7 +155,7 @@ test.describe("Earn v2", () => {
   for (const { account, xrayTickets } of activePositionCurrencies) {
     test.describe("Hot start and position", () => {
       test.use({
-        userdata: "skip-onboarding",
+        settings: NO_LAST_SEEN_DEVICE_SETTINGS,
         speculosApp: account.currency.speculosApp,
         featureFlags: FF_EARN_V2_DESKTOP,
         cliCommands: [liveDataCommand(account)],
@@ -167,7 +174,7 @@ test.describe("Earn v2", () => {
           await app.earnV2Dashboard.verifyPositionRowPresent(account.currency.ticker);
           await app.earnV2Dashboard.verifyRewardsSummaryBoxes();
           await app.earnV2Dashboard.clickPositionRow(account.currency.ticker);
-          await app.account.waitForAccountHeaderName(account.accountName);
+          await app.account.waitForAccountHeaderName({ headerName: account.accountName });
         },
       );
     });
@@ -180,7 +187,6 @@ test.describe("Earn v2", () => {
     const xrayTicket = "B2CQA-4642";
 
     test.use({
-      userdata: "skip-onboarding-with-last-seen-device",
       speculosApp: account.currency.speculosApp,
       featureFlags: {
         ...FF_EARN_V2_DESKTOP_WITH_SIMULATOR,
@@ -224,7 +230,7 @@ test.describe("Earn v2", () => {
     const xrayTicket = "B2CQA-6136";
 
     test.use({
-      userdata: "skip-onboarding",
+      settings: NO_LAST_SEEN_DEVICE_SETTINGS,
       speculosApp: account.currency.speculosApp,
       featureFlags: {
         ...FF_EARN_V2_DESKTOP_WITH_SIMULATOR,
@@ -260,7 +266,7 @@ test.describe("Earn v2", () => {
     const account = Account.SOL_2;
 
     test.use({
-      userdata: "skip-onboarding",
+      settings: NO_LAST_SEEN_DEVICE_SETTINGS,
       speculosApp: account.currency.speculosApp,
       featureFlags: FF_EARN_V2_DESKTOP,
       cliCommands: [liveDataWithAddressCommand(account)],
@@ -286,7 +292,7 @@ test.describe("Earn v2", () => {
     const account = TokenAccount.ETH_USDT_1;
 
     test.use({
-      userdata: "skip-onboarding",
+      settings: NO_LAST_SEEN_DEVICE_SETTINGS,
       speculosApp: account.currency.speculosApp,
       featureFlags: { ...FF_EARN_V2_DESKTOP, ...FF_SWAP_TO_EARN_DISABLED },
       cliCommands: [liveDataWithAddressCommand(account)],
@@ -312,7 +318,7 @@ test.describe("Earn v2", () => {
     const account = TokenAccount.ETH_USDT_1;
 
     test.use({
-      userdata: "skip-onboarding",
+      settings: NO_LAST_SEEN_DEVICE_SETTINGS,
       speculosApp: account.currency.speculosApp,
       featureFlags: { ...FF_EARN_V2_DESKTOP, ...FF_SWAP_TO_EARN_ENABLED },
       cliCommands: [liveDataWithAddressCommand(account)],
@@ -341,7 +347,7 @@ test.describe("Earn v2", () => {
     const account = Account.ETH_1;
 
     test.use({
-      userdata: "skip-onboarding",
+      settings: NO_LAST_SEEN_DEVICE_SETTINGS,
       speculosApp: account.currency.speculosApp,
       featureFlags: {
         ...FF_EARN_V2_DESKTOP,
@@ -378,7 +384,7 @@ test.describe("Earn v2", () => {
     const account = Account.ETH_1;
 
     test.use({
-      userdata: "skip-onboarding",
+      settings: NO_LAST_SEEN_DEVICE_SETTINGS,
       speculosApp: account.currency.speculosApp,
       featureFlags: {
         ...FF_EARN_V2_DESKTOP,
@@ -389,11 +395,8 @@ test.describe("Earn v2", () => {
       speculosForSetupOnly: true,
     });
 
-    async function depositWithProvider(
-      app: Application,
-      provider: EarnProvider,
-      amount: { preset: "50" } | { value: string },
-    ) {
+    async function depositWithProvider(options: DepositWithProviderOptions) {
+      const { app, provider, amount } = options;
       await navigateToEarn(app);
       await app.earnV2Dashboard.clickAssetEarnCta(account.currency.ticker);
       await app.earnV2Dashboard.verifyV2DepositFlowVisible();
@@ -414,8 +417,16 @@ test.describe("Earn v2", () => {
         annotation: { type: "TMS", description: ethStakingTickets },
       },
       async ({ app }) => {
-        await depositWithProvider(app, EarnProvider.LIDO, { preset: "50" });
-        await depositWithProvider(app, EarnProvider.KILN, { value: "0.02" });
+        await depositWithProvider({
+          app,
+          provider: EarnProvider.LIDO,
+          amount: { preset: "50" },
+        });
+        await depositWithProvider({
+          app,
+          provider: EarnProvider.KILN,
+          amount: { value: "0.02" },
+        });
       },
     );
   });
@@ -426,7 +437,7 @@ test.describe("Earn v2", () => {
     const account = Account.ETH_1;
 
     test.use({
-      userdata: "skip-onboarding",
+      settings: NO_LAST_SEEN_DEVICE_SETTINGS,
       speculosApp: account.currency.speculosApp,
       featureFlags: {
         ...FF_EARN_V2_DESKTOP,
@@ -468,7 +479,7 @@ test.describe("Earn v2", () => {
     const tokenAccount = TokenAccount.ETH_USDT_1;
 
     test.use({
-      userdata: "skip-onboarding",
+      settings: NO_LAST_SEEN_DEVICE_SETTINGS,
       speculosApp: parentAccount.currency.speculosApp,
       featureFlags: FF_EARN_V2_DESKTOP,
       cliCommands: [liveDataWithAddressCommand(parentAccount)],
@@ -497,7 +508,6 @@ test.describe("Earn v2", () => {
     const fundingAccount = TokenAccount.ETH_USDT_1;
 
     test.use({
-      userdata: "skip-onboarding-with-last-seen-device",
       speculosApp: emptyAccount.currency.speculosApp,
       featureFlags: {
         ...FF_STAKE_PROGRAMS_MODAL,
@@ -519,10 +529,10 @@ test.describe("Earn v2", () => {
         await app.account.startStakingFlowFromMainStakeButton({ asset: emptyAccount.currency });
         await app.earnV2Dashboard.verifyV2DepositFlowVisible();
         await app.earnV2Dashboard.selectAnotherFundingAccount(app, fundingAccount);
-        await app.earnV2Dashboard.verifySwapToEarnDescription(
-          fundingAccount.currency.ticker,
-          emptyAccount.currency.ticker,
-        );
+        await app.earnV2Dashboard.verifySwapToEarnDescription({
+          fromTicker: fundingAccount.currency.ticker,
+          toTicker: emptyAccount.currency.ticker,
+        });
         await app.earnV2Dashboard.selectAmountPreset("50");
         await app.earnV2Dashboard.continueToSwap();
         await app.swap.checkAssetFromContains(fundingAccount.currency.ticker);
@@ -538,7 +548,6 @@ test.describe("Select a validator - deposit v2", () => {
 
   test.use({
     teamOwner: Team.EARN,
-    userdata: "skip-onboarding-with-last-seen-device",
     speculosApp: account.currency.speculosApp,
     cliCommands: [liveDataCommand(account)],
     featureFlags: { ...FF_STAKE_PROGRAMS_MODAL, ...FF_SWAP_TO_EARN_ENABLED },
@@ -547,7 +556,7 @@ test.describe("Select a validator - deposit v2", () => {
   test(
     `[${account.currency.testLabel}] - Select validator in deposit v2`,
     {
-      tag: buildTags({ currencyId: account.currency.id, extraTags: ["@smoke"] }),
+      tag: buildTags({ currencyId: account.currency.id }),
       annotation: { type: "TMS", description: "B2CQA-3024" },
     },
     async ({ app }) => {

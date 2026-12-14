@@ -6,7 +6,7 @@ import type { ClientWithCoreApi } from "@mysten/sui/client";
 import { Transaction as SuiTransaction } from "@mysten/sui/transactions";
 import BigNumber from "bignumber.js";
 import { Observable } from "rxjs";
-import suiConfig from "../config";
+import { resolveContext, type SuiContext, type SuiResolvedContext } from "../config";
 import { SuiAddressBalanceAppUpdateRequired } from "../errors";
 import { withCoreApi } from "../network/sdk";
 import type { SuiAccount, SuiSigner, Transaction } from "../types";
@@ -23,21 +23,19 @@ type BuiltTransaction = Awaited<ReturnType<typeof buildTransaction>>;
  * and the signer context, the client callback sat six functions deep.
  */
 export const signWithDevice = (
+  context: SuiResolvedContext,
   account: SuiAccount,
   suiSigner: SuiSigner,
   { unsigned, objects, resolution }: BuiltTransaction,
 ) =>
-  withCoreApi(
-    suiConfig.getCoinConfig(account.currency.id),
-    async (suiClient: ClientWithCoreApi) => {
-      const ledgerSigner = await LedgerSigner.fromDerivationPath(
-        account.freshAddressPath,
-        suiSigner,
-        suiClient,
-      );
-      return ledgerSigner.signTransaction(unsigned, objects, resolution);
-    },
-  );
+  withCoreApi(context, async (suiClient: ClientWithCoreApi) => {
+    const ledgerSigner = await LedgerSigner.fromDerivationPath(
+      account.freshAddressPath,
+      suiSigner,
+      suiClient,
+    );
+    return ledgerSigner.signTransaction(unsigned, objects, resolution);
+  });
 
 /** Device status word for a transaction the Sui app rejects as unrecognized/unsupported. */
 const SUI_APP_UNKNOWN_ERROR = 0x0008;
@@ -73,6 +71,7 @@ export function isSuiAppUnknownError(error: unknown): boolean {
  */
 export const buildSignOperation = (
   signerContext: SignerContext<SuiSigner>,
+  context: SuiContext,
 ): AccountBridge<Transaction, SuiAccount>["signOperation"] => {
   return ({ account, deviceId, transaction, deviceModelId, certificateSignatureKind }) =>
     new Observable(subscriber => {
@@ -94,7 +93,10 @@ export const buildSignOperation = (
           }),
         };
 
+        // One config read for the build and the signing, so both use the same endpoints.
+        const resolvedContext = await resolveContext(context, account.currency.id);
         const built = await buildTransaction(
+          resolvedContext,
           account,
           transactionToSign,
           true,
@@ -103,7 +105,7 @@ export const buildSignOperation = (
         );
 
         const signed = await signerContext(deviceId, suiSigner =>
-          signWithDevice(account, suiSigner, built),
+          signWithDevice(resolvedContext, account, suiSigner, built),
         ).catch(error => {
           // An address-balance transfer that the Sui app can't parse surfaces as UNKNOWN_ERROR
           // (0x8). Replace it with an actionable error telling the user to update the Sui app.

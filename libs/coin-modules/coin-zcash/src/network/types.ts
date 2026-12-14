@@ -1,6 +1,6 @@
 import type BigNumber from "bignumber.js";
 import type { Observable } from "rxjs";
-import type { PcztTransaction } from "@ledgerhq/live-signer-zcash";
+import type { PcztTransaction } from "../types/signer";
 
 export type SyncShieldedArgs = {
   startBlockHeight: number;
@@ -266,8 +266,10 @@ export type BuildTransactionArgs = {
     derivationScope: number;
     addressIndex: number;
   }>;
-  outputs: Array<{ address: string; valueZat: string; memo?: string }>;
+  outputs: Array<{ address: string; valueZat: string; memo?: string; account?: number }>;
   anchorHeight?: number;
+  /** From this height, the builder uses the NU8 consensus branch id in place of its own. */
+  nu8ActivationHeight?: number;
 };
 
 export type BuildTransactionResult = {
@@ -326,6 +328,7 @@ export type BuildIronwoodTransactionArgs = {
   transparentInputs: BuildTransactionArgs["transparentInputs"];
   outputs: BuildTransactionArgs["outputs"];
   anchorHeight?: number;
+  nu8ActivationHeight?: number;
 };
 
 export type BuildIronwoodTransactionResult = {

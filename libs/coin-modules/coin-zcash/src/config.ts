@@ -1,4 +1,5 @@
 import type { Context, CurrencyConfig } from "@ledgerhq/coin-module-framework/config";
+import { ZCASH_TESTNET_NU8_ACTIVATION_HEIGHT } from "./logic/network";
 
 export type ZcashConfig = {
   /** Zaino (lightwalletd gRPC) server used by shielded sync and every send. */
@@ -34,6 +35,12 @@ export type ZcashConfig = {
      */
     mainnetHeight: number | null;
   } | null;
+  /**
+   * NU8 activation height on this currency's network, so the switch to the NU8 consensus branch
+   * id follows the network without a release. Absent, `null` or malformed: no NU8 height is
+   * passed and the bundled libraries keep their own.
+   */
+  nu8?: { activationHeight: number | null } | null;
 };
 
 export type ZcashCoinConfig = CurrencyConfig & ZcashConfig;
@@ -70,6 +77,7 @@ export const zcashDefaults = {
     name: "Zcash Testnet",
     unit: { name: "zcash", code: "𝚝ZEC", magnitude: 8 },
     zaino: { url: "https://testnet.zec.rocks:443" },
+    nu8: { activationHeight: ZCASH_TESTNET_NU8_ACTIVATION_HEIGHT },
     explorer: { url: "https://explorers.api.live.ledger-test.com" },
   },
 } satisfies Record<string, CurrencyConfig & Partial<ZcashCoinConfig>>;

@@ -7,6 +7,7 @@ import { setEncryptionKey, isEncryptionKeyCorrect, hasBeenDecrypted } from "~/re
 import IconTriangleWarning from "~/renderer/icons/TriangleWarning";
 import { useHardReset } from "~/renderer/reset";
 import { fetchAccounts } from "~/renderer/actions/accounts";
+import { fetchAgentIntentIdentity } from "~/renderer/actions/agentIntentIdentity";
 import { fetchTrustchain } from "~/renderer/actions/trustchain";
 import { unlock } from "~/renderer/actions/application";
 import { isLocked as isLockedSelector } from "~/renderer/reducers/application";
@@ -57,6 +58,8 @@ export default function IsUnlocked({ children }: { children: React.ReactNode }):
         } else if (!(await isEncryptionKeyCorrect(inputValue.password))) {
           throw new PasswordIncorrectError();
         }
+        // After both branches, so the next unlock retries a read that failed.
+        await dispatch(fetchAgentIntentIdentity());
         dispatch(unlock());
       } catch {
         setIncorrectPassword(new PasswordIncorrectError());

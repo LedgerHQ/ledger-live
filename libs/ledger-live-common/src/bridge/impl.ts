@@ -246,10 +246,12 @@ function attributeBroadcastSource(source?: TransactionSource): {
  * without changing the bridge signature. That matters: mobile's legacy wallet-api path never
  * forwards the manifest to the device action, so an argument would not cover every route.
  *
- * The store is a singleton set and restored around an `await`, not an `AsyncLocalStorage`, so
- * two overlapping signatures would misattribute the second. Device signing serialises — one
- * device, one prompt — so that holds today. LIVE-36571 replaces this by passing the source
- * explicitly. Note the singleton now has two consumers, this and the blind-signing reporter.
+ * The store is a process-wide singleton, not an `AsyncLocalStorage`. Queued requests keep their
+ * scopes open together, and the context is the newest one still open. Read here, inside the
+ * device scope that wraps each bridge call, it names this signature's live app. A reader that
+ * runs later, while another live app's request is queued, can see that other app. LIVE-36571
+ * would have passed the source explicitly, but it was abandoned. Note the singleton has two
+ * consumers, this and the blind-signing reporter.
  */
 function currentLiveAppManifestId(): string | undefined {
   return liveBlindSigningReporter.getContext().liveAppContext ?? undefined;

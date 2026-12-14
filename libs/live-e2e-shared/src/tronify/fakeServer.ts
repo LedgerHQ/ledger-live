@@ -537,6 +537,8 @@ export async function startFakeTronify(opts: FakeTronifyOptions): Promise<FakeTr
 
   function tronify(endpoint: string, body: unknown) {
     switch (endpoint) {
+      case "checkEligibility":
+        return success({ blocked: false });
       case "queryPreorderInfo":
         return scenario === "quoteError"
           ? failure("no energy for sale")

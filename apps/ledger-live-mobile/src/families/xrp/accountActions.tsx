@@ -1,6 +1,6 @@
 import { IconsLegacy } from "@ledgerhq/native-ui";
-import type { AccountLike } from "@ledgerhq/types-live";
-import { getManagedTokenAccounts } from "@ledgerhq/live-common/families/xrp/tokens";
+import type { Account, AccountLike } from "@ledgerhq/types-live";
+import { getManagedTokenAccounts, isFrozenToken } from "@ledgerhq/live-common/families/xrp/tokens";
 import type { ActionButtonEvent, NavigationParamsType } from "~/components/FabActions";
 import { NavigatorName, ScreenName } from "~/const";
 import { i18n } from "~/context/Locale";
@@ -31,6 +31,20 @@ function getMainActions({ account }: { account: AccountLike }): ActionButtonEven
   ];
 }
 
+function getExtraTransferActionParams({
+  account,
+  parentAccount,
+}: {
+  account: AccountLike;
+  parentAccount?: Account;
+}): Partial<ActionButtonEvent> {
+  return isFrozenToken(account, parentAccount)
+    ? { disabled: true, modalOnDisabledClick: undefined }
+    : {};
+}
+
 export default {
   getMainActions,
+  getExtraSendActionParams: getExtraTransferActionParams,
+  getExtraReceiveActionParams: getExtraTransferActionParams,
 };

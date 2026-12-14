@@ -1,3 +1,4 @@
+import type { Logger } from "@ledgerhq/coin-module-framework/config";
 import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { PublicKey } from "@solana/web3.js";
 import type { Balance } from "@ledgerhq/coin-module-framework/api/index";
@@ -15,6 +16,7 @@ import {
 } from "./getStakes";
 
 export async function getBalance(
+  logger: Logger,
   api: ChainAPI,
   config: SolanaCoinConfig,
   address: string,
@@ -40,7 +42,7 @@ export async function getBalance(
     api.getEpochInfo(),
   ]);
 
-  const unstakeReserve = await computeUnstakeReserve(api, config, address, stakeAccounts);
+  const unstakeReserve = await computeUnstakeReserve(logger, api, config, address, stakeAccounts);
 
   const balanceLamportBigInt = BigInt(balanceLamports);
   const rawLocked = BigInt(rentExemptMin) + BigInt(unstakeReserve);

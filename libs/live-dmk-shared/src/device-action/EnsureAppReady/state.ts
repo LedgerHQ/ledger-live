@@ -46,7 +46,7 @@ export enum BlockingStateType {
    */
   UnsupportedApplication = "blocking-unsupported-application",
   /**
-   * Same as UnsupportedApplication, but for Nano S.
+   * Same as UnsupportedApplication, for every model but Nano S.
    * Map to wording of error.UnsupportedFeatureError
    */
   UnsupportedFeature = "blocking-unsupported-feature",

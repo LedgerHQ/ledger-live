@@ -1,4 +1,5 @@
 import { buildBroadcast } from "./broadcast";
+import { createMockContext, icpConfig } from "../fixtures/config";
 import { MAINNET_LEDGER_CANISTER_ID } from "../consts";
 import { broadcastTxn, readTransferOutcome } from "../network/api";
 
@@ -11,7 +12,7 @@ jest.mock("../network/api", () => ({
   throwIfLedgerTransferRefused: jest.requireActual("../network/api").throwIfLedgerTransferRefused,
 }));
 
-const broadcast = buildBroadcast(async () => LOCAL_NODE);
+const broadcast = buildBroadcast(createMockContext({ ...icpConfig, gateway: { url: LOCAL_NODE } }));
 
 describe("broadcast", () => {
   beforeEach(() => {

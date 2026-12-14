@@ -1,8 +1,12 @@
 import React from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { render } from "@tests/test-renderer";
 import { NotificationsPromptProvider } from "LLM/features/NotificationsPrompt";
+import type { SettingsNavigatorStackParamList } from "~/components/RootNavigator/types/SettingsNavigator";
+import { ScreenName } from "~/const";
 import DevToolsScreen from "../screens/DevToolsScreen";
+import { MOBILE_DEBUG_SCREEN_ROUTES } from "../../Settings/sections/debug/debugScreenRoutes";
 
 const devToolsSpy = jest.fn();
 jest.mock(
@@ -28,6 +32,7 @@ jest.mock(
     useModularDrawerToolProps: () => ({ marker: "modular-drawer-props" }),
     useCryptoAssetsListToolProps: () => ({ marker: "crypto-assets-list-props" }),
     useWalletFeaturesToolProps: () => ({ marker: "wallet-features-props" }),
+    useContactsToolProps: () => ({ marker: "contacts-props" }),
     usePredictionsToolProps: () => ({ marker: "predictions-props" }),
     useDeviceOnboardingToolState: () => ({
       log: [],
@@ -87,15 +92,33 @@ function withBottomInset(children: React.ReactNode) {
   );
 }
 
+type TestStackParamList = Pick<SettingsNavigatorStackParamList, ScreenName.DebugDevTools>;
+
+const Stack = createNativeStackNavigator<TestStackParamList>();
+
+function renderDevToolsScreen(params?: TestStackParamList[ScreenName.DebugDevTools]) {
+  return render(
+    withBottomInset(
+      <NotificationsPromptProvider>
+        <Stack.Navigator screenOptions={{ headerShown: false }}>
+          <Stack.Screen
+            name={ScreenName.DebugDevTools}
+            component={DevToolsScreen}
+            initialParams={params}
+          />
+        </Stack.Navigator>
+      </NotificationsPromptProvider>,
+    ),
+  );
+}
+
 describe("DevToolsScreen", () => {
+  beforeEach(() => {
+    devToolsSpy.mockClear();
+  });
+
   it("mounts DevTools with the configured tools and stack screen options padded by the bottom inset", () => {
-    render(
-      withBottomInset(
-        <NotificationsPromptProvider>
-          <DevToolsScreen />
-        </NotificationsPromptProvider>,
-      ),
-    );
+    renderDevToolsScreen();
 
     expect(devToolsSpy).toHaveBeenCalled();
     const props = devToolsSpy.mock.lastCall![0];
@@ -130,6 +153,7 @@ describe("DevToolsScreen", () => {
       { id: "modular-drawer", config: { marker: "modular-drawer-props" } },
       { id: "crypto-assets-list", config: { marker: "crypto-assets-list-props" } },
       { id: "wallet-features", config: { marker: "wallet-features-props" } },
+      { id: "contacts", config: { marker: "contacts-props" } },
       { id: "predictions", config: { marker: "predictions-props" } },
       { id: "intent-wallet-sync", config: { marker: "intent-wallet-sync-props" } },
       {
@@ -140,5 +164,19 @@ describe("DevToolsScreen", () => {
       },
     ]);
     expect(props.screenOptions.contentStyle).toEqual([expect.anything(), { paddingBottom: 34 }]);
+  });
+
+  it.each(
+    Object.values(MOBILE_DEBUG_SCREEN_ROUTES).flatMap(route =>
+      typeof route === "object" && route.name === ScreenName.DebugDevTools
+        ? [route.params.toolId]
+        : [],
+    ),
+  )("opens DevTools on the configured %s tool of its Debug shortcut", toolId => {
+    renderDevToolsScreen({ toolId });
+
+    const props = devToolsSpy.mock.lastCall![0];
+    expect(props.config.map(({ id }: { id: string }) => id)).toContain(toolId);
+    expect(props.initialToolId).toBe(toolId);
   });
 });

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import BigNumber from "bignumber.js";
 import type { Account, AccountLike } from "@ledgerhq/types-live";
 import { getAccountCurrency } from "@ledgerhq/ledger-wallet-framework/account/index";
+import { spendableOfRows } from "@ledgerhq/ledger-wallet-framework/account/balances";
 import {
   DEPOSIT_FORM_ERROR_ANALYTICS_MESSAGES,
   PERPS_DEPOSIT_ANALYTICS_CONTEXT,
@@ -21,7 +22,6 @@ import {
 } from "./quote";
 import { cancelDepositRequest } from "./request";
 import { usePerpsDepositQuote } from "./useDepositQuote";
-import { useWalletApiSpendableBalance } from "./useWalletApiSpendableBalance";
 
 export function toConvertedDepositAmount(converted: number | null | undefined): BigNumber | null {
   return converted === null || converted === undefined ? null : new BigNumber(converted);
@@ -68,10 +68,10 @@ export function getDepositAmountState({
   return { isFormComplete, sentAmountAtomic };
 }
 
-const BALANCE_PENDING_STATE: DepositAmountState = {
-  isFormComplete: false,
-  sentAmountAtomic: undefined,
-};
+const readPublicSpendableBalance: SpendableBalanceReader = account =>
+  account.balances?.length
+    ? spendableOfRows(account.balances.filter(row => !row.private))
+    : account.spendableBalance;
 
 export type DepositTrack = (event: string, properties: Record<string, string>) => void;
 
@@ -93,7 +93,6 @@ export type UseDepositFormErrorsParams = Readonly<{
   openBuy: (target: DepositBuyTarget) => void;
   openSupportUrl: (url: string) => void;
   getSpendableBalance: SpendableBalanceReader;
-  isBalancePending?: boolean;
 }>;
 
 export type DepositFormErrors = Readonly<{
@@ -126,27 +125,23 @@ export function useDepositFormErrors({
   openBuy,
   openSupportUrl,
   getSpendableBalance,
-  isBalancePending = false,
 }: UseDepositFormErrorsParams): DepositFormErrors {
   /** What the user typed comes first; a missing quote only matters once it is valid. */
   const statusError = useMemo(
     () =>
-      isBalancePending
-        ? null
-        : resolveDepositFormError({
-            isOffline,
-            depositAccount,
-            parentAccount,
-            depositAmount,
-            maxAmount,
-            hasConversion,
-            sentAmountAtomic,
-            quoteResult,
-            locale,
-            getSpendableBalance,
-          }),
+      resolveDepositFormError({
+        isOffline,
+        depositAccount,
+        parentAccount,
+        depositAmount,
+        maxAmount,
+        hasConversion,
+        sentAmountAtomic,
+        quoteResult,
+        locale,
+        getSpendableBalance,
+      }),
     [
-      isBalancePending,
       getSpendableBalance,
       depositAccount,
       depositAmount,
@@ -167,7 +162,7 @@ export function useDepositFormErrors({
 
   const trackedErrorKeyRef = useRef<string | null>(null);
   useEffect(() => {
-    if (isQuoteLoading || isBalancePending) return;
+    if (isQuoteLoading) return;
     const code = statusError?.code ?? null;
     const key = code && [code, sourceCurrency, targetCurrency].join("|");
     if (key === trackedErrorKeyRef.current) return;
@@ -179,7 +174,6 @@ export function useDepositFormErrors({
     });
   }, [
     analyticsProperties,
-    isBalancePending,
     isQuoteLoading,
     sourceCurrency,
     statusError?.code,
@@ -291,32 +285,15 @@ export function usePerpsDepositForm({
   const feeAccount = depositAccount
     ? getDepositFeeAccount(depositAccount, parentAccount)
     : undefined;
-  const depositBalanceState = useWalletApiSpendableBalance(depositAccount, parentAccount);
-  const needsFeeBalance = feeAccount !== undefined && feeAccount !== depositAccount;
-  const feeBalanceState = useWalletApiSpendableBalance(
-    needsFeeBalance ? feeAccount : undefined,
-    undefined,
-  );
-  const depositWalletApiBalance = depositBalanceState.balance;
-  const feeWalletApiBalance = feeBalanceState.balance;
-  const isBalanceRefreshing = depositBalanceState.isRefreshing || feeBalanceState.isRefreshing;
-  const isBalancePending =
-    (depositAccount !== undefined && depositWalletApiBalance === undefined) ||
-    (needsFeeBalance && feeWalletApiBalance === undefined);
-  const getSpendableBalance = useCallback<SpendableBalanceReader>(
-    account => {
-      if (account === depositAccount) return depositWalletApiBalance ?? account.spendableBalance;
-      if (account === feeAccount) return feeWalletApiBalance ?? account.spendableBalance;
-      return account.spendableBalance;
-    },
-    [depositAccount, depositWalletApiBalance, feeAccount, feeWalletApiBalance],
-  );
   const maxAmount = useMemo(
     () =>
-      depositAccount && depositWalletApiBalance
-        ? toFiatAmount(getAccountCurrency(depositAccount), depositWalletApiBalance)
+      depositAccount
+        ? toFiatAmount(
+            getAccountCurrency(depositAccount),
+            readPublicSpendableBalance(depositAccount),
+          )
         : null,
-    [depositAccount, depositWalletApiBalance, toFiatAmount],
+    [depositAccount, toFiatAmount],
   );
 
   const convertedAmount = useMemo(
@@ -326,27 +303,16 @@ export function usePerpsDepositForm({
 
   const amountState = useMemo(
     () =>
-      isBalancePending
-        ? BALANCE_PENDING_STATE
-        : getDepositAmountState({
-            depositAccount,
-            parentAccount,
-            depositAmount,
-            maxAmount,
-            convertedAmount,
-            locale,
-            getSpendableBalance,
-          }),
-    [
-      convertedAmount,
-      depositAccount,
-      depositAmount,
-      getSpendableBalance,
-      isBalancePending,
-      locale,
-      maxAmount,
-      parentAccount,
-    ],
+      getDepositAmountState({
+        depositAccount,
+        parentAccount,
+        depositAmount,
+        maxAmount,
+        convertedAmount,
+        locale,
+        getSpendableBalance: readPublicSpendableBalance,
+      }),
+    [convertedAmount, depositAccount, depositAmount, locale, maxAmount, parentAccount],
   );
 
   const { sentAmountAtomic } = amountState;
@@ -384,13 +350,11 @@ export function usePerpsDepositForm({
     track,
     openBuy,
     openSupportUrl,
-    getSpendableBalance,
-    isBalancePending,
+    getSpendableBalance: readPublicSpendableBalance,
   });
 
   return {
     ...formErrors,
-    canReview: formErrors.canReview && !isBalanceRefreshing,
     sentAmount,
     quote: quoteResult?.quote,
     isQuoteLoading,

@@ -1,11 +1,6 @@
 import type { SuiPreloadData } from "../types";
 import { getCurrentSuiPreloadData, setSuiPreloadData } from "./preload-data";
 
-// Mock the log function
-jest.mock("@ledgerhq/logs", () => ({
-  log: jest.fn(),
-}));
-
 describe("Sui Preload Functions", () => {
   beforeEach(() => {
     // Reset the preload data before each test

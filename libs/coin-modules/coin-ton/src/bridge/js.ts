@@ -5,24 +5,28 @@ import {
   makeScanAccounts,
   updateTransaction,
 } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
+import type { GetAccountShape } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
 
 import type { AccountBridge, CurrencyBridge } from "@ledgerhq/types-live";
-import broadcast from "../broadcast";
-import { TonCoinConfig, setCoinConfig } from "../config";
+import { makeBroadcast } from "../broadcast";
+import type { TonContext } from "../config";
 import { TON_DUMMY_ADDRESS } from "../constants";
 import createTransaction from "../createTransaction";
-import estimateMaxSpendable from "../estimateMaxSpendable";
-import getTransactionStatus from "../getTransactionStatus";
+import { makeEstimateMaxSpendable } from "../estimateMaxSpendable";
+import { makeGetTransactionStatus } from "../getTransactionStatus";
 import resolver from "../hw-getAddress";
-import prepareTransaction from "../prepareTransaction";
+import { makePrepareTransaction } from "../prepareTransaction";
 import { buildSignOperation } from "../signOperation";
 import { TonSigner } from "../signer";
-import { getAccountShape, sync } from "../synchronisation";
+import { makeAccountSync, makeGetAccountShape } from "../synchronisation";
 import type { TonAccount, Transaction } from "../types";
 import { validateAddress } from "../validateAddress";
 
-export function buildCurrencyBridge(signerContext: SignerContext<TonSigner>): CurrencyBridge {
+export function buildCurrencyBridge(
+  signerContext: SignerContext<TonSigner>,
+  getAccountShape: GetAccountShape<TonAccount>,
+): CurrencyBridge {
   const getAddress = resolver(signerContext);
 
   const scanAccounts = makeScanAccounts({
@@ -37,36 +41,38 @@ export function buildCurrencyBridge(signerContext: SignerContext<TonSigner>): Cu
 
 export function buildAccountBridge(
   signerContext: SignerContext<TonSigner>,
+  context: TonContext,
+  getAccountShape: GetAccountShape<TonAccount>,
 ): AccountBridge<Transaction, TonAccount> {
   const getAddress = resolver(signerContext);
 
   const receive = makeAccountBridgeReceive(getAddressWrapper(getAddress));
-  const signOperation = buildSignOperation(signerContext);
+  const signOperation = buildSignOperation(signerContext, context);
 
   return {
-    estimateMaxSpendable,
+    estimateMaxSpendable: makeEstimateMaxSpendable(context),
     getEstimationRecipient: () => TON_DUMMY_ADDRESS,
     createTransaction,
     updateTransaction,
-    getTransactionStatus,
-    prepareTransaction,
-    sync,
+    getTransactionStatus: makeGetTransactionStatus(context),
+    prepareTransaction: makePrepareTransaction(context),
+    sync: makeAccountSync(getAccountShape),
     receive,
     signOperation,
     signRawOperation: () => {
       throw new Error("signRawOperation is not supported");
     },
-    broadcast,
+    broadcast: makeBroadcast(context),
     getSerializedAddressParameters,
     validateAddress,
   };
 }
 
-export function createBridges(signerContext: SignerContext<TonSigner>, coinConfig: TonCoinConfig) {
-  setCoinConfig(coinConfig);
-
+export function createBridges(signerContext: SignerContext<TonSigner>, context: TonContext) {
+  // Scan and sync share the jetton caches.
+  const getAccountShape = makeGetAccountShape(context);
   return {
-    currencyBridge: buildCurrencyBridge(signerContext),
-    accountBridge: buildAccountBridge(signerContext),
+    currencyBridge: buildCurrencyBridge(signerContext, getAccountShape),
+    accountBridge: buildAccountBridge(signerContext, context, getAccountShape),
   };
 }

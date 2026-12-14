@@ -1,10 +1,17 @@
 import React, { useEffect } from "react";
-import { render, waitFor, act } from "@tests/test-renderer";
+import BigNumber from "bignumber.js";
+import { UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
+import { render, waitFor, act, withFlagOverrides } from "@tests/test-renderer";
 import TransactionSignatureDrawer from "../components/TransactionSignatureDrawer";
 import MessageSignatureDrawer from "../components/MessageSignatureDrawer";
+import RawTransactionSignatureDrawer from "../components/RawTransactionSignatureDrawer";
 import type { WalletApiDeviceIntentSignRequest } from "../components/TransactionSignatureDrawer";
 import type { WalletApiDeviceIntentSignMessageRequest } from "../components/MessageSignatureDrawer";
-import { useWalletApiSignatureQueue } from "../hooks/useWalletApiSignatureQueue";
+import type { WalletApiDeviceIntentSignRawRequest } from "../components/RawTransactionSignatureDrawer";
+import {
+  useWalletApiSignatureQueue,
+  type UseWalletApiSignatureQueueResult,
+} from "@features/platform-wallet-api-sign";
 import { handlers as signatureCancelHandlers } from "@features/platform-wallet-api-signature-cancel";
 
 // The Device Intent Executor drives a real device connection + bottom sheet, which cannot
@@ -14,11 +21,12 @@ import { handlers as signatureCancelHandlers } from "@features/platform-wallet-a
 type ExecutorProps = {
   sourceFlow: string;
   analyticsProperties?: Record<string, unknown>;
-  intent: unknown;
+  intent: { onResult?: (result: unknown) => void };
   intentComponentExtraProps?: Record<string, unknown>;
   onIntentJobStateChanged: (state: { type: string; [key: string]: unknown }) => void;
+  onIntentJobComplete: () => void;
   onIntentJobError: (error: unknown) => void;
-  onUserCancel: () => void;
+  onUserCancel: (failure?: { failureType: string; countsAsFailure: boolean } | null) => void;
 };
 
 let mockExecutorProps: ExecutorProps | undefined;
@@ -37,16 +45,94 @@ jest.mock("LLM/components/DeviceIntentExecutor", () => {
 });
 
 jest.mock("@features/platform-device-intent", () => ({
-  createIntent: jest.fn((definition: unknown, input: unknown) => ({
-    uuid: "intent-1",
-    definition,
-    input,
+  createIntent: jest.fn(
+    (definition: unknown, input: unknown, listeners?: Record<string, unknown>) => ({
+      uuid: "intent-1",
+      definition,
+      input,
+      ...listeners,
+    }),
+  ),
+}));
+
+const mockCreateTransaction = jest.fn(() => ({ family: "ethereum", recipient: "" }));
+const mockUpdateTransaction = jest.fn(
+  (tx: Record<string, unknown>, patch: Record<string, unknown>) => ({
+    ...tx,
+    ...patch,
+  }),
+);
+const mockPrepareTransaction = jest.fn((_account: unknown, tx: unknown) => Promise.resolve(tx));
+const mockGetTransactionStatus = jest.fn((_account: unknown, _tx: unknown) =>
+  Promise.resolve({
+    errors: {},
+    warnings: {},
+    amount: new BigNumber(0),
+    estimatedFees: new BigNumber("21000000000000"),
+    totalSpent: new BigNumber("21000000000000"),
+  }),
+);
+const mockBridge = {
+  prepareTransaction: mockPrepareTransaction,
+  getTransactionStatus: mockGetTransactionStatus,
+  createTransaction: mockCreateTransaction,
+  updateTransaction: mockUpdateTransaction,
+};
+jest.mock("@ledgerhq/live-common/bridge/index", () => ({
+  getAccountBridge: jest.fn(() => Promise.resolve(mockBridge)),
+}));
+
+jest.mock("@ledgerhq/live-common/bridge/useAccountBridge", () => ({
+  useAccountBridge: jest.fn(() => mockBridge),
+}));
+
+jest.mock("@shared/analytics", () => ({
+  track: jest.fn(),
+  trackPage: jest.fn(),
+}));
+
+jest.mock("@ledgerhq/live-common/flows/send/uiConfig", () => ({
+  getSendUiConfig: jest.fn(() => ({
+    hasFeePresets: true,
+    hasCustomFees: true,
+    hasCoinControl: false,
+    hasDefaultStrategy: false,
+    hasFiatAmountInput: false,
   })),
 }));
 
-const mockPrepareTransaction = jest.fn((_account: unknown, tx: unknown) => Promise.resolve(tx));
-jest.mock("@ledgerhq/live-common/bridge/index", () => ({
-  getAccountBridge: jest.fn(() => Promise.resolve({ prepareTransaction: mockPrepareTransaction })),
+jest.mock("@ledgerhq/live-common/flows/send/effects/hooks/useFlowEffects", () => ({
+  useFlowEffects: jest.fn(() => ({ loading: false, error: null })),
+}));
+
+// The presets estimation is covered in live-common: here, a preset only patches the transaction,
+// which the fee step prepares again.
+type MockNetworkFeesCoreParams = {
+  transaction: { feesStrategy?: string };
+  transactionActions: { updateTransaction: (updater: (tx: object) => object) => void };
+};
+jest.mock("@ledgerhq/live-common/flows/send/hooks/useNetworkFeesCore", () => ({
+  useNetworkFeesCore: ({ transaction, transactionActions }: MockNetworkFeesCoreParams) => ({
+    feesRowValue: "0.000021 ETH",
+    feesRowSecondaryValue: null,
+    selectedFeeStrategy: transaction.feesStrategy ?? null,
+    selectedFeeStrategyId: transaction.feesStrategy ?? "medium",
+    feeStrategyOptions: ["slow", "medium", "fast"].map(id => ({
+      id,
+      kind: "preset",
+      sublabelFiat: null,
+      sublabelCrypto: `${id} ETH`,
+      sublabelLegend: null,
+    })),
+    onSelectFeeStrategyId: (id: string) =>
+      transactionActions.updateTransaction(tx => ({ ...tx, feesStrategy: id })),
+    hasCustomFees: true,
+    hasCoinControl: false,
+  }),
+}));
+
+jest.mock("@ledgerhq/live-common/bridge/descriptor/send/features", () => ({
+  sendFeatures: { hasFeeRateLegend: jest.fn(() => false) },
 }));
 
 jest.mock("@ledgerhq/live-common/device-action/utils", () => ({
@@ -67,7 +153,29 @@ jest.mock("../components/MessageSignatureDrawer/intentDefinition", () => ({
   signMessageIntentPlatformDefinition: { label: "Sign message" },
 }));
 
-const account = { id: "js:2:ethereum:0xabc:", type: "Account", currency: { name: "Ethereum" } };
+jest.mock("../components/RawTransactionSignatureDrawer/intentDefinition", () => ({
+  signRawTransactionIntentPlatformDefinition: { label: "Sign raw transaction" },
+}));
+
+const account = {
+  id: "js:2:ethereum:0xabc:",
+  type: "Account",
+  currency: {
+    type: "CryptoCurrency",
+    id: "ethereum",
+    family: "evm",
+    name: "Ethereum",
+    ticker: "ETH",
+    units: [{ name: "ether", code: "ETH", magnitude: 18 }],
+  },
+};
+
+const withFeeSelection = withFlagOverrides({
+  llmWalletApiDeviceIntentSign: {
+    enabled: true,
+    params: { feeSelectionManifestIds: ["ledger-wallet-connect"] },
+  },
+});
 
 function buildTransactionRequest(recipient: string, requestGroupId?: string) {
   const onSuccess = jest.fn();
@@ -76,7 +184,7 @@ function buildTransactionRequest(recipient: string, requestGroupId?: string) {
     requestGroupId,
     account,
     parentAccount: undefined,
-    transaction: { family: "ethereum", recipient },
+    liveTx: { family: "ethereum", recipient },
     appName: undefined,
     dependencies: undefined,
     manifestId: "ledger-wallet-connect",
@@ -105,7 +213,38 @@ function buildMessageRequest(requestGroupId?: string) {
   return { request, onError };
 }
 
-type SignatureQueue = ReturnType<typeof useWalletApiSignatureQueue>;
+function buildFeeRequest({
+  manifestId = "ledger-wallet-connect",
+  canEditFees = true,
+  hasFeesProvided = false,
+}: { manifestId?: string; canEditFees?: boolean; hasFeesProvided?: boolean } = {}) {
+  const onSuccess = jest.fn();
+  const onError = jest.fn();
+  const request = {
+    account,
+    parentAccount: undefined,
+    liveTx: {
+      family: "evm",
+      recipient: "0x111111125421ca6dc452d289314280a0f8842a65",
+      ...(hasFeesProvided ? { feesStrategy: "custom" } : {}),
+    },
+    canEditFees,
+    hasFeesProvided,
+    appName: undefined,
+    dependencies: undefined,
+    manifestId,
+    manifestName: "WalletConnect",
+    onSuccess,
+    onError,
+  } as unknown as WalletApiDeviceIntentSignRequest;
+  return { request, onSuccess, onError };
+}
+
+type SignatureQueue = UseWalletApiSignatureQueueResult<
+  WalletApiDeviceIntentSignRequest,
+  WalletApiDeviceIntentSignMessageRequest,
+  WalletApiDeviceIntentSignRawRequest
+>;
 
 /** Calls `custom.signature.cancel` the way the Wallet API server does once it is registered. */
 function callSignatureCancel(queue: SignatureQueue, params: unknown) {
@@ -121,7 +260,11 @@ function callSignatureCancel(queue: SignatureQueue, params: unknown) {
 
 /** Renders the queued drawers the way the Wallet API webview does. */
 function SignatureQueueHost({ onQueue }: { onQueue: (queue: SignatureQueue) => void }) {
-  const queue = useWalletApiSignatureQueue();
+  const queue = useWalletApiSignatureQueue<
+    WalletApiDeviceIntentSignRequest,
+    WalletApiDeviceIntentSignMessageRequest,
+    WalletApiDeviceIntentSignRawRequest
+  >();
   useEffect(() => {
     onQueue(queue);
   }, [onQueue, queue]);
@@ -130,6 +273,13 @@ function SignatureQueueHost({ onQueue }: { onQueue: (queue: SignatureQueue) => v
     <>
       {currentSignature?.type === "transaction" && (
         <TransactionSignatureDrawer
+          key={currentSignature.id}
+          request={currentSignature.request}
+          onClose={closeCurrentSignature}
+        />
+      )}
+      {currentSignature?.type === "rawTransaction" && (
+        <RawTransactionSignatureDrawer
           key={currentSignature.id}
           request={currentSignature.request}
           onClose={closeCurrentSignature}
@@ -162,7 +312,7 @@ describe("WalletApiSignature feature", () => {
     const request = {
       account,
       parentAccount: undefined,
-      transaction,
+      liveTx: transaction,
       appName: undefined,
       dependencies: undefined,
       manifestId: "swap-live-app",
@@ -187,10 +337,65 @@ describe("WalletApiSignature feature", () => {
       manifestName: "Swap",
       recipient: "0x111111125421ca6dc452d289314280a0f8842a65",
     });
-    expect(mockPrepareTransaction).toHaveBeenCalledWith(account, transaction);
+    expect(mockPrepareTransaction).toHaveBeenCalledWith(
+      account,
+      expect.objectContaining(transaction),
+    );
 
     const signedOperation = { operation: { id: "op-1" } };
-    act(() => mockExecutorProps!.onIntentJobStateChanged({ type: "signed", signedOperation }));
+    act(() => mockExecutorProps!.intent.onResult?.(signedOperation));
+    expect(onSuccess).not.toHaveBeenCalled();
+
+    act(() => mockExecutorProps!.onIntentJobComplete());
+
+    expect(onSuccess).toHaveBeenCalledWith(signedOperation);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("mounts the executor for a raw transaction request and resolves the promise once the job completes", async () => {
+    const onSuccess = jest.fn();
+    const onClose = jest.fn();
+    const request = {
+      account,
+      parentAccount: undefined,
+      transaction: "cHNidP8BAA==",
+      broadcast: true,
+      appName: undefined,
+      dependencies: undefined,
+      manifestId: "ledger-wallet-connect",
+      manifestName: "WalletConnect",
+      onSuccess,
+      onError: jest.fn(),
+    } as unknown as WalletApiDeviceIntentSignRawRequest;
+
+    const { getByTestId } = render(
+      <RawTransactionSignatureDrawer request={request} onClose={onClose} />,
+    );
+
+    await waitFor(() => expect(getByTestId("device-intent-executor")).toBeTruthy());
+    expect(mockExecutorProps?.sourceFlow).toBe("wallet_connect");
+    expect(mockExecutorProps?.analyticsProperties).toEqual({
+      manifestId: "ledger-wallet-connect",
+      manifestName: "WalletConnect",
+    });
+    expect(mockExecutorProps?.intentComponentExtraProps).toEqual({
+      manifestId: "ledger-wallet-connect",
+      manifestName: "WalletConnect",
+    });
+    expect(mockExecutorProps?.intent).toMatchObject({
+      input: {
+        account,
+        transaction: "cHNidP8BAA==",
+        broadcast: true,
+        manifestId: "ledger-wallet-connect",
+      },
+    });
+
+    const signedOperation = { operation: { id: "op-1" }, signature: "0200000001" };
+    const intent = mockExecutorProps!.intent as { onResult: (result: unknown) => void };
+    act(() => intent.onResult(signedOperation));
+    expect(onSuccess).not.toHaveBeenCalled();
+    act(() => mockExecutorProps!.onIntentJobComplete());
 
     expect(onSuccess).toHaveBeenCalledWith(signedOperation);
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -222,21 +427,26 @@ describe("WalletApiSignature feature", () => {
       manifestName: "Swap",
     });
 
-    act(() => mockExecutorProps!.onIntentJobStateChanged({ type: "signed", signature: "0xsig" }));
+    act(() => mockExecutorProps!.intent.onResult?.("0xsig"));
+    expect(onSuccess).not.toHaveBeenCalled();
+
+    act(() => mockExecutorProps!.onIntentJobComplete());
 
     expect(onSuccess).toHaveBeenCalledWith("0xsig");
     expect(onClose).toHaveBeenCalledTimes(1);
 
-    // Dismissing after a successful signature must not additionally reject via onCancel.
+    // Dismissing after a successful signature must not reject or settle a second time.
     act(() => mockExecutorProps!.onUserCancel());
     expect(onCancel).not.toHaveBeenCalled();
+    expect(onSuccess).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("tracks Wallet Connect transaction requests as the wallet_connect flow", async () => {
     const request = {
       account,
       parentAccount: undefined,
-      transaction: { family: "ethereum", recipient: "0x111111125421ca6dc452d289314280a0f8842a65" },
+      liveTx: { family: "ethereum", recipient: "0x111111125421ca6dc452d289314280a0f8842a65" },
       appName: undefined,
       dependencies: undefined,
       manifestId: "ledger-wallet-connect",
@@ -275,6 +485,93 @@ describe("WalletApiSignature feature", () => {
     expect(mockExecutorProps?.sourceFlow).toBe("wallet_connect");
   });
 
+  describe("fee step", () => {
+    it("signs a Wallet Connect transaction with the fees chosen before the device step", async () => {
+      const { request, onSuccess } = buildFeeRequest();
+      const onClose = jest.fn();
+
+      const { getByTestId, queryByTestId, user } = render(
+        <TransactionSignatureDrawer request={request} onClose={onClose} />,
+        { overrideInitialState: withFeeSelection },
+      );
+
+      await waitFor(() => expect(getByTestId("wallet-api-fee-step")).toBeTruthy());
+      expect(queryByTestId("device-intent-executor")).toBeNull();
+      expect(getByTestId("wallet-api-fee-step-total")).toHaveTextContent("0.000021 ETH");
+
+      await user.press(getByTestId("wallet-api-fee-option-fast"));
+      await waitFor(() =>
+        expect(mockPrepareTransaction).toHaveBeenLastCalledWith(
+          expect.anything(),
+          expect.objectContaining({ feesStrategy: "fast" }),
+        ),
+      );
+      await waitFor(() => expect(getByTestId("wallet-api-fee-step-continue")).not.toBeDisabled());
+
+      await user.press(getByTestId("wallet-api-fee-step-continue"));
+
+      await waitFor(() => expect(getByTestId("device-intent-executor")).toBeTruthy());
+      expect(mockExecutorProps?.sourceFlow).toBe("wallet_connect");
+      expect(mockExecutorProps?.intent).toEqual(
+        expect.objectContaining({
+          input: expect.objectContaining({
+            transaction: expect.objectContaining({ feesStrategy: "fast" }),
+          }),
+        }),
+      );
+
+      const signedOperation = { operation: { id: "op-1" } };
+      act(() => {
+        mockExecutorProps!.intent.onResult?.(signedOperation);
+        mockExecutorProps!.onIntentJobComplete();
+      });
+      expect(onSuccess).toHaveBeenCalledWith(signedOperation);
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it("selects the live app's fees by default when it provides them", async () => {
+      const { request } = buildFeeRequest({ hasFeesProvided: true });
+
+      const { getByTestId, getByText } = render(
+        <TransactionSignatureDrawer request={request} onClose={jest.fn()} />,
+        { overrideInitialState: withFeeSelection },
+      );
+
+      await waitFor(() => expect(getByTestId("wallet-api-fee-step")).toBeTruthy());
+      expect(getByText("Fees from WalletConnect")).toBeTruthy();
+      expect(getByTestId("wallet-api-fee-option-custom")).toBeSelected();
+    });
+
+    it("rejects the request like the device step does when the fee step is closed", async () => {
+      const { request, onError } = buildFeeRequest();
+      const onClose = jest.fn();
+
+      const { getByTestId, getByLabelText, user } = render(
+        <TransactionSignatureDrawer request={request} onClose={onClose} />,
+        { overrideInitialState: withFeeSelection },
+      );
+
+      await waitFor(() => expect(getByTestId("wallet-api-fee-step")).toBeTruthy());
+      await user.press(getByLabelText(/close/i));
+
+      await waitFor(() => expect(onError).toHaveBeenCalledTimes(1));
+      expect(onError.mock.calls[0][0]).toBeInstanceOf(UserRefusedOnDevice);
+      expect(onClose).toHaveBeenCalled();
+    });
+
+    it("goes straight to the device for a live app outside the fee selection allowlist", async () => {
+      const { request } = buildFeeRequest({ manifestId: "swap-live-app" });
+
+      const { getByTestId, queryByTestId } = render(
+        <TransactionSignatureDrawer request={request} onClose={jest.fn()} />,
+        { overrideInitialState: withFeeSelection },
+      );
+
+      await waitFor(() => expect(getByTestId("device-intent-executor")).toBeTruthy());
+      expect(queryByTestId("wallet-api-fee-step")).toBeNull();
+    });
+  });
+
   it("signs concurrent requests one after the other and rejects with the real signing error", async () => {
     const first = buildTransactionRequest("0xfirst");
     const second = buildTransactionRequest("0xsecond");
@@ -295,7 +592,8 @@ describe("WalletApiSignature feature", () => {
     expect(mockExecutorProps?.intentComponentExtraProps?.recipient).toBe("0xfirst");
 
     const signedOperation = { operation: { id: "op-1" } };
-    act(() => mockExecutorProps!.onIntentJobStateChanged({ type: "signed", signedOperation }));
+    act(() => mockExecutorProps!.intent.onResult?.(signedOperation));
+    act(() => mockExecutorProps!.onIntentJobComplete());
     expect(first.onSuccess).toHaveBeenCalledWith(signedOperation);
 
     await waitFor(() =>

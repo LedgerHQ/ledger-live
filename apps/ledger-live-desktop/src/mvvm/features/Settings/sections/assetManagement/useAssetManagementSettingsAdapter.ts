@@ -15,6 +15,7 @@ import {
   useHideEmptyTokenAccounts,
 } from "~/renderer/actions/settings";
 import { useIsNewSettingsPage } from "../../hooks/useIsNewSettingsPage";
+import { useCryptoAssetsSettings } from "./useCryptoAssetsSettings";
 import { useHiddenTokenGroups } from "./useHiddenTokenGroups";
 
 const ASSET_MANAGEMENT_PATH = "/settings/assetManagement";
@@ -27,7 +28,7 @@ function useIsAssetManagementShown(): boolean {
 
 /**
  * The Asset management section's part of the settings port: the legacy toggles with their env
- * and accounts ordering updates, and the hidden tokens. Showing a token again resyncs the
+ * and accounts ordering updates, the hidden tokens, and the crypto assets settings. Showing a token again resyncs the
  * accounts once, when the list closes or when Settings unmount, as the legacy section did.
  */
 export function useAssetManagementSettingsAdapter(): AssetManagementSettingsPort {
@@ -37,6 +38,7 @@ export function useAssetManagementSettingsAdapter(): AssetManagementSettingsPort
   const [filterTokenOperationsZeroAmount, setFilterTokenOperationsZeroAmount] =
     useFilterTokenOperationsZeroAmount();
   const hiddenTokens = useHiddenTokenGroups(useIsAssetManagementShown());
+  const cryptoAssets = useCryptoAssetsSettings();
   const hasShownTokens = useRef(false);
 
   const values = useMemo<AssetManagementSettingsValues>(
@@ -75,7 +77,14 @@ export function useAssetManagementSettingsAdapter(): AssetManagementSettingsPort
   useEffect(() => () => syncShownTokensOnLeave.current(), []);
 
   return useMemo(
-    () => ({ values, setValue, hiddenTokens, showToken, onHiddenTokensClosed: syncShownTokens }),
-    [values, setValue, hiddenTokens, showToken, syncShownTokens],
+    () => ({
+      values,
+      setValue,
+      hiddenTokens,
+      showToken,
+      onHiddenTokensClosed: syncShownTokens,
+      cryptoAssets,
+    }),
+    [values, setValue, hiddenTokens, showToken, syncShownTokens, cryptoAssets],
   );
 }

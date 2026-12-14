@@ -25,6 +25,10 @@ import {
   EMPTY_STATE_STABLECOINS,
   MAX_ITEM_DISPLAYED,
 } from "../constants";
+import {
+  PORTFOLIO_ASSET_SECTION_TRACKING_FLOW,
+  PORTFOLIO_TRACKING_PAGE_NAME,
+} from "LLD/utils/constants";
 import { buildAssetsPagePath } from "../utils/buildAssetsPagePath";
 import { padItems } from "../utils/assetTableHelpers";
 import { parseMarketRef, toMarketId } from "@domain/api-aggregated-assets";
@@ -95,8 +99,14 @@ export function useAssetsViewModel(): AssetsViewModelResult {
     navigate(buildAssetsPagePath(ASSETS_PAGE_CATEGORY_STABLECOINS));
   }, [navigate]);
 
-  const onItemClick = useCallback(
-    (item: AssetTableItem) => {
+  const openItem = useCallback(
+    (item: AssetTableItem, category: "crypto" | "stable") => {
+      track("asset_clicked", {
+        asset: item.currency.name,
+        page: PORTFOLIO_TRACKING_PAGE_NAME,
+        flow: PORTFOLIO_ASSET_SECTION_TRACKING_FLOW,
+        category,
+      });
       setTrackingSource("asset allocation");
       const rawId = item.marketId ?? item.currency.id;
       navigate(
@@ -106,6 +116,15 @@ export function useAssetsViewModel(): AssetsViewModelResult {
       );
     },
     [navigate],
+  );
+
+  const onCryptoItemClick = useCallback(
+    (item: AssetTableItem) => openItem(item, "crypto"),
+    [openItem],
+  );
+  const onStablecoinItemClick = useCallback(
+    (item: AssetTableItem) => openItem(item, "stable"),
+    [openItem],
   );
 
   const resolvedDefaults = useMemo(
@@ -178,7 +197,7 @@ export function useAssetsViewModel(): AssetsViewModelResult {
         items: cryptosWithTrend,
         totalCount: isEmptyState ? paddedCryptos.length : categorizedAssets.cryptos.length,
         onNavigate: onNavigateToCryptos,
-        onItemClick,
+        onItemClick: onCryptoItemClick,
       },
       {
         sectionId: "stablecoins",
@@ -186,7 +205,7 @@ export function useAssetsViewModel(): AssetsViewModelResult {
         items: stablecoinsWithTrend,
         totalCount: isEmptyState ? paddedStablecoins.length : categorizedAssets.stablecoins.length,
         onNavigate: onNavigateToCryptoAssets,
-        onItemClick,
+        onItemClick: onStablecoinItemClick,
       },
     ],
     [
@@ -198,7 +217,8 @@ export function useAssetsViewModel(): AssetsViewModelResult {
       stablecoinsWithTrend,
       onNavigateToCryptoAssets,
       onNavigateToCryptos,
-      onItemClick,
+      onCryptoItemClick,
+      onStablecoinItemClick,
       t,
     ],
   );

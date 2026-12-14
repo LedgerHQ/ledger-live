@@ -9,11 +9,11 @@ export function registerDiscoveredAccounts(
   dispatch: (action: ReturnType<typeof discoveredAccountsRegistered>) => unknown,
   isHeld: (accountUUID: AccountUUID) => boolean,
 ): OperatorFunction<DiscoveredAccount, ScannedAccount> {
-  return map(({ descriptor, candidate, status }) => {
+  return map(({ descriptor, candidate, existence }) => {
     const accountUUID = computeAccountUUID(descriptor);
     if (!isHeld(accountUUID)) {
       dispatch(discoveredAccountsRegistered([{ accountUUID, descriptor }]));
     }
-    return { accountUUID, candidate, status };
+    return { accountUUID, candidate, existence };
   });
 }

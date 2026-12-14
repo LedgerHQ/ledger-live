@@ -357,3 +357,21 @@ export class ICPTransactionExpired extends Error {
     if (fields) Object.assign(this, fields);
   }
 }
+
+/** A coin-config value that breaks an invariant of its reader, such as a zero retry count. */
+export class IcpInvalidConfigError extends Error {
+  override name = "IcpInvalidConfigError";
+  constructor(message?: string, fields?: Record<string, unknown>) {
+    super(message ?? "IcpInvalidConfigError");
+    if (fields) Object.assign(this, fields);
+  }
+}
+
+/** The transfer fee of the coin config no longer matches the fee the transaction was prepared with. */
+export class ICPFeeChanged extends Error {
+  override name = "ICPFeeChanged";
+  constructor(message?: string, fields?: Record<string, unknown>) {
+    super(message ?? "ICPFeeChanged");
+    if (fields) Object.assign(this, fields);
+  }
+}

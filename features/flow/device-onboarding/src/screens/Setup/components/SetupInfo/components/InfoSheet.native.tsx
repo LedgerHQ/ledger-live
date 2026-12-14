@@ -11,19 +11,26 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { QueuedBottomSheet } from "@shared/ui-queued-bottom-sheet";
 import { setupInfoTestIds } from "../../../../../testIds";
 import type { InfoSheetIllustration, InfoSheetProps } from "../types";
+import secretRecoveryPhraseImage from "../assets/secret-recovery-phrase.webp";
+import recoveryKeyImage from "../assets/recovery-key-card.webp";
+
+const sourceByKind = {
+  recoveryPhrase: secretRecoveryPhraseImage,
+  recoveryKey: recoveryKeyImage,
+} as const;
 
 const illustrationStyles = {
   recoveryPhrase: { width: 206, height: 157, transform: [{ rotate: "-4.43deg" }] },
   recoveryKey: { width: 260, height: 260 },
 } as const;
 
-function Illustration({ kind, source }: InfoSheetIllustration) {
+function Illustration({ kind }: InfoSheetIllustration) {
   return (
     <Box
       lx={{ alignItems: "center", justifyContent: "center", overflow: "hidden" }}
       style={{ height: 200 }}
     >
-      <Image source={source} style={illustrationStyles[kind]} resizeMode="contain" />
+      <Image source={sourceByKind[kind]} style={illustrationStyles[kind]} resizeMode="contain" />
     </Box>
   );
 }

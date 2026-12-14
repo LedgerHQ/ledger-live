@@ -1,0 +1,19 @@
+{
+  "converted": [],
+  "leftInPlace": [
+    {
+      "component": "Flex",
+      "prop": "rowGap",
+      "line": 5,
+      "reason": "gap-unverified",
+      "action": "kept"
+    },
+    {
+      "component": "Flex",
+      "prop": "columnGap",
+      "line": 5,
+      "reason": "gap-unverified",
+      "action": "kept"
+    }
+  ]
+}

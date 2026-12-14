@@ -1,5 +1,6 @@
 export * from "./pay-card";
 export * from "./account-balance";
+export * from "./account-staking";
 export * from "./account-operation";
 export * from "./account-balance-history";
 export * from "./account-detail";
@@ -9,3 +10,5 @@ export * from "./app-toggles";
 export * from "./modular-drawer";
 export * from "./crypto-assets-list";
 export * from "./wallet-features";
+export * from "./contacts";
+export * from "./toasts";

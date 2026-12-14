@@ -7,17 +7,17 @@ import {
 } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
 import type { AccountBridge, CurrencyBridge } from "@ledgerhq/types-live";
-import { setCoinConfig, type CeloCoinConfig } from "../config";
+import type { CeloContext } from "../config";
 import { CELO_DUMMY_ADDRESS } from "../constants";
 import resolver from "../signer/hw-getAddress";
 import { CeloSigner } from "../signer/signer";
 import type { CeloAccount, Transaction, TransactionStatus } from "../types";
-import { broadcast } from "./broadcast";
+import { makeBroadcast } from "./broadcast";
 import { createTransaction } from "./createTransaction";
-import { estimateMaxSpendable } from "./estimateMaxSpendable";
-import { getTransactionStatus } from "./getTransactionStatus";
-import { getPreloadStrategy, preload, hydrate } from "./preload";
-import { prepareTransaction } from "./prepareTransaction";
+import { makeEstimateMaxSpendable } from "./estimateMaxSpendable";
+import { makeGetTransactionStatus } from "./getTransactionStatus";
+import { getPreloadStrategy, makePreload, makeHydrate } from "./preload";
+import { makePrepareTransaction } from "./prepareTransaction";
 import { buildResilientIterateResult } from "./scanResilience";
 import {
   assignFromAccountRaw,
@@ -27,48 +27,53 @@ import {
 } from "./serialization";
 
 import { buildSignOperation } from "./signOperation";
-import { getAccountShape } from "./synchronisation";
-import { sync } from "./synchronisation";
+import { makeAccountSync, makeGetAccountShape } from "./synchronisation";
 import { validateAddress } from "./validateAddress";
 
-export function buildCurrencyBridge(signerContext: SignerContext<CeloSigner>): CurrencyBridge {
-  const getAddress = resolver(signerContext);
+export function buildCurrencyBridge(
+  signerContext: SignerContext<CeloSigner>,
+  context: CeloContext,
+): CurrencyBridge {
+  const getAddress = resolver(signerContext, context);
   const getAddressFn = getAddressWrapper(getAddress);
   const scanAccounts = makeScanAccounts({
-    getAccountShape,
+    getAccountShape: makeGetAccountShape(context),
     getAddressFn,
     buildIterateResult: buildResilientIterateResult(getAddressFn),
   });
 
   return {
     getPreloadStrategy,
-    preload,
-    hydrate,
+    preload: makePreload(context),
+    hydrate: makeHydrate(context),
     scanAccounts,
   };
 }
 
 export function buildAccountBridge(
   signerContext: SignerContext<CeloSigner>,
+  context: CeloContext,
 ): AccountBridge<Transaction, CeloAccount, TransactionStatus> {
-  const getAddress = resolver(signerContext);
+  const getAddress = resolver(signerContext, context);
 
   const receive = makeAccountBridgeReceive(getAddressWrapper(getAddress));
-  const signOperation = buildSignOperation(signerContext);
+  const signOperation = buildSignOperation(signerContext, context);
+  const getTransactionStatus = makeGetTransactionStatus(context);
+  const prepareTransaction = makePrepareTransaction(context);
 
   return {
-    estimateMaxSpendable,
+    estimateMaxSpendable: makeEstimateMaxSpendable({ prepareTransaction, getTransactionStatus }),
     createTransaction,
     updateTransaction,
     getTransactionStatus,
     prepareTransaction,
-    sync,
+    sync: makeAccountSync(context),
     receive,
     signOperation,
     signRawOperation: () => {
       throw new Error("signRawOperation is not supported");
     },
-    broadcast,
+    broadcast: makeBroadcast(context),
     getSerializedAddressParameters,
     assignFromAccountRaw,
     assignToAccountRaw,
@@ -79,13 +84,9 @@ export function buildAccountBridge(
   };
 }
 
-export function createBridges(
-  signerContext: SignerContext<CeloSigner>,
-  coinConfig: CeloCoinConfig,
-) {
-  setCoinConfig(coinConfig);
+export function createBridges(signerContext: SignerContext<CeloSigner>, context: CeloContext) {
   return {
-    currencyBridge: buildCurrencyBridge(signerContext),
-    accountBridge: buildAccountBridge(signerContext),
+    currencyBridge: buildCurrencyBridge(signerContext, context),
+    accountBridge: buildAccountBridge(signerContext, context),
   };
 }

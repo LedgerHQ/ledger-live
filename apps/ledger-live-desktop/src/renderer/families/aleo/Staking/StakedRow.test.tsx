@@ -27,7 +27,7 @@ const renderRow = (
   { discreetMode = false } = {},
 ) =>
   render(<StakedRow account={ALEO_BONDED_ACCOUNT} position={bondedPosition(positionOverrides)} />, {
-    initialState: { settings: { discreetMode } },
+    initialState: { settings: {}, settingsSecurity: { hideBalance: discreetMode } },
   });
 
 describe("StakedRow", () => {

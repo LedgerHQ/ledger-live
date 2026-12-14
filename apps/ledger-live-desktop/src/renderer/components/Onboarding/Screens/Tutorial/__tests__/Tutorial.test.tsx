@@ -3,6 +3,7 @@ import { DeviceModelId } from "@ledgerhq/devices";
 import { render, screen } from "tests/testSetup";
 import Tutorial, { ScreenId } from "../index";
 import { OnboardingUseCase } from "../../../OnboardingUseCase";
+import { t } from "~/renderer/i18n/init";
 
 jest.mock("@shared/analytics", () => ({
   ...jest.requireActual("@shared/analytics"),
@@ -21,7 +22,7 @@ jest.mock("~/renderer/modals/OnboardingQuizz/OnboardingQuizzModal", () => ({
   QuizzPopin: () => null,
 }));
 
-const SECURE_YOUR_CRYPTO_STEP = "Secure your crypto";
+const SECURE_YOUR_CRYPTO_STEP = t("onboarding.screens.tutorial.steps.secureYourCrypto");
 
 const renderTutorial = (useCase: OnboardingUseCase, screenId: ScreenId) =>
   render(<Tutorial useCase={useCase} deviceModelId={DeviceModelId.nanoX} />, {

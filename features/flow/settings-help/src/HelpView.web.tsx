@@ -16,7 +16,7 @@ export function HelpView({
     <div className="flex flex-col gap-24 pb-32" data-testid={testID}>
       <NavBar>
         <NavBarLeading>
-          <NavBarTitle>{title}</NavBarTitle>
+          <NavBarTitle className="py-4">{title}</NavBarTitle>
         </NavBarLeading>
       </NavBar>
       {groups.map(group => (

@@ -320,6 +320,30 @@ describe("acceptOffer", () => {
       expect(mockedGateway.submitTransferInstruction).not.toHaveBeenCalled();
     });
 
+    it("should report a rejection on the device as UserRefusedOnDevice", async () => {
+      // GIVEN
+      mockedSignTransaction.signTransaction.mockRejectedValue(
+        Object.assign(new Error("Condition of use not satisfied (denied by the user?) (0x6985)"), {
+          name: "TransportStatusError",
+          statusCode: 0x6985,
+        }),
+      );
+      const transferInstruction = buildTransferInstruction(mockSignerContext, mockContext);
+
+      // WHEN & THEN
+      await expect(
+        transferInstruction(
+          mockCurrency,
+          mockDeviceId,
+          mockAccount,
+          mockPartyId,
+          mockContractId,
+          "withdraw-transfer-instruction",
+        ),
+      ).rejects.toMatchObject({ name: "UserRefusedOnDevice" });
+      expect(mockedGateway.submitTransferInstruction).not.toHaveBeenCalled();
+    });
+
     it("should handle errors from submitTransferInstruction", async () => {
       // GIVEN
       const error = new Error("Submit failed");

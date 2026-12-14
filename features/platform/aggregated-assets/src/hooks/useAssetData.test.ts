@@ -120,12 +120,12 @@ describe("useAssetData", () => {
       expect(result.current.isError).toBe(true);
     });
 
-    it("does not expose errorInfo or isFetching", () => {
+    it("does not expose queryError or isFetching", () => {
       mockResult({ isFetching: true, error: { status: 500 } });
 
       const { result } = renderHook(() => useAssetData(baseParams));
 
-      expect(result.current).not.toHaveProperty("errorInfo");
+      expect(result.current).not.toHaveProperty("queryError");
       expect(result.current).not.toHaveProperty("isFetching");
     });
   });

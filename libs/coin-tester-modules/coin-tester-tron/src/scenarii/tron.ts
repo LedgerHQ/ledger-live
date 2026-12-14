@@ -44,8 +44,8 @@ let trc20SubAccountId = "";
 let witnessAddress = "";
 
 /** TRX airdropped to each account, whole units: the node starts with no account. */
-const FUNDER_TRX = 100_000;
-const RECIPIENT_TRX = 1_000;
+const FUNDER_TRX = "100000";
+const RECIPIENT_TRX = "1000";
 /** TIP-387's memo fee on the devnet, as on mainnet: 1 TRX, in SUN. */
 const MEMO_FEE_SUN = 1_000_000;
 /** The mainnet tokens the sandbox preloads, whole supply on Zion (the sandbox's genesis witness). */
@@ -63,7 +63,7 @@ const USDT: Trc20Asset = {
   decimals: 6,
 };
 /** Whole units of each token airdropped to the funder: 1 000 BTTOLD is the 1e9 raw units `beforeAll` expects. */
-const TOKEN_AIRDROP = 1_000;
+const TOKEN_AIRDROP = "1000";
 /** Delegated to `recipient` during setup, so the undelegate row has something to act on. */
 const DELEGATED_SUN = 100_000_000; // 100 TRX
 const FROZEN_SUN = 50_000_000; // 50 TRX

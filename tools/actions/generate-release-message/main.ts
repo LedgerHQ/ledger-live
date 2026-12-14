@@ -10,7 +10,7 @@ const getCleanVersion = str => {
 const main = async () => {
   const changelogPath = core.getInput("changelog-path");
   const packagePath = core.getInput("package-path");
-  const outputPath = core.getInput(" output-path");
+  const outputPath = core.getInput("output-path");
   const name = core.getInput("name");
 
   const changelog = await fs.readFile(path.resolve(changelogPath), "utf8");

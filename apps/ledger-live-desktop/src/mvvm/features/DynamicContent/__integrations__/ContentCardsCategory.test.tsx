@@ -1,10 +1,11 @@
+import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
 import React from "react";
 
 import type { Card as BrazeCard } from "@braze/web-sdk";
 import { logCardDismissal, logContentCardClick, ClassicCard } from "@braze/web-sdk";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { LARGE_SCREEN_UPSELL_UTM } from "@features/flow-large-screen-upsell";
-import { fireEvent, render, screen } from "tests/testSetup";
+import { render, screen } from "tests/testSetup";
 import { track, trackPage } from "@shared/analytics";
 import { ContentCardEvent } from "@ledgerhq/live-common/braze/contentCardExtras";
 import { openURL } from "~/renderer/linking";
@@ -17,6 +18,7 @@ import {
 import ContentCardsLocation from "../components/ContentCardsLocation";
 import PortfolioCategoryContentCards from "../components/PortfolioCategoryContentCards";
 import { INITIAL_STATE as DYNAMIC_CONTENT_INITIAL_STATE } from "~/renderer/reducers/dynamicContent";
+import { t } from "~/renderer/i18n/init";
 
 jest.mock("@braze/web-sdk", () => {
   class ClassicCard {
@@ -94,11 +96,11 @@ const CHILD_CARDS = [
 
 const FIXED_CONSENT_DATE = "2026-01-01T00:00:00.000Z";
 
-const trackedUserSettings = {
-  shareAnalytics: true,
-  sharePersonalizedRecommandations: true,
-  lastAnalyticsConsentDate: FIXED_CONSENT_DATE,
-  privacyPolicyVersion: 1,
+const trackedUserPrivacy = {
+  ...settingsPrivacyInitialState,
+  analytics: true,
+  personalizedRecommendations: true,
+  consent: { consentDate: FIXED_CONSENT_DATE, privacyPolicyVersion: 1 },
 };
 
 const hardwareCarouselState = {
@@ -108,14 +110,16 @@ const hardwareCarouselState = {
     localCategoryChildCards: CHILD_CARDS,
   },
   settings: {
-    ...trackedUserSettings,
     devicesModelList: [DeviceModelId.nanoX],
   },
+  settingsPrivacy: trackedUserPrivacy,
 };
 
 beforeEach(() => {
   jest.clearAllMocks();
 });
+
+const copy = { closeAll: t("portfolio.carousel.closeAll") };
 
 describe("ContentCardsLocation", () => {
   test("renders the category header and hardware carousel cards", async () => {
@@ -126,12 +130,7 @@ describe("ContentCardsLocation", () => {
           localCategoriesCards: [CATEGORY],
           localCategoryChildCards: CHILD_CARDS,
         },
-        settings: {
-          shareAnalytics: true,
-          sharePersonalizedRecommandations: true,
-          lastAnalyticsConsentDate: FIXED_CONSENT_DATE,
-          privacyPolicyVersion: 1,
-        },
+        settingsPrivacy: trackedUserPrivacy,
       },
     });
 
@@ -156,12 +155,7 @@ describe("ContentCardsLocation", () => {
             localCategoriesCards: [CATEGORY],
             localCategoryChildCards: CHILD_CARDS,
           },
-          settings: {
-            shareAnalytics: true,
-            sharePersonalizedRecommandations: true,
-            lastAnalyticsConsentDate: FIXED_CONSENT_DATE,
-            privacyPolicyVersion: 1,
-          },
+          settingsPrivacy: trackedUserPrivacy,
         },
       },
     );
@@ -194,23 +188,18 @@ describe("ContentCardsLocation", () => {
       }),
     );
 
-    render(<ContentCardsLocation locationId={LocationContentCard.Portfolio} />, {
+    const { user } = render(<ContentCardsLocation locationId={LocationContentCard.Portfolio} />, {
       initialState: {
         dynamicContent: {
           ...DYNAMIC_CONTENT_INITIAL_STATE,
           categoriesCards: [brazeCategory],
           desktopCards,
         },
-        settings: {
-          shareAnalytics: true,
-          sharePersonalizedRecommandations: true,
-          lastAnalyticsConsentDate: FIXED_CONSENT_DATE,
-          privacyPolicyVersion: 1,
-        },
+        settingsPrivacy: trackedUserPrivacy,
       },
     });
 
-    fireEvent.click(await screen.findByText("Nano Case"));
+    await user.click(await screen.findByText("Nano Case"));
 
     expect(track).toHaveBeenCalledWith(
       ContentCardEvent.Clicked,
@@ -258,11 +247,11 @@ describe("ContentCardsLocation", () => {
   });
 
   test("tracks hardware carousel device click when a device card is clicked", async () => {
-    render(<ContentCardsLocation locationId={LocationContentCard.Portfolio} />, {
+    const { user } = render(<ContentCardsLocation locationId={LocationContentCard.Portfolio} />, {
       initialState: hardwareCarouselState,
     });
 
-    fireEvent.click(await screen.findByText("Ledger Flex™"));
+    await user.click(await screen.findByText("Ledger Flex™"));
 
     expect(track).toHaveBeenCalledWith(
       "button_clicked",
@@ -276,11 +265,11 @@ describe("ContentCardsLocation", () => {
   });
 
   test("tracks Gen5 device click for Nano Pod carousel titles", async () => {
-    render(<ContentCardsLocation locationId={LocationContentCard.Portfolio} />, {
+    const { user } = render(<ContentCardsLocation locationId={LocationContentCard.Portfolio} />, {
       initialState: hardwareCarouselState,
     });
 
-    fireEvent.click(await screen.findByText("Nano Pod"));
+    await user.click(await screen.findByText("Nano Pod"));
 
     expect(track).toHaveBeenCalledWith(
       "button_clicked",
@@ -320,7 +309,7 @@ describe("ContentCardsLocation", () => {
 
     await screen.findByText("Discover our devices");
     expect(screen.getByTestId("hardware-carousel-close-all")).toBeVisible();
-    expect(screen.getByText("Close all")).toBeVisible();
+    expect(screen.getByText(copy.closeAll)).toBeVisible();
   });
 
   test("dismisses all child cards when close all is clicked", async () => {
@@ -330,9 +319,9 @@ describe("ContentCardsLocation", () => {
         initialState: {
           ...hardwareCarouselState,
           settings: {
-            ...trackedUserSettings,
             devicesModelList: [DeviceModelId.nanoX],
           },
+          settingsPrivacy: trackedUserPrivacy,
         },
       },
     );

@@ -1,3 +1,4 @@
+import { settingsLanguageInitialState } from "@features/platform-settings-language";
 import { trackPage, track } from "@shared/analytics";
 import React from "react";
 import { Linking, Text } from "react-native";
@@ -13,6 +14,7 @@ import {
   LARGE_SCREEN_UPSELL_UTM_SOURCE_BY_PLATFORM,
 } from "@features/flow-large-screen-upsell/utils/upsellCta";
 import { render, screen, withFlagOverrides } from "@tests/test-renderer";
+import { i18n } from "~/context/Locale";
 import { ScreenName } from "~/const";
 import type { State } from "~/reducers/types";
 import { LedgerRecoverSubscriptionStateEnum } from "~/types/recoverSubscriptionState";
@@ -61,7 +63,8 @@ const seedSubscriptionState =
   (subscriptionState: LedgerRecoverSubscriptionStateEnum) =>
   (state: State): State => ({
     ...state,
-    settings: { ...state.settings, language: "en" },
+    settings: { ...state.settings },
+    settingsLanguage: { ...settingsLanguageInitialState, language: "en" },
     recoverState: {
       protectIdState: { [PROTECT_ID]: { subscriptionState, displayBanner: true } },
     },
@@ -119,7 +122,7 @@ describe("BackupHub screen (mobile)", () => {
     });
 
     expect(screen.getByTestId("backup-hub")).toBeOnTheScreen();
-    expect(await screen.findByText("Ledger Recover")).toBeOnTheScreen();
+    expect(await screen.findByText(i18n.t("myWallet.backupHub.recover.title"))).toBeOnTheScreen();
     expect(screen.getByTestId(RECOVER_NOTIFICATION_DOT_TEST_ID)).toBeOnTheScreen();
 
     const cta = screen.getByTestId("backup-hub-recover-cta");
@@ -143,7 +146,9 @@ describe("BackupHub screen (mobile)", () => {
       overrideInitialState: overrideWith(LedgerRecoverSubscriptionStateEnum.BACKUP_VERIFY_IDENTITY),
     });
 
-    expect(await screen.findByText("Complete activation")).toBeOnTheScreen();
+    expect(
+      await screen.findByText(i18n.t("myWallet.backupHub.recover.inProgress")),
+    ).toBeOnTheScreen();
     expect(screen.queryByTestId("backup-hub-recover-cta")).toBeNull();
     expect(screen.getByTestId(RECOVER_NOTIFICATION_DOT_TEST_ID)).toBeOnTheScreen();
 
@@ -166,7 +171,7 @@ describe("BackupHub screen (mobile)", () => {
       overrideInitialState: overrideWith(LedgerRecoverSubscriptionStateEnum.BACKUP_DONE),
     });
 
-    expect(await screen.findByText("Manage your backup")).toBeOnTheScreen();
+    expect(await screen.findByText(i18n.t("myWallet.backupHub.recover.done"))).toBeOnTheScreen();
     expect(screen.queryByTestId("backup-hub-recover-cta")).toBeNull();
     expect(screen.queryByTestId(RECOVER_NOTIFICATION_DOT_TEST_ID)).toBeNull();
 
@@ -223,8 +228,10 @@ describe("BackupHub screen (mobile)", () => {
         ]),
       });
 
-      expect(await screen.findByText("Not compatible with your device")).toBeVisible();
-      expect(screen.queryByText("A PIN-protected smart card.")).toBeNull();
+      expect(
+        await screen.findByText(i18n.t("myWallet.backupHub.recoveryKey.incompatible")),
+      ).toBeVisible();
+      expect(screen.queryByText(i18n.t("myWallet.backupHub.recoveryKey.description"))).toBeNull();
     },
   );
 
@@ -236,8 +243,10 @@ describe("BackupHub screen (mobile)", () => {
       ]),
     });
 
-    expect(await screen.findByText("A PIN-protected smart card.")).toBeVisible();
-    expect(screen.queryByText("Not compatible with your device")).toBeNull();
+    expect(
+      await screen.findByText(i18n.t("myWallet.backupHub.recoveryKey.description")),
+    ).toBeVisible();
+    expect(screen.queryByText(i18n.t("myWallet.backupHub.recoveryKey.incompatible"))).toBeNull();
   });
 
   it.each([
@@ -272,8 +281,10 @@ describe("BackupHub screen (mobile)", () => {
       ),
     });
 
-    expect(await screen.findByText("A PIN-protected smart card.")).toBeVisible();
-    expect(screen.queryByText("Not compatible with your device")).toBeNull();
+    expect(
+      await screen.findByText(i18n.t("myWallet.backupHub.recoveryKey.description")),
+    ).toBeVisible();
+    expect(screen.queryByText(i18n.t("myWallet.backupHub.recoveryKey.incompatible"))).toBeNull();
 
     await user.press(screen.getByTestId("backup-hub-physical-row-recovery-key"));
 

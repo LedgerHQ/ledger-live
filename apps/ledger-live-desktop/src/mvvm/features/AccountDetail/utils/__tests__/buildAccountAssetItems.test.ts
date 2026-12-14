@@ -85,4 +85,17 @@ describe("buildAccountAssetItems", () => {
 
     expect(items.map(({ currency }) => currency.id)).toContain(usdcToken.id);
   });
+
+  it("sets the tag of each row from getTag", () => {
+    const items = buildAccountAssetItems(buildAccount(10, 50, 1), {
+      ...defaultOptions,
+      getTag: shownAccount => (shownAccount.type === "TokenAccount" ? "Tagged" : undefined),
+    });
+
+    expect(items.map(({ currency, tag }) => [currency.id, tag])).toEqual([
+      [usdcToken.id, "Tagged"],
+      ["ethereum", undefined],
+      [maticEth.id, "Tagged"],
+    ]);
+  });
 });

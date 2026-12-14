@@ -15,6 +15,12 @@ import {
   type TokenApprovalOpts,
 } from "@ledgerhq/live-e2e-shared/runCli";
 
+type RegisterSpeculosTransportOptions = {
+  deviceId: string;
+  apiPort: string;
+  speculosAddress?: string;
+};
+
 export const CLI = {
   liveData: function (opts: LiveDataOpts) {
     return runCliLiveData(opts);
@@ -23,11 +29,8 @@ export const CLI = {
   // `withTemporarySpeculos`), so each transport keeps its device's address and session token, and
   // its id carries the device id (every remote device reports port 443) for `cleanSpeculos` to
   // unregister that exact module.
-  registerSpeculosTransport: function (
-    deviceId: string,
-    apiPort: string,
-    speculosAddress = "http://localhost",
-  ) {
+  registerSpeculosTransport: function (options: RegisterSpeculosTransportOptions) {
+    const { deviceId, apiPort, speculosAddress = "http://localhost" } = options;
     const req: SpeculosHttpTransportOpts = {
       apiPort: apiPort,
       baseURL: speculosAddress,

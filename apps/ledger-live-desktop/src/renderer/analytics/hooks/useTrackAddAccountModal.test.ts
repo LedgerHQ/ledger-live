@@ -10,6 +10,7 @@ import {
 import { UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
 import type { Device } from "@ledgerhq/types-devices";
 import { CONNECTION_TYPES, HOOKS_TRACKING_LOCATIONS } from "./variables";
+import { LEGACY_ADD_ACCOUNT_FLOW } from "~/renderer/analytics/addAccountFlow";
 
 jest.mock("@shared/analytics", () => ({
   ...jest.requireActual("@shared/analytics"),
@@ -51,6 +52,7 @@ describe("useTrackAddAccountModal", () => {
         connectionType: CONNECTION_TYPES.BLE,
         platform: "LLD",
         page: HOOKS_TRACKING_LOCATIONS.addAccountModal,
+        addAccountFlow: LEGACY_ADD_ACCOUNT_FLOW,
       }),
       { mandatory: true },
     );
@@ -78,6 +80,7 @@ describe("useTrackAddAccountModal", () => {
         connectionType: CONNECTION_TYPES.BLE,
         platform: "LLD",
         page: HOOKS_TRACKING_LOCATIONS.addAccountModal,
+        addAccountFlow: LEGACY_ADD_ACCOUNT_FLOW,
       }),
       { mandatory: true },
     );
@@ -98,6 +101,7 @@ describe("useTrackAddAccountModal", () => {
         connectionType: CONNECTION_TYPES.BLE,
         platform: "LLD",
         page: HOOKS_TRACKING_LOCATIONS.addAccountModal,
+        addAccountFlow: LEGACY_ADD_ACCOUNT_FLOW,
       }),
       { mandatory: true },
     );
@@ -118,6 +122,7 @@ describe("useTrackAddAccountModal", () => {
         connectionType: CONNECTION_TYPES.BLE,
         platform: "LLD",
         page: HOOKS_TRACKING_LOCATIONS.addAccountModal,
+        addAccountFlow: LEGACY_ADD_ACCOUNT_FLOW,
       }),
       { mandatory: true },
     );
@@ -138,6 +143,7 @@ describe("useTrackAddAccountModal", () => {
         connectionType: CONNECTION_TYPES.BLE,
         platform: "LLD",
         page: HOOKS_TRACKING_LOCATIONS.addAccountModal,
+        addAccountFlow: LEGACY_ADD_ACCOUNT_FLOW,
       }),
       { mandatory: true },
     );
@@ -165,6 +171,7 @@ describe("useTrackAddAccountModal", () => {
         connectionType: CONNECTION_TYPES.USB,
         platform: "LLD",
         page: HOOKS_TRACKING_LOCATIONS.addAccountModal,
+        addAccountFlow: LEGACY_ADD_ACCOUNT_FLOW,
       }),
       { mandatory: true },
     );
@@ -200,6 +207,7 @@ describe("useTrackAddAccountModal", () => {
         connectionType: CONNECTION_TYPES.USB,
         platform: "LLD",
         page: HOOKS_TRACKING_LOCATIONS.addAccountModal,
+        addAccountFlow: LEGACY_ADD_ACCOUNT_FLOW,
       }),
       { mandatory: true },
     );
@@ -220,6 +228,7 @@ describe("useTrackAddAccountModal", () => {
         connectionType: CONNECTION_TYPES.BLE,
         platform: "LLD",
         page: HOOKS_TRACKING_LOCATIONS.addAccountModal,
+        addAccountFlow: LEGACY_ADD_ACCOUNT_FLOW,
       }),
       { mandatory: true },
     );
@@ -240,6 +249,7 @@ describe("useTrackAddAccountModal", () => {
         connectionType: CONNECTION_TYPES.BLE,
         platform: "LLD",
         page: HOOKS_TRACKING_LOCATIONS.addAccountModal,
+        addAccountFlow: LEGACY_ADD_ACCOUNT_FLOW,
       }),
       { mandatory: true },
     );

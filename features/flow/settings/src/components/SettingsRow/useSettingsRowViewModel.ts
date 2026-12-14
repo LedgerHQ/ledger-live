@@ -12,9 +12,12 @@ export function useSettingsRowViewModel({
 
   const { trailing, disabled, testID, onSelect } = row;
   const press = isPressableTrailing(trailing) ? trailing.onSelect : onSelect;
+  const onTogglePress =
+    trailing?.type === "toggle" && !disabled ? () => trailing.onToggle(!trailing.value) : undefined;
   return {
     ...row,
     onPress: press && !disabled ? press : undefined,
+    onTogglePress,
     toggleTestID: testID && `${testID}-toggle`,
   };
 }

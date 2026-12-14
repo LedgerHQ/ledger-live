@@ -107,7 +107,7 @@ export const scenarioXrp: Scenario<GenericTransaction, Account> = {
     // Fund the test account with 50 XRP — covers the four sends and keeps
     // the final balance just above the 10 XRP base reserve. The sandbox
     // validates the ledger before it answers.
-    await sandbox.airdrop(address, 50);
+    await sandbox.airdrop(address, "50");
 
     const account = makeXrpAccount(address);
     return { currencyBridge, accountBridge, account, retryInterval: 2000, retryLimit: 20 };

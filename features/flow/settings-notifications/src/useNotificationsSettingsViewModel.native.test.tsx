@@ -37,7 +37,7 @@ describe("useNotificationsSettingsViewModel", () => {
     });
   });
 
-  it("changes the value and tracks the legacy toggle name", () => {
+  it("changes the value and tracks the tracking plan toggle name", () => {
     const { row, updates } = renderViewModel();
 
     act(() => {
@@ -46,10 +46,11 @@ describe("useNotificationsSettingsViewModel", () => {
     });
 
     expect(updates).toEqual([{ key: "areNotificationsAllowed", value: false }]);
-    expect(track).toHaveBeenCalledWith("toggle_clicked", {
-      toggle: "Toggle_Allow",
-      enabled: false,
-    });
+    expect(track).toHaveBeenCalledWith(
+      "toggle_clicked",
+      { toggle: "allow notifications", enabled: false, page: "Page Settings Notifications" },
+      { mandatory: false },
+    );
   });
 
   it("hides the banner while the phone allows notifications", () => {
@@ -69,6 +70,10 @@ describe("useNotificationsSettingsViewModel", () => {
     act(() => result.current.osPermissionBanner?.onPressAction());
 
     expect(requestOsPermission).toHaveBeenCalledTimes(1);
+    expect(track).toHaveBeenCalledWith("button_clicked", {
+      button: "enable notifications",
+      page: "Page Settings Notifications",
+    });
   });
 
   it("throws without the port provider", () => {

@@ -151,4 +151,25 @@ describe("ensureAppReady buildEnsureAppReadyInput", () => {
       currencyName: "Ethereum",
     });
   });
+
+  it("threads allowNonOnboardedDevice and requireSecureConnection through from appRequest", async () => {
+    expect(
+      await buildEnsureAppReadyInput({
+        appRequest: {
+          appName: "BOLOS",
+          allowNonOnboardedDevice: true,
+          requireSecureConnection: true,
+        },
+      }),
+    ).toEqual({
+      appName: "BOLOS",
+      dependencies: [],
+      requireLatestFirmware: false,
+      allowNonOnboardedDevice: true,
+      requireSecureConnection: true,
+      requiresDerivation: undefined,
+      expectedAccount: undefined,
+      deprecation: undefined,
+    });
+  });
 });

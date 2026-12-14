@@ -56,6 +56,7 @@ function toBlockTransaction(
     hash: summary.hash,
     failed: summary.result.outcome === "reject",
     fees: BigInt(sponsor ? sponsor.cost : summary.cost),
+    feesAsset: NATIVE_ASSET,
     ...(feesPayer ? { feesPayer } : {}),
     operations,
     ...(memo ? { details: { memo } } : {}),

@@ -18,9 +18,6 @@ export function SponsoredRentSignatureScreen() {
     isCrafting,
     craftingLabel,
     submittingLabel,
-    strategyLabel,
-    feeLabel,
-    feeAmountLabel,
     providerName,
     termsUrl,
     onOpenTerms,
@@ -31,6 +28,7 @@ export function SponsoredRentSignatureScreen() {
     onRetrySign,
     cancelLabel,
     onCancel,
+    deviceName,
   } = useSponsoredRentSignatureViewModel();
   const { t } = useTranslation();
 
@@ -78,7 +76,11 @@ export function SponsoredRentSignatureScreen() {
           device ? <LockedDevicePrompt deviceModelId={device.modelId} onRetry={onRetry} /> : null
         }
         renderDeviceSignatureRequested={({ device }) => (
-          <SimplifiedTransactionConfirm device={device} />
+          <SimplifiedTransactionConfirm
+            device={device}
+            deviceName={deviceName}
+            title={t("newSendFlow.sponsoredRentSignature.title")}
+          />
         )}
       />
     );
@@ -86,9 +88,6 @@ export function SponsoredRentSignatureScreen() {
 
   return (
     <SponsoredRentSignatureScreenView
-      strategyLabel={strategyLabel}
-      feeLabel={feeLabel}
-      feeAmountLabel={feeAmountLabel}
       providerName={providerName}
       // Signing accepts the terms: a sign error has nothing left to accept.
       termsUrl={signError ? null : termsUrl}

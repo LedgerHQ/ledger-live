@@ -2,7 +2,12 @@ import { CurrencyNotSupported } from "../errors";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import type { AccountDescriptor } from "@domain/entity-account-descriptor";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
-import type { CoinModuleLoader, LegacyAccountContext, MockAccountModule } from "./types";
+import type {
+  CoinModuleLoader,
+  CompositeAccountKey,
+  LegacyAccountContext,
+  MockAccountModule,
+} from "./types";
 import type { AccountBridgeExtensions } from "@ledgerhq/types-live";
 
 const loaders = new Map<string, CoinModuleLoader>();
@@ -88,6 +93,15 @@ export function getLegacyAccountContext(family: string): LegacyAccountContext | 
   return loaders.get(family)?.legacyAccountContext;
 }
 
+export function getCompositeAccountKey(family: string): CompositeAccountKey | undefined {
+  return loaders.get(family)?.compositeAccountKey;
+}
+
+/** Synchronous: whether the family has its own `loadAccountReceive` rule. */
+export function hasAccountReceive(family: string): boolean {
+  return loaders.get(family)?.loadAccountReceive !== undefined;
+}
+
 export function isCurrencySupported(currency: CryptoCurrency): boolean {
   return getSupportedIds().has(currency.id);
 }
@@ -140,12 +154,16 @@ export const loadAddressFromKeyForFamily = makeLoaderCache(family =>
   loaders.get(family)?.loadAddressFromKey?.(),
 );
 
-export const loadAccountStatusForFamily = makeLoaderCache(family =>
-  loaders.get(family)?.loadAccountStatus?.(),
+export const loadAccountExistenceForFamily = makeLoaderCache(family =>
+  loaders.get(family)?.loadAccountExistence?.(),
 );
 
-export const loadAssetStatusForFamily = makeLoaderCache(family =>
-  loaders.get(family)?.loadAssetStatus?.(),
+export const loadAccountGateForFamily = makeLoaderCache(family =>
+  loaders.get(family)?.loadAccountGate?.(),
+);
+
+export const loadAssetGateForFamily = makeLoaderCache(family =>
+  loaders.get(family)?.loadAssetGate?.(),
 );
 
 export const loadWalletApiAdapterForFamily = makeLoaderCache(family =>
@@ -209,6 +227,10 @@ export const loadLocalApiForFamily = makeLoaderCache(family =>
 
 export const loadSponsoredApiForFamily = makeLoaderCache(family =>
   loaders.get(family)?.loadSponsoredApi?.(),
+);
+
+export const loadStakeDepositEstimateForFamily = makeLoaderCache(family =>
+  loaders.get(family)?.loadStakeDepositEstimate?.(),
 );
 
 const cachedLoadBridgeExtensions = makeLoaderCache(family =>

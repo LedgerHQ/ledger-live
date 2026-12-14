@@ -5,8 +5,14 @@ import { AppPage } from "tests/page/abstractClasses";
 import { AccountDetailPage, type EarnOptions } from "tests/page/accountDetail.page";
 import { AccountType } from "@ledgerhq/live-e2e-shared/enum/Account";
 import type { Currency } from "@ledgerhq/live-e2e-shared/enum/Currency";
+import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 import { isAccountDetailEnabled } from "tests/utils/featureFlagUtils";
 import { escapeRegExp } from "tests/utils/regExpUtils";
+
+type WaitForAccountHeaderNameOptions = {
+  headerName: string;
+  fallbackName?: string;
+};
 
 export class AccountPage extends AppPage {
   private readonly layout = new Layout(this.page);
@@ -18,6 +24,7 @@ export class AccountPage extends AppPage {
   private stakeButton = this.page.getByTestId("stake-button");
   private receiveButton = this.page.getByRole("button", { name: "Receive", exact: true });
   private activatePrivateBalanceButton = this.page.getByTestId("show-private-balance-button");
+  private readonly privateBalanceUpToDateButton = this.page.getByTestId("up-to-date-button");
   private sendButton = this.page.getByRole("button", { name: "Send" });
   private buyButton = this.page.getByRole("button", { name: "Buy" });
   private accountName = this.page.locator("#account-header-name");
@@ -63,9 +70,12 @@ export class AccountPage extends AppPage {
 
   @step("Click `Show balance` button")
   async clickShowBalance() {
-    if (await this.activatePrivateBalanceButton.isVisible()) {
-      await this.activatePrivateBalanceButton.click();
-    }
+    await this.activatePrivateBalanceButton.click();
+  }
+
+  @step("Wait for the private balance sync to complete")
+  async waitForPrivateBalanceUpToDate(timeout: number = TIMEOUT.xxxxlarge) {
+    await expect(this.privateBalanceUpToDateButton).toBeVisible({ timeout });
   }
 
   @step("Click on add token button")
@@ -245,7 +255,10 @@ export class AccountPage extends AppPage {
       await this.accountDetail.expectToken(account);
       return;
     }
-    await this.waitForAccountHeaderName(account.currency.name, account.currency.ticker);
+    await this.waitForAccountHeaderName({
+      headerName: account.currency.name,
+      fallbackName: account.currency.ticker,
+    });
   }
 
   @step("Expect `show more` button to show more operations")
@@ -306,11 +319,15 @@ export class AccountPage extends AppPage {
     const row = this.tokenRow(tokenAccount.currency.ticker);
     await this.revealTokenRow(row);
     await row.click();
-    await this.waitForAccountHeaderName(tokenAccount.currency.name, tokenAccount.currency.ticker);
+    await this.waitForAccountHeaderName({
+      headerName: tokenAccount.currency.name,
+      fallbackName: tokenAccount.currency.ticker,
+    });
   }
 
-  @step("Wait for account header name $0 to be visible")
-  async waitForAccountHeaderName(headerName: string, fallbackName?: string) {
+  @step("Wait for account header name $0.headerName to be visible")
+  async waitForAccountHeaderName(options: WaitForAccountHeaderNameOptions) {
+    const { headerName, fallbackName } = options;
     const pattern = fallbackName
       ? this.accountHeaderNamePattern(headerName, fallbackName)
       : this.accountHeaderNamePattern(headerName);

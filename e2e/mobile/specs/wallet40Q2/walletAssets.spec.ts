@@ -1,5 +1,6 @@
 import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import { setTeamOwner } from "@e2e/helpers/allure/allure-helper";
+import { liveDataOnEachApp, WALLET_WITH_MANY_STABLECOINS } from "@e2e/utils/seedAccounts";
 
 const TAGS = ["@NanoSP", "@LNS", "@NanoX", "@Stax", "@Flex", "@NanoGen5"];
 
@@ -9,7 +10,6 @@ describe("Wallet assets", () => {
 
   beforeAll(async () => {
     await app.init({
-      userdata: "skip-onboarding",
       speculosApp: currency.speculosApp,
     });
     await app.mainNavigation.waitForWallet40Ready();
@@ -40,7 +40,7 @@ describe("Wallet assets", () => {
   const tmsLinks = ["B2CQA-4841"];
 
   beforeAll(async () => {
-    await app.init({ userdata: "wallet40-btc-only" });
+    await app.init({ cliCommandsOnApp: liveDataOnEachApp([Account.BTC_NATIVE_SEGWIT_1]) });
     await app.mainNavigation.waitForWallet40Ready();
     await app.wallet40Drawers.closeWallet40BlockingDrawersIfVisible();
   });
@@ -60,7 +60,7 @@ setTeamOwner(Team.WALLET_XP);
 describe("Wallet assets", () => {
   beforeAll(async () => {
     await app.init({
-      userdata: "wallet40-many-stablecoins",
+      ...WALLET_WITH_MANY_STABLECOINS,
     });
     await app.mainNavigation.waitForWallet40Ready();
     await app.wallet40Drawers.closeWallet40BlockingDrawersIfVisible();

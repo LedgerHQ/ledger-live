@@ -42,8 +42,8 @@ export class ModularAccountDialog extends Dialog {
     await this.page.getByTestId(`account-row-${getParentAccountName(account)}`).click();
   }
 
-  @step("Click on add and existing account button")
-  async clickOnAddAndExistingAccountButton() {
+  @step("Click on add an existing account button")
+  async clickOnAddAnExistingAccountButton() {
     if (await this.isModularAccountDialogVisible()) {
       await this.addNewExistingAccountButton.click();
     }

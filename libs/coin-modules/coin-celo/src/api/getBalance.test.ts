@@ -1,9 +1,9 @@
 import type { Balance, Stake } from "@ledgerhq/coin-module-framework/api/index";
-import type { Context, CurrencyConfig } from "@ledgerhq/coin-module-framework/config";
 
 jest.mock("./getStakes", () => ({ buildCeloStakes: jest.fn() }));
 
 import { CELO_ERC20_ADDRESS } from "../constants";
+import { createMockContext } from "../fixtures/config";
 import { makeGetBalance } from "./getBalance";
 import { buildCeloStakes } from "./getStakes";
 
@@ -11,14 +11,7 @@ const ADDR = "0x7777777777777777777777777777777777777777";
 const GROUP = "0x4444444444444444444444444444444444444444";
 const NATIVE: Balance = { value: 500n, asset: { type: "native" }, locked: 0n };
 
-const mockCtx: Context<CurrencyConfig> = {
-  config: async () => ({
-    status: { type: "active" },
-    name: "Celo",
-    unit: { name: "CELO", code: "CELO", magnitude: 18 },
-  }),
-  logger: () => {},
-};
+const mockCtx = createMockContext();
 
 const stake = (uid: string, amount: bigint): Stake => ({
   uid,

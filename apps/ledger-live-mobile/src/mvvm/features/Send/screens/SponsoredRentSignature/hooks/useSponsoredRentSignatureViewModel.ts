@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { log } from "@ledgerhq/logs";
-import { createIntent } from "@features/platform-device-intent";
+import { createIntent, type ExecutorState } from "@features/platform-device-intent";
 import { getMainAccount } from "@ledgerhq/live-common/account/index";
 import { FlowName } from "@ledgerhq/live-common/device-action/utils";
 import type { EnergyRentOrder } from "@ledgerhq/live-common/bridge/generic-coin-framework/sponsored";
@@ -14,9 +14,7 @@ import {
   buildDeviceInitializationInput,
   type InitializationInput,
 } from "LLM/components/DeviceIntentExecutor";
-import { useSelector } from "~/context/hooks";
 import { useTranslation } from "~/context/Locale";
-import { localeSelector } from "~/reducers/settings";
 import { useSendFlowData } from "../../../context/SendFlowContext";
 import { useSendSignature } from "../../../context/SendSignatureContext";
 import { useSponsoredSend } from "../../../context/SponsoredSendContext";
@@ -39,9 +37,9 @@ export type SponsoredRentSignatureStep =
 export type SponsoredRentSignatureViewModel = Readonly<{
   step: SponsoredRentSignatureStep;
   craftingLabel: string;
-  feeAmountLabel: string | null;
   cancelLabel: string;
   intentExtraProps: RentSignatureExtraProps;
+  onExecutorStateChanged: (executorState: ExecutorState) => void;
   onIntentJobStateChanged: (jobState: SignRawTransactionIntentJobState) => void;
   onIntentJobError: (error: unknown) => void;
   onUserCancel: () => void;
@@ -61,12 +59,10 @@ export function useSponsoredRentSignatureViewModel(): SponsoredRentSignatureView
   const { state: sendFlowState } = useSendFlowData();
   const { stopSigning } = useSendSignature();
   const { state, actions, providerName, providerTermsUrl, approvedFee } = useSponsoredSend();
-  const locale = useSelector(localeSelector);
-  const { isCrafting, feeAmountLabel, submitSignature } = useSponsoredRentPayment({
+  const { isCrafting, submitSignature } = useSponsoredRentPayment({
     state,
     actions,
     approvedFee,
-    locale,
   });
 
   const account = sendFlowState.account.account;
@@ -142,18 +138,16 @@ export function useSponsoredRentSignatureViewModel(): SponsoredRentSignatureView
     actions.reset();
   }, [actions, stopSigning]);
 
+  const [deviceName, setDeviceName] = useState("");
+  const onExecutorStateChanged = useCallback((executorState: ExecutorState) => {
+    if (executorState.type === "executingIntent") {
+      setDeviceName(executorState.connectionResult.compatDeviceName);
+    }
+  }, []);
+
   const intentExtraProps = useMemo<RentSignatureExtraProps>(
-    () => ({
-      strategyLabel: t("send.newSendFlow.sponsoredRentSignature.strategy", {
-        provider: providerName,
-      }),
-      feeLabel: feeAmountLabel
-        ? t("send.newSendFlow.sponsoredRentSignature.fee", { amount: feeAmountLabel })
-        : null,
-      providerName,
-      termsUrl: providerTermsUrl,
-    }),
-    [t, providerName, providerTermsUrl, feeAmountLabel],
+    () => ({ providerName, termsUrl: providerTermsUrl, deviceName }),
+    [providerName, providerTermsUrl, deviceName],
   );
 
   const currentInitialization = deviceInitialization?.order === order ? deviceInitialization : null;
@@ -171,9 +165,9 @@ export function useSponsoredRentSignatureViewModel(): SponsoredRentSignatureView
   return {
     step,
     craftingLabel: t("send.newSendFlow.sponsoredRentSignature.crafting"),
-    feeAmountLabel,
     cancelLabel: t("send.newSendFlow.sponsoredFailure.cancel"),
     intentExtraProps,
+    onExecutorStateChanged,
     onIntentJobStateChanged,
     onIntentJobError,
     onUserCancel,

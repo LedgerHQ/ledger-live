@@ -3,6 +3,7 @@ import { Principal } from "@icp-sdk/core/principal";
 import BigNumber from "bignumber.js";
 import { MAINNET_LEDGER_CANISTER_ID } from "../consts";
 import { InvalidMemoICP } from "../errors";
+import { icpParams } from "../fixtures/config";
 import { decodeCanisterIdlArgs, getCanisterIdlFunc, ledgerIdlFactory } from "../network/candid";
 import type { Transaction } from "../types";
 import { createUnsignedSendTransaction, type TransferRawRequest } from "./buildTransaction";
@@ -47,7 +48,7 @@ afterEach(() => jest.useRealTimers());
 
 describe("craftTransaction", () => {
   it("crafts a ledger transfer signed by the sender's principal", () => {
-    const { transaction } = craftTransaction(intent());
+    const { transaction } = craftTransaction(intent(), icpParams);
     const { content, request } = decode(transaction);
 
     expect(Principal.fromUint8Array(content.canister_id).toText()).toBe(MAINNET_LEDGER_CANISTER_ID);
@@ -67,10 +68,12 @@ describe("craftTransaction", () => {
   it("crafts the blob the account bridge signs", () => {
     const { transaction } = craftTransaction(
       intent({ memo: { type: "string", kind: "memo", value: "42" } } as Partial<IcpIntent>),
+      icpParams,
     );
     const { unsignedTransaction } = createUnsignedSendTransaction(
       { recipient: RECIPIENT, amount: new BigNumber(100_000_000), memo: "42" } as Transaction,
       PUBKEY,
+      icpParams.transferFee,
     );
 
     expect(transaction).toBe(
@@ -79,7 +82,7 @@ describe("craftTransaction", () => {
   });
 
   it("reports when the signed call expires", () => {
-    const { transaction, details } = craftTransaction(intent());
+    const { transaction, details } = craftTransaction(intent(), icpParams);
     const { content } = decode(transaction);
 
     expect(details?.expiresAt).toBe(Number(content.ingress_expiry / 1_000_000n));
@@ -88,20 +91,23 @@ describe("craftTransaction", () => {
   });
 
   it("accepts the sender in upper case", () => {
-    expect(() => craftTransaction(intent({ sender: SENDER.toUpperCase() }))).not.toThrow();
+    expect(() =>
+      craftTransaction(intent({ sender: SENDER.toUpperCase() }), icpParams),
+    ).not.toThrow();
   });
 
   it.each([
     ["the ledger fee", 10_000n],
     ["a fee not set yet", 0n],
   ])("accepts %s as a custom fee", (_, value) => {
-    expect(() => craftTransaction(intent(), { value })).not.toThrow();
+    expect(() => craftTransaction(intent(), icpParams, { value })).not.toThrow();
   });
 
   it("refuses an invalid memo", () => {
     expect(() =>
       craftTransaction(
         intent({ memo: { type: "string", kind: "memo", value: "-1" } } as Partial<IcpIntent>),
+        icpParams,
       ),
     ).toThrow(InvalidMemoICP);
   });
@@ -121,10 +127,10 @@ describe("craftTransaction", () => {
     ["a negative amount", intent({ amount: -1n }), /Invalid amount/],
     ["an amount past Nat64", intent({ amount: 2n ** 64n }), /Invalid amount/],
   ])("refuses %s", (_, input, error) => {
-    expect(() => craftTransaction(input)).toThrow(error);
+    expect(() => craftTransaction(input, icpParams)).toThrow(error);
   });
 
   it("refuses a fee other than the ledger fee", () => {
-    expect(() => craftTransaction(intent(), { value: 5_000n })).toThrow(/fee must be/);
+    expect(() => craftTransaction(intent(), icpParams, { value: 5_000n })).toThrow(/fee must be/);
   });
 });

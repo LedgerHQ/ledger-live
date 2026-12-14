@@ -179,10 +179,8 @@ function renderViewModel(
       }),
     {
       initialState: {
-        settings: {
-          ...INITIAL_STATE_SETTINGS,
-          counterValue: "USD",
-        },
+        settings: INITIAL_STATE_SETTINGS,
+        settingsCurrency: { counterValue: "USD" },
       },
     },
   );
@@ -266,10 +264,8 @@ describe("useAmountScreenViewModel", () => {
         }),
       {
         initialState: {
-          settings: {
-            ...INITIAL_STATE_SETTINGS,
-            counterValue: "USD",
-          },
+          settings: INITIAL_STATE_SETTINGS,
+          settingsCurrency: { counterValue: "USD" },
         },
       },
     );
@@ -322,7 +318,12 @@ describe("useAmountScreenViewModel", () => {
             transactionActions: { updateTransaction } as never,
             onSelectCoinControl: jest.fn(),
           }),
-        { initialState: { settings: { ...INITIAL_STATE_SETTINGS, counterValue: "USD" } } },
+        {
+          initialState: {
+            settings: { ...INITIAL_STATE_SETTINGS },
+            settingsCurrency: { counterValue: "USD" },
+          },
+        },
       );
 
       const mediumOption = result.current.feeSelector.options.find(o => o.id === "medium");
@@ -354,7 +355,12 @@ describe("useAmountScreenViewModel", () => {
             transactionActions: { updateTransaction } as never,
             onSelectCoinControl: jest.fn(),
           }),
-        { initialState: { settings: { ...INITIAL_STATE_SETTINGS, counterValue: "USD" } } },
+        {
+          initialState: {
+            settings: { ...INITIAL_STATE_SETTINGS },
+            settingsCurrency: { counterValue: "USD" },
+          },
+        },
       );
 
       const customOption = result.current.feeSelector.options.find(o => o.id === "custom");
@@ -403,10 +409,8 @@ describe("useAmountScreenViewModel", () => {
         }),
       {
         initialState: {
-          settings: {
-            ...INITIAL_STATE_SETTINGS,
-            counterValue: "USD",
-          },
+          settings: INITIAL_STATE_SETTINGS,
+          settingsCurrency: { counterValue: "USD" },
         },
       },
     );
@@ -451,7 +455,12 @@ describe("useAmountScreenViewModel", () => {
             transactionActions: { updateTransaction: jest.fn() } as never,
             onSelectCoinControl: jest.fn(),
           }),
-        { initialState: { settings: { ...INITIAL_STATE_SETTINGS, counterValue: "USD" } } },
+        {
+          initialState: {
+            settings: { ...INITIAL_STATE_SETTINGS },
+            settingsCurrency: { counterValue: "USD" },
+          },
+        },
       );
     }
 
@@ -875,6 +884,40 @@ describe("useAmountScreenViewModel", () => {
 
       expect(result.current.reviewLoading).toBe(false);
       expect(result.current.reviewDisabled).toBe(false);
+    });
+
+    describe("eligibility", () => {
+      it("flags the row pending while the check is out, without offering Tronify", () => {
+        const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
+        mockedUseSponsoredSend.mockReturnValue({
+          ...SPONSORED_IDENTITY,
+          selectedFeeOptionId: "medium",
+          available: false,
+          eligibilityPending: true,
+        } as never);
+
+        const { result } = renderViewModel(account, transaction, status);
+
+        expect(result.current.feesPending).toBe(true);
+        expect(result.current.sponsoredNudge.available).toBe(false);
+        // The fee row itself stays shut while it spins; the network's own fee options are not ours to lock.
+        expect(result.current.feeSelector.canOpen).toBe(true);
+      });
+
+      it("shows no spinner once the check is answered or was never needed", () => {
+        const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
+        mockedUseSponsoredSend.mockReturnValue({
+          ...SPONSORED_IDENTITY,
+          selectedFeeOptionId: "medium",
+          available: false,
+          eligibilityPending: false,
+        } as never);
+
+        const { result } = renderViewModel(account, transaction, status);
+
+        expect(result.current.feesPending).toBe(false);
+        expect(result.current.feeSelector.canOpen).toBe(true);
+      });
     });
 
     it("shows the sponsored option's own fee once it is selected", () => {

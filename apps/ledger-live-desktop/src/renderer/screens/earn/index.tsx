@@ -3,6 +3,10 @@ import {
   getEthDepositScreenSetting,
 } from "@ledgerhq/live-common/earn/stakePrograms/index";
 import { useFeature, useWalletFeaturesConfig } from "@features/platform-feature-flags";
+import {
+  NATIVE_STAKE_POSITION_INPUT_KEY,
+  NATIVE_STAKE_POSITION_INPUT_VALUE,
+} from "@features/flow-stake-position";
 import { FEATURE_FLAGS_DEFAULTS } from "@shared/feature-flags";
 import {
   useRemoteLiveAppContext,
@@ -25,6 +29,7 @@ import { useDeepLinkListener } from "~/renderer/screens/earn/useDeepLinkListener
 import { useEarnAppLifecycleMonitoring } from "~/renderer/analytics/useEarnAppLifecycleMonitoring";
 import { useLocation } from "react-router";
 import { useVersionedStakePrograms } from "LLD/hooks/useVersionedStakePrograms";
+import { useDeviceIntentSignEnabled } from "LLD/features/WalletApiSignature/hooks/useDeviceIntentSignEnabled";
 import { NetworkErrorScreen } from "~/renderer/components/Web3AppWebview/NetworkError";
 import Box from "~/renderer/components/Box";
 import { computeEarnUiVersion } from "@ledgerhq/live-common/domain/computeEarnUiVersion";
@@ -32,6 +37,18 @@ import { buildEarnGoToURL } from "./buildEarnGoToURL";
 
 const DEFAULT_MANIFEST_ID =
   process.env.DEFAULT_EARN_MANIFEST_ID || FEATURE_FLAGS_DEFAULTS.ptxEarnLiveApp.params?.manifest_id;
+
+/**
+ * Only the `ptxEarnSolStaking` flag tells Earn this host opens stake positions: a value in
+ * the route state is dropped, whether it claims the capability or denies it.
+ */
+function withoutNativeStakePositionInput(
+  routeState: Record<string, string | undefined>,
+): Record<string, string | undefined> {
+  return Object.fromEntries(
+    Object.entries(routeState).filter(([key]) => key !== NATIVE_STAKE_POSITION_INPUT_KEY),
+  );
+}
 
 const Earn = () => {
   const location = useLocation();
@@ -89,10 +106,14 @@ const Earn = () => {
         : undefined,
     [stableSavingsFlag],
   );
+  const nativeStakePositionEnabled = useFeature("ptxEarnSolStaking")?.enabled ?? false;
   const { updateManifests } = useRemoteLiveAppContext();
+  const deviceIntentSignEnabled = useDeviceIntentSignEnabled(manifest?.id ?? earnManifestId ?? "");
 
   const inputs = useMemo(() => {
-    const routeState = (location.state as Record<string, string | undefined> | null) ?? {};
+    const routeState = withoutNativeStakePositionInput(
+      (location.state as Record<string, string | undefined> | null) ?? {},
+    );
     const { customDappUrl, ...earnRouteParams } = routeState;
 
     const earnInitParams = {
@@ -105,18 +126,22 @@ const Earn = () => {
       OS: "web",
       uiVersion: computedUiVersion,
       lw40enabled: "true",
+      lldWalletApiDeviceIntentSignEnabled: deviceIntentSignEnabled ? "true" : "false",
       stakeProgramsParam: stakeProgramsParam ? JSON.stringify(stakeProgramsParam) : undefined,
       stakeCurrenciesParam: stakeCurrenciesParam ? JSON.stringify(stakeCurrenciesParam) : undefined,
       ethDepositCohort,
       swapToEarn: swapToEarnParam,
       stableSavings: stableSavingsParam,
+      ...(nativeStakePositionEnabled && {
+        [NATIVE_STAKE_POSITION_INPUT_KEY]: NATIVE_STAKE_POSITION_INPUT_VALUE,
+      }),
     };
 
     return {
       ...earnInitParams,
       ...earnRouteParams,
       devMode,
-      routerState: JSON.stringify(location.state ?? {}),
+      routerState: JSON.stringify(routeState),
       goToURL: customDappUrl ? buildEarnGoToURL(customDappUrl, earnInitParams) : undefined,
     };
   }, [
@@ -129,11 +154,13 @@ const Earn = () => {
     discreetMode,
     devMode,
     computedUiVersion,
+    deviceIntentSignEnabled,
     stakeProgramsParam,
     stakeCurrenciesParam,
     ethDepositCohort,
     swapToEarnParam,
     stableSavingsParam,
+    nativeStakePositionEnabled,
   ]);
 
   if (!manifest) {

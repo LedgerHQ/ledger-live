@@ -34,7 +34,7 @@ describe("loadAppConfig", () => {
 
     expect(loadAppConfig(storage, "staging").config).toMatchObject({
       keycloakBaseUrl: "http://localhost:8080",
-      trustchainApiBaseUrl: "https://trustchain-backend.api.aws.stg.ldg-tech.com",
+      trustchainApiBaseUrl: "https://trustchain-backend.api.ledger-test.com",
       keycloakRealm: "dev-realm",
     });
     expect(loadAppConfig(storage, "prod").config).toMatchObject({

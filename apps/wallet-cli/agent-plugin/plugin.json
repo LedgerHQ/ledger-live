@@ -7,5 +7,29 @@
   },
   "homepage": "https://github.com/LedgerHQ/agent-skills",
   "repository": "https://github.com/LedgerHQ/agent-skills",
-  "keywords": ["ledger", "wallet-cli", "hardware-wallet", "agent-intent", "ledger-sync", "ethereum"]
+  "license": "Apache-2.0",
+  "keywords": ["ledger", "wallet-cli", "hardware-wallet", "agent-intent", "ledger-sync", "ethereum"],
+  "extensions": {
+    "com.openai": {
+      "requires_local_executor": true,
+      "interface": {
+        "displayName": "Ledger",
+        "shortDescription": "Pay and swap with your Ledger",
+        "longDescription": "For people who own a Ledger hardware wallet. Codex drives Ledger's wallet-cli: with your Ledger connected over USB it discovers accounts, shows balances and history, prepares sends, swaps and staking, and runs a genuine check. Without the device, it enrolls as an Agent Intent agent, imports your Ledger Sync accounts and proposes Ethereum and Solana payments and Ethereum swaps. Codex never signs: you approve or reject every transaction on your Ledger. Limitations: desktop only; Bitcoin, Ethereum and Solana; needs the @ledgerhq/wallet-cli npm package, which the skill offers to install when it is missing; commands that use USB or the OS keychain ask your permission to run outside the Codex sandbox; wallet-cli sends anonymous usage analytics, which DO_NOT_TRACK=1 turns off.",
+        "developerName": "Ledger",
+        "category": "Finance",
+        "logo": "./assets/icon.png",
+        "composerIcon": "./assets/icon.png",
+        "websiteURL": "https://developers.ledger.com/docs/ai-tools/ledger-cli",
+        "supportURL": "https://support.ledger.com",
+        "privacyPolicyURL": "https://www.ledger.com/privacy-policy",
+        "termsOfServiceURL": "https://shop.ledger.com/pages/ledger-agent-intent-terms-of-use",
+        "defaultPrompt": [
+          "Show my Ethereum accounts and balances from my Ledger",
+          "Check that my Ledger is genuine",
+          "Propose paying 20 USDC to an address for approval on my Ledger"
+        ]
+      }
+    }
+  }
 }

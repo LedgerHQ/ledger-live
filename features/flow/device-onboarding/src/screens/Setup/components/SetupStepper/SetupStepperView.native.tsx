@@ -9,9 +9,11 @@ import {
   CardTrailing,
   Spinner,
   Stepper,
+  useTheme,
 } from "@ledgerhq/lumen-ui-rnative";
 import { CheckmarkCircleFill } from "@ledgerhq/lumen-ui-rnative/symbols";
-import { setupStepperTestIds } from "../../../../testIds";
+import { setupStepperTestIds, stageDescriptionTestId, stageTitleTestId } from "../../../../testIds";
+import { setupCardBackground } from "../../../../logic/setupCardColors";
 import type { SetupIndicator } from "../../../../logic/toSetupStage";
 import type { SetupStepperViewProps } from "./types";
 
@@ -26,6 +28,8 @@ function StageStatus({ status }: Readonly<{ status: SetupIndicator }>) {
 }
 
 export function SetupStepperView({
+  stageKind,
+  stageDetail,
   label,
   completedSteps,
   totalSteps,
@@ -33,6 +37,7 @@ export function SetupStepperView({
   description,
   status,
 }: SetupStepperViewProps) {
+  const { colorScheme } = useTheme();
   return (
     <Box
       testID={setupStepperTestIds.stepper}
@@ -40,15 +45,19 @@ export function SetupStepperView({
         width: "full",
         overflow: "hidden",
         borderRadius: "lg",
-        backgroundColor: "surfaceTransparent",
       }}
+      style={{ backgroundColor: setupCardBackground(colorScheme) }}
     >
       <CardHeader>
         <CardLeading>
           <Stepper currentStep={completedSteps} totalSteps={totalSteps} label={label} />
           <CardContent>
-            <CardContentTitle>{title}</CardContentTitle>
-            {description ? <CardContentDescription>{description}</CardContentDescription> : null}
+            <CardContentTitle testID={stageTitleTestId(stageKind)}>{title}</CardContentTitle>
+            {description ? (
+              <CardContentDescription testID={stageDescriptionTestId(stageKind, stageDetail)}>
+                {description}
+              </CardContentDescription>
+            ) : null}
           </CardContent>
         </CardLeading>
         <CardTrailing>

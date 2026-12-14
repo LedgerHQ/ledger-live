@@ -28,7 +28,20 @@ runs:
             return;
           }
 
-          const GENERIC_COIN_SERVICE_CHAINS = ['evm', 'xrp', 'stellar', 'tezos'];
+          const GENERIC_FAMILIES_PATH = 'libs/ledger-live-common/src/bridge/generic-coin-framework/genericCoinFrameworkFamilies.json';
+
+          async function readEnabledGenericFamilies(pullRequest) {
+            const { data } = await github.rest.repos.getContent({
+              owner: pullRequest.head.repo?.owner.login ?? context.repo.owner,
+              repo: pullRequest.head.repo?.name ?? context.repo.repo,
+              path: GENERIC_FAMILIES_PATH,
+              ref: pullRequest.head.sha,
+            });
+            const flags = JSON.parse(Buffer.from(data.content, 'base64').toString('utf8'));
+            return Object.keys(flags).filter(family => flags[family] === true);
+          }
+
+          let genericFamilies;
 
           const files = await github.paginate(github.rest.pulls.listFiles, {
             owner: context.repo.owner,
@@ -57,7 +70,8 @@ runs:
             if (firstFolder === 'families') {
               paths.add(`families/${secondFolder}`);
             } else if (firstFolder === 'bridge' && secondFolder === 'generic-coin-framework') {
-              for (const chain of GENERIC_COIN_SERVICE_CHAINS) paths.add(chain);
+              genericFamilies ??= await readEnabledGenericFamilies(context.payload.pull_request);
+              for (const family of genericFamilies) paths.add(family);
             } else {
               paths.add(firstFolder || full);
             }

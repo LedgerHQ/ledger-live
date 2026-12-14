@@ -1,11 +1,12 @@
 import { test } from "tests/fixtures/common";
 import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import { DEVICE_TAGS } from "tests/utils/tagsUtils";
+import { NO_LAST_SEEN_DEVICE_SETTINGS } from "tests/utils/userdata";
 
 test.describe("My Wallet", () => {
   test.use({
     teamOwner: Team.WALLET_XP,
-    userdata: "skip-onboarding",
+    settings: NO_LAST_SEEN_DEVICE_SETTINGS,
     featureFlags: {
       protectServicesDesktop: { enabled: true },
       referralProgramDesktopSidebar: {

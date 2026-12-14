@@ -83,13 +83,20 @@ interface TrComputePhase {
   success: boolean;
 }
 
+interface TrActionPhase {
+  success: boolean;
+  tot_actions: number;
+  skipped_actions: number;
+  msgs_created: number;
+}
+
 interface TonDescription {
   aborted: boolean;
   compute_ph: TrComputePhase;
   credit_first: boolean;
   storage_ph?: unknown;
   credit_ph?: unknown;
-  action?: unknown;
+  action?: TrActionPhase | null;
   bounce?: unknown;
   destroyed: boolean;
 }
@@ -115,6 +122,7 @@ export interface TonTransaction {
   account_state_before: TonAccountState | null;
   account_state_after: TonAccountState | null;
   mc_block_seqno: number | null;
+  trace_id?: string | null;
 }
 
 export interface TonAddressBook {
@@ -137,6 +145,7 @@ export interface TonJettonTransfer {
   custom_payload: string | null;
   forward_ton_amount: string | null;
   forward_payload: string | null;
+  trace_id: string;
 }
 
 export interface TonJettonWallet {

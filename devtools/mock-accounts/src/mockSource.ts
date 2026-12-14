@@ -57,7 +57,8 @@ export const mockSource: AccountDataSource = {
     operations: (target, query) => answer("operations", target, query),
     balanceHistory: (target, query) => answer("balanceHistory", target, query),
     receive: (target, query) => answer("receive", target, query),
-    accountStatus: (target, query) => answer("accountStatus", target, query),
-    assetStatus: (target, query) => answer("assetStatus", target, query),
+    accountExistence: (target, query) => answer("accountExistence", target, query),
+    accountGate: (target, query) => answer("accountGate", target, query),
+    assetGate: (target, query) => answer("assetGate", target, query),
   },
 };

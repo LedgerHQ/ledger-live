@@ -1,6 +1,6 @@
 {
   "name": "@support/lint",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "description": "The repository's oxlint presets, one per layer that differs, and its custom rules",
@@ -14,6 +14,7 @@
     "./libs": "./libs.mts",
     "./libs-coin": "./libs-coin.mts",
     "./libs-coin-tester": "./libs-coin-tester.mts",
+    "./lumen": "./lumen.mts",
     "./shared": "./shared.mts",
     "./support": "./support.mts",
     "./tools": "./tools.mts",
@@ -33,6 +34,7 @@
     "@ledgerhq/lumen-lint-plugin": "catalog:",
     "@types/node": "catalog:",
     "@typescript/native": "catalog:",
+    "eslint-plugin-i18next": "6.0.3",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
     "typescript": "catalog:"

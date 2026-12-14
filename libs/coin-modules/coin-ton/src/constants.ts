@@ -1,18 +1,6 @@
 export const TON_DUMMY_ADDRESS = "UQChCJybqqY3KOVE_6QCCVJDvXDMT-lPszwl1loaCEyVDfbq";
 
 /**
- * Maximum commission fee for jetton transactions in TON units.
- * Any excess fee will be returned to the user.
- */
-export const TOKEN_TRANSFER_MAX_FEE = "0.1"; // 0.1 TON
-
-/**
- * Minimum required balance in TON units.
- * This is the minimum balance required to perform transactions.
- */
-export const MINIMUM_REQUIRED_BALANCE = "0.02"; // 0.02 TON
-
-/**
  * Forward amount for token transfers in nanoTON units.
  */
 export const TOKEN_TRANSFER_FORWARD_AMOUNT = 1; // 0.000000001 TON

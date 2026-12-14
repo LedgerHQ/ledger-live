@@ -1,12 +1,14 @@
-import type { EvmCoinConfig } from "@ledgerhq/coin-evm/config";
 import { UpdateYourApp } from "@ledgerhq/ledger-wallet-framework/errors";
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
 import { lastValueFrom, toArray } from "rxjs";
 import type { CeloSigner } from "../../signer/signer";
-import { setCoinConfig } from "../../config";
+import { createMockContext } from "../../fixtures/config";
 
-jest.mock("../../bridge/synchronisation", () => ({ getAccountShape: jest.fn(), sync: jest.fn() }));
-import { getAccountShape } from "../../bridge/synchronisation";
+const getAccountShape = jest.fn();
+jest.mock("../../bridge/synchronisation", () => ({
+  makeGetAccountShape: () => getAccountShape,
+  makeAccountSync: jest.fn(),
+}));
 import { buildCurrencyBridge } from "../../bridge";
 
 const E0 = "0x000000000000000000000000000000000000000e"; // celoEvm index 0 (the "used" account)
@@ -30,7 +32,7 @@ const makeSigner = (opts: { idx1Error: unknown }) =>
 
 const scanOf = (signer: CeloSigner) => {
   const signerContext = (_id: string, fn: (s: CeloSigner) => Promise<unknown>) => fn(signer);
-  const { scanAccounts } = buildCurrencyBridge(signerContext as never);
+  const { scanAccounts } = buildCurrencyBridge(signerContext as never, createMockContext());
   return lastValueFrom(
     scanAccounts({
       currency: getCryptoCurrencyById("celo"),
@@ -41,12 +43,8 @@ const scanOf = (signer: CeloSigner) => {
 };
 
 describe("celo scanAccounts resilience (LIVE-34433)", () => {
-  beforeAll(() => {
-    setCoinConfig(() => ({ info: { chainId: 42220, name: "Celo" } }) as unknown as EvmCoinConfig);
-  });
-
   beforeEach(() => {
-    (getAccountShape as jest.Mock).mockImplementation(({ address }: { address: string }) =>
+    getAccountShape.mockImplementation(({ address }: { address: string }) =>
       Promise.resolve({
         id: `js:2:celo:${address}:`,
         used: address.toLowerCase() === E0.toLowerCase(),

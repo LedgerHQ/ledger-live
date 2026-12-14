@@ -2,7 +2,7 @@ import { useCallback, useContext } from "react";
 import { useFocusEffect } from "@react-navigation/native";
 import { useAdjustedSafeAreaInsets } from "LLM/hooks/useNavigationBarHeights";
 
-import { useRefreshAccountsOrderingAfterInteractions } from "~/actions/general";
+import { useRefreshAccountsOrderingWhenIdle } from "~/actions/general";
 import usePortfolioAnalyticsOptInPrompt from "~/hooks/analyticsOptInPrompt/usePortfolioAnalyticsOptInPrompt";
 import { AnalyticsContext } from "~/analytics/AnalyticsContext";
 import { useLNUpsellBannerState } from "LLM/features/LNUpsell";
@@ -23,7 +23,7 @@ const useReadOnlyPortfolioViewModel = (navigation: {
 
   usePortfolioAnalyticsOptInPrompt();
 
-  const refreshAccountsOrdering = useRefreshAccountsOrderingAfterInteractions();
+  const refreshAccountsOrdering = useRefreshAccountsOrderingWhenIdle();
   useFocusEffect(refreshAccountsOrdering);
 
   const onBackFromUpdate = useCallback(() => {

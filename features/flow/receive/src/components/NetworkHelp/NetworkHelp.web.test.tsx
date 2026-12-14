@@ -12,7 +12,7 @@ describe("NetworkHelp (Web)", () => {
     });
 
     expect(screen.getByTestId("receive-network-help-description")).toHaveTextContent(
-      "Select the same network you're using to send your USDC. Learn more",
+      "Select the same network USDC will be sent on. Learn more",
     );
     await userEvent.setup().click(screen.getByRole("button", { name: "Learn more" }));
     expect(onLearnMore).toHaveBeenCalledTimes(1);

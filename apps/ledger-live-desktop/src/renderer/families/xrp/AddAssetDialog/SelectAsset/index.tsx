@@ -18,10 +18,9 @@ type Props = Readonly<{
 
 type TokenRowsProps = Readonly<{
   viewModel: SelectAssetViewModel;
-  onSelect: (token: TokenCurrency) => void;
 }>;
 
-function TokenRows({ viewModel, onSelect }: TokenRowsProps) {
+function TokenRows({ viewModel }: TokenRowsProps) {
   const { t } = useTranslation();
 
   if (viewModel.isError) {
@@ -58,17 +57,14 @@ function TokenRows({ viewModel, onSelect }: TokenRowsProps) {
       assets={viewModel.assets}
       hasNextPage={viewModel.hasNextPage}
       onVisibleItemsScrollEnd={viewModel.onLoadNext}
-      onClick={asset => {
-        const token = viewModel.findToken(asset);
-        if (token) onSelect(token);
-      }}
+      onClick={viewModel.onSelectAsset}
     />
   );
 }
 
 export function SelectAsset({ account, onSelect, onClose }: Props) {
   const { t } = useTranslation();
-  const viewModel = useSelectAssetViewModel(account);
+  const viewModel = useSelectAssetViewModel(account, onSelect);
 
   // The list layout is the modular dialog's asset selector, which the add account flow opens
   return (
@@ -102,7 +98,7 @@ export function SelectAsset({ account, onSelect, onClose }: Props) {
                   data-testid="xrp-add-asset-search"
                 />
               </div>
-              <TokenRows viewModel={viewModel} onSelect={onSelect} />
+              <TokenRows viewModel={viewModel} />
             </div>
           </DialogBody>
         </>

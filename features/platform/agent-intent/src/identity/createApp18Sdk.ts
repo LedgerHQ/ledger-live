@@ -1,0 +1,18 @@
+import type { TrustchainSDK, TrustchainSDKContext } from "@ledgerhq/ledger-key-ring-protocol/types";
+import { APP_18_APPLICATION_ID } from "../internals/constants";
+import { withApp18MemberPermissions } from "../internals/withApp18MemberPermissions";
+
+/** `name` is the instance name Ledger Sync shows. */
+export function createApp18Sdk<Sdk extends Pick<TrustchainSDK, "getOrCreateTrustchain">>(params: {
+  readonly name: string;
+  readonly apiBaseUrl: string;
+  readonly createSdk: (context: TrustchainSDKContext) => Sdk;
+}): Sdk {
+  return withApp18MemberPermissions(
+    params.createSdk({
+      applicationId: APP_18_APPLICATION_ID,
+      name: params.name,
+      apiBaseUrl: params.apiBaseUrl,
+    }),
+  );
+}

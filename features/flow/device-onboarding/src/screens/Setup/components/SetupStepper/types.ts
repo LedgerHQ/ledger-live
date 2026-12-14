@@ -1,4 +1,4 @@
-import type { SetupIndicator, SetupStage } from "../../../../logic/toSetupStage";
+import type { SetupIndicator, SetupStage, SetupStageDetail } from "../../../../logic/toSetupStage";
 
 export type SetupStepperProps = Readonly<{
   stage: SetupStage;
@@ -12,6 +12,8 @@ export type SetupStepperProps = Readonly<{
 }>;
 
 export type SetupStepperViewProps = Readonly<{
+  stageKind: SetupStage["kind"];
+  stageDetail?: SetupStageDetail;
   label: string;
   completedSteps: number;
   totalSteps: number;

@@ -262,7 +262,7 @@ describe("the firmware handover", () => {
 
     actor.send({ type: "USER_ACCEPT" });
     await settle();
-    actor.send({ type: "FIRMWARE_UPDATE_FLOW_CLOSED", sessionId: "session" });
+    actor.send({ type: "FIRMWARE_UPDATE_FLOW_CLOSED", sessionId: "session", reason: "userClosed" });
 
     expect(stateOf(actor)).toBe("readingState");
   });
@@ -276,7 +276,7 @@ describe("the firmware handover", () => {
     await settle();
     expect(actor.getSnapshot().context.returningFromFirmwareUpdate).toBe(false);
 
-    actor.send({ type: "FIRMWARE_UPDATE_FLOW_CLOSED", sessionId: "session" });
+    actor.send({ type: "FIRMWARE_UPDATE_FLOW_CLOSED", sessionId: "session", reason: "userClosed" });
     expect(actor.getSnapshot().context.returningFromFirmwareUpdate).toBe(true);
 
     await settle();
@@ -308,6 +308,24 @@ describe("the firmware handover", () => {
     await handOverAndReturn(actor);
 
     await expectChecksPassed(actor);
+  });
+
+  it("keeps the firmware read on entry after the update", async () => {
+    const { actor } = await start(
+      handoverScript(
+        [os({ ...unseeded, seVersion: "2.6.1" }), os({ ...unseeded, seVersion: "2.8.0" })],
+        {
+          firmwareCheck: [updateAvailable, upToDate],
+        },
+      ),
+    );
+
+    await handOverAndReturn(actor);
+
+    expect(actor.getSnapshot().context).toMatchObject({
+      firmwareVersionOnEntry: "2.6.1",
+      firmwareVersion: "2.8.0",
+    });
   });
 
   it("offers the update again when the device comes back unchanged", async () => {
@@ -465,7 +483,7 @@ describe("the firmware handover", () => {
 
     actor.send({ type: "USER_ACCEPT" });
     await settle();
-    actor.send({ type: "FIRMWARE_UPDATE_FLOW_CLOSED", sessionId: "session" });
+    actor.send({ type: "FIRMWARE_UPDATE_FLOW_CLOSED", sessionId: "session", reason: "userClosed" });
     await settle();
 
     expect(fake.genuineCheckRuns()).toBe(2);
@@ -485,7 +503,11 @@ describe("the firmware handover", () => {
     actor.send({ type: "LOCKED" });
     actor.send({ type: "TRANSPORT_LOST" });
     actor.send({ type: "SESSION_CHANGED", sessionId: "session-late" });
-    actor.send({ type: "FIRMWARE_UPDATE_FLOW_CLOSED", sessionId: "session-late" });
+    actor.send({
+      type: "FIRMWARE_UPDATE_FLOW_CLOSED",
+      sessionId: "session-late",
+      reason: "userClosed",
+    });
     actor.send({ type: "FIRMWARE_UPDATE_RECONNECT_REQUIRED" });
     await settle();
 
@@ -881,7 +903,11 @@ describe("a nano firmware update held back until setup", () => {
     actor.send({ type: "USER_ACCEPT" });
     await settle();
 
-    actor.send({ type: "FIRMWARE_UPDATE_FLOW_CLOSED", sessionId: "session-after-update" });
+    actor.send({
+      type: "FIRMWARE_UPDATE_FLOW_CLOSED",
+      sessionId: "session-after-update",
+      reason: "userClosed",
+    });
     await settleRetries();
 
     expect(exitOf(actor)).toMatchObject({ reason: "legacyFallback" });
@@ -902,7 +928,11 @@ describe("a nano firmware update held back until setup", () => {
 
     actor.send({ type: "USER_ACCEPT" });
     await settle();
-    actor.send({ type: "FIRMWARE_UPDATE_FLOW_CLOSED", sessionId: "session-after-update" });
+    actor.send({
+      type: "FIRMWARE_UPDATE_FLOW_CLOSED",
+      sessionId: "session-after-update",
+      reason: "userClosed",
+    });
     await settle();
 
     expect(actor.getSnapshot().matches({ checks: "firmwareCheckFailed" })).toBe(true);
@@ -930,7 +960,11 @@ describe("a nano firmware update held back until setup", () => {
     await settle();
     expect(actor.getSnapshot().context.updateAfterSetup).toBe(true);
 
-    actor.send({ type: "FIRMWARE_UPDATE_FLOW_CLOSED", sessionId: "session-after-update" });
+    actor.send({
+      type: "FIRMWARE_UPDATE_FLOW_CLOSED",
+      sessionId: "session-after-update",
+      reason: "userClosed",
+    });
     await settle();
     expect(actor.getSnapshot().context.updateAfterSetup).toBe(false);
     await leaveSuccessScreen(actor);
@@ -939,5 +973,111 @@ describe("a nano firmware update held back until setup", () => {
 
     expect(fake.genuineCheckRuns()).toBe(2);
     expect(exitOf(actor)).toMatchObject({ reason: "completed" });
+  });
+});
+
+describe("the skip confirmation", () => {
+  const closeUpdateFlow = (actor: OnboardingActor, reason: "userClosed" | "neverOpened") =>
+    actor.send({ type: "FIRMWARE_UPDATE_FLOW_CLOSED", sessionId: "session", reason });
+
+  it("is not asked before the user left the update screen", async () => {
+    const { actor } = await start(handoverScript([os(unseeded)]));
+
+    expect(actor.getSnapshot().context.skipNeedsConfirmation).toBe(false);
+  });
+
+  it("is asked from the moment the user closes the update screen, until the update is answered", async () => {
+    const { actor } = await start(handoverScript([os(unseeded)]));
+
+    actor.send({ type: "USER_ACCEPT" });
+    await settle();
+    closeUpdateFlow(actor, "userClosed");
+    expect(actor.getSnapshot().context.skipNeedsConfirmation).toBe(true);
+
+    await settle();
+    expect(stateOf(actor)).toBe("firmwareUpdateOffered");
+    expect(actor.getSnapshot().context.skipNeedsConfirmation).toBe(true);
+  });
+
+  it("is not asked when the update screen had nothing to show", async () => {
+    const { actor } = await start(handoverScript([os(unseeded)]));
+
+    actor.send({ type: "USER_ACCEPT" });
+    await settle();
+    closeUpdateFlow(actor, "neverOpened");
+    await settle();
+
+    expect(actor.getSnapshot().context.skipNeedsConfirmation).toBe(false);
+  });
+
+  it("is cleared when the user accepts the update again", async () => {
+    const { actor } = await start(handoverScript([os(unseeded)]));
+    actor.send({ type: "USER_ACCEPT" });
+    await settle();
+    closeUpdateFlow(actor, "userClosed");
+    await settle();
+
+    actor.send({ type: "USER_ACCEPT" });
+    await settle();
+
+    expect(stateOf(actor)).toBe("firmwareUpdateDelegated");
+    expect(actor.getSnapshot().context.skipNeedsConfirmation).toBe(false);
+  });
+
+  it("is cleared when the user declines the update", async () => {
+    const { actor } = await start(handoverScript([os(unseeded)]));
+    actor.send({ type: "USER_ACCEPT" });
+    await settle();
+    closeUpdateFlow(actor, "userClosed");
+    await settle();
+
+    actor.send({ type: "USER_DECLINE" });
+    await settle();
+
+    expect(actor.getSnapshot().context.skipNeedsConfirmation).toBe(false);
+  });
+
+  it("is cleared when the checks find the device up to date after the user came back", async () => {
+    const { actor } = await start(
+      handoverScript([os(unseeded)], { firmwareCheck: [updateAvailable, upToDate] }),
+    );
+    actor.send({ type: "USER_ACCEPT" });
+    await settle();
+
+    closeUpdateFlow(actor, "userClosed");
+    await settle();
+
+    await expectChecksPassed(actor);
+    expect(actor.getSnapshot().context.skipNeedsConfirmation).toBe(false);
+  });
+
+  it("is asked when the user left the update screen and the session was lost", async () => {
+    const { actor } = await start(
+      handoverScript([os(unseeded)], { firmwareCheck: [updateAvailable, updateAvailable] }),
+    );
+    actor.send({ type: "USER_ACCEPT" });
+    await settle();
+
+    actor.send({ type: "FIRMWARE_UPDATE_RECONNECT_REQUIRED", updated: false });
+    actor.send({ type: "SESSION_READY", sessionId: "session-after-reconnect" });
+    await settle();
+
+    expect(stateOf(actor)).toBe("firmwareUpdateOffered");
+    expect(actor.getSnapshot().context.skipNeedsConfirmation).toBe(true);
+  });
+
+  it.each([
+    ["the update completed", { updated: true }],
+    ["the host gave no outcome", {}],
+  ])("is not asked after a reconnection when %s", async (_, outcome) => {
+    const { actor } = await start(
+      handoverScript([os(unseeded)], { firmwareCheck: [updateAvailable, upToDate] }),
+    );
+    actor.send({ type: "USER_ACCEPT" });
+    await settle();
+
+    actor.send({ type: "FIRMWARE_UPDATE_RECONNECT_REQUIRED", ...outcome });
+
+    expect(actor.getSnapshot().context.skipNeedsConfirmation).toBe(false);
   });
 });

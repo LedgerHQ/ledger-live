@@ -1,3 +1,4 @@
+import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
 import React from "react";
 
 import { render, screen } from "tests/testSetup";
@@ -141,11 +142,11 @@ describe("PortfolioContentCards", () => {
     const { user } = render(<PortfolioContentCards />, {
       initialState: {
         dynamicContent: { desktopCards: desktopCardsForTopCarousel, portfolioCards: Cards },
-        settings: {
-          shareAnalytics: true,
-          sharePersonalizedRecommandations: true,
-          lastAnalyticsConsentDate: new Date().toISOString(),
-          privacyPolicyVersion: 1,
+        settingsPrivacy: {
+          ...settingsPrivacyInitialState,
+          analytics: true,
+          personalizedRecommendations: true,
+          consent: { consentDate: new Date().toISOString(), privacyPolicyVersion: 1 },
         },
       },
     });
@@ -253,11 +254,11 @@ describe("PortfolioContentCards", () => {
           desktopCards: desktopCardsForBrazeGrid,
           portfolioCards: CardsForBrazeGrid,
         },
-        settings: {
-          shareAnalytics: true,
-          sharePersonalizedRecommandations: true,
-          lastAnalyticsConsentDate: new Date().toISOString(),
-          privacyPolicyVersion: 1,
+        settingsPrivacy: {
+          ...settingsPrivacyInitialState,
+          analytics: true,
+          personalizedRecommendations: true,
+          consent: { consentDate: new Date().toISOString(), privacyPolicyVersion: 1 },
         },
       },
     });
@@ -302,11 +303,11 @@ describe("PortfolioContentCards", () => {
     render(<PortfolioContentCards />, {
       initialState: {
         dynamicContent: { desktopCards: desktopCardsForTopCarousel, portfolioCards: Cards },
-        settings: {
-          shareAnalytics: true,
-          sharePersonalizedRecommandations: true,
-          lastAnalyticsConsentDate: new Date().toISOString(),
-          privacyPolicyVersion: 1,
+        settingsPrivacy: {
+          ...settingsPrivacyInitialState,
+          analytics: true,
+          personalizedRecommendations: true,
+          consent: { consentDate: new Date().toISOString(), privacyPolicyVersion: 1 },
         },
       },
     });
@@ -319,11 +320,11 @@ describe("PortfolioContentCards", () => {
     render(<PortfolioContentCards leadingSlide={<div data-testid="upsell-leading" />} />, {
       initialState: {
         dynamicContent: { desktopCards: [], portfolioCards: [] },
-        settings: {
-          shareAnalytics: true,
-          sharePersonalizedRecommandations: true,
-          lastAnalyticsConsentDate: new Date().toISOString(),
-          privacyPolicyVersion: 1,
+        settingsPrivacy: {
+          ...settingsPrivacyInitialState,
+          analytics: true,
+          personalizedRecommendations: true,
+          consent: { consentDate: new Date().toISOString(), privacyPolicyVersion: 1 },
         },
       },
     });
@@ -340,11 +341,11 @@ describe("PortfolioContentCards", () => {
           desktopCards: desktopCardsForBrazeGrid,
           portfolioCards: CardsForBrazeGrid,
         },
-        settings: {
-          shareAnalytics: true,
-          sharePersonalizedRecommandations: true,
-          lastAnalyticsConsentDate: new Date().toISOString(),
-          privacyPolicyVersion: 1,
+        settingsPrivacy: {
+          ...settingsPrivacyInitialState,
+          analytics: true,
+          personalizedRecommendations: true,
+          consent: { consentDate: new Date().toISOString(), privacyPolicyVersion: 1 },
         },
       },
     });
@@ -365,11 +366,11 @@ describe("PortfolioContentCards", () => {
           desktopCards: desktopCardsForBrazeGrid,
           portfolioCards: CardsForBrazeGrid,
         },
-        settings: {
-          shareAnalytics: true,
-          sharePersonalizedRecommandations: true,
-          lastAnalyticsConsentDate: new Date().toISOString(),
-          privacyPolicyVersion: 1,
+        settingsPrivacy: {
+          ...settingsPrivacyInitialState,
+          analytics: true,
+          personalizedRecommendations: true,
+          consent: { consentDate: new Date().toISOString(), privacyPolicyVersion: 1 },
         },
       },
     });
@@ -400,11 +401,11 @@ describe("PortfolioContentCards", () => {
           desktopCards: threeCards.map(asClassicBrazeCard),
           portfolioCards: threeCards,
         },
-        settings: {
-          shareAnalytics: true,
-          sharePersonalizedRecommandations: true,
-          lastAnalyticsConsentDate: new Date().toISOString(),
-          privacyPolicyVersion: 1,
+        settingsPrivacy: {
+          ...settingsPrivacyInitialState,
+          analytics: true,
+          personalizedRecommendations: true,
+          consent: { consentDate: new Date().toISOString(), privacyPolicyVersion: 1 },
         },
       },
     });
@@ -427,11 +428,11 @@ describe("BottomCarouselContentCards", () => {
           portfolioCards: [],
           bottomPortfolioCards: BottomCards,
         },
-        settings: {
-          shareAnalytics: true,
-          sharePersonalizedRecommandations: true,
-          lastAnalyticsConsentDate: new Date().toISOString(),
-          privacyPolicyVersion: 1,
+        settingsPrivacy: {
+          ...settingsPrivacyInitialState,
+          analytics: true,
+          personalizedRecommendations: true,
+          consent: { consentDate: new Date().toISOString(), privacyPolicyVersion: 1 },
         },
       },
     });

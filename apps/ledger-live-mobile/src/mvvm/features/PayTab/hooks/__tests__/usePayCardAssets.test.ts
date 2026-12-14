@@ -159,7 +159,7 @@ describe("usePayCardAssets", () => {
       {
         overrideInitialState: state => ({
           ...withRates(state),
-          settings: { ...withRates(state).settings, discreetMode: true },
+          settingsSecurity: { ...withRates(state).settingsSecurity, hideBalance: true },
         }),
       },
     );

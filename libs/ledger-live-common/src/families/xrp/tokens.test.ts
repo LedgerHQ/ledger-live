@@ -12,6 +12,7 @@ import {
   formatLongTrustLimit,
   formatTrustLimit,
   getDefaultTrustLimit,
+  getFrozenTokens,
   getLimitError,
   getManagedTokenAccounts,
   getMinimumAmount,
@@ -19,6 +20,7 @@ import {
   getRemoveBlocker,
   hasPendingXrpTokenOperation,
   heldXrpTokenIds,
+  isFrozenToken,
   isLimitBelowBalance,
   isMatchingTokenSearch,
   makeChangeTrustTransaction,
@@ -223,6 +225,48 @@ describe("getRemoveBlocker", () => {
   });
 });
 
+describe("isFrozenToken", () => {
+  let standards: string[];
+  enableTokenStandards(XRP_ACCOUNT.currency.id, () => standards);
+
+  const frozenAccount = makeXrpTokenAccount({ isLocked: true });
+
+  beforeEach(() => {
+    standards = ["iou", "mpt"];
+  });
+
+  it("is true for a locked token", () => {
+    expect(isFrozenToken(frozenAccount, XRP_ACCOUNT)).toBe(true);
+  });
+
+  it("is false for an unlocked or removed token", () => {
+    expect(isFrozenToken(XRP_IOU_TOKEN_ACCOUNT, XRP_ACCOUNT)).toBe(false);
+    expect(isFrozenToken(XRP_REMOVED_TOKEN_ACCOUNT, XRP_ACCOUNT)).toBe(false);
+  });
+
+  it("is false for the XRP account", () => {
+    expect(isFrozenToken(XRP_ACCOUNT, null)).toBe(false);
+  });
+
+  it("is false when no token standard is enabled", () => {
+    standards = [];
+
+    expect(isFrozenToken(frozenAccount, XRP_ACCOUNT)).toBe(false);
+  });
+});
+
+describe("getFrozenTokens", () => {
+  enableTokenStandards(XRP_ACCOUNT.currency.id, () => ["iou", "mpt"]);
+
+  it("returns the tokens of frozen token accounts only", () => {
+    const frozenAccount = makeXrpTokenAccount({ isLocked: true });
+
+    expect(getFrozenTokens([XRP_IOU_TOKEN_ACCOUNT, frozenAccount], XRP_ACCOUNT)).toEqual([
+      frozenAccount.token,
+    ]);
+  });
+});
+
 describe("filterTokenOptions", () => {
   const usdc: TokenCurrency = {
     ...xrpIouToken,
@@ -258,6 +302,10 @@ describe("filterTokenOptions", () => {
     };
 
     expect(filterTokenOptions([xrpIouToken, usdc], account)).toEqual([usdc]);
+  });
+
+  it("drops a hidden token", () => {
+    expect(filterTokenOptions([xrpIouToken, usdc], XRP_ACCOUNT, [xrpIouToken.id])).toEqual([usdc]);
   });
 
   it("drops a token whose opt-in is pending", () => {

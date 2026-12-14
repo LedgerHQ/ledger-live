@@ -1,11 +1,9 @@
 import React from "react";
 import { Box, Button, Text } from "@ledgerhq/lumen-ui-rnative";
 import { useTranslation } from "@shared/i18n";
-import {
-  useOsUpdateBannerViewModel,
-  type OsUpdateBannerProps,
-  type OsUpdateBannerViewProps,
-} from "./useOsUpdateBannerViewModel";
+import { useOsUpdateBannerViewModel, type OsUpdateBannerProps } from "./useOsUpdateBannerViewModel";
+
+type OsUpdateBannerViewProps = ReturnType<typeof useOsUpdateBannerViewModel>;
 
 type BannerContentProps = Omit<OsUpdateBannerViewProps, "variant">;
 
@@ -26,7 +24,7 @@ function PortfolioBanner({ DeviceIcon, onClickUpdate }: Readonly<BannerContentPr
   );
 }
 
-function MyLedgerBanner({ version, onClickUpdate }: Readonly<BannerContentProps>) {
+function MyLedgerBanner({ version, disabled, onClickUpdate }: Readonly<BannerContentProps>) {
   const { t } = useTranslation();
   return (
     <Box
@@ -49,7 +47,7 @@ function MyLedgerBanner({ version, onClickUpdate }: Readonly<BannerContentProps>
         </Text>
       </Box>
       <Box>
-        <Button appearance="gray" size="sm" onPress={onClickUpdate}>
+        <Button appearance="gray" size="sm" disabled={disabled} onPress={onClickUpdate}>
           {t("osUpdates.banner.wallet40.cta")}
         </Button>
       </Box>

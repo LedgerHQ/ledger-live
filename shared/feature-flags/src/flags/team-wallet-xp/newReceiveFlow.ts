@@ -3,10 +3,10 @@ import { flagWith } from "../../define";
 
 export const newReceiveFlow = flagWith(
   {
-    excludedFamilies: z.array(z.string()),
+    excludedCurrencyIds: z.array(z.string()),
   },
   {
     enabled: false,
-    params: { excludedFamilies: [] },
+    params: { excludedCurrencyIds: [] },
   },
 );

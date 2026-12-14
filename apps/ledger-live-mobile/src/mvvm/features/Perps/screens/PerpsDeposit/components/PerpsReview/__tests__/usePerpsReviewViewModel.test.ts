@@ -35,8 +35,8 @@ describe("usePerpsReviewViewModel", () => {
     const { result } = renderHook(() => usePerpsReviewViewModel(createProps()), {
       overrideInitialState: state => ({
         ...state,
-        settings: {
-          ...state.settings,
+        settingsAssetManagement: {
+          ...state.settingsAssetManagement,
           currenciesSettings: { ETH: { unit: gwei, confirmationsNb: 0 } },
         },
       }),

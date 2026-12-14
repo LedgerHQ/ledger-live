@@ -61,7 +61,7 @@ export function createApi() {
       _options?: { broadcastConfig?: BroadcastConfig },
     ) => {
       const { api } = await chainAPIFromContext(context);
-      return broadcast(api, tx);
+      return broadcast(context.logger, api, tx);
     },
     combine: (
       _context: SolanaContext,
@@ -94,13 +94,13 @@ export function createApi() {
       options?: { customFeesParameters?: FeeEstimation["parameters"] },
     ) => {
       const { api, config } = await chainAPIFromContext(context);
-      return estimateFees(api, config, intent, options?.customFeesParameters);
+      return estimateFees(context.logger, api, config, intent, options?.customFeesParameters);
     },
     getBalance: async (context: SolanaContext, address: string, options?: BalanceOptions) => {
       const { api, config } = await chainAPIFromContext(context);
       return rejectBalanceOptions(
         () =>
-          getBalance(api, config, address, {
+          getBalance(context.logger, api, config, address, {
             token2022Enabled: config.token2022Enabled,
           }),
         options,
@@ -133,7 +133,7 @@ export function createApi() {
       options?: { customFees?: FeeEstimation },
     ) => {
       const { api, config } = await chainAPIFromContext(context);
-      return validateIntent(api, config, intent, balances, options?.customFees);
+      return validateIntent(context.logger, api, config, intent, balances, options?.customFees);
     },
     getNextSequence: async (_context: SolanaContext, address: string) => {
       return getNextSequence(address);

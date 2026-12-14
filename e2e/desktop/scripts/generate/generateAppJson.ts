@@ -11,14 +11,21 @@ import {
 import { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
 import type { Currency } from "@ledgerhq/live-e2e-shared/enum/Currency";
 import { resolveFromRoot, runGenerator, type GeneratorArgs } from "scripts/generate/shared";
+import { BASE_USERDATA } from "tests/fixtures/baseUserdata";
 
 type CoinGroup = {
   currency: Currency;
   accounts: { index: number; scheme?: string }[];
 };
 
+type GenerateCoinOptions = {
+  coinId: string;
+  group: CoinGroup;
+  outDir: string;
+  baseAppJson: string;
+};
+
 const DEFAULT_OUTPUT_DIR = "e2e/userdata/generated";
-const DEFAULT_BASE = "e2e/desktop/tests/userdata/skip-onboarding-with-last-seen-device.json";
 
 function groupAccountsByCoin(coins?: string[]): Map<string, CoinGroup> {
   const groups = new Map<string, CoinGroup>();
@@ -37,12 +44,8 @@ function groupAccountsByCoin(coins?: string[]): Map<string, CoinGroup> {
   return groups;
 }
 
-async function generateCoin(
-  coinId: string,
-  group: CoinGroup,
-  outDir: string,
-  baseTemplate: string,
-): Promise<string> {
+async function generateCoin(options: GenerateCoinOptions): Promise<string> {
+  const { coinId, group, outDir, baseAppJson } = options;
   let device: SpeculosDevice | undefined;
   try {
     const specKey = group.currency.speculosApp.name.replace(/ /g, "_");
@@ -55,7 +58,7 @@ async function generateCoin(
     process.env.SPECULOS_API_PORT = String(device.port);
 
     const outPath = path.join(outDir, `${coinId}.json`);
-    fs.copyFileSync(baseTemplate, outPath);
+    fs.writeFileSync(outPath, baseAppJson);
 
     for (const { index, scheme } of group.accounts) {
       await runCliLiveData({
@@ -77,14 +80,20 @@ async function generateCoin(
   }
 }
 
+function readBaseAppJson(base?: string): string {
+  if (!base) return JSON.stringify(BASE_USERDATA);
+  const basePath = resolveFromRoot(base);
+  if (!fs.existsSync(basePath)) throw new Error(`base userdata not found: ${basePath}`);
+  return fs.readFileSync(basePath, "utf-8");
+}
+
 async function generateAppJson({ coin, outputDir, base }: GeneratorArgs): Promise<string> {
   const outDir = resolveFromRoot(
     outputDir ?? process.env.E2E_GENERATED_USERDATA_DIR ?? DEFAULT_OUTPUT_DIR,
   );
   fs.mkdirSync(outDir, { recursive: true });
 
-  const baseTemplate = resolveFromRoot(base ?? DEFAULT_BASE);
-  if (!fs.existsSync(baseTemplate)) throw new Error(`base userdata not found: ${baseTemplate}`);
+  const baseAppJson = readBaseAppJson(base);
 
   setEnv("MOCK", "");
   process.env.MOCK = "";
@@ -97,10 +106,9 @@ async function generateAppJson({ coin, outputDir, base }: GeneratorArgs): Promis
   const groups = groupAccountsByCoin(coin);
   if (groups.size === 0) throw new Error("no matching coin found");
 
-  const results: string[] = [];
-  for (const [coinId, group] of groups) {
-    results.push(await generateCoin(coinId, group, outDir, baseTemplate));
-  }
+  const results = await Array.fromAsync(groups, ([coinId, group]) =>
+    generateCoin({ coinId, group, outDir, baseAppJson }),
+  );
   return results.join("\n");
 }
 

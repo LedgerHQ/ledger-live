@@ -217,6 +217,7 @@ export type AleoOperationExtra = {
   // BOND/UNBOND only: the bonded/unbonded principal. Staking only moves funds between the
   // account's own balances, so a staking op's `value` is the fee and the principal is carried here.
   stakedAmount?: BigNumber;
+  broadcastHash?: string;
 };
 
 export type AleoOperationExtraRaw = {
@@ -226,6 +227,7 @@ export type AleoOperationExtraRaw = {
   programId?: string;
   validator?: string;
   stakedAmount?: string;
+  broadcastHash?: string;
 };
 
 export type OperationDetailsExtraField = {

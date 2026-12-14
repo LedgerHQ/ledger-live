@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/coin-sui",
-  "version": "2.4.0",
+  "version": "3.0.0",
   "description": "Ledger Sui Coin integration",
   "keywords": [
     "Ledger",
@@ -50,6 +50,16 @@
       "@ledgerhq/source": "./src/config.ts",
       "require": "./lib/config.js",
       "default": "./lib-es/config.js"
+    },
+    "./tuning": {
+      "@ledgerhq/source": "./src/tuning.ts",
+      "require": "./lib/tuning.js",
+      "default": "./lib-es/tuning.js"
+    },
+    "./errors": {
+      "@ledgerhq/source": "./src/errors.ts",
+      "require": "./lib/errors.js",
+      "default": "./lib-es/errors.js"
     },
     "./api": {
       "@ledgerhq/source": "./src/api/index.ts",
@@ -162,20 +172,18 @@
     "@ledgerhq/coin-module-framework": "catalog:",
     "@ledgerhq/hw-app-sui": "workspace:^",
     "@ledgerhq/ledger-wallet-framework": "workspace:^",
-    "@ledgerhq/live-env": "catalog:",
     "@ledgerhq/live-network": "catalog:",
-    "@ledgerhq/logs": "catalog:",
     "@ledgerhq/types-live": "workspace:^",
     "@mysten/ledger-signer": "0.2.12",
     "@mysten/sui": "2.23.1",
     "@protobuf-ts/grpcweb-transport": "2.11.1",
     "axios": "catalog:",
     "bignumber.js": "^9.1.2",
-    "gql.tada": "^1.9.2",
+    "gql.tada": "^1.11.6",
     "rxjs": "catalog:"
   },
   "devDependencies": {
-    "@gql.tada/internal": "1.0.9",
+    "@gql.tada/internal": "1.3.0",
     "@ledgerhq/devices": "catalog:",
     "@ledgerhq/disable-network-setup": "workspace:^",
     "@ledgerhq/test-quarantine": "workspace:*",

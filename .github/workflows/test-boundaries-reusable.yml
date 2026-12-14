@@ -95,6 +95,11 @@ jobs:
       - name: Check i18n keys exist in the Desktop and Mobile catalogs
         run: pnpm exec nx run-many -t lint:i18n-keys -p enforce-i18n-keys
 
+      - name: Test the legacy UI codemod
+        # Guard until release and hotfix have tools/codemods/legacy-ui. Remove in LIVE-43235.
+        if: hashFiles('tools/codemods/legacy-ui/package.json') != ''
+        run: pnpm exec nx run-many -t test -p @tools/legacy-ui-codemod
+
       - name: Test the skills and docs check
         # Guard until release and hotfix have tools/skills-check/. Remove in LIVE-40621.
         if: hashFiles('tools/skills-check/check.ts') != ''
@@ -111,8 +116,6 @@ jobs:
         run: pnpm lint:coin-families-disables
 
       - name: Check coin-families exceptions
-        # Guard until release and hotfix have support/lint/src/check-coin-families-exceptions.js. Remove in LIVE-42515.
-        if: hashFiles('support/lint/src/check-coin-families-exceptions.js') != ''
         run: pnpm lint:coin-families-exceptions
 
       - name: Check legacy-ui waivers

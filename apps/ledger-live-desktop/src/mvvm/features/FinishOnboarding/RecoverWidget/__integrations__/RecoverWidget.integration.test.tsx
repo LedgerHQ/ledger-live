@@ -12,6 +12,7 @@ import type { State } from "~/renderer/reducers";
 import createStore from "~/state-manager/configureStore";
 import RecoverWidget from "LLD/features/FinishOnboarding/RecoverWidget";
 import { LedgerRecoverSubscriptionStateEnum } from "~/types/recoverSubscriptionState";
+import { t } from "~/renderer/i18n/init";
 
 /** Real `electron-store` is not usable in Jest. */
 jest.mock("~/renderer/store", () => ({
@@ -98,6 +99,8 @@ function renderWithProvider(
   );
 }
 
+const recoverTitle = t("postOnboarding.dialog.actions.recover.title");
+
 describe("RecoverWidget integration", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -108,7 +111,7 @@ describe("RecoverWidget integration", () => {
     const { user } = renderWithProvider(postOnboardingActive(), protectServicesFeature());
 
     const button = await screen.findByRole("button", {
-      name: /Finish securing your backup/i,
+      name: new RegExp(recoverTitle),
     });
     expect(button).toBeInTheDocument();
 
@@ -116,7 +119,7 @@ describe("RecoverWidget integration", () => {
 
     expect(await screen.findByTestId("recover-upsell-screen")).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /Finish securing your backup/i }),
+      screen.queryByRole("button", { name: new RegExp(recoverTitle) }),
     ).not.toBeInTheDocument();
   });
 

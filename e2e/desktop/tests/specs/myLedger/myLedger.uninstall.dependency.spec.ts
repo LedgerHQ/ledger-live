@@ -7,7 +7,6 @@ import { DEVICE_TAGS } from "tests/utils/tagsUtils";
 // and Bitcoin is seeded as an unrelated app that the cascade must leave alone.
 test.describe("My Ledger — uninstall an app with dependents", () => {
   test.use({
-    userdata: "skip-onboarding-with-last-seen-device",
     teamOwner: Team.MY_LEDGER_ONBOARDING,
     mockDeviceParams: {
       apps: [

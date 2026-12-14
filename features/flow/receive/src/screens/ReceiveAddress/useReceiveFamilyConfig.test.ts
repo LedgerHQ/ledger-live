@@ -17,7 +17,7 @@ describe("useReceiveFamilyConfig", () => {
         getFamilyConfig: undefined,
         asset: undefined,
         receive: undefined,
-        accountStatus: undefined,
+        accountExistence: undefined,
       }),
     );
 
@@ -31,7 +31,7 @@ describe("useReceiveFamilyConfig", () => {
           getFamilyConfig,
           asset: loadedAsset,
           receive: undefined,
-          accountStatus: undefined,
+          accountExistence: undefined,
         }),
       { initialProps: {} },
     );

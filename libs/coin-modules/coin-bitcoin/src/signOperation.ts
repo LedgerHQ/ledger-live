@@ -6,7 +6,7 @@ import type { Transaction } from "./types";
 import { getNetworkParameters } from "./networks";
 import { buildOptimisticOperation } from "./buildOptimisticOperation";
 import { buildTransaction } from "./buildTransaction";
-import { calculateFees } from "./cache";
+import { getFeesFromBuiltTransaction } from "./getFeesForTransaction";
 import { signAccountTx } from "./buildAndSign";
 import { getWalletAccount } from "./getWalletAccount";
 import { perCoinLogic } from "./logic";
@@ -61,14 +61,11 @@ async function executeSignOperation(
   const walletAccount = getWalletAccount(account);
 
   context.logger("hw", `signTransaction ${currency.id} for account ${account.id}`);
-  const txInfo = await buildTransaction(config, context.logger, account, transaction);
-
-  // Maybe better not re-calculate these fields here, instead include them
-  // in Transaction type and set them in prepareTransaction?
-  const res = await calculateFees(config, context.logger, {
-    account,
-    transaction,
+  const txInfo = await buildTransaction(config, context.logger, account, transaction, {
+    freshDescendants: true,
   });
+
+  const res = getFeesFromBuiltTransaction(account, transaction, txInfo);
 
   const senders = res.txInputs.reduce((acc, i) => {
     if (i.address) acc.add(i.address);

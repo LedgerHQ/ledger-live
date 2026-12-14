@@ -32,6 +32,7 @@ describe("useSettingsGateViewModel", () => {
       showLegacySettings: false,
       selectedSection: "security",
       standalonePage: null,
+      replaceWith: null,
     });
   });
 
@@ -60,33 +61,53 @@ describe("useSettingsGateViewModel", () => {
     expect(result.current.selectedSection).toBe("general");
   });
 
-  it("asks the app to leave Debug outside developer mode", () => {
+  it("asks the app to replace the Debug address with General outside developer mode", () => {
     mockUseFeature.mockReturnValue({ enabled: true });
-    const onUnavailableSection = jest.fn();
+    const onReplaceSection = jest.fn();
 
-    renderViewModel("debug", { onUnavailableSection });
+    renderViewModel("debug", { onReplaceSection });
 
-    expect(onUnavailableSection).toHaveBeenCalledTimes(1);
-    expect(onUnavailableSection).toHaveBeenCalledWith("general");
+    expect(onReplaceSection).toHaveBeenCalledTimes(1);
+    expect(onReplaceSection).toHaveBeenCalledWith("general");
   });
 
   it("selects Debug in developer mode, without asking the app to leave it", () => {
     mockUseFeature.mockReturnValue({ enabled: true });
-    const onUnavailableSection = jest.fn();
+    const onReplaceSection = jest.fn();
 
-    const { result } = renderViewModel("debug", { developerMode: true, onUnavailableSection });
+    const { result } = renderViewModel("debug", { developerMode: true, onReplaceSection });
 
     expect(result.current.selectedSection).toBe("debug");
-    expect(onUnavailableSection).not.toHaveBeenCalled();
+    expect(onReplaceSection).not.toHaveBeenCalled();
   });
 
   it("does not ask the app to leave an address of the legacy Settings or a standalone page", () => {
     mockUseFeature.mockReturnValue({ enabled: true });
-    const onUnavailableSection = jest.fn();
+    const onReplaceSection = jest.fn();
 
-    renderViewModel("developer", { onUnavailableSection });
-    renderViewModel("help", { onUnavailableSection });
+    renderViewModel("developer/info-state-qa", { onReplaceSection });
+    renderViewModel("help", { onReplaceSection });
 
-    expect(onUnavailableSection).not.toHaveBeenCalled();
+    expect(onReplaceSection).not.toHaveBeenCalled();
+  });
+
+  it("asks the app to replace a legacy address with the one of its new section", () => {
+    mockUseFeature.mockReturnValue({ enabled: true });
+    const onReplaceSection = jest.fn();
+
+    const { result } = renderViewModel("accounts", { onReplaceSection });
+
+    expect(result.current.selectedSection).toBe("assetManagement");
+    expect(onReplaceSection).toHaveBeenCalledTimes(1);
+    expect(onReplaceSection).toHaveBeenCalledWith("assetManagement");
+  });
+
+  it("does not ask the app to replace a legacy address while the flag is off", () => {
+    mockUseFeature.mockReturnValue({ enabled: false });
+    const onReplaceSection = jest.fn();
+
+    renderViewModel("accounts", { onReplaceSection });
+
+    expect(onReplaceSection).not.toHaveBeenCalled();
   });
 });

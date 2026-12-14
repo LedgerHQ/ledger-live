@@ -4,11 +4,6 @@ export const ICP_SEND_TXN_TYPE = 0;
 export const ICP_BLK_NAME_ROSETTA = "Internet Computer";
 export const ICP_NET_ID_ROSETTA = "00000000000000020101";
 
-// Mac ICP fees
-export const ICP_FEES = 1e4;
-// The ledger refuses a transfer whose fee differs from its own transfer fee.
-export const TRANSFER_FEE = BigInt(ICP_FEES);
-
 export const E8S_PER_ICP = 100_000_000;
 
 // Max Memo value on ICP network
@@ -17,11 +12,7 @@ export const MAX_MEMO_VALUE = Number.MAX_SAFE_INTEGER;
 // Ledger transfer amounts and memos are Nat64.
 export const MAX_NAT64 = 2n ** 64n - 1n;
 
-// API limits
-export const FETCH_TXNS_LIMIT = 100;
-
-// IC gateway and mainnet system canister ids
-export const ICP_NETWORK_URL = "https://ic0.app";
+// Mainnet system canister ids
 export const MAINNET_LEDGER_CANISTER_ID = "ryjl3-tyaaa-aaaaa-aaaba-cai";
 export const MAINNET_INDEX_CANISTER_ID = "qhbym-qaaaa-aaaaa-aaafq-cai";
 // NNS governance canister — target of manage_neuron / list_neurons / claim_or_refresh update calls.
@@ -46,17 +37,12 @@ export const SECONDS_IN_TWO_YEARS = SECONDS_IN_YEAR * 2;
 export const SECONDS_IN_FOUR_YEARS = SECONDS_IN_YEAR * 4;
 export const SECONDS_IN_EIGHT_YEARS = SECONDS_IN_YEAR * 8;
 
-// Minimum stake to create a neuron. This is NetworkEconomics.neuron_minimum_stake_e8s, whose default
-// the governance canister sets to E8 = 1 ICP (dfinity/ic rs/nns/governance/src/network_economics.rs).
-// The NNS can change it by proposal, so this mirrors today's value rather than a protocol constant.
-export const MIN_NEURON_STAKE = 100_000_000;
-
 // Worst-case NNS maturity modulation (-5%): spawn eligibility is checked against the amount that
 // would survive the worst case. The governance canister hardcodes this same 0.05 in its own spawn
 // precondition — `let least_possible_stake = (maturity_to_spawn as f64 * (1_f64 - 0.05)) as u64;`
 // (dfinity/ic rs/nns/governance/src/governance.rs, Governance::spawn_neuron) — so matching it
 // exactly is what keeps the wallet from hiding a spawn the canister would accept.
-export const NNS_MATURITY_MODULATION_WORST_CASE_FACTOR = 0.95;
+export const NNS_MATURITY_MODULATION_WORST_CASE_PERCENT = 95n;
 
 // Dissolve-delay bounds enforced by the governance canister since NNS "Mission 70"
 // (Proposal 141441, executed 2026-04-17; feature flag ENABLE_MISSION_70_VOTING_REWARDS = true):

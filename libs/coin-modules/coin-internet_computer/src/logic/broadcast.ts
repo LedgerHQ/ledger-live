@@ -24,6 +24,7 @@ import {
   readTransferOutcome,
   throwIfLedgerTransferRefused,
 } from "../network/api";
+import type { BroadcastPolling } from "../tuning";
 import { AccountIdentifier } from "./accountIdentifier";
 import { getNeuronStakeSubAccountIdentifier } from "./buildNeuronTransaction";
 import type { TransferRawRequest } from "./buildTransaction";
@@ -121,6 +122,7 @@ const isVerdict = (error: unknown): boolean =>
 async function broadcastNeuronCommand(
   host: string,
   { call, read_state }: SignedNeuronCommand,
+  poll: BroadcastPolling,
 ): Promise<string> {
   requireCall(call.content, "neuron command");
   refuseExpired(call.content);
@@ -143,6 +145,7 @@ async function broadcastNeuronCommand(
       Buffer.from(Cbor.encode(read_state)),
       MAINNET_GOVERNANCE_CANISTER_ID,
       requestIdHex,
+      poll,
     );
     if (reply) {
       decodeManageNeuronReply(reply);
@@ -194,6 +197,7 @@ const isDuplicate = ({ Err }: LedgerTransferOutcome): boolean =>
 async function broadcastStakeTransfer(
   host: string,
   { transfer, stake_nonce }: SignedStakeTransfer,
+  poll: BroadcastPolling,
 ): Promise<string> {
   const { content } = transfer;
   requireCall(content, "ledger transfer");
@@ -232,7 +236,7 @@ async function broadcastStakeTransfer(
   if (!isDuplicate(outcome)) throwIfLedgerTransferRefused(outcome);
 
   try {
-    await refreshNeuronStake(host, controller.toText(), settled.stakeNonce);
+    await refreshNeuronStake(host, controller.toText(), settled.stakeNonce, poll);
   } catch (error) {
     if (error instanceof ICPStakeNotRefreshed || error instanceof ICPCallUnconfirmed) {
       throw Object.assign(error, settled);
@@ -251,14 +255,14 @@ async function broadcastStakeTransfer(
  * execute, but no signed read-state request exists to poll its status, so the broadcast fails as the
  * account bridge does.
  */
-export async function broadcast(host: string, tx: string): Promise<string> {
+export async function broadcast(host: string, tx: string, poll: BroadcastPolling): Promise<string> {
   const envelope = Buffer.from(tx, "hex");
   const decoded = Cbor.decode<
     { content: DecodedCallContent } | SignedNeuronCommand | SignedStakeTransfer
   >(envelope);
-  if (isSignedNeuronCommand(decoded)) return broadcastNeuronCommand(host, decoded);
+  if (isSignedNeuronCommand(decoded)) return broadcastNeuronCommand(host, decoded, poll);
 
-  if (isSignedStakeTransfer(decoded)) return broadcastStakeTransfer(host, decoded);
+  if (isSignedStakeTransfer(decoded)) return broadcastStakeTransfer(host, decoded, poll);
 
   const { content } = decoded;
   requireCall(content, "ledger transfer");

@@ -1,6 +1,7 @@
 import { describe, expect, it, mock } from "bun:test";
 import { WalletCliDeviceError } from "../device/wallet-cli-device-error";
-import { redactAddresses, trackErrorInfo, withTracking } from "./tracking";
+import { InvalidAmountError } from "../wallet/intents/parse-amount";
+import { redactUserInput, trackErrorInfo, withTracking, type TrackErrorInfo } from "./tracking";
 
 const EVM_ADDRESS = "0x1111111111111111111111111111111111111111";
 // A representative Solana base58 public key (32 bytes -> 44 base58 chars).
@@ -10,22 +11,50 @@ function rejection(): WalletCliDeviceError {
   return new WalletCliDeviceError({ code: "rejected", context: "sign" });
 }
 
-describe("redactAddresses", () => {
+describe("trackErrorInfo for an invalid amount", () => {
+  it("sends only the invalid_amount code, without the message that echoes the input", () => {
+    const error = new InvalidAmountError(
+      'Invalid amount "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq".',
+    );
+    expect(trackErrorInfo(error)).toEqual({ errorCode: "invalid_amount" });
+  });
+});
+
+describe("redactUserInput", () => {
   it("strips EVM addresses so they never reach analytics", () => {
     const msg = `Refusing to sign deposit: backend transaction target ${EVM_ADDRESS} does not match allowlisted target ${EVM_ADDRESS}.`;
-    const redacted = redactAddresses(msg);
+    const redacted = redactUserInput(msg);
     expect(redacted).not.toContain(EVM_ADDRESS);
     expect(redacted).toContain("<address>");
   });
 
   it("strips Solana base58 addresses", () => {
-    const redacted = redactAddresses(`stake account ${SOLANA_ADDRESS} not found`);
+    const redacted = redactUserInput(`stake account ${SOLANA_ADDRESS} not found`);
     expect(redacted).not.toContain(SOLANA_ADDRESS);
     expect(redacted).toContain("<address>");
   });
 
+  it.each([
+    ["Bitcoin P2PKH", "1BoatSLRHtKNngkdXEeobR76b53LETtpyT"],
+    ["Bitcoin bech32", "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq"],
+    ["Bitcoin bech32 in capitals", "BC1QAR0SRRR7XFKVY5L643LYDNW9RE59GTZZWF5MDQ"],
+    ["Bitcoin bech32m", "bc1p5d7rjq7g6rdk2yhzks9smlaqtedr4dekq08ge8ztwac72sfr9rusxg3297"],
+    ["Solana", SOLANA_ADDRESS],
+    ["Ethereum", EVM_ADDRESS],
+  ])("strips a %s address whatever the format", (_format, address) => {
+    expect(redactUserInput(`Invalid amount ${address}. Expected a positive decimal amount.`)).toBe(
+      "Invalid amount <address>. Expected a positive decimal amount.",
+    );
+  });
+
+  it("strips a quoted value, which is where errors echo what the user typed", () => {
+    expect(
+      redactUserInput('Invalid amount "12 bananas". Expected a positive decimal amount.'),
+    ).toBe('Invalid amount "<value>". Expected a positive decimal amount.');
+  });
+
   it("leaves address-free messages untouched", () => {
-    expect(redactAddresses("vault usdc-vault is not currently depositable")).toBe(
+    expect(redactUserInput("vault usdc-vault is not currently depositable")).toBe(
       "vault usdc-vault is not currently depositable",
     );
   });
@@ -89,7 +118,7 @@ describe("withTracking", () => {
   });
 
   it("fires onFailed for a non-rejection error, then rethrows", async () => {
-    const failed: Array<{ errorCode: string; errorMessage: string }> = [];
+    const failed: TrackErrorInfo[] = [];
     const promise = withTracking(
       {
         onRejected: () => failed.push({ errorCode: "should-not-happen", errorMessage: "" }),

@@ -6,7 +6,6 @@ import type {
   TxData,
   TxDataNotSupported,
 } from "@ledgerhq/coin-module-framework/api/index";
-import { TRANSFER_FEE } from "../consts";
 import type { IcpMemo } from "../types";
 import { deriveAddressFromPubkey, derivePrincipalFromPubkey } from "./crypto";
 import { validateMemo } from "./validation";
@@ -100,9 +99,12 @@ export function unsupportedIntent(intent: IcpIntent): string | undefined {
 }
 
 /** Why the custom fee cannot be paid, or undefined. A zero fee is one the caller has not set yet. */
-export function unpayableFee(customFees: FeeEstimation | undefined): string | undefined {
+export function unpayableFee(
+  customFees: FeeEstimation | undefined,
+  transferFee: bigint,
+): string | undefined {
   const fee = customFees?.value ?? 0n;
-  return fee === 0n || fee === TRANSFER_FEE ? undefined : `The fee must be ${TRANSFER_FEE}`;
+  return fee === 0n || fee === transferFee ? undefined : `The fee must be ${transferFee}`;
 }
 
 /** The transfer memo: 0 when the intent carries none, undefined when it is not a Nat64. */

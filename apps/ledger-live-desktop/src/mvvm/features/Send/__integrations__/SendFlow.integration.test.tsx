@@ -1155,6 +1155,83 @@ describe("Send Flow Integration", () => {
       expect(screen.queryByTestId("send-sponsored-fee-saved-badge")).toBeNull();
     });
 
+    describe("eligibility", () => {
+      const feesRow = () => screen.getByTestId("send-network-fees-row");
+
+      it("allowed: offers Tronify as before, with no spinner", async () => {
+        mockTronifySeam({ checkEligibility: jest.fn().mockResolvedValue("allowed") });
+
+        renderSendFlow(tronAccount, {}, [], { flags: { gasSponsorship: { enabled: true } } });
+        const user = setupFakeTimersUser();
+        await navigateToAmountScreen(user, VALID_TRON_RECIPIENT);
+
+        expect(await screen.findByTestId("send-sponsored-fee-nudge")).toBeVisible();
+        expect(screen.getByTestId("send-fee-payment-entry")).toBeVisible();
+        expect(screen.queryByTestId("send-network-fees-spinner")).toBeNull();
+      });
+
+      it("pending: spins on the network fees, keeps the menu shut and requests no quote", async () => {
+        const estimateSponsoredFeeQuote = jest.fn();
+        mockTronifySeam({
+          checkEligibility: jest.fn(() => new Promise<"allowed">(() => {})),
+          estimateSponsoredFeeQuote,
+        });
+
+        renderSendFlow(tronAccount, {}, [], { flags: { gasSponsorship: { enabled: true } } });
+        const user = setupFakeTimersUser();
+        await navigateToAmountScreen(user, VALID_TRON_RECIPIENT);
+
+        expect(await screen.findByTestId("send-network-fees-spinner")).toBeVisible();
+        expect(screen.queryByTestId("send-network-fees-menu-trigger")).toBeNull();
+        expect(screen.queryByTestId("send-fee-payment-entry")).toBeNull();
+        expect(within(feesRow()).queryByRole("button")).toBeNull();
+        expect(screen.queryByTestId("send-sponsored-fee-nudge")).toBeNull();
+        expect(estimateSponsoredFeeQuote).not.toHaveBeenCalled();
+      });
+
+      it("not applicable (TRX): no check, no spinner and no Tronify offer, like a plain send", async () => {
+        const checkEligibility = jest.fn();
+        const estimateSponsoredFeeQuote = jest.fn();
+        const paysFeeIn = jest.fn().mockReturnValue(false);
+        mockTronifySeam({ checkEligibility, estimateSponsoredFeeQuote, paysFeeIn });
+
+        renderSendFlow(tronAccount, {}, [], { flags: { gasSponsorship: { enabled: true } } });
+        const user = setupFakeTimersUser();
+        await navigateToAmountScreen(user, VALID_TRON_RECIPIENT);
+
+        await waitFor(() => expect(paysFeeIn).toHaveBeenCalled());
+        await waitFor(() => expect(screen.queryByTestId("send-network-fees-spinner")).toBeNull());
+        expect(feesRow()).toHaveTextContent(/Network fees.*TRX/);
+        expect(screen.queryByTestId("send-sponsored-fee-nudge")).toBeNull();
+        expect(screen.queryByTestId("send-fee-payment-entry")).toBeNull();
+        expect(checkEligibility).not.toHaveBeenCalled();
+        expect(estimateSponsoredFeeQuote).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        ["blocked", () => jest.fn().mockResolvedValue("blocked")],
+        ["a failed check", () => jest.fn().mockRejectedValue(new Error("timeout"))],
+      ])("%s: no Tronify option or nudge, and the row is not clickable", async (_name, check) => {
+        const estimateSponsoredFeeQuote = jest.fn();
+        const checkEligibility = check();
+        mockTronifySeam({ checkEligibility, estimateSponsoredFeeQuote });
+
+        renderSendFlow(tronAccount, {}, [], { flags: { gasSponsorship: { enabled: true } } });
+        const user = setupFakeTimersUser();
+        await navigateToAmountScreen(user, VALID_TRON_RECIPIENT);
+
+        // The spinner is absent before the seam loads too, so wait for the check itself to run.
+        await waitFor(() => expect(checkEligibility).toHaveBeenCalled());
+        await waitFor(() => expect(screen.queryByTestId("send-network-fees-spinner")).toBeNull());
+        expect(screen.queryByTestId("send-sponsored-fee-nudge")).toBeNull();
+        expect(screen.queryByTestId("send-fee-payment-entry")).toBeNull();
+        expect(screen.queryByTestId("send-network-fees-menu-trigger")).toBeNull();
+        expect(within(feesRow()).queryByRole("button")).toBeNull();
+        expect(feesRow()).toHaveTextContent(/Network fees.*TRX/);
+        expect(estimateSponsoredFeeQuote).not.toHaveBeenCalled();
+      });
+    });
+
     it("holds back the Tronify offer and says why while a paid rent is still arriving", async () => {
       let deliverEnergy!: () => void;
       const estimateSponsoredFeeQuote = jest.fn().mockResolvedValue({
@@ -1225,7 +1302,7 @@ describe("Send Flow Integration", () => {
 
       await navigateToRentSignature(user);
       expect(mockSponsoredOrchestrationActions.craftRent).toHaveBeenCalledTimes(1);
-      expect(screen.getAllByText("Approve network fees sponsoring")).toHaveLength(2);
+      expect(screen.getAllByText("Step 1 of 2")).toHaveLength(2);
       expect(screen.getByTestId("send-sponsored-rent-signature-terms")).toHaveTextContent(
         "By signing this transaction, you agree to Tronify's Terms and Conditions.",
       );
@@ -1248,7 +1325,10 @@ describe("Send Flow Integration", () => {
         combinedTxASignature,
         "tx-a-id",
       );
-      expect(screen.getByTestId("send-sponsored-rent-signature")).toHaveTextContent("3.2 USDT");
+      const rentSignature = screen.getByTestId("send-sponsored-rent-signature");
+      expect(rentSignature).not.toHaveTextContent("Energy rental - Tronify");
+      expect(rentSignature).not.toHaveTextContent("Rental fee");
+      expect(rentSignature).not.toHaveTextContent("3.2 USDT");
 
       await act(async () => {
         setMockOrchestrationState({ phase: SPONSORED_PHASE.POLLING, paymentTxId: "tx-a-id" });

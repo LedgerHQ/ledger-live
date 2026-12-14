@@ -285,8 +285,8 @@ export const scenarioBitcoinGenericRbf: Scenario<BitcoinGenericTransaction, Acco
     mineOnSync = true;
 
     // Two UTXOs: each original spends one, and a replacement spends the same one.
-    await setup.sandbox.airdrop(address, 3);
-    await setup.sandbox.airdrop(address, 4);
+    await setup.sandbox.airdrop(address, "3");
+    await setup.sandbox.airdrop(address, "4");
 
     return {
       accountBridge: setup.accountBridge,

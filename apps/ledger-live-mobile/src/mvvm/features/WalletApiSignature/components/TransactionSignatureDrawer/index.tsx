@@ -1,6 +1,7 @@
-import React, { memo, useMemo } from "react";
+import React, { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import { DeviceIntentExecutor } from "LLM/components/DeviceIntentExecutor";
+import { FeeSelectionStep } from "../FeeSelectionStep";
 import { useTransactionSignatureDrawerViewModel } from "./useTransactionSignatureDrawerViewModel";
 import type { WalletApiDeviceIntentSignRequest } from "./types";
 
@@ -13,39 +14,26 @@ type Props = {
 };
 
 const deviceConnectionParams = { acceptedDeviceModelIds: [] };
-const noop = () => undefined;
 
-/**
- * Hosts the wallet-api signature step (the Device Intent Executor and the bottom sheet
- * it owns) directly inside the webview subtree, so the drawer floats over the live app
- * instead of a dedicated full-screen navigation route.
- */
 function TransactionSignatureDrawer({ request, onClose }: Props) {
   const {
     sourceFlow,
+    feeStep,
+    isDeviceStep,
+    analyticsProperties,
+    intentComponentExtraProps,
     deviceInitializationInput,
     signatureIntent,
     onIntentJobStateChanged,
+    onIntentJobComplete,
     onIntentJobError,
     onExecutorStateChanged,
     onUserCancel,
   } = useTransactionSignatureDrawerViewModel({ request, onClose });
 
-  const analyticsProperties = useMemo(
-    () => ({ manifestId: request.manifestId, manifestName: request.manifestName }),
-    [request.manifestId, request.manifestName],
-  );
+  const isDeviceStepReady = isDeviceStep && !!deviceInitializationInput && !!signatureIntent;
 
-  const intentComponentExtraProps = useMemo(
-    () => ({
-      manifestId: request.manifestId,
-      manifestName: request.manifestName,
-      recipient: request.transaction.recipient,
-    }),
-    [request.manifestId, request.manifestName, request.transaction.recipient],
-  );
-
-  if (!deviceInitializationInput || !signatureIntent) {
+  if (!feeStep && !isDeviceStepReady) {
     return null;
   }
 
@@ -55,21 +43,24 @@ function TransactionSignatureDrawer({ request, onClose }: Props) {
       pointerEvents="box-none"
       testID="wallet-api-signature-step"
     >
-      <DeviceIntentExecutor
-        enabled
-        sourceFlow={sourceFlow}
-        analyticsProperties={analyticsProperties}
-        deviceConnectionParams={deviceConnectionParams}
-        deviceInitializationInput={deviceInitializationInput}
-        intent={signatureIntent}
-        intentComponentExtraProps={intentComponentExtraProps}
-        onExecutorStateChanged={onExecutorStateChanged}
-        onIntentJobStateChanged={onIntentJobStateChanged}
-        onIntentJobComplete={noop}
-        onIntentJobError={onIntentJobError}
-        cancelIntentRequestId={undefined}
-        onUserCancel={onUserCancel}
-      />
+      {feeStep ? <FeeSelectionStep {...feeStep} /> : null}
+      {isDeviceStepReady ? (
+        <DeviceIntentExecutor
+          enabled
+          sourceFlow={sourceFlow}
+          analyticsProperties={analyticsProperties}
+          deviceConnectionParams={deviceConnectionParams}
+          deviceInitializationInput={deviceInitializationInput}
+          intent={signatureIntent}
+          intentComponentExtraProps={intentComponentExtraProps}
+          onExecutorStateChanged={onExecutorStateChanged}
+          onIntentJobStateChanged={onIntentJobStateChanged}
+          onIntentJobComplete={onIntentJobComplete}
+          onIntentJobError={onIntentJobError}
+          cancelIntentRequestId={undefined}
+          onUserCancel={onUserCancel}
+        />
+      ) : null}
     </View>
   );
 }

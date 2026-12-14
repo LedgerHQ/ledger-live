@@ -1,30 +1,47 @@
 import React, { useMemo } from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { isOpenableMenu } from "@features/flow-settings-debug";
 import { useIsSettingsHomeEnabled } from "@features/flow-settings/native";
 import { useTranslation } from "~/context/Locale";
 import { useTheme } from "styled-components/native";
 import { useTheme as useLumenTheme } from "@ledgerhq/lumen-ui-rnative/styles";
 import { getStackNavigationConfigV4 } from "LLM/components/Navigation/getStackNavigationConfigV4";
+import type { LumenNativeStackNavigationOptions } from "LLM/components/Navigation";
 import { ScreenName } from "~/const";
-import DebugBenchmarkQRStream from "~/screens/Settings/Debug/Broken/BenchmarkQRStream";
 import DebugConfiguration from "~/screens/Settings/Debug/Configuration";
 import DebugConnectivity, {
   connectivityHeaderOptions,
 } from "~/screens/Settings/Debug/Connectivity";
 import { MockServerSettingsScreen } from "LLM/features/MockServer";
-import DebugCrash from "~/screens/Settings/Debug/Debugging/Crashes";
 import DebugCustomImageGraphics from "~/screens/Settings/Debug/Features/CustomImageGraphics";
 import DebugDebugging from "~/screens/Settings/Debug/Debugging";
 import DebugDeviceIntentExecutor from "~/screens/Settings/Debug/Features/DeviceIntentExecutor";
 import DebugEnv from "~/screens/Settings/Debug/Configuration/DebugEnv";
 import DeviceSimulationDevToolScreen from "~/screens/Settings/Debug/Configuration/DeviceSimulationDevTool";
 import DebugLargeScreenUpsell from "LLM/features/LargeScreenUpsell/Debug";
+import { CustomLockScreenToolScreen } from "LLM/features/Settings/sections/debug/CustomLockScreenToolScreen";
+import { PerformanceToolScreen } from "LLM/features/Settings/sections/debug/PerformanceTool/PerformanceToolScreen";
+import { ApplicationStateToolScreen } from "LLM/features/Settings/sections/debug/ApplicationStateTool/ApplicationStateToolScreen";
+import { BluetoothAndLocationScreen } from "LLM/features/Settings/sections/debug/BluetoothAndLocation/BluetoothAndLocationScreen";
+import { CameraPermissionsScreen } from "LLM/features/Settings/sections/debug/CameraPermissions/CameraPermissionsScreen";
+import { CrashesToolScreen } from "LLM/features/Settings/sections/debug/CrashesTool/CrashesToolScreen";
+import { LogsToolScreen } from "LLM/features/Settings/sections/debug/LogsTool/LogsToolScreen";
+import { NetworkToolScreen } from "LLM/features/Settings/sections/debug/NetworkTool/NetworkToolScreen";
+import { StorageMigrationToolScreen } from "LLM/features/Settings/sections/debug/StorageMigrationTool/StorageMigrationToolScreen";
+import { LottieToolScreen } from "LLM/features/Settings/sections/debug/LottieTool/LottieToolScreen";
+import { VideosToolScreen } from "LLM/features/Settings/sections/debug/VideosTool/VideosToolScreen";
+import { TransactionsAlertsToolScreen } from "LLM/features/Settings/sections/debug/TransactionsAlertsTool/TransactionsAlertsToolScreen";
+import { StartTourToolScreen } from "LLM/features/Settings/sections/debug/StartTourTool/StartTourToolScreen";
+import { TermsOfUseToolScreen } from "LLM/features/Settings/sections/debug/TermsOfUseTool/TermsOfUseToolScreen";
+import { TooltipToolScreen } from "LLM/features/Settings/sections/debug/TooltipTool/TooltipToolScreen";
+import { SnackbarsToolScreen } from "LLM/features/Settings/sections/debug/SnackbarsTool/SnackbarsToolScreen";
+import { SwapToolScreen } from "LLM/features/Settings/sections/debug/SwapTool/SwapToolScreen";
+import { PostOnboardingToolScreen } from "LLM/features/Settings/sections/debug/PostOnboardingTool/PostOnboardingToolScreen";
 import DebugOsUpdateOrchestrator from "LLM/features/OsUpdate/Debug";
 import DebugOsUpdates from "LLM/features/OsUpdate/Debug/OsUpdatesDebugHub";
 import DebugOsUpdateGallery from "LLM/features/OsUpdate/Debug/Gallery";
 import DebugFeatureFlags from "~/screens/FeatureFlagsSettings";
 import DebugFeatures from "~/screens/Settings/Debug/Features";
-import DebugStartTour from "~/screens/Settings/Debug/Features/StartTour";
 import DebugFetchCustomImage, {
   debugFetchCustomImageHeaderOptions,
 } from "~/screens/Settings/Debug/Features/FetchCustomImage";
@@ -34,29 +51,17 @@ import DebugContentCards from "~/screens/Settings/Debug/ContentCards";
 import DebugHttpTransport from "~/screens/Settings/Debug/Connectivity/DebugHttpTransport";
 import DebugInformation from "~/screens/Settings/Debug/Information";
 import DebugInstallSetOfApps from "~/screens/Settings/Debug/Features/InstallSetOfApps";
-import DebugPerformance from "~/screens/Settings/Debug/Performance";
-import DebugLogs from "~/screens/Settings/Debug/Debugging/Logs";
-import DebugLottie from "~/screens/Settings/Debug/Features/Lottie";
-import DebugContacts from "~/screens/Settings/Debug/Debugging/Contacts";
 import DebugDevTools from "LLM/features/DevTools/screens/DevToolsScreen";
 import DebugDeviceOnboarding from "LLM/features/DeviceOnboarding/Debug";
-import DebugNetwork from "~/screens/Settings/Debug/Debugging/Network";
 import DebugCommandSender from "~/screens/Settings/Debug/Connectivity/CommandSender";
 import DebugPayContactSuccess from "~/screens/Settings/Debug/Features/PayContactSuccess";
 import DebugSendSuccess from "~/screens/Settings/Debug/Features/SendSuccess";
 import DebugPlayground from "~/screens/Settings/Debug/Playground";
-import DebugBluetoothAndLocationServices from "~/screens/Settings/Debug/Debugging/BluetoothAndLocationServices";
 import DebugSettings from "~/screens/Settings/Debug";
 import DebugAnalyticsConsentQA from "~/screens/Settings/Debug/AnalyticsConsentQA";
 import DebugNotificationsPromptQA from "~/screens/Settings/Debug/NotificationsPromptQA";
-import DebugSnackbars from "~/screens/Settings/Debug/Features/Snackbars";
-import DebugTransactionsAlerts from "~/screens/Settings/Debug/Features/TransactionsAlerts";
-import DebugStore from "~/screens/Settings/Debug/Debugging/Store";
-import DebugSwap from "~/screens/Settings/Debug/Features/Swap";
-import DebugVideos from "~/screens/Settings/Debug/Features/Videos";
-import TooltipDemo from "~/screens/Settings/Debug/Features/TooltipDemo";
 import DebugDeviceActionContentScreen from "~/screens/Settings/Debug/Features/DeviceIntentExecutor/DeviceActionContentScreen";
-import DebugInfoStateScreen from "~/screens/Settings/Debug/Features/DeviceIntentExecutor/InfoStateScreen";
+import DebugInfoStateScreen from "LLM/features/Settings/sections/debug/InfoStateTool/InfoStateToolScreen";
 import DebugConnectDeviceScreen from "~/screens/Settings/Debug/Features/DeviceIntentExecutor/ConnectDeviceScreen";
 import DebugConnectNewDeviceScreen from "~/screens/Settings/Debug/Features/DeviceIntentExecutor/ConnectNewDeviceScreen";
 import DebugConnectNewDeviceAnimationsScreen from "~/screens/Settings/Debug/Features/DeviceIntentExecutor/ConnectNewDeviceAnimationsScreen";
@@ -75,7 +80,7 @@ import NotificationsSettings from "~/screens/Settings/Notifications";
 import HelpSettings from "~/screens/Settings/Help";
 import CurrenciesList from "~/screens/Settings/CryptoAssets/Currencies/CurrenciesList";
 import CurrencySettings from "~/screens/Settings/CryptoAssets/Currencies/CurrencySettings";
-import ExperimentalSettings from "~/screens/Settings/Experimental";
+import ExperimentalSettings from "LLM/features/Settings/screens/Experimental";
 import DeveloperSettings, {
   DeveloperCustomManifest,
   ExchangeDeveloperMode,
@@ -88,8 +93,6 @@ import GenerateMockAccountsByType from "~/screens/Settings/Debug/Generators/Gene
 import { useNoNanoBuyNanoWallScreenOptions } from "~/context/NoNanoBuyNanoWall";
 import PostOnboardingDebugScreen from "~/screens/PostOnboarding/PostOnboardingDebugScreen";
 import { SettingsNavigatorStackParamList } from "./types/SettingsNavigator";
-import DebugTermsOfUse from "~/screens/Settings/Debug/Features/TermsOfUse";
-import CameraPermissions from "~/screens/Settings/Debug/Debugging/CameraPermissions";
 import BleEDevicePairingScreen from "~/screens/Settings/Debug/Features/BleDevicePairingScreen";
 import EditCurrencyUnits from "~/screens/Settings/CryptoAssets/Currencies/EditCurrencyUnits";
 import {
@@ -98,15 +101,16 @@ import {
   TestScreenWithDrawerForcingToBeOpened,
   TestScreenWithDrawerRequestingToBeOpened,
 } from "LLM/components/QueuedDrawer/TestScreens";
-import { LargeMoverLandingPage } from "LLM/features/LandingPages/screens/LargeMoverLandingPage";
-import SwiperScreenDebug from "~/screens/Settings/Debug/Features/SwiperScreenDebug";
-import { DebugStorageMigration } from "~/screens/Settings/Debug/Debugging/StorageMigration";
+import { LargeMoverDebugLandingPage } from "LLM/features/LandingPages/screens/LargeMoverLandingPage/LargeMoverDebugLandingPage";
 import CustomCALRefInput from "~/screens/Settings/Developer/CustomCALRefInput";
 import ProductTourScreenDebug from "LLM/features/ProductTour/Debug";
 import Q2WalletV4TourScreenDebug from "LLM/features/Q2WalletV4Tour/Debug";
 import Q3WalletV4TourScreenDebug from "LLM/features/Q3WalletV4Tour/Debug";
+import { SettingsHomeHeaderTitle } from "LLM/features/Settings/components/SettingsHomeHeaderTitle/SettingsHomeHeaderTitle";
 import { SettingsHomeScreen } from "LLM/features/Settings/screens/SettingsHomeScreen";
 import { SettingsSectionScreen } from "LLM/features/Settings/screens/SettingsSectionScreen";
+import { useSettingsLabels } from "@features/flow-settings";
+import { withNewSettings } from "LLM/features/Settings/screens/legacySettingsScreen";
 import { UnmountOnBlur } from "./utils/UnmountOnBlur";
 
 const Stack = createNativeStackNavigator<SettingsNavigatorStackParamList>();
@@ -116,6 +120,53 @@ const unmountOnBlur = ({ children }: { children: React.ReactNode }) => (
 );
 
 const renderHelpButton = () => <HelpButton />;
+const renderSettingsHomeTitle = ({ title }: { title: string }) => (
+  <SettingsHomeHeaderTitle title={title} />
+);
+
+type LegacySettingsScreen = Readonly<{
+  name:
+    | ScreenName.GeneralSettings
+    | ScreenName.AccountsSettings
+    | ScreenName.AboutSettings
+    | ScreenName.NotificationsSettings
+    | ScreenName.HelpSettings;
+  component: React.ComponentType;
+  legacyTitleKey: string;
+  /** Title once the new Settings are on, for the screens that stay in place (Help). */
+  newTitleKey?: string;
+  layout?: typeof unmountOnBlur;
+}>;
+
+const LEGACY_SETTINGS_SCREENS: readonly LegacySettingsScreen[] = [
+  {
+    name: ScreenName.GeneralSettings,
+    component: withNewSettings(GeneralSettings, "general"),
+    legacyTitleKey: "settings.display.title",
+    layout: unmountOnBlur,
+  },
+  {
+    name: ScreenName.AccountsSettings,
+    component: withNewSettings(AccountsSettings, "accounts"),
+    legacyTitleKey: "settings.accounts.title",
+  },
+  {
+    name: ScreenName.AboutSettings,
+    component: withNewSettings(AboutSettings, "about"),
+    legacyTitleKey: "settings.about.title",
+  },
+  {
+    name: ScreenName.NotificationsSettings,
+    component: withNewSettings(NotificationsSettings, "notifications"),
+    legacyTitleKey: "settings.notifications.title",
+  },
+  {
+    name: ScreenName.HelpSettings,
+    component: withNewSettings(HelpSettings, "help"),
+    legacyTitleKey: "settings.help.header",
+    newTitleKey: "myWallet.help.title",
+  },
+];
 
 export default function SettingsNavigator() {
   const { t } = useTranslation();
@@ -128,39 +179,58 @@ export default function SettingsNavigator() {
     () => ({ ...getStackNavigationConfigV4(lumenTheme), headerLeft: undefined }),
     [lumenTheme],
   );
+  const settingsLabels = useSettingsLabels();
+  const settingsHomeOptions = useMemo(
+    (): LumenNativeStackNavigationOptions =>
+      isSettingsHomeEnabled
+        ? {
+            ...settingsNavConfig,
+            title: t("settings.title"),
+            lumenNavBar: { renderCenter: renderSettingsHomeTitle },
+          }
+        : { title: t("settings.header"), headerRight: renderHelpButton },
+    [isSettingsHomeEnabled, settingsNavConfig, t],
+  );
 
   return (
     <Stack.Navigator screenOptions={stackNavConfig}>
       <Stack.Screen
         name={ScreenName.SettingsScreen}
         component={SettingsHomeScreen}
-        options={
-          isSettingsHomeEnabled
-            ? { ...settingsNavConfig, title: t("settings.title") }
-            : { title: t("settings.header"), headerRight: renderHelpButton }
-        }
+        options={settingsHomeOptions}
       />
       <Stack.Screen
         name={ScreenName.SettingsSection}
         component={SettingsSectionScreen}
-        options={({ route }) => ({
-          ...settingsNavConfig,
-          title: t(`settings.sections.${route.params.section}`),
-        })}
+        options={({ route }) => {
+          const { section, debugSection } = route.params;
+          return {
+            ...settingsNavConfig,
+            title:
+              section === "debug" && isOpenableMenu(debugSection, "mobile")
+                ? t(`settings.debug.sections.${debugSection}`)
+                : settingsLabels.sections[section],
+          };
+        }}
       />
+      {LEGACY_SETTINGS_SCREENS.map(({ name, component, legacyTitleKey, newTitleKey, layout }) => (
+        <Stack.Screen
+          key={name}
+          name={name}
+          component={component}
+          layout={layout}
+          options={
+            isSettingsHomeEnabled
+              ? { ...settingsNavConfig, title: newTitleKey ? t(newTitleKey) : "" }
+              : { title: t(legacyTitleKey) }
+          }
+        />
+      ))}
       <Stack.Screen
         name={ScreenName.CountervalueSettings}
         component={CountervalueSettings}
         options={{
           title: t("settings.display.counterValue"),
-        }}
-      />
-      <Stack.Screen
-        name={ScreenName.GeneralSettings}
-        component={GeneralSettings}
-        layout={unmountOnBlur}
-        options={{
-          title: t("settings.display.title"),
         }}
       />
       <Stack.Screen
@@ -171,34 +241,6 @@ export default function SettingsNavigator() {
           headerStyle: {
             backgroundColor: colors.neutral.c00,
           },
-        }}
-      />
-      <Stack.Screen
-        name={ScreenName.AccountsSettings}
-        component={AccountsSettings}
-        options={{
-          title: t("settings.accounts.title"),
-        }}
-      />
-      <Stack.Screen
-        name={ScreenName.AboutSettings}
-        component={AboutSettings}
-        options={{
-          title: t("settings.about.title"),
-        }}
-      />
-      <Stack.Screen
-        name={ScreenName.NotificationsSettings}
-        component={NotificationsSettings}
-        options={{
-          title: t("settings.notifications.title"),
-        }}
-      />
-      <Stack.Screen
-        name={ScreenName.HelpSettings}
-        component={HelpSettings}
-        options={{
-          title: t("settings.help.header"),
         }}
       />
       <Stack.Screen
@@ -247,8 +289,8 @@ export default function SettingsNavigator() {
         name={ScreenName.DeveloperCustomManifest}
         component={DeveloperCustomManifest}
         options={{
+          ...settingsNavConfig,
           title: t("settings.developer.customManifest.title"),
-          // headerTitleStyle width not supported in native-stack; rely on default layout
         }}
       />
       <Stack.Screen
@@ -263,6 +305,7 @@ export default function SettingsNavigator() {
         name={ScreenName.CustomCALRefInput}
         component={CustomCALRefInput}
         options={{
+          ...settingsNavConfig,
           title: t("settings.developer.customCALRef.title"),
         }}
       />
@@ -277,21 +320,24 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugAnalyticsConsentQA}
         component={DebugAnalyticsConsentQA}
         options={{
-          title: "Analytics consent QA",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.analyticsConsentQa"),
         }}
       />
       <Stack.Screen
         name={ScreenName.DebugNotificationsPromptQA}
         component={DebugNotificationsPromptQA}
         options={{
-          title: "Notifications prompt — QA",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.notificationsPromptQa"),
         }}
       />
       <Stack.Screen
         name={ScreenName.DebugNetwork}
-        component={DebugNetwork}
+        component={NetworkToolScreen}
         options={{
-          title: "Network",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.network"),
         }}
       />
       <Stack.Screen
@@ -326,7 +372,8 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugContentCards}
         component={DebugContentCards}
         options={{
-          title: t("settings.debug.contentCards.title"),
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.contentCards"),
         }}
       />
       <Stack.Screen
@@ -338,6 +385,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugMockServer}
         component={MockServerSettingsScreen}
         options={{
+          ...settingsNavConfig,
           title: "Mock server",
         }}
       />
@@ -350,36 +398,41 @@ export default function SettingsNavigator() {
       />
       <Stack.Screen
         name={ScreenName.DebugStartTour}
-        component={DebugStartTour}
+        component={StartTourToolScreen}
         options={{
-          title: "Start Tour",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.startTour"),
         }}
       />
       <Stack.Screen
         name={ScreenName.DebugDeviceIntentExecutor}
         component={DebugDeviceIntentExecutor}
         options={{
-          title: "Device Intent Executor",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.deviceIntentExecutor"),
         }}
       />
       <Stack.Screen
         name={ScreenName.DebugDeviceIntentExecutorContent}
         component={DebugDeviceActionContentScreen}
         options={{
-          title: "DIE Device Action Content",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.deviceActionContent"),
         }}
       />
       <Stack.Screen
         name={ScreenName.DebugDeviceIntentExecutorInfoState}
         component={DebugInfoStateScreen}
         options={{
-          title: "DIE Info State",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.infoState"),
         }}
       />
       <Stack.Screen
         name={ScreenName.DebugDeviceIntentExecutorConnectDevice}
         component={DebugConnectDeviceScreen}
         options={{
+          ...settingsNavConfig,
           title: "DIE Connect Device",
         }}
       />
@@ -387,6 +440,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugDeviceIntentExecutorConnectNewDevice}
         component={DebugConnectNewDeviceScreen}
         options={{
+          ...settingsNavConfig,
           title: "Connect New Device",
         }}
       />
@@ -394,6 +448,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugDeviceIntentExecutorConnectKnownOrNewDevice}
         component={DebugConnectKnownOrNewDeviceScreen}
         options={{
+          ...settingsNavConfig,
           title: "Connect Known Or New Device",
         }}
       />
@@ -401,6 +456,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugDeviceIntentExecutorConnectNewDeviceAnimations}
         component={DebugConnectNewDeviceAnimationsScreen}
         options={{
+          ...settingsNavConfig,
           title: "Connect New Device animations",
         }}
       />
@@ -408,6 +464,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugDeviceIntentExecutorContactsValidation}
         component={DebugDeviceIntentExecutorContactsValidation}
         options={{
+          ...settingsNavConfig,
           title: "DIE Contacts validation",
         }}
       />
@@ -415,6 +472,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugDeviceIntentExecutorInitialization}
         component={DebugDeviceIntentExecutorInitialization}
         options={{
+          ...settingsNavConfig,
           title: "DIE Initialization",
         }}
       />
@@ -422,6 +480,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugDeviceIntentExecutorInitializerStates}
         component={DebugInitializerStatesScreen}
         options={{
+          ...settingsNavConfig,
           title: "DIE Initializer States",
         }}
       />
@@ -429,6 +488,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugDeviceIntentExecutorOrchestration}
         component={DebugDeviceIntentExecutorOrchestration}
         options={{
+          ...settingsNavConfig,
           title: "DIE Orchestration",
         }}
       />
@@ -443,20 +503,36 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugLargeScreenUpsell}
         component={DebugLargeScreenUpsell}
         options={{
-          title: "Large-screen upsell",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.largeScreenUpsell"),
+        }}
+      />
+      <Stack.Screen
+        name={ScreenName.DebugCustomLockScreen}
+        component={CustomLockScreenToolScreen}
+        options={{ ...settingsNavConfig, title: t("settings.debug.entries.customLockScreen") }}
+      />
+      <Stack.Screen
+        name={ScreenName.DebugPostOnboarding}
+        component={PostOnboardingToolScreen}
+        options={{
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.postOnboarding"),
         }}
       />
       <Stack.Screen
         name={ScreenName.DebugOsUpdates}
         component={DebugOsUpdates}
         options={{
-          title: "OS Updates",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.osUpdates"),
         }}
       />
       <Stack.Screen
         name={ScreenName.DebugOsUpdateGallery}
         component={DebugOsUpdateGallery}
         options={{
+          ...settingsNavConfig,
           headerShown: false,
         }}
       />
@@ -464,6 +540,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugOsUpdateOrchestrator}
         component={DebugOsUpdateOrchestrator}
         options={{
+          ...settingsNavConfig,
           title: "Live flow",
         }}
       />
@@ -471,6 +548,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugInstallSetOfApps}
         component={DebugInstallSetOfApps}
         options={{
+          ...settingsNavConfig,
           title: "Install set of apps",
         }}
       />
@@ -478,6 +556,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugMockGenerateAccounts}
         component={GenerateMockAccountSelectScreen}
         options={{
+          ...settingsNavConfig,
           title: "Generate mock accounts",
         }}
       />
@@ -485,6 +564,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugMockGenerateAccountsByType}
         component={GenerateMockAccountsByType}
         options={{
+          ...settingsNavConfig,
           title: "Generate accounts by type",
         }}
       />
@@ -492,14 +572,8 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugPlayground}
         component={DebugPlayground}
         options={{
-          title: "Playground",
-        }}
-      />
-      <Stack.Screen
-        name={ScreenName.DebugContacts}
-        component={DebugContacts}
-        options={{
-          title: "Contacts",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.playground"),
         }}
       />
       <Stack.Screen
@@ -518,23 +592,26 @@ export default function SettingsNavigator() {
       />
       <Stack.Screen
         name={ScreenName.DebugBluetoothAndLocationServices}
-        component={DebugBluetoothAndLocationServices}
+        component={BluetoothAndLocationScreen}
         options={{
-          title: "Bluetooth and location services",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.bluetoothAndLocation"),
         }}
       />
       <Stack.Screen
         name={ScreenName.DebugStorageMigration}
-        component={DebugStorageMigration}
+        component={StorageMigrationToolScreen}
         options={{
-          title: "Storage migration",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.storageMigration"),
         }}
       />
       <Stack.Screen
         name={ScreenName.DebugSwap}
-        component={DebugSwap}
+        component={SwapToolScreen}
         options={{
-          title: "Swap",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.swap"),
         }}
       />
       <Stack.Screen
@@ -553,22 +630,25 @@ export default function SettingsNavigator() {
       />
       <Stack.Screen
         name={ScreenName.DebugCrash}
-        component={DebugCrash}
+        component={CrashesToolScreen}
         options={{
-          title: "Errors and crashes",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.crashes"),
         }}
       />
       <Stack.Screen
         name={ScreenName.DebugStore}
-        component={DebugStore}
+        component={ApplicationStateToolScreen}
         options={{
-          title: "Application state",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.applicationState"),
         }}
       />
       <Stack.Screen
         name={ScreenName.DebugDeviceSimulation}
         component={DeviceSimulationDevToolScreen}
         options={{
+          ...settingsNavConfig,
           title: "Device simulation (QA)",
         }}
       />
@@ -583,35 +663,40 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugHttpTransport}
         component={DebugHttpTransport}
         options={{
+          ...settingsNavConfig,
           title: "HTTP Transport",
         }}
       />
       <Stack.Screen
         name={ScreenName.DebugLogs}
-        component={DebugLogs}
+        component={LogsToolScreen}
         options={{
-          title: "Logs",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.logs"),
         }}
       />
       <Stack.Screen
         name={ScreenName.DebugLottie}
-        component={DebugLottie}
+        component={LottieToolScreen}
         options={{
-          title: "Debug Lottie",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.lottie"),
         }}
       />
       <Stack.Screen
         name={ScreenName.DebugVideos}
-        component={DebugVideos}
+        component={VideosToolScreen}
         options={{
-          title: "Debug Videos",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.videos"),
         }}
       />
       <Stack.Screen
         name={ScreenName.DebugTooltip}
-        component={TooltipDemo}
+        component={TooltipToolScreen}
         options={{
-          title: "Debug Tooltip",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.tooltip"),
         }}
       />
       <Stack.Screen
@@ -623,6 +708,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugFirmwareUpdate}
         component={DebugFirmwareUpdate}
         options={{
+          ...settingsNavConfig,
           title: "Debug Firmware update",
         }}
       />
@@ -649,30 +735,26 @@ export default function SettingsNavigator() {
       />
       <Stack.Screen
         name={ScreenName.DebugSnackbars}
-        component={DebugSnackbars}
+        component={SnackbarsToolScreen}
         options={{
-          title: "Debug snackbars",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.snackbars"),
         }}
       />
       <Stack.Screen
         name={ScreenName.DebugTransactionsAlerts}
-        component={DebugTransactionsAlerts}
+        component={TransactionsAlertsToolScreen}
         options={{
-          title: "Debug transactions alerts",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.transactionsAlerts"),
         }}
       />
       <Stack.Screen
         name={ScreenName.DebugTermsOfUse}
-        component={DebugTermsOfUse}
+        component={TermsOfUseToolScreen}
         options={{
-          title: "Debug Terms of Use",
-        }}
-      />
-      <Stack.Screen
-        name={ScreenName.BenchmarkQRStream}
-        component={DebugBenchmarkQRStream}
-        options={{
-          title: "Benchmark QRStream",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.termsOfUse"),
         }}
       />
       <Stack.Screen
@@ -689,18 +771,24 @@ export default function SettingsNavigator() {
         name={ScreenName.PostOnboardingDebugScreen}
         component={PostOnboardingDebugScreen}
       />
-      <Stack.Screen name={ScreenName.DebugCameraPermissions} component={CameraPermissions} />
+      <Stack.Screen
+        name={ScreenName.DebugCameraPermissions}
+        component={CameraPermissionsScreen}
+        options={{ ...settingsNavConfig, title: t("settings.debug.entries.cameraPermission") }}
+      />
       <Stack.Screen
         name={ScreenName.DebugPerformance}
-        component={DebugPerformance}
+        component={PerformanceToolScreen}
         options={{
-          title: "Performance",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.startupPerformance"),
         }}
       />
       <Stack.Screen
         name={ScreenName.DebugQueuedDrawers}
         component={MainTestScreen}
         options={{
+          ...settingsNavConfig,
           title: "QueuedDrawers",
         }}
       />
@@ -727,16 +815,9 @@ export default function SettingsNavigator() {
       />
       <Stack.Screen
         name={ScreenName.LargeMoverLandingPage}
-        component={LargeMoverLandingPage}
+        component={LargeMoverDebugLandingPage}
         options={{
           headerShown: false,
-        }}
-      />
-      <Stack.Screen
-        name={ScreenName.DebugSwipe}
-        component={SwiperScreenDebug}
-        options={{
-          title: "Swiper Screen Debug",
         }}
       />
 

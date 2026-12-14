@@ -17,7 +17,6 @@ test.describe("Swap - cross account warning", () => {
 
   test.use({
     teamOwner: Team.SWAP,
-    userdata: "skip-onboarding-with-last-seen-device",
 
     cliCommandsOnApp: [
       [
@@ -56,7 +55,10 @@ test.describe("Swap - cross account warning", () => {
         "All DEX providers are currently down — skipping cross-account warning check",
       );
 
-      const minAmount = await app.swap.getMinimumAmount(fromAccount, toAccount);
+      const minAmount = await app.swap.getMinimumAmount({
+        accountFrom: fromAccount,
+        accountTo: toAccount,
+      });
       const swap = new Swap({
         accountToDebit: fromAccount,
         accountToCredit: toAccount,

@@ -1,7 +1,10 @@
 import { createDynamicMiddleware, type Middleware } from "@reduxjs/toolkit";
-import type { AccountDescriptor } from "@domain/entity-account-descriptor";
 import { computeAccountUUID } from "@domain/entity-account/descriptor";
-import type { AccountContext } from "@domain/entity-account-context";
+import type { AccountDescriptor } from "@domain/entity-account-descriptor";
+import {
+  addDiscoveredAccounts as storeDiscoveredAccounts,
+  type DiscoveredAccountToAdd,
+} from "@features/platform-account-add";
 import type { AccountDataSource } from "@domain/api-account-data";
 import { findCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { withCountervalues, type CountervaluesHost } from "@domain/api-market-countervalues";
@@ -15,18 +18,22 @@ import { countervaluesStateSelector } from "@features/platform-market-counterval
 import { getCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
 import { fromLegacyAccount } from "@ledgerhq/live-common/account/accountDescriptor";
 import { addAccountsAction, sameAccountIdentity } from "@ledgerhq/live-common/account/addAccounts";
-import type { Account } from "@ledgerhq/types-live";
 import { createCoinModuleHost } from "@ledgerhq/live-common/account-data/coin-module/createCoinModuleHost";
 import { syncDetached } from "@ledgerhq/live-common/account-data/full-sync/syncDetached";
 import {
   createFullSyncSource,
   type FullSyncHost,
 } from "@ledgerhq/live-common/account-data/full-sync/createFullSyncSource";
+import type { Account } from "@ledgerhq/types-live";
+import { track } from "@shared/analytics";
 import logger from "~/renderer/logger";
 import { updateAccountWithUpdater } from "~/renderer/actions/accounts";
 import { prepareCurrency } from "~/renderer/bridge/cache";
 import { accountsSelector, type AccountsState } from "~/renderer/reducers/accounts";
-import { blacklistedTokenIdsSelector } from "~/renderer/reducers/settings";
+import {
+  blacklistedTokenIdsSelector,
+  confirmationsNbForCurrencySelector,
+} from "~/renderer/reducers/settings";
 import type { State } from "~/renderer/reducers";
 
 const { selectAccountEntry } = accountsSlice.getSelectors((state: State) => state.accountEntries);
@@ -97,6 +104,8 @@ export function accountDataSources(
     updateAccountWithUpdater: (accountId, updater) =>
       dispatch(updateAccountWithUpdater(accountId, updater)),
     blacklistedTokenIds,
+    confirmationsNb: currency => confirmationsNbForCurrencySelector(getState(), { currency }),
+    trackAnalytics: (event, properties) => void track(event, properties),
   };
   return tapped([
     withCountervalues(
@@ -125,42 +134,47 @@ export {
 } from "@ledgerhq/live-common/account-data/discovery/completeOnSession";
 
 /** Syncs each discovered account with its context, adds those the store does not hold yet, then throws if any sync failed. */
-export async function addDiscoveredAccounts(
-  accounts: readonly { descriptor: AccountDescriptor; context?: AccountContext }[],
+export function addDiscoveredAccounts(
+  accounts: readonly DiscoveredAccountToAdd<AccountDescriptor>[],
   getState: () => State,
   dispatch: (action: { type: string }) => unknown,
 ): Promise<void> {
-  const options = { prepareCurrency, blacklistedTokenIds: blacklistedTokenIdsSelector(getState()) };
-  const results = await Promise.allSettled(
-    accounts.map(({ descriptor, context }) =>
-      syncDetached(descriptor, options, undefined, context),
-    ),
-  );
+  const syncOptions = {
+    prepareCurrency,
+    blacklistedTokenIds: blacklistedTokenIdsSelector(getState()),
+  };
+  return storeDiscoveredAccounts(accounts, {
+    sync: ({ descriptor, context }) => syncDetached(descriptor, syncOptions, undefined, context),
+    isHeld: (account, descriptor) => {
+      const state = getState();
+      return (
+        selectAccountEntry(state, computeAccountUUID(descriptor)) !== undefined ||
+        accountsSelector(state).some(existing => sameAccountIdentity(existing, account))
+      );
+    },
+    add: scannedAccounts => {
+      dispatch(
+        addAccountsAction({
+          existingAccounts: accountsSelector(getState()),
+          scannedAccounts: [...scannedAccounts],
+          selectedIds: scannedAccounts.map(({ id }) => id),
+          renamings: {},
+        }),
+      );
+    },
+  });
+}
+
+/** The legacy accounts the store holds for these descriptors, in that order; a descriptor no legacy account backs is left out. */
+export function legacyAccountsOf(
+  descriptors: readonly AccountDescriptor[],
+  getState: () => State,
+): Account[] {
   const state = getState();
-  const existingAccounts = accountsSelector(state);
-  // addAccountsAction would replace a held account with the synced one, dropping what only the held one keeps.
-  const isHeld = (account: Account, descriptor: AccountDescriptor) =>
-    selectAccountEntry(state, computeAccountUUID(descriptor)) !== undefined ||
-    existingAccounts.some(existing => sameAccountIdentity(existing, account));
-  const scannedAccounts = results.flatMap((result, index) =>
-    result.status === "fulfilled" && !isHeld(result.value, accounts[index].descriptor)
-      ? [result.value]
-      : [],
-  );
-  if (scannedAccounts.length > 0) {
-    dispatch(
-      addAccountsAction({
-        existingAccounts,
-        scannedAccounts,
-        selectedIds: scannedAccounts.map(({ id }) => id),
-        renamings: {},
-      }),
-    );
-  }
-  const failures = results.flatMap(result => (result.status === "rejected" ? [result.reason] : []));
-  if (failures.length > 0) {
-    throw new Error(
-      `${failures.length} of ${accounts.length} not synced: ${failures.map(String).join("; ")}`,
-    );
-  }
+  const accounts = accountsSelector(state);
+  return descriptors.flatMap(descriptor => {
+    const legacyId = selectAccountEntry(state, computeAccountUUID(descriptor))?.legacyId;
+    const account = accounts.find(({ id }) => id === legacyId);
+    return account ? [account] : [];
+  });
 }

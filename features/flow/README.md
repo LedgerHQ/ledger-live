@@ -27,7 +27,7 @@ User-facing feature packages shared across desktop and mobile apps. Each subdire
 - Nx tag inferred automatically: `type:feature-flow`
 - Platform-specific files use `.web.tsx` / `.native.tsx` suffixes; shared logic uses `.ts` / `.tsx`
 - A component exported from a universal entry takes one props contract on both platforms; one that cannot goes behind a `./web` or `./native` entry: see the [universal components ADR](../../docs/adr/universal-components.md)
-- Barrel exports via `src/index.ts` (web) and `src/index.native.ts` (native), which share the platform-agnostic API through `src/exports.ts` when there is one
+- Barrel exports via `src/index.ts` (web) and `src/index.native.ts` (native), each holding its own `export *` list of the platform-agnostic API, never a shared module next to the entry
 
 ## Testing
 

@@ -1,8 +1,8 @@
 import suiAPI from "../network";
-import type { SuiCoinConfig } from "../config";
+import { makeResolvedContext } from "../test/context";
 import { broadcast } from "./broadcast";
 
-const config = {} as SuiCoinConfig;
+const context = makeResolvedContext();
 
 // Mock the suiAPI
 jest.mock("../network", () => ({
@@ -25,10 +25,10 @@ describe("broadcast", () => {
       // Example: "0010" (length 16 in hex) + "1234567890" (raw tx) + "abcdef" (signature)
       const mockTransaction = "000a1234567890abcdef";
 
-      const result = await broadcast(config, mockTransaction);
+      const result = await broadcast(context, mockTransaction);
 
       expect(result).toBe("test-digest");
-      expect(suiAPI.executeTransactionBlock).toHaveBeenCalledWith(config, {
+      expect(suiAPI.executeTransactionBlock).toHaveBeenCalledWith(context, {
         transactionBlock: "1234567890",
         signature: "abcdef",
       });
@@ -37,7 +37,7 @@ describe("broadcast", () => {
     it("should not call executeTransactionBlock if format is not hex", async () => {
       const mockTransaction = "000g1234567890abcdef";
 
-      await expect(broadcast(config, mockTransaction)).rejects.toThrow(
+      await expect(broadcast(context, mockTransaction)).rejects.toThrow(
         "sui: invalid serialized transaction payload for broadcast",
       );
       expect(suiAPI.executeTransactionBlock).toHaveBeenCalledTimes(0);
@@ -46,7 +46,7 @@ describe("broadcast", () => {
     it("should not call executeTransactionBlock if format is incorrect", async () => {
       const mockTransaction = "000a1";
 
-      await expect(broadcast(config, mockTransaction)).rejects.toThrow(
+      await expect(broadcast(context, mockTransaction)).rejects.toThrow(
         "sui: invalid serialized transaction payload for broadcast",
       );
       expect(suiAPI.executeTransactionBlock).toHaveBeenCalledTimes(0);
@@ -57,21 +57,21 @@ describe("broadcast", () => {
     it("should forward params unchanged", async () => {
       const mockParams = { transactionBlock: "test-block", signature: "test-signature" };
 
-      const result = await broadcast(config, mockParams);
+      const result = await broadcast(context, mockParams);
 
       expect(result).toBe("test-digest");
-      expect(suiAPI.executeTransactionBlock).toHaveBeenCalledWith(config, mockParams);
+      expect(suiAPI.executeTransactionBlock).toHaveBeenCalledWith(context, mockParams);
     });
 
     it("should throw when executeTransactionBlock returns no digest", async () => {
       const mockParams = { transactionBlock: "test-block", signature: "test-signature" };
 
       jest.mocked(suiAPI.executeTransactionBlock).mockResolvedValueOnce(
-        // @ts-expect-error digest omitted on purpose (LIVE-27548 empty-response guard)
+        // @ts-expect-error digest omitted on purpose (empty-response guard)
         {},
       );
 
-      await expect(broadcast(config, mockParams)).rejects.toThrow(
+      await expect(broadcast(context, mockParams)).rejects.toThrow(
         "sui: broadcast returned no transaction digest",
       );
     });
@@ -89,7 +89,7 @@ describe("broadcast", () => {
         },
       } as Awaited<ReturnType<typeof suiAPI.executeTransactionBlock>>);
 
-      await expect(broadcast(config, mockParams)).rejects.toThrow(
+      await expect(broadcast(context, mockParams)).rejects.toThrow(
         "sui: broadcast execution failed: InsufficientCoinBalance in command 0",
       );
     });

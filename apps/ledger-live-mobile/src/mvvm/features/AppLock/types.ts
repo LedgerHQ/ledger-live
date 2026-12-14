@@ -14,3 +14,6 @@ export type PasswordModifyFlowNavigatorProps = StackNavigatorProps<
   PasswordModifyFlowParamList,
   ScreenName.PasswordRemove
 >;
+
+/** `tracksPress: false` leaves the press event of an App lock row to the caller. */
+export type AppLockRowOptions = Readonly<{ tracksPress?: boolean }>;

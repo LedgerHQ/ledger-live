@@ -6,11 +6,8 @@ import {
   ListItemLeading,
   ListItemTitle,
   ListItemTrailing,
-  Subheader,
-  SubheaderRow,
-  SubheaderTitle,
 } from "@ledgerhq/lumen-ui-react";
-import { Eye } from "@ledgerhq/lumen-ui-react/symbols";
+import { DeleteCircleFill } from "@ledgerhq/lumen-ui-react/symbols";
 import { SettingsSheet } from "@features/flow-settings";
 import type { HiddenTokensSheetViewProps } from "../../AssetManagement.types";
 
@@ -26,41 +23,27 @@ export function HiddenTokensSheet({ sheet }: HiddenTokensSheetProps) {
       onClose={sheet.onClose}
       testID="settings-asset-management-hidden-tokens"
     >
-      <div className="flex max-h-[400px] flex-col gap-16 overflow-y-auto pt-4">
-        {sheet.groups.length === 0 ? (
+      <div className="flex max-h-[400px] flex-col overflow-y-auto">
+        {sheet.tokens.length === 0 ? (
           <span className="body-2 text-muted">{sheet.emptyLabel}</span>
         ) : (
-          sheet.groups.map(({ network, tokens }) => (
-            <div key={network.id} className="flex flex-col gap-4">
-              <Subheader>
-                <SubheaderRow>
-                  <SubheaderTitle as="h3">{network.name}</SubheaderTitle>
-                </SubheaderRow>
-              </Subheader>
-              {tokens.map(token => (
-                <ListItem
-                  key={token.id}
-                  density="compact"
-                  className="shrink-0"
-                  data-testid={token.testID}
-                >
-                  <ListItemLeading>
-                    <CryptoIcon ledgerId={token.id} ticker={token.ticker} size={32} />
-                    <ListItemTitle className="body-2-semi-bold">{token.name}</ListItemTitle>
-                  </ListItemLeading>
-                  <ListItemTrailing>
-                    <IconButton
-                      appearance="transparent"
-                      size="sm"
-                      icon={Eye}
-                      aria-label={token.showLabel}
-                      tooltip
-                      onClick={token.onShow}
-                    />
-                  </ListItemTrailing>
-                </ListItem>
-              ))}
-            </div>
+          sheet.tokens.map(token => (
+            <ListItem key={token.id} className="shrink-0" data-testid={token.testID}>
+              <ListItemLeading>
+                <CryptoIcon ledgerId={token.id} ticker={token.ticker} size={48} />
+                <ListItemTitle className="body-2-semi-bold">{token.name}</ListItemTitle>
+              </ListItemLeading>
+              <ListItemTrailing>
+                <IconButton
+                  appearance="transparent"
+                  size="md"
+                  icon={DeleteCircleFill}
+                  aria-label={token.showLabel}
+                  tooltip
+                  onClick={token.onShow}
+                />
+              </ListItemTrailing>
+            </ListItem>
           ))
         )}
       </div>

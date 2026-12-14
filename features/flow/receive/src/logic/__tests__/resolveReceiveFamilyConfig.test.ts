@@ -5,8 +5,8 @@ import {
 } from "../resolveReceiveFamilyConfig";
 
 describe("resolveReceiveFamilyConfig", () => {
-  it("returns the defaults when the family has no config", () => {
-    expect(resolveReceiveFamilyConfig({ family: "evm", excludedFamilies: [] })).toEqual(
+  it("returns the defaults when the currency has no family config", () => {
+    expect(resolveReceiveFamilyConfig({ currencyId: "ethereum", excludedCurrencyIds: [] })).toEqual(
       DEFAULT_RECEIVE_FAMILY_CONFIG,
     );
   });
@@ -17,9 +17,9 @@ describe("resolveReceiveFamilyConfig", () => {
 
   it("merges the family config onto the defaults", () => {
     const config = resolveReceiveFamilyConfig({
-      family: "bitcoin",
+      currencyId: "bitcoin",
       familyConfig: { notices: ["utxo", "taproot"] },
-      excludedFamilies: [],
+      excludedCurrencyIds: [],
     });
 
     expect(config).toEqual({ isSupported: true, notices: ["utxo", "taproot"] });
@@ -27,36 +27,39 @@ describe("resolveReceiveFamilyConfig", () => {
 
   it("keeps the device models the family cannot verify on", () => {
     const config = resolveReceiveFamilyConfig({
-      family: "aptos",
+      currencyId: "aptos",
       familyConfig: { unsupportedDeviceModelIds: [DeviceModelId.NANO_S] },
-      excludedFamilies: [],
+      excludedCurrencyIds: [],
     });
 
     expect(config.unsupportedDeviceModelIds).toEqual([DeviceModelId.NANO_S]);
   });
 
-  it("sends an excluded family to the legacy flow", () => {
+  it("sends an excluded currency to the legacy flow", () => {
     const config = resolveReceiveFamilyConfig({
-      family: "tron",
+      currencyId: "tron",
       familyConfig: { notices: ["tronInactiveAccount"] },
-      excludedFamilies: ["tron"],
+      excludedCurrencyIds: ["tron"],
     });
 
     expect(config).toEqual({ isSupported: false, notices: ["tronInactiveAccount"] });
   });
 
-  it("sends an excluded family to the legacy flow even when its config supports it", () => {
+  it("sends an excluded currency to the legacy flow even when its config supports it", () => {
     const config = resolveReceiveFamilyConfig({
-      family: "tron",
+      currencyId: "tron",
       familyConfig: { isSupported: true },
-      excludedFamilies: ["tron"],
+      excludedCurrencyIds: ["tron"],
     });
 
     expect(config.isSupported).toBe(false);
   });
 
-  it("keeps a family supported when another family is excluded", () => {
-    const config = resolveReceiveFamilyConfig({ family: "bitcoin", excludedFamilies: ["tron"] });
+  it("keeps a currency supported when another currency is excluded", () => {
+    const config = resolveReceiveFamilyConfig({
+      currencyId: "bitcoin",
+      excludedCurrencyIds: ["tron"],
+    });
 
     expect(config.isSupported).toBe(true);
   });

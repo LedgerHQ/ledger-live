@@ -1,6 +1,7 @@
 import { formatCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
 import { SuiValidator } from "@ledgerhq/live-common/families/sui/types";
 import { Unit } from "@domain/entity-currency-unit";
+import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import BigNumber from "bignumber.js";
 import React, { useCallback } from "react";
 import { Trans } from "react-i18next";
@@ -13,12 +14,13 @@ import Check from "~/renderer/icons/Check";
 import { openURL } from "~/renderer/linking";
 
 type Props = {
+  readonly currency: CryptoCurrency;
   readonly validator: SuiValidator;
   readonly active?: boolean;
   readonly onClick: (a: { address: string }) => void;
   readonly unit: Unit;
 };
-function SuiValidatorRow({ validator, active, onClick, unit }: Props) {
+function SuiValidatorRow({ currency, validator, active, onClick, unit }: Props) {
   const onExternalLink = useCallback(() => {
     if (validator.projectUrl) openURL(validator.projectUrl);
   }, [validator]);
@@ -29,7 +31,7 @@ function SuiValidatorRow({ validator, active, onClick, unit }: Props) {
       validator={{
         address: validator.suiAddress,
       }}
-      icon={<LedgerValidatorIcon validator={validator} />}
+      icon={<LedgerValidatorIcon currency={currency} validator={validator} />}
       title={validator.name || validator.suiAddress}
       onExternalLink={onExternalLink}
       unit={unit}

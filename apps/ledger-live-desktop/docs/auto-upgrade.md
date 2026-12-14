@@ -11,12 +11,13 @@ When the app quits, `autoupgrade.mts` waits for Return to open it again with the
 example to check the installed version. After a restart to install, the updater reopens the app
 itself: Return then only focuses it.
 
-| Option                    | Effect                                                                 |
-| ------------------------- | ---------------------------------------------------------------------- |
-| `--update-from-feed`      | Rebuild the base only, reuse the update from `dist/feed`               |
-| `--from-feed`             | Rebuild nothing, reuse both builds from `dist/feed`                    |
-| `--bad-signature`         | Sign the update with a key the app does not trust: it must not install |
-| `--download-speed <MB/s>` | Serve the feed at this speed to watch the download                     |
+| Option                    | Effect                                                                                          |
+| ------------------------- | ----------------------------------------------------------------------------------------------- |
+| `--update-from-feed`      | Rebuild the base only, reuse the update from `dist/feed`                                        |
+| `--from-feed`             | Rebuild nothing, reuse both builds from `dist/feed`                                             |
+| `--bad-signature`         | Sign the update, or the new key with `--rotate-key`, with an untrusted key: it must not install |
+| `--rotate-key`            | Sign the update with a new key, signed by the key the app trusts                                |
+| `--download-speed <MB/s>` | Serve the feed at this speed to watch the download                                              |
 
 ## Examples
 
@@ -30,9 +31,26 @@ node tools/testing/autoupgrade.mts --from-feed
 # Then check that an update with a bad signature is not installed
 node tools/testing/autoupgrade.mts --from-feed --bad-signature
 
+# Check that an update signed by a rotated key installs, then that it does not when an untrusted
+# key signed the new key
+node tools/testing/autoupgrade.mts --from-feed --rotate-key
+node tools/testing/autoupgrade.mts --from-feed --rotate-key --bad-signature
+
 # Watch the update download at 2 MB/s
 node tools/testing/autoupgrade.mts --from-feed --download-speed 2
 ```
+
+## Key rotation
+
+When the update signature does not match the key the app trusts, the app fetches the next key from
+`pubkeys/<sha256 of the trusted public key PEM>.pem` in the signature feed, checks that the trusted
+key signed it in `.pem.sig`, then checks the update with it: see
+[createAppUpdater.ts](../src/main/updater/createAppUpdater.ts). `--rotate-key` publishes that next
+key in `dist/feed/pubkeys`.
+
+`tools/testing/build-and-sign.mts --rotate-key` writes the same files, with `EC_PRIV` as the
+trusted key, whose public key the build embeds. It does not serve them, and the app it opens does
+not read `dist/feed`.
 
 ## Before running
 

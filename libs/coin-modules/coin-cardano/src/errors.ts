@@ -74,6 +74,14 @@ export class CardanoMemoExceededSizeError extends Error {
   }
 }
 
+export class CardanoSyncRequired extends Error {
+  override name = "CardanoSyncRequired";
+  constructor(message?: string, fields?: Record<string, unknown>) {
+    super(message ?? "CardanoSyncRequired");
+    if (fields) Object.assign(this, fields);
+  }
+}
+
 export class AccountAwaitingSendPendingOperations extends Error {
   override name = "AccountAwaitingSendPendingOperations";
   constructor(message?: string, fields?: Record<string, unknown>) {

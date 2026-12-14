@@ -1,10 +1,9 @@
 import React from "react";
 import { Button } from "@ledgerhq/lumen-ui-react";
-import { ArrowDown, ArrowUp, Exchange, Minus, Plus } from "@ledgerhq/lumen-ui-react/symbols";
+import { ArrowDown, ArrowUp, Minus, Plus } from "@ledgerhq/lumen-ui-react/symbols";
 import type { ActionBarActionId, ActionBarViewModel } from "./useActionBarViewModel";
 
 const ACTION_ICONS: Record<ActionBarActionId, typeof ArrowDown> = {
-  swap: Exchange,
   receive: ArrowDown,
   buy: Plus,
   sell: Minus,

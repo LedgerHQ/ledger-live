@@ -66,6 +66,8 @@ export type CoinModuleCallSampling = {
  * failure per call and per sync cycle; with it, each client sends at most `maxFailuresPerKey`
  * per hour for a given method, currency and error, which still shows the outage and how wide it
  * is. Past the cap the failure rate is therefore a lower bound, not an exact count.
+ * A `no_response` failure shares one budget across all methods and currencies: a client that loses
+ * its network fails on every key at once, and that says nothing about any one coin module.
  *
  * `readConfig` is read on every event, so a remote flag change, `methodTiers` included, applies at
  * once. Returning `null` disables transmission entirely.
@@ -96,7 +98,10 @@ export function createCoinModuleCallTransmitter(
     };
     if (event.status !== "failure") return sampling.inSample ? sampling : null;
 
-    const key = `${event.network}/${event.method}/${event.errorName ?? ""}`;
+    const clientLostTheNetwork = event.errorCategory === "no_response";
+    const key = clientLostTheNetwork
+      ? "no_response"
+      : `${event.network}/${event.method}/${event.errorName ?? ""}`;
     const at = clock();
     const entry = failures.get(key);
     if (!entry || at - entry.windowStart >= FAILURE_WINDOW_MS) {

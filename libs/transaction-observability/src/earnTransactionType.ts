@@ -33,7 +33,7 @@ type _StakingOperationIsCovered = Extends<StakingOperation, EarnTransactionType>
  * actions are dotted. Keys are lower-cased.
  */
 const FAMILY_ACTIONS: Record<string, Record<string, EarnTransactionType>> = {
-  // model.kind
+  // dotted kind, from model.kind or from a mode
   solana: {
     "stake.createaccount": "delegate",
     // First delegation vs re-delegation needs prior account state, absent from the tx.
@@ -177,7 +177,7 @@ const resolveFamily = (family: string): string => {
 };
 
 /**
- * Map a family-specific raw action (a family `mode` or Solana `model.kind`) to an
+ * Map a family-specific raw action (a family `mode`, Solana `model.kind` or a Solana `mode`) to an
  * {@link EarnTransactionType}.
  *
  * `undefined` means "not a staking action" (plain send, swap) — a first-class outcome, so

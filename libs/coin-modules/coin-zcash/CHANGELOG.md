@@ -1,5 +1,61 @@
 # @ledgerhq/coin-zcash
 
+## 1.4.0
+
+### Minor Changes
+
+- [#25969](https://github.com/LedgerHQ/ledger-live/pull/25969) [`a326635`](https://github.com/LedgerHQ/ledger-live/commit/a32663550d29f28ef8b5cb2750ae74aa70e71aa9) Thanks [@cted-ledger](https://github.com/cted-ledger)! - Keep unspent transparent UTXOs whose funding operation was pruned from persisted history
+
+- [#25925](https://github.com/LedgerHQ/ledger-live/pull/25925) [`b74273c`](https://github.com/LedgerHQ/ledger-live/commit/b74273cb7fedc00d46d89e44f278fb604ec34592) Thanks [@cted-ledger](https://github.com/cted-ledger)! - Declare transfers to another account of the same seed to the Zcash app from the new send flow
+
+- [#25949](https://github.com/LedgerHQ/ledger-live/pull/25949) [`fd71464`](https://github.com/LedgerHQ/ledger-live/commit/fd71464a4a0eb2340f42386f65c5209a97996cd7) Thanks [@KVNLS](https://github.com/KVNLS)! - Make coin-zcash own its signer types so it no longer depends on the private live-signer-zcash, which is now source-only
+
+### Patch Changes
+
+- Updated dependencies [[`f1b932e`](https://github.com/LedgerHQ/ledger-live/commit/f1b932e384ba25b89d38cffd0ce892f471cd9598), [`c7e2a80`](https://github.com/LedgerHQ/ledger-live/commit/c7e2a802baa52ec9c1690feb93e5509cb558d5bd), [`5582f6c`](https://github.com/LedgerHQ/ledger-live/commit/5582f6c15e08b77b539eef0ac6ed065fadfa5f9c), [`1a83531`](https://github.com/LedgerHQ/ledger-live/commit/1a835316792bd5b68bed6fddd4ac2f933ff56bdb), [`472ef37`](https://github.com/LedgerHQ/ledger-live/commit/472ef3774e950329b7c7b240ccb5406af5add0a9), [`1455846`](https://github.com/LedgerHQ/ledger-live/commit/1455846d5ab1c28e8d6c03cc2ee22717c25e957f), [`ce46fe6`](https://github.com/LedgerHQ/ledger-live/commit/ce46fe6a6e9bd34cc3a0640963c25cd2cd2dfc93), [`688af58`](https://github.com/LedgerHQ/ledger-live/commit/688af589ee2bbef39b3e5bb1181480d2ceccbf48)]:
+  - @ledgerhq/ledger-wallet-framework@4.0.0
+  - @ledgerhq/types-live@7.0.0
+  - @ledgerhq/wallet-btc@2.0.0
+
+## 1.4.0-next.0
+
+### Minor Changes
+
+- [#25969](https://github.com/LedgerHQ/ledger-live/pull/25969) [`a326635`](https://github.com/LedgerHQ/ledger-live/commit/a32663550d29f28ef8b5cb2750ae74aa70e71aa9) Thanks [@cted-ledger](https://github.com/cted-ledger)! - Keep unspent transparent UTXOs whose funding operation was pruned from persisted history
+
+- [#25925](https://github.com/LedgerHQ/ledger-live/pull/25925) [`b74273c`](https://github.com/LedgerHQ/ledger-live/commit/b74273cb7fedc00d46d89e44f278fb604ec34592) Thanks [@cted-ledger](https://github.com/cted-ledger)! - Declare transfers to another account of the same seed to the Zcash app from the new send flow
+
+- [#25949](https://github.com/LedgerHQ/ledger-live/pull/25949) [`fd71464`](https://github.com/LedgerHQ/ledger-live/commit/fd71464a4a0eb2340f42386f65c5209a97996cd7) Thanks [@KVNLS](https://github.com/KVNLS)! - Make coin-zcash own its signer types so it no longer depends on the private live-signer-zcash, which is now source-only
+
+### Patch Changes
+
+- Updated dependencies [[`f1b932e`](https://github.com/LedgerHQ/ledger-live/commit/f1b932e384ba25b89d38cffd0ce892f471cd9598), [`c7e2a80`](https://github.com/LedgerHQ/ledger-live/commit/c7e2a802baa52ec9c1690feb93e5509cb558d5bd), [`5582f6c`](https://github.com/LedgerHQ/ledger-live/commit/5582f6c15e08b77b539eef0ac6ed065fadfa5f9c), [`1a83531`](https://github.com/LedgerHQ/ledger-live/commit/1a835316792bd5b68bed6fddd4ac2f933ff56bdb), [`472ef37`](https://github.com/LedgerHQ/ledger-live/commit/472ef3774e950329b7c7b240ccb5406af5add0a9), [`1455846`](https://github.com/LedgerHQ/ledger-live/commit/1455846d5ab1c28e8d6c03cc2ee22717c25e957f), [`ce46fe6`](https://github.com/LedgerHQ/ledger-live/commit/ce46fe6a6e9bd34cc3a0640963c25cd2cd2dfc93), [`688af58`](https://github.com/LedgerHQ/ledger-live/commit/688af589ee2bbef39b3e5bb1181480d2ceccbf48)]:
+  - @ledgerhq/ledger-wallet-framework@4.0.0-next.0
+  - @ledgerhq/types-live@7.0.0-next.0
+  - @ledgerhq/wallet-btc@2.0.0
+
+## 1.3.1
+
+### Patch Changes
+
+- Updated dependencies [[`afe8aea`](https://github.com/LedgerHQ/ledger-live/commit/afe8aea94052e7475b17e203028ca7e02e2848e1), [`c1f5e3f`](https://github.com/LedgerHQ/ledger-live/commit/c1f5e3f808ab22c42bd0cbc1125106ff84a6e4c7), [`44c63d1`](https://github.com/LedgerHQ/ledger-live/commit/44c63d1ed48ea109d1d7328553f29cef9cd52653), [`35e9ca8`](https://github.com/LedgerHQ/ledger-live/commit/35e9ca85552282ddc37c47bc4212c81b06a2ee2c), [`866ed62`](https://github.com/LedgerHQ/ledger-live/commit/866ed62f04647abce7efeff0ebefe79c8e5bafde), [`52ba745`](https://github.com/LedgerHQ/ledger-live/commit/52ba7459509dbdaeb551bb24b8bd7965e2f0f252), [`fcd1d97`](https://github.com/LedgerHQ/ledger-live/commit/fcd1d979dcce6f25d9e4dfcf7dd6b68d79b8b03c)]:
+  - @ledgerhq/wallet-btc@2.0.0
+  - @ledgerhq/hw-app-btc@13.0.0
+  - @ledgerhq/ledger-wallet-framework@3.14.0
+  - @ledgerhq/types-live@6.134.0
+  - @ledgerhq/live-signer-zcash@0.13.0
+
+## 1.3.1-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`afe8aea`](https://github.com/LedgerHQ/ledger-live/commit/afe8aea94052e7475b17e203028ca7e02e2848e1), [`c1f5e3f`](https://github.com/LedgerHQ/ledger-live/commit/c1f5e3f808ab22c42bd0cbc1125106ff84a6e4c7), [`44c63d1`](https://github.com/LedgerHQ/ledger-live/commit/44c63d1ed48ea109d1d7328553f29cef9cd52653), [`35e9ca8`](https://github.com/LedgerHQ/ledger-live/commit/35e9ca85552282ddc37c47bc4212c81b06a2ee2c), [`866ed62`](https://github.com/LedgerHQ/ledger-live/commit/866ed62f04647abce7efeff0ebefe79c8e5bafde), [`52ba745`](https://github.com/LedgerHQ/ledger-live/commit/52ba7459509dbdaeb551bb24b8bd7965e2f0f252), [`fcd1d97`](https://github.com/LedgerHQ/ledger-live/commit/fcd1d979dcce6f25d9e4dfcf7dd6b68d79b8b03c)]:
+  - @ledgerhq/wallet-btc@2.0.0-next.0
+  - @ledgerhq/hw-app-btc@13.0.0-next.0
+  - @ledgerhq/ledger-wallet-framework@3.14.0-next.0
+  - @ledgerhq/types-live@6.134.0-next.0
+  - @ledgerhq/live-signer-zcash@0.13.0
+
 ## 1.3.0
 
 ### Minor Changes
@@ -362,97 +418,5 @@
   - @ledgerhq/ledger-wallet-framework@3.6.0-next.0
   - @ledgerhq/live-signer-zcash@0.10.0
   - @ledgerhq/wallet-btc@0.6.0
-
-## 0.9.0
-
-### Minor Changes
-
-- [#22343](https://github.com/LedgerHQ/ledger-live/pull/22343) [`387619d`](https://github.com/LedgerHQ/ledger-live/commit/387619d7be17b3d7cd86031430769c6bb6638a68) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Drop the `documentation` doc-gen CLI: remove the `doc` script and `documentation` devDependency, and the related `micromark` patch in `.pnpmfile.cjs`
-
-- [#22064](https://github.com/LedgerHQ/ledger-live/pull/22064) [`d1d0d90`](https://github.com/LedgerHQ/ledger-live/commit/d1d0d90e75648ae1127b5682a6244b8e8268550a) Thanks [@semeano](https://github.com/semeano)! - Show a Zcash shielding transaction as private and display its shielded destination instead of its transparent change, masking that destination under discreet mode
-
-### Patch Changes
-
-- Updated dependencies [[`387619d`](https://github.com/LedgerHQ/ledger-live/commit/387619d7be17b3d7cd86031430769c6bb6638a68), [`a62ad28`](https://github.com/LedgerHQ/ledger-live/commit/a62ad28e4900a887567fb61fb8f197af4fa5a23b), [`5d2f40f`](https://github.com/LedgerHQ/ledger-live/commit/5d2f40f470f859960e43a2a08755a962796f6beb), [`29ce771`](https://github.com/LedgerHQ/ledger-live/commit/29ce7712ce93cd27afa97eda2d14a0ff066551fb), [`d59d123`](https://github.com/LedgerHQ/ledger-live/commit/d59d123a2ba037b44507b1f5424e31f05309ec26), [`40251b4`](https://github.com/LedgerHQ/ledger-live/commit/40251b41a62b2381c5c79410073a5f0b3c1fe629), [`e2134f5`](https://github.com/LedgerHQ/ledger-live/commit/e2134f5cffe4669ff5896e2b52904fe22218461b)]:
-  - @ledgerhq/ledger-wallet-framework@3.5.0
-  - @ledgerhq/types-live@6.125.0
-  - @ledgerhq/live-env@4.1.0
-  - @ledgerhq/wallet-btc@0.6.0
-  - @ledgerhq/live-signer-zcash@0.10.0
-
-## 0.9.0-next.0
-
-### Minor Changes
-
-- [#22343](https://github.com/LedgerHQ/ledger-live/pull/22343) [`387619d`](https://github.com/LedgerHQ/ledger-live/commit/387619d7be17b3d7cd86031430769c6bb6638a68) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Drop the `documentation` doc-gen CLI: remove the `doc` script and `documentation` devDependency, and the related `micromark` patch in `.pnpmfile.cjs`
-
-- [#22064](https://github.com/LedgerHQ/ledger-live/pull/22064) [`d1d0d90`](https://github.com/LedgerHQ/ledger-live/commit/d1d0d90e75648ae1127b5682a6244b8e8268550a) Thanks [@semeano](https://github.com/semeano)! - Show a Zcash shielding transaction as private and display its shielded destination instead of its transparent change, masking that destination under discreet mode
-
-### Patch Changes
-
-- Updated dependencies [[`387619d`](https://github.com/LedgerHQ/ledger-live/commit/387619d7be17b3d7cd86031430769c6bb6638a68), [`a62ad28`](https://github.com/LedgerHQ/ledger-live/commit/a62ad28e4900a887567fb61fb8f197af4fa5a23b), [`5d2f40f`](https://github.com/LedgerHQ/ledger-live/commit/5d2f40f470f859960e43a2a08755a962796f6beb), [`29ce771`](https://github.com/LedgerHQ/ledger-live/commit/29ce7712ce93cd27afa97eda2d14a0ff066551fb), [`d59d123`](https://github.com/LedgerHQ/ledger-live/commit/d59d123a2ba037b44507b1f5424e31f05309ec26), [`40251b4`](https://github.com/LedgerHQ/ledger-live/commit/40251b41a62b2381c5c79410073a5f0b3c1fe629), [`e2134f5`](https://github.com/LedgerHQ/ledger-live/commit/e2134f5cffe4669ff5896e2b52904fe22218461b)]:
-  - @ledgerhq/ledger-wallet-framework@3.5.0-next.0
-  - @ledgerhq/types-live@6.125.0-next.0
-  - @ledgerhq/live-env@4.1.0-next.0
-  - @ledgerhq/wallet-btc@0.6.0-next.0
-  - @ledgerhq/live-signer-zcash@0.10.0
-
-## 0.8.0
-
-### Minor Changes
-
-- [#21962](https://github.com/LedgerHQ/ledger-live/pull/21962) [`f5d0da5`](https://github.com/LedgerHQ/ledger-live/commit/f5d0da5d43ff492175433453b08533cee324c6e2) Thanks [@cted-ledger](https://github.com/cted-ledger)! - Report both legs of a Zcash self-transfer in the account history
-
-  A send from the private balance to the account's own transparent address — the send flow's "Self transfer" — appeared only as `Received`, never as `Sent`. One such transaction is recorded by both sync legs: the transparent leg credits the address it paid (`IN`), the shielded leg debits the pool it drained (`SHIELDED_TX_*_OUT`). `reconcileLegOperations` collapsed the two records by transaction hash alone, on the premise that a hash both legs see is one event seen twice, and kept the transparent one — dropping the send.
-
-  Two records of one transaction are now collapsed only when they report the same direction, which is the case the rule exists for: a shield paying someone else, where the transparent leg debits the UTXOs and the shielded leg sees, through the outgoing viewing key, the note it created. Opposite directions are the two legs of a movement between the account's own pools and both are kept, the way a self-send is reported elsewhere. A superseded record's memo is still copied onto the transparent operation that replaces it; a record that survives keeps its own memo, so it is not printed on both rows.
-
-  The same collapse hid the `Received` leg of the mirror flow, shielding to the account's own shielded address.
-
-- [#22037](https://github.com/LedgerHQ/ledger-live/pull/22037) [`fecfcf7`](https://github.com/LedgerHQ/ledger-live/commit/fecfcf7570ed70213a9c0e32c2822b4eb057eb03) Thanks [@cted-ledger](https://github.com/cted-ledger)! - Fix an incorrect fee on shielded and shielding sends when the leftover change was small enough to
-  be folded into the fee instead of kept as a change note.
-
-  The native Ironwood (V6) builder requires the fee to equal the exact ZIP-317 fee for the resulting
-  spend/output layout; a fee larger than that by even a few zatoshis is rejected at build time. Coin
-  selection no longer absorbs a small residual into the fee for any flow that builds through that
-  builder ("shielded", "shielded-to-transparent", "transparent-to-shielded") -- the residual now
-  always stays as change.
-
-### Patch Changes
-
-- Updated dependencies [[`85e01c4`](https://github.com/LedgerHQ/ledger-live/commit/85e01c449dab75d75851631a56d292f2cb0c5b36), [`dc204a7`](https://github.com/LedgerHQ/ledger-live/commit/dc204a7633e6f7c9acb66fbb18a6aeaa2e75c4bb), [`30828c2`](https://github.com/LedgerHQ/ledger-live/commit/30828c22cc44c9929d7eda782e9d559a9e0145c3), [`5ddb9ab`](https://github.com/LedgerHQ/ledger-live/commit/5ddb9ab2874a6715d706042701e8b2242b1c14b9)]:
-  - @ledgerhq/types-live@6.124.0
-  - @ledgerhq/wallet-btc@0.5.0
-  - @ledgerhq/ledger-wallet-framework@3.4.0
-  - @ledgerhq/live-signer-zcash@0.10.0
-
-## 0.8.0-next.0
-
-### Minor Changes
-
-- [#21962](https://github.com/LedgerHQ/ledger-live/pull/21962) [`f5d0da5`](https://github.com/LedgerHQ/ledger-live/commit/f5d0da5d43ff492175433453b08533cee324c6e2) Thanks [@cted-ledger](https://github.com/cted-ledger)! - Report both legs of a Zcash self-transfer in the account history
-
-  A send from the private balance to the account's own transparent address — the send flow's "Self transfer" — appeared only as `Received`, never as `Sent`. One such transaction is recorded by both sync legs: the transparent leg credits the address it paid (`IN`), the shielded leg debits the pool it drained (`SHIELDED_TX_*_OUT`). `reconcileLegOperations` collapsed the two records by transaction hash alone, on the premise that a hash both legs see is one event seen twice, and kept the transparent one — dropping the send.
-
-  Two records of one transaction are now collapsed only when they report the same direction, which is the case the rule exists for: a shield paying someone else, where the transparent leg debits the UTXOs and the shielded leg sees, through the outgoing viewing key, the note it created. Opposite directions are the two legs of a movement between the account's own pools and both are kept, the way a self-send is reported elsewhere. A superseded record's memo is still copied onto the transparent operation that replaces it; a record that survives keeps its own memo, so it is not printed on both rows.
-
-  The same collapse hid the `Received` leg of the mirror flow, shielding to the account's own shielded address.
-
-- [#22037](https://github.com/LedgerHQ/ledger-live/pull/22037) [`fecfcf7`](https://github.com/LedgerHQ/ledger-live/commit/fecfcf7570ed70213a9c0e32c2822b4eb057eb03) Thanks [@cted-ledger](https://github.com/cted-ledger)! - Fix an incorrect fee on shielded and shielding sends when the leftover change was small enough to
-  be folded into the fee instead of kept as a change note.
-
-  The native Ironwood (V6) builder requires the fee to equal the exact ZIP-317 fee for the resulting
-  spend/output layout; a fee larger than that by even a few zatoshis is rejected at build time. Coin
-  selection no longer absorbs a small residual into the fee for any flow that builds through that
-  builder ("shielded", "shielded-to-transparent", "transparent-to-shielded") -- the residual now
-  always stays as change.
-
-### Patch Changes
-
-- Updated dependencies [[`85e01c4`](https://github.com/LedgerHQ/ledger-live/commit/85e01c449dab75d75851631a56d292f2cb0c5b36), [`dc204a7`](https://github.com/LedgerHQ/ledger-live/commit/dc204a7633e6f7c9acb66fbb18a6aeaa2e75c4bb), [`30828c2`](https://github.com/LedgerHQ/ledger-live/commit/30828c22cc44c9929d7eda782e9d559a9e0145c3), [`5ddb9ab`](https://github.com/LedgerHQ/ledger-live/commit/5ddb9ab2874a6715d706042701e8b2242b1c14b9)]:
-  - @ledgerhq/types-live@6.124.0-next.0
-  - @ledgerhq/wallet-btc@0.5.0-next.0
-  - @ledgerhq/ledger-wallet-framework@3.4.0-next.0
-  - @ledgerhq/live-signer-zcash@0.10.0
 
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

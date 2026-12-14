@@ -2,10 +2,8 @@ import type { ChangeEvent, DragEvent } from "react";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDispatch } from "LLD/hooks/redux";
-import { initAccounts } from "~/renderer/actions/accounts";
-import { fetchSettings } from "~/renderer/actions/settings";
-import { decodeAccountRawEntries } from "./decodeAccountEntries";
-import type { AppJson, FailedAccountEntry, ImportStatus } from "./types";
+import { importAppJsonFile, InvalidAppJsonError } from "./importAppJsonFile";
+import type { ImportStatus } from "./types";
 
 export function useAppJsonImporter() {
   const { t } = useTranslation();
@@ -26,43 +24,22 @@ export function useAppJsonImporter() {
       setStatus({ kind: "loading" });
 
       try {
-        const text = await file.text();
-        const parsed: AppJson = JSON.parse(text);
-
-        if (!parsed.data) {
-          setStatus({
-            kind: "error",
-            message: t("settings.developer.appJsonImporter.missingDataField"),
-          });
-          return;
-        }
-
-        const { accounts: rawAccounts, settings } = parsed.data;
-
-        if (typeof rawAccounts === "string") {
-          setStatus({
-            kind: "error",
-            message: t("settings.developer.appJsonImporter.encryptedAccounts"),
-          });
-          return;
-        }
-
-        let accountCount = 0;
-        let failedEntries: FailedAccountEntry[] = [];
-
-        if (Array.isArray(rawAccounts) && rawAccounts.length > 0) {
-          const { decoded, failed } = await decodeAccountRawEntries(rawAccounts);
-          dispatch(initAccounts(decoded));
-          accountCount = decoded.length;
-          failedEntries = failed;
-        }
-
-        if (settings) {
-          dispatch(fetchSettings(settings));
-        }
-
-        setStatus({ kind: "success", fileName: file.name, accountCount, failedEntries });
+        const { importedCount, failedEntries } = await importAppJsonFile(
+          await file.text(),
+          dispatch,
+          t,
+        );
+        setStatus({
+          kind: "success",
+          fileName: file.name,
+          accountCount: importedCount,
+          failedEntries,
+        });
       } catch (e: unknown) {
+        if (e instanceof InvalidAppJsonError) {
+          setStatus({ kind: "error", message: e.message });
+          return;
+        }
         const message =
           e instanceof Error ? e.message : t("settings.developer.appJsonImporter.unknownError");
         setStatus({

@@ -3,11 +3,13 @@
  */
 import BigNumber from "bignumber.js";
 import { renderHook } from "@testing-library/react";
+import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
+import { liveConfig } from "../../config/sharedConfig";
 import {
   derivePrincipalFromPubkey,
   getNeuronStakeSubAccountIdentifier,
 } from "@ledgerhq/coin-internet_computer/logic";
-import { ICP_FEES, MIN_NEURON_STAKE } from "./consts";
+import { DEFAULT_MIN_NEURON_STAKE, DEFAULT_TRANSFER_FEE } from "./tuning";
 import { NeuronsData, NeuronState } from "./types";
 import type { ICPAccount, ICPNeuron } from "./types";
 import {
@@ -22,7 +24,7 @@ import {
 } from "./react";
 import type { ICPNeuronStateLabel } from "./react";
 
-const MIN_STAKE_WITH_FEE = MIN_NEURON_STAKE + ICP_FEES;
+const MIN_STAKE_WITH_FEE = DEFAULT_MIN_NEURON_STAKE + DEFAULT_TRANSFER_FEE;
 
 const makeNeuron = (overrides: Partial<ICPNeuron> = {}): ICPNeuron => ({
   accountIdentifier: "ab".repeat(32),
@@ -43,7 +45,7 @@ const makeNeuron = (overrides: Partial<ICPNeuron> = {}): ICPNeuron => ({
 const makeICPAccount = (neurons: NeuronsData, spendableBalance: number | string = 0): ICPAccount =>
   ({
     type: "Account",
-    currency: { family: "internet_computer" },
+    currency: { id: "internet_computer", family: "internet_computer" },
     balance: new BigNumber(spendableBalance),
     spendableBalance: new BigNumber(spendableBalance),
     neurons,
@@ -116,6 +118,8 @@ describe("useICPNeuronById", () => {
 });
 
 describe("canStakeICP", () => {
+  beforeAll(() => LiveConfig.setConfig(liveConfig));
+
   it("allows staking when the spendable balance covers the minimum stake plus the fee", () => {
     expect(canStakeICP(makeICPAccount(NeuronsData.empty(), MIN_STAKE_WITH_FEE))).toBe(true);
   });
@@ -129,7 +133,7 @@ describe("canStakeICP", () => {
   });
 
   it("rejects staking when the minimum stake is covered but the fee is not", () => {
-    expect(canStakeICP(makeICPAccount(NeuronsData.empty(), MIN_NEURON_STAKE))).toBe(false);
+    expect(canStakeICP(makeICPAccount(NeuronsData.empty(), DEFAULT_MIN_NEURON_STAKE))).toBe(false);
   });
 
   it("rejects staking on an empty account", () => {

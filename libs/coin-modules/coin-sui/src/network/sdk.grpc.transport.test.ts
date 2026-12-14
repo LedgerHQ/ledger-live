@@ -1,4 +1,5 @@
-import type { SuiCoinConfig } from "../config";
+import type { SuiCoinConfig, SuiResolvedContext } from "../config";
+import { makeResolvedContext, makeSuiConfig } from "../test/context";
 import { createSuiGrpcClient } from "./grpc/client";
 import { withCoreApi, withTransport } from "./sdk";
 import { withGrpcApi } from "./sdk.grpc";
@@ -15,13 +16,14 @@ const unexpectedGraphql = jest.fn(() => {
   throw new Error("GraphQL arm invoked on the gRPC test path");
 });
 
-/** Config is injected per call (ADR-019), so each test picks its transport by passing one of these. */
-const configFor = (transport: "grpc" | "graphql" | undefined): SuiCoinConfig =>
-  ({
-    node: { graphqlUrl: GRAPHQL_URL, grpcUrl: GRPC_URL },
-    status: { type: "active" },
-    features: { transport },
-  }) as unknown as SuiCoinConfig;
+/** Config is injected per call, so each test picks its transport by passing one of these. */
+const configFor = (transport: "grpc" | "graphql" | undefined): SuiResolvedContext =>
+  makeResolvedContext(
+    makeSuiConfig({
+      node: { graphqlUrl: GRAPHQL_URL, grpcUrl: GRPC_URL },
+      features: { transport } as SuiCoinConfig["features"],
+    }),
+  );
 
 const grpcConfig = configFor("grpc");
 
@@ -35,7 +37,7 @@ describe("withGrpcApi", () => {
   it("reads node.grpcUrl, not node.graphqlUrl", async () => {
     await withGrpcApi(grpcConfig, async () => undefined);
 
-    expect(createClientMock).toHaveBeenCalledWith({ url: GRPC_URL });
+    expect(createClientMock).toHaveBeenCalledWith(expect.objectContaining({ url: GRPC_URL }));
   });
 
   it("hands the constructed client to the callback", async () => {

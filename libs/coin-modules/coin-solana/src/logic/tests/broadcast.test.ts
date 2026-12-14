@@ -1,3 +1,4 @@
+import { TEST_LOGGER } from "../../test/logger";
 import {
   Keypair,
   MessageV0,
@@ -100,7 +101,9 @@ describe("broadcast (MSW integration)", () => {
       }),
     );
 
-    await expect(broadcast(api, buildSignedTxBase64())).rejects.toThrow(SolanaTxBlockhashExpired);
+    await expect(broadcast(TEST_LOGGER, api, buildSignedTxBase64())).rejects.toThrow(
+      SolanaTxBlockhashExpired,
+    );
     expect(simulations).toBe(0);
     expect(capturedParams).toEqual([RECENT_BLOCKHASH, { commitment: "processed" }]);
   });
@@ -125,7 +128,9 @@ describe("broadcast (MSW integration)", () => {
       }),
     );
 
-    await expect(broadcast(api, buildDurableNonceTxBase64())).rejects.toThrow(/short-circuit/);
+    await expect(broadcast(TEST_LOGGER, api, buildDurableNonceTxBase64())).rejects.toThrow(
+      /short-circuit/,
+    );
     expect(checks).toBe(0);
     expect(simulations).toBe(1);
   });
@@ -145,7 +150,7 @@ describe("broadcast (MSW integration)", () => {
       }),
     );
 
-    await expect(broadcast(api, txBase64)).rejects.toThrow();
+    await expect(broadcast(TEST_LOGGER, api, txBase64)).rejects.toThrow();
 
     expect(capturedTxParam).toBe(txBase64);
   });
@@ -163,7 +168,7 @@ describe("broadcast (MSW integration)", () => {
       }),
     );
 
-    await expect(broadcast(api, txBase64)).rejects.toThrow(/insufficient lamports/);
+    await expect(broadcast(TEST_LOGGER, api, txBase64)).rejects.toThrow(/insufficient lamports/);
   });
 
   it("should reject when block height is exceeded during confirmation", async () => {
@@ -185,6 +190,6 @@ describe("broadcast (MSW integration)", () => {
       }),
     );
 
-    await expect(broadcast(api, txBase64)).rejects.toThrow();
+    await expect(broadcast(TEST_LOGGER, api, txBase64)).rejects.toThrow();
   });
 });

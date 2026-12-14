@@ -127,6 +127,11 @@ export type Transaction = TransactionCommon & {
   selfTransfer?: boolean;
   /** Optional 512-byte memo field for shielded outputs. */
   memo?: string;
+  /**
+   * ZIP 32 account index of the recipient when it is another account of the same
+   * seed. Set by the send flow, never inferred from the recipient value.
+   */
+  recipientAccountIndex?: number;
   // Coin selection results (populated by prepareTransaction)
   selectedNotes?: SpendableNote[];
   zcashFee?: BigNumber; // ZIP-317 computed fee
@@ -146,6 +151,7 @@ export type TransactionRaw = TransactionCommonRaw & {
   recipientType?: "public" | "private";
   selfTransfer?: boolean;
   memo?: string;
+  recipientAccountIndex?: number;
   zcashFee?: string;
   changeAmount?: string;
 };

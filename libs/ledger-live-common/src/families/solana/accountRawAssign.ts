@@ -5,7 +5,7 @@ import {
   assignToTokenAccountRaw,
   fromOperationExtraRaw,
   toOperationExtraRaw,
-} from "@ledgerhq/coin-solana/serialization";
+} from "./serialization";
 
 /**
  * Solana-specific hooks that persist `stakingResources` (and revive accounts still holding the

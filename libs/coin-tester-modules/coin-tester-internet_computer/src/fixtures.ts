@@ -35,7 +35,7 @@ export const localConfig: IcpCurrencyConfig = {
   },
   name: "Internet Computer",
   unit: { name: "ICP", code: "ICP", magnitude: 8 },
-  node: { url: NODE_URL },
+  gateway: { url: NODE_URL },
 };
 
 /** The legacy bridge keys the account id on the public key, which `sync` reads back from it. */

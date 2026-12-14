@@ -7,6 +7,7 @@ import {
   TableCellContentTitle,
   TableCellItem,
   TableInfoIcon,
+  Tag,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -63,7 +64,17 @@ export function useAssetsTable(assets: readonly AssetTableItem[], options?: UseA
               />
               <TableCellContent>
                 <TableCellContentTitle>
-                  <TruncatedText text={row.original.currency.name} />
+                  <span className="flex items-center gap-8">
+                    <TruncatedText text={row.original.currency.name} />
+                    {row.original.tag ? (
+                      <Tag
+                        appearance="gray"
+                        size="sm"
+                        label={row.original.tag}
+                        data-testid={`w40-asset-row-tag-${assetTestId}`}
+                      />
+                    ) : null}
+                  </span>
                 </TableCellContentTitle>
                 <TableCellContentDescription>
                   {row.original.currency.ticker}

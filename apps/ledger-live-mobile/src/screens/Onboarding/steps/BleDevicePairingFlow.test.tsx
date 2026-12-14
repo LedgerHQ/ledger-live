@@ -5,6 +5,7 @@ import { getDeviceModel } from "@ledgerhq/devices";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { render, screen } from "@tests/test-renderer";
 import { ScreenName } from "~/const";
+import { i18n } from "~/context/Locale";
 import type { OnboardingNavigatorParamList } from "~/components/RootNavigator/types/OnboardingNavigator";
 import OnboardingBleDevicePairingFlow from "./BleDevicePairingFlow";
 
@@ -29,13 +30,19 @@ describe("OnboardingBleDevicePairingFlow", () => {
   it("should scan for touchscreen devices when opened from the sync-onboarding deep link", async () => {
     renderPairingFlow();
 
-    expect(await screen.findByText("Looking for devices")).toBeVisible();
+    expect(
+      await screen.findByText(i18n.t("blePairingFlow.scanning.withoutProductName.title")),
+    ).toBeVisible();
   });
 
   it("should scan for the device model it was opened with", async () => {
     renderPairingFlow({ filterByDeviceModelId: DeviceModelId.europa });
 
     const { productName } = getDeviceModel(DeviceModelId.europa);
-    expect(await screen.findByText(`Looking for ${productName}...`)).toBeVisible();
+    expect(
+      await screen.findByText(
+        i18n.t("blePairingFlow.scanning.withProductName.title", { productName }),
+      ),
+    ).toBeVisible();
   });
 });

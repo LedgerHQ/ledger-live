@@ -7,13 +7,6 @@ import { act, render, screen } from "@tests/test-renderer";
 import PerpsDepositScreen from "../PerpsDepositScreen";
 
 const mockOpenDrawer = jest.fn();
-jest.mock("@ledgerhq/live-common/wallet-api/Perps/deposit/useWalletApiSpendableBalance", () => ({
-  useWalletApiSpendableBalance: (account?: { spendableBalance: unknown }) => ({
-    balance: account?.spendableBalance,
-    isRefreshing: false,
-  }),
-}));
-
 jest.mock("LLM/features/ModularDrawer", () => ({
   useModularDrawerController: () => ({ openDrawer: mockOpenDrawer }),
 }));

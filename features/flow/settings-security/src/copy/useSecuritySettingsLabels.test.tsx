@@ -10,7 +10,7 @@ describe("useSecuritySettingsLabels", () => {
     const labels = renderLabels(null);
 
     expect(labels.hideBalance.title).toBe("Hide balance");
-    expect(labels.appLock.title).toBe("App lock");
+    expect(labels.appLock.title).toBe("Password");
     expect(labels.changePassword.action).toBe("Change");
     expect(labels.autoLock.title).toBe("Auto-lock");
     expect(labels.mevProtection).toMatchObject({
@@ -40,6 +40,6 @@ describe("useSecuritySettingsLabels", () => {
 
     expect(biometrics.title).toBe(name);
     expect(biometrics.description).toBe(`Use ${name} to open the app.`);
-    expect(biometrics.disabledDescription).toBe(`To enable ${name}, turn on "App lock".`);
+    expect(biometrics.disabledDescription).toBe(`To enable ${name}, turn on "Password".`);
   });
 });

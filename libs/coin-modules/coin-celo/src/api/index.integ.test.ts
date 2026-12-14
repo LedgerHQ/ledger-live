@@ -1,18 +1,13 @@
-import type { EvmConfigInfo } from "@ledgerhq/coin-evm/config";
 import type {
   AssetInfo,
   BlockOperation,
   Operation,
 } from "@ledgerhq/coin-module-framework/api/index";
-import type { Context } from "@ledgerhq/coin-module-framework/config";
-import { celoDefaults } from "../config";
+import { createMockContext } from "../fixtures/config";
 import { createApi } from "./index";
 import { isGoldToken } from "./goldToken";
 
-const context: Context<EvmConfigInfo> = {
-  config: async () => celoDefaults.celo,
-  logger: () => {},
-};
+const context = createMockContext();
 
 const CELO_HOLDER = "0x383d91Eb81a9B4Ba22441990839b10048257E2C7";
 const USDT: AssetInfo = {

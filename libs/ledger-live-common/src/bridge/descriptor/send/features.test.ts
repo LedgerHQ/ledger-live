@@ -150,3 +150,35 @@ describe("sendFeatures.canSendMax", () => {
     expect(sendFeatures.canSendMax(ethereum)).toBe(true);
   });
 });
+
+describe("sendFeatures.getRecipientAccountPatchBuilder", () => {
+  const previousShieldedEnabled = isZcashShieldedEnabled();
+  const params = (recipient: string) => ({
+    account: { type: "Account", id: "a", currency: { family: "zcash" } } as never,
+    recipient,
+    accounts: [],
+    transaction: { family: "zcash" },
+  });
+
+  beforeEach(() => {
+    setZcashShieldedEnabled(true);
+  });
+
+  afterEach(() => {
+    setZcashShieldedEnabled(previousShieldedEnabled);
+  });
+
+  it("returns an empty patch for a family that declares no recipient account", () => {
+    expect(sendFeatures.getRecipientAccountPatchBuilder(ethereum)(params("0xabc"))).toEqual({});
+  });
+
+  it("returns an empty patch for an undefined currency", () => {
+    expect(sendFeatures.getRecipientAccountPatchBuilder(undefined)(params("0xabc"))).toEqual({});
+  });
+
+  it("returns Zcash's builder, which clears the declaration for a non-sibling recipient", () => {
+    expect(sendFeatures.getRecipientAccountPatchBuilder(zcash)(params("u1unknown"))).toEqual({
+      recipientAccountIndex: undefined,
+    });
+  });
+});

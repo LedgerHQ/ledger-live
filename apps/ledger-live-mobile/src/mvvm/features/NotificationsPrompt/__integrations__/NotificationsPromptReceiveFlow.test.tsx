@@ -9,6 +9,7 @@ import {
   withFlagOverrides,
   act,
 } from "@tests/test-renderer";
+import { i18n } from "~/context/Locale";
 import storage from "LLM/storage";
 import ReceiveFundsNavigator from "~/components/RootNavigator/ReceiveFundsNavigator";
 import { NavigatorName, ScreenName } from "~/const";
@@ -129,18 +130,18 @@ describe("NotificationsPrompt receive flow", () => {
           ...state.notifications,
           permissionStatus: AuthorizationStatus.NOT_DETERMINED,
         },
+        settingsNotifications: {
+          ...state.settingsNotifications,
+          areNotificationsAllowed: true,
+        },
         settings: {
           ...state.settings,
           readOnlyModeEnabled: true,
-          notifications: {
-            ...state.settings.notifications,
-            areNotificationsAllowed: true,
-          },
         },
       })),
     });
 
-    await user.press(await screen.findByText(/^continue$/i));
+    await user.press(await screen.findByText(i18n.t("common.continue")));
     await waitFor(() => expect(screen.getByTestId("button-receive-confirmation")).toBeVisible());
 
     const backButtons = screen.getAllByTestId("navigation-header-back-button");
@@ -150,7 +151,7 @@ describe("NotificationsPrompt receive flow", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText(/maybe later/i)).toBeVisible();
+      expect(screen.getByText(i18n.t("notifications.prompt.later"))).toBeVisible();
     });
     expect(track).toHaveBeenCalledWith("attempt_to_trigger_push_notification_drawer_after_action", {
       action: "receive",
@@ -160,7 +161,7 @@ describe("NotificationsPrompt receive flow", () => {
       skipReason: undefined,
       drawerPromptTarget: "globalPushNotifications",
     });
-    const allowNotificationsButton = screen.getByText(/allow notifications/i);
+    const allowNotificationsButton = screen.getByText(i18n.t("notifications.prompt.allow"));
     expect(allowNotificationsButton).toBeVisible();
     await user.press(allowNotificationsButton);
     expect(track).toHaveBeenCalledWith("button_clicked", {
@@ -191,20 +192,20 @@ describe("NotificationsPrompt receive flow", () => {
             ...state.notifications,
             permissionStatus: AuthorizationStatus.AUTHORIZED,
           },
+          settingsNotifications: {
+            ...state.settingsNotifications,
+            areNotificationsAllowed: true,
+            transactionsAlertsCategory: false,
+          },
           settings: {
             ...state.settings,
             readOnlyModeEnabled: true,
-            notifications: {
-              ...state.settings.notifications,
-              areNotificationsAllowed: true,
-              transactionsAlertsCategory: false,
-            },
           },
         }),
       ),
     });
 
-    await user.press(await screen.findByText(/^continue$/i));
+    await user.press(await screen.findByText(i18n.t("common.continue")));
     await waitFor(() => expect(screen.getByTestId("button-receive-confirmation")).toBeVisible());
 
     const backButtons = screen.getAllByTestId("navigation-header-back-button");
@@ -214,12 +215,12 @@ describe("NotificationsPrompt receive flow", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText(/know the status of your money/i)).toBeVisible();
+      expect(
+        screen.getByText(i18n.t("notifications.prompt.transactionsAlerts.title")),
+      ).toBeVisible();
     });
-    expect(
-      screen.getByText(/real-time alerts when your crypto is sent or received/i),
-    ).toBeVisible();
-    expect(screen.queryByText(/don't miss what matters/i)).not.toBeOnTheScreen();
-    expect(screen.getByText(/allow notifications/i)).toBeVisible();
+    expect(screen.getByText(i18n.t("notifications.prompt.transactionsAlerts.desc"))).toBeVisible();
+    expect(screen.queryByText(i18n.t("notifications.prompt.title"))).not.toBeOnTheScreen();
+    expect(screen.getByText(i18n.t("notifications.prompt.allow"))).toBeVisible();
   });
 });

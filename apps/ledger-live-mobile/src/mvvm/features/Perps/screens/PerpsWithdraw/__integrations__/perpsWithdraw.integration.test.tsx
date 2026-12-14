@@ -172,7 +172,8 @@ describe("PerpsWithdraw integration", () => {
       {
         overrideInitialState: state => ({
           ...state,
-          settings: { ...state.settings, counterValue: "EUR" },
+          settings: state.settings,
+          settingsCurrency: { counterValue: "EUR" },
           accounts: { ...state.accounts, active: [sourceAccount, ethAccount] },
         }),
       },

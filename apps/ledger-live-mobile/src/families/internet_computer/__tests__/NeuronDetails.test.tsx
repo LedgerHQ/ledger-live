@@ -1,9 +1,7 @@
 import {
   E8S_PER_ICP,
-  ICP_FEES,
   KNOWN_TOPICS,
   MAX_HOT_KEYS_PER_NEURON,
-  MIN_NEURON_STAKE,
   NNS_CLEAR_FOLLOWING_AFTER_SECONDS,
   NNS_MAXIMUM_DISSOLVE_DELAY,
   NNS_START_REDUCING_VOTING_POWER_AFTER_SECONDS,
@@ -13,9 +11,14 @@ import {
   SECONDS_IN_MONTH,
 } from "@ledgerhq/live-common/families/internet_computer/consts";
 import {
+  DEFAULT_MIN_NEURON_STAKE,
+  DEFAULT_TRANSFER_FEE,
+} from "@ledgerhq/live-common/families/internet_computer/tuning";
+import {
   NeuronState,
   type ICPNeuron,
 } from "@ledgerhq/live-common/families/internet_computer/types";
+import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
 import { render, screen } from "@tests/test-renderer";
 import BigNumber from "bignumber.js";
 import React from "react";
@@ -29,16 +32,18 @@ let neuron = makeHealthyNeuron();
 let principal = CONTROLLER;
 // Funded by default: the top-up action is hidden when the balance cannot cover the transfer fee, so a
 // zero-balance fixture would leave the tests around it passing without rendering the action at all.
-let spendableBalance = new BigNumber(MIN_NEURON_STAKE);
+let spendableBalance = new BigNumber(DEFAULT_MIN_NEURON_STAKE);
 // Topping up reuses the stake nonce of the transfer that created the neuron, which only this
 // account's own history holds. True by default so the tests around the action render it at all.
 let canTopUp = true;
+// A test that rerenders the same screen pins the account, so its currency object stays identical.
+let pinnedAccount: ReturnType<typeof makeICPAccount> | undefined;
 
 const mockNavigate = jest.fn();
 
 jest.mock("LLM/hooks/useAccountScreen", () => ({
   useAccountScreen: () => ({
-    account: makeICPAccount({ neurons: [neuron], spendableBalance }),
+    account: pinnedAccount ?? makeICPAccount({ neurons: [neuron], spendableBalance }),
     parentAccount: null,
   }),
 }));
@@ -92,7 +97,7 @@ const dissolved = (overrides: Partial<ICPNeuron> = {}) =>
     state: NeuronState.Dissolved,
     dissolveDelaySeconds: 0n,
     dissolveState: { WhenDissolvedTimestampSeconds: BigInt(NOW_SECONDS - SECONDS_IN_DAY) },
-    cachedNeuronStakeE8s: BigInt(MIN_NEURON_STAKE),
+    cachedNeuronStakeE8s: BigInt(DEFAULT_MIN_NEURON_STAKE),
     ...overrides,
   });
 
@@ -124,8 +129,9 @@ describe("NeuronDetails", () => {
     nowSpy = jest.spyOn(Date, "now").mockReturnValue(FIXED_NOW_MSECS);
     neuron = makeHealthyNeuron({ controller: CONTROLLER });
     principal = CONTROLLER;
-    spendableBalance = new BigNumber(MIN_NEURON_STAKE);
+    spendableBalance = new BigNumber(DEFAULT_MIN_NEURON_STAKE);
     canTopUp = true;
+    pinnedAccount = undefined;
     mockNavigate.mockClear();
   });
 
@@ -211,7 +217,7 @@ describe("NeuronDetails", () => {
   it("reads a dissolving neuron as dissolved once its unlock time has passed", () => {
     neuron = dissolving({
       dissolveState: { WhenDissolvedTimestampSeconds: BigInt(NOW_SECONDS - 1) },
-      cachedNeuronStakeE8s: BigInt(MIN_NEURON_STAKE),
+      cachedNeuronStakeE8s: BigInt(DEFAULT_MIN_NEURON_STAKE),
     });
 
     renderDetails();
@@ -263,7 +269,7 @@ describe("NeuronDetails", () => {
   // The canister refuses both commands on a spawning neuron, and each refusal costs a device
   // signature to discover.
   it("offers neither maturity action on a neuron that is spawning", () => {
-    neuron = spawning({ maturityE8sEquivalent: BigInt(2 * MIN_NEURON_STAKE) });
+    neuron = spawning({ maturityE8sEquivalent: BigInt(2 * DEFAULT_MIN_NEURON_STAKE) });
 
     renderDetails();
 
@@ -273,7 +279,7 @@ describe("NeuronDetails", () => {
 
   // Dissolved rules out staking maturity but not spawning it, so the two gates cannot share a rule.
   it("keeps the spawn on a dissolved neuron while withholding the stake", () => {
-    neuron = dissolved({ maturityE8sEquivalent: BigInt(2 * MIN_NEURON_STAKE) });
+    neuron = dissolved({ maturityE8sEquivalent: BigInt(2 * DEFAULT_MIN_NEURON_STAKE) });
 
     renderDetails();
 
@@ -284,7 +290,7 @@ describe("NeuronDetails", () => {
   // A top-up is a ledger transfer with no minimum, so the only bound is covering the fee. Below that
   // every amount comes back as NotEnoughBalance and the send flow is a dead end.
   it("hides the top-up action when the balance cannot cover the transfer fee", () => {
-    spendableBalance = new BigNumber(ICP_FEES);
+    spendableBalance = new BigNumber(DEFAULT_TRANSFER_FEE);
 
     renderDetails();
 
@@ -430,7 +436,7 @@ describe("NeuronDetails", () => {
   it("shows staked maturity under both the maturity total and the voting-power base", () => {
     neuron = makeHealthyNeuron({
       controller: CONTROLLER,
-      stakedMaturityE8sEquivalent: BigInt(MIN_NEURON_STAKE),
+      stakedMaturityE8sEquivalent: BigInt(DEFAULT_MIN_NEURON_STAKE),
     });
 
     renderDetails();
@@ -443,9 +449,9 @@ describe("NeuronDetails", () => {
   it("quotes the stake net of fees beside the staked maturity the bonuses multiply", () => {
     neuron = makeHealthyNeuron({
       controller: CONTROLLER,
-      cachedNeuronStakeE8s: BigInt(10 * MIN_NEURON_STAKE),
-      neuronFeesE8s: BigInt(0.5 * MIN_NEURON_STAKE),
-      stakedMaturityE8sEquivalent: BigInt(2 * MIN_NEURON_STAKE),
+      cachedNeuronStakeE8s: BigInt(10 * DEFAULT_MIN_NEURON_STAKE),
+      neuronFeesE8s: BigInt(0.5 * DEFAULT_MIN_NEURON_STAKE),
+      stakedMaturityE8sEquivalent: BigInt(2 * DEFAULT_MIN_NEURON_STAKE),
     });
 
     renderDetails();
@@ -491,7 +497,7 @@ describe("NeuronDetails", () => {
   it("drops the Advanced heading along with the split action it was introducing", () => {
     neuron = makeHealthyNeuron({
       controller: CONTROLLER,
-      cachedNeuronStakeE8s: BigInt(2 * MIN_NEURON_STAKE),
+      cachedNeuronStakeE8s: BigInt(2 * DEFAULT_MIN_NEURON_STAKE),
     });
 
     renderDetails();
@@ -503,13 +509,41 @@ describe("NeuronDetails", () => {
   it("keeps the Advanced section for a neuron with stake enough to split", () => {
     neuron = makeHealthyNeuron({
       controller: CONTROLLER,
-      cachedNeuronStakeE8s: BigInt(2 * MIN_NEURON_STAKE + ICP_FEES),
+      cachedNeuronStakeE8s: BigInt(2 * DEFAULT_MIN_NEURON_STAKE + DEFAULT_TRANSFER_FEE),
     });
 
     renderDetails();
 
     expect(screen.getByText("Advanced")).toBeVisible();
     expect(screen.getByText("Split neuron")).toBeVisible();
+  });
+
+  it("follows a config change while the same account stays mounted", () => {
+    neuron = makeHealthyNeuron({
+      controller: CONTROLLER,
+      cachedNeuronStakeE8s: BigInt(2 * DEFAULT_MIN_NEURON_STAKE + DEFAULT_TRANSFER_FEE),
+    });
+    pinnedAccount = makeICPAccount({ neurons: [neuron], spendableBalance });
+    const { rerender } = renderDetails();
+    expect(screen.getByText("Split neuron")).toBeVisible();
+
+    try {
+      LiveConfig.setOverride("config_currency_internet_computer", {
+        fees: { transferFee: 2 * DEFAULT_TRANSFER_FEE },
+      });
+      rerender(
+        <NeuronDetails
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          navigation={{ navigate: mockNavigate } as any}
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          route={{ params: { accountId: "icp-1", neuronId: "1" } } as any}
+        />,
+      );
+
+      expect(screen.queryByText("Split neuron")).toBeNull();
+    } finally {
+      LiveConfig.setAllOverrides({});
+    }
   });
 
   it("keeps a row that carries a value when it has no action, even at zero", () => {

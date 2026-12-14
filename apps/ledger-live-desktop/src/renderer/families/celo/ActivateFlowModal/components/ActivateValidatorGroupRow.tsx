@@ -24,6 +24,7 @@ type Props = {
   onClick?: () => void;
   unit: Unit;
   amount: BigNumber;
+  ledgerValidator: string;
 };
 const CeloActivateValidatorGroupRow = ({
   validatorGroup,
@@ -32,6 +33,7 @@ const CeloActivateValidatorGroupRow = ({
   unit,
   currency,
   amount,
+  ledgerValidator,
 }: Props) => {
   const explorerView = getDefaultExplorerView(currency);
   const onExternalLink = useCallback(() => {
@@ -49,7 +51,7 @@ const CeloActivateValidatorGroupRow = ({
       }}
       icon={
         <IconContainer isSR>
-          {isDefaultValidatorGroup(validatorGroup) ? (
+          {isDefaultValidatorGroup(validatorGroup, ledgerValidator) ? (
             <Logo size={16} />
           ) : (
             <FirstLetterIcon label={validatorGroup.name} />

@@ -3,11 +3,11 @@ import type { AccountLike, Operation } from "@ledgerhq/types-live";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { renderHook, withFlagOverrides } from "@tests/test-renderer";
-import { useWebviewState, useUiHook } from "./helpers";
+import { useWebviewState, useUiHook, useSelectAccount } from "./helpers";
 import { getInitialURL } from "@ledgerhq/live-common/wallet-api/helpers";
 import type { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
 import { NavigatorName, ScreenName } from "~/const";
-import prepareSignTransaction from "./liveSDKLogic";
+import { prepareSignTransaction } from "@ledgerhq/live-common/wallet-api/logic/signTransaction";
 import { isUrlAllowedByManifestDomains } from "@ledgerhq/live-common/wallet-api/manifestDomainUtils";
 import { act } from "@testing-library/react-native";
 import { BridgeSession } from "@ledgerhq/live-common/wallet-api/bridgeSession";
@@ -37,7 +37,7 @@ jest.mock("@ledgerhq/live-common/wallet-api/manifestDomainUtils", () => ({
   isUrlAllowedByManifestDomains: jest.fn(() => true),
 }));
 
-jest.mock("@ledgerhq/live-common/wallet-api/react", () => ({
+jest.mock("@ledgerhq/live-common/wallet-api/react/safeGetRefValue", () => ({
   safeGetRefValue: jest.fn(),
   ExchangeType: { 0: "SWAP", SWAP: 0 },
 }));
@@ -66,9 +66,9 @@ jest.mock("./domainCheckReport", () => ({
 
 jest.mock("./closePlatformExchange", () => ({ closePlatformExchange: jest.fn() }));
 
-jest.mock("./liveSDKLogic", () => ({
-  __esModule: true,
-  default: jest.fn(),
+jest.mock("@ledgerhq/live-common/wallet-api/logic/signTransaction", () => ({
+  ...jest.requireActual("@ledgerhq/live-common/wallet-api/logic/signTransaction"),
+  prepareSignTransaction: jest.fn(),
 }));
 
 const mockManifest: LiveAppManifest = {
@@ -357,6 +357,7 @@ describe("useUiHook - transaction.sign device-intent branching", () => {
           manifest: mockManifest,
           requestDeviceIntentSign: mockRequestDeviceIntentSign,
           requestDeviceIntentSignMessage: jest.fn(),
+          requestDeviceIntentSignRaw: jest.fn(),
         }),
       {
         overrideInitialState: withFlagOverrides({
@@ -392,17 +393,18 @@ describe("useUiHook - transaction.sign device-intent branching", () => {
     expect(mockRequestDeviceIntentSign).not.toHaveBeenCalled();
   });
 
-  it("requests the device-intent signature drawer when the flag is enabled and fees are provided", async () => {
+  it("requests the device-intent signature drawer synchronously when the flag is enabled and fees are provided", async () => {
     const { promise, onSuccess, onError } = invokeSign(
       { canEditFees: false, hasFeesProvided: true },
       { enabled: true, params: { enabledManifestIds: ["test-app"] } },
     );
     await promise;
 
+    expect(prepareSignTransaction).not.toHaveBeenCalled();
     expect(mockRequestDeviceIntentSign).toHaveBeenCalledWith(
       expect.objectContaining({
         account,
-        transaction: preparedTx,
+        liveTx: {},
         manifestId: mockManifest.id,
         manifestName: mockManifest.name,
         requestGroupId: "wc-topic",
@@ -438,26 +440,47 @@ describe("useUiHook - transaction.sign device-intent branching", () => {
   });
 });
 
-describe("useUiHook - transaction.signRaw attribution", () => {
-  it("forwards the manifest through the raw-sign navigator", () => {
-    const { result } = renderHook(() =>
-      useUiHook({
-        manifest: mockManifest,
-        requestDeviceIntentSign: jest.fn(),
-        requestDeviceIntentSignMessage: jest.fn(),
-      }),
-    );
+describe("useUiHook - transaction.signRaw device-intent branching", () => {
+  const mockRequestDeviceIntentSignRaw = jest.fn();
+  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
+  const account = { id: "js:2:cosmos:cosmos1:", type: "Account" } as unknown as AccountLike;
 
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  function invokeSignRaw(deviceIntentSignFlag: DeviceIntentSignFlagOverride) {
+    const onSuccess = jest.fn();
+    const onError = jest.fn();
+    const { result } = renderHook(
+      () =>
+        useUiHook({
+          manifest: mockManifest,
+          requestDeviceIntentSign: jest.fn(),
+          requestDeviceIntentSignMessage: jest.fn(),
+          requestDeviceIntentSignRaw: mockRequestDeviceIntentSignRaw,
+        }),
+      {
+        overrideInitialState: withFlagOverrides({
+          llmWalletApiDeviceIntentSign: deviceIntentSignFlag,
+        }),
+      },
+    );
     result.current["transaction.signRaw"]!({
-      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
-      account: { id: "js:2:cosmos:cosmos1:", type: "Account" } as unknown as AccountLike,
+      account,
       parentAccount: undefined,
       transaction: "{}",
       broadcast: true,
-      options: { hwAppId: "Cosmos", dependencies: [] },
-      onSuccess: jest.fn(),
-      onError: jest.fn(),
+      options: { hwAppId: "Cosmos", dependencies: ["Ethereum"] },
+      requestGroupId: "wc-topic",
+      onSuccess,
+      onError,
     });
+    return { onSuccess, onError };
+  }
+
+  it("forwards the manifest through the raw-sign navigator when the flag is disabled", () => {
+    invokeSignRaw({ enabled: false });
 
     expect(mockNavigate).toHaveBeenCalledWith(
       NavigatorName.SignRawTransaction,
@@ -469,6 +492,29 @@ describe("useUiHook - transaction.signRaw attribution", () => {
         }),
       }),
     );
+    expect(mockRequestDeviceIntentSignRaw).not.toHaveBeenCalled();
+  });
+
+  it("requests the device-intent raw drawer when the flag is enabled", () => {
+    const { onSuccess, onError } = invokeSignRaw({
+      enabled: true,
+      params: { enabledManifestIds: ["test-app"] },
+    });
+
+    expect(mockRequestDeviceIntentSignRaw).toHaveBeenCalledWith({
+      account,
+      parentAccount: undefined,
+      transaction: "{}",
+      broadcast: true,
+      appName: "Cosmos",
+      dependencies: ["Ethereum"],
+      manifestId: mockManifest.id,
+      manifestName: mockManifest.name,
+      requestGroupId: "wc-topic",
+      onSuccess,
+      onError,
+    });
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 });
 
@@ -493,6 +539,7 @@ describe("useUiHook - message.sign device-intent branching", () => {
           manifest: mockManifest,
           requestDeviceIntentSign: jest.fn(),
           requestDeviceIntentSignMessage: mockRequestDeviceIntentSignMessage,
+          requestDeviceIntentSignRaw: jest.fn(),
         }),
       {
         overrideInitialState: withFlagOverrides({
@@ -558,6 +605,7 @@ describe("useUiHook - account.request cancel navigation", () => {
         manifest: mockManifest,
         requestDeviceIntentSign: jest.fn(),
         requestDeviceIntentSignMessage: jest.fn(),
+        requestDeviceIntentSignRaw: jest.fn(),
         ...opts,
       }),
     );
@@ -609,6 +657,7 @@ describe("useUiHook - account.request of a closed session", () => {
         bridgeSessionRef: { current: session },
         requestDeviceIntentSign: jest.fn(),
         requestDeviceIntentSignMessage: jest.fn(),
+        requestDeviceIntentSignRaw: jest.fn(),
         onAccountRequestCancel,
         onAccountRequestSuccess,
       }),
@@ -685,6 +734,7 @@ describe("useUiHook - exchange device of a bridge session", () => {
         bridgeSessionRef,
         requestDeviceIntentSign: jest.fn(),
         requestDeviceIntentSignMessage: jest.fn(),
+        requestDeviceIntentSignRaw: jest.fn(),
       }),
     );
     return { result, bridgeSessionRef };
@@ -860,6 +910,7 @@ describe("useUiHook - transaction.broadcast", () => {
           manifest: mockManifest,
           requestDeviceIntentSign: jest.fn(),
           requestDeviceIntentSignMessage: jest.fn(),
+          requestDeviceIntentSignRaw: jest.fn(),
           onTransactionBroadcast,
         }),
       {
@@ -898,5 +949,92 @@ describe("useUiHook - transaction.broadcast", () => {
       .accounts.active[0].pendingOperations.map(operation => operation.hash);
     expect(pendingHashes).toEqual(["0xswaphash"]);
     expect(onTransactionBroadcast).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("useSelectAccount", () => {
+  const solanaManifest: LiveAppManifest = {
+    ...mockManifest,
+    id: "solana-dapp",
+    name: "Solana Dapp",
+    dapp: {
+      provider: "solana",
+      nanoApp: "Solana",
+      networks: [{ currency: "solana", cluster: "mainnet-beta" }],
+    },
+  };
+  const evmManifest: LiveAppManifest = {
+    ...mockManifest,
+    id: "evm-dapp",
+    name: "Evm Dapp",
+    dapp: {
+      provider: "evm",
+      nanoApp: "Ethereum",
+      networks: [
+        { currency: "ethereum", chainID: 1 },
+        { currency: "polygon", chainID: 137 },
+      ],
+    },
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it("opens the drawer filtered on the Solana currency of a Solana manifest", () => {
+    const { result } = renderHook(() =>
+      useSelectAccount({ manifest: solanaManifest, setCurrentAccountHistDb: jest.fn() }),
+    );
+
+    act(() => {
+      result.current.handleAddAccountPress();
+    });
+
+    expect(result.current.currencyIds).toEqual(["solana"]);
+    expect(mockOpenDrawer).toHaveBeenCalledWith(
+      expect.objectContaining({
+        currencies: ["solana"],
+        areCurrenciesFiltered: true,
+        enableAccountSelection: true,
+        flow: "Solana Dapp",
+      }),
+    );
+  });
+
+  it("opens the drawer filtered on every network currency of an EVM manifest", () => {
+    const { result } = renderHook(() =>
+      useSelectAccount({ manifest: evmManifest, setCurrentAccountHistDb: jest.fn() }),
+    );
+
+    act(() => {
+      result.current.handleAddAccountPress();
+    });
+
+    expect(mockOpenDrawer).toHaveBeenCalledWith(
+      expect.objectContaining({ currencies: ["ethereum", "polygon"], flow: "Evm Dapp" }),
+    );
+  });
+
+  it("stores the selected Solana account as the current account of the manifest", () => {
+    const setCurrentAccountHistDb = jest.fn();
+    const account = genAccount("solana-selected", {
+      currency: getCryptoCurrencyById("solana"),
+    });
+    const { result } = renderHook(() =>
+      useSelectAccount({ manifest: solanaManifest, setCurrentAccountHistDb }),
+    );
+
+    act(() => {
+      result.current.handleAddAccountPress();
+    });
+    act(() => {
+      mockOpenDrawer.mock.calls[0][0].onAccountSelected(account, undefined);
+    });
+
+    expect(result.current.currentAccount).toBe(account);
+    const updater = setCurrentAccountHistDb.mock.calls[0][0];
+    expect(updater({ currentAccountHist: {} })).toEqual({
+      currentAccountHist: { "solana-dapp": account.id },
+    });
   });
 });

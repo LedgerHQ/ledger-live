@@ -6,6 +6,7 @@ import {
   TooltipTrigger,
   TooltipContent,
 } from "@ledgerhq/lumen-ui-react";
+import { cn } from "LLD/utils/cn";
 import type { TopBarAction } from "../types";
 
 type TopBarActionButtonProps = TopBarAction;
@@ -50,7 +51,7 @@ export function TopBarActionButton({
       onContextMenu={handleContextMenu}
       data-testid={testId}
       disabled={!isInteractive}
-      className={`rounded-full${className ? ` ${className}` : ""}`}
+      className={cn("rounded-full", className)}
     >
       {cta}
     </Button>

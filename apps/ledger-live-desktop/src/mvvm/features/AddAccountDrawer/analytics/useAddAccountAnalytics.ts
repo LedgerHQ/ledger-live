@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { track } from "@shared/analytics";
 import { AddAccountEventName, AddAccountEventParams } from "./addAccount.types";
+import { useAddAccountFlowKind } from "./AddAccountFlowKind";
 
 type TrackAddAccountEvent = <T extends AddAccountEventName>(
   eventName: T,
@@ -8,9 +9,13 @@ type TrackAddAccountEvent = <T extends AddAccountEventName>(
 ) => void;
 
 const useAddAccountAnalytics = () => {
-  const trackAddAccountEvent = useCallback<TrackAddAccountEvent>((eventName, params) => {
-    track(eventName, params);
-  }, []);
+  const addAccountFlow = useAddAccountFlowKind();
+  const trackAddAccountEvent = useCallback<TrackAddAccountEvent>(
+    (eventName, params) => {
+      track(eventName, { ...params, addAccountFlow });
+    },
+    [addAccountFlow],
+  );
 
   return { trackAddAccountEvent };
 };

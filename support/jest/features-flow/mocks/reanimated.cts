@@ -21,12 +21,36 @@ function passthroughValue(value) {
   return value;
 }
 
+function chainable() {
+  const animation = {
+    delay: () => animation,
+    duration: () => animation,
+    easing: () => animation,
+  };
+  return animation;
+}
+
+class Keyframe {
+  duration() {
+    return this;
+  }
+}
+
+function LayoutAnimationConfig({ children }) {
+  return children;
+}
+
 module.exports = {
   __esModule: true,
+  css: { create: passthroughValue, keyframes: passthroughValue },
+  cubicBezier: () => "cubic-bezier",
   Easing: { bezier: () => passthroughValue },
-  default: { View: AnimatedView },
-  FadeIn: { duration: () => ({}) },
-  FadeInUp: { duration: () => ({}) },
+  default: { View: AnimatedView, Text: "Text" },
+  FadeIn: chainable(),
+  FadeInUp: chainable(),
+  FadeOut: chainable(),
+  Keyframe,
+  LayoutAnimationConfig,
   LinearTransition: { duration: () => ({}) },
   makeMutable,
   useSharedValue,

@@ -1,18 +1,8 @@
-import { CryptoOrTokenCurrency } from "@domain/entity-currency";
-import { Account, AccountLike, TokenAccount } from "@ledgerhq/types-live";
+import { AccountLike } from "@ledgerhq/types-live";
 import { ScreenName } from "~/const";
 import { CryptoVariant } from "LLM/features/Crypto/screens/CryptoScreen/types";
 
 export type AccountsNavigatorParamList = {
-  [ScreenName.Accounts]:
-    | {
-        currency?: string;
-        search?: string;
-        address?: string;
-        currencyTicker?: string;
-        currencyId?: string;
-      }
-    | undefined;
   [ScreenName.Account]: {
     account?: AccountLike;
     accountId?: string;
@@ -21,17 +11,6 @@ export type AccountsNavigatorParamList = {
     currencyType?: "CryptoCurrency" | "TokenCurrency";
   };
   [ScreenName.Assets]: undefined;
-  [ScreenName.Asset]: {
-    currency?: CryptoOrTokenCurrency;
-    currencyId?: string;
-  };
-  [ScreenName.AccountsList]: {
-    sourceScreenName: ScreenName;
-    showHeader?: boolean;
-    canAddAccount?: boolean;
-    isSyncEnabled?: boolean;
-    specificAccounts?: Account[] | TokenAccount[];
-  };
   [ScreenName.CryptoAddresses]: {
     sourceScreenName: ScreenName;
     accountIds?: string[];

@@ -72,7 +72,7 @@ function rowsOf(descriptor: AccountDescriptor, update: UpdateView, fiat: Fiat | 
     return undefined;
   }
   const { changes, unmapped } = changesOf(descriptor, deltas);
-  const blockHeight = update.block?.height ?? null;
+  const confirmed = update.block?.height != null;
   const fee = abs(BigInt(update.fee.amount));
   const date = isoDate(update.time);
   const rows: AccountOperation[] = [];
@@ -89,7 +89,7 @@ function rowsOf(descriptor: AccountDescriptor, update: UpdateView, fiat: Fiat | 
       fee: parentId === undefined ? fee.toString() : "0",
       senders: update.senders ?? [],
       recipients: update.recipients ?? [],
-      blockHeight,
+      confirmed,
       date,
       hasFailed: update.failed,
       parentId,
@@ -99,7 +99,7 @@ function rowsOf(descriptor: AccountDescriptor, update: UpdateView, fiat: Fiat | 
     rows.push(parsed.data);
     parentId ??= parsed.data.id;
   }
-  return { rows, unmapped, pending: blockHeight === null };
+  return { rows, unmapped, pending: !confirmed };
 }
 
 /** Pending first, then in the service's newest-first order, each token row right after its parent. */

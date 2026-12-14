@@ -1,0 +1,12 @@
+{
+  "converted": [],
+  "leftInPlace": [
+    {
+      "component": "FlexBoxProps",
+      "prop": "*",
+      "line": 1,
+      "reason": "props-type-import",
+      "action": "kept"
+    }
+  ]
+}

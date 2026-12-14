@@ -49,7 +49,6 @@ test.describe("Swap - deeplinks", () => {
 
   test.use({
     teamOwner: Team.SWAP,
-    userdata: "skip-onboarding-with-last-seen-device",
     speculosApp: AppInfos.EXCHANGE,
     cliCommandsOnApp: [
       [

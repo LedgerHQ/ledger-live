@@ -70,8 +70,7 @@ features/flow/flow-contacts-delete-address/src/
 ├── createContactAddressDeletePort.ts
 ├── useDeleteAddressFlowViewModel.ts # the ViewModel: the React hook over model/
 ├── types.ts
-├── exports.ts
-└── index.ts                         # ./exports + the dialog and its contract, on both platforms
+└── index.ts                         # re-exports the package API directly, plus the dialog and its contract, on both platforms
 ```
 
 ## Flow slice and logic: `@features/flow-pay-balance`
@@ -89,8 +88,7 @@ features/flow/pay-balance/src/
 │   ├── types.ts
 │   └── index.ts                     # exported as @features/flow-pay-balance/state
 ├── types.ts
-├── exports.ts
-└── index.ts
+└── index.ts                         # re-exports the package API directly
 ```
 
 A component with its own state, such as `components/Hero/`, follows the same trio as a screen:

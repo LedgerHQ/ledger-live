@@ -49,7 +49,8 @@ const withCounterValue =
   (ticker: string) =>
   (state: State): State => ({
     ...state,
-    settings: { ...state.settings, counterValue: ticker },
+    settings: state.settings,
+    settingsCurrency: { counterValue: ticker },
   });
 
 describe("useAssetMarketData", () => {

@@ -9,7 +9,7 @@ describe("CustomCALRefInput", () => {
     render(<CustomCALRefInput />);
 
     expect(screen.queryByTestId("custom-cal-ref-input")).toBeNull();
-    expect(screen.getByTestId("custom-cal-ref-switch").props.value).toBe(false);
+    expect(screen.getByTestId("custom-cal-ref-switch")).not.toBeChecked();
     expect(screen.queryByText("Apply")).toBeNull();
   });
 
@@ -18,7 +18,7 @@ describe("CustomCALRefInput", () => {
     render(<CustomCALRefInput />);
 
     expect(screen.getByTestId("custom-cal-ref-input").props.value).toEqual("branch:next");
-    expect(screen.getByTestId("custom-cal-ref-switch").props.value).toBe(true);
+    expect(screen.getByTestId("custom-cal-ref-switch")).toBeChecked();
     expect(screen.queryByText("Apply")).toBeDisabled();
   });
 });

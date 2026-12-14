@@ -332,7 +332,8 @@ describe("useMarket", () => {
           ...withFlagOverrides({
             lldRefreshMarketData: { enabled: false },
           }),
-          settings: { ...SETTINGS_INITIAL_STATE, counterValue, starredMarketCoins: [] },
+          settings: { ...SETTINGS_INITIAL_STATE, starredMarketCoins: [] },
+          settingsCurrency: { counterValue },
           market: createMarketState(),
         },
       });

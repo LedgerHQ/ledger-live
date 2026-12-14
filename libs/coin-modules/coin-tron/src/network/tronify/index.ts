@@ -7,6 +7,8 @@ import type {
   MyPayOrderData,
   MyPayOrderRequest,
   QueryPreorderInfoData,
+  TronifyEligibility,
+  TronifyEligibilityData,
   TronifyEnergyOrderParams,
   TronifyResponse,
   UploadHashData,
@@ -38,25 +40,104 @@ export function getTronifyConfig(config: TronCoinConfig): TronifyProviderConfig 
   return tronify;
 }
 
+function safeResCode(resCode: unknown): number | undefined {
+  return typeof resCode === "number" && Number.isFinite(resCode) ? resCode : undefined;
+}
+
 async function post<Body extends object, Data>(
   logger: Logger,
   config: TronCoinConfig,
   endpoint: string,
   body: Body,
+  { timeout, redactMessage }: { timeout?: number; redactMessage?: boolean } = {},
 ): Promise<Data> {
   const { url } = getTronifyConfig(config);
   const { data } = await network<TronifyResponse<Data>, Body>({
     method: "POST",
     url: `${url}/api/tronRent/${endpoint}`,
     data: body,
+    ...(timeout === undefined ? {} : { timeout }),
   });
 
   if (data.resCode !== TRONIFY_SUCCESS) {
+    // The eligibility answer may name the user's country, in resMsg or in an unvalidated resCode.
+    if (redactMessage) {
+      const resCode = safeResCode(data.resCode);
+      const message = ["Tronify error", resCode].join(" ").trim();
+      const resCodeField = resCode === undefined ? {} : { resCode };
+      logger("tronify-error", message, { endpoint, ...resCodeField });
+      throw new TronifyApiError(message, resCodeField);
+    }
     logger("tronify-error", data.resMsg, { endpoint, resCode: data.resCode });
     throw new TronifyApiError(data.resMsg, { resCode: data.resCode });
   }
 
   return data.data;
+}
+
+/** Only a numeric HTTP status and an errno-style code: the server's text never leaves with them. */
+function safeTransportFields(error: unknown): { status?: number; code?: string } {
+  const { status, code } = (error ?? {}) as { status?: unknown; code?: unknown };
+  return {
+    ...(typeof status === "number" ? { status } : {}),
+    ...(typeof code === "string" && /^E[A-Z0-9_]+$/.test(code) ? { code } : {}),
+  };
+}
+
+const ELIGIBILITY_CONTRACT = {
+  endpoint: "checkEligibility",
+  timeoutMs: 5_000,
+  requestBody: (sourceFlag: string) => ({ sourceFlag }),
+  toEligibility(data: Partial<TronifyEligibilityData> | null | undefined): TronifyEligibility {
+    const blocked = data?.blocked;
+    if (blocked === true) return "blocked";
+    if (blocked === false) return "allowed";
+    throw new TronifyApiError("Tronify returned an unreadable eligibility answer", {
+      rule: "eligibilityAnswer",
+    });
+  },
+} as const;
+
+// The request timeout only bounds socket idleness; live-network cannot cancel, so a late result is dropped.
+function withEligibilityDeadline<T>(call: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () =>
+        reject(
+          new TronifyApiError("Tronify eligibility check timed out", {
+            rule: "eligibilityDeadline",
+          }),
+        ),
+      ms,
+    );
+  });
+  return Promise.race([call, deadline]).finally(() => clearTimeout(timer));
+}
+
+/** Asks Tronify whether it serves the calling user. Any failure rejects, never reads as `allowed`. */
+export async function checkEligibility(
+  logger: Logger,
+  config: TronCoinConfig,
+): Promise<TronifyEligibility> {
+  const { sourceFlag } = getTronifyConfig(config);
+  const data = await withEligibilityDeadline(
+    post<object, Partial<TronifyEligibilityData> | null | undefined>(
+      logger,
+      config,
+      ELIGIBILITY_CONTRACT.endpoint,
+      ELIGIBILITY_CONTRACT.requestBody(sourceFlag),
+      { timeout: ELIGIBILITY_CONTRACT.timeoutMs, redactMessage: true },
+    ),
+    ELIGIBILITY_CONTRACT.timeoutMs,
+  ).catch((error: unknown) => {
+    if (error instanceof TronifyApiError) throw error;
+    throw new TronifyApiError("Tronify eligibility request failed", {
+      rule: "eligibilityTransport",
+      ...safeTransportFields(error),
+    });
+  });
+  return ELIGIBILITY_CONTRACT.toEligibility(data);
 }
 
 /** Query a price quote for an energy rental. No order is created. */

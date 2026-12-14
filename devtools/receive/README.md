@@ -2,7 +2,7 @@
 
 Debug controls for the new receive flow, one section per concern:
 
-- **Feature flag**: turns `newReceiveFlow` on or off, and sets the families that keep the legacy receive flow (`excludedFamilies`).
+- **Feature flag**: turns `newReceiveFlow` on or off, and sets the currencies that keep the legacy receive flow (`excludedCurrencyIds`).
 - **Deeplink**: fires a receive deeplink (`ledgerwallet://receive?currency=ethereum` by default) as the OS would. **Open** stays disabled until the input holds a valid URL.
 - **Verify hint**: shows the popover pointing at Verify again on the next receive, or marks it as seen (`receiveVerifyHint` state of `@features/flow-receive`).
 - **Receive list**: opens receive on any account's coin or token in one tap, or from the asset selection step.

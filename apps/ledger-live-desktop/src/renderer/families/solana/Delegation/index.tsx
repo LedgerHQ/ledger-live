@@ -17,6 +17,8 @@ import IconChartLine from "~/renderer/icons/ChartLine";
 import DelegateIcon from "~/renderer/icons/Delegate";
 import { openURL } from "~/renderer/linking";
 import { useLocalizedUrl } from "~/renderer/hooks/useLocalizedUrls";
+import { EXIT_INTENT_BY_MODAL, useViewStakePositionDetails } from "../useViewStakePositionDetails";
+import { useSolanaEarnEntry } from "../useSolanaEarnEntry";
 import { Header } from "./Header";
 import { Row } from "./Row";
 type DelegateModalName =
@@ -35,22 +37,32 @@ const Wrapper = styled(Box).attrs(() => ({
 const Delegation = ({ account }: { account: SolanaAccount }) => {
   const dispatch = useDispatch();
   const stakesWithMeta = useSolanaStakesWithMeta(account.currency, account.stakingResources);
+  const startEarning = useSolanaEarnEntry(account);
   const onEarnRewards = useCallback(() => {
+    if (startEarning) return startEarning();
     dispatch(
       openModal("MODAL_SOLANA_REWARDS_INFO", {
         account,
       }),
     );
-  }, [account, dispatch]);
+  }, [account, dispatch, startEarning]);
   const onDelegate = useCallback(() => {
+    if (startEarning) return startEarning();
     dispatch(
       openModal("MODAL_SOLANA_DELEGATE", {
         account,
       }),
     );
-  }, [account, dispatch]);
+  }, [account, dispatch, startEarning]);
+  const viewDetails = useViewStakePositionDetails(account);
   const onRedirect = useCallback(
     (stakeWithMeta: SolanaStakeWithMeta, modalName: DelegateModalName) => {
+      const exitIntent = EXIT_INTENT_BY_MODAL[modalName];
+      const { positionId } = stakeWithMeta.stake;
+      if (exitIntent && positionId && viewDetails) {
+        viewDetails(positionId, exitIntent);
+        return;
+      }
       dispatch(
         openModal(modalName, {
           account,
@@ -58,7 +70,13 @@ const Delegation = ({ account }: { account: SolanaAccount }) => {
         }),
       );
     },
-    [account, dispatch],
+    [account, dispatch, viewDetails],
+  );
+  const onViewDetails = useCallback(
+    ({ stake }: SolanaStakeWithMeta) => {
+      if (stake.positionId) viewDetails?.(stake.positionId);
+    },
+    [viewDetails],
   );
   const explorerView = getDefaultExplorerView(account.currency);
   const ledgerValidatorUrl = useLocalizedUrl(urls.ledgerValidator);
@@ -105,6 +123,9 @@ const Delegation = ({ account }: { account: SolanaAccount }) => {
               account={account}
               onManageAction={onRedirect}
               onExternalLink={onExternalLink}
+              onViewDetails={
+                viewDetails && stakeWithMeta.stake.positionId ? onViewDetails : undefined
+              }
             />
           ))}
         </TableContainer>

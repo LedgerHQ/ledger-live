@@ -4,7 +4,7 @@ import { parseAutoLockTimeout } from "./logic/autoLock";
 import type { SecurityRow } from "./logic/securityRows";
 import type { SecuritySettingsPort } from "./ports";
 import type { SecurityRowViewProps } from "./Security.types";
-import { trackHideBalanceToggle, trackMevProtectionToggle } from "./tracking";
+import { trackSecurityToggle } from "./tracking";
 
 type RowContext = Readonly<{
   port: SecuritySettingsPort;
@@ -23,7 +23,7 @@ const ROW_BUILDERS: Readonly<Record<SecurityRow["id"], RowBuilder>> = {
       type: "toggle",
       value: values.hideBalance,
       onToggle: value => {
-        trackHideBalanceToggle(value);
+        trackSecurityToggle("hideBalance", value);
         setValue({ key: "hideBalance", value });
       },
     },
@@ -37,7 +37,9 @@ const ROW_BUILDERS: Readonly<Record<SecurityRow["id"], RowBuilder>> = {
       value: values.passwordSet,
       onToggle: () => {
         const action = getAppLockAction(values.passwordSet, "toggle");
-        if (action) requestAppLock(action);
+        if (!action) return;
+        trackSecurityToggle("appLock", !values.passwordSet);
+        requestAppLock(action);
       },
     },
   }),
@@ -81,7 +83,10 @@ const ROW_BUILDERS: Readonly<Record<SecurityRow["id"], RowBuilder>> = {
     trailing: {
       type: "toggle",
       value: values.biometricsEnabled,
-      onToggle: value => setValue({ key: "biometricsEnabled", value }),
+      onToggle: value => {
+        trackSecurityToggle("biometrics", value);
+        setValue({ key: "biometricsEnabled", value });
+      },
     },
   }),
 
@@ -94,7 +99,7 @@ const ROW_BUILDERS: Readonly<Record<SecurityRow["id"], RowBuilder>> = {
       type: "toggle",
       value: values.mevProtection,
       onToggle: value => {
-        trackMevProtectionToggle(value);
+        trackSecurityToggle("mevProtection", value);
         setValue({ key: "mevProtection", value });
       },
     },

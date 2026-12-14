@@ -1,16 +1,32 @@
-import { track } from "@shared/analytics";
+import {
+  SETTINGS_TRACKING_PAGES,
+  trackSettingsButton,
+  trackSettingsToggle,
+} from "@features/flow-settings";
 import type { NotificationKey } from "./types";
 
-/** The toggle names the legacy screen sends, kept so the dashboards keep working. */
+/** The `toggle` values of the tracking plan. */
 export const NOTIFICATION_TOGGLE_NAMES = {
-  areNotificationsAllowed: "Toggle_Allow",
-  announcementsCategory: "Toggle_Announcements",
-  largeMoverCategory: "Toggle_Largemover",
-  transactionsAlertsCategory: "Toggle_Transactionsalerts",
-  totalMarketCap: "Toggle_Totalmarketcap",
-  topGainersLosers: "Toggle_Topgainerslosers",
+  areNotificationsAllowed: "allow notifications",
+  announcementsCategory: "announcements",
+  largeMoverCategory: "price alerts",
+  transactionsAlertsCategory: "transaction alerts",
+  totalMarketCap: "total market cap",
+  topGainersLosers: "top gainers losers",
 } as const satisfies Record<NotificationKey, string>;
 
 export function trackNotificationToggle(key: NotificationKey, enabled: boolean) {
-  track("toggle_clicked", { toggle: NOTIFICATION_TOGGLE_NAMES[key], enabled });
+  trackSettingsToggle({
+    toggle: NOTIFICATION_TOGGLE_NAMES[key],
+    enabled,
+    page: SETTINGS_TRACKING_PAGES.notifications,
+  });
+}
+
+/** The banner opens the phone settings to allow notifications. */
+export function trackOsPermissionBannerPress() {
+  trackSettingsButton({
+    button: "enable notifications",
+    page: SETTINGS_TRACKING_PAGES.notifications,
+  });
 }

@@ -139,7 +139,7 @@ describe("the dApp selector vocabulary", () => {
 describe("Earn lifecycle manifest guards", () => {
   afterEach(() => setStakeProgramAppsReader(null));
 
-  it.each(["kiln-widget", "stakekit", "p2p-ton-staking"])(
+  it.each(["kiln-widget", "stakekit", "p2p-ton-staking", "lombard", "midas"])(
     "admits the stakePrograms redirect %s to both lifecycle monitoring and Segment",
     manifestId => {
       expect(isEarnMonitoringApp(manifestId)).toBe(true);

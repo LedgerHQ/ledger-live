@@ -1,16 +1,17 @@
 import { app } from "~/renderer/bridge";
 import { addPendingOperation } from "@ledgerhq/live-common/account/index";
-import { useToasts } from "@ledgerhq/live-common/notifications/ToastProvider/index";
-import {
-  ExchangeType,
-  UiHook,
-  useConfig,
-  useDappSessionUiHook,
-  useWalletAPIServer,
-} from "@ledgerhq/live-common/wallet-api/react";
+import { useWalletApiSignatureQueue } from "@features/platform-wallet-api-sign";
+import { handlers as signatureCancelHandlers } from "@features/platform-wallet-api-signature-cancel";
+import { ExchangeType, type UiHook } from "@ledgerhq/live-common/wallet-api/handlers/types";
+import { useConfig } from "@ledgerhq/live-common/wallet-api/react/useConfig";
+import { useDappSessionUiHook } from "@ledgerhq/live-common/wallet-api/react/useDappSessionUiHook";
+import { useWalletAPIServer } from "@ledgerhq/live-common/wallet-api/react/useWalletAPIServer";
+import type { WalletApiDeviceIntentSignMessageRequest } from "LLD/features/WalletApiSignature/components/MessageSignatureDialog/types";
+import type { WalletApiDeviceIntentSignRequest } from "LLD/features/WalletApiSignature/components/TransactionSignatureDialog/types";
 import trackingWrapper, { TrackingAPI } from "@ledgerhq/live-common/wallet-api/tracking";
 import { AppManifest, WalletAPIServer } from "@ledgerhq/live-common/wallet-api/types";
-import { useDappLogic } from "@ledgerhq/live-common/wallet-api/useDappLogic";
+import type { DappProviders } from "@ledgerhq/live-common/platform/types";
+import { useDappLogic } from "@ledgerhq/live-common/wallet-api/react/useDappLogic";
 import { Operation } from "@ledgerhq/types-live";
 import React, {
   type RefObject,
@@ -21,13 +22,11 @@ import React, {
   useMemo,
   useRef,
 } from "react";
-import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
 import { userIdSelector } from "@domain/entity-client-identity";
 import { openExchangeDrawer } from "~/renderer/actions/UI";
 import { track } from "@shared/analytics";
-import { OperationDetails } from "~/renderer/drawers/OperationDetails";
-import { setDrawer } from "~/renderer/drawers/Provider";
+import { useBroadcastOperationToast } from "LLD/hooks/useBroadcastOperationToast";
 import { mevProtectionSelector, shareAnalyticsSelector } from "~/renderer/reducers/settings";
 import { walletSelector } from "~/renderer/reducers/wallet";
 import { getStoreValue, setStoreValue } from "~/renderer/store";
@@ -47,17 +46,32 @@ import { HOOKS_TRACKING_LOCATIONS } from "~/renderer/analytics/hooks/variables";
 import { setFlowValue, setSourceValue } from "~/renderer/reducers/modularDialog";
 import { useDrawerConfiguration } from "@ledgerhq/live-common/wallet-api/ModularDrawer/useDrawerConfiguration";
 import { useOpenAssetAndAccount } from "LLD/features/ModularDialog/hooks/useOpenAssetAndAccount";
+import { MessageSignatureDialog } from "LLD/features/WalletApiSignature/components/MessageSignatureDialog";
+import { TransactionSignatureDialog } from "LLD/features/WalletApiSignature/components/TransactionSignatureDialog";
+import { useDeviceIntentSignEnabled } from "LLD/features/WalletApiSignature/hooks/useDeviceIntentSignEnabled";
 import { useFeature } from "@features/platform-feature-flags";
 import { setOriginFlow } from "~/renderer/analytics/originFlow";
 import { getTrackingRouteLiveAppSource } from "./analytics";
 
 const wallet = { name: "ledger-live-desktop", version: __APP_VERSION__ };
 
-function useUiHook(manifest: AppManifest, tracking: TrackingAPI): UiHook {
-  const { pushToast } = useToasts();
-  const { t } = useTranslation();
+type UseUiHookParams = Readonly<{
+  manifest: AppManifest;
+  tracking: TrackingAPI;
+  requestDeviceIntentSign: (request: WalletApiDeviceIntentSignRequest) => void;
+  requestDeviceIntentSignMessage: (request: WalletApiDeviceIntentSignMessageRequest) => void;
+}>;
+
+function useUiHook({
+  manifest,
+  tracking,
+  requestDeviceIntentSign,
+  requestDeviceIntentSignMessage,
+}: UseUiHookParams): UiHook {
+  const showBroadcastToast = useBroadcastOperationToast();
   const dispatch = useDispatch();
   const { createDrawerConfiguration } = useDrawerConfiguration();
+  const deviceIntentSignEnabled = useDeviceIntentSignEnabled(manifest.id);
 
   const source = getTrackingRouteLiveAppSource();
 
@@ -124,8 +138,32 @@ function useUiHook(manifest: AppManifest, tracking: TrackingAPI): UiHook {
         app.show();
         dispatch(openAccountPublicKeyUnavailableDialog());
       },
-      "message.sign": ({ account, message, options, onSuccess, onError, onCancel }) => {
+      "message.sign": ({
+        account,
+        message,
+        options,
+        requestGroupId,
+        onSuccess,
+        onError,
+        onCancel,
+      }) => {
         app.show();
+        if (deviceIntentSignEnabled) {
+          requestDeviceIntentSignMessage({
+            account,
+            parentAccount: undefined,
+            message,
+            appName: options?.hwAppId,
+            dependencies: options?.dependencies,
+            manifestId: manifest.id,
+            manifestName: manifest.name,
+            requestGroupId,
+            onSuccess,
+            onError,
+            onCancel,
+          });
+          return;
+        }
         dispatch(
           openModal("MODAL_SIGN_MESSAGE", {
             account,
@@ -149,10 +187,28 @@ function useUiHook(manifest: AppManifest, tracking: TrackingAPI): UiHook {
         parentAccount,
         signFlowInfos: { canEditFees, hasFeesProvided, liveTx },
         options,
+        requestGroupId,
         onSuccess,
         onError,
       }) => {
         app.show();
+        if (deviceIntentSignEnabled) {
+          requestDeviceIntentSign({
+            account,
+            parentAccount: parentAccount ?? undefined,
+            liveTx,
+            canEditFees,
+            hasFeesProvided,
+            appName: options?.hwAppId,
+            dependencies: options?.dependencies,
+            manifestId: manifest.id,
+            manifestName: manifest.name,
+            requestGroupId,
+            onSuccess,
+            onError,
+          });
+          return;
+        }
         dispatch(
           openModal("MODAL_SIGN_TRANSACTION", {
             canEditFees,
@@ -203,20 +259,11 @@ function useUiHook(manifest: AppManifest, tracking: TrackingAPI): UiHook {
           ),
         );
 
-        pushToast({
-          id: optimisticOperation.id,
-          type: "operation",
-          title: t("platform.flows.broadcast.toast.title"),
-          text: t("platform.flows.broadcast.toast.text"),
-          icon: "info",
-          callback: () => {
-            tracking.broadcastOperationDetailsClick(manifest);
-            setDrawer(OperationDetails, {
-              operationId: optimisticOperation.id,
-              accountId: account.id,
-              parentId: parentAccount?.id,
-            });
-          },
+        showBroadcastToast({
+          operationId: optimisticOperation.id,
+          accountId: account.id,
+          parentId: parentAccount?.id,
+          onDetailsClick: () => tracking.broadcastOperationDetailsClick(manifest),
         });
       },
       "device.transport": ({ appName, onSuccess, onCancel }) => {
@@ -273,14 +320,16 @@ function useUiHook(manifest: AppManifest, tracking: TrackingAPI): UiHook {
       },
     }),
     [
+      createDrawerConfiguration,
+      deviceIntentSignEnabled,
       dispatch,
       flow,
-      source,
-      createDrawerConfiguration,
-      openAssetAndAccount,
       manifest,
-      pushToast,
-      t,
+      openAssetAndAccount,
+      requestDeviceIntentSign,
+      requestDeviceIntentSignMessage,
+      showBroadcastToast,
+      source,
       tracking,
     ],
   );
@@ -311,7 +360,32 @@ function useWebView(
   const accounts = useSelector(flattenAccountsSelector);
   const mevProtected = useSelector(mevProtectionSelector);
 
-  const uiHook = useUiHook(manifest, tracking);
+  const {
+    currentSignature,
+    enqueueTransactionSignature,
+    enqueueMessageSignature,
+    closeCurrentSignature,
+    clearSignatures,
+    cancelSignatures,
+  } = useWalletApiSignatureQueue<
+    WalletApiDeviceIntentSignRequest,
+    WalletApiDeviceIntentSignMessageRequest
+  >();
+  const deviceIntentSignEnabled = useDeviceIntentSignEnabled(manifest.id);
+  const customHandlersWithSignatureCancel = useMemo(
+    () =>
+      deviceIntentSignEnabled
+        ? { ...signatureCancelHandlers({ cancelSignatures }), ...customHandlers }
+        : customHandlers,
+    [cancelSignatures, customHandlers, deviceIntentSignEnabled],
+  );
+
+  const uiHook = useUiHook({
+    manifest,
+    tracking,
+    requestDeviceIntentSign: enqueueTransactionSignature,
+    requestDeviceIntentSignMessage: enqueueMessageSignature,
+  });
   const shareAnalytics = useSelector(shareAnalyticsSelector);
   const userId = useGetUserId();
   const config = useConfig({
@@ -329,7 +403,7 @@ function useWebView(
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const bridge = useWebviewBridgeSession(webviewRef, mainFrameUrl);
+  const bridge = useWebviewBridgeSession(webviewRef, mainFrameUrl, clearSignatures);
 
   const walletState = useSelector(walletSelector);
 
@@ -341,7 +415,7 @@ function useWebView(
     config,
     webviewHook,
     uiHook,
-    customHandlers,
+    customHandlers: customHandlersWithSignatureCancel,
     bridgeSession: bridge.session,
   });
 
@@ -419,7 +493,16 @@ function useWebView(
     };
   }, [customWebviewStyle, widgetLoaded]);
 
-  return { webviewRef, widgetLoaded, onReload, webviewStyle, noAccounts, isLoadingAccounts };
+  return {
+    webviewRef,
+    widgetLoaded,
+    onReload,
+    webviewStyle,
+    noAccounts,
+    isLoadingAccounts,
+    currentSignature,
+    closeCurrentSignature,
+  };
 }
 
 export const WalletAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
@@ -484,7 +567,14 @@ export const WalletAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
       }
     }, [webviewState, onStateChange]);
 
-    const { webviewStyle, widgetLoaded, noAccounts, isLoadingAccounts } = useWebView(
+    const {
+      webviewStyle,
+      widgetLoaded,
+      noAccounts,
+      isLoadingAccounts,
+      currentSignature,
+      closeCurrentSignature,
+    } = useWebView(
       {
         manifest,
         customHandlers,
@@ -505,7 +595,7 @@ export const WalletAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
     );
 
     const isDapp = !!manifest.dapp;
-    const preloader = isDapp ? "webviewDappPreloader" : "webviewPreloader";
+    const preloader = getWebviewPreloader(manifest.dapp?.provider);
 
     if (isDapp && noAccounts && setCurrentAccountHistDb) {
       return (
@@ -545,10 +635,32 @@ export const WalletAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
           {...webviewPartition}
         />
         {!hideLoader ? <Loader manifest={manifest} isLoading={!widgetLoaded} /> : null}
+        {currentSignature?.type === "transaction" && (
+          <TransactionSignatureDialog
+            key={currentSignature.id}
+            request={currentSignature.request}
+            onClose={closeCurrentSignature}
+          />
+        )}
+        {currentSignature?.type === "message" && (
+          <MessageSignatureDialog
+            key={currentSignature.id}
+            request={currentSignature.request}
+            onClose={closeCurrentSignature}
+          />
+        )}
       </>
     );
   },
 );
+
+const DAPP_PRELOADER_BY_PROVIDER: Partial<Record<DappProviders, string>> = {
+  evm: "webviewDappPreloader",
+};
+
+export function getWebviewPreloader(provider: DappProviders | undefined): string {
+  return (provider && DAPP_PRELOADER_BY_PROVIDER[provider]) ?? "webviewPreloader";
+}
 
 function DefaultLoader({ isLoading }: { isLoading: boolean }) {
   if (!isLoading) return null;

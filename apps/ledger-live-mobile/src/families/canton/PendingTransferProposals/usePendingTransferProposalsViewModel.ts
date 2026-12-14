@@ -199,6 +199,9 @@ export function usePendingTransferProposalsViewModel({
           redirectToReonboarding(action, contractId);
           return;
         }
+        if ((error as { name?: string })?.name === "UserRefusedOnDevice") {
+          throw error;
+        }
         const isExpiredError = (error as { name?: string })?.name === "TransferOfferExpiredError";
         // The gateway checks expiry only at prepare: an accept whose deadline passes while
         // signing fails at submit with a generic error.

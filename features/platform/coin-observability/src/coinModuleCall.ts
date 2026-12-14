@@ -10,7 +10,8 @@ export type CoinModuleCallEvent = {
   /** The currency id the module was resolved for (e.g. "ripple", "ethereum"). */
   network: string;
   family: string;
-  durationMs: number;
+  /** Absent when the process was suspended mid-call and elapsed wall time is not trustworthy. */
+  durationMs?: number;
   /**
    * `not_supported` is a call to a capability the module omits, answered by the `withDefaults`
    * stub. It is a consumer calling something it should have checked with `supports()`, not a

@@ -202,8 +202,8 @@ describe("accountOperationsSlice", () => {
   });
 
   it("should not let an older answer of another query overwrite a newer row", () => {
-    const pending = mockAccountOperation({ id: "op-1", blockHeight: null });
-    const confirmed = mockAccountOperation({ id: "op-1", blockHeight: 100 });
+    const pending = mockAccountOperation({ id: "op-1", confirmed: false });
+    const confirmed = mockAccountOperation({ id: "op-1", confirmed: true });
     const state = reduce(
       receive([confirmed], { query: otherQuery, revision: 2 }),
       receive([pending], { revision: 1 }),

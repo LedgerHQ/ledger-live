@@ -1,10 +1,13 @@
 import { PageHolder } from "tests/page/abstractClasses";
 
-export async function overrideNetworkPayload(
-  pageHolder: PageHolder,
-  url: string,
-  updatePayload: (json: any) => any,
-) {
+type OverrideNetworkPayloadOptions = {
+  pageHolder: PageHolder;
+  url: string;
+  updatePayload: (json: any) => any;
+};
+
+export async function overrideNetworkPayload(options: OverrideNetworkPayloadOptions) {
+  const { pageHolder, url, updatePayload } = options;
   await pageHolder.getPage().route(url, async route => {
     const response = await route.fetch();
     const payload = await response.json();

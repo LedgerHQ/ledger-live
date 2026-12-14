@@ -5,7 +5,7 @@ import {
   SolanaAddress,
   SolanaSignature,
   SolanaSigner,
-} from "@ledgerhq/coin-solana/signer";
+} from "./types";
 import {
   SignerSolanaBuilder,
   GetAddressDAError,

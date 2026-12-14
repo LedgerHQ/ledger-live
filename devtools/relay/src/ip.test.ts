@@ -1,5 +1,5 @@
 import { networkInterfaces } from "os";
-import { getLanIp } from "./ip";
+import { getLanIp } from "./ip.ts";
 
 jest.mock("os");
 

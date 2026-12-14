@@ -1,5 +1,17 @@
 # @ledgerhq/live-signer-hyperliquid
 
+## 1.4.0
+
+### Minor Changes
+
+- [#25021](https://github.com/LedgerHQ/ledger-live/pull/25021) [`4779bbd`](https://github.com/LedgerHQ/ledger-live/commit/4779bbd567b2f36cf01751c022a978b2d93cf288) Thanks [@CremaFR](https://github.com/CremaFR)! - Sign Perps trading actions with the Device Intent Executor behind the ptxPerpsDeviceIntentSign and ptxPerpsDeviceIntentSignMobile flags
+
+## 1.4.0-next.0
+
+### Minor Changes
+
+- [#25021](https://github.com/LedgerHQ/ledger-live/pull/25021) [`4779bbd`](https://github.com/LedgerHQ/ledger-live/commit/4779bbd567b2f36cf01751c022a978b2d93cf288) Thanks [@CremaFR](https://github.com/CremaFR)! - Sign Perps trading actions with the Device Intent Executor behind the ptxPerpsDeviceIntentSign and ptxPerpsDeviceIntentSignMobile flags
+
 ## 1.3.2
 
 ### Patch Changes
@@ -175,17 +187,5 @@
   - @ledgerhq/errors@6.33.0-next.0
   - @ledgerhq/devices@8.14.0-next.0
   - @ledgerhq/hw-transport@6.35.0-next.0
-
-## 1.1.0
-
-### Minor Changes
-
-- [#15626](https://github.com/LedgerHQ/ledger-live/pull/15626) [`80bb6c7`](https://github.com/LedgerHQ/ledger-live/commit/80bb6c726281f19a94fac298a03f63f053ddb933) Thanks [@sprohaszka-ledger](https://github.com/sprohaszka-ledger)! - Update hyperliquid signer version
-
-## 1.1.0-next.0
-
-### Minor Changes
-
-- [#15626](https://github.com/LedgerHQ/ledger-live/pull/15626) [`80bb6c7`](https://github.com/LedgerHQ/ledger-live/commit/80bb6c726281f19a94fac298a03f63f053ddb933) Thanks [@sprohaszka-ledger](https://github.com/sprohaszka-ledger)! - Update hyperliquid signer version
 
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

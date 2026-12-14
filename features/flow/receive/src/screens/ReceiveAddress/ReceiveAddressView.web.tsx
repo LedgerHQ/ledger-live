@@ -3,8 +3,7 @@ import { Dialog, DialogBody, DialogContent, DialogHeader } from "@ledgerhq/lumen
 import { DialogBackgroundToneProvider } from "@shared/ui-info-state/web";
 import { AddressActions } from "./components/AddressActions";
 import { AddressOptionList } from "./components/AddressOptionList";
-import { AddressSummary } from "./components/AddressSummary";
-import { AddressSummarySkeleton } from "./components/AddressSummarySkeleton";
+import { ReceiveAddressSummary } from "./components/ReceiveAddressSummary";
 import { HelpPanel } from "./components/HelpPanel";
 import { MemoPanel } from "./components/MemoPanel";
 import { ReceiveAddressExtras } from "./components/ReceiveAddressExtras";
@@ -13,6 +12,28 @@ import { ReceiveAddressUnavailable } from "./components/ReceiveAddressUnavailabl
 import { SanctionedAddress } from "./components/SanctionedAddress";
 import { ServiceStatusPanel } from "./components/ServiceStatusPanel";
 import type { ReceiveAddressViewProps } from "./ReceiveAddressView.types";
+
+function ReceiveAddressFooter({
+  actions,
+  notices,
+  helpCard,
+  memoCard,
+  isUnavailable,
+}: Pick<ReceiveAddressViewProps, "actions" | "notices" | "helpCard" | "memoCard"> & {
+  isUnavailable: boolean;
+}) {
+  return (
+    <div className="flex flex-col gap-16">
+      {isUnavailable ? null : (
+        <>
+          <AddressActions actions={actions} />
+          <ReceiveAddressNotices notices={notices} />
+        </>
+      )}
+      <ReceiveAddressExtras memoCard={memoCard} helpCard={helpCard} />
+    </div>
+  );
+}
 
 export function ReceiveAddressView({
   title,
@@ -124,26 +145,23 @@ export function ReceiveAddressView({
                   onClose={closeDialog}
                 />
                 <DialogBody
-                  className={`flex flex-col gap-24 ${isHintOpen ? "overflow-visible" : "overflow-y-auto"}`}
+                  className={`-mt-8 flex flex-col gap-24 pt-8 ${isHintOpen ? "overflow-visible" : "overflow-y-auto"}`}
                 >
                   {sanctionedContent ?? <ReceiveAddressUnavailable error={error} gate={gate} />}
-                  {isUnavailable ? null : (
-                    <>
-                      {isLoading || !address ? (
-                        <AddressSummarySkeleton />
-                      ) : (
-                        <AddressSummary
-                          address={address}
-                          onCopy={actions.copy?.onPressCode}
-                          copyLabel={actions.copy?.label}
-                          copyKey={actions.copy?.buttonPresses}
-                        />
-                      )}
-                      <AddressActions actions={actions} />
-                      <ReceiveAddressNotices notices={notices} />
-                    </>
+                  {!isUnavailable && (
+                    <ReceiveAddressSummary
+                      isLoading={isLoading}
+                      address={address}
+                      copy={actions.copy}
+                    />
                   )}
-                  <ReceiveAddressExtras memoCard={memoCard} helpCard={helpCard} />
+                  <ReceiveAddressFooter
+                    actions={actions}
+                    notices={notices}
+                    helpCard={helpCard}
+                    memoCard={memoCard}
+                    isUnavailable={isUnavailable}
+                  />
                 </DialogBody>
               </>
             ))}

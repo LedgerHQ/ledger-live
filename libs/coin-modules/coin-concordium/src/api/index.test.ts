@@ -40,7 +40,13 @@ describe("api/index", () => {
   // Absent, raising "<name> is not supported" through the resolver — exhaustive by `toEqual`.
   it("omits the capabilities the chain has none of", async () => {
     await expect(capabilityReport(createApi(), context)).resolves.toEqual({
-      supported: ["craftRawTransaction", "getBlock", "getBlockInfo", "validateAddress"],
+      supported: [
+        "craftRawTransaction",
+        "getAccountStatus",
+        "getBlock",
+        "getBlockInfo",
+        "validateAddress",
+      ],
       inconsistent: [],
     });
   });

@@ -47,7 +47,6 @@ function useDelegateFixtures(
   }: { cliCommands: CliCommand[]; featureFlags?: PartialFeatures; disableBroadcast?: boolean },
 ) {
   test.use({
-    userdata: "skip-onboarding-with-last-seen-device",
     speculosApp: currency.speculosApp,
     cliCommands,
     featureFlags,
@@ -156,7 +155,14 @@ const delegateScenarios: DelegateScenario[] = [
   },
 ];
 
-async function completeProviderStep(app: Application, provider: string, step: ProviderStep) {
+type CompleteProviderStepOptions = {
+  app: Application;
+  provider: string;
+  step: ProviderStep;
+};
+
+async function completeProviderStep(options: CompleteProviderStepOptions) {
+  const { app, provider, step } = options;
   switch (step) {
     case "preselected":
       await app.delegate.verifyFirstProviderName(provider);
@@ -203,7 +209,11 @@ for (const scenario of delegateScenarios) {
         if (scenario.hasIntroStep) {
           await app.delegate.continue();
         }
-        await completeProviderStep(app, delegate.provider, scenario.providerStep);
+        await completeProviderStep({
+          app,
+          provider: delegate.provider,
+          step: scenario.providerStep,
+        });
         await app.delegate.continue();
         await app.delegate.fillAmount(delegate.amount);
         await app.delegate.continue();
@@ -349,7 +359,7 @@ test.describe("Lock and vote - CELO", celoDetails, () => {
     },
     async ({ app }) => {
       await openAccount(app, celoStaking.account);
-      await app.account.startStakingFlowFromMainStakeButton({ asset: currency });
+      await app.account.startStakingFlowFromMainStakeButton({ asset: currency, slowSync: true });
       await app.delegate.checkCeloManageAssetModal();
       await app.delegate.clickCeloLockButton();
       await app.delegate.fillAmount(celoStaking.amount);
@@ -374,7 +384,7 @@ test.describe("Lock and vote - CELO", celoDetails, () => {
     },
     async ({ app }) => {
       await openAccount(app, celoStaking.account);
-      await app.account.startStakingFlowFromMainStakeButton({ asset: currency });
+      await app.account.startStakingFlowFromMainStakeButton({ asset: currency, slowSync: true });
       await app.delegate.checkCeloManageAssetModal();
       await app.delegate.clickCeloVoteButton();
       const validatorGroup = await app.delegate.selectProviderOnRow(1);
@@ -470,11 +480,18 @@ const validatorSelectionScenarios: ValidatorSelectionScenario[] = [
   },
 ];
 
-async function selectValidator(
-  app: Application,
-  { provider }: Delegate,
-  selection: ValidatorSelection,
-) {
+type SelectValidatorOptions = {
+  app: Application;
+  delegation: Delegate;
+  selection: ValidatorSelection;
+};
+
+async function selectValidator(options: SelectValidatorOptions) {
+  const {
+    app,
+    delegation: { provider },
+    selection,
+  } = options;
   switch (selection) {
     case "listedByRow": {
       const row = Number.parseInt(provider, 10);
@@ -532,7 +549,7 @@ for (const scenario of validatorSelectionScenarios) {
         await app.account.startStakingFlowFromMainStakeButton({ asset: currency });
         await app.delegate.continue();
 
-        await selectValidator(app, delegate, scenario.selection);
+        await selectValidator({ app, delegation: delegate, selection: scenario.selection });
         await app.delegate.verifyProvider(1);
         if (scenario.selection === "searchable") {
           await app.delegate.clearProviderSearch();

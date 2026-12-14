@@ -1,6 +1,8 @@
 import React, { useCallback } from "react";
 import type BigNumber from "bignumber.js";
+import invariant from "invariant";
 import { useNavigation, useRoute } from "@react-navigation/native";
+import { useAccountScreen } from "LLM/hooks/useAccountScreen";
 import type { BaseComposite, StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
 import { ScreenName } from "~/const";
 import BalanceLimitScreen from "../components/BalanceLimitScreen";
@@ -13,6 +15,9 @@ type Props = BaseComposite<
 export default function BalanceLimit() {
   const navigation = useNavigation<Props["navigation"]>();
   const route = useRoute<Props["route"]>();
+  const { account } = useAccountScreen(route);
+  invariant(account?.type === "Account", "xrp: account required");
+
   const { accountId, token, balanceLimit } = route.params;
 
   const onConfirm = useCallback(
@@ -32,6 +37,7 @@ export default function BalanceLimit() {
 
   return (
     <BalanceLimitScreen
+      account={account}
       token={token}
       limit={balanceLimit.limit}
       onConfirm={onConfirm}

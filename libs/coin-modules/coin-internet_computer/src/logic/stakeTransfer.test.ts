@@ -6,7 +6,9 @@ import {
   InvalidTransactionError,
   RecipientRequired,
 } from "@ledgerhq/coin-module-framework/errors";
-import { MAINNET_GOVERNANCE_CANISTER_ID, MAX_NAT64, MIN_NEURON_STAKE } from "../consts";
+import { MAINNET_GOVERNANCE_CANISTER_ID, MAX_NAT64 } from "../consts";
+import { icpParams } from "../fixtures/config";
+import { DEFAULT_BROADCAST_RETRIES, DEFAULT_BROADCAST_RETRY_DELAY_MS } from "../tuning";
 import {
   ICPCallUnconfirmed,
   ICPNodeRefused,
@@ -55,7 +57,8 @@ const SENDER = deriveAddressFromPubkey(PUBKEY);
 const CONTROLLER = derivePrincipalFromPubkey(PUBKEY);
 const NONCE = 42n;
 const STAKE_ACCOUNT = getNeuronStakeSubAccountIdentifier(CONTROLLER, NONCE);
-const STAKE = BigInt(MIN_NEURON_STAKE);
+const STAKE = icpParams.minNeuronStake;
+const POLL = { retries: DEFAULT_BROADCAST_RETRIES, retryDelayMs: DEFAULT_BROADCAST_RETRY_DELAY_MS };
 const NOW = 1_750_760_220_000;
 
 const stake = (overrides: Record<string, unknown> = {}): IcpStakingIntent =>
@@ -113,7 +116,7 @@ describe("parseStakeNonce", () => {
 
 describe("stakeTransferOf", () => {
   it("stakes to the account the nonce names, with the nonce as memo", () => {
-    expect(stakeTransferOf(stake())).toEqual({
+    expect(stakeTransferOf(stake(), STAKE)).toEqual({
       recipient: STAKE_ACCOUNT,
       amount: STAKE,
       memo: NONCE,
@@ -123,7 +126,7 @@ describe("stakeTransferOf", () => {
 
   // A top-up memo of 0 is what history tells it from a stake by.
   it("tops up the neuron it names, with memo 0", () => {
-    expect(stakeTransferOf(topUp({ valAddress: "0123" }))).toEqual({
+    expect(stakeTransferOf(topUp({ valAddress: "0123" }), STAKE)).toEqual({
       recipient: STAKE_ACCOUNT,
       amount: 1n,
       memo: 0n,
@@ -140,24 +143,26 @@ describe("stakeTransferOf", () => {
     ["a stake with no memo", stake({ memo: { type: "none" } })],
     ["a top-up with no memo", topUp({ memo: { type: "none" } })],
   ])("accepts %s", (_, intent) => {
-    expect(stakeTransferOf(intent)).not.toBeInstanceOf(Error);
+    expect(stakeTransferOf(intent, STAKE)).not.toBeInstanceOf(Error);
   });
 
   // The generic mapping sends `none` when the transaction sets no memo.
   it("crafts a stake whose intent says it sets no memo", () => {
-    const { transaction } = craftTransaction(stake({ memo: { type: "none" } }));
+    const { transaction } = craftTransaction(stake({ memo: { type: "none" } }), icpParams);
 
     expect(decode(transaction).stake_nonce).toBe(String(NONCE));
   });
 
   it("accepts a recipient in upper case", () => {
-    expect(stakeTransferOf(stake({ recipient: STAKE_ACCOUNT.toUpperCase() }))).toMatchObject({
-      recipient: STAKE_ACCOUNT,
-    });
+    expect(stakeTransferOf(stake({ recipient: STAKE_ACCOUNT.toUpperCase() }), STAKE)).toMatchObject(
+      {
+        recipient: STAKE_ACCOUNT,
+      },
+    );
   });
 
   it("checks the amount it is given instead of the intent's", () => {
-    expect(stakeTransferOf(stake({ amount: 0n }), STAKE)).toMatchObject({ amount: STAKE });
+    expect(stakeTransferOf(stake({ amount: 0n }), STAKE, STAKE)).toMatchObject({ amount: STAKE });
   });
 
   // Without the key the stake account cannot be derived; crafting requires the key.
@@ -165,7 +170,7 @@ describe("stakeTransferOf", () => {
     const other = getNeuronStakeSubAccountIdentifier(Principal.anonymous(), NONCE);
 
     expect(
-      stakeTransferOf(stake({ senderPublicKey: undefined, recipient: other })),
+      stakeTransferOf(stake({ senderPublicKey: undefined, recipient: other }), STAKE),
     ).not.toBeInstanceOf(Error);
   });
 
@@ -245,7 +250,7 @@ describe("stakeTransferOf", () => {
     ["no top-up amount", topUp({ amount: 0n }), AmountRequired, "amount"],
     ["an amount past Nat64", topUp({ amount: MAX_NAT64 + 1n }), InvalidTransactionError, "amount"],
   ])("refuses %s", (_, intent, error, field) => {
-    const transfer = stakeTransferOf(intent);
+    const transfer = stakeTransferOf(intent, STAKE);
 
     expect(transfer).toBeInstanceOf(error);
     expect(errorFieldOf(transfer as Error)).toBe(field);
@@ -259,7 +264,7 @@ describe("checkStakeAccount", () => {
   const STAKE_SUBACCOUNT = getNeuronStakeSubAccount(CONTROLLER, NONCE);
 
   const check = (neuronId: string | undefined, amount: bigint) =>
-    checkStakeAccount(LOCAL_NODE, CONTROLLER, { nonce: NONCE, neuronId, amount });
+    checkStakeAccount(LOCAL_NODE, CONTROLLER, { nonce: NONCE, neuronId, amount }, STAKE);
 
   const holding = (neuronId: string | undefined, balance: bigint) => {
     mockFindNeuron.mockResolvedValue(neuronId);
@@ -332,11 +337,12 @@ describe("craftStakeTransfer", () => {
     ["a stake", stake(), NONCE],
     ["a top-up", topUp(), 0n],
   ])("crafts %s as the transfer the device signs, beside its nonce", (_, intent, memo) => {
-    const { transaction, details } = craftTransaction(intent);
+    const { transaction, details } = craftTransaction(intent, icpParams);
     const { content, stake_nonce } = decode(transaction);
     const { unsignedTransaction } = createUnsignedTransfer(
       { recipient: STAKE_ACCOUNT, amount: intent.amount, memo },
       PUBKEY,
+      icpParams.transferFee,
     );
 
     expect(stake_nonce).toBe(String(NONCE));
@@ -349,15 +355,17 @@ describe("craftStakeTransfer", () => {
   });
 
   it("refuses an intent it cannot craft", () => {
-    expect(() => craftTransaction(stake({ amount: 1n }))).toThrow(NotEnoughTransferAmount);
+    expect(() => craftTransaction(stake({ amount: 1n }), icpParams)).toThrow(
+      NotEnoughTransferAmount,
+    );
   });
 
   it("refuses a fee other than the ledger fee", () => {
-    expect(() => craftTransaction(stake(), { value: 1n })).toThrow(/fee/);
+    expect(() => craftTransaction(stake(), icpParams, { value: 1n })).toThrow(/fee/);
   });
 
   it("requires the sender's public key", () => {
-    expect(() => craftTransaction(stake({ senderPublicKey: undefined }))).toThrow(
+    expect(() => craftTransaction(stake({ senderPublicKey: undefined }), icpParams)).toThrow(
       /senderPublicKey/,
     );
   });
@@ -380,9 +388,12 @@ describe("refreshNeuronStake", () => {
   ])("reports %s as %p", async (_, failure, expected) => {
     mockClaim.mockRejectedValue(failure);
 
-    const error = await refreshNeuronStake(LOCAL_NODE, CONTROLLER.toText(), String(NONCE)).catch(
-      e => e,
-    );
+    const error = await refreshNeuronStake(
+      LOCAL_NODE,
+      CONTROLLER.toText(),
+      String(NONCE),
+      POLL,
+    ).catch(e => e);
 
     expect(error).toBeInstanceOf(expected);
   });
@@ -392,7 +403,7 @@ describe("refreshNeuronStake", () => {
     mockClaim.mockRejectedValue(failure);
 
     await expect(
-      refreshNeuronStake(LOCAL_NODE, CONTROLLER.toText(), String(NONCE)),
+      refreshNeuronStake(LOCAL_NODE, CONTROLLER.toText(), String(NONCE), POLL),
     ).rejects.toMatchObject({
       cause: failure,
     });
@@ -401,22 +412,22 @@ describe("refreshNeuronStake", () => {
   it("claims the neuron the controller and nonce name, and returns its id", async () => {
     mockClaim.mockResolvedValue(123n);
 
-    await expect(refreshNeuronStake(LOCAL_NODE, CONTROLLER.toText(), String(NONCE))).resolves.toBe(
-      "123",
-    );
-    expect(mockClaim).toHaveBeenCalledWith(LOCAL_NODE, CONTROLLER, NONCE);
+    await expect(
+      refreshNeuronStake(LOCAL_NODE, CONTROLLER.toText(), String(NONCE), POLL),
+    ).resolves.toBe("123");
+    expect(mockClaim).toHaveBeenCalledWith(LOCAL_NODE, CONTROLLER, NONCE, POLL);
   });
 
   it("reports a claim no answer settles as unconfirmed", async () => {
     mockClaim.mockResolvedValue(undefined);
 
     await expect(
-      refreshNeuronStake(LOCAL_NODE, CONTROLLER.toText(), String(NONCE)),
+      refreshNeuronStake(LOCAL_NODE, CONTROLLER.toText(), String(NONCE), POLL),
     ).rejects.toBeInstanceOf(ICPCallUnconfirmed);
   });
 
   it("refuses a nonce that is not a Nat64", async () => {
-    await expect(refreshNeuronStake(LOCAL_NODE, CONTROLLER.toText(), "x")).rejects.toThrow(
+    await expect(refreshNeuronStake(LOCAL_NODE, CONTROLLER.toText(), "x", POLL)).rejects.toThrow(
       /stake nonce/,
     );
     expect(mockClaim).not.toHaveBeenCalled();

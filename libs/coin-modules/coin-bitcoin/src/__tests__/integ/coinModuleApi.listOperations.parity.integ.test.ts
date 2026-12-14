@@ -45,7 +45,7 @@ describe("listOperations parity with the bridge (mainnet)", () => {
   // The formats the Ledger app builds itself.
   it.each([
     ["komodo", "RW8gfgpCUdgZbkPAs1uJQF2S9681JVkGRi"],
-    ["decred", "DsVETTBzJSuzszSTiJLmrswY47GcCKCRu5E"],
+    ["decred", "DsWqJMLv3PnN91ft7UyZF34cVJBmZctSE6k"],
   ] as const)(
     "maps the %s operations of an address as the bridge does",
     async (currencyId, address) => {

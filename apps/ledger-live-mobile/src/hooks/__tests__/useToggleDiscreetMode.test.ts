@@ -11,12 +11,12 @@ describe("useToggleDiscreetMode", () => {
       result.current.toggleDiscreetMode();
     });
 
-    expect(store.getState().settings.discreetMode).toBe(true);
+    expect(store.getState().settingsSecurity.hideBalance).toBe(true);
 
     act(() => {
       result.current.toggleDiscreetMode();
     });
 
-    expect(store.getState().settings.discreetMode).toBe(false);
+    expect(store.getState().settingsSecurity.hideBalance).toBe(false);
   });
 });

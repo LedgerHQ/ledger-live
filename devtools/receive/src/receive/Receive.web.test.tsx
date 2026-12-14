@@ -26,11 +26,16 @@ const USDC: ReceiveToolAsset = {
 
 const renderTool = ({
   enabled = false,
-  excludedFamilies = [] as readonly string[],
+  excludedCurrencyIds = [] as readonly string[],
   assets = [ETHEREUM, USDC] as readonly ReceiveToolAsset[],
   hasSeenVerifyHint = true,
 } = {}) => {
-  const flag = { enabled, excludedFamilies, setEnabled: jest.fn(), setExcludedFamilies: jest.fn() };
+  const flag = {
+    enabled,
+    excludedCurrencyIds,
+    setEnabled: jest.fn(),
+    setExcludedCurrencyIds: jest.fn(),
+  };
   const trigger = {
     assets,
     onReceive: jest.fn(),
@@ -51,14 +56,14 @@ describe("Receive", () => {
     expect(flag.setEnabled).toHaveBeenCalledWith(true);
   });
 
-  it("applies the excluded families typed in the input", async () => {
-    const { flag } = renderTool({ enabled: true, excludedFamilies: ["tron"] });
+  it("applies the excluded currency ids typed in the input", async () => {
+    const { flag } = renderTool({ enabled: true, excludedCurrencyIds: ["tron"] });
 
     const input = screen.getByDisplayValue("tron");
     await userEvent.clear(input);
     await userEvent.type(input, " bitcoin, , tezos ");
     await userEvent.click(screen.getByRole("button", { name: "Apply" }));
-    expect(flag.setExcludedFamilies).toHaveBeenCalledWith(["bitcoin", "tezos"]);
+    expect(flag.setExcludedCurrencyIds).toHaveBeenCalledWith(["bitcoin", "tezos"]);
   });
 
   it("lists every asset with its network", () => {

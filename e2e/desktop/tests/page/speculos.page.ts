@@ -18,6 +18,7 @@ import {
   shareViewKey,
   approveToken,
   signTypedMessage as signTypedMessageDevice,
+  signHyperliquidMessage as signHyperliquidMessageDevice,
   acceptEnableTransactionCheck as acceptEnableTransactionCheckDevice,
   confirmContactAction,
   waitForAppReady,
@@ -27,12 +28,24 @@ import {
   type PerpsDepositReview,
 } from "@ledgerhq/live-e2e-shared/speculos";
 import { signTronRentPayment } from "@ledgerhq/live-e2e-shared/families/tronSponsored";
+import { sendZcashShielded } from "@ledgerhq/live-e2e-shared/families/bitcoin";
 import { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
 import { AppInfos } from "@ledgerhq/live-e2e-shared/enum/AppInfos";
 import { Transaction } from "@ledgerhq/live-e2e-shared/models/Transaction";
 import { Delegate } from "@ledgerhq/live-e2e-shared/models/Delegate";
 
 import { Swap } from "@ledgerhq/live-e2e-shared/models/Swap";
+
+type SignTronRentPaymentOptions = {
+  amount: string;
+  payee: string;
+};
+
+type AcceptSwapForDifferentSeedOptions = {
+  swap: Swap;
+  amount: string;
+  errorMessage: string | null;
+};
 
 function formatSwapScenario(swap: Swap, amount: string): string {
   const from = swap.accountToDebit.currency.name;
@@ -81,13 +94,19 @@ export class SpeculosPage extends AppPage {
     await signSendTransaction(tx);
   }
 
+  @step("Sign Zcash shielded Send Transaction")
+  async signZcashShieldedSend(tx: Transaction, recipientAddress: string) {
+    await sendZcashShielded(tx, recipientAddress);
+  }
+
   @step("Wait for the device to show the transaction review")
   async waitForSendReview(tx: Transaction) {
     await waitForSendReviewTransaction(tx);
   }
 
-  @step("Sign the Tronify rent payment of $0 USDT to $1")
-  async signTronRentPayment(amount: string, payee: string) {
+  @step("Sign the Tronify rent payment of $0.amount USDT to $0.payee")
+  async signTronRentPayment(options: SignTronRentPaymentOptions) {
+    const { amount, payee } = options;
     await signTronRentPayment(amount, payee);
   }
 
@@ -118,11 +137,8 @@ export class SpeculosPage extends AppPage {
   }
 
   @step("Verify amounts and accept swap for different seed")
-  async verifyAmountsAndAcceptSwapForDifferentSeed(
-    swap: Swap,
-    amount: string,
-    errorMessage: string | null,
-  ) {
+  async verifyAmountsAndAcceptSwapForDifferentSeed(options: AcceptSwapForDifferentSeedOptions) {
+    const { swap, amount, errorMessage } = options;
     await verifyAmountsAndAcceptSwapForDifferentSeed(swap, amount, errorMessage, {
       giveUpWhen: this.swapInitFailed,
     });
@@ -171,6 +187,11 @@ export class SpeculosPage extends AppPage {
   @step("Sign typed message on device")
   async signTypedMessage() {
     await signTypedMessageDevice();
+  }
+
+  @step("Sign the Hyperliquid message on device")
+  async signHyperliquidMessage() {
+    await signHyperliquidMessageDevice();
   }
 
   @step("Check and accept if available enable transaction check")

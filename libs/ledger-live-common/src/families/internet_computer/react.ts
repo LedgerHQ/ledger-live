@@ -6,7 +6,7 @@ import {
   neuronState,
   recoverStakeMemo,
 } from "@ledgerhq/coin-internet_computer/logic";
-import { ICP_FEES, MIN_NEURON_STAKE } from "./consts";
+import { getIcpMinNeuronStake, getIcpTransferFee } from "./tuning";
 import { NeuronState } from "./types";
 import type { ICPAccount, ICPNeuron, InternetComputerOperation } from "./types";
 
@@ -57,7 +57,8 @@ export function useTotalStakedMaturity(account: ICPAccount): BigNumber {
 }
 
 export function canStakeICP(account: ICPAccount): boolean {
-  return account.spendableBalance.gte(MIN_NEURON_STAKE + ICP_FEES);
+  const required = getIcpMinNeuronStake(account.currency) + getIcpTransferFee(account.currency);
+  return account.spendableBalance.gte(required.toString());
 }
 
 /**

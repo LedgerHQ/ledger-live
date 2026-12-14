@@ -6,8 +6,8 @@ import {
   fetchLastBlockNumber,
   fetchTransactions,
 } from "../../bridge/bridgeHelpers/api";
-import { setCoinConfig } from "../../config";
-import mockServer, { API_TON_ENDPOINT } from "../fixtures/api.fixtures";
+import { mockTonConfig as config } from "../../test/context";
+import mockServer from "../fixtures/api.fixtures";
 import {
   jettonTransferResponse,
   jettonWallets,
@@ -21,17 +21,6 @@ import {
 
 describe("getAccount", () => {
   beforeAll(() => {
-    setCoinConfig(() => ({
-      status: {
-        type: "active",
-      },
-      name: "Gram",
-      unit: { name: "GRAM", code: "GRAM", magnitude: 9 },
-      infra: {
-        API_TON_ENDPOINT: API_TON_ENDPOINT,
-        KNOWN_JETTONS: [],
-      },
-    }));
     mockServer.listen();
   });
 
@@ -40,17 +29,17 @@ describe("getAccount", () => {
   });
 
   it("should return last block number", async () => {
-    const result = await fetchLastBlockNumber();
+    const result = await fetchLastBlockNumber(config);
     expect(result).toEqual(lastBlockNumber.last.seqno);
   });
 
   it("should return the transactions of an address", async () => {
-    const result = await fetchTransactions(mockAddress);
+    const result = await fetchTransactions(config, mockAddress);
     expect(result).toEqual(tonTransactionResponse);
   });
 
   it("should return the ton account info of an address", async () => {
-    const result = await fetchAccountInfo(mockAddress);
+    const result = await fetchAccountInfo(config, mockAddress);
     expect(result).toEqual({
       balance: tonAccount.balance,
       last_transaction_lt: tonAccount.last_transaction_lt,
@@ -61,17 +50,17 @@ describe("getAccount", () => {
   });
 
   it("should return the jetton transactions", async () => {
-    const result = await fetchJettonTransactions(mockAddress);
+    const result = await fetchJettonTransactions(config, mockAddress);
     expect(result).toEqual(jettonTransferResponse.jetton_transfers);
   });
 
   it("should return the jetton wallets", async () => {
-    const result = await fetchJettonWallets();
+    const result = await fetchJettonWallets(config);
     expect(result).toEqual(jettonWallets.jetton_wallets);
   });
 
   it("should return the estimated fees", async () => {
-    const result = await estimateFee(mockAddress, "");
+    const result = await estimateFee(config, mockAddress, "");
     expect(result).toEqual(tonEstimateFee.source_fees);
   });
 });

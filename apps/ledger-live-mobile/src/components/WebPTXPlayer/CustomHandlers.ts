@@ -54,8 +54,10 @@ import {
 } from "~/reducers/settings";
 import { ExchangeSwap } from "@ledgerhq/live-common/exchange/swap/types";
 import { useWalletFeaturesConfig, useFeatureFlags } from "@features/platform-feature-flags";
+import { useStakeDepositEstimateHandlers } from "LLM/hooks/useStake/useStakeDepositEstimateHandlers";
 import { DrawerClosedError, exchangeDeviceSession } from "LLM/features/WalletApiExchange/session";
 import { useDeviceIntentExchangeEnabled } from "LLM/features/WalletApiExchange/hooks/useDeviceIntentExchangeEnabled";
+import { useOperationDetailsHandlers } from "LLM/features/OperationDetails/hooks/useOperationDetailsHandlers";
 import type { Feature, FeatureId } from "@shared/feature-flags";
 
 const drawerClosedError = new DrawerClosedError();
@@ -105,6 +107,7 @@ export function useCustomExchangeHandlers({
 }: CustomExchangeHandlersHookType) {
   const navigation = useNavigation<StackNavigatorNavigation<BaseNavigatorStackParamList>>();
   const route = useRoute();
+  const operationDetailsHandlers = useOperationDetailsHandlers();
   // When on, the device steps run in the Device Intent Executor drawer of the webview (see
   // WalletApiExchange) instead of the PlatformStartExchange / PlatformCompleteExchange screens.
   const deviceIntentExchangeEnabled = useDeviceIntentExchangeEnabled(manifest.id);
@@ -119,6 +122,7 @@ export function useCustomExchangeHandlers({
     (id: FeatureId): Feature | null => featureFlagsMap[id] ?? null,
     [featureFlagsMap],
   );
+  const stakeDepositEstimateHandlers = useStakeDepositEstimateHandlers(accounts);
   const locale = useSelector(localeSelector);
   const counterValueCurrency = useSelector(counterValueCurrencySelector);
   const lastSeenDevice = useSelector(lastSeenDeviceSelector);
@@ -336,6 +340,8 @@ export function useCustomExchangeHandlers({
       "custom.bottomSheet.info": createOpenInfoBottomSheetHandler(dispatch),
       "custom.bottomSheet.menu": createOpenMenuBottomSheetHandler(dispatch),
       "custom.dialog.confirmation": createOpenActionDialogHandler(dispatch),
+      ...stakeDepositEstimateHandlers,
+      ...operationDetailsHandlers,
     };
 
     return {
@@ -616,6 +622,7 @@ export function useCustomExchangeHandlers({
     handleLoaderDrawer,
     flags,
     getFeature,
+    stakeDepositEstimateHandlers,
     locale,
     counterValueCurrency,
     lastSeenDevice,
@@ -630,6 +637,7 @@ export function useCustomExchangeHandlers({
     route.name,
     returnToPreviousScreenOnClose,
     deviceIntentExchangeEnabled,
+    operationDetailsHandlers,
   ]);
 }
 

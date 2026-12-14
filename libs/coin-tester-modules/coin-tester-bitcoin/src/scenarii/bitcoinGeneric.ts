@@ -384,7 +384,7 @@ export const scenarioBitcoinGeneric: Scenario<BitcoinGenericTransaction, Account
     // Fund the address with distinct UTXOs, for the steps to choose among. Each airdrop mines its
     // block, so the funding is confirmed before the first sync (history and balance are
     // confirmed-only).
-    for (const btc of FUNDING) await sandbox.airdrop(address, btc);
+    for (const btc of FUNDING) await sandbox.airdrop(address, String(btc));
 
     return { accountBridge, currencyBridge, account, retryLimit: 15, retryInterval: 1_000 };
   },

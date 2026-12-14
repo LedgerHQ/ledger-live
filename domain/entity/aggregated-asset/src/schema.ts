@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
 
 /** Identifier of an aggregated asset, such as `urn:crypto:meta-currency:usd_coin` or `bitcoin`. */
 export const AggregatedAssetIdSchema = z.string().brand<"AggregatedAssetId">();
@@ -16,6 +17,6 @@ export const CryptoAssetMetaSchema = z.object({
   ticker: z.string(),
   /** Asset display name */
   name: z.string(),
-  /** Map of network IDs to their corresponding asset IDs */
-  assetsIds: z.record(z.string(), z.string()),
+  /** Keys stay unbranded so `Object.keys` callers need not re-brand network ids. */
+  assetsIds: z.record(z.string(), CryptoOrTokenCurrencyIdSchema),
 });

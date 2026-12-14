@@ -12,12 +12,14 @@ import {
   BalanceOptions,
   Block,
   AddressValidationCurrencyParameters,
+  AssetInfo,
 } from "@ledgerhq/coin-module-framework/api/index";
 import type { Logger } from "@ledgerhq/coin-module-framework/config";
 import type { TronContext, TronCoinConfig } from "../config";
 import {
   broadcast,
   buildEnergyRentRequest,
+  checkEnergyRentEligibility,
   combine,
   craftRawTransaction,
   craftTransaction,
@@ -36,7 +38,7 @@ import {
   validateAddress,
   validateIntent,
 } from "../logic";
-import { TRONIFY_FEE_OPTION_ID } from "../logic/constants";
+import { TRONIFY_FEE_OPTION_ID, isTronifyPayAsset } from "../logic/constants";
 import { TRONIFY_PROVIDER } from "../logic/energyProviders";
 import {
   awaitEnergyDelivery,
@@ -188,6 +190,11 @@ export function createSponsoredSendApi(context: TronContext) {
     craftEnergyRentTransaction: async (request: EnergyRentRequest) =>
       craftEnergyRentTransaction(context.logger, await context.config(), request),
     classifyRentOrderError,
+    // Tronify is paid in USDT, so only a USDT send is worth asking it about.
+    paysFeeIn: (asset: AssetInfo) => isTronifyPayAsset(asset),
+    // Kept out of listFeeOptions: it runs per keystroke and cannot carry a blocked state.
+    checkEligibility: async () =>
+      checkEnergyRentEligibility(context.logger, await context.config()),
     submitEnergyRentPayment: async (payment: {
       orderId: string;
       signedTransaction: EnergyRentSignedTransaction;

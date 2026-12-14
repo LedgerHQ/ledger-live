@@ -80,7 +80,6 @@ pay-bank-transfer/
     │   ├── assets.ts
     │   └── __tests__/
     ├── types.ts
-    ├── exports.ts
     ├── index.ts
     └── index.native.ts
 ```

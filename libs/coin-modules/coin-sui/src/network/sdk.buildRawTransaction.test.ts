@@ -1,6 +1,6 @@
 import { Transaction } from "@mysten/sui/transactions";
 import { fromBase64 } from "@mysten/sui/utils";
-import type { SuiCoinConfig } from "../config";
+import { makeResolvedContext, makeSuiConfig } from "../test/context";
 import { HASHI_WITHDRAWAL } from "../test/fixtures";
 import { makeSuiClientFromGraphQL } from "./graphql/sui-client-adapter";
 import { createSuiGrpcClient } from "./grpc/client";
@@ -14,12 +14,13 @@ const HBTC = "0xd30fb3f8914efdbeb7b8e85fae1d65dc584b44a1281f66737b92bb9f03a59d06
 const LONG_ZERO_TYPE = `0x${"0".repeat(61)}abc::other::OTHER`;
 const SERIALIZED = new Uint8Array([1, 2, 3]);
 
-const configWith = (transport: "graphql" | "grpc") =>
-  ({
-    node: { graphqlUrl: "https://graphql.test", grpcUrl: "https://grpc.test" },
-    status: { type: "active" },
-    features: { transport },
-  }) as unknown as SuiCoinConfig;
+const contextWith = (transport: "graphql" | "grpc") =>
+  makeResolvedContext(
+    makeSuiConfig({
+      node: { graphqlUrl: "https://graphql.test", grpcUrl: "https://grpc.test" },
+      features: { transport },
+    }),
+  );
 
 const owned = (objectId: string) => ({
   $kind: "Object",
@@ -46,12 +47,12 @@ beforeEach(() => {
 });
 
 describe.each(["grpc", "graphql"] as const)("buildRawTransaction (%s)", transport => {
-  const config = configWith(transport);
+  const context = contextWith(transport);
 
   it("builds through the transport client and returns the bytes and input objects", async () => {
     const { tx, build } = builtTransaction([]);
 
-    const result = await buildRawTransaction(config, tx);
+    const result = await buildRawTransaction(context, tx);
 
     expect(build).toHaveBeenCalledWith({ client: expect.anything() });
     expect(result).toEqual({ serialized: SERIALIZED, bcsObjects: [], coinTypes: [] });
@@ -80,7 +81,7 @@ describe.each(["grpc", "graphql"] as const)("buildRawTransaction (%s)", transpor
       { $kind: "FundsWithdrawal", FundsWithdrawal: { typeArg: { Balance: "0x2::sui::SUI" } } },
     ]);
 
-    const { coinTypes, bcsObjects } = await buildRawTransaction(config, tx);
+    const { coinTypes, bcsObjects } = await buildRawTransaction(context, tx);
 
     expect(getObjects).toHaveBeenCalledTimes(1);
     expect(getObjects).toHaveBeenCalledWith({
@@ -100,7 +101,7 @@ describe.each(["grpc", "graphql"] as const)("buildRawTransaction (%s)", transpor
     });
     const { tx } = builtTransaction([owned("0x1")], ["0xgas"]);
 
-    const result = await buildRawTransaction(config, tx);
+    const result = await buildRawTransaction(context, tx);
 
     expect(getObjects).toHaveBeenCalledTimes(1);
     expect(getObjects).toHaveBeenCalledWith({
@@ -120,7 +121,7 @@ describe.each(["grpc", "graphql"] as const)("buildRawTransaction (%s)", transpor
     });
     const { tx } = builtTransaction([owned("0x1"), owned("0x2")]);
 
-    const result = await buildRawTransaction(config, tx);
+    const result = await buildRawTransaction(context, tx);
 
     expect(result.coinTypes).toEqual([]);
     expect(result.bcsObjects).toEqual([new Uint8Array([7]), new Uint8Array([6])]);
@@ -129,7 +130,7 @@ describe.each(["grpc", "graphql"] as const)("buildRawTransaction (%s)", transpor
   it("keeps a Hashi withdrawal as built and reads hBTC from its address-balance withdrawal", async () => {
     const bytes = fromBase64(HASHI_WITHDRAWAL.transactionBcs);
 
-    const result = await buildRawTransaction(config, Transaction.from(bytes));
+    const result = await buildRawTransaction(context, Transaction.from(bytes));
 
     expect(Array.from(result.serialized)).toEqual(Array.from(bytes));
     expect(result.coinTypes).toEqual([HBTC]);
@@ -141,6 +142,6 @@ describe.each(["grpc", "graphql"] as const)("buildRawTransaction (%s)", transpor
     const { tx, build } = builtTransaction([]);
     build.mockRejectedValue(new Error("dry run aborted"));
 
-    await expect(buildRawTransaction(config, tx)).rejects.toThrow("dry run aborted");
+    await expect(buildRawTransaction(context, tx)).rejects.toThrow("dry run aborted");
   });
 });

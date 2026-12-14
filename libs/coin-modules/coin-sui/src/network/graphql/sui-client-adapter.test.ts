@@ -1,5 +1,9 @@
 import type { SuiGraphQLClient } from "./client";
+import { noopLogger } from "../../test/context";
+import { DEFAULT_CONCURRENCY } from "../../tuning";
 import { makeSuiClientFromGraphQL } from "./sui-client-adapter";
+
+const adapterOptions = { logger: noopLogger, concurrency: DEFAULT_CONCURRENCY };
 
 /** Build a SuiGraphQLClient stub whose `query` returns queued responses in order. */
 const stubApi = (...responses: unknown[]): { api: SuiGraphQLClient; query: jest.Mock } => {
@@ -16,7 +20,7 @@ describe("makeSuiClientFromGraphQL", () => {
           epoch: { epochId: 42, referenceGasPrice: "1000", startTimestamp: "1700000000000" },
         },
       });
-      const client = makeSuiClientFromGraphQL(api);
+      const client = makeSuiClientFromGraphQL(api, adapterOptions);
       const out = await client.core.getCurrentSystemState({} as never);
       expect(out.systemState.epoch).toBe("42");
       expect(out.systemState.referenceGasPrice).toBe("1000");
@@ -25,7 +29,7 @@ describe("makeSuiClientFromGraphQL", () => {
 
     it("throws when referenceGasPrice is missing — build path can't ship silently-wrong prices", async () => {
       const { api } = stubApi({ data: { epoch: { epochId: 1, referenceGasPrice: null } } });
-      const client = makeSuiClientFromGraphQL(api);
+      const client = makeSuiClientFromGraphQL(api, adapterOptions);
       await expect(client.core.getCurrentSystemState({} as never)).rejects.toThrow(
         /missing referenceGasPrice/,
       );
@@ -35,14 +39,14 @@ describe("makeSuiClientFromGraphQL", () => {
   describe("getChainIdentifier", () => {
     it("returns the chain identifier string", async () => {
       const { api } = stubApi({ data: { chainIdentifier: "abcdef01" } });
-      const client = makeSuiClientFromGraphQL(api);
+      const client = makeSuiClientFromGraphQL(api, adapterOptions);
       const out = await client.core.getChainIdentifier({} as never);
       expect(out.chainIdentifier).toBe("abcdef01");
     });
 
     it("returns empty string when chainIdentifier is missing", async () => {
       const { api } = stubApi({ data: { chainIdentifier: null } });
-      const client = makeSuiClientFromGraphQL(api);
+      const client = makeSuiClientFromGraphQL(api, adapterOptions);
       const out = await client.core.getChainIdentifier({} as never);
       expect(out.chainIdentifier).toBe("");
     });
@@ -66,7 +70,7 @@ describe("makeSuiClientFromGraphQL", () => {
           },
         },
       });
-      const client = makeSuiClientFromGraphQL(api);
+      const client = makeSuiClientFromGraphQL(api, adapterOptions);
       const out = await client.core.getBalance({
         owner: "0xabc",
         coinType: "0x2::sui::SUI",
@@ -108,7 +112,7 @@ describe("makeSuiClientFromGraphQL", () => {
           },
         },
       );
-      const client = makeSuiClientFromGraphQL(api);
+      const client = makeSuiClientFromGraphQL(api, adapterOptions);
       const out = await client.core.getBalance({
         owner: "0xabc",
         coinType: "0x2::sui::SUI",
@@ -128,7 +132,7 @@ describe("makeSuiClientFromGraphQL", () => {
           },
         },
       });
-      const client = makeSuiClientFromGraphQL(api);
+      const client = makeSuiClientFromGraphQL(api, adapterOptions);
       const out = await client.core.getBalance({
         owner: "0xabc",
         coinType: "0x2::sui::SUI",
@@ -150,7 +154,7 @@ describe("makeSuiClientFromGraphQL", () => {
           },
         },
       });
-      const client = makeSuiClientFromGraphQL(api);
+      const client = makeSuiClientFromGraphQL(api, adapterOptions);
       const out = await client.core.getBalance({
         owner: "0xabc",
         coinType: "0x2::sui::SUI",
@@ -176,7 +180,7 @@ describe("makeSuiClientFromGraphQL", () => {
           },
         },
       });
-      const client = makeSuiClientFromGraphQL(api);
+      const client = makeSuiClientFromGraphQL(api, adapterOptions);
       const out = await client.core.getMoveFunction({
         packageId: "0xpkg",
         moduleName: "mod",
@@ -210,7 +214,7 @@ describe("makeSuiClientFromGraphQL", () => {
         },
       });
       const { api } = stubApi(responseFor("FRIEND"), responseFor("PRIVATE"));
-      const client = makeSuiClientFromGraphQL(api);
+      const client = makeSuiClientFromGraphQL(api, adapterOptions);
       const friend = await client.core.getMoveFunction({
         packageId: "0xpkg",
         moduleName: "m",
@@ -242,7 +246,7 @@ describe("makeSuiClientFromGraphQL", () => {
           },
         },
       });
-      const client = makeSuiClientFromGraphQL(api);
+      const client = makeSuiClientFromGraphQL(api, adapterOptions);
       const out = await client.core.getMoveFunction({
         packageId: "0xpkg",
         moduleName: "m",
@@ -255,7 +259,7 @@ describe("makeSuiClientFromGraphQL", () => {
       const { api } = stubApi({
         data: { package: { module: { function: null } } },
       });
-      const client = makeSuiClientFromGraphQL(api);
+      const client = makeSuiClientFromGraphQL(api, adapterOptions);
       await expect(
         client.core.getMoveFunction({
           packageId: "0xpkg",
@@ -291,7 +295,7 @@ describe("makeSuiClientFromGraphQL", () => {
           },
         },
       });
-      const client = makeSuiClientFromGraphQL(api);
+      const client = makeSuiClientFromGraphQL(api, adapterOptions);
       const out = await client.core.listCoins({
         owner: "0xowner",
         coinType: "0x2::sui::SUI",
@@ -316,7 +320,7 @@ describe("makeSuiClientFromGraphQL", () => {
           address: { objects: { nodes: [], pageInfo: { hasNextPage: false, endCursor: null } } },
         },
       });
-      const client = makeSuiClientFromGraphQL(api);
+      const client = makeSuiClientFromGraphQL(api, adapterOptions);
       await client.core.listCoins({
         owner: "0xowner",
         coinType: "0x2::sui::SUI",
@@ -331,7 +335,7 @@ describe("makeSuiClientFromGraphQL", () => {
           address: { objects: { nodes: [], pageInfo: { hasNextPage: false, endCursor: null } } },
         },
       });
-      const client = makeSuiClientFromGraphQL(api);
+      const client = makeSuiClientFromGraphQL(api, adapterOptions);
       await client.core.listCoins({ owner: "0xowner" } as never);
       expect(query.mock.calls[0][0].variables.type).toBe("0x2::coin::Coin<0x2::sui::SUI>");
     });
@@ -350,7 +354,7 @@ describe("makeSuiClientFromGraphQL", () => {
           },
         },
       });
-      const client = makeSuiClientFromGraphQL(api);
+      const client = makeSuiClientFromGraphQL(api, adapterOptions);
       const out = await client.core.listCoins({ owner: "0x0", coinType: "0x2::sui::SUI" } as never);
       expect(out.objects.map(o => o.balance)).toEqual(["0", "0"]);
     });
@@ -374,7 +378,7 @@ describe("makeSuiClientFromGraphQL", () => {
           }),
         },
       });
-      const client = makeSuiClientFromGraphQL(api);
+      const client = makeSuiClientFromGraphQL(api, adapterOptions);
       const out = await client.core.getObjects({ objectIds: ["0xobj"] } as never);
       const obj = out.objects[0] as unknown as Record<string, unknown>;
       expect((obj.owner as { $kind: string }).$kind).toBe("AddressOwner");
@@ -392,7 +396,7 @@ describe("makeSuiClientFromGraphQL", () => {
           }),
         },
       });
-      const client = makeSuiClientFromGraphQL(api);
+      const client = makeSuiClientFromGraphQL(api, adapterOptions);
       const out = await client.core.getObjects({ objectIds: ["0xobj"] } as never);
       const owner = (
         out.objects[0] as { owner: { $kind: string; Shared: { initialSharedVersion: string } } }
@@ -405,7 +409,7 @@ describe("makeSuiClientFromGraphQL", () => {
       const { api } = stubApi({
         data: { object: baseObj({ owner: { __typename: "Immutable" } }) },
       });
-      const client = makeSuiClientFromGraphQL(api);
+      const client = makeSuiClientFromGraphQL(api, adapterOptions);
       const out = await client.core.getObjects({ objectIds: ["0xobj"] } as never);
       expect((out.objects[0] as { owner: { $kind: string } }).owner.$kind).toBe("Immutable");
     });
@@ -418,7 +422,7 @@ describe("makeSuiClientFromGraphQL", () => {
           }),
         },
       });
-      const client = makeSuiClientFromGraphQL(api);
+      const client = makeSuiClientFromGraphQL(api, adapterOptions);
       const out = await client.core.getObjects({ objectIds: ["0xobj"] } as never);
       const owner = (out.objects[0] as { owner: { $kind: string; ObjectOwner: string } }).owner;
       expect(owner.$kind).toBe("ObjectOwner");
@@ -429,14 +433,14 @@ describe("makeSuiClientFromGraphQL", () => {
       const { api } = stubApi({
         data: { object: baseObj({ owner: { __typename: "MystenFutureOwner" } }) },
       });
-      const client = makeSuiClientFromGraphQL(api);
+      const client = makeSuiClientFromGraphQL(api, adapterOptions);
       const out = await client.core.getObjects({ objectIds: ["0xobj"] } as never);
       expect((out.objects[0] as { owner: { $kind: string } }).owner.$kind).toBe("Immutable");
     });
 
     it("returns an Error in place of an object when the schema reports it missing", async () => {
       const { api } = stubApi({ data: { object: null } });
-      const client = makeSuiClientFromGraphQL(api);
+      const client = makeSuiClientFromGraphQL(api, adapterOptions);
       const out = await client.core.getObjects({ objectIds: ["0xmissing"] } as never);
       expect(out.objects[0]).toBeInstanceOf(Error);
       expect((out.objects[0] as Error).message).toMatch(/not found/);
@@ -446,7 +450,7 @@ describe("makeSuiClientFromGraphQL", () => {
       const { api } = stubApi({
         data: { object: baseObj({ owner: { __typename: "Immutable" } }) },
       });
-      const client = makeSuiClientFromGraphQL(api);
+      const client = makeSuiClientFromGraphQL(api, adapterOptions);
       // Override the second .query() call to reject.
       (api.query as jest.Mock).mockRejectedValueOnce(new Error("network down"));
       const out = await client.core.getObjects({ objectIds: ["0xobj1", "0xobj2"] } as never);
@@ -466,7 +470,7 @@ describe("makeSuiClientFromGraphQL", () => {
           }),
         },
       });
-      const client = makeSuiClientFromGraphQL(api);
+      const client = makeSuiClientFromGraphQL(api, adapterOptions);
       const out = await client.core.getObjects({ objectIds: ["0xobj"] } as never);
       const bcs = (out.objects[0] as unknown as { objectBcs: Uint8Array }).objectBcs;
       expect(bcs).toBeInstanceOf(Uint8Array);
@@ -492,7 +496,7 @@ describe("makeSuiClientFromGraphQL", () => {
           },
         },
       });
-      const client = makeSuiClientFromGraphQL(api);
+      const client = makeSuiClientFromGraphQL(api, adapterOptions);
       const out = await client.core.simulateTransaction({
         transaction: new Uint8Array([0, 1, 2]),
       } as never);
@@ -518,7 +522,7 @@ describe("makeSuiClientFromGraphQL", () => {
           },
         },
       });
-      const client = makeSuiClientFromGraphQL(api);
+      const client = makeSuiClientFromGraphQL(api, adapterOptions);
       const out = await client.core.simulateTransaction({
         transaction: new Uint8Array([0]),
       } as never);
@@ -533,7 +537,7 @@ describe("makeSuiClientFromGraphQL", () => {
 
     it("reports 'simulation returned no effects' when effects is missing entirely", async () => {
       const { api } = stubApi({ data: { simulateTransaction: { effects: null } } });
-      const client = makeSuiClientFromGraphQL(api);
+      const client = makeSuiClientFromGraphQL(api, adapterOptions);
       const out = await client.core.simulateTransaction({
         transaction: new Uint8Array([0]),
       } as never);
@@ -551,7 +555,7 @@ describe("makeSuiClientFromGraphQL", () => {
         data: { simulateTransaction: { effects: { status: "SUCCESS" } } },
       });
       const txLike = { build: jest.fn().mockResolvedValue(new Uint8Array([9, 9])) };
-      const client = makeSuiClientFromGraphQL(api);
+      const client = makeSuiClientFromGraphQL(api, adapterOptions);
       const out = await client.core.simulateTransaction({ transaction: txLike } as never);
       expect((out as { $kind: string }).$kind).toBe("Transaction");
       expect(txLike.build).toHaveBeenCalled();
@@ -561,7 +565,7 @@ describe("makeSuiClientFromGraphQL", () => {
   describe("resolveTransactionPlugin", () => {
     it("returns undefined so the SDK falls back to coreClientResolveTransactionPlugin", () => {
       const { api } = stubApi();
-      const client = makeSuiClientFromGraphQL(api);
+      const client = makeSuiClientFromGraphQL(api, adapterOptions);
       const plugin = (
         client.core as unknown as { resolveTransactionPlugin: () => unknown }
       ).resolveTransactionPlugin();
@@ -572,7 +576,7 @@ describe("makeSuiClientFromGraphQL", () => {
   describe("Proxy stub for unimplemented resolver methods", () => {
     it("throws a diagnostic error when an unknown method is called", () => {
       const { api } = stubApi();
-      const client = makeSuiClientFromGraphQL(api);
+      const client = makeSuiClientFromGraphQL(api, adapterOptions);
       const fn = (client.core as unknown as Record<string, () => unknown>).someUnknownMethod;
       expect(typeof fn).toBe("function");
       expect(() => fn()).toThrow(/sui-client-adapter.*someUnknownMethod.*not implemented/);

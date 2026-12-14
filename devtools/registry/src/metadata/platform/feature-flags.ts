@@ -2,7 +2,7 @@ import { Category, ToolKind, type ToolMetadata } from "../../types";
 export type { FeatureFlagsToolProps } from "@devtools/feature-flags";
 
 export const featureFlags: ToolMetadata = {
-  label: "feature-flags",
+  label: "Feature flags",
   kind: ToolKind.SHARED,
   category: Category.CONFIGURATION,
   owner: "Platform",

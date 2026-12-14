@@ -16,9 +16,9 @@ const mockUsePortfolioBalance = jest.mocked(usePortfolioBalanceModule.usePortfol
 const initialState = {
   settings: {
     ...INITIAL_STATE,
-    counterValue: "USD",
     counterValueCurrency: mockCounterValue,
   },
+  settingsCurrency: { counterValue: "USD" },
   ...withFlagOverrides({
     lwdWallet40: {
       enabled: true,

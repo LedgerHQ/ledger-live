@@ -1,6 +1,4 @@
 export const COPY = {
-  back: "Back",
-  title: "Large-screen upsell",
   willItShow: "Will it show?",
   yes: "YES",
   no: "NO",

@@ -5,8 +5,6 @@ import { genAccount, genTokenAccount } from "@ledgerhq/ledger-wallet-framework/m
 import { makeEmptyTokenAccount } from "@ledgerhq/ledger-wallet-framework/account/helpers";
 import { UnsupportedMaxSpendableFilter } from "@ledgerhq/ledger-wallet-framework/errors";
 import { serializeAccount } from "@ledgerhq/wallet-api-core";
-import aleoExtensions from "../families/aleo/bridgeExtensions";
-import zcashExtensions from "../families/zcash/bridgeExtensions";
 import { log } from "@ledgerhq/logs";
 import BigNumber from "bignumber.js";
 import "../__tests__/test-helpers/setup";
@@ -17,7 +15,6 @@ import {
   accountToWalletAPIAccount,
   currencyToWalletAPICurrency,
   getWalletAPITransactionSignFlowInfos,
-  resolveWalletApiSpendableBalance,
   resolveWalletApiMaxSpendable,
 } from "./converters";
 import type { WalletAPITransaction } from "./types";
@@ -173,70 +170,6 @@ describe("getWalletAPITransactionSignFlowInfos", () => {
   });
 });
 
-describe("resolveWalletApiSpendableBalance", () => {
-  const account = { spendableBalance: new BigNumber(100) } as AccountLike;
-
-  beforeEach(() => {
-    mockGetAccountBridge.mockReset();
-    mockLog.mockClear();
-  });
-
-  it("returns the bridge's getWalletApiSpendableBalance result", async () => {
-    // Given
-    const bridgeSpendableBalance = new BigNumber(42);
-
-    mockGetAccountBridge.mockResolvedValue({
-      getWalletApiSpendableBalance: jest.fn().mockReturnValue(bridgeSpendableBalance),
-    } as never);
-
-    // When
-    const result = await resolveWalletApiSpendableBalance(account);
-
-    // Then
-    expect(result).toEqual(bridgeSpendableBalance);
-  });
-
-  it("falls back to account.spendableBalance when the bridge returns undefined", async () => {
-    // Given
-    mockGetAccountBridge.mockResolvedValue({
-      getWalletApiSpendableBalance: jest.fn().mockReturnValue(undefined),
-    } as never);
-
-    // When
-    const result = await resolveWalletApiSpendableBalance(account);
-
-    // Then
-    expect(result).toEqual(account.spendableBalance);
-  });
-
-  it("falls back to account.spendableBalance and logs when the bridge lookup fails", async () => {
-    // Given
-    mockGetAccountBridge.mockRejectedValue(new Error("unsupported family"));
-
-    // When
-    const result = await resolveWalletApiSpendableBalance(account);
-
-    // Then
-    expect(result).toEqual(account.spendableBalance);
-    expect(mockLog).toHaveBeenCalledTimes(1);
-    expect(mockLog).toHaveBeenCalledWith(
-      "wallet-api/converters",
-      expect.stringContaining("falling back to account.spendableBalance"),
-      { error: "unsupported family" },
-    );
-  });
-});
-
-// `spendableBalance` is the transparent + private total the coin module writes, so a
-// shielded-only account (no UTXOs) still has a positive one.
-const makeZcashAccount = (utxoValues: number[]): AccountLike =>
-  ({
-    type: "Account",
-    currency: { id: "zcash", family: "zcash" },
-    spendableBalance: new BigNumber(5_000_000),
-    bitcoinResources: { utxos: utxoValues.map(value => ({ value: new BigNumber(value) })) },
-  }) as unknown as AccountLike;
-
 const pendingOut = (value: number, fee: number) =>
   ({ type: "OUT", value: new BigNumber(value), fee: new BigNumber(fee) }) as Operation;
 
@@ -249,15 +182,9 @@ const makeAccountWithPending = (
 describe("resolveWalletApiMaxSpendable", () => {
   const account = { spendableBalance: new BigNumber(100) } as AccountLike;
 
-  const mockEstimateBridge = (
-    maxSpendable: BigNumber,
-    getWalletApiSpendableBalance: (account: AccountLike) => BigNumber | undefined = ({
-      spendableBalance,
-    }) => spendableBalance,
-  ) => {
+  const mockEstimateBridge = (maxSpendable: BigNumber) => {
     mockGetAccountBridge.mockResolvedValue({
       estimateMaxSpendable: jest.fn().mockResolvedValue(maxSpendable),
-      getWalletApiSpendableBalance,
     } as never);
   };
 
@@ -329,19 +256,6 @@ describe("resolveWalletApiMaxSpendable", () => {
     );
   });
 
-  it("falls back to the account spendable balance when the bridge reports none", async () => {
-    mockEstimateBridge(new BigNumber(0), () => undefined);
-
-    const result = await resolveWalletApiMaxSpendable(account);
-
-    expect(result).toBeUndefined();
-    expect(mockLog).toHaveBeenCalledWith(
-      "wallet-api/converters",
-      expect.stringContaining("omitting ambiguous zero maxSpendable"),
-      { walletApiSpendableBalance: "100", pendingSpent: "0" },
-    );
-  });
-
   describe("filters", () => {
     const rows = [
       { value: new BigNumber(100), locked: new BigNumber(40), pool: "transparent" },
@@ -353,7 +267,6 @@ describe("resolveWalletApiMaxSpendable", () => {
       const estimateMaxSpendable = jest.fn().mockResolvedValue(maxSpendable);
       mockGetAccountBridge.mockResolvedValue({
         estimateMaxSpendable,
-        getWalletApiSpendableBalance: () => new BigNumber(600),
       } as never);
       return estimateMaxSpendable;
     };
@@ -435,7 +348,6 @@ describe("resolveWalletApiMaxSpendable", () => {
         estimateMaxSpendable: jest
           .fn()
           .mockRejectedValue(new UnsupportedMaxSpendableFilter("not split into pools")),
-        getWalletApiSpendableBalance: () => new BigNumber(600),
       } as never);
 
       await expect(
@@ -484,54 +396,19 @@ describe("resolveWalletApiMaxSpendable", () => {
       );
     });
   });
-
-  describe("zcash", () => {
-    beforeEach(() => {
-      mockEstimateBridge(new BigNumber(0), account =>
-        zcashExtensions.getWalletApiSpendableBalance?.(account),
-      );
-    });
-
-    it("keeps a zero estimate when every fund is shielded", async () => {
-      const result = await resolveWalletApiMaxSpendable(makeZcashAccount([]));
-
-      expect(result).toEqual(new BigNumber(0));
-      expect(mockLog).not.toHaveBeenCalled();
-    });
-
-    it("omits a zero estimate when transparent funds remain", async () => {
-      const result = await resolveWalletApiMaxSpendable(makeZcashAccount([500]));
-
-      expect(result).toBeUndefined();
-      expect(mockLog).toHaveBeenCalledWith(
-        "wallet-api/converters",
-        expect.stringContaining("omitting ambiguous zero maxSpendable"),
-        { walletApiSpendableBalance: "500", pendingSpent: "0" },
-      );
-    });
-  });
 });
 
-// The crash this guards against only shows up once the three real pieces are chained: the family
-// extension, the converter funnel, and the wallet-api serializer that calls .toString() on what
-// they produce. Each one alone is green. Only the bridge lookup is stubbed, with the real
-// extension behind it.
 describe("wallet-api serialization of a drawer-built token account", () => {
-  it("serializes an Aleo ARC-22 token account that has no sub-account", async () => {
+  it("serializes an Aleo ARC-22 token account that has no sub-account", () => {
     // Given: what the asset drawer builds for a token the user holds no sub-account for
     const parentAccount = makeMainAccount("aleo-parent");
     const tokenAccount = makeEmptyTokenAccount(
       parentAccount,
       mockTokenCurrency({ parentCurrencyId: getCryptoCurrencyById("aleo").id }),
     );
-    mockGetAccountBridge.mockResolvedValue(aleoExtensions as never);
 
     // When: the account.request / account.list handler shape (see react.ts)
-    const spendableBalance = await resolveWalletApiSpendableBalance(tokenAccount, parentAccount);
-    const walletApiAccount = {
-      ...accountToWalletAPIAccount(walletState, tokenAccount, parentAccount),
-      spendableBalance,
-    };
+    const walletApiAccount = accountToWalletAPIAccount(walletState, tokenAccount, parentAccount);
 
     // Then: the real serializer must not blow up on an undefined balance
     expect(() => serializeAccount(walletApiAccount)).not.toThrow();

@@ -1,7 +1,7 @@
-import { grpcWebFetch } from "./fetch";
+import { createGrpcWebFetch } from "./fetch";
 
-jest.mock("../fetcher", () => ({ fetcher: jest.fn() }));
-const { fetcher } = jest.requireMock("../fetcher") as { fetcher: jest.Mock };
+const fetcher = jest.fn();
+const grpcWebFetch = createGrpcWebFetch(fetcher as unknown as typeof fetch);
 
 const drain = async (body: unknown): Promise<Uint8Array[]> => {
   const chunks: Uint8Array[] = [];
@@ -19,7 +19,7 @@ const reactNativeResponse = (payload: string, contentType: string): Response =>
     arrayBuffer: async () => new TextEncoder().encode(payload).buffer,
   }) as unknown as Response;
 
-describe("grpcWebFetch", () => {
+describe("createGrpcWebFetch", () => {
   afterEach(() => fetcher.mockReset());
 
   it("passes the response through untouched when a real stream exists", async () => {

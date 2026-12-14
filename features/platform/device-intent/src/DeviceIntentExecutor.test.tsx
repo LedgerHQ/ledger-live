@@ -387,6 +387,7 @@ describe("DeviceIntentExecutor (unit)", () => {
       const mockConfig = makeMockPlatformConfig();
       const connectionResult = makeConnectionResult();
       const onContextInitialized = jest.fn();
+      const onDeviceDisconnected = jest.fn();
       const onClose = jest.fn();
       const props = makeUnitProps(
         {
@@ -394,6 +395,7 @@ describe("DeviceIntentExecutor (unit)", () => {
           connectionResult,
           deviceInitializationInput: defaultDeviceInitializationInput,
           onContextInitialized,
+          onDeviceDisconnected,
           onClose,
         },
         { platformConfig: mockConfig },
@@ -406,6 +408,7 @@ describe("DeviceIntentExecutor (unit)", () => {
           connectionResult,
           deviceInitializationInput: defaultDeviceInitializationInput,
           onContextInitialized,
+          onDeviceDisconnected,
           onClose,
         },
         undefined,

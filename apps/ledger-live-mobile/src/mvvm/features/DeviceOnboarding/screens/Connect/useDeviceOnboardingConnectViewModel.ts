@@ -17,13 +17,13 @@ import {
 } from "../../hooks/DeviceOnboardingProvider";
 import { useOfferSync } from "../../hooks/useOfferSync";
 import type { DeviceUnlockSheetProps } from "../../types";
-import { toDeviceUnlockSheetProps } from "../../utils/deviceLocked";
-import { selectPairedKnownDevices } from "../../utils/pairedDevice";
 import {
   deviceLockedState,
   readingState,
   shouldRevealFunnel,
+  toDeviceUnlockSheetProps,
 } from "@features/flow-device-onboarding";
+import { selectPairedKnownDevices } from "../../utils/pairedDevice";
 
 export type DeviceOnboardingConnectModel = Readonly<{
   closeLabel: string;

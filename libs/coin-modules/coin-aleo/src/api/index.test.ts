@@ -87,7 +87,7 @@ describe("createApi", () => {
   // Absent, raising "<name> is not supported" through the resolver — exhaustive by `toEqual`.
   it("omits the capabilities the chain has none of", async () => {
     await expect(capabilityReport(api, context)).resolves.toEqual({
-      supported: ["getStakes", "getValidators", "register", "validateAddress"],
+      supported: ["getAccountStatus", "getStakes", "getValidators", "register", "validateAddress"],
       inconsistent: [],
     });
   });

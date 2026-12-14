@@ -2,8 +2,7 @@ import React from "react";
 import { Image, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Box, Button, Text, useTheme } from "@ledgerhq/lumen-ui-rnative";
-import recoverShieldDark from "./assets/recoverShieldDark.webp";
-import recoverShieldLight from "./assets/recoverShieldLight.webp";
+import { recoverShield } from "@features/flow-device-onboarding/native";
 import { DeviceOnboardingCloseBar } from "LLM/features/DeviceOnboarding/components/CloseBar";
 import { Karaoke } from "@shared/ui-karaoke/native";
 
@@ -74,7 +73,7 @@ function RecoverPitch({
 
 function RecoverIllustration() {
   const { colorScheme } = useTheme();
-  const source = colorScheme === "light" ? recoverShieldLight : recoverShieldDark;
+  const source = colorScheme === "light" ? recoverShield.light : recoverShield.dark;
   return <Image source={source} resizeMode="contain" style={styles.illustration} />;
 }
 

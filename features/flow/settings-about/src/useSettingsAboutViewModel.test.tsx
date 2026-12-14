@@ -95,6 +95,13 @@ describe("useSettingsAboutViewModel", () => {
     expect(port.unlockDeveloperTools).toHaveBeenCalledTimes(1);
   });
 
+  it("leaves the version row unpressable when the app gives no developer unlock", () => {
+    const { unlockDeveloperTools: _unlock, ...port } = createFakeSettingsAboutPort();
+    const { result } = renderViewModel(port);
+
+    expect(findRow(result, "version").onSelect).toBeUndefined();
+  });
+
   it("has no feedback row when the app does not provide the feedback action", () => {
     const { result } = renderViewModel(createFakeSettingsAboutPort());
 

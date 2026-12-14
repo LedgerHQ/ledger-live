@@ -1,15 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import {
-  annotateOperation,
-  failOperation,
-  isOperationActive,
-  startOperation,
-  succeedOperation,
-  type OperationAttributes,
-  type OperationFailureReason,
-  type OperationId,
-  type OperationTracker,
+import type {
+  OperationAttributes,
+  OperationFailureReason,
+  OperationId,
+  OperationTracker,
 } from "@shared/observability-operations";
+import { defaultOperationTracker } from "./internals";
 
 export type UseOperationOptions = {
   operationKey?: string;
@@ -125,10 +121,4 @@ export function createUseOperation(tracker: OperationHookTracker) {
   };
 }
 
-export const useOperation = createUseOperation({
-  start: startOperation,
-  annotate: annotateOperation,
-  succeed: succeedOperation,
-  fail: failOperation,
-  isActive: isOperationActive,
-});
+export const useOperation = createUseOperation(defaultOperationTracker);

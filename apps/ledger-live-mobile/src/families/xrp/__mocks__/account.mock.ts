@@ -23,6 +23,10 @@ export const XRP_MPT_TOKEN_ACCOUNT: XrpTokenAccount = {
   xrpResources: { isLocked: false },
 };
 
+export function makeFrozenTokenAccount(tokenAccount: XrpTokenAccount): XrpTokenAccount {
+  return { ...tokenAccount, xrpResources: { ...tokenAccount.xrpResources, isLocked: true } };
+}
+
 export const XRP_ACCOUNT_WITH_TOKEN: Account = {
   ...XRP_ACCOUNT,
   subAccounts: [XRP_IOU_TOKEN_ACCOUNT],

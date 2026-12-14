@@ -17,13 +17,14 @@ jest.mock("~/renderer/linking", () => ({
   openURL: jest.fn(),
 }));
 
-const renderDialog = (open = true) => {
+const renderDialog = (open = true, isSuspended = false) => {
   const onProceed = jest.fn();
   const onDismiss = jest.fn();
 
   const view = render(
     <CounterfeitWarningDialog
       open={open}
+      isSuspended={isSuspended}
       deviceModelId={DeviceModelId.nanoX}
       onProceed={onProceed}
       onDismiss={onDismiss}
@@ -67,6 +68,7 @@ describe("CounterfeitWarningDialog Integration", () => {
       expect(track).toHaveBeenCalledWith("page_viewed", {
         page: COUNTERFEIT_WARNING_PAGE,
         deviceModelId: DeviceModelId.nanoX,
+        flow: "Onboarding",
       });
 
       await user.click(
@@ -76,6 +78,7 @@ describe("CounterfeitWarningDialog Integration", () => {
         button: COUNTERFEIT_WARNING_BUTTON.continueSetup,
         page: COUNTERFEIT_WARNING_PAGE,
         deviceModelId: DeviceModelId.nanoX,
+        flow: "Onboarding",
       });
       expect(onProceed).toHaveBeenCalledTimes(1);
     });
@@ -94,6 +97,7 @@ describe("CounterfeitWarningDialog Integration", () => {
         button: COUNTERFEIT_WARNING_BUTTON.learnMore,
         page: COUNTERFEIT_WARNING_PAGE,
         deviceModelId: DeviceModelId.nanoX,
+        flow: "Onboarding",
       });
       expect(openURL).toHaveBeenCalledWith(urls.genuineCheck);
     });
@@ -110,8 +114,53 @@ describe("CounterfeitWarningDialog Integration", () => {
         button: COUNTERFEIT_WARNING_BUTTON.close,
         page: COUNTERFEIT_WARNING_PAGE,
         deviceModelId: DeviceModelId.nanoX,
+        flow: "Onboarding",
       });
       expect(onDismiss).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("design", () => {
+    it("should show the info state with the counterfeit copy", async () => {
+      renderDialog(true);
+
+      await waitFor(() => {
+        expect(screen.getByTestId("counterfeit-warning-info-state")).toBeVisible();
+      });
+      expect(screen.getByTestId("counterfeit-warning-continue-button")).toHaveTextContent(
+        i18n.t("onboarding.counterfeitWarning.cta.primary"),
+      );
+    });
+  });
+
+  describe("close event", () => {
+    const closeEvent = expect.objectContaining({ button: COUNTERFEIT_WARNING_BUTTON.close });
+
+    it("should not track close after Continue setup", async () => {
+      const { user } = renderDialog(true);
+
+      await user.click(await screen.findByTestId("counterfeit-warning-continue-button"));
+
+      expect(track).not.toHaveBeenCalledWith("button_clicked", closeEvent);
+    });
+
+    it("should keep the dialog open and not track close after Learn more", async () => {
+      const { user } = renderDialog(true);
+
+      await user.click(
+        await screen.findByRole("button", {
+          name: i18n.t("onboarding.counterfeitWarning.cta.secondary"),
+        }),
+      );
+
+      expect(screen.getByTestId("counterfeit-warning-dialog")).toBeVisible();
+      expect(track).not.toHaveBeenCalledWith("button_clicked", closeEvent);
+    });
+
+    it("should hide the dialog while suspended", () => {
+      renderDialog(true, true);
+
+      expect(screen.queryByTestId("counterfeit-warning-dialog")).not.toBeInTheDocument();
     });
   });
 });

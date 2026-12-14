@@ -1,11 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef } from "react";
-import { formatRentPayment } from "./feeAsset";
+import { useCallback, useEffect, useRef } from "react";
 import { SPONSORED_PHASE, type SponsoredState } from "./types";
 import type { SponsoredSendActions } from "./useSponsoredSendOrchestration";
 
 export type SponsoredRentPayment = Readonly<{
   isCrafting: boolean;
-  feeAmountLabel: string | null;
   /** Hands a signed TX-A to the provider; a second signature for the same order is dropped. */
   submitSignature: (combinedSignature: string) => void;
 }>;
@@ -15,14 +13,12 @@ export function useSponsoredRentPayment({
   state,
   actions,
   approvedFee,
-  locale,
 }: Readonly<{
   state: SponsoredState;
   actions: SponsoredSendActions;
   approvedFee: bigint | null;
-  locale: string;
 }>): SponsoredRentPayment {
-  const { phase, order, rentPayment, paymentTxId } = state;
+  const { phase, order, paymentTxId } = state;
 
   // Mounted from Review (IDLE) and again on a retry that cleared the order (RENT_SIGNING).
   const craftInFlightRef = useRef(false);
@@ -45,10 +41,5 @@ export function useSponsoredRentPayment({
     [order, actions, paymentTxId],
   );
 
-  const feeAmountLabel = useMemo(
-    () => (rentPayment ? formatRentPayment(rentPayment, locale) : null),
-    [rentPayment, locale],
-  );
-
-  return { isCrafting: !order, feeAmountLabel, submitSignature };
+  return { isCrafting: !order, submitSignature };
 }

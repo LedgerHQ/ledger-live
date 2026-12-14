@@ -32,6 +32,7 @@ export type SearchOverlayContextValue = {
   navigateToAsset: (currencyId: string, marketState?: AssetNavigationMarketState) => void;
   navigateToMarket: () => void;
   navigateToStocksMarket: () => void;
+  navigateToPerps: () => void;
   suggestions: SearchSuggestions;
   results: SearchResults;
   mode: SearchMode;

@@ -23,20 +23,17 @@ const APP_PERFORMANCE_TOGGLE = "setting-appPerformance-toggle";
 const PERSONALIZED_TOGGLE = "setting-personalizedExperience-toggle";
 
 type Consents = Partial<
-  Pick<
-    State["settings"],
-    "reportErrorsEnabled" | "analyticsEnabled" | "personalizedRecommendationsEnabled"
-  >
+  Pick<State["settingsPrivacy"], "bugReports" | "analytics" | "personalizedRecommendations">
 >;
 
 const withConsents = (isNewSettingsEnabled: boolean, consents: Consents = {}) =>
   withFlagOverrides({ newSettings: { enabled: isNewSettingsEnabled } }, (state: State) => ({
     ...state,
-    settings: {
-      ...state.settings,
-      reportErrorsEnabled: true,
-      analyticsEnabled: false,
-      personalizedRecommendationsEnabled: false,
+    settingsPrivacy: {
+      ...state.settingsPrivacy,
+      bugReports: true,
+      analytics: false,
+      personalizedRecommendations: false,
       ...consents,
     },
   }));
@@ -109,42 +106,53 @@ describe("Settings Privacy section", () => {
 
     await turn(BUG_REPORTS_TOGGLE, false);
 
-    expect(store.getState().settings.reportErrorsEnabled).toBe(false);
+    expect(store.getState().settingsPrivacy.bugReports).toBe(false);
     expect(updateIdentify).not.toHaveBeenCalled();
-    expect(track).toHaveBeenCalledWith("DisableReportBug", {}, { mandatory: undefined });
-    expect(pageViewedBefore("DisableReportBug")).toMatchObject({
+    expect(jest.mocked(track).mock.calls).toEqual([
+      [
+        "toggle_clicked",
+        { toggle: "bug reports", enabled: false, page: "Page Settings Privacy" },
+        { mandatory: true },
+      ],
+    ]);
+    expect(pageViewedBefore("toggle_clicked")).toMatchObject({
       category: "Settings",
       name: "Privacy",
     });
   });
 
-  it("stores app performance, refreshes the identity and tracks the legacy toggle", async () => {
+  it("stores app performance, refreshes the identity and tracks its tracking plan toggle", async () => {
     const { store } = await openPrivacy();
 
     await turn(APP_PERFORMANCE_TOGGLE, true);
 
-    expect(store.getState().settings.analyticsEnabled).toBe(true);
-    expect(store.getState().settings.personalizedRecommendationsEnabled).toBe(false);
+    expect(store.getState().settingsPrivacy.analytics).toBe(true);
+    expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(false);
     expect(updateIdentify).toHaveBeenCalledWith(undefined, true);
     expect(track).toHaveBeenCalledWith(
       "toggle_clicked",
-      { toggle: "Analytics", enabled: true, page: "Page Settings General" },
+      { toggle: "app performance", enabled: true, page: "Page Settings Privacy" },
       { mandatory: true },
     );
   });
 
-  it("stores personalized recommendations, refreshes the identity and tracks the legacy toggle", async () => {
+  it("stores personalized recommendations, refreshes the identity and tracks its tracking plan toggle", async () => {
     const { store } = await openPrivacy();
 
     await turn(PERSONALIZED_TOGGLE, true);
 
-    expect(store.getState().settings.personalizedRecommendationsEnabled).toBe(true);
-    expect(store.getState().settings.analyticsEnabled).toBe(false);
+    expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(true);
+    expect(store.getState().settingsPrivacy.analytics).toBe(false);
     expect(updateIdentify).toHaveBeenCalledWith(undefined, true);
     expect(track).toHaveBeenCalledWith(
       "toggle_clicked",
-      { toggle: "Recommendations", enabled: true, page: "Page Settings General" },
+      { toggle: "personalised recommendations", enabled: true, page: "Page Settings Privacy" },
       { mandatory: true },
+    );
+    expect(track).not.toHaveBeenCalledWith(
+      "EnablePersonalizedRecommendations",
+      expect.anything(),
+      expect.anything(),
     );
   });
 
@@ -164,7 +172,7 @@ describe("Settings Privacy section", () => {
     expect(screen.getByTestId(PERSONALIZED_TOGGLE)).toBeChecked();
   });
 
-  it("opens the mobile privacy policy and sends the legacy row event", async () => {
+  it("opens the mobile privacy policy and sends its tracking plan button", async () => {
     const { user, openExternal } = await openPrivacy();
 
     await user.press(screen.getByText("Privacy policy"));
@@ -173,8 +181,12 @@ describe("Settings Privacy section", () => {
       expect.stringContaining("shop.ledger.com/pages/privacy-policy"),
     );
     expect(openExternal).toHaveBeenCalledWith(expect.stringContaining("ledger_live_mobile"));
-    expect(track).toHaveBeenCalledWith("PrivacyPolicyRow");
-    expect(pageViewedBefore("PrivacyPolicyRow")).toMatchObject({
+    expect(track).toHaveBeenCalledWith("button_clicked", {
+      button: "privacy policy",
+      page: "Page Settings Privacy",
+    });
+    expect(track).not.toHaveBeenCalledWith("PrivacyPolicyRow");
+    expect(pageViewedBefore("button_clicked")).toMatchObject({
       category: "Settings",
       name: "Privacy",
     });

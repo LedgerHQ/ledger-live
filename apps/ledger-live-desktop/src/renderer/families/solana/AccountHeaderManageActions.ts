@@ -5,18 +5,24 @@ import { useDispatch } from "LLD/hooks/redux";
 import { openModal } from "~/renderer/actions/modals";
 import IconCoins from "~/renderer/icons/Coins";
 import { SolanaFamily } from "./types";
+import { useSolanaEarnEntry } from "./useSolanaEarnEntry";
 import { useGetStakeLabelLocaleBased } from "~/renderer/hooks/useGetStakeLabelLocaleBased";
 
 const AccountHeaderActions: SolanaFamily["accountHeaderManageActions"] = ({
   account,
   parentAccount,
   source,
+  fromAccountPage,
 }) => {
   const dispatch = useDispatch();
   const bridge = useAccountBridge(account, parentAccount);
   const label = useGetStakeLabelLocaleBased();
   const mainAccount = getMainAccount(account, parentAccount);
   const { stakingResources } = mainAccount;
+  const earnEntry = useSolanaEarnEntry(mainAccount);
+  // The native staking handoffs (the stake modal of a deep link or of Earn itself) keep the native
+  // flow: sending them back to Earn would loop.
+  const startEarning = fromAccountPage ? earnEntry : undefined;
 
   const onClick = useCallback(() => {
     if (bridge.isAccountEmpty(account)) {
@@ -25,6 +31,8 @@ const AccountHeaderActions: SolanaFamily["accountHeaderManageActions"] = ({
           account,
         }),
       );
+    } else if (startEarning) {
+      startEarning();
     } else {
       dispatch(
         openModal(
@@ -39,7 +47,7 @@ const AccountHeaderActions: SolanaFamily["accountHeaderManageActions"] = ({
         ),
       );
     }
-  }, [account, bridge, dispatch, source, stakingResources, mainAccount]);
+  }, [account, bridge, dispatch, source, stakingResources, mainAccount, startEarning]);
 
   if (account.type === "TokenAccount") {
     return null;

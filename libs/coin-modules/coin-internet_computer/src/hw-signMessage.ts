@@ -1,5 +1,4 @@
 import { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
-import { log } from "@ledgerhq/logs";
 import { Account, AnyMessage } from "@ledgerhq/types-live";
 import { getBufferFromString } from "./common-logic/utils";
 import { ICPSigner } from "./types";
@@ -12,8 +11,6 @@ function bufferToArrayBuffer(buffer: Buffer): Buffer {
 export const signMessage =
   (signerContext: SignerContext<ICPSigner>) =>
   async (deviceId: string, account: Account, { message }: AnyMessage) => {
-    log("debug", "start signMessage process");
-
     if (!message) throw new Error("Message cannot be empty");
     if (typeof message !== "string") throw new Error("Message must be a string");
 

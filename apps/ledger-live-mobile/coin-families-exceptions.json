@@ -39,7 +39,7 @@
     "file": "src/analytics/segment.ts",
     "kind": "temporary",
     "owner": "@ledgerhq/engagement",
-    "reason": "The ldmkSolanaSigner, ldmkCosmosSigner, ldmkPolkadotSigner and ldmkTronSigner flags are sent as user properties. Their names are kept, and they go away with the flags."
+    "reason": "The ldmkCosmosSigner, ldmkPolkadotSigner and ldmkTronSigner flags are sent as user properties. Their names are kept, and they go away with the flags."
   },
   {
     "file": "src/utils/constants.ts",

@@ -8,13 +8,14 @@ import {
 import BigNumber from "bignumber.js";
 import { decodeTokenAssetId, decodeTokenCurrencyId, getTokenAssetId } from "./buildSubAccounts";
 import { CARDANO_MAX_SUPPLY } from "./constants";
-import { CardanoInvalidProtoParams, CardanoMinAmountError } from "./errors";
+import { CardanoInvalidProtoParams, CardanoMinAmountError, CardanoSyncRequired } from "./errors";
 import {
   getAccountStakeCredential,
   getBaseAddress,
   getTTL,
   mergeTokens,
   isProtocolParamsValid,
+  isUtxoModelCurrent,
   toTyphonProtocolParams,
 } from "./logic";
 import { getNetworkParameters } from "./networks";
@@ -427,6 +428,10 @@ export const buildTransaction = async (
 ): Promise<TyphonTransaction> => {
   const cardanoResources = account.cardanoResources as CardanoResources;
   const { protocolParams } = transaction;
+
+  if (!isUtxoModelCurrent(cardanoResources)) {
+    throw new CardanoSyncRequired();
+  }
 
   if (!protocolParams || !isProtocolParamsValid(protocolParams)) {
     throw new CardanoInvalidProtoParams();

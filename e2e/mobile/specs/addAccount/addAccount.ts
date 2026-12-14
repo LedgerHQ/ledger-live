@@ -19,7 +19,6 @@ export function runAddAccountTest(options: AddAccountTestOptions) {
   describeIfNanoSSupports(currency.id)("Add account", () => {
     beforeAll(async () => {
       await app.init({
-        userdata: "skip-onboarding",
         speculosApp: currency.speculosApp,
         featureFlags: CURRENCY_FEATURE_FLAGS.get(currency.id),
       });
@@ -36,7 +35,7 @@ export function runAddAccountTest(options: AddAccountTestOptions) {
       await app.modularDrawer.selectNetworkIfAsked(currency.name);
 
       const accountId = await app.addAccount.addAccountAtIndex({
-        currencyName: `${currency.name} 1`,
+        currencyName: `${currency.accountNameOverride ?? currency.name} 1`,
         currencyId: currency.id,
         index: 0,
       });

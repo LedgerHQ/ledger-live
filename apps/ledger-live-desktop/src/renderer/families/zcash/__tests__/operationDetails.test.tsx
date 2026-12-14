@@ -211,9 +211,8 @@ describe("addressCell", () => {
 
       const { container } = render(<AddressCell operation={operation} currency={zcashCurrency} />, {
         initialState: {
-          settings: {
-            discreetMode: false,
-          },
+          settings: {},
+          settingsSecurity: { hideBalance: false },
         },
       });
 
@@ -230,9 +229,8 @@ describe("addressCell", () => {
 
       const { container } = render(<AddressCell operation={operation} currency={zcashCurrency} />, {
         initialState: {
-          settings: {
-            discreetMode: true,
-          },
+          settings: {},
+          settingsSecurity: { hideBalance: true },
         },
       });
 
@@ -251,9 +249,8 @@ describe("addressCell", () => {
 
       const { container } = render(<AddressCell operation={operation} currency={zcashCurrency} />, {
         initialState: {
-          settings: {
-            discreetMode: false,
-          },
+          settings: {},
+          settingsSecurity: { hideBalance: false },
         },
       });
 
@@ -270,9 +267,8 @@ describe("addressCell", () => {
 
       const { container } = render(<AddressCell operation={operation} currency={zcashCurrency} />, {
         initialState: {
-          settings: {
-            discreetMode: true,
-          },
+          settings: {},
+          settingsSecurity: { hideBalance: true },
         },
       });
 
@@ -292,9 +288,8 @@ describe("addressCell", () => {
 
       const { container } = render(<AddressCell operation={operation} currency={zcashCurrency} />, {
         initialState: {
-          settings: {
-            discreetMode: true,
-          },
+          settings: {},
+          settingsSecurity: { hideBalance: true },
         },
       });
 
@@ -310,9 +305,8 @@ describe("addressCell", () => {
 
       const { container } = render(<AddressCell operation={operation} currency={zcashCurrency} />, {
         initialState: {
-          settings: {
-            discreetMode: false,
-          },
+          settings: {},
+          settingsSecurity: { hideBalance: false },
         },
       });
 
@@ -329,9 +323,8 @@ describe("addressCell", () => {
         <AddressCell operation={operation} currency={bitcoinCurrency} />,
         {
           initialState: {
-            settings: {
-              discreetMode: true,
-            },
+            settings: {},
+            settingsSecurity: { hideBalance: true },
           },
         },
       );
@@ -363,9 +356,8 @@ describe("splitAddress", () => {
           />,
           {
             initialState: {
-              settings: {
-                discreetMode: false,
-              },
+              settings: {},
+              settingsSecurity: { hideBalance: false },
             },
           },
         );
@@ -392,9 +384,8 @@ describe("splitAddress", () => {
           />,
           {
             initialState: {
-              settings: {
-                discreetMode: true,
-              },
+              settings: {},
+              settingsSecurity: { hideBalance: true },
             },
           },
         );
@@ -419,9 +410,8 @@ describe("splitAddress", () => {
         />,
         {
           initialState: {
-            settings: {
-              discreetMode: true,
-            },
+            settings: {},
+            settingsSecurity: { hideBalance: true },
           },
         },
       );
@@ -442,9 +432,8 @@ describe("splitAddress", () => {
         />,
         {
           initialState: {
-            settings: {
-              discreetMode: false,
-            },
+            settings: {},
+            settingsSecurity: { hideBalance: false },
           },
         },
       );
@@ -470,9 +459,8 @@ describe("splitAddress", () => {
         />,
         {
           initialState: {
-            settings: {
-              discreetMode: true,
-            },
+            settings: {},
+            settingsSecurity: { hideBalance: true },
           },
         },
       );
@@ -495,9 +483,8 @@ describe("splitAddress", () => {
         />,
         {
           initialState: {
-            settings: {
-              discreetMode: false,
-            },
+            settings: {},
+            settingsSecurity: { hideBalance: false },
           },
         },
       );
@@ -518,9 +505,8 @@ describe("splitAddress", () => {
         />,
         {
           initialState: {
-            settings: {
-              discreetMode: true,
-            },
+            settings: {},
+            settingsSecurity: { hideBalance: true },
           },
         },
       );
@@ -541,9 +527,8 @@ describe("splitAddress", () => {
         />,
         {
           initialState: {
-            settings: {
-              discreetMode: false,
-            },
+            settings: {},
+            settingsSecurity: { hideBalance: false },
           },
         },
       );
@@ -564,9 +549,8 @@ describe("splitAddress", () => {
         />,
         {
           initialState: {
-            settings: {
-              discreetMode: true,
-            },
+            settings: {},
+            settingsSecurity: { hideBalance: true },
           },
         },
       );

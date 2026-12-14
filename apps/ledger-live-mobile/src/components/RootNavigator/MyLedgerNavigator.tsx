@@ -1,38 +1,12 @@
 import React, { useMemo } from "react";
-import styled, { useTheme } from "styled-components/native";
+import { useTheme } from "styled-components/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { useSelector } from "~/context/hooks";
-import { Box, IconsLegacy, Flex, Icons } from "@ledgerhq/native-ui";
-import { DeviceModelId } from "@ledgerhq/types-devices";
 import { ScreenName } from "~/const";
-import { hasAvailableUpdateSelector, lastSeenDeviceSelector } from "~/reducers/settings";
 import MyLedgerChooseDeviceScreen from "~/screens/MyLedgerChooseDevice";
 import MyLedgerDeviceScreen from "~/screens/MyLedgerDevice";
 import { getStackNavigatorConfig } from "~/navigation/navigatorConfig";
 import { MyLedgerNavigatorStackParamList } from "./types/MyLedgerNavigator";
 import { wallet40HeaderOptions } from "~/screens/MyLedgerChooseDevice/wallet40HeaderOptions";
-
-const BadgeContainer = styled(Flex).attrs({
-  position: "absolute",
-  top: -1,
-  right: -1,
-  width: 14,
-  height: 14,
-  borderRadius: 7,
-  borderWidth: 3,
-})``;
-
-const Badge = () => {
-  const { colors } = useTheme();
-  return (
-    <BadgeContainer
-      style={{
-        backgroundColor: colors.constant.purple,
-        borderColor: colors.background.main,
-      }}
-    />
-  );
-};
 
 const wallet40GestureHeaderOptions = { ...wallet40HeaderOptions, gestureEnabled: true };
 
@@ -57,38 +31,3 @@ export default function MyLedgerNavigator() {
 }
 
 const Stack = createNativeStackNavigator<MyLedgerNavigatorStackParamList>();
-
-const DeviceIcon = ({ color, size = 16 }: { color?: string; size?: number }) => {
-  const hasAvailableUpdate = useSelector(hasAvailableUpdateSelector);
-  const lastSeenDevice = useSelector(lastSeenDeviceSelector);
-
-  let icon;
-  switch (lastSeenDevice?.modelId) {
-    case DeviceModelId.stax:
-      icon = <Icons.Stax size="M" color={color} />;
-      break;
-    case DeviceModelId.europa:
-      icon = <Icons.Flex size="M" color={color} />;
-      break;
-    case DeviceModelId.apex:
-      icon = <Icons.Apex size="M" color={color} />;
-      break;
-    case DeviceModelId.nanoS:
-    case DeviceModelId.nanoSP:
-      icon = <IconsLegacy.NanoSFoldedMedium size={size} color={color} />;
-      break;
-    case DeviceModelId.nanoX:
-    default:
-      icon = <IconsLegacy.NanoXFoldedMedium size={size} color={color} />;
-      break;
-  }
-
-  return hasAvailableUpdate ? (
-    <Box>
-      {icon}
-      <Badge />
-    </Box>
-  ) : (
-    icon
-  );
-};

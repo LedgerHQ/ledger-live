@@ -9,6 +9,7 @@ import dbMiddleware from "~/renderer/middlewares/db";
 import type { State } from "~/renderer/reducers";
 import createStore from "~/state-manager/configureStore";
 import FinishOnboardingDialog from "LLD/features/FinishOnboarding/FinishOnboardingDialog";
+import { t } from "~/renderer/i18n/init";
 
 const mockNavigate = jest.fn();
 
@@ -85,8 +86,10 @@ describe("FinishOnboardingDialog integration", () => {
 
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toBeVisible();
-    expect(screen.getByText("Next, finish wallet setup")).toBeVisible();
+    expect(screen.getByText(t("postOnboarding.dialog.title"))).toBeVisible();
     expect(screen.getByText("2/3")).toBeInTheDocument();
-    expect(screen.getByText("Set up your Ledger")).toBeInTheDocument();
+    expect(
+      screen.getByText(t("postOnboarding.dialog.actions.deviceOnboarded.title")),
+    ).toBeInTheDocument();
   });
 });

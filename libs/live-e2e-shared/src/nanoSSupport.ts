@@ -6,6 +6,8 @@ const LNS_UNSUPPORTED_CURRENCY_IDS = new Set([
   Currency.VET.id,
   Currency.HBAR.id,
   Currency.ALEO.id,
+  Currency.ZEC.id,
+  Currency.ADA.id,
 ]);
 
 /**

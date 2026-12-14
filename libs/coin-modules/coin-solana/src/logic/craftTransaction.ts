@@ -7,7 +7,7 @@ import type {
   TransactionIntent,
 } from "@ledgerhq/coin-module-framework/api/index";
 import { isSendTransactionIntent } from "@ledgerhq/coin-module-framework/utils";
-import { trace } from "@ledgerhq/logs";
+import type { Logger } from "@ledgerhq/coin-module-framework/config";
 import {
   PublicKey,
   VersionedTransaction,
@@ -39,7 +39,6 @@ import {
   getStakeAccountAddressWithSeed,
   getStakeAccountMinimumBalanceForRentExemption,
 } from "../network/chain/web3";
-import { UserInputType } from "../signer";
 import { withdrawableFromStake } from "../logic";
 import { getStakeAccounts } from "../network/chain/stake-activation/rpc";
 import { createStakeAccountSeed } from "../stakeAccountSeed";
@@ -56,6 +55,7 @@ import type {
   SolanaTokenProgram,
   SolanaTransactionIntentData,
 } from "../types";
+import { UserInputType } from "../types";
 import {
   assertUnreachable,
   DUMMY_SIGNATURE,
@@ -252,6 +252,12 @@ async function craftCreateStakeAccountFromIntent(
     seed,
   });
   const stakeAccRentExemptAmount = await getStakeAccountMinimumBalanceForRentExemption(api);
+  const lamportsToSend = intent.useAllAmount
+    ? intent.amount
+    : intent.amount + BigInt(stakeAccRentExemptAmount);
+  if (lamportsToSend > BigInt(Number.MAX_SAFE_INTEGER)) {
+    throw new Error("Amount exceeds safe integer range");
+  }
   const delegationAmount = intent.useAllAmount
     ? Math.max(0, Number(intent.amount) - stakeAccRentExemptAmount)
     : Number(intent.amount);
@@ -465,6 +471,7 @@ async function craftCommandToTransaction(
 // ---------------------------------------------------------------------------
 
 export const buildVersionedTransaction = async (
+  logger: Logger,
   address: string,
   transaction: Transaction,
   api: ChainAPI,
@@ -487,7 +494,7 @@ export const buildVersionedTransaction = async (
       web3SolanaTransaction.message.recentBlockhash = recentBlockhash.blockhash;
     }
   } else {
-    const instructions = await buildInstructionsFromTransaction(api, config, transaction);
+    const instructions = await buildInstructionsFromTransaction(logger, api, config, transaction);
     const transactionMessage = new TransactionMessage({
       payerKey: new PublicKey(address),
       recentBlockhash: recentBlockhash.blockhash,
@@ -553,6 +560,7 @@ export async function buildInstructionsForCommand(
 // ---------------------------------------------------------------------------
 
 async function buildInstructionsFromTransaction(
+  logger: Logger,
   api: ChainAPI,
   config: SolanaCoinConfig,
   tx: Transaction,
@@ -563,9 +571,7 @@ async function buildInstructionsFromTransaction(
   }
   const errorEntries = Object.entries(commandDescriptor.errors);
   if (errorEntries.length > 0) {
-    trace({
-      type: "solana/buildTransaction",
-      message: "can not build invalid command",
+    logger("solana/buildTransaction", "can not build invalid command", {
       data: Object.fromEntries(errorEntries.map(([key, value]) => [key, value.message])),
       context: { commandKind: commandDescriptor.command.kind },
     });

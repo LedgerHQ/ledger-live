@@ -153,11 +153,11 @@ export async function fundAccount(
   address: string,
   withToken: boolean,
 ): Promise<void> {
-  await waitForMessage(await sandbox.airdrop(address, FIL_AIRDROP), FUNDING_CONFIDENCE);
+  await waitForMessage(await sandbox.airdrop(address, String(FIL_AIRDROP)), FUNDING_CONFIDENCE);
   if (withToken) {
     const token = await sandbox.airdrop(
       await evmAddressOf(address),
-      USDFC_AIRDROP,
+      String(USDFC_AIRDROP),
       USDFC.contractAddress,
     );
     await waitForMessage(token, FUNDING_CONFIDENCE);

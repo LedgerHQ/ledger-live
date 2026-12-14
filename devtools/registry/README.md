@@ -17,7 +17,7 @@ A `ToolMetadata` is a plain object that describes a tool and how to load it:
 import { Category, type ToolMetadata } from "@devtools/registry";
 
 export const myTool: ToolMetadata = {
-  label: "My Tool",
+  label: "My tool",
   category: Category.CONFIGURATION,
   owner: "Platform",
   desc: "Does something useful.",

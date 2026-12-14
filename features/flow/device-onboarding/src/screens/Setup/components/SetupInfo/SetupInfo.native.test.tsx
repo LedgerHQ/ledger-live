@@ -2,33 +2,16 @@ import React from "react";
 import { Linking } from "react-native";
 import { TestProviders } from "../../../../__tests__/TestProviders";
 import { render, screen, userEvent } from "@testing-library/react-native";
+import { createFakePorts } from "../../../../__tests__/fakePorts";
+import { DeviceOnboardingFlowPortsProvider } from "../../../../hooks/DeviceOnboardingFlowPortsProvider";
 import { SetupInfo } from "./SetupInfo";
 import type { SetupInfoProps } from "./types";
 import { setupInfoTestIds } from "../../../../testIds";
+import { englishCopy } from "../../../../__tests__/englishCopy";
 
-const COPY = {
-  en: {
-    translation: {
-      "deviceOnboarding.setup.info.cards.setupChoice": "Set up or restore?",
-      "deviceOnboarding.setup.info.cards.pin": "Your PIN Code: Explained",
-      "deviceOnboarding.setup.info.pin.description": "PIN is the first layer.",
-      "deviceOnboarding.setup.info.pin.lostSigner": "Three wrong attempts reset it.",
-      "deviceOnboarding.setup.info.cards.recoveryPhrase": "What’s a Secret Recovery Phrase?",
-      "deviceOnboarding.setup.info.cards.restoreRecoveryKey": "What’s a Ledger Recovery Key?",
-      "deviceOnboarding.setup.info.faq": "View complete FAQ",
-      "deviceOnboarding.setup.info.setupChoice.newDevice.title": "Set up as a new Ledger device",
-      "deviceOnboarding.setup.info.setupChoice.restore.description":
-        "Restore: phrase, Recovery Key, or Recover.",
-      "deviceOnboarding.setup.info.setupChoice.restore.descriptionWithoutRecoveryKey":
-        "Restore: phrase or Recover.",
-      "deviceOnboarding.setup.info.recoveryKey.learnHowToUse": "Learn how to use",
-      "deviceOnboarding.setup.info.cards.restoreChoice": "Choose a backup to restore from",
-      "deviceOnboarding.setup.info.restoreChoice.recoveryPhrase.title": "Secret Recovery Phrase",
-      "deviceOnboarding.setup.info.restoreChoice.recoveryKey.title": "Ledger Recovery Key",
-      "deviceOnboarding.setup.info.restoreChoice.recover.title": "Ledger Recover subscription",
-    },
-  },
-};
+const onboarding = englishCopy.deviceOnboarding;
+
+const COPY = { en: { translation: englishCopy } };
 
 function renderSetupInfo(props: Partial<SetupInfoProps> = {}) {
   const allProps: SetupInfoProps = {
@@ -39,13 +22,17 @@ function renderSetupInfo(props: Partial<SetupInfoProps> = {}) {
   };
   const view = render(
     <TestProviders resources={COPY}>
-      <SetupInfo {...allProps} />
+      <DeviceOnboardingFlowPortsProvider ports={createFakePorts()}>
+        <SetupInfo {...allProps} />
+      </DeviceOnboardingFlowPortsProvider>
     </TestProviders>,
   );
   const rerender = (next: Partial<SetupInfoProps>) =>
     view.rerender(
       <TestProviders resources={COPY}>
-        <SetupInfo {...allProps} {...next} />
+        <DeviceOnboardingFlowPortsProvider ports={createFakePorts()}>
+          <SetupInfo {...allProps} {...next} />
+        </DeviceOnboardingFlowPortsProvider>
       </TestProviders>,
     );
 
@@ -64,37 +51,31 @@ describe("SetupInfo", () => {
     expect(screen.queryByTestId(setupInfoTestIds.sheet)).toBeNull();
   });
 
+  it("should show a chevron in the card's trailing slot", () => {
+    renderSetupInfo();
+
+    expect(screen.getByTestId(setupInfoTestIds.cardChevron)).toBeVisible();
+  });
+
   it("should open the stage's sheet from its card", async () => {
     const { user } = renderSetupInfo();
 
-    expect(screen.getByText("Set up or restore?")).toBeTruthy();
+    expect(screen.getByText(onboarding.setup.info.cards.setupChoice)).toBeTruthy();
     expect(sheet()).toHaveProp("accessibilityState", { expanded: false });
 
     await user.press(screen.getByTestId(setupInfoTestIds.card));
 
     expect(sheet()).toHaveProp("accessibilityState", { expanded: true });
-    expect(screen.getByText("Set up as a new Ledger device")).toBeTruthy();
-  });
-
-  it("should explain the PIN from the PIN card", async () => {
-    const { user } = renderSetupInfo({ card: "pin" });
-
-    expect(screen.getByText("Your PIN Code: Explained")).toBeTruthy();
-    await user.press(screen.getByTestId(setupInfoTestIds.card));
-
-    expect(sheet()).toHaveProp("accessibilityState", { expanded: true });
-    expect(
-      screen.getByText(/PIN is the first layer\.\s+Three wrong attempts reset it\./),
-    ).toBeTruthy();
+    expect(screen.getByText(onboarding.setup.info.setupChoice.newDevice.title)).toBeTruthy();
   });
 
   it("should open the Recovery Key sheet from the restore card", async () => {
     const { user } = renderSetupInfo({ card: "restoreRecoveryKey" });
 
-    await user.press(screen.getByText("What’s a Ledger Recovery Key?"));
+    await user.press(screen.getByText(onboarding.setup.info.cards.restoreRecoveryKey));
 
     expect(sheet()).toHaveProp("accessibilityState", { expanded: true });
-    expect(screen.getByText("Learn how to use")).toBeTruthy();
+    expect(screen.getByText(onboarding.setup.info.recoveryKey.learnHowToUse)).toBeTruthy();
   });
 
   it("should list the Recovery Key among the backups when the device supports one", async () => {
@@ -102,9 +83,9 @@ describe("SetupInfo", () => {
 
     await user.press(screen.getByTestId(setupInfoTestIds.card));
 
-    expect(screen.getByText("Secret Recovery Phrase")).toBeTruthy();
-    expect(screen.getByText("Ledger Recovery Key")).toBeTruthy();
-    expect(screen.getByText("Ledger Recover subscription")).toBeTruthy();
+    expect(screen.getByText(onboarding.setup.info.restoreChoice.recoveryPhrase.title)).toBeTruthy();
+    expect(screen.getByText(onboarding.setup.info.restoreChoice.recoveryKey.title)).toBeTruthy();
+    expect(screen.getByText(onboarding.setup.info.restoreChoice.recover.title)).toBeTruthy();
   });
 
   it("should leave the Recovery Key out of the backups when the device has no Recovery Key", async () => {
@@ -112,9 +93,9 @@ describe("SetupInfo", () => {
 
     await user.press(screen.getByTestId(setupInfoTestIds.card));
 
-    expect(screen.getByText("Secret Recovery Phrase")).toBeTruthy();
-    expect(screen.queryByText("Ledger Recovery Key")).toBeNull();
-    expect(screen.getByText("Ledger Recover subscription")).toBeTruthy();
+    expect(screen.getByText(onboarding.setup.info.restoreChoice.recoveryPhrase.title)).toBeTruthy();
+    expect(screen.queryByText(onboarding.setup.info.restoreChoice.recoveryKey.title)).toBeNull();
+    expect(screen.getByText(onboarding.setup.info.restoreChoice.recover.title)).toBeTruthy();
   });
 
   it("should mention the Recovery Key among restore options when the device supports one", async () => {
@@ -122,7 +103,7 @@ describe("SetupInfo", () => {
 
     await user.press(screen.getByTestId(setupInfoTestIds.card));
 
-    expect(screen.getByText("Restore: phrase, Recovery Key, or Recover.")).toBeTruthy();
+    expect(screen.getByText(onboarding.setup.info.setupChoice.restore.description)).toBeTruthy();
   });
 
   it("should leave the Recovery Key out of the restore options when the device has no Recovery Key", async () => {
@@ -130,7 +111,9 @@ describe("SetupInfo", () => {
 
     await user.press(screen.getByTestId(setupInfoTestIds.card));
 
-    expect(screen.getByText("Restore: phrase or Recover.")).toBeTruthy();
+    expect(
+      screen.getByText(onboarding.setup.info.setupChoice.restore.descriptionWithoutRecoveryKey),
+    ).toBeTruthy();
   });
 
   it("should hide an open sheet while sheets are suspended and bring it back after", async () => {

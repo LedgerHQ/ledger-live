@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router";
 import { useFeature } from "@features/platform-feature-flags";
 import { featureFlagsOverridesSelector, setOverride } from "@shared/feature-flags";
 import {
@@ -176,7 +175,6 @@ function buildInspectorFields(
 }
 
 export function useAnalyticsConsentOptInQaViewModel() {
-  const navigate = useNavigate();
   const dispatch = useDispatch();
   const feature = useFeature(FLAG_KEY);
   const rawPolicyVersion = feature?.params?.policyVersion;
@@ -295,10 +293,6 @@ export function useAnalyticsConsentOptInQaViewModel() {
     setPreviewMounted(true);
   };
 
-  const onBack = () => {
-    navigate("/settings/developer");
-  };
-
   const { storedFields, policyVersionField } = buildInspectorFields(
     consentInfo,
     storedVersion,
@@ -365,7 +359,6 @@ export function useAnalyticsConsentOptInQaViewModel() {
     applyScenario,
     onResetAll,
     onPreviewDialog,
-    onBack,
   };
 }
 

@@ -131,7 +131,7 @@ describe("AssociateTokenFlow - select token", () => {
     );
     const { user } = render(<SelectToken navigation={mockNavigation} route={mockRoute} />, {
       overrideInitialState: withFlagOverrides(
-        { newReceiveFlow: { enabled: true, params: { excludedFamilies: [] } } },
+        { newReceiveFlow: { enabled: true, params: { excludedCurrencyIds: [] } } },
         (state: State): State => ({
           ...state,
           accountEntries: accountsSlice.reducer(undefined, legacyAccountsSynced([entry])),

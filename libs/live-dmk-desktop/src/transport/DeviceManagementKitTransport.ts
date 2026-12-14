@@ -8,6 +8,7 @@ import {
 import Transport, { type DescriptorEvent } from "@ledgerhq/hw-transport";
 import { dmkToLedgerDeviceIdMap, activeDeviceSessionSubject } from "@ledgerhq/live-dmk-shared";
 import { LocalTracer } from "@ledgerhq/logs";
+import { getEnv } from "@shared/env";
 import {
   firstValueFrom,
   Observer,
@@ -38,7 +39,11 @@ export class DeviceManagementKitTransport extends Transport {
       next: (state: { deviceStatus: DeviceStatus }) => {
         if (state.deviceStatus === DeviceStatus.NOT_CONNECTED) {
           tracer.trace("[listenToDisconnect] Device disconnected, closing transport");
-          activeDeviceSessionSubject.next(null);
+          // Only unpublish this transport: a late NOT_CONNECTED from a previous
+          // session must not clear a newer transport published in the meantime.
+          if (activeDeviceSessionSubject.value?.transport === this) {
+            activeDeviceSessionSubject.next(null);
+          }
           this.emit("disconnect");
         }
       },
@@ -78,17 +83,15 @@ export class DeviceManagementKitTransport extends Transport {
     }
 
     tracer.trace("[open] No active session found, starting discovery");
-    // Discovery emits an empty array first (before transports report), so wait
-    // for the first non-empty emission instead of grabbing the initial []. Real
-    // devices are already discovered when open() runs, so this is a no-op for
-    // them; it lets the mock transport's first poll populate the list.
+    const availableDevices$ = getDeviceManagementKit().listenToAvailableDevices({});
+    const mustWaitForMockServerFirstPoll = getEnv("MOCK_SERVER_TRANSPORT");
     const [discoveredDevice] = await firstValueFrom(
-      getDeviceManagementKit()
-        .listenToAvailableDevices({})
-        .pipe(
-          filter(devices => devices.length > 0),
-          timeout({ first: 10000 }),
-        ),
+      mustWaitForMockServerFirstPoll
+        ? availableDevices$.pipe(
+            filter(devices => devices.length > 0),
+            timeout({ first: 10000 }),
+          )
+        : availableDevices$,
     );
     const connectedSessionId = await getDeviceManagementKit().connect({
       device: discoveredDevice,

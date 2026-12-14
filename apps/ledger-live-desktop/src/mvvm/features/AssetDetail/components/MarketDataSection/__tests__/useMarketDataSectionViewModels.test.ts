@@ -27,7 +27,7 @@ const buildCurrencyData = (
 
 const hookOptions = () => ({
   minimal: false as const,
-  initialState: { settings: { counterValue: "USD" } },
+  initialState: { settingsCurrency: { counterValue: "USD" } },
 });
 
 describe("useMarketStatsViewModel", () => {

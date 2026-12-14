@@ -1,3 +1,4 @@
+import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
 import React, { useState } from "react";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import {
@@ -14,6 +15,7 @@ import { closeDialog, openDialog } from "~/renderer/reducers/dialogs";
 import { openURL } from "~/renderer/linking";
 import { track, trackPage } from "@shared/analytics";
 import { LargeScreenUpsellModalMount } from "..";
+import { t } from "~/renderer/i18n/init";
 
 jest.mock("@shared/analytics", () => ({
   ...jest.requireActual("@shared/analytics"),
@@ -59,7 +61,10 @@ const NANO_S_OPTED_IN_ANALYTICS_PROPS = {
 
 const NOW = new Date("2026-07-15T12:00:00.000Z");
 
-function eligibleState(settingsOverrides: Partial<State["settings"]> = {}): DeepPartial<State> {
+function eligibleState(
+  settingsOverrides: Partial<State["settings"]> = {},
+  privacyOverrides: Partial<State["settingsPrivacy"]> = {},
+): DeepPartial<State> {
   return {
     ...withFlagOverrides({
       largeScreenUpsell: {
@@ -75,9 +80,13 @@ function eligibleState(settingsOverrides: Partial<State["settings"]> = {}): Deep
     settings: {
       hasCompletedOnboarding: true,
       hasSeenQ2Tour: true,
-      sharePersonalizedRecommandations: false,
       devicesModelList: [DeviceModelId.nanoS],
       ...settingsOverrides,
+    },
+    settingsPrivacy: {
+      ...settingsPrivacyInitialState,
+      personalizedRecommendations: false,
+      ...privacyOverrides,
     },
     postOnboarding: {
       onboardingDate: "2026-01-01T00:00:00.000Z",
@@ -92,6 +101,15 @@ function eligibleState(settingsOverrides: Partial<State["settings"]> = {}): Deep
     },
   };
 }
+
+const copy = {
+  optedOutTitle: t("largeScreenUpsellModal.optedOut.title"),
+  optedOutSubtitle: t("largeScreenUpsellModal.optedOut.subtitle"),
+  optedOutCta: t("largeScreenUpsellModal.optedOut.cta"),
+  optedInCta: t("largeScreenUpsellModal.optedIn.cta"),
+  optedInTitle: (discount: number) => t("largeScreenUpsellModal.optedIn.title", { discount }),
+  optedInSubtitle: (discount: number) => t("largeScreenUpsellModal.optedIn.subtitle", { discount }),
+};
 
 describe("LargeScreenUpsellModalMount (integration)", () => {
   beforeEach(() => {
@@ -176,13 +194,9 @@ describe("LargeScreenUpsellModalMount (integration)", () => {
       expect(screen.getByTestId("large-screen-upsell-modal")).toBeVisible();
     });
 
-    expect(screen.getByText("Spot scams before signing")).toBeVisible();
-    expect(
-      screen.getByText(
-        "Learn more about advanced security features that enable real-time threat detection.",
-      ),
-    ).toBeVisible();
-    expect(screen.getByRole("button", { name: "Learn more" })).toBeVisible();
+    expect(screen.getByText(copy.optedOutTitle)).toBeVisible();
+    expect(screen.getByText(copy.optedOutSubtitle)).toBeVisible();
+    expect(screen.getByRole("button", { name: copy.optedOutCta })).toBeVisible();
     expect(trackPage).toHaveBeenCalledWith(
       {
         category: "Modal - Upgrade",
@@ -198,22 +212,14 @@ describe("LargeScreenUpsellModalMount (integration)", () => {
   });
 
   it("should open with opted-in copy when personalized recommendations are on", async () => {
-    renderMount(
-      eligibleState({
-        sharePersonalizedRecommandations: true,
-      }),
-    );
+    renderMount(eligibleState({}, { personalizedRecommendations: true }));
 
     await waitFor(() => {
       expect(screen.getByTestId("large-screen-upsell-modal")).toBeVisible();
     });
 
-    expect(screen.getByText("See more. Tap less. Save 20%")).toBeVisible();
-    expect(
-      screen.getByText(
-        "Enjoy a larger screen, smarter transaction reviews, enhanced protection, and an exclusive 20% off.",
-      ),
-    ).toBeVisible();
+    expect(screen.getByText(copy.optedInTitle(20))).toBeVisible();
+    expect(screen.getByText(copy.optedInSubtitle(20))).toBeVisible();
     expect(trackPage).toHaveBeenCalledWith(
       {
         category: "Modal - Upgrade",
@@ -249,10 +255,10 @@ describe("LargeScreenUpsellModalMount (integration)", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Learn more" })).toBeVisible();
+      expect(screen.getByRole("button", { name: copy.optedOutCta })).toBeVisible();
     });
 
-    await user.click(screen.getByRole("button", { name: "Learn more" }));
+    await user.click(screen.getByRole("button", { name: copy.optedOutCta }));
 
     await waitFor(() => {
       expect(screen.queryByTestId("large-screen-upsell-modal")).not.toBeInTheDocument();
@@ -278,9 +284,7 @@ describe("LargeScreenUpsellModalMount (integration)", () => {
 
   it("should open the opted-in shop link with desktop UTMs when the CTA is pressed", async () => {
     const { user } = renderMount({
-      ...eligibleState({
-        sharePersonalizedRecommandations: true,
-      }),
+      ...eligibleState({}, { personalizedRecommendations: true }),
       ...withFlagOverrides({
         largeScreenUpsell: {
           enabled: true,
@@ -299,10 +303,10 @@ describe("LargeScreenUpsellModalMount (integration)", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Explore touchscreen signers" })).toBeVisible();
+      expect(screen.getByRole("button", { name: copy.optedInCta })).toBeVisible();
     });
 
-    await user.click(screen.getByRole("button", { name: "Explore touchscreen signers" }));
+    await user.click(screen.getByRole("button", { name: copy.optedInCta }));
 
     await waitFor(() => {
       expect(screen.queryByTestId("large-screen-upsell-modal")).not.toBeInTheDocument();
@@ -385,14 +389,14 @@ describe("LargeScreenUpsellModalMount (integration)", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Learn more" })).toBeVisible();
+      expect(screen.getByRole("button", { name: copy.optedOutCta })).toBeVisible();
     });
 
     await waitFor(() => {
       expect(store.getState().largeScreenUpsellModal.retriesModal).toBe(1);
     });
 
-    await user.click(screen.getByRole("button", { name: "Learn more" }));
+    await user.click(screen.getByRole("button", { name: copy.optedOutCta }));
 
     await waitFor(() => {
       expect(screen.queryByTestId("large-screen-upsell-modal")).not.toBeInTheDocument();
@@ -457,9 +461,7 @@ describe("LargeScreenUpsellModalMount (integration)", () => {
 
   it("should render opted-in copy with the configured discount", async () => {
     renderMount({
-      ...eligibleState({
-        sharePersonalizedRecommandations: true,
-      }),
+      ...eligibleState({}, { personalizedRecommendations: true }),
       ...withFlagOverrides({
         largeScreenUpsell: {
           enabled: true,
@@ -471,7 +473,7 @@ describe("LargeScreenUpsellModalMount (integration)", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText("See more. Tap less. Save 30%")).toBeVisible();
+      expect(screen.getByText(copy.optedInTitle(30))).toBeVisible();
     });
   });
 
@@ -556,7 +558,7 @@ describe("LargeScreenUpsellModalMount (integration)", () => {
 
   it("should not open when the opted-in variant is disabled", async () => {
     const { store } = renderMount({
-      ...eligibleState({ sharePersonalizedRecommandations: true }),
+      ...eligibleState({}, { personalizedRecommendations: true }),
       ...withFlagOverrides({
         largeScreenUpsell: {
           enabled: true,
@@ -700,9 +702,9 @@ describe("LargeScreenUpsellModalMount (integration)", () => {
       settings: {
         hasCompletedOnboarding: true,
         hasSeenQ2Tour: false,
-        sharePersonalizedRecommandations: false,
         devicesModelList: [DeviceModelId.nanoS],
       },
+      settingsPrivacy: { ...settingsPrivacyInitialState, personalizedRecommendations: false },
       postOnboarding: {
         onboardingDate: "2026-01-01T00:00:00.000Z",
       },
@@ -744,9 +746,9 @@ describe("LargeScreenUpsellModalMount (integration)", () => {
         hasCompletedOnboarding: true,
         hasSeenQ2Tour: true,
         hasSeenQ3Tour: false,
-        sharePersonalizedRecommandations: false,
         devicesModelList: [DeviceModelId.nanoS],
       },
+      settingsPrivacy: { ...settingsPrivacyInitialState, personalizedRecommendations: false },
       postOnboarding: {
         onboardingDate: "2026-01-01T00:00:00.000Z",
       },
@@ -797,9 +799,9 @@ describe("LargeScreenUpsellModalMount (integration)", () => {
       settings: {
         hasCompletedOnboarding: true,
         hasSeenQ2Tour: true,
-        sharePersonalizedRecommandations: false,
         devicesModelList: [DeviceModelId.nanoS],
       },
+      settingsPrivacy: { ...settingsPrivacyInitialState, personalizedRecommendations: false },
     });
 
     await expectModalNotOpen();

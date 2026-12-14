@@ -28,13 +28,10 @@ export const PortfolioView = memo(function PortfolioView({
   shouldDisplayServicesEntryPoints,
   shouldDisplayBrazePlacement,
   t,
-  isClearCacheBannerVisible,
 }: PortfolioViewModelResult) {
   return (
     <>
-      <div className={isClearCacheBannerVisible ? "mb-32" : undefined}>
-        <BannerSection topBannerAlerts={true} portfolioBannerContent={false} />
-      </div>
+      <BannerSection topBannerAlerts={true} portfolioBannerContent={false} />
       <TrackScreen
         category={PORTFOLIO_TRACKING_PAGE_NAME}
         totalAccounts={totalAccounts}

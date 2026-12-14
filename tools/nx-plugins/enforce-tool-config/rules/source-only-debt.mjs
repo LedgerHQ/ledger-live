@@ -35,13 +35,6 @@ export const SOURCE_ONLY_DEBT = {
       "to monitor the coin modules. Exit condition: it runs from src (e.g. through a TypeScript " +
       "loader) or moves under apps/.",
   },
-  "libs/coin-modules/coin-zcash": {
-    checks: ["published-deps"],
-    reason:
-      "This published coin module depends on the private @ledgerhq/live-signer-zcash, which " +
-      "keeps its build for it. Exit condition: live-signer-zcash is published, or coin-zcash " +
-      "stops depending on it.",
-  },
   "libs/coin-tester-modules/coin-tester-aleo": COIN_TESTER_READING_SOURCE,
   "libs/coin-tester-modules/coin-tester-bitcoin": COIN_TESTER_READING_SOURCE,
   "libs/coin-tester-modules/coin-tester-cardano": COIN_TESTER_READING_SOURCE,
@@ -67,12 +60,6 @@ export const SOURCE_ONLY_DEBT = {
   "libs/live-signer-tron": {
     checks: ["no-source-condition"],
     reason: READS_PUBLISHED_FROM_SOURCE,
-  },
-  "libs/live-signer-zcash": {
-    checks: ["no-build", "exports-to-src"],
-    reason:
-      "The published @ledgerhq/coin-zcash depends on it, so it ships a build its npm consumers " +
-      "can load. Exit condition: it is published, or coin-zcash stops depending on it.",
   },
   "libs/ui/packages/icons": {
     checks: ["no-build"],

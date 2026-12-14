@@ -2,7 +2,7 @@ import { Category, ToolKind, type ToolMetadata } from "../../types";
 export type { CloudSyncDevToolProps } from "@devtools/cloud-sync";
 
 export const cloudSync: ToolMetadata = {
-  label: "cloud-sync",
+  label: "Cloud sync",
   kind: ToolKind.SHARED,
   category: Category.DEBUGGING,
   owner: "Platform",

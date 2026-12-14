@@ -5,26 +5,16 @@ import { prepareMessageToSign, signMessage } from "./signerMessage";
 import { CreateSigner, createMessageSigner, createResolver } from "../../bridge/setup";
 import { Resolver } from "../../hw/getAddress/types";
 import Transport from "@ledgerhq/hw-transport";
-import { type DeviceManagementKit } from "@ledgerhq/device-management-kit";
-import { type EvmSigner, DmkSignerEth, LegacySignerEth } from "@ledgerhq/live-signer-evm";
+import { type EvmSigner, DmkSignerEth } from "@ledgerhq/live-signer-evm";
+import { DmkTransportRequired } from "../../errors";
+import { isDmkTransport } from "../../hw/dmkUtils";
 
 const createSigner: CreateSigner<EvmSigner> = (transport: Transport) => {
-  if (isDmkTransport(transport)) {
-    return new DmkSignerEth(transport.dmk, transport.sessionId);
+  if (!isDmkTransport(transport)) {
+    throw new DmkTransportRequired();
   }
 
-  return new LegacySignerEth(transport);
-};
-
-const isDmkTransport = (
-  transport: Transport,
-): transport is Transport & { dmk: DeviceManagementKit; sessionId: string } => {
-  return (
-    "dmk" in transport &&
-    transport.dmk !== undefined &&
-    "sessionId" in transport &&
-    transport.sessionId !== undefined
-  );
+  return new DmkSignerEth(transport.dmk, transport.sessionId);
 };
 
 const messageSigner = {

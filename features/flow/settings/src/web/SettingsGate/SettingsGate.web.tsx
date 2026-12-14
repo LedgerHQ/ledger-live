@@ -1,7 +1,7 @@
 import React, { type ReactNode } from "react";
 import { HiddenSettingsProvider } from "../../components/HiddenSettingsProvider/HiddenSettingsProvider";
 import type { SettingsSectionId } from "../../logic/settingsSections";
-import type { SettingsStandalonePage } from "../../logic/settingsRoute";
+import type { SettingsStandalonePage } from "../../logic/settingsStandalonePages";
 import { SettingsPage } from "../SettingsPage/SettingsPage";
 import { useSettingsGateViewModel } from "./useSettingsGateViewModel";
 
@@ -19,10 +19,11 @@ export type SettingsGateProps = Readonly<{
    */
   developerMode?: boolean;
   /**
-   * Called with General when the address names a section that is not available, so the app can
-   * replace that address in its history.
+   * Called with the section whose address the app puts in its history instead of the current one:
+   * the new section of a legacy address (e.g. `assetManagement` for `accounts`), or General when
+   * the address names a section that is not available.
    */
-  onUnavailableSection?: (fallback: SettingsSectionId) => void;
+  onReplaceSection?: (section: SettingsSectionId) => void;
   /**
    * Content of a section. The app composes it from the section packages, so the shell never
    * imports one. Empty while a section has no content yet.
@@ -40,7 +41,7 @@ export function SettingsGate({
   legacySettings,
   rowsToHide,
   developerMode = false,
-  onUnavailableSection,
+  onReplaceSection,
   renderSection,
   renderStandalonePage,
   testID,
@@ -48,7 +49,7 @@ export function SettingsGate({
   const { showLegacySettings, selectedSection, standalonePage } = useSettingsGateViewModel({
     subPath,
     developerMode,
-    onUnavailableSection,
+    onReplaceSection,
   });
 
   if (showLegacySettings) return <>{legacySettings}</>;

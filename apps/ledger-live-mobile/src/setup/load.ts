@@ -32,8 +32,8 @@ export const loadAppConfig = (storage: AppConfigStorage, profile: "prod" | "stag
             keycloakBaseUrl: "https://global.api.prd.ledger.com/keycloak",
           },
           staging: {
-            trustchainApiBaseUrl: "https://trustchain-backend.api.aws.stg.ldg-tech.com",
-            cloudSyncApiBaseUrl: "https://cloud-sync-backend.api.aws.stg.ldg-tech.com",
+            trustchainApiBaseUrl: "https://trustchain-backend.api.ledger-test.com",
+            cloudSyncApiBaseUrl: "https://cloud-sync-backend.api.ledger-test.com",
             keycloakBaseUrl: "https://global.api.stg.ledger-test.com/keycloak",
           },
         },

@@ -19,6 +19,7 @@ export enum HEDERA_TRANSACTION_MODES {
  */
 export enum HEDERA_TRANSACTION_NAMES {
   ContractCall = "CONTRACTCALL",
+  CryptoTransfer = "CRYPTOTRANSFER",
   UpdateAccount = "CRYPTOUPDATEACCOUNT",
   TokenAssociate = "TOKENASSOCIATE",
 }

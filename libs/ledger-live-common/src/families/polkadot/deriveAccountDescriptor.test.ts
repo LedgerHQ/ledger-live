@@ -1,6 +1,6 @@
 import { lastValueFrom } from "rxjs";
 import { CryptoCurrencyIdSchema } from "@domain/entity-currency-crypto";
-import { candidateOf } from "@domain/entity-derivation";
+import { candidateOf } from "@features/platform-account-discovery/testing";
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
 import Transport from "@ledgerhq/hw-transport";
 import { networkFromCurrencyId } from "@domain/entity-network";

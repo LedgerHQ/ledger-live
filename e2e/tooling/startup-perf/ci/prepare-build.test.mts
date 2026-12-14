@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  BRIDGE_CONDITIONS,
+  bridgeBlock,
   BRIDGE_IMPORT,
   bundleWithoutDetox,
   DETOX_BRIDGE_BLOCK,
@@ -8,6 +10,7 @@ import {
   readdLive36190,
   realBlur,
   RSPACK_LINE,
+  setsE2e,
   startsBridgeOnlyWithDetox,
 } from "./prepare-build.mts";
 import { linesOf, textOf } from "./step.mts";
@@ -63,6 +66,29 @@ describe("prodLikeEnv", () => {
   it("fails when a test mode is still set another way", () => {
     assert.throws(() => prodLikeEnv("export MOCK = 1\n"), /still sets MOCK, DETOX/);
   });
+
+  it("fails when E2E is set, whatever the spacing or value", () => {
+    for (const line of ["E2E=1", 'E2E="1"', "E2E = 1", "export E2E=0", "  E2E=", "\tE2E=true"]) {
+      assert.throws(() => prodLikeEnv(`${line}\n`), /or E2E/, line);
+    }
+  });
+
+  it("keeps other keys that start with E2E, and commented ones", () => {
+    const env = textOf(["E2E_FOO=1", "# E2E=1", "API_KEY=secret"]);
+    assert.equal(prodLikeEnv(env).text, env);
+  });
+});
+
+describe("setsE2e", () => {
+  it("finds an E2E assignment whatever the spacing or value", () => {
+    for (const line of ["E2E=1", 'E2E="1"', "E2E = 1", "export E2E=0", "  E2E=", "\tE2E=true"]) {
+      assert.equal(setsE2e(`API_KEY=secret\n${line}\n`), true, line);
+    }
+  });
+
+  it("ignores other keys and comments", () => {
+    assert.equal(setsE2e(textOf(["E2E_FOO=1", "# E2E=1", "MOCK=1", "API_KEY=E2E=1"])), false);
+  });
 });
 
 describe("readdLive36190", () => {
@@ -87,6 +113,9 @@ describe("startsBridgeOnlyWithDetox", () => {
 
   it("accepts the bridge started in onInitFinished's DETOX block, whatever other inits run", () => {
     assert.equal(startsBridgeOnlyWithDetox(index(DETOX_BRIDGE_BLOCK)), true);
+    for (const condition of BRIDGE_CONDITIONS) {
+      assert.equal(startsBridgeOnlyWithDetox(index(bridgeBlock(condition))), true);
+    }
     const sentry = "  componentDidMount() { Sentry.init(); }";
     assert.equal(startsBridgeOnlyWithDetox(index([...DETOX_BRIDGE_BLOCK, sentry])), true);
   });
@@ -97,5 +126,7 @@ describe("startsBridgeOnlyWithDetox", () => {
     const again = "  componentDidMount() { init(); }";
     assert.equal(startsBridgeOnlyWithDetox(index([...DETOX_BRIDGE_BLOCK, again])), false);
     assert.equal(startsBridgeOnlyWithDetox(index(DETOX_BRIDGE_BLOCK, [])), false);
+    assert.equal(startsBridgeOnlyWithDetox(index(bridgeBlock("Config.E2E"))), false);
+    assert.equal(startsBridgeOnlyWithDetox(index(bridgeBlock("Config.E2E || Config.MOCK"))), false);
   });
 });

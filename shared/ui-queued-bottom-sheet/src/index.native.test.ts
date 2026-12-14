@@ -9,6 +9,7 @@ describe("public API barrels", () => {
     expect(nativeApi.IsInBottomSheetContext).toBeDefined();
     expect(nativeApi.BottomSheetBackgroundContext).toBeDefined();
     expect(nativeApi.useBottomSheetBackgroundTone).toBeDefined();
+    expect(nativeApi.useAreBottomSheetsLocked).toBeDefined();
     expect(nativeApi.useBottomSheetFooterInset).toBeDefined();
     expect(nativeApi.useBottomSheetBottomInset).toBeDefined();
     expect(nativeApi.defaultQueuedBottomSheetAdapters).toBeDefined();

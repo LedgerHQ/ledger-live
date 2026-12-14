@@ -1,11 +1,13 @@
 import { test } from "tests/fixtures/common";
+import { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
+import { emptyAccountOnEachApp } from "tests/utils/cliFixtureUtils";
 import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import { DEVICE_TAGS } from "tests/utils/tagsUtils";
 
 test.describe("Main navigation", () => {
   test.use({
     teamOwner: Team.WALLET_XP,
-    userdata: "1AccountSOL0Balance",
+    cliCommandsOnApp: emptyAccountOnEachApp([Account.SOL_EMPTY]),
   });
 
   test(

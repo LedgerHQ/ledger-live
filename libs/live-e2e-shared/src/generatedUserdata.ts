@@ -9,6 +9,7 @@ type AccountRawEntry = {
     index?: number;
     derivationMode?: string;
     freshAddress?: string;
+    seedIdentifier?: string;
   };
   version: number;
 };
@@ -110,4 +111,19 @@ export function getGeneratedAddress(account: Account | TokenAccount): string | n
   const accounts = coin?.data?.accounts;
   const address = Array.isArray(accounts) ? matchEntry(accounts, account)?.data.freshAddress : null;
   return address ?? null;
+}
+
+/** Generated accounts of one currency and derivation mode share a seed identifier. */
+export function getGeneratedSeedIdentifier(account: Account | TokenAccount): string | null {
+  if (account.currency.id.includes("/")) return null;
+  const accounts = loadCoinFile(account)?.data?.accounts;
+  if (!Array.isArray(accounts)) return null;
+  const derivationMode = account.derivationMode ?? "";
+  const sameSeedPath = accounts.find(
+    e =>
+      e.data.currencyId === account.currency.id &&
+      (e.data.derivationMode ?? "") === derivationMode &&
+      e.data.seedIdentifier,
+  );
+  return sameSeedPath?.data.seedIdentifier ?? null;
 }

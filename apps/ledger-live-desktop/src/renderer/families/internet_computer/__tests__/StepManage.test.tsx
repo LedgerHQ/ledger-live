@@ -1,8 +1,6 @@
 import {
   E8S_PER_ICP,
-  ICP_FEES,
   MAX_HOT_KEYS_PER_NEURON,
-  MIN_NEURON_STAKE,
   NNS_CLEAR_FOLLOWING_AFTER_SECONDS,
   NNS_MAXIMUM_DISSOLVE_DELAY,
   NNS_MINIMUM_DISSOLVE_DELAY_TO_VOTE,
@@ -12,6 +10,10 @@ import {
   SECONDS_IN_FOUR_YEARS,
   SECONDS_IN_MONTH,
 } from "@ledgerhq/live-common/families/internet_computer/consts";
+import {
+  DEFAULT_MIN_NEURON_STAKE,
+  DEFAULT_TRANSFER_FEE,
+} from "@ledgerhq/live-common/families/internet_computer/tuning";
 import { NeuronState } from "@ledgerhq/live-common/families/internet_computer/types";
 import BigNumber from "bignumber.js";
 import React from "react";
@@ -78,7 +80,7 @@ const dissolved = (overrides = {}) =>
     state: NeuronState.Dissolved,
     dissolveDelaySeconds: 0n,
     dissolveState: { WhenDissolvedTimestampSeconds: BigInt(NOW_SECONDS - SECONDS_IN_DAY) },
-    cachedNeuronStakeE8s: BigInt(MIN_NEURON_STAKE),
+    cachedNeuronStakeE8s: BigInt(DEFAULT_MIN_NEURON_STAKE),
     ...overrides,
   });
 
@@ -97,7 +99,7 @@ const bodyText = (container: HTMLElement) => container.textContent?.replace(/\u0
 // zero-balance fixture would leave the tests around it passing without rendering the action at all.
 const renderManage = (
   neuron = controlled(),
-  spendableBalance = new BigNumber(MIN_NEURON_STAKE),
+  spendableBalance = new BigNumber(DEFAULT_MIN_NEURON_STAKE),
 ) => {
   const props = makeStepProps({
     account: makeICPAccount({ spendableBalance }),
@@ -182,7 +184,7 @@ describe("StepManage", () => {
   it("makes a full-length neuron id copyable from its heading", () => {
     const neuronId = "13194199462915819287";
     const props = makeStepProps({
-      account: makeICPAccount({ spendableBalance: new BigNumber(MIN_NEURON_STAKE) }),
+      account: makeICPAccount({ spendableBalance: new BigNumber(DEFAULT_MIN_NEURON_STAKE) }),
       neurons: [controlled({ id: BigInt(neuronId) })],
       selectedNeuronId: neuronId,
     });
@@ -225,7 +227,7 @@ describe("StepManage", () => {
     renderManage(
       dissolving({
         dissolveState: { WhenDissolvedTimestampSeconds: BigInt(NOW_SECONDS - 1) },
-        cachedNeuronStakeE8s: BigInt(MIN_NEURON_STAKE),
+        cachedNeuronStakeE8s: BigInt(DEFAULT_MIN_NEURON_STAKE),
       }),
     );
 
@@ -237,7 +239,7 @@ describe("StepManage", () => {
   // disburse moves the stake less the ledger fee, with the fee on top, so at or under the fee the
   // ledger refuses it after the signature. Such a neuron stays listed while it holds maturity.
   it("withholds Disburse from a dissolved neuron whose stake would not cover the fee", () => {
-    renderManage(dissolved({ cachedNeuronStakeE8s: BigInt(ICP_FEES) }));
+    renderManage(dissolved({ cachedNeuronStakeE8s: BigInt(DEFAULT_TRANSFER_FEE) }));
 
     expect(screen.queryByText("Disburse")).not.toBeInTheDocument();
   });
@@ -409,14 +411,14 @@ describe("StepManage", () => {
   });
 
   it("offers a split only once the neuron can leave the minimum stake on both halves", () => {
-    const splittable = BigInt(2 * MIN_NEURON_STAKE + ICP_FEES);
+    const splittable = BigInt(2 * DEFAULT_MIN_NEURON_STAKE + DEFAULT_TRANSFER_FEE);
     renderManage(controlled({ cachedNeuronStakeE8s: splittable }));
 
     expect(screen.getByText("Split neuron")).toBeInTheDocument();
   });
 
   it("hides the split action for a neuron that is too small", () => {
-    renderManage(controlled({ cachedNeuronStakeE8s: BigInt(MIN_NEURON_STAKE) }));
+    renderManage(controlled({ cachedNeuronStakeE8s: BigInt(DEFAULT_MIN_NEURON_STAKE) }));
 
     expect(screen.queryByText("Split neuron")).not.toBeInTheDocument();
   });
@@ -531,13 +533,13 @@ describe("StepManage", () => {
   // A top-up has no minimum, so the only bound is covering the fee. Below that every amount comes
   // back as NotEnoughBalance and the send flow is a dead end rather than a correctable mistake.
   it("hides the top-up action when the balance cannot cover the transfer fee", () => {
-    renderManage(controlled(), new BigNumber(ICP_FEES));
+    renderManage(controlled(), new BigNumber(DEFAULT_TRANSFER_FEE));
 
     expect(screen.queryByTestId("icp-increase-stake-button")).not.toBeInTheDocument();
   });
 
   it("routes to the split step, seeding a split_neuron transaction", async () => {
-    const splittable = BigInt(4 * MIN_NEURON_STAKE);
+    const splittable = BigInt(4 * DEFAULT_MIN_NEURON_STAKE);
     const { props, user } = renderManage(controlled({ cachedNeuronStakeE8s: splittable }));
 
     await user.click(screen.getByText("Split neuron"));
@@ -588,8 +590,8 @@ describe("StepManage", () => {
   it("breaks the maturity total into the available and staked amounts it is made of", () => {
     renderManage(
       controlled({
-        maturityE8sEquivalent: BigInt(1.5 * MIN_NEURON_STAKE),
-        stakedMaturityE8sEquivalent: BigInt(2.5 * MIN_NEURON_STAKE),
+        maturityE8sEquivalent: BigInt(1.5 * DEFAULT_MIN_NEURON_STAKE),
+        stakedMaturityE8sEquivalent: BigInt(2.5 * DEFAULT_MIN_NEURON_STAKE),
       }),
     );
 
@@ -602,7 +604,7 @@ describe("StepManage", () => {
   // Staked maturity belongs to two totals — the maturity the neuron holds, and the base its voting
   // power is computed from — so it earns a row under each.
   it("shows staked maturity under both the maturity total and the voting-power base", () => {
-    renderManage(controlled({ stakedMaturityE8sEquivalent: BigInt(MIN_NEURON_STAKE) }));
+    renderManage(controlled({ stakedMaturityE8sEquivalent: BigInt(DEFAULT_MIN_NEURON_STAKE) }));
 
     expect(screen.getAllByText("Staked maturity")).toHaveLength(2);
   });
@@ -612,9 +614,9 @@ describe("StepManage", () => {
   it("quotes the stake net of fees beside the staked maturity the bonuses multiply", () => {
     renderManage(
       controlled({
-        cachedNeuronStakeE8s: BigInt(10 * MIN_NEURON_STAKE),
-        neuronFeesE8s: BigInt(0.5 * MIN_NEURON_STAKE),
-        stakedMaturityE8sEquivalent: BigInt(2 * MIN_NEURON_STAKE),
+        cachedNeuronStakeE8s: BigInt(10 * DEFAULT_MIN_NEURON_STAKE),
+        neuronFeesE8s: BigInt(0.5 * DEFAULT_MIN_NEURON_STAKE),
+        stakedMaturityE8sEquivalent: BigInt(2 * DEFAULT_MIN_NEURON_STAKE),
       }),
     );
 
@@ -625,13 +627,13 @@ describe("StepManage", () => {
   });
 
   const withMaturity = (overrides = {}) =>
-    controlled({ maturityE8sEquivalent: BigInt(2 * MIN_NEURON_STAKE), ...overrides });
+    controlled({ maturityE8sEquivalent: BigInt(2 * DEFAULT_MIN_NEURON_STAKE), ...overrides });
 
   // A spawn leaves a child holding maturity and no stake for seven days, under the same controller,
   // so it arrives in the list looking like a neuron with maturity to do something with. The canister
   // refuses both commands on it, and each refusal costs a device signature to discover.
   it("offers neither maturity action on a neuron that is spawning", () => {
-    renderManage(spawning({ maturityE8sEquivalent: BigInt(2 * MIN_NEURON_STAKE) }));
+    renderManage(spawning({ maturityE8sEquivalent: BigInt(2 * DEFAULT_MIN_NEURON_STAKE) }));
 
     expect(screen.queryByText("Stake maturity")).not.toBeInTheDocument();
     expect(screen.queryByText("Spawn neuron")).not.toBeInTheDocument();

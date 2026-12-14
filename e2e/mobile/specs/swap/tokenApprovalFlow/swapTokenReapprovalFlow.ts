@@ -38,7 +38,6 @@ export function runSwapTokenReapprovalFlow(options: RunSwapTokenReapprovalFlowOp
     beforeAll(async () => {
       await app.speculos.setExchangeDependencies(fromAccount, toAccount);
       await beforeAllFunctionSwap({
-        userdata: "skip-onboarding",
         speculosApp: fromAccount.currency.speculosApp ?? AppInfos.ETHEREUM,
 
         cliCommandsOnApp: [

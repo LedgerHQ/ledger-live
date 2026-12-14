@@ -4,7 +4,7 @@ import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Flex } from "@ledgerhq/native-ui";
 import CheckLanguageAvailability from "~/components/CheckLanguageAvailability";
-import CheckTermOfUseUpdate from "~/components/CheckTermOfUseUpdate";
+import { TermsOfUseUpdate } from "LLM/features/TermsOfUseUpdate";
 import { TAB_BAR_SAFE_HEIGHT } from "~/components/TabBar/TabBarSafeAreaView";
 import FirmwareUpdateBanner from "LLM/features/FirmwareUpdate/components/UpdateBanner";
 import CollapsibleHeaderFlatList from "~/components/WalletTab/CollapsibleHeaderFlatList";
@@ -52,7 +52,7 @@ function ReadOnlyPortfolioScreen({ navigation }: NavigationProps) {
   return (
     <>
       <CheckLanguageAvailability />
-      <CheckTermOfUseUpdate />
+      <TermsOfUseUpdate />
       <TrackScreen category="Wallet" source={source} />
       <CollapsibleHeaderFlatList<React.JSX.Element>
         data={data}

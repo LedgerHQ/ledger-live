@@ -1,17 +1,87 @@
 # @domain/entity-account-operation
 
 > [!CAUTION]
-> **Status: UNSTABLE** — New package, API still being designed.
+> **Status: UNSTABLE** — API still being designed.
 
-The `operations` kind: the paginated operations of an account, newest first.
+The `operations` kind: the operations of an account, newest first, page by page.
 
-- One `AccountOperation` per row, keyed by `AccountUUID`. Token, sub and internal operations are rows of their own, pointing at their parent through `parentId`.
-- Amounts are non-negative integers in the asset's smallest unit; `assetId` says which. `countervalues` holds, for the fiat ticker a `countervalue` query asks for, what `value` was worth at `date` in that fiat's smallest unit.
-- Ids, hashes and addresses are branded.
-- The query is `{ limit?, filterAsset? }`; the cursor is a read option the framework carries. The source applies the whole query. The result is `{ operations, nextCursor? }`: no `nextCursor` is the end.
-- `filterAsset` keeps the rows of one asset of the account (one of its tokens, or its native coin): its own window, paged on its own.
-- `limit` is an intention, not a contract: a page may hold more rows (full sync returns them all at once, token rows come with their parent) or fewer. Only `nextCursor` tells whether more pages exist.
-- Stored per account as `{ byId, windows, countervalues, revisionById }`: each row once, without countervalues (an older answer never overwrites a newer one), and per query (`accountDataQueryKey`) its loaded window of ids and the countervalues its read returned. A head read replaces its window and its countervalues, and drops the rows no window lists any more; a next page (`append`) extends both, without duplicates. A query never sees the countervalues of another.
-- `selectAccountOperations(state, accountUUID, query)` reads the window of that query with its countervalues; `selectAccountOperation` finds a row whatever query read it, without countervalues. Apps mount the slice at `accountOperations`.
+## Data
 
-Pending, the last error, the source and `nextCursor` stay in `accountData`: `useAccountData("operations", …)` gives `hasMore` and `loadMore`. See [the account data layer](../../../docs/account-models/data-layer.md).
+```ts
+// AccountDataRegistry
+operations: {
+  query: { limit?: number; filterAsset?: CryptoOrTokenCurrencyId; countervalue?: FiatCurrencyTicker } | undefined;
+  result: { operations: AccountOperation[]; nextCursor?: string }; // no nextCursor = the end
+};
+
+type AccountOperation = {
+  id: OperationId;
+  hash: TransactionHash;
+  type: OperationType; // "IN" | "OUT" | "DELEGATE" | … as @ledgerhq/types-live
+  assetId: CryptoOrTokenCurrencyId; // the asset value and fee are in
+  value: AmountStr;
+  fee: AmountStr;
+  senders: Address[];
+  recipients: Address[];
+  confirmed: boolean;
+  date: DateTimeIso;
+  hasFailed?: boolean;
+  parentId?: OperationId; // a token or internal operation is its own row
+  countervalues?: { [fiat]: AmountStr }; // value at date, for the query's countervalue
+};
+
+// state.accountOperations: each row once, one window of ids per query
+{
+  "6f1c…": {
+    byId: { "op-1": { id: "op-1", type: "IN", assetId: "ethereum/erc20/usd__coin", value: "42000000", … } },
+    windows: { "": ["op-2", "op-1"], '{"filterAsset":"ethereum/erc20/usd__coin"}': ["op-1"] },
+    countervalues: { "": { "op-1": { USD: "4200" } } },
+    revisionById: { "op-1": 7 },
+  },
+}
+```
+
+## Usages
+
+### Account page: infinite list
+
+```mermaid
+sequenceDiagram
+  participant VM as account page VM
+  participant H as useAccountData
+  participant R as source
+  participant S as accountOperations
+  VM->>H: ("operations", accountUUID, { query: { limit: 20, countervalue: "USD" } })
+  H->>R: head read
+  R-->>S: page 1, window replaced
+  VM->>S: selectAccountOperations(accountUUID, query)
+  S-->>VM: AccountOperation[] with countervalues.USD
+  Note over VM: scrolled to the bottom and hasMore
+  VM->>H: loadMore()
+  H->>R: same query, nextCursor, same source only
+  R-->>S: page 2 appended to the window
+```
+
+### Token page: the operations of one asset
+
+```mermaid
+sequenceDiagram
+  participant VM as token page VM
+  participant H as useAccountData
+  participant S as accountOperations
+  VM->>H: ("operations", accountUUID, { query: { filterAsset: assetId } })
+  Note over H,S: its own window, status and cursor, the account page's stays untouched
+  VM->>S: selectAccountOperations(accountUUID, { filterAsset: assetId })
+```
+
+### Operation details
+
+```mermaid
+sequenceDiagram
+  participant VM as operation details VM
+  participant S as accountOperations
+  VM->>S: selectAccountOperation(accountUUID, operationId)
+  S-->>VM: the row, whatever query read it, without countervalues
+```
+
+Mounted at `accountOperations`. Read status and `nextCursor` in [`accountData`](../account-data), flow in [the account data layer](../../../docs/account-models/data-layer.md).

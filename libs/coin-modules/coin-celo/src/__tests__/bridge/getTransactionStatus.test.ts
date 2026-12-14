@@ -9,7 +9,9 @@ import {
   tokenTransactionWithUsdcFeeFixture,
   usdcTokenAccount,
 } from "../../bridge/fixtures";
-import getTransactionStatus from "../../bridge/getTransactionStatus";
+import { makeGetTransactionStatus } from "../../bridge/getTransactionStatus";
+import { CeloInvalidConfigError } from "../../errors";
+import { celoCoinConfig, createMockContext } from "../../fixtures/config";
 
 const mockGetCurrentCeloPreloadData = jest.fn(() => ({
   validatorGroups: [] as CeloValidatorGroup[],
@@ -35,10 +37,14 @@ jest.mock("../../network/client", () => ({
 }));
 
 jest.mock("../../network/registry", () => ({
-  getRegistryAddressFor: jest.fn(async () => "0x0000000000000000000000000000000000001d00"),
+  getRegistryAddressFor: jest.fn(
+    async (_config: unknown, _name: string) => "0x0000000000000000000000000000000000001d00",
+  ),
 }));
 
 describe("getTransactionStatus", () => {
+  const getTransactionStatus = makeGetTransactionStatus(createMockContext());
+
   it("should return an InvalidAddressBecauseDestinationIsAlsoSource error in case the recipient is also the sender", async () => {
     const transactionStatus = await getTransactionStatus(
       { ...accountFixture, balance: BigNumber(123), spendableBalance: BigNumber(123) },
@@ -166,6 +172,62 @@ describe("getTransactionStatus", () => {
     expect(transactionStatus.errors).not.toHaveProperty("amount");
     expect(transactionStatus.errors).not.toHaveProperty("fees");
     expect(transactionStatus.errors).not.toHaveProperty("recipient");
+  });
+
+  it("uses the configured fees safety buffer for the all funds warning", async () => {
+    const getStatusWithSmallBuffer = makeGetTransactionStatus(
+      createMockContext(() => ({
+        ...celoCoinConfig,
+        fees: { safetyBuffer: "1000" },
+      })),
+    );
+    const account = {
+      ...accountFixture,
+      balance: BigNumber(10000000000000000),
+      spendableBalance: BigNumber(10000000000000000),
+      celoResources: {
+        ...accountFixture.celoResources,
+        lockedBalance: BigNumber(44444),
+      },
+    };
+    const transaction = {
+      ...transactionFixture,
+      recipient: "0x79D5A290D7ba4b99322d91b577589e8d0BF87072",
+      amount: BigNumber(9000000000000000),
+      fees: BigNumber(2),
+    };
+
+    const defaultStatus = await getTransactionStatus(account, transaction);
+    const configuredStatus = await getStatusWithSmallBuffer(account, transaction);
+
+    expect(defaultStatus.warnings).toHaveProperty("amount");
+    expect(configuredStatus.warnings).not.toHaveProperty("amount");
+  });
+
+  it("reads the fees safety buffer only for send and lock", async () => {
+    const context = createMockContext(() => ({
+      ...celoCoinConfig,
+      fees: { safetyBuffer: "invalid" },
+    }));
+    const account = {
+      ...accountFixture,
+      balance: BigNumber(10000000000000000),
+      spendableBalance: BigNumber(10000000000000000),
+      celoResources: { ...accountFixture.celoResources, lockedBalance: BigNumber(44444) },
+    };
+    const transaction = {
+      ...transactionFixture,
+      recipient: "0x79D5A290D7ba4b99322d91b577589e8d0BF87072",
+      fees: BigNumber(2),
+      amount: BigNumber(1),
+    };
+
+    await expect(
+      makeGetTransactionStatus(context)(account, { ...transaction, mode: "vote" }),
+    ).resolves.toBeDefined();
+    await expect(
+      makeGetTransactionStatus(context)(account, { ...transaction, mode: "send" }),
+    ).rejects.toThrow(CeloInvalidConfigError);
   });
 
   it("should not return any error or warning", async () => {
@@ -431,6 +493,26 @@ describe("getTransactionStatus", () => {
     expect(transactionStatus.estimatedFees).toEqual(feeInWei);
   });
 
+  it("should not warn about all funds spent for a token send, even with locked CELO", async () => {
+    const transactionStatus = await getTransactionStatus(
+      {
+        ...accountWithTokenAccountFixture,
+        celoResources: {
+          ...accountWithTokenAccountFixture.celoResources,
+          lockedBalance: BigNumber(44444),
+        },
+      },
+      {
+        ...tokenTransactionFixture,
+        recipient: "0x79D5A290D7ba4b99322d91b577589e8d0BF87072",
+        fees: BigNumber(2),
+        useAllAmount: true,
+      },
+    );
+
+    expect(transactionStatus.warnings).not.toHaveProperty("amount");
+  });
+
   it("should handle token transfer with fees paid in different token (USDC)", async () => {
     const amount = new BigNumber("500000"); // 0.5 USDT in 6 decimals
     const feeInWei = new BigNumber("100000000000000000"); // 0.1 USDC in Wei
@@ -606,6 +688,24 @@ describe("getTransactionStatus", () => {
       const status = await getTransactionStatus(voteAccount, voteTransaction);
 
       expect(status.errors).not.toHaveProperty("amount");
+    });
+
+    it("logs the failure of the isBlocked() probe", async () => {
+      const error = new Error("network error");
+      mockReadContract.mockImplementation(async ({ functionName }: { functionName?: string }) => {
+        if (functionName === "isBlocked") throw error;
+        return BigInt(100);
+      });
+      const logger = jest.fn();
+
+      await makeGetTransactionStatus(createMockContext(undefined, logger))(
+        voteAccount,
+        voteTransaction,
+      );
+
+      expect(logger).toHaveBeenCalledWith("celo/getTransactionStatus", "isBlocked probe failed", {
+        error,
+      });
     });
   });
 

@@ -30,6 +30,7 @@ describe("ContextInitializer", () => {
   it("GIVEN no initializer config WHEN rendering THEN it passes initialization params to the view model", () => {
     // GIVEN
     const onContextInitialized = jest.fn();
+    const onDeviceDisconnected = jest.fn();
 
     // WHEN
     render(
@@ -37,6 +38,7 @@ describe("ContextInitializer", () => {
         connectionResult={connectionResult}
         deviceInitializationInput={deviceInitializationInput}
         onContextInitialized={onContextInitialized}
+        onDeviceDisconnected={onDeviceDisconnected}
         onClose={jest.fn()}
       />,
     );
@@ -47,6 +49,7 @@ describe("ContextInitializer", () => {
       connectionResult,
       deviceInitializationInput,
       onContextInitialized,
+      onDeviceDisconnected,
       dependencies: undefined,
     });
   });
@@ -54,6 +57,7 @@ describe("ContextInitializer", () => {
   it("GIVEN initializer config dependencies WHEN rendering THEN it forwards dependencies to the view model", () => {
     // GIVEN
     const onContextInitialized = jest.fn();
+    const onDeviceDisconnected = jest.fn();
     const dependencies: Partial<EnsureAppReadyUseCaseDependencies> = {};
 
     // WHEN
@@ -62,6 +66,7 @@ describe("ContextInitializer", () => {
         connectionResult={connectionResult}
         deviceInitializationInput={deviceInitializationInput}
         onContextInitialized={onContextInitialized}
+        onDeviceDisconnected={onDeviceDisconnected}
         config={{ dependencies }}
         onClose={jest.fn()}
       />,
@@ -73,6 +78,7 @@ describe("ContextInitializer", () => {
       connectionResult,
       deviceInitializationInput,
       onContextInitialized,
+      onDeviceDisconnected,
       dependencies,
     });
   });
@@ -87,6 +93,7 @@ describe("ContextInitializer", () => {
         connectionResult={connectionResult}
         deviceInitializationInput={deviceInitializationInput}
         onContextInitialized={jest.fn()}
+        onDeviceDisconnected={jest.fn()}
         onClose={onClose}
       />,
     );

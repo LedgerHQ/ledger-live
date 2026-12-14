@@ -124,8 +124,7 @@ pay-balance/
     │   └── resolveSelection.ts               # Heal a stale persisted filter
     ├── state/                                # UI-free Redux slice (`./state` export)
     ├── types.ts                              # Component + port contracts
-    ├── exports.ts                            # Public surface (Hero container, hook, model, types)
-    └── index.ts                              # Public API barrel → ./exports
+    └── index.ts                              # Public API (Hero container, hook, model, types)
 ```
 
 ## Tracking

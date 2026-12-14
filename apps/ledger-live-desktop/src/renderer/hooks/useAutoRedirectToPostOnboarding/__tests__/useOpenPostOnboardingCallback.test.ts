@@ -68,6 +68,11 @@ describe("useOpenPostOnboardingCallback", () => {
     expect(args.fallbackIfNoAction).toBe(fallbackRedirection);
   });
 
+  it("flags the start as an automatic redirect", async () => {
+    const args = await invokeCallbackAndGetArgs();
+    expect(args.isAutomaticRedirect).toBe(true);
+  });
+
   it("sets canShowRecover true when subscription state is BACKUP_DONE", async () => {
     mockGetStoreValue.mockReturnValue(LedgerRecoverSubscriptionStateEnum.BACKUP_DONE);
     const args = await invokeCallbackAndGetArgs();

@@ -10,16 +10,20 @@ describe("useAssetManagementLabels", () => {
     const labels = renderLabels();
 
     expect(labels.hideEmptyTokenAccounts).toEqual({
-      title: "Hide empty token accounts",
-      description: "Hide token accounts with zero balance.",
+      title: "Hide empty accounts",
+      description: "Hide accounts with zero balance.",
     });
-    expect(labels.filterTokenOperationsZeroAmount.title).toBe(
-      "Hide token transactions when value is 0",
-    );
-    expect(labels.hiddenTokens).toMatchObject({ title: "Hidden tokens", manage: "Manage" });
+    expect(labels.filterTokenOperationsZeroAmount.title).toBe("Hide transactions if value is 0");
+    expect(labels.hiddenTokens).toMatchObject({
+      title: "Hidden assets",
+      manage: "Manage",
+      sheetTitle: "Hidden assets",
+      sheetDescription: "Remove an asset to display it in Ledger Wallet.",
+      empty: "You have no hidden assets.",
+    });
   });
 
-  it("names the token in the action that shows it again", () => {
+  it("names the asset in the action that shows it again", () => {
     expect(renderLabels().hiddenTokens.showToken("Tether USD")).toBe("Show Tether USD");
   });
 });

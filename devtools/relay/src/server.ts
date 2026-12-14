@@ -1,4 +1,4 @@
-import { createRelayHub } from "./relay";
+import { createRelayHub } from "./relay.ts";
 
 const argv = process.argv;
 const insecure = argv.includes("--no-sec") || process.env.RELAY_INSECURE === "true";

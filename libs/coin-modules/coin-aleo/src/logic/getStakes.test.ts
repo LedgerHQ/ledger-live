@@ -32,7 +32,7 @@ const unbondingPosition: AleoStakingPosition = {
 };
 
 describe("getStakes", () => {
-  const mockConfig = { ...getMockedConfig("mainnet"), enableStaking: true };
+  const mockConfig = getMockedConfig("mainnet");
   const mockedGetStakingPosition = jest.mocked(getStakingPosition);
   const mockedLastBlock = jest.mocked(lastBlock);
 
@@ -40,14 +40,6 @@ describe("getStakes", () => {
     jest.clearAllMocks();
     mockedGetStakingPosition.mockResolvedValue(noPosition);
     mockedLastBlock.mockResolvedValue({ hash: "hash", height: 100, time: new Date() });
-  });
-
-  it("skips staking entirely when the config disables it", async () => {
-    const page = await getStakes({ ...mockConfig, enableStaking: false }, ADDRESS);
-
-    expect(page).toEqual({ items: [] });
-    expect(mockedGetStakingPosition).not.toHaveBeenCalled();
-    expect(mockedLastBlock).not.toHaveBeenCalled();
   });
 
   it("returns an empty page for an address with no staking position, without reading the chain tip", async () => {

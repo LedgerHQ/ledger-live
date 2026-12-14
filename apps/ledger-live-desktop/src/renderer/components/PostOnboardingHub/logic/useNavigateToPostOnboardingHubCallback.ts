@@ -1,19 +1,18 @@
 import { useCallback } from "react";
-import { useSelector } from "LLD/hooks/redux";
+import { useDispatch, useSelector } from "LLD/hooks/redux";
 import { useNavigate } from "react-router";
 import { useFeature } from "@features/platform-feature-flags";
+import type { NavigateToPostOnboardingHubOptions } from "@ledgerhq/live-common/postOnboarding/PostOnboardingProvider";
+import { setHasRedirectedToPostOnboarding } from "~/renderer/actions/settings";
 import { isRecoverDisplayed } from "@ledgerhq/live-common/recover/isRecoverDisplayed";
 import { useUpsellPath } from "@ledgerhq/live-common/hooks/recoverFeatureFlag";
 import { usePostOnboardingHubState } from "@ledgerhq/live-common/postOnboarding/hooks/index";
-import {
-  hasBeenRedirectedToPostOnboardingSelector,
-  hasBeenUpsoldRecoverSelector,
-} from "~/renderer/reducers/settings";
+import { hasBeenUpsoldRecoverSelector } from "~/renderer/reducers/settings";
 import useFinishOnboardingDialog from "LLD/features/FinishOnboarding/FinishOnboardingDialog/hooks/useFinishOnboardingDialog";
 
 export function useNavigateToPostOnboardingHubCallback() {
   const navigate = useNavigate();
-  const hasBeenRedirectedToPostOnboarding = useSelector(hasBeenRedirectedToPostOnboardingSelector);
+  const dispatch = useDispatch();
   const hasBeenUpsoldRecover = useSelector(hasBeenUpsoldRecoverSelector);
   const onboardingWidgetFeature = useFeature("onboardingWidget");
   const shouldDisplayFinishOnboardingWidget = onboardingWidgetFeature?.enabled ?? false;
@@ -24,7 +23,7 @@ export function useNavigateToPostOnboardingHubCallback() {
   const protectId = recoverServices?.params?.protectId ?? "protect-prod";
 
   return useCallback(
-    (resetNavigationStack?: boolean) => {
+    (resetNavigationStack?: boolean, options?: NavigateToPostOnboardingHubOptions) => {
       const shouldNavigateToRecoverLanding =
         isRecoverDisplayed(recoverServices, deviceModelId ?? undefined) &&
         !!upsellPath &&
@@ -39,16 +38,18 @@ export function useNavigateToPostOnboardingHubCallback() {
         } else {
           navigate("/", { replace: true });
         }
-        if (!hasBeenRedirectedToPostOnboarding) {
-          openFinishOnboardingDialog();
+        if (options?.isAutomaticRedirect) {
+          dispatch(setHasRedirectedToPostOnboarding(true));
+          return;
         }
+        openFinishOnboardingDialog();
         return;
       }
       navigate("/post-onboarding", { replace: !!resetNavigationStack });
     },
     [
       deviceModelId,
-      hasBeenRedirectedToPostOnboarding,
+      dispatch,
       hasBeenUpsoldRecover,
       navigate,
       openFinishOnboardingDialog,

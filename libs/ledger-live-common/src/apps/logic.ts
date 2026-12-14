@@ -10,8 +10,6 @@ import { NoSuchAppOnProvider, LatestFirmwareVersionRequired } from "../errors";
 import { App } from "@ledgerhq/types-live";
 import { getEnv } from "@shared/env";
 
-const RESERVED_BLOCKS = 1;
-
 export const initState = (
   { deviceModelId, appsListNames, installed, appByName, ...listAppsResult }: ListAppsResult,
   appsToRestore?: string[],
@@ -462,7 +460,7 @@ export const isIncompleteState = (state: State): boolean => state.installed.some
 // calculate if a given state (typically a predicted one) is out of memory (meaning impossible to reach with a device)
 export const isOutOfMemoryState = (state: State): boolean => {
   const { totalAppsBlocks, appsSpaceBlocks } = distribute(state);
-  return totalAppsBlocks >= appsSpaceBlocks - RESERVED_BLOCKS;
+  return totalAppsBlocks > appsSpaceBlocks;
 };
 export const isLiveSupportedApp = (app: App): boolean => {
   const currency = app?.currencyId ? findCryptoCurrencyById(app.currencyId) : null;

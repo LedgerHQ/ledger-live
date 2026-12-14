@@ -1,9 +1,11 @@
-import { toDatadogBroadcastLog } from "./datadogEvent";
+import { toDatadogBroadcastLog, toDatadogSettlementLog } from "./datadogEvent";
 import {
   TransactionDataSource,
   TransactionPathway,
   TransactionStage,
   type LogEvent,
+  type SettlementLogEvent,
+  type SettlementOutcome,
 } from "./logEvent";
 import { ErrorCategory } from "./errorCategory";
 
@@ -49,7 +51,7 @@ describe("toDatadogBroadcastLog", () => {
         family: "evm",
         currency_id: "ethereum",
         token_id: "ethereum/erc20/usd__coin",
-        pathway: TransactionPathway.WalletApiSignAndBroadcast,
+        pathway: "wallet-api/transaction.signandbroadcast",
         source_type: "live-app",
         manifest_id: "some-live-app",
         is_testnet: false,
@@ -110,5 +112,129 @@ describe("toDatadogBroadcastLog", () => {
 
     expect(log?.attributes.error_message).toContain("[id]");
     expect(JSON.stringify(log)).not.toContain(account);
+  });
+
+  it("lowercases pathway and source type, as Datadog does for the tags of its log-based metrics", () => {
+    const log = toDatadogBroadcastLog({
+      status: "success",
+      stage: TransactionStage.Broadcast,
+      ...common,
+      pathway: TransactionPathway.Dapp,
+      source: { type: "dApp", name: "some-dapp" },
+    });
+
+    expect(log?.attributes).toMatchObject({
+      pathway: "dapp/eth_sendtransaction",
+      source_type: "dapp",
+    });
+  });
+});
+
+describe("toDatadogSettlementLog", () => {
+  const settlement: SettlementLogEvent = {
+    status: "settled_success",
+    stage: TransactionStage.Settlement,
+    appVersion: "t",
+    pathway: TransactionPathway.WalletApiSignAndBroadcast,
+    manifestId: "some-live-app",
+    source: { type: "live-app", name: "some-live-app" },
+    currencyId: "ethereum",
+    family: "evm",
+    tokenId: "ethereum/erc20/usd__coin",
+    operationType: "OUT",
+    isTestnet: false,
+    timeToSettleMs: 1500,
+  };
+
+  it("ignores sign-stage and broadcast-stage events", () => {
+    expect(
+      toDatadogSettlementLog({ status: "intent", stage: TransactionStage.Sign, ...common }),
+    ).toBeNull();
+    expect(
+      toDatadogSettlementLog({ status: "success", stage: TransactionStage.Broadcast, ...common }),
+    ).toBeNull();
+    expect(
+      toDatadogSettlementLog({
+        status: "failure",
+        stage: TransactionStage.Broadcast,
+        error: new Error("rejected"),
+        errorCategory: ErrorCategory.Blockchain,
+        ...common,
+      }),
+    ).toBeNull();
+  });
+
+  it.each<SettlementOutcome>(["settled_success", "settled_failed", "expired_unconfirmed"])(
+    "maps %s with the allow-listed attributes",
+    status => {
+      expect(toDatadogSettlementLog({ ...settlement, status })).toEqual({
+        message: "tx_settlement",
+        status,
+        attributes: {
+          outcome: status,
+          family: "evm",
+          currency_id: "ethereum",
+          token_id: "ethereum/erc20/usd__coin",
+          operation_type: "out",
+          pathway: "wallet-api/transaction.signandbroadcast",
+          source_type: "live-app",
+          manifest_id: "some-live-app",
+          is_testnet: false,
+          app_version: "t",
+          time_to_settle_ms: 1500,
+        },
+      });
+    },
+  );
+
+  it("lowercases pathway, source type and operation type", () => {
+    const log = toDatadogSettlementLog({
+      ...settlement,
+      pathway: TransactionPathway.Dapp,
+      source: { type: "dApp", name: "some-dapp" },
+      operationType: "DELEGATE",
+    });
+
+    expect(log?.attributes).toMatchObject({
+      pathway: "dapp/eth_sendtransaction",
+      source_type: "dapp",
+      operation_type: "delegate",
+    });
+  });
+
+  it.each([0, 1500])("includes time_to_settle_ms when it is %s", timeToSettleMs => {
+    const log = toDatadogSettlementLog({ ...settlement, timeToSettleMs });
+
+    expect(log?.attributes).toHaveProperty("time_to_settle_ms", timeToSettleMs);
+  });
+
+  it.each([undefined, null, Number.NaN, Number.POSITIVE_INFINITY, -1])(
+    "omits time_to_settle_ms when it is %s",
+    timeToSettleMs => {
+      const log = toDatadogSettlementLog({
+        ...settlement,
+        timeToSettleMs: timeToSettleMs as number | undefined,
+      });
+
+      expect(log?.attributes).not.toHaveProperty("time_to_settle_ms");
+    },
+  );
+
+  it("strips fields that are not allow-listed", () => {
+    const event = {
+      ...settlement,
+      hash: "0xHASH",
+      accountId: "js:2:ethereum:0xADDR:",
+      address: "0xADDR",
+    } as SettlementLogEvent;
+
+    const log = toDatadogSettlementLog(event);
+    const serialized = JSON.stringify(log);
+
+    expect(log?.attributes).not.toHaveProperty("hash");
+    expect(log?.attributes).not.toHaveProperty("accountId");
+    expect(log?.attributes).not.toHaveProperty("address");
+    expect(serialized).not.toContain("0xHASH");
+    expect(serialized).not.toContain("0xADDR");
   });
 });

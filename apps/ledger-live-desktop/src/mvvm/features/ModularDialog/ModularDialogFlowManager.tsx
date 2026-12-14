@@ -73,7 +73,9 @@ const ModularDialogFlowManager = ({ onClose }: ModularDialogFlowManagerProps) =>
         const screenContent = (
           <div className="relative">
             <div
-              className={isNetworkHelpOpen ? "invisible" : undefined}
+              className={
+                isNetworkHelpOpen ? "invisible absolute inset-0 overflow-hidden" : undefined
+              }
               aria-hidden={isNetworkHelpOpen || undefined}
             >
               {content}
@@ -91,7 +93,7 @@ const ModularDialogFlowManager = ({ onClose }: ModularDialogFlowManagerProps) =>
               dialogContentProps: { className: "pb-0", ...focusLifecycle },
             }}
             isOpen={isOpen}
-            onBack={onBack}
+            onBack={isNetworkHelpOpen ? networkHelp.close : onBack}
             // The help closes back to the network list, not the whole dialog.
             onClose={isNetworkHelpOpen ? networkHelp.close : handleClose}
             screens={createScreens({
@@ -107,7 +109,7 @@ const ModularDialogFlowManager = ({ onClose }: ModularDialogFlowManagerProps) =>
                     density: "expanded",
                     title: t("receiveAddress.networkHelp.title"),
                   },
-                  hasBackButton: false,
+                  hasBackButton: true,
                   // Aligned with the title, as in the design: the steps' lists use their own inset.
                   dialogBodyProps: { className: "px-24!" },
                 },

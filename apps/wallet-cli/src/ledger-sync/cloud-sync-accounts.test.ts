@@ -1,7 +1,12 @@
 import "../live-common-setup";
-import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
 import { Session } from "../session/session-store";
-import type { JWT, MemberCredentials, Trustchain, TrustchainSDK } from "@shared/cloud-sync";
+import type {
+  V1MemberCredentials,
+  V1Trustchain,
+  V1TrustchainSdk,
+} from "@features/platform-wallet-sync/legacy";
+import type { CloudSyncAuth, CloudSyncKey, JWT } from "@shared/cloud-sync";
 import {
   importSupport,
   ledgerSyncSupport,
@@ -434,25 +439,28 @@ describe("ledgerSyncSupport", () => {
 });
 
 describe("pullSyncedAccounts", () => {
-  const trustchain = { rootId: "root-abc" } as unknown as Trustchain;
-  const memberCredentials = { privatekey: "priv", pubkey: "pub" } as MemberCredentials;
-  const trustchainSdk = {} as TrustchainSDK;
+  const trustchain = {
+    rootId: "root-abc",
+    applicationPath: "m/0'/16'/0'",
+  } as unknown as V1Trustchain;
+  const memberCredentials = { privatekey: "priv", pubkey: "pub" } as V1MemberCredentials;
+  const trustchainSdk = {} as V1TrustchainSdk;
 
   type SdkOptions = Parameters<CreateCloudSyncSdk>[0];
 
   /** A fake CloudSyncSDK whose pull() replays `events` through saveNewUpdate, then optionally throws. */
   function fakeSdk(events: unknown[], thenThrow?: Error) {
     const created: SdkOptions[] = [];
+    const pull = mock(async (_key: CloudSyncKey, _auth: CloudSyncAuth) => {
+      const { saveNewUpdate } = created[created.length - 1];
+      for (const event of events) await saveNewUpdate(event as never);
+      if (thenThrow) throw thenThrow;
+    });
     const createSdk: CreateCloudSyncSdk = options => {
       created.push(options);
-      return {
-        pull: async () => {
-          for (const event of events) await options.saveNewUpdate(event as never);
-          if (thenThrow) throw thenThrow;
-        },
-      };
+      return { pull };
     };
-    return { created, createSdk };
+    return { created, pull, createSdk };
   }
 
   it("reports up-to-date when the pull delivers no update", async () => {
@@ -582,7 +590,7 @@ describe("pullSyncedAccounts", () => {
     ]);
     expect(staging.created).toEqual([
       expect.objectContaining({
-        apiBaseUrl: "https://cloud-sync-backend.api.aws.stg.ldg-tech.com",
+        apiBaseUrl: "https://cloud-sync-backend.api.ledger-test.com",
       }),
     ]);
   });
@@ -601,18 +609,50 @@ describe("pullSyncedAccounts", () => {
 
     expect(created[0]?.getCurrentVersion()).toBe(42);
     expect(created[0]?.slug).toBe("live");
-    expect(created[0]?.trustchainSdk).toBe(trustchainSdk);
+  });
+
+  it("pulls with the v1 trustchain as the key and the v1 member as the auth", async () => {
+    const bytes = new Uint8Array([1, 2, 3]);
+    const job = async () => "done";
+    const v1Sdk = {
+      withAuth: async <T>(
+        _trustchain: V1Trustchain,
+        _credentials: V1MemberCredentials,
+        run: (jwt: JWT) => Promise<T>,
+      ) => run({ accessToken: "jwt" }),
+      encryptUserData: async (_trustchain: V1Trustchain, data: Uint8Array) =>
+        data.slice().reverse(),
+      decryptUserData: async (_trustchain: V1Trustchain, data: Uint8Array) =>
+        data.slice().reverse(),
+    };
+    const { pull, createSdk } = fakeSdk([]);
+
+    await pullSyncedAccounts(
+      trustchain,
+      memberCredentials,
+      v1Sdk,
+      "production",
+      () => 1,
+      createSdk,
+    );
+
+    const [[key, auth]] = pull.mock.calls;
+    expect(key.rootId).toBe("root-abc");
+    expect(key.path).toBe("m/0'/16'/0'");
+    expect(await key.encrypt(bytes)).toEqual(new Uint8Array([3, 2, 1]));
+    expect(await key.decrypt(bytes)).toEqual(new Uint8Array([3, 2, 1]));
+    expect(await auth(job)).toBe("done");
   });
 
   describe("with the real CloudSyncSDK and a deleted document", () => {
     const realFetch = globalThis.fetch;
     const authorizedTrustchainSdk = {
       withAuth: <T>(
-        _trustchain: Trustchain,
-        _credentials: MemberCredentials,
+        _trustchain: V1Trustchain,
+        _credentials: V1MemberCredentials,
         job: (jwt: JWT) => Promise<T>,
       ) => job({ accessToken: "jwt" }),
-    } as unknown as TrustchainSDK;
+    } as unknown as V1TrustchainSdk;
     let requestedVersions: (string | null)[];
 
     beforeEach(() => {

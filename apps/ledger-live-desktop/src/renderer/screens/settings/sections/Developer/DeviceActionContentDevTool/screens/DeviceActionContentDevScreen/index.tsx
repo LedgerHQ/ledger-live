@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router";
 import { Button, Dialog, DialogBody, DialogContent, DialogHeader } from "@ledgerhq/lumen-ui-react";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { getDeviceModel } from "@ledgerhq/devices";
@@ -9,7 +8,6 @@ import {
   type SupportedDeviceActionModelId,
   supportedDeviceActionModelIds,
 } from "LLD/components/DeviceActionContent";
-import { ArrowLeft } from "@ledgerhq/lumen-ui-react/symbols";
 
 const actionLabels: Record<DeviceActionContentAction, string> = {
   continue: "Continue",
@@ -28,7 +26,6 @@ const deviceNames: Record<SupportedDeviceActionModelId, string> = {
 };
 
 export default function DeviceActionContentDevScreen() {
-  const navigate = useNavigate();
   const [modelId, setModelId] = useState<SupportedDeviceActionModelId>(DeviceModelId.europa);
   const [action, setAction] = useState<DeviceActionContentAction>("continue");
   const [showTitle, setShowTitle] = useState(true);
@@ -46,27 +43,7 @@ export default function DeviceActionContentDevScreen() {
     : "Keep Ledger Live open while you complete the action on your Ledger device.";
 
   return (
-    <div
-      className="flex min-h-0 flex-1 flex-col p-8 pb-16"
-      data-testid="device-action-content-dev-screen"
-    >
-      <header className="mb-14 grid grid-cols-[1fr_auto_1fr] items-center gap-x-3 py-6">
-        <div className="flex min-w-0 justify-start">
-          <Button
-            size="sm"
-            appearance="no-background"
-            onClick={() => navigate("/settings/developer")}
-            icon={ArrowLeft}
-          >
-            Back
-          </Button>
-        </div>
-        <span className="heading-2-semi-bold max-w-[min(100vw-8rem,34rem)] text-center text-base">
-          DeviceActionContent playground
-        </span>
-        <div aria-hidden className="min-w-0" />
-      </header>
-
+    <>
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-16 px-4">
         <p className="body-2 text-muted">
           Local playground for the reusable desktop device-action-content component.
@@ -175,7 +152,7 @@ export default function DeviceActionContentDevScreen() {
           </DialogBody>
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }
 

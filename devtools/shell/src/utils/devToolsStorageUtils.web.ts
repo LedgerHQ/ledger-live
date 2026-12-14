@@ -5,7 +5,6 @@ export const STORAGE_KEY = "devtools:state";
 export const MAX_RECENT_TOOLS = 4;
 
 export type DevToolsPersistedState = {
-  activeToolId?: ToolId | null;
   recentToolIds?: ToolId[];
 };
 
@@ -18,14 +17,6 @@ export function deserialize(raw: string): DevToolsPersistedState {
   if (typeof parsed !== "object" || parsed === null) return {};
 
   const result: DevToolsPersistedState = {};
-
-  if ("activeToolId" in parsed) {
-    if (typeof parsed.activeToolId === "string") {
-      result.activeToolId = parsed.activeToolId;
-    } else if (parsed.activeToolId === null) {
-      result.activeToolId = null;
-    }
-  }
 
   if ("recentToolIds" in parsed && Array.isArray(parsed.recentToolIds)) {
     result.recentToolIds = parsed.recentToolIds.filter(

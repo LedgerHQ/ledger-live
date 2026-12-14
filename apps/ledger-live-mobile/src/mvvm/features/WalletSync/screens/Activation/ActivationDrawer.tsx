@@ -17,12 +17,14 @@ type Props = {
   startingStep: Steps;
   handleClose: () => void;
   handleNavigate?: () => void;
+  /** `false` leaves the page view to the screen that hosts the drawer. */
+  tracksScreen?: boolean;
 };
 
 function View({
   isOpen,
   hasCustomHeader,
-  hasScrollableInstructions,
+  enableContentPanningGesture,
   canGoBack,
   navigateToChooseSyncMethod,
   navigateToQrCodeMethod,
@@ -51,20 +53,20 @@ function View({
       setOption={setCurrentOption}
       onQrCodeScanned={onQrCodeScanned}
       onCreateKey={onCreateKey}
+      sizesCodeStepsToContent={isLumenSheet}
     />
   );
 
   if (isLumenSheet) {
     return (
       <>
-        <TrackScreen />
         <LedgerSyncBottomSheet
           isOpen={isOpen}
           onClose={onCloseDrawer}
           title={hasCustomHeader ? t("walletSync.synchronize.qrCode.title") : undefined}
           hasBackButton={canGoBack}
           onBack={goBackToPreviousStep}
-          enableContentPanningGesture={!hasScrollableInstructions}
+          enableContentPanningGesture={enableContentPanningGesture}
           testID="wallet-sync-activation-sheet"
         >
           {flow}
@@ -76,7 +78,6 @@ function View({
 
   return (
     <>
-      <TrackScreen />
       <QueuedDrawer
         isRequestingToBeOpened={isOpen}
         onClose={hasCustomHeader ? undefined : onCloseDrawer}
@@ -91,8 +92,13 @@ function View({
   );
 }
 
-const ActivationDrawer = (props: Props) => {
-  return <View {...useActivationDrawerModel(props)} />;
+const ActivationDrawer = ({ tracksScreen = true, ...props }: Props) => {
+  return (
+    <>
+      {tracksScreen ? <TrackScreen /> : null}
+      <View {...useActivationDrawerModel(props)} />
+    </>
+  );
 };
 
 export default ActivationDrawer;

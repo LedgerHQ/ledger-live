@@ -8,7 +8,12 @@ import { mockCreateApi, erc20Operation, nativeOperation } from "./__mocks__/oper
 import { CeloAccount } from "../types";
 import { buildOptimisticOperation } from "./buildOptimisticOperation";
 import { accountFixture, transactionFixture, usdcTokenAccount } from "./fixtures";
-import { getAccountShape, postSync, sync } from "./synchronisation";
+import { createMockContext, celoCoinConfig } from "../fixtures/config";
+import { makeAccountSync, makeGetAccountShape, postSync } from "./synchronisation";
+
+const context = createMockContext();
+const getAccountShape = makeGetAccountShape(context);
+const sync = makeAccountSync(context);
 
 const defaultInfo = {
   address: "0x79D5A290D7ba4b99322d91b577589e8d0BF87072",
@@ -389,6 +394,54 @@ describe("pending operation retention", () => {
 
     expect(result.operations?.[0].transactionSequenceNumber).toEqual(expected);
   });
+
+  describe("expiry", () => {
+    const RETENTION_MS = 30 * 60 * 1000;
+    const NOW = new Date("2026-01-01T12:00:00Z");
+
+    beforeEach(() => {
+      jest.useFakeTimers().setSystemTime(NOW);
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    const agedBy = (ms: number, hash: string) => ({
+      ...pending(112, hash),
+      date: new Date(NOW.getTime() - ms),
+    });
+    const syncedWith = (parentPending: Operation[], tokenPending: Operation[]): CeloAccount => ({
+      ...senderAccount,
+      operations: [],
+      pendingOperations: parentPending,
+      subAccounts: [{ ...usdcTokenAccount, operations: [], pendingOperations: tokenPending }],
+    });
+
+    it.each([
+      ["just inside the retention", RETENTION_MS - 1, true],
+      ["exactly at the retention", RETENTION_MS, false],
+      ["just past the retention", RETENTION_MS + 1, false],
+    ])("handles a pending op aged %s", (_, age, kept) => {
+      const op = agedBy(age, "0xaged");
+      const tokenOp = { ...op, accountId: usdcTokenAccount.id };
+
+      const result = postSync(senderAccount, syncedWith([op], [tokenOp]));
+
+      expect(result.pendingOperations.map(o => o.hash)).toEqual(kept ? ["0xaged"] : []);
+      expect(result.subAccounts?.[0].pendingOperations.map(o => o.hash)).toEqual(
+        kept ? ["0xaged"] : [],
+      );
+    });
+
+    it("keeps a young pending op without a nonce", () => {
+      const op = { ...agedBy(1000, "0xnonceless"), transactionSequenceNumber: undefined };
+
+      const result = postSync(senderAccount, syncedWith([op], []));
+
+      expect(result.pendingOperations).toEqual([op]);
+    });
+  });
 });
 
 const syncWith = (items: unknown[], info: Partial<typeof defaultInfo> = {}) => {
@@ -460,6 +513,23 @@ describe("fee asset", () => {
     expect(result.subAccounts).toEqual([]);
   });
 
+  it("logs the hash of a fee whose token the crypto-assets store does not know", async () => {
+    const logger = jest.fn();
+    mockCreateApi.mockReturnValue({
+      listOperations: jest.fn().mockResolvedValueOnce({
+        items: [paidInUsdt(defaultInfo.address)],
+      }),
+      lastBlock: jest.fn().mockResolvedValueOnce({ height: 4444 }),
+    });
+    mockGetCoinBalance.mockResolvedValueOnce(new BigNumber(0));
+
+    await makeGetAccountShape(createMockContext(undefined, logger))(defaultInfo, defaultConfig);
+
+    expect(logger).toHaveBeenCalledWith("celo", "fee token not found, its fee is not recorded", {
+      hash: "0xs",
+    });
+  });
+
   it("keeps a fee paid in CELO as it is", async () => {
     const result = await syncWith([nativeOperation]);
 
@@ -487,5 +557,31 @@ describe("fee asset", () => {
 
     expect(result.subAccounts?.[0]?.balanceHistoryCache).toBe(balanceHistoryCache);
     expect(result.subAccounts?.[0]?.pendingOperations).toBe(pendingOperations);
+  });
+});
+
+const syncWithConfig = (enableTokens: boolean) => {
+  mockCreateApi.mockReturnValue({
+    listOperations: jest.fn().mockResolvedValueOnce({ items: [erc20Operation] }),
+    lastBlock: jest.fn().mockResolvedValueOnce({ height: 4444 }),
+  });
+  mockTokenEvmLogic.mockResolvedValue({ ticker: "USDC", id: "0xcc" });
+  mockGetCoinBalance.mockResolvedValueOnce(new BigNumber(0));
+  mockGetTokenBalance.mockResolvedValue(new BigNumber(5000));
+  const shape = makeGetAccountShape(createMockContext(() => ({ ...celoCoinConfig, enableTokens })));
+  return shape(defaultInfo, defaultConfig);
+};
+
+describe("token sub-accounts", () => {
+  it("builds token sub-accounts when tokens are enabled", async () => {
+    const result = await syncWithConfig(true);
+
+    expect(result.subAccounts).toHaveLength(1);
+  });
+
+  it("skips token sub-accounts when tokens are disabled in the config", async () => {
+    const result = await syncWithConfig(false);
+
+    expect(result.subAccounts).toEqual([]);
   });
 });

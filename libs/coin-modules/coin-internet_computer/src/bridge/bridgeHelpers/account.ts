@@ -11,7 +11,8 @@ import {
   normalizeEpochTimestamp,
   reassignOperationType,
 } from "../../common-logic/utils";
-import { ICP_FEES } from "../../consts";
+import type { IcpContext } from "../../config";
+import { getGatewayUrl, getMaxTxQuery } from "../../tuning";
 import { deriveAddressFromPubkey, derivePrincipalFromPubkey } from "../../logic/crypto";
 import { hashTransaction } from "../../logic/hashTransaction";
 import type { TransactionWithId } from "../../network/idl/index.types";
@@ -23,12 +24,14 @@ import {
 } from "../../types";
 import { NeuronsData } from "../../types/neuron";
 
-/** The account shape reader, reaching the node `resolveHost` names; it is resolved once per call. */
+/** The account shape reader, reaching the gateway the context's config names; it is read once per call. */
 export const buildGetAccountShape =
-  (resolveHost: () => Promise<string>): GetAccountShape<ICPAccount> =>
+  (context: IcpContext): GetAccountShape<ICPAccount> =>
   async info => {
     const { currency, derivationMode, rest = {}, initialAccount } = info;
-    const host = await resolveHost();
+    const config = await context.config();
+    const host = getGatewayUrl(config);
+    const maxResults = getMaxTxQuery(config);
     const publicKey = reconciliatePublicKey(rest.publicKey, initialAccount);
     invariant(publicKey, "publicKey is required");
 
@@ -44,14 +47,13 @@ export const buildGetAccountShape =
       derivationMode,
     });
 
-    // log("debug", `Generation account shape for ${address}`);
-
     const blockHeight = await fetchBlockHeight(host);
-    const balance = await fetchBalance(host, address);
+    const balance = await fetchBalance(host, address, context.logger);
     const txns = await fetchTxns(
       host,
       address,
       BigInt(blockHeight.toString()),
+      maxResults,
       initialAccount ? BigInt(initialAccount.blockHeight.toString()) : undefined,
     );
 
@@ -128,7 +130,7 @@ function reconciliatePublicKey(publicKey?: string, initialAccount?: Account): st
   throw new Error("publicKey wasn't properly restored");
 }
 
-export const mapTxToOps = (accountId: string, address: string, fee = ICP_FEES) => {
+export const mapTxToOps = (accountId: string, address: string) => {
   return (txInfo: TransactionWithId): InternetComputerOperation[] => {
     const { transaction: txn } = txInfo;
     const ops: InternetComputerOperation[] = [];
@@ -159,7 +161,7 @@ export const mapTxToOps = (accountId: string, address: string, fee = ICP_FEES) =
 
     const date = new Date(normalizeEpochTimestamp(timeStamp.toString()));
     const value = amount.abs();
-    const feeToUse = BigNumber(fee);
+    const feeToUse = BigNumber(transfer.fee.e8s.toString());
 
     const isSending = address === fromAccount;
     const isReceiving = address === toAccount;

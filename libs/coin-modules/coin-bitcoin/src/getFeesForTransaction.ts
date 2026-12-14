@@ -2,23 +2,36 @@ import BigNumber from "bignumber.js";
 import type { BitcoinInput, BitcoinOutput, Transaction } from "./types";
 import { buildTransaction } from "./buildTransaction";
 import { perCoinLogic } from "./logic";
+import { getWalletAccount } from "./getWalletAccount";
+import { maxTxSizeCeil } from "@ledgerhq/wallet-btc/utils";
+import type { TransactionInfo as WalletTxInfo } from "@ledgerhq/wallet-btc/types";
 import type { Account } from "@ledgerhq/types-live";
 import type { BitcoinCoinConfig } from "./config";
 import type { Logger } from "@ledgerhq/coin-module-framework/config";
 
-const getFeesForTransaction = async (
-  config: BitcoinCoinConfig,
-  logger: Logger,
-  {
-    account,
-    transaction,
-  }: {
-    account: Account;
-    transaction: Transaction;
-  },
-): Promise<{ fees: BigNumber; txInputs: BitcoinInput[]; txOutputs: BitcoinOutput[] }> => {
-  const walletTx = await buildTransaction(config, logger, account, transaction);
+export type TransactionFees = {
+  fees: BigNumber;
+  txInputs: BitcoinInput[];
+  txOutputs: BitcoinOutput[];
+  txSize?: number;
+};
+
+/** Fees, inputs, outputs and size of a transaction already built. */
+export const getFeesFromBuiltTransaction = (
+  account: Account,
+  transaction: Transaction,
+  walletTx: WalletTxInfo,
+): TransactionFees => {
   const fees = new BigNumber(walletTx.fee).integerValue();
+  const { crypto, derivationMode } = getWalletAccount(account).xpub;
+  // A replacement's fee is not its rate times its size, so size the outputs it was built with.
+  const txSize = maxTxSizeCeil(
+    walletTx.inputs.length,
+    walletTx.outputs.map(output => output.script),
+    false,
+    crypto,
+    derivationMode,
+  );
   let txInputs = walletTx.inputs.map(i => {
     return {
       address: i.address,
@@ -59,7 +72,17 @@ const getFeesForTransaction = async (
     fees,
     txInputs,
     txOutputs,
+    txSize,
   };
+};
+
+const getFeesForTransaction = async (
+  config: BitcoinCoinConfig,
+  logger: Logger,
+  { account, transaction }: { account: Account; transaction: Transaction },
+): Promise<TransactionFees> => {
+  const walletTx = await buildTransaction(config, logger, account, transaction);
+  return getFeesFromBuiltTransaction(account, transaction, walletTx);
 };
 
 export default getFeesForTransaction;

@@ -6,7 +6,13 @@ import {
 } from "@ledgerhq/device-management-kit";
 import { SignerZcashBuilder } from "@ledgerhq/device-signer-kit-zcash";
 import { DmkSignerZcash } from "../src/DmkSignerZcash";
-import { UnsupportedV6SourceTransaction, UserAddressRefusedOnDevice } from "../src/errors";
+import {
+  UnsupportedV6SourceTransaction,
+  UnsupportedV7SourceTransaction,
+  UserAddressRefusedOnDevice,
+  ZcashOutputAccountNotSupported,
+  ZcashOutputAccountRefused,
+} from "../src/errors";
 import type { PcztTransaction, SignerTransactionLike } from "../src/types";
 
 jest.mock("@ledgerhq/device-signer-kit-zcash", () => ({
@@ -365,6 +371,28 @@ describe("DmkSignerZcash", () => {
       expect(legacyArg.network).toBe("testnet");
     });
 
+    it("forwards the NU8 activation height to the kit", async () => {
+      mockSignerZcash.signTransaction.mockReturnValue({
+        observable: createCompletedObservable("00signed"),
+      });
+
+      await signer.createPaymentTransaction({ ...baseArg, nu8ActivationHeight: 3_700_000 });
+
+      const [legacyArg] = mockSignerZcash.signTransaction.mock.calls[0];
+      expect(legacyArg.nu8ActivationHeight).toBe(3_700_000);
+    });
+
+    it("leaves the NU8 activation height out when none is given", async () => {
+      mockSignerZcash.signTransaction.mockReturnValue({
+        observable: createCompletedObservable("00signed"),
+      });
+
+      await signer.createPaymentTransaction(baseArg);
+
+      const [legacyArg] = mockSignerZcash.signTransaction.mock.calls[0];
+      expect(legacyArg).not.toHaveProperty("nu8ActivationHeight");
+    });
+
     it("maps multiple inputs preserving order and per-input fields", async () => {
       mockSignerZcash.signTransaction.mockReturnValue({
         observable: createCompletedObservable("00signed"),
@@ -499,6 +527,20 @@ describe("DmkSignerZcash", () => {
       });
     });
 
+    it.each([
+      { _tag: "UnsupportedV7TransactionError", errorCode: "unsupported_v7_transaction" },
+      { _tag: "UnsupportedV7TransactionError" },
+      { _tag: "SomethingElse", errorCode: "unsupported_v7_transaction" },
+    ])("names a V7 source transaction the kit refuses (%o)", async kitError => {
+      mockSignerZcash.signTransaction.mockReturnValue({
+        observable: createErrorStatusObservable(kitError),
+      });
+
+      await expect(signer.createPaymentTransaction(baseArg)).rejects.toBeInstanceOf(
+        UnsupportedV7SourceTransaction,
+      );
+    });
+
     describe("user address refusal", () => {
       const refusal = {
         _tag: "UserAddressRefusedError",
@@ -576,6 +618,74 @@ describe("DmkSignerZcash", () => {
         });
 
         await expect(signer.createPaymentTransaction(baseArg)).rejects.toThrow("OtherError");
+      });
+    });
+
+    describe.each([
+      {
+        label: "unsupported output account declaration",
+        tag: "UnsupportedOutputAccountDeclarationError",
+        errorCode: "unsupported_output_account",
+        ErrorClass: ZcashOutputAccountNotSupported,
+        name: "ZcashOutputAccountNotSupported",
+        kitMessage: "The Zcash app 3.9.0 cannot take an output account declaration.",
+        defaultMessage: "does not support declaring a transfer to another account",
+      },
+      {
+        label: "refused output account declaration",
+        tag: "OutputAccountRefusedError",
+        errorCode: "output_account_refused",
+        ErrorClass: ZcashOutputAccountRefused,
+        name: "ZcashOutputAccountRefused",
+        kitMessage: "The device refused the output account declaration.",
+        defaultMessage: "refused the declaration that this transfer goes to another account",
+      },
+    ])("$label", ({ tag, errorCode, ErrorClass, name, kitMessage, defaultMessage }) => {
+      const pczt = {
+        global: {
+          txVersion: 5,
+          versionGroupId: 0x26a7270a,
+          consensusBranchId: 0xc2d6d0b4,
+          fallbackLockTime: null,
+          expiryHeight: 0,
+          coinType: 133,
+          txModifiable: 0,
+        },
+        transparentInputs: [],
+        transparentOutputs: [],
+        orchardBundle: null,
+      };
+
+      const signPczt = (error: Record<string, unknown>) => {
+        mockSignerZcash.signPcztTransaction.mockReturnValue({
+          observable: createErrorStatusObservable(error),
+        });
+        return signer
+          .signPcztTransaction(pczt)
+          .then(() => undefined)
+          .catch((reason: unknown) => reason);
+      };
+
+      it("maps code and tag together and keeps the kit message", async () => {
+        const rejection = await signPczt({ _tag: tag, errorCode, message: kitMessage });
+
+        expect(rejection).toBeInstanceOf(ErrorClass);
+        expect((rejection as Error).name).toBe(name);
+        expect((rejection as Error).message).toBe(kitMessage);
+      });
+
+      it("maps the code alone", async () => {
+        expect(await signPczt({ _tag: "SomethingElse", errorCode })).toBeInstanceOf(ErrorClass);
+      });
+
+      it("maps the tag alone", async () => {
+        expect(await signPczt({ _tag: tag })).toBeInstanceOf(ErrorClass);
+      });
+
+      it("falls back to a default message when the kit reports none", async () => {
+        const rejection = await signPczt({ _tag: tag, errorCode });
+
+        expect((rejection as Error).message).toContain(defaultMessage);
       });
     });
 

@@ -1,22 +1,19 @@
-import {
-  Operation,
-  StakingAccount,
-  StakingAccountRaw,
-  StakingDelegation,
-  StakingUnbonding,
-  TokenAccount,
-  TokenAccountRaw,
-  TransactionCommon,
-} from "@ledgerhq/types-live";
 import type {
   BufferTxData,
   TxData,
   TxDataNotSupported,
 } from "@ledgerhq/coin-module-framework/api/index";
 import BigNumber from "bignumber.js";
-import { TokenAccountState } from "./network/chain/account/token";
 import { PARSED_PROGRAMS } from "./network/chain/program/constants";
-import { UserInputType } from "./signer";
+
+/**
+ * Enum for user input type in transaction resolution.
+ * Values are compatible with the UserInputType enum from @ledgerhq/device-signer-kit-solana.
+ */
+export enum UserInputType {
+  SOL = "sol",
+  ATA = "ata",
+}
 
 export type TransferCommand = {
   kind: "transfer";
@@ -244,7 +241,12 @@ export type TransactionModel = { commandDescriptor?: CommandDescriptor } & (
   | RawTransaction
 );
 
-export type Transaction = TransactionCommon & {
+export type Transaction = {
+  amount: BigNumber;
+  recipient: string;
+  useAllAmount?: boolean;
+  subAccountId?: string | null | undefined;
+  feesStrategy?: "slow" | "medium" | "fast" | "custom" | null | undefined;
   family: "solana";
   model: TransactionModel;
   raw?: string;
@@ -277,24 +279,7 @@ export type SolanaStake = {
     | undefined;
 };
 
-export type SolanaStakingPosition = StakingDelegation | StakingUnbonding;
-
-export type SolanaStakeWithMeta = {
-  stake: SolanaStakingPosition;
-  meta: {
-    validator?: {
-      name?: string;
-      img?: string;
-      url?: string;
-    };
-  };
-};
-
 export type StakeAction = "deactivate" | "activate" | "withdraw" | "reactivate";
-
-export type SolanaAccount = StakingAccount;
-
-export type SolanaAccountRaw = StakingAccountRaw;
 
 type Base58PubKey = string;
 export type SolanaTokenAccountExtensions = {
@@ -319,17 +304,6 @@ export type SolanaTokenAccountExtensions = {
 export type SolanaTokenProgram =
   | typeof PARSED_PROGRAMS.SPL_TOKEN
   | typeof PARSED_PROGRAMS.SPL_TOKEN_2022;
-export type SolanaTokenAccount = TokenAccount & {
-  state?: TokenAccountState;
-  extensions?: SolanaTokenAccountExtensions | undefined;
-};
-export type SolanaTokenAccountRaw = TokenAccountRaw & {
-  state?: TokenAccountState;
-  extensions?: string;
-};
-
-export type SolanaOperation = Operation<SolanaOperationExtra>;
-export type SolanaOperationRaw = Operation<SolanaOperationExtraRaw>;
 
 export type ExtraStakeInfo = {
   address: string;

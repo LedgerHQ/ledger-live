@@ -4,6 +4,8 @@ import { DevTools } from "./DevTools";
 
 jest.mock("@devtools/registry", () => {
   const actual = jest.requireActual("@devtools/registry");
+  const { createElement } = jest.requireActual("react");
+  const { Text } = jest.requireActual("react-native");
   return {
     ...actual,
     tools: {
@@ -11,7 +13,8 @@ jest.mock("@devtools/registry", () => {
         label: "Feature Flags",
         owner: "wallet",
         category: actual.Category.CONFIGURATION,
-        loader: () => Promise.resolve({ default: () => null }),
+        loader: () =>
+          Promise.resolve({ default: () => createElement(Text, null, "Feature Flags body") }),
       },
       "env-editor": {
         label: "Env Editor",
@@ -48,6 +51,19 @@ describe("DevTools (native) — navigation", () => {
     await user.press(screen.getByRole("button", { name: "Configuration" }));
     expect(screen.getByRole("button", { name: "Feature Flags" })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Env Editor" })).toBeOnTheScreen();
+  });
+});
+
+describe("DevTools (native) — initialToolId", () => {
+  it("opens directly on the requested tool", async () => {
+    renderWithNavigation(<DevTools config={config} initialToolId="feature-flags" />);
+    expect(await screen.findByText("Feature Flags body")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Configuration" })).toBeNull();
+  });
+
+  it("lists categories for an id missing from the config", () => {
+    renderWithNavigation(<DevTools config={config} initialToolId="does-not-exist" />);
+    expect(screen.getByRole("button", { name: "Configuration" })).toBeOnTheScreen();
   });
 });
 

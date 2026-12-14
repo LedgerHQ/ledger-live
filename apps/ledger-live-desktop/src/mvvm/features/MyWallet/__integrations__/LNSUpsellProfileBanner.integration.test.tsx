@@ -1,3 +1,4 @@
+import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
 import React from "react";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { FEATURE_FLAGS_DEFAULTS } from "@shared/feature-flags";
@@ -75,10 +76,13 @@ async function renderMyWalletProfile({
         },
       }),
       settings: {
-        shareAnalytics: true,
-        sharePersonalizedRecommandations: isOptIn,
         devicesModelList,
         anonymousUserNotifications: {},
+      },
+      settingsPrivacy: {
+        ...settingsPrivacyInitialState,
+        analytics: true,
+        personalizedRecommendations: isOptIn,
       },
       postOnboarding: {
         onboardingDate,

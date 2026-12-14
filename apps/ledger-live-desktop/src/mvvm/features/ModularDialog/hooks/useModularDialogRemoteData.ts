@@ -22,7 +22,7 @@ export function useModularDialogRemoteData({
   const {
     sortedCryptoCurrencies,
     error,
-    errorInfo,
+    queryError,
     refetch,
     loadingStatus,
     loadNext,
@@ -62,7 +62,7 @@ export function useModularDialogRemoteData({
 
   return {
     error,
-    errorInfo,
+    queryError,
     refetch,
     loadingStatus,
     assetsToDisplay,

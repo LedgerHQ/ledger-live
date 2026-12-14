@@ -84,7 +84,7 @@ let blockscout: ReturnType<typeof blockscoutOf>;
 let explorerUrl: string;
 
 /** Whole units airdropped to the scenario's account: the chain starts with the dealer only. */
-const USDC_AIRDROP = 10_000;
+const USDC_AIRDROP = "10000";
 
 export const scenarioArc: Scenario<GenericTransaction, Account> = {
   name: "Ledger Live Basic Arc Transactions",

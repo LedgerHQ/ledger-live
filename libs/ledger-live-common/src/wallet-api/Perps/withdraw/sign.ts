@@ -3,13 +3,12 @@ import { filter, firstValueFrom, map } from "rxjs";
 import type Transport from "@ledgerhq/hw-transport";
 import {
   DmkSignerEth,
-  LegacySignerEth,
   type EvmSignature,
   type EvmSigner,
   type EvmSignerEvent,
 } from "@ledgerhq/live-signer-evm";
-import { UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
 import type { Account, EIP712Message } from "@ledgerhq/types-live";
+import { DmkTransportRequired } from "../../../errors";
 import type { Device } from "../../../hw/actions/types";
 import { withDevice } from "../../../hw/deviceAccess";
 import { isDmkTransport } from "../../../hw/dmkUtils";
@@ -71,8 +70,6 @@ export async function signWithdrawTypedData(
         ),
     ),
   ).catch((error: unknown) => {
-    // The legacy Ethereum signer reports a rejection as a raw status; the DMK one maps it.
-    if (isRefusalStatus(error)) throw new UserRefusedOnDevice();
     if (!isRefusal(error)) trackSignFailed();
     throw error;
   });
@@ -92,9 +89,11 @@ export async function signWithdrawTypedData(
 }
 
 function createSigner(transport: Transport): EvmSigner {
-  return isDmkTransport(transport)
-    ? new DmkSignerEth(transport.dmk, transport.sessionId)
-    : new LegacySignerEth(transport);
+  if (!isDmkTransport(transport)) {
+    throw new DmkTransportRequired();
+  }
+
+  return new DmkSignerEth(transport.dmk, transport.sessionId);
 }
 
 function isSignedEvent(
@@ -110,14 +109,5 @@ function isRefusal(error: unknown): boolean {
     error !== null &&
     "name" in error &&
     error.name === "UserRefusedOnDevice"
-  );
-}
-
-function isRefusalStatus(error: unknown): boolean {
-  return (
-    error instanceof Error &&
-    error.name === "TransportStatusError" &&
-    "statusCode" in error &&
-    error.statusCode === 0x6985
   );
 }

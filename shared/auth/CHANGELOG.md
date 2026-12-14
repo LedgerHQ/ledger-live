@@ -1,5 +1,17 @@
 # @shared/auth
 
+## 0.10.0
+
+### Minor Changes
+
+- [#25617](https://github.com/LedgerHQ/ledger-live/pull/25617) [`73f5822`](https://github.com/LedgerHQ/ledger-live/commit/73f582223511882c1214e0c3996e234ae7d6bfdc) Thanks [@michalmisiejuk-ext-collab](https://github.com/michalmisiejuk-ext-collab)! - Let a store hold several auth providers by key, so an API can authenticate against a realm other than the default provider's
+
+## 0.10.0-next.0
+
+### Minor Changes
+
+- [#25617](https://github.com/LedgerHQ/ledger-live/pull/25617) [`73f5822`](https://github.com/LedgerHQ/ledger-live/commit/73f582223511882c1214e0c3996e234ae7d6bfdc) Thanks [@michalmisiejuk-ext-collab](https://github.com/michalmisiejuk-ext-collab)! - Let a store hold several auth providers by key, so an API can authenticate against a realm other than the default provider's
+
 ## 0.9.0
 
 ### Minor Changes

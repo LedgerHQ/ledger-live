@@ -16,8 +16,10 @@ export type {
 export { useDeviceOnboardingToolProps } from "./useDeviceOnboardingToolProps";
 export type { UseDeviceOnboardingToolPropsInput } from "./useDeviceOnboardingToolProps";
 export { useAccountBalanceToolProps } from "./useAccountBalanceToolProps";
+export { useAccountStakingToolProps } from "./useAccountStakingToolProps";
 export { useAccountReceiveToolProps } from "./useAccountReceiveToolProps";
-export { useAccountStatusToolProps } from "./useAccountStatusToolProps";
+export { useAccountExistenceToolProps } from "./useAccountExistenceToolProps";
+export { useAccountGateToolProps } from "./useAccountGateToolProps";
 export { useAccountOperationToolProps } from "./useAccountOperationToolProps";
 export { useAccountBalanceHistoryToolProps } from "./useAccountBalanceHistoryToolProps";
 export { useAccountDescriptorToolProps } from "./useAccountDescriptorToolProps";
@@ -48,11 +50,17 @@ export type { UseCoinConfigToolPropsInput } from "./useCoinConfigToolProps";
 export { usePredictionsToolProps } from "./usePredictionsToolProps";
 export type { LiveAppStore, PredictionsSetup } from "./usePredictionsToolProps";
 export { useIntentWalletSyncToolState } from "./useIntentWalletSyncToolState";
+export type { IntentWalletSyncToolStateParams } from "./useIntentWalletSyncToolState";
 export type {
   IntentWalletSyncRun,
   IntentWalletSyncToolState,
-  IntentWalletSyncToolStateParams,
-} from "./useIntentWalletSyncToolState";
+  LegacyIntentWalletSyncToolStateParams,
+} from "./useLegacyIntentWalletSyncToolState";
+export type {
+  KeyRingIntentWalletSyncRun,
+  KeyRingIntentWalletSyncToolState,
+  KeyRingIntentWalletSyncToolStateParams,
+} from "./useKeyRingIntentWalletSyncToolState";
 export {
   accountCompletionIntentDefinition,
   accountDiscoveryIntentDefinition,
@@ -71,3 +79,5 @@ export type {
 } from "./useAccountDiscoveryToolState";
 export { AccountRedactionProvider, useAccountRedaction } from "./accountRedaction";
 export type { AccountRedaction } from "./accountRedaction";
+export { useContactsToolProps } from "./useContactsToolProps";
+export type { ContactsToolHost, ContactsToolSendHistoryAccounts } from "./useContactsToolProps";

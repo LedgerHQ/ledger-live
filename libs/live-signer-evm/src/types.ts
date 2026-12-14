@@ -1,4 +1,3 @@
-import { LoadConfig, ResolutionConfig } from "@ledgerhq/hw-app-eth/services/types";
 import { EIP712Message } from "@ledgerhq/types-live";
 import { Observable } from "rxjs";
 
@@ -38,20 +37,13 @@ export interface EvmSigner {
     boolChaincode?: boolean,
     chainId?: string,
   ) => Promise<EvmAddress>;
-  signTransaction: (path: string, rawTxHex: string, resolution?: any) => Observable<EvmSignerEvent>;
+  signTransaction: (path: string, rawTxHex: string) => Observable<EvmSignerEvent>;
   signPersonalMessage: (path: string, messageHex: string) => Observable<EvmSignerEvent>;
   signEIP712Message(
     path: string,
     jsonMessage: EIP712Message,
     fullImplem?: boolean,
   ): Observable<EvmSignerEvent>;
-  setLoadConfig: (config: LoadConfig) => void;
-  clearSignTransaction: (
-    path: string,
-    rawTxHex: string,
-    resolutionConfig: ResolutionConfig,
-    throwOnError: boolean,
-  ) => Observable<EvmSignerEvent>;
   signEIP712HashedMessage: (
     path: string,
     domainSeparatorHex: string,

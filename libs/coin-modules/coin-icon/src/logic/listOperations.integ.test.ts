@@ -73,6 +73,7 @@ describe("listOperations (integration)", () => {
           hash,
           block: { height, hash: "", time: date },
           fees,
+          feesAsset: { type: "native" },
           date,
           failed: false,
         },

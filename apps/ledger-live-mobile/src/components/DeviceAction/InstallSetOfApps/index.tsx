@@ -5,6 +5,7 @@ import { useTranslation } from "~/context/Locale";
 import { useSelector } from "~/context/hooks";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { SkipReason } from "@ledgerhq/live-common/apps/types";
+import type { AppState } from "@ledgerhq/live-common/hw/actions/app";
 import withRemountableWrapper from "@ledgerhq/live-common/hoc/withRemountableWrapper";
 import { Alert, Flex, ProgressLoader, VerticalTimeline } from "@ledgerhq/native-ui";
 import { getDeviceModel } from "@ledgerhq/devices";
@@ -19,6 +20,59 @@ import Confirmation from "./Confirmation";
 import Restore from "./Restore";
 import { lastSeenDeviceSelector } from "~/reducers/settings";
 import { useAppDeviceAction } from "~/hooks/deviceActions";
+import {
+  toAppRestoreItems,
+  type AppRestoreProgress,
+  type AppRestoreState,
+} from "@features/flow-device-onboarding";
+
+const toItemState = (state: AppRestoreState): ItemState => {
+  switch (state) {
+    case "installing":
+      return ItemState.Active;
+    case "done":
+      return ItemState.Installed;
+    case "skipped":
+      return ItemState.Skipped;
+    case "waiting":
+      return ItemState.Idle;
+  }
+};
+
+const toSkippedReason = (
+  reason: SkipReason,
+): AppRestoreProgress["skipped"][number]["reason"] | null => {
+  switch (reason) {
+    case SkipReason.NoSuchAppOnProvider:
+      return "noSuchAppOnProvider";
+    case SkipReason.AppAlreadyInstalled:
+      return "alreadyInstalled";
+    case SkipReason.NotEnoughSpace:
+      return "notEnoughSpace";
+    default:
+      return null;
+  }
+};
+
+const toRestoreProgress = ({
+  opened,
+  listedApps,
+  currentAppOp,
+  skippedAppOps,
+  installQueue,
+}: Pick<
+  AppState,
+  "opened" | "listedApps" | "currentAppOp" | "skippedAppOps" | "installQueue"
+>): AppRestoreProgress => ({
+  opened,
+  listed: listedApps ?? false,
+  installing: currentAppOp?.name ?? null,
+  installQueue: installQueue ?? null,
+  skipped: skippedAppOps.flatMap(({ appOp, reason }) => {
+    const skippedReason = toSkippedReason(reason);
+    return skippedReason ? [{ name: appOp.name, reason: skippedReason }] : [];
+  }),
+});
 
 type Props = {
   restore?: boolean;
@@ -107,6 +161,11 @@ const InstallSetOfApps = ({
   const missingApps = skippedAppOps?.some(
     skippedAppOp => skippedAppOp.reason === SkipReason.NoSuchAppOnProvider,
   );
+  const restoreItems = toAppRestoreItems(
+    dependenciesToInstall,
+    [],
+    toRestoreProgress({ opened, listedApps, currentAppOp, skippedAppOps, installQueue }),
+  );
 
   if (opened) {
     onResult(true);
@@ -140,19 +199,8 @@ const InstallSetOfApps = ({
           <Alert title={t("installSetOfApps.ongoing.skippedInfo", { productName })} />
         ) : null}
         {!!missingApps && <Flex mb={6} />}
-        {dependenciesToInstall?.map((appName, i) => {
-          const skipped = skippedAppOps.find(skippedAppOp => skippedAppOp.appOp.name === appName);
-
-          const state = !listedApps
-            ? ItemState.Idle
-            : currentAppOp?.name === appName
-              ? ItemState.Active
-              : skipped?.reason === SkipReason.NoSuchAppOnProvider
-                ? ItemState.Skipped
-                : !installQueue?.includes(appName) ||
-                    skipped?.reason === SkipReason.AppAlreadyInstalled
-                  ? ItemState.Installed
-                  : ItemState.Idle;
+        {restoreItems.map((restoreItem, i) => {
+          const appName = restoreItem.name;
 
           return (
             <React.Fragment key={appName}>
@@ -166,7 +214,7 @@ const InstallSetOfApps = ({
               <Item
                 i={i}
                 appName={appName}
-                state={state}
+                state={toItemState(restoreItem.state)}
                 productName={productName}
                 progress={progress ?? 0}
               />

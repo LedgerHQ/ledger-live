@@ -2,11 +2,8 @@ import { accountsABI, electionABI, ierc20ABI, lockedGoldABI } from "@celo/abis";
 import { findSubAccountById } from "@ledgerhq/ledger-wallet-framework/account/index";
 import BigNumber from "bignumber.js";
 import { encodeFunctionData } from "viem";
-import {
-  CELO_STABLE_TOKENS,
-  getStableTokenRegistryName,
-  MAX_FEES_THRESHOLD_MULTIPLIER,
-} from "../constants";
+import { CELO_STABLE_TOKENS, getStableTokenRegistryName } from "../constants";
+import type { CeloCoinConfig } from "../config";
 import { CeloEpochProcessingActive, CeloGroupNotVoted } from "../errors";
 import { getPendingStakingOperationAmounts, getVote } from "../logic";
 import { celoEstimateGas, getCeloClient } from "../network/client";
@@ -14,6 +11,7 @@ import { getRegistryAddressFor } from "../network/registry";
 import { isEpochBlockRevert } from "../network/rpcErrors";
 import { voteSignerAccount } from "../network/sdk";
 import { getVoteNeighbors } from "../network/voteNeighbors";
+import { getGasLimitMultiplier } from "../tuning";
 import type { CeloAccount, CeloTransactionRequest, Transaction } from "../types";
 import { valueToHex, isSameTokenAsFee, normalizeAndSubtract, convertNumberDecimals } from "./utils";
 
@@ -49,10 +47,11 @@ type CeloTokenAccount = NonNullable<ReturnType<typeof findSubAccountById>> & {
 };
 
 const buildLockTx = async (
+  config: CeloCoinConfig,
   account: CeloAccount,
   value: BigNumber,
 ): Promise<CeloTransactionRequest> => {
-  const lockedGoldAddress = await getRegistryAddressFor("LockedGold");
+  const lockedGoldAddress = await getRegistryAddressFor(config, "LockedGold");
   return {
     from: account.freshAddress as `0x${string}`,
     value: valueToHex(value),
@@ -62,10 +61,11 @@ const buildLockTx = async (
 };
 
 const buildUnlockTx = async (
+  config: CeloCoinConfig,
   account: CeloAccount,
   value: BigNumber,
 ): Promise<CeloTransactionRequest> => {
-  const lockedGoldAddress = await getRegistryAddressFor("LockedGold");
+  const lockedGoldAddress = await getRegistryAddressFor(config, "LockedGold");
   return {
     from: account.freshAddress as `0x${string}`,
     to: lockedGoldAddress,
@@ -78,10 +78,11 @@ const buildUnlockTx = async (
 };
 
 const buildWithdrawTx = async (
+  config: CeloCoinConfig,
   account: CeloAccount,
   transaction: Transaction,
 ): Promise<CeloTransactionRequest> => {
-  const lockedGoldAddress = await getRegistryAddressFor("LockedGold");
+  const lockedGoldAddress = await getRegistryAddressFor(config, "LockedGold");
   const withdrawIndex = transaction.index || 0;
   return {
     from: account.freshAddress as `0x${string}`,
@@ -95,16 +96,16 @@ const buildWithdrawTx = async (
 };
 
 const buildVoteTx = async (
-  client: ReturnType<typeof getCeloClient>,
+  config: CeloCoinConfig,
   account: CeloAccount,
   transaction: Transaction,
   value: BigNumber,
 ): Promise<CeloTransactionRequest> => {
-  const electionAddress = await getRegistryAddressFor("Election");
+  const electionAddress = await getRegistryAddressFor(config, "Election");
   const voteValue = BigInt(value.toFixed());
   const recipient = transaction.recipient as `0x${string}`;
 
-  const canVote = await client.readContract({
+  const canVote = await getCeloClient(config).readContract({
     address: electionAddress,
     abi: electionABI,
     functionName: "canReceiveVotes",
@@ -117,7 +118,13 @@ const buildVoteTx = async (
     );
   }
 
-  const { lesser, greater } = await getVoteNeighbors(electionAddress, recipient, voteValue, true);
+  const { lesser, greater } = await getVoteNeighbors(
+    config,
+    electionAddress,
+    recipient,
+    voteValue,
+    true,
+  );
   return {
     from: account.freshAddress as `0x${string}`,
     to: electionAddress,
@@ -145,12 +152,13 @@ const buildVoteTx = async (
  * position), so it's read on demand here.
  */
 const getVotedGroupIndex = async (
+  config: CeloCoinConfig,
   electionAddress: `0x${string}`,
   account: CeloAccount,
   group: `0x${string}`,
 ): Promise<bigint> => {
-  const client = getCeloClient();
-  const signerAddress = (await voteSignerAccount(account.freshAddress)) as `0x${string}`;
+  const client = getCeloClient(config);
+  const signerAddress = (await voteSignerAccount(config, account.freshAddress)) as `0x${string}`;
   const groupsVotedFor = await client.readContract({
     address: electionAddress,
     abi: electionABI,
@@ -166,17 +174,18 @@ const getVotedGroupIndex = async (
 };
 
 const buildRevokeTx = async (
+  config: CeloCoinConfig,
   account: CeloAccount,
   transaction: Transaction,
   value: BigNumber,
 ): Promise<CeloTransactionRequest> => {
-  const electionAddress = await getRegistryAddressFor("Election");
+  const electionAddress = await getRegistryAddressFor(config, "Election");
   const recipient = transaction.recipient as `0x${string}`;
   const revokeValue = BigInt(value.toFixed());
 
   const [{ lesser, greater }, groupIndex] = await Promise.all([
-    getVoteNeighbors(electionAddress, recipient, revokeValue, false),
-    getVotedGroupIndex(electionAddress, account, recipient),
+    getVoteNeighbors(config, electionAddress, recipient, revokeValue, false),
+    getVotedGroupIndex(config, electionAddress, account, recipient),
   ]);
   const revokeArgs = [recipient, revokeValue, lesser, greater, groupIndex] as const;
   const functionName = transaction.index === 0 ? "revokePending" : "revokeActive";
@@ -189,10 +198,11 @@ const buildRevokeTx = async (
 };
 
 const buildActivateTx = async (
+  config: CeloCoinConfig,
   account: CeloAccount,
   transaction: Transaction,
 ): Promise<CeloTransactionRequest> => {
-  const electionAddress = await getRegistryAddressFor("Election");
+  const electionAddress = await getRegistryAddressFor(config, "Election");
   return {
     from: account.freshAddress as `0x${string}`,
     to: electionAddress,
@@ -204,8 +214,11 @@ const buildActivateTx = async (
   };
 };
 
-const buildRegisterTx = async (account: CeloAccount): Promise<CeloTransactionRequest> => {
-  const accountsAddress = await getRegistryAddressFor("Accounts");
+const buildRegisterTx = async (
+  config: CeloCoinConfig,
+  account: CeloAccount,
+): Promise<CeloTransactionRequest> => {
+  const accountsAddress = await getRegistryAddressFor(config, "Accounts");
   return {
     from: account.freshAddress as `0x${string}`,
     to: accountsAddress,
@@ -214,13 +227,14 @@ const buildRegisterTx = async (account: CeloAccount): Promise<CeloTransactionReq
 };
 
 const buildTokenTransferTx = async (
+  config: CeloCoinConfig,
   account: CeloAccount,
   transaction: Transaction,
   tokenAccount: CeloTokenAccount,
   value: BigNumber,
 ): Promise<CeloTransactionRequest> => {
   const tokenAddress: `0x${string}` = CELO_STABLE_TOKENS.includes(tokenAccount.token.id)
-    ? await getRegistryAddressFor(getStableTokenRegistryName(tokenAccount.token.id))
+    ? await getRegistryAddressFor(config, getStableTokenRegistryName(tokenAccount.token.id))
     : (tokenAccount.token.contractAddress as `0x${string}`);
 
   return {
@@ -248,10 +262,11 @@ const buildNativeSendTx = (
 });
 
 const buildTransaction = async (
+  config: CeloCoinConfig,
   account: CeloAccount,
   transaction: Transaction,
 ): Promise<CeloTransactionRequest> => {
-  const client = getCeloClient();
+  const client = getCeloClient(config);
   const tokenAccount = findSubAccountById(account, transaction.subAccountId || "");
   const isTokenTransaction = tokenAccount?.type === "TokenAccount";
 
@@ -260,31 +275,37 @@ const buildTransaction = async (
 
   switch (transaction.mode) {
     case "lock":
-      celoTransaction = await buildLockTx(account, value);
+      celoTransaction = await buildLockTx(config, account, value);
       break;
     case "unlock":
-      celoTransaction = await buildUnlockTx(account, value);
+      celoTransaction = await buildUnlockTx(config, account, value);
       break;
     case "withdraw":
-      celoTransaction = await buildWithdrawTx(account, transaction);
+      celoTransaction = await buildWithdrawTx(config, account, transaction);
       break;
     case "vote":
-      celoTransaction = await buildVoteTx(client, account, transaction, value);
+      celoTransaction = await buildVoteTx(config, account, transaction, value);
       break;
     case "revoke":
-      celoTransaction = await buildRevokeTx(account, transaction, value);
+      celoTransaction = await buildRevokeTx(config, account, transaction, value);
       break;
     case "activate":
-      celoTransaction = await buildActivateTx(account, transaction);
+      celoTransaction = await buildActivateTx(config, account, transaction);
       break;
     case "register":
-      celoTransaction = await buildRegisterTx(account);
+      celoTransaction = await buildRegisterTx(config, account);
       break;
     case "send":
     default:
       if (isTokenTransaction) {
         value = calcTokenTransferValue(tokenAccount, transaction);
-        celoTransaction = await buildTokenTransferTx(account, transaction, tokenAccount, value);
+        celoTransaction = await buildTokenTransferTx(
+          config,
+          account,
+          transaction,
+          tokenAccount,
+          value,
+        );
       } else {
         celoTransaction = buildNativeSendTx(account, transaction, value);
       }
@@ -293,7 +314,7 @@ const buildTransaction = async (
 
   let estimatedGas: bigint;
   try {
-    estimatedGas = await celoEstimateGas({
+    estimatedGas = await celoEstimateGas(config, {
       from: celoTransaction.from,
       ...(celoTransaction.to !== undefined && { to: celoTransaction.to }),
       ...(celoTransaction.data !== undefined && { data: celoTransaction.data }),
@@ -311,7 +332,7 @@ const buildTransaction = async (
     throw error;
   }
 
-  const gas = Math.ceil(Number(estimatedGas) * MAX_FEES_THRESHOLD_MULTIPLIER).toString();
+  const gas = Math.ceil(Number(estimatedGas) * getGasLimitMultiplier(config)).toString();
   const [chainId, nonce] = await Promise.all([
     client.getChainId(),
     client.getTransactionCount({ address: account.freshAddress as `0x${string}` }),

@@ -1,3 +1,4 @@
+import { settingsLanguageInitialState } from "@features/platform-settings-language";
 import React from "react";
 import { mockPayCardCashback } from "@domain/api-card-management/mock/card-cashback";
 import { mockPayCardTransactions } from "@domain/api-card-management/mock/card-transactions";
@@ -116,7 +117,13 @@ describe("RightPanel card integration", () => {
   });
 
   it("should format the transaction date with the Desktop locale", async () => {
-    render(<Card />, { initialState: { ...signedIn, settings: { locale: "en-GB" } } });
+    render(<Card />, {
+      initialState: {
+        ...signedIn,
+        settings: {},
+        settingsLanguage: { ...settingsLanguageInitialState, locale: "en-GB" },
+      },
+    });
 
     const item = await screen.findByTestId(`card-transactions-item-${subscription.id}`);
 

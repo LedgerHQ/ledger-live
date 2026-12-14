@@ -2,7 +2,7 @@ import { Category, ToolKind, type ToolMetadata } from "../../types";
 export type { AccountBalanceHistoryToolProps } from "@devtools/account-balance-history";
 
 export const accountBalanceHistory: ToolMetadata = {
-  label: "account-balance-history",
+  label: "Account balance history",
   kind: ToolKind.ENTITY,
   category: Category.ACCOUNTS,
   owner: "Wallet XP",

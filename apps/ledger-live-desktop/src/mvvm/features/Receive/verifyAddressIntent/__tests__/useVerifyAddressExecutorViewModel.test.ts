@@ -10,7 +10,7 @@ import getAddress from "@ledgerhq/live-common/hw/getAddress/index";
 import { createFixtureTokenAccount } from "@ledgerhq/live-common/mock/fixtures/cryptoCurrencies";
 import { NEVER } from "rxjs";
 import { AddressSchema } from "@domain/entity-network";
-import { DerivationPathSchema } from "@domain/entity-derivation";
+import { DerivationPathSchema } from "@domain/entity-derivation-path";
 import { useVerifyAddressExecutorViewModel } from "../useVerifyAddressExecutorViewModel";
 import {
   VERIFY_ACCOUNT,
@@ -138,6 +138,46 @@ describe("useVerifyAddressExecutorViewModel", () => {
         path: "44'/60'/0'/0/0",
         verify: true,
       });
+      subscription.unsubscribe();
+    });
+
+    it("should ask the device for the private address at the account's transparent path, checking the transparent one first", async () => {
+      const zcash = verifyFixture("zcash");
+      const shieldedAddress = AddressSchema.parse("u1shieldedaddressexample");
+      const selection = {
+        ...zcash.selection,
+        verification: {
+          type: "shieldedAddress",
+          address: shieldedAddress,
+          path: DerivationPathSchema.parse("m/32h/133h/0h"),
+        },
+      } as const;
+      mockGetAddress.mockResolvedValue({
+        address: shieldedAddress,
+        publicKey: "",
+        path: zcash.account.freshAddressPath,
+      });
+
+      const { executor } = await renderReadyViewModel({ selection }, zcash.state);
+      const { connection } = connectionToUnresponsiveDevice();
+      const states: VerifyAddressDeviceState[] = [];
+      const subscription = executor()
+        .intent.input.startAddressVerification(connection)
+        .observable.subscribe(state => states.push(state));
+
+      await waitFor(() =>
+        expect(states).toContainEqual({ type: "confirmed", address: shieldedAddress }),
+      );
+      expect(mockGetAddress).toHaveBeenCalledWith(expect.anything(), {
+        currency: zcash.account.currency,
+        derivationMode: zcash.account.derivationMode,
+        path: zcash.account.freshAddressPath,
+        forceFormat: "shielded",
+        verify: true,
+      });
+      expect(
+        new Set(executor().deviceInitializationInput.expectedAccount?.acceptableDerivedAddresses),
+      ).toContain(zcash.account.freshAddress);
       subscription.unsubscribe();
     });
 

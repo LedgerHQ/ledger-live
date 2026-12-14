@@ -5,6 +5,7 @@ import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
 import type { DeviceConnectionResult } from "@features/platform-device-intent";
 import type { VerifyAddressIntentJobState } from "@features/platform-intent-verify-address";
 import { track } from "@shared/analytics";
+import { setOperationSink } from "@shared/observability-operations";
 import {
   ACCOUNT,
   ACCOUNT_UUID,
@@ -23,6 +24,9 @@ import {
 jest.mock("@shared/analytics", () => ({ track: jest.fn(), trackPage: jest.fn() }));
 
 const mockTrack = jest.mocked(track);
+
+const sink = { isRecording: () => true, start: jest.fn(), succeed: jest.fn(), fail: jest.fn() };
+const OPERATION = "receive_verify_address";
 
 const TOKEN_SELECTION = {
   ...SELECTION,
@@ -73,7 +77,7 @@ function runIntentJobLikeTheExecutor<InitInput>(
         input: intent.input,
         onResult: result => intent.onResult?.(result),
       })
-      .subscribe({ next: state => states.push(state), error: () => onIntentJobError() });
+      .subscribe({ next: state => states.push(state), error: error => onIntentJobError(error) });
   };
   const retryRefusal = () => {
     const lastState = states.at(-1);
@@ -121,6 +125,11 @@ async function verifyWithDeviceAnswering(...answers: readonly DeviceAnswer[]) {
 describe("useVerifyAddressExecutorViewModel", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    setOperationSink(sink);
+  });
+
+  afterEach(() => {
+    setOperationSink(null);
   });
 
   it("should open the account's app and show the app's intent screens, tracked with the asset and network", async () => {
@@ -167,21 +176,62 @@ describe("useVerifyAddressExecutorViewModel", () => {
     await waitFor(() => expect(onExit).toHaveBeenCalledWith("failed"));
     expect(result.current).toBeNull();
     expect(mockTrack).not.toHaveBeenCalled();
+    expect(sink.fail).toHaveBeenCalledWith(
+      OPERATION,
+      undefined,
+      "ERROR",
+      expect.objectContaining({ error_name: "TokenNotFound", network_id: "ethereum" }),
+    );
   });
 
-  it("should exit as failed when the device verification cannot be prepared", async () => {
+  it("should send the entry point with the operation, even when the verification cannot start", async () => {
+    const { onExit } = renderViewModel(
+      { selection: { ...TOKEN_SELECTION, source: "Account Page" } },
+      fakePorts({ findToken: jest.fn(async () => undefined) }),
+    );
+
+    await waitFor(() => expect(onExit).toHaveBeenCalledWith("failed"));
+    expect(sink.start).toHaveBeenCalledWith(
+      OPERATION,
+      undefined,
+      expect.objectContaining({ source: "Account Page" }),
+    );
+    expect(sink.fail).toHaveBeenCalledWith(
+      OPERATION,
+      undefined,
+      "ERROR",
+      expect.objectContaining({ source: "Account Page", error_name: "TokenNotFound" }),
+    );
+  });
+
+  it("should exit as failed, with the network, when the device verification cannot be prepared", async () => {
     const { onExit } = renderViewModel(
       {},
       fakePorts({ buildInitializationInput: jest.fn(() => Promise.reject(new Error("network"))) }),
     );
 
     await waitFor(() => expect(onExit).toHaveBeenCalledWith("failed"));
+    expect(sink.fail).toHaveBeenCalledWith(
+      OPERATION,
+      undefined,
+      "ERROR",
+      expect.objectContaining({ network_id: "ethereum", error_message: "network" }),
+    );
   });
 
-  it("should exit as failed when no legacy account backs the selected account", async () => {
+  it("should start the operation, then exit as failed, when no legacy account backs the selected account", async () => {
     const { onExit } = renderViewModel({}, fakePorts({ getAccount: jest.fn(() => undefined) }));
 
     await waitFor(() => expect(onExit).toHaveBeenCalledWith("failed"));
+    expect(sink.fail).toHaveBeenCalledWith(
+      OPERATION,
+      undefined,
+      "ERROR",
+      expect.objectContaining({ error_name: "AccountNotFound" }),
+    );
+    expect(sink.start.mock.invocationCallOrder[0]).toBeLessThan(
+      sink.fail.mock.invocationCallOrder[0],
+    );
   });
 
   it("should accept every device model by default", async () => {

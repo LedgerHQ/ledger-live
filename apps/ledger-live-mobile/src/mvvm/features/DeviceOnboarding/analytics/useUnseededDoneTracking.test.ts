@@ -7,7 +7,7 @@ import {
 import { track } from "@shared/analytics";
 import { renderHook } from "@tests/test-renderer";
 import { useUnseededDoneTracking } from "./useUnseededDoneTracking";
-import type { UnseededFunnel } from "./useUnseededFunnelTracking";
+import type { UnseededFunnel } from "@features/flow-device-onboarding";
 
 jest.mock("@shared/analytics", () => ({
   ...jest.requireActual("@shared/analytics"),

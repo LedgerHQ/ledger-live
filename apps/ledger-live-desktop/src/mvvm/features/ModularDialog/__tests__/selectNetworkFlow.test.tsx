@@ -267,7 +267,7 @@ describe("ModularDialogFlowManager - Select Network Flow", () => {
       const { user } = await openNetworkStep("receive_flow");
 
       expect(screen.getByTestId("receive-network-help-description")).toHaveTextContent(
-        "Select the same network you're using to send your ETH. Learn more",
+        "Select the same network ETH will be sent on. Learn more",
       );
 
       const networkStep = screen.getByTestId("modular-dialog-screen-NETWORK_SELECTION");
@@ -279,7 +279,7 @@ describe("ModularDialogFlowManager - Select Network Flow", () => {
         "Ethereum exists on several networks, and they aren't interchangeable. Select the same network Ethereum will be sent on.",
       );
 
-      await user.click(screen.getByRole("button", { name: /close/i }));
+      await user.click(screen.getByRole("button", { name: "Go back" }));
       expect(screen.queryByTestId("receive-network-help")).not.toBeInTheDocument();
       expect(screen.getByText(/arbitrum/i)).toBeVisible();
       // The step was never mounted again: its slide-in does not replay.

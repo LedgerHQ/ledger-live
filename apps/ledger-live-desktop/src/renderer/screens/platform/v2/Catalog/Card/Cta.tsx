@@ -1,33 +1,15 @@
 import React from "react";
-import { Box, Button } from "@ledgerhq/react-ui";
+import { Button } from "@ledgerhq/lumen-ui-react";
 import { PropsCta } from "./types";
-import Ellipsis from "~/renderer/components/Ellipsis";
 
 export function Cta({ text }: PropsCta) {
   return (
-    <Box
-      flex={1}
-      ml={0}
-      mt={0}
-      minWidth={100}
-      alignItems={"center"}
-      display={{ _: "none", md: "flex" }}
-      justifyContent={"flex-end"}
-    >
-      <Button
-        style={{
-          height: 32,
-          borderRadius: 72,
-          boxShadow: "none",
-          borderWidth: 0,
-          background: "linear-gradient(97deg, #8675F1 0.29%, #4531C0 100.29%)",
-          color: "white",
-          textDecoration: "none",
-          display: "inline-block",
-        }}
-      >
-        <Ellipsis>{text}</Ellipsis>
+    <div className="hidden min-w-[100px] flex-1 items-center justify-end md:flex">
+      <Button asChild appearance="accent" size="sm" className="max-w-full">
+        <span>
+          <span className="min-w-0 truncate">{text}</span>
+        </span>
       </Button>
-    </Box>
+    </div>
   );
 }

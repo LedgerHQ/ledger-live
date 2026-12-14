@@ -8,11 +8,9 @@ import {
   FOLLOWABLE_TOPICS,
   MAX_FOLLOWEES_PER_TOPIC,
   MAX_NAT64,
-  MIN_NEURON_STAKE,
   NNS_MAXIMUM_DISSOLVE_DELAY,
   NNS_MINIMUM_DISSOLVE_DELAY,
   SECONDS_IN_DAY,
-  TRANSFER_FEE,
 } from "../consts";
 import {
   ICPDissolveDelayGTMax,
@@ -29,6 +27,7 @@ import {
   NotEnoughTransferAmount,
 } from "../errors";
 import type { ICPTransactionType } from "../types";
+import type { IcpParams } from "../tuning";
 import {
   createReadStateRequest,
   createUnsignedNeuronCommandTransaction,
@@ -64,6 +63,7 @@ type CommandBuilder = (
     sender: string;
     signer: string | undefined;
   },
+  params: IcpParams,
 ) => CommandFields;
 
 // The bounds are protocol seconds; each error carries whole days too, and `count` repeats them for
@@ -133,8 +133,8 @@ const follow: CommandBuilder = (data, { neuronId }) => {
 
 // The child pays the fee out of the split amount, and the canister refuses a child under the minimum
 // stake. The parent's side of that rule needs its stake.
-const splitNeuron: CommandBuilder = (_, { amount }) => {
-  if (amount < BigInt(MIN_NEURON_STAKE) + TRANSFER_FEE) {
+const splitNeuron: CommandBuilder = (_, { amount }, { minNeuronStake, transferFee }) => {
+  if (amount < minNeuronStake + transferFee) {
     return fieldError("amount", new NotEnoughTransferAmount());
   }
   if (amount > MAX_NAT64) {
@@ -221,7 +221,10 @@ export const isNeuronCommandIntent = (intent: IcpIntent): intent is IcpStakingIn
  * The command the intent asks for, or the error that says why it cannot be built. Only checks that
  * need no neuron state run here. `errorFieldOf` names the intent field an error concerns.
  */
-export function neuronCommandOf(intent: IcpStakingIntent): NeuronCommand | Error {
+export function neuronCommandOf(
+  intent: IcpStakingIntent,
+  params: IcpParams,
+): NeuronCommand | Error {
   if (intent.asset.type !== "native") {
     return new InvalidTransactionError(`${intent.asset.type} assets are not supported`);
   }
@@ -231,13 +234,17 @@ export function neuronCommandOf(intent: IcpStakingIntent): NeuronCommand | Error
   if (!isCommandType(type)) return new InvalidTransactionError(`${type} is not a neuron command`);
 
   // Without a usable public key, the checks that need the signer are skipped; crafting requires one.
-  const fields = BUILDERS[type](neuronDataOf(intent), {
-    neuronId,
-    amount,
-    recipient,
-    sender,
-    signer: signerPrincipalOf(intent)?.toText(),
-  });
+  const fields = BUILDERS[type](
+    neuronDataOf(intent),
+    {
+      neuronId,
+      amount,
+      recipient,
+      sender,
+      signer: signerPrincipalOf(intent)?.toText(),
+    },
+    params,
+  );
   if (fields instanceof Error) return fields;
   return { type, neuronId, amount: new BigNumber(0), ...fields };
 }
@@ -259,12 +266,13 @@ export const unpayableCommandFee = (customFees: FeeEstimation | undefined): stri
  */
 export function craftNeuronCommand(
   intent: IcpStakingIntent,
+  params: IcpParams,
   customFees?: FeeEstimation,
 ): CraftedTransaction {
   const feeRefusal = unpayableCommandFee(customFees);
   if (feeRefusal) throw new Error(`[ICP](craftTransaction) ${feeRefusal}`);
   const senderPublicKey = senderPublicKeyOf(intent);
-  const command = neuronCommandOf(intent);
+  const command = neuronCommandOf(intent, params);
   if (command instanceof Error) throw command;
 
   const call = createUnsignedNeuronCommandTransaction(command, senderPublicKey);

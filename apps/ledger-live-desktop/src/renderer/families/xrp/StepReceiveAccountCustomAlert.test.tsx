@@ -60,7 +60,7 @@ describe("xrp StepReceiveAccountCustomAlert", () => {
   it("limits the request to add a token to new tokens, so held ones read as receivable", () => {
     renderAlert(mainAccount);
 
-    expect(screen.getByText(/To receive a new XRP Ledger token/)).toBeVisible();
+    expect(screen.getByText(/To receive a new XRPL token/)).toBeVisible();
   });
 
   it("asks to add a removed token again, preselected", () => {

@@ -2,6 +2,7 @@ import { track } from "@shared/analytics";
 import React from "react";
 import { Button } from "react-native";
 import { fireEvent, render, screen, waitFor } from "@tests/test-renderer";
+import { i18n } from "~/context/Locale";
 import { productTourCompletedSelector } from "~/reducers/settings";
 import { ProductTourControlsProvider } from "../../context/ProductTourControlsContext";
 import { useProductTourDrawer, ProductTourDrawer } from "../index";
@@ -12,10 +13,9 @@ import {
 } from "../const";
 import type { ProductTourPrimaryAction } from "../const";
 
-const FIRST_SLIDE_TITLE = "Start by funding your wallet";
-const FIRST_SLIDE_SUBTITLE =
-  "Fund your Ledger Wallet your way — transfer, buy, or convert cash to stablecoins.";
-const FIRST_SLIDE_CTA = "Fund your wallet";
+const FIRST_SLIDE_TITLE = i18n.t("productTour.fund.title");
+const FIRST_SLIDE_SUBTITLE = i18n.t("productTour.fund.subTitle");
+const FIRST_SLIDE_CTA = i18n.t("productTour.fund.cta");
 
 const PRIMARY_ACTIONS_THAT_CLOSE_DRAWER = ["stake", "card", "swap", "portfolio"] as const;
 
@@ -214,7 +214,7 @@ describe("ProductTourDrawer integration", () => {
     it("should track button_clicked when the Continue button is pressed", async () => {
       const { user } = await openTourOnFirstSlide();
 
-      await user.press(screen.getByRole("button", { name: "Continue" }));
+      await user.press(screen.getByRole("button", { name: i18n.t("common.continue") }));
 
       expect(track).toHaveBeenCalledWith("button_clicked", {
         button: "Continue",

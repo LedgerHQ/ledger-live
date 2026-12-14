@@ -38,7 +38,7 @@ export function CopyIconButton({ text }: CopyIconButtonProps) {
           <div
             role="status"
             aria-live="polite"
-            className="rounded-sm bg-base px-16 py-8 body-2-semi-bold text-inverted"
+            className="rounded-sm bg-base px-16 py-8 body-2-semi-bold"
           >
             {t("swap2.modals.transactionStatus.actions.copied")}
           </div>

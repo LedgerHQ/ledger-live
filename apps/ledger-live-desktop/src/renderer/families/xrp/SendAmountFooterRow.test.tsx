@@ -137,6 +137,22 @@ describe("xrp SendAmountFooterRow", () => {
     expect(screen.getByText("2 RLUSD")).toBeVisible();
   });
 
+  it("explains the issuer fee in a tooltip", async () => {
+    const { user } = render(
+      <SendAmountFooterRow
+        account={account}
+        transaction={tokenTransaction}
+        status={makeStatus(100, 102)}
+      />,
+    );
+
+    await user.hover(screen.getByRole("button", { name: "Issuer fee" }));
+
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "A fee set by the asset's issuer, charged in this asset each time it's transferred",
+    );
+  });
+
   it("shows the countervalue first and the token amount next to it", () => {
     mockCalculateCountervalue.mockReturnValue(new BigNumber(150));
 

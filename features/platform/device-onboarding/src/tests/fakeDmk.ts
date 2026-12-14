@@ -9,9 +9,9 @@ import {
   type DeviceActionState,
   type DeviceManagementKit,
   type GenuineCheckDAOutput,
-  type GetDeviceMetadataDAOutput,
   type GetOsVersionResponse,
 } from "@ledgerhq/device-management-kit";
+import type { ResolveOsUpdatePathDAOutput } from "@ledgerhq/dmk-ledger-wallet";
 import { concat, NEVER, of } from "rxjs";
 import {
   ToggleEarlyCheckCommand,
@@ -154,7 +154,7 @@ export type OnboardingDmkScript = {
   osVersion?: ScriptedCommand<GetOsVersionResponse>[];
   earlyCheck?: ScriptedCommand<void, ToggleEarlyCheckErrorCode>[];
   genuineCheck?: ScriptedDeviceAction<GenuineCheckDAOutput>[];
-  firmwareCheck?: ScriptedDeviceAction<GetDeviceMetadataDAOutput>[];
+  firmwareCheck?: ScriptedDeviceAction<ResolveOsUpdatePathDAOutput>[];
 };
 
 export type FakeOnboardingDmk = {

@@ -2,6 +2,7 @@ import { selectBiometricsEnabled, type BiometricsAvailability } from "@features/
 import { useCallback, useRef } from "react";
 import { track } from "@shared/analytics";
 import { useSelector } from "~/context/hooks";
+import type { AppLockRowOptions } from "../../types";
 import { useTranslation } from "~/context/Locale";
 import { useBiometricsAvailability } from "../../hooks/useBiometricsAvailability";
 import { useKeepProtection, type KeepProtection } from "../../hooks/useKeepProtection";
@@ -16,7 +17,9 @@ export type AppLockBiometricsRowViewModel = Readonly<{
 }> &
   Pick<KeepProtection, "isRefusing" | "onRefusalClose">;
 
-function useAppLockBiometricsRowViewModel(): AppLockBiometricsRowViewModel {
+function useAppLockBiometricsRowViewModel({
+  tracksPress = true,
+}: AppLockRowOptions = {}): AppLockBiometricsRowViewModel {
   const { t } = useTranslation();
   const isEnabled = useSelector(selectBiometricsEnabled);
   const { enable, disable } = useBiometricsSetup();
@@ -39,10 +42,12 @@ function useAppLockBiometricsRowViewModel(): AppLockBiometricsRowViewModel {
 
   const onValueChange = useCallback(
     async (enabled: boolean) => {
-      track("button_clicked", {
-        button: enabled ? "enable" : "disable",
-        type: "biometrics",
-      });
+      if (tracksPress) {
+        track("button_clicked", {
+          button: enabled ? "enable" : "disable",
+          type: "biometrics",
+        });
+      }
 
       // The prompt takes as long as the user does, and a second tap meanwhile would race it. Claimed
       // before the session read too, which is its own wait.
@@ -72,7 +77,7 @@ function useAppLockBiometricsRowViewModel(): AppLockBiometricsRowViewModel {
         isPendingRef.current = false;
       }
     },
-    [allowRemoval, biometricsName, disable, enable, promptLabels, t],
+    [allowRemoval, biometricsName, disable, enable, promptLabels, t, tracksPress],
   );
 
   return { availability, isEnabled, biometricsName, onValueChange, isRefusing, onRefusalClose };

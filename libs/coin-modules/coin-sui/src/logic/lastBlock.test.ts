@@ -1,8 +1,8 @@
 import { getLastBlock } from "../network/sdk";
-import type { SuiCoinConfig } from "../config";
+import { makeResolvedContext } from "../test/context";
 import { lastBlock } from "./lastBlock";
 
-const config = {} as SuiCoinConfig;
+const context = makeResolvedContext();
 
 jest.mock("../network/sdk");
 
@@ -21,7 +21,7 @@ describe("lastBlock", () => {
   });
 
   it("should return block info with correct height and hash", async () => {
-    const block = await lastBlock(config);
+    const block = await lastBlock(context);
 
     expect(block).toEqual({
       hash: mockHash,

@@ -72,7 +72,7 @@ export function RecipientCard({
             <CardContentTitle
               testID="send-recipient-card-title"
               typography="body2SemiBold"
-              numberOfLines={contact ? 1 : undefined}
+              numberOfLines={contact ? 1 : 0}
             >
               {contact
                 ? getDisplayName({ name: contact.contactName, isMe: contact.isMe })

@@ -22,5 +22,4 @@ runSendInvalidAddressTest({
     "@algorand",
     "@family-algorand",
   ],
-  accountName: transaction.accountToDebit.currency.name,
 });

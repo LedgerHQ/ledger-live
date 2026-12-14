@@ -1,9 +1,10 @@
-import type { Response } from "@playwright/test";
+import { expect, type Response } from "@playwright/test";
 import { step } from "tests/misc/reporters/step";
 import { PageHolder } from "tests/page/abstractClasses";
-import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
+import { INTERVAL, TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 
 const SEGMENT_TRACK_URL = "https://api.segment.io/v1/t";
+const CONSENT_ONBOARDING_FLOW = "consent onboarding";
 
 export class SegmentTracking extends PageHolder {
   private readonly trackResponses: Response[] = [];
@@ -33,5 +34,26 @@ export class SegmentTracking extends PageHolder {
       },
       { timeout: TIMEOUT.large },
     );
+  }
+
+  private readonly acceptedEventProperties = () =>
+    this.trackResponses
+      .filter(response => response.status() === 200)
+      .map(response => response.request().postDataJSON()?.properties);
+
+  @step(
+    "Expect every event Segment accepted to come from the consent screen with analytics opted out",
+  )
+  async expectOnlyConsentEventsReportingOptedOut() {
+    await new Promise(resolve => setTimeout(resolve, INTERVAL.slow));
+    const accepted = this.acceptedEventProperties();
+    expect(
+      new Set(accepted.map(properties => properties?.optInAnalytics)),
+      `${SEGMENT_TRACK_URL} accepted an event that does not report optInAnalytics as false`,
+    ).toEqual(new Set([false]));
+    expect(
+      new Set(accepted.map(properties => properties?.flow)),
+      `${SEGMENT_TRACK_URL} accepted an event that does not come from the consent screen`,
+    ).toEqual(new Set([CONSENT_ONBOARDING_FLOW]));
   }
 }

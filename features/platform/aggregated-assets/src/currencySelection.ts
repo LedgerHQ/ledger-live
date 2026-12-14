@@ -49,7 +49,7 @@ export function selectCurrency(
 export function selectAssetCurrencyIds(data: AssetsData, currencyId: string): string[] {
   const assetGroups = Object.values(data.cryptoAssets);
   const groupWithCurrency = assetGroups.find(group =>
-    Object.values(group.assetsIds).includes(currencyId),
+    Object.values<string>(group.assetsIds).includes(currencyId),
   );
   const assetGroup = groupWithCurrency ?? (assetGroups.length === 1 ? assetGroups[0] : undefined);
   if (!assetGroup) return [];

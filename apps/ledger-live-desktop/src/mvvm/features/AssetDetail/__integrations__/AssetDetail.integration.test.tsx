@@ -1,6 +1,11 @@
+import { settingsAssetManagementInitialState } from "@domain/entity-settings-asset-management";
 import React from "react";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
+import { delay, http, HttpResponse, type JsonBodyType } from "msw";
+import { mockMarketAssetNewsItem } from "@domain/entity-market-asset-news/schema.mock";
+import { server } from "tests/server";
 import {
+  act,
   fireEvent,
   render,
   renderWithMockedCounterValuesProvider,
@@ -22,6 +27,7 @@ import type { DistributionItem } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import { AFTER_ONBOARDING_STATE } from "~/renderer/reducers/settings";
 import { useRampCatalog } from "@ledgerhq/live-common/platform/providers/RampCatalogProvider/useRampCatalog";
+import { track } from "@shared/analytics";
 import AssetDetail from "../index";
 import { MAX_ADDRESSES_PREVIEW } from "../components/AddressList/constants";
 
@@ -50,7 +56,6 @@ const TEST_ID = {
   ACTION_RECEIVE: "asset-detail-action-receive",
   ACTION_SELL: "asset-detail-action-sell",
   ACTION_SEND: "asset-detail-action-send",
-  ACTION_SWAP: "asset-detail-action-swap",
   HEADER_OPTIONS: "asset-detail-header-options-trigger",
   STAKING_SECTION: "asset-detail-staking-section",
   EARN_BANNER: "asset-detail-earn-banner",
@@ -90,10 +95,18 @@ jest.mock("@ledgerhq/live-common/platform/providers/RampCatalogProvider/useRampC
 
 const mockIsCurrencyAvailable = jest.fn((_currencyId: string, _mode: "onRamp" | "offRamp") => true);
 
+const mockNavigate = jest.fn();
+
 jest.mock("react-router", () => ({
   ...jest.requireActual("react-router"),
   useParams: jest.fn(),
+  useNavigate: () => mockNavigate,
   useLocation: jest.fn(() => ({ state: null, pathname: "/asset/bitcoin", search: "", hash: "" })),
+}));
+
+jest.mock("@shared/analytics", () => ({
+  ...jest.requireActual("@shared/analytics"),
+  track: jest.fn(),
 }));
 
 jest.mock("~/renderer/actions/general", () => ({
@@ -112,6 +125,12 @@ const setupRoute = (
 
 const setLocation = (state: unknown = null, pathname = "/asset/bitcoin") =>
   useLocation.mockReturnValue({ state, pathname, search: "", hash: "" });
+
+const perpsFlags = (entryPointsEnabled = true) =>
+  withFlagOverrides({
+    entryPointsServices: { enabled: entryPointsEnabled, params: { services: ["perps"] } },
+    ptxPerpsLiveApp: { enabled: true, params: { manifest_id: "perps" } },
+  });
 
 const expectHeader = () => expect(screen.getByTestId(TEST_ID.HEADER)).toBeVisible();
 const expectAssetTicker = (ticker: string) => {
@@ -650,6 +669,9 @@ describe("AssetDetail integration", () => {
         initialState: {
           settings: {
             ...AFTER_ONBOARDING_STATE,
+          },
+          settingsAssetManagement: {
+            ...settingsAssetManagementInitialState,
             blacklistedTokenIds: ["ethereum/erc20/usd__coin"],
           },
         },
@@ -672,6 +694,9 @@ describe("AssetDetail integration", () => {
         initialState: {
           settings: {
             ...AFTER_ONBOARDING_STATE,
+          },
+          settingsAssetManagement: {
+            ...settingsAssetManagementInitialState,
             blacklistedTokenIds: ["bitcoin"],
           },
         },
@@ -686,7 +711,9 @@ describe("AssetDetail integration", () => {
       await user.click(screen.getByTestId(TEST_ID.HIDDEN_BANNER_SHOW_ASSET));
 
       await waitFor(() => {
-        expect(store.getState().settings.blacklistedTokenIds).not.toContain("bitcoin");
+        expect(store.getState().settingsAssetManagement.blacklistedTokenIds).not.toContain(
+          "bitcoin",
+        );
       });
 
       expect(screen.queryByTestId(TEST_ID.HIDDEN_BANNER)).not.toBeInTheDocument();
@@ -1072,63 +1099,226 @@ describe("AssetDetail integration", () => {
     });
   });
 
-  describe("swap console A/B test", () => {
-    const actionTestIds = () =>
-      within(screen.getByTestId(TEST_ID.ACTION_BAR))
-        .getAllByRole("button")
-        .map(button => button.dataset.testid);
+  describe("news and about sections", () => {
+    const CVS = "https://countervalues.live.ledger.com/v3";
+    const NEWS_ID = "asset-detail-news";
+    const ABOUT_ID = "asset-detail-about";
+    const assetNewsEnabled = () => withFlagOverrides({ assetNews: { enabled: true } });
 
-    it("does not show the swap action when the A/B test is disabled", async () => {
+    const renderBitcoinPage = (initialState?: ReturnType<typeof withFlagOverrides>) => {
       mockMarket.withData(MarketMockedResponse.bitcoinDetail);
       setupRoute("bitcoin", { list: [] });
+      return render(<AssetDetail />, { initialState });
+    };
 
-      render(<AssetDetail />);
-
-      await waitFor(() => {
-        expect(screen.getByTestId(TEST_ID.ACTION_BUY)).toBeEnabled();
+    const requested = { currency: 0, news: 0 };
+    const mockCurrency = (body: JsonBodyType, status = 200) =>
+      server.use(
+        http.get(`${CVS}/currencies`, () => {
+          requested.currency += 1;
+          return HttpResponse.json(body, { status });
+        }),
+      );
+    const mockNews = (body: JsonBodyType, status = 200) =>
+      server.use(
+        http.get(`${CVS}/markets/news/:id`, () => {
+          requested.news += 1;
+          return HttpResponse.json(body, { status });
+        }),
+      );
+    const waitForRequestsToSettle = (ms = 50) =>
+      act(async () => {
+        await new Promise(resolve => setTimeout(resolve, ms));
       });
+    const expectSectionsSettled = async () => {
+      await waitFor(() => {
+        expectMarketView();
+        expect(requested.currency).toBeGreaterThan(0);
+        expect(requested.news).toBeGreaterThan(0);
+      });
+      await waitForRequestsToSettle();
+    };
 
-      expect(screen.queryByTestId(TEST_ID.ACTION_SWAP)).not.toBeInTheDocument();
+    beforeEach(() => {
+      requested.currency = 0;
+      requested.news = 0;
     });
 
-    it("shows the swap action first when the quick action param is on", async () => {
-      mockMarket.withData(MarketMockedResponse.bitcoinDetail);
-      setupRoute("bitcoin", { list: [] });
-
-      render(<AssetDetail />, {
-        initialState: withFlagOverrides({
-          lwdSwapConsoleAbtest: { enabled: true, params: { console: false, quickAction: true } },
-        }),
+    it("shows both sections when the flag is on and the data is available", async () => {
+      mockCurrency({
+        description: "Bitcoin is a currency.",
+        links: { website: ["https://bitcoin.org"] },
       });
 
-      await waitFor(() => {
-        expect(screen.getByTestId(TEST_ID.ACTION_SWAP)).toBeEnabled();
-      });
+      renderBitcoinPage(assetNewsEnabled());
 
-      expect(actionTestIds()).toEqual([
-        TEST_ID.ACTION_SWAP,
-        TEST_ID.ACTION_RECEIVE,
-        TEST_ID.ACTION_BUY,
-        TEST_ID.ACTION_SELL,
-        TEST_ID.ACTION_SEND,
-      ]);
+      expect(await screen.findByTestId(ABOUT_ID)).toBeVisible();
+      expect(await screen.findByTestId(NEWS_ID)).toBeVisible();
     });
 
-    it("does not show the swap action when the quick action param is off", async () => {
-      mockMarket.withData(MarketMockedResponse.bitcoinDetail);
-      setupRoute("bitcoin", { list: [] });
+    it("shows neither section and sends no request when the flag is off", async () => {
+      mockCurrency({ description: "Bitcoin is a currency." });
+      mockNews([]);
 
-      render(<AssetDetail />, {
-        initialState: withFlagOverrides({
-          lwdSwapConsoleAbtest: { enabled: true, params: { console: true, quickAction: false } },
-        }),
+      renderBitcoinPage();
+
+      await waitFor(() => expectMarketView());
+      await waitForRequestsToSettle();
+      expect(screen.queryByTestId(ABOUT_ID)).not.toBeInTheDocument();
+      expect(screen.queryByTestId(NEWS_ID)).not.toBeInTheDocument();
+      expect(requested).toEqual({ currency: 0, news: 0 });
+    });
+
+    it("shows neither section when both endpoints fail", async () => {
+      mockCurrency({ error: "boom" }, 500);
+      mockNews({ error: "not found" }, 404);
+
+      renderBitcoinPage(assetNewsEnabled());
+
+      await expectSectionsSettled();
+      expect(screen.queryByTestId(ABOUT_ID)).not.toBeInTheDocument();
+      expect(screen.queryByTestId(NEWS_ID)).not.toBeInTheDocument();
+    });
+
+    it("shows neither section when the asset has no description, no link and no news", async () => {
+      mockCurrency({ id: "bitcoin" });
+      mockNews([]);
+
+      renderBitcoinPage(assetNewsEnabled());
+
+      await expectSectionsSettled();
+      expect(screen.queryByTestId(ABOUT_ID)).not.toBeInTheDocument();
+      expect(screen.queryByTestId(NEWS_ID)).not.toBeInTheDocument();
+    });
+
+    it("hides about when its only link is not https", async () => {
+      mockCurrency({ links: { website: ["http://stacks.co/"] } });
+      mockNews([]);
+
+      renderBitcoinPage(assetNewsEnabled());
+
+      await expectSectionsSettled();
+      expect(screen.queryByTestId(ABOUT_ID)).not.toBeInTheDocument();
+    });
+
+    it("keeps about when only the news fail", async () => {
+      mockCurrency({ description: "Bitcoin is a currency." });
+      mockNews({ error: "not found" }, 404);
+
+      renderBitcoinPage(assetNewsEnabled());
+
+      expect(await screen.findByTestId(ABOUT_ID)).toBeVisible();
+      expectMarketView();
+      expect(screen.queryByTestId(NEWS_ID)).not.toBeInTheDocument();
+    });
+
+    describe("when the displayed asset changes on the mounted page", () => {
+      const ETHEREUM_DETAIL = {
+        ...MarketMockedResponse.bitcoinDetail[0],
+        id: "ethereum",
+        currencyId: "ethereum",
+        ledgerIds: ["ethereum"],
+        ticker: "eth",
+        name: "Ethereum",
+      };
+      const BITCOIN_ABOUT = "Bitcoin about text.";
+      const ETHEREUM_ABOUT = "Ethereum about text.";
+      const BITCOIN_NEWS = "Bitcoin headline";
+      const ETHEREUM_NEWS = "Ethereum headline";
+      const NEXT_ASSET_DELAY_MS = 300;
+
+      type EthereumOutcome = "ok" | "slow" | "fail";
+      const serveAssets = (ethereum: EthereumOutcome) => {
+        const respond = async (assetId: string | null, ok: () => Response) => {
+          if (assetId !== "ethereum") return ok();
+          if (ethereum === "fail") return HttpResponse.json({ error: "boom" }, { status: 500 });
+          if (ethereum === "slow") await delay(NEXT_ASSET_DELAY_MS);
+          return ok();
+        };
+        server.use(
+          http.get(`${CVS}/markets`, ({ request }) => {
+            const { searchParams } = new URL(request.url);
+            const requestedAsset = searchParams.get("ledgerIds") ?? searchParams.get("ids");
+            return HttpResponse.json(
+              requestedAsset === "ethereum"
+                ? [ETHEREUM_DETAIL]
+                : MarketMockedResponse.bitcoinDetail,
+            );
+          }),
+          http.get(`${CVS}/currencies`, ({ request }) => {
+            const id = new URL(request.url).searchParams.get("id");
+            const description = id === "ethereum" ? ETHEREUM_ABOUT : BITCOIN_ABOUT;
+            return respond(id, () => HttpResponse.json({ id, description }));
+          }),
+          http.get(`${CVS}/markets/news/:id`, ({ params }) => {
+            const title = params.id === "ethereum" ? ETHEREUM_NEWS : BITCOIN_NEWS;
+            return respond(String(params.id), () =>
+              HttpResponse.json([mockMarketAssetNewsItem({ title })]),
+            );
+          }),
+        );
+      };
+
+      const renderBitcoinThenSwitchToEthereum = async (ethereum: EthereumOutcome) => {
+        serveAssets(ethereum);
+        setupRoute("bitcoin", { list: [] });
+        const { rerender } = render(<AssetDetail />, { initialState: assetNewsEnabled() });
+        expect(await screen.findByText(BITCOIN_ABOUT)).toBeVisible();
+        expect(await screen.findByText(BITCOIN_NEWS)).toBeVisible();
+
+        setupRoute("ethereum", { list: [] });
+        rerender(<AssetDetail />);
+      };
+
+      it("does not keep the previous asset about and news while the next ones load", async () => {
+        await renderBitcoinThenSwitchToEthereum("slow");
+
+        await waitFor(() => expectAssetTicker("ETH"));
+        expect(screen.queryByText(BITCOIN_ABOUT)).not.toBeInTheDocument();
+        expect(screen.queryByText(BITCOIN_NEWS)).not.toBeInTheDocument();
+        expect(screen.queryByText(ETHEREUM_ABOUT)).not.toBeInTheDocument();
+
+        expect(await screen.findByText(ETHEREUM_ABOUT)).toBeVisible();
+        expect(await screen.findByText(ETHEREUM_NEWS)).toBeVisible();
+        expect(screen.queryByText(BITCOIN_ABOUT)).not.toBeInTheDocument();
+        expect(screen.queryByText(BITCOIN_NEWS)).not.toBeInTheDocument();
       });
 
-      await waitFor(() => {
-        expect(screen.getByTestId(TEST_ID.ACTION_BUY)).toBeEnabled();
+      it("does not keep the previous asset news when the market request of the next asset fails", async () => {
+        serveAssets("ok");
+        setupRoute("bitcoin", { list: [] });
+        const { rerender } = render(<AssetDetail />, { initialState: assetNewsEnabled() });
+        expect(await screen.findByText(BITCOIN_ABOUT)).toBeVisible();
+        expect(await screen.findByText(BITCOIN_NEWS)).toBeVisible();
+        server.use(
+          http.get(`${CVS}/markets`, ({ request }) => {
+            const { searchParams } = new URL(request.url);
+            const requestedAsset = searchParams.get("ledgerIds") ?? searchParams.get("ids");
+            return requestedAsset === "ethereum"
+              ? HttpResponse.json({ error: "boom" }, { status: 500 })
+              : HttpResponse.json(MarketMockedResponse.bitcoinDetail);
+          }),
+        );
+
+        setupRoute("ethereum", { list: [] });
+        rerender(<AssetDetail />);
+        await waitFor(() => expectAssetTicker("ETH"));
+        await waitForRequestsToSettle(NEXT_ASSET_DELAY_MS);
+
+        expect(screen.queryByText(BITCOIN_ABOUT)).not.toBeInTheDocument();
+        expect(screen.queryByText(BITCOIN_NEWS)).not.toBeInTheDocument();
       });
 
-      expect(screen.queryByTestId(TEST_ID.ACTION_SWAP)).not.toBeInTheDocument();
+      it("hides both sections when the requests of the next asset fail", async () => {
+        await renderBitcoinThenSwitchToEthereum("fail");
+
+        await waitFor(() => expectAssetTicker("ETH"));
+        await waitForRequestsToSettle(NEXT_ASSET_DELAY_MS);
+        expect(screen.queryByTestId(ABOUT_ID)).not.toBeInTheDocument();
+        expect(screen.queryByTestId(NEWS_ID)).not.toBeInTheDocument();
+        expect(screen.queryByText(BITCOIN_ABOUT)).not.toBeInTheDocument();
+        expect(screen.queryByText(BITCOIN_NEWS)).not.toBeInTheDocument();
+      });
     });
   });
 
@@ -1211,6 +1401,197 @@ describe("AssetDetail integration", () => {
       await user.click(within(dialog).getByRole("button", { name: /close/i }));
 
       await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    });
+  });
+
+  describe("borrow CTA", () => {
+    const BORROW_CTA = "asset-detail-borrow-cta";
+    const USDC = "ethereum/erc20/usd__coin";
+    const borrowFlags = (markets: Record<string, string[]>, borrowMarketsEnabled = true) =>
+      withFlagOverrides({
+        ptxBorrowLiveApp: { enabled: true, params: { manifest_id: "borrow" } },
+        borrowMarkets: { enabled: borrowMarketsEnabled, params: { markets } },
+      });
+
+    const setupBitcoinAsset = (balance: number) => {
+      mockMarket.withData(MarketMockedResponse.bitcoinDetail);
+      const account = {
+        ...genAccount("asset-detail-borrow-account", { currency: btc }),
+        balance: new BigNumber(balance),
+      };
+      const item = buildDistributionItem({ accounts: [account] });
+      setupRoute("bitcoin", { bySlug: { bitcoin: item }, list: [item] });
+    };
+
+    it("shows the collateral CTA when the funded asset is a borrow collateral", async () => {
+      setupBitcoinAsset(100_000);
+
+      renderWithMockedCounterValuesProvider(<AssetDetail />, {
+        initialState: borrowFlags({ [USDC]: ["bitcoin"] }),
+      });
+
+      const cta = await screen.findByTestId(BORROW_CTA);
+      expect(within(cta).getByText("Crypto Loan")).toBeVisible();
+      expect(within(cta).getByText("Borrow stablecoins")).toBeVisible();
+      expect(within(cta).getByText("Borrow at competitive rates")).toBeVisible();
+      expect(within(cta).getByRole("button", { name: /Explore/ })).toBeVisible();
+      expect(within(cta).getAllByRole("button")).toHaveLength(1);
+    });
+
+    it("shows the loan CTA titled with the ticker when the funded asset is a borrowable stablecoin", async () => {
+      setupBitcoinAsset(100_000);
+
+      renderWithMockedCounterValuesProvider(<AssetDetail />, {
+        initialState: borrowFlags({ bitcoin: ["ethereum/erc20/wrapped_bitcoin"] }),
+      });
+
+      const cta = await screen.findByTestId(BORROW_CTA);
+      expect(within(cta).getByText("Borrow BTC")).toBeVisible();
+    });
+
+    it("hides the CTA when the asset balance is zero", async () => {
+      setupBitcoinAsset(0);
+
+      renderWithMockedCounterValuesProvider(<AssetDetail />, {
+        initialState: borrowFlags({ [USDC]: ["bitcoin"] }),
+      });
+
+      await waitFor(() => expectHeader());
+      expect(screen.queryByTestId(BORROW_CTA)).not.toBeInTheDocument();
+    });
+
+    it("hides the CTA when the asset is not in the borrow markets", async () => {
+      setupBitcoinAsset(100_000);
+
+      renderWithMockedCounterValuesProvider(<AssetDetail />, {
+        initialState: borrowFlags({ [USDC]: ["ethereum/erc20/wrapped_bitcoin"] }),
+      });
+
+      await waitFor(() => expectHeader());
+      expect(screen.queryByTestId(BORROW_CTA)).not.toBeInTheDocument();
+    });
+
+    it("hides the CTA when the borrowMarkets flag is disabled", async () => {
+      setupBitcoinAsset(100_000);
+
+      renderWithMockedCounterValuesProvider(<AssetDetail />, {
+        initialState: borrowFlags({ [USDC]: ["bitcoin"] }, false),
+      });
+
+      await waitFor(() => expectHeader());
+      expect(screen.queryByTestId(BORROW_CTA)).not.toBeInTheDocument();
+    });
+
+    it("tracks the impression and opens the Borrow deposit flow on Explore", async () => {
+      setupBitcoinAsset(100_000);
+
+      const { user } = renderWithMockedCounterValuesProvider(<AssetDetail />, {
+        initialState: borrowFlags({ [USDC]: ["bitcoin"] }),
+      });
+
+      const cta = await screen.findByTestId(BORROW_CTA);
+      const borrowTracking = {
+        flow: "borrow",
+        page: "Asset",
+        currency: "bitcoin",
+        role: "collateral",
+      };
+      expect(track).toHaveBeenCalledWith(
+        "banner_impression",
+        { banner: "borrow_asset_cta", ...borrowTracking },
+        { mandatory: undefined },
+      );
+
+      await user.click(within(cta).getByRole("button", { name: /Explore/ }));
+
+      expect(track).toHaveBeenCalledWith("button_clicked", {
+        button: "borrow_asset_cta",
+        ...borrowTracking,
+      });
+      expect(mockNavigate).toHaveBeenCalledTimes(1);
+      expect(mockNavigate).toHaveBeenCalledWith("/borrow", {
+        state: {
+          source: "asset_page",
+          intent: "deposit",
+          collateralCurrencyId: "bitcoin",
+          returnTo: "/asset/bitcoin",
+          openId: expect.any(String),
+        },
+      });
+    });
+  });
+
+  describe("perps CTA", () => {
+    const PERPS_CTA = "asset-detail-perps-cta";
+    const setupHeldBitcoin = () => {
+      mockMarket.withData(MarketMockedResponse.bitcoinDetail);
+      const account = genAccount("asset-detail-perps-account", { currency: btc });
+      const item = buildDistributionItem({ accounts: [account] });
+      setupRoute("bitcoin", { bySlug: { bitcoin: item }, list: [item] });
+    };
+
+    const setupUnheldAsset = (
+      routeId: string,
+      marketResponse: typeof MarketMockedResponse.bitcoinDetail,
+    ) => {
+      mockMarket.withData(marketResponse);
+      setupRoute(routeId, { list: [] });
+    };
+
+    it("shows the banner on a held supported asset", async () => {
+      setupHeldBitcoin();
+
+      renderWithMockedCounterValuesProvider(<AssetDetail />, { initialState: perpsFlags() });
+
+      const cta = await screen.findByTestId(PERPS_CTA);
+      expect(within(cta).getByText("Perpetuals")).toBeVisible();
+      expect(within(cta).getByText("Trade with leverage")).toBeVisible();
+      expect(within(cta).getByText("Go long, go short with up to 40x")).toBeVisible();
+    });
+
+    it("shows the banner on an unheld supported asset", async () => {
+      setupUnheldAsset("bitcoin", MarketMockedResponse.bitcoinDetail);
+
+      renderWithMockedCounterValuesProvider(<AssetDetail />, { initialState: perpsFlags() });
+
+      expect(await screen.findByTestId(PERPS_CTA)).toBeVisible();
+    });
+
+    it("hides the banner on an unsupported asset", async () => {
+      setupUnheldAsset("usd-coin", MarketMockedResponse.usdcDetail);
+
+      renderWithMockedCounterValuesProvider(<AssetDetail />, { initialState: perpsFlags() });
+
+      await waitFor(() => expectHeader());
+      expect(screen.queryByTestId(PERPS_CTA)).not.toBeInTheDocument();
+    });
+
+    it("hides the banner when the entry points services flag is disabled", async () => {
+      setupHeldBitcoin();
+
+      renderWithMockedCounterValuesProvider(<AssetDetail />, { initialState: perpsFlags(false) });
+
+      await waitFor(() => expectHeader());
+      expect(screen.queryByTestId(PERPS_CTA)).not.toBeInTheDocument();
+    });
+
+    it("tracks the click and opens the perps live app", async () => {
+      setupHeldBitcoin();
+
+      const { user } = renderWithMockedCounterValuesProvider(<AssetDetail />, {
+        initialState: perpsFlags(),
+      });
+
+      const cta = await screen.findByTestId(PERPS_CTA);
+      await user.click(within(cta).getByRole("button", { name: /Trade/ }));
+
+      expect(track).toHaveBeenCalledWith("button_clicked", {
+        button: "perps",
+        page: "Asset",
+        asset: "bitcoin",
+      });
+      expect(mockNavigate).toHaveBeenCalledTimes(1);
+      expect(mockNavigate).toHaveBeenCalledWith("/perps");
     });
   });
 

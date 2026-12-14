@@ -24,7 +24,7 @@ function NavigationCard({
           </CardContent>
         </CardLeading>
         <CardTrailing>
-          <ChevronRight size={20} />
+          <ChevronRight size={24} />
         </CardTrailing>
       </CardHeader>
     </Card>

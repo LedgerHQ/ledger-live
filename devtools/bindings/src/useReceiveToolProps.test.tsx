@@ -93,24 +93,24 @@ function renderTool(trigger: ReceiveToolTrigger = mockTrigger()) {
 }
 
 describe("useReceiveToolProps", () => {
-  it("reads the flag off with no excluded family by default", () => {
+  it("reads the flag off with no excluded currency by default", () => {
     const { result } = renderTool();
 
     expect(result.current.flag.enabled).toBe(false);
-    expect(result.current.flag.excludedFamilies).toEqual([]);
+    expect(result.current.flag.excludedCurrencyIds).toEqual([]);
   });
 
-  it("turns the flag on and keeps the excluded families", () => {
+  it("turns the flag on and keeps the excluded currency ids", () => {
     const { store, result } = renderTool();
 
-    act(() => result.current.flag.setExcludedFamilies(["tron"]));
+    act(() => result.current.flag.setExcludedCurrencyIds(["tron"]));
     act(() => result.current.flag.setEnabled(true));
 
     expect(store.getState().featureFlags.overrides.newReceiveFlow).toEqual({
       enabled: true,
-      params: { excludedFamilies: ["tron"] },
+      params: { excludedCurrencyIds: ["tron"] },
     });
-    expect(result.current.flag).toMatchObject({ enabled: true, excludedFamilies: ["tron"] });
+    expect(result.current.flag).toMatchObject({ enabled: true, excludedCurrencyIds: ["tron"] });
   });
 
   it("lists each account by its name, or its coin name when it has none", () => {

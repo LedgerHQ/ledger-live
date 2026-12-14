@@ -13,13 +13,22 @@ import type {
 } from "./types";
 import { lastValueFrom, type Observable } from "rxjs";
 import {
+  OUTPUT_ACCOUNT_REFUSED_ERROR_CODE,
+  OUTPUT_ACCOUNT_REFUSED_ERROR_TAG,
+  UNSUPPORTED_OUTPUT_ACCOUNT_ERROR_CODE,
+  UNSUPPORTED_OUTPUT_ACCOUNT_ERROR_TAG,
   UNSUPPORTED_V6_TRANSACTION_ERROR_CODE,
   UNSUPPORTED_V6_TRANSACTION_ERROR_TAG,
   UnsupportedV6SourceTransaction,
+  UNSUPPORTED_V7_TRANSACTION_ERROR_CODE,
+  UNSUPPORTED_V7_TRANSACTION_ERROR_TAG,
+  UnsupportedV7SourceTransaction,
   USER_ADDRESS_REFUSED_ERROR_CODE,
   USER_ADDRESS_REFUSED_ERROR_TAG,
   UserAddressRefusedOnDevice,
   UserRefusedOnDevice,
+  ZcashOutputAccountNotSupported,
+  ZcashOutputAccountRefused,
 } from "./errors";
 import {
   DeviceActionStatus,
@@ -104,10 +113,36 @@ export class DmkSignerZcash implements ZcashSigner {
       );
     }
     if (
+      details.errorCode === UNSUPPORTED_V7_TRANSACTION_ERROR_CODE ||
+      details._tag === UNSUPPORTED_V7_TRANSACTION_ERROR_TAG
+    ) {
+      return new UnsupportedV7SourceTransaction();
+    }
+    if (
       details.errorCode === USER_ADDRESS_REFUSED_ERROR_CODE ||
       details._tag === USER_ADDRESS_REFUSED_ERROR_TAG
     ) {
       return new UserAddressRefusedOnDevice(
+        typeof details.message === "string" && details.message.length > 0
+          ? details.message
+          : undefined,
+      );
+    }
+    if (
+      details.errorCode === UNSUPPORTED_OUTPUT_ACCOUNT_ERROR_CODE ||
+      details._tag === UNSUPPORTED_OUTPUT_ACCOUNT_ERROR_TAG
+    ) {
+      return new ZcashOutputAccountNotSupported(
+        typeof details.message === "string" && details.message.length > 0
+          ? details.message
+          : undefined,
+      );
+    }
+    if (
+      details.errorCode === OUTPUT_ACCOUNT_REFUSED_ERROR_CODE ||
+      details._tag === OUTPUT_ACCOUNT_REFUSED_ERROR_TAG
+    ) {
+      return new ZcashOutputAccountRefused(
         typeof details.message === "string" && details.message.length > 0
           ? details.message
           : undefined,
@@ -288,6 +323,9 @@ export class DmkSignerZcash implements ZcashSigner {
       ...(arg.sigHashType !== undefined ? { sigHashType: arg.sigHashType } : {}),
       ...(arg.expiryHeight !== undefined ? { expiryHeight: arg.expiryHeight } : {}),
       ...(arg.network !== undefined ? { network: arg.network } : {}),
+      ...(arg.nu8ActivationHeight !== undefined
+        ? { nu8ActivationHeight: arg.nu8ActivationHeight }
+        : {}),
     };
 
     // `onDeviceStreaming` (declared on the arg for legacy parity) is intentionally

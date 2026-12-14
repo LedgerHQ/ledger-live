@@ -53,7 +53,7 @@ export function selectEligibleAnalyticsPositions<Account extends AnalyticsAccoun
 
 function findAssetMeta(assetsData: AssetsData, currencyId: string): CryptoAssetMeta | undefined {
   const meta = Object.values(assetsData.cryptoAssets).find(candidate =>
-    Object.values(candidate.assetsIds).includes(currencyId),
+    Object.values<string>(candidate.assetsIds).includes(currencyId),
   );
   return meta && selectAssetCurrencyIds(assetsData, currencyId).includes(currencyId)
     ? meta

@@ -30,10 +30,14 @@ function isReceiveOperation(operation: Operation): boolean {
   return operation.type === "IN" && !operation.hasFailed;
 }
 
+function hasSynced(account: Account): boolean {
+  return account.lastSyncDate.getTime() > 0;
+}
+
 export function buildReceiveOperationsSnapshot(accounts: Account[]): Map<string, Set<string>> {
   const snapshot = new Map<string, Set<string>>();
 
-  for (const accountLike of flattenAccounts(accounts)) {
+  for (const accountLike of flattenAccounts(accounts.filter(hasSynced))) {
     const operationIds = new Set<string>();
 
     for (const operation of accountLike.operations) {

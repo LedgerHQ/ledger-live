@@ -1,4 +1,3 @@
-import { AccountLike } from "@ledgerhq/types-live";
 import {
   ACCOUNT_SIZE,
   ExtensionType,
@@ -12,20 +11,7 @@ import BigNumber from "bignumber.js";
 import { TransferFeeConfigExt } from "../network/chain/account/tokenExtensions";
 import type { ParsedOnChainMintWithInfo } from "../network/chain/web3";
 import { PARSED_PROGRAMS } from "../network/chain/program/constants";
-import {
-  SolanaTokenAccount,
-  SolanaTokenAccountExtensions,
-  SolanaTokenProgram,
-  TransferFeeCalculated,
-} from "../types";
-
-export function isTokenAccountFrozen(account: AccountLike): boolean {
-  return account.type === "TokenAccount" && (account as SolanaTokenAccount)?.state === "frozen";
-}
-
-export function getTokenExtensions(account: AccountLike) {
-  return account.type === "TokenAccount" ? (account as SolanaTokenAccount)?.extensions : undefined;
-}
+import { SolanaTokenAccountExtensions, SolanaTokenProgram, TransferFeeCalculated } from "../types";
 
 export function hasProblematicExtension(extensions: SolanaTokenAccountExtensions) {
   return ["transferFee", "transferHook"].some(extension => extension in extensions);

@@ -1,4 +1,6 @@
-import type { AssetInfo, Balance } from "@ledgerhq/coin-module-framework/api/types";
+import type { AccountDescriptor } from "@domain/entity-account-descriptor";
+import type { AccountReceive } from "@domain/entity-account-receive";
+import type { AssetInfo, Balance, Page, Stake } from "@ledgerhq/coin-module-framework/api/types";
 
 type CoinModuleTokenResolver = {
   /** The id of the token an asset stands for; absent or `undefined` for an asset that is not a listed token. */
@@ -62,6 +64,10 @@ export type CoinModuleAccountStatusApi = {
   getAccountStatus(key: string, signal?: AbortSignal): Promise<CoinModuleAccountStatus>;
 };
 
+export type CoinModuleStakingApi = {
+  getStakes(subject: string, options?: { cursor?: string }): Promise<Page<Stake>>;
+};
+
 /** What the source takes from the coin modules, implemented by the app on top of its registry. */
 export type CoinModuleHost = {
   /** Synchronous: whether a coin module is registered for the currency, loaded or not. */
@@ -77,5 +83,10 @@ export type CoinModuleHost = {
   /** The coin module of the currency, loaded on first use; `undefined` when it does not implement the operations read. */
   getOperationsApi?(currencyId: string): Promise<CoinModuleOperationsApi | undefined>;
   getAccountStatusApi?(currencyId: string): Promise<CoinModuleAccountStatusApi | undefined>;
+  getStakingApi?(currencyId: string): Promise<CoinModuleStakingApi | undefined>;
+  /** Synchronous: whether the account receives on its descriptor key, shown by the device at the descriptor path. Absent, no receive is served. */
+  isReceiveFromDescriptor?(descriptor: AccountDescriptor): boolean;
+  /** The receive of an account `isReceiveFromDescriptor` accepts, read from its descriptor with no network. */
+  receiveFromDescriptor?(descriptor: AccountDescriptor): AccountReceive;
   blacklistedTokenIds?(): readonly string[];
 };

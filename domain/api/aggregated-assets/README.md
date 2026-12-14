@@ -48,18 +48,23 @@ a type error. Revisit when a real market entity exists.
 
 ## Invariants owned here
 
-Both are load-bearing and neither can produce a type error, so do not "clean them up":
+All three are load-bearing and none can produce a type error, so do not "clean them up":
 
-1. **`convertApiAssets` is lenient by design.** It silently drops tokens whose parent chain is
+1. **`convertApiAssets` is lenient by design.** It silently skips tokens whose parent chain is
    unknown, and *synthesises* a currency (placeholder `color`, empty `explorerViews`) for cryptos
    missing from the local registry rather than dropping them. Assets DADA knows about but the local
-   CAL does not still render.
+   CAL does not still render. Only an asset failing the wire schema (`ApiAssetSchema`), or whose
+   synthesised currency fails `CryptoCurrencySchema`, is dropped and counted. An invalid optional
+   extra such as `hasSegwit` becomes `undefined` instead of dropping the asset.
 2. **`getChunkedAssetsData` succeeds if _any_ chunk resolves.** Requests are chunked by currency id;
    partial results are returned rather than failing the whole query.
-
-When response validation is added, it must use per-item `safeParse`-and-drop, never a top-level
-`parse()`. DADA is a live aggregator whose shape evolves, and one unmodelled field failing the whole
-response would blank out Market, Portfolio and the asset selector.
+3. **Responses are validated item by item, never as a whole.** `parseAssetsResponse` checks
+   `cryptoAssets`, `networks`, `interestRates` and `currenciesOrder` against their schemas: an
+   invalid item is dropped, unknown fields are ignored, and every drop is counted in a
+   `console.warn`, on every endpoint including the chunked one. DADA is a live aggregator whose
+   shape evolves, and a top-level `parse()` would blank out Market, Portfolio and the asset
+   selector over one unmodelled field. `cryptoOrTokenCurrencies` goes through
+   `convertApiAssets` (see 1.), and `markets` has nothing to validate.
 
 ## Status
 

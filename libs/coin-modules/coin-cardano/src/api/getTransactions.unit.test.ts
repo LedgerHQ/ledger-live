@@ -57,3 +57,12 @@ describe("getTransactions — sync must not mutate frozen initialAccount credent
     expect(initialAccount.cardanoResources.externalCredentials[0].isUsed).toBe(false);
   });
 });
+
+describe("getTransactions — a failed history fetch", () => {
+  it("rejects with the fetch error instead of returning a partial history", async () => {
+    const error = new Error("Cardano transaction page 2 has an invalid limit: undefined");
+    jest.mocked(getAllTransactionsByKeys).mockRejectedValue(error);
+
+    await expect(getTransactions(config, xpub, 0, undefined, 0)).rejects.toBe(error);
+  });
+});

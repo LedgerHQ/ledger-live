@@ -9,8 +9,6 @@ async function fetchTransactionsPage(
   blockHeight: number,
 ): Promise<{
   pageNo: number;
-  // Untyped network response: limit may be missing or non-numeric. Callers must coerce the
-  // value (as getAllTransactionsByKeys does) rather than trust a `number`.
   limit?: unknown;
   blockHeight: number;
   transactions: Array<APITransaction>;
@@ -27,12 +25,18 @@ async function fetchTransactionsPage(
   return res.data;
 }
 
-/**
- * Fetch every transaction touching the given payment credential(s) from `/v1/transaction`,
- * walking pages until a short page (or no advertised limit) ends the sequence. Single source
- * of pagination for both account sync and the CoinModule API, so the termination rule cannot
- * drift between them — which matters for balance correctness.
- */
+function getPageLimit(limit: unknown, pageNo: number): number {
+  const isDecimalString = typeof limit === "string" && /^\d+$/.test(limit);
+  const value = typeof limit === "number" || isDecimalString ? Number(limit) : Number.NaN;
+  if (!Number.isSafeInteger(value) || value <= 0) {
+    const raw =
+      typeof limit === "number" ? String(limit) : (JSON.stringify(limit) ?? String(limit));
+    throw new Error(`Cardano transaction page ${pageNo} has an invalid limit: ${raw}`);
+  }
+  return value;
+}
+
+/** Fetches every `/v1/transaction` page; shared by account sync and the CoinModule API. */
 export async function getAllTransactionsByKeys(
   config: CardanoCoinConfig,
   paymentKeys: Array<string>,
@@ -47,13 +51,11 @@ export async function getAllTransactionsByKeys(
 
   for (;;) {
     const res = await fetchTransactionsPage(config, paymentKeys, pageNo, blockHeight);
+    const limit = getPageLimit(res.limit, pageNo);
     transactions.push(...res.transactions);
     latestBlockHeight = Math.max(res.blockHeight, latestBlockHeight);
-    // A short page (or no advertised limit) means there are no further pages. `limit` comes from
-    // an untyped network response, so coerce it: a missing/non-numeric/non-positive limit ends
-    // the loop rather than letting `length < undefined` (always false) run it unbounded.
-    const limit = Number(res.limit);
-    if (!Number.isFinite(limit) || limit <= 0 || res.transactions.length < limit) break;
+    const isLastPage = res.transactions.length < limit;
+    if (isLastPage) break;
     pageNo += 1;
   }
 

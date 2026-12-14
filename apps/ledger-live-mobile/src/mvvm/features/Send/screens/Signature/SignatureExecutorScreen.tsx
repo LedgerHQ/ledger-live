@@ -10,6 +10,7 @@ export function SignatureExecutorScreen() {
     deviceInitializationInput,
     signatureIntent,
     intentExtraProps,
+    onExecutorStateChanged,
     onIntentJobStateChanged,
     onIntentJobError,
     onUserCancel,
@@ -24,6 +25,7 @@ export function SignatureExecutorScreen() {
       deviceInitializationInput={deviceInitializationInput}
       signatureIntent={signatureIntent}
       intentExtraProps={intentExtraProps}
+      onExecutorStateChanged={onExecutorStateChanged}
       onIntentJobStateChanged={onIntentJobStateChanged}
       onIntentJobError={onIntentJobError}
       onUserCancel={onUserCancel}

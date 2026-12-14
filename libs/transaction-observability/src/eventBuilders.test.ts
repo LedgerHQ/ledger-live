@@ -1,4 +1,4 @@
-import type { Account, AccountLike, SignedOperation } from "@ledgerhq/types-live";
+import type { Account, AccountLike, Operation, SignedOperation } from "@ledgerhq/types-live";
 import { setEnv } from "@shared/env";
 import {
   buildBroadcastCommonEvent,
@@ -6,11 +6,16 @@ import {
   buildTransactionAbandonedEvent,
   buildTransactionFailureEvent,
   buildTransactionIntentEvent,
+  buildTransactionSettlementEvent,
   buildTransactionSuccessEvent,
 } from "./eventBuilders";
 import { TransactionDataSource, TransactionPathway, TransactionStage } from "./logEvent";
 import { ErrorCategory } from "./errorCategory";
 import type { TransactionLike } from "./transactionShape";
+import { earnLifecycleProduct } from "./earnLifecycleHost";
+import { clearPendingTxLifecycle, sendTxLifecycle } from "./txLifecycle";
+import { toTxLifecyclePayload } from "./txLifecycleProducts";
+import { listenToTxLifecycle } from "./txLifecycleEndpoint.mock";
 
 const account = (currency: { id: string; family: string; ticker: string }) =>
   ({ id: "account-id", type: "Account", currency }) as unknown as Account;
@@ -18,6 +23,7 @@ const account = (currency: { id: string; family: string; ticker: string }) =>
 const cardano = account({ id: "cardano", family: "cardano", ticker: "ADA" });
 const cosmos = account({ id: "cosmos", family: "cosmos", ticker: "ATOM" });
 const sei = account({ id: "sei_evm", family: "evm", ticker: "SEI" });
+const solana = account({ id: "solana", family: "solana", ticker: "SOL" });
 
 const tx = (fields: Record<string, unknown>): TransactionLike => fields;
 const signed = (op: Record<string, unknown>) =>
@@ -81,6 +87,53 @@ describe("buildSignCommonEvent", () => {
       transaction: tx({ family: "cosmos", mode: "delegate", useAllAmount: true }),
     });
     expect(common.isSendMax).toBe(true);
+  });
+
+  describe("for a Solana exit signed with a mode", () => {
+    const STAKE_ACCOUNT = "StakeAccountA1111111111111111111111111111111";
+    const lifecycle = listenToTxLifecycle();
+
+    beforeEach(() => clearPendingTxLifecycle("desktop"));
+
+    afterEach(() => clearPendingTxLifecycle("desktop"));
+
+    const exitOf = (mode: string) =>
+      buildSignCommonEvent({
+        ...attribution(solana),
+        transaction: tx({ family: "solana", mode, recipient: STAKE_ACCOUNT, useAllAmount: true }),
+      });
+
+    it.each([
+      ["undelegate", "undelegate", "stake.undelegate"],
+      ["unstake", "withdraw", "stake.withdraw"],
+    ])("should name the %s exit %s", (mode, earnTransactionType, rawTransactionType) => {
+      expect(exitOf(mode)).toMatchObject({ earnTransactionType, rawTransactionType });
+    });
+
+    it("should report no delegation target, never the stake account", () => {
+      expect(exitOf("undelegate").validators).toBeUndefined();
+    });
+
+    it("should leave a Solana send out of the funnel", () => {
+      expect(exitOf("send").earnTransactionType).toBeUndefined();
+    });
+
+    it.each(["undelegate", "unstake"])(
+      "should send a native intent then its outcome for the %s exit",
+      async mode => {
+        const common = exitOf(mode);
+        const intent = toTxLifecyclePayload(buildTransactionIntentEvent(common), "desktop");
+        const outcome = toTxLifecyclePayload(buildTransactionSuccessEvent(common), "desktop");
+        expect(intent).toMatchObject({ event: "tx_intent", path: "native", network: "solana" });
+        expect(outcome).toMatchObject({ event: "tx_terminal", path: "native", outcome: "success" });
+
+        if (intent) sendTxLifecycle(earnLifecycleProduct, intent);
+        if (outcome) sendTxLifecycle(earnLifecycleProduct, outcome);
+
+        const sentEvents = (await lifecycle.received()).map(({ body }) => body.event);
+        expect(sentEvents).toEqual(["tx_intent", "tx_terminal"]);
+      },
+    );
   });
 });
 
@@ -241,5 +294,99 @@ describe("outcome events", () => {
       stage: TransactionStage.Sign,
       errorCategory: ErrorCategory.UserModalDismissed,
     });
+  });
+});
+
+describe("buildTransactionSettlementEvent", () => {
+  const pendingOperation = (fields: Record<string, unknown>) =>
+    ({
+      hash: "0xhash",
+      accountId: "account-id",
+      senders: ["0xsender"],
+      recipients: ["0xrecipient"],
+      date: new Date(1_000),
+      extra: { validators: ["cosmosvaloper1"] },
+      ...fields,
+    }) as unknown as Operation;
+
+  it("reports the outcome and the time to settle, and nothing that identifies the user", () => {
+    const event = buildTransactionSettlementEvent({
+      account: cosmos,
+      mainAccount: cosmos,
+      operation: pendingOperation({ type: "DELEGATE" }),
+      outcome: "settled_failed",
+      now: 5_000,
+      sessionStartedAt: 500,
+    });
+
+    expect(event).toEqual({
+      status: "settled_failed",
+      stage: TransactionStage.Settlement,
+      appVersion: "llc/test",
+      pathway: TransactionPathway.Unknown,
+      currencyId: "cosmos",
+      family: "cosmos",
+      operationType: "DELEGATE",
+      isTestnet: false,
+      timeToSettleMs: 4_000,
+    });
+  });
+
+  it("attributes a token transfer to its token", () => {
+    const tokenAccount = {
+      type: "TokenAccount",
+      token: { id: "ethereum/erc20/usdc", ticker: "USDC" },
+    } as unknown as AccountLike;
+
+    const event = buildTransactionSettlementEvent({
+      account: tokenAccount,
+      mainAccount: sei,
+      operation: pendingOperation({ type: "OUT" }),
+      outcome: "settled_success",
+      now: 1_000,
+    });
+
+    expect(event).toMatchObject({ currencyId: "sei_evm", tokenId: "ethereum/erc20/usdc" });
+  });
+
+  it("flags a testnet currency", () => {
+    const testnet = account({ id: "ethereum_sepolia", family: "evm", ticker: "ETH" });
+    (testnet.currency as { isTestnetFor?: string }).isTestnetFor = "ethereum";
+
+    const event = buildTransactionSettlementEvent({
+      account: testnet,
+      mainAccount: testnet,
+      operation: pendingOperation({ type: "OUT" }),
+      outcome: "expired_unconfirmed",
+      now: 1_000,
+    });
+
+    expect(event.isTestnet).toBe(true);
+  });
+
+  it("never reports a negative time to settle", () => {
+    const event = buildTransactionSettlementEvent({
+      account: cosmos,
+      mainAccount: cosmos,
+      operation: pendingOperation({ type: "OUT" }),
+      outcome: "expired_unconfirmed",
+      now: 0,
+      sessionStartedAt: 0,
+    });
+
+    expect(event.timeToSettleMs).toBe(0);
+  });
+
+  it("leaves out the time to settle of an operation signed before this app session", () => {
+    const event = buildTransactionSettlementEvent({
+      account: cosmos,
+      mainAccount: cosmos,
+      operation: pendingOperation({ type: "OUT" }),
+      outcome: "settled_success",
+      now: 5_000,
+      sessionStartedAt: 2_000,
+    });
+
+    expect(event).not.toHaveProperty("timeToSettleMs");
   });
 });

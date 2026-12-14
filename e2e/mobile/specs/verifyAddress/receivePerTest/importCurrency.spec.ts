@@ -4,6 +4,7 @@ import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import { TestFolder } from "@ledgerhq/live-e2e-shared/enum/TestFolder";
 import { setTeamOwner } from "@e2e/helpers/allure/allure-helper";
 import { initReceiveApp } from "@e2e/specs/verifyAddress/receivePerTest/initReceiveApp";
+import { expectReceiveAddress } from "@e2e/specs/verifyAddress/receivePerTest/receiveAddress";
 
 const isSmokeTestRun = process.env.INPUTS_TEST_FILTER?.includes("@smoke");
 
@@ -24,10 +25,6 @@ describe("Receive - import a currency", () => {
       index: 0,
     });
 
-    await app.receive.doNotVerifyAddress();
-    await app.receive.expectReceivePageIsDisplayed({
-      tickerName: Currency.POL.ticker,
-      accountName: Account.POL_1.accountName,
-    });
+    await expectReceiveAddress({ account: Account.POL_1 });
   });
 });

@@ -22,7 +22,6 @@ export function BalanceLimitScreen({ settings, onClose }: Props) {
     >
       <div className="flex flex-col gap-8">
         <TextInput
-          hideClearButton
           label={t("xrp.manageAssets.balanceLimit")}
           value={settings.limitText}
           placeholder={settings.limitPlaceholder}

@@ -5,7 +5,9 @@ import {
   mapTxToOperations,
   inferTransactionSequenceNumberFromInputs,
   isValidRecipient,
+  getUTXOStatus,
 } from "./logic";
+import { bitcoinPickingStrategy, type BitcoinOutput, type UtxoStrategy } from "./types";
 import { TX } from "@ledgerhq/wallet-btc/index";
 
 describe("mapTxToOperations", () => {
@@ -275,4 +277,48 @@ describe("Test isValidRecipient", () => {
   // TODO Enable once fixed in wallet-btc
   test.skip("Success on valid bch address", () =>
     t("qr6m7j9njldwwzlg9v7v53unlr4jkmx6eylep8ekg2", "bitcoin_cash", true));
+});
+
+describe("getUTXOStatus", () => {
+  const utxo = (overrides: Partial<BitcoinOutput> = {}): BitcoinOutput => ({
+    hash: "aa".repeat(32),
+    outputIndex: 0,
+    blockHeight: 100,
+    address: "bc1qaddress",
+    value: new BigNumber(1000),
+    rbf: false,
+    isChange: false,
+    ...overrides,
+  });
+  const noExclusion: UtxoStrategy = {
+    strategy: bitcoinPickingStrategy.DEEP_OUTPUTS_FIRST,
+    excludeUTXOs: [],
+  };
+
+  it("excludes an unconfirmed output someone else sent", () => {
+    expect(getUTXOStatus(utxo({ blockHeight: null }), noExclusion)).toEqual({
+      excluded: true,
+      reason: "pickPendingUtxo",
+    });
+  });
+
+  it("keeps the account's own unconfirmed change", () => {
+    expect(getUTXOStatus(utxo({ blockHeight: null, isChange: true }), noExclusion)).toEqual({
+      excluded: false,
+    });
+  });
+
+  it("keeps a confirmed output", () => {
+    expect(getUTXOStatus(utxo(), noExclusion)).toEqual({ excluded: false });
+  });
+
+  it("excludes an output the user excluded", () => {
+    const excluded = utxo();
+    const strategy: UtxoStrategy = {
+      ...noExclusion,
+      excludeUTXOs: [{ hash: excluded.hash, outputIndex: excluded.outputIndex }],
+    };
+
+    expect(getUTXOStatus(excluded, strategy)).toEqual({ excluded: true, reason: "userExclusion" });
+  });
 });

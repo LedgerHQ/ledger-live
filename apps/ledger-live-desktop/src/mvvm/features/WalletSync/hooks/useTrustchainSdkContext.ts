@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { getEnv } from "@shared/env";
-import { trustchainLifecycle } from "@features/platform-wallet-sync";
+import { trustchainLifecycle } from "@features/platform-wallet-sync/legacy";
 import { useStore } from "LLD/hooks/redux";
 import { walletSelector } from "~/renderer/reducers/wallet";
 import type {

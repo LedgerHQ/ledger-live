@@ -1,3 +1,10 @@
+import type { SettingsCurrencyState } from "@features/platform-settings-currency";
+import type { SettingsLanguageState } from "@features/platform-settings-language";
+import type { SettingsThemeState } from "@features/platform-settings-theme";
+import type { SettingsAssetManagementState } from "@domain/entity-settings-asset-management";
+import type { SettingsPrivacyState } from "@features/platform-settings-privacy";
+import type { SettingsNotificationsState } from "@domain/entity-settings-notifications";
+import type { SettingsSecurityState } from "@domain/entity-settings-security";
 import type { Account, DeviceInfo, DeviceModelInfo, PortfolioRange } from "@ledgerhq/types-live";
 import type { FeatureFlagsState } from "@shared/feature-flags";
 import type { LiveConfigOverridesState } from "@shared/live-config-overrides";
@@ -5,7 +12,6 @@ import type { AppConfigState } from "@shared/app-config";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import type { ActionDialogParams } from "@ledgerhq/live-common/wallet-api/validation/actionDialogParams";
 import type { DeviceModelId } from "@ledgerhq/devices";
-import type { AnalyticsConsentInfo } from "@domain/entity-analytics-consent";
 import type { Currency } from "@domain/entity-currency";
 import type { Unit } from "@domain/entity-currency-unit";
 import { MarketListRequestParams } from "@ledgerhq/live-common/market/utils/types";
@@ -38,7 +44,9 @@ import type { SupportedFiatsState } from "@domain/entity-currency-fiat";
 import type { ContactsState } from "@domain/entity-contact";
 import type { AccountDataState } from "@domain/entity-account-data";
 import type { AccountReceivesState } from "@domain/entity-account-receive";
-import type { AccountStatusState } from "@domain/entity-account-status";
+import type { AccountStakingState } from "@domain/entity-account-staking";
+import type { AccountExistenceState } from "@domain/entity-account-existence";
+import type { AccountGateState } from "@domain/entity-account-gate";
 import type { AccountBalancesState } from "@domain/entity-account-balance";
 import type { AccountOperationsState } from "@domain/entity-account-operation";
 import type { AccountBalanceHistoriesState } from "@domain/entity-account-balance-history";
@@ -246,8 +254,6 @@ export type Pair = {
   exchange?: string | null;
 };
 
-export type Theme = "system" | "light" | "dark";
-
 export type supportedCountervaluesData = {
   value: string;
   ticker: string;
@@ -265,13 +271,7 @@ export type MockServerSettings = {
 };
 
 export type SettingsState = {
-  counterValue: string;
-  counterValueExchange: string | null | undefined;
-  reportErrorsEnabled: boolean;
-  analyticsEnabled: boolean;
-  personalizedRecommendationsEnabled: boolean;
   privacy: Privacy | null | undefined;
-  currenciesSettings: Record<string, CurrencySettings>;
   pairExchanges: Record<string, string | null | undefined>;
   selectedTimeRange: PortfolioRange;
   orderAccounts: string;
@@ -284,29 +284,13 @@ export type SettingsState = {
   hasInstalledAnyApp: boolean;
   readOnlyModeEnabled: boolean;
   hasOrderedNano: boolean;
-  countervalueFirst: boolean;
   graphCountervalueFirst: boolean;
-  hideEmptyTokenAccounts: boolean;
   /** Developer toggle: the app acts as if it ran on an Apollo device, until Device XP tells. */
   simulateApolloDevice: boolean;
-  filterTokenOperationsZeroAmount: boolean;
-  hideSmallValueTokenOperations: boolean;
-  blacklistedTokenIds: string[];
+  hideExperimentalHeader: boolean;
   dismissedBanners: string[];
-  hasAvailableUpdate: boolean;
-  theme: Theme;
-  osTheme: string | null | undefined;
   dismissedDynamicCards: string[];
   // number is the legacy type from LLM V2
-  discreetMode: boolean;
-  language: string;
-  languageIsSetByUser: boolean;
-  locale: string;
-  swap: {
-    hasAcceptedIPSharing: false;
-    acceptedProviders: string[];
-    selectableCurrencies: string[];
-  };
   seenDevices: DeviceModelInfo[];
   knownDeviceModelIds: Record<DeviceModelId, boolean>;
   lastConnectedDevice: Device | null;
@@ -320,9 +304,7 @@ export type SettingsState = {
     size: number;
     hash: string;
   };
-  notifications: NotificationsSettings;
   /** True if user never clicked on the AllowNotifications button in the notifications settings */
-  neverClickedOnAllowNotificationsButton: boolean;
   debugAppLevelDrawerOpened: boolean;
   dateFormat: string;
   /* NB: Protect is the former codename for Ledger Recover */
@@ -338,27 +320,15 @@ export type SettingsState = {
   dismissedContentCards: { [id: string]: number };
   starredMarketCoins: string[];
   fromLedgerSyncOnboarding: boolean;
-  mevProtection: boolean;
   hasDismissedContactsFeatureIntroduction: boolean;
   productTourCompleted: boolean;
   hasSeenQ2WalletV4Tour: boolean;
   hasSeenQ3WalletV4Tour: boolean;
-  doNotAskAgainSkipMemo: boolean;
   deprecationDoNotRemind: string[];
-  analyticsConsentInfo: AnalyticsConsentInfo;
   hasClickedRecover: boolean;
 };
 
-export type { AnalyticsConsentInfo };
-
-export type NotificationsSettings = {
-  areNotificationsAllowed: boolean;
-  announcementsCategory: boolean;
-  largeMoverCategory: boolean;
-  transactionsAlertsCategory: boolean;
-  totalMarketCap: boolean;
-  topGainersLosers: boolean;
-};
+export type NotificationsSettings = SettingsNotificationsState;
 
 // === WALLET CONNECT STATE ===
 
@@ -427,7 +397,7 @@ export type MarketState = {
 // === ASSET LIST CONFIG STATE (V4) ===
 
 export type MarketListSorting = "marketCap" | "volume" | "gainers" | "losers";
-export type MarketListFilterTimeframe = "1D" | "7D" | "30D" | "6M" | "1Y";
+export type MarketListFilterTimeframe = "1D" | "7D" | "30D" | "1Y";
 export type { MarketListCategory };
 
 export type MarketListConfigState = {
@@ -519,6 +489,13 @@ export type State = LLMRTKApiState & {
   payCardLoginIntro: PayCardLoginIntroState;
   accountAnalyticsIntroduction: AccountAnalyticsIntroductionState;
   settings: SettingsState;
+  settingsPrivacy: SettingsPrivacyState;
+  settingsSecurity: SettingsSecurityState;
+  settingsCurrency: SettingsCurrencyState;
+  settingsLanguage: SettingsLanguageState;
+  settingsTheme: SettingsThemeState;
+  settingsAssetManagement: SettingsAssetManagementState;
+  settingsNotifications: SettingsNotificationsState;
   toasts: ToastState;
   trustchain: TrustchainStore;
   wallet: WalletState;
@@ -532,7 +509,9 @@ export type State = LLMRTKApiState & {
   contacts: ContactsState;
   accountData: AccountDataState;
   accountReceives: AccountReceivesState;
-  accountStatus: AccountStatusState;
+  accountStaking: AccountStakingState;
+  accountExistence: AccountExistenceState;
+  accountGate: AccountGateState;
   accountBalances: AccountBalancesState;
   accountOperations: AccountOperationsState;
   accountBalanceHistories: AccountBalanceHistoriesState;

@@ -2,8 +2,6 @@ import React from "react";
 import { QueuedBottomSheet } from "@shared/ui-queued-bottom-sheet";
 import { ModularDrawerFlow, type ModularDrawerFlowProps } from "./ModularDrawerFlow";
 
-const SNAP_POINTS = ["70%", "92%"];
-
 /**
  * Props for the ModularDrawer component.
  */
@@ -21,7 +19,7 @@ export function ModularDrawer(props: ModularDrawerProps) {
           isRequestingToBeOpened={isRequestingToBeOpened}
           onClose={onClose}
           enableBlurKeyboardOnGesture={true}
-          snapPoints={SNAP_POINTS}
+          snapPoints="fullWithOffset"
           hasBackButton={hasBackButton}
           onBack={onBack}
           enablePanDownToClose

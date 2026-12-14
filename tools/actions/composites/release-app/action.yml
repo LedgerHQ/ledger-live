@@ -1,0 +1,94 @@
+name: release-app
+description: Tag one app, create or update its GitHub release and trigger its release build. Safe to re-run after a partial failure.
+
+inputs:
+  tag-name:
+    description: tag to create, e.g. live-mobile@4.31.0
+    required: true
+  package-path:
+    description: path to the app package.json
+    required: true
+  changelog-path:
+    description: path to the app CHANGELOG.md
+    required: true
+  notes-name:
+    description: file name (without .md) of the generated release message
+    required: true
+  build-workflow:
+    description: workflow file to dispatch in ledger-live-build
+    required: true
+  build-ref-input:
+    description: name of the ref input of the build workflow
+    required: true
+  ref:
+    description: ref the build is made from
+    required: true
+  release-token:
+    description: token used to create the GitHub release
+    required: true
+  build-token:
+    description: token allowed to dispatch workflows in ledger-live-build
+    required: true
+  trigger-build:
+    description: set to "false" to skip the build trigger
+    required: false
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - name: generate release message
+      id: message
+      uses: LedgerHQ/ledger-live/tools/actions/generate-release-message@develop
+      with:
+        package-path: ${{ inputs.package-path }}
+        changelog-path: ${{ inputs.changelog-path }}
+        output-path: ${{ github.workspace }}
+        name: ${{ inputs.notes-name }}
+
+    - name: tag
+      shell: bash
+      env:
+        TAG_NAME: ${{ inputs.tag-name }}
+      run: |
+        remote_commit=$(git ls-remote origin "refs/tags/$TAG_NAME" "refs/tags/$TAG_NAME^{}" | tail -n 1 | cut -f 1)
+        if [ -z "$remote_commit" ]; then
+          git tag "$TAG_NAME"
+          git push origin "refs/tags/$TAG_NAME"
+        elif [ "$remote_commit" = "$(git rev-parse HEAD)" ]; then
+          echo "Tag $TAG_NAME already points at HEAD, keeping it"
+        else
+          echo "::error::Tag $TAG_NAME points at $remote_commit, not HEAD. Delete the tag if it is wrong, then re-run."
+          exit 1
+        fi
+
+    - name: create or update github release
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.release-token }}
+        TAG_NAME: ${{ inputs.tag-name }}
+        NOTES_PATH: ${{ steps.message.outputs.path }}
+      run: |
+        if gh release view "$TAG_NAME" > /dev/null 2>&1; then
+          gh release edit "$TAG_NAME" --notes-file "$NOTES_PATH"
+        else
+          gh release create "$TAG_NAME" --verify-tag --notes-file "$NOTES_PATH"
+        fi
+
+    - name: trigger release build
+      if: ${{ inputs.trigger-build == 'true' }}
+      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+      env:
+        BUILD_WORKFLOW: ${{ inputs.build-workflow }}
+        BUILD_REF_INPUT: ${{ inputs.build-ref-input }}
+        BUILD_REF: ${{ inputs.ref }}
+      with:
+        github-token: ${{ inputs.build-token }}
+        script: |
+          await github.rest.actions.createWorkflowDispatch({
+            owner: "ledgerhq",
+            repo: "ledger-live-build",
+            ref: "main",
+            workflow_id: process.env.BUILD_WORKFLOW,
+            inputs: { [process.env.BUILD_REF_INPUT]: process.env.BUILD_REF },
+          });

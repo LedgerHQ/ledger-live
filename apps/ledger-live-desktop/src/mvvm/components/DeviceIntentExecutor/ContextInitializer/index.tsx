@@ -14,11 +14,19 @@ export type InitializerConfig =
 const ContextInitializer: DeviceContextInitializerComponent<
   InitializationInput,
   InitializerConfig
-> = ({ connectionResult, deviceInitializationInput, onContextInitialized, config, onClose }) => {
+> = ({
+  connectionResult,
+  deviceInitializationInput,
+  onContextInitialized,
+  onDeviceDisconnected,
+  config,
+  onClose,
+}) => {
   const { state, device } = useContextInitializerViewModel({
     connectionResult,
     deviceInitializationInput,
     onContextInitialized,
+    onDeviceDisconnected,
     dependencies: config?.dependencies,
   });
 

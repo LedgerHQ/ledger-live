@@ -1,4 +1,3 @@
-import type { ImageSourcePropType } from "react-native";
 import type { SetupInfoCard } from "../../../../types";
 
 export type SetupInfoProps = Readonly<{
@@ -12,7 +11,6 @@ export type SetupInfoProps = Readonly<{
 
 export type InfoSheetIllustration = Readonly<{
   kind: "recoveryPhrase" | "recoveryKey";
-  source: ImageSourcePropType;
 }>;
 
 export type InfoSheetRow = Readonly<{ title: string; description: string }>;
@@ -21,6 +19,7 @@ export type InfoCardProps = Readonly<{ title: string; onPress: () => void }>;
 
 export type InfoSheetProps = Readonly<{
   isOpen: boolean;
+  ariaLabel: string;
   title?: string;
   illustration?: InfoSheetIllustration;
   rows: readonly InfoSheetRow[];

@@ -1,12 +1,15 @@
 import {
-  GetDeviceMetadataDeviceAction,
+  DEFAULT_UNLOCK_TIMEOUT_MS,
   UserInteractionRequired,
   type DeviceManagementKit,
   type DeviceSessionId,
-  type GetDeviceMetadataDAError,
-  type GetDeviceMetadataDAIntermediateValue,
-  type GetDeviceMetadataDAOutput,
 } from "@ledgerhq/device-management-kit";
+import {
+  ResolveOsUpdatePathDeviceAction,
+  type ResolveOsUpdatePathDAError,
+  type ResolveOsUpdatePathDAIntermediateValue,
+  type ResolveOsUpdatePathDAOutput,
+} from "@ledgerhq/dmk-ledger-wallet";
 import { fromCallback } from "xstate";
 import { createDeviceActionRunner } from "../device/deviceAction";
 import { isCatalogueUnreachable } from "../device/errors";
@@ -26,18 +29,12 @@ export type FirmwareCheckInput = {
   retryPolicy?: RetryPolicy;
 };
 
-export function mapFirmwareMetadata(metadata: GetDeviceMetadataDAOutput): FirmwareCheckEvent {
-  const { availableUpdate } = metadata.firmwareUpdateContext;
+export function mapOsUpdatePath(osUpdates: ResolveOsUpdatePathDAOutput): FirmwareCheckEvent {
+  const availableUpdate = osUpdates.at(-1);
 
   return availableUpdate === undefined
-    ? { type: "FIRMWARE_UP_TO_DATE", output: metadata }
-    : {
-        type: "FIRMWARE_UPDATE_AVAILABLE",
-        output: {
-          ...metadata,
-          firmwareUpdateContext: { ...metadata.firmwareUpdateContext, availableUpdate },
-        },
-      };
+    ? { type: "FIRMWARE_UP_TO_DATE" }
+    : { type: "FIRMWARE_UPDATE_AVAILABLE", output: { availableUpdate } };
 }
 
 export const firmwareCheck = fromCallback<FirmwareCheckEvent, FirmwareCheckInput>(
@@ -46,15 +43,15 @@ export const firmwareCheck = fromCallback<FirmwareCheckEvent, FirmwareCheckInput
     let reportedLock = false;
 
     const runner = createDeviceActionRunner<
-      GetDeviceMetadataDAOutput,
-      GetDeviceMetadataDAError,
-      GetDeviceMetadataDAIntermediateValue
+      ResolveOsUpdatePathDAOutput,
+      ResolveOsUpdatePathDAError,
+      ResolveOsUpdatePathDAIntermediateValue
     >(
       () =>
         input.dmk.executeDeviceAction({
           sessionId: input.sessionId,
-          deviceAction: new GetDeviceMetadataDeviceAction({
-            input: { useSecureChannel: true, forceUpdate: false, allowNonOnboardedDevice: true },
+          deviceAction: new ResolveOsUpdatePathDeviceAction({
+            input: { unlockTimeout: DEFAULT_UNLOCK_TIMEOUT_MS },
           }),
         }),
       ({ requiredUserInteraction }) => {
@@ -69,9 +66,9 @@ export const firmwareCheck = fromCallback<FirmwareCheckEvent, FirmwareCheckInput
     const policy = input.retryPolicy ?? createRetryPolicy(isCatalogueUnreachable);
 
     withRetries(runner.run, policy, { isCancelled: () => stopped })
-      .then(metadata => {
+      .then(osUpdates => {
         if (!stopped) {
-          sendBack(mapFirmwareMetadata(metadata));
+          sendBack(mapOsUpdatePath(osUpdates));
         }
       })
       .catch((error: unknown) => {

@@ -2,11 +2,10 @@ import type {
   DeviceManagementKit,
   DeviceModelId,
   DeviceSessionId,
-  FirmwareUpdateContext,
-  GetDeviceMetadataDAOutput,
   GetOsVersionResponse,
   GenuineCheckDAOutput,
 } from "@ledgerhq/device-management-kit";
+import type { OsUpdate } from "@ledgerhq/dmk-ledger-wallet";
 
 /** Named with the values DMK's decoding returns, so reading one is a membership check and not a translation. */
 export const OnboardingStep = {
@@ -108,16 +107,22 @@ export type OnboardingEvent =
   | { type: "GENUINE_CHECK_FAILED"; failure: GenuineCheckFailure }
   | { type: "DEVICE_NOT_GENUINE"; failure: GenuineCheckFailure }
   | { type: "SECURE_CHANNEL_LOST"; failure: GenuineCheckFailure }
-  | { type: "FIRMWARE_UP_TO_DATE"; output: GetDeviceMetadataDAOutput }
+  | { type: "FIRMWARE_UP_TO_DATE" }
   | {
       type: "FIRMWARE_UPDATE_AVAILABLE";
-      output: GetDeviceMetadataDAOutput & {
-        firmwareUpdateContext: { availableUpdate: AvailableFirmwareUpdate };
-      };
+      output: { availableUpdate: AvailableFirmwareUpdate };
     }
   | { type: "FIRMWARE_CHECK_FAILED"; output: unknown }
-  | { type: "FIRMWARE_UPDATE_FLOW_CLOSED"; sessionId: DeviceSessionId }
-  | { type: "FIRMWARE_UPDATE_RECONNECT_REQUIRED" }
+  | {
+      type: "FIRMWARE_UPDATE_FLOW_CLOSED";
+      sessionId: DeviceSessionId;
+      reason: FirmwareUpdateFlowCloseReason;
+    }
+  | {
+      type: "FIRMWARE_UPDATE_RECONNECT_REQUIRED";
+      /** Whether the user finished the update. `false` means they left the update flow without it. */
+      updated?: boolean;
+    }
   | { type: "RETRY" }
   | { type: "SKIP" }
   | { type: "CLOSE" }
@@ -166,7 +171,10 @@ export type DeviceOnboardingInput = {
   connectSeededDevice?: boolean;
 };
 
-export type AvailableFirmwareUpdate = NonNullable<FirmwareUpdateContext["availableUpdate"]>;
+/** Why the host's update flow ended without a reboot: the user left it after it opened, or it never opened. */
+export type FirmwareUpdateFlowCloseReason = "userClosed" | "neverOpened";
+
+export type AvailableFirmwareUpdate = OsUpdate;
 
 export type FirmwareCheck =
   | { kind: "upToDate" }
@@ -187,6 +195,7 @@ export type DeviceOnboardingContext = Omit<
   hasStarted: boolean;
   isOnboarded: boolean;
   onboardedOnEntry: boolean | null;
+  firmwareVersionOnEntry: string | null;
   genuineVerdict: GenuineVerdict | null;
   lastGenuineFailure: GenuineFailureReport | null;
   onEarlyCheckScreen: boolean;
@@ -197,6 +206,11 @@ export type DeviceOnboardingContext = Omit<
   successAcknowledgedOnSession: DeviceSessionId | null;
   firmware: FirmwareCheck | null;
   returningFromFirmwareUpdate: boolean;
+  /**
+   * The user left the update screen without updating: the next offer asks to confirm the skip.
+   * It stays until the update is answered.
+   */
+  skipNeedsConfirmation: boolean;
   /** Survives a new session, unlike `firmware`: the update still runs once the device is set up. */
   updateAfterSetup: boolean;
   currentSetupStep: OnboardingStep | null;

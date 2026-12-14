@@ -27,7 +27,6 @@ export default class AccountDetailPage {
   private readonly moreSheet = byId("account-detail-hero-more-sheet-content");
   private readonly moreSheetAction = (action: MoreSheetAction) =>
     byId(`account-detail-hero-more-sheet-${action}`);
-  private readonly sendRecipientInput = byId("recipient-input");
   private readonly transactions = byId("account-detail-transactions");
   private readonly anyOperationRow = byId(OPERATION_ROW_ID);
   private readonly assetRow = (currencyName: string) => byId(`assetItem-${currencyName}`);
@@ -95,15 +94,16 @@ export default class AccountDetailPage {
 
   /**
    * A native send asks which asset to send only when the account holds several, which the app knows
-   * once it has synced the tokens: take whichever of the picker or the recipient screen shows first.
+   * once it has synced the tokens: take whichever of the picker or the first send step shows first.
    */
   private async sendOpensAssetPicker() {
     const deadline = Date.now() + TIMEOUT.xxlarge;
     while (Date.now() < deadline) {
       if (await app.transferDrawer.isAssetPickerVisible(TIMEOUT.xxxsmall)) return true;
-      if (await this.sendRecipientInput.isVisible(TIMEOUT.xxxsmall)) return false;
+      if (await app.newSend.isRecipientInputVisible(TIMEOUT.xxxsmall)) return false;
+      if (await app.newSend.isBalanceTypeScreenVisible(TIMEOUT.xxxsmall)) return false;
     }
-    throw new Error("Send opened neither the asset picker nor the recipient screen");
+    throw new Error("Send opened no asset picker, balance type or recipient screen");
   }
 
   private async openTransferDrawer() {

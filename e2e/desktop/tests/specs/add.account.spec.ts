@@ -56,7 +56,6 @@ for (const currency of currencies) {
   const owner = ownedBy(coinTeamOwner(currency.currency.id), { folder: TestFolder.ACCOUNTS });
   test.describe("Add account", owner, () => {
     test.use({
-      userdata: "skip-onboarding-with-last-seen-device",
       speculosApp: currency.currency.speculosApp,
       featureFlags: currency.featureFlags,
     });
@@ -74,7 +73,7 @@ for (const currency of currencies) {
         },
       },
       async ({ app, userdataFile }) => {
-        const firstAccountName = `${currency.currency.name} 1`;
+        const firstAccountName = `${currency.currency.accountNameOverride ?? currency.currency.name} 1`;
 
         await app.portfolio.expectPortfolioEmptyState();
         await app.portfolio.clickAddAccountButton();
@@ -106,12 +105,19 @@ for (const currency of currencies) {
         }
         await app.portfolio.cryptoAddressesBanner.expectBannerVisible();
         await app.portfolio.cryptoAddressesBanner.expectAddAccountCTANotVisible();
-        await app.portfolio.expectAccountsPersistedInAppJson(userdataFile, 1, TIMEOUT.small);
+        await app.portfolio.expectAccountsPersistedInAppJson({
+          userdataFile,
+          minCount: 1,
+          timeout: TIMEOUT.small,
+        });
 
         await app.mainNavigation.openTargetFromMainNavigation("accounts");
         await app.accounts.navigateToAccountByName(firstAccountName);
         const operationStatus = await app.account.expectFundedAccountDetails(firstAccountName);
-        await app.operationDrawer.expectDrawerInfos(firstAccountName, operationStatus);
+        await app.operationDrawer.expectDrawerInfos({
+          accountName: firstAccountName,
+          status: operationStatus,
+        });
         await app.operationDrawer.closeDrawer();
         await app.account.expectAddressIndex(0);
         await app.account.expectShowMoreButton();
@@ -122,7 +128,6 @@ for (const currency of currencies) {
 
 test.describe("Add account", ownedBy(Team.BST, { folder: TestFolder.ACCOUNTS }), () => {
   test.use({
-    userdata: "skip-onboarding-with-last-seen-device",
     speculosApp: Currency.ALEO.speculosApp,
     featureFlags: {
       // TODO: this can be removed once Aleo is released on production
@@ -164,12 +169,19 @@ test.describe("Add account", ownedBy(Team.BST, { folder: TestFolder.ACCOUNTS }),
 
       await app.portfolio.checkOperationHistory();
       await app.portfolio.expectBalanceVisibility();
-      await app.portfolio.expectAccountsPersistedInAppJson(userdataFile, 1, TIMEOUT.small);
+      await app.portfolio.expectAccountsPersistedInAppJson({
+        userdataFile,
+        minCount: 1,
+        timeout: TIMEOUT.small,
+      });
 
       await app.mainNavigation.openTargetFromMainNavigation("accounts");
       await app.accounts.navigateToAccountByName(firstAccountName);
       const operationStatus = await app.account.expectFundedAccountDetails(firstAccountName);
-      await app.operationDrawer.expectDrawerInfos(firstAccountName, operationStatus);
+      await app.operationDrawer.expectDrawerInfos({
+        accountName: firstAccountName,
+        status: operationStatus,
+      });
       await app.operationDrawer.closeDrawer();
       await app.account.expectAddressIndex(0);
       await app.account.expectShowMoreButton();

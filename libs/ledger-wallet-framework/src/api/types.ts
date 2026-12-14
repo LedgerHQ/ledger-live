@@ -3,6 +3,7 @@ import type {
   AssetInfo,
   BalanceOptions,
   BlockInfo,
+  Stake,
   TxData,
 } from "@ledgerhq/coin-module-framework/api/types";
 import type { GetAddressResult } from "../derivation";
@@ -208,6 +209,12 @@ export type BridgeApi = {
    * partitions it (see `partitionsNativeBalance`).
    */
   getHeldNativeAmount?: (position: StakingDelegation | StakingUnbonding) => BigNumber;
+  /**
+   * The amount of a stake counted as delegated (or unbonding) in `account.stakingResources`.
+   * Defaults to `stake.amount`. For a family whose `amount` includes the pending rewards, which
+   * `pendingRewards` reports apart, return `stake.amountDeposited` to count them once.
+   */
+  getDelegatedAmount?: (stake: Stake) => bigint;
   balanceOptions?: BalanceOptions;
   /**
    * When true, a sync that does not start from scratch reads the history only when the spendable

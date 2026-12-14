@@ -138,6 +138,88 @@ const scenarios: Scenario[] = [
     addresses: [ACCOUNT],
   },
   {
+    name: "HBAR transfer that also sends two tokens",
+    mirrorTx: baseTx(ACCOUNT, {
+      transfers: [
+        { account: ACCOUNT, amount: -1000 - FEE },
+        { account: PEER, amount: 1000 },
+        { account: NODE, amount: FEE },
+      ],
+      token_transfers: [
+        { token_id: "0.0.456858", account: ACCOUNT, amount: -10 },
+        { token_id: "0.0.456858", account: PEER, amount: 10 },
+        { token_id: "0.0.5022567", account: ACCOUNT, amount: -2 },
+        { token_id: "0.0.5022567", account: PEER, amount: 2 },
+      ],
+    }),
+    addresses: [ACCOUNT, PEER],
+  },
+  {
+    name: "contract call that pays HBAR and a token to an account that did not call it",
+    mirrorTx: baseTx(PEER, {
+      name: HEDERA_TRANSACTION_NAMES.ContractCall,
+      transfers: [
+        { account: PEER, amount: -FEE },
+        { account: CONTRACT, amount: -500_000 },
+        { account: ACCOUNT, amount: 500_000 },
+        { account: NODE, amount: FEE },
+      ],
+      token_transfers: [
+        { token_id: "0.0.456858", account: CONTRACT, amount: -10 },
+        { token_id: "0.0.456858", account: ACCOUNT, amount: 10 },
+      ],
+    }),
+    addresses: [ACCOUNT, PEER, CONTRACT],
+  },
+  {
+    name: "contract call that spends HBAR of an account that did not call it and sends it a token",
+    mirrorTx: baseTx(PEER, {
+      name: HEDERA_TRANSACTION_NAMES.ContractCall,
+      transfers: [
+        { account: PEER, amount: -FEE },
+        { account: ACCOUNT, amount: -500_000 },
+        { account: CONTRACT, amount: 500_000 },
+        { account: NODE, amount: FEE },
+      ],
+      token_transfers: [
+        { token_id: "0.0.456858", account: CONTRACT, amount: -10 },
+        { token_id: "0.0.456858", account: ACCOUNT, amount: 10 },
+      ],
+    }),
+    addresses: [ACCOUNT, PEER, CONTRACT],
+  },
+  {
+    name: "contract call whose fees the contract partly paid and that moves a token",
+    mirrorTx: baseTx("0.0.453351", {
+      name: HEDERA_TRANSACTION_NAMES.ContractCall,
+      charged_tx_fee: 35040000,
+      transfers: [
+        { account: "0.0.98", amount: 35040000 },
+        { account: "0.0.453351", amount: -34507603 },
+        { account: CONTRACT, amount: -532397 },
+      ],
+      token_transfers: [
+        { token_id: "0.0.456858", account: CONTRACT, amount: -10 },
+        { token_id: "0.0.456858", account: "0.0.453351", amount: 10 },
+      ],
+    }),
+    addresses: ["0.0.453351", CONTRACT],
+  },
+  {
+    name: "token transfer paid by an account that moves no token",
+    mirrorTx: baseTx(ACCOUNT, {
+      transfers: [
+        { account: ACCOUNT, amount: -FEE },
+        { account: NODE, amount: FEE },
+      ],
+      token_transfers: [
+        { token_id: "0.0.456858", account: PEER, amount: -10 },
+        { token_id: "0.0.456858", account: CONTRACT, amount: 10 },
+      ],
+    }),
+    addresses: [ACCOUNT, PEER, CONTRACT],
+  },
+  {
     name: "HBAR transfer that collects a staking reward",
     mirrorTx: baseTx(ACCOUNT, {
       transfers: [

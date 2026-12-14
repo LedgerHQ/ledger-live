@@ -10,5 +10,5 @@ const transaction = new Transaction({
 runSendTest({
   transaction,
   tmsLinks: ["B2CQA-2815"],
-  tags: ["@NanoSP", "@LNS", "@NanoX", "@Stax", "@Flex", "@NanoGen5", "@cardano", "@family-cardano"],
+  tags: ["@NanoSP", "@NanoX", "@Stax", "@Flex", "@NanoGen5", "@cardano", "@family-cardano"],
 });

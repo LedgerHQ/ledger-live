@@ -1,5 +1,10 @@
 export const RECEIVE_FLOW = "receive";
 
+const MODULAR_DRAWER_RECEIVE_FLOW = "receive_flow";
+
+export const toTrackingFlow = (flow: string): string =>
+  flow === MODULAR_DRAWER_RECEIVE_FLOW ? RECEIVE_FLOW : flow;
+
 /** The `page` values of the receive flow, as the tracking plan names them. */
 export const RECEIVE_PAGES = {
   confirmation: "Receive - Confirmation",

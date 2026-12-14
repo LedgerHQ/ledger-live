@@ -6,7 +6,8 @@
 #
 # Optional environment:
 #   AVD_OPTIONS       — extra emulator flags (word-split like the workflow; may be empty)
-#   EMULATOR_SERIALS  — space-separated adb serials (default: emulator-5554 emulator-5556 emulator-5558)
+#   EMULATOR_SERIALS  — space-separated adb serials, one port per AVD in order
+#                       (default: emulator-5554 emulator-5556 emulator-5558)
 #   EMULATOR_CORE_DUMPS — non-empty to keep qemu core dumps (emulator diagnostics)
 #
 # Requires: ANDROID_HOME, adb on PATH, prlimit
@@ -72,15 +73,26 @@ if [[ "${#SERIALS[@]}" -ne "$_EXPECTED_EMULATOR_COUNT" ]]; then
   log "ERROR: expected $_EXPECTED_EMULATOR_COUNT serials in EMULATOR_SERIALS, got ${#SERIALS[@]}"
   exit 1
 fi
+# adb only finds emulators by itself on even ports from 5554 to 5584.
+for serial in "${SERIALS[@]}"; do
+  port="${serial#emulator-}"
+  if [[ ! "$serial" =~ ^emulator-[0-9]+$ ]] || ((port < 5554 || port > 5584 || port % 2)); then
+    log "ERROR: $serial in EMULATOR_SERIALS is not emulator-<even port from 5554 to 5584>"
+    exit 1
+  fi
+done
 
 AVD_NAMES=("$AVD_NAME" "${AVD_NAME}_2" "${AVD_NAME}_3")
 
 log "🛫 Starting emulators..."
-i=1
-for avd in "${AVD_NAMES[@]}"; do
+for i in "${!AVD_NAMES[@]}"; do
+  # A fixed port per AVD, so a serial that fails to boot names its AVD. With -port, the emulator
+  # also starts no gRPC server: started together without it, they raced to create its JWK folder
+  # and one aborted ("Failed to create jwk directory").
+  port="${SERIALS[$i]#emulator-}"
   # shellcheck disable=SC2086
-  "$ANDROID_HOME/emulator/emulator" -avd "$avd" ${AVD_OPTIONS:-} -no-snapshot-save 2>&1 | ts "EMU$i" &
-  i=$((i + 1))
+  "$ANDROID_HOME/emulator/emulator" -avd "${AVD_NAMES[$i]}" -port "$port" ${AVD_OPTIONS:-} \
+    -no-snapshot-save 2>&1 | ts "EMU$((i + 1))" &
 done
 
 log "⏳ Waiting for $_EXPECTED_EMULATOR_COUNT emulators to connect..."

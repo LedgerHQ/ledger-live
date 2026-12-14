@@ -61,9 +61,12 @@ type UTXOStatus =
     }
   | { excluded: false; reason?: undefined };
 
+/** Transactions spend only confirmed outputs and the account's own unconfirmed change. */
+export const isUnconfirmedReceivedUtxo = (utxo: BitcoinOutput): boolean =>
+  !utxo.blockHeight && !utxo.isChange;
+
 export const getUTXOStatus = (utxo: BitcoinOutput, utxoStrategy: UtxoStrategy): UTXOStatus => {
-  if (!utxo.blockHeight && !utxo.isChange) {
-    // exclude pending and not change utxo
+  if (isUnconfirmedReceivedUtxo(utxo)) {
     return {
       excluded: true,
       reason: "pickPendingUtxo",

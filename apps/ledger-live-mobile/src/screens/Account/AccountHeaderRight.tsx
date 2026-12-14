@@ -12,7 +12,7 @@ import TokenContextualModal from "../Settings/Accounts/TokenContextualModal";
 import type { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
 import type { AccountsNavigatorParamList } from "~/components/RootNavigator/types/AccountsNavigator";
 import { Flex } from "@ledgerhq/native-ui";
-import { WalletConnectAction } from "../WalletCentricAsset/WalletConnectHeader";
+import { WalletConnectAction } from "./WalletConnectHeader";
 import { isWalletConnectSupported } from "@ledgerhq/live-common/walletConnect/index";
 
 export default function AccountHeaderRight() {
@@ -40,7 +40,9 @@ export default function AccountHeaderRight() {
 
   useEffect(() => {
     if (!account) {
-      navigation.navigate(ScreenName.Accounts);
+      navigation.navigate(ScreenName.CryptoAddresses, {
+        sourceScreenName: ScreenName.Account,
+      });
     }
   }, [account, navigation]);
 

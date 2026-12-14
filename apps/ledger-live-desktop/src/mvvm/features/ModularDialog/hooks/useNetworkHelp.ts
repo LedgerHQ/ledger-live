@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ModularDrawerLocation } from "@ledgerhq/live-common/modularDrawer/enums";
 import { getCurrentTrackingPage, track } from "@shared/analytics";
+import { toTrackingFlow } from "@features/flow-receive";
 import { MODULAR_DIALOG_STEP, type ModularDialogStep } from "../types";
 
 export type NetworkHelp = Readonly<{
@@ -26,7 +27,11 @@ export function useNetworkHelp(
   }, [isShown]);
 
   const open = useCallback(() => {
-    track("button_clicked", { button: "Learn more", flow, page: getCurrentTrackingPage() });
+    track("button_clicked", {
+      button: "Learn more",
+      flow: toTrackingFlow(flow),
+      page: getCurrentTrackingPage(),
+    });
     setIsOpen(true);
   }, [flow]);
   const close = useCallback(() => setIsOpen(false), []);

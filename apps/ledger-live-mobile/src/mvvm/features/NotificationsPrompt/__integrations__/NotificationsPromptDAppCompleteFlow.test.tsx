@@ -16,6 +16,7 @@ import {
   withFlagOverrides,
 } from "@tests/test-renderer";
 import storage from "LLM/storage";
+import { i18n } from "~/context/Locale";
 import GlobalDrawers from "~/GlobalDrawers";
 import WebPlatformPlayer from "~/components/WebPlatformPlayer";
 import { MockedAccounts } from "LLM/features/Accounts/__integrations__/mockedAccounts";
@@ -69,8 +70,8 @@ const broadcastOperation: Operation = {
 
 let callTransactionBroadcast: (() => void) | undefined;
 // Capture WalletAPI transaction.broadcast so the test can trigger dApp completion directly.
-jest.mock("@ledgerhq/live-common/wallet-api/react", () => {
-  const actual = jest.requireActual("@ledgerhq/live-common/wallet-api/react");
+jest.mock("@ledgerhq/live-common/wallet-api/react/useWalletAPIServer", () => {
+  const actual = jest.requireActual("@ledgerhq/live-common/wallet-api/react/useWalletAPIServer");
 
   return {
     ...actual,
@@ -85,7 +86,10 @@ jest.mock("@ledgerhq/live-common/wallet-api/react", () => {
           );
 
         return {
+          widgetLoaded: false,
           onMessage: jest.fn(),
+          onLoad: jest.fn(),
+          onReload: jest.fn(),
           onLoadError: jest.fn(),
           server: undefined,
         };
@@ -193,13 +197,13 @@ describe("NotificationsPrompt dApp complete flow", () => {
           ...state.notifications,
           permissionStatus: AuthorizationStatus.NOT_DETERMINED,
         },
+        settingsNotifications: {
+          ...state.settingsNotifications,
+          areNotificationsAllowed: true,
+        },
         settings: {
           ...state.settings,
           readOnlyModeEnabled: false,
-          notifications: {
-            ...state.settings.notifications,
-            areNotificationsAllowed: true,
-          },
         },
       })),
     });
@@ -223,7 +227,7 @@ describe("NotificationsPrompt dApp complete flow", () => {
     });
 
     expect(webview).toBeVisible();
-    expect(screen.queryByText(/allow notifications/i)).toBeNull();
+    expect(screen.queryByText(i18n.t("notifications.prompt.allow"))).toBeNull();
     expect(track).not.toHaveBeenCalledWith(
       "attempt_to_trigger_push_notification_drawer_after_action",
       expect.objectContaining({ action: "dapp_complete" }),
@@ -254,7 +258,7 @@ describe("NotificationsPrompt dApp complete flow", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText(/allow notifications/i)).toBeVisible();
+      expect(screen.getByText(i18n.t("notifications.prompt.allow"))).toBeVisible();
     });
     expect(track).toHaveBeenCalledWith("attempt_to_trigger_push_notification_drawer_after_action", {
       action: "dapp_complete",
@@ -281,7 +285,7 @@ describe("NotificationsPrompt dApp complete flow", () => {
       jest.runOnlyPendingTimers();
     });
 
-    expect(screen.queryByText(/allow notifications/i)).toBeNull();
+    expect(screen.queryByText(i18n.t("notifications.prompt.allow"))).toBeNull();
     expect(track).not.toHaveBeenCalledWith(
       "attempt_to_trigger_push_notification_drawer_after_action",
       expect.objectContaining({ action: "dapp_complete" }),

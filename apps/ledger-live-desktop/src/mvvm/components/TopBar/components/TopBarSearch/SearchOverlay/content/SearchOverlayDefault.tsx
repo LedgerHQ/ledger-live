@@ -1,5 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { PerpsSearchSection } from "@features/flow-perps-asset-entry-points";
+import { getCurrentTrackingPage } from "@shared/analytics";
 import { StocksSectionView } from "LLD/features/Stocks/StocksSectionView";
 import { AssetSuggestionsSection } from "LLD/features/SearchAssets/AssetSuggestionsSection";
 import { useSearchOverlay } from "../SearchOverlayContext";
@@ -7,8 +9,13 @@ import { CRYPTOS_SUGGESTION_LIMIT, STOCKS_SUGGESTION_LIMIT } from "../useAssetSe
 
 export function SearchOverlayDefault() {
   const { t } = useTranslation();
-  const { suggestions, navigateToAsset, navigateToMarket, navigateToStocksMarket } =
-    useSearchOverlay();
+  const {
+    suggestions,
+    navigateToAsset,
+    navigateToMarket,
+    navigateToStocksMarket,
+    navigateToPerps,
+  } = useSearchOverlay();
 
   return (
     <div className="flex flex-col gap-24" data-testid="search-overlay-default">
@@ -29,7 +36,7 @@ export function SearchOverlayDefault() {
         scrollContainerClassName="px-16"
         hideListGradient
       />
-      {/* Perps section (LIVE-29947) */}
+      <PerpsSearchSection page={getCurrentTrackingPage()} onOpenPerps={navigateToPerps} />
     </div>
   );
 }

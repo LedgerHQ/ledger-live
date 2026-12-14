@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useCallback } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { InfiniteLoader } from "@ledgerhq/react-ui";
+import { Spinner } from "@ledgerhq/lumen-ui-react";
 import { cn } from "LLD/utils/cn";
 
 interface VirtualItem {
@@ -87,7 +87,7 @@ type VirtualListProps<T> = {
 
 const DefaultLoadingComponent = () => (
   <div className="flex h-[76px] items-center justify-center">
-    <InfiniteLoader />
+    <Spinner size={24} />
   </div>
 );
 
@@ -219,7 +219,7 @@ export const VirtualList = <T,>({
               key={virtualRow.index}
               data-index={virtualRow.index}
               ref={rowVirtualizer.measureElement}
-              className="absolute top-0 left-0 w-full"
+              className="absolute top-0 start-0 w-full"
               style={{
                 transform: `translateY(${virtualRow.start}px)`,
                 height: `${resolveItemHeight(virtualRow.index)}px`,
@@ -231,7 +231,7 @@ export const VirtualList = <T,>({
         })}
         {bottomComponent && (
           <div
-            className="absolute left-0 w-full"
+            className="absolute start-0 w-full"
             style={{ top: `${rowVirtualizer.getTotalSize()}px` }}
           >
             {bottomComponent}

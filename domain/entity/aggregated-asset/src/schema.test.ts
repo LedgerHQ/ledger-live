@@ -27,6 +27,10 @@ describe("CryptoAssetMetaSchema", () => {
     expect(() => CryptoAssetMetaSchema.parse({ ...valid, assetsIds: { ethereum: 42 } })).toThrow();
   });
 
+  it("throws when assetsIds maps to an empty currency id", () => {
+    expect(() => CryptoAssetMetaSchema.parse({ ...valid, assetsIds: { ethereum: "" } })).toThrow();
+  });
+
   /*
    * Empty strings are accepted deliberately: DADA sends them and the current transform throws on
    * an empty id rather than dropping the asset. Tightening this is LIVE-35233, not here.

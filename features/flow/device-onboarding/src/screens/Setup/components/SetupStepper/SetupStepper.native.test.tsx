@@ -3,29 +3,15 @@ import { I18nTestProvider } from "@shared/i18n/testing";
 import { render, renderHook, screen, within } from "@testing-library/react-native";
 import { SetupStepper } from "./SetupStepper";
 import type { SetupStepperProps } from "./types";
-import { setupStepperTestIds } from "../../../../testIds";
+import { setupStepperTestIds, stageDescriptionTestId, stageTitleTestId } from "../../../../testIds";
 import type { SetupStage } from "../../../../logic/toSetupStage";
 import { useSetupStepperViewModel } from "./useSetupStepperViewModel";
+import { englishCopy } from "../../../../__tests__/englishCopy";
+import { fillCopy } from "../../../../__tests__/fillCopy";
 
-const COPY = {
-  en: {
-    translation: {
-      "deviceOnboarding.setup.checks.title": "Genuine & OS check",
-      "deviceOnboarding.setup.checks.description": "Verifying your device",
-      "deviceOnboarding.setup.checks.successDescription": "Your device is genuine and safe to use",
-      "deviceOnboarding.setup.checks.notUpToDateDescription": "Your device is not up-to-date",
-      "deviceOnboarding.setup.genuine.title": "Ledger Genuine Check",
-      "deviceOnboarding.setup.genuine.description": "Confirming Ledger OS is safe to use.",
-      "deviceOnboarding.setup.genuine.successDescription": "Ledger OS is genuine and safe to use.",
-      "deviceOnboarding.setup.osCheck.title": "Ledger OS version check",
-      "deviceOnboarding.setup.osCheck.description": "Checking...",
-      "deviceOnboarding.setup.naming.title": "Device name",
-      "deviceOnboarding.setup.naming.description": "Give your {{productName}} a unique name",
-      "deviceOnboarding.setup.pin.title": "PIN creation",
-      "earlySecurityCheck.genuineCheckNonGenuineDrawer.title": "Device not genuine",
-    },
-  },
-};
+const onboarding = englishCopy.deviceOnboarding;
+
+const COPY = { en: { translation: englishCopy } };
 
 function stage(overrides: Partial<SetupStage>): SetupStage {
   return { index: 0, total: 5, kind: "checks", indicator: "loading", ...overrides };
@@ -69,22 +55,38 @@ describe("SetupStepper", () => {
       label: "3/4",
       completedSteps: 2,
       totalSteps: 4,
-      title: "PIN creation",
+      title: onboarding.setup.pin.title,
     });
+  });
+
+  it("should tag the stage title with the stage kind", () => {
+    renderStepper({ stage: stage({ index: 2, kind: "pin" }) });
+
+    expect(screen.getByTestId(stageTitleTestId("pin"))).toHaveTextContent(
+      onboarding.setup.pin.title,
+    );
+  });
+
+  it("should tag the description with the stage detail", () => {
+    renderStepper({ stage: stage({ index: 3, kind: "restore", detail: "recoveryPhrase" }) });
+
+    expect(
+      screen.getByTestId(stageDescriptionTestId("restore", "recoveryPhrase")),
+    ).toHaveTextContent(onboarding.setup.restore.recoveryPhraseDescription);
   });
 
   it("should show the genuine check alone with its progress", () => {
     const stepper = renderStepper({ stage: stage({ kind: "genuine" }) });
 
-    expect(stepper.getByText("Ledger Genuine Check")).toBeVisible();
-    expect(stepper.getByText("Confirming Ledger OS is safe to use.")).toBeVisible();
+    expect(stepper.getByText(onboarding.setup.genuine.title)).toBeVisible();
+    expect(stepper.getByText(onboarding.setup.genuine.description)).toBeVisible();
     expect(screen.getByTestId(setupStepperTestIds.stageLoading)).toBeVisible();
   });
 
   it("should confirm a passed genuine check", () => {
     const stepper = renderStepper({ stage: stage({ kind: "genuine", indicator: "success" }) });
 
-    expect(stepper.getByText("Ledger OS is genuine and safe to use.")).toBeVisible();
+    expect(stepper.getByText(onboarding.setup.genuine.successDescription)).toBeVisible();
     expect(screen.getByTestId(setupStepperTestIds.stageSuccess)).toBeVisible();
   });
 
@@ -92,8 +94,8 @@ describe("SetupStepper", () => {
     const stepper = renderStepper({ stage: stage({ index: 4, kind: "osCheck" }) });
 
     expect(viewModel({ stage: stage({ index: 4, kind: "osCheck" }) }).label).toBe("5/5");
-    expect(stepper.getByText("Ledger OS version check")).toBeVisible();
-    expect(stepper.getByText("Checking...")).toBeVisible();
+    expect(stepper.getByText(onboarding.setup.osCheck.title)).toBeVisible();
+    expect(stepper.getByText(onboarding.setup.osCheck.description)).toBeVisible();
   });
 
   it("should end the OS version check without a description once up to date", () => {
@@ -101,8 +103,8 @@ describe("SetupStepper", () => {
       stage: stage({ index: 4, kind: "osCheck", indicator: "success" }),
     });
 
-    expect(stepper.queryByText("Checking...")).toBeNull();
-    expect(stepper.queryByText("Your device is not up-to-date")).toBeNull();
+    expect(stepper.queryByText(onboarding.setup.osCheck.description)).toBeNull();
+    expect(stepper.queryByText(onboarding.setup.checks.notUpToDateDescription)).toBeNull();
   });
 
   it("should end the OS version check as not up to date when the update was skipped", () => {
@@ -111,7 +113,7 @@ describe("SetupStepper", () => {
       firmwareDeclined: true,
     });
 
-    expect(stepper.getByText("Your device is not up-to-date")).toBeVisible();
+    expect(stepper.getByText(onboarding.setup.checks.notUpToDateDescription)).toBeVisible();
   });
 
   it("should show no progress while the checks wait for the user", () => {
@@ -124,20 +126,30 @@ describe("SetupStepper", () => {
   it("should say the device is not genuine once the paused checks found it", () => {
     const stepper = renderStepper({ checksIdle: true, notGenuine: true });
 
-    expect(stepper.getByText("Device not genuine")).toBeVisible();
+    expect(
+      stepper.getByText(
+        fillCopy(englishCopy.earlySecurityCheck.genuineCheckNonGenuineDrawer.title, {
+          productName: "Ledger Nano X",
+        }),
+      ),
+    ).toBeVisible();
   });
 
   it("should name the product in the device name step", () => {
     const stepper = renderStepper({ stage: stage({ index: 1, kind: "naming" }) });
 
-    expect(stepper.getByText("Give your Ledger Nano X a unique name")).toBeVisible();
+    expect(
+      stepper.getByText(
+        fillCopy(onboarding.setup.naming.description, { productName: "Ledger Nano X" }),
+      ),
+    ).toBeVisible();
   });
 
   it("should let the bottom glow show through the card", () => {
     renderStepper();
 
-    expect(screen.getByTestId(setupStepperTestIds.stepper).props.lx).toMatchObject({
-      backgroundColor: "surfaceTransparent",
+    expect(screen.getByTestId(setupStepperTestIds.stepper).props.style).toMatchObject({
+      backgroundColor: "rgba(0, 0, 0, 0.06)",
     });
   });
 });

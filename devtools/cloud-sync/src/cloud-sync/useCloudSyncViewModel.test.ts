@@ -1,8 +1,9 @@
 import { renderHook, act } from "@testing-library/react";
 import { useCloudSyncViewModel } from "./useCloudSyncViewModel";
+import type { CloudSyncAuth, CloudSyncKey } from "@shared/cloud-sync";
 import type { CloudSyncDevToolProps } from "../types";
 
-const mockPull = jest.fn(() => Promise.resolve());
+const mockPull = jest.fn((..._args: unknown[]) => Promise.resolve());
 const mockPush = jest.fn(() => Promise.resolve());
 const mockDestroy = jest.fn(() => Promise.resolve());
 const mockUnsubscribe = jest.fn();
@@ -27,6 +28,8 @@ jest.mock("@shared/cloud-sync", () => ({
 
 const TRUSTCHAIN = { rootId: "root", walletSyncEncryptionKey: "key", applicationPath: "path" };
 const MEMBER_CREDENTIALS = { pubkey: "pub", privatekey: "priv" };
+const KEY = expect.objectContaining({ rootId: "root", path: "path" });
+const AUTH = expect.any(Function);
 
 function buildProps(overrides: Partial<CloudSyncDevToolProps> = {}): CloudSyncDevToolProps {
   return {
@@ -117,7 +120,7 @@ describe("useCloudSyncViewModel", () => {
     await act(async () => {
       await result.current.pull();
     });
-    expect(mockPull).toHaveBeenCalledWith(TRUSTCHAIN, MEMBER_CREDENTIALS);
+    expect(mockPull).toHaveBeenCalledWith(KEY, AUTH);
   });
 
   it("push is a no-op when liveState is null", async () => {
@@ -150,7 +153,7 @@ describe("useCloudSyncViewModel", () => {
     await act(async () => {
       await result.current.push();
     });
-    expect(mockPush).toHaveBeenCalledWith(TRUSTCHAIN, MEMBER_CREDENTIALS, { k: "v" });
+    expect(mockPush).toHaveBeenCalledWith(KEY, AUTH, { k: "v" });
   });
 
   it("destroy is a no-op when liveState is null", async () => {
@@ -170,7 +173,44 @@ describe("useCloudSyncViewModel", () => {
     await act(async () => {
       await result.current.destroy();
     });
-    expect(mockDestroy).toHaveBeenCalledWith(TRUSTCHAIN, MEMBER_CREDENTIALS);
+    expect(mockDestroy).toHaveBeenCalledWith(KEY, AUTH);
+  });
+
+  it("maps the key and the auth to the v1 SDK of createSdk", async () => {
+    const trustchainSdk = {
+      withAuth: jest.fn(async (_t: unknown, _m: unknown, job: (jwt: never) => unknown) =>
+        job({ accessToken: "jwt" } as never),
+      ),
+      encryptUserData: jest.fn(async (_t: unknown, data: Uint8Array) => data),
+      decryptUserData: jest.fn(async (_t: unknown, data: Uint8Array) => data),
+    };
+    const { result } = renderHook(() =>
+      useCloudSyncViewModel(
+        buildProps({
+          createSdk: () => trustchainSdk as never,
+          liveState: { trustchain: TRUSTCHAIN, memberCredentials: MEMBER_CREDENTIALS },
+        }),
+      ),
+    );
+    await act(async () => {
+      await result.current.pull();
+    });
+    const [key, auth] = mockPull.mock.calls[0] as [CloudSyncKey, CloudSyncAuth];
+    const bytes = new Uint8Array([1]);
+    const job = jest.fn(async () => "done");
+
+    await key.encrypt(bytes);
+    await key.decrypt(bytes);
+    await auth(job, "refresh");
+
+    expect(trustchainSdk.encryptUserData).toHaveBeenCalledWith(TRUSTCHAIN, bytes);
+    expect(trustchainSdk.decryptUserData).toHaveBeenCalledWith(TRUSTCHAIN, bytes);
+    expect(trustchainSdk.withAuth).toHaveBeenCalledWith(
+      TRUSTCHAIN,
+      MEMBER_CREDENTIALS,
+      job,
+      "refresh",
+    );
   });
 
   it("listen is a no-op when liveState is null", async () => {
@@ -294,6 +334,39 @@ describe("useCloudSyncViewModel", () => {
         liveState: { trustchain: TRUSTCHAIN, memberCredentials: MEMBER_CREDENTIALS },
         cloudSyncApiBaseUrl: "http://cloud-sync-2.test",
         trustchainApiBaseUrl: "http://trustchain.test",
+      });
+    });
+
+    expect(result.current.listening).toBe(false);
+    expect(mockUnsubscribe).toHaveBeenCalledTimes(1);
+  });
+
+  it("SDK cleanup effect unsubscribes and resets listening when trustchainApiBaseUrl changes", async () => {
+    const stableCreateSdk = buildProps().createSdk;
+    const liveState = { trustchain: TRUSTCHAIN, memberCredentials: MEMBER_CREDENTIALS };
+    const { result, rerender } = renderHook(
+      (props: CloudSyncDevToolProps) => useCloudSyncViewModel(props),
+      {
+        initialProps: {
+          createSdk: stableCreateSdk,
+          liveState,
+          cloudSyncApiBaseUrl: "http://cloud-sync.test",
+          trustchainApiBaseUrl: "http://trustchain-1.test",
+        },
+      },
+    );
+
+    await act(async () => {
+      await result.current.listen();
+    });
+    expect(result.current.listening).toBe(true);
+
+    act(() => {
+      rerender({
+        createSdk: stableCreateSdk,
+        liveState,
+        cloudSyncApiBaseUrl: "http://cloud-sync.test",
+        trustchainApiBaseUrl: "http://trustchain-2.test",
       });
     });
 

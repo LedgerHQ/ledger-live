@@ -20,12 +20,15 @@ import {
   listFeeOptions,
   listOperations,
   buildEnergyRentRequest,
+  checkEnergyRentEligibility,
 } from "../logic";
 import { TRONIFY_FEE_OPTION_ID } from ".";
+import { TRONIFY_PAY_ASSET } from "../logic/constants";
 import { findBlock, getLastBlock } from "../network";
 
 jest.mock("../logic", () => ({
   buildEnergyRentRequest: jest.fn(),
+  checkEnergyRentEligibility: jest.fn(),
   broadcast: jest.fn(),
   combine: jest.fn(),
   craftRawTransaction: jest.fn((rawDataHex: string) => ({ transaction: rawDataHex })),
@@ -376,6 +379,8 @@ test("createSponsoredSendApi exposes the energy-rent seam methods", () => {
   expect(typeof seam.rentPayment).toBe("function");
   expect(typeof seam.reservationDedupKey).toBe("function");
   expect(typeof seam.classifyRentOrderError).toBe("function");
+  expect(typeof seam.checkEligibility).toBe("function");
+  expect(typeof seam.paysFeeIn).toBe("function");
   expect(seam).toMatchObject({
     feeOptionId: TRONIFY_FEE_OPTION_ID,
     providerName: "Tronify",
@@ -401,4 +406,42 @@ test("createSponsoredSendApi hands the fee approved on Review to the energy-rent
     intent,
     3_210_580n,
   );
+});
+
+test("createSponsoredSendApi.checkEligibility resolves Tronify's answer for the configured provider", async () => {
+  const config = {} as TronCoinConfig;
+  const seamContext: TronContext = {
+    logger: jest.fn(),
+    config: jest.fn<Promise<TronCoinConfig>, []>().mockResolvedValue(config),
+  };
+  jest.mocked(checkEnergyRentEligibility).mockResolvedValueOnce("blocked");
+
+  await expect(createSponsoredSendApi(seamContext).checkEligibility()).resolves.toBe("blocked");
+  expect(jest.mocked(checkEnergyRentEligibility)).toHaveBeenCalledWith(seamContext.logger, config);
+});
+
+test("createSponsoredSendApi.checkEligibility rejects when the check fails", async () => {
+  const seamContext: TronContext = {
+    logger: jest.fn(),
+    config: jest.fn<Promise<TronCoinConfig>, []>().mockResolvedValue({} as TronCoinConfig),
+  };
+  jest.mocked(checkEnergyRentEligibility).mockRejectedValueOnce(new Error("timeout"));
+
+  await expect(createSponsoredSendApi(seamContext).checkEligibility()).rejects.toThrow("timeout");
+});
+
+test("createSponsoredSendApi.paysFeeIn is true for the asset Tronify takes, USDT TRC20, only", () => {
+  const seam = createSponsoredSendApi({
+    logger: jest.fn(),
+    config: jest.fn<Promise<TronCoinConfig>, []>(),
+  });
+
+  expect(seam.paysFeeIn({ type: "trc20", assetReference: TRONIFY_PAY_ASSET.assetReference })).toBe(
+    true,
+  );
+  expect(seam.paysFeeIn({ type: "trc20", assetReference: "TOther" })).toBe(false);
+  expect(seam.paysFeeIn({ type: "trc10", assetReference: TRONIFY_PAY_ASSET.assetReference })).toBe(
+    false,
+  );
+  expect(seam.paysFeeIn({ type: "native" })).toBe(false);
 });

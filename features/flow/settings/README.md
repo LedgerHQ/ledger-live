@@ -15,7 +15,7 @@ The sections come with the next tickets of the
 | Export                     | Entry     | Purpose                                                                                        |
 | -------------------------- | --------- | ---------------------------------------------------------------------------------------------- |
 | `SettingsPage`             | `/web`    | Desktop page: title and one tab per section, plus Debug when `developerMode`; the app renders the content |
-| `SettingsGate`             | `/web`    | New page behind `newSettings`, legacy Settings otherwise and for Experimental, Developer; outside `developerMode`, no Debug tab and General instead of its address (`onUnavailableSection` lets the app replace it) |
+| `SettingsGate`             | `/web`    | New page behind `newSettings`, legacy Settings otherwise and for Experimental, Developer; outside `developerMode`, no Debug tab and General instead of its address; `onReplaceSection` lets the app replace a legacy or unavailable address |
 | `SettingsSection`          | `.`       | Block of rows with an optional title                                                           |
 | `SettingsRow`              | `.`       | Icon, title, description with an optional link, and a trailing element                         |
 | `SETTINGS_SECTIONS`        | `.`       | General, Asset management, Security, Privacy, About, and Debug (developer, desktop tab only)    |
@@ -26,20 +26,44 @@ The sections come with the next tickets of the
 | `SettingsHomeGate`         | `/native` | New home behind `newSettings` (tracks `Page Settings`), legacy home otherwise                  |
 | `useIsSettingsHomeEnabled` | `/native` | Whether the new home is on, for the header the app's navigator sets                            |
 | `SettingsScrollView`       | `/native` | Scroll view of a Settings screen, its content padded off the bottom safe area                  |
-
-On mobile, `onSwitchToLegacySettings` adds a last row to the home, "Back to previous Settings",
-for users without the Debug menu. The app turns `newSettings` off on that device with a local
-override, so the legacy home shows right away and stays after a restart.
+| `LegacySettingsGate`       | `/native` | Screen of a legacy address: what it leads to behind `newSettings`, the legacy screen otherwise |
+| `toNewSettingsDestination` | `.`       | Section or standalone page a legacy address leads to, `null` for any other address             |
 
 Help is a standalone page, not a section: with `newSettings` on, `getSettingsRoute` returns
 `standalonePage: "help"` for `/settings/help`, and `SettingsGate` renders what the app's
 `renderStandalonePage` gives, without the section tabs. It is the page of
 `@features/flow-settings-help`, which mobile also renders as its My Wallet Help screen.
 
-A row's trailing element is a chevron, an external link, a toggle, a value, a select, a button or
-a picker (a value that opens the section's own picker, e.g. the desktop region dialog). A select can
+## Entry points and legacy addresses
+
+Deeplinks and in-app links still use the addresses of the legacy Settings. With `newSettings` on,
+`toNewSettingsDestination` gives where each one leads:
+
+| Legacy address         | New destination        |
+| ---------------------- | ---------------------- |
+| `general`, `display`   | General section        |
+| `accounts`             | Asset management section |
+| `about`                | About section          |
+| `notifications`        | Notifications section  |
+| `help`                 | Help page              |
+
+On desktop, `getSettingsRoute` selects that section and `SettingsGate` calls `onReplaceSection`, so
+`/settings/accounts` becomes `/settings/assetManagement`. On mobile, each legacy screen renders
+`LegacySettingsGate` with its address: the legacy screen with the flag off, otherwise the gate
+calls `onReplaceSection` so the app replaces the legacy screen by the new section in its stack, or
+shows the page `renderStandalonePage` gives. With the flag on, a section then has one route only.
+Experimental and Developer keep their legacy pages.
+
+A row's trailing element is a chevron, an external link, a toggle, a value, a select, a button,
+segments (Lumen `SegmentedControl`), a text input with an apply button, a stepper (minus and plus
+buttons around a number field, kept between `min` and `max`, stepping by `step`, 1 by default; a
+decimal step makes the field take decimals), a picker (a value that
+opens the section's own picker, e.g. the desktop region dialog), or actions: buttons, then an
+optional "more" menu (a Lumen `Menu` on web, a `MenuList` in a sheet on mobile). A row can also show a `field`
+under its title and description: a full-width text input with an apply button and a message. A select can
 carry a search field (`search`, matching the label, description or value with
-`matchesSettingsOption`), and each option a `description` and a `shortLabel` for the closed select.
+`matchesSettingsOption`), a `placeholder` shown while no option is selected, and each option a
+`description` and a `shortLabel` for the closed select.
 On mobile, the select opens its options in a bottom sheet (Lumen `SelectList`), like the web
 select opens its list: render the Settings under `QueuedBottomSheetsProvider`.
 
@@ -118,6 +142,17 @@ in `src/ports/sections/<section>.ts`, a handler in each app, and a row in the ta
 
 Side effects that need the app stay in the app: desktop main-process IPC, native modules and app
 restart. The tracking events of a screen stay in its view.
+
+## Tracking
+
+The [Settings tracking plan](https://ledgerhq.atlassian.net/wiki/spaces/WXP/pages/7741931592/Settings+-+Tracking+Plan) names live in `logic/settingsTracking.ts`: `SETTINGS_TRACKING_PAGES` for the `page`
+values, and `trackSettingChanged`, `trackSettingsToggle` and `trackSettingsButton` for the
+`setting_changed`, `toggle_clicked` and `button_clicked` events. `trackSettingChanged` sends nothing
+when the value picked is the current one. Mobile sends them; desktop keeps its legacy events until
+[LIVE-42333](https://ledgerhq.atlassian.net/browse/LIVE-42333). The `newSettings` flag value comes
+with every event as a property set by the app.
+
+`useIsNewSettingsEnabled` reads the `newSettings` flag.
 
 ## Sections in their own package
 

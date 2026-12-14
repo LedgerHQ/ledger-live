@@ -12,6 +12,7 @@ export const tools = {
   "cloud-sync": platform.cloudSync,
   "device-onboarding": engagement.deviceOnboarding,
   "account-balance": walletXp.accountBalance,
+  "account-staking": walletXp.accountStaking,
   "account-operation": walletXp.accountOperation,
   "account-balance-history": walletXp.accountBalanceHistory,
   "account-portfolio": platform.accountPortfolio,
@@ -22,7 +23,8 @@ export const tools = {
   "app-config": platform.appConfig,
   "account-name": platform.accountName,
   "account-receive": platform.accountReceive,
-  "account-status": platform.accountStatus,
+  "account-existence": platform.accountExistence,
+  "account-gate": platform.accountGate,
   "mock-accounts": platform.mockAccounts,
   "account-detail": walletXp.accountDetail,
   "coin-config": coinIntegration.coinConfig,
@@ -33,6 +35,8 @@ export const tools = {
   "modular-drawer": walletXp.modularDrawer,
   "crypto-assets-list": walletXp.cryptoAssetsList,
   "wallet-features": walletXp.walletFeatures,
+  contacts: walletXp.contacts,
+  toasts: walletXp.toasts,
 } as const;
 
 /**
@@ -58,6 +62,7 @@ export type DevToolConfig =
   | { id: "cloud-sync"; config: platform.CloudSyncDevToolProps }
   | { id: "device-onboarding"; config: engagement.DeviceOnboardingToolProps }
   | { id: "account-balance"; config: walletXp.AccountBalanceToolProps }
+  | { id: "account-staking"; config: walletXp.AccountStakingToolProps }
   | { id: "account-operation"; config: walletXp.AccountOperationToolProps }
   | { id: "account-balance-history"; config: walletXp.AccountBalanceHistoryToolProps }
   | { id: "account-portfolio"; config: platform.AccountPortfolioToolProps }
@@ -67,7 +72,8 @@ export type DevToolConfig =
   | { id: "app-config"; config: platform.AppConfigToolProps }
   | { id: "account-name"; config: platform.AccountNameToolProps }
   | { id: "account-receive"; config: platform.AccountReceiveToolProps }
-  | { id: "account-status"; config: platform.AccountStatusToolProps }
+  | { id: "account-existence"; config: platform.AccountExistenceToolProps }
+  | { id: "account-gate"; config: platform.AccountGateToolProps }
   | { id: "mock-accounts"; config: platform.MockAccountsToolProps }
   | { id: "account-detail"; config: walletXp.AccountDetailToolProps }
   | { id: "coin-config"; config: coinIntegration.CoinConfigToolProps }
@@ -78,4 +84,6 @@ export type DevToolConfig =
   | { id: "modular-drawer"; config: walletXp.ModularDrawerToolProps }
   | { id: "crypto-assets-list"; config: walletXp.CryptoAssetsListToolProps }
   | { id: "wallet-features"; config: walletXp.WalletFeaturesToolProps }
-  | { id: "account-discovery"; config: platform.AccountDiscoveryToolProps };
+  | { id: "account-discovery"; config: platform.AccountDiscoveryToolProps }
+  | { id: "contacts"; config: walletXp.ContactsToolProps }
+  | { id: "toasts"; config: walletXp.ToastsToolProps };

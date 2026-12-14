@@ -5,14 +5,14 @@ import { messageWithIntent as mockMessageWithIntent } from "@mysten/sui/cryptogr
 import { toSerializedSignature as mockToSerializedSignature } from "@mysten/sui/cryptography";
 import { verifyTransactionSignature as mockVerifyTransactionSignature } from "@mysten/sui/verify";
 import BigNumber from "bignumber.js";
+import { lastValueFrom } from "rxjs";
 import { take } from "rxjs/operators";
-import coinConfig from "../config";
+import { makeSuiConfig, makeSuiContext } from "../test/context";
 import { SuiAddressBalanceAppUpdateRequired } from "../errors";
 import type { SuiAccount, SuiSigner, Transaction, SuiSignedOperation } from "../types";
 import { ensureAddressFormat as mockEnsureAddressFormat } from "../utils";
 import { buildOptimisticOperation as mockBuildOptimisticOperation } from "./buildOptimisticOperation";
-import { buildTransaction as mockBuildTransaction } from "./buildTransaction";
-import buildSignOperation from "./signOperation";
+import { buildSignOperation } from "./signOperation";
 import { calculateAmount as mockCalculateAmount } from "./utils";
 
 // Real `tx.build()` bytes (no intent prefix). Address-balance send: `coin::redeem_funds`
@@ -32,20 +32,13 @@ function makeUnknownDeviceError(): Error {
 }
 
 // Mock dependencies
-jest.mock("../config", () => ({
-  __esModule: true,
-  default: {
-    getCoinConfig: jest.fn(() => ({ node: { grpcUrl: "http://test.com" } })),
-    setCoinConfig: jest.fn(),
-  },
-}));
-
+const mockBuildTransaction = jest.fn();
 jest.mock("./buildOptimisticOperation", () => ({
   buildOptimisticOperation: jest.fn(),
 }));
 
 jest.mock("./buildTransaction", () => ({
-  buildTransaction: jest.fn(),
+  buildTransaction: (...args: unknown[]) => mockBuildTransaction(...args),
 }));
 
 jest.mock("./utils", () => ({
@@ -83,18 +76,14 @@ const mockLedgerSigner = {
 
 (LedgerSigner.fromDerivationPath as unknown as jest.Mock).mockResolvedValue(mockLedgerSigner);
 
-beforeAll(() => {
-  coinConfig.setCoinConfig(() => ({
-    status: { type: "active" },
-    node: {
-      graphqlUrl: "https://graphql.mainnet.sui.io/graphql",
-      grpcUrl: "https://fullnode.mainnet.sui.io:443",
-    },
-    features: { transport: "grpc" },
-    name: "Sui",
-    unit: { name: "Sui", code: "SUI", magnitude: 9 },
-  }));
+const suiConfig = makeSuiConfig({
+  node: {
+    graphqlUrl: "https://graphql.mainnet.sui.io/graphql",
+    grpcUrl: "https://fullnode.mainnet.sui.io:443",
+  },
 });
+const suiContext = makeSuiContext(suiConfig);
+const resolvedContext = { config: suiConfig, logger: suiContext.logger };
 
 describe("buildSignOperation", () => {
   const mockAccount: SuiAccount = {
@@ -170,7 +159,7 @@ describe("buildSignOperation", () => {
 
     // Setup default mocks
     (mockCalculateAmount as unknown as jest.Mock).mockReturnValue(new BigNumber("100000000"));
-    (mockBuildTransaction as unknown as jest.Mock).mockResolvedValue({ unsigned: fakeUnsignedTx });
+    mockBuildTransaction.mockResolvedValue({ unsigned: fakeUnsignedTx });
     (mockMessageWithIntent as unknown as jest.Mock).mockReturnValue(fakeSignData);
     (mockToSerializedSignature as unknown as jest.Mock).mockReturnValue(fakeSerializedSignature);
     (mockBuildOptimisticOperation as unknown as jest.Mock).mockReturnValue(fakeOptimisticOperation);
@@ -199,10 +188,22 @@ describe("buildSignOperation", () => {
         return fn(mockSuiSigner);
       });
 
-    signOperation = buildSignOperation(signerContext);
+    signOperation = buildSignOperation(signerContext, suiContext);
   });
 
   describe("Successful signing flow", () => {
+    it("reads the coin config once for the build and the signing", async () => {
+      const config = jest.fn().mockResolvedValue(suiConfig);
+      const signWithOneRead = buildSignOperation(signerContext, { ...suiContext, config });
+
+      await lastValueFrom(
+        signWithOneRead({ account: mockAccount, deviceId, transaction: mockTransaction }),
+      );
+
+      expect(config).toHaveBeenCalledTimes(1);
+      expect(mockBuildTransaction.mock.calls[0][0]).toEqual(resolvedContext);
+    });
+
     it("should emit events in correct order", done => {
       const events: any[] = [];
 
@@ -273,6 +274,7 @@ describe("buildSignOperation", () => {
               transaction: mockTransaction,
             });
             expect(mockBuildTransaction).toHaveBeenCalledWith(
+              resolvedContext,
               mockAccount,
               {
                 ...mockTransaction,
@@ -353,7 +355,7 @@ describe("buildSignOperation", () => {
 
     it("should propagate errors from buildTransaction", done => {
       const buildError = new Error("Build transaction error");
-      (mockBuildTransaction as unknown as jest.Mock).mockRejectedValue(buildError);
+      mockBuildTransaction.mockRejectedValue(buildError);
 
       signOperation({ account: mockAccount, deviceId, transaction: mockTransaction }).subscribe({
         error: error => {
@@ -380,7 +382,7 @@ describe("buildSignOperation", () => {
 
   describe("SIP-58 address-balance error mapping", () => {
     it("maps UNKNOWN_ERROR (0x8) on an address-balance send to SuiAddressBalanceAppUpdateRequired", done => {
-      (mockBuildTransaction as unknown as jest.Mock).mockResolvedValue({
+      mockBuildTransaction.mockResolvedValue({
         unsigned: Buffer.from(ADDRESS_BALANCE_TX_B64, "base64"),
       });
       mockLedgerSigner.signTransaction.mockRejectedValue(makeUnknownDeviceError());
@@ -395,7 +397,7 @@ describe("buildSignOperation", () => {
 
     it("propagates UNKNOWN_ERROR (0x8) unchanged for a classic coin-object send", done => {
       const unknownError = makeUnknownDeviceError();
-      (mockBuildTransaction as unknown as jest.Mock).mockResolvedValue({
+      mockBuildTransaction.mockResolvedValue({
         unsigned: Buffer.from(COIN_OBJECT_TX_B64, "base64"),
       });
       mockLedgerSigner.signTransaction.mockRejectedValue(unknownError);
@@ -413,7 +415,7 @@ describe("buildSignOperation", () => {
         name: "TransportStatusError",
         statusCode: 0x6985,
       });
-      (mockBuildTransaction as unknown as jest.Mock).mockResolvedValue({
+      mockBuildTransaction.mockResolvedValue({
         unsigned: Buffer.from(ADDRESS_BALANCE_TX_B64, "base64"),
       });
       mockLedgerSigner.signTransaction.mockRejectedValue(otherError);
@@ -430,7 +432,7 @@ describe("buildSignOperation", () => {
       const unknownError = makeUnknownDeviceError();
       // Not valid BCS transaction bytes: the address-balance probe can't parse them, so it can't
       // confirm the spend and the original device error must propagate rather than a parse error.
-      (mockBuildTransaction as unknown as jest.Mock).mockResolvedValue({
+      mockBuildTransaction.mockResolvedValue({
         unsigned: new Uint8Array([1, 2, 3, 4, 5]),
       });
       mockLedgerSigner.signTransaction.mockRejectedValue(unknownError);
@@ -459,6 +461,7 @@ describe("buildSignOperation", () => {
               transaction: transactionWithUseAllAmount,
             });
             expect(mockBuildTransaction).toHaveBeenCalledWith(
+              resolvedContext,
               mockAccount,
               {
                 ...transactionWithUseAllAmount,
@@ -483,6 +486,7 @@ describe("buildSignOperation", () => {
           next: () => {},
           complete: () => {
             expect(mockBuildTransaction).toHaveBeenCalledWith(
+              resolvedContext,
               mockAccount,
               {
                 ...transactionWithoutUseAllAmount,
@@ -547,6 +551,7 @@ describe("buildSignOperation", () => {
           next: () => {},
           complete: () => {
             expect(mockBuildTransaction).toHaveBeenCalledWith(
+              resolvedContext,
               mockAccount,
               {
                 ...transactionWithLargeAmount,
@@ -572,6 +577,7 @@ describe("buildSignOperation", () => {
           next: () => {},
           complete: () => {
             expect(mockBuildTransaction).toHaveBeenCalledWith(
+              resolvedContext,
               mockAccount,
               {
                 ...transactionWithZeroAmount,

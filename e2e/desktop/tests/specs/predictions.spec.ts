@@ -2,6 +2,7 @@ import { test } from "tests/fixtures/common";
 import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import { FF_PREDICTIONS_DESKTOP } from "tests/utils/featureFlagUtils";
 import { buildTags } from "tests/utils/tagsUtils";
+import { NO_LAST_SEEN_DEVICE_SETTINGS } from "tests/utils/userdata";
 
 const xrayTicket = "B2CQA-6731";
 
@@ -9,7 +10,8 @@ test.describe("Predictions", () => {
   test.use({
     teamOwner: Team.PREDICTIONS,
     // The intro is already accepted via "Discover predictions".
-    userdata: "predictions-intro-seen",
+    appState: { predictions: { hasSeenIntro: true } },
+    settings: NO_LAST_SEEN_DEVICE_SETTINGS,
     featureFlags: FF_PREDICTIONS_DESKTOP,
   });
 

@@ -237,7 +237,7 @@ describe("computeLegacyScore", () => {
     assert.equal(computeLegacyScore(files, () => undefined).newLines, 10);
   });
 
-  it("lists allowlisted lines without counting them", () => {
+  it("lists allowlisted lines and counts them as green", () => {
     const files = [
       { filename: "features/flow/a/src/a.ts", additions: 60, deletions: 0 },
       {
@@ -248,12 +248,33 @@ describe("computeLegacyScore", () => {
     ];
     const report = computeLegacyScore(files, undefined, allowlist);
     assert.equal(report.legacyGrowth, 0);
+    assert.equal(report.allowlistedLines, 500);
     assert.equal(report.score, 1);
+    const markdown = formatReport(report);
+    assert.match(markdown, /\+60 lines in the .* and \+500 in \[allowlisted\]/);
     assert.match(
-      formatReport(report),
+      markdown,
       /allowlisted \| `libs\/ledger-live-common\/src\/account-data\/full-sync\/` \(\[LIVE-38772\]\(https:\/\/ledgerhq\.atlassian\.net\/browse\/LIVE-38772\)\) \| \+500/,
     );
     assert.equal(computeLegacyScore(files).score, 60 / 560);
+  });
+
+  it("does not score a PR mostly in allowlisted paths as legacy", () => {
+    const report = computeLegacyScore(
+      [
+        {
+          filename: "libs/ledger-live-common/src/account-data/full-sync/a.ts",
+          additions: 450,
+          deletions: 0,
+        },
+        { filename: "libs/live-wallet/src/a.ts", additions: 50, deletions: 0 },
+      ],
+      undefined,
+      allowlist,
+    );
+    assert.equal(report.newLines, 0);
+    assert.equal(report.score, 0.9);
+    assert.equal(scoreEmoji(report.score), "🟢");
   });
 
   it("thanks only net removals from legacy areas", () => {

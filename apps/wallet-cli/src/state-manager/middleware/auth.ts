@@ -2,7 +2,7 @@ import { AuthSDK } from "@ledgerhq/auth";
 import { LkrpIdentityProvider } from "@ledgerhq/ledger-key-ring-protocol";
 import { createAuthMiddleware } from "@shared/auth";
 import { loadApiAuthIdentity } from "../../key-ring/api-auth-identity";
-import { createAuthFetch, excludeFromAuthDeadline } from "../auth-fetch";
+import { createAuthFetch, excludeFromAuthDeadline, withAuthDeadlineOnRefresh } from "../auth-fetch";
 
 export function createWalletCliAuthMiddleware() {
   // Production Keycloak, copied from the deprecated `@shared/env` team-platform definitions. The
@@ -20,7 +20,9 @@ export function createWalletCliAuthMiddleware() {
       new AuthSDK(
         { ...auth, disablePkce: true },
         {
-          provider: new LkrpIdentityProvider(excludeFromAuthDeadline(loadApiAuthIdentity)),
+          provider: withAuthDeadlineOnRefresh(
+            new LkrpIdentityProvider(excludeFromAuthDeadline(loadApiAuthIdentity)),
+          ),
           fetch: createAuthFetch(),
         },
       ),

@@ -27,7 +27,7 @@ import { SpecificError } from "../Error/SpecificError";
 import { ErrorReason } from "../../hooks/useSpecificError";
 import { useCurrentStep } from "../../hooks/useCurrentStep";
 
-type Props = {
+type Props = Readonly<{
   navigateToChooseSyncMethod: () => void;
   navigateToQrCodeMethod: () => void;
   navigateToWalletSyncActivationProcess: () => void;
@@ -41,7 +41,8 @@ type Props = {
   currentOption: Options;
   setOption: (option: Options) => void;
   onCreateKey: () => void;
-};
+  sizesCodeStepsToContent: boolean;
+}>;
 
 const ActivationFlow = ({
   navigateToChooseSyncMethod,
@@ -52,6 +53,7 @@ const ActivationFlow = ({
   setOption,
   onQrCodeScanned,
   onCreateKey,
+  sizesCodeStepsToContent,
 }: Props) => {
   const { currentStep, setCurrentStep } = useCurrentStep();
   const { memberCredentials } = useInitMemberCredentials();
@@ -115,11 +117,18 @@ const ActivationFlow = ({
         );
 
       case Steps.PinDisplay:
-        return qrProcess.pinCode ? <PinCodeDisplay pinCode={qrProcess.pinCode} /> : null;
+        return qrProcess.pinCode ? (
+          <PinCodeDisplay pinCode={qrProcess.pinCode} sizesToContent={sizesCodeStepsToContent} />
+        ) : null;
 
       case Steps.PinInput:
         return nbDigits ? (
-          <PinCodeInput handleSendDigits={handlePinCodeSubmit} nbDigits={nbDigits} focusOnMount />
+          <PinCodeInput
+            handleSendDigits={handlePinCodeSubmit}
+            nbDigits={nbDigits}
+            focusOnMount
+            sizesToContent={sizesCodeStepsToContent}
+          />
         ) : null;
 
       case Steps.SyncError:

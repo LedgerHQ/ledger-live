@@ -69,4 +69,5 @@ declare global {
   var approveTokenCommand: typeof import("@ledgerhq/live-e2e-shared/cliCommandsUtils").approveTokenCommand;
   var revokeTokenCommand: typeof import("@ledgerhq/live-e2e-shared/cliCommandsUtils").revokeTokenCommand;
   var setDisableTransactionBroadcastEnv: typeof import("@ledgerhq/live-e2e-shared/cliCommandsUtils").setDisableTransactionBroadcastEnv;
+  var shareViewKeyCommand: typeof import("@ledgerhq/live-e2e-shared/families/aleo").shareViewKeyCommand;
 }

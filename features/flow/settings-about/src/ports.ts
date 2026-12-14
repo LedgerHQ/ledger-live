@@ -1,15 +1,19 @@
 import type { SettingsAboutRowId } from "./SettingsAbout.types";
 
 /**
- * What the About section needs from the app: its version, the localized terms URL and the
- * developer unlock. Mobile also provides the feedback action, the store review page and the row
- * tracking; desktop leaves them out, so it has no feedback or rate row.
+ * What the About section needs from the app: its version, the localized terms URL, the feedback
+ * action and the row tracking. Desktop also provides the developer unlock. Mobile also provides
+ * the store review page; desktop leaves it out, so it has no rate row.
  */
 export type SettingsAboutPort = Readonly<{
   version: string;
   termsUrl: string;
-  unlockDeveloperTools(): void;
-  /** Opens the in-app feedback flow. The feedback row is shown only when this is set. */
+  /** Called on the fifth tap on the version row. The row is not pressable when this is unset. */
+  unlockDeveloperTools?(): void;
+  /**
+   * Opens the feedback flow: the ratings modal on mobile, the feedback form in the browser on
+   * desktop. The feedback row is shown only when this is set.
+   */
   feedback?(): void;
   /**
    * Store page where the user can rate the app, and the store's name for the row title (e.g.

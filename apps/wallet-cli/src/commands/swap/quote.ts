@@ -93,16 +93,15 @@ export default defineCommand({
     const out = createCommandOutput(output, { command: "swap quote", network: flags.from });
 
     const flowId = swapFlowId();
-    trackSwapQuoteRequested({
-      flowId,
-      fromCurrency: flags.from,
-      toCurrency: flags.to,
-      deviceRequired: false,
-    });
-
     await out.run(async () => {
       await assertWalletCliSwapCurrencyId(flags.from, "from");
       await assertWalletCliSwapCurrencyId(flags.to, "to");
+      trackSwapQuoteRequested({
+        flowId,
+        fromCurrency: flags.from,
+        toCurrency: flags.to,
+        deviceRequired: false,
+      });
 
       const wallet = new WalletAdapter();
 

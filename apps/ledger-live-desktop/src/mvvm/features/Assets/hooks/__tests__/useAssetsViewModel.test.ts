@@ -1,9 +1,11 @@
 import { renderHook, act } from "tests/testSetup";
+import { track } from "@shared/analytics";
 import { useNavigate } from "react-router";
 import { useAssetsViewModel } from "../useAssetsViewModel";
 import { padItems } from "../../utils/assetTableHelpers";
 import { parseMarketRef, toMarketId } from "@domain/api-aggregated-assets";
 import { AggregatedAssetIdSchema, type AggregatedAssetId } from "@domain/entity-aggregated-asset";
+import { mockCryptoAssetMeta } from "@domain/entity-aggregated-asset/schema.mock";
 import {
   createMockCategorizedAssets,
   BITCOIN_ASSET,
@@ -136,12 +138,12 @@ function buildMockAssetsData(
   for (const c of cryptos) {
     const metaId = AggregatedAssetIdSchema.parse(c.id);
     metaCurrencyIds.push(metaId);
-    cryptoAssets[metaId] = {
+    cryptoAssets[metaId] = mockCryptoAssetMeta({
       id: metaId,
       ticker: c.ticker,
       name: c.currencyObj.name,
       assetsIds: { [c.id]: c.id },
-    };
+    });
     cryptoOrTokenCurrencies[c.id] = c.currencyObj;
     markets[c.id] = { id: c.id, price: 100 };
   }
@@ -318,6 +320,42 @@ describe("useAssetsViewModel", () => {
     });
 
     expect(mockNavigate).toHaveBeenCalledWith("/asset/bitcoin");
+  });
+
+  it("should track asset_clicked with the asset section flow and crypto category for a crypto section item", () => {
+    const { result } = renderHook(() => useAssetsViewModel());
+    const realItem: AssetTableItem = { ...BITCOIN_ASSET, isPlaceholder: false };
+
+    act(() => {
+      result.current.sections[0].onItemClick(realItem);
+    });
+
+    expect(track).toHaveBeenCalledWith("asset_clicked", {
+      asset: BITCOIN_ASSET.currency.name,
+      page: "Portfolio",
+      flow: "asset section",
+      category: "crypto",
+    });
+  });
+
+  it("should track asset_clicked with the asset section flow and stable category for a stablecoin section item", () => {
+    const { result } = renderHook(() => useAssetsViewModel());
+    const placeholderItem: AssetTableItem = {
+      ...BITCOIN_ASSET,
+      isPlaceholder: true,
+      marketId: "bitcoin",
+    };
+
+    act(() => {
+      result.current.sections[1].onItemClick(placeholderItem);
+    });
+
+    expect(track).toHaveBeenCalledWith("asset_clicked", {
+      asset: BITCOIN_ASSET.currency.name,
+      page: "Portfolio",
+      flow: "asset section",
+      category: "stable",
+    });
   });
 
   it("should navigate to /asset using marketId when onItemClick is called with a placeholder item", () => {

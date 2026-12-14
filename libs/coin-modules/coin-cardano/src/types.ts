@@ -25,6 +25,9 @@ export enum NetworkId {
   mainnet = 1,
 }
 
+// Bump to replay every account from block 0, e.g. once the explorer returns outputs[].index.
+export const CARDANO_UTXO_MODEL_VERSION = 1;
+
 export type BipPath = {
   purpose: number;
   coin: number;
@@ -159,6 +162,7 @@ export type CardanoResources = {
   delegation: CardanoDelegation | undefined;
   utxos: Array<CardanoOutput>;
   protocolParams: ProtocolParams;
+  utxoModelVersion?: number;
 };
 
 /**
@@ -170,6 +174,7 @@ export type CardanoResourcesRaw = {
   delegation: CardanoDelegationRaw | undefined;
   utxos: Array<CardanoOutputRaw>;
   protocolParams: ProtocolParamsRaw;
+  utxoModelVersion?: number;
 };
 
 export type CardanoOperationMode = "send" | "delegate" | "undelegate";

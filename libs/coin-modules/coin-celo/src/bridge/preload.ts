@@ -1,7 +1,8 @@
-import { log } from "@ledgerhq/logs";
+import type { CryptoCurrency } from "@ledgerhq/ledger-wallet-framework/types";
 import BigNumber from "bignumber.js";
 import { Observable, Subject } from "rxjs";
 import { PRELOAD_MAX_AGE } from "../logic";
+import type { CeloContext } from "../config";
 import { getValidatorGroups } from "../network";
 import type { CeloPreloadData, CeloValidatorGroup } from "../types";
 
@@ -49,23 +50,28 @@ export const getPreloadStrategy = () => ({
   preloadMaxAge: PRELOAD_MAX_AGE,
 });
 
-export const preload = async (): Promise<CeloPreloadData> => {
-  const { validatorGroups: previousValidatorGroups } = currentCeloPreloadedData;
-  let validatorGroups = previousValidatorGroups;
+export const makePreload =
+  (context: CeloContext) =>
+  async (currency: CryptoCurrency): Promise<CeloPreloadData> => {
+    const { validatorGroups: previousValidatorGroups } = currentCeloPreloadedData;
+    let validatorGroups = previousValidatorGroups;
 
-  // Always refetch (gated by preloadMaxAge); guarding on the hydrated list would pin it forever.
-  log("celo/preload", "refreshing celo validatorGroups...");
-  try {
-    validatorGroups = await getValidatorGroups();
-  } catch (error) {
-    log("celo/preload", "failed to fetch validatorGroups", { error });
-  }
+    // Always refetch (gated by preloadMaxAge); guarding on the hydrated list would pin it forever.
+    context.logger("celo/preload", "refreshing celo validatorGroups...");
+    try {
+      validatorGroups = await getValidatorGroups(await context.config(currency.id));
+    } catch (error) {
+      context.logger("celo/preload", "failed to fetch validatorGroups", { error });
+    }
 
-  return { validatorGroups };
-};
+    return { validatorGroups };
+  };
 
-export const hydrate = (data: unknown) => {
+export const makeHydrate = (context: CeloContext) => (data: unknown) => {
   const hydrated = fromHydratePreloadData(data);
-  log("celo/preload", "hydrate " + hydrated.validatorGroups.length + " celo validatorGroups");
+  context.logger(
+    "celo/preload",
+    "hydrate " + hydrated.validatorGroups.length + " celo validatorGroups",
+  );
   setCeloPreloadData(hydrated);
 };

@@ -31,7 +31,14 @@ type LargeMoverLandingPageProps = StackNavigatorProps<
   ScreenName.LargeMoverLandingPage
 >;
 
-export const LargeMoverLandingPage = ({ route }: Readonly<LargeMoverLandingPageProps>) => {
+type LargeMoverLandingPageViewProps = LargeMoverLandingPageProps & {
+  preferDismiss?: boolean;
+};
+
+export const LargeMoverLandingPage = ({
+  route,
+  preferDismiss,
+}: Readonly<LargeMoverLandingPageViewProps>) => {
   const { ledgerIds, initialRange = "day" } = route.params;
   const counterValueCurrency = useSelector(counterValueCurrencySelector);
 
@@ -119,7 +126,7 @@ export const LargeMoverLandingPage = ({ route }: Readonly<LargeMoverLandingPageP
       {showOverlay && !isLoading && <OverlayTutorial />}
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.neutral.c00, paddingTop: 40 }}>
         <TrackScreen name={PAGE_NAME} initialRange={initialRange} ledgerIds={ledgerIds} />
-        <StickyHeader />
+        <StickyHeader preferDismiss={preferDismiss} />
         <Flex paddingTop={25}>
           {isLoading ? (
             <LoadingIndicator height={height} />

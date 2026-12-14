@@ -87,7 +87,7 @@ export function PerpsWithdrawSignView(viewModel: Readonly<PerpsWithdrawSignViewM
   const styles = useStyleSheet(
     theme => ({
       deviceSelection: {
-        ...StyleSheet.flatten(StyleSheet.absoluteFill),
+        ...StyleSheet.absoluteFill,
         backgroundColor: theme.colors.bg.base,
         paddingHorizontal: 16,
         paddingTop: 8,

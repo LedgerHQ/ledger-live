@@ -62,7 +62,22 @@ describe("useReceiveAddressGate", () => {
     result.current?.action?.onPress();
     expect(track).toHaveBeenCalledWith("button_clicked", {
       button: "activate asset",
-      page: "Receive - Confirmation",
+      page: "Receive - Activation Required",
+      flow: "receive",
+      asset: "ethereum",
+      network: "ethereum",
+    });
+    expect(onResolveGate).toHaveBeenCalledWith(refreshGate);
+  });
+
+  it("records the onboarding click on the onboarding page", () => {
+    const onResolveGate = jest.fn();
+    const { result } = setup("onboarding", onResolveGate);
+
+    result.current?.action?.onPress();
+    expect(track).toHaveBeenCalledWith("button_clicked", {
+      button: "onboard account",
+      page: "Receive - Onboarding Required",
       flow: "receive",
       asset: "ethereum",
       network: "ethereum",

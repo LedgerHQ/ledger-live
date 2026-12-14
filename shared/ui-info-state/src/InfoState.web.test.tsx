@@ -3,6 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Search } from "@ledgerhq/lumen-ui-react/symbols";
 import { DialogBackgroundContext } from "./background/DialogBackgroundContext";
+import { DialogTitleIdProvider } from "./title/DialogTitleId";
 import { InfoState } from "./InfoState";
 import type { InfoStatePreset } from "./sharedTypes";
 
@@ -200,6 +201,29 @@ describe("InfoState", () => {
 
     // THEN
     expect(requestBackgroundTone).toHaveBeenCalledWith("info");
+  });
+
+  it("GIVEN a dialog title id WHEN the InfoState renders THEN its title carries that id", () => {
+    // GIVEN / WHEN
+    render(
+      <DialogTitleIdProvider id="dialog-title">
+        <InfoState preset="success" title="State title" />
+      </DialogTitleIdProvider>,
+    );
+
+    // THEN
+    expect(screen.getByRole("heading", { name: "State title" })).toHaveAttribute(
+      "id",
+      "dialog-title",
+    );
+  });
+
+  it("GIVEN no dialog title id WHEN the InfoState renders THEN its title has no id", () => {
+    // GIVEN / WHEN
+    render(<InfoState preset="success" title="State title" />);
+
+    // THEN
+    expect(screen.getByRole("heading", { name: "State title" })).not.toHaveAttribute("id");
   });
 
   it.each(["illustration", "spot", "text"] as const)(

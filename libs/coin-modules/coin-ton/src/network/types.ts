@@ -14,6 +14,7 @@ import type {
 export type {
   TonAddressBook,
   TonFee,
+  TonJettonTransfer,
   TonJettonWallet,
   TonResponseAccountInfo,
   TonResponseEstimateFee,
@@ -37,13 +38,8 @@ export type TonResponseBlocks = {
   blocks: TonMasterchainBlock[];
 };
 
-export type TonJettonTransferRow = TonJettonTransfer & {
-  trace_id: string;
-  transaction_aborted: boolean;
-};
-
 export type TonJettonTransfersList = {
-  jetton_transfers: TonJettonTransferRow[];
+  jetton_transfers: TonJettonTransfer[];
   address_book: TonAddressBook;
 };
 
@@ -57,10 +53,16 @@ export type TonTraceNode = {
   children?: TonTraceNode[];
 };
 
+export type TonTraceTransaction = Pick<
+  TonTransaction,
+  "account" | "hash" | "lt" | "now" | "mc_block_seqno" | "description" | "in_msg"
+>;
+
 export type TonTrace = {
   trace_id: string;
+  is_incomplete: boolean;
   trace: TonTraceNode;
-  transactions: Record<string, Pick<TonTransaction, "account" | "hash" | "mc_block_seqno">>;
+  transactions: Record<string, TonTraceTransaction>;
 };
 
 export type TonResponseTraces = {

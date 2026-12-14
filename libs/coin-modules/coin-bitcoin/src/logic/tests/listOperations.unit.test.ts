@@ -49,6 +49,7 @@ describe("toOperation", () => {
         hash: "ab".repeat(32),
         block: { height: 900_000, hash: "cd".repeat(32), time: new Date(BLOCK.time) },
         fees: 200n,
+        feesAsset: { type: "native" },
         date: new Date("2026-01-02T03:00:00Z"),
         failed: false,
       },

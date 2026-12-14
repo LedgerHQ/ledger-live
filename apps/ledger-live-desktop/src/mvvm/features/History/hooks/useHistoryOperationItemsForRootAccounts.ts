@@ -1,3 +1,4 @@
+import { selectCurrenciesSettings } from "@domain/entity-settings-asset-management";
 import { useMemo } from "react";
 import { useSelector } from "LLD/hooks/redux";
 import { selectFeature } from "@shared/feature-flags";
@@ -19,7 +20,7 @@ import type { OperationTableItem } from "../types";
 export function useHistoryOperationItemsForRootAccounts(
   rootAccounts: Account[],
 ): OperationTableItem[] {
-  const currenciesSettings = useSelector((state: State) => state.settings.currenciesSettings);
+  const currenciesSettings = useSelector(selectCurrenciesSettings);
   const lastSeenOperationDate = useSelector(lastSeenOperationDateSelector);
   const shouldFilterTokenOps = useSelector(filterTokenOperationsZeroAmountSelector);
   const dustFilterOptions = useSelector(historyDustFilterOptionsSelector);

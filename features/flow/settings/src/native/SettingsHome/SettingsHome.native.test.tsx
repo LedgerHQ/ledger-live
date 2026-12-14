@@ -1,4 +1,5 @@
 import React from "react";
+import { Text } from "react-native";
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { I18nWrapper } from "../../__tests__/i18nWrapper";
 import { SettingsHome } from "./SettingsHome";
@@ -64,32 +65,13 @@ describe("SettingsHome", () => {
     expect(onOpenDebug).toHaveBeenCalledTimes(1);
   });
 
-  it("shows no row back to the legacy Settings when the app gives no callback", () => {
-    render(<SettingsHome onSelectSection={jest.fn()} />, { wrapper: I18nWrapper });
+  it("shows the banner the app gives above the section rows", () => {
+    render(<SettingsHome onSelectSection={jest.fn()} banner={<Text>Sync banner</Text>} />, {
+      wrapper: I18nWrapper,
+    });
 
-    expect(screen.queryByTestId("settings-home-switch-to-legacy")).toBeNull();
-  });
-
-  it("shows the row back to the legacy Settings last, and switches when pressed", async () => {
-    const user = userEvent.setup();
-    const onSwitchToLegacySettings = jest.fn();
-    render(
-      <SettingsHome
-        onSelectSection={jest.fn()}
-        devTools={{ onOpenDeveloper: jest.fn(), onOpenDebug: jest.fn() }}
-        onSwitchToLegacySettings={onSwitchToLegacySettings}
-      />,
-      { wrapper: I18nWrapper },
+    expect(screen.getAllByText(/^(Sync banner|General)$/).map(node => node.props.children)).toEqual(
+      ["Sync banner", "General"],
     );
-
-    expect(
-      screen
-        .getAllByText(/^(About|Developer|Debug|Back to previous Settings)$/)
-        .map(node => node.props.children),
-    ).toEqual(["About", "Developer", "Debug", "Back to previous Settings"]);
-
-    await user.press(screen.getByTestId("settings-home-switch-to-legacy"));
-
-    expect(onSwitchToLegacySettings).toHaveBeenCalledTimes(1);
   });
 });

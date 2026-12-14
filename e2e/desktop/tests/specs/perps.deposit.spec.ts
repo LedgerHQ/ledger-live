@@ -31,7 +31,6 @@ test.describe("Perps deposit", () => {
 
   test.use({
     teamOwner: Team.PERPS,
-    userdata: "skip-onboarding-with-last-seen-device",
     speculosApp: AppInfos.EXCHANGE,
     cliCommandsOnApp: [
       [

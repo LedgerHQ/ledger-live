@@ -1,5 +1,7 @@
+import { KeysPriceChange } from "@ledgerhq/live-common/market/utils/types";
+
 // Range buckets surfaced in the BalanceGraph segmented control.
-export const BALANCE_GRAPH_RANGES = ["1d", "1w", "1m", "1y", "all"] as const;
+export const BALANCE_GRAPH_RANGES = ["1d", "1w", "1m", "6m", "1y", "5y", "all"] as const;
 
 export type RangeKey = (typeof BALANCE_GRAPH_RANGES)[number];
 
@@ -15,8 +17,16 @@ export const RANGE_TARGET_INTERVAL_MS: Record<RangeKey, number> = {
   "1d": 10 * MINUTE_MS,
   "1w": 2 * HOUR_MS,
   "1m": 6 * HOUR_MS,
+  "6m": DAY_MS,
   "1y": 3 * DAY_MS,
+  "5y": 7 * DAY_MS,
   all: 30 * DAY_MS,
+};
+
+// Same market-API keys as desktop for the ranges the shared mapping does not cover.
+export const RANGE_PRICE_CHANGE_KEY_EXTENSIONS: Partial<Record<RangeKey, KeysPriceChange>> = {
+  "6m": KeysPriceChange.sixMonths,
+  "5y": KeysPriceChange.year,
 };
 
 export function isRangeKey(value: string): value is RangeKey {

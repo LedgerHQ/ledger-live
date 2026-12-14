@@ -6,18 +6,19 @@ export const DEFAULT_RECEIVE_FAMILY_CONFIG: ReceiveFamilyConfig = {
 };
 
 type ResolveReceiveFamilyConfigParams = Readonly<{
-  family: string;
+  /** The id of the main account's currency. */
+  currencyId: string;
   familyConfig?: Partial<ReceiveFamilyConfig>;
-  /** `params.excludedFamilies` of the `newReceiveFlow` feature flag. */
-  excludedFamilies: readonly string[];
+  /** `params.excludedCurrencyIds` of the `newReceiveFlow` feature flag. */
+  excludedCurrencyIds: readonly string[];
 }>;
 
 export function resolveReceiveFamilyConfig({
-  family,
+  currencyId,
   familyConfig,
-  excludedFamilies,
+  excludedCurrencyIds,
 }: ResolveReceiveFamilyConfigParams): ReceiveFamilyConfig {
   const config = { ...DEFAULT_RECEIVE_FAMILY_CONFIG, ...familyConfig };
-  const isExcludedFromRollout = excludedFamilies.includes(family);
+  const isExcludedFromRollout = excludedCurrencyIds.includes(currencyId);
   return isExcludedFromRollout ? { ...config, isSupported: false } : config;
 }

@@ -1,8 +1,13 @@
+import {
+  settingsPrivacyInitialState,
+  type SettingsPrivacyState,
+} from "@features/platform-settings-privacy";
 import React from "react";
 import { Route, Routes } from "react-router";
 import { render, screen, waitFor } from "tests/testSetup";
 import { FEATURE_FLAGS_DEFAULTS, FEATURE_FLAGS_INITIAL_STATE } from "@shared/feature-flags";
 import { trackPage, track } from "@shared/analytics";
+import { t } from "~/renderer/i18n/init";
 import { INITIAL_STATE } from "~/renderer/reducers/settings";
 import { updateIdentify } from "~/renderer/analytics/segment";
 import { AnalyticsConsentDialog } from "../index";
@@ -28,17 +33,24 @@ const featureFlagsWithAnalyticsOptIn = {
   resolved: { ...FEATURE_FLAGS_DEFAULTS, ...analyticsOptInOverrides },
 };
 
-function baseSettings(overrides: Record<string, unknown> = {}) {
+type PrivacyOverrides = Partial<Omit<SettingsPrivacyState, "consent">> & {
+  consent?: SettingsPrivacyState["consent"];
+};
+
+function baseState(overrides: PrivacyOverrides = {}) {
   return {
-    ...INITIAL_STATE,
-    hasCompletedOnboarding: true,
-    shareAnalytics: false,
-    sharePersonalizedRecommandations: false,
-    analyticsConsentInfo: {
-      consentDate: null,
-      privacyPolicyVersion: 1,
+    settings: {
+      ...INITIAL_STATE,
+      hasCompletedOnboarding: true,
     },
-    ...overrides,
+    settingsPrivacy: {
+      ...settingsPrivacyInitialState,
+      consent: {
+        consentDate: null,
+        privacyPolicyVersion: 1,
+      },
+      ...overrides,
+    },
   };
 }
 
@@ -62,9 +74,16 @@ function TestRouter() {
 
 const ANALYTICS_CONSENT_DIALOG_PAGE = "Analytics consent dialog";
 const ANALYTICS_OPT_IN_PROMPT_PAGE = "Analytics opt-in prompt main";
-const FRESH_CONSENT_TITLE = "Help us improve Ledger";
-const RECONFIRM_TITLE = "Continue improving Ledger?";
-const PRIVACY_UPDATE_TITLE = "We're updating our privacy policy";
+const FRESH_CONSENT_TITLE = t("analyticsConsentModal.fresh.title");
+const RECONFIRM_TITLE = t("analyticsConsentModal.reconfirm.title");
+const PRIVACY_UPDATE_TITLE = t("analyticsConsentModal.privacy.title");
+const ACCEPT_ALL = t("analyticsConsentModal.fresh.ctaAcceptAll");
+const REFUSE_ALL = t("analyticsConsentModal.fresh.ctaRefuseAll");
+const SET_PREFERENCES = t("analyticsConsentModal.setPreferences");
+const CONFIRM = t("analyticsConsentModal.preferences.ctaConfirm");
+const CONTINUE = t("analyticsConsentModal.reconfirm.ctaContinue");
+const STOP = t("analyticsConsentModal.reconfirm.ctaStop");
+const GOT_IT = t("analyticsConsentModal.privacy.ctaGotIt");
 
 function expectTrackedPhase(
   phase: "consentFresh" | "consentReconfirm" | "preferences" | "privacy",
@@ -96,9 +115,9 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
           initialRoute: "/",
           initialState: {
             featureFlags: featureFlagsWithAnalyticsOptIn,
-            settings: baseSettings({
-              shareAnalytics: false,
-              sharePersonalizedRecommandations: false,
+            ...baseState({
+              analytics: false,
+              personalizedRecommendations: false,
             }),
           },
         });
@@ -108,7 +127,7 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
         expect(screen.queryByRole("button", { name: /close/i })).not.toBeInTheDocument();
         expectTrackedPhase("consentFresh");
 
-        await user.click(screen.getByRole("button", { name: "Accept all" }));
+        await user.click(screen.getByRole("button", { name: ACCEPT_ALL }));
         expect(track).toHaveBeenCalledWith(
           "button_clicked",
           {
@@ -122,8 +141,8 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
         await waitFor(() => {
           expect(title).not.toBeInTheDocument();
         });
-        expect(store.getState().settings.shareAnalytics).toBe(true);
-        expect(store.getState().settings.sharePersonalizedRecommandations).toBe(true);
+        expect(store.getState().settingsPrivacy.analytics).toBe(true);
+        expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(true);
         expect(store.getState().settings.hasSeenAnalyticsOptInPrompt).toBe(true);
         expect(updateIdentify).toHaveBeenCalledWith({ force: true });
       });
@@ -133,9 +152,9 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
           initialRoute: "/",
           initialState: {
             featureFlags: featureFlagsWithAnalyticsOptIn,
-            settings: baseSettings({
-              shareAnalytics: false,
-              sharePersonalizedRecommandations: false,
+            ...baseState({
+              analytics: false,
+              personalizedRecommendations: false,
             }),
           },
         });
@@ -144,7 +163,7 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
         expect(title).toBeVisible();
         expectTrackedPhase("consentFresh");
 
-        await user.click(screen.getByRole("button", { name: "Refuse all" }));
+        await user.click(screen.getByRole("button", { name: REFUSE_ALL }));
         expect(track).toHaveBeenCalledWith(
           "button_clicked",
           {
@@ -158,8 +177,8 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
         await waitFor(() => {
           expect(title).not.toBeInTheDocument();
         });
-        expect(store.getState().settings.shareAnalytics).toBe(false);
-        expect(store.getState().settings.sharePersonalizedRecommandations).toBe(false);
+        expect(store.getState().settingsPrivacy.analytics).toBe(false);
+        expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(false);
         expect(store.getState().settings.hasSeenAnalyticsOptInPrompt).toBe(true);
         expect(updateIdentify).toHaveBeenCalledWith({ force: true });
       });
@@ -169,9 +188,9 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
           initialRoute: "/",
           initialState: {
             featureFlags: featureFlagsWithAnalyticsOptIn,
-            settings: baseSettings({
-              shareAnalytics: false,
-              sharePersonalizedRecommandations: false,
+            ...baseState({
+              analytics: false,
+              personalizedRecommendations: false,
             }),
           },
         });
@@ -179,7 +198,7 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
         const title = await screen.findByRole("heading", { name: FRESH_CONSENT_TITLE });
         expect(title).toBeVisible();
         expectTrackedPhase("consentFresh");
-        const setPreferencesLink = screen.getByRole("link", { name: "Set preferences" });
+        const setPreferencesLink = screen.getByRole("link", { name: SET_PREFERENCES });
         expect(setPreferencesLink).toHaveAttribute("href", "#");
 
         await user.click(setPreferencesLink);
@@ -189,10 +208,10 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
         });
 
         await waitFor(() => {
-          expect(screen.getByRole("heading", { name: "Set preferences" })).toBeVisible();
+          expect(screen.getByRole("heading", { name: SET_PREFERENCES })).toBeVisible();
         });
         expectTrackedPhase("preferences");
-        expect(screen.getByRole("button", { name: "Confirm" })).toBeVisible();
+        expect(screen.getByRole("button", { name: CONFIRM })).toBeVisible();
       });
     });
 
@@ -202,9 +221,9 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
           initialRoute: "/",
           initialState: {
             featureFlags: featureFlagsWithAnalyticsOptIn,
-            settings: baseSettings({
-              shareAnalytics: false,
-              sharePersonalizedRecommandations: true,
+            ...baseState({
+              analytics: false,
+              personalizedRecommendations: true,
             }),
           },
         });
@@ -213,7 +232,7 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
         expect(title).toBeVisible();
         expectTrackedPhase("consentFresh");
 
-        await user.click(screen.getByRole("button", { name: "Accept all" }));
+        await user.click(screen.getByRole("button", { name: ACCEPT_ALL }));
         expect(track).toHaveBeenCalledWith(
           "button_clicked",
           {
@@ -227,8 +246,8 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
         await waitFor(() => {
           expect(title).not.toBeInTheDocument();
         });
-        expect(store.getState().settings.shareAnalytics).toBe(true);
-        expect(store.getState().settings.sharePersonalizedRecommandations).toBe(true);
+        expect(store.getState().settingsPrivacy.analytics).toBe(true);
+        expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(true);
         expect(store.getState().settings.hasSeenAnalyticsOptInPrompt).toBe(true);
         expect(updateIdentify).toHaveBeenCalledWith({ force: true });
       });
@@ -238,9 +257,9 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
           initialRoute: "/",
           initialState: {
             featureFlags: featureFlagsWithAnalyticsOptIn,
-            settings: baseSettings({
-              shareAnalytics: false,
-              sharePersonalizedRecommandations: true,
+            ...baseState({
+              analytics: false,
+              personalizedRecommendations: true,
             }),
           },
         });
@@ -249,7 +268,7 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
         expect(title).toBeVisible();
         expectTrackedPhase("consentFresh");
 
-        await user.click(screen.getByRole("button", { name: "Refuse all" }));
+        await user.click(screen.getByRole("button", { name: REFUSE_ALL }));
         expect(track).toHaveBeenCalledWith(
           "button_clicked",
           {
@@ -263,8 +282,8 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
         await waitFor(() => {
           expect(title).not.toBeInTheDocument();
         });
-        expect(store.getState().settings.shareAnalytics).toBe(false);
-        expect(store.getState().settings.sharePersonalizedRecommandations).toBe(false);
+        expect(store.getState().settingsPrivacy.analytics).toBe(false);
+        expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(false);
         expect(store.getState().settings.hasSeenAnalyticsOptInPrompt).toBe(true);
         expect(updateIdentify).toHaveBeenCalledWith({ force: true });
       });
@@ -274,9 +293,9 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
           initialRoute: "/",
           initialState: {
             featureFlags: featureFlagsWithAnalyticsOptIn,
-            settings: baseSettings({
-              shareAnalytics: false,
-              sharePersonalizedRecommandations: true,
+            ...baseState({
+              analytics: false,
+              personalizedRecommendations: true,
             }),
           },
         });
@@ -284,7 +303,7 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
         const title = await screen.findByRole("heading", { name: FRESH_CONSENT_TITLE });
         expect(title).toBeVisible();
         expectTrackedPhase("consentFresh");
-        const setPreferencesLink = screen.getByRole("link", { name: "Set preferences" });
+        const setPreferencesLink = screen.getByRole("link", { name: SET_PREFERENCES });
         expect(setPreferencesLink).toHaveAttribute("href", "#");
 
         await user.click(setPreferencesLink);
@@ -294,10 +313,10 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
         });
 
         await waitFor(() => {
-          expect(screen.getByRole("heading", { name: "Set preferences" })).toBeVisible();
+          expect(screen.getByRole("heading", { name: SET_PREFERENCES })).toBeVisible();
         });
         expectTrackedPhase("preferences");
-        expect(screen.getByRole("button", { name: "Confirm" })).toBeVisible();
+        expect(screen.getByRole("button", { name: CONFIRM })).toBeVisible();
       });
     });
   });
@@ -309,9 +328,9 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
           initialRoute: "/",
           initialState: {
             featureFlags: featureFlagsWithAnalyticsOptIn,
-            settings: baseSettings({
-              shareAnalytics: true,
-              sharePersonalizedRecommandations: false,
+            ...baseState({
+              analytics: true,
+              personalizedRecommendations: false,
             }),
           },
         });
@@ -320,7 +339,7 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
         expect(title).toBeVisible();
         expectTrackedPhase("consentReconfirm");
 
-        await user.click(screen.getByRole("button", { name: "Yes, continue" }));
+        await user.click(screen.getByRole("button", { name: CONTINUE }));
         expect(track).toHaveBeenCalledWith(
           "button_clicked",
           {
@@ -334,8 +353,8 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
         await waitFor(() => {
           expect(title).not.toBeInTheDocument();
         });
-        expect(store.getState().settings.shareAnalytics).toBe(true);
-        expect(store.getState().settings.sharePersonalizedRecommandations).toBe(true);
+        expect(store.getState().settingsPrivacy.analytics).toBe(true);
+        expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(true);
         expect(store.getState().settings.hasSeenAnalyticsOptInPrompt).toBe(true);
         expect(updateIdentify).toHaveBeenCalledWith({ force: true });
       });
@@ -345,9 +364,9 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
           initialRoute: "/",
           initialState: {
             featureFlags: featureFlagsWithAnalyticsOptIn,
-            settings: baseSettings({
-              shareAnalytics: true,
-              sharePersonalizedRecommandations: false,
+            ...baseState({
+              analytics: true,
+              personalizedRecommendations: false,
             }),
           },
         });
@@ -356,7 +375,7 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
         expect(title).toBeVisible();
         expectTrackedPhase("consentReconfirm");
 
-        await user.click(screen.getByRole("button", { name: "No, stop" }));
+        await user.click(screen.getByRole("button", { name: STOP }));
         expect(track).toHaveBeenCalledWith(
           "button_clicked",
           {
@@ -370,8 +389,8 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
         await waitFor(() => {
           expect(title).not.toBeInTheDocument();
         });
-        expect(store.getState().settings.shareAnalytics).toBe(false);
-        expect(store.getState().settings.sharePersonalizedRecommandations).toBe(false);
+        expect(store.getState().settingsPrivacy.analytics).toBe(false);
+        expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(false);
         expect(store.getState().settings.hasSeenAnalyticsOptInPrompt).toBe(true);
         expect(updateIdentify).toHaveBeenCalledWith({ force: true });
       });
@@ -381,9 +400,9 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
           initialRoute: "/",
           initialState: {
             featureFlags: featureFlagsWithAnalyticsOptIn,
-            settings: baseSettings({
-              shareAnalytics: true,
-              sharePersonalizedRecommandations: false,
+            ...baseState({
+              analytics: true,
+              personalizedRecommendations: false,
             }),
           },
         });
@@ -391,7 +410,7 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
         const title = await screen.findByRole("heading", { name: RECONFIRM_TITLE });
         expect(title).toBeVisible();
         expectTrackedPhase("consentReconfirm");
-        const setPreferencesLink = screen.getByRole("link", { name: "Set preferences" });
+        const setPreferencesLink = screen.getByRole("link", { name: SET_PREFERENCES });
         expect(setPreferencesLink).toHaveAttribute("href", "#");
 
         await user.click(setPreferencesLink);
@@ -401,10 +420,10 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
         });
 
         await waitFor(() => {
-          expect(screen.getByRole("heading", { name: "Set preferences" })).toBeVisible();
+          expect(screen.getByRole("heading", { name: SET_PREFERENCES })).toBeVisible();
         });
         expectTrackedPhase("preferences");
-        expect(screen.getByRole("button", { name: "Confirm" })).toBeVisible();
+        expect(screen.getByRole("button", { name: CONFIRM })).toBeVisible();
       });
     });
 
@@ -414,9 +433,9 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
           initialRoute: "/",
           initialState: {
             featureFlags: featureFlagsWithAnalyticsOptIn,
-            settings: baseSettings({
-              shareAnalytics: true,
-              sharePersonalizedRecommandations: true,
+            ...baseState({
+              analytics: true,
+              personalizedRecommendations: true,
             }),
           },
         });
@@ -425,7 +444,7 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
         expect(title).toBeVisible();
         expectTrackedPhase("consentReconfirm");
 
-        await user.click(screen.getByRole("button", { name: "Yes, continue" }));
+        await user.click(screen.getByRole("button", { name: CONTINUE }));
         expect(track).toHaveBeenCalledWith(
           "button_clicked",
           {
@@ -439,8 +458,8 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
         await waitFor(() => {
           expect(title).not.toBeInTheDocument();
         });
-        expect(store.getState().settings.shareAnalytics).toBe(true);
-        expect(store.getState().settings.sharePersonalizedRecommandations).toBe(true);
+        expect(store.getState().settingsPrivacy.analytics).toBe(true);
+        expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(true);
         expect(store.getState().settings.hasSeenAnalyticsOptInPrompt).toBe(true);
         expect(updateIdentify).toHaveBeenCalledWith({ force: true });
       });
@@ -450,9 +469,9 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
           initialRoute: "/",
           initialState: {
             featureFlags: featureFlagsWithAnalyticsOptIn,
-            settings: baseSettings({
-              shareAnalytics: true,
-              sharePersonalizedRecommandations: true,
+            ...baseState({
+              analytics: true,
+              personalizedRecommendations: true,
             }),
           },
         });
@@ -461,7 +480,7 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
         expect(title).toBeVisible();
         expectTrackedPhase("consentReconfirm");
 
-        await user.click(screen.getByRole("button", { name: "No, stop" }));
+        await user.click(screen.getByRole("button", { name: STOP }));
         expect(track).toHaveBeenCalledWith(
           "button_clicked",
           {
@@ -475,8 +494,8 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
         await waitFor(() => {
           expect(title).not.toBeInTheDocument();
         });
-        expect(store.getState().settings.shareAnalytics).toBe(false);
-        expect(store.getState().settings.sharePersonalizedRecommandations).toBe(false);
+        expect(store.getState().settingsPrivacy.analytics).toBe(false);
+        expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(false);
         expect(store.getState().settings.hasSeenAnalyticsOptInPrompt).toBe(true);
         expect(updateIdentify).toHaveBeenCalledWith({ force: true });
       });
@@ -486,9 +505,9 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
           initialRoute: "/",
           initialState: {
             featureFlags: featureFlagsWithAnalyticsOptIn,
-            settings: baseSettings({
-              shareAnalytics: true,
-              sharePersonalizedRecommandations: true,
+            ...baseState({
+              analytics: true,
+              personalizedRecommendations: true,
             }),
           },
         });
@@ -496,7 +515,7 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
         const title = await screen.findByRole("heading", { name: RECONFIRM_TITLE });
         expect(title).toBeVisible();
         expectTrackedPhase("consentReconfirm");
-        const setPreferencesLink = screen.getByRole("link", { name: "Set preferences" });
+        const setPreferencesLink = screen.getByRole("link", { name: SET_PREFERENCES });
         expect(setPreferencesLink).toHaveAttribute("href", "#");
 
         await user.click(setPreferencesLink);
@@ -506,10 +525,10 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
         });
 
         await waitFor(() => {
-          expect(screen.getByRole("heading", { name: "Set preferences" })).toBeVisible();
+          expect(screen.getByRole("heading", { name: SET_PREFERENCES })).toBeVisible();
         });
         expectTrackedPhase("preferences");
-        expect(screen.getByRole("button", { name: "Confirm" })).toBeVisible();
+        expect(screen.getByRole("button", { name: CONFIRM })).toBeVisible();
       });
     });
   });
@@ -546,10 +565,10 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
         initialRoute: "/",
         initialState: {
           featureFlags: featureFlagsWithMinorBump,
-          settings: baseSettings({
-            shareAnalytics: true,
-            sharePersonalizedRecommandations: true,
-            analyticsConsentInfo: {
+          ...baseState({
+            analytics: true,
+            personalizedRecommendations: true,
+            consent: {
               consentDate,
               privacyPolicyVersion: "1.0",
             },
@@ -561,7 +580,7 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
       expect(title).toBeVisible();
       expectTrackedPhase("privacy");
 
-      await user.click(screen.getByRole("button", { name: "Got it" }));
+      await user.click(screen.getByRole("button", { name: GOT_IT }));
       expect(track).toHaveBeenCalledWith(
         "button_clicked",
         {
@@ -575,8 +594,8 @@ describe("AnalyticsConsentDialog on portfolio route", () => {
       await waitFor(() => {
         expect(title).not.toBeInTheDocument();
       });
-      expect(store.getState().settings.analyticsConsentInfo.consentDate).toBe(consentDate);
-      expect(store.getState().settings.analyticsConsentInfo.privacyPolicyVersion).toBe("1.1");
+      expect(store.getState().settingsPrivacy.consent.consentDate).toBe(consentDate);
+      expect(store.getState().settingsPrivacy.consent.privacyPolicyVersion).toBe("1.1");
       expect(store.getState().settings.hasSeenAnalyticsOptInPrompt).toBe(true);
       expect(updateIdentify).toHaveBeenCalledWith({ force: true });
     });

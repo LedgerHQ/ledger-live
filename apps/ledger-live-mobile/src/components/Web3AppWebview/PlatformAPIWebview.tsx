@@ -42,7 +42,7 @@ import useEnv from "@features/platform-env";
 import { NavigatorName, ScreenName } from "~/const";
 import { broadcastSignedTx } from "~/logic/screenTransactionHooks";
 import { flattenAccountsSelector } from "~/reducers/accounts";
-import prepareSignTransaction from "./liveSDKLogic";
+import { prepareSignTransaction } from "@ledgerhq/live-common/wallet-api/logic/signTransaction";
 import { RootNavigationComposite, StackNavigatorNavigation } from "../RootNavigator/types/helpers";
 import { BaseNavigatorStackParamList } from "../RootNavigator/types/BaseNavigator";
 import { WebviewAPI, WebviewProps } from "./types";
@@ -82,7 +82,7 @@ function renderLoading() {
   );
 }
 export const PlatformAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
-  ({ manifest, inputs = {}, onStateChange, onScroll }, ref) => {
+  ({ manifest, inputs = {}, onStateChange, onScroll, hideKeyboardAccessoryView = false }, ref) => {
     const tracking = useMemo(
       () =>
         trackingWrapper((eventName: string, properties?: Record<string, unknown> | null) =>
@@ -590,6 +590,7 @@ export const PlatformAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
         onScroll={onScroll}
         decelerationRate={Platform.OS === "ios" ? "normal" : 0.998}
         allowsBackForwardNavigationGestures
+        hideKeyboardAccessoryView={hideKeyboardAccessoryView}
         startInLoadingState={true}
         showsHorizontalScrollIndicator={false}
         showsVerticalScrollIndicator={false}
@@ -611,7 +612,7 @@ export const PlatformAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
         scrollEnabled={true}
         style={styles.webview}
         javaScriptCanOpenWindowsAutomatically={javaScriptCanOpenWindowsAutomatically}
-        webviewDebuggingEnabled={__DEV__}
+        webviewDebuggingEnabled={__DEV__ || !!Config.E2E}
         applicationNameForUserAgent={APPLICATION_NAME}
         injectedJavaScriptBeforeContentLoaded={
           Config.DETOX ? E2E_WEBVIEW_NETWORK_CAPTURE_SCRIPT : undefined

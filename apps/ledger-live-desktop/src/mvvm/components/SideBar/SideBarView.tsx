@@ -11,11 +11,13 @@ import {
   Home,
   HomeFill,
   Wallet,
+  WalletFill,
   Exchange,
   ExchangeFill,
   Chart5,
   Chart5Fill,
   Compass,
+  CompassFill,
   DollarFill,
   Dollar,
   Robot,
@@ -34,7 +36,7 @@ export function SideBarView({ viewModel }: SideBarViewProps) {
   const { t } = useTranslation();
 
   return (
-    <div className="flex h-full flex-col gap-24 py-32 pl-32">
+    <div className="flex h-full flex-col gap-24 py-32 ps-32">
       <div
         className={cn(
           "flex h-48 w-0 shrink-0 items-center justify-center self-center overflow-visible transition-transform duration-300",
@@ -58,7 +60,7 @@ export function SideBarView({ viewModel }: SideBarViewProps) {
             <SideBarItem
               value="accounts"
               icon={Wallet}
-              activeIcon={Wallet}
+              activeIcon={WalletFill}
               label={t("sidebar.accounts")}
               disabled={viewModel.isAccountsDisabled}
             />
@@ -77,7 +79,7 @@ export function SideBarView({ viewModel }: SideBarViewProps) {
             <SideBarItem
               value="discover"
               icon={Compass}
-              activeIcon={Compass}
+              activeIcon={CompassFill}
               label={t("sidebar.catalog")}
             />
             {viewModel.isPayTabEnabled ? (

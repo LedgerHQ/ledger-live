@@ -9,11 +9,15 @@ jest.mock("../../network/api", () => ({
 import * as api from "../../network/api";
 import { deriveAddressFromPubkey } from "../../logic/crypto";
 import { ICPAccount, ICPNeuron, NeuronsData, NeuronState } from "../../types";
-import { buildGetAccountShape, postSync } from "./account";
+import { buildGetAccountShape, mapTxToOps, postSync } from "./account";
+import { createMockContext, icpConfig, noopLogger } from "../../fixtures/config";
+import { DEFAULT_MAX_TX_QUERY } from "../../tuning";
 
 const LOCAL_NODE = "http://127.0.0.1:4943";
 
-const getAccountShape = buildGetAccountShape(async () => LOCAL_NODE);
+const getAccountShape = buildGetAccountShape(
+  createMockContext({ ...icpConfig, gateway: { url: LOCAL_NODE } }),
+);
 
 const XPUB =
   "0484bf7562262bbd6940085748f3be6afa52ae317155181ece31b66351ccffa4b08cc43d63b2859d469fee15f31c9edb5324266e6fd0407e87382d60fc4511acd8";
@@ -179,8 +183,14 @@ describe("getAccountShape history", () => {
 
     expect(shape.operations?.map(op => [op.type, op.blockHeight])).toEqual([["IN", 4]]);
     expect(api.fetchBlockHeight).toHaveBeenCalledWith(LOCAL_NODE);
-    expect(api.fetchBalance).toHaveBeenCalledWith(LOCAL_NODE, address);
-    expect(api.fetchTxns).toHaveBeenCalledWith(LOCAL_NODE, address, 100n, undefined);
+    expect(api.fetchBalance).toHaveBeenCalledWith(LOCAL_NODE, address, noopLogger);
+    expect(api.fetchTxns).toHaveBeenCalledWith(
+      LOCAL_NODE,
+      address,
+      100n,
+      DEFAULT_MAX_TX_QUERY,
+      undefined,
+    );
   });
 });
 
@@ -218,5 +228,54 @@ describe("postSync", () => {
     ]);
 
     expect(postSync({} as ICPAccount, synced).operationsCount).toBe(2);
+  });
+});
+
+describe("getAccountShape page size", () => {
+  beforeEach(() => {
+    (api.fetchBlockHeight as jest.Mock).mockResolvedValue(new BigNumber(100));
+    (api.fetchBalance as jest.Mock).mockResolvedValue(new BigNumber(0));
+    (api.fetchTxns as jest.Mock).mockResolvedValue([]);
+  });
+
+  it("requests the history in pages of the configured size", async () => {
+    const shape = buildGetAccountShape(
+      createMockContext({ ...icpConfig, gateway: { url: LOCAL_NODE, maxTxQuery: 250 } }),
+    );
+
+    await shape(infoWith(undefined), {} as any);
+
+    expect(api.fetchTxns).toHaveBeenCalledWith(
+      LOCAL_NODE,
+      deriveAddressFromPubkey(XPUB),
+      100n,
+      250,
+      undefined,
+    );
+  });
+});
+
+describe("mapTxToOps fee", () => {
+  const ME = deriveAddressFromPubkey(XPUB);
+  const ON_CHAIN_FEE = 20_000n;
+  const transfer = (from: string, to: string) =>
+    tx(4n, {
+      Transfer: { from, to, amount: { e8s: 5n }, fee: { e8s: ON_CHAIN_FEE }, spender: [] },
+    });
+
+  it("reports the fee the transaction paid on chain on an outgoing operation", () => {
+    const [op] = mapTxToOps("account-1", ME)(transfer(ME, OTHER) as any);
+
+    expect(op!.type).toBe("OUT");
+    expect(op!.fee.toString()).toBe(ON_CHAIN_FEE.toString());
+    expect(op!.value.toString()).toBe((5n + ON_CHAIN_FEE).toString());
+  });
+
+  it("reports the fee the transaction paid on chain on an incoming operation", () => {
+    const [op] = mapTxToOps("account-1", ME)(transfer(OTHER, ME) as any);
+
+    expect(op!.type).toBe("IN");
+    expect(op!.fee.toString()).toBe(ON_CHAIN_FEE.toString());
+    expect(op!.value.toString()).toBe("5");
   });
 });
