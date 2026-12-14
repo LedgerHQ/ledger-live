@@ -20,13 +20,15 @@ const PROD_URL = getEnv("TRUSTCHAIN_API_PROD");
 const STAGING_URL = getEnv("TRUSTCHAIN_API_STAGING");
 const originalMockEnv = getEnv("MOCK");
 
+const ROOT_ID = KeyRingTreeIdSchema.parse("ROOTID");
+
 const KEY_RING_STATE: KeyRingState = {
   memberCredentials: {
     pubkey: "02e3311a12c450604725f02d1a775ef5cdb4a1b832eb41ac6b1302adbe92a612fc",
     privatekey: "873f500bd20783224f7e78d4f8cce3d2bf69eb8008fbd697d20bbea31a721a03", // gitleaks:allow
   },
   trustchain: {
-    rootId: KeyRingTreeIdSchema.parse("ROOTID"),
+    rootId: ROOT_ID,
     applicationPath: "m/0'/16'/0'",
     walletSyncEncryptionKey: "wallet-sync-encryption-key",
   },
@@ -45,7 +47,7 @@ const endpoints = {
   prodAuthenticate: jest.fn(() =>
     HttpResponse.json({
       access_token: makeJwt({ exp: 4102444800 }),
-      permissions: { ROOTID: { "m/0'/16'/0'": "owner" } },
+      permissions: { [ROOT_ID]: { "m/0'/16'/0'": "owner" } },
     }),
   ),
   stagingChallenge: jest.fn(() =>
