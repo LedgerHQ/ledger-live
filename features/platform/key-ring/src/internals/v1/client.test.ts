@@ -185,18 +185,20 @@ describe("createV1Client", () => {
   });
 
   it.each([
-    ["one malformed name", [V1_MEMBER, { id: "bad", name: 42, permissions: 1 }]],
-    ["an unusable id", [{ id: new Uint8Array([1, 2]), name: "No id", permissions: 1 }]],
+    ["one malformed name", [V1_MEMBER, { id: "bad", name: 42, permissions: 1 }], ["name"]],
+    ["an unusable id", [{ id: new Uint8Array([1, 2]), name: "No id", permissions: 1 }], ["id"]],
     [
       "a mixed valid and invalid list",
       [V1_MEMBER, { id: "x", permissions: 1 }, { id: "y", name: "Y", permissions: 1 }],
+      ["name"],
     ],
   ])(
     "listMembers rejects the whole list on %s rather than drop a member, without a key ring category",
-    async (_case, listed) => {
+    async (_case, listed, failingPath) => {
       const { client, session } = setup({ getMembers: jest.fn(async () => listed as never) });
       const failure = await client.listMembers(session).catch((error: unknown) => error);
       expect(failure).toBeInstanceOf(ZodError);
+      expect((failure as ZodError).issues.map(issue => issue.path)).toEqual([failingPath]);
       expect(classifyKeyRingError(failure)).toBeUndefined();
     },
   );
