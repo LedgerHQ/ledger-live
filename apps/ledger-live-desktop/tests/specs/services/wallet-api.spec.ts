@@ -333,7 +333,12 @@ test("Wallet API methods: solana and xrp signing @smoke", async ({ page, electro
 
     const res = await liveAppWebview.getResOutput();
     expect(res).toMatchObject({
-      signatures: { "4iWtrn54zi89sHQv6xHyYwDsrPJvqcSKRJGBLrbErCsx": expect.any(Object) },
+      signatures: {
+        "4iWtrn54zi89sHQv6xHyYwDsrPJvqcSKRJGBLrbErCsx": expect.any(Object),
+        "5Ja7CmkRRjQtMxjSnpF6GKLBG2KiBmsgV1xvVXXPEVdn": Object.fromEntries(
+          Buffer.from(rawTx, "base64").subarray(65, 129).entries(),
+        ),
+      },
       message: {
         header: {
           numSignerAccounts: 2,
