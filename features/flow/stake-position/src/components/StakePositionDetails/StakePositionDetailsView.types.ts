@@ -18,7 +18,7 @@ export type StakePositionDetailsViewProps = Readonly<{
   status: string;
   account?: Readonly<{ name: string; icon?: ReactNode }>;
   validator?: Readonly<{ name: string; imageUrl?: string; initial: string }>;
-  exitAction: Readonly<{ label: string; isPending: boolean }> | null;
+  exitAction: Readonly<{ label: string; isPending: boolean; isDisabled: boolean }> | null;
   notice: Readonly<{ text: string; appearance: StakePositionNoticeAppearance }> | null;
   showEarnMore: boolean;
   onEarnMore: () => void;

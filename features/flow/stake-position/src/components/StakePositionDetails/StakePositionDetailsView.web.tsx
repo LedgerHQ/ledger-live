@@ -94,7 +94,7 @@ export function StakePositionDetailsView({
                       appearance="gray"
                       size="sm"
                       loading={exitAction.isPending}
-                      disabled={exitAction.isPending}
+                      disabled={exitAction.isDisabled}
                       onClick={onSelectExitAction}
                     >
                       {exitAction.label}

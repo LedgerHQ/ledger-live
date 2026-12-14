@@ -209,7 +209,7 @@ describe("toStakePositionDetailsProps", () => {
     it("should say the position is updating, and hold the exit back, while the backend has not shown the user's own transaction", () => {
       const details = toStakePositionDetailsProps(
         ready({}, { isPolling: true }),
-        { state: "deactivating", action: null, notice: "deactivating", isPending: false },
+        { state: "deactivating", action: null, notice: null, isPending: false },
         FORMAT,
       );
 
