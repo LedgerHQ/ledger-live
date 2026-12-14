@@ -652,11 +652,12 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
       expect(timedOut.powerOnSheet).toBeNull();
       expect(timedOut.reconnectSheet?.connection?.state).toBe("failed");
 
+      connect.mockClear();
       act(() => {
         timedOut.reconnectSheet?.connection?.retry();
       });
 
-      expect(connect).toHaveBeenCalledTimes(2);
+      expect(connect).toHaveBeenCalledWith("device-id");
       expect(checksModel(result.current).reconnectSheet).toBeNull();
       expect(checksModel(result.current).powerOnSheet).not.toBeNull();
     });
