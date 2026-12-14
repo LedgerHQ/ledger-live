@@ -419,6 +419,7 @@ const extraProperties = (store: ReduxStore) => {
     newSendFlow,
     recoverV2,
     entryPointsServices,
+    assetNewsFf: { enabled: analyticsFeatureFlagMethod?.("assetNews")?.enabled ?? false },
     agentIntent,
     newReceive,
     accountDetail,

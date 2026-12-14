@@ -12422,6 +12422,9 @@ importers:
       '@features/platform-feature-flags':
         specifier: workspace:*
         version: link:../../platform/feature-flags
+      '@shared/analytics':
+        specifier: workspace:*
+        version: link:../../../shared/analytics
       '@shared/feature-flags':
         specifier: workspace:^
         version: link:../../../shared/feature-flags
@@ -12534,6 +12537,9 @@ importers:
       '@features/platform-feature-flags':
         specifier: workspace:*
         version: link:../../platform/feature-flags
+      '@shared/analytics':
+        specifier: workspace:*
+        version: link:../../../shared/analytics
       '@shared/feature-flags':
         specifier: workspace:^
         version: link:../../../shared/feature-flags
