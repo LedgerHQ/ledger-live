@@ -69,6 +69,50 @@ describe("useOnTrustchainRefreshNeeded", () => {
     expect(track).not.toHaveBeenCalled();
   });
 
+  describe("after the client was replaced by an environment switch", () => {
+    function renderSwitchingRefresh(retiredRestore: KeyRingClient["restore"]) {
+      const retired = fakeKeyRingClient({ restore: retiredRestore });
+      const state = mockKeyRingState();
+      const view = renderHook(({ client }) => useOnTrustchainRefreshNeeded(client), {
+        initialState: { trustchain: state },
+        initialProps: { client: retired },
+      });
+      const session = selectKeyRingSession(view.store.getState());
+      const pendingRefresh = view.result.current(session);
+      view.rerender({ client: fakeKeyRingClient() });
+      return { ...view, state, pendingRefresh };
+    }
+
+    it("should drop a late restored key tree from the old backend", async () => {
+      let resolveRestore: (update: ReturnType<typeof keyRingTreeUpdateFixture>) => void = () => {};
+      const { store, state, pendingRefresh } = renderSwitchingRefresh(
+        () => new Promise(resolve => (resolveRestore = resolve)),
+      );
+
+      await act(async () => {
+        resolveRestore(keyRingTreeUpdateFixture(ROTATED_TREE));
+        await pendingRefresh;
+      });
+
+      expect(store.getState().trustchain).toEqual(state);
+    });
+
+    it("should keep the state on a late member-removed rejection from the old backend", async () => {
+      let rejectRestore: (error: Error) => void = () => {};
+      const { store, state, pendingRefresh } = renderSwitchingRefresh(
+        () => new Promise((_, reject) => (rejectRestore = reject)),
+      );
+
+      await act(async () => {
+        rejectRestore(v1Error("TrustchainEjected"));
+        await pendingRefresh;
+      });
+
+      expect(store.getState().trustchain).toEqual(state);
+      expect(track).not.toHaveBeenCalled();
+    });
+  });
+
   it("should do nothing without a member key", async () => {
     const restore = jest.fn();
     const state = mockKeyRingState({ memberCredentials: null });
