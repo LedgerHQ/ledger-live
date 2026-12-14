@@ -30,6 +30,18 @@ describe("formatBaseUnits", () => {
   it("should reject an amount that is not an integer", () => {
     expect(formatBaseUnits("1.5", 18)).toBeUndefined();
   });
+
+  it("should cut the fraction down to the digits asked for, without rounding up", () => {
+    expect(formatBaseUnits("1234567899999999999", 18, 8)).toBe("1.23456789");
+  });
+
+  it("should show a whole amount when every kept digit is zero", () => {
+    expect(formatBaseUnits("2000000001", 9, 8)).toBe("2");
+  });
+
+  it("should keep only the whole part when no fraction digit is asked for", () => {
+    expect(formatBaseUnits("1500000000000000000", 18, 0)).toBe("1");
+  });
 });
 
 describe("formatDecimal", () => {

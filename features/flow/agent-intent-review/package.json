@@ -21,10 +21,12 @@
   "dependencies": {
     "@domain/api-agent-intent": "workspace:*",
     "@domain/entity-account": "workspace:*",
+    "@domain/entity-account-balance": "workspace:*",
     "@domain/entity-account-name": "workspace:*",
     "@domain/entity-agent-intent": "workspace:*",
     "@domain/entity-currency-crypto": "workspace:*",
     "@domain/entity-network": "workspace:*",
+    "@features/platform-account-data": "workspace:*",
     "@features/platform-agent-intent": "workspace:*",
     "@features/platform-intent-agent-intent-sign": "workspace:*",
     "@ledgerhq/crypto-icons": "catalog:",

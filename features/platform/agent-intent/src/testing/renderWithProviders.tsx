@@ -86,6 +86,7 @@ const RESOURCES = {
           review: "Review",
           reject: "Reject",
           viewInExplorer: "View in explorer",
+          estimatedFees: "Estimated fees: {{fee}}",
           unsupported: "This request type is not supported yet.",
         },
       },

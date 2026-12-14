@@ -9,9 +9,13 @@ export type IntentRequestProps = Readonly<{
   onReject: () => void;
   onOpenUrl: (url: string) => void;
   trackUsdRates: TrackUsdRates;
+  estimatedFeeInBaseUnits?: string;
 }>;
 
-export type RequestLeg = AssetAmount & Readonly<{ account: string; usdValue?: string }>;
+export type DisplayedValue = Readonly<{ amount: string; usdValue?: string }>;
+
+export type RequestLeg = AssetAmount &
+  Readonly<{ account: string; usdValue?: string; balance?: DisplayedValue }>;
 
 export type RequestData =
   | Readonly<{
@@ -26,6 +30,7 @@ export type RequestData =
       send: RequestLeg;
       recipient: string;
       recipientAccount?: string;
+      estimatedFee?: DisplayedValue;
       memo?: string;
       description?: string;
     }>
