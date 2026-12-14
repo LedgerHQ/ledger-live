@@ -1,5 +1,5 @@
 import React from "react";
-import { screen, userEvent, within } from "@testing-library/react-native";
+import { act, screen, userEvent, waitFor, within } from "@testing-library/react-native";
 import { http, HttpResponse } from "msw";
 import {
   AGENT_PROFILES_URL,
@@ -22,9 +22,20 @@ const profile = mockAgentProfileRecord({
   },
   createdAt: "2026-04-16T09:00:00Z",
 });
+const enrolledLater = mockAgentProfileRecord({
+  agentPubkey: "02b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1",
+  profile: { name: "Enrolled from the web", description: "d", source: "openclaw" },
+  createdAt: "2026-05-01T09:00:00Z",
+});
 const listProfiles = jest.fn<Response, []>();
 
 const server = listenToAgentIntentApi();
+
+function pullToRefresh(scrollViewTestId: string) {
+  const { refreshControl } = screen.getByTestId(scrollViewTestId).props;
+  act(() => refreshControl.props.onRefresh());
+  return () => screen.getByTestId(scrollViewTestId).props.refreshControl.props.refreshing;
+}
 
 function renderAgents() {
   const props = {
@@ -243,6 +254,32 @@ describe("Agents (Native)", () => {
     await user.press(screen.getByTestId("agent-intent-how-it-works"));
 
     expect(onHowItWorks).toHaveBeenCalledTimes(1);
+  });
+
+  it("should show a first agent enrolled elsewhere when the empty state is pulled", async () => {
+    listProfiles.mockImplementation(() => HttpResponse.json([]));
+    renderAgents();
+    await screen.findByText("Use your agents in Ledger Wallet");
+    listProfiles.mockImplementation(() => HttpResponse.json([enrolledLater]));
+
+    const isRefreshing = pullToRefresh("agent-intent-empty");
+
+    expect(isRefreshing()).toBe(true);
+    expect(await screen.findByText("Enrolled from the web")).toBeVisible();
+    expect(screen.queryByTestId("agent-intent-empty")).toBeNull();
+  });
+
+  it("should keep the empty state and stop the spinner when a pull fails", async () => {
+    listProfiles.mockImplementation(() => HttpResponse.json([]));
+    renderAgents();
+    await screen.findByText("Use your agents in Ledger Wallet");
+    listProfiles.mockImplementation(() => agentIntentErrorResponse(500, "Boom"));
+
+    const isRefreshing = pullToRefresh("agent-intent-empty");
+
+    await waitFor(() => expect(isRefreshing()).toBe(false));
+    expect(screen.getByText("Use your agents in Ledger Wallet")).toBeVisible();
+    expect(listProfiles).toHaveBeenCalledTimes(2);
   });
 
   it("should offer to retry when the agents cannot be loaded", async () => {

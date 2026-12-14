@@ -42,6 +42,11 @@ export function useAgentsViewModel({
     () => (data ? [...data.profiles].sort(byOldestFirst).map(toAgentCard) : []),
     [data],
   );
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const onRefresh = useCallback(() => {
+    setIsRefreshing(true);
+    void refetch().finally(() => setIsRefreshing(false));
+  }, [refetch]);
   const isEmpty = agents.length === 0 && data?.unreadable.length === 0;
   const hasLoaded = data !== undefined;
 
@@ -63,6 +68,8 @@ export function useAgentsViewModel({
       onHowItWorks,
       expandedGuideCard,
       onToggleGuideCard,
+      isRefreshing,
+      onRefresh,
     };
   }
   return { status: "ready", agents, unreadableCount: data.unreadable.length, onOpenAgent };

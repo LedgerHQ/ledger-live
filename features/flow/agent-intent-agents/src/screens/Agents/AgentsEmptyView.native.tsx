@@ -1,5 +1,5 @@
 import React from "react";
-import { Image, Pressable, ScrollView } from "react-native";
+import { Image, Pressable, RefreshControl, ScrollView } from "react-native";
 import {
   Box,
   Button,
@@ -362,6 +362,8 @@ export function AgentsEmptyView({
   onHowItWorks,
   expandedGuideCard,
   onToggleGuideCard,
+  isRefreshing,
+  onRefresh,
 }: AgentsEmptyViewProps) {
   return (
     <Box lx={{ flex: 1, backgroundColor: "canvas" }} testID="agent-intent-empty-page">
@@ -371,6 +373,7 @@ export function AgentsEmptyView({
           paddingHorizontal: SCREEN_PADDING,
           paddingBottom: 32,
         }}
+        refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} />}
         testID="agent-intent-empty"
       >
         <Box lx={{ gap: "s40" }}>
