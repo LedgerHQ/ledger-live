@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { findSolanaStakingPosition } from "@ledgerhq/live-common/families/solana/logic";
+import { useSolanaStakesWithMeta } from "@ledgerhq/live-common/families/solana/react";
 import type {
   SolanaAccount,
   SolanaStakingPosition,
@@ -95,6 +96,7 @@ type BodyActions = Readonly<{
   prepared: PreparedExit | null;
   dismiss: () => void;
   earnMore: () => void;
+  reactivate?: () => void;
   selectExitAction: (action: StakePositionExitAction) => void;
   confirmExit: () => void;
   viewTransaction?: () => void;
@@ -126,6 +128,7 @@ function detailsBodyOf(
       ticker: actions.ticker,
       accountName: actions.accountName,
       onEarnMore: actions.earnMore,
+      onReactivate: actions.reactivate,
       onSelectExitAction: actions.selectExitAction,
       testID: "stake-position-details",
     },
@@ -261,6 +264,10 @@ export function useSolanaStakePositionSheetViewModel({
   // A failed broadcast may have landed: the account is awaited from then, queued or syncing.
   const isSyncing = isAccountSyncing || isReconciling;
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  // The delegation flow is reached with the loose typing its other entry point uses: the screens
+  // named Delegation Summary of the root stack do not share their params.
+  const flowNavigation =
+    useNavigation<NativeStackNavigationProp<Record<string, object | undefined>>>();
   const [step, dispatchStep] = useStakePositionSteps();
   const [exitToSign, setExitToSign] = useState<ExitToSign | null>(null);
   const [prepared, setPrepared] = useState<PreparedExit | null>(null);
@@ -286,6 +293,7 @@ export function useSolanaStakePositionSheetViewModel({
     [account, isAccountRemoved, request.positionId],
   );
   const snapshot = useMemo(() => position && toStakePositionSnapshot(position), [position]);
+  const stakesWithMeta = useSolanaStakesWithMeta(account.currency, account.stakingResources);
   const exitAction = snapshot ? getExitAction(snapshot) : null;
 
   const shownContent = shownContentOf({
@@ -396,6 +404,27 @@ export function useSolanaStakePositionSheetViewModel({
     content.retry();
   };
 
+  // A deactivated stake is delegated again by the Activate flow of the account screen, which the
+  // request leaves to: the sheet closes without an action, as for any other close.
+  const stakeWithMeta = stakesWithMeta.find(({ stake }) => stake.positionId === request.positionId);
+  const reactivate =
+    stakeWithMeta && !isAccountRemoved
+      ? () => {
+          trackButton("reactivate", "details");
+          dismissStakePosition(requestId);
+          flowNavigation.navigate(NavigatorName.Base, {
+            screen: NavigatorName.SolanaDelegationFlow,
+            params: {
+              screen: ScreenName.DelegationSummary,
+              params: {
+                accountId: account.id,
+                delegationAction: { kind: "change", stakeAction: "activate", stakeWithMeta },
+              },
+            },
+          });
+        }
+      : undefined;
+
   const viewTransaction =
     operation && !isAccountRemoved
       ? () => {
@@ -418,6 +447,7 @@ export function useSolanaStakePositionSheetViewModel({
     prepared,
     dismiss,
     earnMore,
+    reactivate,
     selectExitAction,
     confirmExit,
     viewTransaction,

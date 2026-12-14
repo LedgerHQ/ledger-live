@@ -1272,6 +1272,64 @@ describe("StakePosition", () => {
     });
   });
 
+  describe("Reactivate", () => {
+    const setupDeactivated = () => {
+      serveStakes(address => [
+        stakeRow(address, { status: "deactivated", stakedBalance: 1.5 * SOL }),
+      ]);
+      return setup({
+        account: solanaAccount({ delegations: [], unbondings: [deactivatedPosition()] }),
+      });
+    };
+
+    it("should close the sheet and open the Activate flow of the stake", async () => {
+      const { account, openFromAccount, user } = setupDeactivated();
+      openFromAccount();
+      await findDetails();
+
+      await user.press(screen.getByRole("button", { name: "Reactivate" }));
+
+      expect(isSheetOpen()).toBe(false);
+      await waitFor(() =>
+        expect(mockBaseParams).toHaveBeenLastCalledWith({
+          screen: NavigatorName.SolanaDelegationFlow,
+          params: {
+            screen: ScreenName.DelegationSummary,
+            params: {
+              accountId: account.id,
+              delegationAction: {
+                kind: "change",
+                stakeAction: "activate",
+                stakeWithMeta: expect.objectContaining({
+                  stake: expect.objectContaining({ positionId: STAKE_ACCOUNT }),
+                }),
+              },
+            },
+          },
+        }),
+      );
+    });
+
+    it("should answer Earn that the sheet closed without an action", async () => {
+      const { open, user } = setupDeactivated();
+      const answer = open();
+      await findDetails();
+
+      await user.press(screen.getByRole("button", { name: "Reactivate" }));
+
+      await expect(answer).resolves.toEqual({ action: null });
+    });
+
+    it("should not be offered on an active position", async () => {
+      const { open } = setup();
+
+      void open();
+      await findDetails();
+
+      expect(screen.queryByRole("button", { name: "Reactivate" })).toBeNull();
+    });
+  });
+
   describe("account sync", () => {
     it("should sync data older than a minute once, without holding the exit", async () => {
       const account = solanaAccount({ lastSyncDate: syncedSecondsAgo(120) });
