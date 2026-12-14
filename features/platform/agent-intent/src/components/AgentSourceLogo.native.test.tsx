@@ -12,6 +12,18 @@ describe("AgentSourceLogo (Native)", () => {
     },
   );
 
+  it.each([
+    [16, 4],
+    [40, 9],
+  ] as const)("should round an app icon logo drawn at %i by %i", (size, radius) => {
+    render(<AgentSourceLogo source="muse" size={size} />);
+
+    expect(screen.getByTestId("agent-intent-source-logo-muse")).toHaveStyle({
+      width: size,
+      borderRadius: radius,
+    });
+  });
+
   it("should show a generic mark for a source it has no logo for", () => {
     render(<AgentSourceLogo source="my-bot" size={16} />);
 

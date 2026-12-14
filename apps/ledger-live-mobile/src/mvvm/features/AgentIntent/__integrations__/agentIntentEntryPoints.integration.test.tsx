@@ -132,12 +132,61 @@ describe("Agent Intent", () => {
       expect(await screen.findAllByRole("button", { name: "Add an agent" })).not.toHaveLength(0);
     });
 
-    it("should open the setup guide from the empty list", async () => {
+    it("should present the agents, prompt, examples and guide when the list is empty", async () => {
+      server.use(
+        http.get(`${AGENT_INTENT_MOCK_BFF_URL}/v1/agent-profiles`, () => HttpResponse.json([])),
+      );
+      render(<AgentIntentNavigator />);
+
+      expect(await screen.findByText("Use your agents in Ledger Wallet")).toBeVisible();
+      expect(screen.getByTestId("agent-intent-empty-prompt")).toHaveTextContent(
+        new URL(urls.agentIntentApp).host,
+        { exact: false },
+      );
+      expect(screen.getByText("Claude Code")).toBeVisible();
+      expect(screen.getByText("Analyze my portfolio")).toBeVisible();
+      expect(screen.getByText("How it works")).toBeVisible();
+      expect(await screen.findAllByRole("button", { name: "Add an agent" })).not.toHaveLength(0);
+    });
+
+    it("should copy an example prompt from the empty list", async () => {
+      server.use(
+        http.get(`${AGENT_INTENT_MOCK_BFF_URL}/v1/agent-profiles`, () => HttpResponse.json([])),
+      );
+      const { user, store } = render(<AgentIntentNavigator />);
+
+      await user.press(await screen.findByLabelText("Copy the Analyze my portfolio prompt"));
+
+      expect(copyToClipboard).toHaveBeenCalledWith(
+        expect.stringContaining("Analyze my portfolio allocation"),
+      );
+      expect(store.getState().toasts.toasts).toEqual([
+        expect.objectContaining({ id: "agent-intent-prompt-copied", title: "Prompt copied" }),
+      ]);
+    });
+
+    it("should explain Ledger Sync from the empty list", async () => {
       server.use(
         http.get(`${AGENT_INTENT_MOCK_BFF_URL}/v1/agent-profiles`, () => HttpResponse.json([])),
       );
       const { user } = render(<AgentIntentNavigator />);
 
+      await user.press(await screen.findByText("Ledger Agent Intent relies on Ledger Sync"));
+
+      expect(
+        await screen.findByText(
+          "Ledger Agent Intent uses Ledger Sync to securely retrieve your crypto accounts.",
+        ),
+      ).toBeVisible();
+    });
+
+    it("should open the setup guide from the security model of the empty list", async () => {
+      server.use(
+        http.get(`${AGENT_INTENT_MOCK_BFF_URL}/v1/agent-profiles`, () => HttpResponse.json([])),
+      );
+      const { user } = render(<AgentIntentNavigator />);
+
+      await user.press(await screen.findByText("Ledger Agent Intent security model"));
       await user.press(await screen.findByText("See how it works"));
 
       expect(openURL).toHaveBeenCalledWith(urls.agentIntentSetup);

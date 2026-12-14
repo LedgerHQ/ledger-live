@@ -17,15 +17,23 @@ export type AgentCardData = Readonly<{
   activeSince: string;
 }>;
 
+export type AgentsGuideCard = "securityModel" | "ledgerSync";
+
+export type AgentsEmptyViewProps = Readonly<{
+  prompt: string;
+  isPromptExpanded: boolean;
+  onTogglePrompt: () => void;
+  onCopyPrompt: () => void;
+  onCopyExample: (prompt: string) => void;
+  onHowItWorks: () => void;
+  expandedGuideCard: AgentsGuideCard | undefined;
+  onToggleGuideCard: (card: AgentsGuideCard) => void;
+}>;
+
 export type AgentsViewProps =
   | Readonly<{ status: "loading" }>
   | Readonly<{ status: "error"; onRetry: () => void }>
-  | Readonly<{
-      status: "empty";
-      prompt: string;
-      onCopyPrompt: () => void;
-      onHowItWorks: () => void;
-    }>
+  | (Readonly<{ status: "empty" }> & AgentsEmptyViewProps)
   | Readonly<{
       status: "ready";
       agents: readonly AgentCardData[];

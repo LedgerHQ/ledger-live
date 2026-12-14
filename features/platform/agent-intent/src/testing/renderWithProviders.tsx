@@ -22,11 +22,84 @@ const RESOURCES = {
         hub: {
           register: "Register a new agent",
           empty: {
-            title: "Add your first agent",
+            title: "Use your agents in Ledger Wallet",
             description: "Ensure your agent never moves your funds without your approval.",
+            intro:
+              "Let your agent analyze your portfolio, prepare swaps and pay invoices. Nothing moves until you approve it on your Ledger.",
             copy: "Copy prompt",
             copyHint: "Copy and paste this prompt to your agent chat.",
             howItWorks: "See how it works",
+            showMore: "Show more",
+            showLess: "Show less",
+            examples: {
+              title: "What your agent can do in Ledger Wallet",
+              description:
+                "Once it’s connected, copy a prompt and paste it into your agent’s chat.",
+              copy: "Copy the {{title}} prompt",
+              readOnly: "Read-only",
+              needsApproval: "Needs approval",
+              analyzePortfolio: {
+                title: "Analyze my portfolio",
+                prompt:
+                  "Analyze my portfolio allocation, flag any asset I’m overexposed to, explain what changed in the last 90 days, and total fees I paid in that period.",
+              },
+              swapOnPriceMove: {
+                title: "Prepare a swap on a price move",
+                prompt:
+                  "Watch [asset]. If its price moves [up/down] by more than [percent], prepare a swap of [percent] to [asset] I can review in Ledger Agent Intent.",
+              },
+              recurringBuy: {
+                title: "Prepare a recurring buy",
+                prompt:
+                  "Every [day/week], prepare a swap of [amount] from my stablecoins to [asset] for me to review in Ledger Agent Intent. Don’t prepare a new one while the last is unreviewed.",
+              },
+              topUpPayShAgent: {
+                title: "Top up my pay.sh agent",
+                prompt:
+                  "If my pay.sh agent wallet balance on Solana drops below [amount] [asset], propose a [amount] [asset] top-up from my Ledger account via Ledger Agent Intent.",
+              },
+              payInvoices: {
+                title: "Pay my invoices",
+                prompt:
+                  "When an invoice arrives in my inbox, prepare the payment in [asset] via Ledger Agent Intent. Include the sender and invoice number so I can double-check.",
+              },
+              buyGiftCard: {
+                title: "Buy a gift card",
+                prompt:
+                  "Get me a $[amount] Amazon gift card on Bitrefill or CoinGate and propose the payment in [asset] via Ledger Agent Intent.",
+              },
+            },
+            guide: {
+              title: "How it works",
+              description: "Your AI agent proposes. Your Ledger device protects.",
+              approval: {
+                title: "Agent proposes. You decide",
+                description: "Nothing executes without your approval on your Ledger device.",
+              },
+              threats: {
+                title: "Threats flagged before you sign",
+                description: "Transactions on supported chains are scanned for risks.",
+              },
+              registeredAgents: {
+                title: "Onboard agents with Ledger security",
+                description: "You only receive proposals from your registered agent.",
+              },
+              securityModel: "Ledger Agent Intent security model",
+              ledgerSync: {
+                title: "Ledger Agent Intent relies on Ledger Sync",
+                description:
+                  "Ledger Agent Intent uses Ledger Sync to securely retrieve your crypto accounts.",
+                activated: {
+                  title: "Already activated Ledger Sync?",
+                  description: "You're ready to go!",
+                },
+                firstTime: {
+                  title: "First time using Ledger Sync?",
+                  description:
+                    "You'll be guided through a one-time setup that takes just a few minutes.",
+                },
+              },
+            },
           },
           agentSubtitle: "{{source}} · Active since {{date}}",
           unreadable_one: "{{count}} agent could not be displayed.",
