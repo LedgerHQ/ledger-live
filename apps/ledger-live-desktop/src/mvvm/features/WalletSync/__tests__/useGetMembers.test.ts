@@ -2,7 +2,13 @@ import { setOverride } from "@shared/feature-flags";
 import { act, renderHook, waitFor, withFlagOverrides } from "tests/testSetup";
 import { useGetMembers } from "../hooks/useGetMembers";
 import { KeyRingMemberIdSchema } from "@domain/entity-key-ring";
-import type { KeyRingMember } from "@features/platform-key-ring";
+import {
+  commitKeyRingTree,
+  type KeyRingMember,
+  type KeyRingStream,
+} from "@features/platform-key-ring";
+import { keyRingTreeUpdateFixture } from "@features/platform-key-ring/testing";
+import { mockKeyRingTreeRecord } from "@domain/entity-key-ring/schema.mock";
 import { simpleTrustChain } from "./shared";
 
 const mockInstances: KeyRingMember[] = [
@@ -13,13 +19,14 @@ const mockInstances: KeyRingMember[] = [
 const Mocks = {
   listMembers: jest.fn().mockResolvedValue(mockInstances),
   handleError: jest.fn(),
+  getStream: jest.fn<KeyRingStream | null, []>(() => null),
 };
 
 jest.mock("../hooks/useKeyRingClient", () => {
   const { fakeKeyRingClient } = jest.requireActual("@features/platform-key-ring/testing");
   const client = fakeKeyRingClient({
     listMembers: (...args: unknown[]) => Mocks.listMembers(...args),
-    getStream: () => null,
+    getStream: () => Mocks.getStream(),
   });
   return { useKeyRingClient: () => client };
 });
@@ -43,6 +50,29 @@ describe("useGetMembers", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     Mocks.listMembers.mockResolvedValue(mockInstances);
+  });
+
+  it("should fetch the members again after a key rotation", async () => {
+    let streamPath = "m/0'/16'/0'";
+    Mocks.getStream.mockImplementation(
+      () => ({ ref: { treeId: simpleTrustChain.rootId, streamPath } }) as KeyRingStream,
+    );
+    const { result, store } = renderHook(() => useGetMembers(), {
+      initialState: initialStateWithTrustchain,
+    });
+    await waitFor(() => expect(result.current.instances).toEqual(mockInstances));
+    expect(Mocks.listMembers).toHaveBeenCalledTimes(1);
+
+    streamPath = "m/0'/16'/1'";
+    act(() => {
+      store.dispatch(
+        commitKeyRingTree(
+          keyRingTreeUpdateFixture(mockKeyRingTreeRecord({ applicationPath: streamPath })),
+        ),
+      );
+    });
+
+    await waitFor(() => expect(Mocks.listMembers).toHaveBeenCalledTimes(2));
   });
 
   it("should return instances when query succeeds", async () => {

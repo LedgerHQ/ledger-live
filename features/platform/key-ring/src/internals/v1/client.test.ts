@@ -8,6 +8,7 @@ import {
 import type { KeyRingMemberKeyRecord, KeyRingState } from "@domain/entity-key-ring";
 import { TrustchainNotAllowed } from "@ledgerhq/ledger-key-ring-protocol/errors";
 import { lastValueFrom, of, type Observable } from "rxjs";
+import { ZodError } from "zod";
 import { Permissions } from "@ledgerhq/hw-ledger-key-ring-protocol";
 import { KeyRingMemberKeyRecordSchema } from "@domain/entity-key-ring";
 import { KeyRingMemberSchema } from "../../schema";
@@ -171,12 +172,53 @@ describe("createV1Client", () => {
     expect(getMembers).toHaveBeenCalledWith(TREE, MEMBER_KEY);
   });
 
+  it("listMembers keeps every member in the order the key tree lists them", async () => {
+    const listed = [
+      { id: "a", name: "Desktop", permissions: Permissions.OWNER },
+      { id: "b", name: "", permissions: 1 },
+      { id: "c", name: "iPhone", permissions: 1 },
+    ];
+    const { client, session } = setup({ getMembers: jest.fn(async () => listed) });
+    expect(await client.listMembers(session)).toEqual(
+      listed.map(({ id, name }) => KeyRingMemberSchema.parse({ id, name })),
+    );
+  });
+
+  it.each([
+    ["one malformed name", [V1_MEMBER, { id: "bad", name: 42, permissions: 1 }]],
+    ["an unusable id", [{ id: new Uint8Array([1, 2]), name: "No id", permissions: 1 }]],
+    [
+      "a mixed valid and invalid list",
+      [V1_MEMBER, { id: "x", permissions: 1 }, { id: "y", name: "Y", permissions: 1 }],
+    ],
+  ])(
+    "listMembers rejects the whole list on %s rather than drop a member, without a key ring category",
+    async (_case, listed) => {
+      const { client, session } = setup({ getMembers: jest.fn(async () => listed as never) });
+      const failure = await client.listMembers(session).catch((error: unknown) => error);
+      expect(failure).toBeInstanceOf(ZodError);
+      expect(classifyKeyRingError(failure)).toBeUndefined();
+    },
+  );
+
   it("listMembers fails with tree-not-found without key tree, keeping the v1 error", async () => {
     const { client, session } = setup({}, mockKeyRingState({ trustchain: null }));
     const failure = await client.listMembers(session).catch((error: unknown) => error);
     expect(failure).toBeInstanceOf(KeyRingTreeNotFoundError);
     expect(failure).toMatchObject({ message: "TrustchainNotFound" });
     expect(keyRingErrorForDisplay(failure)).toMatchObject({ name: "TrustchainNotFound" });
+  });
+
+  it.each([
+    ["without a member key", { memberCredentials: null }],
+    ["without a member key nor a key tree", { memberCredentials: null, trustchain: null }],
+  ])("listMembers fails as member-removed %s, not as tree-not-found", async (_case, state) => {
+    const getMembers = jest.fn();
+    const { client, session } = setup({ getMembers }, mockKeyRingState(state));
+    const failure = await client.listMembers(session).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(KeyRingMemberRemovedError);
+    expect(classifyKeyRingError(failure)).toBe("member-removed");
+    expect(getMembers).not.toHaveBeenCalled();
   });
 
   it("removeMember hands the SDK the id of a member listed by another client or copied", async () => {
