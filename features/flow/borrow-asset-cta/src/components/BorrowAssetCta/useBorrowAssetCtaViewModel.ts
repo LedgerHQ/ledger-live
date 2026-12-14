@@ -72,7 +72,7 @@ export function useBorrowAssetCtaViewModel({
       cardTitle:
         target.role === "loan"
           ? t("borrowAssetCta.loanTitle", { ticker })
-          : t("portfolio.borrowEntry.cardTitle"),
+          : t("borrowAssetCta.collateralTitle"),
       description: t("portfolio.borrowEntry.cardDescription"),
       actionLabel: t("portfolio.borrowEntry.cta"),
       onOpen: openBorrow,

@@ -39,7 +39,7 @@ describe("useBorrowAssetCtaViewModel", () => {
 
     expect(result.current?.impressionKey).toBe(`collateral:${WBTC}`);
     expect(result.current?.view).toMatchObject({
-      sectionTitle: "Crypto loans",
+      sectionTitle: "Crypto Loan",
       cardTitle: "Borrow stablecoins",
       description: "Borrow at competitive rates",
       actionLabel: "Explore",
