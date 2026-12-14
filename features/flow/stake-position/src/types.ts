@@ -34,7 +34,7 @@ export type StakePositionSnapshot = Readonly<{
   canWithdraw: boolean;
 }>;
 
-export type StakePositionChainNotice = "deactivating" | "missingAuthority";
+export type StakePositionChainNotice = "missingAuthority";
 
 export type StakePositionNotice = StakePositionChainNotice | "updating";
 

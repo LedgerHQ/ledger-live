@@ -187,17 +187,14 @@ describe("StakePositionDetails (native)", () => {
     expect(validatorImage()).toMatchObject({ src: undefined, fallback: "2" });
   });
 
-  it("should offer no exit and no Earn more on a deactivating position", () => {
-    renderDetails({
-      status: "deactivating",
-      exitAction: null,
-      notice: "deactivating",
-      showEarnMore: false,
-    });
+  it("should show a disabled Deactivation ongoing button, and no exit, on a deactivating position", () => {
+    renderDetails({ status: "deactivating", exitAction: null, notice: null, showEarnMore: false });
 
+    expect(button("Deactivation ongoing")).toBeDisabled();
     expect(queryButton("Deactivate")).toBeNull();
     expect(queryButton("Withdraw")).toBeNull();
     expect(queryButton("Earn more")).toBeNull();
+    expect(screen.queryByText(/Deactivation in progress/)).toBeNull();
   });
 
   it("should show the logo of a validator over https", () => {
@@ -224,7 +221,6 @@ describe("StakePositionDetails (native)", () => {
   });
 
   it.each([
-    ["deactivating", "Deactivation in progress. You can withdraw your SOL once it is complete."],
     [
       "missingAuthority",
       "You can't change this position from this account. Another wallet may control it, or a lockup may apply.",
