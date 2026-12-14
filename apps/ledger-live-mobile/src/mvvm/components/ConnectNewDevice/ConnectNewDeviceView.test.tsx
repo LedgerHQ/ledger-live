@@ -262,7 +262,7 @@ describe("ConnectNewDeviceView", () => {
       { type: ConnectNewDeviceUIStateTypes.Connecting, device },
     );
 
-    expect(screen.getByText("Pairing unsuccessful")).toBeVisible();
+    expect(screen.getByText("Connection failed")).toBeVisible();
     expect(screen.getByText("Pairing with Ledger Nano X")).toBeVisible();
   });
 
