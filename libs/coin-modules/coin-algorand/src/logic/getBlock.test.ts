@@ -739,7 +739,9 @@ describe("getBlock", () => {
     const blockOptEvents = block.transactions.map(blockTransaction =>
       blockTransaction.operations
         .filter(operation => operation.type === "other")
-        .map(({ type: _type, address: _address, asset, ...details }) => ({ asset, details })),
+        .map(({ type: _type, address, asset, ...details }) => {
+          return { details, asset: { ...asset, assetOwner: address } };
+        }),
     );
     const listOptEvents = ["OPTIN", "OPTOUT"].map(hash =>
       items
