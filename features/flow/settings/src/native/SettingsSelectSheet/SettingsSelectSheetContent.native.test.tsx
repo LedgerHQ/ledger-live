@@ -10,7 +10,7 @@ const OPTIONS = [
 
 const SEARCH = { placeholder: "Search", emptyLabel: "No result" };
 
-function renderContent(search?: typeof SEARCH) {
+function renderContent(search?: typeof SEARCH, testID?: string) {
   return render(
     <SettingsSelectSheetContent
       title="Language"
@@ -18,6 +18,7 @@ function renderContent(search?: typeof SEARCH) {
       options={OPTIONS}
       search={search}
       onValueChange={jest.fn()}
+      testID={testID}
     />,
   );
 }
@@ -35,5 +36,26 @@ describe("SettingsSelectSheetContent", () => {
     const list = screen.UNSAFE_getByType(BottomSheetScrollView);
     expect(list.findAllByType(SelectListSearch)).toHaveLength(0);
     expect(list.props.alwaysBounceVertical).toBe(false);
+  });
+
+  it("names the header and the options after the testID when the list has no search", () => {
+    renderContent(undefined, "sheet");
+
+    expect(screen.getByTestId("sheet-header")).toBeVisible();
+    expect(screen.getByTestId("sheet-options")).toBeVisible();
+  });
+
+  it("names the header, the search and the options after the testID", () => {
+    renderContent(SEARCH, "sheet");
+
+    expect(screen.getByTestId("sheet-header")).toBeVisible();
+    expect(screen.getByTestId("sheet-search")).toBeVisible();
+    expect(screen.getByTestId("sheet-options")).toBeVisible();
+  });
+
+  it("leaves the parts unnamed without a testID", () => {
+    renderContent(SEARCH);
+
+    expect(screen.queryByTestId("undefined-header")).toBeNull();
   });
 });

@@ -6,7 +6,10 @@ import { useBottomSheetKeyboardAwareInput } from "@shared/ui-queued-bottom-sheet
 type FocusEvent = NativeSyntheticEvent<TargetedEvent>;
 
 /** Search field of a select sheet, kept above the keyboard by the enclosing sheet. */
-export function SettingsSelectSheetSearch({ placeholder }: Readonly<{ placeholder: string }>) {
+export function SettingsSelectSheetSearch({
+  placeholder,
+  testID,
+}: Readonly<{ placeholder: string; testID?: string }>) {
   const { theme } = useTheme();
   const searchRef = useRef<TextInput>(null);
   const keyboardAwareProps = useBottomSheetKeyboardAwareInput(searchRef);
@@ -16,7 +19,7 @@ export function SettingsSelectSheetSearch({ placeholder }: Readonly<{ placeholde
   return (
     <SelectListSearch
       ref={searchRef}
-      testID="settings-general-sheet-search"
+      testID={testID}
       placeholder={placeholder}
       containerStyle={isFocused ? { borderColor: theme.colors.border.active } : undefined}
       onFocus={(event: FocusEvent) => {

@@ -44,7 +44,14 @@ export function SettingsRowTrailing({
         </Text>
       );
     case "select":
-      return <SettingsRowSelect trailing={trailing} rowTitle={rowTitle} disabled={disabled} />;
+      return (
+        <SettingsRowSelect
+          trailing={trailing}
+          rowTitle={rowTitle}
+          disabled={disabled}
+          testID={testID}
+        />
+      );
     case "stepper":
       return (
         <SettingsRowStepper
