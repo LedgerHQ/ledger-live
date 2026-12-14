@@ -1,14 +1,16 @@
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import type { AgentDetailProps } from "@features/flow-agent-intent-agent-detail";
+import type { AgentDetailProps, RemoveAgentAccess } from "@features/flow-agent-intent-agent-detail";
 import { ScreenName } from "~/const";
 import { useTrackUsdRates } from "../../hooks/useTrackUsdRates";
 import type { AgentIntentNavigatorParamList } from "../../types";
 
 type Props = NativeStackScreenProps<AgentIntentNavigatorParamList, ScreenName.AgentIntentAgent>;
 
-export function useAgentIntentAgentScreenViewModel(): AgentDetailProps {
+export function useAgentIntentAgentScreenViewModel(
+  removeAgentAccess?: RemoveAgentAccess,
+): AgentDetailProps {
   const navigation = useNavigation<Props["navigation"]>();
   const { params } = useRoute<Props["route"]>();
   const trackUsdRates = useTrackUsdRates();
@@ -26,12 +28,21 @@ export function useAgentIntentAgentScreenViewModel(): AgentDetailProps {
       navigation.navigate(ScreenName.AgentIntentAgentHistory, { agentPubkey: params.agentPubkey }),
     [navigation, params.agentPubkey],
   );
+  const onRemoved = useCallback(
+    () => navigation.popTo(ScreenName.AgentIntent, {}, { merge: true }),
+    [navigation],
+  );
+  const removal = useMemo(
+    () => (removeAgentAccess ? { removeAgentAccess, onRemoved } : undefined),
+    [removeAgentAccess, onRemoved],
+  );
 
   return {
     agentPubkey: params.agentPubkey,
     onTitleChange,
     onOpenIntent,
     onViewHistory,
+    removal,
     trackUsdRates,
   };
 }

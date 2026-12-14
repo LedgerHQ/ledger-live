@@ -22,7 +22,9 @@
     "@domain/api-agent-intent": "workspace:*",
     "@domain/entity-agent-intent": "workspace:*",
     "@features/platform-agent-intent": "workspace:*",
-    "@shared/i18n": "workspace:*"
+    "@shared/i18n": "workspace:*",
+    "@shared/ui-info-state": "workspace:*",
+    "@shared/ui-queued-bottom-sheet": "workspace:*"
   },
   "devDependencies": {
     "@domain/entity-currency-crypto": "workspace:*",

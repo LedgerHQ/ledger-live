@@ -276,6 +276,20 @@ describe("AgentDetail (Native)", () => {
     expect(screen.queryByText("View history")).toBeNull();
   });
 
+  it("should not offer to remove the agent when the app cannot remove it", async () => {
+    renderWithProviders(
+      <AgentDetail
+        agentPubkey={profile.agentPubkey}
+        onTitleChange={jest.fn()}
+        onOpenIntent={jest.fn()}
+        trackUsdRates={jest.fn()}
+      />,
+    );
+
+    await screen.findByText("Send SOL");
+    expect(screen.queryByText("Remove agent")).toBeNull();
+  });
+
   it("should say so when no proposal is pending", async () => {
     listIntents.mockImplementation(() => HttpResponse.json([]));
     renderDetail();
