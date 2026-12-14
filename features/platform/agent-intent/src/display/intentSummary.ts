@@ -38,14 +38,14 @@ export function summarizeIntent({ id, agentPubkey, intent }: AgentIntentRecord):
       kind: "swap",
       id,
       agentPubkey,
-      from: swapLeg(intent.fromAsset, intent.fromAmount),
-      to: swapLeg(intent.toAsset, intent.toAmount),
+      from: decimalAssetAmount(intent.fromAsset, intent.fromAmount),
+      to: decimalAssetAmount(intent.toAsset, intent.toAmount),
     };
   }
   return { kind: "unknown", id, agentPubkey };
 }
 
-function swapLeg(assetId: string, amount: string): AssetAmount {
+export function decimalAssetAmount(assetId: string, amount: string): AssetAmount {
   return {
     ledgerId: assetId,
     ticker: assetTicker(assetId),

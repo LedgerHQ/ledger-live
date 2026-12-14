@@ -1,7 +1,7 @@
 import type { AgentIntentSwapCraftParameters } from "@domain/api-agent-intent";
 import type { AgentIntentSwapOperation } from "@domain/entity-agent-intent";
 import { EVM_NATIVE_DECIMALS, isNativeAssetId, normalizeAssetId } from "../display/assets";
-import { SwapBlockedError } from "./errors";
+import { SwapBlockedError, type SwapBlockReason } from "./errors";
 import { selectSwapQuote } from "./internals/selectSwapQuote";
 import { decimalToUnits } from "./internals/swapAmounts";
 import {
@@ -44,6 +44,11 @@ export type SwapPreparationPorts = Readonly<{
   providers?: SwapProviderRegistry;
 }>;
 
+export type CheckedSwapQuote = Readonly<{
+  quote: SwapQuote;
+  blockReason: SwapBlockReason | undefined;
+}>;
+
 export type PreparedSwap = Readonly<{
   quote: SwapQuote;
   craftParameters: AgentIntentSwapCraftParameters;
@@ -54,22 +59,43 @@ function toPrefixedEvmAddress(address: string): string {
   return lowercase.startsWith("0x") ? lowercase : `0x${lowercase}`;
 }
 
-export async function prepareSwap(
+function swapQuoteRequest(
   operation: AgentIntentSwapOperation,
-  ports: SwapPreparationPorts,
-  signal: AbortSignal,
-): Promise<PreparedSwap> {
-  const providers = ports.providers ?? SWAP_PROVIDERS;
-  const request: SwapQuoteRequest = {
+  providers: SwapProviderRegistry,
+): SwapQuoteRequest {
+  return {
     from: normalizeAssetId(operation.fromAsset),
     to: normalizeAssetId(operation.toAsset),
     amountFrom: operation.fromAmount,
     sender: toPrefixedEvmAddress(operation.sender),
     provider: findSwapProvider(operation.provider, providers)?.key ?? operation.provider,
   };
+}
 
+export async function checkSwapQuote(
+  operation: AgentIntentSwapOperation,
+  ports: Pick<SwapPreparationPorts, "fetchQuoteRows" | "providers">,
+  signal: AbortSignal,
+): Promise<CheckedSwapQuote> {
+  const providers = ports.providers ?? SWAP_PROVIDERS;
+  const request = swapQuoteRequest(operation, providers);
   const quote = await fetchQuote(request, ports, signal);
   const blockReason = quoteBlockReason(quote, isSupportedQuoteProvider(quote, providers));
+  if (!blockReason) {
+    requireAggregatorGasLimit(quote, providers);
+    checkDexQuote(quote, request.sender, providers);
+  }
+  return { quote, blockReason };
+}
+
+export async function prepareSwap(
+  operation: AgentIntentSwapOperation,
+  ports: SwapPreparationPorts,
+  signal: AbortSignal,
+): Promise<PreparedSwap> {
+  const providers = ports.providers ?? SWAP_PROVIDERS;
+  const request = swapQuoteRequest(operation, providers);
+  const { quote, blockReason } = await checkSwapQuote(operation, ports, signal);
   if (blockReason) throw new SwapBlockedError(blockReason);
 
   const dex = quoteDexProvider(quote, providers);
@@ -103,7 +129,6 @@ async function prepareDexSwap(
   signal: AbortSignal,
 ): Promise<PreparedSwap> {
   const amountFromUnits = await swapAmountFromUnits(operation, ports, signal);
-  provider.dex?.checkQuote(quote, request.sender);
   const transaction = await blockedIfFailed(
     ports.buildDexTransaction({ ...request, provider: key, quote }, signal),
     `${quote.provider} could not build this swap.`,
@@ -137,23 +162,34 @@ async function blockedIfFailed<T>(
 
 async function fetchQuote(
   request: SwapQuoteRequest,
-  ports: SwapPreparationPorts,
+  ports: Pick<SwapPreparationPorts, "fetchQuoteRows">,
   signal: AbortSignal,
 ): Promise<SwapQuote> {
   try {
     return selectSwapQuote(await ports.fetchQuoteRows(request, signal), request);
   } catch (error) {
     if (signal.aborted) throw error;
-    if (error instanceof SwapBlockedError) {
-      throw new SwapBlockedError(error.reason, error.message, {
-        cause: error,
-        fromQuoteRequest: true,
-      });
-    }
+    if (error instanceof SwapBlockedError) throw asQuoteRequestFailure(error);
     throw new SwapBlockedError("quote_unavailable", "The Swap quote could not be loaded.", {
       cause: error,
       fromQuoteRequest: true,
     });
+  }
+}
+
+function asQuoteRequestFailure(error: SwapBlockedError): SwapBlockedError {
+  return new SwapBlockedError(error.reason, error.message, {
+    cause: error,
+    fromQuoteRequest: true,
+  });
+}
+
+function checkDexQuote(quote: SwapQuote, sender: string, providers: SwapProviderRegistry): void {
+  try {
+    quoteDexProvider(quote, providers)?.provider.dex?.checkQuote(quote, sender);
+  } catch (error) {
+    if (error instanceof SwapBlockedError) throw asQuoteRequestFailure(error);
+    throw error;
   }
 }
 
@@ -198,7 +234,18 @@ function verifyDexTransaction(
 }
 
 function noGasLimit(quote: SwapQuote): SwapBlockedError {
-  return new SwapBlockedError("quote_unavailable", `${quote.provider} quoted no usable gas limit.`);
+  return new SwapBlockedError(
+    "quote_unavailable",
+    `${quote.provider} quoted no usable gas limit.`,
+    { fromQuoteRequest: true },
+  );
+}
+
+function requireAggregatorGasLimit(quote: SwapQuote, providers: SwapProviderRegistry): void {
+  const buildsAtItsOwnEndpoint = quoteDexProvider(quote, providers) !== undefined;
+  if (!buildsAtItsOwnEndpoint && usableGasLimit(quote.gasLimit) === undefined) {
+    throw noGasLimit(quote);
+  }
 }
 
 async function swapAmountFromUnits(

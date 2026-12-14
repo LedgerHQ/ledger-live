@@ -9,10 +9,10 @@ import { formatUsd, USD } from "./usdValue";
 export type TrackUsdRates = (currencies: readonly CryptoOrTokenCurrency[]) => void;
 
 export function useUsdValueOf(
-  assets: readonly AssetAmount[],
+  ledgerIds: readonly string[],
   trackUsdRates: TrackUsdRates,
 ): (asset: AssetAmount) => string | undefined {
-  const currencies = useCurrenciesByIds(assets.map(asset => asset.ledgerId));
+  const currencies = useCurrenciesByIds(ledgerIds);
   const toUsd = useCalculateCountervalueCallback({ to: USD });
 
   useEffect(() => {
