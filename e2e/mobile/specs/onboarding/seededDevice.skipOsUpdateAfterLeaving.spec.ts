@@ -1,7 +1,7 @@
 import { runSkipOsUpdateAfterLeavingTest } from "@e2e/specs/onboarding/deviceOnboarding";
 
 const testConfig = {
-  tmsLinks: ["B2CQA-6956"],
+  tmsLinks: ["B2CQA-6955"],
   tags: ["@NanoSP", "@NanoX", "@Stax", "@Flex", "@NanoGen5"],
 };
 
