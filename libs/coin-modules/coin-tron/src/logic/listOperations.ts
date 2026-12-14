@@ -1,4 +1,4 @@
-import { Operation, Page } from "@ledgerhq/coin-module-framework/api/index";
+import type { Operation, Page } from "@ledgerhq/coin-module-framework/api/index";
 import { promiseAllBatched } from "@ledgerhq/coin-module-framework/promises";
 import type { Logger } from "@ledgerhq/coin-module-framework/config";
 import BigNumber from "bignumber.js";
@@ -8,28 +8,27 @@ import {
   fetchTronAccountTxsPage,
   getBlock,
   getTransactionInfoById,
-  InternalTransferTx,
-  TxEndpoint,
-  TxEndpointPage,
 } from "../network";
+import type { InternalTransferTx, TxEndpoint, TxEndpointPage } from "../network";
 import {
   fromTrongridTxInfoToOperation,
   hasUnresolvedTokenReference,
 } from "../network/trongrid/trongrid-adapters";
-import { Block } from "../network/types";
-import { TrongridTxInfo } from "../types";
+import type { Block } from "../network/types";
+import type { TrongridTxInfo } from "../types";
 import {
   compareTxsByTimestamp,
   formatCursor,
-  Order,
   pageBoundary,
   parseCursor,
   stepPast,
   walksBefore,
 } from "./cursor";
+import type { Order } from "./cursor";
 import { TronEmptyPage, TronMissingReceipt, TronPageServedTwice } from "../types/errors";
 import { aggregateTrc20Transfers } from "./aggregateTrc20Transfers";
-import { InternalTransfer, readInternalTransfers } from "./internalTransfers";
+import { readInternalTransfers } from "./internalTransfers";
+import type { InternalTransfer } from "./internalTransfers";
 
 // A page is cut only between block timestamps, so a transaction is never split across pages.
 

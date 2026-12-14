@@ -1,5 +1,5 @@
 import type { TxEndpointPage } from "../network";
-import { TrongridTxInfo } from "../types";
+import type { TrongridTxInfo } from "../types";
 
 export type Order = "asc" | "desc";
 
