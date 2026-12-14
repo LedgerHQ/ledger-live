@@ -24,8 +24,7 @@ jest.mock("@shared/analytics", () => ({
   trackPage: jest.fn(),
 }));
 
-const FIRST_PHRASE_MS = 2000;
-const NEXT_PHRASE_MS = 2300;
+const PHRASE_READING_MS = 2200;
 
 const stax: Device = { deviceId: "stax", modelId: DeviceModelId.stax, wired: true };
 const nanoX: Device = { deviceId: "nanoX", modelId: DeviceModelId.nanoX, wired: true };
@@ -83,9 +82,9 @@ function renderPitch({
       },
     },
   );
-  act(() => void jest.advanceTimersByTime(FIRST_PHRASE_MS));
-  act(() => void jest.advanceTimersByTime(NEXT_PHRASE_MS));
-  act(() => void jest.advanceTimersByTime(NEXT_PHRASE_MS));
+  act(() => void jest.advanceTimersByTime(PHRASE_READING_MS));
+  act(() => void jest.advanceTimersByTime(PHRASE_READING_MS));
+  act(() => void jest.advanceTimersByTime(PHRASE_READING_MS));
   return { ...view, ...handlers };
 }
 

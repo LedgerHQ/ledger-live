@@ -194,7 +194,7 @@ describe("SetupPreview Recover pitch actions", () => {
   ])("should react to %s from the detail dialog", (testId, expected) => {
     render(<SetupPreview onClose={jest.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Recover pitch" }));
-    for (const wait of [2000, 2300, 2300]) act(() => void jest.advanceTimersByTime(wait));
+    for (const wait of [2200, 2200, 2200]) act(() => void jest.advanceTimersByTime(wait));
     fireEvent.click(screen.getByTestId("device-onboarding-recover-protect"));
 
     fireEvent.click(screen.getByTestId(testId));

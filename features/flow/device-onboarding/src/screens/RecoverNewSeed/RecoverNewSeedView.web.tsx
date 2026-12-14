@@ -16,9 +16,7 @@ import recoverShieldDark from "../../assets/recoverShieldDark.webp";
 import recoverShieldLight from "../../assets/recoverShieldLight.webp";
 import type { RecoverNewSeedViewProps, RecoverSheetPoint } from "./types";
 
-const FIRST_PHRASE_MS = 2000;
-const NEXT_PHRASE_MS = 2300;
-const PHRASE_WAITS_MS = [FIRST_PHRASE_MS, NEXT_PHRASE_MS, NEXT_PHRASE_MS];
+const PHRASE_READING_MS = 2200;
 
 const pointIcons = {
   identity: IdCard,
@@ -45,7 +43,7 @@ export function RecoverNewSeedView({
     <Karaoke.Root
       phrases={phrases}
       tapLabel={tapLabel}
-      autoAdvanceMs={PHRASE_WAITS_MS}
+      autoAdvanceMs={PHRASE_READING_MS}
       onAdvance={onAdvance}
       testID={recoverNewSeedTestIds.screen}
     >

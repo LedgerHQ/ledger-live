@@ -23,8 +23,7 @@ jest.mock("@ledgerhq/lumen-ui-react", () => {
   });
 });
 
-const FIRST_PHRASE_MS = 2000;
-const NEXT_PHRASE_MS = 2300;
+const PHRASE_READING_MS = 2200;
 
 const resources = { en: { translation: englishCopy } };
 
@@ -68,9 +67,9 @@ function renderPitch(props: Partial<React.ComponentProps<typeof RecoverNewSeedSc
 }
 
 function showExplanation() {
-  wait(FIRST_PHRASE_MS);
-  wait(NEXT_PHRASE_MS);
-  wait(NEXT_PHRASE_MS);
+  wait(PHRASE_READING_MS);
+  wait(PHRASE_READING_MS);
+  wait(PHRASE_READING_MS);
 }
 
 function openDetail(props: Partial<React.ComponentProps<typeof RecoverNewSeedScreen>> = {}) {
@@ -99,18 +98,18 @@ describe("RecoverNewSeedScreen (web)", () => {
     expect(screen.getByText(copy.tooManyBackups)).toBeVisible();
     expect(screen.queryByText(copy.encryptedBackup)).toBeNull();
 
-    wait(FIRST_PHRASE_MS - 1);
+    wait(PHRASE_READING_MS - 1);
     expect(screen.queryByText(copy.encryptedBackup)).toBeNull();
     wait(1);
     expect(screen.getByText(copy.encryptedBackup)).toBeVisible();
 
-    wait(NEXT_PHRASE_MS - 1);
+    wait(PHRASE_READING_MS - 1);
     expect(screen.queryByText(copy.thereWhenYouNeedIt)).toBeNull();
     wait(1);
     expect(screen.getByText(copy.thereWhenYouNeedIt)).toBeVisible();
     expect(screen.queryByTestId(recoverNewSeedTestIds.protect)).toBeNull();
 
-    wait(NEXT_PHRASE_MS);
+    wait(PHRASE_READING_MS);
     expect(screen.getByText(copy.title)).toBeVisible();
     expect(screen.getByTestId(recoverNewSeedTestIds.protect)).toHaveTextContent(copy.protect);
     expect(screen.getByTestId(recoverNewSeedTestIds.skip)).toHaveTextContent(copy.skip);
