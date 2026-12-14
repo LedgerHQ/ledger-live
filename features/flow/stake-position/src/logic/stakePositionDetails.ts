@@ -13,6 +13,7 @@ import {
   APY_ROW_STATES,
   EARN_MORE_STATES,
   EXIT_WAITS_FOR_POLLING,
+  REACTIVATE_STATES,
   SHOWS_INITIAL_DEPOSIT,
   SHOWS_ZERO_RATE,
   STALE_SHOWS_UPDATING,
@@ -33,6 +34,7 @@ export type StakePositionDetailsData = Pick<
   | "isExitActionPending"
   | "notice"
   | "showEarnMore"
+  | "showReactivate"
 >;
 
 function validatorOf({ validatorName, validatorAddress, validatorLogoUrl }: EarnPosition) {
@@ -79,5 +81,6 @@ export function toStakePositionDetailsProps(
     isExitActionPending: chainExit.isPending || (EXIT_WAITS_FOR_POLLING && isPolling),
     notice: selectNotice({ isPolling, chainNotice: chainExit.notice, isOutOfDate }),
     showEarnMore: EARN_MORE_STATES.has(chainExit.state),
+    showReactivate: REACTIVATE_STATES.has(chainExit.state),
   };
 }

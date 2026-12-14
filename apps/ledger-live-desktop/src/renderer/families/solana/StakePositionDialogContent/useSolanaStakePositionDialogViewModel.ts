@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAccountBridge } from "@ledgerhq/live-common/bridge/useAccountBridge";
 import { findSolanaStakingPosition } from "@ledgerhq/live-common/families/solana/logic";
+import { useSolanaStakesWithMeta } from "@ledgerhq/live-common/families/solana/react";
 import { getApyAppearance } from "@ledgerhq/live-common/modularDrawer/utils/getApyAppearance";
 import type {
   SolanaAccount,
@@ -39,6 +40,7 @@ import { openBuyDevice } from "LLD/features/BuyDevice/buyDeviceDialog";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
 import { getParsedSystemDeviceLocale } from "~/helpers/systemLocale";
 import { HOOKS_TRACKING_LOCATIONS } from "~/renderer/analytics/hooks/variables";
+import { openModal } from "~/renderer/actions/modals";
 import { setOriginFlow } from "~/renderer/analytics/originFlow";
 import { OperationDetails } from "~/renderer/drawers/OperationDetails";
 import { setDrawer } from "~/renderer/drawers/Provider";
@@ -76,6 +78,7 @@ type BodyActions = Readonly<{
   isSyncing: boolean;
   dismiss: () => void;
   earnMore: () => void;
+  reactivate?: () => void;
   selectExitAction: (action: StakePositionExitAction) => void;
   confirmExit: () => void;
   markSigned: () => void;
@@ -95,11 +98,14 @@ function detailsPropsOf(
   return {
     ...toStakePositionDetailsProps(data, toChainExit(snapshot, false), actions.format),
     // The exit is on its way: another exit would sign again, and Earn more would close the request.
-    ...(isExitInFlight ? { isExitActionPending: true, showEarnMore: false } : {}),
+    ...(isExitInFlight
+      ? { isExitActionPending: true, showEarnMore: false, showReactivate: false }
+      : {}),
     apyAppearance: actions.apyAppearance,
     ticker: actions.ticker,
     accountName: actions.accountName,
     onEarnMore: actions.earnMore,
+    onReactivate: actions.reactivate,
     onSelectExitAction: actions.selectExitAction,
     testID: "stake-position-details",
   };
@@ -210,6 +216,7 @@ export function useSolanaStakePositionDialogViewModel({
     [account, request.positionId],
   );
   const snapshot = useMemo(() => position && toStakePositionSnapshot(position), [position]);
+  const stakesWithMeta = useSolanaStakesWithMeta(account.currency, account.stakingResources);
   const exitAction = snapshot ? getExitAction(snapshot) : null;
 
   // Only a dialog mounted again (the wallet locked and unlocked) shows the details of a signed
@@ -295,6 +302,18 @@ export function useSolanaStakePositionDialogViewModel({
     onEarnMore();
   };
 
+  // A deactivated stake is delegated again by the Activate flow of the account page, which the
+  // request leaves to: the dialog closes without an action, as for any other close.
+  const stakeWithMeta = stakesWithMeta.find(({ stake }) => stake.positionId === request.positionId);
+  const reactivate =
+    stakeWithMeta && isInWallet
+      ? () => {
+          trackButton("reactivate", "details");
+          dismissStakePosition(requestId);
+          dispatch(openModal("MODAL_SOLANA_DELEGATION_ACTIVATE", { account, stakeWithMeta }));
+        }
+      : undefined;
+
   const confirmExit = () => {
     // The sync may still change the position: the user confirms the exit of the synced one.
     if (content.view !== "transaction" || isSyncing) return;
@@ -356,6 +375,7 @@ export function useSolanaStakePositionDialogViewModel({
     isSyncing,
     dismiss,
     earnMore,
+    reactivate,
     selectExitAction,
     confirmExit,
     markSigned,

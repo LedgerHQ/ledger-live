@@ -6,7 +6,10 @@ import type { StakePositionState } from "../../types";
 import { StakePositionDetails } from "./StakePositionDetails";
 import type { StakePositionDetailsProps } from "./StakePositionDetails.types";
 
-type DataProps = Omit<StakePositionDetailsProps, "onEarnMore" | "onSelectExitAction">;
+type DataProps = Omit<
+  StakePositionDetailsProps,
+  "onEarnMore" | "onReactivate" | "onSelectExitAction"
+>;
 
 const PROPS: DataProps = {
   ticker: "SOL",
@@ -23,6 +26,7 @@ const PROPS: DataProps = {
   isExitActionPending: false,
   notice: null,
   showEarnMore: true,
+  showReactivate: false,
 };
 
 function renderDetails(overrides: Partial<DataProps> = {}) {

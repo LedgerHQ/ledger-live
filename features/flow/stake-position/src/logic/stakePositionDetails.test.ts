@@ -175,6 +175,19 @@ describe("toStakePositionDetailsProps", () => {
     });
   });
 
+  describe("Reactivate", () => {
+    it.each([
+      ["active", false],
+      ["activating", false],
+      ["deactivating", false],
+      ["inactive", true],
+    ] as const)("should be offered on an %s chain position: %p", (state, showReactivate) => {
+      const details = toStakePositionDetailsProps(ready(), { ...ACTIVE_EXIT, state }, FORMAT);
+
+      expect(details.showReactivate).toBe(showReactivate);
+    });
+  });
+
   describe("notice", () => {
     it("should show none when the backend and the chain agree", () => {
       const details = toStakePositionDetailsProps(

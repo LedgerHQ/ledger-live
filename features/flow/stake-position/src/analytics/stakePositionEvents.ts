@@ -19,6 +19,7 @@ export type StakePositionTrackedStep =
 
 export type StakePositionTrackedButton =
   | "earn_more"
+  | "reactivate"
   | "deactivate"
   | "withdraw"
   | "confirm"
