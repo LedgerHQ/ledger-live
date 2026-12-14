@@ -44,6 +44,7 @@ import { userIdSelector } from "@domain/entity-client-identity";
 import { sendWalletAPIResponse } from "~/e2e/bridge/client";
 import Config from "react-native-config";
 import { setOriginFlow } from "~/analytics/originFlow";
+import { handleWebviewAnalyticsMessage } from "~/analytics/webviewAnalyticsCapture";
 import {
   E2E_WEBVIEW_CONSOLE_LOG_TYPE,
   E2E_WEBVIEW_NETWORK_LOG_TYPE,
@@ -294,6 +295,9 @@ export function useWebView(
         msg = undefined;
       }
 
+      if (handleWebviewAnalyticsMessage(msg, manifest.id)) {
+        return;
+      }
       if (Config.DETOX && msg?.type === E2E_WEBVIEW_NETWORK_LOG_TYPE) {
         webviewLogStore.addNetworkLog(msg.payload as WebviewNetworkLog);
         return;
