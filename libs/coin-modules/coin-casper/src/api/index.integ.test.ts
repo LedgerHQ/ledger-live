@@ -202,6 +202,7 @@ describe("Casper Api (mainnet)", () => {
         expect(["OUT", "IN"]).toContain(op.type);
         expect(op.asset).toEqual({ type: "native" });
         expect(op.tx.fees).toBeGreaterThanOrEqual(0n);
+        expect(op.tx.feesAsset).toEqual({ type: "native" });
         expect(op.senders.length).toBeGreaterThan(0);
         expect(op.recipients.length).toBeGreaterThan(0);
         expect(Number.isNaN(op.tx.date.getTime())).toBe(false);
