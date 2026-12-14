@@ -373,7 +373,9 @@ describe("useConnectKnownOrNewDeviceViewModel", () => {
       act(() => lastInput().onConnected(connectionResult));
 
       // THEN
-      expect(initialProps.onConnected).toHaveBeenCalledWith(connectionResult);
+      expect(initialProps.onConnected).toHaveBeenCalledWith(connectionResult, {
+        isNewConnection: false,
+      });
     });
 
     it("GIVEN a running flow, WHEN the flow connects a device, THEN it should save the device as the last connected device and as a known device", () => {

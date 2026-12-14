@@ -43,6 +43,7 @@ type DeviceSectionProps = {
   /** Set while discovery is paused: the rows and the Add button show greyed out. */
   disabled?: boolean;
   checkIsNewDevice: ConnectKnownOrNewDeviceViewProps["checkIsNewDevice"];
+  activeDeviceKey?: string;
   /** Shown right under the list, only when the list has devices. */
   listFooter?: React.ReactNode;
   children?: React.ReactNode;
@@ -76,6 +77,7 @@ export function DeviceSection({
   onAddNewDevice,
   disabled,
   checkIsNewDevice,
+  activeDeviceKey,
   listFooter,
   children,
 }: Readonly<DeviceSectionProps>): React.JSX.Element {
@@ -174,6 +176,7 @@ export function DeviceSection({
               >
                 <DeviceRow
                   item={withSelectionTracking(item)}
+                  isActive={item.key === activeDeviceKey}
                   disabled={disabled}
                   onOpenMenu={() => setMenuDeviceKey(item.key)}
                 />

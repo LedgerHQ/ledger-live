@@ -1,4 +1,8 @@
-import type { DiscoveredDevice } from "@ledgerhq/device-management-kit";
+import {
+  DeviceModelId as DmkDeviceModelId,
+  type ConnectedDevice,
+  type DiscoveredDevice,
+} from "@ledgerhq/device-management-kit";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import {
   ConnectDeviceStateMachineEventTypes,
@@ -10,6 +14,7 @@ import {
   buildDisplayedDevices,
   filterKnownDevicesByAcceptedModels,
   findMatchedDevice,
+  findReusableSessionId,
   getFirstMatchedDeviceFromDiscoveryEvent,
   getMatchedDevicesFromDiscoveryEvent,
   getSelectedMatchedDeviceFromDiscoveryEvent,
@@ -315,5 +320,38 @@ describe("Utils", () => {
         knownDevice: knownDeviceA,
       });
     });
+  });
+});
+
+describe("findReusableSessionId", () => {
+  const nanoX = { sessionId: "nano-x", modelId: DmkDeviceModelId.NANO_X } as ConnectedDevice;
+  const stax = { sessionId: "stax", modelId: DmkDeviceModelId.STAX } as ConnectedDevice;
+
+  it("reuses the only open session without an active session", () => {
+    expect(findReusableSessionId([nanoX], undefined)).toBe("nano-x");
+  });
+
+  it("reuses no session without an active session when several are open", () => {
+    expect(findReusableSessionId([nanoX, stax], undefined)).toBeNull();
+  });
+
+  it("reuses the active session among several open sessions", () => {
+    expect(findReusableSessionId([nanoX, stax], "nano-x")).toBe("nano-x");
+  });
+
+  it("reuses no session when the active session is closed", () => {
+    expect(findReusableSessionId([stax], "nano-x")).toBeNull();
+  });
+
+  it("reuses no session when the app has no active device", () => {
+    expect(findReusableSessionId([nanoX], null)).toBeNull();
+  });
+
+  it("reuses no session when the active device model is not accepted", () => {
+    expect(findReusableSessionId([nanoX, stax], "nano-x", [DeviceModelId.stax])).toBeNull();
+  });
+
+  it("reuses the active session when its model is accepted", () => {
+    expect(findReusableSessionId([nanoX, stax], "stax", [DeviceModelId.stax])).toBe("stax");
   });
 });

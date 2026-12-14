@@ -18,6 +18,11 @@ export type ConnectKnownOrNewDeviceDelays = {
   connectNewDevice?: ConnectNewDeviceDelays;
 };
 
+export type ConnectKnownOrNewDeviceConnectedDetails = Readonly<{
+  /** `false` when the tap reused the session of a connected device. */
+  isNewConnection: boolean;
+}>;
+
 export type ConnectKnownOrNewDeviceProps = {
   /**
    * The flow that shows the component. The component adds it to all its analytics events, also to
@@ -25,7 +30,10 @@ export type ConnectKnownOrNewDeviceProps = {
    */
   sourceFlow: SourceFlow;
   /** Called each time the user connects a device, also a device that was already connected. */
-  onConnected: (result: DeviceConnectionResult) => void;
+  onConnected: (
+    result: DeviceConnectionResult,
+    details: ConnectKnownOrNewDeviceConnectedDetails,
+  ) => void;
   /** Called when the Add mode starts and stops. The caller hides the rest of its screen. */
   onAddModeChange: (isAdding: boolean) => void;
   /** Stops discovery while the caller uses the device. */
@@ -68,6 +76,8 @@ export type ConnectKnownOrNewDeviceViewProps = {
   onCloseAddModeErrorSheet: () => void;
   /** Whether a device is not in the known devices, for the events about that device. */
   checkIsNewDevice: (device: Device) => boolean;
+  /** The row of the active device, which shows an Active tag. Missing while `lwmDeviceStatus` is off. */
+  activeDeviceKey?: string;
   listFooter?: ReactNode;
   children?: ReactNode;
 };

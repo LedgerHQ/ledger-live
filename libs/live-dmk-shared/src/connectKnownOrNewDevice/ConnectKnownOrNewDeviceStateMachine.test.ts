@@ -119,6 +119,7 @@ type SetupTestOptions = {
   readonly onAddNewDevice?: jest.Mock;
   readonly isPaused?: boolean;
   readonly delays?: ConnectKnownOrNewDeviceDelays;
+  readonly keepOtherSessions?: boolean;
 };
 
 const startedMachines: Array<DefaultConnectKnownOrNewDeviceStateMachine> = [];
@@ -132,6 +133,7 @@ const setupTest = ({
   onAddNewDevice,
   isPaused,
   delays,
+  keepOtherSessions,
 }: SetupTestOptions = {}) => {
   const knownDevices$ = new BehaviorSubject(knownDevices);
   const connectedDevices$ = new BehaviorSubject<Array<ConnectedDevice>>([]);
@@ -178,6 +180,7 @@ const setupTest = ({
     getDiscoveredDeviceKey: ({ transport, id }) => `${transport}:${id}`,
     ...(isPaused === undefined ? {} : { isPaused }),
     delays: { connectNewDevice: { successDelay: 0 }, ...delays },
+    ...(keepOtherSessions === undefined ? {} : { keepOtherSessions }),
   });
   startedMachines.push(machine);
 
@@ -750,6 +753,23 @@ describe("ConnectKnownOrNewDeviceStateMachine", () => {
       expect(disconnect.mock.invocationCallOrder[0]).toBeLessThan(
         connect.mock.invocationCallOrder[0],
       );
+    });
+
+    it("GIVEN another connected session and keepOtherSessions, WHEN an available device is tapped, THEN it should keep the other sessions", async () => {
+      // GIVEN
+      const disconnect = jest.fn().mockResolvedValue(undefined);
+      const connect = jest.fn().mockResolvedValue("nano-x-session");
+      const setup = setupTest({ connect, disconnect, keepOtherSessions: true });
+      startWithNanoXAvailable(setup);
+      setup.setConnectedDevices([connectedFlex]);
+
+      // WHEN
+      setup.row(NANO_X_KEY).connect();
+      await flushPromises();
+
+      // THEN
+      expect(connect).toHaveBeenCalled();
+      expect(disconnect).not.toHaveBeenCalled();
     });
 
     it("GIVEN disconnecting another session fails, WHEN an available device is tapped, THEN it should still connect and write a log", async () => {

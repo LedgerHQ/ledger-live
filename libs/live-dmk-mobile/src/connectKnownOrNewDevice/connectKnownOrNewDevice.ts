@@ -30,6 +30,8 @@ export type ConnectKnownOrNewDeviceInput = {
   getMockServerDevices?: GetMockServerDevices;
   isPaused?: boolean;
   delays?: ConnectKnownOrNewDeviceDelays;
+  /** `true` keeps the other devices' DMK sessions open when it connects a device. Defaults to `false`. */
+  keepOtherSessions?: boolean;
 };
 
 /**

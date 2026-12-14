@@ -15,6 +15,7 @@ import {
   getConnectedDeviceTrackingProperties,
   trackDeviceConnected,
 } from "LLM/components/DeviceIntentExecutor/utils/trackDeviceIntent";
+import { useActiveDeviceStore } from "LLM/components/ActiveDevice";
 import { useSelector } from "~/context/hooks";
 import { isMockServerEnabledSelector } from "~/reducers/settings";
 import type {
@@ -48,6 +49,7 @@ export function useConnectNewDeviceViewModel({
   const dmk = useDeviceManagementKit();
   const isMockServerEnabled = useSelector(isMockServerEnabledSelector);
   const saveConnectedDevice = useSaveConnectedDevice();
+  const keepOtherSessions = useActiveDeviceStore() !== null;
   const checkIsNewConnectedDevice = useCheckIsNewConnectedDevice();
   const checkIsNewDevice = useCheckIsNewDevice();
   const [viewState, setViewState] = useState<ViewState>({
@@ -87,6 +89,7 @@ export function useConnectNewDeviceViewModel({
       deviceNotFoundDelay: initialDelaysRef.current?.deviceNotFound,
       successDelay: initialDelaysRef.current?.success,
       isMockServerEnabled,
+      keepOtherSessions,
     }).subscribe({
       next: state =>
         setViewState(previous => ({
@@ -96,7 +99,7 @@ export function useConnectNewDeviceViewModel({
     });
 
     return () => subscription.unsubscribe();
-  }, [dmk, isMockServerEnabled, saveConnectedDevice]);
+  }, [dmk, isMockServerEnabled, keepOtherSessions, saveConnectedDevice]);
 
   const { state } = viewState;
   useConnectNewDeviceTracking(state, { reportsOutcome: true });
