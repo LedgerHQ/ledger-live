@@ -5,7 +5,6 @@ import { useTranslation } from "~/context/Locale";
 import { useSelector } from "~/context/hooks";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { SkipReason } from "@ledgerhq/live-common/apps/types";
-import type { AppState } from "@ledgerhq/live-common/hw/actions/app";
 import withRemountableWrapper from "@ledgerhq/live-common/hoc/withRemountableWrapper";
 import { Alert, Flex, ProgressLoader, VerticalTimeline } from "@ledgerhq/native-ui";
 import { getDeviceModel } from "@ledgerhq/devices";

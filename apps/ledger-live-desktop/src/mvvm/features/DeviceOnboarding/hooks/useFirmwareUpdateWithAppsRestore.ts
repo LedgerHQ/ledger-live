@@ -107,14 +107,16 @@ export function useFirmwareUpdateWithAppsRestore({
   device: Device | null;
   connect: (expectedDevice: Device) => void;
 }>): FirmwareUpdateWithAppsRestore {
-  const [session, setSessionState] = useState<Session | null>(null);
+  const [sessionState, setSessionState] = useState<Session | null>(null);
+  const session = sessionState;
   const sessionRef = useRef<Session | null>(null);
   const setSession = useCallback((next: Session | null) => {
     sessionRef.current = next;
     setSessionState(next);
   }, []);
   useKeepScreenAwake(session !== null);
-  const [listingError, setListingErrorState] = useState<Error | null>(null);
+  const [listingErrorState, setListingErrorState] = useState<Error | null>(null);
+  const listingError = listingErrorState;
   const listingErrorRef = useRef<Error | null>(null);
   const setListingError = useCallback((next: Error | null) => {
     listingErrorRef.current = next;
