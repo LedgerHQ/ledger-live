@@ -58,6 +58,11 @@ function createPorts(connection: DeviceOnboardingConnection<Device>) {
   });
 }
 
+// Mobile opens every connection it adopts, so a rejected one is disconnected as it was.
+async function releaseRejectedConnection(connection: DeviceOnboardingConnection<Device>) {
+  await connection.dmk.disconnect({ sessionId: connection.sessionId }).catch(() => undefined);
+}
+
 export function useDeviceOnboarding({
   dmk,
   knownDevices,
@@ -85,6 +90,7 @@ export function useDeviceOnboarding({
     dmk,
     connector,
     createPorts,
+    releaseRejectedConnection,
     flags: { offerSync, connectUnseededDevice, connectSeededDevice },
     inspect,
     leaveOnboarding: (reason, context) => {

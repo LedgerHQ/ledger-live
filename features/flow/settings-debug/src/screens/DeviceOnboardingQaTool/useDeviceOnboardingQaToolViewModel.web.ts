@@ -21,17 +21,21 @@ const MACHINE_INPUT_KEYS = [
   "connectUnseededDevice",
 ] as const satisfies readonly MachineInputKey[];
 
-export function useDeviceOnboardingQaToolViewModel<TDevice extends OnboardingDevice>({
+export function useDeviceOnboardingQaToolViewModel<
+  TDevice extends OnboardingDevice,
+  THostState = void,
+>({
   port,
   renderFunnel,
   onOpenPreview,
   onBack,
   testID,
-}: DeviceOnboardingQaToolProps<TDevice>): DeviceOnboardingQaToolViewProps {
+}: DeviceOnboardingQaToolProps<TDevice, THostState>): DeviceOnboardingQaToolViewProps {
   const {
     dmk,
     connector,
     createPorts,
+    releaseRejectedConnection,
     initialMachineInputs,
     isReadOnly,
     useRunHost,
@@ -65,11 +69,18 @@ export function useDeviceOnboardingQaToolViewModel<TDevice extends OnboardingDev
     dmk,
     connector,
     createPorts,
+    releaseRejectedConnection,
     leaveOnboarding,
     flags: machineInputs,
   });
-  const runHost = useRunHost(run);
-  const closeFirmwareHandover = runHost ? runHost.closeFirmwareHandover : undefined;
+  const host = useRunHost(run, connector);
+  const closeFirmwareHandover =
+    typeof host === "object" &&
+    host !== null &&
+    "closeFirmwareHandover" in host &&
+    typeof host.closeFirmwareHandover === "function"
+      ? (host.closeFirmwareHandover as () => void)
+      : undefined;
   const {
     connect,
     reset,
@@ -215,7 +226,7 @@ export function useDeviceOnboardingQaToolViewModel<TDevice extends OnboardingDev
       sessionLabel: labels.exit.session,
     },
     funnel,
-    renderFunnel,
+    renderFunnel: funnelProps => renderFunnel(funnelProps, host),
     ...(onOpenPreview ? { preview: { label: labels.preview, onOpen: onOpenPreview } } : {}),
     onStart,
     testID,
