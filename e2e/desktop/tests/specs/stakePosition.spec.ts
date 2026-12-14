@@ -18,6 +18,10 @@ import { buildTags } from "tests/utils/tagsUtils";
 // the validator list on mount and the coin module caches the answer, so a later mock would never be read.
 const account = Account.SOL_2;
 const tags = buildTags({ currencyId: account.currency.id });
+// "[EARN] Active position - Earn more and Deactivate", the case of the position details and the deactivation.
+const ACTIVE_POSITION_TMS = "B2CQA-7165";
+// "[EARN][Error] Legacy account page - /v3/stakes 500 then recovery".
+const LOAD_ERROR_TMS = "B2CQA-7171";
 
 function useStakePositionFixtures(accountPageFlags: PartialFeatures) {
   test.use({
@@ -35,7 +39,7 @@ test.describe("Stake position", () => {
 
     test(
       `[${account.currency.testLabel}] - View stake position details - account page`,
-      { tag: tags },
+      { tag: tags, annotation: { type: "TMS", description: ACTIVE_POSITION_TMS } },
       async ({ app }) => {
         const position = await readActiveSolanaStakePosition(app, account);
         const earnBackend = await mockEarnPositions(app, position);
@@ -47,7 +51,7 @@ test.describe("Stake position", () => {
 
     test(
       `[${account.currency.testLabel}] - Deactivate stake position up to the device - account page`,
-      { tag: tags },
+      { tag: tags, annotation: { type: "TMS", description: ACTIVE_POSITION_TMS } },
       async ({ app }) => {
         const position = await readActiveSolanaStakePosition(app, account);
         const earnBackend = await mockEarnPositions(app, position);
@@ -61,7 +65,7 @@ test.describe("Stake position", () => {
 
     test(
       `[${account.currency.testLabel}] - View stake position details after a load error - account page`,
-      { tag: tags },
+      { tag: tags, annotation: { type: "TMS", description: LOAD_ERROR_TMS } },
       async ({ app }) => {
         const position = await readActiveSolanaStakePosition(app, account);
         const earnBackend = await mockEarnPositionsFailure(app, position);
@@ -80,7 +84,7 @@ test.describe("Stake position", () => {
 
     test(
       `[${account.currency.testLabel}] - View stake position details - account detail page`,
-      { tag: tags },
+      { tag: tags, annotation: { type: "TMS", description: ACTIVE_POSITION_TMS } },
       async ({ app }) => {
         const position = await readActiveSolanaStakePosition(app, account);
         const earnBackend = await mockEarnPositions(app, position);
