@@ -1,6 +1,5 @@
 import { app, clipboard, ipcMain, powerSaveBlocker, shell } from "electron";
 import { CHANNELS } from "~/bridge/contract";
-import { fetchExplorerStatus } from "./explorerStatus";
 import { openURL } from "./openURL";
 import updater from "./updater";
 
@@ -20,8 +19,6 @@ ipcMain.handle(CHANNELS.clipboardMatchesText, async (_event, expected: string) =
     return null;
   }
 });
-
-ipcMain.handle(CHANNELS.explorerStatus, (_event, url: unknown) => fetchExplorerStatus(url));
 
 ipcMain.handle(CHANNELS.keepScreenAwake, () => {
   return powerSaveBlocker.start("prevent-display-sleep");
