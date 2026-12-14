@@ -327,5 +327,31 @@ describe("DeviceOnboardingFunnel", () => {
       expect(screen.queryByTestId("device-onboarding-quit-confirmation")).toBeNull();
       expect(run.abortFirmwareReconnect).toHaveBeenCalledTimes(1);
     });
+
+    it("keeps the checks step on an open S12 when the device drops", () => {
+      const run = fakeRun({ state: "checks.checksIdle", context: unseededContext() });
+      const { rerenderWith } = renderFunnel(run);
+
+      fireEvent.click(screen.getByRole("button", { name: "Close" }));
+      rerenderWith(fakeRun({ state: "awaitingSession", context: unseededContext() }));
+
+      const dialog = screen.getByTestId("device-onboarding-quit-confirmation");
+      expect(
+        within(dialog).getByText(/You'll need to restart from Genuine & OS check next time\./),
+      ).toBeVisible();
+    });
+
+    it("names the checks step when S12 opens after the device dropped", () => {
+      const run = fakeRun({ state: "checks.checksIdle", context: unseededContext() });
+      const { rerenderWith } = renderFunnel(run);
+      rerenderWith(fakeRun({ state: "awaitingSession", context: unseededContext() }));
+
+      fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
+      const dialog = screen.getByTestId("device-onboarding-quit-confirmation");
+      expect(
+        within(dialog).getByText(/You'll need to restart from Genuine & OS check next time\./),
+      ).toBeVisible();
+    });
   });
 });

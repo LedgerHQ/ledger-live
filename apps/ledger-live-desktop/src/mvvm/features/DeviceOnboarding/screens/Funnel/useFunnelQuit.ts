@@ -36,6 +36,7 @@ export function useFunnelQuit({
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [quitConfirmationOpen, setQuitConfirmationOpen] = useState(false);
+  const [lastStepName, setLastStepName] = useState<string | null>(null);
   const quitSentRef = useRef(false);
 
   const { confirmsQuit } = leaveRules(run.context, run.snapshot?.context);
@@ -43,10 +44,18 @@ export function useFunnelQuit({
     setQuitConfirmationOpen(false);
   }
 
-  const stepName =
-    run.context?.onboardedOnEntry === true
-      ? t("deviceOnboarding.quitConfirmation.steps.checks")
-      : lastSavedStepName(run.state, run.context?.currentSetupStep, t);
+  const isSeeded = run.context?.onboardedOnEntry === true;
+  const checksStepName = t("deviceOnboarding.quitConfirmation.steps.checks");
+  const savedStepName = isSeeded
+    ? checksStepName
+    : lastSavedStepName(run.state, run.context?.currentSetupStep, t);
+  // A dropped device leaves no step behind (awaitingSession has no setup step), so keep the last one.
+  const hasSavedStep =
+    isSeeded || run.context?.currentSetupStep != null || run.state?.startsWith("checks.") === true;
+  if (hasSavedStep && savedStepName !== lastStepName) {
+    setLastStepName(savedStepName);
+  }
+  const stepName = hasSavedStep || lastStepName === null ? savedStepName : lastStepName;
 
   const requestQuit = useCallback(() => {
     quitSentRef.current = false;
