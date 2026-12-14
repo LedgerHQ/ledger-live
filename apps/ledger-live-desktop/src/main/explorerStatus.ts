@@ -16,6 +16,7 @@ function assertAllowedUrl(url: unknown): string {
   return parsed.href;
 }
 
+// The explorer's 403 has no CORS header, so the renderer would only see a network error.
 export async function fetchExplorerStatus(url: unknown): Promise<number> {
   const response = await net.fetch(assertAllowedUrl(url), {
     method: "GET",
