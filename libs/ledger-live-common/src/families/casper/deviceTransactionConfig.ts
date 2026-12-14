@@ -1,10 +1,9 @@
+import { CASPER_NETWORK } from "@ledgerhq/coin-casper/constants";
+import { getEstimatedFees, methodToString } from "@ledgerhq/coin-casper/logic";
 import type { CommonDeviceTransactionField } from "@ledgerhq/ledger-wallet-framework/transaction/common";
 import { log } from "@ledgerhq/logs";
 import { Account, AccountLike } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
-import { CASPER_NETWORK } from "./constants";
-import { methodToString } from "./logic";
-import { getEstimatedFees } from "./logic/estimateFees";
 import { Transaction, TransactionStatus } from "./types";
 
 export type ExtraDeviceTransactionField = {

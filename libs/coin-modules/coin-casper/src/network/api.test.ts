@@ -1,8 +1,8 @@
-import { CurrencyConfig } from "@ledgerhq/coin-module-framework/config";
 import { log } from "@ledgerhq/logs";
 import BigNumber from "bignumber.js";
 import { AccountIdentifier, HttpHandler, PublicKey, RpcClient, Transaction } from "casper-js-sdk";
 import { NodeErrorCodeAccountNotFound, NodeErrorCodeQueryFailed } from "../constants";
+import type { CasperCoinConfig } from "../config";
 import { TEST_ADDRESSES } from "../__tests__/fixtures";
 import { RpcError } from "../types/network";
 import {
@@ -58,13 +58,6 @@ type MockedBlock = {
 type MockedTransactionHash = {
   transactionHash: { toHex: () => string };
 };
-
-type CasperCoinConfig = {
-  infra: {
-    API_CASPER_NODE_ENDPOINT: string;
-    API_CASPER_INDEXER: string;
-  };
-} & CurrencyConfig;
 
 const MOCK_CONFIG = {
   infra: {

@@ -1,5 +1,6 @@
 import BigNumber from "bignumber.js";
-import type { CasperAccount, CasperConfig } from "@ledgerhq/coin-casper/types";
+import type { CasperCoinConfig } from "@ledgerhq/coin-casper/config";
+import type { CasperAccount } from "@ledgerhq/live-common/families/casper/types";
 import { decodeAccountId } from "@ledgerhq/ledger-wallet-framework/account";
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
 import {
@@ -37,7 +38,7 @@ export const GENESIS_USER_BALANCE_MOTES = new BigNumber("1e36");
 const UNUSED_INDEXER_URL = "http://127.0.0.1:1/";
 
 // Mirrors `libs/ledger-live-common/src/families/casper/config.ts` with the infra URLs swapped.
-export const localCoinConfig: CasperConfig = {
+export const localCoinConfig: CasperCoinConfig = {
   status: {
     type: "active",
     features: [
@@ -70,7 +71,7 @@ export const LARGE_TRANSFER_ID = "9007199254740990";
 // unhandled indexer path fails loudly instead of reaching the devnet RPC.
 const MOCK_INDEXER_URL = "http://casper-indexer.mock/";
 
-export const scenarioCoinConfig: CasperConfig = {
+export const scenarioCoinConfig: CasperCoinConfig = {
   ...localCoinConfig,
   infra: {
     ...localCoinConfig.infra,

@@ -1,8 +1,8 @@
 import { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
 import { log } from "@ledgerhq/logs";
 import { Account, AnyMessage } from "@ledgerhq/types-live";
-import { getBufferFromString } from "./logic/utils";
-import { CasperSigner } from "./types";
+import { getBufferFromString } from "@ledgerhq/coin-casper/logic";
+import type { CasperSigner } from "./types";
 
 export const signMessage =
   (signerContext: SignerContext<CasperSigner>) =>

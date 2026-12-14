@@ -2,20 +2,16 @@ import { GetAddressFn } from "@ledgerhq/ledger-wallet-framework/bridge/getAddres
 import { GetAddressOptions } from "@ledgerhq/ledger-wallet-framework/derivation";
 import { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
 import { log } from "@ledgerhq/logs";
-import { CasperSigner } from "../types";
-import { addressFromDeviceResponse } from "./deviceResponse";
+import { addressFromDeviceResponse } from "@ledgerhq/coin-casper/logic";
+import type { CasperSigner } from "./types";
 
 function resolver(signerContext: SignerContext<CasperSigner>): GetAddressFn {
   return async (deviceId: string, { path, verify }: GetAddressOptions) => {
     log("debug", "start getAddress process");
 
-    const { r } = await signerContext(deviceId, async signer => {
-      const r = verify
-        ? await signer.showAddressAndPubKey(path)
-        : await signer.getAddressAndPubKey(path);
-
-      return { r };
-    });
+    const r = await signerContext(deviceId, signer =>
+      verify ? signer.showAddressAndPubKey(path) : signer.getAddressAndPubKey(path),
+    );
 
     return {
       path,

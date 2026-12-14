@@ -1,11 +1,28 @@
 import { log } from "@ledgerhq/logs";
 import BigNumber from "bignumber.js";
-import { CASPER_FEES_MOTES, CASPER_NETWORK } from "./constants";
-import { methodToString } from "./logic";
-import { createMockAccount } from "./__tests__/fixtures/account.fixture";
-import { createMockTransaction } from "./__tests__/fixtures/transaction.fixture";
+import {
+  CASPER_FEES_MOTES,
+  CASPER_MINIMUM_VALID_AMOUNT_MOTES,
+  CASPER_NETWORK,
+} from "@ledgerhq/coin-casper/constants";
+import { getEstimatedFees, methodToString } from "@ledgerhq/coin-casper/logic";
+import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
+import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { TransactionStatus, Transaction } from "./types";
 import getDeviceTransactionConfig from "./deviceTransactionConfig";
+
+const RECIPIENT_SECP256K1 = "0203A17118eC0e64c4e4FdbDbEe0eA14D118C9aAf08C6c81bbB776Cae607cEB84EcB";
+
+const CASPER_ACCOUNT = genAccount("casper-1", { currency: getCryptoCurrencyById("casper") });
+
+const createCasperTransaction = (fields: Partial<Transaction> = {}): Transaction => ({
+  family: "casper",
+  amount: new BigNumber(CASPER_MINIMUM_VALID_AMOUNT_MOTES),
+  recipient: RECIPIENT_SECP256K1,
+  fees: getEstimatedFees(),
+  useAllAmount: false,
+  ...fields,
+});
 
 jest.mock("@ledgerhq/logs", () => ({
   log: jest.fn(),
@@ -23,7 +40,7 @@ describe("getDeviceTransactionConfig", () => {
     totalSpent: new BigNumber(0),
   });
 
-  const getConfigFields = async (transaction: Transaction, account = createMockAccount()) =>
+  const getConfigFields = async (transaction: Transaction, account = CASPER_ACCOUNT) =>
     await getDeviceTransactionConfig({
       account,
       parentAccount: null,
@@ -36,7 +53,7 @@ describe("getDeviceTransactionConfig", () => {
   });
 
   test("should display chain ID, transaction type and amount fields for standard transactions", async () => {
-    const mockTransaction = createMockTransaction({ amount: MOCK_AMOUNT });
+    const mockTransaction = createCasperTransaction({ amount: MOCK_AMOUNT });
     const fields = await getConfigFields(mockTransaction);
 
     expect(fields).toHaveLength(4);
@@ -56,7 +73,10 @@ describe("getDeviceTransactionConfig", () => {
   });
 
   test("should include transferId field when provided in transaction", async () => {
-    const mockTransaction = createMockTransaction({ amount: MOCK_AMOUNT, transferId: TRANSFER_ID });
+    const mockTransaction = createCasperTransaction({
+      amount: MOCK_AMOUNT,
+      transferId: TRANSFER_ID,
+    });
     const fields = await getConfigFields(mockTransaction);
 
     expect(fields).toHaveLength(5);
@@ -65,7 +85,7 @@ describe("getDeviceTransactionConfig", () => {
   });
 
   test("should not include transferId field when undefined in transaction", async () => {
-    const mockTransaction = createMockTransaction({ amount: MOCK_AMOUNT });
+    const mockTransaction = createCasperTransaction({ amount: MOCK_AMOUNT });
     const fields = await getConfigFields(mockTransaction);
 
     expect(fields).toHaveLength(4);
@@ -73,7 +93,7 @@ describe("getDeviceTransactionConfig", () => {
   });
 
   test("should handle zero amount transactions correctly", async () => {
-    const mockTransaction = createMockTransaction({ amount: new BigNumber(0) });
+    const mockTransaction = createCasperTransaction({ amount: new BigNumber(0) });
     const fields = await getConfigFields(mockTransaction);
     const amountField = fields.find(f => f.label === "Amount");
 
@@ -86,7 +106,7 @@ describe("getDeviceTransactionConfig", () => {
 
   test("should default fee to estimated fees when fees is null", async () => {
     const tx = {
-      ...createMockTransaction({ amount: MOCK_AMOUNT }),
+      ...createCasperTransaction({ amount: MOCK_AMOUNT }),
       fees: null,
     };
     const fields = await getConfigFields(tx);
@@ -100,9 +120,9 @@ describe("getDeviceTransactionConfig", () => {
 
   test("should maintain consistent order of fields regardless of transaction properties", async () => {
     const fieldsWithId = await getConfigFields(
-      createMockTransaction({ amount: MOCK_AMOUNT, transferId: TRANSFER_ID }),
+      createCasperTransaction({ amount: MOCK_AMOUNT, transferId: TRANSFER_ID }),
     );
-    const fieldsWithoutId = await getConfigFields(createMockTransaction({ amount: MOCK_AMOUNT }));
+    const fieldsWithoutId = await getConfigFields(createCasperTransaction({ amount: MOCK_AMOUNT }));
 
     for (let i = 0; i < fieldsWithoutId.length; i++) {
       expect(fieldsWithId[i].label).toEqual(fieldsWithoutId[i].label);

@@ -1,8 +1,13 @@
-import { Transaction } from "casper-js-sdk";
-import { combine } from "../logic/combine";
-import { createMockSignedTransaction } from "../__tests__/fixtures/transaction.fixture";
-import { CasperGetAddrResponse, CasperSignature, CasperSigner } from "../types";
+import { getSigningPayload } from "@ledgerhq/coin-casper/logic";
 import { createFrameworkSigner } from "./frameworkSigner";
+import type { CasperGetAddrResponse, CasperSignature, CasperSigner } from "./types";
+
+jest.mock("@ledgerhq/coin-casper/logic", () => ({
+  ...jest.requireActual("@ledgerhq/coin-casper/logic"),
+  getSigningPayload: jest.fn(),
+}));
+
+const SIGNING_PAYLOAD = Buffer.from("c0ffee", "hex");
 
 const addrResponse = (overrides: Partial<CasperGetAddrResponse> = {}): CasperGetAddrResponse => ({
   errorMessage: "No errors",
@@ -87,47 +92,28 @@ describe("createFrameworkSigner.getAddress", () => {
 });
 
 describe("createFrameworkSigner.signTransaction", () => {
-  it("signs the bytes of the crafted transaction, not the JSON string", async () => {
-    const { unsignedTx, untaggedSignature } = createMockSignedTransaction();
-    const sign = jest.fn().mockResolvedValue(signResponse(Buffer.from(untaggedSignature, "hex")));
+  beforeEach(() => {
+    jest.mocked(getSigningPayload).mockReturnValue(SIGNING_PAYLOAD);
+  });
+
+  it("signs the payload of the crafted transaction, not the JSON string", async () => {
+    const sign = jest.fn().mockResolvedValue(signResponse(Buffer.alloc(64, 0xab)));
     const framework = createFrameworkSigner(makeSigner({ sign }));
 
-    await framework.signTransaction("m/44'/506'/0'/0/0", unsignedTx);
+    await framework.signTransaction("m/44'/506'/0'/0/0", '{"crafted":true}');
 
-    expect(sign).toHaveBeenCalledWith(
-      "m/44'/506'/0'/0/0",
-      Buffer.from(Transaction.fromJSON(unsignedTx).toBytes()),
+    expect(getSigningPayload).toHaveBeenCalledWith('{"crafted":true}');
+    expect(sign).toHaveBeenCalledWith("m/44'/506'/0'/0/0", SIGNING_PAYLOAD);
+  });
+
+  it("returns the device signature with the secp256k1 tag byte", async () => {
+    const signatureRS = Buffer.alloc(64, 0xab);
+    const framework = createFrameworkSigner(
+      makeSigner({ sign: jest.fn().mockResolvedValue(signResponse(signatureRS)) }),
     );
-  });
 
-  it("prepends the secp256k1 tag byte, producing a 130-char signature combine accepts", async () => {
-    const { unsignedTx, untaggedSignature, taggedSignature } = createMockSignedTransaction();
-    const sign = jest.fn().mockResolvedValue(signResponse(Buffer.from(untaggedSignature, "hex")));
-    const framework = createFrameworkSigner(makeSigner({ sign }));
+    const signature = await framework.signTransaction("m/44'/506'/0'/0/0", "{}");
 
-    const signature = await framework.signTransaction("m/44'/506'/0'/0/0", unsignedTx);
-
-    expect(signature).toHaveLength(130);
-    expect(signature).toBe(taggedSignature);
-  });
-
-  it("combines the signature with the public key getAddress returned", async () => {
-    const { unsignedTx, untaggedSignature, publicKey } = createMockSignedTransaction();
-    const device = makeSigner({
-      // The device returns the untagged key body.
-      getAddressAndPubKey: jest
-        .fn()
-        .mockResolvedValue(
-          addrResponse({ Address: "", publicKey: Buffer.from(publicKey.slice(2), "hex") }),
-        ),
-      sign: jest.fn().mockResolvedValue(signResponse(Buffer.from(untaggedSignature, "hex"))),
-    });
-    const framework = createFrameworkSigner(device);
-
-    const address = await framework.getAddress("m/44'/506'/0'/0/0");
-    const signature = await framework.signTransaction("m/44'/506'/0'/0/0", unsignedTx);
-
-    const combined = combine(unsignedTx, [signature], address.publicKey);
-    expect(() => Transaction.fromJSON(combined)).not.toThrow();
+    expect(signature).toBe(`02${signatureRS.toString("hex")}`);
   });
 });

@@ -105,9 +105,9 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     loadSetup: () => import("../families/casper/setup"),
     loadLocalApi: () =>
       import("../families/casper/coinModuleApi").then(m => m.createLocalCasperApi),
-    loadTransaction: () => import("@ledgerhq/coin-casper/transaction").then(m => m.default),
+    loadTransaction: () => import("../families/casper/transaction").then(m => m.default),
     loadDeviceTxConfig: () =>
-      import("@ledgerhq/coin-casper/deviceTransactionConfig").then(m => m.default),
+      import("../families/casper/deviceTransactionConfig").then(m => m.default),
     loadMockBridge: () => import("../families/casper/bridge/mock").then(m => m.default),
     loadSigner: () => import("../families/casper/signer").then(m => m.default),
     loadBridgeExtensions: () => import("../families/casper/bridgeExtensions").then(m => m.default),
