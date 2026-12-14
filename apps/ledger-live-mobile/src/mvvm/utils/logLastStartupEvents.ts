@@ -1,7 +1,7 @@
 import { track } from "@shared/analytics";
 import { DdRumReactNavigationTracking } from "@datadog/mobile-react-navigation";
 import { navigationRef } from "~/rootnavigation";
-import { viewTrackingPredicate } from "~/datadog";
+import { paramsTrackingPredicate, viewTrackingPredicate } from "~/datadog";
 import { logStartupEvent, type StartupEvent, startupEvents } from "./logStartupTime";
 import { getStartupTimeBase, resolveStartupEvents, STARTUP_EVENTS } from "./resolveStartupEvents";
 import { writeStartupToDeviceLog } from "./writeStartupToDeviceLog";
@@ -34,6 +34,7 @@ export async function logLastStartupEvents(eventName: LastStartupEvent): Promise
     try {
       writeStartupToDeviceLog(eventName);
       DdRumReactNavigationTracking.startTrackingViews(navigationRef.current, {
+        paramsTrackingPredicate,
         viewTrackingPredicate,
       });
       const [storageState] = await Promise.all([

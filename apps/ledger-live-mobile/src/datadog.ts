@@ -14,9 +14,18 @@ import type {
   LogsConfigurationOptions,
 } from "@datadog/mobile-react-native";
 import type { LogEvent } from "@ledgerhq/live-common/hooks/useBroadcast";
+import {
+  decodeAccountId,
+  decodeTokenAccountIdSync,
+  getAccountCurrency,
+} from "@ledgerhq/ledger-wallet-framework/account/index";
+import type { AccountLike } from "@ledgerhq/types-live";
 import type { Features } from "@shared/feature-flags";
 import { ScreenName } from "./const";
-import type { ViewTrackingPredicate } from "@datadog/mobile-react-navigation";
+import type {
+  ParamsTrackingPredicate,
+  ViewTrackingPredicate,
+} from "@datadog/mobile-react-navigation";
 import { EXCLUDED_ERROR_DESCRIPTION, EXCLUDED_LOGS_ERROR_NAME } from "./utils/constants";
 import { buildFeatureFlagTags } from "./utils/datadogUtils";
 import {
@@ -380,3 +389,39 @@ export function transactionSettlementLogger(event: TransactionLogEvent): void {
 // Skipped, not renamed to null: the SDK must still record the route or it discards the next tab.
 export const viewTrackingPredicate: ViewTrackingPredicate = ({ name }) =>
   name !== ScreenName.Portfolio;
+
+const currencyIdOfAccountId = (accountId: string): string =>
+  accountId.includes("+")
+    ? decodeTokenAccountIdSync(accountId).tokenId
+    : decodeAccountId(accountId).currencyId;
+
+const stringParam = (value: unknown): string | undefined =>
+  typeof value === "string" && value !== "" ? value : undefined;
+
+const viewCurrencyId = (name: string, params: Record<string, unknown>): string | undefined => {
+  const currencyId = stringParam(params.currencyId);
+  const accountId = stringParam(params.accountId);
+  switch (name) {
+    case ScreenName.AssetDetail:
+      return currencyId;
+    case ScreenName.AccountDetail:
+      return accountId && currencyIdOfAccountId(accountId);
+    case ScreenName.Account:
+      if (currencyId) return currencyId;
+      if (params.account) return getAccountCurrency(params.account as AccountLike).id;
+      return accountId && currencyIdOfAccountId(accountId);
+    default:
+      return undefined;
+  }
+};
+
+// Params, not a view name: a renamed view loses its grouped URL in Datadog.
+export const paramsTrackingPredicate: ParamsTrackingPredicate = ({ name, params }) => {
+  let currencyId: string | undefined;
+  try {
+    currencyId = params ? viewCurrencyId(name, params) : undefined;
+  } catch {
+    return undefined;
+  }
+  return currencyId && !containsIdentifiers(currencyId) ? { currencyId } : undefined;
+};
