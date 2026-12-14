@@ -56,7 +56,13 @@ export function SettingsRowTrailing({
       );
     case "button":
       return (
-        <Button appearance="gray" size="sm" onPress={trailing.onSelect} disabled={disabled}>
+        <Button
+          appearance="gray"
+          size="sm"
+          onPress={trailing.onSelect}
+          disabled={disabled}
+          testID={testID && `${testID}-button`}
+        >
           {trailing.label}
         </Button>
       );

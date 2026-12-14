@@ -16,6 +16,7 @@ export function SettingsSelectSheetSearch({ placeholder }: Readonly<{ placeholde
   return (
     <SelectListSearch
       ref={searchRef}
+      testID="settings-general-sheet-search"
       placeholder={placeholder}
       containerStyle={isFocused ? { borderColor: theme.colors.border.active } : undefined}
       onFocus={(event: FocusEvent) => {

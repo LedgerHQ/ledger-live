@@ -59,7 +59,11 @@ export function SettingsSelectSheetContent({
       {search ? (
         <>
           <Box lx={{ paddingHorizontal: "s16" }}>
-            <BottomSheetHeader density="expanded" title={title} />
+            <BottomSheetHeader
+              density="expanded"
+              title={title}
+              testID="settings-general-sheet-header"
+            />
             <SettingsSelectSheetSearch placeholder={search.placeholder} />
           </Box>
           <BottomSheetScrollView
@@ -79,7 +83,11 @@ export function SettingsSelectSheetContent({
           showsVerticalScrollIndicator={false}
           alwaysBounceVertical={false}
         >
-          <BottomSheetHeader density="expanded" title={title} />
+          <BottomSheetHeader
+            density="expanded"
+            title={title}
+            testID="settings-general-sheet-header"
+          />
           <SettingsSelectSheetOptions leadingByValue={leadingByValue} />
         </BottomSheetScrollView>
       )}
