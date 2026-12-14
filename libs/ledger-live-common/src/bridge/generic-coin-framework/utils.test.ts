@@ -1884,7 +1884,7 @@ describe("coin-framework utils", () => {
       });
     });
 
-    it.each([["FEES"], ["DELEGATE"], ["UNDELEGATE"], ["REDELEGATE"]])(
+    it.each([["FEES"], ["DELEGATE"], ["UNDELEGATE"], ["REDELEGATE"], ["DELEGATE_VOTE"]])(
       "handles %s operation where value = value + fees",
       operationType => {
         const op = {
@@ -2358,12 +2358,19 @@ describe("coin-framework utils", () => {
   });
 
   describe("isOperationType", () => {
-    it.each(["IN", "OUT", "FEES", "NONE", "DELEGATE", "NFT_IN", "STAKE", "TOP_UP_NEURON"])(
-      "returns true for known type %s",
-      type => {
-        expect(isOperationType(type)).toBe(true);
-      },
-    );
+    it.each([
+      "IN",
+      "OUT",
+      "FEES",
+      "NONE",
+      "DELEGATE",
+      "DELEGATE_VOTE",
+      "NFT_IN",
+      "STAKE",
+      "TOP_UP_NEURON",
+    ])("returns true for known type %s", type => {
+      expect(isOperationType(type)).toBe(true);
+    });
 
     it.each(["", "in", "CLAIM_REWARD", "transfer", "unknown_type"])(
       "returns false for unknown string %s",
