@@ -8249,11 +8249,18 @@
       "title" : "Fondos insuficientes para cubrir las tarifas",
       "description" : "Asegúrate de que la cuenta tenga fondos suficientes."
     },
+    "NotEnoughBalanceSwap" : {
+      "title" : "Lo sentimos, el saldo es insuficiente con las tarifas de red incluidas. Modifica el importe o verifica el saldo.",
+      "description" : "Asegúrate de que la cuenta tenga fondos suficientes."
+    },
     "NotEnoughBalanceBecauseDestinationNotCreated" : {
       "title" : "La dirección del destinatario está inactiva. Envía al menos {{minimalAmount}} para activarla."
     },
     "NotEnoughGas" : {
       "title" : "Necesitas {{fees}} {{ticker}} en tu cuenta para pagar tarifas de transacción en la red {{cryptoName}}.  <link0>Compra {{ticker}}</link0> o deposita más en tu cuenta."
+    },
+    "NotEnoughGasSwap" : {
+      "title" : "En la red {{cryptoName}} es necesaria una tarifa de red de {{fees}} {{ticker}} para realizar permutas. <link0>Comprar {{ticker}}</link0>"
     },
     "TronEmptyAccount" : {
       "title" : "Primero debes enviar al menos 0,1 TRX a esta dirección para activar la recepción de tokens TRC20. <link0>Más información</link0>"
@@ -8809,6 +8816,9 @@
     },
     "SwapExchangeRateAmountTooHigh" : {
       "title" : "El importe debe ser inferior a {{maxAmountFromFormatted}}"
+    },
+    "SwapExchangeRateAmountTooLowOrTooHigh" : {
+      "title" : "Importe no disponible. Modifica el valor."
     },
     "PolkadotElectionClosed" : {
       "title" : "La elección de los validadores debe estar cerrada"
