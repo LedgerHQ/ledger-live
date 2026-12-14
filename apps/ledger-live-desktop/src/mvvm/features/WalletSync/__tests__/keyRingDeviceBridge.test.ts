@@ -1,61 +1,43 @@
-import { device } from "@ledgerhq/hw-ledger-key-ring-protocol";
+import { withDevice } from "@ledgerhq/live-common/hw/deviceAccess";
 import { DmkCompatTransport } from "@ledgerhq/live-dmk-shared";
-import { getEnv, setEnv } from "@shared/env";
-import { mockKeyRingState } from "@domain/entity-key-ring/slice.mock";
-import { selectKeyRingSession, type KeyRingClient } from "@features/platform-key-ring";
-import { renderHook } from "tests/testSetup";
+import {
+  createKeyRingV1DeviceBridge,
+  type KeyRingV1DeviceBridgeInput,
+} from "@features/platform-key-ring/v1";
 import { buildDeviceConnection } from "../deviceIntents/__tests__/ledgerSyncIntentTestKit";
-import { useKeyRingClient } from "../hooks/useKeyRingClient";
+import { keyRingDeviceBridge } from "../keyRingDeviceBridge";
 
-jest.mock("../hooks/useInstanceName", () => ({
-  useInstanceName: () => "Desktop instance",
+jest.mock("@features/platform-key-ring/v1", () => ({
+  createKeyRingV1DeviceBridge: jest.fn(() => ({ built: "by createKeyRingV1DeviceBridge" })),
 }));
 
-const originalMockEnv = getEnv("MOCK");
-const DEVICE_JOB_STARTED = new Error("the device job started");
-
-/** Runs one device job on `client` and returns the transport the job received. */
-async function transportOfDeviceJob(client: KeyRingClient): Promise<unknown> {
-  const apdu = jest.spyOn(device, "apdu").mockImplementation(() => {
-    throw DEVICE_JOB_STARTED;
-  });
-  try {
-    await client
-      .activate(selectKeyRingSession({ trustchain: mockKeyRingState() }), {})
-      .catch(() => undefined);
-    expect(apdu).toHaveBeenCalledTimes(1);
-    return apdu.mock.calls[0][0];
-  } finally {
-    apdu.mockRestore();
-  }
-}
+const builtAtImport = jest.mocked(createKeyRingV1DeviceBridge).mock;
+const importCallCount = builtAtImport.calls.length;
+const bridgeInput: KeyRingV1DeviceBridgeInput = builtAtImport.calls[0][0];
+const builtBridge = builtAtImport.results[0].value;
 
 describe("keyRingDeviceBridge", () => {
-  beforeEach(() => {
-    setEnv("MOCK", "");
+  it("should be the v1 device bridge built from the app's device access", () => {
+    expect(importCallCount).toBe(1);
+    expect(keyRingDeviceBridge).toBe(builtBridge);
+    expect(bridgeInput.withDevice).toBe(withDevice);
   });
 
-  afterEach(() => {
-    setEnv("MOCK", originalMockEnv);
-  });
-
-  it("should run the device jobs of a device session on a DMK transport of that session", async () => {
-    const { result } = renderHook(() => useKeyRingClient());
+  it("should run the device jobs of a device session on a DMK transport of that session", () => {
     const connection = buildDeviceConnection("session-1");
 
-    const transport = await transportOfDeviceJob(result.current.forDeviceSession(connection));
+    const transport = bridgeInput.createSessionTransport(connection);
 
     expect(transport).toBeInstanceOf(DmkCompatTransport);
     expect(transport).toMatchObject({ dmk: connection.dmk, sessionId: "session-1" });
   });
 
-  it("should give each device session its own transport", async () => {
-    const { result } = renderHook(() => useKeyRingClient());
+  it("should give each device session its own transport", () => {
     const first = buildDeviceConnection("session-1");
     const second = buildDeviceConnection("session-2");
 
-    const firstTransport = await transportOfDeviceJob(result.current.forDeviceSession(first));
-    const secondTransport = await transportOfDeviceJob(result.current.forDeviceSession(second));
+    const firstTransport = bridgeInput.createSessionTransport(first);
+    const secondTransport = bridgeInput.createSessionTransport(second);
 
     expect(firstTransport).not.toBe(secondTransport);
     expect(firstTransport).toMatchObject({ dmk: first.dmk, sessionId: "session-1" });
