@@ -1,5 +1,6 @@
 import { track } from "@shared/analytics";
 import React from "react";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import { render, screen, withFlagOverrides } from "@tests/test-renderer";
 import {
   TestNavigatorWrapper,
@@ -11,6 +12,7 @@ import {
 import { State } from "~/reducers/types";
 import { NavigatorName, ScreenName } from "~/const";
 import type { Account } from "@ledgerhq/types-live";
+import { BOTTOM_GRADIENT_FOOTER_HEIGHT } from "LLM/components/BottomGradientFooter";
 
 const mockNavigate = jest.fn();
 
@@ -99,6 +101,44 @@ describe("AnalyticsMain Integration Tests", () => {
     });
 
     expect(mockNavigate).toHaveBeenCalledWith(NavigatorName.Main, swapTabRoute, { pop: true });
+  });
+
+  describe("floating swap button", () => {
+    const DEVICE_BOTTOM_INSET = 34;
+    const deviceMetrics = {
+      frame: { x: 0, y: 0, width: 390, height: 844 },
+      insets: { top: 47, left: 0, right: 0, bottom: DEVICE_BOTTOM_INSET },
+    };
+
+    const renderScreen = (overrideInitialState: (state: State) => State) =>
+      render(
+        <SafeAreaProvider initialMetrics={deviceMetrics}>
+          <TestNavigatorWrapper />
+        </SafeAreaProvider>,
+        { overrideInitialState },
+      );
+
+    const scrollPaddingBottom = () =>
+      screen.getByTestId("analytics-scroll-view").props.contentContainerStyle.paddingBottom;
+
+    it("should float the swap button over the content", () => {
+      renderScreen(mockState);
+
+      expect(screen.getByTestId("analytics-swap-footer")).toHaveStyle({ position: "absolute" });
+    });
+
+    it("should leave room under the content for the floating button", () => {
+      renderScreen(mockState);
+
+      expect(scrollPaddingBottom()).toBe(BOTTOM_GRADIENT_FOOTER_HEIGHT + DEVICE_BOTTOM_INSET);
+    });
+
+    it("should only leave room for the bottom inset when there is no swap button", () => {
+      renderScreen(state => mockState(state, false));
+
+      expect(screen.queryByTestId("analytics-swap-footer")).toBeNull();
+      expect(scrollPaddingBottom()).toBe(DEVICE_BOTTOM_INSET);
+    });
   });
 
   it("should track and navigate to detailed allocation when allocation component is pressed", async () => {
