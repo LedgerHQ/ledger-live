@@ -3,4 +3,4 @@
 "live-mobile": minor
 ---
 
-Show "Connection failed" instead of "Pairing unsuccessful" when a device connection fails
+Show "Connection failed" instead of "Pairing unsuccessful" when a device connection fails, without the Bluetooth article mention on mobile

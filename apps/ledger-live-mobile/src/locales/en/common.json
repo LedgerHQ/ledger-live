@@ -7348,7 +7348,7 @@
             },
             "unknown": {
               "title": "Connection failed",
-              "description": "Please try again or read our Bluetooth troubleshooting article below for more guidance.",
+              "description": "Please try again.",
               "tip": "Make sure your device is unlocked.",
               "cta": {
                 "retry": "Try again",
