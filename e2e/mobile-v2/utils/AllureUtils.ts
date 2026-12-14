@@ -1,18 +1,18 @@
 import path from "node:path";
 import {
   addDescription,
-  addIssue,
   addLabel,
+  addLink,
   addOwner,
   addParentSuite,
   addSubSuite,
   addSuite,
   addTag,
-  addTestId,
 } from "@wdio/allure-reporter";
 import type { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import type { PlacementOptions } from "@ledgerhq/live-e2e-shared/enum/TestFolder";
 
+const JIRA_BROWSE_URL = "https://ledgerhq.atlassian.net/browse";
 const descriptionParagraphs: string[] = [];
 
 export function escapeHtml(text: string): string {
@@ -39,18 +39,18 @@ export async function setTeamOwner(team: Team, options?: PlacementOptions): Prom
   }
 }
 
-/** Adds Jira/TMS links and matching `tms:<KEY>` tags for the Allure 3 Tags filter. */
+/** Adds Jira/TMS links (displayed as the issue key) and matching `tms:<KEY>` tags for Allure 3. */
 export async function addTmsLinks(tmsLinks: string[]): Promise<void> {
   for (const link of tmsLinks) {
-    await addTestId(link);
+    await addLink(`${JIRA_BROWSE_URL}/${link}`, link, "tms");
     await addTag(`tms:${link}`);
   }
 }
 
-/** Adds Jira issue links and matching `issue:<KEY>` tags for the Allure 3 Tags filter. */
+/** Adds Jira issue links (displayed as the issue key) and matching `issue:<KEY>` tags for Allure 3. */
 export async function addIssueLinks(issues: string[]): Promise<void> {
   for (const issue of issues) {
-    await addIssue(issue);
+    await addLink(`${JIRA_BROWSE_URL}/${issue}`, issue, "issue");
     await addTag(`issue:${issue}`);
   }
 }

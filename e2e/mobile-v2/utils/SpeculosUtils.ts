@@ -239,7 +239,7 @@ export class SpeculosUtils {
     speculosUtilsLogger.info(
       `Speculos started for device ${device.id} on port ${device.port}. ${info}`,
     );
-    await appendDescriptionHtml(`<p>SPECULOS<br>${escapeHtml(info).replaceAll("\n", "<br>")}</p>`);
+    await appendDescriptionHtml(`<p>${escapeHtml(info).replaceAll("\n", "<br>")}</p>`);
     return device;
   };
 
