@@ -19,9 +19,7 @@ import {
   stopDatadogRecording,
   transactionBroadcastLogger,
   transactionSettlementLogger,
-  viewNamePredicate,
 } from "./datadog";
-import { ScreenName } from "./const";
 
 const observabilityOn = {
   includeSyncPath: true,
@@ -37,9 +35,7 @@ jest.mock("@datadog/mobile-react-native", () => ({
 }));
 
 jest.mock("@datadog/mobile-react-navigation", () => ({}));
-jest.mock("./const", () => ({
-  ScreenName: { Asset: "Asset", MarketList: "MarketList", Portfolio: "Portfolio" },
-}));
+jest.mock("./const", () => ({ ScreenName: {} }));
 jest.mock("./utils/datadogUtils", () => ({ buildFeatureFlagTags: jest.fn(() => ({})) }));
 
 describe("isDatadogRecording", () => {
@@ -706,19 +702,5 @@ describe("under the Datadog SDK resource tracking", () => {
       { [DROP_RESOURCE]: true },
       expect.any(Number),
     );
-  });
-});
-
-describe("viewNamePredicate", () => {
-  const route = (name: string, params?: object) => ({ key: `${name}-key`, name, params });
-
-  it("names a screen after its route", () => {
-    expect(viewNamePredicate(route(ScreenName.MarketList), ScreenName.MarketList)).toBe(
-      ScreenName.MarketList,
-    );
-  });
-
-  it("leaves the Portfolio view to its manual tracking", () => {
-    expect(viewNamePredicate(route(ScreenName.Portfolio), ScreenName.Portfolio)).toBeNull();
   });
 });

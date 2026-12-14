@@ -4,7 +4,7 @@ import { DdRum } from "@datadog/mobile-react-native";
 import { DdRumReactNavigationTracking } from "@datadog/mobile-react-navigation";
 import mmkvStorageWrapper from "LLM/storage/mmkvStorageWrapper";
 import { navigationRef } from "~/rootnavigation";
-import { viewNamePredicate } from "~/datadog";
+import { viewTrackingPredicate } from "~/datadog";
 import { ddAddViewLoadingTime } from "../ddAddViewLoadingTime";
 import { logStartupEvent, startupEvents, startupFirstImportTime } from "../logStartupTime";
 import {
@@ -27,7 +27,7 @@ jest.mock("@datadog/mobile-react-native", () => ({
   DdRum: { addViewLoadingTime: jest.fn() },
 }));
 jest.mock("~/rootnavigation", () => ({ navigationRef: { current: {} } }));
-jest.mock("~/datadog", () => ({ viewNamePredicate: jest.fn() }));
+jest.mock("~/datadog", () => ({ viewTrackingPredicate: jest.fn() }));
 jest.mock("../writeStartupToDeviceLog", () => ({ writeStartupToDeviceLog: jest.fn() }));
 
 describe("logLastStartupEvents", () => {
@@ -57,7 +57,7 @@ describe("logLastStartupEvents", () => {
     expect(DdRumReactNavigationTracking.startTrackingViews).toHaveBeenCalledTimes(1);
     expect(DdRumReactNavigationTracking.startTrackingViews).toHaveBeenCalledWith(
       navigationRef.current,
-      { viewNamePredicate },
+      { viewTrackingPredicate },
     );
     expect(track).not.toHaveBeenCalled();
 

@@ -16,7 +16,7 @@ import type {
 import type { LogEvent } from "@ledgerhq/live-common/hooks/useBroadcast";
 import type { Features } from "@shared/feature-flags";
 import { ScreenName } from "./const";
-import type { ViewNamePredicate } from "@datadog/mobile-react-navigation";
+import type { ViewTrackingPredicate } from "@datadog/mobile-react-navigation";
 import { EXCLUDED_ERROR_DESCRIPTION, EXCLUDED_LOGS_ERROR_NAME } from "./utils/constants";
 import { buildFeatureFlagTags } from "./utils/datadogUtils";
 import {
@@ -211,7 +211,7 @@ export const customErrorEventMapper: (disableErrorTracking: boolean) => ErrorEve
 const ACTION_NAME_SEPARATOR = "-";
 
 const actionNameHoldsIdentifier = (name: string): boolean =>
-  [name, ...name.split(ACTION_NAME_SEPARATOR)].some(containsIdentifiers);
+  [name, ...name.split(ACTION_NAME_SEPARATOR)].some(part => containsIdentifiers(part));
 
 /**
  * Custom event mapper for action events.
@@ -377,21 +377,6 @@ export function transactionSettlementLogger(event: TransactionLogEvent): void {
   }
 }
 
-/**
- * A predicate function to determine the view name for tracking purposes.
- *
- * This function modifies the view name based on the current route and its parameters.
- * If the route is the Portfolio screen, it returns null to stop tracking.
- *
- * @param route - The current navigation route.
- * @param trackedName - The base name to be tracked.
- * @returns The modified view name or null if tracking should be stopped.
- */
-export const viewNamePredicate: ViewNamePredicate = ({ name }, trackedName) => {
-  // If the route is the Portfolio screen, we stop the native navigation tracking as we will manually track the view
-  if (name === ScreenName.Portfolio) {
-    return null;
-  }
-  // For other routes,
-  return trackedName;
-};
+// Skipped, not renamed to null: the SDK must still record the route or it discards the next tab.
+export const viewTrackingPredicate: ViewTrackingPredicate = ({ name }) =>
+  name !== ScreenName.Portfolio;
