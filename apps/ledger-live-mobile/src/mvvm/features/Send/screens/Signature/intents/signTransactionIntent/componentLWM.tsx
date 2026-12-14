@@ -25,7 +25,7 @@ export function SignTransactionIntentComponentLWM({
   }
 
   const isSponsored = extraProps.sponsoredTransfer;
-  const isCloseLocked = isSponsored && jobState.type !== "cancelled";
+  const isCloseLocked = isSponsored && jobState.type !== "signed" && jobState.type !== "cancelled";
 
   return (
     <>

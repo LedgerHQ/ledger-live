@@ -1,6 +1,7 @@
 import React from "react";
 import { Linking } from "react-native";
 import { DeviceModelId } from "@ledgerhq/types-devices";
+import type { SignedOperation } from "@ledgerhq/types-live";
 import { render, screen } from "@tests/test-renderer";
 import { isModalLockedSelector } from "~/reducers/appstate";
 import { renderInDeviceIntentSheet } from "../../../../__tests__/renderInDeviceIntentSheet";
@@ -96,6 +97,18 @@ describe("SignRawTransactionIntentComponentLWM", () => {
     await user.press(screen.getByTestId("bottom-sheet-header-close-button"));
     expect(onHeaderClosePressed).toHaveBeenCalled();
     expect(onSheetClose).toHaveBeenCalled();
+  });
+
+  it("unlocks the sheet once the device has signed", () => {
+    const { store } = renderInDeviceIntentSheet(
+      <SignRawTransactionIntentComponentLWM
+        jobState={{ type: "signed", signedOperation: { signature: "rent" } as SignedOperation }}
+        extraProps={extraProps}
+        onClose={jest.fn()}
+      />,
+    );
+
+    expect(isModalLockedSelector(store.getState())).toBe(false);
   });
 
   it("shows no terms notice without a provider's terms", () => {

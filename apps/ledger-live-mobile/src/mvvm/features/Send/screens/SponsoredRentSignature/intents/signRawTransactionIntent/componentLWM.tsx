@@ -34,7 +34,7 @@ export function SignRawTransactionIntentComponentLWM({
     return null;
   }
 
-  const isCloseLocked = jobState.type !== "cancelled";
+  const isCloseLocked = jobState.type !== "signed" && jobState.type !== "cancelled";
 
   return (
     <>

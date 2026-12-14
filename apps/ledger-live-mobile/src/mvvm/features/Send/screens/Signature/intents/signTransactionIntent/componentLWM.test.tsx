@@ -1,5 +1,6 @@
 import React from "react";
 import { DeviceModelId } from "@ledgerhq/types-devices";
+import type { SignedOperation } from "@ledgerhq/types-live";
 import { render, screen } from "@tests/test-renderer";
 import { isModalLockedSelector } from "~/reducers/appstate";
 import { renderInDeviceIntentSheet } from "../../../../__tests__/renderInDeviceIntentSheet";
@@ -61,6 +62,18 @@ describe("SignTransactionIntentComponentLWM", () => {
 
     expect(isModalLockedSelector(store.getState())).toBe(true);
     expect(screen.queryByTestId("bottom-sheet-header-close-button")).toBeNull();
+  });
+
+  it("unlocks the sheet once the device has signed", () => {
+    const { store } = renderInDeviceIntentSheet(
+      <SignTransactionIntentComponentLWM
+        jobState={{ type: "signed", signedOperation: { signature: "transfer" } as SignedOperation }}
+        extraProps={{ sponsoredTransfer: true, deviceName: "Lily's Flex" }}
+        onClose={jest.fn()}
+      />,
+    );
+
+    expect(isModalLockedSelector(store.getState())).toBe(false);
   });
 
   it("lets the user close the sheet after a refusal", () => {
