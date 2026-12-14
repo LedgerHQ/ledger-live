@@ -26,20 +26,9 @@ jest.mock("@ledgerhq/lumen-ui-react", () => {
 const FIRST_PHRASE_MS = 2000;
 const NEXT_PHRASE_MS = 2300;
 
-const resources = {
-  en: {
-    translation: {
-      ...englishCopy,
-      deviceOnboarding: {
-        ...englishCopy.deviceOnboarding,
-        karaoke: {
-          ...englishCopy.deviceOnboarding.karaoke,
-          clickToContinue: "Click to continue",
-        },
-      },
-    },
-  },
-};
+const resources = { en: { translation: englishCopy } };
+
+const { clickToContinue, recover: copy } = englishCopy.deviceOnboarding.karaoke;
 
 const funnel = {
   props: unseededProps(DeviceModelId.STAX, SeedPath.NewSeed),
@@ -107,35 +96,33 @@ describe("RecoverNewSeedScreen (web)", () => {
   it("shows the three phrases on their own, then the explanation", () => {
     renderPitch();
 
-    expect(screen.getByText("There’s no such thing as too many backups.")).toBeVisible();
-    expect(screen.queryByText("Especially an encrypted backup.")).toBeNull();
+    expect(screen.getByText(copy.tooManyBackups)).toBeVisible();
+    expect(screen.queryByText(copy.encryptedBackup)).toBeNull();
 
     wait(FIRST_PHRASE_MS - 1);
-    expect(screen.queryByText("Especially an encrypted backup.")).toBeNull();
+    expect(screen.queryByText(copy.encryptedBackup)).toBeNull();
     wait(1);
-    expect(screen.getByText("Especially an encrypted backup.")).toBeVisible();
+    expect(screen.getByText(copy.encryptedBackup)).toBeVisible();
 
     wait(NEXT_PHRASE_MS - 1);
-    expect(screen.queryByText("A backup that’s there when you need it.")).toBeNull();
+    expect(screen.queryByText(copy.thereWhenYouNeedIt)).toBeNull();
     wait(1);
-    expect(screen.getByText("A backup that’s there when you need it.")).toBeVisible();
+    expect(screen.getByText(copy.thereWhenYouNeedIt)).toBeVisible();
     expect(screen.queryByTestId(recoverNewSeedTestIds.protect)).toBeNull();
 
     wait(NEXT_PHRASE_MS);
-    expect(screen.getByText("Restore access to your wallet with Ledger Recover")).toBeVisible();
-    expect(screen.getByTestId(recoverNewSeedTestIds.protect)).toHaveTextContent(
-      "Start your free trial",
-    );
-    expect(screen.getByTestId(recoverNewSeedTestIds.skip)).toHaveTextContent("Skip for now");
-    expect(screen.getByText(/Service provided by Coincover/)).toBeVisible();
+    expect(screen.getByText(copy.title)).toBeVisible();
+    expect(screen.getByTestId(recoverNewSeedTestIds.protect)).toHaveTextContent(copy.protect);
+    expect(screen.getByTestId(recoverNewSeedTestIds.skip)).toHaveTextContent(copy.skip);
+    expect(screen.getByText(copy.price)).toBeVisible();
   });
 
   it("moves on at once when the user clicks, like the intro karaoke", () => {
     renderPitch();
 
-    fireEvent.click(screen.getByRole("button", { name: "Click to continue" }));
+    fireEvent.click(screen.getByRole("button", { name: clickToContinue }));
 
-    expect(screen.getByText("Especially an encrypted backup.")).toBeVisible();
+    expect(screen.getByText(copy.encryptedBackup)).toBeVisible();
   });
 
   it("goes on when the user skips", () => {
@@ -162,16 +149,16 @@ describe("RecoverNewSeedScreen (web)", () => {
     it("opens the dialog with the three rows and both buttons", () => {
       const { onOpenLiveApp } = openDetail();
 
-      expect(screen.getByText("How does Ledger Recover work?")).toBeVisible();
-      expect(screen.getByText("Protected by your identity")).toBeVisible();
-      expect(screen.getByText("Your face and ID are the key to unlock a restore.")).toBeVisible();
-      expect(screen.getByText("Enhanced digital security")).toBeVisible();
-      expect(screen.getByText("Recover anytime, anywhere")).toBeVisible();
+      expect(screen.getByText(copy.sheet.title)).toBeVisible();
+      expect(screen.getByText(copy.sheet.identity.title)).toBeVisible();
+      expect(screen.getByText(copy.sheet.identity.description)).toBeVisible();
+      expect(screen.getByText(copy.sheet.security.title)).toBeVisible();
+      expect(screen.getByText(copy.sheet.legacy.title)).toBeVisible();
       expect(screen.getByTestId(recoverNewSeedTestIds.sheetStart)).toHaveTextContent(
-        "Get started now (~10min)",
+        copy.sheet.start,
       );
       expect(screen.getByTestId(recoverNewSeedTestIds.sheetRemind)).toHaveTextContent(
-        "Remind me later",
+        copy.sheet.remindLater,
       );
       expect(onOpenLiveApp).not.toHaveBeenCalled();
     });
@@ -207,7 +194,9 @@ describe("RecoverNewSeedScreen (web)", () => {
   it("asks to leave from the close button", () => {
     const { onClose } = renderPitch();
 
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: englishCopy.deviceOnboarding.checks.close }),
+    );
 
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -237,7 +226,9 @@ describe("RecoverNewSeedScreen (web)", () => {
       showExplanation();
 
       fireEvent.click(screen.getByTestId(recoverNewSeedTestIds.protect));
-      const dialogClose = screen.getAllByRole("button", { name: "Close" }).at(-1);
+      const dialogClose = screen
+        .getAllByRole("button", { name: englishCopy.deviceOnboarding.checks.close })
+        .at(-1);
       fireEvent.click(dialogClose as HTMLElement);
       fireEvent.click(screen.getByTestId(recoverNewSeedTestIds.protect));
 

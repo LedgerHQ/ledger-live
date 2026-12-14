@@ -51,7 +51,7 @@ describe("SetupPreview", () => {
     await user.click(screen.getByRole("button", { name: "Recover pitch" }));
 
     expect(screen.getByTestId("device-onboarding-recover")).toBeVisible();
-    expect(screen.getByText("There’s no such thing as too many backups.")).toBeVisible();
+    expect(screen.getByText(t("deviceOnboarding.karaoke.recover.tooManyBackups"))).toBeVisible();
   });
 
   it("should show the counterfeit warning after the intro, then the Setup screen", async () => {

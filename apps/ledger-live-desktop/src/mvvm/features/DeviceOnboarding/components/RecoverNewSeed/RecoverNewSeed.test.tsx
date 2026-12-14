@@ -8,6 +8,7 @@ import { SeedPath } from "@features/platform-device-onboarding";
 import { unseededProps } from "@features/platform-device-onboarding-analytics";
 import { track } from "@shared/analytics";
 import { act, fireEvent, render, screen, withFlagOverrides } from "tests/testSetup";
+import { t } from "~/renderer/i18n/init";
 import { OnboardingUseCase } from "~/renderer/components/Onboarding/OnboardingUseCase";
 import { RecoverNewSeed } from "./RecoverNewSeed";
 
@@ -122,7 +123,7 @@ describe("RecoverNewSeed (desktop)", () => {
   it("asks to leave from the close button", () => {
     const { onClose } = renderPitch();
 
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: t("deviceOnboarding.checks.close") }));
 
     expect(onClose).toHaveBeenCalledTimes(1);
   });
