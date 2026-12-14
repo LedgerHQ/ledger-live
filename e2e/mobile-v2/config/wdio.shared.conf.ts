@@ -16,6 +16,8 @@ import {
   ensurePrebuiltWda,
 } from "@e2e-mobile/utils/AppiumDrivers";
 
+import { applyDefaultTestMetadata } from "@e2e-mobile/utils/AllureUtils";
+
 import logger from "@wdio/logger";
 
 import type { ActiveAppInfo } from "webdriverio";
@@ -170,6 +172,8 @@ export const baseConfig: WebdriverIO.Config = {
       "allure",
       {
         outputDir: `${ARTIFACTS_PATH}/allure/results`,
+        disableWebdriverStepsReporting: true,
+        disableWebdriverScreenshotsReporting: true,
         tmsLinkTemplate: "https://ledgerhq.atlassian.net/browse/{}",
         issueLinkTemplate: "https://ledgerhq.atlassian.net/browse/{}",
       },
@@ -283,8 +287,9 @@ export const baseConfig: WebdriverIO.Config = {
   /**
    * Function to be executed before a test (in Mocha/Jasmine) starts.
    */
-  // beforeTest: async function (test) {
-  // },
+  beforeTest: async function (test) {
+    await applyDefaultTestMetadata(test.file);
+  },
   /**
    * Hook that gets executed _before_ a hook within the suite starts (e.g. runs before calling
    * beforeEach in Mocha)

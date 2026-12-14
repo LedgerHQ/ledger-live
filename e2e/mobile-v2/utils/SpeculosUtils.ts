@@ -4,8 +4,10 @@ import {
   startSpeculos,
   stopSpeculos,
   setExchangeDependencies,
+  describeSpeculosApps,
   type Dependency,
 } from "@ledgerhq/live-e2e-shared/speculos";
+import { appendDescriptionHtml, escapeHtml } from "@e2e-mobile/utils/AllureUtils";
 import { setEnv } from "@shared/env";
 import { sanitizeError } from "@ledgerhq/live-e2e-shared/index";
 import { execSync } from "node:child_process";
@@ -134,13 +136,11 @@ export class SpeculosUtils {
       deviceId: device.id,
     });
 
-    let info = `App: ${device.appName || ""} (${device.appVersion || ""}) `;
-    if (device.dependencies?.length)
-      info += `\nDependencies: ${device.dependencies?.map(dep => dep.name + " (" + dep.appVersion + ")").join(", ") || ""}`;
-
+    const info = describeSpeculosApps(device);
     speculosUtilsLogger.info(
       `Speculos started for device ${device.id} on port ${device.port}. ${info}`,
     );
+    await appendDescriptionHtml(`<p>SPECULOS<br>${escapeHtml(info).replaceAll("\n", "<br>")}</p>`);
     return device;
   };
 
