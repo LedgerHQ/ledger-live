@@ -8259,9 +8259,6 @@
     "NotEnoughGas" : {
       "title" : "{{cryptoName}} ağındaki işlem ücretlerini ödemek için hesabınızda {{fees}} {{ticker}} olması gerekiyor.  <link0>{{ticker}} satın alın</link0> veya hesabınıza daha fazlasını yatırın."
     },
-    "NotEnoughGasSwap" : {
-      "title" : "{{cryptoName}} ağında takas işlemi için {{fees}} {{ticker}} ağ ücreti ödemeniz gerekiyor. <link0>{{ticker}} Satın Alın</link0>"
-    },
     "TronEmptyAccount" : {
       "title" : "TRC20 token alımını etkinleştirmek için önce bu hesaba en az 0,1 TRX göndermeniz gerekir. <link0>Daha fazla bilgi </link0>"
     },
@@ -8816,9 +8813,6 @@
     },
     "SwapExchangeRateAmountTooHigh" : {
       "title" : "Tutar {{maxAmountFromFormatted}} değerinden az olmalıdır"
-    },
-    "SwapExchangeRateAmountTooLowOrTooHigh" : {
-      "title" : "Tutar kullanılamıyor. Lütfen değeri değiştirin."
     },
     "PolkadotElectionClosed" : {
       "title" : "Doğrulayıcı seçimleri kapatılmalı"

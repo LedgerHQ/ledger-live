@@ -8259,9 +8259,6 @@
     "NotEnoughGas" : {
       "title" : "Для оплаты комиссий за проведение транзакций в сети {{cryptoName}} на счету должно быть {{fees}}{{ticker}}.  <link0>Купите {{ticker}}</link0> или отправьте криптоактив на ваш счёт."
     },
-    "NotEnoughGasSwap" : {
-      "title" : "Для обмена нужно оплатить комиссию {{fees}} {{ticker}}, поскольку операция проводится в сети {{cryptoName}}. <link0>Купить {{ticker}}</link0>"
-    },
     "TronEmptyAccount" : {
       "title" : "Чтобы активировать получение TRC20-токенов, отправьте на новый счёт не менее 0,1 TRX. <link0>Подробнее</link0>"
     },
@@ -8816,9 +8813,6 @@
     },
     "SwapExchangeRateAmountTooHigh" : {
       "title" : "Сумма должна быть меньше {{maxAmountFromFormatted}}"
-    },
-    "SwapExchangeRateAmountTooLowOrTooHigh" : {
-      "title" : "Сумма недоступна. Попробуйте её изменить."
     },
     "PolkadotElectionClosed" : {
       "title" : "Выбор валидаторов должен быть закрыт"

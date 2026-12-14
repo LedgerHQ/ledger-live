@@ -8259,9 +8259,6 @@
     "NotEnoughGas" : {
       "title" : "คุณต้องมี {{fees}} {{ticker}} ในบัญชีของคุณเพื่อจ่ายค่าธรรมเนียมธุรกรรมบนเครือข่าย {{cryptoName}}  <link0>ซื้อ {{ticker}}</link0> หรือฝากเงินเพิ่มเติมเข้าในบัญชีของคุณ"
     },
-    "NotEnoughGasSwap" : {
-      "title" : "คุณต้องมี {{fees}} {{ticker}} เป็นค่าธรรมเนียมเครือข่ายเพื่อ Swap ในขณะที่คุณอยู่ในเครือข่าย {{cryptoName}} <link0>ซื้อ {{ticker}}</link0>"
-    },
     "TronEmptyAccount" : {
       "title" : "ก่อนอื่นคุณต้องส่งอย่างน้อย 0.1 TRX ไปยัง Address นี้เพื่อเปิดใช้งานการรับโทเคน TRC20 <link0>เรียนรู้เพิ่มเติม </link0>"
     },
@@ -8816,9 +8813,6 @@
     },
     "SwapExchangeRateAmountTooHigh" : {
       "title" : "จำนวนต้องน้อยกว่า {{maxAmountFromFormatted}}"
-    },
-    "SwapExchangeRateAmountTooLowOrTooHigh" : {
-      "title" : "จำนวนไม่พร้อมใช้งาน โปรดปรับค่า"
     },
     "PolkadotElectionClosed" : {
       "title" : "ต้องปิดการเลือกตั้งผู้ตรวจสอบ"

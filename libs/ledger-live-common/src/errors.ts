@@ -400,14 +400,6 @@ export class SwapExchangeRateAmountTooHigh extends Error {
   }
 }
 
-export class SwapExchangeRateAmountTooLowOrTooHigh extends Error {
-  override name = "SwapExchangeRateAmountTooLowOrTooHigh";
-  constructor(message?: string, fields?: Record<string, unknown>) {
-    super(message || "SwapExchangeRateAmountTooLowOrTooHigh");
-    if (fields) Object.assign(this, fields);
-  }
-}
-
 export class SwapGenericAPIError extends Error {
   override name = "SwapGenericAPIError";
   constructor(message?: string) {
@@ -840,14 +832,6 @@ export class NotEnoughBalanceSwap extends Error {
   override name = "NotEnoughBalanceSwap";
   constructor(message?: string) {
     super(message || "NotEnoughBalanceSwap");
-  }
-}
-
-export class NotEnoughGasSwap extends Error {
-  override name = "NotEnoughGasSwap";
-  constructor(message?: string, fields?: Record<string, unknown>) {
-    super(message || "NotEnoughGasSwap");
-    if (fields) Object.assign(this, fields);
   }
 }
 

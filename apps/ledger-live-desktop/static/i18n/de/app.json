@@ -8259,9 +8259,6 @@
     "NotEnoughGas" : {
       "title" : "Du brauchst {{fees}} {{ticker}} auf deinem Konto, um die Transaktionsgebühren für das {{cryptoName}}-Netzwerk zu bezahlen.  <link0>Kaufe {{ticker}}</link0> oder zahle zusätzliche Mittel auf dein Konto ein."
     },
-    "NotEnoughGasSwap" : {
-      "title" : "Zum Swappen benötigst du {{fees}} {{ticker}} für Netzwerkgebühren, da du dich im {{cryptoName}}-Netzwerk befindest. <link0>{{ticker}} kaufen</link0>"
-    },
     "TronEmptyAccount" : {
       "title" : "Du musst zuerst mindestens 0,1 TRX an diese Adresse senden, um den Empfang von TRC20-Token zu ermöglichen. <link0>Weitere Informationen</link0>"
     },
@@ -8816,9 +8813,6 @@
     },
     "SwapExchangeRateAmountTooHigh" : {
       "title" : "Betrag muss kleiner sein als {{maxAmountFromFormatted}}"
-    },
-    "SwapExchangeRateAmountTooLowOrTooHigh" : {
-      "title" : "Betrag nicht verfügbar. Bitte korrigiere den Wert."
     },
     "PolkadotElectionClosed" : {
       "title" : "Auswahl der Validatoren muss geschlossen werden"

@@ -1157,9 +1157,6 @@
       "title": "You need {{fees}} {{ticker}} in your account to pay for transaction fees on the {{cryptoName}} network.  <link0>Buy {{ticker}}</link0> or deposit more into your account.",
       "description": "Please send some coins to your account to pay for token transactions."
     },
-    "NotEnoughGasSwap": {
-      "title": "You need {{fees}} {{ticker}} for network fees to swap as you are on {{cryptoName}} network. <link0>Buy {{ticker}}</link0>"
-    },
     "NotEnoughBalanceToDelegate": {
       "title": "Insufficient balance to delegate"
     },
