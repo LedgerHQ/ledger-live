@@ -227,7 +227,7 @@ describe("DeviceOnboardingFunnel", () => {
 
       const dialog = screen.getByTestId("device-onboarding-quit-confirmation");
       expect(dialog).toBeVisible();
-      expect(within(dialog).getByText("Pause setup for now?")).toBeVisible();
+      expect(within(dialog).getByText("Pause setup now?")).toBeVisible();
       expect(
         within(dialog).getByText(
           new RegExp(`You'll need to restart from ${expectedStep} next time\\.`),

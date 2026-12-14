@@ -4,10 +4,10 @@ import { QuitConfirmationView } from "./QuitConfirmationView";
 
 const defaultProps = {
   isOpen: true,
-  title: "Pause setup for now?",
+  title: "Pause setup now?",
   description: "Any unsaved progress on this step will be lost.",
   restart: "You'll need to restart from PIN next time.",
-  leaveLabel: "Leave without saving",
+  leaveLabel: "Leave",
   continueLabel: "Continue setup",
   onLeave: jest.fn(),
   onContinue: jest.fn(),
@@ -22,14 +22,14 @@ describe("QuitConfirmationView (web)", () => {
     render(<QuitConfirmationView {...defaultProps} />);
 
     expect(screen.getByTestId("device-onboarding-quit-confirmation")).toBeVisible();
-    expect(screen.getByText("Pause setup for now?")).toBeVisible();
+    expect(screen.getByText("Pause setup now?")).toBeVisible();
     expect(screen.getByText(/Any unsaved progress on this step will be lost\./)).toBeVisible();
     expect(screen.getByText(/You'll need to restart from PIN next time\./)).toBeVisible();
     expect(screen.getByTestId("device-onboarding-quit-confirmation-leave")).toBeVisible();
     expect(screen.getByTestId("device-onboarding-quit-confirmation-continue")).toBeVisible();
   });
 
-  it("calls onLeave when clicking Leave without saving", () => {
+  it("calls onLeave when clicking Leave", () => {
     render(<QuitConfirmationView {...defaultProps} />);
 
     fireEvent.click(screen.getByTestId("device-onboarding-quit-confirmation-leave"));
