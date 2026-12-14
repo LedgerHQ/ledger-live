@@ -207,9 +207,40 @@ export class ElementHandle {
     await element.tap();
   }
 
+  async scrollTo(container: ElementHandle) {
+    await this.ensureContext();
+    if (driver.isAndroid) {
+      const uiSelector = (handle: ElementHandle) => handle.selector.replace(/^android=/, "");
+      const scrollable = `new UiScrollable(${uiSelector(container)})`;
+      await $(`android=${scrollable}.scrollIntoView(${uiSelector(this)})`).waitForExist({
+        timeout: TIMEOUT.xxlarge,
+      });
+    } else {
+      const predicate = this.selector.startsWith("~")
+        ? `name == "${this.selector.slice(1)}"`
+        : this.selector.replace(/^-ios predicate string:/, "");
+      const scrollView = await container.wdioElement;
+      await scrollView.waitForExist({ timeout: TIMEOUT.xxlarge });
+      await driver.execute("mobile: scroll", {
+        elementId: scrollView.elementId,
+        predicateString: predicate,
+      });
+    }
+  }
+
   async getText() {
     const { element } = await this.getElement();
     return await element.getText();
+  }
+
+  async getIdentifier() {
+    await this.waitVisible();
+    const attribute = driver.isAndroid ? "resource-id" : "name";
+    const identifier = await this.wdioElement.getAttribute(attribute);
+    if (!identifier) {
+      throw new Error(`Element "${this.selector}" has no "${attribute}" attribute`);
+    }
+    return identifier;
   }
 
   async getAllTexts() {
@@ -262,6 +293,13 @@ export const by = (selector: string) => {
 
 export const byId = (id: string) => {
   return new ElementHandle(idSelector(id));
+};
+
+export const byText = (text: string) => {
+  const selector = driver.isAndroid
+    ? `android=new UiSelector().text("${text}")`
+    : `-ios predicate string:label == "${text}"`;
+  return new ElementHandle(selector);
 };
 
 export const byIdMatching = (pattern: RegExp) => {

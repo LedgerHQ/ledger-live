@@ -6,6 +6,8 @@ import { ModularDrawerPage } from "@e2e-mobile/pages/modular-drawer.page";
 import { MainNavigationPage } from "@e2e-mobile/pages/main-navigation.page";
 import { SettingsPage } from "@e2e-mobile/pages/settings.page";
 import { SettingsHelpPage } from "@e2e-mobile/pages/settings-help.page";
+import { AccountPage } from "@e2e-mobile/pages/accounts/account.page";
+import { AccountsPage } from "@e2e-mobile/pages/accounts/accounts.page";
 
 class Pages {
   private static readonly LAZY_INIT = <T>(PageClass: new () => T) => {
@@ -24,6 +26,8 @@ class Pages {
   private readonly mainNavigationInstance = Pages.LAZY_INIT(MainNavigationPage);
   private readonly settingsInstance = Pages.LAZY_INIT(SettingsPage);
   private readonly settingsHelpInstance = Pages.LAZY_INIT(SettingsHelpPage);
+  private readonly accountInstance = Pages.LAZY_INIT(AccountPage);
+  private readonly accountsInstance = Pages.LAZY_INIT(AccountsPage);
 
   public get speculos() {
     return this.speculosPageInstance();
@@ -55,6 +59,14 @@ class Pages {
 
   public get settingsHelp() {
     return this.settingsHelpInstance();
+  }
+
+  public get account() {
+    return this.accountInstance();
+  }
+
+  public get accounts() {
+    return this.accountsInstance();
   }
 }
 
