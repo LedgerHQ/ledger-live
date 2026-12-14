@@ -16,8 +16,11 @@ type AllocationListProps = Pick<
   | "hideNetwork"
   | "activeId"
   | "centers"
+  | "isOthersPageOpen"
+  | "othersRows"
   | "onActiveIdChange"
   | "onRowPress"
+  | "onOthersRowPress"
 >;
 
 export const AllocationList = memo(function AllocationList({
@@ -28,8 +31,11 @@ export const AllocationList = memo(function AllocationList({
   hideNetwork,
   activeId,
   centers,
+  isOthersPageOpen,
+  othersRows,
   onActiveIdChange,
   onRowPress,
+  onOthersRowPress,
 }: AllocationListProps) {
   const bottomInset = useBottomSheetBottomInset();
   const listStyles = useStyleSheet(
@@ -41,34 +47,37 @@ export const AllocationList = memo(function AllocationList({
     ({ item }: ListRenderItemInfo<AllocationRow>) => (
       <AllocationListItem
         row={item}
-        isDimmed={activeId !== null && activeId !== item.id}
+        isDimmed={!isOthersPageOpen && activeId !== null && activeId !== item.id}
         hideNetwork={hideNetwork}
-        onPress={onRowPress}
+        onPress={isOthersPageOpen ? onOthersRowPress : onRowPress}
       />
     ),
-    [activeId, hideNetwork, onRowPress],
+    [isOthersPageOpen, activeId, hideNetwork, onRowPress, onOthersRowPress],
   );
 
   const keyExtractor = useCallback((item: AllocationRow) => item.id, []);
 
   return (
     <BottomSheetFlatList
-      data={rows}
-      extraData={activeId}
+      key={isOthersPageOpen ? "others" : "allocation"}
+      data={isOthersPageOpen ? othersRows : rows}
+      extraData={`${isOthersPageOpen}-${activeId}`}
       renderItem={renderItem}
       keyExtractor={keyExtractor}
       contentContainerStyle={listStyles.content}
       alwaysBounceVertical={false}
       showsVerticalScrollIndicator={false}
       ListHeaderComponent={
-        <AllocationDonut
-          segments={segments}
-          assetsCount={assetsCount}
-          activeId={activeId}
-          centers={centers}
-          accessibilityLabel={title}
-          onActiveIdChange={onActiveIdChange}
-        />
+        isOthersPageOpen ? null : (
+          <AllocationDonut
+            segments={segments}
+            assetsCount={assetsCount}
+            activeId={activeId}
+            centers={centers}
+            accessibilityLabel={title}
+            onActiveIdChange={onActiveIdChange}
+          />
+        )
       }
     />
   );
