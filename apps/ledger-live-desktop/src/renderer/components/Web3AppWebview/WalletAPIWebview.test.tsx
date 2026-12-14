@@ -376,7 +376,7 @@ describe("WalletAPIWebview preloader selection", () => {
 
 describe("WalletAPIWebview Device Intent sign routing", () => {
   const activeDeviceIntentSignFlag = {
-    lldWalletApiDeviceIntentSign: {
+    lwdWalletApiDeviceIntentSign: {
       enabled: true,
       params: { variantId: "variant_a", enabledManifestIds: [manifest.id] },
     },
@@ -415,7 +415,7 @@ describe("WalletAPIWebview Device Intent sign routing", () => {
     } as never);
   });
 
-  it("opens Redux modals when lldWalletApiDeviceIntentSign is inactive", () => {
+  it("opens Redux modals when lwdWalletApiDeviceIntentSign is inactive", () => {
     const { queryByTestId } = render(<WalletAPIWebview manifest={manifest} />);
 
     (mockUiHook["message.sign"] as Handler)({

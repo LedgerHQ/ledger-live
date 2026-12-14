@@ -69,8 +69,8 @@ const Swap = () => {
             theme: themeType,
             lang: locale,
             currencyTicker: fiatCurrency.ticker,
-            lldWalletApiDeviceIntentSignVariant: deviceIntentSign.variantId,
-            lldWalletApiDeviceIntentSignEnabled: deviceIntentSign.active ? "true" : "false",
+            lwdWalletApiDeviceIntentSignVariant: deviceIntentSign.variantId,
+            lwdWalletApiDeviceIntentSignEnabled: deviceIntentSign.active ? "true" : "false",
             ...params,
           }}
           onStateChange={onStateChange}

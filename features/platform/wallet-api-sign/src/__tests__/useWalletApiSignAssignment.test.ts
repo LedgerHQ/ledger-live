@@ -17,10 +17,10 @@ describe("useWalletApiSignAssignment", () => {
     mockedUseFeature.mockReturnValue(null);
 
     const { result } = renderHook(() =>
-      useWalletApiSignAssignment("lldWalletApiDeviceIntentSign", "swap-live-app"),
+      useWalletApiSignAssignment("lwdWalletApiDeviceIntentSign", "swap-live-app"),
     );
 
-    expect(mockedUseFeature).toHaveBeenCalledWith("lldWalletApiDeviceIntentSign");
+    expect(mockedUseFeature).toHaveBeenCalledWith("lwdWalletApiDeviceIntentSign");
     expect(result.current).toEqual({
       enabled: false,
       variantId: undefined,
@@ -35,7 +35,7 @@ describe("useWalletApiSignAssignment", () => {
     });
 
     const { result } = renderHook(() =>
-      useWalletApiSignAssignment("lldWalletApiDeviceIntentSign", "swap-live-app"),
+      useWalletApiSignAssignment("lwdWalletApiDeviceIntentSign", "swap-live-app"),
     );
 
     expect(result.current).toEqual({
@@ -52,7 +52,7 @@ describe("useWalletApiSignAssignment", () => {
     });
 
     const { result } = renderHook(() =>
-      useWalletApiSignAssignment("lldWalletApiDeviceIntentSign", "swap-live-app"),
+      useWalletApiSignAssignment("lwdWalletApiDeviceIntentSign", "swap-live-app"),
     );
 
     expect(result.current).toEqual({
@@ -82,7 +82,7 @@ describe("useWalletApiSignAssignment", () => {
     });
 
     const { result } = renderHook(() =>
-      useWalletApiSignEnabled("lldWalletApiDeviceIntentSign", "any-live-app"),
+      useWalletApiSignEnabled("lwdWalletApiDeviceIntentSign", "any-live-app"),
     );
 
     expect(result.current).toBe(false);
@@ -95,7 +95,7 @@ describe("useWalletApiSignAssignment", () => {
     });
 
     const { result } = renderHook(() =>
-      useWalletApiSignEnabled("lldWalletApiDeviceIntentSign", "*"),
+      useWalletApiSignEnabled("lwdWalletApiDeviceIntentSign", "*"),
     );
 
     expect(result.current).toBe(true);
@@ -109,7 +109,7 @@ describe("useWalletApiSignAssignment", () => {
     mockedUseFeature.mockReturnValue(flag);
 
     const { result, rerender } = renderHook(
-      ({ manifestId }) => useWalletApiSignAssignment("lldWalletApiDeviceIntentSign", manifestId),
+      ({ manifestId }) => useWalletApiSignAssignment("lwdWalletApiDeviceIntentSign", manifestId),
       { initialProps: { manifestId: "swap-live-app" } },
     );
 

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { flagWith } from "../../define";
 
-export const lldWalletApiDeviceIntentSign = flagWith(
+export const lwdWalletApiDeviceIntentSign = flagWith(
   {
     variantId: z.string(),
     enabledManifestIds: z.array(z.string()),

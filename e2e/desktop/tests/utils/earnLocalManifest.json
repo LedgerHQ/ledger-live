@@ -62,7 +62,7 @@
     "earnWithdrawV2",
     "earnTxLifecycleMonitoring",
     "earnApiGravitee",
-    "lldWalletApiDeviceIntentSign",
+    "lwdWalletApiDeviceIntentSign",
     "llmWalletApiDeviceIntentSign"
   ]
 }

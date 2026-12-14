@@ -1,6 +1,6 @@
 export type WalletApiDeviceIntentSignFlagId =
   | "llmWalletApiDeviceIntentSign"
-  | "lldWalletApiDeviceIntentSign";
+  | "lwdWalletApiDeviceIntentSign";
 
 export type DeviceIntentSignAssignment = Readonly<{
   enabled: boolean;

@@ -7,9 +7,9 @@ import {
 export type { DeviceIntentSignAssignment };
 
 export function useDeviceIntentSignAssignment(manifestId: string): DeviceIntentSignAssignment {
-  return useWalletApiSignAssignment("lldWalletApiDeviceIntentSign", manifestId);
+  return useWalletApiSignAssignment("lwdWalletApiDeviceIntentSign", manifestId);
 }
 
 export function useDeviceIntentSignEnabled(manifestId: string): boolean {
-  return useWalletApiSignEnabled("lldWalletApiDeviceIntentSign", manifestId);
+  return useWalletApiSignEnabled("lwdWalletApiDeviceIntentSign", manifestId);
 }
