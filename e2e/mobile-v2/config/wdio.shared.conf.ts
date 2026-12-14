@@ -15,6 +15,13 @@ import {
 
 import { applyDefaultTestMetadata } from "@e2e-mobile/utils/AllureUtils";
 import {
+  attachDeviceLogs,
+  clearDeviceLogs,
+  setLastRetry,
+  startVideoIfLastRetry,
+  stopVideoRecording,
+} from "@e2e-mobile/utils/DeviceArtifacts";
+import {
   captureBridgeEnvironmentOnce,
   finalizeEnvironmentFile,
   prepareEnvironmentFile,
@@ -249,7 +256,8 @@ export const baseConfig: WebdriverIO.Config = {
     setEnv("E2E_NANO_APP_VERSION_PATH", NANO_APP_CATALOG_PATH);
 
     SpeculosUtils.resetSpeculosDevices();
-    const { websocketPort, wsToken } = capabilities["custom:capa"];
+    const { websocketPort, wsToken, isLastRetry } = capabilities["custom:capa"];
+    setLastRetry(Boolean(isLastRetry));
     initBridge({ port: websocketPort, token: wsToken });
   },
   /**
@@ -292,6 +300,8 @@ export const baseConfig: WebdriverIO.Config = {
    */
   beforeTest: async function (test) {
     await applyDefaultTestMetadata(test.file);
+    await clearDeviceLogs();
+    await startVideoIfLastRetry();
   },
   /**
    * Hook that gets executed _before_ a hook within the suite starts (e.g. runs before calling
@@ -303,8 +313,12 @@ export const baseConfig: WebdriverIO.Config = {
    * Hook that gets executed _after_ a hook within the suite starts (e.g. runs after calling
    * afterEach in Mocha)
    */
-  // afterHook: function (test, context, { error, result, duration, passed, retries }, hookName) {
-  // },
+  afterHook: async function (_test, _context, { passed }) {
+    if (!passed) {
+      await stopVideoRecording(true);
+      await attachDeviceLogs();
+    }
+  },
   /**
    * Function to be executed after a test (in Mocha/Jasmine only)
    * @param {object}  test             test object
@@ -316,7 +330,9 @@ export const baseConfig: WebdriverIO.Config = {
    * @param {object}  result.retries   information about spec related retries, e.g. `{ attempts: 0, limit: 0 }`
    */
   afterTest: async function (test, context, { error, result, duration, passed, retries }) {
+    await stopVideoRecording(!passed);
     if (!passed) {
+      await attachDeviceLogs();
       try {
         await driver.takeScreenshot();
       } catch (screenshotErr) {
