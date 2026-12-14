@@ -174,6 +174,20 @@ describe("useCounterfeitWarningDialogViewModel", () => {
       expect(track).toHaveBeenCalledWith("page_viewed", expect.anything());
     });
 
+    it("should track page_viewed only once when the host also closes it while suspended", () => {
+      const { rerender } = renderHook(
+        ({ open, isSuspended }) =>
+          useCounterfeitWarningDialogViewModel({ ...defaultProps, open, isSuspended }),
+        { initialProps: { open: true, isSuspended: false } },
+      );
+
+      rerender({ open: false, isSuspended: true });
+      rerender({ open: true, isSuspended: false });
+
+      expect(track).toHaveBeenCalledTimes(1);
+      expect(track).toHaveBeenCalledWith("page_viewed", expect.anything());
+    });
+
     it("should neither track close nor dismiss", () => {
       const onDismiss = jest.fn();
       const { result } = renderViewModel({ ...defaultProps, isSuspended: true, onDismiss });

@@ -52,10 +52,10 @@ const useCounterfeitWarningDialogViewModel = ({
       hasTrackedShownRef.current = true;
     }
 
-    if (!open) {
+    if (!open && !isSuspended) {
       hasTrackedShownRef.current = false;
     }
-  }, [deviceModelId, isVisible, open]);
+  }, [deviceModelId, isVisible, isSuspended, open]);
 
   const handleProceed = useCallback(() => {
     track(
