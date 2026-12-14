@@ -120,6 +120,18 @@ function resolveHeaderDescription({
   return "";
 }
 
+/** Pinned on entering the signature step, like SignatureScreen pins the screen it mounts. */
+function useIsSignatureInDeviceIntentDialog(isSignatureStep: boolean): boolean {
+  const isDeviceIntentEnabled = useFeature("lwdNewSendFlowDeviceIntent")?.enabled === true;
+  const [pinned, setPinned] = useState<boolean | null>(null);
+  if (isSignatureStep && pinned === null) {
+    setPinned(isDeviceIntentEnabled);
+  } else if (!isSignatureStep && pinned !== null) {
+    setPinned(null);
+  }
+  return pinned ?? isDeviceIntentEnabled;
+}
+
 export function useSendHeaderModel({
   availableText,
   resetViewState,
@@ -133,16 +145,9 @@ export function useSendHeaderModel({
   const { recipientType, setInputMethod, trackMessage } = useSendFlowTracking();
   const addNewContactHeader = useAddNewContactHeaderState();
   const { state: sponsoredState } = useSponsoredSend();
-  const isDeviceIntentEnabled = useFeature("lwdNewSendFlowDeviceIntent")?.enabled === true;
-  const isSignatureStep = wizard.currentStep === SEND_FLOW_STEP.SIGNATURE;
-  // Pinned on entering the step, like SignatureScreen pins the screen it mounts.
-  const [pinnedDeviceIntent, setPinnedDeviceIntent] = useState<boolean | null>(null);
-  if (isSignatureStep && pinnedDeviceIntent === null) {
-    setPinnedDeviceIntent(isDeviceIntentEnabled);
-  } else if (!isSignatureStep && pinnedDeviceIntent !== null) {
-    setPinnedDeviceIntent(null);
-  }
-  const isSignatureInDeviceIntentDialog = pinnedDeviceIntent ?? isDeviceIntentEnabled;
+  const isSignatureInDeviceIntentDialog = useIsSignatureInDeviceIntentDialog(
+    wizard.currentStep === SEND_FLOW_STEP.SIGNATURE,
+  );
   const {
     isEnabled: isContactsFeatureEnabled,
     eligibleAddressFamilies,
