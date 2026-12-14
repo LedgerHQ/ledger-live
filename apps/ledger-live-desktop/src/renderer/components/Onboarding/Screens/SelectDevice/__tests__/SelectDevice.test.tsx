@@ -56,6 +56,7 @@ describe("SelectDevice counterfeit warning gate", () => {
       expect(track).toHaveBeenCalledWith("page_viewed", {
         page: COUNTERFEIT_WARNING_PAGE,
         deviceModelId,
+        flow: "Onboarding",
       });
       expect(mockNavigate).not.toHaveBeenCalled();
     },

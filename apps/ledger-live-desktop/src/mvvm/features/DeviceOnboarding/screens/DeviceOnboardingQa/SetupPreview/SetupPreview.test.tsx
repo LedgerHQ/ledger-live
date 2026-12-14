@@ -16,6 +16,13 @@ function renderPreview() {
   return { onClose, user };
 }
 
+async function finishIntro(user: ReturnType<typeof renderPreview>["user"]) {
+  await user.click(screen.getByRole("button", { name: PREVIEW_COPY.introScreen }));
+  for (let phrase = 1; phrase <= 3; phrase++)
+    await user.click(screen.getByTestId("karaoke-advance"));
+  await user.click(screen.getByTestId("device-onboarding-karaoke-action"));
+}
+
 function previewStateLabel(value: string) {
   const state = PREVIEW_MACHINE_STATES.find(option => option.value === value);
   if (!state) throw new Error(`No preview state "${value}"`);
@@ -38,6 +45,34 @@ const copy = {
 };
 
 describe("SetupPreview", () => {
+  it("should show the counterfeit warning after the intro, then the Setup screen", async () => {
+    const { user } = renderPreview();
+
+    await finishIntro(user);
+
+    expect(screen.getByTestId("counterfeit-warning-dialog")).toBeVisible();
+    expect(screen.queryByTestId("device-onboarding-setup-stepper")).toBeNull();
+
+    await user.click(screen.getByTestId("counterfeit-warning-continue-button"));
+
+    expect(screen.getByTestId("device-onboarding-setup-stepper")).toBeVisible();
+  });
+
+  it("should go from the intro to the Setup screen with the counterfeit warning off", async () => {
+    const { user } = renderPreview();
+    await user.click(
+      within(screen.getByRole("group", { name: PREVIEW_COPY.counterfeitWarning })).getByRole(
+        "button",
+        { name: PREVIEW_COPY.off },
+      ),
+    );
+
+    await finishIntro(user);
+
+    expect(screen.queryByTestId("counterfeit-warning-dialog")).toBeNull();
+    expect(screen.getByTestId("device-onboarding-setup-stepper")).toBeVisible();
+  });
+
   it("should show the first of five stages of a Stax", () => {
     renderPreview();
 
@@ -87,7 +122,11 @@ describe("SetupPreview", () => {
   it("should keep the info dialog closed while another dialog is on top", async () => {
     const { user } = renderPreview();
     await user.click(screen.getByRole("button", { name: copy.setupChoiceStage }));
-    await user.click(screen.getByRole("button", { name: PREVIEW_COPY.on }));
+    await user.click(
+      within(screen.getByRole("group", { name: PREVIEW_COPY.dialogOnTop })).getByRole("button", {
+        name: PREVIEW_COPY.on,
+      }),
+    );
 
     await user.click(screen.getByRole("button", { name: copy.setupChoiceCard }));
 
