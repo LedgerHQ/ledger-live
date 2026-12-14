@@ -1,5 +1,4 @@
 import BigNumber from "bignumber.js";
-import { expect } from "@playwright/test";
 import { formatCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
 import type { PageHolder } from "tests/page/abstractClasses";
 import type { StakePositionFigures } from "tests/page/dialog/stakePosition.dialog";
@@ -65,15 +64,22 @@ function figuresOf(
     currentBalance: staked_balance === undefined ? undefined : format(staked_balance),
     initialDeposit:
       details.deposited_balance === undefined ? undefined : format(details.deposited_balance),
-    apyBadge: interest && `${percent.format(Number(interest.value))} ${interest.type}`,
+    // A zero rate hides the row (`SHOWS_ZERO_RATE` of the stake position package).
+    apyBadge:
+      interest && Number(interest.value) !== 0
+        ? `${percent.format(Number(interest.value))} ${interest.type}`
+        : undefined,
     status: "Active",
     validatorName: protocol_name,
   };
 }
 
 export type EarnPositionsObservation = {
-  /** What the dialog must show, from the answer the app got. Waits for the app to have read it. */
-  figures: () => Promise<StakePositionFigures>;
+  /**
+   * What the dialog must show, from the latest answer the app got: a stale answer makes the dialog
+   * read again, so the expected figures follow it. Throws until the app has read the position.
+   */
+  figures: () => StakePositionFigures;
   /** Stops failing the reads: the next ones reach the backend. */
   recover: () => void;
 };
@@ -111,13 +117,10 @@ export async function observeEarnPositions(
   });
 
   return {
-    figures: async () => {
-      await expect
-        .poll(() => observed, {
-          message: "The backend never answered with the stake account of the position",
-        })
-        .toBeDefined();
-      if (observed === undefined) throw new Error("unreachable: the poll above waits for the row");
+    figures: () => {
+      if (observed === undefined) {
+        throw new Error("The backend has not answered with the stake account of the position yet");
+      }
       return figuresOf(observed, position);
     },
     recover: () => {

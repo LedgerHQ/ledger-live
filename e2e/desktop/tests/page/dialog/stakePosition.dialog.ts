@@ -46,9 +46,19 @@ export class StakePositionDialog extends Dialog {
   });
   private readonly detailsFigure = (text: string) => this.details.getByText(text, { exact: true });
 
+  /**
+   * `getFigures` is read again on every attempt: a stale answer makes the dialog read the position
+   * again after a few seconds, and the figures it then shows are those of the latest answer.
+   */
   @step("Expect the stake position details to show the figures the backend returned")
-  async expectDetailsVisible(figures: StakePositionFigures) {
+  async expectDetailsVisible(getFigures: () => StakePositionFigures) {
     await expect(this.details).toBeVisible();
+    await expect(async () => this.expectFigures(getFigures())).toPass({
+      timeout: TIMEOUT.xlarge,
+    });
+  }
+
+  private async expectFigures(figures: StakePositionFigures) {
     if (figures.totalRewards !== undefined) {
       await expect(this.rewards.getByText(figures.totalRewards, { exact: true })).toBeVisible();
     }

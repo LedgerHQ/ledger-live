@@ -42,7 +42,7 @@ test.describe("Stake position", () => {
         const earnBackend = await observeEarnPositions(app, position);
         await app.accounts.navigateToAccountByName(account.accountName);
         await app.account.openStakePositionDetails(position);
-        await app.stakePositionDialog.expectDetailsVisible(await earnBackend.figures());
+        await app.stakePositionDialog.expectDetailsVisible(earnBackend.figures);
       },
     );
 
@@ -70,7 +70,7 @@ test.describe("Stake position", () => {
         await app.stakePositionDialog.expectErrorState();
         earnBackend.recover();
         await app.stakePositionDialog.clickTryAgain();
-        await app.stakePositionDialog.expectDetailsVisible(await earnBackend.figures());
+        await app.stakePositionDialog.expectDetailsVisible(earnBackend.figures);
       },
     );
   });
@@ -86,7 +86,7 @@ test.describe("Stake position", () => {
         const earnBackend = await observeEarnPositions(app, position);
         await app.accounts.navigateToAccountByName(account.accountName);
         await app.account.openStakePositionDetails(position);
-        await app.stakePositionDialog.expectDetailsVisible(await earnBackend.figures());
+        await app.stakePositionDialog.expectDetailsVisible(earnBackend.figures);
       },
     );
   });
