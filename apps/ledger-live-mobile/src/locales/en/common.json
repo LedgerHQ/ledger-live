@@ -6638,7 +6638,7 @@
       },
       "sponsoredRentSignature": {
         "title": "Approve network fees sponsoring",
-        "terms": "By signing this transaction, you agree to <0>{{provider}}'s Terms and Conditions</0>.",
+        "terms": "By signing this transaction, you agree to {{provider}}'s <0>Terms and Conditions</0>.",
         "crafting": "Preparing energy rental…",
         "cancelled": {
           "title": "Energy rental canceled",

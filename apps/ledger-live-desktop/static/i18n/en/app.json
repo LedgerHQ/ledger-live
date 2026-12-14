@@ -3102,11 +3102,12 @@
       "title": "Approve network fees sponsoring",
       "crafting": "Preparing energy rental…",
       "submitting": "Submitting energy rental payment…",
-      "terms": "By signing this transaction, you agree to <0>{{provider}}'s Terms and Conditions</0>."
+      "terms": "By signing this transaction, you agree to {{provider}}'s <0>Terms and Conditions</0>."
     },
     "sponsoredTransferSignature": {
       "title": "Confirm transfer"
     },
+    "stepRange": "Step {{currentStep}} of {{totalSteps}}",
     "sponsoredPolling": {
       "title": "Your energy is being delivered",
       "waiting": "This may take up to 2 minutes.",
