@@ -186,6 +186,39 @@ test("Apps hooks - useAppsSections - Correct number of installed apps with query
   expect(result.current.device.length).toBe(1);
 });
 
+const mockedStateWithLedgerEthereum = {
+  ...mockedState,
+  apps: mockedState.apps.map(app =>
+    app.name === "Ethereum" ? { ...app, authorName: "Ledger" } : { ...app, authorName: "Acme" },
+  ),
+};
+
+test("Apps hooks - useAppsSections - deviceDeveloper filters the installed apps", () => {
+  const { result } = renderHook(() =>
+    useAppsSections(mockedStateWithLedgerEthereum, {
+      query: "",
+      appFilter: "all",
+      deviceDeveloper: "ledger",
+      sort: { type: "name", order: "desc" },
+    }),
+  );
+  expect(result.current.device.map(({ name }) => name)).toEqual(["Ethereum"]);
+  expect(result.current.catalog.length).toBe(12);
+});
+
+test("Apps hooks - useAppsSections - developer leaves the installed apps unfiltered", () => {
+  const { result } = renderHook(() =>
+    useAppsSections(mockedStateWithLedgerEthereum, {
+      query: "",
+      appFilter: "all",
+      developer: "ledger",
+      sort: { type: "name", order: "desc" },
+    }),
+  );
+  expect(result.current.device.length).toBe(6);
+  expect(result.current.catalog.map(({ name }) => name)).toEqual(["Ethereum"]);
+});
+
 const mockedStateWithInstallQueue = {
   ...initState(
     mockListAppsResult(

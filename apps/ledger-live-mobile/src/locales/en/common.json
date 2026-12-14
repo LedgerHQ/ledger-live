@@ -7400,6 +7400,7 @@
       "noAppsDescription": "Go to the App catalog to install apps",
       "noResultsFound": "No results found",
       "noResultsDesc": "Please verify the spelling and try again",
+      "noMatchWithFilters": "No match for the search with the selected filters",
       "versionNew": "(NEW{{newVersion}})",
       "searchApps": "Search"
     },
@@ -7503,6 +7504,12 @@
         "description_two": "Some apps are dependent of the {{app}} app.\nApps on your device that are dependent on the {{app}} app will be uninstalled too."
       },
       "continueUninstall": "Uninstall {{app}} and other apps"
+    },
+    "developerFilter": {
+      "title": "Developer",
+      "all": "All",
+      "ledger": "Ledger",
+      "community": "Community app"
     },
     "filter": {
       "title": "Filter",
