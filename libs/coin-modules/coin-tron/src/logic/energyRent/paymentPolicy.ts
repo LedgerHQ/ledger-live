@@ -5,8 +5,10 @@ import { decode58Check } from "../../network/format";
 import { EnergyRentProviderNotConfigured } from "../../types/errors";
 import {
   DEFAULT_TRONIFY_MAX_RENT_AMOUNT,
+  DEFAULT_TRONIFY_MAX_RENT_AMOUNT_TRX,
   DEFAULT_TRONIFY_RENT_PRICE_MARGIN,
-  TRONIFY_PAY_ASSET,
+  tronifyPayAsset,
+  type RentPayCoin,
 } from "../constants";
 
 const TRON_ADDRESS_HEX = /^41[0-9a-f]{40}$/;
@@ -48,17 +50,37 @@ function readNumber(
   return fallback;
 }
 
-/** The most one rental may cost, in USDT base units. */
-export function maxRentBaseUnits(logger: Logger, config: TronCoinConfig): BigNumber {
-  const usdt = readNumber(
+/** USDT is always allowed; TRX needs its coin-config switch on. */
+export function assertPayCoinEnabled(config: TronCoinConfig, payCoin: RentPayCoin): void {
+  const trxPaymentEnabled: unknown = config.energyRent?.tronify?.trxPaymentEnabled;
+  if (payCoin === "TRX" && trxPaymentEnabled !== true) {
+    throw new EnergyRentProviderNotConfigured(
+      `Tronify rent cannot be paid in TRX: coin-config trxPaymentEnabled is ${String(trxPaymentEnabled)}`,
+    );
+  }
+}
+
+const RENT_CAPS = {
+  USDT: { setting: "maxRentAmount", fallback: DEFAULT_TRONIFY_MAX_RENT_AMOUNT },
+  TRX: { setting: "maxRentAmountTrx", fallback: DEFAULT_TRONIFY_MAX_RENT_AMOUNT_TRX },
+} as const;
+
+/** The most one rental may cost, in base units of `payCoin`. */
+export function maxRentBaseUnits(
+  logger: Logger,
+  config: TronCoinConfig,
+  payCoin: RentPayCoin,
+): BigNumber {
+  const { setting, fallback } = RENT_CAPS[payCoin];
+  const cap = readNumber(
     logger,
-    config.energyRent?.tronify?.maxRentAmount,
-    DEFAULT_TRONIFY_MAX_RENT_AMOUNT,
+    config.energyRent?.tronify?.[setting],
+    fallback,
     value => value > 0,
-    "maxRentAmount",
+    setting,
   );
-  return new BigNumber(usdt)
-    .shiftedBy(TRONIFY_PAY_ASSET.unit.magnitude)
+  return new BigNumber(cap)
+    .shiftedBy(tronifyPayAsset(payCoin).unit.magnitude)
     .integerValue(BigNumber.ROUND_FLOOR);
 }
 
