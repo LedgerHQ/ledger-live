@@ -186,6 +186,10 @@ const get = <T>(path: string) => request<T>("GET", path);
 
 const quote = () => post<Envelope<Quote>>("/api/tronRent/queryPreorderInfo", ORDER_REQUEST);
 const order = () => post<Envelope<Order>>("/api/tronRent/addTronRentRecord", ORDER_REQUEST);
+const checkEligibility = () =>
+  post<Envelope<{ blocked: boolean }>>("/api/tronRent/checkEligibility", {
+    sourceFlag: "ledger-live",
+  });
 const uploadHash = ({ orderId, transaction }: Order) =>
   post<Envelope<unknown>>("/api/tronRent/uploadHash", {
     orderId,
@@ -312,13 +316,18 @@ test("memo puts a memo on the TX-A", async () => {
 });
 
 test("checkEligibility allows the user by default", async () => {
-  const { resCode, data } = await post<Envelope<{ blocked: boolean }>>(
-    "/api/tronRent/checkEligibility",
-    { sourceFlag: "ledger-live" },
-  );
+  const { resCode, data } = await checkEligibility();
 
   assert.equal(resCode, 100);
   assert.deepEqual(data, { blocked: false });
+});
+
+test("blocked tells the user Tronify does not serve them", async () => {
+  fake.setScenario("blocked");
+  const { resCode, data } = await checkEligibility();
+
+  assert.equal(resCode, 100);
+  assert.deepEqual(data, { blocked: true });
 });
 
 test("quoteError fails the quote", async () => {

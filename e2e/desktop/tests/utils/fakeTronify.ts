@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import {
+  ELIGIBILITY_PATH,
   RENT_ORDER_PATH,
   RENT_PAYMENT_UPLOAD_PATH,
   RENT_QUOTE_PATH,
@@ -57,6 +58,23 @@ export class FakeTronifyChecks {
         { timeout: FAKE_TIMEOUT_MS },
       )
       .toEqual({ orders: 1, uploads: 1 });
+  }
+
+  @step("Expect the app to have asked Tronify whether it serves the user")
+  async expectEligibilityChecked() {
+    await expect
+      .poll(() => this.requestCount(ELIGIBILITY_PATH), { timeout: FAKE_TIMEOUT_MS })
+      .toBeGreaterThan(0);
+  }
+
+  @step("Expect one eligibility check, and no rent quote or order")
+  expectOneEligibilityCheckAndNoRent(): Promise<void> {
+    expect({
+      eligibilityChecks: this.requestCount(ELIGIBILITY_PATH),
+      quotes: this.requestCount(RENT_QUOTE_PATH),
+      orders: this.requestCount(RENT_ORDER_PATH),
+    }).toEqual({ eligibilityChecks: 1, quotes: 0, orders: 0 });
+    return Promise.resolve();
   }
 
   @step("Count the rent quotes the app asked for")
