@@ -1,15 +1,12 @@
-import {
-  PublicKey,
-  SystemProgram,
-  TransactionMessage,
-  VersionedTransaction,
-} from "@solana/web3.js";
+import { SYSTEM_PROGRAM_ADDRESS } from "@solana-program/system";
+import { AccountRole, address } from "@solana/kit";
 import {
   DEFAULT_LEDGER_VALIDATORS,
   DEFAULT_TX_FEE,
   LEDGER_VALIDATOR_BY_BITWISE,
   LEDGER_VALIDATOR_BY_FIGMENT,
 } from "../../constants";
+import { compileUnsignedTransaction, withSignature } from "../../network/chain/transaction";
 import type { ValidatorsAppValidator } from "../../network/validator-app";
 import { TEST_CONFIG } from "../../test/coinConfig";
 import {
@@ -31,26 +28,32 @@ describe("utils - chainConfigFrom", () => {
 });
 
 describe("utils - refreshesBlockhash", () => {
-  const SENDER = new PublicKey("HxCvgjSbF8HMt3fj8P3j49jmajNCMwKAqBu79HUDPtkM");
-  const OTHER = new PublicKey("AjmMiagw33Ad4WdPR3y2QWsDXaLxmsiSZEpMfpT1Q9uZ");
+  const SENDER = address("HxCvgjSbF8HMt3fj8P3j49jmajNCMwKAqBu79HUDPtkM");
+  const OTHER = address("AjmMiagw33Ad4WdPR3y2QWsDXaLxmsiSZEpMfpT1Q9uZ");
   const BLOCKHASH = "EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3";
 
-  const transfer = (payer: PublicKey, from: PublicKey) =>
-    new VersionedTransaction(
-      new TransactionMessage({
-        payerKey: payer,
-        recentBlockhash: BLOCKHASH,
-        instructions: [SystemProgram.transfer({ fromPubkey: from, toPubkey: OTHER, lamports: 1 })],
-      }).compileToV0Message(),
-    );
+  const transfer = (payer: string, from: string) =>
+    compileUnsignedTransaction({
+      payer,
+      blockhash: BLOCKHASH,
+      instructions: [
+        {
+          programAddress: SYSTEM_PROGRAM_ADDRESS,
+          accounts: [
+            { address: address(from), role: AccountRole.WRITABLE_SIGNER },
+            { address: OTHER, role: AccountRole.WRITABLE },
+          ],
+          data: Uint8Array.from([2, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]),
+        },
+      ],
+    });
 
   it("refreshes a transaction the sender alone signs, while it is unsigned", () => {
     expect(refreshesBlockhash(transfer(SENDER, SENDER))).toBe(true);
   });
 
   it("keeps the blockhash of a transaction already signed", () => {
-    const signed = transfer(SENDER, SENDER);
-    signed.signatures[0] = Buffer.alloc(64, 7);
+    const signed = withSignature(transfer(SENDER, SENDER), SENDER, Buffer.alloc(64, 7));
     expect(refreshesBlockhash(signed)).toBe(false);
   });
 
@@ -61,8 +64,7 @@ describe("utils - refreshesBlockhash", () => {
   });
 
   it("treats the 0x01-filled placeholder as unsigned", () => {
-    const placeholder = transfer(SENDER, SENDER);
-    placeholder.signatures[0] = DUMMY_SIGNATURE;
+    const placeholder = withSignature(transfer(SENDER, SENDER), SENDER, DUMMY_SIGNATURE);
     expect(refreshesBlockhash(placeholder)).toBe(true);
   });
 });

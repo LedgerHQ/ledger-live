@@ -1,5 +1,9 @@
 import BigNumber from "bignumber.js";
-import { VersionedTransaction } from "@solana/web3.js";
+import {
+  decodeMessage,
+  decodeTransaction,
+  signatureBytes,
+} from "@ledgerhq/coin-solana/network/chain/transaction";
 import { firstValueFrom, filter } from "rxjs";
 import type { Account } from "@ledgerhq/types-live";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
@@ -119,19 +123,21 @@ describe("solana mock bridge", () => {
         .pipe(filter(e => e.type === "signed")),
     );
 
-    const signed = VersionedTransaction.deserialize(
-      Buffer.from(event.signedOperation.signature, "base64"),
-    );
-    const keys = signed.message.staticAccountKeys.map(k => k.toBase58());
+    const signed = decodeTransaction(Buffer.from(event.signedOperation.signature, "base64"));
 
-    expect(keys).toEqual([
-      SENDER,
-      RECIPIENT,
-      "ComputeBudget111111111111111111111111111111",
-      "11111111111111111111111111111111",
-    ]);
-    // Compute-unit limit, compute-unit price (always set, floored), transfer.
-    expect(signed.message.compiledInstructions).toHaveLength(3);
+    expect(decodeMessage(signed)).toMatchObject({
+      staticAccounts: [
+        SENDER,
+        RECIPIENT,
+        "ComputeBudget111111111111111111111111111111",
+        "11111111111111111111111111111111",
+      ],
+      instructions: [
+        { programAddressIndex: 2 },
+        { programAddressIndex: 2 },
+        { programAddressIndex: 3 },
+      ],
+    });
   });
 
   it("signs a partner-built transaction, keeping its instructions", async () => {
@@ -144,11 +150,9 @@ describe("solana mock bridge", () => {
         .pipe(filter(e => e.type === "signed")),
     );
 
-    const signed = VersionedTransaction.deserialize(
-      Buffer.from(event.signedOperation.signature, "base64"),
-    );
+    const signed = decodeTransaction(Buffer.from(event.signedOperation.signature, "base64"));
 
-    expect(signed.message.compiledInstructions).toHaveLength(1);
-    expect(signed.signatures[0]).not.toEqual(new Uint8Array(64));
+    expect(decodeMessage(signed)).toMatchObject({ instructions: [{ programAddressIndex: 2 }] });
+    expect(signatureBytes(signed)[0]).not.toEqual(new Uint8Array(64));
   });
 });

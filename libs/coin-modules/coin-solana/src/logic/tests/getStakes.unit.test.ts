@@ -1,8 +1,8 @@
 import { TEST_LOGGER } from "../../test/logger";
 import type { DeepPartial, DeepPartialReturn } from "@ledgerhq/coin-module-framework/test/utils";
-import { PublicKey, type StakeActivationData } from "@solana/web3.js";
 import BigNumber from "bignumber.js";
 import type { ChainAPI } from "../../network";
+import type { SolanaStake } from "../../types";
 import { getStakeAccounts } from "../../network/chain/stake-activation/rpc";
 import type { StakeAccount } from "../../network/chain/stake-activation/rpc";
 import { estimateTxFee } from "../estimateFees";
@@ -23,8 +23,8 @@ const mockGetStakeAccounts = getStakeAccounts as unknown as jest.MockedFunction<
 const mockEstimateTxFee = estimateTxFee as jest.MockedFunction<typeof estimateTxFee>;
 
 const TEST_ADDRESS = "HxCvgjSbF8HMt3fj8P3j49jmajNCMwKAqBu79HUDPtkM";
-const STAKE_PUBKEY = new PublicKey("AjmMiagw33Ad4WdPR3y2QWsDXaLxmsiSZEpMfpT1Q9uZ");
-const VOTER_PUBKEY = new PublicKey("EvnRmnMrd69kFdbLMxWkTn1icZ7DCceRhvmb2SJXqDo4");
+const STAKE_PUBKEY = "AjmMiagw33Ad4WdPR3y2QWsDXaLxmsiSZEpMfpT1Q9uZ";
+const VOTER_PUBKEY = "EvnRmnMrd69kFdbLMxWkTn1icZ7DCceRhvmb2SJXqDo4";
 const EPOCH = 400;
 
 const api = {
@@ -32,7 +32,7 @@ const api = {
 } as unknown as ChainAPI;
 
 function makeStakeAccount(overrides?: {
-  state?: StakeActivationData["state"];
+  state?: SolanaStake["activation"]["state"];
   lamports?: number;
   active?: number;
   inactive?: number;
@@ -54,10 +54,10 @@ function makeStakeAccount(overrides?: {
         meta: {
           rentExemptReserve: new BigNumber(2282880),
           authorized: {
-            staker: new PublicKey(TEST_ADDRESS),
-            withdrawer: new PublicKey(TEST_ADDRESS),
+            staker: TEST_ADDRESS,
+            withdrawer: TEST_ADDRESS,
           },
-          lockup: { unixTimestamp: 0, epoch: 0, custodian: PublicKey.default },
+          lockup: { unixTimestamp: 0, epoch: 0, custodian: "11111111111111111111111111111111" },
         },
         stake: {
           delegation: {
@@ -94,9 +94,9 @@ describe("getStakes", () => {
 
     expect(result.items).toHaveLength(1);
     const stake = result.items[0];
-    expect(stake.uid).toBe(STAKE_PUBKEY.toBase58());
-    expect(stake.address).toBe(STAKE_PUBKEY.toBase58());
-    expect(stake.delegate).toBe(VOTER_PUBKEY.toBase58());
+    expect(stake.uid).toBe(STAKE_PUBKEY);
+    expect(stake.address).toBe(STAKE_PUBKEY);
+    expect(stake.delegate).toBe(VOTER_PUBKEY);
     expect(stake.state).toBe("active");
     expect(stake.asset).toEqual({ type: "native" });
     expect(stake.amount).toBe(BigInt(4_997_717_120));
@@ -162,7 +162,7 @@ describe("getStakes", () => {
         active: 0,
         inactive: 5_000_000_000,
       });
-      stakeAccount.account!.info!.meta!.authorized!.withdrawer = new PublicKey(VOTER_PUBKEY);
+      stakeAccount.account!.info!.meta!.authorized!.withdrawer = VOTER_PUBKEY;
       mockGetStakeAccounts.mockResolvedValue([stakeAccount]);
 
       const result = await getStakes(api, TEST_ADDRESS);
@@ -179,7 +179,7 @@ describe("getStakes", () => {
       stakeAccount.account!.info!.meta!.lockup = {
         unixTimestamp: Math.floor(Date.now() / 1000) + 100_000,
         epoch: EPOCH + 100,
-        custodian: PublicKey.default,
+        custodian: "11111111111111111111111111111111",
       };
       mockGetStakeAccounts.mockResolvedValue([stakeAccount]);
 
@@ -271,14 +271,14 @@ describe("mapStakeAccountsToSolanaStakes", () => {
 
     expect(result).toHaveLength(1);
     const stake = result[0];
-    expect(stake.stakeAccAddr).toBe(STAKE_PUBKEY.toBase58());
+    expect(stake.stakeAccAddr).toBe(STAKE_PUBKEY);
     expect(stake.stakeAccBalance).toBe(5_000_000_000);
     expect(stake.rentExemptReserve).toBe(2282880);
     expect(stake.hasStakeAuth).toBe(true);
     expect(stake.hasWithdrawAuth).toBe(true);
     expect(stake.delegation).toEqual({
       stake: 4_997_717_120,
-      voteAccAddr: VOTER_PUBKEY.toBase58(),
+      voteAccAddr: VOTER_PUBKEY,
     });
     expect(stake.activation).toEqual({ state: "active", active: 4_997_717_120, inactive: 0 });
     expect(stake.withdrawable).toBe(0);
@@ -299,10 +299,9 @@ describe("mapStakeAccountsToSolanaStakes", () => {
   });
 
   it("should set hasStakeAuth and hasWithdrawAuth to false for different authorities", () => {
-    const differentAuth = new PublicKey("EvnRmnMrd69kFdbLMxWkTn1icZ7DCceRhvmb2SJXqDo4");
     const stakeAccount = makeStakeAccount();
-    stakeAccount.account!.info!.meta!.authorized!.staker = differentAuth;
-    stakeAccount.account!.info!.meta!.authorized!.withdrawer = differentAuth;
+    stakeAccount.account!.info!.meta!.authorized!.staker = VOTER_PUBKEY;
+    stakeAccount.account!.info!.meta!.authorized!.withdrawer = VOTER_PUBKEY;
 
     const result = mapStakeAccountsToSolanaStakes(
       [stakeAccount] as StakeAccount[],
@@ -320,7 +319,7 @@ describe("mapStakeAccountsToSolanaStakes", () => {
     stakeAccount.account!.info!.meta!.lockup = {
       unixTimestamp: Math.floor(Date.now() / 1000) + 100000,
       epoch: EPOCH + 100,
-      custodian: PublicKey.default,
+      custodian: "11111111111111111111111111111111",
     };
 
     const result = mapStakeAccountsToSolanaStakes(

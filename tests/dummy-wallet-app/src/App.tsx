@@ -1,8 +1,13 @@
 import { useState, useEffect, useMemo } from "react";
 import { useWalletAPIClient } from "@ledgerhq/wallet-api-client-react";
-import { VersionedTransaction } from "@solana/web3.js";
+import { getCompiledTransactionMessageDecoder, getTransactionDecoder } from "@solana/kit";
 import BigNumber from "bignumber.js";
 import "./App.css";
+
+const decodeSolanaTransaction = (bytes: Uint8Array) => {
+  const { messageBytes, signatures } = getTransactionDecoder().decode(new Uint8Array(bytes));
+  return { message: getCompiledTransactionMessageDecoder().decode(messageBytes), signatures };
+};
 
 export default function App() {
   const { client } = useWalletAPIClient();
@@ -132,7 +137,7 @@ export default function App() {
       };
       const result = await client?.transaction.sign(accountId, transaction);
       if (result) {
-        const resTransaction = VersionedTransaction.deserialize(result);
+        const resTransaction = decodeSolanaTransaction(result);
         setRes(resTransaction);
       } else {
         setRes("no response");
@@ -153,7 +158,7 @@ export default function App() {
       };
       const result = await client?.transaction.sign(accountId, transaction);
       if (result) {
-        const resTransaction = VersionedTransaction.deserialize(result);
+        const resTransaction = decodeSolanaTransaction(result);
         setRes(resTransaction);
       } else {
         setRes("no response");

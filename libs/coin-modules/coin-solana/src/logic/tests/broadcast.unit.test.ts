@@ -1,50 +1,28 @@
 import { TEST_LOGGER } from "../../test/logger";
 import { InvalidTransactionError } from "@ledgerhq/coin-module-framework/errors";
-import {
-  BlockhashWithExpiryBlockHeight,
-  Keypair,
-  PublicKey,
-  SystemProgram,
-  TransactionError,
-  VersionedTransaction,
-  TransactionExpiredBlockheightExceededError,
-  TransactionExpiredTimeoutError,
-} from "@solana/web3.js";
+import type { TransactionError } from "@solana/kit";
+import type { BlockhashWithExpiryBlockHeight } from "../../network";
+import { SYSTEM_PROGRAM_ADDRESS } from "@solana-program/system";
+import { address, type Address } from "@solana/kit";
 import { SolanaTxBlockhashExpired, SolanaTxConfirmationTimeout } from "../../errors";
 import type { ChainAPI } from "../../network";
+import { compileUnsignedTransaction, serializeTransaction } from "../../network/chain/transaction";
 import { broadcast } from "../broadcast";
 
 const RECENT_BLOCKHASH = "EEbZs6DmDyDjucyYbo3LwVJU7pQYuVopYcYTSEZXskW3";
+const PAYER = address("HxCvgjSbF8HMt3fj8P3j49jmajNCMwKAqBu79HUDPtkM");
+const OTHER_PROGRAM = address("AjmMiagw33Ad4WdPR3y2QWsDXaLxmsiSZEpMfpT1Q9uZ");
 
-jest.spyOn(VersionedTransaction, "deserialize").mockImplementation(
-  () =>
-    ({
-      message: {
-        recentBlockhash: RECENT_BLOCKHASH,
-        compiledInstructions: [],
-        staticAccountKeys: [],
-      },
-    }) as unknown as VersionedTransaction,
-);
-
-const OTHER_PROGRAM = Keypair.generate().publicKey;
-
-// The next deserialized transaction carries these instructions, each as [programId, data].
-function mockInstructions(...instructions: Array<[PublicKey, number[]]>) {
-  jest.mocked(VersionedTransaction.deserialize).mockImplementationOnce(
-    () =>
-      ({
-        message: {
-          recentBlockhash: RECENT_BLOCKHASH,
-          staticAccountKeys: [OTHER_PROGRAM, ...instructions.map(([programId]) => programId)],
-          compiledInstructions: instructions.map(([, data], i) => ({
-            programIdIndex: i + 1,
-            accountKeyIndexes: [0],
-            data: Uint8Array.from(data),
-          })),
-        },
-      }) as unknown as VersionedTransaction,
-  );
+function transactionWith(...instructions: Array<[Address, number[]]>): string {
+  const transaction = compileUnsignedTransaction({
+    payer: PAYER,
+    blockhash: RECENT_BLOCKHASH,
+    instructions: instructions.map(([programAddress, data]) => ({
+      programAddress,
+      data: Uint8Array.from(data),
+    })),
+  });
+  return Buffer.from(serializeTransaction(transaction)).toString("base64");
 }
 
 const ADVANCE_NONCE = [4, 0, 0, 0];
@@ -93,7 +71,8 @@ describe("broadcast", () => {
     jest.restoreAllMocks();
   });
 
-  const txBase64 = Buffer.from("dummy-tx").toString("base64");
+  const txBase64 = transactionWith();
+  const nonceTx = transactionWith([SYSTEM_PROGRAM_ADDRESS, ADVANCE_NONCE]);
 
   it("checks the blockhash at processed, then simulates with sigVerify and proceeds when err is null", async () => {
     const { api, simulateTransaction, sendRawTransaction, isBlockhashValid } = buildApi({
@@ -166,39 +145,37 @@ describe("broadcast", () => {
 
   describe("durable-nonce transactions", () => {
     it("skips the expiry check, which always fails on a nonce value, and lets the simulation decide", async () => {
-      mockInstructions([SystemProgram.programId, ADVANCE_NONCE]);
       const { api, isBlockhashValid, simulateTransaction } = buildApi({
         simulateValues: [{ err: null }],
         blockhashStillValid: false,
       });
 
-      await expect(broadcast(TEST_LOGGER, api, txBase64)).resolves.toBe("sig");
+      await expect(broadcast(TEST_LOGGER, api, nonceTx)).resolves.toBe("sig");
       expect(isBlockhashValid).not.toHaveBeenCalled();
       expect(simulateTransaction).toHaveBeenCalledTimes(1);
     });
 
-    it.each<[string, Array<[PublicKey, number[]]>]>([
-      ["another System instruction first", [[SystemProgram.programId, [2, 0, 0, 0]]]],
+    it.each<[string, Array<[Address, number[]]>]>([
+      ["another System instruction first", [[SYSTEM_PROGRAM_ADDRESS, [2, 0, 0, 0]]]],
       ["the same data from another program", [[OTHER_PROGRAM, ADVANCE_NONCE]]],
-      ["data shorter than an instruction index", [[SystemProgram.programId, [4]]]],
-      ["another index sharing the first byte", [[SystemProgram.programId, [4, 0, 0, 1]]]],
+      ["data shorter than an instruction index", [[SYSTEM_PROGRAM_ADDRESS, [4]]]],
+      ["another index sharing the first byte", [[SYSTEM_PROGRAM_ADDRESS, [4, 0, 0, 1]]]],
       [
         "AdvanceNonceAccount as the second instruction",
         [
-          [SystemProgram.programId, [2, 0, 0, 0]],
-          [SystemProgram.programId, ADVANCE_NONCE],
+          [SYSTEM_PROGRAM_ADDRESS, [2, 0, 0, 0]],
+          [SYSTEM_PROGRAM_ADDRESS, ADVANCE_NONCE],
         ],
       ],
     ])("still checks the blockhash with %s", async (_label, instructions) => {
-      mockInstructions(...instructions);
       const { api, isBlockhashValid, simulateTransaction } = buildApi({
         simulateValues: [],
         blockhashStillValid: false,
       });
 
-      await expect(broadcast(TEST_LOGGER, api, txBase64)).rejects.toBeInstanceOf(
-        SolanaTxBlockhashExpired,
-      );
+      await expect(
+        broadcast(TEST_LOGGER, api, transactionWith(...instructions)),
+      ).rejects.toBeInstanceOf(SolanaTxBlockhashExpired);
       expect(isBlockhashValid).toHaveBeenCalledTimes(1);
       expect(simulateTransaction).not.toHaveBeenCalled();
     });
@@ -251,13 +228,12 @@ describe("broadcast", () => {
     });
 
     it("keeps Blockhash not found for a used durable nonce, without checking the blockhash", async () => {
-      mockInstructions([SystemProgram.programId, ADVANCE_NONCE]);
       const { api, isBlockhashValid, simulateTransaction, sendRawTransaction } = buildApi({
         simulateValues: [{ err: "BlockhashNotFound" }, { err: "BlockhashNotFound" }],
       });
 
       await expectInvalidTransactionError(
-        settle(broadcast(TEST_LOGGER, api, txBase64)),
+        settle(broadcast(TEST_LOGGER, api, nonceTx)),
         "Blockhash not found",
       );
       expect(isBlockhashValid).not.toHaveBeenCalled();
@@ -303,7 +279,7 @@ describe("broadcast", () => {
   });
 
   it("should throw an error if the simulation fails", async () => {
-    const { api } = buildApi({ simulateValues: [{ err: "Network error" }] });
+    const { api } = buildApi({ simulateValues: [{ err: "Network error" as TransactionError }] });
     await expect(broadcast(TEST_LOGGER, api, txBase64)).rejects.toThrow(
       "Transaction simulation failed",
     );
@@ -407,12 +383,9 @@ describe("broadcast", () => {
     expect(error).not.toHaveProperty("instructionIndex");
   });
 
-  it.each([
-    ["a timeout", () => new TransactionExpiredTimeoutError("sig", 30)],
-    ["an exceeded block height", () => new TransactionExpiredBlockheightExceededError("sig")],
-  ])("maps %s to SolanaTxConfirmationTimeout", async (_name, makeError) => {
+  it("lets a confirmation timeout through as SolanaTxConfirmationTimeout", async () => {
     const { api, sendRawTransaction } = buildApi({ simulateValues: [{ err: null }] });
-    sendRawTransaction.mockRejectedValueOnce(makeError());
+    sendRawTransaction.mockRejectedValueOnce(new SolanaTxConfirmationTimeout());
 
     await expect(broadcast(TEST_LOGGER, api, txBase64)).rejects.toThrow(
       SolanaTxConfirmationTimeout,

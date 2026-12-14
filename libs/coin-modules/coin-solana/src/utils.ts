@@ -1,16 +1,10 @@
-import {
-  AccountInfo,
-  Cluster,
-  ParsedAccountData,
-  PublicKey,
-  type VersionedMessage,
-  type VersionedTransaction,
-} from "@solana/web3.js";
+import type { Transaction } from "@solana/kit";
 import BigNumber from "bignumber.js";
 import { partition } from "lodash/fp";
 import { ValidatorsAppValidator } from "./network/validator-app";
 import { type SolanaCoinConfig } from "./config";
 import type { Config as ChainConfig } from "./network/chain";
+import { getRequiredSigners, signatureBytes } from "./network/chain/transaction";
 import {
   DEFAULT_LEDGER_VALIDATORS,
   LEDGER_VALIDATOR_BY_FIGMENT,
@@ -45,9 +39,8 @@ export function transactionHasNonPlaceholderSignatures(
  * Whether `address` must sign `message`. A partner may pay the fees (Jupiter's gasless and RFQ
  * swaps do), so the account signs as a secondary signer rather than the fee payer at index 0.
  */
-export function isRequiredSigner(message: VersionedMessage, address: string): boolean {
-  const index = message.staticAccountKeys.findIndex(key => key.toBase58() === address);
-  return index >= 0 && index < message.header.numRequiredSignatures;
+export function isRequiredSigner(transaction: Transaction, address: string): boolean {
+  return getRequiredSigners(transaction).includes(address);
 }
 
 /**
@@ -55,10 +48,10 @@ export function isRequiredSigner(message: VersionedMessage, address: string): bo
  * unsigned and the sender alone signs it. A co-signer (the market maker or gas payer of a Jupiter
  * swap) signs the partner's exact bytes after the sender.
  */
-export function refreshesBlockhash(transaction: VersionedTransaction): boolean {
+export function refreshesBlockhash(transaction: Transaction): boolean {
   return (
-    transaction.message.header.numRequiredSignatures === 1 &&
-    !transactionHasNonPlaceholderSignatures(transaction.signatures)
+    getRequiredSigners(transaction).length === 1 &&
+    !transactionHasNonPlaceholderSignatures(signatureBytes(transaction))
   );
 }
 
@@ -96,6 +89,8 @@ export function chainConfigFrom(config: SolanaCoinConfig): ChainConfig {
     }),
   };
 }
+
+export type Cluster = "devnet" | "testnet" | "mainnet-beta";
 
 export function clusterByCurrencyId(currencyId: string): Cluster {
   const clusters: Record<string, Cluster> = {
@@ -247,16 +242,6 @@ export function median(values: number[]): number {
         .plus(sorted[middle - 1])
         .div(2)
         .toNumber();
-}
-
-export function isParsedAccount(entry: {
-  pubkey: PublicKey;
-  account: AccountInfo<Buffer | ParsedAccountData>;
-}): entry is {
-  pubkey: PublicKey;
-  account: AccountInfo<ParsedAccountData>;
-} {
-  return "parsed" in entry.account.data;
 }
 
 interface HistoryEntry {

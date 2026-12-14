@@ -1,12 +1,8 @@
 import { TEST_LOGGER } from "../../test/logger";
 import {
-  Keypair,
-  MessageV0,
-  PublicKey,
-  SystemProgram,
-  Transaction,
-  VersionedTransaction,
-} from "@solana/web3.js";
+  signedDurableNonceTransferBase64,
+  signedV0TransferBase64,
+} from "../../__tests__/fixtures/transactions";
 import { SolanaTxBlockhashExpired } from "../../errors";
 import { broadcast } from "../broadcast";
 import { createTestChainApi, rpcHandler, server } from "./helpers/msw-rpc.mock";
@@ -18,46 +14,10 @@ beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
-function buildSignedTxBase64(): string {
-  const payer = Keypair.generate();
-  const message = MessageV0.compile({
-    payerKey: payer.publicKey,
-    recentBlockhash: RECENT_BLOCKHASH,
-    instructions: [
-      SystemProgram.transfer({
-        fromPubkey: payer.publicKey,
-        toPubkey: PublicKey.default,
-        lamports: 1,
-      }),
-    ],
-  });
-  const tx = new VersionedTransaction(message);
-  tx.sign([payer]);
-  return Buffer.from(tx.serialize()).toString("base64");
-}
+const buildSignedTxBase64 = () => signedV0TransferBase64(RECENT_BLOCKHASH);
 
 // The real layout of a durable-nonce transaction: AdvanceNonceAccount first, the nonce value as blockhash.
-function buildDurableNonceTxBase64(): string {
-  const payer = Keypair.generate();
-  const tx = new Transaction({
-    feePayer: payer.publicKey,
-    nonceInfo: {
-      nonce: RECENT_BLOCKHASH,
-      nonceInstruction: SystemProgram.nonceAdvance({
-        noncePubkey: Keypair.generate().publicKey,
-        authorizedPubkey: payer.publicKey,
-      }),
-    },
-  }).add(
-    SystemProgram.transfer({
-      fromPubkey: payer.publicKey,
-      toPubkey: PublicKey.default,
-      lamports: 1,
-    }),
-  );
-  tx.sign(payer);
-  return tx.serialize().toString("base64");
-}
+const buildDurableNonceTxBase64 = () => signedDurableNonceTransferBase64(RECENT_BLOCKHASH);
 
 const blockhashValid = () => ({ context: { slot: 0 }, value: true });
 
@@ -101,7 +61,7 @@ describe("broadcast (MSW integration)", () => {
       }),
     );
 
-    await expect(broadcast(TEST_LOGGER, api, buildSignedTxBase64())).rejects.toThrow(
+    await expect(broadcast(TEST_LOGGER, api, await buildSignedTxBase64())).rejects.toThrow(
       SolanaTxBlockhashExpired,
     );
     expect(simulations).toBe(0);
@@ -128,7 +88,7 @@ describe("broadcast (MSW integration)", () => {
       }),
     );
 
-    await expect(broadcast(TEST_LOGGER, api, buildDurableNonceTxBase64())).rejects.toThrow(
+    await expect(broadcast(TEST_LOGGER, api, await buildDurableNonceTxBase64())).rejects.toThrow(
       /short-circuit/,
     );
     expect(checks).toBe(0);
@@ -137,7 +97,7 @@ describe("broadcast (MSW integration)", () => {
 
   it("should send the base64-decoded transaction to the sendTransaction RPC method", async () => {
     let capturedTxParam: unknown;
-    const txBase64 = buildSignedTxBase64();
+    const txBase64 = await buildSignedTxBase64();
 
     server.use(
       rpcHandler({
@@ -156,7 +116,7 @@ describe("broadcast (MSW integration)", () => {
   });
 
   it("should propagate the RPC error message when sendTransaction fails", async () => {
-    const txBase64 = buildSignedTxBase64();
+    const txBase64 = await buildSignedTxBase64();
 
     server.use(
       rpcHandler({
@@ -172,7 +132,7 @@ describe("broadcast (MSW integration)", () => {
   });
 
   it("should reject when block height is exceeded during confirmation", async () => {
-    const txBase64 = buildSignedTxBase64();
+    const txBase64 = await buildSignedTxBase64();
 
     server.use(
       rpcHandler({
