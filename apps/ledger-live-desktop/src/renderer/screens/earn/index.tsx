@@ -29,6 +29,7 @@ import { useDeepLinkListener } from "~/renderer/screens/earn/useDeepLinkListener
 import { useEarnAppLifecycleMonitoring } from "~/renderer/analytics/useEarnAppLifecycleMonitoring";
 import { useLocation } from "react-router";
 import { useVersionedStakePrograms } from "LLD/hooks/useVersionedStakePrograms";
+import { useDeviceIntentSignEnabled } from "LLD/features/WalletApiSignature/hooks/useDeviceIntentSignEnabled";
 import { NetworkErrorScreen } from "~/renderer/components/Web3AppWebview/NetworkError";
 import Box from "~/renderer/components/Box";
 import { computeEarnUiVersion } from "@ledgerhq/live-common/domain/computeEarnUiVersion";
@@ -107,6 +108,7 @@ const Earn = () => {
   );
   const nativeStakePositionEnabled = useFeature("ptxEarnSolStaking")?.enabled ?? false;
   const { updateManifests } = useRemoteLiveAppContext();
+  const deviceIntentSignEnabled = useDeviceIntentSignEnabled(manifest?.id ?? earnManifestId ?? "");
 
   const inputs = useMemo(() => {
     const routeState = withoutNativeStakePositionInput(
@@ -124,6 +126,7 @@ const Earn = () => {
       OS: "web",
       uiVersion: computedUiVersion,
       lw40enabled: "true",
+      lldWalletApiDeviceIntentSignEnabled: deviceIntentSignEnabled ? "true" : "false",
       stakeProgramsParam: stakeProgramsParam ? JSON.stringify(stakeProgramsParam) : undefined,
       stakeCurrenciesParam: stakeCurrenciesParam ? JSON.stringify(stakeCurrenciesParam) : undefined,
       ethDepositCohort,
@@ -151,6 +154,7 @@ const Earn = () => {
     discreetMode,
     devMode,
     computedUiVersion,
+    deviceIntentSignEnabled,
     stakeProgramsParam,
     stakeCurrenciesParam,
     ethDepositCohort,
