@@ -1,9 +1,6 @@
 import { setEnv } from "@shared/env";
 import { rmSync } from "node:fs";
-import { formatEnvData, formatFlagsData } from "@ledgerhq/live-e2e-shared";
-import { appendFile } from "node:fs/promises";
-import path from "node:path";
-import { initBridge, closeBridge, getEnvs, getFlags } from "@e2e-mobile/bridge/server";
+import { initBridge, closeBridge } from "@e2e-mobile/bridge/server";
 import { SpeculosUtils } from "@e2e-mobile/utils/SpeculosUtils";
 import { releaseOrphanedSpeculos } from "@e2e-mobile/utils/SpeculosTrackingFile";
 import { TimingService } from "@e2e-mobile/services/TimingService";
@@ -17,6 +14,11 @@ import {
 } from "@e2e-mobile/utils/AppiumDrivers";
 
 import { applyDefaultTestMetadata } from "@e2e-mobile/utils/AllureUtils";
+import {
+  captureBridgeEnvironmentOnce,
+  finalizeEnvironmentFile,
+  prepareEnvironmentFile,
+} from "@e2e-mobile/utils/EnvironmentFile";
 
 import logger from "@wdio/logger";
 
@@ -211,6 +213,7 @@ export const baseConfig: WebdriverIO.Config = {
     }
 
     await releaseOrphanedSpeculos();
+    await prepareEnvironmentFile(capabilities);
   },
   // /**
   //  * Gets executed before a worker process is spawned and can be used to initialize specific service
@@ -347,12 +350,7 @@ export const baseConfig: WebdriverIO.Config = {
    */
   after: async function (result, capabilities, specs) {
     try {
-      const flagsData = formatFlagsData(JSON.parse(await getFlags()));
-      const envsData = formatEnvData(JSON.parse(await getEnvs()));
-      await appendFile(
-        path.resolve(`${ARTIFACTS_PATH}/allure/results/environment.properties`),
-        flagsData + envsData,
-      );
+      await captureBridgeEnvironmentOnce();
     } finally {
       await SpeculosUtils.removeSpeculosAndDeregisterKnownSpeculos();
     }
@@ -375,6 +373,7 @@ export const baseConfig: WebdriverIO.Config = {
    * @param {<Object>} results object containing test results
    */
   onComplete: async function (exitCode, config, capabilities, results) {
+    await finalizeEnvironmentFile();
     await releaseOrphanedSpeculos();
   },
   /**
