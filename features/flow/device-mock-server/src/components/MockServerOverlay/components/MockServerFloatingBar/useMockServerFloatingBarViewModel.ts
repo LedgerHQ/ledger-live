@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { MockServerStatus } from "../../../../useMockServerStatus";
 import type { MockServerOverlayDevice } from "../../types";
 import { BAR_BUTTON_SIZE, getBarButtonsWidth } from "./MockServerBarButtons";
-import { useDraggablePosition } from "./useDraggablePosition";
+import { useDraggablePosition } from "@shared/ui-floating-button/native";
 import { useResizeGesture } from "./useResizeGesture";
 import { clamp } from "./utils";
 
