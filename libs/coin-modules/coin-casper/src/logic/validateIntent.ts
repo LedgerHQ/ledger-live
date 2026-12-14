@@ -125,7 +125,6 @@ export function validateIntent(
     errors,
   );
 
-  // Double-counts the fees on purpose, mirroring bridge/getTransactionStatus.
   if (spendableBalance - totalSpent - estimatedFees < MIN_VALID_AMOUNT_MOTES) {
     warnings.amount = MayBlockAccountError;
   }

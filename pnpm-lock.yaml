@@ -20797,12 +20797,6 @@ importers:
       invariant:
         specifier: ^2.2.2
         version: 2.2.4
-      lodash:
-        specifier: 4.18.1
-        version: 4.18.1
-      rxjs:
-        specifier: 'catalog:'
-        version: 7.8.2
     devDependencies:
       '@ledgerhq/disable-network-setup':
         specifier: workspace:^
@@ -20828,9 +20822,6 @@ importers:
       '@types/jest':
         specifier: 'catalog:'
         version: 30.0.0
-      '@types/lodash':
-        specifier: 'catalog:'
-        version: 4.17.27
       '@types/node':
         specifier: 'catalog:'
         version: 24.12.4
@@ -22886,6 +22877,9 @@ importers:
       '@ledgerhq/ledger-wallet-framework':
         specifier: workspace:^
         version: link:../../ledger-wallet-framework
+      '@ledgerhq/live-common':
+        specifier: workspace:^
+        version: link:../../ledger-live-common
       '@ledgerhq/live-config':
         specifier: 'catalog:'
         version: 3.10.0

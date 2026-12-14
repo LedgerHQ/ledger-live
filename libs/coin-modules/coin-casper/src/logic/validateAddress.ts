@@ -1,3 +1,4 @@
+import type { AddressValidationCurrencyParameters } from "@ledgerhq/coin-module-framework/api/types";
 import { Account } from "@ledgerhq/types-live";
 import { KeyAlgorithm, PublicKey } from "casper-js-sdk";
 
@@ -16,6 +17,13 @@ export function isAddressValid(pubKey: string): boolean {
   } catch {
     return false;
   }
+}
+
+export async function validateAddress(
+  address: string,
+  _parameters: Partial<AddressValidationCurrencyParameters>,
+): Promise<boolean> {
+  return isAddressValid(address);
 }
 
 export function casperAccountHashFromPublicKey(pubKey: string): string {

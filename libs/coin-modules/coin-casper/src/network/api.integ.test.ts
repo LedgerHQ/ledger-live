@@ -1,6 +1,6 @@
 import BigNumber from "bignumber.js";
 import { casperDefaults } from "../config";
-import { fetchAccountStateInfo, fetchBalance, fetchLastBlock, fetchTxs, fetchTxsPage } from "./api";
+import { fetchAccountStateInfo, fetchBalance, fetchLastBlock, fetchTxsPage } from "./api";
 import { BUSY_MAINNET_PUBLIC_KEY } from "../__tests__/fixtures/addresses.fixture";
 import { CASPER_DUMMY_ADDRESS } from "../constants";
 
@@ -38,19 +38,6 @@ describe("Casper API", () => {
 
     const balance = await fetchBalance(config, accountStateInfo.purseUref);
     expect(balance).toBeInstanceOf(BigNumber);
-  });
-
-  it("should fetch txs", async () => {
-    const txs = await fetchTxs(config, pubkey);
-
-    expect(txs).toBeInstanceOf(Array);
-    expect(txs.length).toBeGreaterThan(0);
-  });
-
-  it("should fetch txs for abandon seed address", async () => {
-    const txs = await fetchTxs(config, pubkeyAbandon);
-    expect(txs).toBeInstanceOf(Array);
-    expect(txs.length).toBe(0);
   });
 
   // `listOperations` stops walking once a whole page falls below `minHeight`, which is only sound

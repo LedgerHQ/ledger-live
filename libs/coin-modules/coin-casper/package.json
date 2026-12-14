@@ -51,11 +51,6 @@
       "require": "./lib/logic/index.js",
       "default": "./lib-es/logic/index.js"
     },
-    "./bridge": {
-      "@ledgerhq/source": "./src/bridge/index.ts",
-      "require": "./lib/bridge/index.js",
-      "default": "./lib-es/bridge/index.js"
-    },
     "./signer": {
       "@ledgerhq/source": "./src/signer/index.ts",
       "require": "./lib/signer/index.js",
@@ -67,19 +62,14 @@
       "default": "./lib-es/test/bot-specs.js"
     },
     "./transaction": {
-      "@ledgerhq/source": "./src/bridge/transaction.ts",
-      "require": "./lib/bridge/transaction.js",
-      "default": "./lib-es/bridge/transaction.js"
+      "@ledgerhq/source": "./src/transaction.ts",
+      "require": "./lib/transaction.js",
+      "default": "./lib-es/transaction.js"
     },
     "./types": {
       "@ledgerhq/source": "./src/types/index.ts",
       "require": "./lib/types/index.js",
       "default": "./lib-es/types/index.js"
-    },
-    "./test": {
-      "@ledgerhq/source": "./src/test/index.ts",
-      "require": "./lib/test/index.js",
-      "default": "./lib-es/test/index.js"
     },
     "./*": {
       "@ledgerhq/source": "./src/*.ts",
@@ -102,9 +92,7 @@
     "axios": "catalog:",
     "bignumber.js": "^9.1.2",
     "casper-js-sdk": "5.1.1",
-    "invariant": "^2.2.2",
-    "lodash": "catalog:",
-    "rxjs": "catalog:"
+    "invariant": "^2.2.2"
   },
   "devDependencies": {
     "@ledgerhq/disable-network-setup": "workspace:^",
@@ -115,7 +103,6 @@
     "@swc/jest": "catalog:",
     "@types/invariant": "2.2.37",
     "@types/jest": "catalog:",
-    "@types/lodash": "catalog:",
     "@types/node": "catalog:",
     "@typescript/native": "catalog:",
     "typescript": "catalog:",

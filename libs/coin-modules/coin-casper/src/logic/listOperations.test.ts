@@ -1,4 +1,3 @@
-import BigNumber from "bignumber.js";
 import {
   COUNTERPARTY_ACCOUNT_HASH,
   COUNTERPARTY_PUBLIC_KEY,
@@ -14,8 +13,7 @@ import { CASPER_INDEXER_MAX_PAGE_SIZE as PAGE_SIZE } from "../constants";
 import { createMockContext } from "../__tests__/fixtures/config.fixture";
 import { fetchTxsPage } from "../network/api";
 import { ITxnHistoryData } from "../types/network";
-import { getEstimatedFees } from "./estimateFees";
-import { listOperations, mapTxToOps } from "./listOperations";
+import { listOperations } from "./listOperations";
 import { casperAccountHashFromPublicKey } from "./validateAddress";
 
 jest.mock("../network/api");
@@ -30,9 +28,6 @@ function serve(records: ITxnHistoryData[]): void {
     item_count: records.length,
   }));
 }
-
-const ACCOUNT_ID = "js:2:casper:0202ba6dc98cbe67:casper_wallet";
-const FEES = new BigNumber("100000000");
 
 /** A synthetic outgoing history, newest first, mirroring the indexer's descending order. */
 function history(count: number): ITxnHistoryData[] {
@@ -303,74 +298,5 @@ describe("listOperations", () => {
         listOperations(context, INDEXER_PUBLIC_KEY, { minHeight: 0, limit: 10 }),
       ).rejects.toThrow(/limit is not supported/);
     });
-  });
-});
-
-/**
- * Target forms, transfer ids, failures and non-transfer deploys are shared with `listOperations`
- * above; these cover only what the legacy bridge shape adds on top.
- */
-describe("mapTxToOps", () => {
-  it("folds the fee into an outgoing operation's value", () => {
-    const ops = mapTxToOps(ACCOUNT_ID, INDEXER_ACCOUNT_HASH, FEES)(OUTGOING_TX);
-
-    expect(ops).toEqual([
-      {
-        id: `${ACCOUNT_ID}-${OUTGOING_TX.deploy_hash}-OUT`,
-        hash: OUTGOING_TX.deploy_hash,
-        type: "OUT",
-        value: new BigNumber("2500000000").plus(FEES),
-        fee: FEES,
-        blockHeight: 1,
-        blockHash: null,
-        hasFailed: false,
-        accountId: ACCOUNT_ID,
-        senders: [INDEXER_ACCOUNT_HASH],
-        recipients: [OUTGOING_TX.args.target.parsed],
-        date: new Date(OUTGOING_TX.timestamp),
-        extra: {},
-      },
-    ]);
-  });
-
-  it("leaves an incoming value alone and carries the transfer id in extra", () => {
-    const ops = mapTxToOps(ACCOUNT_ID, INDEXER_ACCOUNT_HASH, FEES)(INCOMING_TX);
-
-    expect(ops).toEqual([
-      expect.objectContaining({
-        id: `${ACCOUNT_ID}-${INCOMING_TX.deploy_hash}-IN`,
-        type: "IN",
-        value: new BigNumber("12000000000"),
-        senders: [COUNTERPARTY_ACCOUNT_HASH],
-        recipients: [INDEXER_ACCOUNT_HASH],
-        extra: { transferId: "7772882" },
-      }),
-    ]);
-  });
-
-  it("keeps a transfer whose args omit the id key entirely", () => {
-    const noId = txWith(INCOMING_TX, {
-      args: { amount: INCOMING_TX.args.amount, target: INCOMING_TX.args.target },
-    });
-
-    const ops = mapTxToOps(ACCOUNT_ID, INDEXER_ACCOUNT_HASH, FEES)(noId);
-
-    expect(ops).toEqual([
-      expect.objectContaining({
-        id: `${ACCOUNT_ID}-${noId.deploy_hash}-IN`,
-        type: "IN",
-        extra: {},
-      }),
-    ]);
-  });
-
-  it("falls back to the estimated fee when the caller passes none", () => {
-    const ops = mapTxToOps(ACCOUNT_ID, INDEXER_ACCOUNT_HASH)(OUTGOING_TX);
-
-    expect(ops.map(o => o.fee)).toEqual([getEstimatedFees()]);
-  });
-
-  it("skips a deploy that is not a native transfer", () => {
-    expect(mapTxToOps(ACCOUNT_ID, INDEXER_ACCOUNT_HASH, FEES)(STAKING_TX)).toEqual([]);
   });
 });

@@ -13,7 +13,7 @@ import { getBalance as getAccountBalance } from "../logic/getBalance";
 import { listOperations } from "../logic/listOperations";
 import { estimateFees } from "../logic/estimateFees";
 import { validateIntent } from "../logic/validateIntent";
-import { validateAddress } from "../bridge/validateAddress";
+import { validateAddress } from "../logic/validateAddress";
 import type { CasperConfig, CasperContext, CasperMemo } from "../types";
 
 // ADR-019: caller builds {@link CasperContext} and passes it to each method.

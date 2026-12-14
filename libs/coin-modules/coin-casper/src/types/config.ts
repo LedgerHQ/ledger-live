@@ -7,8 +7,5 @@ export type CasperConfig = CurrencyConfig & {
   };
 };
 
-/** Kept as a thunk for the classic {@link bridge} path. */
-export type CasperCoinConfig = () => CasperConfig;
-
 /** The {@link Context} threaded through the coin-casper low layers (ADR-019). */
 export type CasperContext = Context<CasperConfig>;
