@@ -36,6 +36,8 @@ export type AlgorandTransaction = TransactionCommon & {
   fees: BigNumber | null | undefined;
   assetId: string | null | undefined;
   memo: string | null | undefined;
+  memoType?: string | null;
+  memoValue?: string | null;
 };
 
 export type AlgorandTransactionRaw = TransactionCommonRaw & {
@@ -44,6 +46,8 @@ export type AlgorandTransactionRaw = TransactionCommonRaw & {
   fees: string | null | undefined;
   assetId: string | null | undefined;
   memo: string | null | undefined;
+  memoType?: string | null;
+  memoValue?: string | null;
 };
 
 export type TransactionStatus = TransactionStatusCommon;

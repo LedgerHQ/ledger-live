@@ -9,7 +9,6 @@ import {
   AlgoAssetTransferInfo,
 } from "../network";
 import type { ListOperationsOptions } from "../types";
-import { toNoteMemo } from "./common";
 
 const SECONDS_TO_MILLISECONDS = 1000;
 
@@ -117,15 +116,14 @@ type OperationFields = Pick<
   "id" | "type" | "value" | "asset" | "senders" | "recipients"
 >;
 
-// Every row of a transaction carries its note and its location
+// Every row of a transaction carries its note, base64 as in the legacy bridge, and its location
 function toOperation(
   tx: AlgoTransaction,
   fields: OperationFields,
   extraDetails: Record<string, unknown> = {},
 ): Operation {
   const date = new Date(Number.parseInt(tx.timestamp) * SECONDS_TO_MILLISECONDS);
-  const memo = toNoteMemo(tx.note);
-  const details = { ...(memo ? { memo } : {}), ...extraDetails };
+  const details = { ...(tx.note ? { memo: tx.note } : {}), ...extraDetails };
   return {
     ...fields,
     tx: {

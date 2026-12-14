@@ -667,7 +667,7 @@ describe("getBlock", () => {
     expect(listAmounts).toEqual(blockAmounts);
   });
 
-  it("gives an OPT list operation the asset of the block OPT operation and its other fields as details", async () => {
+  it("gives an OPT list operation the asset of the block OPT operation, its other fields as details and its note as a string", async () => {
     mockGetBlockTransactions.mockResolvedValue([
       transaction({
         id: "OPTIN",
@@ -739,7 +739,10 @@ describe("getBlock", () => {
     const blockOptEvents = block.transactions.map(blockTransaction =>
       blockTransaction.operations
         .filter(operation => operation.type === "other")
-        .map(({ type: _type, address: _address, asset, ...details }) => ({ asset, details })),
+        .map(({ type: _type, address: _address, asset, memo, ...details }) => ({
+          asset,
+          details: { memo: memo?.value, ...details },
+        })),
     );
     const listOptEvents = ["OPTIN", "OPTOUT"].map(hash =>
       items

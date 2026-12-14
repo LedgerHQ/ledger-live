@@ -46,6 +46,8 @@ const fromTransactionRaw = (tr: AlgorandTransactionRaw): AlgorandTransaction => 
     memo: tr.memo,
     mode: tr.mode,
     assetId: tr.assetId,
+    ...(tr.memoType !== undefined ? { memoType: tr.memoType } : {}),
+    ...(tr.memoValue !== undefined ? { memoValue: tr.memoValue } : {}),
   };
 };
 
@@ -58,6 +60,8 @@ const toTransactionRaw = (t: AlgorandTransaction): AlgorandTransactionRaw => {
     memo: t.memo,
     mode: t.mode,
     assetId: t.assetId,
+    ...(t.memoType !== undefined ? { memoType: t.memoType } : {}),
+    ...(t.memoValue !== undefined ? { memoValue: t.memoValue } : {}),
   };
 };
 
