@@ -13,17 +13,23 @@ const TOKEN_TICKERS: Readonly<Record<string, string>> = {
 
 const NATIVE_DECIMALS = { evm: 18, solana: 9 } as const;
 
+export const EVM_NATIVE_DECIMALS = NATIVE_DECIMALS.evm;
+
 function ownValue(map: Readonly<Record<string, string>>, key: string): string | undefined {
   return Object.hasOwn(map, key) ? map[key] : undefined;
 }
 
-function normalizeAssetId(assetId: string): string {
+export function normalizeAssetId(assetId: string): string {
   return assetId.endsWith("/native") ? assetId.slice(0, -"/native".length) : assetId;
+}
+
+export function isNativeAssetId(assetId: string): boolean {
+  return !normalizeAssetId(assetId).includes("/");
 }
 
 export function assetTicker(assetId: string): string {
   const id = normalizeAssetId(assetId);
-  if (!id.includes("/")) return ownValue(NATIVE_TICKERS, id) ?? id.toUpperCase();
+  if (isNativeAssetId(id)) return ownValue(NATIVE_TICKERS, id) ?? id.toUpperCase();
   return ownValue(TOKEN_TICKERS, id) ?? (id.split("/").at(-1) ?? id).toUpperCase();
 }
 
