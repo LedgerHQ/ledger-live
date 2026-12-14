@@ -1,5 +1,4 @@
 ---
-"@ledgerhq/coin-solana": major
 "@ledgerhq/live-common": minor
 "@ledgerhq/coin-tester-solana": minor
 ---
