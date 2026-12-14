@@ -8249,10 +8249,6 @@
       "title" : "죄송하지만, 수수료를 충당할 자금이 부족합니다",
       "description" : "계정에 자금이 충분한지 확인해 주세요."
     },
-    "NotEnoughBalanceSwap" : {
-      "title" : "죄송합니다. 네트워크 수수료를 포함한 잔액이 부족합니다. 금액을 조정하거나 잔액을 확인하세요",
-      "description" : "계정에 자금이 충분한지 확인해 주세요."
-    },
     "NotEnoughBalanceBecauseDestinationNotCreated" : {
       "title" : "수취인 주소가 비활성화되어 있습니다. 활성화하려면 최소 {{minimalAmount}}를 보내주세요"
     },

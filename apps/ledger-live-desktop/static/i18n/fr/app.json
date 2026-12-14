@@ -8249,10 +8249,6 @@
       "title" : "Solde insuffisant pour couvrir les frais",
       "description" : "Vérifiez que ce compte a un solde suffisant."
     },
-    "NotEnoughBalanceSwap" : {
-      "title" : "Solde insuffisant, frais de réseau inclus. Modifiez le montant ou vérifiez votre solde.",
-      "description" : "Vérifiez que ce compte a un solde suffisant."
-    },
     "NotEnoughBalanceBecauseDestinationNotCreated" : {
       "title" : "L’adresse du bénéficiaire est inactive. Envoyez au minimum {{minimalAmount}} pour l’activer."
     },

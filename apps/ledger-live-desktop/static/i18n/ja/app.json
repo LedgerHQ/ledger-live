@@ -8249,10 +8249,6 @@
       "title" : "申し訳ございませんが、手数料のための資金が不足しています",
       "description" : "アカウントに十分な資金があることを確認してください。"
     },
-    "NotEnoughBalanceSwap" : {
-      "title" : "申し訳ありません。ネットワーク手数料を含む残高が不足しています。数量を調整するか、残高を確認してください。",
-      "description" : "アカウントに十分な資金があることを確認してください。"
-    },
     "NotEnoughBalanceBecauseDestinationNotCreated" : {
       "title" : "送付先アドレスが無効です。少なくとも{{minimalAmount}}以上を送付して有効化してください。"
     },

@@ -8249,10 +8249,6 @@
       "title" : "Leider reicht das Guthaben zur Deckung der Gebühren nicht aus",
       "description" : "Bitte vergewissere dich, dass das Konto über ausreichende Deckung verfügt."
     },
-    "NotEnoughBalanceSwap" : {
-      "title" : "Leider ist für den Betrag einschließlich der Netzwerkgebühren nicht genügend Guthaben vorhanden. Bitte Betrag ändern oder Guthaben verifizieren.",
-      "description" : "Bitte vergewissere dich, dass das Konto über ausreichende Deckung verfügt."
-    },
     "NotEnoughBalanceBecauseDestinationNotCreated" : {
       "title" : "Die Adresse des Empfängers ist inaktiv. Sende mindestens {{minimalAmount}}, um sie zu aktivieren."
     },

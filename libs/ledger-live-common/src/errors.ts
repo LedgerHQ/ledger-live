@@ -828,13 +828,6 @@ export class ReplacementTransactionUnderpriced extends Error {
   }
 }
 
-export class NotEnoughBalanceSwap extends Error {
-  override name = "NotEnoughBalanceSwap";
-  constructor(message?: string) {
-    super(message || "NotEnoughBalanceSwap");
-  }
-}
-
 export class FeeNotLoadedSwap extends Error {
   override name = "FeeNotLoadedSwap";
   constructor(message?: string) {

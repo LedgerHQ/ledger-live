@@ -8501,10 +8501,6 @@
       "title": "Sorry, insufficient funds to cover fees",
       "description": "Please make sure the account has enough funds."
     },
-    "NotEnoughBalanceSwap": {
-      "title": "Sorry, insufficient balance including network fees. Adjust amount or verify balance.",
-      "description": "Please make sure the account has enough funds."
-    },
     "NotEnoughBalanceBecauseDestinationNotCreated": {
       "title": "Recipient address is inactive. Send at least {{minimalAmount}} to activate it"
     },

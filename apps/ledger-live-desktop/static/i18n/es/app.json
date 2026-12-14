@@ -8249,10 +8249,6 @@
       "title" : "Fondos insuficientes para cubrir las tarifas",
       "description" : "Asegúrate de que la cuenta tenga fondos suficientes."
     },
-    "NotEnoughBalanceSwap" : {
-      "title" : "Lo sentimos, el saldo es insuficiente con las tarifas de red incluidas. Modifica el importe o verifica el saldo.",
-      "description" : "Asegúrate de que la cuenta tenga fondos suficientes."
-    },
     "NotEnoughBalanceBecauseDestinationNotCreated" : {
       "title" : "La dirección del destinatario está inactiva. Envía al menos {{minimalAmount}} para activarla."
     },

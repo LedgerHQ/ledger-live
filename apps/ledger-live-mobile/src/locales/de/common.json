@@ -1077,10 +1077,6 @@
         "deposit" : "Einzahlen"
       }
     },
-    "NotEnoughBalanceSwap" : {
-      "title" : "Leider ist für den Betrag einschließlich der Netzwerkgebühren nicht genügend Guthaben vorhanden. Bitte Betrag ändern oder Guthaben verifizieren.",
-      "description" : "Bitte vergewissere dich, dass das Konto über ausreichende Deckung verfügt."
-    },
     "NoSuchAppOnProvider" : {
       "title" : "Die {{appName}}-App kann für deine spezielle Konfiguration nicht gefunden werden.",
       "description" : "Versuche, die App über My Ledger neu zu installieren"

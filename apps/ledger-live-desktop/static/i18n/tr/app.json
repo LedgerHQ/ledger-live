@@ -8249,10 +8249,6 @@
       "title" : "Üzgünüz, fon miktarı işlem ücretlerini karşılamıyor",
       "description" : "Hesabınızdaki fon miktarının yeterli olduğundan lütfen emin olun."
     },
-    "NotEnoughBalanceSwap" : {
-      "title" : "Ne yazık ki bakiye, ağ ücretlerini karşılamaya yetmiyor. Tutarı değiştirin veya bakiyeyi doğrulayın.",
-      "description" : "Hesabınızdaki fon miktarının yeterli olduğundan lütfen emin olun."
-    },
     "NotEnoughBalanceBecauseDestinationNotCreated" : {
       "title" : "Alıcı adresi etkin değil. Etkinleştirmek için en az {{minimalAmount}} gönderin"
     },
