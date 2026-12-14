@@ -255,6 +255,44 @@ describe("Karaoke (web)", () => {
     expect(onAdvance.mock.calls).toEqual([[1], [2], [3]]);
   });
 
+  it("should move the focus into the final when the advance button had it", () => {
+    render(
+      <Karaoke.Root phrases={PHRASES} tapLabel="Click to continue" autoAdvanceMs={AUTO_ADVANCE_MS}>
+        <Karaoke.Sequence />
+        <Karaoke.Final>
+          <button type="button">Start</button>
+        </Karaoke.Final>
+      </Karaoke.Root>,
+    );
+    act(() => screen.getByTestId(karaokeTestIds.advance).focus());
+
+    waitOneStep();
+    waitOneStep();
+    waitOneStep();
+
+    expect(screen.getByRole("button", { name: "Start" })).toHaveFocus();
+  });
+
+  it("should not take the focus from another control when the final shows", () => {
+    render(
+      <Karaoke.Root phrases={PHRASES} tapLabel="Click to continue" autoAdvanceMs={AUTO_ADVANCE_MS}>
+        <Karaoke.Sequence />
+        <Karaoke.Final>
+          <button type="button">Start</button>
+        </Karaoke.Final>
+        <button type="button">Close</button>
+      </Karaoke.Root>,
+    );
+    act(() => screen.getByTestId(karaokeTestIds.advance).focus());
+    act(() => screen.getByRole("button", { name: "Close" }).focus());
+
+    waitOneStep();
+    waitOneStep();
+    waitOneStep();
+
+    expect(screen.getByRole("button", { name: "Close" })).toHaveFocus();
+  });
+
   it("should throw when a part is outside Karaoke.Root", () => {
     jest.spyOn(console, "error").mockImplementation(() => {});
 
