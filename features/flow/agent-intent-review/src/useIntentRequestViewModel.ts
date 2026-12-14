@@ -1,7 +1,16 @@
 import { useEffect } from "react";
 import { useSelector } from "react-redux";
-import { useGetAgentIntentQuery } from "@domain/api-agent-intent";
-import type { AgentIntentRecord } from "@domain/entity-agent-intent";
+import {
+  AGENT_INTENT_REFRESH_INTERVAL_MS,
+  agentIntentReviewerApi,
+  useGetAgentIntentQuery,
+} from "@domain/api-agent-intent";
+import {
+  isPendingAgentIntentStatus,
+  type AgentIntentId,
+  type AgentIntentRecord,
+  type AgentIntentRecordStatus,
+} from "@domain/entity-agent-intent";
 import { useTranslation } from "@shared/i18n";
 import {
   formatIntentAddress,
@@ -10,10 +19,12 @@ import {
   type AssetAmount,
 } from "@features/platform-agent-intent";
 import { swapProviderDisplay } from "./providers";
+import { transactionExplorerUrl } from "./transactionExplorer";
 import { selectWalletAccountName, type WalletAccountState } from "./walletAccountName";
 import type {
   IntentRequestProps,
   IntentRequestViewProps,
+  RequestActions,
   RequestData,
 } from "./IntentRequest.types";
 
@@ -21,6 +32,17 @@ type WalletAccountNames = Readonly<{ sender?: string; recipient?: string }>;
 type UsdValueOf = (asset: AssetAmount) => string | undefined;
 
 const NO_ASSETS: readonly AssetAmount[] = [];
+const AWAITING_CHAIN_STATUSES = new Set<AgentIntentRecordStatus>(["signed", "broadcast"]);
+
+function canStillProgress(status: AgentIntentRecordStatus): boolean {
+  return isPendingAgentIntentStatus(status) || AWAITING_CHAIN_STATUSES.has(status);
+}
+
+function useRefreshWhileInProgress(intentId: AgentIntentId) {
+  const { data } = agentIntentReviewerApi.endpoints.getAgentIntent.useQueryState(intentId);
+  const isInProgress = data !== undefined && canStillProgress(data.status);
+  return { pollingInterval: isInProgress ? AGENT_INTENT_REFRESH_INTERVAL_MS : 0 };
+}
 
 function pricedAssets(record: AgentIntentRecord | undefined): readonly AssetAmount[] {
   if (!record) return NO_ASSETS;
@@ -85,10 +107,12 @@ export function useIntentRequestViewModel({
   onTitleChange,
   onReview,
   onReject,
+  onOpenUrl,
   trackUsdRates,
 }: IntentRequestProps): IntentRequestViewProps {
   const { t } = useTranslation();
-  const { data, isLoading, isFetching, refetch } = useGetAgentIntentQuery(intentId);
+  const refresh = useRefreshWhileInProgress(intentId);
+  const { data, isLoading, isFetching, refetch } = useGetAgentIntentQuery(intentId, refresh);
   const intentType = data?.intent.type;
   const transfer =
     data?.intent.type === "send" || data?.intent.type === "swap" ? data.intent : undefined;
@@ -106,6 +130,14 @@ export function useIntentRequestViewModel({
 
   if (isLoading || (isFetching && !data)) return { status: "loading" };
   if (!data) return { status: "error", onRetry: refetch };
+  const explorerUrl = transactionExplorerUrl(data);
+  const actions: RequestActions = isPendingAgentIntentStatus(data.status)
+    ? { kind: "pending", onReview, onReject }
+    : {
+        kind: "resolved",
+        status: data.status,
+        onOpenExplorer: explorerUrl ? () => onOpenUrl(explorerUrl) : undefined,
+      };
   return {
     status: "ready",
     request: toRequest(
@@ -113,7 +145,6 @@ export function useIntentRequestViewModel({
       { sender: senderAccountName, recipient: recipientAccountName },
       usdValueOf,
     ),
-    onReview,
-    onReject,
+    actions,
   };
 }

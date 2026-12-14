@@ -10,6 +10,7 @@ import {
 export const AGENT_INTENT_PAGE = {
   home: "Home",
   agentDetail: "Agent Detail",
+  agentHistory: "Agent History",
   reviewSend: "Intent Review - Send",
   reviewSwap: "Intent Review - Swap",
   approval: "Modal - Device Action - Intent Approval",

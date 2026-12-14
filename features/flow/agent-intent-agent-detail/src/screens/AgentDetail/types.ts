@@ -1,5 +1,6 @@
 import type { AgentIntentId, AgentPubkey } from "@domain/entity-agent-intent";
-import type { AgentAvatar, IntentSummary, TrackUsdRates } from "@features/platform-agent-intent";
+import type { AgentAvatar, TrackUsdRates } from "@features/platform-agent-intent";
+import type { MoreProposals, ProposalData } from "../../types";
 
 export type AgentDetailProps = Readonly<{
   agentPubkey: AgentPubkey;
@@ -7,18 +8,6 @@ export type AgentDetailProps = Readonly<{
   onOpenIntent: (intentId: AgentIntentId) => void;
   onViewHistory?: () => void;
   trackUsdRates: TrackUsdRates;
-}>;
-
-export type ProposalData = Readonly<{
-  id: AgentIntentId;
-  summary: Exclude<IntentSummary, { kind: "unknown" }>;
-  usdValue?: string;
-}>;
-
-export type MoreProposals = Readonly<{
-  isLoading: boolean;
-  hasFailed: boolean;
-  onLoad: () => void;
 }>;
 
 export type AgentDetailViewProps =

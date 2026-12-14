@@ -23,6 +23,7 @@
     "@domain/entity-account": "workspace:*",
     "@domain/entity-account-name": "workspace:*",
     "@domain/entity-agent-intent": "workspace:*",
+    "@domain/entity-currency-crypto": "workspace:*",
     "@domain/entity-network": "workspace:*",
     "@features/platform-agent-intent": "workspace:*",
     "@features/platform-intent-agent-intent-sign": "workspace:*",
@@ -33,7 +34,6 @@
   "devDependencies": {
     "@domain/entity-account-descriptor": "workspace:*",
     "@domain/entity-currency": "workspace:*",
-    "@domain/entity-currency-crypto": "workspace:*",
     "@domain/entity-currency-fiat": "workspace:*",
     "@domain/entity-currency-token": "workspace:*",
     "@domain/entity-market-countervalues": "workspace:*",
