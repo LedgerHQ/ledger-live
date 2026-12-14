@@ -6,7 +6,11 @@ import {
   type DeviceOnboardingFlowPorts,
 } from "@features/flow-device-onboarding";
 import CounterfeitWarningDialog from "LLD/features/Onboarding/components/CounterfeitWarningDialog";
-import { SetupScreen, UnseededIntroScreen } from "@features/flow-device-onboarding/web";
+import {
+  RecoverNewSeedScreen,
+  SetupScreen,
+  UnseededIntroScreen,
+} from "@features/flow-device-onboarding/web";
 import { PREVIEW_COPY } from "./copy";
 import { previewPorts } from "./previewPorts";
 import type { PreviewToggle, SetupPreviewOption, SetupPreviewViewProps } from "./types";
@@ -83,6 +87,11 @@ export function SetupPreviewView({
   counterfeitWarning,
   onCounterfeitWarningChange,
   intro,
+  recoverDetail,
+  onRecoverDetailChange,
+  recover,
+  recoverLastAction,
+  onRecoverReplay,
   setup,
 }: SetupPreviewViewProps) {
   const setupScreen = setup ? <SetupScreen {...setup} /> : null;
@@ -121,6 +130,19 @@ export function SetupPreviewView({
           options={checkOptions}
           onChange={onCheckChange}
         />
+        {screen === "recover" ? (
+          <>
+            <PreviewOptions
+              label={PREVIEW_COPY.recoverDetail}
+              value={recoverDetail}
+              options={toggleOptions}
+              onChange={onRecoverDetailChange}
+            />
+            <p className="body-2 text-base" data-testid="device-onboarding-qa-recover-last-action">
+              {PREVIEW_COPY.recoverLastAction}: {recoverLastAction ?? PREVIEW_COPY.recoverNoAction}
+            </p>
+          </>
+        ) : null}
         <PreviewOptions
           label={PREVIEW_COPY.dialogOnTop}
           value={dialogOnTop}
@@ -136,7 +158,19 @@ export function SetupPreviewView({
       </aside>
       <div className="min-w-0 flex-1 overflow-hidden rounded-xl border border-muted">
         <DeviceOnboardingFlowPortsProvider ports={ports}>
-          {screen === "intro" ? <UnseededIntroScreen {...intro} /> : setupScreen}
+          {screen === "intro" ? <UnseededIntroScreen {...intro} /> : null}
+          {screen === "setup" ? setupScreen : null}
+          {screen === "recover" && recoverLastAction === null ? (
+            <RecoverNewSeedScreen {...recover} />
+          ) : null}
+          {screen === "recover" && recoverLastAction !== null ? (
+            <div className="flex h-full flex-col items-center justify-center gap-16">
+              <p className="body-1 text-base">{recoverLastAction}</p>
+              <Button size="md" appearance="base" onClick={onRecoverReplay}>
+                {PREVIEW_COPY.recoverReplay}
+              </Button>
+            </div>
+          ) : null}
         </DeviceOnboardingFlowPortsProvider>
       </div>
     </div>

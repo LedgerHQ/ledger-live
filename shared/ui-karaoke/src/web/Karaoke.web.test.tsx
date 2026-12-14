@@ -206,6 +206,55 @@ describe("Karaoke (web)", () => {
     expect(column).toHaveStyle({ transform: "translateY(-60px)" });
   });
 
+  it("should wait as long as the list says for each phrase, then show the final", () => {
+    const onAdvance = jest.fn();
+    render(
+      <Karaoke.Root
+        phrases={PHRASES}
+        tapLabel="Click to continue"
+        autoAdvanceMs={[1000, 3000, 500]}
+        onAdvance={onAdvance}
+      >
+        <Karaoke.Sequence />
+        <Karaoke.Final>
+          <p>Final screen</p>
+        </Karaoke.Final>
+      </Karaoke.Root>,
+    );
+
+    act(() => void jest.advanceTimersByTime(999));
+    expect(onAdvance).not.toHaveBeenCalled();
+    act(() => void jest.advanceTimersByTime(1));
+    expect(onAdvance).toHaveBeenLastCalledWith(1);
+
+    act(() => void jest.advanceTimersByTime(2999));
+    expect(onAdvance).toHaveBeenCalledTimes(1);
+    act(() => void jest.advanceTimersByTime(1));
+    expect(onAdvance).toHaveBeenLastCalledWith(2);
+
+    act(() => void jest.advanceTimersByTime(500));
+    expect(onAdvance).toHaveBeenLastCalledWith(3);
+    expect(screen.getByText("Final screen")).toBeInTheDocument();
+  });
+
+  it("should repeat the last wait when the list is shorter than the phrases", () => {
+    const onAdvance = jest.fn();
+    render(
+      <Karaoke.Root
+        phrases={PHRASES}
+        tapLabel="Click to continue"
+        autoAdvanceMs={[1000]}
+        onAdvance={onAdvance}
+      >
+        <Karaoke.Sequence />
+      </Karaoke.Root>,
+    );
+
+    PHRASES.forEach(() => act(() => void jest.advanceTimersByTime(1000)));
+
+    expect(onAdvance.mock.calls).toEqual([[1], [2], [3]]);
+  });
+
   it("should throw when a part is outside Karaoke.Root", () => {
     jest.spyOn(console, "error").mockImplementation(() => {});
 

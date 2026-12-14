@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, waitFor, within } from "tests/testSetup";
+import { act, fireEvent, render, screen, waitFor, within } from "tests/testSetup";
 import { t } from "~/renderer/i18n/init";
 import { PREVIEW_COPY } from "./copy";
 import { PREVIEW_CHECKS } from "./checks";
@@ -45,6 +45,15 @@ const copy = {
 };
 
 describe("SetupPreview", () => {
+  it("should show the Recover pitch from the screen selector", async () => {
+    const { user } = renderPreview();
+
+    await user.click(screen.getByRole("button", { name: "Recover pitch" }));
+
+    expect(screen.getByTestId("device-onboarding-recover")).toBeVisible();
+    expect(screen.getByText("There’s no such thing as too many backups.")).toBeVisible();
+  });
+
   it("should show the counterfeit warning after the intro, then the Setup screen", async () => {
     const { user } = renderPreview();
 
@@ -172,5 +181,26 @@ describe("SetupPreview", () => {
 
     expect(screen.queryByTestId("device-onboarding-setup-unknown-sheet")).toBeNull();
     expect(screen.getByTestId("device-onboarding-setup-stage-loading")).toBeVisible();
+  });
+});
+
+describe("SetupPreview Recover pitch actions", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it.each([
+    ["device-onboarding-recover-sheet-start", "Open Recover"],
+    ["device-onboarding-recover-sheet-remind", "Remind me later"],
+  ])("should react to %s from the detail dialog", (testId, expected) => {
+    render(<SetupPreview onClose={jest.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Recover pitch" }));
+    for (const wait of [2000, 2300, 2300]) act(() => void jest.advanceTimersByTime(wait));
+    fireEvent.click(screen.getByTestId("device-onboarding-recover-protect"));
+
+    fireEvent.click(screen.getByTestId(testId));
+
+    expect(screen.getByTestId("device-onboarding-qa-recover-last-action")).toHaveTextContent(
+      expected,
+    );
   });
 });
