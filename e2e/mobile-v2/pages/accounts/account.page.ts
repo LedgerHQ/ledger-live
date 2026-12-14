@@ -29,10 +29,7 @@ export class AccountPage {
 
   async goToAccountByName(name: string) {
     await step(`Go to the account with the name ${name}`, async () => {
-      const nameElement = this.accountTitle(name);
-      await nameElement.scrollTo(this.accountsList);
-      const rowId = (await nameElement.getIdentifier()).replace("-name", "");
-      await byId(rowId).tap();
+      await this.accountTitle(name).tap();
     });
   }
 

@@ -217,16 +217,6 @@ export class ElementHandle {
     return await element.getText();
   }
 
-  async getIdentifier() {
-    await this.waitVisible();
-    const attribute = driver.isAndroid ? "resource-id" : "name";
-    const identifier = await this.wdioElement.getAttribute(attribute);
-    if (!identifier) {
-      throw new Error(`Element "${this.selector}" has no "${attribute}" attribute`);
-    }
-    return identifier;
-  }
-
   async getAllTexts() {
     const elements = await this.getElements();
     return await elements.map(element => element.getText());
