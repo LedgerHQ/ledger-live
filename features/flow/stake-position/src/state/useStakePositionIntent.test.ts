@@ -12,6 +12,7 @@ function setup(overrides: Partial<Args> = {}) {
   const onApplied = jest.fn();
   const initialProps: Args = {
     intent: "withdraw" as StakePositionIntent,
+    isReady: true,
     isSettled: true,
     exitAction: "withdraw",
     step: DETAILS,
@@ -39,22 +40,51 @@ describe("useStakePositionIntent", () => {
     expect(onApplied).toHaveBeenCalledTimes(1);
   });
 
-  it("should not tell before the position is settled", () => {
-    const { onApplied } = setup({ isSettled: false });
+  it("should open the confirmation of the deactivation", () => {
+    const { dispatchStep } = setup({ intent: "deactivate", exitAction: "deactivate" });
+
+    expect(dispatchStep).toHaveBeenCalledWith({ type: "selectExit", action: "deactivate" });
+  });
+
+  it("should not tell before the details are loaded", () => {
+    const { onApplied, dispatchStep } = setup({ isReady: false, isSettled: false });
 
     expect(onApplied).not.toHaveBeenCalled();
-  });
-
-  it("should wait until the position is settled", () => {
-    const { dispatchStep, rerender, initialProps } = setup({ isSettled: false });
     expect(dispatchStep).not.toHaveBeenCalled();
-
-    rerender({ ...initialProps, isSettled: true });
-
-    expect(dispatchStep).toHaveBeenCalledTimes(1);
   });
 
-  it("should stay on the details when the chain does not allow the withdrawal", () => {
+  it("should open an exit the account allows before the sync is over", () => {
+    const { dispatchStep, onApplied } = setup({ isSettled: false });
+
+    expect(dispatchStep).toHaveBeenCalledWith({ type: "selectExit", action: "withdraw" });
+    expect(onApplied).toHaveBeenCalledTimes(1);
+  });
+
+  it("should wait for the sync before it refuses an exit the account does not allow", () => {
+    const { dispatchStep, onApplied, rerender, initialProps } = setup({
+      exitAction: null,
+      isSettled: false,
+    });
+    expect(onApplied).not.toHaveBeenCalled();
+
+    rerender({ ...initialProps, exitAction: "withdraw", isSettled: false });
+
+    expect(dispatchStep).toHaveBeenCalledWith({ type: "selectExit", action: "withdraw" });
+  });
+
+  it("should stay on the details once the sync ruled the exit out", () => {
+    const { dispatchStep, onApplied, rerender, initialProps } = setup({
+      exitAction: null,
+      isSettled: false,
+    });
+
+    rerender({ ...initialProps, exitAction: null, isSettled: true });
+
+    expect(onApplied).toHaveBeenCalledTimes(1);
+    expect(dispatchStep).not.toHaveBeenCalled();
+  });
+
+  it("should stay on the details when the chain does not allow the exit", () => {
     const { dispatchStep, rerender, initialProps } = setup({ exitAction: "deactivate" });
 
     rerender({ ...initialProps, exitAction: "withdraw" });
@@ -72,7 +102,7 @@ describe("useStakePositionIntent", () => {
     expect(dispatchStep).toHaveBeenCalledTimes(1);
   });
 
-  it.each([undefined])("should do nothing without the withdraw intent: %p", intent => {
+  it.each([undefined])("should do nothing without an intent: %p", intent => {
     const { dispatchStep } = setup({ intent });
 
     expect(dispatchStep).not.toHaveBeenCalled();

@@ -324,13 +324,15 @@ export function useSolanaStakePositionSheetViewModel({
   }, [dispatchStep, exitAction, step]);
 
   const consumeIntent = useCallback(() => consumeStakePositionIntent(requestId), [requestId]);
+  // A sheet over a signed request, or one awaiting the backend, keeps its exit disabled: the
+  // intent must neither open that confirmation nor be spent before it can.
+  const isIntentSettled =
+    phase === "open" && content.view === "details" && !isSyncing && !content.data.isPolling;
   useStakePositionIntent({
     intent: request.intent,
     onApplied: consumeIntent,
-    // A sheet over a signed request, or one awaiting the backend, keeps its exit disabled: the
-    // intent must neither open that confirmation nor be spent before it can.
-    isSettled:
-      phase === "open" && content.view === "details" && !isSyncing && !content.data.isPolling,
+    isReady: isIntentSettled,
+    isSettled: isIntentSettled,
     exitAction,
     step,
     dispatchStep,

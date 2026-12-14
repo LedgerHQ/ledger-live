@@ -1,5 +1,7 @@
 ---
 "@features/flow-stake-position": patch
+"ledger-live-desktop": patch
+"live-mobile": patch
 ---
 
-Keep the icon of the stake position confirmation and result steps off the top edge of the dialog
+Match the stake position dialog to the design (header height, spacing) and open the confirmation of a deactivation or a withdrawal from the row menu of a Solana delegation, instead of the legacy modals

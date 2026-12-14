@@ -259,13 +259,15 @@ export function useSolanaStakePositionDialogViewModel({
   }, [content.view, dispatchStep, exitAction, step]);
 
   const consumeIntent = useCallback(() => consumeStakePositionIntent(requestId), [requestId]);
+  // A dialog mounted again over a signed request, or one awaiting the backend, keeps its exit
+  // disabled: the intent must neither open that confirmation nor be spent before it can.
+  const isDetailsReady = phase === "open" && content.view === "details" && !content.data.isPolling;
   useStakePositionIntent({
     intent: request.intent,
     onApplied: consumeIntent,
-    // A dialog mounted again over a signed request, or one awaiting the backend, keeps its exit
-    // disabled: the intent must neither open that confirmation nor be spent before it can.
-    isSettled:
-      phase === "open" && content.view === "details" && !isSyncing && !content.data.isPolling,
+    // The confirmation of an exit the account allows opens at once and signs after the sync.
+    isReady: isDetailsReady,
+    isSettled: isDetailsReady && !isSyncing,
     exitAction,
     step,
     dispatchStep,
