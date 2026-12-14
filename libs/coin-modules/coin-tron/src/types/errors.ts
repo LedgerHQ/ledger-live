@@ -142,6 +142,18 @@ export class TronPageServedTwice extends Error {
   }
 }
 
+/**
+ * The node did not serve the receipts of a block with contract calls: the value they moved is only
+ * in the receipts, so the block cannot be served without them. Retry it.
+ */
+export class TronMissingBlockReceipts extends Error {
+  override name = "TronMissingBlockReceipts";
+  constructor(message?: string, fields?: Record<string, unknown>) {
+    super(message || "TronMissingBlockReceipts");
+    if (fields) Object.assign(this, fields);
+  }
+}
+
 export class TronEmptyAccount extends Error {
   override name = "TronEmptyAccount";
   constructor(message?: string, fields?: Record<string, unknown>) {
