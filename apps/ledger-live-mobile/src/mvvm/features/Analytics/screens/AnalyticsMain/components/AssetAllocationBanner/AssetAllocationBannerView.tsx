@@ -8,7 +8,7 @@ import {
 } from "@ledgerhq/lumen-ui-rnative";
 import type { LumenViewStyle } from "@ledgerhq/lumen-ui-rnative/styles";
 import { NavigatorName } from "~/const";
-import Allocations from "../Allocations";
+import { AllocationCard } from "../AllocationCard";
 import { DetailedAllocation } from "../DetailedAllocation";
 import type { AssetAllocationBannerViewModelResult } from "./types";
 
@@ -26,7 +26,7 @@ export function AssetAllocationBannerView({
           <SubheaderShowMore />
         </SubheaderRow>
       </Subheader>
-      <Allocations screenName={NavigatorName.Analytics} onPress={openAllocation} />
+      <AllocationCard screenName={NavigatorName.Analytics} onPress={openAllocation} />
       <DetailedAllocation isOpen={isAllocationOpen} onClose={closeAllocation} />
     </Box>
   );
