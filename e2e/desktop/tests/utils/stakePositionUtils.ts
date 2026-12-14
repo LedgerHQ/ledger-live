@@ -1,18 +1,11 @@
 import type { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
 import type { Application } from "tests/page";
-import type { ValidatorsSummaryMock } from "tests/utils/earnPositionsMock";
 import type { StoreAccount, StoreStakingPosition } from "tests/utils/redux";
 
 /** An active stake of an account, as the app holds it. */
 export type ActiveSolanaStakePosition = {
-  network: string;
-  ownerAddress: string;
   /** The address of the stake account. */
   positionId: string;
-  /** The vote account of its validator. */
-  validatorAddress: string;
-  /** The delegated amount, in lamports. */
-  amount: string;
   unit: StoreAccount["unit"];
   /** The locale the app formats amounts with. */
   locale: string;
@@ -30,9 +23,7 @@ const describePositions = (positions: StoreStakingPosition[]) =>
     .join(", ") || "none";
 
 /**
- * Opens the accounts list and reads the first active stake of the account once the sync is over. It
- * does not open the account page: its delegations ask for the validator list on mount and the coin
- * module caches the answer, so a test registers its mocks between this call and `openAccountPage`.
+ * Opens the accounts list and reads the first active stake of the account once the sync is over.
  * Stake account addresses are random, so no test data can name one: the seed must hold it on mainnet.
  */
 export async function readActiveSolanaStakePosition(
@@ -58,28 +49,8 @@ export async function readActiveSolanaStakePosition(
     );
   }
   return {
-    network: storeAccount.currencyId,
-    ownerAddress: storeAccount.freshAddress,
     positionId: position.positionId,
-    validatorAddress: position.validatorAddress,
-    amount: position.amount,
     unit: storeAccount.unit,
     locale: await app.redux.getLocale(),
   };
-}
-
-type OpenAccountPageOptions = {
-  app: Application;
-  account: Account;
-  mocks: { validatorsSummary: ValidatorsSummaryMock };
-};
-
-/**
- * Opens the page of the account from the accounts list, after the mocks of the test are registered, and
- * returns once the app has read the validators summary from its mock: a summary read before the route
- * existed would be cached with the live rate, and the check that the dialog ignores it would mean nothing.
- */
-export async function openAccountPage({ app, account, mocks }: OpenAccountPageOptions) {
-  await app.accounts.navigateToAccountByName(account.accountName);
-  await mocks.validatorsSummary.expectServed();
 }

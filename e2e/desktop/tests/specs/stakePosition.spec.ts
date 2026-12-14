@@ -3,16 +3,15 @@ import { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
 import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import { liveDataCommand } from "@ledgerhq/live-e2e-shared/cliCommandsUtils";
 import type { PartialFeatures } from "@shared/feature-flags";
-import { mockEarnPositions, mockEarnPositionsFailure } from "tests/utils/earnPositionsMock";
+import { observeEarnPositions } from "tests/utils/earnPositions";
 import {
   FF_ACCOUNT_DETAIL_DISABLED,
   FF_ACCOUNT_DETAIL_ENABLED,
   FF_STAKE_POSITION_ACCOUNT_PAGE,
 } from "tests/utils/featureFlagUtils";
-import { openAccountPage, readActiveSolanaStakePosition } from "tests/utils/stakePositionUtils";
+import { readActiveSolanaStakePosition } from "tests/utils/stakePositionUtils";
 import { buildTags } from "tests/utils/tagsUtils";
 
-// Register mocks before opening the account page: the validator list is fetched on mount and cached.
 const account = Account.SOL_2;
 const tags = buildTags({ currencyId: account.currency.id });
 // "[EARN] Active position - Earn more and Deactivate", the case of the position details and the deactivation.
@@ -20,6 +19,7 @@ const ACTIVE_POSITION_TMS = "B2CQA-7165";
 // "[EARN][Error] Legacy account page - /v3/stakes 500 then recovery".
 const LOAD_ERROR_TMS = "B2CQA-7171";
 
+// The Earn backend is real: tests compare the dialog with its answer and make up only the 500.
 function useStakePositionFixtures(accountPageFlags: PartialFeatures) {
   test.use({
     speculosApp: account.currency.speculosApp,
@@ -39,10 +39,10 @@ test.describe("Stake position", () => {
       { tag: tags, annotation: { type: "TMS", description: ACTIVE_POSITION_TMS } },
       async ({ app }) => {
         const position = await readActiveSolanaStakePosition(app, account);
-        const earnBackend = await mockEarnPositions(app, position);
-        await openAccountPage({ app, account, mocks: earnBackend });
+        const earnBackend = await observeEarnPositions(app, position);
+        await app.accounts.navigateToAccountByName(account.accountName);
         await app.account.openStakePositionDetails(position);
-        await app.stakePositionDialog.expectDetailsVisible(earnBackend.figures);
+        await app.stakePositionDialog.expectDetailsVisible(await earnBackend.figures());
       },
     );
 
@@ -51,8 +51,7 @@ test.describe("Stake position", () => {
       { tag: tags, annotation: { type: "TMS", description: ACTIVE_POSITION_TMS } },
       async ({ app }) => {
         const position = await readActiveSolanaStakePosition(app, account);
-        const earnBackend = await mockEarnPositions(app, position);
-        await openAccountPage({ app, account, mocks: earnBackend });
+        await app.accounts.navigateToAccountByName(account.accountName);
         await app.account.openStakePositionDetails(position);
         await app.stakePositionDialog.clickDeactivate();
         await app.stakePositionDialog.confirmDeactivation();
@@ -65,13 +64,13 @@ test.describe("Stake position", () => {
       { tag: tags, annotation: { type: "TMS", description: LOAD_ERROR_TMS } },
       async ({ app }) => {
         const position = await readActiveSolanaStakePosition(app, account);
-        const earnBackend = await mockEarnPositionsFailure(app, position);
-        await openAccountPage({ app, account, mocks: earnBackend });
+        const earnBackend = await observeEarnPositions(app, position, { isFailing: true });
+        await app.accounts.navigateToAccountByName(account.accountName);
         await app.account.openStakePositionDetails(position);
         await app.stakePositionDialog.expectErrorState();
         earnBackend.recover();
         await app.stakePositionDialog.clickTryAgain();
-        await app.stakePositionDialog.expectDetailsVisible(earnBackend.figures);
+        await app.stakePositionDialog.expectDetailsVisible(await earnBackend.figures());
       },
     );
   });
@@ -84,10 +83,10 @@ test.describe("Stake position", () => {
       { tag: tags, annotation: { type: "TMS", description: ACTIVE_POSITION_TMS } },
       async ({ app }) => {
         const position = await readActiveSolanaStakePosition(app, account);
-        const earnBackend = await mockEarnPositions(app, position);
-        await openAccountPage({ app, account, mocks: earnBackend });
+        const earnBackend = await observeEarnPositions(app, position);
+        await app.accounts.navigateToAccountByName(account.accountName);
         await app.account.openStakePositionDetails(position);
-        await app.stakePositionDialog.expectDetailsVisible(earnBackend.figures);
+        await app.stakePositionDialog.expectDetailsVisible(await earnBackend.figures());
       },
     );
   });

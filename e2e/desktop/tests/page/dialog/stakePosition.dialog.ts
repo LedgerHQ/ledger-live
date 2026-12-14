@@ -5,12 +5,13 @@ import { step } from "tests/misc/reporters/step";
 
 /** The figures of the details, formatted as the app shows them. */
 export type StakePositionFigures = {
-  totalRewards: string;
-  currentBalance: string;
-  initialDeposit: string;
-  apyBadge: string;
+  totalRewards?: string;
+  currentBalance?: string;
+  /** Absent while the backend does not send the deposited amount: its row is then hidden. */
+  initialDeposit?: string;
+  apyBadge?: string;
   status: string;
-  validatorName: string;
+  validatorName?: string;
 };
 
 /**
@@ -45,15 +46,24 @@ export class StakePositionDialog extends Dialog {
   });
   private readonly detailsFigure = (text: string) => this.details.getByText(text, { exact: true });
 
-  @step("Expect the stake position details to show the mocked figures")
+  @step("Expect the stake position details to show the figures the backend returned")
   async expectDetailsVisible(figures: StakePositionFigures) {
     await expect(this.details).toBeVisible();
-    await expect(this.rewards.getByText(figures.totalRewards, { exact: true })).toBeVisible();
-    await expect(this.detailsFigure(figures.currentBalance)).toBeVisible();
-    await expect(this.detailsFigure(figures.initialDeposit)).toBeVisible();
-    await expect(this.detailsFigure(figures.apyBadge)).toBeVisible();
-    await expect(this.detailsFigure(figures.status)).toBeVisible();
-    await expect(this.detailsFigure(figures.validatorName)).toBeVisible();
+    if (figures.totalRewards !== undefined) {
+      await expect(this.rewards.getByText(figures.totalRewards, { exact: true })).toBeVisible();
+    }
+    for (const figure of [
+      figures.currentBalance,
+      figures.initialDeposit,
+      figures.apyBadge,
+      figures.status,
+      figures.validatorName,
+    ]) {
+      if (figure !== undefined) await expect(this.detailsFigure(figure)).toBeVisible();
+    }
+    if (figures.initialDeposit === undefined) {
+      await expect(this.details.getByText("Initial deposit", { exact: true })).toBeHidden();
+    }
   }
 
   @step("Click `Deactivate` in the stake position details")
