@@ -242,11 +242,6 @@ export const FF_ACCOUNT_DETAIL_ENABLED = {
   accountDetail: { enabled: true, params: { excludedCurrencyIds: [] } },
 } satisfies PartialFeatures;
 
-// Pins the legacy account page, which the `account-detail` preset would otherwise replace.
-export const FF_ACCOUNT_DETAIL_DISABLED = {
-  accountDetail: { enabled: false },
-} satisfies PartialFeatures;
-
 // The account page opens a delegation in the stake position dialog only with `accountPage: true`.
 export const FF_STAKE_POSITION_ACCOUNT_PAGE = {
   ptxEarnSolStaking: { enabled: true, params: { accountPage: true } },

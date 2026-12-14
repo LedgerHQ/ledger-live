@@ -80,37 +80,19 @@ export type EarnPositionsObservation = {
    * read again, so the expected figures follow it. Throws until the app has read the position.
    */
   figures: () => StakePositionFigures;
-  /** Stops failing the reads: the next ones reach the backend. */
-  recover: () => void;
-};
-
-type ObserveOptions = {
-  /** Fails every read, retries included, until `recover`. */
-  isFailing?: boolean;
 };
 
 /**
  * Lets the reads of the position reach the real Earn backend and keeps the row it answers, so the
- * test asserts what the dialog shows against what the backend returned. With `isFailing`, the reads
- * answer 500 until `recover`: the only answer the test makes up.
+ * test asserts what the dialog shows against what the backend returned.
  */
 export async function observeEarnPositions(
   pageHolder: PageHolder,
   position: ActiveSolanaStakePosition,
-  options: ObserveOptions = {},
 ): Promise<EarnPositionsObservation> {
-  let isFailing = options.isFailing ?? false;
   let observed: ObservedStake | undefined;
 
   await pageHolder.getPage().route(STAKES_URL, async route => {
-    if (isFailing) {
-      await route.fulfill({
-        status: 500,
-        headers: { "Access-Control-Allow-Origin": "*" },
-        json: { message: "Internal Server Error" },
-      });
-      return;
-    }
     const response = await route.fetch();
     observed = stakeOf(await response.json().catch(() => undefined), position) ?? observed;
     await route.fulfill({ response });
@@ -122,9 +104,6 @@ export async function observeEarnPositions(
         throw new Error("The backend has not answered with the stake account of the position yet");
       }
       return figuresOf(observed, position);
-    },
-    recover: () => {
-      isFailing = false;
     },
   };
 }

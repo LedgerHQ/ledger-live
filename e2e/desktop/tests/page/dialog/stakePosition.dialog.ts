@@ -15,16 +15,15 @@ export type StakePositionFigures = {
 };
 
 /**
- * The buttons of the dialog have no test id, and two screens show both "Deactivate" and "Try
- * again": each button is found by role and name inside its screen. The device step opens a second
- * dialog over this one, so nothing here goes through the base `content`.
+ * The buttons of the dialog have no test id, and two screens show a "Deactivate" button: each one
+ * is found by role and name inside its screen. The device step opens a second dialog over this
+ * one, so nothing here goes through the base `content`.
  */
 export class StakePositionDialog extends Dialog {
   private readonly dialog = this.page.getByTestId("stake-position-dialog");
   private readonly details = this.dialog.getByTestId("stake-position-details");
   private readonly rewards = this.details.getByTestId("stake-position-rewards");
   private readonly confirmation = this.dialog.getByTestId("stake-position-confirm");
-  private readonly unavailable = this.dialog.getByTestId("stake-position-unavailable");
   private readonly deviceStep = this.page
     .getByTestId("device-intent-executor-dialog")
     .getByTestId("stake-position-signature-continue");
@@ -36,13 +35,6 @@ export class StakePositionDialog extends Dialog {
   private readonly confirmDeactivateButton = this.confirmation.getByRole("button", {
     name: "Deactivate",
     exact: true,
-  });
-  private readonly tryAgainButton = this.dialog.getByRole("button", {
-    name: "Try again",
-    exact: true,
-  });
-  private readonly loadErrorTitle = this.unavailable.getByRole("heading", {
-    name: "We couldn't load this position",
   });
   private readonly detailsFigure = (text: string) => this.details.getByText(text, { exact: true });
 
@@ -93,15 +85,5 @@ export class StakePositionDialog extends Dialog {
   @step("Expect the device step of the stake position")
   async expectDeviceStep() {
     await expect(this.deviceStep).toBeVisible({ timeout: TIMEOUT.xlarge });
-  }
-
-  @step("Expect the stake position load error")
-  async expectErrorState() {
-    await expect(this.loadErrorTitle).toBeVisible();
-  }
-
-  @step("Click `Try again` in the stake position dialog")
-  async clickTryAgain() {
-    await this.tryAgainButton.click();
   }
 }
