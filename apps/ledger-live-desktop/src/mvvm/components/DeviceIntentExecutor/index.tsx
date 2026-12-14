@@ -44,6 +44,7 @@ type Props<JobState, Input, ExtraProps, Result = undefined> = Omit<
    * Generic analytics bag merged into the deviceUxV2 funnel events emitted by this flow.
    */
   analyticsProperties?: DeviceIntentTrackingProperties;
+  contentWhileDisabled?: React.ReactNode;
 };
 
 const platformConfig: ExecutorPlatformConfiguration<InitializationInput, InitializerConfig> = {
@@ -57,6 +58,7 @@ const platformConfig: ExecutorPlatformConfiguration<InitializationInput, Initial
 export function DeviceIntentExecutor<JobState, Input, ExtraProps, Result = undefined>(
   props: Props<JobState, Input, ExtraProps, Result>,
 ): React.ReactElement | null {
+  const { contentWhileDisabled, ...executorProps } = props;
   const {
     wrappedProps,
     hasHeaderOverride,
@@ -66,31 +68,54 @@ export function DeviceIntentExecutor<JobState, Input, ExtraProps, Result = undef
     onHeaderClosePressed,
     onOverlayDismiss,
     onEscapeKeyDown,
-  } = useDeviceIntentExecutorViewModel(props);
+  } = useDeviceIntentExecutorViewModel(executorProps);
+  const showsContentWhileDisabled = !executorProps.enabled && contentWhileDisabled !== undefined;
 
-  if (!wrappedProps.enabled) return null;
+  if (!wrappedProps.enabled && !showsContentWhileDisabled) return null;
+
+  const closeContentWhileDisabled = () => executorProps.onUserCancel(null);
 
   return (
-    <Dialog open={wrappedProps.enabled} onOpenChange={onOpenChange} height="fit">
+    <Dialog
+      open
+      onOpenChange={
+        showsContentWhileDisabled
+          ? open => {
+              if (!open) closeContentWhileDisabled();
+            }
+          : onOpenChange
+      }
+      height="fit"
+    >
       <DialogContent
         aria-describedby={undefined}
         className="max-h-[90vh] w-[400px] p-0 text-base"
         data-testid="device-intent-executor-dialog"
-        onPointerDownOutside={onOverlayDismiss}
-        onEscapeKeyDown={onEscapeKeyDown}
+        onPointerDownOutside={showsContentWhileDisabled ? undefined : onOverlayDismiss}
+        onEscapeKeyDown={showsContentWhileDisabled ? undefined : onEscapeKeyDown}
       >
         <DialogBackgroundToneProvider>
           <DeviceIntentTrackingProvider value={trackingContextValue}>
             <DeviceIntentExecutorHeaderContext.Provider value={headerContextValue}>
               {!hasHeaderOverride && (
-                <DialogHeader density="compact" onClose={onHeaderClosePressed} className="!mb-0" />
+                <DialogHeader
+                  density="compact"
+                  onClose={
+                    showsContentWhileDisabled ? closeContentWhileDisabled : onHeaderClosePressed
+                  }
+                  className="!mb-0"
+                />
               )}
               <DialogBody className="!mb-0 flex min-h-0 flex-col px-24 pb-24">
-                <BaseDeviceIntentExecutor
-                  {...wrappedProps}
-                  platformConfig={platformConfig}
-                  initializerConfig={wrappedProps.initializerConfig}
-                />
+                {showsContentWhileDisabled ? (
+                  contentWhileDisabled
+                ) : (
+                  <BaseDeviceIntentExecutor
+                    {...wrappedProps}
+                    platformConfig={platformConfig}
+                    initializerConfig={wrappedProps.initializerConfig}
+                  />
+                )}
               </DialogBody>
             </DeviceIntentExecutorHeaderContext.Provider>
           </DeviceIntentTrackingProvider>
