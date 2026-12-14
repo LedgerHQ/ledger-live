@@ -21,7 +21,7 @@ export function getProxyURL(url: string, customBuySellUiAppId?: string) {
     ? [customBuySellUiAppId, BUY_SELL_UI_APP_ID]
     : [BUY_SELL_UI_APP_ID];
 
-  // This is to handle links set in the useFromAmountStatusMessage in LLC.
+  // Handles `ledgerlive://platform/<buy-sell app id>` links.
   // Also handles a difference in paths between LLD on LLD /platform/:app_id
   // but on LLM /discover/:app_id
   if (hostname === "platform" && buySellAppIds.includes(platform)) {

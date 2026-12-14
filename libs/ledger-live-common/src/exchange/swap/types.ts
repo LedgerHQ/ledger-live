@@ -52,62 +52,6 @@ export type ExchangeRate = {
 
 type ExchangeProviderType = "CEX" | "DEX";
 
-type ExchangeRateCommonRaw = {
-  provider: string;
-  providerType: ExchangeProviderType;
-  from: string;
-  to: string;
-  amountFrom: string;
-  amountRequested?: string;
-  amountTo: string;
-  payoutNetworkFees: string;
-  status: "success";
-  errorCode?: number;
-  errorMessage?: string;
-  providerURL?: string;
-};
-
-type ExchangeRateFloatRateRaw = ExchangeRateCommonRaw & {
-  tradeMethod: "float";
-  rateId?: string;
-  minAmountFrom: string;
-  maxAmountFrom?: string;
-};
-
-type ExchangeRateFixedRateRaw = ExchangeRateCommonRaw & {
-  tradeMethod: "fixed";
-  rateId: string;
-  expirationTime: string;
-  rate: string;
-};
-
-type ExchangeRateErrorCommon = {
-  status: "error";
-  tradeMethod: TradeMethod;
-  from: string;
-  to: string;
-  providerType: ExchangeProviderType;
-  provider: string;
-};
-
-export type ExchangeRateErrorDefault = ExchangeRateErrorCommon & {
-  errorCode: number;
-  errorMessage: string;
-};
-
-type ExchangeRateErrorMinMaxAmount = ExchangeRateErrorCommon & {
-  amountRequested: string;
-  minAmountFrom: string;
-  maxAmountFrom: string;
-};
-
-export type ExchangeRateErrors = ExchangeRateErrorDefault | ExchangeRateErrorMinMaxAmount;
-
-export type ExchangeRateResponseRaw =
-  | ExchangeRateFloatRateRaw
-  | ExchangeRateFixedRateRaw
-  | ExchangeRateErrors;
-
 export type TradeMethod = "fixed" | "float";
 
 export type ExchangeRateRaw = {
@@ -301,11 +245,6 @@ export type SwapSelectorStateType = {
   amount: BigNumber | undefined;
 };
 
-export type OnNoRatesCallback = (arg: {
-  fromState: SwapSelectorStateType;
-  toState: SwapSelectorStateType;
-}) => void;
-
 export type OnBeforeFetchRates = () => void;
 
 export type RatesReducerState = {
@@ -321,7 +260,6 @@ export type SwapDataType = {
   isMaxLoading: boolean;
   isSwapReversable: boolean;
   rates: RatesReducerState;
-  refetchRates: () => void;
   updateSelectedRate: (selected?: ExchangeRate) => void;
   targetAccounts?: Account[];
   countdown: undefined | number;
