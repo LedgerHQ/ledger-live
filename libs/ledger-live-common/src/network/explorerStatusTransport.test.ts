@@ -1,3 +1,5 @@
+import { delay, http, HttpResponse } from "msw";
+import { setupServer } from "msw/node";
 import {
   EXPLORER_PROBE_TIMEOUT_MS,
   getExplorerStatusTransport,
@@ -6,37 +8,36 @@ import {
 
 const url = "https://explorer.example/api/v2/config/backend-version";
 const defaultTransport = getExplorerStatusTransport();
+const server = setupServer();
+
+beforeAll(() => {
+  server.listen({ onUnhandledRequest: "error" });
+});
+
+afterAll(() => {
+  server.close();
+});
 
 describe("explorer status transport", () => {
   afterEach(() => {
     jest.useRealTimers();
-    jest.restoreAllMocks();
+    server.resetHandlers();
     setExplorerStatusTransport(defaultTransport);
   });
 
-  it("returns only the status of a GET request that can be aborted", async () => {
-    const fetchSpy = jest
-      .spyOn(globalThis, "fetch")
-      .mockResolvedValue(new Response(null, { status: 403 }));
+  it("returns the status of a GET request", async () => {
+    server.use(http.get(url, () => new HttpResponse(null, { status: 403 })));
 
     await expect(defaultTransport(url)).resolves.toBe(403);
-
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
-    expect(fetchSpy).toHaveBeenCalledWith(
-      url,
-      expect.objectContaining({ method: "GET", signal: expect.any(AbortSignal) }),
-    );
   });
 
   it("aborts the request once the timeout has elapsed", async () => {
-    jest.useFakeTimers();
-    jest.spyOn(globalThis, "fetch").mockImplementation(
-      (_input, init) =>
-        new Promise((_resolve, reject) => {
-          init?.signal?.addEventListener("abort", () =>
-            reject(new DOMException("aborted", "AbortError")),
-          );
-        }),
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask", "nextTick", "setImmediate"] });
+    server.use(
+      http.get(url, async () => {
+        await delay("infinite");
+        return new HttpResponse(null, { status: 200 });
+      }),
     );
 
     const outcome = defaultTransport(url).catch((error: unknown) => error);
