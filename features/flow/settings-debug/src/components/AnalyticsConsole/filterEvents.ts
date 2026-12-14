@@ -1,11 +1,11 @@
-import type { LoggableEventRenderable, SourceFilter } from "./types";
+import type { LoggableEventRenderable, SourceFilter } from "./AnalyticsConsoleView.types";
 
 const matchesSourceFilter = (
   event: LoggableEventRenderable,
   sourceFilter: SourceFilter,
 ): boolean => {
-  if (sourceFilter === "desktop") return !event.source;
-  if (sourceFilter === "live-apps") return Boolean(event.source);
+  if (sourceFilter === "app") return !event.source;
+  if (sourceFilter === "wallet-apps") return Boolean(event.source);
   return true;
 };
 
@@ -27,6 +27,8 @@ const getEventNameScore = (event: LoggableEventRenderable, normalizedQuery: stri
   return 0;
 };
 
+export const isSyncEventName = (eventName: string): boolean => eventName.startsWith("Sync");
+
 export const filterAnalyticsEvents = (
   items: LoggableEventRenderable[],
   options: { hideSyncEvents: boolean; searchQuery: string; sourceFilter?: SourceFilter },
@@ -36,7 +38,7 @@ export const filterAnalyticsEvents = (
 
   const baseFiltered = items.filter(
     event =>
-      !(options.hideSyncEvents && event.eventName.startsWith("Sync")) &&
+      !(options.hideSyncEvents && isSyncEventName(event.eventName)) &&
       matchesSourceFilter(event, sourceFilter),
   );
 

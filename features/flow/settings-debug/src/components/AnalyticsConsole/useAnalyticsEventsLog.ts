@@ -1,24 +1,38 @@
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { map } from "rxjs/operators";
 import { analyticsEvents$ } from "@shared/analytics";
-import { webview } from "~/renderer/bridge";
-import type { LoggableEventRenderable } from "./types";
+import type { WalletAppAnalyticsEvent } from "./AnalyticsConsole.types";
+import type { LoggableEventRenderable } from "./AnalyticsConsoleView.types";
 
-export default function useAnalyticsEventsLog(limit = 200) {
+type UseAnalyticsEventsLogParams = Readonly<{
+  limit?: number;
+  subscribeWalletAppEvents?: (listener: (event: WalletAppAnalyticsEvent) => void) => () => void;
+}>;
+
+export function useAnalyticsEventsLog({
+  limit = 200,
+  subscribeWalletAppEvents,
+}: UseAnalyticsEventsLogParams = {}) {
   const id = useRef(0);
   const [items, setItems] = useState<LoggableEventRenderable[]>([]);
+
   const addItem = useCallback(
     (item: LoggableEventRenderable) => {
-      setItems(currentItems => [...currentItems.slice(-(limit - 1)), item]);
+      setItems(currentItems => {
+        if (limit <= 0) return [];
+        if (limit === 1) return [item];
+        return [...currentItems.slice(-(limit - 1)), item];
+      });
     },
     [limit],
   );
+
   useEffect(() => {
     const subscription = analyticsEvents$
       .pipe(map(item => ({ ...item, id: ++id.current })))
       .subscribe(addItem);
 
-    const unsubscribeWebview = webview.onAnalyticsEvent(event => {
+    const unsubscribeWalletApp = subscribeWalletAppEvents?.(event => {
       addItem({
         id: ++id.current,
         eventName: event.eventName,
@@ -31,9 +45,9 @@ export default function useAnalyticsEventsLog(limit = 200) {
 
     return () => {
       subscription.unsubscribe();
-      unsubscribeWebview();
+      unsubscribeWalletApp?.();
     };
-  }, [addItem]);
+  }, [addItem, subscribeWalletAppEvents]);
 
   const clearItems = useCallback(() => {
     setItems([]);

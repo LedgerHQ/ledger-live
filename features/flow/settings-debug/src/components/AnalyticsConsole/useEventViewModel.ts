@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import type { LoggableEventRenderable } from "./types";
+import type { LoggableEventRenderable } from "./AnalyticsConsoleView.types";
 
 export type UseEventViewModelProps = LoggableEventRenderable & {
   showExtraProps?: boolean;
@@ -22,7 +22,9 @@ export function useEventViewModel({
 
     return Object.entries(propertiesToDisplay)
       .map(([key, value]) => {
-        if (Array.isArray(value)) {
+        const isFlatArray =
+          Array.isArray(value) && value.every(item => item === null || typeof item !== "object");
+        if (isFlatArray) {
           return `${key}: [${value.join(", ")}]`;
         }
         return `${key}: ${JSON.stringify(value, null, 2)}`;
