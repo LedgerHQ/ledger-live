@@ -65,6 +65,7 @@ function toApiOperations(tx: NativeTransfer, accountHash: string): Operation[] {
       hash: tx.deploy_hash,
       block: { height: tx.block_height, hash: tx.block_hash, time: date },
       fees: BigInt(tx.cost),
+      feesAsset: { type: "native" },
       feesPayer: fromAccount,
       date,
       failed: Boolean(tx.error_message),
