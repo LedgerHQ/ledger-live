@@ -12,6 +12,7 @@ import {
 import type { AssetDetailNewsViewProps } from "./AssetDetailNewsView.types";
 
 const CARD_WIDTH = 343;
+const PAGE_GUTTER = 16;
 
 export function AssetDetailNewsView({ title, cards, onOpenNews }: AssetDetailNewsViewProps) {
   if (cards.length === 0) return null;
@@ -23,7 +24,13 @@ export function AssetDetailNewsView({ title, cards, onOpenNews }: AssetDetailNew
           <SubheaderTitle>{title}</SubheaderTitle>
         </SubheaderRow>
       </Subheader>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ marginHorizontal: -PAGE_GUTTER }}
+        contentContainerStyle={{ paddingHorizontal: PAGE_GUTTER }}
+        testID="asset-detail-news-cards"
+      >
         <Box lx={{ flexDirection: "row", gap: "s8" }}>
           {cards.map(card => (
             <MediaBanner

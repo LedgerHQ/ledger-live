@@ -11,6 +11,8 @@ import {
 import { Globe } from "@ledgerhq/lumen-ui-rnative/symbols";
 import type { AssetDetailAboutViewProps } from "./AssetDetailAboutView.types";
 
+const PAGE_GUTTER = 16;
+
 export function AssetDetailAboutView({
   title,
   description,
@@ -46,6 +48,8 @@ export function AssetDetailAboutView({
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
+        style={{ marginHorizontal: -PAGE_GUTTER }}
+        contentContainerStyle={{ paddingHorizontal: PAGE_GUTTER }}
         testID="asset-detail-about-links"
       >
         <Box lx={{ flexDirection: "row", gap: "s8" }}>
