@@ -165,19 +165,25 @@ describe("Agent Intent", () => {
       ]);
     });
 
-    it("should explain Ledger Sync from the empty list", async () => {
+    it("should explain Ledger Sync each time its card opens from the empty list", async () => {
       server.use(
         http.get(`${AGENT_INTENT_MOCK_BFF_URL}/v1/agent-profiles`, () => HttpResponse.json([])),
       );
       const { user } = render(<AgentIntentNavigator />);
 
-      await user.press(await screen.findByText("Ledger Agent Intent relies on Ledger Sync"));
+      const explanation =
+        "Ledger Agent Intent uses Ledger Sync to securely retrieve your crypto accounts.";
+      const cardTitle = await screen.findByText("Ledger Agent Intent relies on Ledger Sync");
 
-      expect(
-        await screen.findByText(
-          "Ledger Agent Intent uses Ledger Sync to securely retrieve your crypto accounts.",
-        ),
-      ).toBeVisible();
+      await user.press(cardTitle);
+      expect(await screen.findByText(explanation)).toBeVisible();
+
+      await user.press(screen.getByText("Ledger Agent Intent relies on Ledger Sync"));
+      expect(screen.queryByText(explanation)).toBeNull();
+
+      await user.press(screen.getByText("Ledger Agent Intent relies on Ledger Sync"));
+      expect(await screen.findByText(explanation)).toBeVisible();
+      expect(screen.getByText("First time using Ledger Sync?")).toBeVisible();
     });
 
     it("should open the setup guide from the security model of the empty list", async () => {

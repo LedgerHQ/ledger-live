@@ -204,11 +204,31 @@ describe("Agents (Native)", () => {
     expect(screen.getByTestId("agent-intent-guide-ledger-sync")).toHaveProp("expanded", false);
   });
 
+  it("should show the Ledger Sync explanation each time its card is opened", async () => {
+    listProfiles.mockImplementation(() => HttpResponse.json([]));
+    const user = userEvent.setup();
+    renderAgents();
+    const ledgerSync = await screen.findByTestId("agent-intent-guide-ledger-sync");
+    expect(screen.queryByText("Already activated Ledger Sync?")).toBeNull();
+
+    await user.press(ledgerSync);
+    expect(screen.getByText("Already activated Ledger Sync?")).toBeVisible();
+
+    await user.press(screen.getByTestId("agent-intent-guide-ledger-sync"));
+    expect(screen.queryByText("Already activated Ledger Sync?")).toBeNull();
+
+    await user.press(screen.getByTestId("agent-intent-guide-ledger-sync"));
+    expect(screen.getByText("Already activated Ledger Sync?")).toBeVisible();
+    expect(screen.getByText("First time using Ledger Sync?")).toBeVisible();
+  });
+
   it("should keep the empty state actions in a scroll view for small screens", async () => {
     listProfiles.mockImplementation(() => HttpResponse.json([]));
+    const user = userEvent.setup();
     renderAgents();
 
     const emptyState = await screen.findByTestId("agent-intent-empty");
+    await user.press(within(emptyState).getByTestId("agent-intent-guide-security-model"));
 
     expect(within(emptyState).getByTestId("agent-intent-copy-prompt")).toBeVisible();
     expect(within(emptyState).getByTestId("agent-intent-how-it-works")).toBeVisible();

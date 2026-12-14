@@ -5,7 +5,6 @@ import {
   Button,
   Card,
   CardContent,
-  CardContentDescription,
   CardContentTitle,
   CardFooter,
   CardHeader,
@@ -33,7 +32,7 @@ import {
   AGENT_SOURCES_SHOWCASE,
   type AgentPromptExample,
 } from "./agentPromptExamples";
-import halftoneSource from "../../assets/agentsHalftone.jpg";
+import halftoneSource from "../../assets/agentsHalftone.webp";
 
 const COLLAPSED_PROMPT_LINES = 3;
 const EXAMPLE_CARD_WIDTH = 280;
@@ -49,7 +48,7 @@ function Halftone() {
   return (
     <Box
       pointerEvents="none"
-      style={{ position: "absolute", top: 0, left: 0, width: "100%", aspectRatio: 380 / 704 }}
+      style={{ position: "absolute", top: 0, left: 0, right: 0, aspectRatio: 380 / 704 }}
       lx={{ overflow: "hidden" }}
     >
       <Image
@@ -106,7 +105,7 @@ function Hero({
         gap: "s24",
         padding: "s24",
         borderRadius: "2xl",
-        backgroundColor: "muted",
+        backgroundColor: "disabled",
         overflow: "hidden",
       }}
     >
@@ -295,21 +294,23 @@ function Guide({
                 </CardContent>
               </CardLeading>
             </CardHeader>
-            <CardFooter appearance="no-background">
-              <Box lx={{ gap: "s8", alignItems: "flex-start" }}>
-                <Text typography="body3" lx={{ color: "muted" }}>
-                  {t("agentIntent.hub.empty.description")}
-                </Text>
-                <Button
-                  appearance="gray"
-                  size="sm"
-                  onPress={onHowItWorks}
-                  testID="agent-intent-how-it-works"
-                >
-                  {t("agentIntent.hub.empty.howItWorks")}
-                </Button>
-              </Box>
-            </CardFooter>
+            {expandedGuideCard === "securityModel" ? (
+              <CardFooter appearance="no-background">
+                <Box lx={{ gap: "s8", alignItems: "flex-start" }}>
+                  <Text typography="body3" lx={{ color: "muted" }}>
+                    {t("agentIntent.hub.empty.description")}
+                  </Text>
+                  <Button
+                    appearance="gray"
+                    size="sm"
+                    onPress={onHowItWorks}
+                    testID="agent-intent-how-it-works"
+                  >
+                    {t("agentIntent.hub.empty.howItWorks")}
+                  </Button>
+                </Box>
+              </CardFooter>
+            ) : null}
           </Card>
           <Card
             type="expandable"
@@ -326,23 +327,25 @@ function Guide({
                 </CardContent>
               </CardLeading>
             </CardHeader>
-            <CardFooter appearance="no-background">
-              <Box lx={{ gap: "s12" }}>
-                <Text typography="body3" lx={{ color: "muted" }}>
-                  {t("agentIntent.hub.empty.guide.ledgerSync.description")}
-                </Text>
-                {(["activated", "firstTime"] as const).map(key => (
-                  <CardContent key={key}>
-                    <CardContentTitle>
-                      {t(`agentIntent.hub.empty.guide.ledgerSync.${key}.title`)}
-                    </CardContentTitle>
-                    <CardContentDescription>
-                      {t(`agentIntent.hub.empty.guide.ledgerSync.${key}.description`)}
-                    </CardContentDescription>
-                  </CardContent>
-                ))}
-              </Box>
-            </CardFooter>
+            {expandedGuideCard === "ledgerSync" ? (
+              <CardFooter appearance="no-background">
+                <Box lx={{ gap: "s12" }}>
+                  <Text typography="body3" lx={{ color: "muted" }}>
+                    {t("agentIntent.hub.empty.guide.ledgerSync.description")}
+                  </Text>
+                  {(["activated", "firstTime"] as const).map(key => (
+                    <Box key={key}>
+                      <Text typography="body3SemiBold" lx={{ color: "base" }}>
+                        {t(`agentIntent.hub.empty.guide.ledgerSync.${key}.title`)}
+                      </Text>
+                      <Text typography="body3" lx={{ color: "muted" }}>
+                        {t(`agentIntent.hub.empty.guide.ledgerSync.${key}.description`)}
+                      </Text>
+                    </Box>
+                  ))}
+                </Box>
+              </CardFooter>
+            ) : null}
           </Card>
         </Box>
       </Box>
@@ -361,28 +364,30 @@ export function AgentsEmptyView({
   onToggleGuideCard,
 }: AgentsEmptyViewProps) {
   return (
-    <ScrollView
-      contentContainerStyle={{
-        paddingTop: 16,
-        paddingHorizontal: SCREEN_PADDING,
-        paddingBottom: 32,
-      }}
-      testID="agent-intent-empty"
-    >
-      <Box lx={{ gap: "s40" }}>
-        <Hero
-          prompt={prompt}
-          isPromptExpanded={isPromptExpanded}
-          onTogglePrompt={onTogglePrompt}
-          onCopyPrompt={onCopyPrompt}
-        />
-        <Examples onCopyExample={onCopyExample} />
-        <Guide
-          onHowItWorks={onHowItWorks}
-          expandedGuideCard={expandedGuideCard}
-          onToggleGuideCard={onToggleGuideCard}
-        />
-      </Box>
-    </ScrollView>
+    <Box lx={{ flex: 1, backgroundColor: "canvas" }} testID="agent-intent-empty-page">
+      <ScrollView
+        contentContainerStyle={{
+          paddingTop: 16,
+          paddingHorizontal: SCREEN_PADDING,
+          paddingBottom: 32,
+        }}
+        testID="agent-intent-empty"
+      >
+        <Box lx={{ gap: "s40" }}>
+          <Hero
+            prompt={prompt}
+            isPromptExpanded={isPromptExpanded}
+            onTogglePrompt={onTogglePrompt}
+            onCopyPrompt={onCopyPrompt}
+          />
+          <Examples onCopyExample={onCopyExample} />
+          <Guide
+            onHowItWorks={onHowItWorks}
+            expandedGuideCard={expandedGuideCard}
+            onToggleGuideCard={onToggleGuideCard}
+          />
+        </Box>
+      </ScrollView>
+    </Box>
   );
 }

@@ -1,4 +1,4 @@
-declare module "*.jpg" {
+declare module "*.webp" {
   const src: number;
   export default src;
 }
