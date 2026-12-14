@@ -40,6 +40,17 @@ jest.mock("LLD/features/LedgerSyncEntryPoints/hooks/useActivationDrawer", () => 
   })),
 }));
 
+const renderWithDeviceOnboarding = (params: Record<string, boolean>) =>
+  renderHook(() => useWelcomeViewModel(), {
+    initialState: {
+      settings: { ...INITIAL_STATE, hasCompletedOnboarding: false },
+      ...withFlagOverrides({
+        lwdWallet40: { enabled: true, params: { lazyOnboarding: false } },
+        deviceOnboarding: { enabled: true, params },
+      }),
+    },
+  });
+
 const mockedUseNavigate = useNavigate as jest.MockedFunction<typeof useNavigate>;
 
 describe("useWelcomeViewModel", () => {
@@ -142,6 +153,31 @@ describe("useWelcomeViewModel", () => {
           }),
         },
       });
+
+      act(() => {
+        result.current.handleGetStarted();
+      });
+
+      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/select-device");
+    });
+  });
+
+  describe("handleGetStarted with the new device onboarding", () => {
+    it.each(["connectUnseededDevice", "connectSeededDevice"])(
+      "should open the connect screen when %s is on",
+      param => {
+        const { result } = renderWithDeviceOnboarding({ [param]: true });
+
+        act(() => {
+          result.current.handleGetStarted();
+        });
+
+        expect(mockNavigate).toHaveBeenCalledWith("/onboarding/device-onboarding");
+      },
+    );
+
+    it("should keep the device selection when no device can enter the new onboarding", () => {
+      const { result } = renderWithDeviceOnboarding({});
 
       act(() => {
         result.current.handleGetStarted();

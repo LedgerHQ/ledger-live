@@ -75,6 +75,7 @@ export const urls = {
   trackingPolicy:
     "https://shop.ledger.com/pages/ledger-live-tracking-policy?utm_source=ledger_live_desktop&utm_medium=self_referral&utm_content=privacy",
   troubleshootingUSB: "https://support.ledger.com/article/115005165269-zd",
+  pairingIssues: "https://support.ledger.com/article/360025864773-zd",
   troubleshootingCrash: "https://support.ledger.com/article/360012598060-zd",
   appSupport: "https://support.ledger.com/topic?topic=crypto-assets",
   coinControl: "https://support.ledger.com/article/360015996580-zd",

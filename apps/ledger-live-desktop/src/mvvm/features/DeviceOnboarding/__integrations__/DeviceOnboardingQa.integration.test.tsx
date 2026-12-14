@@ -10,6 +10,7 @@ import { PREVIEW_MODELS } from "../screens/DeviceOnboardingQa/SetupPreview/previ
 import { t } from "~/renderer/i18n/init";
 
 jest.mock("@ledgerhq/live-dmk-desktop", () => ({
+  ...jest.requireActual("@ledgerhq/live-dmk-desktop"),
   ConnectDeviceUIStateTypes: {},
   DeviceManagementKitTransport: {
     open: () => new Promise(() => undefined),

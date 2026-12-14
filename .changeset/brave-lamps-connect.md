@@ -1,5 +1,5 @@
 ---
-"@ledgerhq/live-dmk-shared": minor
+"ledger-live-desktop": minor
 ---
 
-Add an opt-in autoConnect input to connectNewDevice that connects to the only available device
+Start the new device onboarding with the ConnectNewDevice screen, behind the deviceOnboarding flag

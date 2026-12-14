@@ -13,6 +13,9 @@ import { TrackScreen } from "@shared/analytics-react";
 import { track } from "@shared/analytics";
 import OnboardingNavHeader from "../../OnboardingNavHeader";
 import { hasCompletedOnboardingSelector } from "~/renderer/reducers/settings";
+import { useLocalizedUrl } from "~/renderer/hooks/useLocalizedUrls";
+import { openURL } from "~/renderer/linking";
+import { urls } from "~/config/urls";
 import { OnboardingContext } from "../../OnboardingContext";
 
 const SelectDeviceContainer = styled(Flex).attrs({
@@ -40,6 +43,9 @@ export function SelectDevice() {
   const { setDeviceModelId } = useContext(OnboardingContext);
   const hasCompletedOnboarding = useSelector(hasCompletedOnboardingSelector);
   const fromQuickAction = !!location.state?.fromQuickAction;
+  // Opened from "I don't see my device" of the new device onboarding.
+  const missingDevice = !!location.state?.missingDevice;
+  const pairingIssuesUrl = useLocalizedUrl(urls.pairingIssues);
   const isTouchscreenCounterfeitWarningEnabled =
     useFeature("lwdOnboardingCounterfeitWarningTouchscreens")?.enabled === true;
   const [warningDeviceModelId, setWarningDeviceModelId] = useState<DeviceModelId | null>(null);
@@ -57,9 +63,26 @@ export function SelectDevice() {
     [navigate, setDeviceModelId],
   );
 
+  const handleMissingDeviceSelect = useCallback(
+    (deviceModelId: DeviceModelId) => {
+      if (isSyncOnboardingSupported(deviceModelId)) {
+        openURL(pairingIssuesUrl);
+        return;
+      }
+      // Replace: back from the old onboarding must not open the new one again.
+      setDeviceModelId(deviceModelId);
+      navigate("/onboarding/select-use-case", { replace: true });
+    },
+    [navigate, pairingIssuesUrl, setDeviceModelId],
+  );
+
   const handleDeviceSelect = useCallback(
     (deviceModelId: DeviceModelId) => {
       track("Onboarding Device - Selection", { deviceModelId, flow: "Onboarding" });
+      if (missingDevice) {
+        handleMissingDeviceSelect(deviceModelId);
+        return;
+      }
       if (isTouchscreenCounterfeitWarningEnabled && isSyncOnboardingSupported(deviceModelId)) {
         setWarningDeviceModelId(deviceModelId);
         setIsWarningOpen(true);
@@ -67,7 +90,12 @@ export function SelectDevice() {
       }
       proceedWithDevice(deviceModelId);
     },
-    [isTouchscreenCounterfeitWarningEnabled, proceedWithDevice],
+    [
+      handleMissingDeviceSelect,
+      isTouchscreenCounterfeitWarningEnabled,
+      missingDevice,
+      proceedWithDevice,
+    ],
   );
 
   const handleCounterfeitWarningProceed = useCallback(() => {
@@ -85,15 +113,19 @@ export function SelectDevice() {
     <SelectDeviceContainer>
       <TrackScreen category="Onboarding Device - Selection" flow="Onboarding" />
       <OnboardingNavHeader
-        onClickPrevious={() =>
+        onClickPrevious={() => {
+          if (missingDevice) {
+            navigate(-1);
+            return;
+          }
           navigate(
             fromQuickAction
               ? "/"
               : hasCompletedOnboarding
                 ? "/settings/help"
                 : "/onboarding/welcome",
-          )
-        }
+          );
+        }}
       />
       <DeviceSelector onClick={handleDeviceSelect} />
       <TitleText variant="h1">{t("onboarding.screens.selectDevice.title")}</TitleText>

@@ -1,4 +1,9 @@
-import { FIRMWARE_RECOVERY_PATH, FirmwareRecovery } from "LLD/features/DeviceOnboarding";
+import {
+  DEVICE_ONBOARDING_CONNECT_PATH,
+  DeviceOnboardingConnect,
+  FIRMWARE_RECOVERY_PATH,
+  FirmwareRecovery,
+} from "LLD/features/DeviceOnboarding";
 import React, { useEffect, useState, useRef } from "react";
 import { Routes, Route } from "react-router";
 import { CSSTransition } from "react-transition-group";
@@ -93,6 +98,7 @@ export function Onboarding() {
               <Route index element={<Welcome />} />
               <Route path="welcome" element={<Welcome />} />
               <Route path="select-device" element={<SelectDevice />} />
+              <Route path={DEVICE_ONBOARDING_CONNECT_PATH} element={<DeviceOnboardingConnect />} />
               <Route path="sync/*" element={<SyncOnboarding />} />
               <Route path={FIRMWARE_RECOVERY_PATH} element={<FirmwareRecovery />} />
               <Route

@@ -16,12 +16,17 @@ import { EntryPoint } from "LLD/features/AnalyticsOptInPrompt/types/AnalyticsOpt
 import { useActivationDrawer } from "LLD/features/LedgerSyncEntryPoints/hooks/useActivationDrawer";
 import { trustchainSelector } from "@ledgerhq/ledger-key-ring-protocol/store";
 import { useWalletFeaturesConfig } from "@features/platform-feature-flags";
+import {
+  DEVICE_ONBOARDING_CONNECT_ROUTE,
+  useOpensDeviceOnboarding,
+} from "LLD/features/DeviceOnboarding";
 
 export function useWelcomeViewModel() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const { shouldUseLazyOnboarding } = useWalletFeaturesConfig("desktop");
+  const opensDeviceOnboarding = useOpensDeviceOnboarding();
 
   // URLs
   const urlReborn = useLocalizedUrl(urls.reborn);
@@ -101,10 +106,12 @@ export function useWelcomeViewModel() {
 
     if (shouldUseLazyOnboarding) {
       skipOnboarding();
+    } else if (opensDeviceOnboarding) {
+      navigate(DEVICE_ONBOARDING_CONNECT_ROUTE);
     } else {
       navigate("/onboarding/select-device");
     }
-  }, [navigate, shouldUseLazyOnboarding, skipOnboarding]);
+  }, [navigate, opensDeviceOnboarding, shouldUseLazyOnboarding, skipOnboarding]);
 
   // Analytics opt-in prompt
   const {

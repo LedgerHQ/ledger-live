@@ -5,6 +5,7 @@ import { track } from "@shared/analytics";
 import { COUNTERFEIT_WARNING_PAGE } from "LLD/features/Onboarding/components/CounterfeitWarningDialog/analytics";
 
 const mockNavigate = jest.fn();
+let mockLocationState: unknown = null;
 
 jest.mock("@shared/analytics", () => ({
   ...jest.requireActual("@shared/analytics"),
@@ -14,8 +15,22 @@ jest.mock("@shared/analytics", () => ({
 jest.mock("react-router", () => ({
   ...jest.requireActual<typeof import("react-router")>("react-router"),
   useNavigate: () => mockNavigate,
+  useLocation: () => ({
+    ...jest.requireActual<typeof import("react-router")>("react-router").useLocation(),
+    state: mockLocationState,
+  }),
 }));
 
+jest.mock("~/renderer/linking", () => ({
+  openURL: jest.fn(),
+}));
+
+jest.mock("~/renderer/hooks/useLocalizedUrls", () => ({
+  useLocalizedUrl: (url: string) => url,
+}));
+
+import { openURL } from "~/renderer/linking";
+import { urls } from "~/config/urls";
 import { OnboardingContext } from "../../../OnboardingContext";
 import { SelectDevice } from "../index";
 
@@ -41,6 +56,7 @@ const TOUCHSCREEN_WARNING_ON = {
 describe("SelectDevice counterfeit warning gate", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockLocationState = null;
   });
 
   it.each([DeviceModelId.stax, DeviceModelId.europa, DeviceModelId.apex])(
@@ -114,4 +130,45 @@ describe("SelectDevice counterfeit warning gate", () => {
       expect(mockNavigate).toHaveBeenCalledWith("/onboarding/select-use-case");
     },
   );
+});
+
+describe("SelectDevice in missing device mode", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockLocationState = { missingDevice: true };
+  });
+
+  it.each([DeviceModelId.stax, DeviceModelId.europa, DeviceModelId.apex])(
+    "should open the pairing help and stay on the list for %s",
+    async deviceModelId => {
+      const { user } = renderSelectDevice(TOUCHSCREEN_WARNING_ON);
+
+      await user.click(screen.getByTestId(`v3-device-${deviceModelId}`));
+
+      expect(openURL).toHaveBeenCalledWith(urls.pairingIssues);
+      expect(screen.queryByTestId("counterfeit-warning-dialog")).not.toBeInTheDocument();
+      expect(mockNavigate).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([DeviceModelId.nanoS, DeviceModelId.nanoSP, DeviceModelId.nanoX])(
+    "should start the old onboarding for %s without a way back to the new one",
+    async deviceModelId => {
+      const { user, setDeviceModelId } = renderSelectDevice();
+
+      await user.click(screen.getByTestId(`v3-device-${deviceModelId}`));
+
+      expect(setDeviceModelId).toHaveBeenCalledWith(deviceModelId);
+      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/select-use-case", { replace: true });
+      expect(openURL).not.toHaveBeenCalled();
+    },
+  );
+
+  it("should go back to the connect screen", async () => {
+    const { user } = renderSelectDevice();
+
+    await user.click(screen.getByRole("button", { name: /previous/i }));
+
+    expect(mockNavigate).toHaveBeenCalledWith(-1);
+  });
 });

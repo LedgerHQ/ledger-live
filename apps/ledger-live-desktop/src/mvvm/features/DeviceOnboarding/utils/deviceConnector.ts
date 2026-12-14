@@ -13,12 +13,21 @@ import {
   webHidTransportIdentifier,
   type ConnectDeviceUIState,
 } from "@ledgerhq/live-dmk-desktop";
-import { dmkToLedgerDeviceIdMap, type KnownDevice } from "@ledgerhq/live-dmk-shared";
+import {
+  dmkToLedgerDeviceIdMap,
+  type DeviceConnectionResult,
+  type KnownDevice,
+} from "@ledgerhq/live-dmk-shared";
 import { Observable } from "rxjs";
 import { markHostCreatedSession, markHostCreatedTransport, releaseTransport } from "./ports";
 
 type CreateDeviceConnectorInput = {
   isMockServerEnabled: boolean;
+};
+
+export type DesktopDeviceOnboardingConnector = DeviceOnboardingConnector<Device> & {
+  /** Takes over a session that another screen opened, so later reconnections can target it. */
+  adopt(result: DeviceConnectionResult): DeviceOnboardingConnection<Device>;
 };
 
 type TransportIdentifier = ConnectedDevice["transport"];
@@ -75,7 +84,7 @@ function toKnownDevice(expected: Device, transport: TransportIdentifier): KnownD
 
 export function createDeviceOnboardingConnector({
   isMockServerEnabled,
-}: CreateDeviceConnectorInput): DeviceOnboardingConnector<Device> {
+}: CreateDeviceConnectorInput): DesktopDeviceOnboardingConnector {
   // Transport each device connected through, so a reconnection targets the same transport.
   const transportByDeviceId = new Map<string, TransportIdentifier>();
   // The Ledger each device was connected as, so a reconnection can target it by id alone.
@@ -204,6 +213,11 @@ export function createDeviceOnboardingConnector({
   }
 
   return {
+    adopt({ dmk, sessionId, connectedDevice }) {
+      markHostCreatedSession(sessionId);
+      remember(connectedDevice);
+      return toConnection(dmk, sessionId, connectedDevice);
+    },
     connect({ expectedDevice, pairedDeviceId }) {
       if (expectedDevice) {
         return reconnect(expectedDevice, { sameDeviceOnly: false });
