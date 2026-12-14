@@ -2,16 +2,8 @@ import type { EvmConfigInfo } from "@ledgerhq/coin-evm/config";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import type { AccountReadiness } from "@ledgerhq/types-live";
 import { getCurrencyConfiguration } from "../../config";
-import {
-  EXPLORER_PROBE_TIMEOUT_MS,
-  getExplorerStatusTransport,
-} from "../../network/explorerStatusTransport";
 
-export {
-  EXPLORER_PROBE_TIMEOUT_MS,
-  setExplorerStatusTransport,
-} from "../../network/explorerStatusTransport";
-
+export const EXPLORER_PROBE_TIMEOUT_MS = 5000;
 const PROBE_PATH = "/api/v2/config/backend-version";
 const HTTP_FORBIDDEN = 403;
 
@@ -28,14 +20,18 @@ export function getExplorerProbeUrl(currencyId: string): string {
   return `${origin}${PROBE_PATH}`;
 }
 
-function raceWithTimeout<T>(request: Promise<T>): Promise<T> {
+function requestStatus(url: string): Promise<number> {
+  const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(
-      () => reject(new Error(`explorer probe timed out after ${EXPLORER_PROBE_TIMEOUT_MS} ms`)),
-      EXPLORER_PROBE_TIMEOUT_MS,
-    );
+    timer = setTimeout(() => {
+      reject(new Error(`explorer probe timed out after ${EXPLORER_PROBE_TIMEOUT_MS} ms`));
+      controller.abort();
+    }, EXPLORER_PROBE_TIMEOUT_MS);
   });
+  const request = fetch(url, { method: "GET", signal: controller.signal }).then(
+    response => response.status,
+  );
   return Promise.race([request, timeout]).finally(() => clearTimeout(timer));
 }
 
@@ -58,7 +54,7 @@ export function probeExplorerReadiness(currency: CryptoCurrency): Promise<Accoun
   const pending = inFlight.get(url);
   if (pending) return pending;
 
-  const request = raceWithTimeout(Promise.resolve().then(() => getExplorerStatusTransport()(url)))
+  const request = requestStatus(url)
     .then(readinessFromStatus)
     .finally(() => inFlight.delete(url));
   inFlight.set(url, request);

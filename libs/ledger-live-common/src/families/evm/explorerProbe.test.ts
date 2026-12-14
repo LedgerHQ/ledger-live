@@ -1,3 +1,5 @@
+import { delay, http, HttpResponse } from "msw";
+import { setupServer } from "msw/node";
 import { evmDefaults } from "@ledgerhq/coin-evm/config";
 import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
@@ -5,11 +7,14 @@ import {
   EXPLORER_PROBE_TIMEOUT_MS,
   getExplorerProbeUrl,
   probeExplorerReadiness,
-  setExplorerStatusTransport,
 } from "./explorerProbe";
 
 const adi = getCryptoCurrencyById("adi");
 const defaultProbeUrl = "https://explorer-bls.adifoundation.ai/api/v2/config/backend-version";
+const anyProbeUrl = "https://*/api/v2/config/backend-version";
+
+const server = setupServer();
+let requests: { method: string; url: string }[] = [];
 
 function configureExplorer(explorer: Record<string, unknown> | undefined) {
   LiveConfig.setConfig({
@@ -17,67 +22,89 @@ function configureExplorer(explorer: Record<string, unknown> | undefined) {
   } as never);
 }
 
-describe("explorer probe", () => {
-  let transport: jest.Mock<Promise<number>, [string]>;
+function answer(resolver: () => Response | Promise<Response>, options: { once?: boolean } = {}) {
+  server.use(
+    http.all(
+      anyProbeUrl,
+      ({ request }) => {
+        requests.push({ method: request.method, url: request.url });
+        return resolver();
+      },
+      options,
+    ),
+  );
+}
 
+const status = (code: number) => () => new HttpResponse(null, { status: code });
+
+function gate() {
+  let release: () => void = () => {};
+  const opened = new Promise<void>(resolve => (release = resolve));
+  return { opened, release };
+}
+
+beforeAll(() => {
+  server.listen({ onUnhandledRequest: "error" });
+});
+
+afterAll(() => {
+  server.close();
+});
+
+describe("explorer probe", () => {
   beforeEach(() => {
     configureExplorer(evmDefaults.adi.explorer);
-    transport = jest.fn();
-    setExplorerStatusTransport(transport);
+    requests = [];
   });
 
   afterEach(() => {
     jest.useRealTimers();
+    server.resetHandlers();
   });
 
   describe("status handling", () => {
     it("reports geoRestricted on a 403", async () => {
-      transport.mockResolvedValue(403);
+      answer(status(403));
 
       await expect(probeExplorerReadiness(adi)).resolves.toEqual({
         ready: false,
         reason: "geoRestricted",
       });
-      expect(transport).toHaveBeenCalledTimes(1);
+      expect(requests).toEqual([{ method: "GET", url: defaultProbeUrl }]);
     });
 
-    it.each([200, 204, 299])("is ready on a %s", async status => {
-      transport.mockResolvedValue(status);
+    it.each([200, 204, 299])("is ready on a %s", async code => {
+      answer(status(code));
 
       await expect(probeExplorerReadiness(adi)).resolves.toEqual({ ready: true });
-      expect(transport).toHaveBeenCalledTimes(1);
+      expect(requests).toHaveLength(1);
     });
 
-    it.each([301, 401, 404, 429, 500, 503])(
-      "throws on a %s and sends no second request",
-      async status => {
-        transport.mockResolvedValue(status);
+    it.each([401, 404, 429, 500, 503])("throws on a %s and sends no second request", async code => {
+      answer(status(code));
 
-        await expect(probeExplorerReadiness(adi)).rejects.toThrow(String(status));
-        expect(transport).toHaveBeenCalledTimes(1);
-      },
-    );
+      await expect(probeExplorerReadiness(adi)).rejects.toThrow(String(code));
+      expect(requests).toHaveLength(1);
+    });
 
     it("throws on a network error and sends no second request", async () => {
-      transport.mockRejectedValue(new TypeError("Network request failed"));
+      answer(() => HttpResponse.error());
 
-      await expect(probeExplorerReadiness(adi)).rejects.toThrow("Network request failed");
-      expect(transport).toHaveBeenCalledTimes(1);
-    });
-
-    it("throws when the transport throws synchronously", async () => {
-      transport.mockImplementation(() => {
-        throw new Error("no bridge");
-      });
-
-      await expect(probeExplorerReadiness(adi)).rejects.toThrow("no bridge");
+      await expect(probeExplorerReadiness(adi)).rejects.toThrow(TypeError);
+      expect(requests).toHaveLength(1);
     });
   });
 
   describe("timeout", () => {
-    it("throws after the timeout when the transport never answers", async () => {
-      jest.useFakeTimers();
-      transport.mockReturnValue(new Promise(() => {}));
+    beforeEach(() => {
+      jest.useFakeTimers({ doNotFake: ["queueMicrotask", "nextTick", "setImmediate"] });
+    });
+
+    it("throws after the timeout when the explorer never answers", async () => {
+      answer(async () => {
+        await delay("infinite");
+        return status(200)();
+      });
 
       let settled = false;
       const outcome = probeExplorerReadiness(adi).catch((error: unknown) => {
@@ -86,18 +113,23 @@ describe("explorer probe", () => {
       });
       await jest.advanceTimersByTimeAsync(EXPLORER_PROBE_TIMEOUT_MS - 1);
       expect(settled).toBe(false);
-      expect(transport).toHaveBeenCalledTimes(1);
       await jest.advanceTimersByTimeAsync(1);
 
       expect(await outcome).toEqual(
         expect.objectContaining({ message: expect.stringMatching(/timed out/) }),
       );
-      expect(transport).toHaveBeenCalledTimes(1);
+      expect(requests).toHaveLength(1);
     });
 
     it("sends a new request after a timeout", async () => {
-      jest.useFakeTimers();
-      transport.mockReturnValueOnce(new Promise(() => {})).mockResolvedValueOnce(200);
+      answer(status(200));
+      answer(
+        async () => {
+          await delay("infinite");
+          return status(200)();
+        },
+        { once: true },
+      );
 
       const first = probeExplorerReadiness(adi).catch((error: unknown) => error);
       await jest.advanceTimersByTimeAsync(EXPLORER_PROBE_TIMEOUT_MS);
@@ -106,79 +138,82 @@ describe("explorer probe", () => {
       );
 
       await expect(probeExplorerReadiness(adi)).resolves.toEqual({ ready: true });
-      expect(transport).toHaveBeenCalledTimes(2);
+      expect(requests).toHaveLength(2);
     });
   });
 
   describe("concurrent calls", () => {
     it("shares one request and its result", async () => {
-      let answer: (status: number) => void = () => {};
-      transport.mockReturnValue(new Promise(resolve => (answer = resolve)));
+      const { opened, release } = gate();
+      answer(async () => {
+        await opened;
+        return status(403)();
+      });
 
       const calls = [
         probeExplorerReadiness(adi),
         probeExplorerReadiness(adi),
         probeExplorerReadiness(adi),
       ];
-      answer(403);
+      release();
 
       await expect(Promise.all(calls)).resolves.toEqual(
-        Array(3).fill({ ready: false, reason: "geoRestricted" }),
+        Array.from({ length: 3 }, () => ({ ready: false, reason: "geoRestricted" })),
       );
-      expect(transport).toHaveBeenCalledTimes(1);
+      expect(requests).toHaveLength(1);
     });
 
     it("sends a new request once the previous one settled", async () => {
-      transport.mockResolvedValueOnce(403).mockResolvedValueOnce(200);
+      answer(status(200));
+      answer(status(403), { once: true });
 
       await expect(probeExplorerReadiness(adi)).resolves.toEqual({
         ready: false,
         reason: "geoRestricted",
       });
       await expect(probeExplorerReadiness(adi)).resolves.toEqual({ ready: true });
-      expect(transport).toHaveBeenCalledTimes(2);
+      expect(requests).toHaveLength(2);
     });
 
     it("does not reuse a failed request", async () => {
-      transport.mockRejectedValueOnce(new Error("boom")).mockResolvedValueOnce(200);
+      answer(status(200));
+      answer(() => HttpResponse.error(), { once: true });
 
-      await expect(probeExplorerReadiness(adi)).rejects.toThrow("boom");
+      await expect(probeExplorerReadiness(adi)).rejects.toThrow(TypeError);
       await expect(probeExplorerReadiness(adi)).resolves.toEqual({ ready: true });
-      expect(transport).toHaveBeenCalledTimes(2);
+      expect(requests).toHaveLength(2);
     });
 
     it("gives every concurrent caller the same failure", async () => {
-      let fail: (error: Error) => void = () => {};
-      transport.mockReturnValue(new Promise((_, reject) => (fail = reject)));
+      const { opened, release } = gate();
+      answer(async () => {
+        await opened;
+        return status(503)();
+      });
 
       const calls = [probeExplorerReadiness(adi), probeExplorerReadiness(adi)];
-      fail(new Error("down"));
+      release();
 
-      await expect(calls[0]).rejects.toThrow("down");
-      await expect(calls[1]).rejects.toThrow("down");
-      expect(transport).toHaveBeenCalledTimes(1);
+      await expect(calls[0]).rejects.toThrow("503");
+      await expect(calls[1]).rejects.toThrow("503");
+      expect(requests).toHaveLength(1);
     });
   });
 
   describe("probe url", () => {
-    it("is built from the default explorer configuration", async () => {
-      transport.mockResolvedValue(200);
-
-      await probeExplorerReadiness(adi);
-
+    it("is built from the default explorer configuration", () => {
       expect(getExplorerProbeUrl("adi")).toBe(defaultProbeUrl);
-      expect(transport).toHaveBeenCalledWith(defaultProbeUrl);
     });
 
     it("follows a changed configuration at call time", async () => {
-      transport.mockResolvedValue(200);
+      answer(status(200));
 
       configureExplorer({ type: "blockscout", uri: "https://other-explorer.test/api" });
       await probeExplorerReadiness(adi);
 
-      expect(transport).toHaveBeenCalledWith(
-        "https://other-explorer.test/api/v2/config/backend-version",
-      );
+      expect(requests).toEqual([
+        { method: "GET", url: "https://other-explorer.test/api/v2/config/backend-version" },
+      ]);
     });
 
     it.each(["https://explorer.test/api", "https://explorer.test/api/", "https://explorer.test"])(
@@ -200,7 +235,7 @@ describe("explorer probe", () => {
       configureExplorer(explorer);
 
       await expect(probeExplorerReadiness(adi)).rejects.toThrow("no https explorer uri");
-      expect(transport).not.toHaveBeenCalled();
+      expect(requests).toHaveLength(0);
     });
   });
 });
