@@ -93,7 +93,7 @@ function detailsPropsOf(
   actions: BodyActions,
 ): StakePositionDetailsProps {
   return {
-    ...toStakePositionDetailsProps(data, toChainExit(snapshot, actions.isSyncing), actions.format),
+    ...toStakePositionDetailsProps(data, toChainExit(snapshot, false), actions.format),
     // The exit is on its way: another exit would sign again, and Earn more would close the request.
     ...(isExitInFlight ? { isExitActionPending: true, showEarnMore: false } : {}),
     apyAppearance: actions.apyAppearance,

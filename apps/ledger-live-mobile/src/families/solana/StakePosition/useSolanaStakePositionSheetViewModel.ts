@@ -117,7 +117,7 @@ function detailsBodyOf(
     initialDepositCrypto: _crypto,
     initialDepositFiat: _fiat,
     ...details
-  } = toStakePositionDetailsProps(data, toChainExit(snapshot, actions.isSyncing), actions.format);
+  } = toStakePositionDetailsProps(data, toChainExit(snapshot, false), actions.format);
   return {
     kind: "details",
     details: {
