@@ -4,6 +4,7 @@
 import { renderHook, waitFor } from "tests/testSetup";
 import { keyRingInitialState } from "@domain/entity-key-ring";
 import { mockKeyRingTreeRecord } from "@domain/entity-key-ring/schema.mock";
+import { mockKeyRingState } from "@domain/entity-key-ring/slice.mock";
 import {
   classifyKeyRingError,
   commitKeyRingTree,
@@ -169,6 +170,44 @@ describe("useAddMember", () => {
     expect(Mocks.setFlow).not.toHaveBeenCalled();
     expect(Mocks.track).not.toHaveBeenCalled();
   });
+
+  it("should activate without a key tree, letting the key ring create or join one", async () => {
+    Mocks.sdk.activate.mockResolvedValue({ tree, outcome: "created" });
+    const { result } = renderHook(() => useAddMember({ device }), {
+      initialState: {
+        settings: INITIAL_STATE,
+        trustchain: mockKeyRingState({ trustchain: null }),
+      },
+    });
+
+    await waitFor(() => expect(mockDispatch).toHaveBeenCalledWith(treeCommitted));
+
+    expect(result.current.error).toBeNull();
+    expect(Mocks.setFlow).toHaveBeenCalledWith(
+      expect.objectContaining({ nextStep: Step.ActivationFinal, hasTrustchainBeenCreated: true }),
+    );
+  });
+
+  it.each([
+    ["a refusal on the device", "UserRefusedOnDevice", "user-refused"],
+    ["a key tree that does not allow this instance", "TrustchainNotAllowed", "not-allowed"],
+  ])(
+    "should keep the error on %s, without a flow change",
+    async (_case, v1Name, expectedCategory) => {
+      const failure = toKeyRingError(keyRingError(v1Name));
+      Mocks.sdk.activate.mockRejectedValue(failure);
+      const { result } = renderHook(() => useAddMember({ device }), {
+        initialState: { settings: INITIAL_STATE },
+      });
+
+      await waitFor(() => expect(result.current.error).toBe(failure));
+
+      expect(classifyKeyRingError(result.current.error)).toBe(expectedCategory);
+      expect(mockDispatch).not.toHaveBeenCalledWith(treeCommitted);
+      expect(Mocks.setFlow).not.toHaveBeenCalled();
+      expect(Mocks.track).not.toHaveBeenCalled();
+    },
+  );
 
   it("should handle other sdk errors", async () => {
     Mocks.sdk.activate.mockRejectedValue(new Error("Random error"));

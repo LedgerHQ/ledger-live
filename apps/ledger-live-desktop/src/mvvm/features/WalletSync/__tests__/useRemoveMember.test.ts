@@ -139,7 +139,7 @@ describe("useRemoveMember", () => {
     expect(result.current.error).toBeNull();
   });
 
-  it("should set error and dispatch UnsecuredLedger on TrustchainNotAllowed", async () => {
+  it("should set error and dispatch UnsecuredLedger on TrustchainNotAllowed, without a restore or a retry", async () => {
     const notAllowed = keyRingError("TrustchainNotAllowed");
     Mocks.removeMember.mockRejectedValue(notAllowed);
 
@@ -156,7 +156,35 @@ describe("useRemoveMember", () => {
       });
     });
     await waitFor(() => expect(result.current.error).toBe(notAllowed));
+    expect(Mocks.removeMember).toHaveBeenCalledTimes(1);
+    expect(Mocks.committedTree).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["a refusal on the device", "UserRefusedOnDevice", "user-refused"],
+    [
+      "a device of another seed",
+      "TrustchainAlreadyInitializedWithOtherSeed",
+      "member-of-other-tree",
+    ],
+    ["a removed instance", "TrustchainEjected", "member-removed"],
+  ])(
+    "should keep the error on %s, without the unsecured ledger step",
+    async (_case, v1Name, expectedCategory) => {
+      const failure = keyRingError(v1Name);
+      Mocks.removeMember.mockRejectedValue(failure);
+
+      const { result } = renderHook(
+        () => useRemoveMember({ device: mockDevice, member: mockMember }),
+        { initialState },
+      );
+
+      await waitFor(() => expect(result.current.error).toBe(failure));
+      expect(classifyKeyRingError(result.current.error)).toBe(expectedCategory);
+      expect(Mocks.committedTree).not.toHaveBeenCalled();
+      expect(Mocks.setFlow).not.toHaveBeenCalled();
+    },
+  );
 
   it("should set error on generic error", async () => {
     Mocks.removeMember.mockRejectedValue(new Error("Device not found"));
