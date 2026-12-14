@@ -78,16 +78,16 @@ export class SpeculosUtils {
     return stderr;
   };
 
-  static readonly attachSpeculosStartupErrorToAllure = async (): Promise<void> => {
+  static readonly consumeSpeculosStartupError = (): string | undefined => {
     const message = SpeculosUtils.startupErrorMessage;
     SpeculosUtils.startupErrorMessage = undefined;
-    if (message?.trim()) {
-      await addAttachment("Speculos startup error", message, "text/plain");
-    }
+    return message?.trim() || undefined;
   };
 
-  static readonly attachSpeculinhoLogsToAllure = async (): Promise<void> => {
-    if (!SpeculosUtils.isSpeculosRemote()) return;
+  static readonly captureSpeculinhoLogs = async (): Promise<
+    Array<{ name: string; content: string }>
+  > => {
+    if (!SpeculosUtils.isSpeculosRemote()) return [];
 
     const deviceIds = new Set<string>([
       ...SpeculosUtils.speculosDevices.keys(),
@@ -95,21 +95,28 @@ export class SpeculosUtils {
     ]);
     SpeculosUtils.failedRunIds.clear();
 
+    const attachments: Array<{ name: string; content: string }> = [];
     for (const deviceId of deviceIds) {
       try {
         const [logs, status] = await Promise.all([
           fetchSpeculinhoLogs(deviceId),
           fetchSpeculinhoStatus(deviceId),
         ]);
-        await addAttachment(`Speculos ${deviceId} logs`, logs, "text/plain");
-        await addAttachment(`Speculos ${deviceId} status`, status, "text/plain");
+        attachments.push(
+          { name: `Speculos ${deviceId} logs`, content: logs },
+          { name: `Speculos ${deviceId} status`, content: status },
+        );
       } catch (error) {
-        speculosUtilsLogger.warn(`attachSpeculinhoLogsToAllure: ${sanitizeError(error)}`);
+        speculosUtilsLogger.warn(`captureSpeculinhoLogs: ${sanitizeError(error)}`);
       }
     }
+    return attachments;
   };
 
-  static readonly takeSpeculosScreenshot = async (): Promise<void> => {
+  static readonly captureSpeculosScreenshots = async (): Promise<
+    Array<{ name: string; content: Buffer }>
+  > => {
+    const screenshots: Array<{ name: string; content: Buffer }> = [];
     for (const [deviceId, apiPort] of SpeculosUtils.speculosDevices.entries()) {
       if (SpeculosUtils.isSpeculosRemote()) {
         try {
@@ -122,9 +129,10 @@ export class SpeculosUtils {
 
       const screenshot = await takeScreenshot(apiPort);
       if (screenshot) {
-        await addAttachment(`Speculos Screenshot – port ${apiPort}`, screenshot, "image/png");
+        screenshots.push({ name: `Speculos Screenshot – port ${apiPort}`, content: screenshot });
       }
     }
+    return screenshots;
   };
 
   static readonly setExchangeDependencies = (dependencies: Dependency[]) =>

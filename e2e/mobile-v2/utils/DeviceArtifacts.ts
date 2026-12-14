@@ -9,6 +9,9 @@ import { sanitizeError } from "@ledgerhq/live-e2e-shared";
 
 const artifactsLogger = logger("Device Artifacts");
 
+const ANDROID_VIDEO_TIME_LIMIT_SEC = 360;
+const STOP_VIDEO_TIMEOUT_MS = 15_000;
+
 let lastRetry = false;
 let androidRecordingActive = false;
 let iosRecording: { proc: ChildProcess; filePath: string } | undefined;
@@ -32,7 +35,11 @@ export async function startVideoIfLastRetry(): Promise<void> {
 
   try {
     if (driver.isAndroid) {
-      await driver.startRecordingScreen({ bitRate: 1_000_000, videoSize: "720x1280" });
+      await driver.startRecordingScreen({
+        bitRate: 1_000_000,
+        videoSize: "720x1280",
+        timeLimit: ANDROID_VIDEO_TIME_LIMIT_SEC,
+      });
       androidRecordingActive = true;
       return;
     }
@@ -92,13 +99,31 @@ export async function stopVideoRecording(attachToAllure: boolean): Promise<void>
   if (!androidRecordingActive) return;
   androidRecordingActive = false;
 
+  let timedOut = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const base64Video = await driver.stopRecordingScreen();
-    if (attachToAllure && base64Video) {
+    const stopPromise = driver.stopRecordingScreen().catch(error => {
+      artifactsLogger.warn(`Could not stop/attach screen recording: ${sanitizeError(error)}`);
+      return undefined;
+    });
+    const timeoutPromise = new Promise<undefined>(resolve => {
+      timer = setTimeout(() => {
+        timedOut = true;
+        artifactsLogger.warn(
+          `stopRecordingScreen timed out after ${STOP_VIDEO_TIMEOUT_MS}ms; skipping video attachment`,
+        );
+        resolve(undefined);
+      }, STOP_VIDEO_TIMEOUT_MS);
+    });
+
+    const base64Video = await Promise.race([stopPromise, timeoutPromise]);
+    if (!timedOut && attachToAllure && base64Video) {
       await addAttachment("Test Failure Video", Buffer.from(base64Video, "base64"), "video/mp4");
     }
   } catch (error) {
     artifactsLogger.warn(`Could not stop/attach screen recording: ${sanitizeError(error)}`);
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }
 
@@ -128,15 +153,10 @@ export async function clearDeviceLogs(): Promise<void> {
   }
 }
 
-/** Attaches device logs (`logcat` on Android, `syslog` on iOS) to Allure when enabled. */
-export async function attachDeviceLogs(): Promise<void> {
-  if (!shouldCaptureDeviceLogs()) return;
-  try {
-    const entries = await driver.getLogs(getLogType());
-    if (!entries.length) return;
-    const formatted = entries.map(formatLogEntry).join("\n");
-    await addAttachment("device.log", formatted, "text/plain");
-  } catch (error) {
-    artifactsLogger.warn(`Could not capture device logs: ${sanitizeError(error)}`);
-  }
+/** Captures device logs (`logcat` on Android, `syslog` on iOS) when enabled. */
+export async function captureDeviceLogs(): Promise<string | undefined> {
+  if (!shouldCaptureDeviceLogs()) return undefined;
+  const entries = await driver.getLogs(getLogType());
+  if (!entries.length) return undefined;
+  return entries.map(formatLogEntry).join("\n");
 }
