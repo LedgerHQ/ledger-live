@@ -208,24 +208,8 @@ export class ElementHandle {
   }
 
   async scrollTo(container: ElementHandle) {
-    await this.ensureContext();
-    if (driver.isAndroid) {
-      const uiSelector = (handle: ElementHandle) => handle.selector.replace(/^android=/, "");
-      const scrollable = `new UiScrollable(${uiSelector(container)})`;
-      await $(`android=${scrollable}.scrollIntoView(${uiSelector(this)})`).waitForExist({
-        timeout: TIMEOUT.xxlarge,
-      });
-    } else {
-      const predicate = this.selector.startsWith("~")
-        ? `name == "${this.selector.slice(1)}"`
-        : this.selector.replace(/^-ios predicate string:/, "");
-      const scrollView = await container.wdioElement;
-      await scrollView.waitForExist({ timeout: TIMEOUT.xxlarge });
-      await driver.execute("mobile: scroll", {
-        elementId: scrollView.elementId,
-        predicateString: predicate,
-      });
-    }
+    const { element } = await this.getElement();
+    await element.scrollIntoView({ scrollableElement: container.wdioElement });
   }
 
   async getText() {
