@@ -14,19 +14,9 @@ jest.mock("@shared/analytics", () => ({
   },
 }));
 
-jest.mock("./components/FloatingToggleButton", () => {
-  const React = require("react");
-  const { IconButton } = require("@ledgerhq/lumen-ui-rnative");
-  const { Chart5 } = require("@ledgerhq/lumen-ui-rnative/symbols");
-  return {
-    FloatingToggleButton: ({ onPress }: { onPress: () => void }) =>
-      React.createElement(IconButton, {
-        icon: Chart5,
-        accessibilityLabel: "Toggle console visibility",
-        onPress,
-      }),
-  };
-});
+jest.mock("@shared/ui-floating-button", () => ({
+  FloatingButton: ({ children }: { children: React.ReactNode }) => children,
+}));
 
 describe("AnalyticsConsole (native)", () => {
   it("renders events with tracking/delivery status, filters, copies and clears", () => {
@@ -61,7 +51,7 @@ describe("AnalyticsConsole (native)", () => {
     expect(screen.getByText("flushed")).toBeTruthy();
     expect(screen.getByText("swap")).toBeTruthy();
 
-    fireEvent.press(screen.getByLabelText("Toggle console visibility"));
+    fireEvent.press(screen.getByLabelText("Toggle analytics console"));
     expect(screen.getByText("Disabled (opted out)")).toBeTruthy();
 
     fireEvent.changeText(screen.getByTestId("analytics-console-search"), "Swap");
