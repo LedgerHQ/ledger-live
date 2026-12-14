@@ -280,10 +280,54 @@ describe("craftAgentIntent", () => {
   it("should post without a body and read the crafted transaction", async () => {
     routes.craft.mockImplementation(() => HttpResponse.json(mockEvmAgentIntentCraft()));
 
-    const result = await makeStore().dispatch(endpoints.craftAgentIntent.initiate(intentId));
+    const result = await makeStore().dispatch(endpoints.craftAgentIntent.initiate({ intentId }));
 
     expect(await sent(routes.craft).text()).toBe("");
     expect(result.data).toEqual(mockEvmAgentIntentCraft());
+  });
+
+  it("should post the swap parameters with the amount as a decimal string", async () => {
+    routes.craft.mockImplementation(() => HttpResponse.json(mockEvmAgentIntentCraft()));
+    const swap = {
+      recipient: "0x1111111254eeb25477b68fb85ed929f73a960582",
+      data: "0x12aa3caf",
+      amount: 12345678901234567n,
+      gasLimit: 300000,
+    };
+
+    const result = await makeStore().dispatch(
+      endpoints.craftAgentIntent.initiate({ intentId, swap }),
+    );
+
+    expect(await sent(routes.craft).json()).toEqual({
+      recipient: swap.recipient,
+      data: swap.data,
+      amount: "12345678901234567",
+      gasLimit: 300000,
+    });
+    expect(result.data).toEqual(mockEvmAgentIntentCraft());
+  });
+
+  it.each([
+    ["a negative amount", { amount: -1n }],
+    ["a zero gas limit", { gasLimit: 0 }],
+    ["calldata that is not hex", { data: "0xzz" }],
+    ["a recipient that is not an EVM address", { recipient: "0x1234" }],
+  ])("should refuse swap parameters with %s without a request", async (_, wrong) => {
+    const swap = {
+      recipient: "0x1111111254eeb25477b68fb85ed929f73a960582",
+      data: "0x12aa3caf",
+      amount: 1n,
+      gasLimit: 300000,
+      ...wrong,
+    };
+
+    const result = await makeStore().dispatch(
+      endpoints.craftAgentIntent.initiate({ intentId, swap }),
+    );
+
+    expect(readAgentIntentFailure(result.error)).toMatchObject({ kind: "invalid-request" });
+    expect(routes.craft).not.toHaveBeenCalled();
   });
 
   it("should tell a stale revision apart", async () => {
@@ -291,7 +335,7 @@ describe("craftAgentIntent", () => {
       agentIntentErrorResponse(409, "Stale revision.", "stale_revision"),
     );
 
-    const result = await makeStore().dispatch(endpoints.craftAgentIntent.initiate(intentId));
+    const result = await makeStore().dispatch(endpoints.craftAgentIntent.initiate({ intentId }));
 
     expect(readAgentIntentFailure(result.error)).toMatchObject({
       status: 409,
@@ -540,7 +584,7 @@ describe("a write", () => {
       name: "craftAgentIntent",
       route: routes.craft,
       ok: () => HttpResponse.json(mockEvmAgentIntentCraft()),
-      write: store => store.dispatch(endpoints.craftAgentIntent.initiate(intentId)),
+      write: store => store.dispatch(endpoints.craftAgentIntent.initiate({ intentId })),
       refetched: ["intents", "intent"],
     },
     {

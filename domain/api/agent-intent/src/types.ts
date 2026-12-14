@@ -5,15 +5,19 @@ import type {
 } from "@domain/entity-agent-intent";
 import type { z } from "zod";
 import type {
+  AgentIntentCraftArgsSchema,
   AgentIntentListArgsSchema,
   AgentIntentSignatureSubmissionSchema,
   AgentIntentStatsArgsSchema,
+  AgentIntentSwapCraftParametersSchema,
   CreateAgentProfileArgsSchema,
   UpdateAgentProfileArgsSchema,
 } from "./schema";
 
 export type AgentIntentListArgs = z.infer<typeof AgentIntentListArgsSchema>;
 export type AgentIntentStatsArgs = z.infer<typeof AgentIntentStatsArgsSchema> | void;
+export type AgentIntentSwapCraftParameters = z.infer<typeof AgentIntentSwapCraftParametersSchema>;
+export type AgentIntentCraftArgs = z.infer<typeof AgentIntentCraftArgsSchema>;
 export type AgentIntentSignatureSubmission = z.infer<typeof AgentIntentSignatureSubmissionSchema>;
 export type CreateAgentProfileArgs = z.infer<typeof CreateAgentProfileArgsSchema>;
 export type UpdateAgentProfileArgs = z.infer<typeof UpdateAgentProfileArgsSchema>;

@@ -20,6 +20,7 @@ import { readAgentIntentFailure } from "./failure";
 import { parseEach } from "./internals/parseEach";
 import { describeSchemaFailure, unreadableResponse } from "./internals/schemaFailure";
 import {
+  AgentIntentCraftArgsSchema,
   AgentIntentIdArgSchema,
   AgentIntentListPageRequestSchema,
   AgentPubkeyArgSchema,
@@ -30,6 +31,7 @@ import {
   UpdateAgentProfileArgsSchema,
 } from "./schema";
 import type {
+  AgentIntentCraftArgs,
   AgentIntentListArgs,
   AgentIntentPage,
   AgentIntentSignatureSubmission,
@@ -137,15 +139,21 @@ export const agentIntentReviewerApi = agentIntentApi
         providesTags: ["AgentIntentStats"],
       }),
 
-      /** Send intents only: a swap needs craft parameters, and swaps are out of this release. */
-      craftAgentIntent: build.mutation<AgentIntentCraft, AgentIntentId>({
-        query: intentId => ({ url: intentPath(intentId, "craft"), method: "POST" }),
-        argSchema: AgentIntentIdArgSchema,
+      craftAgentIntent: build.mutation<AgentIntentCraft, AgentIntentCraftArgs>({
+        query: ({ intentId, swap }) => ({
+          url: intentPath(intentId, "craft"),
+          method: "POST",
+          ...(swap ? { body: { ...swap, amount: swap.amount.toString() } } : {}),
+        }),
+        argSchema: AgentIntentCraftArgsSchema,
         rawResponseSchema: AgentIntentCraftSchema,
         transformResponse: (craft: AgentIntentCraft) => craft,
         catchSchemaFailure: describeSchemaFailure,
-        invalidatesTags: (_result, error, intentId) =>
-          tagsIfSent(error, intentId, id => [{ type: "AgentIntent", id }, INTENT_LIST]),
+        invalidatesTags: (_result, error, args) =>
+          tagsIfSent(error, args, ({ intentId }) => [
+            { type: "AgentIntent", id: intentId },
+            INTENT_LIST,
+          ]),
       }),
 
       submitAgentIntentSignature: build.mutation<

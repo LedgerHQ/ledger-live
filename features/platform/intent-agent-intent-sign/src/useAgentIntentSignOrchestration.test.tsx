@@ -18,6 +18,7 @@ import {
   mockAgentIntentSignatureReceipt,
   mockEvmAgentIntentCraft,
 } from "@domain/entity-agent-intent/schema.mock";
+import type { AgentIntentSwapCraftParameters } from "@domain/api-agent-intent";
 import { agentIntentApi } from "@shared/api-services";
 import { AgentIntentRequestError } from "./errors";
 import { agentIntentSignIntentDefinition } from "./intentDefinition";
@@ -32,11 +33,17 @@ const PLATFORM_DEFINITION: AgentIntentSignIntentPlatformDefinition = {
 };
 const SIGNER = { family: "evm", signTransaction: jest.fn() } as const;
 const NEVER_ABORTED = new AbortController().signal;
+const SWAP = {
+  recipient: "0x1111111254eeb25477b68fb85ed929f73a960582",
+  data: "0x12aa3caf",
+  amount: 10n ** 18n,
+} as const;
 
 const server = listenToAgentIntentApi();
 
 function renderOrchestration(
   buildDeviceInitializationInput: () => Promise<string> = () => Promise.resolve("init-input"),
+  prepareSwap?: (signal: AbortSignal) => Promise<AgentIntentSwapCraftParameters>,
 ) {
   const store = configureStore({
     reducer: { [agentIntentApi.reducerPath]: agentIntentApi.reducer },
@@ -57,6 +64,7 @@ function renderOrchestration(
         intentId: INTENT.id,
         derivationPath: "44'/60'/0'/0/0",
         signer: SIGNER,
+        prepareSwap,
         platformDefinition: PLATFORM_DEFINITION,
         buildDeviceInitializationInput,
         onFinish,
@@ -77,8 +85,10 @@ async function settleInAct<T>(request: () => Promise<T>): Promise<T> {
   return settled.value;
 }
 
-async function renderReadyOrchestration() {
-  const view = renderOrchestration();
+async function renderReadyOrchestration(
+  prepareSwap?: (signal: AbortSignal) => Promise<AgentIntentSwapCraftParameters>,
+) {
+  const view = renderOrchestration(undefined, prepareSwap);
   await waitFor(() => expect(view.result.current.deviceInitializationInput).not.toBeNull());
   return view;
 }
@@ -123,6 +133,72 @@ describe("useAgentIntentSignOrchestration", () => {
     );
     expect(await settleInAct(() => requests.readStatus(NEVER_ABORTED))).toBe("success");
     expect(submittedBody).toEqual({ signature: SIGNATURE, revision: 3 });
+  });
+
+  it("should prepare the swap before each craft and post its parameters", async () => {
+    const craftedBodies: unknown[] = [];
+    server.use(
+      http.post(AGENT_INTENT_CRAFT_URL, async ({ request }) => {
+        craftedBodies.push(await request.json());
+        return HttpResponse.json(mockEvmAgentIntentCraft());
+      }),
+    );
+    const prepareSwap = jest
+      .fn<Promise<AgentIntentSwapCraftParameters>, [AbortSignal]>()
+      .mockResolvedValueOnce({ ...SWAP, gasLimit: 300000 })
+      .mockResolvedValueOnce({ ...SWAP, gasLimit: 310000 });
+    const { result } = await renderReadyOrchestration(prepareSwap);
+    const { requests } = result.current.intent.input;
+
+    await settleInAct(() => requests.craft(NEVER_ABORTED));
+    await settleInAct(() => requests.craft(NEVER_ABORTED));
+
+    expect(prepareSwap).toHaveBeenNthCalledWith(1, NEVER_ABORTED);
+    expect(craftedBodies).toEqual([
+      {
+        recipient: SWAP.recipient,
+        data: SWAP.data,
+        amount: "1000000000000000000",
+        gasLimit: 300000,
+      },
+      {
+        recipient: SWAP.recipient,
+        data: SWAP.data,
+        amount: "1000000000000000000",
+        gasLimit: 310000,
+      },
+    ]);
+  });
+
+  it("should not craft a swap that could not be prepared, and keep the preparation error", async () => {
+    const craft = jest.fn(() => HttpResponse.json(mockEvmAgentIntentCraft()));
+    server.use(http.post(AGENT_INTENT_CRAFT_URL, craft));
+    const noRoute = new Error("No route available");
+    const { result } = await renderReadyOrchestration(() => Promise.reject(noRoute));
+
+    const error = await settleInAct(() =>
+      result.current.intent.input.requests.craft(NEVER_ABORTED).catch((e: unknown) => e),
+    );
+
+    expect(error).toBe(noRoute);
+    expect(craft).not.toHaveBeenCalled();
+  });
+
+  it("should not post the craft when the swap is prepared after the craft was aborted", async () => {
+    const craft = jest.fn(() => HttpResponse.json(mockEvmAgentIntentCraft()));
+    server.use(http.post(AGENT_INTENT_CRAFT_URL, craft));
+    const craftTimeout = new AbortController();
+    const { result } = await renderReadyOrchestration(() => {
+      craftTimeout.abort();
+      return Promise.resolve({ ...SWAP, gasLimit: 300000 });
+    });
+
+    const error = await settleInAct(() =>
+      result.current.intent.input.requests.craft(craftTimeout.signal).catch((e: unknown) => e),
+    );
+
+    expect(error).toBeInstanceOf(AgentIntentRequestError);
+    expect(craft).not.toHaveBeenCalled();
   });
 
   it("should reject with the BFF error type", async () => {
