@@ -1,16 +1,22 @@
 import { renderHook, withFlagOverrides } from "tests/testSetup";
 import { useRecoverRestoreAvailable } from "./useRecoverRestoreAvailable";
 
-function availableWith(recover?: boolean) {
+type Conditions = { recover?: boolean; recoverServiceEnabled?: boolean };
+
+function availableWith({ recover, recoverServiceEnabled = true }: Conditions = {}) {
   const initialState = withFlagOverrides({
     deviceOnboarding: { enabled: true, params: recover === undefined ? {} : { recover } },
+    protectServicesDesktop: {
+      enabled: recoverServiceEnabled,
+      params: { protectId: "protect-prod" },
+    },
   });
   return renderHook(() => useRecoverRestoreAvailable(), { initialState }).result.current;
 }
 
 describe("useRecoverRestoreAvailable", () => {
-  it("is available when the recover param is on", () => {
-    expect(availableWith(true)).toBe(true);
+  it("is available when the recover param is on and the Recover service is enabled", () => {
+    expect(availableWith({ recover: true })).toBe(true);
   });
 
   it("is available by default", () => {
@@ -18,6 +24,10 @@ describe("useRecoverRestoreAvailable", () => {
   });
 
   it("is not available when the recover param is off", () => {
-    expect(availableWith(false)).toBe(false);
+    expect(availableWith({ recover: false })).toBe(false);
+  });
+
+  it("is not available when the Recover service is disabled", () => {
+    expect(availableWith({ recover: true, recoverServiceEnabled: false })).toBe(false);
   });
 });
