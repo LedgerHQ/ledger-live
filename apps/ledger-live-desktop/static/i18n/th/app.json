@@ -3,6 +3,28 @@
     "completion" : {
       "approve" : "กดอนุมัติบนอุปกรณ์ของคุณ...",
       "pending" : "กำลังจัดการบัญชี..."
+    },
+    "flow" : {
+      "scanning" : "กำลังค้นหาบัญชี…",
+      "selecting" : "เลือกบัญชี",
+      "found" : "{{count}} บัญชี",
+      "continue" : "ดำเนินการต่อ",
+      "rescan" : "สแกนอีกครั้ง",
+      "back" : "ย้อนกลับ",
+      "stop" : "หยุด",
+      "used" : "ใช้ไป",
+      "new" : "ใหม่",
+      "selected" : "เลือกแล้ว",
+      "nothingToAdd" : "ไม่มีบัญชีให้เพิ่ม",
+      "alreadyEmpty" : "บัญชีนี้อยู่ในวอลเล็ตของคุณแล้ว",
+      "regionRestricted" : "ไม่สามารถใช้งานสินทรัพย์นี้ได้ในประเทศของคุณ",
+      "scanFailed" : "การสแกนไม่สามารถดำเนินการจนเสร็จได้",
+      "scanServerError" : "Sorry, try again. The server could not handle your request. Please try again later or contact Ledger Support.",
+      "scanNetworkError" : "Sorry, internet seems to be down. Please check your internet connection.",
+      "scanUnsupportedDerivation" : "This account type is not supported for this asset.",
+      "scanUnsupportedCurrency" : "This asset cannot be added yet.",
+      "completionFailed" : "ดำเนินการกับบัญชีไม่สำเร็จ",
+      "addFailed" : "ไม่สามารถเพิ่มบัญชีได้"
     }
   },
   "calendar" : {
@@ -18,8 +40,8 @@
       },
       "broadcast" : {
         "toast" : {
-          "title" : "ส่งธุรกรรมแล้ว!",
-          "text" : "คลิกที่นี่เพื่อดูรายละเอียดการดำเนินงาน"
+          "title" : "Transaction sent!",
+          "cta" : "View details"
         }
       }
     },
@@ -1975,8 +1997,8 @@
     "marketTable" : {
       "crypto" : "ชื่อ",
       "price" : "ราคาตลาด",
-      "volume" : "ปริมาณการซื้อขาย",
-      "change" : "เปลี่ยน",
+      "volume" : "ปริมาณการซื้อขาย 1 วัน",
+      "change" : "การเปลี่ยนแปลงราคา",
       "marketCap" : "มูลค่าหลักทรัพย์ตามราคาตลาด",
       "actions" : "การดำเนินการ",
       "menu" : {
@@ -3172,6 +3194,177 @@
     "switchButton" : "สลับเป็น {{language}}",
     "no" : "ฉันไม่ต้องการ"
   },
+  "deviceOnboarding" : {
+    "karaoke" : {
+      "clickToContinue" : "Click to continue",
+      "intro" : {
+        "takeControl" : "Your Ledger device is connected.",
+        "keysStayWithYou" : "Now, let’s make it yours.",
+        "nothingMoves" : "First, a quick Genuine Check.",
+        "setUp" : "It cryptographically verifies your Ledger OS™ authenticity.",
+        "cta" : "Start Genuine Check"
+      }
+    },
+    "checks" : {
+      "close" : "ปิด",
+      "synchronizing" : {
+        "title" : "กำลังซิงค์โครไนซ์..."
+      },
+      "idle" : {
+        "title" : "Ledger Genuine Check",
+        "description" : "ขั้นตอนนี้จะเช็กให้มั่นใจว่า Ledger OS™ ในเครื่องของคุณเป็นของแท้",
+        "cta" : "เริ่มการ Genuine Check"
+      },
+      "checking" : {
+        "title" : "Ledger Genuine Check",
+        "description" : "ขั้นตอนนี้จะเช็กให้มั่นใจว่า Ledger OS™ ในเครื่องของคุณเป็นของแท้",
+        "cta" : "กำลังตรวจสอบ..."
+      },
+      "updating" : {
+        "title" : "มีอัปเดตระบบ Ledger OS พร้อมสำหรับติดตั้ง",
+        "description" : "ติดตั้ง Ledger OS ล่าสุดตอนนี้ หรือข้ามเพื่อตรวจสอบอุปกรณ์ของคุณให้เสร็จสิ้น",
+        "installCta" : "ติดตั้งการอัปเดต Ledger OS",
+        "skipCta" : "ข้ามการอัปเดต Ledger OS"
+      },
+      "succeeded" : {
+        "title" : "Ledger OS นี้เป็นของแท้และเป็นเวอร์ชันล่าสุดแล้ว",
+        "genuineTitle" : "Ledger OS นี้เป็นของแท้แต่ยังไม่ใช่เวอร์ชันล่าสุด",
+        "cta" : "ดำเนินการต่อ"
+      },
+      "network" : {
+        "title" : "เกิดข้อผิดพลาดของเครือข่าย",
+        "description" : "ตรวจสอบการเชื่อมต่ออินเทอร์เน็ตของคุณ ติดต่อ Ledger Support หากยังคงมีปัญหาอยู่"
+      }
+    },
+    "continueOnDevice" : {
+      "title" : "ดำเนินการต่อบน {{productName}} ของคุณ",
+      "description" : "โปรดทำตามคำแนะนำที่ปรากฏบนหน้าจอที่ปลอดภัยของคุณ"
+    },
+    "syncOffer" : {
+      "title" : "ซิงค์วอลเล็ตของคุณ",
+      "description" : "ซิงก์ข้อมูลยอดเงินและพอร์ตการลงทุนของคุณให้ตรงกันอยู่เสมอ ไม่ว่าจะเปลี่ยนโทรศัพท์เครื่องใหม่หรือเปลี่ยนไปใช้งานบนคอมพิวเตอร์",
+      "learnMore" : "เรียนรู้เพิ่มเติม",
+      "activate" : "เปิดใช้งาน",
+      "skip" : "ข้ามไปก่อน",
+      "success" : {
+        "title" : "ซิงค์เสร็จเรียบร้อยแล้ว",
+        "cta" : "ดำเนินการต่อ"
+      }
+    },
+    "skipLedgerSync" : {
+      "title" : "ข้ามการเปิดใช้งานการซิงค์?",
+      "description" : "หากคุณข้ามขั้นตอนนี้ คุณจะต้องเพิ่มบัญชีคริปโตทั้งหมดของคุณใหม่เมื่อคุณเปลี่ยนไปใช้โทรศัพท์หรือคอมพิวเตอร์เครื่องใหม่ คุณสามารถเปิดใช้งานได้ในภายหลังจากการตั้งค่า Ledger Wallet ของคุณ",
+      "confirm" : "ใช่! ข้ามขั้นตอนนี้",
+      "goBack" : "ไม่! ย้อนกลับ"
+    },
+    "quitConfirmation" : {
+      "steps" : {
+        "intro" : "คำแนะนำ",
+        "checks" : "การตรวจสอบว่าอุปกรณ์และ OS เป็นของแท้",
+        "name" : "ชื่ออุปกรณ์",
+        "pin" : "PIN",
+        "setupChoice" : "ตัวเลือกการติดตั้ง",
+        "security" : "การตั้งค่าความปลอดภัย",
+        "restore" : "กู้คืนการเข้าถึง"
+      }
+    },
+    "setup" : {
+      "connection" : {
+        "reconnecting" : {
+          "title" : "กำลังเชื่อมต่อกับ {{productName}} ของคุณอีกครั้ง",
+          "description" : "Keep your {{productName}} on, unlocked, and connected via USB."
+        },
+        "failed" : {
+          "title" : "ไม่สามารถเชื่อมต่อกับ {{productName}} ได้",
+          "description" : "Make sure your {{productName}} is on, unlocked, and connected via USB, then try again.",
+          "retryCta" : "ลองอีกครั้ง",
+          "helpCta" : "ขอความช่วยเหลือ"
+        }
+      },
+      "info" : {
+        "cards" : {
+          "setupChoice" : "ตั้งค่าอุปกรณ์ใหม่ หรือกู้คืนบัญชี?",
+          "recoveryPhrase" : "Secret Recovery Phrase คืออะไร?",
+          "restoreChoice" : "เลือกข้อมูลสำรองเพื่อใช้กู้คืน",
+          "recoveryKey" : "Recovery Key คืออะไร?",
+          "restoreRecoveryKey" : "การ์ด Ledger Recovery Key คืออะไร?"
+        },
+        "faq" : "ดูคำถามที่พบบ่อยทั้งหมด",
+        "setupChoice" : {
+          "title" : "ตั้งค่าอุปกรณ์ใหม่ หรือกู้คืนบัญชี?",
+          "newDevice" : {
+            "title" : "ตั้งค่าเป็นอุปกรณ์ Ledger เครื่องใหม่",
+            "description" : "ตัวเลือกนี้จะสร้าง Secret Recovery Phrase ของคุณ เลือกตัวเลือกนี้หากคุณยังไม่มี Secret Recovery Phrase"
+          },
+          "restore" : {
+            "title" : "กู้คืนจากการสำรองข้อมูล",
+            "description" : "กู้คืนโดยใช้การสำรองข้อมูลที่มีอยู่ ได้แก่ Secret Recovery Phrase, Recovery Key หรือบริการ Ledger Recover™",
+            "descriptionWithoutRecoveryKey" : "กู้คืนโดยใช้การสำรองข้อมูลที่มีอยู่: Secret Recovery Phrase หรือบริการ Ledger Recover"
+          }
+        },
+        "recoveryPhrase" : {
+          "title" : "Secret Recovery Phrase",
+          "description" : "วลีกู้คืนลับ คือกลุ่มคำ 24 คำที่เครื่อง Ledger ของคุณสร้างขึ้นด้วยระบบความปลอดภัยสูงสุด ใช้เป็นข้อมูลสำรองเพื่อกู้คืนสิทธิ์เข้าถึงบัญชีของคุณ หากอุปกรณ์สูญหาย เสียหาย หรือเปลี่ยนเครื่องใหม่"
+        },
+        "restoreChoice" : {
+          "recoveryPhrase" : {
+            "title" : "Secret Recovery Phrase",
+            "description" : "ใช้วลีกู้คืน 12, 18 หรือ 24 คำที่คุณบันทึกไว้เมื่อตั้งค่าวอลเล็ตของคุณ"
+          },
+          "recoveryKey" : {
+            "title" : "Ledger Recovery Key",
+            "description" : "กู้คืนข้อมูลได้ในแตะเดียว ด้วยการ์ดแบบออฟไลน์ที่ปกป้องด้วย PIN"
+          },
+          "recover" : {
+            "title" : "บริการ Ledger Recover",
+            "description" : "ยืนยันตัวตนผ่านบริการสมาชิกที่เปิดใช้อยู่ เพื่อกู้คืนการเข้าถึงบัญชี"
+          }
+        },
+        "recoveryKey" : {
+          "title" : "การ์ด Ledger Recovery Key",
+          "description" : "ใช้เป็นกุญแจสำรองส่วนตัวสำหรับวอลเล็ตของคุณ Secret Recovery Phrase ของคุณได้รับการเข้ารหัสและสำรองข้อมูลแบบออฟไลน์อย่างสมบูรณ์บนการ์ดที่ปกป้องด้วย PIN คุณจึงสามารถกู้คืนการเข้าถึงได้ด้วยการแตะ หากอุปกรณ์ Ledger ของคุณสูญหาย หรือเปลี่ยนเครื่องใหม่",
+          "inTheBox" : "อุปกรณ์ Recovery Key นั้นแถมมาในกล่องอุปกรณ์ของคุณ",
+          "learnHowToUse" : "เรียนรู้วิธีใช้งาน"
+        }
+      },
+      "title" : "ดำเนินการต่อบนอุปกรณ์ Ledger ของคุณ",
+      "checks" : {
+        "title" : "กำลังตรวจสอบว่าอุปกรณ์และ OS เป็นของแท้",
+        "description" : "กำลังตรวจสอบอุปกรณ์ของคุณ",
+        "successDescription" : "อุปกรณ์ของคุณเป็นของแท้ และปลอดภัยต่อการใช้งาน",
+        "notUpToDateDescription" : "อุปกรณ์ของคุณยังไม่ได้อัปเดตล่าสุด"
+      },
+      "genuine" : {
+        "title" : "Ledger Genuine Check",
+        "description" : "กำลังยืนยันว่า Ledger OS นี้ปลอดภัยต่อการใช้งาน",
+        "successDescription" : "Ledger OS นี้เป็นของแท้และปลอดภัยต่อการใช้งาน"
+      },
+      "osCheck" : {
+        "title" : "ตรวจสอบเวอร์ชันของ Ledger OS",
+        "description" : "กำลังตรวจสอบ..."
+      },
+      "naming" : {
+        "title" : "ชื่ออุปกรณ์",
+        "description" : "ตั้งชื่อให้กับ {{productName}} ของคุณ"
+      },
+      "pin" : {
+        "title" : "สร้างรหัส PIN",
+        "description" : "เพื่อป้องกันการเข้าถึงโดยไม่ได้รับอนุญาต"
+      },
+      "setupChoice" : {
+        "title" : "ตัวเลือกการติดตั้ง"
+      },
+      "security" : {
+        "title" : "การตั้งค่าความปลอดภัย",
+        "description" : "Secret Recovery Phrase",
+        "recoveryKeyDescription" : "Recovery Key"
+      },
+      "restore" : {
+        "title" : "กู้คืนการเข้าถึง",
+        "recoveryPhraseDescription" : "Secret Recovery Phrase"
+      }
+    }
+  },
   "deviceRename" : {
     "title" : "เปลี่ยนชื่อ {{ productName }}",
     "chooseName" : "เลือกชื่อ",
@@ -3235,6 +3428,24 @@
     "amount" : "จำนวน",
     "value" : "มูลค่า",
     "header" : "การจัดสรรบัญชี ({{count}})"
+  },
+  "earlySecurityCheck" : {
+    "genuineCheckErrorDrawer" : {
+      "title" : "ข้อผิดพลาดของ Ledger Genuine Check",
+      "description" : "เกิดข้อผิดพลาดระหว่างเรียกใช้ Genuine Check ของ Ledger บน {{productName}}",
+      "retryCta" : "ลองอีกครั้ง",
+      "cancelCta" : "ยกเลิกการติดตั้ง",
+      "notFoundEntity" : {
+        "title" : "เริ่มต้น Genuine Check ของ Ledger อีกครั้ง",
+        "description" : "คุณจะต้องปิดใช้งานการตั้งค่า \"ผู้ให้บริการ My Ledger\" ก่อน หากต้องการปิดการใช้งาน ให้เปิด \"การตั้งค่า\" ของ แอป Ledger Wallet โดยเลือก \"Experimental features\" แล้วกดปิดที่ \"ผู้ให้บริการ\"",
+        "settingsCta" : "ไปที่การตั้งค่า"
+      }
+    },
+    "genuineCheckNonGenuineDrawer" : {
+      "title" : "{{ productName }} นี้ไม่ผ่านรับรองจาก Ledger Genuine Check",
+      "description" : "{{productName}} นี้ไม่ปลอดภัยในการใช้งาน โปรดติดต่อฝ่ายสนับสนุน Ledger",
+      "supportCta" : "ติดต่อฝ่ายสนับสนุน Ledger"
+    }
   },
   "elrond" : {
     "guardedAccountWarning" : "หากคุณได้ตั้งค่า Guardian ไว้ในบัญชีของคุณ คุณจะไม่สามารถส่งธุรกรรมผ่านแอป Ledger Wallet ได้สำเร็จ",
@@ -4329,7 +4540,6 @@
   },
   "xrp" : {
     "addToken" : {
-      "title" : "เพิ่มโทเคน",
       "selectAsset" : "เลือกสินทรัพย์",
       "noAssets" : "ไม่มีสินทรัพย์พร้อมใช้งาน",
       "review" : {
@@ -4353,37 +4563,17 @@
       },
       "steps" : {
         "token" : {
-          "title" : "โทเคน",
-          "selectLabel" : "เลือกโทเคน",
           "empty" : "คุณได้เพิ่มสินทรัพย์ทั้งหมดที่มีอยู่บน XRPL ลงในบัญชีนี้แล้ว",
-          "loadError" : "ไม่สามารถโหลดรายการโทเคนได้",
-          "info" : "การเพิ่มโทเคนมีค่าธรรมเนียมเครือข่าย และโปรดสำรอง XRP ไว้ตลอดระยะเวลาที่คุณถือครองโทเคนดังกล่าว รายการนี้จะปรากฏในประวัติธุรกรรมของคุณ"
+          "loadError" : "ไม่สามารถโหลดรายการโทเคนได้"
         },
         "settings" : {
-          "title" : "การตั้งค่า",
-          "limit" : "ขีดจำกัดความไว้วางใจ (Trust Limit)",
-          "max" : "สูงสุด",
-          "limitInfo" : "ขีดจำกัดความไว้วางใจ (Trust Limit) คือจำนวน {{token}} สูงสุดที่บัญชีของคุณสามารถถือครองได้ เปิดใช้งาน Max เพื่อใช้ขีดจำกัดสูงสุดที่ XRPL อนุญาต",
           "maximum" : "สูงสุด"
         },
         "review" : {
-          "title" : "ตรวจสอบ",
-          "token" : "โทเคน",
-          "issuer" : "ผู้ออกโทเคน",
-          "issuerFee" : "ค่าธรรมเนียมผู้ออกโทเคน",
-          "issuerFeeTooltip" : "ค่าธรรมเนียมเป็นเปอร์เซ็นต์ที่ตั้งค่าโดยผู้ออกสินทรัพย์ ซึ่งจะเรียกเก็บเป็นสินทรัพย์นี้ในแต่ละครั้งที่มีการโอน",
-          "issuerFeeError" : "ไม่สามารถ Fetch รายละเอียดค่าธรรมเนียมของผู้ออกโทเคนได้",
-          "notEnoughReserve" : "คุณต้องมี {{minimumAmount}} พร้อมใช้งานอย่างน้อยเพื่อเพิ่มโทเคนนี้",
-          "receive" : "รับ"
-        },
-        "connectDevice" : {
-          "title" : "อุปกรณ์"
+          "issuerFeeTooltip" : "ค่าธรรมเนียมเป็นเปอร์เซ็นต์ที่ตั้งค่าโดยผู้ออกสินทรัพย์ ซึ่งจะเรียกเก็บเป็นสินทรัพย์นี้ในแต่ละครั้งที่มีการโอน"
         },
         "confirmation" : {
-          "title" : "การยืนยัน",
           "success" : {
-            "title" : "ส่งคำขอเพิ่ม {{token}} แล้ว",
-            "text" : "จะมีผลเมื่อเครือข่ายยืนยันธุรกรรมแล้ว",
             "cta" : "ดูรายละเอียด"
           },
           "broadcastError" : "ธุรกรรมของคุณอาจไม่สำเร็จ กรุณารอสักครู่ แล้วตรวจสอบประวัติธุรกรรมก่อนที่จะลองใหม่อีกครั้ง"
@@ -4391,16 +4581,8 @@
       }
     },
     "tokenSettings" : {
-      "title" : "การตั้งค่าโทเคน",
       "currentLimitZero" : "ขีดจำกัด (Limit) เป็น 0 คุณจึงไม่สามารถรับโทเคนนี้ได้",
-      "limitBelowBalance" : "ยอดคงเหลือในบัญชีของคุณ ({{balance}}) สูงกว่าเกณฑ์ที่จำกัดไว้ คุณจะไม่สามารถรับสินทรัพย์นี้เพิ่มเติมได้",
-      "steps" : {
-        "confirmation" : {
-          "success" : {
-            "title" : "ส่งคำขออัปเดต {{token}} แล้ว"
-          }
-        }
-      }
+      "limitBelowBalance" : "ยอดคงเหลือในบัญชีของคุณ ({{balance}}) สูงกว่าเกณฑ์ที่จำกัดไว้ คุณจะไม่สามารถรับสินทรัพย์นี้เพิ่มเติมได้"
     },
     "manageAssets" : {
       "cta" : "จัดการ",
@@ -4452,37 +4634,10 @@
         "swap" : "ไปที่สวอป"
       }
     },
-    "manageToken" : {
-      "title" : "จัดการโทเคน",
-      "settings" : {
-        "title" : "การตั้งค่าขั้นสูง",
-        "description" : "เปลี่ยนขีดจำกัดความน่าเชื่อถือหรือ rippling"
-      },
-      "remove" : {
-        "description" : "ปิด trust line นี้และรับเงินสำรอง XRP คืน"
-      }
-    },
     "removeToken" : {
-      "title" : "ลบโทเคน",
       "pending" : "รอดำเนินการลบ",
       "frozen" : "โทเคนนี้ถูกระงับ",
-      "notAuthorized" : "บัญชีของคุณยังไม่ได้รับการอนุมัติให้ส่งโทเคนนี้",
-      "steps" : {
-        "review" : {
-          "unlocked" : "{{amount}} จะได้รับการปลดล็อกและกลับมาใช้งานได้อีกครั้ง",
-          "info" : "คุณจะไม่สามารถรับโทเคนนี้ได้อีกต่อไป คุณสามารถเพิ่มกลับมาใหม่ได้ในภายหลัง ({{amount}} จะได้รับการปลกล็อกอีกครั้ง)",
-          "balanceLeft" : "คุณยังคงถือครอง {{balance}} อยู่ ส่งยอดคงเหลือในบัญชีของคุณก่อนลบโทเคนนี้",
-          "send" : "ส่ง"
-        },
-        "connectDevice" : {
-          "limitZero" : "อุปกรณ์ของคุณจะแสดง Trust Limit เป็น 0 ซึ่งเป็นวิธีที่ XRPL ใช้ลบโทเคน"
-        },
-        "confirmation" : {
-          "success" : {
-            "title" : "ส่งคำขอลบ {{token}} แล้ว"
-          }
-        }
-      }
+      "notAuthorized" : "บัญชีของคุณยังไม่ได้รับการอนุมัติให้ส่งโทเคนนี้"
     },
     "tokenAccount" : {
       "trustLimit" : "ขีดจำกัดความไว้วางใจ (Trust Limit)",
@@ -4497,8 +4652,7 @@
     "rippling" : {
       "label" : "Rippling",
       "on" : "เปิด",
-      "off" : "ปิด",
-      "warning" : "เปิดใช้งานเพื่ออนุญาตให้การชำระเงินของคนอื่นสามารถโอนย้ายยอดเงินของคุณข้ามโทเคนที่ใช้รหัสสกุลเงินเดียวกันได้ เปิดใช้งานสิ่งนี้ เฉพาะเมื่อคุณทราบรายละเอียดการทำงานอย่างถ่องแท้เท่านั้น"
+      "off" : "ปิด"
     },
     "send" : {
       "issuerFee" : "ค่าธรรมเนียมผู้ออกโทเคน",
@@ -5697,7 +5851,7 @@
       },
       "hiddenTokens" : {
         "title" : "สินทรัพย์ที่ซ่อนอยู่",
-        "description" : "คุณสามารถซ่อนโทเคนได้โดยไปที่บัญชีหลัก จากนั้นคลิกขวาที่โทเคนและเลือก 'ซ่อนโทเคน'",
+        "description" : "You can select an asset, click on the three vertical dots and select 'Hide from portfolio'.",
         "manage" : "จัดการ",
         "sheetTitle" : "สินทรัพย์ที่ซ่อนอยู่",
         "sheetDescription" : "นำสินทรัพย์ออกเพื่อให้แสดงในแอป Ledger Wallet",
@@ -6017,6 +6171,10 @@
         "launch" : "ทดสอบล็อกสกรีน",
         "assets" : "ภาพกราฟิก"
       },
+      "hideExperimentalHeader" : {
+        "title" : "Hide Developer mode banner",
+        "description" : "Hide the banner shown when experimental features are active."
+      },
       "jsThreadMonitor" : {
         "title" : "เครื่องมือตรวจสอบการทำงานของ JS",
         "description" : "สลับเปิด/ปิดโอเวอร์เลย์ตัวตรวจสอบการค้างของเธรด JS ที่แสดงเมตริกการตอบสนองของเธรด"
@@ -6060,6 +6218,7 @@
       "deviceOnboardingQa" : {
         "title" : "แนะนำการตั้งค่าอุปกรณ์ (QA)",
         "connect" : "เชื่อมต่อ",
+        "preview" : "ดูตัวอย่างหน้าจอการติดตั้ง",
         "machineInputs" : {
           "offerSync" : "เสนอให้ใช้งานฟีเจอร์ Ledger Sync",
           "connectSeededDevice" : "เชื่อมต่อกับอุปกรณ์ที่มีวลีกู้คืนอยู่แล้ว",
@@ -6199,6 +6358,58 @@
         "summary" : "กำลังแสดง \"{{animationKey}}\" สำหรับ {{deviceModel}}",
         "sameAnimationAs" : "แอนิเมชันเดียวกับ {{animationKey}}"
       },
+      "infoState" : {
+        "intro" : "พื้นที่ทดสอบภายในเครื่องสำหรับคอมโพเนนต์สถานะข้อมูลที่ใช้ซ้ำได้",
+        "controls" : "การควบคุมเพลย์กราวด์ (Playground)",
+        "sections" : {
+          "preset" : "ค่าที่ตั้งไว้ล่วงหน้า",
+          "size" : "ขนาด",
+          "visibility" : "การมองเห็น",
+          "copyStress" : "ความเครียดจากการคัดลอก"
+        },
+        "presets" : {
+          "illustration" : "ภาพประกอบ",
+          "spot" : "Spot",
+          "success" : "สำเร็จ",
+          "error" : "ข้อผิดพลาด",
+          "info" : "ข้อมูล",
+          "text" : "ข้อความ"
+        },
+        "visibility" : {
+          "title" : "ชื่อเรื่อง",
+          "description" : "คำอธิบาย",
+          "banner" : "แบนเนอร์",
+          "primaryCta" : "CTA หลัก",
+          "secondaryCta" : "CTA รอง"
+        },
+        "copyStress" : {
+          "longTitle" : "หัวข้อแบบยาว",
+          "longDescription" : "คำอธิบายแบบยาว"
+        },
+        "toggle" : {
+          "on" : "{{label}}: เปิด",
+          "off" : "{{label}}: ปิด"
+        },
+        "openPreview" : "เปิดดูตัวอย่าง",
+        "openCyclePreview" : "เปิดตัวอย่างการสลับโทน",
+        "preview" : {
+          "title" : "หัวข้อสถานะ {{preset}}",
+          "description" : "ใช้คอมโพเนนต์นี้เพื่อให้ข้อมูลตอบกลับที่ตรงจุดและแนะนำขั้นตอนถัดไป",
+          "longTitle" : "ชื่อเรื่องที่ยาวขึ้นเพื่อตรวจสอบการทำงานของหัวข้อที่จัดกึ่งกลางเมื่อใช้สถานะข้อมูลในหน้าจอเดสก์ท็อปขนาดกะทัดรัด",
+          "longDescription" : "คำอธิบายที่ยาวขึ้นนี้ตั้งใจให้แสดงหลายบรรทัดในกล่องโต้ตอบบนเดสก์ท็อปที่มีพื้นที่จำกัด ช่วยตรวจสอบความสูงบรรทัดของเนื้อหาหลัก, การจัดกึ่งกลาง, ระยะห่างแนวตั้ง และการเปลี่ยนผ่านไปยังแบนเนอร์และการดำเนินการ",
+          "banner" : {
+            "title" : "ข้อมูลสำคัญ",
+            "description" : "แบนเนอร์เสริมนี้จะ sat ก่อนชุดการดำเนินการ"
+          },
+          "primaryCta" : "การดำเนินการหลัก",
+          "secondaryCta" : "การดำเนินการรอง"
+        },
+        "cycle" : {
+          "title" : "สถานะ {{preset}}",
+          "description" : "แตะปุ่มดำเนินการหลักเพื่อสลับไปยังโทนถัดไปโดยไม่ต้องปิดหน้าตัวอย่าง",
+          "next" : "ถัดไป: {{preset}}"
+        }
+      },
       "back" : "ย้อนกลับ",
       "layout" : {
         "grid" : "ตาราง",
@@ -6236,6 +6447,7 @@
         "payContactSuccess" : "จ่ายเงินให้ผู้รับสำเร็จแล้ว",
         "sendSuccess" : "ส่งสำเร็จ",
         "deviceIntentExecutor" : "Device Intent Executor (ตัวจัดการคำสั่งอุปกรณ์)",
+        "connectNewDevice" : "Connect new device",
         "infoState" : "พื้นที่ทดสอบการแสดงผลของสถานะต่าง ๆ",
         "deviceActionContent" : "พื้นที่ทดสอบการแสดงผลการทำงานของอุปกรณ์",
         "deviceOnboarding" : "แนะนำการตั้งค่าอุปกรณ์",
@@ -6243,6 +6455,7 @@
         "firmwareUpdate" : "การอัปเดตเฟิร์มแวร์",
         "installSetOfApps" : "ติดตั้งชุดแอป",
         "largeScreenUpsell" : "ข้อเสนออัปเกรดเป็นหน้าจอใหญ่",
+        "largeMover" : "สินทรัพย์ที่มีความเคลื่อนไหวสูง",
         "customLockScreen" : "ปรับแต่งหน้าจอล็อก",
         "postOnboarding" : "หลังการตั้งค่าเริ่มต้น",
         "deviceSimulation" : "การจำลองอุปกรณ์",
@@ -6280,8 +6493,7 @@
       "hide" : "ซ่อน",
       "show" : "แสดง",
       "toast" : {
-        "title" : "คุณเป็นนักพัฒนาแล้วในตอนนี้!",
-        "text" : "ยินดีต้อนรับสู่แดนมหัศจรรย์"
+        "title" : "You are now a developer!"
       },
       "userId" : "ID ผู้ใช้",
       "debugApps" : "อนุญาตแอป Debug",
@@ -6314,6 +6526,9 @@
             "description" : "ซ่อนลายน้ำ PRERELEASE ที่แสดงบนเวอร์ชันทดสอบรายคืน (Nightly Builds) รวมถึงปุ่มลัดสำหรับนักพัฒนาสีม่วงบริเวณแถบด้านบน เพื่อความสะดวกในการบันทึกภาพหน้าจอโดยไม่มีสัญลักษณ์รบกวน",
             "lockedReason" : "แถบแสดงสถานะนี้จะแสดงบนเวอร์ชันทดสอบ Nightly เท่านั้น"
           }
+        },
+        "toasts" : {
+          "noOperation" : "Add an account that has at least one operation to open its details."
         }
       },
       "brazeTools" : {
@@ -6322,6 +6537,14 @@
         "open" : "เปิด",
         "modal" : {
           "title" : "สร้าง Local Braze Card",
+          "tabs" : {
+            "inspect" : "ตรวจสอบ",
+            "notification" : "การ์ดการแจ้งเตือน",
+            "action" : "การ์ดการดำเนินการ",
+            "portfolio" : "พอร์ตการลงทุน การ์ด",
+            "bottomPortfolio" : "การ์ด พอร์ตการลงทุน ด้านล่าง",
+            "carousel" : "แคโรเซลการ์ดขนาดเล็ก"
+          },
           "add" : "เพิ่ม",
           "dismiss" : "ยกเลิกการ์ดทั้งหมด",
           "inspect" : {
@@ -6811,17 +7034,6 @@
     "dusk" : "Dusk",
     "dark" : "โหมดกลางคืน"
   },
-  "toastOverlay" : {
-    "toastType" : {
-      "announcement" : "ข่าว",
-      "operation" : "การดำเนินการ",
-      "achievement" : "ปลดล็อกความสำเร็จ"
-    },
-    "groupedToast" : {
-      "text" : "คุณมีการแจ้งเตือนที่ไม่ได้อ่าน {{count}} รายการ",
-      "cta" : "ดูรายละเอียด"
-    }
-  },
   "informationCenter" : {
     "tabs" : {
       "announcements" : "ข่าว",
@@ -6847,6 +7059,12 @@
     }
   },
   "onboarding" : {
+    "firmwareRecovery" : {
+      "lookupFailed" : {
+        "title" : "เราไม่สามารถตรวจสอบเฟิร์มแวร์ของคุณได้",
+        "description" : "ตรวจสอบการเชื่อมต่ออินเทอร์เน็ต แล้วลองอีกครั้งเพื่อดำเนินการอัปเดตบน Ledger ของคุณต่อ"
+      }
+    },
     "drawers" : {
       "pinHelp" : {
         "title" : "รักษา PIN ของคุณให้ปลอดภัย",
@@ -8443,6 +8661,9 @@
     "ZcashSendTooLarge" : {
       "title" : "จำนวนนี้ใหญ่เกินไปที่จะส่งในธุรกรรมเดียว ลองแบ่งส่งเป็นจำนวนย่อยหลายครั้งแทน"
     },
+    "ZcashV7FundsNotSpendable" : {
+      "title" : "Part of this balance was received in a newer transaction format this device cannot spend yet"
+    },
     "ZcashShieldedKeyMissing" : {
       "title" : "เปิดใช้งานยอดคงเหลือส่วนตัวของคุณก่อน",
       "description" : "การโอนนี้ต้องใช้ Viewing Key จากอุปกรณ์ของคุณ เปิดใช้งานยอดคงเหลือส่วนตัวของคุณเพื่อเริ่มใช้งาน"
@@ -8678,8 +8899,21 @@
       "title" : "เปิดใช้งาน Blind Signing หรือข้อมูลของสัญญาในแอป Ethereum",
       "description" : "บนอุปกรณ์ของคุณ เปิดการตั้งค่าแอปอีเธอเรียม จากนั้นเปิดการลงนามโดยไม่เห็นข้อมูล (Blind Signing) แล้วลองใหม่อีกครั้ง"
     },
+    "EthAppTransactionSigningFailed" : {
+      "title" : "แอปอีเธอเรียมไม่สามารถลงนามธุรกรรมนี้ได้",
+      "description" : "ลงนามบนอุปกรณ์ของคุณไม่สำเร็จ โปรดลองอีกครั้ง หากยังคงพบปัญหาอยู่ ให้ติดต่อ Ledger Support"
+    },
     "CeloAppPleaseEnableContractData" : {
-      "title" : "โปรดเปิดใช้งาน Contract Data ในการตั้งค่าแอป Celo"
+      "title" : "แอป Celo ไม่สามารถดำเนินการ Clear Sign สำหรับธุรกรรมนี้ได้",
+      "description" : "การลงนามต้องใช้การลงนามโดยไม่เห็นข้อมูล (Blind Signing) ในการตั้งค่าของแอป Celo"
+    },
+    "CeloAppTransactionSigningFailed" : {
+      "title" : "แอป Celo ไม่สามารถลงนามธุรกรรมนี้ได้",
+      "description" : "ลงนามบนอุปกรณ์ของคุณไม่สำเร็จ โปรดลองอีกครั้ง หากยังคงพบปัญหาอยู่ ให้ติดต่อ Ledger Support"
+    },
+    "CeloAppFeeCurrencyNotRecognized" : {
+      "title" : "แอป Celo ไม่รู้จักโทเคนค่าธรรมเนียมนี้",
+      "description" : "อุปกรณ์ของคุณไม่สามารถดึงรายละเอียดของโทเคนนี้เพื่อใช้ลงนามได้ ลองอีกครั้ง หรือชำระค่าธรรมเนียมเป็น CELO แทน"
     },
     "InvalidXRPTag" : {
       "title" : "Tag XRP ปลายทางไม่ถูกต้อง"
@@ -8950,6 +9184,10 @@
     "CardanoMemoExceededSizeError" : {
       "title" : "ขนาด Memo ไม่ถูกต้อง ขนาดสูงสุดที่อนุญาตคือ 64 ตัวอักษร",
       "description" : "ข้อความ Memo ใน Cardano มีข้อจำกัดของขนาดสูงสุด โปรดลดขนาดของ Memo"
+    },
+    "CardanoSyncRequired" : {
+      "title" : "Account sync required",
+      "description" : "Your ADA account needs to finish syncing before you can send or stake. Close this dialog, sync your account, then try again."
     },
     "ConcordiumMemoTooLong" : {
       "title" : "Memo มีความยาวเกินขีดจำกัด",
@@ -10597,13 +10835,25 @@
     },
     "noDeviceTitle" : "คริปโตวอลเล็ตที่ปลอดภัยของคุณ"
   },
+  "borrowAssetCta" : {
+    "loanTitle" : "ยืม {{ticker}}"
+  },
+  "perpsAssetEntryPoints" : {
+    "title" : "Perpetuals",
+    "leverageUpTo" : "สูงสุด x{{leverage}}",
+    "banner" : {
+      "title" : "เทรดแบบมีเลเวอเรจ",
+      "description" : "เทรด Long เทรด Short ได้สูงสุด {{leverage}}x",
+      "cta" : "เทรด"
+    }
+  },
   "servicesEntryPoints" : {
     "perps" : {
       "title" : "Perps",
       "description" : "ลงทุนแบบมีเลเวอเรจ"
     },
     "borrow" : {
-      "title" : "สินเชื่อ",
+      "title" : "สินเชื่อคริปโต",
       "description" : "กู้ยืมสเตเบิลคอยน์"
     },
     "predictions" : {
@@ -10661,7 +10911,6 @@
     "receive" : "รับ",
     "buy" : "ซื้อ",
     "sell" : "ขาย",
-    "swap" : "สวอป",
     "connect" : "เชื่อมต่อ",
     "buyALedger" : "ซื้อ Ledger"
   },
@@ -11388,7 +11637,7 @@
       "description" : "จัดการอุปกรณ์ Ledger ของคุณ"
     },
     "contacts" : {
-      "title" : "รายชื่อ",
+      "title" : "สมุดที่อยู่ Ledger",
       "description" : "จัดการรายชื่อของคุณ"
     },
     "explore" : "ดูอุปกรณ์ Ledger ทั้งหมด"
@@ -11689,16 +11938,54 @@
     }
   },
   "osUpdates" : {
+    "banner" : {
+      "deviceTooOld" : {
+        "title" : "เวอร์ชันระบบปฏิบัติการของอุปกรณ์เก่าเกินกว่าที่จะอัปเดตได้ ติดต่อ Ledger Support เพื่อขอรับการเปลี่ยนระบบปฏิบัติการ",
+        "cta" : "ติดต่อฝ่ายสนับสนุน"
+      },
+      "wallet40" : {
+        "title" : {
+          "default" : "มีอัปเดตระบบปฏิบัติการพร้อมสำหรับติดตั้ง",
+          "manager" : "มีอัปเดตระบบ Ledger OS พร้อมสำหรับติดตั้ง"
+        },
+        "version" : "เวอร์ชัน {{firmwareVersion}}",
+        "removeApps" : "ถอนการติดตั้งแอปทั้งหมดก่อนอัปเดต",
+        "cta" : "อัปเดต"
+      }
+    },
     "actions" : {
       "cancelOsUpdate" : "ยกเลิกการอัปเดต OS",
       "close" : "ปิด",
       "finish" : "เสร็จสิ้น"
+    },
+    "backupBanner" : {
+      "title" : "พบการตั้งค่าที่บันทึกไว้",
+      "description" : "แอปและการตั้งค่าไม่ได้รับการกู้คืนอย่างสมบูรณ์บนอุปกรณ์ของคุณ",
+      "restore" : "ติดตั้งอีกครั้ง",
+      "delete" : "ยกเลิกการเปลี่ยนแปลง"
+    },
+    "restoreConfirmation" : {
+      "title" : "ต้องการติดตั้งการตั้งค่าเดิมที่บันทึกไว้ใช่ไหม?",
+      "description" : "แอปและการตั้งค่าที่บันทึกไว้ระหว่างการอัปเดต OS จะได้รับการติดตั้งบนอุปกรณ์ของคุณอีกครั้ง แอปหรือข้อมูลใดๆ ที่เพิ่มเข้ามาหลังจากนั้นจะถูกลบออก",
+      "confirm" : "ติดตั้งอีกครั้ง",
+      "cancel" : "ยกเลิก"
+    },
+    "deleteConfirmation" : {
+      "title" : "ต้องการยกเลิกการตั้งค่าที่บันทึกไว้หรือไม่?",
+      "description" : "ข้อมูลการตั้งค่าที่บันทึกไว้ระหว่างการอัปเดต OS รวมถึงข้อมูลประจำตัวของ Security Key จะไม่สามารถนำกลับมาใช้งานได้อีกต่อไป คุณยังสามารถติดตั้งแอปใหม่จากค่าเริ่มต้นได้ที่ \"Ledger ของฉัน\"",
+      "confirm" : "ยกเลิกการเปลี่ยนแปลง",
+      "cancel" : "ยกเลิก"
     },
     "closeConfirmation" : {
       "title" : "กำลังอัปเดต OS",
       "description" : "การตั้งค่าและแอปของคุณอาจไม่ได้รับการกู้คืนอย่างสมบูรณ์หากคุณยกเลิกการอัปเดตตอนนี้",
       "continue" : "ดำเนินการอัปเดต OS ต่อ",
       "cancel" : "ยกเลิกการอัปเดต OS"
+    },
+    "bootloaderDiscovered" : {
+      "title" : "อุปกรณ์อยู่ในโหมด Bootloader",
+      "description" : "คลิกที่ \"ดำเนินการต่อ\" เพื่ออัปเดต",
+      "continue" : "ดำเนินการต่อ"
     },
     "whatsNew" : {
       "productName" : "LedgerOS™",
@@ -11776,6 +12063,21 @@
       "description" : "หากมีข้อผิดพลาด โปรดรีสตาร์ทการอัปเดต",
       "restart" : "เริ่มขั้นตอนอัปเดต OS ใหม่อีกครั้ง",
       "cancel" : "ยกเลิกการอัปเดต OS"
+    }
+  },
+  "connectNewDevice" : {
+    "discovering" : {
+      "title" : "เชื่อมต่ออุปกรณ์ Ledger ของคุณกับคอมพิวเตอร์ด้วยสาย USB",
+      "description" : "ตรวจสอบให้แน่ใจว่าอุปกรณ์ Ledger ของคุณถูกปลดล็อกแล้ว",
+      "select" : "เชื่อมต่อ",
+      "selectAriaLabel" : "เชื่อมต่อกับ {{deviceName}}",
+      "deviceNotFound" : "ฉันไม่เห็นอุปกรณ์ของฉัน"
+    },
+    "connecting" : {
+      "title" : "กำลังเชื่อมต่อ..."
+    },
+    "connected" : {
+      "title" : "เชื่อมต่อกับ {{productName}} แล้ว"
     }
   },
   "deviceIntentExecutor" : {
@@ -12327,6 +12629,76 @@
     "withdrawTitle" : "การถอน",
     "currencies" : "{{sendTicker}} → {{receiveTicker}}",
     "returnToPerps" : "กลับไปที่ Perps"
+  },
+  "stakePosition" : {
+    "entry" : {
+      "viewDetails" : "View details"
+    },
+    "details" : {
+      "title" : "กำลังสร้างรายได้เป็น {{currencyName}}",
+      "totalRewards" : "รางวัลทั้งหมด",
+      "currentBalance" : "ยอดคงเหลือในบัญชีปัจจุบัน",
+      "sectionTitle" : "รายละเอียด",
+      "initialDeposit" : "เงินฝากเริ่มต้น",
+      "apy" : "อัตราผลตอบแทนต่อปี (APY) ปัจจุบัน",
+      "apyBadge" : "{{apy}} {{type}}",
+      "status" : "สถานะธุรกรรม",
+      "account" : "ที่อยู่คริปโต",
+      "validator" : "ผู้ตรวจสอบ"
+    },
+    "status" : {
+      "active" : "เปิดใช้งาน",
+      "activating" : "กำลังเปิดใช้งาน",
+      "deactivating" : "กำลังปิดใช้งาน",
+      "inactive" : "ปิดใช้งาน"
+    },
+    "actions" : {
+      "earnMore" : "สร้างรายได้เพิ่มเติม",
+      "deactivate" : "ปิดใช้งาน",
+      "withdraw" : "การถอน"
+    },
+    "notice" : {
+      "deactivating" : "กำลังปิดใช้งานธุรกรรม คุณสามารถถอน {{ticker}} ของคุณได้เมื่อดำเนินการเสร็จสิ้น",
+      "missingAuthority" : "คุณไม่สามารถเปลี่ยน Position นี้จากบัญชีนี้ได้ Position นี้อาจอยู่ในการควบคุมของวอลเล็ตอื่น หรือติดล็อกอัป",
+      "updating" : "สถานะนี้กำลังอัปเดต รายละเอียดบางส่วนอาจไม่เป็นปัจจุบัน"
+    },
+    "confirm" : {
+      "deactivate" : {
+        "title" : "ปิดใช้งาน {{ticker}} ของคุณ",
+        "description" : "{{amount}} ของคุณใน {{validator}} จะได้รับการปิดใช้งาน เมื่อปิดใช้งานแล้ว คุณจะสามารถถอนเงินของคุณได้ การปิดใช้งานอาจใช้เวลาสองสามวันจึงจะเสร็จสมบูรณ์",
+        "cta" : "ปิดใช้งาน"
+      },
+      "withdraw" : {
+        "title" : "ถอน ~ {{ticker}}",
+        "description" : "{{amount}} ของคุณใน {{validator}} จะได้รับการถอนไปยังบัญชี {{account}} ของคุณ ขั้นตอนนี้อาจใช้เวลาไม่กี่นาที",
+        "cta" : "ถอนทั้งหมด"
+      }
+    },
+    "result" : {
+      "successTitle" : "ลงนามธุรกรรมสำเร็จแล้ว",
+      "deactivateDescription" : "การปิดใช้งานอาจใช้เวลาสองสามวัน คุณสามารถถอน {{ticker}} ของคุณได้เมื่อดำเนินการเสร็จสิ้น",
+      "withdrawDescription" : "คุณจะได้รับ {{ticker}} ของคุณในไม่ช้า",
+      "viewTransaction" : "ดูธุรกรรม",
+      "failureTitle" : "ธุรกรรมล้มเหลว",
+      "broadcastError" : "ธุรกรรมนี้อาจดำเนินการไม่สำเร็จ กรุณารอสักครู่ แล้วตรวจสอบประวัติธุรกรรมก่อนลองอีกครั้ง",
+      "retry" : "ลองอีกครั้ง"
+    },
+    "unavailable" : {
+      "loading" : "กำลังโหลด Position ของคุณ...",
+      "notFoundTitle" : "Position ไม่พร้อมใช้งาน",
+      "notFoundDescription" : "เรายังไม่สามารถแสดง Position นี้ได้ การเปลี่ยนแปลงล่าสุดอาจใช้เวลาสองสามนาทีจึงจะปรากฏ",
+      "errorTitle" : "ไม่สามารถโหลดสถานะนี้ได้",
+      "errorDescription" : "ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+      "retry" : "ลองอีกครั้ง",
+      "close" : "ปิด"
+    },
+    "signature" : {
+      "processingTitle" : {
+        "deactivate" : "กำลังปิดใช้งานธุรกรรม",
+        "withdraw" : "กำลังดำเนินธุรกรรมการถอน"
+      },
+      "processing" : "ขั้นตอนนี้อาจใช้เวลาไม่สองสามนาที"
+    }
   },
   "accountAnalytics" : {
     "assets" : "ตัวกรองสินทรัพย์",
