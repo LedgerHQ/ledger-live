@@ -1,6 +1,7 @@
 import { TrackScreen } from "@shared/analytics-react";
-import React, { JSX } from "react";
+import React, { JSX, useMemo } from "react";
 import { ScrollView } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Box } from "@ledgerhq/lumen-ui-rnative";
 import SafeAreaView from "~/components/SafeAreaView";
 import { StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
@@ -12,6 +13,7 @@ import FooterButton from "./components/FooterButton";
 import MainGraph from "./components/MainGraph";
 import PnlSection from "./components/PnlSection";
 import { LumenViewStyle } from "@ledgerhq/lumen-ui-rnative/styles";
+import { BOTTOM_GRADIENT_FOOTER_HEIGHT } from "LLM/components/BottomGradientFooter";
 import { ANALYTICS_PAGE } from "../../const";
 import useAnalyticsMainViewModel from "./useAnalyticsMainViewModel";
 import { AccountAnalyticsContent } from "./components/AccountAnalyticsContent";
@@ -23,12 +25,24 @@ export default function AnalyticsMain({ route }: Props): JSX.Element {
   const sourceScreenName = params?.sourceScreenName;
   const { isExchangeEnabled, isAccountAnalyticsEnabled, isAssetAllocationRevampEnabled } =
     useAnalyticsMainViewModel();
+  const { bottom } = useSafeAreaInsets();
+  const scrollContentStyle = useMemo(
+    () => ({
+      ...scrollViewContentStyle,
+      paddingBottom: isExchangeEnabled ? BOTTOM_GRADIENT_FOOTER_HEIGHT + bottom : bottom,
+    }),
+    [isExchangeEnabled, bottom],
+  );
 
   return (
-    <SafeAreaView edges={["left", "right", "bottom"]} isFlex>
+    <SafeAreaView edges={["left", "right"]} isFlex>
       <TrackScreen name={ANALYTICS_PAGE} source={sourceScreenName} />
       <Box lx={Container}>
-        <ScrollView style={scrollViewStyle} contentContainerStyle={scrollViewContentStyle}>
+        <ScrollView
+          testID="analytics-scroll-view"
+          style={scrollViewStyle}
+          contentContainerStyle={scrollContentStyle}
+        >
           <Box lx={ContentContainer}>
             {isAccountAnalyticsEnabled ? (
               <AccountAnalyticsContent routeKey={route.key} params={params} />
@@ -47,11 +61,7 @@ export default function AnalyticsMain({ route }: Props): JSX.Element {
             </Box>
           </Box>
         </ScrollView>
-        {isExchangeEnabled && (
-          <Box lx={FooterButtonContainer}>
-            <FooterButton />
-          </Box>
-        )}
+        {isExchangeEnabled && <FooterButton />}
       </Box>
     </SafeAreaView>
   );
@@ -79,9 +89,4 @@ const ContentContainer: LumenViewStyle = {
 const AssetAllocationBannerContainer: LumenViewStyle = {
   ...FlexContainer,
   marginHorizontal: "s16",
-};
-
-const FooterButtonContainer: LumenViewStyle = {
-  marginHorizontal: "s16",
-  paddingBottom: "s16",
 };
