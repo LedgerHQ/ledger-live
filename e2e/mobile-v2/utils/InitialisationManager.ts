@@ -12,6 +12,16 @@ import { getMergedFeatureFlags } from "@e2e-mobile/utils/featureFlags";
 
 const initManagerLogger = logger("Initialisation Manager");
 
+let lastMergedFeatureFlags: PartialFeatures | undefined;
+
+export function getLastMergedFeatureFlags(): PartialFeatures | undefined {
+  return lastMergedFeatureFlags;
+}
+
+export function resetLastMergedFeatureFlags(): void {
+  lastMergedFeatureFlags = undefined;
+}
+
 export type InitOptions = {
   speculosApp?: SpeculosAppType;
   cliCommands?: CliCommand[];
@@ -90,7 +100,9 @@ export class InitializationManager {
 
       // Finalize setup only after successful global CLI run
       await loadConfig(userDataPathSpeculos, true);
-      await setFeatureFlags(getMergedFeatureFlags(featureFlags));
+      const mergedFeatureFlags = getMergedFeatureFlags(featureFlags);
+      lastMergedFeatureFlags = mergedFeatureFlags;
+      await setFeatureFlags(mergedFeatureFlags);
     } finally {
       rmSync(userDataPathSpeculos, { force: true });
     }

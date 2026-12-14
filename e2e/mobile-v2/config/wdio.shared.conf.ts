@@ -15,7 +15,6 @@ import {
 
 import { applyDefaultTestMetadata } from "@e2e-mobile/utils/AllureUtils";
 import {
-  attachDeviceLogs,
   clearDeviceLogs,
   setLastRetry,
   startVideoIfLastRetry,
@@ -26,8 +25,13 @@ import {
   finalizeEnvironmentFile,
   prepareEnvironmentFile,
 } from "@e2e-mobile/utils/EnvironmentFile";
-
-import logger from "@wdio/logger";
+import { captureFailureDiagnostics } from "@e2e-mobile/utils/FailureDiagnostics";
+import { resetLastMergedFeatureFlags } from "@e2e-mobile/utils/InitialisationManager";
+import {
+  installStderrCapture,
+  resetStderrCapture,
+  uninstallStderrCapture,
+} from "@e2e-mobile/utils/LoggingUtils";
 
 import type { ActiveAppInfo } from "webdriverio";
 
@@ -35,8 +39,6 @@ const ARTIFACTS_PATH = "artifacts";
 const NANO_APP_CATALOG_PATH = `${ARTIFACTS_PATH}/appVersion/nano-app-catalog.json`;
 const INSTANCES_COUNT = Number(process.env.E2E_WDIO_INSTANCES) || 1;
 const IS_INSPECT_ENABLED = process.argv.includes("--inspect-wdio");
-
-const configLogger = logger("WDIO Config");
 
 export const baseConfig: WebdriverIO.Config = {
   //
@@ -256,6 +258,7 @@ export const baseConfig: WebdriverIO.Config = {
     setEnv("E2E_NANO_APP_VERSION_PATH", NANO_APP_CATALOG_PATH);
 
     SpeculosUtils.resetSpeculosDevices();
+    installStderrCapture();
     const { websocketPort, wsToken, isLastRetry } = capabilities["custom:capa"];
     setLastRetry(Boolean(isLastRetry));
     initBridge({ port: websocketPort, token: wsToken });
@@ -299,6 +302,8 @@ export const baseConfig: WebdriverIO.Config = {
    * Function to be executed before a test (in Mocha/Jasmine) starts.
    */
   beforeTest: async function (test) {
+    resetStderrCapture();
+    resetLastMergedFeatureFlags();
     await applyDefaultTestMetadata(test.file);
     await clearDeviceLogs();
     await startVideoIfLastRetry();
@@ -316,7 +321,7 @@ export const baseConfig: WebdriverIO.Config = {
   afterHook: async function (_test, _context, { passed }) {
     if (!passed) {
       await stopVideoRecording(true);
-      await attachDeviceLogs();
+      await captureFailureDiagnostics();
     }
   },
   /**
@@ -329,17 +334,10 @@ export const baseConfig: WebdriverIO.Config = {
    * @param {boolean} result.passed    true if test has passed, otherwise false
    * @param {object}  result.retries   information about spec related retries, e.g. `{ attempts: 0, limit: 0 }`
    */
-  afterTest: async function (test, context, { error, result, duration, passed, retries }) {
+  afterTest: async function (_test, _context, { passed }) {
     await stopVideoRecording(!passed);
     if (!passed) {
-      await attachDeviceLogs();
-      try {
-        await driver.takeScreenshot();
-      } catch (screenshotErr) {
-        const message =
-          screenshotErr instanceof Error ? screenshotErr.message : String(screenshotErr);
-        configLogger.warn(`Screenshot skipped (session may be dead): ${message}`);
-      }
+      await captureFailureDiagnostics();
     }
   },
   /**
@@ -378,6 +376,7 @@ export const baseConfig: WebdriverIO.Config = {
    * @param {Array.<String>} specs List of spec file paths that ran
    */
   afterSession: async function (config, capabilities, specs) {
+    uninstallStderrCapture();
     await closeBridge();
   },
   /**

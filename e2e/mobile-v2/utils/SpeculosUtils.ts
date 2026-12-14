@@ -3,15 +3,23 @@ import {
   specs,
   startSpeculos,
   stopSpeculos,
+  takeScreenshot,
   setExchangeDependencies,
   describeSpeculosApps,
   type Dependency,
 } from "@ledgerhq/live-e2e-shared/speculos";
+import { addAttachment } from "@wdio/allure-reporter";
 import { appendDescriptionHtml, escapeHtml } from "@e2e-mobile/utils/AllureUtils";
+import { getCapturedStderr } from "@e2e-mobile/utils/LoggingUtils";
 import { setEnv } from "@shared/env";
 import { sanitizeError } from "@ledgerhq/live-e2e-shared/index";
 import { execSync } from "node:child_process";
-import { getSpeculinhoRunIdFromError } from "@ledgerhq/live-e2e-shared/speculosCI";
+import {
+  fetchSpeculinhoLogs,
+  fetchSpeculinhoStatus,
+  getSpeculinhoRunIdFromError,
+  waitForSpeculosReady,
+} from "@ledgerhq/live-e2e-shared/speculosCI";
 import { addKnownSpeculos, getEnvs, removeKnownSpeculos } from "@e2e-mobile/bridge/server";
 import {
   assertBudgetLeft,
@@ -30,12 +38,93 @@ export type Entry = {
   deviceId: string;
 };
 
+const SPECULOS_STDOUT_MARKER = "--- Speculos stdout ---";
+const SPECULOS_STDERR_MARKER = "--- Speculos stderr ---";
+
+async function attachSpeculosOutputToAllure(message: string): Promise<void> {
+  if (message.includes(SPECULOS_STDOUT_MARKER)) {
+    const afterStdout = message.indexOf(SPECULOS_STDOUT_MARKER) + SPECULOS_STDOUT_MARKER.length;
+    const rest = message.slice(afterStdout).replace(/^\n+/, "");
+    const endOfStdout = rest.includes(SPECULOS_STDERR_MARKER)
+      ? rest.indexOf(SPECULOS_STDERR_MARKER)
+      : rest.length;
+    const stdout = rest.slice(0, endOfStdout).replace(/\n+$/, "").trim();
+    if (stdout) await addAttachment("Speculos stdout", stdout, "text/plain");
+  }
+  if (message.includes(SPECULOS_STDERR_MARKER)) {
+    const afterStderr = message.indexOf(SPECULOS_STDERR_MARKER) + SPECULOS_STDERR_MARKER.length;
+    const stderr = message.slice(afterStderr).replace(/^\n+/, "").replace(/\n+$/, "").trim();
+    if (stderr) await addAttachment("Speculos stderr", stderr, "text/plain");
+  }
+}
+
 export class SpeculosUtils {
   /** Device id to API port for the Speculos instances this worker started. */
   private static readonly speculosDevices = new Map<string, number>();
+  private static readonly failedRunIds = new Set<string>();
+  private static startupErrorMessage: string | undefined;
+  private static failureStderr: string | undefined;
 
   static readonly resetSpeculosDevices = () => {
     SpeculosUtils.speculosDevices.clear();
+    SpeculosUtils.failedRunIds.clear();
+    SpeculosUtils.startupErrorMessage = undefined;
+    SpeculosUtils.failureStderr = undefined;
+  };
+
+  static readonly consumeFailureStderr = (): string | undefined => {
+    const stderr = SpeculosUtils.failureStderr;
+    SpeculosUtils.failureStderr = undefined;
+    return stderr;
+  };
+
+  static readonly attachSpeculosStartupErrorToAllure = async (): Promise<void> => {
+    const message = SpeculosUtils.startupErrorMessage;
+    SpeculosUtils.startupErrorMessage = undefined;
+    if (message?.trim()) {
+      await addAttachment("Speculos startup error", message, "text/plain");
+    }
+  };
+
+  static readonly attachSpeculinhoLogsToAllure = async (): Promise<void> => {
+    if (!SpeculosUtils.isSpeculosRemote()) return;
+
+    const deviceIds = new Set<string>([
+      ...SpeculosUtils.speculosDevices.keys(),
+      ...SpeculosUtils.failedRunIds,
+    ]);
+    SpeculosUtils.failedRunIds.clear();
+
+    for (const deviceId of deviceIds) {
+      try {
+        const [logs, status] = await Promise.all([
+          fetchSpeculinhoLogs(deviceId),
+          fetchSpeculinhoStatus(deviceId),
+        ]);
+        await addAttachment(`Speculos ${deviceId} logs`, logs, "text/plain");
+        await addAttachment(`Speculos ${deviceId} status`, status, "text/plain");
+      } catch (error) {
+        speculosUtilsLogger.warn(`attachSpeculinhoLogsToAllure: ${sanitizeError(error)}`);
+      }
+    }
+  };
+
+  static readonly takeSpeculosScreenshot = async (): Promise<void> => {
+    for (const [deviceId, apiPort] of SpeculosUtils.speculosDevices.entries()) {
+      if (SpeculosUtils.isSpeculosRemote()) {
+        try {
+          await waitForSpeculosReady(deviceId, { interval: 2_000, timeout: 5_000 });
+        } catch {
+          speculosUtilsLogger.warn(`Skipping screenshot: Speculos ${deviceId} unreachable.`);
+          continue;
+        }
+      }
+
+      const screenshot = await takeScreenshot(apiPort);
+      if (screenshot) {
+        await addAttachment(`Speculos Screenshot – port ${apiPort}`, screenshot, "image/png");
+      }
+    }
   };
 
   static readonly setExchangeDependencies = (dependencies: Dependency[]) =>
@@ -103,16 +192,26 @@ export class SpeculosUtils {
       );
     } catch (e: unknown) {
       const err = e instanceof Error ? e : new Error(String(e));
+      SpeculosUtils.startupErrorMessage = err.message;
+      SpeculosUtils.failureStderr = getCapturedStderr();
       const message = ["Speculos failed to start", err.message].filter(Boolean).join("\n\n");
       speculosUtilsLogger.error(message);
       const runId = getSpeculinhoRunIdFromError(e);
+      if (runId) {
+        SpeculosUtils.failedRunIds.add(runId);
+      }
       if (runId && err.name === "SpeculinhoAcquireUnconfirmedError") {
         await trackSpeculos(runId);
       }
+      await attachSpeculosOutputToAllure(err.message);
       throw err;
     }
 
     if (!device) {
+      const note =
+        "Speculos not started: no device returned. Check SEED, COINAPPS, Docker (local), or SPECULINHO_URL (remote).";
+      SpeculosUtils.startupErrorMessage = note;
+      SpeculosUtils.failureStderr = getCapturedStderr();
       throw new Error("Speculos not started");
     }
 
