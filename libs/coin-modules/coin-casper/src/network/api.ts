@@ -144,16 +144,6 @@ export const fetchTxsPage = async (
     `accounts/${addr}/ledgerlive-deploys?page=${page}&page_size=${CASPER_INDEXER_MAX_PAGE_SIZE}`,
   );
 
-export const fetchTxs = async (config: CasperConfig, addr: string): Promise<ITxnHistoryData[]> => {
-  const first = await fetchTxsPage(config, addr, 1);
-  const txs = [...first.data];
-
-  for (let page = 2; page <= first.page_count; page++) {
-    txs.push(...(await fetchTxsPage(config, addr, page)).data);
-  }
-  return txs;
-};
-
 export const broadcastTx = async (
   config: CasperConfig,
   transaction: Transaction,
