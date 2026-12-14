@@ -341,7 +341,6 @@ devtools/account-source-portfolio/                       @ledgerhq/wallet-xp
 /shared/api-services/src/services/portfolio/             @ledgerhq/wallet-xp
 /shared/clipboard/                                       @ledgerhq/wallet-xp
 /shared/network-status/                                  @ledgerhq/wallet-xp
-/shared/ui-list-reorder/                                 @ledgerhq/wallet-xp
 /shared/ui-qr-code/                                      @ledgerhq/wallet-xp
 
 libs/ethereum-provider/                                  @ledgerhq/coin-integration
