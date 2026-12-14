@@ -1107,6 +1107,27 @@ describe("useSendHeaderModel", () => {
       expect(latestVM?.title).toBe("");
     });
 
+    it("keeps the legacy transfer's step title when the flag turns on mid-signature", () => {
+      mockSignatureStep("TRANSFER");
+      renderHook("$5,969.83");
+
+      jest.mocked(useFeature).mockReturnValue({ enabled: true });
+      renderHook("$5,969.83");
+
+      expect(latestVM?.title).toBe("Step 2 of 2");
+    });
+
+    it("adds no second step title when the flag turns off mid-signature", () => {
+      mockSignatureStep("TRANSFER");
+      jest.mocked(useFeature).mockReturnValue({ enabled: true });
+      renderHook("$5,969.83");
+
+      jest.mocked(useFeature).mockReturnValue(null);
+      renderHook("$5,969.83");
+
+      expect(latestVM?.title).toBe("");
+    });
+
     it("titles the rent signature as the first of the two steps", () => {
       mockActions();
       (useFlowWizard as jest.Mock).mockReturnValue({

@@ -3,7 +3,7 @@ import { SPONSORED_PHASE } from "@ledgerhq/live-common/flows/send/sponsored/type
 import { decodeURIScheme } from "@ledgerhq/live-common/currencies/index";
 import { resolveCurrencyConfig } from "@ledgerhq/live-common/flows/send/utils/resolveCurrencyConfig";
 import { t } from "~/renderer/i18n/init";
-import { useMemo, useCallback, useRef } from "react";
+import { useMemo, useCallback, useRef, useState } from "react";
 import { useFlowWizard } from "../../FlowWizard/FlowWizardContext";
 import { getRecipientSearchPrefillValue } from "@ledgerhq/live-common/flows/send/utils";
 import { getMemoFamilyCurrencyId } from "@ledgerhq/live-common/flows/send/utils/memoFamilyCurrencyId";
@@ -133,8 +133,16 @@ export function useSendHeaderModel({
   const { recipientType, setInputMethod, trackMessage } = useSendFlowTracking();
   const addNewContactHeader = useAddNewContactHeaderState();
   const { state: sponsoredState } = useSponsoredSend();
-  const isSignatureInDeviceIntentDialog =
-    useFeature("lwdNewSendFlowDeviceIntent")?.enabled === true;
+  const isDeviceIntentEnabled = useFeature("lwdNewSendFlowDeviceIntent")?.enabled === true;
+  const isSignatureStep = wizard.currentStep === SEND_FLOW_STEP.SIGNATURE;
+  // Pinned on entering the step, like SignatureScreen pins the screen it mounts.
+  const [pinnedDeviceIntent, setPinnedDeviceIntent] = useState<boolean | null>(null);
+  if (isSignatureStep && pinnedDeviceIntent === null) {
+    setPinnedDeviceIntent(isDeviceIntentEnabled);
+  } else if (!isSignatureStep && pinnedDeviceIntent !== null) {
+    setPinnedDeviceIntent(null);
+  }
+  const isSignatureInDeviceIntentDialog = pinnedDeviceIntent ?? isDeviceIntentEnabled;
   const {
     isEnabled: isContactsFeatureEnabled,
     eligibleAddressFamilies,
