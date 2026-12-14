@@ -4,9 +4,9 @@ import { screen } from "@testing-library/react";
 import { render } from "tests/testSetup";
 import { TrackScreen } from "@shared/analytics-react";
 
-import { PAGE_CONNECT_DEVICE } from "../../utils/trackDeviceIntent";
-import { DeviceIntentTrackingTestWrapper } from "../testUtils";
-import { UnknownErrorState } from "./UnknownErrorState";
+import { PAGE_CONNECT_DEVICE } from "LLD/components/DeviceIntentExecutor/utils/trackDeviceIntent";
+import { DeviceIntentTrackingTestWrapper } from "LLD/components/DeviceIntentExecutor/Connection/testUtils";
+import { TrackedUnknownErrorState } from "./TrackedUnknownErrorState";
 
 jest.mock("@shared/analytics-react", () => ({
   ...jest.requireActual("@shared/analytics-react"),
@@ -17,12 +17,12 @@ const mockedTrackScreen = jest.mocked(TrackScreen);
 
 function renderState(error: unknown = new Error("boom")) {
   return render(
-    <UnknownErrorState state={{ type: ConnectDeviceUIStateTypes.UnknownError, error }} />,
+    <TrackedUnknownErrorState state={{ type: ConnectDeviceUIStateTypes.UnknownError, error }} />,
     { wrapper: DeviceIntentTrackingTestWrapper },
   );
 }
 
-describe("UnknownErrorState (DIE)", () => {
+describe("TrackedUnknownErrorState", () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
