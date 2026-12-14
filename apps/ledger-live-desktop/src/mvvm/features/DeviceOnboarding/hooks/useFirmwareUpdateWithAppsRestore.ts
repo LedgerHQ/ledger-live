@@ -134,10 +134,13 @@ export function useFirmwareUpdateWithAppsRestore({
     deviceRef.current = device;
   }, [device]);
 
-  const finish = useCallback((onReturn: OnReturn, updated: boolean) => {
-    setSession(null);
-    onReturn({ updated });
-  }, []);
+  const finish = useCallback(
+    (onReturn: OnReturn, updated: boolean) => {
+      setSession(null);
+      onReturn({ updated });
+    },
+    [setSession],
+  );
 
   useEffect(() => {
     if (session?.phase === "listing" && device === null) finish(session.onReturn, false);
@@ -210,7 +213,7 @@ export function useFirmwareUpdateWithAppsRestore({
       setSession({ phase: "updating", onReturn });
       return true;
     },
-    [finish],
+    [finish, setSession],
   );
 
   const openFirmwareUpdate = useCallback<FirmwareUpdateWithAppsRestore["openFirmwareUpdate"]>(
@@ -231,7 +234,7 @@ export function useFirmwareUpdateWithAppsRestore({
         stale: listSnapshotRef.current,
       });
     },
-    [openUpdateModal],
+    [openUpdateModal, setListingError, setSession],
   );
 
   const managerAction = useConnectManagerAction();
@@ -255,7 +258,15 @@ export function useFirmwareUpdateWithAppsRestore({
     if (isNewError && listError) {
       setListingError(listError);
     }
-  }, [listError, listedInstalled, listState.error, listState.result, openUpdateModal, session]);
+  }, [
+    listError,
+    listedInstalled,
+    listState.error,
+    listState.result,
+    openUpdateModal,
+    session,
+    setListingError,
+  ]);
 
   const connectAppAction = useConnectAppAction();
   const restoreSession =
@@ -369,6 +380,7 @@ export function useFirmwareUpdateWithAppsRestore({
     restoredDevice,
     restoring,
     retryRestore,
+    setSession,
   ]);
 
   useEffect(() => {
@@ -383,7 +395,7 @@ export function useFirmwareUpdateWithAppsRestore({
       failed: reconnecting.failed,
       expectedDevice: device,
     });
-  }, [device, reconnecting]);
+  }, [device, reconnecting, setSession]);
 
   useEffect(
     () => () => {
@@ -472,7 +484,15 @@ export function useFirmwareUpdateWithAppsRestore({
       setListingError(null);
       listRetry();
     }
-  }, [isListing, listRetry, reconnectRetry, reconnecting, restoring, retryRestore]);
+  }, [
+    isListing,
+    listRetry,
+    reconnectRetry,
+    reconnecting,
+    restoring,
+    retryRestore,
+    setListingError,
+  ]);
 
   const cancel = useCallback(() => {
     if (session?.phase === "listing") finish(session.onReturn, false);
