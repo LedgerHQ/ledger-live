@@ -5,15 +5,14 @@ import { useFeature } from "@features/platform-feature-flags";
 import {
   type DeviceOnboardingQaExitHandlerInput,
   type DeviceOnboardingQaToolPort,
-  type MachineInputs,
 } from "@features/flow-settings-debug/web";
-import { flagRegistry } from "@shared/feature-flags";
 import { useSelector } from "LLD/hooks/redux";
 import { isMockServerTransportEnabled } from "~/renderer/mockServerTransport";
 import { hasOnboardedDeviceSelector } from "~/renderer/reducers/settings";
 import { useDeviceOnboardingRunHost } from "LLD/hooks/useDeviceOnboardingRunHost";
 import { useFunnelExits } from "../../hooks/useFunnelExits";
 import { createDeviceOnboardingConnector } from "../../utils/deviceConnector";
+import { toMachineInputs } from "../../utils/machineInputs";
 import { createDeviceOnboardingPorts } from "../../utils/ports";
 
 const noLedgerSyncOffer = () => undefined;
@@ -33,22 +32,6 @@ function useQaExitHandler({
   });
 }
 
-const defaultDeviceOnboardingParams = flagRegistry.deviceOnboarding.parse(undefined).params;
-
-type DeviceOnboardingParams = Partial<{
-  offerLedgerSync: boolean;
-  connectSeededDevice: boolean;
-  connectUnseededDevice: boolean;
-}>;
-
-function toMachineInputs(params: DeviceOnboardingParams | undefined): MachineInputs {
-  return {
-    offerSync: params?.offerLedgerSync ?? false,
-    connectSeededDevice: params?.connectSeededDevice ?? false,
-    connectUnseededDevice: params?.connectUnseededDevice ?? false,
-  };
-}
-
 export function useDeviceOnboardingQaToolAdapter(): DeviceOnboardingQaToolPort<Device> {
   const isReadOnly = useSelector(state => !hasOnboardedDeviceSelector(state));
   const isMockServerEnabled = isMockServerTransportEnabled();
@@ -59,10 +42,7 @@ export function useDeviceOnboardingQaToolAdapter(): DeviceOnboardingQaToolPort<D
     () => createDeviceOnboardingConnector({ isMockServerEnabled }),
     [isMockServerEnabled],
   );
-  const initialMachineInputs = useMemo(
-    () => toMachineInputs({ ...defaultDeviceOnboardingParams, ...feature?.params }),
-    [feature?.params],
-  );
+  const initialMachineInputs = useMemo(() => toMachineInputs(feature?.params), [feature?.params]);
 
   return useMemo(
     () => ({
