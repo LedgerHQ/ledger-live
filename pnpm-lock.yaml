@@ -355,17 +355,17 @@ catalogs:
       specifier: 0.1.39
       version: 0.1.39
     '@ledgerhq/lumen-lint-plugin':
-      specifier: 0.1.8
-      version: 0.1.8
+      specifier: 0.1.9
+      version: 0.1.9
     '@ledgerhq/lumen-ui-react':
-      specifier: 0.1.79
-      version: 0.1.79
-    '@ledgerhq/lumen-ui-rnative':
       specifier: 0.1.80
       version: 0.1.80
+    '@ledgerhq/lumen-ui-rnative':
+      specifier: 0.1.81
+      version: 0.1.81
     '@ledgerhq/lumen-utils-shared':
-      specifier: 0.1.22
-      version: 0.1.22
+      specifier: 0.1.23
+      version: 0.1.23
     '@ledgerhq/psbtv2':
       specifier: 0.7.0
       version: 0.7.0
@@ -926,7 +926,7 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-lint-plugin':
         specifier: 'catalog:'
-        version: 0.1.8(@typescript-eslint/parser@8.75.0(@typescript/typescript6@6.0.2)(typescript@7.0.2))(@typescript/typescript6@6.0.2)(oxlint@1.94.0)(tailwindcss@4.2.2)
+        version: 0.1.9(@typescript-eslint/parser@8.75.0(@typescript/typescript6@6.0.2)(typescript@7.0.2))(@typescript/typescript6@6.0.2)(oxlint@1.94.0)(tailwindcss@4.2.2)
       '@nx/devkit':
         specifier: 'catalog:'
         version: 24.0.6(nx@24.0.6(@swc/core@1.15.11(@swc/helpers@0.5.23)))
@@ -1567,13 +1567,13 @@ importers:
         version: 2.11.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
       '@ledgerhq/crypto-icons':
         specifier: 'catalog:'
-        version: 2.0.8(cb974f4bee106b0b1f6338d87a6d20fc)
+        version: 2.0.8(dbe5c47534e129637614bb8c3cecf216)
       '@ledgerhq/device-management-kit':
         specifier: 'catalog:'
         version: 1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6)
       '@ledgerhq/device-mockserver-react':
         specifier: 'catalog:'
-        version: 0.1.2(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(@ledgerhq/lumen-ui-react@0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.2(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(@ledgerhq/lumen-ui-react@0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/device-signer-kit-ethereum':
         specifier: 'catalog:'
         version: 1.19.1(@ledgerhq/context-module@2.11.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
@@ -1642,7 +1642,7 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/react-ui':
         specifier: workspace:^
         version: link:../../libs/ui/packages/react
@@ -2610,7 +2610,7 @@ importers:
         version: 2.11.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
       '@ledgerhq/crypto-icons':
         specifier: 'catalog:'
-        version: 2.0.8(@ledgerhq/lumen-design-core@0.1.39)(@ledgerhq/lumen-ui-rnative@0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2))(react-dom@19.2.3(react@19.2.3))(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(react@19.2.3)
+        version: 2.0.8(@ledgerhq/lumen-design-core@0.1.39)(@ledgerhq/lumen-ui-rnative@0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2))(react-dom@19.2.3(react@19.2.3))(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(react@19.2.3)
       '@ledgerhq/device-core':
         specifier: workspace:^
         version: link:../../libs/device-core
@@ -2691,7 +2691,7 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/native-ui':
         specifier: workspace:^
         version: link:../../libs/ui/packages/native
@@ -3667,7 +3667,7 @@ importers:
         version: 13.8.0
       '@ledgerhq/crypto-icons':
         specifier: 'catalog:'
-        version: 2.0.8(cb974f4bee106b0b1f6338d87a6d20fc)
+        version: 2.0.8(dbe5c47534e129637614bb8c3cecf216)
       '@ledgerhq/device-management-kit':
         specifier: 'catalog:'
         version: 1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6)
@@ -3709,7 +3709,7 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/react-ui':
         specifier: workspace:^
         version: link:../../libs/ui/packages/react
@@ -4139,10 +4139,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@react-native/babel-preset':
         specifier: 'catalog:'
         version: 0.86.3(@babel/core@7.28.5)
@@ -4491,13 +4491,13 @@ importers:
     devDependencies:
       '@ledgerhq/crypto-icons':
         specifier: 'catalog:'
-        version: 2.0.8(cb974f4bee106b0b1f6338d87a6d20fc)
+        version: 2.0.8(dbe5c47534e129637614bb8c3cecf216)
       '@ledgerhq/lumen-design-core':
         specifier: 'catalog:'
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@radix-ui/react-dialog':
         specifier: 'catalog:'
         version: 1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
@@ -4626,7 +4626,7 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@radix-ui/react-slot':
         specifier: ^1.2.4
         version: 1.2.4(@types/react@19.2.17)(react@19.2.3)
@@ -4753,13 +4753,13 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/lumen-utils-shared':
         specifier: 'catalog:'
-        version: 0.1.22(react@19.2.3)
+        version: 0.1.23(react@19.2.3)
       '@radix-ui/react-dialog':
         specifier: 'catalog:'
         version: 1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
@@ -4876,13 +4876,13 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/lumen-utils-shared':
         specifier: 'catalog:'
-        version: 0.1.22(react@19.2.3)
+        version: 0.1.23(react@19.2.3)
       '@react-native/babel-preset':
         specifier: 'catalog:'
         version: 0.86.3(@babel/core@7.28.5)
@@ -5235,13 +5235,13 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/lumen-utils-shared':
         specifier: 'catalog:'
-        version: 0.1.22(react@19.2.3)
+        version: 0.1.23(react@19.2.3)
       '@radix-ui/react-dialog':
         specifier: 'catalog:'
         version: 1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
@@ -5355,13 +5355,13 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/lumen-utils-shared':
         specifier: 'catalog:'
-        version: 0.1.22(react@19.2.3)
+        version: 0.1.23(react@19.2.3)
       '@radix-ui/react-dialog':
         specifier: 'catalog:'
         version: 1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
@@ -5478,10 +5478,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@react-native/babel-preset':
         specifier: 'catalog:'
         version: 0.86.3(@babel/core@7.28.5)
@@ -5565,10 +5565,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@react-native/babel-preset':
         specifier: 'catalog:'
         version: 0.86.3(@babel/core@7.28.5)
@@ -5656,13 +5656,13 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/lumen-utils-shared':
         specifier: 'catalog:'
-        version: 0.1.22(react@19.2.3)
+        version: 0.1.23(react@19.2.3)
       '@radix-ui/react-dialog':
         specifier: 'catalog:'
         version: 1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
@@ -5776,10 +5776,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@radix-ui/react-dialog':
         specifier: 'catalog:'
         version: 1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
@@ -5867,13 +5867,13 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/lumen-utils-shared':
         specifier: 'catalog:'
-        version: 0.1.22(react@19.2.3)
+        version: 0.1.23(react@19.2.3)
       '@radix-ui/react-dialog':
         specifier: 'catalog:'
         version: 1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
@@ -6000,10 +6000,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@react-native/babel-preset':
         specifier: 'catalog:'
         version: 0.86.3(@babel/core@7.28.5)
@@ -6187,10 +6187,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@react-native/babel-preset':
         specifier: 'catalog:'
         version: 0.86.3(@babel/core@7.28.5)
@@ -6274,13 +6274,13 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/lumen-utils-shared':
         specifier: 'catalog:'
-        version: 0.1.22(react@19.2.3)
+        version: 0.1.23(react@19.2.3)
       '@radix-ui/react-dialog':
         specifier: 'catalog:'
         version: 1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
@@ -6394,10 +6394,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@radix-ui/react-dialog':
         specifier: 'catalog:'
         version: 1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
@@ -6512,16 +6512,16 @@ importers:
         version: 7.27.1(@babel/core@7.28.5)
       '@ledgerhq/crypto-icons':
         specifier: 'catalog:'
-        version: 2.0.8(cb974f4bee106b0b1f6338d87a6d20fc)
+        version: 2.0.8(dbe5c47534e129637614bb8c3cecf216)
       '@ledgerhq/lumen-design-core':
         specifier: 'catalog:'
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@react-native/babel-preset':
         specifier: 'catalog:'
         version: 0.86.3(@babel/core@7.28.5)
@@ -6788,13 +6788,13 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/lumen-utils-shared':
         specifier: 'catalog:'
-        version: 0.1.22(react@19.2.3)
+        version: 0.1.23(react@19.2.3)
       '@radix-ui/react-dialog':
         specifier: 'catalog:'
         version: 1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
@@ -6920,7 +6920,7 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@support/jest':
         specifier: workspace:*
         version: link:../../support/jest
@@ -7023,10 +7023,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@radix-ui/react-dialog':
         specifier: 'catalog:'
         version: 1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
@@ -7146,13 +7146,13 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/lumen-utils-shared':
         specifier: 'catalog:'
-        version: 0.1.22(react@19.2.3)
+        version: 0.1.23(react@19.2.3)
       '@radix-ui/react-dialog':
         specifier: 'catalog:'
         version: 1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
@@ -7266,10 +7266,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@react-native/babel-preset':
         specifier: 'catalog:'
         version: 0.86.3(@babel/core@7.28.5)
@@ -10931,10 +10931,10 @@ importers:
         version: link:../../platform/intent-scan-accounts
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@reduxjs/toolkit':
         specifier: 'catalog:'
         version: 2.13.0(react-redux@9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1))(react@19.2.3)
@@ -11050,16 +11050,16 @@ importers:
         version: link:../../../domain/entity/currency-crypto
       '@ledgerhq/crypto-icons':
         specifier: 'catalog:'
-        version: 2.0.8(cb974f4bee106b0b1f6338d87a6d20fc)
+        version: 2.0.8(dbe5c47534e129637614bb8c3cecf216)
       '@ledgerhq/lumen-design-core':
         specifier: 'catalog:'
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -11150,10 +11150,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -11238,10 +11238,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -11320,10 +11320,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -11408,10 +11408,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -11492,7 +11492,7 @@ importers:
         version: link:../../platform/quick-actions
       '@ledgerhq/crypto-icons':
         specifier: 'catalog:'
-        version: 2.0.8(cb974f4bee106b0b1f6338d87a6d20fc)
+        version: 2.0.8(dbe5c47534e129637614bb8c3cecf216)
       '@shared/i18n':
         specifier: workspace:*
         version: link:../../../shared/i18n
@@ -11505,10 +11505,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -11596,10 +11596,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -11705,10 +11705,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -11802,10 +11802,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -12039,7 +12039,7 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -12112,7 +12112,7 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -12179,7 +12179,7 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -12258,7 +12258,7 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -12328,7 +12328,7 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -12410,10 +12410,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -12525,10 +12525,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -12637,10 +12637,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -12752,10 +12752,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -12876,7 +12876,7 @@ importers:
         version: 1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -12988,10 +12988,10 @@ importers:
         version: 1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6)
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -13106,10 +13106,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -13212,10 +13212,10 @@ importers:
     devDependencies:
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -13315,10 +13315,10 @@ importers:
         version: link:../../platform/feature-flags
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -13412,10 +13412,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -13500,10 +13500,10 @@ importers:
     devDependencies:
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -13582,10 +13582,10 @@ importers:
     devDependencies:
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -13681,7 +13681,7 @@ importers:
         version: link:../../platform/contacts
       '@ledgerhq/crypto-icons':
         specifier: 'catalog:'
-        version: 2.0.8(cb974f4bee106b0b1f6338d87a6d20fc)
+        version: 2.0.8(dbe5c47534e129637614bb8c3cecf216)
       '@shared/clipboard':
         specifier: workspace:*
         version: link:../../../shared/clipboard
@@ -13700,10 +13700,10 @@ importers:
         version: link:../../../domain/entity/currency
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -13800,10 +13800,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -13888,10 +13888,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -13967,10 +13967,10 @@ importers:
     devDependencies:
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -14061,10 +14061,10 @@ importers:
     devDependencies:
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -14148,7 +14148,7 @@ importers:
         version: link:../../../domain/entity/currency
       '@ledgerhq/crypto-icons':
         specifier: 'catalog:'
-        version: 2.0.8(cb974f4bee106b0b1f6338d87a6d20fc)
+        version: 2.0.8(dbe5c47534e129637614bb8c3cecf216)
       '@shared/analytics':
         specifier: workspace:*
         version: link:../../../shared/analytics
@@ -14167,10 +14167,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -14258,7 +14258,7 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -14318,7 +14318,7 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -14375,10 +14375,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -14468,7 +14468,7 @@ importers:
         version: link:../../platform/pay-analytics
       '@ledgerhq/crypto-icons':
         specifier: 'catalog:'
-        version: 2.0.8(cb974f4bee106b0b1f6338d87a6d20fc)
+        version: 2.0.8(dbe5c47534e129637614bb8c3cecf216)
       '@reduxjs/toolkit':
         specifier: 'catalog:'
         version: 2.13.0(react-redux@9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1))(react@19.2.3)
@@ -14487,10 +14487,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -14578,10 +14578,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -14684,7 +14684,7 @@ importers:
     devDependencies:
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -14783,7 +14783,7 @@ importers:
         version: link:../../platform/pay-analytics
       '@ledgerhq/crypto-icons':
         specifier: 'catalog:'
-        version: 2.0.8(cb974f4bee106b0b1f6338d87a6d20fc)
+        version: 2.0.8(dbe5c47534e129637614bb8c3cecf216)
       '@shared/i18n':
         specifier: workspace:*
         version: link:../../../shared/i18n
@@ -14805,10 +14805,10 @@ importers:
         version: 3.2.2(react@19.2.3)
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -14941,16 +14941,16 @@ importers:
         version: 5.2.9(0f0b957c98f4317f07b57ce28913bae8)
       '@ledgerhq/crypto-icons':
         specifier: 'catalog:'
-        version: 2.0.8(cb974f4bee106b0b1f6338d87a6d20fc)
+        version: 2.0.8(dbe5c47534e129637614bb8c3cecf216)
       '@ledgerhq/lumen-design-core':
         specifier: 'catalog:'
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -15080,10 +15080,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -15195,10 +15195,10 @@ importers:
     devDependencies:
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -15377,10 +15377,10 @@ importers:
     devDependencies:
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -15467,7 +15467,7 @@ importers:
         version: link:../../platform/contacts
       '@ledgerhq/crypto-icons':
         specifier: 'catalog:'
-        version: 2.0.8(cb974f4bee106b0b1f6338d87a6d20fc)
+        version: 2.0.8(dbe5c47534e129637614bb8c3cecf216)
       '@shared/i18n':
         specifier: workspace:*
         version: link:../../../shared/i18n
@@ -15483,10 +15483,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -15589,10 +15589,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -15689,10 +15689,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -15779,7 +15779,7 @@ importers:
         version: link:../portfolio-services-entry-points
       '@ledgerhq/crypto-icons':
         specifier: 'catalog:'
-        version: 2.0.8(cb974f4bee106b0b1f6338d87a6d20fc)
+        version: 2.0.8(dbe5c47534e129637614bb8c3cecf216)
       '@shared/analytics':
         specifier: workspace:*
         version: link:../../../shared/analytics
@@ -15795,10 +15795,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -15904,10 +15904,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -16013,10 +16013,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -16176,16 +16176,16 @@ importers:
         version: link:../../../domain/entity/currency-token
       '@ledgerhq/crypto-icons':
         specifier: 'catalog:'
-        version: 2.0.8(cb974f4bee106b0b1f6338d87a6d20fc)
+        version: 2.0.8(dbe5c47534e129637614bb8c3cecf216)
       '@ledgerhq/device-management-kit':
         specifier: 'catalog:'
         version: 1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6)
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -16294,10 +16294,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -16394,10 +16394,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -16482,13 +16482,13 @@ importers:
     devDependencies:
       '@ledgerhq/crypto-icons':
         specifier: 'catalog:'
-        version: 2.0.8(cb974f4bee106b0b1f6338d87a6d20fc)
+        version: 2.0.8(dbe5c47534e129637614bb8c3cecf216)
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -16588,16 +16588,16 @@ importers:
     devDependencies:
       '@ledgerhq/crypto-icons':
         specifier: 'catalog:'
-        version: 2.0.8(cb974f4bee106b0b1f6338d87a6d20fc)
+        version: 2.0.8(dbe5c47534e129637614bb8c3cecf216)
       '@ledgerhq/lumen-design-core':
         specifier: 'catalog:'
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -16685,10 +16685,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -16776,10 +16776,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -16873,10 +16873,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -16964,7 +16964,7 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -17037,10 +17037,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -17131,10 +17131,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -17234,10 +17234,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -17857,7 +17857,7 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -17966,7 +17966,7 @@ importers:
         version: link:../market-countervalues
       '@ledgerhq/crypto-icons':
         specifier: 'catalog:'
-        version: 2.0.8(cb974f4bee106b0b1f6338d87a6d20fc)
+        version: 2.0.8(dbe5c47534e129637614bb8c3cecf216)
       '@ledgerhq/lumen-design-core':
         specifier: 'catalog:'
         version: 0.1.39
@@ -17988,7 +17988,7 @@ importers:
         version: link:../../../domain/entity/currency-fiat
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -18231,10 +18231,10 @@ importers:
         version: 1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6)
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -18432,10 +18432,10 @@ importers:
     devDependencies:
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -19772,10 +19772,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
     devDependencies:
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
@@ -30208,7 +30208,7 @@ importers:
     devDependencies:
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../support/test-quarantine
@@ -30286,10 +30286,10 @@ importers:
     devDependencies:
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../support/test-quarantine
@@ -30431,7 +30431,7 @@ importers:
     devDependencies:
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../support/test-quarantine
@@ -30501,10 +30501,10 @@ importers:
     devDependencies:
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../support/test-quarantine
@@ -30580,10 +30580,10 @@ importers:
     devDependencies:
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../support/test-quarantine
@@ -30710,7 +30710,7 @@ importers:
     devDependencies:
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../support/test-quarantine
@@ -30792,7 +30792,7 @@ importers:
         version: 5.2.9(0f0b957c98f4317f07b57ce28913bae8)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../support/test-quarantine
@@ -30874,10 +30874,10 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
-        version: 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@testing-library/dom':
         specifier: 'catalog:'
         version: 10.4.1
@@ -30936,7 +30936,7 @@ importers:
     devDependencies:
       '@ledgerhq/lumen-lint-plugin':
         specifier: 'catalog:'
-        version: 0.1.8(@typescript-eslint/parser@8.75.0(@typescript/typescript6@6.0.2)(typescript@7.0.2))(@typescript/typescript6@6.0.2)(oxlint@1.94.0)(tailwindcss@4.2.2)
+        version: 0.1.9(@typescript-eslint/parser@8.75.0(@typescript/typescript6@6.0.2)(typescript@7.0.2))(@typescript/typescript6@6.0.2)(oxlint@1.94.0)(tailwindcss@4.2.2)
       '@types/node':
         specifier: 'catalog:'
         version: 24.12.4
@@ -31225,7 +31225,7 @@ importers:
         version: 0.1.39
       '@ledgerhq/lumen-ui-rnative':
         specifier: 'catalog:'
-        version: 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+        version: 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       '@swc/core':
         specifier: 'catalog:'
         version: 1.15.11(@swc/helpers@0.5.24)
@@ -34458,8 +34458,8 @@ packages:
   '@ledgerhq/lumen-design-core@0.1.39':
     resolution: {integrity: sha512-fWYMp2NlfP5h53K4ESrhQSMpOywZOTBp6UwikGsE8vkRxXT8NIlpiGgPDS9E6UujUi2ys7aoGFqEqWhG2587Sw==}
 
-  '@ledgerhq/lumen-lint-plugin@0.1.8':
-    resolution: {integrity: sha512-qDVL0U8S7dbTPbyeIXRq3hoMtA9wdWmCuCC0XyB9PiCvTkao+VqWU3xwNLpLetCSDKVOwArv/W32g1fZzzBeOg==}
+  '@ledgerhq/lumen-lint-plugin@0.1.9':
+    resolution: {integrity: sha512-hG3dHOWDRaRTakUJ3xzuzZYKAe9BTdFkOz9xArREdFshsjQ9pwO78q/B0UhWpelIH7GpnoIsUQVLbSoTOJx27g==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
     peerDependencies:
       eslint: ^9.30.0 || ^10.0.0
@@ -34473,11 +34473,12 @@ packages:
       tailwindcss:
         optional: true
 
-  '@ledgerhq/lumen-ui-react@0.1.79':
-    resolution: {integrity: sha512-xcwfBmA+Rzkl7Df1/M3p5qD00fGZFk97sYn70hyjqSyxjrEmm9kLL0ujQhNe9vM+PjkVNWoN6DWiMcfz9TCiMg==}
+  '@ledgerhq/lumen-ui-react@0.1.80':
+    resolution: {integrity: sha512-SXWlLYGZZ99aG91A9BDe8024hp7g+iqabFhAn4shTAmTUDGI9W5aPDaAYFdJvhLavWI6NyPNStxzRuSmi7dW1Q==}
     peerDependencies:
       '@base-ui/react': ^1.3.0
       '@ledgerhq/lumen-design-core': 0.1.39
+      '@lottiefiles/dotlottie-react': ^0.22.3
       '@radix-ui/react-dialog': ^1.1.15
       '@radix-ui/react-slot': ^1.2.4
       '@radix-ui/react-tooltip': ^1.2.8
@@ -34485,9 +34486,12 @@ packages:
       class-variance-authority: ^0.7.1
       react: 19.2.3
       react-dom: 19.2.3
+    peerDependenciesMeta:
+      '@lottiefiles/dotlottie-react':
+        optional: true
 
-  '@ledgerhq/lumen-ui-rnative@0.1.80':
-    resolution: {integrity: sha512-sRyjaQrOfCz3VTVqxZvW0+op7FOjCm8/Jf8QyU09p0ULERYphx+Axyp6gXk+s9Nzz4sHLf3TP4T4kmgcb0dKaQ==}
+  '@ledgerhq/lumen-ui-rnative@0.1.81':
+    resolution: {integrity: sha512-zPX8yAWgSL5l0lM+6HIncMqWD8/32QXBdMDEQvcQCEYUIJSAc72H7ST3fjrZXSE+Wb1cYPiXeuL6id6rabhiEA==}
     peerDependencies:
       '@gorhom/bottom-sheet': ^5.0.0
       '@ledgerhq/lumen-design-core': 0.1.39
@@ -34512,8 +34516,8 @@ packages:
       react-native-worklets:
         optional: true
 
-  '@ledgerhq/lumen-utils-shared@0.1.22':
-    resolution: {integrity: sha512-w8359/20ggooErCmkvYuiQVeA4OF0MiH2XodDeajbc06Y/I+6kzUK6nZ6/jElyKsTpaZVyy+Nm00JquHpnmBHQ==}
+  '@ledgerhq/lumen-utils-shared@0.1.23':
+    resolution: {integrity: sha512-qaxTzUJ62asUkUmlTveOFk7zYf6mdDQmMtE1FAor9w4jKNcR6tgazGz0ITFmWDUkIuuqkfUOA+ZP2hAW6m4xHQ==}
     peerDependencies:
       react: 19.2.3
 
@@ -53798,22 +53802,22 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@ledgerhq/crypto-icons@2.0.8(@ledgerhq/lumen-design-core@0.1.39)(@ledgerhq/lumen-ui-rnative@0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2))(react-dom@19.2.3(react@19.2.3))(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(react@19.2.3)':
+  '@ledgerhq/crypto-icons@2.0.8(@ledgerhq/lumen-design-core@0.1.39)(@ledgerhq/lumen-ui-rnative@0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2))(react-dom@19.2.3(react@19.2.3))(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(react@19.2.3)':
     dependencies:
       react: 19.2.3
     optionalDependencies:
       '@ledgerhq/lumen-design-core': 0.1.39
-      '@ledgerhq/lumen-ui-rnative': 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+      '@ledgerhq/lumen-ui-rnative': 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       react-dom: 19.2.3(react@19.2.3)
       react-native: 0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6)
 
-  '@ledgerhq/crypto-icons@2.0.8(cb974f4bee106b0b1f6338d87a6d20fc)':
+  '@ledgerhq/crypto-icons@2.0.8(dbe5c47534e129637614bb8c3cecf216)':
     dependencies:
       react: 19.2.3
     optionalDependencies:
       '@ledgerhq/lumen-design-core': 0.1.39
-      '@ledgerhq/lumen-ui-react': 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
-      '@ledgerhq/lumen-ui-rnative': 0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)
+      '@ledgerhq/lumen-ui-react': 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+      '@ledgerhq/lumen-ui-rnative': 0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)
       react-dom: 19.2.3(react@19.2.3)
       react-native: 0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6)
 
@@ -53862,12 +53866,12 @@ snapshots:
       react: 19.2.3
       react-native: 0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6)
 
-  '@ledgerhq/device-mockserver-react@0.1.2(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(@ledgerhq/lumen-ui-react@0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(react-dom@19.2.3(react@19.2.3))(react@19.2.3)':
+  '@ledgerhq/device-mockserver-react@0.1.2(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(@ledgerhq/lumen-ui-react@0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(react-dom@19.2.3(react@19.2.3))(react@19.2.3)':
     dependencies:
       '@ledgerhq/device-management-kit': 1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6)
       '@ledgerhq/device-mockserver-client': 1.5.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))
       '@ledgerhq/device-mockserver-react-core': 0.1.1(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(react@19.2.3)
-      '@ledgerhq/lumen-ui-react': 0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+      '@ledgerhq/lumen-ui-react': 0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       react: 19.2.3
       react-dom: 19.2.3(react@19.2.3)
 
@@ -54152,7 +54156,7 @@ snapshots:
       tailwindcss: 4.2.2
       tslib: 2.6.2
 
-  '@ledgerhq/lumen-lint-plugin@0.1.8(@typescript-eslint/parser@8.75.0(@typescript/typescript6@6.0.2)(typescript@7.0.2))(@typescript/typescript6@6.0.2)(oxlint@1.94.0)(tailwindcss@4.2.2)':
+  '@ledgerhq/lumen-lint-plugin@0.1.9(@typescript-eslint/parser@8.75.0(@typescript/typescript6@6.0.2)(typescript@7.0.2))(@typescript/typescript6@6.0.2)(oxlint@1.94.0)(tailwindcss@4.2.2)':
     dependencies:
       '@shadcn/lint': 0.2.3(@typescript-eslint/parser@8.75.0(@typescript/typescript6@6.0.2)(typescript@7.0.2))
       eslint-plugin-better-tailwindcss: 4.7.0(@typescript/typescript6@6.0.2)(oxlint@1.94.0)(tailwindcss@4.2.2)
@@ -54164,11 +54168,11 @@ snapshots:
       - '@typescript-eslint/parser'
       - typescript
 
-  '@ledgerhq/lumen-ui-react@0.1.79(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)':
+  '@ledgerhq/lumen-ui-react@0.1.80(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.39)(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)':
     dependencies:
       '@base-ui/react': 1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@ledgerhq/lumen-design-core': 0.1.39
-      '@ledgerhq/lumen-utils-shared': 0.1.22(react@19.2.3)
+      '@ledgerhq/lumen-utils-shared': 0.1.23(react@19.2.3)
       '@radix-ui/react-dialog': 1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@radix-ui/react-slot': 1.2.4(@types/react@19.2.17)(react@19.2.3)
       '@radix-ui/react-tooltip': 1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
@@ -54181,11 +54185,11 @@ snapshots:
       react: 19.2.3
       react-dom: 19.2.3(react@19.2.3)
 
-  '@ledgerhq/lumen-ui-rnative@0.1.80(8e5a5e5c700a0d37cd9d9db6d0722ae2)':
+  '@ledgerhq/lumen-ui-rnative@0.1.81(8e5a5e5c700a0d37cd9d9db6d0722ae2)':
     dependencies:
       '@gorhom/bottom-sheet': 5.2.9(0f0b957c98f4317f07b57ce28913bae8)
       '@ledgerhq/lumen-design-core': 0.1.39
-      '@ledgerhq/lumen-utils-shared': 0.1.22(react@19.2.3)
+      '@ledgerhq/lumen-utils-shared': 0.1.23(react@19.2.3)
       '@sbaiahmed1/react-native-blur': 4.5.5(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(react@19.2.3)
       '@types/d3-scale': 4.0.9
       '@types/d3-shape': 3.1.8
@@ -54205,7 +54209,7 @@ snapshots:
       react-native-gesture-handler: 2.32.0(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(react@19.2.3)
       react-native-worklets: 0.10.1(@babel/core@7.28.5)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(react@19.2.3)
 
-  '@ledgerhq/lumen-utils-shared@0.1.22(react@19.2.3)':
+  '@ledgerhq/lumen-utils-shared@0.1.23(react@19.2.3)':
     dependencies:
       react: 19.2.3
 
@@ -59722,7 +59726,7 @@ snapshots:
       '@typescript-eslint/visitor-keys': 8.75.0
       debug: 4.4.3
       minimatch: 11.0.8
-      semver: 7.8.6
+      semver: 7.8.5
       tinyglobby: 0.2.17
       ts-api-utils: 2.5.0(@typescript/typescript6@6.0.2)
       typescript: '@typescript/typescript6@6.0.2'
