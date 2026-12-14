@@ -96,13 +96,29 @@ describe("useAgentIntentRequestScreenViewModel", () => {
 
     act(() => result.current.request.onReview());
 
-    expect(result.current.signDrawer).toEqual({ target: TARGET, isOpen: true });
+    expect(result.current.signDrawer).toEqual({ target: TARGET, swap: undefined, isOpen: true });
   });
 
-  it.each([
-    ["a swap intent", swapEthUsdc],
-    ["a settled intent", acceptedSend],
-  ])("should not sign %s", (_, record) => {
+  it("should open the sign drawer with the swap to prepare for a pending swap intent", () => {
+    const { result } = renderViewModel(swapEthUsdc);
+
+    act(() => result.current.request.onReview());
+
+    expect(useAgentIntentSigningTarget).toHaveBeenLastCalledWith(swapEthUsdc.intent);
+    expect(result.current.signDrawer).toEqual({
+      target: TARGET,
+      swap: swapEthUsdc.intent,
+      isOpen: true,
+    });
+  });
+
+  it("should not estimate a swap's fee as if it were a send", () => {
+    renderViewModel(swapEthUsdc);
+
+    expect(useAgentIntentEstimatedFee).toHaveBeenLastCalledWith(TARGET.account, undefined);
+  });
+
+  it.each([["a settled intent", acceptedSend]])("should not sign %s", (_, record) => {
     const { result } = renderViewModel(record);
 
     act(() => result.current.request.onReview());
@@ -224,6 +240,7 @@ describe("useAgentIntentRequestScreenViewModel", () => {
   });
 
   it("should not track a review that cannot start", () => {
+    jest.mocked(useAgentIntentSigningTarget).mockReturnValue(undefined);
     const { result } = renderViewModel(swapEthUsdc);
 
     act(() => result.current.request.onReview());
