@@ -1541,9 +1541,6 @@ importers:
       '@ledgerhq/coin-cardano':
         specifier: workspace:^
         version: link:../../libs/coin-modules/coin-cardano
-      '@ledgerhq/coin-casper':
-        specifier: workspace:^
-        version: link:../../libs/coin-modules/coin-casper
       '@ledgerhq/coin-concordium':
         specifier: workspace:^
         version: link:../../libs/coin-modules/coin-concordium
@@ -2584,9 +2581,6 @@ importers:
       '@ledgerhq/coin-canton':
         specifier: workspace:^
         version: link:../../libs/coin-modules/coin-canton
-      '@ledgerhq/coin-casper':
-        specifier: workspace:^
-        version: link:../../libs/coin-modules/coin-casper
       '@ledgerhq/coin-concordium':
         specifier: workspace:^
         version: link:../../libs/coin-modules/coin-concordium
@@ -20782,9 +20776,6 @@ importers:
       '@ledgerhq/logs':
         specifier: 'catalog:'
         version: 6.20.0
-      '@ledgerhq/types-live':
-        specifier: workspace:^
-        version: link:../../types-live
       axios:
         specifier: 'catalog:'
         version: 1.21.1(debug@4.4.3)
@@ -20804,6 +20795,9 @@ importers:
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
+      '@ledgerhq/types-live':
+        specifier: workspace:^
+        version: link:../../types-live
       '@ledgerhq/wallet-framework-test-setup':
         specifier: workspace:^
         version: link:../../wallet-framework-test-setup

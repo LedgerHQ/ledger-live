@@ -1,8 +1,11 @@
 import { firstValueFrom, reduce } from "rxjs";
 import type { AccountBridge, CurrencyBridge } from "@ledgerhq/types-live";
 import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
-import { createFrameworkSigner, type CasperFrameworkSigner } from "@ledgerhq/coin-casper/signer";
-import type { CasperAccount } from "@ledgerhq/coin-casper/types";
+import {
+  createFrameworkSigner,
+  type CasperFrameworkSigner,
+} from "@ledgerhq/live-common/families/casper/frameworkSigner";
+import type { CasperAccount } from "@ledgerhq/live-common/families/casper/types";
 import type { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
 import { casperGetAddress } from "@ledgerhq/live-common/families/casper/signer";
 import { getCoinFrameworkCurrencyBridge } from "@ledgerhq/live-common/bridge/generic-coin-framework/currencyBridge";

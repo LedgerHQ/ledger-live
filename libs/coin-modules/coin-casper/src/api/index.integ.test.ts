@@ -5,7 +5,7 @@ import type {
   TransactionIntent,
 } from "@ledgerhq/coin-module-framework/api/index";
 import { withDefaults } from "@ledgerhq/coin-module-framework/api/index";
-import { casperDefaults } from "../config";
+import { casperDefaults, type CasperCoinConfig, type CasperContext } from "../config";
 import { createApi } from "./index";
 import { createMockContext } from "../__tests__/fixtures/config.fixture";
 import {
@@ -21,12 +21,12 @@ import {
   CASPER_DUMMY_ADDRESS,
 } from "../constants";
 import { getCasperNodeRpcClient } from "../network/api";
-import type { CasperConfig, CasperContext, CasperMemo } from "../types";
+import type { CasperMemo } from "../types";
 import { LANE_KEYS, LANE_LIMIT_TUPLE_INDEX } from "../constants";
 import { fetchChainspecToml } from "../network/api";
 
 const context: CasperContext = createMockContext(casperDefaults.casper);
-const getConfig = async (): Promise<CasperConfig> => context.config();
+const getConfig = async (): Promise<CasperCoinConfig> => context.config();
 
 const nativeTransferIntent: TransactionIntent<MemoNotSupported> = {
   intentType: "transaction",
@@ -38,7 +38,7 @@ const nativeTransferIntent: TransactionIntent<MemoNotSupported> = {
 };
 
 describe("Casper Api (mainnet)", () => {
-  let api: CoinModuleApi<CasperConfig, CasperMemo>;
+  let api: CoinModuleApi<CasperCoinConfig, CasperMemo>;
 
   beforeAll(() => {
     api = withDefaults(createApi());

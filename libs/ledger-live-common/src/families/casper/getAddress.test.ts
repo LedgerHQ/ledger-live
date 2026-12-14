@@ -1,16 +1,7 @@
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
 import { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
-import { KeyAlgorithm } from "casper-js-sdk";
-import * as addressHelpers from "../logic/validateAddress";
-import { CasperSigner, CasperGetAddrResponse } from "../types";
+import type { CasperSigner, CasperGetAddrResponse } from "./types";
 import getAddressResolver from "./getAddress";
-
-jest.mock("../logic/validateAddress", () => ({
-  ...jest.requireActual("../logic/validateAddress"),
-  casperAddressFromPubKey: jest.fn(),
-}));
-
-const mockCasperAddressFromPubKey = addressHelpers.casperAddressFromPubKey as jest.Mock;
 
 describe("getAddress resolver", () => {
   // Test fixtures
@@ -20,7 +11,7 @@ describe("getAddress resolver", () => {
   const mockDerivationMode = "casper_wallet";
   const mockPubKey = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
   const mockDeviceAddress = "02CAFE0123456789ABCDEF";
-  const mockDerivedAddress = "02beef0123456789abcdef";
+  const mockDerivedAddress = `02${mockPubKey}`;
 
   let mockSigner: CasperSigner;
   let mockSignerContext: SignerContext<CasperSigner>;
@@ -44,9 +35,6 @@ describe("getAddress resolver", () => {
     };
 
     mockSignerContext = jest.fn((_deviceId, callback) => callback(mockSigner));
-
-    // Mock address derivation function
-    mockCasperAddressFromPubKey.mockReturnValue(mockDerivedAddress);
   });
 
   const setupTest = (verify: boolean, includeAddress: boolean) => {
@@ -110,11 +98,6 @@ describe("getAddress resolver", () => {
       currency: mockCurrency,
       derivationMode: mockDerivationMode,
     });
-
-    expect(addressHelpers.casperAddressFromPubKey).toHaveBeenCalledWith(
-      expect.any(Buffer),
-      KeyAlgorithm.SECP256K1,
-    );
 
     expect(result).toEqual({
       path: mockPath,

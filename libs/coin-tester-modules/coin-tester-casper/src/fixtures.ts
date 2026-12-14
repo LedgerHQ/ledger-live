@@ -1,5 +1,6 @@
 import BigNumber from "bignumber.js";
-import type { CasperAccount, CasperConfig } from "@ledgerhq/coin-casper/types";
+import type { CasperCoinConfig } from "@ledgerhq/coin-casper/config";
+import type { CasperAccount } from "@ledgerhq/live-common/families/casper/types";
 import { decodeAccountId } from "@ledgerhq/ledger-wallet-framework/account";
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
 import {
@@ -37,7 +38,7 @@ export const GENESIS_USER_BALANCE_MOTES = new BigNumber("1e36");
 const UNUSED_INDEXER_URL = "http://127.0.0.1:1/";
 
 // Mirrors `libs/ledger-live-common/src/families/casper/config.ts` with the infra URLs swapped.
-export const localCoinConfig: CasperConfig = {
+export const localCoinConfig: CasperCoinConfig = {
   status: {
     type: "active",
     features: [
@@ -63,13 +64,14 @@ export const TRANSFER_AMOUNT_MOTES = ONE_CSPR_MOTES.times(10);
 
 export const TRANSFER_ID = "1";
 
+// The indexer returns the id as a JSON number, so ids above 2^53 lose precision on read-back.
 export const LARGE_TRANSFER_ID = "9007199254740990";
 
 // Off localhost on purpose: the indexer mock only lets localhost through, so an
 // unhandled indexer path fails loudly instead of reaching the devnet RPC.
 const MOCK_INDEXER_URL = "http://casper-indexer.mock/";
 
-export const scenarioCoinConfig: CasperConfig = {
+export const scenarioCoinConfig: CasperCoinConfig = {
   ...localCoinConfig,
   infra: {
     ...localCoinConfig.infra,

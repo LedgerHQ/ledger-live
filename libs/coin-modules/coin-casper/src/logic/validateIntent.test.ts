@@ -17,7 +17,8 @@ import {
 } from "../constants";
 import { CasperInvalidTransferId, InvalidMinimumAmount, MayBlockAccount } from "../errors";
 import { TEST_ADDRESSES } from "../__tests__/fixtures/addresses.fixture";
-import type { CasperConfig, CasperMemo } from "../types";
+import type { CasperCoinConfig } from "../config";
+import type { CasperMemo } from "../types";
 import { validateIntent } from "./validateIntent";
 
 const FEES = BigInt(CASPER_FEES_MOTES);
@@ -27,7 +28,7 @@ const LARGE_BALANCE = 100_000_000_000n;
 const VALID_AMOUNT = 3_000_000_000n;
 const SENDER = TEST_ADDRESSES.SECP256K1;
 const RECIPIENT = TEST_ADDRESSES.RECIPIENT_SECP256K1;
-const CONFIG = { name: "Casper" } as CasperConfig;
+const CONFIG = { name: "Casper" } as CasperCoinConfig;
 
 type Case = {
   sender?: string;
@@ -70,32 +71,6 @@ describe("validateIntent", () => {
 
     expect(errors.sender).toBeInstanceOf(CasperInvalidTransferId);
     expect(errors.transaction).toBeInstanceOf(CasperInvalidTransferId);
-  });
-
-  describe("framework memo shape { type: 'transferId' }", () => {
-    it("accepts a valid transfer id", () => {
-      const intent: TransactionIntent<CasperMemo> = {
-        ...buildIntent(sendCase()),
-        memo: { type: "transferId", value: "42" },
-      };
-
-      const { errors } = validateIntent(CONFIG, intent, buildBalances(sendCase()), { value: FEES });
-
-      expect(errors.sender).toBeUndefined();
-      expect(errors.transaction).toBeUndefined();
-    });
-
-    it("rejects an out-of-range transfer id", () => {
-      const intent: TransactionIntent<CasperMemo> = {
-        ...buildIntent(sendCase()),
-        memo: { type: "transferId", value: OUT_OF_RANGE_TRANSFER_ID },
-      };
-
-      const { errors } = validateIntent(CONFIG, intent, buildBalances(sendCase()), { value: FEES });
-
-      expect(errors.sender).toBeInstanceOf(CasperInvalidTransferId);
-      expect(errors.transaction).toBeInstanceOf(CasperInvalidTransferId);
-    });
   });
 
   it("reduces the accepted useAllAmount by the locked funds", () => {

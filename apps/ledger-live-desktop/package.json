@@ -211,7 +211,6 @@
     "@ledgerhq/coin-bitcoin": "workspace:^",
     "@ledgerhq/coin-canton": "workspace:^",
     "@ledgerhq/coin-cardano": "workspace:^",
-    "@ledgerhq/coin-casper": "workspace:^",
     "@ledgerhq/coin-concordium": "workspace:^",
     "@ledgerhq/coin-evm": "catalog:",
     "@ledgerhq/coin-filecoin": "workspace:^",
