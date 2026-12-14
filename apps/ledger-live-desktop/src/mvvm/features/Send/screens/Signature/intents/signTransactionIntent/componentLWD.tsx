@@ -44,16 +44,15 @@ function SignatureBody({ jobState, extraProps, onClose }: SignatureBodyProps) {
   switch (jobState.type) {
     case "pending":
     case "device-signature-requested":
-      return extraProps.sponsoredTransfer ? (
+      return (
         <SimplifiedTransactionConfirm
           deviceModelId={jobState.deviceModelId}
-          deviceName={extraProps.deviceName}
-          title={t("newSendFlow.sponsoredTransferSignature.title")}
-          onShown={extraProps.onDeviceConfirmationShown}
-        />
-      ) : (
-        <SimplifiedTransactionConfirm
-          deviceModelId={jobState.deviceModelId}
+          deviceName={extraProps.sponsoredTransfer ? extraProps.deviceName : undefined}
+          title={
+            extraProps.sponsoredTransfer
+              ? t("newSendFlow.sponsoredTransferSignature.title")
+              : undefined
+          }
           onShown={extraProps.onDeviceConfirmationShown}
         />
       );

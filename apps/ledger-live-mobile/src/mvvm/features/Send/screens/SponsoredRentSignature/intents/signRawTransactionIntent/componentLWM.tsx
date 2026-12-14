@@ -34,12 +34,12 @@ export function SignRawTransactionIntentComponentLWM({
     return null;
   }
 
-  const isSigningOnDevice = jobState.type !== "cancelled";
+  const isCloseLocked = jobState.type !== "cancelled";
 
   return (
     <>
       <SponsoredStepHeader step={1} />
-      {isSigningOnDevice ? <ModalLock /> : null}
+      {isCloseLocked ? <ModalLock /> : null}
       <RentSignatureBody jobState={jobState} extraProps={extraProps} onClose={onClose} />
     </>
   );

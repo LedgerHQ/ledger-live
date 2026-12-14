@@ -5,7 +5,7 @@ import { useTranslation } from "~/context/Locale";
 
 const SPONSORED_SIGNATURE_COUNT = 2;
 
-export type SponsoredSignatureStep = 1 | 2;
+type SponsoredSignatureStep = 1 | 2;
 
 type SponsoredStepHeaderProps = Readonly<{
   step: SponsoredSignatureStep;

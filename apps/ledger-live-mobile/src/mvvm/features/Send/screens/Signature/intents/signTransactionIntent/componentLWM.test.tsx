@@ -76,6 +76,18 @@ describe("SignTransactionIntentComponentLWM", () => {
     expect(screen.getByTestId("bottom-sheet-header-close-button")).toBeOnTheScreen();
   });
 
+  it("leaves a standard send's sheet closable while the device signs", () => {
+    const { store } = renderInDeviceIntentSheet(
+      <SignTransactionIntentComponentLWM
+        jobState={jobState}
+        extraProps={{ sponsoredTransfer: false, deviceName: "Lily's Flex" }}
+        onClose={jest.fn()}
+      />,
+    );
+
+    expect(isModalLockedSelector(store.getState())).toBe(false);
+  });
+
   it("keeps the device prompt for a standard send", () => {
     render(
       <SignTransactionIntentComponentLWM

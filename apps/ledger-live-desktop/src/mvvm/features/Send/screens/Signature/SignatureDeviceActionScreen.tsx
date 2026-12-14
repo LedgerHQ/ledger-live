@@ -65,18 +65,16 @@ export const SignatureDeviceActionScreen = () => {
               />
             );
           }}
-          renderDeviceSignatureRequested={({ device }) =>
-            isSponsoredTransfer ? (
-              <SimplifiedTransactionConfirm
-                device={device}
-                deviceName={deviceName}
-                title={t("newSendFlow.sponsoredTransferSignature.title")}
-                onShown={onDeviceConfirmationShown}
-              />
-            ) : (
-              <SimplifiedTransactionConfirm device={device} onShown={onDeviceConfirmationShown} />
-            )
-          }
+          renderDeviceSignatureRequested={({ device }) => (
+            <SimplifiedTransactionConfirm
+              device={device}
+              deviceName={isSponsoredTransfer ? deviceName : undefined}
+              title={
+                isSponsoredTransfer ? t("newSendFlow.sponsoredTransferSignature.title") : undefined
+              }
+              onShown={onDeviceConfirmationShown}
+            />
+          )}
         />
       </div>
     </DialogBody>

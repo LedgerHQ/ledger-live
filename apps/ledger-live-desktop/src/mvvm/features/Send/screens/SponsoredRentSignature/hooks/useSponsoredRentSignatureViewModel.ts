@@ -3,13 +3,12 @@ import { useTranslation } from "react-i18next";
 import type { Account, AccountLike, SignedOperation } from "@ledgerhq/types-live";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { useSponsoredRentPayment } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredRentPayment";
-import { useSelector } from "LLD/hooks/redux";
 import { useRawTransactionAction } from "~/renderer/hooks/useConnectAppAction";
-import { getCurrentDevice } from "~/renderer/reducers/devices";
 import logger from "~/renderer/logger";
 import { openURL } from "~/renderer/linking";
 import { useSendFlowActions, useSendFlowData } from "../../../context/SendFlowContext";
 import { useSponsoredSend } from "../../../context/SponsoredSendContext";
+import { useConnectedDeviceName } from "../../../hooks/useConnectedDeviceName";
 
 export type SponsoredRentSignatureRequest = Readonly<{
   account: AccountLike;
@@ -59,7 +58,7 @@ export function useSponsoredRentSignatureViewModel(): SponsoredRentSignatureView
 
   const account = sendFlowState.account.account;
   const parentAccount = sendFlowState.account.parentAccount;
-  const deviceName = useSelector(getCurrentDevice)?.deviceName ?? "";
+  const deviceName = useConnectedDeviceName();
 
   const [signError, setSignError] = useState<Error | null>(null);
 

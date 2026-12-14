@@ -1,6 +1,6 @@
 import React from "react";
 import { DeviceModelId } from "@ledgerhq/types-devices";
-import { render, screen } from "tests/testSetup";
+import { render, screen, within } from "tests/testSetup";
 import { Dialog, DialogContent } from "@ledgerhq/lumen-ui-react";
 import {
   DeviceIntentExecutorHeaderContext,
@@ -131,7 +131,11 @@ describe("SignTransactionIntentComponentLWD", () => {
       />,
     );
 
-    await user.click(screen.getAllByRole("button", { name: /close/i })[0]);
+    await user.click(
+      within(screen.getByTestId("send-sponsored-step-header")).getByRole("button", {
+        name: /close/i,
+      }),
+    );
 
     expect(trackDrawerCloseButtonClicked).toHaveBeenCalledWith({
       sourceFlow: "send",

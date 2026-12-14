@@ -24,12 +24,13 @@ export function SignTransactionIntentComponentLWM({
     return null;
   }
 
-  const isSigningOnDevice = jobState.type !== "cancelled";
+  const isSponsored = extraProps.sponsoredTransfer;
+  const isCloseLocked = isSponsored && jobState.type !== "cancelled";
 
   return (
     <>
-      {extraProps.sponsoredTransfer ? <SponsoredStepHeader step={2} /> : null}
-      {isSigningOnDevice ? <ModalLock /> : null}
+      {isSponsored ? <SponsoredStepHeader step={2} /> : null}
+      {isCloseLocked ? <ModalLock /> : null}
       <SignatureBody jobState={jobState} extraProps={extraProps} onClose={onClose} />
     </>
   );
@@ -47,14 +48,16 @@ function SignatureBody({ jobState, extraProps, onClose }: SignatureBodyProps) {
   switch (jobState.type) {
     case "pending":
     case "device-signature-requested":
-      return extraProps.sponsoredTransfer ? (
+      return (
         <SimplifiedTransactionConfirm
           deviceModelId={jobState.deviceModelId}
-          deviceName={extraProps.deviceName}
-          title={t("send.newSendFlow.sponsoredTransferSignature.title")}
+          deviceName={extraProps.sponsoredTransfer ? extraProps.deviceName : undefined}
+          title={
+            extraProps.sponsoredTransfer
+              ? t("send.newSendFlow.sponsoredTransferSignature.title")
+              : undefined
+          }
         />
-      ) : (
-        <SimplifiedTransactionConfirm deviceModelId={jobState.deviceModelId} />
       );
     case "device-streaming":
     case "device-signature-granted":
