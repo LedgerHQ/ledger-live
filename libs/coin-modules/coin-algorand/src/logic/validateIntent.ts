@@ -9,6 +9,7 @@ import {
   RecipientRequired,
   InvalidAddressBecauseDestinationIsAlsoSource,
   AmountRequired,
+  FeeTooHigh,
   NotEnoughBalance,
   NotEnoughBalanceInParentAccount,
   NotEnoughBalanceBecauseDestinationNotCreated,
@@ -18,7 +19,7 @@ import type { AlgorandContext } from "../config";
 import { AlgorandASANotOptInInRecipient, AlgorandMemoExceededSizeError } from "../errors";
 import { getAccount } from "../network";
 import type { AlgorandMemo } from "../types";
-import { ALGORAND_MIN_ACCOUNT_BALANCE } from "./common";
+import { ALGORAND_MIN_ACCOUNT_BALANCE, isAsaAsset } from "./common";
 import { validateMemo } from "./validateMemo";
 
 /**
@@ -57,15 +58,13 @@ export async function validateIntent(
   const locked = nativeBalance?.locked ?? 0n;
 
   // Check for token transfer
-  const isTokenTransfer = intent.asset.type !== "native";
+  const intentAssetRef = isAsaAsset(intent.asset) ? intent.asset.assetReference : undefined;
+  const isTokenTransfer = !!intentAssetRef;
   let tokenBalance: Balance | undefined;
 
   if (isTokenTransfer) {
-    const intentAssetRef = (intent.asset as { assetReference?: string }).assetReference;
     tokenBalance = balances.find(b => {
-      if (b.asset.type !== "asa") return false;
-      const balanceAssetRef = (b.asset as { assetReference?: string }).assetReference;
-      return balanceAssetRef === intentAssetRef;
+      return isAsaAsset(b.asset) && b.asset.assetReference === intentAssetRef;
     });
 
     if (!tokenBalance) {
@@ -86,6 +85,15 @@ export async function validateIntent(
       const spendable = balance - locked - fees;
       amount = spendable > 0n ? spendable : 0n;
     }
+  }
+
+  if (intent.useAllAmount && amount <= 0n) {
+    errors.amount = new NotEnoughBalance();
+  }
+
+  const isNativeAmount = !isTokenTransfer && amount > 0n;
+  if (isNativeAmount && fees * 10n > amount) {
+    warnings.feeTooHigh = new FeeTooHigh();
   }
 
   // Calculate total spent
@@ -119,7 +127,6 @@ export async function validateIntent(
 
       if (isTokenTransfer) {
         // Check if recipient has opted in to the ASA token
-        const intentAssetRef = (intent.asset as { assetReference?: string }).assetReference;
         if (intentAssetRef) {
           const hasOptedIn = recipientAccount.assets.map(a => a.assetId).includes(intentAssetRef);
           if (!hasOptedIn) {

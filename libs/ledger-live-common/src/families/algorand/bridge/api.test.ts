@@ -1,3 +1,4 @@
+import type { Account } from "@ledgerhq/types-live";
 import { getCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
 import { ASA_ID, asaToken } from "../__mocks__/asa.mock";
 import {
@@ -58,7 +59,13 @@ describe("Algorand bridge api", () => {
   });
 
   it("types the pending operation of an opt-in as OPT_IN", () => {
-    expect(describeOptimisticOperation("optIn")).toEqual({ type: "OPT_IN" });
-    expect(describeOptimisticOperation("send")).toBeUndefined();
+    const account = {} as Account;
+    const transaction = { assetReference: ASA_ID };
+
+    expect(describeOptimisticOperation("optIn", account, transaction)).toEqual({
+      type: "OPT_IN",
+      extra: { assetId: ASA_ID },
+    });
+    expect(describeOptimisticOperation("send", account, transaction)).toBeUndefined();
   });
 });

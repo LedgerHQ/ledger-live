@@ -143,15 +143,15 @@ describe("placeholderAccount", () => {
     expect(ethAccount.seedIdentifier).toBe("04seed");
     expect(ethAccount.xpub).toBe("04acc");
 
-    const algo = address(
-      "algorand",
-      "2CDLK2MZHRQF5AET7FH6IXAXSTNAEEBAXL3GB43NGHWJSSQ3XVWN4SRWYE",
-      "m/44h/283h/0h/0/0",
+    const vechain = address(
+      "vechain",
+      "0x0000000000000000000000000000000000000001",
+      "m/44h/818h/0h/0/0",
     );
-    recordDerivedLegacyHints(algo, { seedIdentifier: "d086b5", publicKey: "d086b5" });
-    const algoAccount = await placeholderAccount(algo);
-    expect(algoAccount.seedIdentifier).toBe("d086b5");
-    expect(algoAccount.xpub).toBeUndefined();
+    recordDerivedLegacyHints(vechain, { seedIdentifier: "d086b5", publicKey: "d086b5" });
+    const vechainAccount = await placeholderAccount(vechain);
+    expect(vechainAccount.seedIdentifier).toBe("d086b5");
+    expect(vechainAccount.xpub).toBeUndefined();
   });
 
   it("preserves an explicit empty seedIdentifier from derived legacy hints", async () => {
