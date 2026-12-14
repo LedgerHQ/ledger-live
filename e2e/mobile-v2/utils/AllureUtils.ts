@@ -9,7 +9,6 @@ import {
   addSuite,
   addTag,
   addTestId,
-  DescriptionType,
 } from "@wdio/allure-reporter";
 import type { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import type { PlacementOptions } from "@ledgerhq/live-e2e-shared/enum/TestFolder";
@@ -74,7 +73,7 @@ export async function appendDescriptionHtml(html: string): Promise<void> {
   if (!descriptionParagraphs.includes(html)) {
     descriptionParagraphs.push(html);
   }
-  await addDescription(descriptionParagraphs.join("\n"), DescriptionType.HTML);
+  await addDescription(descriptionParagraphs.join("\n"), "html");
 }
 
 /** Attaches default per-test metadata (host, sourceFile, test file / shard description). */
