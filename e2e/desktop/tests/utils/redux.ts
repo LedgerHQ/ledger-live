@@ -54,7 +54,7 @@ type StoreAccountState = {
   id: string;
   index: number;
   freshAddress: string;
-  currency: { id: string; units: StoreUnit[] };
+  currency: { id: string; ticker: string; units: StoreUnit[] };
   stakingResources?: {
     delegations: StoreStakingPositionState[];
     unbondings: StoreStakingPositionState[];
@@ -82,16 +82,29 @@ export class Redux {
     await this.page.evaluate(a => window.__STORE__.dispatch(a), action);
   };
 
+  /** The locale the app formats amounts with: the stored one, else the language. */
+  public readonly getLocale = async (): Promise<string> => {
+    await this.waitForStore();
+    return this.page.evaluate(() => {
+      const { locale, language } = window.__STORE__.getState().settings;
+      return locale || language || "en";
+    });
+  };
+
   public readonly getAccounts = async (): Promise<StoreAccount[]> => {
     await this.waitForStore();
     return this.page.evaluate(() => {
-      const accounts: StoreAccountState[] = window.__STORE__.getState().accounts;
+      const state = window.__STORE__.getState();
+      const accounts: StoreAccountState[] = state.accounts;
+      // As the app's `unitForCurrencySelector`: the unit chosen in the settings, else the default one.
+      const unitOf = ({ ticker, units }: StoreAccountState["currency"]): StoreUnit =>
+        state.settings.currenciesSettings?.[ticker]?.unit ?? units[0];
       return accounts.map(({ id, index, freshAddress, currency, stakingResources }) => ({
         id,
         currencyId: currency.id,
         index,
         freshAddress,
-        unit: currency.units[0],
+        unit: unitOf(currency),
         stakingPositions: [
           ...(stakingResources?.delegations ?? []),
           ...(stakingResources?.unbondings ?? []),

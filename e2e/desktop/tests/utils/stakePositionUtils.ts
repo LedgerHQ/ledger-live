@@ -14,6 +14,8 @@ export type ActiveSolanaStakePosition = {
   /** The delegated amount, in lamports. */
   amount: string;
   unit: StoreAccount["unit"];
+  /** The locale the app formats amounts with. */
+  locale: string;
 };
 
 /** Activated, not deactivating, and the account holds the authority that deactivates it. */
@@ -62,6 +64,7 @@ export async function readActiveSolanaStakePosition(
     validatorAddress: position.validatorAddress,
     amount: position.amount,
     unit: storeAccount.unit,
+    locale: await app.redux.getLocale(),
   };
 }
 

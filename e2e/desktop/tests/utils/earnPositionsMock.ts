@@ -6,7 +6,7 @@ import {
   buildStakesV3Response,
   buildValidatorsSummary,
   type EarnStakeId,
-} from "@ledgerhq/live-e2e-shared/earnPositions";
+} from "tests/utils/earnPositionsWire";
 import type { PageHolder } from "tests/page/abstractClasses";
 import type { StakePositionFigures } from "tests/page/dialog/stakePosition.dialog";
 import { fulfillNetworkRoute } from "tests/utils/networkUtils";
@@ -24,15 +24,9 @@ const POSITION_APY = 0.0781;
 const POSITION_APY_BADGE = "7.81% APY";
 /** The rate of the validator in the summary. It differs from the one above on purpose: the dialog must not show it. */
 const VALIDATOR_SUMMARY_APY = 0.0912;
-// The figures of the backend are chosen apart from one another, and none of them is the amount the chain
-// delegates. `features/flow/stake-position/README.md` takes every figure of the details from the backend and
-// forbids a deposit built from the balance and the rewards: a dialog that read its balance from the chain, or
-// derived its deposit, would show a figure these tests do not expect.
-/** The rewards are a twentieth of the delegated amount. */
+// Figures are chosen apart from the chain amount and each other: see `features/flow/stake-position/README.md`.
 const REWARDS_DIVISOR = 20;
-/** The backend balance is a tenth above the delegated amount. */
 const BALANCE_SURPLUS_DIVISOR = 10;
-/** The initial deposit is a quarter below the delegated amount: not the balance minus the rewards either. */
 const DEPOSIT_SHORTFALL_DIVISOR = 4;
 
 type RouteStakesOptions = {
@@ -52,7 +46,10 @@ function amountsOf({ amount }: ActiveSolanaStakePosition) {
 function figuresOf(position: ActiveSolanaStakePosition): StakePositionFigures {
   const { balance, deposited, rewards } = amountsOf(position);
   const format = (baseUnits: string) =>
-    formatCurrencyUnit(position.unit, new BigNumber(baseUnits), { showCode: true });
+    formatCurrencyUnit(position.unit, new BigNumber(baseUnits), {
+      showCode: true,
+      locale: position.locale,
+    });
   const figures = {
     totalRewards: format(rewards),
     currentBalance: format(balance),

@@ -12,10 +12,7 @@ import {
 import { openAccountPage, readActiveSolanaStakePosition } from "tests/utils/stakePositionUtils";
 import { buildTags } from "tests/utils/tagsUtils";
 
-// The QA seed must keep an active stake on this account: without one the tests fail, never skip.
-// They stop on the device step, whose Solana screens have no device labels yet. Each test reads the stake
-// from the accounts list, registers its mocks, and only then opens the account page: its delegations ask for
-// the validator list on mount and the coin module caches the answer, so a later mock would never be read.
+// Register mocks before opening the account page: the validator list is fetched on mount and cached.
 const account = Account.SOL_2;
 const tags = buildTags({ currencyId: account.currency.id });
 // "[EARN] Active position - Earn more and Deactivate", the case of the position details and the deactivation.
