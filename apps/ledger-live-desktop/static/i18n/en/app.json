@@ -3259,6 +3259,11 @@
       "goBack": "No, go back"
     },
     "quitConfirmation": {
+      "title": "Pause setup now?",
+      "description": "Any unsaved progress on this step will be lost.",
+      "restart": "You'll need to restart from {{step}} next time.",
+      "leave": "Leave",
+      "continue": "Continue setup",
       "steps": {
         "intro": "Introduction",
         "checks": "Genuine & OS check",

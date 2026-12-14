@@ -33,6 +33,7 @@ export type FunnelSheets = Readonly<{
   unlockOpen: boolean;
   powerOnOpen: boolean;
   reconnect: SessionReconnect | null;
+  holdingLockedScreen: boolean;
   /** The unlock sheet comes first: the others stay hidden while the device is locked. */
   suspendSheets: boolean;
 }>;
@@ -115,6 +116,7 @@ export function useDeviceOnboardingFunnelSheets({ run }: Input): FunnelSheets {
     unlockOpen: locked && device !== null,
     powerOnOpen: waitingForDevice && !reconnectFailed && device !== null,
     reconnect: reconnectFailed ? { state: "failed", retry } : null,
+    holdingLockedScreen,
     suspendSheets: holdingLockedScreen,
   };
 }

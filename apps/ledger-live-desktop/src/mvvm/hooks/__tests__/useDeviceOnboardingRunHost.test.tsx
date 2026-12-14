@@ -27,7 +27,22 @@ const run = {
 } as unknown as OnboardingRun<Device>;
 
 describe("useDeviceOnboardingRunHost", () => {
-  beforeEach(() => jest.clearAllMocks());
+  const closeHandover = jest.fn();
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest
+      .mocked(useFirmwareUpdateHandoverAdapter)
+      .mockReturnValue({ close: closeHandover } as never);
+  });
+
+  it("exposes the handover close so the host can end the update drawer", () => {
+    const { result } = renderHook(() => useDeviceOnboardingRunHost(run));
+
+    result.current.closeFirmwareHandover();
+
+    expect(closeHandover).toHaveBeenCalledTimes(1);
+  });
 
   it("hands the OS update over to the desktop update flow", () => {
     renderHook(() => useDeviceOnboardingRunHost(run));
