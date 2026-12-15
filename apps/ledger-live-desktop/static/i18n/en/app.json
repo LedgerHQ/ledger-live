@@ -6573,7 +6573,6 @@
         "appToggles": "App toggles",
         "env": "Environment variables",
         "coinConfig": "Coin config",
-        "moreConfiguration": "More configuration",
         "mockServer": "Mock server",
         "httpTransport": "HTTP transport",
         "logs": "Logs",

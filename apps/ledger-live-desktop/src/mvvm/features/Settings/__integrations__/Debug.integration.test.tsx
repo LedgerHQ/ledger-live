@@ -427,15 +427,6 @@ describe("Debug hub with newSettings on", () => {
     expect(screen.queryByTestId("settings-debug-section-featuresAndFlows")).toBeNull();
     expect(screen.queryByTestId("settings-debug-entry-snackbars")).toBeNull();
   });
-
-  it("opens the Developer page from an entry that has no screen of its own", async () => {
-    const { user } = renderDebug({ route: "/settings/debug/configuration" });
-
-    await user.click(screen.getByTestId("settings-debug-entry-moreConfiguration"));
-
-    expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/developer");
-    expect(screen.queryByText("Legacy settings")).not.toBeInTheDocument();
-  });
 });
 
 describe("Debug section with newSettings on", () => {
