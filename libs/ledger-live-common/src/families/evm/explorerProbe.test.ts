@@ -249,6 +249,23 @@ describe("explorer probe", () => {
       expect(methods()).toEqual(["GET https://other-explorer.test/api/v2/config/backend-version"]);
     });
 
+    it("reads the rpc uri and the chain id at call time", async () => {
+      const otherChainId = evmDefaults.adi.chainId + 1;
+      explorer(status(403));
+      server.use(
+        http.all("https://other-rpc.test", record(chain(`0x${otherChainId.toString(16)}`))),
+      );
+
+      configure({
+        node: { type: "external", uri: "https://other-rpc.test" },
+        chainId: otherChainId,
+      });
+      await expect(probeExplorerReadiness(adi)).resolves.toEqual(restricted);
+
+      expect(requests.map(({ method }) => method)).toEqual(["GET", "POST"]);
+      expect(new URL(requests[1].url).host).toBe("other-rpc.test");
+    });
+
     it.each([
       "https://explorer.test/api",
       "https://explorer.test/api/",
