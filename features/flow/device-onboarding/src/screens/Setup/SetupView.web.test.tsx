@@ -242,5 +242,48 @@ describe("SetupScreen on the web", () => {
       expect(props.onCloseSheet).toHaveBeenCalledTimes(1);
       expect(onQuit).not.toHaveBeenCalled();
     });
+
+    it("should show the start button when checks are paused on idle", () => {
+      const props = checks({ state: "idle" });
+      renderSetup({ checks: props });
+
+      fireEvent.click(screen.getByTestId(setupTestIds.start));
+
+      expect(props.onStart).toHaveBeenCalledTimes(1);
+    });
+
+    it("should show the support button instead of start when the device failed genuine check", () => {
+      renderSetup({ checks: checks({ state: "idle", deviceNotGenuine: true }) });
+
+      expect(screen.queryByTestId(setupTestIds.start)).toBeNull();
+      expect(screen.getByTestId(setupTestIds.contactSupport)).toBeVisible();
+    });
+
+    it("should render the update offer and skip confirmation dialogs", () => {
+      const props = checks({
+        state: "updating",
+        update: { current: "2.1.0", available: "5.4.3" },
+      });
+      renderSetup({ checks: props });
+
+      const offerDialog = screen.getByTestId("device-onboarding-update-offer-sheet");
+      expect(offerDialog).toBeVisible();
+
+      fireEvent.click(within(offerDialog).getByRole("button", { name: /close/i }));
+      const skipDialog = screen.getByTestId("device-onboarding-update-skip-sheet");
+      expect(skipDialog).toBeVisible();
+
+      fireEvent.click(screen.getByTestId("device-onboarding-update-skip-confirm"));
+      expect(props.onDeclineUpdate).toHaveBeenCalledTimes(1);
+    });
+
+    it("should render the reconnect sheet when connection is reconnecting or failed", () => {
+      const retry = jest.fn();
+      renderSetup({ connection: { state: "failed", retry } });
+
+      expect(screen.getByTestId("device-onboarding-reconnect-failed-sheet")).toBeVisible();
+      fireEvent.click(screen.getByTestId("device-onboarding-reconnect-retry"));
+      expect(retry).toHaveBeenCalledTimes(1);
+    });
   });
 });

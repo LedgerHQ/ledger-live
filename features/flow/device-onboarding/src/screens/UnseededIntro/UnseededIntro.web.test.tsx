@@ -22,6 +22,9 @@ const copy = {
         cta: "Start Genuine Check",
       },
     },
+    checks: {
+      close: "Close",
+    },
   },
 };
 
@@ -50,8 +53,13 @@ const ports = createFakePorts({
   renderCounterfeitWarning: props => <FakeCounterfeitWarning {...props} />,
 });
 
-function renderIntro({ counterfeitWarningEnabled = false, suspendSheets = false } = {}) {
+function renderIntro({
+  counterfeitWarningEnabled = false,
+  suspendSheets = false,
+  withClose = false,
+} = {}) {
   const onFinish = jest.fn();
+  const onClose = jest.fn();
   const view = (suspend: boolean) => (
     <I18nTestProvider resources={{ en: { translation: copy } }}>
       <DeviceOnboardingFlowPortsProvider ports={ports}>
@@ -60,12 +68,13 @@ function renderIntro({ counterfeitWarningEnabled = false, suspendSheets = false 
           counterfeitWarningEnabled={counterfeitWarningEnabled}
           suspendSheets={suspend}
           onFinish={onFinish}
+          onClose={withClose ? onClose : undefined}
         />
       </DeviceOnboardingFlowPortsProvider>
     </I18nTestProvider>
   );
   const { rerender } = render(view(suspendSheets));
-  return { onFinish, setSuspended: (suspend: boolean) => rerender(view(suspend)) };
+  return { onFinish, onClose, setSuspended: (suspend: boolean) => rerender(view(suspend)) };
 }
 
 function clickAction() {
@@ -79,7 +88,7 @@ describe("UnseededIntroScreen (web)", () => {
   it("should show the phrases one by one, then finish on the button", () => {
     const { onFinish } = renderIntro();
 
-    expect(screen.getByText("Your Ledger device is connected.")).toBeInTheDocument();
+    expect(screen.getByText("Your Ledger device is connected.")).toBeVisible();
     expect(screen.queryByTestId(unseededIntroKaraokeTestIds.action)).toBeNull();
 
     for (let phrase = 1; phrase <= 3; phrase++) {
@@ -88,7 +97,7 @@ describe("UnseededIntroScreen (web)", () => {
 
     expect(
       screen.getByText("It cryptographically verifies your Ledger OS™ authenticity."),
-    ).toBeInTheDocument();
+    ).toBeVisible();
     fireEvent.click(screen.getByTestId(unseededIntroKaraokeTestIds.action));
 
     expect(onFinish).toHaveBeenCalledTimes(1);
@@ -99,7 +108,7 @@ describe("UnseededIntroScreen (web)", () => {
 
     clickAction();
 
-    expect(screen.getByText("counterfeit-warning")).toBeInTheDocument();
+    expect(screen.getByText("counterfeit-warning")).toBeVisible();
     expect(onFinish).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByText("proceed"));
@@ -118,6 +127,21 @@ describe("UnseededIntroScreen (web)", () => {
     expect(onFinish).not.toHaveBeenCalled();
   });
 
+  it("should quit from the close button while the intro is shown", () => {
+    const { onClose, onFinish } = renderIntro({ withClose: true });
+
+    fireEvent.click(screen.getByTestId(unseededIntroKaraokeTestIds.close));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onFinish).not.toHaveBeenCalled();
+  });
+
+  it("should not show a close button when no quit is wired, as in previews", () => {
+    renderIntro();
+
+    expect(screen.queryByTestId(unseededIntroKaraokeTestIds.close)).toBeNull();
+  });
+
   it("should hide the warning while another dialog is on top, then show it again", () => {
     const { setSuspended } = renderIntro({ counterfeitWarningEnabled: true });
 
@@ -128,6 +152,6 @@ describe("UnseededIntroScreen (web)", () => {
 
     setSuspended(false);
 
-    expect(screen.getByText("counterfeit-warning")).toBeInTheDocument();
+    expect(screen.getByText("counterfeit-warning")).toBeVisible();
   });
 });

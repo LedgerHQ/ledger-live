@@ -1,8 +1,8 @@
 import React from "react";
-import { Button, IconButton, useTheme } from "@ledgerhq/lumen-ui-react";
-import { Close } from "@ledgerhq/lumen-ui-react/symbols";
+import { Button, useTheme } from "@ledgerhq/lumen-ui-react";
 import { TrackScreen } from "@shared/analytics-react";
 import { Lottie } from "@shared/lottie/web";
+import { DeviceOnboardingCloseBar } from "../../components/CloseBar/CloseBar";
 import { TopGlow } from "../../components/TopGlow/TopGlow";
 import { syncOfferTestIds } from "../../testIds";
 import type { SyncOfferPhase, SyncOfferViewProps } from "./types";
@@ -40,16 +40,12 @@ function SyncOfferLayout({
       data-testid={syncOfferTestIds.screen}
     >
       {showGlow ? <TopGlow testID={syncOfferTestIds.glow} /> : null}
-      <div className="flex justify-end p-16">
-        <IconButton
-          appearance="transparent"
-          size="md"
-          icon={Close}
-          aria-label={closeLabel}
-          onClick={onQuit}
-          data-testid={syncOfferTestIds.quit}
-        />
-      </div>
+      <DeviceOnboardingCloseBar
+        label={closeLabel}
+        testID={syncOfferTestIds.quit}
+        onPress={onQuit}
+        className="flex justify-end p-16"
+      />
       <div className="flex flex-1 flex-col items-center justify-center gap-24 px-16">
         <Lottie
           key={`${colorScheme}-${phase}`}

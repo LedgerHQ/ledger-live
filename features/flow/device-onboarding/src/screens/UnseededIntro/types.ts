@@ -15,7 +15,7 @@ export type UnseededIntroScreenProps = Readonly<{
   hasExperimentalHeader?: boolean;
   /** Returns true when the funnel took the step; false (for example while locked) allows a retry. */
   onFinish: () => boolean;
-  onClose: () => void;
+  onClose?: () => void;
 }>;
 
 export type UnseededIntroViewProps = Readonly<{
@@ -27,13 +27,13 @@ export type UnseededIntroViewProps = Readonly<{
   screenTracking: ScreenTracking | null;
   onAdvance: (shownIndex: number) => void;
   onAction: () => void;
-  onClose: () => void;
+  onClose?: () => void;
   /** Null when this device and flag need no warning. */
   counterfeitWarning: CounterfeitWarningSlotProps | null;
   renderCounterfeitWarning: (props: CounterfeitWarningSlotProps) => ReactNode;
 }>;
 
-/** The web intro: no tracking or close button yet. */
+/** The web intro: no tracking yet. The close button shows only when `onClose` is given. */
 export type UnseededIntroWebScreenProps = Readonly<{
   deviceModelId: DeviceModelId;
   /** The app decides, from its flag and the device, if a counterfeit warning comes first. */
@@ -41,6 +41,8 @@ export type UnseededIntroWebScreenProps = Readonly<{
   /** True while another dialog must show on top. Hides the warning. */
   suspendSheets?: boolean;
   onFinish: () => void;
+  /** Absent in previews, where the funnel does not own the quit. */
+  onClose?: () => void;
 }>;
 
 export type UnseededIntroWebViewProps = Readonly<
@@ -49,10 +51,12 @@ export type UnseededIntroWebViewProps = Readonly<
     | "phrases"
     | "tapLabel"
     | "actionLabel"
+    | "closeLabel"
     | "onAction"
     | "counterfeitWarning"
     | "renderCounterfeitWarning"
   > & {
     autoAdvanceMs: number;
+    onClose?: () => void;
   }
 >;

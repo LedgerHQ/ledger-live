@@ -3196,6 +3196,10 @@
     "no": "I prefer not to"
   },
   "deviceOnboarding": {
+    "connection": {
+      "connecting": "Connecting to your device",
+      "failed": "Connection failed"
+    },
     "karaoke": {
       "clickToContinue": "Click to continue",
       "intro": {
@@ -3285,6 +3289,18 @@
           "description": "Make sure your {{productName}} is on, unlocked, and connected via USB, then try again.",
           "retryCta": "Try again",
           "helpCta": "Get help"
+        }
+      },
+      "updateOffer": {
+        "title": "Ledger OS update is ready",
+        "versions": "OS {{current}} → OS {{available}}",
+        "description": "A quick update gives you the latest security improvements, new features, and a smoother experience.",
+        "updateCta": "Update Ledger OS™",
+        "skip": {
+          "title": "Skip this Ledger OS update?",
+          "description": "Without this update, you won’t benefit from the latest security fixes and improvements.",
+          "updateCta": "Update now",
+          "skipCta": "Skip anyway"
         }
       },
       "info": {
@@ -3520,7 +3536,9 @@
           "validator": {
             "title": "Staking Providers"
           },
-          "connectDevice": { "title": "Device" },
+          "connectDevice": {
+            "title": "Device"
+          },
           "confirmation": {
             "title": "Confirmation",
             "success": {
@@ -11521,7 +11539,9 @@
             "info": "This claims all ALEO whose unbonding period has elapsed back to your account.",
             "claimableAmountLabel": "Claimable amount"
           },
-          "connectDevice": { "title": "Device" },
+          "connectDevice": {
+            "title": "Device"
+          },
           "confirmation": {
             "title": "Confirmation",
             "success": {

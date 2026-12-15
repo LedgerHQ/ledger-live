@@ -112,6 +112,52 @@ describe("FlowScreen", () => {
     expect(screen.getByText("unlock-sheet")).toBeOnTheScreen();
   });
 
+  it("should close the reconnecting screen's way out after a held checks screen is replaced", async () => {
+    const preUpdateQuit = jest.fn();
+    const reconnectAbort = jest.fn();
+    const checks: FlowModel = {
+      status: "checks",
+      checks: {
+        device: { id: "d1", name: "Nano X", modelId: DeviceModelId.NANO_X, wired: true },
+        state: "checking",
+        error: null,
+        update: null,
+        firmwareUpToDate: true,
+        onStart: jest.fn(),
+        onRetry: jest.fn(),
+        onAcceptUpdate: jest.fn(),
+        onDeclineUpdate: jest.fn(),
+        onQuit: preUpdateQuit,
+        onContinue: jest.fn(),
+        onCloseSheet: jest.fn(),
+      },
+      unlockSheet: null,
+      powerOnSheet: null,
+      reconnectSheet: null,
+      quitConfirmation: null,
+    };
+    const reconnecting: FlowModel = {
+      status: "connecting",
+      title: "Reconnecting to your device",
+      closeLabel: "Close",
+      onQuit: reconnectAbort,
+      quitConfirmation: null,
+    };
+    const { user, rerender } = renderFlow(checks);
+
+    rerender(
+      <TestProviders resources={{ en: { translation: englishCopy } }}>
+        <DeviceOnboardingFlowPortsProvider ports={createFakePorts()}>
+          <FlowScreen model={reconnecting} />
+        </DeviceOnboardingFlowPortsProvider>
+      </TestProviders>,
+    );
+    await user.press(screen.getByLabelText("Close"));
+
+    expect(reconnectAbort).toHaveBeenCalledTimes(1);
+    expect(preUpdateQuit).not.toHaveBeenCalled();
+  });
+
   it("should show no unlock sheet when the model has none", () => {
     renderFlow({
       status: "recoverRestore",

@@ -1,6 +1,7 @@
 import React from "react";
 import { Button } from "@ledgerhq/lumen-ui-react";
 import { Karaoke } from "@shared/ui-karaoke/web";
+import { DeviceOnboardingCloseBar } from "../../components/CloseBar/CloseBar";
 import { unseededIntroKaraokeTestIds } from "../../testIds";
 import type { UnseededIntroWebViewProps } from "./types";
 
@@ -8,8 +9,10 @@ export function UnseededIntroView({
   phrases,
   tapLabel,
   actionLabel,
+  closeLabel,
   autoAdvanceMs,
   onAction,
+  onClose,
   counterfeitWarning,
   renderCounterfeitWarning,
 }: UnseededIntroWebViewProps) {
@@ -33,6 +36,12 @@ export function UnseededIntroView({
         }
       >
         <Karaoke.Sequence />
+        <DeviceOnboardingCloseBar
+          label={closeLabel}
+          testID={unseededIntroKaraokeTestIds.close}
+          onPress={onClose}
+          className="absolute inset-x-0 top-0 flex justify-end px-[28px] pt-[30px]"
+        />
       </Karaoke.Root>
       {counterfeitWarning ? renderCounterfeitWarning(counterfeitWarning) : null}
     </>
