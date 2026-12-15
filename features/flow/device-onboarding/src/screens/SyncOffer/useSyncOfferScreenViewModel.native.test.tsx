@@ -156,14 +156,14 @@ describe("useSyncOfferScreenViewModel", () => {
     expect(clicks()).toEqual([expect.objectContaining({ button: "close", ...shared })]);
   });
 
-  it("should send No, go back when the user goes back from the skip dialog", () => {
+  it("should send Enable sync when the user goes back from the skip dialog", () => {
     const { result } = renderScreen();
     act(() => offerOf(result.current).onOpenSkip());
     jest.mocked(track).mockClear();
 
     act(() => offerOf(result.current).skipDrawer.onGoBackPressed?.());
 
-    expect(clicks()).toEqual([expect.objectContaining({ button: "No, go back", ...shared })]);
+    expect(clicks()).toEqual([expect.objectContaining({ button: "Enable sync", ...shared })]);
   });
 
   it("should track close while the first sync runs", () => {

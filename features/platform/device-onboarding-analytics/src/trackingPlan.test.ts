@@ -117,7 +117,6 @@ describe("onboarding tracking plan", () => {
       "Learn more",
       "Enable sync",
       "Yes, skip",
-      "No, go back",
       "Leave without saving",
       "Continue setup",
       "close",

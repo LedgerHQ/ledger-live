@@ -57,7 +57,6 @@ export const onboardingButtons = {
   learnMore: "Learn more",
   enableSync: "Enable sync",
   yesSkip: "Yes, skip",
-  noGoBack: "No, go back",
   leaveWithoutSaving: "Leave without saving",
   continueSetup: "Continue setup",
   close: "close",

@@ -109,7 +109,7 @@ export function useSyncOfferScreenViewModel({
       isOpen: isSkipDrawerOpen,
       onClose: dismissSkipDrawer,
       onClosePressed: () => trackClick(onboardingButtons.close),
-      onGoBackPressed: () => trackClick(onboardingButtons.noGoBack),
+      onGoBackPressed: () => trackClick(onboardingButtons.enableSync),
       onSkip: () => {
         trackClick(onboardingButtons.yesSkip);
         if (funnelProps) trackOnboardingPage(onboardingPages.ledgerSyncRefused, funnelProps);
