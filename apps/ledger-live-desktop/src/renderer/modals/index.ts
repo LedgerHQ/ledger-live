@@ -21,7 +21,6 @@ import MODAL_PLATFORM_EXCHANGE_START from "./Platform/Exchange/StartExchange";
 import MODAL_PLATFORM_EXCHANGE_COMPLETE from "./Platform/Exchange/CompleteExchange";
 import MODAL_CONNECT_DEVICE from "./ConnectDevice";
 import MODAL_LOTTIE_DEBUGGER from "./LottieDebugger";
-import MODAL_CREATE_LOCAL_APP from "./CreateLocalManifest";
 import MODAL_BLACKLIST_TOKEN from "./BlacklistToken";
 import MODAL_PROTECT_DISCOVER from "./ProtectDiscover";
 import MODAL_CONFIRM from "./ConfirmModal";
@@ -50,7 +49,6 @@ const globalModals: GlobalModals = {
   MODAL_LOTTIE_DEBUGGER,
   MODAL_START_STAKE,
   MODAL_PROTECT_DISCOVER,
-  MODAL_CREATE_LOCAL_APP,
 
   // Platform
   MODAL_PLATFORM_EXCHANGE_START,
