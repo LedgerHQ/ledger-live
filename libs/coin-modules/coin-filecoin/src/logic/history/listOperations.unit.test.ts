@@ -38,7 +38,10 @@ const makeNativeTx = (overrides = {}) => ({
 });
 
 describe("listOperations", () => {
-  beforeEach(() => jest.resetAllMocks());
+  beforeEach(() => {
+    jest.resetAllMocks();
+    mockedFetchERC20.mockResolvedValue({ txs: [] });
+  });
 
   it("OUT value is the amount, with the fee in tx.fees", async () => {
     mockedFetchTxs.mockResolvedValueOnce({
@@ -157,6 +160,14 @@ describe("listOperations", () => {
     expect(tokenOp.asset).toEqual({
       type: "erc20",
       assetReference: "0xcontractaddress0000000000000000000000aa",
+      assetOwner: ADDRESS,
+    });
+    expect(tokenOp.details).toEqual({
+      ledgerOpType: "IN",
+      assetAmount: "5000000000000000000",
+      assetSenders: [tokenTx.from],
+      assetRecipients: [ethAddr],
+      internal: true,
     });
     expect(tokenOp.tx.hash).toBe("0xtokenhash1");
     expect(tokenOp.tx.feesAsset).toEqual({ type: "native" });
@@ -199,5 +210,73 @@ describe("listOperations", () => {
     const result = await listOperations(ADDRESS, { minHeight: 0 });
     expect(result.items).toEqual([]);
     expect(result.next).toBeUndefined();
+  });
+
+  it("queries an f4 account with its 0x form", async () => {
+    const ethAddr = "0xabc0000000000000000000000000000000000001";
+    mockedConvertToEth.mockReturnValue(ethAddr);
+    mockedFetchTxs.mockResolvedValueOnce({ txs: [], metadata: { limit: 50, offset: 0 } });
+
+    await listOperations(ADDRESS, { minHeight: 0 });
+
+    expect(mockedFetchERC20).toHaveBeenCalledWith(ethAddr, 0, 0, 50);
+  });
+
+  it("serves the token operations of an f1 account, queried with the FIL address", async () => {
+    mockedConvertToEth.mockImplementation(() => {
+      throw new Error("not convertible");
+    });
+    const other = "f1z4nykg7q6q5qnxs7h4zknhlqbqhq5jxcqm5qw4y";
+    const tokenTx: ERC20Transfer = {
+      id: "erc20-3",
+      height: 3_100_002,
+      type: "transfer",
+      status: "Ok",
+      from: ADDRESS,
+      to: other,
+      amount: "9",
+      contract_address: "0xCONTRACTaddress0000000000000000000000AA",
+      timestamp: 1700001000,
+      tx_hash: "0xtokenhash3",
+    };
+    mockedFetchTxs.mockResolvedValueOnce({ txs: [], metadata: { limit: 50, offset: 0 } });
+    mockedFetchERC20.mockResolvedValueOnce({ txs: [tokenTx] });
+
+    const result = await listOperations(ADDRESS, { minHeight: 0 });
+
+    expect(mockedFetchERC20).toHaveBeenCalledWith(ADDRESS, 0, 0, 50);
+    const [op] = result.items.filter(o => o.asset.type === "erc20");
+    expect(op.type).toBe("OUT");
+    expect(op.asset).toMatchObject({ assetOwner: ADDRESS });
+    expect(op.details).toMatchObject({ ledgerOpType: "OUT", assetAmount: "9", internal: true });
+  });
+
+  it("yields one OUT and one IN for a token self-transfer, with distinct details", async () => {
+    const ethAddr = "0xabc0000000000000000000000000000000000001";
+    mockedConvertToEth.mockReturnValue(ethAddr);
+    const tokenTx: ERC20Transfer = {
+      id: "erc20-4",
+      height: 3_100_003,
+      type: "transfer",
+      status: "Ok",
+      from: ethAddr,
+      to: ethAddr.toUpperCase().replace("0X", "0x"),
+      amount: "3",
+      contract_address: "0xCONTRACTaddress0000000000000000000000AA",
+      timestamp: 1700001000,
+      tx_hash: "0xtokenhash4",
+    };
+    mockedFetchTxs.mockResolvedValueOnce({ txs: [], metadata: { limit: 50, offset: 0 } });
+    mockedFetchERC20.mockResolvedValueOnce({ txs: [tokenTx] });
+
+    const result = await listOperations(ADDRESS, { minHeight: 0 });
+
+    const ops = result.items.filter(o => o.asset.type === "erc20");
+    expect(ops.map(o => o.type).sort()).toEqual(["IN", "OUT"]);
+    expect(ops.map(o => (o.details as { ledgerOpType: string }).ledgerOpType).sort()).toEqual([
+      "IN",
+      "OUT",
+    ]);
+    expect(new Set(ops.map(o => o.id)).size).toBe(2);
   });
 });
