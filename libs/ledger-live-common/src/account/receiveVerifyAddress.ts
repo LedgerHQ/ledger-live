@@ -31,7 +31,6 @@ export async function toReceiveVerifyAddressOptions(
   if (verification.type === "shieldedAddress") {
     return {
       currency: account.currency,
-      derivationMode: account.derivationMode,
       path: account.freshAddressPath,
       forceFormat: SHIELDED_ADDRESS_FORMAT,
       verify: true,
@@ -42,7 +41,6 @@ export async function toReceiveVerifyAddressOptions(
   return {
     ...accountModule?.injectGetAddressParams?.(account),
     currency: account.currency,
-    derivationMode: account.derivationMode,
     path: fromDescriptorPath(verification.path),
     verify: true,
   };

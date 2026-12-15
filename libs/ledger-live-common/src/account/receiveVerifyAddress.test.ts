@@ -24,7 +24,6 @@ describe("toReceiveVerifyAddressOptions", () => {
   it("asks the device to show the address at the verification path", async () => {
     await expect(toReceiveVerifyAddressOptions(ethereum, shown)).resolves.toEqual({
       currency: expect.objectContaining({ id: "ethereum" }),
-      derivationMode: ethereum.derivationMode,
       path: "44'/60'/0'/0/0",
       verify: true,
     });
@@ -44,7 +43,6 @@ describe("toReceiveVerifyAddressOptions", () => {
   it("asks the device for the shielded address at the account's transparent path", async () => {
     await expect(toReceiveVerifyAddressOptions(zcash, shielded)).resolves.toEqual({
       currency: expect.objectContaining({ id: "zcash" }),
-      derivationMode: zcash.derivationMode,
       path: zcash.freshAddressPath,
       forceFormat: SHIELDED_ADDRESS_FORMAT,
       verify: true,
