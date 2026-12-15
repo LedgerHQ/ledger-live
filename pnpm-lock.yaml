@@ -322,20 +322,20 @@ catalogs:
       specifier: 0.11.0
       version: 0.11.0
     '@ledgerhq/domain-service':
-      specifier: 1.10.1
-      version: 1.10.1
+      specifier: 1.10.2
+      version: 1.10.2
     '@ledgerhq/evm-tools':
-      specifier: 2.1.1
-      version: 2.1.1
+      specifier: 2.1.2
+      version: 2.1.2
     '@ledgerhq/hw-ledger-key-ring-protocol':
-      specifier: 1.2.0
-      version: 1.2.0
+      specifier: 1.2.1
+      version: 1.2.1
     '@ledgerhq/hw-transport-mocker':
       specifier: 6.36.1
       version: 6.36.1
     '@ledgerhq/ledger-key-ring-protocol':
-      specifier: 1.3.1
-      version: 1.3.1
+      specifier: 1.4.0
+      version: 1.4.0
     '@ledgerhq/live-config':
       specifier: 3.10.0
       version: 3.10.0
@@ -406,8 +406,8 @@ catalogs:
       specifier: 2.14.0
       version: 2.14.0
     '@noble/curves':
-      specifier: 2.4.0
-      version: 2.4.0
+      specifier: 2.5.0
+      version: 2.5.0
     '@noble/hashes':
       specifier: 1.8.0
       version: 1.8.0
@@ -595,8 +595,8 @@ catalogs:
       specifier: 3.13.0
       version: 3.13.0
     axios:
-      specifier: 1.21.1
-      version: 1.21.1
+      specifier: 1.22.0
+      version: 1.22.0
     babel-jest:
       specifier: 30.5.2
       version: 30.5.2
@@ -1065,7 +1065,7 @@ importers:
         version: typescript@7.0.2
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       oxfmt:
         specifier: 'catalog:'
         version: 0.79.0
@@ -1564,7 +1564,7 @@ importers:
         version: link:../../libs/coin-modules/coin-concordium
       '@ledgerhq/coin-evm':
         specifier: 'catalog:'
-        version: 19.3.18(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
+        version: 19.3.18(@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
       '@ledgerhq/coin-filecoin':
         specifier: workspace:^
         version: link:../../libs/coin-modules/coin-filecoin
@@ -1600,7 +1600,7 @@ importers:
         version: 8.19.1
       '@ledgerhq/domain-service':
         specifier: 'catalog:'
-        version: 1.10.1(debug@4.4.3)(react@19.2.3)
+        version: 1.10.2(debug@4.4.3)(react@19.2.3)
       '@ledgerhq/ethereum-provider':
         specifier: workspace:^
         version: link:../../libs/ethereum-provider
@@ -1630,7 +1630,7 @@ importers:
         version: link:../../libs/live-dmk-speculos
       '@ledgerhq/live-network':
         specifier: 'catalog:'
-        version: 3.4.1(axios@1.21.1(debug@4.4.3))
+        version: 3.4.1(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/live-send':
         specifier: workspace:^
         version: link:../../libs/live-send
@@ -2054,7 +2054,7 @@ importers:
         version: 10.4.22(postcss@8.5.6)
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       cross-env:
         specifier: 'catalog:'
         version: 10.1.0
@@ -2616,7 +2616,7 @@ importers:
         version: link:../../libs/coin-modules/coin-concordium
       '@ledgerhq/coin-evm':
         specifier: 'catalog:'
-        version: 19.3.18(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
+        version: 19.3.18(@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
       '@ledgerhq/coin-filecoin':
         specifier: workspace:^
         version: link:../../libs/coin-modules/coin-filecoin
@@ -2652,13 +2652,13 @@ importers:
         version: 8.19.1
       '@ledgerhq/domain-service':
         specifier: 'catalog:'
-        version: 1.10.1(debug@4.4.3)(react@19.2.3)
+        version: 1.10.2(debug@4.4.3)(react@19.2.3)
       '@ledgerhq/ethereum-provider':
         specifier: workspace:^
         version: link:../../libs/ethereum-provider
       '@ledgerhq/hw-ledger-key-ring-protocol':
         specifier: 'catalog:'
-        version: 1.2.0(@typescript/typescript6@6.0.2)
+        version: 1.2.1(@typescript/typescript6@6.0.2)
       '@ledgerhq/hw-transport':
         specifier: 6.37.1
         version: 6.37.1
@@ -2670,7 +2670,7 @@ importers:
         version: link:../../libs/ui/packages/icons
       '@ledgerhq/ledger-key-ring-protocol':
         specifier: 'catalog:'
-        version: 1.3.1(@typescript/typescript6@6.0.2)(axios@1.21.1(debug@4.4.3))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 1.4.0(@typescript/typescript6@6.0.2)(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/ledger-wallet-framework':
         specifier: workspace:^
         version: link:../../libs/ledger-wallet-framework
@@ -2694,7 +2694,7 @@ importers:
         version: link:../../libs/live-engagement
       '@ledgerhq/live-network':
         specifier: 'catalog:'
-        version: 3.4.1(axios@1.21.1(debug@4.4.3))
+        version: 3.4.1(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/live-send':
         specifier: workspace:^
         version: link:../../libs/live-send
@@ -2892,7 +2892,7 @@ importers:
         version: 1.3.1
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -3454,13 +3454,13 @@ importers:
         version: link:../../libs/coin-modules/coin-bitcoin
       '@ledgerhq/coin-evm':
         specifier: 'catalog:'
-        version: 19.3.18(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
+        version: 19.3.18(@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
         version: 13.9.0
       '@ledgerhq/coin-solana':
         specifier: 'catalog:'
-        version: 5.0.0(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(encoding@0.1.13)(utf-8-validate@6.0.6)
+        version: 5.0.0(@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3)))(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(encoding@0.1.13)(utf-8-validate@6.0.6)
       '@ledgerhq/context-module':
         specifier: 2.12.0
         version: 2.12.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
@@ -3475,13 +3475,13 @@ importers:
         version: link:../../libs/ledgerjs/packages/hw-app-exchange
       '@ledgerhq/hw-ledger-key-ring-protocol':
         specifier: 'catalog:'
-        version: 1.2.0(@typescript/typescript6@6.0.2)
+        version: 1.2.1(@typescript/typescript6@6.0.2)
       '@ledgerhq/hw-transport':
         specifier: 6.37.1
         version: 6.37.1
       '@ledgerhq/ledger-key-ring-protocol':
         specifier: 'catalog:'
-        version: 1.3.1(@typescript/typescript6@6.0.2)(axios@1.21.1(debug@4.4.3))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 1.4.0(@typescript/typescript6@6.0.2)(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/ledger-wallet-framework':
         specifier: workspace:^
         version: link:../../libs/ledger-wallet-framework
@@ -3496,7 +3496,7 @@ importers:
         version: link:../../libs/live-dmk-shared
       '@ledgerhq/live-network':
         specifier: 'catalog:'
-        version: 3.4.1(axios@1.21.1(debug@4.4.3))
+        version: 3.4.1(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/live-wallet':
         specifier: workspace:^
         version: link:../../libs/live-wallet
@@ -3553,7 +3553,7 @@ importers:
         version: typescript@7.0.2
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -3706,16 +3706,16 @@ importers:
         version: 1.2.5(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(rxjs@7.8.2)
       '@ledgerhq/domain-service':
         specifier: 'catalog:'
-        version: 1.10.1(debug@4.4.3)(react@19.2.3)
+        version: 1.10.2(debug@4.4.3)(react@19.2.3)
       '@ledgerhq/hw-app-eth':
         specifier: workspace:^
         version: link:../../libs/ledgerjs/packages/hw-app-eth
       '@ledgerhq/hw-ledger-key-ring-protocol':
         specifier: 'catalog:'
-        version: 1.2.0(@typescript/typescript6@6.0.2)
+        version: 1.2.1(@typescript/typescript6@6.0.2)
       '@ledgerhq/ledger-key-ring-protocol':
         specifier: 'catalog:'
-        version: 1.3.1(@typescript/typescript6@6.0.2)(axios@1.21.1(debug@4.4.3))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 1.4.0(@typescript/typescript6@6.0.2)(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/ledger-wallet-framework':
         specifier: workspace:^
         version: link:../../libs/ledger-wallet-framework
@@ -3793,7 +3793,7 @@ importers:
         version: 4.25.4(@codemirror/view@6.39.5)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -5189,7 +5189,7 @@ importers:
         version: 1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6)
       '@ledgerhq/ledger-key-ring-protocol':
         specifier: 'catalog:'
-        version: 1.3.1(@typescript/typescript6@6.0.2)(axios@1.21.1(debug@4.4.3))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 1.4.0(@typescript/typescript6@6.0.2)(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../support/test-quarantine
@@ -9275,7 +9275,7 @@ importers:
     devDependencies:
       '@ledgerhq/ledger-key-ring-protocol':
         specifier: 'catalog:'
-        version: 1.3.1(@typescript/typescript6@6.0.2)(axios@1.21.1(debug@4.4.3))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 1.4.0(@typescript/typescript6@6.0.2)(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -10595,7 +10595,7 @@ importers:
         version: 3.13.0(@playwright/test@1.63.0)
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -10647,7 +10647,7 @@ importers:
         version: 6.20.0
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       invariant:
         specifier: 2.2.4
         version: 2.2.4
@@ -10678,7 +10678,7 @@ importers:
         version: 6.37.1
       '@ledgerhq/ledger-key-ring-protocol':
         specifier: 'catalog:'
-        version: 1.3.1(@typescript/typescript6@6.0.2)(axios@1.21.1(debug@4.4.3))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 1.4.0(@typescript/typescript6@6.0.2)(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/live-cli':
         specifier: workspace:^
         version: link:../../apps/cli/dist
@@ -17747,7 +17747,7 @@ importers:
     devDependencies:
       '@ledgerhq/ledger-key-ring-protocol':
         specifier: 'catalog:'
-        version: 1.3.1(@typescript/typescript6@6.0.2)(axios@1.21.1(debug@4.4.3))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 1.4.0(@typescript/typescript6@6.0.2)(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -17950,7 +17950,7 @@ importers:
     dependencies:
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.4.0
+        version: 2.5.0
       '@trust/keyto':
         specifier: 1.0.1
         version: 1.0.1
@@ -19305,7 +19305,7 @@ importers:
         version: 1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6)
       '@ledgerhq/ledger-key-ring-protocol':
         specifier: 'catalog:'
-        version: 1.3.1(@typescript/typescript6@6.0.2)(axios@1.21.1(debug@4.4.3))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 1.4.0(@typescript/typescript6@6.0.2)(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -19353,10 +19353,10 @@ importers:
         version: 0.4.0
       '@ledgerhq/hw-ledger-key-ring-protocol':
         specifier: 'catalog:'
-        version: 1.2.0(@typescript/typescript6@6.0.2)
+        version: 1.2.1(@typescript/typescript6@6.0.2)
       '@ledgerhq/ledger-key-ring-protocol':
         specifier: 'catalog:'
-        version: 1.3.1(@typescript/typescript6@6.0.2)(axios@1.21.1(debug@4.4.3))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 1.4.0(@typescript/typescript6@6.0.2)(axios@1.22.0(debug@4.4.3))
       '@shared/cloud-sync':
         specifier: workspace:^
         version: link:../../../shared/cloud-sync
@@ -20247,7 +20247,7 @@ importers:
         version: 3.10.0
       '@ledgerhq/live-network':
         specifier: 'catalog:'
-        version: 3.4.1(axios@1.21.1(debug@4.4.3))
+        version: 3.4.1(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/zcash-utils':
         specifier: 'catalog:'
         version: 2.14.0
@@ -20296,7 +20296,7 @@ importers:
         version: typescript@7.0.2
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -20326,7 +20326,7 @@ importers:
         version: link:../../ledger-wallet-framework
       '@ledgerhq/live-network':
         specifier: 'catalog:'
-        version: 3.4.1(axios@1.21.1(debug@4.4.3))
+        version: 3.4.1(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/logs':
         specifier: 'catalog:'
         version: 6.20.0
@@ -20335,7 +20335,7 @@ importers:
         version: link:../../types-live
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -20408,7 +20408,7 @@ importers:
         version: link:../../ledger-wallet-framework
       '@ledgerhq/live-network':
         specifier: 'catalog:'
-        version: 3.4.1(axios@1.21.1(debug@4.4.3))
+        version: 3.4.1(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/types-live':
         specifier: workspace:^
         version: link:../../types-live
@@ -20417,7 +20417,7 @@ importers:
         version: 3.5.2
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -20499,7 +20499,7 @@ importers:
         version: 4.2.0
       '@ledgerhq/live-network':
         specifier: 'catalog:'
-        version: 3.4.1(axios@1.21.1(debug@4.4.3))
+        version: 3.4.1(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/logs':
         specifier: 'catalog:'
         version: 6.20.0
@@ -20511,7 +20511,7 @@ importers:
         version: 1.8.0
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -20590,7 +20590,7 @@ importers:
         version: 4.2.0
       '@ledgerhq/live-network':
         specifier: 'catalog:'
-        version: 3.4.1(axios@1.21.1(debug@4.4.3))
+        version: 3.4.1(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/psbtv2':
         specifier: 'catalog:'
         version: 0.7.0(@typescript/typescript6@6.0.2)
@@ -20605,7 +20605,7 @@ importers:
         version: 1.8.0
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -20642,7 +20642,7 @@ importers:
         version: link:../../wallet-framework-test-setup
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.4.0
+        version: 2.5.0
       '@support/jest':
         specifier: workspace:*
         version: link:../../../support/jest
@@ -20711,13 +20711,13 @@ importers:
         version: 4.2.0
       '@ledgerhq/live-network':
         specifier: 'catalog:'
-        version: 3.4.1(axios@1.21.1(debug@4.4.3))
+        version: 3.4.1(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/types-live':
         specifier: workspace:^
         version: link:../../types-live
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -20784,7 +20784,7 @@ importers:
         version: 4.2.0
       '@ledgerhq/live-network':
         specifier: 'catalog:'
-        version: 3.4.1(axios@1.21.1(debug@4.4.3))
+        version: 3.4.1(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/logs':
         specifier: 'catalog:'
         version: 6.20.0
@@ -20802,7 +20802,7 @@ importers:
         version: 3.0.0
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       bech32:
         specifier: ^1.1.3
         version: 1.1.4
@@ -20878,13 +20878,13 @@ importers:
         version: link:../../ledger-wallet-framework
       '@ledgerhq/live-network':
         specifier: 'catalog:'
-        version: 3.4.1(axios@1.21.1(debug@4.4.3))
+        version: 3.4.1(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/logs':
         specifier: 'catalog:'
         version: 6.20.0
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -20951,7 +20951,7 @@ importers:
         version: 14.0.1
       '@ledgerhq/coin-evm':
         specifier: 'catalog:'
-        version: 19.3.18(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
+        version: 19.3.18(@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
         version: 13.9.0
@@ -20963,13 +20963,13 @@ importers:
         version: link:../../ledger-wallet-framework
       '@ledgerhq/live-network':
         specifier: 'catalog:'
-        version: 3.4.1(axios@1.21.1(debug@4.4.3))
+        version: 3.4.1(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/types-live':
         specifier: workspace:^
         version: link:../../types-live
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -21045,7 +21045,7 @@ importers:
         version: link:../../ledger-wallet-framework
       '@ledgerhq/live-network':
         specifier: 'catalog:'
-        version: 3.4.1(axios@1.21.1(debug@4.4.3))
+        version: 3.4.1(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/types-live':
         specifier: workspace:^
         version: link:../../types-live
@@ -21057,7 +21057,7 @@ importers:
         version: 2.26.0
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -21142,7 +21142,7 @@ importers:
         version: 4.2.0
       '@ledgerhq/live-network':
         specifier: 'catalog:'
-        version: 3.4.1(axios@1.21.1(debug@4.4.3))
+        version: 3.4.1(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/logs':
         specifier: 'catalog:'
         version: 6.20.0
@@ -21151,7 +21151,7 @@ importers:
         version: link:../../types-live
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       bech32:
         specifier: ^1.1.3
         version: 1.1.4
@@ -21239,7 +21239,7 @@ importers:
         version: 4.2.0
       '@ledgerhq/live-network':
         specifier: 'catalog:'
-        version: 3.4.1(axios@1.21.1(debug@4.4.3))
+        version: 3.4.1(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/logs':
         specifier: 'catalog:'
         version: 6.20.0
@@ -21248,7 +21248,7 @@ importers:
         version: link:../../types-live
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -21333,7 +21333,7 @@ importers:
         version: 4.2.0
       '@ledgerhq/live-network':
         specifier: 'catalog:'
-        version: 3.4.1(axios@1.21.1(debug@4.4.3))
+        version: 3.4.1(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/logs':
         specifier: 'catalog:'
         version: 6.20.0
@@ -21342,7 +21342,7 @@ importers:
         version: link:../../types-live
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -21415,7 +21415,7 @@ importers:
         version: link:../../ledger-wallet-framework
       '@ledgerhq/live-network':
         specifier: 'catalog:'
-        version: 3.4.1(axios@1.21.1(debug@4.4.3))
+        version: 3.4.1(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/logs':
         specifier: 'catalog:'
         version: 6.20.0
@@ -21424,7 +21424,7 @@ importers:
         version: link:../../types-live
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -21573,7 +21573,7 @@ importers:
         version: 4.2.0
       '@ledgerhq/live-network':
         specifier: 'catalog:'
-        version: 3.4.1(axios@1.21.1(debug@4.4.3))
+        version: 3.4.1(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/logs':
         specifier: 'catalog:'
         version: 6.20.0
@@ -21582,7 +21582,7 @@ importers:
         version: link:../../types-live
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -21652,7 +21652,7 @@ importers:
         version: link:../../ledger-wallet-framework
       '@ledgerhq/live-network':
         specifier: 'catalog:'
-        version: 3.4.1(axios@1.21.1(debug@4.4.3))
+        version: 3.4.1(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/logs':
         specifier: 'catalog:'
         version: 6.20.0
@@ -21661,7 +21661,7 @@ importers:
         version: link:../../types-live
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -21737,7 +21737,7 @@ importers:
         version: link:../../ledger-wallet-framework
       '@ledgerhq/live-network':
         specifier: 'catalog:'
-        version: 3.4.1(axios@1.21.1(debug@4.4.3))
+        version: 3.4.1(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/types-live':
         specifier: workspace:^
         version: link:../../types-live
@@ -21777,7 +21777,7 @@ importers:
         version: typescript@7.0.2
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -21804,7 +21804,7 @@ importers:
         version: 4.2.0
       '@ledgerhq/live-network':
         specifier: 'catalog:'
-        version: 3.4.1(axios@1.21.1(debug@4.4.3))
+        version: 3.4.1(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/logs':
         specifier: 'catalog:'
         version: 6.20.0
@@ -21816,7 +21816,7 @@ importers:
         version: 13.17.1(bignumber.js@9.1.2)(debug@4.4.3)(protobufjs@8.6.6)
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       bech32:
         specifier: ^1.1.3
         version: 1.1.4
@@ -21892,7 +21892,7 @@ importers:
         version: link:../../ledger-wallet-framework
       '@ledgerhq/live-network':
         specifier: 'catalog:'
-        version: 3.4.1(axios@1.21.1(debug@4.4.3))
+        version: 3.4.1(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/logs':
         specifier: 'catalog:'
         version: 6.20.0
@@ -21904,7 +21904,7 @@ importers:
         version: 1.8.0
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -21971,7 +21971,7 @@ importers:
         version: link:../../ledger-wallet-framework
       '@ledgerhq/live-network':
         specifier: 'catalog:'
-        version: 3.4.1(axios@1.21.1(debug@4.4.3))
+        version: 3.4.1(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/types-live':
         specifier: workspace:^
         version: link:../../types-live
@@ -21995,7 +21995,7 @@ importers:
         version: 14.0.3(@polkadot/util@14.0.3)
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -22074,7 +22074,7 @@ importers:
         version: 4.2.0
       '@ledgerhq/live-network':
         specifier: 'catalog:'
-        version: 3.4.1(axios@1.21.1(debug@4.4.3))
+        version: 3.4.1(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/logs':
         specifier: 'catalog:'
         version: 6.20.0
@@ -22092,7 +22092,7 @@ importers:
         version: 1.0.4(encoding@0.1.13)
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -22171,7 +22171,7 @@ importers:
         version: link:../../ledger-wallet-framework
       '@ledgerhq/live-network':
         specifier: 'catalog:'
-        version: 3.4.1(axios@1.21.1(debug@4.4.3))
+        version: 3.4.1(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/types-live':
         specifier: workspace:^
         version: link:../../types-live
@@ -22186,7 +22186,7 @@ importers:
         version: 2.11.1
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -22259,7 +22259,7 @@ importers:
         version: link:../../ledger-wallet-framework
       '@ledgerhq/live-network':
         specifier: 'catalog:'
-        version: 3.4.1(axios@1.21.1(debug@4.4.3))
+        version: 3.4.1(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/types-live':
         specifier: workspace:^
         version: link:../../types-live
@@ -22277,7 +22277,7 @@ importers:
         version: 15.4.0(@ton/core@0.62.0(patch_hash=9329da4fb3122df62d833d0c4d847d33a35a9457ee48997870bc044fc80b7324)(@ton/crypto@3.3.0))(@ton/crypto@3.3.0)(debug@4.4.3)
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -22344,10 +22344,10 @@ importers:
         version: 13.9.0
       '@ledgerhq/live-network':
         specifier: 'catalog:'
-        version: 3.4.1(axios@1.21.1(debug@4.4.3))
+        version: 3.4.1(axios@1.22.0(debug@4.4.3))
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -22420,7 +22420,7 @@ importers:
         version: link:../../ledger-wallet-framework
       '@ledgerhq/live-network':
         specifier: 'catalog:'
-        version: 3.4.1(axios@1.21.1(debug@4.4.3))
+        version: 3.4.1(axios@1.22.0(debug@4.4.3))
       '@vechain/sdk-core':
         specifier: 2.0.0
         version: 2.0.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6)(zod@3.25.76)
@@ -22429,7 +22429,7 @@ importers:
         version: 2.0.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6)(zod@3.25.76)
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -22548,7 +22548,7 @@ importers:
         version: link:../../wallet-framework-test-setup
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.4.0
+        version: 2.5.0
       '@support/jest':
         specifier: workspace:*
         version: link:../../../support/jest
@@ -22590,7 +22590,7 @@ importers:
     dependencies:
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       lodash:
         specifier: 4.18.1
         version: 4.18.1
@@ -22724,7 +22724,7 @@ importers:
         version: 3.10.0
       '@ledgerhq/live-network':
         specifier: 'catalog:'
-        version: 3.4.1(axios@1.21.1(debug@4.4.3))
+        version: 3.4.1(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/psbtv2':
         specifier: 'catalog:'
         version: 0.7.0(@typescript/typescript6@6.0.2)
@@ -22733,7 +22733,7 @@ importers:
         version: link:../../types-live
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.4.0
+        version: 2.5.0
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -22773,7 +22773,7 @@ importers:
         version: typescript@7.0.2
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -23019,7 +23019,7 @@ importers:
         version: link:../../../features/platform/currencies
       '@ledgerhq/coin-evm':
         specifier: 'catalog:'
-        version: 19.3.18(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
+        version: 19.3.18(@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
       '@ledgerhq/coin-tester':
         specifier: workspace:^
         version: link:../../coin-tester
@@ -23034,7 +23034,7 @@ importers:
         version: 3.10.0
       '@ledgerhq/live-network':
         specifier: 'catalog:'
-        version: 3.4.1(axios@1.21.1(debug@4.4.3))
+        version: 3.4.1(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/live-signer-evm':
         specifier: workspace:^
         version: link:../../live-signer-evm
@@ -23074,7 +23074,7 @@ importers:
         version: typescript@7.0.2
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -23238,7 +23238,7 @@ importers:
         version: link:../../types-live
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.4.0
+        version: 2.5.0
       '@noble/hashes':
         specifier: 'catalog:'
         version: 1.8.0
@@ -23658,7 +23658,7 @@ importers:
         version: link:../../types-live
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.4.0
+        version: 2.5.0
       '@noble/hashes':
         specifier: 'catalog:'
         version: 1.8.0
@@ -23695,7 +23695,7 @@ importers:
         version: typescript@7.0.2
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -23731,7 +23731,7 @@ importers:
         version: link:../../types-live
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.4.0
+        version: 2.5.0
       '@noble/hashes':
         specifier: 'catalog:'
         version: 1.8.0
@@ -23877,7 +23877,7 @@ importers:
         version: link:../../types-live
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.4.0
+        version: 2.5.0
       '@noble/hashes':
         specifier: 'catalog:'
         version: 1.8.0
@@ -24039,7 +24039,7 @@ importers:
         version: typescript@7.0.2
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -24087,7 +24087,7 @@ importers:
         version: 2.14.0
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.4.0
+        version: 2.5.0
       '@noble/hashes':
         specifier: 'catalog:'
         version: 1.8.0
@@ -24127,7 +24127,7 @@ importers:
         version: typescript@7.0.2
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       bs58check:
         specifier: 'catalog:'
         version: 4.0.0
@@ -24225,7 +24225,7 @@ importers:
         version: 6.37.1
       '@ledgerhq/live-network':
         specifier: 'catalog:'
-        version: 3.4.1(axios@1.21.1(debug@4.4.3))
+        version: 3.4.1(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/logs':
         specifier: 'catalog:'
         version: 6.20.0
@@ -24268,7 +24268,7 @@ importers:
         version: typescript@7.0.2
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -24368,7 +24368,7 @@ importers:
         version: typescript@7.0.2
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -24521,7 +24521,7 @@ importers:
         version: 6.20.0
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       ws:
         specifier: 'catalog:'
         version: 8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
@@ -24717,7 +24717,7 @@ importers:
         version: link:../coin-modules/coin-cosmos
       '@ledgerhq/coin-evm':
         specifier: 'catalog:'
-        version: 19.3.18(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
+        version: 19.3.18(@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
       '@ledgerhq/coin-filecoin':
         specifier: workspace:^
         version: link:../coin-modules/coin-filecoin
@@ -24726,7 +24726,7 @@ importers:
         version: link:../coin-modules/coin-hedera
       '@ledgerhq/coin-hypercore':
         specifier: 'catalog:'
-        version: 4.2.7(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))
+        version: 4.2.7(@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3)))
       '@ledgerhq/coin-icon':
         specifier: workspace:^
         version: link:../coin-modules/coin-icon
@@ -24753,19 +24753,19 @@ importers:
         version: link:../coin-modules/coin-polkadot
       '@ledgerhq/coin-solana':
         specifier: 'catalog:'
-        version: 5.0.0(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(encoding@0.1.13)(utf-8-validate@6.0.6)
+        version: 5.0.0(@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3)))(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(encoding@0.1.13)(utf-8-validate@6.0.6)
       '@ledgerhq/coin-stacks':
         specifier: workspace:^
         version: link:../coin-modules/coin-stacks
       '@ledgerhq/coin-stellar':
         specifier: 'catalog:'
-        version: 12.3.11(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(debug@4.4.3)
+        version: 12.3.11(@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3)))(debug@4.4.3)
       '@ledgerhq/coin-sui':
         specifier: workspace:^
         version: link:../coin-modules/coin-sui
       '@ledgerhq/coin-tezos':
         specifier: 'catalog:'
-        version: 14.3.9(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(encoding@0.1.13)
+        version: 14.3.9(@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3)))(encoding@0.1.13)
       '@ledgerhq/coin-ton':
         specifier: workspace:^
         version: link:../coin-modules/coin-ton
@@ -24777,7 +24777,7 @@ importers:
         version: link:../coin-modules/coin-vechain
       '@ledgerhq/coin-xrp':
         specifier: 'catalog:'
-        version: 13.11.7(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 13.11.7(@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3)))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
       '@ledgerhq/coin-zcash':
         specifier: workspace:^
         version: link:../coin-modules/coin-zcash
@@ -24798,10 +24798,10 @@ importers:
         version: 8.19.1
       '@ledgerhq/domain-service':
         specifier: 'catalog:'
-        version: 1.10.1(debug@4.4.3)(react@19.2.3)
+        version: 1.10.2(debug@4.4.3)(react@19.2.3)
       '@ledgerhq/evm-tools':
         specifier: 'catalog:'
-        version: 2.1.1(debug@4.4.3)
+        version: 2.1.2(debug@4.4.3)
       '@ledgerhq/hw-app-algorand':
         specifier: workspace:^
         version: link:../ledgerjs/packages/hw-app-algorand
@@ -24888,7 +24888,7 @@ importers:
         version: 4.2.0
       '@ledgerhq/live-network':
         specifier: 'catalog:'
-        version: 3.4.1(axios@1.21.1(debug@4.4.3))
+        version: 3.4.1(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/live-promise':
         specifier: 'catalog:'
         version: 0.5.0
@@ -24957,7 +24957,7 @@ importers:
         version: link:../wallet-btc
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.4.0
+        version: 2.5.0
       '@noble/hashes':
         specifier: 'catalog:'
         version: 1.8.0
@@ -25011,7 +25011,7 @@ importers:
         version: 3.2.5
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       bech32:
         specifier: ^1.1.3
         version: 1.1.4
@@ -25246,7 +25246,7 @@ importers:
     dependencies:
       '@ledgerhq/live-network':
         specifier: 'catalog:'
-        version: 3.4.1(axios@1.21.1(debug@4.4.3))
+        version: 3.4.1(axios@1.22.0(debug@4.4.3))
       '@shared/env':
         specifier: workspace:*
         version: link:../../../shared/env
@@ -25271,7 +25271,7 @@ importers:
         version: typescript@7.0.2
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       dotenv:
         specifier: 16.4.7
         version: 16.4.7
@@ -25301,7 +25301,7 @@ importers:
     dependencies:
       '@ledgerhq/live-network':
         specifier: 'catalog:'
-        version: 3.4.1(axios@1.21.1(debug@4.4.3))
+        version: 3.4.1(axios@1.22.0(debug@4.4.3))
       '@shared/env':
         specifier: workspace:*
         version: link:../../../shared/env
@@ -25326,7 +25326,7 @@ importers:
         version: typescript@7.0.2
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       dotenv:
         specifier: 16.4.7
         version: 16.4.7
@@ -25374,7 +25374,7 @@ importers:
         version: 4.2.0
       '@ledgerhq/live-network':
         specifier: 'catalog:'
-        version: 3.4.1(axios@1.21.1(debug@4.4.3))
+        version: 3.4.1(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/logs':
         specifier: 'catalog:'
         version: 6.20.0
@@ -25383,7 +25383,7 @@ importers:
         version: link:../types-live
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -25474,7 +25474,7 @@ importers:
     dependencies:
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       invariant:
         specifier: ^2.2.4
         version: 2.2.4
@@ -25621,7 +25621,7 @@ importers:
         version: 0.7.0(@typescript/typescript6@6.0.2)
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.4.0
+        version: 2.5.0
       '@noble/hashes':
         specifier: 'catalog:'
         version: 1.8.0
@@ -25673,7 +25673,7 @@ importers:
         version: typescript@7.0.2
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -25865,10 +25865,10 @@ importers:
         version: 5.8.0
       '@ledgerhq/domain-service':
         specifier: 'catalog:'
-        version: 1.10.1(debug@4.4.3)(react@19.2.3)
+        version: 1.10.2(debug@4.4.3)(react@19.2.3)
       '@ledgerhq/evm-tools':
         specifier: 'catalog:'
-        version: 2.1.1(debug@4.4.3)
+        version: 2.1.2(debug@4.4.3)
       '@ledgerhq/hw-transport':
         specifier: 6.37.1
         version: 6.37.1
@@ -25883,7 +25883,7 @@ importers:
         version: link:../../../types-live
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -25978,7 +25978,7 @@ importers:
         version: link:../../../../support/test-quarantine
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.4.0
+        version: 2.5.0
       '@swc/core':
         specifier: 'catalog:'
         version: 1.15.11(@swc/helpers@0.5.23)
@@ -26167,7 +26167,7 @@ importers:
         version: 13.17.1(bignumber.js@9.1.2)(debug@4.4.3)(protobufjs@8.6.6)
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -27115,7 +27115,7 @@ importers:
         version: 8.19.1
       '@ledgerhq/ledger-key-ring-protocol':
         specifier: 'catalog:'
-        version: 1.3.1(@typescript/typescript6@6.0.2)(axios@1.21.1(debug@4.4.3))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 1.4.0(@typescript/typescript6@6.0.2)(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/ledger-wallet-framework':
         specifier: workspace:^
         version: link:../ledger-wallet-framework
@@ -27163,7 +27163,7 @@ importers:
         version: link:../../shared/feature-flags
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       ethers:
         specifier: 6.15.0
         version: 6.15.0(bufferutil@4.1.0)(utf-8-validate@6.0.6)
@@ -28190,7 +28190,7 @@ importers:
     dependencies:
       '@ledgerhq/evm-tools':
         specifier: 'catalog:'
-        version: 2.1.1(debug@4.4.3)
+        version: 2.1.2(debug@4.4.3)
       '@ledgerhq/types-live':
         specifier: workspace:^
         version: link:../types-live
@@ -28768,16 +28768,16 @@ importers:
         version: 13.9.0
       '@ledgerhq/live-network':
         specifier: 'catalog:'
-        version: 3.4.1(axios@1.21.1(debug@4.4.3))
+        version: 3.4.1(axios@1.22.0(debug@4.4.3))
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.4.0
+        version: 2.5.0
       '@noble/hashes':
         specifier: 'catalog:'
         version: 1.8.0
       axios:
         specifier: 'catalog:'
-        version: 1.21.1(debug@4.4.3)
+        version: 1.22.0(debug@4.4.3)
       bchaddrjs:
         specifier: ^0.5.2
         version: 0.5.2
@@ -34434,8 +34434,8 @@ packages:
     peerDependencies:
       '@ledgerhq/device-management-kit': ^1.14.0
 
-  '@ledgerhq/domain-service@1.10.1':
-    resolution: {integrity: sha512-nnZ3el58lc5UwvNOhlgYh3Xvu/aPB9g7g2noX87XUzFveGR/5dxeZO6yKTvpPLy5U92ANDgDkLkO9gkExP00Jw==}
+  '@ledgerhq/domain-service@1.10.2':
+    resolution: {integrity: sha512-3Bt178kDw71t8R/JTa9LlpGLy+TI+Cvi5imekF13J1cdNvPY3pC0dhH+tKi+G3g4olY4DW9Wpkn+pwBHp+4jLA==}
     peerDependencies:
       react: 19.2.3
 
@@ -34443,11 +34443,11 @@ packages:
     resolution: {integrity: sha512-T5yiKI5UX7ugeocdTF3TUsCIN2BH41Bio4ZeN410YFjFOf3es08n/5JyMzzKwzRgP0blG3HfBf7s7vJKqCSAeg==}
     deprecated: This package is no longer maintained and will not receive updates. Published versions remain available.
 
-  '@ledgerhq/evm-tools@2.1.1':
-    resolution: {integrity: sha512-lJyCQHEs/2szQwBZyFQ7NQetSAYWqV23gmN/SvnR8zAGGV5fHfbqw+Q9bamBAYLeXxJATq08AIV+PlDLLn5LFw==}
+  '@ledgerhq/evm-tools@2.1.2':
+    resolution: {integrity: sha512-QK3tXH3JxkTW06Oyi7sxRCA4itWcwcTd/qSQ7sB2WopMRZBXpcCmEn98GIrMXFav9IXLUc4oXLBrQ9b3OcE9tw==}
 
-  '@ledgerhq/hw-ledger-key-ring-protocol@1.2.0':
-    resolution: {integrity: sha512-hHGvtiS8ChZwbXMpjMsEUQN/u2p4ojW44Xc4pD5RyayMXKCnrSAtYa3Ct1pstyL1rDro/J789I4ZSW/a4Jwu1A==}
+  '@ledgerhq/hw-ledger-key-ring-protocol@1.2.1':
+    resolution: {integrity: sha512-ot1GW/5bZPSLTNAjXmPAz4gWohsq0zE+tp53MQLB2ykSDoqFF5GSbGzzQh8VuVzssom5PjNto8Jekm2EX6C1lw==}
 
   '@ledgerhq/hw-transport-mocker@6.36.1':
     resolution: {integrity: sha512-ff6NH8lgjUJP2raIZKT3li/CzahB+chu578FazJs3TARQfKYwabildPzSi0XbtnXC/n1X61jCnFZLUa8G46WGg==}
@@ -34455,8 +34455,8 @@ packages:
   '@ledgerhq/hw-transport@6.37.1':
     resolution: {integrity: sha512-f54NqeYLhRxcaGXmxu0uRpdZ5tcRywuVl85AU5v2Z0fhllio4n0K1zID4AMk68PSiYBKd1o9zEDuj8XzWFYpxg==}
 
-  '@ledgerhq/ledger-key-ring-protocol@1.3.1':
-    resolution: {integrity: sha512-uPUn3eOHyyKx18IwNkieHtOvMnNI3cXa0GBsMRTCGd/mKVmks6fF7KIb+ifkb5cybpLJkVMHVYhWI6F/hYQxJQ==}
+  '@ledgerhq/ledger-key-ring-protocol@1.4.0':
+    resolution: {integrity: sha512-4uAvu+jnLShb59hhJbi1qlu/NU3xY5EUosSSvxONLA1xjWdK9T7V7toDjvWb7fsPKzFX3/VC1k24ZrCJSCf1tw==}
 
   '@ledgerhq/live-app-sdk@0.8.2':
     resolution: {integrity: sha512-yD+L02pAwTfjeSyixWkfqlh6Xg3yAGFnFitrcHk2WWUtKg1TVmNpWNHLS22LKYYWJ7Lflj/pLLQ0nKm1OsJB9g==}
@@ -34820,8 +34820,8 @@ packages:
     resolution: {integrity: sha512-Z6pjIZ/8IJcCGzb2S/0Px5J81yij85xASuk1teLNeg75bfT07MV3a/O2Mtn1I2se43k3lkVEcFaR10N4cgQcZA==}
     engines: {node: '>= 20.19.0'}
 
-  '@noble/ciphers@2.4.0':
-    resolution: {integrity: sha512-AnjFn0Jv92laAkvMrghlFZq4qQCIN/4DxFV/eooqtC2YTjB7kBeLMS2T9KJX4Dn+ZVXLOwK0lSgqDtx9gvxtiw==}
+  '@noble/ciphers@2.5.0':
+    resolution: {integrity: sha512-8GB6VZwFrAex77/Mu3UBHhoTKxod8lc0yXxoGyhhyp9uXDLBVE4LoIQCJyOcQInmU7s7GcT0jqa3Vm7aTu7Xww==}
     engines: {node: '>= 20.19.0'}
 
   '@noble/curves@1.2.0':
@@ -34852,6 +34852,10 @@ packages:
 
   '@noble/curves@2.4.0':
     resolution: {integrity: sha512-P4/62zrgfH33CneE3Dn4WhJVA22YUU0eR51wKIan4NVRvwsA0YnPTwWGpNbpuacSujmSFLvyzpyuR30+fbq2Ew==}
+    engines: {node: '>= 20.19.0'}
+
+  '@noble/curves@2.5.0':
+    resolution: {integrity: sha512-5PmvPl+TYtKIANX9oGbLxmwjRI2LDwO4jtu5KdHZxm+jVKpRcs8BGlBj3kZjIPkYnVMyEzEzdSXHtsuhcMuidQ==}
     engines: {node: '>= 20.19.0'}
 
   '@noble/ed25519@1.7.3':
@@ -34892,6 +34896,10 @@ packages:
 
   '@noble/hashes@2.4.0':
     resolution: {integrity: sha512-X5XaVWZIBCT7HHZGm5I7ZQXDwLG+bGXuSrMQAW+7Zvl87h1kmc1ZB1VSRJcpUfoUrGQp4Fkoxm5kZ+Ms+aW+eA==}
+    engines: {node: '>= 20.19.0'}
+
+  '@noble/hashes@2.5.0':
+    resolution: {integrity: sha512-SJV8dKyHXdSX3YveupF9LGoP5fzCZVsB0uC9m30zc0b3/K6yElQq4VKAaCnw06yr2/sznoE7FrBBFRVtiUi7nA==}
     engines: {node: '>= 20.19.0'}
 
   '@noble/post-quantum@0.6.1':
@@ -40521,6 +40529,9 @@ packages:
 
   axios@1.21.1:
     resolution: {integrity: sha512-6eI5Q/Y4u/Um9dDlsRoq5pY2rxnUTv+L4PpLitnbk/i4jb3MxLZ5CsN5Ih3IysbeRYK4pR+P7qfMsOQl9fwwFQ==}
+
+  axios@1.22.0:
+    resolution: {integrity: sha512-lVasoE0YvI6ep7jo1dAsukB7lV6VO7uqQZv03ylIc4g7Y2Vamnl0Fim+EBPgp24gUPgqbDXRAMvynAW4KK119g==}
 
   b4a@1.6.6:
     resolution: {integrity: sha512-5Tk1HLk6b6ctmjIkAcU/Ujv/1WqiDl0F0JdRCR80VsOcUlHcu7pWeWRlOqQLHfDEsVx9YH/aif5AG4ehoCtTmg==}
@@ -51205,7 +51216,7 @@ snapshots:
 
   '@bitcoinerlab/secp256k1@2.0.0':
     dependencies:
-      '@noble/curves': 2.4.0
+      '@noble/curves': 2.5.0
 
   '@braze/react-native-sdk@24.0.0': {}
 
@@ -53060,7 +53071,7 @@ snapshots:
   '@icp-sdk/core@6.1.1':
     dependencies:
       '@dfinity/cbor': 0.2.3
-      '@noble/curves': 2.4.0
+      '@noble/curves': 2.5.0
       '@noble/hashes': 2.4.0
       '@scure/bip32': 2.3.0
       '@scure/bip39': 2.3.0
@@ -53704,11 +53715,11 @@ snapshots:
       jwt-decode: 4.0.0
       zod: 4.6.7
 
-  '@ledgerhq/coin-evm@19.3.18(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)':
+  '@ledgerhq/coin-evm@19.3.18(@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)':
     dependencies:
       '@ethersproject/shims': 5.7.0
       '@ledgerhq/coin-module-framework': 13.9.0
-      '@ledgerhq/live-network': 3.4.1(axios@1.21.1(debug@4.4.3))
+      '@ledgerhq/live-network': 3.4.1(axios@1.22.0(debug@4.4.3))
       axios: 1.21.1(debug@4.4.3)
       bignumber.js: 9.1.2
       eip55: 2.1.1
@@ -53720,10 +53731,10 @@ snapshots:
       - react-native
       - utf-8-validate
 
-  '@ledgerhq/coin-hypercore@4.2.7(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))':
+  '@ledgerhq/coin-hypercore@4.2.7(@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3)))':
     dependencies:
       '@ledgerhq/coin-module-framework': 13.9.0
-      '@ledgerhq/live-network': 3.4.1(axios@1.21.1(debug@4.4.3))
+      '@ledgerhq/live-network': 3.4.1(axios@1.22.0(debug@4.4.3))
 
   '@ledgerhq/coin-module-framework@13.9.0':
     dependencies:
@@ -53747,20 +53758,38 @@ snapshots:
       - typescript
       - utf-8-validate
 
-  '@ledgerhq/coin-stellar@12.3.11(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(debug@4.4.3)':
+  '@ledgerhq/coin-solana@5.0.0(@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3)))(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(encoding@0.1.13)(utf-8-validate@6.0.6)':
+    dependencies:
+      '@ledgerhq/coin-module-framework': 13.9.0
+      '@ledgerhq/live-network': 3.4.1(axios@1.22.0(debug@4.4.3))
+      '@solana/spl-token': 0.4.14(@solana/web3.js@1.99.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(encoding@0.1.13)(utf-8-validate@6.0.6))(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(encoding@0.1.13)(utf-8-validate@6.0.6)
+      '@solana/web3.js': 1.99.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(encoding@0.1.13)(utf-8-validate@6.0.6)
+      bignumber.js: 9.1.2
+      ky: 1.7.5
+      lodash: 4.18.1
+      superstruct: 0.16.7
+      uuid: 11.1.0
+    transitivePeerDependencies:
+      - bufferutil
+      - encoding
+      - fastestsmallesttextencoderdecoder
+      - typescript
+      - utf-8-validate
+
+  '@ledgerhq/coin-stellar@12.3.11(@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3)))(debug@4.4.3)':
     dependencies:
       '@exodus/patch-broken-hermes-typed-arrays': 1.0.0-alpha.1(patch_hash=7deb6c5bd39ee007fca03da7609b2e0dee99dbb9962c3c8715edfd026da0a732)
       '@ledgerhq/coin-module-framework': 13.9.0
-      '@ledgerhq/live-network': 3.4.1(axios@1.21.1(debug@4.4.3))
+      '@ledgerhq/live-network': 3.4.1(axios@1.22.0(debug@4.4.3))
       '@stellar/stellar-sdk': 14.0.0(debug@4.4.3)
       bignumber.js: 9.1.2
     transitivePeerDependencies:
       - debug
 
-  '@ledgerhq/coin-tezos@14.3.9(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(encoding@0.1.13)':
+  '@ledgerhq/coin-tezos@14.3.9(@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3)))(encoding@0.1.13)':
     dependencies:
       '@ledgerhq/coin-module-framework': 13.9.0
-      '@ledgerhq/live-network': 3.4.1(axios@1.21.1(debug@4.4.3))
+      '@ledgerhq/live-network': 3.4.1(axios@1.22.0(debug@4.4.3))
       '@taquito/ledger-signer': 23.0.1(encoding@0.1.13)
       '@taquito/rpc': 23.0.1(encoding@0.1.13)
       '@taquito/taquito': 23.0.1(encoding@0.1.13)
@@ -53768,10 +53797,10 @@ snapshots:
     transitivePeerDependencies:
       - encoding
 
-  '@ledgerhq/coin-xrp@13.11.7(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(utf-8-validate@6.0.6)':
+  '@ledgerhq/coin-xrp@13.11.7(@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3)))(bufferutil@4.1.0)(utf-8-validate@6.0.6)':
     dependencies:
       '@ledgerhq/coin-module-framework': 13.9.0
-      '@ledgerhq/live-network': 3.4.1(axios@1.21.1(debug@4.4.3))
+      '@ledgerhq/live-network': 3.4.1(axios@1.22.0(debug@4.4.3))
       bignumber.js: 9.1.2
       invariant: 2.2.4
       ripple-address-codec: 5.0.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
@@ -54050,10 +54079,10 @@ snapshots:
       semver: 7.7.2
       xstate: 5.19.2
 
-  '@ledgerhq/domain-service@1.10.1(debug@4.4.3)(react@19.2.3)':
+  '@ledgerhq/domain-service@1.10.2(debug@4.4.3)(react@19.2.3)':
     dependencies:
       '@ledgerhq/logs': 6.20.0
-      axios: 1.21.1(debug@4.4.3)
+      axios: 1.22.0(debug@4.4.3)
       eip55: 2.1.1
       react: 19.2.3
     transitivePeerDependencies:
@@ -54061,22 +54090,22 @@ snapshots:
 
   '@ledgerhq/errors@6.37.0': {}
 
-  '@ledgerhq/evm-tools@2.1.1(debug@4.4.3)':
+  '@ledgerhq/evm-tools@2.1.2(debug@4.4.3)':
     dependencies:
       '@ethersproject/constants': 5.8.0
       '@ethersproject/hash': 5.8.0
       '@ledgerhq/live-env': 4.2.0
-      '@noble/hashes': 2.4.0
-      axios: 1.21.1(debug@4.4.3)
+      '@noble/hashes': 2.5.0
+      axios: 1.22.0(debug@4.4.3)
     transitivePeerDependencies:
       - debug
 
-  '@ledgerhq/hw-ledger-key-ring-protocol@1.2.0(@typescript/typescript6@6.0.2)':
+  '@ledgerhq/hw-ledger-key-ring-protocol@1.2.1(@typescript/typescript6@6.0.2)':
     dependencies:
       '@ledgerhq/hw-transport': 6.37.1
-      '@noble/ciphers': 2.4.0
-      '@noble/curves': 2.4.0
-      '@noble/hashes': 2.4.0
+      '@noble/ciphers': 2.5.0
+      '@noble/curves': 2.5.0
+      '@noble/hashes': 2.5.0
       bip32: 5.0.1(@typescript/typescript6@6.0.2)
     transitivePeerDependencies:
       - typescript
@@ -54094,23 +54123,19 @@ snapshots:
       '@ledgerhq/logs': 6.20.0
       events: 3.3.0
 
-  '@ledgerhq/ledger-key-ring-protocol@1.3.1(@typescript/typescript6@6.0.2)(axios@1.21.1(debug@4.4.3))(bufferutil@4.1.0)(utf-8-validate@6.0.6)':
+  '@ledgerhq/ledger-key-ring-protocol@1.4.0(@typescript/typescript6@6.0.2)(axios@1.22.0(debug@4.4.3))':
     dependencies:
       '@ledgerhq/auth': 0.4.0
-      '@ledgerhq/hw-ledger-key-ring-protocol': 1.2.0(@typescript/typescript6@6.0.2)
+      '@ledgerhq/hw-ledger-key-ring-protocol': 1.2.1(@typescript/typescript6@6.0.2)
       '@ledgerhq/hw-transport': 6.37.1
-      '@ledgerhq/live-network': 3.4.1(axios@1.21.1(debug@4.4.3))
+      '@ledgerhq/live-network': 3.4.1(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/logs': 6.20.0
       base64-js: 1.5.1
-      isomorphic-ws: 5.0.0(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6))
       rxjs: 7.8.2
-      ws: 8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
       zod: 4.6.7
     transitivePeerDependencies:
       - axios
-      - bufferutil
       - typescript
-      - utf-8-validate
 
   '@ledgerhq/live-app-sdk@0.8.2':
     dependencies:
@@ -54132,6 +54157,13 @@ snapshots:
       '@ledgerhq/live-promise': 0.5.0
       '@ledgerhq/logs': 6.20.0
       axios: 1.21.1(debug@4.4.3)
+      lru-cache: 7.18.3
+
+  '@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3))':
+    dependencies:
+      '@ledgerhq/live-promise': 0.5.0
+      '@ledgerhq/logs': 6.20.0
+      axios: 1.22.0(debug@4.4.3)
       lru-cache: 7.18.3
 
   '@ledgerhq/live-promise@0.5.0':
@@ -54410,7 +54442,7 @@ snapshots:
       uuid: 8.3.2
     optionalDependencies:
       '@multiversx/sdk-bls-wasm': 0.3.5
-      axios: 1.21.1(debug@4.4.3)
+      axios: 1.22.0(debug@4.4.3)
       bip39: 3.1.0
     transitivePeerDependencies:
       - debug
@@ -54434,7 +54466,7 @@ snapshots:
       uuid: 8.3.2
     optionalDependencies:
       '@multiversx/sdk-bls-wasm': 0.3.5
-      axios: 1.21.1(debug@4.4.3)
+      axios: 1.22.0(debug@4.4.3)
       bip39: 3.1.0
     transitivePeerDependencies:
       - debug
@@ -54467,7 +54499,7 @@ snapshots:
       '@graphql-typed-document-node/core': 3.2.0(graphql@16.14.2)
       '@mysten/bcs': 2.1.0
       '@mysten/utils': 0.4.0
-      '@noble/curves': 2.4.0
+      '@noble/curves': 2.5.0
       '@noble/hashes': 2.4.0
       '@protobuf-ts/grpcweb-transport': 2.11.1
       '@protobuf-ts/runtime': 2.11.1
@@ -54576,7 +54608,7 @@ snapshots:
 
   '@noble/ciphers@2.2.0': {}
 
-  '@noble/ciphers@2.4.0': {}
+  '@noble/ciphers@2.5.0': {}
 
   '@noble/curves@1.2.0':
     dependencies:
@@ -54610,6 +54642,10 @@ snapshots:
     dependencies:
       '@noble/hashes': 2.4.0
 
+  '@noble/curves@2.5.0':
+    dependencies:
+      '@noble/hashes': 2.5.0
+
   '@noble/ed25519@1.7.3': {}
 
   '@noble/ed25519@1.7.5': {}
@@ -54631,6 +54667,8 @@ snapshots:
   '@noble/hashes@2.3.0': {}
 
   '@noble/hashes@2.4.0': {}
+
+  '@noble/hashes@2.5.0': {}
 
   '@noble/post-quantum@0.6.1':
     dependencies:
@@ -58711,7 +58749,7 @@ snapshots:
   '@stellar/stellar-sdk@14.0.0(debug@4.4.3)':
     dependencies:
       '@stellar/stellar-base': 14.0.0
-      axios: 1.21.1(debug@4.4.3)
+      axios: 1.22.0(debug@4.4.3)
       bignumber.js: 9.1.2
       eventsource: 2.0.2
       feaxios: 0.0.23
@@ -59358,7 +59396,7 @@ snapshots:
     dependencies:
       '@ton/core': 0.62.0(patch_hash=9329da4fb3122df62d833d0c4d847d33a35a9457ee48997870bc044fc80b7324)(@ton/crypto@3.3.0)
       '@ton/crypto': 3.3.0
-      axios: 1.21.1(debug@4.4.3)
+      axios: 1.22.0(debug@4.4.3)
       dataloader: 2.2.2
       symbol.inspect: 1.0.1
       teslabot: 1.5.0
@@ -60568,7 +60606,7 @@ snapshots:
     dependencies:
       '@ledgerhq/hw-transport': 6.37.1
       '@zondax/ledger-js': 0.8.2
-      axios: 1.21.1(debug@4.4.3)
+      axios: 1.22.0(debug@4.4.3)
     transitivePeerDependencies:
       - debug
 
@@ -61007,6 +61045,14 @@ snapshots:
       form-data: 4.0.6
       https-proxy-agent: 5.0.1
       proxy-from-env: 2.1.0
+    transitivePeerDependencies:
+      - debug
+
+  axios@1.22.0(debug@4.4.3):
+    dependencies:
+      follow-redirects: 1.16.2(debug@4.4.3)
+      form-data: 4.0.6
+      https-proxy-agent: 5.0.1
     transitivePeerDependencies:
       - debug
 
@@ -61720,7 +61766,7 @@ snapshots:
       '@noble/hashes': 1.8.0
       '@noble/secp256k1': 1.7.2
       asn1.js: 5.4.1
-      axios: 1.21.1(debug@4.4.3)
+      axios: 1.22.0(debug@4.4.3)
       bn.js: 5.2.5
       eventsource: 2.0.2
       humanize-duration: 3.35.0
