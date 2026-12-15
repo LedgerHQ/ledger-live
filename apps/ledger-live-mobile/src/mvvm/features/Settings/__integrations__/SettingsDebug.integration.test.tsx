@@ -65,9 +65,18 @@ const currentEnv = (env: string) => screen.getByText(new RegExp(`current env is 
 
 const RECOVER_SIMU_FLAG = { enabled: true, params: { protectId: "protect-simu" } };
 
-async function openDebug(flagOverrides: Parameters<typeof withFlagOverrides>[0] = {}) {
+async function openDebug(
+  flagOverrides: Parameters<typeof withFlagOverrides>[0] = {},
+  { simulateApolloDevice = false }: Readonly<{ simulateApolloDevice?: boolean }> = {},
+) {
+  const applyFlags = withFlagOverrides({ newSettings: { enabled: true }, ...flagOverrides });
   const rendered = render(<SettingsNavigator />, {
-    overrideInitialState: withFlagOverrides({ newSettings: { enabled: true }, ...flagOverrides }),
+    overrideInitialState: state => {
+      const withFlags = applyFlags(state);
+      return simulateApolloDevice
+        ? { ...withFlags, settings: { ...withFlags.settings, simulateApolloDevice: true } }
+        : withFlags;
+    },
   });
 
   await rendered.user.press(await screen.findByTestId("settings-home-debug"));
@@ -79,8 +88,9 @@ async function openDebug(flagOverrides: Parameters<typeof withFlagOverrides>[0] 
 async function openDebugSection(
   section: DebugSectionId,
   flagOverrides: Parameters<typeof withFlagOverrides>[0] = {},
+  options?: Readonly<{ simulateApolloDevice?: boolean }>,
 ) {
-  const rendered = await openDebug(flagOverrides);
+  const rendered = await openDebug(flagOverrides, options);
 
   await rendered.user.press(screen.getByTestId(`settings-debug-section-${section}`));
   expect(await screen.findByTestId(`settings-debug-${section}`)).toBeVisible();
@@ -366,6 +376,29 @@ describe("Settings Debug section", () => {
 
     expect(getEnv("FORCE_PROVIDER")).toBe(2);
   });
+
+  it.each([
+    [
+      "hideMyLedgerProvider flag param",
+      { newSettings: { enabled: true, params: { hideMyLedgerProvider: true } } },
+      false,
+    ],
+    ["Apollo simulation", {}, true],
+  ] as const)(
+    "hides My Ledger provider in Configuration and search via %s",
+    async (_label, flags, simulateApolloDevice) => {
+      const { user } = await openDebug(flags, { simulateApolloDevice });
+
+      await user.type(screen.getByTestId("settings-debug-search"), "provider");
+      expect(screen.queryByText("My Ledger provider")).toBeNull();
+      expect(screen.getByTestId("settings-debug-search-empty")).toBeVisible();
+
+      await user.clear(screen.getByTestId("settings-debug-search"));
+      await user.press(screen.getByTestId("settings-debug-section-configuration"));
+      expect(await screen.findByTestId("settings-debug-configuration")).toBeVisible();
+      expect(screen.queryByText("My Ledger provider")).toBeNull();
+    },
+  );
 
   it("stores the priority fee gate percentage as a ratio", async () => {
     const { user } = await openDebugSection("configuration");
