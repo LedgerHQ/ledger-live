@@ -4,4 +4,4 @@
 "live-mobile": minor
 ---
 
-Read the ADI explorer status to flag accounts in a restricted region
+Flag ADI accounts as restricted when the explorer fails while ADI's RPC still answers

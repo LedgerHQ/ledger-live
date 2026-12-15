@@ -5,13 +5,13 @@ import { getCurrencyConfiguration } from "../../config";
 
 export const EXPLORER_PROBE_TIMEOUT_MS = 5000;
 const PROBE_PATH = "/api/v2/config/backend-version";
-const HTTP_FORBIDDEN = 403;
+const HTTP_URI = /^https?:\/\//;
 
 export function getExplorerProbeUrl(currencyId: string): string {
   const explorer = getCurrencyConfiguration<EvmConfigInfo>(currencyId).explorer;
   const uri = explorer && "uri" in explorer ? explorer.uri : undefined;
-  if (!uri?.startsWith("https://")) {
-    throw new Error(`no https explorer uri configured for ${currencyId}`);
+  if (!uri || !HTTP_URI.test(uri)) {
+    throw new Error(`no http explorer uri configured for ${currencyId}`);
   }
   let end = uri.length;
   while (end > 0 && uri[end - 1] === "/") end--;
@@ -20,25 +20,63 @@ export function getExplorerProbeUrl(currencyId: string): string {
   return `${origin}${PROBE_PATH}`;
 }
 
-function requestStatus(url: string): Promise<number> {
+function getRpcCheck(currencyId: string): { uri: string; chainId: number } {
+  const { node, chainId } = getCurrencyConfiguration<EvmConfigInfo>(currencyId);
+  if (node?.type !== "external" || !HTTP_URI.test(node.uri)) {
+    throw new Error(`no external rpc uri configured for ${currencyId}`);
+  }
+  return { uri: node.uri, chainId };
+}
+
+function withTimeout<T>(target: string, run: (signal: AbortSignal) => Promise<T>): Promise<T> {
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
-      reject(new Error(`explorer probe timed out after ${EXPLORER_PROBE_TIMEOUT_MS} ms`));
+      reject(new Error(`${target} timed out after ${EXPLORER_PROBE_TIMEOUT_MS} ms`));
       controller.abort();
     }, EXPLORER_PROBE_TIMEOUT_MS);
   });
-  const request = fetch(url, { method: "GET", signal: controller.signal }).then(
-    response => response.status,
-  );
-  return Promise.race([request, timeout]).finally(() => clearTimeout(timer));
+  return Promise.race([run(controller.signal), timeout]).finally(() => clearTimeout(timer));
 }
 
-function readinessFromStatus(status: number): AccountReadiness {
-  if (status === HTTP_FORBIDDEN) return { ready: false, reason: "geoRestricted" };
-  if (status >= 200 && status < 300) return { ready: true };
-  throw new Error(`explorer probe answered an unexpected status ${status}`);
+async function explorerAnswers(url: string): Promise<boolean> {
+  try {
+    const response = await withTimeout("explorer probe", signal =>
+      fetch(url, { method: "GET", signal }),
+    );
+    const redirected = response.redirected || (response.url !== "" && response.url !== url);
+    return response.ok && !redirected;
+  } catch {
+    return false;
+  }
+}
+
+function chainIdOf(body: unknown): number | undefined {
+  if (typeof body !== "object" || body === null || !("result" in body)) return undefined;
+  return typeof body.result === "string" ? Number.parseInt(body.result, 16) : undefined;
+}
+
+async function assertRpcAnswers({ uri, chainId }: { uri: string; chainId: number }) {
+  const answered = await withTimeout("rpc check", async signal => {
+    const response = await fetch(uri, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_chainId", params: [] }),
+      signal,
+    });
+    if (!response.ok) throw new Error(`rpc check answered an unexpected status ${response.status}`);
+    return chainIdOf(await response.json());
+  });
+  if (answered !== chainId) {
+    throw new Error(`rpc check answered chain ${answered}, expected ${chainId}`);
+  }
+}
+
+async function checkReadiness(currencyId: string, url: string): Promise<AccountReadiness> {
+  if (await explorerAnswers(url)) return { ready: true };
+  await assertRpcAnswers(getRpcCheck(currencyId));
+  return { ready: false, reason: "geoRestricted" };
 }
 
 const inFlight = new Map<string, Promise<AccountReadiness>>();
@@ -54,9 +92,7 @@ export function probeExplorerReadiness(currency: CryptoCurrency): Promise<Accoun
   const pending = inFlight.get(url);
   if (pending) return pending;
 
-  const request = requestStatus(url)
-    .then(readinessFromStatus)
-    .finally(() => inFlight.delete(url));
+  const request = checkReadiness(currency.id, url).finally(() => inFlight.delete(url));
   inFlight.set(url, request);
   return request;
 }
