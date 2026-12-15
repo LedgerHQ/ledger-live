@@ -2272,6 +2272,9 @@ importers:
       '@domain/entity-interest-rate':
         specifier: workspace:*
         version: link:../../domain/entity/interest-rate
+      '@domain/entity-market-asset-news':
+        specifier: workspace:*
+        version: link:../../domain/entity/market-asset-news
       '@domain/entity-market-countervalues':
         specifier: workspace:^
         version: link:../../domain/entity/market-countervalues
@@ -2344,6 +2347,12 @@ importers:
       '@features/flow-app-unlock':
         specifier: workspace:*
         version: link:../../features/flow/app-unlock
+      '@features/flow-asset-detail-about':
+        specifier: workspace:*
+        version: link:../../features/flow/asset-detail-about
+      '@features/flow-asset-detail-news':
+        specifier: workspace:*
+        version: link:../../features/flow/asset-detail-news
       '@features/flow-borrow-asset-cta':
         specifier: workspace:^
         version: link:../../features/flow/borrow-asset-cta
@@ -59763,7 +59772,7 @@ snapshots:
       '@typescript-eslint/visitor-keys': 8.75.0
       debug: 4.4.3
       minimatch: 11.0.8
-      semver: 7.8.5
+      semver: 7.8.6
       tinyglobby: 0.2.17
       ts-api-utils: 2.5.0(@typescript/typescript6@6.0.2)
       typescript: '@typescript/typescript6@6.0.2'

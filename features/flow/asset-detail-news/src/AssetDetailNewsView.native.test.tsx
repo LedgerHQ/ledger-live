@@ -41,4 +41,10 @@ describe("AssetDetailNewsView (Native)", () => {
 
     expect(onOpenNews).toHaveBeenCalledWith("https://www.coindesk.com/");
   });
+
+  it("lets the cards scroll edge to edge of the screen", () => {
+    render(<AssetDetailNewsView title="News" cards={CARDS} onOpenNews={jest.fn()} />);
+
+    expect(screen.getByTestId("asset-detail-news-cards")).toHaveStyle({ marginHorizontal: -16 });
+  });
 });

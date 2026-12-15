@@ -45,4 +45,10 @@ describe("AssetDetailAboutView (Native)", () => {
 
     expect(onOpenLink).toHaveBeenCalledWith("https://bitcoin.org/bitcoin.pdf");
   });
+
+  it("lets the links scroll edge to edge of the screen", () => {
+    renderView();
+
+    expect(screen.getByTestId("asset-detail-about-links")).toHaveStyle({ marginHorizontal: -16 });
+  });
 });
