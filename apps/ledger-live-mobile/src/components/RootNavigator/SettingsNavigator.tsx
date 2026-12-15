@@ -17,7 +17,7 @@ import DebugCustomImageGraphics from "~/screens/Settings/Debug/Features/CustomIm
 import DebugDebugging from "~/screens/Settings/Debug/Debugging";
 import DebugDeviceIntentExecutor from "~/screens/Settings/Debug/Features/DeviceIntentExecutor";
 import DebugEnv from "~/screens/Settings/Debug/Configuration/DebugEnv";
-import DeviceSimulationDevToolScreen from "~/screens/Settings/Debug/Configuration/DeviceSimulationDevTool";
+import { DeviceSimulationToolScreen } from "LLM/features/Settings/sections/debug/DeviceSimulationTool/DeviceSimulationToolScreen";
 import DebugLargeScreenUpsell from "LLM/features/LargeScreenUpsell/Debug";
 import { CustomLockScreenToolScreen } from "LLM/features/Settings/sections/debug/CustomLockScreenToolScreen";
 import { PerformanceToolScreen } from "LLM/features/Settings/sections/debug/PerformanceTool/PerformanceToolScreen";
@@ -48,10 +48,10 @@ import DebugFetchCustomImage, {
 } from "~/screens/Settings/Debug/Features/FetchCustomImage";
 import DebugFirmwareUpdate from "~/screens/Settings/Debug/Features/FirmwareUpdate";
 import DebugGenerators from "~/screens/Settings/Debug/Generators";
-import DebugContentCards from "~/screens/Settings/Debug/ContentCards";
+import { ContentCardsToolScreen } from "LLM/features/Settings/sections/debug/ContentCardsTool/ContentCardsToolScreen";
 import DebugHttpTransport from "~/screens/Settings/Debug/Connectivity/DebugHttpTransport";
 import DebugInformation from "~/screens/Settings/Debug/Information";
-import DebugInstallSetOfApps from "~/screens/Settings/Debug/Features/InstallSetOfApps";
+import { InstallSetOfAppsToolScreen } from "~/screens/Settings/Debug/Features/InstallSetOfApps/InstallSetOfAppsToolScreen";
 import DebugDevTools from "LLM/features/DevTools/screens/DevToolsScreen";
 import DebugDeviceOnboarding from "LLM/features/DeviceOnboarding/Debug";
 import DebugCommandSender from "~/screens/Settings/Debug/Connectivity/CommandSender";
@@ -59,8 +59,8 @@ import DebugPayContactSuccess from "~/screens/Settings/Debug/Features/PayContact
 import DebugSendSuccess from "~/screens/Settings/Debug/Features/SendSuccess";
 import DebugPlayground from "~/screens/Settings/Debug/Playground";
 import DebugSettings from "~/screens/Settings/Debug";
-import DebugAnalyticsConsentQA from "~/screens/Settings/Debug/AnalyticsConsentQA";
-import DebugNotificationsPromptQA from "~/screens/Settings/Debug/NotificationsPromptQA";
+import { AnalyticsConsentQaToolScreen } from "LLM/features/Settings/sections/debug/AnalyticsConsentQaTool/AnalyticsConsentQaToolScreen";
+import { NotificationsPromptQaToolScreen } from "LLM/features/Settings/sections/debug/NotificationsPromptQaTool/NotificationsPromptQaToolScreen";
 import DebugDeviceActionContentScreen from "~/screens/Settings/Debug/Features/DeviceIntentExecutor/DeviceActionContentScreen";
 import DebugInfoStateScreen from "LLM/features/Settings/sections/debug/InfoStateTool/InfoStateToolScreen";
 import DebugConnectDeviceScreen from "~/screens/Settings/Debug/Features/DeviceIntentExecutor/ConnectDeviceScreen";
@@ -90,7 +90,7 @@ import { getStackNavigatorConfig } from "~/navigation/navigatorConfig";
 import HelpButton from "~/screens/Settings/HelpButton";
 import OnboardingStepLanguage from "~/screens/Onboarding/steps/language";
 import { GenerateMockAccountSelectScreen } from "~/screens/Settings/Debug/Generators/GenerateMockAccountsSelect";
-import GenerateMockAccountsByType from "~/screens/Settings/Debug/Generators/GenerateMockAccountsByType";
+import { MockAccountsByTypeToolScreen } from "LLM/features/Settings/sections/debug/MockAccountsByTypeTool/MockAccountsByTypeToolScreen";
 import { useNoNanoBuyNanoWallScreenOptions } from "~/context/NoNanoBuyNanoWall";
 import PostOnboardingDebugScreen from "~/screens/PostOnboarding/PostOnboardingDebugScreen";
 import { SettingsNavigatorStackParamList } from "./types/SettingsNavigator";
@@ -319,7 +319,7 @@ export default function SettingsNavigator() {
       />
       <Stack.Screen
         name={ScreenName.DebugAnalyticsConsentQA}
-        component={DebugAnalyticsConsentQA}
+        component={AnalyticsConsentQaToolScreen}
         options={{
           ...settingsNavConfig,
           title: t("settings.debug.entries.analyticsConsentQa"),
@@ -327,7 +327,7 @@ export default function SettingsNavigator() {
       />
       <Stack.Screen
         name={ScreenName.DebugNotificationsPromptQA}
-        component={DebugNotificationsPromptQA}
+        component={NotificationsPromptQaToolScreen}
         options={{
           ...settingsNavConfig,
           title: t("settings.debug.entries.notificationsPromptQa"),
@@ -371,7 +371,7 @@ export default function SettingsNavigator() {
       />
       <Stack.Screen
         name={ScreenName.DebugContentCards}
-        component={DebugContentCards}
+        component={ContentCardsToolScreen}
         options={{
           ...settingsNavConfig,
           title: t("settings.debug.entries.contentCards"),
@@ -547,7 +547,7 @@ export default function SettingsNavigator() {
       />
       <Stack.Screen
         name={ScreenName.DebugInstallSetOfApps}
-        component={DebugInstallSetOfApps}
+        component={InstallSetOfAppsToolScreen}
         options={{
           ...settingsNavConfig,
           title: "Install set of apps",
@@ -563,7 +563,7 @@ export default function SettingsNavigator() {
       />
       <Stack.Screen
         name={ScreenName.DebugMockGenerateAccountsByType}
-        component={GenerateMockAccountsByType}
+        component={MockAccountsByTypeToolScreen}
         options={{
           ...settingsNavConfig,
           title: "Generate accounts by type",
@@ -647,7 +647,7 @@ export default function SettingsNavigator() {
       />
       <Stack.Screen
         name={ScreenName.DebugDeviceSimulation}
-        component={DeviceSimulationDevToolScreen}
+        component={DeviceSimulationToolScreen}
         options={{
           ...settingsNavConfig,
           title: "Device simulation (QA)",
