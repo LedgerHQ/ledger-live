@@ -260,6 +260,257 @@ describe("adaptA4OperationToLiveOperation with an event context", () => {
     expect(operations.map(op => op.value.toString())).toEqual(["1000"]);
   });
 
+  describe("with the supported token standards", () => {
+    const owner = "0xBE999727A7DEA74ceeAd95cd52801f974b844C54";
+    const tokenTransfer = {
+      type: "OUT",
+      asset: { type: "erc20", assetReference: "0xtoken", assetOwner: owner },
+      value: "500",
+      senders: [owner],
+      recipients: ["0xffcc5e352D7dFa5f2De4E6F2D099b202F00b7c1f"],
+    };
+    const tokenTransaction = () => a4Operation([eventPart([nativeOut(), tokenTransfer])]);
+
+    it("keeps the token operation when its standard is listed", () => {
+      const operations = adaptA4OperationToLiveOperation(
+        "acc",
+        owner,
+        tokenTransaction(),
+        { chain: "listed-standard-chain" },
+        ["erc20"],
+      );
+
+      expect(operations.map(op => [op.type, op.value.toString()])).toEqual([
+        ["OUT", "1021"],
+        ["OUT", "500"],
+      ]);
+    });
+
+    it.each([
+      ["empty", []],
+      ["not matching", ["bep20"]],
+    ])("ignores the token operation and keeps the native one when the list is %s", (_, list) => {
+      const operations = adaptA4OperationToLiveOperation(
+        "acc",
+        owner,
+        tokenTransaction(),
+        { chain: `ignored-standard-chain-${list.length}` },
+        list,
+      );
+
+      expect(operations.map(op => [op.type, op.value.toString(), op.fee.toString()])).toEqual([
+        ["OUT", "1021", "21"],
+      ]);
+    });
+
+    it.each([
+      ["empty", []],
+      ["not matching", ["bep20"]],
+    ])("keeps the native operation without its token fee when the list is %s", (_, list) => {
+      const tokenFee = { type: "erc20", assetReference: "0xtoken", assetOwner: owner };
+      const a4Op = a4Operation([eventPart([nativeOut({ fees: "50", feesAsset: tokenFee })])], {
+        feeAsset: "erc20.0xtoken",
+      });
+
+      const [operation] = adaptA4OperationToLiveOperation(
+        "acc",
+        owner,
+        a4Op,
+        { chain: `ignored-fee-standard-chain-${list.length}` },
+        list,
+      );
+
+      expect(operation.value.toString()).toEqual("1000");
+      expect(operation.extra).not.toHaveProperty("feeAmount");
+      expect(operation.extra).toHaveProperty("feeAsset", tokenFee);
+    });
+
+    const stranger = "0xffcc5e352D7dFa5f2De4E6F2D099b202F00b7c1f";
+    const incoming = { ...tokenTransfer, type: "IN", senders: [stranger], recipients: [owner] };
+    const feesRow = [["FEES", "21", false]];
+
+    it.each([
+      ["the account paid the fee", [tokenTransfer], { feePayer: owner }, {}, feesRow],
+      ["no payer is given and no payer rule applies", [tokenTransfer], {}, {}, feesRow],
+      ["no payer is given and the account only receives", [incoming], {}, {}, []],
+      [
+        "the transfer is tagged NFT_OUT",
+        [{ ...tokenTransfer, details: { ledgerOpType: "NFT_OUT" } }],
+        { feePayer: owner },
+        {},
+        feesRow,
+      ],
+      [
+        "the transfer is tagged NFT_IN",
+        [{ ...tokenTransfer, details: { ledgerOpType: "NFT_IN" } }],
+        { feePayer: owner },
+        {},
+        feesRow,
+      ],
+      [
+        "the transfer is tagged IN",
+        [{ ...tokenTransfer, details: { ledgerOpType: "IN" } }],
+        { feePayer: owner },
+        {},
+        feesRow,
+      ],
+      [
+        "the transaction failed",
+        [{ ...tokenTransfer, failed: true }],
+        { feePayer: owner, failed: true },
+        {},
+        [["FEES", "21", true]],
+      ],
+      [
+        "the event holds several unsupported transfers",
+        [tokenTransfer, { ...tokenTransfer, value: "7" }],
+        { feePayer: owner },
+        {},
+        feesRow,
+      ],
+      [
+        "the fee is zero",
+        [{ ...tokenTransfer, fees: "0" }],
+        { feePayer: owner, fees: "0" },
+        {},
+        [],
+      ],
+      ["another account paid the fee", [tokenTransfer], { feePayer: stranger }, {}, []],
+      [
+        "its sender paid the fee of an incoming transfer",
+        [incoming],
+        { feePayer: stranger },
+        {},
+        [],
+      ],
+      [
+        "a payer rule applies and no payer is given",
+        [tokenTransfer],
+        {},
+        { feesPayerRule: { accountAddress: owner } },
+        [],
+      ],
+    ])(
+      "gives the fee rows of an unsupported transfer when %s",
+      (_, items, overrides, context, expected) => {
+        const operations = adaptA4OperationToLiveOperation(
+          "acc",
+          owner,
+          a4Operation([eventPart(items)], overrides),
+          { chain: "fee-rows-chain", ...context },
+          [],
+        );
+
+        expect(operations.map(op => [op.type, op.value.toString(), op.hasFailed])).toEqual(
+          expected,
+        );
+      },
+    );
+
+    describe("for an unsupported transfer that pays its fee in a token", () => {
+      const nftTransfer = { ...tokenTransfer, asset: { ...tokenTransfer.asset, type: "erc721" } };
+      const tokenFee = { type: "erc20", assetReference: "0xfee", assetOwner: owner };
+      const transaction = () =>
+        a4Operation([eventPart([{ ...nftTransfer, fees: "50", feesAsset: tokenFee }])], {
+          feePayer: owner,
+          feeAsset: "erc20.0xfee",
+        });
+
+      it("gives no operation when the fee token is not listed", () => {
+        const operations = adaptA4OperationToLiveOperation(
+          "acc",
+          owner,
+          transaction(),
+          { chain: "unlisted-fee-token-chain" },
+          [],
+        );
+
+        expect(operations).toEqual([]);
+      });
+
+      it("keeps the fee metadata for the token fee row when the fee token is listed", () => {
+        const [operation] = adaptA4OperationToLiveOperation(
+          "acc",
+          owner,
+          transaction(),
+          { chain: "listed-fee-token-chain" },
+          ["erc20"],
+        );
+
+        expect([operation.type, operation.value.toString(), operation.fee.toString()]).toEqual([
+          "FEES",
+          "0",
+          "0",
+        ]);
+        expect(operation.extra).toHaveProperty("feeAsset", tokenFee);
+        expect(operation.extra).toHaveProperty("feeAmount", "50");
+      });
+    });
+
+    it("keeps only the family details of an unsupported transfer on its fee row", () => {
+      const details = {
+        internal: true,
+        assetAmount: "500",
+        assetSenders: [owner],
+        stake: { amount: "5" },
+        familyExtra: { shard: "3" },
+      };
+      const a4Op = a4Operation([eventPart([{ ...tokenTransfer, details }])], { feePayer: owner });
+
+      const [operation] = adaptA4OperationToLiveOperation(
+        "acc",
+        owner,
+        a4Op,
+        { chain: "details-chain" },
+        [],
+      );
+
+      expect(operation.type).toEqual("FEES");
+      expect(operation.extra).not.toHaveProperty("internal");
+      expect(operation.extra).not.toHaveProperty("assetAmount");
+      expect(operation.extra).not.toHaveProperty("assetSenders");
+    });
+
+    it.each([
+      ["before", [tokenTransfer, nativeOut()]],
+      ["after", [nativeOut(), tokenTransfer]],
+    ])(
+      "gives the same operation whether an unsupported transfer comes %s a native one",
+      (_, items) => {
+        const operations = adaptA4OperationToLiveOperation(
+          "acc",
+          owner,
+          a4Operation([eventPart(items)], { feePayer: owner }),
+          { chain: "order-chain" },
+          [],
+        );
+
+        expect(operations.map(op => [op.type, op.value.toString(), op.fee.toString()])).toEqual([
+          ["OUT", "1021", "21"],
+        ]);
+      },
+    );
+
+    it("logs once per chain and standard that an event asset is ignored", () => {
+      const context = { chain: "logged-once-chain" };
+
+      adaptA4OperationToLiveOperation("acc", owner, tokenTransaction(), context, []);
+      adaptA4OperationToLiveOperation("acc", owner, tokenTransaction(), context, []);
+
+      expect(jest.mocked(logA4).mock.calls).toEqual([
+        [
+          {
+            level: "warn",
+            message:
+              "A4 asset of the token standard erc20 is not supported on this chain, ignoring it",
+            decision: "asset_standard_unsupported",
+            chain: "logged-once-chain",
+          },
+        ],
+      ]);
+    });
+  });
+
   it("throws the native fee error when the event is ignored and the fee is paid in a token", () => {
     const a4Op = a4Operation(
       [
@@ -323,6 +574,7 @@ describe("fetchA4Operations with events", () => {
     chain: "ethereum_sepolia",
     minHeight: 0,
     maxDcRoamRetries: 1,
+    supportedTokens: [],
     loadEventContext,
   });
   const nativeTransfer: A4OperationPart = {

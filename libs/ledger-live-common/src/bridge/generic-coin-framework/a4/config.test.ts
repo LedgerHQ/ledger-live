@@ -25,6 +25,7 @@ describe("resolveA4ChainConfig", () => {
         register: false,
         environment: "prd",
         maxDcRoamRetries: 5,
+        supportedTokens: [],
       });
     });
 
@@ -35,6 +36,7 @@ describe("resolveA4ChainConfig", () => {
         register: false,
         environment: "prd",
         maxDcRoamRetries: 5,
+        supportedTokens: [],
       });
     });
   });
@@ -47,6 +49,7 @@ describe("resolveA4ChainConfig", () => {
         register: false,
         environment: "prd",
         maxDcRoamRetries: 5,
+        supportedTokens: [],
       });
     });
 
@@ -57,6 +60,7 @@ describe("resolveA4ChainConfig", () => {
         register: false,
         environment: "prd",
         maxDcRoamRetries: 5,
+        supportedTokens: [],
       });
     });
   });
@@ -79,6 +83,7 @@ describe("resolveA4ChainConfig", () => {
           register,
           environment: "prd",
           maxDcRoamRetries: 5,
+          supportedTokens: [],
         });
       },
     );
@@ -100,6 +105,7 @@ describe("resolveA4ChainConfig", () => {
         register: true,
         environment: resolved,
         maxDcRoamRetries: 5,
+        supportedTokens: [],
       });
     });
 
@@ -113,6 +119,7 @@ describe("resolveA4ChainConfig", () => {
         register: true,
         environment: "ppr",
         maxDcRoamRetries: 5,
+        supportedTokens: [],
       });
     });
 
@@ -126,6 +133,7 @@ describe("resolveA4ChainConfig", () => {
         register: true,
         environment: "prd",
         maxDcRoamRetries: 5,
+        supportedTokens: [],
       });
     });
   });
@@ -157,6 +165,46 @@ describe("resolveA4ChainConfig", () => {
       const result = resolveA4ChainConfig("ethereum");
       expect(result.maxDcRoamRetries).toBe(5);
       expect(result.register).toBe(true);
+    });
+  });
+
+  describe("supportedTokens", () => {
+    it("resolves the list of the chain", () => {
+      mockGetValueByKey.mockReturnValue({
+        environment: "prd",
+        chains: { ethereum: { enabled: true, supportedTokens: ["erc20"] } },
+      });
+      expect(resolveA4ChainConfig("ethereum").supportedTokens).toEqual(["erc20"]);
+    });
+
+    it("resolves the list of a register-only chain", () => {
+      mockGetValueByKey.mockReturnValue({
+        environment: "prd",
+        chains: { tron: { registerOnly: true, supportedTokens: ["trc10", "trc20"] } },
+      });
+      expect(resolveA4ChainConfig("tron").supportedTokens).toEqual(["trc10", "trc20"]);
+    });
+
+    it("resolves an empty list when the chain declares none", () => {
+      mockGetValueByKey.mockReturnValue({
+        environment: "prd",
+        chains: { ethereum: { enabled: true } },
+      });
+      expect(resolveA4ChainConfig("ethereum").supportedTokens).toEqual([]);
+    });
+
+    it("turns the chain off when the list is not an array of strings", () => {
+      mockGetValueByKey.mockReturnValue({
+        environment: "prd",
+        chains: { ethereum: { enabled: true, supportedTokens: "erc20" } },
+      });
+      expect(resolveA4ChainConfig("ethereum")).toEqual({
+        read: false,
+        register: false,
+        environment: "prd",
+        maxDcRoamRetries: 5,
+        supportedTokens: [],
+      });
     });
   });
 });

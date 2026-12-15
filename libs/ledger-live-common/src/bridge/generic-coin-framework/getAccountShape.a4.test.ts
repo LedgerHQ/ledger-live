@@ -183,6 +183,20 @@ describe("genericGetAccountShape - A4 read branch", () => {
     expect(options.pageSize).toBeUndefined();
   });
 
+  it("passes the token standards the chain supports to the A4 pagination", async () => {
+    resolveA4ChainConfigMock.mockReturnValue({
+      read: true,
+      register: true,
+      environment: "stg",
+      maxDcRoamRetries: 5,
+      supportedTokens: ["erc20"],
+    });
+
+    await call();
+
+    expect(fetchA4OperationsMock.mock.calls[0][2].supportedTokens).toEqual(["erc20"]);
+  });
+
   it("sends the page size too for a family that has one", async () => {
     // `size` bounds one A4 response the way `limit` bounds one explorer page; without it a single
     // response can materialise in full before the walk bound applies.

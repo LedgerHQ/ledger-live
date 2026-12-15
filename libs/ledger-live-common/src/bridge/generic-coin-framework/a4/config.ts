@@ -9,6 +9,7 @@ export type A4ChainEntry = {
   enabled?: boolean;
   registerOnly?: boolean;
   environment?: A4Environment;
+  supportedTokens?: string[];
 };
 
 export type A4Config = {
@@ -22,6 +23,7 @@ export type A4ChainResolution = {
   register: boolean;
   environment: A4Environment;
   maxDcRoamRetries: number;
+  supportedTokens: readonly string[];
 };
 
 const A4EnvironmentSchema = z.enum(["stg", "ppr", "prd"]).catch("prd");
@@ -30,6 +32,7 @@ const A4ChainEntrySchema = z.object({
   enabled: z.boolean().optional(),
   registerOnly: z.boolean().optional(),
   environment: A4EnvironmentSchema.optional(),
+  supportedTokens: z.array(z.string()).optional(),
 });
 
 const A4ConfigSchema = z.object({
@@ -134,6 +137,7 @@ const A4_OFF: A4ChainResolution = Object.freeze({
   register: false,
   environment: "prd",
   maxDcRoamRetries: 5,
+  supportedTokens: [],
 });
 
 let warnedConfigMissing = false;
@@ -152,8 +156,20 @@ export function resolveA4ChainConfig(network: string): A4ChainResolution {
 
     const environment = entry.environment ?? globalEnv;
 
-    if (entry.enabled) return { read: true, register: true, environment, maxDcRoamRetries };
-    if (entry.registerOnly) return { read: false, register: true, environment, maxDcRoamRetries };
+    const supportedTokens = entry.supportedTokens ?? [];
+
+    if (entry.enabled) {
+      return { read: true, register: true, environment, maxDcRoamRetries, supportedTokens };
+    }
+    if (entry.registerOnly) {
+      return {
+        read: false,
+        register: true,
+        environment,
+        maxDcRoamRetries,
+        supportedTokens,
+      };
+    }
     return A4_OFF;
   } catch {
     if (warnedConfigMissing) return A4_OFF;
