@@ -55,7 +55,6 @@ import {
 // config_filecoin_generic_bridge is read only once filecoin is in genericCoinFrameworkFamilies.json;
 // until then the family list alone decides the route.
 const genericBridgeConfigKeys: Record<string, string> = {
-  casper: "config_casper_generic_bridge",
   filecoin: "config_filecoin_generic_bridge",
   near: "config_near_generic_bridge",
   stacks: "config_stacks_generic_bridge",
