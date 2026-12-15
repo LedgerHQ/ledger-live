@@ -1,4 +1,5 @@
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { UNSAFE_NavigationContext, useLocation, useNavigate } from "react-router";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import type { DeviceConnectionResult } from "@ledgerhq/live-dmk-shared";
@@ -16,7 +17,7 @@ import { useCloseDeviceOnboarding } from "../../hooks/useCloseDeviceOnboarding";
 import { useDeviceOnboardingRunSetup } from "../../hooks/useDeviceOnboardingRunSetup";
 import { useFunnelExits } from "../../hooks/useFunnelExits";
 import { hasPreviousScreen } from "../../utils/hasPreviousScreen";
-import { NANO_ONBOARDING_ROUTE } from "../../utils/routes";
+import { DEVICE_ONBOARDING_SELECT_DEVICE_ROUTE } from "../../utils/routes";
 
 const noLedgerSyncOffer = () => undefined;
 
@@ -27,6 +28,8 @@ export type DeviceOnboardingConnectViewModel = Readonly<{
   connectAttempt: number;
   funnel: DeviceOnboardingFunnelProps | null;
   host: DeviceOnboardingRunHost;
+  backLabel: string;
+  closeLabel: string;
   onConnected: (result: DeviceConnectionResult) => void;
   onDeviceNotFound: () => void;
   onLeave: () => void;
@@ -34,6 +37,7 @@ export type DeviceOnboardingConnectViewModel = Readonly<{
 }>;
 
 export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectViewModel {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const { navigator } = useContext(UNSAFE_NavigationContext);
@@ -111,7 +115,7 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectVi
   );
 
   const onDeviceNotFound = useCallback(() => {
-    navigate(NANO_ONBOARDING_ROUTE, { state: location.state });
+    navigate(DEVICE_ONBOARDING_SELECT_DEVICE_ROUTE, { replace: true, state: location.state });
   }, [location.state, navigate]);
 
   const onContinue = useCallback(() => send({ type: "CONTINUE" }), [send]);
@@ -181,5 +185,15 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectVi
     ],
   );
 
-  return { connectAttempt, funnel, host, onConnected, onDeviceNotFound, onLeave, onClose };
+  return {
+    connectAttempt,
+    funnel,
+    host,
+    backLabel: t("common.back"),
+    closeLabel: t("common.close"),
+    onConnected,
+    onDeviceNotFound,
+    onLeave,
+    onClose,
+  };
 }

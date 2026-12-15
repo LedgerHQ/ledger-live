@@ -14,3 +14,6 @@ export * from "./components/FirmwareUpdateAvailable/FirmwareUpdateAvailableDialo
 export * from "./components/AllowManager/AllowManagerDialog";
 export * from "./components/AppsRestore/AppsRestoreDialog";
 export type * from "./components/AppsRestore/types";
+export * from "./components/BackCloseBar/BackCloseBar";
+export * from "./screens/SelectDeviceGroup/SelectDeviceGroup";
+export type * from "./screens/SelectDeviceGroup/types";

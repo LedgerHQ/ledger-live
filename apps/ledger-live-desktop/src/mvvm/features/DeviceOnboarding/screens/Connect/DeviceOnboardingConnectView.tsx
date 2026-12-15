@@ -1,6 +1,6 @@
 import React from "react";
+import { BackCloseBar } from "@features/flow-device-onboarding/web";
 import { ConnectNewDevice } from "LLD/components/ConnectNewDevice";
-import { DeviceOnboardingHeader } from "../../components/DeviceOnboardingHeader";
 import { DeviceOnboardingFunnel } from "../Funnel/DeviceOnboardingFunnel";
 import type { DeviceOnboardingConnectViewModel } from "./useDeviceOnboardingConnectViewModel";
 
@@ -8,6 +8,8 @@ export function DeviceOnboardingConnectView({
   connectAttempt,
   funnel,
   host,
+  backLabel,
+  closeLabel,
   onConnected,
   onDeviceNotFound,
   onLeave,
@@ -17,7 +19,12 @@ export function DeviceOnboardingConnectView({
 
   return (
     <div className="flex size-full flex-col bg-canvas" data-testid="device-onboarding-connect">
-      <DeviceOnboardingHeader onBack={onLeave} onClose={onClose} />
+      <BackCloseBar
+        backLabel={backLabel}
+        closeLabel={closeLabel}
+        onBack={onLeave}
+        onClose={onClose}
+      />
       <div className="flex min-h-0 flex-1 flex-col">
         <ConnectNewDevice
           key={connectAttempt}

@@ -5,6 +5,7 @@ import { track } from "@shared/analytics";
 import { COUNTERFEIT_WARNING_PAGE } from "LLD/features/Onboarding/components/CounterfeitWarningDialog/analytics";
 
 const mockNavigate = jest.fn();
+let mockLocationState: unknown = null;
 
 jest.mock("@shared/analytics", () => ({
   ...jest.requireActual("@shared/analytics"),
@@ -14,6 +15,10 @@ jest.mock("@shared/analytics", () => ({
 jest.mock("react-router", () => ({
   ...jest.requireActual<typeof import("react-router")>("react-router"),
   useNavigate: () => mockNavigate,
+  useLocation: () => ({
+    ...jest.requireActual<typeof import("react-router")>("react-router").useLocation(),
+    state: mockLocationState,
+  }),
 }));
 
 import { OnboardingContext } from "../../../OnboardingContext";
@@ -41,6 +46,7 @@ const TOUCHSCREEN_WARNING_ON = {
 describe("SelectDevice counterfeit warning gate", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockLocationState = null;
   });
 
   it.each([DeviceModelId.stax, DeviceModelId.europa, DeviceModelId.apex])(
@@ -112,7 +118,48 @@ describe("SelectDevice counterfeit warning gate", () => {
 
       expect(screen.queryByTestId("counterfeit-warning-dialog")).not.toBeInTheDocument();
       expect(setDeviceModelId).toHaveBeenCalledWith(deviceModelId);
-      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/select-use-case");
+      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/select-use-case", undefined);
     },
   );
+});
+
+describe("SelectDevice in missing device mode", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockLocationState = { missingDevice: true };
+  });
+
+  it.each([DeviceModelId.stax, DeviceModelId.europa, DeviceModelId.apex])(
+    "should not show the touchscreen model %s",
+    deviceModelId => {
+      renderSelectDevice();
+
+      expect(screen.queryByTestId(`v3-device-${deviceModelId}`)).not.toBeInTheDocument();
+    },
+  );
+
+  it.each([DeviceModelId.nanoS, DeviceModelId.nanoSP, DeviceModelId.nanoX])(
+    "should start the old onboarding for %s without a way back to the new one",
+    async deviceModelId => {
+      const { user, setDeviceModelId } = renderSelectDevice();
+
+      await user.click(screen.getByTestId(`v3-device-${deviceModelId}`));
+
+      expect(setDeviceModelId).toHaveBeenCalledWith(deviceModelId);
+      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/select-use-case", {
+        replace: true,
+        state: { missingDevice: true },
+      });
+    },
+  );
+
+  it("should go back to the device group selection", async () => {
+    const { user } = renderSelectDevice();
+
+    await user.click(screen.getByRole("button", { name: /previous/i }));
+
+    expect(mockNavigate).toHaveBeenCalledWith("/onboarding/device-onboarding/select-device", {
+      replace: true,
+    });
+  });
 });

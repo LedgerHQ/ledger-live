@@ -3385,6 +3385,12 @@
         "title": "Restore access",
         "recoveryPhraseDescription": "Secret Recovery Phrase"
       }
+    },
+    "selectDevice": {
+      "title": "Select your Ledger device",
+      "atom": "Ledger Atom",
+      "touchscreen": "Touchscreen signers",
+      "nano": "Ledger Nano classics"
     }
   },
   "deviceRename": {

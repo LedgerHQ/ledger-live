@@ -21,6 +21,11 @@ export const successKaraokeTestIds = {
   screen: "device-onboarding-success-karaoke",
 } as const;
 
+export const selectDeviceGroupTestIds = {
+  screen: "device-onboarding-select-device",
+  glow: "device-onboarding-select-device-glow",
+} as const;
+
 export const unseededIntroKaraokeTestIds = {
   screen: "device-onboarding-karaoke",
   close: "device-onboarding-karaoke-close",

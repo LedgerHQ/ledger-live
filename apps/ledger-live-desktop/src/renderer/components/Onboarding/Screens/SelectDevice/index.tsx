@@ -13,7 +13,10 @@ import { TrackScreen } from "@shared/analytics-react";
 import { track } from "@shared/analytics";
 import OnboardingNavHeader from "../../OnboardingNavHeader";
 import { hasCompletedOnboardingSelector } from "~/renderer/reducers/settings";
+import { DEVICE_ONBOARDING_SELECT_DEVICE_ROUTE } from "LLD/features/DeviceOnboarding/entry";
 import { OnboardingContext } from "../../OnboardingContext";
+
+const NANO_MODEL_IDS = [DeviceModelId.nanoS, DeviceModelId.nanoSP, DeviceModelId.nanoX];
 
 const SelectDeviceContainer = styled(Flex).attrs({
   height: "100%",
@@ -40,6 +43,7 @@ export function SelectDevice() {
   const { setDeviceModelId } = useContext(OnboardingContext);
   const hasCompletedOnboarding = useSelector(hasCompletedOnboardingSelector);
   const fromQuickAction = !!location.state?.fromQuickAction;
+  const missingDevice = !!location.state?.missingDevice;
   const isTouchscreenCounterfeitWarningEnabled =
     useFeature("lwdOnboardingCounterfeitWarningTouchscreens")?.enabled === true;
   const [warningDeviceModelId, setWarningDeviceModelId] = useState<DeviceModelId | null>(null);
@@ -51,10 +55,13 @@ export function SelectDevice() {
         navigate(`/onboarding/sync/${deviceModelId}`);
       } else {
         setDeviceModelId(deviceModelId);
-        navigate("/onboarding/select-use-case");
+        navigate(
+          "/onboarding/select-use-case",
+          missingDevice ? { replace: true, state: { missingDevice: true } } : undefined,
+        );
       }
     },
-    [navigate, setDeviceModelId],
+    [missingDevice, navigate, setDeviceModelId],
   );
 
   const handleDeviceSelect = useCallback(
@@ -85,17 +92,24 @@ export function SelectDevice() {
     <SelectDeviceContainer>
       <TrackScreen category="Onboarding Device - Selection" flow="Onboarding" />
       <OnboardingNavHeader
-        onClickPrevious={() =>
+        onClickPrevious={() => {
+          if (missingDevice) {
+            navigate(DEVICE_ONBOARDING_SELECT_DEVICE_ROUTE, { replace: true });
+            return;
+          }
           navigate(
             fromQuickAction
               ? "/"
               : hasCompletedOnboarding
                 ? "/settings/help"
                 : "/onboarding/welcome",
-          )
-        }
+          );
+        }}
       />
-      <DeviceSelector onClick={handleDeviceSelect} />
+      <DeviceSelector
+        onClick={handleDeviceSelect}
+        deviceModelIds={missingDevice ? NANO_MODEL_IDS : undefined}
+      />
       <TitleText variant="h1">{t("onboarding.screens.selectDevice.title")}</TitleText>
       {warningDeviceModelId ? (
         <CounterfeitWarningDialog
