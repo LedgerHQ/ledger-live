@@ -1,7 +1,7 @@
-import { listSolanaStakingPositions, stakeActions } from "@ledgerhq/coin-solana/logic";
+import { listSolanaStakingPositions, stakeActions } from "./stakingResources";
 import type { SolanaCoinConfig } from "@ledgerhq/coin-solana/config";
 import { ledgerValidatorsOf } from "@ledgerhq/coin-solana/utils";
-import type { SolanaAccount } from "@ledgerhq/coin-solana/types";
+import type { SolanaAccount } from "./types";
 import type { ValidatorsAppValidator } from "@ledgerhq/coin-solana/network/validator-app/index";
 import type { ResolvedAccountBridge } from "@ledgerhq/types-live";
 import { getCurrencyConfiguration } from "../../config";

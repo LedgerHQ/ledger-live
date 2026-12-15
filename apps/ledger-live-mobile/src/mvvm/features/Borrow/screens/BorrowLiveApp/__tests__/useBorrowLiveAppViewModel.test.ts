@@ -1,4 +1,5 @@
-import { renderHook } from "@tests/test-renderer";
+import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
+import { act, renderHook } from "@tests/test-renderer";
 import { useNetworkState, type NetworkState } from "@shared/network-status";
 import {
   useRemoteLiveAppContext,
@@ -9,6 +10,8 @@ import type { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
 import { useBorrowLiveConfig } from "LLM/features/Borrow/hooks/useBorrowLiveConfig";
 import { getCountryLocale } from "~/helpers/getStakeLabelLocaleBased";
 import { useBorrowLifecycleMonitoring } from "~/analytics/useBorrowLifecycleMonitoring";
+import { setInfoBottomSheet } from "~/reducers/borrow";
+import { createOpenBorrowErrorBottomSheetHandler } from "LLM/features/Borrow/handlers/borrowErrorBottomSheetStore";
 import { useBorrowLiveAppViewModel } from "../useBorrowLiveAppViewModel";
 
 jest.mock("~/components/Web3AppWebview/helpers", () => ({
@@ -179,6 +182,80 @@ describe("useBorrowLiveAppViewModel", () => {
         safeAreaRight: "0",
       }),
     );
+  });
+
+  describe("borrow entry inputs", () => {
+    const WBTC = CryptoOrTokenCurrencyIdSchema.parse("ethereum/erc20/wrapped_bitcoin");
+
+    it("should forward no entry param without an entry", () => {
+      const { result } = renderHook(() => useBorrowLiveAppViewModel());
+
+      expect(result.current.webviewInputs).not.toHaveProperty("intent");
+      expect(result.current.webviewInputs).not.toHaveProperty("source");
+    });
+
+    it("should forward no entry param for a plain borrow deep link", () => {
+      const { result } = renderHook(() => useBorrowLiveAppViewModel({ source: "deeplink" }));
+
+      expect(result.current.webviewInputs).not.toHaveProperty("intent");
+      expect(result.current.webviewInputs).not.toHaveProperty("source");
+    });
+
+    it("should forward the deposit entry params", () => {
+      const { result } = renderHook(() =>
+        useBorrowLiveAppViewModel({
+          source: "asset_page",
+          intent: "deposit",
+          collateralCurrencyId: WBTC,
+        }),
+      );
+
+      expect(result.current.webviewInputs).toEqual(
+        expect.objectContaining({
+          source: "asset_page",
+          intent: "deposit",
+          collateralCurrencyId: WBTC,
+          platform: "LLM",
+        }),
+      );
+    });
+
+    it("should keep the host inputs over entry params of the same name", () => {
+      const entry = { source: "deeplink", intent: "deposit", safeAreaTop: "999" } as const;
+      const { result } = renderHook(() => useBorrowLiveAppViewModel(entry));
+
+      expect(result.current.webviewInputs.safeAreaTop).toBe("0");
+    });
+  });
+
+  describe("session end", () => {
+    it("should close the info bottom sheet when the session ends", () => {
+      const { store, unmount } = renderHook(() => useBorrowLiveAppViewModel());
+      act(() => {
+        store.dispatch(setInfoBottomSheet({ title: "Info", message: "Details" }));
+      });
+
+      unmount();
+
+      expect(store.getState().borrow.infoBottomSheet).toBeUndefined();
+    });
+
+    it("should dismiss a pending error bottom sheet when the session ends", async () => {
+      const { store, unmount } = renderHook(() => useBorrowLiveAppViewModel());
+      const openErrorSheet = createOpenBorrowErrorBottomSheetHandler(store.dispatch);
+      let result: Promise<{ confirmed: boolean }> | undefined;
+      act(() => {
+        result = openErrorSheet({
+          params: { title: "Error", description: "Details", ctaLabel: "Retry" },
+        });
+      });
+      expect(store.getState().borrow.errorBottomSheet).toBeDefined();
+
+      unmount();
+
+      await expect(result).resolves.toEqual({ confirmed: false });
+      expect(store.getState().borrow.errorBottomSheet).toBeUndefined();
+    });
   });
 
   it("should expose a webviewRef", () => {

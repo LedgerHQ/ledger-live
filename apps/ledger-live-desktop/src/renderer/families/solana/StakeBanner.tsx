@@ -14,6 +14,7 @@ import { useAccountBridge } from "@ledgerhq/live-common/bridge/useAccountBridge"
 import { openModal } from "~/renderer/actions/modals";
 import { useDispatch } from "LLD/hooks/redux";
 import { SolanaAccount } from "@ledgerhq/live-common/families/solana/types";
+import { useSolanaEarnEntry } from "./useSolanaEarnEntry";
 
 const StakeBanner: React.FC<{ account: SolanaAccount }> = ({ account }) => {
   const dispatch = useDispatch();
@@ -26,6 +27,7 @@ const StakeBanner: React.FC<{ account: SolanaAccount }> = ({ account }) => {
   const validators = useValidators(account.currency);
   const state = getSolanaBannerState(account, bridge, validators);
   const { redelegate, display, ledgerValidator, stakeAccAddr } = state;
+  const startEarning = useSolanaEarnEntry(account);
 
   if (redelegate && !stakeAccountBannerParams?.solana?.redelegate) return null;
   if (!redelegate && !stakeAccountBannerParams?.solana?.delegate) return null;
@@ -66,6 +68,8 @@ const StakeBanner: React.FC<{ account: SolanaAccount }> = ({ account }) => {
           stakeWithMeta,
         }),
       );
+    } else if (startEarning) {
+      startEarning();
     } else {
       dispatch(
         openModal("MODAL_SOLANA_DELEGATE", {

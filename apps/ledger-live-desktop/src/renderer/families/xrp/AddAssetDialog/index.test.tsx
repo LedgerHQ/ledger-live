@@ -1,3 +1,4 @@
+import { settingsAssetManagementInitialState } from "@domain/entity-settings-asset-management";
 import React from "react";
 import BigNumber from "bignumber.js";
 import { render, screen, waitFor, within } from "tests/testSetup";
@@ -112,7 +113,14 @@ function renderAddAsset(
   );
 
   const rendered = render(getDialog(), {
-    initialState: { accounts: [account], settings: { blacklistedTokenIds: hiddenTokenIds } },
+    initialState: {
+      accounts: [account],
+      settings: {},
+      settingsAssetManagement: {
+        ...settingsAssetManagementInitialState,
+        blacklistedTokenIds: hiddenTokenIds,
+      },
+    },
   });
 
   return { ...rendered, onClose, rerenderDialog: () => rendered.rerender(getDialog()) };

@@ -2,6 +2,9 @@ import BigNumber from "bignumber.js";
 import { parseCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
 import type { Account, TokenAccount } from "@ledgerhq/types-live";
 
+// Keeps the name "Error" so the CLI error stays as it was; analytics tell it apart by class.
+export class InvalidAmountError extends Error {}
+
 export interface ParsedAmount {
   assetId: string;
   amount: BigNumber;
@@ -19,7 +22,9 @@ export function parseAmountWithTicker(input: string, account: Account): ParsedAm
     /^([A-Za-z][A-Za-z0-9._-]*)\s*(\d+(?:\.\d+)?)$/.exec(trimmed);
 
   if (!match) {
-    throw new Error(`Amount must include a ticker, e.g. '0.5 ETH' or '0.001 BTC'. Got: "${input}"`);
+    throw new InvalidAmountError(
+      `Amount must include a ticker, e.g. '0.5 ETH' or '0.001 BTC'. Got: "${input}"`,
+    );
   }
 
   // Determine which group is number and which is ticker
@@ -53,5 +58,5 @@ export function parseAmountWithTicker(input: string, account: Account): ParsedAm
 
   // Not found — list available
   const available = [account.currency.ticker, ...tokenSubs.map(s => s.token.ticker)].join(", ");
-  throw new Error(`Ticker "${ticker}" not found in account. Available: ${available}`);
+  throw new InvalidAmountError(`Ticker "${ticker}" not found in account. Available: ${available}`);
 }

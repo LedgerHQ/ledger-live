@@ -1,3 +1,4 @@
+import { settingsLanguageInitialState } from "@features/platform-settings-language";
 import React from "react";
 import { Linking, Platform, Text } from "react-native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
@@ -28,7 +29,8 @@ function renderSelection(missingDevice: boolean, language = "en") {
     {
       overrideInitialState: (state: State) => ({
         ...state,
-        settings: { ...state.settings, language },
+        settings: { ...state.settings },
+        settingsLanguage: { ...settingsLanguageInitialState, language: language },
       }),
     },
   );

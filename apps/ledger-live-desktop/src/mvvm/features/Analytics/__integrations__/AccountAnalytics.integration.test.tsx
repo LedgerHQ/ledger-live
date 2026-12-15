@@ -86,9 +86,9 @@ function renderAnalytics({
         accounts: [sourceAccount, btc],
         settings: {
           ...AFTER_ONBOARDING_STATE,
-          counterValue: countervalue?.id ?? "USD",
           selectedTimeRange: "month",
         },
+        settingsCurrency: { counterValue: countervalue?.id ?? "USD" },
         wallet: {
           accountNames: new Map([
             [parseAnyAccountId(parent.id), "Ethereum 1"],

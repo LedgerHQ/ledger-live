@@ -19,6 +19,18 @@ inputs:
     description: Known Expo fingerprint of the Android native project, empty to compute it
     required: false
     default: ""
+  nx_project:
+    description: Nx project whose bundle target is hashed
+    required: false
+    default: live-mobile
+  nx_target:
+    description: Nx target that bundles the JS, hashed once per platform configuration
+    required: false
+    default: e2e:bundle
+  mobile_app_path:
+    description: Expo app to fingerprint, relative to the workspace root. Its fingerprint.config.js can export platformIgnorePaths
+    required: false
+    default: apps/ledger-live-mobile
 outputs:
   js_bundle_hash_ios:
     description: Nx hash of live-mobile:e2e:bundle:ios
@@ -39,10 +51,15 @@ runs:
       id: js
       if: ${{ !(inputs.js_bundle_hash_ios && inputs.js_bundle_hash_android) }}
       shell: bash
-      run: node tools/nx/task-hash.mjs live-mobile e2e:bundle ios android | tee -a "$GITHUB_OUTPUT"
+      env:
+        NX_PROJECT: ${{ inputs.nx_project }}
+        NX_TARGET: ${{ inputs.nx_target }}
+      run: node "${GITHUB_ACTION_PATH}/task-hash.mjs" "$NX_PROJECT" "$NX_TARGET" ios android | tee -a "$GITHUB_OUTPUT"
 
     - name: Compute mobile native fingerprints
       id: native
       if: ${{ !(inputs.native_fingerprint_ios && inputs.native_fingerprint_android) }}
       shell: bash
-      run: node apps/ledger-live-mobile/scripts/native-fingerprint.mjs ios android | tee -a "$GITHUB_OUTPUT"
+      env:
+        MOBILE_APP_PATH: ${{ inputs.mobile_app_path }}
+      run: node "${GITHUB_ACTION_PATH}/native-fingerprint.mjs" "$MOBILE_APP_PATH" ios android | tee -a "$GITHUB_OUTPUT"

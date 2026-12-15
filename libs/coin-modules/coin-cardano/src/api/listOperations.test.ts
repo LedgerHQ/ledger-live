@@ -35,6 +35,7 @@ const operation: Operation<MemoNotSupported> = {
     hash: "tx-hash",
     block: { height: 100, hash: "", time: new Date(0) },
     fees: 200000n,
+    feesAsset: { type: "native" },
     date: new Date(0),
     failed: false,
   },

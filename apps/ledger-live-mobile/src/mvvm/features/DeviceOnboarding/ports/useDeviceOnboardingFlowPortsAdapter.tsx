@@ -9,15 +9,26 @@ import type {
   DeviceOnboardingFlowPorts,
   FirmwareUpdateAvailableSlotProps,
   OnboardingDevice,
+  QuitConfirmationModel,
+  PowerOnSheetSlotProps,
+  SkipLedgerSyncSlotProps,
+  UnlockSheetSlotProps,
   UnsupportedUpdateSlotProps,
 } from "@features/flow-device-onboarding";
 import CounterfeitWarningDrawer from "LLM/features/Onboarding/components/CounterfeitWarningDrawer";
 import FirmwareUpdateAvailableDrawer from "LLM/components/FirmwareUpdateAvailableDrawer";
 import UnsupportedUpdateDrawer from "LLM/components/UnsupportedUpdateDrawer";
+import SkipLedgerSyncDrawer from "LLM/components/SkipLedgerSyncDrawer";
 import {
   isBleUpdateSupported,
   isNewFirmwareUpdateUxSupported,
 } from "LLM/features/FirmwareUpdate/utils/isFirmwareUpdateSupported";
+import { DeviceUnlockSheet } from "LLM/features/DeviceOnboarding/components/DeviceUnlockSheet";
+import { PowerOnSheet } from "LLM/features/DeviceOnboarding/components/PowerOnSheet";
+import { QuitConfirmation } from "LLM/features/DeviceOnboarding/components/QuitConfirmation";
+import { useOpenExperimentalSettings } from "LLM/features/DeviceOnboarding/hooks/useOpenExperimentalSettings";
+import { useFeature } from "@features/platform-feature-flags";
+import { useIsExperimentalHeaderVisible } from "LLM/features/Settings/components/ExperimentalHeader";
 import { urls } from "~/utils/urls";
 import { toLiveDevice } from "./onboardingDevice";
 
@@ -28,6 +39,8 @@ function getOnboardingDeviceModel(modelId: OnboardingDevice["modelId"]) {
     actionModelId: toDeviceActionModelId(walletModelId),
   };
 }
+
+const setupInfoUrls = { faq: urls.faq, recoveryPhrase: urls.recoveryPhraseInfo };
 
 function getContactSupportUrl(locale: string): string {
   const table = urls.contactSupportWebview;
@@ -58,12 +71,53 @@ function renderUnsupportedUpdate(props: UnsupportedUpdateSlotProps) {
   return <UnsupportedUpdateDrawer {...props} />;
 }
 
+function renderSkipLedgerSync({ onClose, onActivate, onSkip, ...props }: SkipLedgerSyncSlotProps) {
+  return (
+    <SkipLedgerSyncDrawer
+      isOpen={props.isOpen}
+      handleClose={onClose}
+      onClosePressed={props.onClosePressed}
+      openSync={onActivate}
+      skipSync={onSkip}
+      trackingProps={props.trackingProps}
+    />
+  );
+}
+
+function renderDeviceUnlockSheet({ deviceModelId, deviceName }: UnlockSheetSlotProps) {
+  return (
+    <DeviceUnlockSheet
+      deviceModelId={dmkToLedgerDeviceIdMap[deviceModelId]}
+      deviceName={deviceName}
+    />
+  );
+}
+
+function renderPowerOnSheet({ deviceModelId, deviceName, onQuit }: PowerOnSheetSlotProps) {
+  return (
+    <PowerOnSheet
+      deviceModelId={dmkToLedgerDeviceIdMap[deviceModelId]}
+      deviceName={deviceName}
+      onQuit={onQuit}
+    />
+  );
+}
+
+function renderQuitConfirmation(props: QuitConfirmationModel) {
+  return <QuitConfirmation {...props} />;
+}
+
 /** Mobile implementation of the device onboarding flow ports. */
 export function useDeviceOnboardingFlowPortsAdapter(): DeviceOnboardingFlowPorts {
+  const hasExperimentalHeader = useIsExperimentalHeaderVisible();
+  const onOpenExperimentalSettings = useOpenExperimentalSettings();
+  const counterfeitWarningEnabled = useFeature("lwmOnboardingCounterfeitWarning")?.enabled === true;
+
   return useMemo(
     () => ({
       getDeviceModel: getOnboardingDeviceModel,
       getContactSupportUrl,
+      setupInfoUrls,
       isBleUpdateSupported: (device, version) =>
         isBleUpdateSupported(...withFirmware(device, version)),
       isNewFirmwareUpdateUxSupported: (device, version) =>
@@ -72,7 +126,14 @@ export function useDeviceOnboardingFlowPortsAdapter(): DeviceOnboardingFlowPorts
       renderCounterfeitWarning,
       renderFirmwareUpdateAvailable,
       renderUnsupportedUpdate,
+      renderSkipLedgerSync,
+      hasExperimentalHeader,
+      onOpenExperimentalSettings,
+      counterfeitWarningEnabled,
+      renderDeviceUnlockSheet,
+      renderPowerOnSheet,
+      renderQuitConfirmation,
     }),
-    [],
+    [hasExperimentalHeader, onOpenExperimentalSettings, counterfeitWarningEnabled],
   );
 }

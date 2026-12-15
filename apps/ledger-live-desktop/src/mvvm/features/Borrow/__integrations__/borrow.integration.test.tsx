@@ -1,4 +1,5 @@
 import React from "react";
+import { MemoryRouter } from "react-router";
 import { render, screen } from "tests/testSetup";
 import type { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
 import {
@@ -34,7 +35,9 @@ jest.mock("LLD/features/Borrow/hooks/useBorrowLiveConfig", () => ({
 }));
 
 jest.mock("~/renderer/components/Web3AppWebview", () => ({
-  Web3AppWebview: () => <div data-testid="borrow-web3-webview" />,
+  Web3AppWebview: ({ inputs }: { inputs: Record<string, string> }) => (
+    <div data-testid="borrow-web3-webview" data-inputs={JSON.stringify(inputs)} />
+  ),
 }));
 
 jest.mock("~/renderer/components/Web3AppWebview/NetworkError", () => ({
@@ -87,6 +90,35 @@ describe("Borrow integration", () => {
 
     expect(screen.getByTestId("borrow-network-error")).toBeVisible();
     expect(screen.queryByTestId("borrow-web3-webview")).not.toBeInTheDocument();
+  });
+
+  it("should forward the deposit entry of the navigation state to the webview", () => {
+    const state = {
+      source: "asset_page",
+      intent: "deposit",
+      collateralCurrencyId: "ethereum/erc20/wrapped_bitcoin",
+      returnTo: "/asset/ethereum%2Ferc20%2Fwrapped_bitcoin",
+    };
+
+    render(
+      <MemoryRouter initialEntries={[{ pathname: "/borrow", state }]}>
+        <BorrowApp />
+      </MemoryRouter>,
+      { skipRouter: true },
+    );
+
+    const inputs = JSON.parse(
+      screen.getByTestId("borrow-web3-webview").getAttribute("data-inputs") ?? "{}",
+    );
+    expect(inputs).toEqual(
+      expect.objectContaining({
+        intent: "deposit",
+        collateralCurrencyId: "ethereum/erc20/wrapped_bitcoin",
+        source: "asset_page",
+        platform: "LLD",
+      }),
+    );
+    expect(inputs).not.toHaveProperty("returnTo");
   });
 
   it("should call updateManifests when the error screen refresh button is clicked", async () => {

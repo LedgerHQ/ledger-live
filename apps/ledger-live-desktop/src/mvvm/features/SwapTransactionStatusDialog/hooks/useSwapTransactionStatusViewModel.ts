@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { flattenAccounts } from "@ledgerhq/live-common/account/index";
 import {
@@ -8,7 +8,7 @@ import {
 } from "@ledgerhq/live-common/exchange/swapTransactionStatus/index";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import { useSelector } from "LLD/hooks/redux";
-import { useLLDCoinFamily } from "~/renderer/families";
+import { importLLDCoinFamily } from "~/renderer/families";
 import { accountsSelector } from "~/renderer/reducers/accounts";
 import { localeSelector } from "~/renderer/reducers/settings";
 import { useMaybeAccountName } from "~/renderer/reducers/wallet";
@@ -38,8 +38,30 @@ export function useSwapTransactionStatusViewModel(params: SwapTransactionStatusP
 
 export type SwapTransactionStatusViewModel = ReturnType<typeof useSwapTransactionStatusViewModel>;
 
+type LoadedExplorerBuilder = Readonly<{
+  family: string;
+  getTransactionExplorer: SwapTransactionStatusTransactionExplorerBuilder | undefined;
+}>;
+
 function useDesktopTransactionExplorerBuilder(
   currency: CryptoCurrency | undefined,
 ): SwapTransactionStatusTransactionExplorerBuilder | undefined {
-  return useLLDCoinFamily(currency?.family).getTransactionExplorer;
+  const family = currency?.family;
+  const [loaded, setLoaded] = useState<LoadedExplorerBuilder>();
+
+  useEffect(() => {
+    if (!family) return;
+    let isCurrentFamily = true;
+    importLLDCoinFamily(family)
+      .then(({ getTransactionExplorer }) => {
+        if (isCurrentFamily) setLoaded({ family, getTransactionExplorer });
+      })
+      .catch(() => {});
+    return () => {
+      isCurrentFamily = false;
+    };
+  }, [family]);
+
+  const isLoadedForFamily = family !== undefined && loaded?.family === family;
+  return isLoadedForFamily ? loaded.getTransactionExplorer : undefined;
 }

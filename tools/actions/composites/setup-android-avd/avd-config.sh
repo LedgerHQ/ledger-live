@@ -7,12 +7,18 @@
 set -euo pipefail
 
 env_file="$(dirname "${BASH_SOURCE[0]}")/avd.env"
-grep -E '^AVD_[A-Z_]+=' "$env_file"
 
 # Plain KEY=value lines (no quoting), so read them the same way the runner does.
 while IFS='=' read -r key value; do
   declare "$key=$value"
 done < <(grep -E '^AVD_[A-Z_]+=' "$env_file")
+
+if [ -n "${AVD_CORES_OVERRIDE:-}" ]; then
+  AVD_CORES="$AVD_CORES_OVERRIDE"
+fi
+
+grep -E '^AVD_[A-Z_]+=' "$env_file" | grep -v '^AVD_CORES='
+echo "AVD_CORES=${AVD_CORES}"
 
 # QAA-1509: the key includes the emulator build, so changing it rebuilds the AVD.
 # Bump the trailing version to rebuild onto a newer system image (not pinnable).

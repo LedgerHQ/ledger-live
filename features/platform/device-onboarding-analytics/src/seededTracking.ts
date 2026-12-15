@@ -7,6 +7,8 @@ export type FirmwareUpdateAvailability = YesNo | "unknown";
 
 export type SeededStart = Readonly<{
   deviceType: DeviceModelId;
+  firmwareVersion?: string | null;
+  firmwareVersionOnEntry?: string | null;
   ledgerSyncEligible: boolean;
 }>;
 
@@ -25,6 +27,8 @@ export function toSeededResult(
   const firmwareCheck = context.firmware?.kind ?? null;
   return {
     deviceType: context.deviceModelId,
+    firmwareVersion: context.firmwareVersion,
+    firmwareVersionOnEntry: context.firmwareVersionOnEntry,
     ledgerSyncEligible: context.offerSync,
     firmwareUpdateAvailability: toFirmwareUpdateAvailability(firmwareCheck, firmwareUpdateStarted),
     firmwareUpdateStarted,
@@ -53,7 +57,7 @@ export function trackSeededStarted(start: SeededStart): void {
   track(
     "onboarding_started",
     withSource({
-      ...seededProps(start.deviceType),
+      ...seededProps(start.deviceType, start),
       ledger_sync_eligibility: yesNo(start.ledgerSyncEligible),
     }),
   );
@@ -67,7 +71,7 @@ function trackSeededEnd(
   track(
     event,
     withSource({
-      ...seededProps(result.deviceType),
+      ...seededProps(result.deviceType, result),
       ledger_sync_done: yesNo(ledgerSyncDone),
       firmware_update_availability: result.firmwareUpdateAvailability,
       firmware_update_started: yesNo(result.firmwareUpdateStarted),

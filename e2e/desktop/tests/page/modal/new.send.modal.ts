@@ -21,6 +21,16 @@ type Eip1559CustomFeesOptions = {
 const NUMERIC_INPUT_VALUE = /^\d+([.,]\d+)?$/;
 const BLOCKED_ROW_CLASS = /cursor-not-allowed/;
 
+type ExpectNetworkFeeOptions = {
+  fee: string;
+  ticker: string;
+};
+
+type ExpectFeePaymentOptionFeeOptions = {
+  optionId: string;
+  fee: string;
+};
+
 export class NewSendModal extends Modal {
   readonly dialog = this.page.getByRole("dialog");
   private readonly header = this.dialog.getByTestId("send-dialog-header");
@@ -582,8 +592,9 @@ export class NewSendModal extends Modal {
     await expect(this.feesMenuTrigger).toContainText(/custom/i);
   }
 
-  @step("Verify the network fee is $0 $1")
-  async expectNetworkFee(fee: string, ticker: string) {
+  @step("Verify the network fee is $0.fee $0.ticker")
+  async expectNetworkFee(options: ExpectNetworkFeeOptions) {
+    const { fee, ticker } = options;
     await expect(this.feesMenuTrigger).toHaveText(
       new RegExp(String.raw`^${escapeRegExp(fee)}\s${escapeRegExp(ticker)}\s`),
     );
@@ -624,8 +635,9 @@ export class NewSendModal extends Modal {
     await this.feePaymentEntry.click();
   }
 
-  @step("Verify fee payment option $0 costs $1")
-  async expectFeePaymentOptionFee(optionId: string, fee: string) {
+  @step("Verify fee payment option $0.optionId costs $0.fee")
+  async expectFeePaymentOptionFee(options: ExpectFeePaymentOptionFeeOptions) {
+    const { optionId, fee } = options;
     await expect(this.feePaymentOptionFee(optionId)).toContainText(fee);
   }
 

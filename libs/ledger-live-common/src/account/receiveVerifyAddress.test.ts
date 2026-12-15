@@ -1,6 +1,7 @@
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
+import { SHIELDED_ADDRESS_FORMAT } from "@ledgerhq/ledger-wallet-framework/derivation";
 import { AddressSchema } from "@domain/entity-network";
-import { DerivationPathSchema } from "@domain/entity-derivation";
+import { DerivationPathSchema } from "@domain/entity-derivation-path";
 import { genAccount } from "../mock/account";
 import { registerAllCoins } from "../coin-modules/load-all-coins";
 import { toReceiveVerifyAccount, toReceiveVerifyAddressOptions } from "./receiveVerifyAddress";
@@ -11,6 +12,13 @@ const ethereum = genAccount("ethereum", { currency: getCryptoCurrencyById("ether
 const address = AddressSchema.parse("0x71C7656EC7ab88b098defB751B7401B5f6d8976F");
 const path = DerivationPathSchema.parse("m/44h/60h/0h/0/0");
 const shown = { type: "address", path, address } as const;
+
+const zcash = genAccount("zcash", { currency: getCryptoCurrencyById("zcash") });
+const shielded = {
+  type: "shieldedAddress",
+  path: DerivationPathSchema.parse("m/32h/133h/0h"),
+  address: AddressSchema.parse("u1shieldedaddress"),
+} as const;
 
 describe("toReceiveVerifyAddressOptions", () => {
   it("asks the device to show the address at the verification path", async () => {
@@ -33,10 +41,14 @@ describe("toReceiveVerifyAddressOptions", () => {
     ).resolves.toMatchObject({ currency: { id: "bitcoin_cash" }, forceFormat: "cashaddr" });
   });
 
-  it("asks nothing for the shielded address, which getAddress does not derive", async () => {
-    await expect(
-      toReceiveVerifyAddressOptions(ethereum, { ...shown, type: "shieldedAddress" }),
-    ).resolves.toBeUndefined();
+  it("asks the device for the shielded address at the account's transparent path", async () => {
+    await expect(toReceiveVerifyAddressOptions(zcash, shielded)).resolves.toEqual({
+      currency: expect.objectContaining({ id: "zcash" }),
+      derivationMode: zcash.derivationMode,
+      path: zcash.freshAddressPath,
+      forceFormat: SHIELDED_ADDRESS_FORMAT,
+      verify: true,
+    });
   });
 
   it("asks nothing for an address the device is given", async () => {
@@ -60,5 +72,9 @@ describe("toReceiveVerifyAccount", () => {
       freshAddressPath: "44'/60'/0'/0/0",
       seedIdentifier: address,
     });
+  });
+
+  it("keeps the account for a shielded address, so the check derives its transparent address", () => {
+    expect(toReceiveVerifyAccount(zcash, shielded)).toBe(zcash);
   });
 });

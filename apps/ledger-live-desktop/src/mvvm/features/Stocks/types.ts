@@ -20,7 +20,11 @@ export type StocksSectionViewProps = StocksSection & {
   /** Number of skeleton rows rendered while loading. */
   limit: number;
   /** Redirects to the asset detail page for the given market id. */
-  navigateToAsset: (currencyId: string, marketState?: AssetNavigationMarketState) => void;
+  navigateToAsset: (
+    currencyId: string,
+    marketState: AssetNavigationMarketState,
+    assetName: string,
+  ) => void;
   /** Lands on the market list pre-filtered to the stocks category. */
   onSeeAll: () => void;
   /** Header affordance to render. Defaults to "showMore". */

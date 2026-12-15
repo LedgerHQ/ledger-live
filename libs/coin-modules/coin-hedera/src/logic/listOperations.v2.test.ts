@@ -65,6 +65,25 @@ describe("listOperationsV2", () => {
   const mockLimit = 10;
   const mockOrder = "desc";
 
+  function listOperationsFor({
+    address = mockMirrorAccount.account,
+    tokenEvmAddresses = [],
+  }: { address?: string; tokenEvmAddresses?: string[] } = {}) {
+    return listOperations(mockConfig, {
+      address,
+      tokenEvmAddresses,
+      limit: mockLimit,
+      order: mockOrder,
+      currencyId: mockCurrency.id,
+      evmAddress: mockMirrorAccount.evm_address,
+      mirrorTokens: [],
+      fetchAllPages: true,
+      skipFeesForTokenOperations: false,
+      useEncodedHash: false,
+      useSyntheticBlocks: false,
+    });
+  }
+
   beforeEach(() => {
     jest.clearAllMocks();
 
@@ -521,7 +540,7 @@ describe("listOperationsV2", () => {
       consensus_timestamp: sharedTimestamp,
       transaction_hash: sharedHash,
       name: "CONTRACTCALL",
-      transfers: [{ account: mockMirrorAccount.account, amount: -300000 }],
+      transfers: [],
     });
     const mockERC20Transfer = getMockedERC20TokenTransfer({
       token_evm_address: mockTokenERC20.contractAddress,
@@ -1834,5 +1853,368 @@ describe("listOperationsV2", () => {
     });
 
     expect(result.coinOperations).toEqual([]);
+  });
+
+  describe("transaction moving HBAR and several tokens", () => {
+    const sender = mockMirrorAccount.account;
+    const firstRecipient = "0.0.67890";
+    const secondRecipient = "0.0.67891";
+    const usdcId = "0.0.456858";
+    const hbarkId = "0.0.5022567";
+    const fee = 1176695;
+
+    const multiAssetTransaction = getMockedMirrorTransaction({
+      consensus_timestamp: "1760510879.300860000",
+      transaction_id: `${sender}-1760510868-818123526`,
+      transaction_hash: "multi-asset-hash",
+      charged_tx_fee: fee,
+      name: "CRYPTOTRANSFER",
+      transfers: [
+        { account: sender, amount: -(2_000_000 + fee) },
+        { account: firstRecipient, amount: 1_000_000 },
+        { account: secondRecipient, amount: 1_000_000 },
+        { account: "0.0.3", amount: 50_000 },
+        { account: "0.0.98", amount: fee - 50_000 },
+      ],
+      token_transfers: [
+        { token_id: usdcId, account: sender, amount: -10_000 },
+        { token_id: usdcId, account: firstRecipient, amount: 10_000 },
+        { token_id: hbarkId, account: sender, amount: -2 },
+        { token_id: hbarkId, account: firstRecipient, amount: 1 },
+        { token_id: hbarkId, account: secondRecipient, amount: 1 },
+      ],
+      staking_reward_transfers: [],
+    });
+
+    const feeOnlyTransfers = [
+      { account: sender, amount: -fee },
+      { account: "0.0.3", amount: 50_000 },
+      { account: "0.0.98", amount: fee - 50_000 },
+    ];
+
+    beforeEach(() => {
+      (apiClient.getAccountTransactions as jest.Mock).mockResolvedValue({
+        transactions: [multiAssetTransaction],
+        nextCursor: null,
+      });
+    });
+
+    it("gives the sender one HBAR operation carrying the fee and one operation per token", async () => {
+      const result = await listOperationsFor({ address: sender });
+
+      expect(result.coinOperations).toEqual([
+        expect.objectContaining({
+          type: "OUT",
+          value: new BigNumber(2_000_000 + fee),
+          fee: new BigNumber(fee),
+        }),
+      ]);
+
+      expect(result.tokenOperations).toEqual([
+        expect.objectContaining({
+          id: `multi-asset-hash:OUT:${usdcId}`,
+          contract: usdcId,
+          type: "OUT",
+          value: new BigNumber(10_000),
+          recipients: [firstRecipient],
+        }),
+        expect.objectContaining({
+          id: `multi-asset-hash:OUT:${hbarkId}`,
+          contract: hbarkId,
+          type: "OUT",
+          value: new BigNumber(2),
+          recipients: [secondRecipient, firstRecipient],
+        }),
+      ]);
+    });
+
+    it("gives a recipient only the assets it received", async () => {
+      const result = await listOperationsFor({ address: secondRecipient });
+
+      expect(result.coinOperations).toEqual([
+        expect.objectContaining({ type: "IN", value: new BigNumber(1_000_000) }),
+      ]);
+
+      expect(result.tokenOperations).toEqual([
+        expect.objectContaining({ contract: hbarkId, type: "IN", value: new BigNumber(1) }),
+      ]);
+    });
+
+    it("keeps a single FEES operation when HBAR only pays the fee of a token transfer", async () => {
+      (apiClient.getAccountTransactions as jest.Mock).mockResolvedValue({
+        transactions: [
+          {
+            ...multiAssetTransaction,
+            transfers: feeOnlyTransfers,
+          },
+        ],
+        nextCursor: null,
+      });
+
+      const result = await listOperationsFor({ address: sender });
+
+      expect(result.coinOperations).toEqual([
+        expect.objectContaining({ type: "FEES", value: new BigNumber(fee) }),
+      ]);
+
+      expect(result.tokenOperations).toEqual([
+        expect.objectContaining({ contract: usdcId, type: "OUT" }),
+        expect.objectContaining({ contract: hbarkId, type: "OUT" }),
+      ]);
+    });
+
+    it("adds a FEES operation when the sent token is not the first one listed", async () => {
+      (apiClient.getAccountTransactions as jest.Mock).mockResolvedValue({
+        transactions: [
+          {
+            ...multiAssetTransaction,
+            transfers: feeOnlyTransfers,
+            token_transfers: [
+              { token_id: usdcId, account: firstRecipient, amount: -10_000 },
+              { token_id: usdcId, account: sender, amount: 10_000 },
+              { token_id: hbarkId, account: sender, amount: -2 },
+              { token_id: hbarkId, account: firstRecipient, amount: 2 },
+            ],
+          },
+        ],
+        nextCursor: null,
+      });
+
+      const result = await listOperationsFor({ address: sender });
+
+      expect(result.coinOperations).toEqual([
+        expect.objectContaining({
+          type: "FEES",
+          value: new BigNumber(fee),
+          recipients: [firstRecipient],
+        }),
+      ]);
+
+      expect(result.tokenOperations).toEqual([
+        expect.objectContaining({ contract: usdcId, type: "IN" }),
+        expect.objectContaining({ contract: hbarkId, type: "OUT" }),
+      ]);
+    });
+
+    it("keeps a single FEES operation when the fee payer of a token transfer collects a staking reward", async () => {
+      const reward = 3235;
+
+      (apiClient.getAccountTransactions as jest.Mock).mockResolvedValue({
+        transactions: [
+          {
+            ...multiAssetTransaction,
+            transfers: [
+              { account: sender, amount: -fee + reward },
+              { account: "0.0.3", amount: 50_000 },
+              { account: "0.0.98", amount: fee - 50_000 },
+              { account: STAKING_REWARD_ACCOUNT_ID, amount: -reward },
+            ],
+            staking_reward_transfers: [{ account: sender, amount: reward }],
+          },
+        ],
+        nextCursor: null,
+      });
+
+      const result = await listOperationsFor({ address: sender });
+
+      expect(result.coinOperations).toEqual([
+        expect.objectContaining({ type: "REWARD", value: new BigNumber(reward) }),
+        expect.objectContaining({ type: "FEES", value: new BigNumber(fee) }),
+      ]);
+    });
+  });
+
+  describe("contract call moving HBAR and a token", () => {
+    const account = mockMirrorAccount.account;
+    const fee = 31_360_000;
+    const deposit = 1_330_000_000;
+
+    const contractCallTransaction = getMockedMirrorTransaction({
+      consensus_timestamp: "1748627258.910143688",
+      transaction_id: `${account}-1748627248-000000000`,
+      transaction_hash: "contract-call-hash",
+      charged_tx_fee: fee,
+      name: "CONTRACTCALL",
+      transfers: [
+        { account, amount: -(deposit + fee) },
+        { account: "0.0.1456985", amount: deposit },
+        { account: "0.0.98", amount: fee },
+      ],
+      token_transfers: [],
+      staking_reward_transfers: [],
+    });
+
+    it("gives the HBAR sent for an ERC20 token its own operation", async () => {
+      const mockToken = getMockedERC20TokenCurrency();
+
+      const erc20Transfer = getMockedERC20TokenTransfer({
+        token_evm_address: mockToken.contractAddress,
+        sender_account_id: 7308509,
+        receiver_account_id: 12345,
+        receiver_evm_address: mockMirrorAccount.evm_address,
+        amount: 500,
+        transaction_hash: "contract-call-hash",
+      });
+
+      jest.spyOn(networkUtils, "enrichERC20Transfers").mockResolvedValue([
+        getMockedEnrichedERC20Transfer({
+          transfers: [erc20Transfer],
+          mirrorTransaction: contractCallTransaction,
+        }),
+      ]);
+
+      (hgraphClient.getLatestIndexedConsensusTimestamp as jest.Mock).mockResolvedValue(
+        new BigNumber("1748627258.910143688"),
+      );
+
+      setCryptoAssetsStore({
+        findTokenById: async () => undefined,
+        findTokenByAddressInCurrency: jest.fn().mockResolvedValue(mockToken),
+        getTokensSyncHash: async () => "",
+      });
+
+      const result = await listOperationsFor({ tokenEvmAddresses: [mockToken.contractAddress] });
+
+      expect(result.coinOperations).toEqual([
+        expect.objectContaining({
+          type: "CONTRACT_CALL",
+          value: new BigNumber(deposit + fee),
+          fee: new BigNumber(fee),
+        }),
+      ]);
+
+      expect(result.tokenOperations).toEqual([
+        expect.objectContaining({ type: "IN", value: new BigNumber(500) }),
+      ]);
+    });
+
+    it("gives the HBAR spent for an ERC20 token its own operation, with the call gas, when another account called the contract", async () => {
+      const mockToken = getMockedERC20TokenCurrency();
+      const caller = "0.0.7777";
+
+      const otherCallerTransaction = getMockedMirrorTransaction({
+        ...contractCallTransaction,
+        transaction_id: `${caller}-1748627248-000000000`,
+        transfers: [
+          { account: caller, amount: -fee },
+          { account, amount: -deposit },
+          { account: "0.0.1456985", amount: deposit },
+          { account: "0.0.98", amount: fee },
+        ],
+      });
+
+      const erc20Transfer = getMockedERC20TokenTransfer({
+        token_evm_address: mockToken.contractAddress,
+        sender_account_id: 1456985,
+        receiver_account_id: 12345,
+        receiver_evm_address: mockMirrorAccount.evm_address,
+        amount: 500,
+        transaction_hash: "contract-call-hash",
+      });
+
+      jest.spyOn(networkUtils, "enrichERC20Transfers").mockResolvedValue([
+        getMockedEnrichedERC20Transfer({
+          transfers: [erc20Transfer],
+          mirrorTransaction: otherCallerTransaction,
+        }),
+      ]);
+
+      (hgraphClient.getLatestIndexedConsensusTimestamp as jest.Mock).mockResolvedValue(
+        new BigNumber("1748627258.910143688"),
+      );
+
+      setCryptoAssetsStore({
+        findTokenById: async () => undefined,
+        findTokenByAddressInCurrency: jest.fn().mockResolvedValue(mockToken),
+        getTokensSyncHash: async () => "",
+      });
+
+      const result = await listOperationsFor({ tokenEvmAddresses: [mockToken.contractAddress] });
+
+      expect(result.coinOperations).toEqual([
+        expect.objectContaining({
+          type: "CONTRACT_CALL",
+          value: new BigNumber(deposit),
+          extra: expect.objectContaining({ gasConsumed: 50000, gasLimit: 100000, gasUsed: 50000 }),
+        }),
+      ]);
+
+      expect(result.tokenOperations).toEqual([
+        expect.objectContaining({ type: "IN", value: new BigNumber(500) }),
+      ]);
+    });
+
+    it("gives the HBAR sent for an HTS token its own operation", async () => {
+      const tokenId = "0.0.4794920";
+
+      (apiClient.getAccountTransactions as jest.Mock).mockResolvedValue({
+        transactions: [
+          {
+            ...contractCallTransaction,
+            token_transfers: [
+              { token_id: tokenId, account: "0.0.3949434", amount: -500 },
+              { token_id: tokenId, account, amount: 500 },
+            ],
+          },
+        ],
+        nextCursor: null,
+      });
+
+      (hgraphClient.getLatestIndexedConsensusTimestamp as jest.Mock).mockResolvedValue(
+        new BigNumber("1748627258910143688"),
+      );
+
+      const result = await listOperationsFor();
+
+      expect(result.coinOperations).toEqual([
+        expect.objectContaining({
+          type: "CONTRACT_CALL",
+          value: new BigNumber(deposit + fee),
+          fee: new BigNumber(fee),
+        }),
+      ]);
+
+      expect(result.tokenOperations).toEqual([
+        expect.objectContaining({ contract: tokenId, type: "IN", value: new BigNumber(500) }),
+      ]);
+    });
+  });
+
+  it("should sum ERC20 transfers of the same token and direction within one transaction", async () => {
+    const mockToken = getMockedERC20TokenCurrency();
+
+    const transfers = [99998, 99999].map(receiverAccountId => {
+      return getMockedERC20TokenTransfer({
+        token_evm_address: mockToken.contractAddress,
+        sender_evm_address: mockMirrorAccount.evm_address,
+        sender_account_id: 12345,
+        receiver_account_id: receiverAccountId,
+        amount: 1000,
+        transaction_hash: "erc20-multi-recipient-hash",
+      });
+    });
+
+    const enrichSpy = jest.spyOn(networkUtils, "enrichERC20Transfers");
+    enrichSpy.mockResolvedValue([getMockedEnrichedERC20Transfer({ transfers })]);
+
+    (hgraphClient.getLatestIndexedConsensusTimestamp as jest.Mock).mockResolvedValue(
+      new BigNumber("1625097600.000000000"),
+    );
+
+    setCryptoAssetsStore({
+      findTokenById: async () => undefined,
+      findTokenByAddressInCurrency: jest.fn().mockResolvedValue(mockToken),
+      getTokensSyncHash: async () => "",
+    });
+
+    const result = await listOperationsFor({ tokenEvmAddresses: [mockToken.contractAddress] });
+
+    expect(result.tokenOperations).toEqual([
+      expect.objectContaining({
+        type: "OUT",
+        value: new BigNumber(2000),
+        recipients: ["0.0.99998", "0.0.99999"],
+      }),
+    ]);
   });
 });

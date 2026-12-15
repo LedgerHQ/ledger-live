@@ -288,6 +288,7 @@ describe("getBlock", () => {
     expect(result.transactions).toHaveLength(1);
     // The deployer paid for the deployment; the mint itself comes from the zero address.
     expect(result.transactions[0].feesPayer).toBe(encode58Check(deployerHex));
+    expect(result.transactions[0].feesAsset).toEqual({ type: "native" });
     expect(result.transactions[0].operations).toEqual([
       {
         type: "transfer",

@@ -7,10 +7,11 @@ import { urls } from "~/config/urls";
 import { INITIAL_STATE as SETTINGS_INITIAL_STATE } from "~/renderer/reducers/settings";
 import { render, screen, withFlagOverrides } from "tests/testSetup";
 
-const mockPushToast = jest.fn();
+const mockToastSuccess = jest.fn();
 
-jest.mock("@ledgerhq/live-common/notifications/ToastProvider/index", () => ({
-  useToasts: () => ({ pushToast: mockPushToast }),
+jest.mock("@ledgerhq/lumen-ui-react", () => ({
+  ...jest.requireActual("@ledgerhq/lumen-ui-react"),
+  toast: { success: (options: unknown) => mockToastSuccess(options) },
 }));
 
 type RenderAboutOptions = Readonly<{
@@ -54,7 +55,7 @@ async function tapVersion(user: ReturnType<typeof renderAbout>["user"], times: n
 }
 
 beforeEach(() => {
-  mockPushToast.mockClear();
+  mockToastSuccess.mockClear();
   jest.mocked(track).mockClear();
   jest.mocked(trackPage).mockClear();
 });
@@ -138,7 +139,7 @@ describe("About section with newSettings on", () => {
     await tapVersion(user, 4);
 
     expect(store.getState().settings.developerMode).toBe(false);
-    expect(mockPushToast).not.toHaveBeenCalled();
+    expect(mockToastSuccess).not.toHaveBeenCalled();
   });
 
   it("turns the developer mode on and shows the toast on the fifth tap of the version", async () => {
@@ -147,14 +148,8 @@ describe("About section with newSettings on", () => {
     await tapVersion(user, 5);
 
     expect(store.getState().settings.developerMode).toBe(true);
-    expect(mockPushToast).toHaveBeenCalledTimes(1);
-    expect(mockPushToast).toHaveBeenCalledWith(
-      expect.objectContaining({
-        type: "achievement",
-        title: "You are now a developer !",
-        text: "Welcome to wonderland",
-      }),
-    );
+    expect(mockToastSuccess).toHaveBeenCalledTimes(1);
+    expect(mockToastSuccess).toHaveBeenCalledWith({ title: "You are now a developer!" });
   });
 
   it("does nothing more on the taps after the fifth", async () => {
@@ -163,7 +158,7 @@ describe("About section with newSettings on", () => {
     await tapVersion(user, 6);
 
     expect(store.getState().settings.developerMode).toBe(true);
-    expect(mockPushToast).toHaveBeenCalledTimes(1);
+    expect(mockToastSuccess).toHaveBeenCalledTimes(1);
   });
 
   it("shows no toast when the developer mode is already on", async () => {
@@ -172,7 +167,7 @@ describe("About section with newSettings on", () => {
     await tapVersion(user, 5);
 
     expect(store.getState().settings.developerMode).toBe(true);
-    expect(mockPushToast).not.toHaveBeenCalled();
+    expect(mockToastSuccess).not.toHaveBeenCalled();
   });
 });
 

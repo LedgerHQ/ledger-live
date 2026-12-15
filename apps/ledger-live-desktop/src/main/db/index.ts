@@ -86,6 +86,13 @@ function save(ns: string) {
   return saveNamespace(ns);
 }
 
+/** Writes `ns` now, after any save in flight; resolves once it is on disk and rejects when it fails. */
+function saveNow(ns: string): Promise<void> {
+  const saved = save(ns);
+  void saversByNamespace.get(ns)?.flush();
+  return saved;
+}
+
 /**
  * Write the pending saves of all namespaces now, before the app quits.
  */
@@ -116,6 +123,7 @@ const APP_NAMESPACE_ALLOWED_KEY_PATHS: ReadonlySet<string> = new Set([
   "postOnboarding",
   "settings",
   "trustchain",
+  "agentIntentIdentity",
   "wallet",
   "market",
   "marketBanner",
@@ -242,6 +250,7 @@ function waitForReload(): Promise<void> {
 const encryptedDataPaths = [
   ["app", "accounts"],
   ["app", "trustchain"],
+  ["app", "agentIntentIdentity"],
   ["app", "wallet"],
 ] as const;
 
@@ -251,6 +260,7 @@ type EncryptedAppKeyPath = (typeof encryptedDataPaths)[number][1];
 const ENCRYPTION_PATH_DEFAULTS: Record<EncryptedAppKeyPath, unknown> = {
   accounts: [],
   trustchain: trustchainInitialState,
+  agentIntentIdentity: {},
   wallet: exportWalletState({ wallet: walletInitialState, contacts: contactsInitialState }),
 };
 
@@ -557,4 +567,5 @@ export default {
   cleanCache,
   resetAll,
   flush,
+  saveNow,
 };

@@ -1,3 +1,4 @@
+import { settingsThemeInitialState } from "@features/platform-settings-theme";
 import React from "react";
 import { render, screen } from "tests/testSetup";
 import { AnimatedLogo } from "../index";
@@ -18,7 +19,10 @@ jest.mock("../light/expand.json", () => ({ id: "light-expand" }));
 describe("AnimatedLogo", () => {
   it("should render the Lottie component", () => {
     render(<AnimatedLogo collapsed={false} />, {
-      initialState: { settings: { theme: "dark" } },
+      initialState: {
+        settings: {},
+        settingsTheme: { ...settingsThemeInitialState, theme: "dark" as const },
+      },
     });
 
     expect(screen.getByTestId("lottie")).toBeInTheDocument();
@@ -26,7 +30,10 @@ describe("AnimatedLogo", () => {
 
   it("should render paused when not transitioning", () => {
     render(<AnimatedLogo collapsed={false} />, {
-      initialState: { settings: { theme: "dark" } },
+      initialState: {
+        settings: {},
+        settingsTheme: { ...settingsThemeInitialState, theme: "dark" as const },
+      },
     });
 
     expect(screen.getByTestId("lottie")).toHaveAttribute("data-is-paused", "true");
@@ -34,7 +41,10 @@ describe("AnimatedLogo", () => {
 
   it("should render with light theme", () => {
     render(<AnimatedLogo collapsed={false} />, {
-      initialState: { settings: { theme: "light" } },
+      initialState: {
+        settings: {},
+        settingsTheme: { ...settingsThemeInitialState, theme: "light" as const },
+      },
     });
 
     expect(screen.getByTestId("lottie")).toBeInTheDocument();
@@ -42,7 +52,10 @@ describe("AnimatedLogo", () => {
 
   it("should render when collapsed is true", () => {
     render(<AnimatedLogo collapsed={true} />, {
-      initialState: { settings: { theme: "dark" } },
+      initialState: {
+        settings: {},
+        settingsTheme: { ...settingsThemeInitialState, theme: "dark" as const },
+      },
     });
 
     expect(screen.getByTestId("lottie")).toBeInTheDocument();

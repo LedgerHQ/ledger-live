@@ -3,7 +3,7 @@ import maxBy from "lodash/maxBy";
 import range from "lodash/range";
 import BigNumber from "bignumber.js";
 import type { Logger } from "@ledgerhq/coin-module-framework/config";
-import { NotEnoughBalance, RbfBuildError } from "./errors";
+import { NotEnoughBalance, RbfBuildError, RbfInsufficientFunds } from "./errors";
 import { TX, Address, IStorage } from "./storage/types";
 import { IExplorer } from "./explorer/types";
 import { DEFAULT_EXPLORER_BATCH_SIZE } from "./explorer";
@@ -29,6 +29,8 @@ type BuildTxParams = {
   originalTxId?: string;
   /** For RBF: minimum total fee (sats) so replacement pays more than original (avoids "less fees than conflicting" reject) */
   minReplacementFeeSat?: number;
+  /** For RBF: fees (sats) of the unconfirmed descendants the replacement evicts with the original */
+  evictedDescendantsFeeSat?: number;
   relayFeePerByteSatVb?: BigNumber;
 };
 
@@ -55,6 +57,9 @@ class Xpub {
   freshAddress: string;
 
   freshAddressIndex: number;
+
+  /** Per account (0 receive, 1 change), the addresses below this index were fetched by the last sync. */
+  scannedAddressCounts: [number, number] = [0, 0];
 
   // https://github.com/bitcoinjs/bitcoinjs-lib/blob/27a840aac4a12338f1e40c54f3759bbd7a559944/src/bufferutils.js#L24
   // only works with number so we need to be sure to pass correct numbers
@@ -119,15 +124,10 @@ class Xpub {
       this.storage.removePendingTxs(logger, { account, index });
     }
     await this.fetchHydrateAndStoreNewTxs(logger, address, account, index);
-    const hasTx = this.storage.hasTx({
+    return this.storage.hasTx({
       account,
       index,
     });
-    if (account === 0 && hasTx) {
-      this.freshAddressIndex = Math.max(this.freshAddressIndex, index + 1);
-    }
-
-    return hasTx;
   }
 
   async checkAddressesBlock(
@@ -135,14 +135,16 @@ class Xpub {
     account: number,
     index: number,
     needReorg: boolean,
+    usedIndexes = new Set<number>(),
   ): Promise<boolean> {
     const results = await Promise.allSettled(
       range(this.GAP).map((_, key) => this.syncAddress(logger, account, index + key, needReorg)),
     );
     let hasTx = false;
     let loggedInvalidXpub = false;
-    for (const result of results) {
+    for (const [key, result] of results.entries()) {
       if (result.status === "fulfilled") {
+        if (result.value) usedIndexes.add(index + key);
         hasTx = hasTx || !!result.value;
       } else if (result.reason instanceof Error && result.reason.name === "InvalidXpub") {
         if (!loggedInvalidXpub) {
@@ -159,10 +161,15 @@ class Xpub {
     return hasTx;
   }
 
-  async syncAccount(logger: Logger, account: number, needReorg: boolean): Promise<number> {
+  async syncAccount(
+    logger: Logger,
+    account: number,
+    needReorg: boolean,
+    usedIndexes = new Set<number>(),
+  ): Promise<number> {
     let index = 0;
     // eslint-disable-next-line no-await-in-loop
-    while (await this.checkAddressesBlock(logger, account, index, needReorg)) {
+    while (await this.checkAddressesBlock(logger, account, index, needReorg, usedIndexes)) {
       index += this.GAP;
     }
     return index;
@@ -170,7 +177,6 @@ class Xpub {
 
   // TODO : test fail case + incremental
   async sync(logger: Logger): Promise<void> {
-    this.freshAddressIndex = 0;
     const highestBlockFromStorage = this.storage.getHighestBlockHeightAndHash();
     let needReorg = !!highestBlockFromStorage;
     if (highestBlockFromStorage) {
@@ -184,16 +190,24 @@ class Xpub {
     if (needReorg) {
       this.syncedBlockHeight = -1;
     }
-    await Promise.all([
-      this.syncAccount(logger, 0, needReorg), // for receive addresses
+    const usedReceiveIndexes = new Set<number>();
+    const [receiveGapStart, changeGapStart] = await Promise.all([
+      this.syncAccount(logger, 0, needReorg, usedReceiveIndexes), // for receive addresses
       this.syncAccount(logger, 1, needReorg), // for change addresses
     ]);
-    this.freshAddress = await this.crypto.getAddress(
+    this.scannedAddressCounts = [receiveGapStart + this.GAP, changeGapStart + this.GAP];
+    const freshAddressIndex = usedReceiveIndexes.size ? Math.max(...usedReceiveIndexes) + 1 : 0;
+    const freshAddress = await this.crypto.getAddress(
       this.derivationMode,
       this.xpub,
       0,
-      this.freshAddressIndex,
+      freshAddressIndex,
     );
+    const isBehindAnotherSync = freshAddressIndex < this.freshAddressIndex;
+    if (needReorg || !isBehindAnotherSync) {
+      this.freshAddressIndex = freshAddressIndex;
+      this.freshAddress = freshAddress;
+    }
   }
 
   async getXpubBalance(): Promise<BigNumber> {
@@ -248,6 +262,7 @@ class Xpub {
       sequence,
       originalTxId,
       minReplacementFeeSat,
+      evictedDescendantsFeeSat,
       relayFeePerByteSatVb,
     } = params;
 
@@ -268,6 +283,7 @@ class Xpub {
       } catch (error) {
         throw new RbfBuildError(
           "Failed to build RBF transaction: " + (error instanceof Error ? error.message : error),
+          { cause: error },
         );
       }
     } else {
@@ -323,10 +339,13 @@ class Xpub {
             this.derivationMode,
           ),
           fallbackReducibleAddress: changeAddress.address,
+          ...(minReplacementFeeSat === undefined ? {} : { minReplacementFeeSat }),
+          ...(evictedDescendantsFeeSat === undefined ? {} : { evictedDescendantsFeeSat }),
         });
       } catch (error) {
         throw new RbfBuildError(
           "Failed to build RBF transaction: " + (error instanceof Error ? error.message : error),
+          { cause: error },
         );
       }
     }
@@ -580,6 +599,8 @@ class Xpub {
     dustLimit,
     replacementVsizeEstimate,
     fallbackReducibleAddress,
+    minReplacementFeeSat,
+    evictedDescendantsFeeSat,
   }: {
     originalTxObj: Transaction;
     total: BigNumber;
@@ -588,6 +609,8 @@ class Xpub {
     dustLimit: number;
     replacementVsizeEstimate?: number;
     fallbackReducibleAddress?: string;
+    minReplacementFeeSat?: number;
+    evictedDescendantsFeeSat?: number;
   }): Promise<void> {
     // Calculate original transaction's fee
     const originalInputValues = await Promise.all(
@@ -610,16 +633,18 @@ class Xpub {
       .integerValue(BigNumber.ROUND_CEIL)
       .toNumber();
 
+    // BIP125 rule 3 and 4: every evicted fee, plus relay fee for the replacement's size.
+    const evictedFee = originalFee + (evictedDescendantsFeeSat ?? 0);
+    const requiredFee = Math.max(evictedFee + minAbsoluteFeeIncrease, minReplacementFeeSat ?? 0);
     const actualFee = total.minus(outputsValue).toNumber();
-    const actualFeeIncrease = actualFee - originalFee;
-    if (actualFeeIncrease >= minAbsoluteFeeIncrease) {
+    if (actualFee >= requiredFee) {
       return;
     }
 
     // We need to increase the fee by reducing a wallet-controlled output.
     // Prefer explicit change output, but for cancel/send-max-like replacements
     // the wallet-controlled output can be the main recipient output to self.
-    const additionalFeeNeeded = minAbsoluteFeeIncrease - actualFeeIncrease;
+    const additionalFeeNeeded = requiredFee - actualFee;
     const changeOutput = outputs.find(o => o.isChange);
     const fallbackReducibleOutput =
       !changeOutput && fallbackReducibleAddress
@@ -627,13 +652,19 @@ class Xpub {
         : undefined;
     const reducibleOutput = changeOutput ?? fallbackReducibleOutput;
     if (!reducibleOutput) {
-      throw new Error(
+      throw new RbfInsufficientFunds(
         `RBF requires an additional ${additionalFeeNeeded} sats fee increase but there is no change output to reduce (e.g. send-max). Cannot build a valid replacement.`,
       );
     }
 
     const newChangeValue = reducibleOutput.value.minus(additionalFeeNeeded);
     if (newChangeValue.lt(dustLimit)) {
+      // Dropping the output must still cover the fee and leave at least one output.
+      if (newChangeValue.lt(0) || outputs.length === 1) {
+        throw new RbfInsufficientFunds(
+          `RBF requires an additional ${additionalFeeNeeded} sats fee increase, more than the ${reducibleOutput.value.toFixed()} sats output it can be taken from can pay. Cannot build a valid replacement.`,
+        );
+      }
       const changeIndex = outputs.indexOf(reducibleOutput);
       outputs.splice(changeIndex, 1);
     } else {

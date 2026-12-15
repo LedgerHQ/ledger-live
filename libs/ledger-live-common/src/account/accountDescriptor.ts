@@ -21,7 +21,7 @@ import {
   type Address,
   networkFromCurrencyId,
 } from "@domain/entity-network";
-import { fromDescriptorPath, toDescriptorPath } from "@domain/entity-derivation";
+import { fromDescriptorPath, toDescriptorPath } from "@domain/entity-derivation-path";
 import {
   getAccountDescriptorType,
   getCompositeAccountKey,

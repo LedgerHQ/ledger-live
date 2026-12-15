@@ -10,6 +10,7 @@
  * - After cancel confirmed: removeReplaced drops unconfirmed when confirmed replacement exists.
  * - Receiver: canceled (replaced) tx removed; unconfirmed can stay until 2 hours.
  * - Single UTXO and multiple UTXO account fixtures.
+ * - Funds checks: speed-up and cancel are offered only when the replacement builds.
  */
 import BigNumber from "bignumber.js";
 import { emptyHistoryCache } from "@ledgerhq/ledger-wallet-framework/account/index";
@@ -21,6 +22,7 @@ import type { Account as WalletAccount } from "@ledgerhq/wallet-btc/index";
 import type { BitcoinCoinConfig } from "@ledgerhq/coin-bitcoin/config";
 import { buildRbfCancelTx, buildRbfSpeedUpTx } from "./buildRbfTransaction";
 import { getEditTransactionPatch } from "./getEditTransactionPatch";
+import { hasMinimumFundsToCancel, hasMinimumFundsToSpeedUp } from "./hasMinimumFunds";
 import { buildTransaction } from "@ledgerhq/coin-bitcoin/buildTransaction";
 import { removeReplaced } from "@ledgerhq/coin-bitcoin/synchronisation";
 import type {
@@ -543,5 +545,86 @@ describe("RBF replace and cancel integration (multiple UTXOs)", () => {
       account: bitcoinAccount,
     });
     expect(patch.recipient).toBe(patch.changeAddress);
+  });
+});
+
+describe("funds checks against the replacement build", () => {
+  const FUNDING = 20_000;
+  const PAYMENT = 5_000;
+
+  async function replacing({ amountToExternal, changeAmount }: Record<string, number>) {
+    const fixture = buildRbfFixtureTxs({
+      externalRecipient: EXTERNAL_RECIPIENT,
+      changeAddress: CHANGE_ADDRESS,
+      amountToExternal,
+      changeAmount,
+      fundingOutputValue: FUNDING,
+    });
+    const walletAccount = await new BitcoinLikeWallet().generateAccount(
+      {
+        xpub: "xpub6CUGRUonZSQ4TWtTMmzXdrXDtypWKiKrhko4egpiMZbpiaQL2jkwSB1icqYh2cfDfVxdx4df189oLKnC5fSwqPfgyP3hooxujYzAu3fDVmz",
+        path: "44'/0'",
+        index: 0,
+        currency: "bitcoin",
+        network: "mainnet",
+        derivationMode: DerivationModes.LEGACY,
+      },
+      walletBtcCurrencyById("bitcoin", {
+        explorerId: "btc",
+        explorer: { url: "https://explorers.api.live.ledger.com" },
+      }),
+    );
+    walletAccount.xpub.explorer = createMockExplorer({
+      [fixture.fundingTxIdHex]: fixture.fundingTxHex,
+      [fixture.originalTxId]: fixture.rbfTxHex,
+      [fixture.cancelTxId]: fixture.cancelTxHex,
+    }) as unknown as typeof walletAccount.xpub.explorer;
+    const pending = (hash: string, recipient: string, value: number, spendable = 0) => {
+      const mainAccount = {
+        ...createBitcoinAccount(walletAccount, { hash, recipients: [recipient], value }),
+        spendableBalance: new BigNumber(spendable),
+      };
+      return { mainAccount, transactionToUpdate: { replaceTxId: hash } as BtcTransaction };
+    };
+    return { fixture, walletAccount, pending };
+  }
+
+  it("allows a speed-up before a sync stores the original's change address", async () => {
+    const { fixture, walletAccount, pending } = await replacing({
+      amountToExternal: PAYMENT,
+      changeAmount: 10_000,
+    });
+
+    expect(walletAccount.xpub.storage.getUniquesAddresses({})).toEqual([]);
+    await expect(
+      hasMinimumFundsToSpeedUp(pending(fixture.originalTxId, EXTERNAL_RECIPIENT, PAYMENT)),
+    ).resolves.toBe(true);
+  });
+
+  it("refuses a cancel whose only output would fall below the dust limit of the build", async () => {
+    // The extra fee leaves 603 sats: above dust for one output (576), below it with change (678).
+    const inGap = await replacing({ amountToExternal: 2_000, changeAmount: 400 });
+    const aboveDust = await replacing({ amountToExternal: 2_000, changeAmount: 600 });
+
+    await expect(
+      hasMinimumFundsToCancel(inGap.pending(inGap.fixture.originalTxId, EXTERNAL_RECIPIENT, 2_000)),
+    ).resolves.toBe(false);
+    await expect(
+      hasMinimumFundsToCancel(
+        aboveDust.pending(aboveDust.fixture.originalTxId, EXTERNAL_RECIPIENT, 2_000),
+      ),
+    ).resolves.toBe(true);
+  });
+
+  it("refuses a speed-up of a pending cancel, whatever the spendable balance", async () => {
+    const { fixture, pending } = await replacing({
+      amountToExternal: PAYMENT,
+      changeAmount: 10_000,
+    });
+    // Its only output is the amount it sends, so no output is left to pay the extra fee.
+    const pendingCancel = pending(fixture.cancelTxId, CHANGE_ADDRESS, FUNDING - 5_000, 100_000_000);
+
+    await expect(hasMinimumFundsToSpeedUp(pendingCancel)).resolves.toBe(false);
+    await expect(hasMinimumFundsToCancel(pendingCancel)).resolves.toBe(true);
   });
 });

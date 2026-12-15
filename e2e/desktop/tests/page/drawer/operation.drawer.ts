@@ -2,6 +2,11 @@ import { step } from "tests/misc/reporters/step";
 import { Drawer } from "tests/component/drawer.component";
 import type { ClickedHistoryOperationSnapshot } from "tests/page/history.page";
 
+type ExpectDrawerInfosOptions = {
+  accountName: string;
+  status: string;
+};
+
 export class OperationDrawer extends Drawer {
   readonly transactionIdLabel = this.page.getByTestId("operation-id-label");
   readonly transactionIdValue = this.page.getByTestId("operation-id");
@@ -27,7 +32,8 @@ export class OperationDrawer extends Drawer {
   }
 
   @step("Verify drawer information")
-  async expectDrawerInfos(accountName: string, status: string) {
+  async expectDrawerInfos(options: ExpectDrawerInfosOptions) {
+    const { accountName, status } = options;
     await this.waitForDrawerToBeVisible();
     const transactionType = await this.transactionType.textContent();
     await this.softExpect(async soft => {

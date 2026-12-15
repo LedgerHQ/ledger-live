@@ -24,7 +24,7 @@ export function DeviceCard({ selectableDevice }: Readonly<DeviceCardProps>): Rea
   const deviceName = device.name ?? t("deviceIntentExecutor.connectDevice.common.ledgerDevice");
 
   return (
-    <Card type="info" disabled={!isAvailable}>
+    <Card type="interactive" disabled={!isAvailable} onPress={onSelect}>
       <CardHeader>
         <CardLeading>
           <Spot icon={getDeviceSymbolByModelId(device.deviceModelId)} disabled={!isAvailable} />

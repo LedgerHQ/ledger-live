@@ -1,7 +1,7 @@
 import { map } from "rxjs";
 import { AccountDescriptorSchema } from "@domain/entity-account-descriptor";
 import { CryptoCurrencyIdSchema } from "@domain/entity-currency-crypto";
-import type { AccountCandidate } from "@domain/entity-derivation";
+import type { AccountCandidate } from "@features/platform-account-discovery";
 import type { PolkadotCoinConfig } from "@ledgerhq/coin-polkadot/config";
 import { networkFromCurrencyId } from "@domain/entity-network";
 import { getCurrencyConfiguration } from "../../config";

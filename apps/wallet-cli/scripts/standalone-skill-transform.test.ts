@@ -187,23 +187,22 @@ describe("stampSkillVersion", () => {
     expect(stamped).not.toContain(STANDALONE_INSTALL_LINE);
   });
 
-  it("names the version and hands a newer binary over to its embedded skill", () => {
+  it("names the version and never hands over to the skill embedded in the binary", () => {
     const stamped = stampSkillVersion(rewriteSkillMd(sourceSkillMd()), "3.4.0");
     expect(stamped).toContain(
       "This copy documents wallet-cli 3.4.0. Before your first command, run `wallet-cli --version`",
     );
-    expect(stamped).toContain(
-      "if it prints a newer version, follow the skill embedded in that wallet-cli instead of this copy",
-    );
-    expect(stamped).toContain("(`wallet-cli skill retrieve wallet-cli-usage`)");
+    expect(stamped).not.toContain("skill embedded");
   });
 
-  it("has an older binary updated and checked against --help until then", () => {
+  it("has an older binary updated and any other one checked against --help", () => {
     const stamped = stampSkillVersion(rewriteSkillMd(sourceSkillMd()), "3.4.0");
     expect(stamped).toContain(
-      "if it prints an older version, tell the human to update wallet-cli with the install command above",
+      "If it prints an older version, tell the human to update wallet-cli with the install command above.",
     );
-    expect(stamped).toContain("check each command against its `--help`.");
+    expect(stamped).toContain(
+      "If it prints any other version, check each command against its `--help`, which wins over this copy.",
+    );
   });
 
   it("leaves the embedded copy, which is never stamped, unpinned", () => {

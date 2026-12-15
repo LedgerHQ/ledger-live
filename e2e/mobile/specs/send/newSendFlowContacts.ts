@@ -13,6 +13,7 @@ import { declareBroadcastAccounts } from "@e2e/helpers/exclusiveLock";
 import { importContacts } from "@e2e/bridge/server";
 import type { RunSendTestBaseOptions } from "@e2e/specs/send/send";
 import { FF_LWM_CONTACTS_ENABLED, FF_NEW_SEND_FLOW_ENABLED } from "@e2e/utils/featureFlagUtils";
+import { CONTACTS_INTRODUCTION_DISMISSED_SETTINGS } from "@e2e/utils/userdata";
 
 const SEND_VIA_CONTACT_MAIN_ADDRESS_ID = "e2e-send-via-contact-main";
 
@@ -62,7 +63,7 @@ async function initApp(
 
   await app.init({
     speculosApp: transaction.accountToDebit.currency.speculosApp,
-    userdata: "contacts",
+    settings: CONTACTS_INTRODUCTION_DISMISSED_SETTINGS,
     featureFlags: {
       ...FF_NEW_SEND_FLOW_ENABLED,
       ...FF_LWM_CONTACTS_ENABLED,

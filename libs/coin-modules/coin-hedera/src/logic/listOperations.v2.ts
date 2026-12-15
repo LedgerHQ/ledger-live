@@ -15,6 +15,7 @@ import type {
   HederaCoinConfig,
   EnrichedERC20Transfer,
   HederaMirrorToken,
+  HederaMirrorTokenTransfer,
   HederaMirrorTransaction,
   HederaOperationExtra,
   MergedTransaction,
@@ -31,10 +32,11 @@ import {
 } from "./utils";
 
 function getCommonMirrorOperationData(
-  rawTx: HederaMirrorTransaction,
+  mergedTx: MergedTransaction,
   useEncodedHash: boolean,
   useSyntheticBlocks: boolean,
 ) {
+  const rawTx = mergedTx.type === "mirror" ? mergedTx.data : mergedTx.data.mirrorTransaction;
   const date = new Date(Number.parseInt(rawTx.consensus_timestamp.split(".")[0], 10) * 1000);
   const hash = useEncodedHash
     ? base64ToUrlSafeBase64(rawTx.transaction_hash)
@@ -50,6 +52,11 @@ function getCommonMirrorOperationData(
     transactionId: rawTx.transaction_id,
     feesPayer,
     ...(memo && { memo }),
+    ...(mergedTx.type === "erc20" && {
+      gasConsumed: mergedTx.data.contractCallResult.gas_consumed,
+      gasLimit: mergedTx.data.contractCallResult.gas_limit,
+      gasUsed: mergedTx.data.contractCallResult.gas_used,
+    }),
   };
 
   return {
@@ -167,21 +174,27 @@ async function processERC20TokenTransfer({
       recipients: [recipientAddress],
       fee: new BigNumber(enrichedERC20Transfer.mirrorTransaction.charged_tx_fee),
       value: new BigNumber(transfer.amount),
-      extra: {
-        ...commonData.extra,
-        gasConsumed: enrichedERC20Transfer.contractCallResult.gas_consumed,
-        gasLimit: enrichedERC20Transfer.contractCallResult.gas_limit,
-        gasUsed: enrichedERC20Transfer.contractCallResult.gas_used,
-      },
     } satisfies Partial<Operation<HederaOperationExtra>>;
 
-    const tokenOperation = {
-      ...commonFields,
-      id: `${commonFields.hash}:${commonFields.type}:${tokenEvmAddress}`,
-      accountId: ledgerAccountId,
-    } satisfies Operation<HederaOperationExtra>;
+    const id = `${commonFields.hash}:${commonFields.type}:${tokenEvmAddress}`;
+    const sameTokenOperation = tokenOperations.find(op => op.id === id);
 
-    tokenOperations.push(tokenOperation);
+    if (sameTokenOperation) {
+      sameTokenOperation.value = sameTokenOperation.value.plus(commonFields.value);
+      sameTokenOperation.senders = [...new Set([...sameTokenOperation.senders, senderAddress])];
+
+      sameTokenOperation.recipients = [
+        ...new Set([...sameTokenOperation.recipients, recipientAddress]),
+      ];
+
+      continue;
+    }
+
+    tokenOperations.push({
+      ...commonFields,
+      id,
+      accountId: ledgerAccountId,
+    } satisfies Operation<HederaOperationExtra>);
   }
 
   // create FEES operation for outgoing ERC20 transfer
@@ -222,25 +235,32 @@ async function processHTSTokenTransfers({
   commonData: ReturnType<typeof getCommonMirrorOperationData>;
 }): Promise<{
   coinOperation: Operation<HederaOperationExtra> | undefined;
-  tokenOperation: Operation<HederaOperationExtra>;
+  tokenOperations: Operation<HederaOperationExtra>[];
 } | null> {
   const tokenTransfers = rawTx.token_transfers ?? [];
   if (tokenTransfers.length === 0) return null;
 
-  const tokenId = tokenTransfers[0].token_id;
-  const { type, value, senders, recipients } = parseTransfers(tokenTransfers, address);
   const { hash, fee, date, blockHeight, blockHash, hasFailed } = commonData;
   const extra = { ...commonData.extra };
 
-  let coinOperation: Operation<HederaOperationExtra> | undefined;
+  const transfersByTokenId = new Map<string, HederaMirrorTokenTransfer[]>();
+  for (const transfer of tokenTransfers) {
+    transfersByTokenId.set(transfer.token_id, [
+      ...(transfersByTokenId.get(transfer.token_id) ?? []),
+      transfer,
+    ]);
+  }
 
-  // Add main FEES coin operation for parent tx representing a token transfer (nonce > 0 means child transaction like TOKENWIPE)
-  if (type === "OUT" && rawTx.nonce === 0) {
-    coinOperation = {
-      id: `${hash}:FEES`,
+  const tokenOperations = [...transfersByTokenId].map(([tokenId, transfers]) => {
+    const { type, value, senders, recipients } = parseTransfers(transfers, address);
+
+    return {
+      id: `${hash}:${type}:${tokenId}`,
       accountId: ledgerAccountId,
-      type: "FEES",
-      value: fee,
+      contract: tokenId,
+      standard: "hts",
+      type,
+      value,
       recipients,
       senders,
       hash,
@@ -251,30 +271,65 @@ async function processHTSTokenTransfers({
       hasFailed,
       extra,
     } satisfies Operation<HederaOperationExtra>;
-  }
+  });
 
-  const tokenOperation = {
-    id: `${hash}:${type}:${tokenId}`,
-    accountId: ledgerAccountId,
-    contract: tokenId,
-    standard: "hts",
-    type,
-    value,
-    recipients,
-    senders,
-    hash,
-    fee,
-    date,
-    blockHeight,
-    blockHash,
-    hasFailed,
-    extra,
-  } satisfies Operation<HederaOperationExtra>;
+  let coinOperation: Operation<HederaOperationExtra> | undefined;
+  const outgoingTransfer = tokenOperations.find(op => op.type === "OUT");
+
+  // Add main FEES coin operation for parent tx representing a token transfer (nonce > 0 means child transaction like TOKENWIPE)
+  if (outgoingTransfer && rawTx.nonce === 0) {
+    coinOperation = {
+      id: `${hash}:FEES`,
+      accountId: ledgerAccountId,
+      type: "FEES",
+      value: fee,
+      recipients: outgoingTransfer.recipients,
+      senders: outgoingTransfer.senders,
+      hash,
+      fee,
+      date,
+      blockHeight,
+      blockHash,
+      hasFailed,
+      extra,
+    } satisfies Operation<HederaOperationExtra>;
+  }
 
   return {
     coinOperation,
-    tokenOperation,
+    tokenOperations,
   };
+}
+
+function hasHbarTransfer({
+  rawTx,
+  address,
+  fee,
+  feesPayer,
+  stakingReward,
+  hasERC20Fees,
+}: {
+  rawTx: HederaMirrorTransaction;
+  address: string;
+  fee: BigNumber;
+  feesPayer?: string | undefined;
+  stakingReward: BigNumber;
+  hasERC20Fees: boolean;
+}): boolean {
+  const isOwnFee = feesPayer === address;
+  const isTransfer = rawTx.name === HEDERA_TRANSACTION_NAMES.CryptoTransfer;
+  const isContractCall = rawTx.name === HEDERA_TRANSACTION_NAMES.ContractCall;
+  if (!isTransfer && !isContractCall) return false;
+
+  const { type, value } = parseTransfers(rawTx.transfers ?? [], address, stakingReward);
+  // A relayed ERC20 sender pays the gas, and its FEES operation already records it
+  const isRelayedERC20 = hasERC20Fees && !isOwnFee;
+  if (isRelayedERC20 && type === "OUT") return false;
+
+  const change = type === "OUT" ? value.negated() : value;
+  const ownFee = isOwnFee ? fee : new BigNumber(0);
+
+  return !change.plus(ownFee).isZero();
 }
 
 function processCoinTransfers({
@@ -379,7 +434,7 @@ async function processTransactionItem(
   const newTokenOperations: Operation<HederaOperationExtra>[] = [];
 
   const mirrorTx = mergedTx.type === "mirror" ? mergedTx.data : mergedTx.data.mirrorTransaction;
-  const commonData = getCommonMirrorOperationData(mirrorTx, useEncodedHash, useSyntheticBlocks);
+  const commonData = getCommonMirrorOperationData(mergedTx, useEncodedHash, useSyntheticBlocks);
 
   const stakingReward = calculateStakingReward(mirrorTx, address);
   const rewardOp = createStakingRewardOperation({
@@ -399,19 +454,42 @@ async function processTransactionItem(
         })
       : null;
 
-  if (mergedTx.type === "mirror") {
-    const htsTokenResult = await processHTSTokenTransfers({
-      rawTx: mirrorTx,
+  const tokenResult =
+    mergedTx.type === "mirror"
+      ? await processHTSTokenTransfers({
+          rawTx: mirrorTx,
+          address,
+          ledgerAccountId,
+          commonData,
+        })
+      : await processERC20TokenTransfer({
+          enrichedERC20Transfer: mergedTx.data,
+          evmAddress,
+          ledgerAccountId,
+          commonData,
+        });
+
+  if (tokenResult) newTokenOperations.push(...tokenResult.tokenOperations);
+
+  const hasHbar =
+    !tokenResult ||
+    hasHbarTransfer({
       address,
-      ledgerAccountId,
-      commonData,
+      stakingReward,
+      rawTx: mirrorTx,
+      fee: commonData.fee,
+      feesPayer: commonData.extra.feesPayer,
+      hasERC20Fees: mergedTx.type !== "mirror" && Boolean(tokenResult.coinOperation),
     });
 
-    if (htsTokenResult?.tokenOperation) newTokenOperations.push(htsTokenResult.tokenOperation);
-    if (htsTokenResult?.coinOperation) newCoinOperations.push(htsTokenResult.coinOperation);
+  const hasOwnFee = commonData.extra.feesPayer === address && !commonData.fee.isZero();
+  // NONE token operations are dropped, so a payer that moves no token would lose its fee
+  const hasTokenMove = tokenResult?.tokenOperations.some(op => op.type !== "NONE") ?? false;
+  const isFeeMissing = hasOwnFee && !hasTokenMove;
 
-    if (!htsTokenResult) {
-      const coinOps = processCoinTransfers({
+  if (hasHbar || isFeeMissing) {
+    newCoinOperations.push(
+      ...processCoinTransfers({
         rawTx: mirrorTx,
         address,
         ledgerAccountId,
@@ -419,19 +497,10 @@ async function processTransactionItem(
         mirrorTokens,
         stakingReward,
         stakingAnalysis,
-      });
-      newCoinOperations.push(...coinOps);
-    }
-  } else {
-    const erc20TokenResult = await processERC20TokenTransfer({
-      enrichedERC20Transfer: mergedTx.data,
-      evmAddress,
-      ledgerAccountId,
-      commonData,
-    });
-
-    if (erc20TokenResult.coinOperation) newCoinOperations.push(erc20TokenResult.coinOperation);
-    newTokenOperations.push(...erc20TokenResult.tokenOperations);
+      }),
+    );
+  } else if (tokenResult.coinOperation) {
+    newCoinOperations.push(tokenResult.coinOperation);
   }
 
   return { newCoinOperations, newTokenOperations };

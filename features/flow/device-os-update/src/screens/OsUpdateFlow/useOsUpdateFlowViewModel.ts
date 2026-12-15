@@ -25,7 +25,8 @@ export function useOsUpdateFlowViewModel({
   onClose,
   onReconnect,
 }: OsUpdateFlowProps) {
-  const isBootloaderRepair = mode === OsUpdateFlowMode.BOOTLOADER_REPAIR;
+  const isDeviceRecovery =
+    mode === OsUpdateFlowMode.BOOTLOADER_REPAIR || mode === OsUpdateFlowMode.OSU_RESUME;
   // Both modes run the orchestrator without a resolved OS update, as soon as the screen opens.
   const hasNoResolvedUpdate = mode !== undefined;
   const dispatch = useDispatch();
@@ -47,8 +48,8 @@ export function useOsUpdateFlowViewModel({
   const canRun = Boolean(connectedDevice && (latestOsUpdate || hasNoResolvedUpdate));
 
   const reconnectToMyLedger = useCallback(
-    () => onReconnect(isBootloaderRepair ? undefined : device),
-    [onReconnect, device, isBootloaderRepair],
+    () => onReconnect(isDeviceRecovery ? undefined : device),
+    [onReconnect, device, isDeviceRecovery],
   );
 
   useEffect(() => {
@@ -101,7 +102,7 @@ export function useOsUpdateFlowViewModel({
             analyticsModelId: getDeviceModel(modelId).analyticsModelId,
             wired: device.wired,
             mode,
-            updateCount: isBootloaderRepair ? undefined : osUpdates.length,
+            updateCount: isDeviceRecovery ? undefined : osUpdates.length,
             osVersionFrom: getLastSeenOsVersion(modelId),
             osVersionTo: latestOsUpdate?.finalFirmware.version,
             isStarted,
@@ -114,7 +115,7 @@ export function useOsUpdateFlowViewModel({
       modelId,
       device.wired,
       mode,
-      isBootloaderRepair,
+      isDeviceRecovery,
       osUpdates,
       latestOsUpdate,
       isStarted,

@@ -1,14 +1,81 @@
 # @domain/entity-account-balance-history
 
 > [!CAUTION]
-> **Status: UNSTABLE** — New package, API still being designed.
+> **Status: UNSTABLE** — API still being designed.
 
-The `balanceHistory` kind: the balance of each asset of an account over a range, for the account graph and its PnL.
+The `balanceHistory` kind: the balance of each asset of an account over a range, for graphs and PnL.
 
-- The query is `{ range, countervalue? }`: `range` is one of `day`, `week`, `month`, `year`, `all`, as the portfolio offers them; a read without a query gets `DEFAULT_BALANCE_HISTORY_RANGE`. The granularity of the points is the source's. `countervalue` asks for each point valued in that fiat at its date.
-- The result is `{ range, series }`: one `AssetBalanceHistory` per asset (`assetId`, `points`), the native coin first. Each point is `{ date, balance, countervalues? }`, oldest first, the last one being the current balance. Amounts are non-negative integers in the asset's smallest unit; `countervalues` holds, for the fiat ticker a `countervalue` query asks for, what `balance` was worth at `date` in that fiat's smallest unit.
-- A read without `countervalue` is crypto only: the graph and the PnL apply the rates of `@domain/entity-market-countervalues` when they read.
-- Stored by `AccountUUID`, then by range, as `{ revision, series, countervalueRevisions? }`: a read replaces the series of its range and keeps the others, unless an answer started later already stored that range (a read without a query and `{ range: DEFAULT_BALANCE_HISTORY_RANGE }` answer the same range). The result names its range, so equivalent queries land on it. A point keeps the countervalues it was stored with while its date and balance stay the same, and adds those of the new read; each point keeps, per fiat, the value of the latest answer that had it, whatever order the answers arrive in (`countervalueRevisions`, by asset, date and fiat).
-- `selectAccountBalanceHistory(state, accountUUID, range, countervalue?)`, `selectAccountAssetBalanceHistory`: with `countervalue`, each point carries only its value in that fiat, when known; without, none. Apps mount the slice at `accountBalanceHistories`.
+## Data
 
-Pending, the last error and the source stay in `accountData`, one status per query, as `accountDataQueryKey` writes it. See [the account data layer](../../../docs/account-models/data-layer.md).
+```ts
+// AccountDataRegistry
+balanceHistory: {
+  query: { range: "day" | "week" | "month" | "year" | "all"; countervalue?: FiatCurrencyTicker } | undefined; // undefined = "month"
+  result: { range: BalanceHistoryRange; series: AssetBalanceHistory[] }; // native coin first
+};
+
+type AssetBalanceHistory = {
+  assetId: CryptoOrTokenCurrencyId;
+  points: { date: DateTimeIso; balance: AmountStr; countervalues?: { [fiat]: AmountStr } }[]; // oldest first, last = current balance
+};
+
+// state.accountBalanceHistories: by account, then by range, each range from the latest answer
+{
+  "6f1c…": {
+    week: {
+      revision: 12,
+      series: [{ assetId: "bitcoin", points: [
+        { date: "2026-12-04T00:00:00Z", balance: "1000000", countervalues: { USD: "98000" } },
+        { date: "2026-12-11T09:12:44Z", balance: "1500000", countervalues: { USD: "151500" } },
+      ] }],
+    },
+  },
+}
+```
+
+## Usages
+
+### Account graph: switching range
+
+```mermaid
+sequenceDiagram
+  participant VM as account graph VM
+  participant H as useAccountData
+  participant S as accountBalanceHistories
+  VM->>H: ("balanceHistory", accountUUID, { range: "week", countervalue: "USD" })
+  H-->>S: week series stored, other ranges kept
+  VM->>S: selectAccountBalanceHistory(accountUUID, "week", "USD")
+  S-->>VM: AssetBalanceHistory[] valued in USD
+  Note over VM: user picks "year"
+  VM->>H: ("balanceHistory", accountUUID, { range: "year", countervalue: "USD" })
+  Note over H: own status per query, week stays cached
+```
+
+### Wallet graph and total balance: every account
+
+```mermaid
+sequenceDiagram
+  participant VM as portfolio VM
+  participant H as useAccountDataBatch
+  participant S as accountBalanceHistories
+  VM->>H: ("balanceHistory", all accountUUIDs, { range, countervalue })
+  H-->>S: one series set per account
+  VM->>S: selectWalletBalanceHistory(range, fiat)
+  Note over S: undefined until every account is read
+  S-->>VM: points summed per hour or day
+  Note over VM: total = last point, withheld while pending or on errors
+```
+
+The full selector is in [Using account models](../../../docs/account-models/usage.md#every-account-total-balance-and-wallet-graph).
+
+### Token graph: one asset
+
+```mermaid
+sequenceDiagram
+  participant VM as token page VM
+  participant S as accountBalanceHistories
+  VM->>S: selectAccountAssetBalanceHistory(accountUUID, range, assetId, fiat)
+  S-->>VM: AssetBalanceHistory of that asset
+```
+
+Mounted at `accountBalanceHistories`. Read status in [`accountData`](../account-data), flow in [the account data layer](../../../docs/account-models/data-layer.md).

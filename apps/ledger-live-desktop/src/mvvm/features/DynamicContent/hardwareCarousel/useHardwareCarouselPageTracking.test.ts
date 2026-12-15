@@ -1,3 +1,4 @@
+import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
 import { renderHook } from "tests/testSetup";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { useHardwareCarouselPageTracking } from "./useHardwareCarouselPageTracking";
@@ -17,8 +18,8 @@ describe("useHardwareCarouselPageTracking", () => {
       initialState: {
         settings: {
           devicesModelList: [DeviceModelId.nanoX],
-          sharePersonalizedRecommandations: true,
         },
+        settingsPrivacy: { ...settingsPrivacyInitialState, personalizedRecommendations: true },
       },
     });
 
@@ -35,8 +36,8 @@ describe("useHardwareCarouselPageTracking", () => {
       initialState: {
         settings: {
           devicesModelList: [DeviceModelId.nanoSP],
-          sharePersonalizedRecommandations: false,
         },
+        settingsPrivacy: { ...settingsPrivacyInitialState, personalizedRecommendations: false },
       },
     });
 
@@ -53,8 +54,8 @@ describe("useHardwareCarouselPageTracking", () => {
       initialState: {
         settings: {
           devicesModelList: [DeviceModelId.nanoX],
-          sharePersonalizedRecommandations: true,
         },
+        settingsPrivacy: { ...settingsPrivacyInitialState, personalizedRecommendations: true },
       },
     });
 
@@ -66,8 +67,8 @@ describe("useHardwareCarouselPageTracking", () => {
       initialState: {
         settings: {
           devicesModelList: [DeviceModelId.nanoS],
-          sharePersonalizedRecommandations: true,
         },
+        settingsPrivacy: { ...settingsPrivacyInitialState, personalizedRecommendations: true },
       },
     });
 
@@ -79,8 +80,8 @@ describe("useHardwareCarouselPageTracking", () => {
       initialState: {
         settings: {
           devicesModelList: [DeviceModelId.nanoX],
-          sharePersonalizedRecommandations: true,
         },
+        settingsPrivacy: { ...settingsPrivacyInitialState, personalizedRecommendations: true },
       },
     });
 
@@ -97,8 +98,8 @@ describe("useHardwareCarouselPageTracking", () => {
       initialState: {
         settings: {
           devicesModelList: [DeviceModelId.nanoS],
-          sharePersonalizedRecommandations: true,
         },
+        settingsPrivacy: { ...settingsPrivacyInitialState, personalizedRecommendations: true },
       },
     });
 
@@ -110,8 +111,8 @@ describe("useHardwareCarouselPageTracking", () => {
       initialState: {
         settings: {
           devicesModelList: [DeviceModelId.nanoSP, DeviceModelId.nanoX],
-          sharePersonalizedRecommandations: true,
         },
+        settingsPrivacy: { ...settingsPrivacyInitialState, personalizedRecommendations: true },
       },
     });
 

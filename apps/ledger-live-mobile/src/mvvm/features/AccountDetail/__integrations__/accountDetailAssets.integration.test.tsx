@@ -13,6 +13,12 @@ import { BASE_NAVIGATOR_ID, NavigatorName, ScreenName } from "~/const";
 import type { State } from "~/reducers/types";
 import AccountScreen from "../AccountScreen";
 import { ACCOUNT_DETAIL_TEST_IDS } from "../testIds";
+import {
+  XRP_ACCOUNT,
+  XRP_IOU_TOKEN_ACCOUNT,
+  XRP_MPT_TOKEN_ACCOUNT,
+  makeFrozenTokenAccount,
+} from "~/families/xrp/__mocks__/account.mock";
 
 function withBalance<T extends Account | TokenAccount>(account: T, balance: string): T {
   return { ...account, balance: new BigNumber(balance), spendableBalance: new BigNumber(balance) };
@@ -57,6 +63,14 @@ const xrpAccount = withBalance(
   "5000000",
 );
 
+const xrpWithFrozenIou: Account = {
+  ...withBalance(XRP_ACCOUNT, "5000000"),
+  subAccounts: [
+    withBalance(makeFrozenTokenAccount(XRP_IOU_TOKEN_ACCOUNT), "5"),
+    withBalance(XRP_MPT_TOKEN_ACCOUNT, "3"),
+  ],
+};
+
 const Stack = createNativeStackNavigator<BaseNavigatorStackParamList, typeof BASE_NAVIGATOR_ID>();
 
 type AssetDetailTarget = { screen?: string; params?: { currencyId?: string; source?: string } };
@@ -93,9 +107,21 @@ function renderAccount(
           ...withFlag,
           accounts: {
             ...withFlag.accounts,
-            active: [ethAccount, emptyBtcAccount, algorandAccount, stellarAccount, xrpAccount],
+            active: [
+              ethAccount,
+              emptyBtcAccount,
+              algorandAccount,
+              stellarAccount,
+              xrpAccount,
+              xrpWithFrozenIou,
+            ],
           },
-          settings: { ...withFlag.settings, blacklistedTokenIds, hideEmptyTokenAccounts },
+          settings: { ...withFlag.settings },
+          settingsAssetManagement: {
+            ...state.settingsAssetManagement,
+            blacklistedTokenIds: blacklistedTokenIds,
+            hideEmptyTokenAccounts: hideEmptyTokenAccounts,
+          },
         };
       },
     },
@@ -206,6 +232,29 @@ describe("AccountDetail assets", () => {
 
     const section = screen.getByTestId(ACCOUNT_DETAIL_TEST_IDS.assets);
     expect(within(section).queryByTestId(ACCOUNT_DETAIL_TEST_IDS.addAsset)).toBeNull();
+  });
+
+  it("tags a frozen XRPL token", async () => {
+    enableXrpTokenStandards(["iou", "mpt"]);
+    renderAccount(xrpWithFrozenIou);
+
+    const section = await screen.findByTestId(ACCOUNT_DETAIL_TEST_IDS.assets);
+    expect(
+      within(section).getByTestId(`assetItem-${XRP_IOU_TOKEN_ACCOUNT.token.name}-tag`),
+    ).toHaveTextContent("Frozen");
+  });
+
+  it("leaves an unfrozen XRPL token untagged", async () => {
+    enableXrpTokenStandards(["iou", "mpt"]);
+    renderAccount(xrpWithFrozenIou);
+
+    const section = await screen.findByTestId(ACCOUNT_DETAIL_TEST_IDS.assets);
+    expect(
+      within(section).getByTestId(`assetItem-${XRP_MPT_TOKEN_ACCOUNT.token.name}`),
+    ).toBeVisible();
+    expect(
+      within(section).queryByTestId(`assetItem-${XRP_MPT_TOKEN_ACCOUNT.token.name}-tag`),
+    ).toBeNull();
   });
 
   it("hides the section when the account has no activity", () => {

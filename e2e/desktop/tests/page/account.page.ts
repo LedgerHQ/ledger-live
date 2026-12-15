@@ -9,6 +9,11 @@ import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 import { isAccountDetailEnabled } from "tests/utils/featureFlagUtils";
 import { escapeRegExp } from "tests/utils/regExpUtils";
 
+type WaitForAccountHeaderNameOptions = {
+  headerName: string;
+  fallbackName?: string;
+};
+
 export class AccountPage extends AppPage {
   private readonly layout = new Layout(this.page);
   private readonly accountDetail = new AccountDetailPage(this.page);
@@ -250,7 +255,10 @@ export class AccountPage extends AppPage {
       await this.accountDetail.expectToken(account);
       return;
     }
-    await this.waitForAccountHeaderName(account.currency.name, account.currency.ticker);
+    await this.waitForAccountHeaderName({
+      headerName: account.currency.name,
+      fallbackName: account.currency.ticker,
+    });
   }
 
   @step("Expect `show more` button to show more operations")
@@ -311,11 +319,15 @@ export class AccountPage extends AppPage {
     const row = this.tokenRow(tokenAccount.currency.ticker);
     await this.revealTokenRow(row);
     await row.click();
-    await this.waitForAccountHeaderName(tokenAccount.currency.name, tokenAccount.currency.ticker);
+    await this.waitForAccountHeaderName({
+      headerName: tokenAccount.currency.name,
+      fallbackName: tokenAccount.currency.ticker,
+    });
   }
 
-  @step("Wait for account header name $0 to be visible")
-  async waitForAccountHeaderName(headerName: string, fallbackName?: string) {
+  @step("Wait for account header name $0.headerName to be visible")
+  async waitForAccountHeaderName(options: WaitForAccountHeaderNameOptions) {
+    const { headerName, fallbackName } = options;
     const pattern = fallbackName
       ? this.accountHeaderNamePattern(headerName, fallbackName)
       : this.accountHeaderNamePattern(headerName);

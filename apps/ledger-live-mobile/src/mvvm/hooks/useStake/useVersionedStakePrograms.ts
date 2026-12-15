@@ -48,6 +48,22 @@ export function getVersionedRedirects(
   };
 }
 
+const SOLANA_CURRENCY_ID = "solana";
+
+function withoutSolanaEarnRedirect(
+  stakePrograms: Features["stakePrograms"],
+): Features["stakePrograms"] {
+  const { params } = stakePrograms;
+  if (params?.redirects?.[SOLANA_CURRENCY_ID]?.platform !== "earn") {
+    return stakePrograms;
+  }
+
+  const redirects = Object.fromEntries(
+    Object.entries(params.redirects).filter(([currencyId]) => currencyId !== SOLANA_CURRENCY_ID),
+  );
+  return { ...stakePrograms, params: { ...params, redirects } };
+}
+
 /**
  * Hook that provides version-aware stake program features
  * This wrapper handles the versioned redirects logic and returns a standard Features["stakePrograms"] object
@@ -55,6 +71,7 @@ export function getVersionedRedirects(
  */
 export const useVersionedStakePrograms = (): Features["stakePrograms"] | null => {
   const rawStakePrograms = useFeature("stakePrograms");
+  const isSolStakingEnabled = useFeature("ptxEarnSolStaking")?.enabled ?? false;
 
   const appVersion = LiveConfig.instance.appVersion || "0.0.0";
   return useMemo(() => {
@@ -62,6 +79,7 @@ export const useVersionedStakePrograms = (): Features["stakePrograms"] | null =>
       return null;
     }
 
-    return getVersionedRedirects(rawStakePrograms, appVersion);
-  }, [rawStakePrograms, appVersion]);
+    const versioned = getVersionedRedirects(rawStakePrograms, appVersion);
+    return isSolStakingEnabled ? versioned : withoutSolanaEarnRedirect(versioned);
+  }, [rawStakePrograms, appVersion, isSolStakingEnabled]);
 };

@@ -24,7 +24,11 @@ function renderViewModel({
       innerWrapper: NotificationsPromptProvider,
       overrideInitialState: (state: State): State => ({
         ...state,
-        settings: { ...state.settings, blacklistedTokenIds, starredMarketCoins },
+        settings: { ...state.settings, starredMarketCoins },
+        settingsAssetManagement: {
+          ...state.settingsAssetManagement,
+          blacklistedTokenIds: blacklistedTokenIds,
+        },
       }),
     },
   );
@@ -96,7 +100,7 @@ describe("useAssetCoinOptionsViewModel", () => {
     const { result, store } = renderViewModel();
 
     act(() => result.current.onToggleHideFromPortfolio());
-    expect(store.getState().settings.blacklistedTokenIds).toContain(bitcoin.id);
+    expect(store.getState().settingsAssetManagement.blacklistedTokenIds).toContain(bitcoin.id);
     expect(track).toHaveBeenLastCalledWith(
       "button_clicked",
       expect.objectContaining({
@@ -106,7 +110,7 @@ describe("useAssetCoinOptionsViewModel", () => {
     );
 
     act(() => result.current.onToggleHideFromPortfolio());
-    expect(store.getState().settings.blacklistedTokenIds).not.toContain(bitcoin.id);
+    expect(store.getState().settingsAssetManagement.blacklistedTokenIds).not.toContain(bitcoin.id);
     expect(track).toHaveBeenLastCalledWith(
       "button_clicked",
       expect.objectContaining({

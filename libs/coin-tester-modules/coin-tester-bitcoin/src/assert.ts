@@ -1,9 +1,16 @@
 import { BitcoinAccount } from "@ledgerhq/coin-bitcoin/types";
 import { findUtxo } from "./utils";
 
-export function assertCommonTxProperties(prev: BitcoinAccount, curr: BitcoinAccount) {
-  const [latestOperation] = curr.operations;
+export function getNewOperation(prev: BitcoinAccount, curr: BitcoinAccount) {
+  const previousIds = new Set(prev.operations.map(({ id }) => id));
+  const newOperations = curr.operations.filter(({ id }) => !previousIds.has(id));
   expect(curr.operations.length - prev.operations.length).toBe(1);
+  expect(newOperations).toHaveLength(1);
+  return newOperations[0];
+}
+
+export function assertCommonTxProperties(prev: BitcoinAccount, curr: BitcoinAccount) {
+  const latestOperation = getNewOperation(prev, curr);
   expect(latestOperation.type).toBe("OUT");
   expect(curr.balance.toFixed()).toBe(prev.balance.minus(latestOperation.value).toFixed());
   return latestOperation;

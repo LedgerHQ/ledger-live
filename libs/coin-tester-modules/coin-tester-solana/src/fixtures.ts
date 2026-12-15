@@ -7,8 +7,8 @@ import {
 } from "@ledgerhq/ledger-wallet-framework/derivation";
 import { TokenAccount } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
-import { SolanaAccount } from "@ledgerhq/coin-solana/types";
-import { emptyStakingResources } from "@ledgerhq/coin-solana/logic";
+import type { SolanaAccount } from "@ledgerhq/live-common/families/solana/types";
+import { emptyStakingResources } from "@ledgerhq/live-common/families/solana/logic";
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
 import { setCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
 import { HttpResponse, bypass, http } from "msw";

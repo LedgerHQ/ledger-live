@@ -207,10 +207,10 @@ Each preset waives its remaining violators through `sliceSelectorsWaivers` in
 
 [`src/derivation-mirror.js`](src/derivation-mirror.js) compares the derivation tables of
 `libs/ledger-wallet-framework/src/derivation.ts` with their mirror in
-`domain/entity/derivation/src/modes.internals.ts`, and reports each table that differs on the file
+`domain/entity/derivation-mode/src/modes.internals.ts`, and reports each table that differs on the file
 being linted, so either side fails on its own. It reads the other file from disk with the
 TypeScript parser, loaded only for these two files. `base` turns it on as an error and `libs`
-inherits it. The [`@domain/entity-derivation` README](../../domain/entity/derivation/README.md#a-mirror-of-derivationts)
+inherits it. The [`@domain/entity-derivation-mode` README](../../domain/entity/derivation-mode/README.md#a-mirror-of-derivationts)
 says why both copies exist and how to change them.
 
 ### `coin-families/no-coin-specific-import`
@@ -412,5 +412,17 @@ app's `oxlint-suppressions.json` fails because the waivers replace oxlint's base
 `oxlint --suppress-all` must not hide a new import. An inline `oxlint-disable` or `eslint-disable` that names a
 `legacy-ui/*` rule in its rule list (not in its `-- explanation`) fails for the same reason, and so does
 one that names no rule when it covers a legacy import, or a `<UI.Flex />` element of a namespace import of one, in a file outside the folder waivers (a file waiver would otherwise let it hide a banned component).
+
+### `restricted-syntax/no-restricted-syntax`
+
+[`src/restricted-syntax.mts`](src/restricted-syntax.mts) is ESLint's `no-restricted-syntax`, which oxlint does not ship: each option is an esquery selector and the message reported on every node it matches. Desktop's `lint:guardrails` (`oxlint.guardrails.config.mts`) uses it for the `shell.openExternal` guard and the Send boundaries.
+
+The desktop config runs apart from the main lint, from `src/` so the app's `oxlint-suppressions.json` does not apply, with `eslint-disable` comments ignored. An `oxlint-disable` comment still applies: ESLint's `noInlineConfig` has no oxlint equivalent.
+
+### `i18next/no-literal-string`
+
+[`src/i18next.mts`](src/i18next.mts) loads [eslint-plugin-i18next](https://github.com/edvardchen/eslint-plugin-i18next) under oxlint. The plugin targets ESLint 8, so its rules get a context that adds `parserServices` and `getAncestors()`. Mobile's `lint:i18n` (`oxlint.i18n.config.mts`) runs it.
+
+The mobile config runs apart from the main lint, from `src/` so the app's `oxlint-suppressions.json` does not apply, with `eslint-disable` comments ignored. An `oxlint-disable` comment still applies: ESLint's `noInlineConfig` has no oxlint equivalent.
 
 Run the rules' tests with `nx run @support/lint:test`.

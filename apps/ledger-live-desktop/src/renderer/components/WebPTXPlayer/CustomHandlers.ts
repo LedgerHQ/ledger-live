@@ -11,6 +11,7 @@ import { Account, AccountLike, Operation } from "@ledgerhq/types-live";
 import type { Dispatch } from "redux";
 import React, { useCallback, useMemo } from "react";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
+import { useStakeDepositEstimateHandlers } from "LLD/hooks/useStakeDepositEstimateHandlers";
 import { closePlatformAppDrawer, openExchangeDrawer } from "~/renderer/actions/UI";
 import { getTrackingRouteLiveAppSource } from "../Web3AppWebview/analytics";
 import { track } from "@shared/analytics";
@@ -51,10 +52,12 @@ import type { InfoDialogParams } from "@ledgerhq/live-common/wallet-api/validati
 import { setPtxInfoDialog } from "~/renderer/reducers/ptxInfoDialog";
 import { createOpenActionDialogHandler } from "./actionDialogStore";
 import { createOpenActionMenuDialogHandler } from "./actionMenuDialogStore";
+import { useOperationDetailsHandlers } from "LLD/features/OperationDetails/hooks/useOperationDetailsHandlers";
 
 export function usePTXCustomHandlers(manifest: WebviewProps["manifest"], accounts: AccountLike[]) {
   const dispatch = useDispatch();
   const { setDrawer } = React.useContext(context);
+  const operationDetailsHandlers = useOperationDetailsHandlers();
   const { getRouteToPlatformApp } = useStake();
   const navigate = useNavigate();
   const { isEnabled } = useWalletFeaturesConfig("desktop");
@@ -63,6 +66,7 @@ export function usePTXCustomHandlers(manifest: WebviewProps["manifest"], account
     (id: FeatureId): Feature | null => featureFlagsMap[id] ?? null,
     [featureFlagsMap],
   );
+  const stakeDepositEstimateHandlers = useStakeDepositEstimateHandlers(accounts);
   const walletState = useSelector(walletSelector);
   const locale = useSelector(localeSelector);
   const counterValueCurrency = useSelector(counterValueCurrencySelector);
@@ -254,6 +258,7 @@ export function usePTXCustomHandlers(manifest: WebviewProps["manifest"], account
           },
         },
       }),
+      ...stakeDepositEstimateHandlers,
       "custom.navigate": async request => {
         const { action } = request.params || {};
 
@@ -403,6 +408,7 @@ export function usePTXCustomHandlers(manifest: WebviewProps["manifest"], account
         return Promise.resolve();
       },
       "custom.dialog.info": createDialogInfoHandler(dispatch),
+      ...operationDetailsHandlers,
     };
   }, [
     accounts,
@@ -410,6 +416,7 @@ export function usePTXCustomHandlers(manifest: WebviewProps["manifest"], account
     manifest,
     flags,
     getFeature,
+    stakeDepositEstimateHandlers,
     locale,
     counterValueCurrency,
     lastSeenDevice,
@@ -420,6 +427,7 @@ export function usePTXCustomHandlers(manifest: WebviewProps["manifest"], account
     getManifestById,
     getAccount,
     syncAccountsById,
+    operationDetailsHandlers,
   ]);
 }
 

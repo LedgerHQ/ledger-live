@@ -408,7 +408,7 @@ function renderDelegated(
     connectedDevice = device,
   }: {
     isDeviceOnboarded?: boolean;
-    onReconnectRequired?: (result: { updated: boolean }) => void;
+    onReconnectRequired?: (result: { updated?: boolean }) => void;
     currentSessionId?: string | null;
     connectedDevice?: typeof device;
   } = {},

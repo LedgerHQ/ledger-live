@@ -30,8 +30,8 @@ const mockedUseMaybeAccountUnit = jest.mocked(useMaybeAccountUnit);
 const mockedFormatCurrencyUnit = jest.mocked(formatCurrencyUnit);
 
 const initialState = {
-  counterValue: "USD",
-  locale: "en-US",
+  settings: { ...INITIAL_STATE_SETTINGS, locale: "en-US" },
+  settingsCurrency: { counterValue: "USD" },
 };
 
 describe("useAvailableBalance", () => {
@@ -43,9 +43,7 @@ describe("useAvailableBalance", () => {
     "should return no balance when no account provided (%s)",
     (account: null | undefined) => {
       const { result } = renderHook(() => useAvailableBalance(account), {
-        initialState: {
-          settings: { ...INITIAL_STATE_SETTINGS, ...initialState },
-        },
+        initialState,
       });
       expect(result.current).toBe("");
     },
@@ -61,9 +59,7 @@ describe("useAvailableBalance", () => {
       spendableBalance: new BigNumber(2),
     } as unknown as AccountLike;
     const { result } = renderHook(() => useAvailableBalance(account), {
-      initialState: {
-        settings: { ...INITIAL_STATE_SETTINGS, ...initialState },
-      },
+      initialState,
     });
     expect(result.current).toBe(`${counterValue}$`);
   });
@@ -80,9 +76,7 @@ describe("useAvailableBalance", () => {
         spendableBalance,
       } as unknown as AccountLike;
       const { result } = renderHook(() => useAvailableBalance(account), {
-        initialState: {
-          settings: { ...INITIAL_STATE_SETTINGS, ...initialState },
-        },
+        initialState,
       });
       expect(result.current).toBe(`${spendableBalance}$`);
     },
@@ -100,9 +94,7 @@ describe("useAvailableBalance", () => {
         spendableBalance,
       } as unknown as AccountLike;
       const { result } = renderHook(() => useAvailableBalance(account), {
-        initialState: {
-          settings: { ...INITIAL_STATE_SETTINGS, ...initialState },
-        },
+        initialState,
       });
       expect(result.current).toBe("");
     },
@@ -118,9 +110,7 @@ describe("useAvailableBalance", () => {
       spendableBalance: new BigNumber(99999),
     } as unknown as AccountLike;
     const { result } = renderHook(() => useAvailableBalance(account, "crypto", overrideBalance), {
-      initialState: {
-        settings: { ...INITIAL_STATE_SETTINGS, ...initialState },
-      },
+      initialState,
     });
     expect(result.current).toBe(`${overrideBalance}$`);
     expect(mockedFormatCurrencyUnit).toHaveBeenCalledWith(

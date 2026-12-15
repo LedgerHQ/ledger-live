@@ -5,7 +5,7 @@ import type {
   Page,
 } from "@ledgerhq/coin-module-framework/api/types";
 import { promiseAllBatched } from "@ledgerhq/coin-module-framework/promises";
-import { EXPLORER_TRANSFER_TYPES } from "../constants";
+import { EXPLORER_TRANSFER_TYPES, PROGRAM_ID } from "../constants";
 import { apiClient } from "../network/api";
 import {
   enrichPrivateRecords,
@@ -28,9 +28,9 @@ import type {
 import { lastBlock } from "./lastBlock";
 import {
   classifyAleoTokenType,
+  determineTransactionType,
   hasPublicAddress,
   isParsableTransferFunction,
-  resolveStakingOperationType,
   stripBatcherSuffix,
   toPrivateFeeOperation,
   toPrivateOperation,
@@ -72,38 +72,78 @@ function firstPageCursor({
   return minHeight > 0 ? { blockNumber: minHeight - 1 } : undefined;
 }
 
-// One row per transition, so a multi-transition transaction arrives as several rows. An addressed
-// row is the real transfer; ties break on `transition_id` so a replayed page picks the same row.
-function dedupeByTransaction(transitions: AleoPublicTransaction[]): AleoPublicTransaction[] {
-  const byTransactionId = new Map<string, AleoPublicTransaction>();
-
-  for (const tx of transitions) {
-    const current = byTransactionId.get(tx.transaction_id);
-
-    if (current) {
-      const candidateIsAddressed = hasPublicAddress(tx);
-      const currentIsAddressed = hasPublicAddress(current);
-      const isBetter =
-        candidateIsAddressed === currentIsAddressed
-          ? tx.transition_id < current.transition_id
-          : candidateIsAddressed;
-
-      if (!isBetter) continue;
-    }
-
-    byTransactionId.set(tx.transaction_id, tx);
-  }
-
-  return [...byTransactionId.values()];
-}
-
 function compareHash(a: string, b: string): number {
   if (a < b) return -1;
   if (a > b) return 1;
   return 0;
 }
 
-// A self-transfer owns both the output record and the change record, but produces one operation.
+// A wrap has an addressed transition per asset; a staking call has none, so one row stands in for it.
+// Sorted so both listing orders give the same operation ids.
+function groupByTransaction(transitions: AleoPublicTransaction[]): AleoPublicTransaction[][] {
+  const byTransactionId = new Map<string, AleoPublicTransaction[]>();
+
+  for (const tx of transitions) {
+    const rows = byTransactionId.get(tx.transaction_id) ?? [];
+    rows.push(tx);
+    byTransactionId.set(tx.transaction_id, rows);
+  }
+
+  return [...byTransactionId.values()].map(rows => {
+    rows.sort((a, b) => compareHash(a.transition_id, b.transition_id));
+    const addressed = rows.filter(hasPublicAddress);
+
+    return addressed.length > 0 ? addressed : rows.slice(0, 1);
+  });
+}
+
+// A split pays its fee out of the record it splits, so it books like a fee_private record.
+function isFeeRecord(record: AleoPrivateRecord): boolean {
+  if (record.function_name === EXPLORER_TRANSFER_TYPES.FEE_PRIVATE) return true;
+
+  return (
+    record.program_name === PROGRAM_ID.CREDITS &&
+    record.function_name === EXPLORER_TRANSFER_TYPES.SPLIT
+  );
+}
+
+// Both legs of a send to oneself net to 0, where a lone leg would read as a transfer.
+function toSelfSendLegs(operation: Operation, address: string): Operation[] {
+  function isOnlyAccount(addresses: string[]): boolean {
+    return addresses.length === 1 && addresses[0] === address;
+  }
+
+  const isSelfSend = isOnlyAccount(operation.senders) && isOnlyAccount(operation.recipients);
+  if (operation.tx.failed || !isSelfSend) return [operation];
+
+  const functionId = stripBatcherSuffix(String(operation.details?.functionId));
+
+  return (["OUT", "IN"] as const).map(type => {
+    return {
+      ...operation,
+      type,
+      details: {
+        ...operation.details,
+        transactionType: determineTransactionType(functionId, type),
+        ledgerOpType: type,
+      },
+    };
+  });
+}
+
+function setUniqueIds(operations: Operation[]): Operation[] {
+  const countById = new Map<string, number>();
+
+  return operations.map(operation => {
+    const id = `${operation.tx.hash}-${operation.type}`;
+    const count = countById.get(id) ?? 0;
+    countById.set(id, count + 1);
+
+    return { ...operation, id: count === 0 ? id : `${id}-${count}` };
+  });
+}
+
+// A self-transfer owns both the output record and the change record, but is one transfer.
 function isEarlierOutput(candidate: AleoPrivateRecord, current: AleoPrivateRecord): boolean {
   if (candidate.output_index !== current.output_index) {
     return candidate.output_index < current.output_index;
@@ -122,7 +162,6 @@ async function collectPrivateOperations({
   provableId,
   viewKey,
   publicTxIds,
-  inWindowTxIds,
   recordsFrom,
   recordsTo,
   tokenTypeByProgramName,
@@ -132,7 +171,6 @@ async function collectPrivateOperations({
   provableId: string;
   viewKey: string;
   publicTxIds: Set<string>;
-  inWindowTxIds: Set<string>;
   recordsFrom: number;
   recordsTo: number;
   tokenTypeByProgramName: ReadonlyMap<string, AleoTokenType>;
@@ -162,7 +200,7 @@ async function collectPrivateOperations({
     if (record.block_height < recordsFrom || record.block_height > recordsTo) continue;
 
     const transactionId = record.transaction_id.trim();
-    if (record.function_name === EXPLORER_TRANSFER_TYPES.FEE_PRIVATE) {
+    if (isFeeRecord(record)) {
       feeRecordByTransactionId.set(transactionId, record);
     }
 
@@ -177,11 +215,10 @@ async function collectPrivateOperations({
     }
   }
 
+  const listedTxIds = new Set([...publicTxIds, ...ownedRecordTxIds]);
+
   const feeOnlyRecords = [...feeRecordByTransactionId]
-    .filter(
-      ([transactionId]) =>
-        !inWindowTxIds.has(transactionId) && !ownedRecordTxIds.has(transactionId),
-    )
+    .filter(([transactionId]) => !listedTxIds.has(transactionId))
     .map(([, record]) => record);
 
   const [enriched, feeOperations] = await Promise.all([
@@ -223,14 +260,17 @@ type PublicTransactionWithDetails = {
   details: AleoPublicTransactionDetailsResponse;
 };
 
-function fetchTransactionDetails(
+async function fetchTransactionDetails(
   config: AleoCoinConfig,
-  transactions: AleoPublicTransaction[],
+  transactions: AleoPublicTransaction[][],
 ): Promise<PublicTransactionWithDetails[]> {
-  return promiseAllBatched(4, transactions, async rawTx => {
-    const details = await apiClient.getTransactionById(config, rawTx.transaction_id);
-    return { rawTx, details };
+  const withDetails = await promiseAllBatched(4, transactions, async rows => {
+    const details = await apiClient.getTransactionById(config, rows[0].transaction_id);
+
+    return rows.map(rawTx => ({ rawTx, details }));
   });
+
+  return withDetails.flat();
 }
 
 /**
@@ -274,7 +314,7 @@ async function resolveThirdPartyShieldRecipients({
     });
 
     if (transferArguments) {
-      recipients.set(transactionId, transferArguments.recipient);
+      recipients.set(rawTx.transition_id, transferArguments.recipient);
     }
   });
 
@@ -348,11 +388,8 @@ export async function listOperations({
     lastFullBlockRow && order === "desc" ? lastFullBlockRow.block_number : windowFrom;
   const recordsTo = lastFullBlockRow && order === "asc" ? lastFullBlockRow.block_number : windowTo;
 
-  const publicTransactions = dedupeByTransaction(inWindow).filter(
-    rawTx => config.enableStaking || resolveStakingOperationType(rawTx) === undefined,
-  );
-  const publicTxIds = new Set(publicTransactions.map(tx => tx.transaction_id));
-  const inWindowTxIds = new Set(inWindow.map(tx => tx.transaction_id));
+  const publicTransactions = groupByTransaction(inWindow);
+  const publicTxIds = new Set(inWindow.map(tx => tx.transaction_id));
 
   const [
     transactionsWithDetails,
@@ -367,7 +404,6 @@ export async function listOperations({
       provableId,
       viewKey,
       publicTxIds,
-      inWindowTxIds,
       recordsFrom,
       recordsTo,
       tokenTypeByProgramName,
@@ -381,8 +417,8 @@ export async function listOperations({
     ownedRecordTxIds,
   });
 
-  const operations = transactionsWithDetails.map(({ rawTx, details }) => {
-    const resolvedRecipient = shieldRecipients.get(rawTx.transaction_id);
+  const publicOperations = transactionsWithDetails.map(({ rawTx, details }) => {
+    const resolvedRecipient = shieldRecipients.get(rawTx.transition_id);
 
     return toPublicOperation({
       rawTx,
@@ -394,7 +430,10 @@ export async function listOperations({
       ...(resolvedRecipient && { resolvedRecipient }),
     });
   });
-  operations.push(...privateOperations);
+
+  const operations = [...publicOperations, ...privateOperations].flatMap(operation => {
+    return toSelfSendLegs(operation, address);
+  });
 
   const direction = order === "asc" ? 1 : -1;
   operations.sort(
@@ -403,7 +442,7 @@ export async function listOperations({
   );
 
   return {
-    items: operations,
+    items: setUniqueIds(operations),
     next: isLastPage || next === null ? undefined : encodeCursor(maxBlockHeight, next),
   };
 }

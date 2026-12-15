@@ -55,7 +55,8 @@ jobs:
       - name: install dependencies
         run: pnpm i --frozen-lockfile -F "ledger-live"
 
-      - name: exit prerelease mode
+      - name: exit prerelease mode (skipped when the release is already prepared)
+        if: hashFiles('.changeset/pre.json') != ''
         run: pnpm changeset pre exit
 
       - name: versioning

@@ -19,6 +19,8 @@ type SetRecipientAndContinueOptions = {
   memoTag?: string;
 };
 
+export type BalanceType = "public" | "private";
+
 type FeePaymentOptionFeeOptions = {
   optionId: string;
   fee: string;
@@ -30,6 +32,8 @@ type ExpectMemoRejectsNonNumericInputOptions = {
 };
 
 export default class NewSendFlowPage {
+  private readonly balanceTypeScreen = byId("balance-type-screen");
+  private readonly balanceTypeOption = (optionId: BalanceType) => byId(`balance-type-${optionId}`);
   private readonly recipientInput = byId("recipient-input");
   private readonly skipMemoContent = byId("send-skip-memo-content");
   private readonly skipMemoConfirm = byId("send-skip-memo-confirm");
@@ -52,6 +56,7 @@ export default class NewSendFlowPage {
   private readonly sponsoredFeeErrorShowing = (text: string) =>
     byIdAndText({ id: "send-sponsored-fee-error", text: wholeTextContaining(text) });
   private readonly feePaymentEntry = byId("send-fee-payment-entry");
+  private readonly feePaymentPendingSpinner = byId("send-fee-payment-pending-spinner");
   private readonly networkFeesValue = byId("send-network-fees-value");
   private readonly networkFeesSecondaryValue = byId("send-network-fees-secondary-value");
   private readonly sponsoredRentArriving = byId("send-sponsored-rent-arriving");
@@ -96,6 +101,20 @@ export default class NewSendFlowPage {
     }
     await app.account.navigateToTokenInAccount(tokenAccount);
     await app.account.tapSend();
+  }
+
+  async isBalanceTypeScreenVisible(timeout: number) {
+    return await this.balanceTypeScreen.isVisible(timeout);
+  }
+
+  async isRecipientInputVisible(timeout: number) {
+    return await this.recipientInput.isVisible(timeout);
+  }
+
+  @Step("Select balance type: {{{0}}}")
+  async selectBalanceType(optionId: BalanceType) {
+    await this.balanceTypeOption(optionId).tap();
+    await this.recipientInput.waitVisible();
   }
 
   @Step("Fill recipient address and continue: {{{0.address}}}")
@@ -179,6 +198,10 @@ export default class NewSendFlowPage {
 
   @Step("Open the fee payment options")
   async openFeePayment() {
+    // The entry shows, disabled, while the eligibility check is out: a tap then opens nothing.
+    // Before the check starts neither the entry nor its spinner exists, so wait for the entry first.
+    await this.feePaymentEntry.waitVisible();
+    await this.feePaymentPendingSpinner.waitNotVisible();
     await this.feePaymentEntry.tap();
     await this.feePaymentOptionsContent.waitFullyVisible();
   }

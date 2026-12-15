@@ -33,7 +33,7 @@ export const bootstrap: Bootstrap = {
   },
   appDirname: "/tmp/ledger-live-test/app",
   distributionChannel: "direct",
-  store: {},
+  liveAppStore: {},
 };
 
 export const db: jest.Mocked<DbBridge> = {
@@ -44,6 +44,7 @@ export const db: jest.Mocked<DbBridge> = {
   removeEncryptionKey: jest.fn().mockResolvedValue(undefined),
   isEncryptionKeyCorrect: jest.fn().mockResolvedValue(true),
   hasBeenDecrypted: jest.fn().mockResolvedValue(true),
+  saveNow: jest.fn().mockResolvedValue(undefined),
   resetAll: jest.fn().mockResolvedValue(undefined),
   reload: jest.fn().mockResolvedValue(undefined),
   cleanCache: jest.fn().mockResolvedValue(undefined),
@@ -90,6 +91,7 @@ export const power: jest.Mocked<PowerBridge> = {
 export const store: jest.Mocked<StoreBridge> = {
   set: jest.fn().mockResolvedValue(undefined),
   clear: jest.fn().mockResolvedValue(undefined),
+  clearLegacy: jest.fn().mockResolvedValue(undefined),
 };
 
 export const shell: jest.Mocked<ShellBridge> = {

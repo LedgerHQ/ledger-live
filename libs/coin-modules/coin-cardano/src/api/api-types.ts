@@ -72,6 +72,8 @@ export type APITransaction = {
   }>;
   certificate: TransactionCertificates;
   outputs: Array<{
+    // on-chain index; a failed tx's collateral return is not at its array position
+    index?: number;
     address: string;
     value: string;
     paymentKey: string;

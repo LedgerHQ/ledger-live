@@ -1,13 +1,8 @@
-import {
-  MemberCredentials,
-  Trustchain,
-  TrustchainSDK,
-  JWT,
-  TrustchainOutdated,
-} from "../trustchain-types";
+import type { Observable } from "rxjs";
+import type { CloudSyncAuth, CloudSyncKey, JWT } from "../cloud-sync-types";
+import { TrustchainOutdated } from "../trustchain-types";
 import { getCloudSyncApi } from "./api";
-import { Observable } from "rxjs";
-import { Cipher, makeCipher } from "./cipher";
+import { makeCipher } from "./cipher";
 
 export class CloudSyncInvalidPayload extends Error {
   override name = "CloudSyncInvalidPayload";
@@ -21,14 +16,12 @@ export type UpdateEvent<Data> =
   | { type: "pushed-data"; data: Data; version: number }
   | { type: "deleted-data" };
 
+/** Cloud Sync of one document: each call takes the stream's key and its auth. */
 export interface CloudSyncSDKInterface<Data> {
-  push(trustchain: Trustchain, memberCredentials: MemberCredentials, data: Data): Promise<void>;
-  pull(trustchain: Trustchain, memberCredentials: MemberCredentials): Promise<void>;
-  destroy(trustchain: Trustchain, memberCredentials: MemberCredentials): Promise<void>;
-  listenNotifications(
-    trustchain: Trustchain,
-    memberCredentials: MemberCredentials,
-  ): Observable<number>;
+  push(key: CloudSyncKey, auth: CloudSyncAuth, data: Data): Promise<void>;
+  pull(key: CloudSyncKey, auth: CloudSyncAuth): Promise<void>;
+  destroy(key: CloudSyncKey, auth: CloudSyncAuth): Promise<void>;
+  listenNotifications(key: CloudSyncKey, auth: CloudSyncAuth): Observable<number>;
 }
 
 /** only the envelope: validating the whole document here would let one bad slice break every module */
@@ -42,47 +35,35 @@ export class CloudSyncSDK<
   Data extends Record<string, unknown> = Record<string, unknown>,
 > implements CloudSyncSDKInterface<Data> {
   private readonly slug: string;
-  private readonly trustchainSdk: TrustchainSDK;
   private readonly getCurrentVersion: () => number | undefined;
   private readonly saveNewUpdate: (updateEvent: UpdateEvent<Data>) => Promise<void>;
-  private readonly cipher: Cipher<Data>;
   private readonly api: ReturnType<typeof getCloudSyncApi>;
 
   constructor({
     apiBaseUrl,
     slug,
-    trustchainSdk,
     getCurrentVersion,
     saveNewUpdate,
   }: {
     apiBaseUrl: string;
     slug: string;
-    trustchainSdk: TrustchainSDK;
     getCurrentVersion: () => number | undefined;
     saveNewUpdate: (event: UpdateEvent<Data>) => Promise<void>;
   }) {
     this.slug = slug;
-    this.trustchainSdk = trustchainSdk;
     this.getCurrentVersion = getCurrentVersion;
     this.saveNewUpdate = saveNewUpdate;
-    this.cipher = makeCipher(trustchainSdk);
     this.push = this.decorateMethod("push", this.push);
     this.pull = this.decorateMethod("pull", this.pull);
     this.destroy = this.decorateMethod("destroy", this.destroy);
     this.api = getCloudSyncApi(apiBaseUrl);
   }
 
-  async push(
-    trustchain: Trustchain,
-    memberCredentials: MemberCredentials,
-    data: Data,
-  ): Promise<void> {
+  async push(key: CloudSyncKey, auth: CloudSyncAuth, data: Data): Promise<void> {
     assertPayloadObject(data, "push");
-    const base64 = await this.cipher.encrypt(trustchain, data);
+    const base64 = await makeCipher<Data>(key).encrypt(data);
     const version = (this.getCurrentVersion() || 0) + 1;
-    const response = await this.trustchainSdk.withAuth(trustchain, memberCredentials, jwt =>
-      this.api.uploadData(jwt, this.slug, version, base64, trustchain),
-    );
+    const response = await auth(jwt => this.api.uploadData(jwt, this.slug, version, base64, key));
     switch (response.status) {
       case "updated":
         await this.saveNewUpdate({ type: "pushed-data", version, data });
@@ -92,9 +73,9 @@ export class CloudSyncSDK<
     }
   }
 
-  async pull(trustchain: Trustchain, memberCredentials: MemberCredentials): Promise<void> {
-    const response = await this.trustchainSdk.withAuth(trustchain, memberCredentials, jwt =>
-      this.api.fetchData(jwt, this.slug, this.getCurrentVersion(), trustchain),
+  async pull(key: CloudSyncKey, auth: CloudSyncAuth): Promise<void> {
+    const response = await auth(jwt =>
+      this.api.fetchData(jwt, this.slug, this.getCurrentVersion(), key),
     );
     switch (response.status) {
       case "no-data": {
@@ -108,7 +89,7 @@ export class CloudSyncSDK<
       case "up-to-date":
         break;
       case "out-of-sync": {
-        const json = await this.cipher.decrypt(trustchain, response.payload);
+        const json = await makeCipher<Data>(key).decrypt(response.payload);
         assertPayloadObject(json, "pull");
         const version = response.version;
         await this.saveNewUpdate({ type: "new-data", data: json, version });
@@ -117,24 +98,13 @@ export class CloudSyncSDK<
     }
   }
 
-  async destroy(trustchain: Trustchain, memberCredentials: MemberCredentials): Promise<void> {
-    await this.trustchainSdk.withAuth(trustchain, memberCredentials, jwt =>
-      this.api.deleteData(jwt, this.slug, trustchain),
-    );
+  async destroy(key: CloudSyncKey, auth: CloudSyncAuth): Promise<void> {
+    await auth(jwt => this.api.deleteData(jwt, this.slug, key));
     await this.saveNewUpdate({ type: "deleted-data" });
   }
 
-  listenNotifications(
-    trustchain: Trustchain,
-    memberCredentials: MemberCredentials,
-  ): Observable<number> {
-    const getFreshJwt = (): Promise<JWT> =>
-      this.trustchainSdk.withAuth(
-        trustchain,
-        memberCredentials,
-        jwt => Promise.resolve(jwt),
-        "refresh",
-      );
+  listenNotifications(_key: CloudSyncKey, auth: CloudSyncAuth): Observable<number> {
+    const getFreshJwt = (): Promise<JWT> => auth(jwt => Promise.resolve(jwt), "refresh");
     return this.api.listenNotifications(getFreshJwt, this.slug);
   }
 

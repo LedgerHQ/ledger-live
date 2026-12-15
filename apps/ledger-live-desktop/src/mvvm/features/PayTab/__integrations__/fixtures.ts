@@ -19,7 +19,10 @@ export const EMPTY_DESCRIPTION = "Start by depositing stablecoin to your wallet"
 export const FEATURE_TOUR_ROW = "Request payments";
 export const FEATURE_TOUR_CTA = "Explore Pay";
 
-export const onboardedState = { settings: { ...AFTER_ONBOARDING_STATE, counterValue: "USD" } };
+export const onboardedState = {
+  settings: { ...AFTER_ONBOARDING_STATE },
+  settingsCurrency: { counterValue: "USD" },
+};
 
 export const tourSeenState = {
   payCardFeatureTour: { ...payCardFeatureTourInitialState, hasSeenFeatureTour: true },

@@ -508,7 +508,10 @@ export class Currency {
 }
 
 // Currencies that derive through another coin's app, so the app name is not their CLI name.
-const CLI_CURRENCY_KEYWORDS = new Map<Currency, string>([[Currency.HYPERCORE, "hypercore"]]);
+const CLI_CURRENCY_KEYWORDS = new Map<Currency, string>([
+  [Currency.HYPERCORE, "hypercore"],
+  [Currency.OP, "optimism"],
+]);
 
 const CURRENCY_TEST_LABELS = new Map<Currency, string>([
   [Currency.BASE, "ETH (Base)"],

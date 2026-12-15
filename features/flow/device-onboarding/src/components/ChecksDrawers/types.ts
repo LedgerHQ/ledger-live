@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
+import type { InfoStateCta } from "@shared/ui-info-state";
 import type {
   FirmwareUpdateAvailableSlotProps,
   OnboardingDeviceModel,
   UnsupportedUpdateSlotProps,
 } from "../../model/ports";
-import type { ChecksDrawerProps } from "./useChecksDrawers";
+import type { ChecksDrawerProps, DrawerTracking } from "./useChecksDrawers";
 
 export type ChecksDrawerTestIds = Readonly<{
   allowSheet: string;
@@ -20,10 +21,28 @@ export type ChecksDrawersProps = Omit<ChecksDrawerProps, "allowSheet" | "firmwar
     allowSheet?: ChecksDrawerProps["allowSheet"];
     firmwareUpdate?: ChecksDrawerProps["firmwareUpdate"];
     testIds: ChecksDrawerTestIds;
+    /** Web only: false removes the error dialogs' close control and ignores Escape and outside clicks. */
+    dismissible?: boolean;
+  }>;
+
+export type ChecksInfoSheet = DrawerTracking &
+  Readonly<{
+    isOpen: boolean;
+    testID: string;
+    preset: "info" | "error";
+    title: string;
+    description?: string;
+    primaryCta: InfoStateCta;
+    secondaryCta?: InfoStateCta;
+    onDismiss: () => void;
+    showCloseButton?: boolean;
+    onHeaderClosePressed?: () => void;
   }>;
 
 export type ChecksDrawersViewProps = ChecksDrawersProps &
   Readonly<{
+    errorSheet: ChecksInfoSheet;
+    notGenuineSheet: ChecksInfoSheet;
     /** The model of the allow sheet's device: its animation and product name. */
     allowSheetDevice: OnboardingDeviceModel;
     renderFirmwareUpdateAvailable: (props: FirmwareUpdateAvailableSlotProps) => ReactNode;

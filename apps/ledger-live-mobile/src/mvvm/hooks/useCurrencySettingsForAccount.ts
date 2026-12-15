@@ -15,7 +15,8 @@ import type { State } from "~/reducers/types";
  */
 export function useCurrencySettingsForAccount(account: AccountLike) {
   const selector = useCallback(
-    (state: State) => currencySettingsForAccountSelector(state.settings, { account }),
+    (state: State) =>
+      currencySettingsForAccountSelector(state.settingsAssetManagement, { account }),
     [account],
   );
   return useSelector(selector);

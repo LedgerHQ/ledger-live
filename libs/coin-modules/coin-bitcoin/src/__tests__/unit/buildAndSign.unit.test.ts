@@ -5,12 +5,16 @@ import { buildAccountTx, signAccountTx } from "../../buildAndSign";
 import type { BitcoinSigner } from "../../signer";
 
 jest.mock("../../rbfFees", () => ({
-  getMinReplacementFeeSat: jest.fn(),
+  getReplacementFeeRequirement: jest.fn(),
   getTxInputOutpoints: jest.fn(),
 }));
-import { getMinReplacementFeeSat, getTxInputOutpoints } from "../../rbfFees";
+import { getReplacementFeeRequirement, getTxInputOutpoints } from "../../rbfFees";
 
-const mockedGetMinReplacementFeeSat = getMinReplacementFeeSat as jest.Mock;
+const mockedGetReplacementFeeRequirement = getReplacementFeeRequirement as jest.Mock;
+const requirement = (minFeeSat: number, descendantsFeeSat = 0) => ({
+  minFeeSat: new BigNumber(minFeeSat),
+  descendantsFeeSat: new BigNumber(descendantsFeeSat),
+});
 const mockedGetTxInputOutpoints = getTxInputOutpoints as jest.Mock;
 
 const p2wpkhScript = Buffer.concat([Buffer.from("0014", "hex"), Buffer.alloc(20, 0)]);
@@ -101,7 +105,7 @@ describe("buildAccountTx", () => {
   it("passes a positive replacement min fee when replacing an original tx", async () => {
     const account = makeAccount();
     mockedGetTxInputOutpoints.mockResolvedValue(new Set(["hash-in:0"]));
-    mockedGetMinReplacementFeeSat.mockResolvedValue(new BigNumber(1234));
+    mockedGetReplacementFeeRequirement.mockResolvedValue(requirement(1234));
 
     await buildAccountTx(jest.fn(), TEST_CONFIG, {
       ...baseBuildParams(account),
@@ -117,7 +121,7 @@ describe("buildAccountTx", () => {
   it("omits minReplacementFeeSat when the replacement fee resolves to zero", async () => {
     const account = makeAccount();
     mockedGetTxInputOutpoints.mockResolvedValue(new Set<string>());
-    mockedGetMinReplacementFeeSat.mockResolvedValue(new BigNumber(0));
+    mockedGetReplacementFeeRequirement.mockResolvedValue(requirement(0));
 
     await buildAccountTx(jest.fn(), TEST_CONFIG, {
       ...baseBuildParams(account),
@@ -127,6 +131,23 @@ describe("buildAccountTx", () => {
     const call = account.xpub.buildTx.mock.calls[0][1];
     expect(call.originalTxId).toBe("orig-tx");
     expect(call).not.toHaveProperty("minReplacementFeeSat");
+    expect(call).not.toHaveProperty("evictedDescendantsFeeSat");
+  });
+
+  it("passes the fees of the descendants the replacement evicts with the original", async () => {
+    const account = makeAccount();
+    mockedGetTxInputOutpoints.mockResolvedValue(new Set<string>());
+    mockedGetReplacementFeeRequirement.mockResolvedValue(requirement(878, 141));
+
+    await buildAccountTx(jest.fn(), TEST_CONFIG, {
+      ...baseBuildParams(account),
+      originalTxId: "orig-tx",
+    });
+
+    expect(account.xpub.buildTx).toHaveBeenCalledWith(
+      expect.any(Function),
+      expect.objectContaining({ minReplacementFeeSat: 878, evictedDescendantsFeeSat: 141 }),
+    );
   });
 
   it("forwards a relay fee floor when provided", async () => {

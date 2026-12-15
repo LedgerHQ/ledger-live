@@ -19,7 +19,6 @@ type SellFlowTestOptions = TestMetaOptions & {
 
 export async function beforeAllFunction(options: ApplicationOptions) {
   await app.init({
-    userdata: options.userdata,
     speculosApp: options.speculosApp,
     cliCommands: options.cliCommands,
     featureFlags: options.featureFlags,
@@ -33,7 +32,6 @@ export function runNavigateToBuyFromPortfolioPageTest(options: BuySellTestOption
   describe("Buy and sell", () => {
     beforeAll(async () => {
       await beforeAllFunction({
-        userdata: "skip-onboarding",
         speculosApp: buySell.crypto.currency.speculosApp,
         cliCommands: [liveDataCommand(buySell.crypto)],
       });
@@ -54,7 +52,6 @@ export function runNavigateToBuyFromAccountPageTest(options: BuySellTestOptions)
   describe("Buy and sell", () => {
     beforeAll(async () => {
       await beforeAllFunction({
-        userdata: "skip-onboarding",
         speculosApp: buySell.crypto.currency.speculosApp,
         cliCommands: [liveDataCommand(buySell.crypto)],
       });
@@ -80,7 +77,6 @@ export function runNavigateToBuyFromMarketPageTest(options: BuySellTestOptions) 
   describe("Buy and sell", () => {
     beforeAll(async () => {
       await beforeAllFunction({
-        userdata: "skip-onboarding",
         speculosApp: buySell.crypto.currency.speculosApp,
         cliCommands: [liveDataCommand(buySell.crypto)],
       });
@@ -109,7 +105,6 @@ export function runNavigateToBuyFromAssetPageTest(options: BuySellTestOptions) {
   describe("Buy and sell", () => {
     beforeAll(async () => {
       await beforeAllFunction({
-        userdata: "skip-onboarding",
         speculosApp: buySell.crypto.currency.speculosApp,
         cliCommands: [liveDataCommand(buySell.crypto)],
       });
@@ -139,7 +134,6 @@ export function runSellFlowTest(options: SellFlowTestOptions) {
   describe("Buy and sell", () => {
     beforeAll(async () => {
       await beforeAllFunction({
-        userdata: "skip-onboarding",
         speculosApp: buySell.crypto.currency.speculosApp,
         cliCommands: [liveDataCommand(buySell.crypto)],
       });
@@ -160,7 +154,6 @@ export function runQueryParametersTest(options: BuySellTestOptions) {
   describe("Buy and sell", () => {
     beforeAll(async () => {
       await beforeAllFunction({
-        userdata: "skip-onboarding",
         speculosApp: buySell.crypto.currency.speculosApp,
         cliCommands: [liveDataCommand(buySell.crypto)],
       });

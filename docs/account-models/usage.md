@@ -10,7 +10,7 @@ The snippets type the store as `State`, the app's root state. Each app mounts th
 
 ## Hold the AccountUUID
 
-A screen holds the `AccountUUID`, for example from a route parameter, and passes it to the hooks: they resolve the descriptor from the slices that hold one, so the descriptor stays at the edges (the account data router and sources, discovery, the legacy bridge, wallet-cli, devtools), since its key is sensitive: the `accounts` slice, then the `discoveredAccounts` register of the accounts a scan found and the user has not added ([data layer](./data-layer.md#accounts-not-added-yet)). An account neither holds is not read.
+A screen holds the `AccountUUID`, for example from a route parameter, and passes it to the hooks: they resolve the descriptor from the slices that hold one, so the descriptor stays at the edges (the account data router and sources, discovery, the Add Account flow, the legacy bridge, wallet-cli, devtools), since its key is sensitive: the `accounts` slice, then the `discoveredAccounts` register of the accounts a scan found and the user has not added ([data layer](./data-layer.md#accounts-not-added-yet)). An account neither holds is not read.
 
 ```ts
 const { selectAccountUUIDByLegacyId } = accountsSlice.getSelectors(

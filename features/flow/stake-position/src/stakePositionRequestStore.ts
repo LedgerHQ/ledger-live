@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { StakePositionBusy } from "./errors";
 import {
+  getLastStakePositionRequestId,
   getReleasedStakePositionRequestId,
   getStakePositionRequest,
   releaseStakePositionRequest,
@@ -40,18 +41,38 @@ export function startSigningStakePosition(id: number): void {
   setStakePositionRequest({ ...request, phase: "signing" });
 }
 
-export function commitStakePosition(id: number): void {
+/** Whether the request could still take its signature: only then may the transaction go out. */
+export function commitStakePosition(id: number): boolean {
   const request = findRequest(id);
-  if (request === null || !isBeforeSignature(request.phase)) return;
+  if (request === null || !isBeforeSignature(request.phase)) return false;
 
   setStakePositionRequest({ ...request, phase: "committed" });
+  return true;
 }
 
 export function reopenStakePosition(id: number): void {
   const request = findRequest(id);
   if (request?.phase !== "signing" && request?.phase !== "committed") return;
 
+  // Its caller left while it was broadcast: nobody waits for it, so it must not offer another
+  // signature.
+  if (request.isWithdrawn) {
+    setStakePositionRequest(null);
+    request.resolve({ action: null });
+    return;
+  }
   setStakePositionRequest({ ...request, phase: "open" });
+}
+
+/**
+ * The intent of a request is spent once the dialog applied it. A dialog mounted again over the
+ * same request (the wallet locked and unlocked) must not apply it a second time.
+ */
+export function consumeStakePositionIntent(id: number): void {
+  const request = findRequest(id);
+  if (request?.shown.intent === undefined) return;
+
+  setStakePositionRequest({ ...request, shown: { ...request.shown, intent: undefined } });
 }
 
 export function settleStakePosition(id: number, action: StakePositionAction): void {
@@ -91,14 +112,53 @@ function dismissOwnRequestOf(owner: symbol) {
   }
 }
 
+/**
+ * The caller left. A request not yet signed goes away. One signed or being broadcast goes on, so
+ * the broadcast is not interrupted and a success is still shown; it is marked, and goes away
+ * instead of opening again when the broadcast fails.
+ */
+function withdrawStakePosition(id: number): void {
+  const request = findRequest(id);
+  if (request?.phase === "committed") setStakePositionRequest({ ...request, isWithdrawn: true });
+  else dismissStakePosition(id);
+}
+
+/** The caller of a request: its end (a closed bridge session) withdraws its request. */
+export type StakePositionRequestOptions = Readonly<{ signal?: AbortSignal }>;
+
+function requestUntil(
+  input: StakePositionRequestInput & Readonly<{ origin: StakePositionOrigin }>,
+  owner: symbol,
+  signal: AbortSignal | undefined,
+): Promise<StakePositionOpenResult> {
+  if (signal?.aborted) return Promise.resolve({ action: null });
+
+  const lastId = getLastStakePositionRequestId();
+  const result = requestStakePosition(input, owner);
+  const id = getLastStakePositionRequestId();
+  if (signal === undefined || id === lastId) return result;
+
+  const onAbort = () => withdrawStakePosition(id);
+  const stopListening = () => signal.removeEventListener("abort", onAbort);
+  signal.addEventListener("abort", onAbort);
+  result.then(stopListening, stopListening);
+  return result;
+}
+
 export function useStakePositionRequester(
   origin: StakePositionOrigin,
-): (input: StakePositionRequestInput) => Promise<StakePositionOpenResult> {
+): (
+  input: StakePositionRequestInput,
+  options?: StakePositionRequestOptions,
+) => Promise<StakePositionOpenResult> {
   const [owner] = useState(() => Symbol("stake position requester"));
 
   useEffect(() => () => dismissOwnRequestOf(owner), [owner]);
 
-  return useCallback(input => requestStakePosition({ ...input, origin }, owner), [origin, owner]);
+  return useCallback(
+    (input, options) => requestUntil({ ...input, origin }, owner, options?.signal),
+    [origin, owner],
+  );
 }
 
 function ignoreBusy(error: unknown) {

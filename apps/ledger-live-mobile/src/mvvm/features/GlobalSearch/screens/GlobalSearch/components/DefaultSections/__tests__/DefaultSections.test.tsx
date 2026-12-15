@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@tests/test-renderer";
+import { render, screen, withFlagOverrides } from "@tests/test-renderer";
 import type { StockSuggestion } from "@features/platform-aggregated-assets";
 import type { MarketAssetDisplayData } from "LLM/components/AssetListItem";
 import { DefaultSections } from "..";
@@ -29,7 +29,12 @@ const sections = {
   stocks: [stock("aapl", "AAPL"), stock("tsla", "TSLA")],
 };
 
-const renderSections = (overrides = {}) => {
+const PERPS_ENABLED = withFlagOverrides({
+  entryPointsServices: { enabled: true, params: { services: ["perps"] } },
+  ptxPerpsLiveAppMobile: { enabled: true },
+});
+
+const renderSections = (overrides = {}, overrideInitialState?: typeof PERPS_ENABLED) => {
   const props = {
     sections,
     isLoading: false,
@@ -37,9 +42,10 @@ const renderSections = (overrides = {}) => {
     onSeeAll: jest.fn(),
     onAssetPress: jest.fn(),
     onStockPress: jest.fn(),
+    onOpenPerps: jest.fn(),
     ...overrides,
   };
-  return { props, ...render(<DefaultSections {...props} />) };
+  return { props, ...render(<DefaultSections {...props} />, { overrideInitialState }) };
 };
 
 describe("DefaultSections", () => {
@@ -69,6 +75,22 @@ describe("DefaultSections", () => {
 
     await user.press(screen.getByTestId("global-search-stock-aapl"));
     expect(props.onStockPress).toHaveBeenCalledWith(sections.stocks[0]);
+  });
+
+  it("shows the perps entries and opens perps from a tapped entry when the services are on", async () => {
+    const { props, user } = renderSections({}, PERPS_ENABLED);
+
+    expect(screen.getByTestId("global-search-perps-item-bitcoin")).toBeVisible();
+    expect(screen.getByTestId("global-search-perps-item-ethereum")).toBeVisible();
+
+    await user.press(screen.getByTestId("global-search-perps-item-ethereum"));
+    expect(props.onOpenPerps).toHaveBeenCalledTimes(1);
+  });
+
+  it("hides the perps entries when the services are off", () => {
+    renderSections();
+
+    expect(screen.queryByTestId("global-search-perps-section")).toBeNull();
   });
 
   it("shows skeletons while loading", () => {

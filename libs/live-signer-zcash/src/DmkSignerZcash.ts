@@ -20,6 +20,9 @@ import {
   UNSUPPORTED_V6_TRANSACTION_ERROR_CODE,
   UNSUPPORTED_V6_TRANSACTION_ERROR_TAG,
   UnsupportedV6SourceTransaction,
+  UNSUPPORTED_V7_TRANSACTION_ERROR_CODE,
+  UNSUPPORTED_V7_TRANSACTION_ERROR_TAG,
+  UnsupportedV7SourceTransaction,
   USER_ADDRESS_REFUSED_ERROR_CODE,
   USER_ADDRESS_REFUSED_ERROR_TAG,
   UserAddressRefusedOnDevice,
@@ -108,6 +111,12 @@ export class DmkSignerZcash implements ZcashSigner {
           ? details.message
           : undefined,
       );
+    }
+    if (
+      details.errorCode === UNSUPPORTED_V7_TRANSACTION_ERROR_CODE ||
+      details._tag === UNSUPPORTED_V7_TRANSACTION_ERROR_TAG
+    ) {
+      return new UnsupportedV7SourceTransaction();
     }
     if (
       details.errorCode === USER_ADDRESS_REFUSED_ERROR_CODE ||
@@ -314,6 +323,9 @@ export class DmkSignerZcash implements ZcashSigner {
       ...(arg.sigHashType !== undefined ? { sigHashType: arg.sigHashType } : {}),
       ...(arg.expiryHeight !== undefined ? { expiryHeight: arg.expiryHeight } : {}),
       ...(arg.network !== undefined ? { network: arg.network } : {}),
+      ...(arg.nu8ActivationHeight !== undefined
+        ? { nu8ActivationHeight: arg.nu8ActivationHeight }
+        : {}),
     };
 
     // `onDeviceStreaming` (declared on the arg for legacy parity) is intentionally

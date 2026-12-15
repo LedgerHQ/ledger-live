@@ -93,6 +93,8 @@ export type BitcoinCreateTransactionLike = {
    * from that network's activation heights. Mainnet when omitted.
    */
   network?: "mainnet" | "testnet";
+  /** From this height, the signer uses the NU8 consensus branch id on `network`. */
+  nu8ActivationHeight?: number;
   onDeviceStreaming?: (arg: { progress: number; total: number; index: number }) => void;
   onDeviceSignatureRequested?: () => void;
   onDeviceSignatureGranted?: () => void;

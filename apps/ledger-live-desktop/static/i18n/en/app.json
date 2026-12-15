@@ -3,6 +3,28 @@
     "completion": {
       "approve": "Approve on your device…",
       "pending": "Completing accounts…"
+    },
+    "flow": {
+      "scanning": "Looking for accounts…",
+      "selecting": "Select accounts",
+      "found": "{{count}} accounts",
+      "continue": "Continue",
+      "rescan": "Scan again",
+      "back": "Back",
+      "stop": "Stop",
+      "used": "Used",
+      "new": "New",
+      "selected": "Selected",
+      "nothingToAdd": "No accounts to add",
+      "alreadyEmpty": "This account is already in your wallet",
+      "regionRestricted": "This asset is not available in your region",
+      "scanFailed": "The scan could not finish",
+      "scanServerError": "Sorry, try again. The server could not handle your request. Please try again later or contact Ledger Support.",
+      "scanNetworkError": "Sorry, internet seems to be down. Please check your internet connection.",
+      "scanUnsupportedDerivation": "This account type is not supported for this asset.",
+      "scanUnsupportedCurrency": "This asset cannot be added yet.",
+      "completionFailed": "The accounts could not be completed",
+      "addFailed": "The accounts could not be added"
     }
   },
   "calendar": {
@@ -18,8 +40,8 @@
       },
       "broadcast": {
         "toast": {
-          "title": "Transaction sent !",
-          "text": "Click here to see operation details"
+          "title": "Transaction sent!",
+          "cta": "View details"
         }
       }
     },
@@ -1975,8 +1997,8 @@
     "marketTable": {
       "crypto": "Name",
       "price": "Market price",
-      "volume": "Volume",
-      "change": "Change",
+      "volume": "1D Volume",
+      "change": "Price change",
       "marketCap": "Market cap",
       "actions": "Actions",
       "menu": {
@@ -3172,6 +3194,177 @@
     "switchButton": "Switch to {{language}}",
     "no": "I prefer not to"
   },
+  "deviceOnboarding": {
+    "karaoke": {
+      "clickToContinue": "Click to continue",
+      "intro": {
+        "takeControl": "Your Ledger device is connected.",
+        "keysStayWithYou": "Now, let’s make it yours.",
+        "nothingMoves": "First, a quick Genuine Check.",
+        "setUp": "It cryptographically verifies your Ledger OS™ authenticity.",
+        "cta": "Start Genuine Check"
+      }
+    },
+    "checks": {
+      "close": "Close",
+      "synchronizing": {
+        "title": "Synchronizing..."
+      },
+      "idle": {
+        "title": "Ledger Genuine Check",
+        "description": "This cryptographic check verifies the authenticity of Ledger OS™ installed on this device.",
+        "cta": "Start Genuine Check"
+      },
+      "checking": {
+        "title": "Ledger Genuine Check",
+        "description": "This is a cryptographic test that confirms the Ledger OS installed on this device is authentic.",
+        "cta": "Checking..."
+      },
+      "updating": {
+        "title": "Ledger OS update available",
+        "description": "Install the latest Ledger OS now, or skip it and finish checking your device.",
+        "installCta": "Install Ledger OS update",
+        "skipCta": "Skip Ledger OS update"
+      },
+      "succeeded": {
+        "title": "Ledger OS is authentic and up to date",
+        "genuineTitle": "Ledger OS is authentic but not up to date",
+        "cta": "Continue"
+      },
+      "network": {
+        "title": "Network error",
+        "description": "Check your internet connection. Contact Ledger Support if the problem continues."
+      }
+    },
+    "continueOnDevice": {
+      "title": "Continue on your {{productName}}",
+      "description": "Follow the instructions displayed on your Secure Screen."
+    },
+    "syncOffer": {
+      "title": "Sync your wallet",
+      "description": "Keep your balance and portfolio in sync when switching phones or using a computer.",
+      "learnMore": "Learn more",
+      "activate": "Activate",
+      "skip": "Skip for now",
+      "success": {
+        "title": "Sync complete",
+        "cta": "Continue"
+      }
+    },
+    "skipLedgerSync": {
+      "title": "Skip enabling sync?",
+      "description": "If you skip, you'll have to manually re-add all your crypto accounts if you ever switch to a new phone or computer. You can always enable it later from your Ledger Wallet settings.",
+      "confirm": "Yes, skip",
+      "goBack": "No, go back"
+    },
+    "quitConfirmation": {
+      "steps": {
+        "intro": "Introduction",
+        "checks": "Genuine & OS check",
+        "name": "Device name",
+        "pin": "PIN",
+        "setupChoice": "Setup choice",
+        "security": "Security setup",
+        "restore": "Restore access"
+      }
+    },
+    "setup": {
+      "connection": {
+        "reconnecting": {
+          "title": "Reconnecting to your {{productName}}",
+          "description": "Keep your {{productName}} on, unlocked, and connected via USB."
+        },
+        "failed": {
+          "title": "Couldn't connect to {{productName}}",
+          "description": "Make sure your {{productName}} is on, unlocked, and connected via USB, then try again.",
+          "retryCta": "Try again",
+          "helpCta": "Get help"
+        }
+      },
+      "info": {
+        "cards": {
+          "setupChoice": "Set up or restore?",
+          "recoveryPhrase": "What’s a Secret Recovery Phrase?",
+          "restoreChoice": "Choose a backup to restore from",
+          "recoveryKey": "What’s a Recovery Key?",
+          "restoreRecoveryKey": "What’s a Ledger Recovery Key?"
+        },
+        "faq": "View complete FAQ",
+        "setupChoice": {
+          "title": "Set up or restore?",
+          "newDevice": {
+            "title": "Set up as a new Ledger device",
+            "description": "It generates your Secret Recovery Phrase. Choose if you don’t already have one."
+          },
+          "restore": {
+            "title": "Restore from backup",
+            "description": "Restore using an existing backup: Secret Recovery Phrase, Recovery Key, or Ledger Recover.",
+            "descriptionWithoutRecoveryKey": "Restore using an existing backup: Secret Recovery Phrase or Ledger Recover."
+          }
+        },
+        "recoveryPhrase": {
+          "title": "Secret Recovery Phrase",
+          "description": "Your Secret Recovery Phrase is a unique list of 24 words generated securely by your Ledger device. It is a backup of your wallet and can restore access to your accounts if your device is lost, damaged, or replaced."
+        },
+        "restoreChoice": {
+          "recoveryPhrase": {
+            "title": "Secret Recovery Phrase",
+            "description": "Use the 12, 18 or 24 words you saved when setting up your wallet."
+          },
+          "recoveryKey": {
+            "title": "Ledger Recovery Key",
+            "description": "Use your offline, PIN-protected card to restore with a tap."
+          },
+          "recover": {
+            "title": "Ledger Recover subscription",
+            "description": "Verify your identity through your active subscription to restore access."
+          }
+        },
+        "recoveryKey": {
+          "title": "Ledger Recovery Key",
+          "description": "Keep a private spare key to your wallet. Your Secret Recovery Phrase is encrypted and backed up completely offline on a PIN-protected card, so you can restore access with a tap if your Ledger device is lost, damaged or replaced.",
+          "inTheBox": "A Recovery Key is included in the box of your device.",
+          "learnHowToUse": "Learn how to use"
+        }
+      },
+      "title": "Continue on your Ledger device",
+      "checks": {
+        "title": "Genuine & OS check",
+        "description": "Verifying your device",
+        "successDescription": "Your device is genuine and safe to use",
+        "notUpToDateDescription": "Your device is not up-to-date"
+      },
+      "genuine": {
+        "title": "Ledger Genuine Check",
+        "description": "Confirming Ledger OS is safe to use.",
+        "successDescription": "Ledger OS is genuine and safe to use."
+      },
+      "osCheck": {
+        "title": "Ledger OS version check",
+        "description": "Checking..."
+      },
+      "naming": {
+        "title": "Device name",
+        "description": "Give your {{productName}} a unique name"
+      },
+      "pin": {
+        "title": "PIN creation",
+        "description": "It prevents unwanted access"
+      },
+      "setupChoice": {
+        "title": "Set up choice"
+      },
+      "security": {
+        "title": "Security setup",
+        "description": "Secret Recovery Phrase",
+        "recoveryKeyDescription": "Recovery Key"
+      },
+      "restore": {
+        "title": "Restore access",
+        "recoveryPhraseDescription": "Secret Recovery Phrase"
+      }
+    }
+  },
   "deviceRename": {
     "title": "Rename {{ productName }}",
     "chooseName": "Choose a name",
@@ -3235,6 +3428,24 @@
     "amount": "Amount",
     "value": "Value",
     "header": "Account allocation ({{count}})"
+  },
+  "earlySecurityCheck": {
+    "genuineCheckErrorDrawer": {
+      "title": "Ledger Genuine Check error",
+      "description": "An error occurred while running the Ledger Genuine Check on {{productName}}.",
+      "retryCta": "Try again",
+      "cancelCta": "Cancel set up",
+      "notFoundEntity": {
+        "title": "Initiate Ledger Genuine Check again",
+        "description": "You must first disable \"My Ledger Provider\" setting. To disable it, open Ledger Wallet \"Settings\", select \"Experimental features\", and then toggle off \"My Ledger provider\".",
+        "settingsCta": "Go to settings"
+      }
+    },
+    "genuineCheckNonGenuineDrawer": {
+      "title": "This {{ productName }} failed the Ledger Genuine Check",
+      "description": "This {{productName}} is not safe to use. Please contact Ledger Support.",
+      "supportCta": "Contact Ledger Support"
+    }
   },
   "elrond": {
     "guardedAccountWarning": "If you have a guardian set on your account, you won't be able to successfully send transactions via Ledger Wallet.",
@@ -4348,7 +4559,6 @@
   },
   "xrp": {
     "addToken": {
-      "title": "Add token",
       "selectAsset": "Select asset",
       "noAssets": "No assets available",
       "review": {
@@ -4372,37 +4582,17 @@
       },
       "steps": {
         "token": {
-          "title": "Token",
-          "selectLabel": "Choose a token",
           "empty": "You've already added all assets available on XRPL for this account.",
-          "loadError": "The token list couldn't load.",
-          "info": "Adding a token sends a transaction that pays a network fee and reserves XRP while you hold the token. It appears in your transaction history."
+          "loadError": "The token list couldn't load."
         },
         "settings": {
-          "title": "Settings",
-          "limit": "Trust limit",
-          "max": "Max",
-          "limitInfo": "The trust limit is the most {{token}} your account accepts to hold. Turn on Max to use the highest limit the XRPL allows.",
           "maximum": "Maximum"
         },
         "review": {
-          "title": "Review",
-          "token": "Token",
-          "issuer": "Issuer",
-          "issuerFee": "Issuer fee",
-          "issuerFeeTooltip": "A percentage fee set by the asset's issuer, charged in this asset each time it's transferred.",
-          "issuerFeeError": "Couldn't fetch issuer fee details.",
-          "notEnoughReserve": "You need at least {{minimumAmount}} available to add this token.",
-          "receive": "Receive"
-        },
-        "connectDevice": {
-          "title": "Device"
+          "issuerFeeTooltip": "A percentage fee set by the asset's issuer, charged in this asset each time it's transferred."
         },
         "confirmation": {
-          "title": "Confirmation",
           "success": {
-            "title": "Request to add {{token}} sent",
-            "text": "It applies once the network confirms the transaction.",
             "cta": "View details"
           },
           "broadcastError": "Your transaction may have failed. Please wait a moment then check the transaction history before trying again."
@@ -4410,16 +4600,8 @@
       }
     },
     "tokenSettings": {
-      "title": "Token settings",
       "currentLimitZero": "Your limit is 0: you can't receive this token.",
-      "limitBelowBalance": "Your balance ({{balance}}) is above this limit. You won't be able to receive more of this asset.",
-      "steps": {
-        "confirmation": {
-          "success": {
-            "title": "Request to update {{token}} sent"
-          }
-        }
-      }
+      "limitBelowBalance": "Your balance ({{balance}}) is above this limit. You won't be able to receive more of this asset."
     },
     "manageAssets": {
       "cta": "Manage",
@@ -4471,37 +4653,10 @@
         "swap": "Go to swap"
       }
     },
-    "manageToken": {
-      "title": "Manage token",
-      "settings": {
-        "title": "Advanced settings",
-        "description": "Change the trust limit or rippling."
-      },
-      "remove": {
-        "description": "Close this trust line and get its XRP reserve back."
-      }
-    },
     "removeToken": {
-      "title": "Remove token",
       "pending": "Removal pending",
       "frozen": "This token is frozen",
-      "notAuthorized": "Your account isn't approved to send this token",
-      "steps": {
-        "review": {
-          "unlocked": "{{amount}} will be unlocked and available again.",
-          "info": "You won't be able to receive this token anymore. You can add it again later ({{amount}} will be locked again).",
-          "balanceLeft": "You still hold {{balance}}. Send your balance before removing this token.",
-          "send": "Send"
-        },
-        "connectDevice": {
-          "limitZero": "Your device will show a trust limit of 0. That's how the XRPL removes a token."
-        },
-        "confirmation": {
-          "success": {
-            "title": "Request to remove {{token}} sent"
-          }
-        }
-      }
+      "notAuthorized": "Your account isn't approved to send this token"
     },
     "tokenAccount": {
       "trustLimit": "Trust limit",
@@ -4516,8 +4671,7 @@
     "rippling": {
       "label": "Rippling",
       "on": "On",
-      "off": "Off",
-      "warning": "Turning this on allows other users' payments to move your balance between tokens with the same currency code. Only turn it on if you know what you're doing."
+      "off": "Off"
     },
     "send": {
       "issuerFee": "Issuer fee",
@@ -5728,7 +5882,7 @@
       },
       "hiddenTokens": {
         "title": "Hidden assets",
-        "description": "You can hide assets by going to the parent account then right-clicking on the asset and selecting 'Hide token'.",
+        "description": "You can select an asset, click on the three vertical dots and select 'Hide from portfolio'.",
         "manage": "Manage",
         "sheetTitle": "Hidden assets",
         "sheetDescription": "Remove an asset to display it in Ledger Wallet.",
@@ -6048,6 +6202,10 @@
         "launch": "Test lock screen",
         "assets": "Graphical assets"
       },
+      "hideExperimentalHeader": {
+        "title": "Hide Developer mode banner",
+        "description": "Hide the banner shown when experimental features are active."
+      },
       "jsThreadMonitor": {
         "title": "JS thread monitor",
         "description": "Toggle JS thread stall monitor overlay, showing thread responsiveness metrics."
@@ -6091,6 +6249,7 @@
       "deviceOnboardingQa": {
         "title": "Device onboarding (QA)",
         "connect": "Connect",
+        "preview": "Preview Setup screen",
         "machineInputs": {
           "offerSync": "Offer Ledger Sync",
           "connectSeededDevice": "Connect a seeded device",
@@ -6230,6 +6389,58 @@
         "summary": "Showing '{{animationKey}}' for {{deviceModel}}",
         "sameAnimationAs": "Same animation as {{animationKey}}"
       },
+      "infoState": {
+        "intro": "Local playground for the reusable info-state component.",
+        "controls": "Playground controls",
+        "sections": {
+          "preset": "Preset",
+          "size": "Size",
+          "visibility": "Visibility",
+          "copyStress": "Copy stress"
+        },
+        "presets": {
+          "illustration": "Illustration",
+          "spot": "Spot",
+          "success": "Success",
+          "error": "Error",
+          "info": "Info",
+          "text": "Text"
+        },
+        "visibility": {
+          "title": "Title",
+          "description": "Description",
+          "banner": "Banner",
+          "primaryCta": "Primary CTA",
+          "secondaryCta": "Secondary CTA"
+        },
+        "copyStress": {
+          "longTitle": "Long title",
+          "longDescription": "Long description"
+        },
+        "toggle": {
+          "on": "{{label}}: On",
+          "off": "{{label}}: Off"
+        },
+        "openPreview": "Open preview",
+        "openCyclePreview": "Open tone cycle preview",
+        "preview": {
+          "title": "{{preset}} state title",
+          "description": "Use this component for focused feedback and next-step guidance.",
+          "longTitle": "A longer title that validates the centered heading behavior when the info state is used in compact desktop surfaces",
+          "longDescription": "This longer description intentionally spans several lines in constrained desktop dialogs. It helps validate the body copy line height, centered alignment, vertical rhythm, and the transition into banners and actions.",
+          "banner": {
+            "title": "Important information",
+            "description": "This optional banner sits before the action stack."
+          },
+          "primaryCta": "Primary action",
+          "secondaryCta": "Secondary action"
+        },
+        "cycle": {
+          "title": "{{preset}} state",
+          "description": "Tap the primary action to cycle to the next tone without closing the preview.",
+          "next": "Next: {{preset}}"
+        }
+      },
       "back": "Back",
       "layout": {
         "grid": "Grid",
@@ -6267,6 +6478,7 @@
         "payContactSuccess": "Pay contact success",
         "sendSuccess": "Send success",
         "deviceIntentExecutor": "Device Intent Executor",
+        "connectNewDevice": "Connect new device",
         "infoState": "Info state playground",
         "deviceActionContent": "Device action content playground",
         "deviceOnboarding": "Device onboarding",
@@ -6274,6 +6486,7 @@
         "firmwareUpdate": "Firmware update",
         "installSetOfApps": "Install set of apps",
         "largeScreenUpsell": "Large-screen upsell",
+        "largeMover": "Large Mover",
         "customLockScreen": "Custom lock-screen",
         "postOnboarding": "Post-onboarding",
         "deviceSimulation": "Device simulation",
@@ -6311,8 +6524,7 @@
       "hide": "Hide",
       "show": "Show",
       "toast": {
-        "title": "You are now a developer !",
-        "text": "Welcome to wonderland"
+        "title": "You are now a developer!"
       },
       "userId": "User ID",
       "debugApps": "Allow debug apps",
@@ -6345,6 +6557,9 @@
             "description": "Hide the PRERELEASE watermark shown on nightly builds and the purple developer shortcuts in the top bar, for example to take clean screenshots.",
             "lockedReason": "The overlay only shows on nightly builds."
           }
+        },
+        "toasts": {
+          "noOperation": "Add an account that has at least one operation to open its details."
         }
       },
       "brazeTools": {
@@ -6353,6 +6568,14 @@
         "open": "Open",
         "modal": {
           "title": "Generate Local Braze Card",
+          "tabs": {
+            "inspect": "Inspect",
+            "notification": "Notification card",
+            "action": "Action card",
+            "portfolio": "Portfolio card",
+            "bottomPortfolio": "Bottom portfolio card",
+            "carousel": "Small card carousel"
+          },
           "add": "Add",
           "dismiss": "Dismiss all cards",
           "inspect": {
@@ -6842,17 +7065,6 @@
     "dusk": "Dusk",
     "dark": "Dark"
   },
-  "toastOverlay": {
-    "toastType": {
-      "announcement": "News",
-      "operation": "Operation",
-      "achievement": "Achievement Unlocked"
-    },
-    "groupedToast": {
-      "text": "You have {{count}} unread notifications",
-      "cta": "See details"
-    }
-  },
   "informationCenter": {
     "tabs": {
       "announcements": "News",
@@ -6878,6 +7090,12 @@
     }
   },
   "onboarding": {
+    "firmwareRecovery": {
+      "lookupFailed": {
+        "title": "We could not check your firmware",
+        "description": "Check your internet connection, then try again to resume the update on your Ledger."
+      }
+    },
     "drawers": {
       "pinHelp": {
         "title": "Secure your PIN",
@@ -8477,6 +8695,9 @@
     "ZcashSendTooLarge": {
       "title": "This amount is too large to send in one transaction: try sending it in smaller amounts"
     },
+    "ZcashV7FundsNotSpendable": {
+      "title": "Part of this balance was received in a newer transaction format this device cannot spend yet"
+    },
     "ZcashShieldedKeyMissing": {
       "title": "Activate your private balance first",
       "description": "This transfer needs the viewing key from your device. Activate your private balance to enable it."
@@ -8712,8 +8933,21 @@
       "title": "Enable Blind signing or Contract data in Ethereum app",
       "description": "On your device, open the Ethereum app's settings, turn on Blind signing, then retry."
     },
+    "EthAppTransactionSigningFailed": {
+      "title": "The Ethereum app couldn't sign this transaction",
+      "description": "Your device couldn't complete the signature. Please retry. If the problem persists, contact Ledger Support."
+    },
     "CeloAppPleaseEnableContractData": {
-      "title": "Please enable Contract data in the Celo app Settings"
+      "title": "The Celo app can't clear-sign this transaction",
+      "description": "Signing it requires Blind signing in the Celo app's settings."
+    },
+    "CeloAppTransactionSigningFailed": {
+      "title": "The Celo app couldn't sign this transaction",
+      "description": "Your device couldn't complete the signature. Please retry. If the problem persists, contact Ledger Support."
+    },
+    "CeloAppFeeCurrencyNotRecognized": {
+      "title": "The Celo app doesn't recognize this fee token",
+      "description": "Your device couldn't get this token's details to sign with it. Retry, or pay the fees in CELO instead."
     },
     "InvalidXRPTag": {
       "title": "Invalid XRP Destination tag"
@@ -8984,6 +9218,10 @@
     "CardanoMemoExceededSizeError": {
       "title": "Invalid memo size, maximum allowed is 64 characters",
       "description": "Cardano memo have a maximum limited size. Please reduce the size of the memo"
+    },
+    "CardanoSyncRequired": {
+      "title": "Account sync required",
+      "description": "Your ADA account needs to finish syncing before you can send or stake. Close this dialog, sync your account, then try again."
     },
     "ConcordiumMemoTooLong": {
       "title": "Memo exceeds maximum length",
@@ -10624,12 +10862,24 @@
       "cta": "Discover"
     },
     "borrowEntry": {
-      "title": "Crypto loans",
+      "title": "Crypto Loan",
       "cardTitle": "Borrow stablecoins",
       "cardDescription": "Borrow at competitive rates",
       "cta": "Explore"
     },
     "noDeviceTitle": "Your secure crypto wallet"
+  },
+  "borrowAssetCta": {
+    "loanTitle": "Borrow {{ticker}}"
+  },
+  "perpsAssetEntryPoints": {
+    "title": "Perpetuals",
+    "leverageUpTo": "Up to x{{leverage}}",
+    "banner": {
+      "title": "Trade with leverage",
+      "description": "Go long, go short with up to {{leverage}}x",
+      "cta": "Trade"
+    }
   },
   "servicesEntryPoints": {
     "perps": {
@@ -10637,7 +10887,7 @@
       "description": "Invest with leverage"
     },
     "borrow": {
-      "title": "Loans",
+      "title": "Crypto Loan",
       "description": "Borrow stablecoins"
     },
     "predictions": {
@@ -10695,7 +10945,6 @@
     "receive": "Receive",
     "buy": "Buy",
     "sell": "Sell",
-    "swap": "Swap",
     "connect": "Connect",
     "buyALedger": "Buy a Ledger"
   },
@@ -11425,7 +11674,7 @@
       "description": "Manage your Ledger device"
     },
     "contacts": {
-      "title": "Contacts",
+      "title": "Ledger Address Book",
       "description": "Manage your contacts"
     },
     "explore": "Explore all Ledger devices"
@@ -11726,16 +11975,54 @@
     }
   },
   "osUpdates": {
+    "banner": {
+      "deviceTooOld": {
+        "title": "Device firmware version too old to be updated. Contact Ledger Support for a replacement.",
+        "cta": "Contact support"
+      },
+      "wallet40": {
+        "title": {
+          "default": "OS update available",
+          "manager": "Ledger OS update available"
+        },
+        "version": "Version {{firmwareVersion}}",
+        "removeApps": "Uninstall all apps before updating",
+        "cta": "Update"
+      }
+    },
     "actions": {
       "cancelOsUpdate": "Cancel OS update",
       "close": "Close",
       "finish": "Finish"
+    },
+    "backupBanner": {
+      "title": "Saved settings found",
+      "description": "Apps and settings were not fully reinstalled on your device.",
+      "restore": "Reinstall",
+      "delete": "Discard"
+    },
+    "restoreConfirmation": {
+      "title": "Reinstall your saved settings?",
+      "description": "The apps and settings saved during your OS update will be reinstalled on your device. Any app or data added since then will be removed.",
+      "confirm": "Reinstall",
+      "cancel": "Cancel"
+    },
+    "deleteConfirmation": {
+      "title": "Discard your saved settings?",
+      "description": "The settings saved during your OS update, including Security Key credentials, won't be available anymore. You can still reinstall your apps from My Ledger with their default settings.",
+      "confirm": "Discard",
+      "cancel": "Cancel"
     },
     "closeConfirmation": {
       "title": "OS update is in progress",
       "description": "Your settings and apps may not be reinstalled properly if you cancel the update now.",
       "continue": "Continue OS update",
       "cancel": "Cancel OS update"
+    },
+    "bootloaderDiscovered": {
+      "title": "Device in Bootloader mode.",
+      "description": "Click on \"Continue\" to update it.",
+      "continue": "Continue"
     },
     "whatsNew": {
       "productName": "LedgerOS™",
@@ -11813,6 +12100,21 @@
       "description": "If this was a mistake, restart the update.",
       "restart": "Restart OS update",
       "cancel": "Cancel OS update"
+    }
+  },
+  "connectNewDevice": {
+    "discovering": {
+      "title": "Connect your Ledger device to your computer with the USB cable",
+      "description": "Make sure your Ledger device is unlocked.",
+      "select": "Connect",
+      "selectAriaLabel": "Connect {{deviceName}}",
+      "deviceNotFound": "I don’t see my device"
+    },
+    "connecting": {
+      "title": "Connecting..."
+    },
+    "connected": {
+      "title": "Connected to {{productName}}"
     }
   },
   "deviceIntentExecutor": {
@@ -12364,6 +12666,76 @@
     "withdrawTitle": "Withdraw",
     "currencies": "{{sendTicker}} → {{receiveTicker}}",
     "returnToPerps": "Return to Perps"
+  },
+  "stakePosition": {
+    "entry": {
+      "viewDetails": "View details"
+    },
+    "details": {
+      "title": "Earning {{currencyName}}",
+      "totalRewards": "Total rewards",
+      "currentBalance": "Current balance",
+      "sectionTitle": "Details",
+      "initialDeposit": "Initial deposit",
+      "apy": "Current APY",
+      "apyBadge": "{{apy}} {{type}}",
+      "status": "Transaction status",
+      "account": "Address",
+      "validator": "Validator"
+    },
+    "status": {
+      "active": "Active",
+      "activating": "Activating",
+      "deactivating": "Deactivating",
+      "inactive": "Deactivated"
+    },
+    "actions": {
+      "earnMore": "Earn more",
+      "deactivate": "Deactivate",
+      "withdraw": "Withdraw"
+    },
+    "notice": {
+      "deactivating": "Deactivation in progress. You can withdraw your {{ticker}} once it is complete.",
+      "missingAuthority": "You can't change this position from this account. Another wallet may control it, or a lockup may apply.",
+      "updating": "This position is updating. Some details may be out of date."
+    },
+    "confirm": {
+      "deactivate": {
+        "title": "Deactivate your {{ticker}}",
+        "description": "Your {{amount}} in {{validator}} will be deactivated. Once deactivated, you will be able to withdraw your funds. It may take a few days to complete deactivation.",
+        "cta": "Deactivate"
+      },
+      "withdraw": {
+        "title": "Withdraw {{ticker}}",
+        "description": "Your {{amount}} in {{validator}} will be withdrawn to your {{account}} account. This may take a few minutes.",
+        "cta": "Withdraw all"
+      }
+    },
+    "result": {
+      "successTitle": "Transaction signed",
+      "deactivateDescription": "Deactivation can take a few days. You can withdraw your {{ticker}} once it is complete.",
+      "withdrawDescription": "You'll receive your {{ticker}} soon.",
+      "viewTransaction": "View transaction",
+      "failureTitle": "Transaction failed",
+      "broadcastError": "Your transaction may have failed. Please wait a moment then check the transaction history before trying again.",
+      "retry": "Try again"
+    },
+    "unavailable": {
+      "loading": "Loading your position...",
+      "notFoundTitle": "Position not available",
+      "notFoundDescription": "We can't show this position yet. Recent changes can take a few minutes to appear.",
+      "errorTitle": "We couldn't load this position",
+      "errorDescription": "Check your connection and try again.",
+      "retry": "Try again",
+      "close": "Close"
+    },
+    "signature": {
+      "processingTitle": {
+        "deactivate": "Deactivate transaction in progress",
+        "withdraw": "Withdraw transaction in progress"
+      },
+      "processing": "This can take a few minutes."
+    }
   },
   "accountAnalytics": {
     "assets": "Asset filter",

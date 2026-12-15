@@ -8,7 +8,7 @@ import { withDiscreetMode } from "~/context/DiscreetModeContext";
 
 import GradientContainer from "~/components/GradientContainer";
 import TabBarSafeAreaView, { TAB_BAR_SAFE_HEIGHT } from "~/components/TabBar/TabBarSafeAreaView";
-import AssetRow from "../WalletCentricAsset/AssetRow";
+import AssetRow from "../Assets/AssetRow";
 import AssetsNavigationHeader from "../Assets/AssetsNavigationHeader";
 import { Asset } from "~/types/asset";
 import { useReadOnlyCoins } from "~/hooks/useReadOnlyCoins";

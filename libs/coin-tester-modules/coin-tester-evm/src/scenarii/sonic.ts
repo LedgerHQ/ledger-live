@@ -85,8 +85,8 @@ let restoreTokens: (() => void) | null = null;
 let provider: ethers.JsonRpcProvider;
 
 /** Whole units airdropped to the scenario's account: the chain starts with the dealer only. */
-const S_AIRDROP = 10_000;
-const USDC_AIRDROP = 100;
+const S_AIRDROP = "10000";
+const USDC_AIRDROP = "100";
 
 export const scenarioSonic: Scenario<GenericTransaction, Account> = {
   name: "Ledger Live Basic S Transactions",

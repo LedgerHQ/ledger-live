@@ -19,6 +19,7 @@ export const Web3AppWebview = forwardRef<WebviewAPI, WebviewProps>(
       onAccountRequestSuccess,
       onStateChange,
       allowsBackForwardNavigationGestures,
+      hideKeyboardAccessoryView,
       onScroll,
       Loader,
     },
@@ -40,6 +41,7 @@ export const Web3AppWebview = forwardRef<WebviewAPI, WebviewProps>(
           onAccountRequestSuccess={onAccountRequestSuccess}
           onStateChange={onStateChange}
           allowsBackForwardNavigationGestures={allowsBackForwardNavigationGestures}
+          hideKeyboardAccessoryView={hideKeyboardAccessoryView}
           Loader={Loader}
         />
       );
@@ -54,6 +56,7 @@ export const Web3AppWebview = forwardRef<WebviewAPI, WebviewProps>(
         manifest={manifest}
         inputs={inputs}
         onStateChange={onStateChange}
+        hideKeyboardAccessoryView={hideKeyboardAccessoryView}
       />
     );
   },

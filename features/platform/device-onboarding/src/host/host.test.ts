@@ -44,6 +44,7 @@ function context(overrides: Partial<DeviceOnboardingContext> = {}): DeviceOnboar
     hasStarted: true,
     isOnboarded: false,
     onboardedOnEntry: false,
+    firmwareVersionOnEntry: null,
     genuineVerdict: null,
     lastGenuineFailure: null,
     onEarlyCheckScreen: false,
@@ -211,9 +212,7 @@ describe("toolEvent", () => {
         {
           type: "FIRMWARE_UPDATE_AVAILABLE",
           output: {
-            firmwareUpdateContext: {
-              availableUpdate: { finalFirmware: { version: "2.3.0" } } as AvailableFirmwareUpdate,
-            },
+            availableUpdate: { finalFirmware: { version: "2.3.0" } } as AvailableFirmwareUpdate,
           },
         } as OnboardingEvent,
         "2",
@@ -447,7 +446,7 @@ describe("toolEvent payload", () => {
       type: "FIRMWARE_UPDATE_AVAILABLE",
       output: {
         firmwareVersion: { os: "1.4.0", mcu: "2.0.0", bootloader: "3.0.0" },
-        firmwareUpdateContext: { availableUpdate: update },
+        availableUpdate: update,
         applications: [
           { versionName: "Bitcoin", bytes: 100, isDevTools: false, warning: null },
           { versionName: "Ethereum", bytes: 50, isDevTools: true, warning: "old" },
@@ -463,7 +462,7 @@ describe("toolEvent payload", () => {
     expect(row.payload).toMatchObject({
       output: {
         apps: { count: 2, updates: 1, bytes: 150, devTools: 1, withWarning: 1 },
-        firmwareUpdateContext: { availableUpdate: update },
+        availableUpdate: update,
       },
     });
   });

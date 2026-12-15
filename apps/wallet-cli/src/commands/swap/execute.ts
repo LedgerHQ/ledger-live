@@ -188,12 +188,7 @@ export async function executeSwapCommand({
   try {
     context = await resolveSwapExecuteContext();
   } catch (err) {
-    trackSwapFailed({
-      flowId,
-      fromCurrency: flags.from,
-      toCurrency: flags.to,
-      errorCode: swapFailureCode(err),
-    });
+    trackSwapFailed({ flowId, errorCode: swapFailureCode(err) });
     throw err;
   }
   const { fromDescriptor, fromCurrency, toCurrency, provider } = context;

@@ -2,8 +2,8 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { fetchAccountData } from "@domain/api-account-data";
 import { selectAccountDataStatus } from "@domain/entity-account-data";
 import { mockAddressAccountDescriptor } from "@domain/entity-account-descriptor/schema.mock";
-import type { AccountStatus } from "@domain/entity-account-status";
-import { mockAccountStatus, mockAssetStatus } from "@domain/entity-account-status/schema.mock";
+import type { AccountGateResult } from "@domain/entity-account-gate";
+import { mockAccountGate, mockAssetGate } from "@domain/entity-account-gate/schema.mock";
 import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
 import { computeAccountUUID } from "@domain/entity-account/schema.mock";
 import {
@@ -55,23 +55,23 @@ describe("useReceiveScreenData", () => {
     await waitFor(() => expect(result.current.data).toEqual({ type: "ready", receive }));
   });
 
-  it("should read the asset status of the native coin too, the source answering no gate", async () => {
-    const assetStatus = jest.fn(async (_target, query) => ({
+  it("should read the asset gate of the native coin too, the source answering no gate", async () => {
+    const assetGate = jest.fn(async (_target, query) => ({
       assetId: query!.assetId,
-      status: mockAssetStatus(),
+      ...mockAssetGate(),
     }));
-    const { wrapper } = setup({ assetStatus });
+    const { wrapper } = setup({ assetGate });
     const { result } = renderHook(() => useReceiveScreenData(accountUUID, ETH), { wrapper });
 
     await waitFor(() => expect(result.current.data.type).toBe("ready"));
-    expect(assetStatus).toHaveBeenCalledWith(expect.anything(), { assetId: ETH });
+    expect(assetGate).toHaveBeenCalledWith(expect.anything(), { assetId: ETH });
   });
 
   it("should ask to activate a token the account must opt in to", async () => {
     const { wrapper } = setup({
-      assetStatus: async (_target, query) => ({
+      assetGate: async (_target, query) => ({
         assetId: query!.assetId,
-        status: mockAssetStatus({ gate: { type: "activation" } }),
+        ...mockAssetGate({ gate: { type: "activation" } }),
       }),
     });
     const { result } = renderHook(() => useReceiveScreenData(accountUUID, USDC), { wrapper });
@@ -80,23 +80,23 @@ describe("useReceiveScreenData", () => {
   });
 
   it("should read the gate again, once the user may have activated the token", async () => {
-    const gate = jest.fn(async () => mockAssetStatus({ gate: { type: "activation" } }));
+    const gate = jest.fn(async () => mockAssetGate({ gate: { type: "activation" } }));
     const { wrapper } = setup({
-      assetStatus: async (_target, query) => ({ assetId: query!.assetId, status: await gate() }),
+      assetGate: async (_target, query) => ({ assetId: query!.assetId, ...(await gate()) }),
     });
     const { result } = renderHook(() => useReceiveScreenData(accountUUID, USDC), { wrapper });
     await waitFor(() => expect(result.current.data).toEqual({ type: "activationRequired" }));
 
-    gate.mockResolvedValue(mockAssetStatus());
+    gate.mockResolvedValue(mockAssetGate());
     act(() => result.current.refreshGate());
 
     await waitFor(() => expect(result.current.data).toEqual({ type: "ready", receive }));
   });
 
   it("should keep reading the gate while it stays, then show the address once activated", async () => {
-    const gate = jest.fn(async () => mockAssetStatus({ gate: { type: "activation" } }));
+    const gate = jest.fn(async () => mockAssetGate({ gate: { type: "activation" } }));
     const { wrapper } = setup({
-      assetStatus: async (_target, query) => ({ assetId: query!.assetId, status: await gate() }),
+      assetGate: async (_target, query) => ({ assetId: query!.assetId, ...(await gate()) }),
     });
     const { result } = renderHook(() => useReceiveScreenData(accountUUID, USDC), { wrapper });
     await waitFor(() => expect(result.current.data).toEqual({ type: "activationRequired" }));
@@ -106,7 +106,7 @@ describe("useReceiveScreenData", () => {
     await act(async () => {});
     expect(result.current.data).toEqual({ type: "activationRequired" });
 
-    gate.mockResolvedValue(mockAssetStatus());
+    gate.mockResolvedValue(mockAssetGate());
     await act(async () => {
       jest.advanceTimersByTime(10_000);
     });
@@ -117,7 +117,7 @@ describe("useReceiveScreenData", () => {
 
   it("should ask to onboard the account", async () => {
     const { wrapper } = setup({
-      accountStatus: async () => mockAccountStatus({ gate: { type: "onboarding" } }),
+      accountGate: async () => mockAccountGate({ gate: { type: "onboarding" } }),
       receive: async () => Promise.reject(new Error("no address yet")),
     });
     const { result } = renderHook(() => useReceiveScreenData(accountUUID, ETH), { wrapper });
@@ -168,11 +168,11 @@ describe("useReceiveScreenData", () => {
   });
 
   it("should not show the error of an earlier read when returning to it through a cached one", async () => {
-    const assetStatus = jest.fn(async (_target, query) => {
+    const assetGate = jest.fn(async (_target, query) => {
       if (query!.assetId === USDC) throw new Error("asset status failed");
-      return { assetId: query!.assetId, status: mockAssetStatus() };
+      return { assetId: query!.assetId, ...mockAssetGate() };
     });
-    const { wrapper } = setup({ assetStatus });
+    const { wrapper } = setup({ assetGate });
     const types: string[] = [];
     const { result, rerender } = renderHook(
       ({ assetId }) => {
@@ -194,10 +194,10 @@ describe("useReceiveScreenData", () => {
     expect(types[0]).toBe("USDC:loading");
   });
 
-  it("should wait for the account status before failing, and ask to onboard", async () => {
-    const accountStatusRead = deferred<AccountStatus>();
+  it("should wait for the account gate before failing, and ask to onboard", async () => {
+    const accountGateRead = deferred<AccountGateResult>();
     const { store, wrapper } = setup({
-      accountStatus: () => accountStatusRead.promise,
+      accountGate: () => accountGateRead.promise,
       receive: async () => Promise.reject(new Error("no address yet")),
     });
     const { result, types } = renderRecordingTypes(wrapper);
@@ -208,24 +208,24 @@ describe("useReceiveScreenData", () => {
     );
     expect(result.current.data).toEqual({ type: "loading" });
 
-    act(() => accountStatusRead.answer(mockAccountStatus({ gate: { type: "onboarding" } })));
+    act(() => accountGateRead.answer(mockAccountGate({ gate: { type: "onboarding" } })));
 
     await waitFor(() => expect(result.current.data).toEqual({ type: "onboardingRequired" }));
     expect(types).not.toContain("error");
   });
 
-  it("should wait for a stored status being read again before failing, and ask to onboard", async () => {
-    const refreshedStatus = deferred<AccountStatus>();
-    const readAccountStatus = jest
-      .fn<Promise<AccountStatus>, []>()
-      .mockResolvedValueOnce(mockAccountStatus())
-      .mockReturnValueOnce(refreshedStatus.promise);
+  it("should wait for a stored gate being read again before failing, and ask to onboard", async () => {
+    const refreshedGate = deferred<AccountGateResult>();
+    const readAccountGate = jest
+      .fn<Promise<AccountGateResult>, []>()
+      .mockResolvedValueOnce(mockAccountGate())
+      .mockReturnValueOnce(refreshedGate.promise);
     const { store, wrapper } = setup({
-      accountStatus: readAccountStatus,
+      accountGate: readAccountGate,
       receive: async () => Promise.reject(new Error("no address yet")),
     });
-    await store.dispatch(fetchAccountData("accountStatus", testDescriptor));
-    void store.dispatch(fetchAccountData("accountStatus", testDescriptor, { maxAge: 0 }));
+    await store.dispatch(fetchAccountData("accountGate", testDescriptor));
+    void store.dispatch(fetchAccountData("accountGate", testDescriptor, { maxAge: 0 }));
 
     const { result, types } = renderRecordingTypes(wrapper);
     await waitFor(() =>
@@ -235,7 +235,7 @@ describe("useReceiveScreenData", () => {
     );
     expect(result.current.data).toEqual({ type: "loading" });
 
-    act(() => refreshedStatus.answer(mockAccountStatus({ gate: { type: "onboarding" } })));
+    act(() => refreshedGate.answer(mockAccountGate({ gate: { type: "onboarding" } })));
 
     await waitFor(() => expect(result.current.data).toEqual({ type: "onboardingRequired" }));
     expect(types).not.toContain("error");

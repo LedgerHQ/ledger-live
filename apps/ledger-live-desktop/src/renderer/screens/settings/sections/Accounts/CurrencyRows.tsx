@@ -28,7 +28,7 @@ function CurrencyRows({ currency }: Props) {
   const dispatch = useDispatch();
 
   const currencySettings = useSelector((state: State) =>
-    currencySettingsLocaleSelector(state.settings, currency),
+    currencySettingsLocaleSelector(state.settingsAssetManagement, currency),
   );
 
   const handleChangeConfirmationsNb = (nb: number) => updateCurrencySettings("confirmationsNb", nb);

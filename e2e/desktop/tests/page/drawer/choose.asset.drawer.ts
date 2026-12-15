@@ -1,6 +1,11 @@
 import { step } from "tests/misc/reporters/step";
 import { Drawer } from "tests/component/drawer.component";
 
+type ChooseFromAssetOptions = {
+  assetName: string;
+  networkName?: string;
+};
+
 export class ChooseAssetDrawer extends Drawer {
   private searchInputTestId = "select-asset-drawer-search-input";
 
@@ -8,7 +13,8 @@ export class ChooseAssetDrawer extends Drawer {
     return this.page.getByTestId(this.searchInputTestId).first();
   }
 
-  private async findAssetRow(assetName: string, networkName?: string) {
+  private async findAssetRow(options: ChooseFromAssetOptions) {
+    const { assetName, networkName } = options;
     const assetRows = this.page.locator(`[data-testid^="currency-row-"]`);
     const assetCount = await assetRows.count();
 
@@ -32,12 +38,13 @@ export class ChooseAssetDrawer extends Drawer {
     throw new Error(`Asset "${assetName}" with network "${networkName}" not found`);
   }
 
-  @step("Choose asset: $0")
-  async chooseFromAsset(assetName: string, networkName?: string) {
+  @step("Choose asset: $0.assetName")
+  async chooseFromAsset(options: ChooseFromAssetOptions) {
+    const { assetName, networkName } = options;
     await this.searchInput.waitFor({ state: "visible" });
     await this.searchInput.fill(assetName);
 
-    const row = await this.findAssetRow(assetName, networkName);
+    const row = await this.findAssetRow({ assetName, networkName });
     await row.click();
   }
 }

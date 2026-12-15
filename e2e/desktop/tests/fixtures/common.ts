@@ -140,7 +140,7 @@ export const test = base.extend<TestFixtures>({
       use,
       testInfo,
     ) => {
-      const lease = await lockDeclaredTargets(lockDeclaration, env, testInfo);
+      const lease = await lockDeclaredTargets({ declaration: lockDeclaration, env, testInfo });
       try {
         await use({ release: () => lease?.release() ?? Promise.resolve() });
       } finally {
@@ -246,7 +246,11 @@ export const test = base.extend<TestFixtures>({
         return currentDevice;
       },
       relaunch: async (appName: string) => {
-        currentDevice = await launchSpeculos(appName, testInfo.title, currentDevice);
+        currentDevice = await launchSpeculos({
+          appName,
+          testTitle: testInfo.title,
+          previousDevice: currentDevice,
+        });
         await showSpeculosScreen(currentDevice.id);
         await handle.onRelaunch?.(currentDevice);
         return currentDevice;
@@ -270,15 +274,18 @@ export const test = base.extend<TestFixtures>({
       unregisterAllTransportModules();
 
       if (cliCommandsOnApp?.length) {
-        await runCliCommandsOnLaunchedApps(
-          cliCommandsOnApp,
-          testInfo.title,
+        await runCliCommandsOnLaunchedApps({
+          commands: cliCommandsOnApp,
+          testTitle: testInfo.title,
           userdataDestinationPath,
-        );
+        });
       }
 
       if (speculosApp && !canSkipSpeculosLaunch(speculosForSetupOnly, cliCommands)) {
-        currentDevice = await launchSpeculos(speculosApp.name, testInfo.title);
+        currentDevice = await launchSpeculos({
+          appName: speculosApp.name,
+          testTitle: testInfo.title,
+        });
         await showSpeculosScreen(currentDevice.id);
       }
 
@@ -454,14 +461,14 @@ export const test = base.extend<TestFixtures>({
       const takeSpeculosScreenshot = Boolean(
         speculos.device || (cliCommandsOnApp?.length ?? 0) > 0,
       );
-      await captureArtifacts(
+      await captureArtifacts({
         page,
         testInfo,
         electronApp,
         takeSpeculosScreenshot,
         webviewCollector,
         appCollector,
-      );
+      });
 
       if (process.env.REMOTE_SPECULOS === "true" && speculos.device) {
         await attachSpeculinhoLogs(testInfo, speculos.device.id);

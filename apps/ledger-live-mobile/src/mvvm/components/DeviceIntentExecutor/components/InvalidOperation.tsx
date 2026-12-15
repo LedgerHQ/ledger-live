@@ -1,5 +1,6 @@
 import React from "react";
 import type { InvalidOperationComponent } from "@features/platform-device-intent";
+import { getErrorName } from "@ledgerhq/live-dmk-shared";
 import { Trans } from "~/context/Locale";
 import { InfoState } from "@shared/ui-info-state";
 import { TrackDIEScreen } from "./TrackDIEScreen";
@@ -28,7 +29,7 @@ const devBanner = __DEV__
  * Generic error displayed when the executor enters the terminal `invalidOperation`
  * state, signalling a caller-side orchestration bug. Not expected in production.
  */
-export const InvalidOperation: InvalidOperationComponent = ({ onClose }) => {
+export const InvalidOperation: InvalidOperationComponent = ({ error, onClose }) => {
   const { sourceFlow, analyticsProperties } = useDeviceIntentTracking();
   const handleClose = () => {
     trackDeviceActionButtonClicked({
@@ -41,7 +42,11 @@ export const InvalidOperation: InvalidOperationComponent = ({ onClose }) => {
 
   return (
     <>
-      <TrackDIEScreen category={PAGE_DEVICE_ACTION.InvalidState} refreshSource />
+      <TrackDIEScreen
+        category={PAGE_DEVICE_ACTION.InvalidState}
+        subError={getErrorName(error)}
+        refreshSource
+      />
       <InfoState
         preset="error"
         size="hug"

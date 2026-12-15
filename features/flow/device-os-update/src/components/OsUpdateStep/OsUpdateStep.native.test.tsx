@@ -24,6 +24,7 @@ type Props = ComponentProps<typeof OsUpdateStep>;
 
 const baseProps = {
   connectedDevice: stax,
+  osUpdates: [],
   onUserClose: jest.fn(),
   isCloseConfirmationOpen: false,
 };

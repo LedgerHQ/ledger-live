@@ -1,5 +1,6 @@
 import React, { useCallback } from "react";
 import { Linking, Pressable } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { log } from "@ledgerhq/logs";
 import {
   BottomSheet,
@@ -30,6 +31,7 @@ import type { AmountFooterRowProps } from "~/screens/SendFunds/utils/customSendF
 export function SendAmountFooterRow({ account, transaction }: Readonly<AmountFooterRowProps>) {
   const { t } = useTranslation();
   const infoBottomSheetRef = useBottomSheetRef();
+  const { bottom: bottomInset } = useSafeAreaInsets();
   const learnMoreUrl = useLocalizedUrl(urls.aleo.learnMore);
   const styles = useStyleSheet(
     theme => ({
@@ -42,8 +44,11 @@ export function SendAmountFooterRow({ account, transaction }: Readonly<AmountFoo
         alignItems: "center",
         gap: theme.spacings.s4,
       },
+      infoSheetContent: {
+        paddingBottom: bottomInset,
+      },
     }),
-    [],
+    [bottomInset],
   );
 
   const handleOpenInfo = useCallback(() => {
@@ -103,7 +108,7 @@ export function SendAmountFooterRow({ account, transaction }: Readonly<AmountFoo
         snapPoints={null}
         backgroundComponent={BottomSheetInfoGradient}
       >
-        <BottomSheetView>
+        <BottomSheetView style={styles.infoSheetContent}>
           <BottomSheetHeader density="compact" />
           <InfoState
             preset="info"

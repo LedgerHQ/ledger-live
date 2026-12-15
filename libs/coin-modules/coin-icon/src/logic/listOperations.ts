@@ -30,6 +30,7 @@ const toCoreOperation =
         hash: transaction.hash,
         block: { height: transaction.block_number, hash: "", time: date },
         fees: toBigInt(transaction.transaction_fee),
+        feesAsset: { type: "native" },
         date,
         failed: transaction.status !== SUCCESS_STATUS,
       },

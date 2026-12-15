@@ -1,16 +1,13 @@
 import { app } from "~/renderer/bridge";
 import { addPendingOperation } from "@ledgerhq/live-common/account/index";
-import { useToasts } from "@ledgerhq/live-common/notifications/ToastProvider/index";
-import {
-  ExchangeType,
-  UiHook,
-  useConfig,
-  useDappSessionUiHook,
-  useWalletAPIServer,
-} from "@ledgerhq/live-common/wallet-api/react";
+import { ExchangeType, type UiHook } from "@ledgerhq/live-common/wallet-api/handlers/types";
+import { useConfig } from "@ledgerhq/live-common/wallet-api/react/useConfig";
+import { useDappSessionUiHook } from "@ledgerhq/live-common/wallet-api/react/useDappSessionUiHook";
+import { useWalletAPIServer } from "@ledgerhq/live-common/wallet-api/react/useWalletAPIServer";
 import trackingWrapper, { TrackingAPI } from "@ledgerhq/live-common/wallet-api/tracking";
 import { AppManifest, WalletAPIServer } from "@ledgerhq/live-common/wallet-api/types";
-import { useDappLogic } from "@ledgerhq/live-common/wallet-api/useDappLogic";
+import type { DappProviders } from "@ledgerhq/live-common/platform/types";
+import { useDappLogic } from "@ledgerhq/live-common/wallet-api/react/useDappLogic";
 import { Operation } from "@ledgerhq/types-live";
 import React, {
   type RefObject,
@@ -21,13 +18,11 @@ import React, {
   useMemo,
   useRef,
 } from "react";
-import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
 import { userIdSelector } from "@domain/entity-client-identity";
 import { openExchangeDrawer } from "~/renderer/actions/UI";
 import { track } from "@shared/analytics";
-import { OperationDetails } from "~/renderer/drawers/OperationDetails";
-import { setDrawer } from "~/renderer/drawers/Provider";
+import { useBroadcastOperationToast } from "LLD/hooks/useBroadcastOperationToast";
 import { mevProtectionSelector, shareAnalyticsSelector } from "~/renderer/reducers/settings";
 import { walletSelector } from "~/renderer/reducers/wallet";
 import { getStoreValue, setStoreValue } from "~/renderer/store";
@@ -54,8 +49,7 @@ import { getTrackingRouteLiveAppSource } from "./analytics";
 const wallet = { name: "ledger-live-desktop", version: __APP_VERSION__ };
 
 function useUiHook(manifest: AppManifest, tracking: TrackingAPI): UiHook {
-  const { pushToast } = useToasts();
-  const { t } = useTranslation();
+  const showBroadcastToast = useBroadcastOperationToast();
   const dispatch = useDispatch();
   const { createDrawerConfiguration } = useDrawerConfiguration();
 
@@ -203,20 +197,11 @@ function useUiHook(manifest: AppManifest, tracking: TrackingAPI): UiHook {
           ),
         );
 
-        pushToast({
-          id: optimisticOperation.id,
-          type: "operation",
-          title: t("platform.flows.broadcast.toast.title"),
-          text: t("platform.flows.broadcast.toast.text"),
-          icon: "info",
-          callback: () => {
-            tracking.broadcastOperationDetailsClick(manifest);
-            setDrawer(OperationDetails, {
-              operationId: optimisticOperation.id,
-              accountId: account.id,
-              parentId: parentAccount?.id,
-            });
-          },
+        showBroadcastToast({
+          operationId: optimisticOperation.id,
+          accountId: account.id,
+          parentId: parentAccount?.id,
+          onDetailsClick: () => tracking.broadcastOperationDetailsClick(manifest),
         });
       },
       "device.transport": ({ appName, onSuccess, onCancel }) => {
@@ -279,8 +264,7 @@ function useUiHook(manifest: AppManifest, tracking: TrackingAPI): UiHook {
       createDrawerConfiguration,
       openAssetAndAccount,
       manifest,
-      pushToast,
-      t,
+      showBroadcastToast,
       tracking,
     ],
   );
@@ -419,7 +403,14 @@ function useWebView(
     };
   }, [customWebviewStyle, widgetLoaded]);
 
-  return { webviewRef, widgetLoaded, onReload, webviewStyle, noAccounts, isLoadingAccounts };
+  return {
+    webviewRef,
+    widgetLoaded,
+    onReload,
+    webviewStyle,
+    noAccounts,
+    isLoadingAccounts,
+  };
 }
 
 export const WalletAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
@@ -505,7 +496,7 @@ export const WalletAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
     );
 
     const isDapp = !!manifest.dapp;
-    const preloader = isDapp ? "webviewDappPreloader" : "webviewPreloader";
+    const preloader = getWebviewPreloader(manifest.dapp?.provider);
 
     if (isDapp && noAccounts && setCurrentAccountHistDb) {
       return (
@@ -549,6 +540,14 @@ export const WalletAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
     );
   },
 );
+
+const DAPP_PRELOADER_BY_PROVIDER: Partial<Record<DappProviders, string>> = {
+  evm: "webviewDappPreloader",
+};
+
+export function getWebviewPreloader(provider: DappProviders | undefined): string {
+  return (provider && DAPP_PRELOADER_BY_PROVIDER[provider]) ?? "webviewPreloader";
+}
 
 function DefaultLoader({ isLoading }: { isLoading: boolean }) {
   if (!isLoading) return null;

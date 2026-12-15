@@ -1,3 +1,4 @@
+import { settingsLanguageInitialState } from "@features/platform-settings-language";
 import { renderHook } from "tests/testSetup";
 import { useAssetChartDateFormatter } from "../useAssetChartDateFormatter";
 
@@ -6,7 +7,10 @@ const TIMESTAMP = Date.UTC(2024, 0, 2, 3, 4);
 
 const renderFormatter = (range: Parameters<typeof useAssetChartDateFormatter>[0]) =>
   renderHook(() => useAssetChartDateFormatter(range), {
-    initialState: { settings: { locale: "en-US" } },
+    initialState: {
+      settings: {},
+      settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
+    },
   });
 
 describe("useAssetChartDateFormatter", () => {

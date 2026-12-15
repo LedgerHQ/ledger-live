@@ -1,3 +1,4 @@
+import { track } from "@shared/analytics";
 import { act } from "@testing-library/react-native";
 import { renderHook } from "@tests/test-renderer";
 import { ScreenName } from "~/const";
@@ -6,6 +7,7 @@ import { MAX_DISCOVERY_STOCKS } from "LLM/features/WalletAssets/constants";
 import { useStocksDiscoverySectionViewModel } from "../useStocksDiscoverySectionViewModel";
 
 const mockNavigate = jest.fn();
+const mockedTrack = jest.mocked(track);
 jest.mock("@react-navigation/native", () => ({
   ...jest.requireActual("@react-navigation/native"),
   useNavigation: () => ({ navigate: mockNavigate }),
@@ -63,6 +65,31 @@ describe("useStocksDiscoverySectionViewModel", () => {
       marketCurrencyId: "TSLA-mkt",
       ledgerCurrencyIds: ["TSLA-ledger"],
       source: "portfolio",
+    });
+  });
+
+  it("tracks asset_clicked with the portfolio flow when a discovery stock is tapped", () => {
+    const { result } = renderHook(() => useStocksDiscoverySectionViewModel());
+
+    act(() => result.current.onItemPress(stock("TSLA")));
+
+    expect(mockedTrack).toHaveBeenCalledWith("asset_clicked", {
+      asset: "TSLA",
+      page: "Wallet",
+      flow: "asset section",
+      category: "stocks",
+    });
+  });
+
+  it("tracks button_clicked with explore_all on Explore All", () => {
+    const { result } = renderHook(() => useStocksDiscoverySectionViewModel());
+
+    act(() => result.current.onPressExploreAll());
+
+    expect(mockedTrack).toHaveBeenCalledWith("button_clicked", {
+      button: "explore_all",
+      type: "stocks",
+      page: "Wallet",
     });
   });
 });

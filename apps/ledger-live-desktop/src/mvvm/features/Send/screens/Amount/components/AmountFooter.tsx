@@ -20,6 +20,7 @@ type AmountFooterProps = Readonly<{
   }>;
   sponsoredNudge: SponsoredFeeNudgeProps;
   sponsoredFee: SponsoredFeeDisplay | null;
+  feesPending: boolean;
   reviewLabel: string;
   reviewShowIcon: boolean;
   reviewDisabled: boolean;
@@ -38,6 +39,7 @@ export function AmountFooter({
   feeSelector,
   sponsoredNudge,
   sponsoredFee,
+  feesPending,
   reviewLabel,
   reviewShowIcon,
   reviewDisabled,
@@ -86,6 +88,7 @@ export function AmountFooter({
         feeSelector={feeSelector}
         sponsoredNudge={sponsoredNudge}
         sponsoredFee={sponsoredFee}
+        feesPending={feesPending}
       />
       <FamilySendAmountFooterRow />
       <Button

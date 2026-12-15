@@ -1,7 +1,7 @@
 import { NavigatorName, ScreenName } from "~/const";
 import type { AssetDetailMarketState } from "LLM/features/AssetDetail/types";
 
-export type AssetDetailDeeplinkSource = "deeplink_asset" | "deeplink_market";
+export type AssetDetailDeeplinkSource = "deeplink_asset" | "deeplink_market" | "deeplink_account";
 
 /**
  * Handles `asset` / `market` deeplinks when the aggregated Asset Detail (Wallet 4.0) flow is ON.

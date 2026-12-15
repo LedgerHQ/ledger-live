@@ -2,6 +2,9 @@
  * Hand-written GraphQL documents typed via `gql.tada`. Each export pairs
  * with a runtime mapper in `sdk.graphql.ts` that re-shapes results to the coin-sui network types.
  */
+import { parse } from "@0no-co/graphql.web";
+import type { TadaDocumentNode } from "gql.tada";
+import { CHECKPOINT_DIGEST_BATCH_SIZE } from "./constants";
 import { graphql, type ResultOf } from "./tada";
 
 /** GraphQL accepts only UInt53; digest lookups route to gRPC. `null` sequence returns latest. */
@@ -324,7 +327,6 @@ export const TRANSACTIONS_BY_AFFECTED_ADDRESS = graphql(`
           }
           checkpoint {
             sequenceNumber
-            digest
           }
         }
       }
@@ -333,6 +335,22 @@ export const TRANSACTIONS_BY_AFFECTED_ADDRESS = graphql(`
 `);
 
 export type TransactionsByAffectedAddressResult = ResultOf<typeof TRANSACTIONS_BY_AFFECTED_ADDRESS>;
+
+const checkpointDigestIndexes = Array.from({ length: CHECKPOINT_DIGEST_BATCH_SIZE }, (_, i) => i);
+
+type CheckpointDigestsResult = Record<`c${number}`, { digest: string | null } | null>;
+type CheckpointDigestsVariables = Record<`s${number}`, number>;
+
+/**
+ * One aliased `checkpoint(sequenceNumber:)` lookup per batch slot. Built from a string with an
+ * explicit type: a `graphql()` literal of this size makes gql.tada's type-level parser dominate
+ * the desktop typecheck heap.
+ */
+export const CHECKPOINT_DIGESTS_50 = parse(`
+  query CheckpointDigests(${checkpointDigestIndexes.map(i => `$s${i}: UInt53!`).join(", ")}) {
+    ${checkpointDigestIndexes.map(i => `c${i}: checkpoint(sequenceNumber: $s${i}) { digest }`).join("\n    ")}
+  }
+`) as unknown as TadaDocumentNode<CheckpointDigestsResult, CheckpointDigestsVariables>;
 
 /**
  * Dry-run a transaction (replaces JSON-RPC `dryRunTransactionBlock`); accepts already-built BCS.

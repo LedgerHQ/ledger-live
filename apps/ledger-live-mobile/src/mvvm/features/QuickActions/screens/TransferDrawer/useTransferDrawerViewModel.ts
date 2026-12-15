@@ -33,6 +33,7 @@ import { useReceiveNoahEntry } from "LLM/features/Noah/useNoahEntryPoint";
 import { useNewSendFlowFeature } from "LLM/features/Send/hooks/useNewSendFlowFeature";
 import { useOpenSendFlow } from "LLM/features/Send/hooks/useOpenSendFlow";
 import { getSendFlowTrackingProperties } from "LLM/features/Send/utils/tracking";
+import { isTransferDisabled } from "LLM/utils/familyAccountSlots";
 
 // Fiat provider manifest ID for Noah integration
 const FIAT_PROVIDER_MANIFEST_ID = "noah";
@@ -53,7 +54,9 @@ function listSendableAssets(
   blacklistedTokenIds: readonly string[],
 ): readonly AccountAsset[] {
   if (isSendDisabledForFamily(account.currency.family)) return [];
-  return listHeldAssets(account, new Set(blacklistedTokenIds));
+  return listHeldAssets(account, new Set(blacklistedTokenIds)).filter(
+    asset => !isTransferDisabled(asset.account, asset.parentAccount),
+  );
 }
 
 function selectScopedAccount(state: State, scope: TransferDrawerScope): Account | undefined {

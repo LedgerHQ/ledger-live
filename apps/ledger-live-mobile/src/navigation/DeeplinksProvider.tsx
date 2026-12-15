@@ -15,7 +15,9 @@ import { useLocalLiveAppContext } from "@ledgerhq/live-common/wallet-api/LocalLi
 import { useFeature } from "@features/platform-feature-flags";
 import Braze from "@braze/react-native-sdk";
 import { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
-import { hasCompletedOnboardingSelector } from "~/reducers/settings";
+import { accountsSelector } from "~/reducers/accounts";
+import { hasCompletedOnboardingSelector, readOnlyModeEnabledSelector } from "~/reducers/settings";
+import { store } from "~/state-manager/configureStore";
 import { navigationRef, isReadyRef } from "../rootnavigation";
 import { ScreenName, NavigatorName } from "~/const";
 import { CONTACTS_DEEP_LINK_PATH } from "./deeplinks/contactsDeepLink";
@@ -49,12 +51,14 @@ import {
 import { handleWallet40Deeplink } from "./deeplinks/handleWallet40Deeplink";
 import { resolveMarketOrAssetDeeplinkIntent } from "./deeplinks/resolveMarketOrAssetDeeplinkIntent";
 import { handleMarketBannerDeeplink } from "./deeplinks/handleMarketBannerDeeplink";
+import { handleAccountDeeplink } from "./deeplinks/handleAccountDeeplink";
 import { handleAssetDetailDeeplink } from "./deeplinks/handleAssetDetailDeeplink";
 import { handleGenericAwarenessModalDeeplink } from "./deeplinks/handleGenericAwarenessModalDeeplink";
 import { handleProductTourDeeplink } from "./deeplinks/handleProductTourDeeplink";
 import { handleBackupHubDeeplink } from "./deeplinks/handleBackupHubDeeplink";
 import { getProxyURL, isWalletConnectUrl } from "./deeplinks/getProxyURL";
 import { handleLiveAppDeeplink } from "./deeplinks/handleLiveAppDeeplink";
+import { getBorrowDeeplinkPath } from "./deeplinks/getBorrowDeeplinkPath";
 import { parseDeeplinkPath } from "./deeplinks/parseDeeplinkPath";
 import { SplashScreenHandle } from "LLM/features/LaunchScreen/SplashScreenHandle";
 import { useDeeplinkDrawerCleanup } from "./deeplinks/useDeeplinkDrawerCleanup";
@@ -443,6 +447,7 @@ export const DeeplinksProvider = ({
                       }),
                       /**
                        * ie: "ledgerlive://borrow" will open the borrow screen
+                       * ie: "ledgerlive://borrow?intent=deposit&collateralCurrencyId=XXXX" will open the borrow deposit flow
                        */
                       [NavigatorName.Borrow]: {
                         screens: {
@@ -556,18 +561,6 @@ export const DeeplinksProvider = ({
                       },
                       [NavigatorName.Accounts]: {
                         screens: {
-                          /**
-                           * @params ?currency: string
-                           * @params ?address: string
-                           * ie: "ledgerlive://account?currency=ethereum&address={{eth_account_address}} will open that account's assets screen.
-                           * Currency param alone e.g. "ledgerlive://account?currency=tezos" will open the Tezos Assets screen.
-                           */
-                          [ScreenName.Accounts]: "account",
-                          /**
-                           * @params currencyId: string (path parameter)
-                           * ie: "ledgerlive://asset/bitcoin" will open the Bitcoin Asset screen.
-                           */
-                          [ScreenName.Asset]: "asset/:currencyId",
                           /**
                            * @params ?sourceScreenName: string
                            * ie: "ledgerlive://crypto-addresses" or "ledgerlive://accounts" will open the crypto addresses screen.
@@ -689,6 +682,17 @@ export const DeeplinksProvider = ({
               return handleMarketBannerDeeplink();
             }
             return getStateFromPath(url.href?.split("://")[1], config);
+          }
+
+          if (hostname === "account") {
+            const accountState = handleAccountDeeplink({
+              currency: searchParams.get("currency"),
+              address: searchParams.get("address"),
+              accounts: accountsSelector(store.getState()),
+              hasCompletedOnboarding,
+              isReadOnly: readOnlyModeEnabledSelector(store.getState()),
+            });
+            if (accountState) return accountState;
           }
 
           // Handle market & asset deeplinks - resolve the target before navigation.
@@ -845,6 +849,10 @@ export const DeeplinksProvider = ({
             const swapSearch = swapParams.toString();
             const pathWithParams = swapSearch ? `swap?${swapSearch}` : "swap";
             return getStateFromPath(pathWithParams, config);
+          }
+
+          if (hostname === "borrow") {
+            return getStateFromPath(getBorrowDeeplinkPath(query), config);
           }
 
           if (hostname === "product-tour") {

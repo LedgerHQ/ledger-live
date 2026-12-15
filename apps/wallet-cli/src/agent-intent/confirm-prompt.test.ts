@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import { PassThrough } from "node:stream";
+import { CliProcessExitError } from "../cli-process-exit-error";
 import { askToConfirm } from "./confirm-prompt";
 
 const stdinDescriptor = Object.getOwnPropertyDescriptor(process, "stdin");
@@ -37,7 +38,7 @@ describe("askToConfirm", () => {
     expect(await askToConfirm("Cancel? [y/N] ")).toBe(false);
   });
 
-  it("declines on Ctrl+C at a terminal", async () => {
+  it("exits 130 on Ctrl+C at a terminal", async () => {
     const stdin = new PassThrough();
     Object.defineProperty(process, "stdin", { get: () => stdin, configurable: true });
     process.stderr.write = (() => true) as typeof process.stderr.write;
@@ -48,7 +49,7 @@ describe("askToConfirm", () => {
       const answer = askToConfirm("Cancel? [y/N] ");
       stdin.write("\x03");
 
-      expect(await answer).toBe(false);
+      await expect(answer).rejects.toEqual(new CliProcessExitError(130));
     } finally {
       if (stderrIsTTY) Object.defineProperty(process.stderr, "isTTY", stderrIsTTY);
       else delete (process.stderr as { isTTY?: boolean }).isTTY;

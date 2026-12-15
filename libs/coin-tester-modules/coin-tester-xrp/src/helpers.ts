@@ -55,7 +55,7 @@ export function setLocalXrpConfig(enabledTokenStandards?: string[]): void {
 /** A new account, funded with `xrp` XRP. The sandbox validates the ledger before it answers. */
 export async function createFundedWallet(sandbox: Sandbox, xrp: number): Promise<XrplWallet> {
   const wallet = makeWallet();
-  await sandbox.airdrop(wallet.address, xrp);
+  await sandbox.airdrop(wallet.address, String(xrp));
 
   return wallet;
 }

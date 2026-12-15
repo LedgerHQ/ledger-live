@@ -1,6 +1,7 @@
 import { EMPTY } from "rxjs";
 import { getEnv, setEnv } from "@shared/env";
 import { makeCipher } from "@shared/cloud-sync";
+import { v1CloudSyncKey } from "@features/platform-wallet-sync/legacy";
 import { getSdk } from "@ledgerhq/ledger-key-ring-protocol";
 import type { MemberCredentials, Trustchain } from "@ledgerhq/ledger-key-ring-protocol/types";
 import { accountsSyncModule } from "@ledgerhq/live-wallet/accounts";
@@ -304,22 +305,18 @@ function descriptorsFor(accounts: Account[]) {
   ).nextState;
 }
 
+function trustchainSdk() {
+  return getSdk(
+    true,
+    { applicationId: 16, name: "Cursor regression", apiBaseUrl: "foo" },
+    () => () => EMPTY,
+  );
+}
+
 function encrypt(targetTrustchain: Trustchain, payload: unknown): Promise<string> {
-  return makeCipher(
-    getSdk(
-      true,
-      { applicationId: 16, name: "Cursor regression", apiBaseUrl: "foo" },
-      () => () => EMPTY,
-    ),
-  ).encrypt(targetTrustchain, payload);
+  return makeCipher(v1CloudSyncKey(trustchainSdk(), targetTrustchain)).encrypt(payload);
 }
 
 function decrypt(targetTrustchain: Trustchain, payload: string): Promise<unknown> {
-  return makeCipher(
-    getSdk(
-      true,
-      { applicationId: 16, name: "Cursor regression", apiBaseUrl: "foo" },
-      () => () => EMPTY,
-    ),
-  ).decrypt(targetTrustchain, payload);
+  return makeCipher(v1CloudSyncKey(trustchainSdk(), targetTrustchain)).decrypt(payload);
 }

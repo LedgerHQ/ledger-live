@@ -36,6 +36,17 @@ import { Delegate } from "@ledgerhq/live-e2e-shared/models/Delegate";
 
 import { Swap } from "@ledgerhq/live-e2e-shared/models/Swap";
 
+type SignTronRentPaymentOptions = {
+  amount: string;
+  payee: string;
+};
+
+type AcceptSwapForDifferentSeedOptions = {
+  swap: Swap;
+  amount: string;
+  errorMessage: string | null;
+};
+
 function formatSwapScenario(swap: Swap, amount: string): string {
   const from = swap.accountToDebit.currency.name;
   const to = swap.accountToCredit.currency.name;
@@ -93,8 +104,9 @@ export class SpeculosPage extends AppPage {
     await waitForSendReviewTransaction(tx);
   }
 
-  @step("Sign the Tronify rent payment of $0 USDT to $1")
-  async signTronRentPayment(amount: string, payee: string) {
+  @step("Sign the Tronify rent payment of $0.amount USDT to $0.payee")
+  async signTronRentPayment(options: SignTronRentPaymentOptions) {
+    const { amount, payee } = options;
     await signTronRentPayment(amount, payee);
   }
 
@@ -125,11 +137,8 @@ export class SpeculosPage extends AppPage {
   }
 
   @step("Verify amounts and accept swap for different seed")
-  async verifyAmountsAndAcceptSwapForDifferentSeed(
-    swap: Swap,
-    amount: string,
-    errorMessage: string | null,
-  ) {
+  async verifyAmountsAndAcceptSwapForDifferentSeed(options: AcceptSwapForDifferentSeedOptions) {
+    const { swap, amount, errorMessage } = options;
     await verifyAmountsAndAcceptSwapForDifferentSeed(swap, amount, errorMessage, {
       giveUpWhen: this.swapInitFailed,
     });

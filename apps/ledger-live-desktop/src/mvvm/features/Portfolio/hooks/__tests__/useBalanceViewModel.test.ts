@@ -27,10 +27,10 @@ const portfolioWithBalance = {
 const initialState = {
   settings: {
     ...INITIAL_STATE,
-    counterValue: "USD",
     counterValueCurrency: mockCounterValue,
     selectedTimeRange: "week" as const,
   },
+  settingsCurrency: { counterValue: "USD" },
   ...wallet40Enabled,
 };
 

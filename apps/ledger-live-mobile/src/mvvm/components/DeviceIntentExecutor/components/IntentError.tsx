@@ -1,6 +1,7 @@
 import React from "react";
 import type { ErrorComponent } from "@features/platform-device-intent";
 import { isDmkError } from "@ledgerhq/live-dmk-mobile/errors";
+import { getErrorCause, getErrorName } from "@ledgerhq/live-dmk-shared";
 import { Trans } from "~/context/Locale";
 import TranslatedError from "~/components/TranslatedError";
 import { InfoState } from "@shared/ui-info-state";
@@ -63,6 +64,8 @@ export const IntentError: ErrorComponent = ({ device, onRetry, onClose, error })
         category={PAGE_DEVICE_ACTION.UnknownIntentError}
         modelId={modelId}
         transport={transport}
+        subError={getErrorName(error)}
+        subErrorCause={getErrorCause(error)}
         refreshSource
       />
       <InfoState

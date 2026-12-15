@@ -1,16 +1,10 @@
 import { useCallback, useLayoutEffect, useState } from "react";
 import { useLocation } from "react-router";
 import { SCROLL_TO_TOP_EVENT } from "./constants";
-import {
-  getPageTestId,
-  getRightPanelVariant,
-  isAggregatedAssetDetailPath,
-  type RightPanelVariant,
-} from "./utils";
+import { getPageTestId, getRightPanelVariant, type RightPanelVariant } from "./utils";
 import { useSwapVisibility } from "LLD/components/RightPanel/Swap/useSwapVisibility";
 import { useSwapAvailability } from "LLD/components/RightPanel/Swap/useSwapAvailability";
 import { useCardVisibility } from "LLD/components/RightPanel/Card/useCardVisibility";
-import { useSwapConsoleAbtest } from "LLD/features/AssetDetail/hooks/useSwapConsoleAbtest";
 import { useIsAccountDetailPage } from "LLD/features/AccountDetail/hooks/useIsAccountDetailPage";
 
 export interface PageViewModelResult {
@@ -26,14 +20,12 @@ export const usePageViewModel = (): PageViewModelResult => {
   const isSwapEnabled = useSwapVisibility();
   const isSwapAvailableForRoute = useSwapAvailability(pathname);
   const isCardEnabled = useCardVisibility();
-  const { isConsoleEnabled } = useSwapConsoleAbtest();
   const isAccountDetailPage = useIsAccountDetailPage(pathname);
 
   const variant = getRightPanelVariant(pathname, {
     isAccountDetailPage,
   });
-  const isSwapConsoleHidden = isAggregatedAssetDetailPath(pathname) && !isConsoleEnabled;
-  const isSwapUsable = isSwapEnabled && isSwapAvailableForRoute && !isSwapConsoleHidden;
+  const isSwapUsable = isSwapEnabled && isSwapAvailableForRoute;
 
   // Per-variant visibility gating. Exhaustive Record: adding a variant requires an entry here.
   const rightPanelVariantEnabled: Record<RightPanelVariant, boolean> = {

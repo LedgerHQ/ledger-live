@@ -1,3 +1,4 @@
+import { TEST_LOGGER } from "../../test/logger";
 import { estimateFees } from "../estimateFees";
 import { server, rpcHandler, createTestChainApi } from "./helpers/msw-rpc.mock";
 import { TEST_CONFIG } from "../../test/coinConfig";
@@ -48,7 +49,7 @@ describe("estimateFees (MSW integration)", () => {
   it("should estimate fees for a native transfer intent via RPC", async () => {
     server.use(stubFeeEstimation(5000));
 
-    const result = await estimateFees(api, TEST_CONFIG, {
+    const result = await estimateFees(TEST_LOGGER, api, TEST_CONFIG, {
       intentType: "transaction",
       type: "send",
       sender: TEST_ADDRESS,
@@ -63,7 +64,7 @@ describe("estimateFees (MSW integration)", () => {
   it("should estimate fees for staking intent types", async () => {
     server.use(stubFeeEstimation(5000));
 
-    const result = await estimateFees(api, TEST_CONFIG, {
+    const result = await estimateFees(TEST_LOGGER, api, TEST_CONFIG, {
       intentType: "staking",
       type: "stake.createAccount",
       mode: "delegate",
@@ -81,7 +82,7 @@ describe("estimateFees (MSW integration)", () => {
     it("should estimate fees for SPL Token transfer — no error, fees higher than 0", async () => {
       server.use(stubFeeEstimation(5000));
 
-      const result = await estimateFees(api, TEST_CONFIG, {
+      const result = await estimateFees(TEST_LOGGER, api, TEST_CONFIG, {
         intentType: "transaction",
         type: "send",
         sender: TEST_ADDRESS,
@@ -100,7 +101,7 @@ describe("estimateFees (MSW integration)", () => {
     it("should estimate fees for Token-2022 transfer — no error, fees higher than 0", async () => {
       server.use(stubFeeEstimation(5000));
 
-      const result = await estimateFees(api, TEST_CONFIG, {
+      const result = await estimateFees(TEST_LOGGER, api, TEST_CONFIG, {
         intentType: "transaction",
         type: "send",
         sender: TEST_ADDRESS,

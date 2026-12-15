@@ -32,6 +32,7 @@ export function DeviceOnboardingQaToolView({
   exit,
   funnel,
   renderFunnel,
+  preview,
   onStart,
   testID,
 }: DeviceOnboardingQaToolViewProps) {
@@ -55,9 +56,16 @@ export function DeviceOnboardingQaToolView({
 
         <SwitchRow {...applyExits} />
 
-        <Button size="sm" appearance="accent" onClick={onStart}>
-          {connectLabel}
-        </Button>
+        <div className="flex gap-8">
+          <Button size="sm" appearance="accent" onClick={onStart}>
+            {connectLabel}
+          </Button>
+          {preview ? (
+            <Button size="sm" appearance="base" onClick={preview.onOpen}>
+              {preview.label}
+            </Button>
+          ) : null}
+        </div>
       </section>
 
       <section

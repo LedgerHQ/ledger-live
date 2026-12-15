@@ -1,3 +1,4 @@
+import { settingsLanguageInitialState } from "@features/platform-settings-language";
 import { trackPage, track } from "@shared/analytics";
 import React from "react";
 import { Linking, Text } from "react-native";
@@ -61,7 +62,8 @@ const seedSubscriptionState =
   (subscriptionState: LedgerRecoverSubscriptionStateEnum) =>
   (state: State): State => ({
     ...state,
-    settings: { ...state.settings, language: "en" },
+    settings: { ...state.settings },
+    settingsLanguage: { ...settingsLanguageInitialState, language: "en" },
     recoverState: {
       protectIdState: { [PROTECT_ID]: { subscriptionState, displayBanner: true } },
     },

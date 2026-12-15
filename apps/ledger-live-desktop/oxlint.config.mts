@@ -4,6 +4,8 @@ import {
   ACCOUNT_DATA_SOURCES,
   ACCOUNT_DESCRIPTOR,
   BIGNUMBER_NAMED_IMPORT,
+  CHALK,
+  GLOB,
   ELECTRON_CLIPBOARD,
   EXPO_CLIPBOARD,
   LIVE_COMMON_CURRENCY_ACCESSORS,
@@ -36,6 +38,8 @@ const legacyUi = legacyUiLint({
 const RESTRICTED_IMPORTS = {
   paths: [
     LODASH,
+    CHALK,
+    GLOB,
     BIGNUMBER_NAMED_IMPORT,
     EXPO_CLIPBOARD,
     ELECTRON_CLIPBOARD,
@@ -139,20 +143,22 @@ export default defineConfig({
       rules: {
         "eslint/no-restricted-imports": [
           "error",
-          { paths: [BIGNUMBER_NAMED_IMPORT, ...ACCOUNT_DESCRIPTOR] },
+          { paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT, ...ACCOUNT_DESCRIPTOR] },
         ],
       },
     },
     {
       files: ACCOUNT_DATA_SETUP_FILES,
-      rules: { "eslint/no-restricted-imports": ["error", { paths: [BIGNUMBER_NAMED_IMPORT] }] },
+      rules: {
+        "eslint/no-restricted-imports": ["error", { paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT] }],
+      },
     },
     {
       files: ["src/renderer/families/**"],
       rules: {
         "eslint/no-restricted-imports": [
           "error",
-          { paths: [BIGNUMBER_NAMED_IMPORT, ...ACCOUNT_DESCRIPTOR] },
+          { paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT, ...ACCOUNT_DESCRIPTOR] },
         ],
       },
     },

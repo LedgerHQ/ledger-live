@@ -105,12 +105,19 @@ for (const currency of currencies) {
         }
         await app.portfolio.cryptoAddressesBanner.expectBannerVisible();
         await app.portfolio.cryptoAddressesBanner.expectAddAccountCTANotVisible();
-        await app.portfolio.expectAccountsPersistedInAppJson(userdataFile, 1, TIMEOUT.small);
+        await app.portfolio.expectAccountsPersistedInAppJson({
+          userdataFile,
+          minCount: 1,
+          timeout: TIMEOUT.small,
+        });
 
         await app.mainNavigation.openTargetFromMainNavigation("accounts");
         await app.accounts.navigateToAccountByName(firstAccountName);
         const operationStatus = await app.account.expectFundedAccountDetails(firstAccountName);
-        await app.operationDrawer.expectDrawerInfos(firstAccountName, operationStatus);
+        await app.operationDrawer.expectDrawerInfos({
+          accountName: firstAccountName,
+          status: operationStatus,
+        });
         await app.operationDrawer.closeDrawer();
         await app.account.expectAddressIndex(0);
         await app.account.expectShowMoreButton();
@@ -162,12 +169,19 @@ test.describe("Add account", ownedBy(Team.BST, { folder: TestFolder.ACCOUNTS }),
 
       await app.portfolio.checkOperationHistory();
       await app.portfolio.expectBalanceVisibility();
-      await app.portfolio.expectAccountsPersistedInAppJson(userdataFile, 1, TIMEOUT.small);
+      await app.portfolio.expectAccountsPersistedInAppJson({
+        userdataFile,
+        minCount: 1,
+        timeout: TIMEOUT.small,
+      });
 
       await app.mainNavigation.openTargetFromMainNavigation("accounts");
       await app.accounts.navigateToAccountByName(firstAccountName);
       const operationStatus = await app.account.expectFundedAccountDetails(firstAccountName);
-      await app.operationDrawer.expectDrawerInfos(firstAccountName, operationStatus);
+      await app.operationDrawer.expectDrawerInfos({
+        accountName: firstAccountName,
+        status: operationStatus,
+      });
       await app.operationDrawer.closeDrawer();
       await app.account.expectAddressIndex(0);
       await app.account.expectShowMoreButton();

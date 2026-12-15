@@ -34,6 +34,8 @@ import {
   getDeviceflowCancelEventName,
   getEnsureAppReadyFailure,
   getErrorName,
+  getIntentErrorFailure,
+  getIntentflowCancelEventName,
   getInvalidOperationFailure,
   type DeviceFlowDevice,
 } from "./deviceFlowFailure";
@@ -540,12 +542,118 @@ describe("executor failures", () => {
     });
   });
 
+  it("GIVEN a disconnection reported by a wrapped DMK error, WHEN getting its failure, THEN it should report the tag, the cause and the device", () => {
+    // GIVEN
+    const error = {
+      _tag: "SecureChannelError",
+      originalError: { _tag: "SendApduEmptyResponseError" },
+    };
+
+    // WHEN
+    const failure = getDeviceDisconnectedFailure(device, error);
+
+    // THEN
+    expect(failure).toEqual({
+      failureType: DeviceFlowFailureType.DeviceDisconnected,
+      countsAsFailure: true,
+      subError: "SecureChannelError",
+      subErrorCause: "SendApduEmptyResponseError",
+      ...device,
+    });
+  });
+
+  it("GIVEN a disconnection reported by an Error that wraps a DMK error in its cause, WHEN getting its failure, THEN it should report the wrapped tag as the cause", () => {
+    // GIVEN
+    const error = new Error("DeviceDisconnectedWhileSendingError", {
+      cause: { _tag: "DeviceDisconnectedWhileSendingError" },
+    });
+
+    // WHEN
+    const failure = getDeviceDisconnectedFailure(device, error);
+
+    // THEN
+    expect(failure).toEqual({
+      failureType: DeviceFlowFailureType.DeviceDisconnected,
+      countsAsFailure: true,
+      subError: "Error",
+      subErrorCause: "DeviceDisconnectedWhileSendingError",
+      ...device,
+    });
+  });
+
+  it("GIVEN a disconnection thrown while sending and wrapped in an UnknownDeviceExchangeError, WHEN getting its failure, THEN it should report the wrapped tag as the cause", () => {
+    // GIVEN
+    const error = new UnknownDeviceExchangeError(
+      new DeviceDisconnectedWhileSendingError("disconnected"),
+    );
+
+    // WHEN
+    const failure = getDeviceDisconnectedFailure(device, error);
+
+    // THEN
+    expect(failure).toEqual({
+      failureType: DeviceFlowFailureType.DeviceDisconnected,
+      countsAsFailure: true,
+      subError: "UnknownDeviceExchangeError",
+      subErrorCause: "DeviceDisconnectedWhileSendingError",
+      ...device,
+    });
+  });
+
   it("should report an invalid operation as a failure with its sub error", () => {
     expect(getInvalidOperationFailure(new Error("boom"))).toEqual({
       failureType: DeviceFlowFailureType.InvalidOperation,
       countsAsFailure: true,
       subError: "Error",
     });
+  });
+
+  it("GIVEN a job that failed with a DMK error, WHEN getting its failure, THEN it should report the tag, the cause and the device", () => {
+    // GIVEN
+    const error = new SecureChannelError(
+      "Invalid bulk data received",
+      SecureChannelErrorType.InvalidServerData,
+    );
+
+    // WHEN
+    const failure = getIntentErrorFailure(error, device);
+
+    // THEN
+    expect(failure).toEqual({
+      failureType: DeviceFlowFailureType.IntentError,
+      countsAsFailure: true,
+      subError: "SecureChannelError",
+      subErrorCause: "InvalidServerData",
+      ...device,
+    });
+  });
+
+  it("GIVEN a job that failed with an error without a cause, WHEN getting its failure, THEN it should report no cause", () => {
+    // GIVEN / WHEN
+    const failure = getIntentErrorFailure(new Error("boom"), device);
+
+    // THEN
+    expect(failure).toEqual({
+      failureType: DeviceFlowFailureType.IntentError,
+      countsAsFailure: true,
+      subError: "Error",
+      subErrorCause: undefined,
+      ...device,
+    });
+  });
+});
+
+describe("getIntentflowCancelEventName", () => {
+  it("should name a failure after the app is ready deviceflow_intent_failed", () => {
+    expect(getIntentflowCancelEventName(getIntentErrorFailure(new Error("boom"), device))).toBe(
+      "deviceflow_intent_failed",
+    );
+  });
+
+  it("should name a failure that does not count deviceflow_intent_aborted", () => {
+    const failure = { ...getIntentErrorFailure(new Error("boom"), device), countsAsFailure: false };
+
+    expect(getIntentflowCancelEventName(failure)).toBe("deviceflow_intent_aborted");
   });
 });
 

@@ -32,6 +32,8 @@ export type AppRequestInput = {
   withInlineInstallProgress?: boolean;
   requireLatestFirmware?: boolean;
   allowPartialDependencies?: boolean;
+  allowNonOnboardedDevice?: boolean;
+  requireSecureConnection?: boolean;
 };
 
 /**
@@ -41,6 +43,8 @@ export type EnsureAppReadyInput = {
   appName: string;
   dependencies: string[];
   requireLatestFirmware: boolean;
+  allowNonOnboardedDevice?: boolean;
+  requireSecureConnection?: boolean;
   requiresDerivation?: RequiresDerivation;
   expectedAccount?: ExpectedAccountIdentity;
   deprecation?: DeprecationPresentationInput;

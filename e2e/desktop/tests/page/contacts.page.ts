@@ -8,6 +8,16 @@ import { step } from "tests/misc/reporters/step";
 
 const ME_CONTACT_DISPLAY_NAME = "My addresses (Me)";
 
+type ExpectSavedContactAddressCountOptions = {
+  name: string;
+  expectedLabel: string;
+};
+
+type ExpectSavedContactRowNameOptions = {
+  contactId: string;
+  name: string;
+};
+
 export class ContactsPage extends AppPage {
   readonly detail = new ContactDetailPage(this.page);
   readonly addDialog = new ContactAddDialog(this.page);
@@ -102,8 +112,9 @@ export class ContactsPage extends AppPage {
     await expect(this.savedContactNames).toHaveText([...names]);
   }
 
-  @step("Expect contact $0 address count to show $1")
-  async expectSavedContactAddressCount(name: string, expectedLabel: string) {
+  @step("Expect contact $0.name address count to show $0.expectedLabel")
+  async expectSavedContactAddressCount(options: ExpectSavedContactAddressCountOptions) {
+    const { name, expectedLabel } = options;
     const addressCount = this.savedContactAddressCount(await this.getSavedContactId(name));
     await expect(addressCount).toBeVisible();
     await this.softExpect(async soft => {
@@ -123,8 +134,9 @@ export class ContactsPage extends AppPage {
     await this.detail.deleteContact();
   }
 
-  @step("Expect contact row $0 to be named $1")
-  async expectSavedContactRowName(contactId: string, name: string) {
+  @step("Expect contact row $0.contactId to be named $0.name")
+  async expectSavedContactRowName(options: ExpectSavedContactRowNameOptions) {
+    const { contactId, name } = options;
     await expect(this.savedContactRowName(contactId)).toBeVisible();
     await this.softExpect(
       async soft => {

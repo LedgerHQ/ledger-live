@@ -1018,11 +1018,11 @@ describe("ChecksView", () => {
     });
 
     it("should leave without a close click when the user cancels the error drawer", async () => {
-      const onClosePressed = jest.fn();
+      const onCloseScreen = jest.fn();
       const { user, onQuit } = renderChecks("checking", {
         error: { kind: "unknown" },
         funnelProps,
-        onClosePressed,
+        onCloseScreen,
       });
 
       await user.press(
@@ -1030,14 +1030,14 @@ describe("ChecksView", () => {
       );
 
       expect(onQuit).toHaveBeenCalledTimes(1);
-      expect(onClosePressed).not.toHaveBeenCalled();
+      expect(onCloseScreen).not.toHaveBeenCalled();
     });
 
     it("should send close before leaving from the header close", async () => {
       const calls: string[] = [];
       const { user } = renderChecks("checking", {
         onQuit: () => calls.push("quit"),
-        onClosePressed: () => calls.push("close"),
+        onCloseScreen: () => calls.push("close"),
       });
 
       await user.press(screen.getByTestId(checksTestIds.quit));

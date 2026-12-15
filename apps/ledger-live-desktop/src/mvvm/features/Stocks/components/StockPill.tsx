@@ -6,7 +6,7 @@ import type { AssetNavigationMarketState } from "LLD/features/Assets/types";
 
 type StockPillProps = {
   stock: StockSuggestion;
-  onClick: (currencyId: string, marketState?: AssetNavigationMarketState) => void;
+  onClick: (currencyId: string, marketState: AssetNavigationMarketState, assetName: string) => void;
 };
 
 export function StockPill({ stock, onClick }: Readonly<StockPillProps>) {
@@ -23,7 +23,7 @@ export function StockPill({ stock, onClick }: Readonly<StockPillProps>) {
       leadingContent={leadingContent}
       leadingContentShape="rounded"
       className="shrink-0"
-      onClick={() => onClick(navigationId, { id: navigationId, ledgerIds: [ledgerId] })}
+      onClick={() => onClick(navigationId, { id: navigationId, ledgerIds: [ledgerId] }, name)}
       aria-label={name}
       data-testid={`stock-item-ticker-${ticker.toLowerCase()}`}
     >

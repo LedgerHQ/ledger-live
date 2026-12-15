@@ -1,3 +1,4 @@
+import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
 import * as braze from "@braze/web-sdk";
 import type { Card as BrazeCard } from "@braze/web-sdk";
 import { act, renderHook } from "tests/testSetup";
@@ -51,23 +52,24 @@ const CHILD_A = childCard("child-a");
 const CHILD_B = childCard("child-b");
 
 const trackedUser = {
-  ...SETTINGS_INITIAL_STATE,
-  shareAnalytics: true,
-  sharePersonalizedRecommandations: false,
+  ...settingsPrivacyInitialState,
+  analytics: true,
+  personalizedRecommendations: false,
 };
-const optedOutUser = { ...trackedUser, shareAnalytics: false };
+const optedOutUser = { ...trackedUser, analytics: false };
 
 const renderDynamicContent = (
   dynamicContent: Partial<DynamicContentState> = {
     categoriesCards: [CATEGORY],
     desktopCards: [CHILD_A, CHILD_B],
   },
-  settings = trackedUser,
+  privacy = trackedUser,
 ) =>
   renderHook(() => useDynamicContent(), {
     initialState: {
       dynamicContent: { ...DYNAMIC_CONTENT_INITIAL_STATE, ...dynamicContent },
-      settings,
+      settings: SETTINGS_INITIAL_STATE,
+      settingsPrivacy: privacy,
     },
   });
 

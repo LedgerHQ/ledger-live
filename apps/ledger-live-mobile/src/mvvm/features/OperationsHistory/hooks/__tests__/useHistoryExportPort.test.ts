@@ -33,7 +33,7 @@ function renderPort(discreetMode = false) {
     overrideInitialState: (state: State) => ({
       ...state,
       accounts: { ...state.accounts, active: [BTC_ACCOUNT, ETH_ACCOUNT] },
-      settings: { ...state.settings, discreetMode },
+      settingsSecurity: { ...state.settingsSecurity, hideBalance: discreetMode },
     }),
   });
 }

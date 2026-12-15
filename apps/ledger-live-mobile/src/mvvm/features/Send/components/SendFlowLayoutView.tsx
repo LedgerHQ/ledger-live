@@ -5,7 +5,7 @@ import { useStyleSheet } from "@ledgerhq/lumen-ui-rnative/styles";
 
 import type { SendFlowLayoutProps } from "./types";
 import { SendHeader } from "./SendHeader";
-import { useIsExperimentalHeaderVisible } from "~/screens/Settings/Experimental/ExperimentalHeader";
+import { useIsExperimentalHeaderVisible } from "LLM/features/Settings/components/ExperimentalHeader";
 
 export function SendFlowLayoutView({ headerRight, headerContent, children }: SendFlowLayoutProps) {
   const isExperimentalHeaderVisible = useIsExperimentalHeaderVisible();

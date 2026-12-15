@@ -15,15 +15,13 @@ const AUTO_CLOSE_OFFSETS = {
 const MIN_ORDER_NOTIONAL_USD = 12;
 const MARGIN_TOLERANCE_USD = 0.5;
 
-const autoCloseSummary = /Take profit \$([\d,.]+), Stop loss \$([\d,.]+)/;
-
 const usdAmount = /\$([\d,.]+)/;
 
 const offsetToFactor = (offset: string) => 1 + Number.parseFloat(offset) / 100;
 
 const parseAmount = (text: string) => Number.parseFloat(text.replaceAll(",", ""));
 
-// NaN until the button shows an amount, so polls wait.
+// NaN until the element shows an amount, so polls wait.
 const readUsdAmount = (text: string) => parseAmount(usdAmount.exec(text)?.[1] ?? "");
 
 export class PerpsOrderPage extends WebViewAppPage {
@@ -42,6 +40,17 @@ export class PerpsOrderPage extends WebViewAppPage {
   private readonly closeMaxTestId = "quick-amount-picker-Max";
   private readonly autoCloseSubmitTestId = "desktop-order-configure-auto-close-submit";
   private readonly configureSubmitTestId = "configure-order-submit-button";
+  private readonly orderAutoCloseButtonTestId = "order-autoclose-button";
+  private readonly orderAutoCloseTakeProfitTestId = "order-autoclose-tp-value";
+  private readonly orderAutoCloseStopLossTestId = "order-autoclose-sl-value";
+  private readonly autoCloseSectionTestIds = {
+    "Take profit": "autoclose-take-profit",
+    "Stop loss": "autoclose-stop-loss",
+  };
+  private readonly positionLeverageTestId = "position-leverage-value";
+  private readonly positionMarginTestId = "position-margin-value";
+  private readonly positionAutoCloseTakeProfitTestId = "position-autoclose-tp-value";
+  private readonly positionAutoCloseStopLossTestId = "position-autoclose-sl-value";
 
   @step("Open the first market without a position")
   async openFirstMarketWithoutPosition(market: PerpsMarketGroup, positions: ProviderPosition[]) {
@@ -62,11 +71,7 @@ export class PerpsOrderPage extends WebViewAppPage {
   @step("Open the $0 position from the position list")
   async openPositionFromList(symbol: string) {
     const webview = await this.getWebView();
-    // The position row has no test id.
-    await webview
-      .locator('[data-track-button="see position"]')
-      .filter({ hasText: symbol.replace(/^[^:]+:/, "") })
-      .click();
+    await webview.getByTestId(`position-row-${symbol}`).click();
     await expect(webview.getByTestId(this.closePositionButtonTestId)).toBeVisible();
   }
 
@@ -102,7 +107,7 @@ export class PerpsOrderPage extends WebViewAppPage {
   async setAutoClose(side: PerpsOrderSide) {
     const webview = await this.getWebView();
     const offsets = AUTO_CLOSE_OFFSETS[side];
-    await webview.getByRole("button", { name: "Autoclose" }).click();
+    await webview.getByTestId(this.orderAutoCloseButtonTestId).click();
     await this.pickAutoCloseOffset("Take profit", offsets.takeProfit);
     await this.pickAutoCloseOffset("Stop loss", offsets.stopLoss);
     await webview.getByTestId(this.autoCloseSubmitTestId).click();
@@ -112,9 +117,10 @@ export class PerpsOrderPage extends WebViewAppPage {
   async expectAutoCloseSet() {
     const webview = await this.getWebView();
     const orderWidget = webview.getByTestId(this.orderWidgetTestId);
-    await expect(orderWidget.getByRole("button", { name: /^Autoclose/ })).toContainText(
-      autoCloseSummary,
+    await expect(orderWidget.getByTestId(this.orderAutoCloseTakeProfitTestId)).toHaveText(
+      usdAmount,
     );
+    await expect(orderWidget.getByTestId(this.orderAutoCloseStopLossTestId)).toHaveText(usdAmount);
   }
 
   @step("Click Open position")
@@ -155,8 +161,8 @@ export class PerpsOrderPage extends WebViewAppPage {
       new RegExp(`^Close ${side}$`, "i"),
       { timeout: TIMEOUT.xxlarge },
     );
-    await expect(webview.getByRole("button", { name: /^Leverage/ })).toContainText(`${leverage}x`);
-    const margin = webview.getByRole("button", { name: /^Margin/ });
+    await expect(webview.getByTestId(this.positionLeverageTestId)).toHaveText(`${leverage}x`);
+    const margin = webview.getByTestId(this.positionMarginTestId);
     const shownMargin = async () => readUsdAmount(await margin.innerText());
     // The exchange rounds the size down, lowering the margin.
     await expect.poll(shownMargin).toBeGreaterThanOrEqual(MIN_ORDER_NOTIONAL_USD / leverage);
@@ -196,20 +202,20 @@ export class PerpsOrderPage extends WebViewAppPage {
 
   private async expectPositionAutoClose(side: PerpsOrderSide) {
     const webview = await this.getWebView();
-    const autoClose = webview.getByRole("button", { name: /^Autoclose/ });
-    await expect(autoClose).toContainText(autoCloseSummary);
-    const [, takeProfit, stopLoss] = autoCloseSummary.exec(await autoClose.innerText()) ?? [];
+    const takeProfit = webview.getByTestId(this.positionAutoCloseTakeProfitTestId);
+    const stopLoss = webview.getByTestId(this.positionAutoCloseStopLossTestId);
+    await expect(takeProfit).toHaveText(usdAmount);
+    await expect(stopLoss).toHaveText(usdAmount);
     const offsets = AUTO_CLOSE_OFFSETS[side];
     const expectedRatio = offsetToFactor(offsets.takeProfit) / offsetToFactor(offsets.stopLoss);
-    expect(parseAmount(takeProfit ?? "") / parseAmount(stopLoss ?? "")).toBeCloseTo(
-      expectedRatio,
-      2,
-    );
+    const shownRatio =
+      readUsdAmount(await takeProfit.innerText()) / readUsdAmount(await stopLoss.innerText());
+    expect(shownRatio).toBeCloseTo(expectedRatio, 2);
   }
 
   private async pickAutoCloseOffset(title: "Take profit" | "Stop loss", offset: string) {
     const webview = await this.getWebView();
-    await webview.getByText(title, { exact: true }).click();
+    await webview.getByTestId(this.autoCloseSectionTestIds[title]).click();
     await webview.getByTestId(`quick-amount-picker-${offset}`).click();
     await webview.getByTestId(this.configureSubmitTestId).click();
   }

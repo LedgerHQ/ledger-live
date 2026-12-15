@@ -1,4 +1,4 @@
-import { canonicalPath } from "@domain/entity-derivation";
+import { canonicalPath } from "@domain/entity-derivation-path";
 import type { AccountDescriptor } from "./schema";
 import { formatDescriptorFields } from "./serialization.internals";
 

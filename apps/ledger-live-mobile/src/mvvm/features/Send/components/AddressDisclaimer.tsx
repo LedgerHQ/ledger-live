@@ -1,5 +1,6 @@
 import React, { useCallback } from "react";
 import { Pressable } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   BottomSheet,
   BottomSheetHeader,
@@ -18,6 +19,7 @@ import { useTranslation } from "~/context/Locale";
 export function AddressDisclaimer() {
   const { t } = useTranslation();
   const sheetRef = useBottomSheetRef();
+  const { bottom: bottomInset } = useSafeAreaInsets();
 
   const handleOpen = useCallback(() => {
     sheetRef.current?.present();
@@ -43,7 +45,7 @@ export function AddressDisclaimer() {
         snapPoints={null}
         backgroundComponent={BottomSheetInfoGradient}
       >
-        <BottomSheetView>
+        <BottomSheetView style={{ paddingBottom: bottomInset }}>
           <BottomSheetHeader density="compact" />
           <InfoState
             preset="info"

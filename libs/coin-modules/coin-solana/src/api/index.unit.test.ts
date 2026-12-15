@@ -131,7 +131,7 @@ describe("createApi", () => {
     const api = createApi();
     const result = await api.broadcast(context, "transaction");
 
-    expect(broadcast).toHaveBeenCalledWith(mockChainAPI, "transaction");
+    expect(broadcast).toHaveBeenCalledWith(context.logger, mockChainAPI, "transaction");
     expect(result).toBe("txHash");
   });
 
@@ -142,7 +142,7 @@ describe("createApi", () => {
     const api = createApi();
     const result = await api.getBalance(context, "address");
 
-    expect(getBalance).toHaveBeenCalledWith(mockChainAPI, mockConfig, "address", {
+    expect(getBalance).toHaveBeenCalledWith(context.logger, mockChainAPI, mockConfig, "address", {
       token2022Enabled: false,
     });
     expect(result).toEqual(mockBalances);
@@ -223,7 +223,13 @@ describe("createApi", () => {
     };
     const result = await api.estimateFees(context, intent);
 
-    expect(estimateFees).toHaveBeenCalledWith(mockChainAPI, mockConfig, intent, undefined);
+    expect(estimateFees).toHaveBeenCalledWith(
+      context.logger,
+      mockChainAPI,
+      mockConfig,
+      intent,
+      undefined,
+    );
     expect(result).toEqual(mockResult);
   });
 
@@ -267,7 +273,14 @@ describe("createApi", () => {
     };
     const result = await api.validateIntent(context, intent, [], undefined);
 
-    expect(validateIntent).toHaveBeenCalledWith(mockChainAPI, mockConfig, intent, [], undefined);
+    expect(validateIntent).toHaveBeenCalledWith(
+      context.logger,
+      mockChainAPI,
+      mockConfig,
+      intent,
+      [],
+      undefined,
+    );
     expect(result).toEqual(mockResult);
   });
 

@@ -18,7 +18,8 @@ export type { UseDeviceOnboardingToolPropsInput } from "./useDeviceOnboardingToo
 export { useAccountBalanceToolProps } from "./useAccountBalanceToolProps";
 export { useAccountStakingToolProps } from "./useAccountStakingToolProps";
 export { useAccountReceiveToolProps } from "./useAccountReceiveToolProps";
-export { useAccountStatusToolProps } from "./useAccountStatusToolProps";
+export { useAccountExistenceToolProps } from "./useAccountExistenceToolProps";
+export { useAccountGateToolProps } from "./useAccountGateToolProps";
 export { useAccountOperationToolProps } from "./useAccountOperationToolProps";
 export { useAccountBalanceHistoryToolProps } from "./useAccountBalanceHistoryToolProps";
 export { useAccountDescriptorToolProps } from "./useAccountDescriptorToolProps";

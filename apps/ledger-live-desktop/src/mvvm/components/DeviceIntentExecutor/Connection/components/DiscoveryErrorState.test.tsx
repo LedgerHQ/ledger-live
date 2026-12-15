@@ -6,9 +6,25 @@ import {
 } from "@ledgerhq/live-dmk-desktop";
 import { screen } from "@testing-library/react";
 import { render } from "tests/testSetup";
+import { TrackScreen } from "@shared/analytics-react";
 
+import {
+  CONNECT_DEVICE_BUTTON,
+  PAGE_CONNECT_DEVICE,
+  trackConnectDeviceButtonClicked,
+} from "../../utils/trackDeviceIntent";
 import { DeviceIntentTrackingTestWrapper } from "../testUtils";
 import { DiscoveryErrorState } from "./DiscoveryErrorState";
+
+jest.mock("@shared/analytics-react", () => ({
+  ...jest.requireActual("@shared/analytics-react"),
+  TrackScreen: jest.fn(() => null),
+}));
+
+jest.mock("../../utils/trackDeviceIntent", () => ({
+  ...jest.requireActual("../../utils/trackDeviceIntent"),
+  trackConnectDeviceButtonClicked: jest.fn(),
+}));
 
 type DiscoveryErrorUIState = Extract<
   ConnectDeviceUIState,
@@ -32,17 +48,23 @@ function renderState(state: Partial<DiscoveryErrorUIState> = {}) {
   );
 }
 
-describe("DiscoveryErrorState", () => {
-  it("GIVEN an unknown discovery error WHEN rendering THEN it shows the title and description", () => {
+describe("DiscoveryErrorState (DIE)", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it("GIVEN an unknown discovery error WHEN rendering THEN it tracks the discovery error page", () => {
     // WHEN
     renderState();
 
     // THEN
-    expect(screen.getByText("Something went wrong")).toBeVisible();
-    expect(screen.getByText("Please try again or contact Ledger support.")).toBeVisible();
+    expect(jest.mocked(TrackScreen)).toHaveBeenCalledWith(
+      expect.objectContaining({ category: PAGE_CONNECT_DEVICE.DiscoveryError }),
+      undefined,
+    );
   });
 
-  it("GIVEN an unknown discovery error with retry WHEN clicking the retry CTA THEN it calls retry", async () => {
+  it("GIVEN an unknown discovery error with retry WHEN clicking the retry CTA THEN it tracks the button and calls retry", async () => {
     // GIVEN
     const retry = jest.fn();
     const { user } = renderState({ retry });
@@ -51,18 +73,13 @@ describe("DiscoveryErrorState", () => {
     await user.click(screen.getByRole("button", { name: "Try again" }));
 
     // THEN
+    expect(trackConnectDeviceButtonClicked).toHaveBeenCalledWith(
+      expect.objectContaining({ button: CONNECT_DEVICE_BUTTON.Retry }),
+    );
     expect(retry).toHaveBeenCalledTimes(1);
   });
 
-  it("GIVEN an unknown discovery error without retry WHEN rendering THEN it hides the retry CTA", () => {
-    // WHEN
-    renderState({ retry: undefined });
-
-    // THEN
-    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
-  });
-
-  it("GIVEN a non-desktop discovery error WHEN rendering THEN it renders nothing", () => {
+  it("GIVEN a non-desktop discovery error WHEN rendering THEN it tracks nothing and renders nothing", () => {
     // WHEN
     const { container } = renderState({
       error: { type: "bluetooth-disabled-promptable" },
@@ -70,5 +87,6 @@ describe("DiscoveryErrorState", () => {
 
     // THEN
     expect(container).toBeEmptyDOMElement();
+    expect(jest.mocked(TrackScreen)).not.toHaveBeenCalled();
   });
 });

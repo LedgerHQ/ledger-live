@@ -10,8 +10,17 @@ Machine setup and run commands: the [README](../README.md) and `/e2e-mobile-onbo
 | Test function — the flow, flags, fixture     | `specs/<domain>/<domain>.ts`           |
 | Screen page object                           | `page/<area>/<screen>.page.ts`         |
 | Drawer / bottom sheet                        | `page/<area>/<name>.drawer.ts`         |
-| App state fixture                            | `userdata/<name>.json`                 |
+| App state                                    | `utils/userdata.ts`                    |
 | Test data builder shared with desktop        | `libs/live-e2e-shared/src/<domain>.ts` |
+
+Each `app.init` starts from `BASE_USERDATA` in [`utils/userdata.ts`](../utils/userdata.ts): onboarded, no accounts, the receive verify hint seen. Merged over it, in order:
+
+- `userdata`: a file in `userdata/`, only for accounts the test seed cannot reproduce (another seed, swap history).
+- `appState`: other `data` slices the bridge imports, e.g. `{ postOnboarding: {...} }`.
+- `settings`: always wins.
+- `userdata: null` starts a fresh install instead.
+
+Seed accounts with `cliCommands`, or with `cliCommandsOnApp: liveDataOnEachApp([...])` for accounts of several coins. Read their ids after `app.init` with `getLoadedAccountId` from `utils/loadedAccounts.ts`.
 
 Register each top-level page object in [`page/index.ts`](../page/index.ts) with `lazyInit` and a getter, so specs reach it as `app.<name>`. Composed child pages and drawers remain properties of their owning page object.
 

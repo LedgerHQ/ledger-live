@@ -1,3 +1,4 @@
+import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
 import React from "react";
 
 import type { Card as BrazeCard } from "@braze/web-sdk";
@@ -94,11 +95,11 @@ const CHILD_CARDS = [
 
 const FIXED_CONSENT_DATE = "2026-01-01T00:00:00.000Z";
 
-const trackedUserSettings = {
-  shareAnalytics: true,
-  sharePersonalizedRecommandations: true,
-  lastAnalyticsConsentDate: FIXED_CONSENT_DATE,
-  privacyPolicyVersion: 1,
+const trackedUserPrivacy = {
+  ...settingsPrivacyInitialState,
+  analytics: true,
+  personalizedRecommendations: true,
+  consent: { consentDate: FIXED_CONSENT_DATE, privacyPolicyVersion: 1 },
 };
 
 const hardwareCarouselState = {
@@ -108,9 +109,9 @@ const hardwareCarouselState = {
     localCategoryChildCards: CHILD_CARDS,
   },
   settings: {
-    ...trackedUserSettings,
     devicesModelList: [DeviceModelId.nanoX],
   },
+  settingsPrivacy: trackedUserPrivacy,
 };
 
 beforeEach(() => {
@@ -126,12 +127,7 @@ describe("ContentCardsLocation", () => {
           localCategoriesCards: [CATEGORY],
           localCategoryChildCards: CHILD_CARDS,
         },
-        settings: {
-          shareAnalytics: true,
-          sharePersonalizedRecommandations: true,
-          lastAnalyticsConsentDate: FIXED_CONSENT_DATE,
-          privacyPolicyVersion: 1,
-        },
+        settingsPrivacy: trackedUserPrivacy,
       },
     });
 
@@ -156,12 +152,7 @@ describe("ContentCardsLocation", () => {
             localCategoriesCards: [CATEGORY],
             localCategoryChildCards: CHILD_CARDS,
           },
-          settings: {
-            shareAnalytics: true,
-            sharePersonalizedRecommandations: true,
-            lastAnalyticsConsentDate: FIXED_CONSENT_DATE,
-            privacyPolicyVersion: 1,
-          },
+          settingsPrivacy: trackedUserPrivacy,
         },
       },
     );
@@ -201,12 +192,7 @@ describe("ContentCardsLocation", () => {
           categoriesCards: [brazeCategory],
           desktopCards,
         },
-        settings: {
-          shareAnalytics: true,
-          sharePersonalizedRecommandations: true,
-          lastAnalyticsConsentDate: FIXED_CONSENT_DATE,
-          privacyPolicyVersion: 1,
-        },
+        settingsPrivacy: trackedUserPrivacy,
       },
     });
 
@@ -330,9 +316,9 @@ describe("ContentCardsLocation", () => {
         initialState: {
           ...hardwareCarouselState,
           settings: {
-            ...trackedUserSettings,
             devicesModelList: [DeviceModelId.nanoX],
           },
+          settingsPrivacy: trackedUserPrivacy,
         },
       },
     );

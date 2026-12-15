@@ -9,9 +9,13 @@ export class AccountNeedResync extends Error {
 
 export class RbfBuildError extends Error {
   override name = "RbfBuildError";
-  constructor(message?: string) {
-    super(message || "RbfBuildError");
+  constructor(message?: string, options?: ErrorOptions) {
+    super(message || "RbfBuildError", options);
   }
+}
+
+export class RbfInsufficientFunds extends Error {
+  override name = "RbfInsufficientFunds";
 }
 
 export class UnsupportedDerivation extends Error {

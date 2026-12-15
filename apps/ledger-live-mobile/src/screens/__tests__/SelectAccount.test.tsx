@@ -10,6 +10,7 @@ import SelectAccount from "../SelectAccount";
 import type { State } from "~/reducers/types";
 import { ScreenName } from "~/const";
 import { getCustomSendFlow } from "~/screens/SendFunds/utils/customSendFlow";
+import { isTransferDisabled } from "LLM/utils/familyAccountSlots";
 
 jest.mock("@ledgerhq/live-common/bridge/useAccountBridge", () => {
   const { defaultIsAccountEmpty } = jest.requireActual(
@@ -43,6 +44,11 @@ jest.mock("~/components/AccountSelector", () => {
     );
   };
 });
+
+jest.mock("LLM/utils/familyAccountSlots", () => ({
+  ...jest.requireActual("LLM/utils/familyAccountSlots"),
+  isTransferDisabled: jest.fn(() => false),
+}));
 
 jest.mock("~/screens/SendFunds/utils/customSendFlow", () => ({
   getCustomSendFlow: jest.fn(() => null),
@@ -188,6 +194,47 @@ describe("SelectAccount — families without transfer support", () => {
 
     expect(screen.queryByTestId(`account-${HYPERCORE.id}`)).toBeNull();
     expect(screen.queryByTestId(`account-${FUNDED_ETH.id}`)).not.toBeNull();
+  });
+
+  describe("a token its family blocks from sending", () => {
+    const ETH_WITH_TOKEN: Account = { ...FUNDED_ETH, subAccounts: [FUNDED_TOKEN] };
+
+    beforeEach(() => {
+      jest.mocked(isTransferDisabled).mockImplementation(account => account.id === FUNDED_TOKEN.id);
+    });
+
+    afterEach(() => {
+      jest.mocked(isTransferDisabled).mockImplementation(() => false);
+    });
+
+    it("is hidden in the send flow", () => {
+      render(
+        <SelectAccount
+          // oxlint-disable-next-line typescript/no-explicit-any
+          navigation={makeNavigation() as any}
+          // oxlint-disable-next-line typescript/no-explicit-any
+          route={makeRoute({ next: ScreenName.SendSelectRecipient }) as any}
+        />,
+        { overrideInitialState: withAccounts([ETH_WITH_TOKEN]) },
+      );
+
+      expect(screen.queryByTestId(`account-${FUNDED_TOKEN.id}`)).toBeNull();
+      expect(screen.queryByTestId(`account-${FUNDED_ETH.id}`)).not.toBeNull();
+    });
+
+    it("is shown in the receive flow", () => {
+      render(
+        <SelectAccount
+          // oxlint-disable-next-line typescript/no-explicit-any
+          navigation={makeNavigation() as any}
+          // oxlint-disable-next-line typescript/no-explicit-any
+          route={makeRoute({ next: ScreenName.ReceiveConfirmation }) as any}
+        />,
+        { overrideInitialState: withAccounts([ETH_WITH_TOKEN]) },
+      );
+
+      expect(screen.queryByTestId(`account-${FUNDED_TOKEN.id}`)).not.toBeNull();
+    });
   });
 });
 

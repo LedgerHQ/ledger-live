@@ -1,0 +1,12 @@
+{
+  "converted": [],
+  "leftInPlace": [
+    {
+      "component": "Flex",
+      "prop": "bg",
+      "line": 5,
+      "reason": "color",
+      "action": "kept"
+    }
+  ]
+}

@@ -90,6 +90,7 @@ export class InitializationManager {
       // Finalize setup only after successful global CLI run
       await loadConfig(userDataPathSpeculos, true);
       await setFeatureFlags({
+        brazePushNotifications: { enabled: false },
         llmModularDrawer: {
           enabled: true,
           params: {

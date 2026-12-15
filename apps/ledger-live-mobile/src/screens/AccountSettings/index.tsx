@@ -42,10 +42,12 @@ function AccountSettings({ navigation, route }: NavigationProps) {
     }
     if (route?.params?.hasOtherAccountsForThisCrypto) {
       const currency = getAccountCurrency(account);
-      navigation.navigate(NavigatorName.Accounts, {
-        screen: ScreenName.Asset,
+      navigation.navigate(NavigatorName.AssetDetail, {
+        screen: ScreenName.AssetDetail,
         params: {
-          currency,
+          currencyId: currency.id,
+          source: "account_settings",
+          marketState: { id: currency.id, ledgerIds: [currency.id] },
         },
       });
     } else {

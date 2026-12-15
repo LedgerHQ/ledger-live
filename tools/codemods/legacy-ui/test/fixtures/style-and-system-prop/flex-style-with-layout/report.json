@@ -1,0 +1,19 @@
+{
+  "converted": [],
+  "leftInPlace": [
+    {
+      "component": "Flex",
+      "prop": "alignItems",
+      "line": 5,
+      "reason": "style-and-system-prop",
+      "action": "kept"
+    },
+    {
+      "component": "Flex",
+      "prop": "mt",
+      "line": 5,
+      "reason": "style-and-system-prop",
+      "action": "kept"
+    }
+  ]
+}

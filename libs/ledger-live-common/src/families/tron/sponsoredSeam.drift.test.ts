@@ -14,6 +14,7 @@ const SEAM_MEMBERS: Record<keyof SponsoredCoinApi, true> = {
   listFeeOptions: true,
   estimateSponsoredFeeQuote: true,
   checkEligibility: true,
+  paysFeeIn: true,
   buildEnergyRentRequest: true,
   craftEnergyRentTransaction: true,
   classifyRentOrderError: true,

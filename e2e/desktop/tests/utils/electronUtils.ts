@@ -20,6 +20,28 @@ function firebaseCaptureProxyArgs(): string[] {
   ];
 }
 
+/**
+ * Records every URL the main process opens with `shell.openExternal` instead of launching the system browser.
+ * Read the captured URLs with `getOpenedExternalUrls`.
+ */
+export async function captureExternalUrls(electronApp: ElectronApplication): Promise<void> {
+  await electronApp.evaluate(({ shell }) => {
+    const openedUrls: string[] = [];
+    Object.assign(globalThis, { e2eOpenedExternalUrls: openedUrls });
+    shell.openExternal = (url: string) => {
+      openedUrls.push(url);
+      return Promise.resolve();
+    };
+  });
+}
+
+export async function getOpenedExternalUrls(electronApp: ElectronApplication): Promise<string[]> {
+  const openedUrls: unknown = await electronApp.evaluate(() =>
+    Reflect.get(globalThis, "e2eOpenedExternalUrls"),
+  );
+  return Array.isArray(openedUrls) ? openedUrls.map(String) : [];
+}
+
 export async function launchApp({
   env,
   lang,

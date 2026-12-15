@@ -6,7 +6,8 @@ import { bindExplorer } from "../bridge/explorer";
 import { getWalletAccount } from "../bridge/getWalletAccount";
 import { LEGACY_MARGINAL_FEE } from "../logic/coin-selection";
 import { buildPrepareTransaction } from "../bridge/prepareTransaction";
-import { ZcashPreparedBuildMismatch } from "../types/errors";
+import { NotEnoughBalance } from "@ledgerhq/ledger-wallet-framework/errors";
+import { ZcashPreparedBuildMismatch, ZcashV7FundsNotSpendable } from "../types/errors";
 import { FixedSelection } from "./fixedSelection";
 import {
   buildLegacyTransaction,
@@ -36,6 +37,15 @@ jest.mock("./fees", () => ({
   zcashSafeFeePerByte: (...args: unknown[]) => zcashSafeFeePerByte(...args),
   buildAtZip317Rate: (...args: Parameters<typeof buildAtZip317Rate>) => buildAtZip317Rate(...args),
 }));
+type Outpoints = { hash: string; outputIndex: number }[];
+const classifySourceOutpoints = jest.fn(async (..._args: unknown[]) => ({
+  spendable: [] as Outpoints,
+  v7Funded: [] as Outpoints,
+  unclassified: [] as Outpoints,
+}));
+jest.mock("./v7Sources", () => ({
+  classifySourceOutpoints: (...args: unknown[]) => classifySourceOutpoints(...args),
+}));
 jest.mock("@ledgerhq/wallet-btc/index", () => ({
   ...jest.requireActual("@ledgerhq/wallet-btc/index"),
   __esModule: true,
@@ -56,7 +66,7 @@ const tx = (fields: Partial<Transaction>): Transaction =>
     ...fields,
   }) as Transaction;
 
-const buildTx = jest.fn(async () => ({ fee: 10_000 }) as unknown as TransactionInfo);
+const buildTx = jest.fn(async () => ({ fee: 10_000, inputs: [] }) as unknown as TransactionInfo);
 const walletAccount = {
   xpub: { crypto: {}, derivationMode: "", buildTx, getNewAddress: jest.fn(async () => CHANGE) },
 } as unknown as WalletAccount;
@@ -73,7 +83,140 @@ describe("resolveWalletAccount", () => {
   });
 });
 
+const spending = (...outpoints: { hash: string; outputIndex: number }[]) =>
+  ({
+    fee: 10_000,
+    inputs: outpoints.map(({ hash, outputIndex }) => ({
+      output_hash: hash,
+      output_index: outputIndex,
+    })),
+  }) as unknown as TransactionInfo;
+
 describe("buildLegacyTransaction", () => {
+  const V7_FUNDED = { hash: "v7source", outputIndex: 1 };
+  const UNCLASSIFIED = { hash: "unknown", outputIndex: 0 };
+
+  it("leaves the V7-funded and unclassified outputs out of the selection and of a send-all amount", async () => {
+    classifySourceOutpoints.mockResolvedValueOnce({
+      spendable: [],
+      v7Funded: [V7_FUNDED],
+      unclassified: [UNCLASSIFIED],
+    });
+    estimateAccountMaxSpendable.mockResolvedValue(new BigNumber(140_000));
+
+    await buildLegacyTransaction(
+      logger,
+      walletAccount,
+      tx({ useAllAmount: true }),
+      LEGACY_MARGINAL_FEE,
+    );
+
+    expect(estimateAccountMaxSpendable).toHaveBeenCalledWith(
+      logger,
+      walletAccount,
+      40,
+      [V7_FUNDED, UNCLASSIFIED],
+      [T1],
+    );
+    const params = (buildTx.mock.calls[0] as unknown[])[1] as {
+      utxoPickingStrategy: { excludedUTXOs: unknown[] };
+    };
+    expect(params.utxoPickingStrategy.excludedUTXOs).toEqual([V7_FUNDED, UNCLASSIFIED]);
+  });
+
+  it("says the V7-funded outputs are why the balance cannot cover the send", async () => {
+    classifySourceOutpoints.mockResolvedValueOnce({
+      spendable: [],
+      v7Funded: [V7_FUNDED],
+      unclassified: [],
+    });
+    buildTx.mockRejectedValueOnce(new NotEnoughBalance());
+
+    await expect(
+      buildLegacyTransaction(logger, walletAccount, tx({}), LEGACY_MARGINAL_FEE),
+    ).rejects.toBeInstanceOf(ZcashV7FundsNotSpendable);
+    const retried = (buildTx.mock.calls[1] as unknown[])[1] as {
+      utxoPickingStrategy: { excludedUTXOs: unknown[] };
+    };
+    expect(retried.utxoPickingStrategy.excludedUTXOs).toEqual([]);
+  });
+
+  it("reports a plain shortfall when the V7-funded outputs would not have covered it either", async () => {
+    classifySourceOutpoints.mockResolvedValueOnce({
+      spendable: [],
+      v7Funded: [V7_FUNDED],
+      unclassified: [],
+    });
+    buildTx
+      .mockRejectedValueOnce(new NotEnoughBalance())
+      .mockRejectedValueOnce(new NotEnoughBalance());
+
+    await expect(
+      buildLegacyTransaction(logger, walletAccount, tx({}), LEGACY_MARGINAL_FEE),
+    ).rejects.toBeInstanceOf(NotEnoughBalance);
+  });
+
+  it("reports a plain shortfall when only unclassified outputs were left out", async () => {
+    classifySourceOutpoints.mockResolvedValueOnce({
+      spendable: [],
+      v7Funded: [],
+      unclassified: [UNCLASSIFIED],
+    });
+    buildTx.mockRejectedValueOnce(new NotEnoughBalance());
+
+    await expect(
+      buildLegacyTransaction(logger, walletAccount, tx({}), LEGACY_MARGINAL_FEE),
+    ).rejects.toBeInstanceOf(NotEnoughBalance);
+  });
+
+  describe("when a sync adds an output while the send is built", () => {
+    const CLASSIFIED = { hash: "classified", outputIndex: 0 };
+    const ADDED = { hash: "added", outputIndex: 0 };
+
+    it("builds again on a fresh classification", async () => {
+      classifySourceOutpoints
+        .mockResolvedValueOnce({ spendable: [CLASSIFIED], v7Funded: [], unclassified: [] })
+        .mockResolvedValueOnce({ spendable: [CLASSIFIED], v7Funded: [ADDED], unclassified: [] });
+      buildTx
+        .mockResolvedValueOnce(spending(CLASSIFIED, ADDED))
+        .mockResolvedValueOnce(spending(CLASSIFIED));
+
+      const { txInfo } = await buildLegacyTransaction(
+        logger,
+        walletAccount,
+        tx({}),
+        LEGACY_MARGINAL_FEE,
+      );
+
+      expect(txInfo.inputs).toHaveLength(1);
+      const params = (buildTx.mock.calls[1] as unknown[])[1] as {
+        utxoPickingStrategy: { excludedUTXOs: unknown[] };
+      };
+      expect(params.utxoPickingStrategy.excludedUTXOs).toEqual([ADDED]);
+    });
+
+    it("refuses when the outputs keep changing", async () => {
+      const snapshot = { spendable: [CLASSIFIED], v7Funded: [], unclassified: [] };
+      classifySourceOutpoints.mockResolvedValueOnce(snapshot).mockResolvedValueOnce(snapshot);
+      buildTx
+        .mockResolvedValueOnce(spending(CLASSIFIED, ADDED))
+        .mockResolvedValueOnce(spending(CLASSIFIED, ADDED));
+
+      await expect(
+        buildLegacyTransaction(logger, walletAccount, tx({}), LEGACY_MARGINAL_FEE),
+      ).rejects.toBeInstanceOf(ZcashPreparedBuildMismatch);
+      expect(buildTx).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it("reports a plain shortfall when no output was left out", async () => {
+    buildTx.mockRejectedValueOnce(new NotEnoughBalance());
+
+    await expect(
+      buildLegacyTransaction(logger, walletAccount, tx({}), LEGACY_MARGINAL_FEE),
+    ).rejects.toBeInstanceOf(NotEnoughBalance);
+  });
+
   it("builds a final, non-replaceable send to the recipient with change on the change chain", async () => {
     await buildLegacyTransaction(logger, walletAccount, tx({}), LEGACY_MARGINAL_FEE);
 

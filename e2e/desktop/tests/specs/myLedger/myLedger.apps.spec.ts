@@ -88,7 +88,10 @@ test.describe("My Ledger — apps", () => {
 
       await app.myLedger.openCatalogTab();
       await app.myLedger.searchCatalog(AppInfos.ETHEREUM_CLASSIC.name);
-      await app.myLedger.installAppWithDependency(AppInfos.ETHEREUM_CLASSIC, AppInfos.ETHEREUM);
+      await app.myLedger.installAppWithDependency({
+        app: AppInfos.ETHEREUM_CLASSIC,
+        dependency: AppInfos.ETHEREUM,
+      });
 
       await app.myLedger.openInstalledAppsTab();
       await app.myLedger.expectAppInstalled(AppInfos.ETHEREUM_CLASSIC);

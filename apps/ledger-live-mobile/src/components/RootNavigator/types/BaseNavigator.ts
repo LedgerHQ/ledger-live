@@ -357,6 +357,9 @@ export type BaseNavigatorStackParamList = {
   [NavigatorName.TronVoteFlow]: NavigatorScreenParams<TronVoteFlowParamList>;
 
   // Xrp
+  [ScreenName.XrpAddTokenSelectToken]: {
+    accountId: string;
+  };
   [NavigatorName.XrpAddTokenFlow]: NavigatorScreenParams<XrpAddTokenFlowParamList>;
   [NavigatorName.XrpManageTokenFlow]: NavigatorScreenParams<XrpManageTokenFlowParamList>;
 

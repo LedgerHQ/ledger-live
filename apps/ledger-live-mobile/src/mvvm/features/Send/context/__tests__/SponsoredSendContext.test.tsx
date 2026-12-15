@@ -4,6 +4,7 @@ import BigNumber from "bignumber.js";
 import { track } from "@shared/analytics";
 import {
   SPONSORED_PHASE,
+  type SponsoredEligibility,
   type SponsoredPhase,
 } from "@ledgerhq/live-common/flows/send/sponsored/types";
 import {
@@ -23,6 +24,8 @@ let mockPhase: SponsoredPhase;
 let mockRentPayment: { asset: unknown; amount: bigint } | null;
 let mockIsSigning: boolean;
 let mockRentArriving: boolean;
+let mockEligibility: SponsoredEligibility;
+let mockHasSeam: boolean;
 let mockRentDeliveredAt: number | null;
 let mockUnmemoizedUpdateTransaction: boolean;
 let mockQuoteResult: Record<string, unknown>;
@@ -161,6 +164,8 @@ beforeEach(() => {
   mockRentPayment = null;
   mockIsSigning = false;
   mockRentArriving = false;
+  mockEligibility = "allowed";
+  mockHasSeam = true;
   mockRentDeliveredAt = null;
   mockUnmemoizedUpdateTransaction = false;
   mockQuoteResult = {
@@ -175,7 +180,8 @@ beforeEach(() => {
   const actions = { reset: mockReset };
   (useSponsoredSendSession as jest.Mock).mockImplementation(() => ({
     mainAccount: { id: "tron" },
-    seam: SEAM,
+    seam: mockHasSeam ? SEAM : null,
+    eligibility: mockEligibility,
     intent: { built: true },
     intentFailed: false,
     state: { phase: mockPhase, rentPayment: mockRentPayment },
@@ -193,6 +199,34 @@ describe("SponsoredSendProvider", () => {
     expect(result.current.value.selectedFeeOptionId).toBe(STANDARD_FEE_OPTION_ID);
     expect(mockUpdateTransaction).not.toHaveBeenCalled();
   });
+
+  it("hands the session's eligibility to useSponsoredFeeQuote", () => {
+    mockEligibility = "blocked";
+    renderContext();
+
+    expect(mockUseSponsoredFeeQuote).toHaveBeenLastCalledWith(
+      expect.objectContaining({ eligibility: "blocked" }),
+    );
+  });
+
+  it.each<[string, SponsoredEligibility, boolean, boolean, boolean]>([
+    ["pending with a seam", "pending", true, false, true],
+    ["pending while a rent is arriving", "pending", true, true, true],
+    ["pending without a seam", "pending", false, false, false],
+    ["allowed", "allowed", true, false, false],
+    ["blocked", "blocked", true, false, false],
+    ["not applicable", "notApplicable", true, false, false],
+  ])(
+    "derives eligibilityPending from the session when %s",
+    (_name, eligibility, hasSeam, rentArriving, expected) => {
+      mockEligibility = eligibility;
+      mockHasSeam = hasSeam;
+      mockRentArriving = rentArriving;
+      const { result } = renderContext();
+
+      expect(result.current.value.eligibilityPending).toBe(expected);
+    },
+  );
 
   it("exposes the seam's identity and the quote's availability", () => {
     const { result } = renderContext();

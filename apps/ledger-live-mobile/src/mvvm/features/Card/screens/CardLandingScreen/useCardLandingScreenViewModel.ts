@@ -7,12 +7,12 @@ import type { CardLandingCta } from "../../types";
 import { CARD_LANDING_TEST_IDS } from "../../testIds";
 import { PAGE_NAME } from "../../constants";
 import { useCardLandingActions } from "../../hooks/useCardLandingActions";
-import { useNavigationBarHeights } from "LLM/hooks/useNavigationBarHeights";
+import {
+  useAdjustedSafeAreaInsets,
+  useNavigationBarHeights,
+} from "LLM/hooks/useNavigationBarHeights";
+import { WALLET_TAB_HEADER_HEIGHT } from "~/components/WalletTab/WalletTabNavigatorScrollManager";
 import { ImageSourcePropType } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useExperimental } from "~/experimental";
-
-const HEADER_HEIGHT = 48;
 
 export interface CardLandingScreenViewModelResult {
   readonly title: string;
@@ -34,8 +34,7 @@ export const useCardLandingScreenViewModel = (): CardLandingScreenViewModelResul
   const [imageLoaded, setImageLoaded] = useState(false);
   const { goToExploreCards, goToIHaveACard } = useCardLandingActions();
   const { bottomBarHeight } = useNavigationBarHeights();
-  const { top: safeAreaTop } = useSafeAreaInsets();
-  const hasExperimentalHeader = useExperimental();
+  const { top: safeAreaTop } = useAdjustedSafeAreaInsets();
 
   const onImageLoaded = useCallback(() => setImageLoaded(true), []);
 
@@ -66,7 +65,7 @@ export const useCardLandingScreenViewModel = (): CardLandingScreenViewModelResul
     return require("~/images/portfolio/v4-light.webp");
   }, [isDarkMode]);
 
-  const topInset = hasExperimentalHeader ? safeAreaTop + HEADER_HEIGHT : HEADER_HEIGHT;
+  const topInset = safeAreaTop + WALLET_TAB_HEADER_HEIGHT;
   const bottomInset = bottomBarHeight;
 
   return {

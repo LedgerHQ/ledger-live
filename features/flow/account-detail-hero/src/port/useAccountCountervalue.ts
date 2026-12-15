@@ -14,9 +14,10 @@ export function useAccountCountervalue<
 >(
   assets: Assets<TCurrency, TBalance>,
   calculateCountervalue: CalculateCountervalue<TCurrency, TBalance>,
+  isTestnet = false,
 ): number | undefined {
   return useMemo(
-    () => resolveAccountCountervalue(assets, calculateCountervalue),
-    [assets, calculateCountervalue],
+    () => resolveAccountCountervalue(assets, calculateCountervalue, isTestnet),
+    [assets, calculateCountervalue, isTestnet],
   );
 }

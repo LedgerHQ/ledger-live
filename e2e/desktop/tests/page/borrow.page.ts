@@ -17,6 +17,25 @@ const SCREEN_TIMEOUT_MS = TIMEOUT.xxlarge;
 /** The partner prepares each transaction server-side, which outlasts the global expect timeout. */
 const DEVICE_SIGNATURE_TIMEOUT_MS = TIMEOUT.xxxlarge;
 
+type ExpectAnyVisibleOptions = {
+  locators: Locator[];
+  timeout: number;
+  message: string;
+};
+
+type ExpectFlowCompleteOptions = {
+  webview: Page;
+  success: Locator[];
+  label: string;
+};
+
+type CompleteApprovalIfRequiredOptions = {
+  screenTestId: string;
+  stepDoneTestId: string;
+  authorizeTestId: string;
+  label: string;
+};
+
 export class BorrowPage extends WebViewAppPage {
   protected readonly webviewIdentifier = "borrow";
 
@@ -97,11 +116,8 @@ export class BorrowPage extends WebViewAppPage {
     return false;
   }
 
-  private async expectAnyVisible(
-    locators: Locator[],
-    timeout: number,
-    message: string,
-  ): Promise<void> {
+  private async expectAnyVisible(options: ExpectAnyVisibleOptions): Promise<void> {
+    const { locators, timeout, message } = options;
     await expect.poll(() => this.isAnyVisible(locators), { timeout, message }).toBe(true);
   }
 
@@ -138,18 +154,15 @@ export class BorrowPage extends WebViewAppPage {
     }
   }
 
-  private async expectFlowComplete(
-    webview: Page,
-    success: Locator[],
-    label: string,
-  ): Promise<void> {
+  private async expectFlowComplete(options: ExpectFlowCompleteOptions): Promise<void> {
+    const { webview, success, label } = options;
     const errors = this.errorLocators(webview);
     try {
-      await this.expectAnyVisible(
-        [...success, ...errors],
-        EXECUTION_TIMEOUT_MS,
-        `${label}: neither success nor an error appeared`,
-      );
+      await this.expectAnyVisible({
+        locators: [...success, ...errors],
+        timeout: EXECUTION_TIMEOUT_MS,
+        message: `${label}: neither success nor an error appeared`,
+      });
     } catch {
       throw new Error(
         `${label}: neither success nor an error appeared within ${EXECUTION_TIMEOUT_MS}ms, the ` +
@@ -235,7 +248,7 @@ export class BorrowPage extends WebViewAppPage {
 
   @step("Type loan amount")
   async typeLoanAmount(digits: string) {
-    await this.setValue(this.loanAmountInput, digits);
+    await this.setValue({ testId: this.loanAmountInput, value: digits });
   }
 
   @step("Click Continue")
@@ -248,19 +261,20 @@ export class BorrowPage extends WebViewAppPage {
     const webview = await this.getWebView();
     await expect(webview).toHaveURL(this.loanExecutionRoutePattern);
     await expect(webview.getByTestId(this.loanExecutionScreen)).toBeVisible();
-    await this.expectAnyVisible(
-      [webview.getByTestId(this.giveApproval), webview.getByTestId(this.authorizeDepositing)],
-      SCREEN_TIMEOUT_MS,
-      "Loan execution flow never showed Give approval or Authorize depositing",
-    );
+    await this.expectAnyVisible({
+      locators: [
+        webview.getByTestId(this.giveApproval),
+        webview.getByTestId(this.authorizeDepositing),
+      ],
+      timeout: SCREEN_TIMEOUT_MS,
+      message: "Loan execution flow never showed Give approval or Authorize depositing",
+    });
   }
 
   private async completeApprovalIfRequired(
-    screenTestId: string,
-    stepDoneTestId: string,
-    authorizeTestId: string,
-    label: string,
+    options: CompleteApprovalIfRequiredOptions,
   ): Promise<boolean> {
+    const { screenTestId, stepDoneTestId, authorizeTestId, label } = options;
     const webview = await this.getWebView();
     const screen = webview.getByTestId(screenTestId);
     await expect(screen).toBeVisible();
@@ -269,11 +283,11 @@ export class BorrowPage extends WebViewAppPage {
     const giveApproval = webview.getByTestId(this.giveApproval);
     const authorize = webview.getByTestId(authorizeTestId);
 
-    await this.expectAnyVisible(
-      [stepDone, giveApproval, authorize],
-      APPROVAL_TIMEOUT_MS,
-      `${label}: the execution flow never showed a step to act on`,
-    );
+    await this.expectAnyVisible({
+      locators: [stepDone, giveApproval, authorize],
+      timeout: APPROVAL_TIMEOUT_MS,
+      message: `${label}: the execution flow never showed a step to act on`,
+    });
 
     if (await stepDone.isVisible()) return false;
 
@@ -295,22 +309,22 @@ export class BorrowPage extends WebViewAppPage {
 
   @step("Complete Give approval step if required")
   async completeGiveApprovalIfRequired(): Promise<boolean> {
-    return this.completeApprovalIfRequired(
-      this.loanExecutionScreen,
-      this.step1AccessApproved,
-      this.authorizeDepositing,
-      "Open loan Step 1 approval",
-    );
+    return this.completeApprovalIfRequired({
+      screenTestId: this.loanExecutionScreen,
+      stepDoneTestId: this.step1AccessApproved,
+      authorizeTestId: this.authorizeDepositing,
+      label: "Open loan Step 1 approval",
+    });
   }
 
   @step("Complete repay Give approval step if required")
   async completeRepayGiveApprovalIfRequired(): Promise<boolean> {
-    return this.completeApprovalIfRequired(
-      this.repayExecutionScreen,
-      this.repayStep1AccessApproved,
-      this.authorizeRepay,
-      "Repay Step 1 approval",
-    );
+    return this.completeApprovalIfRequired({
+      screenTestId: this.repayExecutionScreen,
+      stepDoneTestId: this.repayStep1AccessApproved,
+      authorizeTestId: this.authorizeRepay,
+      label: "Repay Step 1 approval",
+    });
   }
 
   @step("Click Authorize depositing")
@@ -410,11 +424,11 @@ export class BorrowPage extends WebViewAppPage {
   @step("Wait for Step 1 approval to complete")
   async expectApprovalStepCompleted() {
     const webview = await this.getWebView();
-    await this.expectFlowComplete(
+    await this.expectFlowComplete({
       webview,
-      [webview.getByTestId(this.step1AccessApproved)],
-      "Step 1 approval",
-    );
+      success: [webview.getByTestId(this.step1AccessApproved)],
+      label: "Step 1 approval",
+    });
     await expect(webview.getByTestId(this.authorizeDepositing)).toBeEnabled();
     await waitForChainNonceSettled();
   }
@@ -422,11 +436,11 @@ export class BorrowPage extends WebViewAppPage {
   @step("Wait for Step 2 deposit to complete")
   async expectDepositStepCompleted() {
     const webview = await this.getWebView();
-    await this.expectFlowComplete(
+    await this.expectFlowComplete({
       webview,
-      [webview.getByTestId(this.step2DepositDone)],
-      "Step 2 deposit",
-    );
+      success: [webview.getByTestId(this.step2DepositDone)],
+      label: "Step 2 deposit",
+    });
     await expect(webview.getByTestId(this.authorizeBorrowing)).toBeEnabled();
     await waitForChainNonceSettled();
   }
@@ -434,30 +448,30 @@ export class BorrowPage extends WebViewAppPage {
   @step("Wait for Step 3 borrow to complete")
   async expectBorrowStepCompleted() {
     const webview = await this.getWebView();
-    await this.expectFlowComplete(
+    await this.expectFlowComplete({
       webview,
-      [
+      success: [
         webview.getByTestId(this.step3BorrowDone),
         webview.getByTestId(this.loanCompletionCard),
         webview.getByTestId(this.viewMyLoan),
       ],
-      "Borrow Step 3",
-    );
+      label: "Borrow Step 3",
+    });
   }
 
   @step("Verify loan success screen")
   async expectLoanSuccess() {
     const webview = await this.getWebView();
-    await this.expectAnyVisible(
-      [
+    await this.expectAnyVisible({
+      locators: [
         webview.getByTestId(this.loanCompletionCard),
         webview.getByTestId(this.viewMyLoan),
         webview.getByTestId(this.yourLoansTitle),
         webview.getByTestId(this.getNewLoan),
       ],
-      SCREEN_TIMEOUT_MS,
-      "Loan success screen never appeared",
-    );
+      timeout: SCREEN_TIMEOUT_MS,
+      message: "Loan success screen never appeared",
+    });
   }
 
   @step("Click the active loan on the dashboard")
@@ -499,15 +513,15 @@ export class BorrowPage extends WebViewAppPage {
   async clickBackToMyLoans() {
     const webview = await this.getWebView();
     await webview.getByTestId(this.backToMyLoans).click();
-    await this.expectAnyVisible(
-      [
+    await this.expectAnyVisible({
+      locators: [
         webview.getByTestId(this.loansDashboard),
         webview.getByTestId(this.getNewLoan),
         webview.getByTestId(this.introModal),
       ],
-      SCREEN_TIMEOUT_MS,
-      "Back to my loans never returned to the dashboard",
-    );
+      timeout: SCREEN_TIMEOUT_MS,
+      message: "Back to my loans never returned to the dashboard",
+    });
   }
 
   @step("Click Repay on loan overview")
@@ -534,11 +548,11 @@ export class BorrowPage extends WebViewAppPage {
   @step("Wait for repay Step 1 approval to complete")
   async expectRepayApprovalStepCompleted() {
     const webview = await this.getWebView();
-    await this.expectFlowComplete(
+    await this.expectFlowComplete({
       webview,
-      [webview.getByTestId(this.repayStep1AccessApproved)],
-      "Repay Step 1 approval",
-    );
+      success: [webview.getByTestId(this.repayStep1AccessApproved)],
+      label: "Repay Step 1 approval",
+    });
     await expect(webview.getByTestId(this.authorizeRepay)).toBeEnabled();
     await waitForChainNonceSettled();
   }
@@ -546,15 +560,15 @@ export class BorrowPage extends WebViewAppPage {
   @step("Wait for repay execution to complete")
   async expectRepayExecutionCompleted() {
     const webview = await this.getWebView();
-    await this.expectFlowComplete(
+    await this.expectFlowComplete({
       webview,
-      [
+      success: [
         webview.getByTestId(this.repayStep2Done),
         webview.getByTestId(this.repayCompletionCard),
         webview.getByTestId(this.viewMyLoan),
       ],
-      "Repay execution",
-    );
+      label: "Repay execution",
+    });
   }
 
   @step("Verify repay success screen")
@@ -577,11 +591,11 @@ export class BorrowPage extends WebViewAppPage {
   @step("Wait for withdraw step to complete")
   async expectWithdrawStepCompleted() {
     const webview = await this.getWebView();
-    await this.expectFlowComplete(
+    await this.expectFlowComplete({
       webview,
-      [webview.getByTestId(this.withdrawStepDone)],
-      "Withdraw step",
-    );
+      success: [webview.getByTestId(this.withdrawStepDone)],
+      label: "Withdraw step",
+    });
     await expect(webview.getByTestId(this.deauthorizeBorrowing)).toBeEnabled();
     await waitForChainNonceSettled();
   }
@@ -594,15 +608,15 @@ export class BorrowPage extends WebViewAppPage {
   @step("Wait for deauthorize borrowing step to complete")
   async expectDeauthorizeBorrowingStepCompleted() {
     const webview = await this.getWebView();
-    await this.expectFlowComplete(
+    await this.expectFlowComplete({
       webview,
-      [
+      success: [
         webview.getByTestId(this.deauthorizeBorrowingStepDone),
         webview.getByTestId(this.withdrawCompletionCard),
         webview.getByTestId(this.backToMyLoans),
       ],
-      "Deauthorize borrowing step",
-    );
+      label: "Deauthorize borrowing step",
+    });
   }
 
   @step("Verify withdraw success screen")

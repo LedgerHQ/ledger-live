@@ -17,3 +17,5 @@ export * from "./screens/CustomLockScreenTool/CustomLockScreenTool";
 export type * from "./screens/CustomLockScreenTool/CustomLockScreenTool.types";
 export * from "./components/RemoveAllAccountsRow/RemoveAllAccountsRow";
 export type * from "./components/RemoveAllAccountsRow/RemoveAllAccountsRow.types";
+export * from "./screens/InfoStateTool/InfoStateTool";
+export type * from "./screens/InfoStateTool/InfoStateTool.types";

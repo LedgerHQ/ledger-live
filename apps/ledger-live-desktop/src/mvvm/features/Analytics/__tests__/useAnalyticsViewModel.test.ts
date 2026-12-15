@@ -42,9 +42,9 @@ describe("useAnalyticsViewModel", () => {
         }),
         settings: {
           ...INITIAL_STATE,
-          counterValue: "USD",
           selectedTimeRange: "day",
         },
+        settingsCurrency: { counterValue: "USD" },
       },
     });
 
@@ -79,9 +79,9 @@ describe("useAnalyticsViewModel", () => {
         ...withFlagOverrides({ lwdWallet40: { enabled: true } }),
         settings: {
           ...INITIAL_STATE,
-          counterValue: "USD",
           selectedTimeRange: "week",
         },
+        settingsCurrency: { counterValue: "USD" },
       },
     });
 

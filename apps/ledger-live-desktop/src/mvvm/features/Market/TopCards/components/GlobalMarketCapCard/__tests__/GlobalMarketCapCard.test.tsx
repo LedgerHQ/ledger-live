@@ -27,7 +27,7 @@ describe("GlobalMarketCapCard", () => {
 
     render(<GlobalMarketCapCard />, {
       initialState: {
-        settings: { counterValue: "BTC" },
+        settingsCurrency: { counterValue: "BTC" },
       },
     });
 

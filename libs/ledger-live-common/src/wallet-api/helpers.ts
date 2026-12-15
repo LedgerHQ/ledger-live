@@ -1,4 +1,5 @@
 import { log } from "@ledgerhq/logs";
+import semver from "semver";
 import { type CryptoCurrency, getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { Currency } from "@domain/entity-currency";
 import { isCryptoCurrency, isTokenCurrency } from "../currencies";
@@ -286,4 +287,9 @@ export function objectToURLSearchParams(obj: Record<string, unknown>): URLSearch
   });
 
   return searchParams;
+}
+
+export function isAppVersionInRange(version: string, range: string): boolean {
+  const appVersion = semver.coerce(version, { includePrerelease: true });
+  return appVersion !== null && semver.satisfies(appVersion, range, { includePrerelease: true });
 }

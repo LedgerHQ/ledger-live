@@ -222,9 +222,7 @@ export function graphqlTxToSuiTransaction(tx: GraphQLTransactionNode): SuiTransa
     events: (effects?.events?.nodes ?? []).map(mapEventNodeContents),
     balanceChanges: toBalanceChanges(effects?.balanceChangesJson),
     timestampMs: effects?.timestamp ? String(new Date(effects.timestamp).getTime()) : null,
-    checkpoint: effects?.checkpoint?.sequenceNumber
-      ? String(effects.checkpoint.sequenceNumber)
-      : null,
+    checkpoint: effects?.checkpoint?.sequenceNumber?.toString() ?? null,
   };
 }
 

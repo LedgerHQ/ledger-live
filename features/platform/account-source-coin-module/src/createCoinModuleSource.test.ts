@@ -8,7 +8,7 @@ import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
 import { AccountDataSourceIdSchema } from "@domain/entity-account-data";
 import { AccountKeySchema, type AccountDescriptor } from "@domain/entity-account-descriptor";
 import type { Balance } from "@ledgerhq/coin-module-framework/api/types";
-import { DerivationPathSchema } from "@domain/entity-derivation";
+import { DerivationPathSchema } from "@domain/entity-derivation-path";
 import { NetworkIdSchema } from "@domain/entity-network";
 import { computeAccountUUID } from "@domain/entity-account/schema.mock";
 import type {
@@ -685,41 +685,20 @@ describe("receive", () => {
   });
 });
 
-describe("accountStatus", () => {
+describe("accountExistence", () => {
   const target = { accountUUID: computeAccountUUID(ethereum), descriptor: ethereum };
 
-  it("asks the coin module the facts of the descriptor key, with no gate on a chain without onboarding", async () => {
+  it("asks the coin module the facts of the descriptor key", async () => {
     const getAccountStatus = jest.fn(async (key: string) => ({ used: key === "0xabc" }));
     const source = createCoinModuleSource({
       isCurrencySupported: () => true,
       getApi: async () => undefined,
       getAccountStatusApi: async () => ({ getAccountStatus }),
     });
-    await expect(source.read?.accountStatus?.(target, undefined)).resolves.toEqual({
+    await expect(source.read?.accountExistence?.(target, undefined)).resolves.toEqual({
       used: true,
-      gate: null,
     });
     expect(getAccountStatus).toHaveBeenCalledWith("0xabc", undefined);
-  });
-
-  it.each([
-    [false, { type: "onboarding" }],
-    [true, null],
-  ])("hands the key as is and makes an activated %p account's gate %p", async (activated, gate) => {
-    const getAccountStatus = jest.fn(async () => ({ activated, used: false }));
-    const addressOf = jest.fn(async () => "derived");
-    const source = createCoinModuleSource({
-      isCurrencySupported: () => true,
-      addressOf,
-      getApi: async () => undefined,
-      getAccountStatusApi: async () => ({ getAccountStatus }),
-    });
-    await expect(source.read?.accountStatus?.(target, undefined)).resolves.toEqual({
-      used: false,
-      gate,
-    });
-    expect(getAccountStatus).toHaveBeenCalledWith("0xabc", undefined);
-    expect(addressOf).not.toHaveBeenCalled();
   });
 
   it("does not ask the coin module once the read aborted while it loaded", async () => {
@@ -734,7 +713,7 @@ describe("accountStatus", () => {
       },
     });
     await expect(
-      source.read?.accountStatus?.({ ...target, signal: controller.signal }, undefined),
+      source.read?.accountExistence?.({ ...target, signal: controller.signal }, undefined),
     ).rejects.toMatchObject({ name: "AbortError" });
     expect(getAccountStatus).not.toHaveBeenCalled();
   });
@@ -751,7 +730,7 @@ describe("accountStatus", () => {
       getAccountStatusApi: async () => ({ getAccountStatus }),
     });
     await expect(
-      source.read?.accountStatus?.({ ...target, signal: controller.signal }, undefined),
+      source.read?.accountExistence?.({ ...target, signal: controller.signal }, undefined),
     ).rejects.toMatchObject({ name: "AbortError" });
     expect(getAccountStatus).toHaveBeenCalledWith("0xabc", controller.signal);
   });
@@ -762,10 +741,10 @@ describe("accountStatus", () => {
   ])(
     "hands the account to the next source when the coin module %s",
     async (_, getAccountStatusApi) => {
-      const statusFallback: AccountDataSource = {
+      const sourceAfter: AccountDataSource = {
         id: AccountDataSourceIdSchema.parse("full-sync"),
         supports: () => true,
-        read: { accountStatus: async () => ({ used: false, gate: null }) },
+        read: { accountExistence: async () => ({ used: false }) },
       };
       const router = createAccountDataRouter([
         createCoinModuleSource({
@@ -773,14 +752,81 @@ describe("accountStatus", () => {
           getApi: async () => undefined,
           getAccountStatusApi,
         }),
-        statusFallback,
+        sourceAfter,
       ]);
-      await expect(router.read("accountStatus", ethereum)).resolves.toEqual({
-        data: { used: false, gate: null },
-        sourceId: statusFallback.id,
+      await expect(router.read("accountExistence", ethereum)).resolves.toEqual({
+        data: { used: false },
+        sourceId: sourceAfter.id,
       });
     },
   );
+});
+
+describe("accountGate", () => {
+  const target = { accountUUID: computeAccountUUID(ethereum), descriptor: ethereum };
+
+  it.each([
+    [false, { type: "onboarding" }],
+    [true, null],
+  ])("hands the key as is and makes an activated %p account's gate %p", async (activated, gate) => {
+    const getAccountStatus = jest.fn(async () => ({ activated }));
+    const addressOf = jest.fn(async () => "derived");
+    const source = createCoinModuleSource({
+      isCurrencySupported: () => true,
+      addressOf,
+      getApi: async () => undefined,
+      getAccountStatusApi: async () => ({ getAccountStatus }),
+    });
+    await expect(source.read?.accountGate?.(target, undefined)).resolves.toEqual({ gate });
+    expect(getAccountStatus).toHaveBeenCalledWith("0xabc", undefined);
+    expect(addressOf).not.toHaveBeenCalled();
+  });
+
+  it("needs no used flag to answer", async () => {
+    const source = createCoinModuleSource({
+      isCurrencySupported: () => true,
+      getApi: async () => undefined,
+      getAccountStatusApi: async () => ({ getAccountStatus: async () => ({}) }),
+    });
+    await expect(source.read?.accountGate?.(target, undefined)).resolves.toEqual({ gate: null });
+  });
+
+  it("rejects once the read aborted during the coin module read", async () => {
+    const controller = new AbortController();
+    const source = createCoinModuleSource({
+      isCurrencySupported: () => true,
+      getApi: async () => undefined,
+      getAccountStatusApi: async () => ({
+        getAccountStatus: async () => {
+          controller.abort();
+          return { activated: false };
+        },
+      }),
+    });
+    await expect(
+      source.read?.accountGate?.({ ...target, signal: controller.signal }, undefined),
+    ).rejects.toMatchObject({ name: "AbortError" });
+  });
+
+  it("hands the account to the next source when the coin module has no getAccountStatus", async () => {
+    const sourceAfter: AccountDataSource = {
+      id: AccountDataSourceIdSchema.parse("full-sync"),
+      supports: () => true,
+      read: { accountGate: async () => ({ gate: null }) },
+    };
+    const router = createAccountDataRouter([
+      createCoinModuleSource({
+        isCurrencySupported: () => true,
+        getApi: async () => undefined,
+        getAccountStatusApi: async () => undefined,
+      }),
+      sourceAfter,
+    ]);
+    await expect(router.read("accountGate", ethereum)).resolves.toEqual({
+      data: { gate: null },
+      sourceId: sourceAfter.id,
+    });
+  });
 });
 
 describe("staking", () => {

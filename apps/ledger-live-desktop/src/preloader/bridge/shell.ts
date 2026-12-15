@@ -31,4 +31,5 @@ export const power: PowerBridge = {
 export const store: StoreBridge = {
   set: (key: string, value: unknown) => ipcRenderer.invoke(CHANNELS.storeSet, key, value),
   clear: () => ipcRenderer.invoke(CHANNELS.storeClear),
+  clearLegacy: () => ipcRenderer.invoke(CHANNELS.storeClearLegacy),
 };

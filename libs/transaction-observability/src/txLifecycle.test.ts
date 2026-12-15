@@ -4,6 +4,7 @@ import {
   TransactionPathway,
   TransactionStage,
   type LogEvent,
+  type SettlementLogEvent,
 } from "./logEvent";
 import {
   earnLifecycleProduct,
@@ -16,11 +17,13 @@ import {
   clearPendingTxLifecycle,
   isTeardownAbandon,
   monitorManifestTeardown,
+  observeTxLifecycle,
   resolveTxLifecycleProduct,
   sendTxLifecycle as sendForProduct,
   type TxLifecyclePayload,
   type TxLifecycleProduct,
 } from "./txLifecycle";
+import { emitTransactionEvent, resetTransactionObservers } from "./observer";
 import { listenToTxLifecycle } from "./txLifecycleEndpoint.mock";
 import { toTxLifecyclePayload } from "./txLifecycleProducts";
 
@@ -90,6 +93,23 @@ describe("toTxLifecyclePayload", () => {
       failure_class: "device_error",
     });
     expect(JSON.stringify(payload)).not.toContain("sensitive");
+  });
+
+  it("ignores settlement events, even for a monitored manifest", () => {
+    const settlement: SettlementLogEvent = {
+      status: "settled_success",
+      stage: TransactionStage.Settlement,
+      appVersion: "lld/2.0.0",
+      pathway: TransactionPathway.Dapp,
+      manifestId: "stakekit",
+      currencyId: "ethereum",
+      family: "evm",
+      operationType: "DELEGATE",
+      isTestnet: false,
+    };
+
+    expect(toTxLifecyclePayload(settlement, "desktop")).toBeNull();
+    expect(resolveTxLifecycleProduct([earnLifecycleProduct], settlement)).toBeUndefined();
   });
 
   it("maps an abandoned attempt separately from a user cancellation", () => {
@@ -464,6 +484,30 @@ describe("lifecycle products", () => {
     expect(resolveTxLifecycleProduct([claims, alsoClaims], event)?.product).toBe(claims);
     expect(resolveTxLifecycleProduct([alsoClaims, claims], event)?.product).toBe(alsoClaims);
     expect(resolveTxLifecycleProduct([product({ id: "c" })], event)).toBeUndefined();
+  });
+
+  it("does not post settlement events", async () => {
+    const claimsAll = product({ id: "a", pathOf: () => "dapp" });
+    const stop = observeTxLifecycle("desktop", [claimsAll]);
+
+    try {
+      emitTransactionEvent({
+        status: "settled_success",
+        stage: TransactionStage.Settlement,
+        appVersion: "lld/2.0.0",
+        pathway: TransactionPathway.Dapp,
+        manifestId: "stakekit",
+        currencyId: "ethereum",
+        family: "evm",
+        operationType: "DELEGATE",
+        isTestnet: false,
+      });
+
+      expect(await receivedUrls()).toEqual([]);
+    } finally {
+      stop();
+      resetTransactionObservers();
+    }
   });
 
   it("clears one product's attempts and keeps the other's", async () => {

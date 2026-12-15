@@ -61,6 +61,6 @@ export type OnboardingRun<TDevice extends OnboardingDevice = OnboardingDevice> =
   discard: () => void;
   reset: () => void;
   liveDevice: TDevice | null;
-  reconnectAfterUpdate: (result?: { updated: boolean }) => void;
+  reconnectAfterUpdate: (result?: { updated?: boolean }) => void;
   abortFirmwareReconnect: () => void;
 };

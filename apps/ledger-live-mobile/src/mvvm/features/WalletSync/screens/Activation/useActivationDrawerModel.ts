@@ -53,6 +53,9 @@ const useActivationDrawerModel = ({
   const navigation = useNavigation<NavigationProps["navigation"]>();
   const hasCustomHeader = useMemo(() => currentStep === Steps.QrCodeMethod, [currentStep]);
   const hasScrollableInstructions = currentStep === Steps.QrCodeMethod;
+  // gorhom remounts the sheet content when its drag changes, which would drop the scan's code request.
+  const keepsFlowMountedAfterScan = currentStep === Steps.PinInput;
+  const enableContentPanningGesture = !hasScrollableInstructions && !keepsFlowMountedAfterScan;
   const canGoBack = useMemo(
     () => currentStep === Steps.ChooseSyncMethod && startingStep === Steps.Activation,
     [currentStep, startingStep],
@@ -130,7 +133,7 @@ const useActivationDrawerModel = ({
   return {
     isOpen,
     hasCustomHeader,
-    hasScrollableInstructions,
+    enableContentPanningGesture,
     canGoBack,
     navigateToChooseSyncMethod,
     navigateToQrCodeMethod,

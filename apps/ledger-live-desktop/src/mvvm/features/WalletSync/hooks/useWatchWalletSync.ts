@@ -3,11 +3,11 @@ import { useDispatch, useSelector, useStore } from "LLD/hooks/redux";
 import noop from "lodash/noop";
 import { CloudSyncSDK } from "@shared/cloud-sync";
 import {
-  createWalletSyncWatchLoop,
   liveSlug,
   makeSaveNewUpdate,
   makeLocalIncrementalUpdate,
 } from "@features/platform-wallet-sync";
+import { createWalletSyncWatchLoop } from "@features/platform-wallet-sync/legacy";
 import { bulkSetAccountNames } from "@domain/entity-account-name";
 import { selectContacts, setContacts } from "@domain/entity-contact";
 import { updateRecentAddresses } from "@domain/entity-recent-addresses";
@@ -99,7 +99,6 @@ export function useCloudSyncSDK(): CloudSyncSDK<DistantState> {
   const { cloudSyncApiBaseUrl } = getWalletSyncEnvironmentParams(
     featureWalletSync?.params?.environment,
   );
-  const trustchainSdk = useTrustchainSdk();
   const walletsync = useWalletsync();
   const getState = useGetState();
   const getCurrentVersion = useCallback(() => latestDistantVersionSelector(getState()), [getState]);
@@ -123,11 +122,10 @@ export function useCloudSyncSDK(): CloudSyncSDK<DistantState> {
       new CloudSyncSDK({
         apiBaseUrl: cloudSyncApiBaseUrl,
         slug: liveSlug,
-        trustchainSdk,
         getCurrentVersion,
         saveNewUpdate,
       }),
-    [cloudSyncApiBaseUrl, trustchainSdk, getCurrentVersion, saveNewUpdate],
+    [cloudSyncApiBaseUrl, getCurrentVersion, saveNewUpdate],
   );
 
   return cloudSyncSDK;
@@ -198,6 +196,7 @@ export function useWatchWalletSync(): WalletSyncUserState {
       walletSyncSdk,
       watchConfig: featureWalletSync?.params?.watchConfig,
       localIncrementUpdate,
+      trustchainSdk,
       trustchain,
       memberCredentials,
       setVisualPending,

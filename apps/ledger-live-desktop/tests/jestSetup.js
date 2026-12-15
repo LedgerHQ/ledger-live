@@ -18,6 +18,9 @@ import {
 // The crypto-assets token store validates a non-empty LEDGER_CLIENT_VERSION (calApiExtra) at store
 // creation; the app sets it at boot, so tests must provide one too.
 setEnv("LEDGER_CLIENT_VERSION", "jest");
+
+// The app reads the Earn backend from the build's `.env` file; tests run against production's.
+process.env.EARN_API_BASE_URL ??= "https://earn.api.live.ledger.com";
 import { liveConfig } from "@ledgerhq/live-common/config/sharedConfig";
 LiveConfig.setConfig(liveConfig);
 setCurrenciesResolver({

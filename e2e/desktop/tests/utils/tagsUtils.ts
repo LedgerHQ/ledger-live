@@ -32,7 +32,13 @@ function currencyTags(currencyId: string): string[] {
   return [`@${currencyId}`, ...(family ? [`@family-${family}`] : [])];
 }
 
-function selectedDeviceTags(skipLNS: boolean, onlyLNS: boolean): string[] {
+type SelectedDeviceTagsOptions = {
+  skipLNS: boolean;
+  onlyLNS: boolean;
+};
+
+function selectedDeviceTags(options: SelectedDeviceTagsOptions): string[] {
+  const { skipLNS, onlyLNS } = options;
   if (onlyLNS) return ["@LNS"];
   return skipLNS ? deviceTagsWithoutLNS() : deviceTags();
 }
@@ -46,7 +52,7 @@ export function buildTags(params: {
   const { currencyId, skipLNS = false, onlyLNS = false, extraTags = [] } = params;
   const lnsUnsupported = currencyId !== undefined && shouldSkipLNSTag(currencyId);
   return [
-    ...selectedDeviceTags(skipLNS || lnsUnsupported, onlyLNS),
+    ...selectedDeviceTags({ skipLNS: skipLNS || lnsUnsupported, onlyLNS }),
     ...(currencyId ? currencyTags(currencyId) : []),
     ...extraTags,
   ];

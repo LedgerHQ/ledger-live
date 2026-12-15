@@ -23,9 +23,8 @@ describe("xrp ReceiveGateAction", () => {
   it("opens the token selection without a token", () => {
     receiveGateAction({ navigation, account: XRP_ACCOUNT });
 
-    expect(navigate).toHaveBeenCalledWith(NavigatorName.XrpAddTokenFlow, {
-      screen: ScreenName.XrpAddTokenSelectToken,
-      params: { accountId: XRP_ACCOUNT.id },
+    expect(navigate).toHaveBeenCalledWith(ScreenName.XrpAddTokenSelectToken, {
+      accountId: XRP_ACCOUNT.id,
     });
   });
 });

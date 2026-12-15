@@ -61,6 +61,7 @@ describe("toOperation", () => {
     expect(operation.type).toBe("OUT");
     expect(operation.value).toBe(BigInt(DEPOSIT));
     expect(operation.tx.fees).toBe(BigInt(FEE));
+    expect(operation.tx.feesAsset).toEqual({ type: "native" });
   });
 
   it("reports the raw deposit for an incoming operation", () => {
@@ -311,6 +312,7 @@ describe("listOperations receipt transfers", () => {
         hash: "payout-hash",
         block: { height: 140_000_005, hash: "ReceiptBlock", time: new Date(1_750_000_005_000) },
         fees: 0n,
+        feesAsset: { type: "native" },
         date: new Date(1_750_000_005_000),
         failed: false,
       },

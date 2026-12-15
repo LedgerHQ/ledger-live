@@ -4,7 +4,6 @@ import {
   UnknownDAError,
   UserInteractionRequired,
   type GenuineCheckDAOutput,
-  type GetDeviceMetadataDAOutput,
   type GetOsVersionResponse,
 } from "@ledgerhq/device-management-kit";
 import { createActor, type Actor } from "xstate";
@@ -49,8 +48,8 @@ export const availableUpdate = {
 
 export const genuine = { completes: { isGenuine: true } as GenuineCheckDAOutput };
 export const notGenuine = { completes: { isGenuine: false } as GenuineCheckDAOutput };
-export const upToDate = { completes: metadata(undefined) };
-export const updateAvailable = { completes: metadata(availableUpdate) };
+export const upToDate = { completes: [] as AvailableFirmwareUpdate[] };
+export const updateAvailable = { completes: [availableUpdate] };
 
 export const lockedDevice: ScriptedCommand<GetOsVersionResponse> = { throws: new Error("locked") };
 
@@ -283,13 +282,6 @@ export function refusedToggle(
   return CommandResultFactory({
     error: new ToggleEarlyCheckCommandError({ errorCode, message: "refused" }),
   });
-}
-
-export function metadata(update: AvailableFirmwareUpdate | undefined): GetDeviceMetadataDAOutput {
-  return {
-    firmwareVersion: { os: "1.4.0", mcu: "2.0.0", bootloader: "3.0.0" },
-    firmwareUpdateContext: { availableUpdate: update },
-  } as GetDeviceMetadataDAOutput;
 }
 
 const wholeReadDeviceStateBackoffMs = 1500;

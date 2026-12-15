@@ -9,7 +9,10 @@ jest.mock("../usePayStablecoins", () => ({ usePayStablecoins: jest.fn() }));
 
 const mockedUsePayStablecoins = jest.mocked(usePayStablecoins);
 
-const initialState = { settings: { ...AFTER_ONBOARDING_STATE, counterValue: "USD" } };
+const initialState = {
+  settings: { ...AFTER_ONBOARDING_STATE },
+  settingsCurrency: { counterValue: "USD" },
+};
 
 function mockStablecoins(overrides: Partial<PayStablecoins> = {}) {
   mockedUsePayStablecoins.mockReturnValue({

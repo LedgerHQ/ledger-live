@@ -1,4 +1,4 @@
-import type { Logger, LanIpResolver } from "../types";
+import type { Logger, LanIpResolver } from "../types.ts";
 
 export function createMockLogger(): Logger {
   return {

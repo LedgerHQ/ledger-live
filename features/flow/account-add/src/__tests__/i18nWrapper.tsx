@@ -1,0 +1,38 @@
+import React from "react";
+import { I18nTestProvider } from "@shared/i18n/testing";
+
+export const addAccountFlowLabels = {
+  scanning: "Looking for accounts…",
+  selecting: "Select accounts",
+  found: "{{count}} accounts",
+  continue: "Continue",
+  rescan: "Scan again",
+  back: "Back",
+  stop: "Stop",
+  used: "Used",
+  new: "New",
+  selected: "Selected",
+  nothingToAdd: "No accounts to add",
+  alreadyEmpty: "This account is already in your wallet",
+  regionRestricted: "This asset is not available in your region",
+  scanFailed: "The scan could not finish",
+  completionFailed: "The accounts could not be completed",
+  addFailed: "The accounts could not be added",
+};
+
+export const addAccountCompletionLabels = {
+  approve: "Approve on your device…",
+  pending: "Completing accounts…",
+};
+
+const resources = {
+  en: {
+    translation: {
+      addAccount: { flow: addAccountFlowLabels, completion: addAccountCompletionLabels },
+    },
+  },
+};
+
+export function I18nWrapper({ children }: Readonly<{ children: React.ReactNode }>) {
+  return <I18nTestProvider resources={resources}>{children}</I18nTestProvider>;
+}

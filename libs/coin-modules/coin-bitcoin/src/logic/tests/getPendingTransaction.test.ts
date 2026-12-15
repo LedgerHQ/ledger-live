@@ -50,6 +50,7 @@ describe("getPendingTransaction", () => {
     expect(transaction).toEqual({
       hash: HASH,
       fees: 500n,
+      feesAsset: { type: "native" },
       feesPayer: ME,
       operations: [
         { type: "transfer", address: ME, asset: { type: "native" }, amount: -10000n },

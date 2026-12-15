@@ -1,12 +1,11 @@
 import React, { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { v4 as uuidv4 } from "uuid";
 import {
   SettingsAbout,
   trackAboutRowSelect,
   type SettingsAboutPort,
 } from "@features/flow-settings-about";
-import { useToasts } from "@ledgerhq/live-common/notifications/ToastProvider/index";
+import { toast } from "@ledgerhq/lumen-ui-react";
 import { useFeature } from "@features/platform-feature-flags";
 import { TrackScreen } from "@shared/analytics-react";
 import { getEnv } from "@shared/env";
@@ -18,9 +17,8 @@ import { useLocalizedUrl } from "~/renderer/hooks/useLocalizedUrls";
 import { developerModeSelector } from "~/renderer/reducers/settings";
 
 function useDesktopAboutPort(): SettingsAboutPort {
-  const { t } = useTranslation();
   const dispatch = useDispatch();
-  const { pushToast } = useToasts();
+  const { t } = useTranslation();
   const developerMode = useSelector(developerModeSelector);
   const termsUrl = useLocalizedUrl(urls.terms);
   const openLink = useOpenLink();
@@ -35,14 +33,8 @@ function useDesktopAboutPort(): SettingsAboutPort {
   const unlockDeveloperTools = useCallback(() => {
     if (developerMode) return;
     dispatch(setDeveloperMode(true));
-    pushToast({
-      id: uuidv4(),
-      type: "achievement",
-      title: t("settings.developer.toast.title"),
-      text: t("settings.developer.toast.text"),
-      icon: "info",
-    });
-  }, [developerMode, dispatch, pushToast, t]);
+    toast.success({ title: t("settings.developer.toast.title") });
+  }, [developerMode, dispatch, t]);
 
   return useMemo(
     () => ({

@@ -86,6 +86,10 @@ export function useDeviceIntentExecutor<JobState, Input, ExtraProps, InitInput, 
     smRef.current?.deviceContextInitialized(ctx);
   }, []);
 
+  const onDeviceDisconnected = useCallback((error: unknown) => {
+    smRef.current?.deviceDisconnected(error);
+  }, []);
+
   const onRetry = useCallback(() => {
     smRef.current?.retry();
   }, []);
@@ -238,6 +242,7 @@ export function useDeviceIntentExecutor<JobState, Input, ExtraProps, InitInput, 
     lastIntentSnapshot: lastIntentSnapshotRef.current,
     onConnected,
     onContextInitialized,
+    onDeviceDisconnected,
     onRetry,
     onUserCancel: props.onUserCancel,
   });

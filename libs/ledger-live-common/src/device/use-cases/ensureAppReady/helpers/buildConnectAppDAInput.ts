@@ -70,7 +70,8 @@ export function buildConnectAppDeviceActionInput(params: {
     ),
     requireLatestFirmware: ensureAppReadyInput.requireLatestFirmware,
     allowMissingApplication: false,
-    allowNonOnboardedDevice: false,
+    allowNonOnboardedDevice: ensureAppReadyInput.allowNonOnboardedDevice ?? false,
+    requireSecureConnection: ensureAppReadyInput.requireSecureConnection ?? false,
     unlockTimeout,
     requiredDerivation: createRequiredDerivation({
       dmk,

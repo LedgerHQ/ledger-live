@@ -35,6 +35,7 @@ const PRODUCT_TOUR_DEEPLINK_CONFIG = { screens: {} } as Parameters<
 function withKnownDeviceModels(
   deviceModelIds: DeviceModelId[],
   settingsOverrides: Partial<State["settings"]> = {},
+  settingsPrivacyOverrides: Partial<State["settingsPrivacy"]> = {},
 ) {
   return (state: State): State => ({
     ...state,
@@ -46,6 +47,10 @@ function withKnownDeviceModels(
       },
       productTourCompleted: true,
       ...settingsOverrides,
+    },
+    settingsPrivacy: {
+      ...state.settingsPrivacy,
+      ...settingsPrivacyOverrides,
     },
     postOnboarding: {
       ...state.postOnboarding,
@@ -218,9 +223,7 @@ describe("LargeScreenUpsellModal on Portfolio (integration)", () => {
         lwmGenericAwarenessModal: { enabled: false },
         analyticsOptIn: { enabled: false },
       },
-      withKnownDeviceModels([DeviceModelId.nanoS], {
-        personalizedRecommendationsEnabled: true,
-      }),
+      withKnownDeviceModels([DeviceModelId.nanoS], {}, { personalizedRecommendations: true }),
     );
 
     render(<IntegrationNavigator />, { overrideInitialState });
@@ -284,9 +287,7 @@ describe("LargeScreenUpsellModal on Portfolio (integration)", () => {
         lwmGenericAwarenessModal: { enabled: false },
         analyticsOptIn: { enabled: false },
       },
-      withKnownDeviceModels([DeviceModelId.nanoS], {
-        personalizedRecommendationsEnabled: true,
-      }),
+      withKnownDeviceModels([DeviceModelId.nanoS], {}, { personalizedRecommendations: true }),
     );
 
     const { store } = render(<IntegrationNavigator />, { overrideInitialState });

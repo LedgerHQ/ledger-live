@@ -12,6 +12,7 @@ import type { ConnectAppEvent, Input as ConnectAppInput } from "../../hw/connect
 import connectApp from "../../hw/connectApp";
 import type { Device } from "../../hw/actions/types";
 import { getAccountBridge } from "../../bridge";
+import { applyAndObserveSettlements } from "../../account-data/full-sync/applyAndObserveSettlements";
 import { getSyncSkipUnderPriority, useAccountSyncState, useBridgeSync } from "../../bridge/react";
 import {
   getAleoCurrencyConfigById,
@@ -371,7 +372,9 @@ export const useAleoPrivateSync = ({
         next: updater => {
           const currentAcc = accountRef.current;
           if (currentAcc?.type !== "Account" || !isAleoAccount(currentAcc)) return;
-          dispatch(updateAccountWithUpdaterRef.current(currentAcc.id, updater));
+          applyAndObserveSettlements(currentAcc.id, updater, (accountId, accountUpdater) =>
+            dispatch(updateAccountWithUpdaterRef.current(accountId, accountUpdater)),
+          );
           const updatedAccount = updater(currentAcc);
           if (!isAleoAccount(updatedAccount)) return;
           receivedFinalResult = true;

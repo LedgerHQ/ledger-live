@@ -1,5 +1,5 @@
-import { createTimer } from "./timer";
-import type { ReconnectionConfig } from "./types";
+import { createTimer } from "./timer.ts";
+import type { ReconnectionConfig } from "./types.ts";
 
 const BASE: Required<ReconnectionConfig> = {
   enabled: true,

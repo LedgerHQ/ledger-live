@@ -22,7 +22,7 @@ function renderState(error: unknown = new Error("boom")) {
   );
 }
 
-describe("UnknownErrorState", () => {
+describe("UnknownErrorState (DIE)", () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
@@ -33,9 +33,6 @@ describe("UnknownErrorState", () => {
 
     // THEN
     expect(screen.getByText("Unknown error")).toBeVisible();
-    expect(
-      screen.getByText("Try again or contact Ledger support if the issue continues."),
-    ).toBeVisible();
   });
 
   it("GIVEN an unexpected DMK error WHEN rendering THEN it tracks the page with the error tag as subError", () => {

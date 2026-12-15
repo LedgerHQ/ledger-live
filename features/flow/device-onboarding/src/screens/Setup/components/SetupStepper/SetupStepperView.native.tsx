@@ -9,9 +9,11 @@ import {
   CardTrailing,
   Spinner,
   Stepper,
+  useTheme,
 } from "@ledgerhq/lumen-ui-rnative";
 import { CheckmarkCircleFill } from "@ledgerhq/lumen-ui-rnative/symbols";
 import { setupStepperTestIds, stageDescriptionTestId, stageTitleTestId } from "../../../../testIds";
+import { setupCardBackground } from "../../../../logic/setupCardColors";
 import type { SetupIndicator } from "../../../../logic/toSetupStage";
 import type { SetupStepperViewProps } from "./types";
 
@@ -35,6 +37,7 @@ export function SetupStepperView({
   description,
   status,
 }: SetupStepperViewProps) {
+  const { colorScheme } = useTheme();
   return (
     <Box
       testID={setupStepperTestIds.stepper}
@@ -42,8 +45,8 @@ export function SetupStepperView({
         width: "full",
         overflow: "hidden",
         borderRadius: "lg",
-        backgroundColor: "surfaceTransparent",
       }}
+      style={{ backgroundColor: setupCardBackground(colorScheme) }}
     >
       <CardHeader>
         <CardLeading>

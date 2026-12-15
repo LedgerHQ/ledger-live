@@ -36,6 +36,12 @@ export const HttpUrlSchema = z
   )
   .brand<"HttpUrl">();
 
+/** Absolute `https://` URL. An `http://` URL is rejected, not upgraded. */
+export const HttpsUrlSchema = z
+  .url("Expected a valid URL")
+  .refine(val => val.startsWith("https://"), "Expected an https URL")
+  .brand<"HttpsUrl">();
+
 /** Semantic version string (`MAJOR.MINOR.PATCH[-prerelease][+build]`). */
 export const SemVerSchema = z
   .string()
@@ -46,4 +52,5 @@ export type BigNumberStr = z.infer<typeof BigNumberStrSchema>;
 export type NonEmptyString = z.infer<typeof NonEmptyStringSchema>;
 export type DateTimeIso = z.infer<typeof DateTimeIsoSchema>;
 export type HttpUrl = z.infer<typeof HttpUrlSchema>;
+export type HttpsUrl = z.infer<typeof HttpsUrlSchema>;
 export type SemVer = z.infer<typeof SemVerSchema>;

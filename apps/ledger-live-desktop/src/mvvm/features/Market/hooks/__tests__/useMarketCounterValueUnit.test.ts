@@ -28,7 +28,10 @@ describe("resolveMarketCounterValueUnit", () => {
 describe("useMarketCounterValueUnit", () => {
   it("falls back to the Settings unit when no Market counter currency is set", () => {
     const { result } = renderHook(() => useMarketCounterValueUnit(undefined), {
-      initialState: { settings: { ...SETTINGS_INITIAL_STATE, counterValue: "EUR" } },
+      initialState: {
+        settings: { ...SETTINGS_INITIAL_STATE },
+        settingsCurrency: { counterValue: "EUR" },
+      },
     });
 
     expect(result.current.code).toBe("€");

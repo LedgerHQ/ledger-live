@@ -11,7 +11,7 @@ import {
   type OsUpdatesProgress,
 } from "@features/platform-device-os-update";
 import type * as PlatformDeviceOsUpdate from "@features/platform-device-os-update";
-import { type OsUpdate } from "@domain/entity-device-os-update";
+import { clearOsUpdates, type OsUpdate } from "@domain/entity-device-os-update";
 import type { OsUpdateDevice } from "../types/OsUpdateDevice";
 import { act, createFakePorts, render, screen } from "../__tests__/render";
 import { OsUpdateFlow } from "../screens/OsUpdateFlow/OsUpdateFlow";
@@ -181,6 +181,23 @@ describe("OsUpdateFlow tracking", () => {
         expect.objectContaining({ button: OsUpdateButton.FINISH, page: OsUpdatePage.SUCCESS }),
       ],
     ]);
+  });
+
+  it("tracks the target version of Installing once the store no longer holds the updates", async () => {
+    const { user, store } = renderFlow([osUpdate]);
+
+    await user.click(screen.getByTestId("os-update-whats-new-start-button"));
+    act(() => {
+      store.dispatch(clearOsUpdates());
+    });
+    act(() => mockSetProgress(updating(0.4)));
+
+    expect(jest.mocked(trackPage)).toHaveBeenCalledWith(
+      expect.objectContaining({
+        category: OsUpdatePage.INSTALLING,
+        props: expect.objectContaining({ osVersionTo: "1.8.0" }),
+      }),
+    );
   });
 
   it("shows the suffixed name on What's New but tracks the canonical version", () => {

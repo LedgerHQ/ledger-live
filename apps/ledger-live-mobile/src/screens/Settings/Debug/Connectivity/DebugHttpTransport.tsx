@@ -1,15 +1,13 @@
 import React, { useCallback, useState } from "react";
-import { Flex } from "@ledgerhq/native-ui";
-import { StyleSheet, View } from "react-native";
+import { Box, Button, TextInput } from "@ledgerhq/lumen-ui-rnative";
+import { ScrollView, View } from "react-native";
+import { track } from "@shared/analytics";
 import { useDispatch } from "~/context/hooks";
 import { useNavigation } from "@react-navigation/native";
 
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { addKnownBleDevice } from "~/actions/ble";
-import TextInput from "~/components/TextInput";
-import Button from "~/components/Button";
-import NavigationScrollView from "~/components/NavigationScrollView";
 import { NavigatorName, ScreenName } from "~/const";
 
 const DebugHttpTransport = () => {
@@ -33,6 +31,8 @@ const DebugHttpTransport = () => {
 
     if (!port) port = "8435";
 
+    track("DebugHttpTransportAdd");
+
     dispatch(
       addKnownBleDevice({
         id: `httpdebug|ws://${ip}:${port}`,
@@ -50,67 +50,44 @@ const DebugHttpTransport = () => {
   }, [address, dispatch, model, name, navigation]);
 
   return (
-    <NavigationScrollView>
-      <View
-        style={{
-          padding: 16,
-          flex: 1,
-        }}
-      >
-        <View style={styles.select}>
-          {models.map(modelId => (
-            <Button
-              key={modelId}
-              type="main"
-              outline={modelId === model}
-              title={modelId}
-              onPress={() => setModelId(modelId)}
-            />
-          ))}
-        </View>
-        <Flex flex={1}>
+    <View style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
+        <Box lx={{ gap: "s16" }}>
+          <Box lx={{ flexDirection: "row", flexWrap: "wrap", gap: "s8" }}>
+            {models.map(modelId => (
+              <Button
+                key={modelId}
+                appearance={modelId === model ? "base" : "gray"}
+                size="sm"
+                onPress={() => setModelId(modelId)}
+              >
+                {modelId}
+              </Button>
+            ))}
+          </Box>
           <TextInput
+            label="IP address"
             value={address}
             onChangeText={setAddress}
             autoFocus
-            autoCorrect
-            selectTextOnFocus
-            clearButtonMode="always"
+            autoCorrect={false}
             placeholder="192.168.0.1"
           />
           <TextInput
+            label="Name"
             value={name}
             onChangeText={setName}
-            autoCorrect
-            selectTextOnFocus
-            clearButtonMode="always"
-            placeholder={"Some cool name"}
+            autoCorrect={false}
+            placeholder="Some cool name"
             returnKeyType="done"
           />
-          <View>
-            <Button
-              disabled={!address}
-              type={"primary"}
-              event="DebugHttpTransportAdd"
-              onPress={onAdd}
-              title={"Add"}
-            />
-          </View>
-        </Flex>
-      </View>
-    </NavigationScrollView>
+          <Button appearance="base" size="lg" isFull disabled={!address} onPress={onAdd}>
+            Add
+          </Button>
+        </Box>
+      </ScrollView>
+    </View>
   );
 };
 
 export default DebugHttpTransport;
-
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-  },
-  select: {
-    flexWrap: "wrap",
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-});

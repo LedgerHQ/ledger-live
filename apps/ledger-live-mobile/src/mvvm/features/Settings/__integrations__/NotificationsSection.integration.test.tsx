@@ -17,7 +17,7 @@ const toggle = (key: string) => `settings-notifications-${key}-toggle`;
 
 type Setup = Readonly<{
   permissionStatus: NotificationPermissionStatus;
-  notifications?: Partial<State["settings"]["notifications"]>;
+  notifications?: Partial<State["settingsNotifications"]>;
   hiddenCategories?: readonly string[];
 }>;
 
@@ -42,9 +42,9 @@ async function openNotificationsSection({
       },
       state => ({
         ...state,
+        settingsNotifications: { ...state.settingsNotifications, ...notifications },
         settings: {
           ...state.settings,
-          notifications: { ...state.settings.notifications, ...notifications },
         },
         notifications: { ...state.notifications, permissionStatus },
       }),
@@ -92,7 +92,7 @@ describe("Settings › Notifications section", () => {
 
     await user.press(screen.getByTestId(toggle("largeMoverCategory")));
 
-    expect(store.getState().settings.notifications.largeMoverCategory).toBe(false);
+    expect(store.getState().settingsNotifications.largeMoverCategory).toBe(false);
     expect(track).toHaveBeenCalledWith(
       "toggle_clicked",
       { toggle: "price alerts", enabled: false, page: "Page Settings Notifications" },
@@ -110,7 +110,7 @@ describe("Settings › Notifications section", () => {
 
     await user.press(screen.getByTestId(toggle("areNotificationsAllowed")));
 
-    expect(store.getState().settings.notifications.areNotificationsAllowed).toBe(false);
+    expect(store.getState().settingsNotifications.areNotificationsAllowed).toBe(false);
     expect(store.getState().notifications.dataOfUser).not.toEqual(dataOfUserBefore);
     expect(Braze.setCustomUserAttribute).toHaveBeenCalledWith("notificationsAllowed", false);
     expect(track).toHaveBeenCalledWith(
@@ -133,7 +133,7 @@ describe("Settings › Notifications section", () => {
     expect(screen.getByTestId(toggle("announcementsCategory"))).toBeDisabled();
 
     await user.press(screen.getByTestId(toggle("announcementsCategory")));
-    expect(store.getState().settings.notifications.announcementsCategory).toBe(true);
+    expect(store.getState().settingsNotifications.announcementsCategory).toBe(true);
 
     await user.press(screen.getByText("Turn on notifications"));
 

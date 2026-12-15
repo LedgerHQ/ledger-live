@@ -22,6 +22,8 @@ export const db: DbBridge = {
 
   hasBeenDecrypted: () => ipcRenderer.invoke(CHANNELS.hasBeenDecrypted, {}),
 
+  saveNow: (ns: string) => ipcRenderer.invoke(CHANNELS.saveNow, { ns }),
+
   resetAll: () => ipcRenderer.invoke(CHANNELS.resetAll),
 
   reload: () => ipcRenderer.invoke(CHANNELS.reload),

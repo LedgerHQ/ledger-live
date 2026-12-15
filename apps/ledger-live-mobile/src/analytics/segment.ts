@@ -279,6 +279,8 @@ const getMandatoryProperties = (store: AppStore) => {
   const language = languageSelector(state);
   const abTests = getContentAbTestTracking(language);
   const newSettings = getNewSettingsTrackingValue(analyticsFeatureFlagMethod?.("newSettings"));
+  const addAccountDeviceIntent =
+    analyticsFeatureFlagMethod?.("addAccountDeviceIntent")?.enabled ?? false;
   return {
     ...(userIdStr ? { userId: userIdStr, braze_external_id: userIdStr } : {}),
     devModeEnabled,
@@ -289,6 +291,7 @@ const getMandatoryProperties = (store: AppStore) => {
     analyticsInfo,
     ab_tests: abTests,
     newSettings,
+    addAccountDeviceIntent,
     ...analyticsConsentOnboardingAttributes,
     ...notificationsOptInAttributes,
   };

@@ -90,7 +90,7 @@ const History = () => {
       setMappedSwapOperations(sections);
     })();
   }, [accounts]);
-  useAutoOpenSwapDialog(autoOpenSwapId, mappedSwapOperations);
+  useAutoOpenSwapDialog(autoOpenSwapId, accounts);
   const updateSwapStatus = useCallback(() => {
     let cancelled = false;
     async function fetchUpdatedSwapStatus() {

@@ -1,4 +1,4 @@
-// The scan tables below are mirrored in @domain/entity-derivation: see domain/entity/derivation/README.md.
+// The scan tables below are mirrored in @domain/entity-derivation-mode: see domain/entity/derivation-mode/README.md.
 import { getCurrenciesResolver } from "./currencies/resolver";
 import { getEnv } from "@ledgerhq/live-env";
 import { getKeychainObservableRange } from "./scanRules";
@@ -41,6 +41,9 @@ export type GetAddressOptions = {
   devicePath?: string;
   segwit?: boolean;
 };
+
+/** The `forceFormat` asking the device for the account's shielded address instead of its transparent one. */
+export const SHIELDED_ADDRESS_FORMAT = "shielded";
 
 const modes: Readonly<Record<DerivationMode, ModeSpec>> = Object.freeze({
   // this is "default" by convention

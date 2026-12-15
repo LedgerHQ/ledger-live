@@ -268,6 +268,8 @@ export type BuildTransactionArgs = {
   }>;
   outputs: Array<{ address: string; valueZat: string; memo?: string; account?: number }>;
   anchorHeight?: number;
+  /** From this height, the builder uses the NU8 consensus branch id in place of its own. */
+  nu8ActivationHeight?: number;
 };
 
 export type BuildTransactionResult = {
@@ -326,6 +328,7 @@ export type BuildIronwoodTransactionArgs = {
   transparentInputs: BuildTransactionArgs["transparentInputs"];
   outputs: BuildTransactionArgs["outputs"];
   anchorHeight?: number;
+  nu8ActivationHeight?: number;
 };
 
 export type BuildIronwoodTransactionResult = {

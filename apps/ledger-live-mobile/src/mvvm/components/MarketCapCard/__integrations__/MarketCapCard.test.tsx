@@ -46,7 +46,8 @@ describe("MarketCapCard Integration", () => {
     render(<MarketCapCard width={276} />, {
       overrideInitialState: state => ({
         ...state,
-        settings: { ...state.settings, counterValue: "BTC" },
+        settings: state.settings,
+        settingsCurrency: { counterValue: "BTC" },
       }),
     });
 

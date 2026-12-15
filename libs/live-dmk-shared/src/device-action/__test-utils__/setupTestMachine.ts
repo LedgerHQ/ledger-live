@@ -3,6 +3,7 @@ import {
   type GetDeviceStatusDAInput,
   GetDeviceStatusDAOutput,
   GetDeviceMetadataDeviceAction,
+  type GetDeviceMetadataDAInput,
   GetDeviceMetadataDAOutput,
   GoToDashboardDeviceAction,
   InstallOrUpdateAppsDeviceAction,
@@ -120,11 +121,27 @@ export const setupGetDeviceStatusSequenceMock = (deviceStatuses: GetDeviceStatus
   }));
 };
 
-export const setupGetDeviceMetadataMock = (metadata: GetDeviceMetadataDAOutput, error = false) => {
+export const setupGetDeviceMetadataMock = (
+  metadata: GetDeviceMetadataDAOutput,
+  error = false,
+  options?: {
+    requiredUserInteraction?: UserInteractionRequired;
+    onInput?: (input: GetDeviceMetadataDAInput) => void;
+  },
+) => {
+  const requiredUserInteraction = options?.requiredUserInteraction ?? UserInteractionRequired.None;
   (GetDeviceMetadataDeviceAction as jest.Mock).mockImplementation(() => ({
     makeStateMachine: jest.fn().mockImplementation(() =>
       createMachine({
         id: "MockGetDeviceMetadataDeviceAction",
+        context: ({ input }) => {
+          options?.onInput?.(input as GetDeviceMetadataDAInput);
+          return {
+            intermediateValue: {
+              requiredUserInteraction,
+            },
+          };
+        },
         initial: "ready",
         states: {
           ready: {
@@ -133,7 +150,7 @@ export const setupGetDeviceMetadataMock = (metadata: GetDeviceMetadataDAOutput, 
             },
             entry: assign({
               intermediateValue: () => ({
-                requiredUserInteraction: UserInteractionRequired.None,
+                requiredUserInteraction,
               }),
             }),
           },

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // The plan job: resolves the refs of builds A and B to commits, and gives the jobs their matrices
-// and settings. Reads the workflow's inputs from the environment, or the nightly's settings on a
-// scheduled run; writes GITHUB_OUTPUT and the job summary.
-import { appendFileSync } from "node:fs";
+// and settings. Reads the workflow's inputs from the environment, or the nightly's or the anchor's
+// settings on a scheduled run; writes GITHUB_OUTPUT and the job summary.
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { appendSummary, runStep, StepFailure, toolOutput } from "./step.mts";
@@ -20,7 +20,10 @@ export interface PlanInputs {
   branchName: string;
 }
 
-/** What a scheduled run measures, as it has no inputs: develop against production. */
+/** The nightly's schedule, as in the workflow: a scheduled run on another cron than this and
+ * ANCHOR_CRON fails (inputsOf). */
+export const NIGHTLY_CRON = "17 3 * * 1-5";
+/** What the nightly's scheduled run measures, as it has no inputs: develop against production. */
 export const NIGHTLY: Omit<PlanInputs, "branchSha" | "branchName"> = {
   preset: "prod-vs-develop",
   refA: "",
@@ -30,6 +33,16 @@ export const NIGHTLY: Omit<PlanInputs, "branchSha" | "branchName"> = {
   thresholdMs: "100",
   scenarios: "no-accounts,accounts",
 };
+
+/**
+ * A fixed older release the anchor run measures develop against: the whole drift since that
+ * release, which a nightly against each new release cannot show. Moved on by pull request.
+ */
+export const ANCHOR_TAG = "live-mobile@4.29.0";
+/** The anchor's schedule: after the nightly's, whose iOS jobs then go first in the pool's queue. */
+export const ANCHOR_CRON = "17 4 * * 1-5";
+/** What the anchor's scheduled run measures: the nightly's settings, with ANCHOR_TAG as A. */
+export const ANCHOR: typeof NIGHTLY = { ...NIGHTLY, preset: "anchor" };
 
 interface Builds {
   sides: Array<"a" | "b">;
@@ -61,21 +74,31 @@ export interface Plan extends Builds {
   /** The platforms the run measures. */
   android: boolean;
   ios: boolean;
-  /** `restore-cache` looks the cache up: for build A of a release tag, and the accounts snapshot. */
+  /**
+   * Build B is the plain build of its commit, as A is: unless known-regression's, which re-adds a
+   * regression. The anchor then restores the develop build the nightly's B made.
+   */
+  cacheB: boolean;
+  /**
+   * `restore-cache` looks the cache up: for build A of a release tag, build B, and the accounts
+   * snapshot.
+   */
   restore: boolean;
   /**
-   * `save-cache` caches what this run made, in a run from develop whose B builds only reviewed
-   * code: B's build job runs B's code, which could replace another job's artifact before it is
-   * cached. Build A also needs `cacheA`.
+   * `save-builds` and `save-snapshots` cache what this run made, in a run from develop whose B
+   * builds only reviewed code: B's build job runs B's code, which could replace another job's
+   * artifact before it is cached. Build A also needs `cacheA`, build B `cacheB`.
    */
   save: boolean;
   scenarios: string[];
   /**
    * The release whose E2E build makes the accounts scenario's snapshot (src/snapshot/run.ts), and
-   * its commit: none without that scenario.
+   * its commit: A's when A is a release tag's, else production's; none without that scenario.
    */
   snapshotRelease: string;
   snapshotSha: string;
+  /** The release in production, when A or the snapshot is it. */
+  production?: Production;
   /** The release tags `checkReleaseTags` vets: the snapshot's in every run, A's and B's from develop. */
   tagsToCheck: Array<{ ref: string; sha: string }>;
   /** The run's settings, which the build and measure jobs read from the plan's outputs. */
@@ -190,7 +213,7 @@ const byVersion = (a: string, b: string) => {
   return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
 };
 
-/** The newest `live-mobile@X.Y.Z` tag: the version in production. */
+/** The newest `live-mobile@X.Y.Z` tag, which may not be released yet (productionOf). */
 export function latestProdTag(lsRemote: LsRemote): string {
   const tags = refsOf(lsRemote(["--tags", "--refs"], [`${TAGS_PREFIX}live-mobile@*`]))
     .map(r => r.name.slice(TAGS_PREFIX.length))
@@ -201,19 +224,113 @@ export function latestProdTag(lsRemote: LsRemote): string {
   return latest;
 }
 
-/** The latest prod tag (or ref_a) against `refB`. */
-function againstProd(inputs: PlanInputs, lsRemote: LsRemote, refB: string): Builds {
-  const refA = inputs.refA || latestProdTag(lsRemote);
+/** The release users have, as A: where it was found, and a warning when it may not be theirs. */
+export interface Production {
+  tag: string;
+  source: string;
+  warning?: string;
+}
+
+/** A getter, so that only a run measuring against production looks it up or warns about it. */
+type ProductionOf = () => Production;
+
+const NEWEST_TAG = "the newest tag";
+
+const newestTag =
+  (lsRemote: LsRemote): ProductionOf =>
+  () => ({ tag: latestProdTag(lsRemote), source: NEWEST_TAG });
+
+const hasTag = (tag: string, lsRemote: LsRemote) =>
+  PROD_TAG.test(tag) && lsRemote(["--tags", "--refs"], [`${TAGS_PREFIX}${tag}`]).trim() !== "";
+
+/**
+ * The release in production: the App Store's (`appStore`, its tag or why there is none). The
+ * newest tag can be a release still in review, or one shipped on desktop only. When the App Store
+ * cannot tell, the previous nightly's (`previous`) keeps A, and the dashboard's trend, where it
+ * was; the newest tag is the last resort.
+ */
+export function productionOf(
+  appStore: string | Error,
+  previous: string,
+  lsRemote: LsRemote,
+): ProductionOf {
+  return () => {
+    if (typeof appStore === "string") return { tag: appStore, source: "the App Store's" };
+    const why = `the App Store did not give the version in production (${appStore.message})`;
+    if (hasTag(previous, lsRemote)) {
+      return {
+        tag: previous,
+        source: "the previous nightly's",
+        warning: `${why}: A is ${previous}, the previous nightly's`,
+      };
+    }
+    const tag = latestProdTag(lsRemote);
+    return {
+      tag,
+      source: NEWEST_TAG,
+      warning: `${why}, nor a previous nightly: A is ${tag}, the newest tag, which may not be released yet`,
+    };
+  };
+}
+
+class ProductionNeeded extends Error {}
+
+/** Whether the run measures against production: A is it, or the accounts snapshot is its. */
+export function needsProduction(inputs: PlanInputs, lsRemote: LsRemote): boolean {
+  try {
+    planBuilds(inputs, lsRemote, () => {
+      throw new ProductionNeeded();
+    });
+    return false;
+  } catch (error) {
+    if (error instanceof ProductionNeeded) return true;
+    throw error;
+  }
+}
+
+/** A `GET` of a URL outside GitHub, as JSON. */
+export type FetchJson = (url: string) => Promise<unknown>;
+
+/** Apple's public lookup of the iOS app: the version its App Store page serves. */
+export const APP_STORE_LOOKUP = "https://itunes.apple.com/lookup?bundleId=com.ledger.live";
+
+/**
+ * The tag of the version the App Store serves. iOS only: it changes when the iOS release goes
+ * live, a phased one included, while Android's can follow days later.
+ */
+export async function appStoreRelease(fetchJson: FetchJson, lsRemote: LsRemote): Promise<string> {
+  const answer = (await fetchJson(APP_STORE_LOOKUP)) as { results?: Array<{ version?: unknown }> };
+  const version = answer.results?.[0]?.version;
+  const tag = `live-mobile@${String(version)}`;
+  if (typeof version !== "string" || !PROD_TAG.test(tag)) {
+    throw new Error(`no X.Y.Z version in its answer`);
+  }
+  if (!hasTag(tag, lsRemote)) throw new Error(`${tag} is not a tag of this repository`);
+  return tag;
+}
+
+/** `refA` against `refB`, with a warning when they are the same commit. */
+function against(inputs: PlanInputs, lsRemote: LsRemote, refA: string, refB: string): Builds {
   const builds = twoRefs(inputs, lsRemote, refA, refB);
   if (builds.shaA === builds.shaB) builds.warnings.push(`${refA} and ${refB} are the same commit`);
   return builds;
 }
 
-function prodVsRelease(inputs: PlanInputs, lsRemote: LsRemote): Builds {
+/** The release in production (or ref_a) against `refB`. */
+function againstProd(
+  inputs: PlanInputs,
+  lsRemote: LsRemote,
+  production: ProductionOf,
+  refB: string,
+): Builds {
+  return against(inputs, lsRemote, inputs.refA || production().tag, refB);
+}
+
+function prodVsRelease(inputs: PlanInputs, lsRemote: LsRemote, production: ProductionOf): Builds {
   if (!inputs.refB && !lsRemote(["--heads"], ["refs/heads/release"]).trim()) {
     throw new StepFailure("no release branch: no pre-release in progress (set ref_b, e.g. hotfix)");
   }
-  return againstProd(inputs, lsRemote, inputs.refB || "release");
+  return againstProd(inputs, lsRemote, production, inputs.refB || "release");
 }
 
 function custom(inputs: PlanInputs, lsRemote: LsRemote): Builds {
@@ -241,12 +358,14 @@ function oneCommit(inputs: PlanInputs, lsRemote: LsRemote): Omit<Builds, "sides"
   };
 }
 
-function buildsFor(inputs: PlanInputs, lsRemote: LsRemote): Builds {
+function buildsFor(inputs: PlanInputs, lsRemote: LsRemote, production: ProductionOf): Builds {
   switch (inputs.preset) {
     case "prod-vs-release":
-      return prodVsRelease(inputs, lsRemote);
+      return prodVsRelease(inputs, lsRemote, production);
     case "prod-vs-develop":
-      return againstProd(inputs, lsRemote, inputs.refB || "develop");
+      return againstProd(inputs, lsRemote, production, inputs.refB || "develop");
+    case "anchor":
+      return against(inputs, lsRemote, inputs.refA || ANCHOR_TAG, inputs.refB || "develop");
     case "custom":
       return custom(inputs, lsRemote);
     case "aa-noise":
@@ -261,16 +380,25 @@ function buildsFor(inputs: PlanInputs, lsRemote: LsRemote): Builds {
   }
 }
 
-export function planBuilds(inputs: PlanInputs, lsRemote: LsRemote): Plan {
+export function planBuilds(
+  inputs: PlanInputs,
+  lsRemote: LsRemote,
+  findProduction: ProductionOf = newestTag(lsRemote),
+): Plan {
   const pairs = Number(inputs.pairs);
   if (!/^\d+$/.test(inputs.pairs) || pairs < 6 || pairs % 2) {
     throw new StepFailure(`pairs must be an even number ≥ 6, got '${inputs.pairs}'`);
   }
   if (!/^\d+$/.test(inputs.thresholdMs)) throw new StepFailure("threshold_ms must be a number");
-  const builds = buildsFor(inputs, lsRemote);
+  let production: Production | undefined;
+  const productionOnce = () => (production ??= findProduction());
+  const builds = buildsFor(inputs, lsRemote, productionOnce);
   const withSha = (label: string, sha: string) => `${label} (${sha.slice(0, 10)})`;
   const scenarios = inputs.scenarios.split(",");
-  const snapshotRelease = scenarios.includes("accounts") ? latestProdTag(lsRemote) : "";
+  // A's release when it is one: A never reads the storage of a newer app than itself, and B starts
+  // from the storage of the release it is compared with, as a user who updates from it.
+  const releaseA = builds.cacheA ? builds.refs[0].ref : "";
+  const snapshotRelease = scenarios.includes("accounts") ? releaseA || productionOnce().tag : "";
   // The snapshot job runs this release's E2E app with the E2E seed in its environment, in every run:
   // its tag is checked in every run, and must still be a tag (it may have given way to a branch of
   // its name since the tags were listed). A and B only in a run from develop (resolveForRun).
@@ -281,6 +409,7 @@ export function planBuilds(inputs: PlanInputs, lsRemote: LsRemote): Plan {
     );
   }
   const builtTags = inputs.branchName === CACHE_BRANCH ? builds.refs : [];
+  const cacheB = builds.sides.includes("b") && inputs.preset !== "known-regression";
   // Each commit once: a tag resolved twice may have moved in between, and the jobs build both.
   const tagsToCheck = [...builtTags, ...snapshot]
     .filter(r => r.isReleaseTag)
@@ -288,6 +417,8 @@ export function planBuilds(inputs: PlanInputs, lsRemote: LsRemote): Plan {
     .filter((tag, i, tags) => tags.findIndex(t => t.sha === tag.sha) === i);
   return {
     ...builds,
+    warnings: production?.warning ? [...builds.warnings, production.warning] : builds.warnings,
+    production,
     labelA: withSha(builds.labelA, builds.shaA),
     labelB: builds.sides.includes("b") ? withSha(builds.labelB, builds.shaB) : builds.labelB,
     builds: builds.sides.map(side => ({
@@ -298,7 +429,8 @@ export function planBuilds(inputs: PlanInputs, lsRemote: LsRemote): Plan {
     snapshot: snapshotRelease !== "",
     android: inputs.platforms !== "iOS Only",
     ios: inputs.platforms !== "Android Only",
-    restore: builds.cacheA || snapshotRelease !== "",
+    cacheB,
+    restore: builds.cacheA || cacheB || snapshotRelease !== "",
     // Every run restores from develop/, which only develop's role writes.
     save: builds.reviewedB && inputs.branchName === CACHE_BRANCH,
     scenarios,
@@ -384,6 +516,7 @@ export function outputsOf(plan: Plan): string {
     label_a: plan.labelA,
     label_b: plan.labelB,
     cache_a: String(plan.cacheA),
+    cache_b: String(plan.cacheB),
     restore: String(plan.restore),
     save: String(plan.save),
     preset: plan.settings.preset,
@@ -413,6 +546,9 @@ export function summaryOf(plan: Plan, inputs: PlanInputs, avdCores: string): str
     `- A: \`${plan.labelA}\` → \`${plan.shaA}\``,
     `- B: \`${plan.labelB}\` → \`${plan.shaB}\``,
     `- ${inputs.pairs} pairs per scenario`,
+    ...(plan.production
+      ? [`- Production: \`${plan.production.tag}\`, ${plan.production.source}`]
+      : []),
     ...(plan.snapshotRelease
       ? [`- Accounts: the snapshot ${plan.snapshotRelease}'s E2E build made through its UI`]
       : []),
@@ -424,10 +560,28 @@ export function summaryOf(plan: Plan, inputs: PlanInputs, avdCores: string): str
   ].join("\n");
 }
 
-/** The workflow's inputs; on a scheduled run, which has none, the nightly's settings. */
+/**
+ * A schedule's settings, from its cron. Another cron fails rather than run the nightly's settings
+ * under a run name the workflow may give another run: the name and the dashboard tell the anchor
+ * from the nightly by it.
+ */
+function scheduledSettings(cron: string): typeof NIGHTLY {
+  if (cron === NIGHTLY_CRON) return NIGHTLY;
+  if (cron === ANCHOR_CRON) return ANCHOR;
+  throw new StepFailure(
+    `no settings for the schedule '${cron}': the workflow's crons must be NIGHTLY_CRON (${NIGHTLY_CRON}) or ANCHOR_CRON (${ANCHOR_CRON}) of ci/resolve-refs.mts`,
+  );
+}
+
+/**
+ * The workflow's inputs; on a scheduled run, which has none, its schedule's settings (the cron, in
+ * `SCHEDULE`): the nightly's or the anchor's.
+ */
 export function inputsOf(env: NodeJS.ProcessEnv): PlanInputs {
   const branch = { branchSha: env.BRANCH_SHA ?? "", branchName: env.GITHUB_REF_NAME ?? "" };
-  if (env.GITHUB_EVENT_NAME === "schedule") return { ...NIGHTLY, ...branch };
+  if (env.GITHUB_EVENT_NAME === "schedule") {
+    return { ...scheduledSettings(env.SCHEDULE ?? ""), ...branch };
+  }
   return {
     preset: env.PRESET ?? "",
     refA: env.REF_A ?? "",
@@ -475,16 +629,43 @@ function gitHubGet(env: NodeJS.ProcessEnv): GitHubGet {
   };
 }
 
+/** A `GET` with a timeout, tried again while it fails. */
+const fetchJson: FetchJson = url =>
+  retried(async () => {
+    const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return response.json();
+  });
+
+const fileText = (path: string) => {
+  try {
+    return readFileSync(path, "utf8").trim();
+  } catch {
+    return "";
+  }
+};
+
 async function main(): Promise<void> {
   const env = process.env;
   const inputs = inputsOf(env);
   const repository = env.REPO_URL ?? "";
   const lsRemote: LsRemote = (options, patterns) =>
     toolOutput("git", ["ls-remote", ...options, repository, ...patterns]);
-  const plan = planBuilds(inputs, lsRemote);
+  // PRODUCTION_FILE holds the previous nightly's production, restored from the Actions cache.
+  const productionFile = env.PRODUCTION_FILE ?? "";
+  let appStoreTag = "";
+  let findProduction: ProductionOf | undefined;
+  if (needsProduction(inputs, lsRemote)) {
+    const appStore = await appStoreRelease(fetchJson, lsRemote).catch((error: Error) => error);
+    if (typeof appStore === "string") appStoreTag = appStore;
+    const previous = productionFile ? fileText(productionFile) : "";
+    findProduction = productionOf(appStore, previous, lsRemote);
+  }
+  const plan = planBuilds(inputs, lsRemote, findProduction);
   await checkReleaseTags(plan, gitHubGet(env));
   plan.warnings.forEach(warning => console.log(`::warning::${warning}`));
-  const outputs = outputsOf(plan);
+  if (appStoreTag && productionFile) writeFileSync(productionFile, `${appStoreTag}\n`);
+  const outputs = `${outputsOf(plan)}app_store_release=${appStoreTag}\n`;
   if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, outputs);
   else process.stdout.write(outputs);
   appendSummary(summaryOf(plan, inputs, env.PERF_AVD_CORES ?? ""));

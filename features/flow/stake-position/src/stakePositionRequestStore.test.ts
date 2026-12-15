@@ -3,6 +3,7 @@ import {
   abandonStakePosition,
   answerStakePositionUnavailable,
   commitStakePosition,
+  consumeStakePositionIntent,
   dismissStakePosition,
   releaseStakePosition,
   reopenStakePosition,
@@ -39,6 +40,15 @@ function open(origin: StakePositionOrigin = "earn", owner = Symbol("requester"))
   return { id, promise, onResult, onError };
 }
 
+function openUntil(signal: AbortSignal) {
+  const { result } = renderHook(() => useStakePositionRequester("earn"));
+  let answer: Promise<unknown> = Promise.resolve();
+  act(() => {
+    answer = result.current(INPUT, { signal });
+  });
+  return { answer, id: getStakePositionRequest()?.shown.id ?? -1 };
+}
+
 describe("stakePositionRequestStore", () => {
   afterEach(() => {
     const request = getStakePositionRequest();
@@ -56,6 +66,22 @@ describe("stakePositionRequestStore", () => {
       phase: "open",
     });
     expect(request.onResult).not.toHaveBeenCalled();
+  });
+
+  it("should drop the intent of the request once it is consumed, and keep it through a reopen", () => {
+    const owner = Symbol("requester");
+    act(() => {
+      void requestStakePosition({ ...INPUT, origin: "earn", intent: "withdraw" }, owner);
+    });
+    const id = getStakePositionRequest()?.shown.id ?? -1;
+    expect(getStakePositionRequest()?.shown.intent).toBe("withdraw");
+
+    act(() => consumeStakePositionIntent(id));
+    act(() => startSigningStakePosition(id));
+    act(() => reopenStakePosition(id));
+
+    expect(getStakePositionRequest()?.shown.intent).toBeUndefined();
+    expect(phaseOf()).toBe("open");
   });
 
   it("should answer null and remove the request when the user dismisses it", async () => {
@@ -94,7 +120,9 @@ describe("stakePositionRequestStore", () => {
 
   it("should refuse a new request while one is committed, without touching it", async () => {
     const committed = open();
-    act(() => commitStakePosition(committed.id));
+    act(() => {
+      commitStakePosition(committed.id);
+    });
 
     const refused = open();
     await flushPromises();
@@ -119,9 +147,27 @@ describe("stakePositionRequestStore", () => {
     expect(phaseOf()).toBe("open");
   });
 
+  it("should say the request is committed, once", () => {
+    const request = open();
+
+    expect(commitStakePosition(request.id)).toBe(true);
+    expect(commitStakePosition(request.id)).toBe(false);
+  });
+
+  it("should not commit a request the user dismissed, so its late signature is not broadcast", async () => {
+    const request = open();
+    act(() => dismissStakePosition(request.id));
+    await flushPromises();
+
+    expect(commitStakePosition(request.id)).toBe(false);
+    expect(phaseOf()).not.toBe("committed");
+  });
+
   it("should keep a committed request pending when the user tries to dismiss it", async () => {
     const request = open();
-    act(() => commitStakePosition(request.id));
+    act(() => {
+      commitStakePosition(request.id);
+    });
 
     act(() => dismissStakePosition(request.id));
     await flushPromises();
@@ -132,7 +178,9 @@ describe("stakePositionRequestStore", () => {
 
   it("should answer the action once broadcast, and keep the result shown until it is closed", async () => {
     const request = open();
-    act(() => commitStakePosition(request.id));
+    act(() => {
+      commitStakePosition(request.id);
+    });
 
     act(() => settleStakePosition(request.id, "deactivate"));
     await flushPromises();
@@ -169,7 +217,9 @@ describe("stakePositionRequestStore", () => {
 
   it("should answer null and remove a committed request the flow abandons", async () => {
     const request = open();
-    act(() => commitStakePosition(request.id));
+    act(() => {
+      commitStakePosition(request.id);
+    });
 
     act(() => abandonStakePosition(request.id));
     await flushPromises();
@@ -240,7 +290,9 @@ describe("stakePositionRequestStore", () => {
   describe("when a signed transaction fails and the user can retry", () => {
     it("should reopen the committed request so the user can dismiss it", async () => {
       const request = open();
-      act(() => commitStakePosition(request.id));
+      act(() => {
+        commitStakePosition(request.id);
+      });
 
       act(() => reopenStakePosition(request.id));
       expect(phaseOf()).toBe("open");
@@ -254,10 +306,14 @@ describe("stakePositionRequestStore", () => {
 
     it("should let the user commit the retry again", () => {
       const request = open();
-      act(() => commitStakePosition(request.id));
+      act(() => {
+        commitStakePosition(request.id);
+      });
       act(() => reopenStakePosition(request.id));
 
-      act(() => commitStakePosition(request.id));
+      act(() => {
+        commitStakePosition(request.id);
+      });
 
       expect(phaseOf()).toBe("committed");
     });
@@ -303,7 +359,9 @@ describe("stakePositionRequestStore", () => {
       const request = open();
       act(() => startSigningStakePosition(request.id));
 
-      act(() => commitStakePosition(request.id));
+      act(() => {
+        commitStakePosition(request.id);
+      });
 
       expect(phaseOf()).toBe("committed");
     });
@@ -465,7 +523,9 @@ describe("stakePositionRequestStore", () => {
 
     it("should open nothing and throw nothing while another position is committed", async () => {
       const committed = open("earn");
-      act(() => commitStakePosition(committed.id));
+      act(() => {
+        commitStakePosition(committed.id);
+      });
       const { result: openPosition } = renderHook(() => useStakePositionOpener("account"));
 
       expect(() => act(() => openPosition.current(INPUT))).not.toThrow();
@@ -513,7 +573,9 @@ describe("stakePositionRequestStore", () => {
       const { result } = renderHook(() => useShownStakePosition());
       const request = open();
 
-      act(() => commitStakePosition(request.id));
+      act(() => {
+        commitStakePosition(request.id);
+      });
       expect(result.current.phase).toBe("committed");
 
       act(() => settleStakePosition(request.id, "withdraw"));
@@ -544,7 +606,9 @@ describe("stakePositionRequestStore", () => {
       act(() => startSigningStakePosition(request.id));
       expect(result.current.phase).toBe("signing");
 
-      act(() => commitStakePosition(request.id));
+      act(() => {
+        commitStakePosition(request.id);
+      });
       expect(result.current.phase).toBe("committed");
     });
 
@@ -621,13 +685,115 @@ describe("stakePositionRequestStore", () => {
 
       const request = open();
       expect(result.current).toBe(true);
-      act(() => commitStakePosition(request.id));
+      act(() => {
+        commitStakePosition(request.id);
+      });
       expect(result.current).toBe(true);
       act(() => settleStakePosition(request.id, "deactivate"));
       expect(result.current).toBe(true);
 
       act(() => dismissStakePosition(request.id));
       expect(result.current).toBe(false);
+    });
+  });
+
+  describe("a request bound to a signal", () => {
+    it("should withdraw an unsigned request when the signal aborts", async () => {
+      const controller = new AbortController();
+      const { answer } = openUntil(controller.signal);
+
+      act(() => controller.abort());
+
+      await expect(answer).resolves.toEqual({ action: null });
+      expect(getStakePositionRequest()).toBeNull();
+    });
+
+    it("should withdraw a request waiting for the device when the signal aborts", async () => {
+      const controller = new AbortController();
+      const { answer, id } = openUntil(controller.signal);
+      act(() => startSigningStakePosition(id));
+
+      act(() => controller.abort());
+
+      await expect(answer).resolves.toEqual({ action: null });
+      expect(getStakePositionRequest()).toBeNull();
+    });
+
+    it("should keep a signed request, which goes on to be broadcast, when the signal aborts", async () => {
+      const controller = new AbortController();
+      const { answer, id } = openUntil(controller.signal);
+      act(() => {
+        commitStakePosition(id);
+      });
+
+      act(() => controller.abort());
+      expect(phaseOf()).toBe("committed");
+      act(() => settleStakePosition(id, "deactivate"));
+
+      await expect(answer).resolves.toEqual({ action: "deactivate" });
+    });
+
+    it("should dismiss a request whose signal aborted during the broadcast when it opens again", async () => {
+      const controller = new AbortController();
+      const { answer, id } = openUntil(controller.signal);
+      act(() => {
+        commitStakePosition(id);
+      });
+      act(() => controller.abort());
+      expect(phaseOf()).toBe("committed");
+
+      act(() => reopenStakePosition(id));
+
+      await expect(answer).resolves.toEqual({ action: null });
+      expect(getStakePositionRequest()).toBeNull();
+    });
+
+    it("should keep a successful result when the signal aborted during the broadcast", async () => {
+      const controller = new AbortController();
+      const { answer, id } = openUntil(controller.signal);
+      act(() => {
+        commitStakePosition(id);
+      });
+      act(() => controller.abort());
+
+      act(() => settleStakePosition(id, "withdraw"));
+
+      await expect(answer).resolves.toEqual({ action: "withdraw" });
+      expect(phaseOf()).toBe("settled");
+    });
+
+    it("should still reopen a request whose signal did not abort", async () => {
+      const controller = new AbortController();
+      const { id } = openUntil(controller.signal);
+      act(() => {
+        commitStakePosition(id);
+      });
+
+      act(() => reopenStakePosition(id));
+
+      expect(phaseOf()).toBe("open");
+    });
+
+    it("should open nothing for a signal that already aborted", async () => {
+      const controller = new AbortController();
+      controller.abort();
+
+      const { answer } = openUntil(controller.signal);
+
+      await expect(answer).resolves.toEqual({ action: null });
+      expect(getStakePositionRequest()).toBeNull();
+    });
+
+    it("should not withdraw a later request when a settled one's signal aborts", async () => {
+      const controller = new AbortController();
+      const first = openUntil(controller.signal);
+      act(() => dismissStakePosition(first.id));
+      await first.answer;
+      const next = open();
+
+      act(() => controller.abort());
+
+      expect(getStakePositionRequest()?.shown.id).toBe(next.id);
     });
   });
 });

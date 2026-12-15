@@ -2,6 +2,7 @@ import React from "react";
 import { View, Text, TouchableOpacity, Pressable, BackHandler } from "react-native";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { render, screen } from "@tests/test-renderer";
+import { TrackScreen } from "@shared/analytics-react";
 import type { Account } from "@ledgerhq/types-live";
 import {
   useAleoViewKeyApproval,
@@ -10,6 +11,7 @@ import {
 import ViewKeyApproveScreen from "../ViewKeyApproveScreen";
 import { ScreenName } from "~/const";
 import { aleoCurrency, aleoTestnetCurrency } from "../../__mocks__/currency.mock";
+import { LEGACY_ADD_ACCOUNT_FLOW } from "~/analytics/addAccountFlow";
 
 type MockViewKeyApprovalReturn = {
   hookState: {
@@ -201,6 +203,16 @@ describe("ViewKeyApproveScreen", () => {
     capturedOnModalHide = undefined;
     mockBuildAccountsWithViewKeys.mockReturnValue([]);
     mockViewKeyApprovalReturn = { ...defaultReturn };
+  });
+
+  it("tracks the screen as the legacy flow", () => {
+    renderScreen();
+
+    expect(jest.mocked(TrackScreen).mock.calls[0]?.[0]).toMatchObject({
+      category: "AleoAddAccountFlow",
+      name: "View key approve",
+      addAccountFlow: LEGACY_ADD_ACCOUNT_FLOW,
+    });
   });
 
   describe("when sharePending is false", () => {

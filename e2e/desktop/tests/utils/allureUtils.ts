@@ -15,12 +15,31 @@ import type { PlacementOptions } from "@ledgerhq/live-e2e-shared/enum/TestFolder
 
 const readFileAsync = promisify(readFile);
 
-async function attachIfExists(
-  testInfo: TestInfo,
-  name: string,
-  filePath: string,
-  contentType: string,
-) {
+type AttachIfExistsOptions = {
+  testInfo: TestInfo;
+  name: string;
+  filePath: string;
+  contentType: string;
+};
+
+type ReportCliOutcomeOptions = {
+  label: string;
+  status: string;
+  buildPayload: () => unknown;
+  httpTrace: string[];
+};
+
+type CaptureArtifactsOptions = {
+  page: Page;
+  testInfo: TestInfo;
+  electronApp: ElectronApplication;
+  takeSpeculosScreenshot: boolean;
+  webviewCollector?: PageLogCollector;
+  appCollector?: PageLogCollector;
+};
+
+async function attachIfExists(options: AttachIfExistsOptions) {
+  const { testInfo, name, filePath, contentType } = options;
   try {
     const data = await readFileAsync(filePath);
     await testInfo.attach(name, { body: data, contentType });
@@ -42,10 +61,20 @@ export async function runCliStep<T>(label: string, fn: () => Promise<T>): Promis
     });
     try {
       const result = await fn();
-      await reportCliOutcome(label, "result", () => redactSecrets(result), httpTrace);
+      await reportCliOutcome({
+        label,
+        status: "result",
+        buildPayload: () => redactSecrets(result),
+        httpTrace,
+      });
       return result;
     } catch (error) {
-      await reportCliOutcome(label, "FAILED", () => serializeCliError(error), httpTrace);
+      await reportCliOutcome({
+        label,
+        status: "FAILED",
+        buildPayload: () => serializeCliError(error),
+        httpTrace,
+      });
       throw error;
     } finally {
       try {
@@ -82,12 +111,8 @@ function redactSecrets(value: unknown): unknown {
 
 // reporting must never flip the command's pass/fail outcome, so payload building runs here too
 // Attached to the report only: printing here floods the console when specs run in parallel.
-async function reportCliOutcome(
-  label: string,
-  status: string,
-  buildPayload: () => unknown,
-  httpTrace: string[],
-) {
+async function reportCliOutcome(options: ReportCliOutcomeOptions) {
+  const { label, status, buildPayload, httpTrace } = options;
   try {
     const payload = buildPayload();
     // No timing in the title — Allure records the step duration separately, and a stable
@@ -233,14 +258,9 @@ async function attachSpeculosScreenshots(testInfo: TestInfo): Promise<void> {
   }
 }
 
-export async function captureArtifacts(
-  page: Page,
-  testInfo: TestInfo,
-  electronApp: ElectronApplication,
-  takeSpeculosScreenshot: boolean,
-  webviewCollector?: PageLogCollector,
-  appCollector?: PageLogCollector,
-) {
+export async function captureArtifacts(options: CaptureArtifactsOptions) {
+  const { page, testInfo, electronApp, takeSpeculosScreenshot, webviewCollector, appCollector } =
+    options;
   // A swap device step stops as soon as swap init fails, while the error drawer still slides in.
   if (webviewCollector?.getSwapInitFailure()) {
     try {
@@ -267,12 +287,12 @@ export async function captureArtifacts(
       contentType: "application/json",
     });
 
-    await attachIfExists(
+    await attachIfExists({
       testInfo,
-      "Network failures",
-      testInfo.outputPath("network.log"),
-      "text/plain",
-    );
+      name: "Network failures",
+      filePath: testInfo.outputPath("network.log"),
+      contentType: "text/plain",
+    });
   }
 
   if (webviewCollector) {

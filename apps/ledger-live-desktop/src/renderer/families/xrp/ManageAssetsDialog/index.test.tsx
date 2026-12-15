@@ -366,7 +366,7 @@ describe("xrp ManageAssetsDialog", () => {
         params={{ screen: "manageAssets" }}
         onClose={onClose}
       />,
-      { initialState: { settings: { discreetMode: true } } },
+      { initialState: { settings: {}, settingsSecurity: { hideBalance: true } } },
     );
     const card = getCard(xrpRlusdToken.id);
 

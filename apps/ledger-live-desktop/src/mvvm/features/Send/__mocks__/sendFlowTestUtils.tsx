@@ -206,6 +206,7 @@ function fakeSponsoredSeam(overrides: Partial<SponsoredCoinApi> = {}): Sponsored
       .fn()
       .mockResolvedValue({ feeAsset: TRON_USDT_FEE_ASSET, value: 0n, originalValue: 0n }),
     checkEligibility: jest.fn().mockResolvedValue("allowed"),
+    paysFeeIn: jest.fn().mockReturnValue(true),
     buildEnergyRentRequest: jest.fn().mockResolvedValue({
       payerAddress: "TPayerAddress",
       receiverAddress: "TReceiverAddress",
@@ -569,10 +570,10 @@ export const renderSendFlow = (
       ),
       contacts: { contacts: [...contacts] },
       settings: {
-        counterValue: "USD",
         counterValueExchange: "BINANCE",
         currenciesSettings: {},
       },
+      settingsCurrency: { counterValue: "USD" },
       ...(options?.flags ? withFlagOverrides(options.flags) : {}),
     },
     // Insufficient funds offers Get funds only for a currency the Buy catalog (tests/handlers/buy.ts) lists.

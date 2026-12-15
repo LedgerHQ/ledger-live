@@ -50,18 +50,18 @@ describe("Deeplinks", () => {
   });
 
   (isSmokeTestRun ? it.skip : it)(
-    "should open ETH Account Asset page when given currency param",
+    "should open ETH Asset Detail page when given currency param",
     async () => {
       await app.assetAccountsPage.openViaDeeplink(ethereumLong);
-      await app.assetAccountsPage.waitForAccountAssetsToLoad(ethereumLong);
+      await app.assetAccountsPage.expectAssetPage(ethereumLong);
     },
   );
 
   (isSmokeTestRun ? it.skip : it)(
-    "should open BTC Account Asset page when given currency param",
+    "should open BTC Asset Detail page when given currency param",
     async () => {
       await app.assetAccountsPage.openViaDeeplink(bitcoinLong);
-      await app.assetAccountsPage.waitForAccountAssetsToLoad(bitcoinLong);
+      await app.assetAccountsPage.expectAssetPage(bitcoinLong);
     },
   );
 

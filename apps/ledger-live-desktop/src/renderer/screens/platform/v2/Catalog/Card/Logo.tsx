@@ -1,7 +1,6 @@
-import React, { useState, useCallback, useMemo } from "react";
-import { Flex, Text } from "@ledgerhq/react-ui";
+import React, { useState, useCallback } from "react";
 import { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
-import styled from "styled-components";
+import { cn } from "LLD/utils/cn";
 
 export function Logo({
   icon,
@@ -14,42 +13,22 @@ export function Logo({
     setIsLoaded(true);
   }, []);
 
-  const { logoSize, borderRadius } = useMemo(() => {
-    switch (size) {
-      case "small":
-        return { logoSize: 32, borderRadius: 4 };
-      case "medium":
-      default:
-        return { logoSize: 40, borderRadius: 8 };
-    }
-  }, [size]);
-
   return (
-    <Flex
-      borderRadius={borderRadius}
-      width={logoSize}
-      height={logoSize}
-      minWidth={logoSize}
-      marginRight={2}
-      overflow="hidden"
-      alignItems="center"
-      justifyContent="center"
-      flexShrink={0}
-      backgroundColor={isLoaded ? "transparent" : "neutral.c50"}
+    <div
+      className={cn(
+        "flex shrink-0 items-center justify-center overflow-hidden",
+        size === "small" ? "size-32 min-w-32 rounded-xs" : "size-40 min-w-40 rounded-sm",
+        !isLoaded && "bg-muted",
+      )}
       data-testid="live-icon-container"
     >
-      {!isLoaded && <Text>{name[0].toUpperCase()}</Text>}
+      {!isLoaded && <span className="body-2 text-base">{name[0].toUpperCase()}</span>}
 
-      {icon && <Image src={icon} onLoad={onLoad} isLoaded={isLoaded} />}
-    </Flex>
+      {icon && (
+        <img src={icon} onLoad={onLoad} className={cn("size-full", !isLoaded && "hidden")} alt="" />
+      )}
+    </div>
   );
 }
-
-const Image = styled.img.attrs({
-  width: "100%",
-  height: "100%",
-})<{ isLoaded: boolean }>`
-  display: ${p => (p.isLoaded ? "default" : "none")};
-`;
 
 type Size = "medium" | "small";

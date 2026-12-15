@@ -8,6 +8,7 @@ const decorativeByKind: Record<ToolKind, Decorative> = {
   entity: "Purple",
   api: "Green",
   feature: "Blue",
+  flow: "Blue",
   shared: "Orange",
   lib: "Turquoise",
   tool: "Pink",

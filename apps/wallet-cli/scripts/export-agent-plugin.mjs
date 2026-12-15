@@ -55,16 +55,19 @@ function withVersion(manifest, version, rel) {
   );
 }
 
-function stamp(rel, content, version) {
+// Every other file, such as the icon, is copied as raw bytes.
+async function exportedContent(rel, version) {
+  const source = path.join(pluginDir, rel);
   if (TOP_LEVEL_VERSIONED.has(rel)) {
-    return JSON.stringify(withVersion(JSON.parse(content), version, rel), null, 2) + "\n";
+    const manifest = JSON.parse(await readFile(source, "utf8"));
+    return JSON.stringify(withVersion(manifest, version, rel), null, 2) + "\n";
   }
   if (PER_PLUGIN_VERSIONED.has(rel)) {
-    const manifest = JSON.parse(content);
+    const manifest = JSON.parse(await readFile(source, "utf8"));
     manifest.plugins = manifest.plugins.map(plugin => withVersion(plugin, version, rel));
     return JSON.stringify(manifest, null, 2) + "\n";
   }
-  return content;
+  return readFile(source);
 }
 
 // The list is read from the target repository, so an entry must stay inside it.
@@ -103,10 +106,9 @@ async function main() {
     if (!exported.has(rel)) await rm(path.join(targetDir, rel), { force: true });
   }
   for (const rel of files) {
-    const content = await readFile(path.join(pluginDir, rel), "utf8");
     const target = path.join(targetDir, rel);
     await mkdir(path.dirname(target), { recursive: true });
-    await writeFile(target, stamp(rel, content, version), "utf8");
+    await writeFile(target, await exportedContent(rel, version));
   }
   await writeFile(path.join(targetDir, EXPORTED_LIST), [...files].sort().join("\n") + "\n", "utf8");
 

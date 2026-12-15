@@ -24,9 +24,9 @@ export function useSignTokenEdit(props: Props) {
     (operation: Operation | undefined) => {
       if (!operation) return;
 
-      navigation.popTo(ScreenName.XrpManageTokenList, { accountId: parentAccount.id });
+      navigation.getParent()?.goBack();
     },
-    [navigation, parentAccount.id],
+    [navigation],
   );
 
   return useSignAndBroadcast({

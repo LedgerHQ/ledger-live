@@ -26,10 +26,10 @@ describe("xrp AccountSubHeader", () => {
   it("shows the frozen banner on a frozen token page", () => {
     render(<AccountSubHeader account={FROZEN_IOU} parentAccount={XRP_ACCOUNT} />);
 
-    expect(screen.getByText("Your RLUSD has been frozen")).toBeVisible();
+    expect(screen.getByText("RLUSD has been frozen")).toBeVisible();
     expect(
       screen.getByText(
-        "The issuer has frozen this asset. You can't use it until the freeze is lifted.",
+        "The issuer has frozen this asset. You can't use or transfer it until the freeze is lifted.",
       ),
     ).toBeVisible();
   });
@@ -39,7 +39,7 @@ describe("xrp AccountSubHeader", () => {
 
     render(<AccountSubHeader account={account} />);
 
-    expect(screen.getByText("Your RLUSD has been frozen")).toBeVisible();
+    expect(screen.getByText("RLUSD has been frozen")).toBeVisible();
   });
 
   it("uses the plural text when several tokens are frozen", () => {
@@ -47,10 +47,10 @@ describe("xrp AccountSubHeader", () => {
 
     render(<AccountSubHeader account={account} />);
 
-    expect(screen.getByText("Your RLUSD, TMPT have been frozen")).toBeVisible();
+    expect(screen.getByText("RLUSD, TMPT have been frozen")).toBeVisible();
     expect(
       screen.getByText(
-        "The issuers have frozen these assets. You can't use them until the freeze is lifted.",
+        "The issuers have frozen these assets. You can't use or transfer them until the freeze is lifted.",
       ),
     ).toBeVisible();
   });

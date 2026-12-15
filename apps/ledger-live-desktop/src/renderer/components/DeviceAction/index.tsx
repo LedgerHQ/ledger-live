@@ -1,3 +1,4 @@
+import type { State } from "~/renderer/reducers";
 import React, { Component, useEffect, useState } from "react";
 import BigNumber from "bignumber.js";
 import { Trans, useTranslation } from "react-i18next";
@@ -18,6 +19,8 @@ import {
 } from "~/renderer/reducers/settings";
 import { DeviceModelId, getDeviceModel } from "@ledgerhq/devices";
 import AutoRepair from "~/renderer/components/AutoRepair";
+import { BootloaderRecoveryEntry } from "LLD/features/OsUpdate/components/BootloaderRecoveryEntry";
+import { useFeature } from "@features/platform-feature-flags";
 import TransactionConfirm from "~/renderer/components/TransactionConfirm";
 import TransactionRawConfirm from "~/renderer/components/TransactionRawConfirm";
 import SignMessageConfirm from "~/renderer/components/SignMessageConfirm";
@@ -154,6 +157,7 @@ type InnerProps<P> = {
   onResult?: (_: NonNullable<P>) => void;
   onError?: (_: Error) => Promise<void> | void;
   onOpenManager?: () => void;
+  onRepairCancelled?: () => void;
   renderOnResult?: (_: P) => React.JSX.Element | null;
   renderDeviceSignatureRequested?: (args: { device: Device; request: unknown }) => React.ReactNode;
   renderLockedDevice?: (args: {
@@ -197,6 +201,7 @@ export const DeviceActionDefaultRendering = <R, H extends States, P>({
   onResult,
   onError,
   onOpenManager,
+  onRepairCancelled,
   renderDeviceSignatureRequested,
   renderLockedDevice,
   overridesPreferredDeviceModel,
@@ -252,9 +257,11 @@ export const DeviceActionDefaultRendering = <R, H extends States, P>({
   } = hookState;
 
   const dispatch = useDispatch();
+  const isOsUpdateRecoveryEnabled = useFeature("ldmkOsUpdates")?.enabled ?? false;
   const preferredDeviceModel = useSelector(preferredDeviceModelSelector);
   const swapDefaultTrack = useGetSwapTrackingProperties();
   const stateSettings = useSelector(settingsSelector);
+  const assetManagementSettings = useSelector((state: State) => state.settingsAssetManagement);
   const walletState = useSelector(walletSelector);
   const isTrackingEnabled = useSelector(trackingEnabledSelector);
   const [hasDisplayDeprecateWarning, setHasDisplayDeprecateWarning] = useState(false);
@@ -450,7 +457,7 @@ export const DeviceActionDefaultRendering = <R, H extends States, P>({
   }
 
   if (repairModalOpened && repairModalOpened.auto && closeRepairModal) {
-    return <AutoRepair onDone={closeRepairModal} />;
+    return <AutoRepair onDone={closeRepairModal} onCancel={onRepairCancelled} />;
   }
 
   if (requestQuitApp) {
@@ -553,7 +560,7 @@ export const DeviceActionDefaultRendering = <R, H extends States, P>({
           swapDefaultTrack,
           amountExpectedTo: amountExpectedTo.toString() ?? undefined,
           estimatedFees: estimatedFees?.toString() ?? undefined,
-          stateSettings,
+          stateSettings: assetManagementSettings,
           walletState,
         });
       }
@@ -711,6 +718,9 @@ export const DeviceActionDefaultRendering = <R, H extends States, P>({
   }
 
   if (deviceInfo?.isBootloader && onAutoRepair) {
+    if (isOsUpdateRecoveryEnabled && device) {
+      return <BootloaderRecoveryEntry device={device} />;
+    }
     return renderBootloaderStep({ onAutoRepair });
   }
 

@@ -2,6 +2,7 @@ import { renderHook, act } from "tests/testSetup";
 import BigNumber from "bignumber.js";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import { getWalletApiIdFromAccountId } from "@ledgerhq/live-common/wallet-api/converters";
 import { useNavigateToStakeForAccount } from "../useNavigateToStakeForAccount";
 
 const mockNavigate = jest.fn();
@@ -96,6 +97,24 @@ describe("useNavigateToStakeForAccount", () => {
     expect(store.getState().modals.MODAL_START_STAKE?.isOpened).toBe(true);
   });
 
+  it("skips the native staking modal when the entry bypasses it", () => {
+    mockGetCanStakeUsingLedgerLive.mockReturnValue(true);
+    const account = genAccount("sol-bypass", { currency: getCryptoCurrencyById("solana") });
+    account.spendableBalance = new BigNumber(1);
+
+    const { result, store } = renderHook(() => useNavigateToStakeForAccount());
+
+    let outcome: ReturnType<typeof result.current.navigateToStakeForAccount> | undefined;
+    act(() => {
+      outcome = result.current.navigateToStakeForAccount(account, undefined, {
+        bypassNativeStake: true,
+      });
+    });
+
+    expect(outcome).toEqual({ outcome: "earn_deposit_fallback" });
+    expect(store.getState().modals.MODAL_START_STAKE?.isOpened).toBeFalsy();
+  });
+
   it("falls back to earn deposit intent when no partner or native route exists", () => {
     const account = genAccount("btc-stake", { currency: btc });
     account.spendableBalance = new BigNumber(1);
@@ -107,7 +126,11 @@ describe("useNavigateToStakeForAccount", () => {
     });
 
     expect(mockNavigate).toHaveBeenCalledWith("/earn", {
-      state: { intent: "deposit", cryptoAssetId: "bitcoin" },
+      state: {
+        intent: "deposit",
+        cryptoAssetId: "bitcoin",
+        accountId: getWalletApiIdFromAccountId(account.id),
+      },
     });
   });
 

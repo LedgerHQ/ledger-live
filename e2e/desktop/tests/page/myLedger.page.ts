@@ -7,6 +7,7 @@ import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 type CatalogFilter = "all" | "not_installed" | "supported";
 type CatalogSort = "marketcap_desc" | "name_asc" | "name_desc";
 type StorageSnapshot = { used: string; free: string };
+type AppWithDependencyOptions = { app: AppInfos; dependency: AppInfos };
 
 const FILTER_LABEL: Record<CatalogFilter, string> = {
   all: "All",
@@ -111,6 +112,11 @@ export class MyLedgerPage extends AppPage {
     "custom-image-contrast-continue-button",
   );
   private readonly customImageFinishButton = this.page.getByTestId("custom-image-finish-button");
+  private readonly removeCustomImageButton = this.page.getByTestId("remove-custom-image-button");
+  private readonly customImageRemoved = this.page.getByTestId("device-custom-image-removed");
+  private readonly closeCustomImageRemovalButton = this.page.getByTestId(
+    "close-device-custom-image-removal-button",
+  );
 
   /**
    * `/manager` renders a DeviceAction that connects and runs `listApps` before the
@@ -299,16 +305,18 @@ export class MyLedgerPage extends AppPage {
   }
 
   /** Installing a child app opens the shared ConfirmModal, naming the parent it pulls in. */
-  @step("Install $0 together with the app it depends on")
-  async installAppWithDependency(app: AppInfos, dependency: AppInfos) {
+  @step("Install the app together with the app it depends on")
+  async installAppWithDependency(options: AppWithDependencyOptions) {
+    const { app, dependency } = options;
     await this.installButton(app).click();
-    await this.expectDependencyInstallModal(app, dependency);
+    await this.expectDependencyInstallModal({ app, dependency });
     await this.confirmModalButton.click();
   }
 
   /** The two images are the app icons the modal links together. */
-  @step("Expect the modal to ask to install the app $0 depends on")
-  async expectDependencyInstallModal(app: AppInfos, dependency: AppInfos) {
+  @step("Expect the modal to ask to install the app it depends on")
+  async expectDependencyInstallModal(options: AppWithDependencyOptions) {
+    const { app, dependency } = options;
     await expect(this.modal).toBeVisible();
     await this.softExpect(async soft => {
       await soft(this.modal).toContainText(`${dependency.name} app is required`);
@@ -449,14 +457,26 @@ export class MyLedgerPage extends AppPage {
     await this.customImageFinishButton.click();
   }
 
+  /** Opening the removal drawer starts the device action, so there is no confirm click. */
+  @step("Remove the custom lock screen")
+  async removeCustomLockScreen() {
+    await this.openCustomLockScreen();
+    await this.removeCustomImageButton.click();
+  }
+
+  @step("Expect the custom lock screen to be removed")
+  async expectCustomLockScreenRemoved() {
+    await expect(this.customImageRemoved).toBeVisible();
+  }
+
+  @step("Close the custom lock screen removal")
+  async closeCustomLockScreenRemoval() {
+    await this.closeCustomImageRemovalButton.click();
+  }
+
   @step("Expect the custom lock screen action to read $0")
   async expectCustomLockScreenAction(label: string) {
-    await this.softExpect(
-      async soft => {
-        await soft(this.customImageButton).toContainText(label);
-      },
-      { timeout: TIMEOUT.large },
-    );
+    await expect(this.customImageButton).toContainText(label);
   }
 
   @step("Expect a firmware update to be offered")

@@ -121,10 +121,10 @@ const renderCenter = ({ withCards = true }: { withCards?: boolean } = {}) =>
   render(<NotificationCenterRoute />, {
     overrideInitialState: state => ({
       ...state,
-      settings: {
-        ...state.settings,
-        analyticsEnabled: true,
-        personalizedRecommendationsEnabled: true,
+      settingsPrivacy: {
+        ...state.settingsPrivacy,
+        analytics: true,
+        personalizedRecommendations: true,
       },
       dynamicContent: {
         ...state.dynamicContent,

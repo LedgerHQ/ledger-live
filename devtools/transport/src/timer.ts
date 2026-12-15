@@ -1,4 +1,4 @@
-import type { ReconnectionConfig } from "./types";
+import type { ReconnectionConfig } from "./types.ts";
 
 export type TimerState = {
   /** Stop Timer */

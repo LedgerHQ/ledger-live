@@ -3,6 +3,26 @@ description: |
   Plans the mobile e2e builds and shards as one `plan` JSON output (test-mobile-e2e-reusable.yml build_plan).
   Needs a checkout of the mobile app and e2e files, Node, and cache-bucket AWS credentials (setup-caches).
 inputs:
+  test_framework:
+    description: "Test framework (detox or wdio)"
+    required: false
+    default: "detox"
+  build_mode:
+    description: "Build mode for wdio (split or full)"
+    required: false
+    default: "split"
+  force_rebuild:
+    description: "Bypass S3 cache lookups for wdio"
+    required: false
+    default: "false"
+  test_directory:
+    description: "Directory containing the E2E suite (default: e2e/mobile)"
+    required: false
+    default: "e2e/mobile"
+  avd_cores:
+    description: "Override AVD_CORES from avd.env; empty uses avd.env default"
+    required: false
+    default: ""
   ref:
     description: "Branch the tests run for, used to size the shards (release and hotfix get more)"
     required: true
@@ -84,6 +104,7 @@ runs:
     # Branches also look in develop/ (read only): same hash, same bundle.
     - name: Check if JS bundles exist in the Nx cache
       id: check-js
+      if: ${{ inputs.build_mode != 'full' && inputs.force_rebuild != 'true' }}
       shell: bash
       env:
         CACHE_BUCKET: ${{ inputs.cache_bucket }}
@@ -166,12 +187,20 @@ runs:
       uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-avd@develop
       with:
         config_only: "true"
+        avd_cores: ${{ inputs.avd_cores }}
 
     - name: Determine cache keys
       id: cache-keys
       shell: bash
       env:
         REF_NAME: ${{ github.ref_name }}
+        TEST_FRAMEWORK: ${{ inputs.test_framework }}
+        BUILD_MODE: ${{ inputs.build_mode }}
+        E2E_ENV_FILE: ${{ inputs.production_firebase == 'true' && '.env.e2e.prerelease' || '.env.e2e' }}
+        ANDROID_BUILD_VARIANT: ${{ inputs.production_firebase == 'true' && 'android-prerelease' || 'android' }}
+        IOS_BUILD_VARIANT: ${{ inputs.production_firebase == 'true' && 'ios-prerelease' || 'ios' }}
+        JS_HASH_IOS: ${{ inputs.js_bundle_hash_ios }}
+        JS_HASH_ANDROID: ${{ inputs.js_bundle_hash_android }}
         IOS_FINGERPRINT: ${{ inputs.native_fingerprint_ios }}
         ANDROID_FINGERPRINT: ${{ inputs.native_fingerprint_android }}
         AVD_KEY: ${{ steps.avd-config.outputs.cache_key }}
@@ -185,13 +214,28 @@ runs:
           exit 1
         fi
         {
-          echo "ios_native_key=${PREFIX}longterm-fp-${IOS_FINGERPRINT}-detox-native-ios-${{ inputs.production_firebase == 'true' && 'prod-3' || '4' }}"
-          echo "android_native_key=${PREFIX}longterm-fp-${ANDROID_FINGERPRINT}-detox-native-android-${{ inputs.production_firebase == 'true' && 'prod-2' || '3' }}"
-          HEAD_SHA=$(git rev-parse HEAD)
-          echo "ios_js_key=${PREFIX}${HEAD_SHA}-detox-js-ios"
-          echo "android_js_key=${PREFIX}${HEAD_SHA}-detox-js-android"
-          echo "android_timing_cache_key=${PREFIX}android-e2e-timing-${{ hashFiles('e2e/mobile/specs') }}-2"
-          echo "ios_timing_cache_key=${PREFIX}ios-e2e-timing-${{ hashFiles('e2e/mobile/specs') }}-2"
+          if [ "$TEST_FRAMEWORK" = "wdio" ]; then
+            if [ "$BUILD_MODE" = "full" ]; then
+              ANDROID_FULL_HASH=$(E2E_ANDROID_ABI=x86_64 node tools/actions/composites/mobile-e2e-hashes/task-hash.mjs live-mobile e2e:build "$ANDROID_BUILD_VARIANT" | awk -F= '{print $2}')
+              IOS_FULL_HASH=$(node tools/actions/composites/mobile-e2e-hashes/task-hash.mjs live-mobile e2e:build "$IOS_BUILD_VARIANT" | awk -F= '{print $2}')
+              echo "android_native_key=${NX_CACHE_KEY_PREFIX}/mobile-v2-${ANDROID_BUILD_VARIANT}-full-${ANDROID_FULL_HASH}"
+              echo "ios_native_key=${NX_CACHE_KEY_PREFIX}/mobile-v2-${IOS_BUILD_VARIANT}-full-${IOS_FULL_HASH}"
+            else
+              ENV_HASH=$(sha256sum "apps/ledger-live-mobile/$E2E_ENV_FILE" | cut -c1-12)
+              echo "android_native_key=${NX_CACHE_KEY_PREFIX}/mobile-v2-${ANDROID_BUILD_VARIANT}-native-${ANDROID_FINGERPRINT}-${ENV_HASH}"
+              echo "android_js_key=${NX_CACHE_KEY_PREFIX}/mobile-v2-${ANDROID_BUILD_VARIANT}-js-${JS_HASH_ANDROID}"
+              echo "ios_native_key=${NX_CACHE_KEY_PREFIX}/mobile-v2-${IOS_BUILD_VARIANT}-native-${IOS_FINGERPRINT}-${ENV_HASH}"
+              echo "ios_js_key=${NX_CACHE_KEY_PREFIX}/mobile-v2-${IOS_BUILD_VARIANT}-js-${JS_HASH_IOS}"
+            fi
+          else
+            echo "ios_native_key=${PREFIX}longterm-fp-${IOS_FINGERPRINT}-detox-native-ios-${{ inputs.production_firebase == 'true' && 'prod-3' || '4' }}"
+            echo "android_native_key=${PREFIX}longterm-fp-${ANDROID_FINGERPRINT}-detox-native-android-${{ inputs.production_firebase == 'true' && 'prod-2' || '3' }}"
+            HEAD_SHA=$(git rev-parse HEAD)
+            echo "ios_js_key=${PREFIX}${HEAD_SHA}-detox-js-ios"
+            echo "android_js_key=${PREFIX}${HEAD_SHA}-detox-js-android"
+          fi
+          echo "android_timing_cache_key=${PREFIX}android-e2e-timing-${{ hashFiles(format('{0}/specs', inputs.test_directory)) }}-2"
+          echo "ios_timing_cache_key=${PREFIX}ios-e2e-timing-${{ hashFiles(format('{0}/specs', inputs.test_directory)) }}-2"
           echo "avd_cache_key=${AVD_KEY}"
           echo "pod_check_key=${{ hashFiles('apps/ledger-live-mobile/ios/Podfile.lock', 'apps/ledger-live-mobile/ios/Podfile', 'apps/ledger-live-mobile/ios/ledgerlivemobile.xcodeproj/project.pbxproj', 'apps/ledger-live-mobile/scripts/post.mjs', 'pnpm-lock.yaml') }}-pod-lockfile-validated"
         } | tee -a "$GITHUB_OUTPUT"
@@ -203,12 +247,13 @@ runs:
         TEST_FILTER_INPUT: ${{ inputs.test_filter }}
         SMOKE_TESTS_INPUT: ${{ inputs.smoke_tests }}
         TEAM_INPUT: ${{ inputs.team || 'all' }}
+        TEST_DIRECTORY: ${{ inputs.test_directory }}
       run: |
         node e2e/tooling/filter/resolve.mjs \
           --input "$TEST_FILTER_INPUT" \
           --smoke-tests "$SMOKE_TESTS_INPUT" \
           --team "$TEAM_INPUT" \
-          --check-dir "e2e/mobile/specs" \
+          --check-dir "${TEST_DIRECTORY}/specs" \
           --runner detox \
           --github-output >> "$GITHUB_OUTPUT"
 
@@ -216,7 +261,7 @@ runs:
       id: generate-shards
       uses: LedgerHQ/ledger-live/tools/actions/composites/generate-shards-matrix@develop
       with:
-        test_directory: e2e/mobile
+        test_directory: ${{ inputs.test_directory }}
         test_filter: ${{ steps.test-filter.outputs.runner_filter }}
         event_name: ${{ inputs.event_name }}
         ref: ${{ inputs.ref }}
@@ -231,9 +276,9 @@ runs:
 
     - name: Check if iOS Native Build exists already
       id: check-ios-native
+      if: ${{ inputs.force_rebuild != 'true' }}
       uses: tespkg/actions-cache/restore@570a8ae32f67c95bcaca3f8cc88702cd318291e9 # v1.10.0
       with:
-        path: apps/ledger-live-mobile/ios/build/Build/Products/Release-iphonesimulator
         key: ${{ steps.cache-keys.outputs.ios_native_key }}
         accessKey: ${{ env.AWS_ACCESS_KEY_ID }}
         secretKey: ${{ env.AWS_SECRET_ACCESS_KEY }}
@@ -245,7 +290,7 @@ runs:
 
     - name: Check if pod lockfile has been validated
       id: check-lockfile-status
-      if: ${{ inputs.tests_type != 'Android Only' && steps.check-ios-native.outputs.cache-hit == 'true' }}
+      if: ${{ inputs.test_framework != 'wdio' && inputs.tests_type != 'Android Only' && steps.check-ios-native.outputs.cache-hit == 'true' }}
       uses: tespkg/actions-cache/restore@570a8ae32f67c95bcaca3f8cc88702cd318291e9 # v1.10.0
       with:
         key: ${{ steps.cache-keys.outputs.pod_check_key }}
@@ -259,9 +304,9 @@ runs:
 
     - name: Check if Android Native Build exists already
       id: check-android-native
+      if: ${{ inputs.force_rebuild != 'true' }}
       uses: tespkg/actions-cache/restore@570a8ae32f67c95bcaca3f8cc88702cd318291e9 # v1.10.0
       with:
-        path: apps/ledger-live-mobile/android/app/build/outputs/apk/detox/app-x86_64-detox.apk
         key: ${{ steps.cache-keys.outputs.android_native_key }}
         accessKey: ${{ env.AWS_ACCESS_KEY_ID }}
         secretKey: ${{ env.AWS_SECRET_ACCESS_KEY }}
@@ -296,11 +341,11 @@ runs:
         test_filter: ${{ steps.test-filter.outputs.filter }}
         ios_timeout: ${{ steps.generate-shards.outputs.ios_timeout }}
         android_timeout: ${{ steps.generate-shards.outputs.android_timeout }}
-        ios_native_exists: ${{ steps.check-ios-native.outputs.cache-hit }}
-        ios_js_exists: ${{ steps.check-js.outputs.ios }}
+        ios_native_exists: ${{ steps.check-ios-native.outputs.cache-hit || 'false' }}
+        ios_js_exists: ${{ steps.check-js.outputs.ios || 'false' }}
         ios_js_prefix: ${{ steps.check-js.outputs.ios_prefix }}
-        android_native_exists: ${{ steps.check-android-native.outputs.cache-hit }}
-        android_js_exists: ${{ steps.check-js.outputs.android }}
+        android_native_exists: ${{ steps.check-android-native.outputs.cache-hit || 'false' }}
+        android_js_exists: ${{ steps.check-js.outputs.android || 'false' }}
         android_js_prefix: ${{ steps.check-js.outputs.android_prefix }}
         ios_native_key: ${{ steps.cache-keys.outputs.ios_native_key }}
         ios_js_key: ${{ steps.cache-keys.outputs.ios_js_key }}
@@ -335,8 +380,8 @@ runs:
         TEAM_INPUT: ${{ inputs.team || 'all' }}
         IOS_NATIVE: ${{ steps.check-ios-native.outputs.cache-hit == 'true' && 'cached' || 'build' }}
         ANDROID_NATIVE: ${{ steps.check-android-native.outputs.cache-hit == 'true' && 'cached' || 'build' }}
-        IOS_JS: ${{ steps.check-js.outputs.ios == 'true' && 'cached' || 'build' }}
-        ANDROID_JS: ${{ steps.check-js.outputs.android == 'true' && 'cached' || 'build' }}
+        IOS_JS: ${{ inputs.build_mode == 'full' && 'bundled' || (steps.check-js.outputs.ios == 'true' && 'cached' || 'build') }}
+        ANDROID_JS: ${{ inputs.build_mode == 'full' && 'bundled' || (steps.check-js.outputs.android == 'true' && 'cached' || 'build') }}
       run: |
         {
           echo "## Mobile E2E plan"

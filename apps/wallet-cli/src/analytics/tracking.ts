@@ -7,29 +7,25 @@
  */
 
 import { WalletCliDeviceError } from "../device/wallet-cli-device-error";
+import { InvalidAmountError } from "../wallet/intents/parse-amount";
 
-/** EVM address: `0x` followed by 40 hex chars. */
-const EVM_ADDRESS_RE = /0x[0-9a-fA-F]{40}/g;
-/** Base58 public key (Solana addresses / stake / vote accounts), 32-44 chars. */
-const BASE58_ADDRESS_RE = /\b[1-9A-HJ-NP-Za-km-z]{32,44}\b/g;
+// Every address format runs 20+ letters and digits, and no word in an error message does.
+const ADDRESS_LIKE_RUN = /[A-Za-z0-9]{20,}/g;
+// Errors echo what the user typed in double quotes, e.g. `Invalid amount "<input>"`.
+const QUOTED_VALUE = /"[^"]*"/g;
 
-/**
- * Strip on-chain addresses from a free-text error message before it reaches analytics. wallet-cli
- * deliberately anonymizes analytics (fixed user id, `ip: 0.0.0.0`), but the earn safety guards embed
- * wallet/target addresses in their messages (see `eth-vault-policy.ts`), so redact them here so raw
- * addresses never leave the machine.
- */
-export function redactAddresses(message: string): string {
-  return message.replace(EVM_ADDRESS_RE, "<address>").replace(BASE58_ADDRESS_RE, "<address>");
+export function redactUserInput(message: string): string {
+  return message.replace(QUOTED_VALUE, '"<value>"').replace(ADDRESS_LIKE_RUN, "<address>");
 }
 
-export type TrackErrorInfo = { errorCode: string; errorMessage: string };
+export type TrackErrorInfo = { errorCode: string; errorMessage?: string };
 
 /**
  * Classify a thrown value into an analytics-safe payload: a stable `errorCode` (device state code /
- * error name / "unknown") and an address-redacted `errorMessage`.
+ * error name / "unknown") and an `errorMessage` without user input or addresses.
  */
 export function trackErrorInfo(err: unknown): TrackErrorInfo {
+  if (err instanceof InvalidAmountError) return { errorCode: "invalid_amount" };
   let errorCode: string;
   if (err instanceof WalletCliDeviceError) {
     errorCode = err.state.code;
@@ -39,7 +35,7 @@ export function trackErrorInfo(err: unknown): TrackErrorInfo {
     errorCode = "unknown";
   }
   const rawMessage = err instanceof Error ? err.message : String(err);
-  return { errorCode, errorMessage: redactAddresses(rawMessage) };
+  return { errorCode, errorMessage: redactUserInput(rawMessage) };
 }
 
 export type TrackedRun<T> = {

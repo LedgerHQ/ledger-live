@@ -106,7 +106,10 @@ describe("CurrencySettings", () => {
         slider.props.onSlidingComplete(7);
       });
 
-      expect(store.getState().settings.currenciesSettings[currency.ticker].confirmationsNb).toBe(7);
+      expect(
+        store.getState().settingsAssetManagement.currenciesSettings[currency.ticker]
+          .confirmationsNb,
+      ).toBe(7);
     });
 
     it("should set navigation header title on mount", () => {

@@ -11,7 +11,7 @@ import { cryptoCurrenciesSelector } from "~/reducers/accounts";
 import { currencySettingsSelector } from "~/reducers/settings";
 import type { State } from "~/reducers/types";
 
-const settingsSelector = (state: State) => state.settings;
+const settingsSelector = (state: State) => state.settingsAssetManagement;
 
 /**
  * The crypto assets of the user's accounts that have a confirmations setting, as the legacy
@@ -57,9 +57,12 @@ export function useCryptoAssetsSettings(): CryptoAssetsPort {
       const currency = currencies.find(candidate => candidate.id === assetId);
       const unit = currency && findCryptoAssetUnit(currency, id);
       if (!currency || !unit) return;
-      const { confirmationsNb } = currencySettingsSelector(store.getState().settings, {
-        currency,
-      });
+      const { confirmationsNb } = currencySettingsSelector(
+        store.getState().settingsAssetManagement,
+        {
+          currency,
+        },
+      );
       dispatch(
         updateCurrencySettings({ ticker: currency.ticker, patch: { unit, confirmationsNb } }),
       );

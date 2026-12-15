@@ -39,6 +39,7 @@ describe("preload shell bridge", () => {
     ["power.release", () => power.release(7), CHANNELS.releaseScreenAwake, [7]],
     ["store.set", () => store.set("a.b", 1), CHANNELS.storeSet, ["a.b", 1]],
     ["store.clear", () => store.clear(), CHANNELS.storeClear, []],
+    ["store.clearLegacy", () => store.clearLegacy(), CHANNELS.storeClearLegacy, []],
   ] as const)(
     "%s should invoke its channel and return the result",
     async (_name, call, channel, args) => {

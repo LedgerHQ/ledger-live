@@ -1,3 +1,4 @@
+import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
 import { FEATURE_FLAGS_DEFAULTS, FEATURE_FLAGS_INITIAL_STATE } from "@shared/feature-flags";
 import { act, renderHook } from "tests/testSetup";
 import { INITIAL_STATE } from "~/renderer/reducers/settings";
@@ -29,32 +30,38 @@ const featureFlagsWithAnalyticsOptIn = {
 const defaultSettings = {
   ...INITIAL_STATE,
   hasCompletedOnboarding: true,
-  shareAnalytics: true,
-  sharePersonalizedRecommandations: true,
   hasSeenAnalyticsOptInPrompt: true,
-  analyticsConsentInfo: {
+};
+
+const defaultPrivacy = {
+  ...settingsPrivacyInitialState,
+  analytics: true,
+  personalizedRecommendations: true,
+  consent: {
     consentDate: "2024-05-01T12:00:00.000Z",
     privacyPolicyVersion: "1.0",
   },
 };
 
 const renderViewModel = (
-  settings: Partial<typeof defaultSettings> = {},
+  overrides: Partial<typeof defaultSettings> & { consent?: typeof defaultPrivacy.consent } = {},
   featureFlags = featureFlagsWithAnalyticsOptIn,
-) =>
-  renderHook(() => useAnalyticsConsentOptInQaViewModel(), {
+) => {
+  const { consent, ...settings } = overrides;
+  return renderHook(() => useAnalyticsConsentOptInQaViewModel(), {
     initialState: {
       featureFlags,
       settings: {
         ...defaultSettings,
         ...settings,
-        analyticsConsentInfo: {
-          ...defaultSettings.analyticsConsentInfo,
-          ...(settings.analyticsConsentInfo ?? {}),
-        },
+      },
+      settingsPrivacy: {
+        ...defaultPrivacy,
+        consent: { ...defaultPrivacy.consent, ...consent },
       },
     },
   });
+};
 
 describe("useAnalyticsConsentOptInQaViewModel", () => {
   it("reports Quiet when consent matches remote policy", () => {
@@ -80,7 +87,7 @@ describe("useAnalyticsConsentOptInQaViewModel", () => {
 
     const state = store.getState();
     expect(state.featureFlags.overrides.analyticsOptIn?.params?.policyVersion).toBe("2.0");
-    expect(state.settings.analyticsConsentInfo.privacyPolicyVersion).toBe("1.0");
+    expect(state.settingsPrivacy.consent.privacyPolicyVersion).toBe("1.0");
     expect(result.current.headline).toBe("Full reconsent");
     expect(result.current.isEligibleForDrawer).toBe(true);
     expect(result.current.trackingPausedUntilAnswered).toBe(true);
@@ -107,7 +114,7 @@ describe("useAnalyticsConsentOptInQaViewModel", () => {
 
   it("keeps stored policy version on the no-consent scenario", () => {
     const { result, store } = renderViewModel({
-      analyticsConsentInfo: {
+      consent: {
         consentDate: "2024-05-01T12:00:00.000Z",
         privacyPolicyVersion: "1.0",
       },
@@ -120,7 +127,7 @@ describe("useAnalyticsConsentOptInQaViewModel", () => {
       result.current.applyScenario(firstTime!);
     });
 
-    expect(store.getState().settings.analyticsConsentInfo).toEqual({
+    expect(store.getState().settingsPrivacy.consent).toEqual({
       consentDate: null,
       privacyPolicyVersion: "1.0",
     });
@@ -142,12 +149,12 @@ describe("useAnalyticsConsentOptInQaViewModel", () => {
 
     const state = store.getState();
     expect(state.featureFlags.overrides.analyticsOptIn).toBeUndefined();
-    expect(state.settings.analyticsConsentInfo).toEqual({
+    expect(state.settingsPrivacy.consent).toEqual({
       consentDate: null,
       privacyPolicyVersion: null,
     });
-    expect(state.settings.shareAnalytics).toBe(false);
-    expect(state.settings.sharePersonalizedRecommandations).toBe(false);
+    expect(state.settingsPrivacy.analytics).toBe(false);
+    expect(state.settingsPrivacy.personalizedRecommendations).toBe(false);
     expect(state.settings.hasSeenAnalyticsOptInPrompt).toBe(false);
     expect(result.current.isAlreadyReset).toBe(true);
   });

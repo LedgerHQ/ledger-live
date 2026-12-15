@@ -46,6 +46,7 @@ describe("listOperations", () => {
     // value = tx.value only (1e18), NOT value + fee
     expect(op.value).toBe(1000000000000000000n);
     expect(op.tx.fees).toBe(50000000000000n);
+    expect(op.tx.feesAsset).toEqual({ type: "native" });
   });
 
   it("self-send OUT carries a zero value (only the fee is spent)", async () => {
@@ -324,5 +325,6 @@ describe("listOperations", () => {
     const esdtOps = result.items.filter(op => op.asset.type === "esdt");
     expect(esdtOps).toHaveLength(1);
     expect(esdtOps[0].asset).toMatchObject({ type: "esdt", assetReference: "USDC-c76f1f" });
+    expect(esdtOps[0].tx.feesAsset).toEqual({ type: "native" });
   });
 });

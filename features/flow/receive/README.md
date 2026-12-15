@@ -47,8 +47,9 @@ Each screen follows MVVM: `useXViewModel.ts` plus `XView.web.tsx` and `XView.nat
 - `useReceiveNetwork(assetId)`: the asset and the coin of its network, the coin itself or a token's
   parent. The apps resolve the coin family and the service incidents from it.
 - The flow holds the `AccountUUID` and the asset only, never the descriptor: the network comes
-  from the asset, the screen reads `assetStatus` for every asset (the native coin answers no
-  gate), and a family reads what no account data kind serves from `legacyAccount`.
+  from the asset, the screen reads `accountGate` and `assetGate` (for every asset, the native coin answers no
+  gate), a family that sets `readsAccountExistence` gets the `accountExistence` read (it needs a
+  sync, so nothing else pays for it), and a family reads what no account data kind serves from `legacyAccount`.
 - `@features/flow-receive/types.mock`: `mockReceiveFamilyConfigInput`, for the families' tests.
 - Device verification, around the apps' verify-address intent glue:
   - `canVerifyOnDevice(verification)`: whether **Verify** can be offered, only for an `address`

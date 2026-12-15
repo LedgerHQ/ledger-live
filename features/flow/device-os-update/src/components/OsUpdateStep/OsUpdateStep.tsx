@@ -1,9 +1,11 @@
 import React from "react";
 import { OsUpdateStepLayout } from "../StepLayout/OsUpdateStepLayout";
-import type { OsUpdateStepProps } from "@features/platform-device-os-update";
 import { OsUpdateScreenView } from "./OsUpdateScreenView";
 import { OsUpdateSheetView, isSheetHeaderHidden } from "./OsUpdateSheetView";
-import { useOsUpdateStepViewModel } from "./useOsUpdateStepViewModel";
+import {
+  useOsUpdateStepViewModel,
+  type OsUpdateStepContainerProps,
+} from "./useOsUpdateStepViewModel";
 
 /**
  * Renders every step of the OS update workflow.
@@ -13,7 +15,7 @@ import { useOsUpdateStepViewModel } from "./useOsUpdateStepViewModel";
  * orchestrator moves on. A single component keeps one navigation bar, one screen area and one bottom
  * sheet alive across the whole workflow, and only swaps what they display.
  */
-export function OsUpdateStep(props: OsUpdateStepProps) {
+export function OsUpdateStep(props: OsUpdateStepContainerProps) {
   const { screen, sheet, device, onUserClose, isCloseConfirmationOpen } =
     useOsUpdateStepViewModel(props);
 

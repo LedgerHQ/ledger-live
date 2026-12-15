@@ -1,16 +1,27 @@
 import type { Logger } from "@ledgerhq/coin-module-framework/config";
 import { CryptoCurrency } from "@ledgerhq/ledger-wallet-framework/types";
 import BigNumber from "bignumber.js";
-import { type PolkadotCoinConfig } from "../config";
+import type { PolkadotCoinConfig } from "../config";
+import { polkadotDefaults } from "../config";
 import { PolkadotOperation, PolkadotOperationExtra } from "../types";
 import { listOperations } from "./listOperations";
 
 const config = {} as PolkadotCoinConfig;
+const assetHubConfig: PolkadotCoinConfig = polkadotDefaults.assethub_polkadot;
 const mockGetOperations = jest.fn();
 const mockOperationsLogger = jest.fn();
+const mockOtherNetworkCall = jest.fn();
 const logger = jest.fn();
 jest.mock("../network", () => {
+  const { default: actualNetwork } = jest.requireActual("../network");
+  const recordedNetworkFunctions = Object.fromEntries(
+    Object.keys(actualNetwork).map(name => [
+      name,
+      (...args: unknown[]) => mockOtherNetworkCall(name, ...args),
+    ]),
+  );
   return {
+    ...recordedNetworkFunctions,
     getOperations: (
       logger: Logger,
       _config: PolkadotCoinConfig,
@@ -99,6 +110,7 @@ describe("listOperations", () => {
           tx: {
             hash: "hash1",
             fees: BigInt(1),
+            feesAsset: { type: "native" },
             feesPayer: "sender1",
             block: {
               height: 10,
@@ -119,6 +131,7 @@ describe("listOperations", () => {
           tx: {
             hash: "hash2",
             fees: BigInt(5),
+            feesAsset: { type: "native" },
             feesPayer: "sender2",
             block: {
               height: 11,
@@ -262,6 +275,37 @@ describe("listOperations", () => {
     expect(result).toEqual([[], 0]);
   });
 
+  it("makes a single indexer request whatever the number of operations", async () => {
+    const operations = Array.from({ length: 50 }, (_, index) =>
+      polkadotOperation({
+        id: String(index),
+        hash: `hash${index}`,
+        value: new BigNumber(42),
+        fee: new BigNumber(42),
+        blockHeight: 1000 + index,
+        extra: { index: 2 } as PolkadotOperationExtra,
+      }),
+    );
+    mockGetOperations.mockResolvedValue(operations);
+
+    const [result] = await listOperations(logger, assetHubConfig, fakeAddress, { startAt: 0 });
+
+    expect(result).toHaveLength(50);
+    expect(mockGetOperations).toHaveBeenCalledTimes(1);
+    expect(mockOtherNetworkCall).not.toHaveBeenCalled();
+  });
+
+  it("keeps the fee the indexer reports, without reading the extrinsic", async () => {
+    mockGetOperations.mockResolvedValue([
+      polkadotOperation({ type: "OUT", value: new BigNumber(42), fee: new BigNumber(42) }),
+    ]);
+
+    const [[operation]] = await listOperations(logger, assetHubConfig, fakeAddress, { startAt: 0 });
+
+    expect(operation.tx.fees).toBe(42n);
+    expect(operation).not.toHaveProperty("details");
+  });
+
   it("should handle operations with missing blockHeight", async () => {
     const limit = 5;
     const startAt = 0;
@@ -298,6 +342,7 @@ describe("listOperations", () => {
           tx: {
             hash: "hash1",
             fees: BigInt(1),
+            feesAsset: { type: "native" },
             feesPayer: "sender1",
             block: {
               height: 0,
@@ -352,6 +397,7 @@ describe("listOperations", () => {
           tx: {
             hash: "hash1",
             fees: BigInt(1),
+            feesAsset: { type: "native" },
             feesPayer: "sender1",
             block: {
               height: 10,

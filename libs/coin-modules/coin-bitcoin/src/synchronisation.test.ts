@@ -471,6 +471,38 @@ describe("removeReplaced", () => {
   });
 });
 
+const confirmedFundingOperation = (hash: string) =>
+  ({
+    id: `js:2:bitcoin_testnet:xpub-test:-${hash}-IN`,
+    hash,
+    type: "IN",
+    value: new BigNumber(10_300),
+    fee: new BigNumber(200),
+    senders: ["tb1sender"],
+    recipients: ["bc1addr"],
+    blockHeight: 80,
+    blockHash: "fundingblock",
+    accountId: "js:2:bitcoin_testnet:xpub-test:",
+    date: new Date("2026-01-01T00:00:00Z"),
+    extra: { inputs: ["sender-funds-0"] },
+  }) as unknown as BtcOperation;
+
+const unconfirmedOperationNoLongerReported = (ageMs: number) =>
+  ({
+    id: "js:2:bitcoin_testnet:xpub-test:-evicted-OUT",
+    hash: "evicted",
+    type: "OUT",
+    value: new BigNumber(10_000),
+    fee: new BigNumber(300),
+    senders: ["bc1addr"],
+    recipients: ["tb1recipient"],
+    blockHeight: null,
+    blockHash: null,
+    accountId: "js:2:bitcoin_testnet:xpub-test:",
+    date: new Date(Date.now() - ageMs),
+    extra: { inputs: ["previous-0"] },
+  }) as unknown as BtcOperation;
+
 describe("createTransparentSyncObservable and performTransparentSync", () => {
   const mockSignerContext = jest.fn();
   let wallet: ReturnType<typeof jest.fn> & {
@@ -495,6 +527,7 @@ describe("createTransparentSyncObservable and performTransparentSync", () => {
         },
         freshAddress: "bc1fresh",
         freshAddressIndex: 0,
+        scannedAddressCounts: [20, 20],
         explorer: { getCurrentBlock: jest.fn().mockResolvedValue({ height: 100 }) },
       },
     });
@@ -597,43 +630,140 @@ describe("createTransparentSyncObservable and performTransparentSync", () => {
     expect(Array.isArray(result.operations)).toBe(true);
   });
 
-  it("drops unconfirmed operations past the expiry of the coin config", async () => {
-    const halfAnHourAgo = new Date(Date.now() - 30 * 60 * 1000).toISOString();
-    const pendingTransaction = () =>
-      spendingTransaction({ block: null, received_at: halfAnHourAgo, outputs: [changeOutput] });
-
-    wallet.getAccountTransactions.mockResolvedValueOnce({ txs: [pendingTransaction()] });
-    const withDefault = await performTransparentSync(testnetInfo, mockSignerContext, testContext);
-    expect(withDefault.operations).toHaveLength(1);
-
-    wallet.getAccountTransactions.mockResolvedValueOnce({ txs: [pendingTransaction()] });
-    const withShortExpiry = await performTransparentSync(
-      testnetInfo,
-      mockSignerContext,
-      contextWith({ sync: { replacedOperationExpiryMs: 10 * 60 * 1000 } }),
-    );
-    expect(withShortExpiry.operations).toEqual([]);
-  });
-
-  it("reports the whole balance as spendable", async () => {
-    const info: any = {
-      currency: getCryptoCurrencyById("bitcoin"),
-      address: "bc1test",
-      index: 0,
-      derivationPath: "44'/0'/0'/0/0",
-      derivationMode: "" as any,
-      deviceId: "device-1",
+  it("drops an unconfirmed operation the explorer no longer reports past the expiry of the coin config", async () => {
+    const infoWithEvictedOperation = {
+      ...testnetInfo,
       initialAccount: {
-        id: "js:2:bitcoin:xpub-test:",
-        xpub: "xpub-test",
-        operations: [],
-        bitcoinResources: { walletAccount: null },
+        ...testnetInfo.initialAccount,
+        operations: [
+          unconfirmedOperationNoLongerReported(30 * 60 * 1000),
+          confirmedFundingOperation("previous"),
+        ],
       },
     };
 
-    const result = await performTransparentSync(info, mockSignerContext, testContext);
+    const withDefault = await performTransparentSync(
+      infoWithEvictedOperation,
+      mockSignerContext,
+      testContext,
+    );
+    expect(withDefault.operations?.map(op => op.hash)).toEqual(["evicted", "previous"]);
 
-    expect(result.spendableBalance).toEqual(result.balance);
+    const withShortExpiry = await performTransparentSync(
+      infoWithEvictedOperation,
+      mockSignerContext,
+      contextWith({ sync: { replacedOperationExpiryMs: 10 * 60 * 1000 } }),
+    );
+    expect(withShortExpiry.operations?.map(op => op.hash)).toEqual(["previous"]);
+  });
+
+  it("keeps a send the explorer still reports from the mempool, and its change, past the expiry", async () => {
+    const fiveHoursAgo = new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString();
+    const recipientOutput = {
+      value: "10000",
+      address: "tb1recipient",
+      output_index: 0,
+      output_hash: "76ec3b38",
+      block_height: null,
+      rbf: true,
+    };
+    const unconfirmedChange = { ...changeOutput, block_height: null, rbf: true };
+    wallet.getAccountTransactions.mockResolvedValueOnce({
+      txs: [
+        spendingTransaction({
+          block: null,
+          received_at: fiveHoursAgo,
+          outputs: [recipientOutput, unconfirmedChange],
+        }),
+      ],
+    });
+    wallet.getAccountUnspentUtxos.mockResolvedValueOnce([unconfirmedChange]);
+
+    const result = await performTransparentSync(
+      {
+        ...testnetInfo,
+        initialAccount: {
+          ...testnetInfo.initialAccount,
+          operations: [confirmedFundingOperation("2a84cff0")],
+        },
+      },
+      mockSignerContext,
+      testContext,
+    );
+
+    expect(result.operations?.map(op => op.hash)).toContain("76ec3b38");
+    expect(result.balance).toEqual(new BigNumber(5000));
+    expect(result.spendableBalance).toEqual(new BigNumber(5000));
+    expect(result.bitcoinResources?.utxos.map(utxo => utxo.hash)).toEqual(["76ec3b38"]);
+  });
+
+  it("drops a stale pending send on an address the sync did not fetch again", async () => {
+    const fiveHoursAgo = new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString();
+    wallet.getAccountTransactions.mockResolvedValueOnce({
+      txs: [
+        spendingTransaction({
+          block: null,
+          received_at: fiveHoursAgo,
+          index: 25,
+          outputs: [{ ...changeOutput, block_height: null, rbf: true }],
+        }),
+      ],
+    });
+
+    const result = await performTransparentSync(testnetInfo, mockSignerContext, testContext);
+
+    expect(result.operations).toEqual([]);
+  });
+
+  it("leaves an unconfirmed receive out of the spendable balance until it confirms", async () => {
+    const receivedOutput = {
+      value: "3000",
+      address: "bc1addr",
+      output_index: 0,
+      output_hash: "5e1f0c2a",
+      block_height: null,
+      rbf: false,
+    };
+    const pendingReceive = spendingTransaction({
+      id: "5e1f0c2a",
+      block: null,
+      received_at: new Date().toISOString(),
+      inputs: [
+        {
+          value: "4000",
+          address: "tb1sender",
+          output_hash: "9a3b7c1d",
+          output_index: 0,
+          sequence: 0,
+        },
+      ],
+      outputs: [receivedOutput],
+    });
+    wallet.getAccountTransactions.mockResolvedValueOnce({
+      txs: [spendingTransaction({ outputs: [changeOutput] }), pendingReceive],
+    });
+    wallet.getAccountUnspentUtxos.mockResolvedValueOnce([changeOutput, receivedOutput]);
+
+    const pending = await performTransparentSync(testnetInfo, mockSignerContext, testContext);
+
+    const confirmedOutput = { ...receivedOutput, block_height: 95 };
+    wallet.getAccountTransactions.mockResolvedValueOnce({
+      txs: [
+        spendingTransaction({ outputs: [changeOutput] }),
+        {
+          ...pendingReceive,
+          block: { height: 95, hash: "blockhash95", time: new Date().toISOString() },
+          outputs: [confirmedOutput],
+        },
+      ],
+    });
+    wallet.getAccountUnspentUtxos.mockResolvedValueOnce([changeOutput, confirmedOutput]);
+
+    const confirmed = await performTransparentSync(testnetInfo, mockSignerContext, testContext);
+
+    expect(pending.balance).toEqual(new BigNumber(8000));
+    expect(pending.spendableBalance).toEqual(new BigNumber(5000));
+    expect(confirmed.spendableBalance).toEqual(new BigNumber(8000));
   });
 });
 

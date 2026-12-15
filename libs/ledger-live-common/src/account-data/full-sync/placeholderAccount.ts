@@ -7,7 +7,7 @@ import {
   emptyHistoryCache,
   encodeAccountId,
 } from "@ledgerhq/ledger-wallet-framework/account/index";
-import { fromDescriptorPath } from "@domain/entity-derivation";
+import { fromDescriptorPath } from "@domain/entity-derivation-path";
 import {
   UnsupportedAddressFromKeyError,
   addressFromKey,

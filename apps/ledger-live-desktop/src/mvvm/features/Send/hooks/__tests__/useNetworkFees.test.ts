@@ -135,7 +135,8 @@ describe("useNetworkFees", () => {
 
     const { result } = renderHook(() => useNetworkFees(params), {
       initialState: {
-        settings: { ...INITIAL_STATE_SETTINGS, counterValue: "USD" },
+        settings: { ...INITIAL_STATE_SETTINGS },
+        settingsCurrency: { counterValue: "USD" },
       },
     });
 
@@ -147,7 +148,8 @@ describe("useNetworkFees", () => {
 
     const { result } = renderHook(() => useNetworkFees(params), {
       initialState: {
-        settings: { ...INITIAL_STATE_SETTINGS, counterValue: "USD" },
+        settings: { ...INITIAL_STATE_SETTINGS },
+        settingsCurrency: { counterValue: "USD" },
       },
     });
 
@@ -171,7 +173,8 @@ describe("useNetworkFees", () => {
 
     const { result } = renderHook(() => useNetworkFees(params), {
       initialState: {
-        settings: { ...INITIAL_STATE_SETTINGS, counterValue: "USD" },
+        settings: { ...INITIAL_STATE_SETTINGS },
+        settingsCurrency: { counterValue: "USD" },
       },
     });
 
@@ -184,7 +187,8 @@ describe("useNetworkFees", () => {
 
     const { result } = renderHook(() => useNetworkFees(params), {
       initialState: {
-        settings: { ...INITIAL_STATE_SETTINGS, counterValue: "USD" },
+        settings: { ...INITIAL_STATE_SETTINGS },
+        settingsCurrency: { counterValue: "USD" },
       },
     });
 
@@ -200,7 +204,8 @@ describe("useNetworkFees", () => {
 
     const { result } = renderHook(() => useNetworkFees(params), {
       initialState: {
-        settings: { ...INITIAL_STATE_SETTINGS, counterValue: "USD" },
+        settings: { ...INITIAL_STATE_SETTINGS },
+        settingsCurrency: { counterValue: "USD" },
       },
     });
 
@@ -218,7 +223,8 @@ describe("useNetworkFees", () => {
 
     const { result } = renderHook(() => useNetworkFees(params), {
       initialState: {
-        settings: { ...INITIAL_STATE_SETTINGS, counterValue: "USD" },
+        settings: { ...INITIAL_STATE_SETTINGS },
+        settingsCurrency: { counterValue: "USD" },
       },
     });
 
@@ -232,7 +238,8 @@ describe("useNetworkFees", () => {
 
     const { result } = renderHook(() => useNetworkFees(params), {
       initialState: {
-        settings: { ...INITIAL_STATE_SETTINGS, counterValue: "USD" },
+        settings: { ...INITIAL_STATE_SETTINGS },
+        settingsCurrency: { counterValue: "USD" },
       },
     });
 
@@ -247,7 +254,8 @@ describe("useNetworkFees", () => {
 
     const { result: fiat } = renderHook(() => useNetworkFees(params), {
       initialState: {
-        settings: { ...INITIAL_STATE_SETTINGS, counterValue: "USD" },
+        settings: { ...INITIAL_STATE_SETTINGS },
+        settingsCurrency: { counterValue: "USD" },
       },
     });
     expect(fiat.current.feesRowValue).toMatch(/\$/);
@@ -256,7 +264,8 @@ describe("useNetworkFees", () => {
     mockDisplayMode = "crypto";
     const { result: crypto } = renderHook(() => useNetworkFees(params), {
       initialState: {
-        settings: { ...INITIAL_STATE_SETTINGS, counterValue: "USD" },
+        settings: { ...INITIAL_STATE_SETTINGS },
+        settingsCurrency: { counterValue: "USD" },
       },
     });
     expect(crypto.current.feesRowValue).toMatch(/BTC/);
@@ -275,7 +284,8 @@ describe("useNetworkFees", () => {
 
     const { result } = renderHook(() => useNetworkFees(params), {
       initialState: {
-        settings: { ...INITIAL_STATE_SETTINGS, counterValue: "USD" },
+        settings: { ...INITIAL_STATE_SETTINGS },
+        settingsCurrency: { counterValue: "USD" },
       },
     });
 
@@ -298,7 +308,8 @@ describe("useNetworkFees", () => {
 
     const { result } = renderHook(() => useNetworkFees(params), {
       initialState: {
-        settings: { ...INITIAL_STATE_SETTINGS, counterValue: "USD" },
+        settings: { ...INITIAL_STATE_SETTINGS },
+        settingsCurrency: { counterValue: "USD" },
       },
     });
 
@@ -325,7 +336,8 @@ describe("useNetworkFees", () => {
 
     const { result } = renderHook(() => useNetworkFees(params), {
       initialState: {
-        settings: { ...INITIAL_STATE_SETTINGS, counterValue: "USD" },
+        settings: { ...INITIAL_STATE_SETTINGS },
+        settingsCurrency: { counterValue: "USD" },
       },
     });
 
@@ -353,7 +365,8 @@ describe("useNetworkFees", () => {
 
     const { result } = renderHook(() => useNetworkFees(params), {
       initialState: {
-        settings: { ...INITIAL_STATE_SETTINGS, counterValue: "USD" },
+        settings: { ...INITIAL_STATE_SETTINGS },
+        settingsCurrency: { counterValue: "USD" },
       },
     });
 
@@ -377,7 +390,8 @@ describe("useNetworkFees", () => {
 
     const { result } = renderHook(() => useNetworkFees({ ...params, onSelectCustomFees }), {
       initialState: {
-        settings: { ...INITIAL_STATE_SETTINGS, counterValue: "USD" },
+        settings: { ...INITIAL_STATE_SETTINGS },
+        settingsCurrency: { counterValue: "USD" },
       },
     });
 
@@ -396,7 +410,8 @@ describe("useNetworkFees", () => {
 
     const { result } = renderHook(() => useNetworkFees(params), {
       initialState: {
-        settings: { ...INITIAL_STATE_SETTINGS, counterValue: "USD" },
+        settings: { ...INITIAL_STATE_SETTINGS },
+        settingsCurrency: { counterValue: "USD" },
       },
     });
 
@@ -411,7 +426,8 @@ describe("useNetworkFees", () => {
 
     const { result } = renderHook(() => useNetworkFees({ ...params, onSelectCoinControl }), {
       initialState: {
-        settings: { ...INITIAL_STATE_SETTINGS, counterValue: "USD" },
+        settings: { ...INITIAL_STATE_SETTINGS },
+        settingsCurrency: { counterValue: "USD" },
       },
     });
 

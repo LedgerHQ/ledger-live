@@ -29,13 +29,16 @@ import {
   getBipPathString,
   getMemoFromTx,
   getOperationType,
+  getOutputIndex,
   isFailedTransaction,
   isHexString,
+  isUtxoModelCurrent,
   mergeTokens,
 } from "./logic";
 import { getNetworkParameters } from "./networks";
 import { CardanoSigner } from "./signer";
 import {
+  CARDANO_UTXO_MODEL_VERSION,
   CardanoAccount,
   CardanoOperation,
   CardanoOperationExtra,
@@ -94,11 +97,14 @@ export const makeGetAccountShape =
     const oldOperations = initialAccount?.operations || [];
     const lastBlockHeight = oldOperations.length ? (oldOperations[0].blockHeight || 0) + 1 : 0;
 
-    const syncFromBlockHeight = outdatedSyncHash
-      ? 0
-      : lastBlockHeight > requiredConfirmations
-        ? lastBlockHeight - requiredConfirmations
-        : 0;
+    const storedUtxosOutdated = !isUtxoModelCurrent(initialAccount?.cardanoResources);
+
+    const syncFromBlockHeight =
+      outdatedSyncHash || storedUtxosOutdated
+        ? 0
+        : lastBlockHeight > requiredConfirmations
+          ? lastBlockHeight - requiredConfirmations
+          : 0;
 
     const config = await context.config(currency.id);
     const {
@@ -198,6 +204,7 @@ export const makeGetAccountShape =
         internalCredentials,
         delegation: delegationInfo,
         protocolParams: cardanoNetworkInfo.protocolParams,
+        utxoModelVersion: CARDANO_UTXO_MODEL_VERSION,
       },
     };
   };
@@ -321,12 +328,13 @@ function prepareUtxos(
       if (cred) spentUtxoKeys.add(`${i.txId}#${i.index}`);
     });
 
-    t.outputs.forEach((o, outputIndex) => {
+    t.outputs.forEach((o, position) => {
       const cred = accountCredentialsMap[o.paymentKey];
-      if (cred) {
+      const index = getOutputIndex(t, position);
+      if (cred && index !== undefined) {
         newUtxos.push({
           hash: t.hash,
-          index: outputIndex,
+          index,
           address: o.address,
           amount: new BigNumber(o.value),
           tokens: o.tokens.map(token => ({

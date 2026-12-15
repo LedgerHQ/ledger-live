@@ -65,9 +65,12 @@ test.describe("Swap - amount formatting by language", () => {
 
         await performSwapUntilQuoteSelectionStep({ app, swap, minAmount: TEST_AMOUNT });
         const separators = getExpectedSeparators(languageId);
-        await app.swap.checkAmountsFormatting(separators, {
-          decimal: separators.decimal,
-          thousands: SEND_INPUT_THOUSANDS,
+        await app.swap.checkAmountsFormatting({
+          separators,
+          sendInputSeparators: {
+            decimal: separators.decimal,
+            thousands: SEND_INPUT_THOUSANDS,
+          },
         });
       }
     },

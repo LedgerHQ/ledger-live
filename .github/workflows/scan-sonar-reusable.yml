@@ -31,6 +31,11 @@ on:
         required: false
         default: "false"
         type: string
+      should_download_new_arch_coverage:
+        description: "Coverage of the features, shared, domain, devtools and support scopes, tested in one job"
+        required: false
+        default: "false"
+        type: string
       should_download_wallet_cli_coverage:
         required: false
         default: "false"
@@ -111,6 +116,13 @@ jobs:
           name: coverage-devtools
           path: coverage-devtools
 
+      - name: Download new architecture unit test coverage
+        if: ${{ inputs.should_download_new_arch_coverage == 'true' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: coverage-new-arch
+          path: coverage-new-arch
+
       - name: Download wallet-cli unit test coverage
         if: ${{ inputs.should_download_wallet_cli_coverage == 'true' }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -154,6 +166,11 @@ jobs:
             echo "Merging devtools coverage files"
             cat ./coverage-devtools/lcov.info >> ./lcov.info
             cat ./coverage-devtools/sonar-executionTests-report.xml >> ./sonar-executionTests-report.xml
+          fi
+          if [ -d ./coverage-new-arch ]; then
+            echo "Merging new architecture coverage files"
+            cat ./coverage-new-arch/lcov.info >> ./lcov.info
+            cat ./coverage-new-arch/sonar-executionTests-report.xml >> ./sonar-executionTests-report.xml
           fi
           if [ -d ./coverage-wallet-cli ]; then
             echo "Merging wallet-cli coverage files"

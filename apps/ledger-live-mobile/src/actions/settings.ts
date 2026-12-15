@@ -5,40 +5,25 @@ import { useSelector, useDispatch } from "~/context/hooks";
 import type { PortfolioRange } from "@ledgerhq/types-live";
 import { selectedTimeRangeSelector } from "../reducers/settings";
 import {
-  SettingsBlacklistTokenPayload,
   DangerouslyOverrideStatePayload,
   SettingsDismissBannerPayload,
-  SettingsHideEmptyTokenAccountsPayload,
   SettingsSetSimulateApolloDevicePayload,
+  SettingsSetHideExperimentalHeaderPayload,
   SettingsImportPayload,
   SettingsSetHasInstalledAnyAppPayload,
   SettingsLastSeenDeviceInfoPayload,
-  SettingsSetAnalyticsPayload,
-  SettingsSetPersonalizedRecommendationsPayload,
   SettingsSetLastSeenCustomImagePayload,
-  SettingsSetCountervaluePayload,
-  SettingsSetDiscreetModePayload,
   SettingsSetOnboardingHasDevicePayload,
   SettingsSetHasOrderedNanoPayload,
-  SettingsSetLanguagePayload,
   SettingsSetLastConnectedDevicePayload,
-  SettingsSetNotificationsPayload,
-  SettingsSetOrderAccountsPayload,
-  SettingsSetOsThemePayload,
   SettingsSetPrivacyBiometricsPayload,
   SettingsSetPrivacyPayload,
   SettingsSetReadOnlyModePayload,
-  SettingsSetReportErrorsPayload,
   SettingsSetSelectedTimeRangePayload,
   SettingsSetSensitiveAnalyticsPayload,
-  SettingsSetThemePayload,
-  SettingsShowTokenPayload,
-  SettingsUpdateCurrencyPayload,
   SettingsActionTypes,
   SettingsSetDismissedDynamicCardsPayload,
   SettingsSetDebugAppLevelDrawerOpenedPayload,
-  SettingsFilterTokenOperationsZeroAmountPayload,
-  SettingsHideSmallValueTokenOperationsPayload,
   SettingsLastSeenDeviceLanguagePayload,
   SettingsCompleteOnboardingPayload,
   SettingsSetDateFormatPayload,
@@ -57,17 +42,14 @@ import {
   SettingsRemoveStarredMarketcoinsPayload,
   SettingsSetFromLedgerSyncOnboardingPayload,
   SettingsSetHasBeenRedirectedToPostOnboardingPayload,
-  SettingsSetMevProtectionPayload,
   SettingsSetIsRebornPayload,
   SettingsIsOnboardingFlowPayload,
   SettingsIsOnboardingFlowReceiveSuccessPayload,
   SettingsIsPostOnboardingFlowPayload,
   SettingsSetHasDismissedContactsFeatureIntroductionPayload,
-  SettingsSetDoNotAskAgainSkipMemoPayload,
   SettingsSetProductTourCompletedPayload,
   SettingsSetHasSeenQ2WalletV4TourPayload,
   SettingsSetHasSeenQ3WalletV4TourPayload,
-  SettingsSetAnalyticsConsentInfoPayload,
   SettingsSetHasClickedRecoverPayload,
 } from "./types";
 import { ImageType } from "~/components/CustomImage/types";
@@ -79,34 +61,16 @@ export const disablePrivacy = createAction(SettingsActionTypes.SETTINGS_DISABLE_
 export const setPrivacyBiometrics = createAction<SettingsSetPrivacyBiometricsPayload>(
   SettingsActionTypes.SETTINGS_SET_PRIVACY_BIOMETRICS,
 );
-export const setCountervalue = createAction<SettingsSetCountervaluePayload>(
-  SettingsActionTypes.SETTINGS_SET_COUNTERVALUE,
-);
+export { setCounterValue as setCountervalue } from "@features/platform-settings-currency";
 export const importSettings = createAction<SettingsImportPayload>(
   SettingsActionTypes.SETTINGS_IMPORT,
 );
 
-export const setReportErrors = createAction<SettingsSetReportErrorsPayload>(
-  SettingsActionTypes.SETTINGS_SET_REPORT_ERRORS,
-);
-export const setAnalytics = createAction<SettingsSetAnalyticsPayload>(
-  SettingsActionTypes.SETTINGS_SET_ANALYTICS,
-);
-export const setPersonalizedRecommendations =
-  createAction<SettingsSetPersonalizedRecommendationsPayload>(
-    SettingsActionTypes.SETTINGS_SET_PERSONALIZED_RECOMMENDATIONS,
-  );
 export const setReadOnlyMode = createAction<SettingsSetReadOnlyModePayload>(
   SettingsActionTypes.SETTINGS_SET_READONLY_MODE,
 );
-export const setOrderAccounts = createAction<SettingsSetOrderAccountsPayload>(
-  SettingsActionTypes.SETTINGS_SET_ORDER_ACCOUNTS,
-);
 export const setSelectedTimeRange = createAction<SettingsSetSelectedTimeRangePayload>(
   SettingsActionTypes.SETTINGS_SET_SELECTED_TIME_RANGE,
-);
-export const updateCurrencySettings = createAction<SettingsUpdateCurrencyPayload>(
-  SettingsActionTypes.UPDATE_CURRENCY_SETTINGS,
 );
 export const completeCustomImageFlow = createAction(
   SettingsActionTypes.SETTINGS_COMPLETE_CUSTOM_IMAGE_FLOW,
@@ -137,42 +101,18 @@ export const setHasInstalledAnyApp = createAction<SettingsSetHasInstalledAnyAppP
 export const switchCountervalueFirst = createAction(
   SettingsActionTypes.SETTINGS_SWITCH_COUNTERVALUE_FIRST,
 );
-export const setHideEmptyTokenAccounts = createAction<SettingsHideEmptyTokenAccountsPayload>(
-  SettingsActionTypes.SETTINGS_HIDE_EMPTY_TOKEN_ACCOUNTS,
-);
 export const setSimulateApolloDevice = createAction<SettingsSetSimulateApolloDevicePayload>(
   SettingsActionTypes.SETTINGS_SET_SIMULATE_APOLLO_DEVICE,
 );
-export const setFilterTokenOperationsZeroAmount =
-  createAction<SettingsFilterTokenOperationsZeroAmountPayload>(
-    SettingsActionTypes.SETTINGS_FILTER_TOKEN_OPERATIONS_ZERO_AMOUNT,
-  );
-export const setHideSmallValueTokenOperations =
-  createAction<SettingsHideSmallValueTokenOperationsPayload>(
-    SettingsActionTypes.SETTINGS_HIDE_SMALL_VALUE_TOKEN_OPERATIONS,
-  );
-export const blacklistToken = createAction<SettingsBlacklistTokenPayload>(
-  SettingsActionTypes.BLACKLIST_TOKEN,
-);
-export const showToken = createAction<SettingsShowTokenPayload>(SettingsActionTypes.SHOW_TOKEN);
 
+export const setHideExperimentalHeader = createAction<SettingsSetHideExperimentalHeaderPayload>(
+  SettingsActionTypes.SETTINGS_SET_HIDE_EXPERIMENTAL_HEADER,
+);
 export const dismissBanner = createAction<SettingsDismissBannerPayload>(
   SettingsActionTypes.SETTINGS_DISMISS_BANNER,
 );
 export const setDismissedDynamicCards = createAction<SettingsSetDismissedDynamicCardsPayload>(
   SettingsActionTypes.SETTINGS_SET_DISMISSED_DYNAMIC_CARDS,
-);
-export const setTheme = createAction<SettingsSetThemePayload>(
-  SettingsActionTypes.SETTINGS_SET_THEME,
-);
-export const setOsTheme = createAction<SettingsSetOsThemePayload>(
-  SettingsActionTypes.SETTINGS_SET_OS_THEME,
-);
-export const setDiscreetMode = createAction<SettingsSetDiscreetModePayload>(
-  SettingsActionTypes.SETTINGS_SET_DISCREET_MODE,
-);
-export const setLanguage = createAction<SettingsSetLanguagePayload>(
-  SettingsActionTypes.SETTINGS_SET_LANGUAGE,
 );
 export const setLastSeenDeviceInfo = createAction<SettingsLastSeenDeviceInfoPayload>(
   SettingsActionTypes.LAST_SEEN_DEVICE_INFO,
@@ -212,9 +152,7 @@ export const setIsReborn = createAction<SettingsSetIsRebornPayload>(
 export const setOnboardingType = createAction<SettingsSetOnboardingTypePayload>(
   SettingsActionTypes.SET_ONBOARDING_TYPE,
 );
-export const setNotifications = createAction<SettingsSetNotificationsPayload>(
-  SettingsActionTypes.SET_NOTIFICATIONS,
-);
+export { setNotifications } from "@domain/entity-settings-notifications";
 
 export const setCloseWithdrawBanner = createAction<SettingsSetClosedWithdrawBannerPayload>(
   SettingsActionTypes.SET_CLOSED_WITHDRAW_BANNER,
@@ -255,10 +193,6 @@ export const setMockServerSettings = createAction<SettingsSetMockServerSettingsP
   SettingsActionTypes.SET_MOCK_SERVER_SETTINGS,
 );
 
-export const setAnalyticsConsentInfo = createAction<SettingsSetAnalyticsConsentInfoPayload>(
-  SettingsActionTypes.SET_ANALYTICS_CONSENT_INFO,
-);
-
 export const setDismissedContentCard = createAction<SettingsSetDismissedContentCardsPayload>(
   SettingsActionTypes.SET_DISMISSED_CONTENT_CARD,
 );
@@ -278,18 +212,25 @@ export const removeStarredMarketCoins = createAction<SettingsRemoveStarredMarket
   SettingsActionTypes.REMOVE_STARRED_MARKET_COINS,
 );
 
-export const setMevProtection = createAction<SettingsSetMevProtectionPayload>(
-  SettingsActionTypes.SET_MEV_PROTECTION,
-);
+export {
+  setHideBalance as setDiscreetMode,
+  setMevProtection,
+} from "@domain/entity-settings-security";
 
 export const setHasDismissedContactsFeatureIntroduction =
   createAction<SettingsSetHasDismissedContactsFeatureIntroductionPayload>(
     SettingsActionTypes.SET_HAS_DISMISSED_CONTACTS_FEATURE_INTRODUCTION,
   );
 
-export const setDoNotAskAgainSkipMemo = createAction<SettingsSetDoNotAskAgainSkipMemoPayload>(
-  SettingsActionTypes.SET_DO_NOT_ASK_AGAIN_SKIP_MEMO,
-);
+export {
+  blacklistToken,
+  setDoNotAskAgainSkipMemo,
+  setFilterTokenOperationsZeroAmount,
+  setHideEmptyTokenAccounts,
+  setHideSmallValueTokenOperations,
+  showToken,
+  updateCurrencySettings,
+} from "@domain/entity-settings-asset-management";
 
 export const setProductTourCompleted = createAction<SettingsSetProductTourCompletedPayload>(
   SettingsActionTypes.SET_PRODUCT_TOUR_COMPLETED,
@@ -331,3 +272,14 @@ export function useTimeRange() {
   }));
   return [val, setter, options] as const;
 }
+
+export {
+  saveConsent as setAnalyticsConsentInfo,
+  setAnalytics,
+  setBugReports as setReportErrors,
+  setPersonalizedRecommendations,
+} from "@features/platform-settings-privacy";
+
+export { setOsTheme, setTheme } from "@features/platform-settings-theme";
+
+export { setLanguage } from "@features/platform-settings-language";

@@ -7,8 +7,7 @@ import RowItem from "../../RowItem";
 import ReleaseNotesButton from "./ReleaseNotesButton";
 import { setDeveloperMode } from "~/renderer/actions/settings";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
-import { useToasts } from "@ledgerhq/live-common/notifications/ToastProvider/index";
-import { v4 as uuidv4 } from "uuid";
+import { toast } from "@ledgerhq/lumen-ui-react";
 import { developerModeSelector } from "~/renderer/reducers/settings";
 import { useLocalizedUrl } from "~/renderer/hooks/useLocalizedUrls";
 import { urls } from "~/config/urls";
@@ -19,7 +18,6 @@ const SectionHelp = () => {
   const urlTerms = useLocalizedUrl(urls.terms);
   const devMode = useSelector(developerModeSelector);
   const dispatch = useDispatch();
-  const { pushToast } = useToasts();
   const version = getEnv("PLAYWRIGHT_RUN") ? "0.0.0" : __APP_VERSION__;
   const [clickCounter, setClickCounter] = useState(0);
 
@@ -31,15 +29,9 @@ const SectionHelp = () => {
   useEffect(() => {
     if (clickCounter === 10 && !devMode) {
       dispatch(setDeveloperMode(true));
-      pushToast({
-        id: uuidv4(),
-        type: "achievement",
-        title: t("settings.developer.toast.title"),
-        text: t("settings.developer.toast.text"),
-        icon: "info",
-      });
+      toast.success({ title: t("settings.developer.toast.title") });
     }
-  }, [clickCounter, devMode, pushToast, t, dispatch]);
+  }, [clickCounter, devMode, t, dispatch]);
   return (
     <>
       <TrackScreen category="Settings" name="About" />

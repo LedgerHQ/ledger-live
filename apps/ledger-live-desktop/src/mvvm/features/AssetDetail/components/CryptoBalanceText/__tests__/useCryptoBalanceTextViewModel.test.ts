@@ -1,3 +1,4 @@
+import { settingsLanguageInitialState } from "@features/platform-settings-language";
 import { formatCurrencyUnitFragment } from "@ledgerhq/live-common/currencies/index";
 import BigNumber from "bignumber.js";
 import { renderHook } from "tests/testSetup";
@@ -12,7 +13,9 @@ jest.mock("@ledgerhq/live-common/currencies/index", () => ({
 const mockedFormatCurrencyUnitFragment = jest.mocked(formatCurrencyUnitFragment);
 
 const initialState = {
-  settings: { locale: "en-US", discreetMode: false },
+  settings: {},
+  settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
+  settingsSecurity: { hideBalance: false },
 };
 
 describe("useCryptoBalanceTextViewModel", () => {
@@ -103,7 +106,11 @@ describe("useCryptoBalanceTextViewModel", () => {
     renderHook(
       () => useCryptoBalanceTextViewModel({ amount: 0, cryptoUnit: BTC_ACCOUNT.currency.units[0] }),
       {
-        initialState: { settings: { locale: "fr-FR", discreetMode: true } },
+        initialState: {
+          settings: {},
+          settingsLanguage: { ...settingsLanguageInitialState, locale: "fr-FR" },
+          settingsSecurity: { hideBalance: true },
+        },
       },
     );
 

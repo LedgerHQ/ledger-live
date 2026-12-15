@@ -150,7 +150,22 @@ describe("parseDeepLink", () => {
       expect(route).toEqual({
         type: "borrow",
         path: "",
+        query: { action: "open" },
         search: "?action=open",
+      });
+    });
+
+    it("creates borrow route with deposit params", () => {
+      const parsed = parseDeepLink(
+        "ledgerwallet://borrow?intent=deposit&loanCurrencyId=ethereum/erc20/usd__coin",
+      );
+      const route = createRoute(parsed);
+
+      expect(route).toEqual({
+        type: "borrow",
+        path: "",
+        query: { intent: "deposit", loanCurrencyId: "ethereum/erc20/usd__coin" },
+        search: "?intent=deposit&loanCurrencyId=ethereum/erc20/usd__coin",
       });
     });
 

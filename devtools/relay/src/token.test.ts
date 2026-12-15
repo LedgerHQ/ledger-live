@@ -1,4 +1,4 @@
-import { generateToken, isLoopback, validateToken } from "./token";
+import { generateToken, isLoopback, validateToken } from "./token.ts";
 
 describe("generateToken", () => {
   it("returns a 32-character hex string", () => {

@@ -1,6 +1,6 @@
 import { defer, from, map, of, switchMap, tap } from "rxjs";
 import { AccountDescriptorSchema } from "@domain/entity-account-descriptor";
-import { fromDescriptorPath } from "@domain/entity-derivation";
+import { fromDescriptorPath } from "@domain/entity-derivation-path";
 import type { DeriveAccountDescriptor, RunOnTransport } from "../../coin-modules/types";
 import { hederaAccountKey } from "./accountKey";
 import { getAddressesForPublicKey } from "./bridge/api";

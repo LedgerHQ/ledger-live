@@ -38,7 +38,7 @@ for (const account of accounts) {
         await app.redux.waitForReduxAction("UPDATE_ACCOUNT");
 
         // Wait for the userdata to be persisted to disk with the renamed account
-        await waitForAccountRenamed(userdataFile, newName);
+        await waitForAccountRenamed({ userdataFile, expectedName: newName });
       },
     );
   });

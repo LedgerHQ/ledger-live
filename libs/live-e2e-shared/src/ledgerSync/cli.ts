@@ -2,6 +2,7 @@ import { getSdk } from "@ledgerhq/ledger-key-ring-protocol";
 import { withDevice } from "@ledgerhq/live-common/hw/deviceAccess";
 import { CloudSyncSDK, type UpdateEvent } from "@shared/cloud-sync";
 import { liveSlug } from "@features/platform-wallet-sync";
+import { v1CloudSyncAuth, v1CloudSyncKey } from "@features/platform-wallet-sync/legacy";
 import { isDistantDocument, type DistantDocument } from "@shared/cloud-sync-module";
 import type { LedgerKeyRingProtocolOpts, LedgerSyncOpts } from "../runCli";
 import { trustchainApiBaseUrl } from "./environment";
@@ -134,37 +135,31 @@ export function ledgerSync(opts: LedgerSyncOpts) {
   const cloudSyncSDK = new CloudSyncSDK({
     apiBaseUrl: cloudSyncApiBaseUrl,
     slug: liveSlug,
-    trustchainSdk: ledgerKeyRingProtocolSDK,
     getCurrentVersion: () => version ?? 0,
     saveNewUpdate: async (event: UpdateEvent<DistantDocument>) => {
       latestUpdateEvent = event;
     },
   });
 
+  const trustchain = { rootId, walletSyncEncryptionKey, applicationPath };
+  const memberCredentials = { pubkey: pubKey, privatekey: privateKey };
+  const key = v1CloudSyncKey(ledgerKeyRingProtocolSDK, trustchain);
+  const auth = v1CloudSyncAuth(ledgerKeyRingProtocolSDK, trustchain, memberCredentials);
+
   // check deleteData/pull before push: callers reuse args that carry push: true
   if (deleteData) {
-    return cloudSyncSDK.destroy(
-      { rootId, walletSyncEncryptionKey, applicationPath },
-      { pubkey: pubKey, privatekey: privateKey },
-    );
+    return cloudSyncSDK.destroy(key, auth);
   }
 
   if (pull) {
     return cloudSyncSDK
-      .pull(
-        { rootId, walletSyncEncryptionKey, applicationPath },
-        { pubkey: pubKey, privatekey: privateKey },
-      )
+      .pull(key, auth)
       .then((result: void) => JSON.stringify({ result, updateEvent: latestUpdateEvent }, null, 2));
   }
 
   if (push) {
     return cloudSyncSDK
-      .push(
-        { rootId, walletSyncEncryptionKey, applicationPath },
-        { pubkey: pubKey, privatekey: privateKey },
-        parseDocumentArg(data!),
-      )
+      .push(key, auth, parseDocumentArg(data!))
       .then((result: void) => JSON.stringify(result, null, 2));
   }
 }

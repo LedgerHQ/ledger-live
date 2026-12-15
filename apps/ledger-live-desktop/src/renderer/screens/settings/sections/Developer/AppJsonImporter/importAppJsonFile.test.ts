@@ -39,7 +39,7 @@ describe("importAppJsonFile", () => {
     const accounts = [{ data: { currencyId: "bitcoin" } }, { data: { currencyId: "ethereum" } }];
 
     const result = await importAppJsonFile(
-      fileOf({ data: { accounts, settings: { theme: "dark" } } }),
+      fileOf({ data: { accounts, settings: { developerMode: true, theme: "light" } } }),
       dispatch,
       t,
     );
@@ -53,6 +53,13 @@ describe("importAppJsonFile", () => {
       type: "INIT_ACCOUNTS",
       decoded: [["account", "userData"]],
     });
-    expect(dispatch).toHaveBeenCalledWith({ type: "FETCH_SETTINGS", settings: { theme: "dark" } });
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "FETCH_SETTINGS",
+      settings: { developerMode: true },
+    });
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "settingsTheme/restoreSettingsTheme",
+      payload: { theme: "light" },
+    });
   });
 });

@@ -211,10 +211,10 @@ export class HistoryPage extends AppPage {
   @step("Confirm CSV export and wait for file (testId: $0)")
   async confirmExportCsvAndWaitForFile(testId: string) {
     await this.exportCsvConfirm.click();
-    await FileUtils.waitForFileAndMove(
-      HistoryPage.exportSourcePath(testId),
-      HistoryPage.exportArtifactPath(testId),
-    );
+    await FileUtils.waitForFileAndMove({
+      sourcePath: HistoryPage.exportSourcePath(testId),
+      targetPath: HistoryPage.exportArtifactPath(testId),
+    });
     await expect(this.exportSuccessTitle).toBeVisible();
     await expect(this.exportDoneButton).toBeVisible();
   }

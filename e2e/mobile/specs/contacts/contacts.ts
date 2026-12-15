@@ -28,6 +28,7 @@ import {
 import { TIMEOUT } from "@e2e/utils/timeouts";
 
 import type { ApplicationOptions } from "@e2e/page/index";
+import { CONTACTS_INTRODUCTION_DISMISSED_SETTINGS } from "@e2e/utils/userdata";
 import type { PartialFeatures } from "@shared/feature-flags";
 import type { TestMetaOptions } from "@e2e/models/testOptions";
 
@@ -43,7 +44,6 @@ const CONTACTS_FEATURE_FLAGS: PartialFeatures = {
 };
 
 // skip-onboarding with the one-time Contacts introduction already dismissed.
-const CONTACTS_USERDATA = "contacts";
 
 const CONTACT_NAME = generateContactName();
 const RENAMED_CONTACT_NAME = generateContactName();
@@ -85,7 +85,7 @@ async function initApp(
   await verifyLedgerSyncEnvironment();
   await app.init({
     ...appOptions,
-    userdata: appOptions.userdata ?? CONTACTS_USERDATA,
+    settings: { ...CONTACTS_INTRODUCTION_DISMISSED_SETTINGS, ...appOptions.settings },
     speculosApp: appOptions.speculosApp ?? AppInfos.LS,
     featureFlags: { ...CONTACTS_FEATURE_FLAGS, ...appOptions.featureFlags },
     cliCommands: appOptions.cliCommands ?? [
@@ -282,7 +282,7 @@ export function runRenameContactOnDeviceTest(options: TestMetaOptions) {
         (userdataPath?: string) => app.ledgerSync.saveTrustchainToUserdata(userdataPath),
       ];
       await app.init({
-        userdata: CONTACTS_USERDATA,
+        settings: CONTACTS_INTRODUCTION_DISMISSED_SETTINGS,
         featureFlags: CONTACTS_FEATURE_FLAGS,
         cliCommands: [],
         cliCommandsOnApp: trustchainCommands.map(cmd => ({ app: AppInfos.LS, cmd })),

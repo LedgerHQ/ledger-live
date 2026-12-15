@@ -1,10 +1,10 @@
 import { types as TyphonTypes } from "@stricahq/typhonjs";
 import BigNumber from "bignumber.js";
 import { buildTransaction } from "./buildTransaction";
-import { CardanoMinAmountError } from "./errors";
+import { CardanoMinAmountError, CardanoSyncRequired } from "./errors";
 import { getCardanoAccountFixture } from "./fixtures/accounts";
 import { getProtocolParamsFixture } from "./fixtures/protocolParams";
-import { Transaction } from "./types";
+import { CARDANO_UTXO_MODEL_VERSION, Transaction } from "./types";
 describe("buildTransaction", () => {
   const txPayload: Transaction = {
     family: "cardano",
@@ -15,6 +15,16 @@ describe("buildTransaction", () => {
     poolId: undefined,
     protocolParams: getProtocolParamsFixture(),
   };
+
+  it.each([undefined, CARDANO_UTXO_MODEL_VERSION + 1])(
+    "refuses to build from utxos stored by model version %s, so none reaches the device",
+    async utxoModelVersion => {
+      const account = getCardanoAccountFixture({ delegation: undefined });
+      account.cardanoResources.utxoModelVersion = utxoModelVersion;
+
+      await expect(buildTransaction(account, txPayload)).rejects.toThrow(CardanoSyncRequired);
+    },
+  );
 
   describe("certificates", () => {
     it("should not add abstain when there is no delegation", async () => {

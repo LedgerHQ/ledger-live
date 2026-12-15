@@ -1,0 +1,19 @@
+{
+  "converted": [],
+  "leftInPlace": [
+    {
+      "component": "Flex",
+      "prop": "mt",
+      "line": 7,
+      "reason": "unlisted-prop",
+      "action": "kept"
+    },
+    {
+      "component": "Flex",
+      "prop": "borderRadius",
+      "line": 7,
+      "reason": "unlisted-prop",
+      "action": "kept"
+    }
+  ]
+}

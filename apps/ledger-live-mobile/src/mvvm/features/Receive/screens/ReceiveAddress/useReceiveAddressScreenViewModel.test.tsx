@@ -9,7 +9,7 @@ import {
 } from "@domain/entity-account";
 import { mockAccountEntry } from "@domain/entity-account/schema.mock";
 import { mockAddressAccountDescriptor } from "@domain/entity-account-descriptor/schema.mock";
-import { mockAccountStatus } from "@domain/entity-account-status/schema.mock";
+import { mockAccountExistence } from "@domain/entity-account-existence/schema.mock";
 import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
 import { ServiceStatusProvider } from "@ledgerhq/live-common/notifications/ServiceStatusProvider/index";
 import { http, HttpResponse, server } from "@tests/server";
@@ -151,9 +151,9 @@ describe("useReceiveAddressScreenViewModel", () => {
     expect(
       result.current.getFamilyConfig?.({
         asset: { id: CryptoOrTokenCurrencyIdSchema.parse("tron"), type: "CryptoCurrency" },
-        accountStatus: mockAccountStatus({ used: false }),
+        accountExistence: mockAccountExistence({ used: false }),
       }),
-    ).toEqual({ notices: ["tronInactiveAccount"] });
+    ).toEqual({ readsAccountExistence: true, notices: ["tronInactiveAccount"] });
   });
 
   it("gives the Tron incidents and the global ones, with their Ledger links", async () => {

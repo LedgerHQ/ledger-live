@@ -12,6 +12,7 @@ import {
   DeviceModelId as DmkDeviceModelId,
   OutOfMemoryDAError,
   RefusedByUserDAError,
+  SecureChannelErrorType,
   UnsupportedFirmwareDAError,
   UserInteractionRequired,
 } from "@ledgerhq/device-management-kit";
@@ -610,6 +611,96 @@ describe("mapConnectAppDAErrorStatus", () => {
     expect(result).toEqual({
       type: RetryableStateType.DeviceBusy,
       retry,
+    });
+  });
+
+  it.each([
+    ["a DMK global locked error", { _tag: "DeviceLockedError", errorCode: "5515" }],
+    [
+      "a USB transport locked error",
+      { _tag: "HidTransportSendApduUnknownError", err: "DeviceLocked" },
+    ],
+    [
+      "a USB transport locked error inside a secure channel error",
+      {
+        _tag: "SecureChannelError",
+        originalError: { _tag: "HidTransportSendApduUnknownError", err: "DeviceLocked" },
+      },
+    ],
+    [
+      "a secure channel error for a locked device",
+      { _tag: "SecureChannelError", errorType: SecureChannelErrorType.DeviceLocked },
+    ],
+  ])("GIVEN %s, WHEN it is mapped, THEN it should return a retryable locked state", (_, error) => {
+    // GIVEN
+    const state = makeErrored(error as unknown as ConnectAppDAError);
+
+    // WHEN
+    const result = mapConnectAppDAErrorStatus({
+      state,
+      appName,
+      getCurrentDeviceState: jest.fn(() => makeSessionState()),
+      latestInstallPlan: null,
+      retry,
+    });
+
+    // THEN
+    expect(result).toEqual({
+      type: RetryableStateType.DeviceLocked,
+      retry,
+    });
+  });
+
+  it.each([
+    [
+      "an already-sending-apdu error inside a secure channel error",
+      { _tag: "SecureChannelError", originalError: new AlreadySendingApduError() },
+    ],
+    ["a USB transport busy error", { _tag: "HidTransportSendApduUnknownError", err: "DeviceBusy" }],
+    [
+      "a USB transport busy error inside a secure channel error",
+      {
+        _tag: "SecureChannelError",
+        originalError: { _tag: "HidTransportSendApduUnknownError", err: "DeviceBusy" },
+      },
+    ],
+  ])("GIVEN %s, WHEN it is mapped, THEN it should return a retryable busy state", (_, error) => {
+    // GIVEN
+    const state = makeErrored(error as unknown as ConnectAppDAError);
+
+    // WHEN
+    const result = mapConnectAppDAErrorStatus({
+      state,
+      appName,
+      getCurrentDeviceState: jest.fn(() => makeSessionState()),
+      latestInstallPlan: null,
+      retry,
+    });
+
+    // THEN
+    expect(result).toEqual({
+      type: RetryableStateType.DeviceBusy,
+      retry,
+    });
+  });
+
+  it("GIVEN a USB transport error with another native reason, WHEN it is mapped, THEN it should return a final error state", () => {
+    // GIVEN
+    const error = { _tag: "HidTransportSendApduUnknownError", err: "NoResponse" };
+
+    // WHEN
+    const result = mapConnectAppDAErrorStatus({
+      state: makeErrored(error as unknown as ConnectAppDAError),
+      appName,
+      getCurrentDeviceState: jest.fn(() => makeSessionState()),
+      latestInstallPlan: null,
+      retry,
+    });
+
+    // THEN
+    expect(result).toEqual({
+      type: FinalStateType.Error,
+      error,
     });
   });
 

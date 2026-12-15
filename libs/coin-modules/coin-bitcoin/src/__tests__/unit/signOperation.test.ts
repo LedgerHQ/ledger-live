@@ -2,14 +2,16 @@ import { testContext } from "../fixtures/coinConfig";
 import BigNumber from "bignumber.js";
 import { firstValueFrom, toArray } from "rxjs";
 import buildSignOperation from "../../signOperation";
+import { buildTransaction } from "../../buildTransaction";
+import { getFeesFromBuiltTransaction } from "../../getFeesForTransaction";
 import type { Account, Operation } from "@ledgerhq/types-live";
 import { findCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
 import type { Transaction } from "../../types";
 
 // ---- Mocks ---------------------------------------------------------------
 
-jest.mock("../../cache", () => ({
-  calculateFees: jest.fn().mockResolvedValue({
+jest.mock("../../getFeesForTransaction", () => ({
+  getFeesFromBuiltTransaction: jest.fn().mockReturnValue({
     fees: new BigNumber(1000), // 1000 sats
     txInputs: [
       { address: "bc1qsender1..." },
@@ -212,7 +214,7 @@ describe("signOperation (bitcoin)", () => {
     expect(signedOperation.signature).toBe("01020304");
 
     const op: Operation = signedOperation.operation;
-    // fee/value taken from calculateFees mock
+    // fee/value taken from the transaction that was signed
     expect(op.fee.toNumber()).toBe(1000);
     expect(op.value.toNumber()).toBe(21000); // amount + fee
     expect(op.senders).toEqual(["bc1qsender1...", "bc1qsender2..."]);
@@ -223,6 +225,15 @@ describe("signOperation (bitcoin)", () => {
 
     // Wallet helpers and additionals wiring
     expect(getWalletAccount).toHaveBeenCalledWith(account);
+    expect(buildTransaction).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      account,
+      transaction,
+      { freshDescendants: true },
+    );
+    const builtTx = await (buildTransaction as jest.Mock).mock.results[0].value;
+    expect(getFeesFromBuiltTransaction).toHaveBeenCalledWith(account, transaction, builtTx);
     expect(signAccountTx).toHaveBeenCalledTimes(1);
     const [, params] = signAccountTx.mock.calls[0];
     expect(params).toMatchObject({

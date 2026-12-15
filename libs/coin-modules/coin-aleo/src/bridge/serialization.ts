@@ -135,6 +135,7 @@ export function toOperationExtraRaw(extra: OperationExtra): OperationExtraRaw {
     ...(extra.programId !== undefined && { programId: extra.programId }),
     ...(extra.validator !== undefined && { validator: extra.validator }),
     ...(extra.stakedAmount !== undefined && { stakedAmount: extra.stakedAmount.toFixed() }),
+    ...(extra.broadcastHash !== undefined && { broadcastHash: extra.broadcastHash }),
   };
 
   return extraRaw;
@@ -154,6 +155,7 @@ export function fromOperationExtraRaw(extraRaw: OperationExtraRaw): OperationExt
     ...(extraRaw.stakedAmount !== undefined && {
       stakedAmount: new BigNumber(extraRaw.stakedAmount),
     }),
+    ...(extraRaw.broadcastHash !== undefined && { broadcastHash: extraRaw.broadcastHash }),
   };
 
   return extra;

@@ -16,7 +16,7 @@ import type { State } from "~/reducers/types";
  */
 export function useCurrencySettings(currency: CryptoCurrency | TokenCurrency) {
   const selector = useCallback(
-    (state: State) => currencySettingsSelector(state.settings, { currency }),
+    (state: State) => currencySettingsSelector(state.settingsAssetManagement, { currency }),
     [currency],
   );
   return useSelector(selector);

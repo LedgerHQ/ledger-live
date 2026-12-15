@@ -126,8 +126,8 @@ jobs:
   coin-tester:
     name: Coin Tester - ${{ matrix.chain }}
     needs: is-affected
-    if: ${{ needs.is-affected.outputs.is-affected == 'true' }}
-    runs-on: public-ledgerhq-shared-small
+    if: ${{ needs.is-affected.outputs.is-affected == 'true' && !github.event.pull_request.head.repo.fork }}
+    runs-on: ledger-wallet-4cpu-aws-public-docker-base
     permissions:
       id-token: write
       contents: read
@@ -139,11 +139,6 @@ jobs:
         chain: ${{ fromJson(needs.is-affected.outputs.matrix).chain }}
 
     steps:
-      # The 72 GB runner disk fills up on evm and Blockscout stops indexing
-      - name: Free disk space
-        if: matrix.chain == 'evm'
-        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL
-
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup the caches

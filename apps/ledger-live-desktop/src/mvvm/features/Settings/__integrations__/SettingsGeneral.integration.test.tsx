@@ -74,7 +74,7 @@ describe("Settings General", () => {
     }
     await user.keyboard("{Enter}");
 
-    expect(store.getState().settings.locale).toBe("fr-FR");
+    expect(store.getState().settingsLanguage.locale).toBe("fr-FR");
     expect(track).toHaveBeenCalledWith(
       "setting_changed",
       expect.objectContaining({ setting: "region", value: "fr-FR", page: "Page Settings General" }),
@@ -88,7 +88,7 @@ describe("Settings General", () => {
     await screen.findByRole("option", { name: "Light" });
     await user.keyboard("{ArrowUp}{Enter}");
 
-    expect(store.getState().settings.theme).toBe("light");
+    expect(store.getState().settingsTheme.theme).toBe("light");
     expect(track).toHaveBeenCalledWith(
       "setting_changed",
       expect.objectContaining({

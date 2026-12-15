@@ -150,7 +150,7 @@ const History = () => {
     }
   }, 10000);
 
-  useAutoOpenSwapDrawer(autoOpenSwapId, sections);
+  useAutoOpenSwapDrawer(autoOpenSwapId, accounts);
 
   const renderItem = ({ item }: ListRenderItemInfo<MappedSwapOperation>) => (
     <OperationRow item={item} />

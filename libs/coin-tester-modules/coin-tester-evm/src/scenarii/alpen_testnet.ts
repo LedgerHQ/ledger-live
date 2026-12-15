@@ -120,7 +120,7 @@ let provider: ethers.JsonRpcProvider;
 let blockscout: ReturnType<typeof blockscoutOf>;
 
 /** Whole units airdropped to the scenario's account: the chain starts with the dealer only. */
-const BTC_AIRDROP = 10_000;
+const BTC_AIRDROP = "10000";
 const WABTC_AIRDROP = 100;
 
 export const scenarioAlpenTestnet: Scenario<GenericTransaction, Account> = {
@@ -171,7 +171,7 @@ export const scenarioAlpenTestnet: Scenario<GenericTransaction, Account> = {
 
     // The chain starts with the dealer only: the account gets its BTC and its tWABTC by airdrop
     await sandbox.airdrop(address, BTC_AIRDROP);
-    await sandbox.airdrop(address, WABTC_AIRDROP, WABTC_ON_ALPEN_TESTNET.contractAddress);
+    await sandbox.airdrop(address, String(WABTC_AIRDROP), WABTC_ON_ALPEN_TESTNET.contractAddress);
     // The first sync must see both airdrops
     await blockscout.waitForBlock(await provider.getBlockNumber());
 

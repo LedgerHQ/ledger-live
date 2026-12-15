@@ -11,18 +11,8 @@ describe("deserialize", () => {
     expect(deserialize("42")).toEqual({});
   });
 
-  it("extracts a string activeToolId", () => {
-    expect(deserialize('{"activeToolId":"feature-flags"}')).toEqual({
-      activeToolId: "feature-flags",
-    });
-  });
-
-  it("extracts a null activeToolId", () => {
-    expect(deserialize('{"activeToolId":null}')).toEqual({ activeToolId: null });
-  });
-
-  it("ignores a non-string, non-null activeToolId", () => {
-    expect(deserialize('{"activeToolId":42}')).toEqual({});
+  it("ignores a stored activeToolId", () => {
+    expect(deserialize('{"activeToolId":"feature-flags"}')).toEqual({});
   });
 
   it("extracts a valid recentToolIds array", () => {
@@ -39,11 +29,5 @@ describe("deserialize", () => {
 
   it("ignores recentToolIds when it is not an array", () => {
     expect(deserialize('{"recentToolIds":"not-an-array"}')).toEqual({});
-  });
-
-  it("extracts both fields when both are valid", () => {
-    expect(
-      deserialize('{"activeToolId":"feature-flags","recentToolIds":["feature-flags"]}'),
-    ).toEqual({ activeToolId: "feature-flags", recentToolIds: ["feature-flags"] });
   });
 });

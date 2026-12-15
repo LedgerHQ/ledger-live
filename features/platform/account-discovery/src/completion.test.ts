@@ -31,7 +31,7 @@ const evm = descriptor("ethereum", "0xabc");
 const viewKeyContext = { viewKey: "AViewKey1secret" };
 
 const discovered = (account: AccountDescriptor) =>
-  ({ descriptor: account, status: { used: true, gate: null } }) as unknown as DiscoveredAccount;
+  ({ descriptor: account, existence: { used: true } }) as unknown as DiscoveredAccount;
 
 const needsCompletion = (account: AccountDescriptor) => account.network === "aleo";
 

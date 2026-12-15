@@ -121,7 +121,7 @@ export const overrideStateReadOnly = (state: State): State => {
 
 const overrideStateWithFundsEN = (state: State): State => ({
   ...overrideStateWithFunds(state),
-  settings: { ...overrideStateWithFunds(state).settings, language: "en" },
+  settingsLanguage: { ...overrideStateWithFunds(state).settingsLanguage, language: "en" },
 });
 
 export const overrideStateWithTransferCopyVariant = withFlagOverrides(

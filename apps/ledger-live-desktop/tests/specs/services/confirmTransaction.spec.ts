@@ -4,6 +4,7 @@ import { Modal } from "../../component/modal.component";
 import { DiscoverPage } from "../../page/discover.page";
 import { Layout } from "../../component/layout.component";
 import { Drawer } from "../../component/drawer.component";
+import { Toaster } from "../../component/toaster.component";
 import { DeviceAction } from "../../models/DeviceAction";
 import { LiveAppWebview } from "../../models/LiveAppWebview";
 
@@ -68,6 +69,7 @@ test("Confirm Transaction modals @smoke", async ({ page, electronApp }) => {
   const discoverPage = new DiscoverPage(page);
   const drawer = new Drawer(page);
   const layout = new Layout(page);
+  const toaster = new Toaster(page);
 
   if (!testServerIsRunning) {
     console.warn("Test server not running - Cancelling confirm transaction E2E test");
@@ -124,6 +126,7 @@ test("Confirm Transaction modals @smoke", async ({ page, electronApp }) => {
     expect(res).toBe("93036A2539D5DEEECE463E04A7D43C4BAFA60F6118EF295D35D175A514002FB4");
 
     await liveAppWebview.clearStates();
+    await toaster.closeAll();
   });
 
   await test.step("transaction.signAndBroadcast approval screen, unlimited", async () => {
@@ -172,6 +175,7 @@ test("Confirm Transaction modals @smoke", async ({ page, electronApp }) => {
     expect(res).toBe("93036A2539D5DEEECE463E04A7D43C4BAFA60F6118EF295D35D175A514002FB4");
 
     await liveAppWebview.clearStates();
+    await toaster.closeAll();
   });
 
   await test.step("transaction.signAndBroadcast approval screen, limited", async () => {

@@ -58,6 +58,7 @@ export function toOperations(txInfo: TransactionWithId, address: string, date: D
       // The index canister gives the block height but not its hash.
       block: { height: Number(txInfo.id), hash: "", time: date },
       fees: fee.e8s,
+      feesAsset: NATIVE_ASSET,
       feesPayer: from,
       date,
       // The ledger records only transfers that succeeded.

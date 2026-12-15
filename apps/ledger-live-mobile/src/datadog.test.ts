@@ -17,6 +17,7 @@ import {
   scrubTrackedRequestUrls,
   stopDatadogRecording,
   transactionBroadcastLogger,
+  transactionSettlementLogger,
 } from "./datadog";
 
 const observabilityOn = {
@@ -165,7 +166,7 @@ describe("broadcastLogger", () => {
     });
   });
 
-  it("sends only allowlisted, sanitized attributes on failure event", () => {
+  it("sends the allowlisted attributes and the tx payload on failure event", () => {
     const errorSpy = jest.spyOn(DdLogs, "error");
     const error = Object.assign(new Error("tx broadcast failed for 0xdeadbeef"), {
       stack: "Error: tx broadcast failed for 0xdeadbeef\n    at test:1:1",
@@ -177,28 +178,28 @@ describe("broadcastLogger", () => {
     broadcastLogger({
       status: "failure",
       error,
+      txPayload: { signature: "signature" },
       appVersion: "1.0.0",
       currencyId: "ethereum",
       family: "family",
       isTestnet: false,
       isSendMax: false,
       source: { type: "coin-module", name: "ledger-live-mobile", flags: { newSendFlow: false } },
-      // @ts-expect-error a field outside the allowlist must not reach Datadog
-      txPayload: { signature: "signature" },
     });
 
     expect(errorSpy).toHaveBeenCalledWith(
       "broadcast_failure",
       "Error",
-      "tx broadcast failed for [id]",
-      "Error: tx broadcast failed for [id]\n    at test:1:1",
+      "tx broadcast failed for 0xdeadbeef",
+      "Error: tx broadcast failed for 0xdeadbeef\n    at test:1:1",
       {
         errorContext: {
           transactionId: 0,
-          payload: "[id]",
+          payload: "0x123456789",
         },
         event: {
           status: "failure",
+          txPayload: { signature: "signature" },
           appVersion: "1.0.0",
           currencyId: "ethereum",
           family: "family",
@@ -210,9 +211,9 @@ describe("broadcastLogger", () => {
             flags: { newSendFlow: false },
           },
         },
+        error: { group: "tx broadcast failed for [id]" },
       },
     );
-    expect(errorSpy.mock.calls[0][4]).not.toHaveProperty("event.txPayload");
   });
 });
 
@@ -332,6 +333,138 @@ describe("transactionBroadcastLogger", () => {
   it("ignores sign-stage events", () => {
     transactionBroadcastLogger({ status: "intent", stage: TransactionStage.Sign, ...common });
     expect(DdLogs.info).not.toHaveBeenCalled();
+  });
+
+  it("ignores settlement-stage events", () => {
+    transactionBroadcastLogger({
+      status: "settled_success",
+      stage: TransactionStage.Settlement,
+      appVersion: "1.0.0",
+      pathway: TransactionPathway.Dapp,
+      manifestId: "some-dapp",
+      currencyId: "ethereum",
+      family: "evm",
+      operationType: "OUT",
+      isTestnet: false,
+      timeToSettleMs: 1000,
+    });
+    expect(DdLogs.info).not.toHaveBeenCalled();
+    expect(DdLogs.warn).not.toHaveBeenCalled();
+    expect(DdLogs.error).not.toHaveBeenCalled();
+  });
+});
+
+describe("transactionSettlementLogger", () => {
+  const settlementBase = {
+    stage: TransactionStage.Settlement as const,
+    appVersion: "1.0.0",
+    pathway: TransactionPathway.WalletApiSignAndBroadcast,
+    manifestId: "some-live-app",
+    currencyId: "ethereum",
+    family: "evm",
+    operationType: "OUT" as const,
+    isTestnet: false,
+  };
+
+  const broadcastCommon = {
+    appVersion: "1.0.0",
+    pathway: TransactionPathway.WalletApiSignAndBroadcast,
+    manifestId: "some-live-app",
+    currencyId: "ethereum",
+    family: "evm",
+    currencyTicker: "ETH",
+    isTestnet: false,
+    isSendMax: false,
+    dataSource: TransactionDataSource.Broadcast,
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    setCoinObservabilityConfigReader(() => observabilityOn);
+  });
+  afterEach(() => setCoinObservabilityConfigReader(null));
+
+  it("does nothing while the coinObservability flag is off", () => {
+    setCoinObservabilityConfigReader(null);
+    transactionSettlementLogger({
+      status: "settled_success",
+      ...settlementBase,
+    });
+    expect(DdLogs.info).not.toHaveBeenCalled();
+    expect(DdLogs.warn).not.toHaveBeenCalled();
+    expect(DdLogs.error).not.toHaveBeenCalled();
+  });
+
+  it("logs settled_success as info", () => {
+    transactionSettlementLogger({
+      status: "settled_success",
+      timeToSettleMs: 15000,
+      ...settlementBase,
+    });
+    expect(DdLogs.info).toHaveBeenCalledWith("tx_settlement", {
+      settlement: expect.objectContaining({
+        outcome: "settled_success",
+        family: "evm",
+        currency_id: "ethereum",
+        manifest_id: "some-live-app",
+        operation_type: "out",
+        time_to_settle_ms: 15000,
+      }),
+    });
+    expect(DdLogs.warn).not.toHaveBeenCalled();
+    expect(DdLogs.error).not.toHaveBeenCalled();
+  });
+
+  it("logs expired_unconfirmed as warn", () => {
+    transactionSettlementLogger({
+      status: "expired_unconfirmed",
+      ...settlementBase,
+    });
+    expect(DdLogs.warn).toHaveBeenCalledWith("tx_settlement", {
+      settlement: expect.objectContaining({
+        outcome: "expired_unconfirmed",
+        family: "evm",
+        currency_id: "ethereum",
+        operation_type: "out",
+      }),
+    });
+    expect(DdLogs.info).not.toHaveBeenCalled();
+    expect(DdLogs.error).not.toHaveBeenCalled();
+  });
+
+  it("logs settled_failed as error", () => {
+    transactionSettlementLogger({
+      status: "settled_failed",
+      timeToSettleMs: 8500,
+      ...settlementBase,
+    });
+    expect(DdLogs.error).toHaveBeenCalledWith("tx_settlement", {
+      settlement: expect.objectContaining({
+        outcome: "settled_failed",
+        family: "evm",
+        currency_id: "ethereum",
+        operation_type: "out",
+        time_to_settle_ms: 8500,
+      }),
+    });
+    expect(DdLogs.info).not.toHaveBeenCalled();
+    expect(DdLogs.warn).not.toHaveBeenCalled();
+  });
+
+  it("ignores non-settlement events", () => {
+    transactionSettlementLogger({
+      status: "success",
+      stage: TransactionStage.Broadcast,
+      ...broadcastCommon,
+    });
+    transactionSettlementLogger({
+      status: "intent",
+      stage: TransactionStage.Sign,
+      ...broadcastCommon,
+    });
+    expect(DdLogs.info).not.toHaveBeenCalled();
+    expect(DdLogs.warn).not.toHaveBeenCalled();
+    expect(DdLogs.error).not.toHaveBeenCalled();
   });
 });
 

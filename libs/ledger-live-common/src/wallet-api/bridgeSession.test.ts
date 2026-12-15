@@ -172,6 +172,16 @@ describe("BridgeSession", () => {
     expect(closeListeners.size).toBe(0);
   });
 
+  it("aborts its signal once closed", () => {
+    const session = new BridgeSession("https://app.example.com", jest.fn());
+    expect(session.signal.aborted).toBe(false);
+
+    session.close();
+
+    expect(session.signal.aborted).toBe(true);
+    expect(session.signal.reason).toBeInstanceOf(BridgeSessionClosed);
+  });
+
   it("asserts the session is open", () => {
     const session = new BridgeSession("https://app.example.com", jest.fn());
     expect(() => session.assertOpen()).not.toThrow();

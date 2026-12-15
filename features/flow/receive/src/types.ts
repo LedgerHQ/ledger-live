@@ -1,7 +1,7 @@
 import type { ComponentType } from "react";
 import type { DeviceModelId } from "@ledgerhq/device-management-kit";
 import type { AccountReceive, ReceiveVerification } from "@domain/entity-account-receive";
-import type { AccountStatus } from "@domain/entity-account-status";
+import type { AccountExistence } from "@domain/entity-account-existence";
 import type { CryptoOrTokenCurrency, CryptoOrTokenCurrencyId } from "@domain/entity-currency";
 import type { DeviceConnectionResult } from "@features/platform-device-intent";
 import type { VerifyAddressIntentJobState } from "@features/platform-intent-verify-address";
@@ -28,6 +28,8 @@ export type ReceiveFamilyConfig = Readonly<{
   unsupportedDeviceModelIds?: readonly DeviceModelId[];
   /** How the family activates an asset before receiving it, when the screen shows that gate. */
   activationMethod?: "association";
+  /** Reads the account's `accountExistence`, which needs a sync; off by default. Decided from the asset alone, before `receive` or the existence is read. */
+  readsAccountExistence?: boolean;
 }>;
 
 /**
@@ -39,8 +41,8 @@ export type ReceiveFamilyConfigInput<A = unknown> = Readonly<{
   featureFlags: PartialFeatures;
   /** The account's `receive` data, absent until it is read. */
   receive?: AccountReceive;
-  /** The account's `accountStatus` data, absent until it is read. */
-  accountStatus?: AccountStatus;
+  /** The account's `accountExistence` data, read only when the family sets `readsAccountExistence`. */
+  accountExistence?: AccountExistence;
   legacyAccount?: A;
 }>;
 

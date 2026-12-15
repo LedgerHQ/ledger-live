@@ -1,3 +1,4 @@
+import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
 import { renderHook } from "tests/testSetup";
 import { useTrackFundsReceived } from "../useTrackFundsReceived";
 import { track } from "@shared/analytics";
@@ -62,15 +63,18 @@ const createEthAccount = (operations: Operation[]): Account => ({
 const trackingEnabledState = {
   settings: {
     ...AFTER_ONBOARDING_STATE,
-    shareAnalytics: true,
   },
+  settingsPrivacy: { ...settingsPrivacyInitialState, analytics: true },
 };
 
 const trackingDisabledState = {
   settings: {
     ...AFTER_ONBOARDING_STATE,
-    shareAnalytics: false,
-    sharePersonalizedRecommandations: false,
+  },
+  settingsPrivacy: {
+    ...settingsPrivacyInitialState,
+    analytics: false,
+    personalizedRecommendations: false,
   },
 };
 

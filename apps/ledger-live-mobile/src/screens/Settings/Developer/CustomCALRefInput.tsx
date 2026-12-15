@@ -1,19 +1,13 @@
 import React, { useCallback, useEffect, useState } from "react";
 import useEnv from "@features/platform-env";
 import { setEnv } from "@shared/env";
-import { Box } from "@ledgerhq/native-ui";
-import TextInput from "~/components/FocusedTextInput";
+import { Box, Button, Switch, Text, TextInput } from "@ledgerhq/lumen-ui-rnative";
 import { useTranslation } from "~/context/Locale";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { prepareCurrency } from "~/bridge/cache";
-import { useTheme } from "@react-navigation/native";
-import Switch from "~/components/Switch";
-import Button from "~/components/Button";
-import { StyleSheet } from "react-native";
 
 const CustomCALRefInput = () => {
   const { t } = useTranslation();
-  const { colors } = useTheme();
   const ref = useEnv("CAL_REF");
   const [inputValue, setInputValue] = useState(ref || "branch:next");
   const [buttonIsDisabled, setButtonIsDisabled] = useState(ref === inputValue || inputValue === "");
@@ -50,28 +44,33 @@ const CustomCALRefInput = () => {
   }, [enableCustomRef, inputValue, updateRef]);
 
   return (
-    <Box style={styles.box}>
-      <Switch
-        testID="custom-cal-ref-switch"
-        value={enableCustomRef}
-        onValueChange={handleOnChangeSwitch}
-        label={t(`settings.developer.customCALRef.${enableCustomRef ? "disable" : "enable"}`)}
-      />
+    <Box lx={{ flex: 1, padding: "s16", gap: "s16" }}>
+      <Box lx={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+        <Text typography="body2" lx={{ color: "base", flex: 1 }}>
+          {t(`settings.developer.customCALRef.${enableCustomRef ? "disable" : "enable"}`)}
+        </Text>
+        <Switch
+          testID="custom-cal-ref-switch"
+          checked={enableCustomRef}
+          onCheckedChange={handleOnChangeSwitch}
+        />
+      </Box>
 
       {enableCustomRef ? (
         <>
           <TextInput
-            style={[
-              styles.input,
-              {
-                borderColor: colors.border,
-              },
-            ]}
-            onChangeText={handleOnChange}
+            label={t("settings.developer.customCALRef.title")}
             value={inputValue}
+            onChangeText={handleOnChange}
             testID="custom-cal-ref-input"
           />
-          <Button type="primary" disabled={buttonIsDisabled} onPress={handleOnClick}>
+          <Button
+            appearance="base"
+            size="lg"
+            isFull
+            disabled={buttonIsDisabled}
+            onPress={handleOnClick}
+          >
             {t("common.apply")}
           </Button>
         </>
@@ -79,16 +78,5 @@ const CustomCALRefInput = () => {
     </Box>
   );
 };
-
-const styles = StyleSheet.create({
-  box: {
-    margin: 16,
-  },
-  input: {
-    borderWidth: 1,
-    padding: 8,
-    marginVertical: 16,
-  },
-});
 
 export default CustomCALRefInput;

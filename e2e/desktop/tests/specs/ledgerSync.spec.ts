@@ -118,12 +118,15 @@ test.describe("Ledger Sync - add account", () => {
       const [addedAccountId] = await app.accounts.getReduxAccountIds();
 
       await app.mainNavigation.openTargetFromMainNavigation("accounts");
-      await app.accounts.expectAccountsCount(1, TIMEOUT.xxlarge);
+      await app.accounts.expectAccountsCount({ count: 1, timeout: TIMEOUT.xxlarge });
       await app.accounts.expectCryptoAccountRowVisible(`${addedCurrency.name} 1`);
 
       await app.layout.syncAccountsIfAvailable();
 
-      await app.trustchain.expectToHoldAccount(addedAccountId, addedCurrency.id);
+      await app.trustchain.expectToHoldAccount({
+        accountId: addedAccountId,
+        currencyId: addedCurrency.id,
+      });
     },
   );
 });
@@ -151,7 +154,7 @@ test.describe("Ledger Sync - rename account and delete backup", () => {
       await app.trustchain.expectAccountToHaveDefaultName(ethAccount.id);
 
       await app.mainNavigation.openTargetFromMainNavigation("accounts");
-      await app.accounts.expectAccountsCount(1, TIMEOUT.xxlarge);
+      await app.accounts.expectAccountsCount({ count: 1, timeout: TIMEOUT.xxlarge });
       await app.accounts.expectCryptoAccountRowVisible(defaultAccountName);
 
       await app.accounts.navigateToAccountByName(defaultAccountName);
@@ -161,9 +164,15 @@ test.describe("Ledger Sync - rename account and delete backup", () => {
 
       await app.layout.syncAccountsIfAvailable();
 
-      await app.trustchain.expectAccountName(ethAccount.id, renamedAccountName);
+      await app.trustchain.expectAccountName({
+        accountId: ethAccount.id,
+        accountName: renamedAccountName,
+      });
 
-      await app.trustchain.expectToHoldAccount(ethAccount.id, ethAccount.currencyId);
+      await app.trustchain.expectToHoldAccount({
+        accountId: ethAccount.id,
+        currencyId: ethAccount.currencyId,
+      });
 
       await app.mainNavigation.openSettings();
       await app.settings.openManageLedgerSync();
@@ -206,7 +215,7 @@ test.describe("Ledger Sync - delete account", () => {
       await app.trustchain.expectAccountIds([ethAccount.id, secondEthAccount.id]);
 
       await app.mainNavigation.openTargetFromMainNavigation("accounts");
-      await app.accounts.expectAccountsCount(2, TIMEOUT.xxlarge);
+      await app.accounts.expectAccountsCount({ count: 2, timeout: TIMEOUT.xxlarge });
       await app.accounts.expectCryptoAccountRowVisible(deletedAccountName);
       await app.accounts.expectCryptoAccountRowVisible(remainingAccountName);
 

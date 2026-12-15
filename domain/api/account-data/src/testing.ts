@@ -6,7 +6,7 @@ import {
   isAccountDataReceived,
 } from "@domain/entity-account-data";
 import { AccountKeySchema, type AccountDescriptor } from "@domain/entity-account-descriptor";
-import { DerivationPathSchema } from "@domain/entity-derivation";
+import { DerivationPathSchema } from "@domain/entity-derivation-path";
 import { NetworkIdSchema } from "@domain/entity-network";
 import { computeAccountUUID } from "@domain/entity-account/schema.mock";
 import type { AccountUUID } from "@domain/entity-account";

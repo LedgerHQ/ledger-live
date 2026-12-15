@@ -1,3 +1,4 @@
+import type { z } from "zod";
 import { mockAddressAccountDescriptor } from "@domain/entity-account-descriptor/schema.mock";
 import { computeAccountUUID } from "@domain/entity-account/schema.mock";
 import {
@@ -9,9 +10,15 @@ import { mockAccountReceive } from "./schema.mock";
 
 const receiveWith = (verification: unknown) => ({ address: "0x1", verification });
 
+const issuePaths = (result: { error?: z.ZodError }) => result.error?.issues.map(i => i.path);
+
 describe("AccountReceiveSchema", () => {
   it("should accept an address the device confirms by deriving it", () => {
-    expect(AccountReceiveSchema.parse(mockAccountReceive())).toEqual(mockAccountReceive());
+    const receive = {
+      address: "0x1",
+      verification: { type: "address", path: "m/44h/60h/0h/0/0", address: "0x1" },
+    };
+    expect(AccountReceiveSchema.parse(receive)).toEqual(receive);
   });
 
   it("should accept a device showing another address than the receive address", () => {
@@ -84,9 +91,9 @@ describe("AccountReceiveSchema", () => {
   });
 
   it("should reject a memo type it does not know", () => {
-    expect(
-      AccountReceiveSchema.safeParse({ address: "r1", memo: { type: "sometimes" } }).success,
-    ).toBe(false);
+    const result = AccountReceiveSchema.safeParse({ address: "r1", memo: { type: "sometimes" } });
+    expect(result.success).toBe(false);
+    expect(issuePaths(result)).toEqual([["memo", "type"]]);
   });
 
   it("should accept an address the device cannot confirm", () => {
@@ -105,29 +112,31 @@ describe("AccountReceiveSchema", () => {
   });
 
   it("should reject a verification path that is not a BIP32 path", () => {
-    expect(
-      AccountReceiveSchema.safeParse(
-        receiveWith({ type: "address", path: "44/60", address: "0x1" }),
-      ).success,
-    ).toBe(false);
+    const result = AccountReceiveSchema.safeParse(
+      receiveWith({ type: "address", path: "44/60", address: "0x1" }),
+    );
+    expect(result.success).toBe(false);
+    expect(issuePaths(result)).toEqual([["verification", "path"]]);
   });
 
   it("should reject a public key verification without a key", () => {
-    expect(
-      AccountReceiveSchema.safeParse(
-        receiveWith({ type: "publicKey", path: "m/44h/0h", publicKey: "" }),
-      ).success,
-    ).toBe(false);
+    const result = AccountReceiveSchema.safeParse(
+      receiveWith({ type: "publicKey", path: "m/44h/0h", publicKey: "" }),
+    );
+    expect(result.success).toBe(false);
+    expect(issuePaths(result)).toEqual([["verification", "publicKey"]]);
   });
 
   it("should reject a receive without an address", () => {
-    expect(AccountReceiveSchema.safeParse({}).success).toBe(false);
+    const result = AccountReceiveSchema.safeParse({});
+    expect(result.success).toBe(false);
+    expect(issuePaths(result)).toEqual([["address"]]);
   });
 });
 
 describe("AccountReceivesStateSchema", () => {
   const accountUUID = computeAccountUUID(mockAddressAccountDescriptor());
-  const entry = { revision: 0, receive: mockAccountReceive() };
+  const entry = { revision: 0, receive: { address: "0x1" } };
 
   it("should accept an empty initial state", () => {
     expect(AccountReceivesStateSchema.parse(initialAccountReceivesState)).toEqual({});
@@ -139,6 +148,8 @@ describe("AccountReceivesStateSchema", () => {
   });
 
   it("should reject a key that is not an AccountUUID", () => {
-    expect(AccountReceivesStateSchema.safeParse({ nope: entry }).success).toBe(false);
+    const result = AccountReceivesStateSchema.safeParse({ nope: entry });
+    expect(result.success).toBe(false);
+    expect(issuePaths(result)).toEqual([["nope"]]);
   });
 });

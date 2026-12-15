@@ -13,6 +13,7 @@ jest.mock("~/renderer/logger", () => ({
   },
 }));
 
+import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
 import { http, HttpResponse } from "msw";
 import { waitFor } from "tests/testSetup";
 import { server } from "tests/server";
@@ -29,8 +30,11 @@ const createStoreWithTracking = (enabled: boolean) =>
     state: {
       settings: {
         ...SETTINGS_INITIAL_STATE,
-        shareAnalytics: enabled,
-        sharePersonalizedRecommandations: false,
+      },
+      settingsPrivacy: {
+        ...settingsPrivacyInitialState,
+        analytics: enabled,
+        personalizedRecommendations: false,
       },
     } as State,
     fetchRemoteFlags: null,

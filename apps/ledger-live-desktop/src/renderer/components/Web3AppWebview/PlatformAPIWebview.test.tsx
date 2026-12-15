@@ -33,8 +33,8 @@ jest.mock("LLD/hooks/redux", () => ({
   useSelector: jest.fn(selector => selector({})),
 }));
 
-jest.mock("@ledgerhq/live-common/notifications/ToastProvider/index", () => ({
-  useToasts: () => ({ pushToast: jest.fn() }),
+jest.mock("LLD/hooks/useBroadcastOperationToast", () => ({
+  useBroadcastOperationToast: () => jest.fn(),
 }));
 
 jest.mock("react-i18next", () => ({

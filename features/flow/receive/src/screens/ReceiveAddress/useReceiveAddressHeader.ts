@@ -10,12 +10,13 @@ export type ReceiveAddressHeader = Readonly<{
   data: ReceiveAddressData | undefined;
   /** The asset received, once known: what the family config reads of it. */
   asset: Pick<CryptoOrTokenCurrency, "id" | "type"> | undefined;
+  isAssetLoading: boolean;
   copy: ReceiveAddressCopy;
 }>;
 
 /** The asset and network the screen receives on: empty labels until the currencies are known. */
 export function useReceiveAddressHeader(assetId: CryptoOrTokenCurrencyId): ReceiveAddressHeader {
-  const { asset, network } = useReceiveNetwork(assetId);
+  const { asset, network, isAssetLoading } = useReceiveNetwork(assetId);
   const data = useMemo(
     () => (asset && network ? toReceiveAddressData({ asset, network }) : undefined),
     [asset, network],
@@ -30,6 +31,7 @@ export function useReceiveAddressHeader(assetId: CryptoOrTokenCurrencyId): Recei
     networkLabel: data ? copy.networkLabel : "",
     data,
     asset,
+    isAssetLoading,
     copy,
   };
 }

@@ -1,5 +1,5 @@
 import { isEarnApp } from "./earnApps";
-import type { LogEvent } from "./logEvent";
+import { TransactionStage, type LogEvent } from "./logEvent";
 import { isStakingApp } from "./stakingApps";
 
 export type SegmentTrackEvent = {
@@ -24,6 +24,7 @@ const UNMAPPED_ACTION = "unknown";
  * `error_reason`.
  */
 export function toSegmentTrackEvent(event: LogEvent): SegmentTrackEvent | null {
+  if (event.stage === TransactionStage.Settlement) return null;
   if (event.status === "intent") return null;
   if (event.status === "failure" && event.operationalOnly) return null;
 

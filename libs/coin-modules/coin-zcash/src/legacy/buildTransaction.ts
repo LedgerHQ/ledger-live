@@ -8,9 +8,10 @@ import type { Transaction, ZcashAccount } from "../types/bridge";
 import { bindExplorer } from "../bridge/explorer";
 import { getWalletAccount } from "../bridge/getWalletAccount";
 import { resolveTransparentUtxos } from "../bridge/statusHelpers";
-import { ZcashPreparedBuildMismatch } from "../types/errors";
+import { ZcashPreparedBuildMismatch, ZcashV7FundsNotSpendable } from "../types/errors";
 import { selectTransparentInputs } from "../logic/coin-selection";
-import { FixedSelection } from "./fixedSelection";
+import { FixedSelection, type Outpoint } from "./fixedSelection";
+import { classifySourceOutpoints, type SourceClassification } from "./v7Sources";
 import { buildAtZip317Rate, zcashSafeFeePerByte, type PricedBuild } from "./fees";
 
 // Non-final: the sequence a send that is not replaceable carries.
@@ -38,12 +39,13 @@ async function buildAtRate(
   walletAccount: WalletAccount,
   transaction: Transaction,
   feePerByte: BigNumber,
+  excluded: Outpoint[],
 ): Promise<TransactionInfo> {
   const { recipient, useAllAmount } = transaction;
   const rate = feePerByte.toNumber(); //!\ wallet-btc handles fees as a JS number
 
   const amount = useAllAmount
-    ? await wallet.estimateAccountMaxSpendable(logger, walletAccount, rate, [], [recipient])
+    ? await wallet.estimateAccountMaxSpendable(logger, walletAccount, rate, excluded, [recipient])
     : transaction.amount;
 
   return walletAccount.xpub.buildTx(logger, {
@@ -51,26 +53,103 @@ async function buildAtRate(
     amount,
     feePerByte: rate,
     changeAddress: await walletAccount.xpub.getNewAddress(1, 1),
-    utxoPickingStrategy: new Merge(
-      walletAccount.xpub.crypto,
-      walletAccount.xpub.derivationMode,
-      [],
-    ),
+    utxoPickingStrategy: new Merge(walletAccount.xpub.crypto, walletAccount.xpub.derivationMode, [
+      ...excluded,
+    ]),
     sequence: SEQUENCE_FINAL,
   });
 }
 
-/** Builds the transaction at the rate that makes it pay exactly what ZIP-317 asks. */
-export function buildLegacyTransaction(
+/**
+ * Builds the transaction at the rate that makes it pay exactly what ZIP-317 asks, from the outputs
+ * the device can spend: neither the V7-funded outputs nor those whose source is unknown. When the
+ * rest cannot fund it but the V7-funded outputs would have, the refusal says so rather than
+ * reporting a plain shortfall.
+ *
+ * wallet-btc reads the account's outputs again while it builds, so a sync running meanwhile can
+ * hand it one that was never classified. Such a build is redone once on a fresh classification,
+ * then refused.
+ */
+export async function buildLegacyTransaction(
   logger: Logger,
   walletAccount: WalletAccount,
   transaction: Transaction,
   marginalFee: number,
 ): Promise<PricedBuild> {
+  for (let attempt = 0; attempt < MAX_BUILD_ATTEMPTS; attempt++) {
+    const { spendable, v7Funded, unclassified } = await classifySourceOutpoints(walletAccount);
+    const priced = await buildSpendable(logger, walletAccount, transaction, marginalFee, {
+      v7Funded,
+      unclassified,
+    });
+    const known = new Set(spendable.map(outpointKey));
+    const spendsOnlyClassified = priced.txInfo.inputs.every(input =>
+      known.has(outpointKey({ hash: input.output_hash ?? "", outputIndex: input.output_index })),
+    );
+    if (spendsOnlyClassified) return priced;
+  }
+  throw new ZcashPreparedBuildMismatch();
+}
+
+const MAX_BUILD_ATTEMPTS = 2;
+
+/**
+ * Builds without the V7-funded and unclassified sources. When that falls short, the
+ * V7-funded sources are named as the cause only if they would have covered the send.
+ */
+async function buildSpendable(
+  logger: Logger,
+  walletAccount: WalletAccount,
+  transaction: Transaction,
+  marginalFee: number,
+  { v7Funded, unclassified }: Pick<SourceClassification, "v7Funded" | "unclassified">,
+): Promise<PricedBuild> {
+  try {
+    return await buildFromClassified(logger, walletAccount, transaction, marginalFee, [
+      ...v7Funded,
+      ...unclassified,
+    ]);
+  } catch (error) {
+    if ((error as Error).name !== "NotEnoughBalance" || v7Funded.length === 0) throw error;
+    const fundedWithV7 = await canBuild(
+      logger,
+      walletAccount,
+      transaction,
+      marginalFee,
+      unclassified,
+    );
+    throw fundedWithV7 ? new ZcashV7FundsNotSpendable() : error;
+  }
+}
+
+async function canBuild(
+  logger: Logger,
+  walletAccount: WalletAccount,
+  transaction: Transaction,
+  marginalFee: number,
+  excluded: Outpoint[],
+): Promise<boolean> {
+  try {
+    await buildFromClassified(logger, walletAccount, transaction, marginalFee, excluded);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const outpointKey = ({ hash, outputIndex }: Outpoint) => `${hash}:${outputIndex}`;
+
+function buildFromClassified(
+  logger: Logger,
+  walletAccount: WalletAccount,
+  transaction: Transaction,
+  marginalFee: number,
+  excluded: Outpoint[],
+): Promise<PricedBuild> {
   return buildAtZip317Rate(
     zcashSafeFeePerByte(walletAccount.xpub.crypto, walletAccount.xpub.derivationMode, marginalFee),
     marginalFee,
-    feePerByte => buildAtRate(logger, walletAccount, transaction, feePerByte),
+    feePerByte => buildAtRate(logger, walletAccount, transaction, feePerByte, excluded),
   );
 }
 
@@ -104,8 +183,7 @@ export async function buildPreparedLegacyTransaction(
     marginalFee,
   );
   if (
-    !repriced ||
-    !repriced.fee.eq(zcashFee) ||
+    !repriced?.fee.eq(zcashFee) ||
     !repriced.totalInput.minus(amount).minus(zcashFee).eq(changeAmount)
   ) {
     throw new ZcashPreparedBuildMismatch();

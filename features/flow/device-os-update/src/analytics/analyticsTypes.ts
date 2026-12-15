@@ -51,6 +51,7 @@ export enum OsUpdateMode {
   UPDATE = "update",
   BOOTLOADER_REPAIR = "bootloaderRepair",
   RESTORE_BACKUP = "restoreBackup",
+  OSU_RESUME = "osuResume",
 }
 
 export enum OsUpdateFlowStep {

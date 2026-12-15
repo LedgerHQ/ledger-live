@@ -83,6 +83,11 @@ export function createFakePorts(
     }),
     getContactSupportUrl: locale =>
       `https://support.ledger.com/${locale === "en" ? "" : `${locale}/`}article/4423020306705-zd`,
+    setupInfoUrls: {
+      faq: "https://support.ledger.com/",
+      recoveryPhrase:
+        "https://www.ledger.com/academy/crypto/what-is-a-recovery-phrase?utm_source=ledger_live_mobile&utm_medium=self_referral&utm_content=onboarding",
+    },
     // Nano S, S Plus and X update over Bluetooth only from 2.4.0.
     isBleUpdateSupported: (device, version) =>
       !productNames[device.modelId]?.includes("Nano") || isAtLeast(version, bluetoothUpdateMinimum),
@@ -102,6 +107,48 @@ export function createFakePorts(
             }}
           >
             <Text>Close</Text>
+          </Pressable>
+        </>
+      ) : null,
+    renderSkipLedgerSync: ({ isOpen, onClose, onClosePressed, onActivate, onSkip }) =>
+      isOpen ? (
+        <>
+          <Pressable
+            testID="modal-close-button"
+            onPress={() => {
+              onClosePressed();
+              onClose();
+            }}
+          >
+            <Text>Close drawer</Text>
+          </Pressable>
+          <Text>Are you sure?</Text>
+          <Pressable accessibilityRole="button" onPress={onSkip}>
+            <Text>Yes skip</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={onActivate}>
+            <Text>No, enable sync</Text>
+          </Pressable>
+        </>
+      ) : null,
+    hasExperimentalHeader: false,
+    onOpenExperimentalSettings: () => undefined,
+    counterfeitWarningEnabled: false,
+    renderDeviceUnlockSheet: () => <Text>unlock-sheet</Text>,
+    renderPowerOnSheet: ({ onQuit }) => (
+      <Pressable accessibilityLabel="power-on-quit" onPress={onQuit}>
+        <Text>power-on-sheet</Text>
+      </Pressable>
+    ),
+    renderQuitConfirmation: ({ isOpen, stepName, onContinue, onLeave }) =>
+      isOpen ? (
+        <>
+          <Text>{`quit-confirmation: ${stepName}`}</Text>
+          <Pressable accessibilityLabel="quit-continue" onPress={onContinue}>
+            <Text>Continue setup</Text>
+          </Pressable>
+          <Pressable accessibilityLabel="quit-leave" onPress={onLeave}>
+            <Text>Leave</Text>
           </Pressable>
         </>
       ) : null,

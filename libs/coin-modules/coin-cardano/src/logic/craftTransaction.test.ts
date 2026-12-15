@@ -153,6 +153,42 @@ describe("buildUnsignedTransaction — native ADA", () => {
     );
   });
 
+  it("spends a failed tx's collateral return at the index the explorer gives", async () => {
+    mockFetchTxs.mockResolvedValue(
+      paged([
+        makeTx({ hash: "a", outputs: [output("10000000")] }),
+        makeTx({ hash: "failed", status: false, outputs: [{ ...output("5000000"), index: 2 }] }),
+      ]),
+    );
+
+    const tx = await buildUnsignedTransaction(
+      config,
+      "cardano",
+      sendIntent({ useAllAmount: true }),
+    );
+
+    expect(tx.getInputs().map(i => `${i.txId}#${i.index}`)).toEqual(
+      expect.arrayContaining(["a#0", "failed#2"]),
+    );
+  });
+
+  it("never spends a failed tx's output whose index the explorer omits", async () => {
+    mockFetchTxs.mockResolvedValue(
+      paged([
+        makeTx({ hash: "a", outputs: [output("10000000")] }),
+        makeTx({ hash: "failed", status: false, outputs: [output("5000000")] }),
+      ]),
+    );
+
+    const tx = await buildUnsignedTransaction(
+      config,
+      "cardano",
+      sendIntent({ useAllAmount: true }),
+    );
+
+    expect(tx.getInputs().map(i => `${i.txId}#${i.index}`)).toEqual(["a#0"]);
+  });
+
   it("keeps the sender's tokens on a send-all instead of transferring them to the recipient", async () => {
     mockFetchTxs.mockResolvedValue(
       paged([

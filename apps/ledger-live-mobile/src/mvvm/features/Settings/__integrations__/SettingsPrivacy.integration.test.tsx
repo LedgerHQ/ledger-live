@@ -23,20 +23,17 @@ const APP_PERFORMANCE_TOGGLE = "setting-appPerformance-toggle";
 const PERSONALIZED_TOGGLE = "setting-personalizedExperience-toggle";
 
 type Consents = Partial<
-  Pick<
-    State["settings"],
-    "reportErrorsEnabled" | "analyticsEnabled" | "personalizedRecommendationsEnabled"
-  >
+  Pick<State["settingsPrivacy"], "bugReports" | "analytics" | "personalizedRecommendations">
 >;
 
 const withConsents = (isNewSettingsEnabled: boolean, consents: Consents = {}) =>
   withFlagOverrides({ newSettings: { enabled: isNewSettingsEnabled } }, (state: State) => ({
     ...state,
-    settings: {
-      ...state.settings,
-      reportErrorsEnabled: true,
-      analyticsEnabled: false,
-      personalizedRecommendationsEnabled: false,
+    settingsPrivacy: {
+      ...state.settingsPrivacy,
+      bugReports: true,
+      analytics: false,
+      personalizedRecommendations: false,
       ...consents,
     },
   }));
@@ -109,7 +106,7 @@ describe("Settings Privacy section", () => {
 
     await turn(BUG_REPORTS_TOGGLE, false);
 
-    expect(store.getState().settings.reportErrorsEnabled).toBe(false);
+    expect(store.getState().settingsPrivacy.bugReports).toBe(false);
     expect(updateIdentify).not.toHaveBeenCalled();
     expect(jest.mocked(track).mock.calls).toEqual([
       [
@@ -129,8 +126,8 @@ describe("Settings Privacy section", () => {
 
     await turn(APP_PERFORMANCE_TOGGLE, true);
 
-    expect(store.getState().settings.analyticsEnabled).toBe(true);
-    expect(store.getState().settings.personalizedRecommendationsEnabled).toBe(false);
+    expect(store.getState().settingsPrivacy.analytics).toBe(true);
+    expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(false);
     expect(updateIdentify).toHaveBeenCalledWith(undefined, true);
     expect(track).toHaveBeenCalledWith(
       "toggle_clicked",
@@ -144,8 +141,8 @@ describe("Settings Privacy section", () => {
 
     await turn(PERSONALIZED_TOGGLE, true);
 
-    expect(store.getState().settings.personalizedRecommendationsEnabled).toBe(true);
-    expect(store.getState().settings.analyticsEnabled).toBe(false);
+    expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(true);
+    expect(store.getState().settingsPrivacy.analytics).toBe(false);
     expect(updateIdentify).toHaveBeenCalledWith(undefined, true);
     expect(track).toHaveBeenCalledWith(
       "toggle_clicked",

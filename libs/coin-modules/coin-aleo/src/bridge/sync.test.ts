@@ -28,7 +28,7 @@ import {
   mockUnspentRecord1,
 } from "../__tests__/fixtures/account.fixture";
 import { getMockedConfig } from "../__tests__/fixtures/config.fixture";
-import type { AleoAccount, AleoPrivateRecord, AleoTokenAccount } from "../types";
+import type { AleoAccount, AleoOperation, AleoPrivateRecord, AleoTokenAccount } from "../types";
 import { AleoApiConfigurationResetError } from "../errors";
 import { getMockedOperation } from "../__tests__/fixtures/operation.fixture";
 import { deepFreezeLikeImmer } from "../__tests__/helpers/freeze";
@@ -53,6 +53,7 @@ import {
   createPublicSyncObservable,
   postSync,
   sync,
+  tagRejectedBroadcasts,
 } from "./sync";
 import { apiClient } from "../network/api";
 import { buildSyncObservables, makeGetAccountShape } from "./sync";
@@ -127,6 +128,16 @@ describe("sync.ts", () => {
       unspentPrivateRecords: null,
       lastPrivateSyncDate: null,
     },
+  };
+  const infoWithPending = (pendingOperations: AleoOperation[]) => {
+    return {
+      index: mockAccount.index,
+      derivationPath: mockAccount.freshAddressPath,
+      address: mockAccount.freshAddress,
+      currency: mockCurrency,
+      derivationMode: mockDerivationMode,
+      initialAccount: { ...mockInitialAccount, pendingOperations },
+    };
   };
 
   beforeEach(() => {
@@ -2920,6 +2931,187 @@ describe("sync.ts", () => {
       };
 
       expect(postSync(synced, synced)).toBe(synced);
+    });
+
+    it("should remove a pending private send whose rejected transaction is listed as a fee under another hash", () => {
+      const listedRejectedFeeOp = getMockedOperation({
+        id: "account-at1confirmed-FEES",
+        hash: "at1confirmed",
+        type: "FEES",
+        extra: { ...getMockedOperation().extra, broadcastHash: "at1broadcast" },
+      });
+      const pendingOutOp = getMockedOperation({
+        id: "account-at1broadcast-OUT",
+        hash: "at1broadcast",
+        type: "OUT",
+      });
+      const unrelatedPendingOp = getMockedOperation({
+        id: "account-at1other-OUT",
+        hash: "at1other",
+        type: "OUT",
+      });
+
+      const synced: AleoAccount = {
+        ...mockInitialAccount,
+        operations: [listedRejectedFeeOp],
+        pendingOperations: [pendingOutOp, unrelatedPendingOp],
+      };
+
+      const result = postSync(synced, synced);
+
+      expect(result.pendingOperations).toEqual([
+        expect.objectContaining({ id: unrelatedPendingOp.id }),
+      ]);
+    });
+
+    it("should remove a pending token sub-operation whose rejected transaction is listed under another hash", () => {
+      const listedRejectedOp = getMockedOperation({
+        id: "account-at1confirmed-NONE",
+        hash: "at1confirmed",
+        type: "NONE",
+        extra: { ...getMockedOperation().extra, broadcastHash: "at1broadcast" },
+      });
+      const pendingSubOp = getMockedOperation({
+        id: "token-account-at1broadcast-OUT",
+        hash: "at1broadcast",
+        type: "OUT",
+      });
+      const tokenSubAccount = getMockedTokenAccount(undefined, {
+        pendingOperations: [pendingSubOp],
+      });
+
+      const synced: AleoAccount = {
+        ...mockInitialAccount,
+        operations: [listedRejectedOp],
+        pendingOperations: [],
+        subAccounts: [tokenSubAccount],
+      };
+
+      const result = postSync(synced, synced);
+
+      expect(result.subAccounts?.[0].pendingOperations).toEqual([]);
+    });
+  });
+
+  describe("tagRejectedBroadcasts", () => {
+    const listedConfirmedOp = getMockedOperation({ id: "listed-OUT", hash: "at1confirmed" });
+    const pendingBroadcastOp = getMockedOperation({ id: "pending-OUT", hash: "at1broadcast" });
+    const shape: Partial<AleoAccount> = { operations: [listedConfirmedOp] };
+
+    it("tags the listed operation with the broadcast hash the node resolves to it", async () => {
+      mockApiClient.getTransactionById.mockResolvedValueOnce(
+        getMockedTransactionDetails("at1confirmed", { status: "Rejected" }),
+      );
+
+      const result = await tagRejectedBroadcasts(infoWithPending([pendingBroadcastOp]), shape);
+
+      expect(mockApiClient.getTransactionById).toHaveBeenCalledTimes(1);
+      expect(mockApiClient.getTransactionById).toHaveBeenCalledWith(mockConfig, "at1broadcast");
+      expect(result.operations).toEqual([
+        expect.objectContaining({
+          extra: expect.objectContaining({ broadcastHash: "at1broadcast" }),
+        }),
+      ]);
+    });
+
+    it("does not look up pending operations already listed under their own hash", async () => {
+      const pendingListedOp = getMockedOperation({ id: "pending-OUT", hash: "at1confirmed" });
+
+      const result = await tagRejectedBroadcasts(infoWithPending([pendingListedOp]), shape);
+
+      expect(mockApiClient.getTransactionById).not.toHaveBeenCalled();
+      expect(result).toBe(shape);
+    });
+
+    it("leaves the shape unchanged when the node resolves the pending hash to itself", async () => {
+      mockApiClient.getTransactionById.mockResolvedValueOnce(
+        getMockedTransactionDetails("at1broadcast"),
+      );
+
+      const result = await tagRejectedBroadcasts(infoWithPending([pendingBroadcastOp]), shape);
+
+      expect(result).toBe(shape);
+    });
+
+    it("leaves the shape unchanged when the pending transaction is not found yet", async () => {
+      mockApiClient.getTransactionById.mockRejectedValueOnce(new Error("404"));
+
+      const result = await tagRejectedBroadcasts(infoWithPending([pendingBroadcastOp]), shape);
+
+      expect(result).toBe(shape);
+    });
+
+    it("looks up a token sub-account pending hash once the parent pending operation has expired", async () => {
+      mockApiClient.getTransactionById.mockResolvedValueOnce(
+        getMockedTransactionDetails("at1confirmed", { status: "Rejected" }),
+      );
+      const tokenSubAccount = getMockedTokenAccount(undefined, {
+        pendingOperations: [pendingBroadcastOp],
+      });
+      const info = {
+        ...infoWithPending([]),
+        initialAccount: {
+          ...mockInitialAccount,
+          pendingOperations: [],
+          subAccounts: [tokenSubAccount],
+        },
+      };
+
+      const result = await tagRejectedBroadcasts(info, shape);
+
+      expect(mockApiClient.getTransactionById).toHaveBeenCalledWith(mockConfig, "at1broadcast");
+      expect(result.operations).toEqual([
+        expect.objectContaining({
+          extra: expect.objectContaining({ broadcastHash: "at1broadcast" }),
+        }),
+      ]);
+    });
+
+    it("tags the shape emitted by makeGetAccountShape", async () => {
+      mockListOperations.mockResolvedValueOnce({
+        operations: [listedConfirmedOp],
+        tokenOperations: [],
+        calTokens: new Map(),
+        nextCursor: null,
+      });
+      mockApiClient.getTransactionById.mockResolvedValueOnce(
+        getMockedTransactionDetails("at1confirmed", { status: "Rejected" }),
+      );
+      const [emission] = await firstValueFrom(
+        makeGetAccountShape()(infoWithPending([pendingBroadcastOp]), {
+          paginationConfig: {},
+          syncType: SYNC_TYPE_TRANSPARENT,
+        }).pipe(toArray()),
+      );
+
+      expect(emission.operations).toEqual([
+        expect.objectContaining({
+          extra: expect.objectContaining({ broadcastHash: "at1broadcast" }),
+        }),
+      ]);
+    });
+
+    it("tags the shape emitted by the private sync", async () => {
+      mockAccessProvableApi.mockResolvedValueOnce({
+        ...mockAleoResources.provableApi!,
+        scannerStatus: { percentage: 100, synced: true },
+      });
+      mockListPrivateOperations.mockResolvedValueOnce({
+        operations: [listedConfirmedOp],
+        consumedRecordTags: new Set(),
+      });
+      mockApiClient.getTransactionById.mockResolvedValueOnce(
+        getMockedTransactionDetails("at1confirmed", { status: "Rejected" }),
+      );
+
+      const [emission] = await firstValueFrom(
+        createPrivateSyncObservable(infoWithPending([pendingBroadcastOp]), mockSyncConfig, []).pipe(
+          toArray(),
+        ),
+      );
+
+      const listedOp = emission.operations?.find(op => op.hash === "at1confirmed");
+      expect(listedOp).toMatchObject({ extra: { broadcastHash: "at1broadcast" } });
     });
   });
 

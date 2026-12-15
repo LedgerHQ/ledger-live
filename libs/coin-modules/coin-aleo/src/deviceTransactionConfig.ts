@@ -47,9 +47,8 @@ async function getDeviceTransactionConfig({
     fields.push({ type: "amount", label: "Amount" });
   }
 
-  // TODO: restore config.isFeeSponsored check
-  // https://ledgerhq.atlassian.net/browse/LIVE-29092
-  if (status.estimatedFees.isZero()) {
+  const isFeeSponsored = status.estimatedFees.isZero();
+  if (isFeeSponsored) {
     fields.push({
       type: "text",
       label: "Fees",

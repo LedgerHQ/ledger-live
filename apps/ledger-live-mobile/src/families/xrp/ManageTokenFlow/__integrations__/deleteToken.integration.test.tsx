@@ -113,18 +113,24 @@ function AccountScreen() {
   return <Text>XRP account screen</Text>;
 }
 
+function MainProbe({ route }: Readonly<{ route: { params?: unknown } }>) {
+  return <Text testID="main-target">{JSON.stringify(route.params)}</Text>;
+}
+
 function renderManageAssets(account: Account) {
   return render(
     <BridgeSyncContext.Provider value={mockSync}>
       <OuterStack.Navigator screenOptions={{ headerShown: false }}>
+        <OuterStack.Screen name={NavigatorName.Main} component={MainProbe as never} />
         <OuterStack.Screen name={ScreenName.Account} component={AccountScreen} />
         <OuterStack.Screen name={NavigatorName.XrpManageTokenFlow} component={component} />
       </OuterStack.Navigator>
     </BridgeSyncContext.Provider>,
     {
       navigationInitialState: {
-        index: 1,
+        index: 2,
         routes: [
+          { name: NavigatorName.Main },
           { name: ScreenName.Account },
           {
             name: NavigatorName.XrpManageTokenFlow,
@@ -225,7 +231,9 @@ describe("XRP delete token (integration)", () => {
     expect(deleteButton).toBeDisabled();
     await user.press(screen.getByTestId(`${DELETE_BUTTON}-reason`));
 
-    const reason = await screen.findByText("Your account isn't approved to send this token");
+    const reason = await screen.findByText(
+      "Your balance must be 0 to remove this asset, and your account isn't approved to send it.",
+    );
     expect(reason).toBeVisible();
   });
 
@@ -311,6 +319,50 @@ describe("XRP delete token (integration)", () => {
       screen.getByText("Remove the token once the escrow is finished or canceled."),
     ).toBeVisible();
     expect(screen.getByTestId("xrp-delete-token-continue")).toBeDisabled();
+  });
+
+  it("keeps a coin-xrp refusal and blocks continuing when the fee is also missing", async () => {
+    mockStatus(mockAccountBridge, {
+      amount: makeNamedError("NotEnoughSpendableBalance", { minimumAmount: "1.2 XRP" }),
+      escrow: makeNamedError("XrpOptOutTokenInEscrow"),
+    });
+    const { user } = renderManageAssets(accountWithEmptyToken);
+
+    const deleteButton = await screen.findByTestId(DELETE_BUTTON);
+    await user.press(deleteButton);
+
+    const refusal = await screen.findByText("Some of this token is in escrow");
+    expect(refusal).toBeVisible();
+    expect(screen.getByTestId("xrp-delete-token-continue")).toBeDisabled();
+  });
+
+  it("asks for XRP when the account cannot pay the removal fee, and opens the swap", async () => {
+    mockStatus(mockAccountBridge, {
+      amount: makeNamedError("NotEnoughSpendableBalance", { minimumAmount: "1.2 XRP" }),
+    });
+    const { user } = renderManageAssets(accountWithEmptyToken);
+
+    const deleteButton = await screen.findByTestId(DELETE_BUTTON);
+    await user.press(deleteButton);
+    const continueButton = await screen.findByTestId("xrp-delete-token-continue");
+    await waitFor(() => expect(continueButton).toBeEnabled());
+    await user.press(continueButton);
+
+    const feeErrorTitle = await screen.findByText("Insufficient balance");
+    expect(feeErrorTitle).toBeVisible();
+    expect(screen.getByText("You need at least 1.2 XRP to remove this asset.")).toBeVisible();
+    expect(screen.queryByTestId("device-intent-executor")).toBeNull();
+
+    await user.press(screen.getByTestId("xrp-delete-token-swap"));
+
+    const swapTarget = await screen.findByTestId("main-target");
+    expect(JSON.parse(swapTarget.props.children)).toEqual({
+      screen: NavigatorName.Swap,
+      params: {
+        screen: ScreenName.SwapTab,
+        params: { toCurrencyId: XRP_ACCOUNT.currency.id, toAccountId: XRP_ACCOUNT.id },
+      },
+    });
   });
 
   it("signs the removal on the device, broadcasts once the job ends, then shows the success sheet", async () => {

@@ -3,6 +3,16 @@ import { step } from "tests/misc/reporters/step";
 import { AppPage } from "tests/page/abstractClasses";
 import { INTERVAL, TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 
+type VerifyElementTextOptions = {
+  testId: string;
+  expected: string;
+};
+
+type SetValueOptions = {
+  testId: string;
+  value: string;
+};
+
 export abstract class WebViewAppPage extends AppPage {
   public _webviewPage?: Page;
   public webviewUrlHistory: string[] = [];
@@ -97,8 +107,9 @@ export abstract class WebViewAppPage extends AppPage {
     await expect(webview.getByTestId(testId)).toBeVisible(timeout ? { timeout } : undefined);
   }
 
-  @step("Verify text '$1' is displayed in WebView element")
-  protected async verifyElementText(testId: string, expected: string) {
+  @step("Verify text '$0.expected' is displayed in WebView element")
+  protected async verifyElementText(options: VerifyElementTextOptions) {
+    const { testId, expected } = options;
     const webview = await this.getWebView();
     await expect(webview.getByTestId(testId)).toContainText(expected);
   }
@@ -117,7 +128,8 @@ export abstract class WebViewAppPage extends AppPage {
   }
 
   @step("Set value in WebView element")
-  protected async setValue(testId: string, value: string) {
+  protected async setValue(options: SetValueOptions) {
+    const { testId, value } = options;
     const webview = await this.getWebView();
     const input = webview.getByTestId(testId);
     await input.click();

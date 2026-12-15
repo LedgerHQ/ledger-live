@@ -23,6 +23,7 @@ jest.mock("~/renderer/logger", () => ({
   },
 }));
 
+import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
 import createStore from "~/state-manager/configureStore";
 import { withFlagOverrides } from "tests/testSetup";
 import type { State } from "~/renderer/reducers";
@@ -34,8 +35,11 @@ const createTestState = (overrides: Partial<State> = {}): State =>
   ({
     settings: {
       ...SETTINGS_INITIAL_STATE,
-      shareAnalytics: false,
-      sharePersonalizedRecommandations: false,
+    },
+    settingsPrivacy: {
+      ...settingsPrivacyInitialState,
+      analytics: false,
+      personalizedRecommendations: false,
     },
     ...overrides,
   }) as State;
@@ -71,8 +75,11 @@ describe("segment identity isolation (LIVE-34723)", () => {
         ...(withFlagOverrides({ brazeOptOutIdentityCleanup: { enabled: true } }) as Partial<State>),
         settings: {
           ...SETTINGS_INITIAL_STATE,
-          shareAnalytics: true,
-          sharePersonalizedRecommandations: false,
+        },
+        settingsPrivacy: {
+          ...settingsPrivacyInitialState,
+          analytics: true,
+          personalizedRecommendations: false,
         },
       }),
       fetchRemoteFlags: null,
@@ -113,8 +120,11 @@ describe("segment identity isolation (LIVE-34723)", () => {
           }) as Partial<State>),
           settings: {
             ...SETTINGS_INITIAL_STATE,
-            shareAnalytics: true,
-            sharePersonalizedRecommandations: false,
+          },
+          settingsPrivacy: {
+            ...settingsPrivacyInitialState,
+            analytics: true,
+            personalizedRecommendations: false,
           },
         }),
         fetchRemoteFlags: null,

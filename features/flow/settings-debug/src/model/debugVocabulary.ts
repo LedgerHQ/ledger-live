@@ -27,6 +27,7 @@ export type SettingsDebugRowId =
   | "forgetDevices"
   | "mockServerTransport"
   | "jsThreadMonitor"
+  | "hideExperimentalHeader"
   | "extendedAccountSearch"
   | "forceProvider"
   | "eip1559MinimumFeesGate"

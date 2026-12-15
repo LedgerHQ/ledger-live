@@ -10,9 +10,9 @@ import { getActiveWarningIds } from "../../../utils/messageTracking";
 const USER_REFUSED_ERROR_NAMES = new Set(["UserRefusedOnDevice", "TransactionRefusedOnDevice"]);
 
 function getErrorName(error: unknown): string {
-  if (typeof error === "object" && error !== null && "name" in error) {
-    return String(error.name);
-  }
+  if (typeof error !== "object" || error === null) return "Error";
+  if ("_tag" in error && typeof error._tag === "string") return error._tag;
+  if ("name" in error) return String(error.name);
   return "Error";
 }
 

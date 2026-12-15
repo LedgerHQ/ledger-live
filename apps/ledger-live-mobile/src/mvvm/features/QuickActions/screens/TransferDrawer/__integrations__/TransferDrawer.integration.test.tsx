@@ -19,6 +19,7 @@ import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
 import type { TransferDrawerScope } from "~/reducers/transferDrawer";
 import type { useOpenReceiveDrawer } from "LLM/features/Receive";
 import type { useOpenSendFlow } from "LLM/features/Send/hooks/useOpenSendFlow";
+import { isTransferDisabled } from "LLM/utils/familyAccountSlots";
 
 const mockNavigate = jest.fn();
 const mockHandleOpenReceiveDrawer = jest.fn();
@@ -40,6 +41,11 @@ jest.mock("@ledgerhq/live-common/bridge/useAccountBridge", () => ({
   useAccountBridgeMany: jest.fn((accounts: Account[]) =>
     accounts.map(() => ({ isAccountEmpty: () => false })),
   ),
+}));
+
+jest.mock("LLM/utils/familyAccountSlots", () => ({
+  ...jest.requireActual("LLM/utils/familyAccountSlots"),
+  isTransferDisabled: jest.fn(() => false),
 }));
 
 jest.mock("@react-navigation/native", () => ({
@@ -494,6 +500,32 @@ describe("TransferDrawer account scope", () => {
       expect(findAction(result, "receive").disabled).toBe(true);
       findAction(result, "receive").onPress();
       expect(mockOpenReceiveForAccount).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("token its family blocks from sending", () => {
+    beforeEach(() => {
+      jest.mocked(isTransferDisabled).mockImplementation(account => account.id === usdcAccount.id);
+    });
+
+    afterEach(() => {
+      jest.mocked(isTransferDisabled).mockImplementation(() => false);
+    });
+
+    it("is left out of the send choice", () => {
+      const account = withUsdc(1, 5);
+      const { result } = renderForAccount(account);
+
+      act(() => findAction(result, "send").onPress());
+
+      expect(result.current.assetPicker.open).toBe(false);
+      expect(mockOpenSendFlowForAccount).toHaveBeenCalledWith(account, undefined);
+    });
+
+    it("disables send when the account's only funds are in the blocked token", () => {
+      const { result } = renderForAccount(withUsdc(0, 5));
+
+      expect(findAction(result, "send").disabled).toBe(true);
     });
   });
 

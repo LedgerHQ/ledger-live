@@ -349,6 +349,11 @@ describe("serialization", () => {
         { functionId: "claim_unbond_public", transactionType: "public" },
         { functionId: "claim_unbond_public", transactionType: "public" },
       ],
+      [
+        "a rejected transfer",
+        { functionId: "transfer_public", transactionType: "public", broadcastHash: "at1broadcast" },
+        { functionId: "transfer_public", transactionType: "public", broadcastHash: "at1broadcast" },
+      ],
     ])("should round-trip the extra of %s", (_, extra, extraRaw) => {
       expect(toOperationExtraRaw(extra)).toEqual(extraRaw);
       expect(fromOperationExtraRaw(extraRaw)).toEqual(extra);

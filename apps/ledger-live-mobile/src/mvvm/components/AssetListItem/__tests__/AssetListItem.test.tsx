@@ -53,6 +53,26 @@ describe("AssetListItem", () => {
     });
   });
 
+  describe("tag", () => {
+    it("renders the tag next to the name when the asset has one", () => {
+      render(
+        <AssetListItem
+          asset={{ ...mockAsset, tag: "Frozen" }}
+          onPress={jest.fn()}
+          precomputed={baseViewModelResult}
+        />,
+      );
+
+      expect(screen.getByTestId("assetItem-Bitcoin-tag")).toHaveTextContent("Frozen");
+    });
+
+    it("renders no tag when the asset has none", () => {
+      renderView();
+
+      expect(screen.queryByTestId("assetItem-Bitcoin-tag")).toBeNull();
+    });
+  });
+
   describe("trailing content", () => {
     it("should render the counter value when available", () => {
       renderView();

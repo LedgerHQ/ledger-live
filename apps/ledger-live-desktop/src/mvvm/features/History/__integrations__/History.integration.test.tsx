@@ -1,3 +1,4 @@
+import { settingsAssetManagementInitialState } from "@domain/entity-settings-asset-management";
 import React from "react";
 import { cleanup, render, screen, waitFor, within, withFlagOverrides } from "tests/testSetup";
 import { http, HttpResponse, server } from "tests/server";
@@ -207,7 +208,7 @@ describe("History integration", () => {
     expect(await screen.findByText("Transactions below US$0.01 will be hidden.")).toBeVisible();
     await user.click(await screen.findByTestId("history-toggle-dust-filter-button"));
 
-    expect(store.getState().settings.hideSmallValueTokenOperations).toBe(true);
+    expect(store.getState().settingsAssetManagement.hideSmallValueTokenOperations).toBe(true);
     expect(track).toHaveBeenCalledWith("button_clicked", {
       button: "dust_filter",
       enabled: true,
@@ -219,6 +220,9 @@ describe("History integration", () => {
       ...withFlagOverrides({ lwdDustFiltering: { enabled: true } }),
       settings: {
         ...AFTER_ONBOARDING_STATE,
+      },
+      settingsAssetManagement: {
+        ...settingsAssetManagementInitialState,
         hideSmallValueTokenOperations: true,
       },
     });

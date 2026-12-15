@@ -1,7 +1,6 @@
 import React from "react";
-import { BottomSheetHeader } from "@ledgerhq/lumen-ui-rnative";
+import { BottomSheetHeader, Box, Text } from "@ledgerhq/lumen-ui-rnative";
 import { OverrideDeviceIntentExecutorHeader } from "@ledgerhq/live-dmk-shared/react";
-import { Text, Flex } from "@ledgerhq/native-ui";
 import type { InitializationEchoIntentJobState } from "./types";
 
 export function InitializationEchoIntentComponentLWM({
@@ -16,22 +15,22 @@ export function InitializationEchoIntentComponentLWM({
       <OverrideDeviceIntentExecutorHeader>
         <BottomSheetHeader title="Initialization Echo" density="compact" />
       </OverrideDeviceIntentExecutorHeader>
-      <Flex p={4}>
+      <Box lx={{ padding: "s16" }}>
         {jobState?.type === "contextReceived" ? (
           <>
-            <Text variant="small" color="neutral.c70" mb={2}>
+            <Text typography="body3" lx={{ color: "muted", marginBottom: "s8" }}>
               Device context received by the intent job:
             </Text>
-            <Text variant="small" fontFamily="monospace" color="neutral.c70">
+            <Text typography="body3" style={{ fontFamily: "monospace" }} lx={{ color: "muted" }}>
               {JSON.stringify(jobState.deviceExtractedContext, null, 2)}
             </Text>
           </>
         ) : (
-          <Text variant="small" color="neutral.c70">
+          <Text typography="body3" lx={{ color: "muted" }}>
             Waiting for initialization to complete...
           </Text>
         )}
-      </Flex>
+      </Box>
     </>
   );
 }

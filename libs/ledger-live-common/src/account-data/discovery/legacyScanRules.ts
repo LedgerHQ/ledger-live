@@ -1,4 +1,4 @@
-import type { ScanRules } from "@domain/entity-derivation";
+import type { ScanRules } from "@features/platform-account-discovery";
 import {
   getKeychainObservableRange,
   showsLegacyNewAccount,

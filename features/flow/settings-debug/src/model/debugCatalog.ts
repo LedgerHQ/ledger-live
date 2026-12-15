@@ -54,6 +54,7 @@ export const SETTINGS_DEBUG_ROWS = {
   eip1559BaseFeeMultiplier: { section: "configuration", icon: "Coins", platforms: DEBUG_PLATFORMS },
   networkLogs: { section: "configuration", icon: "ListEye", platforms: DEBUG_PLATFORMS },
   mockServerTransport: { section: "connectivity", icon: "Servers", platforms: DEBUG_PLATFORMS },
+  hideExperimentalHeader: { section: "configuration", icon: "Tools", platforms: MOBILE_ONLY },
   jsThreadMonitor: { section: "performance", icon: "SpeedFast", platforms: MOBILE_ONLY },
 } as const satisfies Record<
   SettingsDebugRowId,
