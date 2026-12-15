@@ -285,7 +285,7 @@ describe("listOperations", () => {
     const { items } = await listOperations(mockAlgorandContext, address, { order: "desc" });
 
     expect(items[0].details).toEqual({
-      memo: "b3B0LWlu",
+      memo: { type: "string", kind: "note", value: "b3B0LWlu" },
       ledgerOpType: "OPT_IN",
     });
   });
@@ -395,7 +395,7 @@ describe("listOperations", () => {
       assetRecipients: ["CLOSE_ADDRESS"],
     });
   });
-  it("should emit the base64 note as the memo, as the legacy bridge stored it", async () => {
+  it("should include memo when note is present", async () => {
     const tx = {
       id: "TX_MEMO",
       rootId: "TX_MEMO",
@@ -405,7 +405,7 @@ describe("listOperations", () => {
       fee: new BigNumber("1000"),
       round: 1000005,
       timestamp: "1700000500",
-      note: "aW52b2ljZSA0Mg==",
+      note: "Test memo",
       senderRewards: new BigNumber("0"),
       recipientRewards: new BigNumber("0"),
       details: {
@@ -421,7 +421,11 @@ describe("listOperations", () => {
     const { items } = await listOperations(mockAlgorandContext, address, { order: "desc" });
 
     expect(items[0].details).toEqual({
-      memo: "aW52b2ljZSA0Mg==",
+      memo: {
+        type: "string",
+        kind: "note",
+        value: "Test memo",
+      },
     });
   });
 
@@ -490,7 +494,7 @@ describe("listOperations", () => {
 
     expect(items.map(item => item.type)).toEqual(["OPT_IN", "REWARD"]);
     expect(items[1].details).toEqual({
-      memo: "b3B0LWlu",
+      memo: { type: "string", kind: "note", value: "b3B0LWlu" },
     });
   });
 
@@ -1124,7 +1128,7 @@ describe("listOperations", () => {
     expect(items[1]).toMatchObject({
       id: "SEND-fees",
       type: "FEES",
-      details: { memo: "aGk=" },
+      details: { memo: { type: "string", kind: "note", value: "aGk=" } },
     });
   });
 

@@ -4,4 +4,4 @@
 "live-mobile": minor
 ---
 
-Write the Algorand note to the shared memoType and memoValue fields as well as memo, and keep them through transaction serialization. listOperations emits the base64 note as a string memo, as the legacy bridge stored it
+Write the Algorand note to the shared memoType and memoValue fields too, and list it as the base64 operation memo through the local coin module api
