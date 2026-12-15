@@ -49,7 +49,6 @@ export const DEBUG_NODES = [
     leadingSharedTool("appToggles", "Switch"),
     leadingSharedTool("env", "Code"),
     leadingSharedTool("coinConfig", "Coins"),
-    sharedTool("moreConfiguration", "Settings"),
   ]),
 
   ...menuSection("connectivity", "Wifi", [
