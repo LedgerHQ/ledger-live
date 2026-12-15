@@ -1,4 +1,7 @@
+import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
+import type { Account } from "@ledgerhq/types-live";
+import BigNumber from "bignumber.js";
 import { algorandConfig } from "../../families/algorand/config";
 import { getCoinFrameworkAccountBridge } from "./accountBridge";
 import { getCoinModuleApi } from "./api";
@@ -20,6 +23,19 @@ describe("Algorand coin framework layer", () => {
   it("builds the account and currency bridges", async () => {
     await expect(getCoinFrameworkAccountBridge("algorand", "local")).resolves.toBeDefined();
     await expect(getCoinFrameworkCurrencyBridge("algorand", "local")).resolves.toBeDefined();
+  });
+
+  it("creates a transaction with a zero nonce, so signing skips getNextSequence", async () => {
+    const bridge = await getCoinFrameworkAccountBridge("algorand", "local");
+    const account = {
+      type: "Account",
+      currency: getCryptoCurrencyById("algorand"),
+    } as unknown as Account;
+
+    expect(bridge.createTransaction(account)).toMatchObject({
+      family: "algorand",
+      nonce: new BigNumber(0),
+    });
   });
 
   it("stays off the generic coin framework", () => {

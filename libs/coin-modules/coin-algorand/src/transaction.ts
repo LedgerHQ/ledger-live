@@ -47,10 +47,10 @@ const fromTransactionRaw = (tr: AlgorandTransactionRaw): AlgorandTransaction => 
     mode: tr.mode,
     assetId: tr.assetId,
     nonce: tr.nonce ? new BigNumber(tr.nonce) : new BigNumber(0),
-    memoType: tr.memoType,
-    memoValue: tr.memoValue,
-    assetReference: tr.assetReference,
-    assetOwner: tr.assetOwner,
+    ...(tr.memoType !== undefined && { memoType: tr.memoType }),
+    ...(tr.memoValue !== undefined && { memoValue: tr.memoValue }),
+    ...(tr.assetReference !== undefined && { assetReference: tr.assetReference }),
+    ...(tr.assetOwner !== undefined && { assetOwner: tr.assetOwner }),
   };
 };
 
@@ -64,10 +64,10 @@ const toTransactionRaw = (t: AlgorandTransaction): AlgorandTransactionRaw => {
     mode: t.mode,
     assetId: t.assetId,
     ...(t.nonce ? { nonce: t.nonce.toFixed() } : {}),
-    memoType: t.memoType,
-    memoValue: t.memoValue,
-    assetReference: t.assetReference,
-    assetOwner: t.assetOwner,
+    ...(t.memoType !== undefined && { memoType: t.memoType }),
+    ...(t.memoValue !== undefined && { memoValue: t.memoValue }),
+    ...(t.assetReference !== undefined && { assetReference: t.assetReference }),
+    ...(t.assetOwner !== undefined && { assetOwner: t.assetOwner }),
   };
 };
 

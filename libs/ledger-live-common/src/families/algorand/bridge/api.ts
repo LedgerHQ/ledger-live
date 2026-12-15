@@ -7,9 +7,9 @@ import type {
 import { getCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
 import type { TokenCurrency } from "@domain/entity-currency-token";
 
-export async function getTokenFromAsset(asset: AssetInfo): Promise<TokenCurrency | undefined> {
+export function getTokenFromAsset(asset: AssetInfo): Promise<TokenCurrency | undefined> {
   const assetReference = "assetReference" in asset ? asset.assetReference : undefined;
-  if (asset.type === "native" || !assetReference) return undefined;
+  if (asset.type === "native" || !assetReference) return Promise.resolve(undefined);
 
   return getCryptoAssetsStore().findTokenById(addPrefixToken(assetReference));
 }
