@@ -66,11 +66,9 @@ export async function addAgentToApp18(
     };
     beforeDeviceWrite?.();
     await sdk.createStreamWithDevice(deviceId, trustchain, path, member, callbacks);
-    stream = findOpenAgentSubtreeStream(
-      trustchain.applicationPath,
-      await listAgentStreams(session, trustchain, identity),
-      agent.publicKey,
-    );
+    // Only the stream this step wrote: another open one of the agent may come from elsewhere.
+    const refreshed = await listAgentStreams(session, trustchain, identity);
+    stream = refreshed.find(listed => listed.path === path && !listed.closed);
     if (stream === undefined) throw new AgentStreamNotListedError(path);
   }
 

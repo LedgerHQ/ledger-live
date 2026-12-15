@@ -108,8 +108,9 @@ What the app provides:
 - `AgentProfilePort` over the BFF profile endpoints, `PossibleCommitStorePort` kept across app
   restarts with one record per device step attempt, under the agent's lowercase key: kept past
   the step's last allowed write while it may still write, then `POSSIBLE_COMMIT_RETENTION_MS` after
-  it settled, with the agent's stream once an App-18 write is known done, and forgotten only by its
-  own attempt when the device never signed anything, the user refused or the expiry stopped it.
+  it settled, with the stream an App-18 write created once the listing shows that exact path (never
+  another open stream of the agent), and forgotten only by its own attempt when the device never
+  signed anything, the user refused or the expiry stopped it.
   `App16MembershipPort` over the wallet's Ledger Sync.
 
 The link validation, the relay, the stream paths, the member name and the fingerprint are a

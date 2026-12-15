@@ -112,7 +112,7 @@ export class AgentStreamNotListedError extends AgentIntentError {
   override name = "AgentStreamNotListedError" as const;
   readonly path: string;
   constructor(path: string) {
-    super(`The agent stream ${path} was created but the backend does not list it`);
+    super(`The agent stream ${path} was created but the backend does not list it open`);
     this.path = path;
   }
 }

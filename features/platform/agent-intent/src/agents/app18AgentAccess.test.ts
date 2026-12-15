@@ -120,6 +120,40 @@ describe("addAgentToApp18", () => {
     ).rejects.toBeInstanceOf(AgentStreamNotListedError);
   });
 
+  it("should refuse another open stream of the agent listed instead of the created one", async () => {
+    const harness = createAgentSession([[], [agentStream(`${AGENT_OBJECT_PATH}/1'`)]]);
+
+    await expect(
+      addAgentToApp18(harness.dependencies, { identity: harness.identity, agent: agentKey }),
+    ).rejects.toBeInstanceOf(AgentStreamNotListedError);
+    expect(harness.sdk.createStreamWithDevice).toHaveBeenCalledWith(
+      DEVICE_ID,
+      harness.identity.trustchain,
+      STREAM_PATH,
+      expect.anything(),
+      harness.callbacks,
+    );
+  });
+
+  it("should take the created stream when another open stream of the agent is listed too", async () => {
+    const harness = createAgentSession([
+      [],
+      [agentStream(STREAM_PATH), agentStream(`${AGENT_OBJECT_PATH}/1'`)],
+    ]);
+
+    await expect(
+      addAgentToApp18(harness.dependencies, { identity: harness.identity, agent: agentKey }),
+    ).resolves.toMatchObject({ streamPath: STREAM_PATH });
+  });
+
+  it("should refuse the created stream when it is listed closed", async () => {
+    const harness = createAgentSession([[], [agentStream(STREAM_PATH, undefined, true)]]);
+
+    await expect(
+      addAgentToApp18(harness.dependencies, { identity: harness.identity, agent: agentKey }),
+    ).rejects.toBeInstanceOf(AgentStreamNotListedError);
+  });
+
   it("should read the App-18 application stream once", async () => {
     const harness = createAgentSession([[], [agentStream(STREAM_PATH)]]);
 

@@ -7,6 +7,7 @@ import { AGENT_OBJECT_PATH, agentStream, createAgentSession } from "../__tests__
 import { enrollmentRequest, recoveryRequest } from "../__tests__/agentLinkKit";
 import { namedError } from "../__tests__/identityTestKit";
 import {
+  AgentAccessPendingError,
   AgentAccountAccessIncompleteError,
   AgentAccountAccessPossibleError,
   AgentCompletionStartedError,
@@ -38,7 +39,6 @@ jest.mock("../internals/agentChannel", () => ({
   openAgentChannel: jest.fn(),
 }));
 
-const STREAM_PATH = `${AGENT_OBJECT_PATH}/0'`;
 const ledgerSync: LedgerSyncContext = {
   rootId: "root-1",
   applicationPath: "m/0'/16'/0'",
@@ -55,16 +55,16 @@ type CreateStream = (
 
 function setup(request: AgentLinkRequest = enrollmentRequest()) {
   const harness = createAgentSession();
-  let created = false;
+  let writtenPath: string | undefined;
   harness.sdk.getStreams.mockImplementation(async () =>
-    created
-      ? [agentStream(STREAM_PATH, [{ id: request.publicKey, name: request.name, permissions: 0 }])]
-      : [],
+    writtenPath === undefined
+      ? []
+      : [agentStream(writtenPath, [{ id: request.publicKey, name: request.name, permissions: 0 }])],
   );
   const createStream = (implementation: CreateStream) =>
     harness.sdk.createStreamWithDevice.mockImplementation(implementation);
-  createStream(async () => {
-    created = true;
+  createStream(async (...[, , path]) => {
+    writtenPath = path;
   });
   const marks = new Map<string, PossibleCommit>();
   const live = () => [...marks.values()].filter(mark => Date.parse(mark.keepUntil) > Date.now());
@@ -176,6 +176,10 @@ function setup(request: AgentLinkRequest = enrollmentRequest()) {
     request,
     steps,
     createStream,
+    writtenPath: () => {
+      if (writtenPath === undefined) throw new Error("The device wrote no stream");
+      return writtenPath;
+    },
   };
 }
 
@@ -203,13 +207,13 @@ describe("createAgentEnrollment", () => {
   });
 
   it("should add the agent, share account access and deliver a version 2 completion", async () => {
-    const { enrollment, session, steps, channel, sdk, marks, request } = setup();
+    const { enrollment, session, steps, channel, sdk, marks, request, writtenPath } = setup();
 
     const result = await enrollment.runDeviceSteps(session, { ...steps, ledgerSync });
     await enrollment.deliver();
 
     expect(result).toMatchObject({
-      app18: { trustchainId: "root-1", streamPath: STREAM_PATH },
+      app18: { trustchainId: "root-1", streamPath: writtenPath() },
       accountAccess: { applicationPath: "m/0'/16'/1'" },
     });
     expect(sdk.addMemberToApplicationWithDevice).toHaveBeenCalledTimes(1);
@@ -1536,11 +1540,11 @@ describe("createAgentEnrollment audit fixes", () => {
 
   describe("the stream of an App-18 record", () => {
     it("should record the stream of a write it knows done", async () => {
-      const { enrollment, session, steps, marks } = setup();
+      const { enrollment, session, steps, marks, writtenPath } = setup();
 
       await enrollment.runDeviceSteps(session, steps);
 
-      expect([...marks.values()].map(mark => mark.streamPath)).toEqual([STREAM_PATH]);
+      expect([...marks.values()].map(mark => mark.streamPath)).toEqual([writtenPath()]);
     });
 
     it("should let a removal through for a listed stream, and refuse it for a lost response", async () => {
@@ -1556,12 +1560,12 @@ describe("createAgentEnrollment audit fixes", () => {
 
       await expect(
         done.possibleCommits.hasUnlistedStreamForAgent(done.request.publicKey, "root-1", [
-          STREAM_PATH,
+          done.writtenPath(),
         ]),
       ).resolves.toBe(false);
       await expect(
         lost.possibleCommits.hasUnlistedStreamForAgent(lost.request.publicKey, "root-1", [
-          STREAM_PATH,
+          done.writtenPath(),
         ]),
       ).resolves.toBe(true);
     });
@@ -1575,6 +1579,33 @@ describe("createAgentEnrollment audit fixes", () => {
       await expect(enrollment.runDeviceSteps(session, steps)).rejects.toThrow("response lost");
 
       expect([...marks.values()].map(mark => mark.streamPath)).toEqual([undefined]);
+    });
+
+    it("should keep the record unresolved when another stream of the agent is listed instead of the created one", async () => {
+      const harness = setup();
+      const { enrollment, session, steps, sdk, createStream, marks, request } = harness;
+      const other = agentStream(`${AGENT_OBJECT_PATH}/1'`, [
+        { id: request.publicKey, name: request.name, permissions: 0 },
+      ]);
+      createStream(async () => {
+        sdk.getStreams.mockResolvedValue([other]);
+      });
+
+      await expect(enrollment.runDeviceSteps(session, steps)).rejects.toBeInstanceOf(
+        AgentStreamNotListedError,
+      );
+      expect([...marks.values()].map(mark => mark.streamPath)).toEqual([undefined]);
+
+      enrollment.close();
+      const { store, identity, possibleCommits } = harness;
+      await expect(
+        removeAgentAccess(
+          { store, session, app16: membership(), possibleCommits },
+          { identity, agentPublicKey: request.publicKey },
+        ),
+      ).rejects.toBeInstanceOf(AgentAccessPendingError);
+      expect(sdk.closeStreamWithDevice).not.toHaveBeenCalled();
+      expect(marks.size).toBe(1);
     });
   });
 
