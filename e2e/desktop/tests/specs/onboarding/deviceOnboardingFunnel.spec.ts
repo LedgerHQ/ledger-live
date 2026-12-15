@@ -21,7 +21,7 @@ test.describe("Device onboarding funnel - seeded device", () => {
   });
 
   test(
-    "Leaving from the quit confirmation brings back the QA screen",
+    "Quit confirmation - Leave goes back to the QA screen",
     { tag: FUNNEL_TAGS },
     async ({ app }) => {
       await app.deviceOnboardingQa.open();
@@ -37,7 +37,7 @@ test.describe("Device onboarding funnel - seeded device", () => {
   );
 
   test(
-    "Continuing from the quit confirmation stays in the funnel",
+    "Quit confirmation - Continue setup stays on the genuine check",
     { tag: FUNNEL_TAGS },
     async ({ app }) => {
       await app.deviceOnboardingQa.open();
@@ -63,7 +63,7 @@ test.describe("Device onboarding funnel - seeded device, OS update offered", () 
   });
 
   test(
-    "Skips the offered OS update and the genuine check succeeds",
+    "OS update offer - Skip completes the genuine check",
     { tag: FUNNEL_TAGS },
     async ({ app }) => {
       await app.deviceOnboardingQa.open();
@@ -88,10 +88,14 @@ test.describe("Device onboarding funnel - unseeded device", () => {
     mockDeviceParams: { onboarded: false },
   });
 
-  test("Leaves the funnel for the legacy onboarding", { tag: FUNNEL_TAGS }, async ({ app }) => {
-    await app.deviceOnboardingQa.open();
-    await app.deviceOnboardingQa.connect();
+  test(
+    "Unseeded device - leaves the funnel for the legacy onboarding",
+    { tag: FUNNEL_TAGS },
+    async ({ app }) => {
+      await app.deviceOnboardingQa.open();
+      await app.deviceOnboardingQa.connect();
 
-    await app.deviceOnboardingQa.expectExitedWith("legacyFallback");
-  });
+      await app.deviceOnboardingQa.expectExitedWith("legacyFallback");
+    },
+  );
 });

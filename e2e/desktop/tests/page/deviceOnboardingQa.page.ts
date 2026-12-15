@@ -8,8 +8,6 @@ const QA_SCREEN_HASH = "#/settings/developer/device-onboarding-qa";
 /** The Developer QA screen that starts the device onboarding funnel, and the funnel host it mounts. */
 export class DeviceOnboardingQaPage extends AppPage {
   private readonly connectButton = this.page.getByRole("button", { name: "Connect" });
-  private readonly funnelReadOnlyAtEntry = this.page.getByTestId("device-onboarding-qa-read-only");
-  private readonly funnelStatus = this.page.getByTestId("device-onboarding-qa-status");
   private readonly checksScreen = this.page.getByTestId("device-onboarding-checks");
   private readonly checksQuitButton = this.page.getByTestId("device-onboarding-checks-quit");
   private readonly checksStartButton = this.page.getByTestId("device-onboarding-checks-start");
@@ -42,11 +40,6 @@ export class DeviceOnboardingQaPage extends AppPage {
     await this.connectButton.click();
   }
 
-  @step("Expect the funnel to be running")
-  async expectFunnelRunning() {
-    await expect(this.funnelStatus).toContainText("running", { timeout: TIMEOUT.xlarge });
-  }
-
   @step("Expect the genuine check screen, ready to start")
   async expectChecksReady() {
     await expect(this.checksScreen).toBeVisible({ timeout: TIMEOUT.xlarge });
@@ -77,11 +70,6 @@ export class DeviceOnboardingQaPage extends AppPage {
   @step("Expect the genuine check to have succeeded")
   async expectChecksSucceeded() {
     await expect(this.checksContinueButton).toBeVisible({ timeout: TIMEOUT.xlarge });
-  }
-
-  @step("Expect the funnel to have started read-only: $0")
-  async expectReadOnlyAtEntry(readOnly: boolean) {
-    await expect(this.funnelReadOnlyAtEntry).toContainText(readOnly ? "yes" : "no");
   }
 
   @step("Close the funnel from the genuine check screen")
