@@ -399,6 +399,17 @@ describe("validateIntent", () => {
       expect(result.errors.amount?.message).toBe("NotEnoughBalance");
     });
 
+    it("errors when the memo is too long", async () => {
+      const result = await validateIntent(
+        mockAlgorandContext,
+        { ...optIn, memo: { type: "string", kind: "note", value: "a".repeat(1025) } },
+        defaultBalances,
+        { value: 1000n },
+      );
+
+      expect(result.errors.transaction?.name).toBe("AlgorandMemoExceededSizeError");
+    });
+
     it("errors when no asset is set", async () => {
       const result = await validateIntent(
         mockAlgorandContext,

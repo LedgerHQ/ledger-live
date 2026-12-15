@@ -184,5 +184,10 @@ function validateOptIn(
     errors.amount = new NotEnoughBalance();
   }
 
+  const memoValue = intent.memo?.type === "string" ? intent.memo.value : undefined;
+  if (memoValue && !validateMemo(memoValue)) {
+    errors.transaction = new AlgorandMemoExceededSizeError();
+  }
+
   return { errors, warnings: {}, estimatedFees: fees, amount: 0n, totalSpent: fees };
 }
