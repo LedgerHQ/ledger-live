@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { StyleSheet, View } from "react-native";
+import type { DeviceFlowFailure } from "@ledgerhq/live-dmk-shared";
 import type { AgentIntentId } from "@domain/entity-agent-intent";
 import {
   AGENT_INTENT_SIGN_DEVICE_CONNECTION_PARAMS,
@@ -18,9 +19,10 @@ type Props = Readonly<{
   intentId: AgentIntentId;
   target: AgentIntentSigningTarget;
   isOpen: boolean;
+  onOpened: () => void;
   onFinish: (result: AgentIntentSignIntentResult) => void;
   onInitializationFailed: () => void;
-  onCancel: () => void;
+  onCancel: (closedFailure: DeviceFlowFailure | null) => void;
   onDismissed: () => void;
 }>;
 
@@ -31,6 +33,7 @@ export function AgentIntentSignDrawer({
   intentId,
   target,
   isOpen,
+  onOpened,
   onFinish,
   onInitializationFailed,
   onCancel,
@@ -51,6 +54,13 @@ export function AgentIntentSignDrawer({
       onInitializationFailed,
       onCancel,
     });
+
+  const hasOpenedRef = useRef(false);
+  useEffect(() => {
+    if (!deviceInitializationInput || hasOpenedRef.current) return;
+    hasOpenedRef.current = true;
+    onOpened();
+  }, [deviceInitializationInput, onOpened]);
 
   if (!deviceInitializationInput) return null;
 

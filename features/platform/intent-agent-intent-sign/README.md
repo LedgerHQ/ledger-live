@@ -45,6 +45,6 @@ const { deviceInitializationInput, intent, onIntentJobComplete, onUserCancel } =
   });
 ```
 
-Closing the executor once the submit was accepted calls `onFinish` with `submitted { outcome: "pending" }`, then `onCancel`.
+`onUserCancel` forwards its argument to `onCancel` (on LWM, the error screen the user closed, if any). Closing the executor once the submit was accepted calls `onFinish` with `submitted { outcome: "pending" }` first.
 
 `./react` needs the app store to hold `agentIntentApi` from `@shared/api-services`.

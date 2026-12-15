@@ -54,6 +54,33 @@ describe("linkingOptions", () => {
   });
 });
 
+describe("linkingOptions agent intent", () => {
+  const intentId = "0f4c8f3e-6a3b-4b52-9f64-3d5f7a3c1b2e";
+  const config = linkingOptions().config as Parameters<typeof getStateFromPath>[1];
+
+  it("should open the Agent Intent list", () => {
+    const state = getStateFromPath("agent-intent", config);
+
+    const agentIntentRoute = state?.routes[0]?.state?.routes.at(-1);
+    expect(agentIntentRoute?.name).toBe(NavigatorName.AgentIntent);
+    expect(agentIntentRoute?.state?.routes.map(route => route.name)).toEqual([
+      ScreenName.AgentIntent,
+    ]);
+  });
+
+  it("should open the request above the Agent Intent list", () => {
+    const state = getStateFromPath(`agent-intent/intents/${intentId}`, config);
+
+    const agentIntentRoute = state?.routes[0]?.state?.routes.at(-1);
+    expect(agentIntentRoute?.name).toBe(NavigatorName.AgentIntent);
+    expect(agentIntentRoute?.state?.routes.map(route => route.name)).toEqual([
+      ScreenName.AgentIntent,
+      ScreenName.AgentIntentRequest,
+    ]);
+    expect(agentIntentRoute?.state?.routes.at(-1)?.params).toEqual({ intentId });
+  });
+});
+
 describe("getOnboardingLinkingOptions", () => {
   it("should route sync-onboarding to the legacy onboarding BLE pairing flow when device onboarding is off", () => {
     const config = getOnboardingLinkingOptions({
