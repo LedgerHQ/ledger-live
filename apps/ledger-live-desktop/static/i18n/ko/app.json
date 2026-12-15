@@ -8249,18 +8249,11 @@
       "title" : "죄송하지만, 수수료를 충당할 자금이 부족합니다",
       "description" : "계정에 자금이 충분한지 확인해 주세요."
     },
-    "NotEnoughBalanceSwap" : {
-      "title" : "죄송합니다. 네트워크 수수료를 포함한 잔액이 부족합니다. 금액을 조정하거나 잔액을 확인하세요",
-      "description" : "계정에 자금이 충분한지 확인해 주세요."
-    },
     "NotEnoughBalanceBecauseDestinationNotCreated" : {
       "title" : "수취인 주소가 비활성화되어 있습니다. 활성화하려면 최소 {{minimalAmount}}를 보내주세요"
     },
     "NotEnoughGas" : {
       "title" : "{{cryptoName}} 네트워크에서 트랜잭션 수수료를 지불하려면 계정에 {{fees}} {{ticker}}(이)가 필요합니다.  <link0>{{ticker}}(을)를 구매</link0>하거나 계정에 추가 입금하세요."
-    },
-    "NotEnoughGasSwap" : {
-      "title" : "{{cryptoName}} 네트워크에서 스왑하려면 네트워크 수수료 명목으로 {{fees}} {{ticker}}가 필요합니다. <link0>{{ticker}} 구매</link0>"
     },
     "TronEmptyAccount" : {
       "title" : "TRC20 토큰 수령을 활성화하려면 먼저 최소 0.1 TRX를 이 주소로 보내야 합니다. <link0>자세히 알아보기</link0>"
@@ -8816,9 +8809,6 @@
     },
     "SwapExchangeRateAmountTooHigh" : {
       "title" : "금액은 {{maxAmountFromFormatted}}보다 적어야 합니다"
-    },
-    "SwapExchangeRateAmountTooLowOrTooHigh" : {
-      "title" : "이용 불가 금액. 값을 수정하세요."
     },
     "PolkadotElectionClosed" : {
       "title" : "검증인 선출을 종료해야 합니다"
