@@ -286,6 +286,166 @@ describe("useCardAssetsViewModel", () => {
     expect(result.current.dialogState).toBe("manage");
   });
 
+  it("should accept a move it applies, so the list keeps the new order", async () => {
+    stubWallets({
+      wallets: [
+        {
+          id: "w-usdc",
+          addressId: "address-usdc",
+          balance: "1",
+          currency: "usdc",
+          network: "ethereum",
+        },
+        {
+          id: "w-btc",
+          addressId: "address-btc",
+          balance: "1",
+          currency: "btc",
+          network: "bitcoin",
+        },
+      ],
+    });
+    const { result } = renderViewModel();
+    let answer: boolean | undefined;
+
+    await act(async () => {
+      answer = await result.current.onMoveAsset("w-btc", 0);
+    });
+
+    expect(answer).toBe(true);
+  });
+
+  it("should reject a move it cannot save, without changing the order or calling the provider", async () => {
+    stubWallets({
+      wallets: [
+        {
+          id: "w-usdc",
+          addressId: "address-usdc",
+          balance: "1",
+          currency: "usdc",
+          network: "ethereum",
+        },
+        { id: "w-btc", addressId: undefined, balance: "1", currency: "btc", network: "bitcoin" },
+      ],
+    });
+    const { result } = renderViewModel();
+    let answer: boolean | undefined;
+
+    await act(async () => {
+      answer = await result.current.onMoveAsset("w-btc", 0);
+    });
+
+    expect(answer).toBe(false);
+    expect(result.current.rows.map(row => row.id)).toEqual(["w-usdc", "w-btc"]);
+    expect(result.current.reorderingAssetIds.size).toBe(0);
+    expect(mockUpdateCardWalletPriorities).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["refuses the order", () => mockUnwrapUpdate.mockResolvedValue({ success: false })],
+    ["cannot be reached", () => mockUnwrapUpdate.mockRejectedValue(new Error("offline"))],
+  ])(
+    "should report a move as not applied and roll it back when the provider %s",
+    async (_case, arrange) => {
+      arrange();
+      stubWallets({
+        wallets: [
+          {
+            id: "w-usdc",
+            addressId: "address-usdc",
+            balance: "1",
+            currency: "usdc",
+            network: "ethereum",
+          },
+          {
+            id: "w-btc",
+            addressId: "address-btc",
+            balance: "1",
+            currency: "btc",
+            network: "bitcoin",
+          },
+        ],
+      });
+      const { result } = renderViewModel();
+      let answer: boolean | undefined;
+
+      await act(async () => {
+        answer = await result.current.onMoveAsset("w-btc", 0);
+      });
+
+      expect(answer).toBe(false);
+      expect(result.current.rows.map(row => row.id)).toEqual(["w-usdc", "w-btc"]);
+    },
+  );
+
+  it("should keep a newer move when an older save fails, and report the older one as applied", async () => {
+    let failOlderSave: ((error: Error) => void) | undefined;
+    mockUnwrapUpdate
+      .mockReturnValueOnce(
+        new Promise((_resolve, reject) => {
+          failOlderSave = reject;
+        }),
+      )
+      .mockResolvedValueOnce({ success: true });
+    stubWallets({
+      wallets: [
+        {
+          id: "w-usdc",
+          addressId: "address-usdc",
+          balance: "1",
+          currency: "usdc",
+          network: "ethereum",
+        },
+        {
+          id: "w-btc",
+          addressId: "address-btc",
+          balance: "1",
+          currency: "btc",
+          network: "bitcoin",
+        },
+        { id: "w-sol", addressId: "address-sol", balance: "1", currency: "sol", network: "solana" },
+      ],
+    });
+    const { result } = renderViewModel();
+    let olderAnswer: Promise<boolean> | undefined;
+
+    act(() => {
+      olderAnswer = result.current.onMoveAsset("w-btc", 0);
+    });
+    await act(() => result.current.onMoveAsset("w-sol", 0));
+    let resolvedOlderAnswer: boolean | undefined;
+    expect(failOlderSave).toBeDefined();
+    await act(async () => {
+      failOlderSave?.(new Error("offline"));
+      resolvedOlderAnswer = await olderAnswer;
+    });
+
+    expect(resolvedOlderAnswer).toBe(true);
+    expect(result.current.rows.map(row => row.id)).toEqual(["w-sol", "w-btc", "w-usdc"]);
+  });
+
+  it("should reject a move to an index outside the list", async () => {
+    stubWallets({
+      wallets: [
+        {
+          id: "w-usdc",
+          addressId: "address-usdc",
+          balance: "1",
+          currency: "usdc",
+          network: "ethereum",
+        },
+      ],
+    });
+    const { result } = renderViewModel();
+    let answer: boolean | undefined;
+
+    await act(async () => {
+      answer = await result.current.onMoveAsset("w-usdc", 3);
+    });
+
+    expect(answer).toBe(false);
+  });
+
   it("should send every linked wallet in its new order when an asset is reordered", async () => {
     stubWallets({
       wallets: [
