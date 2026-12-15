@@ -17,6 +17,7 @@ import {
 } from "./seededTracking";
 
 jest.mock("@shared/analytics", () => ({
+  ...jest.requireActual("@shared/analytics"),
   track: jest.fn(),
   trackPage: jest.fn(),
   getPreviousTrackingPage: jest.fn(() => "Pairing"),

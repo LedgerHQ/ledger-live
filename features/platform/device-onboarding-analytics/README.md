@@ -19,7 +19,7 @@ The app owns the screens and decides when to track. This package owns what is se
   the karaoke events.
 - `setupPage`, `setupSuccessPages`: the device setup pages read from the onboarding machine state.
 - `toSeededResult`, `toFirmwareUpdateAvailability`: the funnel result read from the onboarding machine context.
-  A host whose global `platform` property is not the plan's passes `platform`, which every seeded event then carries.
+  A host whose global `platform` property is not the plan's passes `platform`: every seeded event carries it and it wins over the app's extras (`overrideExtraProps` of `@shared/analytics`).
 - `deviceOnboardingTraits`: the `deviceOnboarding` flag (`enabled` and each param) sent as user properties.
 
 All events are sent with `@shared/analytics`.

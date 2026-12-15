@@ -1,4 +1,4 @@
-import { getPreviousTrackingPage, track, trackPage } from "@shared/analytics";
+import { getPreviousTrackingPage, overrideExtraProps, track, trackPage } from "@shared/analytics";
 import { SeedPath, type DeviceOnboardingContext } from "@features/platform-device-onboarding";
 
 export type TrackingProps = Readonly<Record<string, string | number>>;
@@ -87,7 +87,7 @@ export type DeviceVersions = Readonly<{
   firmwareVersion?: string | null;
 }>;
 
-/** Set by a host whose global `platform` property is not the one the tracking plan expects. */
+/** Set by a host whose global `platform` is not the plan's: it wins over the app's extras. */
 export type FunnelPlatform = Readonly<{ platform?: string }>;
 
 export function deviceVersionProps({
@@ -108,7 +108,7 @@ export function seededProps(
   versions: DeviceVersions & FunnelPlatform = {},
 ): FunnelProps {
   return {
-    ...(versions.platform ? { platform: versions.platform } : {}),
+    ...(versions.platform ? overrideExtraProps({ platform: versions.platform }, ["platform"]) : {}),
     sourceFlow: "onboarding",
     "onboarding type": "seeded device",
     seedConfiguration: "already_seeded",
