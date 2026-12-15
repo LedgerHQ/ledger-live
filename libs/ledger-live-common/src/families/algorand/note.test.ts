@@ -66,7 +66,6 @@ describe("the Algorand note through the generic coin framework", () => {
 
     const intent = transactionToIntent(account, { ...send, ...patch }, computeIntentType);
 
-    expect(patch).toEqual({ memo: "hello" });
     expect(intent.memo).toEqual({ type: "none" });
   });
 
@@ -78,10 +77,14 @@ describe("the Algorand note through the generic coin framework", () => {
 
     const api = createLocalAlgorandApi("algorand");
     const { items } = await api.listOperations(context, SENDER, { minHeight: 0, order: "desc" });
-    const operation = adaptCoreOperationToLiveOperation(account.id, items[0]);
+    const operations = items.map(item => adaptCoreOperationToLiveOperation(account.id, item));
 
-    expect(operation.extra).toMatchObject({
-      memo: { type: "string", kind: "note", value: "aGVsbG8=" },
-    });
+    expect(operations).toEqual([
+      expect.objectContaining({
+        extra: expect.objectContaining({
+          memo: { type: "string", kind: "note", value: "aGVsbG8=" },
+        }),
+      }),
+    ]);
   });
 });

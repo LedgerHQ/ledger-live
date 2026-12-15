@@ -15,7 +15,7 @@ test("returns the refusal status word as a signature when the user refuses on th
     `),
   );
 
-  const { signature } = await new Algorand(transport).sign("44'/283'/0'/0/0", "abcd");
-
-  expect(signature).toEqual(Buffer.from("6986", "hex"));
+  await expect(new Algorand(transport).sign("44'/283'/0'/0/0", "abcd")).resolves.toEqual({
+    signature: Buffer.from("6986", "hex"),
+  });
 });
