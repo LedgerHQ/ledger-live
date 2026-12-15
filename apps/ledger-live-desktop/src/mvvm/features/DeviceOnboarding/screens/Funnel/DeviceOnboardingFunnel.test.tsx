@@ -124,6 +124,17 @@ describe("DeviceOnboardingFunnel", () => {
       expect(run.send).toHaveBeenCalledWith({ type: "QUIT" });
     });
 
+    it("should hold the checks screen across transient machine states without flashing Connecting (US-04)", () => {
+      const { rerenderWith } = renderFunnel(fakeRun({ state: "checks.checksIdle" }));
+      expect(screen.getByTestId("device-onboarding-checks")).toBeVisible();
+
+      rerenderWith(fakeRun({ state: "readingState" }));
+      expect(screen.getByTestId("device-onboarding-checks")).toBeVisible();
+
+      rerenderWith(fakeRun({ state: "quitting" }));
+      expect(screen.getByTestId("device-onboarding-checks")).toBeVisible();
+    });
+
     it("should reconnect the device that dropped by its id", () => {
       const run = fakeRun({ state: "checks.checksIdle" });
       const { rerenderWith } = renderFunnel(run);
@@ -181,6 +192,20 @@ describe("DeviceOnboardingFunnel", () => {
       } finally {
         jest.useRealTimers();
       }
+    });
+
+    it("should close the funnel from the post-update power-on sheet when the run cannot abort the reconnect", () => {
+      const run = fakeRun({
+        state: "awaitingSessionAfterFirmwareUpdate",
+        abortFirmwareReconnect: undefined,
+      });
+      const { props } = renderFunnel(run);
+
+      const powerOnSheet = screen.getByTestId("device-onboarding-power-on-sheet");
+      fireEvent.click(within(powerOnSheet).getByRole("button", { name: /close/i }));
+
+      expect(props.onClose).toHaveBeenCalled();
+      expect(run.send).not.toHaveBeenCalled();
     });
 
     it("should show the power-on sheet and then the failed sheet while waiting for an updated device", () => {
@@ -360,6 +385,33 @@ describe("DeviceOnboardingFunnel", () => {
     });
   });
 
+  describe("seeded device quit", () => {
+    it("sends QUIT from the close button, then returns to QA from the done machine", () => {
+      const seededContext = {
+        onboardedOnEntry: true,
+        currentSetupStep: "PIN",
+      } as unknown as FakeRun["context"];
+      const onDismissFunnel = jest.fn();
+      const run = fakeRun({ state: "setup.inProgress", context: seededContext });
+      const { rerenderWith } = renderFunnel(run, { applyExits: false, onDismissFunnel });
+
+      fireEvent.click(screen.getByRole("button", { name: "Close" }));
+      fireEvent.click(screen.getByTestId("device-onboarding-quit-confirmation-leave"));
+
+      expect(run.send).toHaveBeenCalledTimes(1);
+      expect(run.send).toHaveBeenCalledWith({ type: "QUIT" });
+      expect(onDismissFunnel).not.toHaveBeenCalled();
+
+      rerenderWith(fakeRun({ state: "done", context: seededContext, send: run.send }));
+      fireEvent.click(screen.getByRole("button", { name: "Close" }));
+      fireEvent.click(screen.getByTestId("device-onboarding-quit-confirmation-leave"));
+
+      expect(run.send).toHaveBeenCalledTimes(1);
+      expect(onDismissFunnel).toHaveBeenCalledTimes(1);
+      expect(mockNavigate).not.toHaveBeenCalled();
+    });
+  });
+
   describe("os update and apps restore", () => {
     const nanoSession: DeviceOnboardingSessionDevice = {
       name: "My Nano",
@@ -499,12 +551,151 @@ describe("DeviceOnboardingFunnel", () => {
       const flow = updateFlow({ phase: "listing", isLocked: true });
       render(
         hostFunnelElement(flow, nanoSession, null, {
-          state: "awaitingUnlock",
+          state: "deviceLocked",
         }),
       );
 
       expect(screen.queryByTestId("device-onboarding-unlock-sheet")).toBeNull();
       expect(screen.getByTestId("apps-restore-dialog")).toBeVisible();
+    });
+  });
+
+  describe("unseeded device", () => {
+    const unseededContext = { onboardedOnEntry: false } as FakeRun["context"];
+
+    it("should offer the unseeded intro before the genuine check", () => {
+      renderFunnel(fakeRun({ state: "awaitingStart", context: unseededContext }));
+
+      expect(screen.getByTestId("device-onboarding-karaoke")).toBeVisible();
+      expect(screen.queryByTestId("device-onboarding-checks")).toBeNull();
+    });
+
+    it("should offer Retry instead of the retained intro when the device drops during the intro", () => {
+      const { props, rerenderWith } = renderFunnel(
+        fakeRun({ state: "awaitingStart", context: unseededContext }),
+      );
+
+      rerenderWith(fakeRun({ state: "awaitingSession", context: unseededContext }));
+
+      expect(screen.queryByTestId("device-onboarding-karaoke")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+      expect(props.onRetry).toHaveBeenCalled();
+    });
+
+    it("should show Connecting, not Failed, while Retry reconnects a device that dropped during the intro", () => {
+      const run = fakeRun({ state: "awaitingStart", context: unseededContext });
+      const { rerenderWith } = renderFunnel(run, { onRetry: undefined });
+
+      rerenderWith(
+        fakeRun({ state: "awaitingSession", context: unseededContext, connect: run.connect }),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+      expect(run.connect).toHaveBeenCalled();
+
+      rerenderWith(
+        fakeRun({
+          state: "awaitingSession",
+          context: unseededContext,
+          status: "connecting",
+          connect: run.connect,
+        }),
+      );
+
+      expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+      expect(screen.getByText("Connecting to your device")).toBeVisible();
+    });
+
+    it("should show the setup screen while an unseeded device is in its setup steps", () => {
+      renderFunnel(fakeRun({ state: "deviceSetup.pin", context: unseededContext }));
+
+      expect(screen.getByTestId("device-onboarding-setup")).toBeVisible();
+      expect(screen.queryByTestId("device-onboarding-checks")).toBeNull();
+    });
+
+    it("should send CONTINUE automatically when checks succeed on an unseeded run", () => {
+      const run = fakeRun({ state: "checks.checksSucceeded", context: unseededContext });
+      renderFunnel(run);
+
+      expect(run.send).toHaveBeenCalledWith({ type: "CONTINUE" });
+      expect(run.send).toHaveBeenCalledTimes(1);
+    });
+
+    it("should reconnect via Setup ReconnectSheet when an unseeded device drops during PIN", () => {
+      const pinRun = fakeRun({ state: "deviceSetup.pin", context: unseededContext });
+      const { rerenderWith } = renderFunnel(pinRun);
+
+      const droppedRun = fakeRun({
+        state: "awaitingSession",
+        context: unseededContext,
+        connect: pinRun.connect,
+      });
+      rerenderWith(droppedRun);
+
+      expect(pinRun.connect).toHaveBeenCalledWith("nano-x-id");
+      expect(screen.getByTestId("device-onboarding-reconnecting-sheet")).toBeVisible();
+      expect(screen.queryByTestId("device-onboarding-power-on-sheet")).toBeNull();
+    });
+
+    it("should keep the funnel power-on sheet when a seeded device drops during checks", () => {
+      const seededContext = { onboardedOnEntry: true } as FakeRun["context"];
+      const checksRun = fakeRun({ state: "checks.checksIdle", context: seededContext });
+      const { rerenderWith } = renderFunnel(checksRun);
+
+      rerenderWith(
+        fakeRun({
+          state: "awaitingSession",
+          context: seededContext,
+          connect: checksRun.connect,
+        }),
+      );
+
+      expect(screen.getByTestId("device-onboarding-power-on-sheet")).toBeVisible();
+      expect(screen.queryByTestId("device-onboarding-reconnecting-sheet")).toBeNull();
+    });
+
+    it("should keep Setup and show the failed reconnect sheet when an unseeded drop errors", () => {
+      const pinRun = fakeRun({ state: "deviceSetup.pin", context: unseededContext });
+      const { rerenderWith } = renderFunnel(pinRun);
+
+      rerenderWith(
+        fakeRun({
+          state: "awaitingSession",
+          context: unseededContext,
+          error: "unknown-error",
+          connect: pinRun.connect,
+        }),
+      );
+
+      expect(screen.getByTestId("device-onboarding-reconnect-failed-sheet")).toBeVisible();
+      expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    });
+  });
+
+  describe("first connection and unhandled errors", () => {
+    it("should stay on Connecting instead of flashing Synchronizing on the first connection", () => {
+      const { rerenderWith } = renderFunnel(fakeRun({ state: null, liveDevice: null }));
+
+      expect(screen.getByText("Connecting to your device")).toBeVisible();
+
+      rerenderWith(fakeRun({ state: "readingState", liveDevice: nanoX }));
+      expect(screen.getByText("Connecting to your device")).toBeVisible();
+      expect(screen.queryByTestId("device-onboarding-checks")).toBeNull();
+
+      rerenderWith(fakeRun({ state: "routing", liveDevice: nanoX }));
+      expect(screen.getByText("Connecting to your device")).toBeVisible();
+      expect(screen.queryByTestId("device-onboarding-checks")).toBeNull();
+    });
+
+    it("should show Failed with Retry when an unhandled error occurs after the device is known", () => {
+      const run = fakeRun({ state: "checks.checksIdle", error: "unknown-error" });
+      renderFunnel(run, { onRetry: undefined });
+
+      const retryButton = screen.getByRole("button", { name: "Retry" });
+      expect(retryButton).toBeVisible();
+      fireEvent.click(retryButton);
+
+      expect(run.connect).toHaveBeenCalledTimes(1);
+      expect(run.connect).toHaveBeenCalledWith();
     });
   });
 });

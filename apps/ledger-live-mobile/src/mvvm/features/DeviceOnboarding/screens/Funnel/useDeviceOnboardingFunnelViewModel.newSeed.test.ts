@@ -518,7 +518,7 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
     const { result } = renderFunnel();
     const preventDefault = jest.fn();
 
-    act(() => setupOf(result.current).onQuit());
+    act(() => setupOf(result.current).onQuit?.());
     expect(result.current.quitConfirmation?.isOpen).toBe(true);
 
     act(() => {

@@ -1,5 +1,5 @@
 import React from "react";
-import { FlowScreen } from "@features/flow-device-onboarding/native";
+import { FlowScreen } from "@features/flow-device-onboarding";
 import { WithDeviceOnboardingFlowPorts } from "LLM/features/DeviceOnboarding/ports/WithDeviceOnboardingFlowPorts";
 import { useDeviceOnboardingFunnelViewModel } from "./useDeviceOnboardingFunnelViewModel";
 import { useFlowModel } from "./useFlowModel";

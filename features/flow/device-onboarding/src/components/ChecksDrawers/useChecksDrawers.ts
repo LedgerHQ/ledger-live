@@ -409,6 +409,7 @@ export function useChecksDrawers({
 }: ChecksDrawerInput): ChecksDrawerProps & {
   headerQuitHidden: boolean;
   reopenFirmwareOffer: () => void;
+  requestUpdate: () => void;
   updateStep: UpdateStep | null;
 } {
   const suspendSheets = input.suspendSheets ?? false;
@@ -431,8 +432,9 @@ export function useChecksDrawers({
 
   return {
     ...errorDrawers,
-    headerQuitHidden: offered && !offerDismissed,
+    headerQuitHidden: offered && !offerDismissed && ports.firmwareOfferCoversHeader !== false,
     reopenFirmwareOffer: () => setDismissedOfferKey(null),
+    requestUpdate,
     updateStep: toUpdateStep(
       offered,
       offerOpen,
