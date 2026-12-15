@@ -1320,7 +1320,25 @@ describe("StakePosition", () => {
       await expect(answer).resolves.toEqual({ action: null });
     });
 
+    it("should wait for the sync, which may show the stake already withdrawn", async () => {
+      serveStakes(address => [
+        stakeRow(address, { status: "deactivated", stakedBalance: 1.5 * SOL }),
+      ]);
+      const account = solanaAccount({ delegations: [], unbondings: [deactivatedPosition()] });
+      syncState = { [account.id]: { pending: true, error: null } };
+      const { openFromAccount } = setup({ account });
+
+      openFromAccount();
+      await findDetails();
+      expect(screen.queryByRole("button", { name: "Reactivate" })).toBeNull();
+
+      setSyncState({ [account.id]: { pending: false, error: null } });
+
+      expect(await screen.findByRole("button", { name: "Reactivate" })).toBeEnabled();
+    });
+
     it.each([
+      ["lacks the stake authority", { canStake: false }],
       ["holds neither authority", { canStake: false, canWithdraw: false }],
       ["names no validator", { validatorAddress: "" }],
     ])("should not be offered when the stake %s", async (_, overrides) => {

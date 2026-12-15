@@ -1,10 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import {
-  canActivateStake,
-  findSolanaStakingPosition,
-} from "@ledgerhq/live-common/families/solana/logic";
+import { findSolanaStakingPosition } from "@ledgerhq/live-common/families/solana/logic";
 import { useSolanaStakesWithMeta } from "@ledgerhq/live-common/families/solana/react";
 import type {
   SolanaAccount,
@@ -51,6 +48,7 @@ import type { RootStackParamList } from "~/components/RootNavigator/types/RootNa
 import { NavigatorName, ScreenName } from "~/const";
 import { getCountryLocale } from "~/helpers/getStakeLabelLocaleBased";
 import { useMaybeAccountName } from "~/reducers/wallet";
+import { canActivateStake } from "./canActivateStake";
 import type { ExitTransactionProps, PreparedExit } from "./ExitTransaction";
 import { toStakePositionSnapshot } from "./solanaStakePosition";
 import { useExitReconciliation } from "./useExitReconciliation";
@@ -409,11 +407,12 @@ export function useSolanaStakePositionSheetViewModel({
 
   // A deactivated stake is delegated again by the Activate flow of the account screen, which the
   // request leaves to: the sheet closes without an action, as for any other close. As the exit,
-  // it waits for the reconciliation of the user's own transaction, and only an open request can leave.
+  // it waits for the sync, which may show the stake already withdrawn, and only an open request
+  // can leave.
   const stakeWithMeta = stakesWithMeta.find(({ stake }) => stake.positionId === request.positionId);
   const reactivate =
     phase === "open" &&
-    !isReconciling &&
+    !isSyncing &&
     !isAccountRemoved &&
     stakeWithMeta &&
     canActivateStake(stakeWithMeta.stake)
