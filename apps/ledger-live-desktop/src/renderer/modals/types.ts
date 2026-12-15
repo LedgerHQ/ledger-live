@@ -16,7 +16,6 @@ import { Props as ErrorProps } from "./ErrorModal";
 import { ModalStartStakeProps } from "./StartStake";
 import type { CoinModalsData } from "../families/modals-loaders";
 import { Language } from "~/config/languages";
-import { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
 
 /**
  * the modals data type are all defined by a key value map,
@@ -52,9 +51,6 @@ export type GlobalModalData = {
     token: TokenCurrency;
   };
   MODAL_LOTTIE_DEBUGGER: undefined;
-  MODAL_CREATE_LOCAL_APP: {
-    manifest?: LiveAppManifest;
-  };
   MODAL_EXPORT_OPERATIONS: undefined;
   MODAL_START_STAKE: ModalStartStakeProps;
   MODAL_SIGN_TRANSACTION: SignTransactionData;
