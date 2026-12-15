@@ -24,7 +24,7 @@ export async function buildSigner(): Promise<StellarSigner> {
 
   return {
     getPublicKey: async (_path: string, _display?: boolean) => ({ rawPublicKey }),
-    getAddress: async (path: string, _options?: { verify?: boolean; derivationMode?: string }) => ({
+    getAddress: async (path: string, _options?: { verify?: boolean }) => ({
       path,
       address,
       publicKey: address,

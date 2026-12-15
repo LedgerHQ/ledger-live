@@ -111,11 +111,7 @@ export function deriveOnTransport(runDeviceJob: RunDeviceJob): DeriveAccount {
           const res = await settledThenAborted(
             defer(() =>
               runnerOf(signal)(transport =>
-                from(
-                  Promise.resolve(
-                    getAddress(transport, { currency, path: seedPath, derivationMode }),
-                  ),
-                ),
+                from(Promise.resolve(getAddress(transport, { currency, path: seedPath }))),
               ),
             ),
             signal,

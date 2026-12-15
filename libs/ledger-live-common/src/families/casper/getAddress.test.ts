@@ -56,7 +56,6 @@ describe("getAddress resolver", () => {
       path: mockPath,
       verify: false,
       currency: mockCurrency,
-      derivationMode: mockDerivationMode,
     });
 
     expect(mockSigner.getAddressAndPubKey).toHaveBeenCalledWith(mockPath);
@@ -76,7 +75,6 @@ describe("getAddress resolver", () => {
       path: mockPath,
       verify: true,
       currency: mockCurrency,
-      derivationMode: mockDerivationMode,
     });
 
     expect(mockSigner.showAddressAndPubKey).toHaveBeenCalledWith(mockPath);
@@ -96,7 +94,6 @@ describe("getAddress resolver", () => {
       path: mockPath,
       verify: false,
       currency: mockCurrency,
-      derivationMode: mockDerivationMode,
     });
 
     expect(result).toEqual({
@@ -115,7 +112,6 @@ describe("getAddress resolver", () => {
         path: mockPath,
         verify: false,
         currency: mockCurrency,
-        derivationMode: mockDerivationMode,
       }),
     ).rejects.toThrow("Device disconnected");
   });

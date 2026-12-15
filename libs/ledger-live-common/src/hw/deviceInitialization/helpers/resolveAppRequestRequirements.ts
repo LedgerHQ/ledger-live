@@ -29,7 +29,6 @@ export type ResolvedAppRequirements = {
 export async function resolveAppRequestRequirements(
   appRequest: AppRequestInput,
 ): Promise<ResolvedAppRequirements> {
-  let derivationMode;
   let derivationPath;
 
   const {
@@ -73,7 +72,6 @@ export async function resolveAppRequestRequirements(
   let extra;
 
   if (account) {
-    derivationMode = account.derivationMode;
     derivationPath = account.freshAddressPath;
     const m = await loadAccountModuleForFamily(account.currency.family);
 
@@ -82,11 +80,10 @@ export async function resolveAppRequestRequirements(
     }
   } else {
     const modes = getDerivationModesForCurrency(currency);
-    derivationMode = modes[modes.length - 1];
     derivationPath = runDerivationScheme(
       getDerivationScheme({
         currency,
-        derivationMode,
+        derivationMode: modes[modes.length - 1],
       }),
       currency,
     );
@@ -97,7 +94,6 @@ export async function resolveAppRequestRequirements(
     dependencies,
     requireLatestFirmware,
     requiresDerivation: {
-      derivationMode,
       path: derivationPath,
       currencyId: currency.id,
       ...extra,

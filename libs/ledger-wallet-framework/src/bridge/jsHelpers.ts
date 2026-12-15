@@ -401,7 +401,6 @@ const deriveAtIndex = async (
     res = await getAddressWrapper(getAddressFn)(deviceId, {
       currency,
       path: freshAddressPath,
-      derivationMode,
     });
     derivationsCache[cacheKey] = res;
   }
@@ -592,7 +591,6 @@ export const makeScanAccounts =
                 result = await getAddressFn(deviceId, {
                   currency,
                   path,
-                  derivationMode,
                 });
 
                 derivationsCache[seedCacheKey] = result;

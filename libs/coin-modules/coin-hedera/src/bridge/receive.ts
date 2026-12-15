@@ -19,7 +19,6 @@ export const receive =
       void (async function () {
         try {
           const r = await getAddress(deviceId, {
-            derivationMode: account.derivationMode as DerivationMode,
             currency: account.currency,
             path: account.freshAddressPath,
             segwit: isSegwitDerivationMode(account.derivationMode as DerivationMode),

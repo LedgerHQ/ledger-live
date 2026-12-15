@@ -39,7 +39,6 @@ describe("getAddress resolver", () => {
         explorerViews: [],
       },
       path: "44'/784'/0'/0'/0'",
-      derivationMode: "sui",
     });
 
     expect(result).toEqual({
@@ -79,7 +78,6 @@ describe("getAddress resolver", () => {
           explorerViews: [],
         },
         path: "44'/784'/0'/0'/0'",
-        derivationMode: "sui",
       }),
     ).rejects.toThrow("Failed to get address from device");
   });
@@ -114,7 +112,6 @@ describe("getAddress resolver", () => {
           explorerViews: [],
         },
         path: "44'/784'/0'/0'/0'",
-        derivationMode: "sui",
       }),
     ).rejects.toThrow("Failed to get address from device");
   });

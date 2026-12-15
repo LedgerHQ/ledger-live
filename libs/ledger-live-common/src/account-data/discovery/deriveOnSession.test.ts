@@ -148,7 +148,6 @@ describe("deriveOnTransport with the family resolver", () => {
     expect(getAddress).toHaveBeenCalledWith(anyTransport, {
       currency: ethereum,
       path: "44'/60'/0'/0/0",
-      derivationMode: "",
     });
     expect(descriptor).toEqual({
       purpose: "account",
@@ -171,7 +170,6 @@ describe("deriveOnTransport with the family resolver", () => {
     expect(getAddress).toHaveBeenCalledWith(anyTransport, {
       currency: ton,
       path: "44'/607'/0'/0'/2'/0'",
-      derivationMode: "ton",
     });
     expect(descriptor).toEqual({
       purpose: "account",

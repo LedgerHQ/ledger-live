@@ -22,7 +22,6 @@ const buildRecordedDeviceSigner = ({ accounts }: DeviceChainFixture): CoinFramew
     return cosmosResolver((_id, job) => job(signer))("device", {
       currency,
       path,
-      derivationMode: "",
     });
   },
   context: (_deviceId, fn) => fn(NO_SIGNER),

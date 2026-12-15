@@ -51,7 +51,6 @@ const kaspaIterateResultBuilder = (getAddressFn: GetAddressFn) => () =>
       index,
       derivationsCache,
       derivationScheme,
-      derivationMode,
       currency,
       deviceId,
     }: {
@@ -71,7 +70,6 @@ const kaspaIterateResultBuilder = (getAddressFn: GetAddressFn) => () =>
         res = await getAddressWrapper(getAddressFn)(deviceId, {
           currency,
           path: freshAddressPath,
-          derivationMode,
         });
         derivationsCache[freshAddressPath] = res;
       }

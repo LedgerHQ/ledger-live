@@ -1,5 +1,5 @@
 import { Observable, throwError } from "rxjs";
-import { type DerivationMode, DeviceInfo, FirmwareUpdateContext } from "@ledgerhq/types-live";
+import { DeviceInfo, FirmwareUpdateContext } from "@ledgerhq/types-live";
 import type { AppOp, SkippedAppOp } from "../apps/types";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { withDevice } from "./deviceAccess";
@@ -53,7 +53,6 @@ export type DeviceDeprecationScreenRules = {
 export type RequiresDerivation = {
   currencyId: string;
   path: string;
-  derivationMode?: DerivationMode;
   forceFormat?: string;
 };
 export type Input = {

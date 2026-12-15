@@ -55,7 +55,6 @@ describe("polkadot setup createSigner", () => {
     const result = await resolve("device", {
       currency: getCryptoCurrencyById("assethub_polkadot"),
       path: "44'/354'/0'/0'/0'",
-      derivationMode: "polkadotbip44",
     });
 
     expect(result).toEqual({

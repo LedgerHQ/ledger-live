@@ -1,6 +1,5 @@
 import { from } from "rxjs";
 import { mergeMap, map } from "rxjs/operators";
-import { asDerivationMode } from "@ledgerhq/ledger-wallet-framework/derivation";
 import { withDevice } from "@ledgerhq/live-common/hw/deviceAccess";
 import getAddress from "@ledgerhq/live-common/hw/getAddress/index";
 import {
@@ -15,7 +14,6 @@ export type GetAddressJobOpts = CurrencyCommonOpts &
   DeviceCommonOpts &
   Partial<{
     path?: string;
-    derivationMode?: string;
     verify?: boolean;
   }>;
 
@@ -28,11 +26,6 @@ export default {
       name: "path",
       type: String,
       desc: "HDD derivation path",
-    },
-    {
-      name: "derivationMode",
-      type: String,
-      desc: "derivationMode to use",
     },
     {
       name: "verify",
@@ -57,7 +50,6 @@ export default {
             getAddress(t, {
               currency,
               path: arg.path as string,
-              derivationMode: asDerivationMode(arg.derivationMode || ""),
               verify: arg.verify,
             }),
           ).pipe(map(result => JSON.stringify(result))),

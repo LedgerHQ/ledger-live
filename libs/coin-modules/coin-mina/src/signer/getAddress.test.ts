@@ -2,7 +2,6 @@ import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currenc
 import { UserRefusedAddress } from "@ledgerhq/ledger-wallet-framework/errors";
 import { GetAddressOptions } from "@ledgerhq/ledger-wallet-framework/derivation";
 import { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
-import { DerivationMode } from "@ledgerhq/types-live";
 import { MinaSigner } from "../types/signer";
 import resolver from "./getAddress";
 
@@ -14,7 +13,6 @@ describe("Mina getAddress resolver", () => {
   };
   const commonOptions = {
     currency: getCryptoCurrencyById("mina"),
-    derivationMode: "minabip44" as DerivationMode,
   };
 
   const mockSignerContext: SignerContext<MinaSigner> = jest.fn(async (_deviceId, callback) => {

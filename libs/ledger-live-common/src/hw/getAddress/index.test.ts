@@ -24,7 +24,6 @@ describe("getAddress", () => {
     await getAddress(transport, {
       currency: getCryptoCurrencyById(id),
       path: "44'/133'/0'/0/0",
-      derivationMode: "",
     });
 
     expect(mockedLoadSetupForFamily).toHaveBeenCalledWith("zcash");
@@ -35,7 +34,6 @@ describe("getAddress", () => {
     await getAddress(transport, {
       currency: getCryptoCurrencyById("bitcoin"),
       path: "84'/0'/0'/0/0",
-      derivationMode: "native_segwit",
     });
 
     expect(mockedLoadSetupForFamily).toHaveBeenCalledWith("bitcoin");

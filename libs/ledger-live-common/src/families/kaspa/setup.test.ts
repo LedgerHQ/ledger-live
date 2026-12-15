@@ -65,7 +65,6 @@ describe("kaspa setup createSigner", () => {
     const result = await resolve("device", {
       currency: getCryptoCurrencyById("kaspa"),
       path: "44'/111111'/0'",
-      derivationMode: "",
     });
 
     expect(result).toEqual({

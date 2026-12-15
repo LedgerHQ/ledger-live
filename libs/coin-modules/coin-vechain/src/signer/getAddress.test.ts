@@ -44,7 +44,6 @@ describe("getAddress resolver", () => {
         path: mockPath,
         verify: false,
         currency: {} as any,
-        derivationMode: "" as any,
       };
 
       const result = await getAddressFn(mockDeviceId, options);
@@ -65,7 +64,6 @@ describe("getAddress resolver", () => {
         path: mockPath,
         verify: true,
         currency: {} as any,
-        derivationMode: "" as any,
       };
 
       const result = await getAddressFn(mockDeviceId, options);
@@ -85,7 +83,6 @@ describe("getAddress resolver", () => {
         path: mockPath,
         verify: true,
         currency: {} as any,
-        derivationMode: "" as any,
       };
 
       await getAddressFn(mockDeviceId, options);
@@ -101,7 +98,6 @@ describe("getAddress resolver", () => {
         path: mockPath,
         verify: false,
         currency: {} as any,
-        derivationMode: "" as any,
       };
 
       await getAddressFn(mockDeviceId, options);
@@ -121,7 +117,6 @@ describe("getAddress resolver", () => {
         path: mockPath,
         verify: false,
         currency: {} as any,
-        derivationMode: "" as any,
       };
 
       for (const address of addresses) {
@@ -144,7 +139,6 @@ describe("getAddress resolver", () => {
         path: mockPath,
         verify: false,
         currency: {} as any,
-        derivationMode: "" as any,
       };
 
       const result = await getAddressFn(mockDeviceId, options);
@@ -163,7 +157,6 @@ describe("getAddress resolver", () => {
         path: mockPath,
         verify: false,
         currency: {} as any,
-        derivationMode: "" as any,
       };
 
       await expect(getAddressFn(mockDeviceId, options)).rejects.toThrow(
@@ -180,7 +173,6 @@ describe("getAddress resolver", () => {
         path: mockPath,
         verify: false,
         currency: {} as any,
-        derivationMode: "" as any,
       };
 
       await expect(getAddressFn(mockDeviceId, options)).rejects.toThrow(
@@ -197,7 +189,6 @@ describe("getAddress resolver", () => {
         path: mockPath,
         verify: false,
         currency: {} as any,
-        derivationMode: "" as any,
       };
 
       await expect(getAddressFn(mockDeviceId, options)).rejects.toThrow(
@@ -214,7 +205,6 @@ describe("getAddress resolver", () => {
         path: mockPath,
         verify: false,
         currency: {} as any,
-        derivationMode: "" as any,
       };
 
       await expect(getAddressFn(mockDeviceId, options)).rejects.toThrow(
@@ -231,7 +221,6 @@ describe("getAddress resolver", () => {
         path: mockPath,
         verify: false,
         currency: {} as any,
-        derivationMode: "" as any,
       };
 
       await expect(getAddressFn(mockDeviceId, options)).rejects.toThrow("Hardware wallet error");
@@ -246,7 +235,6 @@ describe("getAddress resolver", () => {
         path: mockPath,
         verify: false,
         currency: {} as any,
-        derivationMode: "" as any,
       };
 
       await expect(getAddressFn(mockDeviceId, options)).rejects.toThrow("Signer context failed");
@@ -266,7 +254,6 @@ describe("getAddress resolver", () => {
         path: mockPath,
         verify: false,
         currency: {} as any,
-        derivationMode: "" as any,
       };
 
       await expect(getAddressFn(mockDeviceId, options)).rejects.toThrow("Invalid address format");
@@ -284,7 +271,6 @@ describe("getAddress resolver", () => {
           path,
           verify: false,
           currency: {} as any,
-          derivationMode: "" as any,
         };
         const result = await getAddressFn(mockDeviceId, options);
 
@@ -299,7 +285,6 @@ describe("getAddress resolver", () => {
         path: "",
         verify: false,
         currency: {} as any,
-        derivationMode: "" as any,
       };
 
       await getAddressFn(mockDeviceId, options);
@@ -316,7 +301,6 @@ describe("getAddress resolver", () => {
         path: mockPath,
         verify: false,
         currency: {} as any,
-        derivationMode: "" as any,
       };
 
       for (const deviceId of deviceIds) {
@@ -337,7 +321,6 @@ describe("getAddress resolver", () => {
         path: mockPath,
         verify: false,
         currency: {} as any,
-        derivationMode: "" as any,
       };
 
       const result = await getAddressFn(mockDeviceId, options);
@@ -357,7 +340,6 @@ describe("getAddress resolver", () => {
         path: mockPath,
         verify: false,
         currency: {} as any,
-        derivationMode: "" as any,
       };
 
       for (const publicKey of publicKeys) {
@@ -380,7 +362,6 @@ describe("getAddress resolver", () => {
         path: mockPath,
         verify: true,
         currency: {} as any,
-        derivationMode: "" as any,
       });
       expect(mockSigner.getAddress).toHaveBeenLastCalledWith(mockPath, true, false);
 
@@ -389,7 +370,6 @@ describe("getAddress resolver", () => {
         path: mockPath,
         verify: false,
         currency: {} as any,
-        derivationMode: "" as any,
       });
       expect(mockSigner.getAddress).toHaveBeenLastCalledWith(mockPath, false, false);
     });
@@ -422,7 +402,6 @@ describe("getAddress resolver", () => {
         path: "44'/818'/0'/0/0",
         verify: true,
         currency: {} as any,
-        derivationMode: "" as any,
       };
 
       const result = await getAddressFn("real-device", options);
@@ -440,7 +419,6 @@ describe("getAddress resolver", () => {
         path: mockPath,
         verify: false,
         currency: {} as any,
-        derivationMode: "" as any,
       };
 
       const result = await getAddressFn(mockDeviceId, options);

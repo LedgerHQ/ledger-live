@@ -1,4 +1,3 @@
-import type { DerivationMode } from "@ledgerhq/types-live";
 import { openTransportReplayer, RecordStore } from "@ledgerhq/hw-transport-mocker";
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
 import { getNetworkParameters } from "@ledgerhq/coin-bitcoin/networks";
@@ -138,15 +137,6 @@ const ADDRESSES: Array<[string, string, string, string]> = [
   ["litecoin", "legacy", "44'/2'/0'", "LNE2XB6RhTLWGwCax8ct6swZtjpHkfKX84"],
 ];
 
-const DERIVATION_MODES: Record<string, DerivationMode> = {
-  legacy: "",
-  segwit: "segwit",
-  native_segwit: "native_segwit",
-  taproot: "taproot",
-  unsplit: "unsplit",
-  segwit_unsplit: "segwit_unsplit",
-};
-
 const replayDevice = (currencyId: string) =>
   mockDeviceWithAPDUs(SCAN_ACCOUNTS_APDUS[currencyId], { autoSkipUnknownApdu: true });
 
@@ -179,7 +169,6 @@ describe("bitcoin setup with the recorded device answers", () => {
       const result = await resolver(transport, {
         currency,
         path: `${accountPath}/0/0`,
-        derivationMode: DERIVATION_MODES[mode],
       });
 
       expect(result).toMatchObject({ address, path: `${accountPath}/0/0` });

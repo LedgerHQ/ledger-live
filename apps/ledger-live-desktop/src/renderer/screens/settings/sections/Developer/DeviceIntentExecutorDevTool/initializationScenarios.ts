@@ -33,7 +33,6 @@ const ETHEREUM_INPUT: InitializationInput = {
   requiresDerivation: {
     currencyId: "ethereum",
     path: "44'/60'/0'/0/0",
-    derivationMode: "ethM",
     forceFormat: "eip55",
   },
 };
@@ -45,7 +44,6 @@ const BITCOIN_INPUT: InitializationInput = {
   requiresDerivation: {
     currencyId: "bitcoin",
     path: "84'/0'/0'/0/0",
-    derivationMode: "native_segwit",
   },
 };
 

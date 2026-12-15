@@ -47,7 +47,7 @@ describe("createFrameworkSigner", () => {
 
   it.each([
     ["verify is set", { verify: true }, true],
-    ["only framework options are passed", { derivationMode: "canton" }, false],
+    ["verify is false", { verify: false }, false],
     ["no options are passed", undefined, false],
   ])("should display the address only when %s", async (_, options, display) => {
     const signer: CantonSigner = deviceSigner();

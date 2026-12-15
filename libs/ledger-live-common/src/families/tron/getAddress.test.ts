@@ -10,7 +10,6 @@ const signerContext = <T>(_deviceId: string, fn: (signer: TronSigner) => Promise
 const options = (verify: boolean): GetAddressOptions => ({
   currency: getCryptoCurrencyById("tron"),
   path: "44'/195'/0'/0/0",
-  derivationMode: "",
   verify,
 });
 

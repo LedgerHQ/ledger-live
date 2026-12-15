@@ -32,7 +32,6 @@ describe("hw-getAddress", () => {
       path: "44'/607'/0'/0'/0'/0'",
       verify: false,
       currency: getCryptoCurrencyById("ton"),
-      derivationMode: "ton",
     });
     expect(response.address).toBe(address);
     expect(response.publicKey).toBe(publicKey);
@@ -47,7 +46,6 @@ describe("hw-getAddress", () => {
       path: "44'/607'/0'/0'/0'/0'",
       verify: true,
       currency: getCryptoCurrencyById("ton"),
-      derivationMode: "ton",
     });
     expect(response.address).toBe(address);
     expect(response.publicKey).toBe(publicKey);

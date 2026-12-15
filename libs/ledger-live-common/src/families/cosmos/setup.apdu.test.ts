@@ -35,7 +35,6 @@ describe("cosmos setup createSigner on recorded device exchanges", () => {
       const result = await resolve("device", {
         currency: getCryptoCurrencyById(currencyId),
         path,
-        derivationMode: "",
       });
 
       expect(result).toEqual({ address, publicKey, path });

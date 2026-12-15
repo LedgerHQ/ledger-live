@@ -6,7 +6,6 @@ describe("getAddress", () => {
   const mockDeviceId = "mock-device-id";
   const mockPath = "44'/683'/0'/0'";
   const mockAddress = "aleo1zcwqycj02lccfuu57dzjhva7w5dpzc7p";
-  const derivationMode = "aleo";
 
   const mockSigner = {
     getAddress: jest.fn().mockResolvedValue({ address: mockAddress }),
@@ -27,7 +26,6 @@ describe("getAddress", () => {
       currency: mockCurrency,
       path: mockPath,
       verify: true,
-      derivationMode,
     });
 
     expect(mockSigner.getAddress).toHaveBeenCalledWith(mockPath, true);
@@ -45,7 +43,6 @@ describe("getAddress", () => {
       currency: mockCurrency,
       path: mockPath,
       verify: false,
-      derivationMode,
     });
 
     expect(mockSigner.getAddress).toHaveBeenCalledWith(mockPath, false);
@@ -67,7 +64,6 @@ describe("getAddress", () => {
       getAddress(mockDeviceId, {
         currency: mockCurrency,
         path: mockPath,
-        derivationMode,
       }),
     ).rejects.toThrow("Device error");
   });
