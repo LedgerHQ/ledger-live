@@ -38,6 +38,12 @@ const getTimeOut = () => driver.options.waitforTimeout ?? TIMEOUT.medium;
 const isStrictSelectorError = (err: unknown): err is StrictSelectorError =>
   err instanceof Error && err.name === "StrictSelectorError";
 
+const SCROLL_TO_MAX_SWIPES = 10;
+// WDIO's 95% default starts at the screen edge on full-screen lists, which gesture navigation reads as Home
+const SCROLL_TO_SWIPE_PERCENT = 0.5;
+// Pushes the element past a sticky header or footer, like Detox's EDGE_CLEARANCE_PIXELS
+const REVEAL_FOR_TAP_CLEARANCE_PIXELS = 200;
+
 /**
  * Always use this handle to guarantee correct handling of context, indexing, parent checks, and waits.
  * See ./README.md for why indexing, parent checks, and waits bypass WDIO defaults.
@@ -206,12 +212,75 @@ export class ElementHandle {
 
   async tap() {
     const { element } = await this.getElement({ wait: "exist" });
+    if (driver.isIOS && !this.webview) {
+      // WDIO's iOS tap sends x/y 0, which WDA reads from the element's top-left corner
+      const { width, height } = await element.getSize();
+      await driver.execute("mobile: tap", {
+        elementId: element.elementId,
+        x: width / 2,
+        y: height / 2,
+      });
+      return;
+    }
     await element.tap();
   }
 
-  async scrollTo(container?: ElementHandle) {
+  async scrollTo(container: ElementHandle) {
+    await ensureContext(this.webview);
+    for (let swipes = 0; swipes < SCROLL_TO_MAX_SWIPES; swipes++) {
+      if (await this.isInside(container)) return;
+      // A fresh container query per swipe: React Native lists re-render and stale a cached element id
+      await driver.swipe({
+        direction: "up",
+        percent: SCROLL_TO_SWIPE_PERCENT,
+        scrollableElement: container.wdioElement,
+      });
+    }
+    if (!(await this.isInside(container))) {
+      throw new Error(
+        `'${this.selector}' not visible after ${SCROLL_TO_MAX_SWIPES} swipes in '${container.selector}'`,
+      );
+    }
+  }
+
+  async revealForTap(container: ElementHandle) {
+    await this.scrollTo(container);
+    const scrollView = await container.wdioElement;
+    const { x, y, width, height } = await driver.getElementRect(scrollView.elementId);
+    const centerX = Math.round(x + width / 2);
+    const centerY = Math.round(y + height / 2);
+    const halfDrag = REVEAL_FOR_TAP_CLEARANCE_PIXELS / 2;
+    // A slow drag scrolls by its length instead of flinging further
+    await driver.swipe({
+      from: { x: centerX, y: centerY + halfDrag },
+      to: { x: centerX, y: centerY - halfDrag },
+      duration: 1000,
+    });
+  }
+
+  // Geometry instead of isDisplayed(): iOS reports list rows and containers as hidden while on screen
+  private async isInside(container: ElementHandle) {
+    if (!(await this.isExisting())) return false;
+    const element = await this.wdioElement;
+    const scrollView = await container.wdioElement;
+    const [elementRect, containerRect] = await Promise.all([
+      driver.getElementRect(element.elementId),
+      driver.getElementRect(scrollView.elementId),
+    ]);
+    return (
+      elementRect.y >= containerRect.y &&
+      elementRect.y + elementRect.height <= containerRect.y + containerRect.height
+    );
+  }
+
+  async getIdentifier() {
     const { element } = await this.getElement();
-    await element.scrollIntoView({ scrollableElement: container?.wdioElement });
+    const attribute = driver.isAndroid ? "resource-id" : "name";
+    const identifier = await element.getAttribute(attribute);
+    if (!identifier) {
+      throw new Error(`'${this.selector}' has no ${attribute} attribute`);
+    }
+    return identifier;
   }
 
   async getText() {
