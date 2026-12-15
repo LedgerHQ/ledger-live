@@ -28,6 +28,7 @@ import {
   type ChecksTracking,
   type FlowModel,
   type OnboardingDevice,
+  type QuitConfirmationModel,
 } from "@features/flow-device-onboarding";
 import { urls } from "~/config/urls";
 import { openURL } from "~/renderer/linking";
@@ -55,6 +56,31 @@ const noTracking: ChecksTracking = {
 
 /** The tracking plan's platform for Desktop: the app's global `platform` is `desktop`. */
 const FUNNEL_PLATFORM = "lld";
+
+type PauseSetupTracking = Pick<ChecksTracking, "funnelProps" | "trackClick">;
+
+/** The Pause setup page while the dialog is open, and a click only for its two buttons. */
+function withPauseSetupTracking(
+  quitConfirmation: QuitConfirmationModel | null,
+  { funnelProps, trackClick }: PauseSetupTracking,
+): QuitConfirmationModel | null {
+  if (!quitConfirmation) return null;
+  return {
+    ...quitConfirmation,
+    screenTracking: funnelProps
+      ? onboardingScreen(onboardingPages.pauseSetupConfirmation, funnelProps)
+      : null,
+    onContinue: () => {
+      trackClick(onboardingButtons.continueSetup);
+      quitConfirmation.onContinue();
+    },
+    onDismiss: quitConfirmation.onContinue,
+    onLeave: () => {
+      trackClick(onboardingButtons.leaveWithoutSaving);
+      quitConfirmation.onLeave();
+    },
+  };
+}
 
 function readString(value: unknown): string | null {
   return typeof value === "string" ? value : null;
@@ -246,27 +272,9 @@ export function useDeviceOnboardingFlowHostViewModel({
   });
 
   const updateFlowActive = updateHost != null && updateHost.updateFlow.phase !== "idle";
-  const pauseSetupTracking = useMemo(
-    () =>
-      funnelProps ? onboardingScreen(onboardingPages.pauseSetupConfirmation, funnelProps) : null,
-    [funnelProps],
-  );
-  const visibleQuitConfirmation =
-    updateFlowActive || !quitConfirmation
-      ? null
-      : {
-          ...quitConfirmation,
-          screenTracking: pauseSetupTracking,
-          onContinue: () => {
-            trackClick(onboardingButtons.continueSetup);
-            quitConfirmation.onContinue();
-          },
-          onDismiss: quitConfirmation.onContinue,
-          onLeave: () => {
-            trackClick(onboardingButtons.leaveWithoutSaving);
-            quitConfirmation.onLeave();
-          },
-        };
+  const visibleQuitConfirmation = updateFlowActive
+    ? null
+    : withPauseSetupTracking(quitConfirmation, { funnelProps, trackClick });
   const activeOnQuit = updateFlowActive ? undefined : onQuit;
   const funnelSuspendSheets =
     holdingLockedScreen || quitConfirmation?.isOpen === true || updateFlowActive;
