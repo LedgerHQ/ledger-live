@@ -18,6 +18,10 @@ jest.mock("@zondax/ledger-filecoin", () => ({
   })),
 }));
 
+jest.mock("../../hw/deviceAccess", () => ({
+  withDevice: () => (job: (transport: unknown) => unknown) => job({}),
+}));
+
 const transport = {} as never;
 const PATH = "44'/461'/0'/0/0";
 const deviceAddress = {
@@ -34,6 +38,11 @@ describe("filecoin framework signer", () => {
     jest.clearAllMocks();
     mockGetAddressAndPubKey.mockResolvedValue(deviceAddress);
     mockShowAddressAndPubKey.mockResolvedValue(deviceAddress);
+  });
+
+  const answerPerPath = (devicePath: string) => ({
+    addrString: `f1-${devicePath}`,
+    compressed_pk: Uint8Array.from(Buffer.from(devicePath)),
   });
 
   describe("getAddress", () => {
@@ -60,6 +69,9 @@ describe("filecoin framework signer", () => {
     it.each(["44'/1'/0'/0/0", "44'/461'/0'/0/1", "44'/461'/0'/0/0"])(
       "returns the same address and public key as the legacy resolver for %s",
       async path => {
+        mockGetAddressAndPubKey.mockImplementation(async (devicePath: string) =>
+          answerPerPath(devicePath),
+        );
         const legacy = filecoinResolver((_deviceId, job) => job(createDeviceSigner(transport)));
 
         const frameworkResult = await createSigner(transport).getAddress(path, {
@@ -67,7 +79,36 @@ describe("filecoin framework signer", () => {
         });
         const legacyResult = await legacy("device", { path } as never);
 
+        expect(mockGetAddressAndPubKey).toHaveBeenCalledTimes(2);
+        expect(mockGetAddressAndPubKey).toHaveBeenNthCalledWith(1, `m/${path}`);
+        expect(mockGetAddressAndPubKey).toHaveBeenNthCalledWith(2, `m/${path}`);
+        expect(frameworkResult.address).toBe(`f1-m/${path}`);
         expect(frameworkResult).toEqual(legacyResult);
+      },
+    );
+
+    it.each(["44'/1'/0'/0/0", "44'/461'/0'/0/1", "44'/461'/0'/0/0"])(
+      "resolves %s through the default-export getAddress with the path the device receives",
+      async path => {
+        mockGetAddressAndPubKey.mockImplementation(async (devicePath: string) =>
+          answerPerPath(devicePath),
+        );
+        mockShowAddressAndPubKey.mockImplementation(async (devicePath: string) =>
+          answerPerPath(devicePath),
+        );
+
+        const result = await filecoinSigner.getAddress("device", { path } as never);
+
+        expect(mockGetAddressAndPubKey).toHaveBeenCalledWith(`m/${path}`);
+        expect(result).toEqual({
+          path,
+          address: `f1-m/${path}`,
+          publicKey: Buffer.from(`m/${path}`).toString("hex"),
+        });
+
+        await filecoinSigner.getAddress("device", { path, verify: true } as never);
+
+        expect(mockShowAddressAndPubKey).toHaveBeenCalledWith(`m/${path}`);
       },
     );
   });
