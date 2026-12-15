@@ -194,6 +194,18 @@ export default function SettingsNavigator() {
     [isSettingsHomeEnabled, settingsNavConfig, t],
   );
 
+  const hiddenAssetsOptions = useMemo(
+    (): LumenNativeStackNavigationOptions => ({
+      ...settingsNavConfig,
+      title: t("settings.assetManagement.hiddenTokens.sheetTitle"),
+      lumenNavBar: {
+        density: "expanded",
+        description: t("settings.assetManagement.hiddenTokens.sheetDescription"),
+      },
+    }),
+    [settingsNavConfig, t],
+  );
+
   return (
     <Stack.Navigator screenOptions={stackNavConfig}>
       <Stack.Screen
@@ -218,14 +230,7 @@ export default function SettingsNavigator() {
       <Stack.Screen
         name={ScreenName.SettingsHiddenAssets}
         component={HiddenAssetsScreen}
-        options={{
-          ...settingsNavConfig,
-          title: t("settings.assetManagement.hiddenTokens.sheetTitle"),
-          lumenNavBar: {
-            density: "expanded",
-            description: t("settings.assetManagement.hiddenTokens.sheetDescription"),
-          },
-        }}
+        options={hiddenAssetsOptions}
       />
       {LEGACY_SETTINGS_SCREENS.map(({ name, component, legacyTitleKey, newTitleKey, layout }) => (
         <Stack.Screen

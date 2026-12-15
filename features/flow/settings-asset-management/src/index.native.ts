@@ -7,5 +7,3 @@ export type * from "./ports";
 export type * from "./types";
 export * from "./AssetManagement";
 export type * from "./AssetManagement.types";
-export * from "./HiddenAssets";
-export type * from "./HiddenAssets.types";

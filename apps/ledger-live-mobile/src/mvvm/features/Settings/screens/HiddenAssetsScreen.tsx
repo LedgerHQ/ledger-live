@@ -1,7 +1,7 @@
 import React from "react";
 import { Box } from "@ledgerhq/lumen-ui-rnative";
 import { SettingsScrollView } from "@features/flow-settings/native";
-import { HiddenAssets } from "@features/flow-settings-asset-management";
+import { HiddenAssets } from "@features/flow-settings-asset-management/native";
 import { MobileSettingsPortProvider } from "../MobileSettingsPortProvider";
 
 export function HiddenAssetsScreen() {
