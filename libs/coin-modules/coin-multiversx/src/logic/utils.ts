@@ -7,7 +7,7 @@ import { GasLessThanEstimate } from "../errors";
 
 type GasAndData = {
   gasLimit: number;
-  data?: string | undefined;
+  data?: string;
 };
 
 // MultiversX transaction `data` must be base64-encoded, and hex amounts must be
@@ -72,9 +72,11 @@ export function getGasAndData(intent: TransactionIntent | StakingTransactionInte
   if (intent.asset.type === "esdt") {
     const reference = "assetReference" in intent.asset ? intent.asset.assetReference : undefined;
 
+    if (!reference) return { gasLimit: GAS.ESDT_TRANSFER };
+
     return {
       gasLimit: GAS.ESDT_TRANSFER,
-      data: reference ? buildESDTTransferData(reference, intent.amount) : undefined,
+      data: buildESDTTransferData(reference, intent.amount),
     };
   }
 
@@ -85,6 +87,15 @@ export function getMinGasLimitForData(data: string | undefined): bigint {
   const dataBytes = data ? Buffer.from(data, "base64").length : 0;
 
   return BigInt(MIN_GAS_LIMIT + dataBytes * GAS_PER_DATA_BYTE);
+}
+
+export function getCustomGasLimit(
+  parameters: Record<string, unknown> | undefined,
+): bigint | undefined {
+  const gasLimit = parameters?.gasLimit;
+  if (typeof gasLimit === "bigint") return gasLimit;
+  if (typeof gasLimit === "number" || typeof gasLimit === "string") return BigInt(gasLimit);
+  return undefined;
 }
 
 export function assertGasLimitCoversData(gasLimit: bigint, data: string | undefined): void {

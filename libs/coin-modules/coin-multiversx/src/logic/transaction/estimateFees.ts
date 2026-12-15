@@ -4,7 +4,12 @@ import type {
   TransactionIntent,
 } from "@ledgerhq/coin-module-framework/api/index";
 import { GAS_PRICE, GAS_PRICE_MODIFIER } from "../../constants";
-import { assertGasLimitCoversData, getGasAndData, getMinGasLimitForData } from "../utils";
+import {
+  assertGasLimitCoversData,
+  getCustomGasLimit,
+  getGasAndData,
+  getMinGasLimitForData,
+} from "../utils";
 
 // Same split as the SDK's `computeTransactionFee`: the minimum gas for the data at the full
 // gas price, the rest at the gas price scaled by the modifier.
@@ -32,15 +37,10 @@ export async function estimateFees(
   customFeesParameters?: FeeEstimation["parameters"],
 ): Promise<FeeEstimation> {
   const { gasLimit, data } = getGasAndData(intent);
+  const customGasLimit = getCustomGasLimit(customFeesParameters);
 
-  if (customFeesParameters?.gasLimit !== undefined && customFeesParameters.gasLimit !== null) {
-    // gasLimit is typed `unknown` (FeeEstimation.parameters: Record<string, unknown>).
-    // Convert via String() so both number and bigint work without a type assertion,
-    // and an invalid value throws instead of being silently coerced.
-    return {
-      value: getFee(BigInt(String(customFeesParameters.gasLimit)), data),
-      parameters: customFeesParameters,
-    };
+  if (typeof customGasLimit === "bigint") {
+    return { value: getFee(customGasLimit, data), parameters: { ...customFeesParameters } };
   }
 
   return {

@@ -54,5 +54,6 @@ export default function multiversxBridge(currency: CryptoCurrency): BridgeApi {
     getTokenFromAsset: (asset: AssetInfo) => getTokenFromAsset(currency, asset),
     getAssetFromToken,
     computeIntentType: (transaction: Record<string, unknown>) => computeIntentType(transaction),
+    validatesRefusedEstimation: true,
   };
 }

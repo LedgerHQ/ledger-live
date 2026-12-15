@@ -14,7 +14,7 @@ import {
 } from "@ledgerhq/ledger-wallet-framework/errors";
 import { isValidAddress } from "./validateAddress";
 import { estimateFees } from "./transaction/estimateFees";
-import { getGasAndData, getMinGasLimitForData } from "./utils";
+import { getCustomGasLimit, getGasAndData, getMinGasLimitForData } from "./utils";
 import { GasLessThanEstimate, NotEnoughEGLDForFees } from "../errors";
 import { MIN_DELEGATION_AMOUNT } from "../constants";
 
@@ -71,10 +71,27 @@ function isGasLimitTooLow(
   intent: TransactionIntent | StakingTransactionIntent,
   parameters: Record<string, unknown> | undefined,
 ): boolean {
-  const gasLimit = parameters?.gasLimit;
-  if (gasLimit === undefined || gasLimit === null) return false;
+  const gasLimit = getCustomGasLimit(parameters);
+  if (typeof gasLimit !== "bigint") return false;
 
-  return BigInt(String(gasLimit)) < getMinGasLimitForData(getGasAndData(intent).data);
+  const data = getGasAndData(intent).data;
+  return gasLimit < getMinGasLimitForData(data);
+}
+
+// The balance checks (and native send-max) need a real fee, not 0.
+// A gas limit below the data cost can't be priced: errors.gasLimit reports it.
+async function getEstimatedFees(
+  intent: TransactionIntent | StakingTransactionIntent,
+  customFees: FeeEstimation | undefined,
+  gasLimitTooLow: boolean,
+): Promise<bigint> {
+  const providedFees = customFees?.value;
+  if (typeof providedFees === "bigint" && providedFees > 0n) return providedFees;
+  if (gasLimitTooLow) return 0n;
+
+  const feeParameters = applyCustomGasLimit(customFees?.parameters);
+  const estimation = await estimateFees(intent, feeParameters);
+  return estimation.value;
 }
 
 /** Recipient rule — not required for claimRewards/reDelegateRewards/withdraw. */
@@ -190,18 +207,7 @@ export async function validateIntent(
   const pricedIntent = { ...intent, amount };
   const feeParameters = applyCustomGasLimit(customFees?.parameters);
   const gasLimitTooLow = isGasLimitTooLow(pricedIntent, feeParameters);
-
-  // The balance checks (and native send-max below) need a real fee, not 0.
-  // A gas limit below the data cost can't be priced: errors.gasLimit reports it.
-  const providedFees = customFees?.value;
-  let estimatedFees = 0n;
-
-  if (typeof providedFees === "bigint" && providedFees > 0n) {
-    estimatedFees = providedFees;
-  } else if (!gasLimitTooLow) {
-    const estimation = await estimateFees(pricedIntent, feeParameters);
-    estimatedFees = estimation.value;
-  }
+  const estimatedFees = await getEstimatedFees(pricedIntent, customFees, gasLimitTooLow);
 
   const errors: Record<string, Error> = {};
   const recipientError = validateRecipient(intent, txType, assetType, isClaimRewards, isStaking);
