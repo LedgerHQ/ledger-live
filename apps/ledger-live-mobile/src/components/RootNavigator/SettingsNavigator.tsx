@@ -34,6 +34,7 @@ import { TransactionsAlertsToolScreen } from "LLM/features/Settings/sections/deb
 import { StartTourToolScreen } from "LLM/features/Settings/sections/debug/StartTourTool/StartTourToolScreen";
 import { TermsOfUseToolScreen } from "LLM/features/Settings/sections/debug/TermsOfUseTool/TermsOfUseToolScreen";
 import { TooltipToolScreen } from "LLM/features/Settings/sections/debug/TooltipTool/TooltipToolScreen";
+import { MockAccountsToolScreen } from "LLM/features/Settings/sections/debug/MockAccountsTool/MockAccountsToolScreen";
 import { SnackbarsToolScreen } from "LLM/features/Settings/sections/debug/SnackbarsTool/SnackbarsToolScreen";
 import { SwapToolScreen } from "LLM/features/Settings/sections/debug/SwapTool/SwapToolScreen";
 import { PostOnboardingToolScreen } from "LLM/features/Settings/sections/debug/PostOnboardingTool/PostOnboardingToolScreen";
@@ -731,6 +732,14 @@ export default function SettingsNavigator() {
         component={DebugSendSuccess}
         options={{
           headerShown: false,
+        }}
+      />
+      <Stack.Screen
+        name={ScreenName.DebugMockAccounts}
+        component={MockAccountsToolScreen}
+        options={{
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.mockAccounts"),
         }}
       />
       <Stack.Screen

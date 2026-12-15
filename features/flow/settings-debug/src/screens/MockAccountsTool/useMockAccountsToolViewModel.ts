@@ -26,7 +26,6 @@ type PresetButton = Readonly<{
 
 export function useMockAccountsToolViewModel({
   port,
-  onBack,
   testID = TEST_IDS.screen,
 }: MockAccountsToolProps): MockAccountsToolViewProps {
   const labels = useMockAccountsToolLabels();
@@ -95,7 +94,6 @@ export function useMockAccountsToolViewModel({
       : undefined;
 
   return {
-    header: onBack && { title: labels.title, backLabel: labels.back, onBack },
     description: labels.description,
     result,
     groups: [
@@ -119,13 +117,11 @@ export function useMockAccountsToolViewModel({
             id: TEST_IDS.tokenIds,
             title: labels.tokenIds.title,
             description: labels.tokenIds.description,
-            trailing: {
-              type: "textInput",
+            field: {
               value: tokenIdsText,
               placeholder: labels.tokenIds.placeholder,
               onValueChange: setTokenIdsText,
               submit: {
-                appearance: "gray",
                 label: labels.tokenIds.generate(selectedCurrencyIds.length),
                 disabled: selectedCurrencyIds.length === 0,
                 onSelect: () =>
