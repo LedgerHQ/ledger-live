@@ -27,10 +27,10 @@ export class ModularDrawerPage {
       await driver.waitUntil(async () => {
         let isDisplayed = false;
         for (let count = 0; count < 3; count++) {
-          isDisplayed = await this.getAssetItemByTicker(ticker).isVisible();
+          isDisplayed = await this.getAssetItemByTicker(ticker).first.isVisible();
           if (!isDisplayed) break;
           // oxlint-disable-next-line wdio/no-pause - wait for stable results
-          await driver.pause(500);
+          await driver.pause(250);
         }
         return isDisplayed;
       });
@@ -39,7 +39,7 @@ export class ModularDrawerPage {
 
   async selectCurrencyByTicker(ticker: string): Promise<void> {
     await step(`Select currency with ticker ${ticker} in modular drawer`, async () => {
-      await this.getAssetItemByTicker(ticker).tap();
+      await this.getAssetItemByTicker(ticker).first.tap();
     });
   }
 
@@ -64,8 +64,7 @@ export class ModularDrawerPage {
 
   async selectFirstAccount() {
     await step("Select first account in modular drawer", async () => {
-      // TODO: use $$ to get all and take first
-      await this.accountItem.tap();
+      await this.accountItem.first.tap();
     });
   }
 

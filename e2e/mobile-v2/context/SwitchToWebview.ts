@@ -1,4 +1,4 @@
-import { byId } from "@e2e-mobile/components/ElementHandle";
+import { idSelector } from "@e2e-mobile/components/Selectors";
 import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 
 export type Webview = {
@@ -11,9 +11,10 @@ export type Webview = {
 /* factory call for consistency when creating Webview objects */
 export const webview = (config: Webview): Webview => config;
 
+/* Switch to the specified webview context recording the state if successful */
 export async function switchToWebview(targetWebview: Webview) {
   const hostId = targetWebview.hostId ?? "wallet-api-webview";
-  await byId(hostId).waitVisible();
+  await $(idSelector(hostId)).waitForDisplayed({ timeout: TIMEOUT.xxlarge });
   await driver.waitUntil(
     async () => {
       await driver.switchContext({
