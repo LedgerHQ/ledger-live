@@ -790,7 +790,7 @@ export function useUiHook({
         return typeof value === "string" ? value : "";
       },
       "storage.set": ({ key, value, storeId }) => setStoreValue(key, value, storeId),
-      "transaction.sign": async ({
+      "transaction.sign": ({
         account,
         parentAccount,
         signFlowInfos: { liveTx, canEditFees, hasFeesProvided },
