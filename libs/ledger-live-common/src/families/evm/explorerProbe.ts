@@ -42,10 +42,11 @@ function withTimeout<T>(target: string, run: (signal: AbortSignal) => Promise<T>
 
 async function explorerAnswers(url: string): Promise<boolean> {
   try {
+    const expected = new URL(url).href;
     const response = await withTimeout("explorer probe", signal =>
       fetch(url, { method: "GET", signal }),
     );
-    const redirected = response.redirected || (response.url !== "" && response.url !== url);
+    const redirected = response.redirected || (response.url !== "" && response.url !== expected);
     return response.ok && !redirected;
   } catch {
     return false;

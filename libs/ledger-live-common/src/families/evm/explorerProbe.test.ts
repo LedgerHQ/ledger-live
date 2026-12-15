@@ -121,6 +121,16 @@ describe("explorer probe", () => {
       await expect(probeExplorerReadiness(adi)).resolves.toEqual(restricted);
     });
 
+    it("does not count a normalised explorer url as a redirect", async () => {
+      configure({
+        explorer: { type: "blockscout", uri: "https://EXPLORER-BLS.adifoundation.ai:443/api" },
+      });
+      explorer(status(200));
+
+      await expect(probeExplorerReadiness(adi)).resolves.toEqual({ ready: true });
+      expect(requests.map(({ method }) => method)).toEqual(["GET"]);
+    });
+
     it.each([
       ["a network error", () => HttpResponse.error(), "Failed to fetch"],
       ["a 503", status(503), "503"],
