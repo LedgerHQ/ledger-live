@@ -16,25 +16,21 @@ export { convertSecp256k1DERToRaw, normalizeTo32Bytes } from "@ledgerhq/coin-tez
 type TezosSigner = {
   getAddress(
     path: string,
-    options?: { verify?: boolean; derivationMode?: string },
+    options?: { verify?: boolean },
   ): Promise<{ path: string; address: string; publicKey: string }>;
-  signTransaction(
-    path: string,
-    rawTxHex: string,
-    options?: { derivationMode?: string },
-  ): Promise<string>;
+  signTransaction(path: string, rawTxHex: string): Promise<string>;
 };
 
 const createSignerTezos: CreateSigner<TezosSigner> = (transport: Transport) => {
   const tezos = new Tezos(transport);
   return {
-    async signTransaction(path: string, rawTxHex: string, options?: { derivationMode?: string }) {
-      const curve = curveForPath(path, options?.derivationMode);
+    async signTransaction(path: string, rawTxHex: string) {
+      const curve = curveForPath(path);
       const { signature } = await tezos.signOperation(path, rawTxHex, { curve });
       return convertSecp256k1DERToRaw(signature);
     },
-    async getAddress(path: string, options: { verify?: boolean; derivationMode?: string } = {}) {
-      const curve = curveForPath(path, options.derivationMode);
+    async getAddress(path: string, options: { verify?: boolean } = {}) {
+      const curve = curveForPath(path);
       const { address, publicKey: raw } = await tezos.getAddress(path, {
         verify: !!options.verify,
         curve,
@@ -45,8 +41,8 @@ const createSignerTezos: CreateSigner<TezosSigner> = (transport: Transport) => {
 };
 
 export const tezosGetAddress = (signerContext: SignerContext<TezosSigner>): GetAddressFn => {
-  return async (deviceId, { path, verify, derivationMode }) => {
-    return signerContext(deviceId, signer => signer.getAddress(path, { verify, derivationMode }));
+  return async (deviceId, { path, verify }) => {
+    return signerContext(deviceId, signer => signer.getAddress(path, { verify }));
   };
 };
 

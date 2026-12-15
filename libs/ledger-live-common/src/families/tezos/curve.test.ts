@@ -21,10 +21,9 @@ describe("curveForPath", () => {
     const expected = mode === "tezosSecp256k1" ? TezosCurves.SECP256K1 : TezosCurves.ED25519;
     const scheme = getDerivationScheme({ derivationMode: mode, currency: tezos });
 
-    it.each(Array.from({ length: 12 }, (_, i) => i))("account %i, without mode", account => {
+    it.each(Array.from({ length: 12 }, (_, i) => i))("account %i", account => {
       const path = runAccountDerivationScheme(scheme, tezos, { account });
       expect(curveForPath(path)).toBe(expected);
-      expect(curveForPath(path, mode)).toBe(expected);
     });
   });
 
@@ -40,15 +39,8 @@ describe("curveForPath", () => {
     expect(curveForPath("44'/1729'/0")).toBe(TezosCurves.ED25519);
   });
 
-  it("path wins over a conflicting mode", () => {
-    expect(curveForPath("44'/1729'/0'", "tezbox")).toBe(TezosCurves.SECP256K1);
-    expect(curveForPath("44'/1729'/0'/0'", "tezosSecp256k1")).toBe(TezosCurves.ED25519);
-  });
-
-  it("falls back to the mode for an unrecognized path", () => {
-    expect(curveForPath("44'/60'/0'", "tezosSecp256k1")).toBe(TezosCurves.SECP256K1);
-    expect(curveForPath("44'/60'/0'", "tezbox")).toBe(TezosCurves.ED25519);
+  it("defaults to ed25519 for any other path", () => {
+    expect(curveForPath("44'/60'/0'")).toBe(TezosCurves.ED25519);
     expect(curveForPath("garbage")).toBe(TezosCurves.ED25519);
-    expect(curveForPath("garbage", "tezosSecp256k1")).toBe(TezosCurves.SECP256K1);
   });
 });

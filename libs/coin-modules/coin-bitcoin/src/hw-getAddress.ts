@@ -1,8 +1,4 @@
-import {
-  getAddressFormatDerivationMode,
-  type GetAddressOptions,
-} from "@ledgerhq/ledger-wallet-framework/derivation";
-import type { DerivationMode } from "@ledgerhq/types-live";
+import type { GetAddressOptions } from "@ledgerhq/ledger-wallet-framework/derivation";
 import { UnsupportedDerivation } from "@ledgerhq/ledger-wallet-framework/errors";
 import { AddressFormat, BitcoinAddress, SignerContext } from "./signer";
 import { GetAddressFn } from "@ledgerhq/ledger-wallet-framework/bridge/getAddressWrapper";
@@ -33,20 +29,14 @@ const ADDRESS_FORMATS: ReadonlySet<string> = new Set([
 
 const isAddressFormat = (format: string): format is AddressFormat => ADDRESS_FORMATS.has(format);
 
-const getFormatFromMode = (derivationMode: DerivationMode | undefined): AddressFormat => {
-  if (derivationMode === undefined) return "legacy";
-  const format = getAddressFormatDerivationMode(derivationMode);
-  return isAddressFormat(format) ? format : "legacy";
-};
-
-const resolveFormat = ({ path, derivationMode, forceFormat }: GetAddressOptions): AddressFormat => {
+const resolveFormat = ({ path, forceFormat }: GetAddressOptions): AddressFormat => {
   if (forceFormat) {
     if (!isAddressFormat(forceFormat)) throw new Error(`Unsupported address format ${forceFormat}`);
     return forceFormat;
   }
-  const modeFormat = getFormatFromMode(derivationMode);
-  if (modeFormat === "cashaddr") return modeFormat;
-  return getFormatFromPath(path) ?? modeFormat;
+  const format = getFormatFromPath(path);
+  if (!format) throw new UnsupportedDerivation();
+  return format;
 };
 
 const resolver = (signerContext: SignerContext, logger: Logger): GetAddressFn => {
