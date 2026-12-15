@@ -6,12 +6,14 @@ import { setMarketCategory } from "~/renderer/actions/market";
 import { useAssetSearchBar } from "./useAssetSearchBar";
 import { SearchOverlayContextValue } from "./types";
 import { useDispatch } from "LLD/hooks/redux";
+import { useAssetTrackingCategory } from "@features/platform-aggregated-assets";
 import { getCurrentTrackingPage, getPreviousTrackingPage, track } from "@shared/analytics";
 
 export function useSearchOverlayViewModel() {
   const navigate = useNavigate();
   const location = useLocation();
   const dispatch = useDispatch();
+  const getCategory = useAssetTrackingCategory("lld", __APP_VERSION__);
   const { query, onChangeQuery, isOpen, open, close, mode, suggestions, results } =
     useAssetSearchBar();
 
@@ -40,6 +42,12 @@ export function useSearchOverlayViewModel() {
         asset: assetName,
         page: getCurrentTrackingPage(),
         flow: "global_search",
+        category: marketState
+          ? getCategory({
+              ticker: "ticker" in marketState ? marketState.ticker : "",
+              ledgerIds: marketState.ledgerIds,
+            })
+          : undefined,
         source: getPreviousTrackingPage(),
         // true when clicked from the search results list, false from the default suggestions list.
         searched: displayedMode === "results",
@@ -50,7 +58,7 @@ export function useSearchOverlayViewModel() {
       });
       close();
     },
-    [navigate, close, displayedMode, replace],
+    [navigate, close, displayedMode, replace, getCategory],
   );
 
   const goToMarket = useCallback(
