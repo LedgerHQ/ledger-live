@@ -2,6 +2,7 @@ import { selectKeyRingSession } from "@features/platform-key-ring";
 import { selectHasKeyRingMemberKey, selectIsKeyRingMember } from "@domain/entity-key-ring";
 import { useSelector } from "~/context/hooks";
 import { useKeyRingClient } from "./useKeyRingClient";
+import { useLedgerSyncBackends } from "./useLedgerSyncBackends";
 import { useQuery } from "@tanstack/react-query";
 import { QueryKey } from "./type.hooks";
 import { useLifeCycle } from "./useLifeCycle";
@@ -12,6 +13,7 @@ export function useGetMembers() {
   const session = useSelector(selectKeyRingSession);
   const isMember = useSelector(selectIsKeyRingMember);
   const hasMemberKey = useSelector(selectHasKeyRingMemberKey);
+  const { keyRingApiBaseUrl } = useLedgerSyncBackends();
   // Changes with the key of the key tree, so a rotation refetches the members.
   const streamRef = useMemo(() => client.getStream(session)?.ref ?? null, [client, session]);
 
@@ -26,7 +28,8 @@ export function useGetMembers() {
   }
 
   const memberHook = useQuery({
-    queryKey: [QueryKey.getMembers, streamRef],
+    // The backend is part of the key: a flag environment change rebuilds the client.
+    queryKey: [QueryKey.getMembers, keyRingApiBaseUrl, streamRef],
     queryFn: () => getMembers(),
     refetchOnMount: true,
     refetchOnReconnect: true,
