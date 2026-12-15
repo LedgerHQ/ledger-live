@@ -4,7 +4,7 @@ import { useSelector } from "~/context/hooks";
 import { useKeyRingClient } from "./useKeyRingClient";
 import { useLedgerSyncBackends } from "./useLedgerSyncBackends";
 import { useQuery } from "@tanstack/react-query";
-import { QueryKey } from "./type.hooks";
+import { ErrorType, QueryKey } from "./type.hooks";
 import { useLifeCycle } from "./useLifeCycle";
 import { useEffect, useMemo } from "react";
 
@@ -21,6 +21,8 @@ export function useGetMembers() {
 
   function getMembers() {
     if (!hasMemberKey) {
+      // No member key and no key tree: useLifeCycle resets Ledger Sync on this message.
+      if (!isMember) throw new Error(ErrorType.NULL);
       return;
     }
 

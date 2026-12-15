@@ -11,14 +11,17 @@ import {
 } from "@features/platform-key-ring";
 import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
 import { KeyRingTreeIdSchema } from "@domain/entity-key-ring";
+import { mockKeyRingState } from "@domain/entity-key-ring/slice.mock";
 import { useGetMembers } from "./useGetMembers";
+import { ErrorType } from "./type.hooks";
 
 jest.mock("@features/platform-key-ring", () => ({
   ...jest.requireActual("@features/platform-key-ring"),
   createKeyRingClient: jest.fn(),
 }));
 jest.mock("./useInstanceName", () => ({ useInstanceName: () => "Mobile instance" }));
-jest.mock("./useLifeCycle", () => ({ useLifeCycle: () => ({ handleError: jest.fn() }) }));
+const mockHandleError = jest.fn();
+jest.mock("./useLifeCycle", () => ({ useLifeCycle: () => ({ handleError: mockHandleError }) }));
 
 const PRODUCTION = getWalletSyncEnvironmentParams("PROD");
 const STAGING = getWalletSyncEnvironmentParams("STAGING");
@@ -39,6 +42,7 @@ describe("useGetMembers", () => {
   const listMembersByBaseUrl = new Map<string, jest.Mock>();
 
   beforeEach(() => {
+    mockHandleError.mockClear();
     listMembersByBaseUrl.clear();
     jest.mocked(createKeyRingClient).mockImplementation(({ apiBaseUrl }) => {
       const listMembers = jest.fn(async () => MEMBERS);
@@ -92,4 +96,30 @@ describe("useGetMembers", () => {
     );
     expect(listMembersByBaseUrl.get(PRODUCTION.trustchainApiBaseUrl)).toHaveBeenCalledTimes(1);
   });
+
+  it.each([
+    ["no key tree", null, true],
+    ["a key tree", mockKeyRingState().trustchain, false],
+  ])(
+    "should fail a refetch without a member key and with %s, with the reset message only without a tree",
+    async (_, trustchain, resets) => {
+      const { result } = renderHook(() => useGetMembers(), {
+        innerWrapper: QueryClientWrapper,
+        overrideInitialState: state => ({
+          ...state,
+          trustchain: mockKeyRingState({ trustchain, memberCredentials: null }),
+        }),
+      });
+
+      act(() => {
+        result.current.refetch();
+      });
+
+      await waitFor(() => expect(mockHandleError).toHaveBeenCalled());
+      expect(mockHandleError.mock.lastCall[0].message.includes(ErrorType.NULL)).toBe(resets);
+      for (const listMembers of listMembersByBaseUrl.values()) {
+        expect(listMembers).not.toHaveBeenCalled();
+      }
+    },
+  );
 });
