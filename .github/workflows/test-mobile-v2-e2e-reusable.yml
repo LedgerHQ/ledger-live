@@ -891,7 +891,7 @@ jobs:
           token: ${{ env.SLACK_TOKEN }}
           channel: CTMQ0S5SB
           secondary_channel: ${{ inputs.slack_notif && 'C05FKJ7DFAP' || '' }}
-          product: "Ledger Live Mobile E2E (WDIO)"
+          product: ":wdio-logo: Ledger Live Mobile E2E (WDIO)"
           ref: ${{ env.REF }}
           header_devices: ${{ env.HEADER_DEVICES }}
           run_url: ${{ env.RUN_URL }}
