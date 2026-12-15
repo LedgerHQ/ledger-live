@@ -171,6 +171,15 @@ export function stakeActions(position: SolanaStakingPosition): StakeAction[] {
   return actions;
 }
 
+/**
+ * Whether a deactivated stake can be delegated again: it names a validator, unless it is known to
+ * hold neither authority. A missing flag reads as held, as the validation of the delegation does.
+ */
+export function canActivateStake(position: SolanaStakingPosition): boolean {
+  if (!position.validatorAddress) return false;
+  return position.canStake !== false || position.canWithdraw !== false;
+}
+
 export function stakeActivePercent(position: SolanaStakingPosition): number {
   if (position.amount.isZero()) {
     return 0;

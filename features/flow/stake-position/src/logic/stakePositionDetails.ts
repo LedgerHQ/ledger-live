@@ -65,6 +65,7 @@ export function toStakePositionDetailsProps(
   const { totalRewards, balance, deposited } = position;
   const initialDeposit =
     SHOWS_INITIAL_DEPOSIT && deposited !== undefined ? format.amount(deposited) : undefined;
+  const isExitActionPending = chainExit.isPending || (EXIT_WAITS_FOR_POLLING && isPolling);
   const isOutOfDate =
     (STALE_SHOWS_UPDATING && isStale) || !isStatusConsistent(position.status, chainExit.state);
 
@@ -78,9 +79,10 @@ export function toStakePositionDetailsProps(
     apy: rateOf(position, status, format),
     validator: validatorOf(position),
     exitAction: chainExit.action,
-    isExitActionPending: chainExit.isPending || (EXIT_WAITS_FOR_POLLING && isPolling),
+    isExitActionPending,
     notice: selectNotice({ isPolling, chainNotice: chainExit.notice, isOutOfDate }),
     showEarnMore: EARN_MORE_STATES.has(chainExit.state),
-    showReactivate: REACTIVATE_STATES.has(chainExit.state),
+    // As the exit: not while the backend has yet to show the user's own transaction.
+    showReactivate: REACTIVATE_STATES.has(chainExit.state) && !isExitActionPending,
   };
 }

@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAccountBridge } from "@ledgerhq/live-common/bridge/useAccountBridge";
-import { findSolanaStakingPosition } from "@ledgerhq/live-common/families/solana/logic";
+import {
+  canActivateStake,
+  findSolanaStakingPosition,
+} from "@ledgerhq/live-common/families/solana/logic";
 import { useSolanaStakesWithMeta } from "@ledgerhq/live-common/families/solana/react";
 import { getApyAppearance } from "@ledgerhq/live-common/modularDrawer/utils/getApyAppearance";
 import type {
@@ -306,7 +309,7 @@ export function useSolanaStakePositionDialogViewModel({
   // request leaves to: the dialog closes without an action, as for any other close.
   const stakeWithMeta = stakesWithMeta.find(({ stake }) => stake.positionId === request.positionId);
   const reactivate =
-    stakeWithMeta && isInWallet
+    stakeWithMeta && isInWallet && canActivateStake(stakeWithMeta.stake)
       ? () => {
           trackButton("reactivate", "details");
           dismissStakePosition(requestId);

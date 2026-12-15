@@ -1282,6 +1282,25 @@ describe("Stake position dialog", () => {
       expect(store.getState().modals.MODAL_SOLANA_DELEGATION_ACTIVATE?.isOpened).toBe(true);
     });
 
+    it.each([
+      ["holds neither authority", { canStake: false, canWithdraw: false }],
+      ["names no validator", { validatorAddress: "" }],
+    ])("should not be offered when the stake %s", async (_, overrides) => {
+      serveStakes(address => [
+        stakeRow(address, { status: "deactivated", stakedBalance: 1.5 * SOL }),
+      ]);
+      const account = solanaAccount({
+        delegations: [],
+        unbondings: [deactivatedPosition(overrides)],
+      });
+      const { openFromAccount } = setup({ account });
+
+      openFromAccount();
+      const dialog = await findDetails();
+
+      expect(within(dialog).queryByRole("button", { name: "Reactivate" })).not.toBeInTheDocument();
+    });
+
     it("should not be offered on an active position", async () => {
       const { open } = setup();
 

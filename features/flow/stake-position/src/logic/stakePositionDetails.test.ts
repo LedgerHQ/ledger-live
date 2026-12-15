@@ -186,6 +186,26 @@ describe("toStakePositionDetailsProps", () => {
 
       expect(details.showReactivate).toBe(showReactivate);
     });
+
+    it("should be held back while the backend has not shown the user's own transaction", () => {
+      const details = toStakePositionDetailsProps(
+        ready({}, { isPolling: true }),
+        { ...ACTIVE_EXIT, state: "inactive" },
+        FORMAT,
+      );
+
+      expect(details.showReactivate).toBe(false);
+    });
+
+    it("should be held back while a transaction of the position is in flight", () => {
+      const details = toStakePositionDetailsProps(
+        ready(),
+        { ...ACTIVE_EXIT, state: "inactive", isPending: true },
+        FORMAT,
+      );
+
+      expect(details.showReactivate).toBe(false);
+    });
   });
 
   describe("notice", () => {

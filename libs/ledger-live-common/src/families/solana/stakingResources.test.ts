@@ -1,6 +1,7 @@
 import BigNumber from "bignumber.js";
 import type { StakingDelegation, StakingUnbonding } from "@ledgerhq/types-live";
 import {
+  canActivateStake,
   emptyStakingResources,
   findSolanaStakingPosition,
   listSolanaStakingPositions,
@@ -282,6 +283,27 @@ describe("stakeActivePercent", () => {
   it("returns 0 when nothing is delegated or the active amount is unknown", () => {
     expect(stakeActivePercent(delegation({ amount: new BigNumber(0) }))).toBe(0);
     expect(stakeActivePercent(delegation({ amount: new BigNumber(100) }))).toBe(0);
+  });
+});
+
+describe("canActivateStake", () => {
+  const position = (overrides: Partial<SolanaStakingPosition>) =>
+    ({
+      validatorAddress: "vote-1",
+      canStake: true,
+      canWithdraw: true,
+      ...overrides,
+    }) as SolanaStakingPosition;
+
+  it.each([
+    [{}, true],
+    [{ canStake: false }, true],
+    [{ canWithdraw: false }, true],
+    [{ canStake: undefined, canWithdraw: undefined }, true],
+    [{ canStake: false, canWithdraw: false }, false],
+    [{ validatorAddress: "" }, false],
+  ])("reads %p as %p", (overrides, expected) => {
+    expect(canActivateStake(position(overrides))).toBe(expected);
   });
 });
 

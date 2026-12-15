@@ -1,5 +1,7 @@
 ---
-"ledger-live-desktop": patch
+"ledger-live-desktop": minor
+"@features/flow-stake-position": minor
+"@ledgerhq/live-common": minor
 ---
 
-Offer Reactivate on a deactivated Solana stake position, which opens the Activate flow of the account page
+Offer Reactivate on a deactivated Solana stake position, opening the Activate flow of the stake
