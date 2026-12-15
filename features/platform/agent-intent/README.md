@@ -101,9 +101,7 @@ encrypted relay. With the identity `ready`:
 agent shows for its key, and `findSenderAccount` the wallet account an intent is sent from.
 
 What the app provides:
-- `AgentDeviceSession`: the App-18 SDK `createApp18Sdk` builds on the Device Intent session, with
-  the Ledger Sync app at `AGENT_LEDGER_SYNC_MIN_VERSION` or later
-  (`buildEnsureAppReadyInput({ minVersion })`).
+- `AgentDeviceSession`: the App-18 SDK `createApp18Sdk` builds on the Device Intent session.
 - `relayBaseUrl`: the Trustchain API of the link's environment.
 - `AgentProfilePort` over the BFF profile endpoints, `PossibleCommitStorePort` kept across app
   restarts with one record per device step attempt, under the agent's lowercase key: kept past

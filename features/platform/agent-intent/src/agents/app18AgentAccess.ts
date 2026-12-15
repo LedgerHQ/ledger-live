@@ -22,9 +22,6 @@ import { assertStoredFor, sameId } from "../internals/storedIdentity";
 import type { AgentDeviceSession } from "../ports/agentTrustchain";
 import type { IdentityStorePort } from "../ports/identityStore";
 
-// The first Ledger Sync app version that signs App-18 agent streams.
-export const AGENT_LEDGER_SYNC_MIN_VERSION = "1.3.0";
-
 export type AgentAccessDependencies = {
   readonly store: IdentityStorePort;
   readonly session: AgentDeviceSession;
