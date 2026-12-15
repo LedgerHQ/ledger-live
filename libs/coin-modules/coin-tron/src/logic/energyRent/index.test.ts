@@ -30,7 +30,16 @@ import {
   isEnergyDeliveredOnChain,
   type EnergyRentStatus,
 } from "./index";
+import { assertRentPaymentVerifiable } from "./paymentPolicy";
 import { getTronAccountNetwork } from "../../network";
+
+jest.mock("./paymentPolicy", () => {
+  const actual = jest.requireActual("./paymentPolicy");
+  return {
+    ...actual,
+    assertRentPaymentVerifiable: jest.fn(actual.assertRentPaymentVerifiable),
+  };
+});
 
 jest.mock("../../network/tronify", () => ({
   // Keep the real getTronifyConfig so the configuration gate is exercised for real.
@@ -592,7 +601,45 @@ describe("energyRent provider switch", () => {
       },
     );
 
-    describe("paid in TRX", () => {
+    it("refuses a TRX rent before ordering it while TRX payments cannot be verified", async () => {
+      await expect(
+        craftEnergyRentTransaction(mockLogger, trxConfig, trxRequest),
+      ).rejects.toMatchObject({ name: "TronifyApiError", rule: "payCoin" });
+
+      expect(mockedAddTronRentRecord).not.toHaveBeenCalled();
+      expect(mockLogger).toHaveBeenCalledWith(
+        "tron/energyRent",
+        "rent payment rejected before signing",
+        { rule: "payCoin", orderId: undefined },
+      );
+    });
+
+    it("refuses a TRX order asked of the provider directly", async () => {
+      await expect(
+        getEnergyProvider(trxConfig).createOrder(mockLogger, trxConfig, trxRequest),
+      ).rejects.toMatchObject({ name: "TronifyApiError", rule: "payCoin" });
+      expect(mockedAddTronRentRecord).not.toHaveBeenCalled();
+    });
+
+    it("refuses to order while the TRX switch is off", async () => {
+      await expect(
+        craftEnergyRentTransaction(mockLogger, config, trxRequest),
+      ).rejects.toBeInstanceOf(EnergyRentProviderNotConfigured);
+      expect(mockedAddTronRentRecord).not.toHaveBeenCalled();
+    });
+
+    describe("paid in TRX, past the refusal to order", () => {
+      const mockedAssertVerifiable = jest.mocked(assertRentPaymentVerifiable);
+
+      beforeEach(() => {
+        mockedAssertVerifiable.mockImplementation(() => undefined);
+      });
+      afterEach(() => {
+        mockedAssertVerifiable.mockImplementation(
+          jest.requireActual("./paymentPolicy").assertRentPaymentVerifiable,
+        );
+      });
+
       it("leaves extraTrxNum out of the order", async () => {
         mockedAddTronRentRecord.mockResolvedValueOnce(TRX_ORDER);
 
@@ -667,13 +714,6 @@ describe("energyRent provider switch", () => {
         await expect(
           craftEnergyRentTransaction(mockLogger, trxConfig, trxRequest),
         ).rejects.toMatchObject({ rule: "payCoin", orderId: TRX_ORDER.orderId });
-      });
-
-      it("refuses to order while the TRX switch is off", async () => {
-        await expect(
-          craftEnergyRentTransaction(mockLogger, config, trxRequest),
-        ).rejects.toBeInstanceOf(EnergyRentProviderNotConfigured);
-        expect(mockedAddTronRentRecord).not.toHaveBeenCalled();
       });
     });
 

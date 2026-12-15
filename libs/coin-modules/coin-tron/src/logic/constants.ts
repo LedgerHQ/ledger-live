@@ -22,6 +22,7 @@ export const REWARD_WITHDRAW_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 // back to the standard path.
 export const STANDARD_FEE_OPTION_ID = "standard" as const;
 export const TRONIFY_FEE_OPTION_ID = "tronify" as const;
+export const TRONIFY_TRX_FEE_OPTION_ID = "tronify-trx" as const;
 
 // TRX's own unit and identity, used to format user-facing fee amounts in validation errors.
 // Hardcoded rather than resolved from a CryptoCurrency: `logic/` must not reach into live-common's
@@ -79,6 +80,12 @@ const RENT_PAY_ASSETS: Record<RentPayCoin, SponsoredFeeAsset> = {
 export function parseRentPayCoin(code: unknown): RentPayCoin | null {
   const payCoin = typeof code === "string" ? code.toUpperCase() : null;
   return payCoin === "USDT" || payCoin === "TRX" ? payCoin : null;
+}
+
+/** What pays the rent of a Tronify fee option, or null for any other option. */
+export function rentPayCoinOf(feeOptionId: string | undefined): RentPayCoin | null {
+  if (feeOptionId === TRONIFY_FEE_OPTION_ID) return "USDT";
+  return feeOptionId === TRONIFY_TRX_FEE_OPTION_ID ? "TRX" : null;
 }
 
 /** Whether `asset` is the USDT Tronify takes as payment. */

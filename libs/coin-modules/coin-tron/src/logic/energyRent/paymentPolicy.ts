@@ -2,7 +2,7 @@ import type { Logger } from "@ledgerhq/coin-module-framework/config";
 import BigNumber from "bignumber.js";
 import type { TronCoinConfig } from "../../config";
 import { decode58Check } from "../../network/format";
-import { EnergyRentProviderNotConfigured } from "../../types/errors";
+import { EnergyRentProviderNotConfigured, TronifyApiError } from "../../types/errors";
 import {
   DEFAULT_TRONIFY_MAX_RENT_AMOUNT,
   DEFAULT_TRONIFY_MAX_RENT_AMOUNT_TRX,
@@ -50,13 +50,28 @@ function readNumber(
   return fallback;
 }
 
+const trxPaymentSwitch = (config: TronCoinConfig): unknown =>
+  config.energyRent?.tronify?.trxPaymentEnabled;
+
 /** USDT is always allowed; TRX needs its coin-config switch on. */
+export function isPayCoinEnabled(config: TronCoinConfig, payCoin: RentPayCoin): boolean {
+  return payCoin !== "TRX" || trxPaymentSwitch(config) === true;
+}
+
 export function assertPayCoinEnabled(config: TronCoinConfig, payCoin: RentPayCoin): void {
-  const trxPaymentEnabled: unknown = config.energyRent?.tronify?.trxPaymentEnabled;
-  if (payCoin === "TRX" && trxPaymentEnabled !== true) {
+  if (!isPayCoinEnabled(config, payCoin)) {
     throw new EnergyRentProviderNotConfigured(
-      `Tronify rent cannot be paid in TRX: coin-config trxPaymentEnabled is ${String(trxPaymentEnabled)}`,
+      `Tronify rent cannot be paid in TRX: coin-config trxPaymentEnabled is ${String(trxPaymentSwitch(config))}`,
     );
+  }
+}
+
+/** Called before ordering: a payment that cannot be verified must not leave an unpaid order behind. */
+export function assertRentPaymentVerifiable(payCoin: RentPayCoin): void {
+  if (payCoin !== "USDT") {
+    throw new TronifyApiError(`An energy-rent payment in ${payCoin} cannot be verified yet`, {
+      rule: "payCoin",
+    });
   }
 }
 
