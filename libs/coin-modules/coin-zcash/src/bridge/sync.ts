@@ -101,10 +101,10 @@ export const fromWalletUtxo = (
  * Asks the chain what the explorer could not see: the fee actually paid and the
  * shielded addresses the transaction paid.
  *
- * The capability is settled for the whole platform — the React Native client
- * omits it — so it is asked about once here rather than per batch, and no sync
- * builds a request nobody can answer. Without the viewing key the fees are still
- * recoverable; only the payees are not, since they are encrypted to it.
+ * The capability is settled for the whole platform, so it is asked about once here
+ * rather than per batch, and no sync builds a request nobody can answer. Without
+ * the viewing key the fees are still recoverable; only the payees are not, since
+ * they are encrypted to it.
  */
 async function recoverTransactionDetails(
   endpoint: ZainoEndpoint,

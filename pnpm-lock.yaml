@@ -399,6 +399,9 @@ catalogs:
     '@ledgerhq/zcash-utils-linux-x64-gnu':
       specifier: 2.14.0
       version: 2.14.0
+    '@ledgerhq/zcash-utils-react-native':
+      specifier: 2.14.0
+      version: 2.14.0
     '@ledgerhq/zcash-utils-win32-x64-msvc':
       specifier: 2.14.0
       version: 2.14.0
@@ -2710,6 +2713,9 @@ importers:
       '@ledgerhq/wallet-pnl':
         specifier: workspace:^
         version: link:../../libs/wallet-pnl
+      '@ledgerhq/zcash-utils-react-native':
+        specifier: 'catalog:'
+        version: 2.14.0(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))
       '@lottiefiles/dotlottie-react':
         specifier: 0.20.0
         version: 0.20.0(react@19.2.3)
@@ -22440,6 +22446,9 @@ importers:
       '@ledgerhq/wallet-framework-test-setup':
         specifier: workspace:^
         version: link:../../wallet-framework-test-setup
+      '@ledgerhq/zcash-utils-react-native':
+        specifier: 'catalog:'
+        version: 2.14.0(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))
       '@noble/curves':
         specifier: 'catalog:'
         version: 2.4.0
@@ -34458,6 +34467,11 @@ packages:
     cpu: [x64]
     os: [linux]
     libc: [glibc]
+
+  '@ledgerhq/zcash-utils-react-native@2.14.0':
+    resolution: {integrity: sha512-MxiNVfOQJvqxHvJxlrhCPCmwX3jAgsAgxmeH7s4NcPw8tqqCB+Lv8699bwNteHzEYB1+nNv2PdmbHDhjTISh3Q==}
+    peerDependencies:
+      react-native: '>=0.74.1'
 
   '@ledgerhq/zcash-utils-win32-arm64-msvc@2.14.0':
     resolution: {integrity: sha512-7JEyy5U5iQDKZ9v38VNKRoF4NZmwfqf37yQxhsACOfJoj45TYOVXEFPg8gPTL5LisFtpUYD/wIRLxIEw2pNKsg==}
@@ -54175,6 +54189,10 @@ snapshots:
 
   '@ledgerhq/zcash-utils-linux-x64-gnu@2.14.0':
     optional: true
+
+  '@ledgerhq/zcash-utils-react-native@2.14.0(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))':
+    dependencies:
+      react-native: 0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6)
 
   '@ledgerhq/zcash-utils-win32-arm64-msvc@2.14.0':
     optional: true
