@@ -17,17 +17,20 @@ export function QuitConfirmationView({
   screenTracking,
   onLeave,
   onContinue,
+  onDismiss = onContinue,
 }: QuitConfirmationViewProps) {
   return (
     <FunnelDialog
       isOpen={isOpen}
-      onClose={onContinue}
+      onClose={onDismiss}
       ariaLabel={title}
       testID={quitConfirmationTestIds.sheet}
     >
       <DialogBackgroundToneProvider>
-        {isOpen && screenTracking ? <TrackScreen {...screenTracking} /> : null}
-        <DialogHeader density="compact" onClose={onContinue} />
+        {isOpen && screenTracking ? (
+          <TrackScreen {...screenTracking} refreshSource={false} />
+        ) : null}
+        <DialogHeader density="compact" onClose={onDismiss} />
         <DialogBody className="flex flex-col px-24 pb-24">
           <InfoState
             preset="info"

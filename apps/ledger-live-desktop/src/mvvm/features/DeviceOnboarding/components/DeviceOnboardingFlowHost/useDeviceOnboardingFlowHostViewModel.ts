@@ -261,6 +261,7 @@ export function useDeviceOnboardingFlowHostViewModel({
             trackClick(onboardingButtons.continueSetup);
             quitConfirmation.onContinue();
           },
+          onDismiss: quitConfirmation.onContinue,
           onLeave: () => {
             trackClick(onboardingButtons.leaveWithoutSaving);
             quitConfirmation.onLeave();

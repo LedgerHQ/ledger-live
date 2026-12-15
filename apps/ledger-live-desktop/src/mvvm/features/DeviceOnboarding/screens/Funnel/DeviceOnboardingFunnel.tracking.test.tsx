@@ -1,14 +1,19 @@
 import React from "react";
-import { render, screen } from "tests/testSetup";
-import { track, trackPage } from "@shared/analytics";
+import { render, screen, within } from "tests/testSetup";
+import {
+  getCurrentTrackingPage,
+  getPreviousTrackingPage,
+  resetTrackingPages,
+  track,
+  trackPage,
+} from "@shared/analytics";
 import type { DeviceOnboardingQaFunnelProps } from "@features/flow-settings-debug/web";
 import { DeviceOnboardingFunnel } from "./DeviceOnboardingFunnel";
 
 jest.mock("@shared/analytics", () => ({
   ...jest.requireActual("@shared/analytics"),
   track: jest.fn(),
-  trackPage: jest.fn(),
-  getPreviousTrackingPage: jest.fn(() => "Page Before"),
+  trackPage: jest.fn(jest.requireActual("@shared/analytics").trackPage),
 }));
 
 jest.mock("react-router", () => ({
@@ -86,6 +91,7 @@ describe("DeviceOnboardingFunnel tracking", () => {
   beforeEach(() => {
     jest.mocked(track).mockClear();
     jest.mocked(trackPage).mockClear();
+    resetTrackingPages();
   });
 
   it("should send the Genuine Check page with the desktop platform and the seeded properties", () => {
@@ -135,6 +141,28 @@ describe("DeviceOnboardingFunnel tracking", () => {
       await user.click(screen.getByTestId("device-onboarding-quit-confirmation-continue"));
 
       expect(clickedButtons()).toEqual(["close", "Continue setup"]);
+    });
+
+    it("should not send Continue setup when the dialog is closed from its cross", async () => {
+      const { user } = renderSeededFunnel(seededRun("checks.checksIdle"));
+      await user.click(screen.getByRole("button", { name: "Close" }));
+
+      await user.click(
+        within(screen.getByTestId("device-onboarding-quit-confirmation")).getByRole("button", {
+          name: /close/i,
+        }),
+      );
+
+      expect(clickedButtons()).toEqual(["close"]);
+    });
+
+    it("should keep the checks page as the current page, so the next event is not attributed to the dialog", async () => {
+      const { user } = renderSeededFunnel(seededRun("checks.checksIdle"));
+      await user.click(screen.getByRole("button", { name: "Close" }));
+      await user.click(screen.getByTestId("device-onboarding-quit-confirmation-continue"));
+
+      expect(getCurrentTrackingPage()).toBe("Genuine Check");
+      expect(getPreviousTrackingPage()).not.toBe("Drawer : Pause setup confirmation");
     });
 
     it("should send Leave without saving when the user leaves, and quit the machine", async () => {

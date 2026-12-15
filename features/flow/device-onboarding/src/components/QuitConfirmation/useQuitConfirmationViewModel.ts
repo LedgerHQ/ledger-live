@@ -6,6 +6,7 @@ export function useQuitConfirmationViewModel({
   stepName,
   screenTracking,
   onContinue,
+  onDismiss,
   onLeave,
 }: QuitConfirmationProps): QuitConfirmationViewProps {
   const { t } = useTranslation();
@@ -20,5 +21,6 @@ export function useQuitConfirmationViewModel({
     screenTracking: screenTracking ?? null,
     onLeave,
     onContinue,
+    onDismiss,
   };
 }

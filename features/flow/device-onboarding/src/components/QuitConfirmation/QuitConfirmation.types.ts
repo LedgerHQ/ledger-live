@@ -13,4 +13,5 @@ export type QuitConfirmationViewProps = Readonly<{
   screenTracking?: ScreenTracking | null;
   onLeave: () => void;
   onContinue: () => void;
+  onDismiss?: () => void;
 }>;
