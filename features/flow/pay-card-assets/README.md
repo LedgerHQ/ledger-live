@@ -65,6 +65,54 @@ which the `asset` param scopes to one asset. There is no asset-specific history 
   renders its dialogs itself; the native one renders the list only.
 - `CardAssets` (web only) wires the hook to the web view.
 
+## Drag to reorder (native)
+
+`CardAssetsManageDrawer` sorts the rows with the internal `components/SortableList`, a wrapper
+around `react-native-sortables`. The package owns that library. Its types stay inside the wrapper,
+so the library can change without touching the drawer. `react-native-reanimated` and
+`react-native-gesture-handler` come from the app. The web dialog uses dnd-kit.
+
+- `SortableList`: `data`, `keyExtractor`, `renderItem({ item, index, isActive, isMovePending })`, and
+  `onReorder({ key, fromIndex, toIndex })`. `onReorder` runs when an item is released on another
+  index, not when it lands where it started. Apply the move to `data`: the list waits for the
+  moved order, however many renders it takes to arrive, and a later rollback to the old order is
+  followed as it is. To refuse a move without changing `data`, return `false`, or a promise that
+  resolves to `false` or rejects: the list rebuilds from `data`, so the screen never keeps an
+  order the caller does not hold. The list does not report a rejected promise: handle and log
+  errors in `onReorder`. Until the moved order arrives, `isMovePending` is true for the dropped
+  item, so the caller can show progress. Drops that follow each other quickly share the wait: the
+  first new order that arrives clears all their marks.
+- `SortableListHandle`: wrap the drag handle. Only the handle starts a drag, after a long press
+  (`dragActivationDelay`, 200 ms by default).
+- `SortableListItemShadow`: a shadow that fades in while the item is dragged (`opacity` and
+  `radius` on iOS, `elevation` on Android).
+
+While an item is dragged it scales to `activeItemScale` (1.03 by default). The other items keep
+their look, the item stays inside the list, and the list does not scroll.
+
+## Testing
+
+`src/testing/moduleMock.native.ts` is a double for the `components/SortableList` modules. It
+renders every item at rest, in data order, with no gesture. A test that renders the manage drawer
+mocks both wrapper modules with it and drives a drop through the props:
+
+```tsx
+jest.mock("../components/SortableList/SortableList", () =>
+  jest.requireActual("../testing/moduleMock"),
+);
+jest.mock("../components/SortableList/SortableListItemShadow", () =>
+  jest.requireActual("../testing/moduleMock"),
+);
+
+act(() => screen.UNSAFE_getByType(SortableList).props.onReorder({ key, fromIndex, toIndex }));
+```
+
+The wrapper's own tests render it against the `react-native-sortables` mock of
+[`@support/jest/features-flow`](../../../support/jest/features-flow/README.md), which the native
+project of every flow package gets. The real library runs in
+the Ledger Wallet Mobile integration test of the manage drawer
+(`apps/ledger-live-mobile/src/mvvm/features/PayTab/__integrations__/PayCardAssetsManage.integration.test.tsx`).
+
 ## Structure
 
 Every `index.*` is a pure barrel (`export *` only).
@@ -83,6 +131,8 @@ pay-card-assets/
     ├── CardAsset*Drawer.native.tsx
     ├── useCardAssetsViewModel.ts
     ├── useCardWalletsTotal.ts
+    ├── components/SortableList/  # internal native drag-to-reorder list
+    ├── testing/                  # test double for components/SortableList
     ├── selectors/
     └── types.ts
 ```
