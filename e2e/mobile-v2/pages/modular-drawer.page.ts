@@ -24,16 +24,21 @@ export class ModularDrawerPage {
       await this.searchBar.replaceText(ticker);
 
       // wait for search result to be displayed and stable
-      await driver.waitUntil(async () => {
-        let isDisplayed = false;
-        for (let count = 0; count < 3; count++) {
-          isDisplayed = await this.getAssetItemByTicker(ticker).first.isVisible();
-          if (!isDisplayed) break;
-          // oxlint-disable-next-line wdio/no-pause - wait for stable results
-          await driver.pause(250);
-        }
-        return isDisplayed;
-      });
+      await driver.waitUntil(
+        async () => {
+          let isExisting = false;
+          for (let count = 0; count < 3; count++) {
+            isExisting = await this.getAssetItemByTicker(ticker).first.isExisting();
+            if (!isExisting) break;
+            // oxlint-disable-next-line wdio/no-pause - wait for stable results
+            await driver.pause(250);
+          }
+          return isExisting;
+        },
+        {
+          timeoutMsg: `Asset item with ticker ${ticker} not found after ${driver.options.waitforTimeout}ms`,
+        },
+      );
     });
   }
 
