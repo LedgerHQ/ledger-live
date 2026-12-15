@@ -4,6 +4,7 @@ import type {
   TransactionIntent,
   StakingTransactionIntent,
 } from "@ledgerhq/coin-module-framework/api/index";
+import { GasLessThanEstimate } from "../errors";
 
 const SENDER = "erd1spyavw0956vq68xj8y4tenjpq2wd5a9p2c6j8gsz7ztyrnpxrruqzu66jx";
 const RECIPIENT = "erd1qqqqqqqqqqqqqqqpqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqplllst77y4l";
@@ -19,6 +20,17 @@ function makeNativeIntent(amount = 1000000000000000000n): TransactionIntent {
     amount,
     asset: { type: "native" },
   };
+}
+
+function makeDelegateIntent(): StakingTransactionIntent {
+  return {
+    intentType: "staking",
+    type: "delegate",
+    sender: SENDER,
+    recipient: RECIPIENT,
+    amount: 1000000000000000000n,
+    asset: { type: "native" },
+  } as unknown as StakingTransactionIntent;
 }
 
 const FEES = { value: 50000000000000n };
@@ -112,6 +124,63 @@ describe("validateIntent", () => {
     expect(Object.keys(result.errors)).toContain("amount");
   });
 
+  it("lets a delegate go through when the balance covers the amount plus a sub-cent fee", async () => {
+    const balances: Balance[] = [{ value: 1001000000000000000n, asset: { type: "native" } }];
+    const result = await validateIntent(makeDelegateIntent(), balances);
+    expect(result.errors).toEqual({});
+    expect(result.estimatedFees).toBe(811380000000000n);
+  });
+
+  it.each([
+    { name: "without a fee", value: 0n },
+    { name: "with a fee", value: 811380000000000n },
+  ])("flags a custom gasLimit below the gas needed for the data ($name)", async feeCase => {
+    const result = await validateIntent(makeDelegateIntent(), NATIVE_BALANCES, {
+      value: feeCase.value,
+      parameters: { gasLimit: 61999 },
+    });
+
+    expect(result.errors).toEqual({ gasLimit: new GasLessThanEstimate() });
+  });
+
+  it("flags a custom gasLimit given as a string below the gas needed for the data", async () => {
+    const result = await validateIntent(makeDelegateIntent(), NATIVE_BALANCES, {
+      value: 0n,
+      parameters: { gasLimit: "61999" },
+    });
+
+    expect(result.errors).toEqual({ gasLimit: new GasLessThanEstimate() });
+  });
+
+  it("flags a customGasLimit below the gas needed for the data even when the estimated gasLimit covers it", async () => {
+    const result = await validateIntent(makeDelegateIntent(), NATIVE_BALANCES, {
+      value: 811380000000000n,
+      parameters: { gasLimit: 75000000n, customGasLimit: 61999n },
+    });
+
+    expect(result.errors).toEqual({ gasLimit: new GasLessThanEstimate() });
+  });
+
+  it("prices the customGasLimit instead of the estimated gasLimit", async () => {
+    const result = await validateIntent(makeDelegateIntent(), NATIVE_BALANCES, {
+      value: 0n,
+      parameters: { gasLimit: 75000000n, customGasLimit: 62000n },
+    });
+
+    expect(result.errors).toEqual({});
+    expect(result.estimatedFees).toBe(62000000000000n);
+  });
+
+  it("accepts a custom gasLimit equal to the gas needed for the data", async () => {
+    const result = await validateIntent(makeDelegateIntent(), NATIVE_BALANCES, {
+      value: 0n,
+      parameters: { gasLimit: 62000 },
+    });
+
+    expect(result.errors).toEqual({});
+    expect(result.estimatedFees).toBe(62000000000000n);
+  });
+
   it("useAllAmount (native) resolves amount to spendable minus fees", async () => {
     const intent = { ...makeNativeIntent(0n), useAllAmount: true };
     const result = await validateIntent(intent, NATIVE_BALANCES, FEES);
@@ -136,6 +205,26 @@ describe("validateIntent", () => {
     const result = await validateIntent(intent, esdtBalances, FEES);
     expect(result.errors).toMatchObject({});
     expect(result.amount).toBe(4200n);
+  });
+
+  it("useAllAmount (ESDT) estimates the fee with the full token balance in the data field", async () => {
+    const esdtBalances: Balance[] = [
+      { value: 5000000000000000000n, asset: { type: "native" } },
+      { value: 1000000000000n, asset: { type: "esdt", assetReference: "USDC-c76f1f" } },
+    ];
+
+    const intent: TransactionIntent = {
+      intentType: "transaction",
+      type: "send",
+      sender: SENDER,
+      recipient: RECIPIENT,
+      amount: 0n,
+      useAllAmount: true,
+      asset: { type: "esdt", assetReference: "USDC-c76f1f" },
+    };
+
+    const result = await validateIntent(intent, esdtBalances);
+    expect(result.estimatedFees).toBe(122810000000000n);
   });
 
   it("flags NotEnoughEGLDForFees for an ESDT transfer when native EGLD can't cover fees", async () => {
