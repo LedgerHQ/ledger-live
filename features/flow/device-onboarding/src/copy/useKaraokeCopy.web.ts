@@ -14,6 +14,7 @@ export function useUnseededIntroKaraokeCopy() {
       ],
       tapLabel: t("deviceOnboarding.karaoke.clickToContinue"),
       actionLabel: t("deviceOnboarding.karaoke.intro.cta"),
+      closeLabel: t("deviceOnboarding.checks.close"),
     }),
     [t],
   );

@@ -49,7 +49,16 @@ export type FlowModel = (
       status: "success";
       success: SuccessScreenProps;
     }
-  | { status: "connecting"; title: string; closeLabel: string; onQuit: () => void }
+  | {
+      status: "connecting";
+      title: string;
+      closeLabel: string;
+      onQuit: () => void;
+      unlockSheet?: UnlockSheetSlotProps | null;
+      powerOnSheet?: PowerOnSheetSlotProps | null;
+      reconnectSheet?: ReconnectSheetProps | null;
+      suspendSheets?: boolean;
+    }
   | {
       status: "failed";
       title: string;

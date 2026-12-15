@@ -1,11 +1,15 @@
 import { useDeviceOnboardingFlowPorts } from "../../hooks/DeviceOnboardingFlowPortsProvider";
+import { useCommittedFlowModel } from "../../hooks/useCommittedFlowModel";
+import { flowTransitionKey } from "../../logic/transientScreen";
 import type { FlowModel } from "./types";
 
 export function useFlowViewModel(model: FlowModel) {
   const ports = useDeviceOnboardingFlowPorts();
+  const committedModel = useCommittedFlowModel(model);
 
   return {
-    model,
+    model: committedModel,
+    transitionKey: flowTransitionKey(committedModel),
     hasExperimentalHeader: ports.hasExperimentalHeader,
     counterfeitWarningEnabled: ports.counterfeitWarningEnabled,
     onOpenExperimentalSettings: ports.onOpenExperimentalSettings,

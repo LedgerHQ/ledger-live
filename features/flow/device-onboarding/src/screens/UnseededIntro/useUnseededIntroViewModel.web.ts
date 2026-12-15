@@ -10,6 +10,7 @@ export function useUnseededIntroViewModel({
   counterfeitWarningEnabled,
   suspendSheets = false,
   onFinish,
+  onClose,
 }: UnseededIntroWebScreenProps): UnseededIntroWebViewProps {
   const { renderCounterfeitWarning } = useDeviceOnboardingFlowPorts();
   const [isWarningOpen, setIsWarningOpen] = useState(false);
@@ -17,6 +18,7 @@ export function useUnseededIntroViewModel({
   return {
     ...useUnseededIntroKaraokeCopy(),
     autoAdvanceMs: PHRASE_READING_MS,
+    onClose,
     onAction: () => {
       if (counterfeitWarningEnabled) setIsWarningOpen(true);
       else onFinish();

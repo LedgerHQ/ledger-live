@@ -27,10 +27,10 @@ import {
   nextHeldState,
   awaitingSessionAfterFirmwareUpdateState,
   useRestoreDismissal,
+  holdsUpdateUntilSetup,
 } from "@features/flow-device-onboarding";
 import {
   deviceReportsRecoveryKey,
-  updateWaitsForSeed,
   type DeviceOnboardingContext,
   type DeviceOnboardingExitReason,
 } from "@features/platform-device-onboarding";
@@ -44,7 +44,6 @@ import {
   useDeviceOnboardingHost,
   useDeviceOnboardingSession,
 } from "LLM/features/DeviceOnboarding/hooks/DeviceOnboardingProvider";
-import { type DeviceOnboardingSession } from "LLM/features/DeviceOnboarding/hooks/useDeviceOnboarding";
 import { useFirmwareUpdateHandoverAdapter } from "LLM/features/DeviceOnboarding/hooks/useFirmwareUpdateHandoverAdapter";
 import { useOfferSync } from "LLM/features/DeviceOnboarding/hooks/useOfferSync";
 import { onboardingButtons } from "@features/platform-device-onboarding-analytics";
@@ -407,20 +406,6 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
       waitingForUpdatedDevice ? leaveFirmwareReconnect : leaveFromHeader,
     ),
     onRetry: reconnectFailed ? retryAfterFailure : null,
-  });
-}
-
-/** An unseeded Nano whose OS can only update once it is seeded. */
-function holdsUpdateUntilSetup(
-  context: NonNullable<DeviceOnboardingSession["snapshot"]>["context"] | undefined,
-): boolean {
-  if (!context) return false;
-  if (context.updateAfterSetup) return true;
-  if (context.firmwareVersion === null || context.onboardedOnEntry !== false) return false;
-  return updateWaitsForSeed({
-    currentVersion: context.firmwareVersion,
-    deviceModelId: context.deviceModelId,
-    isOnboarded: false,
   });
 }
 

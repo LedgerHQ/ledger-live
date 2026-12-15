@@ -33,7 +33,7 @@ export type UnseededIntroViewProps = Readonly<{
   renderCounterfeitWarning: (props: CounterfeitWarningSlotProps) => ReactNode;
 }>;
 
-/** The web intro: no tracking or close button yet. */
+/** The web intro: no tracking yet. The close button shows only when `onClose` is given. */
 export type UnseededIntroWebScreenProps = Readonly<{
   deviceModelId: DeviceModelId;
   /** The app decides, from its flag and the device, if a counterfeit warning comes first. */
@@ -41,6 +41,8 @@ export type UnseededIntroWebScreenProps = Readonly<{
   /** True while another dialog must show on top. Hides the warning. */
   suspendSheets?: boolean;
   onFinish: () => void;
+  /** Absent in previews, where the funnel does not own the quit. */
+  onClose?: () => void;
 }>;
 
 export type UnseededIntroWebViewProps = Readonly<
@@ -49,10 +51,12 @@ export type UnseededIntroWebViewProps = Readonly<
     | "phrases"
     | "tapLabel"
     | "actionLabel"
+    | "closeLabel"
     | "onAction"
     | "counterfeitWarning"
     | "renderCounterfeitWarning"
   > & {
     autoAdvanceMs: number;
+    onClose?: () => void;
   }
 >;

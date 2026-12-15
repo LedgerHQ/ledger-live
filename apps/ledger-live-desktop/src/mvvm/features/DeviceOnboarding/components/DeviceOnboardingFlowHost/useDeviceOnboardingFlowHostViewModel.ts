@@ -1,0 +1,369 @@
+import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { ledgerToDmkDeviceIdMap } from "@ledgerhq/live-dmk-shared";
+import { deviceReportsRecoveryKey } from "@features/platform-device-onboarding";
+import {
+  checksScreenForPhase,
+  genuineCheckCompleted,
+  holdsPreviousStage,
+  holdsUpdateUntilSetup,
+  isOsCheckAfterSetup,
+  leaveRules,
+  phaseOf,
+  setupRecoversDrop,
+  toChecksScreenProps,
+  toSetupChecks,
+  toUnseededStage,
+  useContinueChecks,
+  useHeldStage,
+  useLatched,
+  useSeededFunnelTracking,
+  useSessionReconnect,
+  waitsForUpdatedDevice,
+  type FlowModel,
+  type OnboardingDevice,
+} from "@features/flow-device-onboarding";
+import { urls } from "~/config/urls";
+import { openURL } from "~/renderer/linking";
+import {
+  useDeviceOnboardingFunnelSheets,
+  type FunnelSheets,
+} from "../../screens/Funnel/useDeviceOnboardingFunnelSheets";
+import { useFunnelQuit } from "../../screens/Funnel/useFunnelQuit";
+import type {
+  DeviceOnboardingFlowHostLiveDevice,
+  DeviceOnboardingFlowHostProps,
+  DeviceOnboardingFlowHostRun,
+  DeviceOnboardingFlowHostViewProps,
+} from "./types";
+
+type DmkModelId = OnboardingDevice["modelId"];
+
+const openHelp = () => openURL(urls.troubleshootingUSB);
+
+function readString(value: unknown): string | null {
+  return typeof value === "string" ? value : null;
+}
+
+function resolveDmkModelId(
+  liveDevice: DeviceOnboardingFlowHostLiveDevice | null,
+  contextModelId: DmkModelId | null | undefined,
+): DmkModelId | null {
+  const liveModelId =
+    liveDevice && liveDevice.modelId in ledgerToDmkDeviceIdMap
+      ? ledgerToDmkDeviceIdMap[liveDevice.modelId as keyof typeof ledgerToDmkDeviceIdMap]
+      : null;
+  return liveModelId ?? contextModelId ?? null;
+}
+
+/** Keeps the last known model while the live device is between two reads. */
+function useDmkModelId(
+  liveDevice: DeviceOnboardingFlowHostLiveDevice | null,
+  contextModelId: DmkModelId | null | undefined,
+): DmkModelId | null {
+  const [lastDmkModelId, setLastDmkModelId] = useState<DmkModelId | null>(null);
+  const currentDmkModelId = resolveDmkModelId(liveDevice, contextModelId);
+  if (currentDmkModelId && currentDmkModelId !== lastDmkModelId) {
+    setLastDmkModelId(currentDmkModelId);
+  }
+  return currentDmkModelId ?? lastDmkModelId;
+}
+
+type SheetsInput = Pick<
+  FunnelSheets,
+  "unlockOpen" | "powerOnOpen" | "reconnect" | "suspendSheets"
+> &
+  Readonly<{
+    dmkModelId: DmkModelId | null;
+    deviceName: string;
+    productName: string;
+    quitConfirmationOpen: boolean;
+    onQuit: () => void;
+  }>;
+
+function toSheets({
+  dmkModelId,
+  deviceName,
+  productName,
+  unlockOpen,
+  powerOnOpen,
+  reconnect,
+  suspendSheets,
+  quitConfirmationOpen,
+  onQuit,
+}: SheetsInput) {
+  const unlockSheet = unlockOpen && dmkModelId ? { deviceModelId: dmkModelId, deviceName } : null;
+  const powerOnSheet =
+    powerOnOpen && dmkModelId && !quitConfirmationOpen
+      ? { deviceModelId: dmkModelId, deviceName, onQuit }
+      : null;
+  const reconnectSheet = reconnect
+    ? { connection: reconnect, productName, suspendSheets, onQuit, onGetHelp: openHelp }
+    : null;
+  return { unlockSheet, powerOnSheet, reconnectSheet };
+}
+
+function toSetupChecksFor(run: DeviceOnboardingFlowHostRun, osCheck: boolean) {
+  if (run.state === null) return null;
+  return toSetupChecks(
+    {
+      checksPaused: run.context?.checksPaused === true,
+      genuineFailureKind: readString(run.context?.genuineFailureKind),
+      deviceNotGenuine:
+        genuineCheckCompleted(run.context) &&
+        run.context?.genuineFailureKind === "DEVICE_NOT_GENUINE",
+      firmwareVersion: readString(run.context?.firmwareVersion),
+      availableFirmwareVersion: readString(run.context?.availableFirmwareVersion),
+      skipNeedsConfirmation: run.snapshot?.context.skipNeedsConfirmation === true,
+      send: run.send,
+    },
+    run.state,
+    osCheck,
+  );
+}
+
+function toOnboardingDevice(
+  dmkModelId: DmkModelId | null,
+  liveDevice: DeviceOnboardingFlowHostLiveDevice | null,
+  sheetDevice: FunnelSheets["device"],
+  sessionId: string | undefined,
+): OnboardingDevice | null {
+  if (!dmkModelId) return null;
+  return {
+    id: liveDevice?.deviceId ?? sessionId ?? "device",
+    name: liveDevice?.deviceName ?? sheetDevice?.deviceName ?? null,
+    modelId: dmkModelId,
+    wired: liveDevice?.wired ?? true,
+  };
+}
+
+/** The unseeded stage shown in the setup screen, with its hold, continue, and reconnect rules. */
+function useUnseededSetup(
+  run: DeviceOnboardingFlowHostRun,
+  isSeeded: boolean,
+  liveDevice: DeviceOnboardingFlowHostLiveDevice | null,
+  funnelRecoversDrop: boolean,
+) {
+  const isUnseeded = run.context?.onboardedOnEntry === false;
+  const currentStep = run.context?.currentOnboardingStep ?? null;
+  const updateAfterSetup = useLatched(isUnseeded && holdsUpdateUntilSetup(run.snapshot?.context));
+  const osCheck = isOsCheckAfterSetup(run.state, isSeeded, updateAfterSetup);
+  const reportsRecoveryKey = deviceReportsRecoveryKey(
+    run.context?.deviceModelId,
+    readString(run.context?.firmwareVersion) ?? "",
+  );
+  const stage = toUnseededStage(isUnseeded ? liveDevice : null, run.state, {
+    currentStep,
+    reportsRecoveryKey,
+    updateAfterSetup,
+    osCheck,
+  });
+  const holdsPrevious =
+    isUnseeded &&
+    (waitsForUpdatedDevice(run.state, isSeeded, updateAfterSetup) ||
+      holdsPreviousStage(run.state, currentStep));
+  const visibleStage = useHeldStage(stage, holdsPrevious);
+
+  useContinueChecks(isUnseeded, run.state, run.send);
+
+  const { connect } = run;
+  const liveDeviceId = liveDevice?.deviceId;
+  const reconnectToLiveDevice = useCallback(() => connect(liveDeviceId), [connect, liveDeviceId]);
+  const connection = useSessionReconnect({
+    dropped:
+      isUnseeded && visibleStage !== null && setupRecoversDrop(run.state, funnelRecoversDrop),
+    error: run.error,
+    connect: reconnectToLiveDevice,
+  });
+
+  return { isUnseeded, osCheck, reportsRecoveryKey, visibleStage, connection };
+}
+
+export function useDeviceOnboardingFlowHostViewModel({
+  run,
+  applyExits = false,
+  onClose,
+  onRetry,
+  onDismissFunnel,
+  closeFirmwareHandover,
+}: DeviceOnboardingFlowHostProps): DeviceOnboardingFlowHostViewProps {
+  const { t } = useTranslation();
+
+  const {
+    device: sheetDevice,
+    unlockOpen,
+    powerOnOpen,
+    reconnect,
+    deviceOffDuringChecks,
+    suspendSheets: holdingLockedScreen,
+  } = useDeviceOnboardingFunnelSheets({ run });
+
+  const seededTracking = useSeededFunnelTracking({
+    machineState: run.state,
+    machineContext: run.snapshot?.context ?? null,
+    firmwareUpdateStarted: false,
+  });
+
+  const { heldBackUpdatePending } = leaveRules(run.context, run.snapshot?.context);
+  const isSeeded = run.context?.onboardedOnEntry === true;
+  const { onQuit, quitConfirmation, quitRequested } = useFunnelQuit({
+    run,
+    applyExits,
+    holdingLockedScreen,
+    closeFirmwareHandover,
+    onDismissFunnel,
+    onFallbackClose: onClose,
+  });
+
+  const funnelSuspendSheets = holdingLockedScreen || quitConfirmation?.isOpen === true;
+  const screenSuspendSheets = funnelSuspendSheets || powerOnOpen || reconnect !== null;
+  const closeLabel = t("common.close");
+  const retryLabel = t("common.retry");
+  const { connect } = run;
+  const handleRetry = useCallback(() => {
+    if (onRetry) {
+      onRetry();
+    } else {
+      connect();
+    }
+  }, [connect, onRetry]);
+
+  const liveDevice = run.liveDevice;
+  const dmkModelId = useDmkModelId(liveDevice, run.snapshot?.context.deviceModelId);
+  const deviceName = liveDevice?.deviceName ?? sheetDevice?.deviceName ?? "";
+  const onboardingDevice = toOnboardingDevice(
+    dmkModelId,
+    liveDevice,
+    sheetDevice,
+    run.device?.sessionId,
+  );
+
+  const phase = phaseOf(
+    run.state,
+    run.context?.onboardedOnEntry ?? null,
+    run.context?.returningFromFirmwareUpdate === true,
+    heldBackUpdatePending,
+  );
+  const screenState = checksScreenForPhase(
+    phase,
+    run.state,
+    run.context?.checksPaused === true,
+    isSeeded,
+  );
+
+  const { unlockSheet, powerOnSheet, reconnectSheet } = toSheets({
+    dmkModelId,
+    deviceName,
+    productName: sheetDevice?.productName ?? "",
+    unlockOpen,
+    powerOnOpen,
+    reconnect,
+    suspendSheets: funnelSuspendSheets,
+    quitConfirmationOpen: quitRequested,
+    onQuit,
+  });
+  const { isUnseeded, osCheck, reportsRecoveryKey, visibleStage, connection } = useUnseededSetup(
+    run,
+    run.snapshot?.context.isOnboarded === true,
+    liveDevice,
+    deviceOffDuringChecks,
+  );
+
+  const recoveringDrop =
+    powerOnOpen || reconnect !== null || (visibleStage !== null && connection !== null);
+
+  const retryInFlight = run.status === "connecting";
+
+  let model: FlowModel;
+  if ((run.error || (phase === "failed" && !retryInFlight)) && !recoveringDrop) {
+    // A dropped session (awaitingSession) has no error but still needs a Retry: without it the
+    // retained screen stays up with nothing to act on.
+    model = {
+      status: "failed",
+      title: t("deviceOnboarding.connection.failed"),
+      retryLabel,
+      closeLabel,
+      onRetry: handleRetry,
+      onQuit,
+      quitConfirmation,
+    };
+  } else if (onboardingDevice && dmkModelId && isUnseeded && run.state === "awaitingStart") {
+    model = {
+      status: "unseededIntroKaraoke",
+      unseededIntroKaraoke: {
+        deviceModelId: dmkModelId,
+        suspendSheets: funnelSuspendSheets,
+        onFinish: () => {
+          run.send({ type: "CONTINUE" });
+          return true;
+        },
+        onClose: onQuit,
+      },
+      unlockSheet,
+      quitConfirmation,
+    };
+  } else if (onboardingDevice && visibleStage) {
+    model = {
+      status: "setup",
+      setup: {
+        device: onboardingDevice,
+        stage: visibleStage,
+        checks: toSetupChecksFor(run, osCheck),
+        reportsRecoveryKey,
+        suspendSheets: screenSuspendSheets,
+        connection,
+        firmwareDeclined: run.snapshot?.context.firmware?.kind === "declined",
+        funnelProps: null,
+        onQuit,
+      },
+      unlockSheet,
+      powerOnSheet,
+      reconnectSheet,
+      quitConfirmation,
+    };
+  } else if (onboardingDevice && screenState && screenState !== "synchronizing") {
+    model = {
+      status: "checks",
+      checks: {
+        device: onboardingDevice,
+        ...toChecksScreenProps({
+          machineState: run.state,
+          screenState,
+          genuineFailureKind: readString(run.context?.genuineFailureKind),
+          inChecksPhase: phase === "checks" || phase === "resumingChecks",
+          firmwareVersion: readString(run.context?.firmwareVersion),
+          availableFirmwareVersion: readString(run.context?.availableFirmwareVersion),
+          firmwareUpToDate: run.context?.firmwareUpToDate === true,
+          suspendSheets: screenSuspendSheets,
+          updateAfterSetup: run.snapshot?.context.updateAfterSetup === true,
+          tracking: {
+            funnelProps: seededTracking.funnelProps,
+            trackClick: seededTracking.trackClick,
+            screensFor: seededTracking.screensFor,
+          },
+          send: run.send,
+          onUpdateAccepted: () => undefined,
+          onQuit,
+        }),
+      },
+      unlockSheet,
+      powerOnSheet,
+      reconnectSheet,
+      quitConfirmation,
+    };
+  } else {
+    model = {
+      status: "connecting",
+      title: t("deviceOnboarding.connection.connecting"),
+      closeLabel,
+      onQuit,
+      unlockSheet,
+      powerOnSheet,
+      reconnectSheet,
+      suspendSheets: screenSuspendSheets,
+      quitConfirmation,
+    };
+  }
+
+  return { model };
+}

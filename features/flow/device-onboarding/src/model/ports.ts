@@ -67,6 +67,12 @@ export type DeviceOnboardingFlowPorts = Readonly<{
   /** Slots for app drawers that the legacy onboarding and the firmware update also use. */
   renderCounterfeitWarning: (props: CounterfeitWarningSlotProps) => ReactNode;
   renderFirmwareUpdateAvailable: (props: FirmwareUpdateAvailableSlotProps) => ReactNode;
+  /**
+   * Whether the firmware offer is a sheet that covers the header, so the header quit button is
+   * hidden while it is open. Desktop shows the offer on the checks screen itself and sets this to
+   * false. Defaults to true.
+   */
+  firmwareOfferCoversHeader?: boolean;
   renderUnsupportedUpdate: (props: UnsupportedUpdateSlotProps) => ReactNode;
   /** The legacy Ledger Sync activation also uses this drawer, so it stays in the app. */
   renderSkipLedgerSync: (props: SkipLedgerSyncSlotProps) => ReactNode;

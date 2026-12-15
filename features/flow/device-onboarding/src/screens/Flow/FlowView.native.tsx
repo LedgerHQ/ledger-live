@@ -123,6 +123,13 @@ function Body({
       );
     case "success":
       return <SuccessScreen {...model.success} />;
+    case "connecting":
+      return (
+        <>
+          <Connection model={model} />
+          <OverScreenSheets model={model} {...sheets} />
+        </>
+      );
     default:
       return <Connection model={model} />;
   }

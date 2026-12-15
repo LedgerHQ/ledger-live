@@ -9,10 +9,10 @@ import {
   setupQuit,
   type QuitConfirmationModel,
 } from "@features/flow-device-onboarding";
-import type { DeviceOnboardingQaFunnelProps } from "@features/flow-settings-debug/web";
+import type { DeviceOnboardingFlowHostRun } from "../../components/DeviceOnboardingFlowHost/types";
 
 type Input = Readonly<{
-  run: DeviceOnboardingQaFunnelProps["run"];
+  run: DeviceOnboardingFlowHostRun;
   applyExits: boolean;
   holdingLockedScreen: boolean;
   closeFirmwareHandover?: () => void;
@@ -23,6 +23,8 @@ type Input = Readonly<{
 export type FunnelQuit = Readonly<{
   onQuit: () => void;
   quitConfirmation: QuitConfirmationModel | null;
+  /** Whether the user asked to quit, even while the device lock hides the dialog. */
+  quitRequested: boolean;
 }>;
 
 export function useFunnelQuit({
@@ -73,7 +75,7 @@ export function useFunnelQuit({
 
     if (run.state === "done") {
       if (applyExits) navigate("/");
-      else onDismissFunnel?.();
+      else (onDismissFunnel ?? onFallbackClose)();
       return;
     }
 
@@ -81,11 +83,15 @@ export function useFunnelQuit({
       closeFirmwareHandover?.();
     }
     run.send({ type: "QUIT" });
-  }, [applyExits, closeFirmwareHandover, navigate, onDismissFunnel, run]);
+  }, [applyExits, closeFirmwareHandover, navigate, onDismissFunnel, onFallbackClose, run]);
 
   const leaveFirmwareReconnect = useCallback(() => {
-    run.abortFirmwareReconnect();
-  }, [run]);
+    if (run.abortFirmwareReconnect) {
+      run.abortFirmwareReconnect();
+      return;
+    }
+    onFallbackClose();
+  }, [onFallbackClose, run]);
 
   const closeHandover = useCallback(() => {
     closeFirmwareHandover?.();
@@ -121,5 +127,6 @@ export function useFunnelQuit({
   return {
     onQuit,
     quitConfirmation,
+    quitRequested: quitConfirmationOpen,
   };
 }
