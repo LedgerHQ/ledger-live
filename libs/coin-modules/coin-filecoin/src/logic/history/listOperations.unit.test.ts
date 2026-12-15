@@ -167,7 +167,6 @@ describe("listOperations", () => {
       assetAmount: "5000000000000000000",
       assetSenders: [tokenTx.from],
       assetRecipients: [ethAddr],
-      internal: true,
     });
     expect(tokenOp.tx.hash).toBe("0xtokenhash1");
     expect(tokenOp.tx.feesAsset).toEqual({ type: "native" });
@@ -248,7 +247,30 @@ describe("listOperations", () => {
     const [op] = result.items.filter(o => o.asset.type === "erc20");
     expect(op.type).toBe("OUT");
     expect(op.asset).toMatchObject({ assetOwner: ADDRESS });
-    expect(op.details).toMatchObject({ ledgerOpType: "OUT", assetAmount: "9", internal: true });
+    expect(op.details).toMatchObject({ ledgerOpType: "OUT", assetAmount: "9" });
+  });
+
+  it("does not mark token operations internal, so the token amount never counts as FIL", async () => {
+    const tokenTx: ERC20Transfer = {
+      id: "erc20-4",
+      height: 3_100_003,
+      type: "transfer",
+      status: "Ok",
+      from: ADDRESS,
+      to: "f1z4nykg7q6q5qnxs7h4zknhlqbqhq5jxcqm5qw4y",
+      amount: "7",
+      contract_address: "0xcontractaddress0000000000000000000000aa",
+      timestamp: 1700002000,
+      tx_hash: "0xtokenhash4",
+    };
+    mockedFetchTxs.mockResolvedValueOnce({ txs: [], metadata: { limit: 50, offset: 0 } });
+    mockedFetchERC20.mockResolvedValueOnce({ txs: [tokenTx] });
+
+    const result = await listOperations(ADDRESS, { minHeight: 0 });
+
+    const tokenOps = result.items.filter(o => o.asset.type === "erc20");
+    expect(tokenOps).not.toHaveLength(0);
+    for (const op of tokenOps) expect(op.details).not.toHaveProperty("internal");
   });
 
   it("yields one OUT and one IN for a token self-transfer, with distinct details", async () => {

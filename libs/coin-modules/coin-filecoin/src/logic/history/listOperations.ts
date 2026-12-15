@@ -109,7 +109,6 @@ function mapTokenOperations(
       assetAmount: value.toString(),
       assetSenders: [from],
       assetRecipients: [to],
-      internal: true,
     });
 
     if (own.has(from.toLowerCase())) {
