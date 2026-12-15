@@ -9,8 +9,12 @@ import { buildTags } from "tests/utils/tagsUtils";
 
 const account = Account.SOL_2;
 const tags = buildTags({ currencyId: account.currency.id });
-// "[EARN] Active position - Earn more and Deactivate", the case of the position details and the deactivation.
-const ACTIVE_POSITION_TMS = "B2CQA-7165";
+// "[EARN] Active position details from account / asset page" and "[EARN] Deactivate from active
+// position details": the journey covers both, the second up to the device step.
+const TMS_ANNOTATIONS = ["B2CQA-7165", "B2CQA-7176"].map(description => ({
+  type: "TMS",
+  description,
+}));
 
 test.describe("Stake position", () => {
   test.use({
@@ -27,7 +31,7 @@ test.describe("Stake position", () => {
   // `stakePosition.integration.test.tsx`.
   test(
     `[${account.currency.testLabel}] - View and deactivate a stake position up to the device`,
-    { tag: tags, annotation: { type: "TMS", description: ACTIVE_POSITION_TMS } },
+    { tag: tags, annotation: TMS_ANNOTATIONS },
     async ({ app }) => {
       const position = await readActiveSolanaStakePosition(app, account);
       const earnBackend = await observeEarnPositions(app, position);
