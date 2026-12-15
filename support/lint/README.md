@@ -95,7 +95,8 @@ tests keep the `./schema.mock` entries. `base` and `features-flow` list them, an
 and mobile app configs, their `src/config/account-data-setup` files aside.
 
 `ACCOUNT_DESCRIPTOR_EDGES` lists the packages allowed to import it, as paths from the repo root:
-the account data router (`domain/api/account-data`), the legacy bridge (`domain/entity/account`),
+the account data router (`domain/api/account-data`) and its send counterpart
+(`domain/api/account-transaction`), the legacy bridge (`domain/entity/account`),
 `features/platform/account-data`, discovery and the account sources. `base` turns each into an
 override below its layer root; `features-flow` does the same for its entries, keeping its own
 restrictions. A temporary entry carries a comment naming the ticket that removes it.

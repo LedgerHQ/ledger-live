@@ -1,4 +1,4 @@
-# Coin module host (transitional)
+# Account module host (transitional)
 
 Migration in progress into the account-data architecture (`domain/entity/account-*`, `features/platform/account-*`).
 

@@ -148,6 +148,7 @@ export const ACCOUNT_DESCRIPTOR = [
 // Paths from the repo root, turned into overrides by the base preset; unrestricted layers are not listed.
 export const ACCOUNT_DESCRIPTOR_EDGES = [
   "domain/api/account-data",
+  "domain/api/account-transaction",
   "domain/entity/account",
   "features/platform/account-data",
   "features/platform/account-discovery",

@@ -71,7 +71,9 @@ import { accountGateSlice, type AccountGateState } from "@domain/entity-account-
 import { accountBalancesSlice, type AccountBalancesState } from "@domain/entity-account-balance";
 import {
   accountOperationsSlice,
+  accountPendingOperationsSlice,
   type AccountOperationsState,
+  type AccountPendingOperationsState,
 } from "@domain/entity-account-operation";
 import {
   accountBalanceHistoriesSlice,
@@ -190,6 +192,7 @@ export type State = LLDRTKApiState & {
   accountGate: AccountGateState;
   accountBalances: AccountBalancesState;
   accountOperations: AccountOperationsState;
+  accountPendingOperations: AccountPendingOperationsState;
   accountBalanceHistories: AccountBalanceHistoriesState;
   accountEntries: AccountEntriesState;
   discoveredAccounts: DiscoveredAccountsState;
@@ -280,6 +283,7 @@ const appReducer = combineReducers({
   accountGate: accountGateSlice.reducer,
   accountBalances: accountBalancesSlice.reducer,
   accountOperations: accountOperationsSlice.reducer,
+  accountPendingOperations: accountPendingOperationsSlice.reducer,
   accountBalanceHistories: accountBalanceHistoriesSlice.reducer,
   accountEntries: accountsSlice.reducer,
   discoveredAccounts: discoveredAccountsSlice.reducer,

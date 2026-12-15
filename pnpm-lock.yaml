@@ -868,6 +868,12 @@ overrides:
   '@jest/create-cache-key-function': 30.5.1
   '@jest/types': 30.5.1
   expect: 30.5.2
+  '@ledgerhq/account-module-framework': file:./.account-module-tarballs/ledgerhq-account-module-framework-0.0.0.tgz
+  '@ledgerhq/account-module-single-address': file:./.account-module-tarballs/ledgerhq-account-module-single-address-0.0.0.tgz
+  '@ledgerhq/account-module-utxo': file:./.account-module-tarballs/ledgerhq-account-module-utxo-0.0.0.tgz
+  '@ledgerhq/account-module-framework>@ledgerhq/coin-module-framework': file:./.account-module-tarballs/ledgerhq-coin-module-framework-13.6.0.tgz
+  '@ledgerhq/account-module-single-address>@ledgerhq/coin-module-framework': file:./.account-module-tarballs/ledgerhq-coin-module-framework-13.6.0.tgz
+  '@ledgerhq/account-module-utxo>@ledgerhq/coin-module-framework': file:./.account-module-tarballs/ledgerhq-coin-module-framework-13.6.0.tgz
   pretty-format@^30.0.0: 30.5.1
   '@polkadot/rpc-provider>@polkadot/types-support': '-'
   '@polkadot/rpc-provider>mock-socket': '-'
@@ -7499,6 +7505,64 @@ importers:
         specifier: 'catalog:'
         version: '@typescript/typescript6@6.0.2'
 
+  domain/api/account-transaction:
+    dependencies:
+      '@domain/api-account-data':
+        specifier: workspace:*
+        version: link:../account-data
+      '@domain/entity-account':
+        specifier: workspace:*
+        version: link:../../entity/account
+      '@domain/entity-account-data':
+        specifier: workspace:*
+        version: link:../../entity/account-data
+      '@domain/entity-account-descriptor':
+        specifier: workspace:*
+        version: link:../../entity/account-descriptor
+      '@domain/entity-account-operation':
+        specifier: workspace:*
+        version: link:../../entity/account-operation
+      '@domain/entity-account-transaction':
+        specifier: workspace:*
+        version: link:../../entity/account-transaction
+    devDependencies:
+      '@ledgerhq/device-management-kit':
+        specifier: 'catalog:'
+        version: 1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6)
+      '@ledgerhq/test-quarantine':
+        specifier: workspace:*
+        version: link:../../../support/test-quarantine
+      '@reduxjs/toolkit':
+        specifier: 'catalog:'
+        version: 2.13.0(react-redux@9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1))(react@19.2.3)
+      '@swc/core':
+        specifier: 'catalog:'
+        version: 1.15.11(@swc/helpers@0.5.24)
+      '@swc/jest':
+        specifier: 'catalog:'
+        version: 0.2.39(@swc/core@1.15.11(@swc/helpers@0.5.24))
+      '@types/jest':
+        specifier: 'catalog:'
+        version: 30.0.0
+      '@typescript/native':
+        specifier: 'catalog:'
+        version: typescript@7.0.2
+      jest:
+        specifier: 'catalog:'
+        version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
+      oxfmt:
+        specifier: 'catalog:'
+        version: 0.79.0
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.94.0
+      rxjs:
+        specifier: 'catalog:'
+        version: 7.8.2
+      typescript:
+        specifier: 'catalog:'
+        version: '@typescript/typescript6@6.0.2'
+
   domain/api/agent-intent:
     dependencies:
       '@domain/entity-agent-intent':
@@ -9190,6 +9254,52 @@ importers:
       '@support/jest':
         specifier: workspace:*
         version: link:../../../support/jest
+      '@swc/core':
+        specifier: 'catalog:'
+        version: 1.15.11(@swc/helpers@0.5.24)
+      '@swc/jest':
+        specifier: 'catalog:'
+        version: 0.2.39(@swc/core@1.15.11(@swc/helpers@0.5.24))
+      '@types/jest':
+        specifier: 'catalog:'
+        version: 30.0.0
+      '@typescript/native':
+        specifier: 'catalog:'
+        version: typescript@7.0.2
+      jest:
+        specifier: 'catalog:'
+        version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
+      oxfmt:
+        specifier: 'catalog:'
+        version: 0.79.0
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.94.0
+      typescript:
+        specifier: 'catalog:'
+        version: '@typescript/typescript6@6.0.2'
+
+  domain/entity/account-transaction:
+    dependencies:
+      '@domain/entity-account-balance':
+        specifier: workspace:*
+        version: link:../account-balance
+      '@domain/entity-account-operation':
+        specifier: workspace:*
+        version: link:../account-operation
+      '@domain/entity-currency':
+        specifier: workspace:*
+        version: link:../currency
+      '@domain/entity-network':
+        specifier: workspace:*
+        version: link:../network
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@ledgerhq/test-quarantine':
+        specifier: workspace:*
+        version: link:../../../support/test-quarantine
       '@swc/core':
         specifier: 'catalog:'
         version: 1.15.11(@swc/helpers@0.5.24)
@@ -17550,6 +17660,12 @@ importers:
       '@domain/api-account-data':
         specifier: workspace:*
         version: link:../../../domain/api/account-data
+      '@domain/api-account-transaction':
+        specifier: workspace:*
+        version: link:../../../domain/api/account-transaction
+      '@domain/entity-account':
+        specifier: workspace:*
+        version: link:../../../domain/entity/account
       '@domain/entity-account-balance':
         specifier: workspace:*
         version: link:../../../domain/entity/account-balance
@@ -17574,22 +17690,34 @@ importers:
       '@domain/entity-account-staking':
         specifier: workspace:*
         version: link:../../../domain/entity/account-staking
+      '@domain/entity-account-transaction':
+        specifier: workspace:*
+        version: link:../../../domain/entity/account-transaction
       '@domain/entity-network':
         specifier: workspace:*
         version: link:../../../domain/entity/network
+      '@features/platform-coin-modules':
+        specifier: workspace:*
+        version: link:../coin-modules
+      '@ledgerhq/account-module-framework':
+        specifier: file:../../../.account-module-tarballs/ledgerhq-account-module-framework-0.0.0.tgz
+        version: file:.account-module-tarballs/ledgerhq-account-module-framework-0.0.0.tgz
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
         version: 13.9.0
+      rxjs:
+        specifier: 'catalog:'
+        version: 7.8.2
     devDependencies:
-      '@domain/entity-account':
-        specifier: workspace:*
-        version: link:../../../domain/entity/account
       '@domain/entity-currency':
         specifier: workspace:*
         version: link:../../../domain/entity/currency
       '@domain/entity-derivation-path':
         specifier: workspace:*
         version: link:../../../domain/entity/derivation-path
+      '@ledgerhq/device-management-kit':
+        specifier: 'catalog:'
+        version: 1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -18153,6 +18281,49 @@ importers:
       jest-environment-jsdom:
         specifier: 'catalog:'
         version: 30.5.2(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+      oxfmt:
+        specifier: 'catalog:'
+        version: 0.79.0
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.94.0
+      typescript:
+        specifier: 'catalog:'
+        version: '@typescript/typescript6@6.0.2'
+
+  features/platform/coin-modules:
+    dependencies:
+      '@domain/entity-account':
+        specifier: workspace:*
+        version: link:../../../domain/entity/account
+      '@ledgerhq/account-module-framework':
+        specifier: file:../../../.account-module-tarballs/ledgerhq-account-module-framework-0.0.0.tgz
+        version: file:.account-module-tarballs/ledgerhq-account-module-framework-0.0.0.tgz
+    devDependencies:
+      '@ledgerhq/test-quarantine':
+        specifier: workspace:*
+        version: link:../../../support/test-quarantine
+      '@support/jest':
+        specifier: workspace:*
+        version: link:../../../support/jest
+      '@swc/core':
+        specifier: 'catalog:'
+        version: 1.15.11(@swc/helpers@0.5.24)
+      '@swc/jest':
+        specifier: 'catalog:'
+        version: 0.2.39(@swc/core@1.15.11(@swc/helpers@0.5.24))
+      '@types/jest':
+        specifier: 'catalog:'
+        version: 30.0.0
+      '@types/node':
+        specifier: 'catalog:'
+        version: 24.12.4
+      '@typescript/native':
+        specifier: 'catalog:'
+        version: typescript@7.0.2
+      jest:
+        specifier: 'catalog:'
+        version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
       oxfmt:
         specifier: 'catalog:'
         version: 0.79.0
@@ -19785,6 +19956,55 @@ importers:
       oxlint:
         specifier: 'catalog:'
         version: 1.94.0
+      typescript:
+        specifier: 'catalog:'
+        version: '@typescript/typescript6@6.0.2'
+
+  features/platform/sign-account-transaction-intent:
+    dependencies:
+      '@domain/api-account-transaction':
+        specifier: workspace:*
+        version: link:../../../domain/api/account-transaction
+      '@features/platform-device-intent':
+        specifier: workspace:^
+        version: link:../device-intent
+    devDependencies:
+      '@domain/entity-account':
+        specifier: workspace:*
+        version: link:../../../domain/entity/account
+      '@domain/entity-account-data':
+        specifier: workspace:*
+        version: link:../../../domain/entity/account-data
+      '@domain/entity-account-descriptor':
+        specifier: workspace:*
+        version: link:../../../domain/entity/account-descriptor
+      '@ledgerhq/device-management-kit':
+        specifier: 'catalog:'
+        version: 1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6)
+      '@swc/core':
+        specifier: 'catalog:'
+        version: 1.15.11(@swc/helpers@0.5.24)
+      '@swc/jest':
+        specifier: 'catalog:'
+        version: 0.2.39(@swc/core@1.15.11(@swc/helpers@0.5.24))
+      '@types/jest':
+        specifier: 'catalog:'
+        version: 30.0.0
+      '@typescript/native':
+        specifier: 'catalog:'
+        version: typescript@7.0.2
+      jest:
+        specifier: 'catalog:'
+        version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
+      oxfmt:
+        specifier: 'catalog:'
+        version: 0.79.0
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.94.0
+      rxjs:
+        specifier: 'catalog:'
+        version: 7.8.2
       typescript:
         specifier: 'catalog:'
         version: '@typescript/typescript6@6.0.2'
@@ -24650,6 +24870,9 @@ importers:
       '@domain/api-account-data':
         specifier: workspace:^
         version: link:../../domain/api/account-data
+      '@domain/api-account-transaction':
+        specifier: workspace:^
+        version: link:../../domain/api/account-transaction
       '@domain/api-aggregated-assets':
         specifier: workspace:^
         version: link:../../domain/api/aggregated-assets
@@ -24746,6 +24969,9 @@ importers:
       '@features/platform-aggregated-assets':
         specifier: workspace:*
         version: link:../../features/platform/aggregated-assets
+      '@features/platform-coin-modules':
+        specifier: workspace:^
+        version: link:../../features/platform/coin-modules
       '@features/platform-coin-observability':
         specifier: workspace:^
         version: link:../../features/platform/coin-observability
@@ -24767,6 +24993,15 @@ importers:
       '@features/platform-wallet-api-signature-cancel':
         specifier: workspace:^
         version: link:../../features/platform/wallet-api-signature-cancel
+      '@ledgerhq/account-module-framework':
+        specifier: file:../../.account-module-tarballs/ledgerhq-account-module-framework-0.0.0.tgz
+        version: file:.account-module-tarballs/ledgerhq-account-module-framework-0.0.0.tgz
+      '@ledgerhq/account-module-single-address':
+        specifier: file:../../.account-module-tarballs/ledgerhq-account-module-single-address-0.0.0.tgz
+        version: file:.account-module-tarballs/ledgerhq-account-module-single-address-0.0.0.tgz
+      '@ledgerhq/account-module-utxo':
+        specifier: file:../../.account-module-tarballs/ledgerhq-account-module-utxo-0.0.0.tgz
+        version: file:.account-module-tarballs/ledgerhq-account-module-utxo-0.0.0.tgz
       '@ledgerhq/asset-aggregation':
         specifier: workspace:^
         version: link:../asset-aggregation
@@ -25191,6 +25426,9 @@ importers:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
+      '@domain/entity-account-transaction':
+        specifier: workspace:^
+        version: link:../../domain/entity/account-transaction
       '@domain/entity-derivation-mode':
         specifier: workspace:^
         version: link:../../domain/entity/derivation-mode
@@ -34247,6 +34485,18 @@ packages:
     resolution: {integrity: sha512-WPXQUaAeAMVaLTEFpoq3T2O1C+FstkjJnDQqy95Ck1UdILajsRhu6mhJ8H2f4NFPRBoCNN+qywTJfq/gGki5mw==}
     engines: {node: '>= 8.0.0'}
 
+  '@ledgerhq/account-module-framework@file:.account-module-tarballs/ledgerhq-account-module-framework-0.0.0.tgz':
+    resolution: {integrity: sha512-cD2Zy2fVpCSswXMkC7+TsDXYXWVR/JSja0ToE4imjo1BvuK7nyJDUXiXgDARXnwRypA3oLqPw8SXCP+EInSoeA==, tarball: file:.account-module-tarballs/ledgerhq-account-module-framework-0.0.0.tgz}
+    version: 0.0.0
+
+  '@ledgerhq/account-module-single-address@file:.account-module-tarballs/ledgerhq-account-module-single-address-0.0.0.tgz':
+    resolution: {integrity: sha512-pg7P/mDSthj8RT6vlYbuaQPSr5vFPuNeN0yvzs/gAelxKyQ2h+6fFE+bTSo0cC+DKHhbsb5T0xysnDZpjnOskQ==, tarball: file:.account-module-tarballs/ledgerhq-account-module-single-address-0.0.0.tgz}
+    version: 0.0.0
+
+  '@ledgerhq/account-module-utxo@file:.account-module-tarballs/ledgerhq-account-module-utxo-0.0.0.tgz':
+    resolution: {integrity: sha512-SN0IiUS3J/77pCvyAkh5CiPrOfWfBPZvutf6uqsCgcDhjvo1TN0Zd+FgMDsPKi7OamAQ0J2b+0pSdAcgyDwWrg==, tarball: file:.account-module-tarballs/ledgerhq-account-module-utxo-0.0.0.tgz}
+    version: 0.0.0
+
   '@ledgerhq/agent-intent-sdk@0.4.0':
     resolution: {integrity: sha512-NKgHA4wD4eVekOluVFjb1IDnDZAbjcOaizZEF3F3LTUyiKLduxJ4c+0LJ4EKYd+S38siDz6/eg2wlaRhaxeQ+Q==}
     engines: {node: '>=24.0.0'}
@@ -34266,6 +34516,10 @@ packages:
 
   '@ledgerhq/coin-module-framework@13.9.0':
     resolution: {integrity: sha512-NWJohjNjsovde0xFqTEzPrrhMJXslZTe73lPB7pgj5syGNL69sTGEPvUGBKXEwdUiHYAOaRrChKVA0uMS9OpVA==}
+
+  '@ledgerhq/coin-module-framework@file:.account-module-tarballs/ledgerhq-coin-module-framework-13.6.0.tgz':
+    resolution: {integrity: sha512-bPIpxX6hP36UZs8yLhXUl1NamxWF2eUZ5JU/vVBKeydIy4TfX1ds8aiaoGbn2iND5mxD1gnu43wtaLdodYjwdw==, tarball: file:.account-module-tarballs/ledgerhq-coin-module-framework-13.6.0.tgz}
+    version: 13.6.0
 
   '@ledgerhq/coin-stellar@12.3.11':
     resolution: {integrity: sha512-KiwBugHiHyaB5G/6u378dD9Obf9u0qbrPOYgFjcb4gQt5uf3AUcAHCpWKhTaSWX3AfK0Kbh+z6dURO7HABzncw==}
@@ -53755,6 +54009,20 @@ snapshots:
     dependencies:
       vary: 1.1.2
 
+  '@ledgerhq/account-module-framework@file:.account-module-tarballs/ledgerhq-account-module-framework-0.0.0.tgz':
+    dependencies:
+      '@ledgerhq/coin-module-framework': file:.account-module-tarballs/ledgerhq-coin-module-framework-13.6.0.tgz
+
+  '@ledgerhq/account-module-single-address@file:.account-module-tarballs/ledgerhq-account-module-single-address-0.0.0.tgz':
+    dependencies:
+      '@ledgerhq/account-module-framework': file:.account-module-tarballs/ledgerhq-account-module-framework-0.0.0.tgz
+      '@ledgerhq/coin-module-framework': file:.account-module-tarballs/ledgerhq-coin-module-framework-13.6.0.tgz
+
+  '@ledgerhq/account-module-utxo@file:.account-module-tarballs/ledgerhq-account-module-utxo-0.0.0.tgz':
+    dependencies:
+      '@ledgerhq/account-module-framework': file:.account-module-tarballs/ledgerhq-account-module-framework-0.0.0.tgz
+      '@ledgerhq/coin-module-framework': file:.account-module-tarballs/ledgerhq-coin-module-framework-13.6.0.tgz
+
   '@ledgerhq/agent-intent-sdk@0.4.0':
     dependencies:
       '@noble/curves': 2.4.0
@@ -53788,6 +54056,10 @@ snapshots:
       '@ledgerhq/live-network': 3.4.1(axios@1.21.1(debug@4.4.3))
 
   '@ledgerhq/coin-module-framework@13.9.0':
+    dependencies:
+      bignumber.js: 9.1.2
+
+  '@ledgerhq/coin-module-framework@file:.account-module-tarballs/ledgerhq-coin-module-framework-13.6.0.tgz':
     dependencies:
       bignumber.js: 9.1.2
 
@@ -59763,7 +60035,7 @@ snapshots:
       '@typescript-eslint/visitor-keys': 8.75.0
       debug: 4.4.3
       minimatch: 11.0.8
-      semver: 7.8.5
+      semver: 7.8.6
       tinyglobby: 0.2.17
       ts-api-utils: 2.5.0(@typescript/typescript6@6.0.2)
       typescript: '@typescript/typescript6@6.0.2'

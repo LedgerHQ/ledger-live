@@ -48,7 +48,10 @@ import type { AccountStakingState } from "@domain/entity-account-staking";
 import type { AccountExistenceState } from "@domain/entity-account-existence";
 import type { AccountGateState } from "@domain/entity-account-gate";
 import type { AccountBalancesState } from "@domain/entity-account-balance";
-import type { AccountOperationsState } from "@domain/entity-account-operation";
+import type {
+  AccountOperationsState,
+  AccountPendingOperationsState,
+} from "@domain/entity-account-operation";
 import type { AccountBalanceHistoriesState } from "@domain/entity-account-balance-history";
 import type {
   AccountsState as AccountEntriesState,
@@ -514,6 +517,7 @@ export type State = LLMRTKApiState & {
   accountGate: AccountGateState;
   accountBalances: AccountBalancesState;
   accountOperations: AccountOperationsState;
+  accountPendingOperations: AccountPendingOperationsState;
   accountBalanceHistories: AccountBalanceHistoriesState;
   accountEntries: AccountEntriesState;
   discoveredAccounts: DiscoveredAccountsState;

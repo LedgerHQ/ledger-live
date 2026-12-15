@@ -33,6 +33,9 @@ jest.mock("@ledgerhq/live-common/account-data/full-sync/syncDetached", () => ({
 
 const mockReadCounter = jest.fn(async () => 5);
 const mockReadBalance = jest.fn(async () => []);
+jest.mock("@ledgerhq/live-common/account-data/account-module/createAccountModuleHost", () => ({
+  createAccountModuleHost: () => ({}),
+}));
 jest.mock("@features/platform-account-source-coin-module", () => ({
   createCoinModuleSource: () => ({
     id: "coin-module",

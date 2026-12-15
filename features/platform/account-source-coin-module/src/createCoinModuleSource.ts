@@ -1,160 +1,34 @@
-import {
-  abortReason,
-  AccountDataNotServedError,
-  type AccountDataReader,
-  type AccountDataSource,
-  type AccountTarget,
-} from "@domain/api-account-data";
-import { AccountDataSourceIdSchema, type AccountDataKind } from "@domain/entity-account-data";
+import type { AccountDataSource } from "@domain/api-account-data";
+import type { AccountSendCapability } from "@domain/api-account-transaction";
+import type { AccountUUID } from "@domain/entity-account";
+import { AccountDataSourceIdSchema } from "@domain/entity-account-data";
 import type { AccountDescriptor } from "@domain/entity-account-descriptor";
-import type { AccountExistence } from "@domain/entity-account-existence";
-import type { AccountGateResult } from "@domain/entity-account-gate";
-import { currencyIdFromNetwork } from "@domain/entity-network";
-import type { Stake } from "@ledgerhq/coin-module-framework/api/types";
-import type { CoinModuleAccountStatus, CoinModuleHost } from "./host";
-import { toAccountBalances } from "./internals/toAccountBalances";
-import { readOperationsPage } from "./internals/readOperationsPage";
-import { toAccountStaking } from "./internals/toAccountStaking";
+import type { AccountModuleHost } from "./accountModuleHost";
+import { createAccountModuleReaders } from "./internals/accountModuleReaders";
+import { createCoinModuleSendCapability } from "./send";
 
-const MAX_STAKES_PAGES = 20;
+export type CoinModuleSourceOptions = {
+  /** A refreshing read of an account module slower than this is aborted; none by default, the caller's signal aside. */
+  refreshTimeoutMs?: number;
+};
 
-/** Serves an account whose currency has a coin module, reading the coin module itself, with no bridge in between. */
-export function createCoinModuleSource(host: CoinModuleHost): AccountDataSource {
-  /** An account-based coin module reads the address, a utxo one the xpub. */
-  const subjectOf = async ({ type, network, key }: AccountDescriptor) =>
-    type === "utxo" || !host.addressOf ? key : host.addressOf(currencyIdFromNetwork(network), key);
+export type CoinModuleAccountDataSource = AccountDataSource & {
+  readonly send: AccountSendCapability;
+  /** The unspent outputs of a UTXO account, from its stored state. */
+  getUTXOs(accountUUID: AccountUUID, descriptor: AccountDescriptor): Promise<readonly unknown[]>;
+};
 
-  const supports = (descriptor: AccountDescriptor, kind: AccountDataKind) => {
-    try {
-      const currencyId = currencyIdFromNetwork(descriptor.network);
-      return (
-        host.isCurrencySupported(currencyId) &&
-        (descriptor.type !== "utxo" || host.readsXpub?.(currencyId) === true) &&
-        (kind !== "operations" || host.paginatesOperations?.(currencyId) === true) &&
-        (kind !== "receive" || host.isReceiveFromDescriptor?.(descriptor) === true)
-      );
-    } catch {
-      return false;
-    }
-  };
-
-  const readReceive: AccountDataReader<"receive"> = async ({ descriptor }) => {
-    if (!host.receiveFromDescriptor || !supports(descriptor, "receive")) {
-      throw new AccountDataNotServedError(
-        `No receive from the ${descriptor.network} account descriptor`,
-      );
-    }
-    return host.receiveFromDescriptor(descriptor);
-  };
-
-  const readBalance: AccountDataReader<"balance"> = async ({ descriptor }) => {
-    const currencyId = currencyIdFromNetwork(descriptor.network);
-    const api = await host.getApi(currencyId);
-    if (!api) {
-      throw new AccountDataNotServedError(`No balance read in the ${currencyId} coin module`);
-    }
-    return toAccountBalances(
-      currencyId,
-      await api.getBalance(await subjectOf(descriptor)),
-      api,
-      new Set(host.blacklistedTokenIds?.()),
-    );
-  };
-
-  const readOperations: AccountDataReader<"operations"> = async ({ descriptor, cursor }, query) => {
-    const currencyId = currencyIdFromNetwork(descriptor.network);
-    const api = await host.getOperationsApi?.(currencyId);
-    if (!api) {
-      throw new AccountDataNotServedError(`No operations read in the ${currencyId} coin module`);
-    }
-    return readOperationsPage(api, {
-      currencyId,
-      subject: await subjectOf(descriptor),
-      cursor,
-      limit: query?.limit,
-      filterAsset: query?.filterAsset,
-      blacklistedTokenIds: new Set(host.blacklistedTokenIds?.()),
-    });
-  };
-
-  const readAccountStatus = async (
-    { descriptor, signal }: AccountTarget,
-    missing: string,
-  ): Promise<CoinModuleAccountStatus> => {
-    const currencyId = currencyIdFromNetwork(descriptor.network);
-    const api = await host.getAccountStatusApi?.(currencyId);
-    if (signal?.aborted) throw abortReason(signal);
-    if (!api) {
-      throw new AccountDataNotServedError(`No ${missing} in the ${currencyId} coin module`);
-    }
-    const status = await api.getAccountStatus(descriptor.key, signal);
-    if (signal?.aborted) throw abortReason(signal);
-    return status;
-  };
-
-  const readAccountExistence: AccountDataReader<"accountExistence"> = async (
-    target,
-  ): Promise<AccountExistence> => {
-    const { used } = await readAccountStatus(target, "account existence");
-    if (used === undefined) {
-      throw new AccountDataNotServedError(
-        `No used flag in the ${currencyIdFromNetwork(target.descriptor.network)} account status`,
-      );
-    }
-    return { used };
-  };
-
-  const readAccountGate: AccountDataReader<"accountGate"> = async (
-    target,
-  ): Promise<AccountGateResult> => {
-    const { activated } = await readAccountStatus(target, "account gate");
-    return { gate: activated === false ? { type: "onboarding" } : null };
-  };
-
-  const readStaking: AccountDataReader<"staking"> = async ({ descriptor, signal }) => {
-    const currencyId = currencyIdFromNetwork(descriptor.network);
-    const api = await host.getStakingApi?.(currencyId);
-    if (signal?.aborted) throw abortReason(signal);
-    if (!api) {
-      throw new AccountDataNotServedError(`No staking read in the ${currencyId} coin module`);
-    }
-    const subject = await subjectOf(descriptor);
-    const stakes: Stake[] = [];
-    let cursor: string | undefined;
-    let exhausted = false;
-    for (let pageIndex = 0; pageIndex < MAX_STAKES_PAGES; pageIndex += 1) {
-      if (signal?.aborted) throw abortReason(signal);
-      const page = await api.getStakes(subject, cursor ? { cursor } : undefined);
-      stakes.push(...page.items);
-      if (!page.next) {
-        exhausted = true;
-        break;
-      }
-      if (page.next === cursor) {
-        throw new AccountDataNotServedError(
-          `Staking pagination cursor did not advance for ${currencyId}`,
-        );
-      }
-      cursor = page.next;
-    }
-    if (!exhausted) {
-      throw new AccountDataNotServedError(
-        `Staking pagination exceeded ${MAX_STAKES_PAGES} pages for ${currencyId}`,
-      );
-    }
-    return toAccountStaking(currencyId, stakes);
-  };
-
+/** Serves an account whose currency has a coin module, read through the `AccountModuleApi` the host wraps it in. */
+export function createCoinModuleSource(
+  host: AccountModuleHost,
+  { refreshTimeoutMs }: CoinModuleSourceOptions = {},
+): CoinModuleAccountDataSource {
+  const readers = createAccountModuleReaders(host, { refreshTimeoutMs });
   return {
     id: AccountDataSourceIdSchema.parse("coin-module"),
-    supports,
-    read: {
-      balance: readBalance,
-      operations: readOperations,
-      accountExistence: readAccountExistence,
-      accountGate: readAccountGate,
-      staking: readStaking,
-      receive: readReceive,
-    },
+    supports: readers.supports,
+    read: readers.read,
+    send: createCoinModuleSendCapability(host, readers.sendDependencies),
+    getUTXOs: readers.getUTXOs,
   };
 }

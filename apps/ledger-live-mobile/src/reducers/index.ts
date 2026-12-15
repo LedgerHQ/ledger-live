@@ -71,7 +71,10 @@ import { accountStakingSlice } from "@domain/entity-account-staking";
 import { accountExistenceSlice } from "@domain/entity-account-existence";
 import { accountGateSlice } from "@domain/entity-account-gate";
 import { accountBalancesSlice } from "@domain/entity-account-balance";
-import { accountOperationsSlice } from "@domain/entity-account-operation";
+import {
+  accountOperationsSlice,
+  accountPendingOperationsSlice,
+} from "@domain/entity-account-operation";
 import { accountBalanceHistoriesSlice } from "@domain/entity-account-balance-history";
 import { accountsSlice, discoveredAccountsSlice } from "@domain/entity-account";
 import { appLockSlice } from "@features/platform-app-lock";
@@ -154,6 +157,7 @@ const appReducer = combineReducers({
   accountGate: accountGateSlice.reducer,
   accountBalances: accountBalancesSlice.reducer,
   accountOperations: accountOperationsSlice.reducer,
+  accountPendingOperations: accountPendingOperationsSlice.reducer,
   accountBalanceHistories: accountBalanceHistoriesSlice.reducer,
   accountEntries: accountsSlice.reducer,
   discoveredAccounts: discoveredAccountsSlice.reducer,

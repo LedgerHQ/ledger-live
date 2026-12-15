@@ -148,3 +148,48 @@ export const portfolioSource: AccountDataSource = {
 - Add the source to `accountDataSources` in each app's `account-data-setup.ts`. The order is the fallback order: `coin-module` first, then `full-sync`.
 
 Without React or Redux, `createAccountDataRouter(sources).read(kind, descriptor)` answers the same. Its `sourcesFor(descriptor)` gives the ranked sources serving the descriptor's purpose, for a capability other than reads to follow the same ranking.
+
+## Sending
+
+A source that sends from the accounts it supports adds `send` (`AccountSendCapability` of [`@domain/api-account-transaction`](../../domain/api/account-transaction)) next to its readers, on the same object: the router's `sourcesFor(descriptor)` gives the ranked sources serving the descriptor's purpose, so `mock` accounts only reach the mock source.
+
+```mermaid
+sequenceDiagram
+    participant F as send flow
+    participant T as prepareSend / signSend / broadcastSend
+    participant X as source (send)
+    participant D as Device Intent job
+    participant P as accountPendingOperations
+    F->>T: prepareSend(descriptor, request)
+    T->>X: prepare, first ranked source that does not hand it over
+    X-->>F: PreparedSend (fees, totals, errors, payload)
+    F->>D: sign intent, input signSend(prepared)
+    D->>X: sign(target, prepared, device), same source only
+    X-->>F: SignedSend (bound to the preparation id, account and source)
+    F->>T: broadcastSend(prepared, signed)
+    T->>X: broadcast, same source and preparation only
+    T->>P: its pending rows, until a read lists their hash
+```
+
+- Values, not ids: the flow keeps the `PreparedSend` and the `SignedSend`. `broadcastSend` rejects a signature of another preparation, account or source with `SignatureMismatchError`, and each source checks it again on its own payloads.
+- `estimateSendFees` gives each fee preset's cost for a fee picker, and `releaseSend` frees a preparation the flow abandons or replaces.
+- Payloads are the source's own. The `coin-module` source keeps the crafted transaction as JSON, so a preparation outlives a restart.
+- `selectAccountOperationsWithPending` heads a window with the pending rows no stored row lists by hash, whatever order the read and the broadcast came in, and only those of the window's `filterAsset`.
+
+### What a send request covers
+
+| Send flow need | `SendRequest` / capability |
+| --- | --- |
+| Asset, recipient, amount, send max | `assetId`, `recipient`, `amount`, `useAllAmount` |
+| ENS or other domain | `recipientDomain` (display), the resolution object a family signs with in `familyOptions` |
+| Fee presets and their values | `feeStrategy` (any preset id of the send descriptor), `estimateSendFees` |
+| Custom fees | `feeStrategy: "custom"` + `customFees`, the descriptor's custom fee input values |
+| Pay fees in another asset | `feeAssetId`: a source that cannot pay in it hands the send to the next one |
+| Memo, tag, typed memo | `memo: { value, type? }`, the descriptor's default memo type when `type` is absent |
+| Coin control, balance pool, self transfer, sponsored flag | `familyOptions`, applied as a patch by the sources that know the family |
+| Validation as the user types | `errors` / `warnings` with `field` and translation `params` |
+| Device refusal and retry | `SignatureRefusedError` → the sign intent's `cancelled` + `retry`, same preparation |
+
+### Pending operations
+
+The domain `accountPendingOperations` slice is what the new screens show. The account module also records the broadcast operation in its own history (`AccountModuleApi.broadcast`), where the `coin-module` source's reads list it until the network does.

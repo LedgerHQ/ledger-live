@@ -14,10 +14,11 @@ import {
 } from "@features/platform-account-add";
 import { createCoinModuleSource } from "@features/platform-account-source-coin-module";
 import { countervaluesStateSelector } from "@features/platform-market-countervalues";
+import { selectFeature } from "@shared/feature-flags";
 import { getCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
 import { addAccountsAction, sameAccountIdentity } from "@ledgerhq/live-common/account/addAccounts";
 import { fromLegacyAccount } from "@ledgerhq/live-common/account/accountDescriptor";
-import { createCoinModuleHost } from "@ledgerhq/live-common/account-data/coin-module/createCoinModuleHost";
+import { createAccountModuleHost } from "@ledgerhq/live-common/account-data/account-module/createAccountModuleHost";
 import { syncDetached } from "@ledgerhq/live-common/account-data/full-sync/syncDetached";
 import {
   createFullSyncSource,
@@ -62,9 +63,13 @@ export function accountDataSources(
     confirmationsNb: currency => confirmationsNbForCurrencySelector(getState(), { currency }),
     trackAnalytics: (event, properties) => void track(event, properties),
   };
+  const isAccountModuleEnabled = () =>
+    selectFeature(getState(), "accountModuleAccountSource")?.enabled === true;
   return [
     withCountervalues(
-      createCoinModuleSource(createCoinModuleHost({ blacklistedTokenIds })),
+      createCoinModuleSource(
+        createAccountModuleHost({ blacklistedTokenIds, isEnabled: isAccountModuleEnabled }),
+      ),
       countervalues,
     ),
     withCountervalues(createFullSyncSource(fullSyncHost), countervalues),

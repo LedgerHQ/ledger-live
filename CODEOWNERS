@@ -262,7 +262,8 @@ libs/ledger-services/                                               @ledgerhq/co
 features/platform/coin-observability/                               @ledgerhq/coin-integration
 features/platform/account-source-coin-module/                       @ledgerhq/coin-integration
 features/platform/account-private-info/                             @ledgerhq/coin-integration
-libs/ledger-live-common/src/account-data/coin-module/               @ledgerhq/coin-integration
+features/platform/coin-modules/                                     @ledgerhq/coin-integration
+libs/ledger-live-common/src/account-data/account-module/            @ledgerhq/coin-integration
 apps/ledger-live-desktop/src/mvvm/features/Send/                    @ledgerhq/coin-integration
 apps/ledger-live-desktop/src/renderer/components/Transaction*/      @ledgerhq/coin-integration
 apps/ledger-live-desktop/src/renderer/components/SignMessage*/      @ledgerhq/coin-integration

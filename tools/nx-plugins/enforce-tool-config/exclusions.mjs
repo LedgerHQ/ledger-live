@@ -10,6 +10,12 @@ const LINT_LEAVES =
   "keep their own oxlint config, which no support/lint preset reproduces yet. Exit condition: " +
   "the subtree moves onto its layer's preset and its config is deleted.";
 
+const ACCOUNT_MODULE_TARBALL =
+  "TEMPORARY. The package reads @ledgerhq/account-module-framework from a local tarball whose " +
+  "@ledgerhq/source condition resolves to sources that do not typecheck here, so its tsconfig " +
+  "clears customConditions. Exit condition: the framework is published to npm and taken from the " +
+  "catalog, then the override is removed.";
+
 const PERMANENT_LEAF =
   "PERMANENT: a leaf config with one consumer, which a preset would only wrap. Exit condition: " +
   "revisit when a second package needs the same config.";
@@ -36,12 +42,20 @@ export const EXCLUSIONS = {
       "tsconfig: TEMPORARY. End-to-end suites run their own TypeScript setups (Playwright, " +
       "Detox). Exit condition: the suites moved onto a @support/tsconfig preset.",
   },
+  "features/platform/account-source-coin-module": {
+    rules: ["tsconfig"],
+    reason: ACCOUNT_MODULE_TARBALL,
+  },
   "features/platform/app-lock": {
     rules: ["jest"],
     reason:
       "TEMPORARY. A features/platform package: it hand-rolls a node project and borrows the " +
       "native project of @support/jest/features-flow for its UI folders. Exit condition: a preset " +
       "covers features/platform packages.",
+  },
+  "features/platform/coin-modules": {
+    rules: ["tsconfig"],
+    reason: ACCOUNT_MODULE_TARBALL,
   },
   "libs/ledger-live-common": {
     rules: ["lint", "tsconfig"],

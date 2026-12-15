@@ -1,2 +1,3 @@
+export * from "./accountModuleHost";
 export * from "./createCoinModuleSource";
-export * from "./host";
+export * from "./send";
