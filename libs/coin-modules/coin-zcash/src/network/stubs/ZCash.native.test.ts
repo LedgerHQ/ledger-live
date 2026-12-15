@@ -68,6 +68,33 @@ const chunkResult = (
 const unavailable = () =>
   Object.assign(new Error("native module missing"), { code: "ZCASH_FFI_UNAVAILABLE" });
 const cancelled = () => Object.assign(new Error("cancelled"), { code: "ZCASH_FFI_CANCELLED" });
+const noop = () => undefined;
+const nextTick = () =>
+  jest.requireActual<typeof import("timers/promises")>("timers/promises").setImmediate();
+
+const scan = (overrides: { startBlockHeight?: number; knownNullifiers?: string[] } = {}) =>
+  createZCashClient({ grpcUrl: GRPC_URL }).syncShielded({
+    viewingKey: VIEWING_KEY,
+    startBlockHeight: 100,
+    maxBatchSize: 10,
+    ...overrides,
+  });
+
+const startPendingScan = async () => {
+  mockChainTip.mockResolvedValue(119);
+  let rejectFinish: (error: unknown) => void = noop;
+  mockSyncFinish.mockReturnValue(
+    new Promise((_resolve, reject) => {
+      rejectFinish = reject;
+    }),
+  );
+  mockSyncCancel.mockImplementation(() => rejectFinish(cancelled()));
+
+  const emissions: unknown[] = [];
+  const subscription = scan().subscribe(result => emissions.push(result));
+  await nextTick();
+  return { emissions, subscription };
+};
 
 describe("createZCashClient (react-native)", () => {
   beforeEach(() => {
@@ -193,17 +220,20 @@ describe("createZCashClient (react-native)", () => {
       expect(error).toBeInstanceOf(ZcashEngineUnavailable);
       expect(String(error.message)).not.toContain(VIEWING_KEY);
     });
+
+    it("fails transactionDetails with the typed error", async () => {
+      mockTransactionDetails.mockRejectedValue(unavailable());
+
+      await expect(
+        createZCashClient({ grpcUrl: GRPC_URL }).transactionDetails!(
+          [{ txid: "tx-1", height: 10, prevouts: [] }],
+          VIEWING_KEY,
+        ),
+      ).rejects.toBeInstanceOf(ZcashEngineUnavailable);
+    });
   });
 
   describe("syncShielded", () => {
-    const scan = (overrides: { startBlockHeight?: number; knownNullifiers?: string[] } = {}) =>
-      createZCashClient({ grpcUrl: GRPC_URL }).syncShielded({
-        viewingKey: VIEWING_KEY,
-        startBlockHeight: 100,
-        maxBatchSize: 10,
-        ...overrides,
-      });
-
     it("emits one result per chunk with BigNumber amounts", async () => {
       mockChainTip.mockResolvedValue(119);
       mockSyncFinish
@@ -275,25 +305,52 @@ describe("createZCashClient (react-native)", () => {
       expect(mockChainTip).not.toHaveBeenCalled();
     });
 
-    describe("when the subscriber leaves mid-chunk", () => {
-      const startPendingScan = async () => {
+    describe("when the engine fails a chunk", () => {
+      it("surfaces an error that is not a cancel and still releases the handle", async () => {
         mockChainTip.mockResolvedValue(119);
-        let rejectFinish: (error: unknown) => void = () => undefined;
-        mockSyncFinish.mockReturnValue(
-          new Promise((_resolve, reject) => {
-            rejectFinish = reject;
+        mockSyncFinish.mockRejectedValue(new Error("scan crashed"));
+
+        await expect(firstValueFrom(scan())).rejects.toThrow("scan crashed");
+
+        expect(mockSyncFree).toHaveBeenCalledWith("handle-1");
+        expect(mockSyncStart).toHaveBeenCalledTimes(1);
+      });
+
+      it("surfaces a cancel code nobody asked for instead of treating it as an empty chunk", async () => {
+        mockChainTip.mockResolvedValue(119);
+        mockSyncFinish.mockRejectedValue(cancelled());
+
+        await expect(firstValueFrom(scan())).rejects.toMatchObject({ code: "ZCASH_FFI_CANCELLED" });
+
+        expect(mockSyncFree).toHaveBeenCalledWith("handle-1");
+      });
+    });
+
+    describe("when the subscriber leaves before the scan has a handle", () => {
+      it("frees the handle that arrives late without waiting for a result", async () => {
+        mockChainTip.mockResolvedValue(119);
+        let resolveStart: (handle: string) => void = noop;
+        mockSyncStart.mockReturnValue(
+          new Promise<string>(resolve => {
+            resolveStart = resolve;
           }),
         );
-        mockSyncCancel.mockImplementation(() => rejectFinish(cancelled()));
-
         const emissions: unknown[] = [];
         const subscription = scan().subscribe(result => emissions.push(result));
-        await jest
-          .requireActual<typeof import("timers/promises")>("timers/promises")
-          .setImmediate();
-        return { emissions, subscription };
-      };
+        await nextTick();
 
+        subscription.unsubscribe();
+        resolveStart("late-handle");
+        await nextTick();
+
+        expect(mockSyncFinish).not.toHaveBeenCalled();
+        expect(mockSyncFree).toHaveBeenCalledWith("late-handle");
+        expect(mockSyncStart).toHaveBeenCalledTimes(1);
+        expect(emissions).toEqual([]);
+      });
+    });
+
+    describe("when the subscriber leaves mid-chunk", () => {
       it("cancels the scan of the in-flight chunk", async () => {
         const { subscription } = await startPendingScan();
 
@@ -306,9 +363,7 @@ describe("createZCashClient (react-native)", () => {
         const { emissions, subscription } = await startPendingScan();
 
         subscription.unsubscribe();
-        await jest
-          .requireActual<typeof import("timers/promises")>("timers/promises")
-          .setImmediate();
+        await nextTick();
 
         expect(emissions).toEqual([]);
         expect(mockSyncFree).toHaveBeenCalledWith("handle-1");

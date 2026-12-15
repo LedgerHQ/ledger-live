@@ -4,8 +4,20 @@ import type {
 } from "@ledgerhq/zcash-utils-react-native";
 import { rehydrateSyncResult } from "../serialization/rehydrate";
 import type { ShieldedSyncResultRaw } from "../types";
-import { startSyncJob as startNodeSyncJob } from "../engine";
-import { startSyncJob as startMobileSyncJob } from "./engine.native";
+import {
+  deriveShieldedAddress as deriveNodeShieldedAddress,
+  findBlockHeightJob as findNodeBlockHeight,
+  getChainTipJob as getNodeChainTip,
+  startSyncJob as startNodeSyncJob,
+  transactionDetailsJob as nodeTransactionDetails,
+} from "../engine";
+import {
+  deriveShieldedAddress as deriveMobileShieldedAddress,
+  findBlockHeightJob as findMobileBlockHeight,
+  getChainTipJob as getMobileChainTip,
+  startSyncJob as startMobileSyncJob,
+  transactionDetailsJob as mobileTransactionDetails,
+} from "./engine.native";
 
 jest.mock("@ledgerhq/logs", () => ({ log: jest.fn() }));
 
@@ -16,18 +28,30 @@ type RecordedChunk = {
 
 const mockNodeChainTip = jest.fn();
 const mockNodeStartSync = jest.fn();
+const mockNodeFindBlockHeight = jest.fn();
+const mockNodeTransactionDetails = jest.fn();
+const mockNodeAddress = jest.fn();
 const mockMobileChainTip = jest.fn();
 const mockMobileSyncStart = jest.fn();
 const mockMobileSyncFinish = jest.fn();
+const mockMobileFindBlockHeight = jest.fn();
+const mockMobileTransactionDetails = jest.fn();
+const mockMobileAddress = jest.fn();
 
 jest.mock("@ledgerhq/zcash-utils", () => ({
   __esModule: true,
   getChainTip: (...args: unknown[]) => mockNodeChainTip(...args),
   startSync: (...args: unknown[]) => mockNodeStartSync(...args),
+  findBlockHeight: (...args: unknown[]) => mockNodeFindBlockHeight(...args),
+  transactionDetails: (...args: unknown[]) => mockNodeTransactionDetails(...args),
+  orchardAddressFromUfvk: (...args: unknown[]) => mockNodeAddress(...args),
 }));
 
 jest.mock("@ledgerhq/zcash-utils-react-native", () => ({
   chainTip: (...args: unknown[]) => mockMobileChainTip(...args),
+  findBlockHeight: (...args: unknown[]) => mockMobileFindBlockHeight(...args),
+  transactionDetails: (...args: unknown[]) => mockMobileTransactionDetails(...args),
+  deriveOrchardAddress: (...args: unknown[]) => mockMobileAddress(...args),
   syncStart: (...args: unknown[]) => mockMobileSyncStart(...args),
   syncFinish: (...args: unknown[]) => mockMobileSyncFinish(...args),
   syncCancel: jest.fn(),
@@ -156,5 +180,67 @@ describe("react-native scan loop against the node one", () => {
       ([params]) => params.knownNullifiers,
     );
     expect(mobileNullifiers).toEqual(nodeNullifiers);
+  });
+});
+
+describe("react-native read jobs against the node ones", () => {
+  const url = "https://zaino.example:443";
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+  });
+
+  it("reads the same chain tip", async () => {
+    mockNodeChainTip.mockResolvedValue(3_679_571);
+    mockMobileChainTip.mockResolvedValue(3_679_571);
+
+    expect(await getMobileChainTip(url)).toEqual(await getNodeChainTip(url));
+    expect(mockMobileChainTip).toHaveBeenCalledWith(url);
+    expect(mockNodeChainTip).toHaveBeenCalledWith(url);
+  });
+
+  it("resolves the same block height for a timestamp", async () => {
+    mockNodeFindBlockHeight.mockResolvedValue(3_500_000);
+    mockMobileFindBlockHeight.mockResolvedValue(3_500_000);
+
+    expect(await findMobileBlockHeight(url, 1_700_000_000)).toEqual(
+      await findNodeBlockHeight(url, 1_700_000_000),
+    );
+    expect(mockMobileFindBlockHeight).toHaveBeenCalledWith(url, 1_700_000_000);
+    expect(mockNodeFindBlockHeight).toHaveBeenCalledWith(url, 1_700_000_000);
+  });
+
+  it("derives the same shielded address from a viewing key", async () => {
+    mockNodeAddress.mockResolvedValue("u1address");
+    mockMobileAddress.mockResolvedValue("u1address");
+
+    expect(await deriveMobileShieldedAddress("uview1-key")).toEqual(
+      await deriveNodeShieldedAddress("uview1-key"),
+    );
+    expect(mockMobileAddress).toHaveBeenCalledWith("uview1-key");
+    expect(mockNodeAddress).toHaveBeenCalledWith("uview1-key");
+  });
+
+  it("returns the same transaction details, with an unknown fee as null", async () => {
+    const requests = [{ txid: "tx-1", height: 10, prevouts: [] }];
+    const engineOutput = [
+      { txid: "tx-1", fee: "10000", payees: ["u1a"] },
+      { txid: "tx-2", payees: [] },
+    ];
+    mockNodeTransactionDetails.mockResolvedValue(engineOutput);
+    mockMobileTransactionDetails.mockResolvedValue(engineOutput);
+
+    const fromNode = await nodeTransactionDetails(url, requests, "mainnet", "uview1-key");
+    const fromMobile = await mobileTransactionDetails(url, requests, "mainnet", "uview1-key");
+
+    expect(fromMobile).toEqual(fromNode);
+    expect(fromMobile[1]).toEqual({ txid: "tx-2", fee: null, payees: [] });
+    expect(mockMobileTransactionDetails).toHaveBeenCalledWith(
+      url,
+      requests,
+      "mainnet",
+      "uview1-key",
+    );
+    expect(mockNodeTransactionDetails).toHaveBeenCalledWith(url, requests, "mainnet", "uview1-key");
   });
 });
