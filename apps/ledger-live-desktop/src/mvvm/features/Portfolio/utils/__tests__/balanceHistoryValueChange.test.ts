@@ -1,11 +1,11 @@
-import { CountervalueTickerSchema } from "@domain/entity-account-balance";
+import { FiatCurrencyTickerSchema } from "@domain/entity-currency-fiat";
 import {
   AssetBalanceHistorySchema,
   type AssetBalanceHistory,
 } from "@domain/entity-account-balance-history";
 import { balanceHistoryValueChange, endBalanceHistoryAt } from "../balanceHistoryValueChange";
 
-const usd = CountervalueTickerSchema.parse("USD");
+const usd = FiatCurrencyTickerSchema.parse("USD");
 
 function asset(
   assetId: string,
@@ -61,13 +61,13 @@ describe("balanceHistoryValueChange", () => {
     expect(change?.valueChange).toEqual({ value: 30, percentage: 0.6 });
   });
 
-  it("should keep the previous worth when a later point has no countervalue", () => {
+  it("should keep the previous worth when a later point has no countervalue and the same balance", () => {
     const change = balanceHistoryValueChange(
       [
         [
           asset("ethereum", [
             { date: "2026-01-01T00:00:00.000Z", balance: "1", countervalue: "100" },
-            { date: "2026-01-02T00:00:00.000Z", balance: "2" },
+            { date: "2026-01-02T00:00:00.000Z", balance: "1" },
           ]),
         ],
       ],
@@ -112,6 +112,52 @@ describe("balanceHistoryValueChange", () => {
     );
 
     expect(change?.valueChange).toEqual({ value: 199999, percentage: undefined });
+  });
+});
+
+describe("balanceHistoryValueChange without a countervalue", () => {
+  it("should value a fully spent balance at zero", () => {
+    const change = balanceHistoryValueChange(
+      [
+        [
+          asset("ethereum", [
+            { date: "2026-01-01T00:00:00.000Z", balance: "5", countervalue: "100" },
+            { date: "2026-01-02T00:00:00.000Z", balance: "0" },
+          ]),
+        ],
+      ],
+      usd,
+    );
+
+    expect(change?.balanceHistory.map(point => point.value)).toEqual([100, 0]);
+  });
+
+  it("should carry a worth only while the balance is unchanged", () => {
+    const unchanged = balanceHistoryValueChange(
+      [
+        [
+          asset("ethereum", [
+            { date: "2026-01-01T00:00:00.000Z", balance: "5", countervalue: "100" },
+            { date: "2026-01-02T00:00:00.000Z", balance: "5" },
+          ]),
+        ],
+      ],
+      usd,
+    );
+    const changed = balanceHistoryValueChange(
+      [
+        [
+          asset("ethereum", [
+            { date: "2026-01-01T00:00:00.000Z", balance: "5", countervalue: "100" },
+            { date: "2026-01-02T00:00:00.000Z", balance: "3" },
+          ]),
+        ],
+      ],
+      usd,
+    );
+
+    expect(unchanged?.balanceHistory.map(point => point.value)).toEqual([100, 100]);
+    expect(changed).toBeUndefined();
   });
 });
 

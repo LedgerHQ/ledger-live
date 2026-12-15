@@ -1,4 +1,4 @@
-import type { CountervalueTicker } from "@domain/entity-account-balance";
+import type { FiatCurrencyTicker } from "@domain/entity-currency-fiat";
 import type { AssetBalanceHistory } from "@domain/entity-account-balance-history";
 import type { BalanceHistory, ValueChange } from "@ledgerhq/types-live";
 
@@ -17,7 +17,7 @@ function meaningfulPercentage(delta: number, divider: number): number | undefine
 
 function countervalueOf(
   point: AssetBalanceHistory["points"][number],
-  ticker: CountervalueTicker,
+  ticker: FiatCurrencyTicker,
 ): number | undefined {
   const raw = point.countervalues?.[ticker];
   if (raw === undefined) return undefined;
@@ -25,20 +25,29 @@ function countervalueOf(
   return Number.isFinite(value) ? value : undefined;
 }
 
+function valueOfUnpriced(
+  balance: string,
+  carried: { balance: string; value: number } | undefined,
+): number | undefined {
+  if (/^0+$/.test(balance)) return 0;
+  return carried?.balance === balance ? carried.value : undefined;
+}
+
 function assetWorth(
   series: AssetBalanceHistory,
-  ticker: CountervalueTicker,
+  ticker: FiatCurrencyTicker,
 ): { date: number; value: number }[] | undefined {
   const points = [...series.points].sort(
     (left, right) => new Date(left.date).getTime() - new Date(right.date).getTime(),
   );
   const worth: { date: number; value: number }[] = [];
-  let carried: number | undefined;
+  let carried: { balance: string; value: number } | undefined;
   for (const point of points) {
-    const value = countervalueOf(point, ticker);
-    if (value !== undefined) carried = value;
-    if (carried === undefined) return undefined;
-    worth.push({ date: new Date(point.date).getTime(), value: carried });
+    const known = countervalueOf(point, ticker);
+    if (known !== undefined) carried = { balance: point.balance, value: known };
+    const value = known ?? valueOfUnpriced(point.balance, carried);
+    if (value === undefined) return undefined;
+    worth.push({ date: new Date(point.date).getTime(), value });
   }
   return worth;
 }
@@ -54,7 +63,7 @@ function worthAt(series: readonly { date: number; value: number }[], date: numbe
 
 export function balanceHistoryValueChange(
   accounts: readonly (readonly AssetBalanceHistory[])[],
-  ticker: CountervalueTicker,
+  ticker: FiatCurrencyTicker,
 ): BalanceHistoryValueChange | undefined {
   const series: { date: number; value: number }[][] = [];
   for (const account of accounts) {

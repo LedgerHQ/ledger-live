@@ -106,9 +106,9 @@ describe("useAnalyticsViewModel", () => {
         ...withFlagOverrides({ lwdWallet40: { enabled: true } }),
         settings: {
           ...INITIAL_STATE,
-          counterValue: "USD",
           selectedTimeRange: "all",
         },
+        settingsCurrency: { counterValue: "USD" },
       },
     });
 

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { CountervalueTickerSchema, type CountervalueTicker } from "@domain/entity-account-balance";
+import { FiatCurrencyTickerSchema, type FiatCurrencyTicker } from "@domain/entity-currency-fiat";
 import {
   selectAccountBalanceHistory,
   type AssetBalanceHistory,
@@ -30,7 +30,7 @@ export type BalanceHistoryRead = {
   targets: AccountDataTarget[];
   accountCount: number;
   range: PortfolioRange;
-  countervalue: CountervalueTicker;
+  countervalue: FiatCurrencyTicker;
 };
 
 function useVisibleRootAccounts(): Account[] {
@@ -38,11 +38,17 @@ function useVisibleRootAccounts(): Account[] {
   const blacklistedTokenIds = useSelector(blacklistedTokenIdsSelector);
 
   return useMemo(() => {
-    const visible =
-      (blacklistedTokenIds?.length ?? 0) > 0
-        ? filterAccountsExcludingBlacklisted(accounts, blacklistedTokenIds)
-        : accounts;
-    return visible.filter((account): account is Account => account.type === "Account");
+    if ((blacklistedTokenIds?.length ?? 0) === 0) {
+      return accounts.filter((account): account is Account => account.type === "Account");
+    }
+    return filterAccountsExcludingBlacklisted(accounts, blacklistedTokenIds)
+      .filter((account): account is Account => account.type === "Account")
+      .map(account => ({
+        ...account,
+        subAccounts: account.subAccounts?.filter(
+          sub => !blacklistedTokenIds.includes(sub.token.id),
+        ),
+      }));
   }, [accounts, blacklistedTokenIds]);
 }
 
@@ -51,7 +57,7 @@ export function useBalanceHistoryRead(legacyRange: boolean): BalanceHistoryRead 
   const counterValue = useSelector(counterValueCurrencySelector);
   const selectedTimeRange = useSelector(selectedTimeRangeSelector);
   const range = legacyRange ? selectedTimeRange : DEFAULT_PORTFOLIO_RANGE;
-  const parsedTicker = CountervalueTickerSchema.safeParse(counterValue.ticker);
+  const parsedTicker = FiatCurrencyTickerSchema.safeParse(counterValue.ticker);
   const countervalue = parsedTicker.success ? parsedTicker.data : undefined;
   const targets = useAccountDataTargets(accounts);
 
@@ -69,6 +75,7 @@ export function useCurrentPortfolioWorth(): number | undefined {
 
   return useMemo(() => {
     if (!USE_ACCOUNT_DATA_BALANCES || accounts.length === 0) return undefined;
+    if (targets.length !== accounts.length) return undefined;
     return accounts.reduce((sum, account) => {
       const worth = computeAccountDataAggregatedEntry(
         account,
@@ -77,15 +84,17 @@ export function useCurrentPortfolioWorth(): number | undefined {
       ).countervalue;
       return sum + worth.toNumber();
     }, 0);
-  }, [accounts, calculateCountervalue, rowsByAccountId]);
+  }, [accounts, calculateCountervalue, rowsByAccountId, targets.length]);
 }
 
 export function useAccountDataPortfolioHistory(
   legacyRange: boolean,
 ): BalanceHistoryValueChange | undefined {
   const read = useBalanceHistoryRead(legacyRange);
+  const accountBalanceHistories = useSelector((state: State) => state.accountBalanceHistories);
+  const blacklistedTokenIds = useSelector(blacklistedTokenIdsSelector);
 
-  return useSelector((state: State) => {
+  return useMemo(() => {
     if (!read || read.accountCount === 0 || read.targets.length !== read.accountCount) {
       return undefined;
     }
@@ -93,15 +102,15 @@ export function useAccountDataPortfolioHistory(
     const perAccount: AssetBalanceHistory[][] = [];
     for (const target of read.targets) {
       const series = selectAccountBalanceHistory(
-        state,
+        { accountBalanceHistories },
         target.accountUUID,
         read.range,
         read.countervalue,
       );
       if (!series) return undefined;
-      perAccount.push(series);
+      perAccount.push(series.filter(asset => !blacklistedTokenIds.includes(asset.assetId)));
     }
 
     return balanceHistoryValueChange(perAccount, read.countervalue);
-  });
+  }, [accountBalanceHistories, blacklistedTokenIds, read]);
 }

@@ -19,7 +19,7 @@ function storedRow(root: Account, account: AccountLike, operation: Operation): A
     fee: account.type === "TokenAccount" ? "0" : operation.fee.toFixed(0),
     senders: operation.senders.filter(Boolean),
     recipients: operation.recipients.filter(Boolean),
-    blockHeight: operation.blockHeight,
+    confirmed: operation.blockHeight !== null,
     date: operation.date.toISOString(),
   });
 }
@@ -54,7 +54,7 @@ describe("toAccountDataOperationItems", () => {
       items.some(item => item.account.id === usdcAccount.id && item.parentAccount === account),
     ).toBe(true);
     expect(items.filter(item => item.isPending)).toHaveLength(
-      visibleOperations.filter(operation => operation.blockHeight === null).length,
+      visibleOperations.filter(operation => !operation.confirmed).length,
     );
   });
 

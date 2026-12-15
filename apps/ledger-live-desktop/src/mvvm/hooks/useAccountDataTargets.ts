@@ -1,16 +1,14 @@
 import { useMemo } from "react";
-import { AccountIdSchema, accountsSlice } from "@domain/entity-account";
-import type { AccountDescriptor, AccountUUID } from "@domain/entity-account-descriptor";
+import { AccountIdSchema, accountsSlice, type AccountUUID } from "@domain/entity-account";
 import type { Account } from "@ledgerhq/types-live";
 import { useSelector } from "LLD/hooks/redux";
 import type { State } from "~/renderer/reducers";
 
-const { selectAccountEntry, selectAccountUUIDByLegacyId } = accountsSlice.getSelectors();
+const { selectAccountUUIDByLegacyId } = accountsSlice.getSelectors();
 
 export type AccountDataTarget = {
   account: Account;
   accountUUID: AccountUUID;
-  descriptor: AccountDescriptor;
 };
 
 export function useAccountDataTargets(rootAccounts: Account[]): AccountDataTarget[] {
@@ -22,10 +20,7 @@ export function useAccountDataTargets(rootAccounts: Account[]): AccountDataTarge
         const legacyId = AccountIdSchema.safeParse(account.id);
         if (!legacyId.success) return [];
         const accountUUID = selectAccountUUIDByLegacyId(accountEntries, legacyId.data);
-        const descriptor = accountUUID
-          ? selectAccountEntry(accountEntries, accountUUID)?.descriptor
-          : undefined;
-        return accountUUID && descriptor ? [{ account, accountUUID, descriptor }] : [];
+        return accountUUID ? [{ account, accountUUID }] : [];
       }),
     [accountEntries, rootAccounts],
   );

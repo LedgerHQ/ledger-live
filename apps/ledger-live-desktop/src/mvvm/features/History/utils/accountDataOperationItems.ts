@@ -26,8 +26,8 @@ function operationKey(hash: string, type: string, assetId: string): string {
   return `${hash}\0${type}\0${assetId}`;
 }
 
-function indexLegacyOperations(root: Account): Map<string, LocatedOperation> {
-  const byKey = new Map<string, LocatedOperation>();
+function indexLegacyOperations(root: Account): Map<string, LocatedOperation[]> {
+  const byKey = new Map<string, LocatedOperation[]>();
   const assetIdByAccountId = new Map<string, string>([[root.id, root.currency.id]]);
   const subAccountById = new Map((root.subAccounts ?? []).map(sub => [sub.id, sub]));
   for (const sub of root.subAccounts ?? []) {
@@ -41,7 +41,10 @@ function indexLegacyOperations(root: Account): Map<string, LocatedOperation> {
     parentAccount?: Account,
   ) => {
     const key = operationKey(operation.hash, operation.type, assetId);
-    if (!byKey.has(key)) byKey.set(key, { operation, account, parentAccount });
+    const candidates = byKey.get(key) ?? [];
+    if (candidates.some(candidate => candidate.operation === operation)) return;
+    candidates.push({ operation, account, parentAccount });
+    byKey.set(key, candidates);
   };
 
   const walk = (
@@ -93,7 +96,7 @@ function toTableItem(
     address: getOperationCounterpartyAddress(operation),
     amount: getOperationAmountNumber(operation),
     currency: getAccountCurrency(account),
-    isPending: source.blockHeight === null,
+    isPending: !source.confirmed,
     isUnread: isOperationUnread(operation.date, lastSeenTs),
   };
 }
@@ -105,8 +108,13 @@ export function toAccountDataOperationItems(
   filterOperation: AccountDataOperationFilter = () => true,
 ): OperationTableItem[] {
   const located = indexLegacyOperations(account);
+  const taken = new Map<string, number>();
   return operations.flatMap(operation => {
-    const match = located.get(operationKey(operation.hash, operation.type, operation.assetId));
+    const key = operationKey(operation.hash, operation.type, operation.assetId);
+    const takenCount = taken.get(key) ?? 0;
+    taken.set(key, takenCount + 1);
+    const candidates = located.get(key);
+    const match = candidates?.[Math.min(takenCount, (candidates?.length ?? 1) - 1)];
     if (
       !match ||
       match.operation.type === "NONE" ||
