@@ -155,6 +155,7 @@
         "src/devTools/perfUtils.ts"
       ],
       "ignoreDependencies": [
+        "@ledgerhq/zcash-utils-react-native",
         "@react-native/assets-registry",
         "@react-native/community-cli-plugin",
         "@react-native/gradle-plugin",
