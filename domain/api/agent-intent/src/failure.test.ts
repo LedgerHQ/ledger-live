@@ -100,9 +100,9 @@ describe("readAgentIntentFailure", () => {
     expect(
       readAgentIntentFailure({
         status: "CUSTOM_ERROR",
-        error: "getAgentIntentBffUrl() resolved to an empty value",
+        error: "agentIntentBffUrl is empty",
       }),
-    ).toEqual({ kind: "unknown", message: "getAgentIntentBffUrl() resolved to an empty value" });
+    ).toEqual({ kind: "unknown", message: "agentIntentBffUrl is empty" });
   });
 
   it("should read a thrown error as unknown", () => {

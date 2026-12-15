@@ -38,6 +38,13 @@ export const loadAppConfig = (storage: AppConfigStorage, profile: "prod" | "stag
           },
         },
       },
+      agentIntent: {
+        label: "Agent Intent backend",
+        options: {
+          prod: { agentIntentBffUrl: "https://global.api.prd.ledger.com/agent-intent" },
+          staging: { agentIntentBffUrl: "https://global.api.stg.ledger-test.com/agent-intent" },
+        },
+      },
     },
     fixed: {
       keycloakClientId: "ledger-keycloak",

@@ -10,6 +10,9 @@ export const appConfigSchema = defineConfigSchema(z => {
         cloudSyncApiBaseUrl: url,
         keycloakBaseUrl: url,
       },
+      agentIntent: {
+        agentIntentBffUrl: url,
+      },
     },
     fixed: {
       keycloakClientId: z.string().min(1),
