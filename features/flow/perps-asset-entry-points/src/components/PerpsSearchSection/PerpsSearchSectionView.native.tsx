@@ -13,6 +13,7 @@ import {
   SubheaderTitle,
   Tag,
 } from "@ledgerhq/lumen-ui-rnative";
+import type { LumenViewStyle } from "@ledgerhq/lumen-ui-rnative/styles";
 import { PERPS_SEARCH_SECTION_TEST_IDS } from "../../internals";
 import type { PerpsSearchSectionViewProps } from "./PerpsSearchSectionView.types";
 
@@ -25,7 +26,7 @@ export function PerpsSearchSectionView({
   onOpenAsset,
 }: PerpsSearchSectionViewProps) {
   return (
-    <Box lx={{ gap: "s16" }} testID={PERPS_SEARCH_SECTION_TEST_IDS.section}>
+    <Box lx={sectionStyle} testID={PERPS_SEARCH_SECTION_TEST_IDS.section}>
       <Subheader>
         <SubheaderRow
           onPress={onOpenAll}
@@ -42,6 +43,7 @@ export function PerpsSearchSectionView({
             <ListItem
               key={item.id}
               density="compact"
+              lx={rowStyle}
               onPress={function openAsset() {
                 onOpenAsset(item.id);
               }}
@@ -63,3 +65,6 @@ export function PerpsSearchSectionView({
     </Box>
   );
 }
+
+const sectionStyle: LumenViewStyle = { gap: "s4" };
+const rowStyle: LumenViewStyle = { marginHorizontal: "-s8" };
