@@ -3,7 +3,7 @@ import type { Account } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import type { GenericTransaction } from "../../bridge/generic-coin-framework/types";
 import { transactionToIntent } from "../../bridge/generic-coin-framework/utils";
-import { asaToken } from "./__mocks__/asa.mock";
+import { ASA_ID, asaToken } from "./__mocks__/asa.mock";
 import { computeIntentType } from "./bridge/api";
 
 const SENDER = "SENDER_ADDRESS";
@@ -29,5 +29,23 @@ describe("an Algorand opt-in through the generic coin framework", () => {
 
     expect(intent.type).toBe("optIn");
     expect(intent.asset).toEqual({ type: "native" });
+  });
+
+  it("builds an opt-in intent for the asset the apps select through assetReference and assetOwner", () => {
+    const optIn = {
+      ...optInFromTheApps,
+      assetReference: ASA_ID,
+      assetOwner: SENDER,
+    };
+
+    const intent = transactionToIntent(account, optIn, computeIntentType);
+
+    expect(intent.type).toBe("optIn");
+    expect(intent.recipient).toBe(SENDER);
+    expect(intent.asset).toEqual({
+      type: "token",
+      assetReference: ASA_ID,
+      assetOwner: SENDER,
+    });
   });
 });
