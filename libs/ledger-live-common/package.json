@@ -173,7 +173,7 @@
     "@ledgerhq/coin-multiversx": "workspace:^",
     "@ledgerhq/coin-near": "workspace:^",
     "@ledgerhq/coin-polkadot": "workspace:^",
-    "@ledgerhq/coin-solana": "workspace:^",
+    "@ledgerhq/coin-solana": "catalog:",
     "@ledgerhq/coin-stacks": "workspace:^",
     "@ledgerhq/coin-stellar": "catalog:",
     "@ledgerhq/coin-sui": "workspace:^",

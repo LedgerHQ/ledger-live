@@ -362,7 +362,6 @@ libs/coin-modules/coin-module-boilerplate/                               @ledger
 libs/coin-modules/coin-bitcoin/                                          @ledgerhq/coin-integration
 libs/coin-modules/coin-cosmos/                                           @ledgerhq/coin-integration
 libs/coin-modules/coin-polkadot/                                         @ledgerhq/coin-integration
-libs/coin-modules/coin-solana/                                           @ledgerhq/coin-integration
 libs/coin-modules/coin-tron/                                             @ledgerhq/coin-integration
 libs/live-signer-cosmos/                                                 @ledgerhq/coin-integration
 libs/live-signer-polkadot/                                               @ledgerhq/coin-integration
