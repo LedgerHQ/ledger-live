@@ -23,9 +23,11 @@ on:
     # shared QAA on-chain accounts free of allowance/nonce races (desktop broadcasts on Monday).
     # Each platform's device rotates per weekday (see "Resolve per-platform Speculos device").
     # These cron expressions are matched verbatim in the env block below — keep both in sync.
+    - cron: "0 2 * * 1"
+    - cron: "0 2 * * 2"
     - cron: "0 2 * * 3"
+    - cron: "0 2 * * 4"
     - cron: "0 2 * * 5"
-    - cron: "0 2 * * 1,2,4"
   workflow_dispatch:
     inputs:
       ref:
@@ -289,8 +291,8 @@ env:
   IOS_NATIVE_PATH: apps/ledger-live-mobile/ios/build/Build/Products/Release-iphonesimulator
   SMOKE_SPECULOS_FIRMWARE_VERSION: 2.8.0
   NIGHTLY_RUN: ${{ github.event_name == 'schedule' && !inputs.ci_smoke }}
-  ANDROID_FEATURE_FLAGS: ${{ inputs.feature_flags || 'defaults' }}
-  IOS_FEATURE_FLAGS: ${{ inputs.feature_flags || 'defaults' }}
+  ANDROID_FEATURE_FLAGS: ${{ inputs.feature_flags || (github.event.schedule == '0 2 * * 2' || github.event.schedule == '0 2 * * 4') && 'account-detail' || 'defaults' }}
+  IOS_FEATURE_FLAGS: ${{ inputs.feature_flags || (github.event.schedule == '0 2 * * 1' || github.event.schedule == '0 2 * * 2') && 'account-detail' || 'defaults' }}
   E2E_FEATURE_FLAGS_JSON: ${{ inputs.feature_flags_json || '' }}
   SPECULOS_APP_PROVIDER: ${{ inputs.app_provider || '1' }}
   USERDATA_CACHE_ENABLED: ${{ !inputs.production_firebase }}
