@@ -168,7 +168,7 @@ function toOptFields(tx: AlgoTransaction, address: string): Omit<OperationFields
   return {
     id: tx.id,
     value: getOperationValue(tx, address),
-    asset: getOperationAsset(tx, address),
+    asset: getOperationAsset(tx),
     ...getOperationParties(tx),
   };
 }
@@ -204,7 +204,7 @@ function transferLegs(tx: AlgoTransaction): TransferLeg[] {
 // One row per getBlock transfer, as A4 derives them; a lone 0 movement keeps its row, as in the other coin modules
 function toLegOperations(tx: AlgoTransaction, address: string): Operation[] {
   const legs = transferLegs(tx);
-  const asset = getOperationAsset(tx, address);
+  const asset = getOperationAsset(tx);
   return legs
     .filter(leg => leg.from === address || leg.to === address)
     .filter(leg => leg.amount !== 0n || legs.length === 1)
@@ -357,13 +357,9 @@ function getOperationParties(tx: AlgoTransaction): { senders: string[]; recipien
   return { senders, recipients: [...new Set(recipients)] };
 }
 
-function getOperationAsset(tx: AlgoTransaction, address: string): Operation["asset"] {
+function getOperationAsset(tx: AlgoTransaction): { type: string; assetReference?: string } {
   if (tx.type === AlgoTransactionType.ASSET_TRANSFER) {
-    return {
-      type: "asa",
-      assetReference: (tx.details as AlgoAssetTransferInfo).assetId,
-      assetOwner: address,
-    };
+    return { type: "asa", assetReference: (tx.details as AlgoAssetTransferInfo).assetId };
   }
   return { type: "native" };
 }

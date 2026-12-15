@@ -235,8 +235,6 @@ describe("transaction", () => {
         memo: undefined,
         assetId: undefined,
         nonce: new BigNumber(0),
-        memoType: "note",
-        memoValue: "hello",
         assetReference: "31566704",
         assetOwner: "SOME_ADDRESS",
       };

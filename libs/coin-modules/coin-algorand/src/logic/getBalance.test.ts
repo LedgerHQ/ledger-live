@@ -51,19 +51,11 @@ describe("getBalance", () => {
       },
       {
         value: 500n,
-        asset: {
-          type: "asa",
-          assetReference: "123",
-          assetOwner: "ALGO_ADDRESS",
-        },
+        asset: { type: "asa", assetReference: "123" },
       },
       {
         value: 1000n,
-        asset: {
-          type: "asa",
-          assetReference: "456",
-          assetOwner: "ALGO_ADDRESS",
-        },
+        asset: { type: "asa", assetReference: "456" },
       },
     ]);
   });

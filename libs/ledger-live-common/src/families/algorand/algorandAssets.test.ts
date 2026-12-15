@@ -1,5 +1,4 @@
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
-import { createApi } from "@ledgerhq/coin-algorand/api";
 import type { AlgorandContext } from "@ledgerhq/coin-algorand/config";
 import {
   AlgoTransactionType,
@@ -8,19 +7,23 @@ import {
 } from "@ledgerhq/coin-algorand/network";
 import type { Account, TokenAccount } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
-import { ASA_ID, asaToken } from "../../families/algorand/__mocks__/asa.mock";
-import { getCoinModuleApi } from "./api";
-import { buildSubAccounts } from "./buildSubAccounts";
-import { genericPrepareTransaction } from "./prepareTransaction";
-import type { GenericTransaction, OperationCommon } from "./types";
-import { adaptCoreOperationToLiveOperation } from "./utils";
+import { ASA_ID, asaToken } from "./__mocks__/asa.mock";
+import { createLocalAlgorandApi } from "./coinModuleApi";
+import { getCoinModuleApi } from "../../bridge/generic-coin-framework/api";
+import { buildSubAccounts } from "../../bridge/generic-coin-framework/buildSubAccounts";
+import { genericPrepareTransaction } from "../../bridge/generic-coin-framework/prepareTransaction";
+import type {
+  GenericTransaction,
+  OperationCommon,
+} from "../../bridge/generic-coin-framework/types";
+import { adaptCoreOperationToLiveOperation } from "../../bridge/generic-coin-framework/utils";
 
 jest.mock("@ledgerhq/coin-algorand/network", () => ({
   ...jest.requireActual("@ledgerhq/coin-algorand/network"),
   getAccount: jest.fn(),
   getAccountTransactions: jest.fn(),
 }));
-jest.mock("./api", () => ({ getCoinModuleApi: jest.fn() }));
+jest.mock("../../bridge/generic-coin-framework/api", () => ({ getCoinModuleApi: jest.fn() }));
 
 const SENDER = "SENDER_ADDRESS";
 const RECIPIENT = "RECIPIENT_ADDRESS";
@@ -115,7 +118,7 @@ describe("Algorand ASA on the generic adapter", () => {
       nextToken: undefined,
     });
 
-    const api = createApi();
+    const api = createLocalAlgorandApi("algorand");
     const balances = await api.getBalance(context, SENDER);
     const page = await api.listOperations(context, SENDER, { minHeight: 0, order: "desc" });
     const operations = page.items.map(operation => {

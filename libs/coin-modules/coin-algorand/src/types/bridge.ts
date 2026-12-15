@@ -37,8 +37,6 @@ export type AlgorandTransaction = TransactionCommon & {
   assetId: string | null | undefined;
   memo: string | null | undefined;
   nonce?: BigNumber | null;
-  memoType?: string | null;
-  memoValue?: string | null;
   assetReference?: string;
   assetOwner?: string;
 };
@@ -50,8 +48,6 @@ export type AlgorandTransactionRaw = TransactionCommonRaw & {
   assetId: string | null | undefined;
   memo: string | null | undefined;
   nonce?: string | null;
-  memoType?: string | null;
-  memoValue?: string | null;
   assetReference?: string;
   assetOwner?: string;
 };
