@@ -665,6 +665,24 @@ describe("Configuration rows moved from the Experimental settings", () => {
 
     expect(getEnv("ENABLE_NETWORK_LOGS")).toBe(true);
   });
+
+  it("hides My Ledger provider in Configuration and search when hideMyLedgerProvider is true", async () => {
+    const flagOverrides = {
+      newSettings: { enabled: true, params: { hideMyLedgerProvider: true } },
+    };
+    const { user } = renderDebug({ flagOverrides });
+
+    await user.type(screen.getByTestId("settings-debug-search"), "provider");
+
+    expect(screen.queryByText("My Ledger provider")).not.toBeInTheDocument();
+    expect(screen.getByTestId("settings-debug-search-empty")).toBeVisible();
+
+    await user.clear(screen.getByTestId("settings-debug-search"));
+    await user.click(screen.getByTestId("settings-debug-section-configuration"));
+
+    expect(screen.queryByText("My Ledger provider")).not.toBeInTheDocument();
+    expect(screen.getByText("Enable network logs")).toBeVisible();
+  });
 });
 
 describe("Debug section with newSettings off", () => {
