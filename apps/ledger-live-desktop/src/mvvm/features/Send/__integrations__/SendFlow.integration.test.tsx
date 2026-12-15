@@ -12,7 +12,9 @@ import {
   recordPendingRent,
   resetPendingRentsForTests,
 } from "@ledgerhq/live-common/flows/send/sponsored/pendingRents";
+import { TRX_APPROVED_OFFER } from "@ledgerhq/live-common/flows/send/sponsored/fixtures/approvedOffer";
 import type { SponsoredCoinApi } from "@ledgerhq/live-common/bridge/generic-coin-framework/sponsored";
+import { getPendingNativeSpent } from "@ledgerhq/live-common/bridge/generic-coin-framework/utils";
 import type { Operation, SignedOperation } from "@ledgerhq/types-live";
 import {
   SPONSORED_FAILURE_KIND,
@@ -1157,11 +1159,7 @@ describe("Send Flow Integration", () => {
       const user = setupFakeTimersUser();
 
       await navigateToAmountScreen(user, VALID_TRON_RECIPIENT);
-      // Without countervalues there is no fiat saving, so the nudge names the fee asset instead.
-      expect(await screen.findByTestId("send-sponsored-fee-nudge")).toHaveTextContent(
-        "Pay network fee in USDT",
-      );
-      await user.click(screen.getByTestId("send-fee-payment-entry"));
+      await user.click(await screen.findByTestId("send-fee-payment-entry"));
 
       expect(await screen.findByText(/fees are paid in USDT/)).toBeVisible();
       // Both fees come from one quote, so they render together once it resolves.
@@ -1201,8 +1199,9 @@ describe("Send Flow Integration", () => {
         const user = setupFakeTimersUser();
         await navigateToAmountScreen(user, VALID_TRON_RECIPIENT);
 
-        expect(await screen.findByTestId("send-sponsored-fee-nudge")).toBeVisible();
-        expect(screen.getByTestId("send-fee-payment-entry")).toBeVisible();
+        expect(await screen.findByTestId("send-fee-payment-entry")).toBeVisible();
+        // Without countervalues, no saving can be claimed.
+        expect(screen.queryByTestId("send-sponsored-fee-nudge")).toBeNull();
         expect(screen.queryByTestId("send-network-fees-spinner")).toBeNull();
       });
 
@@ -1327,7 +1326,7 @@ describe("Send Flow Integration", () => {
       });
 
       await waitFor(() => expect(screen.queryByTestId("send-sponsored-rent-arriving")).toBeNull());
-      expect(await screen.findByTestId("send-sponsored-fee-nudge")).toBeVisible();
+      expect(await screen.findByTestId("send-fee-payment-entry")).toBeVisible();
       expect(estimateSponsoredFeeQuote).toHaveBeenCalled();
     });
 
@@ -1444,8 +1443,11 @@ describe("Send Flow Integration", () => {
 
       it("rents with the TRX option and reports it on every funnel event", async () => {
         mockTronifySeamWithTrx();
+        const { broadcast, resolve: resolveBroadcast } = deferBroadcast();
 
-        renderSendFlow(tronAccount, {}, [], { flags: { gasSponsorship: { enabled: true } } });
+        const { store } = renderSendFlow(tronAccount, {}, [], {
+          flags: { gasSponsorship: { enabled: true } },
+        });
         const user = setupFakeTimersUser();
 
         await navigateToRentSignature(user, "tronify-trx");
@@ -1463,6 +1465,7 @@ describe("Send Flow Integration", () => {
             toSign: rawDataHex,
             paymentTxId: "tx-a-id",
             rentPayment: { asset: TRX_FEE_ASSET, amount: 2_000_000n },
+            boundOffer: TRX_APPROVED_OFFER,
           });
         });
         await act(async () => {
@@ -1472,7 +1475,30 @@ describe("Send Flow Integration", () => {
         await act(async () => {
           setMockOrchestrationState({ phase: SPONSORED_PHASE.TRANSFER });
         });
+        await waitFor(() => expect(broadcast).toHaveBeenCalled());
+        await act(async () =>
+          resolveBroadcast({
+            id: "tx-c",
+            hash: "tx-c-hash",
+            type: "FEES",
+            value: new BigNumber(6_430_000),
+            fee: new BigNumber(6_430_000),
+            senders: [],
+            recipients: [],
+            accountId: tronAccount.id,
+            date: new Date(),
+            blockHeight: null,
+            blockHash: null,
+            extra: {},
+            transactionRaw: { family: "tron", sponsored: true },
+          } as unknown as Operation),
+        );
         expect(await screen.findByTestId("send-confirmation-step")).toBeVisible();
+        const sender = store
+          .getState()
+          .accounts.find((account: { id: string }) => account.id === tronAccount.id);
+        expect(sender?.pendingOperations).toHaveLength(1);
+        expect(getPendingNativeSpent(sender?.pendingOperations ?? []).toString()).toBe("132000");
         await act(async () => {
           setMockOrchestrationState({ phase: SPONSORED_PHASE.DONE });
         });

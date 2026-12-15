@@ -24,6 +24,8 @@ type UseQuickActionsParams = Readonly<{
    * amount changes (important for UTXO coins like Bitcoin where fees are amount-dependent).
    */
   availableBalance: BigNumber;
+  /** The account can't pay for any send. Estimated fees don't count: they move with the amount. */
+  disabled: boolean;
   onSetAmountFromRatio: (amount: BigNumber) => void;
   onSelectMax: () => void;
 }>;
@@ -43,6 +45,7 @@ export function useQuickActions({
   parentAccount,
   transaction,
   availableBalance,
+  disabled,
   onSetAmountFromRatio,
   onSelectMax,
 }: UseQuickActionsParams): AmountScreenQuickAction[] {
@@ -64,9 +67,6 @@ export function useQuickActions({
   }, [accountUnit.magnitude]);
 
   const quickActions = useMemo(() => {
-    // Don't disable quick actions just because maxAvailable changed due to fee updates
-    // Only disable if account balance is actually 0 (use main account)
-    const disabled = mainAccount.balance.lte(0);
     const currentAmount = transaction.amount ?? new BigNumber(0);
 
     const actions = QUICK_ACTIONS_CONFIG.map(config => {
@@ -119,7 +119,7 @@ export function useQuickActions({
   }, [
     lastSelection,
     availableBalance,
-    mainAccount.balance,
+    disabled,
     onSelectMax,
     onSetAmountFromRatio,
     t,

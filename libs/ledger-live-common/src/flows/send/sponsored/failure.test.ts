@@ -10,10 +10,12 @@ import {
   formatSponsoredOfferedFee,
   formatSponsoredRetryTime,
   getSponsoredFailureFeeTicker,
+  getRefusedOrderShortfall,
   getSponsoredFailureMessage,
-  isSponsoredRetryUnaffordable,
+  getSponsoredRetryShortfall,
 } from "./failure";
-import { TRX_APPROVED_OFFER, TRX_FEE_ASSET } from "./fixtures/approvedOffer";
+import { SponsoredRentShortfallError } from "./errors";
+import { TRX_APPROVED_OFFER, TRX_FEE_ASSET, USDT_APPROVED_OFFER } from "./fixtures/approvedOffer";
 import { USDT_CONTRACT, USDT_RENT_PAYMENT as RENT } from "./fixtures/usdt";
 import { SPONSORED_FAILURE_KIND, type SponsoredFailureKind } from "./types";
 
@@ -78,7 +80,7 @@ describe("formatSponsoredRetryTime", () => {
   });
 });
 
-describe("isSponsoredRetryUnaffordable", () => {
+describe("getSponsoredRetryShortfall", () => {
   const usdt = (spendable: number) =>
     ({
       id: "usdt",
@@ -86,105 +88,130 @@ describe("isSponsoredRetryUnaffordable", () => {
       spendableBalance: new BigNumber(spendable),
       pendingOperations: [],
     }) as unknown as TokenAccount;
-  const tronHolding = (tokenAccount: TokenAccount) =>
-    ({ id: "tron", subAccounts: [tokenAccount] }) as unknown as Account;
+  const tronHolding = (tokenAccount: TokenAccount, spendable = 0) =>
+    ({
+      id: "tron",
+      spendableBalance: new BigNumber(spendable),
+      pendingOperations: [],
+      subAccounts: [tokenAccount],
+    }) as unknown as Account;
   const transaction = { amount: new BigNumber(1_000_000) } as Transaction;
   const deliveryFailed = {
     failureKind: SPONSORED_FAILURE_KIND.DELIVERY_FAILED,
     rentPayment: RENT,
     rentOrderRejection: null,
+    boundOffer: USDT_APPROVED_OFFER,
   };
   const priceRose = {
     failureKind: SPONSORED_FAILURE_KIND.RENT_PAYMENT,
     rentPayment: null,
     rentOrderRejection: PRICE_ROSE,
+    boundOffer: USDT_APPROVED_OFFER,
   };
 
   it("blocks a delivery-failure retry the fee token can't pay a second time", () => {
     const tokenAccount = usdt(4_000_000);
 
     expect(
-      isSponsoredRetryUnaffordable({
+      getSponsoredRetryShortfall({
         state: deliveryFailed,
         mainAccount: tronHolding(tokenAccount),
         account: tokenAccount,
         transaction,
       }),
-    ).toBe(true);
+    ).toBe("feeToken");
   });
 
   it("allows a delivery-failure retry the fee token still covers", () => {
     const tokenAccount = usdt(10_000_000);
 
     expect(
-      isSponsoredRetryUnaffordable({
+      getSponsoredRetryShortfall({
         state: deliveryFailed,
         mainAccount: tronHolding(tokenAccount),
         account: tokenAccount,
         transaction,
       }),
-    ).toBe(false);
+    ).toBeNull();
   });
 
   it("blocks accepting a price rise the balance can't pay, though the Review fee would fit", () => {
     const tokenAccount = usdt(4_400_000);
 
     expect(
-      isSponsoredRetryUnaffordable({
+      getSponsoredRetryShortfall({
         state: priceRose,
         mainAccount: tronHolding(tokenAccount),
         account: tokenAccount,
         transaction,
       }),
-    ).toBe(true);
+    ).toBe("feeToken");
   });
 
   it("allows accepting a price rise the fee token covers", () => {
     const tokenAccount = usdt(4_500_000);
 
     expect(
-      isSponsoredRetryUnaffordable({
+      getSponsoredRetryShortfall({
         state: priceRose,
         mainAccount: tronHolding(tokenAccount),
         account: tokenAccount,
         transaction,
       }),
-    ).toBe(false);
+    ).toBeNull();
   });
 
-  // The live quote drops its fee asset once the option is withdrawn; the paid rent keeps it.
-  it("never blocks retrying a rent paid in TRX, which isn't checked yet", () => {
+  it.each<[string, number, "native" | null]>([
+    ["covers a second TRX rent and both network fees exactly", 2_400_000, null],
+    ["is one sun short of them", 2_399_999, "native"],
+  ])("checks the TRX balance, not the token's, when it %s", (_label, trx, expected) => {
     const tokenAccount = usdt(0);
 
     expect(
-      isSponsoredRetryUnaffordable({
+      getSponsoredRetryShortfall({
         state: {
           ...deliveryFailed,
           rentPayment: { asset: TRX_FEE_ASSET, amount: 2_000_000n },
+          boundOffer: TRX_APPROVED_OFFER,
         },
-        mainAccount: tronHolding(tokenAccount),
+        mainAccount: tronHolding(tokenAccount, trx),
         account: tokenAccount,
         transaction,
       }),
-    ).toBe(false);
+    ).toBe(expected);
+  });
+
+  it("counts the TRX a rent paid in USDT still burns", () => {
+    const tokenAccount = usdt(10_000_000);
+    const { networkFees } = TRX_APPROVED_OFFER;
+
+    expect(
+      getSponsoredRetryShortfall({
+        state: { ...deliveryFailed, boundOffer: { ...USDT_APPROVED_OFFER, networkFees } },
+        mainAccount: tronHolding(tokenAccount, 399_999),
+        account: tokenAccount,
+        transaction,
+      }),
+    ).toBe("native");
   });
 
   it("finds the fee token from the paid rent's asset", () => {
     const tokenAccount = usdt(10_000_000);
-    const otherToken = { ...usdt(0), id: "other", token: { contractAddress: "TOther" } };
-    const mainAccount = {
-      id: "tron",
-      subAccounts: [otherToken, tokenAccount],
-    } as unknown as Account;
+    const otherToken = {
+      ...usdt(0),
+      id: "other",
+      token: { contractAddress: "TOther" },
+    } as TokenAccount;
+    const mainAccount = { ...tronHolding(tokenAccount), subAccounts: [otherToken, tokenAccount] };
 
     expect(
-      isSponsoredRetryUnaffordable({
+      getSponsoredRetryShortfall({
         state: deliveryFailed,
         mainAccount,
         account: tokenAccount,
         transaction,
       }),
-    ).toBe(false);
+    ).toBeNull();
   });
 
   it.each<
@@ -217,13 +244,33 @@ describe("isSponsoredRetryUnaffordable", () => {
     const tokenAccount = usdt(0);
 
     expect(
-      isSponsoredRetryUnaffordable({
-        state: { failureKind, rentPayment, rentOrderRejection },
+      getSponsoredRetryShortfall({
+        state: { failureKind, rentPayment, rentOrderRejection, boundOffer: USDT_APPROVED_OFFER },
         mainAccount: tronHolding(tokenAccount),
         account: tokenAccount,
         transaction: tx,
       }),
-    ).toBe(false);
+    ).toBeNull();
+  });
+});
+
+describe("getRefusedOrderShortfall", () => {
+  it.each([
+    ["USDT", USDT_APPROVED_OFFER, "feeToken"],
+    ["TRX", TRX_APPROVED_OFFER, "native"],
+  ])("names what a refused rent in %s is paid with", (_label, boundOffer, expected) => {
+    expect(getRefusedOrderShortfall({ boundOffer, failureError: new Error("refused") })).toBe(
+      expected,
+    );
+  });
+
+  it("names TRX when a rent in USDT is short of the TRX it burns", () => {
+    expect(
+      getRefusedOrderShortfall({
+        boundOffer: USDT_APPROVED_OFFER,
+        failureError: new SponsoredRentShortfallError("native"),
+      }),
+    ).toBe("native");
   });
 });
 

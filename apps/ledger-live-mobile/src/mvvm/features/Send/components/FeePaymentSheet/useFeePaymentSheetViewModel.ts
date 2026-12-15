@@ -10,6 +10,7 @@ import { urls } from "~/utils/urls";
 import { useSponsoredSend } from "../../context/SponsoredSendContext";
 import { useSendFlowTracking } from "../../context/SendFlowTrackingContext";
 import { useSendFlowTrackingProperties } from "../../hooks/useSendFlowTrackingProperties";
+import { useSponsoredShortfallMessage } from "../../hooks/useSponsoredShortfallMessage";
 import { getSendFlowTrackingPage } from "../../utils/contactTracking";
 import type { FeePaymentSheetViewModel } from "./types";
 
@@ -17,31 +18,36 @@ export function useFeePaymentSheetViewModel({
   onDone,
 }: Readonly<{ onDone: () => void }>): FeePaymentSheetViewModel {
   const { t } = useTranslation();
-  const { mainAccount, providerName, selectedFeeOptionId, offers, feeOptionAmounts, selectOption } =
-    useSponsoredSend();
+  const {
+    mainAccount,
+    providerName,
+    selectedFeeOptionId,
+    offers,
+    shortfalls,
+    feeOptionAmounts,
+    selectOption,
+  } = useSponsoredSend();
   const sendFlowTrackingProperties = useSendFlowTrackingProperties();
   const { flowSessionId } = useSendFlowTracking();
 
   const nativeTicker = mainAccount?.currency.ticker ?? "";
+  const shortfallMessage = useSponsoredShortfallMessage();
   const labels: FeePaymentLabels = useMemo(
     () => ({
       sponsored: t("send.newSendFlow.feePayment.sponsored", { provider: providerName }),
       sponsoredPaidIn: ticker => t("send.newSendFlow.feePayment.paidIn", { currency: ticker }),
       regular: t("send.newSendFlow.feePayment.regular"),
       regularPaidIn: t("send.newSendFlow.feePayment.paidIn", { currency: nativeTicker }),
-      insufficientFunds: ticker =>
-        t("send.newSendFlow.feePayment.insufficientFunds", {
-          feeCurrency: ticker,
-          provider: providerName,
-        }),
+      shortfall: shortfallMessage,
       quoteUnavailable: t("send.newSendFlow.feePayment.quoteUnavailable"),
     }),
-    [t, providerName, nativeTicker],
+    [t, providerName, nativeTicker, shortfallMessage],
   );
   const { options, pendingId, confirmDisabled, onSelect, confirm, reset, disclaimerTicker } =
     useFeePaymentOptions({
       selectedFeeOptionId,
       offers,
+      shortfalls,
       feeOptionAmounts,
       selectOption,
       labels,

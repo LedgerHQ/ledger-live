@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import type { SponsoredFeeAsset } from "../../../bridge/generic-coin-framework/sponsored";
-import { sponsoredMaxAmount } from "./feeAsset";
+import type { SponsoredShortfall, SponsoredShortfalls } from "./offerAffordability";
 import { isOfferLive, type SponsoredOffer } from "./useSponsoredFeeQuote";
 import { STANDARD_FEE_OPTION_ID } from "./types";
 import type { FeeOptionAmounts, FeePaymentLabels, FeePaymentOption } from "./types";
@@ -8,6 +8,7 @@ import type { FeeOptionAmounts, FeePaymentLabels, FeePaymentOption } from "./typ
 type UseFeePaymentOptionsParams = Readonly<{
   selectedFeeOptionId: string;
   offers: readonly SponsoredOffer[];
+  shortfalls: SponsoredShortfalls;
   feeOptionAmounts: FeeOptionAmounts | null;
   selectOption: (id: string) => void;
   labels: FeePaymentLabels;
@@ -29,20 +30,14 @@ export type FeePaymentOptions = Readonly<{
 
 type Staged = Readonly<{ id: string; feeAsset: SponsoredFeeAsset | null }>;
 
-// A rent paid in the native asset isn't checked for affordability yet.
-const tokenFeeUnaffordable = (offer: SponsoredOffer): boolean => {
-  if (offer.feeAsset.type === "native") return false;
-  if (!offer.feeTokenAccount) return true;
-  return !!offer.quote && sponsoredMaxAmount(offer.feeTokenAccount, offer.quote.value).lte(0);
-};
-
 /** Why an offer can't be picked; null while it can. A loading offer can: Review waits. */
 function blockedReason(
   offer: SponsoredOffer | undefined,
-): "gone" | "expired" | "unavailable" | "unaffordable" | null {
+  shortfalls: SponsoredShortfalls,
+): "gone" | "expired" | "unavailable" | SponsoredShortfall | null {
   if (!offer || offer.state === "withdrawn") return "gone";
   if (offer.state === "expired" || offer.state === "unavailable") return offer.state;
-  return tokenFeeUnaffordable(offer) ? "unaffordable" : null;
+  return shortfalls[offer.id] ?? null;
 }
 
 const tickerOf = (asset: SponsoredFeeAsset | null | undefined): string | null =>
@@ -52,6 +47,7 @@ const tickerOf = (asset: SponsoredFeeAsset | null | undefined): string | null =>
 export function useFeePaymentOptions({
   selectedFeeOptionId,
   offers,
+  shortfalls,
   feeOptionAmounts,
   selectOption,
   labels,
@@ -61,8 +57,9 @@ export function useFeePaymentOptions({
   const findOffer = useCallback((id: string) => offers.find(offer => offer.id === id), [offers]);
 
   const isBlocked = useCallback(
-    (id: string) => id !== STANDARD_FEE_OPTION_ID && blockedReason(findOffer(id)) !== null,
-    [findOffer],
+    (id: string) =>
+      id !== STANDARD_FEE_OPTION_ID && blockedReason(findOffer(id), shortfalls) !== null,
+    [findOffer, shortfalls],
   );
   // The clock is read too: the screen may have sat past an expiry its timer hasn't marked yet.
   const isBlockedNow = useCallback(
@@ -96,9 +93,9 @@ export function useFeePaymentOptions({
       .filter(offer => offer.state !== "withdrawn")
       .map((offer): FeePaymentOption => {
         const ticker = tickerOf(offer.feeAsset) ?? "";
-        const reason = blockedReason(offer);
+        const reason = blockedReason(offer, shortfalls);
         let note: string | null = null;
-        if (reason === "unaffordable") note = labels.insufficientFunds(ticker);
+        if (reason === "feeToken" || reason === "native") note = labels.shortfall(reason, ticker);
         else if (reason === "unavailable") note = labels.quoteUnavailable;
         return {
           id: offer.id,
@@ -124,7 +121,7 @@ export function useFeePaymentOptions({
         note: null,
       },
     ];
-  }, [offers, labels, feeOptionAmounts, pendingId]);
+  }, [offers, shortfalls, labels, feeOptionAmounts, pendingId]);
 
   const committedOffer = offers.find(
     offer => offer.id === selectedFeeOptionId && offer.state !== "withdrawn",

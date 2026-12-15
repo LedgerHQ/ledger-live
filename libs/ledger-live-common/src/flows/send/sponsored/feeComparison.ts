@@ -35,7 +35,7 @@ export type FeeComparison = Readonly<{
   /** The standard fee the options are compared to, in native base units; null with no live quote. */
   baseline: bigint | null;
   options: readonly FeeOptionComparison[];
-  /** The live option to nudge towards: cheapest, at most as dear as Regular. */
+  /** The live option to nudge towards: the cheapest affordable one, at most as dear as Regular. */
   cheapestOptionId: string | null;
 }>;
 
@@ -43,6 +43,7 @@ export type QuotedFeeOption = Readonly<{
   id: string;
   quote: SponsoredFeeQuote | null;
   live: boolean;
+  affordable: boolean;
 }>;
 
 type CompareFeeOptionsParams = Readonly<{
@@ -225,7 +226,8 @@ function cheapestOptionId(
 ): string | null {
   let cheapest: { id: string; cost: BigNumber } | null = null;
   for (const [index, option] of compared.entries()) {
-    const { quote } = quoted[index];
+    const { quote, affordable } = quoted[index];
+    if (!affordable) continue;
     const atMostRegular = option.vsRegular === "cheaper" || option.vsRegular === "equal";
     const cost = atMostRegular ? displayedCost(option, nativeUnit, fiatUnit) : null;
     if (!cost) continue;

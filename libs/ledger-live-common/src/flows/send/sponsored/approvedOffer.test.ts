@@ -28,7 +28,7 @@ const trxOffer: SponsoredOffer = {
 
 const comparisonOf = (offer: SponsoredOffer) =>
   compareFeeOptions({
-    options: [{ id: offer.id, quote: offer.quote, live: offer.state === "live" }],
+    options: [{ id: offer.id, quote: offer.quote, live: offer.state === "live", affordable: true }],
     nativeUnit: TRX_UNIT,
     fiatUnit: USD.units[0],
     valueInFiat: (_asset, amount) => new BigNumber(amount.toString()).times(25e-6),

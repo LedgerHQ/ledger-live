@@ -31,6 +31,11 @@ type ExpectFeePaymentOptionFeeOptions = {
   fee: string;
 };
 
+type ExpectFeePaymentOptionDisabledOptions = {
+  optionId: string;
+  note: string;
+};
+
 export class NewSendModal extends Modal {
   readonly dialog = this.page.getByRole("dialog");
   private readonly header = this.dialog.getByTestId("send-dialog-header");
@@ -115,11 +120,9 @@ export class NewSendModal extends Modal {
   );
   readonly deviceActionLoader = this.page.getByTestId("device-action-loader");
   readonly signaturePrompt = this.dialog.getByTestId("send-signature-prompt");
-  private readonly sponsoredFeeNudge = this.dialog.getByTestId("send-sponsored-fee-nudge");
   private readonly feePaymentEntry = this.dialog.getByTestId("send-fee-payment-entry");
   private readonly feePaymentConfirmButton = this.dialog.getByTestId("send-fee-payment-confirm");
   private readonly sponsoredFeeValue = this.dialog.getByTestId("send-sponsored-fee-value");
-  private readonly sponsoredFeeError = this.dialog.getByTestId("send-sponsored-fee-error");
   private readonly sponsoredRentArriving = this.dialog.getByTestId("send-sponsored-rent-arriving");
   private readonly networkFeesRow = this.dialog.getByTestId("send-network-fees-row");
   private readonly sponsoredPolling = this.dialog.getByTestId("send-sponsored-polling");
@@ -138,6 +141,8 @@ export class NewSendModal extends Modal {
     this.dialog.getByTestId(`send-fee-payment-option-${optionId}`);
   private readonly feePaymentOptionFee = (optionId: string) =>
     this.dialog.getByTestId(`send-fee-payment-option-${optionId}-fee`);
+  private readonly feePaymentOptionNote = (optionId: string) =>
+    this.dialog.getByTestId(`send-fee-payment-option-${optionId}-note`);
 
   getFeePreset(preset: Fee) {
     return this.page.getByTestId(`send-fees-preset-${preset.toLowerCase()}`);
@@ -625,11 +630,6 @@ export class NewSendModal extends Modal {
     await this.backButton.click();
   }
 
-  @step("Verify the sponsored fee offer is shown")
-  async expectSponsoredNudgeVisible() {
-    await expect(this.sponsoredFeeNudge).toBeVisible();
-  }
-
   @step("Open the fee payment options")
   async openFeePayment() {
     await this.feePaymentEntry.click();
@@ -639,6 +639,15 @@ export class NewSendModal extends Modal {
   async expectFeePaymentOptionFee(options: ExpectFeePaymentOptionFeeOptions) {
     const { optionId, fee } = options;
     await expect(this.feePaymentOptionFee(optionId)).toContainText(fee);
+  }
+
+  @step("Verify fee payment option $0.optionId can't be picked: $0.note")
+  async expectFeePaymentOptionDisabled(options: ExpectFeePaymentOptionDisabledOptions) {
+    const { optionId, note } = options;
+    await expect(this.feePaymentOption(optionId)).toHaveAttribute("aria-disabled", "true");
+    await this.softExpect(async soft => {
+      await soft(this.feePaymentOptionNote(optionId)).toHaveText(note);
+    });
   }
 
   @step("Select fee payment option: $0")
@@ -657,17 +666,6 @@ export class NewSendModal extends Modal {
   @step("Verify the network fee is paid with the sponsored option")
   async expectSponsoredFeeSelected() {
     await expect(this.sponsoredFeeValue).toBeVisible();
-  }
-
-  @step("Verify sponsored fee error: $0")
-  async expectSponsoredFeeError(message: string | RegExp) {
-    await expect(this.sponsoredFeeError).toBeVisible();
-    await this.softExpect(
-      async soft => {
-        await soft(this.sponsoredFeeError).toContainText(message);
-      },
-      { timeout: TIMEOUT.large },
-    );
   }
 
   @step("Verify a paid rent is still arriving")
