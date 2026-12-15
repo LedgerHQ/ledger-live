@@ -8,6 +8,7 @@ const QA_SCREEN_HASH = "#/settings/developer/device-onboarding-qa";
 /** The Developer QA screen that starts the device onboarding funnel, and the funnel host it mounts. */
 export class DeviceOnboardingQaPage extends AppPage {
   private readonly connectButton = this.page.getByRole("button", { name: "Connect" });
+  private readonly applyExitsSwitch = this.page.getByRole("switch", { name: "Apply exits" });
   private readonly checksScreen = this.page.getByTestId("device-onboarding-checks");
   private readonly checksQuitButton = this.page.getByTestId("device-onboarding-checks-quit");
   private readonly checksStartButton = this.page.getByTestId("device-onboarding-checks-start");
@@ -33,6 +34,12 @@ export class DeviceOnboardingQaPage extends AppPage {
       window.location.hash = hash;
     }, QA_SCREEN_HASH);
     await expect(this.connectButton).toBeVisible({ timeout: TIMEOUT.large });
+  }
+
+  @step("Apply the funnel exits")
+  async enableApplyExits() {
+    await this.applyExitsSwitch.click();
+    await expect(this.applyExitsSwitch).toBeChecked();
   }
 
   @step("Start the funnel from the QA screen")
@@ -70,6 +77,11 @@ export class DeviceOnboardingQaPage extends AppPage {
   @step("Expect the genuine check to have succeeded")
   async expectChecksSucceeded() {
     await expect(this.checksContinueButton).toBeVisible({ timeout: TIMEOUT.xlarge });
+  }
+
+  @step("Continue after the genuine check")
+  async continueAfterChecks() {
+    await this.checksContinueButton.click();
   }
 
   @step("Close the funnel from the genuine check screen")

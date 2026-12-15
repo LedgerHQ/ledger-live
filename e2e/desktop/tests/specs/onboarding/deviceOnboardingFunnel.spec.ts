@@ -1,7 +1,11 @@
 import test from "tests/fixtures/mockServerDevice";
 import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import { deviceTagsWithoutLNS } from "tests/utils/tagsUtils";
-import { deviceOnboardingFunnelFlags } from "tests/utils/featureFlagUtils";
+import {
+  deviceOnboardingFunnelFlags,
+  FF_POST_ONBOARDING_MOCK_DESKTOP,
+} from "tests/utils/featureFlagUtils";
+import { NO_LAST_SEEN_DEVICE_SETTINGS } from "tests/utils/userdata";
 
 const FUNNEL_TAGS = ["@onboarding", ...deviceTagsWithoutLNS()];
 
@@ -76,6 +80,52 @@ test.describe("Device onboarding funnel - seeded device, OS update offered", () 
       await app.deviceOnboardingQa.skipUpdate();
 
       await app.deviceOnboardingQa.expectChecksSucceeded();
+    },
+  );
+});
+
+test.describe("Device onboarding funnel - seeded device, exits applied", () => {
+  test.use({
+    teamOwner: Team.ENGAGEMENT,
+    settings: { ...DEVELOPER_MODE_SETTINGS, ...NO_LAST_SEEN_DEVICE_SETTINGS },
+    featureFlags: {
+      ...FF_POST_ONBOARDING_MOCK_DESKTOP,
+      ...deviceOnboardingFunnelFlags({ offerLedgerSync: false }),
+    },
+    mockDeviceParams: { onboarded: true },
+  });
+
+  test(
+    "Funnel exit - completes the onboarding after the checks when the offer is off",
+    { tag: FUNNEL_TAGS },
+    async ({ app, mockDevice }) => {
+      await app.deviceOnboardingQa.open();
+      await app.deviceOnboardingQa.enableApplyExits();
+      await app.deviceOnboardingQa.connect();
+      await app.deviceOnboardingQa.expectChecksReady();
+
+      await app.deviceOnboardingQa.startChecks();
+      await app.deviceOnboardingQa.expectChecksSucceeded();
+      await app.deviceOnboardingQa.continueAfterChecks();
+
+      await app.postOnboarding.expectFinishOnboardingEntry(mockDevice.modelId);
+    },
+  );
+
+  test(
+    "Funnel exit - closing after the genuine check completes the onboarding",
+    { tag: FUNNEL_TAGS },
+    async ({ app, mockDevice }) => {
+      await app.deviceOnboardingQa.open();
+      await app.deviceOnboardingQa.enableApplyExits();
+      await app.deviceOnboardingQa.connect();
+      await app.deviceOnboardingQa.expectChecksReady();
+
+      await app.deviceOnboardingQa.startChecks();
+      await app.deviceOnboardingQa.expectChecksSucceeded();
+      await app.deviceOnboardingQa.closeFunnel();
+
+      await app.postOnboarding.expectFinishOnboardingEntry(mockDevice.modelId);
     },
   );
 });
