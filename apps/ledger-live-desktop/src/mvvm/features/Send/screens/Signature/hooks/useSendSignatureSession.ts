@@ -14,6 +14,7 @@ import {
 } from "@ledgerhq/live-common/flows/send/types";
 import { SPONSORED_PHASE } from "@ledgerhq/live-common/flows/send/sponsored/types";
 import { reportSponsoredTransferOutcome } from "@ledgerhq/live-common/flows/send/sponsored/transferOutcome";
+import { useSponsoredTransferBroadcast } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredTransferBroadcast";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
 import { updateAccountWithUpdater } from "~/renderer/actions/accounts";
 import { mevProtectionSelector } from "~/renderer/reducers/settings";
@@ -106,6 +107,7 @@ export function useSendSignatureSession({
 
   const { state: sponsoredState, actions: sponsoredActions } = useSponsoredSend();
   const isSponsoredTransfer = sponsoredState.phase === SPONSORED_PHASE.TRANSFER;
+  const broadcastTransfer = useSponsoredTransferBroadcast(broadcast, sponsoredState);
   const [signedPaymentTxId] = useState(sponsoredState.paymentTxId);
 
   const onFinish = useCallback(
@@ -140,7 +142,7 @@ export function useSendSignatureSession({
     transaction,
     status: txStatus,
     currency,
-    broadcast,
+    broadcast: broadcastTransfer,
     operation,
     statusActions: status,
     onFinish,

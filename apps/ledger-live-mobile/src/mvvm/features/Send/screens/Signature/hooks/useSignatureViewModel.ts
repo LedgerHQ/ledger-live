@@ -16,6 +16,7 @@ import {
 import { broadcastLogger } from "~/datadog";
 import { SPONSORED_PHASE } from "@ledgerhq/live-common/flows/send/sponsored/types";
 import { reportSponsoredTransferOutcome } from "@ledgerhq/live-common/flows/send/sponsored/transferOutcome";
+import { useSponsoredTransferBroadcast } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredTransferBroadcast";
 import {
   SEND_FLOW_COMPLETION,
   type SendFlowCompletion,
@@ -63,6 +64,7 @@ export function useSignatureViewModel() {
     },
     logger: broadcastLogger,
   });
+  const broadcastTransfer = useSponsoredTransferBroadcast(broadcast, sponsoredState);
 
   const registerPendingOperation = useCallback(
     (mainAccount: Account, op: Operation) => {
@@ -114,7 +116,7 @@ export function useSignatureViewModel() {
     transaction,
     status: txStatus,
     currency,
-    broadcast,
+    broadcast: broadcastTransfer,
     operation,
     statusActions: status,
     onFinish: goToConfirmation,

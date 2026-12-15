@@ -17,6 +17,11 @@ import {
   type SponsoredOffer,
 } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredFeeQuote";
 import { useApprovedSponsoredOffer } from "@ledgerhq/live-common/flows/send/sponsored/approvedOffer";
+import type {
+  SponsoredShortfall,
+  SponsoredShortfalls,
+} from "@ledgerhq/live-common/flows/send/sponsored/offerAffordability";
+import { removePendingOperation } from "@ledgerhq/live-common/flows/send/sponsored/rentReservation";
 import { useSponsoredSendFunnelTracking } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredSendFunnelTracking";
 import {
   SPONSORED_PHASE,
@@ -50,6 +55,8 @@ type SponsoredSendContextValue = Readonly<{
   providerTermsUrl: string | null;
   waivesErrorKeys: readonly string[];
   waivesWarningKeys: readonly string[];
+  /** The sponsored pick pays the native fee, so the status entries it waives don't apply. */
+  waivesNativeFee: boolean;
   selectOption: (id: string) => void;
   selectStandard: () => void;
   /** Some sponsored option is offered. */
@@ -77,8 +84,10 @@ type SponsoredSendContextValue = Readonly<{
   feeTokenAccount: TokenAccount | null;
   /** Largest amount the fee token covers next to the rent; ≤ 0 when nothing fits, null until quoted. */
   sponsoredMaxAmount: BigNumber | null;
-  /** The sponsored pick can't pay the amount and the rent from the fee token. */
-  sponsoredUnaffordable: boolean;
+  /** What each sponsored option lacks for this send, by option id. */
+  shortfalls: SponsoredShortfalls;
+  /** What the sponsored pick lacks; null while it can be paid. */
+  sponsoredShortfall: SponsoredShortfall | null;
   /** The sponsored pick has no current price to approve, and none is about to land. */
   sponsoredQuoteUnavailable: boolean;
   /** The transfer is being rebuilt, so the rent can't be crafted yet. */
@@ -87,6 +96,8 @@ type SponsoredSendContextValue = Readonly<{
   rentArriving: boolean;
   /** The check is still out: the network fees row shows a spinner and stays closed. */
   eligibilityPending: boolean;
+  /** The provider accepts this account, so a sponsored option can pay for the send. */
+  sponsorshipAllowed: boolean;
 }>;
 
 const NO_WAIVED_KEYS: readonly string[] = [];
@@ -110,6 +121,16 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
     },
     [reduxDispatch],
   );
+  const releasePendingOperation = useCallback(
+    (mainAccountId: string, operationId: string) => {
+      reduxDispatch(
+        updateAccountWithUpdater(mainAccountId, (acc: Account) =>
+          removePendingOperation(acc, operationId),
+        ),
+      );
+    },
+    [reduxDispatch],
+  );
 
   const {
     mainAccount,
@@ -128,6 +149,7 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
     parentAccount,
     transaction,
     reservePendingOperation,
+    releasePendingOperation,
   });
 
   const counterValueCurrency = useSelector(counterValueCurrencySelector);
@@ -144,10 +166,12 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
 
   // From the session's own seam: the quote's is nulled while a rent arrives, which would lift the lock mid-check.
   const eligibilityPending = seam != null && eligibility === "pending";
+  const sponsorshipAllowed = eligibility === "allowed";
 
   const selection = useSponsoredFeeSelection({
     offers,
     phase: sponsoredState.phase,
+    mainAccount,
     account,
     transaction,
     updateTransaction: transactionActions.updateTransaction,
@@ -158,6 +182,7 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
     sponsoredSelected,
     committedOffer,
     selectStandard,
+    shortfalls,
   } = selection;
 
   const { flowSessionId } = useSendFlowTracking();
@@ -185,6 +210,7 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
   const nativeUnit = useMaybeAccountUnit(mainAccount);
   const feeAmounts = useSponsoredFeeAmounts({
     offers,
+    shortfalls,
     valueInFiat,
     committedOfferId: committedOffer?.id ?? null,
     nativeUnit,
@@ -212,6 +238,9 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
     if (sponsoredSelectionStale) selectStandard();
   }, [sponsoredSelectionStale, selectStandard]);
 
+  const waivesNativeFee =
+    sponsoredSelected && (sponsoredState.phase !== SPONSORED_PHASE.IDLE || committedOffer !== null);
+
   const providerName = seam?.providerName ?? "";
   const providerTermsUrl = seam?.providerTermsUrl ?? null;
   const waivesErrorKeys = seam?.waivesErrorKeys ?? NO_WAIVED_KEYS;
@@ -228,6 +257,7 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
       providerTermsUrl,
       waivesErrorKeys,
       waivesWarningKeys,
+      waivesNativeFee,
       available,
       offers,
       approvedOffer,
@@ -237,6 +267,7 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
       rentArriving,
       eligibilityPending,
       intentPending,
+      sponsorshipAllowed,
     }),
     [
       sponsoredState,
@@ -248,6 +279,7 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
       providerTermsUrl,
       waivesErrorKeys,
       waivesWarningKeys,
+      waivesNativeFee,
       available,
       offers,
       approvedOffer,
@@ -255,6 +287,7 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
       rentArriving,
       eligibilityPending,
       intentPending,
+      sponsorshipAllowed,
     ],
   );
 
