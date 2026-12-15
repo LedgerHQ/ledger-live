@@ -82,9 +82,9 @@ export class ElementHandle {
     wait = "auto",
     timeout = getTimeOut(),
   }: { wait?: "auto" | "exist" | "none"; timeout?: number } = {}) {
+    await ensureContext(this.webview);
     const start = Date.now();
     const remaining = () => Math.max(0, timeout - (Date.now() - start));
-    await ensureContext(this.webview);
     // Pre-wait avoids WDIO's waitforTimeout .at()/implicitWait stacking and undefined on negative .at()
     if (wait === "exist" || (wait === "auto" && this.isIndexed)) {
       await this.waitExist(remaining());
