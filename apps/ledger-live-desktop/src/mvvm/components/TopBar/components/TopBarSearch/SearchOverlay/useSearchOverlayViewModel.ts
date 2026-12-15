@@ -44,7 +44,10 @@ export function useSearchOverlayViewModel() {
         flow: "global_search",
         category: marketState
           ? getCategory({
-              ticker: "ticker" in marketState ? marketState.ticker : "",
+              ticker:
+                "ticker" in marketState && typeof marketState.ticker === "string"
+                  ? marketState.ticker
+                  : "",
               ledgerIds: marketState.ledgerIds,
             })
           : undefined,
