@@ -54,17 +54,17 @@ const getSendTransactionStatus = async (
     errors.fees = new FeeNotLoaded();
   }
 
+  const config = await context.config(account.currency.id);
+
   if (!transaction.recipient) {
     errors.recipient = new RecipientRequired("");
   } else if (isSameAccount(account.freshAddress, transaction.recipient)) {
     errors.recipient = new InvalidAddressBecauseDestinationIsAlsoSource();
-  } else if (!(await validateAddress(transaction.recipient, { currencyId: account.currency.id }))) {
+  } else if (!(await validateAddress(config, transaction.recipient))) {
     errors.recipient = new InvalidAddress("", {
       currencyName: account.currency.name,
     });
   }
-
-  const config = await context.config(account.currency.id);
 
   const estimatedFees = transaction.fees || new BigNumber(0);
   const amount = calculateAmount({
@@ -178,9 +178,7 @@ export const buildGetTransactionStatus =
           // Not a stash yet -> bond method sets the controller
           if (!transaction.recipient) {
             errors.recipient = new RecipientRequired("");
-          } else if (
-            !(await validateAddress(transaction.recipient, { currencyId: account.currency.id }))
-          ) {
+          } else if (!(await validateAddress(config, transaction.recipient))) {
             errors.recipient = new InvalidAddress("", {
               currencyName: account.currency.name,
             });

@@ -233,16 +233,16 @@ describe("index", () => {
   });
 
   describe("validateAddress", () => {
-    it("validates against the currency passed by the caller", async () => {
+    it("validates against the SS58 prefix of the context's network", async () => {
       const westendAddress = "5CWxM4P2jSh17EBBscV9XNmxynnEsAP4B5qSYTBNiU8XD7XZ";
+      const westendContext = createMockPolkadotContext({
+        ...polkadotMainnetConfigValue,
+        ss58Prefix: 42,
+      });
       const api = createApi("polkadot");
 
-      await expect(
-        api.validateAddress(context, westendAddress, { currencyId: "assethub_westend" }),
-      ).resolves.toBe(true);
-      await expect(
-        api.validateAddress(context, westendAddress, { currencyId: "polkadot" }),
-      ).resolves.toBe(false);
+      await expect(api.validateAddress(westendContext, westendAddress)).resolves.toBe(true);
+      await expect(api.validateAddress(context, westendAddress)).resolves.toBe(false);
     });
   });
 

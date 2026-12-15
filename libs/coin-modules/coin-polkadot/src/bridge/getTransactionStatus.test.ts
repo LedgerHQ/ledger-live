@@ -1,6 +1,5 @@
-import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
 import BigNumber from "bignumber.js";
-import { createMockPolkadotContext } from "../test/config.fixture";
+import { createMockPolkadotContext, polkadotMainnetConfigValue } from "../test/config.fixture";
 import type { PolkadotAccount, PolkadotResources, Transaction } from "../types";
 import { createFixtureAccount, createFixtureTransaction } from "../types/bridge.fixture";
 import { buildGetTransactionStatus } from "./getTransactionStatus";
@@ -106,9 +105,16 @@ const names = (record: Record<string, Error | undefined>): Record<string, string
 
 describe("getTransactionStatus", () => {
   const getTransactionStatus = buildGetTransactionStatus(createMockPolkadotContext());
+  const getWestendTransactionStatus = buildGetTransactionStatus(
+    createMockPolkadotContext({ ...polkadotMainnetConfigValue, ss58Prefix: 42 }),
+  );
 
-  const statusOf = async (account: PolkadotAccount, transaction: Transaction) => {
-    const status = await getTransactionStatus(account, transaction);
+  const statusOf = async (
+    account: PolkadotAccount,
+    transaction: Transaction,
+    get = getTransactionStatus,
+  ) => {
+    const status = await get(account, transaction);
     return {
       errors: names(status.errors),
       warnings: names(status.warnings),
@@ -195,36 +201,27 @@ describe("getTransactionStatus", () => {
       expect(status.errors).toEqual({ recipient: "InvalidAddress" });
     });
 
-    it.each(["westend", "assethub_westend"])(
-      "accepts a Westend prefix 42 recipient on %s",
-      async currencyId => {
-        const account = { ...buildAccount(), currency: getCryptoCurrencyById(currencyId) };
+    it("accepts a prefix 42 recipient on a network whose SS58 prefix is 42", async () => {
+      const status = await statusOf(
+        buildAccount(),
+        buildTransaction({ recipient: WESTEND_ADDRESS }),
+        getWestendTransactionStatus,
+      );
 
-        const status = await statusOf(account, buildTransaction({ recipient: WESTEND_ADDRESS }));
+      expect(status.errors).toEqual({});
+    });
 
-        expect(status.errors).toEqual({});
-      },
-    );
+    it("rejects the account itself encoded with prefix 42 as recipient", async () => {
+      const status = await statusOf(
+        { ...buildAccount(), freshAddress: HOLDER_ADDRESS },
+        buildTransaction({ recipient: HOLDER_ADDRESS_PREFIX_42 }),
+        getWestendTransactionStatus,
+      );
 
-    it.each(["westend", "assethub_westend"])(
-      "rejects the account itself encoded with prefix 42 as recipient on %s",
-      async currencyId => {
-        const account = {
-          ...buildAccount(),
-          freshAddress: HOLDER_ADDRESS,
-          currency: getCryptoCurrencyById(currencyId),
-        };
-
-        const status = await statusOf(
-          account,
-          buildTransaction({ recipient: HOLDER_ADDRESS_PREFIX_42 }),
-        );
-
-        expect(status.errors).toEqual({
-          recipient: "InvalidAddressBecauseDestinationIsAlsoSource",
-        });
-      },
-    );
+      expect(status.errors).toEqual({
+        recipient: "InvalidAddressBecauseDestinationIsAlsoSource",
+      });
+    });
 
     it("rejects a Westend prefix 42 recipient on polkadot", async () => {
       const status = await statusOf(
@@ -385,15 +382,11 @@ describe("getTransactionStatus", () => {
       expect(status.errors).toEqual({ recipient: "InvalidAddress" });
     });
 
-    it("accepts a Westend prefix 42 controller on the first bond on assethub_westend", async () => {
-      const account = {
-        ...buildAccount(),
-        currency: getCryptoCurrencyById("assethub_westend"),
-      };
-
+    it("accepts a prefix 42 controller on the first bond on a network whose SS58 prefix is 42", async () => {
       const status = await statusOf(
-        account,
+        buildAccount(),
         buildTransaction({ mode: "bond", recipient: WESTEND_ADDRESS }),
+        getWestendTransactionStatus,
       );
 
       expect(status.errors.recipient).toBeUndefined();
