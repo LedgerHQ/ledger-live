@@ -17,7 +17,7 @@ export class AccountsPage {
 
   async expectNoAccount() {
     await step("Expect no accounts screen", async () => {
-      await this.cryptoAddressesEmptyState.waitVisible();
+      await this.cryptoAddressesEmptyState.expectVisible();
     });
   }
 }

@@ -8,6 +8,7 @@ export class SettingsPage {
   // steps
   async navigateToHelpSettings() {
     await step("Go to Help Settings", async () => {
+      await this.helpSettingsButton.waitVisible();
       await this.helpSettingsButton.tap();
     });
   }
