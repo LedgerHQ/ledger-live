@@ -29,18 +29,18 @@ export function resolveCommittedFlowModel(
 
 function holdScreenWithLiveOverlays(previous: FlowModel, current: FlowModel): FlowModel {
   const live = liveOverlaysOf(current);
+  const suspendSheets =
+    current.status === "checks"
+      ? current.checks.suspendSheets
+      : (live.suspendSheets ??
+        Boolean(
+          live.unlockSheet ||
+          live.powerOnSheet ||
+          live.reconnectSheet ||
+          live.quitConfirmation?.isOpen,
+        ));
 
   if (previous.status === "checks") {
-    const suspendSheets =
-      current.status === "checks"
-        ? current.checks.suspendSheets
-        : (live.suspendSheets ??
-          Boolean(
-            live.unlockSheet ||
-            live.powerOnSheet ||
-            live.reconnectSheet ||
-            live.quitConfirmation?.isOpen,
-          ));
     const overlaysUnchanged =
       Boolean(previous.checks.suspendSheets) === Boolean(suspendSheets) &&
       previous.unlockSheet === live.unlockSheet &&
@@ -58,7 +58,28 @@ function holdScreenWithLiveOverlays(previous: FlowModel, current: FlowModel): Fl
     };
   }
 
-  if (previous.status === "unseededIntroKaraoke" || previous.status === "recoverRestore") {
+  if (previous.status === "unseededIntroKaraoke") {
+    const introSuspendSheets =
+      live.suspendSheets ?? Boolean(live.unlockSheet || live.quitConfirmation?.isOpen);
+    if (
+      Boolean(previous.unseededIntroKaraoke.suspendSheets) === Boolean(introSuspendSheets) &&
+      previous.unlockSheet === live.unlockSheet &&
+      previous.quitConfirmation === live.quitConfirmation
+    ) {
+      return previous;
+    }
+    return {
+      ...previous,
+      unseededIntroKaraoke: {
+        ...previous.unseededIntroKaraoke,
+        suspendSheets: introSuspendSheets,
+      },
+      unlockSheet: live.unlockSheet,
+      quitConfirmation: live.quitConfirmation,
+    };
+  }
+
+  if (previous.status === "recoverRestore") {
     if (
       previous.unlockSheet === live.unlockSheet &&
       previous.quitConfirmation === live.quitConfirmation
@@ -70,6 +91,7 @@ function holdScreenWithLiveOverlays(previous: FlowModel, current: FlowModel): Fl
 
   if (previous.status === "setup") {
     if (
+      Boolean(previous.setup.suspendSheets) === Boolean(suspendSheets) &&
       previous.unlockSheet === live.unlockSheet &&
       previous.powerOnSheet === live.powerOnSheet &&
       previous.reconnectSheet === live.reconnectSheet &&
@@ -79,6 +101,7 @@ function holdScreenWithLiveOverlays(previous: FlowModel, current: FlowModel): Fl
     }
     return {
       ...previous,
+      setup: { ...previous.setup, suspendSheets },
       unlockSheet: live.unlockSheet,
       powerOnSheet: live.powerOnSheet,
       reconnectSheet: live.reconnectSheet,

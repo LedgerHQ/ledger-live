@@ -1,25 +1,19 @@
 import React, { useMemo } from "react";
-import { getDeviceModel } from "@ledgerhq/devices";
-import { dmkToLedgerDeviceIdMap } from "@ledgerhq/live-dmk-shared";
-import { toDeviceActionModelId } from "@features/platform-device-action-content";
 import {
   QuitConfirmation,
   type DeviceOnboardingFlowPorts,
-  type OnboardingDevice,
+  type FirmwareUpdateAvailableSlotProps,
   type PowerOnSheetSlotProps,
   type QuitConfirmationModel,
   type UnlockSheetSlotProps,
 } from "@features/flow-device-onboarding";
-import { DeviceUnlockSheet, PowerOnSheet } from "@features/flow-device-onboarding/web";
+import {
+  DeviceUnlockSheet,
+  FirmwareUpdateAvailableDialog,
+  PowerOnSheet,
+} from "@features/flow-device-onboarding/web";
 import { urls } from "~/config/urls";
-
-function getOnboardingDeviceModel(modelId: OnboardingDevice["modelId"]) {
-  const walletModelId = dmkToLedgerDeviceIdMap[modelId];
-  return {
-    productName: getDeviceModel(walletModelId).productName,
-    actionModelId: toDeviceActionModelId(walletModelId),
-  };
-}
+import { deviceOnboardingDeviceModel } from "../utils/deviceOnboardingDeviceModel";
 
 const setupInfoUrls = { faq: urls.faq, recoveryPhrase: urls.whatIsARecoveryPhrase };
 
@@ -27,8 +21,12 @@ function getContactSupportUrl(): string {
   return urls.contactSupport;
 }
 
+function renderFirmwareUpdateAvailable(props: FirmwareUpdateAvailableSlotProps) {
+  return <FirmwareUpdateAvailableDialog {...props} />;
+}
+
 function renderDeviceUnlockSheet({ deviceModelId, deviceName }: UnlockSheetSlotProps) {
-  const { productName, actionModelId } = getOnboardingDeviceModel(deviceModelId);
+  const { productName, actionModelId } = deviceOnboardingDeviceModel(deviceModelId);
   return (
     <DeviceUnlockSheet
       isOpen
@@ -40,7 +38,7 @@ function renderDeviceUnlockSheet({ deviceModelId, deviceName }: UnlockSheetSlotP
 }
 
 function renderPowerOnSheet({ deviceModelId, deviceName, onQuit }: PowerOnSheetSlotProps) {
-  const { productName, actionModelId } = getOnboardingDeviceModel(deviceModelId);
+  const { productName, actionModelId } = deviceOnboardingDeviceModel(deviceModelId);
   return (
     <PowerOnSheet
       isOpen
@@ -66,16 +64,14 @@ const alwaysTrue = () => true;
 export function useDeviceOnboardingFlowPortsAdapter(): DeviceOnboardingFlowPorts {
   return useMemo(
     () => ({
-      getDeviceModel: getOnboardingDeviceModel,
+      getDeviceModel: deviceOnboardingDeviceModel,
       getContactSupportUrl,
       setupInfoUrls,
       isBleUpdateSupported: alwaysFalse,
       isNewFirmwareUpdateUxSupported: alwaysTrue,
       isAndroid: false,
       renderCounterfeitWarning: renderNull,
-      renderFirmwareUpdateAvailable: renderNull,
-      // Desktop shows the firmware offer on the checks screen, so no sheet covers the header.
-      firmwareOfferCoversHeader: false,
+      renderFirmwareUpdateAvailable,
       renderUnsupportedUpdate: renderNull,
       renderSkipLedgerSync: renderNull,
       hasExperimentalHeader: false,

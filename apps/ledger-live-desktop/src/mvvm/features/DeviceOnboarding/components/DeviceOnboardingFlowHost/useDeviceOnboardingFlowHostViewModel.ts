@@ -17,7 +17,6 @@ import {
   useContinueChecks,
   useHeldStage,
   useLatched,
-  useSeededFunnelTracking,
   useSessionReconnect,
   waitsForUpdatedDevice,
   type FlowModel,
@@ -40,6 +39,12 @@ import type {
 type DmkModelId = OnboardingDevice["modelId"];
 
 const openHelp = () => openURL(urls.troubleshootingUSB);
+const noop = () => undefined;
+const noTracking = {
+  funnelProps: null,
+  trackClick: noop,
+  screensFor: () => [],
+};
 
 function readString(value: unknown): string | null {
   return typeof value === "string" ? value : null;
@@ -78,6 +83,7 @@ type SheetsInput = Pick<
     deviceName: string;
     productName: string;
     quitConfirmationOpen: boolean;
+    updateFlowActive: boolean;
     onQuit: () => void;
   }>;
 
@@ -90,11 +96,15 @@ function toSheets({
   reconnect,
   suspendSheets,
   quitConfirmationOpen,
+  updateFlowActive,
   onQuit,
 }: SheetsInput) {
-  const unlockSheet = unlockOpen && dmkModelId ? { deviceModelId: dmkModelId, deviceName } : null;
+  const unlockSheet =
+    unlockOpen && !updateFlowActive && dmkModelId
+      ? { deviceModelId: dmkModelId, deviceName }
+      : null;
   const powerOnSheet =
-    powerOnOpen && dmkModelId && !quitConfirmationOpen
+    powerOnOpen && !suspendSheets && !quitConfirmationOpen && dmkModelId
       ? { deviceModelId: dmkModelId, deviceName, onQuit }
       : null;
   const reconnectSheet = reconnect
@@ -186,6 +196,7 @@ export function useDeviceOnboardingFlowHostViewModel({
   onRetry,
   onDismissFunnel,
   closeFirmwareHandover,
+  updateHost,
 }: DeviceOnboardingFlowHostProps): DeviceOnboardingFlowHostViewProps {
   const { t } = useTranslation();
 
@@ -198,12 +209,6 @@ export function useDeviceOnboardingFlowHostViewModel({
     suspendSheets: holdingLockedScreen,
   } = useDeviceOnboardingFunnelSheets({ run });
 
-  const seededTracking = useSeededFunnelTracking({
-    machineState: run.state,
-    machineContext: run.snapshot?.context ?? null,
-    firmwareUpdateStarted: false,
-  });
-
   const { heldBackUpdatePending } = leaveRules(run.context, run.snapshot?.context);
   const isSeeded = run.context?.onboardedOnEntry === true;
   const { onQuit, quitConfirmation, quitRequested } = useFunnelQuit({
@@ -215,7 +220,10 @@ export function useDeviceOnboardingFlowHostViewModel({
     onFallbackClose: onClose,
   });
 
-  const funnelSuspendSheets = holdingLockedScreen || quitConfirmation?.isOpen === true;
+  const updateFlowActive = updateHost != null && updateHost.updateFlow.phase !== "idle";
+  const visibleQuitConfirmation = updateFlowActive ? null : quitConfirmation;
+  const funnelSuspendSheets =
+    holdingLockedScreen || quitConfirmation?.isOpen === true || updateFlowActive;
   const screenSuspendSheets = funnelSuspendSheets || powerOnOpen || reconnect !== null;
   const closeLabel = t("common.close");
   const retryLabel = t("common.retry");
@@ -260,6 +268,7 @@ export function useDeviceOnboardingFlowHostViewModel({
     reconnect,
     suspendSheets: funnelSuspendSheets,
     quitConfirmationOpen: quitRequested,
+    updateFlowActive,
     onQuit,
   });
   const { isUnseeded, osCheck, reportsRecoveryKey, visibleStage, connection } = useUnseededSetup(
@@ -285,7 +294,7 @@ export function useDeviceOnboardingFlowHostViewModel({
       closeLabel,
       onRetry: handleRetry,
       onQuit,
-      quitConfirmation,
+      quitConfirmation: visibleQuitConfirmation,
     };
   } else if (onboardingDevice && dmkModelId && isUnseeded && run.state === "awaitingStart") {
     model = {
@@ -300,7 +309,7 @@ export function useDeviceOnboardingFlowHostViewModel({
         onClose: onQuit,
       },
       unlockSheet,
-      quitConfirmation,
+      quitConfirmation: visibleQuitConfirmation,
     };
   } else if (onboardingDevice && visibleStage) {
     model = {
@@ -319,7 +328,7 @@ export function useDeviceOnboardingFlowHostViewModel({
       unlockSheet,
       powerOnSheet,
       reconnectSheet,
-      quitConfirmation,
+      quitConfirmation: visibleQuitConfirmation,
     };
   } else if (onboardingDevice && screenState && screenState !== "synchronizing") {
     model = {
@@ -336,20 +345,16 @@ export function useDeviceOnboardingFlowHostViewModel({
           firmwareUpToDate: run.context?.firmwareUpToDate === true,
           suspendSheets: screenSuspendSheets,
           updateAfterSetup: run.snapshot?.context.updateAfterSetup === true,
-          tracking: {
-            funnelProps: seededTracking.funnelProps,
-            trackClick: seededTracking.trackClick,
-            screensFor: seededTracking.screensFor,
-          },
+          tracking: noTracking,
           send: run.send,
-          onUpdateAccepted: () => undefined,
-          onQuit,
+          onUpdateAccepted: noop,
+          onQuit: updateFlowActive ? undefined : onQuit,
         }),
       },
       unlockSheet,
       powerOnSheet,
       reconnectSheet,
-      quitConfirmation,
+      quitConfirmation: visibleQuitConfirmation,
     };
   } else {
     model = {
@@ -361,9 +366,9 @@ export function useDeviceOnboardingFlowHostViewModel({
       powerOnSheet,
       reconnectSheet,
       suspendSheets: screenSuspendSheets,
-      quitConfirmation,
+      quitConfirmation: visibleQuitConfirmation,
     };
   }
 
-  return { model };
+  return { model, updateDialogs: updateHost ?? null };
 }

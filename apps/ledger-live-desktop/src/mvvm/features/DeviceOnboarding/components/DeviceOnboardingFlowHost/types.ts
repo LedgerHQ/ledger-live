@@ -1,6 +1,7 @@
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import type { OnboardingRun } from "@features/platform-device-onboarding";
 import type { FlowModel } from "@features/flow-device-onboarding";
+import type { DeviceOnboardingRunHost } from "LLD/features/DeviceOnboarding/hooks/useDeviceOnboardingRunHost";
 
 export type DeviceOnboardingFlowHostLiveDevice = Readonly<{
   deviceId: string;
@@ -16,6 +17,11 @@ export type DeviceOnboardingFlowHostRun = Pick<
   Readonly<{ liveDevice: DeviceOnboardingFlowHostLiveDevice | null }> &
   Partial<Pick<OnboardingRun<Device>, "device" | "abortFirmwareReconnect">>;
 
+export type DeviceOnboardingFlowHostUpdateHost = Pick<
+  DeviceOnboardingRunHost,
+  "sessionDevice" | "updateFlow"
+>;
+
 export type DeviceOnboardingFlowHostProps = Readonly<{
   run: DeviceOnboardingFlowHostRun;
   applyExits?: boolean;
@@ -23,8 +29,10 @@ export type DeviceOnboardingFlowHostProps = Readonly<{
   onRetry?: () => void;
   onDismissFunnel?: () => void;
   closeFirmwareHandover?: () => void;
+  updateHost?: DeviceOnboardingFlowHostUpdateHost;
 }>;
 
 export type DeviceOnboardingFlowHostViewProps = Readonly<{
   model: FlowModel;
+  updateDialogs: DeviceOnboardingFlowHostUpdateHost | null;
 }>;

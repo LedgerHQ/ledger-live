@@ -117,24 +117,31 @@ describe("transientScreen", () => {
       quitConfirmation: null,
     };
 
-    it("shows the unlock sheet over the held intro", () => {
+    it("shows the unlock sheet over the held intro and suspends its sheets", () => {
       const unlockSheet = { deviceModelId: DeviceModelId.NANO_X, deviceName: "Nano X" };
       const locked: FlowModel = { ...synchronizing, unlockSheet };
 
       const resolved = resolveCommittedFlowModel(locked, intro);
 
       expect(resolved.status).toBe("unseededIntroKaraoke");
-      expect(resolved).toEqual({ ...intro, unlockSheet });
+      if (resolved.status !== "unseededIntroKaraoke") return;
+      expect(resolved.unlockSheet).toBe(unlockSheet);
+      expect(resolved.unseededIntroKaraoke.suspendSheets).toBe(true);
     });
 
     it("keeps the held intro as the same object when no overlay changed", () => {
       expect(resolveCommittedFlowModel(synchronizing, intro)).toBe(intro);
     });
 
-    it("shows the power-on and reconnect sheets over the held setup", () => {
+    it("shows the power-on and reconnect sheets over the held setup and suspends its sheets", () => {
       const powerOnSheet = {} as NonNullable<SetupModel["powerOnSheet"]>;
       const reconnectSheet = {} as NonNullable<SetupModel["reconnectSheet"]>;
-      const live: FlowModel = { ...synchronizing, powerOnSheet, reconnectSheet };
+      const live: FlowModel = {
+        ...synchronizing,
+        checks: { ...synchronizing.checks, suspendSheets: true },
+        powerOnSheet,
+        reconnectSheet,
+      };
 
       const resolved = resolveCommittedFlowModel(live, setup);
 
@@ -142,7 +149,7 @@ describe("transientScreen", () => {
       if (resolved.status !== "setup") return;
       expect(resolved.powerOnSheet).toBe(powerOnSheet);
       expect(resolved.reconnectSheet).toBe(reconnectSheet);
-      expect(resolved.setup).toBe(setup.setup);
+      expect(resolved.setup.suspendSheets).toBe(true);
     });
 
     it("keeps the held setup as the same object when no overlay changed", () => {
