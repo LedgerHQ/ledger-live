@@ -1,22 +1,25 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { selectIsLedgerSyncActive } from "@domain/entity-key-ring";
 import { createIntent } from "@features/platform-device-intent";
 import { useFeature } from "@features/platform-feature-flags";
 import {
-  acceptLedgerSyncResult,
+  acceptKeyRingResult,
+  commitKeyRingTree,
+  selectKeyRingSession,
   type AddMemberIntent,
   type AddMemberIntentInput,
   type AddMemberJobState,
-} from "@features/platform-intent-wallet-sync";
-import { setTrustchain, trustchainSelector } from "@ledgerhq/ledger-key-ring-protocol/store";
-import type { MemberCredentials, TrustchainResult } from "@ledgerhq/ledger-key-ring-protocol/types";
+  type KeyRingActivation,
+  type KeyRingSession,
+} from "@features/platform-key-ring";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
 import { useWalletSyncUserState } from "LLD/features/WalletSync/components/WalletSyncContext";
 import { useInitMemberCredentials } from "LLD/features/WalletSync/hooks/useInitMemberCredentials";
+import { useKeyRingClient } from "LLD/features/WalletSync/hooks/useKeyRingClient";
 import { trackLedgerSyncActivated } from "LLD/features/WalletSync/hooks/useOnTrustchainJoined";
 import { addMemberIntentLWDDefinition } from "LLD/features/WalletSync/deviceIntents/addMemberIntent/intentLWDDefinition";
 import { ledgerSyncResultOrder } from "LLD/features/WalletSync/deviceIntents/ledgerSyncResultOrder";
 import { LedgerSyncIntentRun } from "LLD/features/WalletSync/deviceIntents/LedgerSyncIntentRun";
-import { useCreateSessionSdk } from "LLD/features/WalletSync/deviceIntents/useCreateSessionSdk";
 
 export type LedgerSyncActivationStatus =
   | "idle"
@@ -35,9 +38,10 @@ const SETTLE_MARGIN = 500;
  */
 export function useLedgerSyncActivation() {
   const dispatch = useDispatch();
-  const createSessionSdk = useCreateSessionSdk();
-  const { memberCredentials } = useInitMemberCredentials();
-  const trustchain = useSelector(trustchainSelector);
+  const client = useKeyRingClient();
+  const session = useSelector(selectKeyRingSession);
+  const { hasMemberKey } = useInitMemberCredentials();
+  const hasTrustchain = useSelector(selectIsLedgerSyncActive);
   const { visualPending } = useWalletSyncUserState();
   const initialTimeout =
     useFeature("lldWalletSync")?.params?.watchConfig?.initialTimeout ||
@@ -47,7 +51,6 @@ export function useLedgerSyncActivation() {
   const [hasSettled, setHasSettled] = useState(false);
   const [hasSucceeded, setHasSucceeded] = useState(false);
   const hasTrackedRef = useRef(false);
-  const hasTrustchain = Boolean(trustchain?.rootId);
 
   const start = useCallback(() => {
     hasTrackedRef.current = false;
@@ -69,10 +72,8 @@ export function useLedgerSyncActivation() {
   }, [isSynchronizing, initialTimeout]);
 
   const onResult = useCallback(
-    (result: TrustchainResult, runCredentials: MemberCredentials) => {
-      const isAccepted = dispatch(
-        acceptLedgerSyncResult(setTrustchain(result.trustchain), runCredentials),
-      );
+    (result: KeyRingActivation, runSession: KeyRingSession) => {
+      const isAccepted = dispatch(acceptKeyRingResult(commitKeyRingTree(result.tree), runSession));
       if (!isAccepted || hasTrackedRef.current) return;
       hasTrackedRef.current = true;
       trackLedgerSyncActivated();
@@ -81,23 +82,18 @@ export function useLedgerSyncActivation() {
   );
 
   const createRunIntent = useCallback(
-    (credentials: MemberCredentials) => (): AddMemberIntent =>
-      createIntent<AddMemberJobState, AddMemberIntentInput, undefined, TrustchainResult>(
+    (): AddMemberIntent =>
+      createIntent<AddMemberJobState, AddMemberIntentInput, undefined, KeyRingActivation>(
         addMemberIntentLWDDefinition,
+        { session, client, resultOrder: ledgerSyncResultOrder },
         {
-          memberCredentials: credentials,
-          currentTrustchain: trustchain ?? undefined,
-          createSessionSdk,
-          resultOrder: ledgerSyncResultOrder,
-        },
-        {
-          onResult: result => onResult(result, credentials),
+          onResult: result => onResult(result, session),
           onJobStateChanged: jobState => {
             if (jobState.type === "failed") abandon();
           },
         },
       ),
-    [abandon, createSessionSdk, onResult, trustchain],
+    [abandon, client, onResult, session],
   );
 
   const hasReachedSuccess = isSynchronizing && hasSettled && !visualPending;
@@ -108,15 +104,11 @@ export function useLedgerSyncActivation() {
     isSynchronizing,
     hasSucceeded: hasSucceeded || hasReachedSuccess,
   });
-  const isRunMounted = run === "running" && !hasTrustchain && memberCredentials !== null;
+  const isRunMounted = run === "running" && !hasTrustchain && hasMemberKey;
 
-  const activationRun =
-    isRunMounted && memberCredentials ? (
-      <LedgerSyncIntentRun
-        createRunIntent={createRunIntent(memberCredentials)}
-        onUserCancel={abandon}
-      />
-    ) : null;
+  const activationRun = isRunMounted ? (
+    <LedgerSyncIntentRun createRunIntent={createRunIntent} onUserCancel={abandon} />
+  ) : null;
 
   return { status, start, activationRun };
 }

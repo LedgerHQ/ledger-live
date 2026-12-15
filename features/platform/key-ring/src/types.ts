@@ -287,7 +287,13 @@ export interface KeyRingClient {
   ) => Promise<KeyRingActivation>;
   /** Reloads the current key of the key tree, after a rotation by another instance. */
   restore: (session: KeyRingSession) => Promise<KeyRingTreeUpdate>;
-  /** The members of the key tree of the session. Throws `tree-not-found` without a key tree. */
+  /**
+   * Every member of the key tree of the session, or a rejection: never a partial list, so no
+   * registered instance goes missing from a members screen. Throws `member-removed` without a
+   * member key and `tree-not-found` without a key tree. A member that does not match
+   * `KeyRingMemberSchema` rejects the whole list with the validation error, which has no key ring
+   * category. v1 decodes members from the signed blocks of the key tree, which always match.
+   */
   listMembers: (session: KeyRingSession) => Promise<KeyRingMember[]>;
   /** Removes another instance; the key tree rotates its key and the rotation handlers run. */
   removeMember: (
@@ -322,7 +328,8 @@ export interface KeyRingClient {
   invalidateAuth: () => void;
   /**
    * The name and version of the key ring backend, for the status screens of the host product. Rejects with
-   * the transport error as is when the backend cannot be reached, and on an unexpected shape.
+   * the transport error as is when the backend cannot be reached, and with the validation error when
+   * `name` or `version` is not a string; extra fields are dropped.
    */
   serviceStatus: () => Promise<KeyRingServiceStatus>;
 }
