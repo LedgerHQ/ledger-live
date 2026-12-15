@@ -11,7 +11,7 @@ import { DeletionError } from "../../components/ManageInstances/DeletionError";
 import { HookResult, Scene } from "./useManageInstanceDrawer";
 import { useManageKeyDrawer } from "../ManageKey/useManageKeyDrawer";
 import { ErrorReason } from "../../hooks/useSpecificError";
-import { keyRingErrorForDisplayView } from "../../utils/errors";
+import { keyRingErrorForDisplay } from "@features/platform-key-ring";
 
 const ManageInstancesDrawer = ({
   isDrawerVisible,
@@ -36,7 +36,7 @@ const ManageInstancesDrawer = ({
     if (isError) {
       return (
         <GenericErrorView
-          error={keyRingErrorForDisplayView(error)}
+          error={keyRingErrorForDisplay(error)}
           withDescription
           withHelp
           hasExportLogButton

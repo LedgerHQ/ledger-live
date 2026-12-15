@@ -18,9 +18,9 @@ import { WalletSyncNavigatorStackParamList } from "~/components/RootNavigator/ty
 import {
   getKeyRingDeviceInitialization,
   keyRingDeviceUnsupportedFailure,
+  keyRingErrorForDisplay,
 } from "@features/platform-key-ring";
 import GenericErrorView from "~/components/GenericErrorView";
-import { keyRingErrorForDisplayView } from "../../utils/errors";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { HOOKS_TRACKING_LOCATIONS } from "~/analytics/hooks/variables";
 
@@ -113,7 +113,7 @@ const WalletSyncActivationDeviceSelection: React.FC<ChooseDeviceProps> = ({
     const { error } = keyRingDeviceUnsupportedFailure(initialization);
     return (
       <GenericErrorView
-        error={keyRingErrorForDisplayView(error)}
+        error={keyRingErrorForDisplay(error)}
         withDescription
         withHelp
         hasExportLogButton
