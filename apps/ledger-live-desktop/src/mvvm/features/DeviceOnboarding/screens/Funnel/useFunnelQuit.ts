@@ -1,5 +1,4 @@
 import { useCallback, useRef, useState } from "react";
-import { useNavigate } from "react-router";
 import { useTranslation } from "@shared/i18n";
 import { isFirmwareUpdateDelegated } from "@features/platform-device-onboarding";
 import {
@@ -16,6 +15,8 @@ type Input = Readonly<{
   applyExits: boolean;
   holdingLockedScreen: boolean;
   closeFirmwareHandover?: () => void;
+  /** Leaves the app when a finished run exits to it (`applyExits`). */
+  onExitToApp?: () => void;
   onDismissFunnel?: () => void;
   onFallbackClose: () => void;
 }>;
@@ -32,11 +33,11 @@ export function useFunnelQuit({
   applyExits,
   holdingLockedScreen,
   closeFirmwareHandover,
+  onExitToApp,
   onDismissFunnel,
   onFallbackClose,
 }: Input): FunnelQuit {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const [quitConfirmationOpen, setQuitConfirmationOpen] = useState(false);
   const [lastStepName, setLastStepName] = useState<string | null>(null);
   const quitSentRef = useRef(false);
@@ -74,7 +75,7 @@ export function useFunnelQuit({
     setQuitConfirmationOpen(false);
 
     if (run.state === "done") {
-      if (applyExits) navigate("/");
+      if (applyExits) (onExitToApp ?? onFallbackClose)();
       else (onDismissFunnel ?? onFallbackClose)();
       return;
     }
@@ -83,7 +84,7 @@ export function useFunnelQuit({
       closeFirmwareHandover?.();
     }
     run.send({ type: "QUIT" });
-  }, [applyExits, closeFirmwareHandover, navigate, onDismissFunnel, onFallbackClose, run]);
+  }, [applyExits, closeFirmwareHandover, onDismissFunnel, onExitToApp, onFallbackClose, run]);
 
   const leaveFirmwareReconnect = useCallback(() => {
     if (run.abortFirmwareReconnect) {
@@ -99,7 +100,7 @@ export function useFunnelQuit({
 
   const quitMachine = useCallback(() => {
     if (run.state === "done") {
-      if (applyExits) navigate("/");
+      if (applyExits) (onExitToApp ?? onFallbackClose)();
       else (onDismissFunnel ?? onFallbackClose)();
       return;
     }
@@ -108,7 +109,7 @@ export function useFunnelQuit({
       return;
     }
     run.send({ type: "QUIT" });
-  }, [applyExits, navigate, onDismissFunnel, onFallbackClose, run]);
+  }, [applyExits, onDismissFunnel, onExitToApp, onFallbackClose, run]);
 
   const onQuit = setupQuit({
     confirmsQuit,

@@ -4,12 +4,6 @@ import { I18nTestProvider } from "@shared/i18n/testing";
 import type { DeviceOnboardingFlowHostRun } from "../../components/DeviceOnboardingFlowHost/types";
 import { useFunnelQuit } from "./useFunnelQuit";
 
-const mockNavigate = jest.fn();
-jest.mock("react-router", () => ({
-  ...jest.requireActual("react-router"),
-  useNavigate: () => mockNavigate,
-}));
-
 function Wrapper({ children }: { children: React.ReactNode }) {
   return <I18nTestProvider resources={{}}>{children}</I18nTestProvider>;
 }
@@ -25,10 +19,6 @@ function finishedUnseededRun() {
 }
 
 describe("useFunnelQuit", () => {
-  beforeEach(() => {
-    mockNavigate.mockClear();
-  });
-
   it("closes through the fallback when a finished run has no dismiss handler", () => {
     const onFallbackClose = jest.fn();
     const run = finishedUnseededRun();
@@ -65,5 +55,32 @@ describe("useFunnelQuit", () => {
 
     expect(onDismissFunnel).toHaveBeenCalledTimes(1);
     expect(onFallbackClose).not.toHaveBeenCalled();
+  });
+
+  it("exits to the app through its handler when a finished run applies exits", () => {
+    const onFallbackClose = jest.fn();
+    const onExitToApp = jest.fn();
+    const onDismissFunnel = jest.fn();
+    const run = finishedUnseededRun();
+    const { result } = renderHook(
+      () =>
+        useFunnelQuit({
+          run,
+          applyExits: true,
+          holdingLockedScreen: false,
+          onExitToApp,
+          onDismissFunnel,
+          onFallbackClose,
+        }),
+      { wrapper: Wrapper },
+    );
+
+    act(() => result.current.onQuit());
+    act(() => result.current.quitConfirmation?.onLeave());
+
+    expect(onExitToApp).toHaveBeenCalledTimes(1);
+    expect(onDismissFunnel).not.toHaveBeenCalled();
+    expect(onFallbackClose).not.toHaveBeenCalled();
+    expect(run.send).not.toHaveBeenCalled();
   });
 });

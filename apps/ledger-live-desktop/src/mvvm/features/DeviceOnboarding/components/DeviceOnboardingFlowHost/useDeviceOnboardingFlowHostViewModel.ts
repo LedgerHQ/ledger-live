@@ -194,6 +194,7 @@ export function useDeviceOnboardingFlowHostViewModel({
   applyExits = false,
   onClose,
   onRetry,
+  onExitToApp,
   onDismissFunnel,
   closeFirmwareHandover,
   updateHost,
@@ -216,6 +217,7 @@ export function useDeviceOnboardingFlowHostViewModel({
     applyExits,
     holdingLockedScreen,
     closeFirmwareHandover,
+    onExitToApp,
     onDismissFunnel,
     onFallbackClose: onClose,
   });

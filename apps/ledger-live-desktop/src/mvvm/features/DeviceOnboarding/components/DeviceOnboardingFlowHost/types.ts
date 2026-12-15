@@ -27,6 +27,8 @@ export type DeviceOnboardingFlowHostProps = Readonly<{
   applyExits?: boolean;
   onClose: () => void;
   onRetry?: () => void;
+  /** Leaves the app when a finished run exits to it (`applyExits`). The host never navigates itself. */
+  onExitToApp?: () => void;
   onDismissFunnel?: () => void;
   closeFirmwareHandover?: () => void;
   updateHost?: DeviceOnboardingFlowHostUpdateHost;
