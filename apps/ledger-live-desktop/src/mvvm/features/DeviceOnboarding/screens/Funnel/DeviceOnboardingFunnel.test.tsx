@@ -671,6 +671,147 @@ describe("DeviceOnboardingFunnel", () => {
     });
   });
 
+  describe("unseeded Nano held back until seeded", () => {
+    // The host reads the hold from the machine snapshot, so both the run and the snapshot carry the
+    // unseeded Nano's firmware and entry state.
+    const unseededNano = {
+      onboardedOnEntry: false,
+      firmwareVersion: "2.4.0",
+      deviceModelId: "nanoX",
+    };
+    const heldBackContext = unseededNano as unknown as FakeRun["context"];
+    const heldBackSnapshot = {
+      context: { ...unseededNano, isOnboarded: false, genuineVerdict: null },
+    } as unknown as FakeRun["snapshot"];
+    const afterSetupContext = {
+      ...unseededNano,
+      updateAfterSetup: true,
+    } as unknown as FakeRun["context"];
+    const seededSnapshot = {
+      context: {
+        ...unseededNano,
+        isOnboarded: true,
+        updateAfterSetup: true,
+        genuineVerdict: null,
+        firmware: null,
+      },
+    } as unknown as FakeRun["snapshot"];
+
+    it("should show the setup steps of a Nano held back until seeded, with the OS version check last", () => {
+      renderFunnel(
+        fakeRun({ state: "deviceSetup.pin", context: heldBackContext, snapshot: heldBackSnapshot }),
+      );
+
+      expect(screen.getByTestId("device-onboarding-setup")).toBeVisible();
+      expect(screen.getByRole("progressbar")).toHaveAttribute("aria-label", "3/5");
+    });
+
+    it("should run the OS version check after the setup as the last step", () => {
+      renderFunnel(
+        fakeRun({
+          state: "postSetupFirmware.firmwareCheck",
+          context: afterSetupContext,
+          snapshot: seededSnapshot,
+        }),
+      );
+
+      expect(screen.getByTestId("device-onboarding-setup")).toBeVisible();
+      expect(screen.getByRole("progressbar")).toHaveAttribute("aria-label", "5/5");
+      expect(screen.getByText("Ledger OS version check")).toBeVisible();
+    });
+
+    it("should keep the OS version check on screen while the device reboots after the update", () => {
+      const { rerenderWith } = renderFunnel(
+        fakeRun({
+          state: "postSetupFirmware.firmwareCheck",
+          context: afterSetupContext,
+          snapshot: seededSnapshot,
+        }),
+      );
+
+      rerenderWith(
+        fakeRun({
+          state: "awaitingSessionAfterFirmwareUpdate",
+          context: afterSetupContext,
+          snapshot: seededSnapshot,
+        }),
+      );
+
+      expect(screen.getByTestId("device-onboarding-power-on-sheet")).toBeVisible();
+      expect(screen.getByRole("progressbar", { hidden: true })).toHaveAttribute(
+        "aria-label",
+        "5/5",
+      );
+      expect(screen.queryByTestId("device-onboarding-checks")).toBeNull();
+    });
+
+    it("should offer Try again and skip the OS update when the OS version check fails", () => {
+      const run = fakeRun({
+        state: "postSetupFirmware.firmwareCheckFailed",
+        context: afterSetupContext,
+        snapshot: seededSnapshot,
+      });
+      renderFunnel(run);
+
+      expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
+      fireEvent.click(screen.getByRole("button", { name: "Skip Ledger OS update" }));
+
+      expect(run.send).toHaveBeenCalledWith({ type: "SKIP" });
+    });
+
+    it("should leave the setup without the quit confirmation once the genuine check of this session passed", () => {
+      const run = fakeRun({
+        state: "postSetupFirmware.firmwareCheck",
+        context: afterSetupContext,
+        snapshot: {
+          context: {
+            ...(seededSnapshot as unknown as { context: object }).context,
+            sessionId: "session-1",
+            genuineVerdict: { sessionId: "session-1", isGenuine: true },
+          },
+        } as unknown as FakeRun["snapshot"],
+      });
+      renderFunnel(run);
+
+      fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
+      expect(screen.queryByTestId("device-onboarding-quit-confirmation")).toBeNull();
+      expect(run.send).toHaveBeenCalledWith({ type: "QUIT" });
+    });
+
+    it("should ask to leave before the genuine check of this session passes", () => {
+      const run = fakeRun({
+        state: "postSetupFirmware.firmwareCheck",
+        context: afterSetupContext,
+        snapshot: seededSnapshot,
+      });
+      renderFunnel(run);
+
+      fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
+      expect(screen.getByTestId("device-onboarding-quit-confirmation")).toBeVisible();
+      expect(run.send).not.toHaveBeenCalledWith({ type: "QUIT" });
+    });
+
+    it("should not show the OS version check on a touchscreen device", () => {
+      const stax = { ...nanoX, deviceId: "stax-id", deviceName: "Stax", modelId: "stax" };
+      renderFunnel(
+        fakeRun({
+          state: "postSetupFirmware.firmwareCheck",
+          liveDevice: stax,
+          context: {
+            ...afterSetupContext,
+            deviceModelId: "stax",
+          } as FakeRun["context"],
+          snapshot: seededSnapshot,
+        }),
+      );
+
+      expect(screen.queryByTestId("device-onboarding-setup")).toBeNull();
+      expect(screen.queryByText("Ledger OS version check")).toBeNull();
+    });
+  });
+
   describe("first connection and unhandled errors", () => {
     it("should stay on Connecting instead of flashing Synchronizing on the first connection", () => {
       const { rerenderWith } = renderFunnel(fakeRun({ state: null, liveDevice: null }));
