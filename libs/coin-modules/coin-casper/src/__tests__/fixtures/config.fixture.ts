@@ -1,6 +1,6 @@
-import type { CasperConfig, CasperContext } from "../../types";
+import type { CasperCoinConfig, CasperContext } from "../../config";
 
-export const casperMainnetResolvedConfig: CasperConfig = {
+export const casperMainnetResolvedConfig: CasperCoinConfig = {
   status: { type: "active" },
   name: "Casper",
   unit: { name: "CSPR", code: "CSPR", magnitude: 9 },
@@ -12,7 +12,7 @@ export const casperMainnetResolvedConfig: CasperConfig = {
 
 /** A mock {@link CasperContext} resolving to {@link casperMainnetResolvedConfig}. */
 export const createMockContext = (
-  config: CasperConfig = casperMainnetResolvedConfig,
+  config: CasperCoinConfig = casperMainnetResolvedConfig,
 ): CasperContext => ({
   config: async () => config,
   logger: () => {},

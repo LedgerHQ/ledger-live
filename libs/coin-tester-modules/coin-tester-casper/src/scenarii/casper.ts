@@ -6,7 +6,7 @@ import {
   CASPER_FEES_MOTES,
   CASPER_MINIMUM_VALID_AMOUNT_MOTES,
 } from "@ledgerhq/coin-casper/constants";
-import type { CasperAccount } from "@ledgerhq/coin-casper/types";
+import type { CasperAccount } from "@ledgerhq/live-common/families/casper/types";
 import { deriveUser } from "../casperDevnet";
 import {
   GENESIS_USER_BALANCE_MOTES,

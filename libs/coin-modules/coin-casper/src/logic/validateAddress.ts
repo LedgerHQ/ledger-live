@@ -1,13 +1,5 @@
 import type { AddressValidationCurrencyParameters } from "@ledgerhq/coin-module-framework/api/types";
-import { Account } from "@ledgerhq/types-live";
 import { KeyAlgorithm, PublicKey } from "casper-js-sdk";
-
-export const getAddress = (
-  a: Account,
-): {
-  address: string;
-  derivationPath: string;
-} => ({ address: a.freshAddress, derivationPath: a.freshAddressPath });
 
 export function isAddressValid(pubKey: string): boolean {
   const checksummed = pubKey.toLowerCase() !== pubKey && pubKey.toUpperCase() !== pubKey;

@@ -1,7 +1,7 @@
 import { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
 import { Account } from "@ledgerhq/types-live";
 import { signMessage } from "./hw-signMessage";
-import { CasperSigner, CasperSignature } from "./types";
+import type { CasperSigner, CasperSignature } from "./types";
 
 describe("hw-signMessage", () => {
   // Test fixtures

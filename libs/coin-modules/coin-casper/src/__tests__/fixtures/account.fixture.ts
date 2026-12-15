@@ -1,4 +1,3 @@
-import { encodeAccountId } from "@ledgerhq/ledger-wallet-framework/account/index";
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
 import { Account } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
@@ -45,12 +44,3 @@ export const createMockAccount = (options?: Partial<Account>): Account => {
 
   return { ...account, ...options };
 };
-
-export const createMockAccountId = (address = TEST_ADDRESSES.SECP256K1): string =>
-  encodeAccountId({
-    type: "js",
-    version: "2",
-    currencyId: "casper",
-    xpubOrAddress: address,
-    derivationMode: "casper_wallet",
-  });

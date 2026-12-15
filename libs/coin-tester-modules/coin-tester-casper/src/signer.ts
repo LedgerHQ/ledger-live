@@ -1,5 +1,8 @@
 import { KeyAlgorithm, PrivateKey, byteHash } from "casper-js-sdk";
-import type { CasperGetAddrResponse, CasperSigner } from "@ledgerhq/coin-casper/types";
+import type {
+  CasperGetAddrResponse,
+  CasperSigner,
+} from "@ledgerhq/live-common/families/casper/types";
 
 const APDU_SUCCESS = 0x9000;
 

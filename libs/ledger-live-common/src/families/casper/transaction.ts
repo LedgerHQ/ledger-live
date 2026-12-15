@@ -9,7 +9,7 @@ import {
 } from "@ledgerhq/ledger-wallet-framework/serialization";
 import type { Account } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
-import type { Transaction, TransactionRaw } from "../types";
+import type { Transaction, TransactionRaw } from "./types";
 
 export const formatTransaction = (
   { recipient, useAllAmount, amount }: Transaction,

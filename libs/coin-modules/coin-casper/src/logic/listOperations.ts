@@ -6,7 +6,7 @@ import type {
 import { log } from "@ledgerhq/logs";
 import { fetchTxsPage } from "../network/api";
 import { ITxnHistoryData, TransferArgs } from "../types/network";
-import type { CasperContext } from "../types/config";
+import type { CasperContext } from "../config";
 import { casperAccountHashFromPublicKey } from "./validateAddress";
 
 type NativeTransfer = ITxnHistoryData & { args: TransferArgs };

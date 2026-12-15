@@ -1,6 +1,9 @@
-import { Transaction } from "casper-js-sdk";
-import { CasperSigner } from "../types";
-import { addressFromDeviceResponse, tagSignature } from "./deviceResponse";
+import {
+  addressFromDeviceResponse,
+  getSigningPayload,
+  tagSignature,
+} from "@ledgerhq/coin-casper/logic";
+import type { CasperSigner } from "./types";
 
 export type CasperFrameworkSigner = {
   getAddress(
@@ -29,9 +32,7 @@ export function createFrameworkSigner(signer: CasperSigner): CasperFrameworkSign
       return { path, address, publicKey: address };
     },
     async signTransaction(path, txJson) {
-      // `craftTransaction` returns JSON, not the hex the framework's other families sign.
-      const txBytes = Transaction.fromJSON(txJson).toBytes();
-      const { signatureRS } = await signer.sign(path, Buffer.from(txBytes));
+      const { signatureRS } = await signer.sign(path, getSigningPayload(txJson));
       return tagSignature(signatureRS);
     },
   };
