@@ -1,4 +1,8 @@
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
+import {
+  getDerivationScheme,
+  runDerivationScheme,
+} from "@ledgerhq/ledger-wallet-framework/derivation";
 import type { DerivationMode } from "@ledgerhq/types-live";
 import { TEST_LOGGER } from "./__tests__/fixtures/coinConfig";
 import { mockSigner } from "./fixtures/common.fixtures";
@@ -64,23 +68,107 @@ describe("bitcoin address resolver", () => {
     expect(result).toEqual({ address: ADDRESS, path: PATH, publicKey: PUBLIC_KEY });
   });
 
-  it.each<[DerivationMode, AddressFormat]>([
-    ["", "legacy"],
-    ["segwit", "p2sh"],
-    ["native_segwit", "bech32"],
-    ["taproot", "bech32m"],
+  it.each<[DerivationMode, string, AddressFormat]>([
+    ["", "44'/0'/0'/0/0", "legacy"],
+    ["segwit", "49'/0'/0'/0/0", "p2sh"],
+    ["native_segwit", "84'/0'/0'/0/0", "bech32"],
+    ["taproot", "86'/0'/0'/0/0", "bech32m"],
   ])(
-    "asks the signer for the %j derivation mode on the given path in the %s format",
-    async (derivationMode, format) => {
+    "asks the signer for the %j derivation mode on the path %s in the %s format",
+    async (derivationMode, path, format) => {
       const { signerContext, calls } = signerReturning(derivedAddress);
 
       await resolver(signerContext, TEST_LOGGER)("device", {
         currency: bitcoin,
-        path: PATH,
+        path,
         derivationMode,
       });
 
-      expect(calls).toEqual([[PATH, { verify: false, format }]]);
+      expect(calls).toEqual([[path, { verify: false, format }]]);
+    },
+  );
+
+  describe("without a derivation mode", () => {
+    it.each<[string, AddressFormat]>([
+      ["44'/0'/0'/0/0", "legacy"],
+      ["49'/0'/0'/0/0", "p2sh"],
+      ["84'/0'/0'/0/0", "bech32"],
+      ["86'/0'/0'/0/0", "bech32m"],
+      ["m/84'/0'/0'/0/0", "bech32"],
+      ["84h/0h/0h/0/0", "bech32"],
+      ["m/86h/0h/0h/0/0", "bech32m"],
+    ])("derives the format of path %s from its purpose: %s", async (path, format) => {
+      const { signerContext, calls } = signerReturning(derivedAddress);
+
+      await resolver(signerContext, TEST_LOGGER)("device", { currency: bitcoin, path });
+
+      expect(calls).toEqual([[path, { verify: false, format }]]);
+    });
+
+    it("falls back to legacy when the purpose is not recognized", async () => {
+      const { signerContext, calls } = signerReturning(derivedAddress);
+
+      await resolver(signerContext, TEST_LOGGER)("device", { currency: bitcoin, path: "1'/0'/0'" });
+
+      expect(calls).toEqual([["1'/0'/0'", { verify: false, format: "legacy" }]]);
+    });
+  });
+
+  it("falls back to the format of the derivation mode when the purpose is not recognized", async () => {
+    const { signerContext, calls } = signerReturning(derivedAddress);
+
+    await resolver(signerContext, TEST_LOGGER)("device", {
+      currency: bitcoin,
+      path: "1'/0'/0'",
+      derivationMode: "native_segwit",
+    });
+
+    expect(calls).toEqual([["1'/0'/0'", { verify: false, format: "bech32" }]]);
+  });
+
+  it("keeps the cashaddr format of the cashaddr derivation mode on a purpose 44 path", async () => {
+    const { signerContext, calls } = signerReturning(derivedAddress);
+
+    await resolver(signerContext, TEST_LOGGER)("device", {
+      currency: bitcoin,
+      path: "44'/145'/0'/0/0",
+      derivationMode: "cashaddr",
+    });
+
+    expect(calls).toEqual([["44'/145'/0'/0/0", { verify: false, format: "cashaddr" }]]);
+  });
+
+  it("forces cashaddr over the purpose of the path", async () => {
+    const { signerContext, calls } = signerReturning(derivedAddress);
+
+    await resolver(signerContext, TEST_LOGGER)("device", {
+      currency: bitcoin,
+      path: "44'/145'/0'/0/0",
+      derivationMode: "",
+      forceFormat: "cashaddr",
+    });
+
+    expect(calls).toEqual([["44'/145'/0'/0/0", { verify: false, format: "cashaddr" }]]);
+  });
+
+  it.each<DerivationMode>(["", "unsplit", "segwit", "segwit_unsplit", "native_segwit", "taproot"])(
+    "picks the same format from the path of the %j derivation mode as from the mode itself",
+    async derivationMode => {
+      const path = runDerivationScheme(
+        getDerivationScheme({ derivationMode, currency: bitcoin }),
+        bitcoin,
+      );
+      const fromPath = signerReturning(derivedAddress);
+      const fromMode = signerReturning(derivedAddress);
+
+      await resolver(fromPath.signerContext, TEST_LOGGER)("device", { currency: bitcoin, path });
+      await resolver(fromMode.signerContext, TEST_LOGGER)("device", {
+        currency: bitcoin,
+        path,
+        derivationMode,
+      });
+
+      expect(fromPath.calls).toEqual(fromMode.calls);
     },
   );
 
@@ -95,6 +183,31 @@ describe("bitcoin address resolver", () => {
     });
 
     expect(calls).toEqual([[PATH, { verify: true, format: "bech32" }]]);
+  });
+
+  it("lets the path purpose win over a contradicting derivation mode", async () => {
+    const { signerContext, calls } = signerReturning(derivedAddress);
+
+    await resolver(signerContext, TEST_LOGGER)("device", {
+      currency: bitcoin,
+      path: "84'/0'/0'/0/0",
+      derivationMode: "taproot",
+    });
+
+    expect(calls).toEqual([["84'/0'/0'/0/0", { verify: false, format: "bech32" }]]);
+  });
+
+  it("rejects an unknown forced format instead of showing another address", async () => {
+    const { signerContext, calls } = signerReturning(derivedAddress);
+
+    await expect(
+      resolver(signerContext, TEST_LOGGER)("device", {
+        currency: bitcoin,
+        path: PATH,
+        forceFormat: "unknown",
+      }),
+    ).rejects.toThrow("Unsupported address format unknown");
+    expect(calls).toEqual([]);
   });
 
   it("forces the requested format over the one of the derivation mode", async () => {
