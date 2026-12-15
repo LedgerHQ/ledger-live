@@ -51,7 +51,11 @@ import {
 //
 // config_stacks_generic_bridge=false falls back to the legacy bridge for incident recovery
 // (LIVE-36417); takes effect after app restart or clearBridgeCache("stacks").
+//
+// config_filecoin_generic_bridge is read only once filecoin is in genericCoinFrameworkFamilies.json;
+// until then the family list alone decides the route.
 const genericBridgeConfigKeys: Record<string, string> = {
+  filecoin: "config_filecoin_generic_bridge",
   near: "config_near_generic_bridge",
   stacks: "config_stacks_generic_bridge",
 };
