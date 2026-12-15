@@ -10,12 +10,14 @@ type SendRecipientPatchInput = Readonly<{
   destinationTag?: string;
 }>;
 
+type MemoPatchInput = string | number | null | undefined;
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
 const COSMOS_MEMO_KIND = "text";
 
-export function cosmosMemoPatch(value: string | number | null | undefined): {
+export function cosmosMemoPatch(value: MemoPatchInput): {
   memoType: string | null;
   memoValue: string | undefined;
 } {
@@ -28,13 +30,25 @@ const STACKS_MEMO_KIND = "memo";
 
 // Stacks keeps `memo` for its legacy bridge (the `config_stacks_generic_bridge` fallback), while the
 // generic bridge only reads `memoType`/`memoValue`, so every Stacks memo site sets all three.
-export function stacksMemoPatch(value: string | number | null | undefined): {
+export function stacksMemoPatch(value: MemoPatchInput): {
   memo: string | undefined;
   memoType: string | null;
   memoValue: string | undefined;
 } {
   const memo = value === undefined || value === null || value === "" ? undefined : String(value);
   return { memo, memoType: memo ? STACKS_MEMO_KIND : null, memoValue: memo };
+}
+
+const ALGORAND_MEMO_KIND = "note";
+
+// Algorand keeps `memo` for its legacy bridge, while the generic bridge only reads `memoType`/`memoValue`.
+export function algorandMemoPatch(value: MemoPatchInput): {
+  memo: string | undefined;
+  memoType: string | null;
+  memoValue: string | undefined;
+} {
+  const memo = value === undefined || value === null || value === "" ? undefined : String(value);
+  return { memo, memoType: memo ? ALGORAND_MEMO_KIND : null, memoValue: memo };
 }
 
 const memoApplicationRegistry: Record<string, MemoApplicationFn> = {
@@ -57,6 +71,7 @@ const memoApplicationRegistry: Record<string, MemoApplicationFn> = {
   stellar: (memo, type) => ({ memoValue: memo, memoType: type }),
   cosmos: memo => cosmosMemoPatch(memo),
   stacks: memo => stacksMemoPatch(memo),
+  algorand: memo => algorandMemoPatch(memo),
   ton: (memo, _type, transaction) => {
     const currentComment = isRecord(transaction.comment) ? transaction.comment : {};
     return {
