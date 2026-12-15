@@ -17,7 +17,7 @@ import IconChartLine from "~/renderer/icons/ChartLine";
 import DelegateIcon from "~/renderer/icons/Delegate";
 import { openURL } from "~/renderer/linking";
 import { useLocalizedUrl } from "~/renderer/hooks/useLocalizedUrls";
-import { useViewStakePositionDetails } from "../useViewStakePositionDetails";
+import { EXIT_INTENT_BY_MODAL, useViewStakePositionDetails } from "../useViewStakePositionDetails";
 import { useSolanaEarnEntry } from "../useSolanaEarnEntry";
 import { Header } from "./Header";
 import { Row } from "./Row";
@@ -54,8 +54,15 @@ const Delegation = ({ account }: { account: SolanaAccount }) => {
       }),
     );
   }, [account, dispatch, startEarning]);
+  const viewDetails = useViewStakePositionDetails(account);
   const onRedirect = useCallback(
     (stakeWithMeta: SolanaStakeWithMeta, modalName: DelegateModalName) => {
+      const exitIntent = EXIT_INTENT_BY_MODAL[modalName];
+      const { positionId } = stakeWithMeta.stake;
+      if (exitIntent && positionId && viewDetails) {
+        viewDetails(positionId, exitIntent);
+        return;
+      }
       dispatch(
         openModal(modalName, {
           account,
@@ -63,9 +70,8 @@ const Delegation = ({ account }: { account: SolanaAccount }) => {
         }),
       );
     },
-    [account, dispatch],
+    [account, dispatch, viewDetails],
   );
-  const viewDetails = useViewStakePositionDetails(account);
   const onViewDetails = useCallback(
     ({ stake }: SolanaStakeWithMeta) => {
       if (stake.positionId) viewDetails?.(stake.positionId);

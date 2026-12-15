@@ -33,7 +33,6 @@ export default defineConfig({
         "src/screens/Settings/Developer/**/*",
         "src/mvvm/features/**/Debug/**/*",
         "src/screens/FeatureFlagsSettings/**/*",
-        "src/components/AnalyticsConsole/**/*",
         "src/mvvm/features/Settings/screens/Experimental/**/*",
         "src/components/PerformanceConsole/**/*",
         "src/components/CustomImage/TestImage.tsx",

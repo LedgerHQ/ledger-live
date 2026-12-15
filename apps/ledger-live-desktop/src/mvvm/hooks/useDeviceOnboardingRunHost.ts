@@ -10,11 +10,12 @@ export function useDeviceOnboardingRunHost(run: OnboardingRun<Device>) {
     hasSession: run.device !== null,
     send: run.send,
   });
-  useFirmwareUpdateHandoverAdapter({
+  const { close } = useFirmwareUpdateHandoverAdapter({
     device: run.liveDevice,
     machineState: run.state,
     currentSessionId: run.device?.sessionId ?? null,
     send: run.send,
     onReconnectRequired: run.reconnectAfterUpdate,
   });
+  return { closeFirmwareHandover: close };
 }

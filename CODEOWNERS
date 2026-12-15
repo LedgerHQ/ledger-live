@@ -205,6 +205,7 @@ domain/api/ofac/                                         @ledgerhq/wallet-xp
 /shared/ui-info-state/                                   @ledgerhq/wallet-xp
 /shared/ui-queued-bottom-sheet/                          @ledgerhq/wallet-xp
 /shared/ui-app-unavailable/                              @ledgerhq/wallet-xp
+/shared/ui-floating-button/                              @ledgerhq/wallet-xp
 /shared/trend/                                           @ledgerhq/wallet-xp
 
 # Wallet — devtools
@@ -341,7 +342,6 @@ devtools/account-source-portfolio/                       @ledgerhq/wallet-xp
 /shared/api-services/src/services/portfolio/             @ledgerhq/wallet-xp
 /shared/clipboard/                                       @ledgerhq/wallet-xp
 /shared/network-status/                                  @ledgerhq/wallet-xp
-/shared/ui-list-reorder/                                 @ledgerhq/wallet-xp
 /shared/ui-qr-code/                                      @ledgerhq/wallet-xp
 
 libs/ethereum-provider/                                  @ledgerhq/coin-integration
@@ -518,6 +518,7 @@ libs/deeplink-module/                                    @ledgerhq/coin-integrat
 libs/test-utils/                                         @ledgerhq/coin-integration
 apps/ledger-live-mobile/src/mvvm/features/Web3Hub/    @ledgerhq/coin-integration
 apps/ledger-live-mobile/src/mvvm/features/WalletApiSignature/ @ledgerhq/coin-integration
+apps/ledger-live-desktop/src/mvvm/features/WalletApiSignature/ @ledgerhq/coin-integration
 apps/ledger-live-desktop/src/renderer/hooks/useDeeplinking/handlers/bridge.handler.ts   @ledgerhq/coin-integration
 apps/ledger-live-desktop/src/renderer/hooks/useDeeplinking/handlers/discover.handler.ts @ledgerhq/coin-integration
 
@@ -559,6 +560,7 @@ apps/ledger-live-desktop/src/mvvm/features/Settings/sections/connectNewDeviceToo
 apps/ledger-live-mobile/src/screens/MyLedger*/             	       @ledgerhq/live-devices
 apps/ledger-live-mobile/src/mvvm/features/FirmwareUpdate/       @ledgerhq/live-devices
 apps/ledger-live-mobile/src/mvvm/features/OsUpdate/             @ledgerhq/live-devices
+apps/ledger-live-desktop/src/mvvm/features/OsUpdate/            @ledgerhq/live-devices
 apps/ledger-live-mobile/src/mvvm/features/MyWallet/views/MyWalletDeviceList/ @ledgerhq/live-devices
 apps/ledger-live-mobile/src/mvvm/features/MyWallet/__integrations__/MyWalletDeviceList.integration.test.tsx @ledgerhq/live-devices
 apps/ledger-live-mobile/ios/BluetoothHelperModule.swift            @ledgerhq/live-devices
@@ -802,6 +804,7 @@ mise.toml                                             @ledgerhq/platform
 .agents/skills/e2e-desktop-onboard/            @ledgerhq/qaa
 .agents/skills/e2e-earn/                       @ledgerhq/qaa
 .agents/skills/e2e-mobile-add-or-update/       @ledgerhq/qaa
+.agents/skills/e2e-mobile-detox-wdio-review/   @ledgerhq/qaa
 .agents/skills/e2e-mobile-onboard/             @ledgerhq/qaa
 .agents/skills/e2e-swap/                       @ledgerhq/qaa
 

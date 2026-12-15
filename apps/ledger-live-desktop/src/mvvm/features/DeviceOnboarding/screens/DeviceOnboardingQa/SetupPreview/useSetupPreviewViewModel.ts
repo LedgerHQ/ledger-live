@@ -32,6 +32,7 @@ export function useSetupPreviewViewModel({ onClose }: SetupPreviewProps): SetupP
   const [check, setCheck] = useState<PreviewCheck>("none");
   const [dialogOnTop, setDialogOnTop] = useState<PreviewToggle>("off");
   const [recoveryKeySupport, setRecoveryKeySupport] = useState<PreviewToggle>("on");
+  const [counterfeitWarning, setCounterfeitWarning] = useState<PreviewToggle>("on");
 
   const machineStates = useMemo(
     () =>
@@ -59,7 +60,6 @@ export function useSetupPreviewViewModel({ onClose }: SetupPreviewProps): SetupP
     screens,
     screen,
     onScreenChange: setScreen,
-    onStartFromIntro: () => setScreen("setup"),
     models,
     modelId,
     onModelChange: setModelId,
@@ -73,6 +73,14 @@ export function useSetupPreviewViewModel({ onClose }: SetupPreviewProps): SetupP
     onCheckChange: setCheck,
     dialogOnTop,
     onDialogOnTopChange: setDialogOnTop,
+    counterfeitWarning,
+    onCounterfeitWarningChange: setCounterfeitWarning,
+    intro: {
+      deviceModelId: modelId,
+      counterfeitWarningEnabled: counterfeitWarning === "on",
+      suspendSheets: dialogOnTop === "on",
+      onFinish: () => setScreen("setup"),
+    },
     setup: stage
       ? {
           device,

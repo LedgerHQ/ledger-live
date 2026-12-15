@@ -19,5 +19,10 @@ export const fetchAgentIntentIdentity =
       logger.error("Agent Intent identity read failed", error);
       return;
     }
+    if (typeof stored === "string") {
+      // main kept a ciphertext it could not decrypt: Agent Intent stays unavailable until a reset.
+      logger.error("Agent Intent identity unreadable after the unlock");
+      return;
+    }
     dispatch(importAgentIntentIdentity(stored));
   };

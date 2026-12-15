@@ -12,7 +12,7 @@ import {
   type ChecksTracking,
   checksScreenForPhase,
   deviceLockedState,
-  isDeviceOffDuringChecks,
+  isDeviceOffWhileHeld,
   lastSavedStepName,
   phaseOf,
   unseededChecksTracking,
@@ -87,7 +87,7 @@ function connectWhenIdle(
 export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelModel {
   const dmk = useDeviceManagementKit();
   const allKnownDevices = useSelector(knownDevicesSelector);
-  const { pairedDeviceId, wasReadOnlyAtEntry } = useRoute<FunnelRoute>().params;
+  const { pairedDeviceId, wasReadOnlyAtEntry, lockedAtStartup } = useRoute<FunnelRoute>().params;
   const knownDevices = useMemo(
     () => selectPairedKnownDevices(allKnownDevices, pairedDeviceId),
     [allKnownDevices, pairedDeviceId],
@@ -99,7 +99,9 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
   const onboarding = useDeviceOnboardingSession();
   const started = useRef(false);
   const dismissRestoreRef = useRef<(() => void) | null>(null);
-  const [heldState, setHeldState] = useState<HeldState | null>(null);
+  const [heldState, setHeldState] = useState<HeldState | null>(
+    lockedAtStartup ? { state: deviceLockedState, afterLock: true } : null,
+  );
   const dismissRestore = useCallback(() => {
     const dismiss = dismissRestoreRef.current;
     if (!dismiss) return false;
@@ -116,9 +118,9 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
   const locked = machineState === deviceLockedState;
   const holdingLockedScreen = isHoldingLockedScreen(machineState, heldState);
   const returningFromFirmwareUpdate = onboarding.context?.returningFromFirmwareUpdate === true;
-  const deviceOffDuringChecks = isDeviceOffDuringChecks({
+  const deviceOffDuringChecks = isDeviceOffWhileHeld({
     machineState,
-    heldMachineState: heldState?.state ?? null,
+    held: heldState,
     onboardedOnEntry,
     hasLiveDevice: onboarding.liveDevice !== null,
     returningFromFirmwareUpdate,

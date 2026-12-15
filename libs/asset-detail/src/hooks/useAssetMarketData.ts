@@ -37,6 +37,7 @@ export function useAssetMarketData({
 
   const {
     data: marketFromHook,
+    currentData: currentMarket,
     isLoading: isLoadingMarket,
     isError: isErrorMarket,
   } = useGetCurrencyDataQuery(currencyQueryArgs, {
@@ -113,7 +114,7 @@ export function useAssetMarketData({
 
   return {
     marketCurrencyData,
-    marketId: marketFromHook?.id ?? dadaMarket?.id ?? resolveCoingeckoIdForIdsQuery(knownMarketId),
+    marketId: currentMarket?.id ?? dadaMarket?.id ?? resolveCoingeckoIdForIdsQuery(knownMarketId),
     ledgerCurrencyFromDada,
     ledgerIds,
     isLoading: isLoadingMarket || isLoadingDada || (!!dadaMarket && rateStatus === "loading"),

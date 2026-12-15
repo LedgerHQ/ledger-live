@@ -1,11 +1,13 @@
 import { deviceLockedState } from "./deviceLocked";
 
+export const readingState = "readingState";
+
 export type HeldState = Readonly<{ state: string; afterLock: boolean }>;
 
 export function isHoldingLockedScreen(machineState: string | null, held: HeldState | null) {
   return (
     machineState === deviceLockedState ||
-    (machineState === "readingState" && held?.afterLock === true)
+    (machineState === readingState && held?.afterLock === true)
   );
 }
 

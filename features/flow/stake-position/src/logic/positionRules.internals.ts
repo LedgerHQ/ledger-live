@@ -29,7 +29,6 @@ export function getPositionNotice({
   canStake,
   canWithdraw,
 }: StakePositionSnapshot): StakePositionChainNotice | null {
-  if (state === "deactivating") return "deactivating";
   const action = EXIT_ACTION_BY_STATE[state];
   const isControlledElsewhere =
     (action === "deactivate" && !canStake) || (action === "withdraw" && !canWithdraw);

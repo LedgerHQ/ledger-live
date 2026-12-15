@@ -29,7 +29,8 @@ import { isFullscreenOverlayRoute, isWallet40Page } from "LLD/components/Page/ut
 import { useIsAccountDetailPage } from "LLD/features/AccountDetail/hooks/useIsAccountDetailPage";
 import { useIsNewSettingsPage } from "LLD/features/Settings/hooks/useIsNewSettingsPage";
 import { useNewSettingsIdentify } from "LLD/features/Settings/hooks/useNewSettingsIdentify";
-import AnalyticsConsole from "LLD/components/AnalyticsConsole";
+import { AnalyticsConsole } from "@features/flow-settings-debug";
+import { webview } from "~/renderer/bridge";
 import ThemeConsole from "~/renderer/components/ThemeConsole";
 import DebugMock from "~/renderer/components/debug/DebugMock";
 import DebugSkeletons from "~/renderer/components/debug/DebugSkeletons";
@@ -504,7 +505,9 @@ export default function Default() {
         </AppVersionBlocker>
       </AppAvailability>
 
-      {analyticsConsoleActive ? <AnalyticsConsole /> : null}
+      {analyticsConsoleActive ? (
+        <AnalyticsConsole subscribeWalletAppEvents={webview.onAnalyticsEvent} />
+      ) : null}
       {themeConsoleActive || process.env.DEBUG_THEME ? <ThemeConsole /> : null}
     </>
   );

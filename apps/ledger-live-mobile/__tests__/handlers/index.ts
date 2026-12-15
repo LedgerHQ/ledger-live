@@ -4,6 +4,7 @@ import cryptoIconsHandlers from "./crypto-icons";
 import supportedCvsHandlers from "./supportedCvs";
 import cantonHandlers from "./canton";
 import calHandlers from "./cal";
+import assetInfoHandlers from "./assetInfo";
 import dadaHandlers from "../../src/mocks/dada/handler";
 
 export default [
@@ -13,5 +14,6 @@ export default [
   ...supportedCvsHandlers,
   ...cantonHandlers,
   ...calHandlers,
+  ...assetInfoHandlers,
   ...dadaHandlers,
 ];

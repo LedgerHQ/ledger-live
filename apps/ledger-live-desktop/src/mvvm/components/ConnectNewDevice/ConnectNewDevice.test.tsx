@@ -10,6 +10,7 @@ import {
 } from "@ledgerhq/live-dmk-desktop";
 import type { SelectableDevice } from "@ledgerhq/live-dmk-shared";
 import { DeviceModelId } from "@ledgerhq/types-devices";
+import { track } from "@shared/analytics";
 import { act } from "@testing-library/react";
 import { Subject } from "rxjs";
 import { render, screen } from "tests/testSetup";
@@ -35,6 +36,17 @@ const device = {
   name: "Stax 1A2B",
 };
 
+const connectionResult = {
+  sessionId: "session-id",
+  connectedDevice: {
+    id: "stax-id",
+    modelId: "stax",
+    name: "Stax 1A2B",
+    type: "USB",
+    transport: "WEB-HID",
+  },
+} as unknown as Parameters<ConnectNewDeviceInput["onConnected"]>[0];
+
 const selectableDevice = (id: string, name: string): SelectableDevice => ({
   key: id,
   device: { ...device, id, name },
@@ -47,7 +59,9 @@ const setupTest = () => {
   jest.mocked(connectNewDevice).mockReturnValue(states);
   const onConnected = jest.fn();
   const onClose = jest.fn();
-  const view = render(<ConnectNewDevice onConnected={onConnected} onClose={onClose} />);
+  const view = render(
+    <ConnectNewDevice sourceFlow="onboarding" onConnected={onConnected} onClose={onClose} />,
+  );
   const input = (): ConnectNewDeviceInput => jest.mocked(connectNewDevice).mock.calls[0][0];
   const emit = (state: ConnectNewDeviceUIState) => act(() => states.next(state));
 
@@ -96,15 +110,37 @@ describe("ConnectNewDevice", () => {
     // WHEN
     emit({ type: ConnectNewDeviceUIStateTypes.Connected, device });
     emit({ type: ConnectNewDeviceUIStateTypes.Done, device });
-    const result = { sessionId: "session-id" } as Parameters<
-      ConnectNewDeviceInput["onConnected"]
-    >[0];
-    input().onConnected(result);
+    input().onConnected(connectionResult);
 
     // THEN
     expect(screen.getByText("Connected to Ledger Stax")).toBeVisible();
     expect(onConnected).toHaveBeenCalledTimes(1);
-    expect(onConnected).toHaveBeenCalledWith(result);
+    expect(onConnected).toHaveBeenCalledWith(connectionResult);
+  });
+
+  it("GIVEN a device whose model is not known WHEN the flow is done THEN it should send device_connected with isNewDevice true", () => {
+    // GIVEN
+    const { input } = setupTest();
+
+    // WHEN
+    input().onConnected(connectionResult);
+
+    // THEN
+    expect(
+      jest.mocked(track).mock.calls.filter(([eventName]) => eventName === "device_connected"),
+    ).toEqual([
+      [
+        "device_connected",
+        {
+          sourceFlow: "onboarding",
+          deviceUxV2: true,
+          isNewDevice: true,
+          modelId: DeviceModelId.stax,
+          transport: "usb",
+          matchedDevice: DeviceModelId.stax,
+        },
+      ],
+    ]);
   });
 
   it("GIVEN a connection error WHEN the user retries THEN it should retry the connection", async () => {

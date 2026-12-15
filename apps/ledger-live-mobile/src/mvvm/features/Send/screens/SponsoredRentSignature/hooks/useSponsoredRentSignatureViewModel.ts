@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { log } from "@ledgerhq/logs";
-import { createIntent } from "@features/platform-device-intent";
+import { createIntent, type ExecutorState } from "@features/platform-device-intent";
 import { getMainAccount } from "@ledgerhq/live-common/account/index";
 import { FlowName } from "@ledgerhq/live-common/device-action/utils";
 import type { EnergyRentOrder } from "@ledgerhq/live-common/bridge/generic-coin-framework/sponsored";
@@ -39,6 +39,7 @@ export type SponsoredRentSignatureViewModel = Readonly<{
   craftingLabel: string;
   cancelLabel: string;
   intentExtraProps: RentSignatureExtraProps;
+  onExecutorStateChanged: (executorState: ExecutorState) => void;
   onIntentJobStateChanged: (jobState: SignRawTransactionIntentJobState) => void;
   onIntentJobError: (error: unknown) => void;
   onUserCancel: () => void;
@@ -137,9 +138,16 @@ export function useSponsoredRentSignatureViewModel(): SponsoredRentSignatureView
     actions.reset();
   }, [actions, stopSigning]);
 
+  const [deviceName, setDeviceName] = useState("");
+  const onExecutorStateChanged = useCallback((executorState: ExecutorState) => {
+    if (executorState.type === "executingIntent") {
+      setDeviceName(executorState.connectionResult.compatDeviceName);
+    }
+  }, []);
+
   const intentExtraProps = useMemo<RentSignatureExtraProps>(
-    () => ({ providerName, termsUrl: providerTermsUrl }),
-    [providerName, providerTermsUrl],
+    () => ({ providerName, termsUrl: providerTermsUrl, deviceName }),
+    [providerName, providerTermsUrl, deviceName],
   );
 
   const currentInitialization = deviceInitialization?.order === order ? deviceInitialization : null;
@@ -159,6 +167,7 @@ export function useSponsoredRentSignatureViewModel(): SponsoredRentSignatureView
     craftingLabel: t("send.newSendFlow.sponsoredRentSignature.crafting"),
     cancelLabel: t("send.newSendFlow.sponsoredFailure.cancel"),
     intentExtraProps,
+    onExecutorStateChanged,
     onIntentJobStateChanged,
     onIntentJobError,
     onUserCancel,

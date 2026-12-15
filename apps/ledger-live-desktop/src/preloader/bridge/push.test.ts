@@ -65,6 +65,18 @@ describe("preload push bridge", () => {
         message: "{}",
       },
     },
+    {
+      name: "webview.onAnalyticsEvent",
+      channel: CHANNELS.webviewAnalyticsEvent,
+      subscribe: (callback: (payload: unknown) => void): Unsubscribe =>
+        webview.onAnalyticsEvent(callback),
+      payload: {
+        eventName: "Swap Clicked",
+        eventProperties: { provider: "changelly" },
+        manifestId: "swap-live-app",
+        timestamp: 1700000000000,
+      },
+    },
   ])("$name", ({ channel, subscribe, payload }) => {
     it("should deliver the payload only, never the IPC event", () => {
       const callback = jest.fn();

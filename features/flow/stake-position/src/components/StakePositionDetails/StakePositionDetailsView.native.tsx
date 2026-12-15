@@ -83,6 +83,7 @@ export function StakePositionDetailsView({
                 <Button
                   appearance="gray"
                   size="sm"
+                  loading={exitAction.isPending}
                   disabled={exitAction.isDisabled}
                   onPress={onSelectExitAction}
                 >

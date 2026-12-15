@@ -132,6 +132,19 @@ describe("useSignatureExecutorViewModel", () => {
     expect(result.current.isSigned).toBe(true);
   });
 
+  it("names the connected device once the executor runs the intent", () => {
+    const { result } = renderHook(() => useSignatureExecutorViewModel());
+
+    act(() =>
+      result.current.onExecutorStateChanged({
+        type: "executingIntent",
+        connectionResult: { compatDeviceName: "Lily's Flex" },
+      } as never),
+    );
+
+    expect(result.current.intentExtraProps.deviceName).toBe("Lily's Flex");
+  });
+
   it("goes back to the step before signature when the user closes the executor", () => {
     const { result } = renderHook(() => useSignatureExecutorViewModel());
 

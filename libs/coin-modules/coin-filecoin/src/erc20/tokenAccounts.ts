@@ -8,7 +8,6 @@ import { mergeOps } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import { log } from "@ledgerhq/logs";
 import { Account, Operation, TokenAccount } from "@ledgerhq/types-live";
-import cbor from "@zondax/cbor";
 import BigNumber from "bignumber.js";
 import { ethers } from "ethers";
 import invariant from "invariant";
@@ -189,10 +188,20 @@ export const encodeTxnParams = (abiEncodedParams: string) => {
     throw new Error("Cannot encode empty abi encoded params");
   }
 
-  const buffer = Buffer.from(abiEncodedParams.slice(2), "hex"); // buffer/byte array
-  const dataEncoded = cbor.encode(buffer);
+  const bytes = Buffer.from(abiEncodedParams.slice(2), "hex");
 
-  return dataEncoded.toString("base64");
+  return Buffer.concat([cborByteStringHeader(bytes.length), bytes]).toString("base64");
+};
+
+// CBOR major type 2 (byte string) header, RFC 8949 section 3.1.
+const cborByteStringHeader = (length: number): Buffer => {
+  if (length < 24) return Buffer.from([0x40 | length]);
+  if (length < 0x100) return Buffer.from([0x58, length]);
+  if (length < 0x10000) return Buffer.from([0x59, length >> 8, length & 0xff]);
+  const header = Buffer.alloc(5);
+  header[0] = 0x5a;
+  header.writeUInt32BE(length, 1);
+  return header;
 };
 
 export const abiEncodeTransferParams = (recipient: string, amount: string) => {

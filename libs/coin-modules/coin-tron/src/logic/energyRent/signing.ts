@@ -4,7 +4,7 @@ import { EnergyRentSignatureMismatch, TronifyApiError } from "../../types/errors
 import { recoverDeviceSignature } from "../combine";
 import { decodeRawData, tronTxIdFromRawDataHex } from "../utils";
 import {
-  TRONIFY_PAY_ASSET,
+  parseRentPayCoin,
   payAssetBaseUnits,
   tronifyPayAsset,
   type SponsoredFeeAsset,
@@ -72,18 +72,16 @@ export function reservationDedupKey(paymentTxId: string): string {
   return new BigNumber(hex, 16).plus(0.5).toFixed();
 }
 
-/** What the platform should lock against the payer's USDT until TX-A syncs: the order's rent in USDT
- * base units, rounded up so a sub-unit quote never under-reserves the lock. */
+/** What the platform should lock against the payer's balance until TX-A syncs: the order's rent in
+ * base units of the coin that pays it, rounded up so a sub-unit quote never under-reserves the lock.
+ * It leaves out what the payment itself burns. */
 export function rentPayment(order: EnergyRentOrder): { asset: SponsoredFeeAsset; amount: bigint } {
-  const amount = payAssetBaseUnits(order.payCoinAmt);
-  if (
-    String(order.payCoinCode).toUpperCase() !== TRONIFY_PAY_ASSET.unit.code ||
-    !amount.isFinite() ||
-    !amount.isGreaterThan(0)
-  ) {
+  const payCoin = parseRentPayCoin(order.payCoinCode);
+  const amount = payCoin ? payAssetBaseUnits(order.payCoinAmt, payCoin) : new BigNumber(0);
+  if (!payCoin || !amount.isFinite() || !amount.isGreaterThan(0)) {
     throw new TronifyApiError(
       `Cannot reserve an energy-rent payment of ${order.payCoinAmt} ${String(order.payCoinCode)}`,
     );
   }
-  return { asset: tronifyPayAsset(), amount: BigInt(amount.toFixed()) };
+  return { asset: tronifyPayAsset(payCoin), amount: BigInt(amount.toFixed()) };
 }

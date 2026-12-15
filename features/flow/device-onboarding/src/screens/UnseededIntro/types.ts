@@ -33,13 +33,26 @@ export type UnseededIntroViewProps = Readonly<{
   renderCounterfeitWarning: (props: CounterfeitWarningSlotProps) => ReactNode;
 }>;
 
-/** The web intro: no counterfeit warning, tracking or close button yet. */
+/** The web intro: no tracking or close button yet. */
 export type UnseededIntroWebScreenProps = Readonly<{
+  deviceModelId: DeviceModelId;
+  /** The app decides, from its flag and the device, if a counterfeit warning comes first. */
+  counterfeitWarningEnabled: boolean;
+  /** True while another dialog must show on top. Hides the warning. */
+  suspendSheets?: boolean;
   onFinish: () => void;
 }>;
 
 export type UnseededIntroWebViewProps = Readonly<
-  Pick<UnseededIntroViewProps, "phrases" | "tapLabel" | "actionLabel" | "onAction"> & {
+  Pick<
+    UnseededIntroViewProps,
+    | "phrases"
+    | "tapLabel"
+    | "actionLabel"
+    | "onAction"
+    | "counterfeitWarning"
+    | "renderCounterfeitWarning"
+  > & {
     autoAdvanceMs: number;
   }
 >;
