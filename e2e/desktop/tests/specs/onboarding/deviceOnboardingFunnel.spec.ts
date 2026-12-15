@@ -1,10 +1,7 @@
 import test from "tests/fixtures/mockServerDevice";
 import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import { deviceTagsWithoutLNS } from "tests/utils/tagsUtils";
-import {
-  deviceOnboardingFunnelFlags,
-  FF_POST_ONBOARDING_MOCK_DESKTOP,
-} from "tests/utils/featureFlagUtils";
+import { deviceOnboardingFunnelFlags, FF_DEVICE_ONBOARDING } from "tests/utils/featureFlagUtils";
 import { NO_LAST_SEEN_DEVICE_SETTINGS } from "tests/utils/userdata";
 
 const FUNNEL_TAGS = ["@onboarding", ...deviceTagsWithoutLNS()];
@@ -89,10 +86,11 @@ test.describe("Device onboarding funnel - seeded device, exits applied", () => {
     teamOwner: Team.ENGAGEMENT,
     settings: { ...DEVELOPER_MODE_SETTINGS, ...NO_LAST_SEEN_DEVICE_SETTINGS },
     featureFlags: {
-      ...FF_POST_ONBOARDING_MOCK_DESKTOP,
+      ...FF_DEVICE_ONBOARDING,
       ...deviceOnboardingFunnelFlags({ offerLedgerSync: false }),
     },
     mockDeviceParams: { onboarded: true },
+    osUpToDate: true,
   });
 
   test(
