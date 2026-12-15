@@ -29,7 +29,7 @@ const resources = {
             sources: {
               all: "All",
               wallet: "Wallet",
-              walletApps: "Wallet Apps",
+              walletApps: "Apps",
             },
             empty: {
               noEventsTitle: "No events yet",
