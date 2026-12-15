@@ -191,6 +191,7 @@ export enum ScreenName {
   SendValidationSuccess = "SendValidationSuccess",
   SettingsScreen = "SettingsScreen",
   SettingsSection = "SettingsSection",
+  SettingsHiddenAssets = "SettingsHiddenAssets",
   SignConnectDevice = "SignConnectDevice",
   SignSelectDevice = "SignSelectDevice",
   SignSummary = "SignSummary",

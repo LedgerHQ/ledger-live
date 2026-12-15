@@ -12,8 +12,7 @@ const resources = {
           },
           filterTokenOperationsZeroAmount: {
             title: "Hide transactions if value is 0",
-            description:
-              "Hiding transactions without value can prevent some potential address poisoning attacks on Eth, Polygon, BSC, Tron...",
+            description: "Hiding transactions can prevent address poisoning attacks.",
           },
           hiddenTokens: {
             title: "Hidden assets",

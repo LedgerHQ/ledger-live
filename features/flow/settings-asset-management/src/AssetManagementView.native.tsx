@@ -5,9 +5,8 @@ import { SettingsRow } from "@features/flow-settings";
 import type { AssetManagementViewProps } from "./AssetManagement.types";
 import { AssetManagementRowIcon } from "./components/AssetManagementRowIcon/AssetManagementRowIcon";
 import { withCryptoAssetIcons } from "./components/CryptoAssetIcon/withCryptoAssetIcons";
-import { HiddenTokensSheet } from "./components/HiddenTokensSheet/HiddenTokensSheet";
 
-export function AssetManagementView({ rows, hiddenTokens, testID }: AssetManagementViewProps) {
+export function AssetManagementView({ rows, testID }: AssetManagementViewProps) {
   return (
     <>
       <TrackScreen category="Settings" name="Asset Management" />
@@ -16,7 +15,6 @@ export function AssetManagementView({ rows, hiddenTokens, testID }: AssetManagem
           <SettingsRow key={id} {...row} icon={<AssetManagementRowIcon id={id} />} />
         ))}
       </Box>
-      <HiddenTokensSheet sheet={hiddenTokens} />
     </>
   );
 }

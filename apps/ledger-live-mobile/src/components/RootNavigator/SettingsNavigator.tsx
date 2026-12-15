@@ -110,6 +110,7 @@ import Q3WalletV4TourScreenDebug from "LLM/features/Q3WalletV4Tour/Debug";
 import { SettingsHomeHeaderTitle } from "LLM/features/Settings/components/SettingsHomeHeaderTitle/SettingsHomeHeaderTitle";
 import { SettingsHomeScreen } from "LLM/features/Settings/screens/SettingsHomeScreen";
 import { SettingsSectionScreen } from "LLM/features/Settings/screens/SettingsSectionScreen";
+import { HiddenAssetsScreen } from "LLM/features/Settings/screens/HiddenAssetsScreen";
 import { useSettingsLabels } from "@features/flow-settings";
 import { withNewSettings } from "LLM/features/Settings/screens/legacySettingsScreen";
 import { UnmountOnBlur } from "./utils/UnmountOnBlur";
@@ -193,6 +194,18 @@ export default function SettingsNavigator() {
     [isSettingsHomeEnabled, settingsNavConfig, t],
   );
 
+  const hiddenAssetsOptions = useMemo(
+    (): LumenNativeStackNavigationOptions => ({
+      ...settingsNavConfig,
+      title: t("settings.assetManagement.hiddenTokens.sheetTitle"),
+      lumenNavBar: {
+        density: "expanded",
+        description: t("settings.assetManagement.hiddenTokens.sheetDescription"),
+      },
+    }),
+    [settingsNavConfig, t],
+  );
+
   return (
     <Stack.Navigator screenOptions={stackNavConfig}>
       <Stack.Screen
@@ -213,6 +226,11 @@ export default function SettingsNavigator() {
                 : settingsLabels.sections[section],
           };
         }}
+      />
+      <Stack.Screen
+        name={ScreenName.SettingsHiddenAssets}
+        component={HiddenAssetsScreen}
+        options={hiddenAssetsOptions}
       />
       {LEGACY_SETTINGS_SCREENS.map(({ name, component, legacyTitleKey, newTitleKey, layout }) => (
         <Stack.Screen
