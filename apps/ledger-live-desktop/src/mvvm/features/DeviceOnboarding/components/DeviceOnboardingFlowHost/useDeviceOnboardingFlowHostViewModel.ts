@@ -29,6 +29,7 @@ import {
   type FlowModel,
   type OnboardingDevice,
   type QuitConfirmationModel,
+  type SeededFunnelTracking,
 } from "@features/flow-device-onboarding";
 import { urls } from "~/config/urls";
 import { openURL } from "~/renderer/linking";
@@ -57,7 +58,9 @@ const noTracking: ChecksTracking = {
 /** The tracking plan's platform for Desktop: the app's global `platform` is `desktop`. */
 const FUNNEL_PLATFORM = "lld";
 
-type PauseSetupTracking = Pick<ChecksTracking, "funnelProps" | "trackClick">;
+type PauseSetupTracking = Pick<SeededFunnelTracking, "funnelProps" | "trackClick">;
+
+const pauseSetupPage = { page: onboardingPages.pauseSetupConfirmation };
 
 /** The Pause setup page while the dialog is open, and a click only for its two buttons. */
 function withPauseSetupTracking(
@@ -71,12 +74,12 @@ function withPauseSetupTracking(
       ? onboardingScreen(onboardingPages.pauseSetupConfirmation, funnelProps)
       : null,
     onContinue: () => {
-      trackClick(onboardingButtons.continueSetup);
+      trackClick(onboardingButtons.continueSetup, pauseSetupPage);
       quitConfirmation.onContinue();
     },
     onDismiss: quitConfirmation.onContinue,
     onLeave: () => {
-      trackClick(onboardingButtons.leaveWithoutSaving);
+      trackClick(onboardingButtons.leaveWithoutSaving, pauseSetupPage);
       quitConfirmation.onLeave();
     },
   };

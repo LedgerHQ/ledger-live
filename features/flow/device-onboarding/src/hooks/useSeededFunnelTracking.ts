@@ -16,6 +16,7 @@ import {
   type OnboardingButton,
   type OnboardingPage,
   type SeededResult,
+  type TrackingProps,
 } from "@features/platform-device-onboarding-analytics";
 import type { TrackedScreen, UpdateStep } from "../types";
 import { checksPage } from "../logic/checksPage";
@@ -34,7 +35,8 @@ type Input = Readonly<{
 export type SeededFunnelTracking = Readonly<{
   /** Set only in the seeded funnel: the drawers then send the seeded page names. */
   funnelProps: FunnelProps | null;
-  trackClick: (button: OnboardingButton) => void;
+  /** `extraProps` overrides what the click inherits, such as the `page` of a drawer. */
+  trackClick: (button: OnboardingButton, extraProps?: TrackingProps) => void;
   screensFor: (step: UpdateStep | null) => readonly TrackedScreen[];
   /** Sends the end event of a machine exit. Returns the result the Sync offer screen needs. */
   trackExit: (
@@ -92,8 +94,8 @@ export function useSeededFunnelTracking({
   }, [page, result, trackStarted]);
 
   const trackClick = useCallback(
-    (button: OnboardingButton) => {
-      if (funnelProps) trackOnboardingClick(button, funnelProps);
+    (button: OnboardingButton, extraProps?: TrackingProps) => {
+      if (funnelProps) trackOnboardingClick(button, funnelProps, extraProps);
     },
     [funnelProps],
   );

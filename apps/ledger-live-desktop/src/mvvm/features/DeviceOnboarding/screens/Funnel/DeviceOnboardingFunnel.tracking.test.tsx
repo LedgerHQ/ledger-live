@@ -78,6 +78,14 @@ const trackedEvents = (name: string) =>
     .mock.calls.filter(([event]) => event === name)
     .map(([, properties]) => properties);
 
+const pausePage = "Drawer : Pause setup confirmation";
+
+const clicks = () =>
+  trackedEvents("button_clicked").map(properties => {
+    const { button, page } = properties as { button?: string; page?: string };
+    return { button, page };
+  });
+
 const clickedButtons = () =>
   trackedEvents("button_clicked").map(properties => (properties as { button?: string }).button);
 
@@ -140,7 +148,10 @@ describe("DeviceOnboardingFunnel tracking", () => {
 
       await user.click(screen.getByTestId("device-onboarding-quit-confirmation-continue"));
 
-      expect(clickedButtons()).toEqual(["close", "Continue setup"]);
+      expect(clicks()).toEqual([
+        { button: "close", page: undefined },
+        { button: "Continue setup", page: pausePage },
+      ]);
     });
 
     it("should not send Continue setup when the dialog is closed from its cross", async () => {
@@ -172,7 +183,10 @@ describe("DeviceOnboardingFunnel tracking", () => {
 
       await user.click(screen.getByTestId("device-onboarding-quit-confirmation-leave"));
 
-      expect(clickedButtons()).toEqual(["close", "Leave without saving"]);
+      expect(clicks()).toEqual([
+        { button: "close", page: undefined },
+        { button: "Leave without saving", page: pausePage },
+      ]);
       expect(run.send).toHaveBeenCalledWith({ type: "QUIT" });
     });
   });
