@@ -6,7 +6,7 @@ run-name: >
 # per group, so a newer broadcast run replaces the one already waiting. Other runs never wait.
 concurrency:
   group: >-
-    ${{ (inputs.enable_broadcast || github.event.schedule == '0 3 * * 1') && 'desktop-e2e-broadcast' || format('desktop-e2e-{0}-{1}', github.run_id, inputs.speculos_device || 'nanoSP') }}
+    ${{ ((inputs.enable_broadcast && inputs.run_on_linux) || github.event.schedule == '0 3 * * 1') && 'desktop-e2e-broadcast' || format('desktop-e2e-{0}-{1}', github.run_id, inputs.speculos_device || 'nanoSP') }}
   cancel-in-progress: false
 
 on:
@@ -141,7 +141,7 @@ on:
         required: true
         type: string
       team:
-        description: "Team's tests combined with filter below"
+        description: "Team slug (all, bst, buy-and-sell, coin-integration, earn, engagement, my-ledger-onboarding, perps, predictions, swap, wallet-xp), combined with test_filter"
         required: false
         type: string
         default: all
@@ -287,9 +287,19 @@ jobs:
           RUN_ON_LINUX: ${{ toJSON(inputs.run_on_linux) != 'false' }}
           RUN_ON_MACOS: ${{ inputs.run_on_macos || false }}
           RUN_ON_WINDOWS: ${{ inputs.run_on_windows || false }}
+          IS_DUAL: ${{ steps.parse.outputs.is_dual }}
+          ENABLE_BROADCAST: ${{ inputs.enable_broadcast || false }}
         run: |
           if [ "$RUN_ON_LINUX" != "true" ] && [ "$RUN_ON_MACOS" != "true" ] && [ "$RUN_ON_WINDOWS" != "true" ]; then
             echo "::error::Pick at least one of run_on_linux, run_on_macos and run_on_windows."
+            exit 1
+          fi
+          if [ "$RUN_ON_LINUX" != "true" ] && [ "$IS_DUAL" = "true" ]; then
+            echo "::error::nanoSP and stax runs on Linux only. Turn on run_on_linux or pick one device."
+            exit 1
+          fi
+          if [ "$RUN_ON_LINUX" != "true" ] && [ "$ENABLE_BROADCAST" = "true" ]; then
+            echo "::error::Transaction broadcast runs on Linux only. Turn on run_on_linux or turn off enable_broadcast."
             exit 1
           fi
           echo "run_on_linux=$RUN_ON_LINUX" >> "$GITHUB_OUTPUT"
