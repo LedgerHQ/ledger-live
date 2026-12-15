@@ -6,7 +6,8 @@ import {
   formatSponsoredRetryTime,
   getSponsoredFailureFeeTicker,
   getSponsoredFailureMessage,
-  isSponsoredRetryUnaffordable,
+  getRefusedOrderShortfall,
+  getSponsoredRetryShortfall,
   type SponsoredFailureMessage,
 } from "@ledgerhq/live-common/flows/send/sponsored/failure";
 import { useSponsoredRetryLocked } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredRetryLocked";
@@ -18,6 +19,7 @@ import { SEND_FLOW_STEP } from "@ledgerhq/live-common/flows/send/types";
 import { useSponsoredSend } from "../../../context/SponsoredSendContext";
 import { useSendFlowTracking } from "../../../context/SendFlowTrackingContext";
 import { useSendFlowTrackingProperties } from "../../../hooks/useSendFlowTrackingProperties";
+import { useSponsoredShortfallMessage } from "../../../hooks/useSponsoredShortfallMessage";
 import { getSendFlowTrackingPage } from "../../../utils/contactTracking";
 
 export type SponsoredFailureViewModel = Readonly<{
@@ -74,14 +76,14 @@ export function useSponsoredFailureViewModel(): SponsoredFailureViewModel {
     close();
   }, [trackClick, close]);
 
-  const retryUnaffordable = isSponsoredRetryUnaffordable({
+  const retryShortfall = getSponsoredRetryShortfall({
     state,
     mainAccount,
     account: flowState.account.account,
     transaction: flowState.transaction.transaction,
   });
   const retryLocked = useSponsoredRetryLocked(state.retryLockedUntil);
-  const retryDisabled = retryUnaffordable || retryLocked;
+  const retryDisabled = retryShortfall !== null || retryLocked;
 
   // A failed TX-C leaves the flow status on ERROR; clear it before signing again.
   const onRetry = useCallback(() => {
@@ -92,14 +94,12 @@ export function useSponsoredFailureViewModel(): SponsoredFailureViewModel {
     actions.retry();
   }, [retryDisabled, trackClick, actions, operation, status]);
 
-  const insufficientFunds = t("send.newSendFlow.feePayment.insufficientFunds", {
-    feeCurrency: getSponsoredFailureFeeTicker(state, feeCurrencyTicker),
-    provider: providerName,
-  });
+  const shortfallMessage = useSponsoredShortfallMessage();
+  const failureFeeTicker = getSponsoredFailureFeeTicker(state, feeCurrencyTicker);
   const failureMessage = getSponsoredFailureMessage(state);
   let message: string | null = null;
   if (failureMessage === SPONSORED_FAILURE_MESSAGE.INSUFFICIENT_FUNDS) {
-    message = insufficientFunds;
+    message = shortfallMessage(getRefusedOrderShortfall(state), failureFeeTicker);
   } else if (failureMessage) {
     message = t(FAILURE_MESSAGE_KEYS[failureMessage], {
       provider: providerName,
@@ -114,8 +114,8 @@ export function useSponsoredFailureViewModel(): SponsoredFailureViewModel {
   );
 
   let retryBlockedMessage: string | null = null;
-  if (retryUnaffordable) {
-    retryBlockedMessage = insufficientFunds;
+  if (retryShortfall) {
+    retryBlockedMessage = shortfallMessage(retryShortfall, failureFeeTicker);
   } else if (retryLocked && state.retryLockedUntil !== null) {
     retryBlockedMessage = t("send.newSendFlow.sponsoredFailure.retryLocked", {
       time: formatSponsoredRetryTime(state.retryLockedUntil, locale),

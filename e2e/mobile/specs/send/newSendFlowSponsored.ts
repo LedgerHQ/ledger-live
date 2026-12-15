@@ -148,7 +148,6 @@ export function runNewSendFlowSponsoredTest(options: SponsoredTestOptions) {
     scenario: "happy",
     body: async fake => {
       await reachAmountStep(transaction);
-      await app.newSend.expectSponsoredNudgeVisible();
 
       await app.newSend.openFeePayment();
       await app.newSend.expectFeePaymentOptionFee({
@@ -183,10 +182,12 @@ export function runNewSendFlowSponsoredInsufficientUsdtTest(options: SponsoredTe
     params: { usdtBalance: USDT_FOR_AMOUNT_OR_RENT_NOT_BOTH },
     body: async () => {
       await reachAmountStep(transaction);
-      await app.newSend.payFeeWith(TRONIFY_OPTION_ID);
 
-      await app.newSend.expectSponsoredFeeError(NOT_ENOUGH_USDT);
-      await app.newSend.expectReviewDisabled();
+      await app.newSend.openFeePayment();
+      await app.newSend.expectFeePaymentOptionDisabled({
+        optionId: TRONIFY_OPTION_ID,
+        note: NOT_ENOUGH_USDT,
+      });
     },
   });
 }

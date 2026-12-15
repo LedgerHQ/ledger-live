@@ -16,6 +16,7 @@ import { useSendFlowData } from "../../../context/SendFlowContext";
 import { useSponsoredSend } from "../../../context/SponsoredSendContext";
 import { useSendFlowTracking } from "../../../context/SendFlowTrackingContext";
 import { useSendFlowTrackingProperties } from "../../../hooks/useSendFlowTrackingProperties";
+import { useSponsoredShortfallMessage } from "../../../hooks/useSponsoredShortfallMessage";
 import { getSendFlowTrackingPage } from "../../../utils/contactTracking";
 
 export type FeePaymentViewModel = Readonly<{
@@ -35,32 +36,30 @@ export function useFeePaymentViewModel(): FeePaymentViewModel {
   const { t } = useTranslation();
   const { navigation } = useFlowWizard<SendFlowStep>();
   const { state } = useSendFlowData();
-  const { providerName, selectedFeeOptionId, offers, feeOptionAmounts, selectOption } =
+  const { providerName, selectedFeeOptionId, offers, shortfalls, feeOptionAmounts, selectOption } =
     useSponsoredSend();
   const { account, parentAccount } = state.account;
   const nativeTicker = account ? getMainAccount(account, parentAccount).currency.ticker : "";
   const sendFlowTrackingProperties = useSendFlowTrackingProperties();
   const { flowSessionId } = useSendFlowTracking();
 
+  const shortfallMessage = useSponsoredShortfallMessage();
   const labels: FeePaymentLabels = useMemo(
     () => ({
       sponsored: t("newSendFlow.feePayment.sponsored", { provider: providerName }),
       sponsoredPaidIn: ticker => t("newSendFlow.feePayment.paidIn", { currency: ticker }),
       regular: t("newSendFlow.feePayment.regular"),
       regularPaidIn: t("newSendFlow.feePayment.paidIn", { currency: nativeTicker }),
-      insufficientFunds: ticker =>
-        t("newSendFlow.feePayment.insufficientFunds", {
-          feeCurrency: ticker,
-          provider: providerName,
-        }),
+      shortfall: shortfallMessage,
       quoteUnavailable: t("newSendFlow.feePayment.quoteUnavailable"),
     }),
-    [t, providerName, nativeTicker],
+    [t, providerName, nativeTicker, shortfallMessage],
   );
   const { options, pendingId, confirmDisabled, onSelect, confirm, disclaimerTicker } =
     useFeePaymentOptions({
       selectedFeeOptionId,
       offers,
+      shortfalls,
       feeOptionAmounts,
       selectOption,
       labels,

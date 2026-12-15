@@ -16,7 +16,7 @@ import {
   resetPendingRentsForTests,
 } from "./pendingRents";
 import { SPONSORED_FAILURE_KIND, SPONSORED_PHASE, type ApprovedSponsoredOffer } from "./types";
-import { TRX_FEE_ASSET, USDT_APPROVED_OFFER } from "./fixtures/approvedOffer";
+import { TRX_APPROVED_OFFER, TRX_FEE_ASSET, USDT_APPROVED_OFFER } from "./fixtures/approvedOffer";
 import { useSponsoredSendOrchestration } from "./useSponsoredSendOrchestration";
 
 jest.mock("../../../bridge/generic-coin-framework/sponsored", () => ({
@@ -99,14 +99,21 @@ const REVIEW_OFFER: ApprovedSponsoredOffer = {
   },
 };
 
+const reserveRentPayment = jest.fn();
+const getRentShortfall = jest.fn();
+
 const defaultParams = {
   network: "tron",
   kind: "local",
   intent: sendIntent,
+  getRentShortfall,
+  reserveRentPayment,
 };
 
 beforeEach(() => {
   jest.clearAllMocks();
+  reserveRentPayment.mockReset();
+  getRentShortfall.mockReset().mockReturnValue(null);
   resetPendingRentsForTests();
 });
 
@@ -157,6 +164,65 @@ test("a craft failure the seam explains keeps its reason", async () => {
   expect(seam.classifyRentOrderError).toHaveBeenCalledWith(error);
   expect(result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.RENT_PAYMENT);
   expect(result.current.state.rentOrderRejection).toEqual(rejection);
+});
+
+describe("a balance that can't pay the rent once pending sends are counted", () => {
+  const craft = async (seam: ReturnType<typeof makeSeam>) => {
+    mockGetSponsoredCoinApi.mockResolvedValue(seam);
+    const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
+    await act(async () => {
+      await result.current.actions.craftRent(REVIEW_OFFER);
+    });
+    return result;
+  };
+
+  test("orders nothing when the approved rent doesn't fit", async () => {
+    getRentShortfall.mockReturnValue("feeToken");
+    const seam = makeSeam();
+
+    const result = await craft(seam);
+
+    expect(getRentShortfall).toHaveBeenCalledWith(
+      { asset: USDT_ASSET, amount: REVIEW_FEE },
+      REVIEW_OFFER.networkFees,
+    );
+    expect(seam.buildEnergyRentRequest).not.toHaveBeenCalled();
+    expect(seam.craftEnergyRentTransaction).not.toHaveBeenCalled();
+    expect(result.current.state.phase).toBe(SPONSORED_PHASE.FAILED);
+    expect(result.current.state.rentOrderRejection).toEqual({ reason: "insufficientBalance" });
+  });
+
+  test("asks for no signature when the order's own price doesn't fit", async () => {
+    const dearer: RentPayment = { asset: USDT_ASSET, amount: REVIEW_FEE + 100_000n };
+    getRentShortfall.mockImplementation((rent: RentPayment) =>
+      rent.amount > REVIEW_FEE ? "native" : null,
+    );
+    const seam = makeSeam({ rentPayment: jest.fn().mockReturnValue(dearer) });
+
+    const result = await craft(seam);
+
+    expect(seam.craftEnergyRentTransaction).toHaveBeenCalledTimes(1);
+    expect(result.current.state.phase).toBe(SPONSORED_PHASE.FAILED);
+    expect(result.current.state.toSign).toBeNull();
+    expect(result.current.state.rentOrderRejection).toEqual({ reason: "insufficientBalance" });
+    expect(result.current.state.failureError).toMatchObject({ shortfall: "native" });
+  });
+
+  test("a Retry checks again, and orders once the balance covers it", async () => {
+    getRentShortfall.mockReturnValueOnce("feeToken");
+    const seam = makeSeam();
+    const result = await craft(seam);
+
+    act(() => {
+      result.current.actions.retry();
+    });
+    await act(async () => {
+      await result.current.actions.craftRent(null);
+    });
+
+    expect(seam.craftEnergyRentTransaction).toHaveBeenCalledTimes(1);
+    expect(result.current.state.phase).toBe(SPONSORED_PHASE.RENT_SIGNING);
+  });
 });
 
 describe("an order priced above the approved fee", () => {
@@ -1665,7 +1731,7 @@ test("onRentPaymentBroadcast fires when a submit reject reconciles to delivered"
   expect(onRentPaymentBroadcast).toHaveBeenCalledWith(broadcastInfo);
 });
 
-test("onRentPaymentBroadcast marks a payment the provider reports failed, so nothing is reserved", async () => {
+test("onRentPaymentBroadcast marks a payment the provider reports failed, so its rent is released", async () => {
   const seam = makeSeam({
     submitEnergyRentPayment: jest.fn().mockRejectedValue(new Error("submit boom")),
     getEnergyRentStatus: jest.fn().mockResolvedValue("failed"),
@@ -1686,6 +1752,71 @@ test("onRentPaymentBroadcast marks a payment the provider reports failed, so not
   expect(result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.RENT_PAYMENT);
   expect(onRentPaymentBroadcast).toHaveBeenCalledTimes(1);
   expect(onRentPaymentBroadcast).toHaveBeenCalledWith({ ...broadcastInfo, reportedFailed: true });
+});
+
+describe("the rent reservation", () => {
+  const payWith = async (
+    seam: ReturnType<typeof makeSeam>,
+    offer: ApprovedSponsoredOffer = REVIEW_OFFER,
+  ) => {
+    mockGetSponsoredCoinApi.mockResolvedValue(seam);
+    const hook = renderHook(() =>
+      useSponsoredSendOrchestration({ ...defaultParams, mainAccountId: "tron-1" }),
+    );
+    await act(async () => {
+      await hook.result.current.actions.craftRent(offer);
+    });
+    await act(async () => {
+      await hook.result.current.actions.startRentPayment("sig", "txA");
+    });
+    return hook;
+  };
+
+  it("is filed once, before the payment is submitted", async () => {
+    const seam = makeSeam();
+
+    await payWith(seam);
+
+    expect(reserveRentPayment).toHaveBeenCalledTimes(1);
+    expect(reserveRentPayment).toHaveBeenCalledWith({
+      paymentTxId: "txA",
+      payerAddress: "TPayer",
+      rentPayment: RENT_PAYMENT,
+      networkFee: 0n,
+      reservationSequence: "1.5",
+    });
+    expect(reserveRentPayment.mock.invocationCallOrder[0]).toBeLessThan(
+      seam.submitEnergyRentPayment.mock.invocationCallOrder[0],
+    );
+  });
+
+  it("carries the network fee approved for the payment of a TRX rent", async () => {
+    const rentPayment = { asset: TRX_FEE_ASSET, amount: 2_000_000n };
+    const seam = makeSeam({ rentPayment: jest.fn().mockReturnValue(rentPayment) });
+
+    await payWith(seam, { ...TRX_APPROVED_OFFER, transfer: REVIEW_OFFER.transfer });
+
+    expect(reserveRentPayment).toHaveBeenCalledWith(
+      expect.objectContaining({ rentPayment, networkFee: 268_000n }),
+    );
+  });
+
+  it("sends and holds nothing when it can't be filed, and leaves Retry open", async () => {
+    const seam = makeSeam();
+    reserveRentPayment.mockImplementation(() => {
+      throw new Error("store down");
+    });
+
+    const { result } = await payWith(seam);
+
+    expect(seam.submitEnergyRentPayment).not.toHaveBeenCalled();
+    expect(getPendingRent("tron-1")).toBeNull();
+    expect(result.current.state).toMatchObject({
+      phase: SPONSORED_PHASE.FAILED,
+      failureKind: SPONSORED_FAILURE_KIND.RENT_PAYMENT,
+      retryLockedUntil: null,
+    });
+  });
 });
 
 test("should report a payment the provider reports failed when Send closed during the submit", async () => {
@@ -1795,6 +1926,7 @@ describe("a rent this account paid elsewhere that is still pending", () => {
     });
 
     expect(seam.submitEnergyRentPayment).not.toHaveBeenCalled();
+    expect(reserveRentPayment).not.toHaveBeenCalled();
     expect(onRentPaymentBroadcast).not.toHaveBeenCalled();
     expect(result.current.state.phase).toBe(SPONSORED_PHASE.FAILED);
     expect(result.current.state.failureError?.name).toBe("SponsoredRentPendingError");

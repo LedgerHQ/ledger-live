@@ -59,7 +59,6 @@ test.describe("Send - new flow - fee paid in USDT with Tronify", owner, () => {
       async ({ app, tronify }) => {
         await reachAmountStep({ app, tx });
         await app.newSendFlow.fillCryptoAmount(tx.amount);
-        await app.newSendFlow.expectSponsoredNudgeVisible();
 
         await app.newSendFlow.openFeePayment();
         await app.newSendFlow.expectFeePaymentOptionFee({
@@ -111,13 +110,10 @@ test.describe("Send - new flow - fee paid in USDT with Tronify", owner, () => {
         await app.newSendFlow.fillCryptoAmount(tx.amount);
 
         await app.newSendFlow.openFeePayment();
-        await app.newSendFlow.selectFeePaymentOption(TRONIFY_OPTION_ID);
-        await app.newSendFlow.confirmFeePayment();
-
-        await app.newSendFlow.expectSponsoredFeeError(
-          "You don't have enough USDT to cover the amount and the Tronify energy rental fee.",
-        );
-        await app.newSendFlow.expectReviewDisabled();
+        await app.newSendFlow.expectFeePaymentOptionDisabled({
+          optionId: TRONIFY_OPTION_ID,
+          note: "You don't have enough USDT to cover the amount and the Tronify energy rental fee.",
+        });
       },
     );
   });

@@ -1,3 +1,5 @@
+import type { SponsoredShortfall } from "./offerAffordability";
+
 /** The account's family exposes no sponsored-send seam, so the sponsored flow can't run for it. */
 export class SponsoredSendUnavailableError extends Error {
   override name = "SponsoredSendUnavailableError";
@@ -43,5 +45,23 @@ export class SponsoredRentPendingError extends Error {
   override name = "SponsoredRentPendingError";
   constructor() {
     super("A rent paid for this account is still arriving");
+  }
+}
+
+/** The balances, net of pending sends, don't cover the rent and what both transactions burn. */
+export class SponsoredRentShortfallError extends Error {
+  override name = "SponsoredRentShortfallError";
+  readonly shortfall: SponsoredShortfall;
+  constructor(shortfall: SponsoredShortfall) {
+    super("The balance doesn't cover the rent");
+    this.shortfall = shortfall;
+  }
+}
+
+/** The rent couldn't be locked on the account, so its payment wasn't sent. */
+export class SponsoredRentNotReservedError extends Error {
+  override name = "SponsoredRentNotReservedError";
+  constructor() {
+    super("The rent couldn't be reserved on the account");
   }
 }

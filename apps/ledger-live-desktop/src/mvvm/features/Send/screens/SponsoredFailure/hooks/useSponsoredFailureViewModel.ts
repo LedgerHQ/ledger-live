@@ -7,7 +7,8 @@ import {
   formatSponsoredRetryTime,
   getSponsoredFailureFeeTicker,
   getSponsoredFailureMessage,
-  isSponsoredRetryUnaffordable,
+  getRefusedOrderShortfall,
+  getSponsoredRetryShortfall,
 } from "@ledgerhq/live-common/flows/send/sponsored/failure";
 import { useSponsoredRetryLocked } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredRetryLocked";
 import { useSelector } from "LLD/hooks/redux";
@@ -17,6 +18,7 @@ import { SEND_FLOW_STEP } from "@ledgerhq/live-common/flows/send/types";
 import { useSponsoredSend } from "../../../context/SponsoredSendContext";
 import { useSendFlowTracking } from "../../../context/SendFlowTrackingContext";
 import { useSendFlowTrackingProperties } from "../../../hooks/useSendFlowTrackingProperties";
+import { useSponsoredShortfallMessage } from "../../../hooks/useSponsoredShortfallMessage";
 import { getSendFlowTrackingPage } from "../../../utils/contactTracking";
 
 export type SponsoredFailureViewModel = Readonly<{
@@ -53,12 +55,12 @@ export function useSponsoredFailureViewModel(): SponsoredFailureViewModel {
     [failureKind, flowSessionId, sendFlowTrackingProperties],
   );
 
-  const retryUnaffordable = useMemo(
-    () => isSponsoredRetryUnaffordable({ state, mainAccount, account, transaction }),
+  const retryShortfall = useMemo(
+    () => getSponsoredRetryShortfall({ state, mainAccount, account, transaction }),
     [state, mainAccount, account, transaction],
   );
   const retryLocked = useSponsoredRetryLocked(state.retryLockedUntil);
-  const retryDisabled = retryUnaffordable || retryLocked;
+  const retryDisabled = retryShortfall !== null || retryLocked;
 
   // A failed TX-C leaves the flow status on ERROR; clear it before signing again.
   const onRetry = useCallback(() => {
@@ -74,16 +76,14 @@ export function useSponsoredFailureViewModel(): SponsoredFailureViewModel {
     close();
   }, [trackClick, close]);
 
-  const insufficientFunds = t("newSendFlow.feePayment.insufficientFunds", {
-    feeCurrency: getSponsoredFailureFeeTicker(state, feeCurrencyTicker),
-    provider: providerName,
-  });
+  const shortfallMessage = useSponsoredShortfallMessage();
+  const failureFeeTicker = getSponsoredFailureFeeTicker(state, feeCurrencyTicker);
 
   let message: string | null;
   let retryLabel = t("newSendFlow.sponsoredFailure.retry");
   switch (getSponsoredFailureMessage(state)) {
     case SPONSORED_FAILURE_MESSAGE.INSUFFICIENT_FUNDS:
-      message = insufficientFunds;
+      message = shortfallMessage(getRefusedOrderShortfall(state), failureFeeTicker);
       break;
     case SPONSORED_FAILURE_MESSAGE.PRICE_INCREASED:
       message = t("newSendFlow.sponsoredFailure.priceIncreased", {
@@ -114,8 +114,8 @@ export function useSponsoredFailureViewModel(): SponsoredFailureViewModel {
   }
 
   let retryBlockedMessage: string | null = null;
-  if (retryUnaffordable) {
-    retryBlockedMessage = insufficientFunds;
+  if (retryShortfall) {
+    retryBlockedMessage = shortfallMessage(retryShortfall, failureFeeTicker);
   } else if (retryLocked && state.retryLockedUntil !== null) {
     retryBlockedMessage = t("newSendFlow.sponsoredFailure.retryLocked", {
       time: formatSponsoredRetryTime(state.retryLockedUntil, locale),

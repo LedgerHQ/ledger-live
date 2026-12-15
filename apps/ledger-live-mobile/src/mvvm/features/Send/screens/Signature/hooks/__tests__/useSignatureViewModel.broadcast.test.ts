@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
+import { TRX_APPROVED_OFFER } from "@ledgerhq/live-common/flows/send/sponsored/fixtures/approvedOffer";
 import { SPONSORED_PHASE } from "@ledgerhq/live-common/flows/send/sponsored/types";
 import { isSendConfirmationRetryable } from "@ledgerhq/live-common/flows/send/presentBroadcastError";
 import type { SignTransactionIntentJobState } from "@ledgerhq/live-common/intents/signTransactionIntent";
@@ -52,11 +53,10 @@ jest.mock("../../../../context/SendFlowContext", () => ({
 jest.mock("../../../../context/SendSignatureContext", () => ({
   useSendSignature: () => ({ finishSigning: mockFinishSigning, stopSigning: jest.fn() }),
 }));
+const mockSponsoredActions = { onTransferSuccess: jest.fn(), onTransferError: jest.fn() };
+let mockSponsoredState: Record<string, unknown> = {};
 jest.mock("../../../../context/SponsoredSendContext", () => ({
-  useSponsoredSend: () => ({
-    state: { phase: SPONSORED_PHASE.IDLE, paymentTxId: null },
-    actions: {},
-  }),
+  useSponsoredSend: () => ({ state: mockSponsoredState, actions: mockSponsoredActions }),
 }));
 jest.mock("../useSignatureTracking", () => ({
   useSignatureTracking: () => ({
@@ -72,6 +72,7 @@ const signedJobState = {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockSponsoredState = { phase: SPONSORED_PHASE.IDLE, paymentTxId: null, boundOffer: null };
 });
 
 describe("useSignatureViewModel broadcast", () => {
@@ -107,5 +108,31 @@ describe("useSignatureViewModel broadcast", () => {
     expect(error).toMatchObject({ name: "TransactionBroadcastError", message: "offline" });
     expect(isSendConfirmationRetryable(error)).toBe(true);
     expect(mockFinishSigning).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    {
+      name: "records the TRX a transfer burns once its energy is rented",
+      phase: SPONSORED_PHASE.TRANSFER,
+      transactionRaw: { family: "tron", sponsoredBurn: "132000" },
+    },
+    {
+      name: "records no burn on a send without a rent",
+      phase: SPONSORED_PHASE.IDLE,
+      transactionRaw: { family: "tron" },
+    },
+  ])("$name", async ({ phase, transactionRaw }) => {
+    mockSponsoredState = { phase, paymentTxId: "rent-tx", boundOffer: TRX_APPROVED_OFFER };
+    mockBroadcast.mockResolvedValueOnce({ id: "op", transactionRaw: { family: "tron" } });
+    const { result } = renderHook(() => useSignatureViewModel());
+
+    act(() => result.current.onIntentJobStateChanged(signedJobState));
+
+    await waitFor(() =>
+      expect(mockOperation.onOperationBroadcasted).toHaveBeenCalledWith({
+        id: "op",
+        transactionRaw,
+      }),
+    );
   });
 });

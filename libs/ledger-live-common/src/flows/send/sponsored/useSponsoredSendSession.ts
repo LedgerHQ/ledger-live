@@ -9,11 +9,14 @@ import { getSponsoredCoinApi } from "../../../bridge/generic-coin-framework/spon
 import type {
   RentPayment,
   SponsoredCoinApi,
+  SponsoredFeeQuote,
 } from "../../../bridge/generic-coin-framework/sponsored";
 import type { GenericTransaction } from "../../../bridge/generic-coin-framework/types";
 import type { Transaction } from "../../../generated/types";
+import { SponsoredRentNotReservedError, SponsoredSendUnavailableError } from "./errors";
 import { failureCategory } from "./failureCategory";
 import { findFeeTokenAccount } from "./feeAsset";
+import { getRentShortfall } from "./offerAffordability";
 import { markPendingRentDelivered, recordPendingRent } from "./pendingRents";
 import type { PendingRent } from "./pendingRents";
 import { buildRentReservationOperation } from "./rentReservation";
@@ -21,7 +24,7 @@ import { SPONSORED_PHASE } from "./types";
 import type { SponsoredEligibility, SponsoredState } from "./types";
 import { usePendingRentDelivery } from "./usePendingRentDelivery";
 import { useSponsoredSendOrchestration } from "./useSponsoredSendOrchestration";
-import type { SponsoredSendActions } from "./useSponsoredSendOrchestration";
+import type { RentReservation, SponsoredSendActions } from "./useSponsoredSendOrchestration";
 
 const SEAM_KIND = "local";
 const LOG_TYPE = "sponsored-send";
@@ -67,6 +70,8 @@ export type UseSponsoredSendSessionParams = Readonly<{
   transaction: Transaction | null | undefined;
   /** Files an optimistic op on the main account: the app owns the account store. */
   reservePendingOperation: (mainAccountId: string, operation: Operation) => void;
+  /** Drops an op filed by `reservePendingOperation`. */
+  releasePendingOperation: (mainAccountId: string, operationId: string) => void;
 }>;
 
 export type SponsoredSendSession = Readonly<{
@@ -95,6 +100,7 @@ export function useSponsoredSendSession({
   parentAccount,
   transaction,
   reservePendingOperation,
+  releasePendingOperation,
 }: UseSponsoredSendSessionParams): SponsoredSendSession {
   const mainAccount = useMemo(
     () => (account ? getMainAccount(account, parentAccount) : null),
@@ -203,15 +209,72 @@ export function useSponsoredSendSession({
     };
   }, [enabled, mainAccount, intentTransaction, seam]);
 
-  // A ref, so an unmemoized reservePendingOperation can't rebuild the orchestration's actions.
-  const reservePendingOperationRef = useRef(reservePendingOperation);
+  // A ref, so unmemoized callbacks can't rebuild the orchestration's actions.
+  const accountStoreRef = useRef({ reservePendingOperation, releasePendingOperation });
   useEffect(() => {
-    reservePendingOperationRef.current = reservePendingOperation;
-  }, [reservePendingOperation]);
+    accountStoreRef.current = { reservePendingOperation, releasePendingOperation };
+  }, [reservePendingOperation, releasePendingOperation]);
+
+  // A ref, so an account sync can't rebuild the orchestration's actions.
+  const sendRef = useRef({ mainAccount, account, transaction });
+  useEffect(() => {
+    sendRef.current = { mainAccount, account, transaction };
+  }, [mainAccount, account, transaction]);
+  const getCurrentRentShortfall = useCallback(
+    (rent: RentPayment, networkFees: SponsoredFeeQuote["networkFees"]) => {
+      const { mainAccount, account, transaction } = sendRef.current;
+      if (!mainAccount || !account || !transaction) throw new SponsoredSendUnavailableError();
+      return getRentShortfall({ mainAccount, account, transaction, rent, networkFees });
+    },
+    [],
+  );
+
+  // By paymentTxId: a payment can be reported failed after a reset or unmount.
+  const reservationsRef = useRef(new Map<string, { mainAccountId: string; operationId: string }>());
+  const reserveRentPayment = useCallback(
+    ({
+      paymentTxId,
+      payerAddress,
+      rentPayment,
+      networkFee,
+      reservationSequence,
+    }: RentReservation) => {
+      const paidInNative = rentPayment.asset.type === "native";
+      const payingAccount = paidInNative
+        ? mainAccount
+        : findFeeTokenAccount(mainAccount, rentPayment.asset);
+      const op =
+        payingAccount &&
+        buildRentReservationOperation({
+          accountId: payingAccount.id,
+          payerAddress,
+          paymentTxId,
+          rentAmount: rentPayment.amount,
+          networkFee: paidInNative ? networkFee : 0n,
+          reservationSequence,
+        });
+      if (!mainAccount || !op) throw new SponsoredRentNotReservedError();
+      // Filed on the parent: addPendingOperation routes the op to the sub-account it names.
+      accountStoreRef.current.reservePendingOperation(mainAccount.id, op);
+      reservationsRef.current.set(paymentTxId, {
+        mainAccountId: mainAccount.id,
+        operationId: op.id,
+      });
+    },
+    [mainAccount],
+  );
+  const releaseRentPayment = useCallback((paymentTxId: string) => {
+    const reservation = reservationsRef.current.get(paymentTxId);
+    if (!reservation) return;
+    reservationsRef.current.delete(paymentTxId);
+    accountStoreRef.current.releasePendingOperation(
+      reservation.mainAccountId,
+      reservation.operationId,
+    );
+  }, []);
 
   // Fired from the in-flight submit, even after a reset/unmount; dedupe by paymentTxId so a payment
-  // is locked and remembered once.
-  const reservedTxIdsRef = useRef<Set<string>>(new Set());
+  // is remembered once.
   const recordedTxIdsRef = useRef<Set<string>>(new Set());
   // Kept past the flow, so a reopened Send can't rent again before this one lands.
   const rememberRent = useCallback(
@@ -227,7 +290,6 @@ export function useSponsoredSendSession({
     ({
       paymentTxId,
       payerAddress,
-      rentPayment,
       orderId,
       receiverAddress,
       energyNeeded,
@@ -236,7 +298,6 @@ export function useSponsoredSendSession({
     }: {
       paymentTxId?: string;
       payerAddress: string;
-      rentPayment: RentPayment;
       orderId: string;
       receiverAddress: string | null;
       energyNeeded: bigint | null;
@@ -245,7 +306,7 @@ export function useSponsoredSendSession({
     }) => {
       if (!mainAccount || !paymentTxId) return;
 
-      // First, so a throw in the op path can't skip it.
+      // First, so a release that throws can't skip it.
       if (receiverAddress && energyNeeded != null) {
         rememberRent(
           {
@@ -261,25 +322,9 @@ export function useSponsoredSendSession({
       }
 
       // Reported failed, so the rent most likely never left the balance: held above, not locked.
-      if (seam && !reportedFailed && !reservedTxIdsRef.current.has(paymentTxId)) {
-        const tokenAccount = findFeeTokenAccount(mainAccount, rentPayment.asset);
-        const op =
-          tokenAccount &&
-          buildRentReservationOperation({
-            tokenAccountId: tokenAccount.id,
-            payerAddress,
-            paymentTxId,
-            rentAmount: rentPayment.amount,
-            reservationSequence: seam.reservationDedupKey(paymentTxId),
-          });
-        if (op) {
-          reservedTxIdsRef.current.add(paymentTxId);
-          // Filed on the parent: addPendingOperation routes the op to the sub-account it names.
-          reservePendingOperationRef.current(mainAccount.id, op);
-        }
-      }
+      if (reportedFailed) releaseRentPayment(paymentTxId);
     },
-    [mainAccount, seam, rememberRent],
+    [mainAccount, rememberRent, releaseRentPayment],
   );
 
   const mainAccountId = mainAccount?.id ?? null;
@@ -288,6 +333,8 @@ export function useSponsoredSendSession({
     kind: SEAM_KIND,
     intent,
     mainAccountId,
+    getRentShortfall: getCurrentRentShortfall,
+    reserveRentPayment,
     onRentPaymentBroadcast,
   });
 

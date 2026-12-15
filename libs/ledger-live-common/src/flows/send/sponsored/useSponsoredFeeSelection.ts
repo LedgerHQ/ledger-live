@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import BigNumber from "bignumber.js";
-import type { AccountLike } from "@ledgerhq/types-live";
+import type { Account, AccountLike } from "@ledgerhq/types-live";
 import type { Transaction } from "../../../generated/types";
 import type { SendFlowTransactionActions } from "../types";
+import { amountSent, sponsoredMaxAmount, tokenSpendableAfterPending } from "./feeAsset";
 import {
-  isSponsoredFeeUnaffordable,
-  sponsoredMaxAmount,
-  tokenSpendableAfterPending,
-} from "./feeAsset";
+  NO_SHORTFALLS,
+  getSponsoredShortfall,
+  type SponsoredShortfall,
+  type SponsoredShortfalls,
+} from "./offerAffordability";
 import { STANDARD_FEE_OPTION_ID, SPONSORED_PHASE, type SponsoredPhase } from "./types";
 import type { SponsoredOffer } from "./useSponsoredFeeQuote";
 
@@ -20,6 +22,7 @@ type UseSponsoredFeeSelectionParams = Readonly<{
   offers: readonly SponsoredOffer[];
   /** Past IDLE, TX-A's pending op has already taken the rent off the fee token. */
   phase: SponsoredPhase;
+  mainAccount: Account | null;
   account: AccountLike | null;
   transaction: Transaction | null;
   updateTransaction: SendFlowTransactionActions["updateTransaction"];
@@ -38,14 +41,19 @@ export type SponsoredFeeSelection = Readonly<{
   /** Largest amount the committed offer's fee token covers next to its rent; ≤ 0 when nothing fits,
    * null until quoted or when the fee is paid in the native asset. */
   sponsoredMaxAmount: BigNumber | null;
-  /** The committed offer can't pay the amount and the rent from its fee token. */
-  sponsoredUnaffordable: boolean;
+  /** What each offer lacks for this send; empty once a rent is under way. */
+  shortfalls: SponsoredShortfalls;
+  /** What the committed offer lacks; null while it can be paid. */
+  sponsoredShortfall: SponsoredShortfall | null;
   /** The committed offer has no current price to approve, and none is about to land. */
   sponsoredQuoteUnavailable: boolean;
 }>;
 
-const restoresMax = (tx: Transaction, snapped: BigNumber | null): boolean =>
-  snapped !== null && !tx.useAllAmount && tx.amount.eq(snapped);
+/** The amount a sponsored option turned Max into. */
+type SnappedMax = Readonly<{ accountId: string; amount: BigNumber }>;
+
+const restoresMax = (tx: Transaction, snapped: SnappedMax | null): boolean =>
+  snapped !== null && !tx.useAllAmount && tx.amount.eq(snapped.amount);
 
 /** The amount a Max send snaps to on the committed offer, null when it doesn't snap. A rent paid in
  * the native asset leaves the sent token whole. */
@@ -60,29 +68,33 @@ function maxAmountFor(offer: SponsoredOffer | null, account: AccountLike | null)
 export function useSponsoredFeeSelection({
   offers,
   phase,
+  mainAccount,
   account,
   transaction,
   updateTransaction,
 }: UseSponsoredFeeSelectionParams): SponsoredFeeSelection {
   const [selectedFeeOptionId, setSelectedFeeOptionId] = useState(STANDARD_FEE_OPTION_ID);
-  const snappedAmountRef = useRef<BigNumber | null>(null);
+  const [snappedMax, setSnappedMax] = useState<SnappedMax | null>(null);
+  const amountEditedSinceSnap =
+    !!transaction && !transaction.useAllAmount && !restoresMax(transaction, snappedMax);
+  const accountChangedSinceSnap = account?.id !== snappedMax?.accountId;
+  if (snappedMax && (amountEditedSinceSnap || accountChangedSinceSnap)) setSnappedMax(null);
 
   // Restores Max only while the amount is still the one a sponsored option snapped it to, so the
   // next pick starts from Max again.
   const commit = useCallback(
     (id: string) => {
       setSelectedFeeOptionId(id);
-      const snapped = snappedAmountRef.current;
-      snappedAmountRef.current = null;
+      setSnappedMax(null);
       const sponsored = id !== STANDARD_FEE_OPTION_ID;
       updateTransaction(
         tx =>
-          (restoresMax(tx, snapped)
+          (restoresMax(tx, snappedMax)
             ? { ...tx, sponsored, useAllAmount: true, amount: new BigNumber(0) }
             : { ...tx, sponsored }) as Transaction,
       );
     },
-    [updateTransaction],
+    [snappedMax, updateTransaction],
   );
   const selectStandard = useCallback(() => commit(STANDARD_FEE_OPTION_ID), [commit]);
   // `sponsored` makes getPendingNativeSpent skip the native fee on the optimistic op; crafting ignores it.
@@ -98,7 +110,7 @@ export function useSponsoredFeeSelection({
 
   const resetSelection = useCallback(() => {
     setSelectedFeeOptionId(STANDARD_FEE_OPTION_ID);
-    snappedAmountRef.current = null;
+    setSnappedMax(null);
     updateTransaction(tx => ({ ...tx, sponsored: false }) as Transaction);
   }, [updateTransaction]);
 
@@ -111,36 +123,52 @@ export function useSponsoredFeeSelection({
 
   const maxAmount = useMemo(() => maxAmountFor(committedOffer, account), [committedOffer, account]);
   const snapsMax = transaction?.useAllAmount === true && !!maxAmount?.gt(0);
+  const accountId = account?.id;
 
   // Crafting refuses a Max send, so Max snaps to what the sent token leaves after any rent it pays.
   // The snap turns Max off, so a later quote never moves the amount under the user.
   useEffect(() => {
-    if (!snapsMax || !maxAmount) return;
-    snappedAmountRef.current = maxAmount;
+    if (!snapsMax || !maxAmount || !accountId) return;
+    setSnappedMax({ accountId, amount: maxAmount });
     updateTransaction(tx => ({ ...tx, useAllAmount: false, amount: maxAmount }) as Transaction);
-  }, [snapsMax, maxAmount, updateTransaction]);
+  }, [snapsMax, maxAmount, accountId, updateTransaction]);
 
-  // A Max about to snap fits by construction, so it isn't flagged for the render before the snap.
   // Past IDLE, the rent is already off the balance, so checking it again would lock Review.
-  const quote = committedOffer?.quote ?? null;
-  const sponsoredUnaffordable =
-    !!committedOffer &&
-    !!quote &&
-    phase === SPONSORED_PHASE.IDLE &&
-    !snapsMax &&
-    !!account &&
-    !!transaction &&
-    isSponsoredFeeUnaffordable({
-      account,
-      transaction,
-      feeAsset: committedOffer.feeAsset,
-      feeTokenAccount: committedOffer.feeTokenAccount,
-      rentValue: quote.value,
+  const shortfalls = useMemo((): SponsoredShortfalls => {
+    if (phase !== SPONSORED_PHASE.IDLE || !mainAccount || !account || !transaction) {
+      return NO_SHORTFALLS;
+    }
+    // What picking the offer would send: from Max, it sends the offer's own.
+    const amountWith = (offer: SponsoredOffer): BigNumber => {
+      const picked = offer.id === selectedFeeOptionId;
+      const sendsMax =
+        transaction.useAllAmount || (!picked && restoresMax(transaction, snappedMax));
+      if (!sendsMax) return transaction.amount;
+      const ownMax = maxAmountFor(offer, account);
+      return ownMax?.gt(0) ? ownMax : amountSent(account, { ...transaction, useAllAmount: true });
+    };
+    const entries = offers.flatMap((offer): [string, SponsoredShortfall][] => {
+      if (offer.state === "withdrawn") return [];
+      const { feeAsset, feeTokenAccount, quote } = offer;
+      const amount = amountWith(offer);
+      const shortfall = getSponsoredShortfall({
+        mainAccount,
+        account,
+        amount,
+        feeAsset,
+        feeTokenAccount,
+        quote,
+      });
+      return shortfall ? [[offer.id, shortfall]] : [];
     });
+    return entries.length > 0 ? Object.fromEntries(entries) : NO_SHORTFALLS;
+  }, [phase, mainAccount, account, transaction, offers, selectedFeeOptionId, snappedMax]);
+  const sponsoredShortfall = committedOffer ? (shortfalls[committedOffer.id] ?? null) : null;
 
   const sponsoredQuoteUnavailable =
     phase === SPONSORED_PHASE.IDLE && committedOffer?.state === "unavailable";
 
+  const quote = committedOffer?.quote ?? null;
   const committedFeeTokenAccount = committedOffer?.feeTokenAccount ?? null;
   const committedMaxAmount = useMemo(
     () =>
@@ -160,7 +188,8 @@ export function useSponsoredFeeSelection({
       selectStandard,
       resetSelection,
       sponsoredMaxAmount: committedMaxAmount,
-      sponsoredUnaffordable,
+      shortfalls,
+      sponsoredShortfall,
       sponsoredQuoteUnavailable,
     }),
     [
@@ -171,7 +200,8 @@ export function useSponsoredFeeSelection({
       selectStandard,
       resetSelection,
       committedMaxAmount,
-      sponsoredUnaffordable,
+      shortfalls,
+      sponsoredShortfall,
       sponsoredQuoteUnavailable,
     ],
   );
