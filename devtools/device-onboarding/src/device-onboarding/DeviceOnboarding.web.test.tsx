@@ -4,6 +4,7 @@ import { buildProps } from "jest/deviceOnboardingProps";
 import {
   emptyLogCopy,
   featureFlagCopy,
+  featureFlagSourceCopy,
   headerCopy,
   logCopy,
   devicesCopy,
@@ -145,6 +146,25 @@ describe("DeviceOnboarding", () => {
       enabled: true,
       params: { offerLedgerSync: true },
     });
+  });
+
+  it("offers the remote flag again only while a local change replaces it", async () => {
+    const user = userEvent.setup();
+    const resetFeatureFlag = jest.fn();
+    const props = buildProps({
+      featureFlag: { enabled: true, params: { offerLedgerSync: false } },
+      setFeatureFlag: jest.fn(),
+      resetFeatureFlag,
+    });
+    const { rerender } = render(<DeviceOnboarding {...props} isFeatureFlagOverridden={false} />);
+
+    await user.click(screen.getByRole("radio", { name: headerCopy.config }));
+    expect(screen.queryByText(featureFlagSourceCopy.reset)).not.toBeInTheDocument();
+
+    rerender(<DeviceOnboarding {...props} isFeatureFlagOverridden />);
+    await user.click(screen.getByRole("button", { name: featureFlagSourceCopy.reset }));
+
+    expect(resetFeatureFlag).toHaveBeenCalledTimes(1);
   });
 
   it("keeps each switch on the config tab, with a short line under its name", async () => {

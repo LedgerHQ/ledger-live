@@ -18,6 +18,7 @@ import {
   emptyLogCopy,
   headerCopy,
   featureFlagCopy,
+  featureFlagSourceCopy,
   logCopy,
   devicesCopy,
   overrideCopy,
@@ -115,7 +116,12 @@ function ConfigTab({ vm }: Readonly<{ vm: DeviceOnboardingViewModel }>) {
   return (
     <div className="flex flex-col">
       {vm.forgetDevices ? <DevicesSection onReset={vm.forgetDevices} /> : null}
-      {vm.featureFlagRows.length > 0 ? <FeatureFlagSection rows={vm.featureFlagRows} /> : null}
+      {vm.featureFlagRows.length > 0 ? (
+        <FeatureFlagSection
+          rows={vm.featureFlagRows}
+          onReset={vm.featureFlagSource === "mock" ? vm.resetFeatureFlag : null}
+        />
+      ) : null}
       <OverrideSection vm={vm} />
     </div>
   );
@@ -181,7 +187,11 @@ function DevicesSection({ onReset }: Readonly<{ onReset: () => void }>) {
 
 function FeatureFlagSection({
   rows,
-}: Readonly<{ rows: DeviceOnboardingViewModel["featureFlagRows"] }>) {
+  onReset,
+}: Readonly<{
+  rows: DeviceOnboardingViewModel["featureFlagRows"];
+  onReset: DeviceOnboardingViewModel["resetFeatureFlag"];
+}>) {
   return (
     <div className="px-16 py-12 border-b border-base flex flex-col gap-12">
       <SectionHeader {...featureFlagCopy} />
@@ -196,6 +206,11 @@ function FeatureFlagSection({
           />
         </div>
       ))}
+      {onReset ? (
+        <Button size="sm" appearance="transparent" onClick={onReset}>
+          {featureFlagSourceCopy.reset}
+        </Button>
+      ) : null}
     </div>
   );
 }
