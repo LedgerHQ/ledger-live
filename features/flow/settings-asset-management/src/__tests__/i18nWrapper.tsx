@@ -21,7 +21,7 @@ const resources = {
               "You can select an asset, click on the three vertical dots and select 'Hide from portfolio'.",
             manage: "Manage",
             sheetTitle: "Hidden assets",
-            sheetDescription: "Remove an asset to display it in Ledger Wallet.",
+            sheetDescription: "Unhide an asset to display it in Ledger Wallet.",
             empty: "You have no hidden assets.",
             showToken: "Show {{token}}",
           },
