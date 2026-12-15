@@ -281,6 +281,7 @@
     "@shared/observability-operations": "workspace:*",
     "@shared/observability-operations-react": "workspace:*",
     "@shared/trend": "workspace:*",
+    "@shared/ui-floating-button": "workspace:*",
     "@shared/ui-info-state": "workspace:*",
     "@tanstack/react-query": "5.28.9",
     "@tanstack/react-query-devtools": "5.28.14",

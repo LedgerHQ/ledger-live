@@ -2,11 +2,12 @@ import React from "react";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "@shared/i18n";
-import { Box, Tag } from "@ledgerhq/lumen-ui-rnative";
+import { FloatingButton } from "@shared/ui-floating-button";
+import { Box, IconButton, Tag } from "@ledgerhq/lumen-ui-rnative";
+import { Chart5 } from "@ledgerhq/lumen-ui-rnative/symbols";
 import type { AnalyticsConsoleViewProps } from "./AnalyticsConsoleView.types";
 import { ConsoleHeader } from "./components/ConsoleHeader";
 import { EventList } from "./components/EventList";
-import { FloatingToggleButton } from "./components/FloatingToggleButton";
 
 export function AnalyticsConsoleView({
   visibility,
@@ -93,7 +94,15 @@ export function AnalyticsConsoleView({
         </View>
       ) : null}
 
-      <FloatingToggleButton onPress={onToggleVisibility} />
+      <FloatingButton>
+        <IconButton
+          appearance="base"
+          size="sm"
+          icon={Chart5}
+          accessibilityLabel={t("settings.debug.analyticsConsole.actions.toggleVisibility")}
+          onPress={onToggleVisibility}
+        />
+      </FloatingButton>
     </>
   );
 }

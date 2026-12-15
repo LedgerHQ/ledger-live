@@ -61,6 +61,7 @@
     "@shared/analytics": "workspace:*",
     "@shared/clipboard": "workspace:*",
     "@shared/i18n": "workspace:*",
+    "@shared/ui-floating-button": "workspace:*",
     "@shared/ui-info-state": "workspace:*",
     "@shared/ui-queued-bottom-sheet": "workspace:*",
     "lodash": "catalog:",
