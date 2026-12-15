@@ -1,5 +1,13 @@
 # @features/flow-contacts-add-contact
 
+## 0.10.6
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @features/platform-contacts@0.14.1
+  - @domain/entity-contact@0.14.1
+
 ## 0.10.6-next.0
 
 ### Patch Changes

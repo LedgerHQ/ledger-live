@@ -1,5 +1,14 @@
 # @features/flow-pay-card-transactions
 
+## 0.9.1
+
+### Patch Changes
+
+- Updated dependencies [[`20679c3`](https://github.com/LedgerHQ/ledger-live/commit/20679c39a7ac89d9d37d73071bee701638d7ec74)]:
+  - @shared/ui-queued-bottom-sheet@0.10.0
+  - @features/flow-pay-card-auth@0.15.1
+  - @domain/api-card-management@0.10.3
+
 ## 0.9.1-next.0
 
 ### Patch Changes

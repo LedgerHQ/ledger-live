@@ -1,5 +1,12 @@
 # @features/flow-settings-help
 
+## 0.3.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @features/flow-settings@0.3.1
+
 ## 0.3.1-next.0
 
 ### Patch Changes

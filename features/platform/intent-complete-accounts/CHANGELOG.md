@@ -1,5 +1,12 @@
 # @features/platform-intent-complete-accounts
 
+## 0.2.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @features/platform-intent-scan-accounts@0.3.1
+
 ## 0.2.1-next.0
 
 ### Patch Changes

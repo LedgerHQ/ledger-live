@@ -1,5 +1,13 @@
 # @features/flow-pay-card-wallets
 
+## 0.7.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @domain/api-card-management@0.10.3
+  - @domain/entity-currency@0.5.4
+
 ## 0.7.1-next.0
 
 ### Patch Changes

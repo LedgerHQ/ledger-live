@@ -1,5 +1,12 @@
 # @ledgerhq/live-signer-canton
 
+## 0.9.32
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @ledgerhq/coin-canton@4.1.1
+
 ## 0.9.32-next.0
 
 ### Patch Changes
