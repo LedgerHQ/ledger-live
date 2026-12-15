@@ -1,10 +1,12 @@
 import BigNumber from "bignumber.js";
 import type { RentPayment } from "../../../bridge/generic-coin-framework/sponsored";
+import { displayedFiatSavings } from "./feeComparison";
 import {
   SPONSORED_FAILURE_KIND,
   SPONSORED_ORDER_STATUS,
   SPONSORED_PHASE,
   SPONSORED_SEND_EVENT,
+  type SponsoredComparisonSnapshot,
   type SponsoredOrderStatus,
   type SponsoredSendEvent,
   type SponsoredSendTrackingInput,
@@ -68,31 +70,35 @@ function toMajorUnits(amount: BigNumber, magnitude: number | undefined): number 
   return magnitude === undefined ? null : amount.shiftedBy(-magnitude).toNumber();
 }
 
-/** The saving on the fee paid, which an accepted price rise puts above the quote. */
+/** What the fee paid saves next to Regular, all in, as Review compared them in fiat: an accepted
+ * price rise scales the rent and can take the saving away. */
 function getSavingsFiat(
   fee: RentPayment | null,
-  {
-    quotedFee,
-    standardFeeFiat,
-    sponsoredFeeFiat,
-  }: Pick<SponsoredSendTrackingInput, "quotedFee" | "standardFeeFiat" | "sponsoredFeeFiat">,
+  snapshot: SponsoredComparisonSnapshot | undefined,
 ): BigNumber | null {
-  if (!fee || !quotedFee?.amount || !standardFeeFiat || !sponsoredFeeFiat) return null;
-  // Paid in the quote's token, so its fiat price scales with the amount.
-  const feeFiat = sponsoredFeeFiat.times(fee.amount.toString()).div(quotedFee.amount.toString());
-  const savings = standardFeeFiat.minus(feeFiat);
-  return savings.gt(0) ? savings : null;
+  if (!fee || snapshot?.comparedIn !== "fiat") return null;
+  const { regularFeeFiat, rent, rentFiat, networkFeesFiat, fiatCurrency } = snapshot;
+  const fiatUnit = fiatCurrency.units[0];
+  if (!regularFeeFiat || !rentFiat || !networkFeesFiat || rent <= 0n || !fiatUnit) return null;
+  // Paid in the approved asset, so its fiat price scales with the amount.
+  const paidRentFiat = rentFiat.times(fee.amount.toString()).div(rent.toString());
+  return displayedFiatSavings(regularFeeFiat, paidRentFiat.plus(networkFeesFiat), fiatUnit);
 }
 
 export function getSponsoredSendTrackingProperties(
   event: SponsoredSendEvent,
   input: SponsoredSendTrackingInput,
 ): Record<string, string | number | null> {
-  const { state, provider, quotedFee, fiatCurrency } = input;
+  const { state, provider, feeOption, feeOptionOrigin } = input;
+  const approved = state.boundOffer;
+  const quotedFee = approved ? { asset: approved.asset, amount: approved.rent } : null;
   const fee = state.rentPayment ?? quotedFee;
-  const savingsFiat = getSavingsFiat(fee, input);
+  const fiatCurrency = approved?.comparison.fiatCurrency ?? input.fiatCurrency;
+  const savingsFiat = getSavingsFiat(fee, approved?.comparison);
   return {
     provider,
+    fee_option: feeOption,
+    fee_option_origin: feeOptionOrigin,
     order_status: getSponsoredOrderStatus(state),
     energy_ordered: state.energyNeeded === null ? null : Number(state.energyNeeded),
     fee_amount: fee

@@ -6723,7 +6723,8 @@
         "rentArriving": "Your energy rental is still on its way. Network fees will update once it arrives.",
         "confirm": "Confirm",
         "disclaimer": "With {{provider}}, a third-party energy provider, fees are paid in {{feeCurrency}}.",
-        "insufficientFunds": "You don't have enough {{feeCurrency}} to cover the amount and the {{provider}} energy rental fee."
+        "insufficientFunds": "You don't have enough {{feeCurrency}} to cover the amount and the {{provider}} energy rental fee.",
+        "quoteUnavailable": "We can't get a price for this fee option right now. Choose another one to continue."
       },
       "sponsoredRentSignature": {
         "title": "Approve network fees sponsoring",

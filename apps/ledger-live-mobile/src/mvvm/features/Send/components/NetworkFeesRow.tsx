@@ -1,5 +1,5 @@
 import { track } from "@shared/analytics";
-import React, { useCallback, useMemo } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { Text as RNText, View, Pressable } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -223,9 +223,12 @@ export function NetworkFeesRow({ viewModel, sponsored, sponsoredRentNotice }: Ne
     infoBottomSheetRef.current?.dismiss();
   }, [infoBottomSheetRef]);
 
+  const [feePaymentOpen, setFeePaymentOpen] = useState(false);
   const handleOpenFeePayment = useCallback(() => {
+    setFeePaymentOpen(true);
     feePaymentBottomSheetRef.current?.present();
   }, [feePaymentBottomSheetRef]);
+  const handleFeePaymentClosed = useCallback(() => setFeePaymentOpen(false), []);
 
   const infoTitle = viewModel.networkFeesInfo
     ? t(`send.newSendFlow.${viewModel.networkFeesInfo.translationKey}.title`)
@@ -318,8 +321,9 @@ export function NetworkFeesRow({ viewModel, sponsored, sponsoredRentNotice }: Ne
         </BottomSheetView>
       </BottomSheet>
 
-      {sponsored && !sponsored.pending ? (
-        <FeePaymentSheet sheetRef={feePaymentBottomSheetRef} />
+      {/* Stays mounted while open, so the last offer's withdrawal doesn't yank the sheet away. */}
+      {(sponsored && !sponsored.pending) || feePaymentOpen ? (
+        <FeePaymentSheet sheetRef={feePaymentBottomSheetRef} onClosed={handleFeePaymentClosed} />
       ) : null}
 
       <BottomSheet ref={selectorBottomSheetRef} enableDynamicSizing snapPoints={null}>
