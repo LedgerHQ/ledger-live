@@ -120,9 +120,9 @@ Earn behaviour is feature-flag driven. Get this wrong and the app routes to the 
 
 ## Stake position dialog (desktop)
 
-`stakePosition.spec.ts` opens a Solana delegation in the stake position dialog from the account page, legacy and Account Detail (`FF_STAKE_POSITION_ACCOUNT_PAGE`, with `accountDetail` pinned off or on). Run it with `pnpm e2e:desktop test:playwright stakePosition`.
+`stakePosition.spec.ts` opens a Solana delegation in the stake position dialog from the account page (`FF_STAKE_POSITION_ACCOUNT_PAGE`), on the legacy page or Account Detail, whichever the CI preset `account-detail` selects. Run it with `pnpm e2e:desktop test:playwright stakePosition`.
 
-- **Seed prerequisite**: `Solana 2` must hold an activated, not deactivating, stake on mainnet that it can deactivate. The spec reads it from the app state (`openAccountWithActiveSolanaStake`) and fails with a `Blocked:` message without one.
+- **Seed prerequisite**: `Solana 2` must hold an activated, not deactivating, stake on mainnet that it can deactivate. The spec reads it from the app state (`readActiveSolanaStakePosition`) and fails with a `Blocked:` message without one.
 - **Earn backend**: real. `observeEarnPositions` (`e2e/desktop/tests/utils/earnPositions.ts`) lets `POST **/v3/stakes` through with `route.fetch()` and keeps the row of the position, so the expected figures come from the backend's answer (a figure it omits, like `deposited_balance` today, must be absent from the dialog). Nothing is made up: the load error is covered by `stakePosition.integration.test.tsx`.
 - **Device**: broadcast is always disabled and the tests stop on the device step (`stake-position-signature-continue`), as no device labels exist yet for the Solana deactivate and withdraw screens.
 

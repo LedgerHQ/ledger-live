@@ -13,14 +13,11 @@ export type Action = {
   payload: any;
 };
 
-/** A staking position of an account of the store, with its amounts in base units. */
+/** What the specs read of a staking position of an account of the store. */
 export type StoreStakingPosition = {
   positionId?: string;
-  validatorAddress: string;
   /** `bonded` or `activating` for a delegation, `deactivating` or `withdrawable` for an unbonding. */
   status?: string;
-  amount: string;
-  withdrawableAmount?: string;
   canStake?: boolean;
 };
 
@@ -34,7 +31,6 @@ type StoreUnit = {
 
 /** What the specs read of an account of the store. */
 export type StoreAccount = {
-  id: string;
   currencyId: string;
   index: number;
   freshAddress: string;
@@ -43,21 +39,13 @@ export type StoreAccount = {
   stakingPositions: StoreStakingPosition[];
 };
 
-type StoreAmount = { toFixed: () => string };
-
-type StoreStakingPositionState = Omit<StoreStakingPosition, "amount" | "withdrawableAmount"> & {
-  amount: StoreAmount;
-  withdrawableAmount?: StoreAmount;
-};
-
 type StoreAccountState = {
-  id: string;
   index: number;
   freshAddress: string;
   currency: { id: string; ticker: string; units: StoreUnit[] };
   stakingResources?: {
-    delegations: StoreStakingPositionState[];
-    unbondings: StoreStakingPositionState[];
+    delegations: StoreStakingPosition[];
+    unbondings: StoreStakingPosition[];
   };
 };
 
@@ -99,8 +87,7 @@ export class Redux {
       // As the app's `unitForCurrencySelector`: the unit chosen in the settings, else the default one.
       const unitOf = ({ ticker, units }: StoreAccountState["currency"]): StoreUnit =>
         state.settings.currenciesSettings?.[ticker]?.unit ?? units[0];
-      return accounts.map(({ id, index, freshAddress, currency, stakingResources }) => ({
-        id,
+      return accounts.map(({ index, freshAddress, currency, stakingResources }) => ({
         currencyId: currency.id,
         index,
         freshAddress,
@@ -110,10 +97,7 @@ export class Redux {
           ...(stakingResources?.unbondings ?? []),
         ].map(position => ({
           positionId: position.positionId,
-          validatorAddress: position.validatorAddress,
           status: position.status,
-          amount: position.amount.toFixed(),
-          withdrawableAmount: position.withdrawableAmount?.toFixed(),
           canStake: position.canStake,
         })),
       }));

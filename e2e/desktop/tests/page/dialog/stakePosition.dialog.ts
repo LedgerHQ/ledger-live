@@ -7,7 +7,7 @@ import { step } from "tests/misc/reporters/step";
 export type StakePositionFigures = {
   totalRewards?: string;
   currentBalance?: string;
-  /** Absent while the backend does not send the deposited amount: its row is then hidden. */
+  /** A figure the backend does not send is absent, and its row is hidden. */
   initialDeposit?: string;
   apyBadge?: string;
   status: string;
@@ -51,9 +51,8 @@ export class StakePositionDialog extends Dialog {
   }
 
   private async expectFigures(figures: StakePositionFigures) {
-    if (figures.totalRewards !== undefined) {
-      await expect(this.rewards.getByText(figures.totalRewards, { exact: true })).toBeVisible();
-    }
+    if (figures.totalRewards === undefined) await expect(this.rewards).toBeHidden();
+    else await expect(this.rewards.getByText(figures.totalRewards, { exact: true })).toBeVisible();
     for (const figure of [
       figures.currentBalance,
       figures.initialDeposit,
@@ -63,8 +62,14 @@ export class StakePositionDialog extends Dialog {
     ]) {
       if (figure !== undefined) await expect(this.detailsFigure(figure)).toBeVisible();
     }
-    if (figures.initialDeposit === undefined) {
-      await expect(this.details.getByText("Initial deposit", { exact: true })).toBeHidden();
+    // The label of a row the backend gave no figure for: a fallback value would show it.
+    const absentRows = [
+      ["Current balance", figures.currentBalance],
+      ["Initial deposit", figures.initialDeposit],
+      ["Current APY", figures.apyBadge],
+    ] as const;
+    for (const [label, figure] of absentRows) {
+      if (figure === undefined) await expect(this.detailsFigure(label)).toBeHidden();
     }
   }
 
