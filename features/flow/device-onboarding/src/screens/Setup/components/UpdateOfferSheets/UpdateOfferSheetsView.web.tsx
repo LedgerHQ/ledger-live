@@ -68,7 +68,12 @@ export function UpdateOfferSheetsView({ offer, skip }: UpdateOfferSheetsViewProp
           preset="info"
           size="hug"
           title={offer.title}
-          description={offer.description}
+          description={
+            <>
+              <span className="block">{offer.versions}</span>
+              <span className="mt-8 block">{offer.description}</span>
+            </>
+          }
           primaryCta={{
             label: offer.updateLabel,
             onPress: offer.onUpdate,
