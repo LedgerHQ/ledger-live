@@ -252,6 +252,10 @@ describe("a family the maps have never seen", () => {
     },
   );
 
+  it("does not classify a Cardano vote delegation as staking", () => {
+    expect(deriveFromOperationType("cardano", "DELEGATE_VOTE")).toBeUndefined();
+  });
+
   it.each(["OUT", "IN", "NONE", "FEES", "OPT_IN"])(
     "still derives nothing for the generic operation type %s",
     operationType => {
