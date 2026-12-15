@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAccountBridge } from "@ledgerhq/live-common/bridge/useAccountBridge";
-import {
-  canActivateStake,
-  findSolanaStakingPosition,
-} from "@ledgerhq/live-common/families/solana/logic";
+import { findSolanaStakingPosition } from "@ledgerhq/live-common/families/solana/logic";
 import { useSolanaStakesWithMeta } from "@ledgerhq/live-common/families/solana/react";
 import { getApyAppearance } from "@ledgerhq/live-common/modularDrawer/utils/getApyAppearance";
 import type {
@@ -58,6 +55,7 @@ import type {
 } from "./StakePositionDialogContentView";
 import { toStakePositionSnapshot } from "./toStakePositionSnapshot";
 import { useStakePositionFormatter } from "./useStakePositionFormatter";
+import { canActivateStake } from "./canActivateStake";
 import { useStakePositionSyncOnOpen } from "./useStakePositionSyncOnOpen";
 
 /** The exit as the user confirmed it: the device signs this one whatever the account becomes. */
@@ -306,10 +304,11 @@ export function useSolanaStakePositionDialogViewModel({
   };
 
   // A deactivated stake is delegated again by the Activate flow of the account page, which the
-  // request leaves to: the dialog closes without an action, as for any other close.
+  // request leaves to: the dialog closes without an action, as for any other close. It waits for
+  // the sync, which may show the stake already withdrawn.
   const stakeWithMeta = stakesWithMeta.find(({ stake }) => stake.positionId === request.positionId);
   const reactivate =
-    stakeWithMeta && isInWallet && canActivateStake(stakeWithMeta.stake)
+    !isSyncing && stakeWithMeta && isInWallet && canActivateStake(stakeWithMeta.stake)
       ? () => {
           trackButton("reactivate", "details");
           dismissStakePosition(requestId);

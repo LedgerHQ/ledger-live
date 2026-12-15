@@ -1282,7 +1282,28 @@ describe("Stake position dialog", () => {
       expect(store.getState().modals.MODAL_SOLANA_DELEGATION_ACTIVATE?.isOpened).toBe(true);
     });
 
+    it("should wait for the sync, which may show the stake already withdrawn", async () => {
+      serveStakes(address => [
+        stakeRow(address, { status: "deactivated", stakedBalance: 1.5 * SOL }),
+      ]);
+      const account = solanaAccount({ delegations: [], unbondings: [deactivatedPosition()] });
+      const { openFromAccount, setSyncState, store } = setup({
+        account,
+        syncState: { [account.id]: { pending: true, error: null } },
+      });
+
+      openFromAccount();
+      const dialog = await findDetails();
+      expect(within(dialog).queryByRole("button", { name: "Reactivate" })).not.toBeInTheDocument();
+      expect(store.getState().modals.MODAL_SOLANA_DELEGATION_ACTIVATE?.isOpened).not.toBe(true);
+
+      setSyncState({ [account.id]: { pending: false, error: null } });
+
+      expect(await within(dialog).findByRole("button", { name: "Reactivate" })).toBeEnabled();
+    });
+
     it.each([
+      ["lacks the stake authority", { canStake: false }],
       ["holds neither authority", { canStake: false, canWithdraw: false }],
       ["names no validator", { validatorAddress: "" }],
     ])("should not be offered when the stake %s", async (_, overrides) => {
