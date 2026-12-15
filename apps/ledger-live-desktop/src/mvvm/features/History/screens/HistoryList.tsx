@@ -14,6 +14,7 @@ type HistoryListProps = {
   readonly flatItems: VirtualItem[];
   readonly onRowClick: (row: OperationRow) => void;
   readonly pending: boolean;
+  readonly loadingMore: boolean;
 };
 
 function HistoryList({
@@ -23,8 +24,9 @@ function HistoryList({
   flatItems,
   onRowClick,
   pending,
+  loadingMore,
 }: HistoryListProps) {
-  if (flatItems.length === 0 && pending) {
+  if (flatItems.length === 0 && (pending || loadingMore)) {
     return <OperationsSkeleton />;
   }
 
@@ -55,6 +57,7 @@ function HistoryList({
             onRowClick={onRowClick}
           />
         </Table>
+        {loadingMore && <OperationsSkeleton rowCount={1} />}
       </div>
     </TableRoot>
   );

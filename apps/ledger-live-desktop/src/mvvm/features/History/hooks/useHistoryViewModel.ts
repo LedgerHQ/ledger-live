@@ -19,10 +19,17 @@ import type { Virtualizer } from "@tanstack/react-virtual";
 import { OperationDetails } from "~/renderer/drawers/OperationDetails";
 import { setDrawer } from "~/renderer/drawers/Provider";
 import { useCardAssetName } from "./useCardAssetName";
+import { useAutoLoadMore } from "./useAutoLoadMore";
 import { useHistoryContact } from "./useHistoryContact";
 import { useHistoryTable } from "./useHistoryTable";
 import { useHistoryVirtualization } from "./useHistoryVirtualization";
-import type { HistoryTable, OperationRow, OperationTableItem, VirtualItem } from "../types";
+import type {
+  HistoryTable,
+  OperationRow,
+  OperationsPagination,
+  OperationTableItem,
+  VirtualItem,
+} from "../types";
 import { track } from "@shared/analytics";
 import { parseHistoryBackPath } from "../utils/historyLocationState";
 import { usePopNavigationBack } from "LLD/utils/usePopNavigationBack";
@@ -56,11 +63,15 @@ export type HistoryViewModel = {
   cardAssetName?: string;
   onHistoryTabChange: (tab: HistoryTab) => void;
   pending: boolean;
+  loadingMore: boolean;
 };
+
+const LOAD_MORE_ROWS_BEFORE_END = 10;
 
 export function useHistoryViewModel(
   operations: OperationTableItem[],
   pending = false,
+  pagination?: OperationsPagination,
 ): HistoryViewModel {
   const dispatch = useDispatch();
   const { showBackButton, navigateBack } = usePopNavigationBack(parseHistoryBackPath);
@@ -111,6 +122,14 @@ export function useHistoryViewModel(
   const contact = useHistoryContact();
   const table = useHistoryTable(operations);
   const { parentRef, rowVirtualizer, flatItems } = useHistoryVirtualization(table);
+  const lastRenderedIndex = rowVirtualizer.getVirtualItems().at(-1)?.index;
+  const isNearEnd =
+    lastRenderedIndex === undefined ||
+    lastRenderedIndex >= flatItems.length - LOAD_MORE_ROWS_BEFORE_END;
+  const loadingMore = useAutoLoadMore(pagination, {
+    wanted: isNearEnd,
+    itemCount: operations.length,
+  });
 
   const onRowClick = useCallback((row: OperationRow) => {
     const { operation, account, parentAccount } = row.original;
@@ -194,5 +213,6 @@ export function useHistoryViewModel(
     cardAssetName,
     onHistoryTabChange,
     pending,
+    loadingMore,
   };
 }

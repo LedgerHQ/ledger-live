@@ -6,7 +6,7 @@ import { filterOperationTableItemsByAllowedAccountIds } from "../../utils/accoun
 import { useRecentAccountScope } from "./useRecentAccountScope";
 import { useRecentTransactionActions } from "./useRecentTransactionActions";
 
-const RECENT_TRANSACTIONS_COUNT = 3;
+export const RECENT_TRANSACTIONS_COUNT = 3;
 
 export type RecentTransactionsParams = Readonly<{
   accountIds: readonly string[];

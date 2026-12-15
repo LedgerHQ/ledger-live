@@ -33,6 +33,7 @@ export function HistoryView({
   onHistoryTabChange,
   cardHistoryViewModel,
   pending,
+  loadingMore,
 }: HistoryViewProps) {
   const [trackedOperations, setTrackedOperations] = useState<{
     count: number;
@@ -80,6 +81,7 @@ export function HistoryView({
             flatItems={flatItems}
             onRowClick={onRowClick}
             pending={pending}
+            loadingMore={loadingMore}
           />
         )}
       </div>

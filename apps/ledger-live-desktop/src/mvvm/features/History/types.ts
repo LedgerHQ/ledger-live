@@ -26,3 +26,9 @@ export type VirtualItem =
   | { type: "day-header"; day: Date; columnCount: number }
   | { type: "section-header"; labelKey: string; count: number; columnCount: number }
   | { type: "operation"; row: OperationRow };
+
+export type OperationsPagination = {
+  hasMore: boolean;
+  loadingMore: boolean;
+  loadMore: () => Promise<void>;
+};
