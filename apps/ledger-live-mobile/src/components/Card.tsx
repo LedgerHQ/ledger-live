@@ -1,5 +1,5 @@
 import React, { ReactNode } from "react";
-import { RectButton } from "react-native-gesture-handler";
+import { LegacyRectButton } from "react-native-gesture-handler";
 import { Flex } from "@ledgerhq/native-ui";
 import { FlexBoxProps } from "@ledgerhq/native-ui/components/Layout/Flex/index";
 import { StyleProp, ViewStyle } from "react-native";
@@ -18,7 +18,7 @@ const Card = ({ children, onPress, ...props }: Props) => {
   );
 
   if (onPress) {
-    return <RectButton onPress={onPress}>{content()}</RectButton>;
+    return <LegacyRectButton onPress={onPress}>{content()}</LegacyRectButton>;
   }
 
   return content();
