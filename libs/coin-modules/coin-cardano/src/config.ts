@@ -1,4 +1,5 @@
 import type { Context, CurrencyConfig } from "@ledgerhq/coin-module-framework/config";
+import { getEnv } from "@ledgerhq/live-env";
 
 export type CardanoConfig = {
   /** Selects the Alpaca network id; the bridge selects it by currency id. */
@@ -21,6 +22,7 @@ export type CardanoConfig = {
     /** Pools per pool-list request. */
     batchSize: number;
   };
+  keychainObservableRange?: number;
 };
 
 export type CardanoCoinConfig = CurrencyConfig & CardanoConfig;
@@ -38,11 +40,27 @@ export const pinConfig = (context: CardanoContext, config: CardanoCoinConfig): C
   config: () => Promise.resolve(config),
 });
 
+const DEFAULT_KEYCHAIN_OBSERVABLE_RANGE = 20;
+
+export const getKeychainObservableRange = (
+  config: Pick<CardanoConfig, "keychainObservableRange">,
+): number => {
+  const range = config.keychainObservableRange;
+  return range !== undefined && Number.isInteger(range) && range > 0
+    ? range
+    : DEFAULT_KEYCHAIN_OBSERVABLE_RANGE;
+};
+
+export const resolveKeychainObservableRange = (
+  config: Pick<CardanoConfig, "keychainObservableRange">,
+): number => getEnv("KEYCHAIN_OBSERVABLE_RANGE") || getKeychainObservableRange(config);
+
 const tuning = {
   maxFeesWarning: 5e6,
   maxFeesError: 10e6,
   fees: { tooHighRatio: 10 },
   validators: { batchSize: 100 },
+  keychainObservableRange: DEFAULT_KEYCHAIN_OBSERVABLE_RANGE,
 };
 
 export const cardanoDefaults = {
