@@ -2,7 +2,7 @@ import { StrictSelectorError } from "webdriverio";
 import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 import { Webview } from "@e2e-mobile/context/SwitchToWebview";
 import { ensureContext } from "@e2e-mobile/context/EnsureContext";
-import { idMatchingSelector, idSelector, webTestIdSelector } from "./Selectors";
+import { idMatchingSelector, idSelector, textSelector, webTestIdSelector } from "./Selectors";
 
 export type ElementHandleOptions = {
   parent?: ElementHandle;
@@ -270,10 +270,7 @@ export const byId = (id: string) => {
 };
 
 export const byText = (text: string) => {
-  const selector = driver.isAndroid
-    ? `android=new UiSelector().text("${text}")`
-    : `-ios class chain:**/XCUIElementTypeStaticText[\`label == "${text}"\`][1]`;
-  return new ElementHandle(selector);
+  return new ElementHandle(textSelector(text));
 };
 
 export const byIdMatching = (pattern: RegExp) => {
