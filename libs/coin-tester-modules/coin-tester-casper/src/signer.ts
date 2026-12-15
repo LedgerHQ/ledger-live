@@ -111,7 +111,7 @@ export function buildCasperSigner(pemByPath: Record<string, string>): CasperSign
         errorMessage: "",
         returnCode: APDU_SUCCESS,
         signatureRS,
-        // `signOperation` reads signatureRS only; the other two exist to satisfy
+        // `signTransaction` reads signatureRS only; the other two exist to satisfy
         // the CasperSignature shape.
         signatureRSV: signatureRS,
         signature_compact: signatureRS,
