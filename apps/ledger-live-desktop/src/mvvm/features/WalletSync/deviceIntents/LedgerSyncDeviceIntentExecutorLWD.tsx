@@ -1,11 +1,14 @@
-import React, { useEffect, useState } from "react";
-import { TRUSTCHAIN_APP_NAME } from "@ledgerhq/hw-ledger-key-ring-protocol";
+import React, { useEffect, useRef, useState } from "react";
 import type {
   DeviceConnectionParams,
   ExecutorState,
   Intent,
 } from "@features/platform-device-intent";
-import type { LedgerSyncJobState } from "@features/platform-intent-wallet-sync";
+import {
+  getKeyRingDeviceInitialization,
+  keyRingDeviceUnsupportedFailure,
+  type KeyRingJobState,
+} from "@features/platform-key-ring";
 import {
   buildDeviceInitializationInput,
   DeviceIntentExecutor,
@@ -17,7 +20,7 @@ const CONNECTION_PARAMS: DeviceConnectionParams = { acceptedDeviceModelIds: [] }
 const noop = () => undefined;
 
 type LedgerSyncDeviceIntentExecutorLWDProps<Input, Result> = Readonly<{
-  intent: Intent<LedgerSyncJobState, Input, undefined, Result>;
+  intent: Intent<KeyRingJobState, Input, undefined, Result>;
   onUserCancel: () => void;
   onExecutorStateChanged?: (executorState: ExecutorState) => void;
 }>;
@@ -32,10 +35,17 @@ export function LedgerSyncDeviceIntentExecutorLWD<Input, Result>({
   onExecutorStateChanged = noop,
 }: LedgerSyncDeviceIntentExecutorLWDProps<Input, Result>): React.ReactElement | null {
   const [initializationInput, setInitializationInput] = useState<InitializationInput | null>(null);
+  const intentRef = useRef(intent);
+  intentRef.current = intent;
 
   useEffect(() => {
     let cancelled = false;
-    buildDeviceInitializationInput({ appRequest: { appName: TRUSTCHAIN_APP_NAME } }).then(input => {
+    const initialization = getKeyRingDeviceInitialization();
+    if (initialization.kind === "os-feature") {
+      intentRef.current.onJobStateChanged?.(keyRingDeviceUnsupportedFailure(initialization));
+      return undefined;
+    }
+    buildDeviceInitializationInput(initialization).then(input => {
       if (!cancelled) setInitializationInput(input);
     }, onUserCancel);
     return () => {
@@ -46,7 +56,7 @@ export function LedgerSyncDeviceIntentExecutorLWD<Input, Result>({
   if (!initializationInput) return null;
 
   return (
-    <DeviceIntentExecutor<LedgerSyncJobState, Input, undefined, Result>
+    <DeviceIntentExecutor<KeyRingJobState, Input, undefined, Result>
       enabled
       sourceFlow="ledger_sync"
       deviceConnectionParams={CONNECTION_PARAMS}

@@ -5,6 +5,7 @@ import type {
   TronifyUnsignedTransaction,
   TronifySignedTransaction,
 } from "../../network/tronify/types";
+import type { RentPayCoin } from "../constants";
 
 /** Energy-rent providers integrated in coin-tron. Only Tronify for now. */
 export type EnergyProviderId = "tronify";
@@ -20,11 +21,14 @@ export type EnergyRentRequest = {
   payerAddress: string;
   /** Address that receives the delegated energy. */
   receiverAddress: string;
-  /** Energy units to rent. */
+  payCoin: RentPayCoin;
+  /** Energy the transfer needs: what the delivery check waits for. */
   energy: bigint;
+  /** Energy units to order. */
+  rentedEnergy: bigint;
   /** Desired rental duration in seconds; adapted to the provider's supported windows. */
   durationSeconds: number;
-  /** Extra TRX to bundle for bandwidth, in TRX (e.g. 0.8). Defaults to 0. */
+  /** Extra TRX to bundle for bandwidth, in TRX (e.g. 0.8). Defaults to 0; not sold with a TRX payment. */
   extraTrx?: number;
   /** Ceiling on what the created order may cost (provider-native decimal string, same unit as
    * {@link EnergyRentOrder.payCoinAmt}); `craftEnergyRentTransaction` rejects an order exceeding it. */
@@ -43,15 +47,15 @@ export type EnergyRentQuote = {
    * from the requested duration and may exceed it (the price reflects this window, not the request).
    */
   durationSeconds: number;
-  /** Currency the buyer pays in, e.g. "USDT"; absent when the provider priced it another way. */
+  /** Currency the buyer pays in, e.g. "USDT"; absent when a USDT quote came back without one. */
   payCoinCode?: string;
   /** Total amount to pay, decimal string in `payCoinCode` units. */
   payCoinAmt?: string;
   fees: {
-    energy: string;
-    trx: string;
-    bandwidth: string;
-    activateAccount: string;
+    energy?: string;
+    trx?: string;
+    bandwidth?: string;
+    activateAccount?: string;
   };
 };
 

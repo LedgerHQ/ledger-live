@@ -35,6 +35,18 @@ const storageWrapper = {
     monitoredData.enabled = keepMonitoring;
     return read;
   },
+  /**
+   * One key, kept off the startup read monitor, which keeps the values it sees: for a secret such
+   * as the Agent Intent identity. A value that is not JSON, or that MMKV holds but cannot decode,
+   * throws.
+   */
+  getStrict<T>(key: string): T | undefined {
+    const value = mmkv.getString(key);
+    if (value !== undefined) return JSON.parse(value) as T;
+    // MMKV answers undefined both for a missing key and for a stored value it cannot decode.
+    if (mmkv.contains(key)) throw new Error(`MMKV holds ${key} but cannot read it`);
+    return undefined;
+  },
 
   /**
    * Get a one or more value for a key or array of keys from MMKV

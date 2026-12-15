@@ -300,4 +300,54 @@ describe("useFunnelExits", () => {
       expect(mockNavigate).toHaveBeenCalledTimes(1);
     });
   });
+
+  describe("unseeded device (onboardedOnEntry === false)", () => {
+    const unseededContext = { onboardedOnEntry: false } as DeviceOnboardingContext;
+
+    it("lands on / and saves nothing on userQuit, even when genuine verdict would complete a seeded device and history exists", () => {
+      mockExitOutcome.mockReturnValue("done");
+      mockHistoryIndex = 2;
+      const { result, store } = render();
+
+      act(() => result.current("userQuit", unseededContext));
+
+      expect(mockNavigate).toHaveBeenCalledWith("/");
+      expect(mockNavigate).not.toHaveBeenCalledWith(-1);
+      expect(mockRedirectToPostOnboarding).not.toHaveBeenCalled();
+      expect(settings(store)).toMatchObject({
+        hasCompletedOnboarding: false,
+        lastOnboardedDevice: null,
+        hasBeenRedirectedToPostOnboarding: true,
+        hasBeenUpsoldRecover: true,
+      });
+    });
+
+    it("does nothing on completed so the post-setup screens can continue", () => {
+      mockExitOutcome.mockReturnValue("done");
+      const { result, store } = render();
+
+      act(() => result.current("completed", unseededContext));
+
+      expect(mockNavigate).not.toHaveBeenCalled();
+      expect(mockRedirectToPostOnboarding).not.toHaveBeenCalled();
+      expect(settings(store)).toMatchObject({
+        hasCompletedOnboarding: false,
+        lastOnboardedDevice: null,
+      });
+    });
+
+    it.each<DeviceOnboardingExitReason>(["userQuit", "completed"])(
+      "only reports %s when applyExits is off",
+      reason => {
+        const { result, onExit, store } = render({ applyExits: false });
+
+        act(() => result.current(reason, unseededContext));
+
+        expect(onExit).toHaveBeenCalledWith({ reason, context: unseededContext });
+        expect(mockNavigate).not.toHaveBeenCalled();
+        expect(settings(store).hasCompletedOnboarding).toBe(false);
+        expect(settings(store).lastOnboardedDevice).toBeNull();
+      },
+    );
+  });
 });

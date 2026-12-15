@@ -6,6 +6,7 @@ import { SignatureCancelled } from "../../components/SignatureCancelled";
 import { SignatureError } from "../../components/SignatureError";
 import { SignatureLoading } from "../../components/SignatureLoading";
 import { SimplifiedTransactionConfirm } from "../../components/SimplifiedTransactionConfirm";
+import { SponsoredStepDialogHeader } from "../../components/SponsoredStepDialogHeader";
 import type { SignatureExtraProps } from "./types";
 
 type SignTransactionIntentComponentLWDProps = Readonly<{
@@ -19,11 +20,26 @@ export function SignTransactionIntentComponentLWD({
   extraProps,
   onClose,
 }: SignTransactionIntentComponentLWDProps) {
-  const { t } = useTranslation();
-
   if (!jobState) {
     return null;
   }
+
+  return (
+    <>
+      {extraProps.sponsoredTransfer ? <SponsoredStepDialogHeader step={2} /> : null}
+      <SignatureBody jobState={jobState} extraProps={extraProps} onClose={onClose} />
+    </>
+  );
+}
+
+type SignatureBodyProps = Readonly<{
+  jobState: SignTransactionIntentWithResultJobState;
+  extraProps: SignatureExtraProps;
+  onClose: () => void;
+}>;
+
+function SignatureBody({ jobState, extraProps, onClose }: SignatureBodyProps) {
+  const { t } = useTranslation();
 
   switch (jobState.type) {
     case "pending":
@@ -31,6 +47,7 @@ export function SignTransactionIntentComponentLWD({
       return (
         <SimplifiedTransactionConfirm
           deviceModelId={jobState.deviceModelId}
+          deviceName={extraProps.sponsoredTransfer ? extraProps.deviceName : undefined}
           title={
             extraProps.sponsoredTransfer
               ? t("newSendFlow.sponsoredTransferSignature.title")

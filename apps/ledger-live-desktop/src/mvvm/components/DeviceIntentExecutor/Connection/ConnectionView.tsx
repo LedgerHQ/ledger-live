@@ -1,14 +1,16 @@
 import React from "react";
 import { ConnectDeviceUIStateTypes } from "@ledgerhq/live-dmk-desktop";
 
+import {
+  TrackedConnectionErrorState,
+  TrackedDiscoveryErrorState,
+  TrackedUnknownErrorState,
+} from "LLD/components/DeviceConnection";
 import { ConnectedState } from "./components/ConnectedState";
 import { ConnectingState } from "./components/ConnectingState";
-import { ConnectionErrorState } from "./components/ConnectionErrorState";
 import { DiscoveringState } from "./components/DiscoveringState";
-import { DiscoveryErrorState } from "./components/DiscoveryErrorState";
 import { LoadingState } from "./components/LoadingState";
 import { NoKnownDeviceState } from "./components/NoKnownDeviceState";
-import { UnknownErrorState } from "./components/UnknownErrorState";
 import { WaitingForSelectedDeviceState } from "./components/WaitingForSelectedDeviceState";
 import type { ConnectionViewModel } from "./useConnectionViewModel";
 
@@ -40,19 +42,19 @@ export function ConnectionView({
       return <WaitingForSelectedDeviceState state={state} />;
 
     case ConnectDeviceUIStateTypes.DiscoveryError:
-      return <DiscoveryErrorState state={state} />;
+      return <TrackedDiscoveryErrorState state={state} />;
 
     case ConnectDeviceUIStateTypes.Connecting:
       return <ConnectingState state={state} />;
 
     case ConnectDeviceUIStateTypes.ConnectionError:
-      return <ConnectionErrorState state={state} />;
+      return <TrackedConnectionErrorState state={state} />;
 
     case ConnectDeviceUIStateTypes.Connected:
       return <ConnectedState />;
 
     case ConnectDeviceUIStateTypes.UnknownError:
-      return <UnknownErrorState state={state} />;
+      return <TrackedUnknownErrorState state={state} />;
 
     default:
       return assertNever(state);

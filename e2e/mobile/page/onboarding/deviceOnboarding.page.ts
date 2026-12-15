@@ -3,6 +3,7 @@ import DeviceChecksPage from "@e2e/page/onboarding/deviceOnboarding/deviceChecks
 import FirmwareUpdatePage from "@e2e/page/onboarding/deviceOnboarding/firmwareUpdate.page";
 import IntroKaraokePage from "@e2e/page/onboarding/deviceOnboarding/introKaraoke.page";
 import RecoverNewSeedPage from "@e2e/page/onboarding/deviceOnboarding/recoverNewSeed.page";
+import RecoverPlayerPage from "@e2e/page/onboarding/deviceOnboarding/recoverPlayer.page";
 import RecoverRestorePage from "@e2e/page/onboarding/deviceOnboarding/recoverRestore.page";
 import SetupPage from "@e2e/page/onboarding/deviceOnboarding/setup.page";
 import SuccessKaraokePage from "@e2e/page/onboarding/deviceOnboarding/successKaraoke.page";
@@ -21,6 +22,7 @@ export default class DeviceOnboardingPage {
   setup = new SetupPage();
   recoverNewSeed = new RecoverNewSeedPage();
   recoverRestore = new RecoverRestorePage();
+  recoverPlayer = new RecoverPlayerPage();
   successKaraoke = new SuccessKaraokePage();
   firmwareUpdate = new FirmwareUpdatePage();
   syncOffer = new SyncOfferPage();

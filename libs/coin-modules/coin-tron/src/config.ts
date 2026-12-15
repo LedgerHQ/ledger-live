@@ -15,9 +15,9 @@ export type TronifyProviderConfig = {
    */
   rentalDurationSeconds?: number;
   /**
-   * Bandwidth top-up in TRX bundled with each rental to cover the transaction's bandwidth cost.
+   * Bandwidth top-up in TRX bundled with each rental paid in USDT, to cover its bandwidth cost.
    * Optional — falls back to 0.8 when the remote coin-config omits it or sets it outside
-   * [0.8, 500]; 0 is rejected because a rental without a top-up is priced in TRX, not USDT.
+   * [0.8, 500]; 0 is rejected because the user's TRX would pay for any bandwidth they lack.
    */
   rentalExtraTrx?: number;
   /**
@@ -25,8 +25,12 @@ export type TronifyProviderConfig = {
    * Remote coin-config only: missing, empty or any invalid entry disables the option.
    */
   paymentAddresses?: string[];
-  /** Most one rental may cost, in USDT, whatever Tronify quotes. Optional — defaults to 10. */
+  /** Most one rental paid in USDT may cost, in USDT. Optional — defaults to 10. */
   maxRentAmount?: number;
+  /** `true` allows paying the rent in TRX. Optional — any other value keeps it off. */
+  trxPaymentEnabled?: boolean;
+  /** Most one rental paid in TRX may cost, in TRX. Optional — defaults to 30. */
+  maxRentAmountTrx?: number;
   /** How far the order may exceed the fee approved on Review, as a fraction. Optional — defaults to 0.05. */
   rentPriceMargin?: number;
 };

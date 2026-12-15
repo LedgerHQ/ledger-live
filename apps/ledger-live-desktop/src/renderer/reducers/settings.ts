@@ -110,7 +110,6 @@ export type SettingsState = {
   showClearCacheBanner: boolean;
   // developer settings
   allowDebugApps: boolean;
-  allowReactQueryDebug: boolean;
   allowExperimentalApps: boolean;
   enablePlatformDevTools: boolean;
   hideNightlyLayer: boolean;
@@ -193,7 +192,6 @@ export const INITIAL_STATE: SettingsState = {
   showClearCacheBanner: false,
   // developer settings
   allowDebugApps: false,
-  allowReactQueryDebug: false,
   allowExperimentalApps: false,
   enablePlatformDevTools: false,
   hideNightlyLayer: false,
@@ -738,7 +736,6 @@ export const hasInstalledAppsSelector = (state: State) => state.settings.hasInst
 export const USBTroubleshootingIndexSelector = (state: State) =>
   state.settings.USBTroubleshootingIndex;
 export const allowDebugAppsSelector = (state: State) => state.settings.allowDebugApps;
-export const allowDebugReactQuerySelector = (state: State) => state.settings.allowReactQueryDebug;
 export const allowExperimentalAppsSelector = (state: State) => state.settings.allowExperimentalApps;
 export const enablePlatformDevToolsSelector = (state: State) =>
   state.settings.enablePlatformDevTools;

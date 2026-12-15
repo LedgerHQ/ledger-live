@@ -108,7 +108,7 @@ describe("FlowScreen", () => {
       quitConfirmation: null,
     });
 
-    expect(screen.getByText("Continuing with Ledger Recover")).toBeOnTheScreen();
+    expect(screen.getByText(englishCopy.deviceOnboarding.recover.restore.title)).toBeOnTheScreen();
     expect(screen.getByText("unlock-sheet")).toBeOnTheScreen();
   });
 

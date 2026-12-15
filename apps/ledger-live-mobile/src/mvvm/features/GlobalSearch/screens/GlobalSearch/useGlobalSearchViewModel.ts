@@ -2,10 +2,14 @@ import { track, setTrackingSource } from "@shared/analytics";
 import { useCallback, useEffect } from "react";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import type { StockSuggestion } from "@features/platform-aggregated-assets";
+import {
+  useAssetTrackingCategory,
+  type StockSuggestion,
+} from "@features/platform-aggregated-assets";
 import { NavigatorName, ScreenName } from "~/const";
 import type { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
 import type { MarketAssetDisplayData } from "LLM/components/AssetListItem";
+import { appVersion } from "LLM/utils/appVersion";
 import { useAssetDetailNavigation } from "LLM/features/AssetDetail/hooks/useAssetDetailNavigation";
 import { useGlobalSearchDefaults } from "LLM/features/GlobalSearch/hooks/useGlobalSearchDefaults";
 import { useGlobalSearchResults } from "LLM/features/GlobalSearch/hooks/useGlobalSearchResults";
@@ -39,6 +43,7 @@ export function useGlobalSearchViewModel(): GlobalSearchViewModel {
   const route = useRoute<RouteProp<GlobalSearchNavigatorParamList, ScreenName.GlobalSearch>>();
   const source = route.params?.source;
   const { openFromMarket } = useAssetDetailNavigation();
+  const getCategory = useAssetTrackingCategory("llm", appVersion);
 
   const {
     search,
@@ -82,6 +87,7 @@ export function useGlobalSearchViewModel(): GlobalSearchViewModel {
         asset: asset.name,
         page: ScreenName.GlobalSearch,
         flow: SEARCH_FLOW,
+        category: getCategory(asset),
         searched: isSearchActive,
         source,
       });
@@ -91,7 +97,7 @@ export function useGlobalSearchViewModel(): GlobalSearchViewModel {
         source: ScreenName.GlobalSearch,
       });
     },
-    [openFromMarket, isSearchActive, source],
+    [openFromMarket, getCategory, isSearchActive, source],
   );
 
   const onStockPress = useCallback(
@@ -100,6 +106,7 @@ export function useGlobalSearchViewModel(): GlobalSearchViewModel {
         asset: stock.name,
         page: ScreenName.GlobalSearch,
         flow: SEARCH_FLOW,
+        category: "stocks",
         searched: false,
         source,
       });

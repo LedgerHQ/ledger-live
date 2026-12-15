@@ -95,6 +95,12 @@ export function getPageEvent(
           return { page: OsUpdatePage.BATTERY_LOW, batteryLevel: state.currentPercentage };
         case PreChecksStateType.DEVICE_LOCKED:
           return { page: OsUpdatePage.DEVICE_LOCKED, step };
+        case PreChecksStateType.AWAITING_ALLOW_SECURE_CONNECTION:
+          return continueOnDevice(OsUpdateDeviceAction.ALLOW_SECURE_CONNECTION);
+        case PreChecksStateType.ALLOW_SECURE_CONNECTION_REFUSED:
+          return { page: OsUpdatePage.SECURE_CONNECTION_REFUSED, step };
+        case PreChecksStateType.DEPRECATED_APPS_WARNING:
+          return { page: OsUpdatePage.DEPRECATED_APPS, deprecatedAppCount: state.appNames.length };
         case PreChecksStateType.DEVICE_DISCONNECTED:
           return { page: OsUpdatePage.DEVICE_DISCONNECTED, step };
         case PreChecksStateType.CONNECTION_TIMED_OUT:

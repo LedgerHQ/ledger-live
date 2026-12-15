@@ -25,6 +25,7 @@ import { useIsFocused } from "@react-navigation/native";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { SeedPath } from "@features/platform-device-onboarding";
 import { NavigatorName } from "~/const";
+import { i18n } from "~/context/Locale";
 import { type DeviceOnboardingSession } from "LLM/features/DeviceOnboarding/hooks/useDeviceOnboarding";
 import { useDeviceOnboardingFunnelViewModel } from "./useDeviceOnboardingFunnelViewModel";
 
@@ -496,7 +497,9 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
     );
     const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
 
-    expect(result.current.quitConfirmation?.stepName).toBe("Genuine & OS check");
+    expect(result.current.quitConfirmation?.stepName).toBe(
+      i18n.t("deviceOnboarding.quitConfirmation.steps.checks"),
+    );
   });
 
   it("should drop an open confirmation when a seeded device's genuine check completes", () => {

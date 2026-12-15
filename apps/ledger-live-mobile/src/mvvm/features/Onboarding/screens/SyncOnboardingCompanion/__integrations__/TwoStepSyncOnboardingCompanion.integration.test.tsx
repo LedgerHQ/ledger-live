@@ -7,6 +7,7 @@ import {
 } from "@ledgerhq/live-common/hw/extractOnboardingState";
 import { render, screen, act } from "@tests/test-renderer";
 import TwoStepSyncOnboardingCompanion from "../components/TwoStepSyncOnboardingCompanion";
+import { i18n } from "~/context/Locale";
 import type { TwoStepSyncOnboardingCompanionProps } from "../components/TwoStepSyncOnboardingCompanion/types";
 
 // External device-communication dependency. The companion is driven by the onboarding-state
@@ -54,6 +55,9 @@ const baseProps = (): TwoStepSyncOnboardingCompanionProps => ({
   notifyEarlySecurityCheckShouldReset: jest.fn(),
 });
 
+const productName = "Ledger Stax";
+const twoStepTitle = i18n.t("syncOnboarding.twoStepTitle");
+
 describe("TwoStepSyncOnboardingCompanion", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -63,13 +67,21 @@ describe("TwoStepSyncOnboardingCompanion", () => {
   it("should render the companion title and the onboarding timeline", async () => {
     render(<TwoStepSyncOnboardingCompanion {...baseProps()} />);
 
-    expect(await screen.findByText("Let’s get started")).toBeOnTheScreen();
-    expect(await screen.findByText("Get your Ledger Stax ready")).toBeOnTheScreen();
+    expect(await screen.findByText(twoStepTitle)).toBeOnTheScreen();
+    expect(
+      await screen.findByText(i18n.t("syncOnboarding.title", { productName })),
+    ).toBeOnTheScreen();
     // The first-step timeline lists the device setup sub-steps.
-    expect(await screen.findByText("Ledger Stax is genuine")).toBeOnTheScreen();
-    expect(await screen.findByText("PIN")).toBeOnTheScreen();
+    expect(
+      await screen.findByText(
+        i18n.t("syncOnboarding.earlySecurityCheckCompletedStep.title", { productName }),
+      ),
+    ).toBeOnTheScreen();
+    expect(await screen.findByText(i18n.t("syncOnboarding.pinStep.title"))).toBeOnTheScreen();
     // The second step is present (collapsed) below the first one.
-    expect(await screen.findByText("Secure your crypto")).toBeOnTheScreen();
+    expect(
+      await screen.findByText(i18n.t("syncOnboarding.secureCryptoStep.title")),
+    ).toBeOnTheScreen();
   });
 
   it("should notify the parent when the device polling hits a fatal error", async () => {
@@ -82,7 +94,7 @@ describe("TwoStepSyncOnboardingCompanion", () => {
 
     render(<TwoStepSyncOnboardingCompanion {...props} />);
 
-    await screen.findByText("Let’s get started");
+    await screen.findByText(twoStepTitle);
     expect(props.onLostDevice).toHaveBeenCalled();
   });
 
@@ -97,7 +109,7 @@ describe("TwoStepSyncOnboardingCompanion", () => {
     });
 
     expect(
-      await screen.findByText("Your Ledger Stax is ready to secure your digital assets"),
+      await screen.findByText(i18n.t("syncOnboarding.successStep.title", { productName })),
     ).toBeOnTheScreen();
   });
 });

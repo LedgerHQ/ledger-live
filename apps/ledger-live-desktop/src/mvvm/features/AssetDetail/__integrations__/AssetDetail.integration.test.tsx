@@ -1,7 +1,11 @@
 import { settingsAssetManagementInitialState } from "@domain/entity-settings-asset-management";
 import React from "react";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
+import { delay, http, HttpResponse, type JsonBodyType } from "msw";
+import { mockMarketAssetNewsItem } from "@domain/entity-market-asset-news/schema.mock";
+import { server } from "tests/server";
 import {
+  act,
   fireEvent,
   render,
   renderWithMockedCounterValuesProvider,
@@ -1092,6 +1096,229 @@ describe("AssetDetail integration", () => {
       expect(screen.queryByTestId(TEST_ID.ACTION_BUY)).not.toBeInTheDocument();
       expect(screen.getByTestId(TEST_ID.ACTION_SELL)).toBeDisabled();
       expect(screen.getByTestId(TEST_ID.ACTION_RECEIVE)).toBeEnabled();
+    });
+  });
+
+  describe("news and about sections", () => {
+    const CVS = "https://countervalues.live.ledger.com/v3";
+    const NEWS_ID = "asset-detail-news";
+    const ABOUT_ID = "asset-detail-about";
+    const assetNewsEnabled = () => withFlagOverrides({ assetNews: { enabled: true } });
+
+    const renderBitcoinPage = (initialState?: ReturnType<typeof withFlagOverrides>) => {
+      mockMarket.withData(MarketMockedResponse.bitcoinDetail);
+      setupRoute("bitcoin", { list: [] });
+      return render(<AssetDetail />, { initialState });
+    };
+
+    const requested = { currency: 0, news: 0 };
+    const mockCurrency = (body: JsonBodyType, status = 200) =>
+      server.use(
+        http.get(`${CVS}/currencies`, () => {
+          requested.currency += 1;
+          return HttpResponse.json(body, { status });
+        }),
+      );
+    const mockNews = (body: JsonBodyType, status = 200) =>
+      server.use(
+        http.get(`${CVS}/markets/news/:id`, () => {
+          requested.news += 1;
+          return HttpResponse.json(body, { status });
+        }),
+      );
+    const waitForRequestsToSettle = (ms = 50) =>
+      act(async () => {
+        await new Promise(resolve => setTimeout(resolve, ms));
+      });
+    const expectSectionsSettled = async () => {
+      await waitFor(() => {
+        expectMarketView();
+        expect(requested.currency).toBeGreaterThan(0);
+        expect(requested.news).toBeGreaterThan(0);
+      });
+      await waitForRequestsToSettle();
+    };
+
+    beforeEach(() => {
+      requested.currency = 0;
+      requested.news = 0;
+    });
+
+    it("shows both sections when the flag is on and the data is available", async () => {
+      mockCurrency({
+        description: "Bitcoin is a currency.",
+        links: { website: ["https://bitcoin.org"] },
+      });
+
+      renderBitcoinPage(assetNewsEnabled());
+
+      expect(await screen.findByTestId(ABOUT_ID)).toBeVisible();
+      expect(await screen.findByTestId(NEWS_ID)).toBeVisible();
+    });
+
+    it("shows neither section and sends no request when the flag is off", async () => {
+      mockCurrency({ description: "Bitcoin is a currency." });
+      mockNews([]);
+
+      renderBitcoinPage();
+
+      await waitFor(() => expectMarketView());
+      await waitForRequestsToSettle();
+      expect(screen.queryByTestId(ABOUT_ID)).not.toBeInTheDocument();
+      expect(screen.queryByTestId(NEWS_ID)).not.toBeInTheDocument();
+      expect(requested).toEqual({ currency: 0, news: 0 });
+    });
+
+    it("shows neither section when both endpoints fail", async () => {
+      mockCurrency({ error: "boom" }, 500);
+      mockNews({ error: "not found" }, 404);
+
+      renderBitcoinPage(assetNewsEnabled());
+
+      await expectSectionsSettled();
+      expect(screen.queryByTestId(ABOUT_ID)).not.toBeInTheDocument();
+      expect(screen.queryByTestId(NEWS_ID)).not.toBeInTheDocument();
+    });
+
+    it("shows neither section when the asset has no description, no link and no news", async () => {
+      mockCurrency({ id: "bitcoin" });
+      mockNews([]);
+
+      renderBitcoinPage(assetNewsEnabled());
+
+      await expectSectionsSettled();
+      expect(screen.queryByTestId(ABOUT_ID)).not.toBeInTheDocument();
+      expect(screen.queryByTestId(NEWS_ID)).not.toBeInTheDocument();
+    });
+
+    it("hides about when its only link is not https", async () => {
+      mockCurrency({ links: { website: ["http://stacks.co/"] } });
+      mockNews([]);
+
+      renderBitcoinPage(assetNewsEnabled());
+
+      await expectSectionsSettled();
+      expect(screen.queryByTestId(ABOUT_ID)).not.toBeInTheDocument();
+    });
+
+    it("keeps about when only the news fail", async () => {
+      mockCurrency({ description: "Bitcoin is a currency." });
+      mockNews({ error: "not found" }, 404);
+
+      renderBitcoinPage(assetNewsEnabled());
+
+      expect(await screen.findByTestId(ABOUT_ID)).toBeVisible();
+      expectMarketView();
+      expect(screen.queryByTestId(NEWS_ID)).not.toBeInTheDocument();
+    });
+
+    describe("when the displayed asset changes on the mounted page", () => {
+      const ETHEREUM_DETAIL = {
+        ...MarketMockedResponse.bitcoinDetail[0],
+        id: "ethereum",
+        currencyId: "ethereum",
+        ledgerIds: ["ethereum"],
+        ticker: "eth",
+        name: "Ethereum",
+      };
+      const BITCOIN_ABOUT = "Bitcoin about text.";
+      const ETHEREUM_ABOUT = "Ethereum about text.";
+      const BITCOIN_NEWS = "Bitcoin headline";
+      const ETHEREUM_NEWS = "Ethereum headline";
+      const NEXT_ASSET_DELAY_MS = 300;
+
+      type EthereumOutcome = "ok" | "slow" | "fail";
+      const serveAssets = (ethereum: EthereumOutcome) => {
+        const respond = async (assetId: string | null, ok: () => Response) => {
+          if (assetId !== "ethereum") return ok();
+          if (ethereum === "fail") return HttpResponse.json({ error: "boom" }, { status: 500 });
+          if (ethereum === "slow") await delay(NEXT_ASSET_DELAY_MS);
+          return ok();
+        };
+        server.use(
+          http.get(`${CVS}/markets`, ({ request }) => {
+            const { searchParams } = new URL(request.url);
+            const requestedAsset = searchParams.get("ledgerIds") ?? searchParams.get("ids");
+            return HttpResponse.json(
+              requestedAsset === "ethereum"
+                ? [ETHEREUM_DETAIL]
+                : MarketMockedResponse.bitcoinDetail,
+            );
+          }),
+          http.get(`${CVS}/currencies`, ({ request }) => {
+            const id = new URL(request.url).searchParams.get("id");
+            const description = id === "ethereum" ? ETHEREUM_ABOUT : BITCOIN_ABOUT;
+            return respond(id, () => HttpResponse.json({ id, description }));
+          }),
+          http.get(`${CVS}/markets/news/:id`, ({ params }) => {
+            const title = params.id === "ethereum" ? ETHEREUM_NEWS : BITCOIN_NEWS;
+            return respond(String(params.id), () =>
+              HttpResponse.json([mockMarketAssetNewsItem({ title })]),
+            );
+          }),
+        );
+      };
+
+      const renderBitcoinThenSwitchToEthereum = async (ethereum: EthereumOutcome) => {
+        serveAssets(ethereum);
+        setupRoute("bitcoin", { list: [] });
+        const { rerender } = render(<AssetDetail />, { initialState: assetNewsEnabled() });
+        expect(await screen.findByText(BITCOIN_ABOUT)).toBeVisible();
+        expect(await screen.findByText(BITCOIN_NEWS)).toBeVisible();
+
+        setupRoute("ethereum", { list: [] });
+        rerender(<AssetDetail />);
+      };
+
+      it("does not keep the previous asset about and news while the next ones load", async () => {
+        await renderBitcoinThenSwitchToEthereum("slow");
+
+        await waitFor(() => expectAssetTicker("ETH"));
+        expect(screen.queryByText(BITCOIN_ABOUT)).not.toBeInTheDocument();
+        expect(screen.queryByText(BITCOIN_NEWS)).not.toBeInTheDocument();
+        expect(screen.queryByText(ETHEREUM_ABOUT)).not.toBeInTheDocument();
+
+        expect(await screen.findByText(ETHEREUM_ABOUT)).toBeVisible();
+        expect(await screen.findByText(ETHEREUM_NEWS)).toBeVisible();
+        expect(screen.queryByText(BITCOIN_ABOUT)).not.toBeInTheDocument();
+        expect(screen.queryByText(BITCOIN_NEWS)).not.toBeInTheDocument();
+      });
+
+      it("does not keep the previous asset news when the market request of the next asset fails", async () => {
+        serveAssets("ok");
+        setupRoute("bitcoin", { list: [] });
+        const { rerender } = render(<AssetDetail />, { initialState: assetNewsEnabled() });
+        expect(await screen.findByText(BITCOIN_ABOUT)).toBeVisible();
+        expect(await screen.findByText(BITCOIN_NEWS)).toBeVisible();
+        server.use(
+          http.get(`${CVS}/markets`, ({ request }) => {
+            const { searchParams } = new URL(request.url);
+            const requestedAsset = searchParams.get("ledgerIds") ?? searchParams.get("ids");
+            return requestedAsset === "ethereum"
+              ? HttpResponse.json({ error: "boom" }, { status: 500 })
+              : HttpResponse.json(MarketMockedResponse.bitcoinDetail);
+          }),
+        );
+
+        setupRoute("ethereum", { list: [] });
+        rerender(<AssetDetail />);
+        await waitFor(() => expectAssetTicker("ETH"));
+        await waitForRequestsToSettle(NEXT_ASSET_DELAY_MS);
+
+        expect(screen.queryByText(BITCOIN_ABOUT)).not.toBeInTheDocument();
+        expect(screen.queryByText(BITCOIN_NEWS)).not.toBeInTheDocument();
+      });
+
+      it("hides both sections when the requests of the next asset fail", async () => {
+        await renderBitcoinThenSwitchToEthereum("fail");
+
+        await waitFor(() => expectAssetTicker("ETH"));
+        await waitForRequestsToSettle(NEXT_ASSET_DELAY_MS);
+        expect(screen.queryByTestId(ABOUT_ID)).not.toBeInTheDocument();
+        expect(screen.queryByTestId(NEWS_ID)).not.toBeInTheDocument();
+        expect(screen.queryByText(BITCOIN_ABOUT)).not.toBeInTheDocument();
+        expect(screen.queryByText(BITCOIN_NEWS)).not.toBeInTheDocument();
+      });
     });
   });
 

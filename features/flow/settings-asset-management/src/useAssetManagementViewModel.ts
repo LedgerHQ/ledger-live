@@ -20,7 +20,7 @@ import { useAssetManagementSettingsPort } from "./useAssetManagementSettingsPort
 type RowContext = Readonly<{
   port: AssetManagementSettingsPort;
   labels: AssetManagementLabels;
-  openHiddenTokens: () => void;
+  openHiddenAssets: () => void;
   selectedAsset: CryptoAsset | undefined;
   selectAsset: (assetId: string) => void;
   base: Pick<AssetManagementRowViewProps, "id" | "testID">;
@@ -60,11 +60,11 @@ const ROW_BUILDERS: Readonly<
     },
   }),
 
-  hiddenTokens: ({ labels, openHiddenTokens, base }) => ({
+  hiddenTokens: ({ labels, openHiddenAssets, base }) => ({
     ...base,
     title: labels.hiddenTokens.title,
     description: labels.hiddenTokens.description,
-    trailing: { type: "button", label: labels.hiddenTokens.manage, onSelect: openHiddenTokens },
+    trailing: { type: "button", label: labels.hiddenTokens.manage, onSelect: openHiddenAssets },
   }),
 
   cryptoAssets: ({ port: { cryptoAssets }, labels, selectedAsset, selectAsset, base }) => {
@@ -144,16 +144,25 @@ export function useAssetManagementViewModel({
   testID,
 }: AssetManagementProps): AssetManagementViewProps {
   const port = useAssetManagementSettingsPort();
-  const { hiddenTokens, showToken, onHiddenTokensClosed } = port;
+  const {
+    hiddenTokens,
+    showToken,
+    openHiddenAssets: openHiddenAssetsFromPort,
+    onHiddenTokensClosed,
+  } = port;
   const labels = useAssetManagementLabels();
   const [isHiddenTokensOpen, setIsHiddenTokensOpen] = useState(false);
   const [selectedAssetId, setSelectedAssetId] = useState<string>();
   const selectedAsset = port.cryptoAssets?.assets.find(asset => asset.id === selectedAssetId);
 
-  const openHiddenTokens = useCallback(() => {
+  const openHiddenAssets = useCallback(() => {
     trackManageHiddenTokens();
+    if (openHiddenAssetsFromPort) {
+      openHiddenAssetsFromPort();
+      return;
+    }
     setIsHiddenTokensOpen(true);
-  }, []);
+  }, [openHiddenAssetsFromPort]);
   const closeHiddenTokens = useCallback(() => {
     setIsHiddenTokensOpen(false);
     onHiddenTokensClosed?.();
@@ -165,14 +174,14 @@ export function useAssetManagementViewModel({
         const row = ROW_BUILDERS[id]({
           port,
           labels,
-          openHiddenTokens,
+          openHiddenAssets,
           selectedAsset,
           selectAsset: setSelectedAssetId,
           base: { id, testID: `setting-${id}` },
         });
         return row ? [row] : [];
       }),
-    [port, labels, openHiddenTokens, selectedAsset],
+    [port, labels, openHiddenAssets, selectedAsset],
   );
 
   const tokens = useMemo<readonly HiddenTokenViewProps[]>(

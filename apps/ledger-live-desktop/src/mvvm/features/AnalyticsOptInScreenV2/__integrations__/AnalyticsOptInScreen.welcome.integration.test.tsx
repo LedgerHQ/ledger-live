@@ -4,6 +4,7 @@ import { FEATURE_FLAGS_DEFAULTS, FEATURE_FLAGS_INITIAL_STATE } from "@shared/fea
 import { track } from "@shared/analytics";
 import { Welcome } from "LLD/features/Onboarding/screens/Welcome";
 import { INITIAL_STATE } from "~/renderer/reducers/settings";
+import { t } from "~/renderer/i18n/init";
 
 jest.mock("@shared/analytics", () => ({
   ...jest.requireActual("@shared/analytics"),
@@ -38,6 +39,13 @@ const buildFeatureFlagsState = (overrides: Record<string, unknown>) => ({
 const v2EnabledFeatureFlags = buildFeatureFlagsState({
   lwdAnalyticsOptInScreenV2: { enabled: true },
 });
+
+const copy = {
+  acceptAll: t("analyticsOptInScreen.main.ctaAcceptAll"),
+  refuseAll: t("analyticsOptInScreen.main.ctaRefuseAll"),
+  setPreferences: t("analyticsOptInScreen.main.setPreferencesLink"),
+  preferencesTitle: t("analyticsConsentModal.setPreferences"),
+};
 
 describe("AnalyticsOptInScreen on Welcome", () => {
   beforeEach(() => {
@@ -75,7 +83,7 @@ describe("AnalyticsOptInScreen on Welcome", () => {
       );
     });
 
-    await user.click(screen.getByRole("button", { name: "Accept all" }));
+    await user.click(screen.getByRole("button", { name: copy.acceptAll }));
 
     await waitFor(() => {
       expect(screen.queryByTestId("analytics-opt-in-screen")).not.toBeInTheDocument();
@@ -111,10 +119,10 @@ describe("AnalyticsOptInScreen on Welcome", () => {
     });
 
     await user.click(screen.getByTestId("v3-onboarding-get-started-button"));
-    await user.click(await screen.findByRole("button", { name: "Set preferences" }));
+    await user.click(await screen.findByRole("button", { name: copy.setPreferences }));
 
     expect(await screen.findByTestId("analytics-opt-in-screen-preferences")).toBeVisible();
-    expect(screen.getByRole("heading", { name: "Set preferences" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: copy.preferencesTitle })).toBeVisible();
     expect(screen.getByTestId("analytics-opt-in-screen")).toBeInTheDocument();
   });
 
@@ -130,7 +138,7 @@ describe("AnalyticsOptInScreen on Welcome", () => {
     });
 
     await user.click(screen.getByTestId("v3-onboarding-get-started-button"));
-    await user.click(await screen.findByRole("button", { name: "Set preferences" }));
+    await user.click(await screen.findByRole("button", { name: copy.setPreferences }));
     expect(await screen.findByTestId("analytics-opt-in-screen-preferences")).toBeVisible();
 
     await user.click(screen.getByRole("button", { name: "Go back" }));
@@ -139,8 +147,8 @@ describe("AnalyticsOptInScreen on Welcome", () => {
       expect(screen.queryByTestId("analytics-opt-in-screen-preferences")).not.toBeInTheDocument();
     });
     expect(screen.getByTestId("analytics-opt-in-screen")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Accept all" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Set preferences" })).toBeVisible();
+    expect(screen.getByRole("button", { name: copy.acceptAll })).toBeVisible();
+    expect(screen.getByRole("button", { name: copy.setPreferences })).toBeVisible();
     expect(track).toHaveBeenCalledWith(
       "button_clicked",
       expect.objectContaining({
@@ -208,7 +216,7 @@ describe("AnalyticsOptInScreen on Welcome", () => {
     });
 
     await user.click(screen.getByTestId("v3-onboarding-get-started-button"));
-    await user.click(await screen.findByRole("button", { name: "Refuse all" }));
+    await user.click(await screen.findByRole("button", { name: copy.refuseAll }));
 
     await waitFor(() => {
       expect(screen.queryByTestId("analytics-opt-in-screen")).not.toBeInTheDocument();

@@ -10,9 +10,10 @@ import {
 } from "@ledgerhq/ledger-wallet-framework/errors";
 import { AccountBridge } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
-import { isValidAddress } from "../common";
 import type { PolkadotContext } from "../config";
+import { isSameAccount } from "../common";
 import { loadPolkadotCrypto } from "../logic/polkadot-crypto";
+import { validateAddress } from "../logic/validateAddress";
 import polkadotAPI from "../network";
 import { DEFAULT_STAKING_PROGRESS } from "../network/sidecar";
 import type { PolkadotAccount, Transaction, TransactionStatus } from "../types";
@@ -53,17 +54,17 @@ const getSendTransactionStatus = async (
     errors.fees = new FeeNotLoaded();
   }
 
+  const config = await context.config(account.currency.id);
+
   if (!transaction.recipient) {
     errors.recipient = new RecipientRequired("");
-  } else if (account.freshAddress === transaction.recipient) {
+  } else if (isSameAccount(account.freshAddress, transaction.recipient)) {
     errors.recipient = new InvalidAddressBecauseDestinationIsAlsoSource();
-  } else if (!isValidAddress(transaction.recipient)) {
+  } else if (!(await validateAddress(config, transaction.recipient))) {
     errors.recipient = new InvalidAddress("", {
       currencyName: account.currency.name,
     });
   }
-
-  const config = await context.config(account.currency.id);
 
   const estimatedFees = transaction.fees || new BigNumber(0);
   const amount = calculateAmount({
@@ -177,7 +178,7 @@ export const buildGetTransactionStatus =
           // Not a stash yet -> bond method sets the controller
           if (!transaction.recipient) {
             errors.recipient = new RecipientRequired("");
-          } else if (!isValidAddress(transaction.recipient)) {
+          } else if (!(await validateAddress(config, transaction.recipient))) {
             errors.recipient = new InvalidAddress("", {
               currencyName: account.currency.name,
             });

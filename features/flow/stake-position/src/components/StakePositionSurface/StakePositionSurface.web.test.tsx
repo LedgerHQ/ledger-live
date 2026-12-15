@@ -162,11 +162,12 @@ describe("StakePositionSurface (web)", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("should title the details after the currency in the header and show the step", () => {
+  it("should title the details after the currency under the header and show the step", () => {
     renderSurface();
 
     expect(screen.getByRole("dialog", { name: "Earning Solana" })).toBeVisible();
-    expect(header()).toHaveTextContent("Earning Solana");
+    expect(screen.getByRole("heading", { name: "Earning Solana" })).toBeVisible();
+    expect(header()).not.toHaveTextContent("Earning Solana");
     expect(screen.getByText("Step content")).toBeVisible();
   });
 

@@ -30,10 +30,10 @@ export default defineConfig({
       files: [
         "src/**/*.test.{ts,tsx}",
         "src/screens/Settings/Debug/**/*",
+        "src/mvvm/features/Settings/sections/debug/**/*",
         "src/screens/Settings/Developer/**/*",
         "src/mvvm/features/**/Debug/**/*",
         "src/screens/FeatureFlagsSettings/**/*",
-        "src/components/AnalyticsConsole/**/*",
         "src/mvvm/features/Settings/screens/Experimental/**/*",
         "src/components/PerformanceConsole/**/*",
         "src/components/CustomImage/TestImage.tsx",

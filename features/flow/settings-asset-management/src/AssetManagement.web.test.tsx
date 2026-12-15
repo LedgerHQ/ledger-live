@@ -105,7 +105,7 @@ describe("AssetManagement (web)", () => {
 
     expect(within(dialog).getByText("Hidden assets")).toBeVisible();
     expect(
-      within(dialog).getByText("Remove an asset to display it in Ledger Wallet."),
+      within(dialog).getByText("Unhide an asset to display it in Ledger Wallet."),
     ).toBeVisible();
     expect(within(dialog).queryByText("Ethereum")).not.toBeInTheDocument();
     expect(

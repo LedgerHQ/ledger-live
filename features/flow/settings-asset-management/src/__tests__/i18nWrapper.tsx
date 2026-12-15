@@ -12,8 +12,7 @@ const resources = {
           },
           filterTokenOperationsZeroAmount: {
             title: "Hide transactions if value is 0",
-            description:
-              "Hiding transactions without value can prevent some potential address poisoning attacks on Eth, Polygon, BSC, Tron...",
+            description: "Hiding transactions can prevent address poisoning attacks.",
           },
           hiddenTokens: {
             title: "Hidden assets",
@@ -21,7 +20,7 @@ const resources = {
               "You can select an asset, click on the three vertical dots and select 'Hide from portfolio'.",
             manage: "Manage",
             sheetTitle: "Hidden assets",
-            sheetDescription: "Remove an asset to display it in Ledger Wallet.",
+            sheetDescription: "Unhide an asset to display it in Ledger Wallet.",
             empty: "You have no hidden assets.",
             showToken: "Show {{token}}",
           },

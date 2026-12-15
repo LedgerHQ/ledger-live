@@ -1,4 +1,5 @@
 import { HttpResponse, http } from "msw";
+import { ZodError } from "zod";
 import { setupServer } from "msw/node";
 import { keyRingInitialState } from "@domain/entity-key-ring";
 import { createKeyRingV1DeviceBridge } from "../v1";
@@ -46,10 +47,29 @@ describe("KeyRingClient.serviceStatus", () => {
     await expect(sessionClient.serviceStatus()).resolves.toMatchObject({ version: "1.2.3" });
   });
 
-  it("should reject a status of an unexpected shape", async () => {
-    status.mockReturnValue(HttpResponse.json({ name: 42 }));
+  it("should accept the status the backend returns and drop its extra fields", async () => {
+    status.mockReturnValue(
+      HttpResponse.json({ name: "trustchain-backend-service", version: "1.7.2", uptime: 12 }),
+    );
 
-    await expect(client(false).serviceStatus()).rejects.toThrow(/expected string/);
+    await expect(client(false).serviceStatus()).resolves.toStrictEqual({
+      name: "trustchain-backend-service",
+      version: "1.7.2",
+    });
+  });
+
+  it.each([
+    ["a name that is not a string", { name: 42, version: "1.7.2" }, [["name"]]],
+    ["no version", { name: "trustchain-backend-service" }, [["version"]]],
+    ["an empty body", {}, [["name"], ["version"]]],
+  ])("should reject a status with %s", async (_case, body, failingPaths) => {
+    status.mockReturnValue(HttpResponse.json(body));
+
+    const failure = await client(false)
+      .serviceStatus()
+      .catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(ZodError);
+    expect((failure as ZodError).issues.map(issue => issue.path)).toEqual(failingPaths);
   });
 
   it("should reject with the transport error as is", async () => {

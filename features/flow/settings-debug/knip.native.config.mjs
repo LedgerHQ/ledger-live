@@ -5,8 +5,6 @@ export default createDualPlatformKnipConfig({
   platform: "native",
   entry: [],
   additionalProjectExcludes: [
-    "src/logic/mockAccountsTool.ts",
-    "src/screens/MockAccountsTool/MockAccountsToolView.types.ts",
     "src/screens/DeviceOnboardingQaTool/DeviceOnboardingQaToolView.types.ts",
   ],
 });

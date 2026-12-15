@@ -1140,10 +1140,6 @@
         "deposit" : "存款"
       }
     },
-    "NotEnoughBalanceSwap" : {
-      "title" : "抱歉，余额不足（包括网络费用）。请调整数额或核对余额。",
-      "description" : "请确保该账户资金充足。"
-    },
     "NoSuchAppOnProvider" : {
       "title" : "无法为您的特定配置找到 {{appName}} 应用程序。",
       "description" : "尝试在 My Ledger（我的 Ledger）中重新安装应用程序"
@@ -1156,9 +1152,6 @@
     "NotEnoughGas" : {
       "title" : "您的账户中需要有 {{fees}} {{ticker}} 以支付 {{cryptoName}} 网络上的交易费用。<link0>购买 {{ticker}}</link0> 或向账户存入更多资产。",
       "description" : "请向您的账户发送一些币以支付代币交易费用。"
-    },
-    "NotEnoughGasSwap" : {
-      "title" : "您需要 {{fees}} {{ticker}} 的网络费用才能在 {{cryptoName}} 网络上进行互换。<link0>买入 {{ticker}}</link0>"
     },
     "NotEnoughBalanceToDelegate" : {
       "title" : "余额不足，无法委托"

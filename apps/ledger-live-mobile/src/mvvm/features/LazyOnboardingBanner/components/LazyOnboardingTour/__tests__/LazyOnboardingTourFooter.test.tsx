@@ -1,6 +1,7 @@
 import React from "react";
 import { useSlidesContext } from "@ledgerhq/native-ui";
 import { render, screen, userEvent } from "@tests/test-renderer";
+import { i18n } from "~/context/Locale";
 import { LazyOnboardingTourFooter } from "../LazyOnboardingTourFooter";
 
 jest.mock("@ledgerhq/native-ui", () => ({
@@ -36,9 +37,11 @@ describe("LazyOnboardingTourFooter", () => {
 
     render(<LazyOnboardingTourFooter onContinue={onContinue} onBuy={onBuy} onDone={onDone} />);
 
-    expect(screen.getByTestId("lazy-onboarding-tour-primary-button")).toHaveTextContent("Continue");
+    expect(screen.getByTestId("lazy-onboarding-tour-primary-button")).toHaveTextContent(
+      i18n.t("common.continue"),
+    );
     expect(screen.getByTestId("lazy-onboarding-tour-secondary-button")).toHaveTextContent(
-      "Buy a Ledger device",
+      i18n.t("lazyOnboardingTour.buyCta"),
     );
   });
 
@@ -72,9 +75,11 @@ describe("LazyOnboardingTourFooter", () => {
 
     render(<LazyOnboardingTourFooter onContinue={onContinue} onBuy={onBuy} onDone={onDone} />);
 
-    expect(screen.getByTestId("lazy-onboarding-tour-primary-button")).toHaveTextContent("Done");
+    expect(screen.getByTestId("lazy-onboarding-tour-primary-button")).toHaveTextContent(
+      i18n.t("common.done"),
+    );
     expect(screen.getByTestId("lazy-onboarding-tour-secondary-button")).toHaveTextContent(
-      "Buy a Ledger device",
+      i18n.t("lazyOnboardingTour.buyCta"),
     );
   });
 

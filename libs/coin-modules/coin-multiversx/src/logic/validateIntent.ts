@@ -14,7 +14,8 @@ import {
 } from "@ledgerhq/ledger-wallet-framework/errors";
 import { isValidAddress } from "./validateAddress";
 import { estimateFees } from "./transaction/estimateFees";
-import { NotEnoughEGLDForFees } from "../errors";
+import { getCustomGasLimit, getGasAndData, getMinGasLimitForData } from "./utils";
+import { GasLessThanEstimate, NotEnoughEGLDForFees } from "../errors";
 import { MIN_DELEGATION_AMOUNT } from "../constants";
 
 function findNativeBalance(balances: Balance[]): bigint {
@@ -54,6 +55,43 @@ function getEsdtReference(
     return asset.assetReference;
   }
   return undefined;
+}
+
+// The generic bridge sends a user-set gas limit as `customGasLimit` and signs with it.
+function applyCustomGasLimit(
+  parameters: Record<string, unknown> | undefined,
+): Record<string, unknown> | undefined {
+  const customGasLimit = parameters?.customGasLimit;
+  if (customGasLimit === undefined || customGasLimit === null) return parameters;
+
+  return { ...parameters, gasLimit: customGasLimit };
+}
+
+function isGasLimitTooLow(
+  intent: TransactionIntent | StakingTransactionIntent,
+  parameters: Record<string, unknown> | undefined,
+): boolean {
+  const gasLimit = getCustomGasLimit(parameters);
+  if (typeof gasLimit !== "bigint") return false;
+
+  const data = getGasAndData(intent).data;
+  return gasLimit < getMinGasLimitForData(data);
+}
+
+// The balance checks (and native send-max) need a real fee, not 0.
+// A gas limit below the data cost can't be priced: errors.gasLimit reports it.
+async function getEstimatedFees(
+  intent: TransactionIntent | StakingTransactionIntent,
+  customFees: FeeEstimation | undefined,
+  gasLimitTooLow: boolean,
+): Promise<bigint> {
+  const providedFees = customFees?.value;
+  if (typeof providedFees === "bigint" && providedFees > 0n) return providedFees;
+  if (gasLimitTooLow) return 0n;
+
+  const feeParameters = applyCustomGasLimit(customFees?.parameters);
+  const estimation = await estimateFees(intent, feeParameters);
+  return estimation.value;
 }
 
 /** Recipient rule — not required for claimRewards/reDelegateRewards/withdraw. */
@@ -158,31 +196,27 @@ export async function validateIntent(
   const isClaimRewards = txType === "claimRewards";
   const isStaking = STAKING_TYPES.has(txType);
 
-  // Use the provided fee when present, otherwise estimate it — the balance checks
-  // (and native send-max below) need a real fee, not 0.
-  const providedFees = customFees?.value;
-  const estimatedFees =
-    providedFees !== undefined && providedFees > 0n
-      ? providedFees
-      : (await estimateFees(intent, customFees?.parameters)).value;
+  const nativeSpendable = findNativeBalance(balances);
+  const esdtReference = getEsdtReference(intent);
+  const esdtAvailable = esdtReference ? findEsdtBalance(balances, esdtReference) : 0n;
+  const useAllAmount = (intent as TransactionIntent).useAllAmount === true;
+
+  // ESDT send-max resolves first: the amount is in the data field, and the fee grows with it.
+  let amount = esdtReference && useAllAmount ? esdtAvailable : intent.amount;
+
+  const pricedIntent = { ...intent, amount };
+  const feeParameters = applyCustomGasLimit(customFees?.parameters);
+  const gasLimitTooLow = isGasLimitTooLow(pricedIntent, feeParameters);
+  const estimatedFees = await getEstimatedFees(pricedIntent, customFees, gasLimitTooLow);
 
   const errors: Record<string, Error> = {};
   const recipientError = validateRecipient(intent, txType, assetType, isClaimRewards, isStaking);
   if (recipientError) errors.recipient = recipientError;
+  if (gasLimitTooLow) errors.gasLimit = new GasLessThanEstimate();
 
-  const nativeSpendable = findNativeBalance(balances);
-  const esdtReference = getEsdtReference(intent);
-  const useAllAmount = (intent as TransactionIntent).useAllAmount === true;
-
-  // Effective amount — send-max resolves to the full token balance (ESDT) or the
-  // native spendable minus fees. The resolved amount is returned so callers craft
-  // with it.
-  let amount = intent.amount;
   let spend: { errors: Record<string, Error>; totalSpent: bigint };
 
   if (esdtReference) {
-    const esdtAvailable = findEsdtBalance(balances, esdtReference);
-    if (useAllAmount) amount = esdtAvailable;
     spend = validateEsdtSpend(
       amount,
       esdtAvailable,

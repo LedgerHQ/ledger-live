@@ -46,7 +46,11 @@ export type RemovalEvent = {
   data: { action: { type: string } };
 };
 export const listeners = new Map<string, (event: RemovalEvent) => void>();
-let mockRouteParams: { pairedDeviceId?: string; wasReadOnlyAtEntry: boolean } = {
+let mockRouteParams: {
+  pairedDeviceId?: string;
+  wasReadOnlyAtEntry: boolean;
+  lockedAtStartup?: true;
+} = {
   wasReadOnlyAtEntry: true,
 };
 

@@ -98,7 +98,7 @@ const BUY_DEEPLINK = "ledgerlive://buy";
  * of gas (`screens/exchange/index.tsx` looks it up by `id`); without it the user lands on a generic
  * buy screen. Composed here rather than in the coin module because that id is a wallet-side concept —
  * a coin module is handed an address and an xpub, and giving it one would put a Ledger Live identifier
- * into a contract meant to hold none. `useSwapTransaction.ts` builds its own link at this same layer.
+ * into a contract meant to hold none.
  *
  * Left alone when the link already names an account, so a family that has the id by another route
  * keeps its own answer.

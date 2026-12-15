@@ -7,12 +7,16 @@ import {
 } from "../../network/tronify";
 import type {
   AddTronRentRecordData,
+  QueryPreorderInfoData,
   TronifyEnergyOrderParams,
   TronifyOrderStatus,
 } from "../../network/tronify/types";
+import type { TronCoinConfig } from "../../config";
 import { TronifyApiError } from "../../types/errors";
+import type { RentPayCoin } from "../constants";
 import { tronTxIdFromRawDataHex } from "../utils";
-import type { EnergyProvider, EnergyRentRequest, EnergyRentStatus } from "./types";
+import { assertPayCoinEnabled } from "./paymentPolicy";
+import type { EnergyProvider, EnergyRentQuote, EnergyRentRequest, EnergyRentStatus } from "./types";
 
 type TronifyDuration = Pick<TronifyEnergyOrderParams, "pledgeDay" | "pledgeHour" | "pledgeMinute">;
 
@@ -75,27 +79,40 @@ function assertSignableOrder(data: AddTronRentRecordData): void {
   }
 }
 
-function toOrderParams(request: EnergyRentRequest): TronifyEnergyOrderParams {
+function toOrderParams(
+  config: TronCoinConfig,
+  request: EnergyRentRequest,
+): TronifyEnergyOrderParams {
+  assertPayCoinEnabled(config, request.payCoin);
   return {
     fromAddress: request.payerAddress,
     pledgeAddress: request.receiverAddress,
-    pledgeNum: Number(request.energy),
-    extraTrxNum: request.extraTrx ? String(request.extraTrx) : "0",
+    pledgeNum: Number(request.rentedEnergy),
+    ...(request.payCoin === "USDT"
+      ? { extraTrxNum: request.extraTrx ? String(request.extraTrx) : "0" }
+      : {}),
     ...toTronifyDuration(request.durationSeconds),
   };
+}
+
+function priceOf(
+  data: QueryPreorderInfoData | AddTronRentRecordData,
+  payCoin: RentPayCoin,
+): Pick<EnergyRentQuote, "payCoinCode" | "payCoinAmt"> {
+  if (payCoin === "USDT") return { payCoinCode: data.payCoinCode, payCoinAmt: data.payCoinAmt };
+  return { payCoinCode: data.payCoinCode || "TRX", payCoinAmt: data.pledgeTrxNum };
 }
 
 export const tronifyProvider: EnergyProvider = {
   id: "tronify",
 
   async getQuote(logger, config, request) {
-    const params = toOrderParams(request);
+    const params = toOrderParams(config, request);
     const data = await queryPreorderInfo(logger, config, params);
     return {
       energy: BigInt(data.pledgeNum),
       durationSeconds: durationToSeconds(params),
-      payCoinCode: data.payCoinCode,
-      payCoinAmt: data.payCoinAmt,
+      ...priceOf(data, request.payCoin),
       fees: {
         energy: data.purchaseEnergyFee,
         trx: data.purchaseTRXFee,
@@ -106,14 +123,16 @@ export const tronifyProvider: EnergyProvider = {
   },
 
   async createOrder(logger, config, request) {
-    const data = await addTronRentRecord(logger, config, toOrderParams(request));
+    const data = await addTronRentRecord(logger, config, toOrderParams(config, request));
     assertSignableOrder(data);
-    return {
-      orderId: data.orderId,
-      transaction: data.transaction,
-      payCoinCode: data.payCoinCode,
-      payCoinAmt: data.payCoinAmt,
-    };
+    const { payCoinCode, payCoinAmt } = priceOf(data, request.payCoin);
+    if (!payCoinCode || !payCoinAmt) {
+      throw new TronifyApiError("Tronify returned an energy-rent order without a price", {
+        rule: "payCoin",
+        orderId: data.orderId,
+      });
+    }
+    return { orderId: data.orderId, transaction: data.transaction, payCoinCode, payCoinAmt };
   },
 
   async submitPayment(logger, config, { orderId, signedTransaction }) {

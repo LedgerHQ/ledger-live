@@ -41,54 +41,20 @@
       "require": "./lib/api/index.js",
       "default": "./lib-es/api/index.js"
     },
-    "./deviceTransactionConfig": {
-      "@ledgerhq/source": "./src/deviceTransactionConfig.ts",
-      "require": "./lib/deviceTransactionConfig.js",
-      "default": "./lib-es/deviceTransactionConfig.js"
-    },
     "./logic": {
       "@ledgerhq/source": "./src/logic/index.ts",
       "require": "./lib/logic/index.js",
       "default": "./lib-es/logic/index.js"
-    },
-    "./bridge": {
-      "@ledgerhq/source": "./src/bridge/index.ts",
-      "require": "./lib/bridge/index.js",
-      "default": "./lib-es/bridge/index.js"
-    },
-    "./signer": {
-      "@ledgerhq/source": "./src/signer/index.ts",
-      "require": "./lib/signer/index.js",
-      "default": "./lib-es/signer/index.js"
-    },
-    "./specs": {
-      "@ledgerhq/source": "./src/test/bot-specs.ts",
-      "require": "./lib/test/bot-specs.js",
-      "default": "./lib-es/test/bot-specs.js"
-    },
-    "./transaction": {
-      "@ledgerhq/source": "./src/bridge/transaction.ts",
-      "require": "./lib/bridge/transaction.js",
-      "default": "./lib-es/bridge/transaction.js"
     },
     "./types": {
       "@ledgerhq/source": "./src/types/index.ts",
       "require": "./lib/types/index.js",
       "default": "./lib-es/types/index.js"
     },
-    "./test": {
-      "@ledgerhq/source": "./src/test/index.ts",
-      "require": "./lib/test/index.js",
-      "default": "./lib-es/test/index.js"
-    },
     "./*": {
       "@ledgerhq/source": "./src/*.ts",
       "require": "./lib/*.js",
       "default": "./lib-es/*.js"
-    },
-    ".": {
-      "require": "./lib/index.js",
-      "default": "./lib-es/index.js"
     },
     "./package.json": "./package.json"
   },
@@ -98,24 +64,21 @@
     "@ledgerhq/ledger-wallet-framework": "workspace:^",
     "@ledgerhq/live-network": "catalog:",
     "@ledgerhq/logs": "catalog:",
-    "@ledgerhq/types-live": "workspace:^",
     "axios": "catalog:",
     "bignumber.js": "^9.1.2",
     "casper-js-sdk": "5.1.1",
-    "invariant": "^2.2.2",
-    "lodash": "catalog:",
-    "rxjs": "catalog:"
+    "invariant": "^2.2.2"
   },
   "devDependencies": {
     "@ledgerhq/disable-network-setup": "workspace:^",
     "@ledgerhq/test-quarantine": "workspace:*",
+    "@ledgerhq/types-live": "workspace:^",
     "@ledgerhq/wallet-framework-test-setup": "workspace:^",
     "@support/jest": "workspace:*",
     "@swc/core": "catalog:",
     "@swc/jest": "catalog:",
     "@types/invariant": "2.2.37",
     "@types/jest": "catalog:",
-    "@types/lodash": "catalog:",
     "@types/node": "catalog:",
     "@typescript/native": "catalog:",
     "typescript": "catalog:",

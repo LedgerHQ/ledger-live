@@ -36,6 +36,7 @@ export function ConnectNewDeviceToolView({
         <div className="h-560 w-full overflow-y-auto rounded-lg">
           <ConnectNewDevice
             key={runId}
+            sourceFlow="debug"
             onConnected={onConnected}
             onClose={onClose}
             onDeviceNotFound={onDeviceNotFound}

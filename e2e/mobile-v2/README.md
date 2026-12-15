@@ -4,6 +4,10 @@
 
 This folder contains the end-to-end tests for the **Ledger Wallet Mobile** app.
 
+## Migration from Detox
+
+[`MIGRATION.md`](MIGRATION.md) shows how far each Detox spec has come. Refresh it with the `/e2e-mobile-detox-wdio-review` skill, never by hand. The words it uses are in the skill's [glossary](../../.agents/skills/e2e-mobile-detox-wdio-review/GLOSSARY.md).
+
 ## Running tests
 
 Build the desired app:
@@ -45,14 +49,14 @@ For example, to run specs with 3 emulators in parallel follow these steps:
 
 1. Boot all 3 emulators (Android) / simulators (iOS)
 2. Set the env var in your terminal: `export E2E_WDIO_INSTANCES=3`
-3. Launch the tests for the relevant patform, eg `pnpm android`
+3. Launch the tests for the relevant platform, eg `pnpm android`
 
 ## Running app under test in debug mode
 
 Running the app in debug mode allows us to see bridge logs, inspect the UI, etc.
 
 1. Set the debug env var in your terminal: `export E2E_DEBUG_APP=true`
-2. Launch a test for the relevant patform, eg `pnpm android --spec specs/swapETH_ETH_USDT.spec.ts`
+2. Launch a test for the relevant platform, eg `pnpm android --spec specs/swapETH_ETH_USDT.spec.ts`
 
 ## Running wdio in debug mode
 
@@ -72,6 +76,10 @@ It is possible to point to a custom Android or iOS platform version.
 
 Just set the `E2E_WDIO_ANDROID_VERSION` or `E2E_WDIO_IOS_VERSION` env var.
 
-## Troubleshooting
+## Documentation
 
-Common errors and their fixes are in [docs/troubleshooting.md](docs/troubleshooting.md).
+For more information on specific topics refer to the following files in the `docs` folder:
+
+- [`architectural-overview.md`](docs/architectural-overview.md) for parallel worker, Appium, and host-bridge architecture.
+- [`context-handling.md`](docs/context-handling.md) for context switching and webview handling.
+- [`troubleshooting.md`](docs/troubleshooting.md) for common errors and their fixes.

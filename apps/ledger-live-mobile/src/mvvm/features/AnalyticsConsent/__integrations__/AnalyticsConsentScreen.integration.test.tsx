@@ -6,6 +6,7 @@ import { type NavigatorScreenParams } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { NotificationsPromptProvider } from "LLM/features/NotificationsPrompt";
 import * as analytics from "~/analytics";
+import { i18n } from "~/context/Locale";
 import { NavigatorName, ScreenName } from "~/const";
 import type { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
 import type {
@@ -21,6 +22,8 @@ type TestStackParamList = {
 };
 
 const Stack = createNativeStackNavigator<TestStackParamList>();
+
+const [, privacyPolicyLabel] = i18n.t("analyticsConsent.privacyPolicy").split(/<\/?PrivacyPolicy>/);
 
 function SetPreferencesScreen() {
   return <Text>{ScreenName.AnalyticsOptInPromptDetails}</Text>;
@@ -54,10 +57,10 @@ describe("AnalyticsConsentScreen", () => {
     jest.clearAllMocks();
   });
 
-  it("should enable analytics + recommendations and track when Accept all is pressed", async () => {
+  it("should enable analytics and recommendations and track when the accept button is pressed", async () => {
     const { user, store } = renderScreen();
 
-    await user.press(screen.getByRole("button", { name: "Accept all" }));
+    await user.press(screen.getByRole("button", { name: i18n.t("analyticsConsent.acceptCTA") }));
 
     expect(store.getState().settingsPrivacy.analytics).toBe(true);
     expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(true);
@@ -74,10 +77,10 @@ describe("AnalyticsConsentScreen", () => {
     expect(analytics.updateIdentify).toHaveBeenCalledTimes(1);
   });
 
-  it("should disable analytics + recommendations and track when Refuse all is pressed", async () => {
+  it("should disable analytics and recommendations and track when the refuse button is pressed", async () => {
     const { user, store } = renderScreen();
 
-    await user.press(screen.getByRole("button", { name: "Refuse all" }));
+    await user.press(screen.getByRole("button", { name: i18n.t("analyticsConsent.refuseCTA") }));
 
     expect(store.getState().settingsPrivacy.analytics).toBe(false);
     expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(false);
@@ -97,7 +100,7 @@ describe("AnalyticsConsentScreen", () => {
   it("should track Set Preferences when the link is pressed", async () => {
     const { user } = renderScreen();
 
-    await user.press(screen.getByText("Set preferences"));
+    await user.press(screen.getByText(i18n.t("analyticsConsent.setPreferencesCTA")));
 
     expect(track).toHaveBeenCalledWith(
       "button_clicked",
@@ -110,11 +113,11 @@ describe("AnalyticsConsentScreen", () => {
     );
   });
 
-  it("should open the privacy policy URL and track when Privacy policy is pressed", async () => {
+  it("should open the privacy policy URL and track when the privacy policy link is pressed", async () => {
     const openURLSpy = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
     const { user } = renderScreen();
 
-    await user.press(screen.getByText("Privacy policy"));
+    await user.press(screen.getByText(privacyPolicyLabel));
 
     expect(openURLSpy).toHaveBeenCalledWith(expect.stringContaining("privacy-policy"));
     expect(track).toHaveBeenCalledWith(

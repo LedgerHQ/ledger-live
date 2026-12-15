@@ -68,7 +68,6 @@
     "libs/coin-modules/coin-multiversx",
     "libs/coin-modules/coin-near",
     "libs/coin-modules/coin-polkadot",
-    "libs/coin-modules/coin-solana",
     "libs/coin-modules/coin-stacks",
     "libs/coin-modules/coin-sui",
     "libs/coin-modules/coin-ton",
