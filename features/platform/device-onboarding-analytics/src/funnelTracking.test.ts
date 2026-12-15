@@ -36,4 +36,9 @@ describe("onboarding funnel props", () => {
     expect(seededProps(DeviceModelId.APEX, unread)).not.toHaveProperty("onboardingDeviceVersion");
     expect(unseededProps(DeviceModelId.APEX, null)).not.toHaveProperty("onboardingDeviceVersion");
   });
+
+  it("should carry the platform of a host that sets it, and none otherwise", () => {
+    expect(seededProps(DeviceModelId.APEX, { platform: "lld" })).toHaveProperty("platform", "lld");
+    expect(seededProps(DeviceModelId.APEX)).not.toHaveProperty("platform");
+  });
 });

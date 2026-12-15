@@ -87,6 +87,9 @@ export type DeviceVersions = Readonly<{
   firmwareVersion?: string | null;
 }>;
 
+/** Set by a host whose global `platform` property is not the one the tracking plan expects. */
+export type FunnelPlatform = Readonly<{ platform?: string }>;
+
 export function deviceVersionProps({
   firmwareVersionOnEntry,
   firmwareVersion,
@@ -102,9 +105,10 @@ export function deviceVersionProps({
 
 export function seededProps(
   deviceModelId: DeviceModelId,
-  versions: DeviceVersions = {},
+  versions: DeviceVersions & FunnelPlatform = {},
 ): FunnelProps {
   return {
+    ...(versions.platform ? { platform: versions.platform } : {}),
     sourceFlow: "onboarding",
     "onboarding type": "seeded device",
     seedConfiguration: "already_seeded",

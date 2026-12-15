@@ -19,6 +19,7 @@ The app owns the screens and decides when to track. This package owns what is se
   the karaoke events.
 - `setupPage`, `setupSuccessPages`: the device setup pages read from the onboarding machine state.
 - `toSeededResult`, `toFirmwareUpdateAvailability`: the funnel result read from the onboarding machine context.
+  A host whose global `platform` property is not the plan's passes `platform`, which every seeded event then carries.
 - `deviceOnboardingTraits`: the `deviceOnboarding` flag (`enabled` and each param) sent as user properties.
 
 All events are sent with `@shared/analytics`.
@@ -27,4 +28,5 @@ Consumers:
 
 - Ledger Wallet Mobile (`apps/ledger-live-mobile/src/mvvm/features/DeviceOnboarding`) tracks both funnels.
 - Ledger Wallet Desktop sends `deviceOnboardingTraits` as user properties
-  (`apps/ledger-live-desktop/src/renderer/analytics/segment.ts`).
+  (`apps/ledger-live-desktop/src/renderer/analytics/segment.ts`), and tracks the seeded funnel with `platform = lld`
+  from the flow host (`apps/ledger-live-desktop/src/mvvm/features/DeviceOnboarding/components/DeviceOnboardingFlowHost`).

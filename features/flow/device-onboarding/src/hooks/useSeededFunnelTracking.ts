@@ -27,6 +27,8 @@ type Input = Readonly<{
   machineState: string | null;
   machineContext: DeviceOnboardingContext | null;
   firmwareUpdateStarted: boolean;
+  /** Sent on every event when the host's global `platform` is not the plan's (desktop sends `lld`). */
+  platform?: string;
 }>;
 
 export type SeededFunnelTracking = Readonly<{
@@ -52,18 +54,21 @@ export function useSeededFunnelTracking({
   machineState,
   machineContext,
   firmwareUpdateStarted,
+  platform,
 }: Input): SeededFunnelTracking {
   const result = useMemo(
-    () => (machineContext ? toSeededResult(machineContext, firmwareUpdateStarted) : null),
-    [machineContext, firmwareUpdateStarted],
+    () => (machineContext ? toSeededResult(machineContext, firmwareUpdateStarted, platform) : null),
+    [machineContext, firmwareUpdateStarted, platform],
   );
   const deviceType = result?.deviceType ?? null;
   const firmwareVersion = result?.firmwareVersion ?? null;
   const firmwareVersionOnEntry = result?.firmwareVersionOnEntry ?? null;
   const funnelProps = useMemo(
     () =>
-      deviceType ? seededProps(deviceType, { firmwareVersionOnEntry, firmwareVersion }) : null,
-    [deviceType, firmwareVersionOnEntry, firmwareVersion],
+      deviceType
+        ? seededProps(deviceType, { firmwareVersionOnEntry, firmwareVersion, platform })
+        : null,
+    [deviceType, firmwareVersionOnEntry, firmwareVersion, platform],
   );
   const page =
     result && machineContext
@@ -122,7 +127,7 @@ export function useSeededFunnelTracking({
 
   const trackExit = useCallback(
     (reason: DeviceOnboardingExitReason, context: DeviceOnboardingContext) => {
-      const exitResult = toSeededResult(context, firmwareUpdateStarted);
+      const exitResult = toSeededResult(context, firmwareUpdateStarted, platform);
       const outcome = exitOutcome(reason, context);
       if (!exitResult || outcome === "legacy") return null;
       trackStarted(exitResult);
@@ -130,7 +135,7 @@ export function useSeededFunnelTracking({
       if (outcome === "aborted") trackSeededAborted(exitResult);
       return exitResult;
     },
-    [firmwareUpdateStarted, trackStarted],
+    [firmwareUpdateStarted, platform, trackStarted],
   );
 
   const trackAbort = useCallback(() => {

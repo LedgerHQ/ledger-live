@@ -1,7 +1,12 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ledgerToDmkDeviceIdMap } from "@ledgerhq/live-dmk-shared";
 import { deviceReportsRecoveryKey } from "@features/platform-device-onboarding";
+import {
+  onboardingButtons,
+  onboardingPages,
+  onboardingScreen,
+} from "@features/platform-device-onboarding-analytics";
 import {
   checksScreenForPhase,
   genuineCheckCompleted,
@@ -17,8 +22,10 @@ import {
   useContinueChecks,
   useHeldStage,
   useLatched,
+  useSeededFunnelTracking,
   useSessionReconnect,
   waitsForUpdatedDevice,
+  type ChecksTracking,
   type FlowModel,
   type OnboardingDevice,
 } from "@features/flow-device-onboarding";
@@ -40,11 +47,14 @@ type DmkModelId = OnboardingDevice["modelId"];
 
 const openHelp = () => openURL(urls.troubleshootingUSB);
 const noop = () => undefined;
-const noTracking = {
+const noTracking: ChecksTracking = {
   funnelProps: null,
   trackClick: noop,
   screensFor: () => [],
 };
+
+/** The tracking plan's platform for Desktop: the app's global `platform` is `desktop`. */
+const FUNNEL_PLATFORM = "lld";
 
 function readString(value: unknown): string | null {
   return typeof value === "string" ? value : null;
@@ -210,6 +220,19 @@ export function useDeviceOnboardingFlowHostViewModel({
     suspendSheets: holdingLockedScreen,
   } = useDeviceOnboardingFunnelSheets({ run });
 
+  const [firmwareUpdateStarted, setFirmwareUpdateStarted] = useState(false);
+  const seededTracking = useSeededFunnelTracking({
+    machineState: run.state,
+    machineContext: run.snapshot?.context ?? null,
+    firmwareUpdateStarted,
+    platform: FUNNEL_PLATFORM,
+  });
+  const { funnelProps, trackClick, screensFor } = seededTracking;
+  const seededChecksTracking = useMemo<ChecksTracking>(
+    () => ({ funnelProps, trackClick, screensFor }),
+    [funnelProps, trackClick, screensFor],
+  );
+
   const { heldBackUpdatePending } = leaveRules(run.context, run.snapshot?.context);
   const isSeeded = run.context?.onboardedOnEntry === true;
   const { onQuit, quitConfirmation, quitRequested } = useFunnelQuit({
@@ -223,7 +246,26 @@ export function useDeviceOnboardingFlowHostViewModel({
   });
 
   const updateFlowActive = updateHost != null && updateHost.updateFlow.phase !== "idle";
-  const visibleQuitConfirmation = updateFlowActive ? null : quitConfirmation;
+  const pauseSetupTracking = useMemo(
+    () =>
+      funnelProps ? onboardingScreen(onboardingPages.pauseSetupConfirmation, funnelProps) : null,
+    [funnelProps],
+  );
+  const visibleQuitConfirmation =
+    updateFlowActive || !quitConfirmation
+      ? null
+      : {
+          ...quitConfirmation,
+          screenTracking: pauseSetupTracking,
+          onContinue: () => {
+            trackClick(onboardingButtons.continueSetup);
+            quitConfirmation.onContinue();
+          },
+          onLeave: () => {
+            trackClick(onboardingButtons.leaveWithoutSaving);
+            quitConfirmation.onLeave();
+          },
+        };
   const activeOnQuit = updateFlowActive ? undefined : onQuit;
   const funnelSuspendSheets =
     holdingLockedScreen || quitConfirmation?.isOpen === true || updateFlowActive;
@@ -352,9 +394,9 @@ export function useDeviceOnboardingFlowHostViewModel({
           firmwareUpToDate: run.context?.firmwareUpToDate === true,
           suspendSheets: screenSuspendSheets,
           updateAfterSetup: run.snapshot?.context.updateAfterSetup === true,
-          tracking: noTracking,
+          tracking: isUnseeded ? noTracking : seededChecksTracking,
           send: run.send,
-          onUpdateAccepted: noop,
+          onUpdateAccepted: () => setFirmwareUpdateStarted(true),
           onQuit: updateFlowActive ? undefined : onQuit,
         }),
       },

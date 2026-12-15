@@ -4,4 +4,4 @@
 "ledger-live-desktop": minor
 ---
 
-Add the Pause setup page and buttons and the "No, go back" click of the skip Ledger Sync dialog to the seeded device funnel tracking
+Track the seeded device funnel on Desktop with the lld platform, with the Pause setup dialog and the "No, go back" click of the skip Ledger Sync dialog

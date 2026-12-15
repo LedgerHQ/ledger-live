@@ -68,6 +68,11 @@ describe("toSeededResult", () => {
     expect(toSeededResult(context({ onboardedOnEntry: false }), false)).toBeNull();
   });
 
+  it("should carry the platform of the host, and none by default", () => {
+    expect(toSeededResult(context({}), false, "lld")).toHaveProperty("platform", "lld");
+    expect(toSeededResult(context({}), false)).not.toHaveProperty("platform");
+  });
+
   it("should report an unknown update availability when the OS check has not answered", () => {
     expect(toSeededResult(context({}), false)).toEqual({
       deviceType: "stax",
