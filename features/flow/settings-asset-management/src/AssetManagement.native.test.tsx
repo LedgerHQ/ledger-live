@@ -116,7 +116,7 @@ describe("AssetManagement on mobile", () => {
 
     expect(screen.getByTestId("settings-asset-management-hidden-tokens-header")).toHaveProp(
       "description",
-      "Remove an asset to display it in Ledger Wallet.",
+      "Unhide an asset to display it in Ledger Wallet.",
     );
     expect(screen.queryByText("Ethereum")).not.toBeOnTheScreen();
     expect(

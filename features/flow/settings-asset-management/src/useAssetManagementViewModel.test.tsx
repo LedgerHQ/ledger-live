@@ -111,7 +111,7 @@ describe("useAssetManagementViewModel", () => {
     expect(result.current.hiddenTokens).toMatchObject({
       isOpen: true,
       title: "Hidden assets",
-      description: "Remove an asset to display it in Ledger Wallet.",
+      description: "Unhide an asset to display it in Ledger Wallet.",
       emptyLabel: "You have no hidden assets.",
     });
   });
