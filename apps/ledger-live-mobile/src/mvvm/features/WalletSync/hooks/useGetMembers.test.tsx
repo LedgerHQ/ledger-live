@@ -30,7 +30,7 @@ const STREAM: KeyRingStream = {
   decrypt: jest.fn(),
 };
 
-function withQueryClient({ children }: { children?: React.ReactNode }) {
+function QueryClientWrapper({ children }: { children?: React.ReactNode }) {
   const [queryClient] = React.useState(() => new QueryClient());
   return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
 }
@@ -49,7 +49,7 @@ describe("useGetMembers", () => {
 
   it("should fetch the members again from the new backend when the flag's environment changes", async () => {
     const { result, store } = renderHook(() => useGetMembers(), {
-      innerWrapper: withQueryClient,
+      innerWrapper: QueryClientWrapper,
       overrideInitialState: withFlagOverrides(
         {
           llmWalletSync: {
