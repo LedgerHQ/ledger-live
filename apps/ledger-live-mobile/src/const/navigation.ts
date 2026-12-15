@@ -192,6 +192,7 @@ export enum ScreenName {
   SettingsScreen = "SettingsScreen",
   SettingsSection = "SettingsSection",
   SettingsHiddenAssets = "SettingsHiddenAssets",
+  SettingsAssetSettings = "SettingsAssetSettings",
   SignConnectDevice = "SignConnectDevice",
   SignSelectDevice = "SignSelectDevice",
   SignSummary = "SignSummary",

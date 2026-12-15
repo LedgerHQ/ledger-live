@@ -20,11 +20,14 @@ and, with `page: "Page Settings Asset Management"`, `toggle_clicked` with `toggl
 `button: "manage hidden tokens"`, and `setting_changed` with `setting` set to
 `number of confirmations` or `unit` for the crypto assets settings.
 
-## Crypto assets
+## Asset settings
 
-The app gives the crypto assets of the user's accounts through the optional `cryptoAssets` part of
-the port, each with its confirmations (when they can be set) and its units. Without it, or without
-accounts, the crypto assets rows do not show. Desktop gives it; mobile does not yet.
+The row `cryptoAssets` is titled "Asset settings" and described as "Manage units and number of
+network confirmations.". It shows only when the app gives the optional `cryptoAssets` part of the
+port, with accounts. Picking it opens the list of the user's assets: a dialog on desktop, a pushed
+screen on mobile. Picking an asset opens its settings (number of confirmations, unit, Confirm) in
+the same dialog on desktop, in a bottom sheet on mobile. Confirm is disabled while the number of
+confirmations is out of the limits given by the app.
 
 ## Consumers
 

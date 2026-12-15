@@ -4,14 +4,13 @@ import { TrackScreen } from "@shared/analytics-react";
 import { SettingsRow } from "@features/flow-settings";
 import type { AssetManagementViewProps } from "./AssetManagement.types";
 import { AssetManagementRowIcon } from "./components/AssetManagementRowIcon/AssetManagementRowIcon";
-import { withCryptoAssetIcons } from "./components/CryptoAssetIcon/withCryptoAssetIcons";
 
 export function AssetManagementView({ rows, testID }: AssetManagementViewProps) {
   return (
     <>
       <TrackScreen category="Settings" name="Asset Management" />
       <Box lx={{ gap: "s12", paddingTop: "s16" }} testID={testID}>
-        {rows.map(withCryptoAssetIcons).map(({ id, ...row }) => (
+        {rows.map(({ id, ...row }) => (
           <SettingsRow key={id} {...row} icon={<AssetManagementRowIcon id={id} />} />
         ))}
       </Box>

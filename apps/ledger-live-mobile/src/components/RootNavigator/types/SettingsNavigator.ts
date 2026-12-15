@@ -13,6 +13,7 @@ export type SettingsNavigatorStackParamList = {
     debugSection?: DebugSectionId;
   };
   [ScreenName.SettingsHiddenAssets]: undefined;
+  [ScreenName.SettingsAssetSettings]: undefined;
   [ScreenName.CountervalueSettings]: undefined;
   [ScreenName.GeneralSettings]: undefined;
   [ScreenName.AnalyticsPreferencesSettings]: { initialTogglesOff?: boolean } | undefined;
