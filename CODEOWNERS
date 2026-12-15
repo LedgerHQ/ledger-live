@@ -679,8 +679,8 @@ apps/ledger-live-mobile/src/analytics/                                          
 apps/ledger-live-mobile/src/screens/Onboarding/                                                @ledgerhq/engagement
 apps/ledger-live-mobile/src/screens/PostOnboarding/                                            @ledgerhq/engagement
 apps/ledger-live-mobile/src/screens/SyncOnboarding/                                            @ledgerhq/engagement
-apps/ledger-live-mobile/src/screens/Settings/Debug/AnalyticsConsentQA/                         @ledgerhq/engagement
-apps/ledger-live-mobile/src/screens/Settings/Debug/ContentCards/                               @ledgerhq/engagement
+apps/ledger-live-mobile/src/mvvm/features/Settings/sections/debug/AnalyticsConsentQaTool/             @ledgerhq/engagement
+apps/ledger-live-mobile/src/mvvm/features/Settings/sections/debug/ContentCardsTool/                   @ledgerhq/engagement
 apps/ledger-live-mobile/src/screens/Settings/Notifications                                     @ledgerhq/engagement
 apps/ledger-live-mobile/src/logic/postOnboarding/                                              @ledgerhq/engagement
 apps/ledger-live-mobile/src/contentCards/                                                      @ledgerhq/engagement
