@@ -1,6 +1,7 @@
 import { combineReducers, configureStore, isAction } from "@reduxjs/toolkit";
 import agentIntentIdentityReducer, {
   clearAgentIntentIdentityRecord,
+  readPersistedAgentIntentIdentity,
   importAgentIntentIdentity,
   setAgentIntentIdentityRecord,
 } from "@domain/entity-agent-intent-identity";
@@ -91,6 +92,17 @@ describe("createAgentIntentIdentityPersistence", () => {
     dispatch(setStaging);
 
     expect(save).toHaveBeenLastCalledWith({ staging });
+  });
+
+  it("should answer the persisted identity from the live actions, whatever state DevTools replaced", () => {
+    const { dispatch, getState, replace } = setup();
+    dispatch(importAgentIntentIdentity(undefined));
+    const hydratedEmpty = getState();
+    dispatch(setProduction);
+
+    replace(hydratedEmpty);
+
+    expect(readPersistedAgentIntentIdentity(dispatch)).toEqual({ production });
   });
 
   it("should not apply an action whose write fails", () => {

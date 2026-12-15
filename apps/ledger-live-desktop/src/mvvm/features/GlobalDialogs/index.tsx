@@ -58,11 +58,19 @@ const AccountPublicKeyUnavailableDialog = lazy(
   () => import("LLD/features/AccountPublicKeyUnavailableDialog"),
 );
 const ReceiveAddressDialog = lazy(() => import("LLD/features/Receive/screens/ReceiveAddress"));
+const App18IdentityStepHost = lazy(() =>
+  import("LLD/features/AgentIntent/identity/App18IdentityStepHost").then(module => ({
+    default: module.App18IdentityStepHost,
+  })),
+);
 
 /** Mounts all root-level dialogs and flows. Add new global dialogs here. */
 const GlobalDialogs = () => (
   <>
     <ModularDialogRoot />
+    <Suspense fallback={null}>
+      <App18IdentityStepHost />
+    </Suspense>
     <Suspense fallback={null}>
       <SendFlowRoot />
     </Suspense>

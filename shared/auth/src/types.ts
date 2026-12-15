@@ -17,7 +17,11 @@ export type AuthToken = {
 };
 
 export type WithTokenOptions<T> = {
-  queryFn: (token?: AuthToken) => Promise<T>;
+  /**
+   * `assertCurrent` throws `AuthIdentityChangedError` once the identity the token belongs to is no
+   * longer the store's: call it right before sending, after any await.
+   */
+  queryFn: (token?: AuthToken, assertCurrent?: () => void) => Promise<T>;
   refreshAndRetryWhen?: (result: T) => boolean;
 };
 

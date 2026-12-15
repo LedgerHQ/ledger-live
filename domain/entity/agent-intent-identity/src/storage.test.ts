@@ -1,10 +1,15 @@
 import { mockAgentIntentIdentityRecord } from "./schema.mock";
-import { AGENT_INTENT_IDENTITY_KEY } from "./slice";
+import { AGENT_INTENT_IDENTITY_KEY, agentIntentIdentityInitialState } from "./slice";
+import { mockAgentIntentIdentityState } from "./slice.mock";
 import {
+  isPersistedAgentIntentIdentityRequest,
+  readPersistedAgentIntentIdentity,
+  readPersistedAgentIntentIdentityState,
   readStoredAgentIntentIdentity,
   writeStoredAgentIntentIdentity,
   type AgentIntentIdentityStorage,
 } from "./storage";
+import type { AgentIntentIdentityState } from "./types";
 
 function memoryStorage(initial: Record<string, unknown> = {}) {
   const values = new Map(Object.entries(initial));
@@ -42,5 +47,37 @@ describe("writeStoredAgentIntentIdentity", () => {
     await writeStoredAgentIntentIdentity(storage, undefined);
 
     expect(storage.set).not.toHaveBeenCalled();
+  });
+});
+
+const answering = (slice: AgentIntentIdentityState) => (action: { readonly type: string }) =>
+  isPersistedAgentIntentIdentityRequest(action) ? slice : action;
+
+describe("readPersistedAgentIntentIdentity", () => {
+  it("should return the slice the persistence middleware answers with", () => {
+    const slice = mockAgentIntentIdentityState({ records: { production: record } });
+
+    expect(readPersistedAgentIntentIdentityState(answering(slice))).toBe(slice);
+  });
+
+  it("should return what the persistence middleware stores", () => {
+    const slice = mockAgentIntentIdentityState({ records: { production: record } });
+
+    expect(readPersistedAgentIntentIdentity(answering(slice))).toEqual({ production: record });
+  });
+
+  it("should return nothing before the persistence middleware read the identity", () => {
+    expect(
+      readPersistedAgentIntentIdentity(answering(agentIntentIdentityInitialState)),
+    ).toBeUndefined();
+  });
+
+  it("should throw when no persistence middleware answers", () => {
+    expect(() => readPersistedAgentIntentIdentity(action => action)).toThrow(
+      "No Agent Intent identity persistence answered",
+    );
+    expect(() => readPersistedAgentIntentIdentityState(() => undefined)).toThrow(
+      "No Agent Intent identity persistence answered",
+    );
   });
 });

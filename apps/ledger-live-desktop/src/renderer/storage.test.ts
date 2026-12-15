@@ -1,7 +1,13 @@
 import { db } from "~/renderer/bridge";
 import { mockAgentIntentIdentityRecord } from "@domain/entity-agent-intent-identity/schema.mock";
 import * as flushInRoundsModule from "~/helpers/flushInRounds";
-import { flushPendingWrites, persistAgentIntentIdentity, resetAll, setKey } from "./storage";
+import {
+  currentWriteGeneration,
+  flushPendingWrites,
+  persistAgentIntentIdentity,
+  resetAll,
+  setKey,
+} from "./storage";
 
 jest.mock("~/helpers/flushInRounds", () => ({
   __esModule: true,
@@ -200,6 +206,17 @@ describe("persistAgentIntentIdentity", () => {
   it("should write nothing before the identity was read", async () => {
     await persistAgentIntentIdentity(() => undefined);
 
+    expect(db.setKey).not.toHaveBeenCalled();
+    expect(db.saveNow).not.toHaveBeenCalled();
+  });
+
+  it("should reject without writing when the database was reset since the step that writes started", async () => {
+    const startedAt = currentWriteGeneration();
+    await resetAll();
+
+    await expect(persistAgentIntentIdentity(() => records, startedAt)).rejects.toThrow(
+      "reset before the Agent Intent identity was written",
+    );
     expect(db.setKey).not.toHaveBeenCalled();
     expect(db.saveNow).not.toHaveBeenCalled();
   });

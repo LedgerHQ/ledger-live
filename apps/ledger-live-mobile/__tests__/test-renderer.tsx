@@ -10,6 +10,8 @@ import { countervaluesInitialState as COUNTERVALUES_INITIAL_STATE } from "@featu
 import type { CountervaluesSettings } from "@domain/entity-market-countervalues";
 import { INITIAL_STATE as WALLET_INITIAL_STATE } from "~/reducers/wallet";
 import { createMobileCountervaluesMiddleware } from "~/state-manager/middleware/countervalues";
+import { createAgentIntentIdentityPersistence } from "~/state-manager/middleware/agentIntentIdentity";
+import { saveAgentIntentIdentity } from "~/db";
 import { NavigationContainer, type InitialState } from "@react-navigation/native";
 import { configureStore } from "@reduxjs/toolkit";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -193,7 +195,9 @@ function createStore({ overrideInitialState }: { overrideInitialState: (state: S
           },
         }),
         // Installed as in the app, and inert: no test starts it unless it dispatches the start.
-      ).concat(createMobileCountervaluesMiddleware()),
+      )
+        .concat(createMobileCountervaluesMiddleware())
+        .concat(createAgentIntentIdentityPersistence(saveAgentIntentIdentity)),
     preloadedState: state,
     devTools: false,
   });

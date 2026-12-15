@@ -21,6 +21,8 @@ type LedgerSyncDeviceIntentExecutorLWMProps<Input, Result> = Readonly<{
   onUserCancel: () => void;
   onExecutorStateChanged?: (executorState: ExecutorState) => void;
   onIntentJobStateChanged?: (jobState: LedgerSyncJobState) => void;
+  /** The lowest Ledger Sync app version the run accepts: the executor updates an older one first. */
+  minVersion?: string;
 }>;
 
 /**
@@ -32,18 +34,22 @@ export function LedgerSyncDeviceIntentExecutorLWM<Input, Result>({
   onUserCancel,
   onExecutorStateChanged = noop,
   onIntentJobStateChanged,
+  minVersion,
 }: LedgerSyncDeviceIntentExecutorLWMProps<Input, Result>): React.ReactElement | null {
   const [initializationInput, setInitializationInput] = useState<InitializationInput | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    buildDeviceInitializationInput({ appRequest: { appName: TRUSTCHAIN_APP_NAME } }).then(input => {
+    buildDeviceInitializationInput({
+      appRequest: { appName: TRUSTCHAIN_APP_NAME },
+      ...(minVersion !== undefined && { minVersion }),
+    }).then(input => {
       if (!cancelled) setInitializationInput(input);
     }, onUserCancel);
     return () => {
       cancelled = true;
     };
-  }, [onUserCancel]);
+  }, [onUserCancel, minVersion]);
 
   if (!initializationInput) return null;
 

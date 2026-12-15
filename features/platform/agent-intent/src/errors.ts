@@ -23,6 +23,13 @@ export class IdentityStoreConflictError extends AgentIntentError {
   }
 }
 
+export class IdentityStoreWriteError extends AgentIntentError {
+  override name = "IdentityStoreWriteError" as const;
+  constructor() {
+    super("The Agent Intent identity could not be stored");
+  }
+}
+
 export class IdentityStoreInvalidRecordError extends AgentIntentError {
   override name = "IdentityStoreInvalidRecordError" as const;
   constructor() {
@@ -89,6 +96,20 @@ export class App18IdentitySeedMismatchError extends AgentIntentError {
   override name = "App18IdentitySeedMismatchError" as const;
   constructor() {
     super("The device trustchain is not the Ledger Sync trustchain of this wallet");
+  }
+}
+
+export class App18IdentityCancelledError extends AgentIntentError {
+  override name = "App18IdentityCancelledError" as const;
+  constructor() {
+    super("The App-18 identity step was cancelled or replaced by a new one");
+  }
+}
+
+export class App18IdentityMockUnsupportedError extends AgentIntentError {
+  override name = "App18IdentityMockUnsupportedError" as const;
+  constructor() {
+    super("The mock Ledger Sync SDK creates keys an App-18 identity cannot store");
   }
 }
 

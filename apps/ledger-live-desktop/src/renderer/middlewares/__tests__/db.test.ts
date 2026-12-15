@@ -33,6 +33,7 @@ import {
 import {
   agentIntentIdentityInitialState,
   importAgentIntentIdentity,
+  readPersistedAgentIntentIdentity,
   setAgentIntentIdentityRecord,
 } from "@domain/entity-agent-intent-identity";
 import { mockAgentIntentIdentityRecord } from "@domain/entity-agent-intent-identity/schema.mock";
@@ -508,58 +509,77 @@ describe("DBMiddleware - trustchain branch", () => {
   });
 });
 
+// One middleware instance over a store state the actions never change, as after a DevTools jump.
+function runActions(state: FakeState, actions: UnknownAction[]) {
+  const store = {
+    getState: () => state as unknown as State,
+    dispatch: jest.fn(),
+  } as MiddlewareAPI<Dispatch<UnknownAction>, State>;
+  const dispatch = DBMiddleware(store)(jest.fn((action: unknown) => action));
+  actions.forEach(action => dispatch(action));
+}
+
 describe("DBMiddleware - agent intent identity branch", () => {
   const records = { production: mockAgentIntentIdentityRecord({ trustchain: null }) };
   const write = setAgentIntentIdentityRecord({
     environment: "production",
     record: records.production,
   });
+  const stored = { staging: "unreadable", production: mockAgentIntentIdentityRecord() };
   const persisted = { staging: "unreadable", ...records };
-  const hydratedState = (): FakeState => ({
-    ...baseState(),
-    agentIntentIdentity: mockAgentIntentIdentityState({
-      records,
-      corrupt: { staging: true },
-      preserved: { staging: "unreadable" },
-    }),
-  });
 
   beforeEach(() => {
     mockedSetKey.mockReset();
   });
 
   it("should persist the records and the unreadable entries once the identity was read", () => {
-    const state = hydratedState();
-
-    runMiddleware([state, state], write);
+    runActions(baseState(), [importAgentIntentIdentity(stored), write]);
 
     expect(mockedSetKey).toHaveBeenCalledTimes(1);
     expect(mockedSetKey).toHaveBeenCalledWith("app", "agentIntentIdentity", persisted);
   });
 
   it("should persist during an auto-lock, as main still holds the encryption key", () => {
-    const state: FakeState = { ...hydratedState(), application: { isLocked: true } };
+    const state: FakeState = { ...baseState(), application: { isLocked: true } };
 
-    runMiddleware([state, state], write);
+    runActions(state, [importAgentIntentIdentity(stored), write]);
 
-    expect(mockedSetKey).toHaveBeenCalledTimes(1);
     expect(mockedSetKey).toHaveBeenCalledWith("app", "agentIntentIdentity", persisted);
   });
 
   it("should not persist on the import, which only reads", () => {
-    const state = hydratedState();
-
-    runMiddleware([state, state], importAgentIntentIdentity(undefined));
+    runActions(baseState(), [importAgentIntentIdentity(stored)]);
 
     expect(mockedSetKey).not.toHaveBeenCalled();
   });
 
   it("should not persist before the identity was read, as that would overwrite the stored one", () => {
-    const state = baseState();
-
-    runMiddleware([state, state], write);
+    runActions(baseState(), [write]);
 
     expect(mockedSetKey).not.toHaveBeenCalled();
+  });
+
+  it("should answer the persisted identity from the actions, whatever state DevTools put in the store", () => {
+    const store = {
+      getState: () => baseState() as unknown as State,
+      dispatch: jest.fn(),
+    } as MiddlewareAPI<Dispatch<UnknownAction>, State>;
+    const dispatch = DBMiddleware(store)(jest.fn((action: unknown) => action));
+    dispatch(importAgentIntentIdentity(stored));
+    dispatch(write);
+
+    expect(readPersistedAgentIntentIdentity(dispatch)).toEqual(persisted);
+  });
+
+  it("should persist what the actions did, whatever state DevTools put in the store", () => {
+    const replaced: FakeState = {
+      ...baseState(),
+      agentIntentIdentity: mockAgentIntentIdentityState({ records: {} }),
+    };
+
+    runActions(replaced, [importAgentIntentIdentity(stored), write]);
+
+    expect(mockedSetKey).toHaveBeenCalledWith("app", "agentIntentIdentity", persisted);
   });
 });
 

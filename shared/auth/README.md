@@ -88,10 +88,18 @@ const store = configureStore({
 
 Its place in the chain does not matter, but adding it before the app's own middlewares
 keeps the provider request, dispatched before every authenticated request, out of
-them. `createAuthProvider` runs once, when the store is created. `isFeatureEnabled` is
-read before every request: while it returns `false`, queries are called without a
-token. Without the middleware, authenticated endpoints fall back to unauthenticated
-requests.
+them. `createAuthProvider` runs once, when the store is created, and again on the first
+request after the optional `identityOf` changes: a provider that caches its token for
+one identity is replaced when the store switches to another. With `identityOf`, a request
+is refused before it is sent instead of going out without a token: while `identityOf`
+returns undefined, when the sign-in or the one after a 401 fails (`AuthRefusedError`, with
+the failure as its `cause`), and when the identity changed while it waited for a token
+(`AuthIdentityChangedError`, a kind of `AuthRefusedError`): it was built for the previous
+identity. The authenticated base query returns the refusal as an error. Without
+`identityOf`, a failed sign-in still falls back to an unauthenticated request.
+`isFeatureEnabled` is read before every request: while it returns `false`, queries are
+called without a token.
+Without the middleware, authenticated endpoints fall back to unauthenticated requests.
 
 A thunk reads the provider with `getAuthProvider(dispatch)`.
 
