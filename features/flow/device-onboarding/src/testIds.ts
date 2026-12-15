@@ -19,6 +19,7 @@ export const recoverNewSeedTestIds = {
 
 export const successKaraokeTestIds = {
   screen: "device-onboarding-success-karaoke",
+  action: "device-onboarding-success-karaoke-action",
 } as const;
 
 export const unseededIntroKaraokeTestIds = {
@@ -27,10 +28,7 @@ export const unseededIntroKaraokeTestIds = {
   action: "device-onboarding-karaoke-action",
 } as const;
 
-export const unseededSuccessKaraokeTestIds = {
-  screen: "device-onboarding-success-karaoke",
-  action: "device-onboarding-success-karaoke-action",
-} as const;
+export const unseededSuccessKaraokeTestIds = successKaraokeTestIds;
 
 export const quitConfirmationTestIds = {
   sheet: "device-onboarding-quit-confirmation",

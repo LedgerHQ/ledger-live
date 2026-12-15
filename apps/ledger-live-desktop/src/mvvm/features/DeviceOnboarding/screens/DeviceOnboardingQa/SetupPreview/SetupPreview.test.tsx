@@ -54,6 +54,40 @@ describe("SetupPreview", () => {
     expect(screen.getByText(t("deviceOnboarding.karaoke.recover.tooManyBackups"))).toBeVisible();
   });
 
+  it.each([
+    [
+      "New seed success",
+      "deviceOnboarding.karaoke.success.ready",
+      "device-onboarding-success-karaoke-action",
+    ],
+    [
+      "Restore success",
+      "deviceOnboarding.karaoke.success.allSet",
+      "device-onboarding-success-karaoke-action",
+    ],
+  ])(
+    "should show the %s screen, finish on Explore now and replay it",
+    async (label, phrase, action) => {
+      const { user } = renderPreview();
+
+      await user.click(screen.getByRole("button", { name: label }));
+
+      expect(screen.getByTestId("device-onboarding-success-karaoke")).toBeVisible();
+      expect(screen.getByText(t(phrase))).toBeVisible();
+
+      await user.click(screen.getByTestId("karaoke-advance"));
+      await user.click(screen.getByTestId(action));
+
+      expect(screen.getByTestId("device-onboarding-qa-finish-last-action")).toHaveTextContent(
+        PREVIEW_COPY.finishDone,
+      );
+
+      await user.click(screen.getByRole("button", { name: PREVIEW_COPY.finishReplay }));
+
+      expect(screen.getByTestId("device-onboarding-success-karaoke")).toBeVisible();
+    },
+  );
+
   it("should show the counterfeit warning after the intro, then the Setup screen", async () => {
     const { user } = renderPreview();
 
@@ -182,56 +216,6 @@ describe("SetupPreview", () => {
     expect(screen.queryByTestId("device-onboarding-setup-unknown-sheet")).toBeNull();
     expect(screen.getByTestId("device-onboarding-setup-stage-loading")).toBeVisible();
   });
-
-  describe("Ledger Sync offer screen", () => {
-    const syncCopy = {
-      skipDialogTitle: t("deviceOnboarding.skipLedgerSync.title"),
-      goBack: t("deviceOnboarding.skipLedgerSync.goBack"),
-      enableSync: t("deviceOnboarding.skipLedgerSync.enableSync"),
-    };
-
-    async function openSyncOffer() {
-      const rendered = renderPreview();
-      await rendered.user.click(screen.getByRole("button", { name: PREVIEW_COPY.syncOfferScreen }));
-      return rendered;
-    }
-
-    const lastAction = () => screen.getByTestId("device-onboarding-qa-sync-last-action");
-
-    it("should offer No, enable sync in the skip dialog of an unseeded device and activate", async () => {
-      const { user } = await openSyncOffer();
-
-      await user.click(screen.getByTestId("device-onboarding-sync-offer-skip"));
-      expect(screen.getByText(syncCopy.skipDialogTitle)).toBeVisible();
-      expect(screen.getByText(syncCopy.enableSync)).toBeVisible();
-      expect(screen.queryByText(syncCopy.goBack)).toBeNull();
-
-      await user.click(screen.getByText(syncCopy.enableSync));
-
-      expect(lastAction()).toHaveTextContent(`${PREVIEW_COPY.lastAction}: activate`);
-      expect(
-        screen.getByRole("button", { name: PREVIEW_COPY.syncPhaseSynchronizing, pressed: true }),
-      ).toBeVisible();
-    });
-
-    it("should keep No, go back in the skip dialog of a seeded device", async () => {
-      const { user } = await openSyncOffer();
-      await user.click(screen.getByRole("button", { name: PREVIEW_COPY.syncDeviceSeeded }));
-
-      await user.click(screen.getByTestId("device-onboarding-sync-offer-skip"));
-
-      expect(screen.getByText(syncCopy.goBack)).toBeVisible();
-      expect(screen.queryByText(syncCopy.enableSync)).toBeNull();
-    });
-
-    it("should report the close button of the offer", async () => {
-      const { user } = await openSyncOffer();
-
-      await user.click(screen.getByTestId("device-onboarding-sync-offer-quit"));
-
-      expect(lastAction()).toHaveTextContent(`${PREVIEW_COPY.lastAction}: quit`);
-    });
-  });
 });
 
 describe("SetupPreview Recover pitch actions", () => {
@@ -252,5 +236,55 @@ describe("SetupPreview Recover pitch actions", () => {
     expect(screen.getByTestId("device-onboarding-qa-recover-last-action")).toHaveTextContent(
       expected,
     );
+  });
+});
+
+describe("SetupPreview Ledger Sync offer screen", () => {
+  const syncCopy = {
+    skipDialogTitle: t("deviceOnboarding.skipLedgerSync.title"),
+    goBack: t("deviceOnboarding.skipLedgerSync.goBack"),
+    enableSync: t("deviceOnboarding.skipLedgerSync.enableSync"),
+  };
+
+  async function openSyncOffer() {
+    const rendered = renderPreview();
+    await rendered.user.click(screen.getByRole("button", { name: PREVIEW_COPY.syncOfferScreen }));
+    return rendered;
+  }
+
+  const lastAction = () => screen.getByTestId("device-onboarding-qa-sync-last-action");
+
+  it("should offer No, enable sync in the skip dialog of an unseeded device and activate", async () => {
+    const { user } = await openSyncOffer();
+
+    await user.click(screen.getByTestId("device-onboarding-sync-offer-skip"));
+    expect(screen.getByText(syncCopy.skipDialogTitle)).toBeVisible();
+    expect(screen.getByText(syncCopy.enableSync)).toBeVisible();
+    expect(screen.queryByText(syncCopy.goBack)).toBeNull();
+
+    await user.click(screen.getByText(syncCopy.enableSync));
+
+    expect(lastAction()).toHaveTextContent(`${PREVIEW_COPY.lastAction}: activate`);
+    expect(
+      screen.getByRole("button", { name: PREVIEW_COPY.syncPhaseSynchronizing, pressed: true }),
+    ).toBeVisible();
+  });
+
+  it("should keep No, go back in the skip dialog of a seeded device", async () => {
+    const { user } = await openSyncOffer();
+    await user.click(screen.getByRole("button", { name: PREVIEW_COPY.syncDeviceSeeded }));
+
+    await user.click(screen.getByTestId("device-onboarding-sync-offer-skip"));
+
+    expect(screen.getByText(syncCopy.goBack)).toBeVisible();
+    expect(screen.queryByText(syncCopy.enableSync)).toBeNull();
+  });
+
+  it("should report the close button of the offer", async () => {
+    const { user } = await openSyncOffer();
+
+    await user.click(screen.getByTestId("device-onboarding-sync-offer-quit"));
+
+    expect(lastAction()).toHaveTextContent(`${PREVIEW_COPY.lastAction}: quit`);
   });
 });

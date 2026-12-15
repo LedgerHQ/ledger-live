@@ -7,10 +7,12 @@ import {
 } from "@features/flow-device-onboarding";
 import CounterfeitWarningDialog from "LLD/features/Onboarding/components/CounterfeitWarningDialog";
 import {
+  SyncOfferScreen,
   RecoverNewSeedScreen,
   SetupScreen,
-  SyncOfferScreen,
+  SuccessScreen,
   UnseededIntroScreen,
+  UnseededSuccessScreen,
 } from "@features/flow-device-onboarding/web";
 import { renderSkipLedgerSync } from "LLD/features/DeviceOnboarding/components/SkipLedgerSyncDialog";
 import { PREVIEW_COPY } from "./copy";
@@ -98,6 +100,10 @@ export function SetupPreviewView({
   recover,
   recoverLastAction,
   onRecoverReplay,
+  success,
+  unseededSuccess,
+  finishLastAction,
+  onFinishReplay,
   setup,
   syncOffer,
 }: SetupPreviewViewProps) {
@@ -125,11 +131,24 @@ export function SetupPreviewView({
         </Button>
       </div>
     );
+  const finishReplay =
+    finishLastAction !== null ? (
+      <div className="flex h-full flex-col items-center justify-center gap-16">
+        <p className="body-1 text-base" data-testid="device-onboarding-qa-finish-last-action">
+          {finishLastAction}
+        </p>
+        <Button size="md" appearance="base" onClick={onFinishReplay}>
+          {PREVIEW_COPY.finishReplay}
+        </Button>
+      </div>
+    ) : null;
   const screenElements = {
     intro: <UnseededIntroScreen {...intro} />,
     setup: setupScreen,
     recover: recoverScreen,
     syncOffer: syncOfferScreen,
+    success: finishReplay ?? <SuccessScreen {...success} />,
+    unseededSuccess: finishReplay ?? <UnseededSuccessScreen {...unseededSuccess} />,
   };
 
   return (
