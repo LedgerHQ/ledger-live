@@ -1320,6 +1320,26 @@ describe("StakePosition", () => {
       await expect(answer).resolves.toEqual({ action: null });
     });
 
+    it.each([
+      ["holds neither authority", { canStake: false, canWithdraw: false }],
+      ["names no validator", { validatorAddress: "" }],
+    ])("should not be offered when the stake %s", async (_, overrides) => {
+      serveStakes(address => [
+        stakeRow(address, { status: "deactivated", stakedBalance: 1.5 * SOL }),
+      ]);
+      const { openFromAccount } = setup({
+        account: solanaAccount({
+          delegations: [],
+          unbondings: [deactivatedPosition(overrides)],
+        }),
+      });
+
+      openFromAccount();
+      await findDetails();
+
+      expect(screen.queryByRole("button", { name: "Reactivate" })).toBeNull();
+    });
+
     it("should not be offered on an active position", async () => {
       const { open } = setup();
 

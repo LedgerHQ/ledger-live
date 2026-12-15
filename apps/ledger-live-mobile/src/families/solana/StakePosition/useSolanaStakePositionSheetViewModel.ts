@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { findSolanaStakingPosition } from "@ledgerhq/live-common/families/solana/logic";
+import {
+  canActivateStake,
+  findSolanaStakingPosition,
+} from "@ledgerhq/live-common/families/solana/logic";
 import { useSolanaStakesWithMeta } from "@ledgerhq/live-common/families/solana/react";
 import type {
   SolanaAccount,
@@ -405,10 +408,15 @@ export function useSolanaStakePositionSheetViewModel({
   };
 
   // A deactivated stake is delegated again by the Activate flow of the account screen, which the
-  // request leaves to: the sheet closes without an action, as for any other close.
+  // request leaves to: the sheet closes without an action, as for any other close. As the exit,
+  // it waits for the reconciliation of the user's own transaction, and only an open request can leave.
   const stakeWithMeta = stakesWithMeta.find(({ stake }) => stake.positionId === request.positionId);
   const reactivate =
-    stakeWithMeta && !isAccountRemoved
+    phase === "open" &&
+    !isReconciling &&
+    !isAccountRemoved &&
+    stakeWithMeta &&
+    canActivateStake(stakeWithMeta.stake)
       ? () => {
           trackButton("reactivate", "details");
           dismissStakePosition(requestId);
