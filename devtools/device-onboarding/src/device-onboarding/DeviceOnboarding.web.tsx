@@ -14,7 +14,14 @@ import {
   Warning,
 } from "@ledgerhq/lumen-ui-react/symbols";
 import type { DeviceOnboardingToolProps } from "../types";
-import { emptyLogCopy, headerCopy, featureFlagCopy, logCopy, overrideCopy } from "./configCopy";
+import {
+  emptyLogCopy,
+  headerCopy,
+  featureFlagCopy,
+  logCopy,
+  devicesCopy,
+  overrideCopy,
+} from "./configCopy";
 import {
   useDeviceOnboardingViewModel,
   type DeviceOnboardingViewModel,
@@ -107,6 +114,7 @@ function DeviceOnboarding(props: DeviceOnboardingToolProps) {
 function ConfigTab({ vm }: Readonly<{ vm: DeviceOnboardingViewModel }>) {
   return (
     <div className="flex flex-col">
+      {vm.forgetDevices ? <DevicesSection onReset={vm.forgetDevices} /> : null}
       {vm.featureFlagRows.length > 0 ? <FeatureFlagSection rows={vm.featureFlagRows} /> : null}
       <OverrideSection vm={vm} />
     </div>
@@ -155,6 +163,17 @@ function LogTab({ vm }: Readonly<{ vm: DeviceOnboardingViewModel }>) {
       </div>
       <Button size="sm" appearance="transparent" onClick={() => exportLogs(vm.exportLogs())}>
         {logCopy.export}
+      </Button>
+    </div>
+  );
+}
+
+function DevicesSection({ onReset }: Readonly<{ onReset: () => void }>) {
+  return (
+    <div className="px-16 py-12 border-b border-base flex flex-col items-start gap-12">
+      <SectionHeader title={devicesCopy.title} description={devicesCopy.description} />
+      <Button size="sm" appearance="transparent" onClick={onReset}>
+        {devicesCopy.reset}
       </Button>
     </div>
   );

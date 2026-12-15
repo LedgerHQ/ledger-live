@@ -1,7 +1,14 @@
 import { render, screen } from "@support/jest/devtools/web";
 import userEvent from "@testing-library/user-event";
 import { buildProps } from "jest/deviceOnboardingProps";
-import { emptyLogCopy, featureFlagCopy, headerCopy, logCopy, overrideCopy } from "./configCopy";
+import {
+  emptyLogCopy,
+  featureFlagCopy,
+  headerCopy,
+  logCopy,
+  devicesCopy,
+  overrideCopy,
+} from "./configCopy";
 import DeviceOnboarding from "./DeviceOnboarding";
 
 const connectedDevice = {
@@ -95,6 +102,26 @@ describe("DeviceOnboarding", () => {
 
     expect(connect).toHaveBeenCalledTimes(1);
     expect(reset).toHaveBeenCalledTimes(1);
+  });
+
+  it("forgets the app devices from the config tab", async () => {
+    const user = userEvent.setup();
+    const forgetDevices = jest.fn();
+    render(<DeviceOnboarding {...buildProps({ forgetDevices })} />);
+
+    await user.click(screen.getByRole("radio", { name: headerCopy.config }));
+    await user.click(screen.getByRole("button", { name: devicesCopy.reset }));
+
+    expect(forgetDevices).toHaveBeenCalledTimes(1);
+  });
+
+  it("hides Show Connect a device again when the host cannot clear the devices", async () => {
+    const user = userEvent.setup();
+    render(<DeviceOnboarding {...buildProps()} />);
+
+    await user.click(screen.getByRole("radio", { name: headerCopy.config }));
+
+    expect(screen.queryByRole("button", { name: devicesCopy.reset })).not.toBeInTheDocument();
   });
 
   it("toggles a feature flag param and keeps the rest of the flag", async () => {

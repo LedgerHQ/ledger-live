@@ -28,6 +28,12 @@ export const featureFlagSourceCopy = {
   reset: "Reset mock",
 };
 
+export const devicesCopy = {
+  title: "Devices",
+  description: "Clear the saved devices. Accounts stay.",
+  reset: "Show Connect a device again",
+};
+
 export const headerCopy = {
   connect: "Connect",
   reset: "Reset",
