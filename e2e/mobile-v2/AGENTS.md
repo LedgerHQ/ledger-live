@@ -17,7 +17,7 @@ Read and follow these documents for guidance:
 
 - [`AGENTS.md`](../../AGENTS.md) for repository guidance.
 - [`README.md`](README.md) for e2e-mobile project guidance.
-- [`GLOSSARY.md`](GLOSSARY.md) for the words of the WDIO suite.
+- [`GLOSSARY.md`](GLOSSARY.md) is the suite's ubiquitous language: use its terms when naming code, files and tests, and when writing documentation.
 - [`MIGRATION.md`](MIGRATION.md) for each spec's migration status. Only the [`e2e-mobile-detox-wdio-review`](../../.agents/skills/e2e-mobile-detox-wdio-review/SKILL.md) skill writes it.
 
 ## E2E Mobile Code Conventions
