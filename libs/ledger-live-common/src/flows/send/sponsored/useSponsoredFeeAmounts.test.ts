@@ -47,6 +47,7 @@ type Params = Parameters<typeof useSponsoredFeeAmounts>[0];
 
 const baseParams: Params = {
   offers: [DEARER_USDT, CHEAPER_TRX],
+  shortfalls: {},
   valueInFiat,
   committedOfferId: null,
   nativeUnit: TRX_UNIT,
@@ -122,6 +123,32 @@ describe("useSponsoredFeeAmounts", () => {
 
       expect(result.current.nudgeOfferId).toBe("tronify-trx");
       expect(result.current.nudgeSavingsFiatFormatted).toBe(savingsOf(350));
+    });
+
+    it("points to the next option that saves when the cheapest can't be paid", () => {
+      const { result } = render({
+        offers: [CHEAPER_USDT, CHEAPER_TRX],
+        shortfalls: { "tronify-trx": "native" },
+      });
+
+      expect(result.current.nudgeOfferId).toBe("tronify");
+      expect(result.current.nudgeSavingsFiatFormatted).toBe(savingsOf(100));
+    });
+
+    it.each<[string, Partial<Params>]>([
+      ["the only option left is dearer", { shortfalls: { "tronify-trx": "native" } }],
+      [
+        "no option can be paid",
+        {
+          offers: [CHEAPER_USDT, CHEAPER_TRX],
+          shortfalls: { tronify: "feeToken", "tronify-trx": "native" },
+        },
+      ],
+    ])("points nowhere when %s", (_, overrides) => {
+      const { result } = render(overrides);
+
+      expect(result.current.nudgeOfferId).toBeNull();
+      expect(result.current.nudgeSavingsFiatFormatted).toBeNull();
     });
 
     it("claims no saving when the Amount screen shows a $2 Regular fee against a $4 baseline", () => {

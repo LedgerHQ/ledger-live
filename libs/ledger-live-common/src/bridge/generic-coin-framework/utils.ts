@@ -256,13 +256,22 @@ function isSponsoredOperation(op: Operation): boolean {
   return !!raw && "sponsored" in raw && raw.sponsored === true;
 }
 
+const BASE_UNITS = /^\d+$/;
+
+function pendingNativeFee(op: Operation): BigNumber {
+  if (!isSponsoredOperation(op)) return op.fee;
+  const raw = op.transactionRaw;
+  const burn = raw && "sponsoredBurn" in raw ? raw.sponsoredBurn : undefined;
+  return new BigNumber(typeof burn === "string" && BASE_UNITS.test(burn) ? burn : 0);
+}
+
 /**
  * `pendingOperations` are optimistic and don’t affect `spendableBalance` until the next sync.
- * Lock the native amount already committed by pending ops: fees for any non-sponsored op, plus outgoing value for OUT-family ops. See LIVE-33180.
+ * Lock the native amount already committed by pending ops: fees for any non-sponsored op, what a sponsored one still burns, plus outgoing value for OUT-family ops. See LIVE-33180.
  */
 export function getPendingNativeSpent(pendingOperations: Operation[]): BigNumber {
   return pendingOperations.reduce((spent, op) => {
-    const withFee = isSponsoredOperation(op) ? spent : spent.plus(op.fee);
+    const withFee = spent.plus(pendingNativeFee(op));
     if (op.type === "FEES") return withFee;
     if (OPERATION_TYPE_OUT_FAMILY.includes(op.type)) return withFee.plus(op.value);
 

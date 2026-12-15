@@ -4,7 +4,7 @@
 import { useCallback, useState } from "react";
 import { act, renderHook } from "@testing-library/react";
 import BigNumber from "bignumber.js";
-import type { AccountLike, TokenAccount } from "@ledgerhq/types-live";
+import type { Account, AccountLike, TokenAccount } from "@ledgerhq/types-live";
 import type { Transaction } from "../../../generated/types";
 import type {
   SponsoredFeeAsset,
@@ -19,9 +19,9 @@ const TRX_FEE_ASSET: SponsoredFeeAsset = {
   type: "native",
   unit: { name: "TRX", code: "TRX", magnitude: 6 },
 };
-const quoteOf = (feeAsset: SponsoredFeeAsset): SponsoredFeeQuote => ({
+const quoteOf = (feeAsset: SponsoredFeeAsset, value = 3_200_000n): SponsoredFeeQuote => ({
   feeAsset,
-  value: 3_200_000n,
+  value,
   originalValue: 13_000_000n,
   networkFees: { rentPayment: 0n, transfer: 0n },
 });
@@ -38,6 +38,17 @@ const usdtAccount = (spendable = 10_000_000, pendingOperations: unknown[] = []) 
   }) as unknown as TokenAccount;
 
 const USDT_ACCOUNT = usdtAccount();
+
+const tronAccount = (spendable: number) =>
+  ({
+    type: "Account",
+    id: "tron",
+    spendableBalance: new BigNumber(spendable),
+    pendingOperations: [],
+  }) as unknown as Account;
+
+const HUNDRED_TRX = tronAccount(100_000_000);
+const ONE_SUN_SHORT_OF_THE_RENT = tronAccount(3_199_999);
 
 const usdtOffer = (
   state: SponsoredOfferState = "live",
@@ -69,6 +80,7 @@ const MAX_TRANSACTION = transactionOf(0, true);
 type HarnessProps = {
   offers?: readonly SponsoredOffer[];
   phase?: SponsoredPhase;
+  mainAccount?: Account;
   account?: AccountLike;
   initialTransaction?: Transaction;
 };
@@ -77,6 +89,7 @@ type HarnessProps = {
 function useHarness({
   offers = [usdtOffer(), trxOffer()],
   phase = SPONSORED_PHASE.IDLE,
+  mainAccount = HUNDRED_TRX,
   account = USDT_ACCOUNT,
   initialTransaction = ONE_USDT_TRANSACTION,
 }: HarnessProps) {
@@ -88,6 +101,7 @@ function useHarness({
   const selection = useSponsoredFeeSelection({
     offers,
     phase,
+    mainAccount,
     account,
     transaction,
     updateTransaction,
@@ -296,61 +310,114 @@ describe("useSponsoredFeeSelection", () => {
       act(() => result.current.selection.selectOption("tronify"));
 
       expect(result.current.transaction.useAllAmount).toBe(true);
-      expect(result.current.selection.sponsoredUnaffordable).toBe(true);
+      expect(result.current.selection.sponsoredShortfall).toBe("feeToken");
     });
 
-    it("never flags a Max about to snap as unaffordable", () => {
-      const flagged: boolean[] = [];
-      const { result } = renderHook(() => {
-        const harness = useHarness({ initialTransaction: MAX_TRANSACTION });
-        flagged.push(harness.selection.sponsoredUnaffordable);
-        return harness;
-      });
+    it("restores Max before snapping again when the pick moves from TRX to USDT", () => {
+      const { result } = render({ initialTransaction: MAX_TRANSACTION });
+      act(() => result.current.selection.selectOption("tronify-trx"));
 
       act(() => result.current.selection.selectOption("tronify"));
 
       expect(result.current.transaction.amount).toEqual(SNAPPED_MAX);
-      expect(flagged).not.toContain(true);
+    });
+
+    it("doesn't take a whole balance typed by hand after a snap for Max", () => {
+      const { result } = render({ initialTransaction: MAX_TRANSACTION });
+      act(() => result.current.selection.selectOption("tronify-trx"));
+      act(() => result.current.editAmount(5_000_000));
+      act(() => result.current.editAmount(WHOLE_BALANCE.toNumber()));
+
+      act(() => result.current.selection.selectStandard());
+
+      expect(result.current.transaction.useAllAmount).toBe(false);
+      expect(result.current.transaction.amount).toEqual(WHOLE_BALANCE);
+    });
+
+    it("doesn't restore Max for the same amount on another account", () => {
+      const { result, rerender } = render({ initialTransaction: MAX_TRANSACTION });
+      act(() => result.current.selection.selectOption("tronify-trx"));
+
+      rerender({ account: { ...USDT_ACCOUNT, id: "other|usdt" } });
+      act(() => result.current.selection.selectStandard());
+
+      expect(result.current.transaction.useAllAmount).toBe(false);
+    });
+
+    describe("what it makes unaffordable, render by render", () => {
+      const shortfallsWhilePicking = (id: string, props: HarnessProps) => {
+        const seen: (string | null)[] = [];
+        const { result } = renderHook(() => {
+          const harness = useHarness({ initialTransaction: MAX_TRANSACTION, ...props });
+          if (harness.selection.sponsoredSelected) {
+            seen.push(harness.selection.sponsoredShortfall);
+          }
+          return harness;
+        });
+        act(() => result.current.selection.selectOption(id));
+        return seen;
+      };
+
+      it.each(["tronify", "tronify-trx"])("is never %s while it can be paid", id => {
+        expect(new Set(shortfallsWhilePicking(id, {}))).toEqual(new Set([null]));
+      });
+
+      it("is a TRX rent one sun short, from the render before the snap", () => {
+        const props = { mainAccount: ONE_SUN_SHORT_OF_THE_RENT };
+
+        expect(new Set(shortfallsWhilePicking("tronify-trx", props))).toEqual(new Set(["native"]));
+      });
     });
   });
 
-  describe("sponsoredUnaffordable", () => {
+  describe("shortfalls", () => {
     const largeTransaction = transactionOf(9_000_000);
 
-    it("flags a USDT pick the fee token can't cover with the rent", () => {
-      const { result } = render({ initialTransaction: largeTransaction });
+    it("are told for every option while Regular is picked", () => {
+      const { result } = render({
+        initialTransaction: largeTransaction,
+        mainAccount: ONE_SUN_SHORT_OF_THE_RENT,
+      });
 
-      act(() => result.current.selection.selectOption("tronify"));
-
-      expect(result.current.selection.sponsoredUnaffordable).toBe(true);
+      expect(result.current.selection.shortfalls).toEqual({
+        tronify: "feeToken",
+        "tronify-trx": "native",
+      });
+      expect(result.current.selection.sponsoredShortfall).toBeNull();
     });
 
-    it("never flags a TRX pick", () => {
+    it.each([
+      ["tronify", "feeToken"],
+      ["tronify-trx", null],
+    ])("count the typed amount only where the rent is paid in USDT (%s)", (id, expected) => {
       const { result } = render({ initialTransaction: largeTransaction });
 
-      act(() => result.current.selection.selectOption("tronify-trx"));
+      act(() => result.current.selection.selectOption(id));
 
-      expect(result.current.selection.sponsoredUnaffordable).toBe(false);
+      expect(result.current.selection.sponsoredShortfall).toBe(expected);
     });
 
-    it("never flags the standard fee", () => {
-      const { result } = render({ initialTransaction: largeTransaction });
+    it("keep the same object while nothing is short", () => {
+      const { result, rerender } = render();
+      const before = result.current.selection.shortfalls;
 
-      expect(result.current.selection.sponsoredUnaffordable).toBe(false);
+      rerender({ offers: [usdtOffer(), trxOffer()] });
+
+      expect(result.current.selection.shortfalls).toBe(before);
     });
 
-    it("doesn't flag the pick while its offer is unquoted or withdrawn", () => {
+    it("aren't told for an unquoted or withdrawn offer", () => {
       const { result, rerender } = render({ initialTransaction: largeTransaction });
       act(() => result.current.selection.selectOption("tronify"));
 
-      rerender({ initialTransaction: largeTransaction, offers: [usdtOffer("loading")] });
-      expect(result.current.selection.sponsoredUnaffordable).toBe(false);
+      rerender({ offers: [usdtOffer("loading")] });
+      expect(result.current.selection.sponsoredShortfall).toBeNull();
 
-      rerender({ initialTransaction: largeTransaction, offers: [usdtOffer("withdrawn")] });
-      expect(result.current.selection.sponsoredUnaffordable).toBe(false);
+      rerender({ offers: [usdtOffer("withdrawn")] });
+      expect(result.current.selection.shortfalls).toEqual({});
     });
 
-    it("doesn't count the rent twice once TX-A's pending op has taken it off the balance", () => {
+    it("don't count the rent twice once TX-A's pending op has taken it off the balance", () => {
       const rentReserved = usdtAccount(10_000_000, [
         { type: "OUT", value: new BigNumber(3_200_000) },
       ]);
@@ -359,14 +426,68 @@ describe("useSponsoredFeeSelection", () => {
       act(() => result.current.selection.selectOption("tronify"));
 
       rerender({
-        initialTransaction: snapped,
         account: rentReserved,
         offers: [usdtOffer("live", rentReserved)],
         phase: SPONSORED_PHASE.TRANSFER,
       });
 
       expect(result.current.selection.sponsoredSelected).toBe(true);
-      expect(result.current.selection.sponsoredUnaffordable).toBe(false);
+      expect(result.current.selection.sponsoredShortfall).toBeNull();
+    });
+
+    describe("on Max", () => {
+      const RENT = 3_170_000n;
+      const holding = (account: TokenAccount): HarnessProps => ({
+        initialTransaction: MAX_TRANSACTION,
+        account,
+        offers: [
+          { ...usdtOffer("live", account), quote: quoteOf(USDT_FEE_ASSET, RENT) },
+          trxOffer(),
+        ],
+      });
+
+      it.each([
+        ["0 USDT", 0, "feeToken"],
+        ["2 USDT", 2_000_000, "feeToken"],
+        ["3.20 USDT, less than the 3.17 rent and its margin", 3_200_000, "feeToken"],
+        ["10 USDT", 10_000_000, undefined],
+      ])("count what is left after the USDT rent, picked or not, with %s", (_, usdt, expected) => {
+        const { result } = render(holding(usdtAccount(usdt)));
+        expect(result.current.selection.shortfalls).toEqual(expected ? { tronify: expected } : {});
+
+        act(() => result.current.selection.selectOption("tronify"));
+
+        expect(result.current.selection.shortfalls.tronify).toBe(expected);
+      });
+
+      it("use the USDT option's own Max while the TRX option has snapped the amount", () => {
+        const { result } = render(holding(USDT_ACCOUNT));
+
+        act(() => result.current.selection.selectOption("tronify-trx"));
+
+        expect(result.current.transaction.amount).toEqual(WHOLE_BALANCE);
+        expect(result.current.selection.shortfalls).toEqual({});
+      });
+
+      it("count the balance a sync brings, not the amount the TRX option snapped before it", () => {
+        const { result, rerender } = render(holding(usdtAccount(20_000)));
+        act(() => result.current.selection.selectOption("tronify-trx"));
+        expect(result.current.transaction.amount).toEqual(new BigNumber(20_000));
+
+        rerender(holding(usdtAccount(3_200_000)));
+
+        expect(result.current.selection.shortfalls).toEqual({ tronify: "feeToken" });
+      });
+
+      it("leave only the USDT option short when every USDT is in a pending send", () => {
+        const allPending = usdtAccount(10_000_000, [
+          { type: "OUT", value: new BigNumber(10_000_000) },
+        ]);
+
+        const { result } = render(holding(allPending));
+
+        expect(result.current.selection.shortfalls).toEqual({ tronify: "feeToken" });
+      });
     });
   });
 
