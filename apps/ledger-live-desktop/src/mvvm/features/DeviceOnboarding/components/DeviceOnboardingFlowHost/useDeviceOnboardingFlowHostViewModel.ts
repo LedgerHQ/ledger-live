@@ -58,16 +58,17 @@ const noTracking: ChecksTracking = {
 /** The tracking plan's platform for Desktop: the app's global `platform` is `desktop`. */
 const FUNNEL_PLATFORM = "lld";
 
-type PauseSetupTracking = Pick<SeededFunnelTracking, "funnelProps" | "trackClick">;
+type PauseSetupTracking = Pick<SeededFunnelTracking, "funnelProps" | "trackClick"> &
+  Readonly<{ hidden: boolean }>;
 
 const pauseSetupPage = { page: onboardingPages.pauseSetupConfirmation };
 
 /** The Pause setup page while the dialog is open, and a click only for its two buttons. */
 function withPauseSetupTracking(
   quitConfirmation: QuitConfirmationModel | null,
-  { funnelProps, trackClick }: PauseSetupTracking,
+  { funnelProps, trackClick, hidden }: PauseSetupTracking,
 ): QuitConfirmationModel | null {
-  if (!quitConfirmation) return null;
+  if (!quitConfirmation || hidden) return null;
   return {
     ...quitConfirmation,
     screenTracking: funnelProps
@@ -228,6 +229,25 @@ function useUnseededSetup(
   return { isUnseeded, osCheck, reportsRecoveryKey, visibleStage, connection };
 }
 
+/** The seeded funnel tracking of the host. The unseeded path sends nothing yet. */
+function useFunnelTracking(run: DeviceOnboardingFlowHostRun) {
+  const [firmwareUpdateStarted, setFirmwareUpdateStarted] = useState(false);
+  const { funnelProps, trackClick, screensFor } = useSeededFunnelTracking({
+    machineState: run.state,
+    machineContext: run.snapshot?.context ?? null,
+    firmwareUpdateStarted,
+    platform: FUNNEL_PLATFORM,
+  });
+  const isUnseeded = run.context?.onboardedOnEntry === false;
+  const checksTracking = useMemo<ChecksTracking>(
+    () => (isUnseeded ? noTracking : { funnelProps, trackClick, screensFor }),
+    [isUnseeded, funnelProps, trackClick, screensFor],
+  );
+  const markUpdateAccepted = useCallback(() => setFirmwareUpdateStarted(true), []);
+
+  return { funnelProps, trackClick, checksTracking, markUpdateAccepted };
+}
+
 export function useDeviceOnboardingFlowHostViewModel({
   run,
   applyExits = false,
@@ -249,18 +269,7 @@ export function useDeviceOnboardingFlowHostViewModel({
     suspendSheets: holdingLockedScreen,
   } = useDeviceOnboardingFunnelSheets({ run });
 
-  const [firmwareUpdateStarted, setFirmwareUpdateStarted] = useState(false);
-  const seededTracking = useSeededFunnelTracking({
-    machineState: run.state,
-    machineContext: run.snapshot?.context ?? null,
-    firmwareUpdateStarted,
-    platform: FUNNEL_PLATFORM,
-  });
-  const { funnelProps, trackClick, screensFor } = seededTracking;
-  const seededChecksTracking = useMemo<ChecksTracking>(
-    () => ({ funnelProps, trackClick, screensFor }),
-    [funnelProps, trackClick, screensFor],
-  );
+  const { funnelProps, trackClick, checksTracking, markUpdateAccepted } = useFunnelTracking(run);
 
   const { heldBackUpdatePending } = leaveRules(run.context, run.snapshot?.context);
   const isSeeded = run.context?.onboardedOnEntry === true;
@@ -275,9 +284,11 @@ export function useDeviceOnboardingFlowHostViewModel({
   });
 
   const updateFlowActive = updateHost != null && updateHost.updateFlow.phase !== "idle";
-  const visibleQuitConfirmation = updateFlowActive
-    ? null
-    : withPauseSetupTracking(quitConfirmation, { funnelProps, trackClick });
+  const visibleQuitConfirmation = withPauseSetupTracking(quitConfirmation, {
+    funnelProps,
+    trackClick,
+    hidden: updateFlowActive,
+  });
   const activeOnQuit = updateFlowActive ? undefined : onQuit;
   const funnelSuspendSheets =
     holdingLockedScreen || quitConfirmation?.isOpen === true || updateFlowActive;
@@ -406,9 +417,9 @@ export function useDeviceOnboardingFlowHostViewModel({
           firmwareUpToDate: run.context?.firmwareUpToDate === true,
           suspendSheets: screenSuspendSheets,
           updateAfterSetup: run.snapshot?.context.updateAfterSetup === true,
-          tracking: isUnseeded ? noTracking : seededChecksTracking,
+          tracking: checksTracking,
           send: run.send,
-          onUpdateAccepted: () => setFirmwareUpdateStarted(true),
+          onUpdateAccepted: markUpdateAccepted,
           onQuit: updateFlowActive ? undefined : onQuit,
         }),
       },
