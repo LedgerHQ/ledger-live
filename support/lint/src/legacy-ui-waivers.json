@@ -1199,7 +1199,6 @@
     "apps/ledger-live-mobile/src/components/RootNavigator/SendFundsNavigator.tsx",
     "apps/ledger-live-mobile/src/components/RootNavigator/SettingsNavigator.tsx",
     "apps/ledger-live-mobile/src/components/RootNavigator/SignMessageNavigator.tsx",
-    "apps/ledger-live-mobile/src/components/RootNavigator/SignRawTransactionNavigator.tsx",
     "apps/ledger-live-mobile/src/components/RootNavigator/SignTransactionNavigator.tsx",
     "apps/ledger-live-mobile/src/components/RootNavigator/StakeFlowNavigator.tsx",
     "apps/ledger-live-mobile/src/components/RootNavigator/SwapNavigator.tsx",

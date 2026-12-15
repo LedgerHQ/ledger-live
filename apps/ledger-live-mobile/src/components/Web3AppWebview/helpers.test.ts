@@ -328,19 +328,16 @@ describe("useUiHook - transaction.sign device-intent drawer", () => {
     jest.clearAllMocks();
   });
 
-  function invokeSign(
-    signFlowInfos: { canEditFees: boolean; hasFeesProvided: boolean },
-  ) {
+  function invokeSign(signFlowInfos: { canEditFees: boolean; hasFeesProvided: boolean }) {
     const onSuccess = jest.fn();
     const onError = jest.fn();
-    const { result } = renderHook(
-      () =>
-        useUiHook({
-          manifest: mockManifest,
-          requestDeviceIntentSign: mockRequestDeviceIntentSign,
-          requestDeviceIntentSignMessage: jest.fn(),
-          requestDeviceIntentSignRaw: jest.fn(),
-        })
+    const { result } = renderHook(() =>
+      useUiHook({
+        manifest: mockManifest,
+        requestDeviceIntentSign: mockRequestDeviceIntentSign,
+        requestDeviceIntentSignMessage: jest.fn(),
+        requestDeviceIntentSignRaw: jest.fn(),
+      }),
     );
     const promise = result.current["transaction.sign"]!({
       account,
@@ -355,7 +352,10 @@ describe("useUiHook - transaction.sign device-intent drawer", () => {
   }
 
   it("requests the device-intent signature drawer synchronously when fees are provided", async () => {
-    const { promise, onSuccess, onError } = invokeSign({ canEditFees: false, hasFeesProvided: true });
+    const { promise, onSuccess, onError } = invokeSign({
+      canEditFees: false,
+      hasFeesProvided: true,
+    });
     await promise;
 
     expect(mockRequestDeviceIntentSign).toHaveBeenCalledWith(
@@ -379,7 +379,6 @@ describe("useUiHook - transaction.sign device-intent drawer", () => {
     expect(mockRequestDeviceIntentSign).toHaveBeenCalledTimes(1);
     expect(mockNavigate).not.toHaveBeenCalled();
   });
-
 });
 
 describe("useUiHook - transaction.signRaw device-intent drawer", () => {
@@ -394,14 +393,13 @@ describe("useUiHook - transaction.signRaw device-intent drawer", () => {
   function invokeSignRaw() {
     const onSuccess = jest.fn();
     const onError = jest.fn();
-    const { result } = renderHook(
-      () =>
-        useUiHook({
-          manifest: mockManifest,
-          requestDeviceIntentSign: jest.fn(),
-          requestDeviceIntentSignMessage: jest.fn(),
-          requestDeviceIntentSignRaw: mockRequestDeviceIntentSignRaw,
-        })
+    const { result } = renderHook(() =>
+      useUiHook({
+        manifest: mockManifest,
+        requestDeviceIntentSign: jest.fn(),
+        requestDeviceIntentSignMessage: jest.fn(),
+        requestDeviceIntentSignRaw: mockRequestDeviceIntentSignRaw,
+      }),
     );
     result.current["transaction.signRaw"]!({
       account,
@@ -451,14 +449,13 @@ describe("useUiHook - message.sign device-intent drawer", () => {
     const onSuccess = jest.fn();
     const onError = jest.fn();
     const onCancel = jest.fn();
-    const { result } = renderHook(
-      () =>
-        useUiHook({
-          manifest: mockManifest,
-          requestDeviceIntentSign: jest.fn(),
-          requestDeviceIntentSignMessage: mockRequestDeviceIntentSignMessage,
-          requestDeviceIntentSignRaw: jest.fn(),
-        })
+    const { result } = renderHook(() =>
+      useUiHook({
+        manifest: mockManifest,
+        requestDeviceIntentSign: jest.fn(),
+        requestDeviceIntentSignMessage: mockRequestDeviceIntentSignMessage,
+        requestDeviceIntentSignRaw: jest.fn(),
+      }),
     );
     result.current["message.sign"]!({
       account,
