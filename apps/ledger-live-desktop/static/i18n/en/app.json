@@ -6559,8 +6559,7 @@
         "bluetoothAndLocation": "Bluetooth and location",
         "cameraPermission": "Camera permission",
         "startupPerformance": "Startup performance",
-        "mockAccounts": "Generate mock accounts",
-        "mockAccountsByType": "Mock accounts by type"
+        "mockAccounts": "Generate mock accounts"
       }
     },
     "developer": {

@@ -70,6 +70,7 @@ export type SettingsNavigatorStackParamList = {
   [ScreenName.DebugContentCards]: undefined;
   [ScreenName.DebugMockGenerateAccounts]: undefined;
   [ScreenName.DebugMockGenerateAccountsByType]: undefined;
+  [ScreenName.DebugMockAccounts]: undefined;
 
   [ScreenName.DebugNetwork]: undefined;
   [ScreenName.DebugCommandSender]: {

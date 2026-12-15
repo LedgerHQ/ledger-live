@@ -161,6 +161,7 @@ const resources = {
             recover: { button: "Apply" },
           },
           mockAccounts: {
+            currencies: { placeholder: "Choose currencies..." },
             presets: {
               random: { button_other: "Generate {{count}} accounts" },
               empty: { button: "Generate empty account" },

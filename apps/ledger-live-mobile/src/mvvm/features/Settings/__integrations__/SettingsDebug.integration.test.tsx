@@ -219,6 +219,18 @@ describe("Settings Debug section", () => {
     ).toBeVisible();
   });
 
+  it("opens Mock accounts from Generators and returns on Back", async () => {
+    const { user } = await openDebugSection("generators");
+
+    await user.press(screen.getByTestId("settings-debug-entry-mockAccounts"));
+
+    expect(await screen.findByTestId("settings-debug-mock-accounts-preset-empty")).toBeVisible();
+
+    await user.press(screen.getByLabelText("Back"));
+
+    expect(await screen.findByTestId("settings-debug-generators")).toBeVisible();
+  });
+
   it("removes every account from Mock accounts once confirmed", async () => {
     const { user, store } = await openDebugSection("generators");
     act(() => {

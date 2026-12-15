@@ -22,3 +22,5 @@ export type * from "./screens/InfoStateTool/InfoStateTool.types";
 export * from "./components/AnalyticsConsole/AnalyticsConsole";
 export type * from "./components/AnalyticsConsole/AnalyticsConsole.types";
 export * from "./components/AnalyticsConsole/parseSegmentPayload";
+export * from "./screens/MockAccountsTool/MockAccountsTool";
+export type * from "./screens/MockAccountsTool/MockAccountsTool.types";

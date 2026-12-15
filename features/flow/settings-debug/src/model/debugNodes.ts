@@ -73,6 +73,5 @@ export const DEBUG_NODES = [
 
   ...menuSection("generators", "Experiment", [
     sharedTool("mockAccounts", "Wallet", ["destructive"]),
-    mobileTool("mockAccountsByType", "Grid", ["destructive"]),
   ]),
 ] as const;
