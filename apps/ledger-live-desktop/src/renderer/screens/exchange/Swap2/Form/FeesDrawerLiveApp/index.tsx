@@ -1,6 +1,6 @@
 import { getMainAccount } from "@ledgerhq/live-common/account/index";
 import { useAccountBridge } from "@ledgerhq/live-common/bridge/useAccountBridge";
-import { SwapTransactionType } from "@ledgerhq/live-common/exchange/swap/types";
+import type { Result as UseBridgeTransactionResult } from "@ledgerhq/live-common/bridge/useBridgeTransaction";
 import { Transaction } from "@ledgerhq/live-common/generated/types";
 import { Button, Divider, Flex } from "@ledgerhq/react-ui";
 import { Account, AccountLike, FeeStrategy } from "@ledgerhq/types-live";
@@ -18,10 +18,10 @@ import SendAmountFields from "~/renderer/modals/Send/SendAmountFields";
 import { useGetSwapTrackingProperties } from "../../utils/index";
 
 type Props = {
-  setTransaction: SwapTransactionType["setTransaction"];
+  setTransaction: UseBridgeTransactionResult["setTransaction"];
   account: AccountLike;
   parentAccount: Account;
-  status: SwapTransactionType["status"];
+  status: UseBridgeTransactionResult["status"];
   disableSlowStrategy?: boolean;
   provider: string | undefined | null;
   transaction: Transaction;
