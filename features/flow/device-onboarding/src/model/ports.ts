@@ -68,9 +68,9 @@ export type DeviceOnboardingFlowPorts = Readonly<{
   renderCounterfeitWarning: (props: CounterfeitWarningSlotProps) => ReactNode;
   renderFirmwareUpdateAvailable: (props: FirmwareUpdateAvailableSlotProps) => ReactNode;
   /**
-   * Whether the firmware offer is a sheet that covers the header, so the header quit button is
-   * hidden while it is open. Desktop shows the offer on the checks screen itself and sets this to
-   * false. Defaults to true.
+   * Whether the firmware offer is a sheet or dialog that covers the header, so the header quit
+   * button is hidden while it is open. Set to false when the offer is shown inline or in previews.
+   * Defaults to true.
    */
   firmwareOfferCoversHeader?: boolean;
   renderUnsupportedUpdate: (props: UnsupportedUpdateSlotProps) => ReactNode;

@@ -98,12 +98,17 @@ export function useFunnelQuit({
   }, [closeFirmwareHandover]);
 
   const quitMachine = useCallback(() => {
-    if (run.state === null) {
+    if (run.state === "done") {
+      if (applyExits) navigate("/");
+      else (onDismissFunnel ?? onFallbackClose)();
+      return;
+    }
+    if (run.state === null || (run.status !== "running" && run.state !== "awaitingSession")) {
       onFallbackClose();
       return;
     }
     run.send({ type: "QUIT" });
-  }, [onFallbackClose, run]);
+  }, [applyExits, navigate, onDismissFunnel, onFallbackClose, run]);
 
   const onQuit = setupQuit({
     confirmsQuit,

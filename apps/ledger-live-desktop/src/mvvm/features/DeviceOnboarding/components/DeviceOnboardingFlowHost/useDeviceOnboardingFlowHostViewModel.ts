@@ -222,6 +222,7 @@ export function useDeviceOnboardingFlowHostViewModel({
 
   const updateFlowActive = updateHost != null && updateHost.updateFlow.phase !== "idle";
   const visibleQuitConfirmation = updateFlowActive ? null : quitConfirmation;
+  const activeOnQuit = updateFlowActive ? noop : onQuit;
   const funnelSuspendSheets =
     holdingLockedScreen || quitConfirmation?.isOpen === true || updateFlowActive;
   const screenSuspendSheets = funnelSuspendSheets || powerOnOpen || reconnect !== null;
@@ -284,7 +285,11 @@ export function useDeviceOnboardingFlowHostViewModel({
   const retryInFlight = run.status === "connecting";
 
   let model: FlowModel;
-  if ((run.error || (phase === "failed" && !retryInFlight)) && !recoveringDrop) {
+  if (
+    (run.error || (phase === "failed" && !retryInFlight)) &&
+    !recoveringDrop &&
+    !updateFlowActive
+  ) {
     // A dropped session (awaitingSession) has no error but still needs a Retry: without it the
     // retained screen stays up with nothing to act on.
     model = {
@@ -293,7 +298,7 @@ export function useDeviceOnboardingFlowHostViewModel({
       retryLabel,
       closeLabel,
       onRetry: handleRetry,
-      onQuit,
+      onQuit: activeOnQuit,
       quitConfirmation: visibleQuitConfirmation,
     };
   } else if (onboardingDevice && dmkModelId && isUnseeded && run.state === "awaitingStart") {
@@ -306,7 +311,7 @@ export function useDeviceOnboardingFlowHostViewModel({
           run.send({ type: "CONTINUE" });
           return true;
         },
-        onClose: onQuit,
+        onClose: activeOnQuit,
       },
       unlockSheet,
       quitConfirmation: visibleQuitConfirmation,
@@ -323,7 +328,7 @@ export function useDeviceOnboardingFlowHostViewModel({
         connection,
         firmwareDeclined: run.snapshot?.context.firmware?.kind === "declined",
         funnelProps: null,
-        onQuit,
+        onQuit: activeOnQuit,
       },
       unlockSheet,
       powerOnSheet,
@@ -361,7 +366,7 @@ export function useDeviceOnboardingFlowHostViewModel({
       status: "connecting",
       title: t("deviceOnboarding.connection.connecting"),
       closeLabel,
-      onQuit,
+      onQuit: activeOnQuit,
       unlockSheet,
       powerOnSheet,
       reconnectSheet,
