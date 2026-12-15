@@ -66,11 +66,7 @@ async function getSyncedTransactionsByChain(
         path: keyPath.path,
       };
     });
-    const trxRes = await getAllTransactionsByKeys(
-      config,
-      Object.keys(currentPaymentKeysMap),
-      blockHeight,
-    );
+    const trxRes = await getAllTransactionsByKeys(config, Object.keys(currentPaymentKeysMap), 0);
     transactions.push(...trxRes.transactions);
 
     lastSyncedKeyIndex = syncToKeyIndex;

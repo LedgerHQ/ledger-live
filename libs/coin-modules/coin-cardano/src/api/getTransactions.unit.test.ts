@@ -157,4 +157,46 @@ describe("getTransactions — scan range", () => {
 
     expect(result.externalCredentials).toHaveLength(23);
   });
+
+  describe("when the range grows on an already synced account", () => {
+    const storedCredentials = Array.from({ length: 21 }, (_, index) => externalCredentialAt(index));
+    const initialAccount = {
+      cardanoResources: { externalCredentials: storedCredentials, internalCredentials: [] },
+    } as unknown as CardanoAccount;
+    const grownConfig = { ...config, keychainObservableRange: 30 };
+    const oldTransactionOnNewKey = {
+      ...transactionPaying(externalCredentialAt(25).key),
+      hash: "old-tx",
+      blockHeight: 100,
+    };
+
+    it("finds a transaction older than the block height floor on a newly derived address", async () => {
+      jest.mocked(getAllTransactionsByKeys).mockImplementation(async (_config, keys, height) => ({
+        transactions:
+          height === 0 && keys.includes(externalCredentialAt(25).key)
+            ? [oldTransactionOnNewKey as any]
+            : [],
+        blockHeight: 1,
+      }));
+
+      const result = await getTransactions(grownConfig, xpub, 0, initialAccount, 911);
+
+      expect(result.transactions.map(({ hash }) => hash)).toEqual(["old-tx"]);
+      expect(result.externalCredentials.find(c => c.path.index === 25)?.isUsed).toBe(true);
+    });
+
+    it("keeps the block height floor for addresses that were already scanned", async () => {
+      jest
+        .mocked(getAllTransactionsByKeys)
+        .mockResolvedValue({ transactions: [], blockHeight: 1 } as any);
+
+      await getTransactions(grownConfig, xpub, 0, initialAccount, 911);
+
+      const heights = jest
+        .mocked(getAllTransactionsByKeys)
+        .mock.calls.map(([, keys, height]) => ({ first: keys[0], height }));
+      expect(heights).toContainEqual({ first: storedCredentials[0].key, height: 911 });
+      expect(heights).toContainEqual({ first: externalCredentialAt(21).key, height: 0 });
+    });
+  });
 });
