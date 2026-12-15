@@ -11,10 +11,8 @@ export function useUpdateOfferSheetsCopy(update: OfferedUpdate | null) {
     () => ({
       offer: {
         title: t("deviceOnboarding.setup.updateOffer.title"),
-        description: [
-          t("deviceOnboarding.setup.updateOffer.versions", { current, available }),
-          t("deviceOnboarding.setup.updateOffer.description"),
-        ].join("\n\n"),
+        versions: t("deviceOnboarding.setup.updateOffer.versions", { current, available }),
+        description: t("deviceOnboarding.setup.updateOffer.description"),
         updateLabel: t("deviceOnboarding.setup.updateOffer.updateCta"),
       },
       skip: {
