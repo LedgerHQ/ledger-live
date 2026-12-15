@@ -686,7 +686,8 @@ export class NewSendModal extends Modal {
     await this.settledNetworkFeeTrx();
     await expect(this.networkFeesSpinner).toBeHidden();
     await expect(this.sponsoredFeeNudge).toBeHidden();
-    await expect(this.networkFeesRow.getByRole("button")).toHaveCount(0);
+    await expect(this.feePaymentEntry).toBeHidden();
+    await expect(this.feesMenuTrigger).toBeHidden();
   }
 
   // NaN while the row shows no TRX amount yet (the `--` placeholder), which no comparison passes.

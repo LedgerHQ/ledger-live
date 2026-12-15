@@ -4,6 +4,7 @@ import type { AddressInfo } from "node:net";
 import test, { afterEach, beforeEach } from "node:test";
 import {
   expectRentOrderedFromFake,
+  expectTronGridReachedByFake,
   expectUsdtTransferBroadcastToFake,
   startFakeTronify,
   TRONIFY_E2E_PAYEES,
@@ -608,6 +609,19 @@ test("should refuse to sign when TronGrid calls didn't reach the fake", async ()
   await order();
 
   await assert.rejects(expectRentOrderedFromFake(fake, 300), /refusing to sign a TX-A/);
+});
+
+test("should resolve when a TronGrid call reaches the fake while it waits", async () => {
+  const waited = expectTronGridReachedByFake(fake, 5_000);
+  await get(`/trongrid/v1/accounts/${PAYER}`);
+
+  await waited;
+});
+
+test("should refuse to sign a transfer when no TronGrid call reached the fake", async () => {
+  await quote();
+
+  await assert.rejects(expectTronGridReachedByFake(fake, 300), /refusing to sign a transfer/);
 });
 
 test("should keep each broadcast's raw data until the scenario changes", async () => {

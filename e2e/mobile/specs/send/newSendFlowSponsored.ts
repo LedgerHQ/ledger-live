@@ -14,6 +14,7 @@ import {
   USDT_UNIT,
   expectEligibilityCheckedByFake,
   expectRentOrderedFromFake,
+  expectTronGridReachedByFake,
   expectUsdtTransferBroadcastToFake,
   fakeTronifyCoinConfig,
   startFakeTronify,
@@ -271,6 +272,7 @@ export function runNewSendFlowSponsoredBlockedTest(options: SponsoredTestOptions
       await app.newSend.tapReviewNewFlow();
 
       await app.newSend.waitForSignature();
+      await expectTronGridReachedByFake(fake);
       await app.speculos.signSendTransaction(transaction);
       await app.newSend.waitForSuccessConfirmation();
       await expectUsdtTransferBroadcastToFake({

@@ -203,6 +203,7 @@ test.describe("Send - new flow - fee paid in USDT with Tronify", owner, () => {
         await app.newSendFlow.clickReview();
 
         await app.newSendFlow.waitForSignature();
+        await tronify.expectTronGridReached();
         await app.speculos.signSendTransaction(tx);
         await app.newSendFlow.waitForSuccessConfirmation();
         await tronify.expectUsdtTransferBroadcast({

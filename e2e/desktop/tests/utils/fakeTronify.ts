@@ -60,6 +60,15 @@ export class FakeTronifyChecks {
       .toEqual({ orders: 1, uploads: 1 });
   }
 
+  /**
+   * SAFETY: call before signing a transfer the app broadcasts. Only the coin-config override keeps
+   * the broadcast off the real TronGrid.
+   */
+  @step("Expect the app to call the fake TronGrid")
+  async expectTronGridReached() {
+    await expect.poll(() => this.reachedTronGrid(), { timeout: FAKE_TIMEOUT_MS }).toBe(true);
+  }
+
   @step("Expect the app to have asked Tronify whether it serves the user")
   async expectEligibilityChecked() {
     await expect

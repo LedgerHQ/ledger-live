@@ -101,6 +101,21 @@ export async function expectRentOrderedFromFake(
   });
 }
 
+/**
+ * SAFETY: call before signing a transfer the app broadcasts. Only the coin-config override keeps
+ * the broadcast off the real TronGrid, so this throws if no TronGrid call reached the fake.
+ */
+export async function expectTronGridReachedByFake(
+  fake: Pick<FakeTronify, "log">,
+  timeoutMs = 30_000,
+): Promise<void> {
+  await pollUntil({
+    done: () => fake.log().some(({ path }) => path.startsWith("/trongrid/")),
+    timeoutMs,
+    failure: `fake TronGrid got no call in ${timeoutMs} ms: refusing to sign a transfer for the real TronGrid`,
+  });
+}
+
 export async function expectEligibilityCheckedByFake(
   fake: Pick<FakeTronify, "log">,
   timeoutMs = 30_000,
