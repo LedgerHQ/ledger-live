@@ -5,7 +5,7 @@ import SwapNavigator from "../SwapNavigator";
 import EarnLiveAppNavigator from "../EarnLiveAppNavigator";
 import CardLandingNavigator from "LLM/features/Card";
 import PayTabNavigator, { getPayTabScreenOptions } from "LLM/features/PayTab";
-import { AgentIntentTabNavigator } from "LLM/features/AgentIntent";
+import { AgentIntentTabNavigator, isAgentIntentBffConfigured } from "LLM/features/AgentIntent";
 import { Tab } from "./tabNavigator";
 import type { Wallet40TabNavigatorProps } from "./types";
 import { SwapWallet40Header } from "~/screens/Swap/LiveApp/components/SwapWallet40Header";
@@ -46,7 +46,11 @@ export function Wallet40TabNavigator({
         <Tab.Screen name={NavigatorName.CardTab} component={CardLandingNavigator} />
       )}
       {isAgentIntentTabEnabled ? (
-        <Tab.Screen name={NavigatorName.AgentIntentTab} component={AgentIntentTabNavigator} />
+        <Tab.Screen
+          name={NavigatorName.AgentIntentTab}
+          component={AgentIntentTabNavigator}
+          options={isAgentIntentBffConfigured() ? { headerShown: false } : undefined}
+        />
       ) : null}
     </Tab.Navigator>
   );

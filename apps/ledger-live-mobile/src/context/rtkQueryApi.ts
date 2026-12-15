@@ -5,6 +5,7 @@ import { aleoApi } from "@ledgerhq/live-common/families/aleo/state-manager/api";
 import { hederaApi } from "@ledgerhq/live-common/families/hedera/state-manager/api";
 import { xrpApi } from "@ledgerhq/live-common/families/xrp/state-manager/api";
 import {
+  agentIntentService,
   calService,
   cardService,
   coinMarketCapService,
@@ -17,6 +18,7 @@ import {
   type ApiServicesState,
 } from "@shared/api-services";
 import { getEnv } from "@shared/env";
+import { getAgentIntentBffUrl } from "LLM/features/AgentIntent/agentIntentBffUrl";
 import {
   isCardSessionCurrent,
   isCardUsEnv,
@@ -32,6 +34,7 @@ const SWAP_API_BASE_DEFAULT = "https://swap.ledger.com/v5";
 // injected by the `@domain/api-*` use-case package that owns them, which the view-models import
 // directly.
 export const apiServices = defineApiServices([
+  agentIntentService(() => ({ getAgentIntentBffUrl })),
   calService(() => ({ calServiceUrl: getEnv("CAL_SERVICE_URL") })),
   cardService(() => ({
     // Read on every request, so the debug settings can change them without a restart.
