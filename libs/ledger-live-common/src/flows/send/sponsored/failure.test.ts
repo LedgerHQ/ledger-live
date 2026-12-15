@@ -13,6 +13,7 @@ import {
   getSponsoredFailureMessage,
   isSponsoredRetryUnaffordable,
 } from "./failure";
+import { TRX_APPROVED_OFFER, TRX_FEE_ASSET } from "./fixtures/approvedOffer";
 import { USDT_CONTRACT, USDT_RENT_PAYMENT as RENT } from "./fixtures/usdt";
 import { SPONSORED_FAILURE_KIND, type SponsoredFailureKind } from "./types";
 
@@ -152,6 +153,22 @@ describe("isSponsoredRetryUnaffordable", () => {
   });
 
   // The live quote drops its fee asset once the option is withdrawn; the paid rent keeps it.
+  it("never blocks retrying a rent paid in TRX, which isn't checked yet", () => {
+    const tokenAccount = usdt(0);
+
+    expect(
+      isSponsoredRetryUnaffordable({
+        state: {
+          ...deliveryFailed,
+          rentPayment: { asset: TRX_FEE_ASSET, amount: 2_000_000n },
+        },
+        mainAccount: tronHolding(tokenAccount),
+        account: tokenAccount,
+        transaction,
+      }),
+    ).toBe(false);
+  });
+
   it("finds the fee token from the paid rent's asset", () => {
     const tokenAccount = usdt(10_000_000);
     const otherToken = { ...usdt(0), id: "other", token: { contractAddress: "TOther" } };
@@ -212,10 +229,20 @@ describe("isSponsoredRetryUnaffordable", () => {
 
 describe("getSponsoredFailureFeeTicker", () => {
   it("prefers the paid rent's ticker over the quote's", () => {
-    expect(getSponsoredFailureFeeTicker({ rentPayment: RENT }, "")).toBe("USDT");
+    expect(
+      getSponsoredFailureFeeTicker({ rentPayment: RENT, boundOffer: TRX_APPROVED_OFFER }, ""),
+    ).toBe("USDT");
   });
 
-  it("falls back to the quote's ticker before anything is paid", () => {
-    expect(getSponsoredFailureFeeTicker({ rentPayment: null }, "USDT")).toBe("USDT");
+  it("names the approved option's asset when its build failed with no offer left", () => {
+    expect(
+      getSponsoredFailureFeeTicker({ rentPayment: null, boundOffer: TRX_APPROVED_OFFER }, ""),
+    ).toBe("TRX");
+  });
+
+  it("falls back to the quote's ticker before anything is approved", () => {
+    expect(getSponsoredFailureFeeTicker({ rentPayment: null, boundOffer: null }, "USDT")).toBe(
+      "USDT",
+    );
   });
 });

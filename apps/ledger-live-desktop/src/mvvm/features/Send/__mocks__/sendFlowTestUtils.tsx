@@ -9,7 +9,10 @@ import type { Transaction } from "@ledgerhq/live-common/generated/types";
 import type { BalanceTypeConfig } from "@ledgerhq/live-common/bridge/descriptor/types";
 import type { SponsoredCoinApi } from "@ledgerhq/live-common/bridge/generic-coin-framework/sponsored";
 import { SPONSORED_PHASE } from "@ledgerhq/live-common/flows/send/sponsored/types";
-import type { SponsoredState } from "@ledgerhq/live-common/flows/send/sponsored/types";
+import type {
+  ApprovedSponsoredOffer,
+  SponsoredState,
+} from "@ledgerhq/live-common/flows/send/sponsored/types";
 import { TRON_USDT_FEE_ASSET } from "../screens/Recipient/__integrations__/__fixtures__/accounts";
 import { SendWorkflow } from "../index";
 
@@ -202,9 +205,12 @@ function fakeSponsoredSeam(overrides: Partial<SponsoredCoinApi> = {}): Sponsored
     waivesWarningKeys: ["amount"],
     reservationDedupKey: jest.fn().mockReturnValue("1.5"),
     listFeeOptions: jest.fn().mockResolvedValue([]),
-    estimateSponsoredFeeQuote: jest
-      .fn()
-      .mockResolvedValue({ feeAsset: TRON_USDT_FEE_ASSET, value: 0n, originalValue: 0n }),
+    estimateSponsoredFeeQuote: jest.fn().mockResolvedValue({
+      feeAsset: TRON_USDT_FEE_ASSET,
+      value: 0n,
+      originalValue: 0n,
+      networkFees: { rentPayment: 0n, transfer: 0n },
+    }),
     checkEligibility: jest.fn().mockResolvedValue("allowed"),
     paysFeeIn: jest.fn().mockReturnValue(true),
     buildEnergyRentRequest: jest.fn().mockResolvedValue({
@@ -272,11 +278,16 @@ const initialMockOrchestrationState: SponsoredState = {
   failureError: null,
   rentOrderRejection: null,
   retryLockedUntil: null,
+  reviewedOffer: null,
+  boundOffer: null,
 };
 let mockOrchestrationState: SponsoredState = initialMockOrchestrationState;
 let mockOrchestrationSetState: ((state: SponsoredState) => void) | null = null;
 
 export const mockSponsoredOrchestrationActions = {
+  approveOffer: jest.fn((offer: ApprovedSponsoredOffer) =>
+    setMockOrchestrationState({ reviewedOffer: offer }),
+  ),
   craftRent: jest.fn(() => Promise.resolve()),
   startRentPayment: jest.fn(() => Promise.resolve()),
   onTransferSuccess: jest.fn(),

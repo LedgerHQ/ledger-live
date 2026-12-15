@@ -12,18 +12,21 @@ import { useFeature } from "@features/platform-feature-flags";
 import { track } from "@shared/analytics";
 import type { SponsoredSendActions } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredSendOrchestration";
 import { useSponsoredSendSession } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredSendSession";
-import { useSponsoredFeeQuote } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredFeeQuote";
+import {
+  useSponsoredFeeQuote,
+  type SponsoredOffer,
+} from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredFeeQuote";
+import { useApprovedSponsoredOffer } from "@ledgerhq/live-common/flows/send/sponsored/approvedOffer";
 import { useSponsoredSendFunnelTracking } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredSendFunnelTracking";
 import {
   SPONSORED_PHASE,
+  type ApprovedSponsoredOffer,
+  type FeeOptionAmounts,
   type SponsoredState,
 } from "@ledgerhq/live-common/flows/send/sponsored/types";
 import type { SponsoredFeeQuote } from "@ledgerhq/live-common/bridge/generic-coin-framework/sponsored";
 import { addPendingOperation } from "@ledgerhq/live-common/account/index";
-import {
-  STANDARD_FEE_OPTION_ID,
-  useSponsoredFeeSelection,
-} from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredFeeSelection";
+import { useSponsoredFeeSelection } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredFeeSelection";
 import { useSponsoredFeeAmounts } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredFeeAmounts";
 import { useReestimateOnRentDelivery } from "@ledgerhq/live-common/flows/send/sponsored/useReestimateOnRentDelivery";
 import { SEND_FLOW_STEP, type SendFlowStep } from "@ledgerhq/live-common/flows/send/types";
@@ -37,34 +40,49 @@ import { useSendFlowTracking } from "./SendFlowTrackingContext";
 import { useSendFlowTrackingProperties } from "../hooks/useSendFlowTrackingProperties";
 import type { SponsoredFeeAmounts } from "../types";
 
-export { STANDARD_FEE_OPTION_ID };
-
 type SponsoredSendContextValue = Readonly<{
   state: SponsoredState;
   actions: SponsoredSendActions;
   mainAccount: Account | null;
   selectedFeeOptionId: string;
   sponsoredSelected: boolean;
-  sponsoredFeeOptionId: string;
   providerName: string;
   providerTermsUrl: string | null;
   waivesErrorKeys: readonly string[];
   waivesWarningKeys: readonly string[];
-  selectSponsored: () => void;
+  selectOption: (id: string) => void;
   selectStandard: () => void;
+  /** Some sponsored option is offered. */
   available: boolean;
-  /** `available` stays true while the intent rebuilds; gate rent-signing on this instead. */
-  intentReady: boolean;
+  /** Every sponsored option met for this send, withdrawn ones included, in list order. */
+  offers: readonly SponsoredOffer[];
+  /** The picked option's offer; null on Regular or once it is withdrawn. */
+  committedOffer: SponsoredOffer | null;
+  /** The committed offer as Review approves it; null until its quote is live for this transfer. */
+  approvedOffer: ApprovedSponsoredOffer | null;
+  feeOptionAmounts: FeeOptionAmounts | null;
+  /** The option Regular is nudged towards, and what it saves; null when it claims none. */
+  nudgeOfferId: string | null;
+  nudgeSavingsFiatFormatted: string | null;
+  /** The committed offer's quote. */
   quote: SponsoredFeeQuote | null;
+  /** The committed offer next to Regular. */
   sponsoredFeeAmounts: SponsoredFeeAmounts | null;
+  /** What the committed offer saves. */
   savingsFiatFormatted: string | null;
+  /** The committed offer's fee asset ticker; empty on Regular. */
   feeCurrencyTicker: string;
-  /** The sub-account the sponsored fee is paid from; null when the account holds none. */
+  /** The sub-account the committed offer is paid from; null for a native fee or when the account
+   * holds none. */
   feeTokenAccount: TokenAccount | null;
   /** Largest amount the fee token covers next to the rent; ≤ 0 when nothing fits, null until quoted. */
   sponsoredMaxAmount: BigNumber | null;
   /** The sponsored pick can't pay the amount and the rent from the fee token. */
   sponsoredUnaffordable: boolean;
+  /** The sponsored pick has no current price to approve, and none is about to land. */
+  sponsoredQuoteUnavailable: boolean;
+  /** The transfer is being rebuilt, so the rent can't be crafted yet. */
+  intentPending: boolean;
   /** A rent paid outside this flow hasn't landed: the sponsored option stays off until it does. */
   rentArriving: boolean;
   /** The check is still out: the network fees row shows a spinner and stays closed. */
@@ -99,6 +117,7 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
     eligibility,
     intent,
     intentFailed,
+    intentPending,
     state: sponsoredState,
     actions,
     rentArriving,
@@ -112,15 +131,7 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
   });
 
   const counterValueCurrency = useSelector(counterValueCurrencySelector);
-  const {
-    available,
-    quote,
-    savingsFiat,
-    standardFeeFiat,
-    sponsoredFeeFiat,
-    feeCurrencyTicker,
-    feeTokenAccount,
-  } = useSponsoredFeeQuote({
+  const { available, offers, valueInFiat } = useSponsoredFeeQuote({
     mainAccount,
     // No seam, no offer: a second rent would pay twice for the energy that is on its way.
     seam: rentArriving ? null : seam,
@@ -134,32 +145,33 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
   // From the session's own seam: the quote's is nulled while a rent arrives, which would lift the lock mid-check.
   const eligibilityPending = seam != null && eligibility === "pending";
 
+  const selection = useSponsoredFeeSelection({
+    offers,
+    phase: sponsoredState.phase,
+    account,
+    transaction,
+    updateTransaction: transactionActions.updateTransaction,
+  });
+  const {
+    selectedFeeOptionId,
+    selectionOrigin,
+    sponsoredSelected,
+    committedOffer,
+    selectStandard,
+  } = selection;
+
   const { flowSessionId } = useSendFlowTracking();
   const sendFlowTrackingProperties = useSendFlowTrackingProperties();
   useSponsoredSendFunnelTracking({
     state: sponsoredState,
     provider: seam?.feeOptionId ?? null,
-    quote,
-    standardFeeFiat,
-    sponsoredFeeFiat,
+    feeOption: selectedFeeOptionId,
+    feeOptionOrigin: selectionOrigin,
     fiatCurrency: counterValueCurrency,
     flowSessionId,
     properties: sendFlowTrackingProperties,
     track,
   });
-
-  const sponsoredFeeOptionId = seam?.feeOptionId ?? "";
-  const selection = useSponsoredFeeSelection({
-    sponsoredFeeOptionId,
-    available,
-    phase: sponsoredState.phase,
-    quote,
-    feeTokenAccount,
-    account,
-    transaction,
-    updateTransaction: transactionActions.updateTransaction,
-  });
-  const { selectedFeeOptionId, selectStandard } = selection;
 
   // Signature is its own step here, so being on Amount also means not signing.
   const { currentStep } = useFlowWizard<SendFlowStep>();
@@ -172,20 +184,30 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
   const locale = useSelector(localeSelector);
   const nativeUnit = useMaybeAccountUnit(mainAccount);
   const feeAmounts = useSponsoredFeeAmounts({
-    quote,
+    offers,
+    valueInFiat,
+    committedOfferId: committedOffer?.id ?? null,
     nativeUnit,
     fiatUnit: counterValueCurrency.units[0],
-    savingsFiat,
-    sponsoredFeeFiat,
-    standardFeeFiat,
+    shownRegularFee: state.transaction.status?.estimatedFees ?? null,
     locale,
   });
 
+  const approvedOffer = useApprovedSponsoredOffer({
+    offer: committedOffer,
+    intent,
+    comparison: feeAmounts.comparison,
+    fiatCurrency: counterValueCurrency,
+  });
+
   // IDLE only: once TX-A is paid, fee options drop to standard-only, and reverting would re-craft TX-C.
+  // Not on the rent screen either: Review already runs on the pick. An expired pick stays: it is
+  // approved again once its quote refreshes.
   const sponsoredSelectionStale =
     sponsoredState.phase === SPONSORED_PHASE.IDLE &&
-    selectedFeeOptionId !== STANDARD_FEE_OPTION_ID &&
-    (!flagEnabled || !available || selectedFeeOptionId !== sponsoredFeeOptionId);
+    currentStep !== SEND_FLOW_STEP.SPONSORED_RENT_SIGNATURE &&
+    sponsoredSelected &&
+    (!flagEnabled || !committedOffer);
   useEffect(() => {
     if (sponsoredSelectionStale) selectStandard();
   }, [sponsoredSelectionStale, selectStandard]);
@@ -202,18 +224,19 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
       mainAccount,
       ...selection,
       ...feeAmounts,
-      sponsoredFeeOptionId,
       providerName,
       providerTermsUrl,
       waivesErrorKeys,
       waivesWarningKeys,
       available,
-      intentReady: intent !== null,
-      quote,
-      feeCurrencyTicker,
-      feeTokenAccount,
+      offers,
+      approvedOffer,
+      quote: committedOffer?.quote ?? null,
+      feeCurrencyTicker: committedOffer?.feeAsset.unit?.code ?? "",
+      feeTokenAccount: committedOffer?.feeTokenAccount ?? null,
       rentArriving,
       eligibilityPending,
+      intentPending,
     }),
     [
       sponsoredState,
@@ -221,18 +244,17 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
       mainAccount,
       selection,
       feeAmounts,
-      sponsoredFeeOptionId,
       providerName,
       providerTermsUrl,
       waivesErrorKeys,
       waivesWarningKeys,
       available,
-      intent,
-      quote,
-      feeCurrencyTicker,
-      feeTokenAccount,
+      offers,
+      approvedOffer,
+      committedOffer,
       rentArriving,
       eligibilityPending,
+      intentPending,
     ],
   );
 
