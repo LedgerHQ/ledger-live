@@ -6,6 +6,7 @@ import {
 } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import type { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
 import { address as TyphonAddress, types as TyphonTypes } from "@stricahq/typhonjs";
+import { setEnv } from "@ledgerhq/live-env";
 import BigNumber from "bignumber.js";
 
 import { APINetworkInfo, APITransaction } from "./api/api-types";
@@ -24,7 +25,7 @@ import {
   PaymentCredential,
 } from "./types";
 import { getAccountStakeCredential } from "./logic";
-import { createMockContext } from "./fixtures/config";
+import { cardanoCoinConfig, createMockContext } from "./fixtures/config";
 import { getCardanoAccountFixture } from "./fixtures/accounts";
 import { getProtocolParamsFixture } from "./fixtures/protocolParams";
 import { fromCardanoResourceRaw, toCardanoResourceRaw } from "./serialization";
@@ -362,6 +363,86 @@ describe("makeGetAccountShape", () => {
       const result = await shape(accountShapeInfo, { paginationConfig: {} });
 
       expect(result.cardanoResources?.utxos.map(u => `${u.hash}#${u.index}`)).toEqual(["tx#1"]);
+    });
+
+    describe("gap limit", () => {
+      const shapeWithRange = (keychainObservableRange: number) =>
+        makeGetAccountShape(
+          signerContext,
+          createMockContext(() => ({ ...cardanoCoinConfig, keychainObservableRange })),
+        );
+
+      const syncAccount = async (
+        accountShape: GetAccountShape<CardanoAccount>,
+        initialAccount: CardanoAccount,
+      ) => {
+        getTransactionsMock.mockResolvedValue({ ...credentials, transactions: [] });
+        accountShapeInfo.initialAccount = initialAccount;
+        const result = await accountShape(accountShapeInfo, { paginationConfig: {} });
+        return { result, syncFromBlockHeight: getTransactionsMock.mock.calls.at(-1)?.[4] };
+      };
+
+      it("keeps the sync hash unchanged with the default gap limit", async () => {
+        const account = await syncedAccountWithPhantomOutput(CARDANO_UTXO_MODEL_VERSION);
+
+        const { result, syncFromBlockHeight } = await syncAccount(shape, account);
+
+        expect(result.syncHash).toBe(await getSyncHash("cardano", undefined));
+        expect(syncFromBlockHeight).toBe(911);
+      });
+
+      it("adds a custom gap limit to the sync hash", async () => {
+        const account = await syncedAccountWithPhantomOutput(CARDANO_UTXO_MODEL_VERSION);
+
+        const { result } = await syncAccount(shapeWithRange(30), account);
+
+        expect(result.syncHash).toBe(`${await getSyncHash("cardano", undefined)}:30`);
+      });
+
+      it("resynchronises from the first block when the gap limit changes", async () => {
+        const account = await syncedAccountWithPhantomOutput(CARDANO_UTXO_MODEL_VERSION);
+        const customShape = shapeWithRange(30);
+        const first = await syncAccount(customShape, account);
+        const syncedWithThirty = { ...account, syncHash: first.result.syncHash } as CardanoAccount;
+
+        const unchanged = await syncAccount(customShape, syncedWithThirty);
+        const changed = await syncAccount(shapeWithRange(40), syncedWithThirty);
+
+        expect({
+          first: first.syncFromBlockHeight,
+          unchanged: unchanged.syncFromBlockHeight,
+          changed: changed.syncFromBlockHeight,
+        }).toEqual({ first: 0, unchanged: 911, changed: 0 });
+      });
+
+      it("resynchronises from the first block when the gap limit returns to the default", async () => {
+        const account = await syncedAccountWithPhantomOutput(CARDANO_UTXO_MODEL_VERSION);
+        const syncedWithThirty = {
+          ...account,
+          syncHash: `${await getSyncHash("cardano", undefined)}:30`,
+        } as CardanoAccount;
+
+        const { result, syncFromBlockHeight } = await syncAccount(shape, syncedWithThirty);
+
+        expect(result.syncHash).toBe(await getSyncHash("cardano", undefined));
+        expect(syncFromBlockHeight).toBe(0);
+      });
+
+      describe("with the KEYCHAIN_OBSERVABLE_RANGE environment variable", () => {
+        afterEach(() => {
+          setEnv("KEYCHAIN_OBSERVABLE_RANGE", 0);
+        });
+
+        it("adds the overriding range to the sync hash", async () => {
+          setEnv("KEYCHAIN_OBSERVABLE_RANGE", 30);
+          const account = await syncedAccountWithPhantomOutput(CARDANO_UTXO_MODEL_VERSION);
+
+          const { result, syncFromBlockHeight } = await syncAccount(shape, account);
+
+          expect(result.syncHash).toBe(`${await getSyncHash("cardano", undefined)}:30`);
+          expect(syncFromBlockHeight).toBe(0);
+        });
+      });
     });
 
     describe("rebuild of utxos stored by an older model", () => {
