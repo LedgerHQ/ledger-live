@@ -5,7 +5,8 @@ import { Direction } from "@ledgerhq/react-ui/components/layout/Drawer/index";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
-import { Route, Routes, useNavigate, useLocation } from "react-router";
+import { Route, Routes, useLocation } from "react-router";
+import { useOnboardingNavigate } from "../../useOnboardingNavigate";
 import styled from "styled-components";
 import {
   saveSettings,
@@ -273,7 +274,7 @@ export default function Tutorial({ useCase, deviceModelId }: Props) {
       flow: "Onboarding",
     };
   }, [deviceModelId, useCase]);
-  const navigate = useNavigate();
+  const navigate = useOnboardingNavigate();
   const location = useLocation();
   const [quizzOpen, setQuizOpen] = useState(false);
   const syncDrawerOpen = useSelector(walletSyncDrawerVisibilitySelector);
