@@ -3,14 +3,14 @@ import {
   isExitDeferredToHost,
   useDeviceOnboardingRun,
   type DeviceOnboardingLeave,
+  type MachineInputKey,
+  type MachineInputs,
   type OnboardingDevice,
 } from "@features/platform-device-onboarding";
 import { useDeviceOnboardingQaToolLabels } from "../../copy/useDeviceOnboardingQaToolLabels";
 import type {
   DeviceOnboardingQaFunnelProps,
   DeviceOnboardingQaToolProps,
-  MachineInputKey,
-  MachineInputs,
   QaExit,
 } from "./DeviceOnboardingQaTool.types";
 import type { DeviceOnboardingQaToolViewProps } from "./DeviceOnboardingQaToolView.types";

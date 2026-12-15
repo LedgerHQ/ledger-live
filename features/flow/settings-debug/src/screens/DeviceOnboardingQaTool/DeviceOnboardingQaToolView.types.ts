@@ -1,9 +1,6 @@
 import type { ReactNode } from "react";
-import type {
-  DeviceOnboardingQaFunnelProps,
-  MachineInputKey,
-  QaExit,
-} from "./DeviceOnboardingQaTool.types";
+import type { MachineInputKey } from "@features/platform-device-onboarding";
+import type { DeviceOnboardingQaFunnelProps, QaExit } from "./DeviceOnboardingQaTool.types";
 
 export type DeviceOnboardingQaSwitchViewProps = Readonly<{
   name: string;

@@ -29,6 +29,8 @@ type UseFunnelExitsInput = {
   applyExits: boolean;
   onExit?: (exit: FunnelExit) => void;
   onOfferLedgerSync: () => void;
+  /** The location state of the entry, kept on the legacy onboarding (e.g. `fromQuickAction`). */
+  entryState?: unknown;
 };
 
 function legacyOnboardingRoute(device: Device | null): string {
@@ -43,6 +45,7 @@ export function useFunnelExits({
   applyExits,
   onExit,
   onOfferLedgerSync,
+  entryState,
 }: UseFunnelExitsInput) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -114,7 +117,7 @@ export function useFunnelExits({
         case "legacyFallback":
           if (outcome === "done") complete();
           else if (outcome === "aborted") goBack();
-          else navigate(legacyOnboardingRoute(device));
+          else navigate(legacyOnboardingRoute(device), { state: entryState });
           return;
         case "userQuit":
           if (outcome === "done") complete();
@@ -122,6 +125,16 @@ export function useFunnelExits({
           return;
       }
     },
-    [applyExits, complete, device, goBack, isOsUpdatesEnabled, navigate, onExit, onOfferLedgerSync],
+    [
+      applyExits,
+      complete,
+      device,
+      entryState,
+      goBack,
+      isOsUpdatesEnabled,
+      navigate,
+      onExit,
+      onOfferLedgerSync,
+    ],
   );
 }
