@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { useTranslation } from "~/context/Locale";
 import { useTheme } from "styled-components/native";
+import { useTheme as useLumenTheme } from "@ledgerhq/lumen-ui-rnative/styles";
 import { ScreenName, NavigatorName } from "~/const";
 import EditDeviceName from "~/screens/EditDeviceName";
 import OnboardingBootloaderRepair from "LLM/features/OsUpdate/screens/OnboardingBootloaderRepair";
@@ -21,6 +22,7 @@ import AccountSettingsNavigator from "./AccountSettingsNavigator";
 export default function BaseOnboardingNavigator() {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const { theme: lumenTheme } = useLumenTheme();
   const stackNavigationConfig = useMemo(
     () => getStackNavigatorConfig(colors, true, undefined, true),
     [colors],
@@ -76,7 +78,11 @@ export default function BaseOnboardingNavigator() {
       <Stack.Screen
         name={ScreenName.OsUpdate}
         component={OnboardingBootloaderRepair}
-        options={{ headerShown: false, gestureEnabled: false }}
+        options={{
+          headerShown: false,
+          gestureEnabled: false,
+          contentStyle: { backgroundColor: lumenTheme.colors.bg.base },
+        }}
       />
       <Stack.Screen name={NavigatorName.PasswordAddFlow} component={PasswordAddFlowNavigator} />
       <Stack.Screen

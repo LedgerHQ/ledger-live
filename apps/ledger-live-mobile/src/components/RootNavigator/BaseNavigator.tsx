@@ -716,7 +716,11 @@ export default function BaseNavigator() {
         <Stack.Screen
           name={ScreenName.OsUpdate}
           component={OsUpdateFlow}
-          options={{ headerShown: false, gestureEnabled: false }}
+          options={{
+            headerShown: false,
+            gestureEnabled: false,
+            contentStyle: { backgroundColor: lumenBaseColor },
+          }}
         />
         <Stack.Screen
           name={NavigatorName.AddAccounts}
