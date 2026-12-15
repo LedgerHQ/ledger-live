@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import { trustchainSelector } from "@ledgerhq/ledger-key-ring-protocol/store";
+import { selectIsLedgerSyncActive } from "@domain/entity-key-ring";
 import type { UnseededFunnel } from "@features/flow-device-onboarding";
 import type { FirmwareCheck } from "@features/platform-device-onboarding";
 import { trackUnseededDone } from "@features/platform-device-onboarding-analytics";
@@ -20,7 +20,7 @@ function useFirmwareUpdateDone(funnel: UnseededFunnel | null, firmwareKind: Inpu
 }
 
 export function useUnseededDoneTracking({ funnel, firmwareKind }: Input): () => void {
-  const hasTrustchain = Boolean(useSelector(trustchainSelector)?.rootId);
+  const hasTrustchain = useSelector(selectIsLedgerSyncActive);
   const firmwareUpdateDone = useFirmwareUpdateDone(funnel, firmwareKind);
   const sent = useRef(false);
 
