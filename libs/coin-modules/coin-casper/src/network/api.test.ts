@@ -1,17 +1,15 @@
 import { CurrencyConfig } from "@ledgerhq/coin-module-framework/config";
-import network from "@ledgerhq/live-network";
 import { log } from "@ledgerhq/logs";
 import BigNumber from "bignumber.js";
 import { AccountIdentifier, HttpHandler, PublicKey, RpcClient, Transaction } from "casper-js-sdk";
 import { NodeErrorCodeAccountNotFound, NodeErrorCodeQueryFailed } from "../constants";
 import { TEST_ADDRESSES } from "../__tests__/fixtures";
-import { ITxnHistoryData, RpcError, IndexerResponseRoot } from "../types/network";
+import { RpcError } from "../types/network";
 import {
   fetchAccountStateInfo,
   fetchBalance,
   fetchLastBlock,
   fetchChainspecToml,
-  fetchTxs,
   broadcastTx,
   getCasperNodeRpcClient,
 } from "./api";
@@ -27,11 +25,6 @@ const MOCK_ACCOUNT_HASH =
 // Mock dependencies
 jest.mock("@ledgerhq/logs", () => ({
   log: jest.fn(),
-}));
-
-jest.mock("@ledgerhq/live-network", () => ({
-  __esModule: true,
-  default: jest.fn(),
 }));
 
 // Type definitions for mocked objects
@@ -64,11 +57,6 @@ type MockedBlock = {
 
 type MockedTransactionHash = {
   transactionHash: { toHex: () => string };
-};
-
-type MockedNetworkResponse<T> = {
-  data: IndexerResponseRoot<T>;
-  status: number;
 };
 
 type CasperCoinConfig = {
@@ -104,16 +92,6 @@ const createMockRpcClient = (methodOverrides: Partial<Record<keyof RpcClient, je
 
   return combinedMock;
 };
-
-const createNetworkMock = <T>(responseData: T[], pageCount = 1, itemCount = responseData.length) =>
-  ({
-    data: {
-      data: responseData,
-      page_count: pageCount,
-      item_count: itemCount,
-    },
-    status: 200,
-  }) as MockedNetworkResponse<T>;
 
 // Mock casper-js-sdk
 jest.mock("casper-js-sdk", () => {
@@ -342,76 +320,6 @@ describe("Casper API Unit Tests", () => {
 
       await expect(fetchChainspecToml(MOCK_CONFIG)).rejects.toThrow("node unreachable");
       expect(log).toHaveBeenCalledWith("error", "Failed to fetch chainspec", mockError);
-    });
-  });
-
-  describe("fetchTxs", () => {
-    const createMockTxData = (hash: string): ITxnHistoryData => ({
-      deploy_hash: hash,
-      block_hash: "block-hash-1",
-      block_height: 1272937,
-      caller_public_key: MOCK_PUBLIC_KEY,
-      cost: "10000",
-      error_message: null,
-      timestamp: "2023-01-01T12:00:00Z",
-      args: {
-        id: {
-          parsed: 12345,
-          cl_type: {
-            Option: "U64",
-          },
-        },
-        amount: {
-          parsed: "500000000",
-          cl_type: "U512",
-        },
-        target: {
-          parsed: TEST_ADDRESSES.RECIPIENT_SECP256K1,
-          cl_type: "PublicKey",
-        },
-      },
-    });
-
-    const mockTxData = [createMockTxData("deploy-hash-1")];
-
-    const getExpectedNetworkCall = (page: number) => ({
-      method: "GET",
-      url: `${MOCK_INDEXER_URL}/accounts/${MOCK_PUBLIC_KEY}/ledgerlive-deploys?page=${page}&page_size=250`,
-    });
-
-    it("should fetch transactions successfully (single page)", async () => {
-      jest.mocked(network).mockResolvedValueOnce(createNetworkMock(mockTxData));
-
-      const result = await fetchTxs(MOCK_CONFIG, MOCK_PUBLIC_KEY);
-
-      expect(network).toHaveBeenCalledWith(getExpectedNetworkCall(1));
-      expect(result).toEqual(mockTxData);
-    });
-
-    it("should fetch transactions successfully (multiple pages)", async () => {
-      // Mock first page
-      jest.mocked(network).mockResolvedValueOnce(createNetworkMock([mockTxData[0]], 2, 2));
-
-      // Mock second page
-      const secondPageTx = createMockTxData("deploy-hash-2");
-      jest.mocked(network).mockResolvedValueOnce(createNetworkMock([secondPageTx], 2, 2));
-
-      const result = await fetchTxs(MOCK_CONFIG, MOCK_PUBLIC_KEY);
-
-      expect(network).toHaveBeenCalledTimes(2);
-      expect(network).toHaveBeenNthCalledWith(1, getExpectedNetworkCall(1));
-      expect(network).toHaveBeenNthCalledWith(2, getExpectedNetworkCall(2));
-      expect(result).toEqual([mockTxData[0], secondPageTx]);
-    });
-
-    it("should throw error when transactions fetch fails", async () => {
-      const mockError = new Error("Failed to fetch transactions");
-      jest.mocked(network).mockRejectedValueOnce(mockError);
-
-      await expect(fetchTxs(MOCK_CONFIG, MOCK_PUBLIC_KEY)).rejects.toThrow(
-        "Failed to fetch transactions",
-      );
-      expect(log).toHaveBeenCalledWith("error", "Casper indexer error: ", mockError);
     });
   });
 
