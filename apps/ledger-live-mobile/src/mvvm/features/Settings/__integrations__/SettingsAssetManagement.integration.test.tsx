@@ -136,6 +136,7 @@ describe("Settings Asset management section (mobile)", () => {
 
     await user.press(screen.getByText("Manage"));
 
+    expect(await screen.findByTestId("settings-hidden-assets-screen")).toBeVisible();
     expect(await screen.findByText("Tether USD")).toBeVisible();
 
     await user.press(screen.getByLabelText("Show Tether USD"));
