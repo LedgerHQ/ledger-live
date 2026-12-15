@@ -77,6 +77,7 @@ export interface DeviceOnboardingToolProps {
    * asks for the device, so the tool cannot leave them out.
    */
   readonly updateDialogs?: ReactNode;
+  readonly forgetDevices?: () => void;
 }
 
 /** Each param is a switch, so only boolean params are listed. */

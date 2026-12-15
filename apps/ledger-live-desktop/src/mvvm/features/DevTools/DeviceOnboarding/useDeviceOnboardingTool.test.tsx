@@ -58,7 +58,7 @@ describe("useDeviceOnboardingToolSession", () => {
         dmk,
         connector,
         createPorts: createDeviceOnboardingPorts,
-        flags: { offerSync: false },
+        flags: { offerSync: false, connectSeededDevice: false, connectUnseededDevice: false },
       }),
     );
   });
