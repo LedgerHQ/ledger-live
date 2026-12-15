@@ -5,12 +5,20 @@ module.exports = {
   },
   testPathIgnorePatterns: ["lib/", "lib-es/"],
   // @ledgerhq packages (e.g. live-dmk-shared) resolve to their TS source via the
-  // condition above, so swc must transform them even inside node_modules;
-  // everything else there stays ignored.
-  transformIgnorePatterns: ["/node_modules/.pnpm/(?!@ledgerhq\\+)"],
+  // condition above, so swc must transform them even inside node_modules, as must the
+  // ESM-only @noble packages; everything else there stays ignored.
+  transformIgnorePatterns: ["/node_modules/.pnpm/(?!(@ledgerhq|@noble)\\+)"],
   setupFilesAfterEnv: ["@ledgerhq/disable-network-setup", "@ledgerhq/test-quarantine/jest-retries"],
   transform: {
     "^.+\\.(ts|tsx)?$": [
+      "@swc/jest",
+      {
+        jsc: {
+          target: "esnext",
+        },
+      },
+    ],
+    "node_modules[\\\\/]\\.pnpm[\\\\/]@noble\\+.+\\.js$": [
       "@swc/jest",
       {
         jsc: {
