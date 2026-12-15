@@ -67,6 +67,7 @@ export function useRemoveMember({ device, member }: Props): DrawerProps {
         }
       }
     },
-    [device, member, memberKeySession, client, transitionToNextScreen, !isMember],
+    // Not the client: a pending removal finishes on the client it started with.
+    [device, member, memberKeySession, transitionToNextScreen, !isMember],
   );
 }

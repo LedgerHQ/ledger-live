@@ -94,6 +94,7 @@ export function useAddMember({ device }: { device: Device | null }): DrawerProps
         }
       }
     },
-    [device, client, transitionToNextScreen, hasCompletedOnboarding],
+    // Not the client: a pending activation finishes on the client it started with.
+    [device, transitionToNextScreen, hasCompletedOnboarding],
   );
 }
