@@ -126,7 +126,7 @@ const Earn = () => {
       OS: "web",
       uiVersion: computedUiVersion,
       lw40enabled: "true",
-      lwdWalletApiDeviceIntentSignEnabled: deviceIntentSignEnabled ? "true" : "false",
+      lldWalletApiDeviceIntentSignEnabled: deviceIntentSignEnabled ? "true" : "false",
       stakeProgramsParam: stakeProgramsParam ? JSON.stringify(stakeProgramsParam) : undefined,
       stakeCurrenciesParam: stakeCurrenciesParam ? JSON.stringify(stakeCurrenciesParam) : undefined,
       ethDepositCohort,

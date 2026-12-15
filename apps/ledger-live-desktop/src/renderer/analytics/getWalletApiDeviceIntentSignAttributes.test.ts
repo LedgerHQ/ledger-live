@@ -3,8 +3,8 @@ import { getWalletApiDeviceIntentSignAttributes } from "./getWalletApiDeviceInte
 describe("getWalletApiDeviceIntentSignAttributes", () => {
   it("returns enabled false and undefined variant when the flag is missing", () => {
     expect(getWalletApiDeviceIntentSignAttributes(null)).toEqual({
-      lwdWalletApiDeviceIntentSignEnabled: false,
-      lwdWalletApiDeviceIntentSignVariant: undefined,
+      lldWalletApiDeviceIntentSignEnabled: false,
+      lldWalletApiDeviceIntentSignVariant: undefined,
     });
   });
 
@@ -15,8 +15,8 @@ describe("getWalletApiDeviceIntentSignAttributes", () => {
         params: { variantId: "control", enabledManifestIds: [] },
       }),
     ).toEqual({
-      lwdWalletApiDeviceIntentSignEnabled: false,
-      lwdWalletApiDeviceIntentSignVariant: "control",
+      lldWalletApiDeviceIntentSignEnabled: false,
+      lldWalletApiDeviceIntentSignVariant: "control",
     });
   });
 
@@ -27,8 +27,8 @@ describe("getWalletApiDeviceIntentSignAttributes", () => {
         params: { variantId: "variant_a", enabledManifestIds: ["swap"] },
       }),
     ).toEqual({
-      lwdWalletApiDeviceIntentSignEnabled: true,
-      lwdWalletApiDeviceIntentSignVariant: "variant_a",
+      lldWalletApiDeviceIntentSignEnabled: true,
+      lldWalletApiDeviceIntentSignVariant: "variant_a",
     });
   });
 
@@ -38,8 +38,8 @@ describe("getWalletApiDeviceIntentSignAttributes", () => {
         enabled: true,
       }),
     ).toEqual({
-      lwdWalletApiDeviceIntentSignEnabled: true,
-      lwdWalletApiDeviceIntentSignVariant: undefined,
+      lldWalletApiDeviceIntentSignEnabled: true,
+      lldWalletApiDeviceIntentSignVariant: undefined,
     });
   });
 });

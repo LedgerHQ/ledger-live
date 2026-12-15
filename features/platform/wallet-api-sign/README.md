@@ -9,7 +9,7 @@ run through the Device Intent Executor.
 ## What it owns
 
 - **`useWalletApiSignAssignment` / `useWalletApiSignEnabled`** — resolves
-  `llmWalletApiDeviceIntentSign` or `lwdWalletApiDeviceIntentSign` against a live-app manifest id
+  `llmWalletApiDeviceIntentSign` or `lldWalletApiDeviceIntentSign` against a live-app manifest id
   (exact match only; no wildcard).
 - **`resolveWalletApiTerms`** — looks up provider terms and privacy URLs from maps the app injects
   (the swap provider maps live in `live-common` and stay there).

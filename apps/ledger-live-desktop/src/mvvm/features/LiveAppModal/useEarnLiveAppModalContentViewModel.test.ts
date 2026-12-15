@@ -50,17 +50,17 @@ describe("useEarnLiveAppModalContentViewModel (desktop)", () => {
     expect(result.current.extraInputs).toEqual({
       uiVersion: "v2",
       lw40enabled: "true",
-      lwdWalletApiDeviceIntentSignEnabled: "false",
+      lldWalletApiDeviceIntentSignEnabled: "false",
       ethDepositCohort: "cohort-a",
       stakeProgramsParam: JSON.stringify({ ethereum: "earn", bitcoin: "stakekit" }),
       stakeCurrenciesParam: JSON.stringify(["ethereum", "bitcoin"]),
     });
   });
 
-  it("forwards lwdWalletApiDeviceIntentSignEnabled=true when the flag is enabled", () => {
+  it("forwards lldWalletApiDeviceIntentSignEnabled=true when the flag is enabled", () => {
     const { result } = renderHook(() => useEarnLiveAppModalContentViewModel(), {
       initialState: withFlagOverrides({
-        lwdWalletApiDeviceIntentSign: {
+        lldWalletApiDeviceIntentSign: {
           enabled: true,
           params: { variantId: "variant_a", enabledManifestIds: ["earn"] },
         },
@@ -68,13 +68,13 @@ describe("useEarnLiveAppModalContentViewModel (desktop)", () => {
       }),
     });
 
-    expect(result.current.extraInputs?.lwdWalletApiDeviceIntentSignEnabled).toBe("true");
+    expect(result.current.extraInputs?.lldWalletApiDeviceIntentSignEnabled).toBe("true");
   });
 
-  it("forwards lwdWalletApiDeviceIntentSignEnabled=false when the flag is enabled for another manifest", () => {
+  it("forwards lldWalletApiDeviceIntentSignEnabled=false when the flag is enabled for another manifest", () => {
     const { result } = renderHook(() => useEarnLiveAppModalContentViewModel("earn-modal-app"), {
       initialState: withFlagOverrides({
-        lwdWalletApiDeviceIntentSign: {
+        lldWalletApiDeviceIntentSign: {
           enabled: true,
           params: { variantId: "variant_a", enabledManifestIds: ["other-manifest"] },
         },
@@ -82,13 +82,13 @@ describe("useEarnLiveAppModalContentViewModel (desktop)", () => {
       }),
     });
 
-    expect(result.current.extraInputs?.lwdWalletApiDeviceIntentSignEnabled).toBe("false");
+    expect(result.current.extraInputs?.lldWalletApiDeviceIntentSignEnabled).toBe("false");
   });
 
-  it("forwards lwdWalletApiDeviceIntentSignEnabled=false when the flag is disabled", () => {
+  it("forwards lldWalletApiDeviceIntentSignEnabled=false when the flag is disabled", () => {
     const { result } = renderHook(() => useEarnLiveAppModalContentViewModel(), {
       initialState: withFlagOverrides({
-        lwdWalletApiDeviceIntentSign: {
+        lldWalletApiDeviceIntentSign: {
           enabled: false,
           params: { variantId: "variant_a", enabledManifestIds: ["earn"] },
         },
@@ -96,7 +96,7 @@ describe("useEarnLiveAppModalContentViewModel (desktop)", () => {
       }),
     });
 
-    expect(result.current.extraInputs?.lwdWalletApiDeviceIntentSignEnabled).toBe("false");
+    expect(result.current.extraInputs?.lldWalletApiDeviceIntentSignEnabled).toBe("false");
   });
 
   it("returns fallback v1 and lw40enabled=false when wallet 40 is disabled", () => {

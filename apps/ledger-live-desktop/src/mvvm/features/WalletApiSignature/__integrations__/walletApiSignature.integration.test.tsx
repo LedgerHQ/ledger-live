@@ -210,12 +210,12 @@ describe("WalletApiSignature desktop integration", () => {
   });
 
   describe("useDeviceIntentSignEnabled", () => {
-    it("should activate only when lwdWalletApiDeviceIntentSign is enabled and manifest matches", () => {
+    it("should activate only when lldWalletApiDeviceIntentSign is enabled and manifest matches", () => {
       const { result: matching } = renderHook(
         () => useDeviceIntentSignAssignment("swap-live-app"),
         {
           initialState: withFlagOverrides({
-            lwdWalletApiDeviceIntentSign: {
+            lldWalletApiDeviceIntentSign: {
               enabled: true,
               params: { variantId: "variant_a", enabledManifestIds: ["swap-live-app"] },
             },
@@ -231,7 +231,7 @@ describe("WalletApiSignature desktop integration", () => {
 
       const { result: nonMatching } = renderHook(() => useDeviceIntentSignEnabled("earn"), {
         initialState: withFlagOverrides({
-          lwdWalletApiDeviceIntentSign: {
+          lldWalletApiDeviceIntentSign: {
             enabled: true,
             params: { variantId: "variant_a", enabledManifestIds: ["swap-live-app"] },
           },

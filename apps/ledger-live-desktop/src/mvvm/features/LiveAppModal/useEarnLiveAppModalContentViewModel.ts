@@ -40,7 +40,7 @@ const useEarnLiveAppModalContentViewModel = (
     return {
       uiVersion: isLwd40Enabled ? computedUiVersion : "v1",
       lw40enabled: isLwd40Enabled ? "true" : "false",
-      lwdWalletApiDeviceIntentSignEnabled: deviceIntentSignEnabled ? "true" : "false",
+      lldWalletApiDeviceIntentSignEnabled: deviceIntentSignEnabled ? "true" : "false",
       ethDepositCohort,
       stakeProgramsParam: stakeProgramsParam ? JSON.stringify(stakeProgramsParam) : undefined,
       stakeCurrenciesParam: stakeCurrenciesParam ? JSON.stringify(stakeCurrenciesParam) : undefined,

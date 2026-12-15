@@ -1,16 +1,16 @@
 import type { Feature, Features } from "@shared/feature-flags";
 
 type WalletApiDeviceIntentSignFlag =
-  | Feature<Features["lwdWalletApiDeviceIntentSign"]["params"]>
+  | Feature<Features["lldWalletApiDeviceIntentSign"]["params"]>
   | null
   | undefined;
 
 export function getWalletApiDeviceIntentSignAttributes(flag: WalletApiDeviceIntentSignFlag): {
-  lwdWalletApiDeviceIntentSignEnabled: boolean;
-  lwdWalletApiDeviceIntentSignVariant: string | undefined;
+  lldWalletApiDeviceIntentSignEnabled: boolean;
+  lldWalletApiDeviceIntentSignVariant: string | undefined;
 } {
   return {
-    lwdWalletApiDeviceIntentSignEnabled: flag?.enabled ?? false,
-    lwdWalletApiDeviceIntentSignVariant: flag?.params?.variantId,
+    lldWalletApiDeviceIntentSignEnabled: flag?.enabled ?? false,
+    lldWalletApiDeviceIntentSignVariant: flag?.params?.variantId,
   };
 }

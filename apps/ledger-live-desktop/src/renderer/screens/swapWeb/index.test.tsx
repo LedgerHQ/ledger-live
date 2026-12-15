@@ -53,10 +53,10 @@ describe("SwapWeb screen", () => {
     mockedUseLocalLiveAppManifest.mockReturnValue(undefined);
   });
 
-  it("should pass lwdWalletApiDeviceIntentSign variant and enabled strings in inputs", () => {
+  it("should pass lldWalletApiDeviceIntentSign variant and enabled strings in inputs", () => {
     render(<Swap />, {
       initialState: withFlagOverrides({
-        lwdWalletApiDeviceIntentSign: {
+        lldWalletApiDeviceIntentSign: {
           enabled: true,
           params: { variantId: "variant_a", enabledManifestIds: ["swapWeb"] },
         },
@@ -65,14 +65,14 @@ describe("SwapWeb screen", () => {
 
     expect(screen.getByTestId("swap-web-platform-player")).toBeVisible();
     const lastCall = mockWebPlatformPlayer.mock.calls.at(-1)?.[0];
-    expect(lastCall?.inputs.lwdWalletApiDeviceIntentSignVariant).toBe("variant_a");
-    expect(lastCall?.inputs.lwdWalletApiDeviceIntentSignEnabled).toBe("true");
+    expect(lastCall?.inputs.lldWalletApiDeviceIntentSignVariant).toBe("variant_a");
+    expect(lastCall?.inputs.lldWalletApiDeviceIntentSignEnabled).toBe("true");
   });
 
-  it("should pass lwdWalletApiDeviceIntentSignEnabled=false when the flag is enabled for another manifest", () => {
+  it("should pass lldWalletApiDeviceIntentSignEnabled=false when the flag is enabled for another manifest", () => {
     render(<Swap />, {
       initialState: withFlagOverrides({
-        lwdWalletApiDeviceIntentSign: {
+        lldWalletApiDeviceIntentSign: {
           enabled: true,
           params: { variantId: "variant_a", enabledManifestIds: ["other-manifest"] },
         },
@@ -80,14 +80,14 @@ describe("SwapWeb screen", () => {
     });
 
     const lastCall = mockWebPlatformPlayer.mock.calls.at(-1)?.[0];
-    expect(lastCall?.inputs.lwdWalletApiDeviceIntentSignVariant).toBe("variant_a");
-    expect(lastCall?.inputs.lwdWalletApiDeviceIntentSignEnabled).toBe("false");
+    expect(lastCall?.inputs.lldWalletApiDeviceIntentSignVariant).toBe("variant_a");
+    expect(lastCall?.inputs.lldWalletApiDeviceIntentSignEnabled).toBe("false");
   });
 
-  it("should pass lwdWalletApiDeviceIntentSignEnabled=false when the flag is disabled", () => {
+  it("should pass lldWalletApiDeviceIntentSignEnabled=false when the flag is disabled", () => {
     render(<Swap />, {
       initialState: withFlagOverrides({
-        lwdWalletApiDeviceIntentSign: {
+        lldWalletApiDeviceIntentSign: {
           enabled: false,
           params: { variantId: "variant_a", enabledManifestIds: ["swapWeb"] },
         },
@@ -95,7 +95,7 @@ describe("SwapWeb screen", () => {
     });
 
     const lastCall = mockWebPlatformPlayer.mock.calls.at(-1)?.[0];
-    expect(lastCall?.inputs.lwdWalletApiDeviceIntentSignVariant).toBe("variant_a");
-    expect(lastCall?.inputs.lwdWalletApiDeviceIntentSignEnabled).toBe("false");
+    expect(lastCall?.inputs.lldWalletApiDeviceIntentSignVariant).toBe("variant_a");
+    expect(lastCall?.inputs.lldWalletApiDeviceIntentSignEnabled).toBe("false");
   });
 });

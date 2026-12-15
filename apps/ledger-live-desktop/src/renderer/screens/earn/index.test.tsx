@@ -446,11 +446,11 @@ describe("Earn screen", () => {
     expect(mockedUseEarnAppLifecycleMonitoring).toHaveBeenLastCalledWith(undefined);
   });
 
-  it("passes lwdWalletApiDeviceIntentSignEnabled=true when the flag is enabled", () => {
+  it("passes lldWalletApiDeviceIntentSignEnabled=true when the flag is enabled", () => {
     render(<Earn />, {
       initialState: withFlagOverrides({
         ptxEarnLiveApp: { enabled: true, params: { manifest_id: "earn-manifest-id" } },
-        lwdWalletApiDeviceIntentSign: {
+        lldWalletApiDeviceIntentSign: {
           enabled: true,
           params: { variantId: "variant_a", enabledManifestIds: ["earn-manifest-id"] },
         },
@@ -462,14 +462,14 @@ describe("Earn screen", () => {
       | { inputs?: Record<string, string | undefined> }
       | undefined;
 
-    expect(lastCall?.inputs?.lwdWalletApiDeviceIntentSignEnabled).toBe("true");
+    expect(lastCall?.inputs?.lldWalletApiDeviceIntentSignEnabled).toBe("true");
   });
 
-  it("passes lwdWalletApiDeviceIntentSignEnabled=false when the flag is enabled for another manifest", () => {
+  it("passes lldWalletApiDeviceIntentSignEnabled=false when the flag is enabled for another manifest", () => {
     render(<Earn />, {
       initialState: withFlagOverrides({
         ptxEarnLiveApp: { enabled: true, params: { manifest_id: "earn-manifest-id" } },
-        lwdWalletApiDeviceIntentSign: {
+        lldWalletApiDeviceIntentSign: {
           enabled: true,
           params: { variantId: "variant_a", enabledManifestIds: ["other-manifest-id"] },
         },
@@ -481,14 +481,14 @@ describe("Earn screen", () => {
       | { inputs?: Record<string, string | undefined> }
       | undefined;
 
-    expect(lastCall?.inputs?.lwdWalletApiDeviceIntentSignEnabled).toBe("false");
+    expect(lastCall?.inputs?.lldWalletApiDeviceIntentSignEnabled).toBe("false");
   });
 
-  it("passes lwdWalletApiDeviceIntentSignEnabled=false when the flag is disabled", () => {
+  it("passes lldWalletApiDeviceIntentSignEnabled=false when the flag is disabled", () => {
     render(<Earn />, {
       initialState: withFlagOverrides({
         ptxEarnLiveApp: { enabled: true, params: { manifest_id: "earn-manifest-id" } },
-        lwdWalletApiDeviceIntentSign: {
+        lldWalletApiDeviceIntentSign: {
           enabled: false,
           params: { variantId: "variant_a", enabledManifestIds: ["earn-manifest-id"] },
         },
@@ -500,6 +500,6 @@ describe("Earn screen", () => {
       | { inputs?: Record<string, string | undefined> }
       | undefined;
 
-    expect(lastCall?.inputs?.lwdWalletApiDeviceIntentSignEnabled).toBe("false");
+    expect(lastCall?.inputs?.lldWalletApiDeviceIntentSignEnabled).toBe("false");
   });
 });

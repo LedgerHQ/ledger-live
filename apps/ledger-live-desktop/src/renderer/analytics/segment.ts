@@ -361,7 +361,7 @@ const extraProperties = (store: ReduxStore) => {
   const accountDetailAnalyticsBanner = isAccountDetailAnalyticsBannerEnabled(accountDetailFeature);
   const remoteABTestingAttributes = getRemoteABTestingAttributes(analyticsFeatureFlagMethod);
   const walletApiDeviceIntentSignAttributes = getWalletApiDeviceIntentSignAttributes(
-    analyticsFeatureFlagMethod?.("lwdWalletApiDeviceIntentSign"),
+    analyticsFeatureFlagMethod?.("lldWalletApiDeviceIntentSign"),
   );
   const payAttributes = getPayAttributes(
     state,
