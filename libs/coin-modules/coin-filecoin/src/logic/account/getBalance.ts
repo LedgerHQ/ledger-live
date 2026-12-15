@@ -38,14 +38,8 @@ export async function getBalance(address: string): Promise<Balance[]> {
     }
 
     const asset = { type: "erc20" as const, assetReference: contractAddr, assetOwner: address };
-    try {
-      const rawBalance = await fetchERC20TokenBalance(query, contractAddr);
-      balances.push({ value: BigInt(rawBalance), asset });
-    } catch (e) {
-      log("error", `[getBalance] failed to fetch ERC20 balance for ${contractAddr}`, e);
-      // Include zero entry even on error — absence would be misread as "not tracked"
-      balances.push({ value: 0n, asset });
-    }
+    const rawBalance = await fetchERC20TokenBalance(query, contractAddr);
+    balances.push({ value: BigInt(rawBalance), asset });
   }
 
   return balances;

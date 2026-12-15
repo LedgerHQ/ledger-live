@@ -158,20 +158,16 @@ describe("getBalance", () => {
     });
   });
 
-  it("returns a zero entry when the balanceOf call fails", async () => {
+  it("rejects when a token balance read fails, rather than reporting a zero balance", async () => {
     mockedFetchBalances.mockResolvedValueOnce({
       total_balance: "100",
       spendable_balance: "100",
       locked_balance: "0",
     });
     mockedFetchTransfers.mockResolvedValueOnce([transfer(KNOWN_A)]);
-    mockedFetchERC20Balance.mockRejectedValueOnce(new Error("boom"));
+    const failure = new Error("503 Service Unavailable");
+    mockedFetchERC20Balance.mockRejectedValueOnce(failure);
 
-    const result = await getBalance(F4);
-
-    expect(result[1]).toEqual({
-      value: 0n,
-      asset: { type: "erc20", assetReference: KNOWN_A, assetOwner: F4 },
-    });
+    await expect(getBalance(F4)).rejects.toBe(failure);
   });
 });
