@@ -14,21 +14,41 @@ import {
   Text,
 } from "@ledgerhq/lumen-ui-rnative";
 import { ArrowUp } from "@ledgerhq/lumen-ui-rnative/symbols";
+import type { AgentIntentRecordStatus } from "@domain/entity-agent-intent";
 import { useTranslation } from "@shared/i18n";
 import type { AgentAvatar as AgentAvatarValue } from "../display/agentAvatar";
 import { displayAmount, type AssetAmount, type IntentSummary } from "../display/intentSummary";
 import { AgentAvatar } from "./AgentAvatar";
+import { IntentStatusTag } from "./IntentStatusTag";
 
 const MARK_SIZE = 48;
 const SWAP_ICON_SIZE = 32;
+const FOOTER_ROW = {
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "space-between",
+} as const;
 
 type IntentRowProps = Readonly<{
   summary: Exclude<IntentSummary, { kind: "unknown" }>;
   usdValue?: string;
   agentName: string;
   agentAvatar: AgentAvatarValue | undefined;
+  status?: AgentIntentRecordStatus;
   onPress: () => void;
 }>;
+
+function StatusRow({ status }: Readonly<{ status: AgentIntentRecordStatus }>) {
+  const { t } = useTranslation();
+  return (
+    <Box lx={FOOTER_ROW}>
+      <Text typography="body3" lx={{ color: "muted" }}>
+        {t("agentIntent.intent.state")}
+      </Text>
+      <IntentStatusTag status={status} />
+    </Box>
+  );
+}
 
 function SendMark({ asset }: Readonly<{ asset: AssetAmount }>) {
   return (
@@ -57,7 +77,14 @@ function SwapMark({ from, to }: Readonly<{ from: AssetAmount; to: AssetAmount }>
   );
 }
 
-export function IntentRow({ summary, usdValue, agentName, agentAvatar, onPress }: IntentRowProps) {
+export function IntentRow({
+  summary,
+  usdValue,
+  agentName,
+  agentAvatar,
+  status,
+  onPress,
+}: IntentRowProps) {
   const { t } = useTranslation();
   const leading = summary.kind === "send" ? summary.asset : summary.from;
   const title =
@@ -93,23 +120,20 @@ export function IntentRow({ summary, usdValue, agentName, agentAvatar, onPress }
       </CardHeader>
       <CardFooter
         appearance="no-background"
-        lx={{
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          borderTopWidth: "s1",
-          borderColor: "mutedSubtle",
-        }}
+        lx={{ borderTopWidth: "s1", borderColor: "mutedSubtle" }}
       >
-        <Text typography="body3" lx={{ color: "muted" }}>
-          {t("agentIntent.intent.agent")}
-        </Text>
-        <Box lx={{ flexDirection: "row", alignItems: "center", gap: "s4" }}>
-          <Text typography="body3SemiBold" lx={{ color: "base" }}>
-            {agentName}
+        <Box lx={FOOTER_ROW}>
+          <Text typography="body3" lx={{ color: "muted" }}>
+            {t("agentIntent.intent.agent")}
           </Text>
-          <AgentAvatar avatar={agentAvatar} size={16} />
+          <Box lx={{ flexDirection: "row", alignItems: "center", gap: "s4" }}>
+            <Text typography="body3SemiBold" lx={{ color: "base" }}>
+              {agentName}
+            </Text>
+            <AgentAvatar avatar={agentAvatar} size={16} />
+          </Box>
         </Box>
+        {status ? <StatusRow status={status} /> : null}
       </CardFooter>
     </Card>
   );

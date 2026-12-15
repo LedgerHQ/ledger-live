@@ -10,6 +10,7 @@ import {
 } from "LLM/components/Navigation";
 import { isAgentIntentBffConfigured } from "./agentIntentBffUrl";
 import { AgentIntentAgentScreen } from "./screens/AgentIntentAgent";
+import { AgentIntentAgentHistoryScreen } from "./screens/AgentIntentAgentHistory";
 import { AgentIntentAgentsScreen } from "./screens/AgentIntentAgents";
 import { AgentIntentPlaceholderScreen } from "./screens/AgentIntentPlaceholder";
 import { AgentIntentRequestScreen } from "./screens/AgentIntentRequest";
@@ -43,6 +44,11 @@ function AgentIntentStack({ isTabRoot = false }: Readonly<{ isTabRoot?: boolean 
         name={ScreenName.AgentIntentAgent}
         component={AgentIntentAgentScreen}
         options={({ route }) => ({ headerShown: true, title: route.params.name ?? "" })}
+      />
+      <Stack.Screen
+        name={ScreenName.AgentIntentAgentHistory}
+        component={AgentIntentAgentHistoryScreen}
+        options={{ headerShown: true, title: t("agentIntent.history.title") }}
       />
       <Stack.Screen
         name={ScreenName.AgentIntentRequest}

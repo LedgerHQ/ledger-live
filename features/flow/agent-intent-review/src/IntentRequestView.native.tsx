@@ -3,12 +3,23 @@ import { ScrollView, View } from "react-native";
 import CryptoIcon from "@ledgerhq/crypto-icons/native";
 import { Box, Button, Tag, Text } from "@ledgerhq/lumen-ui-rnative";
 import { useTheme } from "@ledgerhq/lumen-ui-rnative/styles";
-import { ArrowDown, LedgerLogo, SparksFill } from "@ledgerhq/lumen-ui-rnative/symbols";
+import {
+  ArrowDown,
+  ExternalLink,
+  LedgerLogo,
+  SparksFill,
+} from "@ledgerhq/lumen-ui-rnative/symbols";
+import type { AgentIntentRecordStatus } from "@domain/entity-agent-intent";
 import { useTranslation } from "@shared/i18n";
-import { ErrorState, LoadingState, StateMessage } from "@features/platform-agent-intent/native";
+import {
+  ErrorState,
+  IntentStatusTag,
+  LoadingState,
+  StateMessage,
+} from "@features/platform-agent-intent/native";
 import { ProviderMark } from "./ProviderMark/ProviderMark";
 import { displayAmount } from "@features/platform-agent-intent";
-import type { IntentRequestViewProps, RequestLeg } from "./IntentRequest.types";
+import type { IntentRequestViewProps, RequestActions, RequestLeg } from "./IntentRequest.types";
 
 type ReadyProps = Extract<IntentRequestViewProps, { status: "ready" }>;
 
@@ -107,7 +118,65 @@ function AgentDescription({ description }: Readonly<{ description: string }>) {
   );
 }
 
-function ReadyRequest({ request, onReview, onReject }: ReadyProps) {
+function ResolvedStatus({ status }: Readonly<{ status: AgentIntentRecordStatus }>) {
+  const { t } = useTranslation();
+  return (
+    <Box
+      lx={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}
+      testID="agent-intent-request-status"
+    >
+      <Text typography="body2" lx={{ color: "muted" }}>
+        {t("agentIntent.intent.state")}
+      </Text>
+      <IntentStatusTag status={status} />
+    </Box>
+  );
+}
+
+function RequestFooter({ actions }: Readonly<{ actions: RequestActions }>) {
+  const { t } = useTranslation();
+  if (actions.kind === "resolved") {
+    return actions.onOpenExplorer ? (
+      <Box lx={{ paddingHorizontal: "s16", paddingVertical: "s24" }}>
+        <Button
+          appearance="gray"
+          size="lg"
+          isFull
+          icon={ExternalLink}
+          onPress={actions.onOpenExplorer}
+          testID="agent-intent-request-explorer"
+        >
+          {t("agentIntent.request.viewInExplorer")}
+        </Button>
+      </Box>
+    ) : null;
+  }
+  return (
+    <Box lx={{ gap: "s16", paddingHorizontal: "s16", paddingVertical: "s24" }}>
+      <Button
+        appearance="base"
+        size="lg"
+        isFull
+        icon={LedgerLogo}
+        onPress={actions.onReview}
+        testID="agent-intent-request-review"
+      >
+        {t("agentIntent.request.review")}
+      </Button>
+      <Button
+        appearance="red"
+        size="lg"
+        isFull
+        onPress={actions.onReject}
+        testID="agent-intent-request-reject"
+      >
+        {t("agentIntent.request.reject")}
+      </Button>
+    </Box>
+  );
+}
+
+function ReadyRequest({ request, actions }: ReadyProps) {
   const { t } = useTranslation();
   if (request.kind === "unknown") {
     return (
@@ -121,6 +190,7 @@ function ReadyRequest({ request, onReview, onReject }: ReadyProps) {
   return (
     <Box lx={{ flex: 1 }}>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
+        {actions.kind === "resolved" ? <ResolvedStatus status={actions.status} /> : null}
         <Box style={{ gap: LEG_GAP }}>
           <LegCard
             title={t("agentIntent.request.send")}
@@ -183,27 +253,7 @@ function ReadyRequest({ request, onReview, onReject }: ReadyProps) {
         )}
         {request.description ? <AgentDescription description={request.description} /> : null}
       </ScrollView>
-      <Box lx={{ gap: "s16", paddingHorizontal: "s16", paddingVertical: "s24" }}>
-        <Button
-          appearance="base"
-          size="lg"
-          isFull
-          icon={LedgerLogo}
-          onPress={onReview}
-          testID="agent-intent-request-review"
-        >
-          {t("agentIntent.request.review")}
-        </Button>
-        <Button
-          appearance="red"
-          size="lg"
-          isFull
-          onPress={onReject}
-          testID="agent-intent-request-reject"
-        >
-          {t("agentIntent.request.reject")}
-        </Button>
-      </Box>
+      <RequestFooter actions={actions} />
     </Box>
   );
 }
