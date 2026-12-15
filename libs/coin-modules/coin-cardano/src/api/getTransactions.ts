@@ -1,8 +1,7 @@
-import { getEnv } from "@ledgerhq/live-env";
 import { Bip32PublicKey } from "@stricahq/bip32ed25519";
 import chunk from "lodash/chunk";
 import range from "lodash/range";
-import type { CardanoCoinConfig } from "../config";
+import { resolveKeychainObservableRange, type CardanoCoinConfig } from "../config";
 import { getBipPath, getCredentialKey, getExtendedPublicKeyFromHex } from "../logic";
 import { CardanoAccount, PaymentChain, PaymentCredential } from "../types";
 import * as ApiTypes from "./api-types";
@@ -20,7 +19,7 @@ async function getSyncedTransactionsByChain(
   latestBlockHeight: number;
   paymentCredentials: Array<PaymentCredential>;
 }> {
-  const keyChainRange = getEnv("KEYCHAIN_OBSERVABLE_RANGE") || 20;
+  const keyChainRange = resolveKeychainObservableRange(config);
 
   // credentialsMap for efficient use
   const initialPaymentCredentialMap: Record<string, PaymentCredential> = {};
