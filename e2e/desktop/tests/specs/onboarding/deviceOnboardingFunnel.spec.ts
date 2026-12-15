@@ -20,15 +20,37 @@ test.describe("Device onboarding funnel - seeded device", () => {
     mockDeviceParams: { onboarded: true },
   });
 
-  test("Closing the funnel brings back the QA screen", { tag: FUNNEL_TAGS }, async ({ app }) => {
-    await app.deviceOnboardingQa.open();
-    await app.deviceOnboardingQa.connect();
-    await app.deviceOnboardingQa.expectFunnelRunning();
+  test(
+    "Leaving from the quit confirmation brings back the QA screen",
+    { tag: FUNNEL_TAGS },
+    async ({ app }) => {
+      await app.deviceOnboardingQa.open();
+      await app.deviceOnboardingQa.connect();
+      await app.deviceOnboardingQa.expectChecksScreen();
 
-    await app.deviceOnboardingQa.closeFunnel();
+      await app.deviceOnboardingQa.closeFunnel();
+      await app.deviceOnboardingQa.expectQuitConfirmation();
+      await app.deviceOnboardingQa.leaveFromQuitConfirmation();
 
-    await app.deviceOnboardingQa.expectExitedWith("userQuit");
-  });
+      await app.deviceOnboardingQa.expectExitedWith("userQuit");
+    },
+  );
+
+  test(
+    "Continuing from the quit confirmation stays in the funnel",
+    { tag: FUNNEL_TAGS },
+    async ({ app }) => {
+      await app.deviceOnboardingQa.open();
+      await app.deviceOnboardingQa.connect();
+      await app.deviceOnboardingQa.expectChecksScreen();
+
+      await app.deviceOnboardingQa.closeFunnel();
+      await app.deviceOnboardingQa.expectQuitConfirmation();
+      await app.deviceOnboardingQa.continueFromQuitConfirmation();
+
+      await app.deviceOnboardingQa.expectChecksScreen();
+    },
+  );
 });
 
 test.describe("Device onboarding funnel - unseeded device", () => {
