@@ -26,7 +26,7 @@ test.describe("Device onboarding funnel - seeded device", () => {
     async ({ app }) => {
       await app.deviceOnboardingQa.open();
       await app.deviceOnboardingQa.connect();
-      await app.deviceOnboardingQa.expectChecksScreen();
+      await app.deviceOnboardingQa.expectChecksReady();
 
       await app.deviceOnboardingQa.closeFunnel();
       await app.deviceOnboardingQa.expectQuitConfirmation();
@@ -42,13 +42,13 @@ test.describe("Device onboarding funnel - seeded device", () => {
     async ({ app }) => {
       await app.deviceOnboardingQa.open();
       await app.deviceOnboardingQa.connect();
-      await app.deviceOnboardingQa.expectChecksScreen();
+      await app.deviceOnboardingQa.expectChecksReady();
 
       await app.deviceOnboardingQa.closeFunnel();
       await app.deviceOnboardingQa.expectQuitConfirmation();
       await app.deviceOnboardingQa.continueFromQuitConfirmation();
 
-      await app.deviceOnboardingQa.expectChecksScreen();
+      await app.deviceOnboardingQa.expectChecksReady();
     },
   );
 });
@@ -68,7 +68,7 @@ test.describe("Device onboarding funnel - seeded device, OS update offered", () 
     async ({ app }) => {
       await app.deviceOnboardingQa.open();
       await app.deviceOnboardingQa.connect();
-      await app.deviceOnboardingQa.expectChecksScreen();
+      await app.deviceOnboardingQa.expectChecksReady();
 
       await app.deviceOnboardingQa.startChecks();
       await app.deviceOnboardingQa.expectUpdateOffer();

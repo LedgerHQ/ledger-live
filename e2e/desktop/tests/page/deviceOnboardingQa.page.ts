@@ -47,9 +47,10 @@ export class DeviceOnboardingQaPage extends AppPage {
     await expect(this.funnelStatus).toContainText("running", { timeout: TIMEOUT.xlarge });
   }
 
-  @step("Expect the genuine check screen")
-  async expectChecksScreen() {
+  @step("Expect the genuine check screen, ready to start")
+  async expectChecksReady() {
     await expect(this.checksScreen).toBeVisible({ timeout: TIMEOUT.xlarge });
+    await expect(this.checksStartButton).toBeVisible({ timeout: TIMEOUT.xlarge });
   }
 
   @step("Start the genuine check")
