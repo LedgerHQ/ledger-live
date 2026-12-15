@@ -12,10 +12,9 @@ exports yet. Add them under `src/` and export them from both entries.
 
 ## Actions and tracking
 
-`AccountHeroPort.onAction(id, location)` tells where the action was picked: `quick_action` (a hero
-action or tile) or `more` (the "More" sheet, LWM). `onOpenMore` is called when the "More" tile is
-pressed. The apps use both to track the quick actions (see the tracking section of
-`@features/flow-account-detail`): the plan sends an event for the tile and nothing more for an action
-picked inside the "More" sheet. `tag` (optional) is the ready-to-display address type shown above the
+`AccountHeroPort.onAction(id)` is called for an action picked in the hero, whether from a tile or
+from the "More" sheet (LWM). `onOpenMore` is called when the "More" tile is pressed. The apps use
+both to track the quick actions (see the tracking section of `@features/flow-account-detail`): the
+plan sends the same event for a tile and for an action picked inside the "More" sheet. `tag` (optional) is the ready-to-display address type shown above the
 balance.
 
