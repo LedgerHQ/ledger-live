@@ -6582,8 +6582,6 @@
       "userId": "User ID",
       "debugApps": "Allow debug apps",
       "debugAppsDesc": "Display and allow opening debug tagged platform apps.",
-      "debugReactQuery": "Allow debug ReactQuery",
-      "debugReactQueryDesc": "Display and allow opening debug ReactQuery console.",
       "exchangeDeveloperMode": {
         "title": "Exchange Dev Mode",
         "desc": "Add exchange provider's info",

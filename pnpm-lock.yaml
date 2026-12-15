@@ -1757,9 +1757,6 @@ importers:
       '@tanstack/react-query':
         specifier: 5.28.9
         version: 5.28.9(react@19.2.3)
-      '@tanstack/react-query-devtools':
-        specifier: 5.28.14
-        version: 5.28.14(@tanstack/react-query@5.28.9(react@19.2.3))(react@19.2.3)
       '@tanstack/react-table':
         specifier: 'catalog:'
         version: 8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
@@ -39112,15 +39109,6 @@ packages:
   '@tanstack/query-core@5.28.9':
     resolution: {integrity: sha512-hNlfCiqZevr3GRVPXS3MhaGW5hjcxvCsIQ4q6ff7EPlvFwYZaS+0d9EIIgofnegDaU2BbCDlyURoYfRl5rmzow==}
 
-  '@tanstack/query-devtools@5.28.10':
-    resolution: {integrity: sha512-5UN629fKa5/1K/2Pd26gaU7epxRrYiT1gy+V+pW5K6hnf1DeUKK3pANSb2eHKlecjIKIhTwyF7k9XdyE2gREvQ==}
-
-  '@tanstack/react-query-devtools@5.28.14':
-    resolution: {integrity: sha512-4CrFBI1O5wibV1ZdGAnBMmTuc7SiShhxWubxRMyIloeEioxs3DQkFbouGBea5nexuwIxAkvhUB8khpPnNjhxMw==}
-    peerDependencies:
-      '@tanstack/react-query': ^5.28.14
-      react: 19.2.3
-
   '@tanstack/react-query@5.28.9':
     resolution: {integrity: sha512-vwifBkGXsydsLxFOBMe3+f8kvtDoqDRDwUNjPHVDDt+FoBetCbOWAUHgZn4k+CVeZgLmy7bx6aKeDbe3e8koOQ==}
     peerDependencies:
@@ -59186,14 +59174,6 @@ snapshots:
       tailwindcss: 4.1.18
 
   '@tanstack/query-core@5.28.9': {}
-
-  '@tanstack/query-devtools@5.28.10': {}
-
-  '@tanstack/react-query-devtools@5.28.14(@tanstack/react-query@5.28.9(react@19.2.3))(react@19.2.3)':
-    dependencies:
-      '@tanstack/query-devtools': 5.28.10
-      '@tanstack/react-query': 5.28.9(react@19.2.3)
-      react: 19.2.3
 
   '@tanstack/react-query@5.28.9(react@19.2.3)':
     dependencies:

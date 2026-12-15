@@ -283,7 +283,6 @@
     "@shared/ui-floating-button": "workspace:*",
     "@shared/ui-info-state": "workspace:*",
     "@tanstack/react-query": "5.28.9",
-    "@tanstack/react-query-devtools": "5.28.14",
     "@tanstack/react-table": "catalog:",
     "@tanstack/react-virtual": "catalog:",
     "@tippyjs/react": "4.2.6",
