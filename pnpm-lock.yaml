@@ -409,8 +409,8 @@ catalogs:
       specifier: 2.5.0
       version: 2.5.0
     '@noble/hashes':
-      specifier: 1.8.0
-      version: 1.8.0
+      specifier: 1.8.2
+      version: 1.8.2
     '@nx/devkit':
       specifier: 24.0.6
       version: 24.0.6
@@ -3514,7 +3514,7 @@ importers:
         version: 2.1.2
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 1.8.2
       '@reduxjs/toolkit':
         specifier: 'catalog:'
         version: 2.13.0(react-redux@9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1))(react@19.2.3)
@@ -6150,7 +6150,7 @@ importers:
         version: link:../../domain/entity/network
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 1.8.2
     devDependencies:
       '@domain/entity-currency':
         specifier: workspace:*
@@ -17688,7 +17688,7 @@ importers:
         version: link:../../../domain/entity/network
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 1.8.2
       '@reduxjs/toolkit':
         specifier: 'catalog:'
         version: 2.13.0(react-redux@9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1))(react@19.2.3)
@@ -18236,7 +18236,7 @@ importers:
         version: 0.3.1(@ledgerhq/context-module@2.12.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 1.8.2
       '@shared/env':
         specifier: workspace:*
         version: link:../../../shared/env
@@ -20508,7 +20508,7 @@ importers:
         version: link:../../types-live
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 1.8.2
       axios:
         specifier: 'catalog:'
         version: 1.22.0(debug@4.4.3)
@@ -20602,7 +20602,7 @@ importers:
         version: link:../../wallet-btc
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 1.8.2
       axios:
         specifier: 'catalog:'
         version: 1.22.0(debug@4.4.3)
@@ -21494,7 +21494,7 @@ importers:
         version: link:../../types-live
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 1.8.2
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -21901,7 +21901,7 @@ importers:
         version: link:../../types-live
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 1.8.2
       axios:
         specifier: 'catalog:'
         version: 1.22.0(debug@4.4.3)
@@ -22523,7 +22523,7 @@ importers:
         version: 2.14.0
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 1.8.2
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -23241,7 +23241,7 @@ importers:
         version: 2.5.0
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 1.8.2
       '@shared/env':
         specifier: workspace:*
         version: link:../../../shared/env
@@ -23661,7 +23661,7 @@ importers:
         version: 2.5.0
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 1.8.2
       '@stellar/stellar-sdk':
         specifier: ^14.0.0
         version: 14.0.0(debug@4.4.3)
@@ -23734,7 +23734,7 @@ importers:
         version: 2.5.0
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 1.8.2
       '@shared/env':
         specifier: workspace:*
         version: link:../../../shared/env
@@ -23880,7 +23880,7 @@ importers:
         version: 2.5.0
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 1.8.2
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -24090,7 +24090,7 @@ importers:
         version: 2.5.0
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 1.8.2
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -24234,7 +24234,7 @@ importers:
         version: link:../types-live
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 1.8.2
       semver:
         specifier: 'catalog:'
         version: 7.8.6
@@ -24960,7 +24960,7 @@ importers:
         version: 2.5.0
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 1.8.2
       '@reduxjs/toolkit':
         specifier: 'catalog:'
         version: 2.13.0(react-redux@9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1))(react@19.2.3)
@@ -25566,7 +25566,7 @@ importers:
         version: 6.37.1
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 1.8.2
       bip32-path:
         specifier: ^0.4.2
         version: 0.4.2
@@ -25624,7 +25624,7 @@ importers:
         version: 2.5.0
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 1.8.2
       bip32-path:
         specifier: ^0.4.2
         version: 0.4.2
@@ -26476,7 +26476,7 @@ importers:
         version: 6.37.1
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 1.8.2
       bs58check:
         specifier: 'catalog:'
         version: 4.0.0
@@ -26936,7 +26936,7 @@ importers:
         version: link:../types-devices
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 1.8.2
       purify-ts:
         specifier: ^2.1.0
         version: 2.1.0
@@ -28774,7 +28774,7 @@ importers:
         version: 2.5.0
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 1.8.2
       axios:
         specifier: 'catalog:'
         version: 1.22.0(debug@4.4.3)
@@ -34884,6 +34884,10 @@ packages:
 
   '@noble/hashes@1.8.0':
     resolution: {integrity: sha512-jCs9ldd7NwzpgXDIf6P3+NrHh9/sD6CQdxHyjQI+h/6rDNo88ypBxxz45UDuZHz9r3tNz7N/VInSVoVdtXEI4A==}
+    engines: {node: ^14.21.3 || >=16}
+
+  '@noble/hashes@1.8.2':
+    resolution: {integrity: sha512-VikVyIydzTgljeRv24Tm3dC6OlUzV9maz6WNtXgNsXXqSWsLggZ5SiVRjnIOuPIscCxpV/8PszvRW2mpsVgKBA==}
     engines: {node: ^14.21.3 || >=16}
 
   '@noble/hashes@2.2.0':
@@ -49322,7 +49326,7 @@ snapshots:
       '@aptos-labs/aptos-cli': 1.0.2
       '@aptos-labs/aptos-client': 2.0.0(got@11.8.5)
       '@noble/curves': 1.9.7
-      '@noble/hashes': 1.8.0
+      '@noble/hashes': 1.8.2
       '@scure/bip32': 1.7.0
       '@scure/bip39': 1.6.0
       eventemitter3: 5.0.1
@@ -51770,7 +51774,7 @@ snapshots:
       '@cosmjs/utils': 0.36.2
       '@noble/ciphers': 1.3.0
       '@noble/curves': 1.9.7
-      '@noble/hashes': 1.8.0
+      '@noble/hashes': 1.8.2
       hash-wasm: 4.12.0
 
   '@cosmjs/crypto@0.37.0':
@@ -51780,7 +51784,7 @@ snapshots:
       '@cosmjs/utils': 0.37.0
       '@noble/ciphers': 1.3.0
       '@noble/curves': 1.9.7
-      '@noble/hashes': 1.8.0
+      '@noble/hashes': 1.8.2
       '@scure/bip39': 1.6.0
       hash-wasm: 4.12.0
 
@@ -53812,7 +53816,7 @@ snapshots:
   '@ledgerhq/context-module@2.12.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(bufferutil@4.1.0)(utf-8-validate@6.0.6)':
     dependencies:
       '@ledgerhq/device-management-kit': 1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6)
-      '@noble/hashes': 1.8.0
+      '@noble/hashes': 1.8.2
       bs58: 6.0.0
       ethers: 6.15.0(bufferutil@4.1.0)(utf-8-validate@6.0.6)
       inversify: 7.5.1(reflect-metadata@0.2.2)
@@ -53853,7 +53857,7 @@ snapshots:
 
   '@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6)':
     dependencies:
-      '@noble/hashes': 1.8.0
+      '@noble/hashes': 1.8.2
       inversify: 7.5.1(reflect-metadata@0.2.2)
       isomorphic-ws: 5.0.0(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6))
       purify-ts: 2.1.0
@@ -53999,7 +54003,7 @@ snapshots:
       '@ledgerhq/device-contacts-kit': 0.6.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))
       '@ledgerhq/device-management-kit': 1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6)
       '@ledgerhq/signer-utils': 1.3.1(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))
-      '@noble/hashes': 1.8.0
+      '@noble/hashes': 1.8.2
       bs58: 6.0.0
       inversify: 7.5.1(reflect-metadata@0.2.2)
       purify-ts: 2.1.0
@@ -54020,7 +54024,7 @@ snapshots:
     dependencies:
       '@ledgerhq/device-management-kit': 1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6)
       '@ledgerhq/signer-utils': 1.3.1(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))
-      '@noble/hashes': 1.8.0
+      '@noble/hashes': 1.8.2
       inversify: 7.5.1(reflect-metadata@0.2.2)
       purify-ts: 2.1.0
       reflect-metadata: 0.2.2
@@ -54661,6 +54665,8 @@ snapshots:
   '@noble/hashes@1.7.0': {}
 
   '@noble/hashes@1.8.0': {}
+
+  '@noble/hashes@1.8.2': {}
 
   '@noble/hashes@2.2.0': {}
 
@@ -55655,7 +55661,7 @@ snapshots:
   '@polkadot/util-crypto@14.0.3(@polkadot/util@14.0.3)':
     dependencies:
       '@noble/curves': 1.9.7
-      '@noble/hashes': 1.8.0
+      '@noble/hashes': 1.8.2
       '@polkadot/networks': 14.0.3
       '@polkadot/util': 14.0.3
       '@polkadot/wasm-crypto': 7.5.4(@polkadot/util@14.0.3)(@polkadot/x-randomvalues@14.0.3(@polkadot/util@14.0.3)(@polkadot/wasm-util@7.5.4(@polkadot/util@14.0.3)))
@@ -56995,7 +57001,7 @@ snapshots:
   '@scure/bip32@1.7.0':
     dependencies:
       '@noble/curves': 1.9.7
-      '@noble/hashes': 1.8.0
+      '@noble/hashes': 1.8.2
       '@scure/base': 1.2.6
 
   '@scure/bip32@2.2.0':
@@ -57017,7 +57023,7 @@ snapshots:
 
   '@scure/bip39@1.6.0':
     dependencies:
-      '@noble/hashes': 1.8.0
+      '@noble/hashes': 1.8.2
       '@scure/base': 1.2.6
 
   '@scure/bip39@2.3.0':
@@ -57027,7 +57033,7 @@ snapshots:
   '@scure/sr25519@0.2.0':
     dependencies:
       '@noble/curves': 1.9.7
-      '@noble/hashes': 1.8.0
+      '@noble/hashes': 1.8.2
 
   '@sec-ant/readable-stream@0.4.1': {}
 
@@ -58054,7 +58060,7 @@ snapshots:
     dependencies:
       '@babel/runtime': 7.29.7
       '@noble/curves': 1.9.7
-      '@noble/hashes': 1.8.0
+      '@noble/hashes': 1.8.2
       '@solana/buffer-layout': 4.0.1
       '@solana/codecs-numbers': 5.5.1(@typescript/typescript6@6.0.2)
       agentkeepalive: 4.6.0
@@ -58142,7 +58148,7 @@ snapshots:
 
   '@stacks/transactions@4.3.8(encoding@0.1.13)':
     dependencies:
-      '@noble/hashes': 1.8.0
+      '@noble/hashes': 1.8.2
       '@noble/secp256k1': 1.7.2
       '@stacks/common': 4.3.5
       '@stacks/network': 4.3.5(encoding@0.1.13)
@@ -59935,7 +59941,7 @@ snapshots:
       '@ethereumjs/rlp': 5.0.2
       '@noble/ciphers': 1.3.0
       '@noble/curves': 1.9.7
-      '@noble/hashes': 1.8.0
+      '@noble/hashes': 1.8.2
       '@scure/base': 1.2.6
       '@scure/bip32': 1.7.0
       '@scure/bip39': 1.6.0
@@ -59956,7 +59962,7 @@ snapshots:
       '@ethereumjs/rlp': 5.0.2
       '@noble/ciphers': 1.3.0
       '@noble/curves': 1.9.7
-      '@noble/hashes': 1.8.0
+      '@noble/hashes': 1.8.2
       '@scure/base': 1.2.6
       '@scure/bip32': 1.7.0
       '@scure/bip39': 1.6.0
@@ -60565,7 +60571,7 @@ snapshots:
 
   '@zondax/ledger-cosmos-js@4.2.0':
     dependencies:
-      '@noble/hashes': 1.8.0
+      '@noble/hashes': 1.8.2
       '@scure/base': 1.2.6
       '@zondax/ledger-js': 2.1.0
       buffer: 6.0.3(patch_hash=42321bf7b7c77317e644bb216138271640fb39808e74312037dac216f4b9bc5d)
@@ -61337,14 +61343,14 @@ snapshots:
 
   bip32@4.0.0:
     dependencies:
-      '@noble/hashes': 1.8.0
+      '@noble/hashes': 1.8.2
       '@scure/base': 1.2.6
       typeforce: 1.18.0
       wif: 2.0.6
 
   bip32@5.0.1(@typescript/typescript6@6.0.2):
     dependencies:
-      '@noble/hashes': 1.8.0
+      '@noble/hashes': 1.8.2
       '@scure/base': 1.2.6
       uint8array-tools: 0.0.8
       valibot: 1.4.2(@typescript/typescript6@6.0.2)
@@ -61359,12 +61365,12 @@ snapshots:
 
   bip39@3.1.0:
     dependencies:
-      '@noble/hashes': 1.3.0
+      '@noble/hashes': 1.8.2
     optional: true
 
   bip39@3.1.2:
     dependencies:
-      '@noble/hashes': 1.3.0
+      '@noble/hashes': 1.8.2
 
   bip66@1.1.5:
     dependencies:
@@ -61382,7 +61388,7 @@ snapshots:
 
   bitcoinjs-lib@7.0.5(@typescript/typescript6@6.0.2):
     dependencies:
-      '@noble/hashes': 1.8.0
+      '@noble/hashes': 1.8.2
       bech32: 2.0.0
       bip174: 3.0.1
       bs58check: 4.0.0
@@ -61549,12 +61555,12 @@ snapshots:
 
   bs58check@3.0.1:
     dependencies:
-      '@noble/hashes': 1.8.0
+      '@noble/hashes': 1.8.2
       bs58: 5.0.0
 
   bs58check@4.0.0:
     dependencies:
-      '@noble/hashes': 1.8.0
+      '@noble/hashes': 1.8.2
       bs58: 6.0.0
 
   bser@2.1.1:
@@ -61688,7 +61694,7 @@ snapshots:
 
   c32check@2.0.0:
     dependencies:
-      '@noble/hashes': 1.1.5
+      '@noble/hashes': 1.8.2
       base-x: 4.0.0
 
   cache-content-type@1.0.1:
@@ -61763,7 +61769,7 @@ snapshots:
       '@ethersproject/constants': 5.8.0
       '@noble/curves': 1.9.7
       '@noble/ed25519': 1.7.5
-      '@noble/hashes': 1.8.0
+      '@noble/hashes': 1.8.2
       '@noble/secp256k1': 1.7.2
       asn1.js: 5.4.1
       axios: 1.22.0(debug@4.4.3)
@@ -66665,7 +66671,7 @@ snapshots:
 
   mina-signer@4.0.0:
     dependencies:
-      '@noble/hashes': 1.8.0
+      '@noble/hashes': 1.8.2
       blakejs: 1.2.1
 
   minimalistic-assert@1.0.1: {}
@@ -67364,7 +67370,7 @@ snapshots:
       '@adraffy/ens-normalize': 1.11.0
       '@noble/ciphers': 1.3.0
       '@noble/curves': 1.9.1
-      '@noble/hashes': 1.8.0
+      '@noble/hashes': 1.8.2
       '@scure/bip32': 1.7.0
       '@scure/bip39': 1.6.0
       abitype: 1.1.0(@typescript/typescript6@6.0.2)(zod@3.25.76)
@@ -67379,7 +67385,7 @@ snapshots:
       '@adraffy/ens-normalize': 1.11.0
       '@noble/ciphers': 1.3.0
       '@noble/curves': 1.9.1
-      '@noble/hashes': 1.8.0
+      '@noble/hashes': 1.8.2
       '@scure/bip32': 1.7.0
       '@scure/bip39': 1.6.0
       abitype: 1.1.0(@typescript/typescript6@6.0.2)(zod@4.6.7)
