@@ -12,6 +12,14 @@ export class DeviceOnboardingQaPage extends AppPage {
   private readonly funnelStatus = this.page.getByTestId("device-onboarding-qa-status");
   private readonly checksScreen = this.page.getByTestId("device-onboarding-checks");
   private readonly checksQuitButton = this.page.getByTestId("device-onboarding-checks-quit");
+  private readonly checksStartButton = this.page.getByTestId("device-onboarding-checks-start");
+  private readonly checksSkipUpdateButton = this.page.getByTestId(
+    "device-onboarding-checks-skip-update",
+  );
+  private readonly checksContinueButton = this.page.getByTestId(
+    "device-onboarding-checks-continue",
+  );
+  private readonly updateOfferDialog = this.page.getByTestId("firmware-update-available-dialog");
   private readonly exitPanel = this.page.getByTestId("device-onboarding-qa-exit");
   private readonly quitConfirmation = this.page.getByTestId("device-onboarding-quit-confirmation");
   private readonly quitConfirmationLeave = this.page.getByTestId(
@@ -42,6 +50,32 @@ export class DeviceOnboardingQaPage extends AppPage {
   @step("Expect the genuine check screen")
   async expectChecksScreen() {
     await expect(this.checksScreen).toBeVisible({ timeout: TIMEOUT.xlarge });
+  }
+
+  @step("Start the genuine check")
+  async startChecks() {
+    await this.checksStartButton.click();
+  }
+
+  @step("Expect the OS update offer")
+  async expectUpdateOffer() {
+    await expect(this.updateOfferDialog).toBeVisible({ timeout: TIMEOUT.xlarge });
+  }
+
+  @step("Dismiss the OS update offer")
+  async dismissUpdateOffer() {
+    await this.page.keyboard.press("Escape");
+    await expect(this.updateOfferDialog).toBeHidden();
+  }
+
+  @step("Skip the OS update")
+  async skipUpdate() {
+    await this.checksSkipUpdateButton.click();
+  }
+
+  @step("Expect the genuine check to have succeeded")
+  async expectChecksSucceeded() {
+    await expect(this.checksContinueButton).toBeVisible({ timeout: TIMEOUT.xlarge });
   }
 
   @step("Expect the funnel to have started read-only: $0")

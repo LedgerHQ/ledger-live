@@ -53,6 +53,33 @@ test.describe("Device onboarding funnel - seeded device", () => {
   );
 });
 
+test.describe("Device onboarding funnel - seeded device, OS update offered", () => {
+  test.use({
+    teamOwner: Team.ENGAGEMENT,
+    settings: DEVELOPER_MODE_SETTINGS,
+    featureFlags: deviceOnboardingFunnelFlags(),
+    mockDeviceParams: { onboarded: true },
+    osUpdateAvailable: true,
+  });
+
+  test(
+    "Skips the offered OS update and the genuine check succeeds",
+    { tag: FUNNEL_TAGS },
+    async ({ app }) => {
+      await app.deviceOnboardingQa.open();
+      await app.deviceOnboardingQa.connect();
+      await app.deviceOnboardingQa.expectChecksScreen();
+
+      await app.deviceOnboardingQa.startChecks();
+      await app.deviceOnboardingQa.expectUpdateOffer();
+      await app.deviceOnboardingQa.dismissUpdateOffer();
+      await app.deviceOnboardingQa.skipUpdate();
+
+      await app.deviceOnboardingQa.expectChecksSucceeded();
+    },
+  );
+});
+
 test.describe("Device onboarding funnel - unseeded device", () => {
   test.use({
     teamOwner: Team.ENGAGEMENT,
