@@ -3,7 +3,20 @@ import type {
   StakingTransactionIntent,
   TransactionIntent,
 } from "@ledgerhq/coin-module-framework/api/index";
-import { GAS, GAS_PRICE, MIN_GAS_LIMIT } from "../../constants";
+import { GAS_PRICE, GAS_PRICE_MODIFIER } from "../../constants";
+import { assertGasLimitCoversData, getGasAndData, getMinGasLimitForData } from "../utils";
+
+// Same split as the SDK's `computeTransactionFee`: the minimum gas for the data at the full
+// gas price, the rest at the gas price scaled by the modifier.
+function getFee(gasLimit: bigint, data: string | undefined): bigint {
+  assertGasLimitCoversData(gasLimit, data);
+
+  const minGasLimit = getMinGasLimitForData(data);
+  const gasPrice = BigInt(GAS_PRICE);
+  const executionGasPrice = BigInt(Math.round(GAS_PRICE * GAS_PRICE_MODIFIER));
+
+  return minGasLimit * gasPrice + (gasLimit - minGasLimit) * executionGasPrice;
+}
 
 /**
  * Estimate fees for a MultiversX transaction intent.
@@ -18,42 +31,20 @@ export async function estimateFees(
   intent: TransactionIntent | StakingTransactionIntent,
   customFeesParameters?: FeeEstimation["parameters"],
 ): Promise<FeeEstimation> {
+  const { gasLimit, data } = getGasAndData(intent);
+
   if (customFeesParameters?.gasLimit !== undefined && customFeesParameters.gasLimit !== null) {
     // gasLimit is typed `unknown` (FeeEstimation.parameters: Record<string, unknown>).
     // Convert via String() so both number and bigint work without a type assertion,
     // and an invalid value throws instead of being silently coerced.
-    const gasLimit = BigInt(String(customFeesParameters.gasLimit));
     return {
-      value: gasLimit * BigInt(GAS_PRICE),
+      value: getFee(BigInt(String(customFeesParameters.gasLimit)), data),
       parameters: customFeesParameters,
     };
   }
 
-  const txType = (intent as StakingTransactionIntent).type ?? "";
-  const assetType = intent.asset.type;
-
-  let gasLimit: number;
-
-  if (
-    txType === "delegate" ||
-    txType === "stake.createAccount" ||
-    txType === "reDelegateRewards" ||
-    txType === "unDelegate" ||
-    txType === "stake.undelegate" ||
-    txType === "withdraw" ||
-    txType === "stake.withdraw"
-  ) {
-    gasLimit = GAS.DELEGATE;
-  } else if (txType === "claimRewards") {
-    gasLimit = GAS.CLAIM;
-  } else if (assetType === "esdt") {
-    gasLimit = GAS.ESDT_TRANSFER;
-  } else {
-    gasLimit = MIN_GAS_LIMIT;
-  }
-
   return {
-    value: BigInt(gasLimit) * BigInt(GAS_PRICE),
+    value: getFee(BigInt(gasLimit), data),
     parameters: { gasLimit },
   };
 }
