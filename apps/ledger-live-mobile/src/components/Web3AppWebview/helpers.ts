@@ -36,7 +36,6 @@ import { useNavigation } from "@react-navigation/native";
 import { NavigatorName, ScreenName } from "~/const";
 import { flattenAccountsSelector } from "../../reducers/accounts";
 import { WebviewAPI, WebviewProps, WebviewState } from "./types";
-import { prepareSignTransaction } from "@ledgerhq/live-common/wallet-api/logic/signTransaction";
 import { closePlatformExchange } from "./closePlatformExchange";
 import { mevProtectionSelector, trackingEnabledSelector } from "../../reducers/settings";
 import { getStoreValue, setStoreValue } from "~/store";
@@ -72,7 +71,6 @@ import { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
 import type { WalletApiDeviceIntentSignRequest } from "LLM/features/WalletApiSignature/components/TransactionSignatureDrawer";
 import type { WalletApiDeviceIntentSignMessageRequest } from "LLM/features/WalletApiSignature/components/MessageSignatureDrawer";
 import type { WalletApiDeviceIntentSignRawRequest } from "LLM/features/WalletApiSignature/components/RawTransactionSignatureDrawer";
-import { useDeviceIntentSignEnabled } from "LLM/features/WalletApiSignature/hooks/useDeviceIntentSignEnabled";
 import { useWalletApiSignatureQueue } from "@features/platform-wallet-api-sign";
 import { handlers as signatureCancelHandlers } from "@features/platform-wallet-api-signature-cancel";
 import { AccountPublicKeyUnavailable } from "@ledgerhq/live-common/errors";
@@ -149,8 +147,8 @@ export function useWebView(
   const accounts = useSelector(flattenAccountsSelector);
   const mevProtected = useSelector(mevProtectionSelector);
 
-  // When the device-intent sign flow is enabled, `transaction.sign`, `transaction.signRaw` and
-  // `message.sign` queue their request here instead of navigating, so the Device Intent
+  // `transaction.sign`, `transaction.signRaw` and
+  // `message.sign` queue their request here, so the Device Intent
   // Executor is mounted as a bottom-sheet drawer floating over the live app, one request at a
   // time.
   const {
@@ -167,15 +165,10 @@ export function useWebView(
     WalletApiDeviceIntentSignRawRequest
   >();
   // A live app cancels the sign requests it tagged with a `requestGroupId`, e.g. Wallet
-  // Connect when the dApp they were made for disconnects. Only the device-intent flow queues
-  // its requests here, so without it the method is not exposed rather than cancelling nothing.
-  const deviceIntentSignEnabled = useDeviceIntentSignEnabled(manifest.id);
+  // Connect when the dApp they were made for disconnects.
   const customHandlersWithSignatureCancel = useMemo(
-    () =>
-      deviceIntentSignEnabled
-        ? { ...signatureCancelHandlers({ cancelSignatures }), ...customHandlers }
-        : customHandlers,
-    [cancelSignatures, customHandlers, deviceIntentSignEnabled],
+    () => ({ ...signatureCancelHandlers({ cancelSignatures }), ...customHandlers }),
+    [cancelSignatures, customHandlers],
   );
   // Set on getPublicKey failure; the consuming component renders it as a native bottom modal.
   const [publicKeyUnavailableError, setPublicKeyUnavailableError] = useState<Error | null>(null);
@@ -660,7 +653,7 @@ export interface Props {
   requestDeviceIntentSign: (request: WalletApiDeviceIntentSignRequest) => void;
   /**
    * Same as {@link requestDeviceIntentSign} but for `transaction.signRaw` (and so
-   * `bitcoin.signPsbt`), in place of navigating to the SignRawTransaction stack.
+   * `bitcoin.signPsbt`).
    */
   requestDeviceIntentSignRaw: (request: WalletApiDeviceIntentSignRawRequest) => void;
   /**
@@ -695,7 +688,6 @@ export function useUiHook({
   }>();
   const { createDrawerConfiguration } = useDrawerConfiguration();
   const { openDrawer: openModularDrawer } = useModularDrawerController();
-  const deviceIntentSignEnabled = useDeviceIntentSignEnabled(manifest.id);
 
   const source = getTrackingRouteLiveAppSource();
 
@@ -776,39 +768,21 @@ export function useUiHook({
         onError,
         onCancel,
       }) => {
-        // When enabled, skip the SignMessage stack and connect to the device directly
-        // through the DeviceIntentExecutor, surfaced as a bottom-sheet drawer over the
-        // live app (see MessageSignatureDrawer). The message is already prepared
-        // upstream, so no in-app recap step is needed.
-        if (deviceIntentSignEnabled) {
-          requestDeviceIntentSignMessage({
-            account,
-            parentAccount: undefined,
-            message,
-            appName: options?.hwAppId,
-            dependencies: options?.dependencies,
-            manifestId: manifest.id,
-            manifestName: manifest.name,
-            requestGroupId,
-            onSuccess,
-            onError,
-            onCancel,
-          });
-          return;
-        }
-
-        navigation.navigate(NavigatorName.SignMessage, {
-          screen:
-            message.standard === "EIP712" ? ScreenName.SignSelectDevice : ScreenName.SignSummary,
-          params: {
-            message,
-            accountId: account.id,
-            appName: options?.hwAppId,
-            dependencies: options?.dependencies,
-            onConfirmationHandler: onSuccess,
-            onFailHandler: onError,
-          },
-          onClose: onCancel,
+        // Connect to the device directly through the DeviceIntentExecutor, surfaced as a
+        // bottom-sheet drawer over the live app (see MessageSignatureDrawer). The message is
+        // already prepared upstream, so no in-app recap step is needed.
+        requestDeviceIntentSignMessage({
+          account,
+          parentAccount: undefined,
+          message,
+          appName: options?.hwAppId,
+          dependencies: options?.dependencies,
+          manifestId: manifest.id,
+          manifestName: manifest.name,
+          requestGroupId,
+          onSuccess,
+          onError,
+          onCancel,
         });
       },
       "storage.get": async ({ key, storeId }): Promise<string> => {
@@ -825,50 +799,20 @@ export function useUiHook({
         onSuccess,
         onError,
       }) => {
-        if (deviceIntentSignEnabled) {
-          requestDeviceIntentSign({
-            account,
-            parentAccount,
-            liveTx,
-            canEditFees,
-            hasFeesProvided,
-            appName: options?.hwAppId,
-            dependencies: options?.dependencies,
-            manifestId: manifest.id,
-            manifestName: manifest.name,
-            requestGroupId,
-            onSuccess,
-            onError,
-          });
-          return;
-        }
-
-        try {
-          const session = bridgeSessionRef?.current;
-          const tx = await prepareSignTransaction(account, parentAccount, liveTx);
-          // The main frame changed origin while the transaction was prepared.
-          if (session && !session.isOpen) return;
-
-          navigation.navigate(NavigatorName.SignTransaction, {
-            screen: ScreenName.SignTransactionSummary,
-            params: {
-              currentNavigation: ScreenName.SignTransactionSummary,
-              nextNavigation: ScreenName.SignTransactionSelectDevice,
-              transaction: tx,
-              accountId: account.id,
-              parentId: parentAccount ? parentAccount.id : undefined,
-              appName: options?.hwAppId,
-              dependencies: options?.dependencies,
-              manifestId: manifest.id,
-              manifestName: manifest.name,
-              onSuccess,
-              onError,
-            },
-            onError,
-          });
-        } catch (err) {
-          onError(err as Error);
-        }
+        requestDeviceIntentSign({
+          account,
+          parentAccount,
+          liveTx,
+          canEditFees,
+          hasFeesProvided,
+          appName: options?.hwAppId,
+          dependencies: options?.dependencies,
+          manifestId: manifest.id,
+          manifestName: manifest.name,
+          requestGroupId,
+          onSuccess,
+          onError,
+        });
       },
       "transaction.signRaw": ({
         account,
@@ -880,39 +824,19 @@ export function useUiHook({
         onSuccess,
         onError,
       }) => {
-        // When enabled, sign through the DeviceIntentExecutor surfaced as a bottom-sheet
-        // drawer over the live app (see RawTransactionSignatureDrawer).
-        if (deviceIntentSignEnabled) {
-          requestDeviceIntentSignRaw({
-            account,
-            parentAccount,
-            transaction,
-            broadcast,
-            appName: options?.hwAppId,
-            dependencies: options?.dependencies,
-            manifestId: manifest.id,
-            manifestName: manifest.name,
-            requestGroupId,
-            onSuccess,
-            onError,
-          });
-          return;
-        }
-
-        navigation.navigate(NavigatorName.SignRawTransaction, {
-          screen: ScreenName.SignRawTransactionSelectDevice,
-          params: {
-            transaction,
-            accountId: account.id,
-            parentId: parentAccount ? parentAccount.id : undefined,
-            broadcast,
-            appName: options?.hwAppId,
-            dependencies: options?.dependencies,
-            manifestId: manifest.id,
-            manifestName: manifest.name,
-            onSuccess,
-            onError,
-          },
+        // Sign through the DeviceIntentExecutor surfaced as a bottom-sheet drawer over the
+        // live app (see RawTransactionSignatureDrawer).
+        requestDeviceIntentSignRaw({
+          account,
+          parentAccount,
+          transaction,
+          broadcast,
+          appName: options?.hwAppId,
+          dependencies: options?.dependencies,
+          manifestId: manifest.id,
+          manifestName: manifest.name,
+          requestGroupId,
+          onSuccess,
           onError,
         });
       },
@@ -1009,7 +933,6 @@ export function useUiHook({
       createDrawerConfiguration,
       dispatch,
       onTransactionBroadcast,
-      deviceIntentSignEnabled,
       requestDeviceIntentSign,
       requestDeviceIntentSignRaw,
       requestDeviceIntentSignMessage,

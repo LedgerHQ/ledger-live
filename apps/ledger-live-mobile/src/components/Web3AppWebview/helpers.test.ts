@@ -2,12 +2,10 @@ import BigNumber from "bignumber.js";
 import type { AccountLike, Operation } from "@ledgerhq/types-live";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
-import { renderHook, withFlagOverrides } from "@tests/test-renderer";
+import { renderHook } from "@tests/test-renderer";
 import { useWebviewState, useUiHook, useSelectAccount } from "./helpers";
 import { getInitialURL } from "@ledgerhq/live-common/wallet-api/helpers";
 import type { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
-import { NavigatorName, ScreenName } from "~/const";
-import { prepareSignTransaction } from "@ledgerhq/live-common/wallet-api/logic/signTransaction";
 import { isUrlAllowedByManifestDomains } from "@ledgerhq/live-common/wallet-api/manifestDomainUtils";
 import { act } from "@testing-library/react-native";
 import { BridgeSession } from "@ledgerhq/live-common/wallet-api/bridgeSession";
@@ -16,12 +14,6 @@ import type { ShouldStartLoadRequest } from "react-native-webview/lib/WebViewTyp
 import type { WebViewProps } from "react-native-webview";
 import { reportDomainCheckViolation, reportIfStrictlyDisallowed } from "./domainCheckReport";
 import { closePlatformExchange } from "./closePlatformExchange";
-
-/** Drives the `llmWalletApiDeviceIntentSign` flag via Redux state (see withFlagOverrides). */
-type DeviceIntentSignFlagOverride = {
-  enabled: boolean;
-  params?: { enabledManifestIds: string[] };
-};
 
 const mockNavigate = jest.fn();
 const mockGoBack = jest.fn();
@@ -65,11 +57,6 @@ jest.mock("./domainCheckReport", () => ({
 }));
 
 jest.mock("./closePlatformExchange", () => ({ closePlatformExchange: jest.fn() }));
-
-jest.mock("@ledgerhq/live-common/wallet-api/logic/signTransaction", () => ({
-  ...jest.requireActual("@ledgerhq/live-common/wallet-api/logic/signTransaction"),
-  prepareSignTransaction: jest.fn(),
-}));
 
 const mockManifest: LiveAppManifest = {
   id: "test-app",
@@ -332,22 +319,17 @@ describe("useWebviewState - onShouldStartLoadWithRequest", () => {
   });
 });
 
-describe("useUiHook - transaction.sign device-intent branching", () => {
-  const mockedPrepare = jest.mocked(prepareSignTransaction);
+describe("useUiHook - transaction.sign device-intent drawer", () => {
   const mockRequestDeviceIntentSign = jest.fn();
   // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
   const account = { id: "js:2:ethereum:0xabc:", type: "Account" } as unknown as AccountLike;
-  const preparedTx = { family: "ethereum" };
 
   beforeEach(() => {
     jest.clearAllMocks();
-    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
-    mockedPrepare.mockResolvedValue(preparedTx as never);
   });
 
   function invokeSign(
     signFlowInfos: { canEditFees: boolean; hasFeesProvided: boolean },
-    deviceIntentSignFlag: DeviceIntentSignFlagOverride,
   ) {
     const onSuccess = jest.fn();
     const onError = jest.fn();
@@ -358,12 +340,7 @@ describe("useUiHook - transaction.sign device-intent branching", () => {
           requestDeviceIntentSign: mockRequestDeviceIntentSign,
           requestDeviceIntentSignMessage: jest.fn(),
           requestDeviceIntentSignRaw: jest.fn(),
-        }),
-      {
-        overrideInitialState: withFlagOverrides({
-          llmWalletApiDeviceIntentSign: deviceIntentSignFlag,
-        }),
-      },
+        })
     );
     const promise = result.current["transaction.sign"]!({
       account,
@@ -377,30 +354,10 @@ describe("useUiHook - transaction.sign device-intent branching", () => {
     return { promise, onSuccess, onError };
   }
 
-  it("navigates to the legacy summary screen when the flag is disabled", async () => {
-    await invokeSign({ canEditFees: false, hasFeesProvided: true }, { enabled: false }).promise;
-
-    expect(mockNavigate).toHaveBeenCalledWith(
-      NavigatorName.SignTransaction,
-      expect.objectContaining({
-        screen: ScreenName.SignTransactionSummary,
-        params: expect.objectContaining({
-          manifestId: mockManifest.id,
-          manifestName: mockManifest.name,
-        }),
-      }),
-    );
-    expect(mockRequestDeviceIntentSign).not.toHaveBeenCalled();
-  });
-
-  it("requests the device-intent signature drawer synchronously when the flag is enabled and fees are provided", async () => {
-    const { promise, onSuccess, onError } = invokeSign(
-      { canEditFees: false, hasFeesProvided: true },
-      { enabled: true, params: { enabledManifestIds: ["test-app"] } },
-    );
+  it("requests the device-intent signature drawer synchronously when fees are provided", async () => {
+    const { promise, onSuccess, onError } = invokeSign({ canEditFees: false, hasFeesProvided: true });
     await promise;
 
-    expect(prepareSignTransaction).not.toHaveBeenCalled();
     expect(mockRequestDeviceIntentSign).toHaveBeenCalledWith(
       expect.objectContaining({
         account,
@@ -416,31 +373,16 @@ describe("useUiHook - transaction.sign device-intent branching", () => {
   });
 
   it("requests the drawer even when fees are editable and not provided (no legacy fee-editing buffer)", async () => {
-    const { promise } = invokeSign(
-      { canEditFees: true, hasFeesProvided: false },
-      { enabled: true, params: { enabledManifestIds: ["test-app"] } },
-    );
+    const { promise } = invokeSign({ canEditFees: true, hasFeesProvided: false });
     await promise;
 
     expect(mockRequestDeviceIntentSign).toHaveBeenCalledTimes(1);
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it("navigates to the legacy summary screen when enabled but the manifest id is not allowlisted", async () => {
-    await invokeSign(
-      { canEditFees: false, hasFeesProvided: true },
-      { enabled: true, params: { enabledManifestIds: ["another-app"] } },
-    ).promise;
-
-    expect(mockNavigate).toHaveBeenCalledWith(
-      NavigatorName.SignTransaction,
-      expect.objectContaining({ screen: ScreenName.SignTransactionSummary }),
-    );
-    expect(mockRequestDeviceIntentSign).not.toHaveBeenCalled();
-  });
 });
 
-describe("useUiHook - transaction.signRaw device-intent branching", () => {
+describe("useUiHook - transaction.signRaw device-intent drawer", () => {
   const mockRequestDeviceIntentSignRaw = jest.fn();
   // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
   const account = { id: "js:2:cosmos:cosmos1:", type: "Account" } as unknown as AccountLike;
@@ -449,7 +391,7 @@ describe("useUiHook - transaction.signRaw device-intent branching", () => {
     jest.clearAllMocks();
   });
 
-  function invokeSignRaw(deviceIntentSignFlag: DeviceIntentSignFlagOverride) {
+  function invokeSignRaw() {
     const onSuccess = jest.fn();
     const onError = jest.fn();
     const { result } = renderHook(
@@ -459,12 +401,7 @@ describe("useUiHook - transaction.signRaw device-intent branching", () => {
           requestDeviceIntentSign: jest.fn(),
           requestDeviceIntentSignMessage: jest.fn(),
           requestDeviceIntentSignRaw: mockRequestDeviceIntentSignRaw,
-        }),
-      {
-        overrideInitialState: withFlagOverrides({
-          llmWalletApiDeviceIntentSign: deviceIntentSignFlag,
-        }),
-      },
+        })
     );
     result.current["transaction.signRaw"]!({
       account,
@@ -479,27 +416,8 @@ describe("useUiHook - transaction.signRaw device-intent branching", () => {
     return { onSuccess, onError };
   }
 
-  it("forwards the manifest through the raw-sign navigator when the flag is disabled", () => {
-    invokeSignRaw({ enabled: false });
-
-    expect(mockNavigate).toHaveBeenCalledWith(
-      NavigatorName.SignRawTransaction,
-      expect.objectContaining({
-        screen: ScreenName.SignRawTransactionSelectDevice,
-        params: expect.objectContaining({
-          manifestId: mockManifest.id,
-          manifestName: mockManifest.name,
-        }),
-      }),
-    );
-    expect(mockRequestDeviceIntentSignRaw).not.toHaveBeenCalled();
-  });
-
-  it("requests the device-intent raw drawer when the flag is enabled", () => {
-    const { onSuccess, onError } = invokeSignRaw({
-      enabled: true,
-      params: { enabledManifestIds: ["test-app"] },
-    });
+  it("requests the device-intent raw drawer", () => {
+    const { onSuccess, onError } = invokeSignRaw();
 
     expect(mockRequestDeviceIntentSignRaw).toHaveBeenCalledWith({
       account,
@@ -518,7 +436,7 @@ describe("useUiHook - transaction.signRaw device-intent branching", () => {
   });
 });
 
-describe("useUiHook - message.sign device-intent branching", () => {
+describe("useUiHook - message.sign device-intent drawer", () => {
   const mockRequestDeviceIntentSignMessage = jest.fn();
   // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
   const account = { id: "js:2:ethereum:0xabc:", type: "Account" } as unknown as AccountLike;
@@ -529,7 +447,7 @@ describe("useUiHook - message.sign device-intent branching", () => {
     jest.clearAllMocks();
   });
 
-  function invokeMessageSign(deviceIntentSignFlag: DeviceIntentSignFlagOverride) {
+  function invokeMessageSign() {
     const onSuccess = jest.fn();
     const onError = jest.fn();
     const onCancel = jest.fn();
@@ -540,12 +458,7 @@ describe("useUiHook - message.sign device-intent branching", () => {
           requestDeviceIntentSign: jest.fn(),
           requestDeviceIntentSignMessage: mockRequestDeviceIntentSignMessage,
           requestDeviceIntentSignRaw: jest.fn(),
-        }),
-      {
-        overrideInitialState: withFlagOverrides({
-          llmWalletApiDeviceIntentSign: deviceIntentSignFlag,
-        }),
-      },
+        })
     );
     result.current["message.sign"]!({
       account,
@@ -559,21 +472,8 @@ describe("useUiHook - message.sign device-intent branching", () => {
     return { onSuccess, onError, onCancel };
   }
 
-  it("navigates to the SignMessage stack when the flag is disabled", () => {
-    invokeMessageSign({ enabled: false });
-
-    expect(mockNavigate).toHaveBeenCalledWith(
-      NavigatorName.SignMessage,
-      expect.objectContaining({ params: expect.objectContaining({ accountId: account.id }) }),
-    );
-    expect(mockRequestDeviceIntentSignMessage).not.toHaveBeenCalled();
-  });
-
-  it("requests the device-intent message drawer when the flag is enabled", () => {
-    const { onSuccess, onError, onCancel } = invokeMessageSign({
-      enabled: true,
-      params: { enabledManifestIds: ["test-app"] },
-    });
+  it("requests the device-intent message drawer", () => {
+    const { onSuccess, onError, onCancel } = invokeMessageSign();
 
     expect(mockRequestDeviceIntentSignMessage).toHaveBeenCalledWith(
       expect.objectContaining({

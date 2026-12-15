@@ -300,12 +300,6 @@
     "ticket": "LIVE-40913"
   },
   {
-    "path": "apps/ledger-live-mobile/src/screens/SignRawTransaction/",
-    "reason": "Mobile raw transaction sign screens until the wallet API server host moves to the feature platform",
-    "target": "@features/platform-wallet-api-server",
-    "ticket": "LIVE-40913"
-  },
-  {
     "path": "apps/ledger-live-desktop/src/renderer/modals/SignRawTransaction/",
     "reason": "Desktop raw transaction sign modal until the wallet API server host moves to the feature platform",
     "target": "@features/platform-wallet-api-server",

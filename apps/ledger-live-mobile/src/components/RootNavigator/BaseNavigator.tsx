@@ -112,7 +112,6 @@ import AnalyticsNavigator from "LLM/features/Analytics/Navigator";
 import OperationsHistoryNavigator from "LLM/features/OperationsHistory/Navigator";
 import FeesNavigator from "./FeesNavigator";
 import { getEarnScreenOptionsFromRouteParams } from "./getEarnScreenOptions";
-import SignRawTransactionNavigator from "./SignRawTransactionNavigator";
 import LiveAppModalScreen from "LLM/features/LiveAppModal";
 
 const Stack = createNativeStackNavigator<BaseNavigatorStackParamList, typeof BASE_NAVIGATOR_ID>();
@@ -352,16 +351,6 @@ export default function BaseNavigator() {
         <Stack.Screen
           name={NavigatorName.SignTransaction}
           component={SignTransactionNavigator}
-          options={{ headerShown: false }}
-          listeners={({ route }) => ({
-            beforeRemove: () => {
-              route.params.onError(new Error("Signature interrupted by user"));
-            },
-          })}
-        />
-        <Stack.Screen
-          name={NavigatorName.SignRawTransaction}
-          component={SignRawTransactionNavigator}
           options={{ headerShown: false }}
           listeners={({ route }) => ({
             beforeRemove: () => {
