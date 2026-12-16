@@ -1,9 +1,10 @@
 import React from "react";
 import { act, render, screen } from "@tests/test-renderer";
 import DesyncOverlay, { PlainOverlay } from "../components/DesyncOverlay";
+import { i18n } from "~/context/Locale";
 
 const productName = "Ledger Stax";
-const resyncMessage = "Connection with Ledger Stax lost. Trying to reconnect.";
+const resyncMessage = i18n.t("syncOnboarding.resyncOverlay.content", { productName });
 
 describe("DesyncOverlay", () => {
   it("should display the resync message when open", async () => {

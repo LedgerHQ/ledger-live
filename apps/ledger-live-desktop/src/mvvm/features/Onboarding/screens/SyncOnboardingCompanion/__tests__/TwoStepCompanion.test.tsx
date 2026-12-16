@@ -3,6 +3,7 @@ import { render, screen } from "tests/testSetup";
 import TwoStepCompanion from "../components/TwoStepCompanion";
 import { Step, StepKey } from "../hooks/useCompanionSteps";
 import { Flex } from "@ledgerhq/react-ui/index";
+import { t } from "~/renderer/i18n/init";
 
 jest.mock("../components/NewSeedPanel", () => {
   const NewSeedMock = () => <div data-testid="mock-new-seed-step"></div>;
@@ -19,6 +20,12 @@ const MockPinStep: Step = {
 
 const MockInstallStep = <Flex data-testid="mock-install-step" />;
 const mockHandleComplete = jest.fn();
+
+const copy = {
+  secureCrypto: t("syncOnboarding.manual.secureCryptoTitle"),
+  secureCryptoDone: t("syncOnboarding.manual.secureCryptoDoneTitle"),
+  firstStepDone: t("syncOnboarding.manual.titleFirstStepDone", { deviceName: "stax" }),
+};
 
 describe("TwoStepCompanion", () => {
   it("should show companion with first step open and second step closed", () => {
@@ -38,7 +45,7 @@ describe("TwoStepCompanion", () => {
     const firstStepTimeline = screen.getByTestId("mock-pin-step");
     const successStep = screen.queryByTestId("sync-onboarding-success-step");
     const secondStep = screen.queryByTestId("mock-new-seed-step");
-    const secondStepTitle = screen.getByText("Secure your crypto");
+    const secondStepTitle = screen.getByText(copy.secureCrypto);
 
     expect(firstStepTitle).toBeVisible();
     expect(firstStepTimeline).toBeVisible();
@@ -65,7 +72,7 @@ describe("TwoStepCompanion", () => {
     const successStep = screen.getByTestId("sync-onboarding-success-step");
     const successStepBackground = screen.getByTestId("success-background");
     const secondStep = screen.queryByTestId("mock-new-seed-step");
-    const secondStepTitle = screen.getByText("Secure your crypto");
+    const secondStepTitle = screen.getByText(copy.secureCrypto);
 
     expect(firstStepTitle).toBeNull();
     expect(firstStepTimeline).toBeNull();
@@ -89,11 +96,11 @@ describe("TwoStepCompanion", () => {
         />,
       );
 
-      const firstStepTitle = screen.getByText("Your stax is ready");
+      const firstStepTitle = screen.getByText(copy.firstStepDone);
       const firstStepTimeline = screen.queryByTestId("mock-pin-step");
       const successStep = screen.queryByTestId("sync-onboarding-success-step");
       const newSeedStep = screen.getByTestId("mock-new-seed-step");
-      const secondStepTitle = screen.getByText("Secure your crypto");
+      const secondStepTitle = screen.getByText(copy.secureCrypto);
 
       expect(firstStepTitle).toBeVisible();
       expect(firstStepTimeline).toBeNull();
@@ -115,11 +122,11 @@ describe("TwoStepCompanion", () => {
         />,
       );
 
-      const firstStepTitle = screen.getByText("Your stax is ready");
+      const firstStepTitle = screen.getByText(copy.firstStepDone);
       const firstStepTimeline = screen.queryByTestId("mock-pin-step");
       const successStep = screen.queryByTestId("sync-onboarding-success-step");
       const installStep = screen.getByTestId("mock-install-step");
-      const secondStepTitle = screen.getByText("Secure your crypto");
+      const secondStepTitle = screen.getByText(copy.secureCrypto);
 
       expect(firstStepTitle).toBeVisible();
       expect(firstStepTimeline).toBeNull();
@@ -142,11 +149,11 @@ describe("TwoStepCompanion", () => {
       />,
     );
 
-    const firstStepTitle = screen.getByText("Your stax is ready");
+    const firstStepTitle = screen.getByText(copy.firstStepDone);
     const firstStepTimeline = screen.queryByTestId("mock-pin-step");
     const successStep = screen.queryByTestId("sync-onboarding-success-step");
     const installStep = screen.queryByTestId("mock-install-step");
-    const secondStepTitle = screen.getByText("Your blockchain apps are installed.");
+    const secondStepTitle = screen.getByText(copy.secureCryptoDone);
 
     expect(firstStepTitle).toBeVisible();
     expect(firstStepTimeline).toBeNull();

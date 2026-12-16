@@ -2,26 +2,26 @@ import { track } from "@shared/analytics";
 import React from "react";
 import { Button } from "react-native";
 import { fireEvent, render, screen, waitFor, withFlagOverrides } from "@tests/test-renderer";
+import { i18n } from "~/context/Locale";
 import { useQ3WalletV4TourDrawerViewModel } from "../hooks/useQ3WalletV4TourDrawerViewModel";
 import { Q3WalletV4TourDrawer } from "../index";
 
 const SLIDES = [
   {
-    title: "A quick tour of the latest",
-    subtitle: "New ways to send, spend, earn, and more.",
+    title: i18n.t("q3WalletV4Tour.intro.title"),
+    subtitle: i18n.t("q3WalletV4Tour.intro.subTitle"),
   },
   {
-    title: "Say goodbye to long addresses",
-    subtitle: "Introducing Contacts. Save wallet addresses with names. Easy to find, easy to send.",
+    title: i18n.t("q3WalletV4Tour.contact.title"),
+    subtitle: i18n.t("q3WalletV4Tour.contact.subTitle"),
   },
   {
-    title: "Say hello to Pay",
-    subtitle:
-      "Pay contacts, request money, and get cashback with crypto card. Now, all via one tab.",
+    title: i18n.t("q3WalletV4Tour.pay.title"),
+    subtitle: i18n.t("q3WalletV4Tour.pay.subTitle"),
   },
   {
-    title: "Keep your crypto, finance your projects",
-    subtitle: "Borrow stablecoins using wrapped BTC as collateral via Yield.xyz powered by Morpho.",
+    title: i18n.t("q3WalletV4Tour.yield.title"),
+    subtitle: i18n.t("q3WalletV4Tour.yield.subTitle"),
   },
 ] as const;
 
@@ -84,7 +84,7 @@ describe("Q3WalletV4TourDrawer integration", () => {
 
     await waitFor(() => expect(screen.getByText(SLIDES[0].title)).toBeOnTheScreen());
 
-    await user.press(screen.getByRole("button", { name: "Take a look" }));
+    await user.press(screen.getByRole("button", { name: i18n.t("q3WalletV4Tour.cta.start") }));
   });
 
   it("should track Next with the Q3 variant", async () => {
@@ -94,7 +94,7 @@ describe("Q3WalletV4TourDrawer integration", () => {
     resizeScreenWidth();
     await waitFor(() => expect(screen.getByText(SLIDES[0].title)).toBeOnTheScreen());
 
-    await user.press(screen.getByRole("button", { name: "Take a look" }));
+    await user.press(screen.getByRole("button", { name: i18n.t("q3WalletV4Tour.cta.start") }));
 
     expect(track).toHaveBeenCalledWith("button_clicked", {
       button: "continue",
@@ -118,7 +118,7 @@ describe("Q3WalletV4TourDrawer integration", () => {
     resizeScreenWidth();
 
     const firstSlideTitle = await screen.findByText(SLIDES[0].title);
-    await user.press(screen.getByRole("button", { name: "All caught up" }));
+    await user.press(screen.getByRole("button", { name: i18n.t("q3WalletV4Tour.cta.done") }));
 
     expect(firstSlideTitle).not.toBeOnTheScreen();
 

@@ -7,7 +7,7 @@ import { usdcToken } from "@ledgerhq/live-common/modularDrawer/__mocks__/currenc
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type { Account, TokenAccount } from "@ledgerhq/types-live";
 import { track, trackPage } from "@shared/analytics";
-import { act, fireEvent, render, screen, withFlagOverrides } from "@tests/test-renderer";
+import { act, render, screen, withFlagOverrides } from "@tests/test-renderer";
 import { http, HttpResponse, server } from "@tests/server";
 import type { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
 import { BASE_NAVIGATOR_ID, NavigatorName, ScreenName } from "~/const";
@@ -121,7 +121,6 @@ function renderAccount(
 
 const tile = (id: string) => `${ACCOUNT_DETAIL_TEST_IDS.hero}-actions-${id}`;
 const moreItem = (id: string) => `${ACCOUNT_DETAIL_TEST_IDS.hero}-more-sheet-${id}`;
-const trackedNames = () => jest.mocked(track).mock.calls.map(([name]) => name);
 
 beforeEach(() => {
   server.use(
@@ -211,9 +210,9 @@ describe("AccountDetail tracking: quick actions", () => {
   });
 
   it("tracks the Swap tile as a quick action", async () => {
-    renderAccount(ethAccount);
+    const { user } = renderAccount(ethAccount);
 
-    fireEvent.press(await screen.findByTestId(tile("swap")));
+    await user.press(await screen.findByTestId(tile("swap")));
 
     expect(track).toHaveBeenCalledWith(
       ...buttonClicked({ button: "swap", page: "Account", buttonLocation: "quick_action" }),
@@ -230,15 +229,20 @@ describe("AccountDetail tracking: quick actions", () => {
     );
   });
 
-  it("sends nothing when an action of the More sheet is picked", async () => {
-    const { user } = renderAccount(ethAccount);
-    await user.press(await screen.findByTestId(tile("more")));
-    jest.mocked(track).mockClear();
+  it.each(["buy", "sell", "earn"])(
+    "tracks %s picked in the More sheet as a quick action",
+    async id => {
+      const { user } = renderAccount(ethAccount);
+      await user.press(await screen.findByTestId(tile("more")));
+      jest.mocked(track).mockClear();
 
-    await user.press(screen.getByTestId(moreItem("buy")));
+      await user.press(screen.getByTestId(moreItem(id)));
 
-    expect(trackedNames()).not.toContain("button_clicked");
-  });
+      expect(track).toHaveBeenCalledWith(
+        ...buttonClicked({ button: id, page: "Account", buttonLocation: "quick_action" }),
+      );
+    },
+  );
 });
 
 describe("AccountDetail tracking: transactions", () => {

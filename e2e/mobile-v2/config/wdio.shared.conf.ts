@@ -6,6 +6,7 @@ import path from "node:path";
 import { initBridge, closeBridge, getEnvs, getFlags } from "@e2e-mobile/bridge/server";
 import { SpeculosUtils } from "@e2e-mobile/utils/SpeculosUtils";
 import { releaseOrphanedSpeculos } from "@e2e-mobile/utils/SpeculosTrackingFile";
+import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 import {
   APPIUM_BIN,
   APPIUM_HOME,
@@ -114,7 +115,7 @@ export const baseConfig: WebdriverIO.Config = {
   // baseUrl: 'http://localhost:8080',
   //
   // Default timeout for all waitFor* commands.
-  waitforTimeout: 15_000,
+  waitforTimeout: TIMEOUT.medium,
   waitforInterval: 1_000,
   //
   // Default timeout in milliseconds for request

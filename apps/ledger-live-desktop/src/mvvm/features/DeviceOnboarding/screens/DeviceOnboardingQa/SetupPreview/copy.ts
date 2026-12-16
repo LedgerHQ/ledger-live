@@ -8,6 +8,7 @@ export const PREVIEW_COPY = {
   recoveryKey: "Recovery Key support",
   genuineCheck: "Genuine check",
   dialogOnTop: "Another dialog on top",
+  counterfeitWarning: "Counterfeit warning after the intro",
   on: "On",
   off: "Off",
   recoveryKeyOn: "Supported",

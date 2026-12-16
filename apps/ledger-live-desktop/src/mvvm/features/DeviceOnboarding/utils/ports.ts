@@ -43,7 +43,26 @@ export async function releaseTransport(transport: DeviceManagementKitTransport):
   if (activeDeviceSessionSubject.value?.transport === transport) {
     activeDeviceSessionSubject.next(null);
   }
-  await transport.dmk.disconnect({ sessionId: transport.sessionId });
+  await transport.dmk.disconnect({ sessionId: transport.sessionId }).catch(() => undefined);
+}
+
+/**
+ * Releases a connection rejected before it was opened. Only a session this host created is
+ * disconnected: a session another owner reused stays connected and published.
+ */
+export async function releaseUnopenedConnection(
+  connection: DeviceOnboardingConnection<Device>,
+): Promise<void> {
+  if (!hostCreatedSessionIds.delete(connection.sessionId)) return;
+  const published = activeDeviceSessionSubject.value;
+  if (published?.sessionId === connection.sessionId) {
+    if (published.transport instanceof DeviceManagementKitTransport) {
+      if (holders.has(published.transport)) return;
+      hostCreatedTransports.delete(published.transport);
+    }
+    activeDeviceSessionSubject.next(null);
+  }
+  await connection.dmk.disconnect({ sessionId: connection.sessionId }).catch(() => undefined);
 }
 
 export function createDeviceOnboardingPorts(
@@ -64,9 +83,9 @@ export function createDeviceOnboardingPorts(
           heldTransport = publishedTransport;
         } else {
           heldTransport = new DeviceManagementKitTransport(dmk, sessionId);
-          if (hostCreatedSessionIds.delete(sessionId)) markHostCreatedTransport(heldTransport);
           activeDeviceSessionSubject.next({ sessionId, transport: heldTransport });
         }
+        if (hostCreatedSessionIds.delete(sessionId)) markHostCreatedTransport(heldTransport);
         holders.set(heldTransport, owner);
 
         const deviceModelId = dmk.getConnectedDevice({ sessionId }).modelId;

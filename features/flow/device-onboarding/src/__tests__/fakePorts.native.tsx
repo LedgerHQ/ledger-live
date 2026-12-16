@@ -73,6 +73,8 @@ function isAtLeast(version: string, minimum: readonly number[]) {
  * Ports for tests. The app drawers show as small views with the same wording and buttons, so a test
  * can see which one opened and press its actions.
  */
+export const fakeUpdateSheetCopy = { close: "Close" } as const;
+
 export function createFakePorts(
   overrides: Partial<DeviceOnboardingFlowPorts> = {},
 ): DeviceOnboardingFlowPorts {
@@ -106,7 +108,7 @@ export function createFakePorts(
               onClose();
             }}
           >
-            <Text>Close</Text>
+            <Text>{fakeUpdateSheetCopy.close}</Text>
           </Pressable>
         </>
       ) : null,

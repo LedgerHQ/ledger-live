@@ -1,4 +1,4 @@
-import { Webview } from "@e2e-mobile/components/SwitchToWebview";
+import { Webview } from "@e2e-mobile/context/SwitchToWebview";
 
 declare global {
   namespace WebdriverIO {

@@ -7,6 +7,7 @@ import {
   accountsSlice,
   discoveredAccountsRegistered,
   discoveredAccountsSlice,
+  remoteAccountsAdded,
 } from "@domain/entity-account";
 import { computeAccountUUID } from "@domain/entity-account/descriptor";
 import { mockAddressAccountDescriptor } from "@domain/entity-account-descriptor/schema.mock";
@@ -86,6 +87,7 @@ function device(): DeviceConnectionResult {
 function renderFlow({
   onComplete = () => undefined,
   onCancel = () => undefined,
+  onAlreadyEmpty,
   add = async () => undefined,
   needsCompletion = () => false,
   complete = () => () => {
@@ -100,6 +102,7 @@ function renderFlow({
   readonly toDevice?: AddAccountFlowProps<undefined, "swap">["toDevice"];
   readonly onComplete?: AddAccountFlowProps<undefined, "swap">["onComplete"];
   readonly onCancel?: AddAccountFlowProps<undefined, "swap">["onCancel"];
+  readonly onAlreadyEmpty?: AddAccountFlowProps<undefined, "swap">["onAlreadyEmpty"];
   readonly add?: AddAccountFlowProps<undefined, "swap">["add"];
   readonly needsCompletion?: AddAccountFlowProps<undefined, "swap">["needsCompletion"];
   readonly complete?: AddAccountFlowProps<undefined, "swap">["complete"];
@@ -121,6 +124,7 @@ function renderFlow({
     toDevice,
     onComplete,
     onCancel,
+    onAlreadyEmpty,
     derive: () => () => {
       throw new Error("unused");
     },
@@ -1176,5 +1180,76 @@ describe("the add account tracking", () => {
 
       expect(track).not.toHaveBeenCalledWith("add_account_rejected_on_device", expect.anything());
     });
+  });
+});
+
+describe("the add account hand off of an account the wallet already holds empty", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockDiscovery.error = undefined;
+  });
+
+  function holdScannedAccount(store: ReturnType<typeof renderFlow>["store"]) {
+    const { account } = scannedAccount();
+    act(() => {
+      store.dispatch(
+        remoteAccountsAdded([
+          { accountUUID: computeAccountUUID(account.descriptor), descriptor: account.descriptor },
+        ]),
+      );
+    });
+    return account;
+  }
+
+  function endScan(result: ReturnType<typeof renderFlow>["result"]) {
+    publishScan(result);
+    act(() => {
+      result.current.scan?.intent.onJobComplete?.();
+    });
+  }
+
+  it("hands the held empty account to the app and ends the journey there", async () => {
+    const onAlreadyEmpty = jest.fn();
+    const onCancel = jest.fn();
+    const onComplete = jest.fn();
+    const { result, store, unmount } = renderFlow({ onAlreadyEmpty, onCancel, onComplete });
+    const account = holdScannedAccount(store);
+
+    endScan(result);
+
+    expect(onAlreadyEmpty).toHaveBeenCalledTimes(1);
+    expect(onAlreadyEmpty).toHaveBeenCalledWith(account.descriptor);
+    expect(result.current.view.visible).toBe(false);
+    expect(mockOperation.succeed).toHaveBeenCalledWith({ outcome: "already_empty_account" });
+    unmount();
+    await Promise.resolve();
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(onComplete).not.toHaveBeenCalled();
+  });
+
+  it("leaves the cannot add page to the app", () => {
+    const { result, store } = renderFlow({ onAlreadyEmpty: jest.fn() });
+    holdScannedAccount(store);
+
+    endScan(result);
+
+    expect(trackPage).not.toHaveBeenCalledWith(
+      expect.objectContaining({ category: TRACKING_NAMES.cannotAddPage }),
+      expect.anything(),
+    );
+  });
+
+  it("shows its own notice when the app does not take the hand off", () => {
+    const { result, store } = renderFlow();
+    holdScannedAccount(store);
+
+    endScan(result);
+
+    expect(result.current.view.visible).toBe(true);
+    expect(result.current.view.notice).toBeDefined();
+    expect(trackPage).toHaveBeenCalledWith(
+      expect.objectContaining({ category: TRACKING_NAMES.cannotAddPage }),
+      expect.anything(),
+    );
   });
 });

@@ -1,5 +1,7 @@
 import test from "tests/fixtures/mockServerDevice";
 import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
+import { isNewSettingsEnabled } from "tests/utils/featureFlagUtils";
+import { openSettingsWithDeviceLanguages } from "tests/utils/newSettingsUtils";
 import { deviceTagsWithoutLNS } from "tests/utils/tagsUtils";
 
 const TARGET_LANGUAGE = "german";
@@ -23,8 +25,12 @@ test.describe("My Ledger — device language prompt", () => {
       await app.mainNavigation.openMyLedger();
       await app.myLedger.waitForDashboard();
 
-      await app.mainNavigation.openSettings();
-      await app.settings.expectDeviceLanguagesLoaded();
+      if (await isNewSettingsEnabled(app.getPage())) {
+        await openSettingsWithDeviceLanguages(app);
+      } else {
+        await app.mainNavigation.openSettings();
+        await app.settings.expectDeviceLanguagesLoaded();
+      }
       await app.settings.changeLanguage(TARGET_LABEL);
       await app.settings.expectLanguageSelected(TARGET_LABEL);
 

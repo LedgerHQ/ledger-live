@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type {
   DeviceOnboardingExitReason,
   HostLogRow,
@@ -71,6 +72,12 @@ export interface DeviceOnboardingToolProps {
   /** True when a local override replaces the resolved flag. Absent on a host that does not edit it. */
   readonly isFeatureFlagOverridden?: boolean;
   readonly resetFeatureFlag?: () => void;
+  /**
+   * The dialogs of the OS update flow, mounted by the host. The run waits on them while the update
+   * asks for the device, so the tool cannot leave them out.
+   */
+  readonly updateDialogs?: ReactNode;
+  readonly forgetDevices?: () => void;
 }
 
 /** Each param is a switch, so only boolean params are listed. */

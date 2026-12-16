@@ -271,7 +271,7 @@ describe("Debug hub with newSettings on", () => {
   it("lists the desktop tools of Features and flows", () => {
     renderDebug({ route: "/settings/debug/featuresAndFlows" });
 
-    expect(screen.getByText("(15)")).toBeVisible();
+    expect(screen.getByText("(16)")).toBeVisible();
     [
       "Product and release tours",
       "Install set of apps",
@@ -324,6 +324,7 @@ describe("Debug hub with newSettings on", () => {
     ["startTour", "Product and release tours", "Q2 Tour"],
     ["lottie", "Lotties", "Showing 'enterPinCode'"],
     ["deviceIntentExecutor", "Device Intent Executor", "Orchestration mode"],
+    ["connectNewDevice", "Connect new device", "Mount ConnectNewDevice"],
     ["infoState", "Info state playground", "Open tone cycle preview"],
     ["deviceActionContent", "Device action content playground", "Device tag: On"],
     ["largeScreenUpsell", "Large-screen upsell", "Will it show?"],
@@ -425,15 +426,6 @@ describe("Debug hub with newSettings on", () => {
     expect(screen.getByTestId("settings-debug-entry-featureFlags")).toBeVisible();
     expect(screen.queryByTestId("settings-debug-section-featuresAndFlows")).toBeNull();
     expect(screen.queryByTestId("settings-debug-entry-snackbars")).toBeNull();
-  });
-
-  it("opens the Developer page from an entry that has no screen of its own", async () => {
-    const { user } = renderDebug({ route: "/settings/debug/configuration" });
-
-    await user.click(screen.getByTestId("settings-debug-entry-moreConfiguration"));
-
-    expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/developer");
-    expect(screen.queryByText("Legacy settings")).not.toBeInTheDocument();
   });
 });
 
@@ -663,6 +655,24 @@ describe("Configuration rows moved from the Experimental settings", () => {
     await user.click(screen.getByTestId("settings-debug-network-logs-toggle"));
 
     expect(getEnv("ENABLE_NETWORK_LOGS")).toBe(true);
+  });
+
+  it("hides My Ledger provider in Configuration and search when hideMyLedgerProvider is true", async () => {
+    const flagOverrides = {
+      newSettings: { enabled: true, params: { hideMyLedgerProvider: true } },
+    };
+    const { user } = renderDebug({ flagOverrides });
+
+    await user.type(screen.getByTestId("settings-debug-search"), "provider");
+
+    expect(screen.queryByText("My Ledger provider")).not.toBeInTheDocument();
+    expect(screen.getByTestId("settings-debug-search-empty")).toBeVisible();
+
+    await user.clear(screen.getByTestId("settings-debug-search"));
+    await user.click(screen.getByTestId("settings-debug-section-configuration"));
+
+    expect(screen.queryByText("My Ledger provider")).not.toBeInTheDocument();
+    expect(screen.getByText("Enable network logs")).toBeVisible();
   });
 });
 

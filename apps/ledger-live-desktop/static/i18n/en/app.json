@@ -3102,11 +3102,12 @@
       "title": "Approve network fees sponsoring",
       "crafting": "Preparing energy rental…",
       "submitting": "Submitting energy rental payment…",
-      "terms": "By signing this transaction, you agree to <0>{{provider}}'s Terms and Conditions</0>."
+      "terms": "By signing this transaction, you agree to {{provider}}'s <0>Terms and Conditions</0>."
     },
     "sponsoredTransferSignature": {
       "title": "Confirm transfer"
     },
+    "stepRange": "Step {{currentStep}} of {{totalSteps}}",
     "sponsoredPolling": {
       "title": "Your energy is being delivered",
       "waiting": "This may take up to 2 minutes.",
@@ -3195,6 +3196,10 @@
     "no": "I prefer not to"
   },
   "deviceOnboarding": {
+    "connection": {
+      "connecting": "Connecting to your device",
+      "failed": "Connection failed"
+    },
     "karaoke": {
       "clickToContinue": "Click to continue",
       "intro": {
@@ -3258,6 +3263,11 @@
       "goBack": "No, go back"
     },
     "quitConfirmation": {
+      "title": "Pause setup now?",
+      "description": "Any unsaved progress on this step will be lost.",
+      "restart": "You'll need to restart from {{step}} next time.",
+      "leave": "Leave",
+      "continue": "Continue setup",
       "steps": {
         "intro": "Introduction",
         "checks": "Genuine & OS check",
@@ -3279,6 +3289,18 @@
           "description": "Make sure your {{productName}} is on, unlocked, and connected via USB, then try again.",
           "retryCta": "Try again",
           "helpCta": "Get help"
+        }
+      },
+      "updateOffer": {
+        "title": "Ledger OS update is ready",
+        "versions": "OS {{current}} → OS {{available}}",
+        "description": "A quick update gives you the latest security improvements, new features, and a smoother experience.",
+        "updateCta": "Update Ledger OS™",
+        "skip": {
+          "title": "Skip this Ledger OS update?",
+          "description": "Without this update, you won’t benefit from the latest security fixes and improvements.",
+          "updateCta": "Update now",
+          "skipCta": "Skip anyway"
         }
       },
       "info": {
@@ -3430,6 +3452,13 @@
     "header": "Account allocation ({{count}})"
   },
   "earlySecurityCheck": {
+    "firmwareUpdateAvailableDrawer": {
+      "title": "{{productName}} OS update available",
+      "description": "Update your {{productName}} to benefit from the latest security and functionality.",
+      "descriptionVersion": "Version {{firmwareVersion}}",
+      "updateCta": "Update now",
+      "seeWhatsInUpdateCta": "See what's in the update"
+    },
     "genuineCheckErrorDrawer": {
       "title": "Ledger Genuine Check error",
       "description": "An error occurred while running the Ledger Genuine Check on {{productName}}.",
@@ -3507,7 +3536,9 @@
           "validator": {
             "title": "Staking Providers"
           },
-          "connectDevice": { "title": "Device" },
+          "connectDevice": {
+            "title": "Device"
+          },
           "confirmation": {
             "title": "Confirmation",
             "success": {
@@ -5878,34 +5909,26 @@
       },
       "filterTokenOperationsZeroAmount": {
         "title": "Hide transactions if value is 0",
-        "description": "Hiding transactions without value can prevent some potential address poisoning attacks on Eth, Polygon, BSC, Tron..."
+        "description": "Hiding transactions can prevent address poisoning attacks."
       },
       "hiddenTokens": {
         "title": "Hidden assets",
-        "description": "You can hide assets by going to the parent account then right-clicking on the asset and selecting 'Hide token'.",
+        "description": "You can select an asset, click on the three vertical dots and select 'Hide from portfolio'.",
         "manage": "Manage",
         "sheetTitle": "Hidden assets",
-        "sheetDescription": "Remove an asset to display it in Ledger Wallet.",
+        "sheetDescription": "Unhide an asset to display it in Ledger Wallet.",
         "empty": "You have no hidden assets.",
         "showToken": "Show {{token}}"
       },
-      "cryptoAssets": {
-        "title": "Crypto assets",
-        "description": "Select a crypto asset to edit its settings.",
-        "placeholder": "Select crypto asset",
-        "searchPlaceholder": "Search crypto assets",
-        "empty": "No crypto asset found",
-        "noSettings": "No settings for this asset"
-      },
-      "cryptoAssetConfirmations": {
-        "title": "Number of confirmations",
-        "description": "Set the number of network confirmations for a transaction to be marked as confirmed.",
-        "decrease": "Decrease the number of confirmations",
-        "increase": "Increase the number of confirmations"
-      },
-      "cryptoAssetUnit": {
-        "title": "Unit",
-        "description": "Choose the unit to be used"
+      "assetSettings": {
+        "title": "Asset settings",
+        "description": "Manage units and number of network confirmations.",
+        "listDescription": "Select an asset to manage its settings",
+        "sheetTitle": "{{asset}} settings",
+        "confirmations": "Number of confirmation",
+        "confirmationsHint": "Enter a whole number between {{min}} and {{max}}.",
+        "unit": "Unit",
+        "confirm": "Confirm"
       }
     },
     "security": {
@@ -6154,7 +6177,48 @@
       },
       "analyticsConsole": {
         "title": "Allow analytics console",
-        "description": "Display and allow opening analytics console."
+        "description": "Display and allow opening analytics console.",
+        "headerTitle": "Analytics",
+        "searchPlaceholder": "Search events or properties...",
+        "clearEvents": "Clear events",
+        "closeConsole": "Close console",
+        "extraProps": "Extra props",
+        "extraPropsAriaLabel": "Show extra properties",
+        "hideSync": "Hide Sync",
+        "hideSyncAriaLabel": "Hide Sync events",
+        "hideSyncInfoAriaLabel": "About Hide Sync",
+        "hideSyncTooltip": "Hides Sync events (names starting with \"Sync\") to keep the feed focused on user actions.",
+        "sourceFilterAriaLabel": "Filter events by source",
+        "sources": {
+          "all": "All",
+          "wallet": "Wallet",
+          "walletApps": "Apps"
+        },
+        "empty": {
+          "noEventsTitle": "No events yet",
+          "noEventsDescription": "Interact with the app to see analytics events here.",
+          "noMatchingTitle": "No matching events"
+        },
+        "actions": {
+          "togglePosition": "Move console to opposite side",
+          "toggleVisibility": "Toggle analytics console"
+        },
+        "trackingStatus": {
+          "label": "Tracking:",
+          "enabled": "Enabled",
+          "disabled": "Disabled",
+          "disabledWithReason": "Disabled ({{reason}})"
+        },
+        "visibility": {
+          "pill": "Analytics console: {{mode}}",
+          "hidden": "Hidden",
+          "opaque": "Opaque",
+          "transparent": "Transparent"
+        },
+        "event": {
+          "copy": "Copy event",
+          "copied": "Event copied"
+        }
       },
       "themeToggle": {
         "title": "Theme toggle",
@@ -6201,6 +6265,10 @@
         "tester": "Custom lock-screen tester",
         "launch": "Test lock screen",
         "assets": "Graphical assets"
+      },
+      "hideExperimentalHeader": {
+        "title": "Hide Developer mode banner",
+        "description": "Hide the banner shown when experimental features are active."
       },
       "jsThreadMonitor": {
         "title": "JS thread monitor",
@@ -6474,6 +6542,7 @@
         "payContactSuccess": "Pay contact success",
         "sendSuccess": "Send success",
         "deviceIntentExecutor": "Device Intent Executor",
+        "connectNewDevice": "Connect new device",
         "infoState": "Info state playground",
         "deviceActionContent": "Device action content playground",
         "deviceOnboarding": "Device onboarding",
@@ -6496,7 +6565,6 @@
         "appToggles": "App toggles",
         "env": "Environment variables",
         "coinConfig": "Coin config",
-        "moreConfiguration": "More configuration",
         "mockServer": "Mock server",
         "httpTransport": "HTTP transport",
         "logs": "Logs",
@@ -6507,8 +6575,7 @@
         "bluetoothAndLocation": "Bluetooth and location",
         "cameraPermission": "Camera permission",
         "startupPerformance": "Startup performance",
-        "mockAccounts": "Generate mock accounts",
-        "mockAccountsByType": "Mock accounts by type"
+        "mockAccounts": "Generate mock accounts"
       }
     },
     "developer": {
@@ -6524,8 +6591,6 @@
       "userId": "User ID",
       "debugApps": "Allow debug apps",
       "debugAppsDesc": "Display and allow opening debug tagged platform apps.",
-      "debugReactQuery": "Allow debug ReactQuery",
-      "debugReactQueryDesc": "Display and allow opening debug ReactQuery console.",
       "exchangeDeveloperMode": {
         "title": "Exchange Dev Mode",
         "desc": "Add exchange provider's info",
@@ -7085,6 +7150,12 @@
     }
   },
   "onboarding": {
+    "firmwareRecovery": {
+      "lookupFailed": {
+        "title": "We could not check your firmware",
+        "description": "Check your internet connection, then try again to resume the update on your Ledger."
+      }
+    },
     "drawers": {
       "pinHelp": {
         "title": "Secure your PIN",
@@ -8490,18 +8561,11 @@
       "title": "Sorry, insufficient funds to cover fees",
       "description": "Please make sure the account has enough funds."
     },
-    "NotEnoughBalanceSwap": {
-      "title": "Sorry, insufficient balance including network fees. Adjust amount or verify balance.",
-      "description": "Please make sure the account has enough funds."
-    },
     "NotEnoughBalanceBecauseDestinationNotCreated": {
       "title": "Recipient address is inactive. Send at least {{minimalAmount}} to activate it"
     },
     "NotEnoughGas": {
       "title": "You need {{fees}} {{ticker}} in your account to pay for transaction fees on the {{cryptoName}} network.  <link0>Buy {{ticker}}</link0> or deposit more into your account."
-    },
-    "NotEnoughGasSwap": {
-      "title": "You need {{fees}} {{ticker}} for network fees to swap as you are on {{cryptoName}} network. <link0>Buy {{ticker}}</link0>"
     },
     "TronEmptyAccount": {
       "title": "You first need to send at least 0.1 TRX to this address to enable TRC20 token reception. <link0>Learn more </link0>"
@@ -9073,9 +9137,6 @@
     },
     "SwapExchangeRateAmountTooHigh": {
       "title": "Amount must be less than {{maxAmountFromFormatted}}"
-    },
-    "SwapExchangeRateAmountTooLowOrTooHigh": {
-      "title": "Amount unavailable. Please adjust value."
     },
     "PolkadotElectionClosed": {
       "title": "Validators election must be closed"
@@ -10222,7 +10283,10 @@
       "disclaimer": "Add or remove apps at any time from Ledger Wallet.",
       "skippedInfo": "Some apps aren’t available. They are yet to be developed for {{ productName }}.",
       "skipped": "Not yet available for {{ productName }}",
-      "app": "{{appName}} app"
+      "app": "{{appName}} app",
+      "queued": "Queued",
+      "installing": "Installing...",
+      "installed": "Installed"
     },
     "cancelled": {
       "title": "App installation was cancelled on {{productName}}",
@@ -10870,6 +10934,14 @@
       "cta": "Trade"
     }
   },
+  "assetDetailNews": {
+    "title": "News",
+    "timeAgo": {
+      "minutes": "{{count}}m ago",
+      "hours": "{{count}}h ago",
+      "days": "{{count}}d ago"
+    }
+  },
   "servicesEntryPoints": {
     "perps": {
       "title": "Perps",
@@ -10988,13 +11060,6 @@
   },
   "stocks": {
     "explore": "Explore all"
-  },
-  "nftEntryPoint": {
-    "title": "NFT (Non Fungible Tokens)",
-    "entry": {
-      "magiceden": "Magic Eden",
-      "opensea": "OpenSea"
-    }
   },
   "topBar": {
     "searchPlaceholder": "Search assets",
@@ -11458,7 +11523,9 @@
             "info": "This claims all ALEO whose unbonding period has elapsed back to your account.",
             "claimableAmountLabel": "Claimable amount"
           },
-          "connectDevice": { "title": "Device" },
+          "connectDevice": {
+            "title": "Device"
+          },
           "confirmation": {
             "title": "Confirmation",
             "success": {
@@ -11899,6 +11966,16 @@
       "add": "Add"
     }
   },
+  "assetDetailAbout": {
+    "title": "About",
+    "showMore": "Show more",
+    "showLess": "Show less",
+    "links": {
+      "website": "Website",
+      "twitter": "X (Twitter)",
+      "whitepaper": "White paper"
+    }
+  },
   "assetDetails": {
     "header": {
       "optionsMenu": "Asset options",
@@ -11981,6 +12058,7 @@
     },
     "actions": {
       "cancelOsUpdate": "Cancel OS update",
+      "continueOsUpdate": "Continue OS update",
       "close": "Close",
       "finish": "Finish"
     },
@@ -12083,6 +12161,11 @@
       "description": "Secure connection is mandatory to continue updating your {{productName}}.",
       "retry": "Retry secure connection",
       "cancel": "Cancel secure connection"
+    },
+    "deprecatedApps": {
+      "title": "Some apps will be removed",
+      "description": "These apps are no longer <bold>maintained</bold>, so they won’t be <bold>accessible</bold> from your {{productName}} after this update:",
+      "confirmation": "Before you continue, make sure you’ll still be able to access these apps another way."
     },
     "installFirmwareRefused": {
       "title": "OS update installation cancelled on {{productName}}",
@@ -12209,7 +12292,7 @@
         "connectionError": {
           "errors": {
             "unknown": {
-              "title": "Pairing unsuccessful",
+              "title": "Connection failed",
               "description": "Please try again.",
               "tip": "Make sure your device is unlocked.",
               "cta": {
@@ -12681,10 +12764,10 @@
     "actions": {
       "earnMore": "Earn more",
       "deactivate": "Deactivate",
-      "withdraw": "Withdraw"
+      "withdraw": "Withdraw",
+      "deactivationOngoing": "Deactivation ongoing"
     },
     "notice": {
-      "deactivating": "Deactivation in progress. You can withdraw your {{ticker}} once it is complete.",
       "missingAuthority": "You can't change this position from this account. Another wallet may control it, or a lockup may apply.",
       "updating": "This position is updating. Some details may be out of date."
     },
@@ -12734,5 +12817,29 @@
     "error": "Unable to load analytics. Please try again.",
     "unavailable": "Data is not available for this selection.",
     "noResults": "No results"
+  },
+  "walletApiSignMessage": {
+    "sign": {
+      "title": "Continue on your {{productName}}",
+      "description": "Follow the instructions displayed on your Secure\u00a0Screen",
+      "cancelled": {
+        "title": "Operation rejected on device",
+        "close": "Close",
+        "retry": "Retry"
+      }
+    }
+  },
+  "walletApiSignTransaction": {
+    "sign": {
+      "title": "Continue on your {{productName}}",
+      "description": "Follow the instructions displayed on your Secure\u00a0Screen",
+      "termsAndConditions": "By signing this transaction, you accept <0>{{appName}}'s terms of use</0>.",
+      "termsAndConditionsWithPrivacy": "By signing this transaction, you accept <0>{{appName}}'s terms of use</0> and <1>Privacy Policy</1>.",
+      "cancelled": {
+        "title": "Operation rejected on device",
+        "close": "Close",
+        "retry": "Retry"
+      }
+    }
   }
 }

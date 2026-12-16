@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from "react";
-import type { SettingsRowProps } from "@features/flow-settings";
+import { useIsSettingHidden, type SettingsRowProps } from "@features/flow-settings";
 import type { SettingsDebugLabels } from "../copy/useSettingsDebugLabels";
 import type { SettingsDebugRowId } from "../model/debugVocabulary";
 import type { SettingsDebugPort } from "../ports";
@@ -26,6 +26,7 @@ export function useEnvDebugRows(
     },
     setValue,
   } = port;
+  const isMyLedgerProviderHidden = useIsSettingHidden("myLedgerProvider");
 
   const onToggleExtendedAccountSearch = useCallback(
     (value: boolean) => setValue({ key: "extendedAccountSearch", value }),
@@ -69,21 +70,26 @@ export function useEnvDebugRows(
               testID: "settings-debug-extended-account-search",
             },
           ]),
-      {
-        id: "forceProvider",
-        title: labels.forceProvider.title,
-        description: labels.forceProvider.description,
-        trailing: {
-          type: "stepper",
-          value: forceProvider,
-          min: FIRST_PROVIDER,
-          max: LAST_PROVIDER,
-          onValueChange: onChangeForceProvider,
-          decrementLabel: labels.stepper.decrease,
-          incrementLabel: labels.stepper.increase,
-        },
-        testID: "settings-debug-force-provider",
-      },
+      ...(isMyLedgerProviderHidden
+        ? []
+        : [
+            {
+              id: "forceProvider" as const,
+              title: labels.forceProvider.title,
+              description: labels.forceProvider.description,
+              trailing: {
+                type: "stepper" as const,
+                value: forceProvider,
+                min: FIRST_PROVIDER,
+                max: LAST_PROVIDER,
+                onValueChange: onChangeForceProvider,
+                decrementLabel: labels.stepper.decrease,
+                incrementLabel: labels.stepper.increase,
+              },
+              settingId: "myLedgerProvider" as const,
+              testID: "settings-debug-force-provider",
+            },
+          ]),
       {
         id: "eip1559MinimumFeesGate",
         title: labels.eip1559MinimumFeesGate.title,
@@ -137,6 +143,7 @@ export function useEnvDebugRows(
     [
       labels,
       extendedAccountSearch,
+      isMyLedgerProviderHidden,
       forceProvider,
       eip1559MinimumFeesGate,
       eip1559PriorityFeeLowerGate,

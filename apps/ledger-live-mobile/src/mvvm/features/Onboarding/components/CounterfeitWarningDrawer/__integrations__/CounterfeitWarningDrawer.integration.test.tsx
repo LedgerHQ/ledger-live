@@ -4,8 +4,12 @@ import { Linking } from "react-native";
 import { DeviceModelId } from "@ledgerhq/devices";
 import { render, screen, waitFor } from "@tests/test-renderer";
 import { urls } from "~/utils/urls";
+import { i18n } from "~/context/Locale";
 import CounterfeitWarningDrawer from "..";
 import { COUNTERFEIT_WARNING_BUTTON, COUNTERFEIT_WARNING_PAGE } from "../analytics";
+
+const primaryCta = i18n.t("onboarding.counterfeitWarning.cta.primary");
+const secondaryCta = i18n.t("onboarding.counterfeitWarning.cta.secondary");
 
 const analyticsPayload = {
   deviceModelId: DeviceModelId.nanoX,
@@ -45,7 +49,7 @@ describe("CounterfeitWarningDrawer Integration", () => {
       renderDrawer(true);
 
       await waitFor(() => {
-        expect(screen.getByText("Before you start")).toBeVisible();
+        expect(screen.getByText(i18n.t("onboarding.counterfeitWarning.title"))).toBeVisible();
       });
     });
 
@@ -60,14 +64,14 @@ describe("CounterfeitWarningDrawer Integration", () => {
       const { user, onProceed } = renderDrawer(true);
 
       await waitFor(() => {
-        expect(screen.getByText("Continue setup")).toBeVisible();
+        expect(screen.getByText(primaryCta)).toBeVisible();
       });
       expect(track).toHaveBeenCalledWith("page_viewed", {
         ...analyticsPayload,
         page: COUNTERFEIT_WARNING_PAGE,
       });
 
-      await user.press(screen.getByText("Continue setup"));
+      await user.press(screen.getByText(primaryCta));
       expect(track).toHaveBeenCalledWith("button_clicked", {
         ...analyticsPayload,
         button: COUNTERFEIT_WARNING_BUTTON.continueSetup,
@@ -80,10 +84,10 @@ describe("CounterfeitWarningDrawer Integration", () => {
       const { user } = renderDrawer(true);
 
       await waitFor(() => {
-        expect(screen.getByText("Learn more")).toBeVisible();
+        expect(screen.getByText(secondaryCta)).toBeVisible();
       });
 
-      await user.press(screen.getByText("Learn more"));
+      await user.press(screen.getByText(secondaryCta));
       expect(track).toHaveBeenCalledWith("button_clicked", {
         ...analyticsPayload,
         button: COUNTERFEIT_WARNING_BUTTON.learnMore,

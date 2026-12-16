@@ -1,6 +1,7 @@
 import { track } from "@shared/analytics";
 import React, { useEffect } from "react";
 import { View } from "react-native";
+import type { ExecutorState } from "@features/platform-device-intent";
 import {
   DeviceIntentExecutor,
   type InitializationInput,
@@ -20,6 +21,7 @@ type SignatureScreenViewProps = Readonly<{
   deviceInitializationInput: InitializationInput;
   signatureIntent: SignTransactionIntent<SignatureExtraProps>;
   intentExtraProps: SignatureExtraProps;
+  onExecutorStateChanged: (executorState: ExecutorState) => void;
   onIntentJobStateChanged: (jobState: SignTransactionIntentJobState) => void;
   onIntentJobError: (error: unknown) => void;
   onUserCancel: () => void;
@@ -29,6 +31,7 @@ export function SignatureScreenView({
   deviceInitializationInput,
   signatureIntent,
   intentExtraProps,
+  onExecutorStateChanged,
   onIntentJobStateChanged,
   onIntentJobError,
   onUserCancel,
@@ -55,7 +58,7 @@ export function SignatureScreenView({
         deviceInitializationInput={deviceInitializationInput}
         intent={signatureIntent}
         intentComponentExtraProps={intentExtraProps}
-        onExecutorStateChanged={noop}
+        onExecutorStateChanged={onExecutorStateChanged}
         onIntentJobStateChanged={onIntentJobStateChanged}
         onIntentJobComplete={noop}
         onIntentJobError={onIntentJobError}

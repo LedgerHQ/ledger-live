@@ -159,12 +159,16 @@ describe("LargeMoverLandingPage Integration Tests", () => {
     expect(await screen.findByText("BTC")).toBeOnTheScreen();
     expect(screen.queryByText("ETH")).toBeNull();
 
-    expect(screen.getByRole("adjustable")).toHaveAccessibilityValue({ text: "1 of 3" });
+    expect(screen.getByRole("adjustable")).toHaveAccessibilityValue({
+      text: i18n.t("largeMover.coinPosition", { position: 1, total: 3 }),
+    });
 
     adjustCoin("Bitcoin", "increment");
     expect(await screen.findByText("ETH")).toBeOnTheScreen();
     expect(screen.queryByText("BTC")).toBeNull();
-    expect(screen.getByRole("adjustable")).toHaveAccessibilityValue({ text: "2 of 3" });
+    expect(screen.getByRole("adjustable")).toHaveAccessibilityValue({
+      text: i18n.t("largeMover.coinPosition", { position: 2, total: 3 }),
+    });
 
     adjustCoin("Ethereum", "decrement");
     expect(await screen.findByText("BTC")).toBeOnTheScreen();

@@ -1,23 +1,24 @@
 import React from "react";
-import type { MemberCredentials, TrustchainResult } from "@ledgerhq/ledger-key-ring-protocol/types";
+import { mockKeyRingTreeRecord } from "@domain/entity-key-ring/schema.mock";
+import type { KeyRingActivation } from "@features/platform-key-ring";
+import { keyRingTreeUpdateFixture } from "@features/platform-key-ring/testing";
 import { act, render, renderHook, withFlagOverrides } from "tests/testSetup";
 import { useLedgerSyncActivation } from "./useLedgerSyncActivation";
 
 type RunHandlers = {
-  onResult: (result: TrustchainResult) => void;
+  onResult: (result: KeyRingActivation) => void;
   onJobStateChanged: (jobState: { type: string }) => void;
 };
 
-const credentials = { pubkey: "pubkey", privatekey: "privatekey" } as MemberCredentials;
-const trustchainResult = {
-  type: "created",
-  trustchain: { rootId: "rootId", applicationPath: "path", walletSyncEncryptionKey: "key" },
-} as unknown as TrustchainResult;
+const activation: KeyRingActivation = {
+  outcome: "created",
+  tree: keyRingTreeUpdateFixture(mockKeyRingTreeRecord()),
+};
 
 let handlers: RunHandlers | null = null;
 let userCancel: (() => void) | null = null;
 let runMountCount = 0;
-let mockCredentials: MemberCredentials | null = credentials;
+let mockHasMemberKey = true;
 let mockVisualPending = false;
 const mockTrackActivated = jest.fn();
 
@@ -28,8 +29,9 @@ jest.mock("@features/platform-device-intent", () => ({
   },
 }));
 
-jest.mock("@features/platform-intent-wallet-sync", () => ({
-  acceptLedgerSyncResult: (action: unknown) => (dispatch: (action: unknown) => void) => {
+jest.mock("@features/platform-key-ring", () => ({
+  ...jest.requireActual("@features/platform-key-ring"),
+  acceptKeyRingResult: (action: unknown) => (dispatch: (action: unknown) => void) => {
     dispatch(action);
     return true;
   },
@@ -56,11 +58,11 @@ jest.mock("LLD/features/WalletSync/deviceIntents/addMemberIntent/intentLWDDefini
 jest.mock("LLD/features/WalletSync/deviceIntents/ledgerSyncResultOrder", () => ({
   ledgerSyncResultOrder: {},
 }));
-jest.mock("LLD/features/WalletSync/deviceIntents/useCreateSessionSdk", () => ({
-  useCreateSessionSdk: () => jest.fn(),
+jest.mock("LLD/features/WalletSync/hooks/useKeyRingClient", () => ({
+  useKeyRingClient: () => ({}),
 }));
 jest.mock("LLD/features/WalletSync/hooks/useInitMemberCredentials", () => ({
-  useInitMemberCredentials: () => ({ memberCredentials: mockCredentials }),
+  useInitMemberCredentials: () => ({ hasMemberKey: mockHasMemberKey }),
 }));
 jest.mock("LLD/features/WalletSync/hooks/useOnTrustchainJoined", () => ({
   trackLedgerSyncActivated: () => mockTrackActivated(),
@@ -86,7 +88,7 @@ describe("useLedgerSyncActivation", () => {
     handlers = null;
     userCancel = null;
     runMountCount = 0;
-    mockCredentials = credentials;
+    mockHasMemberKey = true;
     mockVisualPending = false;
   });
 
@@ -118,7 +120,7 @@ describe("useLedgerSyncActivation", () => {
     act(() => result.current.start());
     render(<>{result.current.activationRun}</>);
 
-    act(() => handlers?.onResult(trustchainResult));
+    act(() => handlers?.onResult(activation));
 
     expect(result.current.status).toBe("synchronizing");
     expect(result.current.activationRun).toBeNull();
@@ -136,7 +138,7 @@ describe("useLedgerSyncActivation", () => {
     act(() => result.current.start());
     render(<>{result.current.activationRun}</>);
 
-    act(() => handlers?.onResult(trustchainResult));
+    act(() => handlers?.onResult(activation));
     act(() => {
       jest.advanceTimersByTime(1500);
     });
@@ -154,7 +156,7 @@ describe("useLedgerSyncActivation", () => {
     const { result, rerender } = renderActivation();
     act(() => result.current.start());
     render(<>{result.current.activationRun}</>);
-    act(() => handlers?.onResult(trustchainResult));
+    act(() => handlers?.onResult(activation));
     act(() => {
       jest.advanceTimersByTime(SETTLE_MS);
     });
@@ -172,7 +174,7 @@ describe("useLedgerSyncActivation", () => {
     act(() => result.current.start());
     render(<>{result.current.activationRun}</>);
 
-    act(() => handlers?.onResult(trustchainResult));
+    act(() => handlers?.onResult(activation));
     act(() => {
       jest.advanceTimersByTime(SETTLE_MS);
     });
@@ -185,8 +187,8 @@ describe("useLedgerSyncActivation", () => {
     act(() => result.current.start());
     render(<>{result.current.activationRun}</>);
 
-    act(() => handlers?.onResult(trustchainResult));
-    act(() => handlers?.onResult(trustchainResult));
+    act(() => handlers?.onResult(activation));
+    act(() => handlers?.onResult(activation));
 
     expect(mockTrackActivated).toHaveBeenCalledTimes(1);
   });
@@ -235,8 +237,8 @@ describe("useLedgerSyncActivation", () => {
     expect(result.current.activationRun).not.toBeNull();
   });
 
-  it("waits for the member credentials before mounting the run", () => {
-    mockCredentials = null;
+  it("waits for the member key before mounting the run", () => {
+    mockHasMemberKey = false;
     const { result } = renderActivation();
 
     act(() => result.current.start());

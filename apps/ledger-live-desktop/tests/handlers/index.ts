@@ -1,4 +1,5 @@
 import MarketHandlers from "./market";
+import MarketAssetNewsHandlers from "./marketAssetNews";
 import CryptoIconsHandlers from "./cryptoIcons";
 import CounterValuesHandlers from "./countervalues";
 import CurrencyFiatHandlers from "./currencyFiat";
@@ -12,6 +13,7 @@ import LedgerSyncHandlers from "./ledgerSync";
 
 export default [
   ...MarketHandlers,
+  ...MarketAssetNewsHandlers,
   ...ConcordiumHandlers,
   ...CryptoIconsHandlers,
   ...CounterValuesHandlers,

@@ -8,8 +8,10 @@ import {
 } from "react-native";
 import Config from "react-native-config";
 import { HeaderHeightContext } from "@react-navigation/elements";
-import { HEIGHT as ExperimentalHeaderHeight } from "~/screens/Settings/Experimental/ExperimentalHeader";
-import { useExperimental } from "../experimental";
+import {
+  HEIGHT as ExperimentalHeaderHeight,
+  useIsExperimentalHeaderVisible,
+} from "LLM/features/Settings/components/ExperimentalHeader";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { shouldUseKeyboardAvoidance } from "~/logic/keyboardVisible";
 
@@ -27,7 +29,7 @@ const KeyboardView = React.memo<Props>(
     children,
     behavior,
   }: Props) => {
-    const isExperimental = useExperimental();
+    const isExperimental = useIsExperimentalHeaderVisible();
     const headerHeight = React.useContext(HeaderHeightContext) ?? 0;
     const [isKeyboardVisible, setIsKeyboardVisible] = React.useState(false);
     const isKeyboardAvoidanceEnabled = shouldUseKeyboardAvoidance(Platform.OS, Platform.Version);
