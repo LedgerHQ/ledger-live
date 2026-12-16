@@ -13,25 +13,7 @@ import {
   ensurePrebuiltWda,
 } from "@e2e-mobile/utils/AppiumDrivers";
 
-import { applyDefaultTestMetadata } from "@e2e-mobile/utils/AllureUtils";
-import {
-  clearDeviceLogs,
-  setLastRetry,
-  startVideoIfLastRetry,
-  stopVideoRecording,
-} from "@e2e-mobile/utils/DeviceArtifacts";
-import {
-  captureBridgeEnvironmentOnce,
-  finalizeEnvironmentFile,
-  prepareEnvironmentFile,
-} from "@e2e-mobile/utils/EnvironmentFile";
-import { captureFailureDiagnostics } from "@e2e-mobile/utils/FailureDiagnostics";
-import { resetLastMergedFeatureFlags } from "@e2e-mobile/utils/InitialisationManager";
-import {
-  installStderrCapture,
-  resetStderrCapture,
-  uninstallStderrCapture,
-} from "@e2e-mobile/utils/LoggingUtils";
+import { AllureReportingService } from "@e2e-mobile/services/AllureReportingService";
 
 import type { ActiveAppInfo } from "webdriverio";
 
@@ -156,6 +138,7 @@ export const baseConfig: WebdriverIO.Config = {
       },
     ]),
     [TimingService, { outputPath: process.env.E2E_TIMING_OUTPUT_FILE }],
+    [AllureReportingService, {}],
   ],
   // Framework you want to run your specs with.
   // The following are supported: Mocha, Jasmine, and Cucumber
@@ -185,8 +168,6 @@ export const baseConfig: WebdriverIO.Config = {
         outputDir: `${ARTIFACTS_PATH}/allure/results`,
         disableWebdriverStepsReporting: true,
         disableWebdriverScreenshotsReporting: true,
-        tmsLinkTemplate: "https://ledgerhq.atlassian.net/browse/{}",
-        issueLinkTemplate: "https://ledgerhq.atlassian.net/browse/{}",
       },
     ],
   ],
@@ -211,7 +192,6 @@ export const baseConfig: WebdriverIO.Config = {
    */
   onPrepare: async function (config, capabilities: WebdriverIO.Capabilities[]) {
     rmSync(NANO_APP_CATALOG_PATH, { force: true });
-    rmSync(`${ARTIFACTS_PATH}/allure`, { recursive: true, force: true });
     process.env.APPIUM_HOME = APPIUM_HOME;
     await ensureAppiumServer();
 
@@ -222,7 +202,6 @@ export const baseConfig: WebdriverIO.Config = {
     }
 
     await releaseOrphanedSpeculos();
-    await prepareEnvironmentFile(capabilities);
   },
   // /**
   //  * Gets executed before a worker process is spawned and can be used to initialize specific service
@@ -258,9 +237,7 @@ export const baseConfig: WebdriverIO.Config = {
     setEnv("E2E_NANO_APP_VERSION_PATH", NANO_APP_CATALOG_PATH);
 
     SpeculosUtils.resetSpeculosDevices();
-    installStderrCapture();
-    const { websocketPort, wsToken, isLastRetry } = capabilities["custom:capa"];
-    setLastRetry(Boolean(isLastRetry));
+    const { websocketPort, wsToken } = capabilities["custom:capa"];
     initBridge({ port: websocketPort, token: wsToken });
   },
   /**
@@ -301,13 +278,8 @@ export const baseConfig: WebdriverIO.Config = {
   /**
    * Function to be executed before a test (in Mocha/Jasmine) starts.
    */
-  beforeTest: async function (test) {
-    resetStderrCapture();
-    resetLastMergedFeatureFlags();
-    await applyDefaultTestMetadata(test.file);
-    await clearDeviceLogs();
-    await startVideoIfLastRetry();
-  },
+  // beforeTest: function (test, context) {
+  // },
   /**
    * Hook that gets executed _before_ a hook within the suite starts (e.g. runs before calling
    * beforeEach in Mocha)
@@ -318,12 +290,8 @@ export const baseConfig: WebdriverIO.Config = {
    * Hook that gets executed _after_ a hook within the suite starts (e.g. runs after calling
    * afterEach in Mocha)
    */
-  afterHook: async function (_test, _context, { passed }) {
-    if (!passed) {
-      await stopVideoRecording(true);
-      await captureFailureDiagnostics();
-    }
-  },
+  // afterHook: function (test, context, { error, result, duration, passed, retries }) {
+  // },
   /**
    * Function to be executed after a test (in Mocha/Jasmine only)
    * @param {object}  test             test object
@@ -334,12 +302,8 @@ export const baseConfig: WebdriverIO.Config = {
    * @param {boolean} result.passed    true if test has passed, otherwise false
    * @param {object}  result.retries   information about spec related retries, e.g. `{ attempts: 0, limit: 0 }`
    */
-  afterTest: async function (_test, _context, { passed }) {
-    await stopVideoRecording(!passed);
-    if (!passed) {
-      await captureFailureDiagnostics();
-    }
-  },
+  // afterTest: function (test, context, { error, result, duration, passed, retries }) {
+  // },
   /**
    * Hook that gets executed after the suite has ended
    * @param {object} suite suite details
@@ -363,11 +327,7 @@ export const baseConfig: WebdriverIO.Config = {
    * @param {Array.<String>} specs List of spec file paths that ran
    */
   after: async function (result, capabilities, specs) {
-    try {
-      await captureBridgeEnvironmentOnce();
-    } finally {
-      await SpeculosUtils.removeSpeculosAndDeregisterKnownSpeculos();
-    }
+    await SpeculosUtils.removeSpeculosAndDeregisterKnownSpeculos();
   },
   /**
    * Gets executed right after terminating the webdriver session.
@@ -376,7 +336,6 @@ export const baseConfig: WebdriverIO.Config = {
    * @param {Array.<String>} specs List of spec file paths that ran
    */
   afterSession: async function (config, capabilities, specs) {
-    uninstallStderrCapture();
     await closeBridge();
   },
   /**
@@ -388,7 +347,6 @@ export const baseConfig: WebdriverIO.Config = {
    * @param {<Object>} results object containing test results
    */
   onComplete: async function (exitCode, config, capabilities, results) {
-    await finalizeEnvironmentFile();
     await releaseOrphanedSpeculos();
   },
   /**

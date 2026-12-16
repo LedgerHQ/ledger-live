@@ -16,13 +16,13 @@ const SLOW_TIMEOUT_MS = 15_000;
 const GET_LOGS_TIMEOUT_MS = TIMEOUT.medium + 2_000;
 
 async function runBounded<T>(
-  operation: Promise<T>,
+  operation: (isExpired: () => boolean) => Promise<T>,
   timeoutMs: number,
   label: string,
 ): Promise<T | undefined> {
   let timedOut = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const safeOperation = operation.catch(error => {
+  const safeOperation = operation(() => timedOut).catch(error => {
     diagLogger.warn(`${label} failed: ${sanitizeError(error)}`);
     return undefined;
   });
@@ -42,19 +42,20 @@ async function runBounded<T>(
   }
 }
 
-async function captureNativeViewHierarchy(): Promise<string> {
+async function captureNativeViewHierarchy(isExpired: () => boolean): Promise<string | undefined> {
   try {
     await switchToNativeApp();
   } catch (error) {
     diagLogger.warn(`switchToNativeApp failed before getPageSource: ${sanitizeError(error)}`);
   }
+  if (isExpired()) return undefined;
   return driver.getPageSource();
 }
 
 /** Captures and attaches failure diagnostics to Allure, bounding each fetch so teardown never hangs or leaks into later tests. */
 export async function captureFailureDiagnostics(): Promise<void> {
   const screenshotBase64 = await runBounded(
-    driver.takeScreenshot(),
+    () => driver.takeScreenshot(),
     FAST_TIMEOUT_MS,
     "takeAppScreenshot",
   );
@@ -67,7 +68,7 @@ export async function captureFailureDiagnostics(): Promise<void> {
   }
 
   const speculosScreenshots = await runBounded(
-    SpeculosUtils.captureSpeculosScreenshots(),
+    () => SpeculosUtils.captureSpeculosScreenshots(),
     FAST_TIMEOUT_MS,
     "captureSpeculosScreenshots",
   );
@@ -76,7 +77,7 @@ export async function captureFailureDiagnostics(): Promise<void> {
   }
 
   const speculinhoLogs = await runBounded(
-    SpeculosUtils.captureSpeculinhoLogs(),
+    () => SpeculosUtils.captureSpeculinhoLogs(),
     SLOW_TIMEOUT_MS,
     "captureSpeculinhoLogs",
   );
@@ -100,13 +101,13 @@ export async function captureFailureDiagnostics(): Promise<void> {
     );
   }
 
-  const logs = await runBounded(getLogs(), GET_LOGS_TIMEOUT_MS, "getLogs");
+  const logs = await runBounded(() => getLogs(), GET_LOGS_TIMEOUT_MS, "getLogs");
   if (logs) {
     await attachFailureLogsToAllure(logs);
   }
 
   const viewHierarchy = await runBounded(
-    captureNativeViewHierarchy(),
+    isExpired => captureNativeViewHierarchy(isExpired),
     SLOW_TIMEOUT_MS,
     "captureNativeViewHierarchy",
   );
@@ -114,7 +115,11 @@ export async function captureFailureDiagnostics(): Promise<void> {
     await addAttachment("Native View Hierarchy at failure", viewHierarchy, "text/xml");
   }
 
-  const deviceLogs = await runBounded(captureDeviceLogs(), SLOW_TIMEOUT_MS, "captureDeviceLogs");
+  const deviceLogs = await runBounded(
+    () => captureDeviceLogs(),
+    SLOW_TIMEOUT_MS,
+    "captureDeviceLogs",
+  );
   if (deviceLogs) {
     await addAttachment("device.log", deviceLogs, "text/plain");
   }

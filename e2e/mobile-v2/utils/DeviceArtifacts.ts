@@ -11,14 +11,7 @@ const artifactsLogger = logger("Device Artifacts");
 
 const ANDROID_VIDEO_TIME_LIMIT_SEC = 360;
 const STOP_VIDEO_TIMEOUT_MS = 15_000;
-
-let lastRetry = false;
-let androidRecordingActive = false;
-let iosRecording: { proc: ChildProcess; filePath: string } | undefined;
-
-export function setLastRetry(isLastRetry: boolean): void {
-  lastRetry = isLastRetry;
-}
+const XCRUN_BIN = "/usr/bin/xcrun";
 
 export function shouldCaptureDeviceLogs(): boolean {
   return !process.env.CI || process.env.E2E_DEVICE_LOGS === "true";
@@ -30,100 +23,116 @@ function getIosSimulatorUdid(): string | undefined {
   return typeof udid === "string" && udid ? udid : undefined;
 }
 
-export async function startVideoIfLastRetry(): Promise<void> {
-  if (!lastRetry && process.env.E2E_FORCE_VIDEO !== "true") return;
+/**
+ * Manages per-worker screen recording for the last retry attempt.
+ * - Android uses Appium's `startRecordingScreen` / `stopRecordingScreen`.
+ * - iOS Simulator uses `/usr/bin/xcrun simctl io <udid> recordVideo` because XCUITest's
+ *   `startRecordingScreen` failed on macOS CI (`ffmpeg` exited with code 69 probing WDA's
+ *   MJPEG stream on 127.0.0.1:9100 even with `appium:mjpegServerPort` configured).
+ */
+export class DeviceVideoRecorder {
+  private androidRecordingActive = false;
+  private iosRecording: { proc: ChildProcess; filePath: string } | undefined;
 
-  try {
-    if (driver.isAndroid) {
-      await driver.startRecordingScreen({
-        bitRate: 1_000_000,
-        videoSize: "720x1280",
-        timeLimit: ANDROID_VIDEO_TIME_LIMIT_SEC,
-      });
-      androidRecordingActive = true;
-      return;
-    }
+  async startIfEnabled(isLastRetry: boolean): Promise<void> {
+    if (!isLastRetry && process.env.E2E_FORCE_VIDEO !== "true") return;
 
-    const udid = getIosSimulatorUdid();
-    if (!udid) {
-      artifactsLogger.warn("Could not start iOS video recording: simulator UDID not found");
-      return;
-    }
-    const filePath = path.join(os.tmpdir(), `wdio-video-${randomUUID()}.mp4`);
-    const proc = spawn("xcrun", ["simctl", "io", udid, "recordVideo", "--codec=hevc", filePath], {
-      stdio: "ignore",
-    });
-    iosRecording = { proc, filePath };
-  } catch (error) {
-    artifactsLogger.warn(`Could not start screen recording: ${sanitizeError(error)}`);
-  }
-}
-
-async function stopIosRecording(attachToAllure: boolean): Promise<void> {
-  if (!iosRecording) return;
-  const { proc, filePath } = iosRecording;
-  iosRecording = undefined;
-
-  try {
-    await new Promise<void>(resolve => {
-      const timer = setTimeout(() => {
-        proc.kill("SIGKILL");
-        resolve();
-      }, 10_000);
-      proc.once("close", () => {
-        clearTimeout(timer);
-        resolve();
-      });
-      proc.kill("SIGINT");
-    });
-
-    if (attachToAllure) {
-      const videoBuffer = await readFile(filePath);
-      if (videoBuffer.length > 0) {
-        await addAttachment("Test Failure Video", videoBuffer, "video/mp4");
+    try {
+      if (driver.isAndroid) {
+        await driver.startRecordingScreen({
+          bitRate: 1_000_000,
+          videoSize: "720x1280",
+          timeLimit: ANDROID_VIDEO_TIME_LIMIT_SEC,
+        });
+        this.androidRecordingActive = true;
+        return;
       }
+
+      const udid = getIosSimulatorUdid();
+      if (!udid) {
+        artifactsLogger.warn("Could not start iOS video recording: simulator UDID not found");
+        return;
+      }
+      const filePath = path.join(os.tmpdir(), `wdio-video-${randomUUID()}.mp4`);
+      const proc = spawn(
+        XCRUN_BIN,
+        ["simctl", "io", udid, "recordVideo", "--codec=hevc", filePath],
+        {
+          stdio: "ignore",
+        },
+      );
+      this.iosRecording = { proc, filePath };
+    } catch (error) {
+      artifactsLogger.warn(`Could not start screen recording: ${sanitizeError(error)}`);
     }
-  } catch (error) {
-    artifactsLogger.warn(`Could not stop/attach iOS screen recording: ${sanitizeError(error)}`);
-  } finally {
-    await rm(filePath, { force: true }).catch(() => {});
-  }
-}
-
-export async function stopVideoRecording(attachToAllure: boolean): Promise<void> {
-  if (iosRecording) {
-    await stopIosRecording(attachToAllure);
-    return;
   }
 
-  if (!androidRecordingActive) return;
-  androidRecordingActive = false;
+  async stop(attachToAllure: boolean): Promise<void> {
+    if (this.iosRecording) {
+      await this.stopIosRecording(attachToAllure);
+      return;
+    }
 
-  let timedOut = false;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    const stopPromise = driver.stopRecordingScreen().catch(error => {
+    if (!this.androidRecordingActive) return;
+    this.androidRecordingActive = false;
+
+    let timedOut = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const stopPromise = driver.stopRecordingScreen().catch(error => {
+        artifactsLogger.warn(`Could not stop/attach screen recording: ${sanitizeError(error)}`);
+        return undefined;
+      });
+      const timeoutPromise = new Promise<undefined>(resolve => {
+        timer = setTimeout(() => {
+          timedOut = true;
+          artifactsLogger.warn(
+            `stopRecordingScreen timed out after ${STOP_VIDEO_TIMEOUT_MS}ms; skipping video attachment`,
+          );
+          resolve(undefined);
+        }, STOP_VIDEO_TIMEOUT_MS);
+      });
+
+      const base64Video = await Promise.race([stopPromise, timeoutPromise]);
+      if (!timedOut && attachToAllure && base64Video) {
+        await addAttachment("Test Failure Video", Buffer.from(base64Video, "base64"), "video/mp4");
+      }
+    } catch (error) {
       artifactsLogger.warn(`Could not stop/attach screen recording: ${sanitizeError(error)}`);
-      return undefined;
-    });
-    const timeoutPromise = new Promise<undefined>(resolve => {
-      timer = setTimeout(() => {
-        timedOut = true;
-        artifactsLogger.warn(
-          `stopRecordingScreen timed out after ${STOP_VIDEO_TIMEOUT_MS}ms; skipping video attachment`,
-        );
-        resolve(undefined);
-      }, STOP_VIDEO_TIMEOUT_MS);
-    });
-
-    const base64Video = await Promise.race([stopPromise, timeoutPromise]);
-    if (!timedOut && attachToAllure && base64Video) {
-      await addAttachment("Test Failure Video", Buffer.from(base64Video, "base64"), "video/mp4");
+    } finally {
+      if (timer) clearTimeout(timer);
     }
-  } catch (error) {
-    artifactsLogger.warn(`Could not stop/attach screen recording: ${sanitizeError(error)}`);
-  } finally {
-    if (timer) clearTimeout(timer);
+  }
+
+  private async stopIosRecording(attachToAllure: boolean): Promise<void> {
+    if (!this.iosRecording) return;
+    const { proc, filePath } = this.iosRecording;
+    this.iosRecording = undefined;
+
+    try {
+      await new Promise<void>(resolve => {
+        const timer = setTimeout(() => {
+          proc.kill("SIGKILL");
+          resolve();
+        }, 10_000);
+        proc.once("close", () => {
+          clearTimeout(timer);
+          resolve();
+        });
+        proc.kill("SIGINT");
+      });
+
+      if (attachToAllure) {
+        const videoBuffer = await readFile(filePath);
+        if (videoBuffer.length > 0) {
+          await addAttachment("Test Failure Video", videoBuffer, "video/mp4");
+        }
+      }
+    } catch (error) {
+      artifactsLogger.warn(`Could not stop/attach iOS screen recording: ${sanitizeError(error)}`);
+    } finally {
+      await rm(filePath, { force: true }).catch(() => {});
+    }
   }
 }
 

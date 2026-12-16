@@ -83,34 +83,39 @@ export async function prepareEnvironmentFile(
   await writeFile(STATIC_ENV_PATH, `${staticLines}\n`, "utf8");
 }
 
+/** Returns true when this process/shard is responsible for writing `environment.properties`. */
+export function shouldWriteEnvironmentFile(): boolean {
+  const isSecondaryCiShard =
+    Boolean(process.env.CI) && Boolean(process.env.SHARD_INDEX) && process.env.SHARD_INDEX !== "1";
+  return !isSecondaryCiShard;
+}
+
 /**
- * Captures app feature flags (`FF.*`) and app env vars (`ENV.*`) from the bridge once per run.
- * Uses exclusive file creation (`wx`) so parallel workers do not duplicate or overwrite entries.
+ * Captures run-level app feature flags (`FF.*`) and app env vars (`ENV.*`) from the bridge
+ * before any spec-level overrides run. Only writes when both payloads arrive cleanly.
  */
-export async function captureBridgeEnvironmentOnce(): Promise<void> {
+export async function captureBridgeEnvironment(): Promise<void> {
   try {
     const [rawFlags, rawEnvs] = await Promise.all([getFlags(), getEnvs()]);
-    const flagsData = rawFlags ? formatFlagsData(JSON.parse(rawFlags)) : "";
-    const envsData = rawEnvs ? formatEnvData(JSON.parse(rawEnvs)) : "";
-    const content = flagsData + envsData;
+    if (!rawFlags || !rawEnvs) {
+      envLogger.warn("Skipping bridge environment capture: incomplete flags or envs payload");
+      return;
+    }
+
+    const content = formatFlagsData(JSON.parse(rawFlags)) + formatEnvData(JSON.parse(rawEnvs));
     if (!content) return;
 
     await mkdir(ALLURE_DIR, { recursive: true });
-    await writeFile(BRIDGE_ENV_PATH, content, { encoding: "utf8", flag: "wx" });
+    await writeFile(BRIDGE_ENV_PATH, content, "utf8");
   } catch (error) {
-    // EEXIST means another worker already captured the bridge environment for this run.
-    if (error instanceof Error && "code" in error && error.code === "EEXIST") return;
     envLogger.warn(`Could not capture bridge environment data: ${sanitizeError(error)}`);
   }
 }
 
 /** Writes the final `environment.properties` during `onComplete` (CI shard 1 only). */
 export async function finalizeEnvironmentFile(): Promise<void> {
-  const skipForSecondaryCiShard =
-    Boolean(process.env.CI) && Boolean(process.env.SHARD_INDEX) && process.env.SHARD_INDEX !== "1";
-
   try {
-    if (skipForSecondaryCiShard) {
+    if (!shouldWriteEnvironmentFile()) {
       await rm(FINAL_ENV_PATH, { force: true });
       return;
     }

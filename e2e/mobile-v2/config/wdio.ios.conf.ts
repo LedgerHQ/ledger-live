@@ -2,7 +2,6 @@ import { baseConfig } from "@e2e-mobile/config/wdio.shared.conf";
 import { createBridgeToken } from "@e2e-mobile/bridge/server";
 import { WDA_RUNNER_APP_PATH } from "@e2e-mobile/utils/AppiumDrivers";
 import { findFreePort } from "@e2e-mobile/utils/FindFreePort";
-import { isLastSpecRetry } from "@e2e-mobile/utils/RetryTracker";
 import { WorkerPool } from "@e2e-mobile/workers/WorkerPool";
 
 const getAppPath = () => {
@@ -66,10 +65,9 @@ export const config: WebdriverIO.Config = {
 
     // update the worker's capabilities with the acquired emulator from the pool
     const emulator = await workerPool.acquire(cid);
-    const isLastRetry = isLastSpecRetry(specs, baseConfig.specFileRetries ?? 0);
     Object.assign(caps, {
       ...emulator,
-      "custom:capa": { websocketPort, wsToken, isLastRetry },
+      "custom:capa": { websocketPort, wsToken },
       "appium:processArguments": {
         args: [
           "-mock",

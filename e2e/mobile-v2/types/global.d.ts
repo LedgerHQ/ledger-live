@@ -10,7 +10,10 @@ declare global {
       "custom:capa": {
         websocketPort: number;
         wsToken: string;
-        isLastRetry?: boolean;
+      };
+      "custom:data"?: {
+        isLastRetry: boolean;
+        captureBridgeEnv: boolean;
       };
       "custom:state": {
         switchedWebview: Webview | undefined;

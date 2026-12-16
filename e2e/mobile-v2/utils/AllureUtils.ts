@@ -1,10 +1,10 @@
 import path from "node:path";
 import {
   addDescription,
+  addFeature,
   addLabel,
   addLink,
   addOwner,
-  addParentSuite,
   addSubSuite,
   addSuite,
   addTag,
@@ -25,17 +25,17 @@ export function escapeHtml(text: string): string {
 }
 
 /**
- * Sets team ownership and Allure suite hierarchy:
- * Team / Folder, or Team / Folder / Scenario.
+ * Sets team ownership (`owner` and `feature`) and optional suite nesting (`folder` / `scenario`).
+ * Avoids `addParentSuite` because `@wdio/allure-reporter` already sets `parentSuite` from `describe`.
  */
 export async function setTeamOwner(team: Team, options?: PlacementOptions): Promise<void> {
   await addOwner(team);
-  await addParentSuite(team);
-  if (options?.scenario) {
+  await addFeature(team);
+  if (options?.folder) {
     await addSuite(options.folder);
+  }
+  if (options?.scenario) {
     await addSubSuite(options.scenario);
-  } else if (options) {
-    await addSubSuite(options.folder);
   }
 }
 
