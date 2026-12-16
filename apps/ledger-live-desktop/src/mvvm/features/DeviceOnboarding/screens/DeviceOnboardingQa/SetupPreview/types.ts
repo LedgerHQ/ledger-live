@@ -3,6 +3,7 @@ import type {
   SetupScreenProps,
   UnseededIntroWebScreenProps,
 } from "@features/flow-device-onboarding";
+import type { RecoverNewSeedWebScreenProps } from "@features/flow-device-onboarding/web";
 
 export type SetupPreviewProps = Readonly<{
   onClose: () => void;
@@ -22,7 +23,7 @@ export type PreviewCheck =
 
 export type SetupPreviewOption<TValue extends string> = Readonly<{ value: TValue; label: string }>;
 
-export type SetupPreviewScreen = "intro" | "setup";
+export type SetupPreviewScreen = "intro" | "setup" | "recover";
 
 export type SetupPreviewViewProps = Readonly<{
   screens: readonly SetupPreviewOption<SetupPreviewScreen>[];
@@ -44,5 +45,10 @@ export type SetupPreviewViewProps = Readonly<{
   counterfeitWarning: PreviewToggle;
   onCounterfeitWarningChange: (value: PreviewToggle) => void;
   intro: UnseededIntroWebScreenProps;
+  recoverDetail: PreviewToggle;
+  onRecoverDetailChange: (value: PreviewToggle) => void;
+  recover: RecoverNewSeedWebScreenProps;
+  recoverLastAction: string | null;
+  onRecoverReplay: () => void;
   setup: SetupScreenProps | null;
 }>;

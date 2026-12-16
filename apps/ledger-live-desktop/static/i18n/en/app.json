@@ -3208,6 +3208,33 @@
         "nothingMoves": "First, a quick Genuine Check.",
         "setUp": "It cryptographically verifies your Ledger OS™ authenticity.",
         "cta": "Start Genuine Check"
+      },
+      "recover": {
+        "tooManyBackups": "There’s no such thing as too many backups.",
+        "encryptedBackup": "Especially an encrypted backup.",
+        "thereWhenYouNeedIt": "A backup that’s there when you need it.",
+        "title": "Restore access to your wallet with Ledger Recover",
+        "description": "Physical recovery sheets get lost or damaged. Ledger Recover keeps an encrypted backup linked to your identity.",
+        "price": "Service provided by Coincover. First month free then $9.99/month. Cancel anytime. T&Cs apply.",
+        "protect": "Start your free trial",
+        "skip": "Skip for now",
+        "sheet": {
+          "title": "How does Ledger Recover work?",
+          "identity": {
+            "title": "Protected by your identity",
+            "description": "Your face and ID are the key to unlock a restore."
+          },
+          "security": {
+            "title": "Enhanced digital security",
+            "description": "Keys encrypted and split into three pieces securely stored."
+          },
+          "legacy": {
+            "title": "Recover anytime, anywhere",
+            "description": "Restore your entire wallet with your ID and a Ledger device."
+          },
+          "start": "Get started now (~10min)",
+          "remindLater": "Remind me later"
+        }
       }
     },
     "checks": {
@@ -5920,23 +5947,15 @@
         "empty": "You have no hidden assets.",
         "showToken": "Show {{token}}"
       },
-      "cryptoAssets": {
-        "title": "Crypto assets",
-        "description": "Select a crypto asset to edit its settings.",
-        "placeholder": "Select crypto asset",
-        "searchPlaceholder": "Search crypto assets",
-        "empty": "No crypto asset found",
-        "noSettings": "No settings for this asset"
-      },
-      "cryptoAssetConfirmations": {
-        "title": "Number of confirmations",
-        "description": "Set the number of network confirmations for a transaction to be marked as confirmed.",
-        "decrease": "Decrease the number of confirmations",
-        "increase": "Increase the number of confirmations"
-      },
-      "cryptoAssetUnit": {
-        "title": "Unit",
-        "description": "Choose the unit to be used"
+      "assetSettings": {
+        "title": "Asset settings",
+        "description": "Manage units and number of network confirmations.",
+        "listDescription": "Select an asset to manage its settings",
+        "sheetTitle": "{{asset}} settings",
+        "confirmations": "Number of confirmation",
+        "confirmationsHint": "Enter a whole number between {{min}} and {{max}}.",
+        "unit": "Unit",
+        "confirm": "Confirm"
       }
     },
     "security": {
@@ -6573,7 +6592,6 @@
         "appToggles": "App toggles",
         "env": "Environment variables",
         "coinConfig": "Coin config",
-        "moreConfiguration": "More configuration",
         "mockServer": "Mock server",
         "httpTransport": "HTTP transport",
         "logs": "Logs",
@@ -11069,13 +11087,6 @@
   },
   "stocks": {
     "explore": "Explore all"
-  },
-  "nftEntryPoint": {
-    "title": "NFT (Non Fungible Tokens)",
-    "entry": {
-      "magiceden": "Magic Eden",
-      "opensea": "OpenSea"
-    }
   },
   "topBar": {
     "searchPlaceholder": "Search assets",

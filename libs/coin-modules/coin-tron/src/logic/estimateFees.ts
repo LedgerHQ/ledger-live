@@ -21,6 +21,7 @@ import {
 import {
   ACTIVATION_FEES,
   MEMO_FEE_PESSIMISTIC,
+  RENT_PAYMENT_SIZE,
   STANDARD_FEES_NATIVE,
   STANDARD_FEES_TRC_20,
   SUN_PER_TRX,
@@ -203,9 +204,6 @@ const coveredByBandwidth = (sizes: number[], networkInfo: NetworkInfo): boolean[
     return true;
   });
 };
-
-// Rounded up from real payments: 345 bytes in USDT; in TRX 267, or 268 from about 2.1 TRX.
-const RENT_PAYMENT_SIZE: Record<RentPayCoin, number> = { USDT: 350, TRX: 270 };
 
 /** TRX burned on top of the rent, in sun, by each transaction of a sponsored send. */
 export type RentNetworkFees = { rentPayment: bigint; transfer: bigint };

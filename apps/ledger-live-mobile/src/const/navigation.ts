@@ -192,6 +192,7 @@ export enum ScreenName {
   SettingsScreen = "SettingsScreen",
   SettingsSection = "SettingsSection",
   SettingsHiddenAssets = "SettingsHiddenAssets",
+  SettingsAssetSettings = "SettingsAssetSettings",
   SignConnectDevice = "SignConnectDevice",
   SignSelectDevice = "SignSelectDevice",
   SignSummary = "SignSummary",
@@ -714,6 +715,7 @@ export enum ScreenName {
   // Add Accountv2 / Receive shared screens
   SelectDevice = "SelectDevice",
   ScanDeviceAccounts = "ScanDeviceAccounts",
+  AddAccountOnExecutor = "AddAccountOnExecutor",
   AddAccountsWarning = "AddAccountsWarning",
   NoAssociatedAccounts = "NoAssociatedAccounts",
   LargeMoverLandingPage = "LargeMoverLandingPage",

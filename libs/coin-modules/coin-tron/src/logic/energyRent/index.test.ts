@@ -9,7 +9,11 @@ import {
   uploadHash,
 } from "../../network/tronify";
 import { decode58Check } from "../../network/format";
-import { ENERGY_RENT_POLL_INTERVAL_MS, ENERGY_RENT_POLL_TIMEOUT_MS } from "../constants";
+import {
+  ENERGY_RENT_PAYMENT_MAX_EXPIRY_MS,
+  ENERGY_RENT_POLL_INTERVAL_MS,
+  ENERGY_RENT_POLL_TIMEOUT_MS,
+} from "../constants";
 import { decodeTransaction, isCanonicalTriggerSmartContractTx } from "../utils";
 import {
   EnergyDelegationTimeoutError,
@@ -30,16 +34,7 @@ import {
   isEnergyDeliveredOnChain,
   type EnergyRentStatus,
 } from "./index";
-import { assertRentPaymentVerifiable } from "./paymentPolicy";
-import { getTronAccountNetwork } from "../../network";
-
-jest.mock("./paymentPolicy", () => {
-  const actual = jest.requireActual("./paymentPolicy");
-  return {
-    ...actual,
-    assertRentPaymentVerifiable: jest.fn(actual.assertRentPaymentVerifiable),
-  };
-});
+import { fetchTronAccount, getTronAccountNetwork } from "../../network";
 
 jest.mock("../../network/tronify", () => ({
   // Keep the real getTronifyConfig so the configuration gate is exercised for real.
@@ -58,15 +53,16 @@ jest.mock("../utils", () => ({
   isCanonicalTriggerSmartContractTx: jest.fn(),
 }));
 
-// Stubbed to drive the energy the receiver holds mid-poll without hitting a node.
 jest.mock("../../network", () => ({
   ...jest.requireActual("../../network"),
+  fetchTronAccount: jest.fn(),
   getTronAccountNetwork: jest.fn(),
 }));
 
 const mockedGetTronAccountNetwork = getTronAccountNetwork as jest.MockedFunction<
   typeof getTronAccountNetwork
 >;
+const mockedFetchTronAccount = jest.mocked(fetchTronAccount);
 
 const mockedQueryPreorderInfo = queryPreorderInfo as jest.MockedFunction<typeof queryPreorderInfo>;
 const mockedAddTronRentRecord = addTronRentRecord as jest.MockedFunction<typeof addTronRentRecord>;
@@ -289,6 +285,8 @@ const JUNE_PAYMENT_WITH_MEMO = {
 const USDT_PAYMENT_RAW_DATA_HEX =
   "0a02054a22089334553fd5c2cb624098abbfbfd4325aae01081f12a9010a31747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e54726967676572536d617274436f6e747261637412740a15416a91f86fc9b7e98b01a9d9141db61aed6f389b9e121541a614f803b6fd780986a42c78ec9c7f77e6ded13c2244a9059cbb00000000000000000000004198927ffb9f554dc4a453c64b2e553a02d6df514b000000000000000000000000000000000000000000000000000000000030d400708de6bbbfd432900180e1eb17";
 const USDT_PAYMENT_TX_ID = "14b7ff42f5c7092f81969cbee27a214bfd9de7ad1ff16acbfdc9471df5f90476";
+
+const refusal = (rule: string) => ({ name: "TronifyApiError", rule });
 
 describe("energyRent provider switch", () => {
   let config: TronCoinConfig;
@@ -601,26 +599,6 @@ describe("energyRent provider switch", () => {
       },
     );
 
-    it("refuses a TRX rent before ordering it while TRX payments cannot be verified", async () => {
-      await expect(
-        craftEnergyRentTransaction(mockLogger, trxConfig, trxRequest),
-      ).rejects.toMatchObject({ name: "TronifyApiError", rule: "payCoin" });
-
-      expect(mockedAddTronRentRecord).not.toHaveBeenCalled();
-      expect(mockLogger).toHaveBeenCalledWith(
-        "tron/energyRent",
-        "rent payment rejected before signing",
-        { rule: "payCoin", orderId: undefined },
-      );
-    });
-
-    it("refuses a TRX order asked of the provider directly", async () => {
-      await expect(
-        getEnergyProvider(trxConfig).createOrder(mockLogger, trxConfig, trxRequest),
-      ).rejects.toMatchObject({ name: "TronifyApiError", rule: "payCoin" });
-      expect(mockedAddTronRentRecord).not.toHaveBeenCalled();
-    });
-
     it("refuses to order while the TRX switch is off", async () => {
       await expect(
         craftEnergyRentTransaction(mockLogger, config, trxRequest),
@@ -628,35 +606,400 @@ describe("energyRent provider switch", () => {
       expect(mockedAddTronRentRecord).not.toHaveBeenCalled();
     });
 
-    describe("paid in TRX, past the refusal to order", () => {
-      const mockedAssertVerifiable = jest.mocked(assertRentPaymentVerifiable);
+    describe("paid in TRX", () => {
+      const realUtils = jest.requireActual<typeof import("../utils")>("../utils");
+      const TRX_EXPIRATION = Number(
+        realUtils.decodeRawData(TRX_ORDER.transaction.raw_data_hex).expiration,
+      );
+      const A_MINUTE_BEFORE_EXPIRATION = TRX_EXPIRATION - 60_000;
+      const TRX_TRANSFER_BYTES_BEFORE_AMOUNT =
+        "0a1541484d54851263295961c3650e11e55f009425a4e712154129228e5d382b7a2c2a0dbc05e6d6507f4dbb3bbe";
+      let now: jest.SpyInstance<number, []>;
 
       beforeEach(() => {
-        mockedAssertVerifiable.mockImplementation(() => undefined);
+        mockedDecodeTransaction.mockImplementation(realUtils.decodeTransaction);
+        mockedFetchTronAccount.mockReset();
+        mockedFetchTronAccount.mockImplementation(async (_logger, _config, address) => [
+          { address: decode58Check(address).toLowerCase(), trc20: [] },
+        ]);
+        now = jest.spyOn(Date, "now").mockReturnValue(A_MINUTE_BEFORE_EXPIRATION);
       });
       afterEach(() => {
-        mockedAssertVerifiable.mockImplementation(
-          jest.requireActual("./paymentPolicy").assertRentPaymentVerifiable,
-        );
+        now.mockRestore();
       });
 
-      it("leaves extraTrxNum out of the order", async () => {
-        mockedAddTronRentRecord.mockResolvedValueOnce(TRX_ORDER);
+      type PaymentParts = { proto: any; raw: any; contract: any; transfer: any };
+      const editedPayment = (edit: (parts: PaymentParts) => void, transferHex?: string): string => {
+        const proto = (globalThis as unknown as { TronWebProto: Record<string, any> }).TronWebProto;
+        const raw = proto.Transaction.raw.deserializeBinary(
+          Buffer.from(TRX_ORDER.transaction.raw_data_hex, "hex"),
+        );
+        const contract = raw.getContractList()[0];
+        const transfer = proto.TransferContract.deserializeBinary(
+          contract.getParameter().getValue_asU8(),
+        );
+        edit({ proto, raw, contract, transfer });
+        contract
+          .getParameter()
+          .setValue(
+            transferHex === undefined
+              ? transfer.serializeBinary()
+              : Buffer.from(transferHex, "hex"),
+          );
+        return Buffer.from(raw.serializeBinary()).toString("hex");
+      };
+      const orderPaying = (rawDataHex: string, fields: Record<string, unknown> = {}) => ({
+        ...TRX_ORDER,
+        transaction: {
+          ...TRX_ORDER.transaction,
+          txID: realUtils.tronTxIdFromRawDataHex(rawDataHex),
+          raw_data_hex: rawDataHex,
+        },
+        ...fields,
+      });
+      const craftTrx = (
+        order: Record<string, unknown> = TRX_ORDER,
+        overrides: { config?: TronCoinConfig; request?: Record<string, unknown> } = {},
+      ) => {
+        mockedAddTronRentRecord.mockResolvedValueOnce(order as never);
+        return craftEnergyRentTransaction(mockLogger, overrides.config ?? trxConfig, {
+          ...trxRequest,
+          ...overrides.request,
+        });
+      };
 
-        await craftEnergyRentTransaction(mockLogger, trxConfig, trxRequest).catch(() => undefined);
+      it("leaves extraTrxNum out of the order", async () => {
+        await craftTrx();
 
         expect(mockedAddTronRentRecord.mock.calls[0][2]).toStrictEqual(TRX_ORDER_PARAMS);
       });
 
-      it("accepts the order's price but refuses to sign it while TRX payments cannot be verified", async () => {
-        mockedAddTronRentRecord.mockResolvedValueOnce(TRX_ORDER);
+      it("accepts Tronify's real payment a minute before it expires, expiring when its bytes say", async () => {
+        await expect(craftTrx()).resolves.toEqual({
+          orderId: TRX_ORDER.orderId,
+          transaction: TRX_ORDER.transaction,
+          payCoinCode: "TRX",
+          payCoinAmt: "1.535",
+          paymentExpiresAt: TRX_EXPIRATION,
+        });
+        expect(mockedFetchTronAccount).toHaveBeenCalledWith(
+          mockLogger,
+          trxConfig,
+          TRONIFY_PAYEES[0],
+        );
+      });
 
-        const error = await craftEnergyRentTransaction(mockLogger, trxConfig, trxRequest).catch(
-          e => e,
+      it("accepts Tronify's real payment at the time it was built", async () => {
+        now.mockReturnValue(
+          Number(realUtils.decodeRawData(TRX_ORDER.transaction.raw_data_hex).timestamp),
         );
 
-        expect(error).toMatchObject({ name: "TronifyApiError", rule: "payCoin" });
-        expect(error.message).toMatch(/only USDT payments can be verified/);
+        await expect(craftTrx()).resolves.toMatchObject({ paymentExpiresAt: TRX_EXPIRATION });
+      });
+
+      it("creates a TRX order when asked of the provider directly", async () => {
+        mockedAddTronRentRecord.mockResolvedValueOnce(TRX_ORDER);
+
+        await expect(
+          getEnergyProvider(trxConfig).createOrder(mockLogger, trxConfig, trxRequest),
+        ).resolves.toMatchObject({ orderId: TRX_ORDER.orderId, payCoinAmt: "1.535" });
+      });
+
+      it.each<[string, string, () => string]>([
+        ["a USDT transfer", "shape", () => TRONIFY_PAYMENTS[1].rawDataHex],
+        ["no transfer", "shape", () => editedPayment(({ raw }) => raw.clearContractList())],
+        [
+          "two transfers",
+          "shape",
+          () => editedPayment(({ raw, contract }) => raw.addContract(contract.cloneMessage())),
+        ],
+        [
+          "a transfer declared as a contract call",
+          "shape",
+          () => editedPayment(({ contract }) => contract.setType(31)),
+        ],
+        [
+          "a type URL naming another contract",
+          "typeUrl",
+          () =>
+            editedPayment(({ contract }) =>
+              contract
+                .getParameter()
+                .setTypeUrl("type.googleapis.com/protocol.TriggerSmartContract"),
+            ),
+        ],
+        [
+          "an unknown field after the transaction",
+          "encoding",
+          () => TRX_ORDER.transaction.raw_data_hex + "9a060400000000",
+        ],
+        [
+          "an unknown field in the transfer",
+          "encoding",
+          () => editedPayment(() => undefined, TRX_TRANSFER_BYTES_BEFORE_AMOUNT + "1898d85d2001"),
+        ],
+        [
+          "an amount of 2^63 - 1, which re-encoding cannot write back",
+          "encoding",
+          () =>
+            editedPayment(
+              () => undefined,
+              TRX_TRANSFER_BYTES_BEFORE_AMOUNT + "18ffffffffffffffff7f",
+            ),
+        ],
+        ["a memo", "memo", () => editedPayment(({ raw }) => raw.setData(Buffer.from("hi")))],
+        ["scripts", "scripts", () => editedPayment(({ raw }) => raw.setScripts(Buffer.from([1])))],
+        [
+          "authorities",
+          "auths",
+          () =>
+            editedPayment(({ proto, raw }) => {
+              const authority = new proto.authority();
+              authority.setPermissionName(Buffer.from("active"));
+              raw.addAuths(authority);
+            }),
+        ],
+        [
+          "a non-owner permission",
+          "permission",
+          () => editedPayment(({ contract }) => contract.setPermissionId(2)),
+        ],
+        ["a fee_limit", "feeLimit", () => editedPayment(({ raw }) => raw.setFeeLimit(1))],
+        ["a negative fee_limit", "feeLimit", () => editedPayment(({ raw }) => raw.setFeeLimit(-1))],
+        [
+          "a contract provider",
+          "contractFields",
+          () => editedPayment(({ contract }) => contract.setProvider(Buffer.from([1]))),
+        ],
+        [
+          "a contract name",
+          "contractFields",
+          () => editedPayment(({ contract }) => contract.setContractname(Buffer.from("x"))),
+        ],
+        ["a block number", "reference", () => editedPayment(({ raw }) => raw.setRefBlockNum(1))],
+        [
+          "a 3-byte block reference",
+          "reference",
+          () => editedPayment(({ raw }) => raw.setRefBlockBytes(Buffer.from("d82500", "hex"))),
+        ],
+        [
+          "a 7-byte block hash",
+          "reference",
+          () => editedPayment(({ raw }) => raw.setRefBlockHash(Buffer.alloc(7))),
+        ],
+        [
+          "another owner than the payer",
+          "owner",
+          () =>
+            editedPayment(({ transfer }) =>
+              transfer.setOwnerAddress(Buffer.from(decode58Check(request.payerAddress), "hex")),
+            ),
+        ],
+        [
+          "a payee Tronify does not list",
+          "payee",
+          () =>
+            editedPayment(({ transfer }) =>
+              transfer.setToAddress(Buffer.from(UNLISTED_RECIPIENT_HEX, "hex")),
+            ),
+        ],
+        ["no amount", "amount", () => editedPayment(({ transfer }) => transfer.setAmount(0))],
+        [
+          "a negative amount",
+          "amount",
+          () => editedPayment(({ transfer }) => transfer.setAmount(-1)),
+        ],
+        [
+          "one sun more than the order",
+          "amount",
+          () => editedPayment(({ transfer }) => transfer.setAmount(1_535_001)),
+        ],
+        [
+          "one sun less than the order",
+          "amount",
+          () => editedPayment(({ transfer }) => transfer.setAmount(1_534_999)),
+        ],
+        [
+          "a timestamp that grows it to 271 bandwidth",
+          "bandwidth",
+          () => editedPayment(({ raw }) => raw.setTimestamp(-1)),
+        ],
+        [
+          "an expiration past the accepted window",
+          "expiration",
+          () =>
+            editedPayment(({ raw }) =>
+              raw.setExpiration(TRX_EXPIRATION + ENERGY_RENT_PAYMENT_MAX_EXPIRY_MS),
+            ),
+        ],
+      ])("refuses a payment carrying %s (rule %s)", async (_label, rule, payment) => {
+        await expect(craftTrx(orderPaying(payment()))).rejects.toMatchObject(refusal(rule));
+      });
+
+      it("refuses a payment of no TRX, even for an order priced at 0", async () => {
+        const payment = editedPayment(({ transfer }) => transfer.setAmount(0));
+
+        await expect(craftTrx(orderPaying(payment, { pledgeTrxNum: "0" }))).rejects.toMatchObject(
+          refusal("amount"),
+        );
+      });
+
+      it("refuses an amount of 2^53 sun, outside the safe integer range, even at its own price", async () => {
+        const payment = editedPayment(({ transfer }) => transfer.setAmount(2 ** 53));
+
+        await expect(
+          craftTrx(orderPaying(payment, { pledgeTrxNum: "9007199254.740992" }), {
+            request: { maxPayCoinAmt: "9007199255" },
+          }),
+        ).rejects.toMatchObject(refusal("amount"));
+      });
+
+      it("accepts a payment of exactly 270 bandwidth", async () => {
+        const payment = editedPayment(({ raw }) => raw.setTimestamp(2 ** 62));
+
+        expect(realUtils.signedTxBandwidth(payment)).toBe(270);
+        await expect(craftTrx(orderPaying(payment))).resolves.toMatchObject({
+          orderId: TRX_ORDER.orderId,
+        });
+      });
+
+      it("refuses a TRX payment offered for a USDT rent", async () => {
+        mockedAddTronRentRecord.mockResolvedValueOnce({
+          ...orderCosting("1.535"),
+          transaction: TRX_ORDER.transaction,
+        });
+
+        await expect(
+          craftEnergyRentTransaction(mockLogger, config, {
+            ...request,
+            payerAddress: trxRequest.payerAddress,
+          }),
+        ).rejects.toMatchObject(refusal("shape"));
+      });
+
+      it.each<[string, string, Record<string, unknown>]>([
+        ["a fractional amount", "amount", { amount: 1_535_000.5 }],
+        ["a non-numeric amount", "amount", { amount: Number.NaN }],
+        ["an amount as text", "amount", { amount: "1535000" }],
+      ])("refuses decoded bytes carrying %s (rule %s)", async (_label, rule, value) => {
+        const decoded = await realUtils.decodeTransaction(TRX_ORDER.transaction.raw_data_hex);
+        const [contract] = decoded.raw_data.contract;
+        mockedDecodeTransaction.mockResolvedValueOnce({
+          ...decoded,
+          raw_data: {
+            ...decoded.raw_data,
+            contract: [
+              {
+                ...contract,
+                parameter: {
+                  ...contract.parameter,
+                  value: { ...contract.parameter.value, ...value },
+                },
+              },
+            ],
+          },
+        });
+
+        await expect(craftTrx()).rejects.toMatchObject(refusal(rule));
+      });
+
+      it("accepts a fee_limit decoded as 0", async () => {
+        const decoded = await realUtils.decodeTransaction(TRX_ORDER.transaction.raw_data_hex);
+        mockedDecodeTransaction.mockResolvedValueOnce({
+          ...decoded,
+          raw_data: { ...decoded.raw_data, fee_limit: 0 },
+        });
+
+        await expect(craftTrx()).resolves.toMatchObject({ orderId: TRX_ORDER.orderId });
+      });
+
+      it.each<[string, unknown]>([
+        ["a price a fraction of a sun above the payment", "1.5350001"],
+        ["a price a fraction of a sun below the payment", "1.5349999"],
+        ["a price a fraction of a sun above the approved ceiling", "1.6100001"],
+        ["a price as a number", 1.535],
+        ["a price as an object that cannot be read as text", { toString: null }],
+        ["a price in exponent form", "1.535e0"],
+      ])("refuses an order carrying %s, offering no new price", async (_label, pledgeTrxNum) => {
+        const error = await craftTrx({ ...TRX_ORDER, pledgeTrxNum }).catch(e => e);
+
+        expect(error).toMatchObject(refusal("ceiling"));
+        expect(error.payCoinAmt).toBeUndefined();
+        expect(classifyRentOrderError(error)).toBeNull();
+      });
+
+      it("refuses a payment above the 30 TRX cap, even within the approved ceiling", async () => {
+        const payment = editedPayment(({ transfer }) => transfer.setAmount(30_500_000));
+
+        await expect(
+          craftTrx(orderPaying(payment, { pledgeTrxNum: "30.5" }), {
+            request: { maxPayCoinAmt: "31" },
+          }),
+        ).rejects.toMatchObject(refusal("cap"));
+      });
+
+      it("applies the TRX cap from coin-config", async () => {
+        const capped = tronifyConfig({ trxPaymentEnabled: true, maxRentAmountTrx: 1.5 });
+
+        await expect(craftTrx(TRX_ORDER, { config: capped })).rejects.toMatchObject(refusal("cap"));
+      });
+
+      it("accepts a payment of exactly the TRX cap from coin-config", async () => {
+        const capped = tronifyConfig({ trxPaymentEnabled: true, maxRentAmountTrx: 1.535 });
+
+        await expect(craftTrx(TRX_ORDER, { config: capped })).resolves.toMatchObject({
+          orderId: TRX_ORDER.orderId,
+        });
+      });
+
+      it.each<[string, unknown[]]>([
+        ["no account", []],
+        ["another account", [{ address: decode58Check(request.receiverAddress).toLowerCase() }]],
+        ["an account without an address", [{}]],
+      ])(
+        "refuses a payee the chain doesn't show as active when it answers with %s",
+        async (_label, accounts) => {
+          mockedFetchTronAccount.mockResolvedValueOnce(accounts as never);
+
+          await expect(craftTrx()).rejects.toMatchObject(refusal("payeeInactive"));
+        },
+      );
+
+      it("refuses the payment when the payee lookup fails, logging no rule", async () => {
+        const failure = new Error("socket hang up");
+        mockedFetchTronAccount.mockRejectedValueOnce(failure);
+
+        await expect(craftTrx()).rejects.toBe(failure);
+        expect(mockLogger).not.toHaveBeenCalledWith(
+          "tron/energyRent",
+          "rent payment rejected before signing",
+          expect.anything(),
+        );
+      });
+
+      it("does not look the payee up for a payment refused on its bytes", async () => {
+        const payment = editedPayment(({ transfer }) => transfer.setAmount(1_535_001));
+
+        await expect(craftTrx(orderPaying(payment))).rejects.toMatchObject(refusal("amount"));
+        expect(mockedFetchTronAccount).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        ["59,999 ms", TRX_EXPIRATION - 59_999],
+        ["no time", TRX_EXPIRATION],
+      ])("refuses a payment with %s left to sign it", async (_label, at) => {
+        now.mockReturnValue(at);
+
+        await expect(craftTrx()).rejects.toMatchObject(refusal("expiration"));
+      });
+
+      it("refuses a payment whose signing time runs out during the payee lookup", async () => {
+        mockedFetchTronAccount.mockImplementationOnce(async (_logger, _config, address) => {
+          now.mockReturnValue(TRX_EXPIRATION - 59_000);
+          return [{ address: decode58Check(address).toLowerCase() }] as never;
+        });
+
+        await expect(craftTrx()).rejects.toMatchObject(refusal("expiration"));
       });
 
       it.each(["-1", "not-a-number"])(

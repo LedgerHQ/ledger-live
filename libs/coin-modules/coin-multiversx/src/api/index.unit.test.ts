@@ -242,7 +242,7 @@ describe("createApi", () => {
     expect(result).toEqual(page);
   });
 
-  it("delegates validateIntent to the logic function (intent, balances, customFees — no network api)", async () => {
+  it("delegates validateIntent to the logic function with the network api", async () => {
     const validation = {
       errors: {},
       warnings: {},
@@ -256,7 +256,7 @@ describe("createApi", () => {
 
     const result = await api.validateIntent(context, nativeIntent, [], undefined);
 
-    expect(validateIntent).toHaveBeenCalledWith(nativeIntent, [], undefined);
+    expect(validateIntent).toHaveBeenCalledWith(mockNetworkApi, nativeIntent, [], undefined);
     expect(result).toEqual(validation);
   });
 

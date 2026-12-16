@@ -1,43 +1,39 @@
 import { useCallback, useMemo } from "react";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
+import { selectCurrenciesSettings } from "@domain/entity-settings-asset-management";
 import {
   findCryptoAssetUnit,
   toCryptoAsset,
   type CryptoAssetsPort,
 } from "@features/flow-settings-asset-management";
-import { useDispatch, useSelector } from "LLD/hooks/redux";
+import { useDispatch, useSelector, useStore } from "LLD/hooks/redux";
 import { setCurrencySettings } from "~/renderer/actions/settings";
-import type { SettingsAssetManagementState } from "@domain/entity-settings-asset-management";
 import type { State } from "~/renderer/reducers";
 import { cryptoCurrenciesSelector } from "~/renderer/reducers/accounts";
 import {
   currencySettingsDefaults,
+  currencySettingsForCurrencySelector,
   currencySettingsLocaleSelector,
   type CurrencySettings,
 } from "~/renderer/reducers/settings";
 
-const settingsSelector = (state: State): SettingsAssetManagementState =>
-  state.settingsAssetManagement;
-
-/**
- * The crypto assets of the user's accounts with their settings from the legacy store. Changes are
- * saved per ticker, merged with the current settings, as the legacy Crypto assets rows do.
- */
+// Reads the store at save time, so a confirmations change followed by a unit change keeps both.
 export function useCryptoAssetsSettings(): CryptoAssetsPort {
   const dispatch = useDispatch();
+  const store = useStore<State>();
   const currencies = useSelector(cryptoCurrenciesSelector);
-  const settings = useSelector(settingsSelector);
+  const currenciesSettings = useSelector(selectCurrenciesSettings);
 
   const assets = useMemo(
     () =>
       currencies.map(currency =>
         toCryptoAsset(
           currency,
-          currencySettingsLocaleSelector(settings, currency),
+          currencySettingsLocaleSelector({ currenciesSettings }, currency),
           currencySettingsDefaults(currency).confirmationsNb,
         ),
       ),
-    [currencies, settings],
+    [currencies, currenciesSettings],
   );
 
   const updateCurrencySettings = useCallback(
@@ -47,7 +43,7 @@ export function useCryptoAssetsSettings(): CryptoAssetsPort {
     ) => {
       const currency = currencies.find(candidate => candidate.id === assetId);
       if (!currency) return;
-      const current = currencySettingsLocaleSelector(settings, currency);
+      const current = currencySettingsForCurrencySelector(store.getState(), currency);
       dispatch(
         setCurrencySettings({
           key: currency.ticker,
@@ -55,7 +51,7 @@ export function useCryptoAssetsSettings(): CryptoAssetsPort {
         }),
       );
     },
-    [currencies, settings, dispatch],
+    [currencies, store, dispatch],
   );
 
   const setConfirmations = useCallback(

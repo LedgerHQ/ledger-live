@@ -102,7 +102,7 @@ describe("AccountHero (Native)", () => {
 
     await user.press(screen.getByTestId(`${TEST_ID}-actions-transfer`));
 
-    expect(port.onAction).toHaveBeenCalledWith("transfer", "quick_action");
+    expect(port.onAction).toHaveBeenCalledWith("transfer");
   });
 
   it("opens the More sheet, then closes it and forwards the picked action", async () => {
@@ -119,6 +119,6 @@ describe("AccountHero (Native)", () => {
     await user.press(screen.getByTestId(`${TEST_ID}-more-sheet-earn`));
 
     expect(moreSheet()).toBeCollapsed();
-    expect(port.onAction).toHaveBeenCalledWith("earn", "more");
+    expect(port.onAction).toHaveBeenCalledWith("earn");
   });
 });

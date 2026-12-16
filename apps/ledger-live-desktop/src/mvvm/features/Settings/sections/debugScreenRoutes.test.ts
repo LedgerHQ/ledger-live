@@ -21,14 +21,13 @@ const desktopScreens = DEBUG_SECTIONS.flatMap(({ id }) =>
 );
 
 describe("the desktop Debug screen routes", () => {
-  it("send DevTools and its shortcuts to the Debug section, and More configuration to the Developer page", () => {
+  it("send DevTools and its shortcuts to the Debug section", () => {
     expect(DESKTOP_DEBUG_SCREEN_ROUTES).toEqual({
       devTools: "/settings/debug/devTools",
       featureFlags: "/settings/debug/devTools?tool=feature-flags",
       appToggles: "/settings/debug/devTools?tool=app-toggles",
       env: "/settings/debug/devTools?tool=env",
       coinConfig: "/settings/debug/devTools?tool=coin-config",
-      moreConfiguration: "/settings/developer",
     });
   });
 

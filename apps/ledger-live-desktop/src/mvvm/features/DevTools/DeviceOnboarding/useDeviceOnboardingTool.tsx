@@ -1,4 +1,5 @@
 import React, { useCallback, useLayoutEffect, useMemo, useRef } from "react";
+import { useFeature } from "@features/platform-feature-flags";
 import type { DevToolsConfig } from "@devtools/shell";
 import { useDeviceOnboardingToolProps, useDeviceOnboardingToolState } from "@devtools/bindings";
 import {
@@ -14,13 +15,13 @@ import {
   releaseUnopenedConnection,
 } from "LLD/features/DeviceOnboarding/utils/ports";
 import { isMockServerTransportEnabled } from "~/renderer/mockServerTransport";
+import { useDeviceOnboardingFeatureFlag } from "./useDeviceOnboardingFeatureFlag";
+import { useForgetDevices } from "./useForgetDevices";
 
 type DeviceOnboardingToolProps = Extract<
   DevToolsConfig[number],
   { id: "device-onboarding" }
 >["config"];
-
-const flags = { offerSync: false };
 
 const leaveOnboarding = () => undefined;
 
@@ -35,6 +36,15 @@ export function useDeviceOnboardingToolSession() {
   const connector = useMemo(
     () => createDeviceOnboardingConnector({ isMockServerEnabled }),
     [isMockServerEnabled],
+  );
+  const params = useFeature("deviceOnboarding")?.params;
+  const flags = useMemo(
+    () => ({
+      offerSync: params?.offerLedgerSync ?? false,
+      connectSeededDevice: params?.connectSeededDevice ?? false,
+      connectUnseededDevice: params?.connectUnseededDevice ?? false,
+    }),
+    [params],
   );
   const session = useDeviceOnboardingRun({
     dmk,
@@ -58,7 +68,9 @@ export function useDeviceOnboardingToolSession() {
 
 export function useDeviceOnboardingTool(): DeviceOnboardingToolProps {
   const { session, toolState, host } = useDeviceOnboardingToolSession();
-  const props = useDeviceOnboardingToolProps({ session, toolState });
+  const featureFlag = useDeviceOnboardingFeatureFlag();
+  const forgetDevices = useForgetDevices();
+  const props = useDeviceOnboardingToolProps({ session, toolState, featureFlag, forgetDevices });
   // The run waits on the allow manager and the apps restore, so the tool mounts them.
   const updateDialogs = (
     <DeviceOnboardingUpdateDialogs

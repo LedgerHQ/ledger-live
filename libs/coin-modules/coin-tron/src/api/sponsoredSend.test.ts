@@ -2,11 +2,13 @@ import type { TransactionIntent } from "@ledgerhq/coin-module-framework/api/inde
 import BigNumber from "bignumber.js";
 import type { TronCoinConfig, TronContext } from "../config";
 import {
+  fetchTronAccount,
   fetchTronAccountOrFail,
   getChainParameters,
   getTronAccountNetwork,
   triggerConstantContract,
 } from "../network";
+import { decode58Check } from "../network/format";
 import { addTronRentRecord, queryPreorderInfo } from "../network/tronify";
 import type { QueryPreorderInfoData } from "../network/tronify/types";
 import type { EnergyRentOrder, EnergyRentRequest } from "../logic/energyRent";
@@ -20,6 +22,7 @@ import {
 
 jest.mock("../network", () => ({
   ...jest.requireActual("../network"),
+  fetchTronAccount: jest.fn(),
   fetchTronAccountOrFail: jest.fn(),
   getChainParameters: jest.fn(),
   getTronAccountNetwork: jest.fn(),
@@ -97,6 +100,20 @@ const usdtOrder = {
     raw_data: {},
     raw_data_hex:
       "0a02b37a2208789ad66574cb328e40d09da79691345aae01081f12a9010a31747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e54726967676572536d617274436f6e747261637412740a1541484d54851263295961c3650e11e55f009425a4e7121541a614f803b6fd780986a42c78ec9c7f77e6ded13c2244a9059cbb00000000000000000000000029228e5d382b7a2c2a0dbc05e6d6507f4dbb3bbe000000000000000000000000000000000000000000000000000000000030fd5470c4b091969134900180c2d72f",
+  },
+};
+
+const TRX_PAYMENT_EXPIRES_AT = 1_796_851_635_000;
+const realTrxOrder = {
+  orderId: "order-2",
+  pledgeNum: 15_000,
+  pledgeTrxNum: "1.535",
+  transaction: {
+    visible: false,
+    txID: "d512620457fe402aff8d103ad990782850a9617f58fc2c7d222c719b78efbb3d",
+    raw_data: {},
+    raw_data_hex:
+      "0a02d825220899dc85f7b04269a340b8a6d0e5a5345a67080112630a2d747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e5472616e73666572436f6e747261637412320a1541484d54851263295961c3650e11e55f009425a4e712154129228e5d382b7a2c2a0dbc05e6d6507f4dbb3bbe1898d85d70d9c2bae5a534",
   },
 };
 
@@ -198,16 +215,40 @@ describe("createSponsoredSendApi with the TRX option", () => {
     expect(mockSimulation).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ["on", true, "TronifyApiError"],
-    ["off", false, "EnergyRentProviderNotConfigured"],
-  ])("creates no order while the TRX switch is %s", async (_label, trxPaymentEnabled, name) => {
-    const seam = createSponsoredSendApi(contextWith(trxPaymentEnabled));
+  it("creates no order while the TRX switch is off", async () => {
+    const seam = createSponsoredSendApi(contextWith(false));
 
     await expect(
       seam.craftEnergyRentTransaction(requestPaidIn("TRX"), TRONIFY_TRX_FEE_OPTION_ID),
-    ).rejects.toMatchObject({ name });
+    ).rejects.toMatchObject({ name: "EnergyRentProviderNotConfigured" });
     expect(mockOrder).not.toHaveBeenCalled();
+  });
+
+  it("returns a signable order paid in TRX", async () => {
+    const now = jest.spyOn(Date, "now").mockReturnValue(TRX_PAYMENT_EXPIRES_AT - 60_000);
+    mockOrder.mockResolvedValueOnce(realTrxOrder as never);
+    jest
+      .mocked(fetchTronAccount)
+      .mockImplementation(async (_logger, _config, address) => [
+        { address: decode58Check(address).toLowerCase(), trc20: [] },
+      ]);
+
+    try {
+      await expect(
+        createSponsoredSendApi(contextWith(true)).craftEnergyRentTransaction(
+          { ...requestPaidIn("TRX"), payerAddress: USDT_PAYER },
+          TRONIFY_TRX_FEE_OPTION_ID,
+        ),
+      ).resolves.toEqual({
+        orderId: "order-2",
+        transaction: realTrxOrder.transaction,
+        payCoinCode: "TRX",
+        payCoinAmt: "1.535",
+        paymentExpiresAt: TRX_PAYMENT_EXPIRES_AT,
+      });
+    } finally {
+      now.mockRestore();
+    }
   });
 
   it.each(["TRX", "trx"])("accounts for an existing order paid in %s", payCoinCode => {

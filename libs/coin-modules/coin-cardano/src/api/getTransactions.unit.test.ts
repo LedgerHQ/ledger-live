@@ -125,6 +125,22 @@ describe("getTransactions — scan range", () => {
     expect(result.externalCredentials).toHaveLength(25);
   });
 
+  it("scans the range set in the config", async () => {
+    jest
+      .mocked(getAllTransactionsByKeys)
+      .mockResolvedValue({ transactions: [], blockHeight: 1 } as any);
+
+    const result = await getTransactions(
+      { ...config, keychainObservableRange: 30 },
+      xpub,
+      0,
+      undefined,
+      0,
+    );
+
+    expect(result.externalCredentials).toHaveLength(30);
+  });
+
   it("scans a full range past the last stored address that is used", async () => {
     jest
       .mocked(getAllTransactionsByKeys)

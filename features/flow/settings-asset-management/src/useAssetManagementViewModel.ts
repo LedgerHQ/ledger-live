@@ -9,26 +9,16 @@ import type { AssetManagementLabels } from "./copy/useAssetManagementLabels";
 import { useAssetManagementLabels } from "./copy/useAssetManagementLabels";
 import { ASSET_MANAGEMENT_ROW_IDS, type AssetManagementRowId } from "./logic/assetManagementRows";
 import type { AssetManagementSettingsPort } from "./ports";
-import {
-  trackAssetManagementToggle,
-  trackCryptoAssetSettingChanged,
-  trackManageHiddenTokens,
-} from "./tracking";
-import type { CryptoAsset } from "./types";
+import { trackAssetManagementToggle, trackManageHiddenTokens } from "./tracking";
 import { useAssetManagementSettingsPort } from "./useAssetManagementSettingsPort";
 
 type RowContext = Readonly<{
   port: AssetManagementSettingsPort;
   labels: AssetManagementLabels;
   openHiddenAssets: () => void;
-  selectedAsset: CryptoAsset | undefined;
-  selectAsset: (assetId: string) => void;
+  openAssetSettings: () => void;
   base: Pick<AssetManagementRowViewProps, "id" | "testID">;
 }>;
-
-function unitCode(asset: CryptoAsset, unitId: string): string {
-  return asset.units.find(unit => unit.id === unitId)?.code ?? unitId;
-}
 
 /** A builder returns null when its row does not show. */
 const ROW_BUILDERS: Readonly<
@@ -67,81 +57,20 @@ const ROW_BUILDERS: Readonly<
     trailing: { type: "button", label: labels.hiddenTokens.manage, onSelect: openHiddenAssets },
   }),
 
-  cryptoAssets: ({ port: { cryptoAssets }, labels, selectedAsset, selectAsset, base }) => {
+  cryptoAssets: ({ port: { cryptoAssets }, labels, openAssetSettings, base }) => {
     if (!cryptoAssets?.assets.length) return null;
     return {
       ...base,
-      title: labels.cryptoAssets.title,
-      description: labels.cryptoAssets.description,
-      trailing: {
-        type: "select",
-        value: selectedAsset?.id ?? "",
-        options: cryptoAssets.assets.map(({ id, name, ticker }) => ({
-          value: id,
-          label: name,
-          description: ticker,
-        })),
-        onSelectOption: selectAsset,
-        placeholder: labels.cryptoAssets.placeholder,
-        search: {
-          placeholder: labels.cryptoAssets.searchPlaceholder,
-          emptyLabel: labels.cryptoAssets.empty,
-        },
-      },
-    };
-  },
-
-  cryptoAssetConfirmations: ({ port: { cryptoAssets }, labels, selectedAsset, base }) => {
-    if (!cryptoAssets || !selectedAsset) return null;
-    const { confirmations } = selectedAsset;
-    if (!confirmations) return { ...base, title: labels.cryptoAssets.noSettings };
-    return {
-      ...base,
-      title: labels.cryptoAssetConfirmations.title,
-      description: labels.cryptoAssetConfirmations.description,
-      trailing: {
-        type: "stepper",
-        value: confirmations.value,
-        min: confirmations.min,
-        max: confirmations.max,
-        decrementLabel: labels.cryptoAssetConfirmations.decrease,
-        incrementLabel: labels.cryptoAssetConfirmations.increase,
-        onValueChange: value => {
-          trackCryptoAssetSettingChanged(
-            "confirmations",
-            String(value),
-            String(confirmations.value),
-          );
-          cryptoAssets.setConfirmations(selectedAsset.id, value);
-        },
-      },
-    };
-  },
-
-  cryptoAssetUnit: ({ port: { cryptoAssets }, labels, selectedAsset, base }) => {
-    if (!cryptoAssets || !selectedAsset) return null;
-    return {
-      ...base,
-      ...labels.cryptoAssetUnit,
-      trailing: {
-        type: "select",
-        value: selectedAsset.unitId,
-        options: selectedAsset.units.map(({ id, code }) => ({ value: id, label: code })),
-        onSelectOption: unitId => {
-          trackCryptoAssetSettingChanged(
-            "unit",
-            unitCode(selectedAsset, unitId),
-            unitCode(selectedAsset, selectedAsset.unitId),
-          );
-          cryptoAssets.setUnit(selectedAsset.id, unitId);
-        },
-      },
+      title: labels.assetSettings.title,
+      description: labels.assetSettings.description,
+      trailing: { type: "chevron", onSelect: openAssetSettings },
     };
   },
 };
 
 export function useAssetManagementViewModel({
   testID,
+  onOpenAssetSettings,
 }: AssetManagementProps): AssetManagementViewProps {
   const port = useAssetManagementSettingsPort();
   const {
@@ -152,8 +81,7 @@ export function useAssetManagementViewModel({
   } = port;
   const labels = useAssetManagementLabels();
   const [isHiddenTokensOpen, setIsHiddenTokensOpen] = useState(false);
-  const [selectedAssetId, setSelectedAssetId] = useState<string>();
-  const selectedAsset = port.cryptoAssets?.assets.find(asset => asset.id === selectedAssetId);
+  const [isAssetSettingsOpen, setIsAssetSettingsOpen] = useState(false);
 
   const openHiddenAssets = useCallback(() => {
     trackManageHiddenTokens();
@@ -168,6 +96,12 @@ export function useAssetManagementViewModel({
     onHiddenTokensClosed?.();
   }, [onHiddenTokensClosed]);
 
+  const openAssetSettings = useCallback(() => {
+    if (onOpenAssetSettings) onOpenAssetSettings();
+    else setIsAssetSettingsOpen(true);
+  }, [onOpenAssetSettings]);
+  const closeAssetSettings = useCallback(() => setIsAssetSettingsOpen(false), []);
+
   const rows = useMemo(
     () =>
       ASSET_MANAGEMENT_ROW_IDS.flatMap(id => {
@@ -175,13 +109,12 @@ export function useAssetManagementViewModel({
           port,
           labels,
           openHiddenAssets,
-          selectedAsset,
-          selectAsset: setSelectedAssetId,
+          openAssetSettings,
           base: { id, testID: `setting-${id}` },
         });
         return row ? [row] : [];
       }),
-    [port, labels, openHiddenAssets, selectedAsset],
+    [port, labels, openHiddenAssets, openAssetSettings],
   );
 
   const tokens = useMemo<readonly HiddenTokenViewProps[]>(
@@ -207,6 +140,7 @@ export function useAssetManagementViewModel({
       tokens,
       onClose: closeHiddenTokens,
     },
+    assetSettings: { isOpen: isAssetSettingsOpen, onClose: closeAssetSettings },
     testID,
   };
 }
