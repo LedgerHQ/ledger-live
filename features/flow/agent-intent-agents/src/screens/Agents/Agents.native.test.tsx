@@ -1,5 +1,5 @@
 import React from "react";
-import { screen, userEvent, within } from "@testing-library/react-native";
+import { act, screen, userEvent, waitFor, within } from "@testing-library/react-native";
 import { http, HttpResponse } from "msw";
 import {
   AGENT_PROFILES_URL,
@@ -22,9 +22,20 @@ const profile = mockAgentProfileRecord({
   },
   createdAt: "2026-04-16T09:00:00Z",
 });
+const enrolledLater = mockAgentProfileRecord({
+  agentPubkey: "02b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1",
+  profile: { name: "Enrolled from the web", description: "d", source: "openclaw" },
+  createdAt: "2026-05-01T09:00:00Z",
+});
 const listProfiles = jest.fn<Response, []>();
 
 const server = listenToAgentIntentApi();
+
+function pullToRefresh(scrollViewTestId: string) {
+  const { refreshControl } = screen.getByTestId(scrollViewTestId).props;
+  act(() => refreshControl.props.onRefresh());
+  return () => screen.getByTestId(scrollViewTestId).props.refreshControl.props.refreshing;
+}
 
 function renderAgents() {
   const props = {
@@ -97,12 +108,12 @@ describe("Agents (Native)", () => {
     expect(onAddAgentAvailabilityChange).toHaveBeenLastCalledWith(true);
   });
 
-  it("should not offer to add an agent from the empty state", async () => {
+  it("should offer to add an agent from the empty state", async () => {
     listProfiles.mockImplementation(() => HttpResponse.json([]));
     const { onAddAgentAvailabilityChange } = renderAgents();
 
-    await screen.findByText("Add your first agent");
-    expect(onAddAgentAvailabilityChange).not.toHaveBeenCalledWith(true);
+    await screen.findByText("Use your agents in Ledger Wallet");
+    expect(onAddAgentAvailabilityChange).toHaveBeenLastCalledWith(true);
   });
 
   it("should tell how many agents could not be read", async () => {
@@ -118,15 +129,33 @@ describe("Agents (Native)", () => {
     renderAgents();
 
     expect(await screen.findByText("1 agent could not be displayed.")).toBeVisible();
-    expect(screen.queryByText("Add your first agent")).toBeNull();
+    expect(screen.queryByTestId("agent-intent-empty")).toBeNull();
   });
 
-  it("should invite to add a first agent when the user has none", async () => {
+  it("should present agents, the setup prompt and examples when the user has none", async () => {
     listProfiles.mockImplementation(() => HttpResponse.json([]));
     renderAgents();
 
-    expect(await screen.findByText("Add your first agent")).toBeVisible();
+    expect(await screen.findByText("Use your agents in Ledger Wallet")).toBeVisible();
     expect(screen.getByText(buildAgentSetupPrompt(AGENT_APP_URL))).toBeVisible();
+    const sources = screen.getByTestId("agent-intent-empty-sources");
+    for (const label of [
+      "Claude Code",
+      "Codex",
+      "Muse",
+      "Grok Bot",
+      "OpenClaw",
+      "Hermes",
+      "Cursor",
+    ]) {
+      expect(within(sources).getByText(label)).toBeVisible();
+    }
+    expect(screen.getByText("What your agent can do in Ledger Wallet")).toBeVisible();
+    expect(screen.getAllByTestId(/^agent-intent-example-/)).toHaveLength(6);
+    expect(screen.getByText("Read-only")).toBeVisible();
+    expect(screen.getAllByText("Needs approval")).toHaveLength(5);
+    expect(screen.getByText("How it works")).toBeVisible();
+    expect(screen.getByText("Agent proposes. You decide")).toBeVisible();
   });
 
   it("should copy the prompt of the empty state", async () => {
@@ -140,24 +169,117 @@ describe("Agents (Native)", () => {
     expect(onCopyPrompt).toHaveBeenCalledTimes(1);
   });
 
+  it("should shorten the setup prompt and show it again in full", async () => {
+    listProfiles.mockImplementation(() => HttpResponse.json([]));
+    const user = userEvent.setup();
+    renderAgents();
+    const prompt = await screen.findByTestId("agent-intent-empty-prompt");
+    expect(prompt).not.toHaveProp("numberOfLines", 3);
+
+    await user.press(screen.getByText("Show less"));
+    expect(screen.getByTestId("agent-intent-empty-prompt")).toHaveProp("numberOfLines", 3);
+
+    await user.press(screen.getByText("Show more"));
+    expect(screen.getByTestId("agent-intent-empty-prompt")).not.toHaveProp("numberOfLines", 3);
+  });
+
+  it("should copy an example prompt", async () => {
+    listProfiles.mockImplementation(() => HttpResponse.json([]));
+    const user = userEvent.setup();
+    const { onCopyPrompt } = renderAgents();
+
+    await user.press(await screen.findByLabelText("Copy the Buy a gift card prompt"));
+
+    expect(onCopyPrompt).toHaveBeenCalledWith(
+      "Get me a $[amount] Amazon gift card on Bitrefill or CoinGate and propose the payment in [asset] via Ledger Agent Intent.",
+    );
+  });
+
+  it("should expand one guide card at a time", async () => {
+    listProfiles.mockImplementation(() => HttpResponse.json([]));
+    const user = userEvent.setup();
+    renderAgents();
+    const securityModel = await screen.findByTestId("agent-intent-guide-security-model");
+    const ledgerSync = screen.getByTestId("agent-intent-guide-ledger-sync");
+    expect(securityModel).toHaveProp("expanded", false);
+    expect(ledgerSync).toHaveProp("expanded", false);
+
+    await user.press(securityModel);
+    expect(screen.getByTestId("agent-intent-guide-security-model")).toHaveProp("expanded", true);
+
+    await user.press(screen.getByTestId("agent-intent-guide-ledger-sync"));
+    expect(screen.getByTestId("agent-intent-guide-security-model")).toHaveProp("expanded", false);
+    expect(screen.getByTestId("agent-intent-guide-ledger-sync")).toHaveProp("expanded", true);
+
+    await user.press(screen.getByTestId("agent-intent-guide-ledger-sync"));
+    expect(screen.getByTestId("agent-intent-guide-ledger-sync")).toHaveProp("expanded", false);
+  });
+
+  it("should show the Ledger Sync explanation each time its card is opened", async () => {
+    listProfiles.mockImplementation(() => HttpResponse.json([]));
+    const user = userEvent.setup();
+    renderAgents();
+    const ledgerSync = await screen.findByTestId("agent-intent-guide-ledger-sync");
+    expect(screen.queryByText("Already activated Ledger Sync?")).toBeNull();
+
+    await user.press(ledgerSync);
+    expect(screen.getByText("Already activated Ledger Sync?")).toBeVisible();
+
+    await user.press(screen.getByTestId("agent-intent-guide-ledger-sync"));
+    expect(screen.queryByText("Already activated Ledger Sync?")).toBeNull();
+
+    await user.press(screen.getByTestId("agent-intent-guide-ledger-sync"));
+    expect(screen.getByText("Already activated Ledger Sync?")).toBeVisible();
+    expect(screen.getByText("First time using Ledger Sync?")).toBeVisible();
+  });
+
   it("should keep the empty state actions in a scroll view for small screens", async () => {
     listProfiles.mockImplementation(() => HttpResponse.json([]));
+    const user = userEvent.setup();
     renderAgents();
 
     const emptyState = await screen.findByTestId("agent-intent-empty");
+    await user.press(within(emptyState).getByTestId("agent-intent-guide-security-model"));
 
     expect(within(emptyState).getByTestId("agent-intent-copy-prompt")).toBeVisible();
     expect(within(emptyState).getByTestId("agent-intent-how-it-works")).toBeVisible();
   });
 
-  it("should open the guide from the empty state", async () => {
+  it("should open the guide from the security model card", async () => {
     listProfiles.mockImplementation(() => HttpResponse.json([]));
     const user = userEvent.setup();
     const { onHowItWorks } = renderAgents();
 
-    await user.press(await screen.findByTestId("agent-intent-how-it-works"));
+    await user.press(await screen.findByTestId("agent-intent-guide-security-model"));
+    await user.press(screen.getByTestId("agent-intent-how-it-works"));
 
     expect(onHowItWorks).toHaveBeenCalledTimes(1);
+  });
+
+  it("should show a first agent enrolled elsewhere when the empty state is pulled", async () => {
+    listProfiles.mockImplementation(() => HttpResponse.json([]));
+    renderAgents();
+    await screen.findByText("Use your agents in Ledger Wallet");
+    listProfiles.mockImplementation(() => HttpResponse.json([enrolledLater]));
+
+    const isRefreshing = pullToRefresh("agent-intent-empty");
+
+    expect(isRefreshing()).toBe(true);
+    expect(await screen.findByText("Enrolled from the web")).toBeVisible();
+    expect(screen.queryByTestId("agent-intent-empty")).toBeNull();
+  });
+
+  it("should keep the empty state and stop the spinner when a pull fails", async () => {
+    listProfiles.mockImplementation(() => HttpResponse.json([]));
+    renderAgents();
+    await screen.findByText("Use your agents in Ledger Wallet");
+    listProfiles.mockImplementation(() => agentIntentErrorResponse(500, "Boom"));
+
+    const isRefreshing = pullToRefresh("agent-intent-empty");
+
+    await waitFor(() => expect(isRefreshing()).toBe(false));
+    expect(screen.getByText("Use your agents in Ledger Wallet")).toBeVisible();
+    expect(listProfiles).toHaveBeenCalledTimes(2);
   });
 
   it("should offer to retry when the agents cannot be loaded", async () => {
