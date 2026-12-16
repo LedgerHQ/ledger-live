@@ -108,7 +108,6 @@ const GENERIC_OPERATION_TYPES: Partial<Record<OperationType, EarnTransactionType
 export const UNRECOVERABLE_AT_BROADCAST: Record<string, string[]> = {
   // Crafted as a plain self-transfer that triggers the claim, so it is literally an `OUT`.
   hedera: ["claim-rewards"],
-  algorand: ["claimReward"],
   // `stake.withdraw` is an `IN`, `stake.split` an `OUT`.
   solana: ["stake.withdraw", "stake.split"],
 };
