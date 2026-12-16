@@ -265,7 +265,7 @@ const ModularDrawerAddAccountFlowManager = ({
       : getCryptoCurrencyById(currency.parentCurrencyId);
   const specific = useLLDCoinFamily(cryptoCurrency.family);
   const CustomModularDrawerAddAccountFlowManager = specific?.ModularDrawerAddAccountFlowManager;
-  const onExecutor = useIsAddAccountOnExecutor(cryptoCurrency);
+  const onExecutor = useIsAddAccountOnExecutor(cryptoCurrency, specific?.legacyAddAccountOnly);
 
   if (CustomModularDrawerAddAccountFlowManager) {
     return (

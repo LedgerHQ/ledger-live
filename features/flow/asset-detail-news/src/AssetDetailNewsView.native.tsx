@@ -32,11 +32,11 @@ export function AssetDetailNewsView({ title, cards, onOpenNews }: AssetDetailNew
         testID="asset-detail-news-cards"
       >
         <Box lx={{ flexDirection: "row", gap: "s8" }}>
-          {cards.map(card => (
+          {cards.map((card, index) => (
             <MediaBanner
               key={card.url}
               imageUrl={card.imageUrl ?? ""}
-              onPress={() => onOpenNews(card.url)}
+              onPress={() => onOpenNews(card.url, index + 1)}
               accessibilityRole="link"
               testID="asset-detail-news-card"
               style={{ width: CARD_WIDTH }}

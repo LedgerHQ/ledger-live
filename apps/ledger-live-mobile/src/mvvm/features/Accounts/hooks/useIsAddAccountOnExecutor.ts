@@ -7,10 +7,10 @@ export function useIsAddAccountOnExecutor(): (currency: CryptoCurrency) => boole
   const feature = useFeature("addAccountDeviceIntent");
 
   return useCallback(
-    currency =>
-      !!feature?.enabled &&
-      !!feature.params?.enabledCurrencyIds?.includes(currency.id) &&
-      !getCustomAddAccountFlow(currency),
+    currency => {
+      const isExcluded = feature?.params?.excludedCurrencyIds?.includes(currency.id) ?? false;
+      return !!feature?.enabled && !isExcluded && !getCustomAddAccountFlow(currency);
+    },
     [feature],
   );
 }

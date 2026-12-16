@@ -466,6 +466,37 @@ describe("listOperations", () => {
     });
   });
 
+  it("keeps rewards out of the received value, an accepted difference from the legacy sync that folded them in", async () => {
+    const tx = {
+      id: "TX_IN_REWARDS",
+      rootId: "TX_IN_REWARDS",
+      type: AlgoTransactionType.PAYMENT,
+      senderAddress: "SENDER_ADDRESS",
+      feesPayer: "SENDER_ADDRESS",
+      fee: new BigNumber("1000"),
+      round: 1000007,
+      timestamp: "1700000700",
+      note: undefined,
+      senderRewards: new BigNumber("0"),
+      recipientRewards: new BigNumber("300"),
+      details: {
+        amount: new BigNumber("500000"),
+        recipientAddress: address,
+        closeToAddress: undefined,
+        closeAmount: undefined,
+      },
+    };
+
+    mockGetAccountTransactions.mockResolvedValue({ transactions: [tx], nextToken: undefined });
+
+    const { items } = await listOperations(mockAlgorandContext, address, { order: "desc" });
+
+    expect(items.map(({ type, value }) => ({ type, value }))).toEqual([
+      { type: "IN", value: 500000n },
+      { type: "REWARD", value: 300n },
+    ]);
+  });
+
   it("should keep only the memo in the details of the reward operation of an OPT_IN", async () => {
     const tx = {
       id: "TX_OPTIN_REWARDS",

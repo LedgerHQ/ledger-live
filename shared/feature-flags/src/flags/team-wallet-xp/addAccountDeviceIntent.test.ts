@@ -3,10 +3,10 @@ import { FeatureIdSchema } from "../../data/schema";
 import { addAccountDeviceIntent } from "./addAccountDeviceIntent";
 
 describe("addAccountDeviceIntent", () => {
-  it("should default to disabled with no currency on the list", () => {
+  it("should default to disabled with no currency excluded", () => {
     expect(addAccountDeviceIntent.parse(undefined)).toEqual({
       enabled: false,
-      params: { enabledCurrencyIds: [] },
+      params: { excludedCurrencyIds: [] },
     });
   });
 
@@ -14,26 +14,26 @@ describe("addAccountDeviceIntent", () => {
     expect(FeatureIdSchema.options).toContain("addAccountDeviceIntent");
     expect(FEATURE_FLAGS_DEFAULTS.addAccountDeviceIntent).toEqual({
       enabled: false,
-      params: { enabledCurrencyIds: [] },
+      params: { excludedCurrencyIds: [] },
     });
   });
 
-  it("should keep the currencies the remote config lists", () => {
+  it("should keep the currencies the remote config excludes", () => {
     const feature = addAccountDeviceIntent.parse({
       enabled: true,
-      params: { enabledCurrencyIds: ["bitcoin"] },
+      params: { excludedCurrencyIds: ["bitcoin"] },
     });
 
-    expect(feature).toEqual({ enabled: true, params: { enabledCurrencyIds: ["bitcoin"] } });
+    expect(feature).toEqual({ enabled: true, params: { excludedCurrencyIds: ["bitcoin"] } });
   });
 
   it("should accept an enabled flag without params", () => {
     expect(addAccountDeviceIntent.parse({ enabled: true })).toEqual({ enabled: true });
   });
 
-  it("should reject a currency list that is not made of strings", () => {
+  it("should reject an exclusion list that is not made of strings", () => {
     expect(() =>
-      addAccountDeviceIntent.parse({ enabled: true, params: { enabledCurrencyIds: [1] } }),
-    ).toThrow(/enabledCurrencyIds/);
+      addAccountDeviceIntent.parse({ enabled: true, params: { excludedCurrencyIds: [1] } }),
+    ).toThrow(/excludedCurrencyIds/);
   });
 });

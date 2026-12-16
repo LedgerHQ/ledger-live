@@ -24,7 +24,9 @@
         "type": "list",
         "items": [
           "platform",
-          "ptx",
+          "trading",
+          "earn",
+          "partner-integration",
           "wallet-xp",
           "engagement",
           "live-devices",
@@ -32,7 +34,7 @@
           "qaa",
           "blockchain-support",
           "cloud-wallet",
-          "recover-software",
+          "recover",
           "wallet-ci"
         ]
       }

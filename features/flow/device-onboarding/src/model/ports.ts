@@ -39,6 +39,7 @@ export type SkipLedgerSyncSlotProps = Readonly<{
   onGoBackPressed?: () => void;
   onActivate: () => void;
   onSkip: () => void;
+  declineAction?: "goBack" | "enableSync";
   /** Set in a tracked funnel: the drawer then sends its pages with these. */
   trackingProps?: TrackingProps;
 }>;

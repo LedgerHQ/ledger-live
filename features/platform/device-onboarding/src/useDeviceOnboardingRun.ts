@@ -101,11 +101,11 @@ export function useDeviceOnboardingRun<TDevice extends OnboardingDevice>({
   const deferExitStatus = useRef(false);
 
   const handleDone = useCallback(() => {
-    sessionActorRef.current?.stop();
-    sessionActorRef.current = null;
     connectionRef.current?.unsubscribe();
     connectionRef.current = null;
     if (deferExitStatus.current) return;
+    sessionActorRef.current?.stop();
+    sessionActorRef.current = null;
     setStatus("exited");
   }, []);
 

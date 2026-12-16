@@ -3,6 +3,7 @@ import { Button } from "@ledgerhq/lumen-ui-react";
 import { DeviceOnboardingCloseBar } from "../../components/CloseBar/CloseBar";
 import { ReconnectSheet } from "../../components/ReconnectSheet/ReconnectSheet";
 import { ChecksScreen } from "../Checks/Checks";
+import { RecoverNewSeedScreen } from "../RecoverNewSeed/RecoverNewSeed";
 import { SetupScreen } from "../Setup/Setup";
 import { UnseededIntroScreen } from "../UnseededIntro/UnseededIntro";
 import type { FlowModel } from "./types";
@@ -103,6 +104,8 @@ function Body({
           <OverScreenSheets model={model} {...sheets} />
         </>
       );
+    case "recoverNewSeed":
+      return <RecoverNewSeedScreen {...model.recoverNewSeed} />;
     case "connecting":
       return (
         <>
@@ -113,7 +116,6 @@ function Body({
     case "failed":
       return <Connection model={model} />;
     default:
-      // Screens owned by sibling tickets (success, recover, unseeded success) have no web view yet.
       return null;
   }
 }
