@@ -12,15 +12,16 @@ export function DeviceOnboardingFlowHostView({
   updateDialogs,
 }: DeviceOnboardingFlowHostViewProps) {
   return (
-    <div className="relative size-full" data-testid="device-onboarding-flow-host">
+    <div className="size-full" data-testid="device-onboarding-flow-host">
       <WithDeviceOnboardingFlowPorts>
-        <FlowScreen model={model} />
         {syncOffer ? (
-          <div className="absolute inset-0 z-10 bg-canvas">
+          <>
             <SyncOfferScreen {...syncOffer.screen} renderSkipLedgerSync={renderSkipLedgerSync} />
-          </div>
-        ) : null}
-        {syncOffer?.activationRun}
+            {syncOffer.activationRun}
+          </>
+        ) : (
+          <FlowScreen model={model} />
+        )}
         {updateDialogs ? (
           <DeviceOnboardingUpdateDialogs
             sessionDevice={updateDialogs.sessionDevice}

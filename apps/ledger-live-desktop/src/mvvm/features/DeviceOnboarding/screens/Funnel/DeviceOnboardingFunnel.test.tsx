@@ -651,10 +651,18 @@ describe("DeviceOnboardingFunnel", () => {
         expect(screen.getByTestId(syncOfferTestIds.screen)).toBeVisible();
       });
 
+      it("should leave no funnel control reachable while the offer is open", () => {
+        renderDone();
+
+        expect(screen.queryByTestId("device-onboarding-checks")).toBeNull();
+        expect(screen.queryByTestId("device-onboarding-flow-close")).toBeNull();
+      });
+
       it("should not offer Ledger Sync when the offer is switched off", () => {
         renderDone(unseededContext, false);
 
         expect(screen.queryByTestId(syncOfferTestIds.screen)).toBeNull();
+        expect(screen.getByTestId("device-onboarding-checks")).toBeVisible();
       });
 
       it("should not offer Ledger Sync on a seeded device", () => {
