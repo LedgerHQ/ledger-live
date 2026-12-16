@@ -40,6 +40,12 @@ describe("the add account selection view", () => {
     expect(screen.getByTestId("add-account-row-other").getAttribute("aria-pressed")).toBe("false");
   });
 
+  it("should keep the continue button disabled when nothing can be continued", () => {
+    render(<AddAccountView {...viewProps({ canContinue: false })} />);
+
+    expect(screen.getByTestId("add-account-continue")).toHaveProperty("disabled", true);
+  });
+
   it("should toggle a row when it is pressed", () => {
     const onToggle = jest.fn();
     render(<AddAccountView {...viewProps({ onToggle })} />);
