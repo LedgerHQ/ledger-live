@@ -162,6 +162,15 @@ const getBackupHubAttributes = () => {
   };
 };
 
+const getRecoverDetailedDrawerOnboardingAttributes = () => {
+  if (!analyticsFeatureFlagMethod) return {};
+  const recoverDetailedDrawer = analyticsFeatureFlagMethod("recoverDetailedDrawerOnboarding");
+
+  return {
+    recoverDetailedDrawerOnboarding: !!recoverDetailedDrawer?.enabled,
+  };
+};
+
 const getProductTourAttributes = () => {
   if (!analyticsFeatureFlagMethod) return {};
   const productTour = analyticsFeatureFlagMethod("lwdProductTour");
@@ -311,6 +320,7 @@ const extraProperties = (store: ReduxStore) => {
   const mevProtectionAttributes = getMEVAttributes(state);
   const madAttributes = getMADAttributes();
   const backupHubAttributes = getBackupHubAttributes();
+  const recoverDetailedDrawerOnboardingAttributes = getRecoverDetailedDrawerOnboardingAttributes();
   const productTourAttributes = getProductTourAttributes();
   const largeScreenUpsellAttributes = getLargeScreenUpsellAttributes();
 
@@ -396,6 +406,7 @@ const extraProperties = (store: ReduxStore) => {
     ...ledgerSyncAttributes,
     ...mevProtectionAttributes,
     ...backupHubAttributes,
+    ...recoverDetailedDrawerOnboardingAttributes,
     ...productTourAttributes,
     largeScreenUpsellAttributes,
     madAttributes,
@@ -420,6 +431,7 @@ const extraProperties = (store: ReduxStore) => {
     newSendFlow,
     recoverV2,
     entryPointsServices,
+    assetNewsFf: { enabled: analyticsFeatureFlagMethod?.("assetNews")?.enabled ?? false },
     agentIntent,
     newReceive,
     accountDetail,

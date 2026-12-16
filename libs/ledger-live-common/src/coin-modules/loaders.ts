@@ -270,7 +270,9 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
       import("../families/filecoin/bridgeExtensions").then(m => m.default),
     loadLocalApi: () =>
       import("../families/filecoin/coinModuleApi").then(m => m.createLocalFilecoinApi),
-    // Its getBalance returns FIL only: the ERC-20 balances FullSync reads would go missing.
+    loadBridgeApi: () => import("../families/filecoin/bridge/api").then(m => m.default),
+    // The flag routes the balance reads of every Filecoin account to the coin module, whichever
+    // bridge the account uses, so it stays off until the family is switched over.
     localApiServesAccountData: false,
   },
   {

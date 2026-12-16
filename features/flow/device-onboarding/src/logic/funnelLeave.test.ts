@@ -17,7 +17,6 @@ function makeActions(overrides: Partial<LeaveActions> = {}): LeaveActions {
   return {
     allowLeave: false,
     state: "checks.checksIdle",
-    status: "running",
     unseeded: false,
     seedPath: null,
     confirmsQuit: false,
@@ -134,16 +133,16 @@ describe("blockBack", () => {
     expect(actions.quitMachine).toHaveBeenCalled();
   });
 
-  it("should leave the session when the machine is not running", () => {
-    const actions = makeActions({ status: "idle", state: null });
+  it("should leave the session when there is no machine state", () => {
+    const actions = makeActions({ state: null });
 
     blockBack(makeEvent(), actions);
 
     expect(actions.leave).toHaveBeenCalled();
   });
 
-  it("should treat a session that waits for the device as running", () => {
-    const actions = makeActions({ status: "idle", state: "awaitingSession" });
+  it("should quit the machine whenever a machine state exists", () => {
+    const actions = makeActions({ state: "awaitingSession" });
 
     blockBack(makeEvent(), actions);
 
@@ -152,7 +151,7 @@ describe("blockBack", () => {
 });
 
 describe("quitOrLeaveSession", () => {
-  it("should ask before quitting a running session that loses progress", () => {
+  it("should ask before quitting a session that loses progress", () => {
     const actions = makeActions({ confirmsQuit: true });
 
     quitOrLeaveSession(actions);
@@ -160,7 +159,7 @@ describe("quitOrLeaveSession", () => {
     expect(actions.requestQuit).toHaveBeenCalled();
   });
 
-  it("should quit a running session that loses nothing", () => {
+  it("should quit a session that loses nothing", () => {
     const actions = makeActions();
 
     quitOrLeaveSession(actions);
@@ -168,8 +167,8 @@ describe("quitOrLeaveSession", () => {
     expect(actions.quitMachine).toHaveBeenCalled();
   });
 
-  it("should leave when nothing runs", () => {
-    const actions = makeActions({ status: "idle", state: null });
+  it("should leave when there is no machine state", () => {
+    const actions = makeActions({ state: null });
 
     quitOrLeaveSession(actions);
 

@@ -1,5 +1,11 @@
 # @ledgerhq/wallet-cli
 
+## 3.11.0
+
+### Minor Changes
+
+- [#26607](https://github.com/LedgerHQ/ledger-live/pull/26607) [`554a00f`](https://github.com/LedgerHQ/ledger-live/commit/554a00fe57c93921a7a4651d4512e42175d5e4ac) Thanks [@mateuszmarcinkowski-ext-afk](https://github.com/mateuszmarcinkowski-ext-afk)! - Complete the agent plugin's legal links: list both the Ledger Agent Intent and Ledger Wallet terms of use and the DevPortal disclaimer in the Legal Notice, and state the Agent Intent SDK and Ledger Wallet licenses in the License section
+
 ## 3.10.0
 
 ### Minor Changes

@@ -280,6 +280,7 @@
     "@shared/observability-operations-react": "workspace:*",
     "@shared/trend": "workspace:*",
     "@shared/ui-floating-button": "workspace:*",
+    "@shared/ui-horizontal-scroll": "workspace:*",
     "@shared/ui-info-state": "workspace:*",
     "@tanstack/react-query": "5.28.9",
     "@tanstack/react-table": "catalog:",
@@ -348,6 +349,7 @@
     "@ledgerhq/zcash-utils-win32-x64-msvc": "catalog:"
   },
   "devDependencies": {
+    "@datadog/rspack-plugin": "3.5.6",
     "@domain/entity-account-descriptor": "workspace:*",
     "@domain/entity-derivation-path": "workspace:*",
     "@domain/entity-market-asset-news": "workspace:*",

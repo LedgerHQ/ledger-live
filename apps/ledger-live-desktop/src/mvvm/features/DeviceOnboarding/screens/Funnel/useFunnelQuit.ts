@@ -1,11 +1,11 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "@shared/i18n";
-import { isFirmwareUpdateDelegated } from "@features/platform-device-onboarding";
 import {
   lastSavedStepName,
   leaveRules,
   quitConfirmationWhileUnlocked,
   setupQuit,
+  useFunnelQuitCore,
   type QuitConfirmationModel,
 } from "@features/flow-device-onboarding";
 import type { DeviceOnboardingFlowHostRun } from "../../components/DeviceOnboardingFlowHost/types";
@@ -38,14 +38,9 @@ export function useFunnelQuit({
   onFallbackClose,
 }: Input): FunnelQuit {
   const { t } = useTranslation();
-  const [quitConfirmationOpen, setQuitConfirmationOpen] = useState(false);
   const [lastStepName, setLastStepName] = useState<string | null>(null);
-  const quitSentRef = useRef(false);
 
   const { confirmsQuit } = leaveRules(run.context, run.snapshot?.context);
-  if (!confirmsQuit && quitConfirmationOpen) {
-    setQuitConfirmationOpen(false);
-  }
 
   const isSeeded = run.context?.onboardedOnEntry === true;
   const checksStepName = t("deviceOnboarding.quitConfirmation.steps.checks");
@@ -60,31 +55,20 @@ export function useFunnelQuit({
   }
   const stepName = hasSavedStep || lastStepName === null ? savedStepName : lastStepName;
 
-  const requestQuit = useCallback(() => {
-    quitSentRef.current = false;
-    setQuitConfirmationOpen(true);
-  }, []);
+  const onLeaveFinished = useCallback(() => {
+    if (applyExits) (onExitToApp ?? onFallbackClose)();
+    else (onDismissFunnel ?? onFallbackClose)();
+  }, [applyExits, onDismissFunnel, onExitToApp, onFallbackClose]);
 
-  const continueSetup = useCallback(() => {
-    setQuitConfirmationOpen(false);
-  }, []);
-
-  const leaveWithoutSaving = useCallback(() => {
-    if (quitSentRef.current) return;
-    quitSentRef.current = true;
-    setQuitConfirmationOpen(false);
-
-    if (run.state === "done") {
-      if (applyExits) (onExitToApp ?? onFallbackClose)();
-      else (onDismissFunnel ?? onFallbackClose)();
-      return;
-    }
-
-    if (isFirmwareUpdateDelegated(run.state)) {
-      closeFirmwareHandover?.();
-    }
-    run.send({ type: "QUIT" });
-  }, [applyExits, closeFirmwareHandover, onDismissFunnel, onExitToApp, onFallbackClose, run]);
+  const { quitConfirmationOpen, requestQuit, continueSetup, leaveWithoutSaving, quitMachine } =
+    useFunnelQuitCore({
+      state: run.state,
+      confirmsQuit,
+      send: run.send,
+      closeFirmwareHandover,
+      onLeaveFinished,
+      onFallbackLeave: onFallbackClose,
+    });
 
   const leaveFirmwareReconnect = useCallback(() => {
     if (run.abortFirmwareReconnect) {
@@ -97,19 +81,6 @@ export function useFunnelQuit({
   const closeHandover = useCallback(() => {
     closeFirmwareHandover?.();
   }, [closeFirmwareHandover]);
-
-  const quitMachine = useCallback(() => {
-    if (run.state === "done") {
-      if (applyExits) (onExitToApp ?? onFallbackClose)();
-      else (onDismissFunnel ?? onFallbackClose)();
-      return;
-    }
-    if (run.state === null || (run.status !== "running" && run.state !== "awaitingSession")) {
-      onFallbackClose();
-      return;
-    }
-    run.send({ type: "QUIT" });
-  }, [applyExits, onDismissFunnel, onExitToApp, onFallbackClose, run]);
 
   const onQuit = setupQuit({
     confirmsQuit,
