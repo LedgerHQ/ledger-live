@@ -6,6 +6,7 @@ import { type NavigatorScreenParams } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { NotificationsPromptProvider } from "LLM/features/NotificationsPrompt";
 import * as analytics from "~/analytics";
+import { i18n } from "~/context/Locale";
 import { NavigatorName, ScreenName } from "~/const";
 import type { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
 import type { AnalyticsOptInPromptNavigatorParamList } from "~/components/RootNavigator/types/AnalyticsOptInPromptNavigator";
@@ -16,6 +17,8 @@ type TestStackParamList = AnalyticsOptInPromptNavigatorParamList & {
 };
 
 const Stack = createNativeStackNavigator<TestStackParamList>();
+
+const [, privacyPolicyLabel] = i18n.t("analyticsConsent.privacyPolicy").split(/<\/?PrivacyPolicy>/);
 
 function PortfolioScreen() {
   return <Text>Portfolio</Text>;
@@ -44,13 +47,13 @@ describe("SetPreferences", () => {
   it("should render title, both options, and confirm button", () => {
     renderScreen();
 
-    expect(screen.getByText("App performance")).toBeVisible();
+    expect(screen.getByText(i18n.t("analyticsConsent.setPreferences.performance"))).toBeVisible();
     expect(
-      screen.getByText("Enable Ledger to collect app usage to enhance the experience"),
+      screen.getByText(i18n.t("analyticsConsent.setPreferences.performanceDesc")),
     ).toBeVisible();
-    expect(screen.getByText("Personalized experience")).toBeVisible();
+    expect(screen.getByText(i18n.t("analyticsConsent.setPreferences.experience"))).toBeVisible();
     expect(
-      screen.getByText("Enable Ledger to collect app usage to provide personalized content"),
+      screen.getByText(i18n.t("analyticsConsent.setPreferences.experienceDesc")),
     ).toBeVisible();
     expect(screen.getByTestId("proceed-button")).toBeVisible();
   });
@@ -118,11 +121,11 @@ describe("SetPreferences", () => {
     expect(analytics.updateIdentify).toHaveBeenCalledTimes(1);
   });
 
-  it("should open the privacy policy URL and track when Privacy policy is pressed", async () => {
+  it("should open the privacy policy URL and track when the privacy policy link is pressed", async () => {
     const openURLSpy = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
     const { user } = renderScreen();
 
-    await user.press(screen.getByText("Privacy policy"));
+    await user.press(screen.getByText(privacyPolicyLabel));
 
     expect(openURLSpy).toHaveBeenCalledWith(expect.stringContaining("privacy-policy"));
     expect(track).toHaveBeenCalledWith(

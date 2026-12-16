@@ -8,6 +8,7 @@ import { NavigatorName, ScreenName } from "~/const";
 import { getStackNavigatorConfig } from "~/navigation/navigatorConfig";
 import type { NetworkBasedAddAccountNavigator } from "LLM/features/Accounts/screens/AddAccount/types";
 import ScanDeviceAccounts from "LLM/features/Accounts/screens/ScanDeviceAccounts";
+import AddAccountOnExecutor from "./screens/AddAccountOnExecutor";
 import { NavigationHeaderBackButton } from "~/components/NavigationHeaderBackButton";
 import AddAccountsSuccess from "./screens/AddAccountSuccess";
 import AddAccountsWarning from "./screens/AddAccountWarning";
@@ -27,7 +28,14 @@ import { AnalyticContexts } from "LLM/hooks/useAnalytics/enums";
 import TransparentHeaderNavigationOptions from "~/navigation/TransparentHeaderNavigationOptions";
 import { failOperation } from "@shared/observability-operations";
 import { ADD_ACCOUNT_OPERATION } from "./constants";
-import { LEGACY_ADD_ACCOUNT_FLOW } from "~/analytics/addAccountFlow";
+import {
+  LEGACY_ADD_ACCOUNT_FLOW,
+  NEW_ADD_ACCOUNT_FLOW,
+  addAccountFlowOf,
+  type AddAccountFlowKind,
+} from "~/analytics/addAccountFlow";
+
+const closeButton = (onClose: () => void) => <CloseWithConfirmation onClose={onClose} />;
 
 type NavigationProps = BaseComposite<
   StackNavigatorProps<AddAccountsNavigatorParamList, NavigatorName.AddAccounts>
@@ -48,14 +56,15 @@ export default function Navigator() {
     }
   }, [navigation]);
 
-  const onClose = useCallback(() => {
-    track("button_clicked", {
-      button: "Close",
-      screen: route.name,
-      addAccountFlow: LEGACY_ADD_ACCOUNT_FLOW,
-    });
-    exitProcess();
-  }, [route, exitProcess]);
+  const closeWithFlow = useCallback(
+    (addAccountFlow: AddAccountFlowKind, screen: string = route.name) => {
+      track("button_clicked", { button: "Close", screen, addAccountFlow });
+      exitProcess();
+    },
+    [route, exitProcess],
+  );
+
+  const onClose = useCallback(() => closeWithFlow(LEGACY_ADD_ACCOUNT_FLOW), [closeWithFlow]);
 
   const onExitScanDeviceAccounts = useCallback(() => {
     const clickMetadata = analyticsMetadata[ScreenName.ScanDeviceAccounts]?.onClose;
@@ -71,12 +80,20 @@ export default function Navigator() {
     navigation.goBack();
   }, [navigation, analyticsMetadata]);
 
-  const stackNavigationConfig = useMemo(
-    () => ({
-      ...getStackNavigatorConfig(colors, true),
-      headerRight: () => <CloseWithConfirmation onClose={onClose} />,
+  const stackNavigationConfig = useMemo(() => getStackNavigatorConfig(colors, true), [colors]);
+
+  const screenOptions = useCallback(
+    ({ route: screenRoute }: { route: { name: string; params?: object } }) => ({
+      ...stackNavigationConfig,
+      gestureEnabled: Platform.OS === "ios",
+      headerRight: () =>
+        closeButton(() =>
+          screenRoute.name === ScreenName.AddAccountOnExecutor
+            ? closeWithFlow(NEW_ADD_ACCOUNT_FLOW, screenRoute.name)
+            : closeWithFlow(addAccountFlowOf(screenRoute.params)),
+        ),
     }),
-    [colors, onClose],
+    [stackNavigationConfig, closeWithFlow],
   );
 
   const onPressBack = useCallback(() => {
@@ -89,12 +106,7 @@ export default function Navigator() {
   }, [route, navigation]);
 
   return (
-    <Stack.Navigator
-      screenOptions={{
-        ...stackNavigationConfig,
-        gestureEnabled: Platform.OS === "ios",
-      }}
-    >
+    <Stack.Navigator screenOptions={screenOptions}>
       {/* Scan accounts from device */}
       <Stack.Screen
         name={ScreenName.ScanDeviceAccounts}
@@ -103,6 +115,14 @@ export default function Navigator() {
           ...TransparentHeaderNavigationOptions,
           headerRight: () => <CloseWithConfirmation onClose={onExitScanDeviceAccounts} />,
           headerLeft: () => <NavigationHeaderBackButton onPress={onBackScanDeviceAccounts} />,
+        }}
+      />
+      <Stack.Screen
+        name={ScreenName.AddAccountOnExecutor}
+        component={AddAccountOnExecutor}
+        options={{
+          ...TransparentHeaderNavigationOptions,
+          headerLeft: () => null,
         }}
       />
       <Stack.Screen

@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useCallback } from "react";
+import { useNavigation } from "@react-navigation/native";
 import { Box } from "@ledgerhq/lumen-ui-rnative";
 import { HiddenSettingsProvider, SettingsPortProvider } from "@features/flow-settings";
 import { SettingsScrollView } from "@features/flow-settings/native";
@@ -9,8 +10,11 @@ import { NotificationsSettings } from "@features/flow-settings-notifications";
 import { Privacy } from "@features/flow-settings-privacy";
 import { Security } from "@features/flow-settings-security";
 import { TrackScreen } from "@shared/analytics-react";
-import type { ScreenName } from "~/const";
-import type { StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
+import { ScreenName } from "~/const";
+import type {
+  StackNavigatorProps,
+  StackNavigatorNavigation,
+} from "~/components/RootNavigator/types/helpers";
 import type { SettingsNavigatorStackParamList } from "~/components/RootNavigator/types/SettingsNavigator";
 import { LedgerSyncActivationDrawer } from "../components/LedgerSyncActivationDrawer";
 import { useIsDebugVisible } from "../hooks/useIsDebugVisible";
@@ -49,6 +53,23 @@ function PrivacySection() {
   );
 }
 
+function AssetManagementSection() {
+  const navigation = useNavigation<StackNavigatorNavigation<SettingsNavigatorStackParamList>>();
+  const onOpenAssetSettings = useCallback(
+    () => navigation.navigate(ScreenName.SettingsAssetSettings),
+    [navigation],
+  );
+
+  return (
+    <MobileSettingsPortProvider>
+      <AssetManagement
+        testID="settings-asset-management"
+        onOpenAssetSettings={onOpenAssetSettings}
+      />
+    </MobileSettingsPortProvider>
+  );
+}
+
 function GatedDebugSection({ debugSection }: Readonly<{ debugSection?: DebugSectionId }>) {
   const isDebugVisible = useIsDebugVisible();
   return isDebugVisible ? <DebugSection debugSection={debugSection} /> : null;
@@ -72,11 +93,7 @@ function SectionContent({
         </MobileSettingsPortProvider>
       );
     case "assetManagement":
-      return (
-        <MobileSettingsPortProvider>
-          <AssetManagement testID="settings-asset-management" />
-        </MobileSettingsPortProvider>
-      );
+      return <AssetManagementSection />;
     case "security":
       return (
         <MobileSettingsPortProvider>

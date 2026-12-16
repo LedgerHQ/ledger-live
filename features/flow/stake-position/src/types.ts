@@ -9,13 +9,16 @@ export type StakePositionExitAction = "deactivate" | "withdraw";
 
 export type StakePositionAction = StakePositionExitAction | "earnMore";
 
-/** What the caller wants to do with the position: `withdraw` opens the confirmation of its withdrawal. */
-export type StakePositionIntent = "withdraw";
+/** What the caller wants to do with the position: it opens the confirmation of that exit. */
+export type StakePositionIntent = "deactivate" | "withdraw";
+
+/** The intents a host receives over the Wallet API: Earn only asks for a withdrawal. */
+export type StakePositionHostIntent = Extract<StakePositionIntent, "withdraw">;
 
 export type StakePositionOpenParams = Readonly<{
   accountId: string;
   positionId: string;
-  intent?: StakePositionIntent;
+  intent?: StakePositionHostIntent;
 }>;
 
 export type StakePositionOpenResult = Readonly<{
@@ -31,7 +34,7 @@ export type StakePositionSnapshot = Readonly<{
   canWithdraw: boolean;
 }>;
 
-export type StakePositionChainNotice = "deactivating" | "missingAuthority";
+export type StakePositionChainNotice = "missingAuthority";
 
 export type StakePositionNotice = StakePositionChainNotice | "updating";
 

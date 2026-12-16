@@ -52,7 +52,7 @@ export function SettingsRowSelect({ trailing, rowTitle, disabled }: SettingsRowS
       />
       <SelectContent
         align="end"
-        className="max-h-[min(var(--available-height,320px),320px)] w-max min-w-[256px] max-w-(--available-width)"
+        className="max-h-[min(var(--available-height,320px),320px)] w-max min-w-[256px] max-w-(--available-width) bg-muted"
       >
         {search && <SelectSearch placeholder={search.placeholder} />}
         {search && <SelectEmptyState title={search.emptyLabel} />}

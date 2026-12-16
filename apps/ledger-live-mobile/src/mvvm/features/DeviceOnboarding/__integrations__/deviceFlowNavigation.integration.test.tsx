@@ -19,6 +19,7 @@ import { track, trackPage } from "@shared/analytics";
 import { act, render, screen, waitFor, withFlagOverrides } from "@tests/test-renderer";
 import { NotificationsPromptProvider } from "LLM/features/NotificationsPrompt";
 import { NavigatorName, ScreenName } from "~/const";
+import { i18n } from "~/context/Locale";
 import OnboardingDeviceSelection from "~/screens/Onboarding/steps/deviceSelection";
 import PostWelcomeSelection from "~/screens/Onboarding/steps/postWelcomeSelection";
 import { DeviceOnboardingNavigator } from "../navigation/DeviceOnboardingNavigator";
@@ -265,8 +266,17 @@ function showStax(device: ReturnType<typeof createScriptedTestDevice>) {
 async function openFlow(user: ReturnType<typeof render>["user"]) {
   await user.press(await screen.findByLabelText("portfolio connect"));
   await user.press(await screen.findByTestId("onboarding-setupLedger"));
-  expect(await screen.findByText("Looking for your Ledger devices")).toBeVisible();
+  expect(await screen.findByText(lookingForDevices())).toBeVisible();
 }
+
+const lookingForDevices = () => i18n.t("connectNewDevice.discovering.title");
+const deviceNotFound = () => i18n.t("connectNewDevice.discovering.deviceNotFound");
+const connectDevice = (deviceName: string) =>
+  i18n.t("connectNewDevice.discovering.selectAccessibilityLabel", { deviceName });
+const closeLabel = () => i18n.t("deviceOnboarding.checks.close");
+const startExploring = () => i18n.t("deviceOnboarding.karaoke.success.cta");
+const updateNow = () => i18n.t("earlySecurityCheck.firmwareUpdateAvailableDrawer.updateCta");
+const chooseDevice = () => i18n.t("walletSync.deviceSelection.title");
 
 describe("device onboarding flow navigation", () => {
   let device: ReturnType<typeof createScriptedTestDevice>;
@@ -293,7 +303,7 @@ describe("device onboarding flow navigation", () => {
 
     await openFlow(user);
     showStax(device);
-    await user.press(screen.getByLabelText("Connect Ledger Stax"));
+    await user.press(screen.getByLabelText(connectDevice("Ledger Stax")));
 
     expect(await screen.findByTestId(unseededIntroKaraokeTestIds.screen)).toBeVisible();
   });
@@ -304,7 +314,7 @@ describe("device onboarding flow navigation", () => {
 
     await openFlow(user);
     showStax(device);
-    await user.press(screen.getByLabelText("Connect Ledger Stax"));
+    await user.press(screen.getByLabelText(connectDevice("Ledger Stax")));
     await user.press(await screen.findByTestId(unseededIntroKaraokeTestIds.close));
     await user.press(await screen.findByTestId(quitConfirmationTestIds.leave));
 
@@ -320,7 +330,7 @@ describe("device onboarding flow navigation", () => {
 
     expect(await screen.findByTestId("onboarding-setupLedger")).toBeVisible();
     await user.press(screen.getByTestId("onboarding-setupLedger"));
-    expect(await screen.findByText("Looking for your Ledger devices")).toBeVisible();
+    expect(await screen.findByText(lookingForDevices())).toBeVisible();
   });
 
   it("should open the onboarding device list above the flow when no device is found", async () => {
@@ -335,12 +345,12 @@ describe("device onboarding flow navigation", () => {
         showDeviceNotFound: true,
       }),
     );
-    await user.press(screen.getByText("I don’t see my device"));
+    await user.press(screen.getByText(deviceNotFound()));
 
     expect(await screen.findByText("missing device list")).toBeVisible();
 
     await user.press(screen.getByLabelText("back from missing device list"));
-    expect(await screen.findByText("Looking for your Ledger devices")).toBeVisible();
+    expect(await screen.findByText(lookingForDevices())).toBeVisible();
   });
 
   it("should remove the flow when the user picks a Nano from the missing device list", async () => {
@@ -355,7 +365,7 @@ describe("device onboarding flow navigation", () => {
         showDeviceNotFound: true,
       }),
     );
-    await user.press(screen.getByText("I don’t see my device"));
+    await user.press(screen.getByText(deviceNotFound()));
     await user.press(await screen.findByTestId("onboarding-device-selection-nanoX"));
 
     expect(await screen.findByText("nano setup")).toBeVisible();
@@ -380,7 +390,7 @@ describe("device onboarding flow navigation", () => {
     const { user, store } = renderApp({ firstLaunch: true });
 
     await user.press(await screen.findByTestId("onboarding-setupLedger"));
-    expect(await screen.findByText("Looking for your Ledger devices")).toBeVisible();
+    expect(await screen.findByText(lookingForDevices())).toBeVisible();
     await pairAndPassChecks(user, device);
 
     expect(await screen.findByText("portfolio")).toBeVisible();
@@ -394,7 +404,7 @@ describe("device onboarding flow navigation", () => {
 
     await user.press(await screen.findByTestId("onboarding-setupLedger"));
     showStax(device);
-    await user.press(screen.getByLabelText("Connect Ledger Stax"));
+    await user.press(screen.getByLabelText(connectDevice("Ledger Stax")));
     for (let tap = 0; tap < 3; tap++) {
       await user.press(await screen.findByTestId(karaokeTestIds.advance));
     }
@@ -410,12 +420,12 @@ describe("device onboarding flow navigation", () => {
     expect(
       await screen.findByTestId(unseededSuccessKaraokeTestIds.screen, {}, { timeout: 5000 }),
     ).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+    expect(screen.queryByRole("button", { name: closeLabel() })).toBeNull();
     expect(store.getState().settings.hasCompletedOnboarding).toBe(false);
     expect(seededEvents()).not.toContain("onboarding_done");
 
     await user.press(screen.getByTestId(karaokeTestIds.advance));
-    await user.press(await screen.findByRole("button", { name: "Start exploring" }));
+    await user.press(await screen.findByRole("button", { name: startExploring() }));
 
     expect(await screen.findByText("portfolio")).toBeVisible();
     expect(store.getState().settings.hasCompletedOnboarding).toBe(true);
@@ -430,7 +440,7 @@ describe("device onboarding flow navigation", () => {
     await pairAndPassChecks(user, device);
     await user.press(await screen.findByTestId(syncOfferTestIds.activate));
 
-    expect(await screen.findByText("Choose a Ledger device")).toBeVisible();
+    expect(await screen.findByText(chooseDevice())).toBeVisible();
   });
 
   it("should send the seeded funnel events in order, from the checks to a skipped Ledger Sync", async () => {
@@ -470,9 +480,9 @@ describe("device onboarding flow navigation", () => {
 
     await user.press(await screen.findByLabelText("portfolio connect"));
     await user.press(await screen.findByTestId("onboarding-accessWallet"));
-    expect(await screen.findByText("Looking for your Ledger devices")).toBeVisible();
+    expect(await screen.findByText(lookingForDevices())).toBeVisible();
     showStax(device);
-    await user.press(screen.getByLabelText("Connect Ledger Stax"));
+    await user.press(screen.getByLabelText(connectDevice("Ledger Stax")));
 
     expect(await screen.findByText("old touchscreen setup")).toBeVisible();
     expectFlowClosed();
@@ -488,11 +498,11 @@ describe("device onboarding flow navigation", () => {
 
     await openFlow(user);
     showStax(device);
-    await user.press(screen.getByLabelText("Connect Ledger Stax"));
+    await user.press(screen.getByLabelText(connectDevice("Ledger Stax")));
     await user.press(await screen.findByTestId(checksTestIds.start));
     await waitFor(() => act(() => device.passGenuineCheck()));
     await waitFor(() => act(() => device.reportAvailableFirmware()));
-    await user.press(await screen.findByText("Update now"));
+    await user.press(await screen.findByText(updateNow()));
 
     expect(await screen.findByText("firmware update screen")).toBeVisible();
   });
@@ -529,9 +539,9 @@ describe("device onboarding flow navigation", () => {
       const { user } = renderApp({ firstLaunch: true });
 
       await user.press(await screen.findByTestId("onboarding-setupLedger"));
-      expect(await screen.findByText("Looking for your Ledger devices")).toBeVisible();
+      expect(await screen.findByText(lookingForDevices())).toBeVisible();
       showTouchscreenDevice(touchscreenDevice, { dmkModelId, ledgerModelId, name });
-      await user.press(screen.getByLabelText(`Connect ${name}`));
+      await user.press(screen.getByLabelText(connectDevice(name)));
 
       expect(await screen.findByTestId(unseededIntroKaraokeTestIds.screen)).toBeVisible();
       expect(screen.queryByText("old touchscreen setup")).toBeNull();
@@ -565,9 +575,7 @@ function seededEvents(): string[] {
 
 /** Hidden screens stay mounted, so a flow left below the next screen would still be found here. */
 function expectFlowClosed() {
-  expect(
-    screen.queryByText("Looking for your Ledger devices", { includeHiddenElements: true }),
-  ).toBeNull();
+  expect(screen.queryByText(lookingForDevices(), { includeHiddenElements: true })).toBeNull();
   expect(screen.queryByTestId(checksTestIds.screen, { includeHiddenElements: true })).toBeNull();
 }
 
@@ -594,7 +602,7 @@ async function pairAndPassChecks(
   device: ReturnType<typeof createScriptedTestDevice>,
 ) {
   showStax(device);
-  await user.press(screen.getByLabelText("Connect Ledger Stax"));
+  await user.press(screen.getByLabelText(connectDevice("Ledger Stax")));
   await user.press(await screen.findByTestId(checksTestIds.start));
   await waitFor(() => act(() => device.passGenuineCheck()));
   device.acceptToggle();

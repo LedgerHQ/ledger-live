@@ -45,19 +45,17 @@ import {
 // Rejections stay cached: evicting would hand React.use() a fresh Promise per render and re-suspend forever.
 // Callers that want to retry a transient failure must invalidate via clearBridgeCache(family).
 
-// config_casper_generic_bridge=false falls back to the legacy bridge for incident recovery (takes effect after app restart or clearBridgeCache("casper")).
-// Casper shipped on the old bridge before LIVE-35912; seedIdentifier format changed
-// (raw pubkey → tagged address). sameAccountIdentity's freshAddress fallback handles
-// re-scans, but id-keyed settings (account name, etc.) reset on the first rescan.
-//
 // config_near_generic_bridge defaults to false: NEAR ships the generic route dormant so QA can
 // run the non-regression pass by enabling the key remotely, and it stays the kill switch once
 // the default is flipped (LIVE-36413).
 //
 // config_stacks_generic_bridge=false falls back to the legacy bridge for incident recovery
-// (LIVE-36417); same restart / clearBridgeCache("stacks") caveat as Casper.
+// (LIVE-36417); takes effect after app restart or clearBridgeCache("stacks").
+//
+// config_filecoin_generic_bridge is read only once filecoin is in genericCoinFrameworkFamilies.json;
+// until then the family list alone decides the route.
 const genericBridgeConfigKeys: Record<string, string> = {
-  casper: "config_casper_generic_bridge",
+  filecoin: "config_filecoin_generic_bridge",
   near: "config_near_generic_bridge",
   stacks: "config_stacks_generic_bridge",
 };

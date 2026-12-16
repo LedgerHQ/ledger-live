@@ -19,3 +19,8 @@ export * from "./components/RemoveAllAccountsRow/RemoveAllAccountsRow";
 export type * from "./components/RemoveAllAccountsRow/RemoveAllAccountsRow.types";
 export * from "./screens/InfoStateTool/InfoStateTool";
 export type * from "./screens/InfoStateTool/InfoStateTool.types";
+export * from "./components/AnalyticsConsole/AnalyticsConsole";
+export type * from "./components/AnalyticsConsole/AnalyticsConsole.types";
+export * from "./components/AnalyticsConsole/parseSegmentPayload";
+export * from "./screens/MockAccountsTool/MockAccountsTool";
+export type * from "./screens/MockAccountsTool/MockAccountsTool.types";

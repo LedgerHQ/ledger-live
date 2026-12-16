@@ -7,6 +7,7 @@ import * as analytics from "~/analytics";
 import { trackPage, track } from "@shared/analytics";
 import { AnalyticsConsentDrawer } from "../index";
 import { withConsentDrawerState } from "../__tests__/helpers";
+import { i18n } from "~/context/Locale";
 import { ScreenName } from "~/const";
 import type { State } from "~/reducers/types";
 import AnalyticsPreferencesSettings from "~/screens/Settings/AnalyticsPreferencesSettings";
@@ -60,9 +61,9 @@ const composePortfolioOverrides =
     withConsentDrawerState(extra)(state);
 
 const ANALYTICS_CONSENT_DRAWER_PAGE = "Analytics consent drawer";
-const FRESH_CONSENT_TITLE = "Help us improve Ledger";
-const RECONFIRM_TITLE = "Continue improving Ledger?";
-const PRIVACY_UPDATE_TITLE = "We're updating our privacy policy";
+const FRESH_CONSENT_TITLE = i18n.t("analyticsConsentDrawer.fresh.title");
+const RECONFIRM_TITLE = i18n.t("analyticsConsentDrawer.reconfirm.title");
+const PRIVACY_UPDATE_TITLE = i18n.t("analyticsConsentDrawer.privacy.title");
 
 function expectTrackedPhase(
   phase: "consentFresh" | "consentReconfirm" | "preferences" | "privacy",
@@ -104,7 +105,9 @@ describe("AnalyticsConsentDrawer on Portfolio", () => {
         expect(drawerTitle).toBeVisible();
         expectTrackedPhase("consentFresh");
 
-        await user.press(screen.getByRole("button", { name: "Accept all" }));
+        await user.press(
+          screen.getByRole("button", { name: i18n.t("analyticsConsentDrawer.fresh.ctaAcceptAll") }),
+        );
         expect(track).toHaveBeenCalledWith(
           "button_clicked",
           {
@@ -140,7 +143,9 @@ describe("AnalyticsConsentDrawer on Portfolio", () => {
         expect(drawerTitle).toBeVisible();
         expectTrackedPhase("consentFresh");
 
-        await user.press(screen.getByRole("button", { name: "Refuse all" }));
+        await user.press(
+          screen.getByRole("button", { name: i18n.t("analyticsConsentDrawer.fresh.ctaRefuseAll") }),
+        );
         expect(track).toHaveBeenCalledWith(
           "button_clicked",
           {
@@ -160,7 +165,7 @@ describe("AnalyticsConsentDrawer on Portfolio", () => {
         expect(analytics.updateIdentify).toHaveBeenCalledTimes(1);
       });
 
-      it("should open preferences when the user chooses Set preferences", async () => {
+      it("should open preferences when the user chooses to set preferences", async () => {
         const { user } = renderWithReactQuery(<IntegrationNavigator />, {
           overrideInitialState: composePortfolioOverrides({
             hasCompletedOnboarding: true,
@@ -176,7 +181,9 @@ describe("AnalyticsConsentDrawer on Portfolio", () => {
         expect(drawerTitle).toBeVisible();
         expectTrackedPhase("consentFresh");
 
-        await user.press(screen.getByRole("link", { name: "Set preferences" }));
+        await user.press(
+          screen.getByRole("link", { name: i18n.t("analyticsConsentDrawer.setPreferences") }),
+        );
         expect(track).toHaveBeenCalledWith("button_clicked", {
           button: "analytics_consent_set_preferences",
           page: ANALYTICS_CONSENT_DRAWER_PAGE,
@@ -206,7 +213,9 @@ describe("AnalyticsConsentDrawer on Portfolio", () => {
         expect(drawerTitle).toBeVisible();
         expectTrackedPhase("consentFresh");
 
-        await user.press(screen.getByRole("button", { name: "Accept all" }));
+        await user.press(
+          screen.getByRole("button", { name: i18n.t("analyticsConsentDrawer.fresh.ctaAcceptAll") }),
+        );
         expect(track).toHaveBeenCalledWith(
           "button_clicked",
           {
@@ -242,7 +251,9 @@ describe("AnalyticsConsentDrawer on Portfolio", () => {
         expect(drawerTitle).toBeVisible();
         expectTrackedPhase("consentFresh");
 
-        await user.press(screen.getByRole("button", { name: "Refuse all" }));
+        await user.press(
+          screen.getByRole("button", { name: i18n.t("analyticsConsentDrawer.fresh.ctaRefuseAll") }),
+        );
         expect(track).toHaveBeenCalledWith(
           "button_clicked",
           {
@@ -262,7 +273,7 @@ describe("AnalyticsConsentDrawer on Portfolio", () => {
         expect(analytics.updateIdentify).toHaveBeenCalledTimes(1);
       });
 
-      it("should open preferences when the user chooses Set preferences", async () => {
+      it("should open preferences when the user chooses to set preferences", async () => {
         const { user } = renderWithReactQuery(<IntegrationNavigator />, {
           overrideInitialState: composePortfolioOverrides({
             hasCompletedOnboarding: true,
@@ -278,7 +289,9 @@ describe("AnalyticsConsentDrawer on Portfolio", () => {
         expect(drawerTitle).toBeVisible();
         expectTrackedPhase("consentFresh");
 
-        await user.press(screen.getByRole("link", { name: "Set preferences" }));
+        await user.press(
+          screen.getByRole("link", { name: i18n.t("analyticsConsentDrawer.setPreferences") }),
+        );
         expect(track).toHaveBeenCalledWith("button_clicked", {
           button: "analytics_consent_set_preferences",
           page: ANALYTICS_CONSENT_DRAWER_PAGE,
@@ -310,7 +323,11 @@ describe("AnalyticsConsentDrawer on Portfolio", () => {
         expect(drawerTitle).toBeVisible();
         expectTrackedPhase("consentReconfirm");
 
-        await user.press(screen.getByRole("button", { name: "Yes, continue" }));
+        await user.press(
+          screen.getByRole("button", {
+            name: i18n.t("analyticsConsentDrawer.reconfirm.ctaContinue"),
+          }),
+        );
         expect(track).toHaveBeenCalledWith(
           "button_clicked",
           {
@@ -346,7 +363,9 @@ describe("AnalyticsConsentDrawer on Portfolio", () => {
         expect(drawerTitle).toBeVisible();
         expectTrackedPhase("consentReconfirm");
 
-        await user.press(screen.getByRole("button", { name: "No, stop" }));
+        await user.press(
+          screen.getByRole("button", { name: i18n.t("analyticsConsentDrawer.reconfirm.ctaStop") }),
+        );
         expect(track).toHaveBeenCalledWith(
           "button_clicked",
           {
@@ -366,7 +385,7 @@ describe("AnalyticsConsentDrawer on Portfolio", () => {
         expect(analytics.updateIdentify).toHaveBeenCalledTimes(1);
       });
 
-      it("should open preferences when the user chooses Set preferences", async () => {
+      it("should open preferences when the user chooses to set preferences", async () => {
         const { user } = renderWithReactQuery(<IntegrationNavigator />, {
           overrideInitialState: composePortfolioOverrides({
             hasCompletedOnboarding: true,
@@ -382,7 +401,9 @@ describe("AnalyticsConsentDrawer on Portfolio", () => {
         expect(drawerTitle).toBeVisible();
         expectTrackedPhase("consentReconfirm");
 
-        await user.press(screen.getByRole("link", { name: "Set preferences" }));
+        await user.press(
+          screen.getByRole("link", { name: i18n.t("analyticsConsentDrawer.setPreferences") }),
+        );
         expect(track).toHaveBeenCalledWith("button_clicked", {
           button: "analytics_consent_set_preferences",
           page: ANALYTICS_CONSENT_DRAWER_PAGE,
@@ -412,7 +433,11 @@ describe("AnalyticsConsentDrawer on Portfolio", () => {
         expect(drawerTitle).toBeVisible();
         expectTrackedPhase("consentReconfirm");
 
-        await user.press(screen.getByRole("button", { name: "Yes, continue" }));
+        await user.press(
+          screen.getByRole("button", {
+            name: i18n.t("analyticsConsentDrawer.reconfirm.ctaContinue"),
+          }),
+        );
         expect(track).toHaveBeenCalledWith(
           "button_clicked",
           {
@@ -448,7 +473,9 @@ describe("AnalyticsConsentDrawer on Portfolio", () => {
         expect(drawerTitle).toBeVisible();
         expectTrackedPhase("consentReconfirm");
 
-        await user.press(screen.getByRole("button", { name: "No, stop" }));
+        await user.press(
+          screen.getByRole("button", { name: i18n.t("analyticsConsentDrawer.reconfirm.ctaStop") }),
+        );
         expect(track).toHaveBeenCalledWith(
           "button_clicked",
           {
@@ -468,7 +495,7 @@ describe("AnalyticsConsentDrawer on Portfolio", () => {
         expect(analytics.updateIdentify).toHaveBeenCalledTimes(1);
       });
 
-      it("should open preferences when the user chooses Set preferences", async () => {
+      it("should open preferences when the user chooses to set preferences", async () => {
         const { user } = renderWithReactQuery(<IntegrationNavigator />, {
           overrideInitialState: composePortfolioOverrides({
             hasCompletedOnboarding: true,
@@ -484,7 +511,9 @@ describe("AnalyticsConsentDrawer on Portfolio", () => {
         expect(drawerTitle).toBeVisible();
         expectTrackedPhase("consentReconfirm");
 
-        await user.press(screen.getByRole("link", { name: "Set preferences" }));
+        await user.press(
+          screen.getByRole("link", { name: i18n.t("analyticsConsentDrawer.setPreferences") }),
+        );
         expect(track).toHaveBeenCalledWith("button_clicked", {
           button: "analytics_consent_set_preferences",
           page: ANALYTICS_CONSENT_DRAWER_PAGE,
@@ -518,7 +547,9 @@ describe("AnalyticsConsentDrawer on Portfolio", () => {
       expect(privacySheetTitle).toBeVisible();
       expectTrackedPhase("privacy");
 
-      await user.press(screen.getByRole("button", { name: "Got it" }));
+      await user.press(
+        screen.getByRole("button", { name: i18n.t("analyticsConsentDrawer.privacy.ctaGotIt") }),
+      );
       expect(track).toHaveBeenCalledWith(
         "button_clicked",
         {

@@ -21,7 +21,7 @@ export default function DeviceOnboardingQa() {
     <>
       <DeviceOnboardingQaTool
         port={port}
-        renderFunnel={funnel => <DeviceOnboardingFunnel {...funnel} />}
+        renderFunnel={(funnel, host) => <DeviceOnboardingFunnel {...funnel} host={host} />}
         onOpenPreview={openPreview}
       />
       {isPreviewOpen ? (

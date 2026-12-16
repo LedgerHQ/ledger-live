@@ -23,7 +23,7 @@ export type ChecksScreenPropsInput = Readonly<{
   tracking: ChecksTracking;
   send: (event: ChecksEvent) => unknown;
   onUpdateAccepted: () => void;
-  onQuit: () => void;
+  onQuit?: () => void;
 }>;
 
 export function toChecksScreenProps({

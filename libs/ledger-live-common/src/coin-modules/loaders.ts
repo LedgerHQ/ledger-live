@@ -22,11 +22,18 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     accountDescriptorType: "address",
     loadSetup: () => import("../families/algorand/setup"),
     loadAssetGate: () => import("../families/algorand/assetGate").then(m => m.default),
+    loadLocalApi: () =>
+      import("../families/algorand/coinModuleApi").then(m => m.createLocalAlgorandApi),
     loadTransaction: () => import("@ledgerhq/coin-algorand/transaction").then(m => m.default),
     loadDeviceTxConfig: () =>
       import("@ledgerhq/coin-algorand/deviceTransactionConfig").then(m => m.default),
     loadMockBridge: () => import("../families/algorand/bridge/mock").then(m => m.default),
     loadMockAccount: () => import("@ledgerhq/coin-algorand/mock").then(m => m.default),
+    localApiServesAccountData: false,
+    loadSigner: () => import("../families/algorand/signer").then(m => m.default),
+    loadBridgeApi: () => import("../families/algorand/bridge/api").then(m => m.default),
+    loadAccountRawAssign: () =>
+      import("../families/algorand/accountRawAssign").then(m => m.default),
   },
   {
     family: "aptos",
@@ -105,9 +112,9 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     loadSetup: () => import("../families/casper/setup"),
     loadLocalApi: () =>
       import("../families/casper/coinModuleApi").then(m => m.createLocalCasperApi),
-    loadTransaction: () => import("@ledgerhq/coin-casper/transaction").then(m => m.default),
+    loadTransaction: () => import("../families/casper/transaction").then(m => m.default),
     loadDeviceTxConfig: () =>
-      import("@ledgerhq/coin-casper/deviceTransactionConfig").then(m => m.default),
+      import("../families/casper/deviceTransactionConfig").then(m => m.default),
     loadMockBridge: () => import("../families/casper/bridge/mock").then(m => m.default),
     loadSigner: () => import("../families/casper/signer").then(m => m.default),
     loadBridgeExtensions: () => import("../families/casper/bridgeExtensions").then(m => m.default),
@@ -258,6 +265,9 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     loadTransaction: () => import("@ledgerhq/coin-filecoin/transaction").then(m => m.default),
     loadDeviceTxConfig: () =>
       import("@ledgerhq/coin-filecoin/deviceTransactionConfig").then(m => m.default),
+    loadSigner: () => import("../families/filecoin/signer").then(m => m.default),
+    loadBridgeExtensions: () =>
+      import("../families/filecoin/bridgeExtensions").then(m => m.default),
     loadLocalApi: () =>
       import("../families/filecoin/coinModuleApi").then(m => m.createLocalFilecoinApi),
     // Its getBalance returns FIL only: the ERC-20 balances FullSync reads would go missing.

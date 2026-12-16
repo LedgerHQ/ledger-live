@@ -3,12 +3,20 @@ import { estimateFees } from "./estimateFees";
 
 jest.mock("../../network/api");
 jest.mock("@ledgerhq/logs");
-jest.mock("../../network/addresses", () => ({
-  validateAddress: (input: string) => ({
-    isValid: input !== "INVALID",
-    parsedAddress: { toString: () => input },
-  }),
-}));
+jest.mock("../../network/addresses", () => {
+  const actual = jest.requireActual("../../network/addresses");
+  return {
+    ...actual,
+    validateAddress: (input: string) => {
+      const real = actual.validateAddress(input);
+      if (real.isValid) return real;
+      return {
+        isValid: input !== "INVALID",
+        parsedAddress: { toString: () => input },
+      };
+    },
+  };
+});
 jest.mock("../../erc20/tokenAccounts", () => ({
   abiEncodeTransferParams: (_recipient: string, _amount: string) => "0xencoded",
   encodeTxnParams: (_data: string) => "encoded-params",
@@ -41,6 +49,34 @@ describe("estimateFees", () => {
     expect(result.value).toBe(150_000_000_000n); // 150000 * 1_000_000
     expect(result.parameters?.["gasFeeCap"]).toBe("150000");
   });
+
+  it.each([
+    ["f1", "f1z4nykg7q6q5qnxs7h4zknhlqbqhq5jxcqm5qw4y", 0],
+    ["f410", "f410fncojwmrseefktoco6rcnb3zv2eiqfli7muhvqma", 3844450837],
+    ["0x", "0x689c9b3232210aa9b84ef444d0ef35d11102ad1f", 3844450837],
+  ])(
+    "estimates a native send to an %s recipient with method %s",
+    async (_kind, recipient, method) => {
+      mockedFetch.mockResolvedValueOnce({
+        gas_limit: 1_000_000,
+        gas_fee_cap: "150000",
+        gas_premium: "125000",
+        nonce: 3,
+      });
+
+      await estimateFees({
+        intentType: "transaction",
+        type: "send",
+        sender: "f1abjxfbp274xpdqcpuaykwkfb43omjotacm2p3za",
+        recipient,
+        amount: 1_000n,
+        asset: { type: "native" },
+        useAllAmount: false,
+      });
+
+      expect(mockedFetch).toHaveBeenCalledWith(expect.objectContaining({ methodNum: method }));
+    },
+  );
 
   it("returns fallback fee when fetchEstimatedFees throws", async () => {
     mockedFetch.mockRejectedValueOnce(new Error("SimulationError"));

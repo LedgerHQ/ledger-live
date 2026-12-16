@@ -1,5 +1,23 @@
 # @features/platform-market-countervalues
 
+## 0.6.3
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @domain/api-market-countervalues@0.5.2
+  - @domain/entity-currency@0.5.4
+  - @domain/entity-market-countervalues@0.6.3
+
+## 0.6.3-next.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @domain/api-market-countervalues@0.5.2-next.0
+  - @domain/entity-currency@0.5.4-next.0
+  - @domain/entity-market-countervalues@0.6.3-next.0
+
 ## 0.6.2
 
 ### Patch Changes

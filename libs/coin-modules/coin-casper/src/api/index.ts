@@ -13,8 +13,9 @@ import { getBalance as getAccountBalance } from "../logic/getBalance";
 import { listOperations } from "../logic/listOperations";
 import { estimateFees } from "../logic/estimateFees";
 import { validateIntent } from "../logic/validateIntent";
-import { validateAddress } from "../bridge/validateAddress";
-import type { CasperConfig, CasperContext, CasperMemo } from "../types";
+import { validateAddress } from "../logic/validateAddress";
+import type { CasperCoinConfig, CasperContext } from "../config";
+import type { CasperMemo } from "../types";
 
 // ADR-019: caller builds {@link CasperContext} and passes it to each method.
 // `satisfies` (not `as`) preserves the concrete return types of each method for callers.
@@ -38,8 +39,8 @@ export function createApi() {
       validateIntent(await context.config(), intent, balances, options?.customFees),
     // Casper uses (transaction hash + TTL) for replay protection rather than a
     // per-account nonce, so getNextSequence has no meaningful value here.
-    getNextSequence: async (_context: CasperContext, _address: string) => 0n,
+    getNextSequence: (_context: CasperContext, _address: string) => Promise.resolve(0n),
     validateAddress: (_context, address, parameters) => validateAddress(address, parameters),
     craftTransactionData: (_context, intent) => craftTransactionData(intent),
-  } satisfies CoinModuleImpl<CasperConfig, CasperMemo>;
+  } satisfies CoinModuleImpl<CasperCoinConfig, CasperMemo>;
 }

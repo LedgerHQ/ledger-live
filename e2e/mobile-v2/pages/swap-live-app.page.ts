@@ -3,7 +3,7 @@ import { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
 import { floatNumberRegex } from "@ledgerhq/live-e2e-shared/data/regexes";
 import { SwapProvider } from "@ledgerhq/live-e2e-shared/enum/Provider";
 import { webById, webBy } from "@e2e-mobile/components/ElementHandle";
-import { webview } from "@e2e-mobile/components/SwitchToWebview";
+import { webview } from "@e2e-mobile/context/SwitchToWebview";
 import { step } from "@wdio/allure-reporter";
 
 export class SwapLiveAppPage {

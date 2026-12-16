@@ -46,6 +46,8 @@ export type ExchangeSwapParams = ExchangeStartSwapParams & {
   swapAppVersion?: string;
   sponsored?: boolean;
   correlationId?: string;
+  sourceCurrencyCategory?: string[];
+  targetCurrencyCategory?: string[];
 };
 
 export type ExchangeStartResult = {

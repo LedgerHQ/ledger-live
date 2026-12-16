@@ -3,10 +3,7 @@ import type { Account } from "@ledgerhq/types-live";
 import { track } from "@shared/analytics";
 import { ACCOUNT_DETAIL_EVENTS, quickActionClickedProps } from "@features/flow-account-detail";
 import { canReceive } from "@ledgerhq/live-common/account/index";
-import type {
-  AccountHeroActionId,
-  AccountHeroActionLocation,
-} from "@features/flow-account-detail-hero";
+import type { AccountHeroActionId } from "@features/flow-account-detail-hero";
 import { useTransferDrawerController } from "LLM/features/QuickActions";
 import { useOpenReceiveDrawer } from "LLM/features/Receive";
 import { useOpenSendFlow } from "LLM/features/Send/hooks/useOpenSendFlow";
@@ -20,7 +17,7 @@ export function useAccountHeroActions(
   assets: readonly AccountAsset[],
   byAction: AccountAssetsByAction,
   pickAsset: PickAsset,
-): (id: AccountHeroActionId, location?: AccountHeroActionLocation) => void {
+): (id: AccountHeroActionId) => void {
   const { openDrawer: openTransferDrawer } = useTransferDrawerController();
   const { openReceiveForAccount } = useOpenReceiveDrawer({
     currency: account.currency,
@@ -33,14 +30,11 @@ export function useAccountHeroActions(
   const onInvest = useInvestActions(account, assets, byAction, pickAsset);
 
   return useCallback(
-    (id: AccountHeroActionId, location?: AccountHeroActionLocation) => {
-      // An action picked in the "More" sheet sends nothing of its own: only the flow it starts does.
-      if (location !== "more") {
-        track(
-          ACCOUNT_DETAIL_EVENTS.buttonClicked,
-          quickActionClickedProps(getAccountTrackingFacts(account), id),
-        );
-      }
+    (id: AccountHeroActionId) => {
+      track(
+        ACCOUNT_DETAIL_EVENTS.buttonClicked,
+        quickActionClickedProps(getAccountTrackingFacts(account), id),
+      );
       switch (id) {
         case "transfer":
           openTransferDrawer({

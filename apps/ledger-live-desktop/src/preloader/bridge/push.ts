@@ -5,6 +5,7 @@ import {
   type UpdaterBridge,
   type UpdaterStatusEvent,
   type Unsubscribe,
+  type WebviewAnalyticsEvent,
   type WebviewBridge,
   type WebviewBridgeMessage,
 } from "~/bridge/contract";
@@ -36,4 +37,6 @@ export const webview: WebviewBridge = {
     subscribe<DomainCheckViolation>(CHANNELS.webviewDomainCheckViolation, callback),
   onMessage: (callback: (message: WebviewBridgeMessage) => void) =>
     subscribe<WebviewBridgeMessage>(CHANNELS.webviewBridgeMessage, callback),
+  onAnalyticsEvent: (callback: (event: WebviewAnalyticsEvent) => void) =>
+    subscribe<WebviewAnalyticsEvent>(CHANNELS.webviewAnalyticsEvent, callback),
 };

@@ -1,5 +1,19 @@
 # @features/flow-settings-developer
 
+## 0.2.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @features/flow-settings@0.3.1
+
+## 0.2.1-next.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @features/flow-settings@0.3.1-next.0
+
 ## 0.2.0
 
 ### Minor Changes

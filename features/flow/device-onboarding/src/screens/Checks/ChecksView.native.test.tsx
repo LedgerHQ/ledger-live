@@ -10,7 +10,7 @@ import {
   seededProps,
 } from "@features/platform-device-onboarding-analytics";
 import { TestProviders } from "../../__tests__/TestProviders";
-import { createFakePorts } from "../../__tests__/fakePorts";
+import { createFakePorts, fakeUpdateSheetCopy } from "../../__tests__/fakePorts";
 import { englishCopy } from "../../__tests__/englishCopy";
 import { DeviceOnboardingFlowPortsProvider } from "../../hooks/DeviceOnboardingFlowPortsProvider";
 import { checksTestIds } from "../../testIds";
@@ -22,6 +22,12 @@ import type {
 } from "../../types";
 import { ChecksScreen } from "./Checks";
 import type { ChecksScreenProps } from "./types";
+import { fillCopy } from "../../__tests__/fillCopy";
+
+const onboarding = englishCopy.deviceOnboarding;
+const earlySecurityCheck = englishCopy.earlySecurityCheck;
+const deviceIntentExecutor = englishCopy.deviceIntentExecutor;
+const common = englishCopy.common;
 
 const openExternal = jest.fn();
 
@@ -215,11 +221,11 @@ describe("ChecksView", () => {
   it("should only let the user leave while the device is synchronizing", async () => {
     const { user, onQuit, onStart } = renderChecks("synchronizing");
 
-    expect(screen.getByText("Synchronizing...")).toBeVisible();
-    expect(queryButton("Start Genuine Check")).toBeNull();
-    expect(queryButton("Continue")).toBeNull();
+    expect(screen.getByText(onboarding.checks.synchronizing.title)).toBeVisible();
+    expect(queryButton(onboarding.checks.idle.cta)).toBeNull();
+    expect(queryButton(onboarding.checks.succeeded.cta)).toBeNull();
 
-    await user.press(getButton("Close"));
+    await user.press(getButton(onboarding.checks.close));
 
     expect(onQuit).toHaveBeenCalledTimes(1);
     expect(onStart).not.toHaveBeenCalled();
@@ -228,14 +234,14 @@ describe("ChecksView", () => {
   it("should start the check from the idle call to action", async () => {
     const { user, onStart } = renderChecks("idle");
 
+    expect(screen.getByText(onboarding.checks.idle.description)).toBeVisible();
     expect(
-      screen.getByText(
-        "This cryptographic check verifies the authenticity of Ledger OS™ installed on this device.",
+      screen.queryByText(
+        fillCopy(onboarding.continueOnDevice.title, { productName: "Ledger Stax" }),
       ),
-    ).toBeVisible();
-    expect(screen.queryByText("Continue on your Ledger Stax")).toBeNull();
+    ).toBeNull();
 
-    await user.press(getButton("Start Genuine Check"));
+    await user.press(getButton(onboarding.checks.idle.cta));
 
     expect(onStart).toHaveBeenCalledTimes(1);
   });
@@ -243,20 +249,16 @@ describe("ChecksView", () => {
   it("should leave the flow from the header while the check is running", async () => {
     const { user, onQuit, onStart } = renderChecks("checking");
 
-    expect(screen.getByText("Ledger Genuine Check")).toBeVisible();
-    expect(
-      screen.getByText(
-        "This is a cryptographic test that confirms the Ledger OS installed on this device is authentic.",
-      ),
-    ).toBeVisible();
-    expect(queryButton("Start Genuine Check")).toBeNull();
-    expect(queryButton("Continue")).toBeNull();
+    expect(screen.getByText(onboarding.checks.checking.title)).toBeVisible();
+    expect(screen.getByText(onboarding.checks.checking.description)).toBeVisible();
+    expect(queryButton(onboarding.checks.idle.cta)).toBeNull();
+    expect(queryButton(onboarding.checks.succeeded.cta)).toBeNull();
 
-    await user.press(screen.getByText("Checking..."));
+    await user.press(screen.getByText(onboarding.checks.checking.cta));
 
     expect(onStart).not.toHaveBeenCalled();
 
-    await user.press(getButton("Close"));
+    await user.press(getButton(onboarding.checks.close));
 
     expect(onQuit).toHaveBeenCalledTimes(1);
     expect(onStart).not.toHaveBeenCalled();
@@ -265,8 +267,10 @@ describe("ChecksView", () => {
   it("should quit from the allow sheet while approval is pending", async () => {
     const { user, onCloseSheet, onQuit, onStart } = renderChecks("awaitingAllow");
 
-    expect(screen.getByText("Ledger Genuine Check")).toBeVisible();
-    expect(screen.getByText("Continue on your Ledger Stax")).toBeVisible();
+    expect(screen.getByText(onboarding.checks.checking.title)).toBeVisible();
+    expect(
+      screen.getByText(fillCopy(onboarding.continueOnDevice.title, { productName: "Ledger Stax" })),
+    ).toBeVisible();
     expect(
       screen.getByText(/Follow the instructions displayed on your Secure.Screen/),
     ).toBeVisible();
@@ -310,9 +314,9 @@ describe("ChecksView", () => {
 
   it("should keep continue waiting while the success screen cannot be left yet", () => {
     renderChecks("succeeded");
-    const continueButton = getButton("Continue");
+    const continueButton = getButton(onboarding.checks.succeeded.cta);
 
-    expect(screen.getByText("Ledger OS is authentic and up to date")).toBeVisible();
+    expect(screen.getByText(onboarding.checks.succeeded.title)).toBeVisible();
     expect(isButtonLoading(continueButton)).toBe(true);
   });
 
@@ -320,9 +324,9 @@ describe("ChecksView", () => {
     const onContinue = jest.fn();
     const { user, onQuit, onStart, onRetry, onCloseSheet, onAcceptUpdate, onDeclineUpdate } =
       renderChecks("succeeded", { onContinue });
-    const continueButton = getButton("Continue");
+    const continueButton = getButton(onboarding.checks.succeeded.cta);
 
-    expect(screen.getByText("Ledger OS is authentic and up to date")).toBeVisible();
+    expect(screen.getByText(onboarding.checks.succeeded.title)).toBeVisible();
     expect(isButtonLoading(continueButton)).toBe(false);
 
     await user.press(continueButton);
@@ -339,17 +343,17 @@ describe("ChecksView", () => {
   it("should not claim the device is up to date when the firmware is not", () => {
     renderChecks("succeeded", { firmwareUpToDate: false });
 
-    expect(screen.getByText("Ledger OS is authentic but not up to date")).toBeVisible();
-    expect(screen.queryByText("Ledger OS is authentic and up to date")).toBeNull();
+    expect(screen.getByText(onboarding.checks.succeeded.genuineTitle)).toBeVisible();
+    expect(screen.queryByText(onboarding.checks.succeeded.title)).toBeNull();
   });
 
   it("should hide the close button while the onboarding cannot be left", () => {
     const { rerender } = renderChecks("checking");
-    expect(getButton("Close")).toBeVisible();
+    expect(getButton(onboarding.checks.close)).toBeVisible();
 
     rerender({ onQuit: undefined });
 
-    expect(queryButton("Close")).toBeNull();
+    expect(queryButton(onboarding.checks.close)).toBeNull();
   });
 
   it("should show the available OS version while an update is offered", () => {
@@ -357,7 +361,7 @@ describe("ChecksView", () => {
 
     expect(screen.getByText(/Version 1\.1\.0/)).toBeVisible();
     expect(screen.getByText(/Ledger\s+Stax OS update available/)).toBeVisible();
-    expect(queryButton("Close")).toBeNull();
+    expect(queryButton(onboarding.checks.close)).toBeNull();
   });
 
   it("should hide the firmware offer while sheets are suspended", () => {
@@ -384,9 +388,9 @@ describe("ChecksView", () => {
 
     await user.press(screen.getByTestId("modal-close-button"));
 
-    expect(getButton("Install Ledger OS update")).toBeVisible();
-    expect(getButton("Skip Ledger OS update")).toBeVisible();
-    expect(getButton("Close")).toBeVisible();
+    expect(getButton(onboarding.checks.updating.installCta)).toBeVisible();
+    expect(getButton(onboarding.checks.updating.skipCta)).toBeVisible();
+    expect(getButton(onboarding.checks.close)).toBeVisible();
     expect(onDeclineUpdate).not.toHaveBeenCalled();
     expect(onAcceptUpdate).not.toHaveBeenCalled();
     expect(onCloseSheet).not.toHaveBeenCalled();
@@ -399,11 +403,11 @@ describe("ChecksView", () => {
     });
 
     await user.press(screen.getByTestId("modal-close-button"));
-    await user.press(getButton("Install Ledger OS update"));
+    await user.press(getButton(onboarding.checks.updating.installCta));
 
     expect(screen.getByText(/Version 1\.1\.0/)).toBeVisible();
     expect(screen.getByText(/Ledger\s+Stax OS update available/)).toBeVisible();
-    expect(queryButton("Close")).toBeNull();
+    expect(queryButton(onboarding.checks.close)).toBeNull();
     expect(onAcceptUpdate).not.toHaveBeenCalled();
     expect(onDeclineUpdate).not.toHaveBeenCalled();
   });
@@ -414,7 +418,7 @@ describe("ChecksView", () => {
     });
 
     await user.press(screen.getByTestId("modal-close-button"));
-    await user.press(getButton("Skip Ledger OS update"));
+    await user.press(getButton(onboarding.checks.updating.skipCta));
 
     expect(onDeclineUpdate).toHaveBeenCalledTimes(1);
     expect(onAcceptUpdate).not.toHaveBeenCalled();
@@ -437,7 +441,7 @@ describe("ChecksView", () => {
     expect(onUpdateSheetClosed).toHaveBeenCalledTimes(1);
     expect(trackedScreens().at(-1)).toBe("OS update required refusal screen");
 
-    await user.press(getButton("Install Ledger OS update"));
+    await user.press(getButton(onboarding.checks.updating.installCta));
     expect(onInstallUpdate).toHaveBeenCalledTimes(1);
     expect(trackedScreens().at(-1)).toBe("OS update required");
     expect(onUpdateSheetClosed).toHaveBeenCalledTimes(1);
@@ -446,10 +450,10 @@ describe("ChecksView", () => {
   it("should keep the checks screen unchanged when no update is offered", () => {
     renderChecks("updating", { update: null });
 
-    expect(screen.getByText("Ledger Genuine Check")).toBeVisible();
-    expect(screen.getByText("Checking...")).toBeVisible();
-    expect(queryButton("Install Ledger OS update")).toBeNull();
-    expect(queryButton("Skip Ledger OS update")).toBeNull();
+    expect(screen.getByText(onboarding.checks.checking.title)).toBeVisible();
+    expect(screen.getByText(onboarding.checks.checking.cta)).toBeVisible();
+    expect(queryButton(onboarding.checks.updating.installCta)).toBeNull();
+    expect(queryButton(onboarding.checks.updating.skipCta)).toBeNull();
   });
 
   it("should keep the allow sheet mounted and closed while sheets are suspended", () => {
@@ -493,7 +497,7 @@ describe("ChecksView", () => {
     expect(onAcceptUpdate).not.toHaveBeenCalled();
     expect(onDeclineUpdate).not.toHaveBeenCalled();
 
-    await user.press(getButton("Close"));
+    await user.press(getButton(fakeUpdateSheetCopy.close));
     await user.press(screen.getByText("See what's in the update"));
 
     expect(screen.getByText("Firmware Update")).toBeVisible();
@@ -630,7 +634,7 @@ describe("ChecksView", () => {
     });
 
     await user.press(screen.getByText("Update now"));
-    await user.press(getButton("Close"));
+    await user.press(getButton(fakeUpdateSheetCopy.close));
 
     expect(screen.getByText("Update now")).toBeVisible();
     expect(onDeclineUpdate).not.toHaveBeenCalled();
@@ -646,30 +650,30 @@ describe("ChecksView", () => {
   }>([
     {
       kind: "declined",
-      title: "Operation rejected on Ledger device",
+      title: deviceIntentExecutor.initialization.retryable.userRefused.title,
       showsSettings: false,
-      cancelLabel: "Close",
+      cancelLabel: common.close,
       sheetId: checksTestIds.declinedSheet,
     },
     {
       kind: "network",
-      title: "Network error",
+      title: onboarding.checks.network.title,
       showsSettings: false,
-      cancelLabel: "Close",
+      cancelLabel: common.close,
       sheetId: checksTestIds.networkSheet,
     },
     {
       kind: "unknown",
-      title: "Ledger Genuine Check error",
+      title: earlySecurityCheck.genuineCheckErrorDrawer.title,
       showsSettings: false,
-      cancelLabel: "Cancel set up",
+      cancelLabel: earlySecurityCheck.genuineCheckErrorDrawer.cancelCta,
       sheetId: checksTestIds.unknownSheet,
     },
     {
       kind: "provider",
-      title: "Initiate Ledger Genuine Check again",
+      title: earlySecurityCheck.genuineCheckErrorDrawer.notFoundEntity.title,
       showsSettings: true,
-      cancelLabel: "Cancel set up",
+      cancelLabel: earlySecurityCheck.genuineCheckErrorDrawer.cancelCta,
       sheetId: checksTestIds.providerSheet,
     },
   ])(
@@ -682,9 +686,13 @@ describe("ChecksView", () => {
         rerender({ error: null });
       });
 
-      expect(screen.getByText("Ledger Genuine Check")).toBeVisible();
+      expect(screen.getByText(onboarding.checks.checking.title)).toBeVisible();
       expect(screen.getByText(title)).toBeVisible();
-      expect(screen.queryByText("Go to settings") !== null).toBe(showsSettings);
+      expect(
+        screen.queryByText(
+          earlySecurityCheck.genuineCheckErrorDrawer.notFoundEntity.settingsCta,
+        ) !== null,
+      ).toBe(showsSettings);
 
       await user.press(within(screen.getByTestId(sheetId)).getByText(cancelLabel));
 
@@ -700,7 +708,9 @@ describe("ChecksView", () => {
       error: { kind: "provider" },
     });
 
-    expect(screen.getByText("Initiate Ledger Genuine Check again")).toBeVisible();
+    expect(
+      screen.getByText(earlySecurityCheck.genuineCheckErrorDrawer.notFoundEntity.title),
+    ).toBeVisible();
     expect(jest.mocked(TrackScreen)).toHaveBeenCalledWith(
       expect.objectContaining({
         name: "Error: Device OS version not recognized",
@@ -711,7 +721,9 @@ describe("ChecksView", () => {
     );
 
     await user.press(
-      within(screen.getByTestId(checksTestIds.providerSheet)).getByText("Go to settings"),
+      within(screen.getByTestId(checksTestIds.providerSheet)).getByText(
+        earlySecurityCheck.genuineCheckErrorDrawer.notFoundEntity.settingsCta,
+      ),
     );
 
     expect(track).toHaveBeenCalledWith("button_clicked", {
@@ -728,7 +740,9 @@ describe("ChecksView", () => {
     });
 
     await user.press(
-      within(screen.getByTestId(checksTestIds.providerSheet)).getByText("Cancel set up"),
+      within(screen.getByTestId(checksTestIds.providerSheet)).getByText(
+        earlySecurityCheck.genuineCheckErrorDrawer.cancelCta,
+      ),
     );
 
     expect(track).toHaveBeenCalledWith("button_clicked", {
@@ -746,8 +760,10 @@ describe("ChecksView", () => {
     });
     const sheet = within(screen.getByTestId(checksTestIds.unknownSheet));
 
-    expect(sheet.queryByRole("button", { name: "Cancel set up" })).toBeNull();
-    await user.press(sheet.getByText("Skip Ledger OS update"));
+    expect(
+      sheet.queryByRole("button", { name: earlySecurityCheck.genuineCheckErrorDrawer.cancelCta }),
+    ).toBeNull();
+    await user.press(sheet.getByText(onboarding.checks.updating.skipCta));
 
     expect(onSkipFirmwareCheck).toHaveBeenCalledTimes(1);
     expect(onQuit).not.toHaveBeenCalled();
@@ -760,7 +776,11 @@ describe("ChecksView", () => {
   it("should retry the genuine check from the unknown sheet", async () => {
     const { user, onRetry, onQuit } = renderChecks("checking", { error: { kind: "unknown" } });
 
-    await user.press(within(screen.getByTestId(checksTestIds.unknownSheet)).getByText("Try again"));
+    await user.press(
+      within(screen.getByTestId(checksTestIds.unknownSheet)).getByText(
+        earlySecurityCheck.genuineCheckErrorDrawer.retryCta,
+      ),
+    );
 
     expect(onRetry).toHaveBeenCalledTimes(1);
     expect(onQuit).not.toHaveBeenCalled();
@@ -783,7 +803,7 @@ describe("ChecksView", () => {
 
     expect(
       within(screen.getByTestId(checksTestIds.networkSheet)).queryByRole("button", {
-        name: "Retry",
+        name: common.retry,
       }),
     ).toBeNull();
   });
@@ -802,8 +822,12 @@ describe("ChecksView", () => {
       undefined,
     );
 
-    await user.press(within(screen.getByTestId(checksTestIds.declinedSheet)).getByText("Retry"));
-    await user.press(within(screen.getByTestId(checksTestIds.declinedSheet)).getByText("Close"));
+    await user.press(
+      within(screen.getByTestId(checksTestIds.declinedSheet)).getByText(common.retry),
+    );
+    await user.press(
+      within(screen.getByTestId(checksTestIds.declinedSheet)).getByText(common.close),
+    );
 
     expect(track).toHaveBeenCalledWith("button_clicked", {
       button: "Try again",
@@ -821,7 +845,9 @@ describe("ChecksView", () => {
     const { user } = renderChecks("checking", { error: { kind: "network" } });
 
     await user.press(
-      within(screen.getByTestId(checksTestIds.networkSheet)).getByText("Contact Ledger support"),
+      within(screen.getByTestId(checksTestIds.networkSheet)).getByText(
+        deviceIntentExecutor.initialization.cta.contactLedgerSupport,
+      ),
     );
 
     expect(track).toHaveBeenCalledWith("button_clicked", {
@@ -849,7 +875,9 @@ describe("ChecksView", () => {
     );
 
     await user.press(
-      within(screen.getByTestId(checksTestIds.notGenuineSheet)).getByText("Contact Ledger Support"),
+      within(screen.getByTestId(checksTestIds.notGenuineSheet)).getByText(
+        earlySecurityCheck.genuineCheckNonGenuineDrawer.supportCta,
+      ),
     );
 
     expect(track).toHaveBeenCalledWith("button_clicked", {
@@ -868,13 +896,15 @@ describe("ChecksView", () => {
       rerender({ error: null });
     });
 
-    await user.press(within(screen.getByTestId(checksTestIds.declinedSheet)).getByText("Retry"));
+    await user.press(
+      within(screen.getByTestId(checksTestIds.declinedSheet)).getByText(common.retry),
+    );
 
     expect(onRetry).toHaveBeenCalledTimes(1);
     expect(onCloseSheet).not.toHaveBeenCalled();
     expect(
       within(screen.getByTestId(checksTestIds.declinedSheet)).queryByRole("button", {
-        name: "Retry",
+        name: common.retry,
       }),
     ).toBeNull();
     expect(onQuit).not.toHaveBeenCalled();
@@ -885,9 +915,17 @@ describe("ChecksView", () => {
       error: { kind: "notGenuine" },
     });
 
-    expect(screen.getByText("Ledger Genuine Check")).toBeVisible();
-    expect(screen.getByText("This Ledger Stax failed the Ledger Genuine Check")).toBeVisible();
-    expect(screen.queryByText("Go to settings")).toBeNull();
+    expect(screen.getByText(onboarding.checks.checking.title)).toBeVisible();
+    expect(
+      screen.getByText(
+        fillCopy(earlySecurityCheck.genuineCheckNonGenuineDrawer.title, {
+          productName: "Ledger Stax",
+        }),
+      ),
+    ).toBeVisible();
+    expect(
+      screen.queryByText(earlySecurityCheck.genuineCheckErrorDrawer.notFoundEntity.settingsCta),
+    ).toBeNull();
 
     await user.press(screen.getByTestId(`${checksTestIds.notGenuineSheet}-dismiss`));
 
@@ -924,7 +962,9 @@ describe("ChecksView", () => {
         undefined,
       );
 
-      await user.press(within(screen.getByTestId(checksTestIds.declinedSheet)).getByText("Retry"));
+      await user.press(
+        within(screen.getByTestId(checksTestIds.declinedSheet)).getByText(common.retry),
+      );
 
       expect(onRetry).toHaveBeenCalledTimes(1);
       expect(track).toHaveBeenCalledTimes(1);
@@ -940,7 +980,9 @@ describe("ChecksView", () => {
       const { user } = renderChecks("checking", { error: { kind: "unknown" }, funnelProps });
 
       await user.press(
-        within(screen.getByTestId(checksTestIds.unknownSheet)).getByText("Cancel set up"),
+        within(screen.getByTestId(checksTestIds.unknownSheet)).getByText(
+          earlySecurityCheck.genuineCheckErrorDrawer.cancelCta,
+        ),
       );
 
       expect(track).toHaveBeenCalledWith(
@@ -958,7 +1000,7 @@ describe("ChecksView", () => {
 
       await user.press(
         within(screen.getByTestId(checksTestIds.notGenuineSheet)).getByText(
-          "Contact Ledger Support",
+          earlySecurityCheck.genuineCheckNonGenuineDrawer.supportCta,
         ),
       );
 
@@ -997,7 +1039,7 @@ describe("ChecksView", () => {
       });
 
       await user.press(screen.getByText("Update now"));
-      await user.press(getButton("Close"));
+      await user.press(getButton(fakeUpdateSheetCopy.close));
 
       expect(onUpdateSheetClosed).toHaveBeenCalledTimes(1);
     });
@@ -1008,7 +1050,9 @@ describe("ChecksView", () => {
       const { user } = renderChecks("checking", { error: { kind: "unknown" }, funnelProps });
 
       await user.press(
-        within(screen.getByTestId(checksTestIds.unknownSheet)).getByText("Cancel set up"),
+        within(screen.getByTestId(checksTestIds.unknownSheet)).getByText(
+          earlySecurityCheck.genuineCheckErrorDrawer.cancelCta,
+        ),
       );
 
       expect(track).toHaveBeenCalledWith(
@@ -1026,7 +1070,9 @@ describe("ChecksView", () => {
       });
 
       await user.press(
-        within(screen.getByTestId(checksTestIds.unknownSheet)).getByText("Cancel set up"),
+        within(screen.getByTestId(checksTestIds.unknownSheet)).getByText(
+          earlySecurityCheck.genuineCheckErrorDrawer.cancelCta,
+        ),
       );
 
       expect(onQuit).toHaveBeenCalledTimes(1);

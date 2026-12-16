@@ -1,7 +1,8 @@
 import React from "react";
 import { Navigate, useNavigate } from "react-router";
 import { useFeature } from "@features/platform-feature-flags";
-import { DebugToolPage, MockAccountsTool } from "@features/flow-settings-debug/web";
+import { MockAccountsTool } from "@features/flow-settings-debug";
+import { DebugToolPage } from "@features/flow-settings-debug/web";
 import { useMockAccountsToolAdapter } from "./useMockAccountsToolAdapter";
 
 export function MockAccountsToolScreen() {

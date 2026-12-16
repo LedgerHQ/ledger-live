@@ -14,6 +14,48 @@ const resources = {
           analyticsConsole: {
             title: "Allow analytics console",
             description: "Display and allow opening analytics console.",
+            headerTitle: "Analytics",
+            searchPlaceholder: "Search events or properties...",
+            clearEvents: "Clear events",
+            closeConsole: "Close console",
+            extraProps: "Extra props",
+            extraPropsAriaLabel: "Show extra properties",
+            hideSync: "Hide Sync",
+            hideSyncAriaLabel: "Hide Sync events",
+            hideSyncInfoAriaLabel: "About Hide Sync",
+            hideSyncTooltip:
+              'Hides Sync events (names starting with "Sync") to keep the feed focused on user actions.',
+            sourceFilterAriaLabel: "Filter events by source",
+            sources: {
+              all: "All",
+              wallet: "Wallet",
+              walletApps: "Apps",
+            },
+            empty: {
+              noEventsTitle: "No events yet",
+              noEventsDescription: "Interact with the app to see analytics events here.",
+              noMatchingTitle: "No matching events",
+            },
+            actions: {
+              togglePosition: "Move console to opposite side",
+              toggleVisibility: "Toggle analytics console",
+            },
+            trackingStatus: {
+              label: "Tracking:",
+              enabled: "Enabled",
+              disabled: "Disabled",
+              disabledWithReason: "Disabled ({{reason}})",
+            },
+            visibility: {
+              pill: "Analytics console: {{mode}}",
+              hidden: "Hidden",
+              opaque: "Opaque",
+              transparent: "Transparent",
+            },
+            event: {
+              copy: "Copy event",
+              copied: "Event copied",
+            },
           },
           themeToggle: {
             title: "Theme toggle",
@@ -56,6 +98,10 @@ const resources = {
           mockServerTransport: {
             title: "Mock server transport",
             description: "Connect to a device mock server instead of a physical device.",
+          },
+          hideExperimentalHeader: {
+            title: "Hide Developer mode banner",
+            description: "Hide the banner shown when experimental features are active.",
           },
           jsThreadMonitor: {
             title: "JS thread monitor",
@@ -115,6 +161,7 @@ const resources = {
             recover: { button: "Apply" },
           },
           mockAccounts: {
+            currencies: { placeholder: "Choose currencies..." },
             presets: {
               random: { button_other: "Generate {{count}} accounts" },
               empty: { button: "Generate empty account" },

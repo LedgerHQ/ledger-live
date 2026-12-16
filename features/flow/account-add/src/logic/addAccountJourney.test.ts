@@ -6,6 +6,7 @@ import { candidateOf } from "@features/platform-account-discovery/testing";
 import {
   foundRowTitle,
   freshAccounts,
+  heldEmptyAccount,
   rescan,
   scanDeadEnd,
   scanFinished,
@@ -81,6 +82,18 @@ describe("the add account journey", () => {
 
   it("calls a used held account nothing to add", () => {
     expect(scanDeadEnd([found("held", used)], () => true)).toBe("nothing_to_add");
+  });
+
+  it("finds the first held account that is still empty", () => {
+    const accounts = [found("used", used), found("empty", unused), found("fresh", unused)];
+
+    expect(heldEmptyAccount(accounts, account => account.id !== "fresh")?.descriptor).toEqual({
+      id: "empty",
+    });
+  });
+
+  it("finds no empty account when none is held and empty", () => {
+    expect(heldEmptyAccount([found("held", used), found("fresh")], () => false)).toBeUndefined();
   });
 
   it("calls an empty scan nothing to add", () => {

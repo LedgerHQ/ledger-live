@@ -1,6 +1,7 @@
 import React from "react";
 import { render, screen, withFlagOverrides } from "@tests/test-renderer";
 import { NotificationsPromptContent } from "../NotificationsPromptContent";
+import { i18n } from "~/context/Locale";
 import { createNotificationsPromptFeatureFlags } from "../../testUtils";
 
 const renderContent = (
@@ -15,23 +16,19 @@ describe("NotificationsPromptContent", () => {
   it("should render the new wording global push copy", () => {
     renderContent();
 
-    expect(screen.getByText("Don't miss what matters")).toBeOnTheScreen();
-    expect(
-      screen.getByText(
-        "Get real-time alerts on new tokens, earning opportunities, and market shifts. Opt out at any time.",
-      ),
-    ).toBeOnTheScreen();
+    expect(screen.getByText(i18n.t("notifications.prompt.title"))).toBeOnTheScreen();
+    expect(screen.getByText(i18n.t("notifications.prompt.desc"))).toBeOnTheScreen();
   });
 
   it("should render transaction alerts copy for the transactions alerts prompt target", () => {
     renderContent({ promptTarget: "transactionsAlertsCategory" });
 
-    expect(screen.getByText("Know the status of your money")).toBeOnTheScreen();
     expect(
-      screen.getByText(
-        "Receive real-time alerts when your crypto is sent or received. Opt out at anytime via Settings.",
-      ),
+      screen.getByText(i18n.t("notifications.prompt.transactionsAlerts.title")),
     ).toBeOnTheScreen();
-    expect(screen.queryByText("Don't miss what matters")).not.toBeOnTheScreen();
+    expect(
+      screen.getByText(i18n.t("notifications.prompt.transactionsAlerts.desc")),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(i18n.t("notifications.prompt.title"))).not.toBeOnTheScreen();
   });
 });

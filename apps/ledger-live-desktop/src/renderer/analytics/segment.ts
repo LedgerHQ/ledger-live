@@ -38,6 +38,7 @@ import invariant from "invariant";
 import type * as Redux from "redux";
 import { v4 as uuid } from "uuid";
 import { userIdSelector } from "@domain/entity-client-identity";
+import { selectIsLedgerSyncActive } from "@domain/entity-key-ring";
 import { getParsedSystemLocale } from "~/helpers/systemLocale";
 import { getDistributionChannel } from "~/helpers/distributionChannel";
 import { osRelease as getOsRelease, osType as getOsType } from "~/system";
@@ -75,6 +76,7 @@ import { getWallet40Attributes } from "@ledgerhq/live-common/analytics/featureFl
 import { getNewSendFlowAttribute } from "@ledgerhq/live-common/analytics/featureFlagHelpers/newSendFlow";
 import { getRecoverV2Attribute } from "@ledgerhq/live-common/analytics/featureFlagHelpers/recoverV2";
 import { getRemoteABTestingAttributes } from "@ledgerhq/live-common/analytics/remoteABTesting/remoteABTestingAnalytics";
+import { getLldWalletApiDeviceIntentSignAttributes } from "./getLldWalletApiDeviceIntentSignAttributes";
 import { scrubAccountId } from "../helpers/scrubAccountId";
 import { getContentAbTestTracking } from "@features/platform-content-ab-tests";
 import { getNewSettingsTrackingValue } from "@features/flow-settings";
@@ -114,7 +116,7 @@ const getLedgerSyncAttributes = (state: State) => {
 
   return {
     hasLedgerSync: !!walletSync?.enabled,
-    ledgerSyncActivated: !!state.trustchain.trustchain?.rootId,
+    ledgerSyncActivated: selectIsLedgerSyncActive(state),
     ledger_sync_revamp: !!ledgerSyncOptimisation?.enabled,
     ledger_sync_die: !!ledgerSyncDie?.enabled,
   };
@@ -359,6 +361,9 @@ const extraProperties = (store: ReduxStore) => {
   const accountDetail = accountDetailFeature?.enabled ?? false;
   const accountDetailAnalyticsBanner = isAccountDetailAnalyticsBannerEnabled(accountDetailFeature);
   const remoteABTestingAttributes = getRemoteABTestingAttributes(analyticsFeatureFlagMethod);
+  const lldWalletApiDeviceIntentSignAttributes = getLldWalletApiDeviceIntentSignAttributes(
+    analyticsFeatureFlagMethod?.("lldWalletApiDeviceIntentSign"),
+  );
   const payAttributes = getPayAttributes(
     state,
     analyticsFeatureFlagMethod?.("lwdPayTab")?.enabled ?? false,
@@ -421,6 +426,7 @@ const extraProperties = (store: ReduxStore) => {
     accountDetailAnalyticsBanner,
     ...remoteABTestingAttributes,
     ...deviceOnboardingTraits(analyticsFeatureFlagMethod?.("deviceOnboarding")),
+    ...lldWalletApiDeviceIntentSignAttributes,
   };
 };
 

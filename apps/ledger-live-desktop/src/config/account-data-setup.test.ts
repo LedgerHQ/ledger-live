@@ -20,6 +20,7 @@ import { computeAccountUUID } from "@domain/entity-account/schema.mock";
 import {
   addDiscoveredAccounts,
   connectAccounts,
+  legacyAccountsOf,
   type AccountDataObserver,
 } from "./account-data-setup";
 import type * as SetupModule from "./account-data-setup";
@@ -82,6 +83,27 @@ describe("connectAccounts", () => {
     expect(selectAccountUUIDByLegacyId(store.getState(), AccountIdSchema.parse(polygon.id))).toBe(
       computeAccountUUID(fromLegacyAccount(polygon)),
     );
+  });
+});
+
+describe("legacyAccountsOf", () => {
+  it("returns the legacy accounts of the descriptors, in their order", () => {
+    const store = setup();
+    store.dispatch(replaceAccounts([eth, polygon]));
+
+    const found = legacyAccountsOf(
+      [fromLegacyAccount(polygon), fromLegacyAccount(eth)],
+      store.getState,
+    );
+
+    expect(found.map(({ id }) => id)).toEqual([polygon.id, eth.id]);
+  });
+
+  it("leaves out a descriptor no legacy account backs", () => {
+    const store = setup();
+    store.dispatch(replaceAccounts([eth]));
+
+    expect(legacyAccountsOf([fromLegacyAccount(polygon)], store.getState)).toEqual([]);
   });
 });
 

@@ -52,6 +52,15 @@ type DetailsVariant = Readonly<{
   apy?: StakePositionRate;
 }>;
 
+function exitCopyOf(
+  t: (key: string) => string,
+  status: StakePositionState,
+  exitAction: StakePositionExitAction | null,
+): string | null {
+  if (exitAction !== null) return t(`stakePosition.actions.${exitAction}`);
+  return status === "deactivating" ? t("stakePosition.actions.deactivationOngoing") : null;
+}
+
 export function useStakePositionDetailsCopy({
   ticker,
   status,
@@ -76,7 +85,7 @@ export function useStakePositionDetailsCopy({
         earnMore: t("stakePosition.actions.earnMore"),
       },
       state: t(`stakePosition.status.${status}`),
-      exitAction: exitAction === null ? null : t(`stakePosition.actions.${exitAction}`),
+      exitAction: exitCopyOf(t, status, exitAction),
       notice: notice === null ? null : t(`stakePosition.notice.${notice}`, { ticker }),
       apyBadge:
         rate === undefined

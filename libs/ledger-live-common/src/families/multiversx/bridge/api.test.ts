@@ -3,7 +3,7 @@ import type { AssetInfo } from "@ledgerhq/coin-module-framework/api/types";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type { TokenCurrency } from "@domain/entity-currency-token";
 import type { CryptoAssetsStore } from "@ledgerhq/types-live";
-import { getAssetFromToken, getTokenFromAsset, computeIntentType } from "./api";
+import multiversxBridge, { getAssetFromToken, getTokenFromAsset, computeIntentType } from "./api";
 
 jest.mock("@ledgerhq/ledger-wallet-framework/cryptoAssetsStore");
 
@@ -138,5 +138,9 @@ describe("multiversx bridge", () => {
 
       expect(getAssetFromToken(token)).toBeUndefined();
     });
+  });
+
+  it("lets validateIntent report a refused fee estimation", () => {
+    expect(multiversxBridge(multiversx).validatesRefusedEstimation).toBe(true);
   });
 });

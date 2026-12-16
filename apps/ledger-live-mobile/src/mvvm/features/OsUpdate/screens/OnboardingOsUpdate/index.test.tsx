@@ -1,6 +1,8 @@
 import React from "react";
 import { BackHandler, type HardwareBackPressEvent } from "react-native";
 import type { OsUpdate } from "@domain/entity-device-os-update";
+import { DeviceModelId } from "@ledgerhq/device-management-kit";
+import { OsUpdateFlowMode } from "@features/flow-device-os-update";
 import { render, screen } from "@tests/test-renderer";
 import type { State } from "~/reducers/types";
 import type { SyncOnboardingStackParamList } from "~/components/RootNavigator/types/SyncOnboardingNavigator";
@@ -86,6 +88,32 @@ describe("OnboardingOsUpdateScreen", () => {
 
     expect(onHardwareBack?.(backPressEvent)).toBe(true);
     expect(mockOnBackFromUpdate).toHaveBeenCalledWith("start");
+    addEventListener.mockRestore();
+  });
+
+  it("leaves the Android back button to the flow in a repair mode", () => {
+    mockListConnectedDevices.mockReturnValue([
+      { sessionId: "session", type: "BLE", modelId: DeviceModelId.STAX },
+    ]);
+    const addEventListener = jest.spyOn(BackHandler, "addEventListener");
+    const repairProps = {
+      route: {
+        params: { ...props.route.params, mode: OsUpdateFlowMode.BOOTLOADER_REPAIR },
+      },
+    } as unknown as Props;
+
+    render(<OnboardingOsUpdateScreen {...repairProps} />, { overrideInitialState });
+
+    const handlers = addEventListener.mock.calls
+      .filter(([eventName]) => eventName === "hardwareBackPress")
+      .map(([, handler]) => handler)
+      .reverse();
+    const isBackHandled = handlers.some(handler =>
+      handler({ type: "hardwareBackPress", timeStamp: 0 }),
+    );
+
+    expect(isBackHandled).toBe(true);
+    expect(mockOnBackFromUpdate).not.toHaveBeenCalled();
     addEventListener.mockRestore();
   });
 });

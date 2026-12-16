@@ -1,5 +1,8 @@
 import { KeyAlgorithm, PrivateKey, byteHash } from "casper-js-sdk";
-import type { CasperGetAddrResponse, CasperSigner } from "@ledgerhq/coin-casper/types";
+import type {
+  CasperGetAddrResponse,
+  CasperSigner,
+} from "@ledgerhq/live-common/families/casper/types";
 
 const APDU_SUCCESS = 0x9000;
 
@@ -111,7 +114,7 @@ export function buildCasperSigner(pemByPath: Record<string, string>): CasperSign
         errorMessage: "",
         returnCode: APDU_SUCCESS,
         signatureRS,
-        // `signOperation` reads signatureRS only; the other two exist to satisfy
+        // `signTransaction` reads signatureRS only; the other two exist to satisfy
         // the CasperSignature shape.
         signatureRSV: signatureRS,
         signature_compact: signatureRS,
