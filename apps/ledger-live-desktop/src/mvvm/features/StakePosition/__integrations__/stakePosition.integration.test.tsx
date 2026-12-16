@@ -1125,9 +1125,9 @@ describe("Stake position dialog", () => {
       expect(await isPending(answer)).toBe(true);
     });
 
-    it("should disable the exit, but not Earn more, while the account syncs", async () => {
+    it("should let the user pick the exit while the account syncs, and hold its confirmation", async () => {
       const account = solanaAccount();
-      const { open } = setup({
+      const { open, setSyncState, user } = setup({
         account,
         syncState: { [account.id]: { pending: true, error: null } },
       });
@@ -1135,8 +1135,18 @@ describe("Stake position dialog", () => {
       void open();
       await findDetails();
 
-      expect(screen.getByRole("button", { name: "Deactivate" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Deactivate" })).toBeEnabled();
       expect(screen.getByRole("button", { name: "Earn more" })).toBeEnabled();
+
+      await user.click(screen.getByRole("button", { name: "Deactivate" }));
+
+      expect(await screen.findByText(CONFIRMATIONS.Deactivate.title)).toBeVisible();
+      expect(screen.getByRole("button", { name: "Loading Deactivate" })).toBeDisabled();
+      expect(screen.queryByTestId("device-intent-executor")).not.toBeInTheDocument();
+
+      setSyncState({ [account.id]: { pending: false, error: null } });
+
+      await waitFor(() => expect(screen.getByRole("button", { name: "Deactivate" })).toBeEnabled());
     });
 
     it("should wait for the sync before letting Earn fall back for a position the chain does not hold", async () => {
@@ -1306,7 +1316,7 @@ describe("Stake position dialog", () => {
 
       const dialog = await findDetails();
       expect(screen.queryByText(CONFIRMATIONS.Withdraw.title)).not.toBeInTheDocument();
-      expect(within(dialog).getByRole("button", { name: "Withdraw" })).toBeDisabled();
+      expect(within(dialog).getByRole("button", { name: "Loading Withdraw" })).toBeDisabled();
       expect(mockSignedTransactions).toHaveLength(1);
 
       await act(async () => broadcast.reject(new Error("The network refused the transaction")));
@@ -1782,7 +1792,7 @@ describe("Stake position dialog", () => {
       await user.click(within(failure).getByRole("button", { name: "Try again" }));
 
       const details = await findDetails();
-      expect(within(details).getByRole("button", { name: "Deactivate" })).toBeDisabled();
+      expect(within(details).getByRole("button", { name: "Loading Deactivate" })).toBeDisabled();
       expect(screen.queryByRole("dialog", { name: "Deactivate your SOL" })).not.toBeInTheDocument();
     });
 
@@ -1834,7 +1844,7 @@ describe("Stake position dialog", () => {
           const { broadcast, unlockWallet, user } = await lockDuringBroadcast();
           unlockWallet();
           const dialog = await findDetails();
-          const exit = within(dialog).getByRole("button", { name: "Deactivate" });
+          const exit = within(dialog).getByRole("button", { name: "Loading Deactivate" });
 
           expect(exit).toBeDisabled();
           await user.click(exit);
@@ -1904,7 +1914,7 @@ describe("Stake position dialog", () => {
           unlockWallet();
           const dialog = await findDetails();
           await waitFor(() => expect(stakesRequests.length).toBeGreaterThanOrEqual(2));
-          const exit = within(dialog).getByRole("button", { name: "Deactivate" });
+          const exit = within(dialog).getByRole("button", { name: "Loading Deactivate" });
 
           expect(exit).toBeDisabled();
           await user.click(exit);

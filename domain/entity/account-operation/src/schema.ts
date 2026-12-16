@@ -72,6 +72,7 @@ export const OPERATION_TYPES = [
   "SHIELDED_TX_INTERNAL",
   "STAKE_NEURON",
   "TOP_UP_NEURON",
+  "DELEGATE_VOTE",
 ] as const;
 
 export const OperationTypeSchema = z.enum(OPERATION_TYPES);

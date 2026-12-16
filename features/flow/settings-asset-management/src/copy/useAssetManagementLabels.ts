@@ -14,10 +14,15 @@ export type AssetManagementLabels = Readonly<{
       empty: string;
       showToken: (tokenName: string) => string;
     }>;
-  cryptoAssets: RowLabels &
-    Readonly<{ placeholder: string; searchPlaceholder: string; empty: string; noSettings: string }>;
-  cryptoAssetConfirmations: RowLabels & Readonly<{ decrease: string; increase: string }>;
-  cryptoAssetUnit: RowLabels;
+  assetSettings: RowLabels &
+    Readonly<{
+      listDescription: string;
+      sheetTitle: (asset: string) => string;
+      confirmations: string;
+      confirmationsHint: (range: Readonly<{ min: number; max: number }>) => string;
+      unit: string;
+      confirm: string;
+    }>;
 }>;
 
 export function useAssetManagementLabels(): AssetManagementLabels {
@@ -43,23 +48,17 @@ export function useAssetManagementLabels(): AssetManagementLabels {
         showToken: (tokenName: string) =>
           t("settings.assetManagement.hiddenTokens.showToken", { token: tokenName }),
       },
-      cryptoAssets: {
-        title: t("settings.assetManagement.cryptoAssets.title"),
-        description: t("settings.assetManagement.cryptoAssets.description"),
-        placeholder: t("settings.assetManagement.cryptoAssets.placeholder"),
-        searchPlaceholder: t("settings.assetManagement.cryptoAssets.searchPlaceholder"),
-        empty: t("settings.assetManagement.cryptoAssets.empty"),
-        noSettings: t("settings.assetManagement.cryptoAssets.noSettings"),
-      },
-      cryptoAssetConfirmations: {
-        title: t("settings.assetManagement.cryptoAssetConfirmations.title"),
-        description: t("settings.assetManagement.cryptoAssetConfirmations.description"),
-        decrease: t("settings.assetManagement.cryptoAssetConfirmations.decrease"),
-        increase: t("settings.assetManagement.cryptoAssetConfirmations.increase"),
-      },
-      cryptoAssetUnit: {
-        title: t("settings.assetManagement.cryptoAssetUnit.title"),
-        description: t("settings.assetManagement.cryptoAssetUnit.description"),
+      assetSettings: {
+        title: t("settings.assetManagement.assetSettings.title"),
+        description: t("settings.assetManagement.assetSettings.description"),
+        listDescription: t("settings.assetManagement.assetSettings.listDescription"),
+        sheetTitle: (asset: string) =>
+          t("settings.assetManagement.assetSettings.sheetTitle", { asset }),
+        confirmations: t("settings.assetManagement.assetSettings.confirmations"),
+        confirmationsHint: ({ min, max }) =>
+          t("settings.assetManagement.assetSettings.confirmationsHint", { min, max }),
+        unit: t("settings.assetManagement.assetSettings.unit"),
+        confirm: t("settings.assetManagement.assetSettings.confirm"),
       },
     }),
     [t],

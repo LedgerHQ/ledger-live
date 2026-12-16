@@ -1,4 +1,4 @@
-import chalk from "chalk";
+import { styleText } from "node:util";
 import * as compose from "docker-compose";
 import { FRIENDBOT_URL } from "./fixtures";
 
@@ -21,7 +21,7 @@ export async function spawnStellarQuickstart(): Promise<void> {
     ...composeOptions,
     commandOptions: ["--wait"],
   });
-  console.log(chalk.bgBlueBright(" -  STELLAR QUICKSTART READY ✅  - "));
+  console.log(styleText("bgBlueBright", " -  STELLAR QUICKSTART READY ✅  - "));
 }
 
 export async function killStellarQuickstart(): Promise<void> {

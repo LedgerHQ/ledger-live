@@ -9,8 +9,13 @@ function SurfaceHeader({
   isDismissible,
 }: Pick<StakePositionSurfaceViewProps, "title" | "isTitleInHeader" | "isDismissible">) {
   if (!isDismissible) return <DialogHeader hidden title={title} />;
-  if (!isTitleInHeader) return <DialogHeader density="compact" className="absolute end-0 z-10" />;
-  return <DialogHeader density="expanded" title={title} />;
+  if (!isTitleInHeader) return <DialogHeader density="compact" className="!mb-0" />;
+  return (
+    <>
+      <DialogHeader density="compact" className="!mb-0" />
+      <h2 className="px-24 pb-12 heading-3-semi-bold text-base">{title}</h2>
+    </>
+  );
 }
 
 function SignalHiddenOnUnmount({ onHidden }: Readonly<{ onHidden?: () => void }>) {
@@ -38,7 +43,7 @@ export function StakePositionSurfaceView({
   const preventWhileLocked = (event: Event) => {
     if (!isDismissible) event.preventDefault();
   };
-  const nameProps = isTitleInHeader ? {} : { "aria-label": title, "aria-labelledby": undefined };
+  const nameProps = { "aria-label": title, "aria-labelledby": undefined };
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>

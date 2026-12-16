@@ -24,6 +24,7 @@ import type { WebviewTag } from "./types";
 export function useWebviewBridgeSession(
   webviewRef: RefObject<WebviewTag | null>,
   mainFrameUrl: string,
+  onCloseSessionUi?: () => void,
 ): BridgeSessionController {
   const dispatch = useDispatch();
 
@@ -36,13 +37,14 @@ export function useWebviewBridgeSession(
 
   const onReset = useCallback(
     (closedSession: BridgeSession) => {
+      onCloseSessionUi?.();
       if (!closedSession.hasActiveUiFlow) return;
       dispatch(closeAllModal());
       dispatch(closePlatformAppDrawer());
       dispatch(closeDialog());
       setDrawer();
     },
-    [dispatch],
+    [dispatch, onCloseSessionUi],
   );
 
   const bridge = useBridgeSession({ postMessage, onReset });

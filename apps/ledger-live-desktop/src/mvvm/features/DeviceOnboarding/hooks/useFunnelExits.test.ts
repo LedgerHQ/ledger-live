@@ -3,8 +3,9 @@ import type {
   DeviceOnboardingContext,
   DeviceOnboardingExitReason,
 } from "@features/platform-device-onboarding";
-import { act, renderHook } from "tests/testSetup";
+import { act, renderHook, withFlagOverrides } from "tests/testSetup";
 import { OnboardingUseCase } from "~/renderer/components/Onboarding/OnboardingUseCase";
+import { isRouteAllowedBeforeOnboarding } from "LLD/utils/isRouteAllowedBeforeOnboarding";
 import { useFunnelExits } from "./useFunnelExits";
 
 const mockNavigate = jest.fn();
@@ -43,11 +44,13 @@ function render({
   applyExits = true,
   currentDevice = device,
   runDevice,
+  osUpdatesEnabled = false,
 }: {
   wasReadOnlyAtEntry?: boolean;
   applyExits?: boolean;
   currentDevice?: typeof device;
   runDevice?: typeof device;
+  osUpdatesEnabled?: boolean;
 } = {}) {
   const onExit = jest.fn();
   const onOfferLedgerSync = jest.fn();
@@ -55,6 +58,7 @@ function render({
     () => useFunnelExits({ runDevice, wasReadOnlyAtEntry, applyExits, onExit, onOfferLedgerSync }),
     {
       initialState: {
+        ...withFlagOverrides({ ldmkOsUpdates: { enabled: osUpdatesEnabled } }),
         devices: { currentDevice, devices: [currentDevice] },
         settings: {
           hasCompletedOnboarding: false,
@@ -159,13 +163,49 @@ describe("useFunnelExits", () => {
       expect(settings(store).hasCompletedOnboarding).toBe(false);
     });
 
-    it("opens the My Ledger firmware update", () => {
+    it("opens the onboarding firmware recovery with the update requested", () => {
       mockExitOutcome.mockReturnValue("aborted");
       const { leave } = render();
 
       leave("resumeFirmwareUpdate");
 
-      expect(mockNavigate).toHaveBeenCalledWith("/manager?firmwareUpdate=true");
+      expect(mockNavigate).toHaveBeenCalledWith(
+        "/onboarding/firmware-recovery?firmwareUpdate=true",
+      );
+    });
+
+    it("hands the update to the legacy sync onboarding, which hosts the OS update recovery, when ldmkOsUpdates is on", () => {
+      mockExitOutcome.mockReturnValue("aborted");
+      const { leave, store } = render({ osUpdatesEnabled: true });
+
+      leave("resumeFirmwareUpdate");
+
+      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/sync/stax");
+      expect(settings(store).hasCompletedOnboarding).toBe(false);
+    });
+
+    it("keeps a Nano on the firmware recovery route when ldmkOsUpdates is on, since it has no sync onboarding", () => {
+      mockExitOutcome.mockReturnValue("aborted");
+      const { leave } = render({ osUpdatesEnabled: true, currentDevice: nano });
+
+      leave("resumeFirmwareUpdate");
+
+      expect(mockNavigate).toHaveBeenCalledWith(
+        "/onboarding/firmware-recovery?firmwareUpdate=true",
+      );
+    });
+
+    it("lands on a route the onboarding guard lets through and does not complete onboarding", () => {
+      mockExitOutcome.mockReturnValue("aborted");
+      const { leave, store } = render();
+
+      leave("resumeFirmwareUpdate");
+
+      const [destination] = mockNavigate.mock.calls[0];
+      expect(isRouteAllowedBeforeOnboarding(new URL(destination, "http://app").pathname)).toBe(
+        true,
+      );
+      expect(settings(store).hasCompletedOnboarding).toBe(false);
     });
 
     it("completes on legacyFallback when the outcome is done", () => {
@@ -259,5 +299,55 @@ describe("useFunnelExits", () => {
       expect(settings(store).hasCompletedOnboarding).toBe(false);
       expect(mockNavigate).toHaveBeenCalledTimes(1);
     });
+  });
+
+  describe("unseeded device (onboardedOnEntry === false)", () => {
+    const unseededContext = { onboardedOnEntry: false } as DeviceOnboardingContext;
+
+    it("lands on / and saves nothing on userQuit, even when genuine verdict would complete a seeded device and history exists", () => {
+      mockExitOutcome.mockReturnValue("done");
+      mockHistoryIndex = 2;
+      const { result, store } = render();
+
+      act(() => result.current("userQuit", unseededContext));
+
+      expect(mockNavigate).toHaveBeenCalledWith("/");
+      expect(mockNavigate).not.toHaveBeenCalledWith(-1);
+      expect(mockRedirectToPostOnboarding).not.toHaveBeenCalled();
+      expect(settings(store)).toMatchObject({
+        hasCompletedOnboarding: false,
+        lastOnboardedDevice: null,
+        hasBeenRedirectedToPostOnboarding: true,
+        hasBeenUpsoldRecover: true,
+      });
+    });
+
+    it("does nothing on completed so the post-setup screens can continue", () => {
+      mockExitOutcome.mockReturnValue("done");
+      const { result, store } = render();
+
+      act(() => result.current("completed", unseededContext));
+
+      expect(mockNavigate).not.toHaveBeenCalled();
+      expect(mockRedirectToPostOnboarding).not.toHaveBeenCalled();
+      expect(settings(store)).toMatchObject({
+        hasCompletedOnboarding: false,
+        lastOnboardedDevice: null,
+      });
+    });
+
+    it.each<DeviceOnboardingExitReason>(["userQuit", "completed"])(
+      "only reports %s when applyExits is off",
+      reason => {
+        const { result, onExit, store } = render({ applyExits: false });
+
+        act(() => result.current(reason, unseededContext));
+
+        expect(onExit).toHaveBeenCalledWith({ reason, context: unseededContext });
+        expect(mockNavigate).not.toHaveBeenCalled();
+        expect(settings(store).hasCompletedOnboarding).toBe(false);
+        expect(settings(store).lastOnboardedDevice).toBeNull();
+      },
+    );
   });
 });

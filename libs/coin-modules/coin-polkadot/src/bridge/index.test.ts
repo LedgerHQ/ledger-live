@@ -3,7 +3,7 @@ import type { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
 import type { Account, ScanAccountEvent } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import { filter, firstValueFrom, lastValueFrom, map, reduce, toArray } from "rxjs";
-import { createMockPolkadotContext } from "../test/config.fixture";
+import { createMockPolkadotContext, polkadotMainnetConfigValue } from "../test/config.fixture";
 import type { PolkadotSigner } from "../types";
 import type { PolkadotAccount } from "../types";
 import { createFixtureAccount, createFixtureOperation } from "../types/bridge.fixture";
@@ -354,5 +354,20 @@ describe("polkadot account bridge sync", () => {
       operations: synced.operations.map(op => op.id),
       pendingOperations: synced.pendingOperations,
     }).toEqual({ operations: ["op-4", "op-3", "op-2", "op-1"], pendingOperations: [] });
+  });
+});
+
+describe("accountBridge.validateAddress", () => {
+  const westendAddress = "5CWxM4P2jSh17EBBscV9XNmxynnEsAP4B5qSYTBNiU8XD7XZ";
+
+  it("validates against the SS58 prefix of the resolved network config", async () => {
+    const westend = createBridges(
+      signerContext,
+      createMockPolkadotContext({ ...polkadotMainnetConfigValue, ss58Prefix: 42 }),
+    );
+    const polkadot = createBridges(signerContext, createMockPolkadotContext());
+
+    await expect(westend.accountBridge.validateAddress(westendAddress, {})).resolves.toBe(true);
+    await expect(polkadot.accountBridge.validateAddress(westendAddress, {})).resolves.toBe(false);
   });
 });

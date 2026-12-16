@@ -117,13 +117,16 @@ export async function craftApiTransaction(
 
   const memo = transactionIntent.memo?.type === "string" ? transactionIntent.memo.value : undefined;
 
+  const { asset } = transactionIntent;
   const assetId =
-    transactionIntent.asset.type === "asa" ? transactionIntent.asset.assetReference : undefined;
+    asset.type !== "native" && "assetReference" in asset ? asset.assetReference : undefined;
+  const isOptIn = transactionIntent.type === "optIn";
+  if (isOptIn && !assetId) throw new Error("An opt-in needs an asset");
 
   const result = await craftTransaction(config, {
     sender: transactionIntent.sender,
-    recipient: transactionIntent.recipient,
-    amount: transactionIntent.amount,
+    recipient: isOptIn ? transactionIntent.sender : transactionIntent.recipient,
+    amount: isOptIn ? 0n : transactionIntent.amount,
     memo,
     assetId,
     fees,

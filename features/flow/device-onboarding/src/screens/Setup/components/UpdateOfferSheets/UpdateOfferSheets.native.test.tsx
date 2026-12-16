@@ -4,21 +4,12 @@ import { act, fireEvent, render, screen, userEvent } from "@testing-library/reac
 import { UpdateOfferSheets } from "./UpdateOfferSheets";
 import type { UpdateOfferSheetsProps } from "./types";
 import { updateOfferTestIds } from "../../../../testIds";
+import { englishCopy } from "../../../../__tests__/englishCopy";
+import { fillCopy } from "../../../../__tests__/fillCopy";
 
-const COPY = {
-  en: {
-    translation: {
-      "deviceOnboarding.setup.updateOffer.title": "Update OS to unlock full functionality",
-      "deviceOnboarding.setup.updateOffer.versions": "OS {{current}} → OS {{available}}",
-      "deviceOnboarding.setup.updateOffer.description": "Get the latest features.",
-      "deviceOnboarding.setup.updateOffer.updateCta": "Update Ledger OS",
-      "deviceOnboarding.setup.updateOffer.skip.title": "Skip this update?",
-      "deviceOnboarding.setup.updateOffer.skip.description": "You'll miss the latest fixes.",
-      "deviceOnboarding.setup.updateOffer.skip.updateCta": "Update now",
-      "deviceOnboarding.setup.updateOffer.skip.skipCta": "Skip anyway",
-    },
-  },
-};
+const onboarding = englishCopy.deviceOnboarding;
+
+const COPY = { en: { translation: englishCopy } };
 
 const offered = { current: "2.1.0", available: "5.4.3" };
 
@@ -63,8 +54,10 @@ describe("UpdateOfferSheets", () => {
 
     expect(expanded(updateOfferTestIds.offerSheet)).toBe(true);
     expect(expanded(updateOfferTestIds.skipSheet)).toBe(false);
-    expect(screen.getByText("Update OS to unlock full functionality")).toBeTruthy();
-    expect(screen.getByText(/OS 2\.1\.0 → OS 5\.4\.3/)).toBeTruthy();
+    expect(screen.getByText(onboarding.setup.updateOffer.title)).toBeTruthy();
+    expect(
+      screen.getByText(fillCopy(onboarding.setup.updateOffer.versions, offered), { exact: false }),
+    ).toBeTruthy();
   });
 
   it("should start the update from the offer", async () => {
@@ -98,7 +91,7 @@ describe("UpdateOfferSheets", () => {
   });
 
   it.each([
-    ["Skip anyway", updateOfferTestIds.skipConfirm],
+    ["the skip action", updateOfferTestIds.skipConfirm],
     ["the close button or a swipe down", dismissSkip],
   ])("should skip the update with %s", async (_, testID) => {
     const { user, onUpdate, onSkip } = renderSheets();

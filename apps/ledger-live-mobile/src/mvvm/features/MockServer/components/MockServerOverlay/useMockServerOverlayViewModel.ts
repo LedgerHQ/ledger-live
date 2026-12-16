@@ -8,7 +8,7 @@ import {
 } from "@features/platform-device-mock-server";
 import { mockserverIdentifier } from "@ledgerhq/live-dmk-mobile";
 import { dmkToLedgerDeviceIdMap } from "@ledgerhq/live-dmk-shared";
-import { FLOATING_DEBUG_BUTTON_Z_INDEX } from "~/components/FloatingDebugButton";
+import { FLOATING_BUTTON_Z_INDEX } from "@shared/ui-floating-button";
 import { useDispatch, useSelector } from "~/context/hooks";
 import { NavigatorName, ScreenName } from "~/const";
 import { addKnownDevice } from "~/reducers/knownDevices";
@@ -53,7 +53,7 @@ export function useMockServerOverlayViewModel(): MockServerOverlayProps | null {
     sessionImport: getEnv("MOCK_SERVER_SESSION"),
     seed: getEnv("MOCK_SERVER_SEED").trim() || undefined,
     colorScheme,
-    zIndex: FLOATING_DEBUG_BUTTON_Z_INDEX,
+    zIndex: FLOATING_BUTTON_Z_INDEX,
     onApply,
     onOpenSettings,
     onSaveKnownDevices,

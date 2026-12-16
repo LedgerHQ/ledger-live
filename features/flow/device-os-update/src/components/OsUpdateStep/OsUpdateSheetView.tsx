@@ -4,6 +4,7 @@ import { BackupSelectionContent } from "../sheets/BackupSelectionContent/BackupS
 import { BatteryTooLowContent } from "../sheets/BatteryTooLowContent/BatteryTooLowContent";
 import { ConnectionTimedOutContent } from "../sheets/ConnectionTimedOutContent/ConnectionTimedOutContent";
 import { ContinueOnDeviceContent } from "../sheets/ContinueOnDeviceContent/ContinueOnDeviceContent";
+import { DeprecatedAppsContent } from "../sheets/DeprecatedAppsContent/DeprecatedAppsContent";
 import { DeviceDisconnectedContent } from "../sheets/DeviceDisconnectedContent/DeviceDisconnectedContent";
 import { DeviceLockedContent } from "../sheets/DeviceLockedContent/DeviceLockedContent";
 import { InstallFirmwareRefusedContent } from "../sheets/InstallFirmwareRefusedContent/InstallFirmwareRefusedContent";
@@ -25,6 +26,7 @@ export function isSheetHeaderHidden(sheet: OsUpdateSheet): boolean {
     case "unexpectedError":
     case "secureConnectionRefused":
     case "installFirmwareRefused":
+    case "deprecatedApps":
     case "backupSelection":
       return true;
     default: {
@@ -87,6 +89,15 @@ export function OsUpdateSheetView({ sheet, device }: Props) {
         <InstallFirmwareRefusedContent
           productName={productName}
           onRetry={sheet.onRetry}
+          onCancel={sheet.onCancel}
+        />
+      );
+    case "deprecatedApps":
+      return (
+        <DeprecatedAppsContent
+          productName={productName}
+          appNames={sheet.appNames}
+          onContinue={sheet.onContinue}
           onCancel={sheet.onCancel}
         />
       );

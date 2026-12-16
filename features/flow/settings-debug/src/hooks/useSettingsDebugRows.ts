@@ -21,6 +21,7 @@ export function useSettingsDebugRows(
     recoverDeeplinks,
     mockServerTransport,
     jsThreadMonitor,
+    hideExperimentalHeader,
   } = port.values;
   const { resetOnboardingState, skipOnboarding } = port;
   const labels = useSettingsDebugLabels();
@@ -64,6 +65,11 @@ export function useSettingsDebugRows(
 
   const onToggleJsThreadMonitor = useCallback(
     (value: boolean) => setValue({ key: "jsThreadMonitor", value }),
+    [setValue],
+  );
+
+  const onToggleHideExperimentalHeader = useCallback(
+    (value: boolean) => setValue({ key: "hideExperimentalHeader", value }),
     [setValue],
   );
 
@@ -166,6 +172,21 @@ export function useSettingsDebugRows(
               onToggle: onToggleJsThreadMonitor,
             },
             testID: "settings-debug-js-thread-monitor",
+          },
+        ]),
+    ...(hideExperimentalHeader === undefined
+      ? []
+      : [
+          {
+            id: "hideExperimentalHeader" as const,
+            title: labels.hideExperimentalHeader.title,
+            description: labels.hideExperimentalHeader.description,
+            trailing: {
+              type: "toggle" as const,
+              value: hideExperimentalHeader,
+              onToggle: onToggleHideExperimentalHeader,
+            },
+            testID: "settings-debug-hide-experimental-header",
           },
         ]),
     {

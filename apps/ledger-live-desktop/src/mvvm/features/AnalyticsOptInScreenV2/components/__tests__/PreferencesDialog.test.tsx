@@ -1,6 +1,7 @@
 import React from "react";
 import { render, screen } from "tests/testSetup";
 import { PreferencesDialog } from "../PreferencesDialog";
+import { t } from "~/renderer/i18n/init";
 
 const baseProps = {
   isOpen: true,
@@ -14,6 +15,11 @@ const baseProps = {
   applyPreferences: jest.fn(),
   privacyPolicyUrl: "https://example.com/privacy",
   onOpenPrivacyPolicy: jest.fn(),
+};
+
+const copy = {
+  setPreferences: t("analyticsConsentModal.setPreferences"),
+  confirm: t("analyticsConsentModal.preferences.ctaConfirm"),
 };
 
 describe("PreferencesDialog", () => {
@@ -31,14 +37,14 @@ describe("PreferencesDialog", () => {
     render(<PreferencesDialog {...baseProps} />);
 
     expect(screen.getByTestId("analytics-opt-in-screen-preferences")).toBeVisible();
-    expect(screen.getByRole("heading", { name: "Set preferences" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Confirm" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: copy.setPreferences })).toBeVisible();
+    expect(screen.getByRole("button", { name: copy.confirm })).toBeVisible();
   });
 
   it("should call applyPreferences when confirm is pressed", async () => {
     const { user } = render(<PreferencesDialog {...baseProps} />);
 
-    await user.click(screen.getByRole("button", { name: "Confirm" }));
+    await user.click(screen.getByRole("button", { name: copy.confirm }));
 
     expect(baseProps.applyPreferences).toHaveBeenCalledTimes(1);
   });

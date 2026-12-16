@@ -1,12 +1,11 @@
 import React, { Fragment } from "react";
-import { Banner, Divider, NavBar, NavBarBackButton, NavBarTitle } from "@ledgerhq/lumen-ui-react";
+import { Banner, Divider } from "@ledgerhq/lumen-ui-react";
 import { SettingsConfirmSheet, SettingsRow, SettingsSection } from "@features/flow-settings";
 import { CurrencyPickerSheet } from "./components/CurrencyPickerSheet";
 import { MOCK_ACCOUNTS_TOOL_TEST_IDS as TEST_IDS } from "./mockAccountsToolTestIds";
 import type { MockAccountsToolViewProps } from "./MockAccountsToolView.types";
 
 export function MockAccountsToolView({
-  header,
   description,
   result,
   groups,
@@ -16,12 +15,6 @@ export function MockAccountsToolView({
 }: MockAccountsToolViewProps) {
   return (
     <div className="flex flex-col gap-24 p-8" data-testid={testID}>
-      {header && (
-        <NavBar>
-          <NavBarBackButton aria-label={header.backLabel} onClick={header.onBack} />
-          <NavBarTitle>{header.title}</NavBarTitle>
-        </NavBar>
-      )}
       <p className="px-8 pt-8 body-2 text-base">{description}</p>
       {result && (
         <Banner

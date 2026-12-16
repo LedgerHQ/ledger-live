@@ -34,7 +34,7 @@ describe("ConnectionErrorState", () => {
     renderState();
 
     // THEN
-    expect(screen.getByText("Pairing unsuccessful")).toBeVisible();
+    expect(screen.getByText("Connection failed")).toBeVisible();
     expect(screen.getByText("Please try again.")).toBeVisible();
     expect(screen.getByText("Make sure your device is unlocked.")).toBeVisible();
     expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();

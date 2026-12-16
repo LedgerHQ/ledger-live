@@ -6,7 +6,6 @@ import { launchApp } from "@e2e/helpers/commonHelpers";
 import { getMergedFeatureFlags } from "@e2e/utils/featureFlagUtils";
 import detox from "detox/internals";
 import path from "path";
-import { glob } from "glob";
 import { log } from "detox";
 import { Subject } from "rxjs";
 import { byId } from "@e2e/helpers/elements/native";
@@ -123,7 +122,7 @@ async function cleanupDetox() {
 
 async function cleanupUserdata() {
   try {
-    const files = await glob(USERDATA_GLOB);
+    const files = await Array.fromAsync(fs.glob(USERDATA_GLOB));
     await Promise.all(files.map(file => fs.unlink(file)));
     log.info(`Cleaned up ${files.length} temp‑userdata files`);
   } catch (error) {

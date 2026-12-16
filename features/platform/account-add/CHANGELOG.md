@@ -1,5 +1,19 @@
 # @features/platform-account-add
 
+## 0.2.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @domain/entity-account-context@0.2.2
+
+## 0.2.1-next.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @domain/entity-account-context@0.2.2-next.0
+
 ## 0.2.0
 
 ### Minor Changes

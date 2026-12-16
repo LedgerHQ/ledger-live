@@ -4,11 +4,6 @@
 
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
 
-    <uses-sdk
-        android:minSdkVersion="25"
-        android:targetSdkVersion="36"
-        tools:overrideLibrary="com.ledger.reactnative, ca.jaysoo.extradimensions" />
-
     <application
         android:usesCleartextTraffic="true"
         tools:targetApi="28"

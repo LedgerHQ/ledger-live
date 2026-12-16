@@ -18,6 +18,7 @@ function View({
   handleOnSelectAccount,
   handleOnCloseQuickActions,
   sourceScreenName,
+  addAccountFlow,
 }: ViewProps) {
   const { t } = useTranslation();
 
@@ -37,6 +38,7 @@ function View({
         data={accounts}
         onPressAccount={handleOnSelectAccount}
         sourceScreenName={sourceScreenName}
+        addAccountFlow={addAccountFlow}
       />
       {selectedAccount && (
         <AccountQuickActionsDrawer
@@ -45,6 +47,7 @@ function View({
           account={selectedAccount}
           currency={currency}
           sourceScreenName={sourceScreenName}
+          addAccountFlow={addAccountFlow}
         />
       )}
     </>

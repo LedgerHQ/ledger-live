@@ -1,4 +1,5 @@
 import type { WalletAPIClient } from "@ledgerhq/wallet-api-client";
+import BigNumber from "bignumber.js";
 import { ExchangeModule } from "./index";
 import type { Quote } from "./types";
 
@@ -96,6 +97,33 @@ describe("ExchangeModule swap methods", () => {
     await expect(module.getQuotes(params)).resolves.toEqual(response);
     expect(request).toHaveBeenCalledTimes(1);
     expect(request).toHaveBeenCalledWith("custom.exchange.getQuotes", params);
+  });
+
+  it("swap sends custom.exchange.swap with the source and target currency categories", async () => {
+    const params = {
+      exchangeType: "SWAP" as const,
+      provider: "changelly",
+      fromAccountId: "send-account-id",
+      toAccountId: "receive-account-id",
+      fromAmount: "1",
+      fromAmountAtomic: new BigNumber(100),
+      feeStrategy: "medium" as const,
+      sourceCurrencyCategory: ["stablecoins"],
+      targetCurrencyCategory: ["stablecoins", "stocks"],
+    };
+    const { module, request } = setup({ operationHash: "0xhash", swapId: "swap-1" });
+
+    await expect(module.swap(params)).resolves.toEqual({
+      operationHash: "0xhash",
+      swapId: "swap-1",
+    });
+    expect(request).toHaveBeenCalledWith(
+      "custom.exchange.swap",
+      expect.objectContaining({
+        sourceCurrencyCategory: ["stablecoins"],
+        targetCurrencyCategory: ["stablecoins", "stocks"],
+      }),
+    );
   });
 
   it("customSwap sends custom.swap with the selected quote", async () => {

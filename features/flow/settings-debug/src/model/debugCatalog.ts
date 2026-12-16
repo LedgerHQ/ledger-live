@@ -25,10 +25,7 @@ export const DEBUG_ENTRIES: readonly DebugEntryNode[] = DEBUG_NODES.filter(
   (node): node is DebugEntryNode => node.kind === "entry",
 );
 
-export const LEGACY_MENU_ENTRIES: ReadonlySet<string> = new Set<DebugEntryId>([
-  "moreFeatures",
-  "moreConfiguration",
-]);
+export const LEGACY_MENU_ENTRIES: ReadonlySet<string> = new Set<DebugEntryId>(["moreFeatures"]);
 
 const MOBILE_ONLY = ["mobile"] as const satisfies readonly DebugPlatform[];
 const DESKTOP_ONLY = ["desktop"] as const satisfies readonly DebugPlatform[];
@@ -54,6 +51,7 @@ export const SETTINGS_DEBUG_ROWS = {
   eip1559BaseFeeMultiplier: { section: "configuration", icon: "Coins", platforms: DEBUG_PLATFORMS },
   networkLogs: { section: "configuration", icon: "ListEye", platforms: DEBUG_PLATFORMS },
   mockServerTransport: { section: "connectivity", icon: "Servers", platforms: DEBUG_PLATFORMS },
+  hideExperimentalHeader: { section: "configuration", icon: "Tools", platforms: MOBILE_ONLY },
   jsThreadMonitor: { section: "performance", icon: "SpeedFast", platforms: MOBILE_ONLY },
 } as const satisfies Record<
   SettingsDebugRowId,

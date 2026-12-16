@@ -5,6 +5,7 @@ import type { GenericAwarenessModalCarouselSlide } from "@ledgerhq/live-common/g
 import { advanceCarouselSlide } from "../../testUtils/modalTestUtils";
 import CarouselContent, { type CarouselContentProps } from "../CarouselContent";
 import { CAROUSEL_SLIDE_TEXT_LINE_LIMITS } from "../clampedText";
+import { t } from "~/renderer/i18n/init";
 
 const slides: GenericAwarenessModalCarouselSlide[] = [
   {
@@ -123,7 +124,7 @@ describe("CarouselContent", () => {
   it("should advance to the last slide and show Close", async () => {
     const { user } = renderCarousel();
 
-    expect(screen.getByRole("button", { name: "Continue" })).toBeVisible();
+    expect(screen.getByRole("button", { name: t("common.continue") })).toBeVisible();
 
     await advanceCarouselSlide(user, "First slide title");
 
@@ -131,7 +132,7 @@ describe("CarouselContent", () => {
     expect(screen.getByTestId("generic-awareness-modal-primary-button")).toHaveTextContent(
       "Primary B",
     );
-    expect(screen.getByRole("button", { name: "Close" })).toBeVisible();
+    expect(screen.getByRole("button", { name: t("common.close") })).toBeVisible();
   });
 
   it("should call onContinueClick and onSlideChange when advancing from the first slide", async () => {
@@ -175,7 +176,7 @@ describe("CarouselContent", () => {
 
     await advanceCarouselSlide(user, "First slide title");
 
-    await user.click(screen.getByRole("button", { name: "Close" }));
+    await user.click(screen.getByRole("button", { name: t("common.close") }));
 
     expect(onContinueClick).toHaveBeenCalledWith(1, true);
     expect(onCompleteClose).toHaveBeenCalledTimes(1);
@@ -187,7 +188,7 @@ describe("CarouselContent", () => {
     const onCompleteClose = jest.fn();
     const { user } = renderCarousel({ slides: [slides[0]], onContinueClick, onCompleteClose });
 
-    expect(screen.getByRole("button", { name: "Close" })).toBeVisible();
+    expect(screen.getByRole("button", { name: t("common.close") })).toBeVisible();
 
     await user.click(screen.getByTestId("generic-awareness-modal-continue-button"));
 

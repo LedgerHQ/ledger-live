@@ -4,6 +4,8 @@ import {
   ACCOUNT_DATA_SOURCES,
   ACCOUNT_DESCRIPTOR,
   BIGNUMBER_NAMED_IMPORT,
+  CHALK,
+  GLOB,
   ELECTRON_CLIPBOARD,
   EXPO_CLIPBOARD,
   LIVE_COMMON_CURRENCY_ACCESSORS,
@@ -33,9 +35,36 @@ const legacyUi = legacyUiLint({
   ],
 });
 
+// Key ring trust goes through @features/platform-key-ring: the protocol packages and the secrets stay behind it.
+const KEY_RING_PATHS = [
+  {
+    name: "@domain/entity-key-ring",
+    importNames: ["selectKeyRingSecrets"],
+    message:
+      "The member key and the key tree stay in @features/platform-key-ring. Read a meaning with selectIsLedgerSyncActive, selectIsKeyRingMember or selectKeyRingTreeId, or pass selectKeyRingSession to the key ring client.",
+  },
+];
+const KEY_RING_PATTERNS = [
+  {
+    group: ["@ledgerhq/ledger-key-ring-protocol", "@ledgerhq/ledger-key-ring-protocol/*"],
+    message:
+      "Use @features/platform-key-ring (KeyRingClient, session, state actions, intents, identity provider) and @domain/entity-key-ring (slice, selectors).",
+  },
+  {
+    group: ["@ledgerhq/hw-ledger-key-ring-protocol", "@ledgerhq/hw-ledger-key-ring-protocol/*"],
+    message: "Use getKeyRingDeviceRequirement from @features/platform-key-ring.",
+  },
+  {
+    group: ["@features/platform-intent-wallet-sync"],
+    message: "The Ledger Sync device intents moved to @features/platform-key-ring.",
+  },
+];
+
 const RESTRICTED_IMPORTS = {
   paths: [
     LODASH,
+    CHALK,
+    GLOB,
     BIGNUMBER_NAMED_IMPORT,
     EXPO_CLIPBOARD,
     ELECTRON_CLIPBOARD,
@@ -53,6 +82,7 @@ const RESTRICTED_IMPORTS = {
     },
     ...WALLET_FRAMEWORK_CURRENCY_TYPES,
     ...ACCOUNT_DESCRIPTOR,
+    ...KEY_RING_PATHS,
   ],
   patterns: [
     LIVE_COMMON_LIB,
@@ -63,6 +93,7 @@ const RESTRICTED_IMPORTS = {
     LIVE_COMMON_FEATURE_FLAGS,
     LIVE_COMMON_CURRENCY_ACCESSORS,
     ACCOUNT_DATA_SOURCES,
+    ...KEY_RING_PATTERNS,
   ],
 };
 
@@ -139,20 +170,34 @@ export default defineConfig({
       rules: {
         "eslint/no-restricted-imports": [
           "error",
-          { paths: [BIGNUMBER_NAMED_IMPORT, ...ACCOUNT_DESCRIPTOR] },
+          {
+            paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT, ...ACCOUNT_DESCRIPTOR, ...KEY_RING_PATHS],
+            patterns: KEY_RING_PATTERNS,
+          },
         ],
       },
     },
     {
       files: ACCOUNT_DATA_SETUP_FILES,
-      rules: { "eslint/no-restricted-imports": ["error", { paths: [BIGNUMBER_NAMED_IMPORT] }] },
+      rules: {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT, ...KEY_RING_PATHS],
+            patterns: KEY_RING_PATTERNS,
+          },
+        ],
+      },
     },
     {
       files: ["src/renderer/families/**"],
       rules: {
         "eslint/no-restricted-imports": [
           "error",
-          { paths: [BIGNUMBER_NAMED_IMPORT, ...ACCOUNT_DESCRIPTOR] },
+          {
+            paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT, ...ACCOUNT_DESCRIPTOR, ...KEY_RING_PATHS],
+            patterns: KEY_RING_PATTERNS,
+          },
         ],
       },
     },

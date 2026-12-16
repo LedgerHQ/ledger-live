@@ -2,6 +2,7 @@ import React from "react";
 import { Slides } from "@ledgerhq/native-ui";
 import { render, screen } from "@tests/test-renderer";
 import type { GenericAwarenessModalCarouselSlide } from "@ledgerhq/live-common/genericAwarenessModal";
+import { i18n } from "~/context/Locale";
 import { CarouselFooterButton } from "../CarouselFooterButton";
 
 const slides: GenericAwarenessModalCarouselSlide[] = [
@@ -78,6 +79,6 @@ describe("CarouselFooterButton", () => {
     renderCarouselFooterButton(undefined, 1);
 
     expect(screen.queryByTestId("generic-awareness-modal-primary-button")).not.toBeOnTheScreen();
-    expect(screen.getByText("Close")).toBeOnTheScreen();
+    expect(screen.getByText(i18n.t("common.close"))).toBeOnTheScreen();
   });
 });

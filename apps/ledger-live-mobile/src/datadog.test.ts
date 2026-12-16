@@ -10,6 +10,7 @@ import {
 import {
   broadcastLogger,
   coinModuleCallLogger,
+  customActionEventMapper,
   customErrorEventMapper,
   customResourceEventMapper,
   initializeDatadogProvider,
@@ -139,6 +140,38 @@ describe("customErrorEventMapper", () => {
   });
 });
 
+type ActionEvent = Parameters<typeof customActionEventMapper>[0];
+
+const tapAction = (name: string): ActionEvent => ({
+  type: "TAP" as ActionEvent["type"],
+  name,
+  context: {},
+  timestampMs: 0,
+  attributes: {},
+});
+
+describe("customActionEventMapper", () => {
+  it.each([
+    [
+      "a Bitcoin account id",
+      "account-js:2:bitcoin:xpub6TestExtendedPublicKeyForUnitTests0123:native_segwit",
+    ],
+    ["a Hedera account id", "asset-detail-address-item-js:2:hedera:0.0.12345:hederaBip44"],
+    [
+      "an operation id",
+      `operation-row-js:2:ethereum:0x${"a1b2".repeat(10)}:-0x${"ab12".repeat(16)}-OUT`,
+    ],
+  ])("drops a tap named after %s", (_, name) => {
+    expect(customActionEventMapper(tapAction(name))).toBeNull();
+  });
+
+  it("keeps a tap with a static name", () => {
+    expect(customActionEventMapper(tapAction("portfolio-receive-button"))).toEqual(
+      expect.objectContaining({ name: "portfolio-receive-button" }),
+    );
+  });
+});
+
 describe("broadcastLogger", () => {
   it("calls DdLogs.info with correct parameters on success event", () => {
     const infoSpy = jest.spyOn(DdLogs, "info");
@@ -211,6 +244,7 @@ describe("broadcastLogger", () => {
             flags: { newSendFlow: false },
           },
         },
+        error: { group: "tx broadcast failed for [id]" },
       },
     );
   });

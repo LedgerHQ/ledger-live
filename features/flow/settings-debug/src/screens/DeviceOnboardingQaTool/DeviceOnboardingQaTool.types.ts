@@ -21,7 +21,15 @@ export type QaExit = Readonly<{
 /** What the funnel host reads from the run: the machine, the device it watches, and how to drive it. */
 export type DeviceOnboardingQaFunnelRun = Pick<
   OnboardingRun<OnboardingDevice>,
-  "state" | "context" | "snapshot" | "liveDevice" | "status" | "error" | "send" | "connect"
+  | "state"
+  | "context"
+  | "snapshot"
+  | "liveDevice"
+  | "status"
+  | "error"
+  | "send"
+  | "connect"
+  | "abortFirmwareReconnect"
 >;
 
 /** What the funnel slot of the tool receives while a run is open. */
@@ -37,6 +45,8 @@ export type DeviceOnboardingQaFunnelProps = Readonly<{
   onContinue: () => void;
   onRetry: () => void;
   onClose: () => void;
+  closeFirmwareHandover?: () => void;
+  onDismissFunnel?: () => void;
 }>;
 
 export type DeviceOnboardingQaExitHandlerInput<
@@ -50,25 +60,39 @@ export type DeviceOnboardingQaExitHandlerInput<
   onExit: DeviceOnboardingLeave;
 }>;
 
-/** What the app provides to the device onboarding QA tool, desktop only. */
-export type DeviceOnboardingQaToolPort<TDevice extends OnboardingDevice = OnboardingDevice> =
-  Readonly<{
-    dmk: UseDeviceOnboardingRunInput<TDevice>["dmk"];
-    connector: UseDeviceOnboardingRunInput<TDevice>["connector"];
-    createPorts: UseDeviceOnboardingRunInput<TDevice>["createPorts"];
-    initialMachineInputs: MachineInputs;
-    isReadOnly: boolean;
-    /** A stable hook the tool calls every render with the run, for what the app does around it. */
-    useRunHost: (run: OnboardingRun<TDevice>) => void;
-    /** A stable hook the tool calls once per render: what the app does when the funnel exits. */
-    useExitHandler: (input: DeviceOnboardingQaExitHandlerInput<TDevice>) => DeviceOnboardingLeave;
-  }>;
+/**
+ * What the app provides to the device onboarding QA tool, desktop only. `THostState` is what the
+ * app's run host returns: the tool passes it to the funnel, and does not read it.
+ */
+export type DeviceOnboardingQaToolPort<
+  TDevice extends OnboardingDevice = OnboardingDevice,
+  THostState = void,
+> = Readonly<{
+  dmk: UseDeviceOnboardingRunInput<TDevice>["dmk"];
+  connector: UseDeviceOnboardingRunInput<TDevice>["connector"];
+  createPorts: UseDeviceOnboardingRunInput<TDevice>["createPorts"];
+  releaseRejectedConnection: UseDeviceOnboardingRunInput<TDevice>["releaseRejectedConnection"];
+  initialMachineInputs: MachineInputs;
+  isReadOnly: boolean;
+  /**
+   * A stable hook the tool calls every render with the run and its connector, for what the app
+   * does around it.
+   */
+  useRunHost: (
+    run: OnboardingRun<TDevice>,
+    connector: UseDeviceOnboardingRunInput<TDevice>["connector"],
+  ) => THostState;
+  /** A stable hook the tool calls once per render: what the app does when the funnel exits. */
+  useExitHandler: (input: DeviceOnboardingQaExitHandlerInput<TDevice>) => DeviceOnboardingLeave;
+}>;
 
-export type DeviceOnboardingQaToolProps<TDevice extends OnboardingDevice = OnboardingDevice> =
-  Readonly<{
-    port: DeviceOnboardingQaToolPort<TDevice>;
-    renderFunnel: (funnel: DeviceOnboardingQaFunnelProps) => ReactNode;
-    onOpenPreview?: () => void;
-    onBack?: () => void;
-    testID?: string;
-  }>;
+export type DeviceOnboardingQaToolProps<
+  TDevice extends OnboardingDevice = OnboardingDevice,
+  THostState = void,
+> = Readonly<{
+  port: DeviceOnboardingQaToolPort<TDevice, THostState>;
+  renderFunnel: (funnel: DeviceOnboardingQaFunnelProps, host: THostState) => ReactNode;
+  onOpenPreview?: () => void;
+  onBack?: () => void;
+  testID?: string;
+}>;

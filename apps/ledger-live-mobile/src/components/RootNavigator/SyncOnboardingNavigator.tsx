@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import { useTheme } from "styled-components/native";
+import { useTheme as useLumenTheme } from "@ledgerhq/lumen-ui-rnative/styles";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
 import { ScreenName } from "~/const";
@@ -15,6 +16,7 @@ const Stack = createNativeStackNavigator<SyncOnboardingStackParamList>();
 
 export const SyncOnboardingNavigator = () => {
   const { colors } = useTheme();
+  const { theme: lumenTheme } = useLumenTheme();
   const stackNavigatorConfig = useMemo(
     () => getStackNavigatorConfig(colors, undefined, undefined, true),
     [colors],
@@ -32,7 +34,11 @@ export const SyncOnboardingNavigator = () => {
       <Stack.Screen
         name={ScreenName.SyncOnboardingOsUpdate}
         component={OnboardingOsUpdateScreen}
-        options={{ headerShown: false, gestureEnabled: false }}
+        options={{
+          headerShown: false,
+          gestureEnabled: false,
+          contentStyle: { backgroundColor: lumenTheme.colors.bg.base },
+        }}
       />
       <Stack.Screen
         name={ScreenName.FirmwareUpdate}

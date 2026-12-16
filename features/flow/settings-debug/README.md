@@ -80,6 +80,10 @@ Device Management Kit), `eip1559MinimumFeesGate` (`EIP1559_MINIMUM_FEES_GATE`, s
 row steps as a percentage), `eip1559BaseFeeMultiplier` (`EIP1559_BASE_FEE_MULTIPLIER`, a
 stepper from 0 to 10 by 0.1) and `networkLogs` (`ENABLE_NETWORK_LOGS`).
 
+`values.hideExperimentalHeader` is the Hide Developer mode banner toggle of Configuration. The app
+hides or shows its experimental header. The row is hidden when the app leaves it undefined, as
+desktop does.
+
 `values.jsThreadMonitor` is the JS thread monitor toggle of Performance. The app shows or hides the
 JS thread stall overlay. The row is hidden when the app leaves it undefined, as desktop does.
 
@@ -128,10 +132,13 @@ and the app only mounts it. The legacy Developer page and the old mobile screen 
 Both apps provide `launch(model)` to start the custom-image flow and `renderAssets(model)`
 to preview the production graphics for the selected device.
 
-`MockAccountsTool` (Mock accounts section, desktop only, from `./web`) is also what the legacy
-"Generate mock accounts" row of the desktop Developer page shows, with the same port, until the flag
-reaches 100%. Mobile keeps its own Mock accounts screen. Every generation replaces the accounts of the wallet,
-after a confirmation. Its `MockAccountsToolPort`:
+`MockAccountsTool` (Mock accounts section, both platforms, from `./web` and `./native`) is also what the
+legacy "Generate mock accounts" row of the desktop Developer page shows, with the same port, until the flag
+reaches 100%. Mobile mounts it on a route of its own; the legacy Generators screens stay until then. It
+has a custom generation (pick currencies, add token ids) and four presets, with the same view-model on
+both platforms and one view per platform. Every generation replaces the accounts of the wallet,
+after a confirmation. Props: `port` and `onBack?`, which shows a header with a back arrow (desktop; the
+mobile navigation header shows the title). Its `MockAccountsToolPort`:
 
 - `currencies`: the currencies the custom generation offers, in display order.
 - `stablecoinAccountsCount`, `stockAccounts` (`{ count, isLoading }`): the counts of the presets.
@@ -153,15 +160,13 @@ store. The sheet stays open, both actions disabled, until it settles.
 | `PostOnboardingTool`                                         | The post-onboarding tool             |
 | `InfoStateTool`, `InfoStateToolProps`                        | The InfoState playground             |
 | `RemoveAllAccountsRow`, `RemoveAllAccountsRowProps`          | The "Remove all accounts" row        |
+| `AnalyticsConsole`, `AnalyticsConsoleProps`, `parseSegmentPayload` | Floating analytics event overlay and Segment payload parser |
 | `DebugPort`, `DebugNavigationPort`, `PostOnboardingToolPort` | What the app provides (types)        |
 | `MockAccountsToolPort`, `MockAccountsRequest`                | What the mock accounts tool needs    |
 | `resolveDestination`, `toDebugPath`, `parseDebugPath`        | Destination and address of a node    |
 | `isOpenableMenu`, `DebugScreenId`, `DebugSectionId`, `DebugEntryId` | Route guards and catalog ids  |
 
 ## Desktop only: `@features/flow-settings-debug/web`
-
-`MockAccountsTool` is the mock accounts tool above, with its `MockAccountsToolProps` (`port`,
-`onBack`).
 
 `DeviceOnboardingQaTool` is the device onboarding QA panel: the switches that feed the onboarding
 machine, the Connect button, the last exit and the funnel slot. It runs `useDeviceOnboardingRun`

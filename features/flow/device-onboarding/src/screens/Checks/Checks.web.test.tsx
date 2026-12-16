@@ -13,6 +13,12 @@ import { checksTestIds } from "../../testIds";
 import type { ChecksScreenState, GenuineErrorKind, OnboardingDevice } from "../../types";
 import { ChecksScreen } from "./Checks";
 import type { ChecksScreenProps } from "./types";
+import { fillCopy } from "../../__tests__/fillCopy";
+
+const onboarding = englishCopy.deviceOnboarding;
+const earlySecurityCheck = englishCopy.earlySecurityCheck;
+const deviceIntentExecutor = englishCopy.deviceIntentExecutor;
+const common = englishCopy.common;
 
 const openExternal = jest.fn();
 
@@ -144,7 +150,7 @@ describe("ChecksScreen (web)", () => {
   it("should only let the user leave while the device is synchronizing", () => {
     const { onQuit, onStart } = renderChecks("synchronizing");
 
-    expect(screen.getByText("Synchronizing...")).toBeVisible();
+    expect(screen.getByText(onboarding.checks.synchronizing.title)).toBeVisible();
     expect(screen.queryByTestId(checksTestIds.start)).toBeNull();
     expect(screen.queryByTestId(checksTestIds.continue)).toBeNull();
 
@@ -157,13 +163,9 @@ describe("ChecksScreen (web)", () => {
   it("should wait for the user to start the genuine check", () => {
     const { onStart } = renderChecks("idle");
 
-    expect(screen.getByText("Ledger Genuine Check")).toBeVisible();
-    expect(
-      screen.getByText(
-        "This cryptographic check verifies the authenticity of Ledger OS™ installed on this device.",
-      ),
-    ).toBeVisible();
-    expect(screen.getByTestId(checksTestIds.start)).toHaveTextContent("Start Genuine Check");
+    expect(screen.getByText(onboarding.checks.idle.title)).toBeVisible();
+    expect(screen.getByText(onboarding.checks.idle.description)).toBeVisible();
+    expect(screen.getByTestId(checksTestIds.start)).toHaveTextContent(onboarding.checks.idle.cta);
     expect(screen.queryByTestId(checksTestIds.allowSheet)).toBeNull();
     expect(onStart).not.toHaveBeenCalled();
 
@@ -175,13 +177,9 @@ describe("ChecksScreen (web)", () => {
   it("should show the running check without a call to action and let the user leave", () => {
     const { onQuit, onStart } = renderChecks("checking");
 
-    expect(screen.getByText("Ledger Genuine Check")).toBeVisible();
-    expect(
-      screen.getByText(
-        "This is a cryptographic test that confirms the Ledger OS installed on this device is authentic.",
-      ),
-    ).toBeVisible();
-    expect(screen.getByText("Checking...")).toBeVisible();
+    expect(screen.getByText(onboarding.checks.checking.title)).toBeVisible();
+    expect(screen.getByText(onboarding.checks.checking.description)).toBeVisible();
+    expect(screen.getByText(onboarding.checks.checking.cta)).toBeVisible();
     expect(screen.queryByTestId(checksTestIds.start)).toBeNull();
 
     fireEvent.click(screen.getByTestId(checksTestIds.quit));
@@ -204,7 +202,11 @@ describe("ChecksScreen (web)", () => {
       renderChecks("awaitingAllow");
 
       const dialog = sheet(checksTestIds.allowSheet);
-      expect(dialog.getByText("Continue on your Ledger Stax")).toBeVisible();
+      expect(
+        dialog.getByText(
+          fillCopy(onboarding.continueOnDevice.title, { productName: "Ledger Stax" }),
+        ),
+      ).toBeVisible();
       expect(
         dialog.getByText("Follow the instructions displayed on your Secure Screen."),
       ).toBeVisible();
@@ -239,7 +241,7 @@ describe("ChecksScreen (web)", () => {
     it("should keep continue waiting while the success screen cannot be left yet", () => {
       renderChecks("succeeded");
 
-      expect(screen.getByText("Ledger OS is authentic and up to date")).toBeVisible();
+      expect(screen.getByText(onboarding.checks.succeeded.title)).toBeVisible();
       expect(screen.queryByTestId(checksTestIds.continue)).toBeNull();
     });
 
@@ -258,8 +260,8 @@ describe("ChecksScreen (web)", () => {
     it("should not claim the device is up to date when the firmware is not", () => {
       renderChecks("succeeded", { firmwareUpToDate: false });
 
-      expect(screen.getByText("Ledger OS is authentic but not up to date")).toBeVisible();
-      expect(screen.queryByText("Ledger OS is authentic and up to date")).toBeNull();
+      expect(screen.getByText(onboarding.checks.succeeded.genuineTitle)).toBeVisible();
+      expect(screen.queryByText(onboarding.checks.succeeded.title)).toBeNull();
     });
   });
 
@@ -267,12 +269,12 @@ describe("ChecksScreen (web)", () => {
     it("should offer to install or skip the update", () => {
       const { onAcceptUpdate, onDeclineUpdate, onQuit } = renderChecks("updating", { update });
 
-      expect(screen.getByText("Ledger OS update available")).toBeVisible();
+      expect(screen.getByText(onboarding.checks.updating.title)).toBeVisible();
       expect(screen.getByTestId(checksTestIds.installUpdate)).toHaveTextContent(
-        "Install Ledger OS update",
+        onboarding.checks.updating.installCta,
       );
       expect(screen.getByTestId(checksTestIds.skipUpdate)).toHaveTextContent(
-        "Skip Ledger OS update",
+        onboarding.checks.updating.skipCta,
       );
       expect(onAcceptUpdate).not.toHaveBeenCalled();
       expect(onDeclineUpdate).not.toHaveBeenCalled();
@@ -298,7 +300,7 @@ describe("ChecksScreen (web)", () => {
     it("should keep the checks screen unchanged when no update is offered", () => {
       renderChecks("updating", { update: null });
 
-      expect(screen.getByText("Checking...")).toBeVisible();
+      expect(screen.getByText(onboarding.checks.checking.cta)).toBeVisible();
       expect(screen.queryByTestId(checksTestIds.installUpdate)).toBeNull();
       expect(screen.queryByTestId(checksTestIds.skipUpdate)).toBeNull();
     });
@@ -308,19 +310,19 @@ describe("ChecksScreen (web)", () => {
     it.each<{ kind: GenuineErrorKind; title: string; cancelLabel: string }>([
       {
         kind: "declined",
-        title: "Operation rejected on Ledger device",
-        cancelLabel: "Close",
+        title: deviceIntentExecutor.initialization.retryable.userRefused.title,
+        cancelLabel: common.close,
       },
-      { kind: "network", title: "Network error", cancelLabel: "Close" },
+      { kind: "network", title: onboarding.checks.network.title, cancelLabel: common.close },
       {
         kind: "unknown",
-        title: "Ledger Genuine Check error",
-        cancelLabel: "Cancel set up",
+        title: earlySecurityCheck.genuineCheckErrorDrawer.title,
+        cancelLabel: earlySecurityCheck.genuineCheckErrorDrawer.cancelCta,
       },
       {
         kind: "provider",
-        title: "Initiate Ledger Genuine Check again",
-        cancelLabel: "Cancel set up",
+        title: earlySecurityCheck.genuineCheckErrorDrawer.notFoundEntity.title,
+        cancelLabel: earlySecurityCheck.genuineCheckErrorDrawer.cancelCta,
       },
     ])(
       "should leave onboarding when cancelling the $kind dialog",
@@ -374,7 +376,7 @@ describe("ChecksScreen (web)", () => {
     it("should retry the genuine check from the declined dialog", () => {
       const { onRetry, onQuit } = renderChecks("checking", { error: { kind: "declined" } });
 
-      fireEvent.click(sheet(checksTestIds.declinedSheet).getByText("Retry"));
+      fireEvent.click(sheet(checksTestIds.declinedSheet).getByText(common.retry));
 
       expect(onRetry).toHaveBeenCalledTimes(1);
       expect(onQuit).not.toHaveBeenCalled();
@@ -401,9 +403,11 @@ describe("ChecksScreen (web)", () => {
       renderChecks("checking", { error: { kind: "network" } });
       const dialog = sheet(checksTestIds.networkSheet);
 
-      expect(dialog.queryByText("Retry")).toBeNull();
+      expect(dialog.queryByText(common.retry)).toBeNull();
 
-      fireEvent.click(dialog.getByText("Contact Ledger support"));
+      fireEvent.click(
+        dialog.getByText(deviceIntentExecutor.initialization.cta.contactLedgerSupport),
+      );
 
       expect(openExternal).toHaveBeenCalledWith("https://support.ledger.com/");
       expect(track).toHaveBeenCalledWith("button_clicked", {
@@ -429,9 +433,9 @@ describe("ChecksScreen (web)", () => {
       });
       const dialog = sheet(checksTestIds.unknownSheet);
 
-      expect(dialog.queryByText("Cancel set up")).toBeNull();
+      expect(dialog.queryByText(earlySecurityCheck.genuineCheckErrorDrawer.cancelCta)).toBeNull();
 
-      fireEvent.click(dialog.getByText("Skip Ledger OS update"));
+      fireEvent.click(dialog.getByText(onboarding.checks.updating.skipCta));
 
       expect(onSkipFirmwareCheck).toHaveBeenCalledTimes(1);
       expect(onQuit).not.toHaveBeenCalled();
@@ -442,7 +446,11 @@ describe("ChecksScreen (web)", () => {
         error: { kind: "provider" },
       });
 
-      fireEvent.click(sheet(checksTestIds.providerSheet).getByText("Go to settings"));
+      fireEvent.click(
+        sheet(checksTestIds.providerSheet).getByText(
+          earlySecurityCheck.genuineCheckErrorDrawer.notFoundEntity.settingsCta,
+        ),
+      );
 
       expect(onOpenExperimentalSettings).toHaveBeenCalledTimes(1);
       expect(track).toHaveBeenCalledWith("button_clicked", {
@@ -459,10 +467,18 @@ describe("ChecksScreen (web)", () => {
       );
       const dialog = sheet(checksTestIds.notGenuineSheet);
 
-      expect(dialog.getByText("This Ledger Stax failed the Ledger Genuine Check")).toBeVisible();
-      expect(dialog.queryByText("Go to settings")).toBeNull();
+      expect(
+        dialog.getByText(
+          fillCopy(earlySecurityCheck.genuineCheckNonGenuineDrawer.title, {
+            productName: "Ledger Stax",
+          }),
+        ),
+      ).toBeVisible();
+      expect(
+        dialog.queryByText(earlySecurityCheck.genuineCheckErrorDrawer.notFoundEntity.settingsCta),
+      ).toBeNull();
 
-      fireEvent.click(dialog.getByText("Contact Ledger Support"));
+      fireEvent.click(dialog.getByText(earlySecurityCheck.genuineCheckNonGenuineDrawer.supportCta));
 
       expect(openExternal).toHaveBeenCalledWith(notGenuineSupportUrl);
       expect(track).toHaveBeenCalledWith("button_clicked", {
@@ -476,7 +492,9 @@ describe("ChecksScreen (web)", () => {
       });
       expect(
         sheet(checksTestIds.notGenuineSheet).getByText(
-          "This Ledger Stax is not safe to use. Please contact Ledger Support.",
+          fillCopy(earlySecurityCheck.genuineCheckNonGenuineDrawer.description, {
+            productName: "Ledger Stax",
+          }),
         ),
       ).toBeVisible();
 

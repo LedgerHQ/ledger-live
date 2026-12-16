@@ -12,6 +12,8 @@ export type SettingsNavigatorStackParamList = {
     section: SettingsHomeSectionId | "developer" | "debug";
     debugSection?: DebugSectionId;
   };
+  [ScreenName.SettingsHiddenAssets]: undefined;
+  [ScreenName.SettingsAssetSettings]: undefined;
   [ScreenName.CountervalueSettings]: undefined;
   [ScreenName.GeneralSettings]: undefined;
   [ScreenName.AnalyticsPreferencesSettings]: { initialTogglesOff?: boolean } | undefined;
@@ -70,6 +72,7 @@ export type SettingsNavigatorStackParamList = {
   [ScreenName.DebugContentCards]: undefined;
   [ScreenName.DebugMockGenerateAccounts]: undefined;
   [ScreenName.DebugMockGenerateAccountsByType]: undefined;
+  [ScreenName.DebugMockAccounts]: undefined;
 
   [ScreenName.DebugNetwork]: undefined;
   [ScreenName.DebugCommandSender]: {

@@ -23,9 +23,11 @@ on:
     # shared QAA on-chain accounts free of allowance/nonce races (desktop broadcasts on Monday).
     # Each platform's device rotates per weekday (see "Resolve per-platform Speculos device").
     # These cron expressions are matched verbatim in the env block below — keep both in sync.
+    - cron: "0 2 * * 1"
+    - cron: "0 2 * * 2"
     - cron: "0 2 * * 3"
+    - cron: "0 2 * * 4"
     - cron: "0 2 * * 5"
-    - cron: "0 2 * * 1,2,4"
   workflow_dispatch:
     inputs:
       ref:
@@ -289,8 +291,8 @@ env:
   IOS_NATIVE_PATH: apps/ledger-live-mobile/ios/build/Build/Products/Release-iphonesimulator
   SMOKE_SPECULOS_FIRMWARE_VERSION: 2.8.0
   NIGHTLY_RUN: ${{ github.event_name == 'schedule' && !inputs.ci_smoke }}
-  ANDROID_FEATURE_FLAGS: ${{ inputs.feature_flags || 'defaults' }}
-  IOS_FEATURE_FLAGS: ${{ inputs.feature_flags || 'defaults' }}
+  ANDROID_FEATURE_FLAGS: ${{ inputs.feature_flags || (github.event.schedule == '0 2 * * 2' || github.event.schedule == '0 2 * * 4') && 'account-detail' || 'defaults' }}
+  IOS_FEATURE_FLAGS: ${{ inputs.feature_flags || (github.event.schedule == '0 2 * * 1' || github.event.schedule == '0 2 * * 2') && 'account-detail' || 'defaults' }}
   E2E_FEATURE_FLAGS_JSON: ${{ inputs.feature_flags_json || '' }}
   SPECULOS_APP_PROVIDER: ${{ inputs.app_provider || '1' }}
   USERDATA_CACHE_ENABLED: ${{ !inputs.production_firebase }}
@@ -586,7 +588,7 @@ jobs:
       SPECULOS_DEVICE: ${{ fromJSON(inputs.build_plan || needs.determine-builds.outputs.plan).ios_device }}
       # nanoS needs the pinned Speculinho snapshot. Keyed on the resolved device, not inputs.speculos_device,
       # which is empty on nightlies. Keep the tag in sync with the Android job.
-      SPECULOS_IMAGE_TAG: ghcr.io/ledgerhq/speculos:${{ fromJSON(inputs.build_plan || needs.determine-builds.outputs.plan).ios_device == 'nanoS' && 'speculos-38ccc68068db-coinapps-85c7e5c' || 'latest' }}
+      SPECULOS_IMAGE_TAG: ghcr.io/ledgerhq/speculos:${{ fromJSON(inputs.build_plan || needs.determine-builds.outputs.plan).ios_device == 'nanoS' && 'speculos-38ccc68068db-coinapps-35bfc32' || 'latest' }}
       # Device logs only feed the AI artifact, so stream them only when that artifact is built.
       E2E_DEVICE_LOGS: ${{ ((github.event_name == 'schedule' && !inputs.ci_smoke) || inputs.generate_ai_artifacts) && 'true' || 'false' }}
     outputs:
@@ -822,7 +824,7 @@ jobs:
       LC_ALL: en_US.UTF-8
       SPECULOS_DEVICE: ${{ fromJSON(inputs.build_plan || needs.determine-builds.outputs.plan).android_device }}
       # Same nanoS snapshot rule as the iOS job.
-      SPECULOS_IMAGE_TAG: ghcr.io/ledgerhq/speculos:${{ fromJSON(inputs.build_plan || needs.determine-builds.outputs.plan).android_device == 'nanoS' && 'speculos-38ccc68068db-coinapps-85c7e5c' || 'latest' }}
+      SPECULOS_IMAGE_TAG: ghcr.io/ledgerhq/speculos:${{ fromJSON(inputs.build_plan || needs.determine-builds.outputs.plan).android_device == 'nanoS' && 'speculos-38ccc68068db-coinapps-35bfc32' || 'latest' }}
       # Device logs only feed the AI artifact, so stream them only when that artifact is built.
       E2E_DEVICE_LOGS: ${{ ((github.event_name == 'schedule' && !inputs.ci_smoke) || inputs.generate_ai_artifacts) && 'true' || 'false' }}
     outputs:
