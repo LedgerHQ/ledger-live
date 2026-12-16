@@ -1,5 +1,6 @@
 import * as v8 from "v8";
 import type { TransactionIntent } from "@ledgerhq/coin-module-framework/api/index";
+import { makePaymentTxnWithSuggestedParamsFromObject } from "algosdk";
 import * as network from "../network";
 import type { AlgorandMemo } from "../types";
 import { craftTransaction, craftOptInTransaction, craftApiTransaction } from "./craftTransaction";
@@ -343,6 +344,96 @@ describe("craftApiTransaction", () => {
 
     expect(result.details).toHaveProperty("txPayload");
     expect((result.details as { txPayload: { type: string } }).txPayload.type).toBe("pay");
+  });
+
+  it("should reject an opt-in whose token has no asset reference rather than craft a payment", async () => {
+    const intent: TransactionIntent<AlgorandMemo> = {
+      intentType: "transaction",
+      type: "optIn",
+      sender: "SENDER_ADDR",
+      recipient: "SENDER_ADDR",
+      amount: 0n,
+      asset: {
+        type: "token",
+        assetReference: "",
+        assetOwner: "SENDER_ADDR",
+      },
+    };
+
+    await expect(craftApiTransaction(mockAlgorandContext, intent)).rejects.toThrow(
+      "An opt-in needs an asset",
+    );
+  });
+
+  it("should reject a token send without an asset id rather than craft a payment", async () => {
+    const intent: TransactionIntent<AlgorandMemo> = {
+      intentType: "transaction",
+      type: "send",
+      sender: "SENDER_ADDR",
+      recipient: "RECIPIENT_ADDR",
+      amount: 500n,
+      asset: { type: "asa", assetReference: "" },
+    };
+
+    await expect(craftApiTransaction(mockAlgorandContext, intent)).rejects.toThrow(
+      "The token send has no ASA id",
+    );
+  });
+
+  it("should sign with the custom fee", async () => {
+    const intent: TransactionIntent<AlgorandMemo> = {
+      intentType: "transaction",
+      type: "send",
+      sender: "SENDER_ADDR",
+      recipient: "RECIPIENT_ADDR",
+      amount: 1000000n,
+      asset: { type: "native" },
+    };
+
+    await craftApiTransaction(mockAlgorandContext, intent, { value: 5000n });
+
+    expect(makePaymentTxnWithSuggestedParamsFromObject).toHaveBeenCalledTimes(1);
+    expect(makePaymentTxnWithSuggestedParamsFromObject).toHaveBeenCalledWith(
+      expect.objectContaining({
+        suggestedParams: expect.objectContaining({ fee: 0, minFee: 5000 }),
+      }),
+    );
+  });
+
+  it("should estimate the fee without a custom fee", async () => {
+    mockGetTransactionParams.mockResolvedValue({ ...defaultParams, minFee: 2000 });
+    const intent: TransactionIntent<AlgorandMemo> = {
+      intentType: "transaction",
+      type: "send",
+      sender: "SENDER_ADDR",
+      recipient: "RECIPIENT_ADDR",
+      amount: 1000000n,
+      asset: { type: "native" },
+    };
+
+    await craftApiTransaction(mockAlgorandContext, intent);
+
+    expect(makePaymentTxnWithSuggestedParamsFromObject).toHaveBeenCalledTimes(1);
+    expect(makePaymentTxnWithSuggestedParamsFromObject).toHaveBeenCalledWith(
+      expect.objectContaining({
+        suggestedParams: expect.objectContaining({ minFee: 2000 }),
+      }),
+    );
+  });
+
+  it("should throw on an unsupported intent type", async () => {
+    const intent: TransactionIntent<AlgorandMemo> = {
+      intentType: "transaction",
+      type: "stake",
+      sender: "SENDER_ADDR",
+      recipient: "RECIPIENT_ADDR",
+      amount: 1000000n,
+      asset: { type: "native" },
+    };
+
+    await expect(craftApiTransaction(mockAlgorandContext, intent)).rejects.toThrow(
+      "Unsupported Algorand intent type: stake",
+    );
   });
 
   it("should throw for non-send transaction intents", async () => {

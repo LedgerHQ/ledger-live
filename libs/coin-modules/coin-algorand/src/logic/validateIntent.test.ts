@@ -2,6 +2,7 @@ import { Balance, TransactionIntent } from "@ledgerhq/coin-module-framework/api/
 import BigNumber from "bignumber.js";
 import * as network from "../network";
 import type { AlgorandMemo } from "../types";
+import { computeMinimumBalance } from "./common";
 import { validateIntent } from "./validateIntent";
 import { mockAlgorandContext } from "../test/context";
 
@@ -387,6 +388,36 @@ describe("validateIntent", () => {
     });
   });
 
+  describe("intent type", () => {
+    const sendIntent: TransactionIntent<AlgorandMemo> = {
+      intentType: "transaction",
+      sender: validSender,
+      recipient: validRecipient,
+      amount: 1000000n,
+      asset: { type: "native" },
+    };
+
+    it("validates an intent without a type as a send", async () => {
+      const withoutType = await validateIntent(mockAlgorandContext, sendIntent, defaultBalances, {
+        value: 1000n,
+      });
+      const withSendType = await validateIntent(
+        mockAlgorandContext,
+        { ...sendIntent, type: "send" },
+        defaultBalances,
+        { value: 1000n },
+      );
+
+      expect(withoutType).toEqual(withSendType);
+    });
+
+    it("throws on an unsupported intent type", async () => {
+      await expect(
+        validateIntent(mockAlgorandContext, { ...sendIntent, type: "stake" }, defaultBalances),
+      ).rejects.toThrow("Unsupported Algorand intent type: stake");
+    });
+  });
+
   describe("opt-in", () => {
     const optIn: TransactionIntent<AlgorandMemo> = {
       intentType: "transaction",
@@ -435,6 +466,281 @@ describe("validateIntent", () => {
       );
 
       expect(result.errors.assetId?.message).toBe("Asset Id is not set");
+    });
+
+    it("errors when the token has no asset reference", async () => {
+      const result = await validateIntent(
+        mockAlgorandContext,
+        {
+          ...optIn,
+          asset: {
+            type: "token",
+            assetReference: "",
+            assetOwner: validSender,
+          },
+        },
+        defaultBalances,
+        { value: 1000n },
+      );
+
+      expect(result.errors.assetId?.message).toBe("Asset Id is not set");
+    });
+
+    it("still requires a recipient", async () => {
+      const result = await validateIntent(
+        mockAlgorandContext,
+        { ...optIn, recipient: "" },
+        defaultBalances,
+        { value: 1000n },
+      );
+
+      expect(result.errors.recipient?.message).toBe("RecipientRequired");
+    });
+
+    it("errors when the recipient is not the sender", async () => {
+      const result = await validateIntent(
+        mockAlgorandContext,
+        { ...optIn, recipient: validRecipient },
+        defaultBalances,
+        { value: 1000n },
+      );
+
+      expect(result.errors.recipient?.message).toBe("InvalidAddress");
+    });
+
+    describe("reserve for the new asset", () => {
+      const fees = 1000n;
+      const heldAsset: Balance = { value: 5n, asset: { type: "asa", assetReference: "1" } };
+      const balancesWith = (value: bigint): Balance[] => [
+        {
+          value,
+          asset: { type: "native" },
+          locked: computeMinimumBalance(1),
+        },
+        heldAsset,
+      ];
+
+      it("errors when the balance covers the current reserve but not the opt-in one", async () => {
+        const result = await validateIntent(
+          mockAlgorandContext,
+          optIn,
+          balancesWith(computeMinimumBalance(1) + fees),
+          { value: fees },
+        );
+
+        expect(result.errors.amount?.message).toBe("NotEnoughBalance");
+      });
+
+      it("accepts a balance covering the opt-in reserve and the fee", async () => {
+        const result = await validateIntent(
+          mockAlgorandContext,
+          optIn,
+          balancesWith(computeMinimumBalance(1, true) + fees),
+          { value: fees },
+        );
+
+        expect(result.errors).toEqual({});
+      });
+
+      it("counts the assets that have no balance row", async () => {
+        const result = await validateIntent(
+          mockAlgorandContext,
+          optIn,
+          [
+            {
+              value: computeMinimumBalance(2, true),
+              asset: { type: "native" },
+              locked: computeMinimumBalance(2),
+            },
+            heldAsset,
+          ],
+          { value: fees },
+        );
+
+        expect(result.errors.amount?.message).toBe("NotEnoughBalance");
+      });
+    });
+  });
+
+  describe("token send without an asset id", () => {
+    it("errors instead of validating it as a native send", async () => {
+      const result = await validateIntent(
+        mockAlgorandContext,
+        {
+          intentType: "transaction",
+          type: "send",
+          sender: validSender,
+          recipient: validRecipient,
+          amount: 1000000n,
+          asset: { type: "asa", assetReference: "" },
+        },
+        defaultBalances,
+        { value: 1000n },
+      );
+
+      expect(result.errors.assetId?.message).toBe("Asset Id is not set");
+    });
+  });
+
+  describe("send max", () => {
+    const fees = 1000n;
+    const locked = 100000n;
+    const maxIntent: TransactionIntent<AlgorandMemo> = {
+      intentType: "transaction",
+      type: "send",
+      sender: validSender,
+      recipient: validRecipient,
+      amount: 0n,
+      asset: { type: "native" },
+      useAllAmount: true,
+    };
+
+    it("errors when the balance only covers the reserve and the fee", async () => {
+      const result = await validateIntent(
+        mockAlgorandContext,
+        maxIntent,
+        [{ locked, value: locked + fees, asset: { type: "native" } }],
+        { value: fees },
+      );
+
+      expect(result.errors.amount?.message).toBe("NotEnoughBalance");
+      expect(result.amount).toBe(0n);
+    });
+
+    it("sends the one microalgo above the reserve and the fee", async () => {
+      mockGetAccount.mockResolvedValue({
+        balance: new BigNumber("1000000"),
+        assets: [],
+      });
+
+      const result = await validateIntent(
+        mockAlgorandContext,
+        maxIntent,
+        [
+          {
+            locked,
+            value: locked + fees + 1n,
+            asset: { type: "native" },
+          },
+        ],
+        { value: fees },
+      );
+
+      expect(result.errors.amount).toBeUndefined();
+      expect(result.amount).toBe(1n);
+    });
+  });
+
+  describe("fee too high", () => {
+    it("warns on a native send whose fee is more than a tenth of the amount", async () => {
+      const result = await validateIntent(
+        mockAlgorandContext,
+        {
+          intentType: "transaction",
+          type: "send",
+          sender: validSender,
+          recipient: validRecipient,
+          amount: 9999n,
+          asset: { type: "native" },
+        },
+        defaultBalances,
+        { value: 1000n },
+      );
+
+      expect(result.warnings.feeTooHigh?.message).toBe("FeeTooHigh");
+      expect(result.errors).toEqual({});
+    });
+
+    it("does not warn on a token send", async () => {
+      mockGetAccount.mockResolvedValue({
+        balance: new BigNumber("1000000"),
+        assets: [{ assetId: "123", balance: new BigNumber("0") }],
+      });
+
+      const result = await validateIntent(
+        mockAlgorandContext,
+        {
+          intentType: "transaction",
+          type: "send",
+          sender: validSender,
+          recipient: validRecipient,
+          amount: 9999n,
+          asset: { type: "asa", assetReference: "123" },
+        },
+        [...defaultBalances, { value: 10000n, asset: { type: "asa", assetReference: "123" } }],
+        { value: 1000n },
+      );
+
+      expect(result.warnings).toEqual({});
+      expect(result.errors).toEqual({});
+    });
+  });
+
+  describe("token send fees", () => {
+    it("errors when the native balance cannot pay the fee", async () => {
+      const result = await validateIntent(
+        mockAlgorandContext,
+        {
+          intentType: "transaction",
+          type: "send",
+          sender: validSender,
+          recipient: validRecipient,
+          amount: 500n,
+          asset: { type: "asa", assetReference: "123" },
+        },
+        [
+          {
+            value: 100500n,
+            asset: { type: "native" },
+            locked: 100000n,
+          },
+          { value: 1000n, asset: { type: "asa", assetReference: "123" } },
+        ],
+        { value: 1000n },
+      );
+
+      expect(result.errors.amount?.message).toBe("NotEnoughBalanceInParentAccount");
+    });
+  });
+
+  describe("fee too low", () => {
+    const intent: TransactionIntent<AlgorandMemo> = {
+      intentType: "transaction",
+      type: "send",
+      sender: validSender,
+      recipient: validRecipient,
+      amount: 1000000n,
+      asset: { type: "native" },
+    };
+
+    it("errors on a fee below the protocol minimum", async () => {
+      const result = await validateIntent(mockAlgorandContext, intent, defaultBalances, {
+        value: 999n,
+      });
+
+      expect(result.errors.fees?.message).toBe("FeeTooLow");
+    });
+
+    it("accepts the protocol minimum", async () => {
+      const result = await validateIntent(mockAlgorandContext, intent, defaultBalances, {
+        value: 1000n,
+      });
+
+      expect(result.errors.fees).toBeUndefined();
+    });
+
+    it("reports a zero fee as not loaded, as for a transaction that was never prepared", async () => {
+      const result = await validateIntent(mockAlgorandContext, intent, defaultBalances, {
+        value: 0n,
+      });
+
+      expect(result.errors.fees?.message).toBe("FeeNotLoaded");
+    });
+
+    it("raises no fee error when no fee is passed", async () => {
+      const result = await validateIntent(mockAlgorandContext, intent, defaultBalances);
+
+      expect(result.errors.fees).toBeUndefined();
     });
   });
 });

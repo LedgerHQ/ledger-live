@@ -1,4 +1,9 @@
-import { ALGORAND_MIN_ACCOUNT_BALANCE, computeMinimumBalance, computeMaxSpendable } from "./common";
+import {
+  ALGORAND_MIN_ACCOUNT_BALANCE,
+  computeMinimumBalance,
+  computeMaxSpendable,
+  isAsaAsset,
+} from "./common";
 
 describe("ALGORAND_MIN_ACCOUNT_BALANCE", () => {
   it("should be 100000 microAlgos (0.1 ALGO)", () => {
@@ -64,5 +69,14 @@ describe("computeMaxSpendable", () => {
   it("should handle large balances", () => {
     const balance = 10000000000n; // 10000 ALGO
     expect(computeMaxSpendable(balance, 100)).toBe(9989900000n);
+  });
+});
+
+describe("isAsaAsset", () => {
+  it("classifies by the asset reference, whatever the asset type", () => {
+    expect(isAsaAsset({ type: "token", assetReference: "1" })).toBe(true);
+    expect(isAsaAsset({ type: "asa", assetReference: "1" })).toBe(true);
+    expect(isAsaAsset({ type: "native" })).toBe(false);
+    expect(isAsaAsset({ type: "token", assetReference: "" })).toBe(false);
   });
 });

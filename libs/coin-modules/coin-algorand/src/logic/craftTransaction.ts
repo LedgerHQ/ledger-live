@@ -5,6 +5,7 @@ import type {
 } from "@ledgerhq/coin-module-framework/api/index";
 import { isSendTransactionIntent } from "@ledgerhq/coin-module-framework/utils";
 import type { Transaction as AlgoTx } from "algosdk";
+import invariant from "invariant";
 import {
   base64ToBytes,
   encodeMsgpack,
@@ -13,7 +14,8 @@ import {
 } from "algosdk";
 import type { AlgorandContext, AlgorandCoinConfig } from "../config";
 import { getTransactionParams } from "../network";
-import type { AlgorandMemo } from "../types";
+import type { AlgorandMemo, AlgorandOperationMode } from "../types";
+import { isAsaAsset } from "./common";
 import { estimateFees } from "./estimateFees";
 
 export type CraftedAlgorandTransaction = {
@@ -86,6 +88,7 @@ export async function craftTransaction(
  * @param sender - The sender address (also recipient for opt-in)
  * @param assetId - The ASA token ID to opt into
  * @param fees - Optional fee override
+ * @param memo - Optional note
  * @returns Serialized unsigned transaction
  */
 export async function craftOptInTransaction(
@@ -93,11 +96,13 @@ export async function craftOptInTransaction(
   sender: string,
   assetId: string,
   fees?: bigint,
+  memo?: string,
 ): Promise<CraftedAlgorandTransaction> {
   return craftTransaction(config, {
     sender,
     recipient: sender, // Opt-in sends to self
     amount: 0n,
+    memo,
     assetId,
     fees,
   });
@@ -117,20 +122,37 @@ export async function craftApiTransaction(
 
   const memo = transactionIntent.memo?.type === "string" ? transactionIntent.memo.value : undefined;
 
-  const { asset } = transactionIntent;
-  const assetId =
-    asset.type !== "native" && "assetReference" in asset ? asset.assetReference : undefined;
-  const isOptIn = transactionIntent.type === "optIn";
-  if (isOptIn && !assetId) throw new Error("An opt-in needs an asset");
+  const assetId = isAsaAsset(transactionIntent.asset)
+    ? transactionIntent.asset.assetReference
+    : undefined;
 
-  const result = await craftTransaction(config, {
-    sender: transactionIntent.sender,
-    recipient: isOptIn ? transactionIntent.sender : transactionIntent.recipient,
-    amount: isOptIn ? 0n : transactionIntent.amount,
-    memo,
-    assetId,
-    fees,
-  });
+  const mode = (transactionIntent.type || "send") as AlgorandOperationMode;
+  let result: CraftedAlgorandTransaction;
+
+  switch (mode) {
+    case "send":
+      if (transactionIntent.asset.type !== "native" && !assetId) {
+        throw new Error("The token send has no ASA id");
+      }
+
+      result = await craftTransaction(config, {
+        sender: transactionIntent.sender,
+        recipient: transactionIntent.recipient,
+        amount: transactionIntent.amount,
+        memo,
+        assetId,
+        fees,
+      });
+      break;
+    case "optIn":
+      invariant(assetId, "An opt-in needs an asset");
+      result = await craftOptInTransaction(config, transactionIntent.sender, assetId, fees, memo);
+      break;
+    default: {
+      const unsupportedMode: never = mode;
+      throw new Error(`Unsupported Algorand intent type: ${String(unsupportedMode)}`);
+    }
+  }
 
   return {
     transaction: result.serializedTransaction,
