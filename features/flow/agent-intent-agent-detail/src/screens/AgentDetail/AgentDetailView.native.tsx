@@ -1,10 +1,10 @@
 import React from "react";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
 import { Banner, Box, Button, ProgressBar, Text } from "@ledgerhq/lumen-ui-rnative";
 import { useTranslation } from "@shared/i18n";
 import {
   AgentAvatar,
-  AgentHalftone,
+  AgentHalftoneScrollView,
   AgentSourceLogo,
   ErrorState,
   IntentRow,
@@ -67,10 +67,16 @@ function ReadyDetail({
   moreProposals,
   onOpenIntent,
   onViewHistory,
-}: ReadyProps) {
+  headerHeight,
+}: ReadyProps & Readonly<{ headerHeight: number }>) {
   const { t } = useTranslation();
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 32 }}>
+    <AgentHalftoneScrollView
+      avatar={avatar}
+      headerHeight={headerHeight}
+      contentStyle={{ padding: 16, gap: 32 }}
+      testID="agent-intent-agent-detail"
+    >
       <Box lx={{ alignItems: "center", gap: "s16" }}>
         <AgentAvatar avatar={avatar} size={96} />
         <Box lx={{ alignItems: "center", gap: "s16", paddingVertical: "s12" }}>
@@ -142,11 +148,11 @@ function ReadyDetail({
         )}
         {moreProposals ? <MoreProposalsFooter {...moreProposals} /> : null}
       </Box>
-    </ScrollView>
+    </AgentHalftoneScrollView>
   );
 }
 
-function AgentDetailContent(props: AgentDetailViewProps) {
+function AgentDetailContent(props: Exclude<AgentDetailViewProps, ReadyProps>) {
   const { t } = useTranslation();
   switch (props.status) {
     case "loading":
@@ -155,18 +161,14 @@ function AgentDetailContent(props: AgentDetailViewProps) {
       return (
         <ErrorState description={t("agentIntent.detail.loadFailed")} onRetry={props.onRetry} />
       );
-    case "ready":
-      return <ReadyDetail {...props} />;
   }
 }
 
 export function AgentDetailView(props: AgentDetailViewProps & Readonly<{ headerHeight: number }>) {
+  if (props.status === "ready") return <ReadyDetail {...props} />;
   return (
-    <Box lx={{ flex: 1 }}>
-      {props.status === "ready" ? <AgentHalftone avatar={props.avatar} /> : null}
-      <View style={{ flex: 1, marginTop: props.headerHeight }}>
-        <AgentDetailContent {...props} />
-      </View>
-    </Box>
+    <View style={{ flex: 1, marginTop: props.headerHeight }}>
+      <AgentDetailContent {...props} />
+    </View>
   );
 }

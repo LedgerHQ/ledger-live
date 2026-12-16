@@ -139,7 +139,7 @@ describe("AgentDetail (Native)", () => {
     expect(within(approvalRate).getByText("—")).toBeVisible();
   });
 
-  it("should draw the halftone of the agent behind its profile", async () => {
+  it("should draw the halftone of the agent at the top of its scrolled profile", async () => {
     getProfile.mockImplementation(() =>
       HttpResponse.json({
         ...profile,
@@ -149,7 +149,9 @@ describe("AgentDetail (Native)", () => {
     renderDetail();
 
     await screen.findByText("Send SOL");
-    expect(screen.getByTestId("agent-intent-halftone")).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId("agent-intent-agent-detail")).getByTestId("agent-intent-halftone"),
+    ).toBeOnTheScreen();
   });
 
   it("should ask only for the pending proposals of this agent", async () => {
