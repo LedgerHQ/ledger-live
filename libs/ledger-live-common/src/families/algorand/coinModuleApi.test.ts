@@ -27,12 +27,12 @@ const makeOperation = (details: Record<string, unknown>) => {
 
 describe("algorand coinModuleApi note adapter", () => {
   const listOperations = jest.fn();
-  const getBalance = jest.fn();
+  const craftTransaction = jest.fn();
   const context = {} as any;
 
   beforeEach(() => {
     jest.clearAllMocks();
-    mockCreateAlgorandApi.mockReturnValue({ listOperations, getBalance });
+    mockCreateAlgorandApi.mockReturnValue({ listOperations, craftTransaction });
   });
 
   it("turns the note StringMemo of each listed operation into its base64 value", async () => {
@@ -68,6 +68,6 @@ describe("algorand coinModuleApi note adapter", () => {
   });
 
   it("passes every other method of coin-algorand's api through", () => {
-    expect(createLocalAlgorandApi("algorand").getBalance).toBe(getBalance);
+    expect(createLocalAlgorandApi("algorand").craftTransaction).toBe(craftTransaction);
   });
 });
