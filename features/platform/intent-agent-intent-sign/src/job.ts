@@ -102,7 +102,8 @@ function toError(error: unknown): Error {
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 function toOutcome(status: string): AgentIntentBroadcastOutcome {
-  if (status === "success" || status === "failed") return status;
+  if (status === "broadcast" || status === "success") return "success";
+  if (status === "failed") return "failed";
   return "pending";
 }
 
