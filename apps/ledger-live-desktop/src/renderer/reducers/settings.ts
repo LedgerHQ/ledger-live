@@ -673,6 +673,12 @@ export const currencySettingsLocaleSelector = (
   };
 };
 
+export const currencySettingsForCurrencySelector = (
+  state: State,
+  currency: Currency,
+): CurrencySettings =>
+  currencySettingsLocaleSelector({ currenciesSettings: selectCurrenciesSettings(state) }, currency);
+
 export const confirmationsNbForCurrencySelector = (
   state: State,
   {

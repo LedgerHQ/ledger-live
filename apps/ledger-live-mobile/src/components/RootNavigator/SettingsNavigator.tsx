@@ -111,6 +111,7 @@ import { SettingsHomeHeaderTitle } from "LLM/features/Settings/components/Settin
 import { SettingsHomeScreen } from "LLM/features/Settings/screens/SettingsHomeScreen";
 import { SettingsSectionScreen } from "LLM/features/Settings/screens/SettingsSectionScreen";
 import { HiddenAssetsScreen } from "LLM/features/Settings/screens/HiddenAssetsScreen";
+import { SettingsAssetSettingsScreen } from "LLM/features/Settings/screens/SettingsAssetSettingsScreen";
 import { useSettingsLabels } from "@features/flow-settings";
 import { withNewSettings } from "LLM/features/Settings/screens/legacySettingsScreen";
 import { UnmountOnBlur } from "./utils/UnmountOnBlur";
@@ -231,6 +232,11 @@ export default function SettingsNavigator() {
         name={ScreenName.SettingsHiddenAssets}
         component={HiddenAssetsScreen}
         options={hiddenAssetsOptions}
+      />
+      <Stack.Screen
+        name={ScreenName.SettingsAssetSettings}
+        component={SettingsAssetSettingsScreen}
+        options={{ ...settingsNavConfig, title: t("settings.assetManagement.assetSettings.title") }}
       />
       {LEGACY_SETTINGS_SCREENS.map(({ name, component, legacyTitleKey, newTitleKey, layout }) => (
         <Stack.Screen
