@@ -10,6 +10,7 @@ const family: ConcordiumFamily = {
   sendRecipientFields: SendRecipientFields,
   operationDetails,
   useCustomConfirmAddress: true,
+  legacyAddAccountOnly: true,
   modalsToPreload: ["MODAL_CONCORDIUM_ONBOARD_ACCOUNT"],
 };
 
