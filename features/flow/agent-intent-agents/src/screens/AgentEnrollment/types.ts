@@ -22,10 +22,26 @@ export type AgentLinkValidation =
   | Readonly<{ status: "valid"; request: AgentLinkRequest }>
   | Readonly<{ status: "invalid"; reason: AgentLinkInvalidReason; recovery: boolean }>;
 
+export type AgentProfileField = "name" | "description";
+
+export type AgentProfileEdits = Readonly<Partial<Record<AgentProfileField, string>>>;
+
+export type AgentProfileSaveOptions = AgentProfileEdits & Readonly<{ iconRef?: string }>;
+
+export type AgentProfileSheet = Readonly<{
+  field: AgentProfileField;
+  text: string;
+  maxLength: number;
+  canSave: boolean;
+  onChangeText: (text: string) => void;
+  onSave: () => void;
+  onCancel: () => void;
+}>;
+
 export type AgentEnrollmentSteps = Readonly<{
   connect: () => Promise<void>;
   runDeviceSteps: () => Promise<unknown>;
-  saveProfile: (options?: { readonly iconRef?: string }) => Promise<void>;
+  saveProfile: (options?: AgentProfileSaveOptions) => Promise<void>;
   deliver: () => Promise<void>;
   reject: () => Promise<void>;
   close: () => void;
@@ -40,7 +56,9 @@ export type AgentEnrollmentProps = Readonly<{
   search: Readonly<Record<string, unknown>>;
   port: AgentEnrollmentPort;
   onDone: () => void;
+  onClose: () => void;
   onOpenAgent: (agentPubkey: AgentPubkey, name: string) => void;
+  headerHeight?: number;
 }>;
 
 export type EnrollmentDelivery = "delivering" | "delivered" | "failed" | "expired";
@@ -59,6 +77,7 @@ export type EnrollmentProblem =
 export type EnrollmentAgent = Readonly<{
   name: string;
   description: string;
+  isDescriptionWrittenByAgent: boolean;
   agentId: string;
   sourceLabel: string;
   source: string;
@@ -72,12 +91,14 @@ export type AgentEnrollmentViewProps =
       status: "invalid";
       reason: AgentLinkInvalidReason;
       recovery: boolean;
-      onDone: () => void;
+      onRetry: () => void;
+      onClose: () => void;
     }>
   | Readonly<{
       status: "alreadyAdded";
       name: string;
       onOpenAgent: () => void;
+      onClose: () => void;
     }>
   | Readonly<{
       status: "review";
@@ -87,9 +108,16 @@ export type AgentEnrollmentViewProps =
       commit: EnrollmentCommit;
       problem: EnrollmentProblem | undefined;
       canApprove: boolean;
+      profileSheet: AgentProfileSheet | undefined;
+      onEditName: () => void;
+      onEditDescription: () => void;
+      isAgentIdInfoOpen: boolean;
+      onShowAgentIdInfo: () => void;
+      onHideAgentIdInfo: () => void;
       onApprove: () => void;
       onReject: () => void;
       onContinue: () => void;
+      onDismissProblem: () => void;
     }>
   | Readonly<{
       status: "delivery";
