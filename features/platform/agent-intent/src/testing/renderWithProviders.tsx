@@ -294,6 +294,9 @@ const RESOURCES = {
           disclaimer: "Crypto transaction services are provided by third-party service providers.",
         },
       },
+      common: {
+        close: "Close",
+      },
     },
   },
 };

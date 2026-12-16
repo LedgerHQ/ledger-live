@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { track } from "@shared/analytics";
 import { copyToClipboard } from "@shared/clipboard";
-import { render, screen, withFlagOverrides } from "@tests/test-renderer";
+import { render, screen, waitFor, withFlagOverrides } from "@tests/test-renderer";
 import { server } from "@tests/server";
 import { NavigatorName, ScreenName } from "~/const";
 import { urls } from "~/utils/urls";
@@ -184,6 +184,33 @@ describe("Agent Intent", () => {
       await user.press(screen.getByText("Ledger Agent Intent relies on Ledger Sync"));
       expect(await screen.findByText(explanation)).toBeVisible();
       expect(screen.getByText("First time using Ledger Sync?")).toBeVisible();
+    });
+
+    it("should go back from the agents with Close when they cannot be loaded", async () => {
+      server.use(
+        http.get(`${AGENT_INTENT_MOCK_BFF_URL}/v1/agent-profiles`, () =>
+          HttpResponse.json({}, { status: 500 }),
+        ),
+      );
+      const { user } = renderFromMyWallet(true);
+
+      await user.press(screen.getByText("Manage your agents"));
+      await user.press(await screen.findByRole("button", { name: "Close" }));
+
+      await waitFor(() => expect(screen.queryByText("Try again")).toBeNull());
+      expect(screen.getByText("Manage your agents")).toBeVisible();
+    });
+
+    it("should keep the Agents tab open when its agents cannot be loaded", async () => {
+      server.use(
+        http.get(`${AGENT_INTENT_MOCK_BFF_URL}/v1/agent-profiles`, () =>
+          HttpResponse.json({}, { status: 500 }),
+        ),
+      );
+      render(<AgentIntentTabNavigator />);
+
+      expect(await screen.findByRole("button", { name: "Try again" })).toBeVisible();
+      expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
     });
 
     it("should open the setup guide from the security model of the empty list", async () => {

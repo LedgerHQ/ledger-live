@@ -7,6 +7,7 @@ export type AgentsProps = Readonly<{
   onCopyPrompt: (prompt: string) => void;
   onHowItWorks: () => void;
   onAddAgentAvailabilityChange: (isAvailable: boolean) => void;
+  onClose?: () => void;
 }>;
 
 export type AgentCardData = Readonly<{
@@ -35,7 +36,7 @@ export type AgentsEmptyViewProps = PullToRefresh &
 
 export type AgentsViewProps =
   | Readonly<{ status: "loading" }>
-  | Readonly<{ status: "error"; onRetry: () => void }>
+  | Readonly<{ status: "error"; onRetry: () => void; onClose?: () => void }>
   | (Readonly<{ status: "empty" }> & AgentsEmptyViewProps)
   | Readonly<{
       status: "ready";

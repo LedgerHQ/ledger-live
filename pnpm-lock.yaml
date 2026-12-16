@@ -17802,6 +17802,9 @@ importers:
       '@shared/i18n':
         specifier: workspace:*
         version: link:../../../shared/i18n
+      '@shared/ui-info-state':
+        specifier: workspace:*
+        version: link:../../../shared/ui-info-state
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
