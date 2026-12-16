@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Box } from "@ledgerhq/lumen-ui-rnative";
 import { OverrideDeviceIntentExecutorHeader } from "@ledgerhq/live-dmk-shared/react";
+import { DeviceIntentHeaderSpacer } from "../../components/DeviceIntentHeaderSpacer";
 import { Trans } from "~/context/Locale";
 import ModalLock from "~/components/ModalLock";
 import { TrackDIEScreen } from "../../components/TrackDIEScreen";
@@ -30,7 +30,7 @@ export function LoadingState({ device }: LoadingStateProps) {
     <>
       <ModalLock />
       <OverrideDeviceIntentExecutorHeader>
-        <Box lx={{ height: "s64" }} />
+        <DeviceIntentHeaderSpacer />
       </OverrideDeviceIntentExecutorHeader>
       {dwellElapsed && (
         <TrackDIEScreen
