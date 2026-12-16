@@ -1,6 +1,7 @@
 export type * from "./types";
 export * from "./hooks/useAfterDelay";
 export * from "./hooks/useContinueChecks";
+export * from "./hooks/useFunnelQuitCore";
 export * from "./hooks/useHeldStage";
 export * from "./hooks/useLatched";
 export * from "./hooks/useRestoreDismissal";

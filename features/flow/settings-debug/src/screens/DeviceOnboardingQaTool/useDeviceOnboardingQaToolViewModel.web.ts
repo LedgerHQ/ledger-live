@@ -93,6 +93,7 @@ export function useDeviceOnboardingQaToolViewModel<
     state,
     context,
     snapshot,
+    device,
     liveDevice,
   } = run;
 
@@ -162,6 +163,7 @@ export function useDeviceOnboardingQaToolViewModel<
               state,
               context,
               snapshot,
+              device,
               liveDevice,
               status,
               error,
@@ -186,6 +188,7 @@ export function useDeviceOnboardingQaToolViewModel<
       state,
       context,
       snapshot,
+      device,
       liveDevice,
       send,
       connect,

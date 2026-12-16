@@ -4,6 +4,8 @@ export * from "./components/FunnelDialog/FunnelDialog";
 export * from "./components/PowerOnSheet/PowerOnSheet";
 export type * from "./components/PowerOnSheet/PowerOnSheet.types";
 export * from "./logic/exitOutcome";
+export * from "./screens/RecoverNewSeed/RecoverNewSeed";
+export type * from "./screens/RecoverNewSeed/types";
 export * from "./screens/SyncOffer/SyncOffer";
 export type * from "./screens/SyncOffer/types";
 export type * from "./model/ports";

@@ -579,6 +579,7 @@ const extraProperties = async (store: AppStore) => {
     finishOnboardingWidget: onboardingWidgetFlag?.enabled,
     ...onboardingCounterfeitWarningAttributes,
     entryPointsServices,
+    assetNewsFf: { enabled: analyticsFeatureFlagMethod?.("assetNews")?.enabled ?? false },
     agentIntent,
     newReceive,
     accountDetail,

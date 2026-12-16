@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, waitFor, within } from "tests/testSetup";
+import { act, fireEvent, render, screen, waitFor, within } from "tests/testSetup";
 import { t } from "~/renderer/i18n/init";
 import { PREVIEW_COPY } from "./copy";
 import { PREVIEW_CHECKS } from "./checks";
@@ -45,6 +45,15 @@ const copy = {
 };
 
 describe("SetupPreview", () => {
+  it("should show the Recover pitch from the screen selector", async () => {
+    const { user } = renderPreview();
+
+    await user.click(screen.getByRole("button", { name: "Recover pitch" }));
+
+    expect(screen.getByTestId("device-onboarding-recover")).toBeVisible();
+    expect(screen.getByText(t("deviceOnboarding.karaoke.recover.tooManyBackups"))).toBeVisible();
+  });
+
   it("should show the counterfeit warning after the intro, then the Setup screen", async () => {
     const { user } = renderPreview();
 
@@ -172,5 +181,76 @@ describe("SetupPreview", () => {
 
     expect(screen.queryByTestId("device-onboarding-setup-unknown-sheet")).toBeNull();
     expect(screen.getByTestId("device-onboarding-setup-stage-loading")).toBeVisible();
+  });
+
+  describe("Ledger Sync offer screen", () => {
+    const syncCopy = {
+      skipDialogTitle: t("deviceOnboarding.skipLedgerSync.title"),
+      goBack: t("deviceOnboarding.skipLedgerSync.goBack"),
+      enableSync: t("deviceOnboarding.skipLedgerSync.enableSync"),
+    };
+
+    async function openSyncOffer() {
+      const rendered = renderPreview();
+      await rendered.user.click(screen.getByRole("button", { name: PREVIEW_COPY.syncOfferScreen }));
+      return rendered;
+    }
+
+    const lastAction = () => screen.getByTestId("device-onboarding-qa-sync-last-action");
+
+    it("should offer No, enable sync in the skip dialog of an unseeded device and activate", async () => {
+      const { user } = await openSyncOffer();
+
+      await user.click(screen.getByTestId("device-onboarding-sync-offer-skip"));
+      expect(screen.getByText(syncCopy.skipDialogTitle)).toBeVisible();
+      expect(screen.getByText(syncCopy.enableSync)).toBeVisible();
+      expect(screen.queryByText(syncCopy.goBack)).toBeNull();
+
+      await user.click(screen.getByText(syncCopy.enableSync));
+
+      expect(lastAction()).toHaveTextContent(`${PREVIEW_COPY.lastAction}: activate`);
+      expect(
+        screen.getByRole("button", { name: PREVIEW_COPY.syncPhaseSynchronizing, pressed: true }),
+      ).toBeVisible();
+    });
+
+    it("should keep No, go back in the skip dialog of a seeded device", async () => {
+      const { user } = await openSyncOffer();
+      await user.click(screen.getByRole("button", { name: PREVIEW_COPY.syncDeviceSeeded }));
+
+      await user.click(screen.getByTestId("device-onboarding-sync-offer-skip"));
+
+      expect(screen.getByText(syncCopy.goBack)).toBeVisible();
+      expect(screen.queryByText(syncCopy.enableSync)).toBeNull();
+    });
+
+    it("should report the close button of the offer", async () => {
+      const { user } = await openSyncOffer();
+
+      await user.click(screen.getByTestId("device-onboarding-sync-offer-quit"));
+
+      expect(lastAction()).toHaveTextContent(`${PREVIEW_COPY.lastAction}: quit`);
+    });
+  });
+});
+
+describe("SetupPreview Recover pitch actions", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it.each([
+    ["device-onboarding-recover-sheet-start", "Open Recover"],
+    ["device-onboarding-recover-sheet-remind", "Remind me later"],
+  ])("should react to %s from the detail dialog", (testId, expected) => {
+    render(<SetupPreview onClose={jest.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Recover pitch" }));
+    for (const wait of [2200, 2200, 2200]) act(() => void jest.advanceTimersByTime(wait));
+    fireEvent.click(screen.getByTestId("device-onboarding-recover-protect"));
+
+    fireEvent.click(screen.getByTestId(testId));
+
+    expect(screen.getByTestId("device-onboarding-qa-recover-last-action")).toHaveTextContent(
+      expected,
+    );
   });
 });

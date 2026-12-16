@@ -691,6 +691,11 @@ export type LLDCoinFamily<
   NoAssociatedAccounts?: React.ComponentType<{ t: TFunction }>;
 
   /**
+   * The family's legacy scan opens its own onboarding modal, so Add Account stays on the legacy flow
+   */
+  legacyAddAccountOnly?: boolean;
+
+  /**
    * Component banner before Account body header
    */
   StakeBanner?: React.ComponentType<{

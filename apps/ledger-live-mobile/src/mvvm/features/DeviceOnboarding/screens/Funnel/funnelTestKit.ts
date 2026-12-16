@@ -108,7 +108,7 @@ jest.mock("LLM/features/DeviceOnboarding/hooks/useFirmwareUpdateHandoverAdapter"
 export const closeFirmwareHandover = jest.fn();
 export const firmwareUpdateHandover = jest.fn();
 export const useSession = jest.mocked(useDeviceOnboardingSession);
-export const send = jest.fn();
+export const send = jest.fn((_event: { type: string }) => true);
 
 export const device = {
   deviceId: "device-id",

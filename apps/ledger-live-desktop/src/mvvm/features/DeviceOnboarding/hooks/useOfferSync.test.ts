@@ -14,12 +14,15 @@ type Conditions = {
   hasTrustchain?: boolean;
 };
 
-function offerSyncWith({
-  deviceOnboardingEnabled = true,
-  offerLedgerSync = true,
-  walletSyncEnabled = true,
-  hasTrustchain = false,
-}: Conditions = {}) {
+function offerSyncWith(
+  {
+    deviceOnboardingEnabled = true,
+    offerLedgerSync = true,
+    walletSyncEnabled = true,
+    hasTrustchain = false,
+  }: Conditions = {},
+  options?: Parameters<typeof useOfferSync>[0],
+) {
   const initialState = {
     ...withFlagOverrides({
       deviceOnboarding: {
@@ -30,7 +33,7 @@ function offerSyncWith({
     }),
     trustchain: { trustchain: hasTrustchain ? trustchain : null, memberCredentials: null },
   };
-  return renderHook(() => useOfferSync(), { initialState }).result.current;
+  return renderHook(() => useOfferSync(options), { initialState }).result.current;
 }
 
 describe("useOfferSync", () => {
@@ -52,5 +55,13 @@ describe("useOfferSync", () => {
 
   it("stays off when this install is already synced", () => {
     expect(offerSyncWith({ hasTrustchain: true })).toBe(false);
+  });
+
+  it("ignores the Wallet Sync flag when it is not required", () => {
+    expect(offerSyncWith({ walletSyncEnabled: false }, { requiresWalletSync: false })).toBe(true);
+  });
+
+  it("stays off when already synced, even if Wallet Sync is not required", () => {
+    expect(offerSyncWith({ hasTrustchain: true }, { requiresWalletSync: false })).toBe(false);
   });
 });

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@ledgerhq/lumen-ui-react";
 import { Clock } from "@ledgerhq/lumen-ui-react/symbols";
 import { RecentlyUsed as RecentlyUsedType } from "@ledgerhq/live-common/wallet-api/react/types";
-import { HorizontalScroll } from "LLD/components/HorizontalScroll";
+import { HorizontalScroll } from "@shared/ui-horizontal-scroll/web";
 import { SectionHeader } from "./SectionHeader";
 import { MinimumCard } from "./Card";
 import { Disclaimer } from "../hooks";

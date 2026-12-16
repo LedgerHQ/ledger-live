@@ -1,17 +1,27 @@
 import React from "react";
 import { FlowScreen } from "@features/flow-device-onboarding";
+import { SyncOfferScreen } from "@features/flow-device-onboarding/web";
+import { renderSkipLedgerSync } from "../SkipLedgerSyncDialog";
 import { DeviceOnboardingUpdateDialogs } from "../DeviceOnboardingUpdateDialogs";
 import { WithDeviceOnboardingFlowPorts } from "../../ports/WithDeviceOnboardingFlowPorts";
 import type { DeviceOnboardingFlowHostViewProps } from "./types";
 
 export function DeviceOnboardingFlowHostView({
   model,
+  syncOffer,
   updateDialogs,
 }: DeviceOnboardingFlowHostViewProps) {
   return (
     <div className="size-full" data-testid="device-onboarding-flow-host">
       <WithDeviceOnboardingFlowPorts>
-        <FlowScreen model={model} />
+        {syncOffer ? (
+          <>
+            <SyncOfferScreen {...syncOffer.screen} renderSkipLedgerSync={renderSkipLedgerSync} />
+            {syncOffer.activationRun}
+          </>
+        ) : (
+          <FlowScreen model={model} />
+        )}
         {updateDialogs ? (
           <DeviceOnboardingUpdateDialogs
             sessionDevice={updateDialogs.sessionDevice}

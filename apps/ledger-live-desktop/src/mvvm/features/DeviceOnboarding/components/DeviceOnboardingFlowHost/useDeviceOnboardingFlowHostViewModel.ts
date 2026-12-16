@@ -23,6 +23,7 @@ import {
   type OnboardingDevice,
 } from "@features/flow-device-onboarding";
 import { urls } from "~/config/urls";
+import { useUnseededLedgerSyncOffer } from "../../hooks/useUnseededLedgerSyncOffer";
 import { openURL } from "~/renderer/linking";
 import {
   useDeviceOnboardingFunnelSheets,
@@ -191,6 +192,7 @@ function useUnseededSetup(
 
 export function useDeviceOnboardingFlowHostViewModel({
   run,
+  recoverNewSeed,
   applyExits = false,
   onClose,
   onRetry,
@@ -281,6 +283,26 @@ export function useDeviceOnboardingFlowHostViewModel({
     deviceOffDuringChecks,
   );
 
+  const unseededOffer = useUnseededLedgerSyncOffer({
+    isSetupDone: isUnseeded && run.state === "done" && !recoverNewSeed,
+    isDeviceConnected: run.device !== null,
+  });
+  const syncOffer = unseededOffer.isOpen
+    ? {
+        screen: {
+          phase: unseededOffer.phase,
+          showGlow: true,
+          isUnseeded: true,
+          funnelProps: null,
+          onActivate: unseededOffer.onActivate,
+          onSkip: unseededOffer.onSkip,
+          onQuit: unseededOffer.onQuit,
+          onContinue: unseededOffer.onContinue,
+        },
+        activationRun: unseededOffer.activationRun,
+      }
+    : null;
+
   const recoveringDrop =
     powerOnOpen || reconnect !== null || (visibleStage !== null && connection !== null);
 
@@ -301,6 +323,16 @@ export function useDeviceOnboardingFlowHostViewModel({
       closeLabel,
       onRetry: handleRetry,
       onQuit: activeOnQuit,
+      quitConfirmation: visibleQuitConfirmation,
+    };
+  } else if (recoverNewSeed) {
+    model = {
+      status: "recoverNewSeed",
+      recoverNewSeed: {
+        ...recoverNewSeed,
+        suspendSheets: screenSuspendSheets,
+        onClose: onQuit,
+      },
       quitConfirmation: visibleQuitConfirmation,
     };
   } else if (onboardingDevice && dmkModelId && isUnseeded && run.state === "awaitingStart") {
@@ -377,5 +409,5 @@ export function useDeviceOnboardingFlowHostViewModel({
     };
   }
 
-  return { model, updateDialogs: updateHost ?? null };
+  return { model, syncOffer, updateDialogs: updateHost ?? null };
 }
