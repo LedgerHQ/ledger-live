@@ -280,6 +280,7 @@
     "@shared/observability-operations-react": "workspace:*",
     "@shared/trend": "workspace:*",
     "@shared/ui-floating-button": "workspace:*",
+    "@shared/ui-horizontal-scroll": "workspace:*",
     "@shared/ui-info-state": "workspace:*",
     "@tanstack/react-query": "5.28.9",
     "@tanstack/react-table": "catalog:",

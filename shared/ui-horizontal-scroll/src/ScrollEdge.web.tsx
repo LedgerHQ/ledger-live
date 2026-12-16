@@ -36,7 +36,7 @@ export function ScrollEdge({ direction, onClick, hideGradient }: ScrollEdgeProps
       {!hideGradient && (
         <div className={cn("pointer-events-none absolute inset-y-0 w-48", gradientClassName)} />
       )}
-      <div className="relative opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+      <div className="relative opacity-0 transition-opacity focus-within:opacity-100 group-hover/horizontal-scroll:opacity-100">
         <IconButton
           icon={icon}
           size="sm"

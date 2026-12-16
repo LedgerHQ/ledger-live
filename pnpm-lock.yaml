@@ -1748,6 +1748,9 @@ importers:
       '@shared/ui-floating-button':
         specifier: workspace:*
         version: link:../../shared/ui-floating-button
+      '@shared/ui-horizontal-scroll':
+        specifier: workspace:*
+        version: link:../../shared/ui-horizontal-scroll
       '@shared/ui-info-state':
         specifier: workspace:*
         version: link:../../shared/ui-info-state
