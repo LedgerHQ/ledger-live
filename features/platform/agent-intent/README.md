@@ -93,8 +93,9 @@ encrypted relay. With the identity `ready`:
    another removal of the agent runs (`AgentEnrollmentInProgressError`): a removal holds the agent
    until it forgot the records. A record refuses for `POSSIBLE_COMMIT_RETENTION_MS` after a lost
    response, and for a step that never settled (the app stopped) at most `DEVICE_STEP_WINDOW_MS`
-   plus `POSSIBLE_COMMIT_RETENTION_MS` after the step started. A completed removal forgets the
-   agent's records on this trustchain. The profile is deleted on its own with
+   plus `POSSIBLE_COMMIT_RETENTION_MS` after the step started. A removal completes once the listing
+   shows each stream it closed as closed (`AgentStreamStillOpenError` otherwise), and then forgets
+   the agent's records on this trustchain. The profile is deleted on its own with
    `AgentProfilePort.delete`.
 
 `agentRestoreOffer` says which access the agent screen can restore, `agentFingerprint` the code the

@@ -274,6 +274,48 @@ describe("removeAgentFromApp18", () => {
     ).rejects.toBeInstanceOf(AgentStreamStillOpenError);
   });
 
+  it("should fail when the listing no longer shows a stream it closed", async () => {
+    const harness = createAgentSession([[agentStream(STREAM_PATH)], []]);
+    harness.sdk.closeStreamWithDevice.mockResolvedValue(false);
+
+    await expect(
+      removeAgentFromApp18(harness.dependencies, {
+        identity: harness.identity,
+        agentPublicKey: AGENT_PUBKEY,
+      }),
+    ).rejects.toMatchObject({ name: "AgentStreamStillOpenError", path: STREAM_PATH });
+  });
+
+  it("should fail when another open stream of the agent is listed after the close", async () => {
+    const otherPath = `${AGENT_OBJECT_PATH}/1'`;
+    const harness = createAgentSession([
+      [agentStream(STREAM_PATH)],
+      [agentStream(STREAM_PATH, [agentMember()], true), agentStream(otherPath)],
+    ]);
+
+    await expect(
+      removeAgentFromApp18(harness.dependencies, {
+        identity: harness.identity,
+        agentPublicKey: AGENT_PUBKEY,
+      }),
+    ).rejects.toMatchObject({ name: "AgentStreamStillOpenError", path: otherPath });
+  });
+
+  it("should accept a stream listed closed although the SDK sent no close", async () => {
+    const harness = createAgentSession([
+      [agentStream(STREAM_PATH)],
+      [agentStream(STREAM_PATH, [agentMember()], true)],
+    ]);
+    harness.sdk.closeStreamWithDevice.mockResolvedValue(false);
+
+    await expect(
+      removeAgentFromApp18(harness.dependencies, {
+        identity: harness.identity,
+        agentPublicKey: AGENT_PUBKEY,
+      }),
+    ).resolves.toEqual({ closedPaths: [STREAM_PATH] });
+  });
+
   it.each([
     ["another agent", [agentMember(), agentMember({ id: `02${"00000003"}${"0".repeat(56)}` })]],
     ["another member", [agentMember(), buildMember({ id: OTHER_PUBKEY })]],

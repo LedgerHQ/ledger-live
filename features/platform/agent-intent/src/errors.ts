@@ -121,7 +121,7 @@ export class AgentStreamStillOpenError extends AgentIntentError {
   override name = "AgentStreamStillOpenError" as const;
   readonly path: string;
   constructor(path: string) {
-    super(`The agent stream ${path} is still open after closing it`);
+    super(`The agent stream ${path} is not listed as closed after the removal`);
     this.path = path;
   }
 }

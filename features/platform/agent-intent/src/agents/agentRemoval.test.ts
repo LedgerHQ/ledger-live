@@ -11,6 +11,7 @@ import {
   AgentApp16AccessError,
   AgentEnrollmentInProgressError,
   AgentLegacyAccessError,
+  AgentStreamStillOpenError,
 } from "../errors";
 import { agentOperation } from "../internals/agentOperations";
 import { agentRestoreOffer, removeAgentAccess } from "./agentRemoval";
@@ -189,6 +190,17 @@ describe("removeAgentAccess", () => {
       removeAgentAccess(deps, { identity, agentPublicKey: AGENT_PUBKEY }),
     ).rejects.toBeInstanceOf(AgentLegacyAccessError);
     expect(app16.removeMember).not.toHaveBeenCalled();
+  });
+
+  it("should keep the marks when the listing no longer shows a stream it closed", async () => {
+    const { deps, identity, sdk, possibleCommits } = setup(false);
+    sdk.getStreams.mockResolvedValueOnce([agentStream(STREAM_PATH)]).mockResolvedValueOnce([]);
+    sdk.closeStreamWithDevice.mockResolvedValue(false);
+
+    await expect(
+      removeAgentAccess(deps, { identity, agentPublicKey: AGENT_PUBKEY }),
+    ).rejects.toBeInstanceOf(AgentStreamStillOpenError);
+    expect(possibleCommits.forgetAgent).not.toHaveBeenCalled();
   });
 
   it("should only close the streams of an agent without account access", async () => {
