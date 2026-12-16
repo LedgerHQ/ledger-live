@@ -4,6 +4,7 @@ import { DeviceOnboardingCloseBar } from "../../components/CloseBar/CloseBar";
 import { ReconnectSheet } from "../../components/ReconnectSheet/ReconnectSheet";
 import { ChecksScreen } from "../Checks/Checks";
 import { RecoverNewSeedScreen } from "../RecoverNewSeed/RecoverNewSeed";
+import { RecoverRestoreScreen } from "../RecoverRestore/RecoverRestore";
 import { SetupScreen } from "../Setup/Setup";
 import { SuccessScreen } from "../Success/Success";
 import { UnseededIntroScreen } from "../UnseededIntro/UnseededIntro";
@@ -111,6 +112,18 @@ function Body({
       return <SuccessScreen {...model.success} />;
     case "unseededSuccessKaraoke":
       return <UnseededSuccessScreen {...model.unseededSuccessKaraoke} />;
+    case "recoverRestore":
+      return (
+        <>
+          <RecoverRestoreScreen
+            deviceType={model.recoverRestore.deviceType}
+            deviceVersions={model.recoverRestore.deviceVersions}
+            onClose={model.recoverRestore.onClose}
+            onContinue={model.recoverRestore.onContinue}
+          />
+          <UnlockSheet model={model} renderDeviceUnlockSheet={renderDeviceUnlockSheet} />
+        </>
+      );
     case "connecting":
       return (
         <>

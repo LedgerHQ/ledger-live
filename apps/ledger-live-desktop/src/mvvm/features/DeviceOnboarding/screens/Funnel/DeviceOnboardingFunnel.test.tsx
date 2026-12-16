@@ -11,7 +11,12 @@ import {
   type DeviceOnboardingSessionDevice,
 } from "@features/platform-device-onboarding";
 import { reconnectTimeoutMs } from "@features/flow-device-onboarding";
-import { recoverNewSeedTestIds, syncOfferTestIds } from "@features/flow-device-onboarding/testing";
+import {
+  recoverNewSeedTestIds,
+  recoverRestoreTestIds,
+  setupTestIds,
+  syncOfferTestIds,
+} from "@features/flow-device-onboarding/testing";
 import type { DeviceOnboardingRunHost } from "LLD/features/DeviceOnboarding/hooks/useDeviceOnboardingRunHost";
 import type { FirmwareUpdateWithAppsRestore } from "LLD/features/DeviceOnboarding/hooks/useFirmwareUpdateWithAppsRestore";
 import { skipLedgerSyncDialogTestIds } from "../../components/SkipLedgerSyncDialog";
@@ -30,6 +35,13 @@ const mockNavigate = jest.fn();
 jest.mock("react-router", () => ({
   ...jest.requireActual("react-router"),
   useNavigate: () => mockNavigate,
+}));
+
+const mockConfirmRecoverOnboardingStatus = jest.fn();
+jest.mock("~/renderer/hooks/useRecoverRestoreOnboarding", () => ({
+  useRecoverRestoreOnboarding: () => ({
+    confirmRecoverOnboardingStatus: mockConfirmRecoverOnboardingStatus,
+  }),
 }));
 
 jest.mock("~/renderer/linking", () => ({
@@ -87,9 +99,13 @@ function funnelProps(run: FakeRun, overrides: Partial<DeviceOnboardingQaFunnelPr
   } satisfies DeviceOnboardingQaFunnelProps;
 }
 
-function renderFunnel(run: FakeRun, overrides: Partial<DeviceOnboardingQaFunnelProps> = {}) {
+function renderFunnel(
+  run: FakeRun,
+  overrides: Partial<DeviceOnboardingQaFunnelProps> = {},
+  initialState?: ReturnType<typeof withFlagOverrides>,
+) {
   const props = funnelProps(run, overrides);
-  const view = render(<DeviceOnboardingFunnel {...props} />);
+  const view = render(<DeviceOnboardingFunnel {...props} />, { initialState });
   const rerenderWith = (next: FakeRun) =>
     view.rerender(
       <DeviceOnboardingFunnel {...props} run={next} status={next.status} error={next.error} />,
@@ -1471,6 +1487,69 @@ describe("DeviceOnboardingFunnel", () => {
 
       expect(run.connect).toHaveBeenCalledTimes(1);
       expect(run.connect).toHaveBeenCalledWith();
+    });
+  });
+
+  describe("Recover restore", () => {
+    const restoreContext = { onboardedOnEntry: false } as FakeRun["context"];
+    const recoverEnabled = withFlagOverrides({
+      protectServicesDesktop: { enabled: true, params: { protectId: "protect-prod" } },
+    });
+    const restoreRun = (overrides: Partial<FakeRun> = {}) =>
+      fakeRun({
+        state: "deviceSetup.restoreRecover",
+        context: restoreContext,
+        device: { deviceId: nanoX.deviceId, modelId: "nanoX", wired: true } as FakeRun["device"],
+        ...overrides,
+      });
+
+    beforeEach(() => mockConfirmRecoverOnboardingStatus.mockClear());
+
+    it("should show the Recover restore screen on the restore step of an unseeded device", () => {
+      renderFunnel(restoreRun(), {}, recoverEnabled);
+
+      expect(screen.getByTestId(recoverRestoreTestIds.screen)).toBeVisible();
+      expect(screen.queryByTestId(setupTestIds.screen)).toBeNull();
+    });
+
+    it("should confirm the status and open the Recover restore page with the device on Continue", () => {
+      renderFunnel(restoreRun(), {}, recoverEnabled);
+
+      fireEvent.click(screen.getByTestId(recoverRestoreTestIds.continue));
+
+      expect(mockConfirmRecoverOnboardingStatus).toHaveBeenCalledTimes(1);
+      expect(mockNavigate).toHaveBeenCalledWith(
+        expect.objectContaining({ pathname: "/recover/protect-prod" }),
+        { state: { deviceId: nanoX.deviceId } },
+      );
+    });
+
+    it("should show the restore choice on Close, without quitting", () => {
+      const run = restoreRun();
+      renderFunnel(run, {}, recoverEnabled);
+
+      fireEvent.click(screen.getByTestId(recoverRestoreTestIds.close));
+
+      expect(screen.queryByTestId(recoverRestoreTestIds.screen)).toBeNull();
+      expect(screen.getByTestId(setupTestIds.screen)).toBeVisible();
+      expect(run.send).not.toHaveBeenCalledWith({ type: "QUIT" });
+    });
+
+    it("should skip the Recover restore screen when the Recover service is off", () => {
+      renderFunnel(restoreRun(), {});
+
+      expect(screen.queryByTestId(recoverRestoreTestIds.screen)).toBeNull();
+      expect(screen.getByTestId(setupTestIds.screen)).toBeVisible();
+    });
+
+    it("should not show the Recover restore screen on a seeded device", () => {
+      renderFunnel(
+        restoreRun({ context: { onboardedOnEntry: true } as FakeRun["context"] }),
+        {},
+        recoverEnabled,
+      );
+
+      expect(screen.queryByTestId(recoverRestoreTestIds.screen)).toBeNull();
     });
   });
 });
