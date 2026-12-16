@@ -1,6 +1,11 @@
 import type { App18Identity } from "@domain/entity-agent-intent-identity";
-import { AgentAccessPendingError, AgentApp16AccessError } from "../errors";
+import {
+  AgentAccessPendingError,
+  AgentApp16AccessError,
+  AgentDeviceStepExpiredError,
+} from "../errors";
 import { holdAgent } from "../internals/agentOperations";
+import { DEVICE_STEP_WINDOW_MS, watchDevice } from "../internals/deviceStepWindow";
 import type { AgentDeviceSession } from "../ports/agentTrustchain";
 import {
   POSSIBLE_COMMIT_RETENTION_MS,
@@ -48,14 +53,19 @@ export async function removeAgentAccess(
   const rootId = identity.trustchain.rootId;
   // A retry's listing may lag behind a close: it refuses while one of these streams is missing.
   const closing: string[] = [];
-  const recordClosing = (streamPath: string) =>
+  // The closes' last allowed write, set with their records: no device prompt outlasts a record.
+  let writableUntil = 0;
+  const recordClosing = (streamPath: string, from: number) =>
     possibleCommits.mark({
       attempt: `removal/${rootId}/${streamPath}`,
       agentKey,
       trustchainId: rootId,
       streamPath,
-      keepUntil: new Date(Date.now() + POSSIBLE_COMMIT_RETENTION_MS).toISOString(),
+      keepUntil: new Date(from + POSSIBLE_COMMIT_RETENTION_MS).toISOString(),
     });
+  const assertWritable = () => {
+    if (writableUntil <= Date.now()) throw new AgentDeviceStepExpiredError();
+  };
   // Held until the records are forgotten, so no enrollment of the agent grants meanwhile.
   const release = holdAgent(possibleCommits, agentKey, {});
   try {
@@ -68,10 +78,11 @@ export async function removeAgentAccess(
       (await possibleCommits.hasAccountAccessForAgent(agentKey, rootId));
     if (grantNotListed) throw new AgentAccessPendingError();
     const { closedPaths } = await removeAgentFromApp18(
-      { store, session },
+      { store, session: watchDevice(session, assertWritable).session },
       {
         identity,
         agentPublicKey,
+        beforeDeviceWrite: assertWritable,
         // Also with streams listed: a write whose response was lost may have added another one.
         beforeClosing: async (paths, listedPaths) => {
           const streamNotListed = await possibleCommits.hasUnlistedStreamForAgent(
@@ -80,8 +91,9 @@ export async function removeAgentAccess(
             listedPaths,
           );
           if (streamNotListed) throw new AgentAccessPendingError();
+          writableUntil = Date.now() + DEVICE_STEP_WINDOW_MS;
           for (const streamPath of paths) {
-            await recordClosing(streamPath);
+            await recordClosing(streamPath, writableUntil);
             closing.push(streamPath);
           }
           if (holdsAccountAccess === true) {
@@ -90,6 +102,9 @@ export async function removeAgentAccess(
             await possibleCommits
               .forgetAccountAccessForAgent(agentKey, rootId)
               .catch(() => undefined);
+            // Its own device prompts must not use up the closes' window.
+            writableUntil = Date.now() + DEVICE_STEP_WINDOW_MS;
+            for (const streamPath of closing) await recordClosing(streamPath, writableUntil);
           }
         },
       },
@@ -99,8 +114,9 @@ export async function removeAgentAccess(
     await possibleCommits.forgetAgent(agentKey, rootId).catch(() => undefined);
     return { accountAccessRemoved: holdsAccountAccess === true, closedPaths };
   } catch (error) {
-    // Counted from the failure, not from before a device prompt that may have lasted.
-    await Promise.all(closing.map(recordClosing)).catch(() => undefined);
+    // From the failure when it came after the last allowed write: the listing lag starts there.
+    const from = Math.max(Date.now(), writableUntil);
+    await Promise.all(closing.map(path => recordClosing(path, from))).catch(() => undefined);
     throw error;
   } finally {
     release();

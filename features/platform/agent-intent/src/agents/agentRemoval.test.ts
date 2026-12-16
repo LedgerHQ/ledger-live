@@ -10,11 +10,13 @@ import { buildMember } from "../__tests__/identityTestKit";
 import {
   AgentAccessPendingError,
   AgentApp16AccessError,
+  AgentDeviceStepExpiredError,
   AgentEnrollmentInProgressError,
   AgentLegacyAccessError,
   AgentStreamStillOpenError,
 } from "../errors";
 import { agentOperation } from "../internals/agentOperations";
+import { DEVICE_STEP_WINDOW_MS } from "../internals/deviceStepWindow";
 import { POSSIBLE_COMMIT_RETENTION_MS } from "../ports/agents";
 import { agentRestoreOffer, removeAgentAccess } from "./agentRemoval";
 
@@ -236,7 +238,7 @@ describe("removeAgentAccess", () => {
     const now = jest.spyOn(Date, "now").mockReturnValue(start);
     try {
       sdk.closeStreamWithDevice.mockImplementationOnce(async () => {
-        now.mockReturnValue(start + 10 * 60 * 1000);
+        now.mockReturnValue(start + 12 * 60 * 1000);
         throw new Error("disconnected");
       });
 
@@ -245,7 +247,7 @@ describe("removeAgentAccess", () => {
       ).rejects.toThrow("disconnected");
 
       expect([...marks.values()].map(mark => mark.keepUntil)).toEqual([
-        new Date(start + 10 * 60 * 1000 + POSSIBLE_COMMIT_RETENTION_MS).toISOString(),
+        new Date(start + 12 * 60 * 1000 + POSSIBLE_COMMIT_RETENTION_MS).toISOString(),
       ]);
     } finally {
       now.mockRestore();
@@ -260,7 +262,7 @@ describe("removeAgentAccess", () => {
     const now = jest.spyOn(Date, "now").mockReturnValue(start);
     try {
       sdk.closeStreamWithDevice.mockResolvedValueOnce(true).mockImplementationOnce(async () => {
-        now.mockReturnValue(start + 10 * 60 * 1000);
+        now.mockReturnValue(start + 12 * 60 * 1000);
         throw new Error("disconnected");
       });
 
@@ -268,13 +270,99 @@ describe("removeAgentAccess", () => {
         removeAgentAccess(deps, { identity, agentPublicKey: AGENT_PUBKEY }),
       ).rejects.toThrow("disconnected");
 
-      const keepUntil = new Date(start + 10 * 60 * 1000 + POSSIBLE_COMMIT_RETENTION_MS);
+      const keepUntil = new Date(start + 12 * 60 * 1000 + POSSIBLE_COMMIT_RETENTION_MS);
       expect(new Map([...marks.values()].map(mark => [mark.streamPath, mark.keepUntil]))).toEqual(
         new Map([
           [STREAM_PATH, keepUntil.toISOString()],
           [otherPath, keepUntil.toISOString()],
         ]),
       );
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it("should keep the record past the closes' last allowed write when a close fails at once", async () => {
+    const { deps, identity, sdk, marks } = setup(false);
+    const start = Date.now();
+    const now = jest.spyOn(Date, "now").mockReturnValue(start);
+    try {
+      sdk.closeStreamWithDevice.mockRejectedValueOnce(new Error("disconnected"));
+
+      await expect(
+        removeAgentAccess(deps, { identity, agentPublicKey: AGENT_PUBKEY }),
+      ).rejects.toThrow("disconnected");
+
+      expect([...marks.values()].map(mark => mark.keepUntil)).toEqual([
+        new Date(start + DEVICE_STEP_WINDOW_MS + POSSIBLE_COMMIT_RETENTION_MS).toISOString(),
+      ]);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it("should send no close once the closes' window ended", async () => {
+    const { deps, identity, sdk, marks } = setup(false);
+    const otherPath = `${AGENT_OBJECT_PATH}/1'`;
+    sdk.getStreams.mockResolvedValueOnce([agentStream(STREAM_PATH), agentStream(otherPath)]);
+    const start = Date.now();
+    const now = jest.spyOn(Date, "now").mockReturnValue(start);
+    try {
+      sdk.closeStreamWithDevice.mockImplementationOnce(async () => {
+        now.mockReturnValue(start + DEVICE_STEP_WINDOW_MS);
+        return true;
+      });
+
+      await expect(
+        removeAgentAccess(deps, { identity, agentPublicKey: AGENT_PUBKEY }),
+      ).rejects.toBeInstanceOf(AgentDeviceStepExpiredError);
+      expect(sdk.closeStreamWithDevice).toHaveBeenCalledTimes(1);
+      expect(marks.size).toBe(2);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it("should stop a close the user approved after the closes' window ended", async () => {
+    const { deps, identity, sdk, marks } = setup(false);
+    const start = Date.now();
+    const now = jest.spyOn(Date, "now").mockReturnValue(start);
+    try {
+      sdk.closeStreamWithDevice.mockImplementationOnce(async (...[, , , callbacks]) => {
+        callbacks?.onStartRequestUserInteraction?.();
+        now.mockReturnValue(start + DEVICE_STEP_WINDOW_MS);
+        callbacks?.onEndRequestUserInteraction?.();
+        return true;
+      });
+
+      await expect(
+        removeAgentAccess(deps, { identity, agentPublicKey: AGENT_PUBKEY }),
+      ).rejects.toBeInstanceOf(AgentDeviceStepExpiredError);
+      expect(marks.size).toBe(1);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it("should give the closes their window after the Ledger Sync access removal's own prompts", async () => {
+    const { deps, identity, sdk, app16, marks } = setup(true);
+    const start = Date.now();
+    const removedAt = start + 12 * 60 * 1000;
+    const now = jest.spyOn(Date, "now").mockReturnValue(start);
+    try {
+      app16.removeMember.mockImplementationOnce(async () => {
+        now.mockReturnValue(removedAt);
+      });
+      sdk.closeStreamWithDevice.mockRejectedValueOnce(new Error("disconnected"));
+
+      await expect(
+        removeAgentAccess(deps, { identity, agentPublicKey: AGENT_PUBKEY }),
+      ).rejects.toThrow("disconnected");
+
+      expect(sdk.closeStreamWithDevice).toHaveBeenCalledTimes(1);
+      expect([...marks.values()].map(mark => mark.keepUntil)).toEqual([
+        new Date(removedAt + DEVICE_STEP_WINDOW_MS + POSSIBLE_COMMIT_RETENTION_MS).toISOString(),
+      ]);
     } finally {
       now.mockRestore();
     }

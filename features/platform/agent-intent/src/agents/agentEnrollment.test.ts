@@ -29,13 +29,10 @@ import {
   App16ContextError,
 } from "../errors";
 import { openAgentChannel } from "../internals/agentChannel";
+import { DEVICE_STEP_WINDOW_MS } from "../internals/deviceStepWindow";
 import { POSSIBLE_COMMIT_RETENTION_MS } from "../ports/agents";
 import type { AgentLinkRequest } from "./agentLink";
-import {
-  createAgentEnrollment,
-  DEVICE_STEP_WINDOW_MS,
-  type AgentEnrollment,
-} from "./agentEnrollment";
+import { createAgentEnrollment, type AgentEnrollment } from "./agentEnrollment";
 import { removeAgentAccess } from "./agentRemoval";
 import type { LedgerSyncContext } from "./app16AgentAccess";
 

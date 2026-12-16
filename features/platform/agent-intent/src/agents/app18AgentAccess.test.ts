@@ -263,6 +263,36 @@ describe("removeAgentFromApp18", () => {
     expect(harness.sdk.closeStreamWithDevice).not.toHaveBeenCalled();
   });
 
+  it("should fail when another wallet put the agent in the shared App-18 stream during the closes", async () => {
+    const open = agentStream(STREAM_PATH);
+    const harness = createAgentSession([[open], [{ ...open, closed: true }]]);
+    harness.sdk.getApplicationStream
+      .mockResolvedValueOnce(buildStream([buildMember()]))
+      .mockResolvedValueOnce(buildStream([buildMember(), agentMember()]));
+
+    await expect(
+      removeAgentFromApp18(harness.dependencies, {
+        identity: harness.identity,
+        agentPublicKey: AGENT_PUBKEY,
+      }),
+    ).rejects.toBeInstanceOf(AgentLegacyAccessError);
+    expect(harness.sdk.closeStreamWithDevice).toHaveBeenCalledTimes(1);
+  });
+
+  it("should fail when another wallet put the agent in the shared App-18 stream while nothing was to close", async () => {
+    const harness = createAgentSession([[]]);
+    harness.sdk.getApplicationStream
+      .mockResolvedValueOnce(buildStream([buildMember()]))
+      .mockResolvedValueOnce(buildStream([buildMember(), agentMember()]));
+
+    await expect(
+      removeAgentFromApp18(harness.dependencies, {
+        identity: harness.identity,
+        agentPublicKey: AGENT_PUBKEY,
+      }),
+    ).rejects.toBeInstanceOf(AgentLegacyAccessError);
+  });
+
   it("should fail when another wallet gave the agent a stream while nothing was to close", async () => {
     const harness = createAgentSession([[], [agentStream(STREAM_PATH)]]);
 

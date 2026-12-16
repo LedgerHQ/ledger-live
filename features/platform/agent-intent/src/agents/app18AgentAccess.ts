@@ -85,12 +85,14 @@ export type RemoveAgentInput = {
     paths: readonly string[],
     listedPaths: readonly string[],
   ) => Promise<void>;
+  /** Runs right before each close is sent to the device; throws to stop the removal. */
+  readonly beforeDeviceWrite?: () => void;
 };
 
 /** Closes every open stream holding the agent; none open means nothing to sign. */
 export async function removeAgentFromApp18(
   { store, session }: AgentAccessDependencies,
-  { identity, agentPublicKey, beforeClosing }: RemoveAgentInput,
+  { identity, agentPublicKey, beforeClosing, beforeDeviceWrite }: RemoveAgentInput,
 ): Promise<{ readonly closedPaths: readonly string[] }> {
   await assertStoredFor(store, identity.memberCredentials);
   const { sdk, deviceId, callbacks } = session;
@@ -112,9 +114,12 @@ export async function removeAgentFromApp18(
   );
   // One device prompt at a time.
   for (const target of targets) {
+    beforeDeviceWrite?.();
     await sdk.closeStreamWithDevice(deviceId, trustchain, target.path, callbacks);
   }
-  // Also without targets: another wallet may have given the agent a stream while `beforeClosing` ran.
+  // Also without targets: another wallet may have given the agent a stream, or put it in the
+  // shared one, while `beforeClosing` and the device prompts ran.
+  assertNotInSharedStream(await readApplicationStream(sdk, trustchain, identity), agentPublicKey);
   const relisted = await listAgentStreams(session, trustchain, identity);
   // The SDK sends no close for a stream its own fetch misses, so only a closed listing proves it.
   const notClosed = targets.find(

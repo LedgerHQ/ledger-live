@@ -94,11 +94,15 @@ encrypted relay. With the identity `ready`:
    until it forgot the records. A record refuses for `POSSIBLE_COMMIT_RETENTION_MS` after a lost
    response, and for a step that never settled (the app stopped) at most `DEVICE_STEP_WINDOW_MS`
    plus `POSSIBLE_COMMIT_RETENTION_MS` after the step started. Before anything changes, a removal
-   records each stream it closes, so a retry refuses while the listing lacks one of them, for
-   `POSSIBLE_COMMIT_RETENTION_MS` after the failure. Once the Ledger Sync access is removed, it
-   forgets the agent's grant records on this trustchain, so a retry after a failed close is not
-   refused for them. A removal completes once the listing shows each stream it closed as closed,
-   and no other open stream of the agent (`AgentStreamStillOpenError` otherwise), and then forgets
+   records each stream it closes, so a retry refuses while the listing lacks one of them. Its
+   closes may write for `DEVICE_STEP_WINDOW_MS` from then, or from the end of the Ledger Sync
+   access removal (`AgentDeviceStepExpiredError` after it, before a prompt or once the user
+   approved), and the records last
+   `POSSIBLE_COMMIT_RETENTION_MS` past that, or past a later failure. Once the Ledger Sync access
+   is removed, it forgets the agent's grant records on this trustchain, so a retry after a failed
+   close is not refused for them. A removal completes once the shared App-18 stream still lacks
+   the agent and the listing shows each stream it closed as closed, and no other open stream of
+   the agent (`AgentLegacyAccessError` or `AgentStreamStillOpenError` otherwise), and then forgets
    the agent's records on this trustchain. The profile is deleted on its own with
    `AgentProfilePort.delete`.
 
@@ -114,8 +118,9 @@ What the app provides:
   settled, with the stream an App-18 write created once the listing shows that exact path (never
   another open stream of the agent), and forgotten only by its own attempt when the device never
   signed anything, the user refused or the expiry stopped it. One record per stream a removal
-  closes, shared by its retries: kept `POSSIBLE_COMMIT_RETENTION_MS` after the last failure, and
-  forgotten only by `forgetAgent`. `App16MembershipPort` over the wallet's Ledger Sync.
+  closes, shared by its retries: kept past the closes' last allowed write, then
+  `POSSIBLE_COMMIT_RETENTION_MS`, or that long after the last failure, and forgotten only by
+  `forgetAgent`. `App16MembershipPort` over the wallet's Ledger Sync.
 
 The link validation, the relay, the stream paths, the member name and the fingerprint are a
 temporary copy of `@ledgerhq/agent-intent-sdk` in `src/internals/agentIntentSdk`, until the wallet

@@ -44,8 +44,9 @@ export type PossibleCommit = {
    * The store keeps the record until then, and every query ignores it from then on. While the
    * step may still write, past its last allowed write (the request's expiry, or
    * `DEVICE_STEP_WINDOW_MS` after the step started); once it settled,
-   * `POSSIBLE_COMMIT_RETENTION_MS` after that. A removal's record: `POSSIBLE_COMMIT_RETENTION_MS`
-   * after its close failed, or after it was written while the close runs.
+   * `POSSIBLE_COMMIT_RETENTION_MS` after that. A removal's record: past the closes' last allowed
+   * write (`DEVICE_STEP_WINDOW_MS` after it was written), then `POSSIBLE_COMMIT_RETENTION_MS`, or
+   * that long after a later failure.
    */
   readonly keepUntil: string;
 };
