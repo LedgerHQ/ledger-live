@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, ScrollView } from "react-native";
+import { Pressable, RefreshControl, ScrollView } from "react-native";
 import type { AgentPubkey } from "@domain/entity-agent-intent";
 import { Banner, Box, Button, IconButton, RadialGradient, Text } from "@ledgerhq/lumen-ui-rnative";
 import { Copy } from "@ledgerhq/lumen-ui-rnative/symbols";
@@ -11,10 +11,16 @@ function EmptyAgents({
   prompt,
   onCopyPrompt,
   onHowItWorks,
+  isRefreshing,
+  onRefresh,
 }: Extract<AgentsViewProps, { status: "empty" }>) {
   const { t } = useTranslation();
   return (
-    <ScrollView contentContainerStyle={{ flexGrow: 1 }} testID="agent-intent-empty">
+    <ScrollView
+      contentContainerStyle={{ flexGrow: 1 }}
+      refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} />}
+      testID="agent-intent-empty"
+    >
       <Box
         lx={{ flex: 1, alignItems: "center", justifyContent: "center", gap: "s16", padding: "s16" }}
       >
@@ -129,10 +135,16 @@ function AgentsList({
   agents,
   unreadableCount,
   onOpenAgent,
+  isRefreshing,
+  onRefresh,
 }: Extract<AgentsViewProps, { status: "ready" }>) {
   const { t } = useTranslation();
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
+    <ScrollView
+      contentContainerStyle={{ padding: 16, gap: 16 }}
+      refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} />}
+      testID="agent-intent-agents"
+    >
       {unreadableCount > 0 ? (
         <Banner
           appearance="warning"
