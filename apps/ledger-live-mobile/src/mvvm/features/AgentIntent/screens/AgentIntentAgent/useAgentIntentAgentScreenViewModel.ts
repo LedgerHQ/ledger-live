@@ -4,15 +4,16 @@ import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { AgentDetailProps, RemoveAgentAccess } from "@features/flow-agent-intent-agent-detail";
 import { ScreenName } from "~/const";
+import { useRemoveAgentAccessStep } from "../../agents/useRemoveAgentAccessStep";
 import { useAgentSetupPromptActions } from "../../hooks/useAgentSetupPromptActions";
 import { useTrackUsdRates } from "../../hooks/useTrackUsdRates";
 import type { AgentIntentNavigatorParamList } from "../../types";
 
 type Props = NativeStackScreenProps<AgentIntentNavigatorParamList, ScreenName.AgentIntentAgent>;
 
-export function useAgentIntentAgentScreenViewModel(
-  removeAgentAccess?: RemoveAgentAccess,
-): AgentDetailProps {
+export function useAgentIntentAgentScreenViewModel(injectedRemoveAgentAccess?: RemoveAgentAccess) {
+  const removalStep = useRemoveAgentAccessStep();
+  const removeAgentAccess = injectedRemoveAgentAccess ?? removalStep.removeAgentAccess;
   const navigation = useNavigation<Props["navigation"]>();
   const { params } = useRoute<Props["route"]>();
   const trackUsdRates = useTrackUsdRates();
@@ -41,7 +42,7 @@ export function useAgentIntentAgentScreenViewModel(
     [removeAgentAccess, onRemoved],
   );
 
-  return {
+  const detail: AgentDetailProps = {
     agentPubkey: params.agentPubkey,
     onTitleChange,
     onOpenIntent,
@@ -51,4 +52,5 @@ export function useAgentIntentAgentScreenViewModel(
     trackUsdRates,
     headerHeight,
   };
+  return { detail, deviceStep: removalStep.deviceStep };
 }

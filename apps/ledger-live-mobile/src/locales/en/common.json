@@ -12913,6 +12913,10 @@
         "confirm": "This agent never had access to my accounts"
       },
       "removingAccess": "Removing this agent’s access…",
+      "accountAccessProgress": {
+        "title": "Removing account access",
+        "description": "This can take a few minutes. Keep the app open."
+      },
       "finish": {
         "withAccountAccess": "Your agent’s read access to your accounts and its Agent Intent access have been removed. Tap “Finish removal” to delete its profile.",
         "withoutAccountAccess": "Your agent’s Agent Intent access has been removed. Tap “Finish removal” to delete its profile.",

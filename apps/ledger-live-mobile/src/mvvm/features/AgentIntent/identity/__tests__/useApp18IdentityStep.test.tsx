@@ -509,7 +509,7 @@ describe("useApp18IdentityStep", () => {
       const { state } = rendered.result.current;
       expect(state.status === "device-step" && state.step !== first.intent).toBe(true);
     });
-    act(() => onUserCancel?.());
+    act(() => onUserCancel?.(null));
 
     expect(rendered.result.current.state).toMatchObject({ status: "device-step" });
     await expect(first.started).resolves.toBeUndefined();
@@ -525,7 +525,7 @@ describe("useApp18IdentityStep", () => {
       await runJob(intent);
       await started;
     });
-    act(() => onUserCancel?.());
+    act(() => onUserCancel?.(null));
 
     expect(rendered.result.current.state).toMatchObject({ status: "ready" });
   });

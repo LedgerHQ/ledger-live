@@ -26,6 +26,7 @@ type LedgerSyncDeviceCall<Input, Result> = (params: {
   deviceId: string;
   input: Input;
   callbacks: TrustchainDeviceCallbacks;
+  connection: DeviceConnectionResult;
 }) => Promise<Result>;
 
 type JobSubscriber = Subscriber<LedgerSyncJobState>;
@@ -150,7 +151,13 @@ export function createLedgerSyncJob<Input extends LedgerSyncJobInput, Result>(
 
         subscriber.next(PENDING);
         (async () =>
-          call({ sdk, deviceId: deviceConnectionResult.compatDeviceId, input, callbacks }))().then(
+          call({
+            sdk,
+            deviceId: deviceConnectionResult.compatDeviceId,
+            input,
+            callbacks,
+            connection: deviceConnectionResult,
+          }))().then(
           result => {
             if (!isLatestRun()) return;
             if (subscriber.closed) {
