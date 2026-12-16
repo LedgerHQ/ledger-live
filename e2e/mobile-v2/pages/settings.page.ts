@@ -3,7 +3,7 @@ import { step } from "@wdio/allure-reporter";
 
 export class SettingsPage {
   // components
-  private readonly helpSettingsButton = byId("help-settings-card");
+  private readonly helpSettingsButton = byId("help-settings-card-title");
 
   // steps
   async navigateToHelpSettings() {
