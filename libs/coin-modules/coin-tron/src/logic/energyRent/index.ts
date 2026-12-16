@@ -11,19 +11,27 @@ import {
 import {
   ENERGY_RENT_PAYMENT_MAX_EXPIRY_MS,
   ENERGY_RENT_PAYMENT_MAX_FEE_LIMIT,
+  ENERGY_RENT_PAYMENT_MIN_TIME_LEFT_MS,
   ENERGY_RENT_POLL_INTERVAL_MS,
   ENERGY_RENT_POLL_MAX_CONSECUTIVE_ERRORS,
   ENERGY_RENT_POLL_TIMEOUT_MS,
+  RENT_PAYMENT_SIZE,
   TRONIFY_PAY_ASSET,
+  TRX_UNIT,
   parseRentPayCoin,
   payAssetBaseUnits,
   type RentPayCoin,
 } from "../constants";
 import { getTronifyConfig } from "../../network/tronify";
-import { decode58Check } from "../../network/format";
-import { getTronAccountNetwork } from "../../network";
+import { decode58Check, encode58Check } from "../../network/format";
+import { fetchTronAccount, getTronAccountNetwork } from "../../network";
 import { abiDecodeTrc20Transfer, type Trc20TransferData } from "../../network/utils";
-import { decodeTransaction, isCanonicalTriggerSmartContractTx } from "../utils";
+import {
+  decodeTransaction,
+  isCanonicalTransferContractTx,
+  isCanonicalTriggerSmartContractTx,
+  signedTxBandwidth,
+} from "../utils";
 import { maxRentBaseUnits, tronifyPaymentAddresses } from "./paymentPolicy";
 import { tronifyProvider } from "./tronify";
 import type {
@@ -79,6 +87,14 @@ const rejected = (rule: string, message: string, fields?: Record<string, unknown
 
 type ApprovedCost = { amount: BigNumber; payCoin: RentPayCoin };
 
+const PLAIN_DECIMAL = /^\d+(\.\d+)?$/;
+
+function trxPriceInSun(payCoinAmt: unknown): BigNumber | null {
+  if (typeof payCoinAmt !== "string" || !PLAIN_DECIMAL.test(payCoinAmt)) return null;
+  const sun = new BigNumber(payCoinAmt).shiftedBy(TRX_UNIT.magnitude);
+  return sun.isInteger() ? sun : null;
+}
+
 // The ceiling and its coin code bind the order to the fee approved on Review.
 function approvedCost({ maxPayCoinAmt, maxPayCoinCode, payCoin }: EnergyRentRequest): ApprovedCost {
   // No coin code with a ceiling fails closed: an amount alone can't rule out a cheaper-denomination underprice.
@@ -112,6 +128,12 @@ function assertOrderWithinApprovedCost(
     );
   }
 
+  if (approved.payCoin === "TRX" && trxPriceInSun(order.payCoinAmt) === null) {
+    throw rejected(
+      "ceiling",
+      "Cannot verify energy-rent cost: the order's TRX price is not a whole number of sun",
+    );
+  }
   const charged = new BigNumber(order.payCoinAmt);
   // Unparseable/negative payCoinAmt must fail, not silently compare false.
   if (!charged.isFinite() || charged.isNegative()) {
@@ -143,9 +165,14 @@ function decodeStrictTrc20Transfer(data: unknown): Trc20TransferData | null {
 type DecodedContract = {
   type?: string;
   Permission_id?: number;
+  provider?: string;
+  ContractName?: string;
   parameter?: {
+    type_url?: string;
     value?: {
       owner_address?: string;
+      to_address?: string;
+      amount?: number;
       contract_address?: string;
       data?: string;
       call_value?: number;
@@ -255,12 +282,24 @@ function assertPaymentWindow(rawData: Record<string, unknown>): number {
   return expiration;
 }
 
+function assertSignedByPayer(ownerAddress: string | undefined, request: EnergyRentRequest): void {
+  // decode58Check and the decoder both yield lower-case 0x41-prefixed hex, so compare directly.
+  if ((ownerAddress ?? "").toLowerCase() !== decode58Check(request.payerAddress).toLowerCase()) {
+    throw rejected(
+      "owner",
+      "Energy-rent payment is signed from a different owner than the approved payer",
+    );
+  }
+}
+
+type PaymentLimits = { payees: ReadonlySet<string>; cap: BigNumber };
+
 // Verifies the signed bytes themselves (not just provider-declared payCoinAmt/payCoinCode) match the
 // approved USDT transfer — otherwise the device could sign a payment other than what was approved.
-async function assertSignableTransferMatchesRequest(
+async function assertSignableUsdtPayment(
   request: EnergyRentRequest,
   order: EnergyRentOrder,
-  limits: { payees: ReadonlySet<string>; cap: BigNumber },
+  limits: PaymentLimits,
 ): Promise<number> {
   // The caller may approve any coin code; only a USDT payment can be decoded and bounded here.
   if (String(order.payCoinCode).toUpperCase() !== TRONIFY_PAY_ASSET.unit.code) {
@@ -285,14 +324,7 @@ async function assertSignableTransferMatchesRequest(
   assertNoExtraFields(rawData, contracts[0]);
 
   const value = contracts[0].parameter?.value ?? {};
-  // decode58Check and the decoder both yield lower-case 0x41-prefixed hex, so compare directly.
-  const signedOwner = (value.owner_address ?? "").toLowerCase();
-  if (signedOwner !== decode58Check(request.payerAddress).toLowerCase()) {
-    throw rejected(
-      "owner",
-      "Energy-rent payment is signed from a different owner than the approved payer",
-    );
-  }
+  assertSignedByPayer(value.owner_address, request);
   const calledContract = (value.contract_address ?? "").toLowerCase();
   if (calledContract !== decode58Check(TRONIFY_PAY_ASSET.assetReference).toLowerCase()) {
     throw rejected("contract", "Energy-rent payment calls a contract other than USDT");
@@ -319,6 +351,124 @@ async function assertSignableTransferMatchesRequest(
   return assertPaymentWindow(rawData);
 }
 
+const TRX_TRANSFER_TYPE_URL = "type.googleapis.com/protocol.TransferContract";
+const REF_BLOCK_BYTES_HEX_LENGTH = 4;
+const REF_BLOCK_HASH_HEX_LENGTH = 16;
+
+function assertPlainTrxTransferFields(
+  rawData: Record<string, unknown>,
+  contract: DecodedContract,
+): void {
+  if (rawData.fee_limit !== undefined && rawData.fee_limit !== 0) {
+    throw rejected(
+      "feeLimit",
+      `Energy-rent TRX payment carries fee_limit ${JSON.stringify(rawData.fee_limit)}`,
+    );
+  }
+  if (contract.provider !== undefined || contract.ContractName !== undefined) {
+    throw rejected("contractFields", "Energy-rent payment carries a contract provider or name");
+  }
+  const { ref_block_num, ref_block_bytes, ref_block_hash } = rawData;
+  if (
+    ref_block_num !== undefined ||
+    typeof ref_block_bytes !== "string" ||
+    ref_block_bytes.length !== REF_BLOCK_BYTES_HEX_LENGTH ||
+    typeof ref_block_hash !== "string" ||
+    ref_block_hash.length !== REF_BLOCK_HASH_HEX_LENGTH
+  ) {
+    throw rejected("reference", "Energy-rent payment carries a non-standard block reference");
+  }
+}
+
+function assertTrxAmount(amount: unknown, order: EnergyRentOrder, cap: BigNumber): void {
+  if (typeof amount !== "number" || !Number.isSafeInteger(amount) || amount <= 0) {
+    throw rejected("amount", `Energy-rent payment moves ${String(amount)} sun`);
+  }
+  const price = trxPriceInSun(order.payCoinAmt);
+  if (!price?.isEqualTo(amount)) {
+    throw rejected(
+      "amount",
+      `Energy-rent payment moves ${amount} sun, not the order's ${String(order.payCoinAmt)} TRX`,
+    );
+  }
+  if (price.isGreaterThan(cap)) {
+    throw rejected(
+      "cap",
+      `Energy-rent payment moves ${amount} sun, above the ${cap.toFixed()} cap`,
+    );
+  }
+}
+
+// Paying an address that does not exist yet also charges the account-creation fee.
+async function assertPayeeActive(
+  logger: Logger,
+  config: TronCoinConfig,
+  payee: string,
+): Promise<void> {
+  const [account] = await fetchTronAccount(logger, config, encode58Check(payee));
+  if (typeof account?.address !== "string" || account.address.toLowerCase() !== payee) {
+    throw rejected("payeeInactive", "Energy-rent payment goes to an address not active on chain");
+  }
+}
+
+async function assertSignableTrxPayment(
+  logger: Logger,
+  config: TronCoinConfig,
+  request: EnergyRentRequest,
+  order: EnergyRentOrder,
+  limits: PaymentLimits,
+): Promise<number> {
+  const { contracts, rawData } = await decodePayment(order);
+  const contract = contracts[0];
+  if (contracts.length !== 1 || contract?.type !== "TransferContract") {
+    const shape =
+      contracts.length === 1 ? String(contract?.type) : `${contracts.length} contract(s)`;
+    throw rejected(
+      "shape",
+      `Energy-rent payment must be a single TRX transfer, but the signed bytes carry ${shape}`,
+    );
+  }
+  if (contract.parameter?.type_url !== TRX_TRANSFER_TYPE_URL) {
+    throw rejected(
+      "typeUrl",
+      `Energy-rent payment declares its transfer as ${String(contract.parameter?.type_url)}`,
+    );
+  }
+  if (!isCanonicalTransferContractTx(order.transaction.raw_data_hex)) {
+    throw rejected("encoding", "Energy-rent payment carries bytes the decoder does not read");
+  }
+  assertNoExtraFields(rawData, contract);
+  assertPlainTrxTransferFields(rawData, contract);
+
+  const value = contract.parameter.value ?? {};
+  assertSignedByPayer(value.owner_address, request);
+  const payee = (value.to_address ?? "").toLowerCase();
+  if (!limits.payees.has(payee)) {
+    throw rejected("payee", "Energy-rent payment goes to an address Tronify does not list");
+  }
+  assertTrxAmount(value.amount, order, limits.cap);
+
+  const bandwidth = signedTxBandwidth(order.transaction.raw_data_hex);
+  if (bandwidth > RENT_PAYMENT_SIZE.TRX) {
+    throw rejected(
+      "bandwidth",
+      `Energy-rent payment uses ${bandwidth} bandwidth, above the ${RENT_PAYMENT_SIZE.TRX} priced`,
+    );
+  }
+
+  await assertPayeeActive(logger, config, payee);
+
+  const expiration = assertPaymentWindow(rawData);
+  const timeLeft = expiration - Date.now();
+  if (timeLeft < ENERGY_RENT_PAYMENT_MIN_TIME_LEFT_MS) {
+    throw rejected(
+      "expiration",
+      `Energy-rent payment expires in ${timeLeft} ms, less than the ${ENERGY_RENT_PAYMENT_MIN_TIME_LEFT_MS} ms needed to sign and upload it`,
+    );
+  }
+  return expiration;
+}
+
 export async function craftEnergyRentTransaction(
   logger: Logger,
   config: TronCoinConfig,
@@ -335,7 +485,10 @@ export async function craftEnergyRentTransaction(
     const order = await getEnergyProvider(config).createOrder(logger, config, request);
     orderId = order.orderId;
     assertOrderWithinApprovedCost(approved, order, limits.cap);
-    const paymentExpiresAt = await assertSignableTransferMatchesRequest(request, order, limits);
+    const paymentExpiresAt =
+      approved.payCoin === "TRX"
+        ? await assertSignableTrxPayment(logger, config, request, order, limits)
+        : await assertSignableUsdtPayment(request, order, limits);
     return { ...order, paymentExpiresAt };
   } catch (error) {
     // Flags payments refused before signing; a failed Tronify call carries no rule.

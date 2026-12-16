@@ -20,7 +20,8 @@ export function getEnergyRentSignaturePayload(transaction: EnergyRentUnsignedTra
   toSign: string;
   paymentTxId: string;
 } {
-  return { toSign: transaction.raw_data_hex, paymentTxId: transaction.txID };
+  const toSign = transaction.raw_data_hex;
+  return { toSign, paymentTxId: tronTxIdFromRawDataHex(toSign) };
 }
 
 /**
