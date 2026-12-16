@@ -29597,6 +29597,10 @@ importers:
         version: '@typescript/typescript6@6.0.2'
 
   shared/linking:
+    dependencies:
+      expo-web-browser:
+        specifier: 57.0.3
+        version: 57.0.3(expo@57.0.31(patch_hash=62f975e2ca3b0c350e037a7e7669b062419a9af43768a42dcc6f234368ea58ff)(c60246650d8412bb42ef5fff41628484))(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))
     devDependencies:
       '@jest/globals':
         specifier: 'catalog:'

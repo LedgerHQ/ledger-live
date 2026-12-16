@@ -249,7 +249,9 @@ describe("useAssetDetailAboutViewModel", () => {
         page: "Asset",
         asset: "bitcoin",
       });
-      expect(mockOpenLink).toHaveBeenCalledWith("https://bitcoin.org");
+      expect(mockOpenLink).toHaveBeenCalledWith("https://bitcoin.org", {
+        inApp: { enableBarCollapsing: true, showTitle: true, enableDefaultShareMenuItem: true },
+      });
     });
   });
 
@@ -308,6 +310,8 @@ describe("useAssetDetailAboutViewModel", () => {
 
     result.current.onOpenLink("website", "https://bitcoin.org");
 
-    expect(mockOpenLink).toHaveBeenCalledWith("https://bitcoin.org");
+    expect(mockOpenLink).toHaveBeenCalledWith("https://bitcoin.org", {
+      inApp: { enableBarCollapsing: true, showTitle: true, enableDefaultShareMenuItem: true },
+    });
   });
 });
