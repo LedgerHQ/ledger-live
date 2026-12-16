@@ -23,9 +23,31 @@ import { useDestroyLedgerSync } from "../hooks/useDestroyLedgerSync";
 import { useLedgerSyncMembers } from "../hooks/useLedgerSyncMembers";
 import { useLedgerSyncPairingHost } from "../hooks/useLedgerSyncPairingHost";
 import { useRestoreKeyRing } from "../hooks/useRestoreKeyRing";
+import type { LedgerSyncCloudSyncPort } from "../types";
 import { ledgerSyncApi, membersArgOf, statusArgOf } from "./api";
+import { startLedgerSyncOperation } from "./operation";
 
 afterEach(() => jest.useRealTimers());
+
+function destroyArg(
+  store: ReturnType<typeof renderStore>,
+  client: KeyRingClient,
+  cloudSync: LedgerSyncCloudSyncPort = { destroy: jest.fn().mockResolvedValue(undefined) },
+) {
+  return {
+    client,
+    cloudSync,
+    getOperation: (() => {
+      const operation = startLedgerSyncOperation(store.getState());
+      return () => operation;
+    })(),
+    memory: {
+      isCloudSyncDeleted: () => false,
+      rememberCloudSyncDeleted: jest.fn(),
+      forget: jest.fn(),
+    },
+  };
+}
 
 function restoreArg(store: ReturnType<typeof renderStore>, client: KeyRingClient) {
   return { client, retry: true, getSession: () => selectKeyRingSession(store.getState()) };
@@ -188,7 +210,9 @@ describe("ledgerSyncApi aborted requests", () => {
               ledgerSyncApi.endpoints.restoreKeyRing.initiate(restoreArg(store, client)),
             )
           : store.dispatch(
-              ledgerSyncApi.endpoints.destroyLedgerSync.initiate({ client, cloudSync }),
+              ledgerSyncApi.endpoints.destroyLedgerSync.initiate(
+                destroyArg(store, client, cloudSync),
+              ),
             );
       request.abort();
       const result = await request;
@@ -205,12 +229,7 @@ describe("ledgerSyncApi offline requests", () => {
     restoreKeyRing: (store: ReturnType<typeof renderStore>, client: KeyRingClient) =>
       store.dispatch(ledgerSyncApi.endpoints.restoreKeyRing.initiate(restoreArg(store, client))),
     destroyLedgerSync: (store: ReturnType<typeof renderStore>, client: KeyRingClient) =>
-      store.dispatch(
-        ledgerSyncApi.endpoints.destroyLedgerSync.initiate({
-          client,
-          cloudSync: { destroy: jest.fn().mockResolvedValue(undefined) },
-        }),
-      ),
+      store.dispatch(ledgerSyncApi.endpoints.destroyLedgerSync.initiate(destroyArg(store, client))),
     listLedgerSyncMembers: (store: ReturnType<typeof renderStore>, client: KeyRingClient) =>
       store.dispatch(
         ledgerSyncApi.endpoints.listLedgerSyncMembers.initiate(
@@ -219,9 +238,30 @@ describe("ledgerSyncApi offline requests", () => {
       ),
   };
 
+  it("should delete nothing of a key ring that was replaced while the network was down", async () => {
+    jest.useFakeTimers();
+    const destroy = jest.fn().mockResolvedValue({ treeDestroyed: true });
+    const cloudSync = { destroy: jest.fn().mockResolvedValue(undefined) };
+    const client = fakeKeyRingClient({ getStream: () => fakeStream(), destroy });
+    const store = renderStore();
+    store.dispatch(ledgerSyncApi.internalActions.onOffline());
+    const request = store.dispatch(
+      ledgerSyncApi.endpoints.destroyLedgerSync.initiate(destroyArg(store, client, cloudSync)),
+    );
+    await jest.advanceTimersByTimeAsync(1_000);
+    store.dispatch(resetKeyRingState());
+    store.dispatch(commitKeyRingMemberKey(await mockEnvironmentKeyRingClient().createMemberKey()));
+    store.dispatch(ledgerSyncApi.internalActions.onOnline());
+    await jest.advanceTimersByTimeAsync(1_000);
+    const result = await request;
+
+    expect(result.data).toEqual({ type: "superseded" });
+    expect(cloudSync.destroy).not.toHaveBeenCalled();
+    expect(destroy).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["restoreKeyRing", "restore", newTreeUpdate()],
-    ["destroyLedgerSync", "destroy", { treeDestroyed: true }],
     ["listLedgerSyncMembers", "listMembers", [member("member-1")]],
   ] as const)(
     "should send %s with the session of the key ring that asked, not the one it has when the network is back",

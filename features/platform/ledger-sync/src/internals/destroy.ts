@@ -1,0 +1,159 @@
+import type { Store } from "@reduxjs/toolkit";
+import { walletSyncUpdate } from "@domain/entity-wallet-sync";
+import {
+  isSameKeyRingMember,
+  selectKeyRingSession,
+  type KeyRingClient,
+  type KeyRingSession,
+  type KeyRingStreamRef,
+} from "@features/platform-key-ring";
+import type {
+  LedgerSyncCloudSyncPort,
+  LedgerSyncDestroyOptions,
+  LedgerSyncDestroyOutcome,
+} from "../types";
+import { trackLedgerSyncDeactivated } from "./analytics";
+import type {
+  LedgerSyncBackupDeletion,
+  LedgerSyncDeletionMemory,
+  LedgerSyncDestroyArg,
+} from "./api";
+import {
+  isSameLedgerSyncOperation,
+  startLedgerSyncOperation,
+  type LedgerSyncOperation,
+} from "./operation";
+import { resetLedgerSyncKeyRing } from "./reset";
+import type { LedgerSyncDispatch, LedgerSyncRootState } from "./store";
+
+/** What a deletion acts on: the store it reads the key ring from, and its dispatch. */
+export type DestroyContext = Readonly<{
+  store: Store<LedgerSyncRootState>;
+  dispatch: LedgerSyncDispatch;
+}>;
+
+/** What a deletion asks of the app. */
+export type DestroyRequest = Readonly<{
+  client: KeyRingClient;
+  cloudSync: LedgerSyncCloudSyncPort;
+  /** The mutation of `ledgerSyncApi`, so the hook can show the request state. */
+  deleteBackup: (
+    arg: LedgerSyncDestroyArg,
+  ) => Readonly<{ unwrap: () => Promise<LedgerSyncBackupDeletion> }>;
+  callbacks: Pick<LedgerSyncDestroyOptions, "onBeforeReset" | "onAfterReset" | "onError">;
+}>;
+
+/** Binds the deletion below to the store of the app. */
+export function createDestroyContext(
+  store: Store<LedgerSyncRootState>,
+  dispatch: LedgerSyncDispatch,
+): DestroyContext {
+  return { store, dispatch };
+}
+
+/**
+ * Deletes the Ledger Sync backup, or joins the deletion of this store in flight for the same
+ * client, member and key tree, and resolves how it ended. See `LedgerSyncDestroyOutcome`; a
+ * failure rejects, after `onError`.
+ *
+ * In order: the Cloud Sync data, the membership of the key tree, then, if the key ring still has
+ * the member the deletion started with, `onBeforeReset`, the reset, `ledgersync_deactivated`, the
+ * empty wallet sync state and `onAfterReset`. A callback that throws does not stop these steps:
+ * the first error is thrown once they ran.
+ */
+export function destroyLedgerSyncBackup(
+  context: DestroyContext,
+  request: DestroyRequest,
+): Promise<LedgerSyncDestroyOutcome> {
+  const operation = startLedgerSyncOperation(context.store.getState());
+  const pending = pendingDeletions.get(context.store);
+  if (pending && pending.client === request.client) {
+    if (isSameLedgerSyncOperation(pending.operation, operation)) return pending.outcome;
+  }
+  const outcome = runDeletion(context, request, operation).finally(() => {
+    if (pendingDeletions.get(context.store)?.outcome === outcome) {
+      pendingDeletions.delete(context.store);
+    }
+  });
+  pendingDeletions.set(context.store, { client: request.client, operation, outcome });
+  return outcome;
+}
+
+// The deletion in flight of each store: a second `destroy` of the same member and key tree joins
+// it instead of deleting twice.
+const pendingDeletions = new WeakMap<
+  object,
+  Readonly<{
+    client: KeyRingClient;
+    operation: LedgerSyncOperation;
+    outcome: Promise<LedgerSyncDestroyOutcome>;
+  }>
+>();
+
+// What each store deleted of a deletion that failed half way, until one ends or the member changes.
+const memories = new WeakMap<object, { session: KeyRingSession; streamRef: KeyRingStreamRef }>();
+
+function deletionMemoryOf(store: object): LedgerSyncDeletionMemory {
+  return {
+    isCloudSyncDeleted(session, streamRef) {
+      const remembered = memories.get(store);
+      return (
+        remembered !== undefined &&
+        isSameKeyRingMember(remembered.session, session) &&
+        remembered.streamRef.treeId === streamRef.treeId &&
+        remembered.streamRef.streamPath === streamRef.streamPath
+      );
+    },
+    rememberCloudSyncDeleted(session, streamRef) {
+      memories.set(store, { session, streamRef });
+    },
+    forget() {
+      memories.delete(store);
+    },
+  };
+}
+
+async function runDeletion(
+  { store, dispatch }: DestroyContext,
+  { client, cloudSync, deleteBackup, callbacks }: DestroyRequest,
+  operation: LedgerSyncOperation,
+): Promise<LedgerSyncDestroyOutcome> {
+  let deletion: LedgerSyncBackupDeletion;
+  try {
+    deletion = await deleteBackup({
+      client,
+      cloudSync,
+      getOperation: () => operation,
+      memory: deletionMemoryOf(store),
+    }).unwrap();
+  } catch (error) {
+    callbacks.onError?.();
+    throw error;
+  }
+  if (deletion.type === "no-member-key") return { type: "unavailable", reason: "no-member-key" };
+  if (deletion.type === "superseded") return { type: "superseded", backupDeleted: false };
+
+  const backupDeleted = deletion.type === "deleted";
+  // Only the member must be the same: a key tree stored in between is the one this member left.
+  const { session } = operation;
+  if (!isSameKeyRingMember(selectKeyRingSession(store.getState()), session)) {
+    return { type: "superseded", backupDeleted };
+  }
+  const failures: unknown[] = [];
+  const runCallback = (callback: (() => void) | undefined) => {
+    try {
+      callback?.();
+    } catch (error) {
+      failures.push(error);
+    }
+  };
+  runCallback(callbacks.onBeforeReset);
+  if (!resetLedgerSyncKeyRing(dispatch, session)) return { type: "superseded", backupDeleted };
+  trackLedgerSyncDeactivated();
+  dispatch(walletSyncUpdate({ data: null, version: 0 }));
+  runCallback(callbacks.onAfterReset);
+  if (failures.length > 0) throw failures[0];
+  return deletion.type === "deleted"
+    ? { type: "destroyed", treeDestroyed: deletion.treeDestroyed }
+    : { type: "local-reset" };
+}

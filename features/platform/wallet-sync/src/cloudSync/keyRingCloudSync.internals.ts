@@ -3,6 +3,11 @@ import type { UpdateEvent } from "@shared/cloud-sync";
 export type CloudSyncCallContext = {
   callInFlight: boolean;
   signalInFlight: AbortSignal | undefined;
+  /**
+   * The guard of the `destroy` in flight, if any. The SDK runs one call at a time, so the one
+   * `deleted-data` update that arrives while it is set is the one that `destroy` emits.
+   */
+  deletionGuard: (() => boolean) | undefined;
 };
 
 export type SaveUnderSignal<Data> = (
@@ -11,7 +16,7 @@ export type SaveUnderSignal<Data> = (
 ) => Promise<void>;
 
 export function createCloudSyncCallContext(): CloudSyncCallContext {
-  return { callInFlight: false, signalInFlight: undefined };
+  return { callInFlight: false, signalInFlight: undefined, deletionGuard: undefined };
 }
 
 /** Runs `call` with `signal` as the signal its saves see, released when `call` settles. */
@@ -40,4 +45,33 @@ export function saveUnderSignal<Data>(
   const { signalInFlight } = context;
   if (signalInFlight?.aborted) return Promise.resolve();
   return saveNewUpdate(event, { signal: signalInFlight });
+}
+
+/**
+ * Saves `event` with `save`, unless it is the deletion of a `destroy` whose guard says it was
+ * superseded: an empty document must not replace the one of the key ring that is current.
+ */
+export function saveUnlessDeletionSuperseded<Data>(
+  context: CloudSyncCallContext,
+  event: UpdateEvent<Data>,
+  save: () => Promise<void>,
+): Promise<void> {
+  if (event.type === "deleted-data" && context.deletionGuard?.() === false) {
+    return Promise.resolve();
+  }
+  return save();
+}
+
+/** Runs `destroy` with `shouldSaveDeletion` as the guard of its deletion, dropped when it settles. */
+export async function destroyWithGuard(
+  context: CloudSyncCallContext,
+  shouldSaveDeletion: (() => boolean) | undefined,
+  destroy: () => Promise<void>,
+): Promise<void> {
+  context.deletionGuard = shouldSaveDeletion;
+  try {
+    await destroy();
+  } finally {
+    context.deletionGuard = undefined;
+  }
 }

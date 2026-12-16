@@ -106,22 +106,48 @@ export type KeyRingRefreshOptions = Readonly<{
 /** The Cloud Sync side of `useDestroyLedgerSync`: the app's Cloud Sync client fits it. */
 export type LedgerSyncCloudSyncPort = Pick<KeyRingCloudSync<unknown>, "destroy">;
 
+/** How a `destroy` of `useDestroyLedgerSync` ended, when it did not fail. */
+export type LedgerSyncDestroyOutcome =
+  /**
+   * The Cloud Sync data was deleted and this instance left the key tree, then Ledger Sync was
+   * reset. `treeDestroyed` is true when it was the last member: the key tree is gone, not only
+   * this instance.
+   */
+  | Readonly<{ type: "destroyed"; treeDestroyed: boolean }>
+  /**
+   * This instance had a member key but no key tree: there was nothing to delete remotely, and
+   * Ledger Sync was reset on this instance only.
+   */
+  | Readonly<{ type: "local-reset" }>
+  /** Nothing was done: this instance has no member key yet, so its initialization has not settled. */
+  | Readonly<{ type: "unavailable"; reason: "no-member-key" }>
+  /**
+   * Nothing was reset: Ledger Sync was reset or joined again while `destroy` ran, so the key ring
+   * it deleted the backup of is not the current one. `backupDeleted` tells whether the Cloud Sync
+   * data was deleted and the key tree left before that was noticed.
+   */
+  | Readonly<{ type: "superseded"; backupDeleted: boolean }>;
+
 /** Options of `useDestroyLedgerSync`. */
 export type LedgerSyncDestroyOptions = Readonly<{
   client: KeyRingClient;
   cloudSync: LedgerSyncCloudSyncPort;
-  /** On success, before the key ring reset. */
+  /** Before the key ring reset, when `destroy` resets (`destroyed` and `local-reset`). */
   onBeforeReset?: () => void;
-  /** On success, after the wallet sync state is cleared. */
+  /** After the wallet sync state is cleared, when `destroy` resets. */
   onAfterReset?: () => void;
-  /** On failure. */
+  /** When the deletion fails: `destroy` then rejects. */
   onError?: () => void;
 }>;
 
 /** The deletion of the Ledger Sync backup, as `useDestroyLedgerSync` returns it. */
 export type LedgerSyncDestroy = Readonly<{
-  /** Deletes the Cloud Sync data and leaves the key tree. Rejects on failure. */
-  destroy: () => Promise<void>;
+  /**
+   * Deletes the Cloud Sync data and leaves the key tree, and resolves how it ended. Rejects on
+   * failure, after `onError`: with `LedgerSyncDestroyPartialError` when the Cloud Sync data was
+   * deleted already, which the next `destroy` does not delete again.
+   */
+  destroy: () => Promise<LedgerSyncDestroyOutcome>;
   isPending: boolean;
   error: Error | null;
 }>;

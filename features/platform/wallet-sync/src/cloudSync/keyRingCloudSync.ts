@@ -4,8 +4,10 @@ import type { KeyRingStream } from "@features/platform-key-ring";
 import { streamCloudSyncKey } from "../internals/streamCloudSyncKey";
 import {
   createCloudSyncCallContext,
+  destroyWithGuard,
   runWithSignal,
   saveUnderSignal,
+  saveUnlessDeletionSuperseded,
 } from "./keyRingCloudSync.internals";
 
 /**
@@ -37,7 +39,10 @@ export function createKeyRingCloudSync<Data extends Record<string, unknown>>({
     apiBaseUrl,
     slug,
     getCurrentVersion,
-    saveNewUpdate: event => saveUnderSignal(context, saveNewUpdate, event),
+    saveNewUpdate: event =>
+      saveUnlessDeletionSuperseded(context, event, () =>
+        saveUnderSignal(context, saveNewUpdate, event),
+      ),
   });
   // A stream gives the Cloud Sync key through its tree and path, and the auth through its `withAuth`.
   return {
@@ -51,9 +56,11 @@ export function createKeyRingCloudSync<Data extends Record<string, unknown>>({
         sdk.pull(streamCloudSyncKey(stream), stream.withAuth),
       );
     },
-    destroy(stream) {
+    destroy(stream, { shouldSaveDeletion } = {}) {
       return runWithSignal(context, undefined, () =>
-        sdk.destroy(streamCloudSyncKey(stream), stream.withAuth),
+        destroyWithGuard(context, shouldSaveDeletion, () =>
+          sdk.destroy(streamCloudSyncKey(stream), stream.withAuth),
+        ),
       );
     },
     listenNotifications(stream) {
@@ -79,8 +86,12 @@ export interface KeyRingCloudSync<Data> {
    * When `options.signal` aborts while the call is in flight, the response is not saved.
    */
   pull: (stream: KeyRingStream, options?: KeyRingCallOptions) => Promise<void>;
-  /** Deletes the document on the server, then saves the deletion. */
-  destroy: (stream: KeyRingStream) => Promise<void>;
+  /**
+   * Deletes the document on the server, then saves the deletion, unless `shouldSaveDeletion`
+   * returns false once the server deleted it: the caller's operation was superseded, so an empty
+   * document must not replace the one of the key ring it belongs to now.
+   */
+  destroy: (stream: KeyRingStream, options?: KeyRingCloudSyncDestroyOptions) => Promise<void>;
   /** Emits on each update the server notifies for the document. */
   listenNotifications: (stream: KeyRingStream) => Observable<number>;
 }
@@ -90,6 +101,12 @@ export interface KeyRingCloudSync<Data> {
  * to write, such as a response that arrives late, is dropped.
  */
 export type KeyRingCallOptions = Readonly<{ signal?: AbortSignal }>;
+
+/** Options of `KeyRingCloudSync.destroy`. */
+export type KeyRingCloudSyncDestroyOptions = Readonly<{
+  /** Asked once the server deleted the document, before the deletion is saved locally. */
+  shouldSaveDeletion?: () => boolean;
+}>;
 
 /** Options of `createKeyRingCloudSync`. */
 export type KeyRingCloudSyncParams<Data> = Readonly<{

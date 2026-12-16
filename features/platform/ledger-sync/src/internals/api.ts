@@ -3,6 +3,7 @@ import { defaultSerializeQueryArgs, type QueryCacheKey } from "@reduxjs/toolkit/
 import { createApi, fakeBaseQuery } from "@reduxjs/toolkit/query/react";
 import { selectHasKeyRingMemberKey } from "@domain/entity-key-ring";
 import {
+  hasKeyRingMemberKey,
   isSameKeyRingMember,
   selectKeyRingSession,
   type KeyRingAcceptMembershipRequestOptions,
@@ -13,9 +14,10 @@ import {
   type KeyRingTreeUpdate,
   type KeyRingMember,
 } from "@features/platform-key-ring";
-import { LedgerSyncMembersUnresolvedError } from "../errors";
+import { LedgerSyncDestroyPartialError, LedgerSyncMembersUnresolvedError } from "../errors";
 import type { LedgerSyncCloudSyncPort } from "../types";
 import { clientIdentityOf, type LedgerSyncClientId } from "./clientIdentity";
+import { isLedgerSyncOperationCurrent, type LedgerSyncOperation } from "./operation";
 import type { LedgerSyncDispatch, LedgerSyncRootState } from "./store";
 
 const LEDGER_SYNC_MEMBERS_TAG = "LedgerSyncMembers";
@@ -70,19 +72,10 @@ export const ledgerSyncApi = createApi({
           : settle(() => client.restore(session));
       },
     }),
-    destroyLedgerSync: build.mutation<null, LedgerSyncDestroyArg>({
-      queryFn: async ({ client, cloudSync }, { getState, signal }) => {
-        // Read before the wait: the destroy belongs to the key ring that asked for it.
-        const session = selectKeyRingSession(readRootState(getState()));
+    destroyLedgerSync: build.mutation<LedgerSyncBackupDeletion, LedgerSyncDestroyArg>({
+      queryFn: async (arg, { getState, signal }) => {
         if (!(await whenOnline(getState, signal))) return { error: abortedError() };
-        const destroyed = await settle(async () => {
-          const stream = client.getStream(session);
-          if (!stream) return;
-          await cloudSync.destroy(stream);
-          await client.destroy(session);
-        });
-        // A result RTK Query accepts: `undefined` logs an error in development.
-        return "error" in destroyed ? destroyed : { data: null };
+        return settle(() => deleteBackup(arg, () => readRootState(getState())));
       },
     }),
     /**
@@ -150,6 +143,38 @@ export function dropLedgerSyncMembers() {
   };
 }
 
+/**
+ * Deletes the Cloud Sync data, then leaves the key tree, for the key ring `operation` started on.
+ * Nothing remote runs for a key ring that changed since. A failure to leave the key tree after the
+ * Cloud Sync data was deleted is a `LedgerSyncDestroyPartialError`, and the next attempt, for the
+ * same member and stream, does not delete the Cloud Sync data again.
+ */
+async function deleteBackup(
+  { client, cloudSync, getOperation, memory }: LedgerSyncDestroyArg,
+  readState: () => LedgerSyncRootState,
+): Promise<LedgerSyncBackupDeletion> {
+  const operation = getOperation();
+  const { session } = operation;
+  if (!hasKeyRingMemberKey(session)) return { type: "no-member-key" };
+  if (!isLedgerSyncOperationCurrent(readState(), operation)) return { type: "superseded" };
+  const stream = client.getStream(session);
+  if (!stream) return { type: "no-key-tree" };
+  if (!memory.isCloudSyncDeleted(session, stream.ref)) {
+    await cloudSync.destroy(stream, {
+      // Superseded, the deletion must not empty the wallet state of the key ring that is current.
+      shouldSaveDeletion: () => isLedgerSyncOperationCurrent(readState(), operation),
+    });
+    memory.rememberCloudSyncDeleted(session, stream.ref);
+  }
+  try {
+    const { treeDestroyed } = await client.destroy(session);
+    memory.forget();
+    return { type: "deleted", treeDestroyed };
+  } catch (error) {
+    throw new LedgerSyncDestroyPartialError(error);
+  }
+}
+
 /** Invalidates the members list, which a mounted `useLedgerSyncMembers` fetches again. */
 export function invalidateLedgerSyncMembers() {
   return ledgerSyncApi.util.invalidateTags([LEDGER_SYNC_MEMBERS_TAG]);
@@ -213,9 +238,31 @@ type LedgerSyncRestoreArg = Readonly<{
   retry: boolean;
 }>;
 
-type LedgerSyncDestroyArg = Readonly<{
+/** What the backup deletion did, before `destroy` resets anything. */
+export type LedgerSyncBackupDeletion =
+  /** Both remote operations completed. */
+  | Readonly<{ type: "deleted"; treeDestroyed: boolean }>
+  /** The member has no key tree stream: nothing to delete remotely. */
+  | Readonly<{ type: "no-key-tree" }>
+  /** The member has no member key: nothing was done. */
+  | Readonly<{ type: "no-member-key" }>
+  /** The key ring changed since the operation started, before any remote call: nothing was done. */
+  | Readonly<{ type: "superseded" }>;
+
+/** Remembers, for one store, the Cloud Sync data that was deleted of a deletion that then failed. */
+export type LedgerSyncDeletionMemory = Readonly<{
+  isCloudSyncDeleted: (session: KeyRingSession, streamRef: KeyRingStreamRef) => boolean;
+  rememberCloudSyncDeleted: (session: KeyRingSession, streamRef: KeyRingStreamRef) => void;
+  forget: () => void;
+}>;
+
+/** The backup deletion that `operation` asks for with `client` and `cloudSync`. */
+export type LedgerSyncDestroyArg = Readonly<{
   client: KeyRingClient;
   cloudSync: LedgerSyncCloudSyncPort;
+  /** A function, so the key ring session is not part of the argument the logs and the cache keep. */
+  getOperation: () => LedgerSyncOperation;
+  memory: LedgerSyncDeletionMemory;
 }>;
 
 type LedgerSyncMembershipRequestArg = Readonly<{

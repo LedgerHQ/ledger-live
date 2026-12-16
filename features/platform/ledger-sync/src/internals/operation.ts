@@ -58,3 +58,10 @@ export function acceptLedgerSyncResult<A>(action: A, operation: LedgerSyncOperat
     return dispatch(acceptKeyRingResult(action, operation.session));
   };
 }
+
+/** Whether two operations started on the same member and the same key tree. */
+export function isSameLedgerSyncOperation(a: LedgerSyncOperation, b: LedgerSyncOperation): boolean {
+  return (
+    isSameKeyRingMember(a.session, b.session) && isSameKeyRingTree(a.treeSession, b.treeSession)
+  );
+}

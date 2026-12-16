@@ -2,8 +2,6 @@ import type { Store } from "@reduxjs/toolkit";
 import {
   classifyKeyRingError,
   commitKeyRingTree,
-  isSameKeyRingMember,
-  isSameKeyRingTree,
   type KeyRingClient,
   type KeyRingErrorCategory,
   type KeyRingSession,
@@ -14,6 +12,7 @@ import { errorOf, ledgerSyncApi } from "./api";
 import {
   acceptLedgerSyncResult,
   isLedgerSyncOperationCurrent,
+  isSameLedgerSyncOperation,
   startLedgerSyncOperation,
   type LedgerSyncOperation,
 } from "./operation";
@@ -61,7 +60,7 @@ export function runSharedRestore(
   const operation = startLedgerSyncOperation(context.store.getState(), session);
   const pending = pendingRestores.get(context.store);
   if (pending && pending.client === client && pending.retry === retry) {
-    if (isSameOperation(pending.operation, operation)) return pending.outcome;
+    if (isSameLedgerSyncOperation(pending.operation, operation)) return pending.outcome;
   }
   const generation = (latestRestoreGenerations.get(context.store) ?? 0) + 1;
   latestRestoreGenerations.set(context.store, generation);
@@ -107,12 +106,6 @@ const pendingRestores = new WeakMap<
 // The latest restore started on each store: a restore that a newer one superseded is dropped, even
 // when the newer one finished first. Covers a client replaced in between.
 const latestRestoreGenerations = new WeakMap<object, number>();
-
-function isSameOperation(a: LedgerSyncOperation, b: LedgerSyncOperation): boolean {
-  return (
-    isSameKeyRingMember(a.session, b.session) && isSameKeyRingTree(a.treeSession, b.treeSession)
-  );
-}
 
 async function restoreKeyRing(
   { store, dispatch }: RestoreContext,

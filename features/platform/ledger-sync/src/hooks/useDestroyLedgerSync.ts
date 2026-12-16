@@ -1,20 +1,18 @@
-import { walletSyncUpdate } from "@domain/entity-wallet-sync";
-import {
-  acceptKeyRingResult,
-  isSameKeyRingMember,
-  resetKeyRingState,
-  selectKeyRingSession,
-} from "@features/platform-key-ring";
-import { trackLedgerSyncDeactivated } from "../internals/analytics";
 import type { LedgerSyncDestroy, LedgerSyncDestroyOptions } from "../types";
 import { errorOf, ledgerSyncApi } from "../internals/api";
+import { createDestroyContext, destroyLedgerSyncBackup } from "../internals/destroy";
 import { useLedgerSyncDispatch, useLedgerSyncStore } from "../internals/store";
 
 /**
- * Deletes the Ledger Sync backup: the Cloud Sync data, then this instance from the key tree.
- * Nothing happens without a key tree stream. If the key ring was reset or joined again while it
- * ran, nothing is reset: the new key ring is not wiped. On success, in order: `onBeforeReset`, a new member
- * key, `ledgersync_deactivated`, an empty wallet sync state, `onAfterReset`.
+ * Deletes the Ledger Sync backup: the Cloud Sync data, then this instance from the key tree, and
+ * resolves a `LedgerSyncDestroyOutcome` that tells what happened: `destroyed`, `local-reset` (no
+ * key tree, so nothing remote to delete), `unavailable` (no member key yet, nothing done) or
+ * `superseded` (the key ring was reset or joined again meanwhile: nothing is reset, the new key
+ * ring is not wiped). On `destroyed` and `local-reset`, in order: `onBeforeReset`, a new member
+ * key, `ledgersync_deactivated`, an empty wallet sync state, `onAfterReset`. A failure rejects
+ * after `onError`; one that leaves the Cloud Sync data deleted is a `LedgerSyncDestroyPartialError`
+ * and the next `destroy` resumes without deleting it again. A `destroy` while one is pending for
+ * the same key ring returns its outcome.
  *
  * @example
  * ```ts
@@ -23,7 +21,7 @@ import { useLedgerSyncDispatch, useLedgerSyncStore } from "../internals/store";
  *   cloudSync: useCloudSyncSDK(),
  *   onAfterReset: () => setCurrentStep(Steps.Activation),
  * });
- * await destroy();
+ * const outcome = await destroy();
  * ```
  */
 export function useDestroyLedgerSync({
@@ -37,22 +35,15 @@ export function useDestroyLedgerSync({
   const store = useLedgerSyncStore();
   const [deleteBackup, deletion] = ledgerSyncApi.endpoints.destroyLedgerSync.useMutation();
 
-  async function destroy() {
-    const startSession = selectKeyRingSession(store.getState());
-    try {
-      await deleteBackup({ client, cloudSync }).unwrap();
-    } catch (error) {
-      onError?.();
-      throw error;
-    }
-    if (!isSameKeyRingMember(selectKeyRingSession(store.getState()), startSession)) return;
-    onBeforeReset?.();
-    const isReset = dispatch(acceptKeyRingResult(resetKeyRingState(), startSession));
-    if (!isReset) return;
-    trackLedgerSyncDeactivated();
-    dispatch(walletSyncUpdate({ data: null, version: 0 }));
-    onAfterReset?.();
-  }
-
-  return { destroy, isPending: deletion.isLoading, error: errorOf(deletion.error) };
+  return {
+    destroy: () =>
+      destroyLedgerSyncBackup(createDestroyContext(store, dispatch), {
+        client,
+        cloudSync,
+        deleteBackup,
+        callbacks: { onBeforeReset, onAfterReset, onError },
+      }),
+    isPending: deletion.isLoading,
+    error: errorOf(deletion.error),
+  };
 }

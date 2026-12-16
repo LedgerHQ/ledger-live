@@ -10,6 +10,21 @@ export class LedgerSyncMembersUnresolvedError extends Error {
   }
 }
 
+/**
+ * The Cloud Sync data was deleted, but this instance could not leave the key tree: the backup is
+ * half deleted. `destroy` again resumes at the key tree without deleting the Cloud Sync data a
+ * second time. The failure of the key ring is its `cause`.
+ */
+export class LedgerSyncDestroyPartialError extends Error {
+  override name = "LedgerSyncDestroyPartialError";
+  readonly cloudSyncDeleted = true;
+  constructor(cause: unknown) {
+    super("The Cloud Sync data was deleted, but this instance could not leave the key tree", {
+      cause,
+    });
+  }
+}
+
 // The key as that library printed it: JSON, with the keys of plain objects sorted.
 function hashQueryKey(queryKey: readonly unknown[]): string {
   return JSON.stringify(queryKey, (_, value: unknown) =>
