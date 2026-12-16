@@ -70,7 +70,9 @@ test("Enable password lock", async ({ page, userdataFile }) => {
 
   await test.step("I lost my password", async () => {
     await lockscreenPage.lostPassword();
-    await expect.soft(modal.container).toHaveScreenshot("lockscreen-reset-app-modal.png");
+    await expect
+      .soft(lockscreenPage.hardResetDialog)
+      .toHaveScreenshot("lockscreen-reset-app-modal.png");
     await passwordlockModal.clickCancel();
   });
 

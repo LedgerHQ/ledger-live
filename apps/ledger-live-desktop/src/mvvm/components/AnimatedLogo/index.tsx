@@ -5,9 +5,11 @@ import { useAnimationData } from "./useAnimationData";
 
 interface AnimatedLogoProps {
   readonly collapsed: boolean;
+  readonly width?: number;
+  readonly height?: number;
 }
 
-export function AnimatedLogo({ collapsed }: AnimatedLogoProps) {
+export function AnimatedLogo({ collapsed, width = 100, height = 35 }: AnimatedLogoProps) {
   const prevCollapsed = useRef(collapsed);
   const [playing, setPlaying] = useState(false);
   const isPlaywright = !!getEnv("PLAYWRIGHT_RUN");
@@ -35,7 +37,7 @@ export function AnimatedLogo({ collapsed }: AnimatedLogoProps) {
       autoPlay={false}
       paused={isPlaywright || !playing}
       onComplete={handleComplete}
-      style={{ flexShrink: 0, width: 100, height: 35 }}
+      style={{ flexShrink: 0, width, height }}
     />
   );
 }

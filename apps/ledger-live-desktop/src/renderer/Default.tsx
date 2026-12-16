@@ -11,7 +11,7 @@ import { cn } from "LLD/utils/cn";
 import { useListenToHidDevices } from "./hooks/useListenToHidDevices";
 import ExportLogsButton from "~/renderer/components/ExportLogsButton";
 import Idler from "~/renderer/components/Idler";
-import IsUnlocked from "~/renderer/components/IsUnlocked";
+import { AppLockGate } from "LLD/features/AppLock";
 import AppRegionDrag from "~/renderer/components/AppRegionDrag";
 import IsNewVersion from "~/renderer/components/IsNewVersion";
 import IsSystemLanguageAvailable from "~/renderer/components/IsSystemLanguageAvailable";
@@ -428,7 +428,7 @@ export default function Default() {
       {process.platform === "darwin" ? <AppRegionDrag /> : null}
       <AppAvailability>
         <AppVersionBlocker>
-          <IsUnlocked>
+          <AppLockGate>
             <BridgeSyncProvider>
               <WalletSyncProvider>
                 <ContextMenuWrapper>
@@ -501,7 +501,7 @@ export default function Default() {
                 </ContextMenuWrapper>
               </WalletSyncProvider>
             </BridgeSyncProvider>
-          </IsUnlocked>
+          </AppLockGate>
         </AppVersionBlocker>
       </AppAvailability>
 

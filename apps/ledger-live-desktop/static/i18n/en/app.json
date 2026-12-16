@@ -160,7 +160,7 @@
       "title": "Welcome back",
       "description": "Enter your password to continue",
       "inputPlaceholder": "Type your password",
-      "lostPassword": "I lost my password"
+      "forgotPassword": "Forgot your password?"
     },
     "sync": {
       "syncing": "Synchronizing...",
