@@ -6,6 +6,7 @@ const bitcoin = getCryptoCurrencyById("bitcoin");
 const aleo = getCryptoCurrencyById("aleo");
 const canton = getCryptoCurrencyById("canton_network");
 const concordium = getCryptoCurrencyById("concordium");
+const hedera = getCryptoCurrencyById("hedera");
 
 const flag = (excludedCurrencyIds: string[], enabled = true) =>
   withFlagOverrides({ addAccountDeviceIntent: { enabled, params: { excludedCurrencyIds } } });
@@ -36,6 +37,7 @@ describe("useIsAddAccountOnExecutor", () => {
     ["aleo", aleo],
     ["canton_network", canton],
     ["concordium", concordium],
+    ["hedera", hedera],
   ])("keeps %s on its own add account flow, even when it is not excluded", (_, currency) => {
     expect(isOnExecutor(flag([]))(currency)).toBe(false);
   });
