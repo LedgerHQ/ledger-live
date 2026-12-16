@@ -10,14 +10,21 @@ import {
   sendPairingDigits,
   type PairingJoinLatest,
 } from "../internals/pairingJoin";
-import { useLedgerSyncDispatch, useLedgerSyncSelector } from "../internals/store";
+import { startLedgerSyncOperation } from "../internals/operation";
+import {
+  useLedgerSyncDispatch,
+  useLedgerSyncSelector,
+  useLedgerSyncStore,
+} from "../internals/store";
 
 /**
  * Joins the key tree of the instance whose QR code was scanned: asks for the digits it shows,
  * then stores the key tree. A failure `onFailure` does not handle is thrown again.
  *
  * A pairing outlives renders: when it ends, `onJoinSucceeded` and `onJoinFailed` read the options
- * and the membership of the latest render, not those it started with.
+ * and the membership of the latest render, not those it started with. It also belongs to the
+ * member and the key tree it started on: once Ledger Sync was reset, or another key tree was
+ * stored, its result is dropped, success or failure, and `start` resolves undefined.
  *
  * @example
  * ```ts
@@ -35,14 +42,15 @@ export function useLedgerSyncPairingJoin(
   options: LedgerSyncPairingJoinOptions,
 ): LedgerSyncPairingJoin {
   const dispatch = useLedgerSyncDispatch();
+  const store = useLedgerSyncStore();
   const isMember = useLedgerSyncSelector(selectIsKeyRingMember);
   const [digitsCount, setDigitsCount] = useState<number | null>(null);
   const [input, setInput] = useState<string | null>(null);
   const submitDigits = useRef<((digits: string) => void) | null>(null);
   const latest = useRef<PairingJoinLatest>({ options, isMember });
   const contextOfPairing = useCallback(
-    () => createPairingJoinContext(dispatch, setDigitsCount, setInput, submitDigits, latest),
-    [dispatch],
+    () => createPairingJoinContext(store, dispatch, setDigitsCount, setInput, submitDigits, latest),
+    [store, dispatch],
   );
 
   useEffect(() => {
@@ -53,19 +61,20 @@ export function useLedgerSyncPairingJoin(
     async (scannedUrl: string, session: KeyRingSession): Promise<true | undefined> => {
       const { client, memberName } = latest.current.options;
       const context = contextOfPairing();
+      // The key ring the pairing belongs to: its result is dropped once it changed.
+      const operation = startLedgerSyncOperation(store.getState(), session);
       try {
         const tree = await client.requestMembership(session, {
           memberName,
           scannedUrl,
           onRequestPairingCode: (config, submit) => onPairingCodeRequested(context, config, submit),
         });
-        onJoinSucceeded(context, tree);
-        return true;
+        return onJoinSucceeded(context, operation, tree) ? true : undefined;
       } catch (e) {
-        return onJoinFailed(context, e);
+        return onJoinFailed(context, operation, e);
       }
     },
-    [contextOfPairing],
+    [store, contextOfPairing],
   );
 
   const sendDigits = useCallback(

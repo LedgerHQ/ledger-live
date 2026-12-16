@@ -1,13 +1,20 @@
+/**
+ * @jest-environment jsdom
+ */
+import { selectKeyRingTreeId } from "@domain/entity-key-ring";
 import {
   KeyRingError,
   KeyRingPairingClosedError,
+  commitKeyRingMemberKey,
   commitKeyRingTree,
+  resetKeyRingState,
   type KeyRingTreeUpdate,
 } from "@features/platform-key-ring";
 import type { LedgerSyncPairingHostOptions } from "../types";
 import { flushAnalytics, listenToAnalytics, stopAnalytics } from "../__tests__/analytics";
-import { newTreeUpdate } from "../__tests__/fixtures";
-import { invalidateLedgerSyncMembers } from "./api";
+import { mockEnvironmentKeyRingClient, newTreeUpdate } from "../__tests__/fixtures";
+import { renderLedgerSyncHook } from "../__tests__/harness";
+import { startLedgerSyncOperation } from "./operation";
 import {
   MIN_TIME_TO_REFRESH,
   createPairingHostContext,
@@ -33,15 +40,13 @@ function setup(
     onFailure: jest.fn(),
     ...overrides,
   } as unknown as LedgerSyncPairingHostOptions;
-  const dispatch = jest.fn((action: unknown) => {
-    sequence.push(`dispatch:${(action as { type: string }).type}`);
-    return action;
-  });
+  const { store } = renderLedgerSyncHook(() => null, { sequence });
+  const operation = startLedgerSyncOperation(store.getState());
   const setUrl = jest.fn((url: string | null) => sequence.push(`setUrl:${url}`));
   const start = jest.fn();
   const latest: { current: PairingHostLatest } = { current: { options, isMember, start } };
-  const context = createPairingHostContext(dispatch as never, setUrl, latest);
-  return { context, options, dispatch, setUrl, start, latest, sequence };
+  const context = createPairingHostContext(store, store.dispatch, setUrl, latest);
+  return { context, operation, options, store, setUrl, start, latest, sequence };
 }
 
 afterEach(stopAnalytics);
@@ -65,9 +70,9 @@ describe("onPairingSucceeded", () => {
     [
       "before-members-refresh",
       [
-        "dispatch:trustchain/keyRingTreeSet",
+        "trustchain/keyRingTreeSet",
         "onPaired",
-        "dispatch:ledgerSyncApi/invalidateTags",
+        "ledgerSyncApi/invalidateTags",
         "setUrl:null",
         "onDigitsCleared",
       ],
@@ -75,21 +80,20 @@ describe("onPairingSucceeded", () => {
     [
       "after-members-refresh",
       [
-        "dispatch:trustchain/keyRingTreeSet",
-        "dispatch:ledgerSyncApi/invalidateTags",
+        "trustchain/keyRingTreeSet",
+        "ledgerSyncApi/invalidateTags",
         "onPaired",
         "setUrl:null",
         "onDigitsCleared",
       ],
     ],
   ] as const)("should store the key tree, then notify the app %s", (notifyPaired, expected) => {
-    const { context, sequence, dispatch } = setup({ notifyPaired });
+    const { context, operation, sequence, store } = setup({ notifyPaired });
 
-    onPairingSucceeded(context, tree);
+    onPairingSucceeded(context, operation, tree);
 
     expect(sequence).toEqual(expected);
-    expect(dispatch).toHaveBeenNthCalledWith(1, commitKeyRingTree(tree));
-    expect(dispatch).toHaveBeenNthCalledWith(2, invalidateLedgerSyncMembers());
+    expect(selectKeyRingTreeId(store.getState())).toBe("paired-root");
   });
 
   it("should track the activation of a first key tree only", async () => {
@@ -97,8 +101,8 @@ describe("onPairingSucceeded", () => {
     const first = setup({}, { isMember: false });
     const joined = setup({}, { isMember: true });
 
-    onPairingSucceeded(first.context, tree);
-    onPairingSucceeded(joined.context, tree);
+    onPairingSucceeded(first.context, first.operation, tree);
+    onPairingSucceeded(joined.context, joined.operation, tree);
 
     await flushAnalytics();
     expect(vendor).toHaveBeenCalledTimes(1);
@@ -107,14 +111,14 @@ describe("onPairingSucceeded", () => {
 
   it("should notify the app without storing anything when there is no key tree", async () => {
     const vendor = listenToAnalytics();
-    const { context, sequence } = setup({}, { isMember: false });
+    const { context, operation, sequence } = setup({}, { isMember: false });
 
-    onPairingSucceeded(context, null);
+    onPairingSucceeded(context, operation, null);
 
     await flushAnalytics();
     expect(sequence).toEqual([
       "onPaired",
-      "dispatch:ledgerSyncApi/invalidateTags",
+      "ledgerSyncApi/invalidateTags",
       "setUrl:null",
       "onDigitsCleared",
     ]);
@@ -124,10 +128,11 @@ describe("onPairingSucceeded", () => {
 
 describe("onPairingFailed", () => {
   it("should start a new pairing when the channel closed after 30 seconds", () => {
-    const { context, options, start } = setup();
+    const { context, operation, options, start } = setup();
 
     onPairingFailed(
       context,
+      operation,
       new KeyRingPairingClosedError("closed", { elapsedMs: MIN_TIME_TO_REFRESH }),
     );
 
@@ -139,19 +144,19 @@ describe("onPairingFailed", () => {
     ["sooner", { elapsedMs: MIN_TIME_TO_REFRESH - 1 }],
     ["after an unknown time", undefined],
   ])("should neither restart nor report a channel closed %s", (_label, closedOptions) => {
-    const { context, options, start } = setup();
+    const { context, operation, options, start } = setup();
 
-    onPairingFailed(context, new KeyRingPairingClosedError("closed", closedOptions));
+    onPairingFailed(context, operation, new KeyRingPairingClosedError("closed", closedOptions));
 
     expect(start).not.toHaveBeenCalled();
     expect(options.onFailure).not.toHaveBeenCalled();
   });
 
   it("should report a key ring error with its category and the latest start", () => {
-    const { context, options, start } = setup();
+    const { context, operation, options, start } = setup();
     const error = new KeyRingError("pairing-protocol");
 
-    onPairingFailed(context, error);
+    onPairingFailed(context, operation, error);
 
     expect(options.onFailure).toHaveBeenCalledWith({
       category: "pairing-protocol",
@@ -161,12 +166,87 @@ describe("onPairingFailed", () => {
   });
 
   it("should report an error that is not a key ring error without a category", () => {
-    const { context, options, start } = setup();
+    const { context, operation, options, start } = setup();
     const error = new Error("boom");
 
-    onPairingFailed(context, error);
+    onPairingFailed(context, operation, error);
 
     expect(options.onFailure).toHaveBeenCalledWith({ category: undefined, error, restart: start });
     expect(start).not.toHaveBeenCalled();
   });
+});
+
+describe("a pairing the key ring left behind", () => {
+  const tree: KeyRingTreeUpdate = newTreeUpdate("paired-root");
+  const changes = [
+    [
+      "Ledger Sync was reset",
+      (store: ReturnType<typeof setup>["store"]) => store.dispatch(resetKeyRingState()),
+    ],
+    [
+      "a new member key replaced the member",
+      async (store: ReturnType<typeof setup>["store"]) => {
+        store.dispatch(resetKeyRingState());
+        store.dispatch(
+          commitKeyRingMemberKey(await mockEnvironmentKeyRingClient().createMemberKey()),
+        );
+      },
+    ],
+    [
+      "another key tree was stored",
+      (store: ReturnType<typeof setup>["store"]) =>
+        store.dispatch(commitKeyRingTree(newTreeUpdate("rotated-root"))),
+    ],
+  ] as const;
+
+  it.each(changes)("should do nothing of a success once %s", async (_, change) => {
+    const vendor = listenToAnalytics();
+    const { context, operation, options, sequence, store, setUrl } = setup({}, { isMember: false });
+    await change(store);
+    const treeIdBefore = selectKeyRingTreeId(store.getState());
+    sequence.length = 0;
+
+    onPairingSucceeded(context, operation, tree);
+
+    expect(selectKeyRingTreeId(store.getState())).toBe(treeIdBefore);
+    expect(sequence).toEqual([]);
+    expect(options.onPaired).not.toHaveBeenCalled();
+    expect(options.onDigitsCleared).not.toHaveBeenCalled();
+    expect(setUrl).not.toHaveBeenCalled();
+    await flushAnalytics();
+    expect(vendor).not.toHaveBeenCalled();
+  });
+
+  it.each(changes)(
+    "should do nothing of a success without a key tree once %s",
+    async (_, change) => {
+      const { context, operation, options, sequence, store, setUrl } = setup();
+      await change(store);
+      sequence.length = 0;
+
+      onPairingSucceeded(context, operation, null);
+
+      expect(sequence).toEqual([]);
+      expect(options.onPaired).not.toHaveBeenCalled();
+      expect(setUrl).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(changes)(
+    "should ignore a late failure once %s, its restart and its report",
+    async (_, change) => {
+      const { context, operation, options, start, store } = setup();
+      await change(store);
+
+      onPairingFailed(
+        context,
+        operation,
+        new KeyRingPairingClosedError("closed", { elapsedMs: MIN_TIME_TO_REFRESH }),
+      );
+      onPairingFailed(context, operation, new KeyRingError("pairing-protocol"));
+
+      expect(start).not.toHaveBeenCalled();
+      expect(options.onFailure).not.toHaveBeenCalled();
+    },
+  );
 });

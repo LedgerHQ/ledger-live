@@ -6,6 +6,8 @@ import { selectKeyRingTreeId } from "@domain/entity-key-ring";
 import { mockKeyRingState } from "@domain/entity-key-ring/slice.mock";
 import {
   KeyRingError,
+  commitKeyRingTree,
+  resetKeyRingState,
   selectKeyRingSession,
   type KeyRingRequestMembershipOptions,
   type KeyRingSession,
@@ -14,7 +16,7 @@ import {
 import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
 import type { LedgerSyncPairingJoinOptions } from "../types";
 import { flushAnalytics, listenToAnalytics, stopAnalytics } from "../__tests__/analytics";
-import { newTreeUpdate } from "../__tests__/fixtures";
+import { deferred, newTreeUpdate } from "../__tests__/fixtures";
 import { renderLedgerSyncHook } from "../__tests__/harness";
 import { useLedgerSyncPairingJoin } from "./useLedgerSyncPairingJoin";
 
@@ -141,5 +143,102 @@ describe("useLedgerSyncPairingJoin", () => {
   it("should send nothing before the pairing asks for digits", () => {
     const { result } = renderJoin(jest.fn());
     expect(result.current.sendDigits("123")).toBe(true);
+  });
+
+  describe("when Ledger Sync is reset while the pairing runs", () => {
+    it("should drop its key tree, resolve undefined and call no success callback or tracking", async () => {
+      const held = deferred<KeyRingTreeUpdate | null>();
+      const requestMembership = jest.fn<ReturnType<JoinPairing>, Parameters<JoinPairing>>(
+        () => held.promise,
+      );
+      const { result, store, onJoined, vendor } = renderJoin(requestMembership);
+      let outcome: true | undefined = true;
+      let pending: Promise<true | undefined> = Promise.resolve(undefined);
+      act(() => {
+        pending = result.current.start("url", selectKeyRingSession(store.getState()));
+      });
+      act(() => {
+        store.dispatch(resetKeyRingState());
+      });
+
+      await act(async () => {
+        held.resolve(newTreeUpdate("joined-root"));
+        outcome = await pending;
+      });
+
+      expect(outcome).toBeUndefined();
+      expect(selectKeyRingTreeId(store.getState())).not.toBe("joined-root");
+      expect(onJoined).not.toHaveBeenCalled();
+      await flushAnalytics();
+      expect(vendor).not.toHaveBeenCalled();
+    });
+
+    it("should resolve undefined for a pairing that ended without a key tree", async () => {
+      const held = deferred<KeyRingTreeUpdate | null>();
+      const { result, store, onJoined } = renderJoin(
+        jest.fn<ReturnType<JoinPairing>, Parameters<JoinPairing>>(() => held.promise),
+      );
+      let outcome: true | undefined = true;
+      let pending: Promise<true | undefined> = Promise.resolve(undefined);
+      act(() => {
+        pending = result.current.start("url", selectKeyRingSession(store.getState()));
+      });
+      act(() => {
+        store.dispatch(resetKeyRingState());
+      });
+
+      await act(async () => {
+        held.resolve(null);
+        outcome = await pending;
+      });
+
+      expect(outcome).toBeUndefined();
+      expect(onJoined).not.toHaveBeenCalled();
+    });
+
+    it("should swallow its late failure: the app is not asked to handle it, nothing is thrown", async () => {
+      const held = deferred<KeyRingTreeUpdate | null>();
+      const { result, store, onFailure } = renderJoin(
+        jest.fn<ReturnType<JoinPairing>, Parameters<JoinPairing>>(() => held.promise),
+      );
+      let outcome: true | undefined = true;
+      let pending: Promise<true | undefined> = Promise.resolve(undefined);
+      act(() => {
+        pending = result.current.start("url", selectKeyRingSession(store.getState()));
+      });
+      act(() => {
+        store.dispatch(resetKeyRingState());
+      });
+
+      await act(async () => {
+        held.reject(new Error("late"));
+        outcome = await pending;
+      });
+
+      expect(outcome).toBeUndefined();
+      expect(onFailure).not.toHaveBeenCalled();
+    });
+  });
+
+  it("should drop the key tree of a pairing that another key tree replaced while it ran", async () => {
+    const held = deferred<KeyRingTreeUpdate | null>();
+    const { result, store, onJoined } = renderJoin(
+      jest.fn<ReturnType<JoinPairing>, Parameters<JoinPairing>>(() => held.promise),
+    );
+    let pending: Promise<true | undefined> = Promise.resolve(undefined);
+    act(() => {
+      pending = result.current.start("url", selectKeyRingSession(store.getState()));
+    });
+    act(() => {
+      store.dispatch(commitKeyRingTree(newTreeUpdate("rotated-root")));
+    });
+
+    await act(async () => {
+      held.resolve(newTreeUpdate("joined-root"));
+      await pending;
+    });
+
+    expect(selectKeyRingTreeId(store.getState())).toBe("rotated-root");
+    expect(onJoined).not.toHaveBeenCalled();
   });
 });

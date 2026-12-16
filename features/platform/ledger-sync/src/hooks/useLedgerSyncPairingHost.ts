@@ -13,7 +13,12 @@ import {
   onPairingSucceeded,
   type PairingHostLatest,
 } from "../internals/pairingHost";
-import { useLedgerSyncDispatch, useLedgerSyncSelector } from "../internals/store";
+import { startLedgerSyncOperation } from "../internals/operation";
+import {
+  useLedgerSyncDispatch,
+  useLedgerSyncSelector,
+  useLedgerSyncStore,
+} from "../internals/store";
 
 /**
  * Hosts a QR code pairing: shows a QR code another instance scans, then the digits it must type,
@@ -22,7 +27,9 @@ import { useLedgerSyncDispatch, useLedgerSyncSelector } from "../internals/store
  * its steps in the callbacks.
  *
  * A pairing outlives renders: when it ends, `onPairingSucceeded` and `onPairingFailed` read the
- * options, the membership and the `start` of the latest render, not those it started with.
+ * options, the membership and the `start` of the latest render, not those it started with. It also
+ * belongs to the member and the key tree it started on: once Ledger Sync was reset, or another key
+ * tree was stored, its result is dropped, success or failure, and no callback runs.
  *
  * @example
  * ```ts
@@ -46,6 +53,7 @@ export function useLedgerSyncPairingHost(
 ): LedgerSyncPairingHost {
   const { startBinding } = options;
   const dispatch = useLedgerSyncDispatch();
+  const store = useLedgerSyncStore();
   const session = useLedgerSyncSelector(selectKeyRingSession);
   const memberKeySession = useLedgerSyncSelector(selectKeyRingSession, isSameKeyRingMember);
   const isMember = useLedgerSyncSelector(selectIsKeyRingMember);
@@ -58,7 +66,12 @@ export function useLedgerSyncPairingHost(
   const start = useCallback(() => {
     if (!hasKeyRingMemberKey(startSession)) return;
     const { options: current } = latest.current;
-    const context = createPairingHostContext(dispatch, setUrl, latest);
+    const context = createPairingHostContext(store, dispatch, setUrl, latest);
+    // The key ring the pairing belongs to: its result is dropped once it changed.
+    const operation = startLedgerSyncOperation(
+      store.getState(),
+      startBinding === "session" ? startSession : undefined,
+    );
 
     void acceptMembershipRequest({
       client: current.client,
@@ -69,10 +82,13 @@ export function useLedgerSyncPairingHost(
         onDisplayDigits: current.onDisplayDigits,
       }),
     }).then(result => {
-      if ("data" in result) onPairingSucceeded(context, result.data ?? null);
-      else onPairingFailed(context, errorOf(result.error) ?? new Error("The pairing failed"));
+      if ("data" in result) onPairingSucceeded(context, operation, result.data ?? null);
+      else {
+        const error = errorOf(result.error) ?? new Error("The pairing failed");
+        onPairingFailed(context, operation, error);
+      }
     });
-  }, [dispatch, acceptMembershipRequest, startSession, startBinding]);
+  }, [store, dispatch, acceptMembershipRequest, startSession, startBinding]);
 
   useEffect(() => {
     latest.current = { options, isMember, start };

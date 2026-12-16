@@ -9,6 +9,7 @@ import {
   KeyRingError,
   KeyRingPairingClosedError,
   commitKeyRingTree,
+  resetKeyRingState,
   selectKeyRingSession,
   type KeyRingAcceptMembershipRequestOptions,
   type KeyRingSession,
@@ -17,7 +18,7 @@ import {
 import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
 import type { LedgerSyncPairingHostOptions } from "../types";
 import { flushAnalytics, listenToAnalytics, stopAnalytics } from "../__tests__/analytics";
-import { newTreeUpdate } from "../__tests__/fixtures";
+import { deferred, newTreeUpdate } from "../__tests__/fixtures";
 import { renderLedgerSyncHook } from "../__tests__/harness";
 import { useLedgerSyncPairingHost } from "./useLedgerSyncPairingHost";
 
@@ -275,5 +276,81 @@ describe("useLedgerSyncPairingHost", () => {
     await act(() => new Promise(resolve => setTimeout(resolve, 100)));
     expect(acceptMembershipRequest).toHaveBeenCalledTimes(1);
     expect(result.current.isLoading).toBe(true);
+  });
+
+  describe("when Ledger Sync is reset while the pairing runs", () => {
+    it("should drop its key tree and call no success callback or tracking", async () => {
+      const held = deferred<KeyRingTreeUpdate | null>();
+      const acceptMembershipRequest = pairingThat(() => held.promise);
+      const { result, store, onPaired, onDigitsCleared, vendor } = renderHost(
+        acceptMembershipRequest,
+        {},
+        NOT_MEMBER,
+      );
+      act(() => result.current.start());
+      act(() => {
+        store.dispatch(resetKeyRingState());
+      });
+
+      await act(async () => {
+        held.resolve(newTreeUpdate("paired-root"));
+        await held.promise;
+      });
+
+      expect(selectKeyRingTreeId(store.getState())).not.toBe("paired-root");
+      expect(onPaired).not.toHaveBeenCalled();
+      expect(onDigitsCleared).not.toHaveBeenCalled();
+      await flushAnalytics();
+      expect(vendor).not.toHaveBeenCalled();
+    });
+
+    it("should call no success callback when it ended without a key tree", async () => {
+      const held = deferred<KeyRingTreeUpdate | null>();
+      const { result, store, onPaired } = renderHost(pairingThat(() => held.promise));
+      act(() => result.current.start());
+      act(() => {
+        store.dispatch(resetKeyRingState());
+      });
+
+      await act(async () => {
+        held.resolve(null);
+        await held.promise;
+      });
+
+      expect(onPaired).not.toHaveBeenCalled();
+    });
+
+    it("should ignore its late failure: no report, no restart", async () => {
+      const held = deferred<KeyRingTreeUpdate | null>();
+      const { result, store, onFailure } = renderHost(pairingThat(() => held.promise));
+      act(() => result.current.start());
+      act(() => {
+        store.dispatch(resetKeyRingState());
+      });
+
+      await act(async () => {
+        held.reject(new KeyRingError("pairing-protocol"));
+        await held.promise.catch(() => undefined);
+      });
+
+      expect(onFailure).not.toHaveBeenCalled();
+    });
+  });
+
+  it("should drop the key tree of a pairing that another key tree replaced while it ran", async () => {
+    const held = deferred<KeyRingTreeUpdate | null>();
+    const { result, store, onPaired } = renderHost(pairingThat(() => held.promise));
+    act(() => result.current.start());
+    act(() => {
+      store.dispatch(commitKeyRingTree(newTreeUpdate("rotated-root")));
+    });
+
+    await act(async () => {
+      held.resolve(newTreeUpdate("paired-root"));
+      await held.promise;
+    });
+
+    expect(selectKeyRingTreeId(store.getState())).toBe("rotated-root");
+    expect(onPaired).not.toHaveBeenCalled();
   });
 });

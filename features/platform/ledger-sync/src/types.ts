@@ -210,7 +210,8 @@ export type LedgerSyncPairingJoin = Readonly<{
   setInput: (input: string | null) => void;
   /**
    * Joins the key tree of the scanned host. Resolves true on success, undefined on a failure
-   * `onFailure` handled.
+   * `onFailure` handled, or when Ledger Sync was reset or another key tree was stored since it
+   * started: that pairing is dropped.
    */
   start: (scannedUrl: string, session: KeyRingSession) => Promise<true | undefined>;
   /** Sends the typed digits to the pairing. */

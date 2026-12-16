@@ -1,11 +1,19 @@
+/**
+ * @jest-environment jsdom
+ */
+import { selectKeyRingTreeId } from "@domain/entity-key-ring";
 import {
+  commitKeyRingMemberKey,
   commitKeyRingTree,
   KeyRingError,
+  resetKeyRingState,
   type KeyRingTreeUpdate,
 } from "@features/platform-key-ring";
 import type { LedgerSyncPairingJoinOptions } from "../types";
 import { flushAnalytics, listenToAnalytics, stopAnalytics } from "../__tests__/analytics";
-import { newTreeUpdate } from "../__tests__/fixtures";
+import { mockEnvironmentKeyRingClient, newTreeUpdate } from "../__tests__/fixtures";
+import { renderLedgerSyncHook } from "../__tests__/harness";
+import { startLedgerSyncOperation } from "./operation";
 import {
   createPairingJoinContext,
   onJoinFailed,
@@ -28,19 +36,31 @@ function setup(
     onFailure: jest.fn(() => false),
     ...overrides,
   } as unknown as LedgerSyncPairingJoinOptions;
-  const dispatch = jest.fn();
+  const { store } = renderLedgerSyncHook(() => null);
+  const operation = startLedgerSyncOperation(store.getState());
   const setDigitsCount = jest.fn((count: number | null) => sequence.push(`digits:${count}`));
   const setInput = jest.fn((input: string | null) => sequence.push(`input:${input}`));
   const submitDigits: { current: ((digits: string) => void) | null } = { current: null };
   const latest: { current: PairingJoinLatest } = { current: { options, isMember } };
   const context = createPairingJoinContext(
-    dispatch as never,
+    store,
+    store.dispatch,
     setDigitsCount,
     setInput,
     submitDigits,
     latest,
   );
-  return { context, options, dispatch, setDigitsCount, setInput, submitDigits, latest, sequence };
+  return {
+    context,
+    operation,
+    options,
+    store,
+    setDigitsCount,
+    setInput,
+    submitDigits,
+    latest,
+    sequence,
+  };
 }
 
 afterEach(stopAnalytics);
@@ -88,12 +108,12 @@ describe("onJoinSucceeded", () => {
   const tree: KeyRingTreeUpdate = newTreeUpdate("joined-root");
 
   it("should store the key tree, clear the digits state, then tell the app", () => {
-    const { context, dispatch, sequence, submitDigits } = setup();
+    const { context, operation, store, sequence, submitDigits } = setup();
     submitDigits.current = jest.fn();
 
-    onJoinSucceeded(context, tree);
+    expect(onJoinSucceeded(context, operation, tree)).toBe(true);
 
-    expect(dispatch).toHaveBeenCalledWith(commitKeyRingTree(tree));
+    expect(selectKeyRingTreeId(store.getState())).toBe("joined-root");
     expect(sequence).toEqual(["digits:null", "input:null", "onJoined"]);
     expect(submitDigits.current).toBeNull();
   });
@@ -103,8 +123,8 @@ describe("onJoinSucceeded", () => {
     const first = setup({}, { isMember: false });
     const joined = setup({}, { isMember: true });
 
-    onJoinSucceeded(first.context, tree);
-    onJoinSucceeded(joined.context, tree);
+    onJoinSucceeded(first.context, first.operation, tree);
+    onJoinSucceeded(joined.context, joined.operation, tree);
 
     await flushAnalytics();
     expect(vendor).toHaveBeenCalledTimes(1);
@@ -113,12 +133,13 @@ describe("onJoinSucceeded", () => {
 
   it("should tell the app without storing anything when there is no key tree", async () => {
     const vendor = listenToAnalytics();
-    const { context, dispatch, sequence } = setup();
+    const { context, operation, store, sequence } = setup();
+    const treeIdBefore = selectKeyRingTreeId(store.getState());
 
-    onJoinSucceeded(context, null);
+    expect(onJoinSucceeded(context, operation, null)).toBe(true);
 
     await flushAnalytics();
-    expect(dispatch).not.toHaveBeenCalled();
+    expect(selectKeyRingTreeId(store.getState())).toBe(treeIdBefore);
     expect(sequence).toEqual(["digits:null", "input:null", "onJoined"]);
     expect(vendor).not.toHaveBeenCalled();
   });
@@ -127,18 +148,80 @@ describe("onJoinSucceeded", () => {
 describe("onJoinFailed", () => {
   it("should return undefined when the app handles the failure", () => {
     const onFailure = jest.fn(() => true);
-    const { context, options } = setup({ onFailure });
+    const { context, operation, options } = setup({ onFailure });
     const error = new KeyRingError("pairing-invalid-qr-code");
 
-    expect(onJoinFailed(context, error)).toBeUndefined();
+    expect(onJoinFailed(context, operation, error)).toBeUndefined();
     expect(options.onFailure).toHaveBeenCalledWith(error);
     expect(options.onJoined).not.toHaveBeenCalled();
   });
 
   it("should throw again a failure the app does not handle", () => {
-    const { context } = setup();
+    const { context, operation } = setup();
     const error = new Error("boom");
 
-    expect(() => onJoinFailed(context, error)).toThrow(error);
+    expect(() => onJoinFailed(context, operation, error)).toThrow(error);
   });
+});
+
+describe("a pairing the key ring left behind", () => {
+  const tree: KeyRingTreeUpdate = newTreeUpdate("joined-root");
+  type Setup = ReturnType<typeof setup>;
+  const changes = [
+    ["Ledger Sync was reset", (store: Setup["store"]) => store.dispatch(resetKeyRingState())],
+    [
+      "a new member key replaced the member",
+      async (store: Setup["store"]) => {
+        store.dispatch(resetKeyRingState());
+        store.dispatch(
+          commitKeyRingMemberKey(await mockEnvironmentKeyRingClient().createMemberKey()),
+        );
+      },
+    ],
+    [
+      "another key tree was stored",
+      (store: Setup["store"]) => store.dispatch(commitKeyRingTree(newTreeUpdate("rotated-root"))),
+    ],
+  ] as const;
+
+  it.each(changes)("should do nothing of a success once %s", async (_, change) => {
+    const vendor = listenToAnalytics();
+    const { context, operation, options, sequence, store, submitDigits } = setup();
+    submitDigits.current = jest.fn();
+    await change(store);
+    const treeIdBefore = selectKeyRingTreeId(store.getState());
+
+    expect(onJoinSucceeded(context, operation, tree)).toBe(false);
+
+    expect(selectKeyRingTreeId(store.getState())).toBe(treeIdBefore);
+    expect(sequence).toEqual([]);
+    expect(options.onJoined).not.toHaveBeenCalled();
+    expect(submitDigits.current).not.toBeNull();
+    await flushAnalytics();
+    expect(vendor).not.toHaveBeenCalled();
+  });
+
+  it.each(changes)(
+    "should do nothing of a success without a key tree once %s",
+    async (_, change) => {
+      const { context, operation, options, store } = setup();
+      await change(store);
+
+      expect(onJoinSucceeded(context, operation, null)).toBe(false);
+
+      expect(options.onJoined).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(changes)(
+    "should swallow a late failure once %s, handled by the app or not",
+    async (_, change) => {
+      const { context, operation, options, store } = setup();
+      await change(store);
+
+      expect(onJoinFailed(context, operation, new Error("late"))).toBeUndefined();
+
+      expect(options.onFailure).not.toHaveBeenCalled();
+    },
+  );
 });
