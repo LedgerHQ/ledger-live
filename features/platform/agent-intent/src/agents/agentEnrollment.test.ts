@@ -485,6 +485,18 @@ describe("createAgentEnrollment", () => {
       expect(profiles.update).not.toHaveBeenCalled();
     });
 
+    it("should save the name and description the user edited", async () => {
+      const { enrollment, profiles, request } = setup();
+
+      await enrollment.saveProfile({ name: "Savings bot", description: "Saves monthly." });
+
+      expect(profiles.create).toHaveBeenCalledWith(request.publicKey, {
+        name: "Savings bot",
+        description: "Saves monthly.",
+        source: request.source,
+      });
+    });
+
     it("should update the profile of a recovered agent", async () => {
       const { enrollment, profiles } = setup(recoveryRequest("root-1"));
 

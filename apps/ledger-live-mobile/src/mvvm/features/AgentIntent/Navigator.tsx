@@ -24,6 +24,12 @@ const Stack = createLumenNativeStackNavigator<AgentIntentNavigatorParamList>();
 
 const withoutBackButton = { renderLeading: () => null };
 
+const transparentHeader = {
+  headerShown: true,
+  headerTransparent: true,
+  headerStyle: { backgroundColor: "transparent" },
+} as const;
+
 function AgentIntentStack({ isTabRoot = false }: Readonly<{ isTabRoot?: boolean }>) {
   const { t } = useTranslation();
   const { theme } = useLumenTheme();
@@ -49,12 +55,7 @@ function AgentIntentStack({ isTabRoot = false }: Readonly<{ isTabRoot?: boolean 
       <Stack.Screen
         name={ScreenName.AgentIntentAgent}
         component={AgentIntentAgentScreen}
-        options={({ route }) => ({
-          headerShown: true,
-          headerTransparent: true,
-          headerStyle: { backgroundColor: "transparent" },
-          title: route.params.name ?? "",
-        })}
+        options={({ route }) => ({ ...transparentHeader, title: route.params.name ?? "" })}
       />
       <Stack.Screen
         name={ScreenName.AgentIntentAgentHistory}
@@ -74,7 +75,7 @@ function AgentIntentStack({ isTabRoot = false }: Readonly<{ isTabRoot?: boolean 
       <Stack.Screen
         name={ScreenName.AgentIntentEnrollment}
         component={AgentIntentEnrollmentScreen}
-        options={{ headerShown: true, title: "" }}
+        options={{ ...transparentHeader, title: "" }}
       />
     </Stack.Navigator>
   );

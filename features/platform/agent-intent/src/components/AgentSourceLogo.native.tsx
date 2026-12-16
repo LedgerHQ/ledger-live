@@ -6,9 +6,9 @@ import { useTheme } from "@ledgerhq/lumen-ui-rnative/styles";
 import { Apps } from "@ledgerhq/lumen-ui-rnative/symbols";
 import { AGENT_SOURCE_LOGOS } from "./agentSourceLogos";
 
-const APP_ICON_RADIUS = 4;
+const APP_ICON_RADIUS = { 16: 4, 20: 4, 40: 9 } as const;
 
-type AgentSourceLogoProps = Readonly<{ source: string; size: 16 | 20 }>;
+type AgentSourceLogoProps = Readonly<{ source: string; size: keyof typeof APP_ICON_RADIUS }>;
 
 export function AgentSourceLogo({ source, size }: AgentSourceLogoProps) {
   const { theme } = useTheme();
@@ -35,7 +35,7 @@ export function AgentSourceLogo({ source, size }: AgentSourceLogoProps) {
         width: size,
         height: size,
         overflow: "hidden",
-        borderRadius: logo.kind === "app-icon" ? APP_ICON_RADIUS : 0,
+        borderRadius: logo.kind === "app-icon" ? APP_ICON_RADIUS[size] : 0,
       }}
       testID={`agent-intent-source-logo-${source}`}
     >

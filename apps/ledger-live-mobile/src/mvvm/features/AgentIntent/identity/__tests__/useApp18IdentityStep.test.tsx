@@ -342,7 +342,7 @@ describe("useApp18IdentityStep", () => {
       await runJob(intent);
       await started;
     });
-    act(() => onUserCancel?.());
+    act(() => onUserCancel?.(null));
 
     expect(rendered.result.current.state).toMatchObject({ status: "ready" });
   });

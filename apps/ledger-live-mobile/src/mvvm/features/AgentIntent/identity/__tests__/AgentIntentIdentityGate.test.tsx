@@ -56,7 +56,7 @@ describe("AgentIntentIdentityGate", () => {
 
     expect(screen.queryByText("agents list")).toBeNull();
     await user.press(screen.getByText("Try again"));
-    await user.press(screen.getByText("Not now"));
+    await user.press(screen.getByRole("button", { name: "Close" }));
 
     expect(start).toHaveBeenCalledTimes(2);
     expect(onLeave).toHaveBeenCalledTimes(1);

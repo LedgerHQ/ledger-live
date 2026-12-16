@@ -12,12 +12,23 @@ export function useRemoveAgentAccessStep() {
     if (!access.hasIdentity) return undefined;
     return async ({ agentPublicKey, withoutAccountAccess }) => {
       const identity = access.identity();
-      return runOnDevice(session =>
-        removeAgentAccessOnDevice(
-          { store: access.identityStore(), session, app16: access.app16Membership(session) },
+      return runOnDevice((session, progress) => {
+        const app16 = access.app16Membership(session);
+        return removeAgentAccessOnDevice(
+          {
+            store: access.identityStore(),
+            session,
+            app16: {
+              ...app16,
+              removeMember: memberPublicKey =>
+                progress.during("removing-account-access", () =>
+                  app16.removeMember(memberPublicKey),
+                ),
+            },
+          },
           { identity, agentPublicKey, withoutAccountAccess },
-        ),
-      );
+        );
+      });
     };
   }, [access, runOnDevice]);
 

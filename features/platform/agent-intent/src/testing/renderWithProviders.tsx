@@ -26,11 +26,84 @@ const RESOURCES = {
         hub: {
           register: "Register a new agent",
           empty: {
-            title: "Add your first agent",
+            title: "Use your agents in Ledger Wallet",
             description: "Ensure your agent never moves your funds without your approval.",
+            intro:
+              "Let your agent analyze your portfolio, prepare swaps and pay invoices. Nothing moves until you approve it on your Ledger.",
             copy: "Copy prompt",
             copyHint: "Copy and paste this prompt to your agent chat.",
             howItWorks: "See how it works",
+            showMore: "Show more",
+            showLess: "Show less",
+            examples: {
+              title: "What your agent can do in Ledger Wallet",
+              description:
+                "Once it’s connected, copy a prompt and paste it into your agent’s chat.",
+              copy: "Copy the {{title}} prompt",
+              readOnly: "Read-only",
+              needsApproval: "Needs approval",
+              analyzePortfolio: {
+                title: "Analyze my portfolio",
+                prompt:
+                  "Analyze my portfolio allocation, flag any asset I’m overexposed to, explain what changed in the last 90 days, and total fees I paid in that period.",
+              },
+              swapOnPriceMove: {
+                title: "Prepare a swap on a price move",
+                prompt:
+                  "Watch [asset]. If its price moves [up/down] by more than [percent], prepare a swap of [percent] to [asset] I can review in Ledger Agent Intent.",
+              },
+              recurringBuy: {
+                title: "Prepare a recurring buy",
+                prompt:
+                  "Every [day/week], prepare a swap of [amount] from my stablecoins to [asset] for me to review in Ledger Agent Intent. Don’t prepare a new one while the last is unreviewed.",
+              },
+              topUpPayShAgent: {
+                title: "Top up my pay.sh agent",
+                prompt:
+                  "If my pay.sh agent wallet balance on Solana drops below [amount] [asset], propose a [amount] [asset] top-up from my Ledger account via Ledger Agent Intent.",
+              },
+              payInvoices: {
+                title: "Pay my invoices",
+                prompt:
+                  "When an invoice arrives in my inbox, prepare the payment in [asset] via Ledger Agent Intent. Include the sender and invoice number so I can double-check.",
+              },
+              buyGiftCard: {
+                title: "Buy a gift card",
+                prompt:
+                  "Get me a $[amount] Amazon gift card on Bitrefill or CoinGate and propose the payment in [asset] via Ledger Agent Intent.",
+              },
+            },
+            guide: {
+              title: "How it works",
+              description: "Your AI agent proposes. Your Ledger device protects.",
+              approval: {
+                title: "Agent proposes. You decide",
+                description: "Nothing executes without your approval on your Ledger device.",
+              },
+              threats: {
+                title: "Threats flagged before you sign",
+                description: "Transactions on supported chains are scanned for risks.",
+              },
+              registeredAgents: {
+                title: "Onboard agents with Ledger security",
+                description: "You only receive proposals from your registered agent.",
+              },
+              securityModel: "Ledger Agent Intent security model",
+              ledgerSync: {
+                title: "Ledger Agent Intent relies on Ledger Sync",
+                description:
+                  "Ledger Agent Intent uses Ledger Sync to securely retrieve your crypto accounts.",
+                activated: {
+                  title: "Already activated Ledger Sync?",
+                  description: "You're ready to go!",
+                },
+                firstTime: {
+                  title: "First time using Ledger Sync?",
+                  description:
+                    "You'll be guided through a one-time setup that takes just a few minutes.",
+                },
+              },
+            },
           },
           agentSubtitle: "{{source}} · Active since {{date}}",
           unreadable_one: "{{count}} agent could not be displayed.",
@@ -39,30 +112,36 @@ const RESOURCES = {
         enrollment: {
           newTitle: "New agent",
           recoverTitle: "Recover agent",
-          pending: "Pending your approval",
-          role: "Role",
           cannotDo: {
-            title: "What this agent cannot do",
-            funds: "Agent cannot move your funds without your signature.",
-            keys: "Agent cannot access your private keys.",
+            title: "This agent cannot",
+            funds: "Move your funds without your approval",
+            keys: "Access your private keys",
           },
-          agentId: "Agent ID: {{id}}",
+          canDo: {
+            title: "This agent can",
+            accounts: "View synced accounts",
+            intents: "Push intent for your verification",
+          },
+          agentId: "Agent ID",
+          agentIdInfo: "About the agent ID",
+          generatedByAgent: "Generated by agent",
+          edit: "Edit",
+          editDescription: "Edit role description",
+          editProfile: {
+            nameTitle: "Agent name",
+            descriptionTitle: "Role description",
+            save: "Save",
+            cancel: "Cancel",
+          },
           agentIdDescription:
-            "This is your agent's unique cryptographic identity. Every proposal is authenticated against this ID, ensuring only your agent can send you proposals.",
-          accounts: {
-            title: "Accounts shared with the agent",
-            description:
-              "Your agent can see your Ledger Sync accounts, so it can propose payments from them. You still sign every payment on your Ledger.",
-          },
+            "When you approve, your agent's ID is registered by your Ledger device, ensuring only your agent can send you proposals. A unique cryptographic identity created during onboarding. It appears on every proposal to verify its authenticity.",
           disclaimer:
             "Any AI agent used in connection with Ledger Agent Intent is a third-party tool and is not provided, operated, or endorsed by Ledger. Ledger provides no recommendations on the use of any AI agent.",
-          nextSteps: "Next steps:",
+          intentPath: "Intent path",
           proposedBy: "Proposed by",
           approveStep: "Approve or reject adding agent",
           recoverStep: "Review and approve agent",
           deviceAction: "Device action",
-          approveDescription:
-            "When you approve, your agent's ID is registered by your Ledger device, ensuring only your agent can send you proposals.",
           recoverDescription:
             "Approving restores this existing agent key in its dedicated trust chain scope. It can then propose payments from the listed wallets - you still sign every payment on your Ledger.",
           review: "Review",
@@ -77,9 +156,9 @@ const RESOURCES = {
             description: "Make sure its enroll command is still running, then approve again.",
           },
           declined: {
-            title: "Declined on your Ledger",
-            description: "Reject this agent, or try again to approve it.",
-            recoveryDescription: "Reject this recovery, or try again to recover the agent.",
+            title: "Rejected on Ledger device",
+            description: "You have rejected adding this agent on your Ledger device.",
+            recoveryDescription: "You have rejected recovering this agent on your Ledger device.",
           },
           failed: {
             expired: "This request has expired. Start again from your agent.",
@@ -122,8 +201,8 @@ const RESOURCES = {
               incomplete: "This enrollment link is incomplete. Ask your agent for a new link.",
               unsupportedKey:
                 "This enrollment link has an agent key Ledger Wallet can't add. Ask your agent for a new link.",
-              expired: "This enrollment link has expired. Start enrollment again from your agent.",
-              invalid: "This enrollment link isn't valid. Ask your agent for a new link.",
+              expired: "This enrollment link has expired. Ask your agent for a new link.",
+              invalid: "This enrollment link is not valid. Ask your agent for a new link.",
             },
             recovery: {
               outdated:
@@ -131,14 +210,14 @@ const RESOURCES = {
               incomplete: "This recovery link is incomplete. Ask your agent for a new link.",
               unsupportedKey:
                 "This recovery link has an agent key Ledger Wallet can't add. Ask your agent for a new link.",
-              expired: "This recovery link has expired. Start recovery again from your agent.",
-              invalid: "This recovery link isn't valid. Ask your agent for a new link.",
+              expired: "This recovery link has expired. Ask your agent for a new link.",
+              invalid: "This recovery link is not valid. Ask your agent for a new link.",
             },
           },
-          goToAgents: "Go to Agents",
           alreadyAdded: {
             title: "Agent already added",
-            description: "{{name}} is already one of your agents, so this link can't add it again.",
+            description: "{{name}} is already one of your agents.",
+            goToAgent: "Go to {{name}}",
           },
         },
         detail: {
@@ -261,6 +340,9 @@ const RESOURCES = {
           standing: "Amounts may vary and your quote will be refreshed when signing.",
           disclaimer: "Crypto transaction services are provided by third-party service providers.",
         },
+      },
+      common: {
+        close: "Close",
       },
     },
   },

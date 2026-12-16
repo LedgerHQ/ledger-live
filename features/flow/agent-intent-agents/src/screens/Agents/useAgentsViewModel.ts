@@ -6,7 +6,7 @@ import {
   agentSourceLabel,
   formatShortDate,
 } from "@features/platform-agent-intent";
-import type { AgentCardData, AgentsProps, AgentsViewProps } from "./types";
+import type { AgentCardData, AgentsGuideCard, AgentsProps, AgentsViewProps } from "./types";
 import { buildAgentSetupPrompt } from "../../agentSetupPrompt";
 
 function toAgentCard({ agentPubkey, profile, createdAt }: AgentProfileRecord): AgentCardData {
@@ -28,8 +28,17 @@ export function useAgentsViewModel({
   onCopyPrompt,
   onHowItWorks,
   onAddAgentAvailabilityChange,
+  onClose,
 }: AgentsProps): AgentsViewProps {
   const { data, isLoading, isFetching, refetch } = useGetAgentProfilesQuery();
+  const [isPromptExpanded, setIsPromptExpanded] = useState(true);
+  const [expandedGuideCard, setExpandedGuideCard] = useState<AgentsGuideCard>();
+  const onTogglePrompt = useCallback(() => setIsPromptExpanded(isExpanded => !isExpanded), []);
+  const onToggleGuideCard = useCallback(
+    (card: AgentsGuideCard) =>
+      setExpandedGuideCard(expanded => (expanded === card ? undefined : card)),
+    [],
+  );
   const agents = useMemo(
     () => (data ? [...data.profiles].sort(byOldestFirst).map(toAgentCard) : []),
     [data],
@@ -40,21 +49,26 @@ export function useAgentsViewModel({
     void refetch().finally(() => setIsRefreshing(false));
   }, [refetch]);
   const isEmpty = agents.length === 0 && data?.unreadable.length === 0;
-  const hasList = data !== undefined && !isEmpty;
+  const hasLoaded = data !== undefined;
 
   useEffect(() => {
-    onAddAgentAvailabilityChange(hasList);
-  }, [hasList, onAddAgentAvailabilityChange]);
+    onAddAgentAvailabilityChange(hasLoaded);
+  }, [hasLoaded, onAddAgentAvailabilityChange]);
 
   if (isLoading || (isFetching && !data)) return { status: "loading" };
-  if (!data) return { status: "error", onRetry: refetch };
+  if (!data) return { status: "error", onRetry: refetch, onClose };
   if (isEmpty) {
     const prompt = buildAgentSetupPrompt(agentAppUrl);
     return {
       status: "empty",
       prompt,
+      isPromptExpanded,
+      onTogglePrompt,
       onCopyPrompt: () => onCopyPrompt(prompt),
+      onCopyExample: onCopyPrompt,
       onHowItWorks,
+      expandedGuideCard,
+      onToggleGuideCard,
       isRefreshing,
       onRefresh,
     };

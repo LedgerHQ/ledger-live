@@ -9,17 +9,41 @@ import {
   type TrustchainSessionIntent,
 } from "@features/platform-intent-wallet-sync";
 import { getSdk } from "@ledgerhq/ledger-key-ring-protocol/index";
-import { DmkCompatTransport } from "@ledgerhq/live-dmk-shared";
+import {
+  DeviceFlowFailureType,
+  DmkCompatTransport,
+  type DeviceFlowFailure,
+} from "@ledgerhq/live-dmk-shared";
 import { useSelector } from "~/context/hooks";
 import { isModalLockedSelector } from "~/reducers/appstate";
 import { appConfig } from "~/setup";
 import { useInstanceName } from "../../WalletSync/hooks/useInstanceName";
 import { LedgerSyncDeviceIntentExecutorLWM } from "../../WalletSync/deviceIntents/LedgerSyncDeviceIntentExecutorLWM";
-import { trustchainSessionIntentLWMDefinition } from "../deviceIntents/trustchainSession/intentLWMDefinition";
+import { createTrustchainSessionIntentLWMDefinition } from "../deviceIntents/trustchainSession/intentLWMDefinition";
+import {
+  createTrustchainSessionActivityStore,
+  type TrustchainSessionActivity,
+} from "../deviceIntents/trustchainSession/sessionActivity";
 
-export type RunOnDevice = <T>(work: (session: TrustchainSession) => Promise<T>) => Promise<T>;
+export type DeviceStepProgress = Readonly<{
+  during: <T>(activity: TrustchainSessionActivity, task: () => Promise<T>) => Promise<T>;
+}>;
 
-type DeviceRun = Readonly<{ intent: TrustchainSessionIntent; cancel: () => void }>;
+export type RunOnDevice = <T>(
+  work: (session: TrustchainSession, progress: DeviceStepProgress) => Promise<T>,
+) => Promise<T>;
+
+type DeviceRun = Readonly<{
+  intent: TrustchainSessionIntent;
+  isOpen: boolean;
+  cancel: (closedFailure: DeviceFlowFailure | null) => void;
+  end: () => void;
+}>;
+
+function refusalOf(closedFailure: DeviceFlowFailure | null): Error | undefined {
+  if (closedFailure?.failureType !== DeviceFlowFailureType.UserRefusedOnDevice) return undefined;
+  return Object.assign(new Error("Refused on the device"), { name: "UserRefusedOnDevice" });
+}
 
 export function useAgentDeviceStep(): Readonly<{
   runOnDevice: RunOnDevice;
@@ -32,10 +56,22 @@ export function useAgentDeviceStep(): Readonly<{
   const runOnDevice = useCallback<RunOnDevice>(
     work =>
       new Promise((resolve, reject) => {
-        let refusal: Error | undefined;
         const end = () => setRun(current => (current?.intent === intent ? undefined : current));
+        const close = () =>
+          setRun(current => (current?.intent === intent ? { ...current, isOpen: false } : current));
+        const activity = createTrustchainSessionActivityStore();
+        const progress: DeviceStepProgress = {
+          during: async (shownActivity, task) => {
+            activity.show(shownActivity);
+            try {
+              return await task();
+            } finally {
+              activity.show(undefined);
+            }
+          },
+        };
         const intent = createIntent(
-          trustchainSessionIntentLWMDefinition,
+          createTrustchainSessionIntentLWMDefinition(activity),
           {
             createSessionSdk: ({ dmk, sessionId }) =>
               createApp18Sdk({
@@ -49,22 +85,26 @@ export function useAgentDeviceStep(): Readonly<{
                   ),
               }),
             resultOrder: createLedgerSyncResultOrder(),
-            run: async session => resolve(await work(session)),
+            run: async session => resolve(await work(session, progress)),
           },
           {
             onJobStateChanged: jobState => {
-              if (jobState.type === "device-rejected") refusal = jobState.error;
-              if (jobState.type === "failed") reject(jobState.error);
+              if (jobState.type === "device-rejected" || jobState.type === "failed") {
+                reject(jobState.error);
+              }
+              if (jobState.type === "device-rejected") close();
               if (jobState.type === "failed" || jobState.type === "completed") end();
             },
           },
         );
         setRun({
           intent,
-          cancel: () => {
-            reject(refusal ?? new Error("The device step was closed"));
+          isOpen: true,
+          cancel: closedFailure => {
+            reject(refusalOf(closedFailure) ?? new Error("The device step was closed"));
             end();
           },
+          end,
         });
       }),
     [name],
@@ -73,7 +113,7 @@ export function useAgentDeviceStep(): Readonly<{
   useEffect(() => {
     if (!run) return;
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (!isLocked) run.cancel();
+      if (!isLocked) run.cancel(null);
       return true;
     });
     return () => subscription.remove();
@@ -84,6 +124,8 @@ export function useAgentDeviceStep(): Readonly<{
       key={run.intent.uuid}
       intent={run.intent}
       minVersion={AGENT_LEDGER_SYNC_MIN_VERSION}
+      isRequestingToBeOpened={run.isOpen}
+      onDeviceSheetDismissed={run.isOpen ? undefined : run.end}
       onUserCancel={run.cancel}
     />
   ) : null;

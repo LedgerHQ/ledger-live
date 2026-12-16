@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { track } from "@shared/analytics";
 import { copyToClipboard } from "@shared/clipboard";
-import { render, screen, withFlagOverrides } from "@tests/test-renderer";
+import { render, screen, waitFor, withFlagOverrides } from "@tests/test-renderer";
 import { server } from "@tests/server";
 import { NavigatorName, ScreenName } from "~/const";
 import { urls } from "~/utils/urls";
@@ -132,12 +132,94 @@ describe("Agent Intent", () => {
       expect(await screen.findAllByRole("button", { name: "Add an agent" })).not.toHaveLength(0);
     });
 
-    it("should open the setup guide from the empty list", async () => {
+    it("should present the agents, prompt, examples and guide when the list is empty", async () => {
+      server.use(
+        http.get(`${AGENT_INTENT_MOCK_BFF_URL}/v1/agent-profiles`, () => HttpResponse.json([])),
+      );
+      render(<AgentIntentNavigator />);
+
+      expect(await screen.findByText("Use your agents in Ledger Wallet")).toBeVisible();
+      expect(screen.getByTestId("agent-intent-empty-prompt")).toHaveTextContent(
+        new URL(urls.agentIntentApp).host,
+        { exact: false },
+      );
+      expect(screen.getByText("Claude Code")).toBeVisible();
+      expect(screen.getByText("Analyze my portfolio")).toBeVisible();
+      expect(screen.getByText("How it works")).toBeVisible();
+      expect(await screen.findAllByRole("button", { name: "Add an agent" })).not.toHaveLength(0);
+    });
+
+    it("should copy an example prompt from the empty list", async () => {
+      server.use(
+        http.get(`${AGENT_INTENT_MOCK_BFF_URL}/v1/agent-profiles`, () => HttpResponse.json([])),
+      );
+      const { user, store } = render(<AgentIntentNavigator />);
+
+      await user.press(await screen.findByLabelText("Copy the Analyze my portfolio prompt"));
+
+      expect(copyToClipboard).toHaveBeenCalledWith(
+        expect.stringContaining("Analyze my portfolio allocation"),
+      );
+      expect(store.getState().toasts.toasts).toEqual([
+        expect.objectContaining({ id: "agent-intent-prompt-copied", title: "Prompt copied" }),
+      ]);
+    });
+
+    it("should explain Ledger Sync each time its card opens from the empty list", async () => {
       server.use(
         http.get(`${AGENT_INTENT_MOCK_BFF_URL}/v1/agent-profiles`, () => HttpResponse.json([])),
       );
       const { user } = render(<AgentIntentNavigator />);
 
+      const explanation =
+        "Ledger Agent Intent uses Ledger Sync to securely retrieve your crypto accounts.";
+      const cardTitle = await screen.findByText("Ledger Agent Intent relies on Ledger Sync");
+
+      await user.press(cardTitle);
+      expect(await screen.findByText(explanation)).toBeVisible();
+
+      await user.press(screen.getByText("Ledger Agent Intent relies on Ledger Sync"));
+      expect(screen.queryByText(explanation)).toBeNull();
+
+      await user.press(screen.getByText("Ledger Agent Intent relies on Ledger Sync"));
+      expect(await screen.findByText(explanation)).toBeVisible();
+      expect(screen.getByText("First time using Ledger Sync?")).toBeVisible();
+    });
+
+    it("should go back from the agents with Close when they cannot be loaded", async () => {
+      server.use(
+        http.get(`${AGENT_INTENT_MOCK_BFF_URL}/v1/agent-profiles`, () =>
+          HttpResponse.json({}, { status: 500 }),
+        ),
+      );
+      const { user } = renderFromMyWallet(true);
+
+      await user.press(screen.getByText("Manage your agents"));
+      await user.press(await screen.findByRole("button", { name: "Close" }));
+
+      await waitFor(() => expect(screen.queryByText("Try again")).toBeNull());
+      expect(screen.getByText("Manage your agents")).toBeVisible();
+    });
+
+    it("should keep the Agents tab open when its agents cannot be loaded", async () => {
+      server.use(
+        http.get(`${AGENT_INTENT_MOCK_BFF_URL}/v1/agent-profiles`, () =>
+          HttpResponse.json({}, { status: 500 }),
+        ),
+      );
+      render(<AgentIntentTabNavigator />);
+
+      expect(await screen.findByRole("button", { name: "Try again" })).toBeVisible();
+      expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+    });
+
+    it("should open the setup guide from the security model of the empty list", async () => {
+      server.use(
+        http.get(`${AGENT_INTENT_MOCK_BFF_URL}/v1/agent-profiles`, () => HttpResponse.json([])),
+      );
+      const { user } = render(<AgentIntentNavigator />);
+
+      await user.press(await screen.findByText("Ledger Agent Intent security model"));
       await user.press(await screen.findByText("See how it works"));
 
       expect(openURL).toHaveBeenCalledWith(urls.agentIntentSetup);

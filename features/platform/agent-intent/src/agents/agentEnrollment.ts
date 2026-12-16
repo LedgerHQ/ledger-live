@@ -46,6 +46,12 @@ export type AgentDeviceStepsResult = {
   readonly accountAccess?: App16AccountAccess;
 };
 
+export type AgentProfileSaveOptions = {
+  readonly iconRef?: string;
+  readonly name?: string;
+  readonly description?: string;
+};
+
 export type AgentEnrollment = {
   readonly request: AgentLinkRequest;
   connect(): Promise<void>;
@@ -54,7 +60,7 @@ export type AgentEnrollment = {
     session: AgentDeviceSession,
     input: AgentDeviceStepsInput,
   ): Promise<AgentDeviceStepsResult>;
-  saveProfile(options?: { readonly iconRef?: string }): Promise<void>;
+  saveProfile(options?: AgentProfileSaveOptions): Promise<void>;
   deliver(): Promise<void>;
   /** `app18`: whether the agent already holds App-18 access, as the agents list knows it. */
   reject(status: { readonly app18: AgentAccessStatus }): Promise<void>;
@@ -192,8 +198,8 @@ export function createAgentEnrollment(
 
     async saveProfile(options = {}) {
       const profile = {
-        name: request.name,
-        description: request.description,
+        name: options.name ?? request.name,
+        description: options.description ?? request.description,
         source: request.source,
         ...(options.iconRef !== undefined && { iconRef: options.iconRef }),
       };

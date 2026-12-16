@@ -1,98 +1,389 @@
-import React, { type ReactNode } from "react";
-import { ScrollView } from "react-native";
-import { Banner, Box, Button, Spinner, Tag, Text } from "@ledgerhq/lumen-ui-rnative";
-import { LedgerLogo, SparksFill } from "@ledgerhq/lumen-ui-rnative/symbols";
+import React, { type ReactNode, useRef } from "react";
+import { Platform, View, type TextInput as NativeTextInput } from "react-native";
+import {
+  Banner,
+  BottomSheetHeader,
+  BottomSheetScrollView,
+  Box,
+  Button,
+  IconButton,
+  Spinner,
+  Tag,
+  Text,
+  TextInput,
+  Timeline,
+  TimelineItem,
+  TimelineItemBody,
+  TimelineItemHeader,
+  TimelineItemLeading,
+  TimelineItemTitle,
+  TimelineItemTrailing,
+} from "@ledgerhq/lumen-ui-rnative";
+import {
+  CheckmarkCircle,
+  DeleteCircle,
+  Information,
+  LedgerLogo,
+} from "@ledgerhq/lumen-ui-rnative/symbols";
+import { QueuedBottomSheet, useBottomSheetBottomInset } from "@shared/ui-queued-bottom-sheet";
+import { useBottomSheetKeyboardAwareInput } from "@shared/ui-queued-bottom-sheet/keyboard";
 import { useTranslation } from "@shared/i18n";
+import { InfoState, type InfoStateProps } from "@shared/ui-info-state";
 import {
   AgentAvatar,
+  AgentHalftoneScrollView,
   AgentSourceLogo,
   ErrorState,
   LoadingState,
-  StateMessage,
 } from "@features/platform-agent-intent/native";
 import type {
   AgentEnrollmentViewProps,
+  AgentProfileSheet,
   EnrollmentAgent,
   EnrollmentProblem,
 } from "./types";
 
 type ReviewProps = Extract<AgentEnrollmentViewProps, { status: "review" }>;
 type DeliveryProps = Extract<AgentEnrollmentViewProps, { status: "delivery" }>;
+type BannerProblem = Exclude<EnrollmentProblem, { kind: "declined" }>;
 
-function Section({
-  title,
-  children,
-  testID,
-}: Readonly<{ title?: ReactNode; children: ReactNode; testID?: string }>) {
+const MONOSPACE_FONT = Platform.select({ ios: "Menlo", default: "monospace" });
+const SHEET_BOTTOM_SPACING = 24;
+
+function EnrollmentInfoState(props: InfoStateProps) {
   return (
-    <Box
-      lx={{ gap: "s12", padding: "s24", borderRadius: "lg", backgroundColor: "surface" }}
-      testID={testID}
-    >
-      {typeof title === "string" ? (
-        <Text typography="body1SemiBold" lx={{ color: "base" }}>
-          {title}
-        </Text>
-      ) : (
-        title
-      )}
-      {children}
+    <Box lx={{ flex: 1, paddingHorizontal: "s16" }}>
+      <InfoState {...props} />
     </Box>
   );
 }
 
-function Muted({ children }: Readonly<{ children: ReactNode }>) {
+function SectionTitle({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <Text typography="body2" lx={{ color: "muted" }}>
+    <Text typography="heading5SemiBold" lx={{ color: "base" }}>
       {children}
     </Text>
+  );
+}
+
+function ReviewHeader({
+  agent,
+  recovery,
+  isBusy,
+  onEditName,
+}: Readonly<{
+  agent: EnrollmentAgent;
+  recovery: boolean;
+  isBusy: boolean;
+  onEditName: () => void;
+}>) {
+  const { t } = useTranslation();
+  return (
+    <Box lx={{ alignItems: "center", gap: "s16", paddingTop: "s32" }}>
+      <AgentAvatar avatar={agent.avatar} size={96} />
+      <Box lx={{ alignItems: "center", gap: "s4" }}>
+        <Text typography="body1" lx={{ color: "muted", textAlign: "center" }}>
+          {t(recovery ? "agentIntent.enrollment.recoverTitle" : "agentIntent.enrollment.newTitle")}
+        </Text>
+        <Text
+          typography="heading3SemiBold"
+          lx={{ color: "base", textAlign: "center" }}
+          numberOfLines={1}
+        >
+          {agent.name}
+        </Text>
+      </Box>
+      <Button
+        appearance="gray"
+        size="md"
+        disabled={isBusy}
+        onPress={onEditName}
+        testID="agent-intent-enrollment-edit-name"
+      >
+        {t("agentIntent.enrollment.edit")}
+      </Button>
+    </Box>
+  );
+}
+
+function IntentPath({ agent, recovery }: Readonly<{ agent: EnrollmentAgent; recovery: boolean }>) {
+  const { t } = useTranslation();
+  return (
+    <Box lx={{ gap: "s8" }} testID="agent-intent-enrollment-steps">
+      <SectionTitle>{t("agentIntent.enrollment.intentPath")}</SectionTitle>
+      <Timeline>
+        <TimelineItem status="success">
+          <TimelineItemHeader>
+            <TimelineItemLeading>
+              <TimelineItemTitle>{t("agentIntent.enrollment.proposedBy")}</TimelineItemTitle>
+            </TimelineItemLeading>
+          </TimelineItemHeader>
+          <TimelineItemBody>
+            <Box
+              lx={{ flexDirection: "row", alignItems: "center", gap: "s12", paddingVertical: "s8" }}
+            >
+              <AgentSourceLogo source={agent.source} size={40} />
+              <Box lx={{ flex: 1 }}>
+                <Text typography="body1SemiBold" lx={{ color: "base" }}>
+                  {agent.sourceLabel}
+                </Text>
+                <Text typography="body2" lx={{ color: "muted" }}>
+                  {t("agentIntent.detail.agentId", { id: agent.agentId })}
+                </Text>
+              </Box>
+            </Box>
+          </TimelineItemBody>
+        </TimelineItem>
+        <TimelineItem status="pending">
+          <TimelineItemHeader>
+            <TimelineItemLeading>
+              <TimelineItemTitle numberOfLines={2}>
+                {t(
+                  recovery
+                    ? "agentIntent.enrollment.recoverStep"
+                    : "agentIntent.enrollment.approveStep",
+                )}
+              </TimelineItemTitle>
+            </TimelineItemLeading>
+            <TimelineItemTrailing>
+              <Tag label={t("agentIntent.enrollment.deviceAction")} appearance="gray" size="sm" />
+            </TimelineItemTrailing>
+          </TimelineItemHeader>
+          {recovery ? (
+            <TimelineItemBody>
+              <Text typography="body3" lx={{ color: "muted" }}>
+                {t("agentIntent.enrollment.recoverDescription")}
+              </Text>
+            </TimelineItemBody>
+          ) : null}
+        </TimelineItem>
+      </Timeline>
+    </Box>
+  );
+}
+
+function AgentIdSection({
+  agentId,
+  onShowInfo,
+}: Readonly<{ agentId: string; onShowInfo: () => void }>) {
+  const { t } = useTranslation();
+  return (
+    <Box lx={{ gap: "s8" }} testID="agent-intent-enrollment-agent-id">
+      <Box lx={{ flexDirection: "row", alignItems: "center", gap: "s4" }}>
+        <SectionTitle>{t("agentIntent.enrollment.agentId")}</SectionTitle>
+        <IconButton
+          appearance="no-background"
+          size="sm"
+          icon={Information}
+          accessibilityLabel={t("agentIntent.enrollment.agentIdInfo")}
+          onPress={onShowInfo}
+          testID="agent-intent-enrollment-agent-id-info"
+        />
+      </Box>
+      <Text
+        typography="body1"
+        lx={{ color: "muted" }}
+        style={{ fontFamily: MONOSPACE_FONT }}
+        selectable
+      >
+        {agentId}
+      </Text>
+    </Box>
+  );
+}
+
+function AgentIdInfoContent() {
+  const { t } = useTranslation();
+  const bottomInset = useBottomSheetBottomInset();
+  return (
+    <BottomSheetScrollView
+      contentContainerStyle={{ paddingBottom: bottomInset + SHEET_BOTTOM_SPACING }}
+      showsVerticalScrollIndicator={false}
+    >
+      <BottomSheetHeader density="expanded" title={t("agentIntent.enrollment.agentId")} />
+      <Text typography="body1" lx={{ color: "base" }}>
+        {t("agentIntent.enrollment.agentIdDescription")}
+      </Text>
+    </BottomSheetScrollView>
+  );
+}
+
+function AgentIdInfoSheet({ isOpen, onClose }: Readonly<{ isOpen: boolean; onClose: () => void }>) {
+  return (
+    <QueuedBottomSheet
+      isRequestingToBeOpened={isOpen}
+      onClose={onClose}
+      enableDynamicSizing
+      contentHasBottomSpace
+      testID="agent-intent-enrollment-agent-id-sheet"
+    >
+      {isOpen ? <AgentIdInfoContent /> : null}
+    </QueuedBottomSheet>
+  );
+}
+
+function AboutAgent({
+  agent,
+  isBusy,
+  onEditDescription,
+}: Readonly<{ agent: EnrollmentAgent; isBusy: boolean; onEditDescription: () => void }>) {
+  const { t } = useTranslation();
+  return (
+    <Box lx={{ gap: "s16", alignItems: "flex-start" }} testID="agent-intent-enrollment-role">
+      <SectionTitle>{t("agentIntent.detail.about")}</SectionTitle>
+      <Text typography="body1" lx={{ color: "muted" }}>
+        {agent.description}
+        {agent.isDescriptionWrittenByAgent ? (
+          <Text typography="body1" lx={{ color: "mutedSubtle" }}>
+            {` (${t("agentIntent.enrollment.generatedByAgent")})`}
+          </Text>
+        ) : null}
+      </Text>
+      <Button
+        appearance="gray"
+        size="md"
+        disabled={isBusy}
+        onPress={onEditDescription}
+        testID="agent-intent-enrollment-edit-description"
+      >
+        {t("agentIntent.enrollment.editDescription")}
+      </Button>
+    </Box>
+  );
+}
+
+function AgentProfileForm({ sheet }: Readonly<{ sheet: AgentProfileSheet }>) {
+  const { t } = useTranslation();
+  const bottomInset = useBottomSheetBottomInset();
+  const inputRef = useRef<NativeTextInput>(null);
+  const keyboardAwareProps = useBottomSheetKeyboardAwareInput(inputRef);
+  const isDescription = sheet.field === "description";
+  const title = t(
+    isDescription
+      ? "agentIntent.enrollment.editProfile.descriptionTitle"
+      : "agentIntent.enrollment.editProfile.nameTitle",
+  );
+  return (
+    <BottomSheetScrollView
+      contentContainerStyle={{ paddingBottom: bottomInset + SHEET_BOTTOM_SPACING }}
+      keyboardShouldPersistTaps="handled"
+    >
+      <BottomSheetHeader density="expanded" title={title} />
+      <Box lx={{ gap: "s16" }}>
+        <TextInput
+          ref={inputRef}
+          label={title}
+          value={sheet.text}
+          onChangeText={sheet.onChangeText}
+          maxCount={sheet.maxLength}
+          status={sheet.text.length > sheet.maxLength ? "error" : undefined}
+          multiline={isDescription}
+          minLines={isDescription ? 4 : undefined}
+          autoFocus
+          testID="agent-intent-enrollment-profile-input"
+          {...keyboardAwareProps}
+        />
+        <Button
+          appearance="base"
+          size="lg"
+          isFull
+          disabled={!sheet.canSave}
+          onPress={sheet.onSave}
+          testID="agent-intent-enrollment-profile-save"
+        >
+          {t("agentIntent.enrollment.editProfile.save")}
+        </Button>
+        <Button appearance="gray" size="lg" isFull onPress={sheet.onCancel}>
+          {t("agentIntent.enrollment.editProfile.cancel")}
+        </Button>
+      </Box>
+    </BottomSheetScrollView>
+  );
+}
+
+function AgentProfileEditSheet({ sheet }: Readonly<{ sheet: AgentProfileSheet | undefined }>) {
+  return (
+    <QueuedBottomSheet
+      isRequestingToBeOpened={sheet !== undefined}
+      onClose={sheet?.onCancel}
+      enableDynamicSizing
+      contentHasBottomSpace
+      testID="agent-intent-enrollment-profile-sheet"
+    >
+      {sheet ? <AgentProfileForm key={sheet.field} sheet={sheet} /> : null}
+    </QueuedBottomSheet>
+  );
+}
+
+function Capabilities({
+  title,
+  items,
+  icon: Icon,
+  color,
+  testID,
+}: Readonly<{
+  title: string;
+  items: readonly string[];
+  icon: typeof CheckmarkCircle;
+  color: "success" | "error";
+  testID: string;
+}>) {
+  return (
+    <Box lx={{ gap: "s12" }} testID={testID}>
+      <SectionTitle>{title}</SectionTitle>
+      {items.map(item => (
+        <Box
+          key={item}
+          lx={{ flexDirection: "row", alignItems: "center", gap: "s12", paddingStart: "s8" }}
+        >
+          <Icon size={20} color={color} />
+          <Text typography="body1" lx={{ flex: 1, color: "muted" }}>
+            {item}
+          </Text>
+        </Box>
+      ))}
+    </Box>
   );
 }
 
 function AgentDetails({
   agent,
   recovery,
-}: Readonly<{ agent: EnrollmentAgent; recovery: boolean }>) {
+  isBusy,
+  onEditDescription,
+}: Readonly<{
+  agent: EnrollmentAgent;
+  recovery: boolean;
+  isBusy: boolean;
+  onEditDescription: () => void;
+}>) {
   const { t } = useTranslation();
   return (
     <>
-      <Section
-        title={
-          <Box lx={{ flexDirection: "row", alignItems: "center", gap: "s16" }}>
-            <Text typography="body1SemiBold" lx={{ color: "base" }}>
-              {t("agentIntent.enrollment.role")}
-            </Text>
-            <Tag
-              label={t("agentIntent.request.writtenByAgent")}
-              appearance="gray"
-              size="sm"
-              icon={SparksFill}
-            />
-          </Box>
-        }
-        testID="agent-intent-enrollment-role"
-      >
-        <Muted>{agent.description}</Muted>
-      </Section>
-      <Section title={t("agentIntent.enrollment.cannotDo.title")}>
-        <Muted>{`• ${t("agentIntent.enrollment.cannotDo.funds")}`}</Muted>
-        <Muted>{`• ${t("agentIntent.enrollment.cannotDo.keys")}`}</Muted>
-      </Section>
-      <Section
-        title={t("agentIntent.enrollment.agentId", { id: agent.agentId })}
-        testID="agent-intent-enrollment-agent-id"
-      >
-        <Muted>{t("agentIntent.enrollment.agentIdDescription")}</Muted>
-      </Section>
+      <AboutAgent agent={agent} isBusy={isBusy} onEditDescription={onEditDescription} />
+      <Capabilities
+        title={t("agentIntent.enrollment.cannotDo.title")}
+        items={[
+          t("agentIntent.enrollment.cannotDo.funds"),
+          t("agentIntent.enrollment.cannotDo.keys"),
+        ]}
+        icon={DeleteCircle}
+        color="error"
+        testID="agent-intent-enrollment-cannot-do"
+      />
       {recovery ? null : (
         <>
-          <Section
-            title={t("agentIntent.enrollment.accounts.title")}
-            testID="agent-intent-enrollment-accounts"
-          >
-            <Muted>{t("agentIntent.enrollment.accounts.description")}</Muted>
-          </Section>
-          <Text typography="body4" lx={{ color: "muted", paddingHorizontal: "s16" }}>
+          <Capabilities
+            title={t("agentIntent.enrollment.canDo.title")}
+            items={[
+              t("agentIntent.enrollment.canDo.accounts"),
+              t("agentIntent.enrollment.canDo.intents"),
+            ]}
+            icon={CheckmarkCircle}
+            color="success"
+            testID="agent-intent-enrollment-can-do"
+          />
+          <Text typography="body4" lx={{ color: "muted" }}>
             {t("agentIntent.enrollment.disclaimer")}
           </Text>
         </>
@@ -101,54 +392,10 @@ function AgentDetails({
   );
 }
 
-function NextSteps({ agent, recovery }: Readonly<{ agent: EnrollmentAgent; recovery: boolean }>) {
-  const { t } = useTranslation();
-  return (
-    <Section title={t("agentIntent.enrollment.nextSteps")} testID="agent-intent-enrollment-steps">
-      <Box lx={{ gap: "s8" }}>
-        <Text typography="body2SemiBold" lx={{ color: "base" }}>
-          {t("agentIntent.enrollment.proposedBy")}
-        </Text>
-        <Box lx={{ flexDirection: "row", alignItems: "center", gap: "s12" }}>
-          <AgentSourceLogo source={agent.source} size={20} />
-          <Box lx={{ flex: 1 }}>
-            <Text typography="body2SemiBold" lx={{ color: "base" }}>
-              {agent.sourceLabel}
-            </Text>
-            <Text typography="body3" lx={{ color: "muted" }}>
-              {t("agentIntent.detail.agentId", { id: agent.agentId })}
-            </Text>
-          </Box>
-        </Box>
-      </Box>
-      <Box lx={{ gap: "s8" }}>
-        <Box lx={{ flexDirection: "row", alignItems: "center", gap: "s8", flexWrap: "wrap" }}>
-          <Text typography="body2SemiBold" lx={{ color: "base" }}>
-            {t(
-              recovery
-                ? "agentIntent.enrollment.recoverStep"
-                : "agentIntent.enrollment.approveStep",
-            )}
-          </Text>
-          <Tag label={t("agentIntent.enrollment.deviceAction")} appearance="base" size="sm" />
-        </Box>
-        <Muted>
-          {t(
-            recovery
-              ? "agentIntent.enrollment.recoverDescription"
-              : "agentIntent.enrollment.approveDescription",
-          )}
-        </Muted>
-      </Box>
-    </Section>
-  );
-}
-
 function ProblemBanner({
   problem,
-  recovery,
   onContinue,
-}: Readonly<{ problem: EnrollmentProblem; recovery: boolean; onContinue: () => void }>) {
+}: Readonly<{ problem: BannerProblem; onContinue: () => void }>) {
   const { t } = useTranslation();
   switch (problem.kind) {
     case "unreachable":
@@ -160,24 +407,11 @@ function ProblemBanner({
           testID="agent-intent-enrollment-unreachable"
         />
       );
-    case "declined":
-      return (
-        <Banner
-          appearance="warning"
-          title={t("agentIntent.enrollment.declined.title")}
-          description={t(
-            recovery
-              ? "agentIntent.enrollment.declined.recoveryDescription"
-              : "agentIntent.enrollment.declined.description",
-          )}
-          testID="agent-intent-enrollment-declined"
-        />
-      );
     case "failed":
       return (
         <Banner
           appearance="error"
-          title={t(`agentIntent.enrollment.failed.${problem.reason}`)}
+          description={t(`agentIntent.enrollment.failed.${problem.reason}`)}
           testID="agent-intent-enrollment-failed"
         />
       );
@@ -231,12 +465,11 @@ function ReviewFooter({
   step,
   commit,
   problem,
-  recovery,
   canApprove,
   onApprove,
   onReject,
   onContinue,
-}: ReviewProps) {
+}: Omit<ReviewProps, "problem"> & Readonly<{ problem: BannerProblem | undefined }>) {
   const { t } = useTranslation();
   const busy = step !== "review";
   const approving = busy && step !== "rejecting";
@@ -244,9 +477,7 @@ function ReviewFooter({
     step === "rejecting" ? "agentIntent.enrollment.rejecting" : "agentIntent.enrollment.reject";
   return (
     <Box lx={{ gap: "s16", paddingHorizontal: "s16", paddingVertical: "s24" }}>
-      {problem ? (
-        <ProblemBanner problem={problem} recovery={recovery} onContinue={onContinue} />
-      ) : null}
+      {problem ? <ProblemBanner problem={problem} onContinue={onContinue} /> : null}
       {canApprove ? null : (
         <Text
           typography="body3"
@@ -285,34 +516,109 @@ function ReviewFooter({
   );
 }
 
-function Review(props: ReviewProps) {
+function DeclinedContent({
+  recovery,
+  onClose,
+  onTryAgain,
+}: Readonly<{ recovery: boolean; onClose: () => void; onTryAgain: () => void }>) {
   const { t } = useTranslation();
-  const { agent, recovery } = props;
+  const bottomInset = useBottomSheetBottomInset();
+  return (
+    <BottomSheetScrollView
+      contentContainerStyle={{ paddingBottom: bottomInset + SHEET_BOTTOM_SPACING }}
+      showsVerticalScrollIndicator={false}
+    >
+      <BottomSheetHeader />
+      <InfoState
+        preset="error"
+        size="hug"
+        title={t("agentIntent.enrollment.declined.title")}
+        description={t(
+          recovery
+            ? "agentIntent.enrollment.declined.recoveryDescription"
+            : "agentIntent.enrollment.declined.description",
+        )}
+        primaryCta={{
+          label: t("common.close"),
+          onPress: onClose,
+          testID: "agent-intent-enrollment-declined-close",
+        }}
+        secondaryCta={{
+          label: t("common.tryAgain"),
+          onPress: onTryAgain,
+          testID: "agent-intent-enrollment-declined-try-again",
+        }}
+      />
+    </BottomSheetScrollView>
+  );
+}
+
+function DeclinedSheet({
+  isOpen,
+  recovery,
+  onClose,
+  onTryAgain,
+}: Readonly<{ isOpen: boolean; recovery: boolean; onClose: () => void; onTryAgain: () => void }>) {
+  return (
+    <QueuedBottomSheet
+      isRequestingToBeOpened={isOpen}
+      onClose={onClose}
+      enableDynamicSizing
+      contentHasBottomSpace
+      testID="agent-intent-enrollment-declined"
+    >
+      {isOpen ? (
+        <DeclinedContent recovery={recovery} onClose={onClose} onTryAgain={onTryAgain} />
+      ) : null}
+    </QueuedBottomSheet>
+  );
+}
+
+function Review(props: ReviewProps & Readonly<{ headerHeight: number }>) {
+  const {
+    agent,
+    recovery,
+    step,
+    profileSheet,
+    onEditName,
+    onEditDescription,
+    isAgentIdInfoOpen,
+    onShowAgentIdInfo,
+    onHideAgentIdInfo,
+    problem,
+    onApprove,
+    onDismissProblem,
+    headerHeight,
+  } = props;
+  const isBusy = step !== "review";
+  const isDeclined = problem?.kind === "declined";
   return (
     <Box lx={{ flex: 1 }} testID="agent-intent-enrollment-review">
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
-        <Box lx={{ alignItems: "center", gap: "s8", paddingVertical: "s16" }}>
-          <Text typography="heading4SemiBold" lx={{ color: "base", textAlign: "center" }}>
-            {t(
-              recovery ? "agentIntent.enrollment.recoverTitle" : "agentIntent.enrollment.newTitle",
-            )}
-          </Text>
-          <Tag label={t("agentIntent.enrollment.pending")} appearance="base" size="sm" />
-          <Box lx={{ paddingVertical: "s16" }}>
-            <AgentAvatar avatar={agent.avatar} size={128} />
-          </Box>
-          <Text
-            typography="heading3SemiBold"
-            lx={{ color: "base", textAlign: "center" }}
-            numberOfLines={1}
-          >
-            {agent.name}
-          </Text>
-        </Box>
-        <AgentDetails agent={agent} recovery={recovery} />
-        <NextSteps agent={agent} recovery={recovery} />
-      </ScrollView>
-      <ReviewFooter {...props} />
+      <AgentHalftoneScrollView
+        avatar={agent.avatar}
+        headerHeight={headerHeight}
+        contentStyle={{ paddingHorizontal: 16, paddingBottom: 16, gap: 32 }}
+        testID="agent-intent-enrollment-review-content"
+      >
+        <ReviewHeader agent={agent} recovery={recovery} isBusy={isBusy} onEditName={onEditName} />
+        <IntentPath agent={agent} recovery={recovery} />
+        <AgentIdSection agentId={agent.agentId} onShowInfo={onShowAgentIdInfo} />
+        <AgentDetails
+          agent={agent}
+          recovery={recovery}
+          isBusy={isBusy}
+          onEditDescription={onEditDescription}
+        />
+      </AgentHalftoneScrollView>
+      <ReviewFooter {...props} problem={isDeclined ? undefined : problem} />
+      <AgentIdInfoSheet isOpen={isAgentIdInfoOpen} onClose={onHideAgentIdInfo} />
+      <AgentProfileEditSheet sheet={profileSheet} />
+      <DeclinedSheet
+        isOpen={isDeclined}
+        recovery={recovery}
+        onClose={onDismissProblem}
+        onTryAgain={onApprove}
+      />
     </Box>
   );
 }
@@ -324,6 +630,10 @@ function Delivery({ delivery, recovery, onRetry, onOpenAgent }: DeliveryProps) {
       ? "agentIntent.enrollment.delivery.recovered"
       : "agentIntent.enrollment.delivery.enrolled",
   );
+  const goToAgent = {
+    label: t("agentIntent.enrollment.delivery.goToAgent"),
+    onPress: onOpenAgent,
+  };
   switch (delivery) {
     case "delivering":
       return (
@@ -348,55 +658,50 @@ function Delivery({ delivery, recovery, onRetry, onOpenAgent }: DeliveryProps) {
       );
     case "delivered":
       return (
-        <StateMessage
+        <EnrollmentInfoState
+          preset="success"
           title={enrolledTitle}
           description={t("agentIntent.enrollment.delivery.delivered")}
-          actionLabel={t("agentIntent.enrollment.delivery.continue")}
-          onAction={onOpenAgent}
+          primaryCta={{
+            label: t("agentIntent.enrollment.delivery.continue"),
+            onPress: onOpenAgent,
+          }}
           testID="agent-intent-enrollment-delivered"
         />
       );
     case "failed":
       return (
-        <Box lx={{ flex: 1 }} testID="agent-intent-enrollment-delivery-failed">
-          <StateMessage
-            title={enrolledTitle}
-            description={t("agentIntent.enrollment.delivery.failed")}
-          />
-          <Box lx={{ gap: "s12", paddingHorizontal: "s16", paddingVertical: "s24" }}>
-            <Button
-              appearance="base"
-              size="lg"
-              isFull
-              onPress={onRetry}
-              testID="agent-intent-enrollment-retry-delivery"
-            >
-              {t("agentIntent.enrollment.delivery.retry")}
-            </Button>
-            <Button appearance="gray" size="lg" isFull onPress={onOpenAgent}>
-              {t("agentIntent.enrollment.delivery.goToAgent")}
-            </Button>
-          </Box>
-        </Box>
+        <EnrollmentInfoState
+          preset="error"
+          title={enrolledTitle}
+          description={t("agentIntent.enrollment.delivery.failed")}
+          primaryCta={{
+            label: t("agentIntent.enrollment.delivery.retry"),
+            onPress: onRetry,
+            testID: "agent-intent-enrollment-retry-delivery",
+          }}
+          secondaryCta={goToAgent}
+          testID="agent-intent-enrollment-delivery-failed"
+        />
       );
     case "expired":
       return (
-        <StateMessage
+        <EnrollmentInfoState
+          preset="error"
           title={t("agentIntent.enrollment.delivery.expiredTitle")}
           description={t(
             recovery
               ? "agentIntent.enrollment.delivery.expiredRecovered"
               : "agentIntent.enrollment.delivery.expiredEnrolled",
           )}
-          actionLabel={t("agentIntent.enrollment.delivery.goToAgent")}
-          onAction={onOpenAgent}
+          primaryCta={goToAgent}
           testID="agent-intent-enrollment-expired"
         />
       );
   }
 }
 
-export function AgentEnrollmentView(props: AgentEnrollmentViewProps) {
+function AgentEnrollmentContent(props: Exclude<AgentEnrollmentViewProps, ReviewProps>) {
   const { t } = useTranslation();
   switch (props.status) {
     case "loading":
@@ -407,29 +712,55 @@ export function AgentEnrollmentView(props: AgentEnrollmentViewProps) {
       );
     case "invalid":
       return (
-        <StateMessage
+        <EnrollmentInfoState
+          preset="error"
           title={t("agentIntent.enrollment.invalidTitle")}
           description={t(
             `agentIntent.enrollment.invalidReason.${props.recovery ? "recovery" : "enrollment"}.${props.reason}`,
           )}
-          actionLabel={t("agentIntent.enrollment.goToAgents")}
-          onAction={props.onDone}
+          primaryCta={{
+            label: t("common.tryAgain"),
+            onPress: props.onRetry,
+            testID: "agent-intent-enrollment-check-link-again",
+          }}
+          secondaryCta={{
+            label: t("common.close"),
+            onPress: props.onClose,
+            testID: "agent-intent-enrollment-close",
+          }}
           testID="agent-intent-enrollment-invalid"
         />
       );
     case "alreadyAdded":
       return (
-        <StateMessage
+        <EnrollmentInfoState
+          preset="error"
           title={t("agentIntent.enrollment.alreadyAdded.title")}
           description={t("agentIntent.enrollment.alreadyAdded.description", { name: props.name })}
-          actionLabel={t("agentIntent.enrollment.delivery.goToAgent")}
-          onAction={props.onOpenAgent}
+          primaryCta={{
+            label: t("agentIntent.enrollment.alreadyAdded.goToAgent", { name: props.name }),
+            onPress: props.onOpenAgent,
+          }}
+          secondaryCta={{
+            label: t("common.close"),
+            onPress: props.onClose,
+            testID: "agent-intent-enrollment-close",
+          }}
           testID="agent-intent-enrollment-already-added"
         />
       );
-    case "review":
-      return <Review {...props} />;
     case "delivery":
       return <Delivery {...props} />;
   }
+}
+
+export function AgentEnrollmentView(
+  props: AgentEnrollmentViewProps & Readonly<{ headerHeight: number }>,
+) {
+  if (props.status === "review") return <Review {...props} />;
+  return (
+    <View style={{ flex: 1, marginTop: props.headerHeight }}>
+      <AgentEnrollmentContent {...props} />
+    </View>
+  );
 }

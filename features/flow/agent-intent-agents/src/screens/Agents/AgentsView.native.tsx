@@ -5,27 +5,7 @@ import { Banner, Box, RadialGradient, Text } from "@ledgerhq/lumen-ui-rnative";
 import { useTranslation } from "@shared/i18n";
 import { AgentAvatar, ErrorState, LoadingState } from "@features/platform-agent-intent/native";
 import type { AgentCardData, AgentsViewProps } from "./types";
-import { AgentSetupPromptView } from "../../AgentSetupPromptView";
-
-function EmptyAgents({
-  prompt,
-  onCopyPrompt,
-  onHowItWorks,
-  isRefreshing,
-  onRefresh,
-}: Extract<AgentsViewProps, { status: "empty" }>) {
-  const { t } = useTranslation();
-  return (
-    <AgentSetupPromptView
-      title={t("agentIntent.hub.empty.title")}
-      prompt={prompt}
-      onCopyPrompt={onCopyPrompt}
-      onHowItWorks={onHowItWorks}
-      refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} />}
-      testID="agent-intent-empty"
-    />
-  );
-}
+import { AgentsEmptyView } from "./AgentsEmptyView";
 
 const FILL = { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 } as const;
 
@@ -116,10 +96,14 @@ export function AgentsView(props: AgentsViewProps) {
       return <LoadingState />;
     case "error":
       return (
-        <ErrorState description={t("agentIntent.error.description")} onRetry={props.onRetry} />
+        <ErrorState
+          description={t("agentIntent.error.description")}
+          onRetry={props.onRetry}
+          onClose={props.onClose}
+        />
       );
     case "empty":
-      return <EmptyAgents {...props} />;
+      return <AgentsEmptyView {...props} />;
     case "ready":
       return <AgentsList {...props} />;
   }

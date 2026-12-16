@@ -33,7 +33,11 @@ export function LedgerSyncJobStateLWM({ jobState, onClose, testID }: LedgerSyncJ
   );
 }
 
-function LedgerSyncJobStateContent({ jobState, onClose, testID }: LedgerSyncJobStateLWMProps) {
+export function LedgerSyncJobStateContent({
+  jobState,
+  onClose,
+  testID,
+}: LedgerSyncJobStateLWMProps) {
   if (jobState === undefined || jobState.type === "pending" || jobState.type === "processing") {
     return (
       <LoadingContent

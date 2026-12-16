@@ -2,9 +2,14 @@ import {
   trustchainSessionIntentDefinition,
   type TrustchainSessionIntentPlatformDefinition,
 } from "@features/platform-intent-wallet-sync";
-import { TrustchainSessionComponentLWM } from "./componentLWM";
+import { createTrustchainSessionComponentLWM } from "./componentLWM";
+import type { TrustchainSessionActivityStore } from "./sessionActivity";
 
-export const trustchainSessionIntentLWMDefinition: TrustchainSessionIntentPlatformDefinition = {
-  ...trustchainSessionIntentDefinition,
-  component: TrustchainSessionComponentLWM,
-};
+export function createTrustchainSessionIntentLWMDefinition(
+  activity: TrustchainSessionActivityStore,
+): TrustchainSessionIntentPlatformDefinition {
+  return {
+    ...trustchainSessionIntentDefinition,
+    component: createTrustchainSessionComponentLWM(activity),
+  };
+}
