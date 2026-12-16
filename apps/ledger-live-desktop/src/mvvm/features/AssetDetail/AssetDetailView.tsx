@@ -1,7 +1,7 @@
 import React from "react";
 import { CryptoIcon } from "@ledgerhq/crypto-icons";
-import { AssetDetailAbout } from "@features/flow-asset-detail-about";
-import { AssetDetailNews } from "@features/flow-asset-detail-news";
+import { AssetDetailAbout, type AssetDetailAboutContent } from "@features/flow-asset-detail-about";
+import { AssetDetailNews, type AssetDetailNewsContent } from "@features/flow-asset-detail-news";
 import { getValidCryptoIconSize } from "~/renderer/utils/cryptoIconSize";
 import { AssetDetailBorrowCta } from "LLD/features/Borrow/components/AssetDetailBorrowCta";
 import { ASSET_DETAIL_TRACKING_PAGE_NAME } from "./constants";
@@ -24,9 +24,15 @@ import { resolveAssetDetailSectionLoading } from "./utils/resolveAssetDetailSect
 
 type AssetDetailViewProps = Readonly<{
   viewModel: AssetDetailReady;
+  onNewsContentChange: (content: AssetDetailNewsContent) => void;
+  onAboutContentChange: (content: AssetDetailAboutContent) => void;
 }>;
 
-export function AssetDetailView({ viewModel }: AssetDetailViewProps) {
+export function AssetDetailView({
+  viewModel,
+  onNewsContentChange,
+  onAboutContentChange,
+}: AssetDetailViewProps) {
   const {
     distributionItem,
     marketData,
@@ -151,9 +157,13 @@ export function AssetDetailView({ viewModel }: AssetDetailViewProps) {
           isLoading={portfolioSectionLoading}
         />
 
-        <AssetDetailNews marketId={marketData.marketId} />
+        <AssetDetailNews
+          marketId={marketData.marketId}
+          currencyId={ledgerId}
+          onContentChange={onNewsContentChange}
+        />
 
-        <AssetDetailAbout ledgerId={ledgerId} />
+        <AssetDetailAbout ledgerId={ledgerId} onContentChange={onAboutContentChange} />
       </div>
     </div>
   );

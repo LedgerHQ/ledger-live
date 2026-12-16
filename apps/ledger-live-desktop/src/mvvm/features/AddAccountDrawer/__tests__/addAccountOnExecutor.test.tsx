@@ -3,6 +3,7 @@ import type { Account } from "@ledgerhq/types-live";
 import { fromLegacyAccount } from "@ledgerhq/live-common/account/accountDescriptor";
 import type { AddAccountFlowProps } from "@features/flow-account-add";
 import { act, render, screen, waitFor, withFlagOverrides } from "tests/testSetup";
+import { getCryptoCurrencyById, type CryptoCurrency } from "@domain/entity-currency-crypto";
 import { track, trackPage } from "@shared/analytics";
 import { connectAccounts } from "~/config/account-data-setup";
 import { replaceAccounts } from "~/renderer/actions/accounts";
@@ -52,12 +53,18 @@ jest.mock("@shared/analytics", () => ({
 
 const SOURCE = "MADSource";
 
-function setup(enabledCurrencyIds: string[] = ["arbitrum"], enabled = true) {
-  const rendered = render(<ModularDrawerAddAccountFlowManager currency={arbitrumCurrency} />, {
+function setup(
+  excludedCurrencyIds: string[] = [],
+  enabled = true,
+  currency: CryptoCurrency = arbitrumCurrency,
+) {
+  const rendered = render(<ModularDrawerAddAccountFlowManager currency={currency} />, {
     initialState: {
       settings: AFTER_ONBOARDING_STATE,
       modularDialog: { source: SOURCE, flow: "Add account" },
-      ...withFlagOverrides({ addAccountDeviceIntent: { enabled, params: { enabledCurrencyIds } } }),
+      ...withFlagOverrides({
+        addAccountDeviceIntent: { enabled, params: { excludedCurrencyIds } },
+      }),
     },
   });
   connectAccounts(rendered.store);
@@ -111,11 +118,25 @@ describe("ModularDrawerAddAccountFlowManager on the Device Intent Executor", () 
   });
 
   it.each([
-    ["the flag is off", ["arbitrum"], false],
-    ["the currency is not listed", ["bitcoin"], true],
-    ["no currency is listed", [], true],
-  ])("keeps the legacy flow when %s", (_, enabledCurrencyIds, enabled) => {
-    setup(enabledCurrencyIds, enabled);
+    ["the flag is off", [], false],
+    ["the currency is excluded", ["arbitrum"], true],
+  ])("keeps the legacy flow when %s", (_, excludedCurrencyIds, enabled) => {
+    setup(excludedCurrencyIds, enabled);
+
+    expect(screen.queryByTestId("new-add-account-flow")).not.toBeInTheDocument();
+    expect(trackPage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        category: "device connection",
+        props: expect.objectContaining({ addAccountFlow: LEGACY_ADD_ACCOUNT_FLOW }),
+      }),
+      expect.anything(),
+    );
+  });
+
+  it("keeps the legacy flow for a family that only supports it", async () => {
+    await importLLDCoinFamily("hedera");
+
+    setup([], true, getCryptoCurrencyById("hedera"));
 
     expect(screen.queryByTestId("new-add-account-flow")).not.toBeInTheDocument();
     expect(trackPage).toHaveBeenCalledWith(

@@ -2,24 +2,22 @@ self-hosted-runner:
   labels:
     - ledger-live-linux-8CPU-32RAM
     - ledger-live-windows-e2e-32CPU-128RAM
-    - ledger-wallet-1cpu-aws-public
-    - ledger-wallet-16cpu-aws-public
-    - ledger-wallet-2cpu-aws-public
-    - ledger-wallet-4cpu-aws-public
-    - ledger-wallet-4cpu-aws-public-docker
-    - ledger-wallet-8cpu-aws-public
+    - ledger-wallet-1cpu-aws-public-base
+    - ledger-wallet-2cpu-aws-public-base
+    - ledger-wallet-4cpu-aws-public-base
+    - ledger-wallet-4cpu-aws-public-docker-base
+    - ledger-wallet-8cpu-aws-public-base
+    - ledger-wallet-16cpu-aws-public-base
     - ledger-wallet-1cpu-aws-public-cached
     - ledger-wallet-2cpu-aws-public-cached
     - ledger-wallet-4cpu-aws-public-cached
     - ledger-wallet-4cpu-aws-public-docker-cached
-    - ledger-wallet-4cpu-aws-public-docker-base
     - ledger-wallet-8cpu-aws-public-cached
     - ledger-wallet-16cpu-aws-public-cached
     - ledger-wallet-8cpu-github-public-cached
     - performance-pool
     - general-pool
     - qaa
-    - public-ledgerhq-shared-small
   paths:
     .github/workflows/*.yml: ~
     tools/actions/**/*.yml: ~

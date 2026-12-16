@@ -19,7 +19,7 @@ jobs:
     if: ${{!github.event.pull_request.head.repo.fork}}
     uses: LedgerHQ/ledger-wallet-actions/.github/workflows/renovate-sync-reusable.yml@main
     with:
-      runs-on: ledger-wallet-2cpu-aws-public
+      runs-on: ledger-wallet-2cpu-aws-public-cached
       minor-packages: |
         ledger-live-desktop
         live-mobile

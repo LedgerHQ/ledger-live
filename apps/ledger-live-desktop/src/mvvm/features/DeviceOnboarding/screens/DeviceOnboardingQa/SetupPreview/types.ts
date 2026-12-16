@@ -3,6 +3,10 @@ import type {
   SetupScreenProps,
   UnseededIntroWebScreenProps,
 } from "@features/flow-device-onboarding";
+import type {
+  RecoverNewSeedWebScreenProps,
+  SyncOfferPhase,
+} from "@features/flow-device-onboarding/web";
 
 export type SetupPreviewProps = Readonly<{
   onClose: () => void;
@@ -22,7 +26,19 @@ export type PreviewCheck =
 
 export type SetupPreviewOption<TValue extends string> = Readonly<{ value: TValue; label: string }>;
 
-export type SetupPreviewScreen = "intro" | "setup";
+export type SetupPreviewScreen = "intro" | "setup" | "recover" | "syncOffer";
+
+export type PreviewSyncDevice = "unseeded" | "seeded";
+
+export type PreviewSyncOffer = Readonly<{
+  phase: SyncOfferPhase;
+  device: PreviewSyncDevice;
+  lastAction: string | null;
+  onActivate: () => void;
+  onSkip: () => void;
+  onQuit: () => void;
+  onContinue: () => void;
+}>;
 
 export type SetupPreviewViewProps = Readonly<{
   screens: readonly SetupPreviewOption<SetupPreviewScreen>[];
@@ -43,6 +59,16 @@ export type SetupPreviewViewProps = Readonly<{
   onRecoveryKeySupportChange: (support: PreviewToggle) => void;
   counterfeitWarning: PreviewToggle;
   onCounterfeitWarningChange: (value: PreviewToggle) => void;
+  syncPhases: readonly SetupPreviewOption<SyncOfferPhase>[];
+  onSyncPhaseChange: (phase: SyncOfferPhase) => void;
+  syncDevices: readonly SetupPreviewOption<PreviewSyncDevice>[];
+  onSyncDeviceChange: (device: PreviewSyncDevice) => void;
   intro: UnseededIntroWebScreenProps;
+  recoverDetail: PreviewToggle;
+  onRecoverDetailChange: (value: PreviewToggle) => void;
+  recover: RecoverNewSeedWebScreenProps;
+  recoverLastAction: string | null;
+  onRecoverReplay: () => void;
   setup: SetupScreenProps | null;
+  syncOffer: PreviewSyncOffer;
 }>;

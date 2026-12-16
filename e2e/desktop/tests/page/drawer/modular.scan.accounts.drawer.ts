@@ -8,7 +8,9 @@ export class ModularScanAccountsDrawer extends Drawer {
   private continueButton = this.page.getByRole("button", { name: "Continue" });
   private allowButton = this.page.getByRole("button", { name: "Allow" });
   private shareViewKeyButton = this.page.getByRole("button", { name: "Share view key" });
-  private closeDrawerButton = this.page.getByRole("button", { name: "Close" });
+  private closeDrawerButton = this.page
+    .getByTestId("modular-drawer-screen-ACCOUNTS_ADDED")
+    .getByRole("button", { name: "Close" });
   private deselectAllButton = this.page.getByText("Deselect all");
   private firstAccountRow = this.page.getByTestId(/^account-row-/).first();
   private successAddLabel = this.page.getByTestId("accounts-added-title");

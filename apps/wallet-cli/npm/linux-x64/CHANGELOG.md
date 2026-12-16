@@ -1,5 +1,7 @@
 # @ledgerhq/wallet-cli-linux-x64
 
+## 3.11.0
+
 ## 3.10.0
 
 ## 3.10.0-next.0

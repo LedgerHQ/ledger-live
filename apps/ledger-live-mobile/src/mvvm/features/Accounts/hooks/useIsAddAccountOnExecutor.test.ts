@@ -6,9 +6,10 @@ const bitcoin = getCryptoCurrencyById("bitcoin");
 const aleo = getCryptoCurrencyById("aleo");
 const canton = getCryptoCurrencyById("canton_network");
 const concordium = getCryptoCurrencyById("concordium");
+const hedera = getCryptoCurrencyById("hedera");
 
-const flag = (enabledCurrencyIds: string[], enabled = true) =>
-  withFlagOverrides({ addAccountDeviceIntent: { enabled, params: { enabledCurrencyIds } } });
+const flag = (excludedCurrencyIds: string[], enabled = true) =>
+  withFlagOverrides({ addAccountDeviceIntent: { enabled, params: { excludedCurrencyIds } } });
 
 function isOnExecutor(overrideInitialState: Parameters<typeof withFlagOverrides>[1]) {
   const { result } = renderHook(() => useIsAddAccountOnExecutor(), { overrideInitialState });
@@ -16,26 +17,28 @@ function isOnExecutor(overrideInitialState: Parameters<typeof withFlagOverrides>
 }
 
 describe("useIsAddAccountOnExecutor", () => {
-  it("accepts a listed currency while the flag is on", () => {
-    expect(isOnExecutor(flag(["bitcoin"]))(bitcoin)).toBe(true);
+  it("accepts a currency that is not excluded while the flag is on", () => {
+    expect(isOnExecutor(flag([]))(bitcoin)).toBe(true);
   });
 
-  it("refuses a currency that is not listed", () => {
-    expect(isOnExecutor(flag(["ethereum"]))(bitcoin)).toBe(false);
+  it("refuses an excluded currency", () => {
+    expect(isOnExecutor(flag(["bitcoin"]))(bitcoin)).toBe(false);
+  });
+
+  it("accepts a currency when only other currencies are excluded", () => {
+    expect(isOnExecutor(flag(["ethereum"]))(bitcoin)).toBe(true);
   });
 
   it("refuses everything while the flag is off", () => {
-    expect(isOnExecutor(flag(["bitcoin"], false))(bitcoin)).toBe(false);
-  });
-
-  it("refuses a currency with its own add account flow, even when listed", () => {
-    expect(isOnExecutor(flag(["aleo"]))(aleo)).toBe(false);
+    expect(isOnExecutor(flag([], false))(bitcoin)).toBe(false);
   });
 
   it.each([
+    ["aleo", aleo],
     ["canton_network", canton],
     ["concordium", concordium],
-  ])("keeps %s on the legacy flow, which hands off to onboarding", (id, currency) => {
-    expect(isOnExecutor(flag([id]))(currency)).toBe(false);
+    ["hedera", hedera],
+  ])("keeps %s on its own add account flow, even when it is not excluded", (_, currency) => {
+    expect(isOnExecutor(flag([]))(currency)).toBe(false);
   });
 });

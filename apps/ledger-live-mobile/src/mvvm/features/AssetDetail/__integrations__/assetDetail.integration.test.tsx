@@ -1,6 +1,6 @@
 import React from "react";
 import { Pressable, Text } from "react-native";
-import { track } from "@shared/analytics";
+import { track, trackPage } from "@shared/analytics";
 import type { CurrencyResult } from "@features/platform-currencies";
 import { useNavigation } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
@@ -41,6 +41,7 @@ type TokenCurrency = Extract<NonNullable<CurrencyResult["currency"]>, { type: "T
 jest.mock("@shared/analytics", () => ({
   ...jest.requireActual("@shared/analytics"),
   track: jest.fn(),
+  trackPage: jest.fn(),
 }));
 
 jest.mock("@ledgerhq/live-common/platform/providers/RampCatalogProvider/useRampCatalog", () => ({
@@ -1003,6 +1004,7 @@ describe("AssetDetail news and about sections", () => {
     });
 
   beforeEach(() => {
+    jest.mocked(trackPage).mockClear();
     requested.about = [];
     requested.news = [];
     mockUseCurrencyById.mockReset();
@@ -1031,6 +1033,39 @@ describe("AssetDetail news and about sections", () => {
     expect(await screen.findByTestId(NEWS_ID)).toBeVisible();
     expect(screen.getByText(new RegExp(BITCOIN_ABOUT))).toBeVisible();
     expect(screen.getByText(BITCOIN_NEWS)).toBeVisible();
+  });
+
+  it("sends Page Asset once with the news and about properties", async () => {
+    serveAssetInfo({
+      about: { bitcoin: aboutOf(BITCOIN_ABOUT) },
+      news: { bitcoin: newsOf(BITCOIN_NEWS) },
+    });
+
+    renderBitcoinPage(assetNewsEnabled);
+    expect(await screen.findByTestId(NEWS_ID)).toBeVisible();
+    await settle();
+
+    const assetPageViews = jest
+      .mocked(trackPage)
+      .mock.calls.filter(([page]) => page.category === "Asset");
+    expect(assetPageViews).toHaveLength(1);
+    expect(assetPageViews[0][0].props).toMatchObject({
+      newsCount: 1,
+      hasDescription: true,
+      hasLinks: true,
+    });
+  });
+
+  it("sends Page Asset with no news property when the flag is off", async () => {
+    renderBitcoinPage();
+    await waitFor(() => expect(screen.getByTestId(ASSET_DETAIL_TEST_IDS.screen)).toBeVisible());
+    await settle();
+
+    const assetPageViews = jest
+      .mocked(trackPage)
+      .mock.calls.filter(([page]) => page.category === "Asset");
+    expect(assetPageViews).toHaveLength(1);
+    expect(assetPageViews[0][0].props).not.toHaveProperty("newsCount");
   });
 
   it("shows neither section nor requests them when the flag is off", async () => {

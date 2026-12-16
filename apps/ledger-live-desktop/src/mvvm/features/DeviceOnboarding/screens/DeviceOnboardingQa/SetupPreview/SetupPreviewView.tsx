@@ -6,7 +6,13 @@ import {
   type DeviceOnboardingFlowPorts,
 } from "@features/flow-device-onboarding";
 import CounterfeitWarningDialog from "LLD/features/Onboarding/components/CounterfeitWarningDialog";
-import { SetupScreen, UnseededIntroScreen } from "@features/flow-device-onboarding/web";
+import {
+  RecoverNewSeedScreen,
+  SetupScreen,
+  SyncOfferScreen,
+  UnseededIntroScreen,
+} from "@features/flow-device-onboarding/web";
+import { renderSkipLedgerSync } from "LLD/features/DeviceOnboarding/components/SkipLedgerSyncDialog";
 import { PREVIEW_COPY } from "./copy";
 import { previewPorts } from "./previewPorts";
 import type { PreviewToggle, SetupPreviewOption, SetupPreviewViewProps } from "./types";
@@ -82,10 +88,49 @@ export function SetupPreviewView({
   onDialogOnTopChange,
   counterfeitWarning,
   onCounterfeitWarningChange,
+  syncPhases,
+  onSyncPhaseChange,
+  syncDevices,
+  onSyncDeviceChange,
   intro,
+  recoverDetail,
+  onRecoverDetailChange,
+  recover,
+  recoverLastAction,
+  onRecoverReplay,
   setup,
+  syncOffer,
 }: SetupPreviewViewProps) {
   const setupScreen = setup ? <SetupScreen {...setup} /> : null;
+  const syncOfferScreen = (
+    <SyncOfferScreen
+      phase={syncOffer.phase}
+      showGlow={syncOffer.device === "unseeded"}
+      isUnseeded={syncOffer.device === "unseeded"}
+      onActivate={syncOffer.onActivate}
+      onSkip={syncOffer.onSkip}
+      onQuit={syncOffer.onQuit}
+      onContinue={syncOffer.onContinue}
+      renderSkipLedgerSync={renderSkipLedgerSync}
+    />
+  );
+  const recoverScreen =
+    recoverLastAction === null ? (
+      <RecoverNewSeedScreen {...recover} />
+    ) : (
+      <div className="flex h-full flex-col items-center justify-center gap-16">
+        <p className="body-1 text-base">{recoverLastAction}</p>
+        <Button size="md" appearance="base" onClick={onRecoverReplay}>
+          {PREVIEW_COPY.recoverReplay}
+        </Button>
+      </div>
+    );
+  const screenElements = {
+    intro: <UnseededIntroScreen {...intro} />,
+    setup: setupScreen,
+    recover: recoverScreen,
+    syncOffer: syncOfferScreen,
+  };
 
   return (
     <div className="flex h-full gap-16 p-16" data-testid="device-onboarding-qa-setup-preview">
@@ -97,6 +142,25 @@ export function SetupPreviewView({
           options={screens}
           onChange={onScreenChange}
         />
+        {screen === "syncOffer" ? (
+          <>
+            <PreviewOptions
+              label={PREVIEW_COPY.syncPhase}
+              value={syncOffer.phase}
+              options={syncPhases}
+              onChange={onSyncPhaseChange}
+            />
+            <PreviewOptions
+              label={PREVIEW_COPY.syncDevice}
+              value={syncOffer.device}
+              options={syncDevices}
+              onChange={onSyncDeviceChange}
+            />
+            <p className="body-2 text-base" data-testid="device-onboarding-qa-sync-last-action">
+              {PREVIEW_COPY.lastAction}: {syncOffer.lastAction ?? PREVIEW_COPY.noAction}
+            </p>
+          </>
+        ) : null}
         <PreviewOptions
           label={PREVIEW_COPY.model}
           value={modelId}
@@ -121,6 +185,19 @@ export function SetupPreviewView({
           options={checkOptions}
           onChange={onCheckChange}
         />
+        {screen === "recover" ? (
+          <>
+            <PreviewOptions
+              label={PREVIEW_COPY.recoverDetail}
+              value={recoverDetail}
+              options={toggleOptions}
+              onChange={onRecoverDetailChange}
+            />
+            <p className="body-2 text-base" data-testid="device-onboarding-qa-recover-last-action">
+              {PREVIEW_COPY.recoverLastAction}: {recoverLastAction ?? PREVIEW_COPY.recoverNoAction}
+            </p>
+          </>
+        ) : null}
         <PreviewOptions
           label={PREVIEW_COPY.dialogOnTop}
           value={dialogOnTop}
@@ -136,7 +213,7 @@ export function SetupPreviewView({
       </aside>
       <div className="min-w-0 flex-1 overflow-hidden rounded-xl border border-muted">
         <DeviceOnboardingFlowPortsProvider ports={ports}>
-          {screen === "intro" ? <UnseededIntroScreen {...intro} /> : setupScreen}
+          {screenElements[screen]}
         </DeviceOnboardingFlowPortsProvider>
       </div>
     </div>
