@@ -1,6 +1,6 @@
 import { boolParser, stringParser } from "@ledgerhq/live-env";
 
-const teamPtx = {
+const teamTrading = {
   SWAP_API_BASE: {
     def: "https://swap.ledger.com/v5",
     parser: stringParser,
@@ -52,4 +52,4 @@ const teamPtx = {
   },
 };
 
-export default teamPtx;
+export default teamTrading;
