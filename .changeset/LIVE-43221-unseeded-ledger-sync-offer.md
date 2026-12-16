@@ -1,6 +1,7 @@
 ---
 "ledger-live-desktop": minor
 "@features/flow-device-onboarding": minor
+"@features/platform-device-onboarding": minor
 ---
 
-Offer Ledger Sync after the setup of an unseeded device, and show the "Synchronizing" and "Sync complete" screens at the same height and size
+Offer Ledger Sync after unseeded setup only if the device is still connected after Recover, and align the "Synchronizing" and "Sync complete" screens
