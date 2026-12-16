@@ -33,6 +33,7 @@ describe("useLedgerSyncActivation", () => {
     let outcome: LedgerSyncDeviceOutcome | undefined;
     await act(async () => {
       outcome = await result.current({
+        allowTreeCreation: true,
         client: fakeKeyRingClient({ activate }),
         session,
         legacyDeviceId: "device-1",
@@ -42,7 +43,11 @@ describe("useLedgerSyncActivation", () => {
     });
 
     expect(outcome).toEqual({ type: "done" });
-    expect(activate).toHaveBeenCalledWith(session, { legacyDeviceId: "device-1", callbacks });
+    expect(activate).toHaveBeenCalledWith(session, {
+      legacyDeviceId: "device-1",
+      callbacks,
+      allowTreeCreation: true,
+    });
     expect(onActivated).toHaveBeenCalledWith(activation);
   });
 
@@ -55,6 +60,7 @@ describe("useLedgerSyncActivation", () => {
     let pending!: Promise<LedgerSyncDeviceOutcome>;
     act(() => {
       pending = result.current({
+        allowTreeCreation: true,
         client: fakeKeyRingClient({ activate: () => activation.promise }),
         session,
         onActivated,
@@ -74,7 +80,7 @@ describe("useLedgerSyncActivation", () => {
     expect(selectKeyRingTreeId(store.getState())).not.toBe("activated-root");
   });
 
-  it.each([true, false])("should pass allowTreeCreation %p when the app sets it", async value => {
+  it.each([true, false])("should pass the allowTreeCreation policy %p of the app", async value => {
     const activate = jest.fn().mockResolvedValue(activationOf("root"));
     const { result, store } = renderLedgerSyncHook(() => useLedgerSyncActivation());
 
@@ -92,21 +98,6 @@ describe("useLedgerSyncActivation", () => {
     );
   });
 
-  it("should leave allowTreeCreation out when the app does not set it", async () => {
-    const activate = jest.fn().mockResolvedValue(activationOf("root"));
-    const { result, store } = renderLedgerSyncHook(() => useLedgerSyncActivation());
-
-    await act(() =>
-      result.current({
-        client: fakeKeyRingClient({ activate }),
-        session: selectKeyRingSession(store.getState()),
-        onActivated: jest.fn(),
-      }),
-    );
-
-    expect(activate.mock.calls[0][1]).not.toHaveProperty("allowTreeCreation");
-  });
-
   it.each([
     ["already-member", "already-secured-same-seed"],
     ["member-of-other-tree", "already-secured-other-seed"],
@@ -122,6 +113,7 @@ describe("useLedgerSyncActivation", () => {
     let outcome: LedgerSyncDeviceOutcome | undefined;
     await act(async () => {
       outcome = await result.current({
+        allowTreeCreation: true,
         client: fakeKeyRingClient({ activate: jest.fn().mockRejectedValue(error) }),
         session: selectKeyRingSession(store.getState()),
         onActivated,
@@ -140,6 +132,7 @@ describe("useLedgerSyncActivation", () => {
     let outcome: LedgerSyncDeviceOutcome | undefined;
     await act(async () => {
       outcome = await result.current({
+        allowTreeCreation: true,
         client: fakeKeyRingClient({ activate: jest.fn().mockRejectedValue(error) }),
         session: selectKeyRingSession(store.getState()),
         onActivated,
@@ -158,6 +151,7 @@ describe("useLedgerSyncActivation", () => {
     let outcome: LedgerSyncDeviceOutcome | undefined;
     await act(async () => {
       outcome = await result.current({
+        allowTreeCreation: true,
         client: fakeKeyRingClient({ activate }),
         session: selectKeyRingSession(store.getState()),
         assertReady: () => {
@@ -178,6 +172,7 @@ describe("useLedgerSyncActivation", () => {
     let outcome: LedgerSyncDeviceOutcome | undefined;
     await act(async () => {
       outcome = await result.current({
+        allowTreeCreation: true,
         client: fakeKeyRingClient({ activate: jest.fn().mockResolvedValue(activationOf("root")) }),
         session: selectKeyRingSession(store.getState()),
         onActivated: () => {

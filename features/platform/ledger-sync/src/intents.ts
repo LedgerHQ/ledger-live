@@ -14,12 +14,13 @@ import {
 export const ledgerSyncResultOrder = createKeyRingResultOrder();
 
 /**
- * The input of the add member intent, with the shared result order. `allowTreeCreation` is left
- * out when undefined, so the job keeps its default.
+ * The input of the add member intent, with the shared result order. `allowTreeCreation` is the
+ * app's policy: no default favours one.
  *
  * @example
  * ```ts
- * createIntent(addMemberIntentLWMDefinition, buildAddMemberIntentInput({ session, client }), {
+ * const input = buildAddMemberIntentInput({ session, client, allowTreeCreation: true });
+ * createIntent(addMemberIntentLWMDefinition, input, {
  *   onResult: activation => onResult(activation, session),
  * });
  * ```
@@ -31,14 +32,9 @@ export function buildAddMemberIntentInput({
 }: Readonly<{
   session: KeyRingSession;
   client: KeyRingClient;
-  allowTreeCreation?: boolean;
+  allowTreeCreation: boolean;
 }>): AddMemberIntentInput {
-  return {
-    session,
-    client,
-    resultOrder: ledgerSyncResultOrder,
-    ...(allowTreeCreation !== undefined && { allowTreeCreation }),
-  };
+  return { session, client, resultOrder: ledgerSyncResultOrder, allowTreeCreation };
 }
 
 /** The input of the remove member intent, with the shared result order. */

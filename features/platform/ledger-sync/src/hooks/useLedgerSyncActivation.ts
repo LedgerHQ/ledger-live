@@ -42,7 +42,7 @@ export function useLedgerSyncActivation(): (
         const activation = await client.activate(session, {
           legacyDeviceId,
           callbacks,
-          ...(allowTreeCreation !== undefined && { allowTreeCreation }),
+          allowTreeCreation,
         });
         const isStored = dispatch(acceptKeyRingResult(commitKeyRingTree(activation.tree), session));
         if (!isStored) return staleKeyRingOutcome();

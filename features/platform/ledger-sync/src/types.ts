@@ -79,9 +79,9 @@ export type LedgerSyncErrorRecoveryOptions = Readonly<{
   onReset: () => void;
   /**
    * True: a members query that resolved no members (`LedgerSyncMembersUnresolvedError`) resets
-   * Ledger Sync too. Omitted: it is ignored.
+   * Ledger Sync too. False: it is ignored. Each app states its policy: no default favours one.
    */
-  resetOnUnresolvedMembers?: boolean;
+  resetOnUnresolvedMembers: boolean;
   /** Called first with every handled error, for the app's log. */
   logError?: (error: Error) => void;
 }>;
@@ -131,8 +131,8 @@ export type LedgerSyncServiceStatusOptions = Readonly<{
   /** The app's key ring client: it reads the status of its key ring backend. */
   client: KeyRingClient;
   cloudSyncApiBaseUrl: string;
-  /** False: neither status is fetched. Omitted: both are. */
-  enabled?: boolean;
+  /** False: neither status is fetched. Each app states its policy: no default favours one. */
+  enabled: boolean;
 }>;
 
 /** The combined health of the key ring and Cloud Sync backends. */
@@ -232,8 +232,11 @@ export type LedgerSyncActivationOptions = Readonly<{
   session: KeyRingSession;
   legacyDeviceId?: string;
   callbacks?: KeyRingDeviceCallbacks;
-  /** Omitted: the client default. */
-  allowTreeCreation?: boolean;
+  /**
+   * Whether the activation may create the key tree of the seed when it has none. Each app states
+   * its policy: no default favours one.
+   */
+  allowTreeCreation: boolean;
   /** Throws when the activation must not start; the error becomes the outcome. */
   assertReady?: () => void;
   /** After the key tree is stored. A throw becomes the outcome. */

@@ -26,7 +26,7 @@ import { useRestoreKeyRing } from "./useRestoreKeyRing";
 export function useLedgerSyncErrorRecovery({
   client,
   onReset,
-  resetOnUnresolvedMembers = false,
+  resetOnUnresolvedMembers,
   logError,
 }: LedgerSyncErrorRecoveryOptions): LedgerSyncErrorRecovery {
   const dispatch = useLedgerSyncDispatch();

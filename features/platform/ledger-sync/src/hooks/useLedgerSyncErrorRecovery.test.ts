@@ -55,6 +55,7 @@ function renderRecovery(
       useLedgerSyncErrorRecovery({
         client,
         onReset,
+        resetOnUnresolvedMembers: false,
         ...options,
       }),
     { sequence, trustchain },
@@ -195,7 +196,11 @@ describe("useLedgerSyncMembers with useLedgerSyncErrorRecovery", () => {
     });
     const onReset = jest.fn();
     const { store } = renderLedgerSyncHook(() => {
-      const { handleError } = useLedgerSyncErrorRecovery({ client, onReset });
+      const { handleError } = useLedgerSyncErrorRecovery({
+        client,
+        onReset,
+        resetOnUnresolvedMembers: false,
+      });
       return useLedgerSyncMembers({ client, onError: handleError });
     });
     await waitFor(() => expect(onReset).toHaveBeenCalledTimes(1));
@@ -217,7 +222,11 @@ describe("useLedgerSyncMembers with useLedgerSyncErrorRecovery", () => {
     const listMembers = jest.fn().mockRejectedValue(new KeyRingOutdatedError());
     const client = fakeKeyRingClient({ getStream: () => fakeStream(), listMembers, restore });
     const { store } = renderLedgerSyncHook(() => {
-      const { handleError } = useLedgerSyncErrorRecovery({ client, onReset: jest.fn() });
+      const { handleError } = useLedgerSyncErrorRecovery({
+        client,
+        onReset: jest.fn(),
+        resetOnUnresolvedMembers: false,
+      });
       return useLedgerSyncMembers({ client, onError: handleError });
     });
     const unsubscribe = setupListeners(store.dispatch);

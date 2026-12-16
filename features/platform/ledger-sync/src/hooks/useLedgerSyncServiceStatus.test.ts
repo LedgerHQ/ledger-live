@@ -50,7 +50,7 @@ const client = createKeyRingClient({
   runtime: freshKeyRingRuntime(),
 });
 
-function renderStatus(enabled?: boolean) {
+function renderStatus(enabled = true) {
   return renderLedgerSyncHook(() =>
     useLedgerSyncServiceStatus({ client, cloudSyncApiBaseUrl: CLOUD_SYNC_URL, enabled }),
   );
@@ -154,7 +154,8 @@ describe("useLedgerSyncServiceStatus", () => {
     unmount();
 
     const remounted = renderHook(
-      () => useLedgerSyncServiceStatus({ client, cloudSyncApiBaseUrl: CLOUD_SYNC_URL }),
+      () =>
+        useLedgerSyncServiceStatus({ client, cloudSyncApiBaseUrl: CLOUD_SYNC_URL, enabled: true }),
       {
         wrapper: function StoreProvider({ children }: Readonly<{ children: ReactNode }>) {
           return createElement(Provider, { store } as ComponentProps<typeof Provider>, children);
@@ -230,7 +231,11 @@ describe("useLedgerSyncServiceStatus", () => {
     const statusNew = jest.fn().mockResolvedValue(status);
     const { result, store, rerender } = renderLedgerSyncHook(
       ({ client: current }) =>
-        useLedgerSyncServiceStatus({ client: current, cloudSyncApiBaseUrl: CLOUD_SYNC_URL }),
+        useLedgerSyncServiceStatus({
+          client: current,
+          cloudSyncApiBaseUrl: CLOUD_SYNC_URL,
+          enabled: true,
+        }),
       { initialProps: { client: fakeKeyRingClient({ serviceStatus: statusOld }) } },
     );
     const unsubscribe = setupListeners(store.dispatch);
@@ -271,7 +276,11 @@ describe("useLedgerSyncServiceStatus", () => {
     const rebuilt = deferred<typeof status>();
     const { result, rerender } = renderLedgerSyncHook(
       ({ client: current }) =>
-        useLedgerSyncServiceStatus({ client: current, cloudSyncApiBaseUrl: CLOUD_SYNC_URL }),
+        useLedgerSyncServiceStatus({
+          client: current,
+          cloudSyncApiBaseUrl: CLOUD_SYNC_URL,
+          enabled: true,
+        }),
       {
         initialProps: {
           client: fakeKeyRingClient({ serviceStatus: jest.fn().mockResolvedValue(status) }),

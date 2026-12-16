@@ -13,16 +13,17 @@ const client = fakeKeyRingClient();
 
 describe("buildAddMemberIntentInput", () => {
   it("should pass the one result order of the process", () => {
-    const input = buildAddMemberIntentInput({ session, client });
-    expect(input).toEqual({ session, client, resultOrder: ledgerSyncResultOrder });
+    const input = buildAddMemberIntentInput({ session, client, allowTreeCreation: true });
+    expect(input).toEqual({
+      session,
+      client,
+      resultOrder: ledgerSyncResultOrder,
+      allowTreeCreation: true,
+    });
     expect(input.resultOrder).toBe(ledgerSyncResultOrder);
   });
 
-  it("should leave allowTreeCreation out when the app does not set it", () => {
-    expect(buildAddMemberIntentInput({ session, client })).not.toHaveProperty("allowTreeCreation");
-  });
-
-  it.each([true, false])("should pass allowTreeCreation %p when the app sets it", value => {
+  it.each([true, false])("should pass the allowTreeCreation policy %p of the app", value => {
     expect(
       buildAddMemberIntentInput({ session, client, allowTreeCreation: value }).allowTreeCreation,
     ).toBe(value);

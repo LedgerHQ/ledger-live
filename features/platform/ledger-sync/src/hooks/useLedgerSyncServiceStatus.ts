@@ -31,7 +31,7 @@ export function useLedgerSyncServiceStatus({
     refetchOnMountOrArgChange: true,
     refetchOnFocus: true,
     refetchOnReconnect: true,
-    skip: enabled === false,
+    skip: !enabled,
   });
   // Read apart from the subscription: a skipped query keeps its last data and its failure.
   const keyRing = keyRingStatusEndpoint.useQueryState(arg);
